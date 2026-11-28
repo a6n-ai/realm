@@ -5,8 +5,11 @@ vi.mock("@/db/client", () => ({ db: { transaction: (fn: (tx: unknown) => unknown
 vi.mock("@/lib/notifications/outbox-signal", () => ({ signalOutbox: vi.fn(async () => {}) }));
 vi.mock("@relay/engine", async (orig) => ({ ...(await orig<typeof import("@relay/engine")>()), handleUnsubscribe: vi.fn(async () => {}) }));
 
-import { signUnsubscribeToken } from "@relay/engine";
+import { buildUnsubscribeUrl } from "@relay/engine";
 import { applyUnsubscribe } from "./apply-unsubscribe";
+
+const signUnsubscribeToken = (secret: string, address: string) =>
+  new URL(buildUnsubscribeUrl("http://x", secret, address)).searchParams.get("token")!;
 
 const SECRET = "test-unsubscribe-secret-0123456789abcdef";
 

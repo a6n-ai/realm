@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { render } from "react-email";
-import { interpolate, renderEmailForEvent } from "@relay/engine";
+import { interpolate } from "@relay/email";
+import { renderEmailForEvent } from "@relay/engine";
 
 vi.mock("@relay/engine", async (orig) => ({ ...(await orig<object>()), renderEmailForEvent: vi.fn(async () => null) }));
 vi.mock("@/lib/notifications/campaign-config", () => ({

@@ -8,22 +8,35 @@ vi.mock("../tables", () => ({ notificationTables: {}, usersRef: {} }));
 vi.mock("../broadcast", () => ({ broadcast: vi.fn() }));
 vi.mock("../email-provider-for", () => ({ emailProviderFor: vi.fn() }));
 
-import { emailChannelProvider } from "../handlers";
+import { emailChannelProvider, senderFor } from "../handlers";
 import { orderBrand } from "../events";
 
 const send = vi.fn(async () => ({ providerMessageId: "x" }));
 const msg = { to: { email: "a@b.test" }, subject: "s", html: "<p/>", text: "t" };
 
 describe("emailChannelProvider sender", () => {
-  it("sends HealthGrab mail from the health sender", async () => {
-    process.env.NOTIFY_FROM_EMAIL_HEALTH = "noreply@health.tiffingrab.ca";
-    await emailChannelProvider(() => ({ send }) as never).send({ ...msg, brand: "healthgrab" } as never);
-    expect((send.mock.calls[0] as unknown as [{ from: { email: string; name: string } }])[0].from).toEqual({ email: "noreply@health.tiffingrab.ca", name: "HealthGrab" });
-  });
   it("sends everything else from the TiffinGrab sender", async () => {
     send.mockClear();
     await emailChannelProvider(() => ({ send }) as never).send(msg as never);
     expect((send.mock.calls[0] as unknown as [{ from: { name: string } }])[0].from.name).toBe("Tiffin Grab");
+  });
+});
+
+describe("senderFor", () => {
+  const health = { email: "noreply@health.tiffingrab.ca", name: "HealthGrab" };
+  const event = (brand: unknown) => ({ kind: "event", row: { payload: { brand } } }) as never;
+  const campaign = (brand: unknown) => ({ kind: "campaign", campaign: { brand } }) as never;
+  it("maps a known brand on an event or a campaign to that sender", () => {
+    process.env.NOTIFY_FROM_EMAIL_HEALTH = health.email;
+    expect(senderFor(event("healthgrab"))).toEqual(health);
+    expect(senderFor(campaign("healthgrab"))).toEqual(health);
+    expect(senderFor(campaign("tiffingrab"))?.name).toBe("Tiffin Grab");
+  });
+  it("leaves junk, null and missing brands on the default sender", () => {
+    for (const b of ["evil", "", null, undefined, 7]) {
+      expect(senderFor(event(b))).toBeUndefined();
+      expect(senderFor(campaign(b))).toBeUndefined();
+    }
   });
 });
 
