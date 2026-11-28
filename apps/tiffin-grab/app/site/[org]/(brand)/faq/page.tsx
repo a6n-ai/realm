@@ -11,5 +11,5 @@ export const dynamic = "error";
 
 // An admin-edited list (Settings > Public Website > FAQ, org-scoped) wins; otherwise the default list is built from live data.
 export default async function FaqPage({ params }: { params: Promise<{ org: string }> }) {
-  return <FaqView groups={await loadFaqGroups(await siteOrgId((await params).org))} />;
+  return <FaqView groups={await loadFaqGroups(await siteOrgId((await params).org), "tiffingrab")} />;
 }

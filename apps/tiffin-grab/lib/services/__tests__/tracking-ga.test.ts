@@ -5,6 +5,7 @@ describe("gaEventFor", () => {
   it("maps Purchase to purchase with transaction_id and payment_type", () => {
     expect(
       gaEventFor({
+        site: "tiffingrab",
         eventName: "Purchase",
         eventId: "purchase:pay_1",
         user: { externalId: "9" },
@@ -26,6 +27,7 @@ describe("gaEventFor", () => {
 
   it("falls back to order_id when transactionId is omitted", () => {
     const event = gaEventFor({
+      site: "tiffingrab",
       eventName: "Purchase",
       eventId: "purchase:pay_1",
       user: {},
@@ -37,9 +39,9 @@ describe("gaEventFor", () => {
   });
 
   it("maps Lead and CompleteRegistration without payment fields", () => {
-    expect(gaEventFor({ eventName: "Lead", eventId: "lead:1", user: {} }).name).toBe("generate_lead");
+    expect(gaEventFor({ site: "tiffingrab", eventName: "Lead", eventId: "lead:1", user: {} }).name).toBe("generate_lead");
     expect(
-      gaEventFor({ eventName: "CompleteRegistration", eventId: "signup:1", user: {} }),
+      gaEventFor({ site: "tiffingrab", eventName: "CompleteRegistration", eventId: "signup:1", user: {} }),
     ).toEqual({
       name: "sign_up",
       params: {

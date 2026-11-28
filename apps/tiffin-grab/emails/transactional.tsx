@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 import { Body, Container, Font, Head, Html, Img, Link, Preview, Section, Text } from "react-email";
 import { OTP_TTL_MINUTES } from "@foundry/commons";
 import { emailBaseUrl } from "@/lib/runtime/env";
+import { BRANDS, type Brand } from "@/lib/brand";
 
 // Links must be absolute and must never point at a dev host once seeded into prod.
 const BASE = emailBaseUrl();
@@ -33,7 +34,10 @@ const POPPINS: [number, string][] = [
 ];
 const FONT = "Poppins, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
-function Layout({ preview, children }: { preview: string; children: ReactNode }) {
+/** HealthGrab mail swaps the wordmark, accent and footer name; the seeded TEMPLATES stay TiffinGrab. */
+export function Layout({ preview, children, brand = "tiffingrab" }: { preview: string; children: ReactNode; brand?: Brand }) {
+  const b = BRANDS[brand];
+  const accent = brand === "healthgrab" ? b.accent : C.saffron;
   return (
     <Html lang="en">
       <Head>
@@ -61,7 +65,15 @@ function Layout({ preview, children }: { preview: string; children: ReactNode })
                     <Img src={`${BASE}/brand/mark-email.png`} width="36" height="36" alt="" />
                   </td>
                   <td style={{ verticalAlign: "middle", fontSize: "18px", fontWeight: 700, letterSpacing: "-0.02em", color: C.ink }}>
-                    Tiffin <span style={{ color: C.saffron }}>Grab</span>
+                    {brand === "healthgrab" ? (
+                      <>
+                        Health<span style={{ color: accent }}>Grab</span>
+                      </>
+                    ) : (
+                      <>
+                        Tiffin <span style={{ color: accent }}>Grab</span>
+                      </>
+                    )}
                   </td>
                 </tr>
               </tbody>
@@ -77,7 +89,7 @@ function Layout({ preview, children }: { preview: string; children: ReactNode })
           >
             {children}
           </Section>
-          <Footer />
+          <Footer brand={brand} />
         </Container>
       </Body>
     </Html>
@@ -85,15 +97,16 @@ function Layout({ preview, children }: { preview: string; children: ReactNode })
 }
 
 /** One footer for every email, so they read as one family. */
-function Footer() {
+function Footer({ brand }: { brand: Brand }) {
+  const name = BRANDS[brand].name;
   const link = { color: C.muted, textDecoration: "underline" };
   return (
     <Section style={{ padding: "24px 16px 8px", textAlign: "center" as const }}>
       <Text style={{ margin: "0 0 6px", fontSize: "13px", lineHeight: "20px", color: C.ink, fontWeight: 600 }}>
-        Tiffin Grab
+        {name}
       </Text>
       <Text style={{ margin: "0 0 10px", fontSize: "12px", lineHeight: "18px", color: C.muted }}>
-        Home-style tiffins, cooked in small batches across the Greater Toronto Area.
+        {brand === "healthgrab" ? "Balanced, portion-measured meals, delivered across the Greater Toronto Area." : "Home-style tiffins, cooked in small batches across the Greater Toronto Area."}
       </Text>
       <Text style={{ margin: "0 0 10px", fontSize: "12px", lineHeight: "18px", color: C.muted }}>
         <Link href={`${BASE}/me/account?section=notifications`} style={link}>
@@ -105,7 +118,7 @@ function Footer() {
         </Link>
       </Text>
       <Text style={{ margin: 0, fontSize: "11px", lineHeight: "16px", color: C.muted }}>
-        You're receiving this account email from Tiffin Grab.
+        You're receiving this account email from {name}.
       </Text>
     </Section>
   );

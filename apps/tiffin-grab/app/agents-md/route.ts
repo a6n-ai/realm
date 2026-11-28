@@ -12,11 +12,11 @@ export const dynamic = "force-dynamic";
 
 async function markdownFor(path: string): Promise<string | null> {
   const origin = publicOrigin();
-  if (path === "/faq") return faqMd(await loadFaqGroups(null), origin);
+  if (path === "/faq") return faqMd(await loadFaqGroups(null, "tiffingrab"), origin);
   const facts = await loadSiteFacts();
   if (path === "/pricing") return pricingMd(facts, origin);
   if (path === "/locations") return areasMd(facts, origin);
-  if (path === "/") return llmsTxt(facts, origin, { reviews: await reviewsConnected() });
+  if (path === "/") return llmsTxt(facts, origin, { reviews: await reviewsConnected("tiffingrab") });
   return null;
 }
 

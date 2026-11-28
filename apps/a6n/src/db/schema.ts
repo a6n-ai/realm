@@ -20,4 +20,8 @@ export const {
   inquiries,
   inquiryActivities,
   auditLog,
+  collabDocs,
+  collabShares,
+  docMembers,
+  docMeta,
 } = buildTables(tables, "sqlite");

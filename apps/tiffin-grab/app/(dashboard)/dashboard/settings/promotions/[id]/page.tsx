@@ -8,11 +8,13 @@ import { couponHeadline } from "@/lib/landing/promos";
 import { promoCardHtml } from "@/lib/landing/promo-card-html";
 import { getAppSettings } from "@/lib/settings";
 import { promotionsService, type Promotion } from "@/lib/promotions/promotions.service";
+import { parseSite } from "@/lib/brand";
 import { PromotionForm } from "../promotion-form";
 
-export default async function PromotionPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function PromotionPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ site?: string }> }) {
   await requirePagePermission({ settings: ["read"] });
   const { id } = await params;
+  const siteParam = parseSite(await searchParams);
   let promotion: Promotion | null = null;
   if (id !== "new") {
     try {
@@ -34,9 +36,10 @@ export default async function PromotionPage({ params }: { params: Promise<{ id: 
       <PageHeader
         icon={MegaphoneIcon}
         title={promotion ? promotion.title : "New promotion"}
-        subtitle="Choose where it shows, when it runs, and what it says."
+        subtitle={`${(promotion?.site ?? siteParam) === "healthgrab" ? "HealthGrab" : "TiffinGrab"} promotion. Choose where it shows, when it runs, and what it says.`}
       />
       <PromotionForm
+        site={promotion?.site ?? siteParam}
         timezone={timezone}
         coupons={coupons}
         initial={promotion && {

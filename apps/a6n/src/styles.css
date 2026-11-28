@@ -6,6 +6,8 @@
 @source "../node_modules/@foundry/ui/src";
 @source "../node_modules/@foundry/console/src";
 @source "../node_modules/@foundry/auth-ui/src";
+@source "../node_modules/@foundry/collab/src";
+@source "../node_modules/@blocknote/shadcn/dist";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -290,4 +292,10 @@ body:has(.admin-ui) {
   .org-tree li::before { top: 1.5rem; right: auto; left: 0; width: 0.75rem; height: 0; border: 0; border-top: 1px solid var(--border); border-radius: 0; display: block; }
   .org-tree li::after, .org-tree ul ul::before { display: none; }
   .org-tree > ul > li::before { display: none; }
+}
+
+/* BlockNote paints its own surface; the doc sits on the page's. Its stylesheet is unlayered and loads later. */
+.meeting-doc .bn-root .bn-editor { background-color: transparent; }
+@media (max-width: 40rem) {
+  .meeting-doc .bn-root .bn-editor { padding-inline: 1rem; }
 }

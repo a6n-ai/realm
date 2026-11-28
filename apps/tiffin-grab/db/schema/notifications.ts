@@ -2,7 +2,7 @@ import { makeCampaignTables, makeNotificationTables } from "@relay/engine/schema
 import { locale, users } from "./auth";
 import { appEvent } from "./wallet";
 
-export const campaignTables = makeCampaignTables({ locale });
+export const campaignTables = makeCampaignTables({ locale, brand: true });
 
 export const { campaignStatus, consentSource, campaign, campaignContent, contactList, contactListMember } =
   campaignTables;

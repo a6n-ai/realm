@@ -7,7 +7,8 @@ import { currentUserId } from "@/lib/services/session-service";
 import { recordAudit } from "@/lib/identity/audit";
 import { normalizePixelId, postMetaEvent, TEST_CODE_RE } from "@foundry/meta-pixel";
 import { META_PIXEL_SETTINGS_HREF } from "@foundry/meta-pixel/plugin";
-import { getMetaPixelConfig, metaPixel, updateMetaPixelConfig } from "@/lib/services/meta-pixel/config";
+import { forSite } from "@/lib/services/meta-pixel/config";
+import { parseSite } from "@/lib/brand";
 import { requestBrowser } from "@/lib/services/tracking";
 
 const OPTS = { guard: { settings: ["write"] }, revalidate: [META_PIXEL_SETTINGS_HREF, "/dashboard/settings/integrations"] } as const;
@@ -23,8 +24,10 @@ export async function saveMetaPixelSettings(input: {
   pageAccessToken: string;
   /** Meta App secret for webhook signatures. Blank keeps saved. */
   appSecret: string;
-}): Promise<ActionResult> {
+}, siteKey?: string): Promise<ActionResult> {
   return staffAction(OPTS, async () => {
+    const site = parseSite(siteKey);
+    const metaPixel = forSite(site);
     const pixelId = normalizePixelId(input.pixelId);
     const token = input.accessToken.trim();
     const testEventCode = input.testEventCode.replace(/[^A-Za-z0-9]/g, "");
@@ -54,7 +57,7 @@ export async function saveMetaPixelSettings(input: {
     if (sealedAppSecret === null) throw new ValidationError("Server is missing INTEGRATIONS_ENCRYPTION_KEY, so the app secret cannot be stored safely");
 
     try {
-      await updateMetaPixelConfig({
+      await metaPixel.update({
         installed: true,
         pixelId,
         testEventCode: testEventCode || null,
@@ -74,6 +77,7 @@ export async function saveMetaPixelSettings(input: {
       // Never the secrets themselves.
       changes: {
         _action: "meta_pixel_settings",
+        site,
         pixelId,
         testEventCode: testEventCode || null,
         tokenChanged: Boolean(sealed),
@@ -86,10 +90,11 @@ export async function saveMetaPixelSettings(input: {
   });
 }
 
-export async function removeMetaPixelToken(): Promise<ActionResult> {
+export async function removeMetaPixelToken(siteKey?: string): Promise<ActionResult> {
   return staffAction(OPTS, async () => {
+    const site = parseSite(siteKey);
     try {
-      await updateMetaPixelConfig({ accessToken: null });
+      await forSite(site).update({ accessToken: null });
     } catch (e) {
       throw new ValidationError(e instanceof Error ? e.message : "Could not remove the token");
     }
@@ -97,16 +102,17 @@ export async function removeMetaPixelToken(): Promise<ActionResult> {
       entity: "integrations",
       entityPublicId: "metaPixel",
       operation: "update",
-      changes: { _action: "meta_pixel_token_removed" },
+      changes: { _action: "meta_pixel_token_removed", site },
       createdBy: await currentUserId(),
     });
   });
 }
 
-export async function removeMetaLeadgenSecrets(): Promise<ActionResult> {
+export async function removeMetaLeadgenSecrets(siteKey?: string): Promise<ActionResult> {
   return staffAction(OPTS, async () => {
+    const site = parseSite(siteKey);
     try {
-      await updateMetaPixelConfig({ leadgenVerifyToken: null, pageAccessToken: null, appSecret: null });
+      await forSite(site).update({ leadgenVerifyToken: null, pageAccessToken: null, appSecret: null });
     } catch (e) {
       throw new ValidationError(e instanceof Error ? e.message : "Could not clear Lead Ads settings");
     }
@@ -114,16 +120,19 @@ export async function removeMetaLeadgenSecrets(): Promise<ActionResult> {
       entity: "integrations",
       entityPublicId: "metaPixel",
       operation: "update",
-      changes: { _action: "meta_leadgen_cleared" },
+      changes: { _action: "meta_leadgen_cleared", site },
       createdBy: await currentUserId(),
     });
   });
 }
 
 /** Test events only: refuses without a test code so a check never lands in live data. */
-export async function sendMetaPixelTestEvent(): Promise<ActionResult<{ eventsReceived?: number }>> {
+export async function sendMetaPixelTestEvent(siteKey?: string): Promise<ActionResult<{ eventsReceived?: number }>> {
   return staffAction({ guard: { settings: ["write"] } }, async (): Promise<{ eventsReceived?: number }> => {
-    const cfg = await getMetaPixelConfig();
+    const site = parseSite(siteKey);
+    if (site !== "tiffingrab") throw new ValidationError("CRM Qualified Leads are TiffinGrab only");
+    const metaPixel = forSite(site);
+    const cfg = await metaPixel.getConfig();
     if (!cfg.testEventCode) throw new ValidationError("Add the test event code from Events Manager → Test events first");
     const browser = await requestBrowser();
     const res = await postMetaEvent(await metaPixel.connection(), {
@@ -143,9 +152,10 @@ export async function sendMetaPixelTestEvent(): Promise<ActionResult<{ eventsRec
 }
 
 /** CRM Qualified Leads test: system_generated Lead with a synthetic lead_id (Test events only). */
-export async function sendMetaCrmTestEvent(): Promise<ActionResult<{ eventsReceived?: number }>> {
+export async function sendMetaCrmTestEvent(siteKey?: string): Promise<ActionResult<{ eventsReceived?: number }>> {
   return staffAction({ guard: { settings: ["write"] } }, async (): Promise<{ eventsReceived?: number }> => {
-    const cfg = await getMetaPixelConfig();
+    const metaPixel = forSite(parseSite(siteKey));
+    const cfg = await metaPixel.getConfig();
     if (!cfg.testEventCode) throw new ValidationError("Add the test event code from Events Manager → Test events first");
     const res = await postMetaEvent(await metaPixel.connection(), {
       eventName: "QualifiedLead",

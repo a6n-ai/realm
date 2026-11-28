@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CONSENT_COOKIE, CONSENT_VERSION, consentCookieDomain, parseConsent, type Consent } from "@/lib/consent";
+import { UTM_COOKIE, UTM_MAX_AGE, serializeUtm, utmFromSearch } from "@/lib/utm";
 import { sessionStore } from "@foundry/ui/safe-storage";
 import { consentCardOn } from "./card-visible";
 
@@ -58,7 +59,18 @@ function writeConsent(analytics: boolean): Consent {
   // A host-only cookie from before the shared one would shadow it on this host: clear it first.
   if (domain) document.cookie = `${CONSENT_COOKIE}=; Max-Age=0; Path=/`;
   document.cookie = `${CONSENT_COOKIE}=${encodeURIComponent(JSON.stringify(c))}; Max-Age=${MAX_AGE}; Path=/; SameSite=Lax${domain ? `; Domain=.${domain}` : ""}${secure}`;
+  if (analytics) writeUtm();
+  else for (const d of ["", domain ? `; Domain=.${domain}` : ""]) document.cookie = `${UTM_COOKIE}=; Max-Age=0; Path=/${d}`;
   return c;
+}
+
+/** The landing request that carried utm_* arrived before the consent cookie existed (the proxy skipped it): save the tags now. */
+function writeUtm() {
+  const utm = utmFromSearch(location.search);
+  if (!utm) return;
+  const secure = location.protocol === "https:" ? "; Secure" : "";
+  const domain = consentCookieDomain(location.hostname);
+  document.cookie = `${UTM_COOKIE}=${encodeURIComponent(serializeUtm(utm))}; Max-Age=${UTM_MAX_AGE}; Path=/; SameSite=Lax${domain ? `; Domain=.${domain}` : ""}${secure}`;
 }
 
 let gaLoaded = false;
@@ -66,7 +78,9 @@ function loadAnalytics() {
   if (gaLoaded) return;
   gaLoaded = true;
   const s = document.createElement("script");
-  s.src = "/api/analytics";
+  // The layouts mark the site on a wrapper element; the route parses it and falls back to the main site.
+  const site = document.querySelector("[data-site]")?.getAttribute("data-site");
+  s.src = site ? `/api/analytics?site=${encodeURIComponent(site)}` : "/api/analytics";
   s.async = true;
   document.body.appendChild(s);
 }

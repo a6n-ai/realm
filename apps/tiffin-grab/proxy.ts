@@ -10,8 +10,10 @@ import { isPublicApi } from "./lib/routing/public-api";
 import { AREA_PAGE, HEALTH_PAGES, apexOnlyPage, apexServes, appServes, healthServes, skipsOrgResolution } from "./lib/routing/apex";
 import { MD_PAGES, wantsMarkdown } from "@/lib/landing/markdown-negotiation";
 import { MODE_COOKIE, parseMode, setModeCookie } from "./lib/mode/cookie";
+import { CONSENT_COOKIE, parseConsent } from "./lib/consent";
+import { UTM_COOKIE, serializeUtm, utmCookieOptions, utmFromSearch } from "./lib/utm";
 import { normalizeReferralCode, parseReferralCode, setReferralCookie } from "./lib/referrals/cookie";
-import { appUrlOr, corsOrigins, isTest } from "@/lib/runtime/env";
+import { appUrlOr, corsOrigins, isProduction, isTest } from "@/lib/runtime/env";
 
 // Proxy defaults to the Node.js runtime as of Next 16 (setting `export const
 // runtime` here throws — the option isn't available for proxy files), so a
@@ -157,6 +159,14 @@ export async function proxy(request: NextRequest) {
   if (ref) setReferralCookie(res.cookies, ref);
   // A switch or a hop from health.: remember the template. Only sets the cookie; resolveMode decides what it means per route.
   if (mode) setModeCookie(res.cookies, mode, hostOf(request));
+  // Last-touch ad tags, saved only for a visitor who already accepted analytics. A first-time visitor has no consent
+  // cookie yet; the banner's accept handler writes the tags from the landing URL instead.
+  if (request.method === "GET") {
+    const utm = utmFromSearch(request.nextUrl.searchParams);
+    if (utm && parseConsent(request.cookies.get(CONSENT_COOKIE)?.value)?.analytics) {
+      res.cookies.set(UTM_COOKIE, serializeUtm(utm), utmCookieOptions(hostOf(request), isProduction()));
+    }
+  }
   return res;
 }
 

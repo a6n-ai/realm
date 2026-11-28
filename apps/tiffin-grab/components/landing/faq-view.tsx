@@ -24,7 +24,7 @@ export function FaqView({ groups, bare = false }: { groups: FaqGroup[]; bare?: b
   const faqs = groups.flatMap((g) => g.items.map((i) => ({ question: i.q, answer: i.a })));
   return (
     <div className="lp-wrap lp-section">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(faqJsonLd(faqs)) }} />
+      {faqs.length > 0 ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(faqJsonLd(faqs)) }} /> : null}
       <BreadcrumbSchema name="FAQ" path="/faq" />
       {bare ? null : <PageIntro eyebrow="FAQ" title={<>Before you <span className="c-accent">order.</span></>} />}
       <div className="flex max-w-[820px] flex-col gap-10">

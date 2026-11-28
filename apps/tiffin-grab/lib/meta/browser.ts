@@ -30,3 +30,9 @@ export function subscribeMetaPixel(fn: () => void): () => void {
   window.addEventListener("tg:meta-pixel-ready", run);
   return () => window.removeEventListener("tg:meta-pixel-ready", run);
 }
+
+/** The site the page shows (`data-site`), so the server copy of an event reaches the Pixel the browser copy used. */
+export function pageSite(): string | undefined {
+  if (typeof document === "undefined") return undefined;
+  return document.querySelector("[data-site]")?.getAttribute("data-site") ?? undefined;
+}

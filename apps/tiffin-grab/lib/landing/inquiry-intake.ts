@@ -4,6 +4,9 @@ import { matchZone } from "@/lib/catalog/postal";
 import { inquiriesService } from "@/lib/inquiries/inquiries.service";
 import { appPhoneCountry } from "@/lib/services/contact";
 import { trackConversion } from "@/lib/services/tracking";
+import { siteForPlanType, type Brand } from "@/lib/brand";
+import { planTypeForHost } from "@/lib/routing/apex";
+import { headers } from "next/headers";
 
 export interface ContactInput {
   fullName: string;
@@ -21,9 +24,18 @@ export interface ContactInput {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+/** The site of the host the form was sent from (health.* is HealthGrab). Outside a request: the main site. */
+async function hostSite(): Promise<Brand> {
+  try {
+    return siteForPlanType(planTypeForHost((await headers()).get("host")));
+  } catch {
+    return "tiffingrab";
+  }
+}
+
 // Unguarded: only for server callers that already passed their own gate (checkout's waitlist branch).
 // Public browser callers go through createWebsiteInquiry in contact-actions.ts.
-export async function recordWebsiteInquiry(input: ContactInput, opts?: { detailsSource?: "website" | "waitlist" }): Promise<{ ok: true; waitlisted: boolean }> {
+export async function recordWebsiteInquiry(input: ContactInput, opts?: { detailsSource?: "website" | "waitlist"; site?: Brand }): Promise<{ ok: true; waitlisted: boolean }> {
   // Honeypot: a filled hidden field means a bot — accept silently, write nothing.
   if (input.company && input.company.trim() !== "") return { ok: true, waitlisted: false };
 
@@ -60,6 +72,7 @@ export async function recordWebsiteInquiry(input: ContactInput, opts?: { details
   const eventId = input.eventId?.trim() ?? "";
   trackConversion(
     {
+      site: opts?.site ?? (await hostSite()),
       eventName: "Lead",
       eventId: UUID_RE.test(eventId) ? eventId : `lead:${inquiry.publicId}`,
       sourceUrl: input.eventSourceUrl,

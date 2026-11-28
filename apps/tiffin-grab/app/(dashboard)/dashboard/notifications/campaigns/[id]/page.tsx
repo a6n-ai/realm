@@ -8,7 +8,7 @@ import { Badge } from "@foundry/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@foundry/ui/tabs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert";
 import { db } from "@/db/client";
-import { campaign, campaignContent, contactList, customerGroups, messageSuppression } from "@/db/schema";
+import { campaign, campaignContent, campaignTables, contactList, customerGroups, messageSuppression } from "@/db/schema";
 import { notificationTables } from "@/lib/notifications/tables";
 import { campaignConfig } from "@/lib/notifications/campaign-config";
 import { createLogger } from "@foundry/commons/logger";
@@ -18,6 +18,8 @@ import { loadNotificationLogs, LOGS_SPEC } from "@/lib/notifications/logs-query"
 import { CampaignAnalytics } from "@relay/engine/ui/campaign-analytics";
 import { CampaignCompleteButton } from "@relay/engine/ui/campaign-complete-button";
 import { CampaignContentSection } from "@relay/engine/ui/campaign-content-section";
+import { campaignBrandColumn } from "@relay/engine";
+import { BRANDS, SITES } from "@/lib/brand";
 import { CampaignFlow } from "@relay/engine/ui/campaign-flow/campaign-flow";
 import { CampaignDeleteButton } from "@relay/engine/ui/campaign-delete-button";
 import { CampaignDuplicateButton } from "@relay/engine/ui/campaign-duplicate-button";
@@ -32,6 +34,7 @@ import { BulkRuns } from "./bulk-runs";
 import { RefreshResultsButton } from "./refresh-results-button";
 
 const log = createLogger("campaign-page");
+const SENDERS = SITES.map((b) => ({ value: b, label: BRANDS[b].name }));
 
 // Oldest notification_outbox row in prod: earlier per-recipient send rows were lost.
 const OUTBOX_KEPT_SINCE = Date.UTC(2026, 8, 28, 11);
@@ -54,6 +57,7 @@ export default async function CampaignPage({
     .select({
       id: campaign.id,
       publicId: campaign.publicId,
+      brand: campaignBrandColumn(campaignTables)!,
       name: campaign.name,
       channels: campaign.channels,
       status: campaign.status,
@@ -163,6 +167,8 @@ export default async function CampaignPage({
             </>
           }
           campaignPublicId={row.publicId}
+          senders={SENDERS}
+          brand={row.brand}
           name={row.name}
           status={row.status as "draft" | "scheduled"}
           step={parseStep((await searchParams).step)}

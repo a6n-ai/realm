@@ -9,7 +9,7 @@ import { payPageLines, type Line } from "@/lib/billing/pay-lines";
 import { paymentMethodDisplay } from "./payment-labels";
 import { getBrandOrganizationAddress } from "@/lib/services/organizations.service";
 import { getAppSettings } from "@/lib/settings";
-import { BRAND_COMPACT } from "@/lib/brand";
+import { BRANDS, siteForPlanType, type Brand } from "@/lib/brand";
 
 
 export type ReceiptPayment = {
@@ -34,7 +34,7 @@ export type Receipt = {
   issuedAt: number;
   currency: string;
   timezone: string;
-  business: { name: string; address: string | null };
+  business: { name: string; address: string | null; brand?: Brand };
   customer: { name: string; email: string | null; address: string };
   plan: { title: string; startDate: string; lastDate: string | null; weeks: number; tiffins: number };
   lines: Line[];
@@ -71,6 +71,7 @@ export async function loadReceipt(orderPublicId: string, now = Date.now()): Prom
       email: users.email,
       mealSize: mealSizes.name,
       plan: plans.name,
+      planType: plans.planType,
     })
     .from(orders)
     .innerJoin(mealSizes, eq(mealSizes.id, orders.mealSizeId))
@@ -148,7 +149,7 @@ export async function loadReceipt(orderPublicId: string, now = Date.now()): Prom
     issuedAt: now,
     currency,
     timezone,
-    business: { name: BRAND_COMPACT, address },
+    business: { name: BRANDS[siteForPlanType(o.planType)].compact, address, brand: siteForPlanType(o.planType) },
     customer: {
       name: o.fullName,
       email: o.email,

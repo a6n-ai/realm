@@ -55,7 +55,7 @@ function weekRange(weekStart: string) {
 
 // Google's rating streams in like the hero line, so the schema waits in Suspense instead of holding the page.
 async function BusinessSchema({ catalog, currency }: { catalog: Awaited<ReturnType<typeof loadCatalogSnapshot>>; currency: string }) {
-  const s = await summaryOrNull();
+  const s = await summaryOrNull("tiffingrab");
   const rating = s ? { rating: s.rating, total: s.total, url: s.attributionUrl || undefined } : null;
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(businessJsonLd(catalog, publicOrigin(), { currency, rating })) }} />;
 }
@@ -65,7 +65,7 @@ export default async function LandingPage({ params }: { params: Promise<{ org: s
   // The hero poster is the phone LCP: fetch the right WebP from the head, ahead of CSS and scripts.
   preload("/landing/stock/hero-poster-mobile.webp", { as: "image", type: "image/webp", media: "(max-width: 767px)", fetchPriority: "high" });
   preload("/landing/stock/hero-poster.webp", { as: "image", type: "image/webp", media: "(min-width: 768px)", fetchPriority: "high" });
-  const [pub, catalog, { timezone, currency }, promos, referral, trialSettings] = await Promise.all([menuService.getPublishedWeek("tiffin"), loadCatalogSnapshot(), getAppSettings(), loadLandingPromos(), loadReferralOffer(), getTrialSettings(orgId)]);
+  const [pub, catalog, { timezone, currency }, promos, referral, trialSettings] = await Promise.all([menuService.getPublishedWeek("tiffin"), loadCatalogSnapshot(), getAppSettings(), loadLandingPromos("tiffingrab"), loadReferralOffer(), getTrialSettings(orgId)]);
 
   const plans = publicPlans(catalog.plans);
   const firstPlan = plans.find((p) => !isComingSoon(p.key));
@@ -105,7 +105,7 @@ export default async function LandingPage({ params }: { params: Promise<{ org: s
         ctaHref={promos.sticker?.href ?? "/subscribe"}
         hasMenu={board.days.length > 0}
         // The Google line streams in above the headline; hold its 44px row so the hero does not jump (CLS).
-        rating={<Suspense fallback={<div aria-hidden className="min-h-11" />}><HeroRating /></Suspense>}
+        rating={<Suspense fallback={<div aria-hidden className="min-h-11" />}><HeroRating site="tiffingrab" /></Suspense>}
       />
 
       <Story />
@@ -137,7 +137,7 @@ export default async function LandingPage({ params }: { params: Promise<{ org: s
 
       {/* A cache miss calls Google: it must not hold back the rest of the page. */}
       <Suspense fallback={null}>
-        <LandingReviews />
+        <LandingReviews site="tiffingrab" />
       </Suspense>
 
       <Faq items={FAQS} />

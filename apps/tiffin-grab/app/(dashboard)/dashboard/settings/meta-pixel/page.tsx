@@ -3,7 +3,9 @@ import { MegaphoneIcon } from "lucide-react";
 import { PageHeader, SectionCard } from "@/components/ds";
 import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert";
 import { Badge } from "@/components/reui/badge";
-import { getMetaPixelStatus } from "@/lib/services/meta-pixel/config";
+import { forSite } from "@/lib/services/meta-pixel/config";
+import { parseSite } from "@/lib/brand";
+import { SitePicker } from "../_components/site-picker";
 import { MetaPixelForm, SendTestEvent } from "./meta-pixel-form";
 
 const EVENTS = [
@@ -23,9 +25,10 @@ const EVENTS = [
   { name: "Purchase", where: "Card: when the charge settles (full amount incl. tax/surcharge). Offline: when staff verifies payment. Browser and server share one id (card); offline Purchase is server-only. Idempotent via metaPurchaseSentAt." },
 ];
 
-export default async function MetaPixelSettingsPage() {
+export default async function MetaPixelSettingsPage({ searchParams }: { searchParams: Promise<{ site?: string }> }) {
   await requirePagePermission({ settings: ["read"] });
-  const s = await getMetaPixelStatus();
+  const site = parseSite(await searchParams);
+  const s = await forSite(site).status();
 
   const connection = !s.pixelId ? (
     <Badge variant="warning-light">Not set up</Badge>
@@ -40,6 +43,7 @@ export default async function MetaPixelSettingsPage() {
   return (
     <div className="grid gap-6">
       <PageHeader icon={MegaphoneIcon} title="Meta Pixel" subtitle="Track visits and conversions for Facebook and Instagram ads." />
+      <SitePicker site={site} href="/dashboard/settings/meta-pixel" />
 
       {!s.hasEncryptionKey ? (
         <Alert variant="warning">
@@ -73,6 +77,7 @@ export default async function MetaPixelSettingsPage() {
             leadgenVerifyTokenSet={s.leadgenVerifyTokenSet}
             hasPageAccessToken={s.hasPageAccessToken}
             hasAppSecret={s.hasAppSecret}
+            site={site}
           />
         </SectionCard>
 
@@ -80,8 +85,8 @@ export default async function MetaPixelSettingsPage() {
           {!s.tokenReadable || !s.testEventCode ? (
             <p className="text-muted-foreground text-sm">Save an access token and a test event code to send a test event.</p>
           ) : null}
-          <SendTestEvent ready={s.tokenReadable && Boolean(s.testEventCode)} />
-          <div className="mt-4 border-t pt-4">
+          <SendTestEvent ready={s.tokenReadable && Boolean(s.testEventCode)} site={site} />
+          {site === "tiffingrab" ? <div className="mt-4 border-t pt-4">
             <p className="text-muted-foreground mb-2 text-sm">
               Lead Ads ingest:{" "}
               {leadgenReady ? (
@@ -94,7 +99,7 @@ export default async function MetaPixelSettingsPage() {
               After CRM QualifiedLead events appear in Test events, open Ads Manager → Instant Forms campaign → Connect CRM →
               choose Maximize number of qualified leads and map it to QualifiedLead.
             </p>
-          </div>
+          </div> : null}
         </SectionCard>
       </div>
 

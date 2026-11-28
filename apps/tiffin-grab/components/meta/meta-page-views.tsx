@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { trackMeta } from "@foundry/meta-pixel/client";
-import { subscribeMetaPixel } from "@/lib/meta/browser";
+import { pageSite, subscribeMetaPixel } from "@/lib/meta/browser";
 import { sendMetaClientEvent } from "@/lib/meta/actions";
 
 type MetaPvWindow = Window & { __tgMetaPv?: string };
@@ -29,6 +29,7 @@ export function MetaPageViews() {
         eventName: "PageView",
         eventId,
         eventSourceUrl: window.location.href,
+        site: pageSite(),
       });
     });
   }, [pathname]);

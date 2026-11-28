@@ -6,7 +6,8 @@ import { requestIp } from "@/lib/runtime/platform";
 import { requestHasAnalyticsConsent } from "@/lib/consent.server";
 import { sendMetaEvent } from "@/lib/meta/capi";
 import { META_EXTERNAL_ID_COOKIE, metaExternalIdFromCookie } from "@/lib/meta/external-id";
-import { googleAnalytics } from "@/lib/services/google-analytics/config";
+import { forSite as gaForSite } from "@/lib/services/google-analytics/config";
+import type { Brand } from "@/lib/brand";
 
 export type BrowserSignals = {
   ip: string | null;
@@ -38,6 +39,8 @@ export async function requestBrowser(): Promise<BrowserSignals> {
 }
 
 export type ConversionInput = {
+  /** Whose Pixel and GA property get the event. */
+  site: Brand;
   eventName: "Lead" | "CompleteRegistration" | "Purchase";
   /** Stable per real-world event: Meta drops repeats of the same name + id within 48h. */
   eventId: string;
@@ -105,9 +108,9 @@ export function trackConversion(input: ConversionInput, opts: { withRequest?: bo
           fbc: browser?.fbc,
         },
         customData: input.customData,
-      });
+      }, input.site);
     }
-    await sendGaEvent(await googleAnalytics.connection(), {
+    await sendGaEvent(await gaForSite(input.site).connection(), {
       clientId: browser?.gaClientId ?? null,
       userId: input.user.externalId,
       event: gaEventFor(input),

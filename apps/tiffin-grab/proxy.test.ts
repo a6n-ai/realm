@@ -198,6 +198,18 @@ describe("proxy URL-based org resolution", () => {
     expect(new URL(post.headers.get("x-middleware-rewrite")!).pathname).toMatch(/^\/site\/[^/]+\/contact$/);
   });
 
+  it("saves tg_utm only for a visitor who accepted analytics", async () => {
+    const accepted = encodeURIComponent(JSON.stringify({ v: 1, analytics: true, at: 1 }));
+    const declined = encodeURIComponent(JSON.stringify({ v: 1, analytics: false, at: 1 }));
+    const url = "http://localhost/?utm_source=fb&utm_medium=cpc";
+    const yes = await proxy(new NextRequest(url, { headers: { cookie: `tg_consent=${accepted}` } }));
+    expect(decodeURIComponent(yes.headers.get("set-cookie") ?? "")).toMatch(/tg_utm=\{"source":"fb","medium":"cpc"\}/);
+    for (const cookie of [`tg_consent=${declined}`, ""]) {
+      const no = await proxy(new NextRequest(url, { headers: cookie ? { cookie } : {} }));
+      expect(no.headers.get("set-cookie") ?? "").not.toMatch(/tg_utm/);
+    }
+  });
+
   it("does not rewrite the weekly PDF", async () => {
     const pdf = await proxy(new NextRequest("http://localhost/menu/weekly/pdf"));
     expect(pdf.headers.get("x-middleware-rewrite")).toBeNull();

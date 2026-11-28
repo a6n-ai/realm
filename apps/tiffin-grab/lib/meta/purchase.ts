@@ -6,6 +6,7 @@ import { db } from "@/db/client";
 import { mealSizes, orders, payments, plans, users } from "@/db/schema";
 import type { MetaAttribution } from "./types";
 import { dedupeExternalId } from "./external-id";
+import { siteForPlanType } from "@/lib/brand";
 import { sendMetaEventAwait } from "./capi";
 
 const log = createLogger("meta-purchase");
@@ -81,7 +82,7 @@ export async function sendMetaPurchaseOnce(paymentPublicId: string): Promise<voi
         .from(mealSizes)
         .where(eq(mealSizes.id, order.mealSizeId))
         .limit(1);
-      const [plan] = await tx.select({ key: plans.key }).from(plans).where(eq(plans.id, order.planId)).limit(1);
+      const [plan] = await tx.select({ key: plans.key, planType: plans.planType, foodCategory: plans.foodCategory }).from(plans).where(eq(plans.id, order.planId)).limit(1);
 
       return { pay, order, user, meal, plan, claimedAt, attr };
     });
@@ -123,9 +124,10 @@ export async function sendMetaPurchaseOnce(paymentPublicId: string): Promise<voi
         currency,
         order_id: claimed.order.publicId,
         ...(contentIds.length ? { content_ids: contentIds, content_type: "product" } : {}),
+        ...(claimed.plan ? { content_name: claimed.plan.foodCategory } : {}),
         num_items: claimed.order.tiffinCount,
       },
-    });
+    }, siteForPlanType(claimed.plan?.planType));
   } catch (err) {
     log.error({ err, paymentPublicId }, "meta purchase claim/send failed");
   }

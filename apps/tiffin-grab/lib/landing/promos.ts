@@ -1,4 +1,4 @@
-import { BRAND_HOST } from "@/lib/brand";
+import { BRAND_HOST, type Brand } from "@/lib/brand";
 import { getAppSettings } from "@/lib/settings";
 import { formatDiscount } from "@/lib/format/currency";
 import { formatMoney } from "@foundry/commons/util/money";
@@ -107,26 +107,27 @@ const PROMOS_NONE: LandingPromos = { sticker: null, popup: null, sections: [], b
  * probes included) renders this, so it reads through publicApiCache: promotion and coupon writes,
  * their start/end times (site boundary wake) and a coupon's last use all evict it.
  */
-export async function loadLandingPromos(): Promise<LandingPromos> {
+export async function loadLandingPromos(site: Brand): Promise<LandingPromos> {
   try {
     // A failed build throws through getOrSet, so the fallback below is never cached.
-    return await publicApiCache.getOrSet("landing-promos", buildLandingPromos);
+    return await publicApiCache.getOrSet(`landing-promos:${site}`, () => buildLandingPromos(site));
   } catch {
     return PROMOS_NONE;
   }
 }
 
 /** Throws on failure: for callers that must not cache a fallback (the public API keeps answers for an hour). */
-export async function buildLandingPromos(): Promise<LandingPromos> {
+export async function buildLandingPromos(site: Brand): Promise<LandingPromos> {
   const [coupons, live, snapshot, { currency, timezone }] = await Promise.all([
     couponsService.listAvailable().catch(() => [] as AvailableCoupon[]),
-    promotionsService.listLive().catch(() => [] as Promotion[]),
+    promotionsService.listLive(site).catch(() => [] as Promotion[]),
     loadCatalogSnapshot().catch(() => null),
     getAppSettings(),
   ]);
   const byCode = new Map(coupons.map((c) => [c.code.toUpperCase(), c]));
   const placed = (placement: string) => live.filter((x) => hasPlacement(x, placement)).map((p) => fromPromotion(p, byCode, snapshot, currency, timezone));
-  const strongest = coupons.toSorted((a, b) => strength(b) - strength(a))[0];
+  // Coupons are not per site: only the main site falls back to its best coupon as the sticker.
+  const strongest = site === "tiffingrab" ? coupons.toSorted((a, b) => strength(b) - strength(a))[0] : undefined;
   return {
     sticker: placed("sticker")[0] ?? (strongest ? fromCoupon(strongest, snapshot, currency) : null),
     popup: placed("popup")[0] ?? null,

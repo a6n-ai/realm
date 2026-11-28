@@ -9,6 +9,6 @@ export const dynamic = "force-dynamic";
 const HEADERS = { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=300, s-maxage=300, stale-while-revalidate=3600" };
 
 export async function GET() {
-  const [facts, reviews] = await Promise.all([loadSiteFacts(), reviewsConnected()]);
+  const [facts, reviews] = await Promise.all([loadSiteFacts(), reviewsConnected("tiffingrab")]);
   return new Response(llmsTxt(facts, publicOrigin(), { reviews }), { headers: HEADERS });
 }

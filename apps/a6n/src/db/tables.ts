@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import { collabTables } from "@foundry/collab/schema";
 import { c, check, defineTable, index, unique } from "@foundry/database/factory";
 
 const users = defineTable(
@@ -280,6 +281,35 @@ const auditLog = defineTable("audit_log", {
   data: c.json<Record<string, unknown>>("data"),
 });
 
+// Who, besides its creator, may open a member's own doc. A change of access gets a new id, which ends the old room grant.
+const docMembers = defineTable(
+  "doc_members",
+  {
+    ...c.updatable("dmb"),
+    docId: c.ref("doc_id").notNull().references(() => collabTables.collabDocs.columns.id, { onDelete: "cascade" }),
+    userId: c.ref("user_id").notNull().references(() => users.columns.id, { onDelete: "cascade" }),
+    mode: c.string("mode", 8).notNull(),
+  },
+  (t) => [
+    unique("doc_members_doc_user_uq").on(t.docId, t.userId),
+    index("doc_members_user_idx").on(t.userId),
+    check("doc_members_mode_ck", () => sql`mode in ('edit','view')`),
+  ],
+);
+
+// A doc's type and trash state. Rows leave the database only by "delete forever", after the archive has a copy.
+const docMeta = defineTable(
+  "doc_meta",
+  {
+    ...c.updatable("dmt"),
+    docId: c.ref("doc_id").notNull().references(() => collabTables.collabDocs.columns.id, { onDelete: "cascade" }),
+    kind: c.string("kind", 16),
+    trashedAt: c.time("trashed_at"),
+    trashedBy: c.ref("trashed_by"),
+  },
+  (t) => [unique("doc_meta_doc_uq").on(t.docId), check("doc_meta_kind_ck", () => sql`kind in ('notes','brainstorm','client')`)],
+);
+
 export const tables = {
   users,
   organizations,
@@ -299,4 +329,7 @@ export const tables = {
   inquiries,
   inquiryActivities,
   auditLog,
+  ...collabTables,
+  docMembers,
+  docMeta,
 };

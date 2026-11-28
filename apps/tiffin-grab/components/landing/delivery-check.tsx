@@ -7,6 +7,7 @@ import { RegionLegend, RegionMap, type MapDistrict, type Region } from "@foundry
 import { parseWindow } from "@/lib/landing/areas";
 import { trackMeta } from "@foundry/meta-pixel/client";
 import { sendMetaClientEvent } from "@/lib/meta/actions";
+import { pageSite } from "@/lib/meta/browser";
 
 type Point = { lat: number; lng: number };
 type Area = { name: string; slotWindow: string | null; group: number; point: Point | null };
@@ -41,6 +42,7 @@ export function DeliveryCheck({ origin, rings, areas, region, districts, runs, m
       eventName: "FindLocation",
       eventId,
       eventSourceUrl: typeof window !== "undefined" ? window.location.href : undefined,
+      site: pageSite(),
     });
   };
 

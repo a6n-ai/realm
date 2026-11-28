@@ -25,7 +25,7 @@ import { retireFaqAction, saveFaqAction } from "./actions";
 /** Blank row that puts the dialog into create mode. */
 const NEW_FAQ: Faq = { publicId: "", question: "", answer: "", sortOrder: 0, active: true };
 
-export function FaqManager({ faqs }: { faqs: Faq[] }) {
+export function FaqManager({ faqs, site }: { faqs: Faq[]; site: string }) {
   const router = useRouter();
   const [editing, setEditing] = useState<Faq | null>(null);
 
@@ -71,16 +71,18 @@ export function FaqManager({ faqs }: { faqs: Faq[] }) {
         </div>
       )}
 
-      <FaqEditDialog faq={editing} onOpenChange={(open) => !open && setEditing(null)} onSaved={() => router.refresh()} />
+      <FaqEditDialog site={site} faq={editing} onOpenChange={(open) => !open && setEditing(null)} onSaved={() => router.refresh()} />
     </div>
   );
 }
 
 function FaqEditDialog({
+  site,
   faq,
   onOpenChange,
   onSaved,
 }: {
+  site: string;
   /** null closes the dialog; a faq with no publicId opens it in create mode. */
   faq: Faq | null;
   onOpenChange: (open: boolean) => void;
@@ -101,6 +103,7 @@ function FaqEditDialog({
         question,
         answer,
         active,
+        site,
       });
       if ("error" in res) {
         toast.error(res.error);

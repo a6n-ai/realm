@@ -119,6 +119,8 @@ export const orders = pgTable("orders", {
     eventSourceUrl?: string;
     /** First-party id shared with Pixel init, so Purchase can dedupe after the browser is gone. */
     externalId?: string;
+    /** Last-touch ad tags (tg_utm cookie), only for buyers who accepted analytics. */
+    utm?: { source?: string; medium?: string; campaign?: string; content?: string; term?: string };
   } | null>(),
   // False for renewals — Purchase CAPI fires only for first-time plan purchases.
   metaPurchaseEligible: boolean("meta_purchase_eligible").notNull().default(true),

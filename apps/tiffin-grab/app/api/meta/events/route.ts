@@ -1,5 +1,6 @@
 import { isRateLimited } from "@foundry/commons";
 import { sendMetaEvent } from "@/lib/meta/capi";
+import { parseSite } from "@/lib/brand";
 import { requestHasAnalyticsConsent } from "@/lib/consent.server";
 import { liveMetaRequestContext } from "@/lib/meta/request-context";
 import { requestIp } from "@/lib/runtime/platform";
@@ -59,6 +60,8 @@ export async function POST(request: Request) {
       ? String((body as { eventSourceUrl: unknown }).eventSourceUrl ?? "").trim() || undefined
       : undefined;
 
+  const site = parseSite(typeof body === "object" && body && "site" in body ? String((body as { site: unknown }).site) : null);
+
   if (!isBeaconEvent(eventName) || !UUID_RE.test(eventId)) {
     return new Response(null, { status: 400 });
   }
@@ -79,7 +82,7 @@ export async function POST(request: Request) {
       fbp: ctx.fbp,
       fbc: ctx.fbc,
     },
-  });
+  }, site);
 
   return new Response(null, { status: 204 });
 }

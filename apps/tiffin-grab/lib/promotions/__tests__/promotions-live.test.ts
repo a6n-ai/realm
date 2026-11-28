@@ -20,7 +20,7 @@ const DAY = 24 * 60 * 60 * 1000;
 async function promoWith(code: string, over: Partial<typeof coupons.$inferInsert>) {
   await db.insert(coupons).values({ code, kind: "fixed", name: code, valueAmount: "10", active: true, ...over });
   await db.insert(promotions).values({ title: `P ${code}`, couponCode: code, placements: ["home"], active: true });
-  return (await promotionsService.listLive(now)).map((p) => p.couponCode);
+  return (await promotionsService.listLive("tiffingrab", now)).map((p) => p.couponCode);
 }
 
 describe("promotionsService.listLive with a linked coupon", () => {
@@ -40,9 +40,19 @@ describe("promotionsService.listLive with a linked coupon", () => {
     expect(await promoWith("DEAD", over)).toEqual([]);
   });
 
+  it("lists only the requested site's promotions", async () => {
+    await db.insert(promotions).values([
+      { title: "Main", placements: ["sticker"], active: true },
+      { title: "Health", placements: ["sticker"], active: true, site: "healthgrab" },
+    ]);
+    expect((await promotionsService.listLive("healthgrab", now)).map((p) => p.title)).toEqual(["Health"]);
+    expect((await promotionsService.listLive("tiffingrab", now)).map((p) => p.title)).toEqual(["Main"]);
+    expect((await promotionsService.listAll("healthgrab")).map((p) => p.title)).toEqual(["Health"]);
+  });
+
   it("keeps a promotion with no coupon", async () => {
     await db.insert(promotions).values({ title: "Plain", placements: ["home"], active: true });
-    expect(await promotionsService.listLive(now)).toHaveLength(1);
+    expect(await promotionsService.listLive("tiffingrab", now)).toHaveLength(1);
   });
 
   it("refuses linking a coupon that expires before the promotion ends", async () => {

@@ -1,4 +1,4 @@
-import { and, eq, ne } from "drizzle-orm";
+import { and, desc, eq, ne } from "drizzle-orm";
 import { cache } from "react";
 import { db } from "@/db/client";
 import { orders, plans } from "@/db/schema";
@@ -13,3 +13,15 @@ export const customerModes = cache(async (userId: bigint): Promise<PlanType[]> =
     .where(and(eq(orders.userId, userId), ne(orders.status, "cancelled")));
   return rows.map((r) => r.planType);
 });
+
+/** The food category of the customer's latest non-cancelled order on this template; the template's own key when none (built-in keys equal their templates). */
+export async function customerFoodCategory(userId: bigint, mode: PlanType): Promise<string> {
+  const [row] = await db
+    .select({ foodCategory: plans.foodCategory })
+    .from(orders)
+    .innerJoin(plans, eq(orders.planId, plans.id))
+    .where(and(eq(orders.userId, userId), ne(orders.status, "cancelled"), eq(plans.planType, mode)))
+    .orderBy(desc(orders.createdAt))
+    .limit(1);
+  return row?.foodCategory ?? mode;
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { render } from "react-email";
-import { TEMPLATES } from "../transactional";
+import { Layout, TEMPLATES } from "../transactional";
 import { EVENT_ENTITY, availableVariables } from "@/lib/notifications/event-entities";
 
 describe("transactional email templates", () => {
@@ -36,5 +36,13 @@ describe("transactional email templates", () => {
 
   it("order_receipt keeps its subject", () => {
     expect(TEMPLATES.find((x) => x.event === "order_receipt")!.subject).toBe("Your Tiffin Grab receipt for order {{order.code}}");
+  });
+
+  it("renders HealthGrab name and green accent for the healthgrab brand", async () => {
+    const html = await render(<Layout preview="p" brand="healthgrab">hi</Layout>);
+    expect(html).toContain("Health");
+    expect(html).toContain("#2F8F4E");
+    expect((await render(<Layout preview="p" brand="healthgrab">hi</Layout>, { plainText: true }))).toContain("HealthGrab");
+    expect(html).not.toContain("home-style");
   });
 });

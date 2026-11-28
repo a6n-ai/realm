@@ -4,6 +4,7 @@ import type { Receipt } from "./receipt";
 import { isoToUtcDate } from "@foundry/commons/util/dates";
 import { STRIPE_MARK_PATH } from "@/lib/payments/stripe-mark-path";
 import { formatMoney } from "@foundry/commons";
+import { BRANDS } from "@/lib/brand";
 
 // Built-in Helvetica only covers WinAnsi: no U+2212 minus, so negatives use "-".
 const SAFFRON = "#E8590C";
@@ -41,12 +42,13 @@ export async function renderReceiptPdf(r: Receipt): Promise<Uint8Array> {
     </View>
   ));
 
+  const accent = r.business.brand === "healthgrab" ? BRANDS.healthgrab.accent : SAFFRON;
   const buf = await renderToBuffer(
     <Document title={`Receipt ${r.code}`} author={r.business.name}>
       <Page size="LETTER" style={s.page}>
         <View style={s.head}>
           <View>
-            <Text style={s.brand}>{r.business.name}</Text>
+            <Text style={[s.brand, { color: accent }]}>{r.business.name}</Text>
             {r.business.address ? <Text style={s.muted}>{r.business.address}</Text> : null}
           </View>
           <View>
@@ -118,7 +120,7 @@ export async function renderReceiptPdf(r: Receipt): Promise<Uint8Array> {
             </View>
           ) : null}
           {r.balanceDue > 0 ? (
-            <View style={[s.total, { color: SAFFRON }]}>
+            <View style={[s.total, { color: accent }]}>
               <Text>Balance due</Text>
               <Text>{money(r.balanceDue)}</Text>
             </View>

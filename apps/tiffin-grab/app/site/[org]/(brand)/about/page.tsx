@@ -28,7 +28,7 @@ const and = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).
 // Every figure here is live (kitchen counts, catalog, Google): no founding year, names or certificates until the owner
 // supplies them, so nothing on the page can go stale or overclaim.
 export default async function AboutPage() {
-  const [facts, counts, reviews] = await Promise.all([loadSiteFacts(), loadKitchenCounts(), summaryOrNull()]);
+  const [facts, counts, reviews] = await Promise.all([loadSiteFacts(), loadKitchenCounts(), summaryOrNull("tiffingrab")]);
   const origin = publicOrigin();
   const stats = [
     counts && counts.tiffins > 0 ? { n: roundedCount(counts.tiffins), label: "tiffins delivered" } : null,

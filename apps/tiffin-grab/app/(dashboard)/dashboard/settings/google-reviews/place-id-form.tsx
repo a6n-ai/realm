@@ -10,7 +10,7 @@ import { saveGoogleReviewsPlaceId } from "./actions";
 
 const PLACE_ID_FINDER = "https://developers.google.com/maps/documentation/javascript/examples/places-placeid-finder";
 
-export function PlaceIdForm({ placeId, disabled }: { placeId: string; disabled: boolean }) {
+export function PlaceIdForm({ placeId, disabled, site }: { placeId: string; disabled: boolean; site: string }) {
   const router = useRouter();
   const [value, setValue] = useState(placeId);
   const [error, setError] = useState<string | null>(null);
@@ -18,7 +18,7 @@ export function PlaceIdForm({ placeId, disabled }: { placeId: string; disabled: 
 
   const save = () =>
     start(async () => {
-      const res = await saveGoogleReviewsPlaceId(value.trim());
+      const res = await saveGoogleReviewsPlaceId(value.trim(), site);
       if ("error" in res) {
         setError(res.error);
         return;

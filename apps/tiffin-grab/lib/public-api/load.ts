@@ -30,7 +30,7 @@ export const loadPublic = {
     const orgId = await resolveRequestOrg();
     return deliveryCheck((await loadCatalogSnapshot(orgId)).zones, postal, orgId);
   },
-  promotions: cached("promotions", async () => promotionsBody(await buildLandingPromos(), publicOrigin())),
+  promotions: cached("promotions", async () => promotionsBody(await buildLandingPromos("tiffingrab"), publicOrigin())),
   // The brand's published week, as /menu shows it.
   menu: cached("menu", async () => {
     const [pub, { timezone }] = await Promise.all([menuService.getPublishedWeek("tiffin", undefined, null), getAppSettings()]);
@@ -38,6 +38,6 @@ export const loadPublic = {
     return menuBody(pub?.weekStart ?? null, board, publicOrigin());
   }),
   referral: cached("referral", async () => referralBody(await buildReferralOffer(), publicOrigin())),
-  faq: cached("faq", async () => faqBody(await loadFaqGroups(null), publicOrigin())),
+  faq: cached("faq", async () => faqBody(await loadFaqGroups(null, "tiffingrab"), publicOrigin())),
   contact: async () => contactBody(publicOrigin()),
 };

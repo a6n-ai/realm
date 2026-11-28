@@ -21,6 +21,9 @@ import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppSourcesRouteImport } from './routes/_app/sources'
 import { Route as AppTeamRouteImport } from './routes/_app/team'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as MTokenRouteImport } from './routes/m.$token'
+import { Route as AppDocsIndexRouteImport } from './routes/_app/docs/index'
+import { Route as AppDocsDocIdRouteImport } from './routes/_app/docs/$docId'
 import { Route as AppInquiriesIndexRouteImport } from './routes/_app/inquiries/index'
 import { Route as AppInquiriesIdRouteImport } from './routes/_app/inquiries/$id'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
@@ -30,6 +33,7 @@ import { Route as AppSettingsOrgChartRouteImport } from './routes/_app/settings/
 import { Route as AppSettingsRolesRouteImport } from './routes/_app/settings/roles'
 import { Route as AppSettingsTeamsRouteImport } from './routes/_app/settings/teams'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as AppInquiriesIdDocsDocIdRouteImport } from './routes/_app/inquiries/$id_.docs.$docId'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -90,6 +94,21 @@ const ApiHealthRoute = ApiHealthRouteImport.update({
   path: '/api/health',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MTokenRoute = MTokenRouteImport.update({
+  id: '/m/$token',
+  path: '/m/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppDocsIndexRoute = AppDocsIndexRouteImport.update({
+  id: '/docs/',
+  path: '/docs/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDocsDocIdRoute = AppDocsDocIdRouteImport.update({
+  id: '/docs/$docId',
+  path: '/docs/$docId',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppInquiriesIndexRoute = AppInquiriesIndexRouteImport.update({
   id: '/inquiries/',
   path: '/inquiries/',
@@ -135,6 +154,11 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppInquiriesIdDocsDocIdRoute = AppInquiriesIdDocsDocIdRouteImport.update({
+  id: '/inquiries/$id_/docs/$docId',
+  path: '/inquiries/$id/docs/$docId',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -148,6 +172,8 @@ export interface FileRoutesByFullPath {
   '/sources': typeof AppSourcesRoute
   '/team': typeof AppTeamRoute
   '/api/health': typeof ApiHealthRoute
+  '/m/$token': typeof MTokenRoute
+  '/docs/$docId': typeof AppDocsDocIdRoute
   '/inquiries/$id': typeof AppInquiriesIdRoute
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/members': typeof AppSettingsMembersRoute
@@ -155,8 +181,10 @@ export interface FileRoutesByFullPath {
   '/settings/roles': typeof AppSettingsRolesRoute
   '/settings/teams': typeof AppSettingsTeamsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/docs/': typeof AppDocsIndexRoute
   '/inquiries/': typeof AppInquiriesIndexRoute
   '/settings/': typeof AppSettingsIndexRoute
+  '/inquiries/$id/docs/$docId': typeof AppInquiriesIdDocsDocIdRoute
 }
 export interface FileRoutesByTo {
   '/forgot-password': typeof ForgotPasswordRoute
@@ -168,7 +196,9 @@ export interface FileRoutesByTo {
   '/sources': typeof AppSourcesRoute
   '/team': typeof AppTeamRoute
   '/api/health': typeof ApiHealthRoute
+  '/m/$token': typeof MTokenRoute
   '/': typeof AppIndexRoute
+  '/docs/$docId': typeof AppDocsDocIdRoute
   '/inquiries/$id': typeof AppInquiriesIdRoute
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/members': typeof AppSettingsMembersRoute
@@ -176,8 +206,10 @@ export interface FileRoutesByTo {
   '/settings/roles': typeof AppSettingsRolesRoute
   '/settings/teams': typeof AppSettingsTeamsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/docs': typeof AppDocsIndexRoute
   '/inquiries': typeof AppInquiriesIndexRoute
   '/settings': typeof AppSettingsIndexRoute
+  '/inquiries/$id/docs/$docId': typeof AppInquiriesIdDocsDocIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -192,7 +224,9 @@ export interface FileRoutesById {
   '/_app/sources': typeof AppSourcesRoute
   '/_app/team': typeof AppTeamRoute
   '/api/health': typeof ApiHealthRoute
+  '/m/$token': typeof MTokenRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/docs/$docId': typeof AppDocsDocIdRoute
   '/_app/inquiries/$id': typeof AppInquiriesIdRoute
   '/_app/settings/account': typeof AppSettingsAccountRoute
   '/_app/settings/members': typeof AppSettingsMembersRoute
@@ -200,8 +234,10 @@ export interface FileRoutesById {
   '/_app/settings/roles': typeof AppSettingsRolesRoute
   '/_app/settings/teams': typeof AppSettingsTeamsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/_app/docs/': typeof AppDocsIndexRoute
   '/_app/inquiries/': typeof AppInquiriesIndexRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
+  '/_app/inquiries/$id_/docs/$docId': typeof AppInquiriesIdDocsDocIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -217,6 +253,8 @@ export interface FileRouteTypes {
     | '/sources'
     | '/team'
     | '/api/health'
+    | '/m/$token'
+    | '/docs/$docId'
     | '/inquiries/$id'
     | '/settings/account'
     | '/settings/members'
@@ -224,8 +262,10 @@ export interface FileRouteTypes {
     | '/settings/roles'
     | '/settings/teams'
     | '/api/auth/$'
+    | '/docs/'
     | '/inquiries/'
     | '/settings/'
+    | '/inquiries/$id/docs/$docId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/forgot-password'
@@ -237,7 +277,9 @@ export interface FileRouteTypes {
     | '/sources'
     | '/team'
     | '/api/health'
+    | '/m/$token'
     | '/'
+    | '/docs/$docId'
     | '/inquiries/$id'
     | '/settings/account'
     | '/settings/members'
@@ -245,8 +287,10 @@ export interface FileRouteTypes {
     | '/settings/roles'
     | '/settings/teams'
     | '/api/auth/$'
+    | '/docs'
     | '/inquiries'
     | '/settings'
+    | '/inquiries/$id/docs/$docId'
   id:
     | '__root__'
     | '/_app'
@@ -260,7 +304,9 @@ export interface FileRouteTypes {
     | '/_app/sources'
     | '/_app/team'
     | '/api/health'
+    | '/m/$token'
     | '/_app/'
+    | '/_app/docs/$docId'
     | '/_app/inquiries/$id'
     | '/_app/settings/account'
     | '/_app/settings/members'
@@ -268,8 +314,10 @@ export interface FileRouteTypes {
     | '/_app/settings/roles'
     | '/_app/settings/teams'
     | '/api/auth/$'
+    | '/_app/docs/'
     | '/_app/inquiries/'
     | '/_app/settings/'
+    | '/_app/inquiries/$id_/docs/$docId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -279,6 +327,7 @@ export interface RootRouteChildren {
   NoOrganizationRoute: typeof NoOrganizationRoute
   SetPasswordRoute: typeof SetPasswordRoute
   ApiHealthRoute: typeof ApiHealthRoute
+  MTokenRoute: typeof MTokenRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
@@ -368,6 +417,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiHealthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/m/$token': {
+      id: '/m/$token'
+      path: '/m/$token'
+      fullPath: '/m/$token'
+      preLoaderRoute: typeof MTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app/docs/': {
+      id: '/_app/docs/'
+      path: '/docs'
+      fullPath: '/docs/'
+      preLoaderRoute: typeof AppDocsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/docs/$docId': {
+      id: '/_app/docs/$docId'
+      path: '/docs/$docId'
+      fullPath: '/docs/$docId'
+      preLoaderRoute: typeof AppDocsDocIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/inquiries/': {
       id: '/_app/inquiries/'
       path: '/inquiries'
@@ -431,6 +501,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/inquiries/$id_/docs/$docId': {
+      id: '/_app/inquiries/$id_/docs/$docId'
+      path: '/inquiries/$id/docs/$docId'
+      fullPath: '/inquiries/$id/docs/$docId'
+      preLoaderRoute: typeof AppInquiriesIdDocsDocIdRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -463,8 +540,11 @@ interface AppRouteChildren {
   AppSourcesRoute: typeof AppSourcesRoute
   AppTeamRoute: typeof AppTeamRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppDocsDocIdRoute: typeof AppDocsDocIdRoute
   AppInquiriesIdRoute: typeof AppInquiriesIdRoute
+  AppDocsIndexRoute: typeof AppDocsIndexRoute
   AppInquiriesIndexRoute: typeof AppInquiriesIndexRoute
+  AppInquiriesIdDocsDocIdRoute: typeof AppInquiriesIdDocsDocIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -474,8 +554,11 @@ const AppRouteChildren: AppRouteChildren = {
   AppSourcesRoute: AppSourcesRoute,
   AppTeamRoute: AppTeamRoute,
   AppIndexRoute: AppIndexRoute,
+  AppDocsDocIdRoute: AppDocsDocIdRoute,
   AppInquiriesIdRoute: AppInquiriesIdRoute,
+  AppDocsIndexRoute: AppDocsIndexRoute,
   AppInquiriesIndexRoute: AppInquiriesIndexRoute,
+  AppInquiriesIdDocsDocIdRoute: AppInquiriesIdDocsDocIdRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
@@ -487,6 +570,7 @@ const rootRouteChildren: RootRouteChildren = {
   NoOrganizationRoute: NoOrganizationRoute,
   SetPasswordRoute: SetPasswordRoute,
   ApiHealthRoute: ApiHealthRoute,
+  MTokenRoute: MTokenRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport

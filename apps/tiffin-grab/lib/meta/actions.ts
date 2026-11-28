@@ -3,6 +3,7 @@
 import { getSession } from "@/lib/auth/session";
 import { requestHasAnalyticsConsent } from "@/lib/consent.server";
 import { sendMetaEvent } from "./capi";
+import { parseSite } from "@/lib/brand";
 import { liveMetaRequestContext } from "./request-context";
 import type { MetaCustomData, MetaEventName } from "./types";
 
@@ -25,6 +26,8 @@ export type MetaClientEventInput = {
   eventName: ClientMetaEvent;
   eventId: string;
   eventSourceUrl?: string | null;
+  /** The page's `data-site`; unknown values fall back to the main site. */
+  site?: string | null;
   customData?: MetaCustomData;
   /** Raw postal for FindLocation zp hashing — never trust other user_data from the client. */
   postalCode?: string | null;
@@ -58,6 +61,6 @@ export async function sendMetaClientEvent(input: MetaClientEventInput): Promise<
       fbc: ctx.fbc,
     },
     customData: input.customData,
-  });
+  }, parseSite(input.site));
   return { ok: true };
 }

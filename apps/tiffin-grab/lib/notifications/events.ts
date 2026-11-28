@@ -1,4 +1,5 @@
 import type { appEvent } from "@/db/schema";
+import { siteForPlanType } from "@/lib/brand";
 import type { EventCategory } from "./event-categories";
 import type { notificationTables } from "./tables";
 
@@ -369,3 +370,6 @@ export const orderTemplateVars = <T extends Record<string, string>>(code: string
 export function eventCategory(event: string): EventCategory {
   return EVENTS[event as AppEvent]?.category ?? "account";
 }
+
+/** The outbox payload's `brand` (picks the sender and mail look) from the order's plan type. */
+export const orderBrand = (planType: string | null | undefined) => ({ brand: siteForPlanType(planType) });

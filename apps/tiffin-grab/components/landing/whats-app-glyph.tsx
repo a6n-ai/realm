@@ -2,6 +2,7 @@
 
 import { trackMeta } from "@foundry/meta-pixel/client";
 import { hasAnalyticsConsent } from "@/lib/consent";
+import { pageSite } from "@/lib/meta/browser";
 import { BRAND_NAME, SUPPORT_E164 } from "@/lib/brand";
 
 // Floating “Chat with us” control on every public website page. Opens WhatsApp
@@ -24,6 +25,7 @@ function beaconContact(eventId: string) {
     eventName: "Contact",
     eventId,
     eventSourceUrl: window.location.href,
+    site: pageSite(),
   });
   const url = "/api/meta/events";
   if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {

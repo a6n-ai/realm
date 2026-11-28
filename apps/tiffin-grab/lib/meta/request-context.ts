@@ -3,10 +3,11 @@ import { trustedIpHeaders } from "@/lib/runtime/platform";
 import { requestHasAnalyticsConsent } from "@/lib/consent.server";
 import { fbcFromFbclid } from "@foundry/meta-pixel";
 import { META_EXTERNAL_ID_COOKIE, metaExternalIdFromCookie } from "./external-id";
+import { UTM_COOKIE, parseUtm, type Utm } from "@/lib/utm";
 import type { MetaAttribution } from "./types";
 
 /** Checkout/CAPI context. `externalId` is the first-party cookie the Pixel was inited with. */
-export type CapturedMetaAttribution = MetaAttribution & { externalId?: string };
+export type CapturedMetaAttribution = MetaAttribution & { externalId?: string; utm?: Utm };
 
 function firstHeader(h: Headers, names: string[]): string | undefined {
   for (const n of names) {
@@ -33,6 +34,8 @@ export async function captureMetaAttribution(opts?: {
   const externalId = metaExternalIdFromCookie(c.get(META_EXTERNAL_ID_COOKIE)?.value);
   const clientIpAddress = firstHeader(h, trustedIpHeaders()) || undefined;
   const clientUserAgent = h.get("user-agent")?.trim() || undefined;
+  // Set by the banner or proxy only after consent; the consent gate above is why it is safe to store.
+  const utm = parseUtm(c.get(UTM_COOKIE)?.value);
   const out: CapturedMetaAttribution = {};
   if (clientIpAddress) out.clientIpAddress = clientIpAddress;
   if (clientUserAgent) out.clientUserAgent = clientUserAgent;
@@ -40,6 +43,7 @@ export async function captureMetaAttribution(opts?: {
   if (fbc) out.fbc = fbc;
   if (externalId) out.externalId = externalId;
   if (eventSourceUrl) out.eventSourceUrl = eventSourceUrl;
+  if (utm) out.utm = utm;
   return out;
 }
 

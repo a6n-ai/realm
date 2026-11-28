@@ -17,6 +17,7 @@ import { lastRunningTiffinDate } from "@/lib/orders/order-window";
 import { findZone } from "@/lib/catalog/zone-match";
 import { parseCanadianPostalCode } from "@/lib/catalog/postal";
 import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
+import { siteForPlanType } from "@/lib/brand";
 import { recordWebsiteInquiry } from "@/lib/landing/inquiry-intake";
 import { guardPublicWrite } from "@/lib/auth/public-write-guard";
 import { turnstileKeys } from "@/lib/auth/captcha";
@@ -253,7 +254,7 @@ async function placeSubscription(rawInput: ConfirmInput): Promise<ConfirmResult>
       phone: input.contact.phone,
       email: input.contact.email,
       postalCode: input.contact.postalCode,
-    }, { detailsSource: "waitlist" });
+    }, { detailsSource: "waitlist", site: siteForPlanType(plans?.find((p) => p.key === input.planKey)?.planType) });
     return { waitlisted: true };
   }
 

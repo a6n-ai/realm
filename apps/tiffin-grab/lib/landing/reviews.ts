@@ -1,5 +1,7 @@
 import { getGoogleReviewsConfig, loadPlacesApiKeyFromEnv, placesProvider, type ReviewsSummary } from "@foundry/google-reviews";
 import { integrationsConfigReadStore } from "@/lib/payments/integrations-config";
+import { siteConfigStore } from "@/lib/payments/site-config-store";
+import type { Brand } from "@/lib/brand";
 import { acquireLease, readLeaseValue, writeLeaseValue } from "@/lib/runtime/lease";
 
 // Places bills per call, and the OpenNext R2 fetch cache is keyed by build id, so it empties on
@@ -43,15 +45,15 @@ export async function cachedReviewsSummary(placeId: string): Promise<ReviewsSumm
 }
 
 /** Plugin installed, listing set and key present. Cheap (no Google call): gates links, not content. */
-export async function reviewsConnected(): Promise<boolean> {
-  const cfg = await getGoogleReviewsConfig(integrationsConfigReadStore).catch(() => null);
+export async function reviewsConnected(site: Brand): Promise<boolean> {
+  const cfg = await getGoogleReviewsConfig(siteConfigStore(integrationsConfigReadStore, site)).catch(() => null);
   return Boolean(cfg?.installed && cfg.placeId && loadPlacesApiKeyFromEnv());
 }
 
 // Null on any failure: the header renders on static pages that prerender at build, with no DB.
-export async function summaryOrNull(): Promise<ReviewsSummary | null> {
+export async function summaryOrNull(site: Brand): Promise<ReviewsSummary | null> {
   try {
-    const cfg = await getGoogleReviewsConfig(integrationsConfigReadStore);
+    const cfg = await getGoogleReviewsConfig(siteConfigStore(integrationsConfigReadStore, site));
     if (!cfg.installed || !cfg.placeId || cfg.provider !== "places") return null;
     return await cachedReviewsSummary(cfg.placeId);
   } catch {

@@ -6,6 +6,7 @@ import { db } from "@/db/client";
 import { mealSizes, orders, payments, plans, users } from "@/db/schema";
 import type { MetaAttribution } from "./types";
 import { dedupeExternalId } from "./external-id";
+import { siteForPlanType } from "@/lib/brand";
 import { sendMetaEventAwait } from "./capi";
 import { orderSubmittedEventId } from "./event-ids";
 
@@ -53,7 +54,7 @@ export async function sendMetaOrderSubmitted(paymentPublicId: string): Promise<v
       .from(mealSizes)
       .where(eq(mealSizes.id, order.mealSizeId))
       .limit(1);
-    const [plan] = await db.select({ key: plans.key }).from(plans).where(eq(plans.id, order.planId)).limit(1);
+    const [plan] = await db.select({ key: plans.key, planType: plans.planType, foodCategory: plans.foodCategory }).from(plans).where(eq(plans.id, order.planId)).limit(1);
 
     const value = Number(pay.amount) + Number(pay.surchargeAmount ?? 0);
     const { currency } = await getAppSettings();
@@ -85,9 +86,10 @@ export async function sendMetaOrderSubmitted(paymentPublicId: string): Promise<v
         currency,
         order_id: order.publicId,
         ...(contentIds.length ? { content_ids: contentIds, content_type: "product" } : {}),
+        ...(plan ? { content_name: plan.foodCategory } : {}),
         num_items: order.tiffinCount,
       },
-    });
+    }, siteForPlanType(plan?.planType));
   } catch (err) {
     log.error({ err, paymentPublicId }, "meta order_submitted send failed");
   }

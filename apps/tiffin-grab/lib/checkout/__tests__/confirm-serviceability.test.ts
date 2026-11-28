@@ -14,8 +14,9 @@ const resolveAndPersist = vi.fn(async (..._a: unknown[]) => ({
   formattedAddress: "1 St, Toronto",
 }));
 let matchZoneResult: { name: string } | null = null;
+let plansResult: { key: string; planType: string }[] = [];
 
-vi.mock("@/lib/catalog/load", () => ({ loadCatalogSnapshot: async () => ({ zones: [] }) }));
+vi.mock("@/lib/catalog/load", () => ({ loadCatalogSnapshot: async () => ({ zones: [], plans: plansResult }) }));
 vi.mock("@/lib/catalog/zone-match", () => ({ findZone: async () => matchZoneResult }));
 vi.mock("@/lib/orders/create-order", () => ({
   assertOnePerson: () => {},
@@ -73,6 +74,18 @@ describe("confirmSubscription serviceability gate", () => {
     expect(res).toEqual({ ok: true, waitlisted: true });
     expect(guardPublicWrite).toHaveBeenCalledWith("checkout-waitlist", "tok", 10);
     expect(recordWebsiteInquiry).toHaveBeenCalledTimes(1);
+  });
+
+  it("out-of-zone waitlist carries the picked plan's site", async () => {
+    matchZoneResult = null;
+    plansResult = [{ key: "veg", planType: "healthy" }];
+    await confirmSubscription(input);
+    expect(recordWebsiteInquiry.mock.calls[0]![1]).toMatchObject({ detailsSource: "waitlist", site: "healthgrab" });
+    plansResult = [{ key: "veg", planType: "tiffin" }];
+    recordWebsiteInquiry.mockClear();
+    await confirmSubscription(input);
+    expect(recordWebsiteInquiry.mock.calls[0]![1]).toMatchObject({ site: "tiffingrab" });
+    plansResult = [];
   });
 
   it("out-of-zone with captcha off → no token needed", async () => {

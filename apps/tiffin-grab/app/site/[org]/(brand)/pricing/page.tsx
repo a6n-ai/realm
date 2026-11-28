@@ -269,7 +269,7 @@ export default async function PricingPage() {
       </section>
     </div>
       {/* External Places fetch: a cache miss must not hold back the page. */}
-      <Suspense fallback={null}><LandingReviews /></Suspense>
+      <Suspense fallback={null}><LandingReviews site="tiffingrab" /></Suspense>
     </>
   );
 }

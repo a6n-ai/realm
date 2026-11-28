@@ -9,6 +9,9 @@ import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/r
 import { Badge } from "@/components/reui/badge";
 import { Button } from "@foundry/ui/button";
 import { integrationsConfigStore } from "@/lib/payments/integrations-config";
+import { siteConfigStore } from "@/lib/payments/site-config-store";
+import { parseSite } from "@/lib/brand";
+import { SitePicker } from "../_components/site-picker";
 import { cachedReviewsSummary } from "@/lib/landing/reviews";
 import { PlaceIdForm } from "./place-id-form";
 import { RetryButton } from "./retry-button";
@@ -99,15 +102,17 @@ function PreviewSkeleton() {
   );
 }
 
-export default async function GoogleReviewsSettingsPage() {
+export default async function GoogleReviewsSettingsPage({ searchParams }: { searchParams: Promise<{ site?: string }> }) {
   await requirePagePermission({ settings: ["read"] });
-  const cfg = await getGoogleReviewsConfig(integrationsConfigStore);
+  const site = parseSite(await searchParams);
+  const cfg = await getGoogleReviewsConfig(siteConfigStore(integrationsConfigStore, site));
   const apiKeyConfigured = Boolean(loadPlacesApiKeyFromEnv());
   const placeId = cfg.placeId ?? "";
 
   return (
     <div className="grid gap-6">
       <PageHeader icon={StarIcon} title="Google Reviews" subtitle="Show your Google rating and reviews on the public site." />
+      <SitePicker site={site} href="/dashboard/settings/google-reviews" />
 
       {!apiKeyConfigured ? (
         <Alert variant="warning">
@@ -122,7 +127,7 @@ export default async function GoogleReviewsSettingsPage() {
           subtitle="The Google Maps listing whose rating and reviews appear on the site."
           action={placeId ? <Badge variant="success-light">Connected</Badge> : <Badge variant="warning-light">Not connected</Badge>}
         >
-          <PlaceIdForm placeId={placeId} disabled={!apiKeyConfigured} />
+          <PlaceIdForm placeId={placeId} disabled={!apiKeyConfigured} site={site} />
         </SectionCard>
 
         <SectionCard title="Where reviews show" subtitle="Each spot hides itself until Google returns reviews.">

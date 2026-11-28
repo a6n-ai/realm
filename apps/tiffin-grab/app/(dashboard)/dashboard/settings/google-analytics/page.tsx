@@ -3,7 +3,9 @@ import { ChartLineIcon } from "lucide-react";
 import { PageHeader, SectionCard } from "@/components/ds";
 import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert";
 import { Badge } from "@/components/reui/badge";
-import { getGaStatus } from "@/lib/services/google-analytics/config";
+import { forSite } from "@/lib/services/google-analytics/config";
+import { parseSite } from "@/lib/brand";
+import { SitePicker } from "../_components/site-picker";
 import { GaForm, SendGaTestEvent } from "./ga-form";
 
 const EVENTS = [
@@ -20,9 +22,10 @@ const EVENTS = [
   },
 ];
 
-export default async function GoogleAnalyticsSettingsPage() {
+export default async function GoogleAnalyticsSettingsPage({ searchParams }: { searchParams: Promise<{ site?: string }> }) {
   await requirePagePermission({ settings: ["read"] });
-  const s = await getGaStatus();
+  const site = parseSite(await searchParams);
+  const s = await forSite(site).status();
 
   const connection = !s.measurementId ? (
     <Badge variant="warning-light">Not set up</Badge>
@@ -35,6 +38,7 @@ export default async function GoogleAnalyticsSettingsPage() {
   return (
     <div className="grid gap-6">
       <PageHeader icon={ChartLineIcon} title="Google Analytics" subtitle="Visitors, traffic sources, and conversions in GA4." />
+      <SitePicker site={site} href="/dashboard/settings/google-analytics" />
 
       {!s.hasEncryptionKey ? (
         <Alert variant="warning">
@@ -62,7 +66,7 @@ export default async function GoogleAnalyticsSettingsPage() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <SectionCard title="Connection" subtitle="Changes reach the site within 5 minutes. No redeploy." action={connection}>
-          <GaForm measurementId={s.measurementId ?? s.envMeasurementId ?? ""} hasSecret={s.hasSecret} />
+          <GaForm measurementId={s.measurementId ?? s.envMeasurementId ?? ""} hasSecret={s.hasSecret} site={site} />
         </SectionCard>
 
         <SectionCard title="Check the connection" subtitle="Validates a sample event with Google, then sends it to DebugView only.">
@@ -73,7 +77,7 @@ export default async function GoogleAnalyticsSettingsPage() {
               After a successful send, open GA4 Admin → DebugView to confirm the hit. Live Reports can lag.
             </p>
           )}
-          <SendGaTestEvent ready={s.secretReadable && Boolean(s.measurementId)} />
+          <SendGaTestEvent ready={s.secretReadable && Boolean(s.measurementId)} site={site} />
         </SectionCard>
       </div>
 

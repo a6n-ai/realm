@@ -3,15 +3,16 @@ import { eq, inArray, like } from "drizzle-orm";
 import { db } from "@/db/client";
 import { orders, plans, users } from "@/db/schema";
 import { loadCatalogSnapshot } from "@/lib/catalog/load";
-import { customerModes } from "../customer-modes";
+import { customerFoodCategory, customerModes } from "../customer-modes";
 
 const PREFIX = "cmodes";
 const DEPLOYMENTS = ["SUB-CMD001", "SUB-CMD002", "SUB-CMD003", "SUB-CMD004"];
 const HEALTH_PLAN_KEY = "cmodes-healthy";
+const JAIN_PLAN_KEY = "cmodes-jain";
 
 async function reset() {
   await db.delete(orders).where(inArray(orders.deploymentId, DEPLOYMENTS));
-  await db.delete(plans).where(eq(plans.key, HEALTH_PLAN_KEY));
+  await db.delete(plans).where(inArray(plans.key, [HEALTH_PLAN_KEY, JAIN_PLAN_KEY]));
   await db.delete(users).where(like(users.email, `${PREFIX}%@test.invalid`));
 }
 
@@ -52,5 +53,14 @@ describe("customerModes", () => {
       { ...base, planId: vegId, status: "pending", deploymentId: DEPLOYMENTS[2] },
     ]);
     expect(await customerModes(userId)).toEqual(["tiffin"]);
+  });
+
+  it("resolves the customer's own category within the mode, not the template", async () => {
+    const [vegRow] = await db.select().from(plans).where(eq(plans.id, vegId));
+    const { id: _id, publicId: _pid, ...rest } = vegRow;
+    const [{ id: jainId }] = await db.insert(plans).values({ ...rest, key: JAIN_PLAN_KEY, planType: "tiffin", foodCategory: "jain" }).returning({ id: plans.id });
+    await db.insert(orders).values({ ...base, planId: jainId, status: "active", deploymentId: DEPLOYMENTS[0] });
+    expect(await customerFoodCategory(userId, "tiffin")).toBe("jain");
+    expect(await customerFoodCategory(userId, "healthy")).toBe("healthy");
   });
 });

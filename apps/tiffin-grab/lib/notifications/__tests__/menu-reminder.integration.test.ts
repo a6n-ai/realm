@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { eq, inArray } from "drizzle-orm";
 import { runSystemCampaign, suppress } from "@relay/engine";
 import { db } from "@/db/client";
 import { messageSuppression, notificationOutbox, relayOutbox, users } from "@/db/schema";
+import { campaign } from "@/db/schema/notifications";
 import { notificationTables, usersRef } from "@/lib/notifications/tables";
 import { ensureMenuReminder, MENU_REMINDER_KEY, runMenuReminder } from "@/lib/notifications/menu-reminder";
 
@@ -72,5 +74,18 @@ describe("weekly menu reminder (system campaign)", () => {
     vi.stubEnv("EMAIL_VIA_RELAY", "1");
     expect(await runMenuReminder("tiffin", "2099-01-19", "week:2099-01-19", [{ userId: id, name: "D" }])).toEqual({ queued: 0 });
     expect(await db.select().from(relayOutbox).where(eq(relayOutbox.recipientId, id))).toHaveLength(0);
+  });
+
+  it("a Health reminder campaign and its relay rows carry the healthgrab brand; the Indian one stays unbranded", async () => {
+    const health = await ensureMenuReminder("healthy");
+    const indian = await ensureMenuReminder();
+    const brandOf = async (id: bigint) => (await db.select({ brand: (campaign as unknown as { brand: AnyPgColumn }).brand }).from(campaign).where(eq(campaign.id, id)))[0]!.brand;
+    expect(await brandOf(health.id)).toBe("healthgrab");
+    expect(await brandOf(indian.id)).toBeNull();
+    vi.stubEnv("EMAIL_VIA_RELAY", "1");
+    const id = await makeUser(`${MARK}-e@example.test`);
+    await runMenuReminder("healthy", "2099-02-02", "week:2099-02-02", [{ userId: id, name: "E" }]);
+    const [row] = await db.select().from(relayOutbox).where(eq(relayOutbox.recipientId, id));
+    expect(row!.payload).toMatchObject({ vars: { brand: "healthgrab" } });
   });
 });

@@ -50,7 +50,9 @@ export function PromotionForm({
   initial,
   coupons,
   timezone,
+  site,
 }: {
+  site: string;
   initial: PromotionFormValues | null;
   coupons: { code: string; name: string; badge: string }[];
   timezone: string;
@@ -111,7 +113,7 @@ export function PromotionForm({
         endsAt: fromLocalInput(endsAt, timezone),
         active,
         priority: Number.parseInt(priority, 10) || 0,
-      }).catch(() => ({ error: "Could not save. Try again." }));
+      }, site).catch(() => ({ error: "Could not save. Try again." }));
       if ("error" in res) return setError(res.error);
       toast.success(res.message ?? "Promotion saved");
       if (!initial) router.replace(`/dashboard/settings/promotions/${res.publicId}`);
@@ -239,7 +241,7 @@ export function PromotionForm({
 
       {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
       <div className="flex justify-end gap-2">
-        <Button variant="outline" render={<Link href="/dashboard/settings/promotions" />}>Back to list</Button>
+        <Button variant="outline" render={<Link href={site === "tiffingrab" ? "/dashboard/settings/promotions" : `/dashboard/settings/promotions?site=${site}`} />}>Back to list</Button>
         <Button disabled={pending || !title.trim()} onClick={save}>{pending ? "Saving…" : "Save promotion"}</Button>
       </div>
     </div>
