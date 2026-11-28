@@ -498,6 +498,13 @@
       "when": 1795847708515,
       "tag": "0070_gigantic_bloodstorm",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1795860881498,
+      "tag": "0071_gigantic_masked_marvel",
+      "breakpoints": true
     }
   ]
 }
