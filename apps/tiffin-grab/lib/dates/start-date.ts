@@ -1,6 +1,7 @@
 import { isCutoffPassed } from "@/lib/dates/cutoff";
 import { cutoffMsFor, parseIsoDateUtc, weekdayKey, ValidationError, zonedDateIso } from "@foundry/commons";
 import { addDaysIso, utcIso } from "@foundry/commons/util/dates";
+import { orderDeliveryDays, type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 
 /**
  * The day start-date rules count from, as UTC midnight: today's calendar date in the
@@ -74,4 +75,9 @@ export function firstStartOnOrAfter(fromIso: string, allowed: readonly string[],
 /** Weekdays an order may start on: the option's delivery days, since the start date is its first delivery. */
 export function planStartDays(deliveryDays: readonly string[]): string[] {
   return [...deliveryDays];
+}
+
+/** planStartDays of a frequency row; a legacy row with no weekdays gets its key's days, the same on client and server. */
+export function frequencyStartDays(freq: { key: string; weekdays: readonly string[] | null | undefined }): string[] {
+  return planStartDays(orderDeliveryDays({ frequencyKey: freq.key, weekdays: freq.weekdays as DayOfWeek[] | null, includeSaturday: false, includeSunday: false }));
 }

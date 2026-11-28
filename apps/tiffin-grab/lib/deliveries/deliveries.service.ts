@@ -229,10 +229,6 @@ export async function skipDelivery(
     await lockOrder(tx, orderId);
     const row = await loadByPublicId(tx, deliveryPublicId);
     assertOriginal(row);
-    const [skipOrder] = await tx.select({ eatingDays: orders.eatingDays, frequencyId: orders.frequencyId }).from(orders).where(eq(orders.id, orderId)).limit(1);
-    if (row.coversDates && coveredDates(row).length < (skipOrder?.eatingDays?.length ?? 0) && await isWeeklyOrder(tx, skipOrder!.frequencyId)) {
-      throw new PartialWeeklyDropError();
-    }
     // The cutoff lock protects a customer from self-service-cancelling too late. It does
     // not apply when OptimoRoute has reported the stop failed (pullCompletions).
     if (!opts.bypassCutoffLock) assertMutable(row);
@@ -890,6 +886,20 @@ export async function rescheduleDelivery(
     if (isWeeklyOption(freq!)) {
       if (count !== 1 || (sourceEatDate != null && sourceEatDate !== row.deliveryDate)) throw new PartialWeeklyDropError("A weekly drop moves as a whole.");
       if (carriedOn === row.deliveryDate) throw new ValidationError("This delivery isn't going out. Pick another day.");
+      const shift = daysBetween(row.deliveryDate, carriedOn);
+      if (heldMakeup) {
+        // Like a non-weekly held make-up, the row itself moves: no make-up of a make-up.
+        await assertNotHoliday(tx, orderId, carriedOn);
+        await dropVoidRows(tx, orderId, [carriedOn]);
+        const [taken] = await tx.select({ id: deliveries.id }).from(deliveries).where(and(eq(deliveries.orderId, orderId), eq(deliveries.deliveryDate, carriedOn))).limit(1);
+        if (taken) throw new ValidationError("You already have a delivery on that day");
+        await tx.update(deliveries).set({ status: "scheduled", deliveryDate: carriedOn, cutoffAt: newCutoff, coversDates: coveredDates(row).map((d) => addDaysIso(d, shift)), ...ROUTE_RESET })
+          .where(eq(deliveries.id, row.id));
+        const extras = (await loadExtraDates(tx, [row.id])).get(row.id) ?? [];
+        if (extras.length) await replaceExtras(tx, row.id, extras.map((d) => addDaysIso(d, shift)));
+        await tx.insert(orderActivities).values({ orderId, deliveryId: row.id, type: "note", note: `Moved the drop to ${carriedOn}`, createdBy: actorId });
+        return { merged: false, carriedOn, deliveryId: row.id, orderId };
+      }
       if (row.status === "scheduled") {
         const skipped = await tx.update(deliveries).set({ status: "skipped" })
           .where(and(eq(deliveries.id, row.id), eq(deliveries.status, "scheduled")))
@@ -898,6 +908,9 @@ export async function rescheduleDelivery(
         oldStop = { publicId: row.publicId, routeSyncedAt: row.routeSyncedAt };
       }
       const movedDrop = await moveTrip(tx, row, carriedOn, newCutoff, null, order.persons, true, true);
+      await tx.insert(deliveryMoves).values(coveredDates(row).map((d) => ({
+        orderId, fromDeliveryId: row.id, toDeliveryId: movedDrop.id, fromEatDate: d, toEatDate: addDaysIso(d, shift), organizationId: row.organizationId,
+      })));
       if (movedDrop.merged) refreshIds.push(movedDrop.id);
       await tx.insert(orderActivities).values([
         { orderId, deliveryId: row.id, type: row.status === "scheduled" ? "skipped" : "note", note: `Moved the drop to ${carriedOn}`, createdBy: actorId },
@@ -1019,7 +1032,11 @@ export async function redeliverTrip(
     const { timezone, cutoffHour } = await getAppSettings();
     const today = appTodayIso(timezone);
 
-    const targetDate = await nextOpenPlanDay(row.deliveryDate, {
+    // A weekly drop goes after the last drop, as shiftMissedDeliveries does: merged into the next one it would break the 3-tiffin cap.
+    const weekly = await isWeeklyOrder(tx, order.frequencyId);
+    const [{ max }] = await tx.select({ max: sql<string | null>`max(${deliveries.deliveryDate})` }).from(deliveries)
+      .where(and(eq(deliveries.orderId, orderId), eq(deliveries.status, "scheduled"), isNull(deliveries.mergedIntoDeliveryId)));
+    const targetDate = await nextOpenPlanDay(weekly && max && max > row.deliveryDate ? max : row.deliveryDate, {
       days: await loadPlanDays(tx, order, { weekdaysOnly: true }),
       maxPlanDays: 30,
       skip: async (cursor) => {
@@ -1037,7 +1054,7 @@ export async function redeliverTrip(
       .returning({ id: deliveries.id });
     if (skipped.length === 0) throw new ValidationError("Cannot re-deliver a delivery that is no longer scheduled");
 
-    const moved = await moveTrip(tx, row, targetDate, cutoffMsFor(targetDate, cutoffHour, timezone), null, order.persons, false, await isWeeklyOrder(tx, order.frequencyId));
+    const moved = await moveTrip(tx, row, targetDate, cutoffMsFor(targetDate, cutoffHour, timezone), null, order.persons, false, weekly);
     await tx.insert(orderActivities).values([
       { orderId, deliveryId: row.id, type: "skipped", note: `Re-delivered on ${targetDate} (driver could not deliver)`, createdBy: actorId },
       { orderId, deliveryId: moved.id, type: "pool_scheduled", note: `Re-delivery of ${row.deliveryDate}${moved.merged ? " (merged)" : ""}`, createdBy: actorId },

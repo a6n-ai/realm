@@ -44,7 +44,8 @@ const H = "text-muted-foreground text-footnote font-semibold tracking-[0.02em]";
 
 /** The Schedule step's timeline with real dates, one calendar week at a time across the whole plan. */
 export function ScheduleCard({ trips, shifted }: { trips: DatedTrip[]; shifted: boolean }) {
-  const weeks = tripsByWeek(trips);
+  // A Sunday drop carries Sun-Sat, so its weeks start on Sunday whatever the plan's category.
+  const weeks = tripsByWeek(trips, trips.some((t) => t.day === "sun") ? "healthy" : undefined);
   const [page, setPage] = useState(0);
   // A new start date or duration reshapes the weeks; go back to the first.
   const shape = `${trips[0]!.dateIso}:${trips.length}`;

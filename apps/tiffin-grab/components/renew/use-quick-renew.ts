@@ -5,7 +5,7 @@ import { useReprice } from "@/lib/wizard/use-reprice";
 import { dropOffCatalog, validDropOff } from "@/lib/catalog/drop-off";
 import { offeredAddons, type WizardSelections } from "@/lib/wizard/selections";
 import { formatDateOnly } from "@/lib/format/datetime";
-import { appToday, planStartDays, startWindow } from "@/lib/dates/start-date";
+import { appToday, frequencyStartDays, planStartDays, startWindow } from "@/lib/dates/start-date";
 import type { PricingResult } from "@/lib/pricing";
 import type { QuickRenewData } from "@/lib/renewals/quick-renew-types";
 import { addDaysIso, utcIso } from "@foundry/commons/util/dates";
@@ -30,7 +30,7 @@ export function useQuickRenew({ catalog, initial, minStartDate, lastTiffin, holi
   const plan = catalog.plans.find((p) => p.key === sel.planKey);
   const meal = catalog.mealSizes.find((m) => m.publicId === sel.mealSizeId);
   const freq = catalog.frequencies.find((f) => f.key === sel.frequencyKey);
-  const allowed = planStartDays(freq?.weekdays ?? plan?.allowedStartDays ?? []);
+  const allowed = freq ? frequencyStartDays(freq) : planStartDays(plan?.allowedStartDays ?? []);
   const today = appToday(catalog.timezone, catalog.cutoffHour);
   const tomorrow = addDaysIso(utcIso(today), 1);
   const closed = useMemo(() => new Set(holidayDates), [holidayDates]);

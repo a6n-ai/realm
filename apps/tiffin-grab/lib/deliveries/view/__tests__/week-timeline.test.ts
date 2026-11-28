@@ -26,4 +26,11 @@ describe("weekTimeline", () => {
     const agenda: Agenda = { "2026-10-16": [dot("2026-10-16", ["2026-10-16", "2026-10-19"])] };
     expect(weekTimeline(agenda, "2026-10-12").trips[0]!.days).toEqual(["fri"]);
   });
+
+  it("a Sunday drop carries its whole Sun-Sat week in a Sunday-start week", () => {
+    const covers = ["2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12"];
+    const agenda: Agenda = Object.fromEntries(covers.map((c) => [c, [dot("2026-12-06", covers, {}, c)]]));
+    const r = weekTimeline(agenda, "2026-12-06");
+    expect(r.trips).toEqual([{ day: "sun", units: 7, days: ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], status: "upcoming" }]);
+  });
 });

@@ -46,7 +46,7 @@ import { applyHolidaysToOrder, scheduleWrite } from "../deliveries/holiday-apply
 import { pauseRows } from "../deliveries/pause-state";
 import { assertStartable, earliestNewPlanStart } from "./order-window";
 import { checkoutHolidayDates } from "../deliveries/holidays.service";
-import { appToday, assertFirstDeliveryOpen, planStartDays, startWindow, validateStartDate } from "@/lib/dates/start-date";
+import { appToday, assertFirstDeliveryOpen, frequencyStartDays, startWindow, validateStartDate } from "@/lib/dates/start-date";
 import { assertTrialStart, earliestTrialIso } from "@/lib/trial/schedule";
 import {
   reverseCoinRedemption,
@@ -535,7 +535,7 @@ class OrdersService extends SessionUpdatableService<typeof orders> {
     const [order] = await db.select({
       id: orders.id, userId: orders.userId, status: orders.status, startDate: orders.startDate,
       trialLength: orders.trialLength, trialWeekdays: orders.trialWeekdays,
-      frequencyWeekdays: deliveryFrequencies.weekdays,
+      frequencyKey: deliveryFrequencies.key, frequencyWeekdays: deliveryFrequencies.weekdays,
     }).from(orders)
       .innerJoin(plans, eq(plans.id, orders.planId))
       .innerJoin(deliveryFrequencies, eq(deliveryFrequencies.id, orders.frequencyId))
@@ -544,7 +544,7 @@ class OrdersService extends SessionUpdatableService<typeof orders> {
     const { timezone, cutoffHour } = await getAppSettings();
     const today = appToday(timezone, cutoffHour);
     const trial = order.trialLength != null;
-    const allowedDays = trial ? (order.trialWeekdays ?? []) : planStartDays(order.frequencyWeekdays ?? []);
+    const allowedDays = trial ? (order.trialWeekdays ?? []) : frequencyStartDays({ key: order.frequencyKey, weekdays: order.frequencyWeekdays });
     const tomorrow = trial ? earliestTrialIso(today, allowedDays) : addDaysIso(utcIso(today), 1);
     const [closedDates, otherPlanEnd] = await Promise.all([
       checkoutHolidayDates(tomorrow),
@@ -605,8 +605,8 @@ class OrdersService extends SessionUpdatableService<typeof orders> {
       if (order.trialLength != null) {
         assertTrialStart(startDate, order.trialWeekdays ?? [], today);
       } else {
-        const [freq] = await tx.select({ weekdays: deliveryFrequencies.weekdays }).from(deliveryFrequencies).where(eq(deliveryFrequencies.id, order.frequencyId)).limit(1);
-        validateStartDate(startDate, planStartDays(freq?.weekdays ?? []), today);
+        const [freq] = await tx.select({ key: deliveryFrequencies.key, weekdays: deliveryFrequencies.weekdays }).from(deliveryFrequencies).where(eq(deliveryFrequencies.id, order.frequencyId)).limit(1);
+        validateStartDate(startDate, freq ? frequencyStartDays(freq) : [], today);
       }
       // Waitlisted/pending plans hold no days yet; they meet the overlap guard when they activate.
       await assertStartable(tx, { userId: inOrderStatuses(RUNNING, order.status) ? order.userId : null, organizationId: order.organizationId, startDate, durationWeeks: order.durationWeeks, excludeOrderId: order.id });
@@ -691,7 +691,8 @@ class OrdersService extends SessionUpdatableService<typeof orders> {
       const next = trips.flatMap((t) => t.days);
       const before = (order.eatingDays as DayOfWeek[] | null)
         ?? planDeliveryDays(order, { key: freq.key, weekdays: frequency.weekdays });
-      if (before.join() === next.join() && !toFiveDay) return;
+      // planWeek lists a weekly option's days Sunday-first, the stored days run Monday-first: compare as sets.
+      if ([...before].sort().join() === [...next].sort().join() && !toFiveDay) return;
 
       const rows = await tx.select().from(deliveries).where(eq(deliveries.orderId, order.id));
       const ids = rows.map((r) => r.id);

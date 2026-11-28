@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateStartDate, earliestPlanStart, planStartDays } from "../start-date";
+import { validateStartDate, earliestPlanStart, planStartDays, frequencyStartDays } from "../start-date";
 
 const ALL = ["mon", "tue", "wed", "thu", "fri"];
 // Fixed "today" = Monday 2026-06-22 for deterministic boundaries.
@@ -68,5 +68,14 @@ describe("a Sunday option", () => {
   });
   it("rejects a Sunday that is not after today", () => {
     expect(() => validateStartDate("2026-12-06", sunday, new Date(Date.UTC(2026, 11, 6)))).toThrow();
+  });
+});
+
+describe("frequencyStartDays", () => {
+  it("is the option's own days, and a null weekdays row falls back to its key's days on every caller", () => {
+    expect(frequencyStartDays({ key: "weekly_sun", weekdays: ["sun"] })).toEqual(["sun"]);
+    expect(frequencyStartDays({ key: "tue_thu", weekdays: ["tue", "thu"] })).toEqual(["tue", "thu"]);
+    expect(frequencyStartDays({ key: "mwf", weekdays: null })).toEqual(["mon", "wed", "fri"]);
+    expect(frequencyStartDays({ key: "5_day", weekdays: null })).toEqual(["mon", "tue", "wed", "thu", "fri"]);
   });
 });

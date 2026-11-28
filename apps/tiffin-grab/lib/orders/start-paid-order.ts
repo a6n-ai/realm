@@ -9,7 +9,7 @@ import { enqueueStaffNotification } from "@/lib/notifications/enqueue";
 import { lockOrder } from "@/lib/orders/order-lock";
 import { assertStartable } from "@/lib/orders/order-window";
 import { paidStartDate } from "@/lib/orders/paid-start";
-import { appToday, planStartDays } from "@/lib/dates/start-date";
+import { appToday, frequencyStartDays } from "@/lib/dates/start-date";
 import { ENDED, inOrderStatuses } from "@/lib/orders/status";
 import { getAppSettings } from "@/lib/settings";
 
@@ -45,10 +45,10 @@ export async function startPaidStripeOrder(tx: Tx, order: typeof orders.$inferSe
   const { timezone, cutoffHour } = await getAppSettings();
   const todayBase = appToday(timezone, cutoffHour);
   const closed = new Set((await upcomingHolidays(tx, order.organizationId, utcIso(todayBase))).keys());
-  const [freq] = await tx.select({ weekdays: deliveryFrequencies.weekdays }).from(deliveryFrequencies).where(eq(deliveryFrequencies.id, order.frequencyId)).limit(1);
+  const [freq] = await tx.select({ key: deliveryFrequencies.key, weekdays: deliveryFrequencies.weekdays }).from(deliveryFrequencies).where(eq(deliveryFrequencies.id, order.frequencyId)).limit(1);
   const startDate = paidStartDate({
     chosen: order.startDate,
-    allowedStartDays: planStartDays(freq?.weekdays ?? []),
+    allowedStartDays: freq ? frequencyStartDays(freq) : [],
     trialSendDays: order.trialLength != null ? (order.trialWeekdays ?? []) : null,
     todayBase,
     closed,

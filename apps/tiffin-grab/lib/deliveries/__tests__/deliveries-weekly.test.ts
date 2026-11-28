@@ -5,9 +5,10 @@ import { asc, eq } from "drizzle-orm";
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 
 const { db } = await import("@/db/client");
-const { deliveries, deliveryFrequencies, orders, payments, users } = await import("@/db/schema");
+const { deliveries, deliveryFrequencies, deliveryMoves, orders, payments, users } = await import("@/db/schema");
 const { loadCatalogSnapshot } = await import("@/lib/catalog/load");
-const { materializeDeliveries, rescheduleDelivery, skipDelivery } = await import("../deliveries.service");
+const { materializeDeliveries, redeliverTrip, rescheduleDelivery, skipDelivery } = await import("../deliveries.service");
+const { ordersService } = await import("@/lib/orders/orders.service");
 const { pauseDays } = await import("../pause-days.service");
 const { PartialWeeklyDropError } = await import("@/lib/schedule/weekly");
 const { allowWeekendMeals, resetTrips } = await import("../../services/__tests__/trip-fixture");
@@ -67,6 +68,44 @@ describe("weekly option (Sunday)", () => {
     expect(makeup!.makeupForDeliveryId).toBe(second.id);
     expect(makeup!.tiffinUnits).toBe(7);
     expect(makeup!.coversDates).toEqual(["2030-02-03", "2030-02-04", "2030-02-05", "2030-02-06", "2030-02-07", "2030-02-08", "2030-02-09"]);
+    const ledger = await db.select().from(deliveryMoves).where(eq(deliveryMoves.fromDeliveryId, second.id)).orderBy(asc(deliveryMoves.fromEatDate));
+    expect(ledger.map((m) => [m.fromEatDate, m.toEatDate, m.toDeliveryId])).toEqual(
+      second.coversDates!.map((d, i) => [d, makeup!.coversDates![i], makeup!.id]),
+    );
+  });
+
+  it("a held weekly makeup moves its own row to the new Sunday, no makeup of a makeup", async () => {
+    await reset();
+    const { rows } = await makeWeeklyOrder();
+    const second = rows[1]!;
+    await db.update(deliveries).set({ status: "skipped" }).where(eq(deliveries.id, second.id));
+    await rescheduleDelivery(second.publicId, "2030-02-03", null);
+    const [makeup] = await db.select().from(deliveries).where(eq(deliveries.makeupForDeliveryId, second.id));
+    await db.update(deliveries).set({ status: "skipped" }).where(eq(deliveries.id, makeup!.id));
+    await rescheduleDelivery(makeup!.publicId, "2030-02-10", null);
+    expect(await db.select().from(deliveries).where(eq(deliveries.makeupForDeliveryId, makeup!.id))).toEqual([]);
+    const [moved] = await db.select().from(deliveries).where(eq(deliveries.id, makeup!.id));
+    expect([moved!.deliveryDate, moved!.status, moved!.tiffinUnits]).toEqual(["2030-02-10", "scheduled", 7]);
+    expect(moved!.coversDates![0]).toBe("2030-02-10");
+    expect(moved!.coversDates).toHaveLength(7);
+  });
+
+  it("re-delivering a weekly drop goes after the last drop instead of merging into it", async () => {
+    await reset();
+    const { rows } = await makeWeeklyOrder();
+    const res = await redeliverTrip(rows[0]!.publicId, 1n);
+    expect(res).toEqual({ targetDate: "2030-01-20", merged: false });
+    const [row] = await db.select().from(deliveries).where(eq(deliveries.makeupForDeliveryId, rows[0]!.id));
+    expect(row!.coversDates![0]).toBe("2030-01-20");
+    expect(row!.tiffinUnits).toBe(7);
+  });
+
+  it("changing to the same eating days leaves the weekly deliveries alone", async () => {
+    await reset();
+    const { order, rows } = await makeWeeklyOrder();
+    await ordersService.changeEatingDays(order.publicId, [...WEEK]);
+    const after = await db.select({ id: deliveries.id }).from(deliveries).where(eq(deliveries.orderId, order.id)).orderBy(asc(deliveries.deliveryDate));
+    expect(after.map((r) => r.id)).toEqual(rows.map((r) => r.id));
   });
 
   it("refuses to move one tiffin of a weekly drop", async () => {
@@ -75,12 +114,18 @@ describe("weekly option (Sunday)", () => {
     await expect(rescheduleDelivery(rows[0]!.publicId, "2030-01-23", null, "2030-01-08")).rejects.toBeInstanceOf(PartialWeeklyDropError);
   });
 
-  it("refuses a partial hold and a partial pause, accepts a whole pause", async () => {
+  it("skipDelivery marks a clipped weekly drop skipped (a failed stop is never left scheduled)", async () => {
+    await reset();
+    const { rows } = await makeWeeklyOrder();
+    await db.update(deliveries).set({ coversDates: ["2030-01-13", "2030-01-14"], tiffinUnits: 2 }).where(eq(deliveries.id, rows[1]!.id));
+    await expect(skipDelivery(rows[1]!.publicId, null)).resolves.toEqual({ missedDates: ["2030-01-13", "2030-01-14"] });
+    const [after] = await db.select().from(deliveries).where(eq(deliveries.id, rows[1]!.id));
+    expect(after!.status).toBe("skipped");
+  });
+
+  it("refuses a partial pause, accepts a whole pause", async () => {
     await reset();
     const { order, rows } = await makeWeeklyOrder();
-    await db.update(deliveries).set({ coversDates: ["2030-01-13", "2030-01-14"], tiffinUnits: 2 }).where(eq(deliveries.id, rows[1]!.id));
-    await expect(skipDelivery(rows[1]!.publicId, null)).rejects.toBeInstanceOf(PartialWeeklyDropError);
-    await db.update(deliveries).set({ coversDates: rows[1]!.coversDates, tiffinUnits: 7 }).where(eq(deliveries.id, rows[1]!.id));
     await expect(pauseDays(order.publicId, ["2030-01-14"], null)).rejects.toBeInstanceOf(PartialWeeklyDropError);
     const whole = await pauseDays(order.publicId, rows[1]!.coversDates!, null);
     expect(whole.paused).toEqual(rows[1]!.coversDates);

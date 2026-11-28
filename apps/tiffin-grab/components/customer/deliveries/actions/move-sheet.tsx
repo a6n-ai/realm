@@ -9,7 +9,7 @@ import { WeekTimeline } from "../week-timeline";
 import type { ActionSheetProps } from "./types";
 import { useCommit } from "./use-commit";
 import { useSheetUi } from "./sheet-ui";
-import { mondayOfIso } from "@foundry/commons/util/dates";
+import { weekStartOn } from "@/lib/deliveries/view/week";
 import { formatDateOnly } from "@/lib/format/datetime";
 
 const tiffins = (n: number) => `${n} ${n === 1 ? "tiffin" : "tiffins"}`;
@@ -40,13 +40,14 @@ export function MoveSheet({ trip, plan, agenda, day: sourceDate, open, onDone, u
   const setPicked = (d: string) => (setReason(null), setPickedRaw(d));
   const byDate = useMemo(() => new Map(options.map((o) => [o.date, o])), [options]);
   const pickable = (iso: string) => { const o = byDate.get(iso); return !!o && !o.disabledReason; };
+  const wk = (iso: string) => weekStartOn(iso, plan.sub?.sundayWeek === true);
   const end = planEndDate(plan.ctx);
   const endOption = end ? byDate.get(end) : undefined;
   const toEnd = () => {
     if (!end || !endOption) return setReason("This plan has no end date to move to.");
     if (endOption.disabledReason) return setReason(endOption.disabledReason);
     setPicked(end);
-    setWeek(mondayOfIso(end));
+    setWeek(wk(end));
   };
   // First day the next plan delivers inside this sheet's range: those days are greyed, so say why up front.
   const renewalFrom = options.find((o) => plan.ctx.otherPlanDays?.[o.carriedOn] === "renewal")?.carriedOn;
@@ -102,9 +103,9 @@ export function MoveSheet({ trip, plan, agenda, day: sourceDate, open, onDone, u
               )}
               {renewalFrom && <Reason>Renewal starts {humanDate(renewalFrom)}. Its days are greyed out.</Reason>}
               <WeekTimeline
-                firstWeek={mondayOfIso(options[0]?.date ?? plan.today)}
-                lastWeek={mondayOfIso(options.at(-1)?.date ?? plan.today)}
-                week={week ?? mondayOfIso(options[0]?.date ?? plan.today)}
+                firstWeek={wk(options[0]?.date ?? plan.today)}
+                lastWeek={wk(options.at(-1)?.date ?? plan.today)}
+                week={week ?? wk(options[0]?.date ?? plan.today)}
                 today={plan.today}
                 selectedDay={picked}
                 agenda={agenda ?? {}}

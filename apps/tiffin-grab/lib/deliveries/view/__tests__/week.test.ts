@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultWeek, parseWeekParam, splitAgenda, type AgendaDot } from "../week";
+import { defaultWeek, parseWeekParam, splitAgenda, weekColumns, weekStartLike, weekStartOn, type AgendaDot } from "../week";
 import { mondayOfIso } from "@foundry/commons/util/dates";
 
 describe("week helpers", () => {
@@ -42,5 +42,27 @@ describe("splitAgenda", () => {
   });
   it("names a plan that delivers before this one starts the earlier plan", () => {
     expect(splitAgenda({ "2026-10-19": [dot("old", "2026-10-19")] }, "new", "2026-10-22").otherPlanDays).toEqual({ "2026-10-19": "earlier plan" });
+  });
+});
+
+describe("a Sunday option's week starts on Sunday", () => {
+  it("weekStartOn snaps to Sunday only when asked; Monday stays the default", () => {
+    expect(weekStartOn("2026-12-09", true)).toBe("2026-12-06");
+    expect(weekStartOn("2026-12-12", true)).toBe("2026-12-06");
+    expect(weekStartOn("2026-12-13", true)).toBe("2026-12-13");
+    expect(weekStartOn("2026-12-09", false)).toBe("2026-12-07");
+  });
+  it("parseWeekParam and defaultWeek follow the flag", () => {
+    expect(parseWeekParam("2026-12-09", true)).toBe("2026-12-06");
+    expect(parseWeekParam("2026-12-09")).toBe("2026-12-07");
+    expect(defaultWeek("2026-12-02", "2026-12-06", true)).toBe("2026-12-06");
+    expect(defaultWeek("2026-12-09", "2026-12-06", true)).toBe("2026-12-06");
+  });
+  it("weekStartLike keeps whichever kind of week the anchor is, and columns start on its weekday", () => {
+    expect(weekStartLike("2026-12-12", "2026-12-06")).toBe("2026-12-06");
+    expect(weekStartLike("2026-12-13", "2026-12-06")).toBe("2026-12-13");
+    expect(weekStartLike("2026-12-13", "2026-12-07")).toBe("2026-12-07");
+    expect(weekColumns("2026-12-06")).toEqual(["sun", "mon", "tue", "wed", "thu", "fri", "sat"]);
+    expect(weekColumns("2026-12-07")).toEqual(["mon", "tue", "wed", "thu", "fri", "sat", "sun"]);
   });
 });

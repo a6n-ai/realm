@@ -7,6 +7,7 @@ import type { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { formatDateOnly } from "@/lib/format/datetime";
 import { addDaysIso } from "@foundry/commons/util/dates";
 import { DAY_SHORT, DAY_NAME } from "@/lib/dates/weekdays";
+import { weekColumns } from "@/lib/deliveries/view/week";
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const PRIMARY = "var(--primary)";
@@ -49,7 +50,7 @@ export function TripTimeline({
   /** Week strip at every width (the row list stays for screen readers). The order steps use it for every
    *  frequency: the strip's rings already show which days a delivery carries. */
   compact?: boolean;
-  /** Monday ISO: label each day with its real date. */
+  /** First day of the week (a Monday, or a Sunday for a Sunday option): the columns start on its weekday and carry its real dates. */
   weekStart?: string;
   /** Ring colour of an eaten day when it differs from its trip (one held day inside a delivered trip). */
   dayColor?: (day: DayOfWeek) => string | undefined;
@@ -63,7 +64,8 @@ export function TripTimeline({
   trips.forEach((t, i) => t.days.forEach((d) => tripOf.set(d, i)));
   const tripAt = new Map(trips.map((t) => [t.day, t]));
   const colorOf = (i: number | undefined) => (i == null ? PRIMARY : trips[i]?.color ?? PRIMARY);
-  const dateIso = (d: DayOfWeek) => addDaysIso(weekStart ?? "", WEEK_DAYS.indexOf(d));
+  const cols = weekStart ? weekColumns(weekStart) : WEEK_DAYS;
+  const dateIso = (d: DayOfWeek) => addDaysIso(weekStart ?? "", cols.indexOf(d));
   const dateOf = (d: DayOfWeek) => (weekStart ? formatDateOnly(dateIso(d), { mode: "short" }) : null);
 
   return (
@@ -107,12 +109,12 @@ export function TripTimeline({
       {/* Wider screens (or pick mode): the whole week on one rail. */}
       <div aria-hidden={pick ? undefined : true} role={pick ? "group" : undefined} aria-label={pick ? "Delivery days" : undefined} className={pick || compact ? "block" : "hidden sm:block"}>
         <div key={pick ? undefined : weekStart ?? "week"} className="grid grid-cols-7">
-          {WEEK_DAYS.map((d, i) => {
+          {cols.map((d, i) => {
             const trip = tripOf.get(d);
             const eats = trip != null;
             const delivery = tripAt.get(d);
-            const joinLeft = eats && i > 0 && tripOf.get(WEEK_DAYS[i - 1]!) === trip;
-            const joinRight = eats && i < 6 && tripOf.get(WEEK_DAYS[i + 1]!) === trip;
+            const joinLeft = eats && i > 0 && tripOf.get(cols[i - 1]!) === trip;
+            const joinRight = eats && i < 6 && tripOf.get(cols[i + 1]!) === trip;
             const tint = colorOf(trip);
             const sel = pick?.selected === d;
             const off = pick?.disabled?.(d) ?? false;

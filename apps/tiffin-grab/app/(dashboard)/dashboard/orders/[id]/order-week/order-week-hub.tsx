@@ -30,7 +30,8 @@ import { PickSheet } from "@/components/customer/deliveries/actions/pick-sheet";
 import { ADMIN_SHEET_UI } from "./admin-sheet-ui";
 import { PauseSheet } from "@/components/customer/deliveries/actions/pause-sheet";
 import { deliveryAddress } from "@/lib/deliveries/view/current-address";
-import { addDaysIso, mondayOfIso } from "@foundry/commons/util/dates";
+import { addDaysIso } from "@foundry/commons/util/dates";
+import { weekStartLike } from "@/lib/deliveries/view/week";
 
 type Dlg = "reschedule" | "info" | "address" | "pick" | null;
 const rank = (t: Trip) => (t.status === "upcoming" ? 0 : t.status === "failed" ? 1 : 2);
@@ -73,7 +74,7 @@ export function OrderWeekHub({ data, canEditDeliveryStatus = false, readOnly = f
     else sp.delete("trip");
     startNav(() => router.replace(`?${sp.toString()}`, { scroll: false }));
   };
-  const pickDay = (iso: string) => (mondayOfIso(iso) === weekStart ? setSel(iso) : goWeek(mondayOfIso(iso), iso));
+  const pickDay = (iso: string) => (weekStartLike(iso, weekStart) === weekStart ? setSel(iso) : goWeek(weekStartLike(iso, weekStart), iso));
   // From the pause drawer: go to that paused day (any week) and open Move on it.
   const moveDay = (iso: string) => {
     setPauseOpen(false);

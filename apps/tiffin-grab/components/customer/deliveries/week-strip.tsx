@@ -1,13 +1,12 @@
 "use client";
-import { WEEK_DAYS } from "@/lib/deliveries/schedule/delivery-days";
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, Truck } from "lucide-react";
 import { STATUS_COLOR, STATUS_LABEL } from "@/lib/deliveries/status";
 import { cn, FOCUS } from "@/components/kit/cn";
-import { weekDays, weekTimeline, type Agenda } from "@/lib/deliveries/view/week";
+import { weekColumns, weekDays, weekStartLike, weekTimeline, type Agenda } from "@/lib/deliveries/view/week";
 import { ARROW, Legend } from "./week-timeline";
 import { useSwipePages } from "@/components/kit/use-swipe-pages";
-import { addDaysIso, isoToUtcDate, mondayOfIso } from "@foundry/commons/util/dates";
+import { addDaysIso, isoToUtcDate } from "@foundry/commons/util/dates";
 import { DATE_LONG, MONTH_DAY_SHORT, WEEKDAY_SHORT } from "@/components/kit/date-formats";
 
 const at = (iso: string) => isoToUtcDate(iso);
@@ -37,7 +36,8 @@ export function WeekStrip({ firstWeek, lastWeek, week: propWeek, today, selected
   }
   const { trips, dayStatus } = weekTimeline(agenda, week);
   const isos = weekDays(week);
-  const thisWeek = mondayOfIso(today);
+  const cols = weekColumns(week);
+  const thisWeek = weekStartLike(today, week);
   const arrives = new Map(trips.map((t) => [t.day, t.units]));
   const canPrev = week > firstWeek;
   const canNext = week < lastWeek;
@@ -66,8 +66,8 @@ export function WeekStrip({ firstWeek, lastWeek, week: propWeek, today, selected
         {...bind}
       >
         {isos.map((iso, i) => {
-          const s = dayStatus[WEEK_DAYS[i]!];
-          const units = arrives.get(WEEK_DAYS[i]!);
+          const s = dayStatus[cols[i]!];
+          const units = arrives.get(cols[i]!);
           const selected = iso === selectedDay;
           const holiday = s === "holiday" ? agenda[iso]?.find((x) => x.holiday)?.holiday : null;
           return (

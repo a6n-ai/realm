@@ -1,13 +1,12 @@
 "use client";
-import { WEEK_DAYS } from "@/lib/deliveries/schedule/delivery-days";
 import { ChevronLeft, ChevronRight, Info, Truck } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@foundry/ui/popover";
 import { STATUS_COLOR, STATUS_LABEL, type DeliveryStatus } from "@/lib/deliveries/status";
 import { cn, FOCUS } from "@/components/kit/cn";
 import { TripTimeline } from "@/components/kit/trip-timeline";
-import { weekDays, weekTimeline, type Agenda } from "@/lib/deliveries/view/week";
+import { weekColumns, weekDays, weekStartLike, weekTimeline, type Agenda } from "@/lib/deliveries/view/week";
 import { useSwipePages } from "@/components/kit/use-swipe-pages";
-import { addDaysIso, isoToUtcDate, mondayOfIso } from "@foundry/commons/util/dates";
+import { addDaysIso, isoToUtcDate } from "@foundry/commons/util/dates";
 import { DATE_LONG, MONTH_DAY_SHORT } from "@/components/kit/date-formats";
 
 const at = (iso: string) => isoToUtcDate(iso);
@@ -36,7 +35,8 @@ interface Props {
 export function WeekTimeline({ firstWeek, lastWeek, week, today, selectedDay, agenda, onPickDay, onWeek, isDisabled, onDisabledTap, deliveryDay }: Props) {
   const { trips, dayStatus } = weekTimeline(agenda, week);
   const isos = weekDays(week);
-  const thisWeek = mondayOfIso(today);
+  const cols = weekColumns(week);
+  const thisWeek = weekStartLike(today, week);
   const dimBefore = week < thisWeek ? 7 : week > thisWeek ? 0 : isos.indexOf(today);
   const byDay = new Map(trips.map((t) => [t.day, t]));
   const canPrev = week > firstWeek;
@@ -61,15 +61,15 @@ export function WeekTimeline({ firstWeek, lastWeek, week, today, selectedDay, ag
         trips={trips.map((t) => ({ ...t, color: STATUS_COLOR[t.status] }))}
         dayColor={(d) => (dayStatus[d] ? STATUS_COLOR[dayStatus[d]!] : undefined)}
         pick={{
-          selected: selectedDay && mondayOfIso(selectedDay) === week ? WEEK_DAYS[isos.indexOf(selectedDay)]! : null,
-          today: week === thisWeek ? WEEK_DAYS[isos.indexOf(today)]! : null,
+          selected: selectedDay && weekStartLike(selectedDay, week) === week ? cols[isos.indexOf(selectedDay)]! : null,
+          today: week === thisWeek ? cols[isos.indexOf(today)]! : null,
           dimBefore,
-          onPick: (d) => onPickDay(isos[WEEK_DAYS.indexOf(d)]!),
-          disabled: isDisabled && ((d) => isDisabled(isos[WEEK_DAYS.indexOf(d)]!)),
-          onDisabledTap: onDisabledTap && ((d) => onDisabledTap(isos[WEEK_DAYS.indexOf(d)]!)),
-          deliveryDay: deliveryDay && ((d) => deliveryDay(isos[WEEK_DAYS.indexOf(d)]!)),
+          onPick: (d) => onPickDay(isos[cols.indexOf(d)]!),
+          disabled: isDisabled && ((d) => isDisabled(isos[cols.indexOf(d)]!)),
+          onDisabledTap: onDisabledTap && ((d) => onDisabledTap(isos[cols.indexOf(d)]!)),
+          deliveryDay: deliveryDay && ((d) => deliveryDay(isos[cols.indexOf(d)]!)),
           label: (d) => {
-            const iso = isos[WEEK_DAYS.indexOf(d)]!;
+            const iso = isos[cols.indexOf(d)]!;
             const s = dayStatus[d];
             const trip = byDay.get(d);
             const holiday = s === "holiday" ? agenda[iso]?.find((x) => x.holiday)?.holiday : null;

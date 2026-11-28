@@ -125,4 +125,18 @@ describe("setAppSettings recomputes cutoff_at (integration)", () => {
       await setAppSettings(original);
     }
   });
+
+  it("recomputes a Sunday drop's cutoff like any other day", async () => {
+    const original = await getAppSettings();
+    try {
+      const o = await activatedOrder();
+      await db.delete(deliveries).where(eq(deliveries.orderId, o.id));
+      await db.insert(deliveries).values(["2030-01-06", "2030-01-13"].map((deliveryDate) => ({ orderId: o.id, deliveryDate, status: "scheduled" as const, cutoffAt: Date.now() + 1e9 })));
+      await setAppSettings({ timezone: "America/Toronto", cutoffHour: 10 });
+      const after = await db.select().from(deliveries).where(eq(deliveries.orderId, o.id));
+      for (const row of after) expect(row.cutoffAt).toBe(cutoffMsFor(row.deliveryDate, 10, "America/Toronto"));
+    } finally {
+      await setAppSettings(original);
+    }
+  });
 });

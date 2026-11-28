@@ -8,7 +8,7 @@ import { durationSavings } from "@/lib/pricing/recommend";
 import { formatDateOnly } from "@/lib/format/datetime";
 import { DateField } from "@/components/kit/date-field";
 import { earliestTrialIso } from "@/lib/trial/schedule";
-import { appToday, planStartDays, startWindow } from "@/lib/dates/start-date";
+import { appToday, frequencyStartDays, planStartDays, startWindow } from "@/lib/dates/start-date";
 import { TrialDayPicker } from "../trial-day-picker";
 import { plannedSchedule, ScheduleCard } from "../schedule-card";
 import { WeeksSlider } from "../weeks-slider";
@@ -44,7 +44,7 @@ export function StepDuration({
   const multiDay = !!trial && trial.maxDays > 1;
   const picks = multiDay ? (selections.eatingDays ?? []).filter((d) => trial.weekdays.includes(d)) : [];
   const freq = catalog.frequencies.find((f) => f.key === selections.frequencyKey);
-  const allowed = trial ? (picks.length ? picks : trial.weekdays) : planStartDays(freq?.weekdays ?? plan?.allowedStartDays ?? []);
+  const allowed = trial ? (picks.length ? picks : trial.weekdays) : freq ? frequencyStartDays(freq) : planStartDays(plan?.allowedStartDays ?? []);
   const today = appToday(catalog.timezone, catalog.cutoffHour);
   const tomorrow = trial ? earliestTrialIso(today, trial.weekdays) : addDaysIso(utcIso(today), 1);
   const closed = useMemo(() => new Set(holidayDates), [holidayDates]);

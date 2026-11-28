@@ -52,4 +52,14 @@ describe("nextEndOfPlanDate", () => {
   it("gives up with null when nothing is free", async () => {
     expect(await nextEndOfPlanDate("2026-10-30", MON_FRI, FIVE, () => false, free)).toBeNull();
   });
+
+  it("a weekly option's whole-drop move lands on a Sunday, riding the Sunday trip", async () => {
+    const ALL = new Set(["mon", "tue", "wed", "thu", "fri", "sat", "sun"]);
+    const SUN = trip(["sun"]);
+    // The last covered day is Sat 2030-01-19; the next eating day is Sun the 20th.
+    expect(await nextEndOfPlanDate("2030-01-19", ALL, SUN, open, free)).toBe("2030-01-20");
+    // A Mon-Sat plan eats Monday next, which still rides the Sunday trip.
+    const next = (await nextEndOfPlanDate("2030-01-19", new Set(["mon", "tue", "wed", "thu", "fri", "sat"]), SUN, open, free))!;
+    expect([next, SUN(next)]).toEqual(["2030-01-21", "2030-01-20"]);
+  });
 });

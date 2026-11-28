@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db/client";
 import { users } from "@/db/schema";
 import { zonedDateIso } from "@foundry/commons";
-import { addDaysIso, mondayOfIso } from "@foundry/commons/util/dates";
+import { addDaysIso } from "@foundry/commons/util/dates";
 import { toClientCatalog } from "@/lib/catalog/types";
 import { dropOffCatalog } from "@/lib/catalog/drop-off";
 import { loadCatalogSnapshot } from "@/lib/catalog/load";
@@ -33,7 +33,7 @@ import {
 } from "@/lib/deliveries/customer-deliveries.service";
 import { buildPlanContext, toCalendarInputs, type PlanView } from "./adapter";
 import { buildTrips } from "./index";
-import { defaultWeek, ISO, parseWeekParam, splitAgenda } from "./week";
+import { defaultWeek, ISO, parseWeekParam, splitAgenda, weekStartOn } from "./week";
 
 export type CustomerDeliveriesQuery = { week?: string; sub?: string; trip?: string; action?: string };
 
@@ -65,13 +65,14 @@ export async function loadCustomerDeliveries(userId: bigint, query: CustomerDeli
 
   // One light query for the strip; the heavy per-trip calendar is loaded for the selected week only.
   // The strip starts at this plan's first week (a plan starting next month must not open with empty weeks to scroll past).
-  const firstWeek = mondayOfIso(win && win.first > today ? win.first : today);
-  const lastWeek = mondayOfIso(win && win.last > today ? win.last : today);
+  const sunday = sub.sundayWeek === true;
+  const firstWeek = weekStartOn(win && win.first > today ? win.first : today, sunday);
+  const lastWeek = weekStartOn(win && win.last > today ? win.last : today, sunday);
   const all = await myAgendaDots(userId, firstWeek, addDaysIso(lastWeek, 13));
   const { agenda, otherPlanDays } = splitAgenda(all, sub.publicId, win?.first);
 
-  const tripWeek = tripParam && ISO.test(tripParam) ? mondayOfIso(tripParam) : null;
-  const requested = parseWeekParam(weekParam) ?? tripWeek ?? defaultWeek(today, win?.first);
+  const tripWeek = tripParam && ISO.test(tripParam) ? weekStartOn(tripParam, sunday) : null;
+  const requested = parseWeekParam(weekParam, sunday) ?? tripWeek ?? defaultWeek(today, win?.first, sunday);
   const weekStart = requested < firstWeek ? firstWeek : requested > lastWeek ? lastWeek : requested;
   const from = addDaysIso(weekStart, -3);
   const until = addDaysIso(weekStart, 6);

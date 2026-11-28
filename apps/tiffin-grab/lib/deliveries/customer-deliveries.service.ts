@@ -40,6 +40,7 @@ import { getPauseLimitsForDisplay, getPauseUsage } from "./pause-limits.service"
 import { deliveredTiffinCount, scheduledTiffinCount, type DeliveryForCounts } from "./tiffin-counts";
 import { mealSizeFacts } from "@/lib/menu/meal-size-facts";
 import { isoToUtcDate, mondayOfIso } from "@foundry/commons/util/dates";
+import { isWeeklyOption } from "@/lib/schedule/weekly";
 
 type Delivery = typeof deliveries.$inferSelect;
 export type CustomerDelivery = Delivery & {
@@ -84,6 +85,8 @@ export type Subscription = {
   tagLabel?: string | null;
   tagColor?: string | null;
   frequencyKey?: string;
+  /** A Sunday option's week runs Sun-Sat: the delivery timeline starts its columns on Sunday. */
+  sundayWeek?: boolean;
   /** The plan's place type and strategies, as still offered. */
   dropOff?: DropOffValue;
   /** Computed on read: paused days remain and nothing is scheduled today or later. orders.status stays active. */
@@ -126,6 +129,7 @@ export async function myActiveSubscriptions(userId: bigint): Promise<Subscriptio
       tagLabel: plans.tagLabel,
       tagColor: plans.tagColor,
       frequencyKey: deliveryFrequencies.key,
+      frequencyWeekdays: deliveryFrequencies.weekdays,
       deliveryStrategyIds: orders.deliveryStrategyIds,
       deliveryTagId: orders.deliveryTagId,
     })
@@ -168,6 +172,7 @@ export async function myActiveSubscriptions(userId: bigint): Promise<Subscriptio
         tagLabel: r.tagLabel,
         tagColor: r.tagColor,
         frequencyKey: r.frequencyKey,
+        sundayWeek: isWeeklyOption({ weekdays: r.frequencyWeekdays }) && r.frequencyWeekdays?.[0] === "sun",
         dropOff: dropOffs[rows.indexOf(r)],
         fullyPaused: fullyPaused.has(r.id),
       };

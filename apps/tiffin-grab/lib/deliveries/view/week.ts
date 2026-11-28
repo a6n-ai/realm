@@ -7,16 +7,21 @@ export type Agenda = Record<string, AgendaDot[]>;
 
 export const weekDays = (monday: string) => Array.from({ length: 7 }, (_, i) => addDaysIso(monday, i));
 
+/** Start of the week holding `iso`: Sunday for a Sunday option (its drop carries Sun-Sat), else Monday. */
+export const weekStartOn = (iso: string, sunday: boolean) => (sunday ? addDaysIso(mondayOfIso(addDaysIso(iso, 1)), -1) : mondayOfIso(iso));
+/** The week start holding `iso`, the same kind of week as `anchor` (a week start already in use). */
+export const weekStartLike = (iso: string, anchor: string) => weekStartOn(iso, isoToUtcDate(anchor).getUTCDay() === 0);
+
 export const ISO = /^\d{4}-\d{2}-\d{2}$/;
 /** ?week must be a real date; it snaps to that week's Monday. Anything else is ignored. */
-export function parseWeekParam(p: string | undefined): string | null {
+export function parseWeekParam(p: string | undefined, sunday = false): string | null {
   if (!p || !ISO.test(p) || Number.isNaN(isoToUtcDate(p).getTime())) return null;
-  return mondayOfIso(p);
+  return weekStartOn(p, sunday);
 }
 
-/** The plan's start week until it starts, then the current week. */
-export function defaultWeek(today: string, planFirst: string | null | undefined): string {
-  return mondayOfIso(planFirst && planFirst > today ? planFirst : today);
+/** The plan's start week until it starts, then the current week. `sunday`: weeks run Sun-Sat. */
+export function defaultWeek(today: string, planFirst: string | null | undefined, sunday = false): string {
+  return weekStartOn(planFirst && planFirst > today ? planFirst : today, sunday);
 }
 
 /**
@@ -42,6 +47,8 @@ export function splitAgenda(all: Agenda, orderId: string, startDate?: string): {
 export const PLAN_COLORS = ["#c2410c", "#2563eb", "#7c3aed", "#0d9488", "#be185d", "#4d7c0f"];
 
 const weekdayOf = (iso: string): DayOfWeek => WEEK_DAYS[mondayIndex(iso)]!;
+/** The week's seven weekdays in column order: Monday first, or Sunday first for a Sunday week. */
+export const weekColumns = (week: string): DayOfWeek[] => weekDays(week).map(weekdayOf);
 
 /** One week of the agenda as timeline trips: each truck day carries the eating days in its week, coloured by status. */
 export function weekTimeline(agenda: Agenda, monday: string): {

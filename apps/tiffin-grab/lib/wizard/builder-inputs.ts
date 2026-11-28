@@ -2,7 +2,7 @@ import { loadCatalogSnapshot } from "@/lib/catalog/load";
 import { toClientCatalog, type ClientCatalogSnapshot } from "@/lib/catalog/types";
 import { checkoutHolidayDates } from "@/lib/deliveries/holidays.service";
 import { popularMealSizesByPlan } from "@/lib/catalog/popular-meal-sizes.service";
-import { appToday, earliestPlanStart, planStartDays } from "@/lib/dates/start-date";
+import { appToday, earliestPlanStart, frequencyStartDays, planStartDays } from "@/lib/dates/start-date";
 import { getTrialSettings } from "@/lib/trial/trial-settings.service";
 import type { WizardSelections } from "@/lib/wizard/selections";
 
@@ -21,6 +21,6 @@ export async function loadBuilderInputs(orgId: string | null) {
 export function withFirstStart(client: ClientCatalogSnapshot, base: WizardSelections, today: Date, earliestStart: string | null, holidayDates: string[]): WizardSelections {
   const plan = client.plans.find((p) => p.key === base.planKey);
   if (!plan) return base;
-  const weekdays = client.frequencies.find((f) => f.key === base.frequencyKey)?.weekdays;
-  return { ...base, startDate: earliestPlanStart(today, planStartDays(weekdays ?? plan.allowedStartDays), earliestStart, new Set(holidayDates)) };
+  const freq = client.frequencies.find((f) => f.key === base.frequencyKey);
+  return { ...base, startDate: earliestPlanStart(today, freq ? frequencyStartDays(freq) : planStartDays(plan.allowedStartDays), earliestStart, new Set(holidayDates)) };
 }
