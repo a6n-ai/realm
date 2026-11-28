@@ -91,7 +91,8 @@ function frontDoor(request: NextRequest): NextResponse | null {
   const appHost = new URL(appUrlOr("http://localhost")).hostname;
   if (!appHost.startsWith("app.")) return null;
   const apex = appHost.slice(4);
-  const { hostname, pathname, search } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
+  const hostname = hostOf(request);
   if (hostname === `www.${apex}`) return NextResponse.redirect(`https://${apex}${pathname}${search}`, 308);
   if (hostname === `health.${apex}`) {
     if (healthServes(pathname)) return null;
@@ -113,6 +114,11 @@ function frontDoor(request: NextRequest): NextResponse | null {
   return NextResponse.rewrite(new URL("/__apex-not-found", request.url), { status: 404 });
 }
 
+// The Host header, not nextUrl: next dev builds nextUrl from its own base URL (always localhost), so health.localhost never matched.
+function hostOf(request: NextRequest): string {
+  return (request.headers.get("host") ?? request.nextUrl.host).split(":")[0].toLowerCase();
+}
+
 function unauthorized(): NextResponse {
   const body = { type: "about:blank", title: "Unauthorized", status: 401, detail: "Authentication required" };
   return new NextResponse(JSON.stringify(body), {
@@ -132,7 +138,7 @@ export async function proxy(request: NextRequest) {
   // /site/<org>/... is reachable only through the rewrite below (which never re-enters the proxy).
   if (/^\/site(?:\/|$)/i.test(pathname)) return new NextResponse(null, { status: 404 });
   // An agent asking for markdown (Accept: text/markdown) gets the page as markdown built from live data.
-  if (request.method === "GET" && MD_PAGES.has(pathname) && !request.nextUrl.hostname.startsWith("health.") && wantsMarkdown(request.headers.get("accept"))) {
+  if (request.method === "GET" && MD_PAGES.has(pathname) && !hostOf(request).startsWith("health.") && wantsMarkdown(request.headers.get("accept"))) {
     const headers = new Headers(request.headers);
     headers.set("x-md-path", pathname);
     return NextResponse.rewrite(new URL("/agents-md", request.url), { request: { headers } });
@@ -150,7 +156,7 @@ export async function proxy(request: NextRequest) {
   const ref = parseReferralCode(request.nextUrl.searchParams.get("ref") ?? friendCode(pathname));
   if (ref) setReferralCookie(res.cookies, ref);
   // A switch or a hop from health.: remember the template. Only sets the cookie; resolveMode decides what it means per route.
-  if (mode) setModeCookie(res.cookies, mode, request.nextUrl.hostname);
+  if (mode) setModeCookie(res.cookies, mode, hostOf(request));
   return res;
 }
 
@@ -196,7 +202,7 @@ async function route(request: NextRequest): Promise<NextResponse> {
   if (AREA_PAGE.test(pathname)) return NextResponse.redirect(new URL(`/locations#${pathname.slice("/locations/".length)}`, request.url), 308);
   const friendPath = siteFriendPath(pathname);
   // health.<apex> serves its own four pages from the /site/<org>/health tree; frontDoor has already 404'd the rest.
-  if (request.nextUrl.hostname.startsWith("health.") && HEALTH_PAGES.has(pathname)) {
+  if (hostOf(request).startsWith("health.") && HEALTH_PAGES.has(pathname)) {
     return NextResponse.rewrite(new URL(`/site/${resolvedOrgId ?? "brand"}/health${pathname === "/" ? "" : pathname}`, request.url), forwardedRequest);
   }
   if (SITE_PAGES.has(pathname) || friendPath) {
