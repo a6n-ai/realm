@@ -10,7 +10,7 @@ export interface HealthDish {
   blurb: string;
   macros: { kcal: number; protein: number; carbs: number; fat: number } | null;
   allergens: string[];
-  /** Public path of the dish photo, when we have one. */
+  /** Public URL of the dish's uploaded photo, else the bundled one, else null. */
   photo: string | null;
 }
 
@@ -32,13 +32,16 @@ export function parseDishDescription(description: string | null): Pick<HealthDis
   };
 }
 
+// shortcut: name-matched fallback until every Health dish has an uploaded image; delete public/landing/health dish webps after
+export const healthDishPhoto = (image: { url?: string } | null, name: string): string | null => image?.url ?? dishPhoto(name);
+
 /** Active dishes of the Health food category's plans, in the order staff entered them. */
 export async function loadHealthDishes(orgId: string | null): Promise<HealthDish[]> {
   const rows = await db
-    .select({ publicId: dishes.publicId, name: dishes.name, description: dishes.description })
+    .select({ publicId: dishes.publicId, name: dishes.name, description: dishes.description, image: dishes.image })
     .from(dishes)
     .innerJoin(plans, eq(plans.id, dishes.planId))
     .where(and(eq(plans.foodCategory, "healthy"), eq(plans.active, true), eq(dishes.active, true), scopedTo(dishes.organizationId, orgId)))
     .orderBy(asc(dishes.id));
-  return rows.map((r) => ({ id: r.publicId, name: r.name, photo: dishPhoto(r.name), ...parseDishDescription(r.description) }));
+  return rows.map((r) => ({ id: r.publicId, name: r.name, photo: healthDishPhoto(r.image, r.name), ...parseDishDescription(r.description) }));
 }

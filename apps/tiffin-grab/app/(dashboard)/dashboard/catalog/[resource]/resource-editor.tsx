@@ -24,6 +24,8 @@ import { ListSearchFilters } from "@/components/filters/reui-facet-filters";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@foundry/ui/form";
 
 import { Input } from "@foundry/ui/input";
+import type { FileDetail } from "@foundry/storage/model";
+import { ImageUploader } from "@/components/files";
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@foundry/ui/select";
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@foundry/ui/input-group";
@@ -142,6 +144,14 @@ function FieldControl({
         compositionCategories={extras.compositionCategories ?? []}
         plansByCategory={extras.plansByCategory ?? {}}
       />
+    );
+  }
+  if (f.type === "image") {
+    return (
+      <div className="grid gap-1.5">
+        <span className="text-sm leading-none font-medium">{f.label}<span className="text-muted-foreground font-normal"> optional</span></span>
+        <ImageUploader prefix="catalog" value={(form.watch(f.key) as FileDetail | null) ?? null} onChange={(v) => form.setValue(f.key, v, { shouldDirty: true })} />
+      </div>
     );
   }
   // Discount targets are per-kind: show only the selected kind's rows (+ "All").
@@ -419,6 +429,11 @@ function Cell({ f, value: raw, options }: { f: FieldDef; value: unknown; options
   const isEmptyCategoryCounts = f.type === "categoryCounts" && value != null && typeof value === "object" && Object.keys(value).length === 0;
   if (value == null || value === "" || (Array.isArray(value) && value.length === 0) || isEmptyCategoryCounts) {
     return <span className="text-muted-foreground/50">—</span>;
+  }
+  if (f.type === "image") {
+    const img = value as FileDetail;
+    // eslint-disable-next-line @next/next/no-img-element
+    return img.url ? <img src={img.url} alt="" className="size-10 rounded-md border object-cover" /> : <span className="text-muted-foreground/50">—</span>;
   }
   if (f.type === "categoryCounts") {
     const counts = value as Record<string, number>;

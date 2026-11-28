@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseDishDescription } from "../health-dishes";
+import { healthDishPhoto, parseDishDescription } from "../health-dishes";
 
 describe("parseDishDescription", () => {
   it("reads blurb, macros and allergens", () => {
@@ -21,5 +21,15 @@ describe("parseDishDescription", () => {
   it("plain description is all blurb", () => {
     expect(parseDishDescription("Just a dish.")).toEqual({ blurb: "Just a dish.", macros: null, allergens: [] });
     expect(parseDishDescription(null).blurb).toBe("");
+  });
+});
+
+describe("healthDishPhoto", () => {
+  it("prefers the uploaded image", () => {
+    expect(healthDishPhoto({ url: "https://files.tiffingrab.ca/public/catalog/x/a.webp" }, "Tuscan Salmon Pasta")).toBe("https://files.tiffingrab.ca/public/catalog/x/a.webp");
+  });
+  it("falls back to the name-matched webp, then null", () => {
+    expect(healthDishPhoto(null, "Tuscan Salmon Pasta")).toBe("/landing/health/tuscan-salmon-pasta.webp");
+    expect(healthDishPhoto(null, "Unknown")).toBeNull();
   });
 });

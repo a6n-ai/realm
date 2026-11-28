@@ -5,7 +5,7 @@ import { CATEGORY_ICONS, CATEGORY_ICON_LABELS } from "@/lib/catalog/category-ico
 import { PLAN_TYPE_LABEL } from "@/lib/catalog/plan-type";
 import { DAY_NAME } from "@/lib/dates/weekdays";
 
-export type FieldType = "text" | "number" | "csv" | "select" | "multiselect" | "date" | "boolean" | "color" | "categoryCounts" | "composition";
+export type FieldType = "text" | "number" | "csv" | "select" | "multiselect" | "date" | "boolean" | "color" | "categoryCounts" | "composition" | "image";
 
 export interface FieldDef {
   key: string;
@@ -214,6 +214,20 @@ const optCategory = z.preprocess(
   z.string().trim().min(1).nullable().optional(),
 );
 
+// FileDetail as /api/files/upload returns it; the url is what the public site renders.
+const fileDetail = z.object({
+  id: z.string().optional(),
+  name: z.string(),
+  fileName: z.string(),
+  type: z.string().optional(),
+  isDirectory: z.boolean(),
+  size: z.number(),
+  filePath: z.string(),
+  url: z.string().optional(),
+  createdDate: z.number().optional(),
+  lastModifiedTime: z.number().optional(),
+});
+
 const dishesSchema = z.object({
   name,
   description: z.string().trim().optional().nullable(),
@@ -224,6 +238,7 @@ const dishesSchema = z.object({
   // Soft ref to dish_categories.key; nullable so an uncategorized dish stays
   // placeable in any menu slot (I5). Enforced server-side via dishesService.
   category: optCategory,
+  image: fileDetail.nullable().optional(),
   active,
 });
 
@@ -267,6 +282,7 @@ export const RESOURCES: Record<string, ResourceDef> = {
       { key: "foodCategory", label: "Food category", type: "select", optionsSource: "food-categories", derivedFrom: "planId" },
       { key: "category", label: "Category", type: "select", optionsSource: "categories", optional: true, scopedBy: "planId" },
       { key: "description", label: "Description", type: "text", optional: true, tableHidden: true },
+      { key: "image", label: "Photo", type: "image", optional: true },
     ],
   },
   "dish-categories": {
@@ -408,6 +424,7 @@ export function rowToForm(def: ResourceDef, row: Record<string, unknown>): Recor
     if (ARRAY_TYPES.has(f.type)) out[f.key] = Array.isArray(v) ? v : [];
     else if (f.type === "composition") out[f.key] = Array.isArray(v) ? v : [];
     else if (f.type === "boolean") out[f.key] = Boolean(v);
+    else if (f.type === "image") out[f.key] = v && typeof v === "object" ? v : null;
     else if (f.type === "categoryCounts") out[f.key] = v && typeof v === "object" ? v : {};
     else out[f.key] = v == null ? (f.nullValue ?? "") : String(v);
   }
@@ -420,6 +437,7 @@ export function emptyForm(def: ResourceDef): Record<string, unknown> {
     if (ARRAY_TYPES.has(f.type)) out[f.key] = [];
     else if (f.type === "composition") out[f.key] = [];
     else if (f.type === "boolean") out[f.key] = false;
+    else if (f.type === "image") out[f.key] = null;
     else if (f.type === "categoryCounts") out[f.key] = {};
     else out[f.key] = f.nullValue ?? "";
   }

@@ -1,6 +1,5 @@
 import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { HEALTH_FAQS } from "@/components/landing/health/faqs";
 
 type Group = { heading: string; items: { q: string; a: string }[] };
 let groups: Group[] = [];
@@ -22,9 +21,9 @@ async function shown(): Promise<Group[]> {
 }
 
 describe("health /faq", () => {
-  it("shows Health's own list until questions are saved", async () => {
+  it("404s until questions are saved", async () => {
     groups = [];
-    expect(await shown()).toEqual([{ heading: "", items: HEALTH_FAQS }]);
+    await expect(shown()).rejects.toThrow();
   });
   it("shows the saved questions when there are some", async () => {
     groups = [{ heading: "", items: [{ q: "q", a: "a" }] }];

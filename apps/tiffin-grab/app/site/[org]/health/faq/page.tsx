@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { FaqView } from "@/components/landing/faq-view";
-import { HEALTH_FAQS } from "@/components/landing/health/faqs";
 import { Closing, PageHero } from "@/components/landing/health/sections";
 import { HEALTH_BRAND_NAME } from "@/lib/brand";
 import { loadFaqGroups } from "@/lib/landing/faq-data";
@@ -11,13 +11,14 @@ export const metadata: Metadata = pageMeta(`FAQ: Delivery, Changes, Pricing | ${
 export const revalidate = 3600;
 export const dynamic = "error";
 
-// The saved HealthGrab list when there is one; until questions are saved, Health's own list in code.
+// No saved HealthGrab questions, no page.
 export default async function HealthFaqPage({ params }: { params: Promise<{ org: string }> }) {
   const saved = await loadFaqGroups(await siteOrgId((await params).org), "healthgrab");
+  if (saved.length === 0) notFound();
   return (
     <div className="lp">
       <PageHero script="Questions," title="before you order." lede="Delivery days, how long meals keep, macros, pausing, pricing and payment." />
-      <FaqView bare groups={saved.length > 0 ? saved : [{ heading: "", items: HEALTH_FAQS }]} />
+      <FaqView bare groups={saved} />
       <Closing />
     </div>
   );
