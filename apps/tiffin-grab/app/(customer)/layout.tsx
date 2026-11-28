@@ -18,6 +18,9 @@ import { ConsentNudge } from "@/components/customer/consent-nudge";
 import { OrbNavOverlay } from "@/components/customer/orb-loading";
 import { mintRealtimeTokens } from "@/lib/realtime/mint";
 import { notifyChannel } from "@/lib/realtime/notify";
+import { cookies, headers } from "next/headers";
+import { customerModes } from "@/lib/mode/customer-modes";
+import { resolveMode } from "@/lib/mode/resolve";
 
 // Every page under here is auth-gated (getSession() reads headers()), so none can
 // ever actually be static — this stops Next from wastefully rendering all of them
@@ -39,9 +42,11 @@ export default async function CustomerLayout({ children }: { children: ReactNode
     mintRealtimeTokens([notify]),
   ]);
   const coinValue = await walletService.moneyValue(coinBalance, currency);
+  const modes = await customerModes(user.id);
+  const mode = resolveMode((await headers()).get("host"), await cookies(), modes, "/me");
 
   return (
-    <div className="crm-app customer-app">
+    <div className="crm-app customer-app" data-mode={mode} data-site={mode === "healthy" ? "healthgrab" : "tiffingrab"}>
       <AppCurrencyProvider currency={currency}>
       <TimezoneProvider tz={timezone}>
         <MotionProvider>
@@ -58,6 +63,8 @@ export default async function CustomerLayout({ children }: { children: ReactNode
             userImage={user.image ?? null}
             staffReplies={staffReplies}
             notifyBootstrap={realtimeTokens[notify]}
+            mode={mode}
+            showModeSwitch={modes.length > 1}
           >
             {children}
           </CustomerShell>

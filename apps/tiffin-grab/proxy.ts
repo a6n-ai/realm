@@ -9,6 +9,7 @@ import publicPages from "./lib/routing/public-pages.json";
 import { isPublicApi } from "./lib/routing/public-api";
 import { AREA_PAGE, HEALTH_PAGES, apexServes, appServes, healthServes, skipsOrgResolution } from "./lib/routing/apex";
 import { MD_PAGES, wantsMarkdown } from "@/lib/landing/markdown-negotiation";
+import { parseMode, setModeCookie } from "./lib/mode/cookie";
 import { normalizeReferralCode, parseReferralCode, setReferralCookie } from "./lib/referrals/cookie";
 import { appUrlOr, corsOrigins, isTest } from "@/lib/runtime/env";
 
@@ -143,6 +144,9 @@ export async function proxy(request: NextRequest) {
   // ...or the friend page itself (/refer/<code>): its header and footer links carry no ?ref=.
   const ref = parseReferralCode(request.nextUrl.searchParams.get("ref") ?? friendCode(pathname));
   if (ref) setReferralCookie(res.cookies, ref);
+  // A switch or a hop from health.: remember the template. Only sets the cookie; resolveMode decides what it means per route.
+  const mode = parseMode(request.nextUrl.searchParams.get("mode"));
+  if (mode) setModeCookie(res.cookies, mode, request.nextUrl.hostname);
   return res;
 }
 
@@ -154,6 +158,8 @@ async function route(request: NextRequest): Promise<NextResponse> {
   // set it. Strip it unconditionally before any resolution logic runs, so
   // every downstream branch forwards either nothing or a value we resolved.
   request.headers.delete("x-realm-org-id");
+  // The route the layouts hand to resolveMode (a layout cannot see the path). Same rule: never trust an incoming one.
+  request.headers.set("x-route", pathname);
 
   const onApi = pathname.startsWith("/api");
   const resolutionExempt = skipsOrgResolution(pathname);

@@ -16,7 +16,7 @@ export async function browsePublishedWeek(
   nowMs: number,
   timezone: string,
   want: WeekScope = "this",
-  // S5: the customer mode picks the category; until then every caller browses the Indian menu.
+  // The customer mode picks the category (S5); other callers browse the Indian menu.
   foodCategory = "tiffin",
 ): Promise<{ week: BrowsePublishedWeek; scope: WeekScope; scopes: WeekScope[] } | { week: null; scope: null; scopes: [] }> {
   // An off category is set up by staff before launch; customers never browse it.

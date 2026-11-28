@@ -34,8 +34,8 @@ export function OptionCard({ selected, tone, badge, className, children, type = 
         SPRING,
         tone === "trial"
           ? selected
-            ? "ring-2 ring-[var(--s-vac,#d98a00)] bg-[color-mix(in_oklch,var(--s-vac,#d98a00)_16%,transparent)]"
-            : "c-surface bg-[color-mix(in_oklch,var(--s-vac,#d98a00)_8%,var(--card))]"
+            ? "ring-2 ring-[var(--select-tint,var(--s-vac,#d98a00))] bg-[color-mix(in_oklch,var(--select-tint,var(--s-vac,#d98a00))_16%,transparent)]"
+            : "c-surface bg-[color-mix(in_oklch,var(--select-tint,var(--s-vac,#d98a00))_8%,var(--card))]"
           : "c-glass-card",
         badge && "relative",
         className,

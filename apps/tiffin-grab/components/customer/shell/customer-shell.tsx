@@ -17,6 +17,8 @@ import { PageTransition } from "@/components/motion/page-transition";
 import { subscribeChannel, type RealtimeBootstrap } from "@/components/notifications/realtime";
 import { useNow } from "@/lib/hooks/use-now";
 import { notifyChannel } from "@/lib/realtime/notify";
+import type { PlanType } from "@/db/schema/enums";
+import { ModeSwitch } from "./mode-switch";
 
 const ACCOUNT_PATHS = ["/me/account"];
 const MENU_PATHS = ["/me/menu", "/me/renew"];
@@ -173,7 +175,7 @@ function CutoffChip({ cutoffHour }: { cutoffHour: number }) {
   );
 }
 
-export function CustomerShell({ coinBalance, coinValue = null, cutoffHour, userPublicId, userName = null, userImage = null, staffReplies = {}, notifyBootstrap, children }: { coinBalance: number; coinValue?: number | null; cutoffHour: number; userPublicId: string; userName?: string | null; userImage?: string | null; staffReplies?: Record<string, number>; notifyBootstrap?: RealtimeBootstrap; children: ReactNode }) {
+export function CustomerShell({ coinBalance, coinValue = null, cutoffHour, userPublicId, userName = null, userImage = null, staffReplies = {}, notifyBootstrap, mode = "tiffin", showModeSwitch = false, children }: { mode?: PlanType; showModeSwitch?: boolean;  coinBalance: number; coinValue?: number | null; cutoffHour: number; userPublicId: string; userName?: string | null; userImage?: string | null; staffReplies?: Record<string, number>; notifyBootstrap?: RealtimeBootstrap; children: ReactNode }) {
   const unread = useSupportUnread(staffReplies);
   const pathname = usePathname();
   const router = useRouter();
@@ -273,6 +275,7 @@ export function CustomerShell({ coinBalance, coinValue = null, cutoffHour, userP
             </MenuButton>
           </nav>
           <div className="flex items-center justify-end gap-2">
+            {showModeSwitch ? <ModeSwitch mode={mode} /> : null}
             <CutoffChip cutoffHour={cutoffHour} />
             <CoinChip href="/me/wallet" balance={coinBalance} value={coinValue} active={under(pathname, "/me/wallet")} />
             <AccountAvatar name={userName} image={userImage} active={tab === "account"} />

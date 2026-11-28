@@ -12,6 +12,7 @@ import { buttonClass } from "@/components/kit/button-class";
 import { cn, FONT, FOCUS } from "@/components/kit/cn";
 import { formatDateOnly } from "@/lib/format/datetime";
 import { WeeklyMenu } from "@/components/customer/meals/weekly-menu";
+import { currentMode } from "@/lib/mode/current-mode";
 import { requestNow } from "@/lib/dates/request-now";
 
 export default async function MenuPage({ searchParams }: { searchParams: Promise<{ week?: string }> }) {
@@ -22,7 +23,9 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
   // Today is fixed here in the app timezone, so the client never reads the clock for it.
   const today = zonedDateIso(now, timezone);
   const want = (await searchParams).week === "next" ? "next" : "this";
-  const { week, scope, scopes } = await browsePublishedWeek(now, timezone, want);
+  const mode = await currentMode(userId);
+  // The mode's main category: the built-in keys equal their templates.
+  const { week, scope, scopes } = await browsePublishedWeek(now, timezone, want, mode);
 
   if (!week) {
     return (
@@ -39,8 +42,8 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
   }
 
   const [mine, picks] = await Promise.all([
-    myDeliveries(userId, week.weekStart, weekEnd(week.weekStart)),
-    menuService.dishPickCounts(popularSince(week.weekStart), "tiffin").then(foldPicks),
+    myDeliveries(userId, week.weekStart, weekEnd(week.weekStart), mode),
+    menuService.dishPickCounts(popularSince(week.weekStart), mode).then(foldPicks),
   ]);
   const plan = planOf(mine);
   const days = buildCustomerWeek(week, mine, today, now, null, picks);

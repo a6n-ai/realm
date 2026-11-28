@@ -215,3 +215,11 @@ describe("health. front door", () => {
     expect((await get("https://tiffingrab.ca/menu")).headers.get("x-middleware-rewrite")).toBe("https://tiffingrab.ca/site/org1/menu");
   });
 });
+
+describe("?mode= cookie", () => {
+  it("sets tg_mode from a valid ?mode= and ignores others", async () => {
+    const res = await get("https://app.tiffingrab.ca/subscribe?mode=healthy");
+    expect(res.headers.get("set-cookie")).toMatch(/tg_mode=healthy.*Domain=tiffingrab\.ca/i);
+    expect((await get("https://app.tiffingrab.ca/subscribe?mode=jain")).headers.get("set-cookie")).toBeNull();
+  });
+});

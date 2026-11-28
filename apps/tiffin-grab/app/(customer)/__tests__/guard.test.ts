@@ -21,6 +21,12 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers({ host: "app.tiffingrab.ca" }),
+  cookies: async () => ({ get: () => undefined }),
+}));
+vi.mock("@/lib/mode/customer-modes", () => ({ customerModes: vi.fn().mockResolvedValue(["tiffin"]) }));
+
 const { getSession } = await import("@/lib/auth/session");
 const CustomerLayout = (await import("../layout")).default;
 const mockGetSession = getSession as unknown as ReturnType<typeof vi.fn>;

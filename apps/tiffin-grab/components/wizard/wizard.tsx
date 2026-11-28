@@ -2,7 +2,8 @@
 "use client";
 import { useAppCurrency, useFormatMoney } from "@/components/app-currency";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import type { PlanType } from "@/db/schema/enums";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
@@ -42,7 +43,8 @@ import { DeliveryCheck } from "./delivery-check";
 const pageOf = (n: number) => (n <= 1 ? 0 : n >= 3 ? 3 : 2);
 
 export function Wizard({
-  catalog,
+  catalog: fullCatalog,
+  initialPlanType,
   closeHref,
   existingStartDates = [],
   currentPlan = null,
@@ -62,6 +64,8 @@ export function Wizard({
   trust = null,
   intro,
 }: {
+  /** The mode (?mode=healthy or the tg_mode cookie): only that template's plans are offered, and the first one is preselected. */
+  initialPlanType?: PlanType;
   /** Offers to show on the first page (coupons a visitor can use, a friend's referral gift). */
   intro?: ReactNode;
   /** Real proof shown under the steps: the Google rating, and whether delivery is free. */
@@ -94,6 +98,10 @@ export function Wizard({
   /** Open trial offer. Trial sizes then sit on Bundle and skip Schedule. */
   trial?: { maxDays: number; weekdays: string[] } | null;
 }) {
+  const catalog = useMemo(() => {
+    const plans = initialPlanType ? fullCatalog.plans.filter((p) => p.planType === initialPlanType) : fullCatalog.plans;
+    return plans.length > 0 && plans.length < fullCatalog.plans.length ? { ...fullCatalog, plans } : fullCatalog;
+  }, [fullCatalog, initialPlanType]);
   const currency = useAppCurrency();
   const money = useFormatMoney();
   const router = useRouter();

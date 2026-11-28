@@ -11,6 +11,7 @@ import type { FileDetail } from "@foundry/storage/model";
 import { and, asc, desc, eq, gte, inArray, isNotNull, lte, or, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { orderPaymentStatuses } from "@/lib/payments/order-payments";
+import type { PlanType } from "@/db/schema/enums";
 import { deliveries, deliveryCategorySwaps, deliveryFrequencies, deliveryMoves, dishCategories, holidays, mealSizes, orderActivities, orders, payments, plans } from "@/db/schema";
 import { loadSubscriptionAddons, type SubscriptionAddon } from "@/lib/menu/order-addon-items";
 import { resolveTripDay, weekLoader } from "@/lib/menu/trip-meals";
@@ -295,7 +296,7 @@ export async function myAgendaDots(userId: bigint, from: string, until: string):
 // rows here, across every subscription they own. Cancelled deliveries are
 // filtered by delivery status, not order status — cancelOrder() marks every
 // affected row cancelled directly, so no separate orders.status check is needed.
-export async function myDeliveries(userId: bigint, from: string, until: string): Promise<CustomerDelivery[]> {
+export async function myDeliveries(userId: bigint, from: string, until: string, planType?: PlanType): Promise<CustomerDelivery[]> {
   const rows = await db
     .select({
       d: deliveries,
@@ -311,6 +312,7 @@ export async function myDeliveries(userId: bigint, from: string, until: string):
     .where(
       and(
         eq(orders.userId, userId),
+        planType ? eq(plans.planType, planType) : undefined,
         inArray(deliveries.status, [...VISIBLE]),
         gte(deliveries.deliveryDate, from),
         lte(deliveries.deliveryDate, until),

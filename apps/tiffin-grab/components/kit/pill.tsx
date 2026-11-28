@@ -5,12 +5,12 @@ export type Tone = "neutral" | "brand" | "ok" | "up" | "hold" | "vac" | "swap" |
 
 const TONE: Record<Tone, string> = {
   neutral: "bg-muted text-foreground",
-  brand: "bg-[var(--primary-wash,#FBE3D2)] text-[#B5430B] dark:text-[#FFB877]",
+  brand: "bg-[var(--primary-wash,#FBE3D2)] text-[var(--pill-ink,#B5430B)] dark:text-[var(--pill-ink-dark,#FFB877)]",
   ok: "bg-(--s-delivered-bg) text-(--s-delivered-fg)",
   up: "bg-(--s-upcoming-bg) text-(--s-upcoming-fg)",
   hold: "bg-(--s-hold-bg) text-(--s-hold-fg)",
   vac: "bg-(--s-vac-bg) text-(--s-vac-fg)",
-  swap: "bg-[var(--primary-wash,#FBE3D2)] text-[#B5430B] dark:text-[#FFB877]",
+  swap: "bg-[var(--primary-wash,#FBE3D2)] text-[var(--pill-ink,#B5430B)] dark:text-[var(--pill-ink-dark,#FFB877)]",
   /** Savings and offers: saffron text on a 15% saffron wash. */
   save: "bg-primary/15 text-primary",
   wash: "bg-primary/10 text-primary",

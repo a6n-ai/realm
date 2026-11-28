@@ -2,6 +2,7 @@ import { BRAND_NAME } from "@/lib/brand";
 import type { Viewport } from "next";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
+import { MODE_COOKIE, parseMode } from "@/lib/mode/cookie";
 import { REFERRAL_COOKIE, parseReferralCode } from "@/lib/referrals/cookie";
 import { Wizard } from "@/components/wizard/wizard";
 import { customerFunnelUserId } from "@/lib/account/funnel-entry";
@@ -49,7 +50,7 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default async function SubscribePage({ searchParams }: { searchParams: Promise<{ error?: string; ref?: string } & QuoteParams> }) {
+export default async function SubscribePage({ searchParams }: { searchParams: Promise<{ error?: string; ref?: string; mode?: string } & QuoteParams> }) {
   const params = await searchParams;
   // Signed out: build and price the plan first; the wizard asks for the email only at "Continue to
   // checkout", then opens /checkout signed in (every order still has an owner who can pay and upload proof).
@@ -66,6 +67,8 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
   const { error } = params;
   // ?ref= first: on a share link's first hit the proxy sets the cookie on this
   // response, so the request itself doesn't carry it yet.
+  // The cookie wins here, but a ?mode= on this very request has not been written yet (the proxy sets it on this response).
+  const mode = parseMode(params.mode) ?? parseMode(jar.get(MODE_COOKIE)?.value);
   const referralCode = parseReferralCode(params.ref) ?? (jar.get(REFERRAL_COOKIE)?.value ?? "");
   // A share link's gift, said here so it never looks lost between the friend page and payment.
   const [referrer, offer] = referralCode ? await Promise.all([findReferrerByCode(referralCode), loadReferralOffer()]) : [null, null];
@@ -77,6 +80,7 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
     <main id="main" tabIndex={-1} className="customer-app mx-auto w-full max-w-3xl px-4 outline-none">
       <Wizard
         catalog={client}
+        initialPlanType={mode ?? undefined}
         closeHref="/"
         exitHref="/"
         origin="subscribe"

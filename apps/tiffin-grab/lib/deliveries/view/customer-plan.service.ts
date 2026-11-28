@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db/client";
 import { users } from "@/db/schema";
+import type { PlanType } from "@/db/schema/enums";
 import { zonedDateIso } from "@foundry/commons";
 import { addDaysIso } from "@foundry/commons/util/dates";
 import { toClientCatalog } from "@/lib/catalog/types";
@@ -39,12 +40,12 @@ export type CustomerDeliveriesQuery = { week?: string; sub?: string; trip?: stri
 
 /** Everything the customer deliveries page shows: the no-plan state, or one plan's view with its trips. */
 /** `knownName`: the caller's name when it already has the session; omitted, it is read from users. */
-export async function loadCustomerDeliveries(userId: bigint, query: CustomerDeliveriesQuery, knownName?: string | null) {
+export async function loadCustomerDeliveries(userId: bigint, query: CustomerDeliveriesQuery, knownName?: string | null, mode?: PlanType) {
   const { week: weekParam, sub: subParam, trip: tripParam, action: actionParam } = query;
   const { timezone, cutoffHour, currency } = await getAppSettings();
   const now = requestNow();
   const today = zonedDateIso(now, timezone);
-  const [allSubs, waitlisted, windows, customerName] = await Promise.all([
+  const [activeSubs, waitlisted, windows, customerName] = await Promise.all([
     myActiveSubscriptions(userId),
     myWaitlistedSubscriptions(userId, now),
     mySubscriptionWindows(userId, today),
@@ -52,6 +53,8 @@ export async function loadCustomerDeliveries(userId: bigint, query: CustomerDeli
       ? knownName
       : db.select({ name: users.name }).from(users).where(eq(users.id, userId)).limit(1).then(([r]) => r?.name ?? null),
   ]);
+  // The plan switcher, page and agenda show the mode's template only; the other template's plans are one header switch away.
+  const allSubs = mode ? activeSubs.filter((s) => s.planType === mode) : activeSubs;
   if (allSubs.length === 0) {
     const cardOk = waitlisted.some((s) => s.pay && !s.pay.expired) ? await stripeMethodAvailable() : true;
     return { kind: "none" as const, waitlisted, ended: waitlisted.length ? null : await myEndedPlan(userId), cardAvailable: cardOk };

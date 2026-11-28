@@ -166,6 +166,13 @@ describe("customer-deliveries.service (integration)", () => {
     expect(rows.some((r) => r.orderPublicId === bOrder.publicId)).toBe(false);
   });
 
+  it("filters by the plan's template when a mode is given (the /me/menu mode filter)", async () => {
+    const order = await makeOrder(PHONE_A, "User A");
+    const userA = await userIdByPhone(PHONE_A);
+    expect((await myDeliveries(userA, FROM, UNTIL, "tiffin")).some((r) => r.orderPublicId === order.publicId)).toBe(true);
+    expect(await myDeliveries(userA, FROM, UNTIL, "healthy")).toEqual([]);
+  });
+
   it("excludes cancelled orders and cancelled deliveries", async () => {
     await makeOrder(PHONE_A, "User A");
     const aSecondOrder = await makeOrder(PHONE_A, "User A", 1);
