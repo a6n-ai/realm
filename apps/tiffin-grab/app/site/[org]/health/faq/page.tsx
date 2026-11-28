@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { FaqView } from "@/components/landing/faq-view";
 import { HEALTH_BRAND_NAME } from "@/lib/brand";
 import { pageMeta } from "@/lib/landing/meta";
@@ -9,7 +10,9 @@ export const metadata: Metadata = pageMeta(`FAQ: Delivery, Changes, Pricing | ${
 export const revalidate = 3600;
 export const dynamic = "error";
 
-// Same list as TiffinGrab until the FAQ is stored per site (item 30).
+// HealthGrab has its own FAQ list; with no questions yet the page does not exist.
 export default async function HealthFaqPage({ params }: { params: Promise<{ org: string }> }) {
-  return <FaqView groups={await loadFaqGroups(await siteOrgId((await params).org), "healthgrab")} />;
+  const groups = await loadFaqGroups(await siteOrgId((await params).org), "healthgrab");
+  if (groups.length === 0) notFound();
+  return <FaqView groups={groups} />;
 }

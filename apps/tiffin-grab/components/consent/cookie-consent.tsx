@@ -60,6 +60,7 @@ function writeConsent(analytics: boolean): Consent {
   if (domain) document.cookie = `${CONSENT_COOKIE}=; Max-Age=0; Path=/`;
   document.cookie = `${CONSENT_COOKIE}=${encodeURIComponent(JSON.stringify(c))}; Max-Age=${MAX_AGE}; Path=/; SameSite=Lax${domain ? `; Domain=.${domain}` : ""}${secure}`;
   if (analytics) writeUtm();
+  else for (const d of ["", domain ? `; Domain=.${domain}` : ""]) document.cookie = `${UTM_COOKIE}=; Max-Age=0; Path=/${d}`;
   return c;
 }
 

@@ -206,14 +206,16 @@ export function SendTestEvent({ ready, site }: { ready: boolean; site: string })
       >
         {pending ? "Sending..." : "Send test PageView"}
       </Button>
-      <Button
-        type="button"
-        variant="outline"
-        disabled={!ready || pending}
-        onClick={() => start(async () => setResult(await sendMetaCrmTestEvent(site)))}
-      >
-        {pending ? "Sending..." : "Send test QualifiedLead (CRM)"}
-      </Button>
+      {site === "tiffingrab" ? (
+        <Button
+          type="button"
+          variant="outline"
+          disabled={!ready || pending}
+          onClick={() => start(async () => setResult(await sendMetaCrmTestEvent(site)))}
+        >
+          {pending ? "Sending..." : "Send test QualifiedLead (CRM)"}
+        </Button>
+      ) : null}
       {result?.error ? (
         <Alert variant="destructive">
           <AlertTitle>Meta did not accept the event</AlertTitle>

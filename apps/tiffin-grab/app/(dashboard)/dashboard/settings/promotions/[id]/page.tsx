@@ -36,7 +36,7 @@ export default async function PromotionPage({ params, searchParams }: { params: 
       <PageHeader
         icon={MegaphoneIcon}
         title={promotion ? promotion.title : "New promotion"}
-        subtitle="Choose where it shows, when it runs, and what it says."
+        subtitle={`${(promotion?.site ?? siteParam) === "healthgrab" ? "HealthGrab" : "TiffinGrab"} promotion. Choose where it shows, when it runs, and what it says.`}
       />
       <PromotionForm
         site={promotion?.site ?? siteParam}

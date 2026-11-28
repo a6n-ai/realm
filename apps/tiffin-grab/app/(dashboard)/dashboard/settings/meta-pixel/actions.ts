@@ -129,7 +129,9 @@ export async function removeMetaLeadgenSecrets(siteKey?: string): Promise<Action
 /** Test events only: refuses without a test code so a check never lands in live data. */
 export async function sendMetaPixelTestEvent(siteKey?: string): Promise<ActionResult<{ eventsReceived?: number }>> {
   return staffAction({ guard: { settings: ["write"] } }, async (): Promise<{ eventsReceived?: number }> => {
-    const metaPixel = forSite(parseSite(siteKey));
+    const site = parseSite(siteKey);
+    if (site !== "tiffingrab") throw new ValidationError("CRM Qualified Leads are TiffinGrab only");
+    const metaPixel = forSite(site);
     const cfg = await metaPixel.getConfig();
     if (!cfg.testEventCode) throw new ValidationError("Add the test event code from Events Manager → Test events first");
     const browser = await requestBrowser();

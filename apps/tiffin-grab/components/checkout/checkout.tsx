@@ -25,7 +25,7 @@ import {
 import { confirmSubscription, payCheckout } from "@/lib/checkout/actions";
 import { abandonCard, confirmReturn, newCustomerSession } from "@/lib/payments/pay-actions";
 import { trackMeta } from "@foundry/meta-pixel/client";
-import { trackMetaCustom } from "@/lib/meta/browser";
+import { pageSite, trackMetaCustom } from "@/lib/meta/browser";
 import { sendMetaClientEvent } from "@/lib/meta/actions";
 import { orderSubmittedEventId } from "@/lib/meta/event-ids";
 import { CardPay, CardPayProvider, ExpressPay, PaidSwitch, useWarmStripe, type PaidInfo, type ReceiptView } from "@/components/payments/card-pay";
@@ -338,6 +338,7 @@ export function Checkout({
       eventName: "InitiateCheckout",
       eventId,
       eventSourceUrl: window.location.href,
+      site: pageSite(),
       customData: params,
     });
     gtagEvent("begin_checkout", {
@@ -713,6 +714,7 @@ export function Checkout({
         eventName: "AddPaymentInfo",
         eventId,
         eventSourceUrl: window.location.href,
+        site: pageSite(),
         customData: params,
       });
       gtagEvent("add_payment_info", {

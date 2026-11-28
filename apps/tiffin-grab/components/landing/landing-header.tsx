@@ -14,7 +14,8 @@ import { CookieSettingsButton } from "@/components/consent/cookie-consent";
 const navLink = (path: string) => ({ href: path, label: pageOf(path).label });
 const LINKS = ["/menu", "/pricing", "/locations"].map(navLink);
 // health. serves these pages itself; /locations and the rest 308 to the apex.
-const HEALTH_LINKS = ["/menu", "/pricing", "/faq"].map(navLink);
+const HEALTH_LINKS = ["/menu", "/pricing"].map(navLink);
+const HEALTH_FAQ_LINK = navLink("/faq");
 
 /** Label that rolls up on hover: the visible copy slides out as an aria-hidden twin rolls in. */
 function Roll({ children, className }: { children: string; className?: string }) {
@@ -34,7 +35,7 @@ function Roll({ children, className }: { children: string; className?: string })
 // into a sheet that grows out of the menu button.
 /** `rating` is a server-rendered slot (NavRating): the header itself stays a client component. */
 /** `refer` adds Refer to the header links and the menu sheet. Build my tiffin lives in the floating bar (ActionPill), not here. */
-export function LandingHeader({ rating, refer = false, site = "tiffin" }: { rating?: ReactNode; refer?: boolean; site?: "tiffin" | "health" }) {
+export function LandingHeader({ rating, refer = false, site = "tiffin", faq = true }: { rating?: ReactNode; refer?: boolean; site?: "tiffin" | "health"; faq?: boolean }) {
   const health = site === "health";
   const { data: session, refetch } = usePublicSession();
   // Back from app.tiffingrab.ca restores this page from the bfcache with the session it had
@@ -96,7 +97,7 @@ export function LandingHeader({ rating, refer = false, site = "tiffin" }: { rati
 
 
   // Refer sits in the menu on every width while the referral programme runs.
-  const links = health ? HEALTH_LINKS : LINKS;
+  const links = health ? (faq ? [...HEALTH_LINKS, HEALTH_FAQ_LINK] : HEALTH_LINKS) : LINKS;
   const navLinks = refer ? [...links, navLink("/refer"), account] : [...links, account];
   const sheetLinks = refer ? [...links, { href: "/refer", label: "Refer a friend" }, account] : navLinks;
 
@@ -146,7 +147,7 @@ export function LandingHeader({ rating, refer = false, site = "tiffin" }: { rati
           <Link prefetch={false} href={orderHref} className="tg-cta tg-sheet__cta" onClick={close}>{health ? "Start a plan" : "Build my tiffin"}</Link>
           <div className="tg-sheet__foot">
             {health ? null : <Link href="/contact" onClick={close}>{pageOf("/contact").label}</Link>}
-            <Link href="/faq" onClick={close}>{pageOf("/faq").label}</Link>
+            {faq ? <Link href="/faq" onClick={close}>{pageOf("/faq").label}</Link> : null}
             <CookieSettingsButton className="tg-sheet__cookie" onOpen={close} />
           </div>
         </div>

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { trackMeta } from "@foundry/meta-pixel/client";
-import { subscribeMetaPixel } from "@/lib/meta/browser";
+import { pageSite, subscribeMetaPixel } from "@/lib/meta/browser";
 import { sendMetaClientEvent } from "@/lib/meta/actions";
 
 type Props = {
@@ -29,6 +29,7 @@ export function MetaViewContent({ contentIds, contentName, contentType = "produc
         eventName: "ViewContent",
         eventId,
         eventSourceUrl: window.location.href,
+        site: pageSite(),
         customData: params,
       });
     });

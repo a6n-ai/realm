@@ -33,6 +33,7 @@ import { Checkout } from "@/components/checkout/checkout";
 import { trackMeta } from "@foundry/meta-pixel/client";
 import { gtagEvent } from "@foundry/google-analytics/client";
 import { sendMetaClientEvent } from "@/lib/meta/actions";
+import { pageSite } from "@/lib/meta/browser";
 import type { CheckoutProps } from "@/lib/checkout/load-props";
 import { IdentityGate } from "./identity-gate";
 import { PauseCircle, Star, Truck } from "lucide-react";
@@ -208,6 +209,7 @@ export function Wizard({
       eventName: "AddToCart",
       eventId,
       eventSourceUrl: window.location.href,
+      site: pageSite(),
       customData: params,
     });
     gtagEvent("add_to_cart", {
