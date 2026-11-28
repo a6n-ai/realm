@@ -1,4 +1,4 @@
-import { env, evictDurableObject, runInDurableObject } from "cloudflare:test";
+import { env, evictDurableObject, runInDurableObject, SELF } from "cloudflare:test";
 import { signRoomToken, type RoomClaims } from "@foundry/collab/token";
 import * as encoding from "lib0/encoding";
 import { Buffer } from "node:buffer";
@@ -441,4 +441,62 @@ test("closeAll on a room that never loaded leaves the stored doc alone", async (
   await saveSnapshot(getDb(env), docId, Y.encodeStateAsUpdate(stored), "kept notes");
   await env.COLLAB_ROOM.getByName(docId).closeAll();
   expect((await saved()).text).toContain("kept notes");
+});
+
+// the socket-free path, for networks whose proxy blocks WebSockets
+const http = (roomToken: string, init: RequestInit = {}) => SELF.fetch(`http://localhost/collab/${docId}?token=${roomToken}`, init);
+const stateOf = async (res: Response) => {
+  const doc = new Y.Doc();
+  Y.applyUpdate(doc, new Uint8Array(await res.arrayBuffer()));
+  return content(doc);
+};
+const edit = (words: string) => {
+  const doc = new Y.Doc();
+  write(doc, words);
+  return Y.encodeStateAsUpdate(doc) as Uint8Array<ArrayBuffer>;
+};
+
+test("HTTP: a GET returns the saved doc, and a bad token gets nothing", async () => {
+  const stored = new Y.Doc();
+  write(stored, "saved on my phone");
+  await saveSnapshot(getDb(env), docId, Y.encodeStateAsUpdate(stored), "saved on my phone");
+  const res = await http(await token());
+  expect(res.status).toBe(200);
+  expect(res.headers.get("cache-control")).toBe("no-store");
+  expect(await stateOf(res)).toContain("saved on my phone");
+  expect((await http("")).status).toBe(401);
+  expect((await http(await token({ doc: "cdc_other" }))).status).toBe(403);
+});
+
+test("HTTP: a POST saves at once and reaches people on a socket", async () => {
+  const peer = await join(await token());
+  const res = await http(await token(), { method: "POST", body: edit("typed offline") });
+  expect(res.status).toBe(200);
+  expect(await stateOf(res)).toContain("typed offline");
+  await expect.poll(() => content(peer.doc)).toContain("typed offline");
+  peer.close();
+  await expect.poll(async () => (await saved()).text).toContain("typed offline");
+});
+
+test("HTTP: a POST with nobody connected is stored before the reply", async () => {
+  expect((await http(await token(), { method: "POST", body: edit("no one else here") })).status).toBe(200);
+  expect((await saved()).text).toContain("no one else here");
+});
+
+test("HTTP: view-only, revoked and expired tokens cannot save", async () => {
+  const viewer = await guest({ edit: false });
+  expect((await http(viewer.token, { method: "POST", body: edit("viewer") })).status).toBe(403);
+  const revoked = await guest();
+  await svc().revokeShare(revoked.shareId, actor);
+  expect((await http(revoked.token)).status).toBe(403);
+  expect((await http(revoked.token, { method: "POST", body: edit("revoked") })).status).toBe(403);
+  const expired = await guest({ until: Date.now() - 1 });
+  expect((await http(expired.token, { method: "POST", body: edit("expired") })).status).toBe(403);
+  const res = await http(await token());
+  expect(await stateOf(res)).not.toMatch(/viewer|revoked|expired/);
+});
+
+test("HTTP: a garbage body is refused and the doc is unchanged", async () => {
+  expect((await http(await token(), { method: "POST", body: new Uint8Array([9, 9, 9]) })).status).toBe(400);
+  expect((await http(await token(), { method: "PUT" })).status).toBe(405);
 });

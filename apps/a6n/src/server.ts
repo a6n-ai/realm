@@ -8,7 +8,7 @@ export { CollabRoom } from "./lib/meeting-docs/room";
 
 export default {
   async fetch(request: Request, env: Env) {
-    // the secret is read only for room sockets, so other requests pay no Secrets Store call
+    // the secret is read only for room requests, so other requests pay no Secrets Store call
     if (new URL(request.url).pathname.startsWith("/collab/")) {
       const secret = await readSecret(env.COLLAB_SECRET).catch((err) => console.error("COLLAB_SECRET read failed", err));
       if (!secret) return new Response(null, { status: 503 });
