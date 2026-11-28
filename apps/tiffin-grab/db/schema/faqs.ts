@@ -21,4 +21,6 @@ export const publicFaqs = pgTable("public_faqs", {
   sortOrder: integer("sort_order").notNull().default(0),
   active: boolean("active").notNull().default(true),
   organizationId: text("organization_id").references(() => organization.id),
+  // Which public site shows the row: a Brand key (lib/brand.ts). Existing rows stay on the main site.
+  site: text("site").notNull().default("tiffingrab"),
 });

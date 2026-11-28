@@ -11,3 +11,19 @@ export const SUPPORT_E164 = "16472449813";
 const e = SUPPORT_E164;
 export const CONTACT_PHONE = `+${e[0]} (${e.slice(1, 4)}) ${e.slice(4, 7)}-${e.slice(7)}`;
 export const CONTACT_EMAIL = "info@tiffingrab.ca";
+
+/** The public sites: one key names both the mail sender and the site's own settings. */
+export const SITES = ["tiffingrab", "healthgrab"] as const;
+export type Brand = (typeof SITES)[number];
+
+/** `?site=` from a searchParams object or URLSearchParams; anything unknown is the main site. */
+export function parseSite(input: { site?: string | string[] | undefined } | URLSearchParams | string | null | undefined): Brand {
+  const raw = typeof input === "string" ? input : input instanceof URLSearchParams ? input.get("site") : input?.site;
+  const v = Array.isArray(raw) ? raw[0] : raw;
+  return (SITES as readonly string[]).includes(v ?? "") ? (v as Brand) : "tiffingrab";
+}
+
+/** A plan's template ("healthy" or "tiffin") picks the site; a staff-made category follows its template. */
+export function siteForPlanType(planType: string | null | undefined): Brand {
+  return planType === "healthy" ? "healthgrab" : "tiffingrab";
+}

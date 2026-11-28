@@ -24,6 +24,8 @@ export const promotions = pgTable("promotions", {
   endsAt: bigint("ends_at", { mode: "number" }),
   active: boolean("active").notNull().default(true),
   priority: integer("priority").notNull().default(0),
+  // Which public site shows the promotion: a Brand key (lib/brand.ts).
+  site: text("site").notNull().default("tiffingrab"),
 }, (t) => [
   index("promotions_active_idx").on(t.active, t.priority),
 ]);
