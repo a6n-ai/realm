@@ -1,5 +1,5 @@
 "use client";
-import { cn } from "@foundry/ui/cn";
+import { pillClass } from "../../_leads/pill";
 
 type Opt = { value: string; label: string };
 
@@ -40,10 +40,7 @@ export function PillChoice({
               (e.currentTarget.parentElement?.querySelector(`[data-v="${CSS.escape(next.value)}"]`) as HTMLElement | null)?.focus();
             }}
             data-v={o.value}
-            className={cn(
-              "rounded-full border px-3 py-1.5 text-sm font-medium transition-colors disabled:cursor-default",
-              on ? "border-primary/30 bg-primary/12 text-primary" : "border-border text-muted-foreground enabled:hover:bg-muted enabled:hover:text-foreground",
-            )}
+            className={pillClass(on, "disabled:cursor-default disabled:opacity-100")}
           >
             {o.label}
           </button>

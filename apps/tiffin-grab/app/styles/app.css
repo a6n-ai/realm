@@ -101,6 +101,25 @@
   font-weight: 500;
 }
 
+/* Geist badge roles in TiffinGrab colours: neutral/blue/green/amber/red from the status tokens, purple/pink/teal/blue from the categorical chart tokens. */
+.admin-ui {
+  --pill-gray: var(--muted-foreground);
+  --pill-blue: var(--info);
+  --pill-green: var(--success);
+  --pill-amber: var(--warning);
+  --pill-red: var(--destructive);
+  --pill-pink: var(--chart-3);
+  --pill-purple: var(--chart-4);
+  --pill-teal: var(--chart-5);
+}
+/* Admin-only badge shape for @foundry/ui and reui Badge alike: full pill, medium weight, tabular figures. Heights stay with size. */
+.admin-ui [data-slot="badge"] {
+  border-radius: 9999px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
 /* InputGroup's h-8! and rounded-lg! are !important in @layer utilities, and a layered !important
    beats an unlayered one, so these overrides live in the same layer and win on selector strength. */
 @layer utilities {

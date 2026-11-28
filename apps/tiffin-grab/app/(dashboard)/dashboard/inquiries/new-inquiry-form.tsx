@@ -28,6 +28,7 @@ import { unwrapAction } from "@/lib/actions/unwrap";
 import { StatusTilePicker } from "./_leads/status-dialog";
 import { FollowUpPicker } from "@/components/dashboard/pipeline/follow-up-picker";
 import { NoSources } from "../_leads/no-sources";
+import { pillClass } from "../_leads/pill";
 import { useExistingCustomer } from "../_leads/use-existing-customer";
 import { findInquiryMatches } from "../_leads/match-actions";
 import {
@@ -52,13 +53,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   );
 }
 
-export const pillClass = (active: boolean) =>
-  cn(
-    "rounded-full border px-3 py-1.5 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-    active
-      ? "border-primary/30 bg-primary/12 text-primary"
-      : "border-border text-muted-foreground hover:bg-muted hover:text-foreground",
-  );
+export { pillClass };
 
 export function readLastSource(): { source?: string; sub?: string } {
   return localStore.getJson(LAST_SOURCE_KEY, {});

@@ -5,7 +5,7 @@ import { badgeTone } from "@foundry/ui/badge"
 
 import { Badge, badgeVariants, type BadgeProps } from "./badge"
 
-const toneOf: Record<NonNullable<BadgeProps["variant"]>, keyof typeof badgeTone> = {
+const toneOf: Record<Exclude<NonNullable<BadgeProps["variant"]>, `${"purple" | "pink" | "teal"}${"" | "-light"}`>, keyof typeof badgeTone> = {
   default: "brand",
   outline: "neutral",
   secondary: "neutral",
@@ -34,6 +34,10 @@ const toneOf: Record<NonNullable<BadgeProps["variant"]>, keyof typeof badgeTone>
 describe("ReUI Badge variants resolve to the shared admin tones", () => {
   it.each(Object.entries(toneOf))("%s sets the %s tone", (variant, tone) => {
     expect(badgeVariants({ variant: variant as BadgeProps["variant"] })).toContain(badgeTone[tone])
+  })
+
+  it.each(["purple", "pink", "teal"])("%s-light tints from the admin %s role token", (c) => {
+    expect(badgeVariants({ variant: `${c}-light` as BadgeProps["variant"] })).toContain(`--pill-${c}`)
   })
 
   it("customer callers keep today's light classes", () => {

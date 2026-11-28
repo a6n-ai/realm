@@ -25,6 +25,7 @@ import { unwrapAction } from "@/lib/actions/unwrap";
 import { assignOwner, replyTicket, setCategory, setPriority, setStatus } from "../actions";
 import type { TicketPriority, TicketStatus } from "@/lib/support/tickets.service";
 import { STATUS_OPTIONS } from "@/lib/support/ticket-status";
+import { pillClass } from "../../_leads/pill";
 
 const STATUSES: { value: TicketStatus; label: string }[] = STATUS_OPTIONS;
 
@@ -257,11 +258,7 @@ export function StatusPills({ ticketId, status }: { ticketId: string; status: Ti
                 }
               })
             }
-            className={cn(
-              "rounded-full border px-3 py-1 text-xs font-medium transition-colors disabled:cursor-default",
-              on ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted text-muted-foreground",
-              pending && !on && "opacity-50",
-            )}
+            className={pillClass(on, cn("disabled:cursor-default", pending && !on && "opacity-50"))}
           >
             {s.label}
           </button>

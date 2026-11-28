@@ -39,6 +39,7 @@ import { TableCell } from "@foundry/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@foundry/ui/tooltip";
 
 import { cn } from "@foundry/ui/cn";
+import { pillClass } from "../../_leads/pill";
 
 import type { SortState } from "@foundry/design-system/list-sort";
 
@@ -206,10 +207,7 @@ function FieldControl({
                     type="button"
                     aria-pressed={on}
                     onClick={() => field.onChange(on ? arr.filter((x) => x !== o.value) : [...arr, o.value])}
-                    className={cn(
-                      "rounded-full border px-3 py-1.5 text-sm font-medium",
-                      on ? "border-primary/30 bg-primary/12 text-primary" : "border-border text-muted-foreground hover:bg-muted hover:text-foreground",
-                    )}
+                    className={pillClass(on)}
                   >
                     {on && f.ordered && <span className="mr-1.5 text-xs tabular-nums">{arr.indexOf(o.value) + 1}</span>}
                     {o.label}
