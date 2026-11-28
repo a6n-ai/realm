@@ -214,8 +214,13 @@ describe("health. front door", () => {
   });
 
   it("builds the apex redirect from config, not the request Host header", async () => {
-    const res = await proxy(new NextRequest(`${H}/about`, { headers: { host: "evil.example" } }));
+    const res = await proxy(new NextRequest(`${H}/about`, { headers: { host: "HEALTH.tiffingrab.ca:443" } }));
     expect(res.headers.get("location")).toBe("https://tiffingrab.ca/about");
+  });
+
+  it("matches health. from the Host header even when nextUrl says localhost (next dev)", async () => {
+    const res = await proxy(new NextRequest("http://localhost:3000/", { headers: { host: "health.localhost:3000" } }));
+    expect(res.headers.get("x-middleware-rewrite")).toMatch(/\/site\/[^/]+\/health$/);
   });
 
   it("matcher host entry covers health.", () => {
