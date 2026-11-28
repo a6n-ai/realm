@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BRAND_NAME } from "@/lib/brand";
+import { BRAND_NAME, HEALTH_BRAND_NAME } from "@/lib/brand";
 import { pageOf } from "@/lib/routing/public-pages";
 import { BuildTiffinLink } from "@/components/landing/build-tiffin-link";
 import { Suspense, type ReactNode } from "react";
@@ -23,8 +23,10 @@ import { areaSlug } from "@/lib/landing/areas";
 // the location picker. .customer-app opts in to the customer design system.
 // The public site has one look whatever the visitor's theme: .tg-light-root pins the cream
 // tokens and chosen bands opt into dark green with .dark (the toggle lives in /me and the dashboard).
-export async function PublicShell({ children }: { children: ReactNode }) {
-  const [offer, promos] = await Promise.all([loadReferralOffer(), loadLandingPromos()]);
+// site="health" is HealthGrab: its own header and footer wording, and no promotions (per-site promotions come later).
+export async function PublicShell({ children, site = "tiffin" }: { children: ReactNode; site?: "tiffin" | "health" }) {
+  const health = site === "health";
+  const [offer, promos] = health ? [null, null] : await Promise.all([loadReferralOffer(), loadLandingPromos()]);
   const sticker = promos?.sticker ?? null;
   // The dock's promotion face: the computed saving when there is one, else the promo's own badge.
   const dockPromo = sticker ? { text: sticker.sale && sticker.upToPct ? `Up to ${sticker.upToPct} off` : (sticker.savings?.headline ?? sticker.badge ?? sticker.title), code: sticker.code, href: sticker.href } : null;
@@ -32,15 +34,15 @@ export async function PublicShell({ children }: { children: ReactNode }) {
     <div className="tg-light-root">
     <div className="tg-land customer-app">
       <WebMcpTools />
-      {promos.bar ? <PromoBar promo={promos.bar} /> : null}
-      <LandingHeader refer={offer?.on ?? false} rating={<Suspense fallback={null}><NavRating /></Suspense>} />
+      {promos?.bar ? <PromoBar promo={promos.bar} /> : null}
+      <LandingHeader site={site} refer={offer?.on ?? false} rating={<Suspense fallback={null}><NavRating /></Suspense>} />
       {/* Route changes cross-fade the page under a header that stays put (see landing.css). Keyed by
           path: an unkeyed default also ran on every streamed Suspense reveal, so the first visit
           faded the whole page out and back in, and swallowed taps while it played. */}
       <main id="main"><PageTransition fade="tg-page">{children}</PageTransition></main>
-      <PublicFooter />
+      <PublicFooter site={site} />
       <LocationPicker />
-      <ActionPill label={offer?.pillLabel ?? null} refer={offer?.on ? referHeadline(offer).replace(/\.$/, "") : null} promo={dockPromo} />
+      <ActionPill label={offer?.pillLabel ?? null} refer={offer?.on ? referHeadline(offer).replace(/\.$/, "") : null} promo={dockPromo} health={health} />
       <EdgeTint />
     </div>
     </div>
@@ -49,27 +51,37 @@ export async function PublicShell({ children }: { children: ReactNode }) {
 
 // Swish-style close: a saffron band with die-cut stickers, link columns and a giant
 // wordmark. Stickers only say what the site already says (home-style, small batches, GTA).
-async function PublicFooter() {
+async function PublicFooter({ site }: { site: "tiffin" | "health" }) {
+  const health = site === "health";
   const [catalog, showReviews] = await Promise.all([loadCatalogSnapshot().catch(() => null), reviewsConnected()]);
   const zones = catalog?.zones.filter((z) => z.active).map((z) => z.name) ?? [];
   return (
     <footer className="tg-close">
       <div className="tg-wrap tg-close__grid">
         <div className="tg-close__lead">
-          <span className="tg-sticker tg-sticker--tag" aria-hidden>
-            <small>proper</small>
-            <span>Ghar ka<br />khana</span>
-            <small>delivered</small>
-          </span>
-          <h2 className="tg-h2 max-w-[14ch]">Your first tiffin, your <span className="c-accent">way.</span></h2>
-          <div><BuildTiffinLink className="tg-cta">Build my tiffin</BuildTiffinLink></div>
+          {health ? (
+            <>
+              <h2 className="tg-h2 max-w-[14ch]">Eat well, <span className="c-accent">every day.</span></h2>
+              <div><BuildTiffinLink href="/subscribe?mode=healthy" className="tg-cta">Start a plan</BuildTiffinLink></div>
+            </>
+          ) : (
+            <>
+              <span className="tg-sticker tg-sticker--tag" aria-hidden>
+                <small>proper</small>
+                <span>Ghar ka<br />khana</span>
+                <small>delivered</small>
+              </span>
+              <h2 className="tg-h2 max-w-[14ch]">Your first tiffin, your <span className="c-accent">way.</span></h2>
+              <div><BuildTiffinLink className="tg-cta">Build my tiffin</BuildTiffinLink></div>
+            </>
+          )}
         </div>
         <div className="tg-close__cols">
           <nav aria-label="Site">
-            <strong>{BRAND_NAME}</strong>
+            <strong>{health ? HEALTH_BRAND_NAME : BRAND_NAME}</strong>
             <Link href="/menu">{pageOf("/menu").label}</Link>
             <Link href="/pricing">{pageOf("/pricing").label}</Link>
-            {showReviews ? <Link href="/reviews">{pageOf("/reviews").label}</Link> : null}
+            {showReviews && !health ? <Link href="/reviews">{pageOf("/reviews").label}</Link> : null}
             <Link href="/faq">{pageOf("/faq").label}</Link>
             <Link href="/about">{pageOf("/about").label}</Link>
           </nav>
@@ -105,18 +117,18 @@ async function PublicFooter() {
             <p className="tg-close__zones-short">Delivering to {zones.length} areas across the GTA. <Link href="/locations">See the areas</Link></p>
           </>
         ) : null}
-        <p>© {new Date().getFullYear()} {BRAND_NAME} · <CookieSettingsButton className="tg-close__cookie" /></p>
+        <p>© {new Date().getFullYear()} {health ? `${HEALTH_BRAND_NAME} by ${BRAND_NAME}` : BRAND_NAME} · <CookieSettingsButton className="tg-close__cookie" /></p>
       </div>
       <div className="tg-close__base">
         {/* Drawn by CSS (content: attr) so the decorative watermark is not read as low-contrast text. */}
-        <div className="tg-close__mark" aria-hidden data-mark="tiffin grab" />
-        <svg className="tg-sticker tg-sticker--round" viewBox="0 0 200 200" aria-hidden>
+        <div className="tg-close__mark" aria-hidden data-mark={health ? "healthgrab" : "tiffin grab"} />
+        {health ? null : <svg className="tg-sticker tg-sticker--round" viewBox="0 0 200 200" aria-hidden>
           <defs><path id="tg-sticker-ring" d="M100,100 m-72,0 a72,72 0 1,1 144,0 a72,72 0 1,1 -144,0" /></defs>
           <circle cx="100" cy="100" r="96" fill="#FBF4E7" />
           <circle cx="100" cy="100" r="88" fill="#2A5440" />
           <text className="tg-sticker__ring"><textPath href="#tg-sticker-ring" startOffset="0">SMALL BATCHES ✦ HOME‑STYLE ✦ ACROSS THE GTA ✦</textPath></text>
           <image href="/brand/mark.svg" x="62" y="62" width="76" height="76" />
-        </svg>
+        </svg>}
       </div>
     </footer>
   );

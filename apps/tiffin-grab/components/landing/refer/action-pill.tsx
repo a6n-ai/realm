@@ -42,7 +42,7 @@ const SWIPE_PX = 28;
  *  face showing is the button. Arrows and a sideways swipe move it; it pauses under the pointer or
  *  focus and rests on Order now with reduced motion. Renders nothing on the server (no hydration
  *  mismatch) and in the order flow. It replaces the header's Build my tiffin. */
-export function ActionPill({ label, refer, promo }: { label: string | null; refer?: string | null; promo?: DockPromo | null }) {
+export function ActionPill({ label, refer, promo, health = false }: { label: string | null; refer?: string | null; promo?: DockPromo | null; health?: boolean }) {
   const path = usePathname();
   const [mounted, setMounted] = useState(false);
   useCompactChrome();
@@ -90,8 +90,8 @@ export function ActionPill({ label, refer, promo }: { label: string | null; refe
     ...(promo ? [{ key: "promo", href: promo.href, tone: "promo" as const, icon: TicketPercent, text: promo.text, chip: promo.code, prefetch: false }] : []),
     ...(label ? [{ key: "refer", href: "/refer", tone: "refer" as const, icon: Gift, text: refer ?? label }] : []),
     // The live calculator on Pricing, one tap from every page (not offered on Pricing itself).
-    ...(path === "/pricing" ? [] : [{ key: "estimate", href: "/pricing#estimate", tone: "estimate" as const, icon: Calculator, text: "Estimate your price" }]),
-    { key: "order", href: orderHref, tone: "order" as const, icon: UtensilsCrossed, text: "Order now", prefetch: false },
+    ...(health || path === "/pricing" ? [] : [{ key: "estimate", href: "/pricing#estimate", tone: "estimate" as const, icon: Calculator, text: "Estimate your price" }]),
+    { key: "order", href: orderHref, tone: "order" as const, icon: UtensilsCrossed, text: health ? "Start a plan" : "Order now", prefetch: false },
   ];
   const n = faces.length;
   const reduce = mounted && matchMedia("(prefers-reduced-motion: reduce)").matches;

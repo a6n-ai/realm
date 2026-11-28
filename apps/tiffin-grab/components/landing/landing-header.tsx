@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { BrandMark, BrandWordmark } from "@/components/brand-logo";
+import { BrandMark, BrandWordmark, HealthWordmark } from "@/components/brand-logo";
 import { usePublicSession } from "@/lib/auth/public-session";
 import { roleLanding } from "@/lib/auth/landing";
 import { Role, type RoleValue } from "@foundry/commons";
@@ -13,6 +13,8 @@ import { CookieSettingsButton } from "@/components/consent/cookie-consent";
 
 const navLink = (path: string) => ({ href: path, label: pageOf(path).label });
 const LINKS = ["/menu", "/pricing", "/locations"].map(navLink);
+// health. serves these pages itself; /locations and the rest 308 to the apex.
+const HEALTH_LINKS = ["/menu", "/pricing", "/faq"].map(navLink);
 
 /** Label that rolls up on hover: the visible copy slides out as an aria-hidden twin rolls in. */
 function Roll({ children, className }: { children: string; className?: string }) {
@@ -32,7 +34,8 @@ function Roll({ children, className }: { children: string; className?: string })
 // into a sheet that grows out of the menu button.
 /** `rating` is a server-rendered slot (NavRating): the header itself stays a client component. */
 /** `refer` adds Refer to the header links and the menu sheet. Build my tiffin lives in the floating bar (ActionPill), not here. */
-export function LandingHeader({ rating, refer = false }: { rating?: ReactNode; refer?: boolean }) {
+export function LandingHeader({ rating, refer = false, site = "tiffin" }: { rating?: ReactNode; refer?: boolean; site?: "tiffin" | "health" }) {
+  const health = site === "health";
   const { data: session, refetch } = usePublicSession();
   // Back from app.tiffingrab.ca restores this page from the bfcache with the session it had
   // before sign-in; ask again so the header shows the account, not "Sign in".
@@ -93,8 +96,9 @@ export function LandingHeader({ rating, refer = false }: { rating?: ReactNode; r
 
 
   // Refer sits in the menu on every width while the referral programme runs.
-  const navLinks = refer ? [...LINKS, navLink("/refer"), account] : [...LINKS, account];
-  const sheetLinks = refer ? [...LINKS, { href: "/refer", label: "Refer a friend" }, account] : navLinks;
+  const links = health ? HEALTH_LINKS : LINKS;
+  const navLinks = refer ? [...links, navLink("/refer"), account] : [...links, account];
+  const sheetLinks = refer ? [...links, { href: "/refer", label: "Refer a friend" }, account] : navLinks;
 
   return (
     <>
@@ -102,9 +106,8 @@ export function LandingHeader({ rating, refer = false }: { rating?: ReactNode; r
       {open ? <div className="tg-bar-scrim" aria-hidden onClick={close} /> : null}
       <header ref={barRef} className="tg-bar" data-open={open} style={{ viewTransitionName: "site-header" }}>
         <div className="tg-bar__in">
-          <Link href="/" className="tg-bar__brand" aria-label="TiffinGrab home" onClick={close}>
-            <BrandMark className="tg-bar__mark" />
-            <BrandWordmark className="tg-bar__word" grabClassName="tg-bar__grab" />
+          <Link href="/" className="tg-bar__brand" aria-label={health ? "HealthGrab by TiffinGrab home" : "TiffinGrab home"} onClick={close}>
+            {health ? <HealthWordmark className="tg-bar__word" /> : <><BrandMark className="tg-bar__mark" /><BrandWordmark className="tg-bar__word" grabClassName="tg-bar__grab" /></>}
           </Link>
           <div ref={linksRef} className="tg-bar__links" onPointerLeave={() => moveLens(null)} onBlur={() => moveLens(null)}>
             <span className="tg-bar__lens" aria-hidden />
@@ -140,9 +143,9 @@ export function LandingHeader({ rating, refer = false }: { rating?: ReactNode; r
               </Link>
             ))}
           </nav>
-          <Link prefetch={false} href={orderHref} className="tg-cta tg-sheet__cta" onClick={close}>Build my tiffin</Link>
+          <Link prefetch={false} href={orderHref} className="tg-cta tg-sheet__cta" onClick={close}>{health ? "Start a plan" : "Build my tiffin"}</Link>
           <div className="tg-sheet__foot">
-            <Link href="/contact" onClick={close}>{pageOf("/contact").label}</Link>
+            {health ? null : <Link href="/contact" onClick={close}>{pageOf("/contact").label}</Link>}
             <Link href="/faq" onClick={close}>{pageOf("/faq").label}</Link>
             <CookieSettingsButton className="tg-sheet__cookie" onOpen={close} />
           </div>

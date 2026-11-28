@@ -1,0 +1,31 @@
+/* HealthGrab landing: dish cards, price block, and the green close band (the shared footer is saffron by default). */
+.hg-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px 32px; }
+.hg-dishes { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; grid-template-columns: 1fr; }
+@media (min-width: 640px) { .hg-dishes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .hg-dishes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; } }
+.hg-dish { gap: 12px; }
+.hg-macros { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: auto 0 0; padding: 10px 4px; border-radius: 14px; background: color-mix(in oklch, var(--primary) 10%, white); }
+.hg-macros div { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.hg-macros dt { font-size: var(--text-caption); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted-foreground); }
+.hg-macros dd { margin: 0; font-size: var(--text-body); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--primary-text); }
+.hg-allergens { margin: 0; font-size: var(--text-footnote); color: var(--muted-foreground); }
+.hg-allergens span { font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; font-size: var(--text-caption); }
+.hg-price { display: grid; gap: 14px; }
+@media (min-width: 900px) { .hg-price { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 18px; } }
+.hg-price__rate { align-items: flex-start; justify-content: center; gap: 12px; }
+.hg-price__fig { font-size: var(--text-display-m); line-height: 1; letter-spacing: -0.035em; color: var(--primary-text); font-variant-numeric: tabular-nums; }
+.hg-week { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.hg-week .lp-tile { gap: 4px; justify-content: center; }
+.hg-week__fig { font-size: var(--text-title-1); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+@media (max-width: 480px) { .hg-week { grid-template-columns: 1fr; } .hg-week .lp-tile { flex-direction: row; align-items: baseline; justify-content: space-between; } }
+
+/* The shared close band is saffron with warm ink; Health reads it green with cream ink. */
+[data-site="healthgrab"] .tg-close { --hg-close: oklch(40% 0.1 166); background: var(--hg-close); color: var(--tg-cream); }
+[data-site="healthgrab"] .tg-close .c-accent { color: oklch(86% 0.15 163); }
+[data-site="healthgrab"] .tg-close .tg-cta { background-color: var(--tg-cream); border-color: var(--tg-cream); color: var(--hg-close); }
+[data-site="healthgrab"] .tg-close__cols a { background: rgb(255 255 255 / 0.12); color: var(--tg-cream); }
+[data-site="healthgrab"] .tg-close__cols a:active { background: rgb(255 255 255 / 0.22); }
+[data-site="healthgrab"] .tg-close__meta { border-top-color: rgb(255 255 255 / 0.2); }
+[data-site="healthgrab"] .tg-close__zones-short a { color: var(--tg-cream); }
+[data-site="healthgrab"] .tg-close__mark { color: rgb(255 255 255 / 0.1); }
+@media (hover: hover) { [data-site="healthgrab"] .tg-close__cols a:hover { background: rgb(255 255 255 / 0.2); } }

@@ -1,0 +1,25 @@
+import { describe, expect, it } from "vitest";
+import { parseDishDescription } from "../health-dishes";
+
+describe("parseDishDescription", () => {
+  it("reads blurb, macros and allergens", () => {
+    const r = parseDishDescription("Beef over rice.\n\n620 cal · 40g protein · 81g carbs · 13g fat · Contains: Milk, Wheat");
+    expect(r.blurb).toBe("Beef over rice.");
+    expect(r.macros).toEqual({ kcal: 620, protein: 40, carbs: 81, fat: 13 });
+    expect(r.allergens).toEqual(["Milk", "Wheat"]);
+  });
+  it("macros without allergens", () => {
+    const r = parseDishDescription("Bowl.\n\n720 cal · 47g protein · 89g carbs · 18g fat");
+    expect(r.allergens).toEqual([]);
+    expect(r.macros?.protein).toBe(47);
+  });
+  it("allergens without macros", () => {
+    const r = parseDishDescription("Salmon.\n\nContains: Fish, Soy");
+    expect(r.macros).toBeNull();
+    expect(r.allergens).toEqual(["Fish", "Soy"]);
+  });
+  it("plain description is all blurb", () => {
+    expect(parseDishDescription("Just a dish.")).toEqual({ blurb: "Just a dish.", macros: null, allergens: [] });
+    expect(parseDishDescription(null).blurb).toBe("");
+  });
+});

@@ -3,7 +3,6 @@ import "@/app/styles/public.css";
 import type { ReactNode } from "react";
 import { AppCurrencyProvider } from "@/components/app-currency";
 import { getAppSettings } from "@/lib/settings";
-import { PublicShell } from "@/components/landing/public-shell";
 import { publicOrigin } from "@/lib/routing/apex";
 import { siteOrgId } from "@/lib/tenant/site-org";
 
@@ -21,6 +20,6 @@ export function generateStaticParams() {
 export default async function SiteLayout({ children, params }: { children: ReactNode; params: Promise<{ org: string }> }) {
   await siteOrgId((await params).org);
   const { currency } = await getAppSettings();
-  // display: contents keeps the wrapper out of layout; the health/ layout swaps data-site for its subtree.
-  return <div data-site="tiffingrab" className="contents"><AppCurrencyProvider currency={currency}><PublicShell>{children}</PublicShell></AppCurrencyProvider></div>;
+  // The shell lives in (brand)/layout.tsx and health/layout.tsx: each site has its own header and footer.
+  return <AppCurrencyProvider currency={currency}>{children}</AppCurrencyProvider>;
 }
