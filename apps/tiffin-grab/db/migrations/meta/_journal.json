@@ -491,6 +491,13 @@
       "when": 1795808466978,
       "tag": "0069_marvelous_garia",
       "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1795847708515,
+      "tag": "0070_gigantic_bloodstorm",
+      "breakpoints": true
     }
   ]
 }
