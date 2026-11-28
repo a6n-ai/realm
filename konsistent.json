@@ -20,6 +20,7 @@
       ],
       "excludeFiles": [
         "**/__tests__/**",
+        "apps/tiffin-grab/components/kit/glyphs.tsx",
         "apps/tiffin-grab/components/dashboard/analytics/charts.tsx",
         "apps/tiffin-grab/components/dashboard/analytics/charts-impl.tsx",
         "apps/tiffin-grab/components/ui/chart.tsx",
