@@ -3,8 +3,8 @@
    is changed in this one block. */
 [data-site="healthgrab"] {
   --hg-field: oklch(92.5% 0.085 140);     /* hero and closing ground: pistachio */
-  --hg-deep: oklch(28% 0.09 355);          /* dark blocks, footer: aubergine */
-  --hg-ink: oklch(22% 0.06 355);           /* type and outlines */
+  --hg-deep: oklch(39% 0.13 350);          /* dark blocks, footer: plum */
+  --hg-ink: oklch(27% 0.08 352);           /* type and outlines */
   --hg-accent-fill: oklch(87% 0.09 350);          /* accent fill (pink): stickers, tapes, pressed chips */
   --hg-pop: oklch(42% 0.14 355);           /* accent type on light ground */
   --hg-wash: oklch(97% 0.02 350);          /* quiet tinted band */
