@@ -34,9 +34,9 @@ paths = [
 ]
 
 [[allowlists]]
-description = "Browser storage key names (dotted tg.* / tiffin.* ids such as tg.renewals.plans.columns.v1), not credentials"
+description = "Browser storage key names (dotted tg.* / tiffin.* / a6n.* ids such as tg.renewals.plans.columns.v1), not credentials"
 targetRules = ["generic-api-key"]
-regexes = ['''^(tg|tiffin)(\.[A-Za-z0-9-]+)+$''']
+regexes = ['''^(tg|tiffin|a6n)(\.[A-Za-z0-9-]+)+$''']
 
 [[allowlists]]
 description = "Old a6n test-binding secret (random-looking, test D1 only; commit 66a9bb1 under apps/a6n-crm). Current tests use readable strings like xplorers."
