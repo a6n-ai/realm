@@ -159,11 +159,15 @@
 .hg-boom__in { display: grid; align-items: center; gap: 24px 48px; }
 @media (min-width: 900px) { .hg-boom__in { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } .hg-boom__head { grid-column: 1 / -1; } }
 .hg-boom__head { display: flex; flex-direction: column; gap: 10px; }
-.hg-boom__stage { position: relative; display: grid; place-items: center; height: clamp(360px, 56vh, 560px); }
+.hg-boom__stage { position: relative; display: grid; place-items: center; height: clamp(400px, 64vh, 640px); }
 /* The scene carries the perspective and the fade. Fading the stack itself would flatten its 3D layers. */
 .hg-boom__scene { display: grid; place-items: center; width: 100%; height: 100%; perspective: 1400px; }
-.hg-boom__stack { position: relative; width: min(320px, 62vw); aspect-ratio: 4 / 3; transform-style: preserve-3d; transform: translateY(calc(var(--hg-boom) * 120px)) rotateX(calc(var(--hg-tilt) * 58deg)) rotateZ(calc(var(--hg-tilt) * -26deg)); }
-.hg-layer { position: absolute; inset: 0; transform: translateZ(calc(var(--hg-boom) * var(--z) * 46px)); }
+.hg-boom__stack { position: relative; width: min(320px, 62vw); aspect-ratio: 4 / 3; transform-style: preserve-3d; transform: translateY(calc(var(--hg-boom) * 130px)) rotateX(calc(var(--hg-tilt) * 58deg)) rotateZ(calc(var(--hg-tilt) * -26deg)); }
+.hg-layer { position: absolute; inset: 0; transform: translateZ(calc(var(--hg-boom) * var(--z) * 48px)); filter: drop-shadow(8px 12px 5px rgb(0 0 0 / 0.14)); }
+/* The tub's walls: rings stepping down and in from the rim to the floor. They stay put while the food lifts. */
+.hg-layer--wall { transform: translateZ(calc(var(--w) * -5px)) scale(calc(1 - var(--w) * 0.007)); filter: none; }
+/* Numbered markers lying on each layer, matching the list beside the drawing. They show only while it is open. */
+.hg-layer__n { position: absolute; left: -46px; top: 38%; display: grid; place-items: center; width: 30px; height: 30px; border: 2px solid var(--hg-ink); border-radius: 50%; background: var(--hg-accent-fill); color: var(--hg-ink); font-family: var(--hg-display); font-weight: 800; font-size: 0.95rem; line-height: 1; opacity: var(--hg-boom); }
 .hg-layer svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .hg-layer--label { inset: 16% 14%; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 12px 16px; border: 2px solid var(--hg-ink); border-radius: 16px; background: #fff; color: var(--hg-ink); opacity: var(--hg-boom); }
 .hg-layer--label strong { font-family: var(--hg-display); font-weight: 800; font-size: 1rem; line-height: 1.05; }
@@ -172,9 +176,14 @@
 .hg-layer__split { font-size: var(--text-caption); font-weight: 500; }
 .hg-boom__photo { display: none; }
 .hg-boom__tags { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column-reverse; gap: 10px; }
-.hg-boom__tags li { display: flex; flex-direction: column; padding-left: 16px; border-left: 3px solid var(--hg-accent-fill); }
+.hg-boom__tags li { display: flex; align-items: flex-start; gap: 12px; }
+.hg-boom__tags li > b { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 1.5px solid var(--hg-deep); border-radius: 50%; background: var(--hg-accent-fill); color: var(--hg-deep); font-family: var(--hg-display); font-weight: 800; font-size: 0.9rem; line-height: 1; }
+.hg-boom__tags li > div { display: flex; flex-direction: column; }
+/* This section reads lighter than the rest: plum type, not ink. */
+[data-site="healthgrab"] .hg-boom .lp-h2, .hg-boom__tags strong { color: var(--hg-deep); }
+.hg-boom .lp-lede, .hg-boom__tags span { color: color-mix(in oklch, var(--hg-deep) 62%, white); }
 .hg-boom__tags strong { font-family: var(--hg-display); font-variation-settings: "wdth" 84; font-weight: 800; font-size: var(--text-title-3); line-height: 1.15; }
-.hg-boom__tags span { font-size: var(--text-subhead); color: var(--muted-foreground); }
+.hg-boom__tags span { font-size: var(--text-subhead); }
 @media (max-width: 899px) { .hg-boom__tags { flex-direction: row; flex-wrap: wrap; gap: 8px 14px; } .hg-boom__tags span { display: none; } .hg-boom__tags strong { font-size: var(--text-subhead); } }
 
 /* A hand of photo cards. */
