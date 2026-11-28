@@ -6,7 +6,7 @@ import "@/components/landing/styles/health.css";
 
 // Canonical and share URLs name health.<apex>. data-site turns on the green tokens (globals.css) for the whole page, shell included.
 export function generateMetadata(): Metadata {
-  return { metadataBase: new URL(healthOrigin()) };
+  return { metadataBase: new URL(healthOrigin()), icons: { icon: { url: "/brand/healthgrab-icon.svg", type: "image/svg+xml", sizes: "any" }, apple: "/brand/healthgrab-apple-touch.png" } };
 }
 
 export default function HealthLayout({ children }: { children: ReactNode }) {
