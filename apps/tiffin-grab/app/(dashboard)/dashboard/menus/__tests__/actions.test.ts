@@ -23,7 +23,7 @@ vi.mock("@/lib/menu/dishes.service", () => ({
   dishesService: { create: vi.fn() },
 }));
 
-import { releaseWeek, markReady as markReadyAction } from "../actions";
+import { releaseWeek, markReady as markReadyAction, upsertWeek } from "../actions";
 
 // Thrown errors are redacted to "Minified React error #441" in production, so
 // expected validation failures must come back as { error } the builder can show.
@@ -56,5 +56,11 @@ describe("menu actions", () => {
     expect(res).toMatchObject({ error: "Unable to complete request. Please try again." });
     spy.mockRestore();
   });
-});
 
+  it("upsertWeek rejects an unknown plan type before reaching the service", async () => {
+    const { menuService } = await import("@/lib/menu/menu.service");
+    const res = await upsertWeek({ weekStart: "2026-11-23", planType: "bogus" as never });
+    expect(res).toMatchObject({ error: "Unknown plan type" });
+    expect(menuService.upsertWeek).not.toHaveBeenCalled();
+  });
+});

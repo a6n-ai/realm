@@ -26,6 +26,8 @@ import { portionForPick, portionsByCategory } from "@/lib/menu/pick-size";
 import { addonItemsByOrder, addonPickIndexes } from "@/lib/menu/order-addon-items";
 import { withConcurrency } from "@foundry/commons/util/concurrency";
 import { mondayOfIso } from "@foundry/commons/util/dates";
+import { weekStartFor } from "@/lib/menu/week";
+import type { PlanType } from "@/db/schema/enums";
 
 export type LabelLine = {
   category: string;
@@ -106,6 +108,14 @@ const EMPTY = (date: string, weekStart: string): DailyLabelSheet => ({
 });
 
 const UNZONED = "Unzoned";
+
+/** Rows whose own category has a released week for `dateIso`; a Health row never waits on the Indian week. */
+async function releasedRows<T extends { planType: PlanType }>(rows: T[], dateIso: string) {
+  const types = [...new Set(rows.map((r) => r.planType))];
+  const weeks = new Map(await Promise.all(types.map(async (t) => [t, await menuService.getReleasedWeek(weekStartFor(dateIso, t), t)] as const)));
+  return rows.filter((r) => weeks.get(r.planType));
+}
+
 /**
  * The Overview "Today's service" card: every delivery's status, plus labels per meal size counted
  * the way `dailyLabelSheet` prints them (one per eating day per person, scheduled only, none until
@@ -113,9 +123,9 @@ const UNZONED = "Unzoned";
  * per-row menu lookups.
  */
 export async function dayServiceSummary(dateIso: string): Promise<{ rows: DayDeliveryStatusRow[]; labelsByMealSize: Map<string, number> }> {
-  const [rows, week] = await Promise.all([loadDayDeliveries(dateIso, STATUS_DAY_STATUSES), menuService.getReleasedWeek(mondayOfIso(dateIso), "tiffin")]);
+  const rows = await loadDayDeliveries(dateIso, STATUS_DAY_STATUSES);
   const labelsByMealSize = new Map<string, number>();
-  const scheduled = week ? rows.filter((r) => r.delivery.status === "scheduled") : [];
+  const scheduled = await releasedRows(rows.filter((r) => r.delivery.status === "scheduled"), dateIso);
   if (scheduled.length) {
     const extrasById = await loadExtraDates(db, scheduled.map((r) => r.delivery.id));
     for (const { delivery, order, mealSizeName } of scheduled) {
@@ -132,13 +142,11 @@ export async function dailyLabelSheet(dateIso: string): Promise<DailyLabelSheet>
 
   // Exact-match released week, same gate as the customer calendar — never a fallback week,
   // or the kitchen packs a menu nobody was shown.
-  // shortcut: the sheet header and empty gate follow the Indian week; Health rows resolve their own week below (S5 adds the console switch).
+  // The header id is the Indian week's; each row is gated on its own category's week.
   const week = await menuService.getReleasedWeek(weekStart, "tiffin");
-  if (!week) return EMPTY(dateIso, weekStart);
+  const rows = await releasedRows(await loadDayDeliveries(dateIso), dateIso);
 
-  const rows = await loadDayDeliveries(dateIso);
-
-  if (rows.length === 0) return { ...EMPTY(dateIso, weekStart), menuWeekPublicId: week.publicId };
+  if (rows.length === 0) return { ...EMPTY(dateIso, weekStart), menuWeekPublicId: week?.publicId ?? null };
 
   const [zones, sizeItems, categories] = await Promise.all([
     db.select({ id: deliveryZones.id, name: deliveryZones.name }).from(deliveryZones),
@@ -207,7 +215,7 @@ export async function dailyLabelSheet(dateIso: string): Promise<DailyLabelSheet>
     const nth = seenByDate.get(forDate) ?? 0;
     seenByDate.set(forDate, nth + 1);
     for (let person = 1; person <= order.persons; person++) {
-      const dayWeek = forDate === dateIso && row.planType === "tiffin" ? week : await loadWeek(forDate, row.planType);
+      const dayWeek = forDate === dateIso && row.planType === "tiffin" && week ? week : await loadWeek(forDate, row.planType);
       const portions = portionsFor(row, forDate);
       const resolved = dayWeek
         ? await resolveTripDay(order, dayWeek, forDate, person, swapsForDay(swapRows, delivery, forDate), mealCache)
@@ -258,7 +266,7 @@ export async function dailyLabelSheet(dateIso: string): Promise<DailyLabelSheet>
   return {
     date: dateIso,
     weekStart,
-    menuWeekPublicId: week.publicId,
+    menuWeekPublicId: week?.publicId ?? null,
     labels: sortForPrinting(labels),
     counts: countBy(labels),
     byRoute: routeTotals(labels),

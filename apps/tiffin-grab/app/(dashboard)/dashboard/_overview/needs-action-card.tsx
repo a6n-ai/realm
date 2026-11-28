@@ -69,7 +69,7 @@ export async function NeedsActionCard({ visible, today, seesAll, perms }: { visi
   // Next week's menu must be released before customers can pick; 
   if (seesMenus) {
     const nextMonday = addDaysIso(mondayOfIso(today), 7);
-    const [weeks, healthWeeks, healthPlans] = await Promise.all([menuService.listWeeks("tiffin"), menuService.listWeeks("healthy"), menuService.activePlans("healthy")]);
+    const [weeks, healthWeeks] = await Promise.all([menuService.listWeeks("tiffin"), menuService.listWeeks("healthy")]);
     const week = weeks.find((w) => w.weekStart === nextMonday);
     const released = week?.status === "released";
     lines.push({
@@ -81,8 +81,8 @@ export async function NeedsActionCard({ visible, today, seesAll, perms }: { visi
       sub: `week of ${dayLabel(nextMonday)} · ${week ? week.status : "not started"}`,
       action: week ? go(`/dashboard/menus/${week.publicId}`, "Open") : perms.editMenus ? go("/dashboard/menus", "Create") : null,
     });
-    // Only a kitchen that runs Health sees this line; Indian-only kitchens get no new alert.
-    if (healthPlans.length > 0 || healthWeeks.length > 0) {
+    // A coming-soon Health plan has no menu week; only a kitchen that has started one sees this line.
+    if (healthWeeks.length > 0) {
       const nextSunday = addDaysIso(weekStartFor(today, "healthy"), 7);
       const hw = healthWeeks.find((w) => w.weekStart === nextSunday);
       const hReleased = hw?.status === "released";
