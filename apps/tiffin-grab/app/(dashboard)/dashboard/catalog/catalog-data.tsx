@@ -1,7 +1,7 @@
 import { WEEK_DAYS } from "@/lib/deliveries/schedule/delivery-days";
 import { pageOffset } from "@foundry/design-system/filters/parse-filter-state";
 import { notFound } from "next/navigation";
-import { and, asc, eq, getTableColumns, sql, type Column as DrizzleColumn } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, inArray, sql, type Column as DrizzleColumn } from "drizzle-orm";
 import { pageOrder } from "@foundry/database";
 import { PgColumn } from "drizzle-orm/pg-core";
 import { db } from "@/db/client";
@@ -138,6 +138,12 @@ export async function CatalogData({ resource, searchParams }: { resource: string
     }
     const own = hooks.filter?.(f, columns);
     if (own) return own.sql;
+    // The facet carries plan publicIds but planId is a bigint FK: comparing them made Postgres throw.
+    if (f.field === "planId" && columns.planId) {
+      const wanted = new Set((Array.isArray(f.value) ? f.value : [f.value]) as string[]);
+      const ids = allPlanRows.filter((p) => wanted.has(p.publicId)).map((p) => p.id);
+      return ids.length ? inArray(columns.planId, ids) : sql`false`;
+    }
     return baseResolver(f);
   };
 
