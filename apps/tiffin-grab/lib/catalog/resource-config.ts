@@ -2,6 +2,7 @@ import { MEAL_ITEM_ROLES, MEAL_TIERS, PLAN_TYPES } from "@/db/schema/enums";
 import { WEEK_DAYS } from "@/lib/deliveries/schedule/delivery-days";
 import { z } from "zod";
 import { CATEGORY_ICONS, CATEGORY_ICON_LABELS } from "@/lib/catalog/category-icons";
+import { PLAN_TYPE_LABEL } from "@/lib/catalog/plan-type";
 import { DAY_NAME } from "@/lib/dates/weekdays";
 
 export type FieldType = "text" | "number" | "csv" | "select" | "multiselect" | "date" | "boolean" | "color" | "categoryCounts" | "composition";
@@ -18,6 +19,8 @@ export interface FieldDef {
   unit?: string;
   help?: string;
   optional?: boolean;
+  /** Form value shown when the stored value is null (e.g. Indian = null plan_type). */
+  nullValue?: string;
   // multiselect: the click order is a priority; pills show their rank.
   ordered?: boolean;
   readOnlyOnEdit?: boolean;
@@ -48,7 +51,7 @@ export interface ResourceDef {
 
 export const WEEKDAY_LABELS: Record<string, string> = DAY_NAME;
 const ENUM_LABELS: Record<string, string> = {
-  tiffin: "Tiffin", healthy: "Healthy", budget: "Budget", medium: "Medium", premium: "Premium",
+  ...PLAN_TYPE_LABEL, budget: "Budget", medium: "Medium", premium: "Premium",
   veg: "Veg", nonveg: "Non-veg", both: "Both",
 };
 
@@ -131,6 +134,8 @@ const deliveryFrequenciesSchema = z.object({
   // Every frequency names its delivery days: the catalog is the one source of which days it means, and a meal
   // size limited to some days only offers frequencies whose days all fit (frequencyFits).
   weekdays: z.array(z.enum(WEEK_DAYS)).min(1, "Pick at least one delivery day"),
+  // Indian stores null (see deliveryOptionFits).
+  planType: z.preprocess((v) => (v === "" || v === "tiffin" || v == null ? null : v), z.enum(PLAN_TYPES).nullable().optional()),
   active,
 }).transform((v) => ({ ...v, daysPerWeek: v.weekdays?.length ?? v.daysPerWeek }));
 
@@ -296,6 +301,7 @@ export const RESOURCES: Record<string, ResourceDef> = {
       { key: "key", label: "Key", type: "text", readOnlyOnEdit: true },
       { key: "name", label: "Name", type: "text" },
       { key: "weekdays", label: "Delivery days", type: "multiselect", optionsSource: "weekdays", optionLabels: WEEKDAY_LABELS },
+      { key: "planType", label: "Category", type: "select", options: [...PLAN_TYPES], optionLabels: PLAN_TYPE_LABEL, nullValue: "tiffin" },
     ],
     note: "Discounts are managed in Discounts",
   },
@@ -374,7 +380,7 @@ export function rowToForm(def: ResourceDef, row: Record<string, unknown>): Recor
     else if (f.type === "composition") out[f.key] = Array.isArray(v) ? v : [];
     else if (f.type === "boolean") out[f.key] = Boolean(v);
     else if (f.type === "categoryCounts") out[f.key] = v && typeof v === "object" ? v : {};
-    else out[f.key] = v == null ? "" : String(v);
+    else out[f.key] = v == null ? (f.nullValue ?? "") : String(v);
   }
   return out;
 }
@@ -386,7 +392,7 @@ export function emptyForm(def: ResourceDef): Record<string, unknown> {
     else if (f.type === "composition") out[f.key] = [];
     else if (f.type === "boolean") out[f.key] = false;
     else if (f.type === "categoryCounts") out[f.key] = {};
-    else out[f.key] = "";
+    else out[f.key] = f.nullValue ?? "";
   }
   return out;
 }

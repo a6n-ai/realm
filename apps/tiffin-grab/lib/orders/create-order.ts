@@ -268,6 +268,7 @@ export async function createOrder(
   }
   const frequency = snapshot.frequencies.find((f) => f.key === input.selections.frequencyKey);
   if (!frequency) throw new ValidationError("Invalid delivery frequency");
+  if (!deliveryOptionFits(frequency.planType, plan.planType)) throw new DeliveryOptionCategoryError();
   if (!trial && input.selections.eatingDays) {
     const { minTiffinsPerWeek, maxTiffinsPerWeek } = await getAppSettings();
     const err = eatingDaysError(

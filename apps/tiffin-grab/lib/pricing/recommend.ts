@@ -1,5 +1,6 @@
 import type { ClientCatalogSnapshot } from "@/lib/catalog/types";
 import { frequencyFits, planWeek, type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
+import { deliveryOptionFits } from "@/lib/catalog/plan-type";
 import { rankDeals, type RankedDeal } from "@foundry/discounts";
 import type { PricingSelections } from "./types";
 
@@ -34,9 +35,11 @@ function options(snapshot: ClientCatalogSnapshot, selections: PricingSelections,
   let currentAlt: Alt | null = null;
   const alternatives: Alt[] = [];
   // Never suggest a frequency the picked size can't be delivered on (a size made only on some days).
-  const allowed = snapshot.mealSizes?.find((m) => m.publicId === selections.mealSizeId)?.allowedDays;
+  const size = snapshot.mealSizes?.find((m) => m.publicId === selections.mealSizeId);
+  const allowed = size?.allowedDays;
+  const planType = snapshot.plans?.find((p) => p.key === size?.planKey)?.planType;
   for (const f of snapshot.frequencies) {
-    if (!f.weekdays?.length) continue;
+    if (!f.weekdays?.length || !deliveryOptionFits(f.planType, planType)) continue;
     if (!frequencyFits(f.weekdays as DayOfWeek[], allowed)) continue;
     if (planWeek(f.weekdays as DayOfWeek[], eating) === null) continue;
     if (vary === "duration" && f.key !== selections.frequencyKey) continue;

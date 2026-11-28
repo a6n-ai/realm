@@ -28,3 +28,9 @@ export class MealRuleViolationError extends ValidationError {
     super(message);
   }
 }
+
+export class DeliveryOptionCategoryError extends ValidationError {
+  constructor() {
+    super("This delivery option is for another plan.");
+  }
+}

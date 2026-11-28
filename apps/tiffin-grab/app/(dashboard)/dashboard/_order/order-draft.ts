@@ -1,4 +1,5 @@
 import { isWeekend, parseIsoDateUtc } from "@foundry/commons";
+import type { PlanType } from "@/db/schema/enums";
 import type { CatalogAddon } from "@/lib/catalog/types";
 import type { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import type { CreateOrderInput } from "@/lib/orders/create-order";
@@ -9,9 +10,9 @@ import { utcIso } from "@foundry/commons/util/dates";
 
 
 export type Catalog = {
-  plans: { key: string; name: string }[];
+  plans: { key: string; name: string; planType?: PlanType }[];
   mealSizes: { id: string; name: string; diet: string; trial?: boolean; servesWeekends?: boolean; allowedDays?: DayOfWeek[] | null; addons?: CatalogAddon[] }[];
-  frequencies: { key: string; name: string; weekdays?: string[] | null; savePct?: number; tiered?: boolean }[];
+  frequencies: { key: string; name: string; planType?: PlanType | null; weekdays?: string[] | null; savePct?: number; tiered?: boolean }[];
   minTiffinsPerWeek?: number;
   timezone?: string;
   /** App-settings cutoff hour: a day whose cutoff has passed can't be a start date. */

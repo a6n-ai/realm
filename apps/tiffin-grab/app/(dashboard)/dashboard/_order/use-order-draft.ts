@@ -7,6 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { parseIsoDateUtc, weekdayKey } from "@foundry/commons";
 import { useDeliveryArea } from "@/components/address/delivery-area";
+import { deliveryOptionFits } from "@/lib/catalog/plan-type";
 import { dropOffCatalog, NO_DROP_OFF, validDropOff, type DropOffValue } from "@/lib/catalog/drop-off";
 import type { PricingResult } from "@/lib/pricing";
 import { unwrapAction } from "@/lib/actions/unwrap";
@@ -201,7 +202,7 @@ export function useOrderDraft({
 
   // The picked size's allowed days: only frequencies that deliver on them are offered (non-veg only, Tue/Thu veg-only).
   const sizeDays = catalog.mealSizes.find((m) => m.id === mealSizeId)?.allowedDays ?? null;
-  const deliveryFrequencies = catalog.frequencies.filter((f) => f.weekdays?.length && frequencyFits(f.weekdays as DayOfWeek[], sizeDays));
+  const deliveryFrequencies = catalog.frequencies.filter((f) => f.weekdays?.length && frequencyFits(f.weekdays as DayOfWeek[], sizeDays) && deliveryOptionFits(f.planType, catalog.plans.find((p) => p.key === planKey)?.planType));
   const bounds = tiffinBounds(catalog);
   const deliveryDays = (deliveryFrequencies.find((f) => f.key === frequencyKey)?.weekdays ?? []) as DayOfWeek[];
   const toggleEating = (d: DayOfWeek) => {

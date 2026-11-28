@@ -1,4 +1,6 @@
 import { ValidationError } from "@foundry/commons";
+import { deliveryOptionFits } from "@/lib/catalog/plan-type";
+import { DeliveryOptionCategoryError } from "@/lib/errors";
 import { capRedemption } from "@foundry/wallet";
 import { planDaysError, type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import type { CatalogSnapshot } from "@/lib/catalog/types";
@@ -23,6 +25,8 @@ export async function priceCart(snapshot: CatalogSnapshot, selections: PricingSe
   if (mealSize) {
     const freqKey = trial ? trial.frequencyKey : selections.frequencyKey;
     const freq = snapshot.frequencies.find((f) => f.key === freqKey);
+    const planType = snapshot.plans.find((p) => p.key === mealSize.planKey)?.planType;
+    if (freq && !deliveryOptionFits(freq.planType, planType)) throw new DeliveryOptionCategoryError();
     const daysErr = planDaysError({
       eatingDays: (trial ? trial.eatingDays : selections.eatingDays ?? []) as DayOfWeek[],
       includeSaturday: !trial && selections.includeSaturday,

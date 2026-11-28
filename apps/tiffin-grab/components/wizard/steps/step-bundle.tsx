@@ -9,6 +9,7 @@ import { MealSizeItems } from "../meal-size-items";
 import { mealOffPct } from "../best-deal-state";
 import { MealSizePrice } from "../meal-size-price";
 import { CurrentPlanHint, type CurrentPlanSummary } from "../current-plan-hint";
+import { deliveryOptionFits } from "@/lib/catalog/plan-type";
 import { dayAllowed, frequencyFits, onlyOnMessage, type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { effectivePrice } from "@/lib/pricing";
 import { DAY_SHORT } from "@/lib/dates/weekdays";
@@ -70,7 +71,7 @@ export function StepBundle({
       eatingDays,
       includeSaturday: eatingDays.includes("sat"),
       includeSunday: eatingDays.includes("sun"),
-      ...(freq && !frequencyFits(freq.weekdays as DayOfWeek[] | null, m.allowedDays) ? { frequencyKey: "" } : {}),
+      ...(freq && !(frequencyFits(freq.weekdays as DayOfWeek[] | null, m.allowedDays) && deliveryOptionFits(freq.planType, catalog.plans.find((p) => p.key === m.planKey)?.planType)) ? { frequencyKey: "" } : {}),
     });
   };
   const trials = trial ? meals.filter((m) => m.trial) : [];

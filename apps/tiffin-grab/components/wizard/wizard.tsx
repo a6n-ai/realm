@@ -218,7 +218,7 @@ export function Wizard({
     selections.startDate !== "" && anySameIsoWeek(selections.startDate, existingStartDates);
 
   const trialSelected = trial != null && selectionIsTrial(catalog, selections);
-  const stepLabels = trialSelected ? (["Tiffin", "Start"] as const) : (["Tiffin", "Schedule", "Start"] as const);
+  const stepLabels = trialSelected ? (["Meals", "Start"] as const) : (["Meals", "Schedule", "Start"] as const);
   const questions = trialSelected
     ? (["Pick your tiffin.", "When should the trial start?"] as const)
     : (["Pick your tiffin.", "Set your schedule.", "When do you start?"] as const);

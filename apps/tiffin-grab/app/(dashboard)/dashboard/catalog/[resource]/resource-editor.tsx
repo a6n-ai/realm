@@ -398,7 +398,8 @@ function EditorDialog({
 
 /* ─────────────────────────── List table ─────────────────────────── */
 
-function Cell({ f, value, options }: { f: FieldDef; value: unknown; options: Options }) {
+function Cell({ f, value: raw, options }: { f: FieldDef; value: unknown; options: Options }) {
+  const value = raw ?? f.nullValue;
   const money = useFormatMoney();
   const isEmptyCategoryCounts = f.type === "categoryCounts" && value != null && typeof value === "object" && Object.keys(value).length === 0;
   if (value == null || value === "" || (Array.isArray(value) && value.length === 0) || isEmptyCategoryCounts) {
