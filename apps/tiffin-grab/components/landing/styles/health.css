@@ -215,8 +215,8 @@
 /* A layer does not slide like a card. It eases out and in (--e), keeps its full shape for the trip and only draws in over the
    last stretch above the tub (--u), and tips a little to one side mid-air (--lean), level again at both ends. */
 .hg-layer { --e: calc(var(--p) * var(--p) * (3 - 2 * var(--p))); --u: clamp(0, calc(var(--p) / 0.22), 1); position: absolute; transform-origin: 50% 50%; transform: translateY(calc((1 - var(--e)) * var(--drop, 0) * 1cqh)) rotate(calc(var(--p) * (1 - var(--p)) * 4 * var(--lean, 0deg))) scale(calc(var(--tight, 1) + (1 - var(--tight, 1)) * var(--u)), calc(var(--flat, 1) + (1 - var(--flat, 1)) * var(--u))); }
-/* The tub is seen almost from the front, so its opening is a shallow oval: packed, the food draws in and lies flat to fit inside it. */
-.hg-layer:is([data-layer="rice"], [data-layer="cauliflower"], [data-layer="chicken"], [data-layer="sauce"], [data-layer="herbs"]) { --tight: 0.84; --flat: 0.5; }
+/* The tub is seen almost from the front, so its opening is a shallow oval: packed, the food draws in a little and lies flatter, filling it rim to rim. */
+.hg-layer:is([data-layer="rice"], [data-layer="cauliflower"], [data-layer="chicken"], [data-layer="sauce"], [data-layer="herbs"]) { --tight: 0.95; --flat: 0.72; }
 /* The front wall: everything of the tub below its near rim. */
 .hg-layer--front { clip-path: polygon(0 30%, 8% 36%, 12% 44%, 20% 48.5%, 35% 50.5%, 50% 51%, 65% 50.5%, 80% 48.5%, 88% 44%, 93% 36%, 100% 30%, 100% 100%, 0 100%); }
 .hg-layer--front img { filter: none; }
