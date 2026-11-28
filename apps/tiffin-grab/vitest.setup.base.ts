@@ -20,6 +20,14 @@ class ResizeObserverStub {
 
 globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObserver;
 
+// jsdom has no CSS namespace, and ui-sdk's form code calls CSS.escape unguarded (forms/form.js). A listbox timer
+// can fire after its jsdom file ends, while a node-env file runs (the unit project shares one worker), so the
+// shim is installed in every environment, not only where `document` exists (flaky CI on invites-list).
+globalThis.CSS ??= {
+  escape: (value: string) => value.replace(/([^\w-])/g, "\\$1"),
+  supports: () => false,
+} as unknown as typeof CSS;
+
 // input-otp also polls document.elementFromPoint (for focus/caret tracking),
 // which jsdom lacks. Stub it to a no-op so typing into the hidden input works.
 // Guarded: this file also runs in node-env test files, which have no `document`.
@@ -33,12 +41,6 @@ if (typeof document !== "undefined") {
   HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
     this.removeAttribute("open");
   };
-  // jsdom has no CSS namespace, and ui-sdk's form code calls CSS.escape unguarded (forms/form.js), which threw an
-  // unhandled ReferenceError after some tests finished (flaky CI on invites-list).
-  globalThis.CSS ??= {
-    escape: (value: string) => value.replace(/([^\w-])/g, "\\$1"),
-    supports: () => false,
-  } as unknown as typeof CSS;
   HTMLElement.prototype.showPopover ??= function () {};
   HTMLElement.prototype.hidePopover ??= function () {};
   // jsdom hides [popover] content it can't open; show only the open popup (ui-sdk sets data-open) so closed keepMounted content stays hidden.
