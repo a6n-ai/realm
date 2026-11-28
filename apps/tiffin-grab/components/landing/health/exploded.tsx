@@ -17,12 +17,12 @@ const SHEET = { w: 1024, h: 1620 };
 const TUB = { x: 136, y: 1181, w: 752, h: 426 };
 const LAYERS = [
   { key: "tub", name: "Kraft tub", note: "Stacks in the fridge. The macros are printed on its label.", ...TUB, packed: TUB.y, at: 0.72 },
-  { key: "rice", name: "Turmeric rice", note: "The base.", x: 161, y: 876, w: 701, h: 280, packed: 1218, at: 0.6 },
-  { key: "cauliflower", name: "Roasted cauliflower", note: "On the side.", x: 161, y: 725, w: 704, h: 180, packed: 1228, at: 0.48 },
-  { key: "chicken", name: "Shawarma-spiced chicken", note: "Charred, sliced thin, held in its own juices.", x: 172, y: 518, w: 690, h: 233, packed: 1216, at: 0.36 },
-  { key: "sauce", name: "Garlic yogurt sauce", note: "Over the top.", x: 176, y: 382, w: 667, h: 157, packed: 1240, at: 0.24 },
-  { key: "herbs", name: "Herbs", note: "To finish.", x: 174, y: 223, w: 674, h: 198, packed: 1226, at: 0.12 },
-  { key: "lid", name: "Airtight lid", note: "Keeps air out and freshness in.", x: 112, y: 12, w: 796, h: 251, packed: 1186, at: 0 },
+  { key: "rice", name: "Turmeric rice", note: "The base.", x: 161, y: 876, w: 701, h: 280, packed: 1262, at: 0.6 },
+  { key: "cauliflower", name: "Roasted cauliflower", note: "On the side.", x: 161, y: 725, w: 704, h: 180, packed: 1280, at: 0.48 },
+  { key: "chicken", name: "Shawarma-spiced chicken", note: "Charred, sliced thin, held in its own juices.", x: 172, y: 518, w: 690, h: 233, packed: 1268, at: 0.36 },
+  { key: "sauce", name: "Garlic yogurt sauce", note: "Over the top.", x: 176, y: 382, w: 667, h: 157, packed: 1290, at: 0.24 },
+  { key: "herbs", name: "Herbs", note: "To finish.", x: 174, y: 223, w: 674, h: 198, packed: 1284, at: 0.12 },
+  { key: "lid", name: "Airtight lid", note: "Keeps air out and freshness in.", x: 112, y: 12, w: 796, h: 251, packed: 1170, at: 0 },
 ] as const;
 
 const pct = (n: number, of: number) => `${((n / of) * 100).toFixed(3)}%`;
