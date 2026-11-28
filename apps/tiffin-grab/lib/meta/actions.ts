@@ -3,6 +3,7 @@
 import { getSession } from "@/lib/auth/session";
 import { requestHasAnalyticsConsent } from "@/lib/consent.server";
 import { sendMetaEvent } from "./capi";
+import { requestSite } from "./request-site";
 import { liveMetaRequestContext } from "./request-context";
 import type { MetaCustomData, MetaEventName } from "./types";
 
@@ -58,6 +59,6 @@ export async function sendMetaClientEvent(input: MetaClientEventInput): Promise<
       fbc: ctx.fbc,
     },
     customData: input.customData,
-  });
+  }, await requestSite());
   return { ok: true };
 }

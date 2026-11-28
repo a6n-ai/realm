@@ -66,7 +66,9 @@ function loadAnalytics() {
   if (gaLoaded) return;
   gaLoaded = true;
   const s = document.createElement("script");
-  s.src = "/api/analytics";
+  // The layouts mark the site on a wrapper element; the route parses it and falls back to the main site.
+  const site = document.querySelector("[data-site]")?.getAttribute("data-site");
+  s.src = site ? `/api/analytics?site=${encodeURIComponent(site)}` : "/api/analytics";
   s.async = true;
   document.body.appendChild(s);
 }

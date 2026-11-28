@@ -11,5 +11,5 @@ export const dynamic = "error";
 
 // Same list as TiffinGrab until the FAQ is stored per site (item 30).
 export default async function HealthFaqPage({ params }: { params: Promise<{ org: string }> }) {
-  return <FaqView groups={await loadFaqGroups(await siteOrgId((await params).org))} />;
+  return <FaqView groups={await loadFaqGroups(await siteOrgId((await params).org), "healthgrab")} />;
 }

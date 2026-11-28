@@ -10,6 +10,8 @@ import { promotionStatus, type PromotionStatus } from "@/lib/promotions/live";
 import { getAppSettings } from "@/lib/settings";
 import { promotionsService } from "@/lib/promotions/promotions.service";
 import { PromotionRowActions } from "../promotion-row-actions";
+import { parseSite } from "@/lib/brand";
+import { SitePicker } from "../../_components/site-picker";
 import { requestNow } from "@/lib/dates/request-now";
 
 const STATUS: Record<PromotionStatus, { label: string; variant: "success-light" | "info-light" | "warning-light" | "invert-light" }> = {
@@ -19,9 +21,11 @@ const STATUS: Record<PromotionStatus, { label: string; variant: "success-light" 
   off: { label: "Off", variant: "invert-light" },
 };
 
-export default async function PromotionsPage() {
+export default async function PromotionsPage({ searchParams }: { searchParams: Promise<{ site?: string }> }) {
   await requirePagePermission({ settings: ["read"] });
-  const [{ timezone }, rows] = await Promise.all([getAppSettings(), promotionsService.listAll()]);
+  const site = parseSite(await searchParams);
+  const [{ timezone }, rows] = await Promise.all([getAppSettings(), promotionsService.listAll(site)]);
+  const newHref = site === "tiffingrab" ? "/dashboard/settings/promotions/new" : `/dashboard/settings/promotions/new?site=${site}`;
   const now = requestNow();
   const day = (ms: number) => formatEpoch(ms, { mode: "date", timeZone: timezone });
   const windowOf = (s: number | null, e: number | null) =>
@@ -33,14 +37,15 @@ export default async function PromotionsPage() {
         icon={MegaphoneIcon}
         title="Promotions"
         subtitle="Hero sticker, popup and offers carousel on the home page."
-        actions={<Button size="sm" render={<Link href="/dashboard/settings/promotions/new" />}><PlusIcon /> New promotion</Button>}
+        actions={<Button size="sm" render={<Link href={newHref} />}><PlusIcon /> New promotion</Button>}
       />
+      <SitePicker site={site} href="/dashboard/settings/promotions" />
       <SectionCard title="All promotions">
         {rows.length === 0 ? (
           <EmptyState
             icon={MegaphoneIcon}
             message="No promotions yet. Until you add one, the home page has no offers section or popup, and the hero sticker shows your best public coupon."
-            action={<Button size="sm" render={<Link href="/dashboard/settings/promotions/new" />}>New promotion</Button>}
+            action={<Button size="sm" render={<Link href={newHref} />}>New promotion</Button>}
           />
         ) : (
           <Table>

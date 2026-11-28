@@ -9,15 +9,19 @@ import {
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action";
 import { integrationsConfigStore } from "@/lib/payments/integrations-config";
+import { siteConfigStore } from "@/lib/payments/site-config-store";
+import { parseSite } from "@/lib/brand";
 import { currentUserId } from "@/lib/services/session-service";
 import { recordAudit } from "@/lib/identity/audit";
 import { revalidatePublicSite } from "@/lib/landing/revalidate-site";
 import { storeReviewsSummary } from "@/lib/landing/reviews";
 
-export async function saveGoogleReviewsPlaceId(placeId: string): Promise<ActionResult<{ rating: number; total: number }>> {
+export async function saveGoogleReviewsPlaceId(placeId: string, siteKey?: string): Promise<ActionResult<{ rating: number; total: number }>> {
   return staffAction(
     { guard: { settings: ["write"] }, revalidate: ["/dashboard/settings/google-reviews", "/dashboard/settings/integrations"] },
     async () => {
+      const site = parseSite(siteKey);
+      const store = siteConfigStore(integrationsConfigStore, site);
       if (!placeId) throw new ValidationError("Enter a Google Place ID");
 
       const summary = await placesProvider.fetchSummary(placeId);
@@ -25,15 +29,15 @@ export async function saveGoogleReviewsPlaceId(placeId: string): Promise<ActionR
         throw new ValidationError("Google returned nothing for that Place ID. Check the ID and the API key.");
       }
 
-      const current = await getGoogleReviewsConfig(integrationsConfigStore);
-      await setGoogleReviewsConfig(integrationsConfigStore, { ...current, placeId });
+      const current = await getGoogleReviewsConfig(store);
+      await setGoogleReviewsConfig(store, { ...current, placeId });
       await storeReviewsSummary(placeId, summary);
 
       await recordAudit({
         entity: "integrations",
         entityPublicId: "googleReviews",
         operation: "update",
-        changes: { _action: "google_reviews_place_id", placeId },
+        changes: { _action: "google_reviews_place_id", site, placeId },
         createdBy: await currentUserId(),
       });
 

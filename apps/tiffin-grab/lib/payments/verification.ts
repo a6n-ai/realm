@@ -12,7 +12,8 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { inStatuses, PAID, SETTLEABLE, UNPAID } from "@/lib/payments/status";
 import { paymentStatusIn, planPaymentSql } from "@/lib/payments/status-sql";
 import { db, type Tx } from "@/db/client";
-import { coupons, deliveryFrequencies, ledgerEntries, orderActivities, orders, payments, users, type PaymentProof } from "@/db/schema";
+import { coupons, deliveryFrequencies, ledgerEntries, orderActivities, orders, payments, plans, users, type PaymentProof } from "@/db/schema";
+import { siteForPlanType } from "@/lib/brand";
 import { sendMetaOrderSubmitted } from "@/lib/meta/order-submitted";
 import { sendMetaPurchaseOnce } from "@/lib/meta/purchase";
 import { runInBackground } from "@foundry/cloud/background";
@@ -183,7 +184,9 @@ export async function verifyPayment(
       pay.taxSource === "stripe" && pay.method !== "stripe" && pay.taxCalculationId
         ? { calc: pay.taxCalculationId, ref: pay.publicId, orderId: order.id }
         : null;
+    const [plan] = await tx.select({ planType: plans.planType }).from(plans).where(eq(plans.id, order.planId)).limit(1);
     const purchase = {
+      site: siteForPlanType(plan?.planType),
       orderRef: order.publicId,
       paymentRef: pay.publicId,
       method: pay.method,
@@ -206,6 +209,7 @@ export async function verifyPayment(
     const { currency } = await getAppSettings();
     trackConversion(
       {
+        site: purchase.site,
         eventName: "Purchase",
         eventId: `purchase:${purchase.paymentRef}`,
         user: purchase.user,

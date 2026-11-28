@@ -1,5 +1,6 @@
 import { isRateLimited } from "@foundry/commons";
 import { sendMetaEvent } from "@/lib/meta/capi";
+import { requestSite } from "@/lib/meta/request-site";
 import { requestHasAnalyticsConsent } from "@/lib/consent.server";
 import { liveMetaRequestContext } from "@/lib/meta/request-context";
 import { requestIp } from "@/lib/runtime/platform";
@@ -79,7 +80,7 @@ export async function POST(request: Request) {
       fbp: ctx.fbp,
       fbc: ctx.fbc,
     },
-  });
+  }, await requestSite());
 
   return new Response(null, { status: 204 });
 }

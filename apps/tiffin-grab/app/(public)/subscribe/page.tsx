@@ -13,6 +13,7 @@ import { SubscribeCouponsPreview } from "@/components/wizard/subscribe-coupons-p
 import { initialSelections, newOrderHref, quoteCodes, quoteCoins, selectionsFromQuote, type QuoteParams } from "@/lib/wizard/selections";
 import { loadBuilderInputs, withFirstStart } from "@/lib/wizard/builder-inputs";
 import { summaryOrNull } from "@/lib/landing/reviews";
+import { siteForPlanType } from "@/lib/brand";
 import { deliveryIsFree } from "@/lib/landing/live-figures";
 import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
 import type { Metadata } from "next";
@@ -59,7 +60,10 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
   // A staff estimate link carries the quoted plan; it rides along to the stepper.
   if (userId != null) redirect(newOrderHref(params));
 
-  const [coupons, jar, inputs, reviews] = await Promise.all([couponsService.listAvailable(), cookies(), resolveRequestOrg().then(loadBuilderInputs), summaryOrNull()]);
+  const jar = await cookies();
+  // The cookie wins here, but a ?mode= on this very request has not been written yet (the proxy sets it on this response).
+  const mode = parseMode(params.mode) ?? parseMode(jar.get(MODE_COOKIE)?.value);
+  const [coupons, inputs, reviews] = await Promise.all([couponsService.listAvailable(), resolveRequestOrg().then(loadBuilderInputs), summaryOrNull(siteForPlanType(mode))]);
   const { catalog, client, today, holidayDates, popular, trial } = inputs;
   const trust = { rating: reviews?.rating ?? 0, reviews: reviews?.total ?? 0, freeDelivery: deliveryIsFree(catalog) };
   const quoted = selectionsFromQuote(client, params);
@@ -67,8 +71,6 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
   const { error } = params;
   // ?ref= first: on a share link's first hit the proxy sets the cookie on this
   // response, so the request itself doesn't carry it yet.
-  // The cookie wins here, but a ?mode= on this very request has not been written yet (the proxy sets it on this response).
-  const mode = parseMode(params.mode) ?? parseMode(jar.get(MODE_COOKIE)?.value);
   const referralCode = parseReferralCode(params.ref) ?? (jar.get(REFERRAL_COOKIE)?.value ?? "");
   // A share link's gift, said here so it never looks lost between the friend page and payment.
   const [referrer, offer] = referralCode ? await Promise.all([findReferrerByCode(referralCode), loadReferralOffer()]) : [null, null];

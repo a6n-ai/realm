@@ -15,7 +15,7 @@ export const dynamic = "error";
 
 export default async function ReviewsPage() {
   const [summary, cfg] = await Promise.all([
-    summaryOrNull(),
+    summaryOrNull("tiffingrab"),
     getGoogleReviewsConfig(integrationsConfigReadStore),
   ]);
   // Not connected (or Google returned nothing): the page does not exist, same as every other review spot.

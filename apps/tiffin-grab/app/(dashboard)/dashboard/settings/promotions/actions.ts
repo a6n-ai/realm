@@ -7,6 +7,7 @@ import { ValidationError } from "@foundry/commons";
 import { staffAction } from "@/lib/actions/staff-action";
 import { PROMO_PLACEMENTS } from "@/db/schema/promotions";
 import { promotionsService } from "@/lib/promotions/promotions.service";
+import { parseSite } from "@/lib/brand";
 import { revalidatePublicSite } from "@/lib/landing/revalidate-site";
 
 const emptyToNull = (v: unknown) => (typeof v === "string" && v.trim() === "" ? null : v);
@@ -34,7 +35,7 @@ export type PromotionInput = z.input<typeof schema>;
 
 const OPTS = { guard: { settings: ["write"] }, revalidate: [["/dashboard/settings/promotions", "layout"]] } as const;
 
-export async function savePromotionAction(publicId: string | null, input: PromotionInput): Promise<ActionResult<{ publicId: string }>> {
+export async function savePromotionAction(publicId: string | null, input: PromotionInput, siteKey?: string): Promise<ActionResult<{ publicId: string }>> {
   return staffAction(OPTS, async () => {
     const parsed = schema.safeParse(input);
     if (!parsed.success) throw new ValidationError(parsed.error.issues[0]?.message ?? "Invalid promotion");
@@ -42,7 +43,8 @@ export async function savePromotionAction(publicId: string | null, input: Promot
     const couponCode = v.couponCode ? await promotionsService.assertLinkableCoupon(v.couponCode, v.endsAt) : null;
     // Stored html is rendered on the public site, so it always goes through the email sanitizer first.
     const html = v.html?.trim() ? sanitizeEmailHtml(v.html).html : null;
-    const values = { ...v, couponCode, html, body: v.body?.trim() ? v.body : null };
+    // A promotion keeps the site it was created on; only a create takes one from the form.
+    const values = { ...v, couponCode, html, body: v.body?.trim() ? v.body : null, ...(publicId ? {} : { site: parseSite(siteKey) }) };
     const row = publicId ? await promotionsService.update(publicId, values) : await promotionsService.create(values);
     revalidatePublicSite();
     return { publicId: row.publicId, message: "Promotion saved" };

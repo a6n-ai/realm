@@ -9,7 +9,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@foundry/ui/input";
 import { removeGaSecret, saveGaSettings, sendGaTestEvent } from "./actions";
 
-export function GaForm({ measurementId, hasSecret }: { measurementId: string; hasSecret: boolean }) {
+export function GaForm({ measurementId, hasSecret, site }: { measurementId: string; hasSecret: boolean; site: string }) {
   const router = useRouter();
   const [values, setValues] = useState({ measurementId, apiSecret: "" });
   const [error, setError] = useState<string | null>(null);
@@ -20,7 +20,7 @@ export function GaForm({ measurementId, hasSecret }: { measurementId: string; ha
 
   const save = () =>
     start(async () => {
-      const res = await saveGaSettings(values);
+      const res = await saveGaSettings(values, site);
       if ("error" in res) {
         setError(res.error);
         return;
@@ -33,7 +33,7 @@ export function GaForm({ measurementId, hasSecret }: { measurementId: string; ha
 
   const removeSecret = () =>
     start(async () => {
-      const res = await removeGaSecret();
+      const res = await removeGaSecret(site);
       if ("error" in res) {
         toast.error(res.error);
         return;
@@ -88,13 +88,13 @@ export function GaForm({ measurementId, hasSecret }: { measurementId: string; ha
   );
 }
 
-export function SendGaTestEvent({ ready }: { ready: boolean }) {
+export function SendGaTestEvent({ ready, site }: { ready: boolean; site: string }) {
   const [pending, start] = useTransition();
   const [result, setResult] = useState<{ error?: string; problems?: string[] } | null>(null);
 
   return (
     <div className="flex flex-col items-start gap-3">
-      <Button type="button" variant="outline" disabled={!ready || pending} onClick={() => start(async () => setResult(await sendGaTestEvent()))}>
+      <Button type="button" variant="outline" disabled={!ready || pending} onClick={() => start(async () => setResult(await sendGaTestEvent(site)))}>
         {pending ? "Sending..." : "Send test event"}
       </Button>
       {result?.error ? (

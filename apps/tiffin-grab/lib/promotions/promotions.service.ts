@@ -4,6 +4,7 @@ import { and, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { coupons, promotions } from "@/db/schema";
 import { couponStatus } from "@/lib/coupons/status";
+import type { Brand } from "@/lib/brand";
 import { pickLive } from "@/lib/promotions/live";
 import { SessionUpdatableService } from "../services/session-service";
 
@@ -16,16 +17,17 @@ class PromotionsService extends SessionUpdatableService<typeof promotions> {
     return 1;
   }
 
-  async listAll(): Promise<Promotion[]> {
-    return db.select().from(promotions).orderBy(desc(promotions.active), desc(promotions.priority), desc(promotions.updatedAt));
+  async listAll(site: Brand): Promise<Promotion[]> {
+    return db.select().from(promotions).where(eq(promotions.site, site)).orderBy(desc(promotions.active), desc(promotions.priority), desc(promotions.updatedAt));
   }
 
-  async listLive(now = Date.now()): Promise<Promotion[]> {
+  async listLive(site: Brand, now = Date.now()): Promise<Promotion[]> {
     const rows = await db
       .select()
       .from(promotions)
       .where(and(
         eq(promotions.active, true),
+        eq(promotions.site, site),
         sql`(${promotions.startsAt} is null or ${promotions.startsAt} <= ${now})`,
         sql`(${promotions.endsAt} is null or ${promotions.endsAt} > ${now})`,
       ));

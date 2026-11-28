@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Star } from "lucide-react";
 import type { Review } from "@foundry/google-reviews";
 import { summaryOrNull } from "@/lib/landing/reviews";
+import type { Brand } from "@/lib/brand";
 
 export function ReviewStars({ value, size = 16 }: { value: number; size?: number }) {
   const filled = Math.round(value);
@@ -48,8 +49,8 @@ export function ReviewCard({ review, clamp = false, glass = false }: { review: R
 }
 
 // Navbar capsule: the overall rating, one tap from the reviews page.
-export async function NavRating() {
-  const summary = await summaryOrNull();
+export async function NavRating({ site }: { site: Brand }) {
+  const summary = await summaryOrNull(site);
   if (!summary || summary.total === 0) return null;
   return (
     // No aria-label: the accessible name must contain the visible "4.5" (WCAG 2.5.3), so the
@@ -66,8 +67,8 @@ export async function NavRating() {
 }
 
 // Hero line under the CTAs. Renders nothing until Google returns a rating.
-export async function HeroRating() {
-  const summary = await summaryOrNull();
+export async function HeroRating({ site }: { site: Brand }) {
+  const summary = await summaryOrNull(site);
   if (!summary || summary.total === 0) return null;
   return (
     <Link href="/reviews" className="tg-link--tap inline-flex items-center gap-2 text-sm font-semibold no-underline">
@@ -79,8 +80,8 @@ export async function HeroRating() {
 }
 
 // Real Google reviews only; without any, the section is not rendered at all.
-export async function LandingReviews() {
-  const summary = await summaryOrNull();
+export async function LandingReviews({ site }: { site: Brand }) {
+  const summary = await summaryOrNull(site);
   if (!summary || summary.reviews.length === 0) return null;
   const score = `${summary.rating.toFixed(1)} out of 5 from ${summary.total} Google reviews`;
 

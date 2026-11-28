@@ -4,6 +4,7 @@ import { UpdatableRepository } from "@foundry/database";
 import { db } from "@/db/client";
 import { publicFaqs } from "@/db/schema";
 import { SessionUpdatableService } from "@/lib/services/session-service";
+import type { Brand } from "@/lib/brand";
 import { evictPublicPages, publicPagesCache } from "@/lib/landing/public-cache";
 
 export type Faq = { publicId: string; question: string; answer: string; sortOrder: number; active: boolean };
@@ -25,16 +26,16 @@ const faqService = new FaqService(new UpdatableRepository(db, publicFaqs, public
  * exactly one org today (see getBrandOrgId in organizations.service.ts), so the
  * override branch is inert until franchise creation ships.
  */
-export async function listPublicFaqs(orgId: string | null): Promise<Faq[]> {
-  return publicPagesCache.getOrSet(`faqs:${orgId ?? "brand"}`, () => loadPublicFaqs(orgId));
+export async function listPublicFaqs(orgId: string | null, site: Brand): Promise<Faq[]> {
+  return publicPagesCache.getOrSet(`faqs:${orgId ?? "brand"}:${site}`, () => loadPublicFaqs(orgId, site));
 }
 
-async function loadPublicFaqs(orgId: string | null): Promise<Faq[]> {
+async function loadPublicFaqs(orgId: string | null, site: Brand): Promise<Faq[]> {
   if (orgId) {
     const ownRows = await db
       .select()
       .from(publicFaqs)
-      .where(and(eq(publicFaqs.organizationId, orgId), eq(publicFaqs.active, true)))
+      .where(and(eq(publicFaqs.organizationId, orgId), eq(publicFaqs.active, true), eq(publicFaqs.site, site)))
       .orderBy(asc(publicFaqs.sortOrder));
     if (ownRows.length) return ownRows.map(rowToFaq);
   }
@@ -42,7 +43,7 @@ async function loadPublicFaqs(orgId: string | null): Promise<Faq[]> {
   const brandRows = await db
     .select()
     .from(publicFaqs)
-    .where(and(isNull(publicFaqs.organizationId), eq(publicFaqs.active, true)))
+    .where(and(isNull(publicFaqs.organizationId), eq(publicFaqs.active, true), eq(publicFaqs.site, site)))
     .orderBy(asc(publicFaqs.sortOrder));
   return brandRows.map(rowToFaq);
 }
@@ -53,11 +54,11 @@ async function loadPublicFaqs(orgId: string | null): Promise<Faq[]> {
  * member orgs. Brand-shared rows (organizationId null) are always visible —
  * they're the fallback every org's public page reads when it has no override.
  */
-export async function listAllFaqs(visible: Visible): Promise<Faq[]> {
+export async function listAllFaqs(visible: Visible, site: Brand): Promise<Faq[]> {
   const rows = await db
     .select()
     .from(publicFaqs)
-    .where(visible === "all" || noVisibleOrgs(visible) ? orgScope(publicFaqs.organizationId, visible) : or(isNull(publicFaqs.organizationId), orgScope(publicFaqs.organizationId, visible)))
+    .where(and(eq(publicFaqs.site, site), visible === "all" || noVisibleOrgs(visible) ? orgScope(publicFaqs.organizationId, visible) : or(isNull(publicFaqs.organizationId), orgScope(publicFaqs.organizationId, visible))))
     .orderBy(asc(publicFaqs.sortOrder));
   return rows.map(rowToFaq);
 }

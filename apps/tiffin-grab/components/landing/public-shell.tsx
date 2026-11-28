@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BRAND_NAME, HEALTH_BRAND_NAME } from "@/lib/brand";
+import { BRAND_NAME, HEALTH_BRAND_NAME, type Brand } from "@/lib/brand";
 import { pageOf } from "@/lib/routing/public-pages";
 import { BuildTiffinLink } from "@/components/landing/build-tiffin-link";
 import { Suspense, type ReactNode } from "react";
@@ -23,10 +23,11 @@ import { areaSlug } from "@/lib/landing/areas";
 // the location picker. .customer-app opts in to the customer design system.
 // The public site has one look whatever the visitor's theme: .tg-light-root pins the cream
 // tokens and chosen bands opt into dark green with .dark (the toggle lives in /me and the dashboard).
-// site="health" is HealthGrab: its own header and footer wording, and no promotions (per-site promotions come later).
+// site="health" is HealthGrab: its own header and footer wording, and its own promotions and reviews.
 export async function PublicShell({ children, site = "tiffin" }: { children: ReactNode; site?: "tiffin" | "health" }) {
   const health = site === "health";
-  const [offer, promos] = health ? [null, null] : await Promise.all([loadReferralOffer(), loadLandingPromos()]);
+  const brand: Brand = health ? "healthgrab" : "tiffingrab";
+  const [offer, promos] = await Promise.all([health ? null : loadReferralOffer(), loadLandingPromos(brand)]);
   const sticker = promos?.sticker ?? null;
   // The dock's promotion face: the computed saving when there is one, else the promo's own badge.
   const dockPromo = sticker ? { text: sticker.sale && sticker.upToPct ? `Up to ${sticker.upToPct} off` : (sticker.savings?.headline ?? sticker.badge ?? sticker.title), code: sticker.code, href: sticker.href } : null;
@@ -35,7 +36,7 @@ export async function PublicShell({ children, site = "tiffin" }: { children: Rea
     <div className="tg-land customer-app">
       <WebMcpTools />
       {promos?.bar ? <PromoBar promo={promos.bar} /> : null}
-      <LandingHeader site={site} refer={offer?.on ?? false} rating={<Suspense fallback={null}><NavRating /></Suspense>} />
+      <LandingHeader site={site} refer={offer?.on ?? false} rating={<Suspense fallback={null}><NavRating site={brand} /></Suspense>} />
       {/* Route changes cross-fade the page under a header that stays put (see landing.css). Keyed by
           path: an unkeyed default also ran on every streamed Suspense reveal, so the first visit
           faded the whole page out and back in, and swallowed taps while it played. */}
@@ -53,7 +54,8 @@ export async function PublicShell({ children, site = "tiffin" }: { children: Rea
 // wordmark. Stickers only say what the site already says (home-style, small batches, GTA).
 async function PublicFooter({ site }: { site: "tiffin" | "health" }) {
   const health = site === "health";
-  const [catalog, showReviews] = await Promise.all([loadCatalogSnapshot().catch(() => null), reviewsConnected()]);
+  const brand: Brand = health ? "healthgrab" : "tiffingrab";
+  const [catalog, showReviews] = await Promise.all([loadCatalogSnapshot().catch(() => null), reviewsConnected(brand)]);
   const zones = catalog?.zones.filter((z) => z.active).map((z) => z.name) ?? [];
   return (
     <footer className="tg-close">

@@ -12,7 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const origin = healthOrigin();
     return PUBLIC_PAGES.filter((p) => HEALTH_PAGES.has(p.path)).map((p) => ({ url: `${origin}${p.path}`, changeFrequency: p.changeFrequency, priority: p.priority }));
   }
-  const reviews = await reviewsConnected();
+  const reviews = await reviewsConnected("tiffingrab");
   const pages = PUBLIC_PAGES.filter((p) => p.only !== "reviews" || reviews);
   // Apex URLs only: /subscribe lives on app. (the apex 302s it), so it is left out.
   const base = publicOrigin();

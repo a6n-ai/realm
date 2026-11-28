@@ -22,6 +22,7 @@ export function MetaPixelForm({
   leadgenVerifyTokenSet,
   hasPageAccessToken,
   hasAppSecret,
+  site,
 }: {
   pixelId: string;
   hasToken: boolean;
@@ -29,6 +30,7 @@ export function MetaPixelForm({
   leadgenVerifyTokenSet: boolean;
   hasPageAccessToken: boolean;
   hasAppSecret: boolean;
+  site: string;
 }) {
   const router = useRouter();
   const [values, setValues] = useState({
@@ -47,7 +49,7 @@ export function MetaPixelForm({
 
   const save = () =>
     start(async () => {
-      const res = await saveMetaPixelSettings(values);
+      const res = await saveMetaPixelSettings(values, site);
       if ("error" in res) {
         setError(res.error);
         return;
@@ -66,7 +68,7 @@ export function MetaPixelForm({
 
   const removeToken = () =>
     start(async () => {
-      const res = await removeMetaPixelToken();
+      const res = await removeMetaPixelToken(site);
       if ("error" in res) {
         toast.error(res.error);
         return;
@@ -77,7 +79,7 @@ export function MetaPixelForm({
 
   const clearLeadgen = () =>
     start(async () => {
-      const res = await removeMetaLeadgenSecrets();
+      const res = await removeMetaLeadgenSecrets(site);
       if (res.error) {
         toast.error(res.error);
         return;
@@ -124,7 +126,7 @@ export function MetaPixelForm({
         </FieldDescription>
       </Field>
 
-      <div className="border-t pt-4">
+      {site === "tiffingrab" ? <div className="border-t pt-4">
         <p className="mb-3 text-sm font-medium">Instant Forms → CRM (Qualified Leads)</p>
         <div className="flex flex-col gap-4">
           <Field>
@@ -167,7 +169,7 @@ export function MetaPixelForm({
             <FieldDescription>Verifies <code className="text-xs">X-Hub-Signature-256</code> on webhook POSTs.</FieldDescription>
           </Field>
         </div>
-      </div>
+      </div> : null}
 
       {error ? <FieldError>{error}</FieldError> : null}
 
@@ -180,7 +182,7 @@ export function MetaPixelForm({
             Remove CAPI token
           </Button>
         ) : null}
-        {leadgenVerifyTokenSet || hasPageAccessToken || hasAppSecret ? (
+        {site === "tiffingrab" && (leadgenVerifyTokenSet || hasPageAccessToken || hasAppSecret) ? (
           <Button type="button" variant="outline" disabled={pending} onClick={clearLeadgen}>
             Clear Lead Ads settings
           </Button>
@@ -190,7 +192,7 @@ export function MetaPixelForm({
   );
 }
 
-export function SendTestEvent({ ready }: { ready: boolean }) {
+export function SendTestEvent({ ready, site }: { ready: boolean; site: string }) {
   const [pending, start] = useTransition();
   const [result, setResult] = useState<{ error?: string; eventsReceived?: number } | null>(null);
 
@@ -200,7 +202,7 @@ export function SendTestEvent({ ready }: { ready: boolean }) {
         type="button"
         variant="outline"
         disabled={!ready || pending}
-        onClick={() => start(async () => setResult(await sendMetaPixelTestEvent()))}
+        onClick={() => start(async () => setResult(await sendMetaPixelTestEvent(site)))}
       >
         {pending ? "Sending..." : "Send test PageView"}
       </Button>
@@ -208,7 +210,7 @@ export function SendTestEvent({ ready }: { ready: boolean }) {
         type="button"
         variant="outline"
         disabled={!ready || pending}
-        onClick={() => start(async () => setResult(await sendMetaCrmTestEvent()))}
+        onClick={() => start(async () => setResult(await sendMetaCrmTestEvent(site)))}
       >
         {pending ? "Sending..." : "Send test QualifiedLead (CRM)"}
       </Button>
