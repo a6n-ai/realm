@@ -138,7 +138,7 @@ export const menuService = {
     // derived TZ-correctly so it is never the admin's ambiguous local time.
     const [existing] = await db.select().from(menuWeeks)
       .where(and(eq(menuWeeks.weekStart, input.weekStart), eq(menuWeeks.foodCategory, input.foodCategory))).limit(1);
-    const { template } = await assertFoodCategory(input.foodCategory, existing?.foodCategory);
+    const { template } = await assertFoodCategory(input.foodCategory);
     if (weekStartFor(input.weekStart, template) !== input.weekStart) {
       throw new ValidationError(template === "healthy" ? "Health weeks start on a Sunday" : "Indian-style weeks start on a Monday");
     }

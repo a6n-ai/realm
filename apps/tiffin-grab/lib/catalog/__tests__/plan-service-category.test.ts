@@ -6,6 +6,7 @@ import { deliveryFrequencies, foodCategories, mealSizes, orders, plans, users } 
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 
 const { planService, foodCategoryService } = await import("../catalog.service");
+const { loadCatalogSnapshot } = await import("../load");
 
 const KEYS = ["zz-cat-plan", "zz-cat-off"];
 
@@ -36,12 +37,41 @@ describe("planService food category", () => {
     await expect(planService.create(plan("nope"))).rejects.toThrow("food category");
   });
 
-  it("rejects a retired category on create, but keeps an already-stored one on edit", async () => {
-    const cat = await foodCategoryService.create({ key: "zz-cat-off", name: "Jain", template: "tiffin" });
+  it("an inactive category may get plans, so staff can set up before going live", async () => {
+    const cat = await foodCategoryService.create({ key: "zz-cat-off", name: "Jain", template: "tiffin", active: false });
     const row = await planService.create(plan("zz-cat-off"));
+    expect(row.foodCategory).toBe("zz-cat-off");
     await foodCategoryService.delete(cat.publicId);
-    await expect(planService.create({ ...plan("zz-cat-off"), key: "zz-cat-plan-2" })).rejects.toThrow("food category");
-    await expect(planService.update(row.publicId, { foodCategory: "zz-cat-off", name: "Renamed" })).resolves.toMatchObject({ name: "Renamed" });
+    await expect(planService.update(row.publicId, { name: "Renamed" })).resolves.toMatchObject({ name: "Renamed" });
+  });
+
+  it("never takes planType from client input", async () => {
+    const row = await planService.create({ ...plan("tiffin"), planType: "healthy" });
+    expect(row.planType).toBe("tiffin");
+    const edited = await planService.update(row.publicId, { planType: "healthy", name: "X" });
+    expect(edited.planType).toBe("tiffin");
+  });
+
+  it("key and template of a category cannot change", async () => {
+    const cat = await foodCategoryService.create({ key: "zz-cat-off", name: "Jain", template: "tiffin" });
+    await expect(foodCategoryService.update(cat.publicId, { key: "zz-cat-off-2" })).rejects.toThrow("cannot change");
+    await expect(foodCategoryService.update(cat.publicId, { template: "healthy" })).rejects.toThrow("cannot change");
+    await expect(foodCategoryService.update(cat.publicId, { key: "zz-cat-off", name: "Jain 2" })).resolves.toMatchObject({ name: "Jain 2" });
+  });
+
+  it("works with an empty food_categories table (built-ins read as active)", async () => {
+    const saved = await db.select().from(foodCategories).where(inArray(foodCategories.key, ["tiffin", "healthy"]));
+    await db.delete(foodCategories).where(inArray(foodCategories.key, ["tiffin", "healthy"]));
+    try {
+      const row = await planService.create(plan("healthy"));
+      expect(row.planType).toBe("healthy");
+      await expect(planService.update(row.publicId, { name: "Still saves" })).resolves.toMatchObject({ name: "Still saves" });
+      const snap = await loadCatalogSnapshot();
+      expect(snap.plans.find((p) => p.key === "zz-cat-plan")).toBeDefined();
+      expect(snap.plans.find((p) => p.key === "zz-cat-plan")?.foodCategory).toBe("healthy");
+    } finally {
+      if (saved.length) await db.insert(foodCategories).values(saved).onConflictDoNothing();
+    }
   });
 
   it("refuses a category change on a plan that has orders", async () => {

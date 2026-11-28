@@ -40,7 +40,7 @@ export default function MenusPage({ searchParams }: { searchParams: Promise<{ ca
 async function MenusData({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
   await requirePagePermission({ menu: ["read"] });
   const { category } = await searchParams;
-  const categories = (await foodCategoryRef()).filter((c) => c.active);
+  const categories = (await foodCategoryRef()).map((c) => (c.active ? c : { ...c, name: `${c.name} (off)` }));
   const current = categories.find((c) => c.key === category) ?? categories.find((c) => c.key === "tiffin") ?? categories[0];
   const foodCategory = current?.key ?? "tiffin";
   const template = current?.template ?? "tiffin";

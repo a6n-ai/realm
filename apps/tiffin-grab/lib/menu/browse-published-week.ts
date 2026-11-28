@@ -1,5 +1,5 @@
 import { comingWeekStartIso, thisWeekStartIso } from "@/lib/deliveries/schedule/delivery-dates";
-import { templateFor } from "@/lib/catalog/food-category-ref";
+import { foodCategoryRef, templateFor } from "@/lib/catalog/food-category-ref";
 import { menuService } from "@/lib/menu/menu.service";
 
 export type BrowsePublishedWeek = Awaited<ReturnType<typeof menuService.getPublishedWeek>>;
@@ -19,6 +19,9 @@ export async function browsePublishedWeek(
   // S5: the customer mode picks the category; until then every caller browses the Indian menu.
   foodCategory = "tiffin",
 ): Promise<{ week: BrowsePublishedWeek; scope: WeekScope; scopes: WeekScope[] } | { week: null; scope: null; scopes: [] }> {
+  // An off category is set up by staff before launch; customers never browse it.
+  const cat = (await foodCategoryRef()).find((c) => c.key === foodCategory);
+  if (cat && !cat.active) return { week: null, scope: null, scopes: [] };
   const template = await templateFor(foodCategory);
   const [thisWeek, coming] = await Promise.all([
     menuService.getPublishedWeek(foodCategory, thisWeekStartIso(nowMs, timezone, template)),

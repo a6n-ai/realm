@@ -4,33 +4,9 @@ import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action";
 import { isUniqueViolation } from "@/lib/db/errors";
 import { ConflictError } from "@/lib/errors";
-import {
-  addonService,
-  costRateService,
-  deliveryFrequencyService,
-  discountService,
-  durationPackageService,
-  mealSizeService,
-  planService,
-} from "@/lib/catalog/catalog.service";
-import { dishesService } from "@/lib/menu/dishes.service";
-import { dishCategoriesService } from "@/lib/menu/dish-categories.service";
-// NOTE: lead-source services were never catalog resources — drop them from this map;
-// lead sources are managed on /dashboard/settings/lead-sources.
+import { SERVICES, type ResourceKey } from "./services";
 
-const SERVICES = {
-  dishes: dishesService,
-  "dish-categories": dishCategoriesService,
-  plans: planService,
-  "meal-sizes": mealSizeService,
-  "delivery-frequencies": deliveryFrequencyService,
-  "duration-packages": durationPackageService,
-  discounts: discountService,
-  addons: addonService,
-  "cost-rates": costRateService,
-} as const;
-
-export type ResourceKey = keyof typeof SERVICES;
+export type { ResourceKey };
 
 // Every resource here feeds loadCatalogSnapshot, so any edit busts the snapshot
 // cache and regenerates the public marketing pages that read it.

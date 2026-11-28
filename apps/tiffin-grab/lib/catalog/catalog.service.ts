@@ -61,20 +61,23 @@ class CatalogService<TTable extends PgTable> extends SoftDeleteService<TTable> {
 }
 
 // plans.plan_type is the category's template, copied on every write so week math can keep reading it.
+// A client-sent planType is never trusted: it is dropped and re-derived from the category.
 class PlanService extends CatalogService<typeof plans> {
   async create(values: Record<string, unknown>) {
-    const { template } = await assertFoodCategory(String(values.foodCategory ?? ""));
-    return super.create({ ...values, planType: template });
+    const { planType: _ignored, ...rest } = values;
+    const { template } = await assertFoodCategory(String(rest.foodCategory ?? ""));
+    return super.create({ ...rest, planType: template });
   }
   async update(id: string, patch: Record<string, unknown>) {
-    if (patch.foodCategory === undefined) return super.update(id, patch);
+    const { planType: _ignored, ...rest } = patch;
     const plan = (await this.read(id)) as { id: bigint; foodCategory: string };
-    const { template } = await assertFoodCategory(String(patch.foodCategory), plan.foodCategory);
-    if (patch.foodCategory !== plan.foodCategory) {
+    const key = rest.foodCategory === undefined ? plan.foodCategory : String(rest.foodCategory);
+    const { template } = await assertFoodCategory(key);
+    if (key !== plan.foodCategory) {
       const [used] = await db.select({ id: orders.id }).from(orders).where(eq(orders.planId, plan.id)).limit(1);
       if (used) throw new ValidationError("This plan has orders, so its food category cannot change");
     }
-    return super.update(id, { ...patch, planType: template });
+    return super.update(id, { ...rest, planType: template });
   }
 }
 
@@ -84,10 +87,7 @@ class DeliveryFrequencyService extends CatalogService<typeof deliveryFrequencies
     return super.create(values);
   }
   async update(id: string, patch: Record<string, unknown>) {
-    if (patch.foodCategory !== undefined) {
-      const stored = ((await this.read(id)) as { foodCategory: string }).foodCategory;
-      await assertFoodCategory(String(patch.foodCategory), stored);
-    }
+    if (patch.foodCategory !== undefined) await assertFoodCategory(String(patch.foodCategory));
     return super.update(id, patch);
   }
 }
@@ -319,7 +319,20 @@ class DiscountService extends SoftDeleteService<typeof discounts> {
 }
 
 export const planService = new PlanService(new UpdatableRepository(db, plans, plans.publicId, plans.id), RESOURCES.plans.schema);
-export const foodCategoryService = new CatalogService(new UpdatableRepository(db, foodCategories, foodCategories.publicId, foodCategories.id), RESOURCES["food-categories"].schema);
+// A category's key and template are fixed once created: plans, weeks and coupons point at the key, and plans.plan_type copies the template.
+class FoodCategoryService extends CatalogService<typeof foodCategories> {
+  async update(id: string, patch: Record<string, unknown>) {
+    if (patch.key !== undefined || patch.template !== undefined) {
+      const row = (await this.read(id)) as { key: string; template: string };
+      if ((patch.key !== undefined && patch.key !== row.key) || (patch.template !== undefined && patch.template !== row.template)) {
+        throw new ValidationError("A food category's key and template cannot change");
+      }
+    }
+    return super.update(id, patch);
+  }
+}
+
+export const foodCategoryService = new FoodCategoryService(new UpdatableRepository(db, foodCategories, foodCategories.publicId, foodCategories.id), RESOURCES["food-categories"].schema);
 export const mealSizeService = new MealSizeService(new UpdatableRepository(db, mealSizes, mealSizes.publicId, mealSizes.id));
 // The form picks the dish plan by publicId; the row stores plans.id.
 class AddonService extends SoftDeleteService<typeof addons> {

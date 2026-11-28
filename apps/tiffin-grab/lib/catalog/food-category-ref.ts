@@ -13,11 +13,18 @@ export async function invalidateFoodCategories(): Promise<void> {
   await refCache.evictAll();
 }
 
+// The two built-ins read as active even before the backfill has inserted their rows, so a deploy never hides every plan.
+const BUILT_INS: FoodCategoryRef[] = [
+  { key: "tiffin", name: "Indian", template: "tiffin", active: true },
+  { key: "healthy", name: "Health", template: "healthy", active: true },
+];
+
 async function loadRef(): Promise<FoodCategoryRef[]> {
-  return db
+  const rows = await db
     .select({ key: foodCategories.key, name: foodCategories.name, template: foodCategories.template, active: foodCategories.active })
     .from(foodCategories)
     .orderBy(foodCategories.sortOrder, foodCategories.id);
+  return [...rows, ...BUILT_INS.filter((b) => !rows.some((r) => r.key === b.key))];
 }
 
 /** `fresh`: write validation reads the DB, never another isolate's copy. */
@@ -30,9 +37,9 @@ export async function templateFor(key: string): Promise<PlanType> {
   return (await foodCategoryRef()).find((c) => c.key === key)?.template ?? "tiffin";
 }
 
-/** The key must name an active food category, or the already-stored one on an edit that keeps it. */
-export async function assertFoodCategory(key: string, stored?: string) {
+/** A write may name any known category, inactive included (staff set up before going live); unknown keys are rejected. */
+export async function assertFoodCategory(key: string) {
   const ref = (await foodCategoryRef({ fresh: true })).find((c) => c.key === key);
-  if (!ref || (!ref.active && key !== stored)) throw new ValidationError("Pick an active food category");
+  if (!ref) throw new ValidationError("Pick a food category");
   return ref;
 }

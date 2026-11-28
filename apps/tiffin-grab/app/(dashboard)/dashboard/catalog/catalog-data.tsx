@@ -95,7 +95,7 @@ export async function CatalogData({ resource, searchParams }: { resource: string
     } else if (f.optionsSource === "weekdays") {
       dynamicOptions[f.key] = WEEK_DAYS.map((d) => ({ value: d, label: WEEKDAY_LABELS[d] }));
     } else if (f.optionsSource === "food-categories") {
-      dynamicOptions[f.key] = foodCategoryRows.filter((c) => c.active).map((c) => ({ value: c.key, label: c.name }));
+      dynamicOptions[f.key] = foodCategoryRows.map((c) => ({ value: c.key, label: c.active ? c.name : `${c.name} (off)` }));
     } else if (f.optionsSource === "plans") {
       dynamicOptions[f.key] = planRows.map((p) => ({ value: p.publicId, label: p.name }));
     } else if (f.optionsSource === "discount-targets" && targetRows) {

@@ -131,9 +131,9 @@ async function fetchCatalogSnapshot(orgId?: string | null): Promise<CatalogSnaps
     return targetPublicId === undefined ? [] : [{ key: d.key, name: d.name, kind: d.kind, targetPublicId, percent: Number(d.percent) }];
   });
   const activeFoodCategories = foodCategoryRows.filter((c) => c.active);
-  // A plan shows only when its category and the plan are both active.
-  const liveCategoryKeys = new Set(activeFoodCategories.map((c) => c.key));
-  const planRows = allPlanRows.filter((p) => liveCategoryKeys.has(p.foodCategory));
+  // A plan hides only when its category is known and off; an unknown key reads as live.
+  const offKeys = new Set(foodCategoryRows.filter((c) => !c.active).map((c) => c.key));
+  const planRows = allPlanRows.filter((p) => !offKeys.has(p.foodCategory));
   const livePlanIds = new Set(planRows.map((p) => p.id));
   const mealRows = allMealRows.filter((m) => livePlanIds.has(m.planId));
   const slotsByCategory = await Promise.all(activeFoodCategories.map((c) => dishCategoriesService.forFoodCategory(c.key)));
