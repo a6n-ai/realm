@@ -1,6 +1,6 @@
 import { requireCustomerIdOrRedirect } from "@/lib/account/customer";
 import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
-import { myRenewalWindow, mySubscriptionsSummary } from "@/lib/deliveries/customer-deliveries.service";
+import { myRenewalWindows, mySubscriptionsSummary } from "@/lib/deliveries/customer-deliveries.service";
 import { loadBuilderInputs, withFirstStart } from "@/lib/wizard/builder-inputs";
 import { PageShell } from "@/components/ds";
 import { RenewCheckout } from "./quick-renew-client";
@@ -24,7 +24,7 @@ export default async function RenewPlanPage({ searchParams }: { searchParams: Pr
   if (unpaid) return <PageShell><UnpaidRenewalNotice payPublicId={unpaid.payPublicId} /></PageShell>;
   const data = quoteParams || full ? null : await loadQuickRenewForCustomer(userId, orgId);
   if (data && renewPageMode({ quoteParams, full, data }) === "quick") {
-    const checkout = await loadCheckoutProps(orgId, data.catalog.plans.find((p) => p.key === data.initial.planKey)?.foodCategory);
+    const checkout = await loadCheckoutProps(orgId);
     if (!checkout) return <CheckoutUnavailable />;
     return (
       <PageShell>
@@ -46,11 +46,11 @@ export default async function RenewPlanPage({ searchParams }: { searchParams: Pr
   const quoted = selectionsFromQuote(client, params);
   const base = quoted ?? prior;
   const foodCategory = client.plans.find((p) => p.key === base.planKey)?.foodCategory;
-  const [{ earliestStart: earliestStartDate, lastTiffin }, checkout] = await Promise.all([
-    myRenewalWindow(userId, foodCategory ?? "tiffin"),
-    loadCheckoutProps(orgId, foodCategory),
+  const [renewalWindows, checkout] = await Promise.all([
+    myRenewalWindows(userId, client.plans.map((p) => p.foodCategory)),
+    loadCheckoutProps(orgId),
   ]);
-  const initial = withFirstStart(client, base, today, earliestStartDate, holidayDates);
+  const initial = withFirstStart(client, base, today, foodCategory ? renewalWindows[foodCategory]?.earliestStart ?? null : null, holidayDates);
   const live = subs.filter((s) => inOrderStatuses(LIVE, s.status));
   const currentRow =
     live.find((s) => s.status === "active") ??
@@ -81,8 +81,7 @@ export default async function RenewPlanPage({ searchParams }: { searchParams: Pr
           // Promo links carry only ?c=CODE (lib/landing/promos.ts subscribeHref); without this the code was lost at sign-in.
           promoCodes={quoted ? [] : quoteCodes(params)}
           currentPlan={current}
-          minStartDate={earliestStartDate}
-          lastTiffin={lastTiffin}
+          renewalWindows={renewalWindows}
           holidayDates={holidayDates}
           popular={popular}
           existingStartDates={live.map((s) => s.startDate).filter(Boolean)}

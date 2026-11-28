@@ -49,6 +49,7 @@ export function StepDuration({
   const tomorrow = trial ? earliestTrialIso(today, trial.weekdays) : addDaysIso(utcIso(today), 1);
   const closed = useMemo(() => new Set(holidayDates), [holidayDates]);
   const { minDate, earliest } = startWindow(tomorrow, minStartDate, allowed, closed);
+  const categoryName = catalog.foodCategories?.length ? catalog.foodCategories.find((c) => c.key === catalog.plans.find((p) => p.key === selections.planKey)?.foodCategory)?.name : undefined;
   const overlapBound = minStartDate != null && minDate === minStartDate;
   // The day the customer reads as "my plan ends": the real last tiffin when known.
   const runsThrough = lastTiffin ?? (minStartDate ? addDaysIso(minStartDate, -1) : null);
@@ -93,7 +94,7 @@ export function StepDuration({
         set({ startDate: "" });
         setStartDateError(
           overlapBound
-            ? `Current plan ends ${formatDateOnly(runsThrough!, { mode: "short" })}. Pick a later date`
+            ? `Current ${categoryName ? `${categoryName} ` : ""}plan ends ${formatDateOnly(runsThrough!, { mode: "short" })}. Pick a later date`
             : `Earliest available start date is ${minDate}`,
         );
         return;
@@ -122,7 +123,7 @@ export function StepDuration({
     <div className="space-y-6">
       {currentPlan && overlapBound ? (
         <CurrentPlanHint>
-          Current plan ends <strong>{formatDateOnly(runsThrough!, { mode: "short" })}</strong>.
+          Current {categoryName ? <>{categoryName} </> : null}plan ends <strong>{formatDateOnly(runsThrough!, { mode: "short" })}</strong>.
           {selections.startDate !== earliest ? (
             <>
               {" "}

@@ -51,7 +51,7 @@ export async function loadOrderWeek(userId: bigint, sub: Subscription, weekParam
   const firstWeek = weekStartOn(window.first, sunday);
   const lastWeek = weekStartOn(window.last, sunday);
   const all = await myAgendaDots(userId, addDaysIso(firstWeek, -3), addDaysIso(lastWeek, 13));
-  const { agenda, otherPlanDays } = splitAgenda(all, sub.publicId, window.first);
+  const { agenda, otherPlanDays } = splitAgenda(all, sub.publicId, window.first, sub.foodCategory);
   const requested = parseWeekParam(weekParam, sunday) ?? defaultWeek(today, window.first, sunday);
   const weekStart = requested < firstWeek ? firstWeek : requested > lastWeek ? lastWeek : requested;
   const from = addDaysIso(weekStart, -3);

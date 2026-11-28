@@ -206,6 +206,7 @@ export type AgendaDay = {
   /** Name of the holiday that closed this day. */
   holiday?: string | null;
   orderId: string;
+  foodCategory: string;
   status: "scheduled" | "paused" | "skipped" | "cancelled";
   cutoffAt: number;
   deliveryDate: string;
@@ -231,9 +232,10 @@ const closedHolidayName = sql<string | null>`case when ${deliveries.status} <> '
  */
 export async function myAgendaDots(userId: bigint, from: string, until: string): Promise<Record<string, AgendaDay[]>> {
   const rows = await db
-    .select({ d: deliveries, orderId: orders.publicId, holidayName: closedHolidayName })
+    .select({ d: deliveries, orderId: orders.publicId, foodCategory: plans.foodCategory, holidayName: closedHolidayName })
     .from(deliveries)
     .innerJoin(orders, eq(deliveries.orderId, orders.id))
+    .innerJoin(plans, eq(orders.planId, plans.id))
     .leftJoin(holidays, eq(holidays.id, deliveries.holidayId))
     .where(and(eq(orders.userId, userId), inArray(deliveries.status, [...VISIBLE]), gte(deliveries.deliveryDate, from), lte(deliveries.deliveryDate, until)))
     .orderBy(asc(deliveries.deliveryDate));
@@ -250,12 +252,12 @@ export async function myAgendaDots(userId: bigint, from: string, until: string):
     const set = movedDatesByTarget.get(key) ?? movedDatesByTarget.set(key, new Set()).get(key)!;
     for (const date of coveredDates(d)) set.add(date);
   }
-  for (const { d, orderId, holidayName } of rows) {
+  for (const { d, orderId, foodCategory, holidayName } of rows) {
     // A day a holiday closed keeps its own dot whatever happened to its tiffins (paused with added
     // days, or held and moved after the fact). No truck: nothing arrives that day.
     if (holidayName) {
       for (const date of new Set([d.deliveryDate, ...coveredDates(d)])) {
-        (out[date] ??= []).push({ orderId, status: d.status as AgendaDay["status"], cutoffAt: Number(d.cutoffAt), deliveryDate: d.deliveryDate, truck: false, units: 0, covers: coveredDates(d), optimoCompletionStatus: null, deliveryId: d.publicId, holiday: holidayName });
+        (out[date] ??= []).push({ orderId, foodCategory, status: d.status as AgendaDay["status"], cutoffAt: Number(d.cutoffAt), deliveryDate: d.deliveryDate, truck: false, units: 0, covers: coveredDates(d), optimoCompletionStatus: null, deliveryId: d.publicId, holiday: holidayName });
       }
       continue;
     }
@@ -263,13 +265,13 @@ export async function myAgendaDots(userId: bigint, from: string, until: string):
     const covers = coveredDates(d);
     const moved = movedDatesByTarget.get(d.id.toString());
     for (const date of covers) {
-      (out[date] ??= []).push({ orderId, status: d.status as AgendaDay["status"], cutoffAt: Number(d.cutoffAt), deliveryDate: d.deliveryDate, truck: date === d.deliveryDate, units: d.tiffinUnits, covers, moved: moved?.has(date), optimoCompletionStatus: d.optimoCompletionStatus, deliveryId: d.publicId, lapsedPause: isLapsedPause(d, lapsed.get(d.orderId)) });
+      (out[date] ??= []).push({ orderId, foodCategory, status: d.status as AgendaDay["status"], cutoffAt: Number(d.cutoffAt), deliveryDate: d.deliveryDate, truck: date === d.deliveryDate, units: d.tiffinUnits, covers, moved: moved?.has(date), optimoCompletionStatus: d.optimoCompletionStatus, deliveryId: d.publicId, lapsedPause: isLapsedPause(d, lapsed.get(d.orderId)) });
     }
     // A doubled day (moved tiffin landed on an eating day) keeps ONE dot: both tiffins share the trip's
     // status, and a second "Moved" dot read as if the day moved away. The day panel's "In from" pill says where it came from.
     // The eat dates stayed put and the truck moved: mark the arrival day, or that Friday looks empty.
     if (d.status === "scheduled" && !covers.includes(d.deliveryDate)) {
-      (out[d.deliveryDate] ??= []).push({ orderId, status: "scheduled", cutoffAt: Number(d.cutoffAt), deliveryDate: d.deliveryDate, truck: true, units: d.tiffinUnits, covers, optimoCompletionStatus: d.optimoCompletionStatus, deliveryId: d.publicId });
+      (out[d.deliveryDate] ??= []).push({ orderId, foodCategory, status: "scheduled", cutoffAt: Number(d.cutoffAt), deliveryDate: d.deliveryDate, truck: true, units: d.tiffinUnits, covers, optimoCompletionStatus: d.optimoCompletionStatus, deliveryId: d.publicId });
     }
   }
   // A moved tiffin eats on its new day now; its old day keeps a "moved" dot unless another tiffin still eats there.
@@ -284,7 +286,7 @@ export async function myAgendaDots(userId: bigint, from: string, until: string):
     if (mine.length && mine.every((x) => x.truck && !x.covers.includes(m.from!))) { for (const x of mine) x.moved = true; continue; }
     if (mine.length) continue;
     const t = byId.get(m.toId)?.d ?? src.d;
-    out[m.from] = [{ orderId: src.orderId, status: t.status as AgendaDay["status"], cutoffAt: Number(t.cutoffAt), deliveryDate: t.deliveryDate, truck: false, units: t.tiffinUnits, covers: coveredDates(t), moved: true, optimoCompletionStatus: t.optimoCompletionStatus, deliveryId: t.publicId }];
+    out[m.from] = [{ orderId: src.orderId, foodCategory: src.foodCategory, status: t.status as AgendaDay["status"], cutoffAt: Number(t.cutoffAt), deliveryDate: t.deliveryDate, truck: false, units: t.tiffinUnits, covers: coveredDates(t), moved: true, optimoCompletionStatus: t.optimoCompletionStatus, deliveryId: t.publicId }];
   }
   return out;
 }
@@ -439,6 +441,15 @@ export async function myRenewalWindow(userId: bigint, foodCategory: string): Pro
   return { earliestStart, lastTiffin };
 }
 
+export type RenewalWindow = { earliestStart: string | null; lastTiffin: string | null };
+
+/** `myRenewalWindow` for each food category: a plan of one category never waits on another's. */
+export async function myRenewalWindows(userId: bigint, categories: readonly string[]): Promise<Record<string, RenewalWindow>> {
+  const keys = [...new Set(categories)];
+  const wins = await Promise.all(keys.map((c) => myRenewalWindow(userId, c)));
+  return Object.fromEntries(keys.map((c, i) => [c, wins[i]!]));
+}
+
 /** Original delivery id -> the day its tiffin moved to: the picked eat day for a single-day make-up, the make-up's date otherwise, or the first day a holiday added for it. */
 export async function makeupSourceIdsForOrder(orderPublicId: string): Promise<Map<string, string>> {
   const order = await orderRefByPublicId(orderPublicId);
@@ -562,6 +573,7 @@ export async function myEndedPlan(userId: bigint): Promise<EndedPlan | null> {
 export type SubSummary = {
   publicId: string;
   planName: string;
+  foodCategory: string;
   mealSizeName: string;
   daysPerWeek: number;
   status: string;
@@ -579,6 +591,7 @@ export async function mySubscriptionsSummary(userId: bigint): Promise<SubSummary
       id: orders.id,
       publicId: orders.publicId,
       planName: plans.name,
+      foodCategory: plans.foodCategory,
       mealSizeName: mealSizes.name,
       daysPerWeek: deliveryFrequencies.daysPerWeek,
       status: orders.status,
@@ -598,6 +611,7 @@ export async function mySubscriptionsSummary(userId: bigint): Promise<SubSummary
     .map((r) => ({
       publicId: r.publicId,
       planName: r.planName,
+      foodCategory: r.foodCategory,
       mealSizeName: r.mealSizeName,
       daysPerWeek: r.daysPerWeek,
       status: orderDisplayStatus(r.status, payByOrder.get(r.id) ?? []),

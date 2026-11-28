@@ -47,8 +47,8 @@ import { emailSchema, phoneSchema } from "@foundry/commons";
 import { asWizardOrigin, originHref, parsePlanSteps, wizardSession } from "@/lib/wizard/session";
 import { firstBlockedStep, mealNote, pickedAddons, reconcileSelections, type WizardOrigin, type WizardSelections } from "@/lib/wizard/selections";
 
-function isPlanRenewalCheckout(lastTiffin: string | null): boolean {
-  return Boolean(lastTiffin) || wizardSession.origin() === "renew";
+function isPlanRenewalCheckout(): boolean {
+  return wizardSession.origin() === "renew";
 }
 import { OrderSummary, startLabel } from "@/components/checkout/order-summary";
 import { SubscribeChrome } from "@/components/wizard/subscribe-chrome";
@@ -191,7 +191,7 @@ export function Checkout({
   addressDropOffs = {},
   suggestedCoupons = [],
   referralGift = null,
-  lastTiffin = null,
+  lastTiffinByCategory = {},
   cardContext = null,
   plan,
   handoff,
@@ -211,8 +211,8 @@ export function Checkout({
   suggestedCoupons?: AvailableCoupon[];
   /** A referred customer's friend reward, still to come: shown beside the coupons so it never looks lost. */
   referralGift?: { from: string | null; figure: string } | null;
-  /** Last tiffin of the customer's running plan(s), so a later start date explains itself. */
-  lastTiffin?: string | null;
+  /** Last tiffin of the customer's running plan(s) per food category, so a later start date explains itself. */
+  lastTiffinByCategory?: Record<string, string | null>;
   /** Stripe card context for the Pay step; null when Stripe isn't set up. */
   cardContext?: CardCheckoutContext | null;
 }) {
@@ -756,7 +756,7 @@ export function Checkout({
           contact,
           addressPublicId,
           renewal: lockContact,
-          planRenewal: isPlanRenewalCheckout(lastTiffin),
+          planRenewal: isPlanRenewalCheckout(),
           couponCodes: appliedCodes,
           coins: appliedCoins || undefined,
           paymentMethodId: paymentMethods.length > 0 ? paymentMethodId : null,
@@ -814,7 +814,7 @@ export function Checkout({
         contact,
         addressPublicId,
         renewal: lockContact,
-        planRenewal: isPlanRenewalCheckout(lastTiffin),
+        planRenewal: isPlanRenewalCheckout(),
         couponCodes: appliedCodes,
         coins: appliedCoins || undefined,
         paymentMethodId: "stripe",
@@ -945,6 +945,7 @@ export function Checkout({
   // A trial stores its picked days in eatingDays too; that isn't a weekly rate.
   const perWeek = selections.trialDays == null ? (selections.eatingDays?.length ?? 0) : 0;
   const start = startLabel(selections.startDate);
+  const lastTiffin = lastTiffinByCategory[catalog?.plans.find((p) => p.key === selections.planKey)?.foodCategory ?? ""] ?? null;
   const startNote = start && lastTiffin && selections.startDate > lastTiffin
     ? `Current plan ends ${startLabel(lastTiffin)}.`
     : null;

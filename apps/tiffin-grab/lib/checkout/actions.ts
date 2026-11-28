@@ -12,6 +12,8 @@ import { assertOnePerson, createOrder, type CreateOrderInput } from "@/lib/order
 import { usersService } from "@/lib/services/users.service";
 import { sendAccountSetupEmail } from "@/lib/services/customers.service";
 import { loadCatalogSnapshot } from "@/lib/catalog/load";
+import { db } from "@/db/client";
+import { lastRunningTiffinDate } from "@/lib/orders/order-window";
 import { findZone } from "@/lib/catalog/zone-match";
 import { parseCanadianPostalCode } from "@/lib/catalog/postal";
 import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
@@ -30,9 +32,9 @@ export type ConfirmInput = CreateOrderInput & {
   /** Turnstile token; checked only when the address is out of zone and the waitlist write runs. */
   captchaToken?: string | null;
   /**
-   * True when this checkout continues an existing subscription (wizard origin
-   * "renew" or quick-renew). Distinct from `renewal`, which only locks identity.
-   * Meta Purchase CAPI skips these until product asks otherwise.
+   * True when the wizard origin is "renew" or quick-renew. Distinct from `renewal`,
+   * which only locks identity. A running plan in the picked plan's food category also
+   * makes it a renewal; the server works that out itself. Meta Purchase CAPI skips both.
    */
   planRenewal?: boolean;
 };
@@ -240,7 +242,7 @@ async function placeSubscription(rawInput: ConfirmInput): Promise<ConfirmResult>
   // Enforced here, not only on the client (its check is optional): an out-of-zone checkout never
   // creates an order or takes payment; it is captured as a waitlist inquiry instead.
   const orgId = await resolveRequestOrg();
-  const { zones } = await loadCatalogSnapshot(orgId);
+  const { zones, plans } = await loadCatalogSnapshot(orgId);
   const address = [input.contact.addressLine, input.contact.city, input.contact.postalCode].filter(Boolean).join(", ");
   if ((await findZone(zones, { postalCode: input.contact.postalCode, address }, orgId)) == null) {
     // Captcha off (no keys) means no token is ever issued, so the token is only demanded when it can be checked.
@@ -259,6 +261,11 @@ async function placeSubscription(rawInput: ConfirmInput): Promise<ConfirmResult>
   const session = await getSession();
   // session.user.id is the public_id; createOrder resolves it to the internal bigint.
   const userId = session?.user?.id ?? null;
+  // The plan the customer actually picked decides the renewal: a running plan of ANOTHER food
+  // category is a new purchase (it may overlap), so the client's flag cannot speak for it.
+  const ownerId = userId ? await currentUserId() : null;
+  const category = plans?.find((p) => p.key === input.planKey)?.foodCategory;
+  const renewsRunningPlan = ownerId != null && category != null && (await lastRunningTiffinDate(db, ownerId, category)) != null;
 
   // The client never sends lat/lng at all — a client could assert any
   // coordinate regardless of the typed address. This is the public checkout
@@ -296,7 +303,7 @@ async function placeSubscription(rawInput: ConfirmInput): Promise<ConfirmResult>
       ownerUserId: userId,
       orgId,
       metaAttribution,
-      metaPurchaseEligible: !planRenewal,
+      metaPurchaseEligible: !(planRenewal || renewsRunningPlan),
     },
   );
   await maybeSendAccountSetup(input.contact.email);

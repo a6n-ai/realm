@@ -27,6 +27,7 @@ import { SubscribeChrome } from "./subscribe-chrome";
 import { CHECKOUT_STEPS, Progress } from "./progress";
 import { anySameIsoWeek } from "./same-iso-week";
 import type { CurrentPlanSummary } from "./current-plan-hint";
+import type { RenewalWindow } from "@/lib/deliveries/customer-deliveries.service";
 import { Checkout } from "@/components/checkout/checkout";
 import { trackMeta } from "@foundry/meta-pixel/client";
 import { gtagEvent } from "@foundry/google-analytics/client";
@@ -49,6 +50,7 @@ export function Wizard({
   initial = initialSelections,
   minStartDate = null,
   lastTiffin = null,
+  renewalWindows,
   exitHref,
   trial = null,
   holidayDates = [],
@@ -82,6 +84,8 @@ export function Wizard({
   minStartDate?: string | null;
   /** Last tiffin of the customer's running plan(s): why the start date is not tomorrow. */
   lastTiffin?: string | null;
+  /** Start bound and last tiffin per food category; the picked plan's category chooses (beats `minStartDate`/`lastTiffin`). */
+  renewalWindows?: Record<string, RenewalWindow>;
   exitHref?: string;
   /** Declared closed days; the start date cannot be one. */
   holidayDates?: string[];
@@ -108,6 +112,10 @@ export function Wizard({
     const first = s.planKey == null ? catalog.plans[0] : undefined;
     return first ? reconcileSelections(catalog, { ...s, planKey: first.key, mealSlots: first.offeredSlots ?? [] }) : s;
   });
+  const pickedCategory = catalog.plans.find((p) => p.key === selections.planKey)?.foodCategory;
+  const pickedWindow = renewalWindows && pickedCategory ? renewalWindows[pickedCategory] ?? { earliestStart: null, lastTiffin: null } : null;
+  const startBound = pickedWindow ? pickedWindow.earliestStart : minStartDate;
+  const lastRunning = pickedWindow ? pickedWindow.lastTiffin : lastTiffin;
   const [result, setResult] = useState<PricingResult | null>(null);
   // First-order codes the signed-out price includes: checkout re-tries them signed in and says why if one drops.
   const [newOnlyCodes, setNewOnlyCodes] = useState<string[]>([]);
@@ -332,10 +340,10 @@ export function Wizard({
               set={set}
               result={result}
               sameWeekConflict={sameWeekConflict}
-              currentPlan={currentPlan}
-              minStartDate={minStartDate}
+              currentPlan={pickedWindow && !pickedWindow.earliestStart ? null : currentPlan}
+              minStartDate={startBound}
               holidayDates={holidayDates}
-              lastTiffin={lastTiffin}
+              lastTiffin={lastRunning}
               trial={trialSelected && trial ? { ...trial, weekdays: trialSendDays(trial.weekdays, servesWeekends(catalog, selections), mealAllowedDays(catalog, selections)) } : null}
             />
           )}

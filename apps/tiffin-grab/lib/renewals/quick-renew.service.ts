@@ -134,6 +134,9 @@ export async function loadQuickRenewForCustomer(userId: bigint, orgId: string | 
 
 type UnpaidRenewal = { publicId: string; deploymentId: string; payPublicId: string | null };
 
+/** The source plan's own food category: an unpaid plan of another category is not its renewal. */
+const sameCategoryAs = (planId: SQL | bigint) => sql`exists (select 1 from ${plans} as np, ${plans} as sp where np.id = ${orders.planId} and sp.id = ${planId} and np.food_category = sp.food_category)`;
+
 async function queryUnpaidRenewal(userId: bigint, extra: (SQL | undefined)[]): Promise<UnpaidRenewal | null> {
   const [row] = await db
     .select({
@@ -151,12 +154,13 @@ async function queryUnpaidRenewal(userId: bigint, extra: (SQL | undefined)[]): P
  * Staff: a later order of the source order's customer, in the source order's own organization, that is not a running
  * plan yet (unpaid or waitlisted). The order page links to it so staff do not stack a duplicate.
  */
-export async function findUnpaidRenewal(order: { userId: bigint | null; organizationId: string | null; publicId?: string; startDate?: string }): Promise<UnpaidRenewal | null> {
+export async function findUnpaidRenewal(order: { userId: bigint | null; organizationId: string | null; planId?: bigint; publicId?: string; startDate?: string }): Promise<UnpaidRenewal | null> {
   if (order.userId == null) return null;
   return queryUnpaidRenewal(order.userId, [
     order.organizationId == null ? isNull(orders.organizationId) : eq(orders.organizationId, order.organizationId),
     order.publicId ? ne(orders.publicId, order.publicId) : undefined,
     order.startDate ? gt(orders.startDate, order.startDate) : undefined,
+    order.planId != null ? sameCategoryAs(order.planId) : undefined,
   ]);
 }
 

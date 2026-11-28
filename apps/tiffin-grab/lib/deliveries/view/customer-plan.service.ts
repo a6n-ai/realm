@@ -69,7 +69,7 @@ export async function loadCustomerDeliveries(userId: bigint, query: CustomerDeli
   const firstWeek = weekStartOn(win && win.first > today ? win.first : today, sunday);
   const lastWeek = weekStartOn(win && win.last > today ? win.last : today, sunday);
   const all = await myAgendaDots(userId, firstWeek, addDaysIso(lastWeek, 13));
-  const { agenda, otherPlanDays } = splitAgenda(all, sub.publicId, win?.first);
+  const { agenda, otherPlanDays } = splitAgenda(all, sub.publicId, win?.first, sub.foodCategory);
 
   const tripWeek = tripParam && ISO.test(tripParam) ? weekStartOn(tripParam, sunday) : null;
   const requested = parseWeekParam(weekParam, sunday) ?? tripWeek ?? defaultWeek(today, win?.first, sunday);

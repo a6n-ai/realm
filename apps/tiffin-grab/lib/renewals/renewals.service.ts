@@ -108,7 +108,7 @@ export const renewalSelect = {
   lastTiffin: sql<string>`${lastTiffinSql}`,
   planTotal: orders.total,
   trial: sql<boolean>`${orders.trialLength} is not null`,
-  priorPlans: sql<number>`(select cast(count(*) as int) from ${orders} as prior where prior.user_id = ${orders.userId} and prior.id <> ${orders.id} and prior.trial_length is null and prior.status in ('active', 'paused', 'completed') and prior.start_date < ${orders.startDate})`,
+  priorPlans: sql<number>`(select cast(count(*) as int) from ${orders} as prior where prior.user_id = ${orders.userId} and prior.id <> ${orders.id} and prior.trial_length is null and prior.status in ('active', 'paused', 'completed') and prior.start_date < ${orders.startDate} and exists (select 1 from ${plans} as pp, ${plans} as cp where pp.id = prior.plan_id and cp.id = ${orders.planId} and pp.food_category = cp.food_category))`,
   holds: sql<number>`(select cast(count(*) as int) from ${deliveries} as d where d.order_id = ${orders.id} and d.status in ('skipped', 'paused'))`,
   openTickets: sql<number>`(select cast(count(*) as int) from ${tickets} as t where t.raised_by = ${orders.userId} and t.status not in ('resolved', 'closed'))`,
 };

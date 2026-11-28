@@ -2,7 +2,7 @@ import { WEEK_DAYS, type DayOfWeek } from "@/lib/deliveries/schedule/delivery-da
 import { addDaysIso, isoToUtcDate, mondayIndex, mondayOfIso } from "@foundry/commons/util/dates";
 import { deliveryTripState, type DeliveryStatus } from "@/lib/deliveries/status";
 
-export type AgendaDot = { orderId: string; status: "scheduled" | "paused" | "skipped" | "cancelled"; cutoffAt: number; deliveryDate: string; truck: boolean; units: number; covers: string[]; moved?: boolean; holiday?: string | null; optimoCompletionStatus?: string | null; deliveryId?: string; /** A hold that began as a pause: still drawn as Paused. */ lapsedPause?: boolean };
+export type AgendaDot = { orderId: string; foodCategory?: string; status: "scheduled" | "paused" | "skipped" | "cancelled"; cutoffAt: number; deliveryDate: string; truck: boolean; units: number; covers: string[]; moved?: boolean; holiday?: string | null; optimoCompletionStatus?: string | null; deliveryId?: string; /** A hold that began as a pause: still drawn as Paused. */ lapsedPause?: boolean };
 export type Agenda = Record<string, AgendaDot[]>;
 
 export const weekDays = (monday: string) => Array.from({ length: 7 }, (_, i) => addDaysIso(monday, i));
@@ -25,18 +25,19 @@ export function defaultWeek(today: string, planFirst: string | null | undefined,
 }
 
 /**
- * This plan's dots, plus the delivery days another of the customer's live plans already has. Move greys
- * those out: plans never overlap, so a tiffin moved there would double up with the renewal.
+ * This plan's dots, plus the delivery days another of the customer's live plans of the SAME food category
+ * already has. Move greys those out: same-category plans never overlap, so a tiffin moved there would double up
+ * with the renewal. Plans of another category may overlap, so their days stay open.
  * Value: "renewal" when that plan delivers after this one starts, else "earlier plan".
  */
-export function splitAgenda(all: Agenda, orderId: string, startDate?: string): { agenda: Agenda; otherPlanDays: Record<string, string> } {
+export function splitAgenda(all: Agenda, orderId: string, startDate?: string, foodCategory?: string): { agenda: Agenda; otherPlanDays: Record<string, string> } {
   const agenda: Agenda = {};
   const otherPlanDays: Record<string, string> = {};
   for (const [date, ds] of Object.entries(all)) {
     const mine = ds.filter((d) => d.orderId === orderId);
     if (mine.length) agenda[date] = mine;
     for (const d of ds) {
-      if (d.orderId === orderId || !d.truck || d.moved || d.holiday || (d.status !== "scheduled" && d.status !== "paused")) continue;
+      if (d.orderId === orderId || (foodCategory && d.foodCategory && d.foodCategory !== foodCategory) || !d.truck || d.moved || d.holiday || (d.status !== "scheduled" && d.status !== "paused")) continue;
       otherPlanDays[d.deliveryDate] = !startDate || d.deliveryDate > startDate ? "renewal" : "earlier plan";
     }
   }

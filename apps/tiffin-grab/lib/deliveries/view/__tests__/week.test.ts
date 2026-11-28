@@ -40,6 +40,13 @@ describe("splitAgenda", () => {
     // A held day or a moved-away date is not a delivery; only the truck day counts.
     expect(otherPlanDays).toEqual({ "2026-10-22": "renewal" });
   });
+  it("ignores another food category's days", () => {
+    const { otherPlanDays } = splitAgenda({
+      "2026-10-22": [dot("jain", "2026-10-22", { foodCategory: "jain" })],
+      "2026-10-23": [dot("indian2", "2026-10-23", { foodCategory: "tiffin" })],
+    }, "indian", "2026-09-25", "tiffin");
+    expect(otherPlanDays).toEqual({ "2026-10-23": "renewal" });
+  });
   it("names a plan that delivers before this one starts the earlier plan", () => {
     expect(splitAgenda({ "2026-10-19": [dot("old", "2026-10-19")] }, "new", "2026-10-22").otherPlanDays).toEqual({ "2026-10-19": "earlier plan" });
   });

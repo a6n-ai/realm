@@ -10,7 +10,7 @@ import { dropOffsFor } from "@/lib/deliveries/address-drop-off.service";
 import { couponsService } from "@/lib/coupons/coupons.service";
 import { cardCheckoutContext } from "@/lib/payments/card-checkout-context";
 import { resolveProvince } from "@/lib/tax/canada";
-import { myRenewalWindow } from "@/lib/deliveries/customer-deliveries.service";
+import { myRenewalWindows } from "@/lib/deliveries/customer-deliveries.service";
 import { pendingFriendGift } from "@/lib/referrals/referrals.service";
 import { loadReferralOffer } from "@/lib/referrals/offer";
 import type { Checkout } from "@/components/checkout/checkout";
@@ -21,24 +21,26 @@ import { isProduction } from "@/lib/runtime/env";
 export type CheckoutProps = Omit<ComponentProps<typeof Checkout>, "plan" | "closeHref">;
 
 /** Everything Checkout needs for a signed-in customer; null when prod has no payment rail enabled (checkout can't take an order). */
-export async function loadCheckoutProps(orgId: string | null, foodCategory = "tiffin"): Promise<CheckoutProps | null> {
+export async function loadCheckoutProps(orgId: string | null): Promise<CheckoutProps | null> {
   const session = await getSession();
   const userId = await currentUserId();
   if (!session?.user || userId == null) throw new Error("loadCheckoutProps needs a signed-in customer");
   const sessionUserId = session.user.id;
   // Pre-fill from the account. Name and email come back read-only and are re-taken from the
   // session server-side; phone and address are editable for this order only.
-  const [{ defaultCountry }, snapshot, contact, savedAddresses, coupons, { lastTiffin }, pendingGift, offer] = await Promise.all([
+  const snapshotPromise = loadCatalogSnapshot(orgId);
+  const [{ defaultCountry }, snapshot, contact, savedAddresses, coupons, windows, pendingGift, offer] = await Promise.all([
     getAppSettings(),
-    loadCatalogSnapshot(orgId),
+    snapshotPromise,
     getContactOnFile(userId),
     addressService.list({ userId, orgId }),
     couponsService.listAvailable(userId),
-    myRenewalWindow(userId, foodCategory),
+    snapshotPromise.then((s) => myRenewalWindows(userId, s.plans.map((p) => p.foodCategory))),
     pendingFriendGift(userId).catch(() => null),
     loadReferralOffer(),
   ]);
   const referralGift = pendingGift && offer?.friend ? { from: pendingGift.from, figure: offer.friend.big } : null;
+  const lastTiffinByCategory = Object.fromEntries(Object.entries(windows).map(([c, w]) => [c, w.lastTiffin]));
   const catalog = toClientCatalog(snapshot);
   const prefill = contact ?? undefined;
   // Auto-apply coupons land on their own; only codes a customer must type are worth suggesting.
@@ -54,5 +56,5 @@ export async function loadCheckoutProps(orgId: string | null, foodCategory = "ti
   // Simulated payment is local-only; prod with no rail enabled can't take an order.
   if (isProduction() && (await checkoutPaymentMethods()).length === 0) return null;
 
-  return { defaultCountry, prefill, catalog, savedAddresses, addressDropOffs, suggestedCoupons, lastTiffin, cardContext, referralGift };
+  return { defaultCountry, prefill, catalog, savedAddresses, addressDropOffs, suggestedCoupons, lastTiffinByCategory, cardContext, referralGift };
 }

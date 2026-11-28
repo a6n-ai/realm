@@ -137,4 +137,10 @@ describe("wizard current-plan soft hints", () => {
     // establishes isn't a native control.
     expect(screen.getByRole("button", { name: /start date/i })).toBeInTheDocument();
   });
+
+  it("duration names the picked plan's category", () => {
+    const named = { ...catalog, foodCategories: [{ key: "tiffin", name: "Indian", template: "tiffin" as const }] };
+    render(<StepDuration catalog={named} selections={selections} set={vi.fn()} result={null} currentPlan={currentPlan} minStartDate="2099-01-15" lastTiffin="2099-01-13" />);
+    expect(screen.getByText(/Current Indian plan ends/i)).toBeInTheDocument();
+  });
 });

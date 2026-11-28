@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 
 const { db } = await import("@/db/client");
@@ -9,7 +9,8 @@ const { makeTripOrder, resetTrips } = await import("../../services/__tests__/tri
 const DEP = "SUB-OTHERPLAN01";
 const DEP2 = "SUB-OTHERPLAN02";
 const PFX = "totherpl";
-const reset = async () => { await resetTrips(DEP2, `${PFX}b`); await resetTrips(DEP, PFX); };
+// Both deployments' orders go before any user: the second plan is re-owned by the first plan's customer, so either order of deletes can hit the users FK.
+const reset = async () => { await resetTrips(DEP2, `${PFX}-none`); await resetTrips(DEP, PFX); };
 
 /** Two plans of one customer: `mine` (the one asking) and `other`, in the given status, same Mon/Wed/Fri trips. */
 async function twoPlans(otherStatus: "active" | "pending") {
@@ -21,7 +22,7 @@ async function twoPlans(otherStatus: "active" | "pending") {
 
 describe("otherPlanDays", () => {
   beforeEach(reset);
-  afterAll(reset);
+  afterEach(reset);
 
   it("a pending plan holds its trip days", async () => {
     const { mine, other } = await twoPlans("pending");
