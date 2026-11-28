@@ -8,7 +8,7 @@ import { ValidationError } from "@foundry/commons";
 import { createLogger } from "@foundry/commons/logger";
 import { and, asc, desc, eq, getTableColumns, gte, inArray, isNotNull, isNull, lte, not, or, sql } from "drizzle-orm";
 import { db } from "@/db/client";
-import { deliveries, orderActivities, orders, subscriptionPauses } from "@/db/schema";
+import { deliveries, deliveryFrequencies, orderActivities, orders, subscriptionPauses } from "@/db/schema";
 import { removeStopsBestEffort, restoreStopsBestEffort, type OptimoSyncedRow } from "../optimoroute/stops";
 import { applyHolidaysToOrder } from "./holiday-apply";
 import { assertDaysPauseAllowed, getPauseLimits, getPauseUsage } from "./pause-limits.service";
@@ -18,6 +18,7 @@ import { dateCounts } from "@/lib/deliveries/schedule/coverage";
 import type { Reader } from "./pause-state";
 import { CUSTOMER_PAUSED, isCustomerPaused, isLapsedPause, lapsePausedRows, lapsedPauseDates, pauseRows, releasePausedRows, retireLegacyPaused } from "./pause-state";
 import { lockOrder, withOrderLock } from "../orders/order-lock";
+import { PartialWeeklyDropError, isWeeklyOption } from "@/lib/schedule/weekly";
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -33,7 +34,8 @@ async function orderByPublicId(publicId: string) {
     status: orders.status,
     trialLength: orders.trialLength,
     publicId: orders.publicId,
-  }).from(orders).where(eq(orders.publicId, publicId)).limit(1);
+    weekdays: deliveryFrequencies.weekdays,
+  }).from(orders).innerJoin(deliveryFrequencies, eq(deliveryFrequencies.id, orders.frequencyId)).where(eq(orders.publicId, publicId)).limit(1);
   if (!order) throw new ValidationError("Order not found");
   return order;
 }
@@ -96,6 +98,7 @@ export async function pauseDays(orderPublicId: string, dates: string[], actorId:
     if (picked.size === 0) throw new ValidationError("Cutoff has passed for those days");
     // Every eating day of the trip picked: the whole truck stops. Some of them: only those tiffins leave.
     const whole = [...picked.values()].filter((p) => p.days.length === eats.get(p.row.id)!.size);
+    if (whole.length < picked.size && isWeeklyOption({ weekdays: order.weekdays })) throw new PartialWeeklyDropError();
     for (const p of picked.values()) {
       if (whole.includes(p)) continue;
       for (const eat of p.days) {

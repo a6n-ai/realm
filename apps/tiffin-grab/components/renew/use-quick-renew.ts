@@ -1,6 +1,6 @@
 import { GENERIC_CLIENT_ERROR } from "@foundry/commons/util/client-error";
 import { useMemo, useState } from "react";
-import { nextWeekday, parseIsoDateUtc, weekdayKey } from "@foundry/commons";
+import { parseIsoDateUtc, weekdayKey } from "@foundry/commons";
 import { useReprice } from "@/lib/wizard/use-reprice";
 import { dropOffCatalog, validDropOff } from "@/lib/catalog/drop-off";
 import { offeredAddons, type WizardSelections } from "@/lib/wizard/selections";
@@ -8,7 +8,7 @@ import { formatDateOnly } from "@/lib/format/datetime";
 import { appToday, planStartDays, startWindow } from "@/lib/dates/start-date";
 import type { PricingResult } from "@/lib/pricing";
 import type { QuickRenewData } from "@/lib/renewals/quick-renew-types";
-import { utcIso } from "@foundry/commons/util/dates";
+import { addDaysIso, utcIso } from "@foundry/commons/util/dates";
 
 export type QuickRenewProps = QuickRenewData & {
   submitLabel: string;
@@ -30,9 +30,9 @@ export function useQuickRenew({ catalog, initial, minStartDate, lastTiffin, holi
   const plan = catalog.plans.find((p) => p.key === sel.planKey);
   const meal = catalog.mealSizes.find((m) => m.publicId === sel.mealSizeId);
   const freq = catalog.frequencies.find((f) => f.key === sel.frequencyKey);
-  const allowed = planStartDays(plan?.allowedStartDays, freq?.weekdays);
+  const allowed = planStartDays(freq?.weekdays ?? plan?.allowedStartDays ?? []);
   const today = appToday(catalog.timezone, catalog.cutoffHour);
-  const tomorrow = utcIso(nextWeekday(today));
+  const tomorrow = addDaysIso(utcIso(today), 1);
   const closed = useMemo(() => new Set(holidayDates), [holidayDates]);
   const { minDate, earliest } = startWindow(tomorrow, minStartDate, allowed, closed);
   const address = savedAddresses.find((a) => a.publicId === addressId) ?? null;

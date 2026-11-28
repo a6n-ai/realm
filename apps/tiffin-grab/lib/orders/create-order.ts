@@ -40,7 +40,7 @@ import { scheduleWrite } from "../deliveries/holiday-apply";
 import { ledgerService } from "../payments/ledger.service";
 import { assertStartable } from "./order-window";
 import { matchCustomerAccounts, provisionCustomerByPhone, STAFF_ACCOUNT_MESSAGE } from "../services/customers.service";
-import { appToday, validateStartDate } from "@/lib/dates/start-date";
+import { appToday, planStartDays, validateStartDate } from "@/lib/dates/start-date";
 import {
   lockAndQuoteCoinRedemption,
   balanceInTx,
@@ -262,7 +262,9 @@ export async function createOrder(
       trialDays: trial.length,
     };
   } else {
-    validateStartDate(input.selections.startDate, plan.allowedStartDays, startBase);
+    const startFrequency = snapshot.frequencies.find((f) => f.key === input.selections.frequencyKey);
+    if (!startFrequency) throw new ValidationError("Invalid delivery frequency");
+    validateStartDate(input.selections.startDate, planStartDays(startFrequency.weekdays ?? []), startBase);
   }
   const frequency = snapshot.frequencies.find((f) => f.key === input.selections.frequencyKey);
   if (!frequency) throw new ValidationError("Invalid delivery frequency");

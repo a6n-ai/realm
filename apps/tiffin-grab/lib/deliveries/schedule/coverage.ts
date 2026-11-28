@@ -4,10 +4,10 @@ import { addDaysIso } from "@foundry/commons/util/dates";
 import { DAY_BY_JS_INDEX, DAY_NAME, DAY_SHORT } from "@/lib/dates/weekdays";
 
 
-/** ISO dates of the eating days a trip carries; a carried day maps to the trip's date plus its weekday offset from the trip's own day. */
+/** ISO dates of the eating days a trip carries; a carried day maps to the trip's date plus its cyclic weekday offset from the trip's own day (a Sunday drop carries Sun-Sat). */
 export function tripCoverage(deliveryDate: string, tripDay: DayOfWeek, carriedDays: DayOfWeek[]): string[] {
   const base = WEEK_DAYS.indexOf(tripDay);
-  return carriedDays.map((d) => addDaysIso(deliveryDate, WEEK_DAYS.indexOf(d) - base)).sort();
+  return carriedDays.map((d) => addDaysIso(deliveryDate, (WEEK_DAYS.indexOf(d) - base + 7) % 7)).sort();
 }
 
 /** NULL covers_dates is a legacy row: it covers only its own date. */

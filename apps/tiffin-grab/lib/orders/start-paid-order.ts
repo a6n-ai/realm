@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { type Tx } from "@/db/client";
-import { orderActivities, orders, plans } from "@/db/schema";
+import { deliveryFrequencies, orderActivities, orders } from "@/db/schema";
 import { ValidationError } from "@foundry/commons";
 import { utcIso } from "@foundry/commons/util/dates";
 import { scheduleWrite } from "@/lib/deliveries/holiday-apply";
@@ -9,7 +9,7 @@ import { enqueueStaffNotification } from "@/lib/notifications/enqueue";
 import { lockOrder } from "@/lib/orders/order-lock";
 import { assertStartable } from "@/lib/orders/order-window";
 import { paidStartDate } from "@/lib/orders/paid-start";
-import { appToday } from "@/lib/dates/start-date";
+import { appToday, planStartDays } from "@/lib/dates/start-date";
 import { ENDED, inOrderStatuses } from "@/lib/orders/status";
 import { getAppSettings } from "@/lib/settings";
 
@@ -45,10 +45,10 @@ export async function startPaidStripeOrder(tx: Tx, order: typeof orders.$inferSe
   const { timezone, cutoffHour } = await getAppSettings();
   const todayBase = appToday(timezone, cutoffHour);
   const closed = new Set((await upcomingHolidays(tx, order.organizationId, utcIso(todayBase))).keys());
-  const [plan] = await tx.select({ allowedStartDays: plans.allowedStartDays }).from(plans).where(eq(plans.id, order.planId)).limit(1);
+  const [freq] = await tx.select({ weekdays: deliveryFrequencies.weekdays }).from(deliveryFrequencies).where(eq(deliveryFrequencies.id, order.frequencyId)).limit(1);
   const startDate = paidStartDate({
     chosen: order.startDate,
-    allowedStartDays: plan?.allowedStartDays ?? [],
+    allowedStartDays: planStartDays(freq?.weekdays ?? []),
     trialSendDays: order.trialLength != null ? (order.trialWeekdays ?? []) : null,
     todayBase,
     closed,

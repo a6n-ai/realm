@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allowedDaysError, planDaysError, dayAllowed, frequencyFits, onlyOnMessage, planWeek, orderDeliveryDays, planDeliveryDays, weekendDaysError, type DayOfWeek } from "../delivery-days";
+import { allowedDaysError, eatingDaysError, planDaysError, dayAllowed, frequencyFits, onlyOnMessage, planWeek, orderDeliveryDays, planDeliveryDays, weekendDaysError, type DayOfWeek } from "../delivery-days";
 
 describe("orderDeliveryDays", () => {
   it("5_day → mon..fri", () => {
@@ -130,5 +130,28 @@ describe("planDeliveryDays", () => {
       expect(planDeliveryDays(sent, freq, { trial: "sendDays" })).toEqual(["tue", "thu"]);
       expect(planDeliveryDays(sent, freq)).toEqual(["mon", "wed", "fri"]);
     });
+  });
+});
+
+describe("planWeek for a weekly option", () => {
+  it("one Sunday drop carries every eating day, Sunday first", () => {
+    expect(planWeek(["sun"], ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]))
+      .toEqual([{ day: "sun", units: 7, days: ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] }]);
+  });
+  it("carries just the picked days", () => {
+    expect(planWeek(["sun"], ["mon", "wed"])).toEqual([{ day: "sun", units: 2, days: ["mon", "wed"] }]);
+  });
+  it("passes eatingDaysError for any eating day", () => {
+    expect(eatingDaysError(["sun"], ["mon", "tue"], { min: 1, max: 7 })).toBeNull();
+  });
+  it("Indian regression: a Tue-Fri option still rejects a Monday eating day", () => {
+    expect(planWeek(["tue", "wed", "thu", "fri"], ["mon"])).toBeNull();
+    expect(eatingDaysError(["tue", "wed", "thu", "fri"], ["mon"], { min: 1, max: 7 })).not.toBeNull();
+  });
+  it("weekdaysOnly keeps a lone weekend delivery day", () => {
+    const order = { includeSaturday: false, includeSunday: false, eatingDays: ["mon", "sun"] };
+    expect(planDeliveryDays(order, { key: "weekly", weekdays: ["sun"] }, { weekdaysOnly: true })).toEqual(["sun"]);
+    expect(planDeliveryDays({ ...order, eatingDays: null }, { key: "weekly", weekdays: ["sat"] }, { weekdaysOnly: true })).toEqual([]);
+    expect(planDeliveryDays(order, { key: "mwf" }, { weekdaysOnly: true })).toEqual(["mon", "wed", "fri"]);
   });
 });

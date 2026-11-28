@@ -18,9 +18,10 @@ export const deliveries = pgTable("deliveries", {
   // mutable app.cutoffHour/timezone, or an admin edit could un-miss a delivery that already
   // spawned a make-up.
   cutoffAt: bigint("cutoff_at", { mode: "number" }).notNull(),
-  // How many tiffins THIS row is worth — normally order.persons, but there is no physical
-  // Saturday/Sunday delivery: a weekend add-on ships with the preceding Friday instead, so
-  // that Friday's row carries the extra units (see materializeDeliveries). Every write path
+  // How many tiffins THIS row is worth — normally order.persons, but a weekend add-on of a
+  // Mon-Fri option ships with the preceding Friday, so that Friday's row carries the extra
+  // units (see materializeDeliveries). A weekly option (one delivery day, e.g. Sunday) has real
+  // weekend drops: its row carries the whole week. Every write path
   // sets this explicitly; the default exists only to keep the column safely NOT NULL.
   // lib/deliveries/tiffin-counts.ts sums this per row rather than assuming a flat persons
   // multiplier — that's what makes a bundled Friday count (and pool, on a miss) correctly.

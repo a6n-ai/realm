@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { nextWeekday, parseIsoDateUtc, weekdayKey } from "@foundry/commons";
+import { parseIsoDateUtc, weekdayKey } from "@foundry/commons";
 import type { ClientCatalogSnapshot } from "@/lib/catalog/types";
 import type { PricingResult } from "@/lib/pricing";
 import type { WizardSelections } from "@/lib/wizard/selections";
@@ -44,9 +44,9 @@ export function StepDuration({
   const multiDay = !!trial && trial.maxDays > 1;
   const picks = multiDay ? (selections.eatingDays ?? []).filter((d) => trial.weekdays.includes(d)) : [];
   const freq = catalog.frequencies.find((f) => f.key === selections.frequencyKey);
-  const allowed = trial ? (picks.length ? picks : trial.weekdays) : planStartDays(plan?.allowedStartDays, freq?.weekdays);
+  const allowed = trial ? (picks.length ? picks : trial.weekdays) : planStartDays(freq?.weekdays ?? plan?.allowedStartDays ?? []);
   const today = appToday(catalog.timezone, catalog.cutoffHour);
-  const tomorrow = trial ? earliestTrialIso(today, trial.weekdays) : utcIso(nextWeekday(today));
+  const tomorrow = trial ? earliestTrialIso(today, trial.weekdays) : addDaysIso(utcIso(today), 1);
   const closed = useMemo(() => new Set(holidayDates), [holidayDates]);
   const { minDate, earliest } = startWindow(tomorrow, minStartDate, allowed, closed);
   const overlapBound = minStartDate != null && minDate === minStartDate;

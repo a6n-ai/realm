@@ -74,3 +74,23 @@ describe("subscriptionTrips", () => {
     expect(r!.trips.at(-1)).toEqual({ dateIso: "2026-10-12", day: "mon", units: 2, days: ["mon", "tue"] });
   });
 });
+
+describe("a weekly Sunday option", () => {
+  const input = { startDate: "2026-12-06", durationWeeks: 2, deliveryDays: ["sun"] as const, eatingDays: ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const };
+  it("walks Sunday drop dates, one per week, none shifted", () => {
+    const r = subscriptionTrips({ ...input, deliveryDays: [...input.deliveryDays], eatingDays: [...input.eatingDays], planType: "healthy" });
+    expect(r!.trips.map((t) => [t.dateIso, t.units])).toEqual([["2026-12-06", 7], ["2026-12-13", 7]]);
+    expect(r!.shifted).toBe(false);
+  });
+  it("groups drops into Sunday-start weeks for healthy, Monday-start for tiffin", () => {
+    const r = subscriptionTrips({ ...input, deliveryDays: [...input.deliveryDays], eatingDays: [...input.eatingDays] })!;
+    expect(tripsByWeek(r.trips, "healthy").map((w) => w.weekStart)).toEqual(["2026-12-06", "2026-12-13"]);
+    expect(tripsByWeek(r.trips).map((w) => w.weekStart)).toEqual(["2026-11-30", "2026-12-07"]);
+  });
+  it("week starts take the plan type", () => {
+    const wed = Date.UTC(2026, 11, 2, 15);
+    expect(thisWeekStartIso(wed, "UTC")).toBe("2026-11-30");
+    expect(thisWeekStartIso(wed, "UTC", "healthy")).toBe("2026-11-29");
+    expect(comingWeekStartIso(wed, "UTC", "healthy")).toBe("2026-12-06");
+  });
+});

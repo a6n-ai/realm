@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { nextWeekday } from "@foundry/commons";
-import { appToday } from "../start-date";
+import { appToday, earliestPlanStart } from "../start-date";
 
 vi.unmock("@/lib/dates/start-date");
 
@@ -27,5 +27,12 @@ describe("appToday", () => {
     expect(earliest("2026-10-17T00:30:00Z")).toBe("2026-10-19"); // Fri 8:30 PM
     expect(earliest("2026-10-18T19:00:00Z")).toBe("2026-10-19"); // Sun 3 PM
     expect(earliest("2026-10-18T23:00:00Z")).toBe("2026-10-20"); // Sun 7 PM
+  });
+});
+
+describe("a Sunday option after the cutoff", () => {
+  it("on Sat Dec 5 past the cutoff, the first start is Dec 13", () => {
+    const today = appToday("America/Toronto", 17, Date.UTC(2026, 11, 5, 23, 0)); // 6 PM Toronto
+    expect(earliestPlanStart(today, ["sun"], null)).toBe("2026-12-13");
   });
 });

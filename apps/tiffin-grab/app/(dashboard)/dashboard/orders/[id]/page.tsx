@@ -19,7 +19,6 @@ import { appToday } from "@/lib/dates/start-date";
 import { earliestNewPlanStart, runningPlans } from "@/lib/orders/order-window";
 import { orderTiffinCounts } from "@/lib/deliveries/customer-deliveries.service";
 import { earliestTrialIso } from "@/lib/trial/schedule";
-import { nextWeekday } from "@foundry/commons";
 import { canTakeAddonPayment } from "@/lib/orders/addon-eligibility";
 import { complimentaryBlocker, orderDisplayStatus } from "@/lib/orders/display-status";
 import { listDeliveries } from "@/lib/deliveries/deliveries.service";
@@ -65,7 +64,7 @@ import { DeliveriesSection, loadSubscription } from "./deliveries-section";
 import { OrderDetailSkeleton } from "./order-detail-skeleton";
 import { StatCards } from "@/components/dashboard/stat-cards";
 import { stageCards } from "./stage-cards";
-import { isWeekendDay, utcIso } from "@foundry/commons/util/dates";
+import { addDaysIso, utcIso } from "@foundry/commons/util/dates";
 import { requestNow } from "@/lib/dates/request-now";
 
 // The full record for ONE order: what it is, what it costs, whether it is paid, and every
@@ -119,7 +118,7 @@ async function OrderDetail({
   const [activities, settings, planRow, customer, paymentCfg, deliveryRows, zone, lookOutBy] = await Promise.all([
     listOrderActivities(order.id, { finance: await can({ finance: ["read"] }) }),
     settingsP,
-    db.select({ planType: plans.planType, allowedStartDays: plans.allowedStartDays }).from(plans).where(eq(plans.id, order.planId)).limit(1).then((r) => r[0]),
+    db.select({ planType: plans.planType }).from(plans).where(eq(plans.id, order.planId)).limit(1).then((r) => r[0]),
     order.userId != null
       ? db
           .select({ publicId: users.publicId, name: users.name, email: users.email, phone: users.phone, stripeCustomerId: users.stripeCustomerId })
@@ -237,7 +236,7 @@ async function OrderDetail({
     : null;
 
   const notStarted = startBlocker == null;
-  const startDays = order.trialLength != null ? (order.trialWeekdays ?? []) : (planRow?.allowedStartDays ?? []);
+  const startDays = order.trialLength != null ? (order.trialWeekdays ?? []) : (counts?.deliveryWeekdays ?? []);
   const startToday = appToday(settings.timezone, settings.cutoffHour);
   const calendarToday = appToday(settings.timezone);
   const startAction = (
@@ -247,8 +246,8 @@ async function OrderDetail({
       pastCutoff={startResetReason === START_PAST_CUTOFF}
       orderId={order.publicId}
       startDate={order.startDate}
-      minDate={order.trialLength != null ? earliestTrialIso(startToday, startDays) : utcIso(nextWeekday(startToday))}
-      forceMinDate={order.trialLength != null ? earliestTrialIso(calendarToday, startDays) : utcIso(nextWeekday(calendarToday))}
+      minDate={order.trialLength != null ? earliestTrialIso(startToday, startDays) : addDaysIso(utcIso(startToday), 1)}
+      forceMinDate={order.trialLength != null ? earliestTrialIso(calendarToday, startDays) : addDaysIso(utcIso(calendarToday), 1)}
       otherPlanEnd={otherPlanEnd}
       allowedDays={startDays}
     />
@@ -383,8 +382,8 @@ async function OrderDetail({
         <ComplimentaryControl
           orderId={order.publicId}
           ended={order.status === "completed"}
-          minDate={utcIso(nextWeekday(startToday))}
-          allowedDays={((order.trialLength != null && order.trialWeekdays?.length ? order.trialWeekdays : counts?.deliveryWeekdays) ?? []).filter((d) => !isWeekendDay(d) && dayAllowed(d as DayOfWeek, counts?.mealDays))}
+          minDate={addDaysIso(utcIso(startToday), 1)}
+          allowedDays={((order.trialLength != null && order.trialWeekdays?.length ? order.trialWeekdays : counts?.deliveryWeekdays) ?? []).filter((d) => dayAllowed(d as DayOfWeek, counts?.mealDays))}
           otherPlanEnd={otherPlanEnd}
           missed={missedOptions}
           initialForId={free ?? null}

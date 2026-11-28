@@ -5,7 +5,7 @@ import { round2 } from "@foundry/commons/util/money";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { nextWeekday, parseIsoDateUtc, weekdayKey } from "@foundry/commons";
+import { parseIsoDateUtc, weekdayKey } from "@foundry/commons";
 import { useDeliveryArea } from "@/components/address/delivery-area";
 import { dropOffCatalog, NO_DROP_OFF, validDropOff, type DropOffValue } from "@/lib/catalog/drop-off";
 import type { PricingResult } from "@/lib/pricing";
@@ -27,7 +27,7 @@ import {
   buildOrderInput, firstWeekdayOnOrAfter, missingFields, multiDayTrialPicks,
   type Catalog,
 } from "./order-draft";
-import { utcIso } from "@foundry/commons/util/dates";
+import { addDaysIso, utcIso } from "@foundry/commons/util/dates";
 import { formatMoney } from "@foundry/commons";
 import { useAppCurrency } from "@/components/app-currency";
 import { toast } from "@foundry/ui/toast";
@@ -227,7 +227,7 @@ export function useOrderDraft({
   const trialOpen = isTrial && trialSettings?.maxDays != null && trialSettings.maxDays >= 1 && trialWeekdays.length > 0;
   const baseMinStart = isTrial && trialSettings
     ? earliestTrialIso(appToday(catalog.timezone, catalog.cutoffHour), trialWeekdays)
-    : utcIso(nextWeekday(appToday(catalog.timezone, catalog.cutoffHour)));
+    : addDaysIso(utcIso(appToday(catalog.timezone, catalog.cutoffHour)), 1);
   const renewalBound = renewFrom != null && renewFrom > baseMinStart;
   const minStart = renewalBound ? renewFrom : baseMinStart;
   // The renewal date itself may fall on a non-start day; offer the first one on/after it.

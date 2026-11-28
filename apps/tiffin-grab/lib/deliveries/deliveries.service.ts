@@ -34,7 +34,8 @@ import { complimentaryBlocker } from "@/lib/orders/display-status";
 import { clearLookOutOnEnd } from "@/lib/orders/look-out";
 import { holdAwaitingReconcile, humanDate } from "@/lib/deliveries/view";
 import { isCustomerPaused, isLapsedPause, lapsePausedRows, lapsedPauseDates, releasePausedRows } from "./pause-state";
-import { addDaysIso, isWeekendDay, utcIso } from "@foundry/commons/util/dates";
+import { addDaysIso, daysBetween, isWeekendDay, utcIso } from "@foundry/commons/util/dates";
+import { PartialWeeklyDropError, isWeeklyOption } from "@/lib/schedule/weekly";
 import { lockOrder } from "../orders/order-lock";
 
 
@@ -138,7 +139,7 @@ export async function materializeDeliveries(tx: Tx, order: Order): Promise<numbe
     // frequency row. If an admin edits daysPerWeek, pricing's tiffinCount and the row count
     // silently diverge — refuse to create a subscription whose rows contradict its price.
     const baseDays = deliveryDays.filter((d) => !isWeekendDay(d)).length;
-    if (baseDays !== freq.daysPerWeek) {
+    if (!isWeeklyOption(freq) && baseDays !== freq.daysPerWeek) {
       throw new ValidationError(
         `Frequency "${freq.key}" declares ${freq.daysPerWeek} days/week but resolves to ${baseDays}`,
       );
@@ -228,6 +229,10 @@ export async function skipDelivery(
     await lockOrder(tx, orderId);
     const row = await loadByPublicId(tx, deliveryPublicId);
     assertOriginal(row);
+    const [skipOrder] = await tx.select({ eatingDays: orders.eatingDays, frequencyId: orders.frequencyId }).from(orders).where(eq(orders.id, orderId)).limit(1);
+    if (row.coversDates && coveredDates(row).length < (skipOrder?.eatingDays?.length ?? 0) && await isWeeklyOrder(tx, skipOrder!.frequencyId)) {
+      throw new PartialWeeklyDropError();
+    }
     // The cutoff lock protects a customer from self-service-cancelling too late. It does
     // not apply when OptimoRoute has reported the stop failed (pullCompletions).
     if (!opts.bypassCutoffLock) assertMutable(row);
@@ -470,6 +475,12 @@ export async function completeFinishedOrders(): Promise<{ checked: number; compl
   return { checked: active.length, completed };
 }
 
+/** True when the order's delivery option delivers once a week. */
+export async function isWeeklyOrder(tx: Tx | typeof db, frequencyId: bigint): Promise<boolean> {
+  const [freq] = await tx.select({ weekdays: deliveryFrequencies.weekdays }).from(deliveryFrequencies).where(eq(deliveryFrequencies.id, frequencyId)).limit(1);
+  return isWeeklyOption({ weekdays: freq?.weekdays });
+}
+
 /**
  * The days this order can get a delivery on (planDeliveryDays), limited to the meal size's allowed days: a
  * non-veg-only size never gets a make-up, redelivery, holiday extra or complimentary tiffin on a veg-only day,
@@ -551,7 +562,7 @@ async function assertNotHoliday(tx: Tx, orderId: bigint, date: string): Promise<
  * single-tiffin reschedule. If a SCHEDULED trip already sits on targetDate
  * the tiffins merge into it (units add, coverage unions); otherwise a make-up row is inserted.
  * A single-tiffin trip moved to another eat day (`eatingDateIso`) becomes that day's tiffin and
- * takes that day's menu, so its old swaps stay behind. Never creates weekend delivery rows.
+ * takes that day's menu, so its old swaps stay behind. Creates weekend delivery rows only for a weekly option.
  */
 async function moveTrip(
   tx: Tx,
@@ -561,18 +572,21 @@ async function moveTrip(
   eatingDateIso: string | null,
   persons: number,
   enforceCaps = true,
+  weekly = false,
 ): Promise<{ id: bigint; merged: boolean; coversDates: string[] }> {
   await assertNotHoliday(tx, source.orderId, targetDate);
   const own = coveredDates(source);
-  const carried = eatingDateIso && own.length === 1 ? [eatingDateIso] : own;
-  const relabel = carried.length === 1 && own.length === 1 && carried[0] !== own[0];
+  // A weekly drop moves whole: its days keep their offset from the drop, so they follow it to the target.
+  const shift = weekly ? daysBetween(source.deliveryDate, targetDate) : 0;
+  const carried = weekly ? own.map((d) => addDaysIso(d, shift)) : eatingDateIso && own.length === 1 ? [eatingDateIso] : own;
+  const relabel = !weekly && carried.length === 1 && own.length === 1 && carried[0] !== own[0];
   await dropVoidRows(tx, source.orderId, [targetDate]);
   const [found] = await tx.select().from(deliveries)
     .where(and(eq(deliveries.orderId, source.orderId), eq(deliveries.deliveryDate, targetDate))).limit(1);
   const target = found && (await reviveIfEmptied(tx, found, targetCutoff));
   // Legacy rows (no covers_dates) keep their stored units: a bundled Friday must not drop to one day.
   const srcExtraDates = (await loadExtraDates(tx, [source.id])).get(source.id) ?? [];
-  const movingExtras = carriedExtras(srcExtraDates, eatingDateIso, own);
+  const movingExtras = weekly ? srcExtraDates.map((d) => addDaysIso(d, shift)) : carriedExtras(srcExtraDates, eatingDateIso, own);
   const explicit = (d: Delivery, extraCount: number) => (d.coversDates ? (coveredDates(d).length + extraCount) * Math.max(1, persons) : d.tiffinUnits);
   // Swaps written for the trip's own date (NULL for_date) must follow the day they were for.
   const nullFollows = source.coversDates || eatingDateIso == null ? source.deliveryDate : eatingDateIso;
@@ -590,7 +604,7 @@ async function moveTrip(
     }).returning({ id: deliveries.id });
     await replaceExtras(tx, inserted.id, movingExtras);
     await replaceExtras(tx, source.id, []);
-    if (!relabel) await copyDeliverySwaps(tx, source.id, inserted.id, source.coversDates ? source.deliveryDate : (eatingDateIso ?? undefined));
+    if (!relabel && !weekly) await copyDeliverySwaps(tx, source.id, inserted.id, source.coversDates ? source.deliveryDate : (eatingDateIso ?? undefined));
     return { id: inserted.id, merged: false, coversDates: covers };
   }
 
@@ -598,7 +612,7 @@ async function moveTrip(
   const incoming = new Map<string, number>();
   for (const c of [...carried, ...movingExtras]) incoming.set(c, (incoming.get(c) ?? 0) + 1);
   const targetExtras = (await loadExtraDates(tx, [target.id])).get(target.id) ?? [];
-  const blocked = enforceCaps ? mergeBlockReason(dateCounts(target, targetExtras), incoming) : null;
+  const blocked = enforceCaps || weekly ? mergeBlockReason(dateCounts(target, targetExtras), incoming) : null;
   if (blocked) throw new ValidationError(blocked);
   const merged = new Map(dateCounts(target, targetExtras));
   for (const [k, v] of incoming) merged.set(k, (merged.get(k) ?? 0) + v);
@@ -739,6 +753,7 @@ export async function shiftMissedDeliveries(
   if (missed.length === 0) return [];
 
   const weekdays = await loadPlanDays(tx, order, { trial: "sendDays", weekdaysOnly: true });
+  const weekly = await isWeeklyOrder(tx, order.frequencyId);
   const yesterday = parseIsoDateUtc(today);
   yesterday.setUTCDate(yesterday.getUTCDate() - 1);
   const floor = utcIso(yesterday);
@@ -760,7 +775,7 @@ export async function shiftMissedDeliveries(
     await tx.update(deliveries).set({ status: "skipped" }).where(eq(deliveries.id, row.id));
     // ponytail: a multi-day bundle (Mon+Tue, Fri+Sat+Sun) still keeps its old eating days, since
     // moveTrip only relabels single-day trips; spread a bundle over new days if one ever shifts.
-    const moved = await moveTrip(tx, row, target, cutoffMsFor(target, cutoffHour, timezone), target, order.persons);
+    const moved = await moveTrip(tx, row, target, cutoffMsFor(target, cutoffHour, timezone), target, order.persons, true, weekly);
     await tx.insert(orderActivities).values({
       orderId, deliveryId: moved.id, type: "pool_scheduled", createdBy: actorId,
       note: `Missed ${row.deliveryDate} while payment was unconfirmed; moved to ${target}`,
@@ -841,8 +856,8 @@ export async function rescheduleDelivery(
 
     const [freq] = await tx.select({ key: deliveryFrequencies.key, weekdays: deliveryFrequencies.weekdays }).from(deliveryFrequencies)
       .where(eq(deliveryFrequencies.id, order.frequencyId)).limit(1);
-    // Trip weekdays never include sat/sun — weekend food always rides Friday (one rule
-    // for legacy weekend add-ons and eating_days orders).
+    // Trip weekdays never include sat/sun — weekend food rides Friday (one rule for legacy weekend
+    // add-ons and eating_days orders) — unless the option's only delivery day is a weekend day.
     const deliveryWeekdays = planDeliveryDays(order, { key: freq!.key, weekdays: freq!.weekdays as DayOfWeek[] | null }, { weekdaysOnly: true });
     const carriedOn = carryTripDateIso(eatingDateIso, deliveryWeekdays);
     if (!carriedOn) throw new ValidationError("That day isn't on your plan");
@@ -871,6 +886,25 @@ export async function rescheduleDelivery(
     const [existingMakeup] = await tx.select({ id: deliveries.id }).from(deliveries)
       .where(or(eq(deliveries.makeupForDeliveryId, row.id), eq(deliveries.holidayExtraForDeliveryId, row.id))).limit(1);
     if (existingMakeup || row.mergedIntoDeliveryId) throw new ValidationError("This delivery has already been rescheduled");
+
+    if (isWeeklyOption(freq!)) {
+      if (count !== 1 || (sourceEatDate != null && sourceEatDate !== row.deliveryDate)) throw new PartialWeeklyDropError("A weekly drop moves as a whole.");
+      if (carriedOn === row.deliveryDate) throw new ValidationError("This delivery isn't going out. Pick another day.");
+      if (row.status === "scheduled") {
+        const skipped = await tx.update(deliveries).set({ status: "skipped" })
+          .where(and(eq(deliveries.id, row.id), eq(deliveries.status, "scheduled")))
+          .returning({ id: deliveries.id });
+        if (skipped.length === 0) throw new ValidationError(`Cannot reschedule a ${row.status} delivery`);
+        oldStop = { publicId: row.publicId, routeSyncedAt: row.routeSyncedAt };
+      }
+      const movedDrop = await moveTrip(tx, row, carriedOn, newCutoff, null, order.persons, true, true);
+      if (movedDrop.merged) refreshIds.push(movedDrop.id);
+      await tx.insert(orderActivities).values([
+        { orderId, deliveryId: row.id, type: row.status === "scheduled" ? "skipped" : "note", note: `Moved the drop to ${carriedOn}`, createdBy: actorId },
+        { orderId, deliveryId: movedDrop.id, type: "pool_scheduled", note: `Drop of ${row.deliveryDate}, now delivered ${carriedOn}`, createdBy: actorId },
+      ]);
+      return { merged: movedDrop.merged, carriedOn, deliveryId: row.id, orderId };
+    }
 
     const own = coveredDates(row);
     // No source given: the trip's own day, or its only day when it no longer carries its own.
@@ -1003,7 +1037,7 @@ export async function redeliverTrip(
       .returning({ id: deliveries.id });
     if (skipped.length === 0) throw new ValidationError("Cannot re-deliver a delivery that is no longer scheduled");
 
-    const moved = await moveTrip(tx, row, targetDate, cutoffMsFor(targetDate, cutoffHour, timezone), null, order.persons, false);
+    const moved = await moveTrip(tx, row, targetDate, cutoffMsFor(targetDate, cutoffHour, timezone), null, order.persons, false, await isWeeklyOrder(tx, order.frequencyId));
     await tx.insert(orderActivities).values([
       { orderId, deliveryId: row.id, type: "skipped", note: `Re-delivered on ${targetDate} (driver could not deliver)`, createdBy: actorId },
       { orderId, deliveryId: moved.id, type: "pool_scheduled", note: `Re-delivery of ${row.deliveryDate}${moved.merged ? " (merged)" : ""}`, createdBy: actorId },

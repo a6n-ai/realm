@@ -77,7 +77,7 @@ async function build(userId: bigint, orgId: string | null, src: Source | null): 
   const plan = client.plans.find((p) => p.key === src.planKey);
   if (!plan) return null;
   const freq = client.frequencies.find((f) => f.key === src.frequencyKey);
-  const startDate = earliestPlanStart(today, planStartDays(plan.allowedStartDays, freq?.weekdays), minStartDate, new Set(holidayDates));
+  const startDate = earliestPlanStart(today, planStartDays(freq?.weekdays ?? plan.allowedStartDays), minStartDate, new Set(holidayDates));
   const initial = renewSelections(
     client,
     {

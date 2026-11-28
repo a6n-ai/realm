@@ -12,7 +12,7 @@ import type { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { loadExtraDates } from "./delivery-extras";
 import { getAppSettings } from "@/lib/settings";
 import { holidayForOrderDate } from "./holiday-dates";
-import { loadPlanDays, rescheduleDelivery } from "./deliveries.service";
+import { isWeeklyOrder, loadPlanDays, rescheduleDelivery } from "./deliveries.service";
 import { otherPlanDays } from "../orders/order-window";
 import { isLapsedPause, lapsedPauseDates, type Reader } from "./pause-state";
 
@@ -94,14 +94,17 @@ export async function moveLapsedPausesToEnd(orderId: bigint): Promise<number> {
     const held = rows.filter((r) => isLapsedPause(r, lapsed));
     if (held.length === 0) return 0;
     const extras = await loadExtraDates(db, held.map((r) => r.id));
+    const [order] = await db.select({ frequencyId: orders.frequencyId }).from(orders).where(eq(orders.id, orderId)).limit(1);
+    const weekly = await isWeeklyOrder(db, order!.frequencyId);
     for (const row of held) {
       try {
-        // Two tiffins on one day go to two eating days.
-        for (const [eat, n] of dateCounts(row, extras.get(row.id) ?? [])) {
+        // A weekly drop moves whole, once; elsewhere two tiffins on one day go to two eating days.
+        const perDay: [string | null, number][] = weekly ? [[null, 1]] : [...dateCounts(row, extras.get(row.id) ?? [])];
+        for (const [eat, n] of perDay) {
           for (let i = 0; i < n; i++) {
             const target = await endOfPlanDate(orderId);
             if (!target) return moved;
-            await rescheduleDelivery(row.publicId, target, null, eat, 1, (carriedOn) => movedToEndNote(eat, target, carriedOn));
+            await rescheduleDelivery(row.publicId, target, null, eat, 1, (carriedOn) => movedToEndNote(eat ?? row.deliveryDate, target, carriedOn));
             moved++;
           }
         }

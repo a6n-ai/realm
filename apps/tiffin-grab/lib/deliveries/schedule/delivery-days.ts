@@ -1,6 +1,7 @@
 import { MON_FRI, WEEK_DAYS, type DayOfWeek } from "@/db/schema/enums";
 import { isWeekendDay } from "@foundry/commons/util/dates";
 import { DAY_SHORT } from "@/lib/dates/weekdays";
+import { isWeeklyOption } from "@/lib/schedule/weekly";
 /** The one week order (Monday first) and day type; every list of weekdays in the app derives from these. */
 export { WEEK_DAYS, MON_FRI, type DayOfWeek } from "@/db/schema/enums";
 const MWF: DayOfWeek[] = ["mon", "wed", "fri"];
@@ -8,10 +9,18 @@ const MWF: DayOfWeek[] = ["mon", "wed", "fri"];
 /** One week's delivery trips: every eating day rides the nearest delivery day at
  * or before it, and delivery days with nothing to carry are dropped. Returns
  * null when an eating day falls before the week's first delivery day (nothing
- * earlier in the plan could carry it) — callers reject that selection. */
+ * earlier in the plan could carry it) — callers reject that selection. A weekly
+ * option (one delivery day) carries every eating day on its cyclic distance from
+ * that day: Sunday's drop carries the Sun-Sat days after it. */
 export function planWeek(deliveryDays: DayOfWeek[], eatingDays: DayOfWeek[]): { day: DayOfWeek; units: number; days: DayOfWeek[] }[] | null {
   const idx = (d: DayOfWeek) => WEEK_DAYS.indexOf(d);
   const deliveries = deliveryDays.toSorted((a, b) => idx(a) - idx(b));
+  if (isWeeklyOption({ weekdays: deliveries })) {
+    if (eatingDays.length === 0) return [];
+    const base = idx(deliveries[0]!);
+    const days = eatingDays.toSorted((a, b) => ((idx(a) - base + 7) % 7) - ((idx(b) - base + 7) % 7));
+    return [{ day: deliveries[0]!, units: days.length, days }];
+  }
   const carried = new Map<DayOfWeek, DayOfWeek[]>();
   for (const eat of eatingDays.toSorted((a, b) => idx(a) - idx(b))) {
     const carrier = deliveries.filter((d) => idx(d) <= idx(eat)).pop();
@@ -133,5 +142,8 @@ export function planDeliveryDays(
     const kept = days.filter((d) => dayAllowed(d, o.allowed));
     if (kept.length > 0) days = kept;
   }
-  return o.weekdaysOnly ? days.filter((d) => !isWeekendDay(d)) : days;
+  if (!o.weekdaysOnly) return days;
+  const weekdays = days.filter((d) => !isWeekendDay(d));
+  // Only an order with eating days can ride a lone weekend drop; a legacy one has no weekend route.
+  return weekdays.length || !order.eatingDays?.length ? weekdays : days;
 }

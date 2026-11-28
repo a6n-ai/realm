@@ -1,6 +1,8 @@
 import { parseIsoDateUtc, weekdayKey, zonedDateIso } from "@foundry/commons";
-import { addDaysIso, mondayOfIso, utcIso } from "@foundry/commons/util/dates";
-import { planWeek, WEEK_DAYS, type DayOfWeek } from "./delivery-days";
+import { addDaysIso, utcIso } from "@foundry/commons/util/dates";
+import type { PlanType } from "@/db/schema/enums";
+import { dateInWeek, weekStartFor } from "@/lib/menu/week";
+import { planWeek, type DayOfWeek } from "./delivery-days";
 
 export type DeliveryDate = { dateIso: string; dayOfWeek: DayOfWeek; weekStartIso: string };
 
@@ -10,6 +12,7 @@ export function subscriptionDeliveryDates(input: {
   startDate: string;
   durationWeeks: number;
   deliveryDays: DayOfWeek[];
+  planType?: PlanType;
 }): DeliveryDate[] {
   const want = new Set(input.deliveryDays);
   const total = input.durationWeeks * input.deliveryDays.length;
@@ -19,7 +22,7 @@ export function subscriptionDeliveryDates(input: {
     const dow = weekdayKey(d);
     const dateIso = utcIso(d);
     if (want.has(dow)) {
-      out.push({ dateIso, dayOfWeek: dow, weekStartIso: mondayOfIso(dateIso) });
+      out.push({ dateIso, dayOfWeek: dow, weekStartIso: weekStartFor(dateIso, input.planType) });
     }
     d.setUTCDate(d.getUTCDate() + 1);
   }
@@ -35,34 +38,35 @@ export function subscriptionTrips(input: {
   durationWeeks: number;
   deliveryDays: DayOfWeek[];
   eatingDays: DayOfWeek[];
+  planType?: PlanType;
 }): { trips: DatedTrip[]; shifted: boolean } | null {
   const week = planWeek(input.deliveryDays, input.eatingDays);
   if (!week?.length || input.durationWeeks < 1) return null;
   const byDay = new Map(week.map((t) => [t.day, t]));
-  const dates = subscriptionDeliveryDates({ startDate: input.startDate, durationWeeks: input.durationWeeks, deliveryDays: week.map((t) => t.day) });
+  const dates = subscriptionDeliveryDates({ startDate: input.startDate, durationWeeks: input.durationWeeks, deliveryDays: week.map((t) => t.day), planType: input.planType });
   if (!dates.length) return null;
-  const monday = mondayOfIso(input.startDate);
-  const shifted = week.some((t) => addDaysIso(monday, WEEK_DAYS.indexOf(t.day)) < input.startDate);
+  const weekStart = weekStartFor(input.startDate, input.planType);
+  const shifted = week.some((t) => dateInWeek(weekStart, t.day) < input.startDate);
   return { trips: dates.map((d) => ({ dateIso: d.dateIso, ...byDay.get(d.dayOfWeek)! })), shifted };
 }
 
-/** Trips grouped into their Mon–Sun weeks, in order. */
-export function tripsByWeek(trips: DatedTrip[]): { weekStart: string; trips: DatedTrip[] }[] {
+/** Trips grouped into their menu weeks (Mon–Sun, or Sun–Sat for `healthy`), in order. */
+export function tripsByWeek(trips: DatedTrip[], planType?: PlanType): { weekStart: string; trips: DatedTrip[] }[] {
   const weeks = new Map<string, DatedTrip[]>();
   for (const t of trips) {
-    const key = mondayOfIso(t.dateIso);
+    const key = weekStartFor(t.dateIso, planType);
     weeks.set(key, [...(weeks.get(key) ?? []), t]);
   }
   return [...weeks].map(([weekStart, trips]) => ({ weekStart, trips }));
 }
 
-// Monday of the calendar week containing `nowMs`, in app-settings `timezone`.
-// Menu weeks are stored by this Monday — meal matching must use the same key.
-export function thisWeekStartIso(nowMs: number, timezone: string): string {
-  return mondayOfIso(zonedDateIso(nowMs, timezone));
+// Start (Monday, or Sunday for `healthy`) of the calendar week containing `nowMs`, in app-settings `timezone`.
+// Menu weeks are stored by this start — meal matching must use the same key.
+export function thisWeekStartIso(nowMs: number, timezone: string, planType?: PlanType): string {
+  return weekStartFor(zonedDateIso(nowMs, timezone), planType);
 }
 
-// The Monday starting the week AFTER the current week, in `timezone`.
-export function comingWeekStartIso(nowMs: number, timezone: string): string {
-  return addDaysIso(thisWeekStartIso(nowMs, timezone), 7);
+// The start of the week AFTER the current week, in `timezone`.
+export function comingWeekStartIso(nowMs: number, timezone: string, planType?: PlanType): string {
+  return addDaysIso(thisWeekStartIso(nowMs, timezone, planType), 7);
 }

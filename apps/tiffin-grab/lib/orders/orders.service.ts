@@ -5,11 +5,11 @@ import { parseIsoDate } from "@/lib/dates/iso-date";
 import { appTodayIso } from "@/lib/dates/today";
 import { isCutoffPassed } from "@/lib/dates/cutoff";
 import { ONGOING, RUNNING, inOrderStatuses } from "@/lib/orders/status";
-import { daysBetween, utcIso } from "@foundry/commons/util/dates";
+import { addDaysIso, daysBetween, utcIso } from "@foundry/commons/util/dates";
 import { pageOffset } from "@foundry/design-system/filters/parse-filter-state";
 import { wordpressImportSql } from "@/lib/orders/wordpress-import-sql";
 import { isWordpressImport } from "@/lib/orders/wordpress-import";
-import { NotFoundError, ValidationError, cutoffMsFor, nextWeekday } from "@foundry/commons";
+import { NotFoundError, ValidationError, cutoffMsFor } from "@foundry/commons";
 import type { Condition } from "@foundry/commons/model/condition";
 import type { Page, PageRequest } from "@foundry/commons/util/pagination";
 import { BaseRepository, UpdatableRepository, pageOrder } from "@foundry/database";
@@ -535,7 +535,7 @@ class OrdersService extends SessionUpdatableService<typeof orders> {
     const [order] = await db.select({
       id: orders.id, userId: orders.userId, status: orders.status, startDate: orders.startDate,
       trialLength: orders.trialLength, trialWeekdays: orders.trialWeekdays,
-      allowedStartDays: plans.allowedStartDays, frequencyWeekdays: deliveryFrequencies.weekdays,
+      frequencyWeekdays: deliveryFrequencies.weekdays,
     }).from(orders)
       .innerJoin(plans, eq(plans.id, orders.planId))
       .innerJoin(deliveryFrequencies, eq(deliveryFrequencies.id, orders.frequencyId))
@@ -544,8 +544,8 @@ class OrdersService extends SessionUpdatableService<typeof orders> {
     const { timezone, cutoffHour } = await getAppSettings();
     const today = appToday(timezone, cutoffHour);
     const trial = order.trialLength != null;
-    const allowedDays = trial ? (order.trialWeekdays ?? []) : planStartDays(order.allowedStartDays, order.frequencyWeekdays as string[] | null);
-    const tomorrow = trial ? earliestTrialIso(today, allowedDays) : utcIso(nextWeekday(today));
+    const allowedDays = trial ? (order.trialWeekdays ?? []) : planStartDays(order.frequencyWeekdays ?? []);
+    const tomorrow = trial ? earliestTrialIso(today, allowedDays) : addDaysIso(utcIso(today), 1);
     const [closedDates, otherPlanEnd] = await Promise.all([
       checkoutHolidayDates(tomorrow),
       order.userId != null ? earliestNewPlanStart(db, order.userId, order.id) : null,
@@ -605,8 +605,8 @@ class OrdersService extends SessionUpdatableService<typeof orders> {
       if (order.trialLength != null) {
         assertTrialStart(startDate, order.trialWeekdays ?? [], today);
       } else {
-        const [plan] = await tx.select({ allowedStartDays: plans.allowedStartDays }).from(plans).where(eq(plans.id, order.planId)).limit(1);
-        validateStartDate(startDate, plan?.allowedStartDays ?? [], today);
+        const [freq] = await tx.select({ weekdays: deliveryFrequencies.weekdays }).from(deliveryFrequencies).where(eq(deliveryFrequencies.id, order.frequencyId)).limit(1);
+        validateStartDate(startDate, planStartDays(freq?.weekdays ?? []), today);
       }
       // Waitlisted/pending plans hold no days yet; they meet the overlap guard when they activate.
       await assertStartable(tx, { userId: inOrderStatuses(RUNNING, order.status) ? order.userId : null, organizationId: order.organizationId, startDate, durationWeeks: order.durationWeeks, excludeOrderId: order.id });

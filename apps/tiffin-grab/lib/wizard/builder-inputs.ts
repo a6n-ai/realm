@@ -22,5 +22,5 @@ export function withFirstStart(client: ClientCatalogSnapshot, base: WizardSelect
   const plan = client.plans.find((p) => p.key === base.planKey);
   if (!plan) return base;
   const weekdays = client.frequencies.find((f) => f.key === base.frequencyKey)?.weekdays;
-  return { ...base, startDate: earliestPlanStart(today, planStartDays(plan.allowedStartDays, weekdays), earliestStart, new Set(holidayDates)) };
+  return { ...base, startDate: earliestPlanStart(today, planStartDays(weekdays ?? plan.allowedStartDays), earliestStart, new Set(holidayDates)) };
 }

@@ -34,3 +34,10 @@ describe("customer copy helpers", () => {
     expect(swapAppliesTo("2030-01-08", "2030-01-07", "2030-01-08")).toBe(true);
   });
 });
+
+describe("tripCoverage for a weekly option", () => {
+  it("a Sunday drop covers Sun-Sat of its own week (Sun 2026-12-06)", () => {
+    expect(tripCoverage("2026-12-06", "sun", ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]))
+      .toEqual(["2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12"]);
+  });
+});

@@ -1,7 +1,6 @@
 import { isCutoffPassed } from "@/lib/dates/cutoff";
-import { MON_FRI } from "@/lib/deliveries/schedule/delivery-days";
-import { cutoffMsFor, isWeekend, parseIsoDateUtc, weekdayKey, nextWeekday, ValidationError, zonedDateIso } from "@foundry/commons";
-import { utcIso } from "@foundry/commons/util/dates";
+import { cutoffMsFor, parseIsoDateUtc, weekdayKey, ValidationError, zonedDateIso } from "@foundry/commons";
+import { addDaysIso, utcIso } from "@foundry/commons/util/dates";
 
 /**
  * The day start-date rules count from, as UTC midnight: today's calendar date in the
@@ -18,21 +17,15 @@ export function appToday(timezone = "America/Toronto", cutoffHour?: number, now 
 }
 
 // Validate a customer-chosen subscription start date.
-// - must be on/after the next weekday after `today` (no past, no same-day, skip weekends);
-//   `today` comes from appToday, so it is already tomorrow once the cutoff has passed
-// - must not be Saturday/Sunday
-// - its weekday must be in the plan's allowedStartDays
-export function validateStartDate(startDate: string, allowedStartDays: string[], today: Date): void {
+// - must be on/after tomorrow (no past, no same-day); `today` comes from appToday, so it is
+//   already tomorrow once the cutoff has passed
+// - must be one of the option's delivery days, weekend included: the start date is the first delivery
+export function validateStartDate(startDate: string, deliveryDays: readonly string[], today: Date): void {
   const start = parseIsoDateUtc(startDate); // throws on malformed
-  const earliest = nextWeekday(today);
-  if (start.getTime() < earliest.getTime()) {
+  if (utcIso(start) < addDaysIso(utcIso(today), 1)) {
     throw new ValidationError("Start date must be on or after the next available weekday");
   }
-  if (isWeekend(start)) {
-    throw new ValidationError("Start date cannot be a weekend");
-  }
-  const wk = weekdayKey(start);
-  if (!allowedStartDays.includes(wk)) {
+  if (!deliveryDays.includes(weekdayKey(start))) {
     throw new ValidationError("This plan cannot start on the selected day");
   }
 }
@@ -45,17 +38,16 @@ export function assertFirstDeliveryOpen(first: { deliveryDate: string; cutoffAt:
 }
 
 /**
- * Earliest start a weekly plan can take: the next weekday after `today`, or `minStartDate`
- * when later (the day after a running plan), moved forward to a day the plan starts on
- * and that is not a closed (holiday) day.
+ * Earliest start a plan can take: tomorrow, or `minStartDate` when later (the day after a
+ * running plan), moved forward to one of the option's delivery days that is not a closed (holiday) day.
  */
 export function earliestPlanStart(
   today: Date,
-  allowedStartDays: readonly string[],
+  deliveryDays: readonly string[],
   minStartDate: string | null = null,
   closed: ReadonlySet<string> = new Set(),
 ): string {
-  return startWindow(utcIso(nextWeekday(today)), minStartDate, allowedStartDays, closed).earliest;
+  return startWindow(addDaysIso(utcIso(today), 1), minStartDate, deliveryDays, closed).earliest;
 }
 
 /** The earliest date a start may be picked (`tomorrow`, or a later `minStartDate`) and the first day on/after it the plan starts on. */
@@ -79,13 +71,7 @@ export function firstStartOnOrAfter(fromIso: string, allowed: readonly string[],
   return fromIso;
 }
 
-/**
- * Weekdays a weekly order may start on: the plan's start days that are also delivery days, because the start date
- * is the first delivery (starting Thu on Mon/Wed/Fri would first deliver Fri). Falls back to the plan's days when
- * they share none, or the frequency has no weekdays.
- */
-export function planStartDays(allowedStartDays: readonly string[] | null | undefined, frequencyWeekdays: readonly string[] | null | undefined): string[] {
-  const days = allowedStartDays?.length ? [...allowedStartDays] : [...MON_FRI];
-  const both = days.filter((d) => frequencyWeekdays?.includes(d));
-  return both.length ? both : days;
+/** Weekdays an order may start on: the option's delivery days, since the start date is its first delivery. */
+export function planStartDays(deliveryDays: readonly string[]): string[] {
+  return [...deliveryDays];
 }
