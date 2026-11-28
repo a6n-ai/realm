@@ -253,6 +253,8 @@ const LINE = [
 export function PrepLine() {
   return (
     <section className="hg-fan" aria-labelledby="hg-fan-title">
+      {/* The same drifting ground as the heroes, in CSS only: one GPU surface per page is enough. */}
+      <div className="hg-fx" aria-hidden />
       <div className="lp-wrap">
         <h2 id="hg-fan-title" className="lp-h2 hg-center">Fresh off the <span className="c-accent">prep line.</span></h2>
       </div>
@@ -281,6 +283,7 @@ export function HealthPricing({ perMeal, weeks, money, more = false }: { perMeal
     <section className="lp-section hg-reveal" aria-labelledby="hg-pricing">
       <div className="lp-wrap">
         <div className="hg-price">
+          <div className="hg-fx" aria-hidden />
           <div className="hg-price__copy">
             <h2 id="hg-pricing" className="lp-h2">One price <span className="c-accent">per meal.</span></h2>
             <p className="hg-price__lede">No tiers to decode. Pick how many meals a week, and the rate stays the same.</p>
