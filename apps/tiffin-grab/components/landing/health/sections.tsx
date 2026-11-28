@@ -239,31 +239,33 @@ export function Packed() {
   );
 }
 
-// Twelve meals round a wheel. Chicken, salmon and shrimp only.
-const WHEEL = [
+// Twelve meals on the line. Chicken, salmon and shrimp only.
+const LINE = [
   ["chicken-shawarma-bowl-b", "Chicken Shawarma Bowl"], ["tuscan-gnocchi-shrimp", "Tuscan Gnocchi with Shrimp"], ["bbq-chicken-mac", "Smoky BBQ Chicken Mac"],
   ["truffle-mushroom-orzo-garlic-shrimp", "Truffle Mushroom Orzo"], ["korean-chili-chicken-b", "Korean Chili Chicken"], ["tuscan-salmon-pasta", "Tuscan Salmon Pasta"],
   ["chicken-souvlaki-bowl", "Chicken Souvlaki Bowl"], ["chipotle-shrimp-power-bowl", "Chipotle Shrimp Power Bowl"], ["butter-chicken-mac", "Butter Chicken Mac"],
   ["rasta-pasta-cajun-salmon", "Rasta Pasta Cajun Salmon"], ["calabrian-chicken-rigatoni", "Calabrian Chicken Rigatoni"], ["three-cheese-orzo-cajun-shrimp", "3-Cheese Orzo and Shrimp"],
 ] as const;
 
-/** Photo cards set round a wheel that turns slowly; only its top arc shows. It rests while the pointer is on it. */
+/** Photo cards in one row that slides past without end. It rests while the pointer is on it.
+ *  The second run only fills the loop, so it is hidden from readers. */
 export function PrepLine() {
+  const run = (hidden: boolean) => (
+    <ul aria-hidden={hidden || undefined}>
+      {LINE.map(([slug, name], i) => (
+        <li key={slug} data-tone={i % 5}>
+          <img src={SHOT(slug)} alt="" width={560} height={747} loading="lazy" decoding="async" />
+          <strong>{name}</strong>
+        </li>
+      ))}
+    </ul>
+  );
   return (
     <section className="hg-fan" aria-labelledby="hg-fan-title">
       <div className="lp-wrap">
         <h2 id="hg-fan-title" className="lp-h2 hg-center">Fresh off the <span className="c-accent">prep line.</span></h2>
       </div>
-      <div className="hg-wheel">
-        <ul className="hg-wheel__ring">
-          {WHEEL.map(([slug, name], i) => (
-            <li key={slug} data-tone={i % 5} style={{ "--i": i } as CSSProperties}>
-              <img src={SHOT(slug)} alt="" width={560} height={747} loading="lazy" decoding="async" />
-              <strong>{name}</strong>
-            </li>
-          ))}
-        </ul>
-      </div>
+      <div className="hg-line"><div className="hg-line__track">{run(false)}{run(true)}</div></div>
     </section>
   );
 }
