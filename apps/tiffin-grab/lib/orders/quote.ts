@@ -25,8 +25,8 @@ export async function priceCart(snapshot: CatalogSnapshot, selections: PricingSe
   if (mealSize) {
     const freqKey = trial ? trial.frequencyKey : selections.frequencyKey;
     const freq = snapshot.frequencies.find((f) => f.key === freqKey);
-    const planType = snapshot.plans.find((p) => p.key === mealSize.planKey)?.planType ?? "tiffin";
-    if (freq && !deliveryOptionFits(freq.planType, planType)) throw new DeliveryOptionCategoryError();
+    const foodCategory = snapshot.plans.find((p) => p.key === mealSize.planKey)?.foodCategory ?? "tiffin";
+    if (freq && !deliveryOptionFits(freq.foodCategory, foodCategory)) throw new DeliveryOptionCategoryError();
     const daysErr = planDaysError({
       eatingDays: (trial ? trial.eatingDays : selections.eatingDays ?? []) as DayOfWeek[],
       includeSaturday: !trial && selections.includeSaturday,

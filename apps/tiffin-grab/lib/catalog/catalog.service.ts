@@ -6,7 +6,7 @@ import { and, eq, or } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import type { z } from "zod";
 import { db } from "@/db/client";
-import { addons, categoryCostRates, deliveryFrequencies, deliveryStrategies, discounts, durationPackages, mealSizeItems, mealSizes, orders, plans } from "@/db/schema";
+import { addons, categoryCostRates, deliveryFrequencies, deliveryStrategies, discounts, durationPackages, foodCategories, mealSizeItems, mealSizes, orders, plans } from "@/db/schema";
 import { categoryCountsFromItems } from "@/lib/menu/pick-size";
 import { RESOURCES, slug } from "@/lib/catalog/resource-config";
 import {
@@ -15,6 +15,8 @@ import {
   unknownPlanCategoryMessage,
 } from "@/lib/menu/admin-config-guards";
 import { getAppSettings } from "@/lib/settings";
+import { assertFoodCategory, invalidateFoodCategories } from "@/lib/catalog/food-category-ref";
+import { evictReleasedWeeks } from "@/lib/menu/menu.service";
 import { dishCategoriesService } from "../menu/dish-categories.service";
 import { invalidateDishCategories } from "@/lib/menu/dish-category-ref";
 import { invalidateMealSizeFacts } from "@/lib/menu/meal-size-facts";
@@ -53,6 +55,40 @@ class CatalogService<TTable extends PgTable> extends SoftDeleteService<TTable> {
     await invalidateDishCategories();
     await invalidatePausePackages();
     await invalidateFilterOptions();
+    await invalidateFoodCategories();
+    await evictReleasedWeeks();
+  }
+}
+
+// plans.plan_type is the category's template, copied on every write so week math can keep reading it.
+class PlanService extends CatalogService<typeof plans> {
+  async create(values: Record<string, unknown>) {
+    const { template } = await assertFoodCategory(String(values.foodCategory ?? ""));
+    return super.create({ ...values, planType: template });
+  }
+  async update(id: string, patch: Record<string, unknown>) {
+    if (patch.foodCategory === undefined) return super.update(id, patch);
+    const plan = (await this.read(id)) as { id: bigint; foodCategory: string };
+    const { template } = await assertFoodCategory(String(patch.foodCategory), plan.foodCategory);
+    if (patch.foodCategory !== plan.foodCategory) {
+      const [used] = await db.select({ id: orders.id }).from(orders).where(eq(orders.planId, plan.id)).limit(1);
+      if (used) throw new ValidationError("This plan has orders, so its food category cannot change");
+    }
+    return super.update(id, { ...patch, planType: template });
+  }
+}
+
+class DeliveryFrequencyService extends CatalogService<typeof deliveryFrequencies> {
+  async create(values: Record<string, unknown>) {
+    await assertFoodCategory(String(values.foodCategory ?? ""));
+    return super.create(values);
+  }
+  async update(id: string, patch: Record<string, unknown>) {
+    if (patch.foodCategory !== undefined) {
+      const stored = ((await this.read(id)) as { foodCategory: string }).foodCategory;
+      await assertFoodCategory(String(patch.foodCategory), stored);
+    }
+    return super.update(id, patch);
   }
 }
 
@@ -282,7 +318,8 @@ class DiscountService extends SoftDeleteService<typeof discounts> {
   }
 }
 
-export const planService = new CatalogService(new UpdatableRepository(db, plans, plans.publicId, plans.id), RESOURCES.plans.schema);
+export const planService = new PlanService(new UpdatableRepository(db, plans, plans.publicId, plans.id), RESOURCES.plans.schema);
+export const foodCategoryService = new CatalogService(new UpdatableRepository(db, foodCategories, foodCategories.publicId, foodCategories.id), RESOURCES["food-categories"].schema);
 export const mealSizeService = new MealSizeService(new UpdatableRepository(db, mealSizes, mealSizes.publicId, mealSizes.id));
 // The form picks the dish plan by publicId; the row stores plans.id.
 class AddonService extends SoftDeleteService<typeof addons> {
@@ -321,6 +358,6 @@ class CostRateService extends SoftDeleteService<typeof categoryCostRates> {
 }
 
 export const costRateService = new CostRateService(new UpdatableRepository(db, categoryCostRates, categoryCostRates.publicId, categoryCostRates.id));
-export const deliveryFrequencyService = new CatalogService(new UpdatableRepository(db, deliveryFrequencies, deliveryFrequencies.publicId, deliveryFrequencies.id), RESOURCES["delivery-frequencies"].schema);
+export const deliveryFrequencyService = new DeliveryFrequencyService(new UpdatableRepository(db, deliveryFrequencies, deliveryFrequencies.publicId, deliveryFrequencies.id), RESOURCES["delivery-frequencies"].schema);
 export const durationPackageService = new CatalogService(new UpdatableRepository(db, durationPackages, durationPackages.publicId, durationPackages.id), RESOURCES["duration-packages"].schema);
 export const discountService = new DiscountService(new UpdatableRepository(db, discounts, discounts.publicId, discounts.id));

@@ -29,7 +29,7 @@ import {
 import { Multiselect, NumberField, ToggleRow, numOrNull } from "@/components/dashboard/form-controls";
 import { fromLocalInput, toLocalInput, tzLabel } from "@/lib/dates/local-input";
 import { CREATABLE_KINDS, KIND_LABELS } from "@/lib/coupons/kind-labels";
-import { PLAN_TYPES, formatWindow, pct } from "../controls";
+import { formatWindow, pct } from "../controls";
 import { saveCoupon, setCouponActive } from "../actions";
 import { GroupPicker, type PickedGroup } from "../../customer-groups/group-picker";
 import { DateTimeInput } from "@/components/dashboard/date-fields";
@@ -176,6 +176,7 @@ const COLUMNS: readonly Column<CouponSortColumn | "value" | "actions">[] = [
 export function CouponsManager({
   coupons,
   paymentMethods,
+  foodCategories,
   stats,
   sort,
   pagination,
@@ -185,6 +186,7 @@ export function CouponsManager({
   presetGroup?: PickedGroup | null;
   coupons: CouponRow[];
   paymentMethods: { value: string; label: string }[];
+  foodCategories: { value: string; label: string }[];
   stats: StatItem[];
   sort: SortState<CouponSortColumn>;
   pagination: { page: number; size: number };
@@ -423,14 +425,14 @@ export function CouponsManager({
                 )}
 
                 <div className="grid gap-1.5">
-                  <Label>Plan types</Label>
+                  <Label>Food categories</Label>
                   <Multiselect
-                    options={PLAN_TYPES}
+                    options={foodCategories}
                     value={draft.planTypes}
                     onChange={(v) => setDraft({ ...draft, planTypes: v })}
-                    placeholder="All plans"
-                    searchPlaceholder="Search plans..."
-                    emptyText="No plan found."
+                    placeholder="All food categories"
+                    searchPlaceholder="Search food categories..."
+                    emptyText="No food category found."
                   />
                   <p className="text-muted-foreground text-xs">Leave empty to allow all plans.</p>
                 </div>

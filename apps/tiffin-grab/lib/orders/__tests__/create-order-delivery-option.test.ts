@@ -16,8 +16,8 @@ vi.mock("@/lib/catalog/load", async (orig) => {
       const snap = await actual.loadCatalogSnapshot();
       return {
         ...snap,
-        frequencies: snap.frequencies.map((f) => (f.key === "5_day" ? { ...f, planType: "healthy" as const } : f)),
-        plans: snap.plans.map((p) => ({ ...p, planType: "tiffin" as const })),
+        frequencies: snap.frequencies.map((f) => (f.key === "5_day" ? { ...f, foodCategory: "healthy" } : f)),
+        plans: snap.plans.map((p) => ({ ...p, foodCategory: "tiffin" })),
       };
     },
   };

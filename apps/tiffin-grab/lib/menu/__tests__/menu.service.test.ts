@@ -34,15 +34,15 @@ describe("menuService (integration)", () => {
   });
 
   it("upsertWeek is one row per weekStart — a week serves every plan", async () => {
-    const a = await menuService.upsertWeek({ weekStart: "2099-01-05", planType: "tiffin" });
-    const again = await menuService.upsertWeek({ weekStart: "2099-01-05", planType: "tiffin" });
+    const a = await menuService.upsertWeek({ weekStart: "2099-01-05", foodCategory: "tiffin" });
+    const again = await menuService.upsertWeek({ weekStart: "2099-01-05", foodCategory: "tiffin" });
     expect(again.publicId).toBe(a.publicId);
     expect(await db.select().from(menuWeeks)).toHaveLength(1);
   });
 
   it("lists and copies within one category only", async () => {
-    const indian = await menuService.upsertWeek({ weekStart: "2099-02-02", planType: "tiffin" });
-    const health = await menuService.upsertWeek({ weekStart: "2099-02-01", planType: "healthy" });
+    const indian = await menuService.upsertWeek({ weekStart: "2099-02-02", foodCategory: "tiffin" });
+    const health = await menuService.upsertWeek({ weekStart: "2099-02-01", foodCategory: "healthy" });
     expect((await menuService.listWeeks("tiffin")).map((w) => w.publicId)).toEqual([indian.publicId]);
     expect((await menuService.listWeeks("healthy")).map((w) => w.publicId)).toEqual([health.publicId]);
     expect((await menuService.listWeekMenus("healthy")).map((w) => w.publicId)).toEqual([health.publicId]);
@@ -52,7 +52,7 @@ describe("menuService (integration)", () => {
   it("addItem validates the category against the enabled categories", async () => {
     const [d] = await db.insert(dishes).values({ planId: await testPlanId(), name: "Paneer"}).returning();
     await attachDishToPlans(d.id);
-    const w = await menuService.upsertWeek({ weekStart: "2099-01-12", planType: "tiffin" });
+    const w = await menuService.upsertWeek({ weekStart: "2099-01-12", foodCategory: "tiffin" });
     await expect(menuService.addItem({ menuWeekId: w.publicId, dayOfWeek: "mon", slot: "dinner", dishId: d.publicId, position: 0 })).rejects.toThrow();
     const ok = await menuService.addItem({ menuWeekId: w.publicId, dayOfWeek: "mon", slot: "sabzi", dishId: d.publicId, position: 0 });
     expect(ok).toBeTruthy();
@@ -63,7 +63,7 @@ describe("menuService (integration)", () => {
     await attachDishToPlans(d1.id);
     const [d2] = await db.insert(dishes).values({ planId: await testPlanId(), name: "Dal"}).returning();
     await attachDishToPlans(d2.id);
-    const w = await menuService.upsertWeek({ weekStart: "2099-01-19", planType: "tiffin" });
+    const w = await menuService.upsertWeek({ weekStart: "2099-01-19", foodCategory: "tiffin" });
     const i1 = await menuService.addItem({ menuWeekId: w.publicId, dayOfWeek: "mon", slot: "sabzi", dishId: d1.publicId, position: 0 });
     const i2 = await menuService.addItem({ menuWeekId: w.publicId, dayOfWeek: "mon", slot: "sabzi", dishId: d2.publicId, position: 1 });
     await menuService.reorderItems({ menuWeekId: w.publicId, dayOfWeek: "mon", slot: "sabzi", orderedItemIds: [i2!.publicId, i1!.publicId] });
@@ -79,7 +79,7 @@ describe("menuService (integration)", () => {
   });
 
   it("refuses to release a draft: it has to be marked ready first", async () => {
-    const w = await menuService.upsertWeek({ weekStart: "2099-07-06", planType: "tiffin" });
+    const w = await menuService.upsertWeek({ weekStart: "2099-07-06", foodCategory: "tiffin" });
     await expect(menuService.release(w.publicId)).rejects.toThrow("Mark the menu ready before releasing it");
     await menuService.markReady(w.publicId);
     await menuService.release(w.publicId);
@@ -87,29 +87,29 @@ describe("menuService (integration)", () => {
   });
 
   it("getReleasedWeek / getReleasedWeeks only return exact released weekStarts", async () => {
-    const draft = await menuService.upsertWeek({ weekStart: "2099-05-03", planType: "tiffin" });
-    const released = await menuService.upsertWeek({ weekStart: "2099-05-10", planType: "tiffin" });
+    const draft = await menuService.upsertWeek({ weekStart: "2099-05-04", foodCategory: "tiffin" });
+    const released = await menuService.upsertWeek({ weekStart: "2099-05-11", foodCategory: "tiffin" });
     await menuService.markReady(released.publicId);
     await menuService.release(released.publicId);
 
-    expect(await menuService.getReleasedWeek("2099-05-03", "tiffin")).toBeNull(); // draft
-    expect(await menuService.getReleasedWeek("2099-05-17", "tiffin")).toBeNull(); // missing
-    const one = await menuService.getReleasedWeek("2099-05-10", "tiffin");
-    expect(one).toMatchObject({ publicId: released.publicId, weekStart: "2099-05-10" });
+    expect(await menuService.getReleasedWeek("2099-05-04", "tiffin")).toBeNull(); // draft
+    expect(await menuService.getReleasedWeek("2099-05-18", "tiffin")).toBeNull(); // missing
+    const one = await menuService.getReleasedWeek("2099-05-11", "tiffin");
+    expect(one).toMatchObject({ publicId: released.publicId, weekStart: "2099-05-11" });
 
     // getPublishedWeek("tiffin", weekStart) shares the same exact gate
-    expect(await menuService.getPublishedWeek("tiffin", "2099-05-03")).toBeNull();
-    expect((await menuService.getPublishedWeek("tiffin", "2099-05-10"))?.weekStart).toBe("2099-05-10");
+    expect(await menuService.getPublishedWeek("tiffin", "2099-05-04")).toBeNull();
+    expect((await menuService.getPublishedWeek("tiffin", "2099-05-11"))?.weekStart).toBe("2099-05-11");
 
-    const batch = await menuService.getReleasedWeeks(["2099-05-03", "2099-05-10", "2099-05-17"], "tiffin");
-    expect(batch.map((w) => w.weekStart)).toEqual(["2099-05-10"]);
+    const batch = await menuService.getReleasedWeeks(["2099-05-04", "2099-05-11", "2099-05-18"], "tiffin");
+    expect(batch.map((w) => w.weekStart)).toEqual(["2099-05-11"]);
     void draft;
   });
 
   it("getPublishedWeek scopes by organizationId: brand org succeeds, unknown org fails closed", async () => {
     const [d] = await db.insert(dishes).values({ planId: await testPlanId(), name: "Paneer"}).returning();
     await attachDishToPlans(d.id);
-    const w = await menuService.upsertWeek({ weekStart: "2099-06-01", planType: "tiffin" });
+    const w = await menuService.upsertWeek({ weekStart: "2099-06-01", foodCategory: "tiffin" });
     await menuService.addItem({ menuWeekId: w.publicId, dayOfWeek: "mon", slot: "sabzi", dishId: d.publicId, position: 0 });
     await menuService.markReady(w.publicId);
     await menuService.release(w.publicId);
@@ -133,8 +133,8 @@ describe("menuService (integration)", () => {
   it("listWeeks returns every week newest-first with item counts", async () => {
     const [d] = await db.insert(dishes).values({ planId: await testPlanId(), name: "Paneer"}).returning();
     await attachDishToPlans(d.id);
-    const older = await menuService.upsertWeek({ weekStart: "2099-03-02", planType: "tiffin" });
-    const newer = await menuService.upsertWeek({ weekStart: "2099-03-09", planType: "tiffin" });
+    const older = await menuService.upsertWeek({ weekStart: "2099-03-02", foodCategory: "tiffin" });
+    const newer = await menuService.upsertWeek({ weekStart: "2099-03-09", foodCategory: "tiffin" });
     await menuService.addItem({ menuWeekId: newer.publicId, dayOfWeek: "mon", slot: "sabzi", dishId: d.publicId, position: 0 });
 
     const weeks = await menuService.listWeeks("tiffin");
@@ -146,7 +146,7 @@ describe("menuService (integration)", () => {
   it("listWeekMenus returns each week's items + enabled categories", async () => {
     const [d] = await db.insert(dishes).values({ planId: await testPlanId(), name: "Paneer"}).returning();
     await attachDishToPlans(d.id);
-    const w = await menuService.upsertWeek({ weekStart: "2099-04-06", planType: "tiffin" });
+    const w = await menuService.upsertWeek({ weekStart: "2099-04-06", foodCategory: "tiffin" });
     await menuService.addItem({ menuWeekId: w.publicId, dayOfWeek: "mon", slot: "sabzi", dishId: d.publicId, position: 0 });
 
     const menus = await menuService.listWeekMenus("tiffin");

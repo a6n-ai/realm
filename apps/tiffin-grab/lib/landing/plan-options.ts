@@ -5,5 +5,6 @@ const COMING_SOON = new Set(["healthy"]);
 
 type Plan = { key: string; name: string; description: string | null; planType: string };
 
+// Snapshot plans are already active plans of active food categories (loadCatalogSnapshot); planType is the category template.
 export const publicPlans = <P extends Plan>(plans: P[]) => plans.filter((p) => p.planType === "tiffin" || COMING_SOON.has(p.key));
 export const isComingSoon = (key: string) => COMING_SOON.has(key);

@@ -12,6 +12,7 @@ export type DayDeliveryRow = {
   order: typeof orders.$inferSelect;
   planName: string;
   planType: PlanType;
+  foodCategory: string;
   mealSizeName: string;
   customerEmail: string | null;
   customerPhone: string | null;
@@ -58,6 +59,7 @@ export async function loadDayDeliveries(
       order: orders,
       planName: plans.name,
       planType: plans.planType,
+      foodCategory: plans.foodCategory,
       mealSizeName: mealSizes.name,
       customerEmail: users.email,
       customerPhone: users.phone,

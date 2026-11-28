@@ -12,6 +12,7 @@ import { can, requirePagePermission } from "@/lib/auth/guards";
 import { parseSort, type SortState } from "@foundry/design-system/list-sort";
 import { epochBoundsWhere, withDefaultMonth } from "@/lib/list/default-month";
 import { CREATABLE_KINDS, KIND_LABELS } from "@/lib/coupons/kind-labels";
+import { foodCategoryRef } from "@/lib/catalog/food-category-ref";
 import { CouponsManager, CouponsManagerSkeleton } from "./coupons-manager";
 import { requestNow } from "@/lib/dates/request-now";
 import { setDateParams } from "@/lib/dates/range-params";
@@ -136,6 +137,7 @@ async function CouponsData({ searchParams }: { searchParams: SearchParams }) {
     { label: "Redemptions", value: couponRows.reduce((n, c) => n + c.redemptionCount, 0).toLocaleString() },
   ];
   const canFinance = await can({ finance: ["read"] });
+  const foodCategories = (await foodCategoryRef()).map((c) => ({ value: c.key, label: c.active ? c.name : `${c.name} (off)` }));
   const paymentMethods = canFinance
     ? (await getPaymentConfig()).methods.map((m) => ({ value: m.id, label: m.id === "stripe" ? "Card" : m.label }))
     : [];
@@ -148,7 +150,7 @@ async function CouponsData({ searchParams }: { searchParams: SearchParams }) {
           <AlertDescription>That customer group was not found. The new coupon is not restricted to a group.</AlertDescription>
         </Alert>
       )}
-      <CouponsManager coupons={shown} paymentMethods={paymentMethods} stats={stats} sort={sort} pagination={page} spec={SPEC} presetGroup={presetGroup} />
+      <CouponsManager coupons={shown} paymentMethods={paymentMethods} foodCategories={foodCategories} stats={stats} sort={sort} pagination={page} spec={SPEC} presetGroup={presetGroup} />
     </>
   );
 }

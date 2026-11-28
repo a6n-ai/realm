@@ -64,7 +64,7 @@ export async function loadOrderWeek(userId: bigint, sub: Subscription, weekParam
     myTiffinCounts(userId, sub.publicId),
     myPausePanel(userId, sub.publicId),
     makeupSourceIdsForOrder(sub.publicId),
-    dishCategoriesService.forPlanType(sub.planType),
+    dishCategoriesService.forFoodCategory(sub.foodCategory),
     dishCategoriesService.swapCategoriesForMealSize(sub.mealSizeId),
     holidayNamesForUser(userId, today),
   ]);

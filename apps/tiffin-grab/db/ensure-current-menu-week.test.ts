@@ -28,7 +28,7 @@ describe("ensure current menu week", () => {
     const weekStarts = [thisMonday, nextMondayDate.toISOString().slice(0, 10)];
 
     for (const weekStart of weekStarts) {
-      const week = await menuService.upsertWeek({ weekStart, planType: "tiffin" });
+      const week = await menuService.upsertWeek({ weekStart, foodCategory: "tiffin" });
       const [row] = await db.select({ id: menuWeeks.id, status: menuWeeks.status }).from(menuWeeks).where(eq(menuWeeks.publicId, week.publicId)).limit(1);
       expect(row).toBeTruthy();
 

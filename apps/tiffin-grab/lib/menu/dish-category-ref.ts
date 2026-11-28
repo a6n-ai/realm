@@ -6,7 +6,7 @@ export type DishCategoryRow = typeof dishCategories.$inferSelect;
 export type CategoryRef = {
   categories: DishCategoryRow[];
   memberships: { categoryId: bigint; planId: bigint }[];
-  plans: { id: bigint; planType: string }[];
+  plans: { id: bigint; planType: string; foodCategory: string }[];
 };
 
 // Dish categories, plan membership and plan types are read on every menu, swap and catalog render.
@@ -21,7 +21,7 @@ async function loadRef(): Promise<CategoryRef> {
   const [categories, memberships, planRows] = await Promise.all([
     db.select().from(dishCategories),
     db.select({ categoryId: categoryPlans.categoryId, planId: categoryPlans.planId }).from(categoryPlans),
-    db.select({ id: plans.id, planType: plans.planType }).from(plans),
+    db.select({ id: plans.id, planType: plans.planType, foodCategory: plans.foodCategory }).from(plans),
   ]);
   return { categories, memberships, plans: planRows };
 }

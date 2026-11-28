@@ -202,10 +202,10 @@ export function useOrderDraft({
 
   // The picked size's allowed days: only frequencies that deliver on them are offered (non-veg only, Tue/Thu veg-only).
   const sizeDays = catalog.mealSizes.find((m) => m.id === mealSizeId)?.allowedDays ?? null;
-  const deliveryFrequencies = catalog.frequencies.filter((f) => f.weekdays?.length && frequencyFits(f.weekdays as DayOfWeek[], sizeDays) && deliveryOptionFits(f.planType, catalog.plans.find((p) => p.key === planKey)?.planType));
+  const deliveryFrequencies = catalog.frequencies.filter((f) => f.weekdays?.length && frequencyFits(f.weekdays as DayOfWeek[], sizeDays) && deliveryOptionFits(f.foodCategory, catalog.plans.find((p) => p.key === planKey)?.foodCategory));
   const pickedFreq = catalog.frequencies.find((f) => f.key === frequencyKey);
   useEffect(() => {
-    if (planKey && pickedFreq && !deliveryOptionFits(pickedFreq.planType, catalog.plans.find((p) => p.key === planKey)?.planType)) {
+    if (planKey && pickedFreq && !deliveryOptionFits(pickedFreq.foodCategory, catalog.plans.find((p) => p.key === planKey)?.foodCategory)) {
       form.setValue("frequencyKey", deliveryFrequencies[0]?.key ?? "", { shouldDirty: true, shouldValidate: true });
     }
   }, [planKey, pickedFreq, catalog.plans, deliveryFrequencies, form]);
@@ -263,7 +263,7 @@ export function useOrderDraft({
   const schedule = plannedSchedule(
     isTrial
       ? { kind: "trial", startDate, picks: trialStartOk ? trialPicks : [] }
-      : { kind: "weekly", startDate, durationWeeks: Number(durationWeeks), frequency: freqRow ? { key: freqRow.key, weekdays: freqRow.weekdays ?? null } : null, eatingDays },
+      : { kind: "weekly", startDate, durationWeeks: Number(durationWeeks), frequency: freqRow ? { key: freqRow.key, weekdays: freqRow.weekdays ?? null, template: catalog.foodCategories?.find((c) => c.key === freqRow.foodCategory)?.template } : null, eatingDays },
   );
 
   // Keep the picks inside the send days and the max; default to the first send day.

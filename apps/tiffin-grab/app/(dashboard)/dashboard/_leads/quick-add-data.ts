@@ -17,7 +17,7 @@ export type QuickAddSource = { key: string; label: string; subs: { key: string; 
 export type QuickAddCatalog = {
   plans: { key: string; name: string }[];
   mealSizes: { id: string; name: string; diet: string; trial?: boolean }[];
-  frequencies: { key: string; name: string; weekdays?: string[] | null; savePct?: number; tiered?: boolean }[];
+  frequencies: { key: string; name: string; foodCategory: string; weekdays?: string[] | null; savePct?: number; tiered?: boolean }[];
   minTiffinsPerWeek?: number;
   timezone?: string;
   cutoffHour?: number;
@@ -63,7 +63,7 @@ export async function loadQuickAddData(): Promise<QuickAddData> {
     catalog: {
       plans: catalog.plans.map((p) => ({ key: p.key, name: p.name })),
       mealSizes: listableMealSizes(catalog.mealSizes).map((m) => ({ id: m.publicId, name: m.name, diet: m.planKey, trial: m.trial, servesWeekends: m.servesWeekends, allowedDays: m.allowedDays ?? null, addons: m.trial ? [] : mealSizeAddons(catalog) })),
-      frequencies: catalog.frequencies.map((f) => ({ key: f.key, name: f.name, weekdays: f.weekdays, savePct: savePct(catalog.discounts, "delivery", f.publicId, 0, catalog.maxDiscountPct), tiered: hasEatingTiers(catalog.discounts, f.publicId) })),
+      frequencies: catalog.frequencies.map((f) => ({ key: f.key, name: f.name, foodCategory: f.foodCategory, weekdays: f.weekdays, savePct: savePct(catalog.discounts, "delivery", f.publicId, 0, catalog.maxDiscountPct), tiered: hasEatingTiers(catalog.discounts, f.publicId) })),
     minTiffinsPerWeek: catalog.minTiffinsPerWeek,
     timezone: catalog.timezone,
     cutoffHour: catalog.cutoffHour,

@@ -11,7 +11,7 @@ function meal(key: string, planKey: string) {
 }
 
 function plan(key: string, planType: "tiffin" | "healthy") {
-  return { publicId: `pln_${key}`, key, name: key, description: null, planType, offeredSlots: [], allowedStartDays: [] };
+  return { publicId: `pln_${key}`, key, name: key, description: null, planType, foodCategory: planType, offeredSlots: [], allowedStartDays: [] };
 }
 
 // Mirrors the seed: veg/non-veg are tiffin plans; healthy is a healthy plan.

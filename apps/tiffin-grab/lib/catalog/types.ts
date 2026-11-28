@@ -100,9 +100,11 @@ export interface StrategyConnectionView {
 export interface CatalogSnapshot {
   /** Epoch ms of the next discount start/end; the snapshot's prices are wrong after it. null = no boundary. */
   validUntil?: number | null;
-  plans: { id: bigint; publicId: string; key: string; name: string; description: string | null; planType: "tiffin" | "healthy"; offeredSlots: string[]; allowedStartDays: string[] }[];
+  /** Active food categories only; a plan whose category is off is not in `plans`. */
+  foodCategories?: { key: string; name: string; template: PlanType }[];
+  plans: { id: bigint; publicId: string; key: string; name: string; description: string | null; planType: "tiffin" | "healthy"; foodCategory: string; offeredSlots: string[]; allowedStartDays: string[] }[];
   mealSizes: MealSizeView[];
-  frequencies: { id: bigint; publicId: string; key: string; name: string; daysPerWeek: number; weekdays: string[] | null; planType?: PlanType | null }[];
+  frequencies: { id: bigint; publicId: string; key: string; name: string; daysPerWeek: number; weekdays: string[] | null; foodCategory: string }[];
   durations: { id: bigint; publicId: string; weeks: number }[];
   zones: { id: bigint; publicId: string; name: string; radiusKm: number | null; postalPrefixes: string[]; slotWindow: string | null; active: boolean; lat?: number | null; lng?: number | null }[];
   // category key -> display label. Same source the customer day view threads into
@@ -168,9 +170,11 @@ export interface CatalogSnapshot {
 export type ClientMealSizeView = Omit<MealSizeView, "id" | "planId">;
 
 export interface ClientCatalogSnapshot {
-  plans: { publicId: string; key: string; name: string; description: string | null; planType: "tiffin" | "healthy"; offeredSlots: string[]; allowedStartDays: string[] }[];
+  /** Active food categories; the schedule card reads a chosen frequency's template from here. */
+  foodCategories?: { key: string; name: string; template: PlanType }[];
+  plans: { publicId: string; key: string; name: string; description: string | null; planType: "tiffin" | "healthy"; foodCategory: string; offeredSlots: string[]; allowedStartDays: string[] }[];
   mealSizes: ClientMealSizeView[];
-  frequencies: { publicId: string; key: string; name: string; daysPerWeek: number; weekdays: string[] | null; planType?: PlanType | null }[];
+  frequencies: { publicId: string; key: string; name: string; daysPerWeek: number; weekdays: string[] | null; foodCategory: string }[];
   durations: { publicId: string; weeks: number }[];
   zones: { publicId: string; name: string; radiusKm: number | null; postalPrefixes: string[]; slotWindow: string | null; active: boolean }[];
   categoryLabels?: Record<string, string>;
@@ -238,6 +242,7 @@ export function toClientCatalog(snapshot: CatalogSnapshot): ClientCatalogSnapsho
     return rest;
   };
   return {
+    foodCategories: snapshot.foodCategories,
     plans: snapshot.plans.map(dropId),
     mealSizes: snapshot.mealSizes.map(dropMealIds),
     frequencies: snapshot.frequencies.map(dropId),

@@ -71,7 +71,7 @@ export function StepBundle({
       eatingDays,
       includeSaturday: eatingDays.includes("sat"),
       includeSunday: eatingDays.includes("sun"),
-      ...(freq && !(frequencyFits(freq.weekdays as DayOfWeek[] | null, m.allowedDays) && deliveryOptionFits(freq.planType, catalog.plans.find((p) => p.key === m.planKey)?.planType)) ? { frequencyKey: "" } : {}),
+      ...(freq && !(frequencyFits(freq.weekdays as DayOfWeek[] | null, m.allowedDays) && deliveryOptionFits(freq.foodCategory, catalog.plans.find((p) => p.key === m.planKey)?.foodCategory)) ? { frequencyKey: "" } : {}),
     });
   };
   const trials = trial ? meals.filter((m) => m.trial) : [];

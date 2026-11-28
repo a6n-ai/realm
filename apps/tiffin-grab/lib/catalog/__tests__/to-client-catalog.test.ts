@@ -3,7 +3,7 @@ import { toClientCatalog } from "../types";
 import type { CatalogSnapshot } from "../types";
 
 const snapshot: CatalogSnapshot = {
-  plans: [{ id: 1n, publicId: "pln_veg", key: "veg", name: "Veg", description: null, planType: "tiffin", offeredSlots: [], allowedStartDays: [] }],
+  plans: [{ id: 1n, publicId: "pln_veg", key: "veg", name: "Veg", description: null, planType: "tiffin", foodCategory: "tiffin", offeredSlots: [], allowedStartDays: [] }],
   mealSizes: [
     {
       id: 5n, publicId: "msz_small", key: "small", name: "Small", description: null, planId: 1n, planKey: "veg",

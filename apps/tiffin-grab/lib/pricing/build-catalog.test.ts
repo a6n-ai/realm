@@ -10,7 +10,7 @@ const snapshot: CatalogSnapshot = {
   mealSizes: [
     { id: BigInt(1), publicId: "msz_1", key: "k", name: "K", description: null, planId: BigInt(1), planKey: "veg", tier: "budget", components: [], items: [], kcalMin: 1, kcalMax: 2, proteinG: null, carbsG: null, fatG: null, basePrice: 10, discountType: "none", discountValue: 0, trial: false, custom: false, priceable: true, servesWeekends: true },
   ],
-  frequencies: [{ id: BigInt(2), publicId: "frq_1", key: "5_day", name: "5", daysPerWeek: 5, weekdays: null }],
+  frequencies: [{ id: BigInt(2), publicId: "frq_1", key: "5_day", name: "5", daysPerWeek: 5, weekdays: null, foodCategory: "tiffin" }],
   durations: [{ id: BigInt(3), publicId: "dur_1", weeks: 1 }],
   zones: [],
 };
@@ -37,7 +37,7 @@ describe("buildPricingCatalog discounts", () => {
     expect(c.maxDiscountPct).toBe(25);
   });
   it("re-price snapshot with the order's own retired rows keeps its targeted discounts", () => {
-    const retired = { ...snapshot, frequencies: [...snapshot.frequencies, { id: BigInt(7), publicId: "frq_old", key: "old", name: "Old", daysPerWeek: 3, weekdays: null }], durations: [...snapshot.durations, { id: BigInt(8), publicId: "dur_old", weeks: 6 }], discounts: [d("x", "delivery", { targetPublicId: "frq_old" }), d("y", "duration", { targetPublicId: "dur_old" })], maxDiscountPct: 25 };
+    const retired = { ...snapshot, frequencies: [...snapshot.frequencies, { id: BigInt(7), publicId: "frq_old", key: "old", name: "Old", daysPerWeek: 3, weekdays: null, foodCategory: "tiffin" }], durations: [...snapshot.durations, { id: BigInt(8), publicId: "dur_old", weeks: 6 }], discounts: [d("x", "delivery", { targetPublicId: "frq_old" }), d("y", "duration", { targetPublicId: "dur_old" })], maxDiscountPct: 25 };
     expect(buildPricingCatalog(retired, sel({ frequencyKey: "old", durationWeeks: 6 })).discounts?.map((x) => x.key)).toEqual(["x", "y"]);
   });
   it("respects minWeeks and null target", () => {
@@ -48,7 +48,7 @@ describe("buildPricingCatalog discounts", () => {
 
 describe("buildPricingCatalog eating-day tiers", () => {
   const d = (key: string, kind: "delivery" | "duration", over = {}) => ({ key, name: key, kind, targetPublicId: null, percent: 10, minWeeks: null, minEatingDays: null, ...over });
-  const mwf = { id: BigInt(4), publicId: "frq_mwf", key: "mwf", name: "MWF", daysPerWeek: 3, weekdays: ["mon", "wed", "fri"] };
+  const mwf = { id: BigInt(4), publicId: "frq_mwf", key: "mwf", name: "MWF", daysPerWeek: 3, weekdays: ["mon", "wed", "fri"], foodCategory: "tiffin" };
   const tiered = [
     d("t4", "delivery", { targetPublicId: "frq_mwf", percent: 8, minEatingDays: 4 }),
     d("t5", "delivery", { targetPublicId: "frq_mwf", percent: 10, minEatingDays: 5 }),

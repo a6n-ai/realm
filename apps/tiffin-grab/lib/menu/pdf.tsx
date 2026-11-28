@@ -1,7 +1,6 @@
 import { Document, Page, renderToBuffer, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { NotFoundError } from "@foundry/commons";
 import { buildPosterColumns } from "@/lib/menu/poster";
-import type { PlanType } from "@/lib/menu/meal-types";
 import { menuService } from "@/lib/menu/menu.service";
 
 const styles = StyleSheet.create({
@@ -14,8 +13,8 @@ const styles = StyleSheet.create({
   dish: { marginBottom: 2 },
 });
 
-export async function renderWeeklyMenuPdf(planType: PlanType, weekStart?: string): Promise<Uint8Array> {
-  const pub = await menuService.getPublishedWeek(planType, weekStart);
+export async function renderWeeklyMenuPdf(foodCategory: string, weekStart?: string): Promise<Uint8Array> {
+  const pub = await menuService.getPublishedWeek(foodCategory, weekStart);
   if (!pub) throw new NotFoundError("No published menu for this week");
   const columns = buildPosterColumns(pub.slots, pub.items);
   const buf = await renderToBuffer(

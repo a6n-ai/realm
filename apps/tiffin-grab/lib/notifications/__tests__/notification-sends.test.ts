@@ -14,7 +14,7 @@ vi.mock("@/lib/payments/stripe", async (orig) => ({
 }));
 
 const { db } = await import("@/db/client");
-const { coinRate, deliveries, inquiries, inquiryActivities, ledgerEntries, menuWeeks, notificationOutbox, notifications, notificationPrefs, orderActivities, orders, payments, ticketMessages, tickets, users, walletLedger } = await import("@/db/schema");
+const { coinRate, deliveries, foodCategories, plans, inquiries, inquiryActivities, ledgerEntries, menuWeeks, notificationOutbox, notifications, notificationPrefs, orderActivities, orders, payments, ticketMessages, tickets, users, walletLedger } = await import("@/db/schema");
 const { loadCatalogSnapshot } = await import("@/lib/catalog/load");
 const { makeTripOrder } = await import("../../services/__tests__/trip-fixture");
 const { maybeComplete } = await import("../../deliveries/deliveries.service");
@@ -50,7 +50,7 @@ afterAll(async () => {
   await db.delete(tickets);
   await db.delete(inquiryActivities);
   await db.delete(inquiries);
-  await db.delete(menuWeeks).where(inArray(menuWeeks.weekStart, ["2099-12-07", "2099-12-13"]));
+  await db.delete(menuWeeks).where(inArray(menuWeeks.weekStart, ["2099-12-07", "2099-12-13", "2099-12-21"]));
   if (ids.length) {
     const mineOrders = db.select({ id: orders.id }).from(orders).where(inArray(orders.userId, ids));
     await db.delete(ledgerEntries).where(inArray(ledgerEntries.orderId, mineOrders));
@@ -143,7 +143,7 @@ describe("order sends", () => {
 describe("menu_released", () => {
   it("tells running-plan customers in-app (the menu reminder button sends the email), never twice", async () => {
     const { order: a } = await makeTripOrder(`ns-${R}-e`, "nse");
-    const week = await menuService.upsertWeek({ weekStart: "2099-12-07", planType: "tiffin" });
+    const week = await menuService.upsertWeek({ weekStart: "2099-12-07", foodCategory: "tiffin" });
     await menuService.markReady(week.publicId);
     await menuService.release(week.publicId);
     const sent = await rowsFor("menu_released", a.userId!);
@@ -156,10 +156,37 @@ describe("menu_released", () => {
 
   it("mails only the released week's category", async () => {
     const { order: a } = await makeTripOrder(`ns-${R}-f`, "nsf");
-    const week = await menuService.upsertWeek({ weekStart: "2099-12-13", planType: "healthy" });
+    const week = await menuService.upsertWeek({ weekStart: "2099-12-13", foodCategory: "healthy" });
     await menuService.markReady(week.publicId);
     await menuService.release(week.publicId);
     expect(await rowsFor("menu_released", a.userId!)).toHaveLength(0);
+  });
+});
+
+describe("menu reminder per food category", () => {
+  it("a customer with Indian and Jain plans gets two reminders", async () => {
+    const { foodCategoryService, planService } = await import("../../catalog/catalog.service");
+    const { sendMenuRemindersToCustomer } = await import("../menu-reminder");
+    const { order } = await makeTripOrder(`ns-${R}-g`, "nsg");
+    const { publicId: userPublicId } = await db.select({ publicId: users.publicId }).from(users).where(eq(users.id, order.userId!)).then((r) => r[0]);
+    const key = `zz-rem-${R}`;
+    await foodCategoryService.create({ key, name: "Jain", template: "tiffin" });
+    const jainPlan = await planService.create({ key: `zz-plan-${R}`, name: "Jain plan", foodCategory: key, allowedStartDays: ["mon"] });
+    const { id: _id, publicId: _p, ...rest } = order;
+    const [second] = await db.insert(orders).values({ ...rest, planId: jainPlan.id, deploymentId: `ns-${R}-gj` }).returning();
+    try {
+      for (const cat of ["tiffin", key]) {
+        const w = await menuService.upsertWeek({ weekStart: "2099-12-21", foodCategory: cat });
+        await menuService.markReady(w.publicId);
+        await menuService.release(w.publicId);
+      }
+      const res = await sendMenuRemindersToCustomer(userPublicId);
+      expect(res.queued).toBe(2);
+    } finally {
+      await db.delete(orders).where(eq(orders.id, second.id));
+      await db.delete(plans).where(eq(plans.id, jainPlan.id));
+      await db.delete(foodCategories).where(eq(foodCategories.key, key));
+    }
   });
 });
 

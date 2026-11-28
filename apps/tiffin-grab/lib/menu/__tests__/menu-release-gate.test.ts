@@ -65,7 +65,7 @@ describe("menuService release gate", () => {
     // Attached to non-veg only: the veg plan's Monday sabzi is empty even though the day
     // looks full in the builder.
     const nonVegOnly = await dishOn("Chicken Curry", "sabzi", "non-veg");
-    const week = await menuService.upsertWeek({ weekStart: "2099-09-07", planType: "tiffin" });
+    const week = await menuService.upsertWeek({ weekStart: "2099-09-07", foodCategory: "tiffin" });
     await menuService.saveWeek({ menuWeekId: week.publicId, expectedUpdatedAt: week.updatedAt, items: [item(nonVegOnly, "sabzi")] });
 
     const problems = await menuService.releaseProblems(week.publicId);
@@ -79,7 +79,7 @@ describe("menuService release gate", () => {
 
   it("does not flag a day that has no dishes at all — skipping a day is a choice, not a hole", async () => {
     const [shared] = await sharedOn("Paneer", "sabzi", ["veg", "non-veg"]);
-    const week = await menuService.upsertWeek({ weekStart: "2099-09-14", planType: "tiffin" });
+    const week = await menuService.upsertWeek({ weekStart: "2099-09-14", foodCategory: "tiffin" });
     await menuService.saveWeek({ menuWeekId: week.publicId, expectedUpdatedAt: week.updatedAt, items: [item(shared, "sabzi", "mon")] });
 
     const problems = await menuService.releaseProblems(week.publicId);
@@ -95,7 +95,7 @@ describe("menuService release gate", () => {
     // daal still is, on both tiffin plans' seeded meal sizes.
     const vegOnly = await dishOn("Papad", "daal", "veg");
     const nonVegOnly = await dishOn("Egg Bhurji", "daal", "non-veg");
-    const week = await menuService.upsertWeek({ weekStart: "2099-09-28", planType: "tiffin" });
+    const week = await menuService.upsertWeek({ weekStart: "2099-09-28", foodCategory: "tiffin" });
     await menuService.saveWeek({
       menuWeekId: week.publicId, expectedUpdatedAt: week.updatedAt,
       items: [item(vegOnly, "daal"), item(nonVegOnly, "daal")],
@@ -109,7 +109,7 @@ describe("menuService release gate", () => {
     // Both are on the veg plan, so only one can ever be served to a veg subscriber.
     const [aVeg, aNonVeg] = await sharedOn("Papad", "daal", ["veg", "non-veg"]);
     const [bVeg, bNonVeg] = await sharedOn("Pickle", "daal", ["veg", "non-veg"]);
-    const week = await menuService.upsertWeek({ weekStart: "2099-10-26", planType: "tiffin" });
+    const week = await menuService.upsertWeek({ weekStart: "2099-10-26", foodCategory: "tiffin" });
     await menuService.saveWeek({
       menuWeekId: week.publicId, expectedUpdatedAt: week.updatedAt,
       items: [item(aVeg, "daal"), item(bVeg, "daal"), item(aNonVeg, "daal"), item(bNonVeg, "daal")],
@@ -123,7 +123,7 @@ describe("menuService release gate", () => {
   });
 
   it("refuses to release an empty week only via the caller — a week with no items has no problems to report", async () => {
-    const week = await menuService.upsertWeek({ weekStart: "2099-09-21", planType: "tiffin" });
+    const week = await menuService.upsertWeek({ weekStart: "2099-09-21", foodCategory: "tiffin" });
     expect(await menuService.releaseProblems(week.publicId)).toEqual([]);
   });
 });
@@ -137,7 +137,7 @@ describe("menuService draft → ready → released", () => {
 
   it("moves draft → ready → draft, and blocks edits while ready", async () => {
     const [shared] = await sharedOn("Paneer", "sabzi", ["veg", "non-veg"]);
-    const week = await menuService.upsertWeek({ weekStart: "2099-10-05", planType: "tiffin" });
+    const week = await menuService.upsertWeek({ weekStart: "2099-10-05", foodCategory: "tiffin" });
     const saved = await menuService.saveWeek({ menuWeekId: week.publicId, expectedUpdatedAt: week.updatedAt, items: [item(shared, "sabzi")] });
 
     await menuService.markReady(week.publicId);
@@ -153,7 +153,7 @@ describe("menuService draft → ready → released", () => {
   });
 
   it("rejects markReady on anything but a draft, and backToDraft on anything but ready", async () => {
-    const week = await menuService.upsertWeek({ weekStart: "2099-10-12", planType: "tiffin" });
+    const week = await menuService.upsertWeek({ weekStart: "2099-10-12", foodCategory: "tiffin" });
     await expect(menuService.backToDraft(week.publicId)).rejects.toThrow(/marked ready/i);
     await menuService.markReady(week.publicId);
     await expect(menuService.markReady(week.publicId)).rejects.toThrow(/only a draft/i);
@@ -168,7 +168,7 @@ describe("menuService amend", () => {
   async function releasedWeekWithPick() {
     const keep = await dishOn("Paneer", "sabzi", "veg");
     const picked = await dishOn("Bhindi", "sabzi", "veg");
-    const week = await menuService.upsertWeek({ weekStart: "2099-11-02", planType: "tiffin" });
+    const week = await menuService.upsertWeek({ weekStart: "2099-11-02", foodCategory: "tiffin" });
     const saved = await menuService.saveWeek({
       menuWeekId: week.publicId, expectedUpdatedAt: week.updatedAt,
       items: [item(keep, "sabzi", "mon", true), item(picked, "sabzi", "mon")],

@@ -3,7 +3,7 @@ import { ensureSystemCampaign, runSystemCampaign, type EnqueueInput } from "@rel
 import { ValidationError } from "@foundry/commons";
 import { db } from "@/db/client";
 import { menuWeeks, orders, plans, users } from "@/db/schema";
-import { PLAN_TYPES, type PlanType } from "@/db/schema/enums";
+import { foodCategoryRef } from "@/lib/catalog/food-category-ref";
 import { RUNNING } from "@/lib/orders/status";
 import { orderStatusIn } from "@/lib/orders/status-sql";
 import { activeCustomers } from "./active-customers";
@@ -18,16 +18,17 @@ import { sentKeysWithPrefix } from "@/lib/relay/delivery-state";
 
 export const MENU_REMINDER_KEY = "menu_reminder";
 /** One system campaign per category; the email event (template) stays MENU_REMINDER_KEY. */
-export const menuReminderCampaignKey = (planType: PlanType) => (planType === "tiffin" ? MENU_REMINDER_KEY : `${MENU_REMINDER_KEY}:${planType}`);
+export const menuReminderCampaignKey = (foodCategory: string) => (foodCategory === "tiffin" ? MENU_REMINDER_KEY : `${MENU_REMINDER_KEY}:${foodCategory}`);
 
 // Seeded once from the shared email design; after that staff edit the copy on
 // the campaign page. It names no dishes, so the same email works every week.
-export async function ensureMenuReminder(planType: PlanType = "tiffin") {
+export async function ensureMenuReminder(foodCategory = "tiffin") {
+  const name = (await foodCategoryRef()).find((c) => c.key === foodCategory)?.name ?? foodCategory;
   return ensureSystemCampaign(
     { db, tables: notificationTables },
     {
-      key: menuReminderCampaignKey(planType),
-      name: planType === "tiffin" ? "Weekly menu reminder" : "Weekly Health menu reminder",
+      key: menuReminderCampaignKey(foodCategory),
+      name: foodCategory === "tiffin" ? "Weekly menu reminder" : `Weekly ${name} menu reminder`,
       channels: ["email"],
       content: [{ channel: "email", locale: "en", ...(await renderMenuReminder()) }],
     },
@@ -42,14 +43,14 @@ export async function renderMenuReminder() {
   };
 }
 
-async function releasedWeek(weekPublicId: string | undefined, planType?: PlanType) {
+async function releasedWeek(weekPublicId: string | undefined, foodCategory?: string) {
   const [week] = await db
-    .select({ weekStart: menuWeeks.weekStart, planType: menuWeeks.planType })
+    .select({ weekStart: menuWeeks.weekStart, foodCategory: menuWeeks.foodCategory })
     .from(menuWeeks)
     .where(
       weekPublicId
         ? and(eq(menuWeeks.publicId, weekPublicId), eq(menuWeeks.status, "released"))
-        : and(eq(menuWeeks.status, "released"), planType ? eq(menuWeeks.planType, planType) : undefined),
+        : and(eq(menuWeeks.status, "released"), foodCategory ? eq(menuWeeks.foodCategory, foodCategory) : undefined),
     )
     .orderBy(desc(menuWeeks.weekStart))
     .limit(1);
@@ -57,14 +58,14 @@ async function releasedWeek(weekPublicId: string | undefined, planType?: PlanTyp
   return week;
 }
 
-export async function runMenuReminder(planType: PlanType, weekStart: string, runKey: string, recipients: { userId: bigint; name: string | null }[]) {
+export async function runMenuReminder(foodCategory: string, weekStart: string, runKey: string, recipients: { userId: bigint; name: string | null }[]) {
   const base = campaignBaseUrl() ?? "";
   const url = new URL("/me/deliveries", base || DEFAULT_ORIGIN).toString();
   const vars = { weekLabel: formatDateOnly(weekStart, { mode: "long" }), url };
   if (emailViaRelay()) {
     // Relay path: the code copy renders in forward.ts. The key is the engine's own (cmp:<campaign>:<runKey>:<user>, +":email"
     // from planOutboxRows), so a recipient the engine already reminded this run is skipped and Relay dedupes the rest.
-    const { publicId } = await ensureMenuReminder(planType);
+    const { publicId } = await ensureMenuReminder(foodCategory);
     const prefix = `cmp:${publicId}:${runKey}:`;
     const sent = await sentKeysWithPrefix(prefix);
     const inputs: EnqueueInput[] = recipients
@@ -84,8 +85,8 @@ export async function runMenuReminder(planType: PlanType, weekStart: string, run
     // enqueueViaRelay does not report counts; Relay drops suppressed addresses after this.
     return { queued: inputs.length };
   }
-  await ensureMenuReminder(planType);
-  const result = await runSystemCampaign({ db, tables: notificationTables, users: usersRef }, menuReminderCampaignKey(planType), {
+  await ensureMenuReminder(foodCategory);
+  const result = await runSystemCampaign({ db, tables: notificationTables, users: usersRef }, menuReminderCampaignKey(foodCategory), {
     runKey,
     recipients,
     href: url,
@@ -98,8 +99,8 @@ export async function runMenuReminder(planType: PlanType, weekStart: string, run
 
 /** Bulk send for a released week. Once per customer per week, however often it is pressed. */
 export async function sendMenuReminderForWeek(weekPublicId: string) {
-  const { weekStart, planType } = await releasedWeek(weekPublicId);
-  return runMenuReminder(planType, weekStart, `week:${weekStart}`, await activeCustomers(planType));
+  const { weekStart, foodCategory } = await releasedWeek(weekPublicId);
+  return runMenuReminder(foodCategory, weekStart, `week:${weekStart}`, await activeCustomers(foodCategory));
 }
 
 /**
@@ -107,28 +108,28 @@ export async function sendMenuReminderForWeek(weekPublicId: string) {
  * always sends (no per-week dedupe) — but still never to an unsubscribed or
  * bounced address.
  */
-export async function sendMenuReminderToCustomer(userPublicId: string, planType: PlanType) {
-  const { weekStart } = await releasedWeek(undefined, planType);
+export async function sendMenuReminderToCustomer(userPublicId: string, foodCategory: string) {
+  const { weekStart } = await releasedWeek(undefined, foodCategory);
   const [u] = await db
     .select({ userId: users.id, name: users.name })
     .from(users)
     .where(eq(users.publicId, userPublicId));
   if (!u) throw new ValidationError("Customer not found");
-  return runMenuReminder(planType, weekStart, `manual:${Date.now()}`, [u]);
+  return runMenuReminder(foodCategory, weekStart, `manual:${Date.now()}`, [u]);
 }
 
-/** A customer with plans in both categories gets both reminders; a category with no released week is skipped. */
+/** A customer with plans in several food categories gets one reminder per category; a category with no released week is skipped. */
 export async function sendMenuRemindersToCustomer(userPublicId: string) {
   const rows = await db
-    .selectDistinct({ planType: plans.planType })
+    .selectDistinct({ foodCategory: plans.foodCategory })
     .from(orders)
     .innerJoin(users, eq(users.id, orders.userId))
     .innerJoin(plans, eq(plans.id, orders.planId))
     .where(and(eq(users.publicId, userPublicId), orderStatusIn(RUNNING)));
-  const types = PLAN_TYPES.filter((t) => rows.some((r) => r.planType === t));
+  const types = rows.map((r) => r.foodCategory);
   let queued = 0;
   let firstError: unknown;
-  for (const t of types.length ? types : (["tiffin"] as const)) {
+  for (const t of types.length ? types : ["tiffin"]) {
     try {
       queued += (await sendMenuReminderToCustomer(userPublicId, t)).queued;
     } catch (e) {

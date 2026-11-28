@@ -3,7 +3,7 @@ import type { PgTable } from "drizzle-orm/pg-core";
 import type { FilterCondition } from "@foundry/commons/model/condition";
 import { zonedDateIso } from "@foundry/commons";
 import { db } from "@/db/client";
-import { addons, categoryCostRates, deliveryFrequencies, dishCategories, discounts, dishes, durationPackages, mealSizeItems, mealSizes, plans } from "@/db/schema";
+import { addons, categoryCostRates, deliveryFrequencies, dishCategories, discounts, dishes, durationPackages, foodCategories, mealSizeItems, mealSizes, plans } from "@/db/schema";
 import { getAppSettings } from "@/lib/settings";
 import { dishCategoriesService } from "@/lib/menu/dish-categories.service";
 
@@ -180,6 +180,7 @@ export const RESOURCE_HOOKS: Record<string, ResourceHooks> = {
     },
   },
   "delivery-frequencies": { table: deliveryFrequencies },
+  "food-categories": { table: foodCategories },
   "duration-packages": { table: durationPackages },
   discounts: {
     table: discounts,

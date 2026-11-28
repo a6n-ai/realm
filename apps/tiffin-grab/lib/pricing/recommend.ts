@@ -37,9 +37,9 @@ function options(snapshot: ClientCatalogSnapshot, selections: PricingSelections,
   // Never suggest a frequency the picked size can't be delivered on (a size made only on some days).
   const size = snapshot.mealSizes?.find((m) => m.publicId === selections.mealSizeId);
   const allowed = size?.allowedDays;
-  const planType = snapshot.plans?.find((p) => p.key === size?.planKey)?.planType;
+  const foodCategory = snapshot.plans?.find((p) => p.key === size?.planKey)?.foodCategory;
   for (const f of snapshot.frequencies) {
-    if (!f.weekdays?.length || !deliveryOptionFits(f.planType, planType)) continue;
+    if (!f.weekdays?.length || !deliveryOptionFits(f.foodCategory, foodCategory)) continue;
     if (!frequencyFits(f.weekdays as DayOfWeek[], allowed)) continue;
     if (planWeek(f.weekdays as DayOfWeek[], eating) === null) continue;
     if (vary === "duration" && f.key !== selections.frequencyKey) continue;

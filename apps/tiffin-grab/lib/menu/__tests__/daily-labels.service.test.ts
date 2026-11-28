@@ -436,11 +436,11 @@ describe("dailyLabelSheet (integration)", () => {
     beforeEach(async () => {
       const [veg] = await db.select().from(plans).where(eq(plans.key, "veg")).limit(1);
       const { id: _id, publicId: _pid, ...rest } = veg;
-      const [hp] = await db.insert(plans).values({ ...rest, key: HEALTH_PLAN_KEY, planType: "healthy" }).returning();
+      const [hp] = await db.insert(plans).values({ ...rest, key: HEALTH_PLAN_KEY, planType: "healthy", foodCategory: "healthy" }).returning();
       const [h] = await db.insert(orders).values({ ...order, id: undefined, publicId: undefined, planId: hp.id, deploymentId: HEALTH_DEPLOYMENT }).returning();
       await db.insert(payments).values({ orderId: h.id, amount: h.total, status: "simulated_paid", method: "simulated", capturedAt: Date.now() });
       await db.insert(deliveries).values({ orderId: h.id, deliveryDate: MONDAY, status: "scheduled", cutoffAt: Date.now() + 1e9 });
-      [healthWeek] = await db.insert(menuWeeks).values({ weekStart: SUNDAY, planType: "healthy", status: "released", orderCutoff: new Date("2999-01-01").getTime() }).returning();
+      [healthWeek] = await db.insert(menuWeeks).values({ weekStart: SUNDAY, foodCategory: "healthy", status: "released", orderCutoff: new Date("2999-01-01").getTime() }).returning();
       await evictCaches();
     });
 

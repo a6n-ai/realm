@@ -4,7 +4,7 @@ import { FIXED_PERSONS, firstBlockedStep, scheduleError, selectableFrequencies }
 import { renewPageMode, renewSelections, type RenewSource } from "../renew-selections";
 
 const catalog: ClientCatalogSnapshot = {
-  plans: [{ publicId: "pln_veg", key: "veg", name: "Veg", description: "Veg plan", planType: "tiffin", offeredSlots: ["lunch"], allowedStartDays: ["mon"] }],
+  plans: [{ publicId: "pln_veg", key: "veg", name: "Veg", description: "Veg plan", planType: "tiffin", foodCategory: "tiffin", offeredSlots: ["lunch"], allowedStartDays: ["mon"] }],
   mealSizes: [
     {
       publicId: "msz_maha", key: "maharaja", name: "Maharaja", description: null, planKey: "veg", tier: "premium",
@@ -12,7 +12,7 @@ const catalog: ClientCatalogSnapshot = {
       basePrice: 10, discountType: "none", discountValue: 0, trial: false, custom: false, priceable: true, servesWeekends: true,
     },
   ],
-  frequencies: [{ publicId: "frq_5", key: "5_day", name: "5 day", daysPerWeek: 5, weekdays: ["mon", "tue", "wed", "thu", "fri"] }],
+  frequencies: [{ publicId: "frq_5", key: "5_day", name: "5 day", daysPerWeek: 5, weekdays: ["mon", "tue", "wed", "thu", "fri"], foodCategory: "tiffin" }],
   durations: [{ publicId: "dur_1", weeks: 1 }, { publicId: "dur_2", weeks: 2 }, { publicId: "dur_4", weeks: 4 }],
   zones: [],
 };
@@ -35,7 +35,7 @@ describe("renewSelections", () => {
   });
 
   it("sets weekend flags from eating days", () => {
-    const wk = { ...catalog, frequencies: [{ publicId: "frq_7", key: "7_day", name: "7 day", daysPerWeek: 7, weekdays: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] }] };
+    const wk = { ...catalog, frequencies: [{ publicId: "frq_7", key: "7_day", name: "7 day", daysPerWeek: 7, weekdays: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], foodCategory: "tiffin" }] };
     const s = renewSelections(wk, { ...src, frequencyKey: "7_day", eatingDays: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] }, start)!;
     expect(s.includeSaturday).toBe(true);
     expect(s.includeSunday).toBe(true);
@@ -66,7 +66,7 @@ describe("renewSelections", () => {
     const cat = {
       ...catalog,
       mealSizes: [{ ...catalog.mealSizes[0], servesWeekends: false }],
-      frequencies: [{ publicId: "frq_7", key: "7_day", name: "7 day", daysPerWeek: 7, weekdays: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] }],
+      frequencies: [{ publicId: "frq_7", key: "7_day", name: "7 day", daysPerWeek: 7, weekdays: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], foodCategory: "tiffin" }],
     } as ClientCatalogSnapshot;
     const s = renewSelections(cat, { ...src, frequencyKey: "7_day", eatingDays: null }, start)!;
     expect(s.eatingDays).toEqual(["mon", "tue", "wed", "thu", "fri"]);
@@ -94,7 +94,7 @@ describe("renewPageMode", () => {
 });
 
 describe("meal size allowed days (non-veg only, Tue/Thu veg-only)", () => {
-  const mwf = { publicId: "frq_mwf", key: "mwf", name: "MWF", daysPerWeek: 3, weekdays: ["mon", "wed", "fri"] };
+  const mwf = { publicId: "frq_mwf", key: "mwf", name: "MWF", daysPerWeek: 3, weekdays: ["mon", "wed", "fri"], foodCategory: "tiffin" };
   const limited: ClientCatalogSnapshot = {
     ...catalog,
     mealSizes: [{ ...catalog.mealSizes[0]!, allowedDays: ["mon", "wed", "fri"] }],

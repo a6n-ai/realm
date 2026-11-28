@@ -62,6 +62,7 @@ export type Subscription = {
   publicId: string;
   planName: string;
   planType: "tiffin" | "healthy";
+  foodCategory: string;
   planKey: string;
   status: string;
   /** Shared tag vocabulary: Active / Payment review / Completed (Rejected never reaches /me). */
@@ -114,6 +115,7 @@ export async function myActiveSubscriptions(userId: bigint): Promise<Subscriptio
       publicId: orders.publicId,
       planName: plans.name,
       planType: plans.planType,
+      foodCategory: plans.foodCategory,
       planKey: plans.key,
       status: orders.status,
       fullName: orders.fullName,
@@ -155,6 +157,7 @@ export async function myActiveSubscriptions(userId: bigint): Promise<Subscriptio
         publicId: r.publicId,
         planName: r.planName,
         planType: r.planType,
+        foodCategory: r.foodCategory,
         planKey: r.planKey,
         status: r.status,
         displayStatus: orderDisplayStatus(r.status, paymentStatuses),
@@ -661,7 +664,7 @@ export async function myCalendar(userId: bigint, orderPublicId: string, range: {
 
   const [[order], allRows] = await Promise.all([
     db
-      .select({ id: orders.id, planId: orders.planId, mealSizeId: orders.mealSizeId, categoryCounts: orders.categoryCounts, persons: orders.persons, planType: plans.planType, planKey: plans.key })
+      .select({ id: orders.id, planId: orders.planId, mealSizeId: orders.mealSizeId, categoryCounts: orders.categoryCounts, persons: orders.persons, planType: plans.planType, foodCategory: plans.foodCategory, planKey: plans.key })
       .from(orders)
       .innerJoin(plans, eq(orders.planId, plans.id))
       .where(eq(orders.publicId, orderPublicId))
@@ -681,8 +684,8 @@ export async function myCalendar(userId: bigint, orderPublicId: string, range: {
   const mergeTargetIds = [...new Set(rows.flatMap((r) => (r.mergedIntoDeliveryId ? [r.mergedIntoDeliveryId] : [])))];
 
   const [releasedWeeks, cats, planDishIds, mergeTargets, extrasById, moves, replacedRows, swapPairs, swapRows] = await Promise.all([
-    menuService.getReleasedWeeks(weekStarts, order.planType),
-    dishCategoriesService.forPlanType(order.planType as "tiffin" | "healthy"),
+    menuService.getReleasedWeeks(weekStarts, order.foodCategory),
+    dishCategoriesService.forFoodCategory(order.foodCategory),
     allowedDishIdsForMealSize(order.mealSizeId),
     mergeTargetIds.length === 0
       ? Promise.resolve([])
@@ -746,7 +749,7 @@ export async function myCalendar(userId: bigint, orderPublicId: string, range: {
       coveredDates(row)
         .filter((date) => date !== row.deliveryDate)
         .map(async (date) => {
-          const w = await loadWeek(date, order.planType);
+          const w = await loadWeek(date, order.foodCategory, order.planType);
           if (!w) return null;
           const daySwaps = swapRows.filter((s) => s.deliveryId === row.id && swapAppliesTo(s.forDate, row.deliveryDate, date));
           return [date, await resolveTripDay(order, w, date, 1, daySwaps, mealCache)] as const;

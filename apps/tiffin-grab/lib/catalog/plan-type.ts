@@ -1,7 +1,8 @@
 import type { PlanType } from "@/db/schema/enums";
 
-export const PLAN_TYPE_LABEL: Record<PlanType, string> = { tiffin: "Indian", healthy: "Health" };
+/** Labels the template select on the Food categories form. A category's own name comes from food_categories. */
+export const PLAN_TYPE_LABEL: Record<PlanType, string> = { tiffin: "Indian style (Monday weeks)", healthy: "Health style (Sunday drop)" };
 
-/** A delivery option (frequency) belongs to one category; null means Indian. Unknown plan type (nothing picked yet) fits. */
-export const deliveryOptionFits = (optionPlanType: PlanType | null | undefined, planType: PlanType | undefined): boolean =>
-  planType === undefined || (optionPlanType ?? "tiffin") === planType;
+/** A delivery option (frequency) belongs to one food category by key. An unknown plan category (nothing picked yet) fits. */
+export const deliveryOptionFits = (optionCategory: string, planCategory: string | undefined): boolean =>
+  planCategory === undefined || optionCategory === planCategory;

@@ -126,11 +126,11 @@ async function quote(
   const method = methodId !== "simulated" ? findMethod(paymentCfg, methodId) : undefined;
   const methodTaxes = method?.enabled ? method.taxes : [];
 
-  // Resolve the plan's plan_type enum server-side from the catalog snapshot — the
-  // client passes a plan KEY, not the plan_type. The optimizer checks
-  // coupon.planTypes against the enum, so passing the key would wrongly reject
-  // plan-restricted coupons. Mirrors createOrder / staff previewPrice.
-  const planType = planKey ? snapshot.plans.find((p) => p.key === planKey)?.planType : undefined;
+  // Resolve the plan's food category key server-side from the catalog snapshot — the
+  // client passes a plan KEY. The optimizer checks coupon.planTypes against category
+  // keys, so passing the plan key would wrongly reject category-restricted coupons.
+  // Mirrors createOrder / staff previewPrice.
+  const foodCategory = planKey ? snapshot.plans.find((p) => p.key === planKey)?.foodCategory : undefined;
 
   // Resolve the logged-in member's internal id so the preview honors the SAME
   // userId-gated eligibility createOrder will (first_order prior-order check,
@@ -143,7 +143,7 @@ async function quote(
 
   const lane = await applyDiscountLane({
     postCatalog,
-    planType,
+    foodCategory,
     userId,
     paymentMethodId: methodId,
     manualCodes: typeof couponCodes === "string" ? [couponCodes] : couponCodes,

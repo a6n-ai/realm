@@ -55,7 +55,7 @@ export function StepDuration({
   const schedule = plannedSchedule(
     trial
       ? { kind: "trial", startDate: selections.startDate, picks: multiDay ? picks : selections.startDate ? [weekdayKey(parseIsoDateUtc(selections.startDate))] : [] }
-      : { kind: "weekly", startDate: selections.startDate, durationWeeks: selections.durationWeeks, frequency: freq, eatingDays: selections.eatingDays ?? [] },
+      : { kind: "weekly", startDate: selections.startDate, durationWeeks: selections.durationWeeks, frequency: freq ? { key: freq.key, weekdays: freq.weekdays, template: catalog.foodCategories?.find((c) => c.key === freq.foodCategory)?.template } : null, eatingDays: selections.eatingDays ?? [] },
   );
   const savings = useMemo(() => durationSavings(catalog, selections), [catalog, selections]);
   // Pre-select the earliest selectable date; a stale or now-invalid pick is replaced too.

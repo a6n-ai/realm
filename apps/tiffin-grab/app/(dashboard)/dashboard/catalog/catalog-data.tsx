@@ -7,6 +7,7 @@ import { PgColumn } from "drizzle-orm/pg-core";
 import { db } from "@/db/client";
 import { deliveryFrequencies, durationPackages, mealSizes, plans } from "@/db/schema";
 import { requirePagePermission } from "@/lib/auth/guards";
+import { foodCategoryRef } from "@/lib/catalog/food-category-ref";
 import { dishCategoriesService } from "@/lib/menu/dish-categories.service";
 import { columnResolver, conditionToSql, type FilterResolver } from "@foundry/database";
 import { parseFilterState, type FacetDef } from "@foundry/design-system";
@@ -68,8 +69,9 @@ export async function CatalogData({ resource, searchParams }: { resource: string
   // meal-sizes also needs every plan (active or not) to resolve a row's planId
   // FK to a publicId below — fetch the superset once and derive the
   // active-only dropdown options from it, rather than two separate queries.
+  const needsFoodCategories = def.fields.some((f) => f.optionsSource === "food-categories");
   const needsTargets = def.fields.some((f) => f.optionsSource === "discount-targets");
-  const [categoryRows, allPlanRows, targetRows] = await Promise.all([
+  const [categoryRows, allPlanRows, targetRows, foodCategoryRows] = await Promise.all([
     needsCategories ? dishCategoriesService.enabledCategories() : Promise.resolve([]),
     // Dropdown value is the plan publicId — the same identifier the meal-size
     // service resolves back to plans.id on write.
@@ -83,6 +85,7 @@ export async function CatalogData({ resource, searchParams }: { resource: string
           db.select({ publicId: mealSizes.publicId, name: mealSizes.name }).from(mealSizes).where(RESOURCE_HOOKS["meal-sizes"].scope).orderBy(asc(mealSizes.name)),
         ])
       : Promise.resolve(null),
+    needsFoodCategories ? foodCategoryRef({ fresh: true }) : Promise.resolve([]),
   ]);
   const planRows = allPlanRows.filter((p) => p.active);
   const dynamicOptions: Record<string, { value: string; label: string }[]> = {};
@@ -91,6 +94,8 @@ export async function CatalogData({ resource, searchParams }: { resource: string
       dynamicOptions[f.key] = categoryRows.map((c) => ({ value: c.key, label: c.label }));
     } else if (f.optionsSource === "weekdays") {
       dynamicOptions[f.key] = WEEK_DAYS.map((d) => ({ value: d, label: WEEKDAY_LABELS[d] }));
+    } else if (f.optionsSource === "food-categories") {
+      dynamicOptions[f.key] = foodCategoryRows.filter((c) => c.active).map((c) => ({ value: c.key, label: c.name }));
     } else if (f.optionsSource === "plans") {
       dynamicOptions[f.key] = planRows.map((p) => ({ value: p.publicId, label: p.name }));
     } else if (f.optionsSource === "discount-targets" && targetRows) {

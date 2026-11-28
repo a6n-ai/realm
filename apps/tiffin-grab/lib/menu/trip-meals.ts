@@ -39,10 +39,10 @@ type Order = { id: bigint; planId: bigint; mealSizeId: bigint; categoryCounts: R
 
 export function weekLoader() {
   const cache = new Map<string, ReturnType<typeof menuService.getReleasedWeek>>();
-  return (dateIso: string, planType: PlanType) => {
-    const ws = weekStartFor(dateIso, planType);
-    const key = `${ws}:${planType}`;
-    if (!cache.has(key)) cache.set(key, menuService.getReleasedWeek(ws, planType));
+  return (dateIso: string, foodCategory: string, template: PlanType) => {
+    const ws = weekStartFor(dateIso, template);
+    const key = `${ws}:${foodCategory}`;
+    if (!cache.has(key)) cache.set(key, menuService.getReleasedWeek(ws, foodCategory));
     return cache.get(key)!;
   };
 }

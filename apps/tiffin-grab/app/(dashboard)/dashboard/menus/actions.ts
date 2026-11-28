@@ -7,7 +7,6 @@ import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action";
 import { sendMenuReminderForWeek } from "@/lib/notifications/menu-reminder";
 import { menuSidesService, type DaySideValue, type SideRole } from "@/lib/menu/menu-sides.service";
-import { PLAN_TYPES, type PlanType } from "@/db/schema/enums";
 import type { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { revalidatePublicSite } from "@/lib/landing/revalidate-site";
 
@@ -17,9 +16,8 @@ import { revalidatePublicSite } from "@/lib/landing/revalidate-site";
 const MENUS = { guard: { menu: ["write"] }, revalidate: ["/dashboard/menus"] } as const;
 const ADMIN = { guard: { menu: ["write"] } } as const;
 
-export async function upsertWeek(input: { weekStart: string; planType: PlanType }): Promise<ActionResult<{ publicId: string }>> {
+export async function upsertWeek(input: { weekStart: string; foodCategory: string }): Promise<ActionResult<{ publicId: string }>> {
   return staffAction(MENUS, async () => {
-    if (!PLAN_TYPES.includes(input.planType)) throw new ValidationError("Unknown plan type");
     const w = await menuService.upsertWeek(input);
     return { publicId: w.publicId };
   });

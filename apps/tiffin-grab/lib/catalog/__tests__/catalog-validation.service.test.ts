@@ -11,19 +11,19 @@ afterEach(async () => {
 });
 
 describe("catalog service validation", () => {
-  it("rejects a bad planType enum", async () => {
-    await expect(planService.create({ key: "zz-test-plan", name: "ZZ", planType: "deluxe", allowedStartDays: [] }))
+  it("rejects an unknown food category", async () => {
+    await expect(planService.create({ key: "zz-test-plan", name: "ZZ", foodCategory: "nope", allowedStartDays: [] }))
       .rejects.toThrow();
   });
 
   it("rejects a key with spaces", async () => {
-    await expect(planService.create({ key: "ZZ Test", name: "ZZ", planType: "tiffin", allowedStartDays: [] }))
+    await expect(planService.create({ key: "ZZ Test", name: "ZZ", foodCategory: "tiffin", allowedStartDays: [] }))
       .rejects.toThrow();
   });
 
   it("coerces numeric strings and persists surfaced columns", async () => {
     // daysPerWeek is derived from the delivery days.
-    const row = await deliveryFrequencyService.create({ key: "zz-test-freq", name: "ZZ Freq", daysPerWeek: "5", weekdays: ["mon", "tue", "wed", "thu", "fri"] });
+    const row = await deliveryFrequencyService.create({ key: "zz-test-freq", name: "ZZ Freq", daysPerWeek: "5", weekdays: ["mon", "tue", "wed", "thu", "fri"], foodCategory: "tiffin" });
     expect(row.daysPerWeek).toBe(5);
   });
 

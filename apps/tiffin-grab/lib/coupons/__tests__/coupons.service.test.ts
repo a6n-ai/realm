@@ -12,6 +12,7 @@ const { coupons, couponRedemptions, ledgerEntries, orders, payments, users } = a
 const { couponsService } = await import("../coupons.service");
 const { ledgerService } = await import("../../payments/ledger.service");
 const { createOrder } = await import("../../orders/create-order");
+const { snapshotFoodCategory } = await import("@/lib/pricing/snapshot-category");
 const { loadCatalogSnapshot } = await import("@/lib/catalog/load");
 
 type Coupon = typeof coupons.$inferSelect;
@@ -246,6 +247,30 @@ describe("couponsService method-gating (integration)", () => {
     const r = await couponsService.resolveBestCoupons({ subtotal: 100, manualCode: "ANY", paymentMethodId: "cash" });
     expect(r.manualError).toBeUndefined();
     expect(r.redemptions).toHaveLength(1);
+  });
+});
+
+describe("couponsService food category gating (integration)", () => {
+  beforeEach(reset);
+  afterAll(reset);
+
+  it("a coupon limited to healthy rejects a tiffin order and accepts a healthy one", async () => {
+    await db.insert(coupons).values({ code: "HEALTHONLY", kind: "fixed", name: "Health only", valueAmount: "10", planTypes: ["healthy"] });
+    const wrong = await couponsService.resolveBestCoupons({ subtotal: 100, manualCode: "HEALTHONLY", foodCategory: "tiffin" });
+    expect(wrong.manualError).toBeTruthy();
+    expect(wrong.redemptions).toHaveLength(0);
+    const right = await couponsService.resolveBestCoupons({ subtotal: 100, manualCode: "HEALTHONLY", foodCategory: "healthy" });
+    expect(right.manualError).toBeUndefined();
+    expect(right.redemptions).toHaveLength(1);
+  });
+
+  it("an old snapshot with only planType tiffin still validates", async () => {
+    await db.insert(coupons).values({ code: "OLDSNAP", kind: "fixed", name: "Indian only", valueAmount: "10", planTypes: ["tiffin"] });
+    const legacy = { planType: "tiffin" };
+    const r = await couponsService.resolveBestCoupons({ subtotal: 100, manualCode: "OLDSNAP", foodCategory: snapshotFoodCategory(legacy) });
+    expect(r.manualError).toBeUndefined();
+    expect(r.redemptions).toHaveLength(1);
+    expect(snapshotFoodCategory({ planType: "tiffin", foodCategory: "jain" })).toBe("jain");
   });
 });
 

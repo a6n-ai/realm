@@ -67,7 +67,7 @@ export async function loadTripDetails(rows: DayDeliveryRow[]): Promise<Map<bigin
     const dishLines: string[] = [];
     if (base.covered.length > 1) {
       for (const date of base.covered) {
-        const week = await loadWeek(date, row.planType);
+        const week = await loadWeek(date, row.foodCategory, row.planType);
         if (!week) continue;
         // Person 1 stands for the order: a stop note is a heads-up, the labels carry every person's pick.
         const resolved = await resolveTripDay(row.order, week, date, 1, swapsForDay(swaps, row.delivery, date), mealCache);

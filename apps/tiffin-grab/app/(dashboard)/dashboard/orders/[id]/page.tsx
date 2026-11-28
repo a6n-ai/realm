@@ -118,7 +118,7 @@ async function OrderDetail({
   const [activities, settings, planRow, customer, paymentCfg, deliveryRows, zone, lookOutBy] = await Promise.all([
     listOrderActivities(order.id, { finance: await can({ finance: ["read"] }) }),
     settingsP,
-    db.select({ planType: plans.planType }).from(plans).where(eq(plans.id, order.planId)).limit(1).then((r) => r[0]),
+    db.select({ planType: plans.planType, foodCategory: plans.foodCategory }).from(plans).where(eq(plans.id, order.planId)).limit(1).then((r) => r[0]),
     order.userId != null
       ? db
           .select({ publicId: users.publicId, name: users.name, email: users.email, phone: users.phone, stripeCustomerId: users.stripeCustomerId })
@@ -161,7 +161,7 @@ async function OrderDetail({
   const ended = order.status === "completed" || order.status === "cancelled";
   const running = inOrderStatuses(RUNNING, order.status);
   const [categoryRows, catalogSnapshot, sub, [startBlocker, startResetReason], otherPlanEnd, endedCounts, customerPlans, holds] = await Promise.all([
-    dishCategoriesService.forPlanType(planType),
+    dishCategoriesService.forFoodCategory(planRow?.foodCategory ?? "tiffin"),
     loadCatalogSnapshot(order.organizationId),
     loadSubscription(order, week),
     // A WordPress plan waiting to start has its own Start plan flow.

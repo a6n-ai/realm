@@ -38,13 +38,13 @@ describe("slug", () => {
 describe("plans schema", () => {
   const s = RESOURCES.plans.schema;
   it("accepts a valid plan", () => {
-    expect(() => s.parse({ key: "tiffin_standard", name: "Tiffin Standard", planType: "tiffin", allowedStartDays: ["mon"] })).not.toThrow();
+    expect(() => s.parse({ key: "tiffin_standard", name: "Tiffin Standard", foodCategory: "tiffin", allowedStartDays: ["mon"] })).not.toThrow();
   });
-  it("rejects a bad planType enum", () => {
-    expect(() => s.parse({ key: "x", name: "X", planType: "deluxe", allowedStartDays: [] })).toThrow();
+  it("requires a food category", () => {
+    expect(() => s.parse({ key: "x", name: "X", allowedStartDays: [] })).toThrow();
   });
   it("rejects an invalid key slug", () => {
-    expect(() => s.parse({ key: "Tiffin Standard", name: "X", planType: "tiffin", allowedStartDays: [] })).toThrow();
+    expect(() => s.parse({ key: "Tiffin Standard", name: "X", foodCategory: "tiffin", allowedStartDays: [] })).toThrow();
   });
 });
 
@@ -54,7 +54,7 @@ describe("delivery-frequencies discount field moved to Discounts", () => {
     expect(RESOURCES["delivery-frequencies"].note).toMatch(/Discounts/);
   });
   it("derives days per week from the delivery days", () => {
-    const out = RESOURCES["delivery-frequencies"].schema.parse({ key: "weekly", name: "Weekly", daysPerWeek: "5", weekdays: ["mon", "wed", "fri"] });
+    const out = RESOURCES["delivery-frequencies"].schema.parse({ key: "weekly", name: "Weekly", daysPerWeek: "5", weekdays: ["mon", "wed", "fri"], foodCategory: "tiffin" });
     expect(out.daysPerWeek).toBe(3);
   });
   it("requires at least one delivery day", () => {
@@ -147,7 +147,7 @@ describe("rowToForm", () => {
 
 describe("delivery-frequencies derives daysPerWeek from weekdays", () => {
   it("overrides a conflicting daysPerWeek", () => {
-    const out = RESOURCES["delivery-frequencies"].schema.parse({ key: "x", name: "X", daysPerWeek: "5", weekdays: ["mon", "wed", "fri"] }) as { daysPerWeek: number };
+    const out = RESOURCES["delivery-frequencies"].schema.parse({ key: "x", name: "X", daysPerWeek: "5", weekdays: ["mon", "wed", "fri"], foodCategory: "tiffin" }) as { daysPerWeek: number };
     expect(out.daysPerWeek).toBe(3);
   });
 });

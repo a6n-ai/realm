@@ -169,13 +169,13 @@ describe("Delivery Charges - Test Scenarios from Spec", () => {
   // Scenario 6: Inactive delivery type/tag cannot be selected for new pricing
   it("Scenario 6: buildPricingCatalog rejects inactive delivery type or address tag", () => {
     const mockSnapshot: CatalogSnapshot = {
-      plans: [{ id: 1n, publicId: "plan_1", key: "regular", name: "Regular", description: null, planType: "tiffin", offeredSlots: ["lunch"], allowedStartDays: [] }],
+      plans: [{ id: 1n, publicId: "plan_1", key: "regular", name: "Regular", description: null, planType: "tiffin", foodCategory: "tiffin", offeredSlots: ["lunch"], allowedStartDays: [] }],
       mealSizes: [{
         id: 1n, publicId: "m1", key: "standard", name: "Standard", description: null, planId: 1n, planKey: "regular",
         tier: "medium", components: [], items: [], kcalMin: 500, kcalMax: 700, proteinG: null, carbsG: null, fatG: null,
         basePrice: 10, discountType: "none", discountValue: 0, trial: false, custom: false, priceable: true, servesWeekends: true,
       }],
-      frequencies: [{ id: 1n, publicId: "freq_1", key: "5_day", name: "5 Day", daysPerWeek: 5, weekdays: null }],
+      frequencies: [{ id: 1n, publicId: "freq_1", key: "5_day", name: "5 Day", daysPerWeek: 5, weekdays: null, foodCategory: "tiffin" }],
       durations: [{ id: 1n, publicId: "dur_2", weeks: 2 }],
       zones: [{ id: 1n, publicId: "z1", name: "Downtown", radiusKm: null, postalPrefixes: ["M5V"], slotWindow: "11am-1pm", active: true }],
       deliveryCharges: {

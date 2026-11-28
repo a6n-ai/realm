@@ -85,8 +85,13 @@ describe("selectionsService.setSelection", () => {
     expect(row.dishId).toBe(vegDishBigintId);
   });
   it("rejects a week of another category with WrongCategoryWeekError", async () => {
-    const [healthWeek] = await db.insert(menuWeeks).values({ weekStart: FUTURE_MONDAY, planType: "healthy", status: "released", orderCutoff: new Date("2999-01-01").getTime() }).returning();
+    const [healthWeek] = await db.insert(menuWeeks).values({ weekStart: FUTURE_MONDAY, foodCategory: "healthy", status: "released", orderCutoff: new Date("2999-01-01").getTime() }).returning();
     await expect(selectionsService.setSelection({ order, menuWeek: healthWeek, dayOfWeek: "mon", slot: "sabzi", personIndex: 1, pickIndex: 1, dishPublicId: vegDishPublicId }))
+      .rejects.toBeInstanceOf(WrongCategoryWeekError);
+  });
+  it("rejects a week of a second category that shares the plan's template", async () => {
+    const [jainWeek] = await db.insert(menuWeeks).values({ weekStart: FUTURE_MONDAY, foodCategory: "jain", status: "released", orderCutoff: new Date("2999-01-01").getTime() }).returning();
+    await expect(selectionsService.setSelection({ order, menuWeek: jainWeek, dayOfWeek: "mon", slot: "sabzi", personIndex: 1, pickIndex: 1, dishPublicId: vegDishPublicId }))
       .rejects.toBeInstanceOf(WrongCategoryWeekError);
   });
   it("rejects a dish not on that day/slot menu", async () => {

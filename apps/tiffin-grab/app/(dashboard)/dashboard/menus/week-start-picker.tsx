@@ -17,11 +17,11 @@ function label(value: string, dayName: string): string {
 // A Monday for Indian weeks, a Sunday for Health weeks; the calendar disables every other day so
 // the constraint is enforced at the input, not validated after the fact.
 export function WeekStartPicker({
-  planType, value, onChange, disabledDates = [],
-}: { planType: PlanType; value: string; onChange: (iso: string) => void; disabledDates?: string[] }) {
+  template, value, onChange, disabledDates = [],
+}: { template: PlanType; value: string; onChange: (iso: string) => void; disabledDates?: string[] }) {
   const [open, setOpen] = useState(false);
   const taken = new Set(disabledDates);
-  const startDay = planType === "healthy" ? 0 : 1;
+  const startDay = template === "healthy" ? 0 : 1;
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
@@ -33,7 +33,7 @@ export function WeekStartPicker({
         }
       >
           <CalendarIcon className="size-4 text-muted-foreground" />
-          {label(value, planType === "healthy" ? "Sunday" : "Monday")}
+          {label(value, template === "healthy" ? "Sunday" : "Monday")}
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0" align="start">
         <Calendar

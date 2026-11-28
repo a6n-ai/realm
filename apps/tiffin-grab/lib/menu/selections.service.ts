@@ -102,8 +102,8 @@ export const selectionsService = {
     if (personIndex < 1 || personIndex > order.persons) throw new ValidationError("Invalid person");
 
     // The single copy of the category check: a client-sent week must match the order's plan.
-    const [orderPlan] = await db.select({ planType: plans.planType }).from(plans).where(eq(plans.id, order.planId)).limit(1);
-    if (orderPlan?.planType !== menuWeek.planType) throw new WrongCategoryWeekError();
+    const [orderPlan] = await db.select({ foodCategory: plans.foodCategory }).from(plans).where(eq(plans.id, order.planId)).limit(1);
+    if (orderPlan?.foodCategory !== menuWeek.foodCategory) throw new WrongCategoryWeekError();
 
     const deliveryDateIso = dateInWeek(menuWeek.weekStart, dayOfWeek);
 

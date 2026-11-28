@@ -270,7 +270,7 @@ export async function createOrder(
   }
   const frequency = snapshot.frequencies.find((f) => f.key === input.selections.frequencyKey);
   if (!frequency) throw new ValidationError("Invalid delivery frequency");
-  if (!deliveryOptionFits(frequency.planType, plan.planType)) throw new DeliveryOptionCategoryError();
+  if (!deliveryOptionFits(frequency.foodCategory, plan.foodCategory)) throw new DeliveryOptionCategoryError();
   if (!trial && input.selections.eatingDays) {
     const { minTiffinsPerWeek, maxTiffinsPerWeek } = await getAppSettings();
     const err = eatingDaysError(
@@ -447,7 +447,7 @@ export async function createOrder(
     // entered code that is invalid fails the order with the reason; auto-apply coupons never do.
     const lane = await applyDiscountLane({
       postCatalog,
-      planType: plan.planType,
+      foodCategory: plan.foodCategory,
       userId,
       paymentMethodId,
       manualCode: input.couponCode,
@@ -521,6 +521,7 @@ export async function createOrder(
       taxProvince,
       tax,
       planType: plan.planType,
+      foodCategory: plan.foodCategory,
       ...(basePriceOverride != null ? { basePriceOverride: { amount: pricingCatalog.mealSize.basePrice, computed: computedBase, byPublicId: actorId } } : {}),
       ...(deferSettlement && redemptions.length
         ? {
@@ -661,7 +662,7 @@ export async function createOrder(
           orderId: order.id,
           redeemedBy: r.redeemedBy,
           amountApplied: r.amount,
-          context: { subtotal: basePricing.subtotal, planType: plan.planType, kind: r.coupon.kind },
+          context: { subtotal: basePricing.subtotal, foodCategory: plan.foodCategory, kind: r.coupon.kind },
         });
       }
       // Same predicate as the adjustment line and the snapshot park above.

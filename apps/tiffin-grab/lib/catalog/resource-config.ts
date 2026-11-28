@@ -12,7 +12,7 @@ export interface FieldDef {
   label: string;
   type: FieldType;
   options?: string[];
-  optionsSource?: "weekdays" | "categories" | "plans" | "discount-targets";
+  optionsSource?: "weekdays" | "categories" | "plans" | "discount-targets" | "food-categories";
   optionLabels?: Record<string, string>;
   // Options depend on another field's value (EditorExtras.scopedOptions); empty until that field is set.
   scopedBy?: string;
@@ -75,10 +75,21 @@ const reqNum = <T extends z.ZodTypeAny>(inner: T) => z.preprocess((v) => (v === 
 const optNum = <T extends z.ZodTypeAny>(inner: T) =>
   z.preprocess((v) => (v === "" || v == null ? null : v), inner.nullable().optional());
 
+const foodCategoriesSchema = z.object({
+  key, name,
+  description: z.string().trim().optional().nullable(),
+  template: z.enum(PLAN_TYPES),
+  sortOrder: reqNum(z.coerce.number().int().min(0).optional()),
+  active,
+});
+
 const plansSchema = z.object({
   key, name,
   description: z.string().trim().optional().nullable(),
-  planType: z.enum(PLAN_TYPES),
+  // Soft ref to food_categories.key; planService validates it and copies the template to plan_type.
+  foodCategory: z.string().trim().min(1, "Pick a food category"),
+  // Never typed in: planService writes the category's template here after validating foodCategory.
+  planType: z.enum(PLAN_TYPES).optional(),
   // Display tag shown against dishes on this plan. Rendered verbatim — no code
   // reads it to decide anything.
   tagLabel: z.string().trim().max(24).optional().nullable(),
@@ -134,8 +145,7 @@ const deliveryFrequenciesSchema = z.object({
   // Every frequency names its delivery days: the catalog is the one source of which days it means, and a meal
   // size limited to some days only offers frequencies whose days all fit (frequencyFits).
   weekdays: z.array(z.enum(WEEK_DAYS)).min(1, "Pick at least one delivery day"),
-  // Indian stores null (see deliveryOptionFits).
-  planType: z.preprocess((v) => (v === "" || v === "tiffin" || v == null ? null : v), z.enum(PLAN_TYPES).nullable().optional()),
+  foodCategory: z.string().trim().min(1, "Pick a food category"),
   active,
 }).transform((v) => ({ ...v, daysPerWeek: v.weekdays?.length ?? v.daysPerWeek }));
 
@@ -234,6 +244,17 @@ const dishCategoriesSchema = z.object({
 });
 
 export const RESOURCES: Record<string, ResourceDef> = {
+  "food-categories": {
+    key: "food-categories", label: "Food categories", singular: "food category", keyed: true, schema: foodCategoriesSchema,
+    fields: [
+      { key: "key", label: "Key", type: "text", readOnlyOnEdit: true },
+      { key: "name", label: "Name", type: "text" },
+      { key: "template", label: "Template", type: "select", options: [...PLAN_TYPES], optionLabels: PLAN_TYPE_LABEL, readOnlyOnEdit: true, help: "Sets the week start day, site, theme and sender this category borrows." },
+      { key: "description", label: "Description", type: "text", optional: true, tableHidden: true },
+      { key: "sortOrder", label: "Sort order", type: "number", tableHidden: true },
+    ],
+    note: "Keep a new category inactive until its kitchen sheets ship.",
+  },
   dishes: {
     key: "dishes", label: "Dishes", singular: "dish", keyed: false, schema: dishesSchema,
     fields: [
@@ -244,7 +265,7 @@ export const RESOURCES: Record<string, ResourceDef> = {
     ],
   },
   "dish-categories": {
-    key: "dish-categories", label: "Categories", singular: "category", keyed: true, schema: dishCategoriesSchema, statusField: "enabled",
+    key: "dish-categories", label: "Dish categories", singular: "category", keyed: true, schema: dishCategoriesSchema, statusField: "enabled",
     fields: [
       { key: "key", label: "Key", type: "text", readOnlyOnEdit: true },
       { key: "label", label: "Label", type: "text" },
@@ -268,7 +289,7 @@ export const RESOURCES: Record<string, ResourceDef> = {
       { key: "key", label: "Key", type: "text", readOnlyOnEdit: true },
       { key: "name", label: "Name", type: "text" },
       { key: "description", label: "Description", type: "text", optional: true, tableHidden: true },
-      { key: "planType", label: "Plan type", type: "select", options: [...PLAN_TYPES], optionLabels: ENUM_LABELS },
+      { key: "foodCategory", label: "Food category", type: "select", optionsSource: "food-categories" },
       { key: "tagLabel", label: "Tag", type: "text", optional: true },
       { key: "tagColor", label: "Tag colour", type: "color", optional: true },
       { key: "allowedStartDays", label: "Allowed start days", type: "multiselect", optionsSource: "weekdays", optionLabels: WEEKDAY_LABELS },
@@ -301,7 +322,7 @@ export const RESOURCES: Record<string, ResourceDef> = {
       { key: "key", label: "Key", type: "text", readOnlyOnEdit: true },
       { key: "name", label: "Name", type: "text" },
       { key: "weekdays", label: "Delivery days", type: "multiselect", optionsSource: "weekdays", optionLabels: WEEKDAY_LABELS },
-      { key: "planType", label: "Category", type: "select", options: [...PLAN_TYPES], optionLabels: PLAN_TYPE_LABEL, nullValue: "tiffin" },
+      { key: "foodCategory", label: "Food category", type: "select", optionsSource: "food-categories" },
     ],
     note: "Discounts are managed in Discounts",
   },

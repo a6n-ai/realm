@@ -19,9 +19,9 @@ export const DEFAULT_EATING_DAYS: DayOfWeek[] = [...MON_FRI];
 /** Frequencies a customer may pick: active rows (already filtered upstream) that define delivery days. With a
  *  cart, only those that deliver on the picked size's allowed days (e.g. MWF, not Mon-Fri, for non-veg only). */
 export const selectableFrequencies = (catalog: ClientCatalogSnapshot, s?: WizardSelections) =>
-  catalog.frequencies.filter((f) => f.weekdays?.length && (!s || (frequencyFits(f.weekdays as DayOfWeek[], mealAllowedDays(catalog, s)) && deliveryOptionFits(f.planType, selectionPlanType(catalog, s)))));
+  catalog.frequencies.filter((f) => f.weekdays?.length && (!s || (frequencyFits(f.weekdays as DayOfWeek[], mealAllowedDays(catalog, s)) && deliveryOptionFits(f.foodCategory, selectionFoodCategory(catalog, s)))));
 
-export const selectionPlanType = (catalog: Partial<ClientCatalogSnapshot>, s: WizardSelections) => catalog.plans?.find((p) => p.key === s.planKey)?.planType;
+export const selectionFoodCategory = (catalog: Partial<ClientCatalogSnapshot>, s: WizardSelections) => catalog.plans?.find((p) => p.key === s.planKey)?.foodCategory;
 
 export const tiffinBounds = (catalog: Pick<ClientCatalogSnapshot, "minTiffinsPerWeek" | "maxTiffinsPerWeek">) => ({
   min: catalog.minTiffinsPerWeek ?? APP_DEFAULTS.minTiffinsPerWeek,
@@ -120,7 +120,7 @@ export function reconcileSelections(catalog: Partial<ClientCatalogSnapshot>, s: 
   // purpose: a quick renew of an old Mon-Fri cart then fails scheduleError and opens the full builder, instead of
   // silently renewing with fewer tiffins.
   const allowed = mealAllowedDays(catalog, next);
-  if (catalog.frequencies && next.frequencyKey !== "" && !catalog.frequencies.some((f) => f.key === next.frequencyKey && f.weekdays?.length && frequencyFits(f.weekdays as DayOfWeek[], allowed) && deliveryOptionFits(f.planType, selectionPlanType(catalog, next)))) {
+  if (catalog.frequencies && next.frequencyKey !== "" && !catalog.frequencies.some((f) => f.key === next.frequencyKey && f.weekdays?.length && frequencyFits(f.weekdays as DayOfWeek[], allowed) && deliveryOptionFits(f.foodCategory, selectionFoodCategory(catalog, next)))) {
     next.frequencyKey = "";
   }
   if (catalog.durations?.length && !catalog.durations.some((d) => d.weeks === next.durationWeeks)) {

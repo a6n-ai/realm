@@ -13,8 +13,8 @@ import { enqueueViaRelay } from "@/lib/relay/enqueue";
 import { emailViaRelay } from "@/lib/runtime/env";
 import { notificationTables, usersRef } from "@/lib/notifications/tables";
 import { formatDateOnly } from "@/lib/format/datetime";
-import type { PlanType } from "@/db/schema/enums";
 import { weekStartFor } from "@/lib/menu/week";
+import { assertFoodCategory, templateFor } from "@/lib/catalog/food-category-ref";
 import { dishCategories, dishes, mealSelections, mealSizeItems, mealSizes, menuItems, menuWeeks, organization, plans } from "@/db/schema";
 import { requireCategoryIds } from "@/lib/menu/category-ids";
 import { getAppSettings } from "@/lib/settings";
@@ -51,12 +51,12 @@ export type ReleasedWeekRef = {
   weekStart: string;
 };
 
-function loadReleasedWeek(weekStart: string, planType: PlanType): Promise<ReleasedWeekRef | null> {
-  return releasedWeekCache.getOrSet(`${weekStart}:${planType}`, async () => {
+function loadReleasedWeek(weekStart: string, foodCategory: string): Promise<ReleasedWeekRef | null> {
+  return releasedWeekCache.getOrSet(`${weekStart}:${foodCategory}`, async () => {
     const [week] = await db
       .select({ id: menuWeeks.id, publicId: menuWeeks.publicId, weekStart: menuWeeks.weekStart })
       .from(menuWeeks)
-      .where(and(eq(menuWeeks.weekStart, weekStart), eq(menuWeeks.planType, planType), eq(menuWeeks.status, "released")))
+      .where(and(eq(menuWeeks.weekStart, weekStart), eq(menuWeeks.foodCategory, foodCategory), eq(menuWeeks.status, "released")))
       .limit(1);
     return week ?? null;
   });
@@ -109,9 +109,9 @@ export type DraftMenuItem = {
 export type SavedMenuItem = DraftMenuItem & { id: string; position: number };
 
 /** Marketing mail: the engine drops it for anyone unsubscribed, suppressed or opted out of marketing. */
-async function announceRelease(weekPublicId: string, weekStart: string, planType: PlanType) {
+async function announceRelease(weekPublicId: string, weekStart: string, foodCategory: string) {
   const weekLabel = formatDateOnly(weekStart, { mode: "long" });
-  const customers = await activeCustomers(planType);
+  const customers = await activeCustomers(foodCategory);
   await db.transaction(async (tx) => {
     const rows = customers.map((c) => ({
       event: "menu_released" as const,
@@ -131,21 +131,21 @@ async function announceRelease(weekPublicId: string, weekStart: string, planType
 }
 
 export const menuService = {
-  async upsertWeek(input: { weekStart: string; planType: PlanType }) {
+  async upsertWeek(input: { weekStart: string; foodCategory: string }) {
     // Ordering/edit locks roll per-day at cutoffHour (delivery TZ) — see
     // selectionsService. menu_weeks.orderCutoff is a NOT NULL column we keep
     // populated with a representative value (the first delivery day's cutoff),
     // derived TZ-correctly so it is never the admin's ambiguous local time.
-    // Indian weeks were never checked server-side (the picker enforces Monday); only the new category is.
-    if (input.planType === "healthy" && weekStartFor(input.weekStart, "healthy") !== input.weekStart) {
-      throw new ValidationError("Health weeks start on a Sunday");
+    const [existing] = await db.select().from(menuWeeks)
+      .where(and(eq(menuWeeks.weekStart, input.weekStart), eq(menuWeeks.foodCategory, input.foodCategory))).limit(1);
+    const { template } = await assertFoodCategory(input.foodCategory, existing?.foodCategory);
+    if (weekStartFor(input.weekStart, template) !== input.weekStart) {
+      throw new ValidationError(template === "healthy" ? "Health weeks start on a Sunday" : "Indian-style weeks start on a Monday");
     }
     const { timezone, cutoffHour } = await getAppSettings();
     const cutoffMs = cutoffMsFor(input.weekStart, cutoffHour, timezone);
-    const [existing] = await db.select().from(menuWeeks)
-      .where(and(eq(menuWeeks.weekStart, input.weekStart), eq(menuWeeks.planType, input.planType))).limit(1);
     if (existing) return menuWeeksEntity.update(existing.publicId, { orderCutoff: cutoffMs });
-    return menuWeeksEntity.create({ weekStart: input.weekStart, planType: input.planType, orderCutoff: cutoffMs });
+    return menuWeeksEntity.create({ weekStart: input.weekStart, foodCategory: input.foodCategory, orderCutoff: cutoffMs });
   },
 
   async addItem(input: { menuWeekId: string; dayOfWeek: DayOfWeek; slot: string; dishId: string; position: number }) {
@@ -342,10 +342,10 @@ export const menuService = {
    * since most weeks are last week with a few swaps. The target must be a draft.
    */
   async copyWeek(input: { fromWeekId: string; toWeekId: string }) {
-    const [from] = await db.select({ id: menuWeeks.id, planType: menuWeeks.planType }).from(menuWeeks).where(eq(menuWeeks.publicId, input.fromWeekId)).limit(1);
+    const [from] = await db.select({ id: menuWeeks.id, foodCategory: menuWeeks.foodCategory }).from(menuWeeks).where(eq(menuWeeks.publicId, input.fromWeekId)).limit(1);
     if (!from) throw new ValidationError("Source week not found");
-    const [to] = await db.select({ planType: menuWeeks.planType }).from(menuWeeks).where(eq(menuWeeks.publicId, input.toWeekId)).limit(1);
-    if (to && to.planType !== from.planType) throw new ValidationError("A menu can only be copied within the same category");
+    const [to] = await db.select({ foodCategory: menuWeeks.foodCategory }).from(menuWeeks).where(eq(menuWeeks.publicId, input.toWeekId)).limit(1);
+    if (to && to.foodCategory !== from.foodCategory) throw new ValidationError("A menu can only be copied within the same category");
     const toId = await draftWeekId(input.toWeekId);
     const source = await db.select().from(menuItems).where(eq(menuItems.menuWeekId, from.id)).orderBy(asc(menuItems.position));
     if (source.length === 0) throw new ValidationError("That week has no dishes to copy");
@@ -375,7 +375,7 @@ export const menuService = {
   async releaseProblems(weekPublicId: string): Promise<
     { kind: "missing" | "extra"; day: DayOfWeek; planName: string; planPublicId: string; categoryKey: string; categoryLabel: string; dishNames: string[] }[]
   > {
-    const [week] = await db.select({ id: menuWeeks.id, planType: menuWeeks.planType })
+    const [week] = await db.select({ id: menuWeeks.id, foodCategory: menuWeeks.foodCategory })
       .from(menuWeeks).where(eq(menuWeeks.publicId, weekPublicId)).limit(1);
     if (!week) throw new ValidationError("Week not found");
 
@@ -390,7 +390,7 @@ export const menuService = {
 
     // Every active plan of the week's category: a hole for any of them is a hole.
     const planRows = await db.select({ id: plans.id, name: plans.name, publicId: plans.publicId })
-      .from(plans).where(and(eq(plans.active, true), eq(plans.planType, week.planType)));
+      .from(plans).where(and(eq(plans.active, true), eq(plans.foodCategory, week.foodCategory)));
 
     const problems: {
       kind: "missing" | "extra";
@@ -495,7 +495,7 @@ export const menuService = {
   },
 
   async release(weekPublicId: string) {
-    const [week] = await db.select({ status: menuWeeks.status, weekStart: menuWeeks.weekStart, planType: menuWeeks.planType }).from(menuWeeks).where(eq(menuWeeks.publicId, weekPublicId)).limit(1);
+    const [week] = await db.select({ status: menuWeeks.status, weekStart: menuWeeks.weekStart, foodCategory: menuWeeks.foodCategory }).from(menuWeeks).where(eq(menuWeeks.publicId, weekPublicId)).limit(1);
     if (!week) throw new ValidationError("Week not found");
     if (week.status === "released") throw new ValidationError("This menu is already released");
     // Release is the second step: staff mark the week ready (reviewed and frozen) first, so a
@@ -507,7 +507,7 @@ export const menuService = {
     // on purpose (e.g. weekends empty for some plans).
 
     await menuWeeksEntity.update(weekPublicId, { status: "released", releasedAt: Date.now() });
-    await announceRelease(weekPublicId, week.weekStart, week.planType);
+    await announceRelease(weekPublicId, week.weekStart, week.foodCategory);
     await evictPublishedCache();
   },
 
@@ -515,7 +515,7 @@ export const menuService = {
   // (slot edits, meal-type theme) must evict so the public poster isn't stale.
   evictPublishedCache,
 
-  async listWeeks(planType: PlanType) {
+  async listWeeks(foodCategory: string) {
     const rows = await db
       .select({
         publicId: menuWeeks.publicId,
@@ -526,17 +526,17 @@ export const menuService = {
       })
       .from(menuWeeks)
       .leftJoin(menuItems, eq(menuItems.menuWeekId, menuWeeks.id))
-      .where(eq(menuWeeks.planType, planType))
+      .where(eq(menuWeeks.foodCategory, foodCategory))
       .groupBy(menuWeeks.id)
       .orderBy(desc(menuWeeks.weekStart));
     return rows.map((r) => ({ ...r, itemCount: Number(r.itemCount) }));
   },
 
-  async listWeekMenus(planType: PlanType) {
+  async listWeekMenus(foodCategory: string) {
     const weeks = await db
       .select({ id: menuWeeks.id, publicId: menuWeeks.publicId, weekStart: menuWeeks.weekStart, status: menuWeeks.status, releasedAt: menuWeeks.releasedAt })
       .from(menuWeeks)
-      .where(eq(menuWeeks.planType, planType))
+      .where(eq(menuWeeks.foodCategory, foodCategory))
       .orderBy(desc(menuWeeks.weekStart));
     const categories = await dishCategoriesService.enabledCategories();
     if (weeks.length === 0) return [];
@@ -560,14 +560,14 @@ export const menuService = {
   },
 
   /** Dishes the menu builder can offer: active only, with their plan. */
-  async activeDishes(planType: PlanType) {
+  async activeDishes(foodCategory: string) {
     return db.select({ id: dishes.publicId, name: dishes.name, category: dishes.category, planId: plans.publicId })
       .from(dishes).innerJoin(plans, eq(plans.id, dishes.planId))
-      .where(and(eq(dishes.active, true), eq(plans.planType, planType))).orderBy(asc(dishes.name));
+      .where(and(eq(dishes.active, true), eq(plans.foodCategory, foodCategory))).orderBy(asc(dishes.name));
   },
 
-  async activePlans(planType: PlanType) {
-    return db.select({ id: plans.id, publicId: plans.publicId, name: plans.name }).from(plans).where(and(eq(plans.active, true), eq(plans.planType, planType)));
+  async activePlans(foodCategory: string) {
+    return db.select({ id: plans.id, publicId: plans.publicId, name: plans.name }).from(plans).where(and(eq(plans.active, true), eq(plans.foodCategory, foodCategory)));
   },
 
   /**
@@ -575,12 +575,12 @@ export const menuService = {
    * actually asks for. Keyed by the ITEM's own planId, not its parent meal size's — an item can
    * independently target a different plan.
    */
-  async activeSizeItems(planType: PlanType) {
+  async activeSizeItems(foodCategory: string) {
     return db.select({ mealSizeId: mealSizeItems.mealSizeId, category: mealSizeItems.category, planId: mealSizeItems.planId })
       .from(mealSizeItems)
       .innerJoin(mealSizes, eq(mealSizeItems.mealSizeId, mealSizes.id))
       .innerJoin(plans, eq(plans.id, mealSizeItems.planId))
-      .where(and(eq(mealSizes.active, true), eq(plans.planType, planType)));
+      .where(and(eq(mealSizes.active, true), eq(plans.foodCategory, foodCategory)));
   },
 
   async dishPublicIds(): Promise<Map<bigint, string>> {
@@ -611,45 +611,45 @@ export const menuService = {
   },
 
   /**
-   * Exact released week for a planType + weekStart (Monday ISO). Same gate Deliveries and
+   * Exact released week for a foodCategory + weekStart (Monday ISO). Same gate Deliveries and
    * customer Menu use — never falls back to another week.
    */
-  async getReleasedWeek(weekStart: string, planType: PlanType): Promise<ReleasedWeekRef | null> {
-    return loadReleasedWeek(weekStart, planType);
+  async getReleasedWeek(weekStart: string, foodCategory: string): Promise<ReleasedWeekRef | null> {
+    return loadReleasedWeek(weekStart, foodCategory);
   },
 
   /** Batch of released weeks for calendar ranges; preserves exact weekStart matching. */
-  async getReleasedWeeks(weekStarts: string[], planType: PlanType): Promise<ReleasedWeekRef[]> {
+  async getReleasedWeeks(weekStarts: string[], foodCategory: string): Promise<ReleasedWeekRef[]> {
     if (weekStarts.length === 0) return [];
     return db
       .select({ id: menuWeeks.id, publicId: menuWeeks.publicId, weekStart: menuWeeks.weekStart })
       .from(menuWeeks)
-      .where(and(inArray(menuWeeks.weekStart, weekStarts), eq(menuWeeks.planType, planType), eq(menuWeeks.status, "released")));
+      .where(and(inArray(menuWeeks.weekStart, weekStarts), eq(menuWeeks.foodCategory, foodCategory), eq(menuWeeks.status, "released")));
   },
 
   /**
    * How often customers chose each dish (by name) on menus from `sinceWeekStart` on. meal_selections rows exist
    * only for explicit picks, never defaults, so this is real preference. Feeds the customer menu's Popular badge.
    */
-  async dishPickCounts(sinceWeekStart: string, planType: PlanType): Promise<Record<string, number>> {
-    return pickCountCache.getOrSet(`${sinceWeekStart}:${planType}`, async () => {
+  async dishPickCounts(sinceWeekStart: string, foodCategory: string): Promise<Record<string, number>> {
+    return pickCountCache.getOrSet(`${sinceWeekStart}:${foodCategory}`, async () => {
       const rows = await db
         .select({ name: dishes.name, picks: sql<number>`count(*)` })
         .from(mealSelections)
         .innerJoin(dishes, eq(dishes.id, mealSelections.dishId))
         .innerJoin(menuWeeks, eq(menuWeeks.id, mealSelections.menuWeekId))
-        .where(and(gte(menuWeeks.weekStart, sinceWeekStart), eq(menuWeeks.planType, planType)))
+        .where(and(gte(menuWeeks.weekStart, sinceWeekStart), eq(menuWeeks.foodCategory, foodCategory)))
         .groupBy(dishes.name);
       return Object.fromEntries(rows.map((r) => [r.name, Number(r.picks)]));
     });
   },
 
-  async getPublishedWeek(planType: PlanType, weekStart?: string, organizationId?: string | null) {
+  async getPublishedWeek(foodCategory: string, weekStart?: string, organizationId?: string | null) {
     if (organizationId) {
       const [org] = await db.select({ id: organization.id }).from(organization).where(eq(organization.id, organizationId)).limit(1);
       if (!org) return null;
     }
-    return publishedCache.getOrSet(`${weekStart ?? "current"}:${organizationId ?? "-"}:${planType}`, async () => {
+    return publishedCache.getOrSet(`${weekStart ?? "current"}:${organizationId ?? "-"}:${foodCategory}`, async () => {
       const base = eq(menuWeeks.status, "released");
       // Explicit weekStart → same exact-match path as getReleasedWeek (Menu/Deliveries agree).
       // No weekStart → this week's released week (app TZ), else null. No fallback to
@@ -657,15 +657,15 @@ export const menuService = {
       let weekId: bigint | undefined;
       let resolvedWeekStart: string | undefined;
       if (weekStart) {
-        const ref = await loadReleasedWeek(weekStart, planType);
+        const ref = await loadReleasedWeek(weekStart, foodCategory);
         if (!ref) return null;
         weekId = ref.id;
         resolvedWeekStart = ref.weekStart;
       } else {
         const { timezone } = await getAppSettings();
-        const thisWeekStart = weekStartFor(appTodayIso(timezone), planType);
+        const thisWeekStart = weekStartFor(appTodayIso(timezone), await templateFor(foodCategory));
         const current = await db.select({ id: menuWeeks.id, weekStart: menuWeeks.weekStart }).from(menuWeeks)
-          .where(and(base, eq(menuWeeks.weekStart, thisWeekStart), eq(menuWeeks.planType, planType)))
+          .where(and(base, eq(menuWeeks.weekStart, thisWeekStart), eq(menuWeeks.foodCategory, foodCategory)))
           .limit(1);
         const week = current[0];
         if (!week) return null;
@@ -689,9 +689,9 @@ export const menuService = {
         .innerJoin(plans, eq(plans.id, dishes.planId))
         .innerJoin(dishCategories, eq(dishCategories.id, menuItems.categoryId))
         .where(eq(menuItems.menuWeekId, weekId)).orderBy(asc(menuItems.position));
-      // One consolidated menu: every enabled category, tiffin poster theme.
+      // One consolidated menu: every enabled category, the poster theme of the category's template.
       const categories = await dishCategoriesService.enabledCategories();
-      const cfg = (await getMealTypes()).tiffin;
+      const cfg = (await getMealTypes())[await templateFor(foodCategory)];
       const items: PosterItem[] = rows.map((r) => ({
         dayOfWeek: r.dayOfWeek as DayOfWeek,
         slot: r.slot,

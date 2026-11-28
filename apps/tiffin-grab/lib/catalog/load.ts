@@ -25,6 +25,7 @@ import {
 } from "@/db/schema";
 import { dishCategoriesService } from "@/lib/menu/dish-categories.service";
 import { invalidateDishCategories } from "@/lib/menu/dish-category-ref";
+import { foodCategoryRef, invalidateFoodCategories } from "@/lib/catalog/food-category-ref";
 import { invalidateMealSizeFacts } from "@/lib/menu/meal-size-facts";
 import { invalidatePausePackages } from "@/lib/deliveries/pause-package-cache";
 import { invalidateFilterOptions } from "@/lib/list/filter-options-cache";
@@ -47,6 +48,7 @@ export async function invalidateCatalogSnapshot(): Promise<void> {
   await invalidateMealSizeFacts();
   await invalidatePausePackages();
   await invalidateFilterOptions();
+  await invalidateFoodCategories();
   revalidatePublicSite();
 }
 
@@ -71,14 +73,13 @@ export function scopedTo(column: AnyPgColumn, orgId: string | null | undefined):
 async function fetchCatalogSnapshot(orgId?: string | null): Promise<CatalogSnapshot> {
   const nowMs = Date.now();
   const [
-    planRows,
-    mealRows,
+    allPlanRows,
+    allMealRows,
     itemRows,
     freqRows,
     durRows,
     zoneRows,
-    tiffinSlots,
-    healthySlots,
+    foodCategoryRows,
     categoryRows,
     addonsByCategory,
     settings,
@@ -96,8 +97,7 @@ async function fetchCatalogSnapshot(orgId?: string | null): Promise<CatalogSnaps
     db.select().from(deliveryFrequencies).where(and(eq(deliveryFrequencies.active, true), scopedTo(deliveryFrequencies.organizationId, orgId))),
     db.select().from(durationPackages).where(and(eq(durationPackages.active, true), scopedTo(durationPackages.organizationId, orgId))),
     db.select().from(deliveryZones).where(and(eq(deliveryZones.active, true), scopedTo(deliveryZones.organizationId, orgId))),
-    dishCategoriesService.forPlanType("tiffin"),
-    dishCategoriesService.forPlanType("healthy"),
+    foodCategoryRef({ fresh: true }),
     db.select({ key: dishCategories.key, tuUnitType: dishCategories.tuUnitType, tuUnitSize: dishCategories.tuUnitSize, tuUnitLabel: dishCategories.tuUnitLabel, weekend: dishCategories.weekend, icon: dishCategories.icon }).from(dishCategories),
     dishCategoriesService.addonsByDishCategory(),
     getAppSettings(),
@@ -130,13 +130,20 @@ async function fetchCatalogSnapshot(orgId?: string | null): Promise<CatalogSnaps
     const targetPublicId = d.kind === "waiver_strategy" ? (d.targetId == null ? undefined : strategyPublicIdById.get(d.targetId)) : null;
     return targetPublicId === undefined ? [] : [{ key: d.key, name: d.name, kind: d.kind, targetPublicId, percent: Number(d.percent) }];
   });
-  const slotKeys = { tiffin: tiffinSlots.map((s) => s.key), healthy: healthySlots.map((s) => s.key) };
+  const activeFoodCategories = foodCategoryRows.filter((c) => c.active);
+  // A plan shows only when its category and the plan are both active.
+  const liveCategoryKeys = new Set(activeFoodCategories.map((c) => c.key));
+  const planRows = allPlanRows.filter((p) => liveCategoryKeys.has(p.foodCategory));
+  const livePlanIds = new Set(planRows.map((p) => p.id));
+  const mealRows = allMealRows.filter((m) => livePlanIds.has(m.planId));
+  const slotsByCategory = await Promise.all(activeFoodCategories.map((c) => dishCategoriesService.forFoodCategory(c.key)));
+  const slotKeys = Object.fromEntries(activeFoodCategories.map((c, i) => [c.key, slotsByCategory[i].map((s) => s.key)]));
   const weekendCategories = new Set(categoryRows.filter((c) => c.weekend).map((c) => c.key));
   const tuByCategory = new Map(categoryRows.map((c) => [c.key, { tuUnitType: c.tuUnitType, tuUnitSize: Number(c.tuUnitSize), tuUnitLabel: c.tuUnitLabel }]));
   // Same {key -> label} the customer day view threads into day-detail.tsx —
   // built from slot rows already fetched above, not a new lookup.
   const categoryLabels: Record<string, string> = {};
-  for (const s of [...tiffinSlots, ...healthySlots]) categoryLabels[s.key] = s.label;
+  for (const s of slotsByCategory.flat()) categoryLabels[s.key] = s.label;
   const categoryIcons = Object.fromEntries(categoryRows.flatMap((c) => (c.icon ? [[c.key, c.icon]] : [])));
   const planKeyById = new Map(planRows.map((p) => [p.id, p.key]));
   const itemsByMealSize = new Map<bigint, typeof itemRows>();
@@ -163,7 +170,8 @@ async function fetchCatalogSnapshot(orgId?: string | null): Promise<CatalogSnaps
   };
   const snapshot: Omit<CatalogSnapshot, "deals"> = {
     validUntil,
-    plans: planRows.map((p) => ({ id: p.id, publicId: p.publicId, key: p.key, name: p.name, description: p.description, planType: p.planType, offeredSlots: slotKeys[p.planType as "tiffin" | "healthy"], allowedStartDays: p.allowedStartDays })),
+    foodCategories: activeFoodCategories.map((c) => ({ key: c.key, name: c.name, template: c.template })),
+    plans: planRows.map((p) => ({ id: p.id, publicId: p.publicId, key: p.key, name: p.name, description: p.description, planType: p.planType, foodCategory: p.foodCategory, offeredSlots: slotKeys[p.foodCategory] ?? [], allowedStartDays: p.allowedStartDays })),
     mealSizes: mealRows.map((m) => {
       const priced = customPrice(m, itemsByMealSize.get(m.id) ?? []);
       return {
@@ -187,7 +195,7 @@ async function fetchCatalogSnapshot(orgId?: string | null): Promise<CatalogSnaps
         allowedDays: m.allowedDays?.length ? (m.allowedDays as DayOfWeek[]) : null,
       };
     }),
-    frequencies: freqRows.map((f) => ({ id: f.id, publicId: f.publicId, key: f.key, name: f.name, daysPerWeek: f.daysPerWeek, weekdays: f.weekdays, planType: f.planType })),
+    frequencies: freqRows.map((f) => ({ id: f.id, publicId: f.publicId, key: f.key, name: f.name, daysPerWeek: f.daysPerWeek, weekdays: f.weekdays, foodCategory: f.foodCategory })),
     durations: durRows.map((d) => ({ id: d.id, publicId: d.publicId, weeks: d.weeks })),
     zones: zoneRows.map((z) => ({ id: z.id, publicId: z.publicId, name: z.name, radiusKm: z.radiusKm == null ? null : Number(z.radiusKm), postalPrefixes: z.postalPrefixes, slotWindow: z.slotWindow, active: z.active, lat: z.lat == null ? null : Number(z.lat), lng: z.lng == null ? null : Number(z.lng) })),
     categoryLabels,

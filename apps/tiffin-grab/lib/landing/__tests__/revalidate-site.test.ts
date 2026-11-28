@@ -11,7 +11,7 @@ const { revalidatePath, evictAll, set, get, scheduleSiteRefreshWake, computeSite
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath }));
-vi.mock("@/lib/cache", () => ({ sharedCache: () => ({ evictAll, set, get }) }));
+vi.mock("@/lib/cache", () => ({ sharedCache: () => ({ evictAll, set, get }), configCache: () => ({ evictAll: async () => undefined, set, get }) }));
 vi.mock("@/db/client", () => ({ db: {} }));
 vi.mock("@/lib/settings", () => ({ getAppSettings: async () => ({ timezone: "America/Toronto" }) }));
 vi.mock("@/lib/menu/dish-categories.service", () => ({ dishCategoriesService: {} }));

@@ -110,10 +110,10 @@ const EMPTY = (date: string, weekStart: string): DailyLabelSheet => ({
 const UNZONED = "Unzoned";
 
 /** Rows whose own category has a released week for `dateIso`; a Health row never waits on the Indian week. */
-async function releasedRows<T extends { planType: PlanType }>(rows: T[], dateIso: string) {
-  const types = [...new Set(rows.map((r) => r.planType))];
-  const weeks = new Map(await Promise.all(types.map(async (t) => [t, await menuService.getReleasedWeek(weekStartFor(dateIso, t), t)] as const)));
-  return rows.filter((r) => weeks.get(r.planType));
+async function releasedRows<T extends { planType: PlanType; foodCategory: string }>(rows: T[], dateIso: string) {
+  const template = new Map(rows.map((r) => [r.foodCategory, r.planType] as const));
+  const weeks = new Map(await Promise.all([...template].map(async ([c, t]) => [c, await menuService.getReleasedWeek(weekStartFor(dateIso, t), c)] as const)));
+  return rows.filter((r) => weeks.get(r.foodCategory));
 }
 
 /**
@@ -215,7 +215,7 @@ export async function dailyLabelSheet(dateIso: string): Promise<DailyLabelSheet>
     const nth = seenByDate.get(forDate) ?? 0;
     seenByDate.set(forDate, nth + 1);
     for (let person = 1; person <= order.persons; person++) {
-      const dayWeek = forDate === dateIso && row.planType === "tiffin" && week ? week : await loadWeek(forDate, row.planType);
+      const dayWeek = forDate === dateIso && row.foodCategory === "tiffin" && week ? week : await loadWeek(forDate, row.foodCategory, row.planType);
       const portions = portionsFor(row, forDate);
       const resolved = dayWeek
         ? await resolveTripDay(order, dayWeek, forDate, person, swapsForDay(swapRows, delivery, forDate), mealCache)

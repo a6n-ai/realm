@@ -25,7 +25,7 @@ const ONE_STAFF_DISCOUNT = "Only one staff discount per order: remove the staff 
  */
 export async function applyDiscountLane(args: {
   postCatalog: number;
-  planType?: string;
+  foodCategory?: string;
   userId: bigint | null;
   paymentMethodId: string | null;
   manualCode?: string | null;
@@ -36,7 +36,7 @@ export async function applyDiscountLane(args: {
   const { postCatalog, strict } = args;
   const best = await couponsService.resolveBestCoupons({
     subtotal: postCatalog,
-    planType: args.planType,
+    foodCategory: args.foodCategory,
     userId: args.userId,
     paymentMethodId: args.paymentMethodId,
     manualCode: args.manualCode,
@@ -68,7 +68,7 @@ export async function applyDiscountLane(args: {
           subtotal: remaining(),
           requestedAmount: rep.requestedAmount,
           actorId: rep.actorId,
-          planType: args.planType,
+          foodCategory: args.foodCategory,
           userId: args.userId,
         });
         if (line.amount > 0) {

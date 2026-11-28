@@ -27,7 +27,7 @@ const randomCode = (length: number): string =>
 
 export interface ResolveContext {
   subtotal: number;
-  planType?: string;
+  foodCategory?: string;
   userId?: bigint | null;
   requestedAmount?: number;
   actorId?: bigint | null;
@@ -35,7 +35,7 @@ export interface ResolveContext {
 
 export interface PublicCodeContext {
   subtotal: number;
-  planType?: string;
+  foodCategory?: string;
   userId?: bigint | null;
   // The chosen payment method id. A coupon with a non-empty allowedPaymentMethods
   // list is only eligible when this is one of them; empty list = valid everywhere.
@@ -46,7 +46,7 @@ export interface PublicCodeContext {
 // need NOT be autoApply — if eligible it competes with the auto-apply set.
 export interface BestCouponsContext {
   subtotal: number;
-  planType?: string;
+  foodCategory?: string;
   userId?: bigint | null;
   paymentMethodId?: string | null;
   manualCode?: string | null;
@@ -112,7 +112,7 @@ export interface RepCouponContext {
   subtotal: number;
   requestedAmount: number;
   actorId: bigint;
-  planType?: string;
+  foodCategory?: string;
   userId?: bigint | null;
 }
 
@@ -240,7 +240,7 @@ class CouponsService extends SessionUpdatableService<typeof coupons> {
   async resolveBestCoupons(ctx: BestCouponsContext): Promise<BestCouponsResult> {
     const pubCtx: PublicCodeContext = {
       subtotal: ctx.subtotal,
-      planType: ctx.planType,
+      foodCategory: ctx.foodCategory,
       userId: ctx.userId,
       paymentMethodId: ctx.paymentMethodId,
     };
@@ -626,7 +626,7 @@ class CouponsService extends SessionUpdatableService<typeof coupons> {
       const short = num(coupon.minSubtotal) - ctx.subtotal;
       return no(`Add $${short.toFixed(2)} more to use this code (plans of $${num(coupon.minSubtotal).toFixed(2)} or more). More weeks or days gets you there.`);
     }
-    if (coupon.planTypes.length && (!ctx.planType || !coupon.planTypes.includes(ctx.planType))) {
+    if (coupon.planTypes.length && (!ctx.foodCategory || !coupon.planTypes.includes(ctx.foodCategory))) {
       return no("This coupon is not valid for the selected plan");
     }
     if (

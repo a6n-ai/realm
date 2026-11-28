@@ -10,7 +10,7 @@ import { db } from "@/db/client";
 import { coupons, customerGroups, users } from "@/db/schema";
 import { couponKind, type CouponConfig } from "@/db/schema/coupons";
 import type { DiscountPolicy } from "@/db/schema/types";
-import { planType } from "@/db/schema/catalog";
+import { foodCategoryRef } from "@/lib/catalog/food-category-ref";
 import { currentUserId } from "@/lib/services/session-service";
 import { recordCouponGroupAction } from "@/lib/customer-groups/customer-groups.service";
 import { couponsService } from "@/lib/coupons/coupons.service";
@@ -36,7 +36,8 @@ const couponSchema = z.object({
   stackable: z.boolean(),
   autoApply: z.boolean(),
   visible: z.boolean(),
-  planTypes: z.array(z.enum(planType.enumValues)).default([]),
+  // Food category keys; saveCoupon checks them against food_categories.
+  planTypes: z.array(z.string().trim().min(1)).default([]),
   // Empty = valid with every payment method.
   allowedPaymentMethods: z.array(z.string().trim().min(1).max(64)).max(20).default([]),
   startsAt: z.number().int().nullish(),
@@ -81,6 +82,9 @@ export async function saveCoupon(publicId: string | null, patch: unknown): Promi
       if (mode === "percentage" && data.valuePct == null) throw new ValidationError("Set the percentage value");
       if (mode === "fixed" && data.valueAmount == null) throw new ValidationError("Set the amount value");
     }
+
+    const knownCategories = new Set((await foodCategoryRef({ fresh: true })).map((c) => c.key));
+    if (data.planTypes.some((k) => !knownCategories.has(k))) throw new ValidationError("Pick food categories from the list");
 
     if (data.customerGroupPublicId && data.autoApply) throw new ValidationError("A group-only coupon can't be auto-apply");
 

@@ -12,11 +12,11 @@ const off = (key: string, kind: "delivery" | "duration", target: string, percent
 
 // Prod rules on 2026-11-06: MWF 5%, 6w 9%, 8w 10%, 12w 15%; WELCOME10 $25 on $200+.
 const snapshot: CatalogSnapshot = {
-  plans: [{ id: BigInt(1), publicId: "pln_veg", key: "veg", name: "Veg", description: null, planType: "tiffin", offeredSlots: ["lunch"], allowedStartDays: [] }],
+  plans: [{ id: BigInt(1), publicId: "pln_veg", key: "veg", name: "Veg", description: null, planType: "tiffin", foodCategory: "tiffin", offeredSlots: ["lunch"], allowedStartDays: [] }],
   mealSizes: [size(1, 10), size(2, 12.8), size(3, 16)],
   frequencies: [
-    { id: BigInt(10), publicId: "frq_5", key: "5_day", name: "5 Days/Wk", daysPerWeek: 5, weekdays: ["mon", "tue", "wed", "thu", "fri"] },
-    { id: BigInt(11), publicId: "frq_mwf", key: "mwf", name: "MWF", daysPerWeek: 3, weekdays: ["mon", "wed", "fri"] },
+    { id: BigInt(10), publicId: "frq_5", key: "5_day", name: "5 Days/Wk", daysPerWeek: 5, weekdays: ["mon", "tue", "wed", "thu", "fri"], foodCategory: "tiffin" },
+    { id: BigInt(11), publicId: "frq_mwf", key: "mwf", name: "MWF", daysPerWeek: 3, weekdays: ["mon", "wed", "fri"], foodCategory: "tiffin" },
   ],
   durations: [dur(4), dur(6), dur(8), dur(12)],
   zones: [],

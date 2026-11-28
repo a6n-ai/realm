@@ -1,4 +1,5 @@
 import { markPaymentCaptured } from "@/lib/payments/capture";
+import { snapshotFoodCategory } from "@/lib/pricing/snapshot-category";
 import { createLogger } from "@foundry/commons/logger";
 import { resolveUserId } from "@/lib/identity/user-ids";
 import { isWordpressImport } from "@/lib/orders/wordpress-import";
@@ -88,7 +89,7 @@ export async function verifyPayment(
         redeemedBy,
         amountApplied: r.amount,
         deferredSettlement: true,
-        context: { subtotal: snap.subtotal, planType: snap.planType, kind: coupon.kind },
+        context: { subtotal: snap.subtotal, foodCategory: snapshotFoodCategory(snap), kind: coupon.kind },
       });
     }
 

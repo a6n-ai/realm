@@ -57,10 +57,11 @@ describe("menu actions", () => {
     spy.mockRestore();
   });
 
-  it("upsertWeek rejects an unknown plan type before reaching the service", async () => {
+  it("upsertWeek hands the food category to the service, which validates it", async () => {
     const { menuService } = await import("@/lib/menu/menu.service");
-    const res = await upsertWeek({ weekStart: "2026-11-23", planType: "bogus" as never });
-    expect(res).toMatchObject({ error: "Unknown plan type" });
-    expect(menuService.upsertWeek).not.toHaveBeenCalled();
+    vi.mocked(menuService.upsertWeek).mockRejectedValueOnce(new ValidationError("Pick an active food category"));
+    const res = await upsertWeek({ weekStart: "2026-11-23", foodCategory: "bogus" });
+    expect(res).toMatchObject({ error: "Pick an active food category" });
+    expect(menuService.upsertWeek).toHaveBeenCalledWith({ weekStart: "2026-11-23", foodCategory: "bogus" });
   });
 });

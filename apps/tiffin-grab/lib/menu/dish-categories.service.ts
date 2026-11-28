@@ -179,12 +179,12 @@ class DishCategoriesService extends SessionUpdatableService<typeof dishCategorie
   }
 
   /**
-   * Slots for a whole menu week. A week is still tiffin-or-healthy and serves
-   * every plan of that type, so this is the union of those plans' slots.
+   * Slots for a whole menu week. A week belongs to one food category and serves
+   * every plan of it, so this is the union of those plans' slots.
    */
-  async forPlanType(planType: "tiffin" | "healthy") {
+  async forFoodCategory(foodCategory: string) {
     const ref = await dishCategoryRef();
-    const typePlanIds = new Set(ref.plans.filter((p) => p.planType === planType).map((p) => p.id));
+    const typePlanIds = new Set(ref.plans.filter((p) => p.foodCategory === foodCategory).map((p) => p.id));
     const inType = new Set(ref.memberships.filter((m) => typePlanIds.has(m.planId)).map((m) => m.categoryId));
     return dedupeByKey(
       bySortOrder(ref.categories.filter((c) => c.enabled && inType.has(c.id))).map((c) => ({

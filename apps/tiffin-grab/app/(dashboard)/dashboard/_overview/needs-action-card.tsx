@@ -8,10 +8,11 @@ import { Badge } from "@/components/reui/badge";
 import { getOptimoRouteStatus } from "@/lib/optimoroute/config";
 import { nextRoutePushStatus } from "@/lib/optimoroute/push-status";
 import { getTodayCounts, listReviewPayments } from "@/lib/today/today.service";
+import { foodCategoryRef } from "@/lib/catalog/food-category-ref";
 import { menuService } from "@/lib/menu/menu.service";
 import { PushDayButton } from "./push-day-button";
 import { VerifyPaymentButton } from "./verify-payment-button";
-import { addDaysIso, mondayOfIso } from "@foundry/commons/util/dates";
+import { addDaysIso } from "@foundry/commons/util/dates";
 import { weekStartFor } from "@/lib/menu/week";
 import { formatDateOnly } from "@/lib/format/datetime";
 
@@ -68,34 +69,26 @@ export async function NeedsActionCard({ visible, today, seesAll, perms }: { visi
   }
   // Next week's menu must be released before customers can pick; 
   if (seesMenus) {
-    const nextMonday = addDaysIso(mondayOfIso(today), 7);
-    const [weeks, healthWeeks] = await Promise.all([menuService.listWeeks("tiffin"), menuService.listWeeks("healthy")]);
-    const week = weeks.find((w) => w.weekStart === nextMonday);
-    const released = week?.status === "released";
-    lines.push({
-      key: "menu",
-      icon: CalendarDaysIcon,
-      count: released ? 0 : 1,
-      label: released ? "Next week's menu released" : "Next week's menu not released",
-      bare: true,
-      sub: `week of ${dayLabel(nextMonday)} · ${week ? week.status : "not started"}`,
-      action: week ? go(`/dashboard/menus/${week.publicId}`, "Open") : perms.editMenus ? go("/dashboard/menus", "Create") : null,
-    });
-    // A coming-soon Health plan has no menu week; only a kitchen that has started one sees this line.
-    if (healthWeeks.length > 0) {
-      const nextSunday = addDaysIso(weekStartFor(today, "healthy"), 7);
-      const hw = healthWeeks.find((w) => w.weekStart === nextSunday);
-      const hReleased = hw?.status === "released";
+    const categories = (await foodCategoryRef()).filter((c) => c.active);
+    const weeksByCategory = await Promise.all(categories.map((c) => menuService.listWeeks(c.key)));
+    categories.forEach((c, i) => {
+      const weeks = weeksByCategory[i];
+      // Indian always shows; a category with no week yet (a coming-soon Health plan, a new one) stays quiet.
+      if (c.key !== "tiffin" && weeks.length === 0) return;
+      const nextStart = addDaysIso(weekStartFor(today, c.template), 7);
+      const week = weeks.find((w) => w.weekStart === nextStart);
+      const released = week?.status === "released";
+      const name = c.key === "tiffin" ? "Next week's menu" : `Next ${c.name} menu`;
       lines.push({
-        key: "menu-healthy",
+        key: c.key === "tiffin" ? "menu" : `menu-${c.key}`,
         icon: CalendarDaysIcon,
-        count: hReleased ? 0 : 1,
-        label: hReleased ? "Next Health menu released" : "Next Health menu not released",
+        count: released ? 0 : 1,
+        label: `${name} ${released ? "released" : "not released"}`,
         bare: true,
-        sub: `week of ${dayLabel(nextSunday)} · ${hw ? hw.status : "not started"}`,
-        action: hw ? go(`/dashboard/menus/${hw.publicId}`, "Open") : perms.editMenus ? go("/dashboard/menus?category=healthy", "Create") : null,
+        sub: `week of ${dayLabel(nextStart)} · ${week ? week.status : "not started"}`,
+        action: week ? go(`/dashboard/menus/${week.publicId}`, "Open") : perms.editMenus ? go(c.key === "tiffin" ? "/dashboard/menus" : `/dashboard/menus?category=${encodeURIComponent(c.key)}`, "Create") : null,
       });
-    }
+    });
   }
   if (perms.orders) lines.push(
     { key: "missed", icon: CircleAlertIcon, count: c.byKind.missed, label: "missed days", sub: "past days nobody confirmed", action: go("/dashboard?type=missed#queue", "Review") },

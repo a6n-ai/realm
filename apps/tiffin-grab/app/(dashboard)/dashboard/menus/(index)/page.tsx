@@ -6,7 +6,7 @@ import { getAppSettings } from "@/lib/settings";
 import { PageHeader, PageShell, SectionCard } from "@/components/ds";
 import { MenuWeekRow, MenuWeekRowsSkeleton } from "../menu-history-card";
 import { NewWeekButton } from "../new-week-card";
-import type { PlanType } from "@/db/schema/enums";
+import { foodCategoryRef } from "@/lib/catalog/food-category-ref";
 import { CategorySwitch } from "../category-switch";
 import { addDaysIso, todayInZone } from "@foundry/commons/util/dates";
 import { requestNow } from "@/lib/dates/request-now";
@@ -40,12 +40,15 @@ export default function MenusPage({ searchParams }: { searchParams: Promise<{ ca
 async function MenusData({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
   await requirePagePermission({ menu: ["read"] });
   const { category } = await searchParams;
-  const planType: PlanType = category === "healthy" ? "healthy" : "tiffin";
+  const categories = (await foodCategoryRef()).filter((c) => c.active);
+  const current = categories.find((c) => c.key === category) ?? categories.find((c) => c.key === "tiffin") ?? categories[0];
+  const foodCategory = current?.key ?? "tiffin";
+  const template = current?.template ?? "tiffin";
   const canEdit = await can({ menu: ["write"] });
 
   const [appSettings, weeks] = await Promise.all([
     getAppSettings(),
-    menuService.listWeekMenus(planType),
+    menuService.listWeekMenus(foodCategory),
   ]);
 
   const today = todayInZone(appSettings.timezone, requestNow());
@@ -59,11 +62,11 @@ async function MenusData({ searchParams }: { searchParams: Promise<{ category?: 
 
   return (
     <>
-    <CategorySwitch value={planType} />
+    <CategorySwitch categories={categories} value={foodCategory} />
     <SectionCard
       title="Weeks"
       subtitle={canEdit ? "Open a week to fill it, release it, or change a live menu." : "Open a week to see what is on it."}
-      action={canEdit ? <NewWeekButton planType={planType} takenWeekStarts={weeks.map((w) => w.weekStart)} /> : undefined}
+      action={canEdit ? <NewWeekButton foodCategory={foodCategory} template={template} takenWeekStarts={weeks.map((w) => w.weekStart)} /> : undefined}
     >
       {weeks.length === 0 ? (
         <p className="text-muted-foreground text-sm">No menus yet.{canEdit ? " Use New week to start one." : ""}</p>

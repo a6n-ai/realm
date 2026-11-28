@@ -33,6 +33,7 @@ const catalog: ClientCatalogSnapshot = {
       name: "Veg",
       description: "Veg plan",
       planType: "tiffin",
+      foodCategory: "tiffin",
       offeredSlots: [],
       allowedStartDays: ["mon", "tue", "wed", "thu", "fri"],
     },

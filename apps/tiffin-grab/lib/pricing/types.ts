@@ -90,7 +90,10 @@ export type OrderPricingSnapshot = PricingResult & {
   taxProvince?: string | null;
   /** Where taxLines came from; calculationId ties the payment to a Stripe Tax calculation. */
   tax?: { source: "stripe" | "fallback"; calculationId: string | null; expiresAt: number | null };
+  /** Template of the plan's category; kept so old snapshots still read. */
   planType?: string;
+  /** The plan's food category key. Absent on snapshots written before categories; read `foodCategory ?? planType`. */
+  foodCategory?: string;
   /** Running total of mid-plan add-ons actually applied to this snapshot (written with the snapshot change).
    *  Analytics subtracts it to recover the plan payment's own quote; absent on orders applied before it existed. */
   appliedAddons?: { addonSubtotal: number; taxTotal: number; amountDue: number };

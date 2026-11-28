@@ -36,7 +36,7 @@ function meal(key: string, opts: { trial?: boolean } = {}) {
 }
 
 const catalog: ClientCatalogSnapshot = {
-  plans: [{ publicId: "pln_veg", key: "veg", name: "Veg", description: null, planType: "tiffin", offeredSlots: [], allowedStartDays: [] }],
+  plans: [{ publicId: "pln_veg", key: "veg", name: "Veg", description: null, planType: "tiffin", foodCategory: "tiffin", offeredSlots: [], allowedStartDays: [] }],
   mealSizes: [meal("small_thali"), meal("trial_thali", { trial: true })],
   frequencies: [],
   durations: [],

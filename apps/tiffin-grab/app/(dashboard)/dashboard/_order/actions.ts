@@ -266,7 +266,7 @@ async function quotePrice(
   const actorId = code && repAmount > 0 ? await actingStaffId() : null;
   const lane = await applyDiscountLane({
     postCatalog,
-    planType: plan?.planType,
+    foodCategory: plan?.foodCategory,
     userId: customerId,
     paymentMethodId: method?.enabled ? method.id : "simulated",
     manualCode: input.couponCode,

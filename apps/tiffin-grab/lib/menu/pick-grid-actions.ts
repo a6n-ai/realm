@@ -61,10 +61,10 @@ export type PickGrid = {
 };
 
 /** Each eating day's Popular dish names, ranked across the week per category and diet. */
-async function popularByDate(menu: PickGrid["menu"], planType: PlanType): Promise<Record<string, string[]>> {
+async function popularByDate(menu: PickGrid["menu"], foodCategory: string, planType: PlanType): Promise<Record<string, string[]>> {
   const out: Record<string, string[]> = {};
   for (const monday of new Set(Object.keys(menu).map((d) => weekStartFor(d, planType)))) {
-    const [week, counts] = await Promise.all([menuService.getPublishedWeek(planType, monday), menuService.dishPickCounts(popularSince(monday), planType)]);
+    const [week, counts] = await Promise.all([menuService.getPublishedWeek(foodCategory, monday), menuService.dishPickCounts(popularSince(monday), foodCategory)]);
     const top = popularThisWeek(week?.items ?? [], foldPicks(counts));
     for (const [date, byCategory] of Object.entries(menu)) {
       if (weekStartFor(date, planType) !== monday) continue;
@@ -94,7 +94,7 @@ export async function loadPickGrid(
     const [row] = await db
       .select({
         id: orders.id, publicId: orders.publicId, planId: orders.planId, mealSizeId: orders.mealSizeId, persons: orders.persons,
-        categoryCounts: orders.categoryCounts, mealSlots: orders.mealSlots, startDate: orders.startDate, durationWeeks: orders.durationWeeks, planType: plans.planType,
+        categoryCounts: orders.categoryCounts, mealSlots: orders.mealSlots, startDate: orders.startDate, durationWeeks: orders.durationWeeks, planType: plans.planType, foodCategory: plans.foodCategory,
       })
       .from(orders)
       .innerJoin(plans, eq(plans.id, orders.planId))
@@ -174,7 +174,7 @@ export async function loadPickGrid(
       for (const d of dates) if (r.menu[d]) grid.menu[d] = r.menu[d];
     }
     if (!grid.cells.length) return { ok: true, grid: null };
-    grid.popular = await popularByDate(grid.menu, row.planType);
+    grid.popular = await popularByDate(grid.menu, row.foodCategory, row.planType);
 
     // Per eating day: fold that day's applied swaps so Pick portions match Swap / labels.
     const eatingDates = [...new Set(grid.cells.map((c) => c.dateIso))];

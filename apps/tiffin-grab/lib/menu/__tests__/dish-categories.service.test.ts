@@ -59,6 +59,7 @@ async function ensureHealthyPlan() {
       key: "healthy",
       name: "Healthy Plan",
       planType: "healthy",
+      foodCategory: "healthy",
       allowedStartDays: ["mon", "tue", "wed", "thu", "fri"],
     }).onConflictDoNothing();
     await evictTestCaches();
@@ -109,14 +110,14 @@ describe("dishCategoriesService plan membership", () => {
     expect(own(await dishCategoriesService.forPlan(healthy.id))).toEqual(["breakfast", "lunch"]);
   });
 
-  it("forPlanType unions the slots of every plan of that type, without duplicates", async () => {
+  it("forFoodCategory unions the slots of every plan of that category, without duplicates", async () => {
     const slots = await seedSlots();
     // Attached to BOTH tiffin plans — the join would return it twice.
     await attachCategoryToPlans(slots.get("lunch")!, ["veg", "non-veg"]);
     await attachCategoryToPlans(slots.get("breakfast")!, ["healthy"]);
 
-    expect(own(await dishCategoriesService.forPlanType("tiffin"))).toEqual(["lunch"]);
-    expect(own(await dishCategoriesService.forPlanType("healthy"))).toEqual(["breakfast"]);
+    expect(own(await dishCategoriesService.forFoodCategory("tiffin"))).toEqual(["lunch"]);
+    expect(own(await dishCategoriesService.forFoodCategory("healthy"))).toEqual(["breakfast"]);
   });
 
   it("surfaces the selectable flag", async () => {

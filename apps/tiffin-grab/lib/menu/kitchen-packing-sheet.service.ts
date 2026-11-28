@@ -93,7 +93,7 @@ export async function getKitchenPackingSheet(dateIso: string): Promise<KitchenPa
       and(
         eq(deliveries.deliveryDate, dateIso),
         eq(deliveries.status, "scheduled"),
-        eq(plans.planType, "tiffin"),
+        eq(plans.foodCategory, "tiffin"),
         fulfillmentReadyOrder(),
       ),
     )
@@ -103,7 +103,7 @@ export async function getKitchenPackingSheet(dateIso: string): Promise<KitchenPa
     return { dateIso, itemHeaders: [], rows: [], summary: [] };
   }
 
-  const categories = await dishCategoriesService.forPlanType("tiffin");
+  const categories = await dishCategoriesService.forFoodCategory("tiffin");
   const categorySort = new Map(categories.map((c) => [c.key, c.sortOrder]));
 
   const loadWeek = weekLoader();
@@ -194,7 +194,7 @@ export async function getKitchenPackingSheet(dateIso: string): Promise<KitchenPa
     // Add-on rows (extra sabzi…) are marked so the packer sees what's extra in the tiffin.
     const addonPicks = addonPickIndexes(itemsFor(row), daySwaps, tuByKey);
 
-    const week = await loadWeek(forDate, "tiffin");
+    const week = await loadWeek(forDate, "tiffin", "tiffin");
     if (week) {
       for (let person = 1; person <= row.persons; person++) {
         const resolved = await resolveTripDay(

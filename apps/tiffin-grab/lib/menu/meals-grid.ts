@@ -64,7 +64,7 @@ export async function buildMealsGrid(
 
   // The plan must exist: categories and dish membership are scoped to it.
   const [planRow] = await db
-    .select({ id: plans.id, planType: plans.planType })
+    .select({ id: plans.id, planType: plans.planType, foodCategory: plans.foodCategory })
     .from(plans)
     .where(eq(plans.id, order.planId))
     .limit(1);
@@ -82,7 +82,7 @@ export async function buildMealsGrid(
   const thisMonday = thisWeekStartIso(Date.now(), timezone, planRow.planType);
   const orderStartMonday = weekStartFor(order.startDate, planRow.planType);
   const targetMonday = forWeekStart ?? (orderStartMonday > thisMonday ? orderStartMonday : thisMonday);
-  const releasedRef = await menuService.getReleasedWeek(targetMonday, planRow.planType);
+  const releasedRef = await menuService.getReleasedWeek(targetMonday, planRow.foodCategory);
   if (!releasedRef) return { empty: "no-week" };
 
   const [releasedWeek] = await db.select().from(menuWeeks).where(eq(menuWeeks.id, releasedRef.id)).limit(1);

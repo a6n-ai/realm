@@ -14,7 +14,7 @@ import { useSwipePages } from "@/components/kit/use-swipe-pages";
 export function plannedSchedule(
   input:
     | { kind: "trial"; startDate: string; picks: readonly string[] }
-    | { kind: "weekly"; startDate: string; durationWeeks: number; frequency?: { key: string; weekdays: readonly string[] | null } | null; eatingDays: readonly string[] },
+    | { kind: "weekly"; startDate: string; durationWeeks: number; frequency?: { key: string; weekdays: readonly string[] | null; template?: PlanType } | null; eatingDays: readonly string[] },
 ): { trips: DatedTrip[]; shifted: boolean; planType: PlanType } | null {
   if (!input.startDate) return null;
   try {
@@ -32,8 +32,7 @@ export function plannedSchedule(
     }
     if (!input.frequency || !input.eatingDays.length) return null;
     const deliveryDays = orderDeliveryDays({ frequencyKey: input.frequency.key, weekdays: input.frequency.weekdays as DayOfWeek[] | null, includeSaturday: false, includeSunday: false });
-    // shortcut: a Sunday drop means a Health (Sun-Sat) week; S3 reads the category from delivery_frequencies.plan_type.
-    const planType: PlanType = deliveryDays.includes("sun") ? "healthy" : "tiffin";
+    const planType: PlanType = input.frequency.template ?? "tiffin";
     const r = subscriptionTrips({ startDate: input.startDate, durationWeeks: input.durationWeeks, deliveryDays, eatingDays: input.eatingDays as DayOfWeek[], planType });
     return r && { ...r, planType };
   } catch {

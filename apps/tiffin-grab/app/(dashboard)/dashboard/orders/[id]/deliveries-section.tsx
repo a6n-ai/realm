@@ -34,7 +34,7 @@ export async function loadSubscription(
   weekParam: string | undefined,
 ): Promise<SubscriptionData> {
   const planRow = await db
-    .select({ planType: plans.planType, tagLabel: plans.tagLabel, tagColor: plans.tagColor })
+    .select({ planType: plans.planType, foodCategory: plans.foodCategory, tagLabel: plans.tagLabel, tagColor: plans.tagColor })
     .from(plans)
     .where(eq(plans.id, order.planId))
     .limit(1)
@@ -60,6 +60,7 @@ export async function loadSubscription(
           publicId: order.publicId,
           planName: order.planName,
           planType,
+          foodCategory: planRow?.foodCategory ?? "tiffin",
           planKey: order.planKey,
           status: order.status,
           displayStatus,
