@@ -20,11 +20,16 @@ export const lastTiffinSql = sql<string | null>`(select max(${deliveries.deliver
 // payment instead of selling the customer a second plan. Cancelled never counts.
 // "Later" means it starts after this plan AND runs at least as long: a parallel plan that ends first
 // (two plans booked side by side) is not a renewal. A plan with no tiffins yet still counts.
-const laterOrderWhere = sql`next_order.user_id = ${orders.userId} and next_order.id <> ${orders.id} and next_order.status in ('pending', 'waitlisted', 'active', 'paused', 'completed') and next_order.start_date > ${orders.startDate} and coalesce((select max(nd.delivery_date) from ${deliveries} as nd where nd.order_id = next_order.id and nd.status <> 'cancelled'), '9999-12-31') >= coalesce(${lastTiffinSql}, '0001-01-01')`;
+const laterOrderAnyCategoryWhere = sql`next_order.user_id = ${orders.userId} and next_order.id <> ${orders.id} and next_order.status in ('pending', 'waitlisted', 'active', 'paused', 'completed') and next_order.start_date > ${orders.startDate} and coalesce((select max(nd.delivery_date) from ${deliveries} as nd where nd.order_id = next_order.id and nd.status <> 'cancelled'), '9999-12-31') >= coalesce(${lastTiffinSql}, '0001-01-01')`;
+// A plan renews only within its own food category: a Jain plan does not renew an Indian one (`plans.food_category`).
+const laterOrderWhere = sql`${laterOrderAnyCategoryWhere} and exists (select 1 from ${plans} as np, ${plans} as cp where np.id = next_order.plan_id and cp.id = ${orders.planId} and np.food_category = cp.food_category)`;
 const laterOrder = (extra?: SQL) => sql`exists (select 1 from ${orders} as next_order where ${laterOrderWhere}${extra ? sql` and ${extra}` : sql``})`;
 
 /** The customer already has a later plan (any start date, unpaid and waitlisted included). */
 export const laterOrderSql = sql<boolean>`${laterOrder()}`;
+
+/** `laterOrderSql` over every food category: the referral payout counts any later plan. */
+export const laterOrderAnyCategorySql = sql<boolean>`exists (select 1 from ${orders} as next_order where ${laterOrderAnyCategoryWhere})`;
 
 /** Trial conversion: a later plan that is not itself a trial. */
 export const laterPaidOrderSql = sql<boolean>`${laterOrder(sql`next_order.trial_length is null`)}`;

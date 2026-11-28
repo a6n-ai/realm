@@ -4,7 +4,7 @@
 // plan and swapped the database. Keep these rules in step with lib/orders/queries.ts until those go.
 import { and, eq, inArray, isNotNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db/client";
-import { deliveries, inquiries, orders, payments, users } from "@/db/schema";
+import { deliveries, inquiries, orders, payments, plans, users } from "@/db/schema";
 import type { RenewalStatus } from "@/lib/orders/queries";
 import { effectiveTrackStatus, type TrackStatus } from "@/lib/renewals/status";
 import type { Visible } from "@/lib/tenant/org-scope";
@@ -25,6 +25,8 @@ export type PlanFact = {
   fullName: string;
   deploymentId: string;
   phone: string | null;
+  /** `plans.food_category`: a plan renews only within its own category. */
+  foodCategory: string;
   /** The last non-cancelled delivery date, or null before any is scheduled. */
   last: string | null;
   /** Has a paid (or simulated paid) payment. */
@@ -59,7 +61,7 @@ function laterPlans(o: Base, byUser: Map<string, Base[]>): Base[] {
   if (o.userId == null) return [];
   const mine = o.last ?? "0001-01-01";
   return (byUser.get(String(o.userId)) ?? []).filter(
-    (n) => n.id !== o.id && LATER.has(n.status) && n.startDate > o.startDate && (n.last ?? "9999-12-31") >= mine,
+    (n) => n.id !== o.id && n.foodCategory === o.foodCategory && LATER.has(n.status) && n.startDate > o.startDate && (n.last ?? "9999-12-31") >= mine,
   );
 }
 
@@ -92,9 +94,10 @@ export async function loadPlanFacts(forOrders?: readonly string[]): Promise<Plan
         orderPublicId: orders.publicId,
         id: orders.id, userId: orders.userId, status: orders.status, startDate: orders.startDate, trialLength: orders.trialLength,
         createdAt: orders.createdAt, organizationId: orders.organizationId, currentOwner: orders.currentOwner,
-        fullName: orders.fullName, deploymentId: orders.deploymentId, phone: users.phone,
+        fullName: orders.fullName, deploymentId: orders.deploymentId, phone: users.phone, foodCategory: plans.foodCategory,
       })
       .from(orders)
+      .innerJoin(plans, eq(plans.id, orders.planId))
       .leftJoin(users, eq(orders.userId, users.id))
       .where(scope),
     db
@@ -124,7 +127,7 @@ export async function loadPlanFacts(forOrders?: readonly string[]): Promise<Plan
     return {
       id: o.id, orderPublicId: o.orderPublicId, userId: o.userId, status: o.status, startDate: o.startDate, trial: o.trialLength != null,
       createdAt: Number(o.createdAt), organizationId: o.organizationId, currentOwner: o.currentOwner,
-      fullName: o.fullName, deploymentId: o.deploymentId, phone: o.phone,
+      fullName: o.fullName, deploymentId: o.deploymentId, phone: o.phone, foodCategory: o.foodCategory,
       last: lastBy.get(k) ?? null, paid: paidBy.has(k),
       trackFollowUpAt: t?.followUpAt == null ? null : Number(t.followUpAt),
       trackLostReason: t?.lostReason ?? null,

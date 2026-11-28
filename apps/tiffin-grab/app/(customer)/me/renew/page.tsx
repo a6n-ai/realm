@@ -24,7 +24,7 @@ export default async function RenewPlanPage({ searchParams }: { searchParams: Pr
   if (unpaid) return <PageShell><UnpaidRenewalNotice payPublicId={unpaid.payPublicId} /></PageShell>;
   const data = quoteParams || full ? null : await loadQuickRenewForCustomer(userId, orgId);
   if (data && renewPageMode({ quoteParams, full, data }) === "quick") {
-    const checkout = await loadCheckoutProps(orgId);
+    const checkout = await loadCheckoutProps(orgId, data.catalog.plans.find((p) => p.key === data.initial.planKey)?.foodCategory);
     if (!checkout) return <CheckoutUnavailable />;
     return (
       <PageShell>
@@ -35,11 +35,9 @@ export default async function RenewPlanPage({ searchParams }: { searchParams: Pr
     );
   }
 
-  const [{ client, today, holidayDates, popular, trial }, { earliestStart: earliestStartDate, lastTiffin }, subs, checkout] = await Promise.all([
+  const [{ client, today, holidayDates, popular, trial }, subs] = await Promise.all([
     loadBuilderInputs(orgId),
-    myRenewalWindow(userId),
     mySubscriptionsSummary(userId),
-    loadCheckoutProps(orgId),
   ]);
   const prior = await loadPriorSelections(userId, client);
   // A renewal keeps its length and lands on its start date already picked: the first day
@@ -47,6 +45,11 @@ export default async function RenewPlanPage({ searchParams }: { searchParams: Pr
   // A staff estimate link wins over the last order: it is what the customer just agreed to.
   const quoted = selectionsFromQuote(client, params);
   const base = quoted ?? prior;
+  const foodCategory = client.plans.find((p) => p.key === base.planKey)?.foodCategory;
+  const [{ earliestStart: earliestStartDate, lastTiffin }, checkout] = await Promise.all([
+    myRenewalWindow(userId, foodCategory ?? "tiffin"),
+    loadCheckoutProps(orgId, foodCategory),
+  ]);
   const initial = withFirstStart(client, base, today, earliestStartDate, holidayDates);
   const live = subs.filter((s) => inOrderStatuses(LIVE, s.status));
   const currentRow =

@@ -25,15 +25,22 @@ describe("otherPlanDays", () => {
 
   it("a pending plan holds its trip days", async () => {
     const { mine, other } = await twoPlans("pending");
-    const days = await otherPlanDays(db, { userId: mine.userId!, excludeOrderId: mine.id });
+    const days = await otherPlanDays(db, { userId: mine.userId!, foodCategory: "tiffin", excludeOrderId: mine.id });
     expect(days.onTrip("2030-01-07")).toBe(other.startDate);
   });
 
   it("an active plan holds trip days and the days they carry, not a day between trips", async () => {
     const { mine, other } = await twoPlans("active");
-    const days = await otherPlanDays(db, { userId: mine.userId!, excludeOrderId: mine.id });
+    const days = await otherPlanDays(db, { userId: mine.userId!, foodCategory: "tiffin", excludeOrderId: mine.id });
     expect(days.onTrip("2030-01-08")).toBeNull();
     expect(days.onEat("2030-01-08")).toBe(true);
     expect(days.onTrip("2030-01-09")).toBe(other.startDate);
+  });
+
+  it("another category's plan holds nothing", async () => {
+    const { mine } = await twoPlans("active");
+    const days = await otherPlanDays(db, { userId: mine.userId!, foodCategory: "jain", excludeOrderId: mine.id });
+    expect(days.onTrip("2030-01-07")).toBeNull();
+    expect(days.onEat("2030-01-08")).toBe(false);
   });
 });

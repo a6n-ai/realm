@@ -21,7 +21,7 @@ const { createOrder } = await import("../create-order");
 const { resolveSessionVisibleOrgIds } = await import("@/lib/auth/visible-orgs");
 const { listOrdersPage, readOrder, assertDeliveryVisible, assertPaymentVisible } = await import("../orders.service");
 const { setOrderLookOut, lookOutForTicket, clearTicketLookOut, countLookOutOrders } = await import("@/lib/orders/look-out");
-const { ordersListWhere, countPaymentReviewOrders, countFreeTiffinOrders, laterOrderSql, laterPaidOrderSql, renewalStatusSql } = await import("@/lib/orders/queries");
+const { ordersListWhere, countPaymentReviewOrders, countFreeTiffinOrders, laterOrderSql, laterOrderAnyCategorySql, laterPaidOrderSql, renewalStatusSql } = await import("@/lib/orders/queries");
 const { refundOrder } = await import("@/lib/payments/verification");
 const { clearLookOutOnEnd } = await import("@/lib/orders/look-out");
 const { ticketsService } = await import("../../support/tickets.service");
@@ -116,6 +116,32 @@ describe("order CRM queries (integration)", () => {
     const [{ last }] = await db.select({ last: sql<string>`max(${schema.deliveries.deliveryDate})` }).from(schema.deliveries).innerJoin(orders, eq(orders.id, schema.deliveries.orderId)).where(eq(orders.publicId, o.publicId));
     await db.delete(schema.deliveries).where(and(eq(schema.deliveries.orderId, parallel), eq(schema.deliveries.deliveryDate, last)));
     expect(await of()).toMatchObject({ later: false, status: "none" });
+  });
+
+  it("renewed rule is per food category: a Jain plan does not renew an Indian one, the SQL and JS paths agree, the payout rule counts any category", async () => {
+    const { loadPlanFacts } = await import("@/lib/renewals/renewal-facts");
+    const snap = await loadCatalogSnapshot();
+    const [base] = await db.select().from(schema.plans).where(eq(schema.plans.key, snap.plans[0].key));
+    await db.delete(schema.plans).where(eq(schema.plans.key, "jain-s4-renew"));
+    const [jain] = await db.insert(schema.plans).values({ ...base, id: undefined, publicId: undefined, key: "jain-s4-renew", foodCategory: "jain" } as typeof schema.plans.$inferInsert).returning({ id: schema.plans.id });
+    let phone = 700;
+    const plan = () => createOrder(baseInput(snap.mealSizes[0].publicId, snap.plans[0].key, "Jo Jain", `+16475550${phone++}`));
+    const a = await plan();
+    await db.update(orders).set({ status: "active" }).where(eq(orders.publicId, a.publicId));
+    const [first] = await db.select({ userId: orders.userId }).from(orders).where(eq(orders.publicId, a.publicId));
+    const b = await plan();
+    await db.update(orders).set({ userId: first.userId, startDate: "2099-01-05", status: "active", planId: jain.id }).where(eq(orders.publicId, b.publicId));
+    const read = async () => (await db.select({ later: laterOrderSql, any: laterOrderAnyCategorySql, status: renewalStatusSql() }).from(orders).where(eq(orders.publicId, a.publicId)))[0];
+
+    expect(await read()).toEqual({ later: false, any: true, status: "none" });
+    expect((await loadPlanFacts([a.publicId])).find((f) => f.orderPublicId === a.publicId)!.renewal).toBe("none");
+
+    await db.update(orders).set({ planId: base.id }).where(eq(orders.publicId, b.publicId));
+    expect(await read()).toEqual({ later: true, any: true, status: "renewed" });
+    expect((await loadPlanFacts([a.publicId])).find((f) => f.orderPublicId === a.publicId)!.renewal).toBe("renewed");
+
+    await db.update(orders).set({ status: "cancelled" }).where(eq(orders.publicId, b.publicId));
+    await db.delete(schema.plans).where(eq(schema.plans.id, jain.id));
   });
 
   it("free tiffins: lists and counts orders where staff gave tiffins on top, cancelled left out", async () => {

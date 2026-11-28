@@ -171,9 +171,9 @@ async function OrderDetail({
       : Promise.all([ordersService.startChangeBlocker(order.id, order.status, db, true), ordersService.startChangeBlocker(order.id, order.status)])
         .then(([hard, any]) => [hard, hard ? null : any] as const),
     // Moving the start must not land inside another running plan of this customer.
-    order.userId != null ? earliestNewPlanStart(db, order.userId, order.id) : null,
+    order.userId != null ? earliestNewPlanStart(db, order.userId, planRow?.foodCategory ?? "tiffin", order.id) : null,
     ended ? orderTiffinCounts(order.publicId) : null,
-    order.userId != null ? runningPlans(db, order.userId) : [],
+    order.userId != null ? runningPlans(db, order.userId, planRow?.foodCategory ?? "tiffin") : [],
     running
       ? Promise.all([getPauseUsage(order.id), getPauseLimitsForDisplay(order.id)]).then(([u, l]) => ({ daysUsed: u.daysUsed, maxDays: l.maxPauseDaysTotal }))
       : null,

@@ -13,7 +13,7 @@ import { loadExtraDates } from "./delivery-extras";
 import { getAppSettings } from "@/lib/settings";
 import { holidayForOrderDate } from "./holiday-dates";
 import { isWeeklyOrder, loadPlanDays, rescheduleDelivery } from "./deliveries.service";
-import { otherPlanDays } from "../orders/order-window";
+import { otherPlanDays, planFoodCategory } from "../orders/order-window";
 import { isLapsedPause, lapsedPauseDates, type Reader } from "./pause-state";
 
 const log = createLogger("pause-auto-move");
@@ -65,7 +65,7 @@ async function endOfPlanDate(orderId: bigint): Promise<string | null> {
   const own = eatDates(await db.select({ deliveryDate: deliveries.deliveryDate, coversDates: deliveries.coversDates })
     .from(deliveries).where(and(eq(deliveries.orderId, orderId), live)));
   const last = own.reduce((m, d) => (d > m ? d : m), today);
-  const others = order.userId == null ? null : await otherPlanDays(db, { userId: order.userId, excludeOrderId: orderId });
+  const others = order.userId == null ? null : await otherPlanDays(db, { userId: order.userId, foodCategory: await planFoodCategory(db, order.planId), excludeOrderId: orderId });
   return nextEndOfPlanDate(
     last,
     eating,

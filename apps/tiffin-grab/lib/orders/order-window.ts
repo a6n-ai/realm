@@ -5,7 +5,7 @@ import { orderStatusIn } from "@/lib/orders/status-sql";
 import { parseIsoDateUtc, ValidationError } from "@foundry/commons";
 import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { db } from "@/db/client";
-import { deliveries, mealSizes, orders } from "@/db/schema";
+import { deliveries, mealSizes, orders, plans } from "@/db/schema";
 import type { Tx } from "@/db/client";
 import { utcIso } from "@foundry/commons/util/dates";
 import { assertStartNotHoliday } from "../deliveries/holiday-dates";
@@ -52,12 +52,21 @@ export async function reservedEndDatesExclusive(
 }
 
 
-async function reservedBands(tx: Tx | typeof db, userId: bigint, excludeOrderId?: bigint) {
+/** The food category of a plan: plans overlap only inside one category (Indian and Jain may run together, two Indian plans may not). */
+export async function planFoodCategory(tx: Tx | typeof db, planId: bigint): Promise<string> {
+  const [row] = await tx.select({ foodCategory: plans.foodCategory }).from(plans).where(eq(plans.id, planId)).limit(1);
+  if (!row) throw new ValidationError("Plan not found");
+  return row.foodCategory;
+}
+
+async function reservedBands(tx: Tx | typeof db, userId: bigint, foodCategory: string, excludeOrderId?: bigint) {
   const live = await tx
     .select({ id: orders.id, startDate: orders.startDate, durationWeeks: orders.durationWeeks })
     .from(orders)
+    .innerJoin(plans, eq(plans.id, orders.planId))
     .where(and(
       eq(orders.userId, userId),
+      eq(plans.foodCategory, foodCategory),
       orderStatusIn(RUNNING),
       excludeOrderId == null ? undefined : ne(orders.id, excludeOrderId),
     ));
@@ -77,18 +86,20 @@ export type RunningPlan = {
   lastDelivery: string | null;
   tiffinCount: number;
   organizationId: string | null;
+  foodCategory: string;
 };
 
-export async function runningPlans(tx: Tx | typeof db, userId: bigint): Promise<RunningPlan[]> {
+export async function runningPlans(tx: Tx | typeof db, userId: bigint, foodCategory: string): Promise<RunningPlan[]> {
   const live = await tx
     .select({
       id: orders.id, publicId: orders.publicId, deploymentId: orders.deploymentId, status: orders.status,
       mealSize: mealSizes.name, startDate: orders.startDate, durationWeeks: orders.durationWeeks,
-      tiffinCount: orders.tiffinCount, organizationId: orders.organizationId,
+      tiffinCount: orders.tiffinCount, organizationId: orders.organizationId, foodCategory: plans.foodCategory,
     })
     .from(orders)
     .innerJoin(mealSizes, eq(mealSizes.id, orders.mealSizeId))
-    .where(and(eq(orders.userId, userId), orderStatusIn(RUNNING)))
+    .innerJoin(plans, eq(plans.id, orders.planId))
+    .where(and(eq(orders.userId, userId), eq(plans.foodCategory, foodCategory), orderStatusIn(RUNNING)))
     .orderBy(orders.startDate);
   const ends = await reservedEndDatesExclusive(tx, live);
   const lasts = live.length === 0 ? [] : await tx
@@ -108,19 +119,21 @@ export async function runningPlans(tx: Tx | typeof db, userId: bigint): Promise<
 export async function earliestNewPlanStart(
   tx: Tx | typeof db,
   userId: bigint,
+  foodCategory: string,
   excludeOrderId?: bigint,
 ): Promise<string | null> {
-  const bands = await reservedBands(tx, userId, excludeOrderId);
+  const bands = await reservedBands(tx, userId, foodCategory, excludeOrderId);
   if (bands.length === 0) return null;
   return utcIso(bands.reduce((max, b) => (b.endExclusive > max ? b.endExclusive : max), bands[0]!.endExclusive));
 }
 
-export async function lastRunningTiffinDate(tx: Tx | typeof db, userId: bigint): Promise<string | null> {
+export async function lastRunningTiffinDate(tx: Tx | typeof db, userId: bigint, foodCategory: string): Promise<string | null> {
   const [row] = await tx
     .select({ last: sql<string | null>`max(${deliveries.deliveryDate})` })
     .from(deliveries)
     .innerJoin(orders, eq(deliveries.orderId, orders.id))
-    .where(and(eq(orders.userId, userId), orderStatusIn(RUNNING), HOLDS_DAY));
+    .innerJoin(plans, eq(plans.id, orders.planId))
+    .where(and(eq(orders.userId, userId), eq(plans.foodCategory, foodCategory), orderStatusIn(RUNNING), HOLDS_DAY));
   return row?.last ?? null;
 }
 
@@ -132,17 +145,19 @@ export type OtherPlanDays = {
 };
 
 /**
- * What the customer's other plans hold: pending, active and paused plans, only the days a live delivery row sits on
+ * What the customer's other plans of this food category hold: pending, active and paused plans, only the days a live delivery row sits on
  * (`onTrip`) and the eating days those rows cover (`onEat`).
  */
 export async function otherPlanDays(
   tx: Tx | typeof db,
-  args: { userId: bigint; excludeOrderId?: bigint },
+  args: { userId: bigint; foodCategory: string; excludeOrderId?: bigint },
 ): Promise<OtherPlanDays> {
   const rows = await tx.select({ deliveryDate: deliveries.deliveryDate, coversDates: deliveries.coversDates, startDate: orders.startDate })
     .from(deliveries).innerJoin(orders, eq(orders.id, deliveries.orderId))
+    .innerJoin(plans, eq(plans.id, orders.planId))
     .where(and(
       eq(orders.userId, args.userId),
+      eq(plans.foodCategory, args.foodCategory),
       args.excludeOrderId == null ? undefined : ne(orders.id, args.excludeOrderId),
       orderStatusIn(ONGOING),
       inArray(deliveries.status, ["scheduled", "paused"]),
@@ -157,7 +172,7 @@ export async function otherPlanDays(
 /** Rejects a single day another plan of this customer holds. */
 export async function assertDayOutsideOtherPlans(
   tx: Tx | typeof db,
-  args: { userId: bigint; date: string; excludeOrderId: bigint },
+  args: { userId: bigint; foodCategory: string; date: string; excludeOrderId: bigint },
 ): Promise<void> {
   if ((await otherPlanDays(tx, args)).onTrip(args.date)) {
     throw new ValidationError(`This customer has another plan running on ${args.date}. Give the tiffin on that plan instead.`);
@@ -166,17 +181,17 @@ export async function assertDayOutsideOtherPlans(
 
 /**
  * Rejects a plan window [startDate, startDate + durationWeeks*7) that overlaps any other
- * active/paused order of this customer: both would materialize deliveries on the same days.
+ * active/paused order of this customer in the same food category: both would materialize deliveries on the same days.
  * `excludeOrderId` skips the order being moved/activated itself.
  */
 async function assertNoPlanOverlap(
   tx: Tx | typeof db,
-  args: { userId: bigint; startDate: string; durationWeeks: number; excludeOrderId?: bigint },
+  args: { userId: bigint; foodCategory: string; startDate: string; durationWeeks: number; excludeOrderId?: bigint },
 ): Promise<void> {
   const newStart = parseIsoDateUtc(args.startDate);
   const newEndExclusive = new Date(newStart);
   newEndExclusive.setUTCDate(newEndExclusive.getUTCDate() + args.durationWeeks * 7);
-  for (const b of await reservedBands(tx, args.userId, args.excludeOrderId)) {
+  for (const b of await reservedBands(tx, args.userId, args.foodCategory, args.excludeOrderId)) {
     if (newStart < b.endExclusive && b.start < newEndExclusive) {
       const lastDay = new Date(b.endExclusive);
       lastDay.setUTCDate(lastDay.getUTCDate() - 1);
@@ -190,8 +205,8 @@ async function assertNoPlanOverlap(
 /** Whether a plan can occupy [startDate, startDate + durationWeeks*7): not on a declared holiday (unless already placed) and clear of the customer's other plans. Every path that starts or moves a plan runs this one check. */
 export async function assertStartable(
   tx: Tx | typeof db,
-  args: { userId: bigint | null; organizationId: string | null; startDate: string; durationWeeks: number; excludeOrderId?: bigint; holiday?: boolean },
+  args: { userId: bigint | null; foodCategory: string; organizationId: string | null; startDate: string; durationWeeks: number; excludeOrderId?: bigint; holiday?: boolean },
 ): Promise<void> {
   if (args.holiday !== false) await assertStartNotHoliday(tx, args.organizationId, args.startDate);
-  if (args.userId != null) await assertNoPlanOverlap(tx, { userId: args.userId, startDate: args.startDate, durationWeeks: args.durationWeeks, excludeOrderId: args.excludeOrderId });
+  if (args.userId != null) await assertNoPlanOverlap(tx, { userId: args.userId, foodCategory: args.foodCategory, startDate: args.startDate, durationWeeks: args.durationWeeks, excludeOrderId: args.excludeOrderId });
 }

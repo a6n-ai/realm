@@ -434,8 +434,8 @@ export async function myTiffinCounts(userId: bigint, orderPublicId: string): Pro
 }
 
 /** When a new plan may start and why: the running plans' last tiffin date (null when nothing runs). */
-export async function myRenewalWindow(userId: bigint): Promise<{ earliestStart: string | null; lastTiffin: string | null }> {
-  const [earliestStart, lastTiffin] = await Promise.all([earliestNewPlanStart(db, userId), lastRunningTiffinDate(db, userId)]);
+export async function myRenewalWindow(userId: bigint, foodCategory: string): Promise<{ earliestStart: string | null; lastTiffin: string | null }> {
+  const [earliestStart, lastTiffin] = await Promise.all([earliestNewPlanStart(db, userId, foodCategory), lastRunningTiffinDate(db, userId, foodCategory)]);
   return { earliestStart, lastTiffin };
 }
 

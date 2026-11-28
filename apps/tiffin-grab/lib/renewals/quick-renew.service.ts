@@ -35,6 +35,7 @@ const sourceColumns = {
   endDate: lastDelivery,
   organizationId: orders.organizationId,
   planKey: plans.key,
+  foodCategory: plans.foodCategory,
   tagColor: plans.tagColor,
   tagLabel: plans.tagLabel,
   mealSizePublicId: mealSizes.publicId,
@@ -69,8 +70,8 @@ async function build(userId: bigint, orgId: string | null, src: Source | null): 
   if (!src) return null;
   const [{ client, today, holidayDates }, minStartDate, lastTiffin, savedAddresses] = await Promise.all([
     loadBuilderInputs(orgId),
-    earliestNewPlanStart(db, userId),
-    lastRunningTiffinDate(db, userId),
+    earliestNewPlanStart(db, userId, src.foodCategory),
+    lastRunningTiffinDate(db, userId, src.foodCategory),
     addressService.list({ userId, orgId }),
   ]);
   const addressDropOffs = await dropOffsFor(savedAddresses.map((a) => a.publicId));

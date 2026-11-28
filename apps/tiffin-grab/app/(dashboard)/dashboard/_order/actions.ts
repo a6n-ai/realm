@@ -150,15 +150,15 @@ async function knownCustomerAccounts(email: string, phone: string) {
   return { known: matches.filter((id) => seen.some((s) => s.userId === id)), visible };
 }
 
-export async function customerOrderContext(email: string, phone = ""): Promise<CustomerOrderContext> {
+export async function customerOrderContext(email: string, phone = "", foodCategory = "tiffin"): Promise<CustomerOrderContext> {
   await requirePermission({ order: ["read"] });
   const { known, visible } = await knownCustomerAccounts(email, phone);
   if (known.length > 1) return { ...NO_CONTEXT, conflict: true };
   const userId = known[0];
   if (!userId) return NO_CONTEXT;
   const [renewFrom, plans, saved] = await Promise.all([
-    earliestNewPlanStart(db, userId),
-    runningPlans(db, userId),
+    earliestNewPlanStart(db, userId, foodCategory),
+    runningPlans(db, userId, foodCategory),
     addressService.list({ userId, orgId: await resolveRequestOrg() }),
   ]);
   const dropOffs = await dropOffsFor(saved.map((a) => a.publicId));

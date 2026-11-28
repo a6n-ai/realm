@@ -11,7 +11,7 @@ import { and, desc, eq, exists, gte, inArray, lte, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { ledgerEntries, orders, users, walletLedger } from "@/db/schema";
 import { getAppSettings } from "@/lib/settings";
-import { lastTiffinSql, laterOrderSql } from "@/lib/orders/queries";
+import { lastTiffinSql, laterOrderAnyCategorySql } from "@/lib/orders/queries";
 import { enqueueNotification } from "@/lib/notifications/enqueue";
 import { DEFAULT_GRANT_REASON, walletCreditedDefaults } from "@/lib/notifications/wallet-credited-copy";
 import { walletService } from "../wallet/wallet.service";
@@ -92,12 +92,12 @@ export async function listPayoutCandidates(
     .groupBy(walletLedger.userId)
     .as("wa");
 
-  // Each customer's latest plan; lastTiffinSql/laterOrderSql bind to the outer `orders`.
+  // Each customer's latest plan; lastTiffinSql/laterOrderAnyCategorySql bind to the outer `orders`.
   const latestPlan = db
     .selectDistinctOn([orders.userId], {
       userId: orders.userId,
       lastTiffin: sql<string | null>`${lastTiffinSql}`.as("last_tiffin"),
-      renewed: sql<boolean>`${laterOrderSql}`.as("renewed"),
+      renewed: sql<boolean>`${laterOrderAnyCategorySql}`.as("renewed"),
     })
     .from(orders)
     .where(orderStatusIn(RUNNING_OR_DONE))

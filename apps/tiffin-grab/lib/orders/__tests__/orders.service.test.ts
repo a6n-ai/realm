@@ -3,8 +3,8 @@ import { asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { ValidationError, nextWeekday } from "@foundry/commons";
 import { db } from "@/db/client";
 import { deleteNonSystemUsers } from "@/db/test-helpers";
-import { deliveries, ledgerEntries, orderActivities, orders, payments, users } from "@/db/schema";
-import { loadCatalogSnapshot } from "@/lib/catalog/load";
+import { deliveries, deliveryFrequencies, ledgerEntries, orderActivities, orders, payments, plans, users } from "@/db/schema";
+import { invalidateCatalogSnapshot, loadCatalogSnapshot } from "@/lib/catalog/load";
 
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 const { createOrder } = await import("../create-order");
@@ -218,12 +218,12 @@ describe("plan overlap guard: only running plans reserve days", () => {
     const input = baseInput(snap.mealSizes[0].publicId, snap.plans[0].key);
     const first = await createOrder(input);
     const [o] = await db.select().from(orders).where(eq(orders.publicId, first.publicId));
-    expect(await earliestNewPlanStart(db, o.userId!)).not.toBeNull();
+    expect(await earliestNewPlanStart(db, o.userId!, "tiffin")).not.toBeNull();
 
     await db.update(orders).set({ status: "cancelled" }).where(eq(orders.id, o.id));
     await db.update(deliveries).set({ status: "cancelled" }).where(eq(deliveries.orderId, o.id));
 
-    expect(await earliestNewPlanStart(db, o.userId!)).toBeNull();
+    expect(await earliestNewPlanStart(db, o.userId!, "tiffin")).toBeNull();
     await expect(createOrder(input)).resolves.toBeTruthy();
   });
 
@@ -233,12 +233,12 @@ describe("plan overlap guard: only running plans reserve days", () => {
     const input = baseInput(snap.mealSizes[0].publicId, snap.plans[0].key);
     const first = await createOrder(input);
     const [o] = await db.select().from(orders).where(eq(orders.publicId, first.publicId));
-    const before = await earliestNewPlanStart(db, o.userId!);
+    const before = await earliestNewPlanStart(db, o.userId!, "tiffin");
 
     const [last] = await db.select().from(deliveries).where(eq(deliveries.orderId, o.id)).orderBy(desc(deliveries.deliveryDate)).limit(1);
     await db.insert(deliveries).values({ ...last, id: undefined, publicId: undefined, deliveryDate: "2099-01-05", status: "cancelled" });
 
-    expect(await earliestNewPlanStart(db, o.userId!)).toBe(before);
+    expect(await earliestNewPlanStart(db, o.userId!, "tiffin")).toBe(before);
   });
 
   it("a skipped last day made up earlier does not hold its date", async () => {
@@ -254,8 +254,8 @@ describe("plan overlap guard: only running plans reserve days", () => {
 
     const next = new Date(`${prev.deliveryDate}T00:00:00Z`);
     next.setUTCDate(next.getUTCDate() + 1);
-    expect(await earliestNewPlanStart(db, o.userId!)).toBe(next.toISOString().slice(0, 10));
-    expect(await lastRunningTiffinDate(db, o.userId!)).toBe(prev.deliveryDate);
+    expect(await earliestNewPlanStart(db, o.userId!, "tiffin")).toBe(next.toISOString().slice(0, 10));
+    expect(await lastRunningTiffinDate(db, o.userId!, "tiffin")).toBe(prev.deliveryDate);
   });
 
   it("a plan trimmed short frees its weeks: the next plan may start the day after its last tiffin", async () => {
@@ -269,7 +269,7 @@ describe("plan overlap guard: only running plans reserve days", () => {
 
     const next = new Date(`${rows[0].deliveryDate}T00:00:00Z`);
     next.setUTCDate(next.getUTCDate() + 1);
-    expect(await earliestNewPlanStart(db, o.userId!)).toBe(next.toISOString().slice(0, 10));
+    expect(await earliestNewPlanStart(db, o.userId!, "tiffin")).toBe(next.toISOString().slice(0, 10));
   });
 });
 
@@ -284,13 +284,13 @@ describe("runningPlans: what the staff order form lists", () => {
     const { earliestNewPlanStart, runningPlans } = await import("../order-window");
     const [user] = await db.select().from(users).where(eq(users.email, input.contact.email));
 
-    const [plan, ...rest] = await runningPlans(db, user.id);
+    const [plan, ...rest] = await runningPlans(db, user.id, "tiffin");
     expect(rest).toHaveLength(0);
     expect(plan).toMatchObject({ publicId, status: "active", startDate: input.selections.startDate, mealSize: snap.mealSizes[0].name });
     // The day after the listed last day is the first day a new plan may start.
     const next = new Date(`${plan.lastDay}T00:00:00Z`);
     next.setUTCDate(next.getUTCDate() + 1);
-    expect(next.toISOString().slice(0, 10)).toBe(await earliestNewPlanStart(db, user.id));
+    expect(next.toISOString().slice(0, 10)).toBe(await earliestNewPlanStart(db, user.id, "tiffin"));
     // The last delivery is the real last tiffin day, never past the band the plan holds.
     const [{ last }] = await db.select({ last: sql<string>`max(${deliveries.deliveryDate})` }).from(deliveries)
       .innerJoin(orders, eq(orders.id, deliveries.orderId)).where(eq(orders.publicId, publicId));
@@ -298,7 +298,62 @@ describe("runningPlans: what the staff order form lists", () => {
     expect(plan.lastDelivery! <= plan.lastDay).toBe(true);
 
     await db.update(orders).set({ status: "cancelled" }).where(eq(orders.publicId, publicId));
-    expect(await runningPlans(db, user.id)).toHaveLength(0);
+    expect(await runningPlans(db, user.id, "tiffin")).toHaveLength(0);
+  });
+});
+
+describe("plan overlap guard: per food category", () => {
+  beforeEach(async () => {
+    await reset();
+    await db.delete(plans).where(eq(plans.key, "jain-s4-test"));
+    await db.delete(deliveryFrequencies).where(eq(deliveryFrequencies.key, "jain_5_day_s4"));
+  });
+  afterAll(async () => {
+    await reset();
+    await db.delete(plans).where(eq(plans.key, "jain-s4-test"));
+    await db.delete(deliveryFrequencies).where(eq(deliveryFrequencies.key, "jain_5_day_s4"));
+    await invalidateCatalogSnapshot();
+  });
+
+  async function jainInput() {
+    const snap = await loadCatalogSnapshot();
+    const [base] = await db.select().from(plans).where(eq(plans.key, snap.plans[0].key));
+    const [freq] = await db.select().from(deliveryFrequencies).where(eq(deliveryFrequencies.key, "5_day"));
+    await db.insert(plans).values({ ...base, id: undefined, publicId: undefined, key: "jain-s4-test", foodCategory: "jain" } as typeof plans.$inferInsert);
+    await db.insert(deliveryFrequencies).values({ ...freq, id: undefined, publicId: undefined, key: "jain_5_day_s4", foodCategory: "jain" } as typeof deliveryFrequencies.$inferInsert);
+    await invalidateCatalogSnapshot();
+    const input = baseInput(snap.mealSizes[0].publicId, snap.plans[0].key);
+    return { input, jain: { ...input, planKey: "jain-s4-test", selections: { ...input.selections, frequencyKey: "jain_5_day_s4" as never } } };
+  }
+
+  it("accepts a Jain plan overlapping an Indian plan of the same customer (same template, other category)", async () => {
+    const { input, jain } = await jainInput();
+    await createOrder(input);
+    await expect(createOrder(jain)).resolves.toMatchObject({ publicId: expect.stringMatching(/^ord_/) });
+    const [u] = await db.select().from(users).where(eq(users.email, input.contact.email));
+    expect(await db.select().from(orders).where(eq(orders.userId, u.id))).toHaveLength(2);
+  });
+
+  it("rejects two plans of the same category overlapping", async () => {
+    const { input, jain } = await jainInput();
+    await createOrder(jain);
+    await expect(createOrder({ ...jain, contact: { ...jain.contact, phone: "+16475550999" } })).rejects.toThrow(/already have a plan running/);
+    await expect(createOrder(jain)).rejects.toBeInstanceOf(ValidationError);
+    void input;
+  });
+
+  it("assertStartable and earliestNewPlanStart only see the plan's own category", async () => {
+    const { earliestNewPlanStart, assertStartable } = await import("../order-window");
+    const snap = await loadCatalogSnapshot();
+    const input = baseInput(snap.mealSizes[0].publicId, snap.plans[0].key);
+    const first = await createOrder(input);
+    const [o] = await db.select().from(orders).where(eq(orders.publicId, first.publicId));
+    const args = { userId: o.userId!, organizationId: null, startDate: input.selections.startDate, durationWeeks: 1 };
+    await expect(assertStartable(db, { ...args, foodCategory: "jain" })).resolves.toBeUndefined();
+    await expect(assertStartable(db, { ...args, foodCategory: "healthy" })).resolves.toBeUndefined();
+    await expect(assertStartable(db, { ...args, foodCategory: "tiffin" })).rejects.toBeInstanceOf(ValidationError);
+    expect(await earliestNewPlanStart(db, o.userId!, "jain")).toBeNull();
+    expect(await earliestNewPlanStart(db, o.userId!, "tiffin")).not.toBeNull();
   });
 });
 

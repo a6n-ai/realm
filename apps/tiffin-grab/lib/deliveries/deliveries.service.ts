@@ -26,7 +26,7 @@ import { orderTemplateVars } from "@/lib/notifications/events";
 import { enqueueOrderNotice } from "@/lib/notifications/order-notice";
 import { LABEL_STATUS } from "@/lib/deliveries/label-status";
 import { nextOpenPlanDay } from "@/lib/deliveries/next-open-day";
-import { assertDayOutsideOtherPlans, otherPlanDays } from "../orders/order-window";
+import { assertDayOutsideOtherPlans, otherPlanDays, planFoodCategory } from "../orders/order-window";
 import { holidayForOrderDate } from "./holiday-dates";
 import { assertPlanEditable } from "./plan-editable";
 import { orderPaymentStatuses } from "@/lib/payments/order-payments";
@@ -873,7 +873,7 @@ export async function rescheduleDelivery(
     const newCutoff = cutoffMsFor(carriedOn, cutoffHour, timezone);
     if (isCutoffPassed(newCutoff, Date.now())) throw new ValidationError("That day's cutoff has already passed");
     // Plans never overlap: a day another live plan of this customer delivers on is not a move target.
-    const other = order.userId == null ? null : (await otherPlanDays(tx, { userId: order.userId, excludeOrderId: orderId })).onTrip(carriedOn);
+    const other = order.userId == null ? null : (await otherPlanDays(tx, { userId: order.userId, foodCategory: await planFoodCategory(tx, order.planId), excludeOrderId: orderId })).onTrip(carriedOn);
     if (other) {
       const kind = other < order.startDate ? "earlier plan" : "renewal";
       throw new ValidationError(`Your ${kind} already delivers on ${humanDate(carriedOn)}. Pick another day.`);
@@ -1112,7 +1112,7 @@ export async function grantComplimentaryTiffin(
     const [taken] = await tx.select({ id: deliveries.id }).from(deliveries)
       .where(and(eq(deliveries.orderId, order.id), eq(deliveries.deliveryDate, input.date))).limit(1);
     if (taken) throw new ValidationError("This plan already has a delivery that day. Pick another day.");
-    if (order.userId != null) await assertDayOutsideOtherPlans(tx, { userId: order.userId, date: input.date, excludeOrderId: order.id });
+    if (order.userId != null) await assertDayOutsideOtherPlans(tx, { userId: order.userId, foodCategory: await planFoodCategory(tx, order.planId), date: input.date, excludeOrderId: order.id });
 
     let missed: { id: bigint; deliveryDate: string } | null = null;
     if (input.forDeliveryPublicId) {

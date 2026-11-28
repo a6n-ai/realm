@@ -427,6 +427,7 @@ export async function createOrder(
     // don't occupy any dates and are excluded from this check, as are cancelled/completed.
     await assertStartable(tx, {
       userId,
+      foodCategory: plan.foodCategory,
       organizationId,
       startDate: input.selections.startDate,
       durationWeeks: input.selections.durationWeeks,

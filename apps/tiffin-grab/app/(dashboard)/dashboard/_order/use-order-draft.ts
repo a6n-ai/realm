@@ -196,7 +196,8 @@ export function useOrderDraft({
   const phone = form.watch("phone");
   const deliveryArea = useDeliveryArea(postalCode);
   // First free day after the customer's running plans; the new plan renews from there.
-  const customerFound = useDebouncedAsync(`${email ?? ""}|${contact.phone}`, () => customerOrderContext(email ?? "", contact.phone), 300, NO_CUSTOMER);
+  const planFoodCategory = catalog.plans.find((p) => p.key === planKey)?.foodCategory ?? "tiffin";
+  const customerFound = useDebouncedAsync(`${email ?? ""}|${contact.phone}|${planFoodCategory}`, () => customerOrderContext(email ?? "", contact.phone, planFoodCategory), 300, NO_CUSTOMER);
   const customerCtx = customerFound.key == null ? NO_CUSTOMER : customerFound.value;
   const renewFrom = customerCtx.renewFrom;
 

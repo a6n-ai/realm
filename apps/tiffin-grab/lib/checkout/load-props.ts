@@ -21,7 +21,7 @@ import { isProduction } from "@/lib/runtime/env";
 export type CheckoutProps = Omit<ComponentProps<typeof Checkout>, "plan" | "closeHref">;
 
 /** Everything Checkout needs for a signed-in customer; null when prod has no payment rail enabled (checkout can't take an order). */
-export async function loadCheckoutProps(orgId: string | null): Promise<CheckoutProps | null> {
+export async function loadCheckoutProps(orgId: string | null, foodCategory = "tiffin"): Promise<CheckoutProps | null> {
   const session = await getSession();
   const userId = await currentUserId();
   if (!session?.user || userId == null) throw new Error("loadCheckoutProps needs a signed-in customer");
@@ -34,7 +34,7 @@ export async function loadCheckoutProps(orgId: string | null): Promise<CheckoutP
     getContactOnFile(userId),
     addressService.list({ userId, orgId }),
     couponsService.listAvailable(userId),
-    myRenewalWindow(userId),
+    myRenewalWindow(userId, foodCategory),
     pendingFriendGift(userId).catch(() => null),
     loadReferralOffer(),
   ]);

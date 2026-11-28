@@ -44,7 +44,7 @@ import { cancelDeliveries, dropVoidRows } from "../deliveries/deliveries.service
 import { removeStopsBestEffort } from "../optimoroute/stops";
 import { applyHolidaysToOrder, scheduleWrite } from "../deliveries/holiday-apply";
 import { pauseRows } from "../deliveries/pause-state";
-import { assertStartable, earliestNewPlanStart } from "./order-window";
+import { assertStartable, earliestNewPlanStart, planFoodCategory } from "./order-window";
 import { checkoutHolidayDates } from "../deliveries/holidays.service";
 import { appToday, assertFirstDeliveryOpen, frequencyStartDays, startWindow, validateStartDate } from "@/lib/dates/start-date";
 import { assertTrialStart, earliestTrialIso } from "@/lib/trial/schedule";
@@ -417,7 +417,7 @@ class OrdersService extends SessionUpdatableService<typeof orders> {
     // activation rolls back. Bypasses update()/transition(): they aren't tx-aware, and an "active" order with zero delivery rows must never commit.
     await withOrderLock(order.id, async (tx) => {
       // Waitlisted orders skipped the overlap guard at checkout (they held no days); it runs on activation.
-      await assertStartable(tx, { userId: order.userId, organizationId: order.organizationId, startDate: order.startDate, durationWeeks: order.durationWeeks, excludeOrderId: order.id, holiday: false });
+      await assertStartable(tx, { userId: order.userId, foodCategory: await planFoodCategory(tx, order.planId), organizationId: order.organizationId, startDate: order.startDate, durationWeeks: order.durationWeeks, excludeOrderId: order.id, holiday: false });
       const [row] = await tx
         .update(orders)
         .set({ status: "active", updatedBy: actorId })
@@ -469,7 +469,7 @@ class OrdersService extends SessionUpdatableService<typeof orders> {
       assertFirstDeliveryOpen(rows[0]);
       // Bounded rows can run past durationWeeks; cover the span they actually occupy.
       const spanDays = daysBetween(startDate, rows.at(-1)!.deliveryDate) + 1;
-      await assertStartable(tx, { userId: order.userId, organizationId: order.organizationId, startDate, durationWeeks: Math.max(order.durationWeeks, Math.ceil(spanDays / 7)), excludeOrderId: order.id });
+      await assertStartable(tx, { userId: order.userId, foodCategory: await planFoodCategory(tx, order.planId), organizationId: order.organizationId, startDate, durationWeeks: Math.max(order.durationWeeks, Math.ceil(spanDays / 7)), excludeOrderId: order.id });
 
       const [started] = await tx.update(orders).set({ status: "active", startDate, updatedBy: actorId, updatedAt: Date.now() })
         .where(eq(orders.id, order.id)).returning();
@@ -533,7 +533,7 @@ class OrdersService extends SessionUpdatableService<typeof orders> {
   // start days on its delivery days, holidays closed, and after the customer's other running plans.
   async customerStartChange(publicId: string): Promise<CustomerStartChange | null> {
     const [order] = await db.select({
-      id: orders.id, userId: orders.userId, status: orders.status, startDate: orders.startDate,
+      id: orders.id, userId: orders.userId, status: orders.status, startDate: orders.startDate, foodCategory: plans.foodCategory,
       trialLength: orders.trialLength, trialWeekdays: orders.trialWeekdays,
       frequencyKey: deliveryFrequencies.key, frequencyWeekdays: deliveryFrequencies.weekdays,
     }).from(orders)
@@ -548,7 +548,7 @@ class OrdersService extends SessionUpdatableService<typeof orders> {
     const tomorrow = trial ? earliestTrialIso(today, allowedDays) : addDaysIso(utcIso(today), 1);
     const [closedDates, otherPlanEnd] = await Promise.all([
       checkoutHolidayDates(tomorrow),
-      order.userId != null ? earliestNewPlanStart(db, order.userId, order.id) : null,
+      order.userId != null ? earliestNewPlanStart(db, order.userId, order.foodCategory, order.id) : null,
     ]);
     const { minDate } = startWindow(tomorrow, otherPlanEnd, allowedDays, new Set(closedDates));
     const base = { startDate: order.startDate, minDate, allowedDays, closedDates };
@@ -609,7 +609,7 @@ class OrdersService extends SessionUpdatableService<typeof orders> {
         validateStartDate(startDate, freq ? frequencyStartDays(freq) : [], today);
       }
       // Waitlisted/pending plans hold no days yet; they meet the overlap guard when they activate.
-      await assertStartable(tx, { userId: inOrderStatuses(RUNNING, order.status) ? order.userId : null, organizationId: order.organizationId, startDate, durationWeeks: order.durationWeeks, excludeOrderId: order.id });
+      await assertStartable(tx, { userId: inOrderStatuses(RUNNING, order.status) ? order.userId : null, foodCategory: await planFoodCategory(tx, order.planId), organizationId: order.organizationId, startDate, durationWeeks: order.durationWeeks, excludeOrderId: order.id });
 
       const [moved] = await tx.update(orders).set({ startDate, updatedBy: actorId, updatedAt: Date.now() })
         .where(eq(orders.id, order.id)).returning();

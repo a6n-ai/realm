@@ -7,7 +7,7 @@ import { scheduleWrite } from "@/lib/deliveries/holiday-apply";
 import { upcomingHolidays } from "@/lib/deliveries/holiday-dates";
 import { enqueueStaffNotification } from "@/lib/notifications/enqueue";
 import { lockOrder } from "@/lib/orders/order-lock";
-import { assertStartable } from "@/lib/orders/order-window";
+import { assertStartable, planFoodCategory } from "@/lib/orders/order-window";
 import { paidStartDate } from "@/lib/orders/paid-start";
 import { appToday, frequencyStartDays } from "@/lib/dates/start-date";
 import { ENDED, inOrderStatuses } from "@/lib/orders/status";
@@ -54,7 +54,7 @@ export async function startPaidStripeOrder(tx: Tx, order: typeof orders.$inferSe
     closed,
   });
   try {
-    await assertStartable(tx, { userId: order.userId!, organizationId: order.organizationId, startDate, durationWeeks: order.durationWeeks, excludeOrderId: order.id, holiday: false });
+    await assertStartable(tx, { userId: order.userId!, foodCategory: await planFoodCategory(tx, order.planId), organizationId: order.organizationId, startDate, durationWeeks: order.durationWeeks, excludeOrderId: order.id, holiday: false });
   } catch (e) {
     if (!(e instanceof ValidationError)) throw e;
     await flagPaidNotStarted(tx, order, `Paid, but could not start: ${e.message}`, actorId);
