@@ -65,9 +65,12 @@ packageExtensions:
       typescript: "5.9.3"
 
 allowBuilds:
+  # vgpu is used in the browser only (HealthGrab hero): its Node adapter and native WebGPU never build here.
+  '@vgpu/adapter-node': false
   esbuild: true
   sharp: true
   unrs-resolver: true
+  webgpu: false
   workerd: true
 
 minimumReleaseAgeExclude:

@@ -37,7 +37,7 @@ export async function PublicShell({ children, site = "tiffin" }: { children: Rea
     <div className="tg-land customer-app">
       <WebMcpTools />
       {promos?.bar ? <PromoBar promo={promos.bar} /> : null}
-      <LandingHeader site={site} faq={faq} refer={offer?.on ?? false} rating={<Suspense fallback={null}><NavRating site={brand} /></Suspense>} />
+      <LandingHeader site={site} faq={faq || health} refer={offer?.on ?? false} rating={<Suspense fallback={null}><NavRating site={brand} /></Suspense>} />
       {/* Route changes cross-fade the page under a header that stays put (see landing.css). Keyed by
           path: an unkeyed default also ran on every streamed Suspense reveal, so the first visit
           faded the whole page out and back in, and swallowed taps while it played. */}
@@ -64,7 +64,7 @@ async function PublicFooter({ site, faq }: { site: "tiffin" | "health"; faq: boo
         <div className="tg-close__lead">
           {health ? (
             <>
-              <h2 className="tg-h2 max-w-[14ch]">Eat well, <span className="c-accent">every day.</span></h2>
+              <h2 className="tg-h2 max-w-[14ch]">Your week, cooked and <span className="c-accent">counted.</span></h2>
               <div><BuildTiffinLink href="/subscribe?mode=healthy" className="tg-cta">Start a plan</BuildTiffinLink></div>
             </>
           ) : (
@@ -80,18 +80,19 @@ async function PublicFooter({ site, faq }: { site: "tiffin" | "health"; faq: boo
           )}
         </div>
         <div className="tg-close__cols">
+          {/* health. serves Menu, Pricing and FAQ itself; the rest 308 to the apex, so its labels say where they lead. */}
           <nav aria-label="Site">
             <strong>{health ? HEALTH_BRAND_NAME : BRAND_NAME}</strong>
             <Link href="/menu">{pageOf("/menu").label}</Link>
             <Link href="/pricing">{pageOf("/pricing").label}</Link>
             {showReviews && !health ? <Link href="/reviews">{pageOf("/reviews").label}</Link> : null}
-            {faq ? <Link href="/faq">{pageOf("/faq").label}</Link> : null}
-            <Link href="/about">{pageOf("/about").label}</Link>
+            {faq || health ? <Link href="/faq">{pageOf("/faq").label}</Link> : null}
+            {health ? null : <Link href="/about">{pageOf("/about").label}</Link>}
           </nav>
           <nav aria-label="Help">
             <strong>Help</strong>
             <Link href="/contact">{pageOf("/contact").label}</Link>
-            <Link href="/locations">{pageOf("/locations").label}</Link>
+            <Link href="/locations">{health ? "Delivery areas" : pageOf("/locations").label}</Link>
             <Link prefetch={false} href="/me/support">Support</Link>
           </nav>
           <nav aria-label="Legal">

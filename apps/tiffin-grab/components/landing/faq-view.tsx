@@ -19,14 +19,14 @@ function faqJsonLd(faqs: { question: string; answer: string }[]) {
   };
 }
 
-/** The FAQ page body, shared by the TiffinGrab and HealthGrab trees. */
-export function FaqView({ groups }: { groups: FaqGroup[] }) {
+/** The FAQ page body, shared by the TiffinGrab and HealthGrab trees. `bare` leaves out the title block for a page that brings its own. */
+export function FaqView({ groups, bare = false }: { groups: FaqGroup[]; bare?: boolean }) {
   const faqs = groups.flatMap((g) => g.items.map((i) => ({ question: i.q, answer: i.a })));
   return (
     <div className="lp-wrap lp-section">
       {faqs.length > 0 ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(faqJsonLd(faqs)) }} /> : null}
       <BreadcrumbSchema name="FAQ" path="/faq" />
-      <PageIntro eyebrow="FAQ" title={<>Before you <span className="c-accent">order.</span></>} />
+      {bare ? null : <PageIntro eyebrow="FAQ" title={<>Before you <span className="c-accent">order.</span></>} />}
       <div className="flex max-w-[820px] flex-col gap-10">
         {groups.map((g, i) => (
           <section key={g.heading} aria-labelledby={g.heading ? `faq-${i}` : undefined} className="flex flex-col gap-4">

@@ -2,6 +2,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db/client";
 import { dishes, plans } from "@/db/schema";
 import { scopedTo } from "@/lib/catalog/load";
+import { dishPhoto } from "@/lib/landing/health-photos";
 
 export interface HealthDish {
   id: string;
@@ -9,6 +10,8 @@ export interface HealthDish {
   blurb: string;
   macros: { kcal: number; protein: number; carbs: number; fat: number } | null;
   allergens: string[];
+  /** Public path of the dish photo, when we have one. */
+  photo: string | null;
 }
 
 // The catalogue's one line: "720 cal · 47g protein · 89g carbs · 18g fat · Contains: Milk, Wheat". Either half may be missing.
@@ -37,5 +40,5 @@ export async function loadHealthDishes(orgId: string | null): Promise<HealthDish
     .innerJoin(plans, eq(plans.id, dishes.planId))
     .where(and(eq(plans.foodCategory, "healthy"), eq(plans.active, true), eq(dishes.active, true), scopedTo(dishes.organizationId, orgId)))
     .orderBy(asc(dishes.id));
-  return rows.map((r) => ({ id: r.publicId, name: r.name, ...parseDishDescription(r.description) }));
+  return rows.map((r) => ({ id: r.publicId, name: r.name, photo: dishPhoto(r.name), ...parseDishDescription(r.description) }));
 }

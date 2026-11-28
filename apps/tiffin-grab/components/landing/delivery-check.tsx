@@ -20,7 +20,8 @@ const padFor = (w: number) => (w > 900 ? { top: 56, bottom: 72, left: 330, right
 
 /** "Do we come to you?" in one tap: hovering or tapping a postal area reads out its zone and window;
  *  the legend lights one run. */
-export function DeliveryCheck({ origin, rings, areas, region, districts, runs }: { origin: Point | null; rings: Ring[]; areas: Area[]; region: Region; districts: MapDistrict[]; runs: string[] }) {
+/** `start` is the health site's own order link and wording; TiffinGrab keeps "Start building your tiffin". */
+export function DeliveryCheck({ origin, rings, areas, region, districts, runs, meal = "tiffin", start }: { origin: Point | null; rings: Ring[]; areas: Area[]; region: Region; districts: MapDistrict[]; runs: string[]; meal?: string; start?: { href: string; label: string } }) {
   const [picked, setPicked] = useState<string | null>(null);
   const [hover, setHover] = useState<string | null>(null);
   const [run, setRun] = useState<number | null>(null);
@@ -45,6 +46,21 @@ export function DeliveryCheck({ origin, rings, areas, region, districts, runs }:
     });
   };
 
+  // The map frames itself around the areas' geocoded points. With none (zones saved before geocoding,
+  // or a fresh local database) it has nothing to draw, so the areas are listed instead of a blank card.
+  if (placed.length === 0) {
+    return (
+      <ul className="m-0 grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-2 lg:grid-cols-3">
+        {areas.map((a) => (
+          <li key={a.name} className="tg-card flex items-baseline justify-between gap-3 px-4 py-3">
+            <strong>{a.name}</strong>
+            <span className="text-(length:--text-footnote) text-muted-foreground">{windowOf(a.slotWindow)}</span>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
   return (
     <div className="tg-card tg-deliver">
       {/* Small: what is under the pointer, or what was tapped. The legend on the map picks a run. */}
@@ -52,11 +68,11 @@ export function DeliveryCheck({ origin, rings, areas, region, districts, runs }:
         {(() => {
           const id = near?.id ?? picked;
           const z = near ? near.zone : zone;
-          if (!id) return <p className="tg-deliver__info m-0"><strong>Tap your area</strong><span>Its colour is the window your tiffin arrives in.</span></p>;
+          if (!id) return <p className="tg-deliver__info m-0"><strong>Tap your area</strong><span>Its colour is the window your {meal} arrives in.</span></p>;
           return z ? (
             <p className="tg-deliver__info m-0" data-group={z.group}>
               <i aria-hidden /><strong>{id} · {z.name}</strong><span>{windowOf(z.slotWindow)}</span>
-              {!near ? <BuildTiffinLink className="tg-link tg-link--tap">Start building your tiffin</BuildTiffinLink> : null}
+              {!near ? <BuildTiffinLink href={start?.href} className="tg-link tg-link--tap">{start?.label ?? "Start building your tiffin"}</BuildTiffinLink> : null}
             </p>
           ) : (
             <p className="tg-deliver__info m-0" data-tone="no">
