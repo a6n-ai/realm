@@ -24,6 +24,8 @@ export interface FieldDef {
   // multiselect: the click order is a priority; pills show their rank.
   ordered?: boolean;
   readOnlyOnEdit?: boolean;
+  /** select: render the options as a row of pills instead of a dropdown. */
+  pills?: boolean;
   /** Not stored on the row: the food category of the plan(s) in this field. Table, filter and a read-only form line only; the server derives it. */
   derivedFrom?: string;
   tableHidden?: boolean;
@@ -293,7 +295,7 @@ export const RESOURCES: Record<string, ResourceDef> = {
       { key: "key", label: "Key", type: "text", readOnlyOnEdit: true },
       { key: "name", label: "Name", type: "text" },
       { key: "description", label: "Description", type: "text", optional: true, tableHidden: true },
-      { key: "foodCategory", label: "Food category", type: "select", optionsSource: "food-categories" },
+      { key: "foodCategory", label: "Food category", type: "select", pills: true, optionsSource: "food-categories" },
       { key: "tagLabel", label: "Tag", type: "text", optional: true },
       { key: "tagColor", label: "Tag colour", type: "color", optional: true },
       { key: "allowedStartDays", label: "Allowed start days", type: "multiselect", optionsSource: "weekdays", optionLabels: WEEKDAY_LABELS },
@@ -327,7 +329,7 @@ export const RESOURCES: Record<string, ResourceDef> = {
       { key: "key", label: "Key", type: "text", readOnlyOnEdit: true },
       { key: "name", label: "Name", type: "text" },
       { key: "weekdays", label: "Delivery days", type: "multiselect", optionsSource: "weekdays", optionLabels: WEEKDAY_LABELS },
-      { key: "foodCategory", label: "Food category", type: "select", optionsSource: "food-categories" },
+      { key: "foodCategory", label: "Food category", type: "select", pills: true, optionsSource: "food-categories" },
     ],
     note: "Discounts are managed in Discounts",
   },

@@ -52,6 +52,7 @@ import { reactivateItem, retireItem, saveItem, type ResourceKey } from "../actio
 import { DateInput } from "@/components/dashboard/date-fields";
 
 import { CompositionField } from "./composition-field";
+import { PillChoice } from "./pill-choice";
 
 import { WebsitePreview } from "./website-preview";
 import { CostRatePreview } from "./cost-rate-preview";
@@ -127,11 +128,9 @@ function FieldControl({
     return (
       <div className="grid gap-1.5">
         <span className="text-sm leading-none font-medium">{f.label}</span>
-        <div className="flex min-h-9 flex-wrap items-center gap-2">
-          {keys.length
-            ? keys.map((k) => <Badge key={k} variant="secondary" className="font-normal">{labelFor(f, k, options)}</Badge>)
-            : <span className="text-muted-foreground text-sm">Follows the plan you pick</span>}
-        </div>
+        {keys.length
+          ? <PillChoice label={f.label} options={keys.map((k) => ({ value: k, label: labelFor(f, k, options) }))} value={keys} readOnly />
+          : <span className="text-muted-foreground flex min-h-9 items-center text-sm">Follows the plan you pick</span>}
       </div>
     );
   }
@@ -166,7 +165,9 @@ function FieldControl({
             {f.label}
             {f.optional ? <span className="text-muted-foreground font-normal"> optional</span> : null}
           </FormLabel>
-          {f.type === "select" ? (
+          {f.type === "select" && f.pills ? (
+            <PillChoice label={f.label} options={opts} value={(field.value as string) ?? ""} onChange={field.onChange} />
+          ) : f.type === "select" ? (
             <Select
               value={(field.value as string) ?? ""}
               onValueChange={(v) => {
