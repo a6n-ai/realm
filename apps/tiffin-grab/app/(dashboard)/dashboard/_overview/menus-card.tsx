@@ -20,7 +20,7 @@ const weekLabel = (monday: string) =>
 
 /** This week's and next week's menu: is each released, so customers can pick and the kitchen can plan? */
 export async function MenusCard({ today, canEdit }: { today: string; canEdit: boolean }) {
-  const weeks = await menuService.listWeeks();
+  const weeks = await menuService.listWeeks("tiffin");
   const thisMonday = mondayOfIso(today);
   const rows = [
     { key: "this", title: "This week", monday: thisMonday },

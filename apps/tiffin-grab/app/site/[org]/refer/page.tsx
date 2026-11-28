@@ -28,7 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** The food proof a stranger needs: this week's dishes, the real "from" rate and the running promotion. Each part fails soft. */
 async function loadExtras(organizationId: string | null): Promise<ReferExtras> {
-  const [pub, settings, catalog, promos] = await Promise.all([    menuService.getPublishedWeek(undefined, organizationId).catch(() => null),
+  const [pub, settings, catalog, promos] = await Promise.all([    menuService.getPublishedWeek("tiffin", undefined, organizationId).catch(() => null),
     getAppSettings(),
     loadCatalogSnapshot(organizationId).catch(() => null),
     loadLandingPromos(),

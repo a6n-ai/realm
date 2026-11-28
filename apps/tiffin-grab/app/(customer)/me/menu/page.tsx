@@ -40,7 +40,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
 
   const [mine, picks] = await Promise.all([
     myDeliveries(userId, week.weekStart, weekEnd(week.weekStart)),
-    menuService.dishPickCounts(popularSince(week.weekStart)).then(foldPicks),
+    menuService.dishPickCounts(popularSince(week.weekStart), "tiffin").then(foldPicks),
   ]);
   const plan = planOf(mine);
   const days = buildCustomerWeek(week, mine, today, now, null, picks);

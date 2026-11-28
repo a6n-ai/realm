@@ -5,7 +5,7 @@ import { getSession } from "@/lib/auth/session";
 import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs";
 import { inquiriesService } from "@/lib/inquiries/inquiries.service";
 import { createCustomer, customerInviteUrl, invitePendingCustomers, sendCustomerInvite } from "@/lib/services/customers.service";
-import { sendMenuReminderToCustomer } from "@/lib/notifications/menu-reminder";
+import { sendMenuRemindersToCustomer } from "@/lib/notifications/menu-reminder";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction, type Guard } from "@/lib/actions/staff-action";
 import { linkCustomer } from "@/lib/inquiries/inquiry-links.service";
@@ -76,7 +76,7 @@ export async function copyCustomerInviteLink(email: string): Promise<ActionResul
 
 /** Latest released week's menu reminder to one customer (Customers list row action). */
 export async function sendCustomerMenuReminder(customerPublicId: string): Promise<ActionResult<{ queued: number }>> {
-  return staffAction({ guard: CUSTOMER_WRITE }, () => sendMenuReminderToCustomer(customerPublicId));
+  return staffAction({ guard: CUSTOMER_WRITE }, () => sendMenuRemindersToCustomer(customerPublicId));
 }
 
 /** "Invite all pending": welcome email to every pending customer. Admin only: one press mails them all. */

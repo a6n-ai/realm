@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@foundry/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@foundry/ui/dialog";
+import type { PlanType } from "@/db/schema/enums";
 import { WeekStartPicker } from "./week-start-picker";
 import { upsertWeek } from "./actions";
 import { sanitizeClientError } from "@foundry/commons/util/client-error";
@@ -13,7 +14,7 @@ import { sanitizeClientError } from "@foundry/commons/util/client-error";
  * Starting a week is a rare decision, so it is a button that opens the Monday picker instead of a
  * card on top of the list. Creating a draft goes straight into the editor.
  */
-export function NewWeekButton({ takenWeekStarts }: { takenWeekStarts: string[] }) {
+export function NewWeekButton({ planType, takenWeekStarts }: { planType: PlanType; takenWeekStarts: string[] }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, start] = useTransition();
@@ -25,7 +26,7 @@ export function NewWeekButton({ takenWeekStarts }: { takenWeekStarts: string[] }
     start(async () => {
       setError(null);
       try {
-        const w = await upsertWeek({ weekStart });
+        const w = await upsertWeek({ weekStart, planType });
         if ("error" in w) {
           setError(sanitizeClientError(w.error));
           return;
@@ -44,10 +45,10 @@ export function NewWeekButton({ takenWeekStarts }: { takenWeekStarts: string[] }
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle>Start a week</DialogTitle>
-            <DialogDescription>Weeks start on Monday. Weeks that already have a menu can&apos;t be picked.</DialogDescription>
+            <DialogDescription>{planType === "healthy" ? "Health weeks start on Sunday." : "Weeks start on Monday."} Weeks that already have a menu can&apos;t be picked.</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-2">
-            <WeekStartPicker value={weekStart} onChange={setWeekStart} disabledDates={takenWeekStarts} />
+            <WeekStartPicker planType={planType} value={weekStart} onChange={setWeekStart} disabledDates={takenWeekStarts} />
             {error ? <p className="text-destructive text-sm" role="alert">{error}</p> : null}
           </div>
           <DialogFooter>

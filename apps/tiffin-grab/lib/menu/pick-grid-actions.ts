@@ -4,7 +4,7 @@ import { loadMealSizeItems } from "@/lib/menu/meal-size-items";
 import { and, asc, eq, gte, inArray, lte } from "drizzle-orm";
 import { db } from "@/db/client";
 import { runInBackground } from "@foundry/cloud/background";
-import { deliveries, deliveryCategorySwaps, deliveryFrequencies, orders } from "@/db/schema";
+import { deliveries, deliveryCategorySwaps, deliveryFrequencies, orders, plans } from "@/db/schema";
 import { assertCanManageOrder } from "@/lib/orders/access";
 import { getAppSettings } from "@/lib/settings";
 import { dishCategoriesService } from "@/lib/menu/dish-categories.service";
@@ -24,7 +24,8 @@ import { rolesByCategory, type MealItemRole } from "@/lib/menu/side-rules";
 import { AppError } from "@foundry/commons";
 import { menuService } from "@/lib/menu/menu.service";
 import { foldPicks, plainDishName, popularSince, popularThisWeek } from "@/lib/menu/customer-week";
-import { mondayOfIso } from "@foundry/commons/util/dates";
+import { weekStartFor } from "@/lib/menu/week";
+import type { PlanType } from "@/db/schema/enums";
 
 export type PickGrid = {
   cells: GridCell[];
@@ -60,13 +61,13 @@ export type PickGrid = {
 };
 
 /** Each eating day's Popular dish names, ranked across the week per category and diet. */
-async function popularByDate(menu: PickGrid["menu"]): Promise<Record<string, string[]>> {
+async function popularByDate(menu: PickGrid["menu"], planType: PlanType): Promise<Record<string, string[]>> {
   const out: Record<string, string[]> = {};
-  for (const monday of new Set(Object.keys(menu).map(mondayOfIso))) {
-    const [week, counts] = await Promise.all([menuService.getPublishedWeek(monday), menuService.dishPickCounts(popularSince(monday))]);
+  for (const monday of new Set(Object.keys(menu).map((d) => weekStartFor(d, planType)))) {
+    const [week, counts] = await Promise.all([menuService.getPublishedWeek(planType, monday), menuService.dishPickCounts(popularSince(monday), planType)]);
     const top = popularThisWeek(week?.items ?? [], foldPicks(counts));
     for (const [date, byCategory] of Object.entries(menu)) {
-      if (mondayOfIso(date) !== monday) continue;
+      if (weekStartFor(date, planType) !== monday) continue;
       out[date] = Object.values(byCategory).flatMap((dishes) => dishes.filter((d) => top.has(plainDishName(d.name))).map((d) => d.name));
     }
   }
@@ -93,9 +94,10 @@ export async function loadPickGrid(
     const [row] = await db
       .select({
         id: orders.id, publicId: orders.publicId, planId: orders.planId, mealSizeId: orders.mealSizeId, persons: orders.persons,
-        categoryCounts: orders.categoryCounts, mealSlots: orders.mealSlots, startDate: orders.startDate, durationWeeks: orders.durationWeeks,
+        categoryCounts: orders.categoryCounts, mealSlots: orders.mealSlots, startDate: orders.startDate, durationWeeks: orders.durationWeeks, planType: plans.planType,
       })
       .from(orders)
+      .innerJoin(plans, eq(plans.id, orders.planId))
       .innerJoin(deliveryFrequencies, eq(orders.frequencyId, deliveryFrequencies.id))
       .where(eq(orders.publicId, orderId))
       .limit(1);
@@ -162,7 +164,7 @@ export async function loadPickGrid(
       }
     }
 
-    for (const monday of new Set(dates.map(mondayOfIso))) {
+    for (const monday of new Set(dates.map((d) => weekStartFor(d, row.planType)))) {
       // Cells must drop the same saved swaps the portions below omit, or an undone swap's rows stay swapped.
       const r = await buildMealsGrid(row, settings, monday, opts.omitSwapPublicIds ?? []);
       if (r.empty !== null) continue;
@@ -172,7 +174,7 @@ export async function loadPickGrid(
       for (const d of dates) if (r.menu[d]) grid.menu[d] = r.menu[d];
     }
     if (!grid.cells.length) return { ok: true, grid: null };
-    grid.popular = await popularByDate(grid.menu);
+    grid.popular = await popularByDate(grid.menu, row.planType);
 
     // Per eating day: fold that day's applied swaps so Pick portions match Swap / labels.
     const eatingDates = [...new Set(grid.cells.map((c) => c.dateIso))];

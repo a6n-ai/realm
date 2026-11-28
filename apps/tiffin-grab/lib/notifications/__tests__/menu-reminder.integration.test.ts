@@ -54,7 +54,7 @@ describe("weekly menu reminder (system campaign)", () => {
   it("with EMAIL_VIA_RELAY on, queues marketing mail in relay_outbox under the same run key", async () => {
     vi.stubEnv("EMAIL_VIA_RELAY", "1");
     const id = await makeUser(`${MARK}-c@example.test`);
-    expect(await runMenuReminder("2099-01-05", "week:2099-01-05", [{ userId: id, name: "C" }])).toEqual({ queued: 1 });
+    expect(await runMenuReminder("tiffin", "2099-01-05", "week:2099-01-05", [{ userId: id, name: "C" }])).toEqual({ queued: 1 });
     const rows = await db.select().from(relayOutbox).where(eq(relayOutbox.recipientId, id));
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ stream: "marketing", event: null, status: "pending" });
@@ -70,7 +70,7 @@ describe("weekly menu reminder (system campaign)", () => {
     const id = await makeUser(`${MARK}-d@example.test`);
     await runSystemCampaign(deps, MENU_REMINDER_KEY, { runKey: "week:2099-01-19", recipients: [{ userId: id }] });
     vi.stubEnv("EMAIL_VIA_RELAY", "1");
-    expect(await runMenuReminder("2099-01-19", "week:2099-01-19", [{ userId: id, name: "D" }])).toEqual({ queued: 0 });
+    expect(await runMenuReminder("tiffin", "2099-01-19", "week:2099-01-19", [{ userId: id, name: "D" }])).toEqual({ queued: 0 });
     expect(await db.select().from(relayOutbox).where(eq(relayOutbox.recipientId, id))).toHaveLength(0);
   });
 });

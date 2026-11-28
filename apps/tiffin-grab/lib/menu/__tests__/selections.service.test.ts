@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq, inArray } from "drizzle-orm";
 import { ValidationError } from "@foundry/commons";
+import { WrongCategoryWeekError } from "@/lib/errors";
 import { db } from "@/db/client";
 import { deliveries, dishes, mealSelections, mealSizeItems, mealSizes, menuItems, menuWeeks, orderActivities, orders, users } from "@/db/schema";
 import { attachDishToPlans, categoryIdFor, testPlanId, deleteNonSystemUsers } from "@/db/test-helpers";
@@ -82,6 +83,11 @@ describe("selectionsService.setSelection", () => {
     await selectionsService.setSelection({ order, menuWeek: week, dayOfWeek: "mon", slot: "sabzi", personIndex: 1, pickIndex: 1, dishPublicId: vegDishPublicId });
     const [row] = await db.select().from(mealSelections).where(eq(mealSelections.orderId, order.id));
     expect(row.dishId).toBe(vegDishBigintId);
+  });
+  it("rejects a week of another category with WrongCategoryWeekError", async () => {
+    const [healthWeek] = await db.insert(menuWeeks).values({ weekStart: FUTURE_MONDAY, planType: "healthy", status: "released", orderCutoff: new Date("2999-01-01").getTime() }).returning();
+    await expect(selectionsService.setSelection({ order, menuWeek: healthWeek, dayOfWeek: "mon", slot: "sabzi", personIndex: 1, pickIndex: 1, dishPublicId: vegDishPublicId }))
+      .rejects.toBeInstanceOf(WrongCategoryWeekError);
   });
   it("rejects a dish not on that day/slot menu", async () => {
     await expect(selectionsService.setSelection({ order, menuWeek: week, dayOfWeek: "mon", slot: "sabzi", personIndex: 1, pickIndex: 1, dishPublicId: nonvegDishPublicId }))

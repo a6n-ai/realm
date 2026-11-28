@@ -194,7 +194,7 @@ export async function getKitchenPackingSheet(dateIso: string): Promise<KitchenPa
     // Add-on rows (extra sabzi…) are marked so the packer sees what's extra in the tiffin.
     const addonPicks = addonPickIndexes(itemsFor(row), daySwaps, tuByKey);
 
-    const week = await loadWeek(forDate);
+    const week = await loadWeek(forDate, "tiffin");
     if (week) {
       for (let person = 1; person <= row.persons; person++) {
         const resolved = await resolveTripDay(

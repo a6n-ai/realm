@@ -20,6 +20,7 @@ import { itemsForRow, rowPlanIds, rowPlansAfterSwaps, type RowPlans } from "@/li
 import { addonItemsForOrder, type AddonItemRow } from "@/lib/menu/order-addon-items";
 import { loadSideRules, rolesAfterSwaps, rolesByCategory, sideKey, sideOptions, sideRulesForDay, type MealItemRole, type SideRules } from "@/lib/menu/side-rules";
 import { addDaysIso } from "@foundry/commons/util/dates";
+import { dateInWeek } from "@/lib/menu/week";
 
 // Narrowed to the fields actually used, so both a full `orders`/`menuWeeks` row (single-day
 // callers) and the lighter shapes buildMealsGrid works with satisfy this structurally.
@@ -28,14 +29,6 @@ type Order = Pick<typeof orders.$inferSelect, "id" | "planId" | "mealSizeId" | "
 // resolveDeliveryMealsForWeek can look up that date's delivery row (and its swaps)
 // in one batched query rather than per day.
 type Week = Pick<typeof menuWeeks.$inferSelect, "id" | "weekStart">;
-
-// Same day-index table selections.service.ts keeps locally for its own date math —
-// duplicated rather than shared, same precedent that file already sets.
-const DAY_OFFSET: Record<DayOfWeek, number> = { mon: 0, tue: 1, wed: 2, thu: 3, fri: 4, sat: 5, sun: 6 };
-
-function dateInWeek(weekStartIso: string, dayOfWeek: DayOfWeek): string {
-  return addDaysIso(weekStartIso, DAY_OFFSET[dayOfWeek]);
-}
 
 // Re-exported: existing server callers import the fold from here.
 export { applySwapsToCounts, type SwapRow };
@@ -428,7 +421,7 @@ export async function resolveDeliveryMealsForWeek(
   // swap applied to any of them, in two queries total rather than one lookup per
   // day — same "one set of queries instead of one per (day, person)" shape this
   // function already uses for items/picks.
-  const weekEnd = dateInWeek(week.weekStart, "sun");
+  const weekEnd = addDaysIso(week.weekStart, 6);
   const carrying = await carryingTrips(order.id, week.weekStart, weekEnd);
   // Fallback for a date no scheduled trip covers (paused/skipped row): its own row, as before.
   const ownRows = await db

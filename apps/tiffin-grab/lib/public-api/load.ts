@@ -33,8 +33,8 @@ export const loadPublic = {
   promotions: cached("promotions", async () => promotionsBody(await buildLandingPromos(), publicOrigin())),
   // The brand's published week, as /menu shows it.
   menu: cached("menu", async () => {
-    const [pub, { timezone }] = await Promise.all([menuService.getPublishedWeek(undefined, null), getAppSettings()]);
-    const board = pub ? buildWeekBoard(pub, timezone, await menuService.dishPickCounts(popularSince(pub.weekStart)).then(foldPicks)) : { days: [], rows: [], weekend: null };
+    const [pub, { timezone }] = await Promise.all([menuService.getPublishedWeek("tiffin", undefined, null), getAppSettings()]);
+    const board = pub ? buildWeekBoard(pub, timezone, await menuService.dishPickCounts(popularSince(pub.weekStart), "tiffin").then(foldPicks)) : { days: [], rows: [], weekend: null };
     return menuBody(pub?.weekStart ?? null, board, publicOrigin());
   }),
   referral: cached("referral", async () => referralBody(await buildReferralOffer(), publicOrigin())),

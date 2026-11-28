@@ -23,7 +23,7 @@ let bhindi: string;
 let basmati: string;
 
 async function draftWeek(weekStart: string) {
-  const w = await menuService.upsertWeek({ weekStart });
+  const w = await menuService.upsertWeek({ weekStart, planType: "tiffin" });
   return { id: w.publicId, updatedAt: w.updatedAt };
 }
 

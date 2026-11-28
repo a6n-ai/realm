@@ -1,4 +1,5 @@
 import { comingWeekStartIso, thisWeekStartIso } from "@/lib/deliveries/schedule/delivery-dates";
+import type { PlanType } from "@/db/schema/enums";
 import { menuService } from "@/lib/menu/menu.service";
 
 export type BrowsePublishedWeek = Awaited<ReturnType<typeof menuService.getPublishedWeek>>;
@@ -15,10 +16,12 @@ export async function browsePublishedWeek(
   nowMs: number,
   timezone: string,
   want: WeekScope = "this",
+  // S5: the customer mode picks the category; until then every caller browses the Indian menu.
+  planType: PlanType = "tiffin",
 ): Promise<{ week: BrowsePublishedWeek; scope: WeekScope; scopes: WeekScope[] } | { week: null; scope: null; scopes: [] }> {
   const [thisWeek, coming] = await Promise.all([
-    menuService.getPublishedWeek(thisWeekStartIso(nowMs, timezone)),
-    menuService.getPublishedWeek(comingWeekStartIso(nowMs, timezone)),
+    menuService.getPublishedWeek(planType, thisWeekStartIso(nowMs, timezone, planType)),
+    menuService.getPublishedWeek(planType, comingWeekStartIso(nowMs, timezone, planType)),
   ]);
   const scopes: WeekScope[] = [...(thisWeek ? ["this" as const] : []), ...(coming ? ["next" as const] : [])];
   if (coming && (want === "next" || !thisWeek)) return { week: coming, scope: "next", scopes };

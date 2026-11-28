@@ -50,7 +50,7 @@ afterAll(async () => {
   await db.delete(tickets);
   await db.delete(inquiryActivities);
   await db.delete(inquiries);
-  await db.delete(menuWeeks).where(eq(menuWeeks.weekStart, "2099-12-07"));
+  await db.delete(menuWeeks).where(inArray(menuWeeks.weekStart, ["2099-12-07", "2099-12-13"]));
   if (ids.length) {
     const mineOrders = db.select({ id: orders.id }).from(orders).where(inArray(orders.userId, ids));
     await db.delete(ledgerEntries).where(inArray(ledgerEntries.orderId, mineOrders));
@@ -143,7 +143,7 @@ describe("order sends", () => {
 describe("menu_released", () => {
   it("tells running-plan customers in-app (the menu reminder button sends the email), never twice", async () => {
     const { order: a } = await makeTripOrder(`ns-${R}-e`, "nse");
-    const week = await menuService.upsertWeek({ weekStart: "2099-12-07" });
+    const week = await menuService.upsertWeek({ weekStart: "2099-12-07", planType: "tiffin" });
     await menuService.markReady(week.publicId);
     await menuService.release(week.publicId);
     const sent = await rowsFor("menu_released", a.userId!);
@@ -152,6 +152,14 @@ describe("menu_released", () => {
     await db.update(menuWeeks).set({ status: "ready" }).where(eq(menuWeeks.publicId, week.publicId));
     await menuService.release(week.publicId);
     expect(await rowsFor("menu_released", a.userId!)).toHaveLength(1);
+  });
+
+  it("mails only the released week's category", async () => {
+    const { order: a } = await makeTripOrder(`ns-${R}-f`, "nsf");
+    const week = await menuService.upsertWeek({ weekStart: "2099-12-13", planType: "healthy" });
+    await menuService.markReady(week.publicId);
+    await menuService.release(week.publicId);
+    expect(await rowsFor("menu_released", a.userId!)).toHaveLength(0);
   });
 });
 

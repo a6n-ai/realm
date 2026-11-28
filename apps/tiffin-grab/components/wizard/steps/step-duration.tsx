@@ -179,7 +179,7 @@ export function StepDuration({
         </div>
       </div>
       )}
-      {schedule && <ScheduleCard trips={schedule.trips} shifted={schedule.shifted} />}
+      {schedule && <ScheduleCard trips={schedule.trips} shifted={schedule.shifted} planType={schedule.planType} />}
     </div>
   );
 }

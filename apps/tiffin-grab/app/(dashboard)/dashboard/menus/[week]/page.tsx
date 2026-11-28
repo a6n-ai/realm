@@ -57,13 +57,14 @@ async function WeekData({ params }: { params: Params }) {
 
   if (!canEdit) return <ReadOnlyWeek week={result.week} items={result.items} />;
 
+  const { planType } = result.week;
   const [mealTypes, activeDishes, weeks, categories, planRows, sizeItemRows, problems] = await Promise.all([
     getMealTypes(),
-    menuService.activeDishes(),
-    menuService.listWeekMenus(),
+    menuService.activeDishes(planType),
+    menuService.listWeekMenus(planType),
     dishCategoriesService.enabledCategories(),
-    menuService.activePlans(),
-    menuService.activeSizeItems(),
+    menuService.activePlans(planType),
+    menuService.activeSizeItems(planType),
     result.week.status === "released" ? Promise.resolve([]) : menuService.releaseProblems(weekPublicId),
   ]);
 
@@ -144,7 +145,7 @@ async function WeekData({ params }: { params: Params }) {
 }
 
 async function ReadOnlyWeek({ week, items }: { week: NonNullable<Awaited<ReturnType<typeof menuService.weekWithItems>>["week"]>; items: Awaited<ReturnType<typeof menuService.weekWithItems>>["items"] }) {
-  const [dishes, byId] = await Promise.all([menuService.activeDishes(), menuService.dishPublicIds()]);
+  const [dishes, byId] = await Promise.all([menuService.activeDishes(week.planType), menuService.dishPublicIds()]);
   const nameByPublicId = new Map(dishes.map((d) => [d.id, d.name]));
   return (
     <SectionCard title={weekRange(week.weekStart)} subtitle={`${week.status === "released" ? "Released" : "Not released"} · read only`}>

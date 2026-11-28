@@ -29,9 +29,9 @@ export const dynamic = "error";
 
 export default async function MenuPage({ params }: { params: Promise<{ org: string }> }) {
   const organizationId = await siteOrgId((await params).org);
-  const [pub, { timezone, currency }, catalog] = await Promise.all([menuService.getPublishedWeek(undefined, organizationId), getAppSettings(), loadCatalogSnapshot(organizationId)]);
+  const [pub, { timezone, currency }, catalog] = await Promise.all([menuService.getPublishedWeek("tiffin", undefined, organizationId), getAppSettings(), loadCatalogSnapshot(organizationId)]);
   const fromRate = lowestRate(catalog);
-  const { days, rows, weekend } = pub ? buildWeekBoard(pub, timezone, await menuService.dishPickCounts(popularSince(pub.weekStart)).then(foldPicks)) : { days: [], rows: [], weekend: null };
+  const { days, rows, weekend } = pub ? buildWeekBoard(pub, timezone, await menuService.dishPickCounts(popularSince(pub.weekStart), "tiffin").then(foldPicks)) : { days: [], rows: [], weekend: null };
 
   const tiffinDays = days.map((d) => ({ key: d.key, label: d.label, short: d.short, date: d.date, today: d.today, popular: d.popular ?? [], tiers: rows.filter((r) => (d.dishes[r]?.length ?? 0) > 0).map((r) => ({ row: r, dishes: d.dishes[r]! })) }));
 

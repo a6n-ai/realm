@@ -288,7 +288,7 @@ const relayLastReminder = sql`(select ${relaySendJson} from ${relayOutbox} o
   where o.payload->>'event' = ${MENU_REMINDER_KEY} and o.recipient_id = ${users.id}
   order by o.created_at desc limit 1)`;
 const engineLastReminder = sql`(select ${sendStateJson} from ${notificationOutbox} o
-  join ${campaign} c on c.id = o.campaign_id and c.system_key = ${MENU_REMINDER_KEY}
+  join ${campaign} c on c.id = o.campaign_id and (c.system_key = ${MENU_REMINDER_KEY} or c.system_key like ${MENU_REMINDER_KEY + ":%"})
   where o.channel = 'email' and o.recipient_id = ${users.id}
   order by o.created_at desc limit 1)`;
 

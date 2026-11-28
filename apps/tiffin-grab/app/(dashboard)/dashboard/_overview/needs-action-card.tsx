@@ -12,6 +12,7 @@ import { menuService } from "@/lib/menu/menu.service";
 import { PushDayButton } from "./push-day-button";
 import { VerifyPaymentButton } from "./verify-payment-button";
 import { addDaysIso, mondayOfIso } from "@foundry/commons/util/dates";
+import { weekStartFor } from "@/lib/menu/week";
 import { formatDateOnly } from "@/lib/format/datetime";
 
 /** `bare`: show the label alone (a yes/no item, not a count). */
@@ -68,7 +69,8 @@ export async function NeedsActionCard({ visible, today, seesAll, perms }: { visi
   // Next week's menu must be released before customers can pick; 
   if (seesMenus) {
     const nextMonday = addDaysIso(mondayOfIso(today), 7);
-    const week = (await menuService.listWeeks()).find((w) => w.weekStart === nextMonday);
+    const [weeks, healthWeeks, healthPlans] = await Promise.all([menuService.listWeeks("tiffin"), menuService.listWeeks("healthy"), menuService.activePlans("healthy")]);
+    const week = weeks.find((w) => w.weekStart === nextMonday);
     const released = week?.status === "released";
     lines.push({
       key: "menu",
@@ -79,6 +81,21 @@ export async function NeedsActionCard({ visible, today, seesAll, perms }: { visi
       sub: `week of ${dayLabel(nextMonday)} · ${week ? week.status : "not started"}`,
       action: week ? go(`/dashboard/menus/${week.publicId}`, "Open") : perms.editMenus ? go("/dashboard/menus", "Create") : null,
     });
+    // Only a kitchen that runs Health sees this line; Indian-only kitchens get no new alert.
+    if (healthPlans.length > 0 || healthWeeks.length > 0) {
+      const nextSunday = addDaysIso(weekStartFor(today, "healthy"), 7);
+      const hw = healthWeeks.find((w) => w.weekStart === nextSunday);
+      const hReleased = hw?.status === "released";
+      lines.push({
+        key: "menu-healthy",
+        icon: CalendarDaysIcon,
+        count: hReleased ? 0 : 1,
+        label: hReleased ? "Next Health menu released" : "Next Health menu not released",
+        bare: true,
+        sub: `week of ${dayLabel(nextSunday)} · ${hw ? hw.status : "not started"}`,
+        action: hw ? go(`/dashboard/menus/${hw.publicId}`, "Open") : perms.editMenus ? go("/dashboard/menus?category=healthy", "Create") : null,
+      });
+    }
   }
   if (perms.orders) lines.push(
     { key: "missed", icon: CircleAlertIcon, count: c.byKind.missed, label: "missed days", sub: "past days nobody confirmed", action: go("/dashboard?type=missed#queue", "Review") },

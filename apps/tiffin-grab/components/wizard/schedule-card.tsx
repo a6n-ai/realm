@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import type { PlanType } from "@/db/schema/enums";
 import { parseIsoDateUtc, weekdayKey } from "@foundry/commons";
 import { formatMenuWeekRange } from "@/lib/format/datetime";
 import { subscriptionTrips, tripsByWeek, type DatedTrip } from "@/lib/deliveries/schedule/delivery-dates";
@@ -14,7 +15,7 @@ export function plannedSchedule(
   input:
     | { kind: "trial"; startDate: string; picks: readonly string[] }
     | { kind: "weekly"; startDate: string; durationWeeks: number; frequency?: { key: string; weekdays: readonly string[] | null } | null; eatingDays: readonly string[] },
-): { trips: DatedTrip[]; shifted: boolean } | null {
+): { trips: DatedTrip[]; shifted: boolean; planType: PlanType } | null {
   if (!input.startDate) return null;
   try {
     if (input.kind === "trial") {
@@ -26,15 +27,15 @@ export function plannedSchedule(
           return { dateIso: d, day, units: 1, days: [day] };
         }),
         shifted: false,
+        planType: "tiffin",
       };
     }
     if (!input.frequency || !input.eatingDays.length) return null;
-    return subscriptionTrips({
-      startDate: input.startDate,
-      durationWeeks: input.durationWeeks,
-      deliveryDays: orderDeliveryDays({ frequencyKey: input.frequency.key, weekdays: input.frequency.weekdays as DayOfWeek[] | null, includeSaturday: false, includeSunday: false }),
-      eatingDays: input.eatingDays as DayOfWeek[],
-    });
+    const deliveryDays = orderDeliveryDays({ frequencyKey: input.frequency.key, weekdays: input.frequency.weekdays as DayOfWeek[] | null, includeSaturday: false, includeSunday: false });
+    // shortcut: a Sunday drop means a Health (Sun-Sat) week; S3 reads the category from delivery_frequencies.plan_type.
+    const planType: PlanType = deliveryDays.includes("sun") ? "healthy" : "tiffin";
+    const r = subscriptionTrips({ startDate: input.startDate, durationWeeks: input.durationWeeks, deliveryDays, eatingDays: input.eatingDays as DayOfWeek[], planType });
+    return r && { ...r, planType };
   } catch {
     return null;
   }
@@ -43,9 +44,8 @@ export function plannedSchedule(
 const H = "text-muted-foreground text-footnote font-semibold tracking-[0.02em]";
 
 /** The Schedule step's timeline with real dates, one calendar week at a time across the whole plan. */
-export function ScheduleCard({ trips, shifted }: { trips: DatedTrip[]; shifted: boolean }) {
-  // A Sunday drop carries Sun-Sat, so its weeks start on Sunday whatever the plan's category.
-  const weeks = tripsByWeek(trips, trips.some((t) => t.day === "sun") ? "healthy" : undefined);
+export function ScheduleCard({ trips, shifted, planType }: { trips: DatedTrip[]; shifted: boolean; planType: PlanType }) {
+  const weeks = tripsByWeek(trips, planType);
   const [page, setPage] = useState(0);
   // A new start date or duration reshapes the weeks; go back to the first.
   const shape = `${trips[0]!.dateIso}:${trips.length}`;

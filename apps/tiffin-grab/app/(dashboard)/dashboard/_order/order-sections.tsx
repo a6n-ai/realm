@@ -277,7 +277,7 @@ export function PlanSection({ d, catalog }: { d: Draft; catalog: Catalog }) {
                   <CalendarDaysIcon /> {d.schedule.trips.length} {d.schedule.trips.length === 1 ? "delivery" : "deliveries"} · show calendar
                 </CollapsibleTrigger>
               <CollapsibleContent className="pt-2">
-                <ScheduleCard trips={d.schedule.trips} shifted={d.schedule.shifted} />
+                <ScheduleCard trips={d.schedule.trips} shifted={d.schedule.shifted} planType={d.schedule.planType} />
               </CollapsibleContent>
             </Collapsible>
           )}

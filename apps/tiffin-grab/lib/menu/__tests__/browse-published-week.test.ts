@@ -19,7 +19,7 @@ afterEach(() => {
 describe("browsePublishedWeek", () => {
   it("shows this week when it is released", async () => {
     const thisMonday = thisWeekStartIso(NOW, TZ);
-    vi.mocked(menuService.getPublishedWeek).mockImplementation(async (weekStart?: string) =>
+    vi.mocked(menuService.getPublishedWeek).mockImplementation(async (_planType: string, weekStart?: string) =>
       weekStart === thisMonday ? poster(thisMonday) : null,
     );
     const result = await browsePublishedWeek(NOW, TZ);
@@ -29,7 +29,7 @@ describe("browsePublishedWeek", () => {
   });
 
   it("offers next week when both are released, and opens it on request", async () => {
-    vi.mocked(menuService.getPublishedWeek).mockImplementation(async (weekStart?: string) => poster(weekStart!));
+    vi.mocked(menuService.getPublishedWeek).mockImplementation(async (_planType: string, weekStart?: string) => poster(weekStart!));
     const first = await browsePublishedWeek(NOW, TZ);
     expect(first.scope).toBe("this");
     expect(first.scopes).toEqual(["this", "next"]);
@@ -40,7 +40,7 @@ describe("browsePublishedWeek", () => {
 
   it("stays on this week when next is asked for but unreleased", async () => {
     const thisMonday = thisWeekStartIso(NOW, TZ);
-    vi.mocked(menuService.getPublishedWeek).mockImplementation(async (weekStart?: string) =>
+    vi.mocked(menuService.getPublishedWeek).mockImplementation(async (_planType: string, weekStart?: string) =>
       weekStart === thisMonday ? poster(thisMonday) : null,
     );
     expect((await browsePublishedWeek(NOW, TZ, "next")).scope).toBe("this");
@@ -49,7 +49,7 @@ describe("browsePublishedWeek", () => {
   it("shows the coming released week when this week is unpublished", async () => {
     const comingMonday = comingWeekStartIso(NOW, TZ);
     expect(comingMonday).toBe("2026-09-21");
-    vi.mocked(menuService.getPublishedWeek).mockImplementation(async (weekStart?: string) =>
+    vi.mocked(menuService.getPublishedWeek).mockImplementation(async (_planType: string, weekStart?: string) =>
       weekStart === comingMonday ? poster(comingMonday) : null,
     );
     const result = await browsePublishedWeek(NOW, TZ);

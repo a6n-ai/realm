@@ -16,7 +16,8 @@ import { dishCategoriesService } from "@/lib/menu/dish-categories.service";
 import { carryingTrips } from "./trip-lookup";
 import { fullDayName } from "../deliveries/schedule/coverage";
 import { isContainerCategory } from "./format-tu";
-import { addDaysIso, mondayOfIso } from "@foundry/commons/util/dates";
+import { weekStartFor } from "@/lib/menu/week";
+import { addDaysIso } from "@foundry/commons/util/dates";
 
 export type WeekDateView = DeliveryDate & { lockMs: number; locked: boolean; carriedBy?: string | null; lockNote?: string | null };
 
@@ -51,7 +52,7 @@ export type MealsGridResult =
 export async function buildMealsGrid(
   order: MealOrder,
   settings: { timezone: string; cutoffHour: number },
-  /** Monday of the week to build; default is the current (or order-start) week. */
+  /** First day of the menu week to build (Monday, or Sunday for Health); default is the current (or order-start) week. */
   forWeekStart?: string,
   /** Saved swaps to build the grid without (Edit meal previewing their removal). */
   omitSwapPublicIds: string[] = [],
@@ -63,7 +64,7 @@ export async function buildMealsGrid(
 
   // The plan must exist: categories and dish membership are scoped to it.
   const [planRow] = await db
-    .select({ id: plans.id })
+    .select({ id: plans.id, planType: plans.planType })
     .from(plans)
     .where(eq(plans.id, order.planId))
     .limit(1);
@@ -78,10 +79,10 @@ export async function buildMealsGrid(
   // is released and pickable. Use whichever week is later: the current calendar week (the normal
   // case, for subscribers already receiving deliveries) or the order's own start week (for a
   // subscriber who hasn't started yet). ISO date strings compare correctly with `>`.
-  const thisMonday = thisWeekStartIso(Date.now(), timezone);
-  const orderStartMonday = mondayOfIso(order.startDate);
+  const thisMonday = thisWeekStartIso(Date.now(), timezone, planRow.planType);
+  const orderStartMonday = weekStartFor(order.startDate, planRow.planType);
   const targetMonday = forWeekStart ?? (orderStartMonday > thisMonday ? orderStartMonday : thisMonday);
-  const releasedRef = await menuService.getReleasedWeek(targetMonday);
+  const releasedRef = await menuService.getReleasedWeek(targetMonday, planRow.planType);
   if (!releasedRef) return { empty: "no-week" };
 
   const [releasedWeek] = await db.select().from(menuWeeks).where(eq(menuWeeks.id, releasedRef.id)).limit(1);

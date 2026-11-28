@@ -113,7 +113,7 @@ const UNZONED = "Unzoned";
  * per-row menu lookups.
  */
 export async function dayServiceSummary(dateIso: string): Promise<{ rows: DayDeliveryStatusRow[]; labelsByMealSize: Map<string, number> }> {
-  const [rows, week] = await Promise.all([loadDayDeliveries(dateIso, STATUS_DAY_STATUSES), menuService.getReleasedWeek(mondayOfIso(dateIso))]);
+  const [rows, week] = await Promise.all([loadDayDeliveries(dateIso, STATUS_DAY_STATUSES), menuService.getReleasedWeek(mondayOfIso(dateIso), "tiffin")]);
   const labelsByMealSize = new Map<string, number>();
   const scheduled = week ? rows.filter((r) => r.delivery.status === "scheduled") : [];
   if (scheduled.length) {
@@ -132,7 +132,8 @@ export async function dailyLabelSheet(dateIso: string): Promise<DailyLabelSheet>
 
   // Exact-match released week, same gate as the customer calendar — never a fallback week,
   // or the kitchen packs a menu nobody was shown.
-  const week = await menuService.getReleasedWeek(weekStart);
+  // shortcut: the sheet header and empty gate follow the Indian week; Health rows resolve their own week below (S5 adds the console switch).
+  const week = await menuService.getReleasedWeek(weekStart, "tiffin");
   if (!week) return EMPTY(dateIso, weekStart);
 
   const rows = await loadDayDeliveries(dateIso);
@@ -206,7 +207,7 @@ export async function dailyLabelSheet(dateIso: string): Promise<DailyLabelSheet>
     const nth = seenByDate.get(forDate) ?? 0;
     seenByDate.set(forDate, nth + 1);
     for (let person = 1; person <= order.persons; person++) {
-      const dayWeek = forDate === dateIso ? week : await loadWeek(forDate);
+      const dayWeek = forDate === dateIso && row.planType === "tiffin" ? week : await loadWeek(forDate, row.planType);
       const portions = portionsFor(row, forDate);
       const resolved = dayWeek
         ? await resolveTripDay(order, dayWeek, forDate, person, swapsForDay(swapRows, delivery, forDate), mealCache)

@@ -6,6 +6,8 @@ import { getAppSettings } from "@/lib/settings";
 import { PageHeader, PageShell, SectionCard } from "@/components/ds";
 import { MenuWeekRow, MenuWeekRowsSkeleton } from "../menu-history-card";
 import { NewWeekButton } from "../new-week-card";
+import type { PlanType } from "@/db/schema/enums";
+import { CategorySwitch } from "../category-switch";
 import { addDaysIso, todayInZone } from "@foundry/commons/util/dates";
 import { requestNow } from "@/lib/dates/request-now";
 
@@ -14,7 +16,7 @@ import { requestNow } from "@/lib/dates/request-now";
  * /dashboard/menus/[week] — the grid needs the full width, and a chooser and a workspace
  * are two different jobs that were fighting for the same screen.
  */
-export default function MenusPage() {
+export default function MenusPage({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
   return (
     <PageShell>
       <PageHeader
@@ -29,19 +31,21 @@ export default function MenusPage() {
           </SectionCard>
         }
       >
-        <MenusData />
+        <MenusData searchParams={searchParams} />
       </Suspense>
     </PageShell>
   );
 }
 
-async function MenusData() {
+async function MenusData({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
   await requirePagePermission({ menu: ["read"] });
+  const { category } = await searchParams;
+  const planType: PlanType = category === "healthy" ? "healthy" : "tiffin";
   const canEdit = await can({ menu: ["write"] });
 
   const [appSettings, weeks] = await Promise.all([
     getAppSettings(),
-    menuService.listWeekMenus(),
+    menuService.listWeekMenus(planType),
   ]);
 
   const today = todayInZone(appSettings.timezone, requestNow());
@@ -54,10 +58,12 @@ async function MenusData() {
   const ordered = [...weeks.filter((w) => pinned.includes(w.publicId)).sort((a, b) => a.weekStart.localeCompare(b.weekStart)), ...weeks.filter((w) => !pinned.includes(w.publicId))];
 
   return (
+    <>
+    <CategorySwitch value={planType} />
     <SectionCard
       title="Weeks"
       subtitle={canEdit ? "Open a week to fill it, release it, or change a live menu." : "Open a week to see what is on it."}
-      action={canEdit ? <NewWeekButton takenWeekStarts={weeks.map((w) => w.weekStart)} /> : undefined}
+      action={canEdit ? <NewWeekButton planType={planType} takenWeekStarts={weeks.map((w) => w.weekStart)} /> : undefined}
     >
       {weeks.length === 0 ? (
         <p className="text-muted-foreground text-sm">No menus yet.{canEdit ? " Use New week to start one." : ""}</p>
@@ -69,5 +75,6 @@ async function MenusData() {
         </ul>
       )}
     </SectionCard>
+    </>
   );
 }

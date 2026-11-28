@@ -3,6 +3,7 @@ import type { MealSlot } from "./meal-types";
 import { WEEK_DAYS } from "../deliveries/schedule/delivery-days";
 import type { PosterItem } from "./poster";
 import { addDaysIso } from "@foundry/commons/util/dates";
+import { dateInWeek } from "@/lib/menu/week";
 import { deliveryTripState } from "@/lib/deliveries/status";
 
 /** What this customer has on a menu day, from their own delivery rows. */
@@ -119,8 +120,8 @@ export function buildCustomerWeek(
   // The colour of a plan on the dish's side: a veg dish also served on the non-veg plan still reads veg.
   const popular = popularThisWeek(week.items, picks);
   const color = (name: string) => (servedBy.get(name) ?? []).find((it) => isNonVeg(it.planName) === nonVeg(name) && it.planColor)?.planColor ?? undefined;
-  return WEEK_DAYS.map((day, i) => {
-    const date = addDaysIso(week.weekStart, i);
+  return WEEK_DAYS.map((day) => {
+    const date = dateInWeek(week.weekStart, day);
     const items = week.items
       .filter((it) => it.dayOfWeek === day && (!plan || it.planName === plan))
       .sort((a, b) => a.position - b.position);

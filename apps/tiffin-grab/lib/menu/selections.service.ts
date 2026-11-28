@@ -13,7 +13,7 @@ import { deliveryCategorySwaps, dishes, mealSelections, mealSizeItems, mealSizes
 import { applySwapsToCounts } from "@/lib/menu/swap-rules";
 import { categoryCountsFromItems } from "@/lib/menu/pick-size";
 import { validateMealRules } from "@/lib/menu/meal-validation";
-import { MealRuleViolationError } from "@/lib/errors";
+import { MealRuleViolationError, WrongCategoryWeekError } from "@/lib/errors";
 import type { HydratedPick, MealRule } from "@/lib/menu/meal-rule-types";
 import type { RuleLabels } from "@/lib/menu/meal-rule-text";
 import { dishCategoriesService } from "@/lib/menu/dish-categories.service";
@@ -24,12 +24,10 @@ import { carryingTrips } from "@/lib/menu/trip-lookup";
 import { swapAppliesTo } from "@/lib/deliveries/schedule/coverage";
 import { type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { rowPlanIds, rowPlansAfterSwaps, type RowPlans } from "@/lib/menu/row-plans";
-import { addDaysIso } from "@foundry/commons/util/dates";
+import { dateInWeek } from "@/lib/menu/week";
 
 type Order = typeof orders.$inferSelect;
 type Week = typeof menuWeeks.$inferSelect;
-
-const DAY_OFFSET: Record<DayOfWeek, number> = { mon: 0, tue: 1, wed: 2, thu: 3, fri: 4, sat: 5, sun: 6 };
 
 /**
  * Adds the dish facts a rule condition can test: name, and the dish's own plan
@@ -97,16 +95,15 @@ export async function rowPlansForOrder(order: { id: bigint; mealSizeId: bigint }
   return rowPlanIds([...items, ...addonRows], size?.custom ?? false);
 }
 
-// The ISO date of `dayOfWeek` within the menu week starting on weekStart.
-function dateInWeek(weekStartIso: string, dayOfWeek: DayOfWeek): string {
-  return addDaysIso(weekStartIso, DAY_OFFSET[dayOfWeek]);
-}
-
 export const selectionsService = {
   async setSelection(input: { order: Order; menuWeek: Week; dayOfWeek: DayOfWeek; slot: string; personIndex: number; pickIndex?: number; dishPublicId: string; actorId?: bigint | null }) {
     const { order, menuWeek, dayOfWeek, slot, personIndex, pickIndex = 1, dishPublicId, actorId = null } = input;
     if (order.status === "cancelled") throw new ValidationError("This order is cancelled");
     if (personIndex < 1 || personIndex > order.persons) throw new ValidationError("Invalid person");
+
+    // The single copy of the category check: a client-sent week must match the order's plan.
+    const [orderPlan] = await db.select({ planType: plans.planType }).from(plans).where(eq(plans.id, order.planId)).limit(1);
+    if (orderPlan?.planType !== menuWeek.planType) throw new WrongCategoryWeekError();
 
     const deliveryDateIso = dateInWeek(menuWeek.weekStart, dayOfWeek);
 

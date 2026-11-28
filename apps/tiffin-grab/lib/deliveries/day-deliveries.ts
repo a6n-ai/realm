@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db/client";
 import { deliveries, mealSizes, orders, plans, users } from "@/db/schema";
+import type { PlanType } from "@/db/schema/enums";
 import { fulfillmentReadyOrder } from "@/lib/orders/fulfillment";
 import { effectiveAddress } from "@/lib/deliveries/row-state";
 import { dropOffTexts } from "@/lib/deliveries/address-drop-off.service";
@@ -10,6 +11,7 @@ export type DayDeliveryRow = {
   delivery: typeof deliveries.$inferSelect;
   order: typeof orders.$inferSelect;
   planName: string;
+  planType: PlanType;
   mealSizeName: string;
   customerEmail: string | null;
   customerPhone: string | null;
@@ -55,6 +57,7 @@ export async function loadDayDeliveries(
       delivery: deliveries,
       order: orders,
       planName: plans.name,
+      planType: plans.planType,
       mealSizeName: mealSizes.name,
       customerEmail: users.email,
       customerPhone: users.phone,

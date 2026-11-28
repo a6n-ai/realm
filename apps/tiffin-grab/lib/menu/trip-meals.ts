@@ -2,11 +2,13 @@
 // alone (ignores for_date), so a carried day would inherit its sibling's swaps. We fold only
 // the swaps that belong to the day into categoryCounts and pass deliveryId null instead.
 import { weekdayKey, parseIsoDateUtc } from "@foundry/commons";
+import type { PlanType } from "@/db/schema/enums";
+import { weekStartFor } from "@/lib/menu/week";
 import { menuService } from "@/lib/menu/menu.service";
 import { type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { resolveDeliveryMeal, type MealResolveCache, type ResolvedCategory } from "@/lib/menu/resolve-delivery-meal";
 import { applySwapsToCounts, type SwapRow } from "@/lib/menu/swap-rules";
-import { DAY_NAMES, mondayOfIso } from "@foundry/commons/util/dates";
+import { DAY_NAMES } from "@foundry/commons/util/dates";
 import { extraTiffinLabelAt } from "@/lib/deliveries/delivery-extras";
 
 /** Swaps of one trip that apply to one eating day; NULL for_date means the trip's own date. */
@@ -37,10 +39,11 @@ type Order = { id: bigint; planId: bigint; mealSizeId: bigint; categoryCounts: R
 
 export function weekLoader() {
   const cache = new Map<string, ReturnType<typeof menuService.getReleasedWeek>>();
-  return (dateIso: string) => {
-    const ws = mondayOfIso(dateIso);
-    if (!cache.has(ws)) cache.set(ws, menuService.getReleasedWeek(ws));
-    return cache.get(ws)!;
+  return (dateIso: string, planType: PlanType) => {
+    const ws = weekStartFor(dateIso, planType);
+    const key = `${ws}:${planType}`;
+    if (!cache.has(key)) cache.set(key, menuService.getReleasedWeek(ws, planType));
+    return cache.get(key)!;
   };
 }
 

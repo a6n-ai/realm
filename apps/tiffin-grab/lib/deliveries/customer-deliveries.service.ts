@@ -39,7 +39,8 @@ import { getAppSettings } from "@/lib/settings";
 import { getPauseLimitsForDisplay, getPauseUsage } from "./pause-limits.service";
 import { deliveredTiffinCount, scheduledTiffinCount, type DeliveryForCounts } from "./tiffin-counts";
 import { mealSizeFacts } from "@/lib/menu/meal-size-facts";
-import { isoToUtcDate, mondayOfIso } from "@foundry/commons/util/dates";
+import { isoToUtcDate } from "@foundry/commons/util/dates";
+import { weekStartFor } from "@/lib/menu/week";
 import { isWeeklyOption } from "@/lib/schedule/weekly";
 
 type Delivery = typeof deliveries.$inferSelect;
@@ -674,13 +675,13 @@ export async function myCalendar(userId: bigint, orderPublicId: string, range: {
 
   // Only released weeks are ever shown: an unreleased next-week has no menu to resolve against,
   // so its delivery days are simply absent from the calendar rather than rendered blank.
-  const weekStarts = [...new Set(rows.map((r) => mondayOfIso(r.deliveryDate)))];
+  const weekStarts = [...new Set(rows.map((r) => weekStartFor(r.deliveryDate, order.planType)))];
   const rowIds = rows.map((r) => r.id);
   // Merged-source rows carry no tiffins of their own — say where they went.
   const mergeTargetIds = [...new Set(rows.flatMap((r) => (r.mergedIntoDeliveryId ? [r.mergedIntoDeliveryId] : [])))];
 
   const [releasedWeeks, cats, planDishIds, mergeTargets, extrasById, moves, replacedRows, swapPairs, swapRows] = await Promise.all([
-    menuService.getReleasedWeeks(weekStarts),
+    menuService.getReleasedWeeks(weekStarts, order.planType),
     dishCategoriesService.forPlanType(order.planType as "tiffin" | "healthy"),
     allowedDishIdsForMealSize(order.mealSizeId),
     mergeTargetIds.length === 0
@@ -745,7 +746,7 @@ export async function myCalendar(userId: bigint, orderPublicId: string, range: {
       coveredDates(row)
         .filter((date) => date !== row.deliveryDate)
         .map(async (date) => {
-          const w = await loadWeek(date);
+          const w = await loadWeek(date, order.planType);
           if (!w) return null;
           const daySwaps = swapRows.filter((s) => s.deliveryId === row.id && swapAppliesTo(s.forDate, row.deliveryDate, date));
           return [date, await resolveTripDay(order, w, date, 1, daySwaps, mealCache)] as const;
@@ -757,7 +758,7 @@ export async function myCalendar(userId: bigint, orderPublicId: string, range: {
   };
 
   const shownWeeks = [...new Map(rows.flatMap((r) => {
-    const w = weekByStart.get(mondayOfIso(r.deliveryDate));
+    const w = weekByStart.get(weekStartFor(r.deliveryDate, order.planType));
     return w ? [[w.id, w] as const] : [];
   })).values()];
   const perWeek = await Promise.all(
@@ -772,7 +773,7 @@ export async function myCalendar(userId: bigint, orderPublicId: string, range: {
   const byWeek = new Map(perWeek);
 
   return Promise.all(rows.map(async (row): Promise<CalendarDay> => {
-    const week = weekByStart.get(mondayOfIso(row.deliveryDate));
+    const week = weekByStart.get(weekStartFor(row.deliveryDate, order.planType));
     const carried = await carriedFields(row);
     if (!week) {
       return {
