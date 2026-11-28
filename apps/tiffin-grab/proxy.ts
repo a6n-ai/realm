@@ -7,7 +7,7 @@ import { syncSessionHint } from "./lib/auth/session-hint";
 import probePath from "./lib/routing/probe-path.json";
 import publicPages from "./lib/routing/public-pages.json";
 import { isPublicApi } from "./lib/routing/public-api";
-import { AREA_PAGE, apexServes, appServes, skipsOrgResolution } from "./lib/routing/apex";
+import { AREA_PAGE, HEALTH_PAGES, apexServes, appServes, healthServes, skipsOrgResolution } from "./lib/routing/apex";
 import { MD_PAGES, wantsMarkdown } from "@/lib/landing/markdown-negotiation";
 import { normalizeReferralCode, parseReferralCode, setReferralCookie } from "./lib/referrals/cookie";
 import { appUrlOr, corsOrigins, isTest } from "@/lib/runtime/env";
@@ -92,6 +92,16 @@ function frontDoor(request: NextRequest): NextResponse | null {
   const apex = appHost.slice(4);
   const { hostname, pathname, search } = request.nextUrl;
   if (hostname === `www.${apex}`) return NextResponse.redirect(`https://${apex}${pathname}${search}`, 308);
+  if (hostname === `health.${apex}`) {
+    if (healthServes(pathname)) return null;
+    // Only app paths hop to app.; assets, /_next and auth APIs never get here (healthServes lets them through).
+    if (appServes(pathname)) {
+      const to = new URL(`https://${appHost}${pathname}${search}`);
+      to.searchParams.set("mode", "healthy");
+      return NextResponse.redirect(to, 308);
+    }
+    return NextResponse.rewrite(new URL("/__apex-not-found", request.url), { status: 404 });
+  }
   if (hostname !== apex) return null;
   if (apexServes(pathname)) return null;
   if (appServes(pathname)) return NextResponse.redirect(`https://${appHost}${pathname}${search}`, 308);
@@ -119,7 +129,7 @@ export async function proxy(request: NextRequest) {
   // /site/<org>/... is reachable only through the rewrite below (which never re-enters the proxy).
   if (/^\/site(?:\/|$)/i.test(pathname)) return new NextResponse(null, { status: 404 });
   // An agent asking for markdown (Accept: text/markdown) gets the page as markdown built from live data.
-  if (request.method === "GET" && MD_PAGES.has(pathname) && wantsMarkdown(request.headers.get("accept"))) {
+  if (request.method === "GET" && MD_PAGES.has(pathname) && !request.nextUrl.hostname.startsWith("health.") && wantsMarkdown(request.headers.get("accept"))) {
     const headers = new Headers(request.headers);
     headers.set("x-md-path", pathname);
     return NextResponse.rewrite(new URL("/agents-md", request.url), { request: { headers } });
@@ -175,6 +185,10 @@ async function route(request: NextRequest): Promise<NextResponse> {
   // Area pages were folded into /locations: keep their indexed URLs alive as anchors on it.
   if (AREA_PAGE.test(pathname)) return NextResponse.redirect(new URL(`/locations#${pathname.slice("/locations/".length)}`, request.url), 308);
   const friendPath = siteFriendPath(pathname);
+  // health.<apex> serves its own four pages from the /site/<org>/health tree; frontDoor has already 404'd the rest.
+  if (request.nextUrl.hostname.startsWith("health.") && HEALTH_PAGES.has(pathname)) {
+    return NextResponse.rewrite(new URL(`/site/${resolvedOrgId ?? "brand"}/health${pathname === "/" ? "" : pathname}`, request.url), forwardedRequest);
+  }
   if (SITE_PAGES.has(pathname) || friendPath) {
     const target = `/site/${resolvedOrgId ?? "brand"}${pathname === "/" ? "" : friendPath ?? pathname}`;
     return NextResponse.rewrite(new URL(target, request.url), forwardedRequest);
@@ -232,6 +246,6 @@ export const config = {
   matcher: [
     "/site/:path*",
     "/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|.*\\.(?:svg|json|png|ico|jpg|jpeg|webp|woff|woff2|txt|xml)$).*)",
-    { source: "/:path*", has: [{ type: "header", key: "host", value: "(www\\.)?tiffingrab\\.ca" }] },
+    { source: "/:path*", has: [{ type: "header", key: "host", value: "(www\\.|health\\.)?tiffingrab\\.ca" }] },
   ],
 };

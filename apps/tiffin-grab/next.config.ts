@@ -124,7 +124,7 @@ const nextConfig: NextConfig = {
     // Uploads go through server actions (payment proof, support photos: up to 4 x 5 MB).
     // Next caps action bodies at 1 MB by default, and proxy.ts buffers bodies only up to
     // 10 MB, so anything bigger was rejected or truncated.
-    serverActions: { bodySizeLimit: "25mb" },
+    serverActions: { bodySizeLimit: "25mb", allowedOrigins: ["health.tiffingrab.ca"] },
     proxyClientMaxBodySize: "25mb",
     // forbidden() (the friendly no-access page) is experimental and needs this flag.
     authInterrupts: true,

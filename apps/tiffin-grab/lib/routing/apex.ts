@@ -1,5 +1,7 @@
 import { appUrlOr, DEFAULT_ORIGIN } from "@/lib/runtime/env";
 import publicPages from "./public-pages.json";
+import healthPages from "./health-pages.json";
+import type { PlanType } from "@/db/schema/enums";
 // Paths the public apex (tiffingrab.ca) answers itself. Paths in APP_ROOTS 308 to app.; every other path is a 404 on the apex.
 // Shared by the proxy (which redirects) and the cross-host splash (which must know a tap
 // will leave the host before the redirect happens). Client-safe: no server imports.
@@ -34,6 +36,27 @@ const APEX_SVG = /^\/[^/]*\.svg$/;
 export function publicOrigin(): string {
   const app = new URL(appUrlOr(DEFAULT_ORIGIN));
   return app.hostname.startsWith("app.") ? `${app.protocol}//${app.host.slice(4)}` : app.origin;
+}
+
+/** Origin of the HealthGrab site (health.<apex>), derived like publicOrigin. Hosts without "app." keep their own origin. */
+export function healthOrigin(): string {
+  const app = new URL(appUrlOr(DEFAULT_ORIGIN));
+  return app.hostname.startsWith("app.") ? `${app.protocol}//health.${app.host.slice(4)}` : app.origin;
+}
+
+/** The template a public host serves: health.* is Health, every other host is Indian. */
+export function planTypeForHost(host: string | null | undefined): PlanType {
+  return host?.toLowerCase().startsWith("health.") ? "healthy" : "tiffin";
+}
+
+/** The four pages health.<apex> answers itself, rewritten to the /site/<org>/health tree. */
+export const HEALTH_PAGES: ReadonlySet<string> = new Set(healthPages);
+const APEX_PAGES = new Set([...publicPages, "/plans"]);
+
+/** Paths health.<apex> serves: its four pages, plus the apex's assets and APIs but none of the apex's other pages. */
+export function healthServes(pathname: string): boolean {
+  const p = pathname.toLowerCase();
+  return HEALTH_PAGES.has(p) || (apexServes(p) && !APEX_PAGES.has(p));
 }
 
 /** A retired delivery-area page, /locations/<slug>: the proxy sends it to its row on /locations. */

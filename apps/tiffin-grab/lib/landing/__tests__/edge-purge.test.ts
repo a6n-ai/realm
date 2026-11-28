@@ -21,6 +21,8 @@ describe("purgeEdgePages", () => {
     const files = JSON.parse(String(init.body)).files as string[];
     expect(files).toContain("https://tiffingrab.ca/");
     expect(files).toContain("https://tiffingrab.ca/menu");
+    expect(files).toContain("https://health.tiffingrab.ca/");
+    expect(files).toContain("https://health.tiffingrab.ca/faq");
   });
 
   it("throws on a refused purge so the background log shows it", async () => {

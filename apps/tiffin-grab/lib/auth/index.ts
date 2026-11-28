@@ -72,7 +72,7 @@ export const auth = betterAuth({
     ...(!isProduction() && e2eBaseUrl() ? [e2eBaseUrl()!] : []),
     // Public pages live on the apex (tiffingrab.ca) while auth stays on app.; the
     // marketing header's useSession call comes from the apex origin.
-    ...(cookieDomain() ? [`https://${cookieDomain()}`] : []),
+    ...(cookieDomain() ? [`https://${cookieDomain()}`, `https://health.${cookieDomain()}`] : []),
   ],
   secret: authSecret("auth"),
   // Magic links are invites only, issued server-side by lib/auth/invite-links

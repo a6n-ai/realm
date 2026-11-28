@@ -41,7 +41,8 @@
   "routes": [
     { "pattern": "tiffingrab.ca", "custom_domain": true },
     { "pattern": "www.tiffingrab.ca", "custom_domain": true },
-    { "pattern": "app.tiffingrab.ca", "custom_domain": true }
+    { "pattern": "app.tiffingrab.ca", "custom_domain": true },
+    { "pattern": "health.tiffingrab.ca", "custom_domain": true }
   ],
   "services": [
     { "binding": "WORKER_SELF_REFERENCE", "service": "tiffin-grab" },

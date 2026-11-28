@@ -1,4 +1,8 @@
-# Public marketing pages are crawlable; the signed-in app and its APIs are not.
+import { healthOrigin, planTypeForHost, publicOrigin } from "@/lib/routing/apex";
+
+// A route, not public/robots.txt: Assets would serve a static file before the Worker on every host,
+// and each host names its own sitemap.
+const RULES = `# Public marketing pages are crawlable; the signed-in app and its APIs are not.
 # Rules match by prefix, so the customer area uses /me$ and /me/ — a bare /me
 # would also block /menu.
 # Content Signals (contentsignals.org): search engines, AI answers that cite us, and AI training may all
@@ -41,4 +45,12 @@ Disallow: /checkout
 Disallow: /activate
 Disallow: /lock
 
-Sitemap: https://tiffingrab.ca/sitemap.xml
+`;
+
+export function GET(request: Request) {
+  const health = planTypeForHost(request.headers.get("host")) === "healthy";
+  const sitemap = `${health ? healthOrigin() : publicOrigin()}/sitemap.xml`;
+  return new Response(`${RULES}Sitemap: ${sitemap}\n`, {
+    headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600", vary: "host" },
+  });
+}

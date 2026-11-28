@@ -21,5 +21,6 @@ export function generateStaticParams() {
 export default async function SiteLayout({ children, params }: { children: ReactNode; params: Promise<{ org: string }> }) {
   await siteOrgId((await params).org);
   const { currency } = await getAppSettings();
-  return <AppCurrencyProvider currency={currency}><PublicShell>{children}</PublicShell></AppCurrencyProvider>;
+  // display: contents keeps the wrapper out of layout; the health/ layout swaps data-site for its subtree.
+  return <div data-site="tiffingrab" className="contents"><AppCurrencyProvider currency={currency}><PublicShell>{children}</PublicShell></AppCurrencyProvider></div>;
 }

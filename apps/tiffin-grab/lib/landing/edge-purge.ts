@@ -1,5 +1,6 @@
 import publicPages from "@/lib/routing/public-pages.json";
-import { SITE_URL } from "@/lib/brand";
+import healthPages from "@/lib/routing/health-pages.json";
+import { BRAND_HOST, SITE_URL } from "@/lib/brand";
 import { edgePurgeToken } from "@/lib/runtime/env";
 
 // The Worker keeps the apex pages in the edge cache (cloudflare/page-cache.js) for an hour once this token is
@@ -15,7 +16,7 @@ export async function purgeEdgePages({ fetcher = fetch, delayMs = 3000 } = {}): 
   const res = await fetcher(`https://api.cloudflare.com/client/v4/zones/${ZONE_ID}/purge_cache`, {
     method: "POST",
     headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-    body: JSON.stringify({ files: publicPages.map((p) => `${SITE_URL}${p}`) }),
+    body: JSON.stringify({ files: [...publicPages.map((p) => `${SITE_URL}${p}`), ...healthPages.map((p) => `https://health.${BRAND_HOST}${p}`)] }),
   });
   if (!res.ok) throw new Error(`edge purge failed: ${res.status}`);
   return true;

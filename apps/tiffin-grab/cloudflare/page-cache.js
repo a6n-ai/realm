@@ -4,10 +4,14 @@
 // query (?ref= sets a cookie, _rsc is router data), no franchise cookie, no Next router headers
 // (router data shares the page URL, and the key ignores headers). Deploy's purge-by-URL clears these.
 import publicPages from "../lib/routing/public-pages.json";
+import healthPages from "../lib/routing/health-pages.json";
 import { SESSION_COOKIES, SESSION_HINT_COOKIE } from "../lib/auth/cookie-prefix.ts";
 
 const HOST = "tiffingrab.ca";
+// health.<apex> caches its own four paths; the host is part of the cache key, so a Health page and an Indian page never share an entry.
+const HEALTH_HOST = `health.${HOST}`;
 const PAGES = new Set(publicPages);
+const PAGES_BY_HOST = new Map([[HOST, PAGES], [HEALTH_HOST, new Set(healthPages)]]);
 const ROUTER_HEADERS = ["rsc", "next-router-prefetch", "next-router-state-tree", "next-url"];
 // Matches next.config.ts s-maxage. Cache API ignores s-maxage, so the stored copy carries max-age.
 const EDGE_TTL_S = 60;
@@ -31,7 +35,7 @@ export function isCacheablePage(request) {
   // The key ignores headers, so an agent's markdown request (proxy.ts serves it) must not share the page's HTML.
   if (/text\/markdown/i.test(request.headers.get("accept") ?? "")) return false;
   const url = new URL(request.url);
-  if (url.host !== HOST || url.search !== "" || !PAGES.has(url.pathname)) return false;
+  if (url.search !== "" || !PAGES_BY_HOST.get(url.host)?.has(url.pathname)) return false;
   const cookies = cookieNames(request.headers.get("cookie"));
   if (cookies.has("franchise")) return false;
   // A hit skips proxy.ts, which keeps the session hint in step; send a mismatch through so it can.

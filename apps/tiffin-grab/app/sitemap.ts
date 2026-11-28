@@ -1,12 +1,17 @@
 import type { MetadataRoute } from "next";
+import { headers } from "next/headers";
 import { reviewsConnected } from "@/lib/landing/reviews";
-import { publicOrigin } from "@/lib/routing/apex";
+import { HEALTH_PAGES, healthOrigin, planTypeForHost, publicOrigin } from "@/lib/routing/apex";
 import { PUBLIC_PAGES } from "@/lib/routing/public-pages";
 
-// Per request: /reviews is listed only while Google Reviews is connected.
+// Per request: /reviews is listed only while Google Reviews is connected, and each host lists its own pages.
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  if (planTypeForHost((await headers()).get("host")) === "healthy") {
+    const origin = healthOrigin();
+    return PUBLIC_PAGES.filter((p) => HEALTH_PAGES.has(p.path)).map((p) => ({ url: `${origin}${p.path}`, changeFrequency: p.changeFrequency, priority: p.priority }));
+  }
   const reviews = await reviewsConnected();
   const pages = PUBLIC_PAGES.filter((p) => p.only !== "reviews" || reviews);
   // Apex URLs only: /subscribe lives on app. (the apex 302s it), so it is left out.

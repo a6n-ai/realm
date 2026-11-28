@@ -171,3 +171,47 @@ describe("apex/www front door", () => {
     expect(res.headers.get("x-middleware-rewrite")).toBeNull();
   });
 });
+
+describe("health. front door", () => {
+  const H = "https://health.tiffingrab.ca";
+
+  it.each(["/", "/menu", "/pricing", "/faq"])("rewrites %s into the health tree", async (p) => {
+    const res = await get(`${H}${p}`);
+    expect(res.status).not.toBe(404);
+    expect(res.headers.get("x-middleware-rewrite")).toBe(`${H}/site/org1/health${p === "/" ? "" : p}`);
+  });
+
+  it.each(["/_next/static/x.js", "/logo.svg", "/api/analytics", "/api/auth/get-session", "/uploads/x.png", "/robots.txt", "/sitemap.xml", "/favicon.ico"])(
+    "does not redirect %s",
+    async (p) => {
+      const res = await get(`${H}${p}`);
+      expect(res.headers.get("location")).toBeNull();
+      expect(res.status).not.toBe(404);
+    },
+  );
+
+  it.each([
+    ["/subscribe", "https://app.tiffingrab.ca/subscribe?mode=healthy"],
+    ["/login?x=1", "https://app.tiffingrab.ca/login?x=1&mode=healthy"],
+    ["/me", "https://app.tiffingrab.ca/me?mode=healthy"],
+  ])("308s app path %s to app. with ?mode=healthy", async (p, to) => {
+    const res = await get(`${H}${p}`);
+    expect(res.status).toBe(308);
+    expect(res.headers.get("location")).toBe(to);
+  });
+
+  it.each(["/about", "/locations", "/refer", "/nonexistent"])("404s the apex-only page %s", async (p) => {
+    const res = await get(`${H}${p}`);
+    expect(res.status).toBe(404);
+    expect(res.headers.get("location")).toBeNull();
+  });
+
+  it("matcher host entry covers health.", () => {
+    const hostEntry = (config.matcher as unknown[]).find((m) => typeof m === "object") as { has: { value: string }[] };
+    expect(new RegExp(`^${hostEntry.has[0].value}$`).test("health.tiffingrab.ca")).toBe(true);
+  });
+
+  it("the apex still rewrites to the Indian tree", async () => {
+    expect((await get("https://tiffingrab.ca/menu")).headers.get("x-middleware-rewrite")).toBe("https://tiffingrab.ca/site/org1/menu");
+  });
+});

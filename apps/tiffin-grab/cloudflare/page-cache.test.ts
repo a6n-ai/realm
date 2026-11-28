@@ -32,6 +32,12 @@ describe("isCacheablePage", () => {
     expect(isCacheablePage(req("https://tiffingrab.ca/"))).toBe(true);
   });
 
+  it("caches the four health. pages under their own host and nothing else there", () => {
+    for (const p of ["/", "/menu", "/pricing", "/faq"]) expect(isCacheablePage(req(`https://health.tiffingrab.ca${p}`))).toBe(true);
+    expect(isCacheablePage(req("https://health.tiffingrab.ca/about"))).toBe(false);
+    expect(isCacheablePage(req("https://health.tiffingrab.ca/pricing?ref=ABC"))).toBe(false);
+  });
+
   it.each([
     ["other host", req("https://app.tiffingrab.ca/pricing")],
     ["non-public path", req("https://tiffingrab.ca/me")],
