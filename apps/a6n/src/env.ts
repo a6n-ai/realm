@@ -10,6 +10,9 @@ declare global {
       BETTER_AUTH_URL: string;
       BETTER_AUTH_SECRET: SecretValue;
       RELAY_API_KEY?: SecretValue;
+      COLLAB_SECRET?: SecretValue;
+      COLLAB_ROOM: DurableObjectNamespace<import("./lib/meeting-docs/room").CollabRoom>;
+      DOC_ARCHIVE: DurableObjectNamespace<import("./lib/docs/archive").DocArchive>;
       MAILER?: string;
     }
   }
