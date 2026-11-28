@@ -1,3 +1,4 @@
+import type { PlanType } from "@/db/schema/enums";
 import type { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 
 export interface MealSizeView {

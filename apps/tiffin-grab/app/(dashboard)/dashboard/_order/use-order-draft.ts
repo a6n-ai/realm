@@ -203,6 +203,12 @@ export function useOrderDraft({
   // The picked size's allowed days: only frequencies that deliver on them are offered (non-veg only, Tue/Thu veg-only).
   const sizeDays = catalog.mealSizes.find((m) => m.id === mealSizeId)?.allowedDays ?? null;
   const deliveryFrequencies = catalog.frequencies.filter((f) => f.weekdays?.length && frequencyFits(f.weekdays as DayOfWeek[], sizeDays) && deliveryOptionFits(f.planType, catalog.plans.find((p) => p.key === planKey)?.planType));
+  const pickedFreq = catalog.frequencies.find((f) => f.key === frequencyKey);
+  useEffect(() => {
+    if (planKey && pickedFreq && !deliveryOptionFits(pickedFreq.planType, catalog.plans.find((p) => p.key === planKey)?.planType)) {
+      form.setValue("frequencyKey", deliveryFrequencies[0]?.key ?? "", { shouldDirty: true, shouldValidate: true });
+    }
+  }, [planKey, pickedFreq, catalog.plans, deliveryFrequencies, form]);
   const bounds = tiffinBounds(catalog);
   const deliveryDays = (deliveryFrequencies.find((f) => f.key === frequencyKey)?.weekdays ?? []) as DayOfWeek[];
   const toggleEating = (d: DayOfWeek) => {

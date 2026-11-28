@@ -1,9 +1,8 @@
 import { PLAN_TYPE_LABEL } from "@/lib/catalog/plan-type";
-import type { planType } from "@/db/schema/catalog";
+import type { PlanType } from "@/db/schema/enums";
 
 // Keyed by the plan_type enum (type-only import — erased at compile, no drizzle in the
 // client bundle) so adding an enum value is a compile error rather than silent drift.
-export type PlanType = (typeof planType.enumValues)[number];
 export const PLAN_TYPES: { value: PlanType; label: string }[] = (
   Object.keys(PLAN_TYPE_LABEL) as PlanType[]
 ).map((value) => ({ value, label: PLAN_TYPE_LABEL[value] }));

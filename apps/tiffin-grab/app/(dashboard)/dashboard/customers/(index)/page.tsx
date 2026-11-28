@@ -1,3 +1,4 @@
+import { orderFormCatalog } from "@/app/(dashboard)/dashboard/_order/order-form-catalog";
 import { DAY_MS } from "@foundry/commons/util/dates";
 import { hasEatingTiers, savePct } from "@/lib/pricing/discounts";
 import { Suspense } from "react";
@@ -171,16 +172,7 @@ async function NewCustomerAction() {
     dishCategoriesService.enabledCategories(),
   ]);
 
-  const orderCatalog = {
-    plans: catalog.plans.map((p) => ({ key: p.key, name: p.name })),
-    mealSizes: listableMealSizes(catalog.mealSizes).map((m) => ({ id: m.publicId, name: m.name, diet: m.planKey, trial: m.trial, servesWeekends: m.servesWeekends, allowedDays: m.allowedDays ?? null, addons: m.trial ? [] : mealSizeAddons(catalog) })),
-    frequencies: catalog.frequencies.map((f) => ({ key: f.key, name: f.name, weekdays: f.weekdays, savePct: savePct(catalog.discounts, "delivery", f.publicId, 0, catalog.maxDiscountPct), tiered: hasEatingTiers(catalog.discounts, f.publicId) })),
-    minTiffinsPerWeek: catalog.minTiffinsPerWeek,
-    timezone: catalog.timezone,
-    cutoffHour: catalog.cutoffHour,
-    maxTiffinsPerWeek: catalog.maxTiffinsPerWeek,
-    durations: catalog.durations.map((d) => ({ weeks: d.weeks })),
-  };
+  const orderCatalog = orderFormCatalog(catalog);
   const enabledSlots = slots.map((s) => ({ key: s.key, label: s.label }));
 
   return (

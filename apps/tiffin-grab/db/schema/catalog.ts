@@ -157,7 +157,7 @@ export const deliveryFrequencies = pgTable("delivery_frequencies", {
   // The frequency's delivery days, DayOfWeek strings ("mon".."sun"). The admin form requires at least one;
   // lib/deliveries/schedule/delivery-days.ts keeps a fallback for "5_day"/"mwf" only so very old rows still read.
   weekdays: text("weekdays").array(),
-  // Category this option belongs to. null = Indian ("tiffin"); see deliveryOptionCategoryFits.
+  // Category this option belongs to. null = Indian ("tiffin"); see deliveryOptionFits.
   planType: planType("plan_type"),
   active: boolean("active").notNull().default(true),
   // Client-scoping — see dishes.organizationId for the pattern.
