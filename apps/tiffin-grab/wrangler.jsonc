@@ -70,7 +70,8 @@
     "consumers": [{ "queue": "tiffin-outbox", "max_batch_size": 10, "max_batch_timeout": 0, "max_retries": 5, "dead_letter_queue": "tiffin-outbox-dlq" }]
   },
   "r2_buckets": [
-    { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "tiffin-grab-inc-cache" },
+    // ENAM, next to the Worker (IAD) and the customers; an R2 location is fixed at create, so the APAC one was replaced.
+    { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "tiffin-grab-inc-cache-enam" },
     // User files; served via files.tiffingrab.ca behind a WAF HMAC rule. Inert until FILES_URL_SIGNING_SECRET is set.
     { "binding": "FILES", "bucket_name": "tiffin-grab-files" }
   ],
