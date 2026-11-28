@@ -57,6 +57,7 @@ import { getPaymentConfig } from "@/lib/payments/payment-config";
 import { coinQuote, loadCoinConfig } from "./quote";
 import { applyDiscountLane } from "@/lib/coupons/discount-lane";
 import { isProduction } from "@/lib/runtime/env";
+import type { Utm } from "@/lib/utm";
 import { lockUser } from "@/lib/identity/lock-user";
 import { lockOrder } from "./order-lock";
 
@@ -191,6 +192,7 @@ export interface CreateOrderOptions {
     fbc?: string;
     eventSourceUrl?: string;
     externalId?: string;
+    utm?: Utm;
   } | null;
   /** False for renewals — Purchase CAPI is first-plan only. Default true. */
   metaPurchaseEligible?: boolean;
