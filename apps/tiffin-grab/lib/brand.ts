@@ -27,3 +27,9 @@ export function parseSite(input: { site?: string | string[] | undefined } | URLS
 export function siteForPlanType(planType: string | null | undefined): Brand {
   return planType === "healthy" ? "healthgrab" : "tiffingrab";
 }
+
+/** Per-brand name and host for mail and receipts; BRAND_NAME/BRAND_HOST above are the TiffinGrab default. */
+export const BRANDS: Record<Brand, { name: string; compact: string; host: string; accent: string }> = {
+  tiffingrab: { name: BRAND_NAME, compact: BRAND_COMPACT, host: BRAND_HOST, accent: "#F06B1A" },
+  healthgrab: { name: HEALTH_BRAND_NAME, compact: HEALTH_BRAND_NAME, host: `health.${BRAND_HOST}`, accent: "#2F8F4E" },
+};

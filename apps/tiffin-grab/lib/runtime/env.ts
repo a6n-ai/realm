@@ -1,4 +1,4 @@
-import { BRAND_NAME, CONTACT_EMAIL } from "../brand";
+import { BRANDS, CONTACT_EMAIL, type Brand } from "../brand";
 import { publicAuthUrl } from "./env.public";
 
 // Every server env read the app shares lives here. Functions, not constants: tests and
@@ -34,10 +34,21 @@ export const unsubscribeSecret = () => process.env.UNSUBSCRIBE_SECRET;
 export const googleClientId = () => process.env.GOOGLE_CLIENT_ID ?? null;
 export const sesFeedbackTopicArn = () => process.env.SES_FEEDBACK_TOPIC_ARN;
 export const corsOrigins = () => process.env.CORS_ORIGINS;
-export const notifyFrom = () => ({
-  email: process.env.NOTIFY_FROM_EMAIL ?? "noreply@tiffingrab.ca",
-  name: process.env.NOTIFY_FROM_NAME ?? BRAND_NAME,
-});
+let warnedHealthFrom = false;
+/** The From for a brand. HealthGrab falls back to the TiffinGrab sender until its SES identity exists. */
+export function notifyFrom(brand: Brand = "tiffingrab") {
+  const main = { email: process.env.NOTIFY_FROM_EMAIL ?? "noreply@tiffingrab.ca", name: process.env.NOTIFY_FROM_NAME ?? BRANDS.tiffingrab.name };
+  if (brand !== "healthgrab") return main;
+  const email = process.env.NOTIFY_FROM_EMAIL_HEALTH;
+  if (!email) {
+    if (!warnedHealthFrom) {
+      warnedHealthFrom = true;
+      console.warn("NOTIFY_FROM_EMAIL_HEALTH is unset: HealthGrab mail sends from the TiffinGrab sender");
+    }
+    return main;
+  }
+  return { email, name: BRANDS.healthgrab.name };
+}
 export const emailViaRelay = () => process.env.EMAIL_VIA_RELAY === "1";
 export const sesConfigSet = () => process.env.SES_CONFIGURATION_SET;
 export const sesTransactionalConfigSet = () => process.env.SES_TRANSACTIONAL_CONFIGURATION_SET;

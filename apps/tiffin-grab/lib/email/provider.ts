@@ -9,7 +9,8 @@ function build(configurationSetName: string | undefined): EmailProvider {
   return new SesEmailProvider({
     region: awsRegion(),
     configurationSetName,
-    defaultFrom: notifyFrom(),
+    // Only the fallback: emailChannelProvider sets `from` per brand on every send.
+    defaultFrom: notifyFrom("tiffingrab"),
   });
 }
 

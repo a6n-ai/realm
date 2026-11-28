@@ -41,4 +41,8 @@ describe("renderReceiptPdf", () => {
     const bytes = await renderReceiptPdf(r);
     expect(Buffer.from(bytes.subarray(0, 5)).toString()).toBe("%PDF-");
   });
+  it("renders a HealthGrab receipt", async () => {
+    const r = { business: { name: "HealthGrab", address: null, brand: "healthgrab" }, orderPublicId: "o", code: "HG-1", orderedAt: 1, issuedAt: 1, currency: "CAD", timezone: "America/Toronto", customer: { name: "A", email: "a@b.test", address: "x" }, plan: { title: "p", startDate: "2026-10-26", lastDate: null, weeks: 1, tiffins: 5 }, lines: [], taxLines: [], orderTotal: 1, payments: [], cardFees: 0, paid: 0, refunded: 0, balanceDue: 1 } as Receipt;
+    expect((await renderReceiptPdf(r)).byteLength).toBeGreaterThan(500);
+  });
 });

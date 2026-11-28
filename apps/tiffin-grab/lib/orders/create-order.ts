@@ -37,7 +37,7 @@ import { round2 } from "@foundry/commons/util/money";
 import { postCatalogSubtotal } from "@/lib/pricing/discounts";
 import { couponsService } from "../coupons/coupons.service";
 import { enqueueNotification } from "@/lib/notifications/enqueue";
-import { orderTemplateVars } from "@/lib/notifications/events";
+import { orderBrand, orderTemplateVars } from "@/lib/notifications/events";
 import { scheduleWrite } from "../deliveries/holiday-apply";
 import { ledgerService } from "../payments/ledger.service";
 import { assertStartable } from "./order-window";
@@ -647,6 +647,7 @@ export async function createOrder(
         body: `We've got order ${deploymentId}. Payment of ${formatMoney(pricing.total)} is due in cash on delivery.`,
         href: "/me/deliveries",
         data: {
+          ...orderBrand(plan.planType),
           order: orderTemplateVars(deploymentId, input.contact.fullName, {
             paymentNote: `Payment of ${formatMoney(pricing.total)} is due in cash on delivery.`,
           }),
@@ -700,6 +701,7 @@ export async function createOrder(
         body: `${coinRedemption.coinsSpent} coins (${formatMoney(coinRedemption.currencyValue)}) were applied to order ${deploymentId}.`,
         href: "/me/wallet",
         data: {
+          ...orderBrand(plan.planType),
           wallet: {
             coins: String(coinRedemption.coinsSpent),
             value: formatMoney(coinRedemption.currencyValue),
