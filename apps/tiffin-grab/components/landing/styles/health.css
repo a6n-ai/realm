@@ -201,15 +201,28 @@
 @property --hg-boom { syntax: "<number>"; inherits: true; initial-value: 1; }
 .hg-boom { view-timeline: --hg-boom-scroll block; }
 .hg-boom__pin { padding-block: clamp(40px, 5vw, 72px); }
-.hg-boom__in { display: grid; align-items: center; gap: 24px 48px; }
-@media (min-width: 900px) { .hg-boom__in { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } .hg-boom__head { grid-column: 1 / -1; } }
-.hg-boom__head { display: flex; flex-direction: column; gap: 10px; }
+.hg-boom__in { display: grid; justify-items: center; gap: 24px; }
+.hg-boom__head { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
 .hg-boom__stage { display: grid; place-items: center; }
-.hg-boom__sheet { position: relative; container-type: size; height: clamp(420px, 72vh, 760px); aspect-ratio: 1024 / 1536; }
+.hg-boom__sheet { position: relative; container-type: size; height: clamp(400px, 64vh, 700px); aspect-ratio: 1024 / 1620; }
 .hg-layer { position: absolute; transform: translateY(calc((1 - var(--hg-boom)) * var(--drop) * 1cqh)); }
 .hg-layer img { display: block; width: 100%; height: auto; filter: drop-shadow(0 1.2cqh 1cqh rgb(0 0 0 / 0.18)); }
-/* Numbered markers beside each layer, matching the list. They show only while the meal is open. */
-.hg-layer__n { position: absolute; right: 100%; top: 34%; margin-right: 1.6cqh; display: grid; place-items: center; width: 30px; height: 30px; border: 2px solid var(--hg-ink); border-radius: 50%; background: var(--hg-accent-fill); color: var(--hg-ink); font-family: var(--hg-display); font-weight: 800; font-size: 0.95rem; line-height: 1; opacity: var(--hg-boom); }
+/* The diagram: a label for each layer, out to one side, tied to it by a dashed line that ends in an arrow. Labels come in as the meal opens. */
+.hg-call { --gap: clamp(26px, 4vw, 64px); position: absolute; width: clamp(170px, 19vw, 270px); display: none; align-items: flex-start; gap: 10px; translate: 0 -50%; opacity: var(--hg-boom); }
+.hg-call[data-side="left"] { right: calc(100% + var(--gap)); flex-direction: row-reverse; text-align: right; }
+.hg-call[data-side="right"] { left: calc(100% + var(--gap)); }
+.hg-call > b { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border: 1.5px solid var(--hg-deep); border-radius: 50%; background: var(--hg-accent-fill); color: var(--hg-deep); font-family: var(--hg-display); font-weight: 800; font-size: 0.95rem; line-height: 1; }
+.hg-call > div { display: flex; flex-direction: column; gap: 2px; }
+.hg-call strong { font-family: var(--hg-display); font-variation-settings: "wdth" 84; font-weight: 800; font-size: var(--text-title-3); line-height: 1.12; color: var(--hg-deep); }
+.hg-call span { font-size: var(--text-footnote); line-height: 1.4; color: color-mix(in oklch, var(--hg-deep) 66%, white); }
+/* The line runs from the label, across the gap, to just inside the layer; the arrowhead sits on its far end. */
+.hg-call::before { content: ""; position: absolute; top: 15px; width: calc(var(--gap) - 12px + var(--reach) * 1cqw + 3cqw); border-top: 1.5px dashed var(--hg-deep); }
+.hg-call::after { content: ""; position: absolute; top: 10.5px; width: 9px; height: 9px; border-top: 2px solid var(--hg-deep); border-right: 2px solid var(--hg-deep); }
+.hg-call[data-side="left"]::before { left: calc(100% + 12px); }
+.hg-call[data-side="left"]::after { left: calc(100% + var(--gap) + var(--reach) * 1cqw + 3cqw - 10px); rotate: 45deg; }
+.hg-call[data-side="right"]::before { right: calc(100% + 12px); }
+.hg-call[data-side="right"]::after { right: calc(100% + var(--gap) + var(--reach) * 1cqw + 3cqw - 10px); rotate: -135deg; }
+@media (min-width: 900px) { .hg-call { display: flex; } .hg-boom__tags { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 /* The printed label on the tub's front wall, with the dish's real numbers. */
 .hg-layer__label { position: absolute; left: 25%; top: 40%; width: 46%; display: flex; flex-direction: column; gap: 0.5cqh; padding: 1cqh 1.3cqh; border: 1.5px solid var(--hg-ink); border-radius: 1.2cqh; background: #fff; color: var(--hg-ink); rotate: -2deg; }
 .hg-layer__label strong { font-family: var(--hg-display); font-weight: 800; font-size: 1.75cqh; line-height: 1.05; }
@@ -226,7 +239,7 @@
 .hg-boom .lp-lede, .hg-boom__tags span { color: color-mix(in oklch, var(--hg-deep) 62%, white); }
 .hg-boom__tags strong { font-family: var(--hg-display); font-variation-settings: "wdth" 84; font-weight: 800; font-size: var(--text-title-3); line-height: 1.15; }
 .hg-boom__tags span { font-size: var(--text-subhead); }
-@media (max-width: 899px) { .hg-boom__sheet { height: clamp(360px, 56vh, 560px); } .hg-layer__n { display: none; } .hg-boom__tags { flex-direction: row; flex-wrap: wrap; gap: 8px 14px; } .hg-boom__tags span { display: none; } .hg-boom__tags strong { font-size: var(--text-subhead); } }
+@media (max-width: 899px) { .hg-boom__sheet { height: clamp(360px, 56vh, 560px); } .hg-boom__tags { flex-direction: row; flex-wrap: wrap; gap: 8px 14px; } .hg-boom__tags span { display: none; } .hg-boom__tags strong { font-size: var(--text-subhead); } }
 
 /* The prep line: one row of photo cards sliding past on a lime ground, each tipped a little the other way from its neighbour. */
 .hg-fan { position: relative; isolation: isolate; overflow: clip; padding-block: clamp(56px, 7vw, 104px); background: var(--hg-field); }
