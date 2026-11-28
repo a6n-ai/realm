@@ -1,20 +1,26 @@
-import { and, desc, eq } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { ensureSystemCampaign, runSystemCampaign, type EnqueueInput } from "@relay/engine";
 import { ValidationError } from "@foundry/commons";
 import { db } from "@/db/client";
 import { menuWeeks, orders, plans, users } from "@/db/schema";
-import { foodCategoryRef } from "@/lib/catalog/food-category-ref";
+import { foodCategoryRef, templateFor } from "@/lib/catalog/food-category-ref";
 import { RUNNING } from "@/lib/orders/status";
 import { orderStatusIn } from "@/lib/orders/status-sql";
 import { activeCustomers } from "./active-customers";
 import { formatDateOnly } from "@/lib/format/datetime";
+import { campaign } from "@/db/schema/notifications";
 import { notificationTables, usersRef } from "./tables";
 import { signalOutbox } from "./outbox-signal";
 import { render } from "react-email";
 import { MENU_REMINDER } from "@/emails/transactional";
+import { siteForPlanType } from "@/lib/brand";
 import { DEFAULT_ORIGIN, campaignBaseUrl, emailViaRelay } from "@/lib/runtime/env";
 import { enqueueViaRelay } from "@/lib/relay/enqueue";
 import { sentKeysWithPrefix } from "@/lib/relay/delivery-state";
+
+// The engine types hide the opt-in brand column (db/schema/notifications.ts builds the tables with brand: true).
+const campaignBrand = (campaign as unknown as { brand: AnyPgColumn }).brand;
 
 export const MENU_REMINDER_KEY = "menu_reminder";
 /** One system campaign per category; the email event (template) stays MENU_REMINDER_KEY. */
@@ -24,7 +30,8 @@ export const menuReminderCampaignKey = (foodCategory: string) => (foodCategory =
 // the campaign page. It names no dishes, so the same email works every week.
 export async function ensureMenuReminder(foodCategory = "tiffin") {
   const name = (await foodCategoryRef()).find((c) => c.key === foodCategory)?.name ?? foodCategory;
-  return ensureSystemCampaign(
+  const brand = siteForPlanType(await templateFor(foodCategory));
+  const seeded = await ensureSystemCampaign(
     { db, tables: notificationTables },
     {
       key: menuReminderCampaignKey(foodCategory),
@@ -33,6 +40,11 @@ export async function ensureMenuReminder(foodCategory = "tiffin") {
       content: [{ channel: "email", locale: "en", ...(await renderMenuReminder()) }],
     },
   );
+  // Seeded campaigns are already "sent", so setCampaignBrand refuses them. Only an unset brand is filled, so an admin's choice stands.
+  if (brand !== "tiffingrab") {
+    await db.update(campaign).set({ brand } as never).where(and(eq(campaign.id, seeded.id), isNull(campaignBrand)));
+  }
+  return seeded;
 }
 
 export async function renderMenuReminder() {
@@ -62,6 +74,7 @@ export async function runMenuReminder(foodCategory: string, weekStart: string, r
   const base = campaignBaseUrl() ?? "";
   const url = new URL("/me/deliveries", base || DEFAULT_ORIGIN).toString();
   const vars = { weekLabel: formatDateOnly(weekStart, { mode: "long" }), url };
+  const brand = siteForPlanType(await templateFor(foodCategory));
   if (emailViaRelay()) {
     // Relay path: the code copy renders in forward.ts. The key is the engine's own (cmp:<campaign>:<runKey>:<user>, +":email"
     // from planOutboxRows), so a recipient the engine already reminded this run is skipped and Relay dedupes the rest.
@@ -77,7 +90,7 @@ export async function runMenuReminder(foodCategory: string, weekStart: string, r
         recipientId: r.userId,
         title: "",
         body: "",
-        data: vars,
+        data: { ...vars, brand },
         dedupeKey: `${prefix}${r.userId}`,
       }));
     await db.transaction((tx) => enqueueViaRelay(tx, inputs));

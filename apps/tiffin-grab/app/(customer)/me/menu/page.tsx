@@ -13,6 +13,7 @@ import { cn, FONT, FOCUS } from "@/components/kit/cn";
 import { formatDateOnly } from "@/lib/format/datetime";
 import { WeeklyMenu } from "@/components/customer/meals/weekly-menu";
 import { currentMode } from "@/lib/mode/current-mode";
+import { customerFoodCategory } from "@/lib/mode/customer-modes";
 import { requestNow } from "@/lib/dates/request-now";
 
 export default async function MenuPage({ searchParams }: { searchParams: Promise<{ week?: string }> }) {
@@ -24,8 +25,8 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
   const today = zonedDateIso(now, timezone);
   const want = (await searchParams).week === "next" ? "next" : "this";
   const mode = await currentMode(userId);
-  // The mode's main category: the built-in keys equal their templates.
-  const { week, scope, scopes } = await browsePublishedWeek(now, timezone, want, mode);
+  // The mode picks the template; the customer's own category within it picks the menu (a Jain customer sees Jain).
+  const { week, scope, scopes } = await browsePublishedWeek(now, timezone, want, await customerFoodCategory(userId, mode));
 
   if (!week) {
     return (
