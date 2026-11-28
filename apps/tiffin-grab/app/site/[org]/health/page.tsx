@@ -39,7 +39,7 @@ export default async function HealthHomePage({ params }: { params: Promise<{ org
       <HealthFlow />
       {boxed?.macros ? <Exploded dish={{ ...boxed, macros: boxed.macros }} /> : null}
       <PrepLine />
-      <HealthPricing perMeal={perMeal} weeks={WEEK_EXAMPLES} money={money} />
+      <HealthPricing more perMeal={perMeal} weeks={WEEK_EXAMPLES} money={money} />
       <Faq items={HEALTH_FAQS} />
       <section className="lp-section" aria-labelledby="tg-deliver">
         <Suspense fallback={null}><DeliverySection orgId={orgId} meal="delivery" start={{ href: "/subscribe?mode=healthy", label: "Start a plan" }} /></Suspense>

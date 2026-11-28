@@ -17,7 +17,10 @@
   /* Faint pen marks over a colour field. */
   --hg-marks: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' fill='none' stroke='%23000' stroke-opacity='.07' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M40 150c-1-22 2-40 10-58m0 0c-15 1-24-7-25-20 14-1 24 6 25 20Zm-3 20c10-13 22-16 34-10-4 13-17 18-34 10Z'/%3E%3Cpath d='M160 34v36m-16-27 32 18m0-18-32 18'/%3E%3Cpath d='M150 150c18-8 34 0 38 16-16 8-32 2-38-16Z'/%3E%3C/svg%3E");
 }
-[data-site="healthgrab"] .tg-land.customer-app {
+/* Written with the shell's own classes so it also outranks the theme pin in globals.css for dark-theme visitors. */
+[data-site="healthgrab"] .tg-light-root .tg-land.customer-app {
+  --primary: var(--hg-deep); --primary-foreground: #fff; --primary-hover: var(--hg-ink); --primary-text: var(--hg-deep); --primary-wash: var(--hg-wash); --ring: var(--hg-deep);
+  --tg-saffron: var(--hg-deep); --tg-orange: var(--hg-deep); --c-saffron: var(--hg-deep); --tg-rust: var(--hg-ink); --tg-peach: var(--hg-wash); --pill-ink: var(--hg-deep); --select-tint: var(--hg-deep);
   --background: #fff; --foreground: var(--hg-ink); --card: #fff; --card-foreground: var(--hg-ink);
   --muted-foreground: color-mix(in oklch, var(--hg-ink) 72%, white); --border: color-mix(in oklch, var(--hg-ink) 16%, white);
   --tg-cream: oklch(98% 0.012 350); --tg-ink: var(--hg-ink); --tg-ink-warm: var(--hg-ink);
@@ -32,6 +35,9 @@
 [data-site="healthgrab"] .c-accent { font-size: 1.14em; white-space: nowrap; }
 .hg-center { text-align: center; }
 .hg-head { display: flex; flex-direction: column; gap: 12px; }
+/* Buttons are flat stickers here: a fill, an ink edge and a hard shadow that the press takes away. */
+[data-site="healthgrab"] .lp-cta { background: var(--hg-deep); border-color: var(--hg-ink); color: #fff; box-shadow: 0 4px 0 var(--hg-ink); }
+[data-site="healthgrab"] .lp-cta:active { translate: 0 3px; box-shadow: 0 1px 0 var(--hg-ink); }
 .lp-cta.hg-cta--ink { background: var(--hg-ink); border-color: var(--hg-ink); color: var(--hg-field); box-shadow: none; }
 
 /* Hero: a full-width field tucked under the floating header; the offer, three facts, a plate. */
@@ -45,6 +51,9 @@
 .hg-facts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 30px; font-size: var(--text-body); font-weight: 600; }
 .hg-facts li { display: flex; align-items: center; gap: 8px; }
 .hg-facts svg { flex: none; font-size: 1.3em; }
+.hg-hero__lede { margin: 0; max-width: 44ch; font-size: var(--text-lede); line-height: 1.5; color: color-mix(in oklch, var(--hg-ink) 82%, transparent); text-wrap: pretty; }
+.hg-hero--page { padding-bottom: clamp(48px, 6vw, 88px); }
+.hg-hero--page .hg-hero__line { font-size: clamp(2.5rem, 0.9rem + 5.8vw, 5.75rem); }
 .hg-hero__stage { position: relative; height: clamp(280px, 40vw, 580px); margin-top: clamp(28px, 3vw, 44px); }
 .hg-hero__plate { position: absolute; z-index: 2; left: 50%; bottom: -20%; width: clamp(270px, 40vw, 620px); height: auto; aspect-ratio: 1; object-fit: cover; translate: -50% 0; border: clamp(9px, 1.3vw, 18px) solid #fff; border-radius: 50%; box-shadow: 0 30px 60px -22px rgb(0 0 0 / 0.5); }
 .hg-hero__side { position: absolute; z-index: 1; bottom: -8%; width: clamp(120px, 17vw, 250px); height: auto; aspect-ratio: 3 / 4; object-fit: cover; border: 1.5px solid var(--hg-ink); border-radius: clamp(14px, 1.8vw, 24px); box-shadow: 0 6px 0 var(--hg-ink); }
@@ -109,6 +118,26 @@
 .hg-bar [data-macro="protein"] { background: var(--hg-deep); }
 .hg-bar [data-macro="carbs"] { background: var(--hg-accent-fill); box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--hg-ink) 30%, transparent); }
 .hg-bar [data-macro="fat"] { background: var(--hg-fat); }
+.hg-dish__blurb { margin: 0; font-size: var(--text-sm); line-height: 1.5; color: var(--muted-foreground); }
+.hg-dish__nums strong { margin-right: 0; }
+/* The menu page: every dish, in a grid. */
+.hg-menu { list-style: none; margin: 0; padding: 0; display: grid; gap: 32px 22px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 760px) { .hg-menu { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .hg-menu { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .hg-menu { gap: 24px 12px; } .hg-menu .hg-dish h3 { font-size: 1.05rem; } .hg-menu .hg-dish__blurb { display: none; } }
+/* Sizes and rates, as a receipt. */
+.hg-sizes { display: grid; gap: 18px; max-width: 760px; width: 100%; margin-inline: auto; }
+.hg-sizes > section { padding: clamp(20px, 3vw, 32px); border: 1.5px solid var(--hg-ink); border-radius: var(--lp-radius-lg, 28px); background: #fff; box-shadow: 0 5px 0 var(--hg-ink); }
+.hg-sizes h3 { margin: 0; font-family: var(--hg-display); font-variation-settings: "wdth" 84; font-weight: 800; font-size: var(--text-title-1); line-height: 1.05; }
+.hg-sizes p { margin: 6px 0 0; font-size: var(--text-subhead); color: var(--muted-foreground); }
+.hg-sizes ul { list-style: none; margin: 16px 0 0; padding: 0; }
+.hg-sizes li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-block: 12px; border-top: 1.5px dashed color-mix(in oklch, var(--hg-ink) 28%, transparent); font-size: var(--text-body); }
+.hg-sizes li strong { font-family: var(--hg-display); font-weight: 800; font-size: var(--text-title-2); font-variant-numeric: tabular-nums; }
+/* The shared FAQ panel, in Health's colours. */
+[data-site="healthgrab"] [data-slot="faq"] { box-shadow: inset 0 0 0 1.5px var(--hg-ink), 0 5px 0 var(--hg-ink); }
+[data-site="healthgrab"] [data-slot="faq"] details[open] { background: var(--hg-wash); }
+[data-site="healthgrab"] [data-slot="faq-icon"] { background: var(--hg-accent-fill); color: var(--hg-deep); }
+[data-site="healthgrab"] [data-slot="faq"] summary:focus-visible { outline-color: var(--hg-deep); }
 .hg-rail__nav { display: flex; align-items: center; justify-content: center; gap: 20px; }
 .hg-rail__nav button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 1.5px solid var(--hg-ink); border-radius: 999px; background: #fff; color: var(--hg-ink); cursor: pointer; transition: background-color 200ms var(--hg-ease), opacity 200ms var(--hg-ease), scale 160ms var(--hg-ease); }
 .hg-rail__nav button:disabled { opacity: 0.35; cursor: default; }

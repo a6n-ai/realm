@@ -8,7 +8,7 @@ import { DishRail } from "@/components/landing/health/dish-rail";
 import { WeekPrice } from "@/components/landing/health/week-price";
 import type { HealthDish } from "@/lib/landing/health-dishes";
 
-const START = "/subscribe?mode=healthy";
+export const START = "/subscribe?mode=healthy";
 
 /** Each word is its own span, so a line can rise or light up word by word (health.css). */
 function Words({ text, className }: { text: string; className: string }) {
@@ -69,6 +69,40 @@ export function HealthHero() {
         <img className="hg-hero__side hg-hero__side--r1" src={SHOT("chicken-souvlaki-bowl")} alt="" width={560} height={747} decoding="async" />
         <img className="hg-hero__side hg-hero__side--r2" src={SHOT("three-cheese-orzo-cajun-shrimp")} alt="" width={560} height={747} decoding="async" />
         <img className="hg-hero__plate" src={SHOT("korean-chili-chicken")} alt="A Korean chili chicken bowl, ready to eat" width={560} height={747} decoding="async" />
+      </div>
+    </section>
+  );
+}
+
+/** The opening of an inner page: the hero's colour field with the page's own headline. */
+export function PageHero({ script, title, lede, children }: { script: string; title: string; lede?: string; children?: ReactNode }) {
+  return (
+    <section className="hg-hero hg-hero--page" aria-labelledby="hg-page-title">
+      <div className="lp-wrap hg-hero__in">
+        <h1 id="hg-page-title" className="hg-hero__title">
+          <span className="hg-script">{script}</span>
+          <span className="hg-hero__line"><Words className="hg-rise" text={title} /></span>
+        </h1>
+        {lede ? <p className="hg-hero__lede">{lede}</p> : null}
+        {children}
+      </div>
+    </section>
+  );
+}
+
+/** What every meal comes with, whatever the plan. */
+export function Included() {
+  return (
+    <section className="lp-section hg-reveal" aria-labelledby="hg-included">
+      <div className="lp-wrap flex flex-col gap-10">
+        <h2 id="hg-included" className="lp-h2 hg-center">In every <span className="c-accent">meal.</span></h2>
+        <Features
+          items={[
+            { t: "Macros counted", d: "Calories, protein, carbs and fat are printed on the box.", glyph: <FlameGlyph /> },
+            { t: "Airtight and insulated", d: "Sealed in the kitchen and delivered cold.", glyph: <AirtightBoxGlyph /> },
+            { t: "15 days in the fridge", d: "Heat each meal when you want it.", glyph: <FridgeGlyph /> },
+          ]}
+        />
       </div>
     </section>
   );
@@ -238,7 +272,8 @@ export function Closing() {
   );
 }
 
-export function HealthPricing({ perMeal, weeks, money }: { perMeal: number | null; weeks: number[]; money: (n: number) => string }) {
+/** `more` links to the pricing page; that page itself leaves it out. */
+export function HealthPricing({ perMeal, weeks, money, more = false }: { perMeal: number | null; weeks: number[]; money: (n: number) => string; more?: boolean }) {
   return (
     <section className="lp-section hg-reveal" aria-labelledby="hg-pricing">
       <div className="lp-wrap">
@@ -246,7 +281,7 @@ export function HealthPricing({ perMeal, weeks, money }: { perMeal: number | nul
           <div className="hg-price__copy">
             <h2 id="hg-pricing" className="lp-h2">One price <span className="c-accent">per meal.</span></h2>
             <p className="hg-price__lede">No tiers to decode. Pick how many meals a week, and the rate stays the same.</p>
-            <Link href="/pricing" className="lp-textlink">Plans and prices<ArrowRight aria-hidden className="size-4" strokeWidth={2} /></Link>
+            {more ? <Link href="/pricing" className="lp-textlink">Plans and prices<ArrowRight aria-hidden className="size-4" strokeWidth={2} /></Link> : null}
           </div>
           {perMeal != null ? (
             <div className="hg-price__card">

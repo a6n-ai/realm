@@ -15,8 +15,8 @@ export function MacroBar({ m }: { m: Macros }) {
 }
 
 /** A dish on its plate: the photo cut round on a colour block, then its name and numbers. Without a photo the calories fill the plate.
- *  `tone` picks the block's colour. */
-export function DishCard({ dish, tone, style }: { dish: HealthDish; tone: number; style?: CSSProperties }) {
+ *  `tone` picks the block's colour; `detail` adds what is in it and its allergens (the menu page). */
+export function DishCard({ dish, tone, style, detail = false }: { dish: HealthDish; tone: number; style?: CSSProperties; detail?: boolean }) {
   const m = dish.macros;
   return (
     <li className="hg-dish" data-tone={tone % 5} style={style}>
@@ -26,12 +26,14 @@ export function DishCard({ dish, tone, style }: { dish: HealthDish; tone: number
       </div>
       <div className="hg-dish__info">
         <h3>{dish.name}</h3>
+        {detail && dish.blurb ? <p className="hg-dish__blurb">{dish.blurb}</p> : null}
         {m ? (
           <>
             <MacroBar m={m} />
             <p className="hg-dish__nums"><strong>{m.kcal} kcal</strong><span>{m.protein}g protein</span><span>{m.carbs}g carbs</span><span>{m.fat}g fat</span></p>
           </>
         ) : null}
+        {detail && dish.allergens.length > 0 ? <p className="hg-dish__nums"><strong>Contains</strong>{dish.allergens.join(", ")}</p> : null}
       </div>
     </li>
   );
