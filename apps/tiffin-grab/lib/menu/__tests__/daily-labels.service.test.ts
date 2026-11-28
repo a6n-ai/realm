@@ -6,6 +6,7 @@ import {
   deliveries,
   deliveryExtraTiffins,
   dishes,
+  foodCategories,
   mealSelections,
   mealSizeItems,
   menuItems,
@@ -18,6 +19,7 @@ import {
 } from "@/db/schema";
 import { attachDishToPlans, categoryIdFor, evictTestCaches, testPlanId } from "@/db/test-helpers";
 import { loadCatalogSnapshot } from "@/lib/catalog/load";
+import { invalidateFoodCategories } from "@/lib/catalog/food-category-ref";
 
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 const { dailyLabelSheet, dayServiceSummary } = await import("../daily-labels.service");
@@ -55,6 +57,8 @@ let mealSizePlanId: bigint;
 const DEPLOYMENT = "SUB-LBL001";
 const HEALTH_DEPLOYMENT = "SUB-LBL002";
 const HEALTH_PLAN_KEY = "lbltest-healthy";
+const JAIN_DEPLOYMENT = "SUB-LBL003";
+const JAIN_PLAN_KEY = "lbltest-jain";
 // Health weeks start on the Sunday before the Indian Monday.
 const SUNDAY = addDaysIso(MONDAY, -1);
 const USER_PREFIX = "lbl";
@@ -64,7 +68,7 @@ async function reset() {
   const mine = await db
     .select({ id: orders.id })
     .from(orders)
-    .where(inArray(orders.deploymentId, [DEPLOYMENT, HEALTH_DEPLOYMENT]));
+    .where(inArray(orders.deploymentId, [DEPLOYMENT, HEALTH_DEPLOYMENT, JAIN_DEPLOYMENT]));
   const orderIds = mine.map((o) => o.id);
 
   if (orderIds.length) {
@@ -85,7 +89,9 @@ async function reset() {
   }
 
   await db.delete(dishes).where(like(dishes.name, `${DISH_PREFIX}%`));
-  await db.delete(plans).where(eq(plans.key, HEALTH_PLAN_KEY));
+  await db.delete(plans).where(inArray(plans.key, [HEALTH_PLAN_KEY, JAIN_PLAN_KEY]));
+  await db.delete(foodCategories).where(eq(foodCategories.key, JAIN_PLAN_KEY));
+  await invalidateFoodCategories();
   await db.delete(users).where(like(users.email, `${USER_PREFIX}%@test.invalid`));
   await evictCaches();
 }
@@ -470,6 +476,25 @@ describe("dailyLabelSheet (integration)", () => {
       expect(sheet.labels.map((l) => l.orderPublicId)).toEqual([order.publicId]);
       expect((await dailyLabelSheet(MONDAY, "healthy")).labels).toEqual([]);
       expect([...(await dayServiceSummary(MONDAY)).labelsByMealSize.values()]).toEqual([1]);
+    });
+
+    it("a third Indian-template category prints on the Indian Monday week and stays off the other sheets", async () => {
+      await db.insert(foodCategories).values({ key: JAIN_PLAN_KEY, name: "Jain", template: "tiffin" });
+      await invalidateFoodCategories();
+      const [veg] = await db.select().from(plans).where(eq(plans.key, "veg")).limit(1);
+      const { id: _id, publicId: _pid, ...rest } = veg;
+      const [jp] = await db.insert(plans).values({ ...rest, key: JAIN_PLAN_KEY, planType: "tiffin", foodCategory: JAIN_PLAN_KEY }).returning();
+      const [j] = await db.insert(orders).values({ ...order, id: undefined, publicId: undefined, planId: jp.id, deploymentId: JAIN_DEPLOYMENT }).returning();
+      await db.insert(payments).values({ orderId: j.id, amount: j.total, status: "simulated_paid", method: "simulated", capturedAt: Date.now() });
+      await db.insert(deliveries).values({ orderId: j.id, deliveryDate: MONDAY, status: "scheduled", cutoffAt: Date.now() + 1e9 });
+      await db.insert(menuWeeks).values({ weekStart: MONDAY, foodCategory: JAIN_PLAN_KEY, status: "released", orderCutoff: new Date("2999-01-01").getTime() });
+      await evictCaches();
+
+      const jain = await dailyLabelSheet(MONDAY, JAIN_PLAN_KEY);
+      expect(jain.weekStart).toBe(MONDAY);
+      expect(jain.labels.map((l) => l.orderPublicId)).toEqual([j.publicId]);
+      expect((await dailyLabelSheet(MONDAY)).labels.map((l) => l.orderPublicId)).toEqual([order.publicId]);
+      expect((await dailyLabelSheet(MONDAY, "healthy")).labels).toHaveLength(1);
     });
 
     it("dishPickCounts ignores the other category", async () => {

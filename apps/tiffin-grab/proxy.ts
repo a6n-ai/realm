@@ -7,9 +7,9 @@ import { syncSessionHint } from "./lib/auth/session-hint";
 import probePath from "./lib/routing/probe-path.json";
 import publicPages from "./lib/routing/public-pages.json";
 import { isPublicApi } from "./lib/routing/public-api";
-import { AREA_PAGE, HEALTH_PAGES, apexServes, appServes, healthServes, skipsOrgResolution } from "./lib/routing/apex";
+import { AREA_PAGE, HEALTH_PAGES, apexOnlyPage, apexServes, appServes, healthServes, skipsOrgResolution } from "./lib/routing/apex";
 import { MD_PAGES, wantsMarkdown } from "@/lib/landing/markdown-negotiation";
-import { parseMode, setModeCookie } from "./lib/mode/cookie";
+import { MODE_COOKIE, parseMode, setModeCookie } from "./lib/mode/cookie";
 import { normalizeReferralCode, parseReferralCode, setReferralCookie } from "./lib/referrals/cookie";
 import { appUrlOr, corsOrigins, isTest } from "@/lib/runtime/env";
 
@@ -95,6 +95,8 @@ function frontDoor(request: NextRequest): NextResponse | null {
   if (hostname === `www.${apex}`) return NextResponse.redirect(`https://${apex}${pathname}${search}`, 308);
   if (hostname === `health.${apex}`) {
     if (healthServes(pathname)) return null;
+    // Built from the configured apex, never the request Host.
+    if (apexOnlyPage(pathname)) return NextResponse.redirect(`https://${apex}${pathname}${search}`, 308);
     // Only app paths hop to app.; assets, /_next and auth APIs never get here (healthServes lets them through).
     if (appServes(pathname)) {
       const to = new URL(`https://${appHost}${pathname}${search}`);
@@ -138,6 +140,9 @@ export async function proxy(request: NextRequest) {
   // The apex matcher entry below sends static assets here too; they skip everything else, as before.
   // With Assets run_worker_first exclusions these ideally never reach the isolate; belt-and-braces here.
   if (STATIC_PATH.test(pathname)) return NextResponse.next();
+  // Forward the cookie on this request too, so the first render (before the browser has the Set-Cookie) resolves the same mode.
+  const mode = parseMode(request.nextUrl.searchParams.get("mode"));
+  if (mode) request.cookies.set(MODE_COOKIE, mode);
   const res = await route(request);
   syncSessionHint(request, res);
   // A share link: remember the code until the friend signs in (attached there).
@@ -145,7 +150,6 @@ export async function proxy(request: NextRequest) {
   const ref = parseReferralCode(request.nextUrl.searchParams.get("ref") ?? friendCode(pathname));
   if (ref) setReferralCookie(res.cookies, ref);
   // A switch or a hop from health.: remember the template. Only sets the cookie; resolveMode decides what it means per route.
-  const mode = parseMode(request.nextUrl.searchParams.get("mode"));
   if (mode) setModeCookie(res.cookies, mode, request.nextUrl.hostname);
   return res;
 }

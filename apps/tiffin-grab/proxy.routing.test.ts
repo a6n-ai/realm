@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { config, proxy } from "./proxy";
+import { resolveMode } from "./lib/mode/resolve";
 
 vi.mock("./db/client", () => ({
   db: { select: () => ({ from: async () => [{ id: "org1", clientCode: "main", isDefault: true }] }) },
@@ -200,10 +201,21 @@ describe("health. front door", () => {
     expect(res.headers.get("location")).toBe(to);
   });
 
-  it.each(["/about", "/locations", "/refer", "/nonexistent"])("404s the apex-only page %s", async (p) => {
-    const res = await get(`${H}${p}`);
+  it("404s an unknown path", async () => {
+    const res = await get(`${H}/nonexistent`);
     expect(res.status).toBe(404);
     expect(res.headers.get("location")).toBeNull();
+  });
+
+  it.each(["/about", "/contact", "/locations", "/reviews", "/terms", "/privacy"])("308s the shared-shell page %s to the apex", async (p) => {
+    const res = await get(`${H}${p}?a=1`);
+    expect(res.status).toBe(308);
+    expect(res.headers.get("location")).toBe(`https://tiffingrab.ca${p}?a=1`);
+  });
+
+  it("builds the apex redirect from config, not the request Host header", async () => {
+    const res = await proxy(new NextRequest(`${H}/about`, { headers: { host: "evil.example" } }));
+    expect(res.headers.get("location")).toBe("https://tiffingrab.ca/about");
   });
 
   it("matcher host entry covers health.", () => {
@@ -221,5 +233,29 @@ describe("?mode= cookie", () => {
     const res = await get("https://app.tiffingrab.ca/subscribe?mode=healthy");
     expect(res.headers.get("set-cookie")).toMatch(/tg_mode=healthy.*Domain=tiffingrab\.ca/i);
     expect((await get("https://app.tiffingrab.ca/subscribe?mode=jain")).headers.get("set-cookie")).toBeNull();
+  });
+
+  it("forwards tg_mode on the request so the first render resolves it", async () => {
+    const res = await get("https://app.tiffingrab.ca/subscribe?mode=healthy");
+    expect(res.headers.get("x-middleware-request-cookie")).toMatch(/tg_mode=healthy/);
+    expect((await get("https://app.tiffingrab.ca/subscribe?mode=jain")).headers.get("x-middleware-request-cookie")).toBeNull();
+  });
+});
+
+describe("CUJ 1: arrive from health., subscribe, check out, open /me", () => {
+  it("every step resolves to Health, on the first request already", async () => {
+    const hop = await get("https://health.tiffingrab.ca/subscribe");
+    const landing = new URL(hop.headers.get("location")!);
+    expect(landing.host).toBe("app.tiffingrab.ca");
+
+    // The first request on app. has no cookie yet; the layout sees what the proxy forwarded.
+    const first = await get(landing.href);
+    const sent = first.headers.get("x-middleware-request-cookie") ?? "";
+    expect(first.headers.get("x-middleware-request-x-route")).toBe("/subscribe");
+    const jar = { get: (n: string) => (sent.startsWith(`${n}=`) ? { value: sent.slice(n.length + 1) } : undefined) };
+
+    expect(resolveMode(landing.hostname, jar, null, "/subscribe")).toBe("healthy");
+    expect(resolveMode(landing.hostname, jar, null, "/checkout")).toBe("healthy");
+    expect(resolveMode(landing.hostname, jar, ["healthy"], "/me")).toBe("healthy");
   });
 });

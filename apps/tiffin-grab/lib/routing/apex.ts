@@ -59,6 +59,12 @@ export function healthServes(pathname: string): boolean {
   return HEALTH_PAGES.has(p) || (apexServes(p) && !APEX_PAGES.has(p));
 }
 
+/** An apex page health.<apex> does not serve (/about, /terms, ...): the shared shell links it, so health. 308s it to the apex. */
+export function apexOnlyPage(pathname: string): boolean {
+  const p = pathname.toLowerCase();
+  return APEX_PAGES.has(p) && !HEALTH_PAGES.has(p);
+}
+
 /** A retired delivery-area page, /locations/<slug>: the proxy sends it to its row on /locations. */
 export const AREA_PAGE = /^\/locations\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
 

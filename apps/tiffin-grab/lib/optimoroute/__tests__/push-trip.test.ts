@@ -97,6 +97,11 @@ describe("OptimoRoute payload for a trip carrying several days", () => {
     expect(r.notes).toContain("Covers Mon + Tue");
   });
 
+  it("dispatch rows carry the food category name, not the key", async () => {
+    const [r] = await buildDispatchRows(MONDAY);
+    expect(r.category).toBe("Indian");
+  });
+
   it("calls out a day doubled by a moved-in tiffin instead of only totalling units", async () => {
     const [delivery] = await db.select().from(deliveries).where(eq(deliveries.deliveryDate, MONDAY));
     await db.insert(deliveryExtraTiffins).values({ deliveryId: delivery!.id, eatDate: TUESDAY });

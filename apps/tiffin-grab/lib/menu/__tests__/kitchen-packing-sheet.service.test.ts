@@ -1,7 +1,8 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq, inArray, like } from "drizzle-orm";
 import { db } from "@/db/client";
-import { deliveries, dishes, mealSelections, menuItems, menuWeeks, orders, payments, users } from "@/db/schema";
+import { deliveries, dishes, mealSelections, menuItems, menuWeeks, orders, payments, plans, users } from "@/db/schema";
+import { addDaysIso } from "@foundry/commons/util/dates";
 import { attachDishToPlans, categoryIdFor, evictTestCaches, testPlanId } from "@/db/test-helpers";
 import { loadCatalogSnapshot } from "@/lib/catalog/load";
 
@@ -23,6 +24,10 @@ const MONDAY = (() => {
 })();
 
 const DEPLOYMENT = "SUB-KPKSH1";
+const HEALTH_DEPLOYMENT = "SUB-KPKSH2";
+const HEALTH_PLAN_KEY = "kpksh-healthy";
+// Health weeks start on the Sunday before the Indian Monday.
+const SUNDAY = addDaysIso(MONDAY, -1);
 const USER_EMAIL = "kpksh@test.invalid";
 const DISH_PREFIX = "KPKSH-";
 
@@ -30,7 +35,7 @@ let order: typeof orders.$inferSelect;
 let week: typeof menuWeeks.$inferSelect;
 
 async function reset() {
-  const mine = await db.select({ id: orders.id }).from(orders).where(eq(orders.deploymentId, DEPLOYMENT));
+  const mine = await db.select({ id: orders.id }).from(orders).where(inArray(orders.deploymentId, [DEPLOYMENT, HEALTH_DEPLOYMENT]));
   const orderIds = mine.map((o) => o.id);
   if (orderIds.length) {
     await db.delete(mealSelections).where(inArray(mealSelections.orderId, orderIds));
@@ -38,13 +43,14 @@ async function reset() {
     await db.delete(deliveries).where(inArray(deliveries.orderId, orderIds));
     await db.delete(orders).where(inArray(orders.id, orderIds));
   }
-  const weeks = await db.select({ id: menuWeeks.id }).from(menuWeeks).where(eq(menuWeeks.weekStart, MONDAY));
+  const weeks = await db.select({ id: menuWeeks.id }).from(menuWeeks).where(inArray(menuWeeks.weekStart, [MONDAY, SUNDAY]));
   if (weeks.length) {
     const weekIds = weeks.map((w) => w.id);
     await db.delete(menuItems).where(inArray(menuItems.menuWeekId, weekIds));
     await db.delete(menuWeeks).where(inArray(menuWeeks.id, weekIds));
   }
   await db.delete(dishes).where(like(dishes.name, `${DISH_PREFIX}%`));
+  await db.delete(plans).where(eq(plans.key, HEALTH_PLAN_KEY));
   await db.delete(users).where(eq(users.email, USER_EMAIL));
   await evictCaches();
 }
@@ -170,6 +176,26 @@ describe("getKitchenPackingSheet", () => {
     expect(sheet.summary.find((s) => s.dish.includes("Roti"))?.portion).toBe("roti");
     expect(sheet.summary.find((s) => s.dish.includes("Roti"))?.totalQuantity).toBe(8);
     expect(sheet.summary.some((s) => s.dish.includes("Kali Dal") && s.totalQuantity >= 1)).toBe(true);
+  });
+
+  it("a Health sheet reads the Sunday week and keeps the Indian order off it", async () => {
+    const [veg] = await db.select().from(plans).where(eq(plans.key, "veg")).limit(1);
+    const { id: _id, publicId: _pid, ...rest } = veg;
+    const [hp] = await db.insert(plans).values({ ...rest, key: HEALTH_PLAN_KEY, planType: "healthy", foodCategory: "healthy" }).returning();
+    const [h] = await db.insert(orders).values({ ...order, id: undefined, publicId: undefined, planId: hp.id, deploymentId: HEALTH_DEPLOYMENT }).returning();
+    await db.insert(payments).values({ orderId: h.id, amount: h.total, status: "simulated_paid", method: "simulated", capturedAt: Date.now() });
+    await db.insert(deliveries).values({ orderId: h.id, deliveryDate: MONDAY, status: "scheduled", cutoffAt: Date.now() + 1e9 });
+    const [hw] = await db.insert(menuWeeks).values({ weekStart: SUNDAY, foodCategory: "healthy", status: "released", orderCutoff: new Date("2999-01-01").getTime() }).returning();
+    await evictCaches();
+
+    const spy = vi.spyOn(menuService, "getReleasedWeek");
+    const health = await getKitchenPackingSheet(MONDAY, "healthy");
+    expect(spy).toHaveBeenCalledWith(SUNDAY, "healthy");
+    expect(spy).not.toHaveBeenCalledWith(MONDAY, "healthy");
+    spy.mockRestore();
+    expect(hw.weekStart).toBe(SUNDAY);
+    expect(health.rows.map((r) => r.orderId)).toEqual([HEALTH_DEPLOYMENT]);
+    expect((await getKitchenPackingSheet(MONDAY)).rows.map((r) => r.orderId)).toEqual([DEPLOYMENT]);
   });
 
   it("updates item cells when the customer changes a pick", async () => {
