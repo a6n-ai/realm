@@ -204,11 +204,19 @@
 .hg-boom__in { display: grid; justify-items: center; gap: 24px; }
 .hg-boom__head { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
 .hg-boom__stage { display: grid; place-items: center; }
-.hg-boom__sheet { position: relative; container-type: size; height: clamp(400px, 64vh, 700px); aspect-ratio: 1024 / 1620; }
-.hg-layer { position: absolute; transform: translateY(calc((1 - var(--hg-boom)) * var(--drop) * 1cqh)); }
+/* Packed, the closed box is drawn larger and nearer the middle; it settles to its place as the meal opens. */
+.hg-boom__sheet { transform-origin: 50% 86%; transform: translateY(calc((1 - var(--hg-boom)) * -26%)) scale(calc(1.4 - 0.4 * var(--hg-boom))); position: relative; container-type: size; height: clamp(400px, 64vh, 700px); aspect-ratio: 1024 / 1620; }
+/* --p is this layer's own progress: it starts lifting at --at and takes about a quarter of the scroll to arrive. */
+.hg-layer, .hg-call { --p: clamp(0, calc((var(--hg-boom) - var(--at, 0)) / 0.26), 1); }
+.hg-layer { position: absolute; transform: translateY(calc((1 - var(--p)) * var(--drop, 0) * 1cqh)); }
+/* The front wall: everything of the tub below its near rim. */
+.hg-layer--front { clip-path: polygon(0 24%, 3% 32%, 10% 43%, 20% 52%, 30% 56.5%, 40% 58%, 50% 56.5%, 60% 53.5%, 70% 50%, 80% 46%, 90% 40%, 97% 33%, 100% 25%, 100% 100%, 0 100%); }
+.hg-layer--front img { filter: none; }
+/* On the front wall the label sits below the near rim, or the wall's cut-out would trim it. */
+.hg-layer--front .hg-layer__label { top: 63%; left: 27%; }
 .hg-layer img { display: block; width: 100%; height: auto; filter: drop-shadow(0 1.2cqh 1cqh rgb(0 0 0 / 0.18)); }
 /* The diagram: a label for each layer, out to one side, tied to it by a dashed line that ends in an arrow. Labels come in as the meal opens. */
-.hg-call { --gap: clamp(26px, 4vw, 64px); position: absolute; width: clamp(170px, 19vw, 270px); display: none; align-items: flex-start; gap: 10px; translate: 0 -50%; opacity: var(--hg-boom); }
+.hg-call { --gap: clamp(26px, 4vw, 64px); position: absolute; width: clamp(170px, 19vw, 270px); display: none; align-items: flex-start; gap: 10px; translate: 0 -50%; opacity: clamp(0, calc((var(--p) - 0.6) / 0.4), 1); }
 .hg-call[data-side="left"] { right: calc(100% + var(--gap)); flex-direction: row-reverse; text-align: right; }
 .hg-call[data-side="right"] { left: calc(100% + var(--gap)); }
 .hg-call > b { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border: 1.5px solid var(--hg-deep); border-radius: 50%; background: var(--hg-accent-fill); color: var(--hg-deep); font-family: var(--hg-display); font-weight: 800; font-size: 0.95rem; line-height: 1; }
@@ -222,7 +230,17 @@
 .hg-call[data-side="left"]::after { left: calc(100% + var(--gap) + var(--reach) * 1cqw + 3cqw - 10px); rotate: 45deg; }
 .hg-call[data-side="right"]::before { right: calc(100% + 12px); }
 .hg-call[data-side="right"]::after { right: calc(100% + var(--gap) + var(--reach) * 1cqw + 3cqw - 10px); rotate: -135deg; }
-@media (min-width: 900px) { .hg-call { display: flex; } .hg-boom__tags { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+/* The label as a card of its own beside the tub. */
+.hg-call--label { width: clamp(220px, 23vw, 310px); }
+.hg-call--label::before, .hg-call--label::after { top: 50%; }
+.hg-call--label::after { margin-top: -4.5px; }
+.hg-label { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 18px 20px; border: 1.5px solid var(--hg-ink); border-radius: 18px; background: #fff; color: var(--hg-ink); box-shadow: 0 5px 0 var(--hg-ink); rotate: 2deg; }
+.hg-label strong { font-family: var(--hg-display); font-variation-settings: "wdth" 84; font-weight: 800; font-size: var(--text-title-2); line-height: 1.05; color: var(--hg-ink); }
+.hg-label .hg-layer__kcal { font-size: clamp(2.5rem, 2rem + 1.6vw, 3.5rem); }
+.hg-label .hg-layer__kcal small { margin-left: 6px; font-size: var(--text-subhead); }
+.hg-label .hg-bar { height: 10px; }
+.hg-label .hg-layer__split { font-size: var(--text-subhead); color: var(--hg-ink); }
+@media (min-width: 900px) { .hg-call { display: flex; } .hg-layer .hg-layer__label { display: none; } .hg-boom__tags { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 /* The printed label on the tub's front wall, with the dish's real numbers. */
 .hg-layer__label { position: absolute; left: 25%; top: 40%; width: 46%; display: flex; flex-direction: column; gap: 0.5cqh; padding: 1cqh 1.3cqh; border: 1.5px solid var(--hg-ink); border-radius: 1.2cqh; background: #fff; color: var(--hg-ink); rotate: -2deg; }
 .hg-layer__label strong { font-family: var(--hg-display); font-weight: 800; font-size: 1.75cqh; line-height: 1.05; }
@@ -303,7 +321,7 @@
   .hg-fx::after { animation: hg-marks 46s linear infinite; }
   .hg-ribbon__track { animation: hg-marquee 36s linear infinite; }
   .hg-ribbon--b .hg-ribbon__track { animation-direction: reverse; }
-  .hg-layer:not([data-layer="tub"]) { animation: hg-bob 3.6s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -0.6s); }
+  .hg-layer:not([data-layer="tub"], .hg-layer--front) { animation: hg-bob 3.6s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -0.6s); }
   .hg-roll { display: inline-block; animation: hg-roll 340ms var(--hg-ease) both; }
   ::view-transition-group(.hg-dish) { animation-duration: 560ms; animation-timing-function: var(--hg-ease); }
   @media (hover: hover) and (pointer: fine) {
@@ -327,7 +345,7 @@
     .hg-word { animation: hg-lit linear both; animation-timeline: view(); animation-range: cover calc(10% + var(--i) * 0.9%) cover calc(20% + var(--i) * 0.9%); }
     .hg-days li { animation: hg-day linear both; animation-timeline: view(); animation-range: cover calc(10% + var(--i) * 1.5%) cover calc(14% + var(--i) * 1.5%); }
     .hg-dish .hg-bar span { animation: hg-grow linear both; animation-timeline: view(inline); animation-range: entry 0% entry 100%; }
-    .hg-boom { height: 320vh; animation: hg-boom linear both; animation-timeline: --hg-boom-scroll; animation-range: contain 0% contain 100%; }
+    .hg-boom { height: 400vh; animation: hg-boom linear both; animation-timeline: --hg-boom-scroll; animation-range: contain 0% contain 100%; }
     .hg-boom__pin { position: sticky; top: 0; display: grid; align-items: center; height: 100dvh; padding-block: 88px 24px; }
     .hg-boom__tags li { animation: hg-lit linear both; animation-timeline: --hg-boom-scroll; animation-range: contain calc(8% + var(--i) * 6%) contain calc(13% + var(--i) * 6%); }
   }
@@ -349,8 +367,8 @@
   @keyframes hg-grow { from { scale: 0 1; } }
   @keyframes hg-lit { from { opacity: 0.22; } }
   @keyframes hg-day { from { background: #fff; color: color-mix(in oklch, var(--hg-ink) 40%, transparent); } }
-  @keyframes hg-boom { 0%, 6% { --hg-boom: 0; } 66%, 100% { --hg-boom: 1; } }
-  @keyframes hg-bob { to { translate: 0 calc(var(--hg-boom) * -0.9cqh); } }
+  @keyframes hg-boom { 0%, 5% { --hg-boom: 0; } 84%, 100% { --hg-boom: 1; } }
+  @keyframes hg-bob { to { translate: 0 calc(var(--p) * -0.9cqh); } }
 }
 
 /* The shared close band is saffron with warm ink; Health reads it in its dark block colour with the accent fill. */
