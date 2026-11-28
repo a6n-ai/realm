@@ -265,6 +265,7 @@ export function PrepLine() {
 export function Closing() {
   return (
     <section className="hg-closing" aria-labelledby="hg-closing-title">
+      <HeroFx />
       <PhotoTrail photos={LINE.map(([slug]) => SHOT(slug))} />
       <div className="lp-wrap">
         <h2 id="hg-closing-title" className="hg-hero__line">A week of meals, cooked and counted for you.</h2>

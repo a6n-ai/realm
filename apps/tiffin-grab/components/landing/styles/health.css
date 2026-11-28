@@ -44,6 +44,10 @@
 .hg-hero { position: relative; isolation: isolate; overflow: clip; margin-top: -84px; padding-top: calc(84px + clamp(40px, 6vw, 84px)); background: var(--hg-field); color: var(--hg-ink); text-align: center; }
 /* The hero's ground: a GPU canvas that fades in over the flat colour once it has drawn (hero-fx.tsx), with the pen marks over it. */
 .hg-fx { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+/* Where there is no WebGPU the ground still moves: two soft lights of the same colours, drifting. The canvas covers them once it draws. */
+.hg-fx { overflow: clip; }
+.hg-fx::before { content: ""; position: absolute; inset: -35%; background: radial-gradient(34% 30% at 32% 38%, rgb(255 255 255 / 0.7), transparent 72%), radial-gradient(28% 26% at 70% 62%, color-mix(in oklch, var(--hg-accent-fill) 55%, transparent), transparent 72%), radial-gradient(30% 28% at 78% 24%, rgb(255 255 255 / 0.5), transparent 72%); }
+.hg-fx canvas { position: relative; }
 .hg-fx::after { content: ""; position: absolute; inset: 0; background: var(--hg-marks); }
 .hg-fx canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 1200ms var(--hg-ease); }
 .hg-fx canvas[data-live] { opacity: 1; }
@@ -256,7 +260,12 @@
 .hg-calc__total strong { font-family: var(--hg-display); font-weight: 800; font-size: 2.25rem; line-height: 1.1; color: var(--hg-ink); font-variant-numeric: tabular-nums; }
 
 /* The closing call: the page runs from white into bright lime under the pen marks, one large line, and a ringed button. */
-.hg-closing { padding-block: clamp(140px, 17vw, 260px) clamp(84px, 11vw, 170px); background: var(--hg-marks), linear-gradient(to bottom, #fff, var(--hg-field) clamp(120px, 15vw, 240px)); color: var(--hg-ink); text-align: center; }
+.hg-closing { padding-block: clamp(140px, 17vw, 260px) clamp(84px, 11vw, 170px); background: var(--hg-field); color: var(--hg-ink); text-align: center; }
+/* Its ground fades in from the white page above, and runs on under the footer's rounded corners. */
+.hg-closing::before { content: ""; position: absolute; inset: 0 0 auto; z-index: -1; height: clamp(120px, 15vw, 240px); background: linear-gradient(to bottom, #fff, transparent); }
+.hg-closing .hg-fx { z-index: -2; }
+.hg-closing { margin-bottom: -56px; padding-bottom: calc(clamp(84px, 11vw, 170px) + 56px); }
+[data-site="healthgrab"] .tg-close { position: relative; z-index: 1; }
 .hg-closing .lp-cta { min-height: 60px; padding-inline: 34px; font-size: var(--text-body); outline: 1.5px solid var(--hg-ink); outline-offset: 5px; }
 .hg-closing { position: relative; isolation: isolate; overflow: clip; }
 /* The pointer's photo trail (photo-trail.tsx): cards wait unseen and are animated where the pointer passes, under the words. */
@@ -275,6 +284,7 @@
   .hg-hero > .hg-sticker { animation: hg-stamp 600ms var(--hg-spring) both 900ms; }
   .hg-sticker svg { animation: hg-spin 28s linear infinite; }
   .hg-hero .hg-doodle path { animation: hg-draw 1100ms var(--hg-ease) both 800ms; }
+  .hg-fx::before { animation: hg-lights 24s ease-in-out infinite alternate; }
   .hg-ribbon__track { animation: hg-marquee 36s linear infinite; }
   .hg-ribbon--b .hg-ribbon__track { animation-direction: reverse; }
   .hg-roll { display: inline-block; animation: hg-roll 340ms var(--hg-ease) both; }
@@ -311,6 +321,7 @@
   @keyframes hg-stamp { from { opacity: 0; scale: 1.5; } }
   @keyframes hg-spin { to { rotate: 360deg; } }
   @keyframes hg-draw { from { stroke-dashoffset: 1; } }
+  @keyframes hg-lights { from { translate: -6% -4%; rotate: -6deg; } to { translate: 7% 5%; rotate: 8deg; } }
   @keyframes hg-marquee { to { translate: -50% 0; } }
   @keyframes hg-roll { from { opacity: 0; translate: 0 60%; filter: blur(4px); } }
   @keyframes hg-stage { to { translate: 0 90px; scale: 1.06; } }

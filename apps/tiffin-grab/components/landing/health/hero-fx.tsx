@@ -2,10 +2,10 @@
 
 import { useEffect, useRef } from "react";
 
-// The living ground behind a Health hero: a slow field of the hero's own colours, drawn on the GPU (vgpu, WebGPU),
+// The living ground behind a Health hero or closing call: a slow field of the section's own colours, drawn on the GPU (vgpu, WebGPU),
 // that leans with the pointer and drifts with the scroll. The same pointer position moves the hero's photos in depth
 // (--hg-px / --hg-py, read by health.css). Everything here is extra: without WebGPU, with reduced motion, or if the
-// GPU fails, the hero keeps its flat CSS ground and nothing else changes.
+// GPU fails, the section keeps its CSS ground (which drifts on its own, health.css) and nothing else changes.
 // shortcut: the shader is prepared in the browser (the WGSL parser rides in this lazy chunk). With more than one
 // shader, move them to .wgsl files and add vgpu's wgslTurbopackRule() to next.config.ts.
 const SHADER = /* wgsl */ `
@@ -31,12 +31,12 @@ fn fbm(q: vec2f) -> f32 {
   var p = (uv - 0.5) * vec2f(params.aspect, 1.0) * 1.7;
   p += params.pointer * 0.14;
   p.y += params.scroll * 0.4;
-  let t = params.time * 0.045;
+  let t = params.time * 0.07;
   let warp = vec2f(fbm(p * 1.2 + vec2f(t, -t)), fbm(p * 1.2 + vec2f(5.2 - t, 1.3 + t)));
   let glow = fbm(p * 0.9 + warp * 1.5 + vec2f(0.0, t * 0.6));
   let tint = fbm(p * 1.6 - warp + vec2f(3.1, 7.7) - t);
-  var col = mix(params.field, params.glow, smoothstep(0.36, 0.78, glow));
-  col = mix(col, params.tint, smoothstep(0.56, 0.9, tint) * 0.4);
+  var col = mix(params.field, params.glow, smoothstep(0.34, 0.74, glow));
+  col = mix(col, params.tint, smoothstep(0.52, 0.86, tint) * 0.6);
   return vec4f(col, 1.0);
 }
 `;
@@ -61,7 +61,8 @@ export function HeroFx() {
 
   useEffect(() => {
     const canvas = ref.current;
-    const hero = canvas?.closest<HTMLElement>(".hg-hero");
+    // The section this ground belongs to: a hero, or the closing call.
+    const hero = canvas?.parentElement?.parentElement;
     if (!canvas || !hero || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     // Pointer, eased: where it is heading and where the page has got to.
@@ -98,7 +99,7 @@ export function HeroFx() {
           const view = surface(gpu, canvas, { dpr: [1, 1.5] });
           const aspect = () => view.size[0] / Math.max(1, view.size[1]);
           const ground = effect(gpu, prepareShader(SHADER, "hero-fx"), {
-            set: { params: { time: 0, scroll: 0, aspect: aspect(), pointer: [0, 0], field, glow: toward(field, [1, 1, 1], 0.6), tint: rgbOf(css.getPropertyValue("--hg-accent-fill")) } },
+            set: { params: { time: 0, scroll: 0, aspect: aspect(), pointer: [0, 0], field, glow: toward(field, [1, 1, 1], 0.78), tint: rgbOf(css.getPropertyValue("--hg-accent-fill")) } },
           });
           view.onResize(() => ground.set({ params: { aspect: aspect() } }));
           const time = clock(gpu);
