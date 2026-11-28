@@ -16,9 +16,8 @@ const TINT = {
   mint: "bg-[#00C7BE]",
   yellow: "bg-[#FFCC00] !text-[#3D2E00]",
   gray: "bg-[#8E8E93]",
-  // Brand tones for glass tiles: Health emerald, citrus (Tailwind orange-400), TiffinGrab saffron and forest.
+  // Brand tones for glass tiles: Health emerald, TiffinGrab saffron and forest.
   emerald: "bg-[oklch(59.6%_0.145_163.225)]",
-  citrus: "bg-[oklch(75%_0.183_55.934)]",
   saffron: "bg-[#FB801C]",
   forest: "bg-[#2A5440]",
 } as const;

@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { DeliverySection } from "@/components/landing/delivery-section";
 import { HEALTH_FAQS } from "@/components/landing/health/faqs";
-import { DishGrid, HealthFlow, HealthHero, HealthPricing, Packed } from "@/components/landing/health/sections";
+import { EXPLODED_DISH, Exploded } from "@/components/landing/health/exploded";
+import { Closing, DishGrid, HealthFlow, HealthHero, HealthPricing, Packed, PrepLine, Statement } from "@/components/landing/health/sections";
 import { Faq } from "@/components/landing/home/sections";
 import { HEALTH_BRAND_NAME } from "@/lib/brand";
 import { loadCatalogSnapshot } from "@/lib/catalog/load";
@@ -27,18 +28,23 @@ export default async function HealthHomePage({ params }: { params: Promise<{ org
     .filter((m) => !m.trial && catalog.plans.some((p) => p.key === m.planKey && p.planType === "healthy"))
     .map((m) => effectivePrice(m.basePrice, m));
   const perMeal = rates.length > 0 ? Math.min(...rates) : null;
+  const boxed = dishes.find((d) => d.name === EXPLODED_DISH);
 
   return (
     <div className="lp">
-      <HealthHero dishes={dishes} perMeal={perMeal} money={money} />
-      <HealthFlow />
+      <HealthHero />
+      <Statement />
       <DishGrid dishes={dishes} />
       <Packed />
+      <HealthFlow />
+      {boxed?.macros ? <Exploded dish={{ ...boxed, macros: boxed.macros }} /> : null}
+      <PrepLine />
       <HealthPricing perMeal={perMeal} weeks={WEEK_EXAMPLES} money={money} />
       <Faq items={HEALTH_FAQS} />
       <section className="lp-section" aria-labelledby="tg-deliver">
         <Suspense fallback={null}><DeliverySection orgId={orgId} meal="delivery" start={{ href: "/subscribe?mode=healthy", label: "Start a plan" }} /></Suspense>
       </section>
+      <Closing />
     </div>
   );
 }
