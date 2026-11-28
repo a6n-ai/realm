@@ -76,7 +76,7 @@ export async function CatalogData({ resource, searchParams }: { resource: string
     // Dropdown value is the plan publicId — the same identifier the meal-size
     // service resolves back to plans.id on write.
     needsPlans
-      ? db.select({ id: plans.id, publicId: plans.publicId, name: plans.name, active: plans.active }).from(plans)
+      ? db.select({ id: plans.id, publicId: plans.publicId, name: plans.name, active: plans.active, foodCategory: plans.foodCategory }).from(plans)
       : Promise.resolve([]),
     needsTargets
       ? Promise.all([
@@ -111,6 +111,7 @@ export async function CatalogData({ resource, searchParams }: { resource: string
   const sp = await searchParams;
   const ctx: CatalogLoadCtx = { categoryRows, allPlanRows, planRows, targetRows };
   const extras = (await hooks.extras?.(ctx)) ?? {};
+  if (def.fields.some((f) => f.derivedFrom)) extras.planFoodCategory = Object.fromEntries(allPlanRows.map((p) => [p.publicId, p.foodCategory]));
 
   const allowed = sortableColumns(def);
   const sort = parseSort(sp, allowed, { column: allowed[0], dir: "asc" });

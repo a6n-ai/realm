@@ -121,6 +121,20 @@ function FieldControl({
   /** Fields scoped by this one; cleared when it changes, since their old pick may not exist under the new value. */
   dependents: string[];
 }) {
+  if (f.derivedFrom) {
+    const picked = form.watch(f.derivedFrom) as string | string[] | undefined;
+    const keys = [...new Set([picked ?? []].flat().flatMap((id) => extras.planFoodCategory?.[id] ?? []))];
+    return (
+      <div className="grid gap-1.5">
+        <span className="text-sm leading-none font-medium">{f.label}</span>
+        <div className="flex min-h-9 flex-wrap items-center gap-2">
+          {keys.length
+            ? keys.map((k) => <Badge key={k} variant="secondary" className="font-normal">{labelFor(f, k, options)}</Badge>)
+            : <span className="text-muted-foreground text-sm">Follows the plan you pick</span>}
+        </div>
+      </div>
+    );
+  }
   if (f.type === "composition") {
     return (
       <CompositionField

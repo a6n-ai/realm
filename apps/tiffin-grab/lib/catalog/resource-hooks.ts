@@ -8,7 +8,7 @@ import { getAppSettings } from "@/lib/settings";
 import { dishCategoriesService } from "@/lib/menu/dish-categories.service";
 
 type CategoryRow = Awaited<ReturnType<typeof dishCategoriesService.enabledCategories>>[number];
-export type PlanRow = { id: bigint; publicId: string; name: string; active: boolean };
+export type PlanRow = { id: bigint; publicId: string; name: string; active: boolean; foodCategory: string };
 export type DiscountTargetRows = [
   { id: bigint; publicId: string; name: string }[],
   { id: bigint; publicId: string; weeks: number }[],
@@ -30,6 +30,8 @@ export interface EditorExtras {
   scopedOptions?: Record<string, Record<string, { value: string; label: string }[]>>;
   compositionCategories?: CompositionCategoryOption[];
   plansByCategory?: Record<string, { value: string; label: string }[]>;
+  /** Plan publicId -> food category key, for the read-only Food category line in plan-scoped forms. */
+  planFoodCategory?: Record<string, string>;
   dishNames?: DishName[];
   /** Cost rates preview: each category's TU unit and the portion sizes meal sizes actually use. */
   costPreview?: Record<string, { label: string; unit: CompositionCategoryOption; tus: number[] }>;
@@ -50,6 +52,16 @@ export interface ResourceHooks {
   hydrate?: (rows: CatalogRow[], raw: Record<string, unknown>[], ctx: CatalogLoadCtx) => Promise<void>;
 }
 
+const filterValues = (f: FilterCondition) => (Array.isArray(f.value) ? f.value : [f.value]) as string[];
+
+// Plan-scoped rows have no food category column: they take their plan's.
+const planScopedFoodFilter: ResourceHooks["filter"] = (f, columns) => {
+  if (f.field !== "foodCategory") return null;
+  const vals = filterValues(f);
+  if (!vals.length) return { sql: undefined };
+  return { sql: sql`${columns.planId} in (select id from plans where food_category in ${vals})` };
+};
+
 const compositionOption = (c: Pick<CategoryRow, "key" | "label" | "tuUnitType" | "tuUnitLabel"> & { tuUnitSize: string | number }): CompositionCategoryOption => ({
   value: c.key, label: c.label, tuUnitType: c.tuUnitType, tuUnitSize: Number(c.tuUnitSize), tuUnitLabel: c.tuUnitLabel,
 });
@@ -57,8 +69,10 @@ const compositionOption = (c: Pick<CategoryRow, "key" | "label" | "tuUnitType" |
 // Dishes and add-ons store planId as a bigint FK, so hydrate it to the publicId space the select dropdown uses.
 function hydratePlanId(rows: CatalogRow[], raw: Record<string, unknown>[], ctx: CatalogLoadCtx) {
   const planPublicById = new Map(ctx.allPlanRows.map((p) => [p.id, p.publicId]));
+  const foodById = new Map(ctx.allPlanRows.map((p) => [p.id, p.foodCategory]));
   rows.forEach((dto, i) => {
     dto.planId = raw[i].planId == null ? "" : (planPublicById.get(raw[i].planId as bigint) ?? "");
+    dto.foodCategory = foodById.get(raw[i].planId as bigint) ?? "";
   });
   return planPublicById;
 }
@@ -66,6 +80,7 @@ function hydratePlanId(rows: CatalogRow[], raw: Record<string, unknown>[], ctx: 
 export const RESOURCE_HOOKS: Record<string, ResourceHooks> = {
   dishes: {
     table: dishes,
+    filter: planScopedFoodFilter,
     // Category options are scoped by the dish's own plan (category scopedBy planId), so a category not
     // attached to that plan is never offered. Sent as a map so switching the plan dropdown is instant.
     async extras(ctx) {
@@ -87,6 +102,7 @@ export const RESOURCE_HOOKS: Record<string, ResourceHooks> = {
   },
   addons: {
     table: addons,
+    filter: planScopedFoodFilter,
     async hydrate(rows, raw, ctx) {
       const planPublicById = hydratePlanId(rows, raw, ctx);
       rows.forEach((dto, i) => {
@@ -113,22 +129,27 @@ export const RESOURCE_HOOKS: Record<string, ResourceHooks> = {
     table: dishCategories,
     // Plan membership lives in a join table, so it filters by existence rather than by a column on the row.
     filter(f, columns) {
-      if (f.field !== "planIds") return null;
-      const vals = (Array.isArray(f.value) ? f.value : [f.value]) as string[];
+      if (f.field !== "planIds" && f.field !== "foodCategory") return null;
+      const vals = filterValues(f);
       if (!vals.length) return { sql: undefined };
+      const byFood = f.field === "foodCategory";
       return {
         sql: sql`exists (
         select 1 from category_plans j
         join plans p on p.id = j.plan_id
         where j.category_id = ${columns.id}
-          and p.public_id in ${vals}
+          and ${byFood ? sql`p.food_category` : sql`p.public_id`} in ${vals}
       )`,
       };
     },
     // Slots carry plan membership in a join table, so hydrate planIds (plan publicIds) for the multiselect.
-    async hydrate(rows) {
+    async hydrate(rows, _raw, ctx) {
       const byRow = await dishCategoriesService.plansByCategory();
-      for (const dto of rows) dto.planIds = byRow.get(dto.publicId) ?? [];
+      const foodByPublic = new Map(ctx.allPlanRows.map((p) => [p.publicId, p.foodCategory]));
+      for (const dto of rows) {
+        dto.planIds = byRow.get(dto.publicId) ?? [];
+        dto.foodCategory = [...new Set((dto.planIds as string[]).flatMap((id) => foodByPublic.get(id) ?? []))];
+      }
     },
   },
   plans: { table: plans },
@@ -137,6 +158,7 @@ export const RESOURCE_HOOKS: Record<string, ResourceHooks> = {
     // Custom meal sizes are per-customer compositions managed under Catalog → Custom Meals; the
     // generic Meal Sizes list must never show (or let staff edit) them.
     scope: eq(mealSizes.custom, false),
+    filter: planScopedFoodFilter,
     needsPlans: true,
     // Composition rows: category comes FIRST (not every category is attached to every plan), then the
     // plan select is scoped to whichever plans that category actually belongs to (category_plans).

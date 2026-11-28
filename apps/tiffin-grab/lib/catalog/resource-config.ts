@@ -24,6 +24,8 @@ export interface FieldDef {
   // multiselect: the click order is a priority; pills show their rank.
   ordered?: boolean;
   readOnlyOnEdit?: boolean;
+  /** Not stored on the row: the food category of the plan(s) in this field. Table, filter and a read-only form line only; the server derives it. */
+  derivedFrom?: string;
   tableHidden?: boolean;
   // Groups this field under a labeled section in the edit dialog — a header
   // renders once, before the first field carrying a new section name. Fields
@@ -260,6 +262,7 @@ export const RESOURCES: Record<string, ResourceDef> = {
     fields: [
       { key: "name", label: "Name", type: "text" },
       { key: "planId", label: "Plan", type: "select", optionsSource: "plans" },
+      { key: "foodCategory", label: "Food category", type: "select", optionsSource: "food-categories", derivedFrom: "planId" },
       { key: "category", label: "Category", type: "select", optionsSource: "categories", optional: true, scopedBy: "planId" },
       { key: "description", label: "Description", type: "text", optional: true, tableHidden: true },
     ],
@@ -270,6 +273,7 @@ export const RESOURCES: Record<string, ResourceDef> = {
       { key: "key", label: "Key", type: "text", readOnlyOnEdit: true },
       { key: "label", label: "Label", type: "text" },
       { key: "planIds", label: "Plans", type: "multiselect", optionsSource: "plans" },
+      { key: "foodCategory", label: "Food category", type: "multiselect", optionsSource: "food-categories", derivedFrom: "planIds" },
       { key: "selectable", label: "Customer-selectable", type: "boolean" },
       { key: "weekend", label: "Weekend dish", type: "boolean" },
       { key: "sortOrder", label: "Sort order", type: "number", tableHidden: true },
@@ -301,6 +305,7 @@ export const RESOURCES: Record<string, ResourceDef> = {
       { key: "key", label: "Key", type: "text", readOnlyOnEdit: true, section: "Basics" },
       { key: "name", label: "Name", type: "text", section: "Basics" },
       { key: "planId", label: "Plan", type: "select", optionsSource: "plans", section: "Basics" },
+      { key: "foodCategory", label: "Food category", type: "select", optionsSource: "food-categories", derivedFrom: "planId" , section: "Basics" },
       { key: "tier", label: "Tier", type: "select", options: [...MEAL_TIERS], optionLabels: ENUM_LABELS, section: "Basics" },
       { key: "description", label: "Description", type: "text", optional: true, tableHidden: true, section: "Basics" },
       { key: "items", label: "Composition", type: "composition", optionsSource: "categories", tableHidden: true, section: "Composition" },
@@ -358,6 +363,7 @@ export const RESOURCES: Record<string, ResourceDef> = {
       { key: "name", label: "Name", type: "text" },
       { key: "category", label: "Category", type: "select", optionsSource: "categories", help: "The dish category this add-on adds a row of in every tiffin." },
       { key: "planId", label: "Dish from plan", type: "select", optionsSource: "plans", help: "The menu this add-on's dish is picked from in edit meal (Veg Sabzi → veg), whatever the order's plan." },
+      { key: "foodCategory", label: "Food category", type: "select", optionsSource: "food-categories", derivedFrom: "planId" },
       { key: "fallbackPlanIds", label: "Then try plans", type: "multiselect", ordered: true, optionsSource: "plans", optional: true, tableHidden: true, help: "Used in this order, only on a day with no dish from the plan above (Non-Veg Sabzi → Veg on a veg-only day). Tap in priority order." },
       { key: "tuAmount", label: "Portion (TU)", type: "number", help: "One row's portion, in the same TU as meal-size items. Each qty adds one such row to every tiffin." },
       { key: "pricePerTiffin", label: "Price / tiffin", type: "number", unit: "$", help: "Charged per tiffin for each qty." },
@@ -426,6 +432,6 @@ const SORTABLE_FIELD_TYPES = new Set<FieldType>(["text", "number", "select", "da
 
 /** Sortable column keys for the editor's header flags and the page's server-side whitelist. */
 export function sortableColumns(def: ResourceDef): string[] {
-  const cols = def.fields.filter((f) => !f.tableHidden && f.key !== "key");
+  const cols = def.fields.filter((f) => !f.tableHidden && f.key !== "key" && !f.derivedFrom);
   return [...cols.filter((f, i) => i === 0 || SORTABLE_FIELD_TYPES.has(f.type)).map((f) => f.key), STATUS_SORT_KEY];
 }
