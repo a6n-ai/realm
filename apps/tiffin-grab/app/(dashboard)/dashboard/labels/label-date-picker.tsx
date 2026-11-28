@@ -20,13 +20,15 @@ export function LabelDatePicker({
   basePath?: string;
 }) {
   const router = useRouter();
-  const tab = useSearchParams().get("tab");
+  const sp = useSearchParams();
+  const tab = sp.get("tab");
+  const category = sp.get("category");
   const [pending, startTransition] = useTransition();
 
-  // Keep the open tab across days; its page/sort/search reset with the new day's data.
+  // Keep the open tab and category across days; its page/sort/search reset with the new day's data.
   const go = (next: string) => {
     if (!next) return;
-    startTransition(() => router.push(`${basePath}?date=${next}${tab ? `&tab=${encodeURIComponent(tab)}` : ""}`));
+    startTransition(() => router.push(`${basePath}?date=${next}${tab ? `&tab=${encodeURIComponent(tab)}` : ""}${category ? `&category=${encodeURIComponent(category)}` : ""}`));
   };
 
   return (

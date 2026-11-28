@@ -4,6 +4,7 @@ import { dispatchSheetAoA, sortDispatchRows } from "../dispatch-excel";
 
 function row(over: Partial<DispatchRow> & Pick<DispatchRow, "orderNo" | "customerName">): DispatchRow {
   return {
+    category: "Indian",
     phone: null,
     tiffinUnits: 1,
     coveredDates: ["2026-10-06"],
@@ -46,6 +47,7 @@ describe("dispatchSheetAoA", () => {
     expect(aoa[0]?.[0]).toBe("DISPATCH");
     expect(aoa[2]).toEqual([
       "Customer",
+      "Category",
       "Phone",
       "Driver",
       "Driver #",
@@ -56,6 +58,7 @@ describe("dispatchSheetAoA", () => {
     ]);
     expect(aoa[3]).toEqual([
       "Ada",
+      "Indian",
       "4165550100",
       "Alex",
       "005",

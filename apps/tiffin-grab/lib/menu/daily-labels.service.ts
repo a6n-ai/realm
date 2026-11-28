@@ -25,8 +25,8 @@ import { createMealResolveCache } from "@/lib/menu/resolve-delivery-meal";
 import { portionForPick, portionsByCategory } from "@/lib/menu/pick-size";
 import { addonItemsByOrder, addonPickIndexes } from "@/lib/menu/order-addon-items";
 import { withConcurrency } from "@foundry/commons/util/concurrency";
-import { mondayOfIso } from "@foundry/commons/util/dates";
 import { weekStartFor } from "@/lib/menu/week";
+import { templateFor } from "@/lib/catalog/food-category-ref";
 import type { PlanType } from "@/db/schema/enums";
 
 export type LabelLine = {
@@ -122,29 +122,36 @@ async function releasedRows<T extends { planType: PlanType; foodCategory: string
  * the week is released) without resolving any dishes. One delivery load instead of two, and no
  * per-row menu lookups.
  */
-export async function dayServiceSummary(dateIso: string): Promise<{ rows: DayDeliveryStatusRow[]; labelsByMealSize: Map<string, number> }> {
+export async function dayServiceSummary(
+  dateIso: string,
+): Promise<{ rows: DayDeliveryStatusRow[]; labelsByMealSize: Map<string, number>; labelsByCategory: Map<string, Map<string, number>> }> {
   const rows = await loadDayDeliveries(dateIso, STATUS_DAY_STATUSES);
   const labelsByMealSize = new Map<string, number>();
+  const labelsByCategory = new Map<string, Map<string, number>>();
   const scheduled = await releasedRows(rows.filter((r) => r.delivery.status === "scheduled"), dateIso);
   if (scheduled.length) {
     const extrasById = await loadExtraDates(db, scheduled.map((r) => r.delivery.id));
-    for (const { delivery, order, mealSizeName } of scheduled) {
+    for (const { delivery, order, mealSizeName, foodCategory } of scheduled) {
       const labels = occurrenceDates(delivery, extrasById.get(delivery.id)).length * order.persons;
       labelsByMealSize.set(mealSizeName, (labelsByMealSize.get(mealSizeName) ?? 0) + labels);
+      const own = labelsByCategory.get(foodCategory) ?? new Map<string, number>();
+      own.set(mealSizeName, (own.get(mealSizeName) ?? 0) + labels);
+      labelsByCategory.set(foodCategory, own);
     }
   }
-  return { rows: toStatusRows(rows, Date.now()), labelsByMealSize };
+  return { rows: toStatusRows(rows, Date.now()), labelsByMealSize, labelsByCategory };
 }
 
-export async function dailyLabelSheet(dateIso: string): Promise<DailyLabelSheet> {
-  const weekStart = mondayOfIso(dateIso);
+/** One category's sheet: its rows only, with the week taken from the category's template (Monday or Sunday start). */
+export async function dailyLabelSheet(dateIso: string, foodCategory = "tiffin"): Promise<DailyLabelSheet> {
+  const template = await templateFor(foodCategory);
+  const weekStart = weekStartFor(dateIso, template);
   const loadWeek = weekLoader();
 
   // Exact-match released week, same gate as the customer calendar — never a fallback week,
   // or the kitchen packs a menu nobody was shown.
-  // The header id is the Indian week's; each row is gated on its own category's week.
-  const week = await menuService.getReleasedWeek(weekStart, "tiffin");
-  const rows = await releasedRows(await loadDayDeliveries(dateIso), dateIso);
+  const week = await menuService.getReleasedWeek(weekStart, foodCategory);
+  const rows = await releasedRows((await loadDayDeliveries(dateIso)).filter((r) => r.foodCategory === foodCategory), dateIso);
 
   if (rows.length === 0) return { ...EMPTY(dateIso, weekStart), menuWeekPublicId: week?.publicId ?? null };
 
@@ -215,7 +222,7 @@ export async function dailyLabelSheet(dateIso: string): Promise<DailyLabelSheet>
     const nth = seenByDate.get(forDate) ?? 0;
     seenByDate.set(forDate, nth + 1);
     for (let person = 1; person <= order.persons; person++) {
-      const dayWeek = forDate === dateIso && row.foodCategory === "tiffin" && week ? week : await loadWeek(forDate, row.foodCategory, row.planType);
+      const dayWeek = forDate === dateIso && row.foodCategory === foodCategory && week ? week : await loadWeek(forDate, row.foodCategory, row.planType);
       const portions = portionsFor(row, forDate);
       const resolved = dayWeek
         ? await resolveTripDay(order, dayWeek, forDate, person, swapsForDay(swapRows, delivery, forDate), mealCache)

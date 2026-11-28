@@ -4,6 +4,7 @@ import type { DispatchRow } from "@/lib/optimoroute/drivers";
 
 const HEADERS = [
   "Customer",
+  "Category",
   "Phone",
   "Driver",
   "Driver #",
@@ -33,6 +34,7 @@ export function dispatchSheetAoA(dateIso: string, rows: DispatchRow[]): (string 
   const blank: string[] = [];
   const body = sorted.map((r) => [
     r.customerName,
+    r.category,
     r.phone ?? "",
     r.routeDriverName ?? r.routeDriverSerial ?? "",
     r.routeDriverSerial ?? "",
@@ -60,6 +62,7 @@ export async function writeDispatchWorkbook(dateIso: string, rows: DispatchRow[]
   }
   sheet["!cols"] = [
     { wch: 22 },
+    { wch: 12 },
     { wch: 14 },
     { wch: 18 },
     { wch: 10 },

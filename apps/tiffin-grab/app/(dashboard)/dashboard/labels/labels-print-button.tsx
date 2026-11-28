@@ -34,11 +34,13 @@ export function labelsPrintBlockReason({
 
 export function LabelsPrintButton({
   dateIso,
+  category = "tiffin",
   weekStart,
   menuReleased,
   labelCount,
 }: {
   dateIso: string;
+  category?: string;
   weekStart: string;
   menuReleased: boolean;
   labelCount: number;
@@ -54,7 +56,7 @@ export function LabelsPrintButton({
     }
     start(async () => {
       try {
-        const res = await fetch(`/dashboard/labels/pdf?date=${dateIso}`);
+        const res = await fetch(`/dashboard/labels/pdf?date=${dateIso}&category=${encodeURIComponent(category)}`);
         if (!res.ok) {
           const body = (await res.text()).trim();
           setMessage(body || "Could not print labels.");
@@ -64,7 +66,7 @@ export function LabelsPrintButton({
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `labels-${dateIso}.pdf`;
+        a.download = `labels-${category === "tiffin" ? "" : `${category}-`}${dateIso}.pdf`;
         a.click();
         URL.revokeObjectURL(url);
       } catch {

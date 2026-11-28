@@ -8,12 +8,14 @@ import { writeKitchenPackingWorkbook } from "./kitchen-packing-excel";
 export function LabelsExportButton({
   sheet,
   dateIso,
+  category = "tiffin",
 }: {
   sheet: KitchenPackingSheet;
   dateIso: string;
+  category?: string;
 }) {
   async function exportExcel() {
-    await writeKitchenPackingWorkbook(sheet, `kitchen-packing-${dateIso}.xlsx`);
+    await writeKitchenPackingWorkbook(sheet, `kitchen-packing-${category === "tiffin" ? "" : `${category}-`}${dateIso}.xlsx`);
   }
 
   return (

@@ -5,6 +5,7 @@ import { cache } from "react";
 import { and, eq, gt, gte, isNotNull, isNull, lte, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { deliveries, orders, plans, users } from "@/db/schema";
+import { foodCategoryRef } from "@/lib/catalog/food-category-ref";
 import { countBy, dailyLabelSheet, type KitchenCount } from "@/lib/menu/daily-labels.service";
 import { buildKitchenWeek, type KitchenWeekRow } from "@/lib/overview/kitchen-week";
 import { getDailyScorecard } from "../analytics/overview.service";
@@ -119,8 +120,9 @@ export async function getKitchenWeek(visible: Visible, monday: string): Promise<
  */
 export async function getKitchenWeekDishes(monday: string): Promise<{ date: string; counts: KitchenCount[] }[]> {
   const dates = Array.from({ length: 7 }, (_, i) => addDaysIso(monday, i));
-  const sheets = await Promise.all(dates.map((d) => dailyLabelSheet(d)));
-  return sheets.map((sheet, i) => ({ date: dates[i]!, counts: countBy(sheet.labels) }));
+  const keys = (await foodCategoryRef()).filter((c) => c.active).map((c) => c.key);
+  const perDate = await Promise.all(dates.map((d) => Promise.all(keys.map((k) => dailyLabelSheet(d, k)))));
+  return perDate.map((sheets, i) => ({ date: dates[i]!, counts: countBy(sheets.flatMap((s) => s.labels)) }));
 }
 
 export async function staffFirstName(email: string): Promise<string | null> {

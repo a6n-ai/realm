@@ -2,6 +2,7 @@ import { ChartCard } from "@/components/dashboard/analytics/chart-card";
 import type { Part } from "@/components/dashboard/analytics/chart-math";
 import { SegmentedBar } from "@/components/dashboard/analytics/charts";
 import { getAppSettings } from "@/lib/settings";
+import { foodCategoryRef } from "@/lib/catalog/food-category-ref";
 import { dayServiceSummary } from "@/lib/menu/daily-labels.service";
 import { deliveryGroup } from "./delivery-groups";
 import { FooterLink } from "./footer-link";
@@ -11,7 +12,9 @@ import Link from "next/link";
 const hourLabel = (h: number) => `${h % 12 || 12}:00 ${h < 12 ? "AM" : "PM"}`;
 
 export async function ServiceCard({ today }: { today: string }) {
-  const [{ rows, labelsByMealSize: kitchen }, settings] = await Promise.all([dayServiceSummary(today), getAppSettings()]);
+  const [{ rows, labelsByCategory }, settings, categories] = await Promise.all([dayServiceSummary(today), getAppSettings(), foodCategoryRef()]);
+  const nameOf = new Map(categories.map((c) => [c.key, c.name]));
+  const kitchen = [...labelsByCategory].map(([key, sizes]) => ({ key, name: nameOf.get(key) ?? key, sizes: [...sizes].sort((a, b) => b[1] - a[1]) }));
   const scheduled = rows.filter((r) => deliveryGroup(r) === "scheduled");
   const delivered = scheduled.filter((r) => r.status === "Delivered").length;
   const count = (g: string) => rows.filter((r) => deliveryGroup(r) === g).length;
@@ -38,17 +41,20 @@ export async function ServiceCard({ today }: { today: string }) {
               { label: "Cancelled", value: count("cancelled"), tone: "destructive" },
             ] satisfies Part[]).filter((p) => p.value > 0)}
           />
-          <div className="flex flex-wrap gap-1.5">
-            {kitchen.size === 0 ? (
-              <span className="text-muted-foreground text-xs">Kitchen counts need a released menu for today.</span>
-            ) : (
-              [...kitchen].sort((a, b) => b[1] - a[1]).map(([name, n]) => (
-                <Badge key={name} variant="secondary">
-                  {name} {n}
-                </Badge>
-              ))
-            )}
-          </div>
+          {kitchen.length === 0 ? (
+            <span className="text-muted-foreground text-xs">Kitchen counts need a released menu for today.</span>
+          ) : (
+            kitchen.map(({ key, name, sizes }) => (
+              <div key={key} className="flex flex-wrap items-center gap-1.5">
+                {kitchen.length > 1 ? <span className="text-muted-foreground text-xs">{name}</span> : null}
+                {sizes.map(([size, n]) => (
+                  <Badge key={size} variant="secondary">
+                    {size} {n}
+                  </Badge>
+                ))}
+              </div>
+            ))
+          )}
           <Link href="/dashboard/labels" className="text-muted-foreground hover:text-foreground w-fit text-sm underline underline-offset-2">
             Open Labels
           </Link>

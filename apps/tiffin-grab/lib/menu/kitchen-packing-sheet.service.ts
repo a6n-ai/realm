@@ -28,6 +28,7 @@ import { isCountCategory } from "@/lib/menu/format-tu";
 import { portionForPick, portionsByCategory, slotTuAfterSwaps } from "@/lib/menu/pick-size";
 import { addonItemsByOrder, addonPickIndexes } from "@/lib/menu/order-addon-items";
 import { dishCategoriesService } from "@/lib/menu/dish-categories.service";
+import { templateFor } from "@/lib/catalog/food-category-ref";
 import { withConcurrency } from "@foundry/commons/util/concurrency";
 
 export type KitchenPackingRow = {
@@ -63,7 +64,7 @@ export type KitchenPackingSheet = {
   summary: KitchenSummaryLine[];
 };
 
-export async function getKitchenPackingSheet(dateIso: string): Promise<KitchenPackingSheet> {
+export async function getKitchenPackingSheet(dateIso: string, foodCategory = "tiffin"): Promise<KitchenPackingSheet> {
   const deliveryRows = await db
     .select({
       deliveryId: deliveries.id,
@@ -93,7 +94,7 @@ export async function getKitchenPackingSheet(dateIso: string): Promise<KitchenPa
       and(
         eq(deliveries.deliveryDate, dateIso),
         eq(deliveries.status, "scheduled"),
-        eq(plans.foodCategory, "tiffin"),
+        eq(plans.foodCategory, foodCategory),
         fulfillmentReadyOrder(),
       ),
     )
@@ -103,10 +104,11 @@ export async function getKitchenPackingSheet(dateIso: string): Promise<KitchenPa
     return { dateIso, itemHeaders: [], rows: [], summary: [] };
   }
 
-  const categories = await dishCategoriesService.forFoodCategory("tiffin");
+  const categories = await dishCategoriesService.forFoodCategory(foodCategory);
   const categorySort = new Map(categories.map((c) => [c.key, c.sortOrder]));
 
   const loadWeek = weekLoader();
+  const template = await templateFor(foodCategory);
 
   const [sizeItems, tuRows, swapRows] = await Promise.all([
     db
@@ -194,7 +196,7 @@ export async function getKitchenPackingSheet(dateIso: string): Promise<KitchenPa
     // Add-on rows (extra sabzi…) are marked so the packer sees what's extra in the tiffin.
     const addonPicks = addonPickIndexes(itemsFor(row), daySwaps, tuByKey);
 
-    const week = await loadWeek(forDate, "tiffin", "tiffin");
+    const week = await loadWeek(forDate, foodCategory, template);
     if (week) {
       for (let person = 1; person <= row.persons; person++) {
         const resolved = await resolveTripDay(

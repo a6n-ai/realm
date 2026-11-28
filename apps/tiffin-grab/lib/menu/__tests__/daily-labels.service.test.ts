@@ -455,9 +455,12 @@ describe("dailyLabelSheet (integration)", () => {
 
     it("counts and prints a Health row when only the Health week is released", async () => {
       await setIndianStatus("draft");
-      const sheet = await dailyLabelSheet(MONDAY);
+      const sheet = await dailyLabelSheet(MONDAY, "healthy");
+      expect(sheet.weekStart).toBe(SUNDAY);
+      expect(sheet.menuWeekPublicId).toBe(healthWeek.publicId);
       expect(sheet.labels).toHaveLength(1);
       expect(sheet.labels[0].orderPublicId).not.toBe(order.publicId);
+      expect((await dailyLabelSheet(MONDAY)).labels).toEqual([]);
       expect([...(await dayServiceSummary(MONDAY)).labelsByMealSize.values()]).toEqual([1]);
     });
 
@@ -465,6 +468,7 @@ describe("dailyLabelSheet (integration)", () => {
       await setHealthStatus("draft");
       const sheet = await dailyLabelSheet(MONDAY);
       expect(sheet.labels.map((l) => l.orderPublicId)).toEqual([order.publicId]);
+      expect((await dailyLabelSheet(MONDAY, "healthy")).labels).toEqual([]);
       expect([...(await dayServiceSummary(MONDAY)).labelsByMealSize.values()]).toEqual([1]);
     });
 

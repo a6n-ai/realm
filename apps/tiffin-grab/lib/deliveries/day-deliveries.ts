@@ -84,8 +84,9 @@ export async function loadDayDeliveries(
 }
 
 /** Every delivery for the date, including ones the packing sheet leaves out once the day has passed. */
-export async function listDayDeliveryStatuses(dateIso: string): Promise<DayDeliveryStatusRow[]> {
-  return toStatusRows(await loadDayDeliveries(dateIso, STATUS_DAY_STATUSES), Date.now());
+export async function listDayDeliveryStatuses(dateIso: string, foodCategory?: string): Promise<DayDeliveryStatusRow[]> {
+  const rows = await loadDayDeliveries(dateIso, STATUS_DAY_STATUSES);
+  return toStatusRows(foodCategory ? rows.filter((r) => r.foodCategory === foodCategory) : rows, Date.now());
 }
 
 export function toStatusRows(rows: DayDeliveryRow[], now: number): DayDeliveryStatusRow[] {

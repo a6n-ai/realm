@@ -3,6 +3,7 @@ import { db } from "@/db/client";
 import { deliveries, orders, payments, users } from "@/db/schema";
 import { PENDING } from "@/lib/payments/status";
 import { paymentStatusIn, planPaymentSql } from "@/lib/payments/status-sql";
+import { foodCategoryRef } from "@/lib/catalog/food-category-ref";
 import { loadDayDeliveries } from "@/lib/deliveries/day-deliveries";
 import { loadTripDetails, stopNotes } from "./trip-notes";
 import { effectiveAddress } from "@/lib/deliveries/row-state";
@@ -36,6 +37,8 @@ export async function listKnownDrivers(): Promise<KnownDriver[]> {
 
 export type DispatchRow = {
   orderNo: string;
+  /** The food category's name ("Indian", "Health"). */
+  category: string;
   customerName: string;
   phone: string | null;
   /** Tiffins on this stop; a trip carrying several eating days is more than one per person. */
@@ -54,11 +57,13 @@ export type DispatchRow = {
 export async function buildDispatchRows(date: string): Promise<DispatchRow[]> {
   const rows = await loadDayDeliveries(date);
   const trips = await loadTripDetails(rows);
+  const nameOf = new Map((await foodCategoryRef()).map((c) => [c.key, c.name]));
   return rows.map((row) => {
     const trip = trips.get(row.delivery.id)!;
     const address = effectiveAddress(row.delivery, row.order);
     return {
       orderNo: row.delivery.publicId,
+      category: nameOf.get(row.foodCategory) ?? row.foodCategory,
       customerName: address.fullName,
       phone: row.customerPhone ?? null,
       tiffinUnits: trip.units,

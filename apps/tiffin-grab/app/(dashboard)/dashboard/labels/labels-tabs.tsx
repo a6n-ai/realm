@@ -29,14 +29,16 @@ export function LabelsTabs({
   counts: Record<LabelTab, number>;
   panels: Record<LabelTab, ReactNode>;
 }) {
-  const tabParam = useSearchParams().get("tab");
+  const searchParams = useSearchParams();
+  const tabParam = searchParams.get("tab");
   const active: LabelTab = isTab(tabParam) ? tabParam : "packing";
   // Sort, page and search still round-trip to the server; say so beyond the table dim.
   const loading = useListNavPending();
 
   const select = (tab: string) => {
     if (!isTab(tab) || tab === active) return;
-    window.history.pushState(null, "", `/dashboard/labels?date=${date}&tab=${tab}`);
+    const category = searchParams.get("category");
+    window.history.pushState(null, "", `/dashboard/labels?date=${date}&tab=${tab}${category ? `&category=${encodeURIComponent(category)}` : ""}`);
   };
 
   return (

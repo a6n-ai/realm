@@ -32,8 +32,9 @@ import type {
 import type { DeliveryActivity } from "@/lib/optimoroute/push";
 import { sortDispatchRows } from "./dispatch-excel";
 
-const COLUMNS: readonly Column<"customer" | "driver" | "stop" | "actions">[] = [
+const COLUMNS: readonly Column<"customer" | "category" | "driver" | "stop" | "actions">[] = [
   { key: "customer", label: "Customer" },
+  { key: "category", label: "Category" },
   { key: "driver", label: "Driver" },
   { key: "stop", label: "Stop #", align: "right" },
   { key: "actions", label: "" },
@@ -127,7 +128,7 @@ export function DispatchView({
         pagination={{ page, size }}
         search={{
           placeholder: "Search customer, phone, or driver…",
-          keys: ["customerName", "phone", "routeDriverName", "routeDriverSerial"],
+          keys: ["customerName", "category", "phone", "routeDriverName", "routeDriverSerial"],
         }}
         emptyIcon={TruckIcon}
         emptyMessage="No deliveries scheduled for this date."
@@ -152,6 +153,7 @@ export function DispatchView({
                 </span>
               ) : null}
             </TableCell>
+            <TableCell className="text-sm">{r.category}</TableCell>
             <TableCell onClick={(e) => e.stopPropagation()}>
               <Select
                 disabled={pending}
