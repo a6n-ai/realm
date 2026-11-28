@@ -206,17 +206,17 @@
 .hg-boom__stage { display: grid; place-items: center; }
 /* Packed, the closed box is drawn larger and nearer the middle; it settles to its place right as the lid starts to lift,
    so the rising layers stay inside the section. */
-.hg-boom__sheet { --settle: clamp(0, calc(var(--hg-boom) * 7), 1); transform-origin: 50% 86%; transform: translateY(calc((1 - var(--settle)) * -26%)) scale(calc(1.4 - 0.4 * var(--settle))); position: relative; container-type: size; height: clamp(400px, 64vh, 700px); aspect-ratio: 1594 / 2806; }
+.hg-boom__sheet { --settle: clamp(0, calc(var(--hg-boom) * 7), 1); transform-origin: 50% 86%; transform: translateY(calc((1 - var(--settle)) * -26%)) scale(calc(1.4 - 0.4 * var(--settle))); position: relative; container-type: size; height: clamp(380px, 56vh, 640px); aspect-ratio: 1594 / 2656; }
 /* --p is this layer's own progress: it starts lifting at --at and takes about a quarter of the scroll to arrive. */
 .hg-layer, .hg-call { --p: clamp(0, calc((var(--hg-boom) - var(--at, 0)) / 0.26), 1); }
-.hg-layer { position: absolute; transform-origin: 50% 0; transform: translateY(calc((1 - var(--p)) * var(--drop, 0) * 1cqh)) scale(calc(var(--tight, 1) + (1 - var(--tight, 1)) * var(--p))); }
-/* The food is wider than the tub's floor, so packed it draws in a little, or it would show past the tub's sides. */
-.hg-layer:is([data-layer="rice"], [data-layer="cauliflower"], [data-layer="chicken"], [data-layer="sauce"], [data-layer="herbs"]) { --tight: 0.76; }
+.hg-layer { position: absolute; transform-origin: 50% 0; transform: translateY(calc((1 - var(--p)) * var(--drop, 0) * 1cqh)) scale(calc(var(--tight, 1) + (1 - var(--tight, 1)) * var(--p)), calc(var(--flat, 1) + (1 - var(--flat, 1)) * var(--p))); }
+/* The tub is seen almost from the front, so its opening is a shallow oval: packed, the food draws in and lies flat to fit inside it. */
+.hg-layer:is([data-layer="rice"], [data-layer="cauliflower"], [data-layer="chicken"], [data-layer="sauce"], [data-layer="herbs"]) { --tight: 0.84; --flat: 0.5; }
 /* The front wall: everything of the tub below its near rim. */
-.hg-layer--front { clip-path: polygon(0 28%, 2% 34%, 8% 44%, 15% 51%, 25% 56%, 37% 58.5%, 48% 58%, 60% 55%, 70% 51%, 80% 46%, 90% 40%, 97% 34%, 100% 29%, 100% 100%, 0 100%); }
+.hg-layer--front { clip-path: polygon(0 30%, 8% 36%, 12% 44%, 20% 48.5%, 35% 50.5%, 50% 51%, 65% 50.5%, 80% 48.5%, 88% 44%, 93% 36%, 100% 30%, 100% 100%, 0 100%); }
 .hg-layer--front img { filter: none; }
 /* On the front wall the label sits below the near rim, or the wall's cut-out would trim it. */
-.hg-layer--front .hg-layer__label { top: 63%; left: 27%; }
+.hg-layer--front .hg-layer__label { top: 56%; left: 30%; width: 40%; }
 .hg-layer img { display: block; width: 100%; height: auto; filter: drop-shadow(0 1.2cqh 1cqh rgb(0 0 0 / 0.18)); }
 /* The diagram: a label for each layer, out to one side, tied to it by a dashed line that ends in an arrow. Labels come in as the meal opens. */
 .hg-call { --gap: clamp(26px, 4vw, 64px); position: absolute; width: clamp(170px, 19vw, 270px); display: none; align-items: flex-start; gap: 10px; translate: 0 -50%; opacity: clamp(0, calc((var(--p) - 0.6) / 0.4), 1); }
@@ -237,9 +237,9 @@
 .hg-call--label { width: clamp(220px, 23vw, 310px); }
 .hg-call--label::before, .hg-call--label::after { top: 50%; }
 .hg-call--label::after { margin-top: -4.5px; }
-.hg-label { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 18px 20px; border: 1.5px solid var(--hg-ink); border-radius: 18px; background: #fff; color: var(--hg-ink); box-shadow: 0 5px 0 var(--hg-ink); rotate: 2deg; }
-.hg-label strong { font-family: var(--hg-display); font-variation-settings: "wdth" 84; font-weight: 800; font-size: var(--text-title-2); line-height: 1.05; color: var(--hg-ink); }
-.hg-label .hg-layer__kcal { font-size: clamp(2.5rem, 2rem + 1.6vw, 3.5rem); }
+.hg-label { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 14px 18px; border: 1.5px solid var(--hg-ink); border-radius: 18px; background: #fff; color: var(--hg-ink); box-shadow: 0 5px 0 var(--hg-ink); rotate: 2deg; }
+.hg-label strong { font-family: var(--hg-display); font-variation-settings: "wdth" 84; font-weight: 800; font-size: var(--text-title-3); line-height: 1.05; color: var(--hg-ink); }
+.hg-label .hg-layer__kcal { font-size: clamp(2.1rem, 1.7rem + 1.2vw, 2.8rem); }
 .hg-label .hg-layer__kcal small { margin-left: 6px; font-size: var(--text-subhead); }
 .hg-label .hg-bar { height: 10px; }
 .hg-label .hg-layer__split { font-size: var(--text-subhead); color: var(--hg-ink); }

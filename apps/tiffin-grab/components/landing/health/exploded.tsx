@@ -9,19 +9,19 @@ export const EXPLODED_DISH = "Chicken Shawarma Bowl";
 
 // The cut-outs come from one 1594 x 2656 image of the meal already apart (public/landing/health/exploded), one connected
 // piece per layer. x, y, w, h are where each sits in that image, which is also where it rests when the meal is open.
-// The sheet is 150px taller than the image and the tub sits that much lower, so the open rice clears the tub's rim.
-// `packed` puts the food inside the tub's opening and the lid down on its rim; `at` is when the layer starts to lift (0 to 1
-// along the scroll), top layer first, so the meal unpacks in order.
-const SHEET = { w: 1594, h: 2806 };
-const TUB = { x: 278, y: 2135, w: 1008, h: 671 };
+// `packed` is its top edge when it is back in the tub: the food lies inside the opening (drawn flatter, see health.css) and
+// the lid sits on the rim. `at` is when the layer starts to lift (0 to 1 along the scroll), top layer first.
+const SHEET = { w: 1594, h: 2656 };
+// The tub's cut-out carries a faint shadow, so its box is wider than the tub: `body` is the tub itself, for the arrows.
+const TUB = { x: 198, y: 2086, w: 1217, h: 570, body: { x: 295, w: 1047 } };
 const LAYERS = [
-  { key: "tub", name: "Kraft tub", note: "Stacks in the fridge. The macros are printed on its label.", ...TUB, packed: TUB.y, at: 0.72 },
-  { key: "rice", name: "Turmeric rice", note: "The base.", x: 337, y: 1694, w: 919, h: 384, packed: 2238, at: 0.6 },
-  { key: "cauliflower", name: "Roasted cauliflower", note: "On the side.", x: 346, y: 1375, w: 908, h: 348, packed: 2244, at: 0.48 },
-  { key: "chicken", name: "Shawarma-spiced chicken", note: "Charred, sliced thin, held in its own juices.", x: 342, y: 1039, w: 914, h: 335, packed: 2238, at: 0.36 },
-  { key: "sauce", name: "Garlic yogurt sauce", note: "Over the top.", x: 364, y: 772, w: 873, h: 266, packed: 2262, at: 0.24 },
-  { key: "herbs", name: "Herbs", note: "To finish.", x: 345, y: 464, w: 901, h: 299, packed: 2248, at: 0.12 },
-  { key: "lid", name: "Airtight lid", note: "Keeps air out and freshness in.", x: 271, y: 101, w: 1048, h: 373, packed: 2128, at: 0 },
+  { key: "tub", name: "Kraft tub", note: "Stacks in the fridge. The macros are printed on its label.", x: TUB.x, y: TUB.y, w: TUB.w, h: TUB.h, packed: TUB.y, at: 0.72 },
+  { key: "rice", name: "Turmeric rice", note: "The base.", x: 316, y: 1701, w: 961, h: 351, packed: 2168, at: 0.6 },
+  { key: "cauliflower", name: "Roasted cauliflower", note: "On the side.", x: 333, y: 1371, w: 924, h: 322, packed: 2152, at: 0.48 },
+  { key: "chicken", name: "Shawarma-spiced chicken", note: "Charred, sliced thin, held in its own juices.", x: 317, y: 1014, w: 965, h: 357, packed: 2140, at: 0.36 },
+  { key: "sauce", name: "Garlic yogurt sauce", note: "Over the top.", x: 365, y: 756, w: 862, h: 232, packed: 2178, at: 0.24 },
+  { key: "herbs", name: "Herbs", note: "To finish.", x: 336, y: 445, w: 917, h: 287, packed: 2158, at: 0.12 },
+  { key: "lid", name: "Airtight lid", note: "Keeps air out and freshness in.", x: 251, y: 107, w: 1102, h: 294, packed: 2078, at: 0 },
 ] as const;
 
 const pct = (n: number, of: number) => `${((n / of) * 100).toFixed(3)}%`;
@@ -68,7 +68,8 @@ export function Exploded({ dish }: { dish: HealthDish & { macros: Macros } }) {
                   --reach is how far the layer's near edge is from the sheet's edge, in hundredths of the sheet's width. */}
               {LAYERS.map((l, i) => {
                 const side = i % 2 === 0 ? "left" : "right";
-                const reach = side === "left" ? l.x : SHEET.w - (l.x + l.w);
+                const box = l.key === "tub" ? TUB.body : l;
+                const reach = side === "left" ? box.x : SHEET.w - (box.x + box.w);
                 return (
                   <div key={l.key} className="hg-call" data-side={side} style={{ top: pct(l.y + l.h / 2, SHEET.h), "--reach": ((reach / SHEET.w) * 100).toFixed(2), "--at": l.at, "--i": i } as CSSProperties}>
                     <b>{i + 1}</b>
@@ -77,7 +78,7 @@ export function Exploded({ dish }: { dish: HealthDish & { macros: Macros } }) {
                 );
               })}
               {/* The printed label, out to the side of the tub and large enough to read. */}
-              <div className="hg-call hg-call--label" data-side="right" style={{ top: pct(TUB.y + TUB.h * 0.56, SHEET.h), "--reach": (((SHEET.w - TUB.x - TUB.w) / SHEET.w) * 100).toFixed(2), "--at": LAYERS[0].at } as CSSProperties}>
+              <div className="hg-call hg-call--label" data-side="right" style={{ top: pct(TUB.y + TUB.h * 0.74, SHEET.h), "--reach": (((SHEET.w - TUB.body.x - TUB.body.w) / SHEET.w) * 100).toFixed(2), "--at": LAYERS[0].at } as CSSProperties}>
                 <div className="hg-label"><Label dish={dish} /></div>
               </div>
             </div>
