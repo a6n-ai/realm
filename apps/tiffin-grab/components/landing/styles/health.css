@@ -201,15 +201,20 @@
 @property --hg-boom { syntax: "<number>"; inherits: true; initial-value: 1; }
 .hg-boom { view-timeline: --hg-boom-scroll block; }
 .hg-boom__pin { padding-block: clamp(40px, 5vw, 72px); }
-.hg-boom__in { display: grid; justify-items: center; gap: 24px; }
-.hg-boom__head { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.hg-boom__in { display: grid; justify-items: center; gap: 10px; }
+/* The heading stays small here so the meal can be large. */
+.hg-boom__head { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+[data-site="healthgrab"] .hg-boom .lp-h2 { font-size: var(--text-display-s); }
+.hg-boom .lp-lede { font-size: var(--text-body); }
 .hg-boom__stage { display: grid; place-items: center; }
 /* Packed, the closed box is drawn larger and nearer the middle; it settles to its place right as the lid starts to lift,
    so the rising layers stay inside the section. */
-.hg-boom__sheet { --settle: clamp(0, calc(var(--hg-boom) * 7), 1); transform-origin: 50% 86%; transform: translateY(calc((1 - var(--settle)) * -26%)) scale(calc(1.4 - 0.4 * var(--settle))); position: relative; container-type: size; height: clamp(380px, 56vh, 640px); aspect-ratio: 1594 / 2656; }
+.hg-boom__sheet { --settle: clamp(0, calc(var(--hg-boom) * 7), 1); transform-origin: 50% 86%; transform: translateY(calc((1 - var(--settle)) * -26%)) scale(calc(1.4 - 0.4 * var(--settle))); position: relative; container-type: size; height: clamp(420px, 66vh, 760px); aspect-ratio: 1594 / 2656; }
 /* --p is this layer's own progress: it starts lifting at --at and takes about a quarter of the scroll to arrive. */
 .hg-layer, .hg-call { --p: clamp(0, calc((var(--hg-boom) - var(--at, 0)) / 0.26), 1); }
-.hg-layer { position: absolute; transform-origin: 50% 0; transform: translateY(calc((1 - var(--p)) * var(--drop, 0) * 1cqh)) scale(calc(var(--tight, 1) + (1 - var(--tight, 1)) * var(--p)), calc(var(--flat, 1) + (1 - var(--flat, 1)) * var(--p))); }
+/* A layer does not slide like a card. It eases out and in (--e), keeps its full shape for the trip and only draws in over the
+   last stretch above the tub (--u), and tips a little to one side mid-air (--lean), level again at both ends. */
+.hg-layer { --e: calc(var(--p) * var(--p) * (3 - 2 * var(--p))); --u: clamp(0, calc(var(--p) / 0.22), 1); position: absolute; transform-origin: 50% 50%; transform: translateY(calc((1 - var(--e)) * var(--drop, 0) * 1cqh)) rotate(calc(var(--p) * (1 - var(--p)) * 4 * var(--lean, 0deg))) scale(calc(var(--tight, 1) + (1 - var(--tight, 1)) * var(--u)), calc(var(--flat, 1) + (1 - var(--flat, 1)) * var(--u))); }
 /* The tub is seen almost from the front, so its opening is a shallow oval: packed, the food draws in and lies flat to fit inside it. */
 .hg-layer:is([data-layer="rice"], [data-layer="cauliflower"], [data-layer="chicken"], [data-layer="sauce"], [data-layer="herbs"]) { --tight: 0.84; --flat: 0.5; }
 /* The front wall: everything of the tub below its near rim. */
@@ -349,7 +354,7 @@
     .hg-days li { animation: hg-day linear both; animation-timeline: view(); animation-range: cover calc(10% + var(--i) * 1.5%) cover calc(14% + var(--i) * 1.5%); }
     .hg-dish .hg-bar span { animation: hg-grow linear both; animation-timeline: view(inline); animation-range: entry 0% entry 100%; }
     .hg-boom { height: 400vh; animation: hg-boom linear both; animation-timeline: --hg-boom-scroll; animation-range: contain 0% contain 100%; }
-    .hg-boom__pin { position: sticky; top: 0; display: grid; align-items: center; height: 100dvh; padding-block: 88px 24px; }
+    .hg-boom__pin { position: sticky; top: 0; display: grid; align-items: center; height: 100dvh; padding-block: 78px 8px; }
     .hg-boom__tags li { animation: hg-lit linear both; animation-timeline: --hg-boom-scroll; animation-range: contain calc(8% + var(--i) * 6%) contain calc(13% + var(--i) * 6%); }
   }
   @keyframes hg-rise { from { opacity: 0; translate: 0 105%; } }

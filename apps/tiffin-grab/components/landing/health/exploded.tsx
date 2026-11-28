@@ -58,7 +58,8 @@ export function Exploded({ dish }: { dish: HealthDish & { macros: Macros } }) {
                     className="hg-layer"
                     data-layer={l.key}
                     // --drop: how far down (in hundredths of the sheet's height) the layer sits when packed. --at: when it starts to lift.
-                    style={{ left: pct(l.x, SHEET.w), top: pct(l.y, SHEET.h), width: pct(l.w, SHEET.w), "--drop": (((l.packed - l.y) / SHEET.h) * 100).toFixed(3), "--at": l.at, "--i": i } as CSSProperties}
+                    // --lean: which way it tips while it travels.
+                    style={{ left: pct(l.x, SHEET.w), top: pct(l.y, SHEET.h), width: pct(l.w, SHEET.w), "--drop": (((l.packed - l.y) / SHEET.h) * 100).toFixed(3), "--at": l.at, "--lean": `${i % 2 ? 5 : -5}deg`, "--i": i } as CSSProperties}
                   >
                     <img src={`/landing/health/exploded/${l.key}.webp`} alt="" width={l.w} height={l.h} loading="lazy" decoding="async" />
                   </div>
