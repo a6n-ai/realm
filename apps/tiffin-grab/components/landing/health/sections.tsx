@@ -5,6 +5,7 @@ import { BuildTiffinLink } from "@/components/landing/build-tiffin-link";
 import { IconTile } from "@/components/kit/icon-tile";
 import { AirtightBoxGlyph, CalendarGlyph, FlameGlyph, FridgeGlyph, InsulatedBagGlyph } from "@/components/kit/glyphs";
 import { DishRail } from "@/components/landing/health/dish-rail";
+import { HeroFx } from "@/components/landing/health/hero-fx";
 import { WeekPrice } from "@/components/landing/health/week-price";
 import type { HealthDish } from "@/lib/landing/health-dishes";
 
@@ -46,6 +47,7 @@ const SHOT = (slug: string) => `/landing/health/${slug}.webp`;
 export function HealthHero() {
   return (
     <section className="hg-hero" aria-labelledby="hg-hero-title">
+      <HeroFx />
       <Sticker top="15 days" bottom="fresh in the fridge" />
       <Doodle className="hg-doodle--arrow" viewBox="0 0 110 60" d={LOOP_ARROW} />
       <Doodle className="hg-doodle--sprout" viewBox="0 0 96 124" d={SPROUT} />
@@ -78,6 +80,7 @@ export function HealthHero() {
 export function PageHero({ script, title, lede, children }: { script: string; title: string; lede?: string; children?: ReactNode }) {
   return (
     <section className="hg-hero hg-hero--page" aria-labelledby="hg-page-title">
+      <HeroFx />
       <div className="lp-wrap hg-hero__in">
         <h1 id="hg-page-title" className="hg-hero__title">
           <span className="hg-script">{script}</span>
