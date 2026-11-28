@@ -61,7 +61,7 @@ async function PublicFooter({ site }: { site: "tiffin" | "health" }) {
         <div className="tg-close__lead">
           {health ? (
             <>
-              <h2 className="tg-h2 max-w-[14ch]">Eat well, <span className="c-accent">every day.</span></h2>
+              <h2 className="tg-h2 max-w-[14ch]">Your week, cooked and <span className="c-accent">counted.</span></h2>
               <div><BuildTiffinLink href="/subscribe?mode=healthy" className="tg-cta">Start a plan</BuildTiffinLink></div>
             </>
           ) : (
@@ -77,18 +77,19 @@ async function PublicFooter({ site }: { site: "tiffin" | "health" }) {
           )}
         </div>
         <div className="tg-close__cols">
+          {/* health. serves Menu, Pricing and FAQ itself; the rest 308 to the apex, so its labels say where they lead. */}
           <nav aria-label="Site">
             <strong>{health ? HEALTH_BRAND_NAME : BRAND_NAME}</strong>
             <Link href="/menu">{pageOf("/menu").label}</Link>
             <Link href="/pricing">{pageOf("/pricing").label}</Link>
             {showReviews && !health ? <Link href="/reviews">{pageOf("/reviews").label}</Link> : null}
             <Link href="/faq">{pageOf("/faq").label}</Link>
-            <Link href="/about">{pageOf("/about").label}</Link>
+            {health ? null : <Link href="/about">{pageOf("/about").label}</Link>}
           </nav>
           <nav aria-label="Help">
             <strong>Help</strong>
             <Link href="/contact">{pageOf("/contact").label}</Link>
-            <Link href="/locations">{pageOf("/locations").label}</Link>
+            <Link href="/locations">{health ? "Delivery areas" : pageOf("/locations").label}</Link>
             <Link prefetch={false} href="/me/support">Support</Link>
           </nav>
           <nav aria-label="Legal">

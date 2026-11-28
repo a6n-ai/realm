@@ -9,7 +9,7 @@ import gta from "@/public/landing/maps/gta.json";
 
 // "Do we deliver to you?": one map card. Every area we serve is a dot on the map,
 // and the postal check floats over it.
-export async function DeliverySection({ heading = "h2", orgId, meal = "tiffin" }: { heading?: "h1" | "h2"; orgId: string | null; meal?: string }) {
+export async function DeliverySection({ heading = "h2", orgId, meal = "tiffin", start }: { heading?: "h1" | "h2"; orgId: string | null; meal?: string; start?: { href: string; label: string } }) {
   const [{ zones }, origin] = await Promise.all([loadCatalogSnapshot(orgId), publicPagesCache.getOrSet(`origin:${orgId ?? "brand"}`, () => deliveryService.getStoreOrigin(orgId)).catch(() => null)]);
   const active = zones.filter((z) => z.active).sort((a, b) => a.name.localeCompare(b.name));
   // Each run (delivery window) is a colour: its zones' dots and postal areas share it.
@@ -29,7 +29,7 @@ export async function DeliverySection({ heading = "h2", orgId, meal = "tiffin" }
           {areas.length > 0 ? `${areas.length} areas across the GTA, and growing. ` : ""}Tap your area on the map to see when your {meal} arrives.
         </p>
       </div>
-      <DeliveryCheck origin={origin ? { lat: origin.lat, lng: origin.lng } : null} rings={rings} areas={areas} region={region} districts={districts} runs={runs.map((r) => r.label)} />
+      <DeliveryCheck origin={origin ? { lat: origin.lat, lng: origin.lng } : null} rings={rings} areas={areas} region={region} districts={districts} runs={runs.map((r) => r.label)} meal={meal} start={start} />
     </div>
   );
 }

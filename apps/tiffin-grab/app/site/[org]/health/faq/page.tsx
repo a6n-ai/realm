@@ -2,14 +2,13 @@ import type { Metadata } from "next";
 import { FaqView } from "@/components/landing/faq-view";
 import { HEALTH_BRAND_NAME } from "@/lib/brand";
 import { pageMeta } from "@/lib/landing/meta";
-import { loadFaqGroups } from "@/lib/landing/faq-data";
-import { siteOrgId } from "@/lib/tenant/site-org";
+import { HEALTH_FAQS } from "@/components/landing/health/faqs";
 
-export const metadata: Metadata = pageMeta(`FAQ: Delivery, Changes, Pricing | ${HEALTH_BRAND_NAME}`, "How HealthGrab works: delivery, changing what comes on a given day, pricing and payment.", "/faq");
+export const metadata: Metadata = pageMeta(`FAQ: Delivery, Changes, Pricing | ${HEALTH_BRAND_NAME}`, "How HealthGrab works: delivery days, how long meals keep, macros, pausing, pricing and payment.", "/faq");
 export const revalidate = 3600;
 export const dynamic = "error";
 
-// Same list as TiffinGrab until the FAQ is stored per site (item 30).
-export default async function HealthFaqPage({ params }: { params: Promise<{ org: string }> }) {
-  return <FaqView groups={await loadFaqGroups(await siteOrgId((await params).org))} />;
+// Health's own list, in code until the FAQ is stored per site (item 30): the saved list is TiffinGrab's.
+export default function HealthFaqPage() {
+  return <FaqView groups={[{ heading: "", items: HEALTH_FAQS }]} />;
 }
