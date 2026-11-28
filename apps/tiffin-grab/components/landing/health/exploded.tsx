@@ -7,22 +7,21 @@ import type { HealthDish } from "@/lib/landing/health-dishes";
 // is not on the menu.
 export const EXPLODED_DISH = "Chicken Shawarma Bowl";
 
-// The cut-outs come from one 1024 x 1536 image of the meal already apart (public/landing/health/exploded), separated by
-// colour and connectivity. x, y, w are where each sits in that image, which is also where it rests when the meal is open;
-// `packed` is its top edge when everything is back in the tub.
-// The sheet is 84px taller than the image and the tub sits that much lower, so the open rice clears the tub and its rim shows whole.
-// `packed` puts the food inside the tub's opening and the lid down on its rim; `at` is when the layer starts to lift (0 to 1 along
-// the scroll), top layer first, so the meal unpacks in order.
-const SHEET = { w: 1024, h: 1620 };
-const TUB = { x: 136, y: 1181, w: 752, h: 426 };
+// The cut-outs come from one 1594 x 2656 image of the meal already apart (public/landing/health/exploded), one connected
+// piece per layer. x, y, w, h are where each sits in that image, which is also where it rests when the meal is open.
+// The sheet is 150px taller than the image and the tub sits that much lower, so the open rice clears the tub's rim.
+// `packed` puts the food inside the tub's opening and the lid down on its rim; `at` is when the layer starts to lift (0 to 1
+// along the scroll), top layer first, so the meal unpacks in order.
+const SHEET = { w: 1594, h: 2806 };
+const TUB = { x: 278, y: 2135, w: 1008, h: 671 };
 const LAYERS = [
   { key: "tub", name: "Kraft tub", note: "Stacks in the fridge. The macros are printed on its label.", ...TUB, packed: TUB.y, at: 0.72 },
-  { key: "rice", name: "Turmeric rice", note: "The base.", x: 161, y: 876, w: 701, h: 280, packed: 1262, at: 0.6 },
-  { key: "cauliflower", name: "Roasted cauliflower", note: "On the side.", x: 161, y: 725, w: 704, h: 180, packed: 1280, at: 0.48 },
-  { key: "chicken", name: "Shawarma-spiced chicken", note: "Charred, sliced thin, held in its own juices.", x: 172, y: 518, w: 690, h: 233, packed: 1268, at: 0.36 },
-  { key: "sauce", name: "Garlic yogurt sauce", note: "Over the top.", x: 176, y: 382, w: 667, h: 157, packed: 1290, at: 0.24 },
-  { key: "herbs", name: "Herbs", note: "To finish.", x: 174, y: 223, w: 674, h: 198, packed: 1284, at: 0.12 },
-  { key: "lid", name: "Airtight lid", note: "Keeps air out and freshness in.", x: 112, y: 12, w: 796, h: 251, packed: 1170, at: 0 },
+  { key: "rice", name: "Turmeric rice", note: "The base.", x: 337, y: 1694, w: 919, h: 384, packed: 2238, at: 0.6 },
+  { key: "cauliflower", name: "Roasted cauliflower", note: "On the side.", x: 346, y: 1375, w: 908, h: 348, packed: 2244, at: 0.48 },
+  { key: "chicken", name: "Shawarma-spiced chicken", note: "Charred, sliced thin, held in its own juices.", x: 342, y: 1039, w: 914, h: 335, packed: 2238, at: 0.36 },
+  { key: "sauce", name: "Garlic yogurt sauce", note: "Over the top.", x: 364, y: 772, w: 873, h: 266, packed: 2262, at: 0.24 },
+  { key: "herbs", name: "Herbs", note: "To finish.", x: 345, y: 464, w: 901, h: 299, packed: 2248, at: 0.12 },
+  { key: "lid", name: "Airtight lid", note: "Keeps air out and freshness in.", x: 271, y: 101, w: 1048, h: 373, packed: 2128, at: 0 },
 ] as const;
 
 const pct = (n: number, of: number) => `${((n / of) * 100).toFixed(3)}%`;
