@@ -6,6 +6,8 @@ import { IconTile } from "@/components/kit/icon-tile";
 import { AirtightBoxGlyph, CalendarGlyph, FlameGlyph, FridgeGlyph, InsulatedBagGlyph } from "@/components/kit/glyphs";
 import { DishRail } from "@/components/landing/health/dish-rail";
 import { HeroFx } from "@/components/landing/health/hero-fx";
+import { PhotoTrail } from "@/components/landing/health/photo-trail";
+import { PrepLineRow } from "@/components/landing/health/prep-line";
 import { WeekPrice } from "@/components/landing/health/week-price";
 import type { HealthDish } from "@/lib/landing/health-dishes";
 
@@ -247,33 +249,23 @@ const LINE = [
   ["rasta-pasta-cajun-salmon", "Rasta Pasta Cajun Salmon"], ["calabrian-chicken-rigatoni", "Calabrian Chicken Rigatoni"], ["three-cheese-orzo-cajun-shrimp", "3-Cheese Orzo and Shrimp"],
 ] as const;
 
-/** Photo cards in one row that slides past without end. It rests while the pointer is on it.
- *  The second run only fills the loop, so it is hidden from readers. */
+/** The prep line: a row of photo cards that drifts by, and that the visitor can scroll or step through. */
 export function PrepLine() {
-  const run = (hidden: boolean) => (
-    <ul aria-hidden={hidden || undefined}>
-      {LINE.map(([slug, name], i) => (
-        <li key={slug} data-tone={i % 5}>
-          <img src={SHOT(slug)} alt="" width={560} height={747} loading="lazy" decoding="async" />
-          <strong>{name}</strong>
-        </li>
-      ))}
-    </ul>
-  );
   return (
     <section className="hg-fan" aria-labelledby="hg-fan-title">
       <div className="lp-wrap">
         <h2 id="hg-fan-title" className="lp-h2 hg-center">Fresh off the <span className="c-accent">prep line.</span></h2>
       </div>
-      <div className="hg-line"><div className="hg-line__track">{run(false)}{run(true)}</div></div>
+      <PrepLineRow items={LINE.map(([slug, name]) => ({ src: SHOT(slug), name }))} />
     </section>
   );
 }
 
-/** The closing call, on the hero's colour field. */
+/** The closing call, on the hero's colour field. Moving the pointer over it leaves a trail of meal photos. */
 export function Closing() {
   return (
     <section className="hg-closing" aria-labelledby="hg-closing-title">
+      <PhotoTrail photos={LINE.map(([slug]) => SHOT(slug))} />
       <div className="lp-wrap">
         <h2 id="hg-closing-title" className="hg-hero__line">A week of meals, cooked and counted for you.</h2>
         <BuildTiffinLink href={START} className="lp-cta hg-cta--ink">Start a plan<ArrowRight aria-hidden className="size-4" strokeWidth={2.2} /></BuildTiffinLink>

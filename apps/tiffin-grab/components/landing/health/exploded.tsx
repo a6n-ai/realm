@@ -3,7 +3,7 @@ import { MacroBar, type Macros } from "@/components/landing/health/dish-card";
 import type { HealthDish } from "@/lib/landing/health-dishes";
 
 // "What is in the box": a pen drawing of one meal, seen from above and tilted in 3D, that lifts apart layer by layer while
-// the section is pinned, then settles into the real photo. The drawing is for one dish, named here; the page skips the
+// the section is pinned, then closes again. The drawing is for one dish, named here; the page skips the
 // section when that dish is not on the menu.
 export const EXPLODED_DISH = "Chicken Shawarma Bowl";
 
@@ -248,7 +248,6 @@ export function Exploded({ dish }: { dish: HealthDish & { macros: Macros } }) {
                 </div>
               </div>
             </div>
-            {dish.photo ? <img className="hg-boom__photo" src={dish.photo} alt="" width={560} height={747} loading="lazy" decoding="async" /> : null}
           </div>
           {/* Read bottom layer first; shown top layer first, the way the drawing stacks (health.css). The numbers match the markers on it. */}
           <ol className="hg-boom__tags">

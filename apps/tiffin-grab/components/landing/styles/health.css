@@ -212,7 +212,6 @@
 .hg-layer__kcal { font-family: var(--hg-display); font-weight: 800; font-size: 1.75rem; line-height: 1; }
 .hg-layer__kcal small { margin-left: 4px; font-family: var(--font-poppins), sans-serif; font-size: var(--text-caption); font-weight: 600; }
 .hg-layer__split { font-size: var(--text-caption); font-weight: 500; }
-.hg-boom__photo { display: none; }
 .hg-boom__tags { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column-reverse; gap: 10px; }
 .hg-boom__tags li { display: flex; align-items: flex-start; gap: 12px; }
 .hg-boom__tags li > b { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 1.5px solid var(--hg-deep); border-radius: 50%; background: var(--hg-accent-fill); color: var(--hg-deep); font-family: var(--hg-display); font-weight: 800; font-size: 0.9rem; line-height: 1; }
@@ -227,9 +226,12 @@
 /* The prep line: one row of photo cards sliding past on a lime ground, each tipped a little the other way from its neighbour. */
 .hg-fan { overflow: clip; padding-block: clamp(56px, 7vw, 104px); background: var(--hg-field); }
 [data-site="healthgrab"] .hg-fan .lp-h2 { color: var(--hg-ink); }
-.hg-line { margin-top: clamp(36px, 5vw, 64px); padding-block: 14px; }
-.hg-line__track { display: flex; width: max-content; }
-.hg-line ul { list-style: none; margin: 0; padding: 0; display: flex; }
+.hg-line { margin-top: clamp(36px, 5vw, 64px); display: flex; flex-direction: column; gap: 20px; }
+/* A real scroller, so a swipe, a trackpad or the arrows move it too. */
+.hg-line__track { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding-block: 14px 22px; }
+.hg-line__track::-webkit-scrollbar { display: none; }
+.hg-line__track:focus-visible { outline: 2px solid var(--hg-ink); outline-offset: -4px; }
+.hg-line ul { list-style: none; margin: 0; padding: 0; display: flex; width: max-content; }
 .hg-line li { flex: none; width: clamp(180px, 20vw, 290px); margin-right: clamp(14px, 1.8vw, 26px); display: flex; flex-direction: column; padding: clamp(6px, 0.8vw, 12px); border: 1.5px solid var(--hg-ink); border-radius: clamp(14px, 1.8vw, 24px); background: var(--tone); color: var(--hg-ink); box-shadow: 0 5px 0 var(--hg-ink); rotate: -1.6deg; }
 .hg-line li:nth-child(even) { rotate: 1.6deg; translate: 0 10px; }
 .hg-line img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; border-radius: clamp(9px, 1.1vw, 15px); }
@@ -256,6 +258,10 @@
 /* The closing call: the page runs from white into bright lime under the pen marks, one large line, and a ringed button. */
 .hg-closing { padding-block: clamp(140px, 17vw, 260px) clamp(84px, 11vw, 170px); background: var(--hg-marks), linear-gradient(to bottom, #fff, var(--hg-field) clamp(120px, 15vw, 240px)); color: var(--hg-ink); text-align: center; }
 .hg-closing .lp-cta { min-height: 60px; padding-inline: 34px; font-size: var(--text-body); outline: 1.5px solid var(--hg-ink); outline-offset: 5px; }
+.hg-closing { position: relative; isolation: isolate; overflow: clip; }
+/* The pointer's photo trail (photo-trail.tsx): cards wait unseen and are animated where the pointer passes, under the words. */
+.hg-trail { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.hg-trail img { position: absolute; width: clamp(120px, 13vw, 200px); height: auto; aspect-ratio: 3 / 4; object-fit: cover; border: 1.5px solid var(--hg-ink); border-radius: 18px; box-shadow: 0 5px 0 var(--hg-ink); opacity: 0; }
 .hg-closing > .lp-wrap { display: flex; flex-direction: column; align-items: center; gap: 32px; }
 .hg-closing .hg-hero__line { max-width: 12em; font-size: clamp(2.5rem, 0.8rem + 6.2vw, 6.5rem); }
 
@@ -271,14 +277,12 @@
   .hg-hero .hg-doodle path { animation: hg-draw 1100ms var(--hg-ease) both 800ms; }
   .hg-ribbon__track { animation: hg-marquee 36s linear infinite; }
   .hg-ribbon--b .hg-ribbon__track { animation-direction: reverse; }
-  .hg-line__track { animation: hg-marquee 70s linear infinite; }
   .hg-roll { display: inline-block; animation: hg-roll 340ms var(--hg-ease) both; }
   ::view-transition-group(.hg-dish) { animation-duration: 560ms; animation-timing-function: var(--hg-ease); }
   @media (hover: hover) and (pointer: fine) {
     .hg-dish__block img, .hg-steps__photo img { transition: scale 600ms var(--hg-ease), rotate 600ms var(--hg-ease); }
     .hg-dish:hover .hg-dish__block img { scale: 1.07; rotate: 6deg; }
     .hg-steps li:hover .hg-steps__photo img { scale: 1.06; }
-    .hg-line:hover .hg-line__track { animation-play-state: paused; }
     .hg-line li { transition: rotate 420ms var(--hg-spring), translate 420ms var(--hg-spring); }
     .hg-line li:hover { rotate: 0deg; translate: 0 -8px; }
     .hg-tiles .icon-glass { transition: translate 420ms var(--hg-spring), rotate 420ms var(--hg-spring); }
@@ -298,8 +302,6 @@
     .hg-dish .hg-bar span { animation: hg-grow linear both; animation-timeline: view(inline); animation-range: entry 0% entry 100%; }
     .hg-boom { height: 320vh; animation: hg-boom linear both; animation-timeline: --hg-boom-scroll; animation-range: contain 0% contain 100%; }
     .hg-boom__pin { position: sticky; top: 0; display: grid; align-items: center; height: 100dvh; padding-block: 88px 24px; }
-    .hg-boom__photo { display: block; position: absolute; width: min(300px, 58vw); height: auto; aspect-ratio: 3 / 4; object-fit: cover; border: 1.5px solid var(--hg-ink); border-radius: 28px; box-shadow: 0 6px 0 var(--hg-ink); animation: hg-boom-photo linear both; animation-timeline: --hg-boom-scroll; animation-range: contain 0% contain 100%; }
-    .hg-boom__scene { animation: hg-boom-fade linear both; animation-timeline: --hg-boom-scroll; animation-range: contain 0% contain 100%; }
     .hg-boom__tags li { animation: hg-lit linear both; animation-timeline: --hg-boom-scroll; animation-range: contain calc(8% + var(--i) * 6%) contain calc(13% + var(--i) * 6%); }
   }
   @keyframes hg-rise { from { opacity: 0; translate: 0 105%; } }
@@ -318,9 +320,7 @@
   @keyframes hg-grow { from { scale: 0 1; } }
   @keyframes hg-lit { from { opacity: 0.22; } }
   @keyframes hg-day { from { background: #fff; color: color-mix(in oklch, var(--hg-ink) 40%, transparent); } }
-  @keyframes hg-boom { 0% { --hg-boom: 0; --hg-tilt: 1; } 50%, 70% { --hg-boom: 1; --hg-tilt: 1; } 86%, 100% { --hg-boom: 0; --hg-tilt: 0; } }
-  @keyframes hg-boom-fade { 0%, 84% { opacity: 1; } 94%, 100% { opacity: 0; } }
-  @keyframes hg-boom-photo { 0%, 84% { opacity: 0; scale: 0.86; rotate: -6deg; } 96%, 100% { opacity: 1; scale: 1; rotate: -3deg; } }
+  @keyframes hg-boom { 0% { --hg-boom: 0; } 50%, 76% { --hg-boom: 1; } 100% { --hg-boom: 0; } }
 }
 
 /* The shared close band is saffron with warm ink; Health reads it in its dark block colour with the accent fill. */
