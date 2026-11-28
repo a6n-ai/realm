@@ -11,11 +11,29 @@ export const planType = pgEnum("plan_type", PLAN_TYPES);
 // are sides. A side can follow another category on the day's menu (menu_side_defaults).
 export const mealItemRole = pgEnum("meal_item_role", MEAL_ITEM_ROLES);
 
+// Staff-editable food categories. Rows refer to one by `key` (soft ref, no DB FK), like dishes.category.
+// `template` is the built-in kind whose behaviour it borrows: week start day, site, theme.
+export const foodCategories = pgTable("food_categories", {
+  ...updatableColumns("fct"),
+  key: text("key").notNull().unique(),
+  name: text("name").notNull(),
+  description: text("description"),
+  image: jsonb("image").$type<FileDetail>(),
+  template: planType("template").notNull(),
+  sortOrder: integer("sort_order").notNull().default(0),
+  active: boolean("active").notNull().default(true),
+  // Client-scoping — see dishes.organizationId for the pattern.
+  organizationId: text("organization_id").references(() => organization.id),
+});
+
 export const plans = pgTable("plans", {
   ...updatableColumns("pln"),
   key: text("key").notNull().unique(),
   name: text("name").notNull(),
   description: text("description"),
+  // Soft ref to food_categories.key. Written by planService, never typed in.
+  foodCategory: text("food_category").notNull().default("tiffin"),
+  // The category's template, copied by planService on every write.
   planType: planType("plan_type").notNull().default("tiffin"),
   allowedStartDays: text("allowed_start_days").array().notNull().default([...MON_FRI]),
   // Display only. A dish shows the tags of the plans it is attached to, which is
@@ -39,7 +57,7 @@ export const dishes = pgTable("dishes", {
   name: text("name").notNull(),
   description: text("description"),
   image: jsonb("image").$type<FileDetail>(),
-  // Soft ref to dish_categories.key (no DB FK — key is unique only per (planType, key)).
+  // Soft ref to dish_categories.key (no DB FK — dish category keys are globally unique).
   // Nullable for back-compat: a null-category dish may be placed in any slot.
   category: text("category"),
   planId: bigint("plan_id", { mode: "bigint" }).notNull().references(() => plans.id),
@@ -157,8 +175,8 @@ export const deliveryFrequencies = pgTable("delivery_frequencies", {
   // The frequency's delivery days, DayOfWeek strings ("mon".."sun"). The admin form requires at least one;
   // lib/deliveries/schedule/delivery-days.ts keeps a fallback for "5_day"/"mwf" only so very old rows still read.
   weekdays: text("weekdays").array(),
-  // Category this option belongs to. null = Indian ("tiffin"); see deliveryOptionFits.
-  planType: planType("plan_type"),
+  // Soft ref to food_categories.key; see deliveryOptionFits.
+  foodCategory: text("food_category").notNull().default("tiffin"),
   active: boolean("active").notNull().default(true),
   // Client-scoping — see dishes.organizationId for the pattern.
   organizationId: text("organization_id").references(() => organization.id),

@@ -2,7 +2,7 @@ import { WEEK_DAYS } from "./enums";
 import { updatableColumns } from "@foundry/database";
 import { sql } from "drizzle-orm";
 import { bigint, boolean, check, date, index, integer, jsonb, numeric, pgEnum, pgTable, text, uniqueIndex } from "drizzle-orm/pg-core";
-import { dishes, mealItemRole, mealSizes, planType, plans } from "./catalog";
+import { dishes, mealItemRole, mealSizes, plans } from "./catalog";
 import { orders } from "./orders";
 import { organization } from "./organizations";
 
@@ -136,7 +136,7 @@ export const menuWeekStatus = pgEnum("menu_week_status", ["draft", "ready", "rel
 export const dayOfWeek = pgEnum("day_of_week", WEEK_DAYS);
 
 /**
- * One menu week per (week_start, plan_type). Within a category, membership (dishPlans, categoryPlans)
+ * One menu week per (week_start, food_category). Within a category, membership (dishPlans, categoryPlans)
  * alone decides what each subscriber is offered.
  */
 export const menuWeeks = pgTable(
@@ -144,14 +144,14 @@ export const menuWeeks = pgTable(
   {
     ...updatableColumns("mnw"),
     weekStart: date("week_start").notNull(),
-    planType: planType("plan_type").notNull().default("tiffin"),
+    foodCategory: text("food_category").notNull().default("tiffin"),
     status: menuWeekStatus("status").notNull().default("draft"),
     orderCutoff: bigint("order_cutoff", { mode: "number" }).notNull(),
     releasedAt: bigint("released_at", { mode: "number" }),
     // Client-scoping — see orders.organizationId for the pattern. Nullable during backfill.
     organizationId: text("organization_id").references(() => organization.id),
   },
-  (t) => [uniqueIndex("menu_weeks_week_plan_type_unique").on(t.weekStart, t.planType)],
+  (t) => [uniqueIndex("menu_weeks_week_food_category_unique").on(t.weekStart, t.foodCategory)],
 );
 
 export const menuItems = pgTable(

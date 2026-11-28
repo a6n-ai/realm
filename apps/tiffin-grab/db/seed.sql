@@ -67,18 +67,27 @@ FROM (VALUES ('lss_web_direct', 'website', 'direct', 'Direct'),
               'Instagram Reels')) AS v(public_id, source_key, key, label)
 WHERE NOT EXISTS (SELECT 1 FROM lead_subsources s WHERE s.key = v.key);
 
+-- ============ FOOD CATEGORIES ============
+-- Keys equal the plan_type template values; plans.food_category points at them by key.
+INSERT INTO food_categories (public_id, created_at, updated_at, key, name, template, sort_order)
+VALUES ('fct_tiffin', (EXTRACT(EPOCH FROM NOW()) * 1000)::BIGINT, (EXTRACT(EPOCH FROM NOW()) * 1000)::BIGINT,
+        'tiffin', 'Indian', 'tiffin', 0),
+       ('fct_healthy', (EXTRACT(EPOCH FROM NOW()) * 1000)::BIGINT, (EXTRACT(EPOCH FROM NOW()) * 1000)::BIGINT,
+        'healthy', 'Health', 'healthy', 1)
+ON CONFLICT (key) DO NOTHING;
+
 -- ============ PLANS ============
 -- Healthy plan dropped for now (pre-launch, veg/non-veg only). plans.restricted
 -- dropped too: diet-direction eligibility now comes from dishes.plan_id directly
 -- (a dish belongs to exactly one plan), not a per-plan restriction flag.
 INSERT INTO plans (public_id, created_at, updated_at, key, name, description, plan_type,
-                   allowed_start_days)
+                   food_category, allowed_start_days)
 VALUES ('pln_veg', (EXTRACT(EPOCH FROM NOW()) * 1000)::BIGINT, (EXTRACT(EPOCH FROM NOW()) * 1000)::BIGINT, 'veg',
         'Pure Vegetarian Plan', 'Seasonal vegetables, paneer, daal, rotis, raitas.', 'tiffin',
-        ARRAY ['mon','tue','wed','thu','fri']),
+        'tiffin', ARRAY ['mon','tue','wed','thu','fri']),
        ('pln_halal_nonveg', (EXTRACT(EPOCH FROM NOW()) * 1000)::BIGINT, (EXTRACT(EPOCH FROM NOW()) * 1000)::BIGINT,
         'non-veg', 'Non-Veg Plan', 'Poultry, mutton, egg masalas, daals, chapatis.', 'tiffin',
-        ARRAY ['mon','tue','wed','thu','fri'])
+        'tiffin', ARRAY ['mon','tue','wed','thu','fri'])
 ON CONFLICT (key) DO NOTHING;
 
 -- ============ MEAL SIZES ============ (17 sizes, read verbatim off the tiffingrab.ca pricing

@@ -505,6 +505,13 @@
       "when": 1795860881498,
       "tag": "0071_gigantic_masked_marvel",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1795862868367,
+      "tag": "0072_fat_ezekiel_stane",
+      "breakpoints": true
     }
   ]
 }
