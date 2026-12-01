@@ -93,8 +93,6 @@ jobs:
       # component file/export naming, schema barrels.
       - run: pnpm konsistent
       - run: pnpm turbo typecheck --filter=tiffin-grab --filter=xplorers --filter=a6n
-      # The live-DB vitest project needs Postgres + Redis, so CI runs only the pure
-      # projects (job below); the db project runs locally before a push.
 
   app-unit-tests:
     name: tiffin-grab unit tests (${{ matrix.shard }}/3)
@@ -112,8 +110,33 @@ jobs:
           node-version: "22"
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # `unit` + `unit-mocked` never reach Postgres or Redis (vitest.config sorts files by what they import).
+      # `unit` + `unit-mocked` never reach Postgres (vitest.config sorts files by what they import).
       - run: pnpm --filter tiffin-grab exec vitest run --project unit --project unit-mocked --shard=${{ matrix.shard }}/3
+
+  app-db-tests:
+    name: tiffin-grab db tests
+    needs: [relay, foundry]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env: { POSTGRES_USER: ci, POSTGRES_PASSWORD: ci, POSTGRES_DB: tiffin_ci }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ci -d tiffin_ci" --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://ci:ci@localhost:5432/tiffin_ci
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter tiffin-grab test:db:setup
+      - run: pnpm --filter tiffin-grab test:db
 
   # a6n is TanStack Start on Workers with D1. Its tests run in the Workers pool on Miniflare D1;
   # `vite build` catches server code leaking into the client bundle. `node scripts/*.ts` needs
