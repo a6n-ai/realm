@@ -25,6 +25,7 @@
     "test:e2e:customer": "playwright test -c e2e/playwright.config.ts --project=customer",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "test:db:setup": "tsx scripts/setup-test-db.ts",
     "audit:skeletons": "playwright test skeleton-audit/capture.ts"
   },
   "dependencies": {
