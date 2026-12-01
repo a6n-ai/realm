@@ -81,7 +81,7 @@ export function PlanHeader({ name, sub, counts, renew, color, actions, plans, re
         )}
         {/* Every button lives in the footer, so plans differ only by how many there are. */}
         {(renewSoon || actions) && (
-          <div className="mt-3 flex flex-wrap gap-2 pt-1 [&>*]:min-w-0 [&>*]:flex-1 lg:justify-end lg:[&>*]:flex-none" data-testid="plan-actions">
+          <div className="mt-3 flex flex-wrap gap-2 pt-1 [&>*]:flex-auto lg:justify-end lg:[&>*]:flex-none" data-testid="plan-actions">
             {renewSoon && <Link href="/me/renew" className={buttonClass({ variant: "primary", className: "whitespace-nowrap" })}>Renew plan</Link>}
             {actions}
           </div>

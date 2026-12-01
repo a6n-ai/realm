@@ -68,7 +68,7 @@ export function TripActions({ model, layout, onAction, onGoTo, hide = [], onPaus
       size={bar ? "lg" : "md"}
       aria-label={ACTION_LABEL[k]}
       aria-disabled={!a.ok || undefined}
-      className={cn(bar ? "min-w-0 flex-1 px-1" : "shrink-0 px-5", off(a.ok))}
+      className={cn(bar ? "flex-1" : "shrink-0 px-5", off(a.ok))}
       onClick={() => fire(k, a)}
     >
       {label}
@@ -83,15 +83,15 @@ export function TripActions({ model, layout, onAction, onGoTo, hide = [], onPaus
   return (
     <div className={cn(FONT, bar ? "min-w-0 flex-1 space-y-2" : "space-y-3")}>
       {reason && <div role="status"><Reason>{reason}</Reason></div>}
-      <div className={cn("flex gap-2", !bar && !cardRow && "flex-col")}>
-        {!primary && model.goTo && <Button variant={main} size="lg" className={cn("min-w-0 whitespace-nowrap px-3", bar ? "flex-[2]" : cardRow ? "flex-1" : "w-full")} onClick={() => onGoTo(model.goTo!)}>Go to {humanDate(model.goTo)}</Button>}
+      <div className={cn("flex gap-2", bar && "flex-wrap", !bar && !cardRow && "flex-col")}>
+        {!primary && model.goTo && <Button variant={main} size="lg" className={cn("whitespace-nowrap", bar ? "flex-[2]" : cardRow ? "flex-1" : "w-full")} onClick={() => onGoTo(model.goTo!)}>Go to {humanDate(model.goTo)}</Button>}
         {primary && (
           <Button
             variant={bar && !primary.av.ok ? "glass" : main}
             size="lg"
             aria-label={ACTION_LABEL[primary.key]}
             aria-disabled={!primary.av.ok || undefined}
-            className={cn("min-w-0 whitespace-nowrap px-3", bar ? "flex-[2]" : cardRow ? "flex-1" : "w-full", off(primary.av.ok))}
+            className={cn("whitespace-nowrap", bar ? "flex-[2]" : cardRow ? "flex-1" : "w-full", off(primary.av.ok))}
             onClick={() => fire(primary.key, primary.av)}
           >
             {ACTION_SHORT[primary.key]}
@@ -100,7 +100,7 @@ export function TripActions({ model, layout, onAction, onGoTo, hide = [], onPaus
         <div className={bar || cardRow ? "contents" : "flex gap-2"}>
           {secondary.map((r) => btn(r.key, r.av, ACTION_SHORT[r.key]))}
           {model.pause && onPause && (
-            <Button variant={rest} size={bar ? "lg" : "md"} aria-label={PAUSE_DAY_LABEL} pending={pausing} className={bar ? "min-w-0 flex-1 whitespace-nowrap px-1" : "shrink-0 px-5"} onClick={onPause}>Pause</Button>
+            <Button variant={rest} size={bar ? "lg" : "md"} aria-label={PAUSE_DAY_LABEL} pending={pausing} className={bar ? "flex-1 whitespace-nowrap" : "shrink-0 px-5"} onClick={onPause}>Pause</Button>
           )}
           {more}
         </div>

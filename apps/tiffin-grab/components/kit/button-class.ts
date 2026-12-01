@@ -25,7 +25,8 @@ export function buttonClass({ variant = "outline", size = "md", blocked, classNa
   return cn(
     FONT,
     FOCUS,
-    "inline-flex select-none items-center justify-center gap-2 border-[1.5px] font-semibold [touch-action:manipulation] [-webkit-tap-highlight-color:transparent] transition-[transform,background-color,opacity] duration-150 active:scale-[.97] motion-reduce:transition-none motion-reduce:active:scale-100",
+    // min-w-fit: a flex row may stretch a button but never squeeze it under its label, so text can't spill out; a row that is too tight wraps (flex-wrap) instead.
+    "inline-flex min-w-fit select-none items-center justify-center gap-2 border-[1.5px] font-semibold [touch-action:manipulation] [-webkit-tap-highlight-color:transparent] transition-[transform,background-color,opacity] duration-150 active:scale-[.97] motion-reduce:transition-none motion-reduce:active:scale-100",
     SPRING,
     // Every customer button is a capsule, the same shape as the tab bar.
     "rounded-full",

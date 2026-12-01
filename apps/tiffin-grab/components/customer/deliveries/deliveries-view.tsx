@@ -307,7 +307,7 @@ export function DeliveriesView({ plan, subs, waitingRenewal = false, windows, tr
       {trip && model && (model.rows.length > 0 || model.goTo || model.resume.day) && (
         <div className={`${FONT} fixed left-3 right-[calc(1.25rem+58px)] bottom-[calc(var(--tabbar-h,4rem)+max(0.75rem,env(safe-area-inset-bottom))+0.5rem)] z-30 transition-[bottom] duration-300 ease-soft motion-reduce:transition-none flex h-[58px] items-center gap-2 lg:hidden`}>
           {model.resume.day && (
-            <Button variant="primary" size="lg" className="min-w-0 flex-1 whitespace-nowrap px-2" aria-label={RESUME_DAY_LABEL} pending={releasing} onClick={() => resume([trip.date])}>Resume</Button>
+            <Button variant="primary" size="lg" className="flex-1 whitespace-nowrap" aria-label={RESUME_DAY_LABEL} pending={releasing} onClick={() => resume([trip.date])}>Resume</Button>
           )}
           <TripActions model={model} layout="bar" onAction={setActive} onGoTo={goTo} hide={addressRow?.av.ok ? ["address"] : []} onPause={() => pauseDay(trip.date)} pausing={releasing} />
         </div>
