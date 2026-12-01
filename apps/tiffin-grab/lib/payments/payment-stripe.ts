@@ -567,18 +567,48 @@ export type SavedCardResult = { kind: "succeeded" | "processing" | "requires_act
 
 const UNSETTLED = "Charged in Stripe but not yet settled in the system; check the order before retrying.";
 
+/** The card and amount staff saw and approved in the confirm dialog. */
+export type ConfirmedCharge = { paymentMethodId: string; amountCents: number };
+
+export type SavedCardPreview = {
+  customerName: string;
+  orderRef: string;
+  amountCents: number;
+  card: { paymentMethodId: string; brand: string | null; last4: string | null } | null;
+};
+
+/** What a staff charge would take, and from which card. No writes. Callers MUST check the finance permission first. */
+export async function previewSavedCardCharge(paymentPublicId: string): Promise<SavedCardPreview> {
+  const { pay, order, user } = await loadOwned(paymentPublicId, null);
+  const rt = await stripeRuntime();
+  if (!rt) throw new ValidationError("Stripe is not connected");
+  const customerId = await customerStore.get(user.publicId);
+  let card: Awaited<ReturnType<typeof defaultCard>> = null;
+  try {
+    card = customerId ? await defaultCard(rt.stripe, customerId) : null;
+  } catch (e) {
+    if (!isMissingCustomer(e)) throw e;
+  }
+  return {
+    customerName: user.name ?? "",
+    orderRef: order.deploymentId,
+    amountCents: toCents(pay.amount),
+    card: card && { paymentMethodId: card.paymentMethodId, brand: card.brand, last4: card.last4 },
+  };
+}
+
 /** Staff charge shares the customer's lock: a customer checking out at the same time must not end up charged twice. */
-export async function chargeSavedCardForPayment(paymentPublicId: string, actorPublicId: string): Promise<SavedCardResult> {
+export async function chargeSavedCardForPayment(paymentPublicId: string, actorPublicId: string, confirmed: ConfirmedCharge): Promise<SavedCardResult> {
   const { user } = await loadOwned(paymentPublicId, null);
   try {
-    return await withCustomerPayLock(user.publicId, () => chargeSavedCardLocked(paymentPublicId, actorPublicId));
+    return await withCustomerPayLock(user.publicId, () => chargeSavedCardLocked(paymentPublicId, actorPublicId, confirmed));
   } catch (e) {
     if (e instanceof ValidationError && e.message === PAY_IN_PROGRESS) return { kind: "processing", message: "The customer is paying right now." };
     throw e;
   }
 }
 
-async function chargeSavedCardLocked(paymentPublicId: string, actorPublicId: string): Promise<SavedCardResult> {
+async function chargeSavedCardLocked(paymentPublicId: string, actorPublicId: string, confirmed: ConfirmedCharge): Promise<SavedCardResult> {
   await loadOwned(paymentPublicId, null);
   return withChargeLock<SavedCardResult>(paymentPublicId, { kind: "processing", message: "A charge for this payment is already in progress." }, async () => {
     const { pay, order, user } = await loadOwned(paymentPublicId, null);
@@ -600,6 +630,10 @@ async function chargeSavedCardLocked(paymentPublicId: string, actorPublicId: str
     if (!customerId || !card) return { kind: "no_card" };
 
     const baseCents = toCents(pay.amount);
+    // Thrown, not "failed": a failed result emails the customer a pay link.
+    if (card.paymentMethodId !== confirmed.paymentMethodId || baseCents !== confirmed.amountCents) {
+      throw new ValidationError("The card or amount changed. Review it and confirm again.");
+    }
     // No surcharge: the customer cannot see or decline the fee before a staff charge runs.
     const { calcId, extraCents } = await priceCharge(pay, order, 0, rt.cfg.tax.surchargeTaxable);
     await db.update(payments).set({ surchargeAmount: fromCents(extraCents), cardBrand: card.brand, cardLast4: card.last4 }).where(eq(payments.id, pay.id));

@@ -10,7 +10,7 @@ import { requirePermission } from "@/lib/auth/guards";
 import { setOrderLookOut } from "@/lib/orders/look-out";
 import { ordersService } from "@/lib/orders/orders.service";
 import { currentUserId } from "@/lib/services/session-service";
-import { addOrderAddons, cancelAddonPayment, quoteOrderAddons, regenerateAddonPayment, type AddonQuote, type AddonSelection } from "@/lib/orders/order-addons.service";
+import { addOrderAddons, addonLinkShare, cancelAddonPayment, quoteOrderAddons, regenerateAddonPayment, type AddonLinkShare, type AddonQuote, type AddonSelection } from "@/lib/orders/order-addons.service";
 import { uploadPaymentProof } from "@/lib/payments/payment-proof";
 import { cancelOrderAndOpenPayments } from "@/lib/orders/unpaid-checkouts";
 import { adminSetDeliveryStatus, grantComplimentaryTiffin, isAdminDeliveryStatus, redeliverTrip } from "@/lib/deliveries/deliveries.service";
@@ -74,7 +74,7 @@ export async function quoteOrderAddonsAction(
 }
 
 // FormData: selections (JSON), method, expected_amount_due (the quote on screen), reference (optional), proof + proof_thumb (images).
-export async function addOrderAddonsAction(orderId: string, form: FormData): Promise<ActionResult> {
+export async function addOrderAddonsAction(orderId: string, form: FormData): Promise<ActionResult<{ link: AddonLinkShare | null }>> {
   return orderAction({ guard: { order: ["write"] }, order: orderId, orderPage: orderId, reach: { payments: true } }, async () => {
     const selections = parseAddonSelections(form.get("selections"));
     const method = form.get("method");
@@ -91,11 +91,12 @@ export async function addOrderAddonsAction(orderId: string, form: FormData): Pro
     // The first argument only names the storage folder; the payment row does not exist yet.
     const proof = await uploadPaymentProof(orderId, form.get("proof"), form.get("proof_thumb"));
     const ref = form.get("reference");
-    await addOrderAddons(
+    const { paymentPublicId } = await addOrderAddons(
       orderId,
       { selections, methodId, expectedAmountDue, proof, reference: typeof ref === "string" ? ref : null },
       actorId,
     );
+    return { link: paymentPublicId ? await addonLinkShare(paymentPublicId) : null };
   });
 }
 

@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import { inStatuses, PAID, PENDING, UNPAID } from "@/lib/payments/status";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { CheckIcon, CopyIcon, CreditCardIcon, ExternalLinkIcon, MailIcon, RefreshCwIcon, Undo2Icon } from "lucide-react";
+import { CheckIcon, CopyIcon, CreditCardIcon, ExternalLinkIcon, MailIcon, MessageCircleIcon, RefreshCwIcon, Undo2Icon } from "lucide-react";
 import { toast } from "@foundry/ui/toast";
 import { formatMoney } from "@foundry/commons";
 import { Button } from "@foundry/ui/button";
@@ -21,10 +21,12 @@ import type { ClaimPaymentContext } from "@/lib/payments/verification";
 import type { OrderPricingSnapshot } from "@/lib/pricing/types";
 import { formatEpoch } from "@/lib/format/datetime";
 import { ResponsiveDialog } from "@/components/ds";
+import { DialogActions } from "@/components/ds/dialog-actions";
 import { cancelAddonLinkAction, regenerateAddonLinkAction } from "./actions";
 import { rejectPaymentAction, sendPaymentReminderAction, verifyPaymentAction } from "@/app/(dashboard)/dashboard/payments/actions";
 import { ReferenceEditor } from "./reference-editor";
-import { chargeSavedCardAction, checkStatusAction, refundAction } from "../../payments/stripe/actions";
+import { chargeSavedCardAction, checkStatusAction, previewSavedCardAction, refundAction } from "../../payments/stripe/actions";
+import type { SavedCardPreview } from "@/lib/payments/payment-stripe";
 import { useCopy } from "@/lib/hooks/use-copy";
 
 function statusLabel(status: OrderPaymentDetail["status"]): string {
@@ -161,6 +163,7 @@ function PaymentRow({
   deploymentId,
   payment,
   payLink,
+  message,
   now,
   currency,
   timezone,
@@ -170,6 +173,8 @@ function PaymentRow({
   canCharge,
   canCheck,
 }: {
+  /** Open add-on links only: the WhatsApp text, built server-side. */
+  message: string | undefined;
   orderId: string;
   deploymentId: string;
   taxLines: { name: string; ratePct: number; amount: number }[];
@@ -194,6 +199,8 @@ function PaymentRow({
   const [refundAmount, setRefundAmount] = useState("");
   const [refundReason, setRefundReason] = useState("");
   const [showCancel, setShowCancel] = useState(false);
+  const [charge, setCharge] = useState<SavedCardPreview | null>(null);
+  const { copied: copiedMessage, copy: copyMessage } = useCopy(2000);
   const isCard = payment.method === "stripe";
   const isAddon = payment.addonRequest != null;
   // expiresAt 0 is a link staff cancelled or replaced: it is void and can never be paid.
@@ -281,13 +288,30 @@ function PaymentRow({
     });
   }
 
-  function chargeCard() {
+  // A charge always starts here: the confirm dialog opens on what the server says it would take.
+  function reviewCharge() {
     start(async () => {
-      const res = await chargeSavedCardAction(payment.publicId);
+      const res = await previewSavedCardAction(payment.publicId);
+      if ("error" in res) return void toast.error(res.error);
+      setCharge(res);
+    });
+  }
+
+  function chargeCard() {
+    if (!charge?.card) return;
+    const confirmed = { paymentMethodId: charge.card.paymentMethodId, amountCents: charge.amountCents };
+    start(async () => {
+      const res = await chargeSavedCardAction(payment.publicId, confirmed);
+      setCharge(null);
       if ("error" in res) return void toast.error(res.error);
       (res.kind === "succeeded" ? toast.success : toast)(res.message || res.kind);
       router.refresh();
     });
+  }
+
+  async function copyWhatsApp() {
+    if (message && (await copyMessage(message))) toast.success("Message copied. Paste it in WhatsApp");
+    else toast.error("Could not copy the message");
   }
 
   function refund() {
@@ -354,7 +378,8 @@ function PaymentRow({
           )}
           {isVoid && payment.note && <p className="text-muted-foreground text-sm">{payment.note}</p>}
         </div>
-        <div className="flex flex-wrap gap-2">
+        {/* Several actions share each line equally; a lone one keeps its own size, on the right. */}
+        <div className="flex w-full flex-wrap justify-end gap-2 empty:hidden [&>*:only-child]:grow-0 [&>*:only-child]:basis-36 *:min-w-0 *:flex-1 *:basis-28 max-sm:*:!px-1 max-sm:[&_svg]:hidden">
           {canShareLink && (
             <>
               <Button size="sm" variant="outline" onClick={copyPayLink}>
@@ -365,11 +390,17 @@ function PaymentRow({
                 )}
                 {copied ? "Copied" : isCard ? "Copy link" : "Copy pay link"}
               </Button>
-              <Button size="sm" variant="ghost" render={<a href={payLink ?? activateUrl(deploymentId)} target="_blank" rel="noopener noreferrer" />}>
+              <Button size="sm" variant="outline" render={<a href={payLink ?? activateUrl(deploymentId)} target="_blank" rel="noopener noreferrer" />}>
                   <ExternalLinkIcon data-icon="inline-start" />
                   Open
                 </Button>
             </>
+          )}
+          {message && openLink && (
+            <Button size="sm" variant="outline" onClick={() => void copyWhatsApp()}>
+              {copiedMessage ? <CheckIcon data-icon="inline-start" /> : <MessageCircleIcon data-icon="inline-start" />}
+              {copiedMessage ? "Copied" : "Copy WhatsApp"}
+            </Button>
           )}
           {isCard && canCheck && payment.providerRef && !inStatuses(PAID, payment.status) && payment.status !== "refunded" && (
             <Button size="sm" variant="outline" disabled={pending} onClick={checkStatus}>
@@ -378,7 +409,7 @@ function PaymentRow({
             </Button>
           )}
           {isCard && unpaid && canCharge && (
-            <Button size="sm" variant="outline" disabled={pending} onClick={chargeCard}>
+            <Button size="sm" variant="outline" disabled={pending} onClick={reviewCharge}>
               <CreditCardIcon data-icon="inline-start" />
               Charge saved card
             </Button>
@@ -480,6 +511,44 @@ function PaymentRow({
       )}
 
       <ResponsiveDialog
+        open={charge != null}
+        onOpenChange={(o) => {
+          if (!o && !pending) setCharge(null);
+        }}
+        title="Charge saved card?"
+        description={
+          charge?.card
+            ? "This takes money from the customer's card now. Confirm the customer agreed to it."
+            : "This customer has no saved card. Send the payment link instead."
+        }
+        footer={
+          <DialogActions>
+            <Button type="button" variant="outline" disabled={pending} onClick={() => setCharge(null)}>
+              {charge?.card ? "Don't charge" : "Close"}
+            </Button>
+            {charge?.card && (
+              <Button type="button" disabled={pending} onClick={chargeCard}>
+                {pending ? "Charging…" : `Charge ${formatMoney(charge.amountCents / 100, currency)}`}
+              </Button>
+            )}
+          </DialogActions>
+        }
+      >
+        {charge?.card && (
+          <div className="grid gap-3">
+            <div className="grid gap-1">
+              <MetaRow label="Customer">{charge.customerName}</MetaRow>
+              <MetaRow label="Order">{charge.orderRef}</MetaRow>
+              <MetaRow label="Card">{`${cardBrandLabel(charge.card.brand)} ••${charge.card.last4 ?? ""}`}</MetaRow>
+              {/* A plan payment's note can be an old rejection reason. */}
+              {isAddon && payment.note && <MetaRow label="For">{payment.note}</MetaRow>}
+              <MetaRow label="Amount">{formatMoney(charge.amountCents / 100, currency)}</MetaRow>
+            </div>
+            <p className="text-muted-foreground text-xs">If the card is declined or needs approval, the payment link is emailed to the customer.</p>
+          </div>
+        )}
+      </ResponsiveDialog>
+      <ResponsiveDialog
         open={showCancel}
         onOpenChange={(o) => {
           if (!pending) setShowCancel(o);
@@ -487,14 +556,14 @@ function PaymentRow({
         title="Cancel this payment link?"
         description="The customer will no longer be able to pay it. Nothing is added to the plan."
         footer={
-          <div className="flex justify-end gap-2">
+          <DialogActions>
             <Button type="button" variant="outline" disabled={pending} onClick={() => setShowCancel(false)}>
               Keep link
             </Button>
             <Button type="button" variant="destructive" disabled={pending} onClick={cancelLink}>
               {pending ? "Cancelling…" : "Cancel link"}
             </Button>
-          </div>
+          </DialogActions>
         }
       >
         <p className="text-muted-foreground text-sm">{formatMoney(Number(payment.amount), currency)} for add-ons.</p>
@@ -547,6 +616,7 @@ export function PaymentsPanel({
   pricingSnapshot,
   payments,
   payLinks = {},
+  payMessages = {},
   now,
   claimContexts = {},
   canRefund = false,
@@ -563,6 +633,8 @@ export function PaymentsPanel({
   payments: OrderPaymentDetail[];
   /** paymentPublicId → customer pay page, for card payments. */
   payLinks?: Record<string, string>;
+  /** paymentPublicId → WhatsApp text, for open add-on links. */
+  payMessages?: Record<string, string>;
   /** Server time, so expiry reads the same on first paint (no clock in the client). */
   now: number;
   /** paymentPublicId → claim form context for staff-on-behalf uploads. */
@@ -606,6 +678,7 @@ export function PaymentsPanel({
             deploymentId={deploymentId}
             payment={p}
             payLink={payLinks[p.publicId]}
+            message={payMessages[p.publicId]}
             now={now}
             currency={currency}
             timezone={timezone}

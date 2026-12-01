@@ -8,6 +8,7 @@ import { Button } from "@foundry/ui/button";
 import { ResponsiveDialog } from "@foundry/design-system";
 import { emailPaymentLinkAction } from "./actions";
 import { useCopy } from "@/lib/hooks/use-copy";
+import { DialogActions } from "@/components/ds/dialog-actions";
 
 export type AdminOrderCreated = {
   publicId: string;
@@ -30,11 +31,14 @@ export function AdminOrderCreatedPanel({
   result,
   heading = false,
   whatsappText,
+  showText = false,
 }: {
   result: AdminOrderCreated;
   heading?: boolean;
   /** Builds the order recap to paste into WhatsApp; gets the pay link, or null once the order is paid. */
   whatsappText?: (payUrl: string | null) => string;
+  /** Print the pay link and the WhatsApp message, so staff can read them before sending. */
+  showText?: boolean;
 }) {
   const { copied, copy: copyText } = useCopy(2000);
   const { copied: copiedMessage, copy: copyMessageText } = useCopy(2000);
@@ -85,8 +89,13 @@ export function AdminOrderCreatedPanel({
           The screenshot wasn&apos;t saved ({result.paid.error}). Add it from the order&apos;s Payments tab.
         </p>
       ) : null}
+      {whatsappText && showText && (
+        <p className="rounded-lg border bg-muted/30 p-3 text-sm whitespace-pre-wrap break-words">
+          {whatsappText(result.paid?.ok ? null : payUrl)}
+        </p>
+      )}
       {whatsappText && (
-        <Button type="button" onClick={() => void copyMessage()}>
+        <Button type="button" className="w-full" onClick={() => void copyMessage()}>
           {copiedMessage ? <CheckIcon data-icon="inline-start" /> : <MessageCircleIcon data-icon="inline-start" />}
           {copiedMessage ? "Copied" : "Copy WhatsApp message"}
         </Button>
@@ -97,12 +106,13 @@ export function AdminOrderCreatedPanel({
           <p className="text-muted-foreground text-xs">
             Copy it into WhatsApp or SMS, or email the customer a sign-in link to pay. Both are optional.
           </p>
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="secondary" size="sm" onClick={copyLink}>
+          {showText && <p className="text-sm break-all">{payUrl}</p>}
+          <div className="grid gap-2 sm:grid-cols-3">
+            <Button type="button" variant="outline" onClick={copyLink}>
               {copied ? <CheckIcon data-icon="inline-start" /> : <CopyIcon data-icon="inline-start" />}
               {copied ? "Copied" : "Copy link"}
             </Button>
-            <Button type="button" variant="secondary" size="sm" onClick={() => void emailLink()} disabled={email !== "idle"}>
+            <Button type="button" variant="outline" onClick={() => void emailLink()} disabled={email !== "idle"}>
               {email === "sending" ? (
                 <Loader2Icon data-icon="inline-start" className="animate-spin" />
               ) : email === "sent" ? (
@@ -110,9 +120,9 @@ export function AdminOrderCreatedPanel({
               ) : (
                 <MailIcon data-icon="inline-start" />
               )}
-              {email === "sent" ? "Emailed" : "Email payment link"}
+              {email === "sent" ? "Emailed" : "Email link"}
             </Button>
-            <Button type="button" variant="outline" size="sm" render={<a href={payPath} target="_blank" rel="noreferrer" />}>
+            <Button type="button" variant="outline" render={<a href={payPath} target="_blank" rel="noreferrer" />}>
                 <ExternalLinkIcon data-icon="inline-start" />
                 Open link
               </Button>
@@ -150,12 +160,12 @@ export function AdminOrderCreatedDialog({
       description={createdSummary(result)}
       contentClassName="sm:max-w-md"
       footer={
-        <div className="flex flex-wrap justify-end gap-2">
+        <DialogActions>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Close
           </Button>
           <Button onClick={viewOrder}>View order</Button>
-        </div>
+        </DialogActions>
       }
     >
       {/* Keyed so a second order starts with fresh copy/email state. */}

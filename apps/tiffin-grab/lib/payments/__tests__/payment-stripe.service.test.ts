@@ -398,26 +398,37 @@ describe("payByCard", () => {
 });
 
 describe("chargeSavedCardForPayment", () => {
+  const CONFIRMED = { paymentMethodId: "pm_1", amountCents: 1000 };
   beforeEach(async () => { await reset(); vi.resetAllMocks(); status.mockResolvedValue(undefined); });
   afterAll(cleanup);
+
+  it("previews the card and amount without charging, and refuses a charge that does not match them", async () => {
+    const pay = await makeStripePayment({ amount: "10.00", piId: null, postalCode: "M5H 2N2" });
+    card.mockResolvedValue({ paymentMethodId: "pm_1", funding: "debit", brand: "visa", last4: "1111" });
+    expect(await svc.previewSavedCardCharge(pay.publicId)).toMatchObject({ amountCents: 1000, card: { paymentMethodId: "pm_1", brand: "visa", last4: "1111" } });
+    for (const stale of [{ ...CONFIRMED, paymentMethodId: "pm_2" }, { ...CONFIRMED, amountCents: 999 }]) {
+      await expect(svc.chargeSavedCardForPayment(pay.publicId, fx.OWNER, stale)).rejects.toThrow("confirm again");
+    }
+    expect(charge).not.toHaveBeenCalled();
+  });
 
   it("keys the charge by attempt and bumps it only on a definitive decline", async () => {
     const pay = await makeStripePayment({ amount: "10.00", piId: null, postalCode: "M5H 2N2" });
     card.mockResolvedValue({ paymentMethodId: "pm_1", funding: "debit", brand: "visa", last4: "1111" });
     charge.mockResolvedValueOnce({ status: "processing", piId: null, clientSecret: null, reason: "in progress" });
-    expect((await svc.chargeSavedCardForPayment(pay.publicId, fx.OWNER)).kind).toBe("processing");
+    expect((await svc.chargeSavedCardForPayment(pay.publicId, fx.OWNER, CONFIRMED)).kind).toBe("processing");
     expect(charge.mock.calls[0]![1]).toMatchObject({ attempt: "0" });
     let [row] = await db.select().from(payments).where(eq(payments.id, pay.id));
     expect(row!.chargeAttempt).toBe(0);
 
     charge.mockResolvedValueOnce({ status: "failed", piId: "pi_f", clientSecret: null, reason: "declined" });
     status.mockResolvedValue({ piId: "pi_f", status: "requires_payment_method", amountReceivedCents: 0, currency: "cad", paymentRef: pay.publicId, created: 1 });
-    expect((await svc.chargeSavedCardForPayment(pay.publicId, fx.OWNER)).kind).toBe("failed");
+    expect((await svc.chargeSavedCardForPayment(pay.publicId, fx.OWNER, CONFIRMED)).kind).toBe("failed");
     [row] = await db.select().from(payments).where(eq(payments.id, pay.id));
     expect(row!.chargeAttempt).toBe(1);
 
     charge.mockResolvedValueOnce({ status: "requires_action", piId: "pi_r", clientSecret: "cs" });
-    await svc.chargeSavedCardForPayment(pay.publicId, fx.OWNER);
+    await svc.chargeSavedCardForPayment(pay.publicId, fx.OWNER, CONFIRMED);
     // the declined PI (requires_payment_method) is cancelled first, which also moves the key on
     expect(cancel).toHaveBeenCalledWith("pi_f");
     expect(charge.mock.calls[2]![1]).toMatchObject({ attempt: "2" });
@@ -431,7 +442,7 @@ describe("chargeSavedCardForPayment", () => {
     const key = `pay-lock:${fx.OWNER}`;
     await acquireLease(key, "checkout", 30_000);
     try {
-      const r = await svc.chargeSavedCardForPayment(pay.publicId, fx.OWNER);
+      const r = await svc.chargeSavedCardForPayment(pay.publicId, fx.OWNER, CONFIRMED);
       expect(r).toEqual({ kind: "processing", message: "The customer is paying right now." });
       expect(charge).not.toHaveBeenCalled();
     } finally {
@@ -442,14 +453,14 @@ describe("chargeSavedCardForPayment", () => {
   it("treats a stale customer id as no_card", async () => {
     const pay = await makeStripePayment({ amount: "10.00", piId: null, postalCode: "M5H 2N2" });
     card.mockRejectedValue(Object.assign(new Error("No such customer: 'cus_test'"), { type: "StripeInvalidRequestError", code: "resource_missing", param: "customer" }));
-    expect((await svc.chargeSavedCardForPayment(pay.publicId, fx.OWNER)).kind).toBe("no_card");
+    expect((await svc.chargeSavedCardForPayment(pay.publicId, fx.OWNER, CONFIRMED)).kind).toBe("no_card");
     expect(charge).not.toHaveBeenCalled();
   });
 
   it("reports no_card without charging", async () => {
     const pay = await makeStripePayment({ amount: "10.00", piId: null, postalCode: "M5H 2N2" });
     card.mockResolvedValue(null);
-    expect((await svc.chargeSavedCardForPayment(pay.publicId, fx.OWNER)).kind).toBe("no_card");
+    expect((await svc.chargeSavedCardForPayment(pay.publicId, fx.OWNER, CONFIRMED)).kind).toBe("no_card");
     expect(charge).not.toHaveBeenCalled();
   });
 });

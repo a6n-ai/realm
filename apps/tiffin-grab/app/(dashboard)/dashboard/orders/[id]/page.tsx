@@ -369,15 +369,16 @@ async function OrderDetail({
         <Badge variant="outline" render={<Link href={`/dashboard/orders/${unpaidRenewal.publicId}`} />}>Renewal {unpaidRenewal.deploymentId} waiting for payment</Badge>
       )}
       <ActivateCancelControls orderId={order.publicId} status={order.status} migrated={isWordpressImport(order)} paidPending={!isWordpressImport(order) && order.payments.some((p) => p.method === "stripe" && p.status === "paid")} migration={migration} />
-      {canAddAddons && (
-        <AddAddonsControl
-          orderId={order.publicId}
-          options={addonOptions}
-          methods={addonMethods}
-          defaultMethodId={checkoutMethodId ?? null}
-          currency={settings.currency}
-        />
-      )}
+      <AddAddonsControl
+        orderId={order.publicId}
+        deploymentId={order.deploymentId}
+        enabled={canAddAddons}
+        options={addonOptions}
+        methods={addonMethods}
+        defaultMethodId={checkoutMethodId ?? null}
+        currency={settings.currency}
+      />
+
       {canGiveFree && (
         <ComplimentaryControl
           orderId={order.publicId}

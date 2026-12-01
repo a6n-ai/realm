@@ -7,7 +7,9 @@ import { toast } from "@foundry/ui/toast";
 import { formatMoney } from "@foundry/commons";
 import { Button } from "@foundry/ui/button";
 import { makeImageThumbnail, ResponsiveDialog } from "@/components/ds";
-import type { AddonQuote } from "@/lib/orders/order-addons.service";
+import type { AddonLinkShare, AddonQuote } from "@/lib/orders/order-addons.service";
+import { DialogActions } from "@/components/ds/dialog-actions";
+import { AdminOrderCreatedPanel } from "../../_order/admin-order-created-dialog";
 import { addOrderAddonsAction, quoteOrderAddonsAction } from "./actions";
 
 export type AddonOption = { key: string; name: string; pricePerTiffin: number; maxQty: number; existingQty: number };
@@ -18,12 +20,17 @@ type QuoteResult = { quote: AddonQuote | null; error: string | null };
 
 export function AddAddonsControl({
   orderId,
+  deploymentId,
+  enabled,
   options,
   methods,
   defaultMethodId,
   currency,
 }: {
   orderId: string;
+  deploymentId: string;
+  /** False once the order cannot take add-ons. Stays mounted so a new link's share dialog survives that refresh. */
+  enabled: boolean;
   options: AddonOption[];
   methods: AddonMethodOption[];
   defaultMethodId: string | null;
@@ -44,6 +51,7 @@ export function AddAddonsControl({
   // Bumped on close so a quote from an earlier open never matches the new session's inputs.
   const [session, setSession] = useState(0);
   const [saving, startSaving] = useTransition();
+  const [link, setLink] = useState<AddonLinkShare | null>(null);
 
   const selections = options.filter((o) => (qty[o.key] ?? 0) > 0).map((o) => ({ key: o.key, qty: qty[o.key]! }));
   const selectionKey = JSON.stringify(selections);
@@ -105,14 +113,38 @@ export function AddAddonsControl({
       }
       toast.success(isCard ? "Payment link created" : "Add-ons added and payment recorded");
       close();
+      setLink(res.link);
       router.refresh();
     });
   }
 
-  if (options.length === 0 || methods.length === 0) return null;
+  const available = enabled && options.length > 0 && methods.length > 0;
 
   return (
-    <ResponsiveDialog
+    <>
+    {link && (
+      <ResponsiveDialog
+        open
+        onOpenChange={(next) => !next && setLink(null)}
+        title="Payment link created"
+        description="Send it to the customer. Nothing is charged or added until they pay."
+        footer={
+          <DialogActions>
+            <Button variant="outline" onClick={() => setLink(null)}>
+              Done
+            </Button>
+          </DialogActions>
+        }
+      >
+        <AdminOrderCreatedPanel
+          key={link.paymentPublicId}
+          showText
+          result={{ publicId: orderId, deploymentId, paymentPublicId: link.paymentPublicId, payUrl: link.payUrl }}
+          whatsappText={() => link.message}
+        />
+      </ResponsiveDialog>
+    )}
+    {available && <ResponsiveDialog
       open={open}
       onOpenChange={(next) => (next ? setOpen(true) : close())}
       trigger={
@@ -123,14 +155,14 @@ export function AddAddonsControl({
       title="Add add-ons to this plan"
       description="Charged for the tiffins not yet past cutoff. A tiffin already past cutoff that the kitchen has not packed yet will also get the extras, at no charge."
       footer={
-        <div className="flex justify-end gap-2">
+        <DialogActions>
           <Button variant="outline" onClick={close} disabled={saving}>
             Cancel
           </Button>
           <Button onClick={save} disabled={saving || !quote}>
             {saving ? "Saving…" : isCard ? "Create payment link" : quote ? `Add and record ${formatMoney(quote.amountDue, currency)}` : "Add add-ons"}
           </Button>
-        </div>
+        </DialogActions>
       }
     >
       <div className="space-y-4 text-sm">
@@ -231,6 +263,7 @@ export function AddAddonsControl({
           </p>
         )}
       </div>
-    </ResponsiveDialog>
+    </ResponsiveDialog>}
+    </>
   );
 }

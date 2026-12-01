@@ -12,6 +12,8 @@ import { loadCatalogSnapshot } from "@/lib/catalog/load";
 import { countsWithAddons, orderAddonValues } from "@/lib/menu/order-addon-items";
 import { enqueueStaffNotification } from "@/lib/notifications/enqueue";
 import { canTakeAddonPayment } from "@/lib/orders/addon-eligibility";
+import { addonWhatsAppMessage } from "@/lib/orders/addon-link-message";
+import { payLink } from "@/lib/payments/stripe";
 import { nextCutoffMs } from "@/lib/orders/paid-start";
 import { fromCents, toCents } from "@/lib/money";
 import { resolveAddonSelections, type ResolvedAddon } from "@/lib/pricing/build-catalog";
@@ -189,6 +191,32 @@ async function applyAddons(tx: Tx, order: Order, addons: ResolvedAddon[], openTi
 /** What adding these add-ons would cost right now. No writes. Callers MUST check the order permission first. */
 export async function quoteOrderAddons(orderPublicId: string, selections: AddonSelection[], methodId: string): Promise<AddonQuote> {
   return toQuote(await priceAddons(db, orderPublicId, selections, methodId));
+}
+
+export type AddonLinkShare = { paymentPublicId: string; payUrl: string; message: string };
+
+/**
+ * The link and WhatsApp text staff share after creating an add-on link. Null instead of throwing:
+ * the link is already saved, and an error here would make staff create it twice.
+ * Callers MUST check the order permission first.
+ */
+export async function addonLinkShare(paymentPublicId: string): Promise<AddonLinkShare | null> {
+  try {
+    const [row] = await db
+      .select({ request: payments.addonRequest, expiresAt: payments.expiresAt, fullName: orders.fullName, orderRef: orders.deploymentId })
+      .from(payments)
+      .innerJoin(orders, eq(orders.id, payments.orderId))
+      .where(eq(payments.publicId, paymentPublicId))
+      .limit(1);
+    if (!row?.request || row.expiresAt == null) return null;
+    const { currency, timezone } = await getAppSettings();
+    const url = payLink(paymentPublicId);
+    const message = addonWhatsAppMessage({ ...row, request: row.request, expiresAt: row.expiresAt, payUrl: url, currency, timezone });
+    return { paymentPublicId, payUrl: url, message };
+  } catch (e) {
+    log.error({ paymentId: paymentPublicId, err: e }, "add-on link share failed");
+    return null;
+  }
 }
 
 // The awaiting payment that carries a priced request until the next cutoff (see addOrderAddons).
