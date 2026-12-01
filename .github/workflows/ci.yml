@@ -138,6 +138,52 @@ jobs:
       - run: pnpm --filter tiffin-grab test:db:setup
       - run: pnpm --filter tiffin-grab test:db
 
+  # Playwright against the built Worker on workerd. Preview secrets are random per run and no
+  # provider key is set, so nothing can mail, text or charge anyone.
+  app-e2e:
+    name: tiffin-grab e2e
+    needs: [relay, foundry]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env: { POSTGRES_USER: ci, POSTGRES_PASSWORD: ci, POSTGRES_DB: tiffin_ci }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ci -d tiffin_ci" --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://ci:ci@localhost:5432/tiffin_ci
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter tiffin-grab test:db:setup
+      - name: Preview vars
+        working-directory: apps/tiffin-grab
+        run: printf 'BETTER_AUTH_URL=http://localhost:8787\nREALTIME_URL=http://localhost:9\nBETTER_AUTH_SECRET=%s\nINTEGRATIONS_ENCRYPTION_KEY=%s\n' "$(openssl rand -base64 32)" "$(openssl rand -base64 32)" > .dev.vars
+      - name: Build
+        run: pnpm --filter tiffin-grab cf:build
+        env:
+          BETTER_AUTH_SECRET: build-time-placeholder-not-used-at-runtime
+          BETTER_AUTH_URL: http://localhost:8787
+          NEXT_PUBLIC_BETTER_AUTH_URL: http://localhost:8787
+          NODE_OPTIONS: --max-old-space-size=6144
+      - run: pnpm --filter tiffin-grab exec playwright install --with-deps chromium
+      - run: pnpm --filter tiffin-grab test:e2e
+        env:
+          E2E_PREVIEW: "1"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: apps/tiffin-grab/e2e/playwright-report
+          retention-days: 7
+
   # a6n is TanStack Start on Workers with D1. Its tests run in the Workers pool on Miniflare D1;
   # `vite build` catches server code leaking into the client bundle. `node scripts/*.ts` needs
   # Node's type stripping (22.18+; "22" resolves to the latest 22.x).
