@@ -41,6 +41,17 @@ pnpm --filter tiffin-grab exec playwright show-report e2e/playwright-report
 
 Route registries also have a Vitest check: `e2e/__tests__/routes.registry.test.ts` (runs with `pnpm test`).
 
+## Against the built Worker (what CI runs)
+
+```bash
+export DATABASE_URL=postgres://ci:ci@localhost:5499/tiffin_baseline   # name must end _ci or _baseline
+pnpm --filter tiffin-grab test:db:setup
+pnpm --filter tiffin-grab cf:build
+E2E_PREVIEW=1 pnpm --filter tiffin-grab test:e2e
+```
+
+Needs `apps/tiffin-grab/.dev.vars` (gitignored) with `BETTER_AUTH_URL=http://localhost:8787`, `REALTIME_URL=http://localhost:9`, and random `BETTER_AUTH_SECRET` and `INTEGRATIONS_ENCRYPTION_KEY`. Put no provider keys in it.
+
 ## Layout
 
 ```
