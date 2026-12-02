@@ -1,0 +1,55 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { runFrontDoor } from "../front-door-web";
+
+const orgs = async () => ({ byCode: new Map([["acme", "org_1"]]), defaultId: "org_default" as string | null });
+const SESSION = "tiffingrab.session_token=x";
+
+function setup(init: ResponseInit & { body?: string } = {}) {
+  const handler = vi.fn(async (req: Request) => {
+    const seen = { path: new URL(req.url).pathname, org: req.headers.get("x-realm-org-id"), route: req.headers.get("x-route"), cookie: req.headers.get("cookie") };
+    return new Response(JSON.stringify(seen), { status: init.status ?? 200, headers: init.headers });
+  });
+  const run = (url: string, headers: Record<string, string> = {}) => runFrontDoor(new Request(url, { headers }), { orgs, handler });
+  return { handler, run };
+}
+
+beforeEach(() => vi.stubEnv("BETTER_AUTH_URL", "http://localhost:3000"));
+afterEach(() => vi.unstubAllEnvs());
+
+describe("runFrontDoor", () => {
+  it("passes the request on with the decided headers and adds the decision's response headers", async () => {
+    const { handler, run } = setup();
+    const res = await run("http://localhost:3000/me", { cookie: SESSION, "x-route": "/forged" });
+    expect(handler).toHaveBeenCalledOnce();
+    expect(await res.json()).toMatchObject({ path: "/me", route: "/me", org: null });
+    expect(res.headers.get("cache-control")).toBe("no-store, must-revalidate");
+  });
+
+  it("hands a rewrite to the handler at the rewritten path and keeps a forced status", async () => {
+    const { handler, run } = setup();
+    expect(await (await run("http://localhost:3000/pricing")).json()).toMatchObject({ path: "/site/org_default/pricing", org: "org_default" });
+    vi.stubEnv("BETTER_AUTH_URL", "https://app.tiffingrab.ca");
+    const res = await run("https://tiffingrab.ca/no-such-page");
+    expect(res.status).toBe(404);
+    expect(handler).toHaveBeenLastCalledWith(expect.objectContaining({ url: expect.stringContaining("/__apex-not-found") }));
+  });
+
+  it("answers a redirect or a direct response without calling the handler", async () => {
+    const { handler, run } = setup();
+    const redirected = await run("http://localhost:3000/dashboard");
+    expect(redirected.status).toBe(307);
+    expect(redirected.headers.get("location")).toBe("http://localhost:3000/login?callbackUrl=%2Fdashboard");
+    expect((await run("http://localhost:3000/.env")).status).toBe(404);
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it("sets cookies on a redirect and keeps the handler's own cookies on a page", async () => {
+    const { run } = setup({ headers: { "set-cookie": "a=b; Path=/" } });
+    const redirected = await run("http://localhost:3000/dashboard?ref=ABCD23");
+    expect(redirected.headers.getSetCookie().join("\n")).toMatch(/tg_ref=ABCD23; Path=\/;.*Max-Age=\d+;.*SameSite=Lax/);
+    const page = await run("http://localhost:3000/me?mode=healthy", { cookie: SESSION });
+    const cookies = page.headers.getSetCookie().join("\n");
+    expect(cookies).toContain("a=b");
+    expect(cookies).toContain("tg_mode=healthy");
+  });
+});
