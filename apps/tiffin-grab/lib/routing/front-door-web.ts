@@ -47,7 +47,9 @@ export async function runFrontDoor(
       res = new Response(null, { status: d.status, headers: { location: d.location } });
       break;
     case "rewrite": {
-      res = await deps.handler(new Request(new URL(d.to, url), new Request(request, { headers: d.requestHeaders })));
+      const target = new URL(d.to, url);
+      if (!target.search) target.search = url.search; // the page still reads the visitor's ?query
+      res = await deps.handler(new Request(target, new Request(request, { headers: d.requestHeaders })));
       if (d.status) res = new Response(res.body, { status: d.status, headers: res.headers });
       break;
     }

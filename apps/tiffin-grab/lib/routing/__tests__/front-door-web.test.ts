@@ -34,6 +34,12 @@ describe("runFrontDoor", () => {
     expect(handler).toHaveBeenLastCalledWith(expect.objectContaining({ url: expect.stringContaining("/__apex-not-found") }));
   });
 
+  it("keeps the visitor's query string on a rewrite", async () => {
+    const { handler, run } = setup();
+    await run("http://localhost:3000/pricing?utm_source=ad&week=2026-12-07");
+    expect(new URL(handler.mock.calls[0]![0].url).search).toBe("?utm_source=ad&week=2026-12-07");
+  });
+
   it("answers a redirect or a direct response without calling the handler", async () => {
     const { handler, run } = setup();
     const redirected = await run("http://localhost:3000/dashboard");
