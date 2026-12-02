@@ -150,7 +150,7 @@ test.describe("customer deliveries (trip timeline)", () => {
     });
   });
 
-  test("move, swap and pick sheets open from the trip actions", async ({ page }) => {
+  test("move, swap and edit-meal sheets open from the trip actions", async ({ page }) => {
     test.setTimeout(120_000);
     await gotoDeliveries(page);
     test.skip((await hasPlan(page)) === 0, "Seed customer has no active subscription");
@@ -160,7 +160,7 @@ test.describe("customer deliveries (trip timeline)", () => {
       [/hold this trip/i, /^hold /i],
       [/move to another day/i, /^move /i],
       [/swap items/i, /swap items/i],
-      [/pick meals/i, /pick meals/i],
+      [/edit meal/i, /edit meal/i],
     ];
     for (const [btn, title] of cases) {
       const b = d.action(btn);
@@ -182,26 +182,33 @@ test.describe("customer deliveries (trip timeline)", () => {
     await expect(page.getByRole("dialog", { name: /schedule a make-up/i })).toBeVisible();
   });
 
-  test("pick meals sheet lists dishes and saves a choice", async ({ page }) => {
+  test("edit meal sheet lists dishes and saves a choice", async ({ page }) => {
     test.setTimeout(120_000);
     await gotoDeliveries(page);
     test.skip((await hasPlan(page)) === 0, "Seed customer has no active subscription");
     const d = new CustomerDeliveriesPage(page);
     test.skip((await d.tripRows().count()) === 0, "No eating days in the selected week");
     await d.selectFirstTrip();
-    const b = d.action(/pick meals/i);
+    const b = d.action(/edit meal/i);
     test.skip(!(await b.isVisible()) || !(await b.isEnabled()), "First trip is past its cutoff");
     await b.click();
-    const sheet = d.sheet(/pick meals/i);
+    const sheet = d.sheet(/edit meal/i);
     await expect(sheet).toBeVisible({ timeout: 10_000 });
-    const tiles = sheet.locator("[aria-pressed=false]");
     const empty = sheet.getByText(/isn.t out yet/i);
-    await expect(tiles.first().or(empty)).toBeVisible({ timeout: 30_000 });
+    // A tap before the rows have hydrated does nothing, so tap again until the choices show.
+    const group = sheet.getByRole("radiogroup").first();
+    await expect(async () => {
+      if (!(await group.isVisible())) {
+        const row = sheet.getByRole("button", { expanded: false }).filter({ hasText: /^Sabzi/i }).first();
+        if (await row.count()) await row.click({ timeout: 3_000 });
+      }
+      await expect(group.or(empty)).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
     test.skip((await empty.count()) > 0, "No released menu for the first trip");
-    await tiles.first().click();
+    await group.getByRole("radio").nth(1).click();
     // The pick is optimistic in the sheet but "Meals saved" only fires once the server action returns (it re-renders every plan); Done before that closes silently.
     await page.waitForTimeout(4_000);
-    await sheet.getByRole("button", { name: "Save" }).click();
+    await sheet.getByRole("button", { name: /^(Done|Save)$/ }).click();
     await expect(sheet).toBeHidden();
     await expect(page.getByText("Meals saved")).toBeVisible();
   });
