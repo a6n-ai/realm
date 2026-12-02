@@ -1,10 +1,10 @@
 import { requirePagePermission } from "@/lib/auth/guards";
 import { Suspense } from "react";
 import { notificationOutbox } from "@/db/schema";
-import { AnalyticsStatCards, AnalyticsStatCardsSkeleton, type AnalyticsStatCardItem } from "@/components/dashboard/stat-cards";
+import { AnalyticsStatCards, AnalyticsStatCardsSkeleton } from "@/components/dashboard/stat-cards";
 import { getChannelCounts, getNotificationBuckets, getStatusCounts } from "@/lib/analytics/notifications.service";
 import { epochBoundsWhere, withDefaultMonth } from "@/lib/list/default-month";
-import { notificationLogsHref } from "@/lib/notifications/outcome";
+import { notificationStatItems } from "@/lib/analytics/notification-analytics-view";
 import { ChartCard } from "@/components/dashboard/analytics/chart-card";
 import { ChartSkeleton } from "@/components/dashboard/analytics/skeletons";
 import { PartsDonut, SegmentedBar } from "@/components/dashboard/analytics/charts";
@@ -49,46 +49,7 @@ export default async function NotificationAnalyticsPage({ searchParams }: { sear
 async function StatsData({ searchParams }: { searchParams: SearchParams }) {
   const sp = await withDefaultMonth(await searchParams);
   const v = await getNotificationBuckets(epochBoundsWhere(notificationOutbox.createdAt, sp));
-  const basis = "by queued date";
-  const href = notificationLogsHref(sp);
-  // In flight is folded into the Total card's hint to keep the row at four.
-  const items: AnalyticsStatCardItem[] = [
-    {
-      label: "Total queued",
-      value: v.total,
-      hint: `${v.inFlight} still in flight · ${basis}`,
-      href,
-      badge: "Queued",
-      badgeTone: "neutral",
-    },
-    {
-      label: "Delivered",
-      value: v.sent,
-      hint: `Sent with a message · ${basis}`,
-      href: notificationLogsHref(sp, "delivered"),
-      badge: "Sent",
-      badgeTone: "ok",
-    },
-    {
-      label: "Skipped (no template)",
-      value: v.skipped,
-      hint: `Marked sent without a message, no template · ${basis}`,
-      href: notificationLogsHref(sp, "skipped"),
-      badge: "Skipped",
-      badgeTone: "neutral",
-    },
-    {
-      label: "Failed",
-      value: v.failed,
-      hint: `Send failed · ${basis}`,
-      href: notificationLogsHref(sp, "failed"),
-      tone: v.failed > 0 ? "warn" : undefined,
-      badge: "Failed",
-      badgeTone: v.failed > 0 ? "warn" : "neutral",
-    },
-  ];
-
-  return <AnalyticsStatCards items={items} />;
+  return <AnalyticsStatCards items={notificationStatItems(v, sp)} />;
 }
 
 async function ChannelChart({ searchParams }: { searchParams: SearchParams }) {

@@ -16,6 +16,7 @@ export default defineConfig({
       "@": root,
       // Shims for Next and OpenNext APIs, so shared code compiles unchanged (deleted in the final phase).
       "@opennextjs/cloudflare": fileURLToPath(new URL("./src/shims/opennext-cloudflare.ts", import.meta.url)),
+      "server-only": fileURLToPath(new URL("./src/shims/server-only.ts", import.meta.url)),
       "next/navigation": fileURLToPath(new URL("./src/shims/next-navigation.ts", import.meta.url)),
       "next/headers": fileURLToPath(new URL("./src/shims/next-headers.ts", import.meta.url)),
       "next/cache": fileURLToPath(new URL("./src/shims/next-cache.ts", import.meta.url)),
