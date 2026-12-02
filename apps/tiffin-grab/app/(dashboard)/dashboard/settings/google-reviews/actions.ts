@@ -1,11 +1,8 @@
 "use server";
 
 import { ValidationError } from "@foundry/commons";
-import {
-  getGoogleReviewsConfig,
-  setGoogleReviewsConfig,
-  placesProvider,
-} from "@foundry/google-reviews";
+import { getGoogleReviewsConfig, setGoogleReviewsConfig } from "@foundry/google-reviews";
+import { fetchPlaceSummary } from "@/lib/google/places";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action";
 import { integrationsConfigStore } from "@/lib/payments/integrations-config";
@@ -24,9 +21,9 @@ export async function saveGoogleReviewsPlaceId(placeId: string, siteKey?: string
       const store = siteConfigStore(integrationsConfigStore, site);
       if (!placeId) throw new ValidationError("Enter a Google Place ID");
 
-      const summary = await placesProvider.fetchSummary(placeId);
+      const summary = await fetchPlaceSummary(placeId);
       if (!summary) {
-        throw new ValidationError("Google returned nothing for that Place ID. Check the ID and the API key.");
+        throw new ValidationError("Google returned nothing for that Place ID. Check the ID and the Google connection.");
       }
 
       const current = await getGoogleReviewsConfig(store);

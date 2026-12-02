@@ -78,6 +78,16 @@ export const ADMIN_SETTINGS_ROUTES: AdminRoute[] = [
     path: "/dashboard/settings/optimoroute",
     heading: /OptimoRoute/i,
   },
+  {
+    id: "settings-google",
+    path: "/dashboard/settings/google",
+    heading: /Google/i,
+  },
+  {
+    id: "settings-google-merchant",
+    path: "/dashboard/settings/google-merchant",
+    heading: /Merchant Center/i,
+  },
 ];
 
 export const ADMIN_NESTED_ROUTES: AdminRoute[] = [

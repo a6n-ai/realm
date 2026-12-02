@@ -19,7 +19,7 @@ import {
 import type { PluginIcon, PluginLogo } from "@foundry/commons/plugin";
 import { EmptyState, SearchInput } from "@/components/ds";
 import { Button } from "@foundry/ui/button";
-import { PLUGIN_METAS, type Tone } from "@/lib/plugins";
+import { settingsPlugins, type AppPluginMeta, type Tone } from "@/lib/plugins";
 import { Skeleton } from "@foundry/ui/skeleton";
 import { IconTile } from "./_components/icon-tile";
 import { SettingsColumns, SettingsGroup, SettingsGroupSkeleton, SettingsRow } from "./_components/grouped-list";
@@ -60,23 +60,25 @@ export function SettingsDirectory({ installedPluginIds }: { installedPluginIds: 
   const [query, setQuery] = useState("");
 
   const groups = useMemo<Group[]>(() => {
-    const plugins: Item[] = PLUGIN_METAS.filter((m) => m.settingsHref && installedPluginIds.includes(m.id)).map((m) => ({
+    const item = (m: AppPluginMeta): Item => ({
       label: m.label,
       description: m.description,
       icon: m.icon,
       tone: m.tone ?? "gray",
       logo: m.logo,
       href: m.settingsHref!,
-    }));
+    });
+    const { google, other } = settingsPlugins(installedPluginIds);
     const integrations: Group = {
       title: "Integrations",
       items: [
         { label: "Plugin marketplace", description: "Browse, install and remove plugins", icon: PuzzleIcon, tone: "indigo", href: "/dashboard/settings/integrations" },
-        ...plugins,
+        ...other.map(item),
       ],
     };
-    // Integrations sits beside Business on wide screens: the two most visited groups lead.
-    return [STATIC_GROUPS[0], integrations, STATIC_GROUPS[1], STATIC_GROUPS[2]];
+    // The Google plugins read as one family here, as they do in the marketplace. Integrations sits beside Business on
+    // wide screens: the two most visited groups lead.
+    return [STATIC_GROUPS[0], integrations, ...(google.length ? [{ title: "Google", items: google.map(item) }] : []), STATIC_GROUPS[1], STATIC_GROUPS[2]];
   }, [installedPluginIds]);
 
   const q = query.trim().toLowerCase();

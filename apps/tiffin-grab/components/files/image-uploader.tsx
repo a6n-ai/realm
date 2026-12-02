@@ -24,6 +24,7 @@ export function ImageUploader({
   prefix,
   disabled,
   shape = "square",
+  compact = false,
 }: {
   value: FileDetail | null;
   onChange: (v: FileDetail | null) => void;
@@ -31,6 +32,8 @@ export function ImageUploader({
   prefix?: string;
   disabled?: boolean;
   shape?: "square" | "round";
+  /** A single button instead of the drop box, for table cells. */
+  compact?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -138,11 +141,15 @@ export function ImageUploader({
           if (file) onSelected(file, options);
         }}
       >
-        <FileUploadDropzone className={cn("border-dashed", busy && "opacity-60")}>
-          <div className="text-muted-foreground flex flex-col items-center gap-2 p-4 text-sm">
-            {busy ? <Loader2Icon className="size-5 animate-spin" /> : <UploadIcon className="size-5" />}
-            <span>{busy ? "Uploading…" : edit ? "Drop an image to edit & upload" : "Drop an image or click to upload"}</span>
-          </div>
+        <FileUploadDropzone className={cn(compact ? "flex-row justify-start gap-2 border-0 p-0" : "border-dashed", busy && "opacity-60")}>
+          {compact ? (
+            busy ? <Loader2Icon className="size-4 animate-spin" /> : null
+          ) : (
+            <div className="text-muted-foreground flex flex-col items-center gap-2 p-4 text-sm">
+              {busy ? <Loader2Icon className="size-5 animate-spin" /> : <UploadIcon className="size-5" />}
+              <span>{busy ? "Uploading…" : edit ? "Drop an image to edit & upload" : "Drop an image or click to upload"}</span>
+            </div>
+          )}
           <FileUploadTrigger render={<Button type="button" variant="outline" size="sm" disabled={disabled || busy} />}>
             Choose image
           </FileUploadTrigger>

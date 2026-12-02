@@ -8,6 +8,7 @@ import { currentUserId } from "@/lib/services/session-service";
 import { recordAudit } from "@/lib/identity/audit";
 import { revalidatePublicSite } from "@/lib/landing/revalidate-site";
 import { PLUGINS } from "@/lib/plugins.server";
+import { uninstallBlockers } from "@/lib/plugins";
 
 const PLUGIN_PATHS = [
   "/dashboard/settings/integrations",
@@ -25,6 +26,9 @@ export async function setPluginInstalledAction(id: string, installed: boolean): 
     if (installed) {
       const missing = blockedBy(PLUGINS, id, await resolveStatuses(PLUGINS));
       if (missing.length) throw new ValidationError(`Install ${missing.join(", ")} first`);
+    } else {
+      const blockers = uninstallBlockers(PLUGINS, id, await resolveStatuses(PLUGINS));
+      if (blockers.length) throw new ValidationError(`Remove ${blockers.join(", ")} first`);
     }
 
     try {

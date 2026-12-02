@@ -12,7 +12,7 @@ import { Badge } from "@/components/reui/badge";
 import { Button } from "@foundry/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@foundry/ui/dropdown-menu";
 import { ToggleGroup, ToggleGroupItem } from "@foundry/ui/toggle-group";
-import { PLUGIN_CATEGORIES, PLUGIN_METAS, type PluginCategory } from "@/lib/plugins";
+import { PLUGIN_CATEGORIES, PLUGIN_METAS, shelvesFor, type PluginCategory } from "@/lib/plugins";
 import type { PluginMeta } from "@foundry/crm";
 import { IconTile } from "../_components/icon-tile";
 import { CatalogCard, CatalogShelf, CatalogShelfSkeleton } from "../_components/catalog-card";
@@ -34,14 +34,8 @@ export function Marketplace({ statuses }: { statuses: Record<string, PluginCatal
       (filter === "all" || (filter === "installed" ? isInstalled(m) : categoryOf(m) === filter)),
   );
 
-  // Unfiltered, the page reads like a store: what you have first, then what you can add.
-  const shelves =
-    filter === "all" && !q
-      ? [
-          { title: "Installed", items: matches.filter(isInstalled) },
-          { title: "Available", items: matches.filter((m) => !isInstalled(m)) },
-        ].filter((s) => s.items.length)
-      : [{ title: null, items: matches }];
+  // Unfiltered, the page reads like a store: Google first, then what you have, then what you can add.
+  const shelves = shelvesFor(matches, isInstalled, filter === "all" && !q);
 
   return (
     <div className="flex flex-col gap-6">

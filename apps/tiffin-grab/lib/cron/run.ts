@@ -91,7 +91,8 @@ const RUNNERS: Partial<Record<CronJobKey, (opts: RunOptions) => Promise<Summary>
   "site-refresh": async () => {
     const { runSiteRefresh } = await import("@/lib/landing/site-refresh");
     const r = await runSiteRefresh();
-    return { revalidated: r.revalidated ? "yes" : "no", followUp: r.followUp ? "yes" : "no", nextAt: r.nextAt };
+    const merchant = await import("@/lib/google/merchant/daily").then((m) => m.runMerchantDaily()).catch(() => "failed");
+    return { revalidated: r.revalidated ? "yes" : "no", followUp: r.followUp ? "yes" : "no", nextAt: r.nextAt, merchant };
   },
   "review-nudge": async () => {
     const { runReviewNudges } = await import("@/lib/notifications/review-nudge-job");

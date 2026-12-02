@@ -4,6 +4,8 @@ import { paymentsPlugin } from "@foundry/payments/server";
 import { stripePlugin } from "@foundry/payments/stripe";
 import { googleReviewsPlugin } from "@foundry/google-reviews/server";
 import { stripeDeps } from "@/lib/payments/stripe";
+import { googlePlugin } from "./google/plugin.server";
+import { merchantPlugin } from "./google/merchant/plugin.server";
 import { optimoRoutePlugin } from "./optimoroute/plugin.server";
 import { metaPixelPlugin } from "./services/meta-pixel/config";
 import { googleAnalyticsPlugin } from "./services/google-analytics/config";
@@ -31,7 +33,10 @@ export const PLUGINS: PluginRegistry = [
     },
   },
   cloverPlugin(integrationsConfigStore),
-  googleReviewsPlugin(integrationsConfigStore),
+  googlePlugin(),
+  merchantPlugin(),
+  // Reviews call Places through the Google connection. Checked on install and when removing Google.
+  { ...googleReviewsPlugin(integrationsConfigStore), requires: ["google"] },
   optimoRoutePlugin(),
   metaPixelPlugin(),
   googleAnalyticsPlugin(),

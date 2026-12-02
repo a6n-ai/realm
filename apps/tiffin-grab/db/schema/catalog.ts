@@ -102,6 +102,9 @@ export const mealSizes = pgTable("meal_sizes", {
   // Canonical "<category>:<planKey>:<tu>|..." (lib/custom-meal/composition.ts) so one
   // composition is one row, shared by every customer on it.
   compositionKey: text("composition_key"),
+  // Free-form per-integration settings, one key per integration. `google` holds the Merchant Center
+  // listing attributes an admin changed (lib/google/merchant/details.ts); absent keys keep their defaults.
+  metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
   // Client-scoping — see dishes.organizationId for the pattern.
   organizationId: text("organization_id").references(() => organization.id),
 }, (t) => [

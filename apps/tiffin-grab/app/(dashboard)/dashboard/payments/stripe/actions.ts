@@ -10,8 +10,11 @@ import { sendPaymentReminder } from "@/lib/payments/payment-reminder";
 import { processStripeEvent } from "@/lib/payments/stripe-webhook";
 import {
   chargeSavedCardForPayment,
+  previewSavedCardCharge,
   reconcileStripe,
   settleStripePayment,
+  type ConfirmedCharge,
+  type SavedCardPreview,
   type ReconcileRow,
   type SettleOutcome,
 } from "@/lib/payments/payment-stripe";
@@ -78,9 +81,16 @@ export async function reconcileAction(from: number, to: number, cursor?: string)
   });
 }
 
-export async function chargeSavedCardAction(paymentId: string): Promise<ActionResult<{ linkSent?: boolean; kind: string }>> {
+export async function previewSavedCardAction(paymentId: string): Promise<ActionResult<SavedCardPreview>> {
+  return orderAction({ guard: FINANCE_CHARGE, payment: paymentId }, () => previewSavedCardCharge(paymentId));
+}
+
+export async function chargeSavedCardAction(paymentId: string, confirmed: ConfirmedCharge): Promise<ActionResult<{ linkSent?: boolean; kind: string }>> {
   return orderAction({ guard: FINANCE_CHARGE, payment: paymentId, revalidate: REVALIDATE }, async () => {
-    const r = await chargeSavedCardForPayment(paymentId, (await getSession())!.user.id);
+    if (typeof confirmed?.paymentMethodId !== "string" || !Number.isInteger(confirmed.amountCents)) {
+      throw new ValidationError("Confirm the charge first");
+    }
+    const r = await chargeSavedCardForPayment(paymentId, (await getSession())!.user.id, confirmed);
     let linkSent = false;
     let message = r.message;
     if (r.kind === "requires_action" || r.kind === "failed" || r.kind === "no_card") {
