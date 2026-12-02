@@ -1,0 +1,810 @@
+[
+  {
+    "route": "/dashboard/account/contact",
+    "path": "/dashboard/account/contact",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/account/contact",
+    "h1": "Account"
+  },
+  {
+    "route": "/dashboard/analytics",
+    "path": "/dashboard/analytics",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/analytics/overview",
+    "h1": "Analytics"
+  },
+  {
+    "route": "/dashboard/analytics/complaints",
+    "path": "/dashboard/analytics/complaints",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/analytics/complaints",
+    "h1": "Analytics"
+  },
+  {
+    "route": "/dashboard/analytics/customers",
+    "path": "/dashboard/analytics/customers",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/analytics/customers",
+    "h1": "Analytics"
+  },
+  {
+    "route": "/dashboard/analytics/employees",
+    "path": "/dashboard/analytics/employees",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/analytics/employees",
+    "h1": "Analytics"
+  },
+  {
+    "route": "/dashboard/analytics/leads",
+    "path": "/dashboard/analytics/leads",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/analytics/leads",
+    "h1": "Analytics"
+  },
+  {
+    "route": "/dashboard/analytics/operations",
+    "path": "/dashboard/analytics/operations",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/analytics/operations",
+    "h1": "Analytics"
+  },
+  {
+    "route": "/dashboard/analytics/overview",
+    "path": "/dashboard/analytics/overview",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/analytics/overview",
+    "h1": "Analytics"
+  },
+  {
+    "route": "/dashboard/analytics/products",
+    "path": "/dashboard/analytics/products",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/analytics/products",
+    "h1": "Analytics"
+  },
+  {
+    "route": "/dashboard/analytics/profitability",
+    "path": "/dashboard/analytics/profitability",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/analytics/profitability",
+    "h1": "Analytics"
+  },
+  {
+    "route": "/dashboard/analytics/revenue",
+    "path": "/dashboard/analytics/revenue",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/analytics/revenue",
+    "h1": "Analytics"
+  },
+  {
+    "route": "/dashboard/catalog/[resource]",
+    "path": "/dashboard/catalog/cost-rates",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/catalog/cost-rates",
+    "h1": "Cost rates"
+  },
+  {
+    "route": "/dashboard/catalog/addons",
+    "path": "/dashboard/catalog/addons",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/catalog/dishes",
+    "h1": "Dishes & Categories"
+  },
+  {
+    "route": "/dashboard/catalog/discounts",
+    "path": "/dashboard/catalog/discounts",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/catalog/discounts",
+    "h1": "Discounts"
+  },
+  {
+    "route": "/dashboard/catalog/meal-rules",
+    "path": "/dashboard/catalog/meal-rules",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/catalog/meal-rules",
+    "h1": "Meal Rules"
+  },
+  {
+    "route": "/dashboard/catalog/swaps",
+    "path": "/dashboard/catalog/swaps",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/catalog/swaps",
+    "h1": "Swap Rules"
+  },
+  {
+    "route": "/dashboard/customer-groups",
+    "path": "/dashboard/customer-groups",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/customer-groups",
+    "h1": "Customer groups"
+  },
+  {
+    "route": "/dashboard/customer-groups/new",
+    "path": "/dashboard/customer-groups/new",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/customer-groups",
+    "h1": "Customer groups"
+  },
+  {
+    "route": "/dashboard/customers/[id]",
+    "path": "/dashboard/customers/usr_seed_customer",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/customers/usr_seed_customer",
+    "h1": "QA Customer"
+  },
+  {
+    "route": "/dashboard/customers/[id]/activity",
+    "path": "/dashboard/customers/usr_seed_customer/activity",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/customers/usr_seed_customer/activity",
+    "h1": "QA Customer"
+  },
+  {
+    "route": "/dashboard/customers/[id]/addresses",
+    "path": "/dashboard/customers/usr_seed_customer/addresses",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/customers/usr_seed_customer/addresses",
+    "h1": "QA Customer"
+  },
+  {
+    "route": "/dashboard/customers/[id]/orders",
+    "path": "/dashboard/customers/usr_seed_customer/orders",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/customers/usr_seed_customer/orders",
+    "h1": "QA Customer"
+  },
+  {
+    "route": "/dashboard/customers/[id]/payments",
+    "path": "/dashboard/customers/usr_seed_customer/payments",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/customers/usr_seed_customer/orders",
+    "h1": "QA Customer"
+  },
+  {
+    "route": "/dashboard/customers/[id]/referrals",
+    "path": "/dashboard/customers/usr_seed_customer/referrals",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/customers/usr_seed_customer/referrals",
+    "h1": "QA Customer"
+  },
+  {
+    "route": "/dashboard/customers/[id]/renewals",
+    "path": "/dashboard/customers/usr_seed_customer/renewals",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/customers/usr_seed_customer/renewals",
+    "h1": "QA Customer"
+  },
+  {
+    "route": "/dashboard/customers/[id]/wallet",
+    "path": "/dashboard/customers/usr_seed_customer/wallet",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/customers/usr_seed_customer/wallet",
+    "h1": "QA Customer"
+  },
+  {
+    "route": "/dashboard/delivery",
+    "path": "/dashboard/delivery",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/delivery/charges",
+    "h1": "Delivery charges"
+  },
+  {
+    "route": "/dashboard/delivery/charges",
+    "path": "/dashboard/delivery/charges",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/delivery/charges",
+    "h1": "Delivery charges"
+  },
+  {
+    "route": "/dashboard/design/stats",
+    "path": "/dashboard/design/stats",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/design/stats",
+    "h1": "Stat cards demo"
+  },
+  {
+    "route": "/dashboard/inquiries/import",
+    "path": "/dashboard/inquiries/import",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/inquiries/import",
+    "h1": "Import inquiries"
+  },
+  {
+    "route": "/dashboard/inquiries/renewals",
+    "path": "/dashboard/inquiries/renewals",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/inquiries",
+    "h1": "Inquiries"
+  },
+  {
+    "route": "/dashboard/labels",
+    "path": "/dashboard/labels",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/labels",
+    "h1": "Daily labels"
+  },
+  {
+    "route": "/dashboard/menus/[week]",
+    "path": "/dashboard/menus/mnw_20261207",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/menus/mnw_20261207",
+    "h1": "Weekly Menu"
+  },
+  {
+    "route": "/dashboard/notifications/campaigns",
+    "path": "/dashboard/notifications/campaigns",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/notifications/campaigns",
+    "h1": "Notifications"
+  },
+  {
+    "route": "/dashboard/notifications/campaigns/[id]",
+    "path": "/dashboard/notifications/campaigns/cmp_dMf6-tcJjvqU",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/notifications/campaigns/cmp_dMf6-tcJjvqU",
+    "h1": "Notifications"
+  },
+  {
+    "route": "/dashboard/notifications/campaigns/new",
+    "path": "/dashboard/notifications/campaigns/new",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/notifications/campaigns",
+    "h1": "Notifications"
+  },
+  {
+    "route": "/dashboard/notifications/contact-lists",
+    "path": "/dashboard/notifications/contact-lists",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/notifications/contact-lists",
+    "h1": "Notifications"
+  },
+  {
+    "route": "/dashboard/notifications/contact-lists/import",
+    "path": "/dashboard/notifications/contact-lists/import",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/notifications/contact-lists/import",
+    "h1": "Notifications"
+  },
+  {
+    "route": "/dashboard/notifications/logs/activity",
+    "path": "/dashboard/notifications/logs/activity",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/notifications/logs/activity",
+    "h1": "Notifications"
+  },
+  {
+    "route": "/dashboard/notifications/logs/suppressed",
+    "path": "/dashboard/notifications/logs/suppressed",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/notifications/unsubscribed",
+    "h1": "Notifications"
+  },
+  {
+    "route": "/dashboard/notifications/templates/[event]",
+    "path": "/dashboard/notifications/templates/account_deletion_confirm",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/notifications/templates/account_deletion_confirm",
+    "h1": "Notifications"
+  },
+  {
+    "route": "/dashboard/notifications/unsubscribed",
+    "path": "/dashboard/notifications/unsubscribed",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/notifications/unsubscribed",
+    "h1": "Notifications"
+  },
+  {
+    "route": "/dashboard/orders/[id]",
+    "path": "/dashboard/orders/ord_1E70rQGSN2r6",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/orders/ord_1E70rQGSN2r6",
+    "h1": "QA Customer"
+  },
+  {
+    "route": "/dashboard/organization",
+    "path": "/dashboard/organization",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/organization/overview",
+    "h1": "Organization"
+  },
+  {
+    "route": "/dashboard/organization/access",
+    "path": "/dashboard/organization/access",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/organization/people",
+    "h1": "Organization"
+  },
+  {
+    "route": "/dashboard/organization/invites",
+    "path": "/dashboard/organization/invites",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/organization/people",
+    "h1": "Organization"
+  },
+  {
+    "route": "/dashboard/organization/overview",
+    "path": "/dashboard/organization/overview",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/organization/overview",
+    "h1": "Organization"
+  },
+  {
+    "route": "/dashboard/organization/people",
+    "path": "/dashboard/organization/people",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/organization/people",
+    "h1": "Organization"
+  },
+  {
+    "route": "/dashboard/organization/people/[id]",
+    "path": "/dashboard/organization/people/507798229048361366",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/organization/people/507798229048361366",
+    "h1": "Organization"
+  },
+  {
+    "route": "/dashboard/organization/roles",
+    "path": "/dashboard/organization/roles",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/organization/roles",
+    "h1": "Organization"
+  },
+  {
+    "route": "/dashboard/organization/settings",
+    "path": "/dashboard/organization/settings",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/organization/settings",
+    "h1": "Organization"
+  },
+  {
+    "route": "/dashboard/organization/settings/[id]",
+    "path": "/dashboard/organization/settings/507798213697208723",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/organization/settings/507798213697208723",
+    "h1": "Organization"
+  },
+  {
+    "route": "/dashboard/payments/stripe",
+    "path": "/dashboard/payments/stripe",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/payments/stripe",
+    "h1": "Payments"
+  },
+  {
+    "route": "/dashboard/settings/clover",
+    "path": "/dashboard/settings/clover",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/settings/clover",
+    "h1": "Clover"
+  },
+  {
+    "route": "/dashboard/settings/costing",
+    "path": "/dashboard/settings/costing",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/settings/costing",
+    "h1": "Costing"
+  },
+  {
+    "route": "/dashboard/settings/email-tracking",
+    "path": "/dashboard/settings/email-tracking",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/settings/email-tracking",
+    "h1": "Email tracking"
+  },
+  {
+    "route": "/dashboard/settings/email-tracking/advanced",
+    "path": "/dashboard/settings/email-tracking/advanced",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/settings/email-tracking/advanced",
+    "h1": "Email tracking"
+  },
+  {
+    "route": "/dashboard/settings/email-tracking/tracked",
+    "path": "/dashboard/settings/email-tracking/tracked",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/settings/email-tracking/tracked",
+    "h1": "Email tracking"
+  },
+  {
+    "route": "/dashboard/settings/google-analytics",
+    "path": "/dashboard/settings/google-analytics",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/settings/google-analytics",
+    "h1": "Google Analytics"
+  },
+  {
+    "route": "/dashboard/settings/google-reviews",
+    "path": "/dashboard/settings/google-reviews",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/settings/google-reviews",
+    "h1": "Google Reviews"
+  },
+  {
+    "route": "/dashboard/settings/integrations/payments",
+    "path": "/dashboard/settings/integrations/payments",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/settings/payments",
+    "h1": "Payment"
+  },
+  {
+    "route": "/dashboard/settings/integrations/plugins",
+    "path": "/dashboard/settings/integrations/plugins",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/settings/integrations",
+    "h1": "Plugin marketplace"
+  },
+  {
+    "route": "/dashboard/settings/logs",
+    "path": "/dashboard/settings/logs",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/settings/logs",
+    "h1": "Logs"
+  },
+  {
+    "route": "/dashboard/settings/logs/customers",
+    "path": "/dashboard/settings/logs/customers",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/settings/logs/customers",
+    "h1": "Logs"
+  },
+  {
+    "route": "/dashboard/settings/meta-pixel",
+    "path": "/dashboard/settings/meta-pixel",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/settings/meta-pixel",
+    "h1": "Meta Pixel"
+  },
+  {
+    "route": "/dashboard/settings/payments/[methodId]",
+    "path": "/dashboard/settings/payments/cash",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/settings/payments/cash",
+    "h1": "Payment"
+  },
+  {
+    "route": "/dashboard/settings/payments/add",
+    "path": "/dashboard/settings/payments/add",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/settings/payments/add",
+    "h1": "Payment"
+  },
+  {
+    "route": "/dashboard/settings/payments/checkout-rules",
+    "path": "/dashboard/settings/payments/checkout-rules",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/settings/payments/checkout-rules",
+    "h1": "Payment"
+  },
+  {
+    "route": "/dashboard/settings/payments/stripe",
+    "path": "/dashboard/settings/payments/stripe",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/settings/payments/stripe",
+    "h1": "This tiffin went to the wrong door."
+  },
+  {
+    "route": "/dashboard/settings/promotions",
+    "path": "/dashboard/settings/promotions",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/settings/promotions",
+    "h1": "Promotions"
+  },
+  {
+    "route": "/dashboard/settings/public-website",
+    "path": "/dashboard/settings/public-website",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/settings/public-website",
+    "h1": "Public Website"
+  },
+  {
+    "route": "/dashboard/settings/public-website/faq",
+    "path": "/dashboard/settings/public-website/faq",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/settings/public-website/faq",
+    "h1": "FAQ"
+  },
+  {
+    "route": "/dashboard/settings/scheduled-jobs",
+    "path": "/dashboard/settings/scheduled-jobs",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/settings/scheduled-jobs",
+    "h1": "Scheduled jobs"
+  },
+  {
+    "route": "/dashboard/settings/scheduled-jobs/[job]",
+    "path": "/dashboard/settings/scheduled-jobs/pull-completions",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/settings/scheduled-jobs/pull-completions",
+    "h1": "OptimoRoute completion pull"
+  },
+  {
+    "route": "/dashboard/wallet/balances",
+    "path": "/dashboard/wallet/balances",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/wallet/balances",
+    "h1": "Wallet"
+  },
+  {
+    "route": "/dashboard/wallet/give",
+    "path": "/dashboard/wallet/give",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/wallet/give",
+    "h1": "Wallet"
+  },
+  {
+    "route": "/dashboard/wallet/referrals",
+    "path": "/dashboard/wallet/referrals",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/wallet/referrals",
+    "h1": "Wallet"
+  },
+  {
+    "route": "/dashboard/wallet/settings",
+    "path": "/dashboard/wallet/settings",
+    "area": "admin",
+    "status": 200,
+    "finalPath": "/dashboard/wallet/settings",
+    "h1": "Wallet"
+  },
+  {
+    "route": "/lock",
+    "path": "/lock",
+    "area": "public",
+    "status": 200,
+    "finalPath": "/login",
+    "h1": "Sign in"
+  },
+  {
+    "route": "/magic-link",
+    "path": "/magic-link",
+    "area": "public",
+    "status": 200,
+    "finalPath": "/magic-link",
+    "h1": "This link has expired"
+  },
+  {
+    "route": "/me/refer",
+    "path": "/me/refer",
+    "area": "customer",
+    "status": 200,
+    "finalPath": "/me/refer",
+    "h1": "Share TiffinGrab, earn coins."
+  },
+  {
+    "route": "/me/renew",
+    "path": "/me/renew",
+    "area": "customer",
+    "status": 200,
+    "finalPath": "/me/renew",
+    "h1": "Renew your plan."
+  },
+  {
+    "route": "/me/trial",
+    "path": "/me/trial",
+    "area": "customer",
+    "status": 200,
+    "finalPath": "/me/renew",
+    "h1": "Renew your plan."
+  },
+  {
+    "route": "/no-access",
+    "path": "/no-access",
+    "area": "public",
+    "status": 200,
+    "finalPath": "/login",
+    "h1": "Sign in"
+  },
+  {
+    "route": "/resubscribe",
+    "path": "/resubscribe",
+    "area": "public",
+    "status": 200,
+    "finalPath": "/resubscribe",
+    "h1": "This link is not valid"
+  },
+  {
+    "route": "/set-password",
+    "path": "/set-password",
+    "area": "public",
+    "status": 200,
+    "finalPath": "/login",
+    "h1": "Sign in"
+  },
+  {
+    "route": "/site/[org]/about",
+    "path": "/about",
+    "area": "public",
+    "status": 200,
+    "finalPath": "/about",
+    "h1": "Home food, cooked this morning."
+  },
+  {
+    "route": "/site/[org]/contact",
+    "path": "/contact",
+    "area": "public",
+    "status": 200,
+    "finalPath": "/contact",
+    "h1": "Ask us anything."
+  },
+  {
+    "route": "/site/[org]/delivery-policy",
+    "path": "/delivery-policy",
+    "area": "public",
+    "status": 200,
+    "finalPath": "/delivery-policy",
+    "h1": "Delivery policy"
+  },
+  {
+    "route": "/site/[org]/faq",
+    "path": "/faq",
+    "area": "public",
+    "status": 200,
+    "finalPath": "/faq",
+    "h1": "Before you order."
+  },
+  {
+    "route": "/site/[org]/legal",
+    "path": "/legal",
+    "area": "public",
+    "status": 200,
+    "finalPath": "/legal",
+    "h1": "Policies"
+  },
+  {
+    "route": "/site/[org]/locations",
+    "path": "/locations",
+    "area": "public",
+    "status": 200,
+    "finalPath": "/locations",
+    "h1": "Do we deliver to you?"
+  },
+  {
+    "route": "/site/[org]/menu",
+    "path": "/menu",
+    "area": "public",
+    "status": 200,
+    "finalPath": "/menu",
+    "h1": "What we’re cooking this week."
+  },
+  {
+    "route": "/site/[org]/pricing",
+    "path": "/pricing",
+    "area": "public",
+    "status": 200,
+    "finalPath": "/pricing",
+    "h1": "Home cooked lunch from $9.00"
+  },
+  {
+    "route": "/site/[org]/privacy",
+    "path": "/privacy",
+    "area": "public",
+    "status": 200,
+    "finalPath": "/privacy",
+    "h1": "Privacy policy"
+  },
+  {
+    "route": "/site/[org]/refer",
+    "path": "/refer",
+    "area": "public",
+    "status": 200,
+    "finalPath": "/refer",
+    "h1": "Referrals are paused."
+  },
+  {
+    "route": "/site/[org]/refund-policy",
+    "path": "/refund-policy",
+    "area": "public",
+    "status": 200,
+    "finalPath": "/refund-policy",
+    "h1": "Refund & return policy"
+  },
+  {
+    "route": "/site/[org]/reviews",
+    "path": "/reviews",
+    "area": "public",
+    "status": 404,
+    "finalPath": "/reviews",
+    "h1": "This tiffin went to the wrong door."
+  },
+  {
+    "route": "/site/[org]/terms",
+    "path": "/terms",
+    "area": "public",
+    "status": 200,
+    "finalPath": "/terms",
+    "h1": "Terms & conditions"
+  },
+  {
+    "route": "/unsubscribe",
+    "path": "/unsubscribe",
+    "area": "public",
+    "status": 200,
+    "finalPath": "/unsubscribe",
+    "h1": "You're unsubscribed"
+  },
+  {
+    "route": "/verify-email",
+    "path": "/verify-email",
+    "area": "public",
+    "status": 200,
+    "finalPath": "/verify-email",
+    "h1": "Your email is verified"
+  }
+]
