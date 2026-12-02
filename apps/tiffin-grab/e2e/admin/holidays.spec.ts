@@ -1,6 +1,7 @@
 import path from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "../fixtures";
+import { pickDate } from "../pages/admin.shell";
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const addDays = (s: string, n: number) => iso(new Date(Date.parse(`${s}T00:00:00Z`) + n * 86_400_000));
@@ -48,7 +49,6 @@ async function upcomingDays(page: Page): Promise<{ date: string; monday: string 
 }
 
 test("declare a holiday: kitchen closed for staff, closed day with its extra day for the customer, rename, removable", async ({ page, browser, baseURL }) => {
-    test.fixme(true, "a form field is no longer an input, so locator.fill fails; needs a rewrite (phase 0 baseline 2026-12-02)");
   test.setTimeout(300_000);
   const NAME = `E2E Holiday ${Date.now() % 1_000_000}`;
   const RENAMED = `${NAME} Renamed`;
@@ -82,7 +82,7 @@ test("declare a holiday: kitchen closed for staff, closed day with its extra day
     await expect(page).toHaveURL(/\/dashboard\/settings\/holidays/);
     await page.getByRole("button", { name: "Declare holiday" }).first().click();
     const dialog = page.getByRole("dialog");
-    await dialog.getByLabel("Date").fill(date);
+    await pickDate(page, dialog.getByLabel("Date"), date);
     await dialog.getByLabel("Name").fill(NAME);
     // Off: the run must not put a real email in the outbox.
     await dialog.getByLabel("Notify customers").click();

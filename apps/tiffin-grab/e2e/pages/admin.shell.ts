@@ -7,6 +7,15 @@ export async function pickEarliestDate(page: Page, trigger: Locator) {
   await page.locator('[data-slot="popover-content"] button[data-day]:not([disabled])').first().click();
 }
 
+/** Desktop DateInput (popover calendar): opens it, pages to the month of `iso` (YYYY-MM-DD) and picks that day. */
+export async function pickDate(page: Page, trigger: Locator, iso: string) {
+  await trigger.click();
+  const popover = page.locator('[data-slot="popover-content"]');
+  const day = popover.locator(`[data-slot="calendar-day"][data-value="${iso}"]`);
+  for (let i = 0; i < 24 && !(await day.count()); i++) await popover.getByRole("button", { name: /next month/i }).click();
+  await day.click();
+}
+
 /** Admin CRM left sidebar (desktop). */
 export class AdminShell {
   constructor(readonly page: Page) {}
