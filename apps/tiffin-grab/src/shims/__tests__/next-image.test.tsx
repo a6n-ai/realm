@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
-import { render } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { cleanup, render } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import Image from "../next-image";
+
+// Without globals Testing Library does not unmount between tests.
+afterEach(cleanup);
 
 describe("next/image shim", () => {
   it("renders an img, dropping Next-only props", () => {

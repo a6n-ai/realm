@@ -172,3 +172,12 @@ Detach the Worker's custom domain and recreate the A record to the box's Elastic
 possible while the box still exists. tiffin-grab: also refresh the EC2 env from SSM (the master
 password was rotated after cutover) and `docker compose start web` on Box A
 (`i-0ee52b9750c327d00`, via SSM).
+
+## tiffin-grab: two Workers in one folder (TanStack move)
+
+`apps/tiffin-grab` builds two Workers: `tiffin-grab` (Next through OpenNext, `wrangler.jsonc`) and `tiffin-grab-start`
+(TanStack Start, `wrangler.start.jsonc`, `pnpm start:build`). `vite build` normally leaves `.wrangler/deploy/config.json`,
+which redirects every bare `wrangler` command in that folder (`secret put`, `tail`, `deploy`, `triggers deploy`) to the
+other Worker; `start:build` deletes it. Always pass the config explicitly anyway: `wrangler -c wrangler.jsonc ...` for
+`tiffin-grab`, `wrangler -c dist/server/wrangler.json ...` for `tiffin-grab-start` after a build. `tiffin-grab-start` has no
+public route and no secrets of its own until the router phase; see the TanStack move design, section 7.

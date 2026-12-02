@@ -34,7 +34,7 @@ test.describe("notification analytics on the TanStack Worker", () => {
     const res = await ctx.request.get(`${START}${PAGE}`, { maxRedirects: 0 });
     // /dashboard needs a session only at the front door; the page's own check refuses a customer.
     expect(await res.text()).not.toContain("Total queued");
-    expect(res.status()).toBeGreaterThanOrEqual(300);
+    expect(res.status()).toBe(403);
     await ctx.close();
   });
 

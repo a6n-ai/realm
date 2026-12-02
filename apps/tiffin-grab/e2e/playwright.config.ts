@@ -34,8 +34,8 @@ function previewServers() {
       command: "pnpm exec opennextjs-cloudflare preview --port 8787 --local-upstream localhost:8787 --config wrangler.jsonc",
       url: `${previewUrl}/login`,
     },
-    // The TanStack Worker (tiffin-grab-start): built, then served by the Cloudflare Vite plugin's preview.
-    { ...common, command: "pnpm start:build && pnpm exec vite preview --port 8788 --strictPort", url: "http://localhost:8788/__debug" },
+    // The TanStack Worker (tiffin-grab-start): built, then served by wrangler from its built config.
+    { ...common, command: "pnpm start:build && pnpm start:preview", url: "http://localhost:8788/cdn-cgi/local/explorer/api/local/workers" },
   ];
 }
 

@@ -26,8 +26,8 @@ describe("playwright preview mode", () => {
         env: { CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: DB },
       },
       {
-        command: expect.stringContaining("vite preview --port 8788"),
-        url: "http://localhost:8788/__debug",
+        command: expect.stringContaining("pnpm start:preview"),
+        url: "http://localhost:8788/cdn-cgi/local/explorer/api/local/workers",
         cwd: process.cwd(),
         reuseExistingServer: false,
         env: { CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: DB },

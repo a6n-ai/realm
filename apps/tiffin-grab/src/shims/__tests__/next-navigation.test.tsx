@@ -12,6 +12,9 @@ vi.mock("@tanstack/react-router", async (orig) => ({
   useParams: () => ({ id: "7" }),
 }));
 
+const setResponseStatus = vi.fn();
+vi.mock("@tanstack/react-start/server", () => ({ setResponseStatus }));
+
 const nav = await import("../next-navigation");
 const caught = (fn: () => void): unknown => {
   try {
@@ -38,10 +41,17 @@ describe("next/navigation shim: control flow", () => {
   it("notFound throws a TanStack not-found", () => {
     expect(isNotFound(caught(() => nav.notFound()))).toBe(true);
   });
-  it("forbidden ends the request with a 403", () => {
+  it("forbidden sets the response status to 403 and throws an error the root route renders as no access", () => {
     const e = caught(() => nav.forbidden());
-    expect(e).toBeInstanceOf(Response);
-    expect((e as Response).status).toBe(403);
+    expect(setResponseStatus).toHaveBeenCalledWith(403);
+    expect(nav.isForbiddenError(e)).toBe(true);
+    expect(nav.isForbiddenError(new Error("boom"))).toBe(false);
+    // A serialized error from a server function arrives as a plain object with the message.
+    expect(nav.isForbiddenError({ message: (e as Error).message })).toBe(true);
+  });
+  it("redirect to a path the Next app serves reloads the document; a ported path navigates on the client", () => {
+    expect((caught(() => nav.redirect("/login?callbackUrl=%2Fx")) as { options: { reloadDocument?: boolean } }).options.reloadDocument).toBe(true);
+    expect((caught(() => nav.redirect("/dashboard/notifications/analytics")) as { options: { reloadDocument?: boolean } }).options.reloadDocument).toBeFalsy();
   });
   it("unstable_rethrow passes control-flow errors on and ignores the rest", () => {
     const redirected = caught(() => nav.redirect("/x"));
@@ -53,14 +63,26 @@ describe("next/navigation shim: control flow", () => {
 describe("next/navigation shim: hooks", () => {
   it("useRouter maps push, replace, back and refresh onto the router", () => {
     const { result } = renderHook(() => nav.useRouter());
-    result.current.push("/a");
-    result.current.replace("/b");
+    result.current.push("/dashboard/notifications/analytics?a=1");
+    result.current.replace("/dashboard/notifications/analytics");
     result.current.back();
     result.current.refresh();
-    expect(history.push).toHaveBeenCalledWith("/a");
-    expect(history.replace).toHaveBeenCalledWith("/b");
+    expect(history.push).toHaveBeenCalledWith("/dashboard/notifications/analytics?a=1");
+    expect(history.replace).toHaveBeenCalledWith("/dashboard/notifications/analytics");
     expect(history.back).toHaveBeenCalled();
     expect(invalidate).toHaveBeenCalled();
+  });
+  it("useRouter push and replace do a full page load for a path the Next app serves", () => {
+    const assign = vi.fn();
+    const replace = vi.fn();
+    Object.defineProperty(window, "location", { value: { assign, replace }, writable: true, configurable: true });
+    const { result } = renderHook(() => nav.useRouter());
+    result.current.push("/dashboard/orders");
+    result.current.replace("/me");
+    expect(assign).toHaveBeenCalledWith("/dashboard/orders");
+    expect(replace).toHaveBeenCalledWith("/me");
+    expect(history.push).not.toHaveBeenCalled();
+    expect(history.replace).not.toHaveBeenCalled();
   });
   it("usePathname, useSearchParams and useParams read the router state", () => {
     expect(renderHook(() => nav.usePathname()).result.current).toBe("/dashboard/x");

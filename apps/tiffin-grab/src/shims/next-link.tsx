@@ -4,6 +4,7 @@
 import { Link as TanstackLink } from "@tanstack/react-router";
 import type { AnchorHTMLAttributes } from "react";
 import { isPortedPath } from "@/lib/routing/ported";
+import { parseSearch } from "../search";
 
 type Props = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
   href: string | { pathname?: string; search?: string; hash?: string };
@@ -15,8 +16,10 @@ type Props = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
 export default function Link({ href, prefetch: _prefetch, replace, scroll: _scroll, children, ...rest }: Props) {
   const url = typeof href === "string" ? href : `${href.pathname ?? ""}${href.search ?? ""}${href.hash ?? ""}`;
   if (url.startsWith("/") && isPortedPath(url)) {
+    // TanStack takes the pieces apart: a query inside `to` is not parsed.
+    const { pathname, search, hash } = new URL(url, "http://localhost");
     return (
-      <TanstackLink to={url} replace={replace} {...rest}>
+      <TanstackLink to={pathname} search={parseSearch(search)} hash={hash.slice(1)} replace={replace} {...rest}>
         {children}
       </TanstackLink>
     );

@@ -1,16 +1,24 @@
 // @vitest-environment jsdom
-import { render } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { cleanup, render } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ to, replace, children, ...rest }: { to: string; replace?: boolean; children?: React.ReactNode }) => (
-    <a href={to} data-client="1" data-replace={replace ? "1" : undefined} {...rest}>
+  Link: ({ to, search, hash, replace, children, ...rest }: { to: string; search?: Record<string, string>; hash?: string; replace?: boolean; children?: React.ReactNode }) => (
+    <a
+      href={`${to}${search && Object.keys(search).length ? `?${new URLSearchParams(search)}` : ""}${hash ? `#${hash}` : ""}`}
+      data-client="1"
+      data-replace={replace ? "1" : undefined}
+      {...rest}
+    >
       {children}
     </a>
   ),
 }));
 
 const { default: Link } = await import("../next-link");
+
+// Without globals Testing Library does not unmount between tests.
+afterEach(cleanup);
 
 describe("next/link shim", () => {
   it("navigates on the client to a path this Worker serves", () => {
@@ -26,6 +34,19 @@ describe("next/link shim", () => {
     expect(a.getAttribute("href")).toBe("/dashboard/orders");
     expect(a.dataset.client).toBeUndefined();
     expect(a.className).toBe("x");
+  });
+  it("keeps the query string and hash of a ported link when the real router builds the href", async () => {
+    vi.doUnmock("@tanstack/react-router");
+    vi.resetModules();
+    const rr = await import("@tanstack/react-router");
+    const { default: RealLink } = await import("../next-link");
+    const { parseSearch, stringifySearch } = await import("../../search");
+    const root = rr.createRootRoute({ component: () => <RealLink href="/dashboard/notifications/analytics?from=0&to=9#top">go</RealLink> });
+    const page = rr.createRoute({ getParentRoute: () => root, path: "/dashboard/notifications/analytics", validateSearch: (s: Record<string, unknown>) => s, component: () => null });
+    const router = rr.createRouter({ routeTree: root.addChildren([page]), history: rr.createMemoryHistory({ initialEntries: ["/dashboard/notifications/analytics"] }), parseSearch, stringifySearch });
+    const { findByText } = render(<rr.RouterProvider router={router} />);
+    const a = (await findByText("go")).closest("a")!;
+    expect(a.getAttribute("href")).toBe("/dashboard/notifications/analytics?from=0&to=9#top");
   });
   it("accepts a url object", () => {
     const { container } = render(<Link href={{ pathname: "/menu", search: "?a=1" }}>m</Link>);

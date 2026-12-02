@@ -29,8 +29,8 @@
     "test:e2e:setup": "tsx scripts/setup-test-db.ts --e2e",
     "audit:skeletons": "playwright test skeleton-audit/capture.ts",
     "start:dev": "vite dev --port 3001",
-    "start:build": "vite build",
-    "start:preview": "vite preview --port 8788 --strictPort"
+    "start:build": "vite build && rm -f .wrangler/deploy/config.json",
+    "start:preview": "wrangler dev -c dist/server/wrangler.json --port 8788"
   },
   "dependencies": {
     "@date-fns/tz": "^1.5.0",
