@@ -43,6 +43,14 @@ describe("runFrontDoor", () => {
     expect(handler).not.toHaveBeenCalled();
   });
 
+  it("survives a malformed cookie value and keeps the first of a duplicated name", async () => {
+    const { run } = setup();
+    const bad = await run("http://localhost:3000/me", { cookie: `${SESSION}; franchise=%E0%A4%A` });
+    expect(bad.status).toBe(200);
+    const dup = await run("http://localhost:3000/acme/menu", { cookie: "franchise=acme; franchise=other" });
+    expect(await dup.json()).toMatchObject({ org: "org_1" });
+  });
+
   it("sets cookies on a redirect and keeps the handler's own cookies on a page", async () => {
     const { run } = setup({ headers: { "set-cookie": "a=b; Path=/" } });
     const redirected = await run("http://localhost:3000/dashboard?ref=ABCD23");

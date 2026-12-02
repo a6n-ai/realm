@@ -4,7 +4,16 @@ function cookieReader(header: string | null): FrontDoorInput["cookies"] {
   const jar = new Map<string, string>();
   for (const part of (header ?? "").split(/;\s*/)) {
     const i = part.indexOf("=");
-    if (i > 0) jar.set(part.slice(0, i), decodeURIComponent(part.slice(i + 1)));
+    if (i <= 0) continue;
+    const name = part.slice(0, i).trim();
+    if (jar.has(name)) continue; // the first of a duplicated name wins, as the `cookie` package does
+    let value = part.slice(i + 1);
+    try {
+      value = decodeURIComponent(value);
+    } catch {
+      // A client-sent value can be any bytes; keep it raw rather than failing the request.
+    }
+    jar.set(name, value);
   }
   return { get: (name) => jar.get(name), has: (name) => jar.has(name) };
 }
