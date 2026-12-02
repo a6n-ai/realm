@@ -3,9 +3,8 @@
 import { ValidationError } from "@foundry/commons";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action";
-import { currentUserId } from "@/lib/services/session-service";
-import { recordAudit } from "@/lib/identity/audit";
 import { googleMerchant, merchantDeps, runMerchantSync } from "@/lib/google/merchant/config";
+import { auditMerchant } from "@/lib/google/merchant/audit";
 import { cleanDetails } from "@/lib/google/merchant/details";
 import { saveDetails } from "@/lib/google/merchant/details-store";
 import { imageDeps } from "@/lib/google/merchant/image-deps";
@@ -23,8 +22,7 @@ import { publicOrigin } from "@/lib/routing/apex";
 
 const OPTS = { guard: { settings: ["write"] }, revalidate: [MERCHANT_SETTINGS_HREF, "/dashboard/settings/integrations"] } as const;
 
-const audit = async (changes: Record<string, unknown>) =>
-  recordAudit({ entity: "integrations", entityPublicId: "googleMerchant", operation: "update", changes, createdBy: await currentUserId() });
+const audit = auditMerchant;
 
 export async function connectMerchantAction(input: { accountId: string; developerEmail: string }): Promise<ActionResult> {
   return staffAction(OPTS, async () => {

@@ -187,7 +187,7 @@ export function DisconnectButton() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Disconnect Merchant Center?</AlertDialogTitle>
-            <AlertDialogDescription>Every product listed from here is removed from Google. Uploaded images are kept.</AlertDialogDescription>
+            <AlertDialogDescription>Every product listed from here is removed from Google. The meal sizes and their photos are not changed.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogClose render={<Button variant="outline" disabled={pending} />}>Cancel</AlertDialogClose>

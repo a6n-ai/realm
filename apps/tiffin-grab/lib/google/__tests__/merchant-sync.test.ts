@@ -39,6 +39,7 @@ const store = {
 const slice = createMerchantSlice({ store });
 let catalog: CatalogSnapshot;
 let details: Record<string, ListingDetails> = {};
+let images: Record<string, string> = {};
 let maxDays: number | null;
 let busy = false;
 const released = vi.fn();
@@ -47,20 +48,22 @@ const deps: SyncDeps = {
   lock: async () => (busy ? null : async () => void released()),
   canPublish: () => true,
   token: vi.fn(async () => "tok" as string | null),
-  load: vi.fn(async () => ({ catalog, trial: { maxDays, weekdays: ["mon"] }, currency: "CAD", origin: "https://tiffingrab.ca", details })),
+  load: vi.fn(async () => ({ catalog, trial: { maxDays, weekdays: ["mon"] }, currency: "CAD", origin: "https://tiffingrab.ca", details, images })),
   api: () => api,
 };
 const connected = {
   installed: true,
   accountId: "123",
   dataSource: "accounts/123/dataSources/9",
-  images: { a: "/api/files/merchant/a.jpg", b: "/api/files/merchant/b.jpg" },
 };
+// The photos come from the meal sizes themselves, not from the Merchant settings.
+const PHOTOS = { a: "/api/files/public/merchant/a/a.webp", b: "/api/files/public/merchant/b/b.webp" };
 
 beforeEach(async () => {
   blob = {};
   catalog = catalogOf("a", "b");
   details = {};
+  images = { ...PHOTOS };
   maxDays = 3;
   busy = false;
   released.mockClear();
@@ -124,10 +127,15 @@ describe("syncMerchant", () => {
   });
 
   it("lists a size without an image, and adds the image at the next sync", async () => {
-    await slice.update({ images: { a: connected.images.a } });
+    images = { a: PHOTOS.a };
     await syncMerchant(deps);
     expect(api.insert).toHaveBeenCalledWith("123", "accounts/123/dataSources/9", expect.objectContaining({ offerId: "b", imageLink: null }));
     expect((await slice.get()).pushed).toEqual(["a", "b"]);
+  });
+
+  it("sends the photo each meal size carries", async () => {
+    await syncMerchant(deps);
+    expect(api.insert).toHaveBeenCalledWith("123", "accounts/123/dataSources/9", expect.objectContaining({ offerId: "a", imageLink: "https://tiffingrab.ca/api/files/public/merchant/a/a.webp" }));
   });
 
   it("pushes the attributes saved on a meal size", async () => {
@@ -331,7 +339,7 @@ describe("publishing from the live site only", () => {
 
 describe("currency", () => {
   it("refuses to list prices in a currency the Canadian feed cannot take", async () => {
-    vi.mocked(deps.load).mockResolvedValueOnce({ catalog, trial: { maxDays: 3, weekdays: ["mon"] }, currency: "USD", origin: "https://tiffingrab.ca", details: {} });
+    vi.mocked(deps.load).mockResolvedValueOnce({ catalog, trial: { maxDays: 3, weekdays: ["mon"] }, currency: "USD", origin: "https://tiffingrab.ca", details: {}, images: {} });
     await expect(syncMerchant(deps)).resolves.toMatchObject({ error: "The Canadian listing needs prices in CAD, not USD" });
     expect(api.insert).not.toHaveBeenCalled();
   });
@@ -342,7 +350,7 @@ describe("disconnectMerchant", () => {
     await syncMerchant(deps);
     await disconnectMerchant(deps);
     expect(api.remove).toHaveBeenCalledTimes(2);
-    expect(await slice.get()).toMatchObject({ accountId: null, dataSource: null, pushed: [], lastSyncAt: null, images: connected.images });
+    expect(await slice.get()).toMatchObject({ accountId: null, dataSource: null, pushed: [], lastSyncAt: null });
   });
 
   it("stays connected while a product could not be removed", async () => {

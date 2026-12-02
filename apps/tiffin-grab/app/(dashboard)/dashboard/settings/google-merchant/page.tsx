@@ -10,7 +10,7 @@ import { requirePagePermission } from "@/lib/auth/guards";
 import { loadCatalogSnapshot } from "@/lib/catalog/load";
 import { googleConnection } from "@/lib/google/config";
 import { googleMerchant, merchantDeps } from "@/lib/google/merchant/config";
-import { loadDetails } from "@/lib/google/merchant/details-store";
+import { loadDetails, loadImages } from "@/lib/google/merchant/details-store";
 import { loadStore } from "@/lib/google/merchant/store-config";
 import { buildProducts, deliveryCharge, listedSizes } from "@/lib/google/merchant/products";
 import { publicOrigin } from "@/lib/routing/apex";
@@ -43,13 +43,14 @@ const detailsOf = (p: ReturnType<typeof buildProducts>["items"][number] | undefi
 });
 export default async function GoogleMerchantSettingsPage() {
   await requirePagePermission({ settings: ["read"] });
-  const [cfg, google, catalog, trial, { currency, timezone }, saved] = await Promise.all([
+  const [cfg, google, catalog, trial, { currency, timezone }, saved, photos] = await Promise.all([
     googleMerchant.get(),
     googleConnection.status(),
     loadCatalogSnapshot(),
     getTrialSettings(),
     getAppSettings(),
     loadDetails(),
+    loadImages(),
   ]);
   const store = await loadStore();
   const sizes = listedSizes(catalog, trial);
@@ -62,7 +63,7 @@ export default async function GoogleMerchantSettingsPage() {
     price: formatMoney(s.price, currency),
     delivery: formatMoney(deliveryCharge(catalog, s.price), currency),
     link: saved[s.key]?.link ?? `${publicOrigin()}/pricing`,
-    imageUrl: cfg.images[s.key] ?? null,
+    imageUrl: photos[s.key] ?? null,
     defaults: detailsOf(defaults.get(s.key)),
     saved: saved[s.key] ?? {},
   }));
