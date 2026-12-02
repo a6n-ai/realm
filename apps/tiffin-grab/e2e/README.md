@@ -50,7 +50,7 @@ pnpm --filter tiffin-grab cf:build
 E2E_PREVIEW=1 pnpm --filter tiffin-grab test:e2e
 ```
 
-Needs `apps/tiffin-grab/.dev.vars` (gitignored) with `BETTER_AUTH_URL=http://localhost:8787`, `REALTIME_URL=http://localhost:9`, and random `BETTER_AUTH_SECRET` and `INTEGRATIONS_ENCRYPTION_KEY`. Put no provider keys in it. The run refuses to start without `.dev.vars`, or when the build embedded `.env` values: build in a checkout without `.env`, `.env.local` or `.env.production*` (a worktree has none).
+Needs `apps/tiffin-grab/.dev.vars` (gitignored) with `BETTER_AUTH_URL=http://localhost:8787`, `REALTIME_URL=http://localhost:9`, and random `BETTER_AUTH_SECRET`, `INTEGRATIONS_ENCRYPTION_KEY` and `FILES_URL_SIGNING_SECRET` (without the last, uploads fall back to on-disk storage, which a Worker cannot write: payment screenshots fail). Put no provider keys in it. The run refuses to start without `.dev.vars`, or when the build embedded `.env` values: build in a checkout without `.env`, `.env.local` or `.env.production*` (a worktree has none).
 
 ## Layout
 

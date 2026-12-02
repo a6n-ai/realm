@@ -165,7 +165,7 @@ jobs:
       - run: pnpm --filter tiffin-grab test:e2e:setup
       - name: Preview vars
         working-directory: apps/tiffin-grab
-        run: printf 'BETTER_AUTH_URL=http://localhost:8787\nREALTIME_URL=http://localhost:9\nBETTER_AUTH_SECRET=%s\nINTEGRATIONS_ENCRYPTION_KEY=%s\n' "$(openssl rand -base64 32)" "$(openssl rand -base64 32)" > .dev.vars
+        run: printf 'BETTER_AUTH_URL=http://localhost:8787\nREALTIME_URL=http://localhost:9\nBETTER_AUTH_SECRET=%s\nINTEGRATIONS_ENCRYPTION_KEY=%s\nFILES_URL_SIGNING_SECRET=%s\n' "$(openssl rand -base64 32)" "$(openssl rand -base64 32)" "$(openssl rand -base64 32)" > .dev.vars
       - name: Build
         run: pnpm --filter tiffin-grab cf:build
         env:
