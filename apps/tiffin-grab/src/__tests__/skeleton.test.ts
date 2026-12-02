@@ -25,10 +25,16 @@ describe("TanStack skeleton config", () => {
     expect(start.compatibility_flags).toEqual(next.compatibility_flags);
   });
 
+  it("keeps the Next deploy and preview on wrangler.jsonc: the Vite build writes .wrangler/deploy/config.json, which would otherwise redirect them to the TanStack Worker", () => {
+    const { scripts } = JSON.parse(readFileSync("package.json", "utf8"));
+    expect(scripts["cf:preview"]).toContain("--config wrangler.jsonc");
+    expect(scripts["cf:deploy"]).toContain("--config wrangler.jsonc");
+  });
+
   it("defines the three scripts", () => {
     const { scripts } = JSON.parse(readFileSync("package.json", "utf8"));
     expect(scripts["start:dev"]).toContain("vite dev");
     expect(scripts["start:build"]).toBe("vite build");
-    expect(scripts["start:preview"]).toContain("wrangler dev -c wrangler.start.jsonc");
+    expect(scripts["start:preview"]).toContain("vite preview");
   });
 });

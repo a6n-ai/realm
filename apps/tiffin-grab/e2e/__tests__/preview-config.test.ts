@@ -18,12 +18,21 @@ describe("playwright preview mode", () => {
     vi.stubEnv("E2E_BASE_URL", undefined);
     const config = await load();
     expect(config.use?.baseURL).toBe("http://localhost:8787");
-    expect(config.webServer).toMatchObject({
-      url: "http://localhost:8787/login",
-      cwd: process.cwd(),
-      reuseExistingServer: false,
-      env: { CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: DB },
-    });
+    expect(config.webServer).toMatchObject([
+      {
+        url: "http://localhost:8787/login",
+        cwd: process.cwd(),
+        reuseExistingServer: false,
+        env: { CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: DB },
+      },
+      {
+        command: expect.stringContaining("vite preview --port 8788"),
+        url: "http://localhost:8788/__debug",
+        cwd: process.cwd(),
+        reuseExistingServer: false,
+        env: { CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: DB },
+      },
+    ]);
     expect(config.globalSetup).toBe(`${process.cwd()}/e2e/preview-db.ts`);
   });
   it("checks the build and .dev.vars before starting the preview", async () => {
@@ -37,7 +46,7 @@ describe("playwright preview mode", () => {
     vi.stubEnv("E2E_PREVIEW", "1");
     vi.stubEnv("DATABASE_URL", DB);
     const config = await load();
-    expect(config.webServer).toMatchObject({ stdout: "pipe" });
+    expect(config.webServer).toMatchObject([{ stdout: "pipe" }, { stdout: "pipe" }]);
   });
   it("refuses to run the specs against a different server than the preview", async () => {
     vi.stubEnv("E2E_PREVIEW", "1");
@@ -55,7 +64,8 @@ describe("playwright preview mode", () => {
     vi.stubEnv("E2E_PREVIEW", "1");
     vi.stubEnv("DATABASE_URL", DB);
     const config = await load();
-    expect(config.webServer).toMatchObject({ command: expect.stringContaining("--local-upstream localhost:8787") });
+    expect(config.webServer).toMatchObject([{ command: expect.stringContaining("--local-upstream localhost:8787") }, {}]);
+    expect(config.webServer).toMatchObject([{ command: expect.stringContaining("--config wrangler.jsonc") }, {}]);
   });
   it.each([undefined, "postgres://u@localhost:5432/tiffin"])("refuses database %s", async (url) => {
     vi.stubEnv("E2E_PREVIEW", "1");

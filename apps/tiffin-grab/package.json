@@ -9,8 +9,8 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "cf:build": "opennextjs-cloudflare build",
-    "cf:preview": "opennextjs-cloudflare preview",
-    "cf:deploy": "opennextjs-cloudflare deploy",
+    "cf:preview": "opennextjs-cloudflare preview --config wrangler.jsonc",
+    "cf:deploy": "opennextjs-cloudflare deploy --config wrangler.jsonc",
     "test": "vitest run",
     "test:unit": "vitest run --project unit --project unit-mocked",
     "test:db": "vitest run --project db",
@@ -30,7 +30,7 @@
     "audit:skeletons": "playwright test skeleton-audit/capture.ts",
     "start:dev": "vite dev --port 3001",
     "start:build": "vite build",
-    "start:preview": "wrangler dev -c wrangler.start.jsonc --port 8788"
+    "start:preview": "vite preview --port 8788 --strictPort"
   },
   "dependencies": {
     "@date-fns/tz": "^1.5.0",

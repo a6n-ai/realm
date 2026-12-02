@@ -11,24 +11,32 @@ const auth = (name: string) => path.join(pkg, "e2e/.auth", name);
 const preview = !!process.env.E2E_PREVIEW;
 const previewUrl = "http://localhost:8787";
 
-function previewServer() {
+function previewServers() {
   assertPreviewReady(pkg);
   // The specs create and change data, so they must run against the server started here.
   const base = process.env.E2E_BASE_URL;
   if (base && base !== previewUrl) throw new Error(`E2E_BASE_URL must be unset or ${previewUrl} in preview mode, got ${base}`);
   // Without the override wrangler connects to the developer database named in wrangler.jsonc.
   const db = assertDisposableDb(process.env.DATABASE_URL);
-  return {
-    // Without --local-upstream wrangler presents requests as the first route (tiffingrab.ca) and
-    // sign-in from the browser fails with INVALID_ORIGIN.
-    command: "pnpm exec opennextjs-cloudflare preview --port 8787 --local-upstream localhost:8787",
-    url: `${previewUrl}/login`,
+  const common = {
     cwd: pkg,
-    stdout: "pipe" as const,
     timeout: 300_000,
     reuseExistingServer: false,
+    stdout: "pipe" as const,
     env: { ...(process.env as Record<string, string>), CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: db },
   };
+  return [
+    {
+      ...common,
+      // Without --local-upstream wrangler presents requests as the first route (tiffingrab.ca) and
+      // sign-in from the browser fails with INVALID_ORIGIN.
+      // --config: the Vite build writes .wrangler/deploy/config.json, which redirects an unqualified wrangler command to the TanStack Worker.
+      command: "pnpm exec opennextjs-cloudflare preview --port 8787 --local-upstream localhost:8787 --config wrangler.jsonc",
+      url: `${previewUrl}/login`,
+    },
+    // The TanStack Worker (tiffin-grab-start): built, then served by the Cloudflare Vite plugin's preview.
+    { ...common, command: "pnpm start:build && pnpm exec vite preview --port 8788 --strictPort", url: "http://localhost:8788/__debug" },
+  ];
 }
 
 /**
@@ -42,7 +50,7 @@ function previewServer() {
  * Browser E2E (every feature surface): Playwright (this config).
  */
 export default defineConfig({
-  webServer: preview ? previewServer() : undefined,
+  webServer: preview ? previewServers() : undefined,
   globalSetup: preview ? path.join(pkg, "e2e/preview-db.ts") : undefined,
   testDir: path.join(pkg, "e2e"),
   testIgnore: ["**/__tests__/**"],
@@ -76,6 +84,10 @@ export default defineConfig({
       dependencies: ["setup-admin"],
       use: { storageState: auth("admin.json") },
     },
+    // The TanStack Worker's pages, in preview mode only (it needs the second web server).
+    ...(preview
+      ? [{ name: "start", testMatch: /start\/.*\.spec\.ts/, dependencies: ["setup-admin", "setup-customer"], use: { storageState: auth("admin.json") } }]
+      : []),
     {
       name: "customer",
       testMatch: /customer\/.*\.spec\.ts/,
