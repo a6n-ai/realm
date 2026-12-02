@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReactElement } from "react";
-import { render as rtlRender, within } from "@testing-library/react";
+import { cleanup, render as rtlRender, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { toast } from "@foundry/ui/toast";
 import { TimezoneProvider } from "@foundry/design-system/timezone-provider";
@@ -28,6 +28,10 @@ function desktopScope(container: HTMLElement) {
   const table = container.querySelector(".md\\:block");
   return within(table as HTMLElement);
 }
+
+// Without globals Testing Library does not unmount between tests; ui-sdk listbox timers then fire after the jsdom
+// environment is gone ("CSS is not defined", an unhandled error that fails the shard).
+afterEach(cleanup);
 
 describe("InvitesList", () => {
   it("renders a pending invite with a Cancel action and no Resend action", () => {
