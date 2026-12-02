@@ -45,6 +45,12 @@ export class NewOrderSheet {
     await this.root.getByRole("option").first().click({ timeout: 15_000 });
   }
 
+  /** The customer's running plan is offered as a chip and starts selected (a toggle: data-state "on"). */
+  async expectRunningPlanSelected() {
+    // An earlier test in the serial run may have renewed the plan, so the customer can have several chips; one is on.
+    await expect(this.root.locator('button[data-state="on"]', { hasText: /SUB-/ }).first()).toBeVisible({ timeout: 30_000 });
+  }
+
   /** First diet, first non-trial meal size, first quick-pick start day. Returns the meal size label chosen. */
   async fillPlan(): Promise<string> {
     await this.field("Diet").getByRole("button").first().click();
