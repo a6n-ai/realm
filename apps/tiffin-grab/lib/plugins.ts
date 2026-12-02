@@ -30,6 +30,12 @@ export function uninstallBlockers(registry: PluginRegistry, id: string, statuses
     .map((d) => PLUGIN_METAS.find((m) => m.id === d)?.label ?? d);
 }
 
+/** The installed plugins that have a settings page, with the Google family kept apart from the rest. */
+export function settingsPlugins(installedIds: readonly string[]): { google: AppPluginMeta[]; other: AppPluginMeta[] } {
+  const installed = PLUGIN_METAS.filter((m) => m.settingsHref && installedIds.includes(m.id));
+  return { google: installed.filter((m) => m.family === "Google"), other: installed.filter((m) => m.family !== "Google") };
+}
+
 /** Marketplace sections. While browsing, the Google plugins sit together whether installed or not. */
 export function shelvesFor(
   matches: readonly AppPluginMeta[],
