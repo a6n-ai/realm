@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BRAND_NAME, HEALTH_BRAND_NAME, type Brand } from "@/lib/brand";
+import { BRAND_NAME, CONTACT_EMAIL, CONTACT_PHONE, HEALTH_BRAND_NAME, SUPPORT_E164, type Brand } from "@/lib/brand";
 import { pageOf } from "@/lib/routing/public-pages";
 import { BuildTiffinLink } from "@/components/landing/build-tiffin-link";
 import { Suspense, type ReactNode } from "react";
@@ -121,6 +121,9 @@ async function PublicFooter({ site, faq }: { site: "tiffin" | "health"; faq: boo
             <p className="tg-close__zones-short">Delivering to {zones.length} areas across the GTA. <Link href="/locations">See the areas</Link></p>
           </>
         ) : null}
+        <p className="tg-close__contact">
+          <a href={`mailto:${CONTACT_EMAIL}`} className="underline underline-offset-2">{CONTACT_EMAIL}</a> · <a href={`tel:+${SUPPORT_E164}`} className="underline underline-offset-2">{CONTACT_PHONE}</a>
+        </p>
         <p>© {new Date().getFullYear()} {health ? `${HEALTH_BRAND_NAME} by ${BRAND_NAME}` : BRAND_NAME} · <CookieSettingsButton className="tg-close__cookie" /></p>
       </div>
       <div className="tg-close__base">

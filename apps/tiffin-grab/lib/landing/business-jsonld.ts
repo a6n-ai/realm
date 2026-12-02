@@ -1,7 +1,8 @@
 import type { CatalogSnapshot } from "@/lib/catalog/types";
 import { isComingSoon, publicPlans } from "@/lib/landing/plan-options";
 import { listableMealSizes } from "@/lib/catalog/types";
-import { BRAND_NAME, SUPPORT_E164 } from "@/lib/brand";
+import { BRAND_NAME, CONTACT_EMAIL, SUPPORT_E164 } from "@/lib/brand";
+import { deliveryCharge } from "@/lib/google/merchant/products";
 import { shortMoney } from "@/lib/landing/live-figures";
 import { effectivePrice } from "@/lib/pricing";
 
@@ -34,6 +35,8 @@ export function businessJsonLd(catalog: CatalogSnapshot, origin: string, { curre
         description: "Home-style Indian tiffin meals, cooked in small batches and delivered on a subscription you build yourself.",
         servesCuisine: "Indian",
         telephone: `+${SUPPORT_E164}`,
+        email: CONTACT_EMAIL,
+        contactPoint: { "@type": "ContactPoint", contactType: "customer service", telephone: `+${SUPPORT_E164}`, email: CONTACT_EMAIL, areaServed: "CA", availableLanguage: "English" },
         priceRange,
         hasMenu: `${origin}/menu`,
         ...(rating && rating.total > 0 ? { aggregateRating: { "@type": "AggregateRating", ratingValue: rating.rating, reviewCount: rating.total, bestRating: 5 } } : {}),
@@ -55,6 +58,9 @@ export const breadcrumbJsonLd = (origin: string, name: string, path: string) => 
 });
 
 /** One Offer per orderable meal size, at its live per-tiffin rate. */
+// Food is perishable: the refund policy page says no returns, and the Merchant Center return policy sent from
+// Settings > Merchant Center says the same. Delivery is same or next day.
+const days = (min: number, max: number) => ({ "@type": "QuantitativeValue", minValue: min, maxValue: max, unitCode: "DAY" });
 export function pricingJsonLd(catalog: CatalogSnapshot, origin: string, currency: string) {
   const offers = orderableSizes(catalog).map((m) => ({
     "@type": "Offer",
@@ -63,6 +69,18 @@ export function pricingJsonLd(catalog: CatalogSnapshot, origin: string, currency
     priceCurrency: currency,
     url: `${origin}/pricing`,
     seller: { "@id": `${origin}/#business` },
+    hasMerchantReturnPolicy: {
+      "@type": "MerchantReturnPolicy",
+      applicableCountry: "CA",
+      returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
+      url: `${origin}/refund-policy`,
+    },
+    shippingDetails: {
+      "@type": "OfferShippingDetails",
+      shippingRate: { "@type": "MonetaryAmount", value: deliveryCharge(catalog, priceOf(m)).toFixed(2), currency },
+      shippingDestination: { "@type": "DefinedRegion", addressCountry: "CA" },
+      deliveryTime: { "@type": "ShippingDeliveryTime", handlingTime: days(0, 0), transitTime: days(0, 1) },
+    },
   }));
   return offers.length ? { "@context": "https://schema.org", "@type": "OfferCatalog", name: `${BRAND_NAME} plans`, itemListElement: offers } : null;
 }
