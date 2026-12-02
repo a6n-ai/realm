@@ -7,32 +7,28 @@ vi.mock("@/lib/auth/session", () => ({ getSession: async () => null }));
 vi.mock("@/lib/auth/guards", () => ({ requirePagePermission }));
 
 const { db } = await import("@/db/client");
-const { notificationOutbox, users } = await import("@/db/schema");
+const { notificationOutbox } = await import("@/db/schema");
 const { getChannelCounts, getNotificationBuckets, getStatusCounts } = await import("../notifications.service");
 const { epochBoundsWhere } = await import("@/lib/list/default-month");
 const { notificationAnalytics } = await import("../notification-analytics-view");
 
 const ORIGIN = Date.UTC(2031, 5, 10); // a month nothing else writes to
 const RANGE = { from: String(ORIGIN), to: String(ORIGIN + 86_400_000) };
-let recipient = 0n;
 const ids: bigint[] = [];
 
 beforeAll(async () => {
-  const [u] = await db.insert(users).values({ email: `na-${Math.random().toString(36).slice(2)}@x.test`, name: "Na", role: "user" }).returning({ id: users.id });
-  recipient = u!.id;
-  const row = (status: string, lastError: string | null) => ({
-    recipientId: recipient, channel: "email", event: "order_created", dedupeKey: `na-${Math.random()}`, status, lastError, createdAt: ORIGIN + 1000,
+  const row = (status: "pending" | "sent" | "failed", lastError: string | null) => ({
+    channel: "email" as const, payload: {}, status, lastError, recipientEmail: "na@x.test", createdAt: ORIGIN + 1000,
   });
   const inserted = await db
     .insert(notificationOutbox)
-    .values([row("sent", null), row("sent", "skipped: no template"), row("failed", "boom"), row("pending", null)] as never)
+    .values([row("sent", null), row("sent", "skipped: no template"), row("failed", "boom"), row("pending", null)])
     .returning({ id: notificationOutbox.id });
   ids.push(...inserted.map((r) => r.id));
 });
 
 afterAll(async () => {
   await db.delete(notificationOutbox).where(inArray(notificationOutbox.id, ids));
-  await db.delete(users).where(inArray(users.id, [recipient]));
 });
 
 describe("notificationAnalytics", () => {
