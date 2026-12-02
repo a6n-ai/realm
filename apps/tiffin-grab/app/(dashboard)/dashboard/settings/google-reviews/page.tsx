@@ -2,17 +2,18 @@ import { requirePagePermission } from "@/lib/auth/guards";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ExternalLinkIcon, StarIcon } from "lucide-react";
-import { getGoogleReviewsConfig, loadPlacesApiKeyFromEnv, writeReviewUrl } from "@foundry/google-reviews";
+import { getGoogleReviewsConfig, writeReviewUrl } from "@foundry/google-reviews";
 import { Skeleton } from "@foundry/ui/skeleton";
 import { PageHeader, SectionCard } from "@/components/ds";
-import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/reui/alert";
-import { Badge } from "@/components/reui/badge";
+import { AdminNotice } from "@/components/ds/admin-notice";
+import { Badge } from "@foundry/ui/badge";
 import { Button } from "@foundry/ui/button";
 import { integrationsConfigStore } from "@/lib/payments/integrations-config";
 import { siteConfigStore } from "@/lib/payments/site-config-store";
 import { parseSite } from "@/lib/brand";
 import { SitePicker } from "../_components/site-picker";
-import { cachedReviewsSummary } from "@/lib/landing/reviews";
+import { GOOGLE_SETTINGS_HREF } from "@/lib/google/plugin";
+import { cachedReviewsSummary, reviewsAccess } from "@/lib/landing/reviews";
 import { PlaceIdForm } from "./place-id-form";
 import { RetryButton } from "./retry-button";
 
@@ -38,11 +39,9 @@ async function ReviewsPreview({ placeId }: { placeId: string }) {
   const summary = await cachedReviewsSummary(placeId);
   if (!summary) {
     return (
-      <Alert variant="destructive">
-        <AlertTitle>Google returned nothing for this listing</AlertTitle>
-        <AlertDescription>Check the Place ID and that the Places API is enabled for the server key.</AlertDescription>
-        <AlertAction><RetryButton /></AlertAction>
-      </Alert>
+      <AdminNotice tone="danger" title="Google returned nothing for this listing" action={<RetryButton />}>
+        Check the Place ID, and that Places API (New) is enabled for the connected Google project.
+      </AdminNotice>
     );
   }
 
@@ -106,7 +105,7 @@ export default async function GoogleReviewsSettingsPage({ searchParams }: { sear
   await requirePagePermission({ settings: ["read"] });
   const site = parseSite(await searchParams);
   const cfg = await getGoogleReviewsConfig(siteConfigStore(integrationsConfigStore, site));
-  const apiKeyConfigured = Boolean(loadPlacesApiKeyFromEnv());
+  const hasAccess = await reviewsAccess();
   const placeId = cfg.placeId ?? "";
 
   return (
@@ -114,20 +113,23 @@ export default async function GoogleReviewsSettingsPage({ searchParams }: { sear
       <PageHeader icon={StarIcon} title="Google Reviews" subtitle="Show your Google rating and reviews on the public site." />
       <SitePicker site={site} href="/dashboard/settings/google-reviews" />
 
-      {!apiKeyConfigured ? (
-        <Alert variant="warning">
-          <AlertTitle>Places API key missing</AlertTitle>
-          <AlertDescription>Set GOOGLE_PLACES_API_KEY on the server. Reviews cannot load until it is set.</AlertDescription>
-        </Alert>
+      {!hasAccess ? (
+        <AdminNotice
+          tone="warning"
+          title="No access to Google Places"
+          action={<Button variant="outline" size="sm" render={<Link href={GOOGLE_SETTINGS_HREF} />}>Connect Google</Button>}
+        >
+          Connect a Google project. Reviews cannot load until then.
+        </AdminNotice>
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <SectionCard
           title="Business listing"
           subtitle="The Google Maps listing whose rating and reviews appear on the site."
-          action={placeId ? <Badge variant="success-light">Connected</Badge> : <Badge variant="warning-light">Not connected</Badge>}
+          action={placeId ? <Badge variant="success">Connected</Badge> : <Badge variant="warning">Not connected</Badge>}
         >
-          <PlaceIdForm placeId={placeId} disabled={!apiKeyConfigured} site={site} />
+          <PlaceIdForm placeId={placeId} disabled={!hasAccess} site={site} />
         </SectionCard>
 
         <SectionCard title="Where reviews show" subtitle="Each spot hides itself until Google returns reviews.">
@@ -144,10 +146,10 @@ export default async function GoogleReviewsSettingsPage({ searchParams }: { sear
       </div>
 
       <SectionCard title="What Google returns" subtitle="Google sends the overall rating and up to 5 reviews it picks. They refresh at most once a day; Save and test pulls them now.">
-        {!placeId || !apiKeyConfigured ? (
+        {!placeId || !hasAccess ? (
           <div className="flex flex-col items-start gap-3">
             <p className="text-muted-foreground text-sm">No listing connected yet. Add your Place ID to see the rating and reviews here.</p>
-            {apiKeyConfigured ? (
+            {hasAccess ? (
               <Button variant="outline" size="sm" render={<a href="#place-id" />}>Add a Place ID</Button>
             ) : null}
           </div>
@@ -161,7 +163,7 @@ export default async function GoogleReviewsSettingsPage({ searchParams }: { sear
       <SectionCard
         title="Google Business account"
         subtitle="Sign in with the Google account that manages the listing to see every review and reply from here."
-        action={<Badge variant="info-light">Needs Google approval</Badge>}
+        action={<Badge variant="info">Needs Google approval</Badge>}
       >
         <p className="text-muted-foreground text-sm">
           This uses the Google Business Profile API. Google has to approve API access for our project first. Until then, the

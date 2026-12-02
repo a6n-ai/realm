@@ -9,14 +9,14 @@ vi.mock("@/lib/runtime/lease", () => ({
   writeLeaseValue: async (k: string, v: string | null) => void store.set(k, v),
   acquireLease: async (k: string) => (leases.has(k) ? false : (leases.add(k), true)),
 }));
-vi.mock("@foundry/google-reviews", () => ({
-  placesProvider: { fetchSummary: (id: string) => fetchSummary(id) },
-  getGoogleReviewsConfig: vi.fn(),
-  loadPlacesApiKeyFromEnv: vi.fn(),
-}));
+vi.mock("@/lib/google/places", () => ({ fetchPlaceSummary: (id: string) => fetchSummary(id) }));
+const config = vi.fn();
+const googleConfigured = vi.fn();
+vi.mock("@foundry/google-reviews", () => ({ getGoogleReviewsConfig: () => config() }));
+vi.mock("@/lib/google/config", () => ({ googleConnection: { configured: () => googleConfigured() } }));
 vi.mock("@/lib/payments/integrations-config", () => ({ integrationsConfigReadStore: {} }));
 
-const { cachedReviewsSummary } = await import("../reviews");
+const { cachedReviewsSummary, reviewsConnected } = await import("../reviews");
 
 const summary = { rating: 4.8, total: 20, reviews: [], attributionUrl: "https://maps.google.com/x" };
 const HOUR = 60 * 60 * 1000;
@@ -59,5 +59,48 @@ describe("cachedReviewsSummary", () => {
     expect(await cachedReviewsSummary("P")).toEqual(summary);
     seed(4 * 24 * HOUR);
     expect(await cachedReviewsSummary("P")).toBeNull();
+  });
+});
+
+describe("reviewsConnected", () => {
+  beforeEach(() => {
+    config.mockReset().mockResolvedValue({ installed: true, placeId: "P" });
+    googleConfigured.mockReset().mockResolvedValue(false);
+  });
+
+  it("needs the Google connection", async () => {
+    expect(await reviewsConnected("tiffingrab")).toBe(false);
+    googleConfigured.mockResolvedValue(true);
+    expect(await reviewsConnected("tiffingrab")).toBe(true);
+  });
+
+  it("is false when the connection cannot be read", async () => {
+    googleConfigured.mockRejectedValue(new Error("no database"));
+    expect(await reviewsConnected("tiffingrab")).toBe(false);
+  });
+});
+
+describe("a Google refusal", () => {
+  it("is logged once, with Google's reason", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    store.clear();
+    leases.clear();
+    seed(25 * HOUR);
+    fetchSummary.mockReset().mockRejectedValue(new Error("Google Places refused the request: Places API (New) has not been used"));
+    await cachedReviewsSummary("P");
+    await cachedReviewsSummary("P");
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0].join(" ")).toContain("Places API (New) has not been used");
+    warn.mockRestore();
+  });
+
+  it("keeps the old summary and still waits out the window", async () => {
+    store.clear();
+    leases.clear();
+    seed(25 * HOUR);
+    fetchSummary.mockReset().mockRejectedValue(new Error("Google refused the key"));
+    expect(await cachedReviewsSummary("P")).toEqual(summary);
+    expect(await cachedReviewsSummary("P")).toEqual(summary);
+    expect(fetchSummary).toHaveBeenCalledTimes(1);
   });
 });

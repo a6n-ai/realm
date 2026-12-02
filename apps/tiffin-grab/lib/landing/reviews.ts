@@ -1,4 +1,6 @@
-import { getGoogleReviewsConfig, loadPlacesApiKeyFromEnv, placesProvider, type ReviewsSummary } from "@foundry/google-reviews";
+import { getGoogleReviewsConfig, type ReviewsSummary } from "@foundry/google-reviews";
+import { googleConnection } from "@/lib/google/config";
+import { fetchPlaceSummary } from "@/lib/google/places";
 import { integrationsConfigReadStore } from "@/lib/payments/integrations-config";
 import { siteConfigStore } from "@/lib/payments/site-config-store";
 import type { Brand } from "@/lib/brand";
@@ -38,16 +40,25 @@ export async function cachedReviewsSummary(placeId: string): Promise<ReviewsSumm
 
   // Taken before the call and never released: a failed fetch also waits out the window.
   if (!(await acquireLease(refreshKey(placeId), "refresh", REFRESH_MS))) return usable;
-  const fresh = await placesProvider.fetchSummary(placeId);
+  const fresh = await fetchPlaceSummary(placeId).catch((e: unknown) => {
+    // Once per refresh window. The text is Google's own reason, never the token or the key.
+    console.warn("Google reviews refresh failed:", e instanceof Error ? e.message : "unknown error");
+    return null;
+  });
   if (!fresh) return usable;
   await storeReviewsSummary(placeId, fresh);
   return fresh;
 }
 
-/** Plugin installed, listing set and key present. Cheap (no Google call): gates links, not content. */
+/** Whether the Google connection can pay for the call. */
+export async function reviewsAccess(): Promise<boolean> {
+  return googleConnection.configured().catch(() => false);
+}
+
+/** Plugin installed, listing set and access present. Cheap (no Google call): gates links, not content. */
 export async function reviewsConnected(site: Brand): Promise<boolean> {
   const cfg = await getGoogleReviewsConfig(siteConfigStore(integrationsConfigReadStore, site)).catch(() => null);
-  return Boolean(cfg?.installed && cfg.placeId && loadPlacesApiKeyFromEnv());
+  return Boolean(cfg?.installed && cfg.placeId) && reviewsAccess();
 }
 
 // Null on any failure: the header renders on static pages that prerender at build, with no DB.

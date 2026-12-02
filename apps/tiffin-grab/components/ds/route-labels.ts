@@ -22,6 +22,7 @@ export const ROUTE_LABELS: Record<string, string> = {
   "mint-rep-coupons": "Rep coupons",
   payments: "Payments",
   clover: "Clover",
+  "google-merchant": "Merchant Center",
   plugins: "Plugins",
   discounts: "Discounts",
   coupons: "Coupons",

@@ -11,6 +11,7 @@ User-agent: *
 Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Allow: /
 Allow: /api/public/
+Allow: /api/files/public/merchant/
 Disallow: /api/
 Disallow: /dashboard
 Disallow: /me$
@@ -37,6 +38,7 @@ User-agent: CCBot
 Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Allow: /
 Allow: /api/public/
+Allow: /api/files/public/merchant/
 Disallow: /api/
 Disallow: /dashboard
 Disallow: /me$

@@ -46,6 +46,28 @@ export const integrationsConfigStore: IntegrationsConfigStore = {
   set: setIntegrationsConfig,
 };
 
+/**
+ * A store that writes only `key`, in one statement. The slice helpers read the whole blob, change one key and write
+ * the whole blob back, so two writers on different keys lose each other's change; this writes just its own key.
+ * (A plugin on the plain store can still overwrite this key with a stale copy of the blob.)
+ */
+export function integrationsKeyStore(key: string): IntegrationsConfigStore {
+  return {
+    get: getIntegrationsConfigFresh,
+    async set(cfg) {
+      const rows = await db
+        .update(app)
+        .set({
+          integrationsConfig: sql`jsonb_set(coalesce(${app.integrationsConfig}, '{}'::jsonb), ARRAY[${key}]::text[], ${JSON.stringify((cfg as Record<string, unknown>)[key] ?? null)}::jsonb, true)`,
+        })
+        .where(sql`${app.id} = (select min(id) from app)`)
+        .returning({ id: app.id });
+      if (rows.length === 0) throw new Error("No app settings row to save the integration into");
+      await settingsCache.evictAll();
+    },
+  };
+}
+
 /** Display-only: cached get. Never pass to a writer. */
 export const integrationsConfigReadStore: IntegrationsConfigStore = {
   get: getIntegrationsConfig,
