@@ -9,8 +9,6 @@ const merchantSchema = z.object({
   accountId: z.string().nullable().default(null),
   /** Full resource name of the API data source products are pushed into. */
   dataSource: z.string().nullable().default(null),
-  /** Image URL per meal size key. Google refuses a product without one. */
-  images: z.record(z.string(), z.string()).default({}),
   /** offerIds Google holds: what a later sync may have to delete. */
   pushed: z.array(z.string()).default([]),
   /** Store-level values an admin changed; blank keeps the default (store-settings.ts). */

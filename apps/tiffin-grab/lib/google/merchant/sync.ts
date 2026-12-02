@@ -9,7 +9,7 @@ export type SyncDeps = {
   merchant: Pick<MerchantSlice, "get" | "update">;
   /** Null while Google is not connected. */
   token: () => Promise<string | null>;
-  load: () => Promise<{ catalog: CatalogSnapshot; trial: { maxDays: number | null; weekdays: readonly string[] }; currency: string; origin: string; details: Record<string, ListingDetails> }>;
+  load: () => Promise<{ catalog: CatalogSnapshot; trial: { maxDays: number | null; weekdays: readonly string[] }; currency: string; origin: string; details: Record<string, ListingDetails>; images: Record<string, string> }>;
   /** One run at a time. Resolves to the release function, or null while another run holds it. */
   lock: () => Promise<(() => Promise<void>) | null>;
   /** False off the live site: its links would point at this machine. */
@@ -69,7 +69,7 @@ async function pushChanges(deps: SyncDeps, result: SyncResult, log: Log): Promis
     // Loaded before any delete: a failed load must not read as "nothing is on sale".
     const loaded = await deps.load();
     if (loaded.currency !== "CAD") throw new ValidationError(`The Canadian listing needs prices in CAD, not ${loaded.currency}`);
-    const { items } = buildProducts({ ...loaded, images: cfg.images });
+    const { items } = buildProducts(loaded);
     await log("Checking the Google data source");
     const source = await liveDataSource(api, accountId, dataSource);
     if (source.replaced) await log("The data source was gone from Google, so a new one was made");

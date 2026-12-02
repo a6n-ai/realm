@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/db/client";
 import { mealSizes } from "@/db/schema";
-import { loadDetails, saveDetails } from "../merchant/details-store";
+import { loadDetails, loadImages, saveDetails, saveImage } from "../merchant/details-store";
 
 let key: string;
 let original: Record<string, unknown>;
@@ -45,5 +45,25 @@ describe("meal size listing details", () => {
   it("ignores stored junk instead of failing the sync", async () => {
     await db.update(mealSizes).set({ metadata: { google: { title: 42 } } }).where(eq(mealSizes.key, key));
     await expect(loadDetails()).resolves.not.toHaveProperty(key);
+  });
+
+  it("keeps the size's image on the size, apart from the listing details", async () => {
+    await saveDetails(key, { title: "T" });
+    await saveImage(key, "/api/files/public/merchant/x/x.webp");
+    expect((await loadImages())[key]).toBe("/api/files/public/merchant/x/x.webp");
+    expect(await row()).toEqual({ google: { title: "T" }, image: "/api/files/public/merchant/x/x.webp" });
+  });
+
+  it("removes the image without touching the rest", async () => {
+    await saveDetails(key, { title: "T" });
+    await saveImage(key, "/api/files/public/merchant/x/x.webp");
+    await saveImage(key, null);
+    expect(await row()).toEqual({ google: { title: "T" } });
+    expect((await loadImages())[key]).toBeUndefined();
+  });
+
+  it("ignores an image value that is not text", async () => {
+    await db.update(mealSizes).set({ metadata: { image: 42 } }).where(eq(mealSizes.key, key));
+    expect((await loadImages())[key]).toBeUndefined();
   });
 });
