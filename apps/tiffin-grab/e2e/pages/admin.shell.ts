@@ -55,6 +55,16 @@ export class LeadSheet {
     await expect(this.root).toBeVisible();
   }
 
+  /** Opens New inquiry from the list. The button can be clicked before the page hydrates, so click again until the sheet is there. */
+  async openNewInquiry() {
+    await this.page.goto("/dashboard/inquiries");
+    const button = this.page.getByRole("button", { name: /new inquiry/i }).first();
+    await expect(async () => {
+      if (!(await this.root.isVisible())) await button.click({ timeout: 5_000 });
+      await expect(this.root).toBeVisible({ timeout: 3_000 });
+    }).toPass({ timeout: 30_000 });
+  }
+
   continue() {
     return this.root.getByRole("button", { name: /continue/i });
   }

@@ -12,11 +12,8 @@ test.describe("admin interactive flows (desktop)", () => {
   });
 
   test("New inquiry: a name or phone is enough to save, and More details adds email and the meal interest", async ({ page }) => {
-    await page.goto("/dashboard/inquiries");
-    await page.getByRole("button", { name: /new inquiry/i }).first().click();
-
     const sheet = new LeadSheet(page);
-    await sheet.expectOpen();
+    await sheet.openNewInquiry();
     const save = sheet.root.getByRole("button", { name: /^save$/i });
     await expect(save).toBeDisabled();
 

@@ -22,27 +22,17 @@ test.describe("admin order revamp (desktop)", () => {
   });
 
   test("new inquiry shows loading state while saving", async ({ page }) => {
-    test.fixme(true, "the inquiry dialog does not open from the first New inquiry button; needs a rewrite (phase 0 baseline 2026-12-02)");
     await slowServerActions(page, 1200);
 
-    await page.goto("/dashboard/inquiries");
-    await page.getByRole("button", { name: /new inquiry/i }).first().click();
-
     const sheet = new LeadSheet(page);
-    await sheet.expectOpen();
+    await sheet.openNewInquiry();
 
-    const phone = `416555${String(Date.now()).slice(-4)}`;
-    await sheet.fillContact({
-      name: "E2E Inquiry Loader",
-      email: `e2e-inquiry-loader-${Date.now()}@example.com`,
-      phone,
-    });
-    await sheet.continue().click();
+    await sheet.root.getByPlaceholder("e.g. Priya Sharma").fill("E2E Inquiry Loader");
+    await sheet.root.getByRole("button", { name: /^save$/i }).click();
 
-    const addBtn = sheet.addInquiry();
-    await addBtn.click();
-
-    await expect(page.getByText(/adding inquiry/i)).toBeVisible({ timeout: 5_000 });
+    // While the action runs the sheet cannot be saved twice or cancelled.
+    await expect(sheet.root.getByRole("button", { name: /^save$/i })).toBeDisabled({ timeout: 5_000 });
+    await expect(sheet.root.getByRole("button", { name: /^cancel$/i })).toBeDisabled();
     await expect(page.getByRole("dialog", { name: /new inquiry/i })).toBeHidden({ timeout: 45_000 });
   });
 
