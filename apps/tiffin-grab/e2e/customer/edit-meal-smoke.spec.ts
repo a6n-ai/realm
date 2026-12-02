@@ -1,12 +1,12 @@
 import { expect, test } from "../fixtures";
+import { PLAN_START } from "../helpers/plan-dates";
 
 /**
  * Local smoke for Edit meal radios. Uses customer storage from setup-customer.
- * Local seed has a released menu for week 2026-09-28 (not the current calendar week).
+ * The seeded plan starts next Monday, and that week has a released menu.
  */
 test("Edit meal shows per-slot radio options", async ({ page }) => {
-    test.fixme(true, "the Edit meal dialog shows no radiogroup for the seeded plan (no released menu); needs menu seed (phase 0 baseline 2026-12-02)");
-  await page.goto("/me/deliveries?week=2026-09-28&trip=2026-09-28");
+  await page.goto(`/me/deliveries?week=${PLAN_START}&trip=${PLAN_START}`);
   await expect(page.getByRole("button", { name: /Edit meal/i }).first()).toBeVisible({ timeout: 45_000 });
 
   const edit = page.getByRole("button", { name: /Edit meal/i }).first();
@@ -23,9 +23,15 @@ test("Edit meal shows per-slot radio options", async ({ page }) => {
   const sheet = page.getByRole("dialog", { name: /Edit meal/i });
   await expect(sheet).toBeVisible({ timeout: 20_000 });
 
-  await expect(
-    sheet.getByRole("radiogroup").or(sheet.getByText(/isn't out yet|Locked|Couldn't load|Default menu/i)).first(),
-  ).toBeVisible({ timeout: 30_000 });
+  // Each slot is a row; opening one shows its dish choices as a radio group.
+  await expect(sheet.getByRole("button", { expanded: false }).first().or(sheet.getByText(/isn't out yet|Locked|Couldn't load|Default menu/i).first())).toBeVisible({ timeout: 30_000 });
+  await expect(async () => {
+    if (!(await sheet.getByRole("radiogroup").first().isVisible())) {
+      const row = sheet.getByRole("button", { expanded: false }).filter({ hasText: /^Sabzi/i }).first();
+      if (await row.count()) await row.click({ timeout: 3_000 });
+    }
+    await expect(sheet.getByRole("radiogroup").first()).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
 
   const groups = sheet.getByRole("radiogroup");
   const groupCount = await groups.count();
@@ -41,7 +47,7 @@ test("Edit meal shows per-slot radio options", async ({ page }) => {
   expect(await radios.count()).toBeGreaterThan(0);
 
   // Spot-check portion labels on slot headers + exchange radios from admin pairs
-  await expect(sheet.getByText("Sabzi · 8oz").first()).toBeVisible();
+  await expect(sheet.getByRole("radiogroup", { name: "Sabzi · 8oz" })).toBeVisible();
   await expect(sheet.getByRole("radio").first()).toBeVisible();
   // Swap destinations appear as radios (when valid), not buried in a <select>
   const exchange = sheet.getByRole("radio", { name: /(Choose this instead|Exchange)/i });

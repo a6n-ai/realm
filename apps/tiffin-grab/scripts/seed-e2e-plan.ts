@@ -16,10 +16,11 @@ async function main() {
   const { loadCatalogSnapshot } = await import("../lib/catalog/load");
   const { createOrder } = await import("../lib/orders/create-order");
   const snap = await loadCatalogSnapshot();
-  const size = snap.mealSizes.find((m) => !m.trial && !m.custom);
+  // The biggest veg meal has a choice per slot, which the Edit meal specs need; any non-trial size is the fallback.
+  const size = snap.mealSizes.find((m) => m.key === "maharaja_veg" && !m.trial && !m.custom) ?? snap.mealSizes.find((m) => !m.trial && !m.custom);
   if (!size) throw new Error("no meal size to order");
   const { publicId } = await createOrder({
-    planKey: snap.plans[0].key,
+    planKey: size.planKey,
     selections: {
       mealSizeId: size.publicId,
       frequencyKey: "5_day",
