@@ -1,0 +1,28 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const files = (dir: string): string[] =>
+  readdirSync(dir).flatMap((name) => {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) return name === "__tests__" ? [] : files(p);
+    return /\.tsx?$/.test(name) && !name.endsWith(".gen.ts") ? [p] : [];
+  });
+
+const sources = files("src").map((path) => ({ path, text: readFileSync(path, "utf8") }));
+const withServerFns = sources.filter((f) => /\bcreateServerFn\b/.test(f.text));
+// The handler's first statement must be the permission decision.
+const FIRST_STATEMENT = /^\s*\.handler\(\s*async\s*\(\s*(?:\{[^}]*\})?\s*\)\s*=>\s*\{\s*(?:await guard\(|publicAccess\()/;
+
+describe("server functions", () => {
+  it("live only in *.fns.ts files", () => {
+    expect(withServerFns.map((f) => f.path).filter((p) => !p.endsWith(".fns.ts"))).toEqual([]);
+  });
+
+  it.each(withServerFns.map((f) => [f.path, f.text] as const))("%s: every handler starts with guard(...) or publicAccess(...)", (_path, text) => {
+    const handlers = [...text.matchAll(/\.handler\(/g)];
+    const creations = [...text.matchAll(/\bcreateServerFn\(/g)];
+    expect(handlers.length).toBe(creations.length);
+    for (const m of handlers) expect(text.slice(m.index!)).toMatch(FIRST_STATEMENT);
+  });
+});
