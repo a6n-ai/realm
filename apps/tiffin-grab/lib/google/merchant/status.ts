@@ -11,7 +11,8 @@ export type ProductState = "approved" | "pending" | "disapproved";
 export type MerchantStatus = {
   error: string | null;
   homepage: { claimed: boolean; uri: string | null } | null;
-  products: { offerId: string; title: string; state: ProductState; issues: StatusIssue[] }[];
+  /** `blockedByAccount`: Google also reports one of the account's issues on this product, which is not repeated in `issues`. */
+  products: { offerId: string; title: string; state: ProductState; issues: StatusIssue[]; blockedByAccount: boolean }[];
   issues: StatusIssue[];
 };
 
@@ -22,6 +23,8 @@ const issue = (title: string | undefined, detail: string | undefined, url: strin
   url: url?.startsWith("https://") ? url : null,
 });
 
+// Google repeats an issue for each destination and country it applies to: one line each is enough.
+const unique = (issues: StatusIssue[]) => [...new Map(issues.map((i) => [`${i.title}\n${i.detail}`, i])).values()];
 /** Google's own view of the account and of the products in our data source. Null while not connected; never throws. */
 export async function merchantStatus(deps: SyncDeps): Promise<MerchantStatus | null> {
   try {
@@ -29,6 +32,8 @@ export async function merchantStatus(deps: SyncDeps): Promise<MerchantStatus | n
     if (!cfg.installed || !cfg.accountId || !cfg.dataSource) return null;
     const api = await merchantClient(deps);
     const [homepage, products, issues] = await Promise.all([api.homepage(cfg.accountId), api.listProducts(cfg.accountId), api.listIssues(cfg.accountId)]);
+    const accountIssues = unique(issues.map((i) => issue(i.title, i.detail, i.documentationUri)));
+    const accountTitles = new Set(accountIssues.map((i) => i.title.toLowerCase()));
     return {
       error: null,
       homepage: { claimed: homepage.claimed === true, uri: homepage.uri ?? null },
@@ -41,14 +46,16 @@ export async function merchantStatus(deps: SyncDeps): Promise<MerchantStatus | n
             : destinations.some((d) => d.approvedCountries?.length)
               ? "approved"
               : "pending";
+          const own = unique((p.productStatus?.itemLevelIssues ?? []).map((i) => issue(i.description, i.detail, i.documentation)));
           return {
             offerId: p.offerId,
             title: p.productAttributes?.title ?? p.offerId,
             state,
-            issues: (p.productStatus?.itemLevelIssues ?? []).map((i) => issue(i.description, i.detail, i.documentation)),
+            issues: own.filter((i) => !accountTitles.has(i.title.toLowerCase())),
+            blockedByAccount: own.some((i) => accountTitles.has(i.title.toLowerCase())),
           };
         }),
-      issues: issues.map((i) => issue(i.title, i.detail, i.documentationUri)),
+      issues: accountIssues,
     };
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Could not read from Google", homepage: null, products: [], issues: [] };

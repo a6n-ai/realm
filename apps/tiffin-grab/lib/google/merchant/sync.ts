@@ -98,7 +98,7 @@ async function pushChanges(deps: SyncDeps, result: SyncResult, log: Log): Promis
         await log(`Sent ${item.title} (${i + 1}/${items.length})`);
       } catch (e) {
         result.error ??= message(e);
-        await log(`Failed ${item.title}: ${message(e)}`);
+        await log(`Failed ${item.title} (${i + 1}/${items.length}): ${message(e)}`);
       }
     }
     const wanted = new Set(items.map((i) => i.offerId));

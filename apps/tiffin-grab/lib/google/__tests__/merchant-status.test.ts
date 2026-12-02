@@ -35,6 +35,25 @@ describe("merchantStatus", () => {
     expect(status?.issues).toEqual([{ title: "Add a return policy", detail: "d", url: "https://support.google.com/y" }]);
   });
 
+  it("reports an issue once per product, however many destinations and countries Google repeats it for", async () => {
+    const dup = { description: "Missing product image", detail: "Add an image", documentation: "https://support.google.com/i" };
+    api.listProducts.mockResolvedValueOnce([product("a", { itemLevelIssues: [dup, dup, dup, { ...dup }] })]);
+    expect((await merchantStatus(deps()))?.products[0].issues).toEqual([{ title: "Missing product image", detail: "Add an image", url: "https://support.google.com/i" }]);
+  });
+
+  it("leaves an account issue out of the products it also blocks, and says they are blocked", async () => {
+    api.listIssues.mockResolvedValueOnce([{ title: "Misrepresentation", severity: "CRITICAL", detail: "d", documentationUri: "https://support.google.com/m" }]);
+    api.listProducts.mockResolvedValueOnce([
+      product("a", { itemLevelIssues: [{ description: "Misrepresentation", detail: "d" }, { description: "Missing product image", detail: "i" }] }),
+      product("b", { itemLevelIssues: [{ description: "Missing product image", detail: "i" }] }),
+    ]);
+    const status = await merchantStatus(deps());
+    expect(status?.products.map((p) => [p.offerId, p.blockedByAccount, p.issues.map((i) => i.title)])).toEqual([
+      ["a", true, ["Missing product image"]],
+      ["b", false, ["Missing product image"]],
+    ]);
+  });
+
   it("is null while not connected", async () => {
     await expect(merchantStatus(deps({ accountId: null }))).resolves.toBeNull();
   });

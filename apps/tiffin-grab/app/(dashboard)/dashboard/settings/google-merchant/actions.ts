@@ -8,7 +8,8 @@ import { recordAudit } from "@/lib/identity/audit";
 import { googleMerchant, merchantDeps, runMerchantSync } from "@/lib/google/merchant/config";
 import { cleanDetails } from "@/lib/google/merchant/details";
 import { saveDetails } from "@/lib/google/merchant/details-store";
-import { merchantImageUrl } from "@/lib/google/merchant/images";
+import { imageDeps } from "@/lib/google/merchant/image-deps";
+import { setSizeImage } from "@/lib/google/merchant/image-save";
 import { currentReturnPolicies, currentShipping, pushBusinessInfo, pushReturnPolicy, pushShipping, pushWebsite } from "@/lib/google/merchant/store-push";
 import { loadStore } from "@/lib/google/merchant/store-config";
 import { cleanStore } from "@/lib/google/merchant/store-settings";
@@ -35,20 +36,10 @@ export async function connectMerchantAction(input: { accountId: string; develope
 
 export async function saveMerchantImage(mealKey: string, url: string | null): Promise<ActionResult> {
   return staffAction(OPTS, async () => {
-    // Removing is always allowed: a size that is no longer listed can still have an image.
-    if (url !== null) {
-      const [catalog, trial] = await Promise.all([loadCatalogSnapshot(), getTrialSettings()]);
-      if (!listedSizes(catalog, trial).some((s) => s.key === mealKey)) throw new ValidationError("That size is not on sale");
-    }
-    const { images } = await googleMerchant.get();
-    const next = { ...images };
-    if (url === null) delete next[mealKey];
-    else next[mealKey] = merchantImageUrl(String(url), filesPublicBaseUrl());
-    await googleMerchant.update({ images: next });
+    await setSizeImage(mealKey, url, await imageDeps());
     await audit({ _action: url === null ? "google_merchant_image_removed" : "google_merchant_image_saved", mealKey });
   });
 }
-
 export async function syncMerchantNow(): Promise<ActionResult<{ pushed: number; removed: number }>> {
   return staffAction(OPTS, async () => {
     const cfg = await googleMerchant.get();

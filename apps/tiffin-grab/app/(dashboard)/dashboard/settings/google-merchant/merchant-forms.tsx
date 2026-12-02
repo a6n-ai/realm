@@ -11,6 +11,7 @@ import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
 import { Textarea } from "@foundry/ui/textarea";
 import { ImageUploader } from "@/components/files/image-uploader";
+import { syncProgress } from "@/lib/google/merchant/sync-progress";
 import { claimWebsiteAction, connectMerchantAction, disconnectMerchantAction, saveMerchantDetails, saveMerchantImage, syncMerchantNow } from "./actions";
 
 export function MerchantConnectForm({ accountId, disabled }: { accountId: string; disabled: boolean }) {
@@ -98,6 +99,8 @@ export function SyncPanel({ disabled, log, startedAt, timezone }: { disabled: bo
     box.current?.scrollTo({ top: box.current.scrollHeight });
   }, [lines]);
 
+  const progress = syncProgress(lines);
+  const percent = progress ? Math.round((progress.done / progress.total) * 100) : 0;
   const time = (at: number) => new Date(at).toLocaleTimeString("en-CA", { timeZone: timezone, hour12: false });
   return (
     <div className="flex flex-col gap-3">
@@ -128,6 +131,16 @@ export function SyncPanel({ disabled, log, startedAt, timezone }: { disabled: bo
           "Sync now"
         )}
       </Button>
+      {running && progress ? (
+        <div className="flex flex-col gap-1">
+          <div role="progressbar" aria-label="Sync progress" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.done} className="bg-muted h-2 w-full overflow-hidden rounded-full">
+            <div className="bg-primary h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${percent}%` }} />
+          </div>
+          <span className="text-muted-foreground text-xs tabular-nums">
+            {progress.done} of {progress.total} listings ({percent}%)
+          </span>
+        </div>
+      ) : null}
       {lines.length > 0 || running ? (
         <ol ref={box} aria-live="polite" aria-label="Sync log" className="bg-muted/40 text-muted-foreground flex max-h-56 flex-col gap-1 overflow-auto rounded-md border p-3 font-mono text-xs">
           {lines.length === 0 ? <li>Starting...</li> : null}
@@ -269,8 +282,8 @@ export function MerchantDetails({ mealKey, name, defaults, saved }: { mealKey: s
         {changed ? "Edit (changed)" : "Edit"}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
-          <DialogHeader>
+        <DialogContent className="grid-cols-[minmax(0,1fr)] text-left whitespace-normal sm:max-w-lg">
+          <DialogHeader className="pr-8">
             <DialogTitle>Listing details</DialogTitle>
             <DialogDescription>{name}. A blank field keeps the default shown in it. Applies at the next sync.</DialogDescription>
           </DialogHeader>
