@@ -14,7 +14,7 @@ describe("scanner probe pattern", () => {
 
   it("is the one source the worker and the proxy read", () => {
     expect(readFileSync("cloudflare/worker.js", "utf8")).toContain("lib/routing/probe-path.json");
-    expect(readFileSync("proxy.ts", "utf8")).toContain("lib/routing/probe-path.json");
+    expect(readFileSync("lib/routing/front-door.ts", "utf8")).toContain("./probe-path.json");
   });
 });
 
