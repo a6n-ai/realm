@@ -89,3 +89,14 @@ STRIPE_E2E=1 STRIPE_E2E_NO_WEBHOOK=1 pnpm --filter tiffin-grab test:e2e:admin --
 ```
 
 See `docs/realm/stripe-runbook.md`.
+
+## Skipped on purpose
+
+No spec is marked `fixme`. Four kinds of skip remain, each by a precondition the seed does not meet:
+
+- `customer/stripe.spec.ts` (4 tests): needs `STRIPE_E2E=1`, a connected Stripe test account and `stripe listen` (see above). CI does not run them; running them there would need a test-mode key stored as a CI secret, which is the owner's call.
+- `customer/deliveries-ux.spec.ts` "a trial plan has no Pause": the e2e customer is not on a trial.
+- `customer/deliveries-ux.spec.ts` "make-up sheet opens": the e2e customer owes no make-up (needs a day missed after its cutoff).
+- Conditional skips inside `deliveries-ux`: the pause limit used up on the plan, or a first trip already past its cutoff.
+
+`customer/move-smoke.spec.ts` and `admin/labels-after-move.spec.ts` move trips of the seeded plan (Monday and Tuesday of its first week), so run them on a freshly seeded database (`pnpm test:e2e:setup` after dropping the old one). CI always does.
