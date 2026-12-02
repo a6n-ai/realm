@@ -16,6 +16,12 @@ export default defineConfig({
       "@": root,
       // Shims for Next and OpenNext APIs, so shared code compiles unchanged (deleted in the final phase).
       "@opennextjs/cloudflare": fileURLToPath(new URL("./src/shims/opennext-cloudflare.ts", import.meta.url)),
+      "next/navigation": fileURLToPath(new URL("./src/shims/next-navigation.ts", import.meta.url)),
+      "next/headers": fileURLToPath(new URL("./src/shims/next-headers.ts", import.meta.url)),
+      "next/cache": fileURLToPath(new URL("./src/shims/next-cache.ts", import.meta.url)),
+      "next/link": fileURLToPath(new URL("./src/shims/next-link.tsx", import.meta.url)),
+      "next/image": fileURLToPath(new URL("./src/shims/next-image.tsx", import.meta.url)),
+      "next/dynamic": fileURLToPath(new URL("./src/shims/next-dynamic.tsx", import.meta.url)),
     },
   },
   // postcss.config.mjs belongs to the Next build; @tailwindcss/vite does the same job here, so it must not run twice.
