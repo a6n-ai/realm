@@ -22,16 +22,20 @@ const ORIGIN_CC = "x-origin-cache-control";
 // The public API and the discovery documents read no cookies and no headers, so one copy serves everyone.
 // The query stays in the key (/delivery/check?postal=...).
 const PUBLIC_DATA = /^\/(?:api\/public\/v1\/|\.well-known\/)/;
+// llms.txt and pricing.md render per request (they read the catalog); they already promise a five-minute edge copy.
+const AGENT_DOCS = /^\/(?:llms\.txt|pricing\.md)$/;
+const DOC_TTL_S = 300;
 
 /** Seconds to keep this response. The public API keys on its query, which purge-by-URL can't list, so it stays short. */
 export function edgeTtl(request, env) {
+  if (AGENT_DOCS.test(new URL(request.url).pathname)) return DOC_TTL_S;
   return env?.CF_CACHE_PURGE_TOKEN && !PUBLIC_DATA.test(new URL(request.url).pathname) ? PAGE_TTL_S : EDGE_TTL_S;
 }
 
 export function isCacheablePage(request) {
   if (request.method !== "GET") return false;
   const { host, pathname } = new URL(request.url);
-  if (host === HOST && PUBLIC_DATA.test(pathname)) return true;
+  if (host === HOST && (PUBLIC_DATA.test(pathname) || AGENT_DOCS.test(pathname))) return true;
   // The key ignores headers, so an agent's markdown request (proxy.ts serves it) must not share the page's HTML.
   if (/text\/markdown/i.test(request.headers.get("accept") ?? "")) return false;
   const url = new URL(request.url);

@@ -27,6 +27,13 @@ describe("isCacheablePage", () => {
     expect(isCacheablePage(req("https://app.tiffingrab.ca/api/public/v1/plans"))).toBe(false);
   });
 
+  it("caches the agent documents llms.txt and pricing.md on the apex only", () => {
+    expect(isCacheablePage(req("https://tiffingrab.ca/llms.txt"))).toBe(true);
+    expect(isCacheablePage(req("https://tiffingrab.ca/pricing.md", { cookie: "franchise=x" }))).toBe(true);
+    expect(isCacheablePage(req("https://tiffingrab.ca/llms.txt", {}, "POST"))).toBe(false);
+    expect(isCacheablePage(req("https://app.tiffingrab.ca/llms.txt"))).toBe(false);
+  });
+
   it("accepts a plain GET of a public apex page", () => {
     expect(isCacheablePage(req("https://tiffingrab.ca/pricing"))).toBe(true);
     expect(isCacheablePage(req("https://tiffingrab.ca/"))).toBe(true);
@@ -91,6 +98,8 @@ describe("edge TTL", () => {
     expect(edgeTtl(req("https://tiffingrab.ca/menu"), {})).toBe(60);
     expect(edgeTtl(req("https://tiffingrab.ca/menu"), { CF_CACHE_PURGE_TOKEN: "t" })).toBe(3600);
     expect(edgeTtl(req("https://tiffingrab.ca/api/public/v1/plans"), { CF_CACHE_PURGE_TOKEN: "t" })).toBe(60);
+    expect(edgeTtl(req("https://tiffingrab.ca/llms.txt"), {})).toBe(300);
+    expect(edgeTtl(req("https://tiffingrab.ca/pricing.md"), { CF_CACHE_PURGE_TOKEN: "t" })).toBe(300);
   });
 
   it("never keeps a STALE render for the long TTL", async () => {
