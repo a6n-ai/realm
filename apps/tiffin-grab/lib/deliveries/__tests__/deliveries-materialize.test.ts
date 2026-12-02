@@ -1,6 +1,7 @@
+import { nextMondayIso } from "@/db/test-dates";
 import { beforeAll, afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
-import { cutoffMsFor, nextWeekday, ValidationError } from "@foundry/commons";
+import { cutoffMsFor, ValidationError } from "@foundry/commons";
 
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 
@@ -44,7 +45,7 @@ async function makeOrder(opts: {
       includeSunday: opts.includeSunday ?? false,
       eatingDays: opts.eatingDays,
       durationWeeks: opts.durationWeeks,
-      startDate: nextWeekday(new Date()).toISOString().slice(0, 10),
+      startDate: nextMondayIso(),
     },
     // M5V is a seeded Toronto zone (zon_toronto: M4/M5/M6) — this order lands "active".
     contact: { email: `u${Math.random().toString(36).slice(2)}@test.invalid`,  fullName: "A B", phone: "+16475550111", addressLine: "1 St", city: "Toronto", postalCode: "M5V 2T6" },
@@ -68,7 +69,7 @@ async function makeWaitlistedOrder(opts: { durationWeeks: number; persons: numbe
       includeSaturday: false,
       includeSunday: false,
       durationWeeks: opts.durationWeeks,
-      startDate: nextWeekday(new Date()).toISOString().slice(0, 10),
+      startDate: nextMondayIso(),
     },
     contact: { email: `u${Math.random().toString(36).slice(2)}@test.invalid`,  fullName: "Wait List", phone: "+16475550112", addressLine: "1 Rideau St", city: "Ottawa", postalCode: "K1A 0A1" },
   });

@@ -1,8 +1,9 @@
 // A meal size made only on some days (e.g. non-veg only while Tue/Thu are veg-only): new orders, moves and the
 // day set every make-up / redelivery / holiday extra walks must stay on those days.
+import { nextMondayIso } from "@/db/test-dates";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { eq, inArray } from "drizzle-orm";
-import { nextWeekday, parseIsoDateUtc, weekdayKey } from "@foundry/commons";
+import { parseIsoDateUtc, weekdayKey } from "@foundry/commons";
 
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 
@@ -35,7 +36,7 @@ async function order(frequencyKey: string, eatingDays: string[]) {
     selections: {
       mealSizeId: sizePublicId, frequencyKey, persons: 1, mealSlots: ["lunch"], eatingDays: eatingDays as never,
       includeSaturday: false, includeSunday: false, durationWeeks: 2,
-      startDate: nextWeekday(new Date()).toISOString().slice(0, 10),
+      startDate: nextMondayIso(),
     },
     contact: contact(),
   });

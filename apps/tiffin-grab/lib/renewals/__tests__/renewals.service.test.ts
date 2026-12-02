@@ -5,7 +5,7 @@ import { eq, inArray, ne, sql } from "drizzle-orm";
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 
 const { db } = await import("@/db/client");
-const { deleteNonSystemUsers } = await import("@/db/test-helpers");
+const { deleteNonSystemUsers, ensureSystemUser } = await import("@/db/test-helpers");
 const { orders, payments, orderActivities, ledgerEntries, users, walletLedger, deliveries, notifications, notificationOutbox } = await import("@/db/schema");
 const { loadCatalogSnapshot } = await import("@/lib/catalog/load");
 const { nextWeekday } = await import("@foundry/commons");
@@ -26,6 +26,8 @@ async function reset() {
   await db.delete(notificationOutbox).where(inArray(notificationOutbox.recipientId, customerIds));
   await db.delete(notifications).where(inArray(notifications.userId, customerIds));
   await deleteNonSystemUsers();
+  // createOrder resolves its owner to the system user; an earlier file may have deleted it.
+  await ensureSystemUser();
 }
 
 let phone = 700;

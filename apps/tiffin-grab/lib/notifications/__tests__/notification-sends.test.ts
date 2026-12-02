@@ -26,7 +26,7 @@ const { inquiriesService } = await import("../../inquiries/inquiries.service");
 const { refundOrder } = await import("@/lib/payments/verification");
 const { recordStripeRefund } = await import("../../payments/payment-stripe");
 const { deleteMyAccount } = await import("@/lib/account/actions");
-const { ensureSystemUser } = await import("@/db/test-helpers");
+const { ensureSystemUser, evictTestCaches } = await import("@/db/test-helpers");
 
 const R = Math.random().toString(36).slice(2, 8);
 const userIds: bigint[] = [];
@@ -194,6 +194,7 @@ describe("ticket sends", () => {
   it("created, reply (both directions) and resolved", async () => {
     const customer = await seedUser("Cust", "user");
     const staff = await seedUser("Staff", "admin");
+    await evictTestCaches(); // the staff row was written directly; an earlier file's cached staff list would hide it
     session.user = { id: customer.publicId, role: "user" };
     const ticket = await ticketsService.create({ subject: "Late", category: "order", subcategory: "order_missing", body: "Where is it?" });
     const created = await db.select().from(notificationOutbox).where(like(notificationOutbox.dedupeKey, `ticket_created:${ticket.publicId}%`));
