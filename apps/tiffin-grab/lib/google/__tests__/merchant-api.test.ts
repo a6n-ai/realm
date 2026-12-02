@@ -63,8 +63,31 @@ describe("buildProducts", () => {
     ]);
   });
 
+  it("lists every plan meal size at its per-tiffin rate, trials on or off", () => {
+    const images = { veg_regular: "/api/files/public/merchant/r.jpg" };
+    const expected = {
+      offerId: "veg_regular",
+      title: "Trial Meal (Veg), 1 tiffin",
+      description: "One tiffin: Sabzi, Daal, Rice. 650 to 900 kcal.",
+      link: "https://tiffingrab.ca/pricing",
+      imageLink: "https://tiffingrab.ca/api/files/public/merchant/r.jpg",
+      priceMicros: "14000000",
+      currency: "CAD",
+      shippingMicros: "0",
+    };
+    expect(build({ images }).items).toEqual([expected]);
+    expect(build({ images, trial: { maxDays: null, weekdays: [] } }).items).toEqual([expected]);
+  });
   it("skips a size without an image and says so", () => {
-    expect(build().skipped).toEqual([{ key: "veg_no_image", name: "Trial Meal (Veg)", reason: "No image" }]);
+    expect(build().skipped).toEqual([
+      { key: "veg_no_image", name: "Trial Meal (Veg)", reason: "No image" },
+      { key: "veg_regular", name: "Trial Meal (Veg)", reason: "No image" },
+    ]);
+  });
+  it("never lists a custom size or a HealthGrab plan", () => {
+    const keys = [...build({ images: { veg_custom: "/x.jpg", health_trial: "/h.jpg" } }).items.map((i) => i.offerId)];
+    expect(keys).not.toContain("veg_custom");
+    expect(keys).not.toContain("health_trial");
   });
 
   it("leaves out a size no trial day can send", () => {
@@ -77,8 +100,11 @@ describe("buildProducts", () => {
     expect(build({ catalog: charged }).items[0].shippingMicros).toBe("2500000");
   });
 
-  it("lists nothing while trials are off", () => {
-    expect(build({ trial: { maxDays: null, weekdays: [] } })).toEqual({ items: [], skipped: [] });
+  it("lists no trial size while trials are off", () => {
+    expect(build({ trial: { maxDays: null, weekdays: [] } })).toEqual({
+      items: [],
+      skipped: [{ key: "veg_regular", name: "Trial Meal (Veg)", reason: "No image" }],
+    });
   });
 });
 

@@ -5,7 +5,7 @@ import { FieldsSkeleton, SettingsPageFrame } from "../_skeletons";
 
 export default function Loading() {
   return (
-    <SettingsPageFrame icon={StoreIcon} title="Google Merchant Center" subtitle="List trial tiffins on Google.">
+    <SettingsPageFrame icon={StoreIcon} title="Google Merchant Center" subtitle="List your meal sizes on Google.">
       <div className="grid gap-6 lg:grid-cols-2">
         <SectionCard title="Account" subtitle="Where products are listed.">
           <FieldsSkeleton />

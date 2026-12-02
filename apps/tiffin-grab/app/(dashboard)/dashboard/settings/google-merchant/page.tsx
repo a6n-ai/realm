@@ -10,7 +10,7 @@ import { requirePagePermission } from "@/lib/auth/guards";
 import { loadCatalogSnapshot } from "@/lib/catalog/load";
 import { googleConnection } from "@/lib/google/config";
 import { googleMerchant, merchantDeps } from "@/lib/google/merchant/config";
-import { deliveryCharge, trialSizes } from "@/lib/google/merchant/products";
+import { deliveryCharge, listedSizes } from "@/lib/google/merchant/products";
 import { publicOrigin } from "@/lib/routing/apex";
 import { GOOGLE_SETTINGS_HREF } from "@/lib/google/plugin";
 import { getAppSettings } from "@/lib/settings";
@@ -26,7 +26,7 @@ const SETUP: { text: string; help?: string }[] = [
   { text: "Add the return policy under Products & store, then Shipping and returns.", help: `${HELP}14011730` },
   { text: "In Google Cloud, enable Merchant API." },
   { text: "In Merchant Center, add the service account email as a user with Admin access." },
-  { text: "Connect here with the account ID, upload an image for each trial size, then press Sync now." },
+  { text: "Connect here with the account ID, upload an image for each meal size, then press Sync now." },
 ];
 
 export default async function GoogleMerchantSettingsPage() {
@@ -38,7 +38,7 @@ export default async function GoogleMerchantSettingsPage() {
     getTrialSettings(),
     getAppSettings(),
   ]);
-  const sizes = trialSizes(catalog, trial);
+  const sizes = listedSizes(catalog, trial);
   const googleReady = google.installed && google.keyReadable;
   const live = merchantDeps.canPublish();
   const mocked = live && !publicOrigin().startsWith("https://");
@@ -47,14 +47,14 @@ export default async function GoogleMerchantSettingsPage() {
     { label: "Service account email to add as a user", value: google.clientEmail ?? "Upload a key under Settings, then Google" },
     { label: "Website to claim", value: publicOrigin() },
     { label: "Return policy URL", value: `${publicOrigin()}/refund-policy` },
-    { label: "Delivery charge for one trial tiffin", value: formatMoney(deliveryCharge(catalog, sizes[0]?.price ?? 0), currency) },
+    { label: "Delivery charge for one tiffin", value: formatMoney(deliveryCharge(catalog, sizes[0]?.price ?? 0), currency) },
     { label: "Postal codes served (first characters)", value: postal.join(", ") || "None set" },
   ];
   const connected = cfg.installed && Boolean(cfg.accountId && cfg.dataSource);
 
   return (
     <div className="grid gap-6">
-      <PageHeader icon={StoreIcon} title="Google Merchant Center" subtitle="List trial tiffins on Google." />
+      <PageHeader icon={StoreIcon} title="Google Merchant Center" subtitle="List your meal sizes on Google." />
 
       {!cfg.installed ? (
         <AdminNotice tone="warning" title="Google Merchant Center is not installed" action={<Button variant="outline" size="sm" render={<Link href="/dashboard/settings/integrations" />}>Open marketplace</Button>}>
@@ -109,15 +109,15 @@ export default async function GoogleMerchantSettingsPage() {
         </SectionCard>
       </div>
 
-      <SectionCard title="Products" subtitle="One trial tiffin per size. A size without an image is not listed. Images apply at the next sync.">
+      <SectionCard title="Products" subtitle="One listing per meal size, at its per-tiffin price. A size without an image is not listed. Images apply at the next sync.">
         {sizes.length === 0 ? (
-          <p className="text-muted-foreground text-sm">No trial size is on sale. Turn trials on and mark a meal size as a trial to list it.</p>
+          <p className="text-muted-foreground text-sm">No meal size is on sale. Add a meal size to a public plan in Catalog to list it.</p>
         ) : (
           <ul className="divide-border flex flex-col divide-y">
             {sizes.map((s) => (
               <li key={s.key} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
                 <div className="flex flex-col gap-1">
-                  <span className="text-sm font-medium">{s.name}</span>
+                  <span className="text-sm font-medium">{s.name}{s.trial ? " (trial)" : ""}</span>
                   <span className="text-muted-foreground text-sm tabular-nums">
                     {formatMoney(s.price, currency)} for one tiffin, delivery {formatMoney(deliveryCharge(catalog, s.price), currency)}
                   </span>

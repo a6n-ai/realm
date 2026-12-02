@@ -8,7 +8,7 @@ import { recordAudit } from "@/lib/identity/audit";
 import { googleMerchant, merchantDeps, runMerchantSync } from "@/lib/google/merchant/config";
 import { merchantImageUrl } from "@/lib/google/merchant/images";
 import { MERCHANT_SETTINGS_HREF } from "@/lib/google/merchant/plugin";
-import { trialSizes } from "@/lib/google/merchant/products";
+import { listedSizes } from "@/lib/google/merchant/products";
 import { connectMerchant, disconnectMerchant, merchantClient } from "@/lib/google/merchant/sync";
 import { loadCatalogSnapshot } from "@/lib/catalog/load";
 import { getTrialSettings } from "@/lib/trial/trial-settings.service";
@@ -29,10 +29,10 @@ export async function connectMerchantAction(input: { accountId: string; develope
 
 export async function saveMerchantImage(mealKey: string, url: string | null): Promise<ActionResult> {
   return staffAction(OPTS, async () => {
-    // Removing is always allowed: a size that left the trial can still have an image.
+    // Removing is always allowed: a size that is no longer listed can still have an image.
     if (url !== null) {
       const [catalog, trial] = await Promise.all([loadCatalogSnapshot(), getTrialSettings()]);
-      if (!trialSizes(catalog, trial).some((s) => s.key === mealKey)) throw new ValidationError("That size is not a trial size on sale");
+      if (!listedSizes(catalog, trial).some((s) => s.key === mealKey)) throw new ValidationError("That size is not on sale");
     }
     const { images } = await googleMerchant.get();
     const next = { ...images };

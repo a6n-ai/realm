@@ -90,7 +90,7 @@ async function pushChanges(deps: SyncDeps, result: SyncResult): Promise<void> {
     await deps.merchant.update({ pushed: [...held].sort(), skipped, lastSyncAt: Date.now(), lastError: result.error });
 }
 
-/** Make Merchant Center match the trial sizes on sale. Never throws: the outcome is stored for the settings page. */
+/** Make Merchant Center match the meal sizes on sale. Never throws: the outcome is stored for the settings page. */
 export async function syncMerchant(deps: SyncDeps): Promise<SyncResult> {
   const result: SyncResult = { pushed: 0, removed: 0, skipped: 0, error: null };
   try {

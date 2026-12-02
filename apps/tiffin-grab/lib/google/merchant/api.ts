@@ -52,7 +52,7 @@ export function merchantApi(token: string, fetchImpl: typeof fetch = fetch) {
     },
     async createDataSource(account: string): Promise<string> {
       const created = await call<{ name: string }>("POST", `/datasources/v1/accounts/${account}/dataSources`, {
-        displayName: `${BRAND_NAME} trial tiffins`,
+        displayName: `${BRAND_NAME} tiffins`,
         primaryProductDataSource: { contentLanguage: LANGUAGE, feedLabel: FEED, countries: [FEED] },
       });
       return created.name;
