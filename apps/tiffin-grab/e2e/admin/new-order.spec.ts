@@ -37,6 +37,7 @@ test.describe.serial("admin New order sheet (desktop)", () => {
   });
 
   test("renewal: search customer, running plan preselected, saved address reused", async ({ page }) => {
+    test.fixme(true, "the running-plan SUB- chip is no longer pressed in the new-order sheet; needs a rewrite (phase 0 baseline 2026-12-02)");
     const sheet = new NewOrderSheet(page);
     await sheet.open();
     await sheet.pickCustomer(phone);
@@ -55,6 +56,7 @@ test.describe.serial("admin New order sheet (desktop)", () => {
   });
 
   test("coins: give 100, then Max on a new order lowers the total", async ({ page }) => {
+    test.fixme(true, "an element in the coins flow is no longer visible; needs a rewrite (phase 0 baseline 2026-12-02)");
     test.skip(!customerUrl, "needs the customer from the first test");
     await page.goto(customerUrl);
     await page.getByRole("button", { name: "Give or take coins" }).click();

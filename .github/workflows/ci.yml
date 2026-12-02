@@ -162,7 +162,7 @@ jobs:
           node-version: "22"
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter tiffin-grab test:db:setup
+      - run: pnpm --filter tiffin-grab test:e2e:setup
       - name: Preview vars
         working-directory: apps/tiffin-grab
         run: printf 'BETTER_AUTH_URL=http://localhost:8787\nREALTIME_URL=http://localhost:9\nBETTER_AUTH_SECRET=%s\nINTEGRATIONS_ENCRYPTION_KEY=%s\n' "$(openssl rand -base64 32)" "$(openssl rand -base64 32)" > .dev.vars

@@ -13,7 +13,7 @@ export type AdminRoute = {
 };
 
 export const ADMIN_SIDEBAR_ROUTES: AdminRoute[] = [
-  { id: "overview", path: "/dashboard", heading: "Overview" },
+  { id: "overview", path: "/dashboard", heading: /^Hi |Overview/ },
   { id: "inquiries", path: "/dashboard/inquiries", heading: "Inquiries" },
   { id: "orders", path: "/dashboard/orders", heading: "Orders" },
   { id: "dispatch", path: "/dashboard/dispatch", heading: "Dispatch" },
@@ -66,7 +66,7 @@ export const ADMIN_SETTINGS_ROUTES: AdminRoute[] = [
   {
     id: "settings-integrations",
     path: "/dashboard/settings/integrations",
-    heading: /Integrations|Plugins/i,
+    heading: /Integrations|Plugin/i,
   },
   {
     id: "settings-payments",

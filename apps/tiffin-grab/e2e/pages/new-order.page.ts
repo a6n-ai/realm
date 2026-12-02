@@ -52,7 +52,8 @@ export class NewOrderSheet {
     await expect(meal).toBeVisible({ timeout: 15_000 });
     const label = (await meal.getAttribute("aria-label")) ?? "";
     await meal.click();
-    await this.field("Start date").getByRole("button").first().click();
+    // The field is a date picker button followed by quick-pick chips; take the first chip.
+    await this.field("Start date").getByRole("button").filter({ hasNotText: /Pick a date/ }).first().click();
     return label;
   }
 
@@ -71,7 +72,7 @@ export class NewOrderSheet {
   }
 
   async payWith(method: RegExp = /interac/i) {
-    await this.root.getByRole("radio", { name: method }).click();
+    await this.root.getByRole("button", { name: method }).click();
   }
 
   async openDiscounts() {

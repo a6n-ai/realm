@@ -26,6 +26,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "test:db:setup": "tsx scripts/setup-test-db.ts",
+    "test:e2e:setup": "tsx scripts/setup-test-db.ts --e2e",
     "audit:skeletons": "playwright test skeleton-audit/capture.ts"
   },
   "dependencies": {

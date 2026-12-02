@@ -45,7 +45,7 @@ Route registries also have a Vitest check: `e2e/__tests__/routes.registry.test.t
 
 ```bash
 export DATABASE_URL=postgres://ci:ci@localhost:5499/tiffin_baseline   # name must end _ci or _baseline
-pnpm --filter tiffin-grab test:db:setup
+pnpm --filter tiffin-grab test:e2e:setup
 pnpm --filter tiffin-grab cf:build
 E2E_PREVIEW=1 pnpm --filter tiffin-grab test:e2e
 ```

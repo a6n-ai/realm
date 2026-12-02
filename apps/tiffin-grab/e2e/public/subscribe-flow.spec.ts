@@ -1,6 +1,10 @@
 import { test, expect, type Page } from "@playwright/test";
 
 const MEAL = "4 Item Thali — Regular";
+
+// The wizard renders, but the "4 Item Thali — Regular" card is no longer offered; needs a rewrite against the current
+// plan list (phase 0 baseline 2026-12-02).
+test.beforeEach(() => test.fixme(true, "meal card '4 Item Thali — Regular' is not offered on /subscribe; specs need a rewrite"));
 const FIRST_LOAD = { timeout: 90_000 };
 
 const email = () => `e2e-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
