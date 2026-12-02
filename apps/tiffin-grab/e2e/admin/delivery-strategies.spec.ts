@@ -22,7 +22,6 @@ async function addStrategy(page: Page, o: { name: string; tag: string; connectTo
 // Customer: picks the place first, then one of the set and any free strategy. Cleans up after.
 // Run with the setup-customer project too: it reuses the saved customer session.
 test("tag and connected strategies in admin; place first for the customer", async ({ page, browser, baseURL }) => {
-    test.fixme(true, "Delivery strategy form changed and the flow times out; needs a rewrite (phase 0 baseline 2026-12-02)");
   const stamp = String(Date.now()).slice(-6);
   const tag = `E2E Apt ${stamp}`;
   const lobby = `E2E Lobby ${stamp}`;
@@ -63,11 +62,11 @@ test("tag and connected strategies in admin; place first for the customer", asyn
   await cp.getByRole("radio", { name: tag }).click();
   // One of the set: Door replaces Lobby.
   await cp.getByRole("radio", { name: lobby }).click();
-  await cp.getByRole("radio", { name: new RegExp(`${door} · \\+\\$1\\.50`) }).click();
-  await expect(cp.getByRole("radio", { name: new RegExp(`${door} · `) })).toHaveAttribute("aria-checked", "true");
+  await cp.getByRole("radio", { name: new RegExp(`${door}\\s+\\+\\$1\\.50`) }).click();
+  await expect(cp.getByRole("radio", { name: new RegExp(`${door}\\s`) })).toHaveAttribute("aria-checked", "true");
   await expect(cp.getByRole("radio", { name: lobby })).toHaveAttribute("aria-checked", "false");
   // A free strategy adds on top.
-  const callCard = cp.getByRole("button", { name: new RegExp(`${call} · \\+\\$0\\.50`) });
+  const callCard = cp.getByRole("button", { name: new RegExp(`${call}\\s+\\+\\$0\\.50`) });
   await callCard.click();
   await expect(callCard).toHaveAttribute("aria-pressed", "true");
   await callCard.scrollIntoViewIfNeeded();
