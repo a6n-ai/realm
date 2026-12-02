@@ -15,14 +15,14 @@ async function findQueueRow(page: Page, name: string) {
   return row;
 }
 
+// The "Waiting on us" tab for payments carries the number of payments to verify.
 const toVerify = async (page: Page) =>
-  Number((await page.getByRole("link", { name: /to verify/i }).locator("span.tabular-nums").first().textContent())?.trim() ?? NaN);
+  Number(((await page.getByRole("link", { name: /^Payments\s*\d+$/ }).first().innerText()) ?? "").replace(/\D/g, "") || NaN);
 
 test.describe("staff overview: today queue", () => {
   const name = `E2E Overview ${Date.now()}`;
 
   test("a payment waiting to be verified shows in the queue and verifies in place", async ({ page }) => {
-    test.fixme(true, "Overview payment queue selectors are stale: textContent times out after 3 minutes; needs a rewrite (phase 0 baseline 2026-12-02)");
     test.setTimeout(180_000);
 
     const sheet = new NewOrderSheet(page);
