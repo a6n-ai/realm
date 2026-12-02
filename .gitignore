@@ -86,6 +86,7 @@ docs/
 apps/tiffin-grab/e2e/.auth/
 apps/tiffin-grab/e2e/test-results/
 apps/tiffin-grab/e2e/playwright-report/
+apps/tiffin-grab/e2e/playwright-results.json
 apps/tiffin-grab/e2e/blob-report/
 
 # openspec scratch + local screenshots (not part of the repo)

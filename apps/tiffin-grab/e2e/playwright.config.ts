@@ -1,6 +1,7 @@
 import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 import { assertDisposableDb } from "../db/disposable-db";
+import { assertPreviewReady } from "./preview-guard";
 
 /** Always resolve from the tiffin-grab package root (where pnpm scripts run). */
 const pkg = process.cwd();
@@ -11,6 +12,10 @@ const preview = !!process.env.E2E_PREVIEW;
 const previewUrl = "http://localhost:8787";
 
 function previewServer() {
+  assertPreviewReady(pkg);
+  // The specs create and change data, so they must run against the server started here.
+  const base = process.env.E2E_BASE_URL;
+  if (base && base !== previewUrl) throw new Error(`E2E_BASE_URL must be unset or ${previewUrl} in preview mode, got ${base}`);
   // Without the override wrangler connects to the developer database named in wrangler.jsonc.
   const db = assertDisposableDb(process.env.DATABASE_URL);
   return {
@@ -19,6 +24,7 @@ function previewServer() {
     command: "pnpm exec opennextjs-cloudflare preview --port 8787 --local-upstream localhost:8787",
     url: `${previewUrl}/login`,
     cwd: pkg,
+    stdout: "pipe" as const,
     timeout: 300_000,
     reuseExistingServer: false,
     env: { ...(process.env as Record<string, string>), CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: db },
@@ -49,6 +55,8 @@ export default defineConfig({
   reporter: [
     ["list"],
     ["html", { open: "never", outputFolder: path.join(pkg, "e2e/playwright-report") }],
+    // Skip reasons are in the json only; the list reporter hides them.
+    ["json", { outputFile: path.join(pkg, "e2e/playwright-results.json") }],
   ],
   use: {
     baseURL: process.env.E2E_BASE_URL ?? (preview ? previewUrl : "http://localhost:3000"),

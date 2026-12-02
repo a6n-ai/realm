@@ -178,10 +178,12 @@ jobs:
         env:
           E2E_PREVIEW: "1"
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: always()
         with:
           name: playwright-report
-          path: apps/tiffin-grab/e2e/playwright-report
+          path: |
+            apps/tiffin-grab/e2e/playwright-report
+            apps/tiffin-grab/e2e/playwright-results.json
           retention-days: 7
 
   # a6n is TanStack Start on Workers with D1. Its tests run in the Workers pool on Miniflare D1;
