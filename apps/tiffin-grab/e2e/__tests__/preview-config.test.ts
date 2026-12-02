@@ -115,3 +115,11 @@ describe("twin projects for the TanStack Worker", () => {
     expect(names.filter((n) => n?.endsWith("-start"))).toEqual([]);
   });
 });
+
+describe("ported specs", () => {
+  it("import the shared fixtures, whose served-by guard stops a -start run from passing on the Next Worker", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { PORTED_SPECS } = await import("../ported-specs");
+    for (const spec of PORTED_SPECS) expect(readFileSync(spec, "utf8"), spec).toMatch(/from "\.\.\/fixtures"/);
+  });
+});

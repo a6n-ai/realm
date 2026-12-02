@@ -2,11 +2,14 @@ import { test as base, expect } from "@playwright/test";
 import path from "node:path";
 import { expectHealthyPage, expectNoHttpFailure } from "./helpers/assert";
 import { customerCreds } from "./helpers/auth";
+import { START_MARKER } from "./helpers/served-by";
 import { NewOrderSheet } from "./pages/new-order.page";
 
 type Fixtures = {
   /** Desktop viewport for CRM / customer desktop layouts */
   desktop: void;
+  /** Fails the test when a page document came from the other Worker than its project targets. */
+  servedByGuard: void;
   expectHealthy: typeof expectHealthyPage;
   gotoOk: typeof expectNoHttpFailure;
   /** publicId of a fresh unpaid Stripe payment for the customer user (needs STRIPE_E2E=1 and a connected sandbox). */
@@ -21,6 +24,20 @@ export const test = base.extend<Fixtures>({
     async ({ page }, use) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await use();
+    },
+    { auto: true },
+  ],
+  servedByGuard: [
+    async ({ page }, use, testInfo) => {
+      const wantStart = testInfo.project.name.endsWith("-start");
+      const wrong: string[] = [];
+      page.on("response", (res) => {
+        const req = res.request();
+        if (req.resourceType() !== "document" || req.frame() !== page.mainFrame()) return;
+        if ((res.headers()["x-served-by"] === START_MARKER) !== wantStart) wrong.push(`${res.status()} ${res.url()}`);
+      });
+      await use();
+      expect(wrong, wantStart ? "a page came from the Next Worker in a -start project" : "a page came from the TanStack Worker in a Next project").toEqual([]);
     },
     { auto: true },
   ],

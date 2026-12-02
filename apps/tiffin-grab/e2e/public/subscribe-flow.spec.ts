@@ -14,6 +14,8 @@ const price = (page: Page, amount: string) => page.getByText(amount, { exact: tr
 async function startWizard(page: Page) {
   await page.goto("/subscribe");
   await expect(page.getByRole("radio", { name: "Non-Veg" })).toBeVisible(FIRST_LOAD);
+  // The analytics question sits over the bottom bar at phone width and swallows taps on Next.
+  await page.getByRole("region", { name: "Analytics question" }).getByRole("button", { name: "No" }).click({ timeout: 3_000 }).catch(() => {});
 }
 
 // The page lists the best sellers and the biggest sizes; the rest sit behind "See all sizes".
@@ -27,7 +29,10 @@ async function toBundle(page: Page) {
 // A tap before the wizard has hydrated does nothing, so press Next again until the next step is there.
 async function advanceTo(page: Page, heading: string) {
   const target = page.getByRole("heading", { name: heading });
+  // The seeded add-on (scripts/seed-e2e-addon.ts) opens an "Add to every tiffin?" sheet at phone width, over Next.
+  const skipExtras = page.getByRole("button", { name: "Skip extras" });
   await expect(async () => {
+    if (await skipExtras.isVisible()) await skipExtras.click({ timeout: 3_000 });
     if (!(await target.isVisible())) await next(page).click({ timeout: 3_000 });
     await expect(target).toBeVisible({ timeout: 3_000 });
   }).toPass({ timeout: 30_000 });

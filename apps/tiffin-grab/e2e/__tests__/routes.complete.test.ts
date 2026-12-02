@@ -26,6 +26,12 @@ describe("route coverage", () => {
     expect(missing).toEqual([]);
   });
 
+  it("keeps no exclusion or captured route for a page that no longer exists", () => {
+    const routes = new Set(listAppRoutes("app").map((r) => r.route));
+    expect(Object.keys(ROUTE_EXCLUSIONS).filter((r) => !routes.has(r))).toEqual([]);
+    expect(generated.map((g) => g.route).filter((r) => !routes.has(r))).toEqual([]);
+  });
+
   it("gives every exclusion a reason", () => {
     for (const [route, reason] of Object.entries(ROUTE_EXCLUSIONS)) expect(reason.trim(), route).not.toBe("");
   });

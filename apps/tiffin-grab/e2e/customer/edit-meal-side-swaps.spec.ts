@@ -47,9 +47,10 @@ test("Edit meal shows swap radios on fixed side categories from admin pairs", as
   await expect(raita).toBeVisible();
   await expect(raita.getByRole("radio").first()).toBeDisabled();
 
-  // Exchange options from admin pairs: a fixed side lists its own dish plus what it can be swapped for.
+  // Exchange options come from the admin swap pairs and are marked data-swap; an ordinary dish choice is not.
   for (const category of ["Rice", "Daal"]) {
-    expect(await (await open(category)).getByRole("radio").count(), `${category} choices`).toBeGreaterThanOrEqual(2);
+    const group = await open(category);
+    await expect(group.locator('[data-swap="true"]').getByRole("radio").first(), `${category} swap options`).toBeVisible();
   }
 
   await page.screenshot({ path: "e2e/.auth/edit-meal-side-swaps.png", fullPage: true });

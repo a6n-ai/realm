@@ -20,19 +20,25 @@ for (const [name, viewport] of [["desktop", { width: 1440, height: 900 }], ["pho
     await expect(page.locator("header.sticky")).toHaveCount(1);
     await expect(next).toBeEnabled({ timeout: 30_000 });
     // The total the customer saw on the Plan screen is the total Delivery shows.
-    // Desktop shows the order panel; the phone shows the amount on the "Price details" bar instead.
+    // Desktop shows the order panel with a "Total" row. The phone Plan screen has no total yet, only the price bar
+    // ("Maharaja Thali · $14.00/tiffin"), which is what must stay the same when Delivery opens in place.
+    const bar = page.getByText(/\$[\d,]+\.\d{2}\s*\/\s*tiffin/).first();
     const total = async () => {
-      const bar = page.getByRole("button", { name: /Price details/ });
-      const text = (await bar.count()) ? await bar.first().innerText() : await page.locator("body").innerText();
-      return text.match(/(?:Total\s*)?\$([\d,]+\.\d{2})/)?.[1];
+      const lines = (await page.locator("body").innerText()).split("\n").map((l) => l.trim());
+      const at = lines.findIndex((l) => /^Total\b/.test(l));
+      if (at >= 0) return `total ${`${lines[at]} ${lines[at + 1] ?? ""}`.match(/\$([\d,]+\.\d{2})/)?.[1]}`;
+      return `bar ${(await bar.isVisible()) ? await bar.innerText() : ""}`;
     };
+    const barBefore = (await bar.isVisible()) ? await bar.boundingBox() : null;
     const seen = await total();
-    expect(seen, "the order total is not on the Plan screen").toBeTruthy();
+    expect(seen, "neither an order total nor the price bar is on the Plan screen").toMatch(/\d/);
 
     await next.click();
     await expect(page).toHaveURL(/\/me\/renew$/);
     await expect(page.getByRole("heading", { name: /where should we deliver/i })).toBeVisible({ timeout: 45_000 });
     await expect(page.locator("header.sticky")).toHaveCount(1);
     expect(await total()).toBe(seen);
+    // On the phone the price bar stays where it was when the step changes in place.
+    if (name === "phone" && barBefore) expect(await bar.boundingBox()).toEqual(barBefore);
   });
 }
