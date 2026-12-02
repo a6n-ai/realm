@@ -14,7 +14,7 @@ beforeEach(() => {
   leases.clear();
   acquire.mockClear();
   get.mockReset().mockResolvedValue({ installed: true, accountId: "123" });
-  sync.mockReset().mockResolvedValue({ pushed: 2, removed: 0, skipped: 0, error: null });
+  sync.mockReset().mockResolvedValue({ pushed: 2, removed: 0, error: null });
 });
 
 describe("runMerchantDaily", () => {

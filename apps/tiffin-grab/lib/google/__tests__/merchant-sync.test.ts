@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CatalogSnapshot } from "@/lib/catalog/types";
 import { createMerchantSlice } from "../merchant/connection";
+import type { ListingDetails } from "../merchant/details";
 import { connectMerchant, disconnectMerchant, removeAllProducts, syncMerchant, type SyncDeps } from "../merchant/sync";
 
 const size = (key: string) => ({
@@ -29,6 +30,7 @@ const store = {
 };
 const slice = createMerchantSlice({ store });
 let catalog: CatalogSnapshot;
+let details: Record<string, ListingDetails> = {};
 let maxDays: number | null;
 let busy = false;
 const released = vi.fn();
@@ -37,7 +39,7 @@ const deps: SyncDeps = {
   lock: async () => (busy ? null : async () => void released()),
   canPublish: () => true,
   token: vi.fn(async () => "tok" as string | null),
-  load: vi.fn(async () => ({ catalog, trial: { maxDays, weekdays: ["mon"] }, currency: "CAD", origin: "https://tiffingrab.ca" })),
+  load: vi.fn(async () => ({ catalog, trial: { maxDays, weekdays: ["mon"] }, currency: "CAD", origin: "https://tiffingrab.ca", details })),
   api: () => api,
 };
 const connected = {
@@ -50,6 +52,7 @@ const connected = {
 beforeEach(async () => {
   blob = {};
   catalog = catalogOf("a", "b");
+  details = {};
   maxDays = 3;
   busy = false;
   released.mockClear();
@@ -111,10 +114,17 @@ describe("syncMerchant", () => {
     expect((await slice.get()).pushed).toEqual(["b"]);
   });
 
-  it("lists sizes without an image", async () => {
+  it("lists a size without an image, and adds the image at the next sync", async () => {
     await slice.update({ images: { a: connected.images.a } });
     await syncMerchant(deps);
-    expect((await slice.get()).skipped).toEqual([{ key: "b", name: "Trial (Veg)", reason: "No image" }]);
+    expect(api.insert).toHaveBeenCalledWith("123", "accounts/123/dataSources/9", expect.objectContaining({ offerId: "b", imageLink: null }));
+    expect((await slice.get()).pushed).toEqual(["a", "b"]);
+  });
+
+  it("pushes the attributes saved on a meal size", async () => {
+    details = { a: { title: "My title", brand: "Acme" } };
+    await syncMerchant(deps);
+    expect(api.insert).toHaveBeenCalledWith("123", "accounts/123/dataSources/9", expect.objectContaining({ offerId: "a", title: "My title", brand: "Acme" }));
   });
 
   it("calls nothing while uninstalled", async () => {
@@ -227,7 +237,7 @@ describe("publishing from the live site only", () => {
 
 describe("currency", () => {
   it("refuses to list prices in a currency the Canadian feed cannot take", async () => {
-    vi.mocked(deps.load).mockResolvedValueOnce({ catalog, trial: { maxDays: 3, weekdays: ["mon"] }, currency: "USD", origin: "https://tiffingrab.ca" });
+    vi.mocked(deps.load).mockResolvedValueOnce({ catalog, trial: { maxDays: 3, weekdays: ["mon"] }, currency: "USD", origin: "https://tiffingrab.ca", details: {} });
     await expect(syncMerchant(deps)).resolves.toMatchObject({ error: "The Canadian listing needs prices in CAD, not USD" });
     expect(api.insert).not.toHaveBeenCalled();
   });

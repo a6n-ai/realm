@@ -5,10 +5,12 @@ import { useState, useTransition } from "react";
 import { toast } from "@foundry/ui/toast";
 import { AlertDialog, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@foundry/ui/alert-dialog";
 import { Button } from "@foundry/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@foundry/ui/dialog";
 import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
+import { Textarea } from "@foundry/ui/textarea";
 import { ImageUploader } from "@/components/files/image-uploader";
-import { claimWebsiteAction, connectMerchantAction, disconnectMerchantAction, saveMerchantImage, syncMerchantNow } from "./actions";
+import { claimWebsiteAction, connectMerchantAction, disconnectMerchantAction, saveMerchantDetails, saveMerchantImage, syncMerchantNow } from "./actions";
 
 export function MerchantConnectForm({ accountId, disabled }: { accountId: string; disabled: boolean }) {
   const router = useRouter();
@@ -79,12 +81,13 @@ export function SyncNowButton({ disabled }: { disabled: boolean }) {
   );
 }
 
-export function MerchantImage({ mealKey, name, url }: { mealKey: string; name: string; url: string | null }) {
+export function MerchantImage({ mealKey, name, url, compact = false }: { mealKey: string; name: string; url: string | null; compact?: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   return (
     <ImageUploader
       prefix="merchant"
+      compact={compact}
       disabled={pending}
       value={url ? { name, fileName: name, filePath: "", isDirectory: false, size: 0, url } : null}
       onChange={(file) =>
@@ -167,5 +170,91 @@ export function RefreshStatusButton() {
     <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => start(() => router.refresh())}>
       {pending ? "Refreshing..." : "Refresh"}
     </Button>
+  );
+}
+
+export type ListingValues = { title: string; description: string; link: string; brand: string; productType: string; googleCategory: string };
+const FIELDS: { key: keyof ListingValues; label: string; help?: string; long?: boolean }[] = [
+  { key: "title", label: "Title", help: "Up to 150 characters." },
+  { key: "description", label: "Description", help: "Up to 5000 characters.", long: true },
+  { key: "link", label: "Page the listing opens", help: "A page on this site that shows the same price." },
+  { key: "brand", label: "Brand" },
+  { key: "productType", label: "Product type", help: "Your own category, for example Veg lunch." },
+  { key: "googleCategory", label: "Google category", help: "Google's product category number. 5814 is Prepared foods." },
+];
+/** One listing's attributes, in a dialog. Blank keeps the default shown in the field; price, delivery and availability are not editable. */
+export function MerchantDetails({ mealKey, name, defaults, saved }: { mealKey: string; name: string; defaults: ListingValues; saved: Partial<ListingValues> }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [values, setValues] = useState<ListingValues>({ title: "", description: "", link: "", brand: "", productType: "", googleCategory: "", ...saved });
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const changed = Object.values(saved).some(Boolean);
+  const save = (next: ListingValues, done: string) =>
+    start(async () => {
+      const res = await saveMerchantDetails(mealKey, next);
+      if ("error" in res) {
+        setError(res.error);
+        return;
+      }
+      setError(null);
+      setValues(next);
+      setOpen(false);
+      toast.success(done);
+      router.refresh();
+    });
+  return (
+    <>
+      <Button type="button" size="sm" variant="outline" onClick={() => setOpen(true)}>
+        {changed ? "Edit (changed)" : "Edit"}
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Listing details</DialogTitle>
+            <DialogDescription>{name}. A blank field keeps the default shown in it. Applies at the next sync.</DialogDescription>
+          </DialogHeader>
+          <form
+            id={`${mealKey}-details`}
+            className="flex flex-col gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              save(values, "Saved. Applies at the next sync.");
+            }}
+          >
+            {FIELDS.map((f) => {
+              const id = `${mealKey}-${f.key}`;
+              const set = (v: string) => setValues((cur) => ({ ...cur, [f.key]: v }));
+              return (
+                <div key={f.key} className="flex flex-col gap-2">
+                  <Label htmlFor={id}>{f.label}</Label>
+                  {f.long ? (
+                    <Textarea id={id} rows={4} value={values[f.key]} placeholder={defaults[f.key]} onChange={(e) => set(e.target.value)} />
+                  ) : (
+                    <Input id={id} value={values[f.key]} placeholder={defaults[f.key]} onChange={(e) => set(e.target.value)} />
+                  )}
+                  {f.help ? <p className="text-muted-foreground text-xs">{f.help}</p> : null}
+                </div>
+              );
+            })}
+            {error ? (
+              <p role="alert" className="text-destructive text-sm">
+                {error}
+              </p>
+            ) : null}
+          </form>
+          <DialogFooter>
+            {changed ? (
+              <Button type="button" variant="outline" disabled={pending} onClick={() => save({ title: "", description: "", link: "", brand: "", productType: "", googleCategory: "" }, "Back to the defaults.")}>
+                Use defaults
+              </Button>
+            ) : null}
+            <Button type="submit" form={`${mealKey}-details`} disabled={pending}>
+              {pending ? "Saving..." : "Save"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

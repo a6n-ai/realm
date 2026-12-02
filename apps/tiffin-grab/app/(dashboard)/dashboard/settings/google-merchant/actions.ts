@@ -6,6 +6,8 @@ import { staffAction } from "@/lib/actions/staff-action";
 import { currentUserId } from "@/lib/services/session-service";
 import { recordAudit } from "@/lib/identity/audit";
 import { googleMerchant, merchantDeps, runMerchantSync } from "@/lib/google/merchant/config";
+import { cleanDetails } from "@/lib/google/merchant/details";
+import { saveDetails } from "@/lib/google/merchant/details-store";
 import { merchantImageUrl } from "@/lib/google/merchant/images";
 import { MERCHANT_SETTINGS_HREF } from "@/lib/google/merchant/plugin";
 import { listedSizes } from "@/lib/google/merchant/products";
@@ -13,6 +15,7 @@ import { connectMerchant, disconnectMerchant, merchantClient } from "@/lib/googl
 import { loadCatalogSnapshot } from "@/lib/catalog/load";
 import { getTrialSettings } from "@/lib/trial/trial-settings.service";
 import { filesPublicBaseUrl } from "@/lib/runtime/env";
+import { publicOrigin } from "@/lib/routing/apex";
 
 const OPTS = { guard: { settings: ["write"] }, revalidate: [MERCHANT_SETTINGS_HREF, "/dashboard/settings/integrations"] } as const;
 
@@ -70,5 +73,16 @@ export async function claimWebsiteAction(): Promise<ActionResult> {
     if (!merchantDeps.canPublish()) throw new ValidationError("Only the live site can claim the website.");
     await (await merchantClient(merchantDeps)).claimHomepage(accountId);
     await audit({ _action: "google_merchant_website_claimed", accountId });
+  });
+}
+
+/** Saves the listing attributes an admin changed for one meal size; blank fields go back to the default. Applies at the next sync. */
+export async function saveMerchantDetails(mealKey: string, input: Record<string, string>): Promise<ActionResult> {
+  return staffAction(OPTS, async () => {
+    const [catalog, trial] = await Promise.all([loadCatalogSnapshot(), getTrialSettings()]);
+    if (!listedSizes(catalog, trial).some((s) => s.key === mealKey)) throw new ValidationError("That size is not on sale");
+    const details = cleanDetails(input, publicOrigin());
+    if (!(await saveDetails(mealKey, details))) throw new ValidationError("That meal size no longer exists");
+    await audit({ _action: "google_merchant_details_saved", mealKey, fields: Object.keys(details) });
   });
 }

@@ -47,67 +47,67 @@ const build = (patch: Partial<Parameters<typeof buildProducts>[0]> = {}) =>
     ...patch,
   });
 
+const defaults = { brand: "Tiffin Grab", googleCategory: "5814", productType: "Veg", link: "https://tiffingrab.ca/pricing", currency: "CAD", shippingMicros: "0" };
 describe("buildProducts", () => {
   it("lists one trial tiffin per TiffinGrab trial size, at the price a customer pays for one", () => {
-    expect(build().items).toEqual([
+    expect(build({ images: { veg_trial: "/api/files/merchant/a.jpg" } }).items.slice(0, 1)).toEqual([
       {
+        ...defaults,
         offerId: "veg_trial",
         title: "Trial tiffin: Trial Meal (Veg), 1 meal",
         description: "One trial tiffin: Sabzi, Daal, Rice. 650 to 900 kcal.",
-        link: "https://tiffingrab.ca/pricing",
         imageLink: "https://tiffingrab.ca/api/files/merchant/a.jpg",
         priceMicros: "12600000",
-        currency: "CAD",
-        shippingMicros: "0",
       },
     ]);
   });
-
   it("lists every plan meal size at its per-tiffin rate, trials on or off", () => {
     const images = { veg_regular: "/api/files/public/merchant/r.jpg" };
     const expected = {
+      ...defaults,
       offerId: "veg_regular",
       title: "Trial Meal (Veg), 1 tiffin",
       description: "One tiffin: Sabzi, Daal, Rice. 650 to 900 kcal.",
-      link: "https://tiffingrab.ca/pricing",
       imageLink: "https://tiffingrab.ca/api/files/public/merchant/r.jpg",
       priceMicros: "14000000",
-      currency: "CAD",
-      shippingMicros: "0",
     };
-    expect(build({ images }).items).toEqual([expected]);
+    expect(build({ images }).items.find((i) => i.offerId === "veg_regular")).toEqual(expected);
     expect(build({ images, trial: { maxDays: null, weekdays: [] } }).items).toEqual([expected]);
   });
-  it("skips a size without an image and says so", () => {
-    expect(build().skipped).toEqual([
-      { key: "veg_no_image", name: "Trial Meal (Veg)", reason: "No image" },
-      { key: "veg_regular", name: "Trial Meal (Veg)", reason: "No image" },
-    ]);
+  it("lists a size that has no image yet, without one, so it can be added later", () => {
+    expect(build().items.find((i) => i.offerId === "veg_no_image")).toMatchObject({ imageLink: null, priceMicros: "14000000" });
   });
   it("never lists a custom size or a HealthGrab plan", () => {
-    const keys = [...build({ images: { veg_custom: "/x.jpg", health_trial: "/h.jpg" } }).items.map((i) => i.offerId)];
+    const keys = build({ images: { veg_custom: "/x.jpg", health_trial: "/h.jpg" } }).items.map((i) => i.offerId);
     expect(keys).not.toContain("veg_custom");
     expect(keys).not.toContain("health_trial");
   });
-
-  it("leaves out a size no trial day can send", () => {
-    const keys = [...build().items.map((i) => i.offerId), ...build().skipped.map((s) => s.key)];
-    expect(keys).not.toContain("veg_never_sent");
+  it("leaves out a trial size no trial day can send", () => {
+    expect(build().items.map((i) => i.offerId)).not.toContain("veg_never_sent");
   });
-
   it("says what delivery costs, as the checkout would charge it", () => {
     const charged = { ...catalog, deliveryCharges: { baseCharge: 2.5, deliveryStrategies: [] } } as unknown as CatalogSnapshot;
     expect(build({ catalog: charged }).items[0].shippingMicros).toBe("2500000");
   });
-
   it("lists no trial size while trials are off", () => {
-    expect(build({ trial: { maxDays: null, weekdays: [] } })).toEqual({
-      items: [],
-      skipped: [{ key: "veg_regular", name: "Trial Meal (Veg)", reason: "No image" }],
-    });
+    expect(build({ trial: { maxDays: null, weekdays: [] } }).items.map((i) => i.offerId)).toEqual(["veg_regular"]);
+  });
+  it("uses the attributes an admin saved for a size, and keeps the default for the rest", () => {
+    const items = build({
+      details: {
+        veg_trial: { title: "Mine", description: "Desc", link: "https://tiffingrab.ca/pricing#veg", brand: "Acme", productType: "Lunch", googleCategory: "1234" },
+        veg_regular: { title: "Only a title" },
+      },
+    }).items;
+    expect(items.find((i) => i.offerId === "veg_trial")).toMatchObject({ title: "Mine", description: "Desc", link: "https://tiffingrab.ca/pricing#veg", brand: "Acme", productType: "Lunch", googleCategory: "1234" });
+    expect(items.find((i) => i.offerId === "veg_regular")).toMatchObject({ title: "Only a title", description: "One tiffin: Sabzi, Daal, Rice. 650 to 900 kcal.", brand: "Tiffin Grab", googleCategory: "5814" });
+  });
+  it("never lets saved attributes change the price or delivery", () => {
+    const plain = build().items.find((i) => i.offerId === "veg_trial")!;
+    const edited = build({ details: { veg_trial: { title: "Mine", priceMicros: "1", shippingMicros: "9" } as never } }).items.find((i) => i.offerId === "veg_trial")!;
+    expect([edited.priceMicros, edited.shippingMicros]).toEqual([plain.priceMicros, plain.shippingMicros]);
   });
 });
-
 type Call = [string, RequestInit];
 const respond = (body: unknown, status = 200) => vi.fn(async (..._call: Call) => Response.json(body, { status }));
 const api = (f: ReturnType<typeof respond>) => merchantApi("tok", f as unknown as typeof fetch);
@@ -140,11 +140,17 @@ describe("merchantApi", () => {
         brand: "Tiffin Grab",
         identifierExists: false,
         googleProductCategory: "5814",
+        productTypes: ["Veg"],
         shipping: [{ country: "CA", price: { amountMicros: "0", currencyCode: "CAD" } }],
       },
     });
   });
 
+  it("leaves the image out when the size has none yet", async () => {
+    const f = respond({});
+    await api(f).insert("123", "accounts/123/dataSources/9", { ...product(), imageLink: null });
+    expect(JSON.parse(f.mock.calls[0][1].body as string).productAttributes).not.toHaveProperty("imageLink");
+  });
   it("creates the Canadian data source and returns its name", async () => {
     const f = respond({ name: "accounts/123/dataSources/9" });
     await expect(api(f).createDataSource("123")).resolves.toBe("accounts/123/dataSources/9");

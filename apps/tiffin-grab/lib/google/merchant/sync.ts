@@ -2,13 +2,14 @@ import { ValidationError } from "@foundry/commons";
 import type { CatalogSnapshot } from "@/lib/catalog/types";
 import { merchantApi, type MerchantApi } from "./api";
 import type { MerchantSlice } from "./connection";
+import type { ListingDetails } from "./details";
 import { buildProducts } from "./products";
 
 export type SyncDeps = {
   merchant: Pick<MerchantSlice, "get" | "update">;
   /** Null while Google is not connected. */
   token: () => Promise<string | null>;
-  load: () => Promise<{ catalog: CatalogSnapshot; trial: { maxDays: number | null; weekdays: readonly string[] }; currency: string; origin: string }>;
+  load: () => Promise<{ catalog: CatalogSnapshot; trial: { maxDays: number | null; weekdays: readonly string[] }; currency: string; origin: string; details: Record<string, ListingDetails> }>;
   /** One run at a time. Resolves to the release function, or null while another run holds it. */
   lock: () => Promise<(() => Promise<void>) | null>;
   /** False off the live site: its links would point at this machine. */
@@ -18,7 +19,7 @@ export type SyncDeps = {
   api?: (token: string) => MerchantApi;
 };
 
-export type SyncResult = { pushed: number; removed: number; skipped: number; error: string | null };
+export type SyncResult = { pushed: number; removed: number; error: string | null };
 
 const message = (e: unknown) => (e instanceof Error ? e.message : "Sync failed");
 
@@ -52,8 +53,7 @@ async function pushChanges(deps: SyncDeps, result: SyncResult): Promise<void> {
     // Loaded before any delete: a failed load must not read as "nothing is on sale".
     const loaded = await deps.load();
     if (loaded.currency !== "CAD") throw new ValidationError(`The Canadian listing needs prices in CAD, not ${loaded.currency}`);
-    const { items, skipped } = buildProducts({ ...loaded, images: cfg.images });
-    result.skipped = skipped.length;
+    const { items } = buildProducts({ ...loaded, images: cfg.images });
     const held = new Set(cfg.pushed);
     const now = deps.now ?? Date.now;
     const deadline = now() + BUDGET_MS;
@@ -87,12 +87,12 @@ async function pushChanges(deps: SyncDeps, result: SyncResult): Promise<void> {
     const latest = await deps.merchant.get();
     // Uninstalled or moved to another account meanwhile: these ids do not belong to that configuration.
     if (!latest.installed || latest.accountId !== accountId || latest.dataSource !== dataSource) return;
-    await deps.merchant.update({ pushed: [...held].sort(), skipped, lastSyncAt: Date.now(), lastError: result.error });
+    await deps.merchant.update({ pushed: [...held].sort(), lastSyncAt: Date.now(), lastError: result.error });
 }
 
 /** Make Merchant Center match the meal sizes on sale. Never throws: the outcome is stored for the settings page. */
 export async function syncMerchant(deps: SyncDeps): Promise<SyncResult> {
-  const result: SyncResult = { pushed: 0, removed: 0, skipped: 0, error: null };
+  const result: SyncResult = { pushed: 0, removed: 0, error: null };
   try {
     await exclusive(deps, () => pushChanges(deps, result));
   } catch (e) {
@@ -157,6 +157,6 @@ export async function disconnectMerchant(deps: SyncDeps): Promise<void> {
   await exclusive(deps, async () => {
     const left = await removeHeld(deps);
     if (left) throw new ValidationError(`${leftover(left)}. Try again.`);
-    await deps.merchant.update({ accountId: null, dataSource: null, pushed: [], skipped: [], lastSyncAt: null, lastError: null });
+    await deps.merchant.update({ accountId: null, dataSource: null, pushed: [], lastSyncAt: null, lastError: null });
   });
 }

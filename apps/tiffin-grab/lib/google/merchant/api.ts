@@ -5,8 +5,6 @@ import type { MerchantProduct } from "./products";
 const BASE = "https://merchantapi.googleapis.com";
 const LANGUAGE = "en";
 const FEED = "CA";
-/** Google product category "Prepared foods". */
-const CATEGORY = "5814";
 
 export const productInputId = (offerId: string) => Buffer.from(`${LANGUAGE}~${FEED}~${offerId}`).toString("base64url");
 
@@ -67,13 +65,14 @@ export function merchantApi(token: string, fetchImpl: typeof fetch = fetch) {
           title: p.title,
           description: p.description,
           link: p.link,
-          imageLink: p.imageLink,
+          ...(p.imageLink ? { imageLink: p.imageLink } : {}),
           availability: "IN_STOCK",
           condition: "NEW",
           price: { amountMicros: p.priceMicros, currencyCode: p.currency },
-          brand: BRAND_NAME,
+          brand: p.brand,
           identifierExists: false,
-          googleProductCategory: CATEGORY,
+          googleProductCategory: p.googleCategory,
+          productTypes: [p.productType],
           shipping: [{ country: FEED, price: { amountMicros: p.shippingMicros, currencyCode: p.currency } }],
         },
       });

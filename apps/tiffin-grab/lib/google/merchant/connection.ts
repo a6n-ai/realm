@@ -12,7 +12,6 @@ const merchantSchema = z.object({
   images: z.record(z.string(), z.string()).default({}),
   /** offerIds Google holds: what a later sync may have to delete. */
   pushed: z.array(z.string()).default([]),
-  skipped: z.array(z.object({ key: z.string(), name: z.string(), reason: z.string() })).default([]),
   lastSyncAt: z.number().nullable().default(null),
   lastError: z.string().nullable().default(null),
 });

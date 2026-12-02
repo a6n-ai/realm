@@ -6,6 +6,7 @@ import { publicOrigin } from "@/lib/routing/apex";
 import { acquireLease, releaseLease } from "@/lib/runtime/lease";
 import { getAppSettings } from "@/lib/settings";
 import { getTrialSettings } from "@/lib/trial/trial-settings.service";
+import { loadDetails } from "./details-store";
 import { createMerchantSlice } from "./connection";
 import { publishableOrigin } from "./status";
 import { syncMerchant, type SyncDeps } from "./sync";
@@ -28,8 +29,8 @@ export const merchantDeps: SyncDeps = {
   token: () => googleConnection.accessToken(["https://www.googleapis.com/auth/content"]),
   async load() {
     // App-wide trial settings: this runs from the wake workflow, with no request to resolve a franchise from.
-    const [catalog, trial, { currency }] = await Promise.all([loadCatalogSnapshot(), getTrialSettings(), getAppSettings()]);
-    return { catalog, trial, currency, origin: publicOrigin() };
+    const [catalog, trial, { currency }, details] = await Promise.all([loadCatalogSnapshot(), getTrialSettings(), getAppSettings(), loadDetails()]);
+    return { catalog, trial, currency, origin: publicOrigin(), details };
   },
 };
 
