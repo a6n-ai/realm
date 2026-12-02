@@ -14,6 +14,7 @@ export const ROUTE_EXCLUSIONS: Record<string, string> = {
   "/site/[org]/refer/[code]": TOKEN,
   "/dashboard/go/[id]": "redirect-only helper route; the redirect target is covered",
   "/dashboard/customer-groups/[id]": NO_SEED,
+  "/dashboard/notifications/campaigns/[id]": NO_SEED,
   "/dashboard/inquiries/[id]": NO_SEED,
   "/dashboard/inquiries/renewals/[id]": NO_SEED,
   "/dashboard/notifications/contact-lists/[id]": NO_SEED,

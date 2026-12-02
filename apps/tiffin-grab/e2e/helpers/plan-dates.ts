@@ -1,7 +1,13 @@
-import { nextMondayIso } from "../../db/test-dates";
+import { existsSync, readFileSync } from "node:fs";
+import { e2ePlanStart } from "../../db/test-dates";
 
-/** The seeded e2e customer's plan (scripts/seed-e2e-plan.ts) starts on the Monday after the suite was set up and runs 4 weeks, Mon to Fri. */
-export const PLAN_START = nextMondayIso();
+/** The seeded e2e customer's plan (scripts/seed-e2e-plan.ts) runs 4 weeks, Mon to Fri, from the Monday setup wrote to e2e/.auth/seed.json. */
+function planStart(): string {
+  const file = "e2e/.auth/seed.json";
+  if (existsSync(file)) return (JSON.parse(readFileSync(file, "utf8")) as { planStart: string }).planStart;
+  return e2ePlanStart();
+}
+export const PLAN_START = planStart();
 
 export function addDays(iso: string, n: number): string {
   return new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);

@@ -272,14 +272,6 @@
     "h1": "Notifications"
   },
   {
-    "route": "/dashboard/notifications/campaigns/[id]",
-    "path": "/dashboard/notifications/campaigns/cmp_dMf6-tcJjvqU",
-    "area": "admin",
-    "status": 200,
-    "finalPath": "/dashboard/notifications/campaigns/cmp_dMf6-tcJjvqU",
-    "h1": "Notifications"
-  },
-  {
     "route": "/dashboard/notifications/campaigns/new",
     "path": "/dashboard/notifications/campaigns/new",
     "area": "admin",
@@ -741,7 +733,7 @@
     "area": "public",
     "status": 200,
     "finalPath": "/menu",
-    "h1": "What we’re cooking this week."
+    "h1": "What we\u2019re cooking this week."
   },
   {
     "route": "/site/[org]/pricing",

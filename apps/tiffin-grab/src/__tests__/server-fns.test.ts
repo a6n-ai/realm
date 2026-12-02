@@ -5,11 +5,13 @@ import { describe, expect, it } from "vitest";
 const files = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {
     const p = join(dir, name);
-    if (statSync(p).isDirectory()) return name === "__tests__" ? [] : files(p);
+    if (statSync(p).isDirectory()) return name === "__tests__" || name === "node_modules" ? [] : files(p);
     return /\.tsx?$/.test(name) && !name.endsWith(".gen.ts") ? [p] : [];
   });
 
-const sources = files("src").map((path) => ({ path, text: readFileSync(path, "utf8") }));
+// "@/" points at the whole app, so a server function in lib/ or components/ is as reachable from a Start route as one in src/.
+const ROOTS = ["src", "lib", "components", "app"];
+const sources = ROOTS.flatMap((root) => files(root)).map((path) => ({ path, text: readFileSync(path, "utf8") }));
 const withServerFns = sources.filter((f) => /\bcreateServerFn\b/.test(f.text));
 // The handler's first statement must be the permission decision.
 const FIRST_STATEMENT = /^\s*\.handler\(\s*async\s*\(\s*(?:\{[^}]*\})?\s*\)\s*=>\s*\{\s*(?:await guard\(|publicAccess\()/;

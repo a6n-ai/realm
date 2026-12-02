@@ -24,17 +24,24 @@ async function toBundle(page: Page) {
   await expect(page.getByRole("button", { name: new RegExp(MEAL) })).toBeVisible();
 }
 
+// A tap before the wizard has hydrated does nothing, so press Next again until the next step is there.
+async function advanceTo(page: Page, heading: string) {
+  const target = page.getByRole("heading", { name: heading });
+  await expect(async () => {
+    if (!(await target.isVisible())) await next(page).click({ timeout: 3_000 });
+    await expect(target).toBeVisible({ timeout: 3_000 });
+  }).toPass({ timeout: 30_000 });
+}
+
 async function toSchedule(page: Page) {
   await toBundle(page);
   await page.getByRole("button", { name: new RegExp(MEAL) }).click();
-  await next(page).click();
-  await expect(page.getByRole("heading", { name: "Tap the days you eat." })).toBeVisible();
+  await advanceTo(page, "Tap the days you eat.");
 }
 
 async function toStart(page: Page) {
   await toSchedule(page);
-  await next(page).click();
-  await expect(page.getByRole("heading", { name: "When do you start?" })).toBeVisible();
+  await advanceTo(page, "When do you start?");
 }
 
 async function toSavePlan(page: Page) {

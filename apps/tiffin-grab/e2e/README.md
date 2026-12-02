@@ -100,3 +100,13 @@ No spec is marked `fixme`. Four kinds of skip remain, each by a precondition the
 - Conditional skips inside `deliveries-ux`: the pause limit used up on the plan, or a first trip already past its cutoff.
 
 `customer/move-smoke.spec.ts` and `admin/labels-after-move.spec.ts` move trips of the seeded plan (Monday and Tuesday of its first week), so run them on a freshly seeded database (`pnpm test:e2e:setup` after dropping the old one). CI always does.
+
+Seeded plan days that specs change (each has one owner, so specs can run in any order):
+
+| Day (from the plan start, a Monday) | Spec that changes it |
+| --- | --- |
+| first Monday | `customer/move-smoke.spec.ts` (moves it to the Monday after the plan) |
+| first Tuesday | read only by `customer/edit-meal-side-swaps.spec.ts` |
+| Wednesday of week 2 | `admin/labels-after-move.spec.ts` (moves it to the Wednesday after the plan) |
+
+The plan starts the Monday after next Monday, so none of these days is past its cutoff whatever weekday the suite runs on. Setup writes the start to `e2e/.auth/seed.json`, which the specs read.

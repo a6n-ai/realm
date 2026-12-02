@@ -5,7 +5,8 @@
 import { postgresOptions } from "@foundry/database";
 import postgres from "postgres";
 import { assertDisposableDb } from "../db/disposable-db";
-import { nextMondayIso } from "../db/test-dates";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { e2ePlanStart } from "../db/test-dates";
 
 async function main() {
   const url = assertDisposableDb(process.env.DATABASE_URL);
@@ -29,7 +30,7 @@ async function main() {
       includeSaturday: false,
       includeSunday: false,
       durationWeeks: 4,
-      startDate: nextMondayIso(),
+      startDate: e2ePlanStart(),
     },
     contact: {
       email,
@@ -40,6 +41,9 @@ async function main() {
       postalCode: "M5V 2T6",
     },
   });
+  // The specs read the plan start from here instead of recomputing it from their own clock.
+  mkdirSync("e2e/.auth", { recursive: true });
+  writeFileSync("e2e/.auth/seed.json", `${JSON.stringify({ planStart: e2ePlanStart() })}\n`);
   console.log("e2e customer plan", publicId);
 }
 

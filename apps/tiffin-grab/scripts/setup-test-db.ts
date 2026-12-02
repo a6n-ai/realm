@@ -41,6 +41,7 @@ async function main() {
   run("tsx", "db/seed-brand-org.ts");
   run("tsx", "scripts/reseed-e2e-users.ts");
   if (process.argv.includes("--e2e")) {
+    run("tsx", "scripts/seed-e2e-menu.ts");
     run("tsx", "--require", "./scripts/stub-server-only.cjs", "scripts/seed-e2e-plan.ts");
     run("tsx", "--require", "./scripts/stub-server-only.cjs", "scripts/seed-e2e-addon.ts");
     await setPaymentConfig("e2e");
