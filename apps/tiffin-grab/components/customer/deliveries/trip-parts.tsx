@@ -12,7 +12,6 @@ import type { SubscriptionAddon } from "@/lib/menu/order-addon-items";
 import { isoToUtcDate } from "@foundry/commons/util/dates";
 
 const d = (iso: string) => isoToUtcDate(iso);
-export const dayNum = (iso: string) => d(iso).getUTCDate();
 export const weekday = (iso: string) => WEEKDAY_SHORT.format(d(iso));
 
 export function statusMeta(t: Trip): { label: string; tone: Tone; dot: DeliveryStatus | null } {

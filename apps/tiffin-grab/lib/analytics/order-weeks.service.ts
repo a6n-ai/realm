@@ -182,11 +182,7 @@ export async function getOrderCostReport(scope: AnalyticsScope, from: string, to
   return { weeks: groupOrderCosts(trips, driverPerTiffin, "weekly"), byDay };
 }
 
-export async function getOrderWeeks(scope: AnalyticsScope, from: string, to: string): Promise<OrderWeek[]> {
-  return (await getOrderCostReport(scope, from, to)).weeks;
-}
-
-/** Same costing as getOrderWeeks, keyed by delivery date for day-card drill-downs. */
+/** Order costs keyed by delivery date, for day-card drill-downs. */
 export async function getOrderCostsByDay(scope: AnalyticsScope, from: string, to: string): Promise<Record<string, OrderCostRow[]>> {
   return (await getOrderCostReport(scope, from, to)).byDay;
 }

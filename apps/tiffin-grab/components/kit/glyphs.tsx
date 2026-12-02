@@ -50,52 +50,11 @@ export const FlameGlyph = (p: GlyphProps) => (
   </Glyph>
 );
 
-/** Protein. */
-export const DrumstickGlyph = (p: GlyphProps) => (
-  <Glyph {...p}>
-    <path d="M430 600c-96-96-96-252 0-348s252-96 348 0 96 252 0 348c-60 60-150 84-232 64" />
-    <path d="M430 600 300 730" />
-    <path d="M300 730c-40-40-110-12-110 44 0 36 30 62 62 60-2 32 24 62 60 62 56 0 84-70 44-110" />
-  </Glyph>
-);
-
-/** Carbs. */
-export const WheatGlyph = (p: GlyphProps) => (
-  <Glyph {...p}>
-    <path d="M512 904V430" />
-    <path d="M512 430c-90-80-90-210 0-310 90 100 90 230 0 310Z" />
-    <path d="M512 660c-120 0-212-70-232-190 120 0 212 70 232 190ZM512 660c120 0 212-70 232-190-120 0-212 70-232 190Z" />
-    <path d="M512 880c-120 0-212-70-232-190M512 880c120 0 212-70 232-190" />
-  </Glyph>
-);
-
-/** Fat. */
-export const DropGlyph = (p: GlyphProps) => (
-  <Glyph {...p}>
-    <path d="M512 128S250 420 250 632a262 262 0 0 0 524 0C774 420 512 128 512 128Z" />
-  </Glyph>
-);
-
 /** A delivery day: a calendar leaf with the day marked. */
 export const CalendarGlyph = (p: GlyphProps) => (
   <Glyph {...p}>
     <rect x="162" y="212" width="700" height="660" rx="120" />
     <path d="M352 132v150M672 132v150M162 452h700" />
     <path d="m392 652 80 80 160-170" />
-  </Glyph>
-);
-
-export const PauseGlyph = (p: GlyphProps) => (
-  <Glyph {...p}>
-    <circle cx="512" cy="512" r="380" />
-    <path d="M432 392v240M592 392v240" />
-  </Glyph>
-);
-
-/** Delivery pin. */
-export const PinGlyph = (p: GlyphProps) => (
-  <Glyph {...p}>
-    <path d="M512 904S232 640 232 420a280 280 0 0 1 560 0c0 220-280 484-280 484Z" />
-    <circle cx="512" cy="420" r="84" />
   </Glyph>
 );

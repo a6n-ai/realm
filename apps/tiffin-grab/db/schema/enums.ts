@@ -10,7 +10,6 @@ export const PLAN_TYPES = ["tiffin", "healthy"] as const;
 export type PlanType = (typeof PLAN_TYPES)[number];
 
 export const MEAL_TIERS = ["budget", "medium", "premium"] as const;
-export type MealTier = (typeof MEAL_TIERS)[number];
 
 export const MEAL_ITEM_ROLES = ["main", "side_1", "side_2"] as const;
 export type MealItemRole = (typeof MEAL_ITEM_ROLES)[number];
@@ -33,7 +32,6 @@ export type TicketStatus = (typeof TICKET_STATUSES)[number];
 /** Statuses where the ticket still needs work. */
 export const OPEN_TICKET_STATUSES = ["open", "in_progress", "waiting_on_customer"] as const satisfies readonly TicketStatus[];
 export const TICKET_PRIORITIES = ["low", "normal", "high", "urgent"] as const;
-export type TicketPriority = (typeof TICKET_PRIORITIES)[number];
 
 export const REFERRAL_STATUSES = ["joined", "ordered", "rewarded", "reversed"] as const;
 export type ReferralStatus = (typeof REFERRAL_STATUSES)[number];

@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, Info, Loader2 } from "lucide-react";
+import { AlertCircle, Info } from "lucide-react";
 import { Alert, AlertAction, AlertDescription } from "@/components/reui/alert";
 import { Button } from "@/components/kit";
 
@@ -9,10 +9,6 @@ export type PayOutcome =
   | { kind: "confirm_surcharge"; surcharge: string; newTotal: string }
   | { kind: "busy" }
   | { kind: "error"; message: string };
-
-export function Spinner({ show }: { show: boolean }) {
-  return show ? <Loader2 aria-hidden className="animate-spin" /> : null;
-}
 
 export function ErrorAlert({ message, busy, onRetry }: { message: string; busy: boolean; onRetry?: () => void }) {
   return (

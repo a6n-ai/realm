@@ -44,9 +44,6 @@ export function splitAgenda(all: Agenda, orderId: string, startDate?: string, fo
   return { agenda, otherPlanDays };
 }
 
-/** Stable colour per plan, by position in the customer's plan list. */
-export const PLAN_COLORS = ["#c2410c", "#2563eb", "#7c3aed", "#0d9488", "#be185d", "#4d7c0f"];
-
 const weekdayOf = (iso: string): DayOfWeek => WEEK_DAYS[mondayIndex(iso)]!;
 /** The week's seven weekdays in column order: Monday first, or Sunday first for a Sunday week. */
 export const weekColumns = (week: string): DayOfWeek[] => weekDays(week).map(weekdayOf);
