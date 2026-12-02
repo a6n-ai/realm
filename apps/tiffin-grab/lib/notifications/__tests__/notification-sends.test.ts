@@ -14,7 +14,7 @@ vi.mock("@/lib/payments/stripe", async (orig) => ({
 }));
 
 const { db } = await import("@/db/client");
-const { coinRate, deliveries, foodCategories, plans, inquiries, inquiryActivities, ledgerEntries, menuWeeks, notificationOutbox, notifications, notificationPrefs, orderActivities, orders, payments, ticketMessages, tickets, users, walletLedger } = await import("@/db/schema");
+const { coinRate, deliveries, foodCategories, plans, inquiries, inquiryActivities, ledgerEntries, member, menuWeeks, notificationOutbox, notifications, notificationPrefs, orderActivities, orders, payments, ticketMessages, tickets, users, walletLedger } = await import("@/db/schema");
 const { loadCatalogSnapshot } = await import("@/lib/catalog/load");
 const { makeTripOrder } = await import("../../services/__tests__/trip-fixture");
 const { maybeComplete } = await import("../../deliveries/deliveries.service");
@@ -22,6 +22,7 @@ const { ordersService } = await import("../../orders/orders.service");
 const { createOrder } = await import("../../orders/create-order");
 const { menuService } = await import("../../menu/menu.service");
 const { ticketsService } = await import("../../support/tickets.service");
+const { getBrandOrgId } = await import("../../services/organizations.service");
 const { inquiriesService } = await import("../../inquiries/inquiries.service");
 const { refundOrder } = await import("@/lib/payments/verification");
 const { recordStripeRefund } = await import("../../payments/payment-stripe");
@@ -58,6 +59,7 @@ afterAll(async () => {
     await db.delete(notificationOutbox).where(inArray(notificationOutbox.recipientId, ids));
     await db.delete(notifications).where(inArray(notifications.userId, ids));
     await db.delete(notificationPrefs).where(inArray(notificationPrefs.userId, ids));
+    await db.delete(member).where(inArray(member.userId, ids));
   }
   if (ids.length) {
     const left = await db.select({ id: orders.id }).from(orders).where(inArray(orders.userId, ids));
@@ -194,7 +196,9 @@ describe("ticket sends", () => {
   it("created, reply (both directions) and resolved", async () => {
     const customer = await seedUser("Cust", "user");
     const staff = await seedUser("Staff", "admin");
-    await evictTestCaches(); // the staff row was written directly; an earlier file's cached staff list would hide it
+    // Staff are notified only through a member row in the ticket's organization; earlier files delete the seeded admin who had one.
+    await db.insert(member).values({ organizationId: (await getBrandOrgId())!, userId: staff.id, role: "admin" });
+    await evictTestCaches();
     session.user = { id: customer.publicId, role: "user" };
     const ticket = await ticketsService.create({ subject: "Late", category: "order", subcategory: "order_missing", body: "Where is it?" });
     const created = await db.select().from(notificationOutbox).where(like(notificationOutbox.dedupeKey, `ticket_created:${ticket.publicId}%`));
