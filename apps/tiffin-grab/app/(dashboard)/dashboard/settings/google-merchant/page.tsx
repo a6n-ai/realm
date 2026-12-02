@@ -11,14 +11,16 @@ import { loadCatalogSnapshot } from "@/lib/catalog/load";
 import { googleConnection } from "@/lib/google/config";
 import { googleMerchant, merchantDeps } from "@/lib/google/merchant/config";
 import { loadDetails } from "@/lib/google/merchant/details-store";
+import { loadStore } from "@/lib/google/merchant/store-config";
 import { buildProducts, deliveryCharge, listedSizes } from "@/lib/google/merchant/products";
 import { publicOrigin } from "@/lib/routing/apex";
 import { GOOGLE_SETTINGS_HREF } from "@/lib/google/plugin";
 import { getAppSettings } from "@/lib/settings";
 import { getTrialSettings } from "@/lib/trial/trial-settings.service";
 import { GoogleStatus, GoogleStatusSkeleton } from "./google-status";
-import { DisconnectButton, MerchantConnectForm, RefreshStatusButton, SyncNowButton } from "./merchant-forms";
+import { DisconnectButton, MerchantConnectForm, RefreshStatusButton, SyncPanel } from "./merchant-forms";
 import { MerchantProductsTable, type ProductRow } from "./merchant-products";
+import { MerchantStoreForm } from "./merchant-store-form";
 
 const HELP = "https://support.google.com/merchants/answer/";
 const SETUP: { text: string; help?: string }[] = [
@@ -49,6 +51,7 @@ export default async function GoogleMerchantSettingsPage() {
     getAppSettings(),
     loadDetails(),
   ]);
+  const store = await loadStore();
   const sizes = listedSizes(catalog, trial);
   // What each listing says with nothing changed: the placeholders of the edit form.
   const defaults = new Map(buildProducts({ catalog, trial, currency, origin: publicOrigin(), images: {} }).items.map((i) => [i.offerId, i]));
@@ -67,11 +70,9 @@ export default async function GoogleMerchantSettingsPage() {
   const live = merchantDeps.canPublish();
   const mocked = live && !publicOrigin().startsWith("https://");
   const postal = [...new Set(catalog.zones.filter((z) => z.active).flatMap((z) => z.postalPrefixes))].sort();
+  // Not available through the API: entered in Merchant Center by hand.
   const values: { label: string; value: string }[] = [
     { label: "Service account email to add as a user", value: google.clientEmail ?? "Upload a key under Settings, then Google" },
-    { label: "Website to claim", value: publicOrigin() },
-    { label: "Return policy URL", value: `${publicOrigin()}/refund-policy` },
-    { label: "Delivery charge for one tiffin", value: formatMoney(deliveryCharge(catalog, sizes[0]?.price ?? 0), currency) },
     { label: "Postal codes served (first characters)", value: postal.join(", ") || "None set" },
   ];
   const connected = cfg.installed && Boolean(cfg.accountId && cfg.dataSource);
@@ -128,13 +129,17 @@ export default async function GoogleMerchantSettingsPage() {
                 ? `${cfg.pushed.length} listed, last synced ${new Date(cfg.lastSyncAt).toLocaleString("en-CA", { timeZone: timezone, dateStyle: "medium", timeStyle: "short" })}`
                 : "Nothing has been synced yet."}
             </p>
-            <SyncNowButton disabled={!connected || !googleReady || !live} />
+            <SyncPanel disabled={!connected || !googleReady || !live} log={cfg.syncLog} startedAt={cfg.syncStartedAt} timezone={timezone} />
           </div>
         </SectionCard>
       </div>
 
       <SectionCard title="Products" subtitle="One listing per meal size, at its per-tiffin price. A size without an image is listed without one until you upload it. Changes apply at the next sync.">
         <MerchantProductsTable rows={rows} />
+      </SectionCard>
+
+      <SectionCard title="Store settings" subtitle="Website, return policy, customer service and delivery. Change them here and send them to Merchant Center.">
+        <MerchantStoreForm saved={store.saved} defaults={store.defaults} pushedAt={store.pushedAt} canPush={connected && googleReady && live} timezone={timezone} />
       </SectionCard>
 
       <SectionCard title="What Google says" subtitle="Read from Merchant Center each time this page loads." action={<RefreshStatusButton />}>
@@ -159,7 +164,7 @@ export default async function GoogleMerchantSettingsPage() {
           </ol>
         </SectionCard>
 
-        <SectionCard title="Values to enter in Merchant Center" subtitle="Taken from this app.">
+        <SectionCard title="Enter these by hand" subtitle="Google does not take these through the API.">
           <dl className="flex flex-col gap-3 text-sm">
             {values.map((v) => (
               <div key={v.label} className="flex flex-col gap-1">

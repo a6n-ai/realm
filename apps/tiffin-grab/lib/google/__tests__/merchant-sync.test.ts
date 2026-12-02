@@ -20,6 +20,14 @@ const api = {
   listIssues: vi.fn(),
   homepage: vi.fn(),
   claimHomepage: vi.fn(),
+  updateHomepage: vi.fn(),
+  updateBusinessInfo: vi.fn(),
+  returnPolicies: vi.fn(),
+  createReturnPolicy: vi.fn(),
+  deleteReturnPolicy: vi.fn(),
+  shippingSettings: vi.fn(),
+  insertShipping: vi.fn(),
+  dataSourceExists: vi.fn(),
 };
 let blob: Record<string, unknown>;
 const store = {
@@ -59,6 +67,7 @@ beforeEach(async () => {
   deps.canPublish = () => true;
   Object.values(api).forEach((f) => f.mockReset());
   api.createDataSource.mockResolvedValue("accounts/123/dataSources/9");
+  api.dataSourceExists.mockResolvedValue(true);
   vi.mocked(deps.token).mockClear().mockResolvedValue("tok");
   await slice.update(connected);
 });
@@ -127,6 +136,28 @@ describe("syncMerchant", () => {
     expect(api.insert).toHaveBeenCalledWith("123", "accounts/123/dataSources/9", expect.objectContaining({ offerId: "a", title: "My title", brand: "Acme" }));
   });
 
+  it("replaces a data source Google no longer has, and pushes into the new one", async () => {
+    api.dataSourceExists.mockResolvedValue(false);
+    api.createDataSource.mockResolvedValue("accounts/123/dataSources/10");
+    await expect(syncMerchant(deps)).resolves.toMatchObject({ pushed: 2, error: null });
+    expect(api.insert).toHaveBeenCalledWith("123", "accounts/123/dataSources/10", expect.anything());
+    expect(await slice.get()).toMatchObject({ dataSource: "accounts/123/dataSources/10", pushed: ["a", "b"] });
+  });
+
+  it("does not delete the lost data source's products one by one: they went with it", async () => {
+    await slice.update({ pushed: ["a", "b", "gone"] });
+    api.dataSourceExists.mockResolvedValue(false);
+    api.createDataSource.mockResolvedValue("accounts/123/dataSources/10");
+    await syncMerchant(deps);
+    expect(api.remove).not.toHaveBeenCalled();
+    expect((await slice.get()).pushed).toEqual(["a", "b"]);
+  });
+
+  it("keeps a data source Google still has", async () => {
+    await syncMerchant(deps);
+    expect(api.createDataSource).not.toHaveBeenCalled();
+  });
+
   it("calls nothing while uninstalled", async () => {
     await slice.update({ installed: false });
     await syncMerchant(deps);
@@ -138,6 +169,61 @@ describe("syncMerchant", () => {
     vi.mocked(deps.token).mockResolvedValue(null);
     await expect(syncMerchant(deps)).resolves.toMatchObject({ error: "Connect Google first" });
     expect(api.insert).not.toHaveBeenCalled();
+  });
+});
+
+describe("sync log", () => {
+  const texts = async () => (await slice.get()).syncLog.map((l) => l.text);
+
+  it("records what it did, in order, and ends with the totals", async () => {
+    await syncMerchant(deps);
+    const log = await texts();
+    expect(log[0]).toBe("Checking the Google data source");
+    expect(log).toContain("Sent Trial (Veg), 1 tiffin (1/2)".replace("1 tiffin", "1 meal").replace("Trial (Veg), 1 meal", "Trial tiffin: Trial (Veg), 1 meal"));
+    expect(log.at(-1)).toBe("Done: 2 sent, 0 removed");
+    expect((await slice.get()).syncStartedAt).toBeNull();
+  });
+
+  it("says it is running while it works, so the page can show progress", async () => {
+    const seen: { startedAt: number | null; lines: number }[] = [];
+    api.insert.mockImplementation(async () => {
+      const cfg = await slice.get();
+      seen.push({ startedAt: cfg.syncStartedAt, lines: cfg.syncLog.length });
+    });
+    await syncMerchant(deps);
+    expect(seen).toHaveLength(2);
+    expect(seen.every((s) => s.startedAt !== null)).toBe(true);
+    expect(seen[1].lines).toBeGreaterThan(seen[0].lines);
+  });
+
+  it("logs a product Google refused and still finishes", async () => {
+    api.insert.mockRejectedValueOnce(new Error("insert refused"));
+    await syncMerchant(deps);
+    const log = await texts();
+    expect(log.some((t) => t.startsWith("Failed") && t.includes("insert refused"))).toBe(true);
+    expect(log.at(-1)).toBe("Done: 1 sent, 0 removed, with errors");
+    expect((await slice.get()).syncStartedAt).toBeNull();
+  });
+
+  it("logs the reason it stopped, and is no longer running", async () => {
+    deps.canPublish = () => false;
+    await syncMerchant(deps);
+    expect((await texts()).at(-1)).toMatch(/^Stopped: Only the live site/);
+    expect((await slice.get()).syncStartedAt).toBeNull();
+  });
+
+  it("leaves the last log alone when another run holds the lock", async () => {
+    await slice.update({ syncLog: [{ at: 1, text: "earlier run" }] });
+    busy = true;
+    await syncMerchant(deps);
+    expect(await texts()).toEqual(["earlier run"]);
+  });
+
+  it("logs a lost data source being replaced", async () => {
+    api.dataSourceExists.mockResolvedValue(false);
+    api.createDataSource.mockResolvedValue("accounts/123/dataSources/10");
+    await syncMerchant(deps);
+    expect(await texts()).toContain("The data source was gone from Google, so a new one was made");
   });
 });
 
@@ -173,6 +259,14 @@ describe("connectMerchant", () => {
   it("keeps the data source when reconnecting the same account", async () => {
     await connectMerchant(deps, { accountId: "123", developerEmail: "dev@example.com" });
     expect(api.createDataSource).not.toHaveBeenCalled();
+  });
+
+  it("makes a new data source when reconnecting finds the saved one gone from Google", async () => {
+    await syncMerchant(deps);
+    api.dataSourceExists.mockResolvedValue(false);
+    api.createDataSource.mockResolvedValue("accounts/123/dataSources/10");
+    await connectMerchant(deps, { accountId: "123", developerEmail: "dev@example.com" });
+    expect(await slice.get()).toMatchObject({ accountId: "123", dataSource: "accounts/123/dataSources/10", pushed: [] });
   });
 
   it("forgets the old account's products when the account changes", async () => {

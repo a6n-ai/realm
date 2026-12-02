@@ -157,6 +157,12 @@ describe("merchantApi", () => {
     expect(JSON.parse(f.mock.calls[0][1].body as string).primaryProductDataSource).toEqual({ contentLanguage: "en", feedLabel: "CA", countries: ["CA"] });
   });
 
+  it("tells whether a data source still exists", async () => {
+    const found = respond({ name: "accounts/123/dataSources/9" });
+    await expect(api(found).dataSourceExists("accounts/123/dataSources/9")).resolves.toBe(true);
+    expect(found.mock.calls[0][0]).toBe("https://merchantapi.googleapis.com/datasources/v1/accounts/123/dataSources/9");
+    await expect(api(respond({ error: { message: "not found" } }, 404)).dataSourceExists("accounts/123/dataSources/9")).resolves.toBe(false);
+  });
   it("treats a missing product as removed", async () => {
     const f = respond({ error: { message: "not found" } }, 404);
     await expect(api(f).remove("123", "accounts/123/dataSources/9", "x")).resolves.toBeUndefined();
@@ -201,5 +207,54 @@ describe("merchantApi", () => {
     const f = respond({ error: { message: "The caller does not have access." } }, 403);
     const error = (await api(f).createDataSource("123").catch((e: Error) => e)) as Error;
     expect(error.message).toBe("Google Merchant refused the request: The caller does not have access.");
+  });
+});
+
+describe("merchantApi store settings", () => {
+  const sent = (f: ReturnType<typeof respond>) => {
+    const [url, init] = f.mock.calls[0];
+    return { url, method: init.method, body: init.body ? JSON.parse(init.body as string) : undefined };
+  };
+
+  it("updates the homepage address, masking only the uri", async () => {
+    const f = respond({});
+    await api(f).updateHomepage("123", "https://tiffingrab.ca");
+    expect(sent(f)).toEqual({ url: "https://merchantapi.googleapis.com/accounts/v1/accounts/123/homepage?updateMask=uri", method: "PATCH", body: { uri: "https://tiffingrab.ca" } });
+  });
+
+  it("patches business info with the mask it is given", async () => {
+    const f = respond({});
+    await api(f).updateBusinessInfo("123", { customerService: { email: "a@b.ca" } }, "customerService");
+    expect(sent(f)).toEqual({
+      url: "https://merchantapi.googleapis.com/accounts/v1/accounts/123/businessInfo?updateMask=customerService",
+      method: "PATCH",
+      body: { customerService: { email: "a@b.ca" } },
+    });
+  });
+
+  it("lists the return policies, none when the account has none", async () => {
+    const f = respond({});
+    await expect(api(f).returnPolicies("123")).resolves.toEqual([]);
+    expect(sent(f).url).toBe("https://merchantapi.googleapis.com/accounts/v1/accounts/123/onlineReturnPolicies");
+    const g = respond({ onlineReturnPolicies: [{ name: "accounts/123/onlineReturnPolicies/1", countries: ["CA"] }] });
+    await expect(api(g).returnPolicies("123")).resolves.toHaveLength(1);
+  });
+
+  it("creates a return policy and deletes one by name, a missing one counting as deleted", async () => {
+    const c = respond({});
+    await api(c).createReturnPolicy("123", { countries: ["CA"], returnPolicyUri: "https://tiffingrab.ca/refund-policy", policy: { type: "NO_RETURNS" } });
+    expect(sent(c)).toMatchObject({ url: "https://merchantapi.googleapis.com/accounts/v1/accounts/123/onlineReturnPolicies", method: "POST" });
+    const d = respond({ error: { message: "not found" } }, 404);
+    await expect(api(d).deleteReturnPolicy("accounts/123/onlineReturnPolicies/1")).resolves.toBeUndefined();
+    expect(sent(d)).toMatchObject({ url: "https://merchantapi.googleapis.com/accounts/v1/accounts/123/onlineReturnPolicies/1", method: "DELETE" });
+  });
+
+  it("reads the shipping settings, and replaces them through insert", async () => {
+    const g = respond({ etag: "e1", services: [{ serviceName: "Old" }] });
+    await expect(api(g).shippingSettings("123")).resolves.toEqual({ etag: "e1", services: [{ serviceName: "Old" }] });
+    expect(sent(g).url).toBe("https://merchantapi.googleapis.com/accounts/v1/accounts/123/shippingSettings");
+    const i = respond({});
+    await api(i).insertShipping("123", { etag: "e1", services: [] });
+    expect(sent(i)).toEqual({ url: "https://merchantapi.googleapis.com/accounts/v1/accounts/123/shippingSettings:insert", method: "POST", body: { etag: "e1", services: [] } });
   });
 });

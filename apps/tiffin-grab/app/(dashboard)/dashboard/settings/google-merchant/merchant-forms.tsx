@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { Loader2Icon } from "lucide-react";
 import { toast } from "@foundry/ui/toast";
 import { AlertDialog, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@foundry/ui/alert-dialog";
 import { Button } from "@foundry/ui/button";
@@ -58,29 +59,88 @@ export function MerchantConnectForm({ accountId, disabled }: { accountId: string
   );
 }
 
-export function SyncNowButton({ disabled }: { disabled: boolean }) {
+type LogLine = { at: number; text: string };
+// A sync that never cleared its marker (the Worker was cut off) must not look like it is running forever.
+const STALE_MS = 5 * 60_000;
+const isBad = (text: string) => /^(Failed|Stopped|Could not)/.test(text);
+
+/** Sync now, with a spinner and the sync's own log, polled while it runs. */
+export function SyncPanel({ disabled, log, startedAt, timezone }: { disabled: boolean; log: LogLine[]; startedAt: number | null; timezone: string }) {
   const router = useRouter();
-  const [pending, start] = useTransition();
-  return (
-    <Button
-      type="button"
-      variant="outline"
-      className="self-start"
-      disabled={disabled || pending}
-      onClick={() =>
-        start(async () => {
-          const res = await syncMerchantNow();
-          if ("error" in res) toast.error(res.error);
-          else toast.success(`${res.pushed} pushed, ${res.removed} removed`);
-          router.refresh();
-        })
+  const [lines, setLines] = useState<LogLine[]>(log);
+  const [running, setRunning] = useState(startedAt !== null && Date.now() - startedAt < STALE_MS);
+  const [, start] = useTransition();
+  const box = useRef<HTMLOListElement>(null);
+
+  useEffect(() => {
+    if (!running) return;
+    let alive = true;
+    const poll = async () => {
+      const res = await fetch("/api/google-merchant/sync", { cache: "no-store" }).catch(() => null);
+      if (!alive || !res?.ok) return;
+      const body = (await res.json()) as { running: boolean; lines: LogLine[] };
+      setLines(body.lines);
+      // A sync started somewhere else ended: this page only polls, so it also refreshes the numbers.
+      if (!body.running && startedAt !== null) {
+        setRunning(false);
+        router.refresh();
       }
-    >
-      {pending ? "Syncing..." : "Sync now"}
-    </Button>
+    };
+    void poll();
+    const id = setInterval(poll, 1000);
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, [running, startedAt, router]);
+
+  useEffect(() => {
+    box.current?.scrollTo({ top: box.current.scrollHeight });
+  }, [lines]);
+
+  const time = (at: number) => new Date(at).toLocaleTimeString("en-CA", { timeZone: timezone, hour12: false });
+  return (
+    <div className="flex flex-col gap-3">
+      <Button
+        type="button"
+        variant="outline"
+        className="self-start"
+        disabled={disabled || running}
+        onClick={() => {
+          setLines([]);
+          setRunning(true);
+          start(async () => {
+            const res = await syncMerchantNow();
+            const last = await fetch("/api/google-merchant/sync", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+            if (last) setLines(last.lines);
+            setRunning(false);
+            if ("error" in res) toast.error(res.error);
+            else toast.success(`${res.pushed} pushed, ${res.removed} removed`);
+            router.refresh();
+          });
+        }}
+      >
+        {running ? (
+          <>
+            <Loader2Icon className="size-4 animate-spin motion-reduce:animate-none" aria-hidden /> Syncing...
+          </>
+        ) : (
+          "Sync now"
+        )}
+      </Button>
+      {lines.length > 0 || running ? (
+        <ol ref={box} aria-live="polite" aria-label="Sync log" className="bg-muted/40 text-muted-foreground flex max-h-56 flex-col gap-1 overflow-auto rounded-md border p-3 font-mono text-xs">
+          {lines.length === 0 ? <li>Starting...</li> : null}
+          {lines.map((l, i) => (
+            <li key={`${l.at}-${i}`} className={isBad(l.text) ? "text-destructive" : undefined}>
+              <span className="tabular-nums opacity-70">{time(l.at)}</span> {l.text}
+            </li>
+          ))}
+        </ol>
+      ) : null}
+    </div>
   );
 }
-
 export function MerchantImage({ mealKey, name, url, compact = false }: { mealKey: string; name: string; url: string | null; compact?: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
