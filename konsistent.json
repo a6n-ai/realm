@@ -87,6 +87,8 @@
         "!apps/*/vitest.*.ts",
     "!apps/*/wrangler.jsonc",
     "!apps/*/wrangler.bundle.jsonc",
+    "!apps/*/wrangler.start.jsonc",
+    "!apps/*/vite.config.mts",
         "!apps/*/proxy.ts",
         "!apps/*/proxy.test.ts",
     "!apps/*/proxy.*.test.ts",

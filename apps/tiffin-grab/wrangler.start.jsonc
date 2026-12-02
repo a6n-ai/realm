@@ -1,0 +1,39 @@
+// The TanStack Start Worker behind the front door (see the TanStack move design, section 1). No public route: the
+// `tiffin-grab` Worker forwards ported paths here over a service binding. Bindings mirror wrangler.jsonc by name and
+// id; queue consumers, workflows and Durable Objects stay on `tiffin-grab` until the final infra phase.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tiffin-grab-start",
+  "main": "src/server.ts",
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "binding": "ASSETS" },
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "placement": { "mode": "targeted", "region": "aws:us-east-1" },
+  "services": [
+    { "binding": "WORKER_SELF_REFERENCE", "service": "tiffin-grab" },
+    { "binding": "RELAY", "service": "relay", "entrypoint": "RelayRpc" },
+  ],
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "126477e03eb34846819031b66a0b74e2", // tiffin-grab-prod, caching disabled, user tiffin_app
+      "localConnectionString": "postgres://tiffin:local@localhost:5432/tiffin",
+    },
+  ],
+  "kv_namespaces": [{ "binding": "CACHE", "id": "c74de8bc0b00407992ad1650561866bf" }], // tiffin-grab-cache
+  "queues": { "producers": [{ "binding": "OUTBOX", "queue": "tiffin-outbox" }] },
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "tiffin-grab-files-enam" }],
+  "vars": {
+    "NODE_ENV": "production",
+    "LOG_LEVEL": "info",
+    "AWS_REGION": "us-east-1",
+    "FILES_S3_REGION": "auto",
+    "NOTIFY_FROM_NAME": "Tiffin Grab",
+    "BETTER_AUTH_URL": "https://app.tiffingrab.ca",
+    "REALTIME_URL": "https://rt.tiffingrab.ca",
+    "OPTIMO_EVENTS": "off",
+  },
+}

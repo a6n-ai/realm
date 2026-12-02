@@ -1,0 +1,34 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+// wrangler config files are JSONC: drop comments (not inside strings) and trailing commas.
+function jsonc(path: string) {
+  const text = readFileSync(path, "utf8")
+    .replace(/("(?:[^"\\]|\\.)*")|\/\/[^\n]*/g, (_m, str) => str ?? "")
+    .replace(/,(\s*[}\]])/g, "$1");
+  return JSON.parse(text);
+}
+
+describe("TanStack skeleton config", () => {
+  const next = jsonc("wrangler.jsonc");
+  const start = jsonc("wrangler.start.jsonc");
+
+  it("is a separate Worker with no public route", () => {
+    expect(start.name).toBe("tiffin-grab-start");
+    expect(start.routes).toBeUndefined();
+    expect(start.workers_dev).toBe(false);
+  });
+
+  it("binds the same database and cache as the Next Worker", () => {
+    expect(start.hyperdrive[0].id).toBe(next.hyperdrive[0].id);
+    expect(start.kv_namespaces[0].id).toBe(next.kv_namespaces[0].id);
+    expect(start.compatibility_flags).toEqual(next.compatibility_flags);
+  });
+
+  it("defines the three scripts", () => {
+    const { scripts } = JSON.parse(readFileSync("package.json", "utf8"));
+    expect(scripts["start:dev"]).toContain("vite dev");
+    expect(scripts["start:build"]).toBe("vite build");
+    expect(scripts["start:preview"]).toContain("wrangler dev -c wrangler.start.jsonc");
+  });
+});

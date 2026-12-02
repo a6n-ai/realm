@@ -1,26 +1,15 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { db } from "./db/client";
-import { organization } from "./db/schema";
-import { cachedOrgs, frontDoor, type FrontDoorDecision, type OrgSnapshot } from "./lib/routing/front-door";
+import { cachedOrgs, frontDoor, type FrontDoorDecision } from "./lib/routing/front-door";
+import { loadOrgSnapshot } from "./lib/routing/org-snapshot";
 import { isTest } from "@/lib/runtime/env";
 
 // Next 16 proxy: the rules live in lib/routing/front-door.ts (framework-neutral, shared with the TanStack Worker);
 // this file only adapts them to NextRequest and NextResponse. Proxy defaults to the Node.js runtime, so a real DB
 // query is fine. The session check here is OPTIMISTIC (cookie presence); the authoritative role checks live in the
 // dashboard layout and pages.
-const orgs = cachedOrgs(
-  async (): Promise<OrgSnapshot> => {
-    const rows = await db
-      .select({ id: organization.id, clientCode: organization.clientCode, isDefault: organization.isDefaultLocation })
-      .from(organization);
-    const byCode = new Map<string, string>();
-    for (const r of rows) if (r.clientCode) byCode.set(r.clientCode, r.id);
-    return { byCode, defaultId: rows.find((r) => r.isDefault)?.id ?? null };
-  },
-  // Tests rewrite org rows between requests, so they always read fresh.
-  isTest() ? 0 : 60_000,
-);
+// Tests rewrite org rows between requests, so they always read fresh.
+const orgs = cachedOrgs(loadOrgSnapshot, isTest() ? 0 : 60_000);
 
 function toResponse(d: FrontDoorDecision, request: NextRequest): NextResponse {
   switch (d.kind) {
