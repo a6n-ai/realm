@@ -81,3 +81,37 @@ describe("playwright preview mode", () => {
     expect(config.globalSetup).toBeUndefined();
   });
 });
+
+describe("twin projects for the TanStack Worker", () => {
+  afterEach(() => vi.unstubAllEnvs());
+  const projectsOf = async () => {
+    vi.stubEnv("E2E_PREVIEW", "1");
+    vi.stubEnv("DATABASE_URL", "postgres://ci:ci@localhost:5499/tiffin_baseline");
+    vi.stubEnv("E2E_BASE_URL", undefined);
+    return (await load()).projects ?? [];
+  };
+
+  it.each(["public", "admin", "customer"])("runs the ported %s specs against :8788 in preview mode", async (area) => {
+    const twin = (await projectsOf()).find((p) => p.name === `${area}-start`);
+    expect(twin?.use?.baseURL).toBe("http://localhost:8788");
+    expect(twin?.testMatch).toBeInstanceOf(RegExp);
+    const { PORTED_SPECS } = await import("../ported-specs");
+    const match = twin!.testMatch as RegExp;
+    for (const spec of PORTED_SPECS.filter((s) => s.startsWith(`e2e/${area}/`))) expect(match.test(spec)).toBe(true);
+    expect(match.test(`e2e/${area}/not-ported.spec.ts`)).toBe(false);
+  });
+
+  it("keeps each twin on the storage state of its area", async () => {
+    const projects = await projectsOf();
+    expect(projects.find((p) => p.name === "admin-start")?.use?.storageState).toMatch(/admin\.json$/);
+    expect(projects.find((p) => p.name === "customer-start")?.use?.storageState).toMatch(/customer\.json$/);
+    expect(projects.find((p) => p.name === "public-start")?.use?.storageState).toBeUndefined();
+  });
+
+  it("has no twin outside preview mode, where the second Worker does not exist", async () => {
+    vi.stubEnv("E2E_PREVIEW", undefined);
+    vi.stubEnv("E2E_BASE_URL", undefined);
+    const names = ((await load()).projects ?? []).map((p) => p.name);
+    expect(names.filter((n) => n?.endsWith("-start"))).toEqual([]);
+  });
+});

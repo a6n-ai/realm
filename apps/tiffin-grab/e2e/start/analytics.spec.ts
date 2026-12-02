@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import path from "node:path";
+import { expectNotServedByStart, expectServedByStart } from "../helpers/served-by";
 
 // The TanStack Worker (:8788, tiffin-grab-start) next to the Next preview (:8787): same database, same session cookie.
 const NEXT = "http://localhost:8787";
@@ -11,10 +12,10 @@ test.describe("notification analytics on the TanStack Worker", () => {
   test("shows the same numbers as the Next page", async ({ browser }) => {
     const ctx = await browser.newContext({ storageState: path.join(process.cwd(), "e2e/.auth/admin.json") });
     const next = await ctx.newPage();
-    await next.goto(`${NEXT}${PAGE}`);
+    expectNotServedByStart(await next.goto(`${NEXT}${PAGE}`));
     await expect(next.getByText("Total queued").first()).toBeVisible();
     const start = await ctx.newPage();
-    await start.goto(`${START}${PAGE}`);
+    expectServedByStart(await start.goto(`${START}${PAGE}`));
     await expect(start.getByText("Total queued").first()).toBeVisible({ timeout: 30_000 });
     const expected = total(await next.locator("body").innerText());
     expect(expected).toBeDefined();

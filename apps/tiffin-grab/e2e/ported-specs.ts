@@ -1,0 +1,2 @@
+/** Specs that already pass on the TanStack Worker. They also run on the Next preview; the -start twin projects add the second run. */
+export const PORTED_SPECS: string[] = ["e2e/admin/notification-analytics.spec.ts"];

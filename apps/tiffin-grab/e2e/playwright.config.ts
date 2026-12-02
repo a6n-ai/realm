@@ -1,6 +1,7 @@
 import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 import { assertDisposableDb } from "../db/disposable-db";
+import { PORTED_SPECS } from "./ported-specs";
 import { assertPreviewReady } from "./preview-guard";
 
 /** Always resolve from the tiffin-grab package root (where pnpm scripts run). */
@@ -10,6 +11,7 @@ const auth = (name: string) => path.join(pkg, "e2e/.auth", name);
 // E2E_PREVIEW=1 tests the built Worker (`pnpm cf:build` first) instead of a running `next dev`.
 const preview = !!process.env.E2E_PREVIEW;
 const previewUrl = "http://localhost:8787";
+const START_URL = "http://localhost:8788";
 
 function previewServers() {
   assertPreviewReady(pkg);
@@ -49,6 +51,16 @@ function previewServers() {
  * Unit / component tests: Vitest (`pnpm test`).
  * Browser E2E (every feature surface): Playwright (this config).
  */
+const portedIn = (area: string) => {
+  const files = PORTED_SPECS.filter((spec) => spec.startsWith(`e2e/${area}/`)).map((spec) => spec.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return files.length ? new RegExp(`(${files.join("|")})$`) : /(?!)/;
+};
+const startTwins = [
+  { name: "public-start", testMatch: portedIn("public"), use: { baseURL: START_URL } },
+  { name: "admin-start", testMatch: portedIn("admin"), dependencies: ["setup-admin"], use: { baseURL: START_URL, storageState: auth("admin.json") } },
+  { name: "customer-start", testMatch: portedIn("customer"), dependencies: ["setup-customer"], use: { baseURL: START_URL, storageState: auth("customer.json") } },
+];
+
 export default defineConfig({
   webServer: preview ? previewServers() : undefined,
   globalSetup: preview ? path.join(pkg, "e2e/preview-db.ts") : undefined,
@@ -94,6 +106,8 @@ export default defineConfig({
       dependencies: ["setup-customer"],
       use: { storageState: auth("customer.json") },
     },
+    // The specs in PORTED_SPECS run a second time against the TanStack Worker.
+    ...(preview ? startTwins : []),
   ],
   outputDir: path.join(pkg, "e2e/test-results"),
 });
