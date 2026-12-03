@@ -5,11 +5,10 @@ import { and, count, eq } from "drizzle-orm";
 import { notificationOutcomeWhere, parseNotificationOutcome } from "@/lib/notifications/outcome";
 import { conditionToSql, columnResolver, pageOrder } from "@foundry/database";
 import { suppressionKind } from "@relay/engine";
-import { eventLabel } from "@relay/engine/ui/template-status";
-import { NOTIFICATION_EVENTS } from "./events";
 import { db } from "@/db/client";
 import { campaign, messageSuppression, notificationOutbox, users } from "@/db/schema";
 import { parseSort, type SortState } from "@foundry/design-system/list-sort";
+import { LOGS_SPEC } from "./list-specs";
 import { parseFilterState, type FacetDef } from "@foundry/design-system";
 import { withExplicitDates, withListDates } from "@/lib/list/default-month";
 import { relayRpc, type RelayBlock, type RelayBlockQuery, type RelayBlockReason, type RelayBlockSource, type RelayStream } from "@/lib/relay/client";
@@ -26,34 +25,7 @@ const SORT_COL = {
   status: notificationOutbox.status,
 } as const;
 
-const STATUS_OPTIONS = [
-  { value: "pending", label: "Pending" },
-  { value: "processing", label: "Processing" },
-  { value: "sent", label: "Sent" },
-  { value: "failed", label: "Failed" },
-] as const;
-
-const CHANNEL_OPTIONS = [
-  { value: "email", label: "Email" },
-  { value: "in_app", label: "In-app" },
-  { value: "sms", label: "SMS" },
-  { value: "whatsapp", label: "WhatsApp" },
-] as const;
-
-// Labels match eventLabel() so chips read like the Event column.
-const EVENT_OPTIONS = NOTIFICATION_EVENTS.map((value) => ({ value, label: eventLabel(value) }));
-
-export const LOGS_SPEC: FacetDef[] = [
-  { kind: "pills", field: "status", label: "Status", options: [...STATUS_OPTIONS] },
-  { kind: "select", field: "channel", label: "Channel", options: [...CHANNEL_OPTIONS] },
-  { kind: "select", field: "event", label: "Event", options: EVENT_OPTIONS },
-  { kind: "dateRange", field: "createdAt", label: "Time" },
-  // "email" is the linked user's address; "recipientEmail" is the literal
-  // address on the outbox row — a campaign/imported-contact send has no user
-  // row at all, so only the latter is set. Both are searched so this box
-  // finds a recipient regardless of which kind of send it was.
-  { kind: "search", fields: ["email", "recipientEmail", "lastError", "providerMessageId"] },
-];
+export { LOGS_SPEC };
 
 export interface NotificationLogRow {
   publicId: string;
