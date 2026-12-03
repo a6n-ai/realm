@@ -9,7 +9,7 @@ import { deliveryState, relaySendState, type DeliveryState } from "@/lib/relay/d
 import { emailViaRelay } from "@/lib/runtime/env";
 import { NOTE_AMOUNT_MISMATCH, NOTE_CANCELLED_ORDER, NOTE_CC_NO_SURCHARGE, NOTE_DUPLICATE_CHARGE, NOTE_PI_OTHER_PAYMENT } from "@/lib/payments/stripe-notes";
 import { parseSort, type SortState } from "@foundry/design-system/list-sort";
-import { epochBoundsWhere, epochBoundsWhereSql, withListDates } from "@/lib/list/default-month";
+import { epochBoundsWhere, epochBoundsWhereSql, withListDates, epochRange, withDefaultMonth } from "@/lib/list/default-month";
 import { UNASSIGNED_OWNER } from "@/lib/list/presets";
 import { proofView } from "@/lib/support/ticket-attachments";
 import {
@@ -99,9 +99,8 @@ export async function getPaymentKpis(
   now = Date.now(),
   method?: "etransfer" | "stripe",
 ): Promise<PaymentKpis> {
-  const dated = await withListDates(sp);
-  const from = Number(dated.from);
-  const to = Number(dated.to);
+  // The cards stay on a date range while a search opens the table to all dates; a drill link can leave one end open.
+  const { from, to } = epochRange(await withDefaultMonth(sp));
   // The equal-length window just before this one.
   const prevTo = from - 1;
   const prevFrom = prevTo - (to - from);
