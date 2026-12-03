@@ -25,6 +25,8 @@ function labelDate(label: string, monday: string): string | null {
 async function stripDates(page: Page, monday: string, pattern: RegExp): Promise<string[]> {
   await page.goto(`/me?week=${monday}`);
   const strip = page.getByTestId("week-timeline");
+  // A slow page can hold the old and the new timeline at once for a moment; wait for the one.
+  await expect(strip).toHaveCount(1, { timeout: 45_000 });
   await expect(strip).toBeVisible({ timeout: 45_000 });
   const labels = await strip.locator("button[aria-pressed]").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label") ?? ""));
   return labels.filter((l) => pattern.test(l)).flatMap((l) => labelDate(l, monday) ?? []);
@@ -105,6 +107,7 @@ test("declare a holiday: kitchen closed for staff, closed day with its extra day
     const strip = customer.getByTestId("week-timeline");
     await expect(strip.getByRole("button", { name: new RegExp(`${longDate(date)}, eating, Holiday: ${NAME}`) })).toBeVisible({ timeout: 45_000 });
     const block = customer.getByTestId("delivery-block");
+    await expect(block).toHaveCount(1, { timeout: 45_000 });
     await expect(block).toContainText("Holiday");
     await expect(block.getByText(`Holiday: ${NAME}`)).toBeVisible();
     await expect(block.getByText(/^Added at the end of the plan: /)).toBeVisible();
