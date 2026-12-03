@@ -11,6 +11,8 @@
   "app/(dashboard)/dashboard/go/[id]/page.tsx": "a68dc0ba4d5b37c4",
   "app/(dashboard)/dashboard/labels/page.tsx": "9b739360945ebbfc",
   "app/(dashboard)/dashboard/layout.tsx": "c8146e2550b273d9",
+  "app/(dashboard)/dashboard/menus/(index)/page.tsx": "058334eda0725d37",
+  "app/(dashboard)/dashboard/menus/[week]/page.tsx": "c9d8ea9112b7bffa",
   "app/(dashboard)/dashboard/notifications/analytics/page.tsx": "6d8200d063d22986",
   "app/(dashboard)/dashboard/notifications/layout.tsx": "e8de1b58f7c276f8",
   "app/(dashboard)/dashboard/settings/(index)/page.tsx": "ca6b5c3aaf021635",

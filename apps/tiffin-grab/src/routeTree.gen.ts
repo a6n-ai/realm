@@ -26,6 +26,8 @@ import { Route as DashboardDispatchDriversRouteImport } from './routes/dashboard
 import { Route as DashboardGoIdRouteImport } from './routes/dashboard/go/$id'
 import { Route as DashboardLabelsIndexRouteImport } from './routes/dashboard/labels/index'
 import { Route as DashboardLabelsPdfRouteImport } from './routes/dashboard/labels/pdf'
+import { Route as DashboardMenusIndexRouteImport } from './routes/dashboard/menus/index'
+import { Route as DashboardMenusWeekRouteImport } from './routes/dashboard/menus/$week'
 import { Route as DashboardNotificationsAnalyticsRouteImport } from './routes/dashboard/notifications/analytics'
 import { Route as DashboardSettingsIndexRouteImport } from './routes/dashboard/settings/index'
 import { Route as DashboardSettingsCloverRouteImport } from './routes/dashboard/settings/clover'
@@ -157,6 +159,16 @@ const DashboardLabelsIndexRoute = DashboardLabelsIndexRouteImport.update({
 const DashboardLabelsPdfRoute = DashboardLabelsPdfRouteImport.update({
   id: '/labels/pdf',
   path: '/labels/pdf',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
+const DashboardMenusIndexRoute = DashboardMenusIndexRouteImport.update({
+  id: '/menus/',
+  path: '/menus/',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
+const DashboardMenusWeekRoute = DashboardMenusWeekRouteImport.update({
+  id: '/menus/$week',
+  path: '/menus/$week',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
 const DashboardNotificationsAnalyticsRoute =
@@ -434,6 +446,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/dispatch/drivers': typeof DashboardDispatchDriversRoute
   '/dashboard/go/$id': typeof DashboardGoIdRoute
   '/dashboard/labels/pdf': typeof DashboardLabelsPdfRoute
+  '/dashboard/menus/$week': typeof DashboardMenusWeekRoute
   '/dashboard/notifications/analytics': typeof DashboardNotificationsAnalyticsRoute
   '/dashboard/settings/clover': typeof DashboardSettingsCloverRoute
   '/dashboard/settings/costing': typeof DashboardSettingsCostingRoute
@@ -455,6 +468,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/delivery/': typeof DashboardDeliveryIndexRoute
   '/dashboard/dispatch/': typeof DashboardDispatchIndexRoute
   '/dashboard/labels/': typeof DashboardLabelsIndexRoute
+  '/dashboard/menus/': typeof DashboardMenusIndexRoute
   '/dashboard/settings/': typeof DashboardSettingsIndexRoute
   '/dashboard/wallet/': typeof DashboardWalletIndexRoute
   '/dashboard/settings/email-tracking/advanced': typeof DashboardSettingsEmailTrackingAdvancedRoute
@@ -490,6 +504,7 @@ export interface FileRoutesByTo {
   '/dashboard/dispatch/drivers': typeof DashboardDispatchDriversRoute
   '/dashboard/go/$id': typeof DashboardGoIdRoute
   '/dashboard/labels/pdf': typeof DashboardLabelsPdfRoute
+  '/dashboard/menus/$week': typeof DashboardMenusWeekRoute
   '/dashboard/notifications/analytics': typeof DashboardNotificationsAnalyticsRoute
   '/dashboard/settings/clover': typeof DashboardSettingsCloverRoute
   '/dashboard/settings/costing': typeof DashboardSettingsCostingRoute
@@ -511,6 +526,7 @@ export interface FileRoutesByTo {
   '/dashboard/delivery': typeof DashboardDeliveryIndexRoute
   '/dashboard/dispatch': typeof DashboardDispatchIndexRoute
   '/dashboard/labels': typeof DashboardLabelsIndexRoute
+  '/dashboard/menus': typeof DashboardMenusIndexRoute
   '/dashboard/settings': typeof DashboardSettingsIndexRoute
   '/dashboard/wallet': typeof DashboardWalletIndexRoute
   '/dashboard/settings/email-tracking/advanced': typeof DashboardSettingsEmailTrackingAdvancedRoute
@@ -554,6 +570,7 @@ export interface FileRoutesById {
   '/dashboard/dispatch/drivers': typeof DashboardDispatchDriversRoute
   '/dashboard/go/$id': typeof DashboardGoIdRoute
   '/dashboard/labels/pdf': typeof DashboardLabelsPdfRoute
+  '/dashboard/menus/$week': typeof DashboardMenusWeekRoute
   '/dashboard/notifications/analytics': typeof DashboardNotificationsAnalyticsRoute
   '/dashboard/settings/clover': typeof DashboardSettingsCloverRoute
   '/dashboard/settings/costing': typeof DashboardSettingsCostingRoute
@@ -575,6 +592,7 @@ export interface FileRoutesById {
   '/dashboard/delivery/': typeof DashboardDeliveryIndexRoute
   '/dashboard/dispatch/': typeof DashboardDispatchIndexRoute
   '/dashboard/labels/': typeof DashboardLabelsIndexRoute
+  '/dashboard/menus/': typeof DashboardMenusIndexRoute
   '/dashboard/settings/': typeof DashboardSettingsIndexRoute
   '/dashboard/wallet/': typeof DashboardWalletIndexRoute
   '/dashboard/settings/email-tracking/advanced': typeof DashboardSettingsEmailTrackingAdvancedRoute
@@ -619,6 +637,7 @@ export interface FileRouteTypes {
     | '/dashboard/dispatch/drivers'
     | '/dashboard/go/$id'
     | '/dashboard/labels/pdf'
+    | '/dashboard/menus/$week'
     | '/dashboard/notifications/analytics'
     | '/dashboard/settings/clover'
     | '/dashboard/settings/costing'
@@ -640,6 +659,7 @@ export interface FileRouteTypes {
     | '/dashboard/delivery/'
     | '/dashboard/dispatch/'
     | '/dashboard/labels/'
+    | '/dashboard/menus/'
     | '/dashboard/settings/'
     | '/dashboard/wallet/'
     | '/dashboard/settings/email-tracking/advanced'
@@ -675,6 +695,7 @@ export interface FileRouteTypes {
     | '/dashboard/dispatch/drivers'
     | '/dashboard/go/$id'
     | '/dashboard/labels/pdf'
+    | '/dashboard/menus/$week'
     | '/dashboard/notifications/analytics'
     | '/dashboard/settings/clover'
     | '/dashboard/settings/costing'
@@ -696,6 +717,7 @@ export interface FileRouteTypes {
     | '/dashboard/delivery'
     | '/dashboard/dispatch'
     | '/dashboard/labels'
+    | '/dashboard/menus'
     | '/dashboard/settings'
     | '/dashboard/wallet'
     | '/dashboard/settings/email-tracking/advanced'
@@ -738,6 +760,7 @@ export interface FileRouteTypes {
     | '/dashboard/dispatch/drivers'
     | '/dashboard/go/$id'
     | '/dashboard/labels/pdf'
+    | '/dashboard/menus/$week'
     | '/dashboard/notifications/analytics'
     | '/dashboard/settings/clover'
     | '/dashboard/settings/costing'
@@ -759,6 +782,7 @@ export interface FileRouteTypes {
     | '/dashboard/delivery/'
     | '/dashboard/dispatch/'
     | '/dashboard/labels/'
+    | '/dashboard/menus/'
     | '/dashboard/settings/'
     | '/dashboard/wallet/'
     | '/dashboard/settings/email-tracking/advanced'
@@ -908,6 +932,20 @@ declare module '@tanstack/react-router' {
       path: '/labels/pdf'
       fullPath: '/dashboard/labels/pdf'
       preLoaderRoute: typeof DashboardLabelsPdfRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/menus/': {
+      id: '/dashboard/menus/'
+      path: '/menus'
+      fullPath: '/dashboard/menus/'
+      preLoaderRoute: typeof DashboardMenusIndexRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/menus/$week': {
+      id: '/dashboard/menus/$week'
+      path: '/menus/$week'
+      fullPath: '/dashboard/menus/$week'
+      preLoaderRoute: typeof DashboardMenusWeekRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
     '/dashboard/notifications/analytics': {
@@ -1423,10 +1461,12 @@ interface DashboardRouteRouteChildren {
   DashboardDispatchDriversRoute: typeof DashboardDispatchDriversRoute
   DashboardGoIdRoute: typeof DashboardGoIdRoute
   DashboardLabelsPdfRoute: typeof DashboardLabelsPdfRoute
+  DashboardMenusWeekRoute: typeof DashboardMenusWeekRoute
   DashboardNotificationsAnalyticsRoute: typeof DashboardNotificationsAnalyticsRoute
   DashboardDeliveryIndexRoute: typeof DashboardDeliveryIndexRoute
   DashboardDispatchIndexRoute: typeof DashboardDispatchIndexRoute
   DashboardLabelsIndexRoute: typeof DashboardLabelsIndexRoute
+  DashboardMenusIndexRoute: typeof DashboardMenusIndexRoute
 }
 
 const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
@@ -1438,10 +1478,12 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardDispatchDriversRoute: DashboardDispatchDriversRoute,
   DashboardGoIdRoute: DashboardGoIdRoute,
   DashboardLabelsPdfRoute: DashboardLabelsPdfRoute,
+  DashboardMenusWeekRoute: DashboardMenusWeekRoute,
   DashboardNotificationsAnalyticsRoute: DashboardNotificationsAnalyticsRoute,
   DashboardDeliveryIndexRoute: DashboardDeliveryIndexRoute,
   DashboardDispatchIndexRoute: DashboardDispatchIndexRoute,
   DashboardLabelsIndexRoute: DashboardLabelsIndexRoute,
+  DashboardMenusIndexRoute: DashboardMenusIndexRoute,
 }
 
 const DashboardRouteRouteWithChildren = DashboardRouteRoute._addFileChildren(
