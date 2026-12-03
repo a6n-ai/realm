@@ -97,7 +97,8 @@ const plansSchema = z.object({
   // Display tag shown against dishes on this plan. Rendered verbatim — no code
   // reads it to decide anything.
   tagLabel: z.string().trim().max(24).optional().nullable(),
-  tagColor: z.string().trim().regex(/^#[0-9a-fA-F]{6}$/, "Pick a colour").optional().nullable(),
+  // Optional: the form posts "" when left blank, which must mean "no colour", not a bad hex.
+  tagColor: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? null : v), z.string().trim().regex(/^#[0-9a-fA-F]{6}$/, "Pick a colour").optional().nullable()),
   allowedStartDays: z.array(z.enum(WEEK_DAYS)).default([]),
   active,
 });
