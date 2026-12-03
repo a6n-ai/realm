@@ -12,7 +12,8 @@ const taxLineSchema = z.object({
 });
 // Keyed only by known province codes, so a crafted request can't park rates
 // under a key checkout would never read (or would misread).
-const provinceTaxesSchema = z.record(z.enum(PROVINCES), z.array(taxLineSchema).max(4));
+// partialRecord: the form sends only the provinces that differ from the defaults, and record() would require all of them.
+const provinceTaxesSchema = z.partialRecord(z.enum(PROVINCES), z.array(taxLineSchema).max(4));
 
 export async function setProvinceTaxesAction(input: unknown): Promise<ActionResult> {
   return staffAction({ guard: { finance: ["manage"] }, revalidate: ["/dashboard/settings/payments/checkout-rules"] }, async () => {
