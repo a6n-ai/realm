@@ -33,6 +33,8 @@ describe("meal size page", () => {
     expect(html).toContain("$2.50 a tiffin");
     expect(html).toContain('href="/subscribe?p=veg&amp;m=msz_item5_veg"');
     expect(html).toContain('href="/refund-policy"');
+    // Back lands on this size's row in the list, not at the top of it.
+    expect(html).toContain('href="/pricing#size-item5_veg"');
     expect(html).toContain('"@type":"Product"');
     expect((await generateMetadata(params("item5_veg"))).alternates).toEqual({ canonical: "/pricing/item5_veg" });
   });

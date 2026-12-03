@@ -56,6 +56,7 @@ const APEX_PAGES = new Set([...publicPages, "/plans"]);
 /** One meal size's own page, /pricing/<key>: what its Merchant Center listing links to. Never in
  *  public-pages.json: the list of sizes comes from the catalog, so it is not edge cached. */
 export const SIZE_PAGE = /^\/pricing\/[^/]+$/;
+export const sizeAnchor = (key: string) => `size-${key}`;
 export const sizePath = (key: string) => `/pricing/${encodeURIComponent(key)}`;
 const isApexPage = (p: string) => APEX_PAGES.has(p) || SIZE_PAGE.test(p);
 

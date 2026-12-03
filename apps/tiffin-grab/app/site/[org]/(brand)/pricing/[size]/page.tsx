@@ -1,3 +1,4 @@
+import { ViewTransition } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -15,7 +16,7 @@ import { breadcrumbJsonLd, jsonLdScript, productJsonLd } from "@/lib/landing/bus
 import { paidDropOff } from "@/lib/landing/live-figures";
 import { dropOffNote } from "@/lib/landing/llms-text";
 import { pageMeta } from "@/lib/landing/meta";
-import { publicOrigin, sizePath } from "@/lib/routing/apex";
+import { publicOrigin, sizeAnchor, sizePath } from "@/lib/routing/apex";
 import { getAppSettings, getMoneyFormatter } from "@/lib/settings";
 import { getTrialSettings } from "@/lib/trial/trial-settings.service";
 import "@/components/landing/styles/pricing.css";
@@ -55,12 +56,14 @@ export default async function MealSizePage({ params }: Params) {
     <>
       {[breadcrumbJsonLd(origin, item.title, path), productJsonLd(item, origin, path)].map((d, i) => <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(d) }} />)}
       <div className="lp-wrap lp-section flex flex-col gap-6">
-        <Link prefetch={false} href="/pricing" className="lp-textlink self-start"><ArrowLeft aria-hidden className="size-4" strokeWidth={2} />All sizes and prices</Link>
+        <Link href={`/pricing#${sizeAnchor(found.key)}`} transitionTypes={["nav-back"]} className="lp-textlink self-start"><ArrowLeft aria-hidden className="size-4" strokeWidth={2} />All sizes and prices</Link>
         <article className="pr-size">
           {item.imageLink ? <img className="pr-size__photo" src={item.imageLink} alt={item.title} width={1448} height={1086} /> : null}
           <div className="lp-tile pr-size__body">
             <h1 className="lp-h2">{item.title}</h1>
-            <MealSizePrice meal={size} perTiffin priceClassName="text-3xl font-bold text-foreground tabular-nums" />
+            <ViewTransition name={`size-price-${found.key}`} share="size-price" default="none">
+              <div className="w-fit"><MealSizePrice meal={size} perTiffin priceClassName="text-3xl font-bold text-foreground tabular-nums" /></div>
+            </ViewTransition>
             <p className="lp-note !mt-0">{item.description}</p>
             <MealParts parts={size.components} look={makeCategoryLook()} />
             <p className="lp-note !mt-0">{dashless(size.name)} · {size.kcalMin} to {size.kcalMax} kcal{size.proteinG != null ? ` · ${size.proteinG} g protein` : ""}</p>

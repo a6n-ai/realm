@@ -1,7 +1,7 @@
 import { BRAND_NAME } from "@/lib/brand";
 import { MON_FRI, WEEK_DAYS } from "@/lib/deliveries/schedule/delivery-days";
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { Suspense, ViewTransition } from "react";
 import { LandingReviews } from "@/components/landing/landing-reviews";
 import Link from "next/link";
 import { MealSizePrice } from "@/components/wizard/meal-size-price";
@@ -20,7 +20,8 @@ import { hasEatingTiers, savePct } from "@/lib/pricing/discounts";
 import { liveFrequencies } from "@/lib/landing/live-frequencies";
 import { pageMeta } from "@/lib/landing/meta";
 import { breadcrumbJsonLd, jsonLdScript, pricingJsonLd } from "@/lib/landing/business-jsonld";
-import { publicOrigin, sizePath } from "@/lib/routing/apex";
+import { publicOrigin, sizeAnchor, sizePath } from "@/lib/routing/apex";
+import { RevealSize, SizeLink } from "@/components/landing/pricing/size-nav";
 import { listedSizes } from "@/lib/google/merchant/products";
 import "@/components/landing/styles/pricing.css";
 import { PlanPicks } from "@/components/landing/pricing/plan-picks";
@@ -167,6 +168,7 @@ export default async function PricingPage() {
         <PriceMath plans={mathPlans} lengths={lengths} frequencies={frequencies} bounds={bounds} maxPct={maxPct} />
       </section>
 
+      <RevealSize />
       {plans.length > 0 ? (
         <details className="lp-all">
         <summary className="lp-all__sum"><h2 className="lp-h2">All sizes and <span className="c-accent">prices.</span></h2><ChevronDown aria-hidden className="lp-all__chev size-5" strokeWidth={2} /></summary>
@@ -207,13 +209,16 @@ export default async function PricingPage() {
                     // Every meal size lives here: what is in it, its calories and its rate. Ten-odd rows read
                     // as a wall, so the first few show and the rest open in place (still in the HTML).
                     const row = (m: (typeof p.sizes)[number]) => (
-                      <li key={m.publicId} className="lp-list__row lp-size-row">
+                      <li key={m.publicId} id={sizeAnchor(m.key)} className="lp-list__row lp-size-row">
                         <span>
-                          <strong className="flex flex-wrap items-center gap-2">{sized.has(m.key) ? <Link prefetch={false} href={sizePath(m.key)} className="underline-offset-4 hover:underline">{dashless(m.name)}</Link> : dashless(m.name)}{m.trial ? <span className="lp-trial">Trial</span> : null}</strong>
+                          <strong className="flex flex-wrap items-center gap-2">{sized.has(m.key) ? <SizeLink href={sizePath(m.key)} anchor={sizeAnchor(m.key)} className="underline-offset-4 hover:underline">{dashless(m.name)}</SizeLink> : dashless(m.name)}{m.trial ? <span className="lp-trial">Trial</span> : null}</strong>
                           <MealParts parts={m.components} look={look} />
                           <small>{m.kcalMin} to {m.kcalMax} kcal{m.proteinG != null ? ` · ${m.proteinG} g protein` : ""}</small>
                         </span>
-                        <MealSizePrice meal={m} perTiffin priceClassName="text-base font-semibold text-foreground tabular-nums" />
+                        {/* The price travels to the size's own page and back (see .size-price). */}
+                        <ViewTransition name={`size-price-${m.key}`} share="size-price" default="none">
+                          <MealSizePrice meal={m} perTiffin priceClassName="text-base font-semibold text-foreground tabular-nums" />
+                        </ViewTransition>
                       </li>
                     );
                     const shown = p.sizes.slice(0, VISIBLE_SIZES), more = p.sizes.slice(VISIBLE_SIZES);
