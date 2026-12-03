@@ -38,6 +38,7 @@ export const loadPublicWebsite = createServerFn({ method: "GET" })
   });
 
 export const loadHolidays = createServerFn({ method: "GET" }).handler(async () => {
+  await guard({ settings: ["read"] }); // the settings layout\'s check
   await guard({ holiday: ["read"] });
   const visible = await resolveSessionVisibleOrgIds(await getSession());
   const [{ timezone }, rows, waiting, organizations] = await Promise.all([getAppSettings(), listHolidays(visible), listNeedsPlacing(visible), listDeclarableOrganizations(visible)]);
@@ -49,6 +50,7 @@ export const loadHolidays = createServerFn({ method: "GET" }).handler(async () =
 export const loadHoliday = createServerFn({ method: "GET" })
   .validator((raw: unknown) => String(raw))
   .handler(async ({ data: id }) => {
+    await guard({ settings: ["read"] }); // the settings layout\'s check
     await guard({ holiday: ["read"] });
     const visible = await resolveSessionVisibleOrgIds(await getSession());
     const [{ timezone }, waiting] = await Promise.all([getAppSettings(), listNeedsPlacing(visible)]);

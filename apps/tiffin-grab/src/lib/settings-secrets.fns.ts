@@ -27,6 +27,7 @@ export const loadMarketplace = createServerFn({ method: "GET" }).handler(async (
 });
 
 export const loadPaymentsHub = createServerFn({ method: "GET" }).handler(async () => {
+  await guard({ settings: ["read"] }); // the settings layout\'s check
   await guard({ finance: ["manage"] });
   const [cfg, provinceTaxes, plugins] = await Promise.all([ensurePaymentCatalog(), getProvinceTaxes(), installedPlugins()]);
   return { methods: cfg.methods.map((m) => ({ id: m.id, label: m.label, enabled: m.enabled })), defaultMethodId: cfg.defaultMethodId, customizedProvinces: Object.keys(provinceTaxes).length, plugins };
@@ -35,6 +36,7 @@ export const loadPaymentsHub = createServerFn({ method: "GET" }).handler(async (
 export const loadPaymentMethod = createServerFn({ method: "GET" })
   .validator((raw: unknown) => String(raw))
   .handler(async ({ data: methodId }) => {
+    await guard({ settings: ["read"] }); // the settings layout\'s check
     await guard({ finance: ["manage"] });
     if (methodId !== "cash" && methodId !== "etransfer") notFound();
     const cfg = await ensurePaymentCatalog();
@@ -44,6 +46,7 @@ export const loadPaymentMethod = createServerFn({ method: "GET" })
   });
 
 export const loadProviderCatalog = createServerFn({ method: "GET" }).handler(async () => {
+  await guard({ settings: ["read"] }); // the settings layout\'s check
   await guard({ finance: ["manage"] });
   const [cfg, statuses] = await Promise.all([getPaymentConfig(), resolveStatuses(PLUGINS)]);
   const methodIds = cfg.methods.map((m) => m.id);
@@ -54,11 +57,13 @@ export const loadProviderCatalog = createServerFn({ method: "GET" }).handler(asy
 });
 
 export const loadCheckoutRules = createServerFn({ method: "GET" }).handler(async () => {
+  await guard({ settings: ["read"] }); // the settings layout\'s check
   await guard({ finance: ["manage"] });
   return getProvinceTaxes();
 });
 
 export const loadStripeSettings = createServerFn({ method: "GET" }).handler(async () => {
+  await guard({ settings: ["read"] }); // the settings layout\'s check
   await guard({ finance: ["manage"] });
   const blob = await getIntegrationsConfig();
   const raw = blob["stripe"] as { installed?: boolean } | undefined;
