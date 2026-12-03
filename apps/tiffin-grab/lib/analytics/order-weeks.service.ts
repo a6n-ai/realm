@@ -58,7 +58,7 @@ export type OrderCostTrip = {
 const SUM_KEYS = ["tiffins", "free", "selling", "deductions", "revenue", "food", "driver", "profit"] as const;
 
 /** Groups delivered trips into one row per order per period. Monthly overheads stay out of the rows. */
-export function groupOrderCosts(trips: OrderCostTrip[], driverPerTiffin: number, grain: Extract<Grain, "daily" | "weekly">): OrderPeriod[] {
+export function groupOrderCosts(trips: OrderCostTrip[], driverPerTiffin: number, grain: Extract<Grain, "daily" | "weekly">, range?: { from: string; to: string }): OrderPeriod[] {
   const periods = new Map<string, Map<bigint, Acc>>();
   for (const t of trips) {
     const key = periodKey(t.deliveryDate, grain);
@@ -92,7 +92,7 @@ export function groupOrderCosts(trips: OrderCostTrip[], driverPerTiffin: number,
       const sum = (k: (typeof SUM_KEYS)[number]) => round2(rows.reduce((s, r) => s + r[k], 0));
       return {
         key,
-        label: periodLabel(key, grain),
+        label: periodLabel(key, grain, range),
         orders: rows,
         totals: {
           orders: rows.length,
@@ -179,7 +179,7 @@ export async function getOrderCostReport(scope: AnalyticsScope, from: string, to
   for (const period of groupOrderCosts(trips, driverPerTiffin, "daily")) {
     byDay[period.key] = period.orders;
   }
-  return { weeks: groupOrderCosts(trips, driverPerTiffin, "weekly"), byDay };
+  return { weeks: groupOrderCosts(trips, driverPerTiffin, "weekly", { from, to }), byDay };
 }
 
 export async function getOrderWeeks(scope: AnalyticsScope, from: string, to: string): Promise<OrderWeek[]> {

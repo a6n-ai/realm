@@ -107,7 +107,7 @@ export function DayCards({
     return (
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
         {rows.map((r) => (
-          <Card key={r.date} row={r} title={periodLabel(r.date, grain)} />
+          <Card key={r.date} row={r} title={periodLabel(r.date, grain, { from, to })} />
         ))}
       </div>
     );

@@ -23,6 +23,14 @@ describe("groupOrderWeeks", () => {
   });
 });
 
+describe("groupOrderCosts weekly labels", () => {
+  it("stay inside the filtered range", () => {
+    const labels = groupOrderCosts(trips, 3, "weekly", { from: "2026-11-04", to: "2026-11-10" }).map((w) => w.label);
+    expect(labels).toEqual(["Nov 9 – Nov 10", "Nov 4 – Nov 8"]);
+    expect(groupOrderCosts(trips, 3, "weekly", { from: "2026-11-01", to: "2026-11-09" })[0]!.label).toBe("Nov 9");
+  });
+});
+
 describe("groupOrderCosts daily", () => {
   it("keeps each delivery day separate so day cards can drill into that day's orders", () => {
     const days = groupOrderCosts(trips, 3, "daily");
