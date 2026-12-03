@@ -64,6 +64,8 @@ export async function createTicket(form: FormData): Promise<void> {
 }
 
 export async function replyTicket(ticketId: string, form: FormData): Promise<void> {
+  // A server action is a public endpoint: refuse before anything is stored under the ticket.
+  await ticketsService.assertCanReply(ticketId);
   const body = String(form.get("body") ?? "");
   const attachments = await uploadAttachments(
     ticketId,
