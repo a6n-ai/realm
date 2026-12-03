@@ -45,6 +45,8 @@ import { Route as DashboardSettingsMetaPixelRouteImport } from './routes/dashboa
 import { Route as DashboardSettingsOptimorouteRouteImport } from './routes/dashboard/settings/optimoroute'
 import { Route as DashboardSettingsOwnerAssignmentRouteImport } from './routes/dashboard/settings/owner-assignment'
 import { Route as DashboardSettingsPaymentsRouteRouteImport } from './routes/dashboard/settings/payments/route'
+import { Route as DashboardTicketsIndexRouteImport } from './routes/dashboard/tickets/index'
+import { Route as DashboardTicketsIdRouteImport } from './routes/dashboard/tickets/$id'
 import { Route as DashboardWalletIndexRouteImport } from './routes/dashboard/wallet/index'
 import { Route as DashboardWalletBalancesRouteImport } from './routes/dashboard/wallet/balances'
 import { Route as DashboardWalletGiveRouteImport } from './routes/dashboard/wallet/give'
@@ -270,6 +272,16 @@ const DashboardSettingsPaymentsRouteRoute =
     path: '/payments',
     getParentRoute: () => DashboardSettingsRouteRoute,
   } as any)
+const DashboardTicketsIndexRoute = DashboardTicketsIndexRouteImport.update({
+  id: '/tickets/',
+  path: '/tickets/',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
+const DashboardTicketsIdRoute = DashboardTicketsIdRouteImport.update({
+  id: '/tickets/$id',
+  path: '/tickets/$id',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
 const DashboardWalletIndexRoute = DashboardWalletIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -459,6 +471,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/settings/meta-pixel': typeof DashboardSettingsMetaPixelRoute
   '/dashboard/settings/optimoroute': typeof DashboardSettingsOptimorouteRoute
   '/dashboard/settings/owner-assignment': typeof DashboardSettingsOwnerAssignmentRoute
+  '/dashboard/tickets/$id': typeof DashboardTicketsIdRoute
   '/dashboard/wallet/balances': typeof DashboardWalletBalancesRoute
   '/dashboard/wallet/give': typeof DashboardWalletGiveRoute
   '/dashboard/wallet/ledger': typeof DashboardWalletLedgerRoute
@@ -470,6 +483,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/labels/': typeof DashboardLabelsIndexRoute
   '/dashboard/menus/': typeof DashboardMenusIndexRoute
   '/dashboard/settings/': typeof DashboardSettingsIndexRoute
+  '/dashboard/tickets/': typeof DashboardTicketsIndexRoute
   '/dashboard/wallet/': typeof DashboardWalletIndexRoute
   '/dashboard/settings/email-tracking/advanced': typeof DashboardSettingsEmailTrackingAdvancedRoute
   '/dashboard/settings/email-tracking/tracked': typeof DashboardSettingsEmailTrackingTrackedRoute
@@ -517,6 +531,7 @@ export interface FileRoutesByTo {
   '/dashboard/settings/meta-pixel': typeof DashboardSettingsMetaPixelRoute
   '/dashboard/settings/optimoroute': typeof DashboardSettingsOptimorouteRoute
   '/dashboard/settings/owner-assignment': typeof DashboardSettingsOwnerAssignmentRoute
+  '/dashboard/tickets/$id': typeof DashboardTicketsIdRoute
   '/dashboard/wallet/balances': typeof DashboardWalletBalancesRoute
   '/dashboard/wallet/give': typeof DashboardWalletGiveRoute
   '/dashboard/wallet/ledger': typeof DashboardWalletLedgerRoute
@@ -528,6 +543,7 @@ export interface FileRoutesByTo {
   '/dashboard/labels': typeof DashboardLabelsIndexRoute
   '/dashboard/menus': typeof DashboardMenusIndexRoute
   '/dashboard/settings': typeof DashboardSettingsIndexRoute
+  '/dashboard/tickets': typeof DashboardTicketsIndexRoute
   '/dashboard/wallet': typeof DashboardWalletIndexRoute
   '/dashboard/settings/email-tracking/advanced': typeof DashboardSettingsEmailTrackingAdvancedRoute
   '/dashboard/settings/email-tracking/tracked': typeof DashboardSettingsEmailTrackingTrackedRoute
@@ -583,6 +599,7 @@ export interface FileRoutesById {
   '/dashboard/settings/meta-pixel': typeof DashboardSettingsMetaPixelRoute
   '/dashboard/settings/optimoroute': typeof DashboardSettingsOptimorouteRoute
   '/dashboard/settings/owner-assignment': typeof DashboardSettingsOwnerAssignmentRoute
+  '/dashboard/tickets/$id': typeof DashboardTicketsIdRoute
   '/dashboard/wallet/balances': typeof DashboardWalletBalancesRoute
   '/dashboard/wallet/give': typeof DashboardWalletGiveRoute
   '/dashboard/wallet/ledger': typeof DashboardWalletLedgerRoute
@@ -594,6 +611,7 @@ export interface FileRoutesById {
   '/dashboard/labels/': typeof DashboardLabelsIndexRoute
   '/dashboard/menus/': typeof DashboardMenusIndexRoute
   '/dashboard/settings/': typeof DashboardSettingsIndexRoute
+  '/dashboard/tickets/': typeof DashboardTicketsIndexRoute
   '/dashboard/wallet/': typeof DashboardWalletIndexRoute
   '/dashboard/settings/email-tracking/advanced': typeof DashboardSettingsEmailTrackingAdvancedRoute
   '/dashboard/settings/email-tracking/tracked': typeof DashboardSettingsEmailTrackingTrackedRoute
@@ -650,6 +668,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings/meta-pixel'
     | '/dashboard/settings/optimoroute'
     | '/dashboard/settings/owner-assignment'
+    | '/dashboard/tickets/$id'
     | '/dashboard/wallet/balances'
     | '/dashboard/wallet/give'
     | '/dashboard/wallet/ledger'
@@ -661,6 +680,7 @@ export interface FileRouteTypes {
     | '/dashboard/labels/'
     | '/dashboard/menus/'
     | '/dashboard/settings/'
+    | '/dashboard/tickets/'
     | '/dashboard/wallet/'
     | '/dashboard/settings/email-tracking/advanced'
     | '/dashboard/settings/email-tracking/tracked'
@@ -708,6 +728,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings/meta-pixel'
     | '/dashboard/settings/optimoroute'
     | '/dashboard/settings/owner-assignment'
+    | '/dashboard/tickets/$id'
     | '/dashboard/wallet/balances'
     | '/dashboard/wallet/give'
     | '/dashboard/wallet/ledger'
@@ -719,6 +740,7 @@ export interface FileRouteTypes {
     | '/dashboard/labels'
     | '/dashboard/menus'
     | '/dashboard/settings'
+    | '/dashboard/tickets'
     | '/dashboard/wallet'
     | '/dashboard/settings/email-tracking/advanced'
     | '/dashboard/settings/email-tracking/tracked'
@@ -773,6 +795,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings/meta-pixel'
     | '/dashboard/settings/optimoroute'
     | '/dashboard/settings/owner-assignment'
+    | '/dashboard/tickets/$id'
     | '/dashboard/wallet/balances'
     | '/dashboard/wallet/give'
     | '/dashboard/wallet/ledger'
@@ -784,6 +807,7 @@ export interface FileRouteTypes {
     | '/dashboard/labels/'
     | '/dashboard/menus/'
     | '/dashboard/settings/'
+    | '/dashboard/tickets/'
     | '/dashboard/wallet/'
     | '/dashboard/settings/email-tracking/advanced'
     | '/dashboard/settings/email-tracking/tracked'
@@ -1066,6 +1090,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard/settings/payments'
       preLoaderRoute: typeof DashboardSettingsPaymentsRouteRouteImport
       parentRoute: typeof DashboardSettingsRouteRoute
+    }
+    '/dashboard/tickets/': {
+      id: '/dashboard/tickets/'
+      path: '/tickets'
+      fullPath: '/dashboard/tickets/'
+      preLoaderRoute: typeof DashboardTicketsIndexRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/tickets/$id': {
+      id: '/dashboard/tickets/$id'
+      path: '/tickets/$id'
+      fullPath: '/dashboard/tickets/$id'
+      preLoaderRoute: typeof DashboardTicketsIdRouteImport
+      parentRoute: typeof DashboardRouteRoute
     }
     '/dashboard/wallet/': {
       id: '/dashboard/wallet/'
@@ -1463,10 +1501,12 @@ interface DashboardRouteRouteChildren {
   DashboardLabelsPdfRoute: typeof DashboardLabelsPdfRoute
   DashboardMenusWeekRoute: typeof DashboardMenusWeekRoute
   DashboardNotificationsAnalyticsRoute: typeof DashboardNotificationsAnalyticsRoute
+  DashboardTicketsIdRoute: typeof DashboardTicketsIdRoute
   DashboardDeliveryIndexRoute: typeof DashboardDeliveryIndexRoute
   DashboardDispatchIndexRoute: typeof DashboardDispatchIndexRoute
   DashboardLabelsIndexRoute: typeof DashboardLabelsIndexRoute
   DashboardMenusIndexRoute: typeof DashboardMenusIndexRoute
+  DashboardTicketsIndexRoute: typeof DashboardTicketsIndexRoute
 }
 
 const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
@@ -1480,10 +1520,12 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardLabelsPdfRoute: DashboardLabelsPdfRoute,
   DashboardMenusWeekRoute: DashboardMenusWeekRoute,
   DashboardNotificationsAnalyticsRoute: DashboardNotificationsAnalyticsRoute,
+  DashboardTicketsIdRoute: DashboardTicketsIdRoute,
   DashboardDeliveryIndexRoute: DashboardDeliveryIndexRoute,
   DashboardDispatchIndexRoute: DashboardDispatchIndexRoute,
   DashboardLabelsIndexRoute: DashboardLabelsIndexRoute,
   DashboardMenusIndexRoute: DashboardMenusIndexRoute,
+  DashboardTicketsIndexRoute: DashboardTicketsIndexRoute,
 }
 
 const DashboardRouteRouteWithChildren = DashboardRouteRoute._addFileChildren(

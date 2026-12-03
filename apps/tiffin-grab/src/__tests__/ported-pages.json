@@ -54,6 +54,8 @@
   "app/(dashboard)/dashboard/settings/public-website/faq/page.tsx": "f4f6050a66df06d3",
   "app/(dashboard)/dashboard/settings/scheduled-jobs/(index)/page.tsx": "036037564820a810",
   "app/(dashboard)/dashboard/settings/scheduled-jobs/[job]/page.tsx": "a2d96999f7a474bb",
+  "app/(dashboard)/dashboard/tickets/(index)/page.tsx": "dfe5b23f519408ab",
+  "app/(dashboard)/dashboard/tickets/[id]/page.tsx": "ecb7a0bd23387f59",
   "app/(dashboard)/dashboard/wallet/balances/page.tsx": "3422e377a7dc1c83",
   "app/(dashboard)/dashboard/wallet/give/page.tsx": "a6d13b3eb0140428",
   "app/(dashboard)/dashboard/wallet/layout.tsx": "5ab724161bfb0ff1",
