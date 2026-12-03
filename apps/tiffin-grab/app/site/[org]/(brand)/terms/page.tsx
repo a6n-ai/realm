@@ -2,7 +2,7 @@ import { BRAND_HOST } from "@/lib/brand";
 import type { Metadata } from "next";
 import { Callout, Clause, LegalPage, List, Mail, Sub, type KeyPoint } from "@/components/marketing/legal";
 import { legalMeta } from "@/lib/landing/meta";
-import { PAUSE_NOTICE_HOURS, POLICY_CURRENCY } from "@/lib/landing/policy-facts";
+import { LEGAL_ENTITY, PAUSE_NOTICE_HOURS, POLICY_CURRENCY } from "@/lib/landing/policy-facts";
 
 export const metadata: Metadata = legalMeta("Terms and conditions", "The terms that govern ordering from and subscribing to TiffinGrab in Ontario, Canada.", "/terms");
 export const revalidate = 86400;
@@ -33,8 +33,8 @@ const SECTIONS = [
 
 const KEY_POINTS: KeyPoint[] = [
   { text: "You must be 18 or older (or have a guardian's consent) and live in an area we deliver to.", section: 2 },
-  { text: `Prices are in ${POLICY_CURRENCY} and plans are paid upfront. A plan renews automatically only if checkout says so.`, section: 4 },
-  { text: `To pause, tell us at least ${PAUSE_NOTICE_HOURS} hours before your next delivery. Unused days may be credited to the end of your plan, not refunded in cash.`, section: 5 },
+  { text: `Prices are in ${POLICY_CURRENCY}, before tax, and plans are paid upfront. A saved card can be charged automatically for renewals you agreed to and for amounts you owe. You can remove it any time in your account settings.`, section: 4 },
+  { text: `Pause a single day in your account until the cutoff the night before, or ask us ${PAUSE_NOTICE_HOURS} hours ahead to pause your whole plan. Unused days may be credited to the end of your plan, not refunded in cash.`, section: 5 },
   { text: "Our kitchen handles gluten, dairy, tree nuts, peanuts, sesame, soy, and eggs. Our food is not suitable for severe allergies.", section: 6 },
   { text: "If something goes wrong, our liability is limited to what you paid for that order or period in the last 30 days.", section: 9 },
   { text: "Ontario and Canadian law apply, and disputes go to Ontario courts.", section: 10 },
@@ -52,7 +52,7 @@ export default function TermsPage() {
       <Clause n={1} title={SECTIONS[0]}>
         <List
           items={[
-            <><strong>“TiffinGrab”</strong> means the business operating under that name in Ontario, Canada.</>,
+            <><strong>“TiffinGrab”</strong> means {LEGAL_ENTITY}, operating in Ontario, Canada under the registered business name Tiffin Grab.</>,
             <><strong>“Customer”, “you”</strong> means anyone who browses, registers, or orders through our website or channels.</>,
             <><strong>“Services”</strong> means meal preparation, packaging, delivery, subscriptions, and related offerings.</>,
             <><strong>“Agreement”</strong> means these Terms together with our Privacy, Refund, and Delivery policies.</>,
@@ -96,17 +96,44 @@ export default function TermsPage() {
         </Sub>
         <Sub title="4.2 Currency & pricing">
           <p className="m-0">
-            Prices are in <strong>{POLICY_CURRENCY}</strong> and include applicable taxes unless stated otherwise. We may change prices
-            with reasonable notice; changes do not apply retroactively to active prepaid periods where stated.
+            Prices are in <strong>{POLICY_CURRENCY}</strong> and exclude applicable taxes, which are shown before you pay. We may change
+            prices with reasonable notice; changes do not apply retroactively to active prepaid periods.
           </p>
         </Sub>
         <Sub title="4.3 Subscriptions">
           <p className="m-0">
-            Plans are typically billed upfront for the selected duration. <strong>Automatic renewal</strong> applies only
-            if clearly disclosed at checkout; otherwise renew manually.
+            Plans are typically billed upfront for the selected duration. A plan renews on a saved card only if you have agreed
+            to that renewal, its price and the date we will charge it. You can cancel it before that date by emailing <Mail />.
           </p>
         </Sub>
-        <Sub title="4.4 Unconfirmed payments">
+        <Sub title="4.4 Saved cards and automatic charges">
+          <p className="m-0">
+            By paying with a card, you agree that Stripe saves it securely and that we may start payments on it, including
+            when you are not on our site, for:
+          </p>
+          <List
+            items={[
+              "Renewing your plan, if you have agreed to renewal;",
+              "Plan changes, add-ons and extras you ask for; and",
+              "Unpaid amounts on your orders.",
+            ]}
+          />
+          <p className="m-0">
+            <strong>When:</strong> on the day the amount falls due. Renewals recur at the end of each plan period; other charges
+            happen as they arise, with no fixed schedule.
+          </p>
+          <p className="m-0">
+            <strong>How much:</strong> the price shown or confirmed to you for that renewal, change or order, plus applicable
+            taxes and any card fee shown to you.
+          </p>
+          <p className="m-0">
+            <strong>Changing this:</strong> you can change this at any time in your account settings. Under Account, Payment
+            methods, remove a saved card and we can no longer charge it. Paying by card again saves the card you use. You can also
+            email <Mail /> before the charge date. Removing a card does not cancel amounts you already owe. Refunds follow our
+            Refund Policy.
+          </p>
+        </Sub>
+        <Sub title="4.5 Unconfirmed payments">
           <p className="m-0">
             We may hold deliveries until staff confirm your Interac e-Transfer. A dispute or reversal for service we
             legitimately delivered breaches this Agreement and may result in suspension and recovery of costs.
@@ -117,8 +144,9 @@ export default function TermsPage() {
       <Clause n={5} title={SECTIONS[4]}>
         <p className="m-0">Plans are non-transferable and tied to the registered delivery address unless we approve a change.</p>
         <p className="m-0">
-          <strong>Pausing:</strong> request at least <strong>{PAUSE_NOTICE_HOURS} hours</strong> before the next delivery via WhatsApp or
-          email; unused days may be credited to the end of the period (not cash).
+          <strong>Pausing:</strong> you can pause a single day in your account until the cutoff the night before. To pause your whole
+          plan, ask us at least <strong>{PAUSE_NOTICE_HOURS} hours</strong> before the next delivery via WhatsApp or email; unused days
+          may be credited to the end of the period (not cash).
         </p>
         <p className="m-0">
           <strong>Address changes:</strong> require advance notice and serviceability confirmation; out-of-area moves may
@@ -195,7 +223,6 @@ export default function TermsPage() {
         <p className="m-0">
           These Terms are governed by <strong>Ontario and Canadian federal law</strong>. Disputes should first be
           negotiated in good faith. If unresolved, courts in Ontario have exclusive jurisdiction, to the extent permitted.
-          You waive class actions where allowable.
         </p>
       </Clause>
 

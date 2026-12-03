@@ -10,6 +10,7 @@ import { cn } from "@/components/kit/cn";
 import { trackMeta } from "@foundry/meta-pixel/client";
 import { gtagEvent } from "@foundry/google-analytics/client";
 import { CardPay, CardPayProvider, ExpressPay, PaidSwitch, type PaidInfo, type ReceiptView } from "@/components/payments/card-pay";
+import { SavedCardNotice } from "@/components/payments/saved-card-notice";
 import { markPaid } from "@/lib/wizard/paid-flag";
 import { PaidPage } from "@/components/payments/paid-page";
 import { PaymentMethodCards } from "@/components/checkout/payment-method-cards";
@@ -49,6 +50,7 @@ function PayChoices({ ctx }: { ctx: CardCheckoutContext }) {
         <PaymentMethodCards methods={[{ id: "stripe", label: "Stripe" }]} value="stripe" onChange={() => setDialog(true)} labelledBy="pay-with" feeNote={ctx.feeNote} />
         <ExpressPay />
         <CardPay dialogOpen={dialog} onDialogOpenChange={setDialog} />
+        <SavedCardNotice />
       </section>
     </div>
   );

@@ -226,7 +226,8 @@ describe("PayPanel", () => {
   it("shows the renewal copy in the card dialog", async () => {
     setup();
     await openCard();
-    expect(screen.getByText("We'll save this card for your renewals.")).toBeInTheDocument();
+    expect(screen.getByText(/By paying, you agree that we save this card/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Terms" })).toHaveAttribute("href", "/terms");
   });
 
   it("after 3DS succeeds, afterAction decides paid vs processing", async () => {
