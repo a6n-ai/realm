@@ -227,9 +227,4 @@
 .pr-size { display: grid; gap: 20px; align-items: start; }
 .pr-size__photo { width: 100%; height: auto; border-radius: var(--lp-radius-lg); background: var(--muted); }
 .lp-size-row { scroll-margin-block: 148px 120px; }
-/* The price is one object moving between the list and the size's page; the blur hides the two sizes blending. */
-::view-transition-group(.size-price) { animation-duration: 400ms; animation-timing-function: var(--ease-soft); }
-::view-transition-image-pair(.size-price) { animation: 400ms var(--ease-soft) size-price-blur; }
-@keyframes size-price-blur { 40% { filter: blur(2px); } }
-@media (prefers-reduced-motion: reduce) { ::view-transition-image-pair(.size-price) { animation: none; } }
 @media (min-width: 768px) { .pr-size:has(.pr-size__photo) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }

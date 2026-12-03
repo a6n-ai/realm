@@ -1,7 +1,7 @@
 import { BRAND_NAME } from "@/lib/brand";
 import { MON_FRI, WEEK_DAYS } from "@/lib/deliveries/schedule/delivery-days";
 import type { Metadata } from "next";
-import { Suspense, ViewTransition } from "react";
+import { Suspense } from "react";
 import { LandingReviews } from "@/components/landing/landing-reviews";
 import Link from "next/link";
 import { MealSizePrice } from "@/components/wizard/meal-size-price";
@@ -23,6 +23,7 @@ import { breadcrumbJsonLd, jsonLdScript, pricingJsonLd } from "@/lib/landing/bus
 import { publicOrigin, sizeAnchor, sizePath } from "@/lib/routing/apex";
 import { RevealSize, SizeLink } from "@/components/landing/pricing/size-nav";
 import { listedSizes } from "@/lib/google/merchant/products";
+import { loadImages } from "@/lib/google/merchant/details-store";
 import "@/components/landing/styles/pricing.css";
 import { PlanPicks } from "@/components/landing/pricing/plan-picks";
 import { BuildTiffinLink } from "@/components/landing/build-tiffin-link";
@@ -51,7 +52,7 @@ const VISIBLE_SIZES = 5;
 
 export default async function PricingPage() {
   const money = await getMoneyFormatter();
-  const [catalog, trialSettings, { currency, maxDiscountPct }] = await Promise.all([loadCatalogSnapshot(), getTrialSettings(), getAppSettings()]);
+  const [catalog, trialSettings, { currency, maxDiscountPct }, images] = await Promise.all([loadCatalogSnapshot(), getTrialSettings(), getAppSettings(), loadImages()]);
   const origin = publicOrigin();
   const offers = pricingJsonLd(catalog, origin, currency);
   const trial = trialOffer(catalog, trialSettings);
@@ -211,14 +212,11 @@ export default async function PricingPage() {
                     const row = (m: (typeof p.sizes)[number]) => (
                       <li key={m.publicId} id={sizeAnchor(m.key)} className="lp-list__row lp-size-row">
                         <span>
-                          <strong className="flex flex-wrap items-center gap-2">{sized.has(m.key) ? <SizeLink href={sizePath(m.key)} anchor={sizeAnchor(m.key)} className="underline-offset-4 hover:underline">{dashless(m.name)}</SizeLink> : dashless(m.name)}{m.trial ? <span className="lp-trial">Trial</span> : null}</strong>
+                          <strong className="flex flex-wrap items-center gap-2">{sized.has(m.key) ? <SizeLink href={sizePath(m.key)} anchor={sizeAnchor(m.key)} image={images[m.key]} className="underline-offset-4 hover:underline">{dashless(m.name)}</SizeLink> : dashless(m.name)}{m.trial ? <span className="lp-trial">Trial</span> : null}</strong>
                           <MealParts parts={m.components} look={look} />
                           <small>{m.kcalMin} to {m.kcalMax} kcal{m.proteinG != null ? ` · ${m.proteinG} g protein` : ""}</small>
                         </span>
-                        {/* The price travels to the size's own page and back (see .size-price). */}
-                        <ViewTransition name={`size-price-${m.key}`} share="size-price" default="none">
-                          <MealSizePrice meal={m} perTiffin priceClassName="text-base font-semibold text-foreground tabular-nums" />
-                        </ViewTransition>
+                        <MealSizePrice meal={m} perTiffin priceClassName="text-base font-semibold text-foreground tabular-nums" />
                       </li>
                     );
                     const shown = p.sizes.slice(0, VISIBLE_SIZES), more = p.sizes.slice(VISIBLE_SIZES);

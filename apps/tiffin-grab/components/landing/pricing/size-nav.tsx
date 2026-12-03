@@ -2,14 +2,19 @@
 
 import Link from "next/link";
 import { useLayoutEffect, useState, type ReactNode } from "react";
+import { preload } from "react-dom";
 
-/** A size's link in the price list: preloads on hover or touch, and leaves its row in the URL so back returns to it. */
-export function SizeLink({ href, anchor, className, children }: { href: string; anchor: string; className?: string; children: ReactNode }) {
+/** A size's link in the price list: preloads the page and photo on hover or touch, and leaves its row in the URL so back returns to it. */
+export function SizeLink({ href, anchor, image, className, children }: { href: string; anchor: string; image?: string; className?: string; children: ReactNode }) {
   const [warm, setWarm] = useState(false);
-  const on = () => setWarm(true);
+  // The photo is fetched with the page, so it does not pop in after the fade.
+  const on = () => {
+    setWarm(true);
+    if (image) preload(image, { as: "image" });
+  };
   return (
     // Not prefetched on sight: the list holds every size.
-    <Link href={href} prefetch={warm ? null : false} transitionTypes={["nav-forward"]} className={className} onPointerEnter={on} onTouchStart={on} onFocus={on} onClick={() => window.history.replaceState(null, "", `#${anchor}`)}>
+    <Link href={href} prefetch={warm ? null : false} className={className} onPointerEnter={on} onTouchStart={on} onFocus={on} onClick={() => window.history.replaceState(null, "", `#${anchor}`)}>
       {children}
     </Link>
   );
