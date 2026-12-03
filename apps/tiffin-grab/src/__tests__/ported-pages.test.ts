@@ -14,7 +14,7 @@ function copiedFiles() {
   const pages = all.filter((f) => f.endsWith("/page.tsx") && isPortedPath(url(f)));
   const layouts = all.filter((f) => f.endsWith("/layout.tsx") && pages.some((p) => p.startsWith(`${dirname(f)}/`)));
   // Other files whose logic a loader or route repeats.
-  const copied = ["app/(dashboard)/dashboard/settings/payments/provider-catalog-loader.tsx"];
+  const copied = ["app/(dashboard)/dashboard/settings/payments/provider-catalog-loader.tsx", "app/(dashboard)/dashboard/payments/payment-kpis.tsx"];
   return [...pages, ...layouts, ...copied].sort();
 }
 

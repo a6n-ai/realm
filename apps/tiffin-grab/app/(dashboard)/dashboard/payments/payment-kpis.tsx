@@ -97,7 +97,7 @@ const awaitingCard = (k: PaymentKpis, tab: PaymentsTabPath, dates: Dated): StatC
   href: paymentsListHref(tab, dates, { status: "awaiting_payment" }),
 });
 
-async function cardsFor(tab: PaymentsTab, sp: Record<string, string | undefined>, now: number): Promise<StatCardItem[]> {
+export async function cardsFor(tab: PaymentsTab, sp: Record<string, string | undefined>, now: number): Promise<StatCardItem[]> {
   const dates = await withDefaultMonth(sp);
   const path = TAB_PATH[tab];
   switch (tab) {
