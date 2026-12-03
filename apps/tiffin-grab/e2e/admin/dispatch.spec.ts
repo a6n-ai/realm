@@ -15,7 +15,7 @@ async function open(page: Page, path: string) {
 
 test("dispatch day: without a key it says so", async ({ page }) => {
   await open(page, `/dashboard/dispatch?date=${DAY}`);
-  await expect(page.getByText("OPTIMOROUTE_API_KEY")).toBeVisible();
+  await expect(page.getByText("OPTIMOROUTE_API_KEY").first()).toBeVisible();
 });
 
 test("dispatch drivers: the day's stops are searchable by phone, export downloads, the Day tab keeps the date", async ({ page }) => {
@@ -29,7 +29,7 @@ test("dispatch drivers: the day's stops are searchable by phone, export download
   expect(file.suggestedFilename()).toContain(DAY);
   await page.getByRole("tab", { name: "Day" }).click();
   await expect(page).toHaveURL(new RegExp(`/dashboard/dispatch\\?date=${DAY}$`), { timeout: 30_000 });
-  await expect(page.getByText("OPTIMOROUTE_API_KEY")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("OPTIMOROUTE_API_KEY").first()).toBeVisible({ timeout: 30_000 });
   await page.goto(`/dashboard/dispatch/drivers?date=${DAY}`);
   await page.getByRole("button", { name: "Today", exact: true }).click();
   await expect(page).not.toHaveURL(new RegExp(`date=${DAY}`), { timeout: 30_000 });

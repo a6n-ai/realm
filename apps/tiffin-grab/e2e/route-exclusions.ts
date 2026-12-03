@@ -29,5 +29,6 @@ export const ROUTE_EXCLUSIONS: Record<string, string> = {
   "/site/[org]/health/faq": HEALTH_HOST,
   "/site/[org]/health/menu": HEALTH_HOST,
   "/site/[org]/health/pricing": HEALTH_HOST,
+  "/site/[org]/pricing/[size]": "followed from /pricing by e2e/public/smoke.spec.ts, so no seeded key is written down",
   "/site/[org]/reviews": "answers 404 locally: no Google Places reviews are configured (caching rule 3 forbids a live call from a test)",
 };

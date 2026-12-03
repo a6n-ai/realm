@@ -39,7 +39,7 @@ test("public website FAQ: a question can be added and retired", async ({ page })
   await expect(row).toBeVisible({ timeout: 30_000 });
   await row.getByRole("button").first().click();
   await page.getByRole("dialog").getByRole("button", { name: /retire/i }).click();
-  await expect(page.getByText("FAQ retired")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("FAQ retired").first()).toBeVisible({ timeout: 30_000 });
 });
 
 test("owner assignment: the order strategy saves", async ({ page }) => {
@@ -62,7 +62,7 @@ test("scheduled jobs: the list opens a job, and a manual run is recorded", async
   await hydrated(page, "/dashboard/settings/scheduled-jobs", "Scheduled jobs");
   await page.locator('a[href="/dashboard/settings/scheduled-jobs/complete-plans"]').click();
   await expect(page).toHaveURL(/scheduled-jobs\/complete-plans/, { timeout: 30_000 });
-  await expect(page.getByText("Run history")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Run history").first()).toBeVisible({ timeout: 30_000 });
   await page.waitForLoadState("networkidle", { timeout: 3_000 }).catch(() => {});
   await page.getByRole("button", { name: /run now/i }).click();
   await expect(page.getByText("Never recorded")).toHaveCount(0, { timeout: 60_000 });
@@ -73,7 +73,7 @@ test("activity logs: both tabs render their tables", async ({ page }) => {
   await expect(page.getByText("Activity", { exact: true }).first()).toBeVisible();
   await page.getByRole("tab", { name: "Customer logs" }).click();
   await expect(page).toHaveURL(/logs\/customers/, { timeout: 30_000 });
-  await expect(page.getByText("Customer activity")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Customer activity").first()).toBeVisible({ timeout: 30_000 });
 });
 
 test("settings index and public website: their cards lead on", async ({ page }) => {
@@ -110,11 +110,11 @@ test("google analytics: the measurement id saves; reviews page loads", async ({ 
   const id = `G-E2E${`${Date.now()}`.slice(-7)}`;
   await page.getByLabel("Measurement ID").fill(id);
   await page.getByRole("button", { name: /^save/i }).first().click();
-  await expect(page.getByText("Google Analytics saved")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Google Analytics saved").first()).toBeVisible({ timeout: 30_000 });
   await hydrated(page, path, "Google Analytics");
   await expect(page.getByLabel("Measurement ID")).toHaveValue(id);
   await hydrated(page, "/dashboard/settings/google-reviews", "Google Reviews");
-  await expect(page.getByText("Business listing")).toBeVisible();
+  await expect(page.getByText("Business listing").first()).toBeVisible();
 });
 
 test("holiday detail: a declared day opens; an unknown one is not found", async ({ page }) => {
@@ -128,7 +128,7 @@ test("holiday detail: a declared day opens; an unknown one is not found", async 
     returning public_id`.finally(() => sql.end());
   await page.goto(`/dashboard/settings/holidays/${row!.public_id}`);
   await expect(page.getByRole("heading", { level: 1, name: new RegExp(name) })).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText("All placed. Nothing left to do for this holiday.")).toBeVisible();
+  await expect(page.getByText("All placed. Nothing left to do for this holiday.").first()).toBeVisible();
   await page.goto("/dashboard/settings/holidays/hol_nope");
   await expect(page.getByText(/page you asked for is not here|^not found$/i).first()).toBeVisible({ timeout: 30_000 });
 });

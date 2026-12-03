@@ -47,13 +47,14 @@ const build = (patch: Partial<Parameters<typeof buildProducts>[0]> = {}) =>
     ...patch,
   });
 
-const defaults = { brand: "TiffinGrab", googleCategory: "5814", productType: "Veg", link: "https://tiffingrab.ca/pricing", currency: "CAD", shippingMicros: "0" };
+const defaults = { brand: "TiffinGrab", googleCategory: "5814", productType: "Veg", currency: "CAD", shippingMicros: "0" };
 describe("buildProducts", () => {
   it("lists one trial tiffin per TiffinGrab trial size, at the price a customer pays for one", () => {
     expect(build({ images: { veg_trial: "/api/files/merchant/a.jpg" } }).items.slice(0, 1)).toEqual([
       {
         ...defaults,
         offerId: "veg_trial",
+        link: "https://tiffingrab.ca/pricing/veg_trial",
         title: "Trial tiffin: Trial Meal (Veg), 1 meal",
         description: "One trial tiffin: Sabzi, Daal, Rice. 650 to 900 kcal.",
         imageLink: "https://tiffingrab.ca/api/files/merchant/a.jpg",
@@ -66,6 +67,7 @@ describe("buildProducts", () => {
     const expected = {
       ...defaults,
       offerId: "veg_regular",
+      link: "https://tiffingrab.ca/pricing/veg_regular",
       title: "Trial Meal (Veg), 1 tiffin",
       description: "One tiffin: Sabzi, Daal, Rice. 650 to 900 kcal.",
       imageLink: "https://tiffingrab.ca/api/files/public/merchant/r.jpg",

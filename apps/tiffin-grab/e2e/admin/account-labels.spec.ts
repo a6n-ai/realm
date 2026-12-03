@@ -35,7 +35,7 @@ test("account profile: /dashboard/account leads there; a new name saves and reac
   const changed = `Parity ${randomBytes(3).toString("hex")}`;
   await name.fill(changed);
   await page.getByRole("button", { name: "Save profile" }).click();
-  await expect(page.getByText("Profile updated.")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Profile updated.").first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(changed).first()).toBeVisible({ timeout: 30_000 });
   await name.fill(original);
   await page.getByRole("button", { name: "Save profile" }).click();
@@ -52,7 +52,7 @@ test("account contact: a phone saves and is still there after a reload", async (
     const last = String(1000 + (randomBytes(2).readUInt16BE() % 9000));
     await phone.fill(`+1647555${last}`);
     await page.getByRole("button", { name: "Save changes" }).click();
-    await expect(page.getByText("Contact details saved.")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText("Contact details saved.").first()).toBeVisible({ timeout: 30_000 });
     await open(page, "/dashboard/account/contact", "Account");
     await expect(phone).toHaveValue(new RegExp(`647.?555.?${last}`));
   } finally {
@@ -83,7 +83,7 @@ test("account security: a wrong current password is refused, and the PIN hash ne
       await page.keyboard.type("4821");
     }
     await page.getByRole("button", { name: "Update PIN" }).click();
-    await expect(page.getByText("Password is incorrect")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText("Password is incorrect").first()).toBeVisible({ timeout: 30_000 });
     expect(bodies.length).toBeGreaterThan(0);
     expect(bodies.some((b) => b.includes(canary))).toBe(false);
   } finally {

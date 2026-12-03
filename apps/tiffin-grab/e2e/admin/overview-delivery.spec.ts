@@ -11,13 +11,13 @@ test("delivery charges: the base charge saves; /dashboard/delivery leads there",
   await page.getByRole("button", { name: "Edit base charge" }).click();
   // Saved unchanged: a changed charge would move the prices other specs expect.
   await page.getByRole("dialog").getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByText("Base delivery charge updated.")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Base delivery charge updated.").first()).toBeVisible({ timeout: 30_000 });
 });
 
 test("design stats: the demo cards show", async ({ page }) => {
   await page.goto("/dashboard/design/stats");
   await expect(page.getByRole("heading", { level: 1, name: "Stat cards demo" })).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText("Active subscriptions")).toBeVisible();
+  await expect(page.getByText("Active subscriptions").first()).toBeVisible();
 });
 
 test("go: a delivery id or an order id leads to that order's deliveries; an unknown id is not found", async ({ page, browser, baseURL }) => {

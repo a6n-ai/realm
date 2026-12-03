@@ -6,7 +6,7 @@ import { MODE_COOKIE, parseMode, setModeCookie } from "@/lib/mode/cookie";
 import { normalizeReferralCode, parseReferralCode, setReferralCookie } from "@/lib/referrals/cookie";
 import { appUrlOr, corsOrigins, isProduction } from "@/lib/runtime/env";
 import { UTM_COOKIE, serializeUtm, utmCookieOptions, utmFromSearch } from "@/lib/utm";
-import { AREA_PAGE, HEALTH_PAGES, apexOnlyPage, apexServes, appServes, healthServes, skipsOrgResolution } from "./apex";
+import { AREA_PAGE, HEALTH_PAGES, apexOnlyPage, apexServes, appServes, healthServes, skipsOrgResolution, SIZE_PAGE } from "./apex";
 import probePath from "./probe-path.json";
 import { isPublicApi } from "./public-api";
 import publicPages from "./public-pages.json";
@@ -185,7 +185,7 @@ async function route(input: FrontDoorInput, headers: Headers): Promise<Route> {
   if (hostOf(input.headers, url).startsWith("health.") && HEALTH_PAGES.has(pathname)) {
     return rewrite(`/site/${resolvedOrgId ?? "brand"}/health${pathname === "/" ? "" : pathname}`);
   }
-  if (SITE_PAGES.has(pathname) || friendPath) return rewrite(`/site/${resolvedOrgId ?? "brand"}${pathname === "/" ? "" : friendPath ?? pathname}`);
+  if (SITE_PAGES.has(pathname) || friendPath || SIZE_PAGE.test(pathname)) return rewrite(`/site/${resolvedOrgId ?? "brand"}${pathname === "/" ? "" : friendPath ?? pathname}`);
 
   // The public API answers its own CORS (any origin, no credentials) and its own preflight.
   if (onApi && pathname.startsWith("/api/public/")) return next();

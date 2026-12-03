@@ -19,7 +19,7 @@ test("wallet: /dashboard/wallet leads to the ledger, and the tabs move between i
   await expect(page.getByText("Coins earned").first()).toBeVisible();
   await page.getByRole("tab", { name: "Balances" }).or(page.getByRole("link", { name: "Balances" })).filter({ visible: true }).first().click();
   await expect(page).toHaveURL(/\/dashboard\/wallet\/balances/, { timeout: 30_000 });
-  await expect(page.getByText("Coins outstanding")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Coins outstanding").first()).toBeVisible({ timeout: 30_000 });
 });
 
 test("wallet give: a coin given to one customer shows in the history without a reload", async ({ page }) => {
@@ -45,7 +45,7 @@ test("wallet settings: the earn rate saves unchanged", async ({ page }) => {
   await open(page, "/dashboard/wallet/settings");
   await expect(page.getByLabel("Earn rate")).toBeVisible();
   await page.getByRole("button", { name: "Save earn rate" }).click();
-  await expect(page.getByText(/paid orders earn .*% back as coins|Coin earning is off/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/paid orders earn .*% back as coins|Coin earning is off/).first()).toBeVisible({ timeout: 30_000 });
 });
 
 test("wallet referrals: a changed reward reaches the card without a reload, and goes back", async ({ page }) => {

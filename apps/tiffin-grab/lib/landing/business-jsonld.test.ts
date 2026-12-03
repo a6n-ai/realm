@@ -58,6 +58,10 @@ describe("pricingJsonLd", () => {
     });
   });
 
+  it("sends each offer to the page of that size", () => {
+    expect(offer().url).toBe("https://tiffingrab.ca/pricing/item5_regular_veg");
+  });
+
   it("states what delivery costs and how long it takes, for Canada", () => {
     expect(offer().shippingDetails).toEqual({
       "@type": "OfferShippingDetails",
@@ -66,7 +70,7 @@ describe("pricingJsonLd", () => {
       deliveryTime: {
         "@type": "ShippingDeliveryTime",
         handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 0, unitCode: "DAY" },
-        transitTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 1, unitCode: "DAY" },
+        transitTime: { "@type": "QuantitativeValue", minValue: 1, maxValue: 1, unitCode: "DAY" },
       },
     });
   });

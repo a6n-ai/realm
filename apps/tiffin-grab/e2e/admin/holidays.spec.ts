@@ -65,7 +65,7 @@ test("declare a holiday: kitchen closed for staff, closed day with its extra day
     await expect(row).toBeVisible({ timeout: 30_000 });
     await row.getByRole("button", { name: "Remove" }).click();
     await page.getByRole("button", { name: "Remove holiday" }).click();
-    await expect(page.getByText(/Holiday removed\./)).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText(/Holiday removed\./).first()).toBeVisible({ timeout: 20_000 });
     declared = false;
   };
 
@@ -91,7 +91,7 @@ test("declare a holiday: kitchen closed for staff, closed day with its extra day
     declared = true;
 
     // 2. The result says how many deliveries were closed; the holiday is listed.
-    await expect(page.getByText(/Holiday saved\. [1-9]\d* deliver(y|ies) closed, \d+ added back at the end of the plan\./)).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/Holiday saved\. [1-9]\d* deliver(y|ies) closed, \d+ added back at the end of the plan\./).first()).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole("row").filter({ hasText: NAME })).toBeVisible();
 
     // 3. Labels and Dispatch say the kitchen is closed; the customer has no label that day.

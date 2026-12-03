@@ -22,6 +22,8 @@ import { referCardPath } from "@/lib/referrals/share";
 import { findReferrerByCode } from "@/lib/referrals/referrals.service";
 import { loadReferralOffer } from "@/lib/referrals/offer";
 import { ReferralGift } from "@/components/wizard/referral-gift";
+import { ModeNotOpen } from "@/components/wizard/mode-not-open";
+import { healthOrigin } from "@/lib/routing/apex";
 
 const TITLE = `Build your tiffin plan | ${BRAND_NAME}`;
 const DESCRIPTION = "Pick your diet, meal size, add-ons, delivery days and weeks, and see the total before you pay.";
@@ -65,6 +67,12 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
   const mode = parseMode(params.mode) ?? parseMode(jar.get(MODE_COOKIE)?.value);
   const [coupons, inputs, reviews] = await Promise.all([couponsService.listAvailable(), resolveRequestOrg().then(loadBuilderInputs), summaryOrNull(siteForPlanType(mode))]);
   const { catalog, client, today, holidayDates, popular, trial } = inputs;
+  // A mode with nothing to sell (Health before its plans have priced sizes) must say so, not quietly
+  // fall back to every plan: the wizard's filter shows the whole catalog when the mode matches none.
+  if (mode) {
+    const modePlans = new Set(client.plans.filter((p) => p.planType === mode).map((p) => p.key));
+    if (!client.mealSizes.some((m) => modePlans.has(m.planKey))) return <ModeNotOpen menuHref={`${healthOrigin()}/menu`} />;
+  }
   const trust = { rating: reviews?.rating ?? 0, reviews: reviews?.total ?? 0, freeDelivery: deliveryIsFree(catalog) };
   const quoted = selectionsFromQuote(client, params);
   const initial = withFirstStart(client, quoted ?? initialSelections, today, null, holidayDates);

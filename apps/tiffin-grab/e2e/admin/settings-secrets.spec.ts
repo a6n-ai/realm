@@ -90,8 +90,8 @@ test("google: an uploaded key file is saved", async ({ page }) => {
   const file = { type: "service_account", project_id: "e2e-project-1", client_email: "e2e@e2e-project-1.iam.gserviceaccount.com", private_key: privateKey };
   await open(page, `${S}/google`, "Google");
   await page.locator("#google-key").setInputFiles({ name: "key.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(file)) });
-  await expect(page.getByText("Google key saved")).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText("e2e-project-1", { exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Google key saved").first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("e2e-project-1", { exact: true }).first()).toBeVisible({ timeout: 30_000 });
 });
 
 test("meta pixel and google analytics: secrets are saved", async ({ page }) => {
@@ -107,12 +107,12 @@ test("meta pixel and google analytics: secrets are saved", async ({ page }) => {
   await page.getByLabel("Page access token").fill(planted.metaPage);
   await page.getByLabel("App secret").fill(planted.metaApp);
   await page.getByRole("button", { name: /^save/i }).first().click();
-  await expect(page.getByText("Meta Pixel saved")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Meta Pixel saved").first()).toBeVisible({ timeout: 30_000 });
   await open(page, `${S}/google-analytics`, "Google Analytics");
   await page.getByLabel("Measurement ID").fill("G-E2ESECRET1");
   await page.getByLabel("Measurement Protocol API secret").fill(planted.gaSecret);
   await page.getByRole("button", { name: /^save/i }).first().click();
-  await expect(page.getByText("Google Analytics saved")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Google Analytics saved").first()).toBeVisible({ timeout: 30_000 });
 });
 
 test("no settings page sends a stored secret to the browser", async ({ page, baseURL }, testInfo) => {
@@ -198,17 +198,17 @@ test("payments: an unknown method is not found, tax by province saves, add lists
   await page.getByRole("button", { name: "Edit Ontario" }).filter({ visible: true }).first().click();
   // Saved unchanged: a changed rate would move the prices other specs expect.
   await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Ontario tax saved")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Ontario tax saved").first()).toBeVisible({ timeout: 30_000 });
   await open(page, `${S}/payments/add`, "Payment");
   await expect(page.getByRole("heading", { name: "Add a payment method" })).toBeVisible();
 });
 
 test("email tracking and clover: the tabs lead to each section", async ({ page }) => {
   await open(page, `${S}/email-tracking`, "Email tracking");
-  await expect(page.getByText("How email tracking works")).toBeVisible();
+  await expect(page.getByText("How email tracking works").first()).toBeVisible();
   await page.getByRole("tab", { name: "Tracked emails" }).click();
   await expect(page).toHaveURL(/email-tracking\/tracked$/, { timeout: 30_000 });
-  await expect(page.getByText(/Turn on the emails that should also record/)).toBeVisible();
+  await expect(page.getByText(/Turn on the emails that should also record/).first()).toBeVisible();
   await page.getByRole("tab", { name: "Advanced" }).click();
   await expect(page).toHaveURL(/email-tracking\/advanced$/, { timeout: 30_000 });
   await open(page, `${S}/clover`, "Clover");
