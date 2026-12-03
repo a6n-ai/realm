@@ -17,11 +17,20 @@ type Statement = {
  * Arguments travel as an array. A FormData cannot sit inside one, so a call that has a FormData sends that FormData,
  * with the other arguments as JSON beside its entries.
  */
+/** "use server" anywhere in the directive prologue, as Next reads it (after "use strict", say). */
+function hasDirective(body: Statement[]): boolean {
+  for (const node of body) {
+    if (node.type !== "ExpressionStatement" || node.directive === undefined) return false;
+    if (node.directive === "use server") return true;
+  }
+  return false;
+}
+
 export function bridgeActionModule(code: string, id: string): string | null {
   const { program, errors } = parseSync(/\.[cm]?[jt]sx?$/.test(id) ? id : `${id}.ts`, code);
   if (errors.length) throw new Error(`${id}: ${errors[0]!.message}`);
   const body = program.body as unknown as Statement[];
-  if (body[0]?.type !== "ExpressionStatement" || body[0].directive !== "use server") return null;
+  if (!hasDirective(body)) return null;
 
   const names: string[] = [];
   for (const node of body) {
@@ -62,10 +71,14 @@ export function serverActions(): Plugin {
       return null;
     },
     transform(code, id) {
-      const [path, query = ""] = id.split("?");
-      if (!/\.tsx?$/.test(path!) || path!.includes("/node_modules/") || new URLSearchParams(query).has("impl")) return null;
-      if (!code.includes("use server")) return null;
-      const out = bridgeActionModule(code, path!);
+      const [path = "", query = ""] = id.split("?");
+      if (!/\.[cm]?[jt]sx?$/.test(path) || new URLSearchParams(query).has("impl") || !code.includes("use server")) return null;
+      // Left alone, such a module would ship its server code to the browser: bridge it or fail the build.
+      if (!/\.tsx?$/.test(path) || path.includes("/node_modules/")) {
+        if (hasDirective(parseSync(path, code).program.body as unknown as Statement[])) throw new Error(`${path}: cannot bridge this "use server" module (only the app's .ts and .tsx files)`);
+        return null;
+      }
+      const out = bridgeActionModule(code, path);
       return out === null ? null : { code: out, map: null };
     },
   };

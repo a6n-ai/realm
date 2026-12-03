@@ -40,3 +40,21 @@ describe("a write in a bridged action refreshes the page", () => {
     expect((g.__tgRouter as { invalidate: ReturnType<typeof vi.fn> }).invalidate).toHaveBeenCalledOnce();
   });
 });
+
+describe("a redirect thrown by a bridged action", () => {
+  it("is followed, after the page data is refreshed, as Next does", async () => {
+    const { redirect } = await import("@tanstack/react-router");
+    const order: string[] = [];
+    g.__tgRouter = {
+      invalidate: vi.fn(async () => void order.push("invalidate")),
+      resolveRedirect: (e: { options: object }) => e,
+      navigate: vi.fn(async (o: { to: string }) => void order.push(`navigate ${o.to}`)),
+    };
+    await settle(Promise.reject(redirect({ to: "/me/support/tkt_1" as never })));
+    expect(order).toEqual(["invalidate", "navigate /me/support/tkt_1"]);
+  });
+  it("leaves other errors to the caller", async () => {
+    g.__tgRouter = { invalidate: vi.fn(), resolveRedirect: vi.fn(), navigate: vi.fn() };
+    await expect(settle(Promise.reject(new Error("boom")))).rejects.toThrow("boom");
+  });
+});

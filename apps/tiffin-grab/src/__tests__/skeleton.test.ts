@@ -35,7 +35,7 @@ describe("TanStack skeleton config", () => {
     const { scripts } = JSON.parse(readFileSync("package.json", "utf8"));
     expect(scripts["start:dev"]).toContain("vite dev");
     // The build leaves no .wrangler/deploy/config.json behind, so a bare wrangler command keeps meaning the Next Worker.
-    expect(scripts["start:build"]).toBe("vite build && rm -f .wrangler/deploy/config.json");
+    expect(scripts["start:build"]).toBe("vite build && node scripts/check-client-bundle.mjs dist/client && rm -f .wrangler/deploy/config.json");
     expect(scripts["start:preview"]).toContain("wrangler dev -c dist/server/wrangler.json");
   });
 });

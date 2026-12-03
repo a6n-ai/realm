@@ -4,6 +4,16 @@
  * verifies the action still makes it); a public action says why that is safe.
  */
 export const SELF_CHECKED_ACTIONS: Record<string, { via: string; why: string }> = {
+  "lib/account/actions.ts#updateMyContact": { via: "requireCustomer", why: "acts only on the id of the signed-in customer; takes no record id" },
+  "lib/account/actions.ts#updateMyPreferences": { via: "requireCustomer", why: "acts only on the id of the signed-in customer; takes no record id" },
+  "lib/account/actions.ts#updateMyProfile": { via: "requireCustomer", why: "acts only on the id of the signed-in customer; takes no record id" },
+  "lib/account/actions.ts#setMyPin": { via: "requireCustomer", why: "acts only on the id of the signed-in customer; takes no record id; needs their password" },
+  "lib/account/actions.ts#removeMyPin": { via: "requireCustomer", why: "acts only on the id of the signed-in customer; takes no record id; needs their password" },
+  "lib/account/actions.ts#deleteMyAccount": { via: "requireAccountUser", why: "acts only on the id of the signed-in customer; takes no record id; needs their password" },
+  "lib/account/avatar-actions.ts#updateMyAvatar": { via: "requireCustomer", why: "acts only on the id of the signed-in customer; takes no record id" },
+  "lib/account/avatar-actions.ts#removeMyAvatar": { via: "requireCustomer", why: "acts only on the id of the signed-in customer; takes no record id" },
+  "lib/payments/pay-actions.ts#submitCardPayment": { via: "payByCard", why: "charges only a payment of the signed-in customer (userPublicId is checked)" },
+  "lib/payments/pay-actions.ts#abandonCard": { via: "abandonCardAttempt", why: "loads the attempt only for the signed-in customer" },
   "app/(auth)/accept-invitation/actions.ts#acceptInvitationAction": { via: "signInEmailOTP", why: "the emailed one-time code is the credential" },
   "app/(auth)/login/actions.ts#verifyPinAction": { via: "getSession", why: "needs the locked session's user" },
   "app/(auth)/set-password/actions.ts#setInitialPassword": { via: "getSession", why: "sets the signed-in user's own password" },

@@ -63,7 +63,7 @@ function argsFor(a: Action): unknown[] {
     return [form];
   }
   return a.params.map((p) => {
-    if (p.includes("FormData")) return new FormData();
+    if (p.includes("FormData")) return filledForm();
     if (/ticketId/i.test(p)) return ids.ticket;
     if (/delivery(Public)?Id/i.test(p)) return ids.delivery;
     if (/payment(Public)?Id/i.test(p)) return ids.payment;
@@ -72,11 +72,19 @@ function argsFor(a: Action): unknown[] {
   });
 }
 const ticketPair = { category: "", subcategory: "" };
+const image = readFileSync("e2e/fixtures/payment-proof.png");
+/** A filled form: an action that stores before it checks leaves files behind. */
+function filledForm() {
+  const form = new FormData();
+  for (const [k, v] of Object.entries({ body: "x", reference: "x", subject: "x" })) form.set(k, v);
+  for (const k of ["attachment", "attachment_thumb", "proof", "proof_thumb", "file", "thumb"]) form.set(k, new File([image], `${k}.png`, { type: "image/png" }));
+  return form;
+}
 
 type Fn = { type: string; start: number; end: number; id?: { name: string } | null; params: { start: number; end: number }[]; body: { start: number; end: number } };
 type Node = { directive?: string; declaration?: Fn | null };
 
-const actions = execFileSync("git", ["ls-files", "app", "lib"], { encoding: "utf8" })
+const actions = execFileSync("git", ["ls-files"], { encoding: "utf8" })
   .split("\n")
   .filter((f) => /\.tsx?$/.test(f) && !/__tests__|\.test\./.test(f))
   .flatMap((file) => {
@@ -121,10 +129,36 @@ async function ran(list: Action[]) {
   return through;
 }
 
+// Another customer, to aim at the first one's records.
+const other = { email: "permissions-other@example.com", password: "Customer123!", name: "Other Customer" };
+let ownerId = 0n;
+
+/** Everything of the first customer that no stranger may change, and every stored file under their ticket or payment. */
+async function victimState() {
+  const { db } = await import("@/db/client");
+  const { sql } = await import("drizzle-orm");
+  const rows = await db.execute(sql`select
+    (select json_agg(o order by o.id)::text from orders o where o.user_id = ${ownerId}) as orders,
+    (select json_agg(d order by d.id)::text from deliveries d where d.order_id in (select id from orders where user_id = ${ownerId})) as deliveries,
+    (select json_agg(p order by p.id)::text from payments p where p.order_id in (select id from orders where user_id = ${ownerId})) as payments,
+    (select json_agg(t order by t.id)::text from tickets t where t.raised_by = ${ownerId}) as tickets,
+    (select count(*)::text from ticket_messages m where m.ticket_id in (select id from tickets where raised_by = ${ownerId})) as messages,
+    (select (row_to_json(u)::jsonb - 'updated_at')::text from users u where u.id = ${ownerId}) as profile,
+    (select json_agg(a order by a.id)::text from customer_addresses a where a.user_id = ${ownerId}) as addresses,
+    (select count(*)::text from files_file_system f where f.path like ${`%${ids.ticket}%`} or f.path like ${`%${ids.payment}%`}) as files`);
+  return (rows as unknown as Record<string, string | null>[])[0]!;
+}
+
+async function storedFiles() {
+  const { db } = await import("@/db/client");
+  const { sql } = await import("drizzle-orm");
+  return ((await db.execute(sql`select count(*)::text as n from files_file_system`)) as unknown as { n: string }[])[0]!.n;
+}
+
 const customer = { email: process.env.E2E_CUSTOMER_EMAIL ?? "customer@tiffingrab.ca", password: process.env.E2E_CUSTOMER_PASSWORD ?? "Customer123!" };
-async function signInCustomer() {
+async function signInCustomer(who: { email: string; password: string } = customer) {
   const { auth } = await import("@/lib/auth");
-  const res = await auth.api.signInEmail({ body: customer, headers: new Headers({ host: "localhost:3000" }), asResponse: true });
+  const res = await auth.api.signInEmail({ body: { email: who.email, password: who.password }, headers: new Headers({ host: "localhost:3000" }), asResponse: true });
   session.cookie = res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
 }
 
@@ -148,6 +182,14 @@ describe("server actions refuse callers they are not for", () => {
     }
     const order = (await mine())!;
     ids.order = order.publicId;
+    ownerId = (await db.select({ id: users.id }).from(users).where(eq(users.email, customer.email)).limit(1))[0]!.id;
+    if (!(await db.select({ id: users.id }).from(users).where(eq(users.email, other.email)).limit(1))[0]) {
+      const { auth } = await import("@/lib/auth");
+      const context = await auth.$context;
+      const create = context.internalAdapter.createUser as unknown as (data: Record<string, unknown>) => Promise<{ id: string }>;
+      const created = await create.call(context.internalAdapter, { email: other.email, name: other.name, emailVerified: true, role: "user", status: "active", passwordSet: true });
+      await context.internalAdapter.linkAccount({ userId: created.id, providerId: "credential", accountId: created.id, password: await context.password.hash(other.password) });
+    }
     ids.delivery = (await db.select({ publicId: deliveries.publicId }).from(deliveries).where(eq(deliveries.orderId, order.id)).limit(1))[0]!.publicId;
     ids.payment = (await db.select({ publicId: payments.publicId }).from(payments).where(eq(payments.orderId, order.id)).limit(1))[0]?.publicId ?? "";
     const taxonomy = await import("@/lib/support/ticket-taxonomy");
@@ -163,13 +205,35 @@ describe("server actions refuse callers they are not for", () => {
     for (const [name, id] of Object.entries(ids)) expect(id, name).not.toBe("");
   });
 
-  it("no session: every action that is not public refuses", async () => {
+  it("no session: every action that is not public refuses, and stores or changes nothing", async () => {
     session.cookie = "";
+    const before = [await victimState(), await storedFiles()];
     expect(await ran(actions.filter((a) => !(a.key in PUBLIC_ACTIONS)))).toEqual([]);
+    expect([await victimState(), await storedFiles()]).toEqual(before);
   }, 300_000);
 
+  // The likeliest hole: signed in, but aiming at someone else's records. Their own records may change; the victim's may not.
+  it("another signed-in customer cannot change or read the first customer's records", async () => {
+    await signInCustomer(other);
+    const { getSession } = await import("@/lib/auth/session");
+    expect((await getSession())?.user.email).toBe(other.email);
+    const touched: string[] = [];
+    for (const a of actions.filter((x) => !(x.key in PUBLIC_ACTIONS))) {
+      const before = await victimState();
+      const got = await outcome(a);
+      const after = await victimState();
+      const changed = Object.keys(before).filter((k) => before[k] !== after[k]);
+      if (changed.length) touched.push(`${a.key}: changed ${changed.join(", ")}`);
+      if (JSON.stringify(got.value ?? "", (_k, v) => (typeof v === "bigint" ? String(v) : v)).includes(customer.email)) touched.push(`${a.key}: answered with the other customer's email`);
+      // Some actions end the session (sign-in checks, account deletion of the caller): sign back in.
+      if (!(await getSession())?.user) await signInCustomer(other);
+    }
+    session.cookie = "";
+    expect(touched).toEqual([]);
+  }, 600_000);
+
   describe("a signed-in customer", () => {
-    beforeAll(signInCustomer);
+    beforeAll(() => signInCustomer());
 
     it("is really signed in", async () => {
       const { getSession } = await import("@/lib/auth/session");

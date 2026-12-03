@@ -5,12 +5,14 @@ import { describe, expect, it } from "vitest";
 import { PUBLIC_ACTIONS, SELF_CHECKED_ACTIONS } from "../../lib/actions/action-access";
 
 // The repo's own guards: an action calling one of these has made its permission decision.
-const GUARDS = ["staffAction", "orderAction", "requirePermission", "requirePagePermission", "requirePermissionIn", "requireCustomer", "requireAccountUser", "assertCanManageOrder", "assertCanManageDelivery"];
+// requireCustomer and requireAccountUser only prove someone is signed in, so an action that relies on them is listed with why
+// it can only reach the caller's own records.
+const GUARDS = ["staffAction", "orderAction", "requirePermission", "requirePagePermission", "requirePermissionIn", "assertCanManageOrder", "assertCanManageDelivery"];
 
 type Node = { type: string; start: number; end: number; directive?: string; declaration?: { type: string; id?: { name: string } | null; body?: { start: number; end: number } } | null };
 
 function actions() {
-  const files = execFileSync("git", ["ls-files", "app", "lib"], { encoding: "utf8" }).split("\n").filter((f) => /\.tsx?$/.test(f) && !/__tests__|\.test\./.test(f));
+  const files = execFileSync("git", ["ls-files"], { encoding: "utf8" }).split("\n").filter((f) => /\.tsx?$/.test(f) && !/__tests__|\.test\./.test(f));
   return files.flatMap((file) => {
     const code = readFileSync(file, "utf8");
     if (!code.includes("use server")) return [];

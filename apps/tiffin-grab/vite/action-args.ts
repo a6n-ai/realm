@@ -1,3 +1,5 @@
+import { isRedirect } from "@tanstack/react-router";
+
 /** The wire format of a bridged action call (see server-actions.ts). Runs in the browser and in the Worker. */
 const ARGS = "__action_args";
 const FORM_SLOT = "__action_form";
@@ -33,9 +35,24 @@ export async function track<T>(fn: () => Promise<T>): Promise<Envelope<T>> {
   return tracker ? tracker(fn) : { value: await fn(), revalidated: false };
 }
 
-/** Browser: reloads the route's data when the action revalidated, then hands the caller the action's result. */
+type PageRouter = { invalidate(): Promise<unknown>; resolveRedirect(e: unknown): { options: unknown }; navigate(options: unknown): Promise<unknown> };
+const pageRouter = () => (globalThis as { __tgRouter?: PageRouter }).__tgRouter;
+
+/**
+ * Browser: does for a bridged action what Next did for a server action. A revalidating call reloads the route's data
+ * before the caller gets the result; a redirect() thrown by the action reloads and goes there.
+ */
 export async function settle<T>(call: Promise<Envelope<T>>): Promise<T> {
-  const { value, revalidated } = await call;
-  if (revalidated) await (globalThis as { __tgRouter?: { invalidate(): Promise<unknown> } }).__tgRouter?.invalidate();
-  return value;
+  let answer: Envelope<T>;
+  try {
+    answer = await call;
+  } catch (error) {
+    const router = pageRouter();
+    if (!router || !isRedirect(error)) throw error;
+    await router.invalidate();
+    await router.navigate(router.resolveRedirect(error).options);
+    return undefined as T;
+  }
+  if (answer.revalidated) await pageRouter()?.invalidate();
+  return answer.value;
 }

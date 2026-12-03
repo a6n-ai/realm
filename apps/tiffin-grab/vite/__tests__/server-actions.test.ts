@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { bridgeActionModule } from "../server-actions";
+import { bridgeActionModule, serverActions } from "../server-actions";
 
 const bridge = (path: string) => bridgeActionModule(readFileSync(path, "utf8"), resolve(path));
 const SPIKE = {
@@ -34,6 +34,16 @@ describe("bridgeActionModule", () => {
     expect(bridgeActionModule('// says "use server" in a comment\nexport const a = 1;', "/x.ts")).toBeNull();
   });
 
+  it("finds the directive anywhere in the prologue, as Next does", () => {
+    expect(bridgeActionModule('"use strict";\n"use server";\nexport async function a() {}', "/x.ts")).toContain("export function a(");
+  });
+
+  it.each(["/app/x.js", "/app/x.mts", "/repo/node_modules/@foundry/x/actions.ts"])('fails the build for a "use server" module it cannot bridge (%s), rather than shipping it', (id) => {
+    const transform = serverActions().transform as (this: unknown, code: string, id: string) => unknown;
+    expect(() => transform.call({}, '"use server";\nexport async function a() {}', id)).toThrow(/use server/);
+    expect(transform.call({}, '// mentions "use server"\nexport const a = 1;', id)).toBeNull();
+  });
+
   it("reads the directive below a leading comment", () => {
     expect(bridgeActionModule('/** doc */\n"use server";\nexport async function a() {}', "/x.ts")).toContain("export function a(");
   });
@@ -54,7 +64,7 @@ describe("bridgeActionModule", () => {
   });
 
   it('bridges every "use server" module in app and lib', () => {
-    const files = execFileSync("git", ["ls-files", "app", "lib"], { encoding: "utf8" })
+    const files = execFileSync("git", ["ls-files"], { encoding: "utf8" })
       .split("\n")
       .filter((f) => /\.tsx?$/.test(f) && !/__tests__|\.test\./.test(f));
     const failures: string[] = [];
