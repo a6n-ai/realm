@@ -42,16 +42,14 @@ test("moving a trip shows on the new date and not the old", async ({ page }) => 
 
   // Old date: source trip is Moved (not a normal Upcoming eating day)
   await page.goto(`/me?week=${fromDate}&trip=${fromDate}`);
-  const oldTrip = page.getByTestId("delivery-block");
-  // A slow page can hold the old and the new block at once for a moment; wait for the one.
-  await expect(oldTrip).toHaveCount(1, { timeout: 20_000 });
+  // While a slow page streams in, a hidden copy of the block can sit beside the visible one: read the visible one.
+  const oldTrip = page.getByTestId("delivery-block").filter({ visible: true });
   await expect(oldTrip).toContainText(new RegExp(esc(shortDay(fromDate)).replace(/ /g, "\\s*"), "i"), { timeout: 20_000 });
   await expect(oldTrip).toContainText(/Moved/i);
 
   // New date: the make-up arrives there
   await page.goto(`/me?week=${monday(toDate)}&trip=${toDate}`);
-  const newTrip = page.getByTestId("delivery-block");
-  await expect(newTrip).toHaveCount(1, { timeout: 20_000 });
+  const newTrip = page.getByTestId("delivery-block").filter({ visible: true });
   await expect(newTrip).toContainText(new RegExp(esc(shortDay(toDate)).replace(/ /g, "\\s*"), "i"), { timeout: 20_000 });
   await expect(newTrip.getByRole("img", { name: "Scheduled delivery" })).toBeVisible();
 

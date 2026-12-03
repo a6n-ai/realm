@@ -24,9 +24,8 @@ function labelDate(label: string, monday: string): string | null {
 /** Dates of the days in one week of the customer's strip whose label matches `pattern`. */
 async function stripDates(page: Page, monday: string, pattern: RegExp): Promise<string[]> {
   await page.goto(`/me?week=${monday}`);
-  const strip = page.getByTestId("week-timeline");
-  // A slow page can hold the old and the new timeline at once for a moment; wait for the one.
-  await expect(strip).toHaveCount(1, { timeout: 45_000 });
+  // While a slow page streams in, a hidden copy of the timeline can sit beside the visible one: read the visible one.
+  const strip = page.getByTestId("week-timeline").filter({ visible: true });
   await expect(strip).toBeVisible({ timeout: 45_000 });
   const labels = await strip.locator("button[aria-pressed]").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label") ?? ""));
   return labels.filter((l) => pattern.test(l)).flatMap((l) => labelDate(l, monday) ?? []);
@@ -104,10 +103,9 @@ test("declare a holiday: kitchen closed for staff, closed day with its extra day
 
     // 4. The customer: Holiday as visible text, where the tiffin went, nothing to change.
     await customer.goto(`/me?week=${monday}&trip=${date}`);
-    const strip = customer.getByTestId("week-timeline");
+    const strip = customer.getByTestId("week-timeline").filter({ visible: true });
     await expect(strip.getByRole("button", { name: new RegExp(`${longDate(date)}, eating, Holiday: ${NAME}`) })).toBeVisible({ timeout: 45_000 });
-    const block = customer.getByTestId("delivery-block");
-    await expect(block).toHaveCount(1, { timeout: 45_000 });
+    const block = customer.getByTestId("delivery-block").filter({ visible: true });
     await expect(block).toContainText("Holiday");
     await expect(block.getByText(`Holiday: ${NAME}`)).toBeVisible();
     await expect(block.getByText(/^Added at the end of the plan: /)).toBeVisible();
@@ -142,7 +140,7 @@ test("declare a holiday: kitchen closed for staff, closed day with its extra day
     await renameDialog.getByRole("button", { name: "Save" }).click();
     await expect(page.getByText("Holiday renamed")).toBeVisible({ timeout: 20_000 });
     await customer.goto(`/me?week=${monday}&trip=${date}`);
-    await expect(customer.getByTestId("delivery-block").getByText(`Holiday: ${RENAMED}`)).toBeVisible({ timeout: 45_000 });
+    await expect(customer.getByTestId("delivery-block").filter({ visible: true }).getByText(`Holiday: ${RENAMED}`)).toBeVisible({ timeout: 45_000 });
 
     // 6. Remove: the day is ordinary again and the extra day is gone.
     await remove();
