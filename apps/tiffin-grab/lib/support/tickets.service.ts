@@ -211,7 +211,8 @@ class TicketsService extends SessionUpdatableService<typeof tickets> {
     await db.update(ticketMessages).set({ attachments }).where(eq(ticketMessages.id, opening.id));
   }
 
-  async reply(publicId: string, body: string, attachments: Attachment[] = []): Promise<void> {
+  /** Refuses unless the caller may add to this ticket's thread. Call it before storing anything for a reply. */
+  async assertCanReply(publicId: string): Promise<{ ticket: typeof tickets.$inferSelect; actor: Actor }> {
     const ticket = await this.read(publicId);
     const actor = await this.assertAccess(ticket);
     if (actor.isStaff && !(await can({ ticket: ["write"] }))) throw new ForbiddenError();
@@ -221,6 +222,11 @@ class TicketsService extends SessionUpdatableService<typeof tickets> {
     if (ticket.status === "resolved" || ticket.status === "closed") {
       throw new ForbiddenError("This ticket is closed. Ask staff to reopen it to continue.");
     }
+    return { ticket, actor };
+  }
+
+  async reply(publicId: string, body: string, attachments: Attachment[] = []): Promise<void> {
+    const { ticket, actor } = await this.assertCanReply(publicId);
 
     const trimmed = (body ?? "").trim();
     if (!trimmed && attachments.length === 0) throw new ValidationError("Message is required");
