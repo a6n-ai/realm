@@ -14,19 +14,36 @@ import { Route as DashboardRouteRouteImport } from './routes/dashboard/route'
 import { Route as DashboardSettingsRouteRouteImport } from './routes/dashboard/settings/route'
 import { Route as DashboardNotificationsAnalyticsRouteImport } from './routes/dashboard/notifications/analytics'
 import { Route as DashboardSettingsIndexRouteImport } from './routes/dashboard/settings/index'
+import { Route as DashboardSettingsCloverRouteImport } from './routes/dashboard/settings/clover'
 import { Route as DashboardSettingsCostingRouteImport } from './routes/dashboard/settings/costing'
+import { Route as DashboardSettingsEmailTrackingRouteRouteImport } from './routes/dashboard/settings/email-tracking/route'
 import { Route as DashboardSettingsGeneralRouteImport } from './routes/dashboard/settings/general'
+import { Route as DashboardSettingsGoogleRouteImport } from './routes/dashboard/settings/google'
 import { Route as DashboardSettingsGoogleAnalyticsRouteImport } from './routes/dashboard/settings/google-analytics'
 import { Route as DashboardSettingsGoogleReviewsRouteImport } from './routes/dashboard/settings/google-reviews'
+import { Route as DashboardSettingsIntegrationsRouteRouteImport } from './routes/dashboard/settings/integrations/route'
 import { Route as DashboardSettingsLeadSourcesRouteImport } from './routes/dashboard/settings/lead-sources'
 import { Route as DashboardSettingsLogsRouteRouteImport } from './routes/dashboard/settings/logs/route'
 import { Route as DashboardSettingsMealTypesRouteImport } from './routes/dashboard/settings/meal-types'
+import { Route as DashboardSettingsMetaPixelRouteImport } from './routes/dashboard/settings/meta-pixel'
 import { Route as DashboardSettingsOptimorouteRouteImport } from './routes/dashboard/settings/optimoroute'
 import { Route as DashboardSettingsOwnerAssignmentRouteImport } from './routes/dashboard/settings/owner-assignment'
+import { Route as DashboardSettingsPaymentsRouteRouteImport } from './routes/dashboard/settings/payments/route'
+import { Route as DashboardSettingsEmailTrackingIndexRouteImport } from './routes/dashboard/settings/email-tracking/index'
+import { Route as DashboardSettingsEmailTrackingAdvancedRouteImport } from './routes/dashboard/settings/email-tracking/advanced'
+import { Route as DashboardSettingsEmailTrackingTrackedRouteImport } from './routes/dashboard/settings/email-tracking/tracked'
 import { Route as DashboardSettingsHolidaysIndexRouteImport } from './routes/dashboard/settings/holidays/index'
 import { Route as DashboardSettingsHolidaysIdRouteImport } from './routes/dashboard/settings/holidays/$id'
+import { Route as DashboardSettingsIntegrationsIndexRouteImport } from './routes/dashboard/settings/integrations/index'
+import { Route as DashboardSettingsIntegrationsPaymentsRouteImport } from './routes/dashboard/settings/integrations/payments'
+import { Route as DashboardSettingsIntegrationsPluginsRouteImport } from './routes/dashboard/settings/integrations/plugins'
 import { Route as DashboardSettingsLogsIndexRouteImport } from './routes/dashboard/settings/logs/index'
 import { Route as DashboardSettingsLogsCustomersRouteImport } from './routes/dashboard/settings/logs/customers'
+import { Route as DashboardSettingsPaymentsIndexRouteImport } from './routes/dashboard/settings/payments/index'
+import { Route as DashboardSettingsPaymentsMethodIdRouteImport } from './routes/dashboard/settings/payments/$methodId'
+import { Route as DashboardSettingsPaymentsAddRouteImport } from './routes/dashboard/settings/payments/add'
+import { Route as DashboardSettingsPaymentsCheckoutRulesRouteImport } from './routes/dashboard/settings/payments/checkout-rules'
+import { Route as DashboardSettingsPaymentsStripeRouteImport } from './routes/dashboard/settings/payments/stripe'
 import { Route as DashboardSettingsPromotionsIndexRouteImport } from './routes/dashboard/settings/promotions/index'
 import { Route as DashboardSettingsPromotionsIdRouteImport } from './routes/dashboard/settings/promotions/$id'
 import { Route as DashboardSettingsPublicWebsiteIndexRouteImport } from './routes/dashboard/settings/public-website/index'
@@ -60,10 +77,21 @@ const DashboardSettingsIndexRoute = DashboardSettingsIndexRouteImport.update({
   path: '/',
   getParentRoute: () => DashboardSettingsRouteRoute,
 } as any)
+const DashboardSettingsCloverRoute = DashboardSettingsCloverRouteImport.update({
+  id: '/clover',
+  path: '/clover',
+  getParentRoute: () => DashboardSettingsRouteRoute,
+} as any)
 const DashboardSettingsCostingRoute =
   DashboardSettingsCostingRouteImport.update({
     id: '/costing',
     path: '/costing',
+    getParentRoute: () => DashboardSettingsRouteRoute,
+  } as any)
+const DashboardSettingsEmailTrackingRouteRoute =
+  DashboardSettingsEmailTrackingRouteRouteImport.update({
+    id: '/email-tracking',
+    path: '/email-tracking',
     getParentRoute: () => DashboardSettingsRouteRoute,
   } as any)
 const DashboardSettingsGeneralRoute =
@@ -72,6 +100,11 @@ const DashboardSettingsGeneralRoute =
     path: '/general',
     getParentRoute: () => DashboardSettingsRouteRoute,
   } as any)
+const DashboardSettingsGoogleRoute = DashboardSettingsGoogleRouteImport.update({
+  id: '/google',
+  path: '/google',
+  getParentRoute: () => DashboardSettingsRouteRoute,
+} as any)
 const DashboardSettingsGoogleAnalyticsRoute =
   DashboardSettingsGoogleAnalyticsRouteImport.update({
     id: '/google-analytics',
@@ -82,6 +115,12 @@ const DashboardSettingsGoogleReviewsRoute =
   DashboardSettingsGoogleReviewsRouteImport.update({
     id: '/google-reviews',
     path: '/google-reviews',
+    getParentRoute: () => DashboardSettingsRouteRoute,
+  } as any)
+const DashboardSettingsIntegrationsRouteRoute =
+  DashboardSettingsIntegrationsRouteRouteImport.update({
+    id: '/integrations',
+    path: '/integrations',
     getParentRoute: () => DashboardSettingsRouteRoute,
   } as any)
 const DashboardSettingsLeadSourcesRoute =
@@ -102,6 +141,12 @@ const DashboardSettingsMealTypesRoute =
     path: '/meal-types',
     getParentRoute: () => DashboardSettingsRouteRoute,
   } as any)
+const DashboardSettingsMetaPixelRoute =
+  DashboardSettingsMetaPixelRouteImport.update({
+    id: '/meta-pixel',
+    path: '/meta-pixel',
+    getParentRoute: () => DashboardSettingsRouteRoute,
+  } as any)
 const DashboardSettingsOptimorouteRoute =
   DashboardSettingsOptimorouteRouteImport.update({
     id: '/optimoroute',
@@ -113,6 +158,30 @@ const DashboardSettingsOwnerAssignmentRoute =
     id: '/owner-assignment',
     path: '/owner-assignment',
     getParentRoute: () => DashboardSettingsRouteRoute,
+  } as any)
+const DashboardSettingsPaymentsRouteRoute =
+  DashboardSettingsPaymentsRouteRouteImport.update({
+    id: '/payments',
+    path: '/payments',
+    getParentRoute: () => DashboardSettingsRouteRoute,
+  } as any)
+const DashboardSettingsEmailTrackingIndexRoute =
+  DashboardSettingsEmailTrackingIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => DashboardSettingsEmailTrackingRouteRoute,
+  } as any)
+const DashboardSettingsEmailTrackingAdvancedRoute =
+  DashboardSettingsEmailTrackingAdvancedRouteImport.update({
+    id: '/advanced',
+    path: '/advanced',
+    getParentRoute: () => DashboardSettingsEmailTrackingRouteRoute,
+  } as any)
+const DashboardSettingsEmailTrackingTrackedRoute =
+  DashboardSettingsEmailTrackingTrackedRouteImport.update({
+    id: '/tracked',
+    path: '/tracked',
+    getParentRoute: () => DashboardSettingsEmailTrackingRouteRoute,
   } as any)
 const DashboardSettingsHolidaysIndexRoute =
   DashboardSettingsHolidaysIndexRouteImport.update({
@@ -126,6 +195,24 @@ const DashboardSettingsHolidaysIdRoute =
     path: '/holidays/$id',
     getParentRoute: () => DashboardSettingsRouteRoute,
   } as any)
+const DashboardSettingsIntegrationsIndexRoute =
+  DashboardSettingsIntegrationsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => DashboardSettingsIntegrationsRouteRoute,
+  } as any)
+const DashboardSettingsIntegrationsPaymentsRoute =
+  DashboardSettingsIntegrationsPaymentsRouteImport.update({
+    id: '/payments',
+    path: '/payments',
+    getParentRoute: () => DashboardSettingsIntegrationsRouteRoute,
+  } as any)
+const DashboardSettingsIntegrationsPluginsRoute =
+  DashboardSettingsIntegrationsPluginsRouteImport.update({
+    id: '/plugins',
+    path: '/plugins',
+    getParentRoute: () => DashboardSettingsIntegrationsRouteRoute,
+  } as any)
 const DashboardSettingsLogsIndexRoute =
   DashboardSettingsLogsIndexRouteImport.update({
     id: '/',
@@ -137,6 +224,36 @@ const DashboardSettingsLogsCustomersRoute =
     id: '/customers',
     path: '/customers',
     getParentRoute: () => DashboardSettingsLogsRouteRoute,
+  } as any)
+const DashboardSettingsPaymentsIndexRoute =
+  DashboardSettingsPaymentsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => DashboardSettingsPaymentsRouteRoute,
+  } as any)
+const DashboardSettingsPaymentsMethodIdRoute =
+  DashboardSettingsPaymentsMethodIdRouteImport.update({
+    id: '/$methodId',
+    path: '/$methodId',
+    getParentRoute: () => DashboardSettingsPaymentsRouteRoute,
+  } as any)
+const DashboardSettingsPaymentsAddRoute =
+  DashboardSettingsPaymentsAddRouteImport.update({
+    id: '/add',
+    path: '/add',
+    getParentRoute: () => DashboardSettingsPaymentsRouteRoute,
+  } as any)
+const DashboardSettingsPaymentsCheckoutRulesRoute =
+  DashboardSettingsPaymentsCheckoutRulesRouteImport.update({
+    id: '/checkout-rules',
+    path: '/checkout-rules',
+    getParentRoute: () => DashboardSettingsPaymentsRouteRoute,
+  } as any)
+const DashboardSettingsPaymentsStripeRoute =
+  DashboardSettingsPaymentsStripeRouteImport.update({
+    id: '/stripe',
+    path: '/stripe',
+    getParentRoute: () => DashboardSettingsPaymentsRouteRoute,
   } as any)
 const DashboardSettingsPromotionsIndexRoute =
   DashboardSettingsPromotionsIndexRouteImport.update({
@@ -179,24 +296,41 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteRouteWithChildren
   '/dashboard/settings': typeof DashboardSettingsRouteRouteWithChildren
+  '/dashboard/settings/email-tracking': typeof DashboardSettingsEmailTrackingRouteRouteWithChildren
+  '/dashboard/settings/integrations': typeof DashboardSettingsIntegrationsRouteRouteWithChildren
   '/dashboard/settings/logs': typeof DashboardSettingsLogsRouteRouteWithChildren
+  '/dashboard/settings/payments': typeof DashboardSettingsPaymentsRouteRouteWithChildren
   '/dashboard/notifications/analytics': typeof DashboardNotificationsAnalyticsRoute
+  '/dashboard/settings/clover': typeof DashboardSettingsCloverRoute
   '/dashboard/settings/costing': typeof DashboardSettingsCostingRoute
   '/dashboard/settings/general': typeof DashboardSettingsGeneralRoute
+  '/dashboard/settings/google': typeof DashboardSettingsGoogleRoute
   '/dashboard/settings/google-analytics': typeof DashboardSettingsGoogleAnalyticsRoute
   '/dashboard/settings/google-reviews': typeof DashboardSettingsGoogleReviewsRoute
   '/dashboard/settings/lead-sources': typeof DashboardSettingsLeadSourcesRoute
   '/dashboard/settings/meal-types': typeof DashboardSettingsMealTypesRoute
+  '/dashboard/settings/meta-pixel': typeof DashboardSettingsMetaPixelRoute
   '/dashboard/settings/optimoroute': typeof DashboardSettingsOptimorouteRoute
   '/dashboard/settings/owner-assignment': typeof DashboardSettingsOwnerAssignmentRoute
   '/dashboard/settings/': typeof DashboardSettingsIndexRoute
+  '/dashboard/settings/email-tracking/advanced': typeof DashboardSettingsEmailTrackingAdvancedRoute
+  '/dashboard/settings/email-tracking/tracked': typeof DashboardSettingsEmailTrackingTrackedRoute
   '/dashboard/settings/holidays/$id': typeof DashboardSettingsHolidaysIdRoute
+  '/dashboard/settings/integrations/payments': typeof DashboardSettingsIntegrationsPaymentsRoute
+  '/dashboard/settings/integrations/plugins': typeof DashboardSettingsIntegrationsPluginsRoute
   '/dashboard/settings/logs/customers': typeof DashboardSettingsLogsCustomersRoute
+  '/dashboard/settings/payments/$methodId': typeof DashboardSettingsPaymentsMethodIdRoute
+  '/dashboard/settings/payments/add': typeof DashboardSettingsPaymentsAddRoute
+  '/dashboard/settings/payments/checkout-rules': typeof DashboardSettingsPaymentsCheckoutRulesRoute
+  '/dashboard/settings/payments/stripe': typeof DashboardSettingsPaymentsStripeRoute
   '/dashboard/settings/promotions/$id': typeof DashboardSettingsPromotionsIdRoute
   '/dashboard/settings/public-website/faq': typeof DashboardSettingsPublicWebsiteFaqRoute
   '/dashboard/settings/scheduled-jobs/$job': typeof DashboardSettingsScheduledJobsJobRoute
+  '/dashboard/settings/email-tracking/': typeof DashboardSettingsEmailTrackingIndexRoute
   '/dashboard/settings/holidays/': typeof DashboardSettingsHolidaysIndexRoute
+  '/dashboard/settings/integrations/': typeof DashboardSettingsIntegrationsIndexRoute
   '/dashboard/settings/logs/': typeof DashboardSettingsLogsIndexRoute
+  '/dashboard/settings/payments/': typeof DashboardSettingsPaymentsIndexRoute
   '/dashboard/settings/promotions/': typeof DashboardSettingsPromotionsIndexRoute
   '/dashboard/settings/public-website/': typeof DashboardSettingsPublicWebsiteIndexRoute
   '/dashboard/settings/scheduled-jobs/': typeof DashboardSettingsScheduledJobsIndexRoute
@@ -205,22 +339,36 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteRouteWithChildren
   '/dashboard/notifications/analytics': typeof DashboardNotificationsAnalyticsRoute
+  '/dashboard/settings/clover': typeof DashboardSettingsCloverRoute
   '/dashboard/settings/costing': typeof DashboardSettingsCostingRoute
   '/dashboard/settings/general': typeof DashboardSettingsGeneralRoute
+  '/dashboard/settings/google': typeof DashboardSettingsGoogleRoute
   '/dashboard/settings/google-analytics': typeof DashboardSettingsGoogleAnalyticsRoute
   '/dashboard/settings/google-reviews': typeof DashboardSettingsGoogleReviewsRoute
   '/dashboard/settings/lead-sources': typeof DashboardSettingsLeadSourcesRoute
   '/dashboard/settings/meal-types': typeof DashboardSettingsMealTypesRoute
+  '/dashboard/settings/meta-pixel': typeof DashboardSettingsMetaPixelRoute
   '/dashboard/settings/optimoroute': typeof DashboardSettingsOptimorouteRoute
   '/dashboard/settings/owner-assignment': typeof DashboardSettingsOwnerAssignmentRoute
   '/dashboard/settings': typeof DashboardSettingsIndexRoute
+  '/dashboard/settings/email-tracking/advanced': typeof DashboardSettingsEmailTrackingAdvancedRoute
+  '/dashboard/settings/email-tracking/tracked': typeof DashboardSettingsEmailTrackingTrackedRoute
   '/dashboard/settings/holidays/$id': typeof DashboardSettingsHolidaysIdRoute
+  '/dashboard/settings/integrations/payments': typeof DashboardSettingsIntegrationsPaymentsRoute
+  '/dashboard/settings/integrations/plugins': typeof DashboardSettingsIntegrationsPluginsRoute
   '/dashboard/settings/logs/customers': typeof DashboardSettingsLogsCustomersRoute
+  '/dashboard/settings/payments/$methodId': typeof DashboardSettingsPaymentsMethodIdRoute
+  '/dashboard/settings/payments/add': typeof DashboardSettingsPaymentsAddRoute
+  '/dashboard/settings/payments/checkout-rules': typeof DashboardSettingsPaymentsCheckoutRulesRoute
+  '/dashboard/settings/payments/stripe': typeof DashboardSettingsPaymentsStripeRoute
   '/dashboard/settings/promotions/$id': typeof DashboardSettingsPromotionsIdRoute
   '/dashboard/settings/public-website/faq': typeof DashboardSettingsPublicWebsiteFaqRoute
   '/dashboard/settings/scheduled-jobs/$job': typeof DashboardSettingsScheduledJobsJobRoute
+  '/dashboard/settings/email-tracking': typeof DashboardSettingsEmailTrackingIndexRoute
   '/dashboard/settings/holidays': typeof DashboardSettingsHolidaysIndexRoute
+  '/dashboard/settings/integrations': typeof DashboardSettingsIntegrationsIndexRoute
   '/dashboard/settings/logs': typeof DashboardSettingsLogsIndexRoute
+  '/dashboard/settings/payments': typeof DashboardSettingsPaymentsIndexRoute
   '/dashboard/settings/promotions': typeof DashboardSettingsPromotionsIndexRoute
   '/dashboard/settings/public-website': typeof DashboardSettingsPublicWebsiteIndexRoute
   '/dashboard/settings/scheduled-jobs': typeof DashboardSettingsScheduledJobsIndexRoute
@@ -230,24 +378,41 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteRouteWithChildren
   '/dashboard/settings': typeof DashboardSettingsRouteRouteWithChildren
+  '/dashboard/settings/email-tracking': typeof DashboardSettingsEmailTrackingRouteRouteWithChildren
+  '/dashboard/settings/integrations': typeof DashboardSettingsIntegrationsRouteRouteWithChildren
   '/dashboard/settings/logs': typeof DashboardSettingsLogsRouteRouteWithChildren
+  '/dashboard/settings/payments': typeof DashboardSettingsPaymentsRouteRouteWithChildren
   '/dashboard/notifications/analytics': typeof DashboardNotificationsAnalyticsRoute
+  '/dashboard/settings/clover': typeof DashboardSettingsCloverRoute
   '/dashboard/settings/costing': typeof DashboardSettingsCostingRoute
   '/dashboard/settings/general': typeof DashboardSettingsGeneralRoute
+  '/dashboard/settings/google': typeof DashboardSettingsGoogleRoute
   '/dashboard/settings/google-analytics': typeof DashboardSettingsGoogleAnalyticsRoute
   '/dashboard/settings/google-reviews': typeof DashboardSettingsGoogleReviewsRoute
   '/dashboard/settings/lead-sources': typeof DashboardSettingsLeadSourcesRoute
   '/dashboard/settings/meal-types': typeof DashboardSettingsMealTypesRoute
+  '/dashboard/settings/meta-pixel': typeof DashboardSettingsMetaPixelRoute
   '/dashboard/settings/optimoroute': typeof DashboardSettingsOptimorouteRoute
   '/dashboard/settings/owner-assignment': typeof DashboardSettingsOwnerAssignmentRoute
   '/dashboard/settings/': typeof DashboardSettingsIndexRoute
+  '/dashboard/settings/email-tracking/advanced': typeof DashboardSettingsEmailTrackingAdvancedRoute
+  '/dashboard/settings/email-tracking/tracked': typeof DashboardSettingsEmailTrackingTrackedRoute
   '/dashboard/settings/holidays/$id': typeof DashboardSettingsHolidaysIdRoute
+  '/dashboard/settings/integrations/payments': typeof DashboardSettingsIntegrationsPaymentsRoute
+  '/dashboard/settings/integrations/plugins': typeof DashboardSettingsIntegrationsPluginsRoute
   '/dashboard/settings/logs/customers': typeof DashboardSettingsLogsCustomersRoute
+  '/dashboard/settings/payments/$methodId': typeof DashboardSettingsPaymentsMethodIdRoute
+  '/dashboard/settings/payments/add': typeof DashboardSettingsPaymentsAddRoute
+  '/dashboard/settings/payments/checkout-rules': typeof DashboardSettingsPaymentsCheckoutRulesRoute
+  '/dashboard/settings/payments/stripe': typeof DashboardSettingsPaymentsStripeRoute
   '/dashboard/settings/promotions/$id': typeof DashboardSettingsPromotionsIdRoute
   '/dashboard/settings/public-website/faq': typeof DashboardSettingsPublicWebsiteFaqRoute
   '/dashboard/settings/scheduled-jobs/$job': typeof DashboardSettingsScheduledJobsJobRoute
+  '/dashboard/settings/email-tracking/': typeof DashboardSettingsEmailTrackingIndexRoute
   '/dashboard/settings/holidays/': typeof DashboardSettingsHolidaysIndexRoute
+  '/dashboard/settings/integrations/': typeof DashboardSettingsIntegrationsIndexRoute
   '/dashboard/settings/logs/': typeof DashboardSettingsLogsIndexRoute
+  '/dashboard/settings/payments/': typeof DashboardSettingsPaymentsIndexRoute
   '/dashboard/settings/promotions/': typeof DashboardSettingsPromotionsIndexRoute
   '/dashboard/settings/public-website/': typeof DashboardSettingsPublicWebsiteIndexRoute
   '/dashboard/settings/scheduled-jobs/': typeof DashboardSettingsScheduledJobsIndexRoute
@@ -258,24 +423,41 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard'
     | '/dashboard/settings'
+    | '/dashboard/settings/email-tracking'
+    | '/dashboard/settings/integrations'
     | '/dashboard/settings/logs'
+    | '/dashboard/settings/payments'
     | '/dashboard/notifications/analytics'
+    | '/dashboard/settings/clover'
     | '/dashboard/settings/costing'
     | '/dashboard/settings/general'
+    | '/dashboard/settings/google'
     | '/dashboard/settings/google-analytics'
     | '/dashboard/settings/google-reviews'
     | '/dashboard/settings/lead-sources'
     | '/dashboard/settings/meal-types'
+    | '/dashboard/settings/meta-pixel'
     | '/dashboard/settings/optimoroute'
     | '/dashboard/settings/owner-assignment'
     | '/dashboard/settings/'
+    | '/dashboard/settings/email-tracking/advanced'
+    | '/dashboard/settings/email-tracking/tracked'
     | '/dashboard/settings/holidays/$id'
+    | '/dashboard/settings/integrations/payments'
+    | '/dashboard/settings/integrations/plugins'
     | '/dashboard/settings/logs/customers'
+    | '/dashboard/settings/payments/$methodId'
+    | '/dashboard/settings/payments/add'
+    | '/dashboard/settings/payments/checkout-rules'
+    | '/dashboard/settings/payments/stripe'
     | '/dashboard/settings/promotions/$id'
     | '/dashboard/settings/public-website/faq'
     | '/dashboard/settings/scheduled-jobs/$job'
+    | '/dashboard/settings/email-tracking/'
     | '/dashboard/settings/holidays/'
+    | '/dashboard/settings/integrations/'
     | '/dashboard/settings/logs/'
+    | '/dashboard/settings/payments/'
     | '/dashboard/settings/promotions/'
     | '/dashboard/settings/public-website/'
     | '/dashboard/settings/scheduled-jobs/'
@@ -284,22 +466,36 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard'
     | '/dashboard/notifications/analytics'
+    | '/dashboard/settings/clover'
     | '/dashboard/settings/costing'
     | '/dashboard/settings/general'
+    | '/dashboard/settings/google'
     | '/dashboard/settings/google-analytics'
     | '/dashboard/settings/google-reviews'
     | '/dashboard/settings/lead-sources'
     | '/dashboard/settings/meal-types'
+    | '/dashboard/settings/meta-pixel'
     | '/dashboard/settings/optimoroute'
     | '/dashboard/settings/owner-assignment'
     | '/dashboard/settings'
+    | '/dashboard/settings/email-tracking/advanced'
+    | '/dashboard/settings/email-tracking/tracked'
     | '/dashboard/settings/holidays/$id'
+    | '/dashboard/settings/integrations/payments'
+    | '/dashboard/settings/integrations/plugins'
     | '/dashboard/settings/logs/customers'
+    | '/dashboard/settings/payments/$methodId'
+    | '/dashboard/settings/payments/add'
+    | '/dashboard/settings/payments/checkout-rules'
+    | '/dashboard/settings/payments/stripe'
     | '/dashboard/settings/promotions/$id'
     | '/dashboard/settings/public-website/faq'
     | '/dashboard/settings/scheduled-jobs/$job'
+    | '/dashboard/settings/email-tracking'
     | '/dashboard/settings/holidays'
+    | '/dashboard/settings/integrations'
     | '/dashboard/settings/logs'
+    | '/dashboard/settings/payments'
     | '/dashboard/settings/promotions'
     | '/dashboard/settings/public-website'
     | '/dashboard/settings/scheduled-jobs'
@@ -308,24 +504,41 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard'
     | '/dashboard/settings'
+    | '/dashboard/settings/email-tracking'
+    | '/dashboard/settings/integrations'
     | '/dashboard/settings/logs'
+    | '/dashboard/settings/payments'
     | '/dashboard/notifications/analytics'
+    | '/dashboard/settings/clover'
     | '/dashboard/settings/costing'
     | '/dashboard/settings/general'
+    | '/dashboard/settings/google'
     | '/dashboard/settings/google-analytics'
     | '/dashboard/settings/google-reviews'
     | '/dashboard/settings/lead-sources'
     | '/dashboard/settings/meal-types'
+    | '/dashboard/settings/meta-pixel'
     | '/dashboard/settings/optimoroute'
     | '/dashboard/settings/owner-assignment'
     | '/dashboard/settings/'
+    | '/dashboard/settings/email-tracking/advanced'
+    | '/dashboard/settings/email-tracking/tracked'
     | '/dashboard/settings/holidays/$id'
+    | '/dashboard/settings/integrations/payments'
+    | '/dashboard/settings/integrations/plugins'
     | '/dashboard/settings/logs/customers'
+    | '/dashboard/settings/payments/$methodId'
+    | '/dashboard/settings/payments/add'
+    | '/dashboard/settings/payments/checkout-rules'
+    | '/dashboard/settings/payments/stripe'
     | '/dashboard/settings/promotions/$id'
     | '/dashboard/settings/public-website/faq'
     | '/dashboard/settings/scheduled-jobs/$job'
+    | '/dashboard/settings/email-tracking/'
     | '/dashboard/settings/holidays/'
+    | '/dashboard/settings/integrations/'
     | '/dashboard/settings/logs/'
+    | '/dashboard/settings/payments/'
     | '/dashboard/settings/promotions/'
     | '/dashboard/settings/public-website/'
     | '/dashboard/settings/scheduled-jobs/'
@@ -373,6 +586,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardSettingsIndexRouteImport
       parentRoute: typeof DashboardSettingsRouteRoute
     }
+    '/dashboard/settings/clover': {
+      id: '/dashboard/settings/clover'
+      path: '/clover'
+      fullPath: '/dashboard/settings/clover'
+      preLoaderRoute: typeof DashboardSettingsCloverRouteImport
+      parentRoute: typeof DashboardSettingsRouteRoute
+    }
     '/dashboard/settings/costing': {
       id: '/dashboard/settings/costing'
       path: '/costing'
@@ -380,11 +600,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardSettingsCostingRouteImport
       parentRoute: typeof DashboardSettingsRouteRoute
     }
+    '/dashboard/settings/email-tracking': {
+      id: '/dashboard/settings/email-tracking'
+      path: '/email-tracking'
+      fullPath: '/dashboard/settings/email-tracking'
+      preLoaderRoute: typeof DashboardSettingsEmailTrackingRouteRouteImport
+      parentRoute: typeof DashboardSettingsRouteRoute
+    }
     '/dashboard/settings/general': {
       id: '/dashboard/settings/general'
       path: '/general'
       fullPath: '/dashboard/settings/general'
       preLoaderRoute: typeof DashboardSettingsGeneralRouteImport
+      parentRoute: typeof DashboardSettingsRouteRoute
+    }
+    '/dashboard/settings/google': {
+      id: '/dashboard/settings/google'
+      path: '/google'
+      fullPath: '/dashboard/settings/google'
+      preLoaderRoute: typeof DashboardSettingsGoogleRouteImport
       parentRoute: typeof DashboardSettingsRouteRoute
     }
     '/dashboard/settings/google-analytics': {
@@ -399,6 +633,13 @@ declare module '@tanstack/react-router' {
       path: '/google-reviews'
       fullPath: '/dashboard/settings/google-reviews'
       preLoaderRoute: typeof DashboardSettingsGoogleReviewsRouteImport
+      parentRoute: typeof DashboardSettingsRouteRoute
+    }
+    '/dashboard/settings/integrations': {
+      id: '/dashboard/settings/integrations'
+      path: '/integrations'
+      fullPath: '/dashboard/settings/integrations'
+      preLoaderRoute: typeof DashboardSettingsIntegrationsRouteRouteImport
       parentRoute: typeof DashboardSettingsRouteRoute
     }
     '/dashboard/settings/lead-sources': {
@@ -422,6 +663,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardSettingsMealTypesRouteImport
       parentRoute: typeof DashboardSettingsRouteRoute
     }
+    '/dashboard/settings/meta-pixel': {
+      id: '/dashboard/settings/meta-pixel'
+      path: '/meta-pixel'
+      fullPath: '/dashboard/settings/meta-pixel'
+      preLoaderRoute: typeof DashboardSettingsMetaPixelRouteImport
+      parentRoute: typeof DashboardSettingsRouteRoute
+    }
     '/dashboard/settings/optimoroute': {
       id: '/dashboard/settings/optimoroute'
       path: '/optimoroute'
@@ -435,6 +683,34 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard/settings/owner-assignment'
       preLoaderRoute: typeof DashboardSettingsOwnerAssignmentRouteImport
       parentRoute: typeof DashboardSettingsRouteRoute
+    }
+    '/dashboard/settings/payments': {
+      id: '/dashboard/settings/payments'
+      path: '/payments'
+      fullPath: '/dashboard/settings/payments'
+      preLoaderRoute: typeof DashboardSettingsPaymentsRouteRouteImport
+      parentRoute: typeof DashboardSettingsRouteRoute
+    }
+    '/dashboard/settings/email-tracking/': {
+      id: '/dashboard/settings/email-tracking/'
+      path: '/'
+      fullPath: '/dashboard/settings/email-tracking/'
+      preLoaderRoute: typeof DashboardSettingsEmailTrackingIndexRouteImport
+      parentRoute: typeof DashboardSettingsEmailTrackingRouteRoute
+    }
+    '/dashboard/settings/email-tracking/advanced': {
+      id: '/dashboard/settings/email-tracking/advanced'
+      path: '/advanced'
+      fullPath: '/dashboard/settings/email-tracking/advanced'
+      preLoaderRoute: typeof DashboardSettingsEmailTrackingAdvancedRouteImport
+      parentRoute: typeof DashboardSettingsEmailTrackingRouteRoute
+    }
+    '/dashboard/settings/email-tracking/tracked': {
+      id: '/dashboard/settings/email-tracking/tracked'
+      path: '/tracked'
+      fullPath: '/dashboard/settings/email-tracking/tracked'
+      preLoaderRoute: typeof DashboardSettingsEmailTrackingTrackedRouteImport
+      parentRoute: typeof DashboardSettingsEmailTrackingRouteRoute
     }
     '/dashboard/settings/holidays/': {
       id: '/dashboard/settings/holidays/'
@@ -450,6 +726,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardSettingsHolidaysIdRouteImport
       parentRoute: typeof DashboardSettingsRouteRoute
     }
+    '/dashboard/settings/integrations/': {
+      id: '/dashboard/settings/integrations/'
+      path: '/'
+      fullPath: '/dashboard/settings/integrations/'
+      preLoaderRoute: typeof DashboardSettingsIntegrationsIndexRouteImport
+      parentRoute: typeof DashboardSettingsIntegrationsRouteRoute
+    }
+    '/dashboard/settings/integrations/payments': {
+      id: '/dashboard/settings/integrations/payments'
+      path: '/payments'
+      fullPath: '/dashboard/settings/integrations/payments'
+      preLoaderRoute: typeof DashboardSettingsIntegrationsPaymentsRouteImport
+      parentRoute: typeof DashboardSettingsIntegrationsRouteRoute
+    }
+    '/dashboard/settings/integrations/plugins': {
+      id: '/dashboard/settings/integrations/plugins'
+      path: '/plugins'
+      fullPath: '/dashboard/settings/integrations/plugins'
+      preLoaderRoute: typeof DashboardSettingsIntegrationsPluginsRouteImport
+      parentRoute: typeof DashboardSettingsIntegrationsRouteRoute
+    }
     '/dashboard/settings/logs/': {
       id: '/dashboard/settings/logs/'
       path: '/'
@@ -463,6 +760,41 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard/settings/logs/customers'
       preLoaderRoute: typeof DashboardSettingsLogsCustomersRouteImport
       parentRoute: typeof DashboardSettingsLogsRouteRoute
+    }
+    '/dashboard/settings/payments/': {
+      id: '/dashboard/settings/payments/'
+      path: '/'
+      fullPath: '/dashboard/settings/payments/'
+      preLoaderRoute: typeof DashboardSettingsPaymentsIndexRouteImport
+      parentRoute: typeof DashboardSettingsPaymentsRouteRoute
+    }
+    '/dashboard/settings/payments/$methodId': {
+      id: '/dashboard/settings/payments/$methodId'
+      path: '/$methodId'
+      fullPath: '/dashboard/settings/payments/$methodId'
+      preLoaderRoute: typeof DashboardSettingsPaymentsMethodIdRouteImport
+      parentRoute: typeof DashboardSettingsPaymentsRouteRoute
+    }
+    '/dashboard/settings/payments/add': {
+      id: '/dashboard/settings/payments/add'
+      path: '/add'
+      fullPath: '/dashboard/settings/payments/add'
+      preLoaderRoute: typeof DashboardSettingsPaymentsAddRouteImport
+      parentRoute: typeof DashboardSettingsPaymentsRouteRoute
+    }
+    '/dashboard/settings/payments/checkout-rules': {
+      id: '/dashboard/settings/payments/checkout-rules'
+      path: '/checkout-rules'
+      fullPath: '/dashboard/settings/payments/checkout-rules'
+      preLoaderRoute: typeof DashboardSettingsPaymentsCheckoutRulesRouteImport
+      parentRoute: typeof DashboardSettingsPaymentsRouteRoute
+    }
+    '/dashboard/settings/payments/stripe': {
+      id: '/dashboard/settings/payments/stripe'
+      path: '/stripe'
+      fullPath: '/dashboard/settings/payments/stripe'
+      preLoaderRoute: typeof DashboardSettingsPaymentsStripeRouteImport
+      parentRoute: typeof DashboardSettingsPaymentsRouteRoute
     }
     '/dashboard/settings/promotions/': {
       id: '/dashboard/settings/promotions/'
@@ -509,6 +841,48 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface DashboardSettingsEmailTrackingRouteRouteChildren {
+  DashboardSettingsEmailTrackingAdvancedRoute: typeof DashboardSettingsEmailTrackingAdvancedRoute
+  DashboardSettingsEmailTrackingTrackedRoute: typeof DashboardSettingsEmailTrackingTrackedRoute
+  DashboardSettingsEmailTrackingIndexRoute: typeof DashboardSettingsEmailTrackingIndexRoute
+}
+
+const DashboardSettingsEmailTrackingRouteRouteChildren: DashboardSettingsEmailTrackingRouteRouteChildren =
+  {
+    DashboardSettingsEmailTrackingAdvancedRoute:
+      DashboardSettingsEmailTrackingAdvancedRoute,
+    DashboardSettingsEmailTrackingTrackedRoute:
+      DashboardSettingsEmailTrackingTrackedRoute,
+    DashboardSettingsEmailTrackingIndexRoute:
+      DashboardSettingsEmailTrackingIndexRoute,
+  }
+
+const DashboardSettingsEmailTrackingRouteRouteWithChildren =
+  DashboardSettingsEmailTrackingRouteRoute._addFileChildren(
+    DashboardSettingsEmailTrackingRouteRouteChildren,
+  )
+
+interface DashboardSettingsIntegrationsRouteRouteChildren {
+  DashboardSettingsIntegrationsPaymentsRoute: typeof DashboardSettingsIntegrationsPaymentsRoute
+  DashboardSettingsIntegrationsPluginsRoute: typeof DashboardSettingsIntegrationsPluginsRoute
+  DashboardSettingsIntegrationsIndexRoute: typeof DashboardSettingsIntegrationsIndexRoute
+}
+
+const DashboardSettingsIntegrationsRouteRouteChildren: DashboardSettingsIntegrationsRouteRouteChildren =
+  {
+    DashboardSettingsIntegrationsPaymentsRoute:
+      DashboardSettingsIntegrationsPaymentsRoute,
+    DashboardSettingsIntegrationsPluginsRoute:
+      DashboardSettingsIntegrationsPluginsRoute,
+    DashboardSettingsIntegrationsIndexRoute:
+      DashboardSettingsIntegrationsIndexRoute,
+  }
+
+const DashboardSettingsIntegrationsRouteRouteWithChildren =
+  DashboardSettingsIntegrationsRouteRoute._addFileChildren(
+    DashboardSettingsIntegrationsRouteRouteChildren,
+  )
+
 interface DashboardSettingsLogsRouteRouteChildren {
   DashboardSettingsLogsCustomersRoute: typeof DashboardSettingsLogsCustomersRoute
   DashboardSettingsLogsIndexRoute: typeof DashboardSettingsLogsIndexRoute
@@ -525,14 +899,44 @@ const DashboardSettingsLogsRouteRouteWithChildren =
     DashboardSettingsLogsRouteRouteChildren,
   )
 
+interface DashboardSettingsPaymentsRouteRouteChildren {
+  DashboardSettingsPaymentsMethodIdRoute: typeof DashboardSettingsPaymentsMethodIdRoute
+  DashboardSettingsPaymentsAddRoute: typeof DashboardSettingsPaymentsAddRoute
+  DashboardSettingsPaymentsCheckoutRulesRoute: typeof DashboardSettingsPaymentsCheckoutRulesRoute
+  DashboardSettingsPaymentsStripeRoute: typeof DashboardSettingsPaymentsStripeRoute
+  DashboardSettingsPaymentsIndexRoute: typeof DashboardSettingsPaymentsIndexRoute
+}
+
+const DashboardSettingsPaymentsRouteRouteChildren: DashboardSettingsPaymentsRouteRouteChildren =
+  {
+    DashboardSettingsPaymentsMethodIdRoute:
+      DashboardSettingsPaymentsMethodIdRoute,
+    DashboardSettingsPaymentsAddRoute: DashboardSettingsPaymentsAddRoute,
+    DashboardSettingsPaymentsCheckoutRulesRoute:
+      DashboardSettingsPaymentsCheckoutRulesRoute,
+    DashboardSettingsPaymentsStripeRoute: DashboardSettingsPaymentsStripeRoute,
+    DashboardSettingsPaymentsIndexRoute: DashboardSettingsPaymentsIndexRoute,
+  }
+
+const DashboardSettingsPaymentsRouteRouteWithChildren =
+  DashboardSettingsPaymentsRouteRoute._addFileChildren(
+    DashboardSettingsPaymentsRouteRouteChildren,
+  )
+
 interface DashboardSettingsRouteRouteChildren {
+  DashboardSettingsEmailTrackingRouteRoute: typeof DashboardSettingsEmailTrackingRouteRouteWithChildren
+  DashboardSettingsIntegrationsRouteRoute: typeof DashboardSettingsIntegrationsRouteRouteWithChildren
   DashboardSettingsLogsRouteRoute: typeof DashboardSettingsLogsRouteRouteWithChildren
+  DashboardSettingsPaymentsRouteRoute: typeof DashboardSettingsPaymentsRouteRouteWithChildren
+  DashboardSettingsCloverRoute: typeof DashboardSettingsCloverRoute
   DashboardSettingsCostingRoute: typeof DashboardSettingsCostingRoute
   DashboardSettingsGeneralRoute: typeof DashboardSettingsGeneralRoute
+  DashboardSettingsGoogleRoute: typeof DashboardSettingsGoogleRoute
   DashboardSettingsGoogleAnalyticsRoute: typeof DashboardSettingsGoogleAnalyticsRoute
   DashboardSettingsGoogleReviewsRoute: typeof DashboardSettingsGoogleReviewsRoute
   DashboardSettingsLeadSourcesRoute: typeof DashboardSettingsLeadSourcesRoute
   DashboardSettingsMealTypesRoute: typeof DashboardSettingsMealTypesRoute
+  DashboardSettingsMetaPixelRoute: typeof DashboardSettingsMetaPixelRoute
   DashboardSettingsOptimorouteRoute: typeof DashboardSettingsOptimorouteRoute
   DashboardSettingsOwnerAssignmentRoute: typeof DashboardSettingsOwnerAssignmentRoute
   DashboardSettingsIndexRoute: typeof DashboardSettingsIndexRoute
@@ -548,15 +952,24 @@ interface DashboardSettingsRouteRouteChildren {
 
 const DashboardSettingsRouteRouteChildren: DashboardSettingsRouteRouteChildren =
   {
+    DashboardSettingsEmailTrackingRouteRoute:
+      DashboardSettingsEmailTrackingRouteRouteWithChildren,
+    DashboardSettingsIntegrationsRouteRoute:
+      DashboardSettingsIntegrationsRouteRouteWithChildren,
     DashboardSettingsLogsRouteRoute:
       DashboardSettingsLogsRouteRouteWithChildren,
+    DashboardSettingsPaymentsRouteRoute:
+      DashboardSettingsPaymentsRouteRouteWithChildren,
+    DashboardSettingsCloverRoute: DashboardSettingsCloverRoute,
     DashboardSettingsCostingRoute: DashboardSettingsCostingRoute,
     DashboardSettingsGeneralRoute: DashboardSettingsGeneralRoute,
+    DashboardSettingsGoogleRoute: DashboardSettingsGoogleRoute,
     DashboardSettingsGoogleAnalyticsRoute:
       DashboardSettingsGoogleAnalyticsRoute,
     DashboardSettingsGoogleReviewsRoute: DashboardSettingsGoogleReviewsRoute,
     DashboardSettingsLeadSourcesRoute: DashboardSettingsLeadSourcesRoute,
     DashboardSettingsMealTypesRoute: DashboardSettingsMealTypesRoute,
+    DashboardSettingsMetaPixelRoute: DashboardSettingsMetaPixelRoute,
     DashboardSettingsOptimorouteRoute: DashboardSettingsOptimorouteRoute,
     DashboardSettingsOwnerAssignmentRoute:
       DashboardSettingsOwnerAssignmentRoute,
