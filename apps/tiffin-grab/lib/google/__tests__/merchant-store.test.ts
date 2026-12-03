@@ -90,11 +90,13 @@ describe("address from the organisation", () => {
     ["130 Westmore Drive, Etobicoke, Toronto, ON M9V 5E2, Canada", ["130 Westmore Drive, Etobicoke", "Toronto", "ON", "M9V 5E2"]],
     ["130 Westmore Dr, Etobicoke, ON M9V 5E2", ["130 Westmore Dr", "Etobicoke", "ON", "M9V 5E2"]],
     ["  1 King St W, Toronto, on m5h1a1, canada ", ["1 King St W", "Toronto", "ON", "M5H 1A1"]],
+    ["130 Westmore Drive, Etobicoke, Ontario M9V 5E2, Canada", ["130 Westmore Drive", "Etobicoke", "ON", "M9V 5E2"]],
+    ["1 Main St, Charlottetown, Prince Edward Island C1A 1A1", ["1 Main St", "Charlottetown", "PE", "C1A 1A1"]],
   ])("splits %s into the four fields", (address, expected) => {
     expect(parts(address)).toEqual(expected);
   });
 
-  it.each([null, "", "130 Westmore Drive", "130 Westmore Drive, Toronto, Ontario M9V 5E2", "1 Main St, Buffalo, NY 14201, USA"])(
+  it.each([null, "", "130 Westmore Drive", "130 Westmore Drive, Toronto, Ontari M9V 5E2", "1 Main St, Buffalo, NY 14201, USA"])(
     "leaves them blank when %s cannot be split",
     (address) => {
       expect(parts(address)).toEqual(["", "", "", ""]);
