@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BRAND_NAME, BUSINESS_ADDRESS_LINE, CONTACT_EMAIL, CONTACT_PHONE, HEALTH_BRAND_NAME, SUPPORT_E164, type Brand } from "@/lib/brand";
+import { BRAND_NAME, BUSINESS_ADDRESS, CONTACT_EMAIL, CONTACT_PHONE, HEALTH_BRAND_NAME, SUPPORT_E164, type Brand } from "@/lib/brand";
 import { pageOf } from "@/lib/routing/public-pages";
 import { BuildTiffinLink } from "@/components/landing/build-tiffin-link";
 import { Suspense, type ReactNode } from "react";
@@ -19,6 +19,7 @@ import { ActionPill } from "@/components/landing/refer/action-pill";
 import { EdgeTint } from "@/components/landing/edge-tint";
 import { WebMcpTools } from "@/components/landing/web-mcp-tools";
 import { areaSlug } from "@/lib/landing/areas";
+import { supportHoursText } from "@/components/marketing/support-hours-line";
 
 // One shell for every public page: the landing header, the ink close band and
 // the location picker. .customer-app opts in to the customer design system.
@@ -51,13 +52,14 @@ export async function PublicShell({ children, site = "tiffin" }: { children: Rea
   );
 }
 
-// Swish-style close: a saffron band with die-cut stickers, link columns and a giant
-// wordmark. Stickers only say what the site already says (home-style, small batches, GTA).
+// Swish-style close: a saffron band with die-cut stickers, labelled link columns, contact and
+// areas, and a giant wordmark. Stickers only say what the site already says (home-style, small batches, GTA).
 async function PublicFooter({ site, faq }: { site: "tiffin" | "health"; faq: boolean }) {
   const health = site === "health";
   const brand: Brand = health ? "healthgrab" : "tiffingrab";
-  const [catalog, showReviews] = await Promise.all([loadCatalogSnapshot().catch(() => null), reviewsConnected(brand)]);
-  const zones = catalog?.zones.filter((z) => z.active).map((z) => z.name) ?? [];
+  const [catalog, showReviews, hours] = await Promise.all([loadCatalogSnapshot().catch(() => null), reviewsConnected(brand), supportHoursText().catch(() => null)]);
+  const zones = (catalog?.zones.filter((z) => z.active).map((z) => z.name) ?? []).sort((a, b) => a.localeCompare(b));
+  const { street, area, city, region, postalCode } = BUSINESS_ADDRESS;
   return (
     <footer className="tg-close">
       <div className="tg-wrap tg-close__grid">
@@ -105,27 +107,34 @@ async function PublicFooter({ site, faq }: { site: "tiffin" | "health"; faq: boo
         </div>
       </div>
       <div className="tg-wrap tg-close__meta">
+        <div className="tg-close__contact">
+          <strong>Contact us</strong>
+          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+          <a href={`tel:+${SUPPORT_E164}`}>{CONTACT_PHONE}</a>
+          <address>
+            <span>{street}</span>
+            <span>{`${area}, ${city}, ${region} ${postalCode}`}</span>
+            <span>Canada</span>
+          </address>
+          {hours ? <p><span>Support hours</span>{hours.split(" · ").map((line) => <span key={line}>{line}</span>)}</p> : null}
+        </div>
         {zones.length > 0 ? (
-          <>
-            <p className="tg-close__zones">
-              Delivering to{" "}
-              {zones.map((z, i) => (
-                <span key={z}>
-                  {/* Each area's row on /locations (#brampton), from every page. */}
-                  <Link href={`/locations#${areaSlug(z)}`} className="underline underline-offset-2 transition-colors hover:text-[var(--tg-ink-warm)]">{z}</Link>
-                  {i < zones.length - 1 ? ", " : "."}
-                </span>
+          <div className="tg-close__areas">
+            <strong>Delivering across the GTA</strong>
+            <ul className="tg-close__zones">
+              {zones.map((z) => (
+                // Each area's row on /locations (#brampton), from every page.
+                <li key={z}><Link href={`/locations#${areaSlug(z)}`}>{z}</Link></li>
               ))}
-            </p>
-            {/* Phones: the count and a way to the list, not an eleven-name sentence. */}
-            <p className="tg-close__zones-short">Delivering to {zones.length} areas across the GTA. <Link href="/locations">See the areas</Link></p>
-          </>
+            </ul>
+            {/* Phones: the count and a way to the list, not a screen of names. */}
+            <p className="tg-close__zones-short">{zones.length} delivery areas. <Link href="/locations">See the areas</Link></p>
+          </div>
         ) : null}
-        <p className="tg-close__contact">
-          <a href={`mailto:${CONTACT_EMAIL}`} className="underline underline-offset-2">{CONTACT_EMAIL}</a> · <a href={`tel:+${SUPPORT_E164}`} className="underline underline-offset-2">{CONTACT_PHONE}</a>
-        </p>
-        <p className="tg-close__address">{BUSINESS_ADDRESS_LINE}</p>
-        <p>© {new Date().getFullYear()} {health ? `${HEALTH_BRAND_NAME} by ${BRAND_NAME}` : BRAND_NAME} · <CookieSettingsButton className="tg-close__cookie" /></p>
+        <div className="tg-close__legal">
+          <span>© {new Date().getFullYear()} {health ? `${HEALTH_BRAND_NAME} by ${BRAND_NAME}` : BRAND_NAME}</span>
+          <CookieSettingsButton className="tg-close__cookie" />
+        </div>
       </div>
       <div className="tg-close__base">
         {/* Drawn by CSS (content: attr) so the decorative watermark is not read as low-contrast text. */}
