@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardRouteRouteImport } from './routes/dashboard/route'
 import { Route as DashboardAccountRouteRouteImport } from './routes/dashboard/account/route'
 import { Route as DashboardCustomerGroupsRouteRouteImport } from './routes/dashboard/customer-groups/route'
+import { Route as DashboardDiscountsRouteRouteImport } from './routes/dashboard/discounts/route'
 import { Route as DashboardPaymentsRouteRouteImport } from './routes/dashboard/payments/route'
 import { Route as DashboardSettingsRouteRouteImport } from './routes/dashboard/settings/route'
 import { Route as DashboardWalletRouteRouteImport } from './routes/dashboard/wallet/route'
@@ -26,6 +27,12 @@ import { Route as DashboardCustomerGroupsNewRouteImport } from './routes/dashboa
 import { Route as DashboardDeliveryIndexRouteImport } from './routes/dashboard/delivery/index'
 import { Route as DashboardDeliveryChargesRouteImport } from './routes/dashboard/delivery/charges'
 import { Route as DashboardDesignStatsRouteImport } from './routes/dashboard/design/stats'
+import { Route as DashboardDiscountsIndexRouteImport } from './routes/dashboard/discounts/index'
+import { Route as DashboardDiscountsCouponsRouteImport } from './routes/dashboard/discounts/coupons'
+import { Route as DashboardDiscountsKindsRouteImport } from './routes/dashboard/discounts/kinds'
+import { Route as DashboardDiscountsLogsRouteImport } from './routes/dashboard/discounts/logs'
+import { Route as DashboardDiscountsRepAllowanceRouteImport } from './routes/dashboard/discounts/rep-allowance'
+import { Route as DashboardDiscountsStaffCodesRouteImport } from './routes/dashboard/discounts/staff-codes'
 import { Route as DashboardDispatchIndexRouteImport } from './routes/dashboard/dispatch/index'
 import { Route as DashboardDispatchDriversRouteImport } from './routes/dashboard/dispatch/drivers'
 import { Route as DashboardGoIdRouteImport } from './routes/dashboard/go/$id'
@@ -107,6 +114,11 @@ const DashboardCustomerGroupsRouteRoute =
     path: '/customer-groups',
     getParentRoute: () => DashboardRouteRoute,
   } as any)
+const DashboardDiscountsRouteRoute = DashboardDiscountsRouteRouteImport.update({
+  id: '/discounts',
+  path: '/discounts',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
 const DashboardPaymentsRouteRoute = DashboardPaymentsRouteRouteImport.update({
   id: '/payments',
   path: '/payments',
@@ -177,6 +189,39 @@ const DashboardDesignStatsRoute = DashboardDesignStatsRouteImport.update({
   path: '/design/stats',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
+const DashboardDiscountsIndexRoute = DashboardDiscountsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DashboardDiscountsRouteRoute,
+} as any)
+const DashboardDiscountsCouponsRoute =
+  DashboardDiscountsCouponsRouteImport.update({
+    id: '/coupons',
+    path: '/coupons',
+    getParentRoute: () => DashboardDiscountsRouteRoute,
+  } as any)
+const DashboardDiscountsKindsRoute = DashboardDiscountsKindsRouteImport.update({
+  id: '/kinds',
+  path: '/kinds',
+  getParentRoute: () => DashboardDiscountsRouteRoute,
+} as any)
+const DashboardDiscountsLogsRoute = DashboardDiscountsLogsRouteImport.update({
+  id: '/logs',
+  path: '/logs',
+  getParentRoute: () => DashboardDiscountsRouteRoute,
+} as any)
+const DashboardDiscountsRepAllowanceRoute =
+  DashboardDiscountsRepAllowanceRouteImport.update({
+    id: '/rep-allowance',
+    path: '/rep-allowance',
+    getParentRoute: () => DashboardDiscountsRouteRoute,
+  } as any)
+const DashboardDiscountsStaffCodesRoute =
+  DashboardDiscountsStaffCodesRouteImport.update({
+    id: '/staff-codes',
+    path: '/staff-codes',
+    getParentRoute: () => DashboardDiscountsRouteRoute,
+  } as any)
 const DashboardDispatchIndexRoute = DashboardDispatchIndexRouteImport.update({
   id: '/dispatch/',
   path: '/dispatch/',
@@ -516,6 +561,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRouteRouteWithChildren
   '/dashboard/account': typeof DashboardAccountRouteRouteWithChildren
   '/dashboard/customer-groups': typeof DashboardCustomerGroupsRouteRouteWithChildren
+  '/dashboard/discounts': typeof DashboardDiscountsRouteRouteWithChildren
   '/dashboard/payments': typeof DashboardPaymentsRouteRouteWithChildren
   '/dashboard/settings': typeof DashboardSettingsRouteRouteWithChildren
   '/dashboard/wallet': typeof DashboardWalletRouteRouteWithChildren
@@ -530,6 +576,11 @@ export interface FileRoutesByFullPath {
   '/dashboard/customer-groups/new': typeof DashboardCustomerGroupsNewRoute
   '/dashboard/delivery/charges': typeof DashboardDeliveryChargesRoute
   '/dashboard/design/stats': typeof DashboardDesignStatsRoute
+  '/dashboard/discounts/coupons': typeof DashboardDiscountsCouponsRoute
+  '/dashboard/discounts/kinds': typeof DashboardDiscountsKindsRoute
+  '/dashboard/discounts/logs': typeof DashboardDiscountsLogsRoute
+  '/dashboard/discounts/rep-allowance': typeof DashboardDiscountsRepAllowanceRoute
+  '/dashboard/discounts/staff-codes': typeof DashboardDiscountsStaffCodesRoute
   '/dashboard/dispatch/drivers': typeof DashboardDispatchDriversRoute
   '/dashboard/go/$id': typeof DashboardGoIdRoute
   '/dashboard/labels/pdf': typeof DashboardLabelsPdfRoute
@@ -560,6 +611,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/account/': typeof DashboardAccountIndexRoute
   '/dashboard/customer-groups/': typeof DashboardCustomerGroupsIndexRoute
   '/dashboard/delivery/': typeof DashboardDeliveryIndexRoute
+  '/dashboard/discounts/': typeof DashboardDiscountsIndexRoute
   '/dashboard/dispatch/': typeof DashboardDispatchIndexRoute
   '/dashboard/labels/': typeof DashboardLabelsIndexRoute
   '/dashboard/menus/': typeof DashboardMenusIndexRoute
@@ -599,6 +651,11 @@ export interface FileRoutesByTo {
   '/dashboard/customer-groups/new': typeof DashboardCustomerGroupsNewRoute
   '/dashboard/delivery/charges': typeof DashboardDeliveryChargesRoute
   '/dashboard/design/stats': typeof DashboardDesignStatsRoute
+  '/dashboard/discounts/coupons': typeof DashboardDiscountsCouponsRoute
+  '/dashboard/discounts/kinds': typeof DashboardDiscountsKindsRoute
+  '/dashboard/discounts/logs': typeof DashboardDiscountsLogsRoute
+  '/dashboard/discounts/rep-allowance': typeof DashboardDiscountsRepAllowanceRoute
+  '/dashboard/discounts/staff-codes': typeof DashboardDiscountsStaffCodesRoute
   '/dashboard/dispatch/drivers': typeof DashboardDispatchDriversRoute
   '/dashboard/go/$id': typeof DashboardGoIdRoute
   '/dashboard/labels/pdf': typeof DashboardLabelsPdfRoute
@@ -629,6 +686,7 @@ export interface FileRoutesByTo {
   '/dashboard/account': typeof DashboardAccountIndexRoute
   '/dashboard/customer-groups': typeof DashboardCustomerGroupsIndexRoute
   '/dashboard/delivery': typeof DashboardDeliveryIndexRoute
+  '/dashboard/discounts': typeof DashboardDiscountsIndexRoute
   '/dashboard/dispatch': typeof DashboardDispatchIndexRoute
   '/dashboard/labels': typeof DashboardLabelsIndexRoute
   '/dashboard/menus': typeof DashboardMenusIndexRoute
@@ -664,6 +722,7 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRouteRouteWithChildren
   '/dashboard/account': typeof DashboardAccountRouteRouteWithChildren
   '/dashboard/customer-groups': typeof DashboardCustomerGroupsRouteRouteWithChildren
+  '/dashboard/discounts': typeof DashboardDiscountsRouteRouteWithChildren
   '/dashboard/payments': typeof DashboardPaymentsRouteRouteWithChildren
   '/dashboard/settings': typeof DashboardSettingsRouteRouteWithChildren
   '/dashboard/wallet': typeof DashboardWalletRouteRouteWithChildren
@@ -678,6 +737,11 @@ export interface FileRoutesById {
   '/dashboard/customer-groups/new': typeof DashboardCustomerGroupsNewRoute
   '/dashboard/delivery/charges': typeof DashboardDeliveryChargesRoute
   '/dashboard/design/stats': typeof DashboardDesignStatsRoute
+  '/dashboard/discounts/coupons': typeof DashboardDiscountsCouponsRoute
+  '/dashboard/discounts/kinds': typeof DashboardDiscountsKindsRoute
+  '/dashboard/discounts/logs': typeof DashboardDiscountsLogsRoute
+  '/dashboard/discounts/rep-allowance': typeof DashboardDiscountsRepAllowanceRoute
+  '/dashboard/discounts/staff-codes': typeof DashboardDiscountsStaffCodesRoute
   '/dashboard/dispatch/drivers': typeof DashboardDispatchDriversRoute
   '/dashboard/go/$id': typeof DashboardGoIdRoute
   '/dashboard/labels/pdf': typeof DashboardLabelsPdfRoute
@@ -708,6 +772,7 @@ export interface FileRoutesById {
   '/dashboard/account/': typeof DashboardAccountIndexRoute
   '/dashboard/customer-groups/': typeof DashboardCustomerGroupsIndexRoute
   '/dashboard/delivery/': typeof DashboardDeliveryIndexRoute
+  '/dashboard/discounts/': typeof DashboardDiscountsIndexRoute
   '/dashboard/dispatch/': typeof DashboardDispatchIndexRoute
   '/dashboard/labels/': typeof DashboardLabelsIndexRoute
   '/dashboard/menus/': typeof DashboardMenusIndexRoute
@@ -744,6 +809,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/dashboard/account'
     | '/dashboard/customer-groups'
+    | '/dashboard/discounts'
     | '/dashboard/payments'
     | '/dashboard/settings'
     | '/dashboard/wallet'
@@ -758,6 +824,11 @@ export interface FileRouteTypes {
     | '/dashboard/customer-groups/new'
     | '/dashboard/delivery/charges'
     | '/dashboard/design/stats'
+    | '/dashboard/discounts/coupons'
+    | '/dashboard/discounts/kinds'
+    | '/dashboard/discounts/logs'
+    | '/dashboard/discounts/rep-allowance'
+    | '/dashboard/discounts/staff-codes'
     | '/dashboard/dispatch/drivers'
     | '/dashboard/go/$id'
     | '/dashboard/labels/pdf'
@@ -788,6 +859,7 @@ export interface FileRouteTypes {
     | '/dashboard/account/'
     | '/dashboard/customer-groups/'
     | '/dashboard/delivery/'
+    | '/dashboard/discounts/'
     | '/dashboard/dispatch/'
     | '/dashboard/labels/'
     | '/dashboard/menus/'
@@ -827,6 +899,11 @@ export interface FileRouteTypes {
     | '/dashboard/customer-groups/new'
     | '/dashboard/delivery/charges'
     | '/dashboard/design/stats'
+    | '/dashboard/discounts/coupons'
+    | '/dashboard/discounts/kinds'
+    | '/dashboard/discounts/logs'
+    | '/dashboard/discounts/rep-allowance'
+    | '/dashboard/discounts/staff-codes'
     | '/dashboard/dispatch/drivers'
     | '/dashboard/go/$id'
     | '/dashboard/labels/pdf'
@@ -857,6 +934,7 @@ export interface FileRouteTypes {
     | '/dashboard/account'
     | '/dashboard/customer-groups'
     | '/dashboard/delivery'
+    | '/dashboard/discounts'
     | '/dashboard/dispatch'
     | '/dashboard/labels'
     | '/dashboard/menus'
@@ -891,6 +969,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/dashboard/account'
     | '/dashboard/customer-groups'
+    | '/dashboard/discounts'
     | '/dashboard/payments'
     | '/dashboard/settings'
     | '/dashboard/wallet'
@@ -905,6 +984,11 @@ export interface FileRouteTypes {
     | '/dashboard/customer-groups/new'
     | '/dashboard/delivery/charges'
     | '/dashboard/design/stats'
+    | '/dashboard/discounts/coupons'
+    | '/dashboard/discounts/kinds'
+    | '/dashboard/discounts/logs'
+    | '/dashboard/discounts/rep-allowance'
+    | '/dashboard/discounts/staff-codes'
     | '/dashboard/dispatch/drivers'
     | '/dashboard/go/$id'
     | '/dashboard/labels/pdf'
@@ -935,6 +1019,7 @@ export interface FileRouteTypes {
     | '/dashboard/account/'
     | '/dashboard/customer-groups/'
     | '/dashboard/delivery/'
+    | '/dashboard/discounts/'
     | '/dashboard/dispatch/'
     | '/dashboard/labels/'
     | '/dashboard/menus/'
@@ -998,6 +1083,13 @@ declare module '@tanstack/react-router' {
       path: '/customer-groups'
       fullPath: '/dashboard/customer-groups'
       preLoaderRoute: typeof DashboardCustomerGroupsRouteRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/discounts': {
+      id: '/dashboard/discounts'
+      path: '/discounts'
+      fullPath: '/dashboard/discounts'
+      preLoaderRoute: typeof DashboardDiscountsRouteRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
     '/dashboard/payments': {
@@ -1090,6 +1182,48 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard/design/stats'
       preLoaderRoute: typeof DashboardDesignStatsRouteImport
       parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/discounts/': {
+      id: '/dashboard/discounts/'
+      path: '/'
+      fullPath: '/dashboard/discounts/'
+      preLoaderRoute: typeof DashboardDiscountsIndexRouteImport
+      parentRoute: typeof DashboardDiscountsRouteRoute
+    }
+    '/dashboard/discounts/coupons': {
+      id: '/dashboard/discounts/coupons'
+      path: '/coupons'
+      fullPath: '/dashboard/discounts/coupons'
+      preLoaderRoute: typeof DashboardDiscountsCouponsRouteImport
+      parentRoute: typeof DashboardDiscountsRouteRoute
+    }
+    '/dashboard/discounts/kinds': {
+      id: '/dashboard/discounts/kinds'
+      path: '/kinds'
+      fullPath: '/dashboard/discounts/kinds'
+      preLoaderRoute: typeof DashboardDiscountsKindsRouteImport
+      parentRoute: typeof DashboardDiscountsRouteRoute
+    }
+    '/dashboard/discounts/logs': {
+      id: '/dashboard/discounts/logs'
+      path: '/logs'
+      fullPath: '/dashboard/discounts/logs'
+      preLoaderRoute: typeof DashboardDiscountsLogsRouteImport
+      parentRoute: typeof DashboardDiscountsRouteRoute
+    }
+    '/dashboard/discounts/rep-allowance': {
+      id: '/dashboard/discounts/rep-allowance'
+      path: '/rep-allowance'
+      fullPath: '/dashboard/discounts/rep-allowance'
+      preLoaderRoute: typeof DashboardDiscountsRepAllowanceRouteImport
+      parentRoute: typeof DashboardDiscountsRouteRoute
+    }
+    '/dashboard/discounts/staff-codes': {
+      id: '/dashboard/discounts/staff-codes'
+      path: '/staff-codes'
+      fullPath: '/dashboard/discounts/staff-codes'
+      preLoaderRoute: typeof DashboardDiscountsStaffCodesRouteImport
+      parentRoute: typeof DashboardDiscountsRouteRoute
     }
     '/dashboard/dispatch/': {
       id: '/dashboard/dispatch/'
@@ -1544,6 +1678,30 @@ const DashboardCustomerGroupsRouteRouteWithChildren =
     DashboardCustomerGroupsRouteRouteChildren,
   )
 
+interface DashboardDiscountsRouteRouteChildren {
+  DashboardDiscountsCouponsRoute: typeof DashboardDiscountsCouponsRoute
+  DashboardDiscountsKindsRoute: typeof DashboardDiscountsKindsRoute
+  DashboardDiscountsLogsRoute: typeof DashboardDiscountsLogsRoute
+  DashboardDiscountsRepAllowanceRoute: typeof DashboardDiscountsRepAllowanceRoute
+  DashboardDiscountsStaffCodesRoute: typeof DashboardDiscountsStaffCodesRoute
+  DashboardDiscountsIndexRoute: typeof DashboardDiscountsIndexRoute
+}
+
+const DashboardDiscountsRouteRouteChildren: DashboardDiscountsRouteRouteChildren =
+  {
+    DashboardDiscountsCouponsRoute: DashboardDiscountsCouponsRoute,
+    DashboardDiscountsKindsRoute: DashboardDiscountsKindsRoute,
+    DashboardDiscountsLogsRoute: DashboardDiscountsLogsRoute,
+    DashboardDiscountsRepAllowanceRoute: DashboardDiscountsRepAllowanceRoute,
+    DashboardDiscountsStaffCodesRoute: DashboardDiscountsStaffCodesRoute,
+    DashboardDiscountsIndexRoute: DashboardDiscountsIndexRoute,
+  }
+
+const DashboardDiscountsRouteRouteWithChildren =
+  DashboardDiscountsRouteRoute._addFileChildren(
+    DashboardDiscountsRouteRouteChildren,
+  )
+
 interface DashboardPaymentsRouteRouteChildren {
   DashboardPaymentsAllRoute: typeof DashboardPaymentsAllRoute
   DashboardPaymentsLedgerRoute: typeof DashboardPaymentsLedgerRoute
@@ -1745,6 +1903,7 @@ const DashboardWalletRouteRouteWithChildren =
 interface DashboardRouteRouteChildren {
   DashboardAccountRouteRoute: typeof DashboardAccountRouteRouteWithChildren
   DashboardCustomerGroupsRouteRoute: typeof DashboardCustomerGroupsRouteRouteWithChildren
+  DashboardDiscountsRouteRoute: typeof DashboardDiscountsRouteRouteWithChildren
   DashboardPaymentsRouteRoute: typeof DashboardPaymentsRouteRouteWithChildren
   DashboardSettingsRouteRoute: typeof DashboardSettingsRouteRouteWithChildren
   DashboardWalletRouteRoute: typeof DashboardWalletRouteRouteWithChildren
@@ -1767,6 +1926,7 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardAccountRouteRoute: DashboardAccountRouteRouteWithChildren,
   DashboardCustomerGroupsRouteRoute:
     DashboardCustomerGroupsRouteRouteWithChildren,
+  DashboardDiscountsRouteRoute: DashboardDiscountsRouteRouteWithChildren,
   DashboardPaymentsRouteRoute: DashboardPaymentsRouteRouteWithChildren,
   DashboardSettingsRouteRoute: DashboardSettingsRouteRouteWithChildren,
   DashboardWalletRouteRoute: DashboardWalletRouteRouteWithChildren,
