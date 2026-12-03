@@ -79,10 +79,10 @@ test("a typed reply stays behind when another of the customer's chats is opened"
   await page.goto(`/dashboard/tickets/${ticket}`);
   await expect(page.getByRole("heading", { level: 1, name: subject })).toBeVisible({ timeout: 30_000 });
   await page.waitForLoadState("networkidle", { timeout: 3_000 }).catch(() => {});
-  await page.getByRole("textbox").last().fill("never sent");
+  await page.getByPlaceholder("Reply to the customer…").fill("never sent");
   await page.getByRole("link", { name: new RegExp(`Earlier chat ${stamp}`) }).click();
   await expect(page.getByRole("heading", { level: 1, name: `Earlier chat ${stamp}` })).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole("textbox").last()).toHaveValue("");
+  await expect(page.getByPlaceholder("Reply to the customer…")).toHaveValue("");
 });
 
 test("a ticket that does not exist is not found", async ({ page }) => {
