@@ -28,7 +28,7 @@ export const STORE_SECTIONS: { area: StoreArea; title: string; description: stri
   {
     area: "businessInfo",
     title: "Customer service and address",
-    description: "Shown to shoppers. Leave the address empty to keep the one Merchant Center has.",
+    description: "Shown to shoppers. An empty address field uses your organisation's saved address, and syncing replaces the one in Merchant Center. With no saved address, Merchant Center keeps its own.",
     fields: [
       { key: "serviceEmail", label: "Customer service email" },
       { key: "serviceUri", label: "Customer service page" },

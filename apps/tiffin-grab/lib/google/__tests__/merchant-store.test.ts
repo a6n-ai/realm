@@ -79,6 +79,36 @@ describe("businessInfoBody", () => {
   });
 });
 
+describe("address from the organisation", () => {
+  const base = { origin, email: "info@tiffingrab.ca", deliveryPrice: 0, cutoffHour: 23, timezone: "America/Toronto" };
+  const parts = (address: string | null) => {
+    const { addressLines, locality, administrativeArea, postalCode } = storeDefaults({ ...base, address });
+    return [addressLines, locality, administrativeArea, postalCode];
+  };
+
+  it.each([
+    ["130 Westmore Drive, Etobicoke, Toronto, ON M9V 5E2, Canada", ["130 Westmore Drive, Etobicoke", "Toronto", "ON", "M9V 5E2"]],
+    ["130 Westmore Dr, Etobicoke, ON M9V 5E2", ["130 Westmore Dr", "Etobicoke", "ON", "M9V 5E2"]],
+    ["  1 King St W, Toronto, on m5h1a1, canada ", ["1 King St W", "Toronto", "ON", "M5H 1A1"]],
+  ])("splits %s into the four fields", (address, expected) => {
+    expect(parts(address)).toEqual(expected);
+  });
+
+  it.each([null, "", "130 Westmore Drive", "130 Westmore Drive, Toronto, Ontario M9V 5E2", "1 Main St, Buffalo, NY 14201, USA"])(
+    "leaves them blank when %s cannot be split",
+    (address) => {
+      expect(parts(address)).toEqual(["", "", "", ""]);
+    },
+  );
+
+  it("is sent with the business info, and a typed value still wins", () => {
+    const withAddress = storeDefaults({ ...base, address: "130 Westmore Drive, Toronto, ON M9V 5E2, Canada" });
+    expect(businessInfoBody(resolveStore({ locality: "Etobicoke" }, withAddress)).body.address).toEqual({
+      regionCode: "CA", addressLines: ["130 Westmore Drive"], locality: "Etobicoke", administrativeArea: "ON", postalCode: "M9V 5E2",
+    });
+  });
+});
+
 describe("shippingBody", () => {
   it("is one flat-rate delivery service for Canada, carrying the etag", () => {
     const v = resolveStore({ shippingPrice: "2.5", transitMaxDays: "1" }, defaults);
