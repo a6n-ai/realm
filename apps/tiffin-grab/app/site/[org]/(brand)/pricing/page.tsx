@@ -20,7 +20,8 @@ import { hasEatingTiers, savePct } from "@/lib/pricing/discounts";
 import { liveFrequencies } from "@/lib/landing/live-frequencies";
 import { pageMeta } from "@/lib/landing/meta";
 import { breadcrumbJsonLd, jsonLdScript, pricingJsonLd } from "@/lib/landing/business-jsonld";
-import { publicOrigin } from "@/lib/routing/apex";
+import { publicOrigin, sizePath } from "@/lib/routing/apex";
+import { listedSizes } from "@/lib/google/merchant/products";
 import "@/components/landing/styles/pricing.css";
 import { PlanPicks } from "@/components/landing/pricing/plan-picks";
 import { BuildTiffinLink } from "@/components/landing/build-tiffin-link";
@@ -54,6 +55,8 @@ export default async function PricingPage() {
   const offers = pricingJsonLd(catalog, origin, currency);
   const trial = trialOffer(catalog, trialSettings);
   const sizes = listableMealSizes(catalog.mealSizes);
+  // Sizes with a page of their own: exactly the ones Merchant Center lists.
+  const sized = new Set(listedSizes(catalog, trialSettings).map((s) => s.key));
   const plans = publicPlans(catalog.plans)
     .filter((p) => !isComingSoon(p.key))
     // Trial sizes lead each plan's list (the way in), then the rest cheapest first, so it reads as a ladder.
@@ -206,7 +209,7 @@ export default async function PricingPage() {
                     const row = (m: (typeof p.sizes)[number]) => (
                       <li key={m.publicId} className="lp-list__row lp-size-row">
                         <span>
-                          <strong className="flex flex-wrap items-center gap-2">{dashless(m.name)}{m.trial ? <span className="lp-trial">Trial</span> : null}</strong>
+                          <strong className="flex flex-wrap items-center gap-2">{sized.has(m.key) ? <Link prefetch={false} href={sizePath(m.key)} className="underline-offset-4 hover:underline">{dashless(m.name)}</Link> : dashless(m.name)}{m.trial ? <span className="lp-trial">Trial</span> : null}</strong>
                           <MealParts parts={m.components} look={look} />
                           <small>{m.kcalMin} to {m.kcalMax} kcal{m.proteinG != null ? ` · ${m.proteinG} g protein` : ""}</small>
                         </span>

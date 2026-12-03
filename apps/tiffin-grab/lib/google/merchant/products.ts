@@ -5,6 +5,7 @@ import { listableMealSizes } from "@/lib/catalog/types";
 import { isComingSoon, publicPlans } from "@/lib/landing/plan-options";
 import { catalogWaivers } from "@/lib/pricing/build-catalog";
 import { effectivePrice } from "@/lib/pricing/meal-size-discount";
+import { sizePath } from "@/lib/routing/apex";
 import { deliveryWaiverLines } from "@/lib/pricing/waivers";
 import { trialSendDays } from "@/lib/trial/schedule";
 import type { ListingDetails } from "./details";
@@ -73,8 +74,8 @@ export function buildProducts(input: {
       offerId: key,
       title: saved.title || (trial ? `Trial tiffin: ${name}, 1 meal` : `${name}, 1 tiffin`),
       description: saved.description || size.description?.trim() || `One ${trial ? "trial " : ""}tiffin: ${size.components.join(", ")}. ${size.kcalMin} to ${size.kcalMax} kcal.`,
-      // /subscribe shows no price; /pricing lists every size at its rate, and Google checks the two match.
-      link: saved.link || `${input.origin}/pricing`,
+      // Google wants one page per product showing this price; /subscribe shows none.
+      link: saved.link || `${input.origin}${sizePath(key)}`,
       imageLink: image ? new URL(image, input.origin).href : null,
       brand: saved.brand || BRAND_NAME,
       productType: saved.productType || plan,

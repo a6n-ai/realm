@@ -173,6 +173,20 @@ describe("apex/www front door", () => {
   });
 });
 
+describe("meal size pages", () => {
+  it("serves /pricing/<key> from the site tree on the apex", async () => {
+    const res = await get("https://tiffingrab.ca/pricing/item5_regular_veg");
+    expect(res.headers.get("location")).toBeNull();
+    expect(new URL(res.headers.get("x-middleware-rewrite")!).pathname).toBe("/site/org1/pricing/item5_regular_veg");
+  });
+
+  it("308s it from health. to the apex, which sells those sizes", async () => {
+    const res = await get("https://health.tiffingrab.ca/pricing/item5_regular_veg");
+    expect(res.status).toBe(308);
+    expect(res.headers.get("location")).toBe("https://tiffingrab.ca/pricing/item5_regular_veg");
+  });
+});
+
 describe("health. front door", () => {
   const H = "https://health.tiffingrab.ca";
 

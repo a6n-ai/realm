@@ -15,7 +15,7 @@ const APEX_PUBLIC_EXACT = new Set([
   // The session cookie spans both hosts (AUTH_COOKIE_DOMAIN), so the apex answers it directly.
   "/api/auth/get-session",
 ]);
-const APEX_PUBLIC_PREFIX = ["/menu/", "/locations/", "/refer/", "/r/", "/_next/", "/api/files/", "/api/analytics", "/api/public/", "/.well-known/agent-skills/", "/uploads/", "/landing/", "/vendor/", "/brand/"];
+const APEX_PUBLIC_PREFIX = ["/menu/", "/locations/", "/pricing/", "/refer/", "/r/", "/_next/", "/api/files/", "/api/analytics", "/api/public/", "/.well-known/agent-skills/", "/uploads/", "/landing/", "/vendor/", "/brand/"];
 // First path segments the app host really serves: its own route folders under app/ (the (auth),
 // (customer), (dashboard) and (public) groups, minus anything the apex answers) plus /api. This is the
 // one list: the proxy (apex redirect, org resolution) and the cross-area link guard both read it, so
@@ -53,16 +53,22 @@ export function planTypeForHost(host: string | null | undefined): PlanType {
 export const HEALTH_PAGES: ReadonlySet<string> = new Set(healthPages);
 const APEX_PAGES = new Set([...publicPages, "/plans"]);
 
+/** One meal size's own page, /pricing/<key>: what its Merchant Center listing links to. Never in
+ *  public-pages.json: the list of sizes comes from the catalog, so it is not edge cached. */
+export const SIZE_PAGE = /^\/pricing\/[^/]+$/;
+export const sizePath = (key: string) => `/pricing/${encodeURIComponent(key)}`;
+const isApexPage = (p: string) => APEX_PAGES.has(p) || SIZE_PAGE.test(p);
+
 /** Paths health.<apex> serves: its four pages, plus the apex's assets and APIs but none of the apex's other pages. */
 export function healthServes(pathname: string): boolean {
   const p = pathname.toLowerCase();
-  return HEALTH_PAGES.has(p) || (apexServes(p) && !APEX_PAGES.has(p));
+  return HEALTH_PAGES.has(p) || (apexServes(p) && !isApexPage(p));
 }
 
 /** An apex page health.<apex> does not serve (/about, /terms, ...): the shared shell links it, so health. 308s it to the apex. */
 export function apexOnlyPage(pathname: string): boolean {
   const p = pathname.toLowerCase();
-  return APEX_PAGES.has(p) && !HEALTH_PAGES.has(p);
+  return isApexPage(p) && !HEALTH_PAGES.has(p);
 }
 
 /** A retired delivery-area page, /locations/<slug>: the proxy sends it to its row on /locations. */

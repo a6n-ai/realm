@@ -2,9 +2,10 @@ import type { CatalogSnapshot } from "@/lib/catalog/types";
 import { isComingSoon, publicPlans } from "@/lib/landing/plan-options";
 import { listableMealSizes } from "@/lib/catalog/types";
 import { BRAND_NAME, BUSINESS_ADDRESS, CONTACT_EMAIL, SUPPORT_E164 } from "@/lib/brand";
-import { deliveryCharge } from "@/lib/google/merchant/products";
+import { deliveryCharge, type MerchantProduct } from "@/lib/google/merchant/products";
 import { shortMoney } from "@/lib/landing/live-figures";
 import { effectivePrice } from "@/lib/pricing";
+import { sizePath } from "@/lib/routing/apex";
 
 type Rating = { rating: number; total: number; url?: string } | null;
 type Opts = { currency: string; rating?: Rating };
@@ -58,17 +59,16 @@ export const breadcrumbJsonLd = (origin: string, name: string, path: string) => 
   ],
 });
 
-/** One Offer per orderable meal size, at its live per-tiffin rate. */
 // Food is perishable: the refund policy page says no returns, and the Merchant Center return policy sent from
-// Settings > Merchant Center says the same. Delivery is same or next day.
+// Settings > Merchant Center says the same. Nothing is delivered the day it is ordered.
 const days = (min: number, max: number) => ({ "@type": "QuantitativeValue", minValue: min, maxValue: max, unitCode: "DAY" });
-export function pricingJsonLd(catalog: CatalogSnapshot, origin: string, currency: string) {
-  const offers = orderableSizes(catalog).map((m) => ({
+
+function offer(origin: string, currency: string, price: number, delivery: number, path: string) {
+  return {
     "@type": "Offer",
-    name: m.name,
-    price: priceOf(m).toFixed(2),
+    price: price.toFixed(2),
     priceCurrency: currency,
-    url: `${origin}/pricing`,
+    url: `${origin}${path}`,
     seller: { "@id": `${origin}/#business` },
     hasMerchantReturnPolicy: {
       "@type": "MerchantReturnPolicy",
@@ -78,12 +78,35 @@ export function pricingJsonLd(catalog: CatalogSnapshot, origin: string, currency
     },
     shippingDetails: {
       "@type": "OfferShippingDetails",
-      shippingRate: { "@type": "MonetaryAmount", value: deliveryCharge(catalog, priceOf(m)).toFixed(2), currency },
+      shippingRate: { "@type": "MonetaryAmount", value: delivery.toFixed(2), currency },
       shippingDestination: { "@type": "DefinedRegion", addressCountry: "CA" },
-      deliveryTime: { "@type": "ShippingDeliveryTime", handlingTime: days(0, 0), transitTime: days(0, 1) },
+      deliveryTime: { "@type": "ShippingDeliveryTime", handlingTime: days(0, 0), transitTime: days(1, 1) },
     },
+  };
+}
+
+/** One Offer per orderable meal size, at its live per-tiffin rate. */
+export function pricingJsonLd(catalog: CatalogSnapshot, origin: string, currency: string) {
+  const tiffin = new Set(catalog.plans.filter((p) => p.planType === "tiffin").map((p) => p.key));
+  const offers = orderableSizes(catalog).map((m) => ({
+    ...offer(origin, currency, priceOf(m), deliveryCharge(catalog, priceOf(m)), tiffin.has(m.planKey) ? sizePath(m.key) : "/pricing"),
+    name: m.name,
   }));
   return offers.length ? { "@context": "https://schema.org", "@type": "OfferCatalog", name: `${BRAND_NAME} plans`, itemListElement: offers } : null;
+}
+
+/** A meal size's page, built from its Merchant Center listing so the two never disagree. */
+export function productJsonLd(item: MerchantProduct, origin: string, path: string) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: item.title,
+    description: item.description,
+    sku: item.offerId,
+    brand: { "@type": "Brand", name: item.brand },
+    ...(item.imageLink ? { image: item.imageLink } : {}),
+    offers: { ...offer(origin, item.currency, Number(item.priceMicros) / 1e6, Number(item.shippingMicros) / 1e6, path), availability: "https://schema.org/InStock", itemCondition: "https://schema.org/NewCondition" },
+  };
 }
 
 /** Menu with a section per published day; null when no week is published. */

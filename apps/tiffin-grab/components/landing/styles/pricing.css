@@ -222,3 +222,8 @@
 .lp-math__trip b { font-size: var(--text-subhead); line-height: 1; font-weight: 800; }
 .lp-math__freq[aria-checked="true"] .lp-math__trip { background: rgb(251 244 231 / 0.14); color: var(--tg-cream); }
 .lp-math__freq[aria-checked="true"] .lp-math__trip small { color: rgb(251 244 231 / 0.8); }
+
+/* One meal size's page (/pricing/<key>): photo beside the facts from tablet up. */
+.pr-size { display: grid; gap: 20px; align-items: start; }
+.pr-size__photo { width: 100%; height: auto; border-radius: var(--lp-radius-lg); }
+@media (min-width: 768px) { .pr-size:has(.pr-size__photo) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }

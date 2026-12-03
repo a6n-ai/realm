@@ -7,7 +7,7 @@ import { syncSessionHint } from "./lib/auth/session-hint";
 import probePath from "./lib/routing/probe-path.json";
 import publicPages from "./lib/routing/public-pages.json";
 import { isPublicApi } from "./lib/routing/public-api";
-import { AREA_PAGE, HEALTH_PAGES, apexOnlyPage, apexServes, appServes, healthServes, skipsOrgResolution } from "./lib/routing/apex";
+import { AREA_PAGE, HEALTH_PAGES, apexOnlyPage, apexServes, appServes, healthServes, skipsOrgResolution, SIZE_PAGE } from "./lib/routing/apex";
 import { MD_PAGES, wantsMarkdown } from "@/lib/landing/markdown-negotiation";
 import { MODE_COOKIE, parseMode, setModeCookie } from "./lib/mode/cookie";
 import { CONSENT_COOKIE, parseConsent } from "./lib/consent";
@@ -215,7 +215,7 @@ async function route(request: NextRequest): Promise<NextResponse> {
   if (hostOf(request).startsWith("health.") && HEALTH_PAGES.has(pathname)) {
     return NextResponse.rewrite(new URL(`/site/${resolvedOrgId ?? "brand"}/health${pathname === "/" ? "" : pathname}`, request.url), forwardedRequest);
   }
-  if (SITE_PAGES.has(pathname) || friendPath) {
+  if (SITE_PAGES.has(pathname) || friendPath || SIZE_PAGE.test(pathname)) {
     const target = `/site/${resolvedOrgId ?? "brand"}${pathname === "/" ? "" : friendPath ?? pathname}`;
     return NextResponse.rewrite(new URL(target, request.url), forwardedRequest);
   }
