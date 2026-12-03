@@ -9,6 +9,8 @@ vi.mock("@/lib/catalog/load", () => ({
     ],
   }),
 }));
+// An async server component: a static render cannot await it, so it is stood in for by its filled slot.
+vi.mock("@/components/marketing/support-hours-line", () => ({ SupportHoursLine: ({ render }: { render: (line: string) => React.ReactNode }) => render("Mon – Fri 9 am – 6 pm") }));
 import { renderToStaticMarkup } from "react-dom/server";
 import LegalHub from "../legal/page";
 import Terms from "../terms/page";
@@ -36,6 +38,10 @@ describe("legal pages", () => {
     expect(html).not.toContain("§");
     expect((html.match(/id="s\d+"/g) ?? []).length).toBe(sections);
     expect(html).toContain(phrase);
+    // Merchant Center compares the site with the business details: every policy states them.
+    expect(html).toContain("130 Westmore Drive, Etobicoke, Toronto, ON M9V 5E2, Canada");
+    expect(html).toContain("Support hours: ");
+    expect(html).toContain("Mon – Fri 9 am – 6 pm");
     if (_n === "delivery") {
       expect(html).toContain("Monday through Friday");
       // No weekend deliveries: weekend tiffins ride with Friday's.
