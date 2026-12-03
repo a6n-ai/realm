@@ -3,11 +3,12 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ to, search, hash, replace, children, ...rest }: { to: string; search?: Record<string, string>; hash?: string; replace?: boolean; children?: React.ReactNode }) => (
+  Link: ({ to, search, hash, replace, resetScroll, children, ...rest }: { to: string; search?: Record<string, string>; hash?: string; replace?: boolean; resetScroll?: boolean; children?: React.ReactNode }) => (
     <a
       href={`${to}${search && Object.keys(search).length ? `?${new URLSearchParams(search)}` : ""}${hash ? `#${hash}` : ""}`}
       data-client="1"
       data-replace={replace ? "1" : undefined}
+      data-keep-scroll={resetScroll === false ? "1" : undefined}
       {...rest}
     >
       {children}
@@ -47,6 +48,10 @@ describe("next/link shim", () => {
     const { findByText } = render(<rr.RouterProvider router={router} />);
     const a = (await findByText("go")).closest("a")!;
     expect(a.getAttribute("href")).toBe("/dashboard/notifications/analytics?from=0&to=9#top");
+  });
+  it("keeps the scroll position when the link says scroll={false}", () => {
+    const { container } = render(<Link href="/dashboard/notifications/analytics" scroll={false}>go</Link>);
+    expect(container.querySelector("a")!.dataset.keepScroll).toBe("1");
   });
   it("accepts a url object", () => {
     const { container } = render(<Link href={{ pathname: "/menu", search: "?a=1" }}>m</Link>);

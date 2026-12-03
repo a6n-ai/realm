@@ -6,6 +6,7 @@ import { createServerOnlyFn } from "@tanstack/react-start";
 import { setResponseStatus } from "@tanstack/react-start/server";
 import { useMemo } from "react";
 import { isPortedPath } from "@/lib/routing/ported";
+import { parseSearch } from "../search";
 
 // A path the Next app serves is not a route here: leave the page with a full load instead of a client navigation.
 const options = (url: string) => (isPortedPath(url) ? {} : { reloadDocument: true });
@@ -46,17 +47,24 @@ const local = (href: string) => (href.startsWith("?") ? `${window.location.pathn
 
 export function useRouter() {
   const router = useTanstackRouter();
-  return useMemo(
-    () => ({
-      push: (href: string) => (local(href) !== null ? router.history.push(local(href)!) : window.location.assign(href)),
-      replace: (href: string) => (local(href) !== null ? router.history.replace(local(href)!) : window.location.replace(href)),
+  return useMemo(() => {
+    const go = (href: string, replace: boolean, scroll?: boolean) => {
+      const path = local(href);
+      if (path === null) return replace ? window.location.replace(href) : window.location.assign(href);
+      if (scroll !== false) return replace ? router.history.replace(path) : router.history.push(path);
+      // Only navigate() can keep the scroll position, and it takes the URL in pieces.
+      const { pathname, search, hash } = new URL(path, "http://localhost");
+      void router.navigate({ to: pathname, search: parseSearch(search), hash: hash.slice(1), replace, resetScroll: false });
+    };
+    return {
+      push: (href: string, options?: { scroll?: boolean }) => go(href, false, options?.scroll),
+      replace: (href: string, options?: { scroll?: boolean }) => go(href, true, options?.scroll),
       back: () => router.history.back(),
       forward: () => router.history.forward(),
       refresh: () => void router.invalidate(),
       prefetch: (_href: string) => undefined,
-    }),
-    [router],
-  );
+    };
+  }, [router]);
 }
 
 export function usePathname(): string {

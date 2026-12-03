@@ -22,13 +22,13 @@ export function useLinkStatus(): { pending: boolean } {
   return { pending };
 }
 
-export default function Link({ href, prefetch: _prefetch, replace, scroll: _scroll, children, ...rest }: Props) {
+export default function Link({ href, prefetch: _prefetch, replace, scroll, children, ...rest }: Props) {
   const url = typeof href === "string" ? href : `${href.pathname ?? ""}${href.search ?? ""}${href.hash ?? ""}`;
   if (url.startsWith("/") && isPortedPath(url)) {
     // TanStack takes the pieces apart: a query inside `to` is not parsed.
     const { pathname, search, hash } = new URL(url, "http://localhost");
     return (
-      <TanstackLink to={pathname} search={parseSearch(search)} hash={hash.slice(1)} replace={replace} {...rest}>
+      <TanstackLink to={pathname} search={parseSearch(search)} hash={hash.slice(1)} replace={replace} resetScroll={scroll !== false} {...rest}>
         <LinkPath.Provider value={pathname}>{children}</LinkPath.Provider>
       </TanstackLink>
     );

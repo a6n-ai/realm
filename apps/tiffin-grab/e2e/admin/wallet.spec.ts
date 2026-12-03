@@ -64,6 +64,21 @@ test("wallet referrals: a changed reward reaches the card without a reload, and 
   await expect(card).toHaveCount(0, { timeout: 30_000 });
 });
 
+test("wallet ledger: sorting a list keeps the scroll position", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 400 });
+  await open(page, "/dashboard/wallet/ledger");
+  const header = page.getByRole("columnheader", { name: /Coins/ });
+  await header.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  const before = await page.evaluate(() => window.scrollY);
+  expect(before).toBeGreaterThan(0);
+  await header.locator("a, button").first().click();
+  // The header's sort comes from the loaded page, so this waits for the new render, not just the new URL.
+  await expect(header).toHaveAttribute("aria-sort", /ascending|descending/, { timeout: 30_000 });
+  await page.waitForTimeout(500);
+  // A little drift is layout; a reset is the whole distance.
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(before / 2);
+});
+
 test("wallet: a customer is refused every page", async ({ browser, baseURL }) => {
   const customer = await browser.newContext({ baseURL, storageState: "e2e/.auth/customer.json" });
   for (const path of ["ledger", "balances", "give", "settings", "referrals"]) {

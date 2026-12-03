@@ -5,9 +5,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const history = { push: vi.fn(), replace: vi.fn(), back: vi.fn(), forward: vi.fn() };
 const invalidate = vi.fn();
+const navigate = vi.fn();
 vi.mock("@tanstack/react-router", async (orig) => ({
   ...(await orig<typeof import("@tanstack/react-router")>()),
-  useRouter: () => ({ history, invalidate }),
+  useRouter: () => ({ history, invalidate, navigate }),
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: "/dashboard/x", searchStr: "?month=2026-12&a=1" } }),
   useParams: () => ({ id: "7" }),
 }));
@@ -93,6 +94,16 @@ describe("next/navigation shim: hooks", () => {
     expect(history.replace).toHaveBeenCalledWith("/dashboard/dispatch?view=done");
     expect(history.push).toHaveBeenCalledWith("/dashboard/dispatch?view=cleanup");
     expect(replace).not.toHaveBeenCalled();
+  });
+  it("useRouter keeps the scroll position when told scroll: false, as Next does", () => {
+    Object.defineProperty(window, "location", { value: { pathname: "/dashboard/dispatch", assign: vi.fn(), replace: vi.fn() }, writable: true, configurable: true });
+    const { result } = renderHook(() => nav.useRouter());
+    result.current.replace("?view=done", { scroll: false });
+    result.current.push("/dashboard/notifications/analytics?a=1#top", { scroll: false });
+    expect(navigate).toHaveBeenNthCalledWith(1, { to: "/dashboard/dispatch", search: { view: "done" }, hash: "", replace: true, resetScroll: false });
+    expect(navigate).toHaveBeenNthCalledWith(2, { to: "/dashboard/notifications/analytics", search: { a: "1" }, hash: "top", replace: false, resetScroll: false });
+    expect(history.push).not.toHaveBeenCalled();
+    expect(history.replace).not.toHaveBeenCalled();
   });
   it("usePathname, useSearchParams and useParams read the router state", () => {
     expect(renderHook(() => nav.usePathname()).result.current).toBe("/dashboard/x");
