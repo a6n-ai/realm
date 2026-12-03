@@ -4,6 +4,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import { pdfWorkerd } from "./vite/pdf-workerd";
 import { serverActions } from "./vite/server-actions";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -33,5 +34,5 @@ export default defineConfig({
   },
   // postcss.config.mjs belongs to the Next build; @tailwindcss/vite does the same job here, so it must not run twice.
   css: { postcss: { plugins: [] } },
-  plugins: [serverActions(), tailwindcss(), cloudflare({ viteEnvironment: { name: "ssr" }, configPath: "./wrangler.start.jsonc" }), tanstackStart(), react()],
+  plugins: [serverActions(), pdfWorkerd(), tailwindcss(), cloudflare({ viteEnvironment: { name: "ssr" }, configPath: "./wrangler.start.jsonc" }), tanstackStart(), react()],
 });
