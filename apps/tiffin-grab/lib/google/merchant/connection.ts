@@ -13,6 +13,8 @@ const merchantSchema = z.object({
   pushed: z.array(z.string()).default([]),
   /** Store-level values an admin changed; blank keeps the default (store-settings.ts). */
   store: storeSchema.default({}),
+  /** When each store section was last saved, by area: a section saved after it was sent has changes Google lacks. */
+  storeSavedAt: z.record(z.string(), z.number()).default({}),
   /** When each store setting was last pushed to Merchant Center, by area. */
   pushedAt: z.record(z.string(), z.number()).default({}),
   /** What the latest sync did, line by line; the settings page shows it while the sync runs. */

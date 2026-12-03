@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CatalogSnapshot } from "@/lib/catalog/types";
 import { createMerchantSlice } from "../merchant/connection";
 import type { ListingDetails } from "../merchant/details";
-import { connectMerchant, disconnectMerchant, removeAllProducts, syncMerchant, type SyncDeps } from "../merchant/sync";
+import { clearSyncLog, connectMerchant, disconnectMerchant, removeAllProducts, syncMerchant, type SyncDeps } from "../merchant/sync";
 
 const size = (key: string) => ({
   publicId: key, key, name: "Trial", description: null, planKey: "veg", basePrice: 14, discountType: "none", discountValue: 0,
@@ -358,5 +358,26 @@ describe("disconnectMerchant", () => {
     api.remove.mockRejectedValueOnce(new Error("refused"));
     await expect(disconnectMerchant(deps)).rejects.toThrow("1 product could not be removed");
     expect(await slice.get()).toMatchObject({ accountId: "123", pushed: ["a"] });
+  });
+});
+
+describe("clearSyncLog", () => {
+  it("empties the log", async () => {
+    await slice.update({ syncLog: [{ at: 1, text: "Sent A (1/2)" }] });
+    await clearSyncLog(deps);
+    expect((await slice.get()).syncLog).toEqual([]);
+  });
+
+  it("refuses while a sync is running, so its progress is not wiped", async () => {
+    await slice.update({ syncLog: [{ at: 1, text: "Sent A (1/2)" }], syncStartedAt: Date.now() });
+    await expect(clearSyncLog(deps)).rejects.toThrow("running");
+    expect((await slice.get()).syncLog).toHaveLength(1);
+  });
+
+  it("clears a log whose sync was cut off long ago", async () => {
+    await slice.update({ syncLog: [{ at: 1, text: "x" }], syncStartedAt: Date.now() - 10 * 60_000 });
+    await clearSyncLog(deps);
+    expect((await slice.get()).syncLog).toEqual([]);
+    expect((await slice.get()).syncStartedAt).toBeNull();
   });
 });

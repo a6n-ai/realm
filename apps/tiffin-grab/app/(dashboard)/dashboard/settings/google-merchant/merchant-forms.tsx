@@ -6,13 +6,16 @@ import { Loader2Icon } from "lucide-react";
 import { toast } from "@foundry/ui/toast";
 import { AlertDialog, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@foundry/ui/alert-dialog";
 import { Button } from "@foundry/ui/button";
+import { cn } from "@foundry/ui/cn";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@foundry/ui/dialog";
 import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
 import { Textarea } from "@foundry/ui/textarea";
 import { ImageUploader } from "@/components/files/image-uploader";
 import { syncProgress } from "@/lib/google/merchant/sync-progress";
-import { claimWebsiteAction, connectMerchantAction, disconnectMerchantAction, saveMerchantDetails, saveMerchantImage, syncMerchantNow } from "./actions";
+import { GLASS } from "./glass";
+import { RETURN_LABEL } from "./store-sections";
+import { claimWebsiteAction, clearActivityLog, connectMerchantAction, disconnectMerchantAction, previewStoreSync, saveMerchantDetails, saveMerchantImage, syncMerchantNow, syncStoreNow, type StorePreview } from "./actions";
 
 export function MerchantConnectForm({ accountId, disabled }: { accountId: string; disabled: boolean }) {
   const router = useRouter();
@@ -64,12 +67,16 @@ type LogLine = { at: number; text: string };
 // A sync that never cleared its marker (the Worker was cut off) must not look like it is running forever.
 const STALE_MS = 5 * 60_000;
 const isBad = (text: string) => /^(Failed|Stopped|Could not)/.test(text);
+type Outcome = { error: string } | { message: string };
 
-/** Sync now, with a spinner and the sync's own log, polled while it runs. */
+/** Sync now (the products) and Sync business info (website, return policy, contact, delivery): one spinner, progress bar and log, polled while either runs. */
 export function SyncPanel({ disabled, log, startedAt, timezone }: { disabled: boolean; log: LogLine[]; startedAt: number | null; timezone: string }) {
   const router = useRouter();
   const [lines, setLines] = useState<LogLine[]>(log);
   const [running, setRunning] = useState(startedAt !== null && Date.now() - startedAt < STALE_MS);
+  const [what, setWhat] = useState<"products" | "business">("products");
+  const [checking, setChecking] = useState(false);
+  const [confirm, setConfirm] = useState<StorePreview | null>(null);
   const [, start] = useTransition();
   const box = useRef<HTMLOListElement>(null);
 
@@ -99,58 +106,125 @@ export function SyncPanel({ disabled, log, startedAt, timezone }: { disabled: bo
     box.current?.scrollTo({ top: box.current.scrollHeight });
   }, [lines]);
 
+  const run = (kind: "products" | "business", work: () => Promise<Outcome>) => {
+    setLines([]);
+    setWhat(kind);
+    setRunning(true);
+    start(async () => {
+      const res = await work();
+      const last = await fetch("/api/google-merchant/sync", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      if (last) setLines(last.lines);
+      setRunning(false);
+      if ("error" in res) toast.error(res.error);
+      else toast.success(res.message);
+      router.refresh();
+    });
+  };
+  const syncProducts = () =>
+    run("products", async () => {
+      const res = await syncMerchantNow();
+      return "error" in res ? res : { message: `${res.pushed} pushed, ${res.removed} removed` };
+    });
+  const syncBusiness = () =>
+    run("business", async () => {
+      const res = await syncStoreNow();
+      if ("error" in res) return res;
+      return res.failed > 0 ? { error: `${res.sent} of ${res.sent + res.failed} sent. ${res.firstError ?? ""}`.trim() } : { message: `All ${res.sent} parts sent to Merchant Center` };
+    });
+  // The return policy and delivery replace what Merchant Center holds, so look first and ask when something is there.
+  const askBusiness = async () => {
+    setChecking(true);
+    const preview = await previewStoreSync();
+    setChecking(false);
+    if ("error" in preview) return void toast.error(preview.error);
+    if (preview.returnPolicies.length > 0 || preview.shipping.length > 0) setConfirm(preview);
+    else syncBusiness();
+  };
+
   const progress = syncProgress(lines);
   const percent = progress ? Math.round((progress.done / progress.total) * 100) : 0;
   const time = (at: number) => new Date(at).toLocaleTimeString("en-CA", { timeZone: timezone, hour12: false });
+  const busy = disabled || running || checking;
+  const clear = () =>
+    start(async () => {
+      const res = await clearActivityLog();
+      if ("error" in res) return void toast.error(res.error);
+      setLines([]);
+      router.refresh();
+    });
   return (
-    <div className="flex flex-col gap-3">
-      <Button
-        type="button"
-        variant="outline"
-        className="self-start"
-        disabled={disabled || running}
-        onClick={() => {
-          setLines([]);
-          setRunning(true);
-          start(async () => {
-            const res = await syncMerchantNow();
-            const last = await fetch("/api/google-merchant/sync", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-            if (last) setLines(last.lines);
-            setRunning(false);
-            if ("error" in res) toast.error(res.error);
-            else toast.success(`${res.pushed} pushed, ${res.removed} removed`);
-            router.refresh();
-          });
-        }}
-      >
-        {running ? (
-          <>
-            <Loader2Icon className="size-4 animate-spin motion-reduce:animate-none" aria-hidden /> Syncing...
-          </>
-        ) : (
-          "Sync now"
-        )}
-      </Button>
-      {running && progress ? (
-        <div className="flex flex-col gap-1">
-          <div role="progressbar" aria-label="Sync progress" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.done} className="bg-muted h-2 w-full overflow-hidden rounded-full">
-            <div className="bg-primary h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${percent}%` }} />
-          </div>
-          <span className="text-muted-foreground text-xs tabular-nums">
-            {progress.done} of {progress.total} listings ({percent}%)
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" disabled={busy} onClick={syncProducts}>
+          {running && what === "products" ? (
+            <>
+              <Loader2Icon className="size-4 animate-spin motion-reduce:animate-none" aria-hidden /> Syncing
+            </>
+          ) : (
+            "Sync listings"
+          )}
+        </Button>
+        <Button type="button" variant="outline" disabled={busy} onClick={askBusiness}>
+          {running && what === "business" ? (
+            <>
+              <Loader2Icon className="size-4 animate-spin motion-reduce:animate-none" aria-hidden /> Syncing
+            </>
+          ) : checking ? (
+            "Checking"
+          ) : (
+            "Sync business info"
+          )}
+        </Button>
+      </div>
+      {/* The activity console: the glass layer of this card. */}
+      <div className={cn("overflow-hidden rounded-2xl", GLASS)}>
+        <div className="border-border/60 flex items-center justify-between gap-3 border-b px-4 py-2.5">
+          <span className="flex items-center gap-2 text-sm font-medium">
+            <span aria-hidden className={cn("size-2 rounded-full", running ? "bg-primary animate-pulse motion-reduce:animate-none" : lines.some((l) => isBad(l.text)) ? "bg-destructive" : lines.length > 0 ? "bg-emerald-500" : "bg-muted-foreground/40")} />
+            Activity
+            <span className="text-muted-foreground font-normal tabular-nums">{running && progress ? `${progress.done} of ${progress.total} ${what === "business" ? "parts" : "listings"} (${percent}%)` : lines.length > 0 ? `${lines.length} ${lines.length === 1 ? "line" : "lines"}` : ""}</span>
           </span>
+          <Button type="button" size="sm" variant="ghost" disabled={running || lines.length === 0} onClick={clear}>
+            Clear
+          </Button>
         </div>
-      ) : null}
-      {lines.length > 0 || running ? (
-        <ol ref={box} aria-live="polite" aria-label="Sync log" className="bg-muted/40 text-muted-foreground flex max-h-56 flex-col gap-1 overflow-auto rounded-md border p-3 font-mono text-xs">
-          {lines.length === 0 ? <li>Starting...</li> : null}
+        {running && progress ? (
+          <div role="progressbar" aria-label="Sync progress" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.done} className="bg-muted/60 h-1 w-full">
+            <div className="bg-primary h-full transition-[width] duration-300 ease-out motion-reduce:transition-none" style={{ width: `${percent}%` }} />
+          </div>
+        ) : null}
+        <ol ref={box} aria-live="polite" aria-label="Sync log" className="text-muted-foreground flex max-h-64 min-h-24 flex-col gap-1 overflow-auto px-4 py-3 font-mono text-xs">
+          {lines.length === 0 ? <li className="font-sans">{running ? "Starting..." : "Nothing yet. Run a sync to see what is sent to Google."}</li> : null}
           {lines.map((l, i) => (
             <li key={`${l.at}-${i}`} className={isBad(l.text) ? "text-destructive" : undefined}>
               <span className="tabular-nums opacity-70">{time(l.at)}</span> {l.text}
             </li>
           ))}
         </ol>
-      ) : null}
+      </div>
+      <AlertDialog open={confirm !== null} onOpenChange={(open) => !open && setConfirm(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Replace what Merchant Center has?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirm?.returnPolicies.length ? `Return policy now: ${confirm.returnPolicies.map((p) => `${RETURN_LABEL[p.type] ?? p.type}${p.days ? ` (${p.days} days)` : ""}, ${p.uri}`).join("; ")}. ` : ""}
+              {confirm?.shipping.length ? `Delivery now: ${confirm.shipping.join(", ")}. ` : ""}
+              Syncing replaces these with your saved settings.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogClose render={<Button variant="outline" />}>Cancel</AlertDialogClose>
+            <Button
+              onClick={() => {
+                setConfirm(null);
+                syncBusiness();
+              }}
+            >
+              Replace and sync
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

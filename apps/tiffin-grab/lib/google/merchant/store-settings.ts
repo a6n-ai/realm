@@ -128,6 +128,24 @@ export function cleanStore(input: Record<string, unknown>, origin: string): Stor
   return out as StoreSaved;
 }
 
+export type StoreArea = "website" | "returnPolicy" | "businessInfo" | "shipping";
+/** The fields each section of the settings page owns. */
+export const SECTION_KEYS: Record<StoreArea, (keyof StoreValues)[]> = {
+  website: ["homepageUri"],
+  returnPolicy: ["returnType", "returnDays", "returnUri"],
+  businessInfo: ["serviceEmail", "serviceUri", "addressLines", "locality", "administrativeArea", "postalCode"],
+  shipping: ["shippingName", "shippingPrice", "handlingDays", "transitMinDays", "transitMaxDays"],
+};
+
+/** Saves one section: its fields are replaced by what was typed (blank clears), every other section is left as saved. */
+export function mergeSection(existing: StoreSaved, area: StoreArea, input: Record<string, unknown>, origin: string): StoreSaved {
+  const keys = SECTION_KEYS[area];
+  const own = Object.fromEntries(keys.map((k) => [k, input[k]]));
+  const rest = Object.fromEntries(Object.entries(existing).filter(([k]) => !keys.includes(k as keyof StoreValues)));
+  // Cleaning the whole input is what validates a field against the others (return days against the return type).
+  return { ...rest, ...cleanStore(own, origin) };
+}
+
 /** Google's OnlineReturnPolicy for Canada. No label, so it is the country's default policy. */
 export function returnPolicyBody(v: StoreValues) {
   const base = { countries: ["CA"], returnPolicyUri: v.returnUri };
