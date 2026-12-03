@@ -3,5 +3,8 @@ import { routeTree } from "./routeTree.gen";
 import { parseSearch, stringifySearch } from "./search";
 
 export function getRouter() {
-  return createRouter({ routeTree, parseSearch, stringifySearch, scrollRestoration: true, defaultPendingMs: 300, defaultPendingMinMs: 400 });
+  const router = createRouter({ routeTree, parseSearch, stringifySearch, scrollRestoration: true, defaultPendingMs: 300, defaultPendingMinMs: 400 });
+  // Bridged actions are plain functions outside React: this is how a revalidating one reaches the router.
+  if (typeof window !== "undefined") (window as { __tgRouter?: typeof router }).__tgRouter = router;
+  return router;
 }

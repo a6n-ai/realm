@@ -37,14 +37,14 @@ export function bridgeActionModule(code: string, id: string): string | null {
   const impl = JSON.stringify(`${id}?impl`);
   return [
     'import { createServerFn } from "@tanstack/react-start";',
-    'import { packActionArgs, unpackActionArgs } from "virtual:action-args";',
+    'import { packActionArgs, settle, track, unpackActionArgs } from "virtual:action-args";',
     `import * as impl from ${impl};`,
     ...names.flatMap((name) => [
       `const ${name}$fn = createServerFn({ method: "POST" })`,
       "  .validator(unpackActionArgs)",
-      `  .handler(async ({ data }) => (impl.${name} as (...args: unknown[]) => Promise<never>)(...data));`,
+      `  .handler(async ({ data }) => track(() => (impl.${name} as (...args: unknown[]) => Promise<never>)(...data)) as never);`,
       `export function ${name}(...args: unknown[]) {`,
-      `  return ${name}$fn({ data: packActionArgs(args) as never });`,
+      `  return settle(${name}$fn({ data: packActionArgs(args) as never }) as never);`,
       "}",
     ]),
     "",

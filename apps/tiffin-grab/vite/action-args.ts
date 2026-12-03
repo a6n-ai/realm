@@ -23,3 +23,19 @@ export function unpackActionArgs(raw: unknown): unknown[] {
   for (const [key, value] of raw) if (key !== ARGS) form.append(key, value);
   return list.map((a) => (a && typeof a === "object" && FORM_SLOT in a ? form : a));
 }
+
+/** What a bridged server function returns: the action's own result, and whether it revalidated anything. */
+type Envelope<T> = { value: T; revalidated: boolean };
+
+/** Server: runs the action under the tracker src/server.ts installs. */
+export async function track<T>(fn: () => Promise<T>): Promise<Envelope<T>> {
+  const tracker = (globalThis as { __tgTrackActions?: <U>(f: () => Promise<U>) => Promise<Envelope<U>> }).__tgTrackActions;
+  return tracker ? tracker(fn) : { value: await fn(), revalidated: false };
+}
+
+/** Browser: reloads the route's data when the action revalidated, then hands the caller the action's result. */
+export async function settle<T>(call: Promise<Envelope<T>>): Promise<T> {
+  const { value, revalidated } = await call;
+  if (revalidated) await (globalThis as { __tgRouter?: { invalidate(): Promise<unknown> } }).__tgRouter?.invalidate();
+  return value;
+}

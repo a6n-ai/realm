@@ -24,6 +24,9 @@ export default defineConfig({
       "next/link": fileURLToPath(new URL("./src/shims/next-link.tsx", import.meta.url)),
       "next/image": fileURLToPath(new URL("./src/shims/next-image.tsx", import.meta.url)),
       "next/dynamic": fileURLToPath(new URL("./src/shims/next-dynamic.tsx", import.meta.url)),
+      "next/error": fileURLToPath(new URL("./src/shims/next-error.tsx", import.meta.url)),
+      "next/font/google": fileURLToPath(new URL("./src/shims/next-font.ts", import.meta.url)),
+      "next/font/local": fileURLToPath(new URL("./src/shims/next-font.ts", import.meta.url)),
     },
   },
   // postcss.config.mjs belongs to the Next build; @tailwindcss/vite does the same job here, so it must not run twice.

@@ -3,8 +3,11 @@ import { cachedOrgs } from "@/lib/routing/front-door";
 import { runFrontDoor } from "@/lib/routing/front-door-web";
 import { loadOrgSnapshot } from "@/lib/routing/org-snapshot";
 import { withRequestContext } from "./shims/opennext-cloudflare";
+import { trackRevalidation } from "./shims/revalidation";
 
 const orgs = cachedOrgs(loadOrgSnapshot, 60_000);
+// Bridged "use server" actions (vite/server-actions.ts) run under this, so a revalidating write refreshes the page.
+(globalThis as { __tgTrackActions?: typeof trackRevalidation }).__tgTrackActions = trackRevalidation;
 
 const worker = {
   // One context per fetch, set up before the front door's database lookup (see the opennext-cloudflare shim).

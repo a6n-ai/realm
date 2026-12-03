@@ -23,6 +23,12 @@ describe("bridgeActionModule", () => {
     expect(out).not.toContain("staffAction");
   });
 
+  it("tracks revalidation on the server and settles it in the browser", () => {
+    const out = bridge("app/(dashboard)/dashboard/settings/google/actions.ts")!;
+    expect(out).toContain("track(() => (impl.saveGoogleKey");
+    expect(out).toContain("return settle(saveGoogleKey$fn(");
+  });
+
   it("leaves a module without the directive alone", () => {
     expect(bridgeActionModule('import x from "y";\nexport async function a() {}', "/x.ts")).toBeNull();
     expect(bridgeActionModule('// says "use server" in a comment\nexport const a = 1;', "/x.ts")).toBeNull();
