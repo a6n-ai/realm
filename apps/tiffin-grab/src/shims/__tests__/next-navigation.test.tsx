@@ -84,6 +84,16 @@ describe("next/navigation shim: hooks", () => {
     expect(history.push).not.toHaveBeenCalled();
     expect(history.replace).not.toHaveBeenCalled();
   });
+  it("useRouter treats a bare query as the page we are on: a client navigation, not a reload", () => {
+    const replace = vi.fn();
+    Object.defineProperty(window, "location", { value: { pathname: "/dashboard/dispatch", assign: vi.fn(), replace }, writable: true, configurable: true });
+    const { result } = renderHook(() => nav.useRouter());
+    result.current.replace("?view=done");
+    result.current.push("?view=cleanup");
+    expect(history.replace).toHaveBeenCalledWith("/dashboard/dispatch?view=done");
+    expect(history.push).toHaveBeenCalledWith("/dashboard/dispatch?view=cleanup");
+    expect(replace).not.toHaveBeenCalled();
+  });
   it("usePathname, useSearchParams and useParams read the router state", () => {
     expect(renderHook(() => nav.usePathname()).result.current).toBe("/dashboard/x");
     expect(renderHook(() => nav.useSearchParams()).result.current.get("month")).toBe("2026-12");

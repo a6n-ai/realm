@@ -41,12 +41,15 @@ export function unstable_rethrow(error: unknown): void {
   if (isRedirect(error) || isNotFound(error) || isForbiddenError(error)) throw error;
 }
 
+// The path this Worker can navigate to on the client, or null. "?view=done" is the page we are on; the router needs it whole.
+const local = (href: string) => (href.startsWith("?") ? `${window.location.pathname}${href}` : isPortedPath(href) ? href : null);
+
 export function useRouter() {
   const router = useTanstackRouter();
   return useMemo(
     () => ({
-      push: (href: string) => (isPortedPath(href) ? router.history.push(href) : window.location.assign(href)),
-      replace: (href: string) => (isPortedPath(href) ? router.history.replace(href) : window.location.replace(href)),
+      push: (href: string) => (local(href) !== null ? router.history.push(local(href)!) : window.location.assign(href)),
+      replace: (href: string) => (local(href) !== null ? router.history.replace(local(href)!) : window.location.replace(href)),
       back: () => router.history.back(),
       forward: () => router.history.forward(),
       refresh: () => void router.invalidate(),

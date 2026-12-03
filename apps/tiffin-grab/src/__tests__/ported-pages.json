@@ -6,6 +6,8 @@
   "app/(dashboard)/dashboard/delivery/charges/page.tsx": "9cd4b69cdf195aa9",
   "app/(dashboard)/dashboard/delivery/page.tsx": "8de234454c7fa8df",
   "app/(dashboard)/dashboard/design/stats/page.tsx": "a7be6010d38c8548",
+  "app/(dashboard)/dashboard/dispatch/(index)/page.tsx": "cb21c09e2ff3ebb3",
+  "app/(dashboard)/dashboard/dispatch/drivers/page.tsx": "db4770c90d5122c8",
   "app/(dashboard)/dashboard/go/[id]/page.tsx": "a68dc0ba4d5b37c4",
   "app/(dashboard)/dashboard/labels/page.tsx": "9b739360945ebbfc",
   "app/(dashboard)/dashboard/layout.tsx": "c8146e2550b273d9",
