@@ -1,8 +1,8 @@
 import { DAY_NAMES, isWeekendDay, isoToUtcDate } from "@foundry/commons/util/dates";
-export type CostRate = { category: string; planId: bigint | null; organizationId: string | null; costBase: number; costPerTu: number };
+export type CostRate = { category: string; planId: bigint | null; organizationId: string | null; tu?: number | null; costBase: number; costPerTu: number };
 export type CostPick = { category: string; planId: bigint; tu: number | null };
 
-export function rateFor(rates: CostRate[], category: string, planId: bigint, organizationId: string | null): CostRate | null {
+export function rateFor(rates: CostRate[], category: string, planId: bigint, organizationId: string | null, tu: number | null = null): CostRate | null {
   const scopes: Array<[string | null, bigint | null]> = [
     [organizationId, planId],
     [organizationId, null],
@@ -10,7 +10,9 @@ export function rateFor(rates: CostRate[], category: string, planId: bigint, org
     [null, null],
   ];
   for (const [org, plan] of scopes) {
-    const hit = rates.find((r) => r.category === category && r.organizationId === org && r.planId === plan);
+    const scoped = rates.filter((r) => r.category === category && r.organizationId === org && r.planId === plan);
+    // Tolerance, not ===: swap arithmetic leaves float noise on portion sizes.
+    const hit = scoped.find((r) => r.tu != null && tu != null && Math.abs(r.tu - tu) < 0.005) ?? scoped.find((r) => r.tu == null);
     if (hit) return hit;
   }
   return null;
@@ -20,7 +22,7 @@ export function tiffinFoodCost(picks: CostPick[], rates: CostRate[], organizatio
   let cost = 0;
   const unrated = new Set<string>();
   for (const pick of picks) {
-    const rate = rateFor(rates, pick.category, pick.planId, organizationId);
+    const rate = rateFor(rates, pick.category, pick.planId, organizationId, pick.tu);
     if (!rate || pick.tu === null) {
       unrated.add(pick.category);
       continue;

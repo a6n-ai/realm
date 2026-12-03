@@ -533,6 +533,13 @@
       "when": 1796235526464,
       "tag": "0075_clumsy_inertia",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1796314771317,
+      "tag": "0076_amazing_ink",
+      "breakpoints": true
     }
   ]
 }

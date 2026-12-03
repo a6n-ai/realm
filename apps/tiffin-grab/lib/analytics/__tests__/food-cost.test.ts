@@ -61,6 +61,20 @@ describe("rateFor", () => {
     expect(rateFor(withOrg, "sabzi", VEG, "o2")?.costPerTu).toBe(2.2);
   });
 
+  it("prices a size with its own row, float noise included, and leaves other sizes and plan rates alone", () => {
+    const sized: CostRate[] = [
+      { category: "sabzi", planId: null, organizationId: null, tu: null, costBase: 0, costPerTu: 1.1 },
+      { category: "sabzi", planId: null, organizationId: null, tu: 1.5, costBase: 2.75, costPerTu: 0 },
+      { category: "sabzi", planId: NONVEG, organizationId: null, tu: null, costBase: 0, costPerTu: 2.2 },
+    ];
+    const c = (tu: number, planId = VEG) => tiffinFoodCost([{ category: "sabzi", planId, tu }], sized, null).cost;
+    expect(c(1)).toBeCloseTo(1.1);
+    expect(c(1.5)).toBeCloseTo(2.75);
+    expect(c(0.1 * 3 * 5)).toBeCloseTo(2.75);
+    expect(c(2)).toBeCloseTo(2.2);
+    expect(c(1.5, NONVEG)).toBeCloseTo(3.3);
+  });
+
   it("prefers the plan rate over the category default", () => {
     expect(rateFor(rates, "sabzi", NONVEG, null)?.costBase).toBe(0.55);
   });
