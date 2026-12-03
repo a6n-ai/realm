@@ -9,6 +9,7 @@ vi.mock("../food-cost.service", async () => {
   const { deliveries, orders } = await import("@/db/schema");
   const { WP_MIGRATED } = await import("@/lib/orders/wordpress-import-sql");
   return {
+    foodCostByTrip: async () => [],
     foodCostByDate: async (_scope: unknown, from: string, to: string) => {
       const rows = await db
         .select({ date: deliveries.deliveryDate, units: sql<number>`coalesce(sum(${deliveries.tiffinUnits}), 0)::int` })
@@ -33,6 +34,7 @@ const { db } = await import("@/db/client");
 const { couponRedemptions, coupons, deliveries, deliveryFrequencies, ledgerEntries, mealSizes, orders, payments, plans, users } = await import("@/db/schema");
 const { ZERO_ASSUMPTIONS } = await import("@/lib/analytics/profitability");
 const { getProfitabilityReport } = await import("../profitability.service");
+const { getOrderCostReport } = await import("../order-weeks.service");
 const { setProfitabilityAssumptions } = await import("@/lib/analytics/profitability-settings");
 const { buildAnalyticsScope } = await import("../metrics/scope");
 const { revenueTotals } = await import("../metrics/money");
@@ -242,6 +244,28 @@ describe("profitability report", () => {
     expect(day?.coupons).toBe(2);
     expect(day?.profit).toBe(10); // 18 revenue − 8 food; coupons are not a cost
     expect(report.kpis.coupons).toBe(2);
+    expect(report.kpis.listValue - report.kpis.planDiscounts - report.kpis.coupons).toBeCloseTo(report.kpis.revenue, 2);
+  });
+
+  it("splits list price into plan discounts, coupons and revenue", async () => {
+    // $110 list, $20 off: $12.50 coupon, $7.50 plan discount, $90 paid, over 10 tiffins.
+    const order = await makeOrder({ total: "90.00", tiffinCount: 10, deploymentId: "PROF-LIST", snapshot: { subtotal: 110 } });
+    await makePayment(order.id, "90.00", Date.parse("2035-01-02T15:00:00Z"));
+    const [coupon] = await db.insert(coupons).values({ code: "PROF-COUPON", kind: "fixed", name: "Ten off", valueAmount: "12.50" }).returning();
+    await db.insert(couponRedemptions).values({ couponId: coupon!.id, userId: order.userId!, orderId: order.id, amountApplied: "12.50" });
+    await makeDelivery(order.id, "2035-01-05", { tiffinUnits: 2 });
+
+    const { kpis } = await getProfitabilityReport({ month: "2035-01", grain: "daily", now: NOW, scope: JAN_2035 });
+    expect([kpis.listValue, kpis.planDiscounts, kpis.coupons, kpis.revenue]).toEqual([22, 1.5, 2.5, 18]);
+
+    // An unpaid delivered order adds food and driver, but no list price: the table matches the cards.
+    const unpaid = await makeOrder({ total: "50.00", tiffinCount: 5, deploymentId: "PROF-UNPAID-LIST", snapshot: { subtotal: 60 } });
+    await makePayment(unpaid.id, "50.00", Date.parse("2035-01-02T15:00:00Z"), "awaiting_payment");
+    await makeDelivery(unpaid.id, "2035-01-05");
+    const { weeks } = await getOrderCostReport(JAN_2035, "2035-01-01", "2035-01-31");
+    const rows = weeks.flatMap((w) => w.orders);
+    expect(rows.reduce((t, r) => t + r.selling, 0)).toBeCloseTo(22, 2);
+    expect(rows.reduce((t, r) => t + r.deductions, 0)).toBeCloseTo(4, 2);
   });
 
   it("earns nothing on a refunded order", async () => {

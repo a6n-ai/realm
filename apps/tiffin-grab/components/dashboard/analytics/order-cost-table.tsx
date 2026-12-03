@@ -15,13 +15,13 @@ const COLUMNS: readonly Column<Key>[] = [
   { key: "order", label: "Order", width: "w-48" },
   { key: "tiffins", label: "Tiffins", align: "right", width: "w-20" },
   { key: "price", label: "Price / tiffin", align: "right", width: "w-28" },
-  { key: "selling", label: "Selling", align: "right", width: "w-24" },
-  { key: "deductions", label: "Deductions", align: "right", width: "w-24" },
+  { key: "selling", label: "List price", align: "right", width: "w-24" },
+  { key: "deductions", label: "Discounts", align: "right", width: "w-24" },
   { key: "revenue", label: "Revenue", align: "right", width: "w-24" },
   { key: "food", label: "Food", align: "right", width: "w-24" },
   { key: "driver", label: "Driver", align: "right", width: "w-24" },
   { key: "cost", label: "Cost", align: "right", width: "w-24" },
-  { key: "profit", label: "Profit", align: "right", width: "w-24" },
+  { key: "profit", label: "Gross profit", align: "right", width: "w-28" },
 ];
 
 /** Paid tiffins only — free ones have no selling price. */

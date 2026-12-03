@@ -57,9 +57,15 @@ const ORDER_EARNED = sql`(${CAPTURED_NET}
     inner join ${payments} on ${payments.id} = ${ledgerEntries.paymentId}
     where ${payments.orderId} = ${orders.id} and ${ledgerEntries.type} = 'refund'))`;
 export const EARNED_PER_TIFFIN = sql`(${ORDER_EARNED} / nullif(${orders.tiffinCount}, 0))`;
-// Coupon discount per tiffin, spread like EARNED_PER_TIFFIN so a day's coupons match its revenue.
-const COUPONS_PER_TIFFIN = sql`((select coalesce(sum(${couponRedemptions.amountApplied}), 0) from ${couponRedemptions}
-    where ${couponRedemptions.orderId} = ${orders.id}) / nullif(${orders.tiffinCount}, 0))`;
+// Discounts per tiffin, spread like EARNED_PER_TIFFIN so a day's discounts match its revenue.
+const COUPON_TOTAL = sql`(select coalesce(sum(${couponRedemptions.amountApplied}), 0) from ${couponRedemptions}
+    where ${couponRedemptions.orderId} = ${orders.id})`;
+const ORDER_NET = sql`(${orders.total}::numeric - coalesce((${orders.pricingSnapshot}->>'taxTotal')::numeric, 0))`;
+// Orders without a snapshot subtotal (imported/legacy) have no known plan discount.
+const ORDER_LIST = sql`coalesce((${orders.pricingSnapshot}->>'subtotal')::numeric, ${ORDER_NET} + ${COUPON_TOTAL})`;
+const COUPONS_PER_TIFFIN = sql`(${COUPON_TOTAL} / nullif(${orders.tiffinCount}, 0))`;
+export const LIST_PER_TIFFIN = sql`(${ORDER_LIST} / nullif(${orders.tiffinCount}, 0))`;
+const PLAN_DISCOUNT_PER_TIFFIN = sql`(greatest(${ORDER_LIST} - ${ORDER_NET} - ${COUPON_TOTAL}, 0) / nullif(${orders.tiffinCount}, 0))`;
 // Still owed per tiffin: order total ex tax less what was paid ex tax (before refunds). A half-paid
 // order owes half; an order nobody paid owes all of it.
 const UNPAID_PER_TIFFIN = sql`greatest(
@@ -110,6 +116,10 @@ export async function getProfitabilityReport(opts: {
               then ${deliveries.tiffinUnits}::numeric * ${EARNED_PER_TIFFIN} end), 0)::float`,
             coupons: sql<number>`coalesce(sum(case when ${HAS_CAPTURED} and ${deliveries.complimentaryNote} is null
               then ${deliveries.tiffinUnits}::numeric * ${COUPONS_PER_TIFFIN} end), 0)::float`,
+            listValue: sql<number>`coalesce(sum(case when ${HAS_CAPTURED} and ${deliveries.complimentaryNote} is null
+              then ${deliveries.tiffinUnits}::numeric * ${LIST_PER_TIFFIN} end), 0)::float`,
+            planDiscounts: sql<number>`coalesce(sum(case when ${HAS_CAPTURED} and ${deliveries.complimentaryNote} is null
+              then ${deliveries.tiffinUnits}::numeric * ${PLAN_DISCOUNT_PER_TIFFIN} end), 0)::float`,
             unpaidRevenue: sql<number>`round(coalesce(sum(case when ${deliveries.complimentaryNote} is null
               then ${deliveries.tiffinUnits}::numeric * ${UNPAID_PER_TIFFIN} end), 0), 2)::float`,
           })
@@ -166,6 +176,8 @@ export async function getProfitabilityReport(opts: {
         revenue: Number(earnedByDate.get(date)?.revenue ?? 0),
         unpaidRevenue: Number(earnedByDate.get(date)?.unpaidRevenue ?? 0),
         coupons: Number(earnedByDate.get(date)?.coupons ?? 0),
+        listValue: Number(earnedByDate.get(date)?.listValue ?? 0),
+        planDiscounts: Number(earnedByDate.get(date)?.planDiscounts ?? 0),
         cashCollected: Number(cashByDate.get(date) ?? 0),
         foodCost: foodByDate.get(date)?.foodCost ?? 0,
       },
