@@ -11,6 +11,7 @@ import { Skeleton } from "@foundry/ui/skeleton";
 import type { CardCheckoutContext } from "@/lib/payments/card-checkout-context";
 import type { CardSource } from "@/lib/payments/payment-stripe";
 import { ErrorAlert, SurchargeConfirm, type PayOutcome } from "./card-parts";
+import { SavedCardNotice } from "./saved-card-notice";
 import { TrustLine } from "./trust-line";
 
 
@@ -151,7 +152,7 @@ function CardForm({ open, onOpenChange, ctx, amountCents, pay, onLoadError }: Co
               defaultValues: { billingDetails: { name: ctx.prefill.name, email: ctx.prefill.email, phone: ctx.prefill.phone ?? undefined, address: ctx.prefill.address } },
             }}
           />
-          <p className="text-xs text-muted-foreground">We&apos;ll save this card for your renewals.</p>
+          <SavedCardNotice />
           {ctx.feeNote && <p className="text-xs text-muted-foreground">{ctx.feeNote}. Debit cards have no fee.</p>}
         </div>
         {fee && (

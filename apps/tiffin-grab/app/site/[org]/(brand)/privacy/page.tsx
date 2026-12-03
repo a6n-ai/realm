@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Callout, Clause, LegalPage, List, Mail, Sub, type KeyPoint } from "@/components/marketing/legal";
 import { legalMeta } from "@/lib/landing/meta";
-import { COMPLAINT_RETENTION_YEARS, PAYMENT_METHODS, PRIVACY_RESPONSE_DAYS, RETENTION_YEARS } from "@/lib/landing/policy-facts";
+import { COMPLAINT_RETENTION_YEARS, PAYMENT_METHODS, PRIVACY_RESPONSE_DAYS, RETENTION_YEARS, TAX_RECORD_YEARS } from "@/lib/landing/policy-facts";
 
 export const metadata: Metadata = legalMeta("Privacy policy", "How TiffinGrab collects, uses, and protects personal information under PIPEDA and Ontario law.", "/privacy");
 export const revalidate = 86400;
@@ -25,7 +25,7 @@ const KEY_POINTS: KeyPoint[] = [
   { text: `You pay by ${PAYMENT_METHODS}. We keep the Interac transfer reference so staff can confirm it. We do not store banking logins or full card numbers.`, section: 1 },
   { text: "We never sell, rent, or trade your personal information.", section: 3 },
   { text: "We send marketing only if you opt in, and you can unsubscribe at any time.", section: 2 },
-  { text: `We keep records for up to ${RETENTION_YEARS} years after your last order (up to ${COMPLAINT_RETENTION_YEARS} years for complaints).`, section: 6 },
+  { text: `We keep payment and tax records for ${TAX_RECORD_YEARS} years after their tax year, other account data up to ${RETENTION_YEARS} years after your last order, and complaint records up to ${COMPLAINT_RETENTION_YEARS} years.`, section: 6 },
   { text: `To see, correct, or delete your data, email us with the subject “Privacy Request”. We aim to reply within ${PRIVACY_RESPONSE_DAYS} days.`, section: 7 },
 ];
 
@@ -53,7 +53,7 @@ export default function PrivacyPage() {
           <p className="m-0">
             You pay by <strong>{PAYMENT_METHODS}</strong>. For an Interac e-Transfer we may keep the amount, the transfer
             reference, and a screenshot you upload so staff can confirm the payment. Card payments are processed by Stripe;
-            we do not store full card numbers or CVV on our servers. <strong>We do not store your banking login or full
+            we do not store full card numbers or CVV on our servers. Stripe keeps your saved card so we can charge it as our Terms describe. You can remove it at any time in your account settings, under Payment methods. <strong>We do not store your banking login or full
             account number.</strong>
           </p>
         </Sub>
@@ -94,6 +94,7 @@ export default function PrivacyPage() {
           items={[
             <><strong>Delivery:</strong> name, address, instructions to complete delivery;</>,
             <><strong>Payments:</strong> card payments are processed by Stripe; Interac e-Transfer details stay with us so staff can confirm payment;</>,
+            <><strong>Service providers:</strong> Amazon Web Services (database, email and address lookup), Cloudflare (hosting, file storage and security), OptimoRoute (delivery routing), Stripe (card payments) and, only with your consent, Google Analytics and Meta. Some store or process data in the United States or elsewhere outside Canada, where authorities may access it under local law;</>,
             <><strong>Legal:</strong> when required by law or valid legal process; and</>,
             <><strong>Business transfers:</strong> a successor must honour similar protections.</>,
           ]}
@@ -111,9 +112,10 @@ export default function PrivacyPage() {
 
       <Clause n={6} title={SECTIONS[5]}>
         <p className="m-0">
-          We keep data while your account is active and up to <strong>{RETENTION_YEARS} years</strong> after your last transaction
-          where needed for accounting, tax, and disputes. Communications tied to complaints may be kept up to{" "}
-          <strong>{COMPLAINT_RETENTION_YEARS} years</strong>. After that, data is deleted or anonymized where permitted.
+          We keep payment and tax records for <strong>{TAX_RECORD_YEARS} years</strong> after the end of the tax year they relate to.
+          Other account data is kept while your account is active and up to <strong>{RETENTION_YEARS} years</strong> after your last
+          order, and communications tied to complaints up to <strong>{COMPLAINT_RETENTION_YEARS} years</strong>. After that, data is
+          deleted or anonymized where permitted.
         </p>
       </Clause>
 
@@ -124,7 +126,8 @@ export default function PrivacyPage() {
           <a href="https://www.priv.gc.ca" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">priv.gc.ca</a>.
         </p>
         <p className="m-0">
-          Email <Mail /> with subject <strong>“Privacy Request”</strong>. We aim to respond within <strong>{PRIVACY_RESPONSE_DAYS} days</strong>.
+          Our <strong>Privacy Officer</strong> is responsible for how we handle personal information. Email <Mail /> with subject{" "}
+          <strong>“Privacy Request”</strong>. We aim to respond within <strong>{PRIVACY_RESPONSE_DAYS} days</strong>.
         </p>
       </Clause>
 

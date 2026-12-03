@@ -29,6 +29,7 @@ import { pageSite, trackMetaCustom } from "@/lib/meta/browser";
 import { sendMetaClientEvent } from "@/lib/meta/actions";
 import { orderSubmittedEventId } from "@/lib/meta/event-ids";
 import { CardPay, CardPayProvider, ExpressPay, PaidSwitch, useWarmStripe, type PaidInfo, type ReceiptView } from "@/components/payments/card-pay";
+import { SavedCardNotice } from "@/components/payments/saved-card-notice";
 import { EtransferDialog } from "@/components/payments/etransfer-dialog";
 import { PaidPage } from "@/components/payments/paid-page";
 import { ReceiptPrinter, type Receipt } from "@/components/payments/receipt-printer";
@@ -1238,6 +1239,7 @@ export function Checkout({
                   <Button variant="quiet" size="lg" className="w-28 shrink-0" onClick={goBack}>{backLabel}</Button>
                   <div className="min-w-0 flex-1 sm:ml-auto sm:w-60 sm:flex-none">{cardPay}</div>
                 </div>
+                <SavedCardNotice />
               </div>
             ) : (
               <Button variant="quiet" size="lg" className="w-28 shrink-0" onClick={goBack}>{backLabel}</Button>

@@ -114,7 +114,7 @@ export default function RefundPolicyPage() {
       <Clause n={6} title={SECTIONS[5]}>
         <p className="m-0">
           If your address was serviceable at purchase but we later remove the area for operational reasons, you receive a{" "}
-          <strong>full pro-rata refund</strong> for undelivered days, sent manually by Interac e-Transfer after staff
+          <strong>full pro-rata refund</strong> for undelivered days, sent manually back the way you paid after staff
           approval, within <strong>14 business days</strong> of written confirmation. This does not apply if the address became
           unserviceable due to inaccurate information from you.
         </p>
@@ -138,7 +138,7 @@ export default function RefundPolicyPage() {
           e-Transfer</strong>.
         </p>
         <p className="m-0">
-          Review may take up to <strong>3 to 4 weeks</strong> from your written request. No refund is started without email
+          Other reviews may take up to <strong>3 to 4 weeks</strong> from your written request. No refund is started without email
           confirmation from us.
         </p>
       </Clause>

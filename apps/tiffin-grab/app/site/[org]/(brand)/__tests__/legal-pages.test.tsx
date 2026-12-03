@@ -29,10 +29,10 @@ describe("legal pages", () => {
   });
 
   it.each([
-    ["terms", Terms, "Terms &amp; conditions", 11, "shared kitchen", "November 9, 2026"],
-    ["privacy", Privacy, "Privacy policy", 9, "Privacy Commissioner of Canada", "October 7, 2026"],
-    ["refund", Refund, "Refund &amp; return policy", 9, "48 hours before", "December 3, 2026"],
-    ["delivery", Delivery, "Delivery policy", 8, "+1 (647) 244-9813", "December 3, 2026"],
+    ["terms", Terms, "Terms &amp; conditions", 11, "shared kitchen", "December 4, 2026"],
+    ["privacy", Privacy, "Privacy policy", 9, "Privacy Commissioner of Canada", "December 4, 2026"],
+    ["refund", Refund, "Refund &amp; return policy", 9, "48 hours before", "December 4, 2026"],
+    ["delivery", Delivery, "Delivery policy", 8, "+1 (647) 244-9813", "December 4, 2026"],
   ])("%s renders its title, every numbered section and key wording", async (_n, Page, title, sections, phrase, updated) => {
     const html = renderToStaticMarkup(await (Page as () => Promise<React.ReactElement> | React.ReactElement)());
     expect(html).toContain(title);
@@ -43,6 +43,7 @@ describe("legal pages", () => {
     expect(html).toContain(phrase);
     // Merchant Center compares the site with the business details: every policy states them.
     expect(html).toContain("130 Westmore Drive, Etobicoke, Toronto, ON M9V 5E2, Canada");
+    expect(html).toContain("16123589 Canada Inc.");
     expect(html).toContain("Support hours: ");
     expect(html).toContain("Mon – Fri 9 am – 6 pm");
     if (_n === "delivery") {

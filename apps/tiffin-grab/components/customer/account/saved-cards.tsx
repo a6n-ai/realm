@@ -39,7 +39,7 @@ export function SavedCards({ cards }: { cards: SavedCardView[] }) {
   }
 
   return (
-    <SettingsBlock title="Payment methods" footer="Cards you pay with are saved here for renewals." card={false}>
+    <SettingsBlock title="Payment methods" footer="Cards you pay with are saved here and may be charged as our Terms describe. Remove a card to stop charges to it." card={false}>
       <ListGroup>
         {cards.map((c) => (
           <div key={c.paymentMethodId} className="flex min-h-14 items-center justify-between gap-3 px-4 py-3">
