@@ -145,7 +145,7 @@ export async function getPaymentKpis(
 
 /** Card payments matching any "Needs attention" facet except fallback tax: the same rows that filter shows. */
 export async function countStripeAttention(sp: { from?: string; to?: string }): Promise<number> {
-  const dated = await withListDates(sp);
+  const dated = await withDefaultMonth(sp);
   const [{ count }] = await db
     .select({ count: sql<number>`cast(count(*) as int)` })
     .from(payments)
@@ -155,7 +155,7 @@ export async function countStripeAttention(sp: { from?: string; to?: string }): 
 
 /** Ledger totals by type inside the date range; credit is money in, debit money out. */
 export async function getLedgerKpis(sp: { from?: string; to?: string }) {
-  const dated = await withListDates(sp);
+  const dated = await withDefaultMonth(sp);
   const rows = await db
     .select({
       type: ledgerEntries.type,
@@ -182,7 +182,7 @@ export async function getLedgerKpis(sp: { from?: string; to?: string }) {
 
 /** Counts behind the Provider logs tab, dated like its rows. */
 export async function getLogKpis(sp: { from?: string; to?: string }) {
-  const dated = await withListDates(sp);
+  const dated = await withDefaultMonth(sp);
   const actType = (t: string) => sql<number>`cast(count(*) filter (where ${orderActivities.type} = ${t}) as int)`;
   const [[a], [e]] = await Promise.all([
     db
