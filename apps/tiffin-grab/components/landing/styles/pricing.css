@@ -186,14 +186,16 @@
   .lp-pick:hover { translate: 0 -3px; }
 }
 .lp-all { border: 1px solid var(--border); border-radius: var(--lp-radius-lg); background: var(--card); }
-.lp-all__sum { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 12px 22px; cursor: pointer; list-style: none; border-radius: inherit; transition: var(--tr-color); }
+.lp-all__sum { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 12px 22px; cursor: pointer; list-style: none; border-radius: var(--lp-radius-lg); transition: var(--tr-color); }
 .lp-all__sum::-webkit-details-marker { display: none; }
 .lp-all__sum .lp-h2 { margin: 0; }
 .lp-all__sum:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .lp-all__sum:active { transform: scale(0.99); }
 .lp-all__chev { flex: none; transition: rotate 0.2s var(--ease-soft); }
 .lp-all[open] .lp-all__chev { rotate: 180deg; }
-.lp-all[open] > .lp-rates { padding: 0 16px 20px; }
+/* Open, the heading is the top of the card: rounded on top only, and the cards below get room. */
+.lp-all[open] > .lp-all__sum { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.lp-all[open] > .lp-rates { padding: 16px 16px 20px; }
 @media (hover: hover) {
   .lp-all__sum:hover { background: var(--muted); }
 }

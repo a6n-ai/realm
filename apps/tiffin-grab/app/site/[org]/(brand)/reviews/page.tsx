@@ -9,7 +9,7 @@ import { pageMeta } from "@/lib/landing/meta";
 import { summaryOrNull } from "@/lib/landing/reviews";
 import { buttonClass } from "@/components/kit/button-class";
 
-export const metadata: Metadata = pageMeta("Tiffin Grab Reviews: What GTA Customers Say on Google", "Read real Google reviews of Tiffin Grab's home-style tiffins from customers across the Greater Toronto Area.", "/reviews");
+export const metadata: Metadata = pageMeta("TiffinGrab Reviews: What GTA Customers Say on Google", "Read real Google reviews of TiffinGrab's home-style tiffins from customers across the Greater Toronto Area.", "/reviews");
 export const revalidate = 3600;
 export const dynamic = "error";
 

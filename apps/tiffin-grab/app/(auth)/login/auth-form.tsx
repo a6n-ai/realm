@@ -167,7 +167,7 @@ export function AuthForm({
                     Sign in with a password instead
                   </button>
                   <div className="mt-3 flex w-full flex-col gap-2 border-t border-border pt-4">
-                    <p className="text-muted-foreground text-center text-sm">New to Tiffin Grab?</p>
+                    <p className="text-muted-foreground text-center text-sm">New to TiffinGrab?</p>
                     <KitButton variant="outline" className="w-full transition-transform duration-300 ease-soft active:scale-[0.98] hover:-translate-y-0.5" onClick={() => router.push("/subscribe")}>
                       Start a subscription
                     </KitButton>

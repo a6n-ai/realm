@@ -1,7 +1,7 @@
 import type { CatalogSnapshot } from "@/lib/catalog/types";
 import { isComingSoon, publicPlans } from "@/lib/landing/plan-options";
 import { listableMealSizes } from "@/lib/catalog/types";
-import { BRAND_NAME, CONTACT_EMAIL, SUPPORT_E164 } from "@/lib/brand";
+import { BRAND_NAME, BUSINESS_ADDRESS, CONTACT_EMAIL, SUPPORT_E164 } from "@/lib/brand";
 import { deliveryCharge } from "@/lib/google/merchant/products";
 import { shortMoney } from "@/lib/landing/live-figures";
 import { effectivePrice } from "@/lib/pricing";
@@ -16,8 +16,8 @@ const orderableSizes = (catalog: CatalogSnapshot) => {
   return listableMealSizes(catalog.mealSizes).filter((m) => !m.trial && keys.includes(m.planKey));
 };
 
-/** schema.org graph for the home page: the business and the site. No address (delivery only),
- *  so this is an entity signal, not a map-pack listing. Rating is Google's own, only when connected. */
+/** schema.org graph for the home page: the business and the site. The address is the registered business
+ *  address (delivery only, so this is an entity signal, not a map-pack listing). Rating is Google's own, only when connected. */
 export function businessJsonLd(catalog: CatalogSnapshot, origin: string, { currency, rating }: Opts) {
   const areas = catalog.zones.filter((z) => z.active).map((z) => z.name).sort();
   const rates = orderableSizes(catalog).map(priceOf);
@@ -36,6 +36,7 @@ export function businessJsonLd(catalog: CatalogSnapshot, origin: string, { curre
         servesCuisine: "Indian",
         telephone: `+${SUPPORT_E164}`,
         email: CONTACT_EMAIL,
+        address: { "@type": "PostalAddress", streetAddress: BUSINESS_ADDRESS.street, addressLocality: BUSINESS_ADDRESS.city, addressRegion: BUSINESS_ADDRESS.region, postalCode: BUSINESS_ADDRESS.postalCode, addressCountry: BUSINESS_ADDRESS.country },
         contactPoint: { "@type": "ContactPoint", contactType: "customer service", telephone: `+${SUPPORT_E164}`, email: CONTACT_EMAIL, areaServed: "CA", availableLanguage: "English" },
         priceRange,
         hasMenu: `${origin}/menu`,

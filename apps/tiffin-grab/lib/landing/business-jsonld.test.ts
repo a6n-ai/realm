@@ -39,6 +39,7 @@ describe("contact details", () => {
   it("gives the business an email and a customer service contact point a shopper can reach", () => {
     const biz = businessJsonLd({ zones: [], plans: [], mealSizes: [] } as never, "https://tiffingrab.ca", { currency: "CAD" })["@graph"][0] as Record<string, unknown>;
     expect(biz.email).toBe("info@tiffingrab.ca");
+    expect(biz.address).toEqual({ "@type": "PostalAddress", streetAddress: "130 Westmore Drive", addressLocality: "Toronto", addressRegion: "ON", postalCode: "M9V 5E2", addressCountry: "CA" });
     expect(biz.contactPoint).toEqual({ "@type": "ContactPoint", contactType: "customer service", telephone: "+16472449813", email: "info@tiffingrab.ca", areaServed: "CA", availableLanguage: "English" });
   });
 });

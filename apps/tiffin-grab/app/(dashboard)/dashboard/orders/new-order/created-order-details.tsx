@@ -56,7 +56,7 @@ export function whatsAppOrderMessage(facts: CreatedOrderFacts, preview: PricingR
   const money = (n: number) => formatMoney(n, currency);
   const first = facts.customer.fullName.trim().split(/\s+/)[0];
   return [
-    `Hi${first ? ` ${first}` : ""}! Your Tiffin Grab order *${facts.deploymentId}* is created.`,
+    `Hi${first ? ` ${first}` : ""}! Your TiffinGrab order *${facts.deploymentId}* is created.`,
     "",
     `*Meal:* ${[facts.plan, facts.meal].filter(Boolean).join(" · ")}`,
     ...(facts.addons.length ? [`*Add-ons:* ${facts.addons.join(", ")}`] : []),

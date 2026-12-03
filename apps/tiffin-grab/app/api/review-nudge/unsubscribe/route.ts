@@ -21,7 +21,7 @@ async function handle(request: Request): Promise<Response> {
   }
 
   return new Response(
-    "You won't receive any more review requests from Tiffin Grab for this address.",
+    "You won't receive any more review requests from TiffinGrab for this address.",
     { headers: { "content-type": "text/plain; charset=utf-8" } },
   );
 }

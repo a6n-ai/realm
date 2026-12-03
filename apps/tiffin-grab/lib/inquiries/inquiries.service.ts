@@ -741,7 +741,7 @@ class InquiriesService extends SessionUpdatableService<typeof inquiries> {
         await enqueueOrderNotice(tx, order.id, {
           event: "inquiry_converted",
           channels: ["email", "in_app"],
-          title: "Welcome to Tiffin Grab",
+          title: "Welcome to TiffinGrab",
           body: "Your order {code} is set up. Manage your tiffins from your account.",
           dedupeKey: `inquiry_converted:${inq.publicId}:customer`,
         });

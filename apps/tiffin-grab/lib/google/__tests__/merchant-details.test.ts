@@ -13,7 +13,7 @@ describe("cleanDetails", () => {
       title: "T",
       description: "D",
       link: "https://tiffingrab.ca/pricing",
-      brand: "Tiffin Grab",
+      brand: "TiffinGrab",
       productType: "Lunch",
       googleCategory: "5814",
     };

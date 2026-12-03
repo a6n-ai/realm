@@ -19,7 +19,7 @@ export function NextStep({ steps, next, completed }: { steps: SetupStep[]; next:
         </p>
         <ol className="flex items-center gap-1.5" aria-label="Setup steps">
           {steps.map((s) => (
-            <li key={s.id} title={s.label} className={cn("h-1.5 w-8 rounded-full transition-colors duration-300 motion-reduce:transition-none", s.done ? "bg-primary" : s.id === next.id ? "bg-primary/40" : "bg-muted")}>
+            <li key={s.id} className={cn("h-1.5 w-8 rounded-full transition-colors duration-300 motion-reduce:transition-none", s.done ? "bg-primary" : s.id === next.id ? "bg-primary/40" : "bg-muted")}>
               <span className="sr-only">
                 {s.label}: {s.done ? "done" : s.id === next.id ? "next" : "to do"}
               </span>

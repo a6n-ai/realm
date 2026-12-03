@@ -18,7 +18,7 @@ describe("emailChannelProvider sender", () => {
   it("sends everything else from the TiffinGrab sender", async () => {
     send.mockClear();
     await emailChannelProvider(() => ({ send }) as never).send(msg as never);
-    expect((send.mock.calls[0] as unknown as [{ from: { name: string } }])[0].from.name).toBe("Tiffin Grab");
+    expect((send.mock.calls[0] as unknown as [{ from: { name: string } }])[0].from.name).toBe("TiffinGrab");
   });
 });
 
@@ -30,7 +30,7 @@ describe("senderFor", () => {
     process.env.NOTIFY_FROM_EMAIL_HEALTH = health.email;
     expect(senderFor(event("healthgrab"))).toEqual(health);
     expect(senderFor(campaign("healthgrab"))).toEqual(health);
-    expect(senderFor(campaign("tiffingrab"))?.name).toBe("Tiffin Grab");
+    expect(senderFor(campaign("tiffingrab"))?.name).toBe("TiffinGrab");
   });
   it("leaves junk, null and missing brands on the default sender", () => {
     for (const b of ["evil", "", null, undefined, 7]) {

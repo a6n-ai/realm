@@ -5,7 +5,7 @@ import { interpolate } from "@relay/email/interpolate";
 
 vi.mock("@relay/engine", async (orig) => ({ ...(await orig<object>()), renderEmailForEvent: vi.fn(async () => null) }));
 vi.mock("@/lib/notifications/campaign-config", () => ({
-  campaignConfig: async () => ({ sender: { name: "Tiffin Grab", postalAddress: "1 Main St, Toronto" } }),
+  campaignConfig: async () => ({ sender: { name: "TiffinGrab", postalAddress: "1 Main St, Toronto" } }),
 }));
 
 import { TEMPLATES } from "@/emails/transactional";

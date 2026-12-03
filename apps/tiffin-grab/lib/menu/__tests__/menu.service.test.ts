@@ -120,7 +120,7 @@ describe("menuService (integration)", () => {
     // Other suites delete organizations, so don't assume the seeded brand org survived.
     let [brandOrg] = await db.select({ id: organization.id }).from(organization).where(eq(organization.clientCode, "TG")).limit(1);
     brandOrg ??= (
-      await db.insert(organization).values({ name: "Tiffin Grab", clientCode: "TG", parentOrganizationId: null }).returning({ id: organization.id })
+      await db.insert(organization).values({ name: "TiffinGrab", clientCode: "TG", parentOrganizationId: null }).returning({ id: organization.id })
     )[0];
     expect(brandOrg).toBeTruthy();
     expect((await menuService.getPublishedWeek("tiffin", "2099-06-01", brandOrg!.id))?.weekStart).toBe("2099-06-01");

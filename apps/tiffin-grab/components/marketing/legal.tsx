@@ -3,7 +3,8 @@ import Link from "next/link";
 import { AlertTriangle, ArrowRight, Info } from "lucide-react";
 import { Section } from "@/components/marketing/section";
 import { LegalToc } from "./legal-toc";
-import { CONTACT_EMAIL } from "@/lib/brand";
+import { SupportHoursLine } from "@/components/marketing/support-hours-line";
+import { BRAND_NAME, BUSINESS_ADDRESS_LINE, CONTACT_EMAIL, CONTACT_PHONE, SUPPORT_E164 } from "@/lib/brand";
 
 export const LEGAL_DOCS = [
   { href: "/terms", updated: "November 9, 2026", title: "Terms of Service", summary: "Eligibility, billing, subscriptions, allergens, acceptable use, liability, and governing law." },
@@ -78,6 +79,15 @@ export function LegalPage({
           <div className="space-y-12 text-body leading-[1.65] [&_strong]:font-semibold">{children}</div>
 
           <footer className="mt-16 border-t pt-8">
+            {/* Who is behind the policy and how to reach them: the same details Merchant Center holds for the business. */}
+            <address className="m-0 mb-6 text-subhead not-italic">
+              <strong>{BRAND_NAME}</strong>
+              <br />
+              {BUSINESS_ADDRESS_LINE}
+              <br />
+              <Mail /> · <a href={`tel:+${SUPPORT_E164}`} className="font-medium underline underline-offset-4">{CONTACT_PHONE}</a>
+              <SupportHoursLine render={(line) => <><br />Support hours: {line}</>} />
+            </address>
             <p className="m-0 mb-6 text-subhead">
               Questions about this policy? Email <Mail />. We&apos;re happy to explain anything here.
             </p>

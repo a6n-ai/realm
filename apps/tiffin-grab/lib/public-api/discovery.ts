@@ -5,7 +5,7 @@ const host = (origin: string) => new URL(origin).hostname;
 
 /** MCP Server Card (SEP-1649, draft): what the server is and where it listens, before an agent connects. */
 export const mcpServerCard = (origin: string) => ({
-  serverInfo: { name: "tiffin-grab", title: "Tiffin Grab", version: "1.0.0", websiteUrl: origin },
+  serverInfo: { name: "tiffin-grab", title: "TiffinGrab", version: "1.0.0", websiteUrl: origin },
   description: INSTRUCTIONS,
   protocolVersion: MCP_VERSIONS[0],
   transport: { type: "streamable-http", endpoint: `${origin}/api/public/mcp` },
@@ -19,28 +19,28 @@ export const aiCatalog = (origin: string) => {
   const urn = (ns: string, name: string) => `urn:air:${host(origin)}:${ns}:${name}`;
   return {
     specVersion: "1.0",
-    host: { displayName: "Tiffin Grab", identifier: `did:web:${host(origin)}` },
+    host: { displayName: "TiffinGrab", identifier: `did:web:${host(origin)}` },
     entries: [
       {
         identifier: urn("server", "tiffin-grab"),
-        displayName: "Tiffin Grab MCP server",
+        displayName: "TiffinGrab MCP server",
         type: "application/mcp-server-card+json",
         url: `${origin}/.well-known/mcp/server-card.json`,
-        representativeQueries: ["does Tiffin Grab deliver to M5V 2T6", "how much is a veg tiffin in Toronto", "what is on the Tiffin Grab menu this week", "tiffin delivery areas in the GTA"],
+        representativeQueries: ["does TiffinGrab deliver to M5V 2T6", "how much is a veg tiffin in Toronto", "what is on the TiffinGrab menu this week", "tiffin delivery areas in the GTA"],
       },
       {
         identifier: urn("api", "public-v1"),
-        displayName: "Tiffin Grab public API",
+        displayName: "TiffinGrab public API",
         type: "application/openapi+json",
         url: `${origin}/api/public/v1/openapi.json`,
-        representativeQueries: ["Tiffin Grab plans and prices as JSON", "Tiffin Grab delivery windows by area", "current Tiffin Grab coupon codes"],
+        representativeQueries: ["TiffinGrab plans and prices as JSON", "TiffinGrab delivery windows by area", "current TiffinGrab coupon codes"],
       },
       {
         identifier: urn("doc", "llms"),
-        displayName: "Tiffin Grab for AI assistants",
+        displayName: "TiffinGrab for AI assistants",
         type: "text/plain",
         url: `${origin}/llms.txt`,
-        representativeQueries: ["what is Tiffin Grab", "home-style Indian tiffin service in Brampton and Toronto"],
+        representativeQueries: ["what is TiffinGrab", "home-style Indian tiffin service in Brampton and Toronto"],
       },
     ],
   };
@@ -48,12 +48,12 @@ export const aiCatalog = (origin: string) => {
 
 export const agentSkillMd = (origin: string) => `---
 name: tiffin-grab
-description: Answer questions about Tiffin Grab, a home-style Indian tiffin delivery service in the Greater Toronto Area - delivery by postal code, plans and prices, this week's menu, offers, FAQ and contact - from its live public API.
+description: Answer questions about TiffinGrab, a home-style Indian tiffin delivery service in the Greater Toronto Area - delivery by postal code, plans and prices, this week's menu, offers, FAQ and contact - from its live public API.
 ---
 
-# Tiffin Grab
+# TiffinGrab
 
-Tiffin Grab delivers home-style Indian tiffins (sabzi, dal, rice, roti) across the Greater Toronto Area, Monday to Friday. Prices are in CAD. Everything here is public and read-only; ordering happens on ${origin}.
+TiffinGrab delivers home-style Indian tiffins (sabzi, dal, rice, roti) across the Greater Toronto Area, Monday to Friday. Prices are in CAD. Everything here is public and read-only; ordering happens on ${origin}.
 
 ## Connect
 
@@ -83,7 +83,7 @@ export const agentSkillsIndex = async (origin: string) => ({
     {
       name: "tiffin-grab",
       type: "skill-md",
-      description: "Answer questions about Tiffin Grab (GTA tiffin delivery): postal-code delivery check, plans and prices, weekly menu, offers, FAQ and contact.",
+      description: "Answer questions about TiffinGrab (GTA tiffin delivery): postal-code delivery check, plans and prices, weekly menu, offers, FAQ and contact.",
       url: `${origin}/.well-known/agent-skills/tiffin-grab/SKILL.md`,
       digest: `sha256:${await sha256Hex(agentSkillMd(origin))}`,
     },
@@ -93,6 +93,6 @@ export const agentSkillsIndex = async (origin: string) => ({
 /** Personal Agent Protocol (draft): website only. Agents browse as ordinary signed-out visitors; no sessions, no OAuth. */
 export const poppyManifest = (origin: string) => ({
   protocol_version: "0.1",
-  organization: { name: "Tiffin Grab", domain: host(origin).replace(/^www\./, "") },
+  organization: { name: "TiffinGrab", domain: host(origin).replace(/^www\./, "") },
   web: {},
 });

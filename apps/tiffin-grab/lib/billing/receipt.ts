@@ -149,7 +149,7 @@ export async function loadReceipt(orderPublicId: string, now = Date.now()): Prom
     issuedAt: now,
     currency,
     timezone,
-    business: { name: BRANDS[siteForPlanType(o.planType)].compact, address, brand: siteForPlanType(o.planType) },
+    business: { name: BRANDS[siteForPlanType(o.planType)].name, address, brand: siteForPlanType(o.planType) },
     customer: {
       name: o.fullName,
       email: o.email,

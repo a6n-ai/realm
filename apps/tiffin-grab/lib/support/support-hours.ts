@@ -55,6 +55,32 @@ export type SupportHoursView = {
   groups: { days: string; hours: string; open: boolean }[];
 };
 
+/** Mon-first rows, and the same week with same-hours neighbours merged. `today` is -1 when no day should be marked. */
+function weekRows(cfg: SupportHours, today: number): Pick<SupportHoursView, "week" | "groups"> {
+  const week = WEEK_ORDER.map((i) => {
+    const d = cfg.days[i];
+    return { day: DAY_NAMES[i], hours: d ? `${formatTime(d.open)} – ${formatTime(d.close)}` : "Closed", today: i === today, open: d != null };
+  });
+  const groups: SupportHoursView["groups"] = [];
+  const runs: string[][] = [];
+  for (const r of week) {
+    if (groups.at(-1)?.hours === r.hours) runs.at(-1)!.push(r.day);
+    else {
+      groups.push({ days: "", hours: r.hours, open: r.open });
+      runs.push([r.day]);
+    }
+  }
+  groups.forEach((g, i) => (g.days = runs[i].length > 1 ? `${runs[i][0]} – ${runs[i].at(-1)}` : runs[i][0]));
+
+  return { week, groups };
+}
+
+/** The week in one line for public pages, which are cached: no "open now", which would go stale. null until staff set a day. */
+export function publicHoursLine(cfg: SupportHours): string | null {
+  if (cfg.days.every((d) => d == null)) return null;
+  return weekRows(cfg, -1).groups.map((g) => `${g.days} ${g.hours}`).join(" · ");
+}
+
 /** What the customer is told about support availability. null until staff set at least one day. */
 export function supportHoursView(cfg: SupportHours, timezone: string, now = Date.now()): SupportHoursView | null {
   if (cfg.days.every((d) => d == null)) return null;
@@ -72,21 +98,7 @@ export function supportHoursView(cfg: SupportHours, timezone: string, now = Date
     detail = `Opens ${offset === 1 ? "tomorrow" : DAY_NAMES[next]} at ${formatTime(cfg.days[next]!.open)}`;
   }
 
-  const week = WEEK_ORDER.map((i) => {
-    const d = cfg.days[i];
-    return { day: DAY_NAMES[i], hours: d ? `${formatTime(d.open)} – ${formatTime(d.close)}` : "Closed", today: i === day, open: d != null };
-  });
-  const groups: SupportHoursView["groups"] = [];
-  const runs: string[][] = [];
-  for (const r of week) {
-    if (groups.at(-1)?.hours === r.hours) runs.at(-1)!.push(r.day);
-    else {
-      groups.push({ days: "", hours: r.hours, open: r.open });
-      runs.push([r.day]);
-    }
-  }
-  groups.forEach((g, i) => (g.days = runs[i].length > 1 ? `${runs[i][0]} – ${runs[i].at(-1)}` : runs[i][0]));
-
+  const { week, groups } = weekRows(cfg, day);
   const n = cfg.replyWithinHours;
   return {
     open,

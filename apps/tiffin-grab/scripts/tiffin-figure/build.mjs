@@ -1,4 +1,4 @@
-// Builds the landing page's tiffin figure: the Tiffin Grab mark as a real steel
+// Builds the landing page's tiffin figure: the TiffinGrab mark as a real steel
 // tiffin on a bamboo mat, with the morning's cooking on a prep board behind it,
 // two steel katoris of sides and the mark's orange spoon in front. Every part the
 // page moves or lights carries data-part / data-food, painted in a fixed order.
@@ -451,7 +451,7 @@ const origin = at([0, 0, 0]);
 const up = at([0, 0, 1]);
 const EZ = [up[0] - origin[0], up[1] - origin[1]];
 const LABEL =
-  "The Tiffin Grab mark built as a four-tier steel tiffin on a bamboo mat: jeera rice, tur dal, palak paneer and rotis in green tiers under a marigold lid with an orange knob. Behind it, a prep board with dal and rice cooking on a two-burner gas stove and a masala dabba of seven spices; The tiffin stands on a steel thali, a jar of achar on the board, a steel tumbler of water, katoris of boondi raita and kachumber salad and the mark's orange spoon in front; at the back, a desk calendar whose day columns light for the delivery days. At the end the tiffin is latched, steaming, ready for delivery.";
+  "The TiffinGrab mark built as a four-tier steel tiffin on a bamboo mat: jeera rice, tur dal, palak paneer and rotis in green tiers under a marigold lid with an orange knob. Behind it, a prep board with dal and rice cooking on a two-burner gas stove and a masala dabba of seven spices; The tiffin stands on a steel thali, a jar of achar on the board, a steel tumbler of water, katoris of boondi raita and kachumber salad and the mark's orange spoon in front; at the back, a desk calendar whose day columns light for the delivery days. At the end the tiffin is latched, steaming, ready for delivery.";
 
 mkdirSync(dirname(SVG_OUT), { recursive: true });
 const file = k.figureSvg({ width: WIDTH, height: HEIGHT, label: LABEL, body: [ART] });

@@ -148,7 +148,7 @@ export function Hero({
 
 export function Story() {
   return (
-    <section className="lp-story dark" aria-label="About Tiffin Grab">
+    <section className="lp-story dark" aria-label="About TiffinGrab">
       <div className="lp-wrap">
         <svg className="lp-story__mark" width="28" height="28" viewBox="0 0 24 24" aria-hidden><path fill="currentColor" d="M12 0c.6 6.4 5.6 11.4 12 12-6.4.6-11.4 5.6-12 12-.6-6.4-5.6-11.4-12-12C6.4 11.4 11.4 6.4 12 0Z" /></svg>
         <p className="lp-story__text">
