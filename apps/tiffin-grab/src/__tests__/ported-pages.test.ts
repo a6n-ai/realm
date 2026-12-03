@@ -13,7 +13,9 @@ function copiedFiles() {
   const url = (page: string) => page.replace("app/(dashboard)", "").replace(/\/\([^)]+\)/g, "").replace(/\/page\.tsx$/, "").replace(/\[[^\]]+\]/g, "x1");
   const pages = all.filter((f) => f.endsWith("/page.tsx") && isPortedPath(url(f)));
   const layouts = all.filter((f) => f.endsWith("/layout.tsx") && pages.some((p) => p.startsWith(`${dirname(f)}/`)));
-  return [...pages, ...layouts].sort();
+  // Other files whose logic a loader or route repeats.
+  const copied = ["app/(dashboard)/dashboard/settings/payments/provider-catalog-loader.tsx"];
+  return [...pages, ...layouts, ...copied].sort();
 }
 
 // The routes are copies: a fix that lands on the Next page would be lost at cutover without this.

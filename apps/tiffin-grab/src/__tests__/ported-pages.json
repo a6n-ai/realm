@@ -37,6 +37,7 @@
   "app/(dashboard)/dashboard/settings/payments/add/page.tsx": "82746b6a9a587c1e",
   "app/(dashboard)/dashboard/settings/payments/checkout-rules/page.tsx": "21ad6d1d867b2055",
   "app/(dashboard)/dashboard/settings/payments/layout.tsx": "fc5f8f4824ffb727",
+  "app/(dashboard)/dashboard/settings/payments/provider-catalog-loader.tsx": "03c74f8679bfb3a7",
   "app/(dashboard)/dashboard/settings/payments/stripe/page.tsx": "f01f3e6d9d34738b",
   "app/(dashboard)/dashboard/settings/promotions/(index)/page.tsx": "a190d9bf3c120e0d",
   "app/(dashboard)/dashboard/settings/promotions/[id]/page.tsx": "c843333947f0cc99",

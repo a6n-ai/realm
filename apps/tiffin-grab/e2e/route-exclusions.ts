@@ -5,6 +5,7 @@
  */
 const NO_SEED = "needs a row the e2e seed does not create; its parity spec seeds it when the page is ported";
 const TOKEN = "reached by a one-time link or token, not by navigation";
+const MORE = "needs a seeded row; e2e/admin/settings-more.spec.ts creates one and opens it";
 const HEALTH_HOST = "served only on health.<apex>; the SEO diff in the public-site port covers it";
 
 export const ROUTE_EXCLUSIONS: Record<string, string> = {
@@ -20,8 +21,8 @@ export const ROUTE_EXCLUSIONS: Record<string, string> = {
   "/dashboard/notifications/contact-lists/[id]": NO_SEED,
   "/dashboard/organization/members/[id]": NO_SEED,
   "/dashboard/renewals/customers/[id]": NO_SEED,
-  "/dashboard/settings/holidays/[id]": NO_SEED,
-  "/dashboard/settings/promotions/[id]": NO_SEED,
+  "/dashboard/settings/holidays/[id]": MORE,
+  "/dashboard/settings/promotions/[id]": MORE,
   "/dashboard/tickets/[id]": NO_SEED,
   "/me/support/[id]": NO_SEED,
   "/site/[org]/health": HEALTH_HOST,

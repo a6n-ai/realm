@@ -20,7 +20,7 @@ test("design stats: the demo cards show", async ({ page }) => {
   await expect(page.getByText("Active subscriptions")).toBeVisible();
 });
 
-test("go: a delivery id or an order id leads to that order's deliveries; an unknown id is not found", async ({ page }) => {
+test("go: a delivery id or an order id leads to that order's deliveries; an unknown id is not found", async ({ page, browser, baseURL }) => {
   const sql = postgres(assertDisposableDb(process.env.DATABASE_URL), { max: 1 });
   const [row] = await sql`select d.public_id as delivery, o.public_id as order from deliveries d join orders o on o.id = d.order_id limit 1`.finally(() => sql.end());
   expect(row, "the seed has a delivery").toBeTruthy();
@@ -30,6 +30,12 @@ test("go: a delivery id or an order id leads to that order's deliveries; an unkn
     expect(res.status(), `redirect for ${id}`).toBe(307);
     expect(res.headers()["location"]).toContain(`/dashboard/orders/${row!.order}?tab=deliveries`);
   }
+  // The same callers are refused: a customer never learns the order behind an id.
+  const customer = await browser.newContext({ baseURL, storageState: "e2e/.auth/customer.json" });
+  const refused = await customer.request.get(`/dashboard/go/${row!.delivery}`, { maxRedirects: 0 });
+  expect(refused.headers()["location"] ?? "").not.toContain("/dashboard/orders/");
+  expect(await refused.text()).not.toContain(row!.order);
+  await customer.close();
   await page.goto("/dashboard/go/dlv_nope");
   await expect(page.getByText(/page you asked for is not here|^not found$/i).first()).toBeVisible({ timeout: 30_000 });
 });

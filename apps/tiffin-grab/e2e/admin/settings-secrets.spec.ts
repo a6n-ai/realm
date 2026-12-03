@@ -115,7 +115,7 @@ test("meta pixel and google analytics: secrets are saved", async ({ page }) => {
   await expect(page.getByText("Google Analytics saved")).toBeVisible({ timeout: 30_000 });
 });
 
-test("no settings page sends a stored secret to the browser", async ({ page, baseURL }) => {
+test("no settings page sends a stored secret to the browser", async ({ page, baseURL }, testInfo) => {
   test.setTimeout(240_000);
   // Every sealed value as stored, beside the plain ones planted above.
   const stored: string[] = [];
@@ -168,6 +168,8 @@ test("no settings page sends a stored secret to the browser", async ({ page, bas
   // The capture works: values these pages do show are in what was collected.
   expect(seen.some((b) => b.text.includes("e2e-project-1"))).toBe(true);
   expect(seen.some((b) => b.text.includes("E2ECLOVER"))).toBe(true);
+  // The TanStack loader answers of a client navigation are read too, not only the documents.
+  if (testInfo.project.name.endsWith("-start")) expect(seen.some((b) => b.url.includes("_serverFn") && b.text.includes("acct_e2e"))).toBe(true);
   const secrets = [...Object.entries(planted), ...stored.map((ct, i) => [`sealed${i}`, ct] as const)];
   const leaks = secrets.flatMap(([name, value]) => seen.filter((b) => b.text.includes(value)).map((b) => `${name} in ${b.url}`));
   expect(leaks).toEqual([]);
@@ -211,4 +213,12 @@ test("email tracking and clover: the tabs lead to each section", async ({ page }
   await expect(page).toHaveURL(/email-tracking\/advanced$/, { timeout: 30_000 });
   await open(page, `${S}/clover`, "Clover");
   await expect(page.getByText("E2ECLOVER").first()).toBeVisible({ timeout: 30_000 });
+});
+
+test("the stored config is put back", async ({ page }) => {
+  await writeConfig(original);
+  // The Worker caches settings; any settings save empties that cache, so later specs do not see the planted plugins.
+  await open(page, `${S}/payments/etransfer`, "Payment");
+  const [answer] = await Promise.all([page.waitForResponse(posted, { timeout: 30_000 }), page.getByRole("button", { name: /^Save / }).click()]);
+  expect(answer.ok()).toBe(true);
 });

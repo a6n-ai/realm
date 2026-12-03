@@ -1,3 +1,5 @@
+import postgres from "postgres";
+import { assertDisposableDb } from "../../db/disposable-db";
 import { test, expect } from "../fixtures";
 import type { Page } from "@playwright/test";
 
@@ -113,4 +115,20 @@ test("google analytics: the measurement id saves; reviews page loads", async ({ 
   await expect(page.getByLabel("Measurement ID")).toHaveValue(id);
   await hydrated(page, "/dashboard/settings/google-reviews", "Google Reviews");
   await expect(page.getByText("Business listing")).toBeVisible();
+});
+
+test("holiday detail: a declared day opens; an unknown one is not found", async ({ page }) => {
+  // Inserted directly, years ahead: declaring through the dialog would move seeded deliveries.
+  const name = `E2E closed day ${Date.now()}`;
+  const sql = postgres(assertDisposableDb(process.env.DATABASE_URL), { max: 1 });
+  const [row] = await sql`
+    insert into holidays (public_id, created_at, updated_at, organization_id, date, name)
+    select ${`hol_e2e${Date.now()}`}, ${Date.now()}, ${Date.now()}, id, '2039-03-17', ${name} from organization limit 1
+    on conflict (organization_id, date) do update set name = excluded.name
+    returning public_id`.finally(() => sql.end());
+  await page.goto(`/dashboard/settings/holidays/${row!.public_id}`);
+  await expect(page.getByRole("heading", { level: 1, name: new RegExp(name) })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("All placed. Nothing left to do for this holiday.")).toBeVisible();
+  await page.goto("/dashboard/settings/holidays/hol_nope");
+  await expect(page.getByText(/page you asked for is not here|^not found$/i).first()).toBeVisible({ timeout: 30_000 });
 });
