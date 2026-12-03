@@ -225,5 +225,6 @@
 
 /* One meal size's page (/pricing/<key>): photo beside the facts from tablet up. */
 .pr-size { display: grid; gap: 20px; align-items: start; }
-.pr-size__photo { width: 100%; height: auto; border-radius: var(--lp-radius-lg); }
+.pr-size__photo { width: 100%; height: auto; border-radius: var(--lp-radius-lg); background: var(--muted); }
+.lp-size-row { scroll-margin-block: 148px 120px; }
 @media (min-width: 768px) { .pr-size:has(.pr-size__photo) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }

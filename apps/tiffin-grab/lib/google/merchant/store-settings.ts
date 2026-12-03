@@ -25,8 +25,16 @@ export type StoreSaved = z.infer<typeof storeSchema>;
 export type StoreValues = Required<StoreSaved>;
 export const STORE_KEYS = Object.keys(storeSchema.shape) as (keyof StoreValues)[];
 
-/** What each value is when nobody changed it: what the site says and what checkout charges. */
-export function storeDefaults(i: { origin: string; email: string; deliveryPrice: number; cutoffHour: number; timezone: string }): StoreValues {
+const ONE_LINE_ADDRESS = /^\s*(.+?)\s*,\s*([^,]+?)\s*,\s*([a-z]{2})\s+([a-z]\d[a-z])\s?(\d[a-z]\d)\s*(?:,\s*canada\s*)?$/i;
+
+// shortcut: reads only "street, city, ON A1A 1A1[, Canada]" (what the address picker writes); any other shape stays blank for the admin to type.
+function addressParts(line: string | null | undefined) {
+  const [, addressLines = "", locality = "", province = "", fsa = "", ldu = ""] = ONE_LINE_ADDRESS.exec(line ?? "") ?? [];
+  return { addressLines, locality, administrativeArea: province.toUpperCase(), postalCode: fsa && `${fsa} ${ldu}`.toUpperCase() };
+}
+
+/** What each value is when nobody changed it: what the site says, what checkout charges and the organisation's address. */
+export function storeDefaults(i: { origin: string; email: string; deliveryPrice: number; cutoffHour: number; timezone: string; address?: string | null }): StoreValues {
   return {
     homepageUri: i.origin,
     // Food is perishable, and the site's own policy says trial and weekly plans are not refundable.
@@ -35,10 +43,7 @@ export function storeDefaults(i: { origin: string; email: string; deliveryPrice:
     returnUri: `${i.origin}/refund-policy`,
     serviceEmail: i.email,
     serviceUri: `${i.origin}/contact`,
-    addressLines: "",
-    locality: "",
-    administrativeArea: "",
-    postalCode: "",
+    ...addressParts(i.address),
     shippingName: "Standard delivery",
     shippingPrice: String(i.deliveryPrice),
     handlingDays: "0",
