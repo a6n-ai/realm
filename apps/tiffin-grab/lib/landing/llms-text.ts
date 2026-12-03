@@ -11,7 +11,7 @@ export function deliveryLine(f: SiteFacts) {
 }
 
 /** " An upstairs drop-off is optional, at $1.50 a delivery." or "": the one paid extra, said next to "free". */
-export function dropOffNote(f: SiteFacts) {
+export function dropOffNote(f: Pick<SiteFacts, "dropOff" | "currency">) {
   if (!f.dropOff) return "";
   const name = f.dropOff.name.toLowerCase();
   return ` ${/^[aeiou]/.test(name) ? "An" : "A"} ${name} drop-off is optional, at ${formatMoney(f.dropOff.charge, f.currency)} a delivery.`;
