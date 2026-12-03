@@ -16,10 +16,15 @@ import { Route as DashboardNotificationsAnalyticsRouteImport } from './routes/da
 import { Route as DashboardSettingsCostingRouteImport } from './routes/dashboard/settings/costing'
 import { Route as DashboardSettingsGeneralRouteImport } from './routes/dashboard/settings/general'
 import { Route as DashboardSettingsLeadSourcesRouteImport } from './routes/dashboard/settings/lead-sources'
+import { Route as DashboardSettingsLogsRouteRouteImport } from './routes/dashboard/settings/logs/route'
 import { Route as DashboardSettingsMealTypesRouteImport } from './routes/dashboard/settings/meal-types'
 import { Route as DashboardSettingsOptimorouteRouteImport } from './routes/dashboard/settings/optimoroute'
 import { Route as DashboardSettingsOwnerAssignmentRouteImport } from './routes/dashboard/settings/owner-assignment'
+import { Route as DashboardSettingsLogsIndexRouteImport } from './routes/dashboard/settings/logs/index'
+import { Route as DashboardSettingsLogsCustomersRouteImport } from './routes/dashboard/settings/logs/customers'
 import { Route as DashboardSettingsPublicWebsiteFaqRouteImport } from './routes/dashboard/settings/public-website/faq'
+import { Route as DashboardSettingsScheduledJobsIndexRouteImport } from './routes/dashboard/settings/scheduled-jobs/index'
+import { Route as DashboardSettingsScheduledJobsJobRouteImport } from './routes/dashboard/settings/scheduled-jobs/$job'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -60,6 +65,12 @@ const DashboardSettingsLeadSourcesRoute =
     path: '/lead-sources',
     getParentRoute: () => DashboardSettingsRouteRoute,
   } as any)
+const DashboardSettingsLogsRouteRoute =
+  DashboardSettingsLogsRouteRouteImport.update({
+    id: '/logs',
+    path: '/logs',
+    getParentRoute: () => DashboardSettingsRouteRoute,
+  } as any)
 const DashboardSettingsMealTypesRoute =
   DashboardSettingsMealTypesRouteImport.update({
     id: '/meal-types',
@@ -78,10 +89,34 @@ const DashboardSettingsOwnerAssignmentRoute =
     path: '/owner-assignment',
     getParentRoute: () => DashboardSettingsRouteRoute,
   } as any)
+const DashboardSettingsLogsIndexRoute =
+  DashboardSettingsLogsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => DashboardSettingsLogsRouteRoute,
+  } as any)
+const DashboardSettingsLogsCustomersRoute =
+  DashboardSettingsLogsCustomersRouteImport.update({
+    id: '/customers',
+    path: '/customers',
+    getParentRoute: () => DashboardSettingsLogsRouteRoute,
+  } as any)
 const DashboardSettingsPublicWebsiteFaqRoute =
   DashboardSettingsPublicWebsiteFaqRouteImport.update({
     id: '/public-website/faq',
     path: '/public-website/faq',
+    getParentRoute: () => DashboardSettingsRouteRoute,
+  } as any)
+const DashboardSettingsScheduledJobsIndexRoute =
+  DashboardSettingsScheduledJobsIndexRouteImport.update({
+    id: '/scheduled-jobs/',
+    path: '/scheduled-jobs/',
+    getParentRoute: () => DashboardSettingsRouteRoute,
+  } as any)
+const DashboardSettingsScheduledJobsJobRoute =
+  DashboardSettingsScheduledJobsJobRouteImport.update({
+    id: '/scheduled-jobs/$job',
+    path: '/scheduled-jobs/$job',
     getParentRoute: () => DashboardSettingsRouteRoute,
   } as any)
 
@@ -89,6 +124,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteRouteWithChildren
   '/dashboard/settings': typeof DashboardSettingsRouteRouteWithChildren
+  '/dashboard/settings/logs': typeof DashboardSettingsLogsRouteRouteWithChildren
   '/dashboard/notifications/analytics': typeof DashboardNotificationsAnalyticsRoute
   '/dashboard/settings/costing': typeof DashboardSettingsCostingRoute
   '/dashboard/settings/general': typeof DashboardSettingsGeneralRoute
@@ -96,7 +132,11 @@ export interface FileRoutesByFullPath {
   '/dashboard/settings/meal-types': typeof DashboardSettingsMealTypesRoute
   '/dashboard/settings/optimoroute': typeof DashboardSettingsOptimorouteRoute
   '/dashboard/settings/owner-assignment': typeof DashboardSettingsOwnerAssignmentRoute
+  '/dashboard/settings/logs/customers': typeof DashboardSettingsLogsCustomersRoute
   '/dashboard/settings/public-website/faq': typeof DashboardSettingsPublicWebsiteFaqRoute
+  '/dashboard/settings/scheduled-jobs/$job': typeof DashboardSettingsScheduledJobsJobRoute
+  '/dashboard/settings/logs/': typeof DashboardSettingsLogsIndexRoute
+  '/dashboard/settings/scheduled-jobs/': typeof DashboardSettingsScheduledJobsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -109,13 +149,18 @@ export interface FileRoutesByTo {
   '/dashboard/settings/meal-types': typeof DashboardSettingsMealTypesRoute
   '/dashboard/settings/optimoroute': typeof DashboardSettingsOptimorouteRoute
   '/dashboard/settings/owner-assignment': typeof DashboardSettingsOwnerAssignmentRoute
+  '/dashboard/settings/logs/customers': typeof DashboardSettingsLogsCustomersRoute
   '/dashboard/settings/public-website/faq': typeof DashboardSettingsPublicWebsiteFaqRoute
+  '/dashboard/settings/scheduled-jobs/$job': typeof DashboardSettingsScheduledJobsJobRoute
+  '/dashboard/settings/logs': typeof DashboardSettingsLogsIndexRoute
+  '/dashboard/settings/scheduled-jobs': typeof DashboardSettingsScheduledJobsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteRouteWithChildren
   '/dashboard/settings': typeof DashboardSettingsRouteRouteWithChildren
+  '/dashboard/settings/logs': typeof DashboardSettingsLogsRouteRouteWithChildren
   '/dashboard/notifications/analytics': typeof DashboardNotificationsAnalyticsRoute
   '/dashboard/settings/costing': typeof DashboardSettingsCostingRoute
   '/dashboard/settings/general': typeof DashboardSettingsGeneralRoute
@@ -123,7 +168,11 @@ export interface FileRoutesById {
   '/dashboard/settings/meal-types': typeof DashboardSettingsMealTypesRoute
   '/dashboard/settings/optimoroute': typeof DashboardSettingsOptimorouteRoute
   '/dashboard/settings/owner-assignment': typeof DashboardSettingsOwnerAssignmentRoute
+  '/dashboard/settings/logs/customers': typeof DashboardSettingsLogsCustomersRoute
   '/dashboard/settings/public-website/faq': typeof DashboardSettingsPublicWebsiteFaqRoute
+  '/dashboard/settings/scheduled-jobs/$job': typeof DashboardSettingsScheduledJobsJobRoute
+  '/dashboard/settings/logs/': typeof DashboardSettingsLogsIndexRoute
+  '/dashboard/settings/scheduled-jobs/': typeof DashboardSettingsScheduledJobsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -131,6 +180,7 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard'
     | '/dashboard/settings'
+    | '/dashboard/settings/logs'
     | '/dashboard/notifications/analytics'
     | '/dashboard/settings/costing'
     | '/dashboard/settings/general'
@@ -138,7 +188,11 @@ export interface FileRouteTypes {
     | '/dashboard/settings/meal-types'
     | '/dashboard/settings/optimoroute'
     | '/dashboard/settings/owner-assignment'
+    | '/dashboard/settings/logs/customers'
     | '/dashboard/settings/public-website/faq'
+    | '/dashboard/settings/scheduled-jobs/$job'
+    | '/dashboard/settings/logs/'
+    | '/dashboard/settings/scheduled-jobs/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -151,12 +205,17 @@ export interface FileRouteTypes {
     | '/dashboard/settings/meal-types'
     | '/dashboard/settings/optimoroute'
     | '/dashboard/settings/owner-assignment'
+    | '/dashboard/settings/logs/customers'
     | '/dashboard/settings/public-website/faq'
+    | '/dashboard/settings/scheduled-jobs/$job'
+    | '/dashboard/settings/logs'
+    | '/dashboard/settings/scheduled-jobs'
   id:
     | '__root__'
     | '/'
     | '/dashboard'
     | '/dashboard/settings'
+    | '/dashboard/settings/logs'
     | '/dashboard/notifications/analytics'
     | '/dashboard/settings/costing'
     | '/dashboard/settings/general'
@@ -164,7 +223,11 @@ export interface FileRouteTypes {
     | '/dashboard/settings/meal-types'
     | '/dashboard/settings/optimoroute'
     | '/dashboard/settings/owner-assignment'
+    | '/dashboard/settings/logs/customers'
     | '/dashboard/settings/public-website/faq'
+    | '/dashboard/settings/scheduled-jobs/$job'
+    | '/dashboard/settings/logs/'
+    | '/dashboard/settings/scheduled-jobs/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -223,6 +286,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardSettingsLeadSourcesRouteImport
       parentRoute: typeof DashboardSettingsRouteRoute
     }
+    '/dashboard/settings/logs': {
+      id: '/dashboard/settings/logs'
+      path: '/logs'
+      fullPath: '/dashboard/settings/logs'
+      preLoaderRoute: typeof DashboardSettingsLogsRouteRouteImport
+      parentRoute: typeof DashboardSettingsRouteRoute
+    }
     '/dashboard/settings/meal-types': {
       id: '/dashboard/settings/meal-types'
       path: '/meal-types'
@@ -244,6 +314,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardSettingsOwnerAssignmentRouteImport
       parentRoute: typeof DashboardSettingsRouteRoute
     }
+    '/dashboard/settings/logs/': {
+      id: '/dashboard/settings/logs/'
+      path: '/'
+      fullPath: '/dashboard/settings/logs/'
+      preLoaderRoute: typeof DashboardSettingsLogsIndexRouteImport
+      parentRoute: typeof DashboardSettingsLogsRouteRoute
+    }
+    '/dashboard/settings/logs/customers': {
+      id: '/dashboard/settings/logs/customers'
+      path: '/customers'
+      fullPath: '/dashboard/settings/logs/customers'
+      preLoaderRoute: typeof DashboardSettingsLogsCustomersRouteImport
+      parentRoute: typeof DashboardSettingsLogsRouteRoute
+    }
     '/dashboard/settings/public-website/faq': {
       id: '/dashboard/settings/public-website/faq'
       path: '/public-website/faq'
@@ -251,10 +335,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardSettingsPublicWebsiteFaqRouteImport
       parentRoute: typeof DashboardSettingsRouteRoute
     }
+    '/dashboard/settings/scheduled-jobs/': {
+      id: '/dashboard/settings/scheduled-jobs/'
+      path: '/scheduled-jobs'
+      fullPath: '/dashboard/settings/scheduled-jobs/'
+      preLoaderRoute: typeof DashboardSettingsScheduledJobsIndexRouteImport
+      parentRoute: typeof DashboardSettingsRouteRoute
+    }
+    '/dashboard/settings/scheduled-jobs/$job': {
+      id: '/dashboard/settings/scheduled-jobs/$job'
+      path: '/scheduled-jobs/$job'
+      fullPath: '/dashboard/settings/scheduled-jobs/$job'
+      preLoaderRoute: typeof DashboardSettingsScheduledJobsJobRouteImport
+      parentRoute: typeof DashboardSettingsRouteRoute
+    }
   }
 }
 
+interface DashboardSettingsLogsRouteRouteChildren {
+  DashboardSettingsLogsCustomersRoute: typeof DashboardSettingsLogsCustomersRoute
+  DashboardSettingsLogsIndexRoute: typeof DashboardSettingsLogsIndexRoute
+}
+
+const DashboardSettingsLogsRouteRouteChildren: DashboardSettingsLogsRouteRouteChildren =
+  {
+    DashboardSettingsLogsCustomersRoute: DashboardSettingsLogsCustomersRoute,
+    DashboardSettingsLogsIndexRoute: DashboardSettingsLogsIndexRoute,
+  }
+
+const DashboardSettingsLogsRouteRouteWithChildren =
+  DashboardSettingsLogsRouteRoute._addFileChildren(
+    DashboardSettingsLogsRouteRouteChildren,
+  )
+
 interface DashboardSettingsRouteRouteChildren {
+  DashboardSettingsLogsRouteRoute: typeof DashboardSettingsLogsRouteRouteWithChildren
   DashboardSettingsCostingRoute: typeof DashboardSettingsCostingRoute
   DashboardSettingsGeneralRoute: typeof DashboardSettingsGeneralRoute
   DashboardSettingsLeadSourcesRoute: typeof DashboardSettingsLeadSourcesRoute
@@ -262,10 +377,14 @@ interface DashboardSettingsRouteRouteChildren {
   DashboardSettingsOptimorouteRoute: typeof DashboardSettingsOptimorouteRoute
   DashboardSettingsOwnerAssignmentRoute: typeof DashboardSettingsOwnerAssignmentRoute
   DashboardSettingsPublicWebsiteFaqRoute: typeof DashboardSettingsPublicWebsiteFaqRoute
+  DashboardSettingsScheduledJobsJobRoute: typeof DashboardSettingsScheduledJobsJobRoute
+  DashboardSettingsScheduledJobsIndexRoute: typeof DashboardSettingsScheduledJobsIndexRoute
 }
 
 const DashboardSettingsRouteRouteChildren: DashboardSettingsRouteRouteChildren =
   {
+    DashboardSettingsLogsRouteRoute:
+      DashboardSettingsLogsRouteRouteWithChildren,
     DashboardSettingsCostingRoute: DashboardSettingsCostingRoute,
     DashboardSettingsGeneralRoute: DashboardSettingsGeneralRoute,
     DashboardSettingsLeadSourcesRoute: DashboardSettingsLeadSourcesRoute,
@@ -275,6 +394,10 @@ const DashboardSettingsRouteRouteChildren: DashboardSettingsRouteRouteChildren =
       DashboardSettingsOwnerAssignmentRoute,
     DashboardSettingsPublicWebsiteFaqRoute:
       DashboardSettingsPublicWebsiteFaqRoute,
+    DashboardSettingsScheduledJobsJobRoute:
+      DashboardSettingsScheduledJobsJobRoute,
+    DashboardSettingsScheduledJobsIndexRoute:
+      DashboardSettingsScheduledJobsIndexRoute,
   }
 
 const DashboardSettingsRouteRouteWithChildren =

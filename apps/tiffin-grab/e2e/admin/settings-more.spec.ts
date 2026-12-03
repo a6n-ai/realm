@@ -55,3 +55,21 @@ test("owner assignment: the order strategy saves", async ({ page }) => {
     expect(await checked()).toBe(want);
   }
 });
+
+test("scheduled jobs: the list opens a job, and a manual run is recorded", async ({ page }) => {
+  await hydrated(page, "/dashboard/settings/scheduled-jobs", "Scheduled jobs");
+  await page.locator('a[href="/dashboard/settings/scheduled-jobs/complete-plans"]').click();
+  await expect(page).toHaveURL(/scheduled-jobs\/complete-plans/, { timeout: 30_000 });
+  await expect(page.getByText("Run history")).toBeVisible({ timeout: 30_000 });
+  await page.waitForLoadState("networkidle", { timeout: 3_000 }).catch(() => {});
+  await page.getByRole("button", { name: /run now/i }).click();
+  await expect(page.getByText("Never recorded")).toHaveCount(0, { timeout: 60_000 });
+});
+
+test("activity logs: both tabs render their tables", async ({ page }) => {
+  await hydrated(page, "/dashboard/settings/logs", "Logs");
+  await expect(page.getByText("Activity", { exact: true }).first()).toBeVisible();
+  await page.getByRole("tab", { name: "Customer logs" }).click();
+  await expect(page).toHaveURL(/logs\/customers/, { timeout: 30_000 });
+  await expect(page.getByText("Customer activity")).toBeVisible({ timeout: 30_000 });
+});
