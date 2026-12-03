@@ -73,3 +73,44 @@ test("activity logs: both tabs render their tables", async ({ page }) => {
   await expect(page).toHaveURL(/logs\/customers/, { timeout: 30_000 });
   await expect(page.getByText("Customer activity")).toBeVisible({ timeout: 30_000 });
 });
+
+test("settings index and public website: their cards lead on", async ({ page }) => {
+  await hydrated(page, "/dashboard/settings", "Settings");
+  await expect(page.locator('a[href="/dashboard/settings/general"]').first()).toContainText("General");
+  await hydrated(page, "/dashboard/settings/public-website", "Public Website");
+  await page.getByRole("link", { name: /FAQ Questions/i }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "FAQ" })).toBeVisible({ timeout: 30_000 });
+});
+
+test("holidays: the list and the declare dialog", async ({ page }) => {
+  await hydrated(page, "/dashboard/settings/holidays", "Holidays");
+  await page.getByRole("button", { name: "Declare holiday" }).first().click();
+  await expect(page.getByRole("dialog").getByLabel("Name")).toBeVisible();
+});
+
+test("promotions: a new promotion is saved and listed", async ({ page }) => {
+  const title = `E2E promo ${Date.now()}`;
+  await hydrated(page, "/dashboard/settings/promotions", "Promotions");
+  await page.getByRole("link", { name: /new promotion/i }).or(page.getByRole("button", { name: /new promotion/i })).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: "New promotion" })).toBeVisible({ timeout: 30_000 });
+  await page.waitForLoadState("networkidle", { timeout: 3_000 }).catch(() => {});
+  await page.getByLabel("Title", { exact: true }).fill(title);
+  const [answer] = await Promise.all([page.waitForResponse((r) => r.request().method() === "POST" && !r.url().includes("/api/"), { timeout: 30_000 }), page.getByRole("button", { name: /^(save|create)/i }).first().click()]);
+  expect(answer.ok()).toBe(true);
+  await hydrated(page, "/dashboard/settings/promotions", "Promotions");
+  await page.getByRole("link", { name: title }).click();
+  await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible({ timeout: 30_000 });
+});
+
+test("google analytics: the measurement id saves; reviews page loads", async ({ page }) => {
+  const path = "/dashboard/settings/google-analytics";
+  await hydrated(page, path, "Google Analytics");
+  const id = `G-E2E${`${Date.now()}`.slice(-7)}`;
+  await page.getByLabel("Measurement ID").fill(id);
+  await page.getByRole("button", { name: /^save/i }).first().click();
+  await expect(page.getByText("Google Analytics saved")).toBeVisible({ timeout: 30_000 });
+  await hydrated(page, path, "Google Analytics");
+  await expect(page.getByLabel("Measurement ID")).toHaveValue(id);
+  await hydrated(page, "/dashboard/settings/google-reviews", "Google Reviews");
+  await expect(page.getByText("Business listing")).toBeVisible();
+});

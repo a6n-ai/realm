@@ -4,9 +4,11 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// A database client, a connection string, one of our server secrets' names, or the server half of a bridged action.
-// (BETTER_AUTH_SECRET is not listed: Better Auth's own client code names it, reading an empty environment.)
-const MARKERS = [/drizzle-orm/, /postgres:\/\//, /INTEGRATIONS_ENCRYPTION_KEY/, /RELAY_API_KEY/, /FILES_URL_SIGNING_SECRET/, /\?impl\b/];
+// A database client, a connection string, code that reads one of our server secrets, or the server half of a bridged
+// action. A secret's name inside page copy ("Set X on the server") is not a read. (BETTER_AUTH_SECRET is not listed:
+// Better Auth's own client code names it, reading an empty environment.)
+const SECRETS = "(?:INTEGRATIONS_ENCRYPTION_KEY|RELAY_API_KEY|FILES_URL_SIGNING_SECRET)";
+const MARKERS = [/drizzle-orm/, /postgres:\/\//, new RegExp(`env\\.${SECRETS}|["'\`]${SECRETS}["'\`]`), /\?impl\b/];
 
 export function findServerCode(dir) {
   return readdirSync(dir, { withFileTypes: true, recursive: true })

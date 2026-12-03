@@ -13,15 +13,23 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardRouteRouteImport } from './routes/dashboard/route'
 import { Route as DashboardSettingsRouteRouteImport } from './routes/dashboard/settings/route'
 import { Route as DashboardNotificationsAnalyticsRouteImport } from './routes/dashboard/notifications/analytics'
+import { Route as DashboardSettingsIndexRouteImport } from './routes/dashboard/settings/index'
 import { Route as DashboardSettingsCostingRouteImport } from './routes/dashboard/settings/costing'
 import { Route as DashboardSettingsGeneralRouteImport } from './routes/dashboard/settings/general'
+import { Route as DashboardSettingsGoogleAnalyticsRouteImport } from './routes/dashboard/settings/google-analytics'
+import { Route as DashboardSettingsGoogleReviewsRouteImport } from './routes/dashboard/settings/google-reviews'
 import { Route as DashboardSettingsLeadSourcesRouteImport } from './routes/dashboard/settings/lead-sources'
 import { Route as DashboardSettingsLogsRouteRouteImport } from './routes/dashboard/settings/logs/route'
 import { Route as DashboardSettingsMealTypesRouteImport } from './routes/dashboard/settings/meal-types'
 import { Route as DashboardSettingsOptimorouteRouteImport } from './routes/dashboard/settings/optimoroute'
 import { Route as DashboardSettingsOwnerAssignmentRouteImport } from './routes/dashboard/settings/owner-assignment'
+import { Route as DashboardSettingsHolidaysIndexRouteImport } from './routes/dashboard/settings/holidays/index'
+import { Route as DashboardSettingsHolidaysIdRouteImport } from './routes/dashboard/settings/holidays/$id'
 import { Route as DashboardSettingsLogsIndexRouteImport } from './routes/dashboard/settings/logs/index'
 import { Route as DashboardSettingsLogsCustomersRouteImport } from './routes/dashboard/settings/logs/customers'
+import { Route as DashboardSettingsPromotionsIndexRouteImport } from './routes/dashboard/settings/promotions/index'
+import { Route as DashboardSettingsPromotionsIdRouteImport } from './routes/dashboard/settings/promotions/$id'
+import { Route as DashboardSettingsPublicWebsiteIndexRouteImport } from './routes/dashboard/settings/public-website/index'
 import { Route as DashboardSettingsPublicWebsiteFaqRouteImport } from './routes/dashboard/settings/public-website/faq'
 import { Route as DashboardSettingsScheduledJobsIndexRouteImport } from './routes/dashboard/settings/scheduled-jobs/index'
 import { Route as DashboardSettingsScheduledJobsJobRouteImport } from './routes/dashboard/settings/scheduled-jobs/$job'
@@ -47,6 +55,11 @@ const DashboardNotificationsAnalyticsRoute =
     path: '/notifications/analytics',
     getParentRoute: () => DashboardRouteRoute,
   } as any)
+const DashboardSettingsIndexRoute = DashboardSettingsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DashboardSettingsRouteRoute,
+} as any)
 const DashboardSettingsCostingRoute =
   DashboardSettingsCostingRouteImport.update({
     id: '/costing',
@@ -57,6 +70,18 @@ const DashboardSettingsGeneralRoute =
   DashboardSettingsGeneralRouteImport.update({
     id: '/general',
     path: '/general',
+    getParentRoute: () => DashboardSettingsRouteRoute,
+  } as any)
+const DashboardSettingsGoogleAnalyticsRoute =
+  DashboardSettingsGoogleAnalyticsRouteImport.update({
+    id: '/google-analytics',
+    path: '/google-analytics',
+    getParentRoute: () => DashboardSettingsRouteRoute,
+  } as any)
+const DashboardSettingsGoogleReviewsRoute =
+  DashboardSettingsGoogleReviewsRouteImport.update({
+    id: '/google-reviews',
+    path: '/google-reviews',
     getParentRoute: () => DashboardSettingsRouteRoute,
   } as any)
 const DashboardSettingsLeadSourcesRoute =
@@ -89,6 +114,18 @@ const DashboardSettingsOwnerAssignmentRoute =
     path: '/owner-assignment',
     getParentRoute: () => DashboardSettingsRouteRoute,
   } as any)
+const DashboardSettingsHolidaysIndexRoute =
+  DashboardSettingsHolidaysIndexRouteImport.update({
+    id: '/holidays/',
+    path: '/holidays/',
+    getParentRoute: () => DashboardSettingsRouteRoute,
+  } as any)
+const DashboardSettingsHolidaysIdRoute =
+  DashboardSettingsHolidaysIdRouteImport.update({
+    id: '/holidays/$id',
+    path: '/holidays/$id',
+    getParentRoute: () => DashboardSettingsRouteRoute,
+  } as any)
 const DashboardSettingsLogsIndexRoute =
   DashboardSettingsLogsIndexRouteImport.update({
     id: '/',
@@ -100,6 +137,24 @@ const DashboardSettingsLogsCustomersRoute =
     id: '/customers',
     path: '/customers',
     getParentRoute: () => DashboardSettingsLogsRouteRoute,
+  } as any)
+const DashboardSettingsPromotionsIndexRoute =
+  DashboardSettingsPromotionsIndexRouteImport.update({
+    id: '/promotions/',
+    path: '/promotions/',
+    getParentRoute: () => DashboardSettingsRouteRoute,
+  } as any)
+const DashboardSettingsPromotionsIdRoute =
+  DashboardSettingsPromotionsIdRouteImport.update({
+    id: '/promotions/$id',
+    path: '/promotions/$id',
+    getParentRoute: () => DashboardSettingsRouteRoute,
+  } as any)
+const DashboardSettingsPublicWebsiteIndexRoute =
+  DashboardSettingsPublicWebsiteIndexRouteImport.update({
+    id: '/public-website/',
+    path: '/public-website/',
+    getParentRoute: () => DashboardSettingsRouteRoute,
   } as any)
 const DashboardSettingsPublicWebsiteFaqRoute =
   DashboardSettingsPublicWebsiteFaqRouteImport.update({
@@ -128,31 +183,46 @@ export interface FileRoutesByFullPath {
   '/dashboard/notifications/analytics': typeof DashboardNotificationsAnalyticsRoute
   '/dashboard/settings/costing': typeof DashboardSettingsCostingRoute
   '/dashboard/settings/general': typeof DashboardSettingsGeneralRoute
+  '/dashboard/settings/google-analytics': typeof DashboardSettingsGoogleAnalyticsRoute
+  '/dashboard/settings/google-reviews': typeof DashboardSettingsGoogleReviewsRoute
   '/dashboard/settings/lead-sources': typeof DashboardSettingsLeadSourcesRoute
   '/dashboard/settings/meal-types': typeof DashboardSettingsMealTypesRoute
   '/dashboard/settings/optimoroute': typeof DashboardSettingsOptimorouteRoute
   '/dashboard/settings/owner-assignment': typeof DashboardSettingsOwnerAssignmentRoute
+  '/dashboard/settings/': typeof DashboardSettingsIndexRoute
+  '/dashboard/settings/holidays/$id': typeof DashboardSettingsHolidaysIdRoute
   '/dashboard/settings/logs/customers': typeof DashboardSettingsLogsCustomersRoute
+  '/dashboard/settings/promotions/$id': typeof DashboardSettingsPromotionsIdRoute
   '/dashboard/settings/public-website/faq': typeof DashboardSettingsPublicWebsiteFaqRoute
   '/dashboard/settings/scheduled-jobs/$job': typeof DashboardSettingsScheduledJobsJobRoute
+  '/dashboard/settings/holidays/': typeof DashboardSettingsHolidaysIndexRoute
   '/dashboard/settings/logs/': typeof DashboardSettingsLogsIndexRoute
+  '/dashboard/settings/promotions/': typeof DashboardSettingsPromotionsIndexRoute
+  '/dashboard/settings/public-website/': typeof DashboardSettingsPublicWebsiteIndexRoute
   '/dashboard/settings/scheduled-jobs/': typeof DashboardSettingsScheduledJobsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteRouteWithChildren
-  '/dashboard/settings': typeof DashboardSettingsRouteRouteWithChildren
   '/dashboard/notifications/analytics': typeof DashboardNotificationsAnalyticsRoute
   '/dashboard/settings/costing': typeof DashboardSettingsCostingRoute
   '/dashboard/settings/general': typeof DashboardSettingsGeneralRoute
+  '/dashboard/settings/google-analytics': typeof DashboardSettingsGoogleAnalyticsRoute
+  '/dashboard/settings/google-reviews': typeof DashboardSettingsGoogleReviewsRoute
   '/dashboard/settings/lead-sources': typeof DashboardSettingsLeadSourcesRoute
   '/dashboard/settings/meal-types': typeof DashboardSettingsMealTypesRoute
   '/dashboard/settings/optimoroute': typeof DashboardSettingsOptimorouteRoute
   '/dashboard/settings/owner-assignment': typeof DashboardSettingsOwnerAssignmentRoute
+  '/dashboard/settings': typeof DashboardSettingsIndexRoute
+  '/dashboard/settings/holidays/$id': typeof DashboardSettingsHolidaysIdRoute
   '/dashboard/settings/logs/customers': typeof DashboardSettingsLogsCustomersRoute
+  '/dashboard/settings/promotions/$id': typeof DashboardSettingsPromotionsIdRoute
   '/dashboard/settings/public-website/faq': typeof DashboardSettingsPublicWebsiteFaqRoute
   '/dashboard/settings/scheduled-jobs/$job': typeof DashboardSettingsScheduledJobsJobRoute
+  '/dashboard/settings/holidays': typeof DashboardSettingsHolidaysIndexRoute
   '/dashboard/settings/logs': typeof DashboardSettingsLogsIndexRoute
+  '/dashboard/settings/promotions': typeof DashboardSettingsPromotionsIndexRoute
+  '/dashboard/settings/public-website': typeof DashboardSettingsPublicWebsiteIndexRoute
   '/dashboard/settings/scheduled-jobs': typeof DashboardSettingsScheduledJobsIndexRoute
 }
 export interface FileRoutesById {
@@ -164,14 +234,22 @@ export interface FileRoutesById {
   '/dashboard/notifications/analytics': typeof DashboardNotificationsAnalyticsRoute
   '/dashboard/settings/costing': typeof DashboardSettingsCostingRoute
   '/dashboard/settings/general': typeof DashboardSettingsGeneralRoute
+  '/dashboard/settings/google-analytics': typeof DashboardSettingsGoogleAnalyticsRoute
+  '/dashboard/settings/google-reviews': typeof DashboardSettingsGoogleReviewsRoute
   '/dashboard/settings/lead-sources': typeof DashboardSettingsLeadSourcesRoute
   '/dashboard/settings/meal-types': typeof DashboardSettingsMealTypesRoute
   '/dashboard/settings/optimoroute': typeof DashboardSettingsOptimorouteRoute
   '/dashboard/settings/owner-assignment': typeof DashboardSettingsOwnerAssignmentRoute
+  '/dashboard/settings/': typeof DashboardSettingsIndexRoute
+  '/dashboard/settings/holidays/$id': typeof DashboardSettingsHolidaysIdRoute
   '/dashboard/settings/logs/customers': typeof DashboardSettingsLogsCustomersRoute
+  '/dashboard/settings/promotions/$id': typeof DashboardSettingsPromotionsIdRoute
   '/dashboard/settings/public-website/faq': typeof DashboardSettingsPublicWebsiteFaqRoute
   '/dashboard/settings/scheduled-jobs/$job': typeof DashboardSettingsScheduledJobsJobRoute
+  '/dashboard/settings/holidays/': typeof DashboardSettingsHolidaysIndexRoute
   '/dashboard/settings/logs/': typeof DashboardSettingsLogsIndexRoute
+  '/dashboard/settings/promotions/': typeof DashboardSettingsPromotionsIndexRoute
+  '/dashboard/settings/public-website/': typeof DashboardSettingsPublicWebsiteIndexRoute
   '/dashboard/settings/scheduled-jobs/': typeof DashboardSettingsScheduledJobsIndexRoute
 }
 export interface FileRouteTypes {
@@ -184,31 +262,46 @@ export interface FileRouteTypes {
     | '/dashboard/notifications/analytics'
     | '/dashboard/settings/costing'
     | '/dashboard/settings/general'
+    | '/dashboard/settings/google-analytics'
+    | '/dashboard/settings/google-reviews'
     | '/dashboard/settings/lead-sources'
     | '/dashboard/settings/meal-types'
     | '/dashboard/settings/optimoroute'
     | '/dashboard/settings/owner-assignment'
+    | '/dashboard/settings/'
+    | '/dashboard/settings/holidays/$id'
     | '/dashboard/settings/logs/customers'
+    | '/dashboard/settings/promotions/$id'
     | '/dashboard/settings/public-website/faq'
     | '/dashboard/settings/scheduled-jobs/$job'
+    | '/dashboard/settings/holidays/'
     | '/dashboard/settings/logs/'
+    | '/dashboard/settings/promotions/'
+    | '/dashboard/settings/public-website/'
     | '/dashboard/settings/scheduled-jobs/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/dashboard'
-    | '/dashboard/settings'
     | '/dashboard/notifications/analytics'
     | '/dashboard/settings/costing'
     | '/dashboard/settings/general'
+    | '/dashboard/settings/google-analytics'
+    | '/dashboard/settings/google-reviews'
     | '/dashboard/settings/lead-sources'
     | '/dashboard/settings/meal-types'
     | '/dashboard/settings/optimoroute'
     | '/dashboard/settings/owner-assignment'
+    | '/dashboard/settings'
+    | '/dashboard/settings/holidays/$id'
     | '/dashboard/settings/logs/customers'
+    | '/dashboard/settings/promotions/$id'
     | '/dashboard/settings/public-website/faq'
     | '/dashboard/settings/scheduled-jobs/$job'
+    | '/dashboard/settings/holidays'
     | '/dashboard/settings/logs'
+    | '/dashboard/settings/promotions'
+    | '/dashboard/settings/public-website'
     | '/dashboard/settings/scheduled-jobs'
   id:
     | '__root__'
@@ -219,14 +312,22 @@ export interface FileRouteTypes {
     | '/dashboard/notifications/analytics'
     | '/dashboard/settings/costing'
     | '/dashboard/settings/general'
+    | '/dashboard/settings/google-analytics'
+    | '/dashboard/settings/google-reviews'
     | '/dashboard/settings/lead-sources'
     | '/dashboard/settings/meal-types'
     | '/dashboard/settings/optimoroute'
     | '/dashboard/settings/owner-assignment'
+    | '/dashboard/settings/'
+    | '/dashboard/settings/holidays/$id'
     | '/dashboard/settings/logs/customers'
+    | '/dashboard/settings/promotions/$id'
     | '/dashboard/settings/public-website/faq'
     | '/dashboard/settings/scheduled-jobs/$job'
+    | '/dashboard/settings/holidays/'
     | '/dashboard/settings/logs/'
+    | '/dashboard/settings/promotions/'
+    | '/dashboard/settings/public-website/'
     | '/dashboard/settings/scheduled-jobs/'
   fileRoutesById: FileRoutesById
 }
@@ -265,6 +366,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardNotificationsAnalyticsRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/dashboard/settings/': {
+      id: '/dashboard/settings/'
+      path: '/'
+      fullPath: '/dashboard/settings/'
+      preLoaderRoute: typeof DashboardSettingsIndexRouteImport
+      parentRoute: typeof DashboardSettingsRouteRoute
+    }
     '/dashboard/settings/costing': {
       id: '/dashboard/settings/costing'
       path: '/costing'
@@ -277,6 +385,20 @@ declare module '@tanstack/react-router' {
       path: '/general'
       fullPath: '/dashboard/settings/general'
       preLoaderRoute: typeof DashboardSettingsGeneralRouteImport
+      parentRoute: typeof DashboardSettingsRouteRoute
+    }
+    '/dashboard/settings/google-analytics': {
+      id: '/dashboard/settings/google-analytics'
+      path: '/google-analytics'
+      fullPath: '/dashboard/settings/google-analytics'
+      preLoaderRoute: typeof DashboardSettingsGoogleAnalyticsRouteImport
+      parentRoute: typeof DashboardSettingsRouteRoute
+    }
+    '/dashboard/settings/google-reviews': {
+      id: '/dashboard/settings/google-reviews'
+      path: '/google-reviews'
+      fullPath: '/dashboard/settings/google-reviews'
+      preLoaderRoute: typeof DashboardSettingsGoogleReviewsRouteImport
       parentRoute: typeof DashboardSettingsRouteRoute
     }
     '/dashboard/settings/lead-sources': {
@@ -314,6 +436,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardSettingsOwnerAssignmentRouteImport
       parentRoute: typeof DashboardSettingsRouteRoute
     }
+    '/dashboard/settings/holidays/': {
+      id: '/dashboard/settings/holidays/'
+      path: '/holidays'
+      fullPath: '/dashboard/settings/holidays/'
+      preLoaderRoute: typeof DashboardSettingsHolidaysIndexRouteImport
+      parentRoute: typeof DashboardSettingsRouteRoute
+    }
+    '/dashboard/settings/holidays/$id': {
+      id: '/dashboard/settings/holidays/$id'
+      path: '/holidays/$id'
+      fullPath: '/dashboard/settings/holidays/$id'
+      preLoaderRoute: typeof DashboardSettingsHolidaysIdRouteImport
+      parentRoute: typeof DashboardSettingsRouteRoute
+    }
     '/dashboard/settings/logs/': {
       id: '/dashboard/settings/logs/'
       path: '/'
@@ -327,6 +463,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard/settings/logs/customers'
       preLoaderRoute: typeof DashboardSettingsLogsCustomersRouteImport
       parentRoute: typeof DashboardSettingsLogsRouteRoute
+    }
+    '/dashboard/settings/promotions/': {
+      id: '/dashboard/settings/promotions/'
+      path: '/promotions'
+      fullPath: '/dashboard/settings/promotions/'
+      preLoaderRoute: typeof DashboardSettingsPromotionsIndexRouteImport
+      parentRoute: typeof DashboardSettingsRouteRoute
+    }
+    '/dashboard/settings/promotions/$id': {
+      id: '/dashboard/settings/promotions/$id'
+      path: '/promotions/$id'
+      fullPath: '/dashboard/settings/promotions/$id'
+      preLoaderRoute: typeof DashboardSettingsPromotionsIdRouteImport
+      parentRoute: typeof DashboardSettingsRouteRoute
+    }
+    '/dashboard/settings/public-website/': {
+      id: '/dashboard/settings/public-website/'
+      path: '/public-website'
+      fullPath: '/dashboard/settings/public-website/'
+      preLoaderRoute: typeof DashboardSettingsPublicWebsiteIndexRouteImport
+      parentRoute: typeof DashboardSettingsRouteRoute
     }
     '/dashboard/settings/public-website/faq': {
       id: '/dashboard/settings/public-website/faq'
@@ -372,12 +529,20 @@ interface DashboardSettingsRouteRouteChildren {
   DashboardSettingsLogsRouteRoute: typeof DashboardSettingsLogsRouteRouteWithChildren
   DashboardSettingsCostingRoute: typeof DashboardSettingsCostingRoute
   DashboardSettingsGeneralRoute: typeof DashboardSettingsGeneralRoute
+  DashboardSettingsGoogleAnalyticsRoute: typeof DashboardSettingsGoogleAnalyticsRoute
+  DashboardSettingsGoogleReviewsRoute: typeof DashboardSettingsGoogleReviewsRoute
   DashboardSettingsLeadSourcesRoute: typeof DashboardSettingsLeadSourcesRoute
   DashboardSettingsMealTypesRoute: typeof DashboardSettingsMealTypesRoute
   DashboardSettingsOptimorouteRoute: typeof DashboardSettingsOptimorouteRoute
   DashboardSettingsOwnerAssignmentRoute: typeof DashboardSettingsOwnerAssignmentRoute
+  DashboardSettingsIndexRoute: typeof DashboardSettingsIndexRoute
+  DashboardSettingsHolidaysIdRoute: typeof DashboardSettingsHolidaysIdRoute
+  DashboardSettingsPromotionsIdRoute: typeof DashboardSettingsPromotionsIdRoute
   DashboardSettingsPublicWebsiteFaqRoute: typeof DashboardSettingsPublicWebsiteFaqRoute
   DashboardSettingsScheduledJobsJobRoute: typeof DashboardSettingsScheduledJobsJobRoute
+  DashboardSettingsHolidaysIndexRoute: typeof DashboardSettingsHolidaysIndexRoute
+  DashboardSettingsPromotionsIndexRoute: typeof DashboardSettingsPromotionsIndexRoute
+  DashboardSettingsPublicWebsiteIndexRoute: typeof DashboardSettingsPublicWebsiteIndexRoute
   DashboardSettingsScheduledJobsIndexRoute: typeof DashboardSettingsScheduledJobsIndexRoute
 }
 
@@ -387,15 +552,26 @@ const DashboardSettingsRouteRouteChildren: DashboardSettingsRouteRouteChildren =
       DashboardSettingsLogsRouteRouteWithChildren,
     DashboardSettingsCostingRoute: DashboardSettingsCostingRoute,
     DashboardSettingsGeneralRoute: DashboardSettingsGeneralRoute,
+    DashboardSettingsGoogleAnalyticsRoute:
+      DashboardSettingsGoogleAnalyticsRoute,
+    DashboardSettingsGoogleReviewsRoute: DashboardSettingsGoogleReviewsRoute,
     DashboardSettingsLeadSourcesRoute: DashboardSettingsLeadSourcesRoute,
     DashboardSettingsMealTypesRoute: DashboardSettingsMealTypesRoute,
     DashboardSettingsOptimorouteRoute: DashboardSettingsOptimorouteRoute,
     DashboardSettingsOwnerAssignmentRoute:
       DashboardSettingsOwnerAssignmentRoute,
+    DashboardSettingsIndexRoute: DashboardSettingsIndexRoute,
+    DashboardSettingsHolidaysIdRoute: DashboardSettingsHolidaysIdRoute,
+    DashboardSettingsPromotionsIdRoute: DashboardSettingsPromotionsIdRoute,
     DashboardSettingsPublicWebsiteFaqRoute:
       DashboardSettingsPublicWebsiteFaqRoute,
     DashboardSettingsScheduledJobsJobRoute:
       DashboardSettingsScheduledJobsJobRoute,
+    DashboardSettingsHolidaysIndexRoute: DashboardSettingsHolidaysIndexRoute,
+    DashboardSettingsPromotionsIndexRoute:
+      DashboardSettingsPromotionsIndexRoute,
+    DashboardSettingsPublicWebsiteIndexRoute:
+      DashboardSettingsPublicWebsiteIndexRoute,
     DashboardSettingsScheduledJobsIndexRoute:
       DashboardSettingsScheduledJobsIndexRoute,
   }

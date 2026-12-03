@@ -15,7 +15,18 @@ describe("client bundle check", () => {
   it("passes a bundle with no server code", () => {
     expect(findServerCode(bundle({ "a.js": "export const x = 1" }))).toEqual([]);
   });
-  it.each(["drizzle-orm", "postgres://u:p@h/db", "INTEGRATIONS_ENCRYPTION_KEY", "RELAY_API_KEY", "FILES_URL_SIGNING_SECRET", "/app/x/actions.ts?impl"])("flags %s", (marker) => {
-    expect(findServerCode(bundle({ "a.js": `const v = "${marker}"` }))).toHaveLength(1);
+  it.each([
+    'import"drizzle-orm"',
+    'const u="postgres://u:p@h/db"',
+    "const k=process.env.INTEGRATIONS_ENCRYPTION_KEY",
+    "const k=env.RELAY_API_KEY",
+    'const k=read("FILES_URL_SIGNING_SECRET")',
+    "const k=e[`INTEGRATIONS_ENCRYPTION_KEY`]",
+    'import("/app/x/actions.ts?impl")',
+  ])("flags %s", (code) => {
+    expect(findServerCode(bundle({ "a.js": code }))).toHaveLength(1);
+  });
+  it("leaves page copy that only names a setting for the admin to set", () => {
+    expect(findServerCode(bundle({ "a.js": 'const t="Set INTEGRATIONS_ENCRYPTION_KEY on the server to store the API secret."' }))).toEqual([]);
   });
 });

@@ -20,6 +20,7 @@ export default defineConfig({
       // TanStack's marker, so import protection fails a client build that reaches a server module, as Next did.
       "server-only": "@tanstack/react-start/server-only",
       "next/navigation": fileURLToPath(new URL("./src/shims/next-navigation.ts", import.meta.url)),
+      "next/server": fileURLToPath(new URL("./src/shims/next-server.ts", import.meta.url)),
       "next/headers": fileURLToPath(new URL("./src/shims/next-headers.ts", import.meta.url)),
       "next/cache": fileURLToPath(new URL("./src/shims/next-cache.ts", import.meta.url)),
       "next/link": fileURLToPath(new URL("./src/shims/next-link.tsx", import.meta.url)),
