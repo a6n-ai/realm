@@ -177,12 +177,23 @@ jobs:
       - run: pnpm --filter tiffin-grab test:e2e
         env:
           E2E_PREVIEW: "1"
+      # Only where the repository holds Stripe TEST keys; they reach the one step that uses them.
+      - id: stripe
+        run: echo "ready=${{ secrets.STRIPE_TEST_SECRET_KEY != '' && secrets.STRIPE_TEST_PUBLISHABLE_KEY != '' }}" >> "$GITHUB_OUTPUT"
+      - name: Stripe specs (test mode)
+        if: steps.stripe.outputs.ready == 'true'
+        working-directory: apps/tiffin-grab
+        env:
+          STRIPE_TEST_SECRET_KEY: ${{ secrets.STRIPE_TEST_SECRET_KEY }}
+          STRIPE_TEST_PUBLISHABLE_KEY: ${{ secrets.STRIPE_TEST_PUBLISHABLE_KEY }}
+        run: ./e2e/run-stripe.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: playwright-report
           path: |
             apps/tiffin-grab/e2e/playwright-report
+            apps/tiffin-grab/e2e/playwright-report-main
             apps/tiffin-grab/e2e/playwright-results.json
           retention-days: 7
 

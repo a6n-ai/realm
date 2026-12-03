@@ -39,6 +39,30 @@ test.describe("admin interactive flows (desktop)", () => {
     await expect(sheet.continue()).toBeDisabled();
   });
 
+  test("New order needs both a phone and an email, unlike an inquiry", async ({ page }) => {
+    await page.goto("/dashboard/orders");
+    await page.getByRole("button", { name: /new order/i }).click();
+    const sheet = new LeadSheet(page);
+    await sheet.expectOpen();
+    const needed = sheet.root.getByText(/^Still needed:/);
+
+    await sheet.root.getByPlaceholder("e.g. Priya Sharma").fill("E2E Needs Contact");
+    await expect(needed).toContainText("phone");
+    await expect(needed).toContainText("valid email");
+    await expect(sheet.continue()).toBeDisabled();
+
+    const tel = sheet.root.locator('input[type="tel"]').first();
+    await tel.click();
+    await tel.pressSequentially(`416555${String(Date.now()).slice(-4)}`, { delay: 20 });
+    await tel.blur();
+    await expect(needed).not.toContainText("phone");
+    await expect(needed).toContainText("valid email");
+    await expect(sheet.continue()).toBeDisabled();
+
+    await sheet.root.locator('input[type="email"]').fill(`e2e-needs-${Date.now()}@example.com`);
+    await expect(needed).not.toContainText("valid email");
+  });
+
   test("New customer requires email before save", async ({ page }) => {
     await page.goto("/dashboard/customers");
     await page.getByRole("button", { name: /new customer/i }).click();
