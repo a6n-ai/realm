@@ -4,12 +4,8 @@ import { Can, NoAccessNote } from "@/components/auth/can";
 import { Skeleton } from "@foundry/ui/skeleton";
 import Link from "next/link";
 import { cache, Suspense } from "react";
-import { BanknoteIcon, TrendingUpIcon } from "lucide-react";
-import { paymentsHref } from "@/lib/analytics/drill";
 import { scopeOrAlert } from "@/components/dashboard/analytics/franchise-unavailable";
-import { DATE_BASIS_LABEL } from "@/lib/analytics/metrics/scope";
 import { type AnalyticsScope } from "@/lib/analytics/scope-types";
-import { PAID } from "@/lib/payments/status";
 import { ChartCard } from "@/components/dashboard/analytics/chart-card";
 import { ChartSkeleton } from "@/components/dashboard/analytics/skeletons";
 import { DivergingBarChart, WaterfallChart } from "@/components/dashboard/analytics/charts";
@@ -17,10 +13,9 @@ import { buildProfitWaterfall } from "@/lib/analytics/waterfall";
 
 import { AnalyticsStatCards, AnalyticsStatCardsSkeleton, StatFootnote, type AnalyticsStatCardItem } from "@/components/dashboard/stat-cards";
 import { AnalyticsIntro } from "@/components/dashboard/analytics/analytics-intro";
-import { Badge } from "@/components/reui/badge";
 import { Alert, AlertDescription } from "@/components/reui/alert";
 import { getProfitabilityReport } from "@/lib/analytics/profitability.service";
-import { navScope, type Grain, type ProfitabilityKpis } from "@/lib/analytics/profitability";
+import { navScope, revenueShortfall, type CostPart, type Grain, type ProfitabilityKpis } from "@/lib/analytics/profitability";
 import { currentMonth, monthBounds } from "@/lib/dates/epoch-window";
 import { getOrderCostReport } from "@/lib/analytics/order-weeks.service";
 import { ManualRefresh } from "@/components/dashboard/analytics/manual-refresh";
@@ -52,10 +47,14 @@ export default async function ProfitabilityAnalyticsPage({ searchParams }: { sea
   const sp = await searchParams;
   const resolved = await scopeOrAlert("/dashboard/analytics/profitability", sp);
   if (!resolved.scope) return resolved.alert;
-  const month = parseMonth(sp.month, currentMonth(resolved.scope.tz));
   const grain = parseGrain(sp.view);
-  // GrainNav writes ?view=&month= with no from/to; an explicit date filter wins over it.
-  const scope = navScope(resolved.scope, sp.from != null || sp.to != null || sp.range != null, month, grain);
+  // GrainNav writes ?view=&month= with no from/to; an explicit date filter wins over it, and the
+  // month control then shows the filter's last month rather than the current one.
+  const explicit = sp.from != null || sp.to != null || sp.range != null;
+  const month = explicit
+    ? isoDateInZone(resolved.scope.toMs, resolved.scope.tz).slice(0, 7)
+    : parseMonth(sp.month, currentMonth(resolved.scope.tz));
+  const scope = navScope(resolved.scope, explicit, month, grain);
   const view = { month, grain, scope };
   return (
     <Can perms={{ finance: ["read"] }} fallback={<NoAccessNote />}>
@@ -103,7 +102,7 @@ export default async function ProfitabilityAnalyticsPage({ searchParams }: { sea
               <Trend view={view} />
             </Suspense>
           </ChartCard>
-          <ChartCard title="Where the money goes" subtitle="Cash, deductions, coupons, revenue, then each cost down to profit" info="Cash collected in this range, less deductions (tax, and money paid for tiffins not delivered in this range) and coupon discounts, gives revenue. Then food, driver, marketing, salaries and other costs come off, ending at the profit shown above.">
+          <ChartCard title="Where the money goes" subtitle="List price, discounts, revenue, then each cost down to net profit" info="List price of the paid tiffins delivered in this range, less plan and other discounts and coupons, gives revenue earned. Then free tiffins, food, driver, marketing, salaries and other costs come off, ending at net profit.">
             <Suspense fallback={<ChartSkeleton />}>
               <Costs view={view} />
             </Suspense>
@@ -140,7 +139,9 @@ const loadOrderCosts = cache((scope: AnalyticsScope, from: string, to: string) =
 
 function orderCostRange(view: View, from: string, to: string) {
   // A 12-month range would be ~52 tables; the monthly view lists the selected month only.
-  return view.grain === "monthly" ? monthBounds(view.month) : { from, to };
+  if (view.grain !== "monthly") return { from, to };
+  const m = monthBounds(view.month);
+  return { from: m.from > from ? m.from : from, to: m.to < to ? m.to : to };
 }
 
 async function Nav({ view }: { view: View }) {
@@ -160,90 +161,79 @@ async function Headline({ view }: { view: View }) {
     <HeadlineCards
       money={money}
       kpis={report.kpis}
+      costParts={report.costParts}
+      free={report.free.tiffins}
       range={`${report.from} to ${report.to}`}
       toDate={report.to > isoDateInZone(requestNow(), view.scope.tz)}
-      cashHref={paymentsHref(view.scope, { statuses: PAID, basis: "money" })}
     />
   );
 }
 
-function HeadlineCards({ kpis, range, cashHref, toDate, money }: { kpis: ProfitabilityKpis; range: string; cashHref: string; toDate: boolean; money: (n: number) => string }) {
+function Line({ label, value }: { label: string; value: string }) {
+  return (
+    <StatFootnote>
+      <span className="text-muted-foreground">{label}</span>
+      <span className="text-foreground font-semibold tabular-nums">{value}</span>
+    </StatFootnote>
+  );
+}
+
+function HeadlineCards({ kpis, costParts, free, range, toDate, money }: { kpis: ProfitabilityKpis; costParts: CostPart[]; free: number; range: string; toDate: boolean; money: (n: number) => string }) {
   const rangeHint = toDate ? `${range}, to date` : range;
+  const shortfall = revenueShortfall(kpis);
+  const fixed = round2(costParts.filter((c) => c.label === "Marketing" || c.label === "Salaries").reduce((s, c) => s + c.value, 0));
+  const lines = (rows: [string, string][]) => (
+    <div className="flex flex-col gap-1">
+      {rows.map(([label, value]) => <Line key={label} label={label} value={value} />)}
+    </div>
+  );
 
   const items: AnalyticsStatCardItem[] = [
     {
-      label: "Cash collected",
-      value: money(kpis.cashCollected),
-      hint: `Paid minus refunds, incl. tax, excl. card surcharge · ${DATE_BASIS_LABEL.money}. Equals Revenue net collected.`,
-      href: cashHref,
-      badge: "Settled",
-      badgeTone: "neutral",
-      footer: (
-        <StatFootnote>
-          <span className="text-muted-foreground inline-flex items-center gap-1.5">
-            <BanknoteIcon className="size-3.5" aria-hidden />
-            Open settled payments
-          </span>
-        </StatFootnote>
-      ),
-    },
-    {
       label: "Revenue earned",
       value: money(kpis.revenue),
-      hint: `Value of paid tiffins delivered, excl. tax, after coupons${kpis.coupons > 0 ? ` (${money(round2(kpis.revenue + kpis.coupons))} before)` : ""}. ${rangeHint}.`,
+      hint: `Paid tiffins delivered, excl. tax, after all discounts. ${rangeHint}.`,
       badge: "Delivered",
       badgeTone: "ok",
-      footer: (
-        <div className="flex flex-col gap-1">
-          {kpis.coupons > 0 ? (
-            <StatFootnote>
-              <span className="text-muted-foreground">Coupon deductions</span>
-              <span className="text-foreground font-semibold tabular-nums">−{money(kpis.coupons)}</span>
-            </StatFootnote>
-          ) : null}
-          {kpis.unpaidRevenue > 0 ? (
-            <StatFootnote>
-              <span className="text-muted-foreground">Not paid yet</span>
-              <span className="text-warning-foreground dark:text-warning font-semibold tabular-nums">{money(kpis.unpaidRevenue)}</span>
-            </StatFootnote>
-          ) : (
-            <StatFootnote>
-              <span className="text-muted-foreground">Allocated on delivery day</span>
-              <Badge variant="success-light">Current</Badge>
-            </StatFootnote>
-          )}
-        </div>
-      ),
+      footer: lines([
+        ["List price", money(kpis.listValue)],
+        ["Plan and other discounts", `−${money(kpis.planDiscounts)}`],
+        ["Coupons", `−${money(kpis.coupons)}`],
+        ...(Math.abs(shortfall) >= 1 ? [["Part paid and refunds", money(-shortfall)] as [string, string]] : []),
+        ...(kpis.unpaidRevenue > 0 ? [["Not paid yet", money(kpis.unpaidRevenue)] as [string, string]] : []),
+      ]),
     },
     {
-      label: "Profit margin",
-      value: pct(kpis.marginPct),
-      hint: `Net profit ${money(kpis.profit)} after assumed costs${toDate ? ", to date" : ""}.`,
+      label: "Total costs",
+      value: money(kpis.costs),
+      hint: "Food from cost rates, the rest from your cost assumptions.",
+      badge: "Assumed",
+      badgeTone: "neutral",
+      footer: lines(costParts.filter((c) => c.value !== 0).map((c) => [c.label, money(c.value)])),
+    },
+    {
+      label: "Net profit",
+      value: money(kpis.profit),
+      hint: `Revenue earned minus total costs${toDate ? ", to date" : ""}.`,
       tone: kpis.profit < 0 ? "bad" : "ok",
-      badge: kpis.profit < 0 ? "Below target" : "Net",
+      badge: kpis.profit < 0 ? "Loss" : "Net",
       badgeTone: kpis.profit < 0 ? "warn" : "ok",
-      footer: (
-        <StatFootnote>
-          <span className="text-muted-foreground">Total costs</span>
-          <span className="text-foreground font-semibold tabular-nums">{money(kpis.costs)}</span>
-        </StatFootnote>
-      ),
+      footer: lines([
+        ["Gross profit, before fixed costs", money(round2(kpis.profit + fixed))],
+        ["Profit margin", pct(kpis.marginPct)],
+      ]),
     },
     {
-      label: "Avg profit / tiffin",
+      label: "Profit per tiffin",
       value: kpis.profitPerTiffin == null ? "—" : money(kpis.profitPerTiffin),
-      hint: `Earned revenue minus costs, per delivered tiffin${toDate ? ", to date" : ""}.`,
+      hint: `Net profit divided by delivered tiffins${toDate ? ", to date" : ""}.`,
       tone: kpis.profitPerTiffin != null && kpis.profitPerTiffin < 0 ? "bad" : undefined,
       badge: "Per tiffin",
       badgeTone: "brand",
-      footer: (
-        <StatFootnote>
-          <span className="text-muted-foreground inline-flex items-center gap-1.5">
-            <TrendingUpIcon className="size-3.5" aria-hidden />
-            Under current assumptions
-          </span>
-        </StatFootnote>
-      ),
+      footer: lines([
+        ["Delivered tiffins", String(kpis.tiffins)],
+        ...(free > 0 ? [["Of which free", String(free)] as [string, string]] : []),
+      ]),
     },
   ];
 
@@ -254,7 +244,9 @@ async function OrderWeeks({ view }: { view: View }) {
   const report = await reportFrom(view);
   const range = orderCostRange(view, report.from, report.to);
   const { weeks } = await loadOrderCosts(view.scope, range.from, range.to);
-  return <OrderWeeksTable weeks={weeks} />;
+  // Net profit belongs under the table only when the table covers the same days as the cards.
+  const whole = range.from === report.from && range.to === report.to;
+  return <OrderWeeksTable weeks={weeks} netProfit={whole ? report.kpis.profit : undefined} />;
 }
 
 async function Trend({ view }: { view: View }) {

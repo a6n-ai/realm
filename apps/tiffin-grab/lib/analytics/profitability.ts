@@ -123,11 +123,17 @@ export type DailyFacts = {
   foodCost?: number;
   /** Coupon discounts on the day's paid tiffins. Already out of `revenue`: shown, never subtracted again. */
   coupons?: number;
+  /** List price of the day's paid tiffins, before any discount. */
+  listValue?: number;
+  /** Plan-length and delivery-schedule discounts on those tiffins. Already out of `revenue`, like coupons. */
+  planDiscounts?: number;
 };
 
-export type ProfitRow = Omit<DailyFacts, "unpaidRevenue" | "foodCost" | "coupons"> & {
+export type ProfitRow = Omit<DailyFacts, "unpaidRevenue" | "foodCost" | "coupons" | "listValue" | "planDiscounts"> & {
   unpaidRevenue: number;
   coupons: number;
+  listValue: number;
+  planDiscounts: number;
   food: number;
   driver: number;
   marketing: number;
@@ -164,6 +170,8 @@ export function decorateDay(facts: DailyFacts, assumptions: ProfitabilityAssumpt
     cashCollected: round2(facts.cashCollected),
     unpaidRevenue: round2(facts.unpaidRevenue ?? 0),
     coupons: round2(facts.coupons ?? 0),
+    listValue: round2(facts.listValue ?? 0),
+    planDiscounts: round2(facts.planDiscounts ?? 0),
     food: round2(food),
     driver: round2(driver),
     marketing: round2(allocated.marketing),
@@ -195,6 +203,8 @@ function sumRows(date: string, group: ProfitRow[]): ProfitRow {
   const cashCollected = round2(group.reduce((s, r) => s + r.cashCollected, 0));
   const unpaidRevenue = round2(group.reduce((s, r) => s + r.unpaidRevenue, 0));
   const coupons = round2(group.reduce((s, r) => s + r.coupons, 0));
+  const listValue = round2(group.reduce((s, r) => s + r.listValue, 0));
+  const planDiscounts = round2(group.reduce((s, r) => s + r.planDiscounts, 0));
   const food = round2(group.reduce((s, r) => s + r.food, 0));
   const driver = round2(group.reduce((s, r) => s + r.driver, 0));
   const marketing = round2(group.reduce((s, r) => s + r.marketing, 0));
@@ -209,6 +219,8 @@ function sumRows(date: string, group: ProfitRow[]): ProfitRow {
     cashCollected,
     unpaidRevenue,
     coupons,
+    listValue,
+    planDiscounts,
     food,
     driver,
     marketing,
@@ -225,6 +237,8 @@ export type ProfitabilityKpis = {
   revenue: number;
   unpaidRevenue: number;
   coupons: number;
+  listValue: number;
+  planDiscounts: number;
   costs: number;
   profit: number;
   marginPct: number | null;
@@ -238,6 +252,8 @@ export function kpis(rows: ProfitRow[]): ProfitabilityKpis {
   const revenue = round2(rows.reduce((s, r) => s + r.revenue, 0));
   const unpaidRevenue = round2(rows.reduce((s, r) => s + r.unpaidRevenue, 0));
   const coupons = round2(rows.reduce((s, r) => s + r.coupons, 0));
+  const listValue = round2(rows.reduce((s, r) => s + r.listValue, 0));
+  const planDiscounts = round2(rows.reduce((s, r) => s + r.planDiscounts, 0));
   const costs = round2(rows.reduce((s, r) => s + r.costs, 0));
   const profit = round2(revenue - costs);
   return {
@@ -245,6 +261,8 @@ export function kpis(rows: ProfitRow[]): ProfitabilityKpis {
     revenue,
     unpaidRevenue,
     coupons,
+    listValue,
+    planDiscounts,
     costs,
     profit,
     marginPct: revenue > 0 ? round2((profit / revenue) * 100) : null,
@@ -257,6 +275,11 @@ export type CostPart = { label: string; value: number };
 
 /** Total costs by kind (five parts, so the donut never folds). */
 export type FreeTiffinCost = { tiffins: number; food: number; driver: number; other: number };
+
+/** List price less discounts that is not in revenue: part payments and refunds. Zero when every order paid in full. */
+export function revenueShortfall(k: Pick<ProfitabilityKpis, "listValue" | "planDiscounts" | "coupons" | "revenue">): number {
+  return round2(k.listValue - k.planDiscounts - k.coupons - k.revenue);
+}
 
 /** Cost of the free tiffins, already inside Food, Driver and Other; the waterfall pulls it out as its own bar. */
 export function freeTiffinCost(

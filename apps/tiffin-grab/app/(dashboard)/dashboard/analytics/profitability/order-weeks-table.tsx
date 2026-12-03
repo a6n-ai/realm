@@ -28,7 +28,7 @@ function byOrder(rows: Row[]): Row[] {
 
 const ALL = "all";
 
-export function OrderWeeksTable({ weeks }: { weeks: OrderWeek[] }) {
+export function OrderWeeksTable({ weeks, netProfit }: { weeks: OrderWeek[]; netProfit?: number }) {
   const money = useFormatMoney();
   const [week, setWeek] = useState<string>(weeks[0]?.key ?? ALL);
 
@@ -56,7 +56,7 @@ export function OrderWeeksTable({ weeks }: { weeks: OrderWeek[] }) {
           </SelectContent>
         </Select>
         <p className="text-muted-foreground text-xs tabular-nums">
-          {`${orders} ${orders === 1 ? "order" : "orders"} · ${total("tiffins")} tiffins${total("free") > 0 ? ` (${total("free")} free)` : ""} · Selling ${money(total("selling"))} · Deductions ${money(total("deductions"))} · Revenue ${money(total("revenue"))} · Food ${money(total("food"))} · Driver ${money(total("driver"))} · Cost ${money(round2(total("food") + total("driver")))} · Profit ${money(total("profit"))}`}
+          {`${orders} ${orders === 1 ? "order" : "orders"} · ${total("tiffins")} tiffins${total("free") > 0 ? ` (${total("free")} free)` : ""} · List price ${money(total("selling"))} · Discounts ${money(total("deductions"))} · Revenue ${money(total("revenue"))} · Food ${money(total("food"))} · Driver ${money(total("driver"))} · Cost ${money(round2(total("food") + total("driver")))} · Gross profit ${money(total("profit"))}${week === ALL && netProfit != null ? ` · Net profit ${money(netProfit)}` : ""}`}
         </p>
       </div>
       <OrderCostTable rows={rows} emptyMessage="No delivered orders in this range" />

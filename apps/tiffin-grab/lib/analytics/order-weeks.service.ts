@@ -5,7 +5,7 @@ import { deliveries, mealSizes, orders } from "@/db/schema";
 import { type AnalyticsScope } from "@/lib/analytics/scope-types";
 import { periodKey, periodLabel, type Grain } from "./profitability";
 import { getProfitabilityAssumptions } from "./profitability-settings";
-import { EARNED_PER_TIFFIN, HAS_CAPTURED } from "./profitability.service";
+import { EARNED_PER_TIFFIN, HAS_CAPTURED, LIST_PER_TIFFIN } from "./profitability.service";
 import { deliveredWhere } from "./delivered-where";
 import { foodCostByTrip } from "./food-cost.service";
 import { noOrgs } from "./metrics/scope";
@@ -130,9 +130,9 @@ async function loadOrderCostTrips(scope: AnalyticsScope, from: string, to: strin
         deploymentId: orders.deploymentId,
         customer: orders.fullName,
         mealSize: mealSizes.name,
-        // Orders without a snapshot subtotal (imported/legacy) show their net price as selling, no deductions.
-        listPerTiffin: sql<number>`coalesce(coalesce((${orders.pricingSnapshot}->>'subtotal')::numeric,
-          ${orders.total}::numeric - coalesce((${orders.pricingSnapshot}->>'taxTotal')::numeric, 0)) / nullif(${orders.tiffinCount}, 0), 0)::float`,
+        // Gated like revenue: the table's list price and discounts cover paid tiffins, as the cards do.
+        paid: sql<boolean>`${HAS_CAPTURED}`,
+        listPerTiffin: sql<number>`coalesce(${LIST_PER_TIFFIN}, 0)::float`,
         netPerTiffin: sql<number>`coalesce((${orders.total}::numeric - coalesce((${orders.pricingSnapshot}->>'taxTotal')::numeric, 0))
           / nullif(${orders.tiffinCount}, 0), 0)::float`,
       })
@@ -153,8 +153,8 @@ async function loadOrderCostTrips(scope: AnalyticsScope, from: string, to: strin
         tiffins: e.tiffins,
         free: e.free ? e.tiffins : 0,
         // A free tiffin was never sold, so it carries no list price or discount, only cost.
-        selling: e.free ? 0 : Number(e.listPerTiffin) * e.tiffins,
-        deductions: e.free ? 0 : Math.max(0, Number(e.listPerTiffin) - Number(e.netPerTiffin)) * e.tiffins,
+        selling: e.free || !e.paid ? 0 : Number(e.listPerTiffin) * e.tiffins,
+        deductions: e.free || !e.paid ? 0 : Math.max(0, Number(e.listPerTiffin) - Number(e.netPerTiffin)) * e.tiffins,
         revenue: Number(e.revenue),
         food: f?.foodCost ?? 0,
         unrated: (f?.tiffinsWithoutRate ?? 0) > 0,
