@@ -36,13 +36,13 @@ export async function foodPerTiffinByMealSize(where: { ids?: bigint[]; publicIds
       .from(mealSizeItems)
       .where(inArray(mealSizeItems.mealSizeId, sizes.map((m) => m.id))),
     db
-      .select({ category: categoryCostRates.category, planId: categoryCostRates.planId, organizationId: categoryCostRates.organizationId, costBase: categoryCostRates.costBase, costPerTu: categoryCostRates.costPerTu })
+      .select({ category: categoryCostRates.category, planId: categoryCostRates.planId, organizationId: categoryCostRates.organizationId, tu: categoryCostRates.tu, costBase: categoryCostRates.costBase, costPerTu: categoryCostRates.costPerTu })
       .from(categoryCostRates)
       .where(eq(categoryCostRates.active, true)),
     db.select({ key: dishCategories.key }).from(dishCategories).where(eq(dishCategories.weekend, true)),
   ]);
   const weekendCategories = new Set(weekendRows.map((r) => r.key));
-  const rates: CostRate[] = rateRows.map((r) => ({ ...r, costBase: Number(r.costBase), costPerTu: Number(r.costPerTu) }));
+  const rates: CostRate[] = rateRows.map((r) => ({ ...r, tu: r.tu == null ? null : Number(r.tu), costBase: Number(r.costBase), costPerTu: Number(r.costPerTu) }));
   for (const size of sizes) {
     if (size.costPrice != null) {
       out.set(size.id, { publicId: size.publicId, food: Number(size.costPrice) });

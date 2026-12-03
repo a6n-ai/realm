@@ -15,13 +15,14 @@ export function CostRatePreview({ values, preview }: { values: Record<string, un
   const cat = preview?.[String(values.category ?? "")];
   const base = num(values.costBase);
   const perTu = num(values.costPerTu);
+  const only = num(values.tu);
 
   return (
     <div className="border-border/70 bg-muted/30 sm:col-span-2 -mx-5 -mb-5 mt-1 flex flex-col gap-3 border-t px-5 py-4">
       <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">Cost preview</p>
       {cat ? (
         <ul className="flex max-w-sm flex-col gap-1 text-sm">
-          {cat.tus.map((tu) => (
+          {(only > 0 ? [only] : cat.tus).map((tu) => (
             <li key={tu} className="flex justify-between gap-4 tabular-nums">
               <span>
                 {cat.label} {formatTuHuman(cat.unit, tu)}

@@ -132,7 +132,7 @@ async function loadFoodCostByTrip(scope: AnalyticsScope, from: string, to: strin
       .select({ key: dishCategories.key, tuUnitType: dishCategories.tuUnitType, tuUnitSize: dishCategories.tuUnitSize, tuUnitLabel: dishCategories.tuUnitLabel, selectable: dishCategories.selectable, weekend: dishCategories.weekend })
       .from(dishCategories),
     db
-      .select({ category: categoryCostRates.category, planId: categoryCostRates.planId, organizationId: categoryCostRates.organizationId, costBase: categoryCostRates.costBase, costPerTu: categoryCostRates.costPerTu })
+      .select({ category: categoryCostRates.category, planId: categoryCostRates.planId, organizationId: categoryCostRates.organizationId, tu: categoryCostRates.tu, costBase: categoryCostRates.costBase, costPerTu: categoryCostRates.costPerTu })
       .from(categoryCostRates)
       .where(eq(categoryCostRates.active, true)),
   ]);
@@ -163,6 +163,7 @@ async function loadFoodCostByTrip(scope: AnalyticsScope, from: string, to: strin
     category: r.category,
     planId: r.planId,
     organizationId: r.organizationId,
+    tu: r.tu == null ? null : Number(r.tu),
     costBase: Number(r.costBase),
     costPerTu: Number(r.costPerTu),
   }));

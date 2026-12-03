@@ -203,6 +203,7 @@ const addonsSchema = z.object({
 const costRatesSchema = z.object({
   category: z.string().trim().min(1, "Pick a category"),
   planId: z.string().trim().optional(),
+  tu: optNum(z.coerce.number().positive().transform((n) => n.toFixed(2))),
   costBase: reqNum(z.coerce.number().nonnegative()),
   costPerTu: reqNum(z.coerce.number().nonnegative()),
   active,
@@ -391,10 +392,11 @@ export const RESOURCES: Record<string, ResourceDef> = {
   },
   "cost-rates": {
     key: "cost-rates", label: "Cost rates", singular: "cost rate", keyed: false, internal: true, schema: costRatesSchema,
-    note: "Cost of one item = cost per pick + cost per TU × its size in TU. A plan-specific rate beats the all-plans one. Staff only, never shown on the website.",
+    note: "Cost of one item = cost per pick + cost per TU × its size in TU. A plan-specific rate beats the all-plans one, and a rate for one portion size beats the any-size one. Staff only, never shown on the website.",
     fields: [
       { key: "category", label: "Category", type: "select", optionsSource: "categories" },
       { key: "planId", label: "Plan", type: "select", optionsSource: "plans", optional: true, help: "Blank = every plan" },
+      { key: "tu", label: "Only this size (TU)", type: "number", optional: true, help: "Blank = every size. To price one size on its own, enter it here, put its price in Cost per pick and 0 in Cost per TU." },
       { key: "costBase", label: "Cost per pick", type: "number", unit: "$" },
       { key: "costPerTu", label: "Cost per TU", type: "number", unit: "$", help: "1 TU = the category's natural units per TU, e.g. 8oz or 4 roti" },
     ],
