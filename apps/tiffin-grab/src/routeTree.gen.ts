@@ -11,11 +11,15 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardRouteRouteImport } from './routes/dashboard/route'
+import { Route as DashboardSettingsRouteRouteImport } from './routes/dashboard/settings/route'
 import { Route as DashboardNotificationsAnalyticsRouteImport } from './routes/dashboard/notifications/analytics'
 import { Route as DashboardSettingsCostingRouteImport } from './routes/dashboard/settings/costing'
 import { Route as DashboardSettingsGeneralRouteImport } from './routes/dashboard/settings/general'
+import { Route as DashboardSettingsLeadSourcesRouteImport } from './routes/dashboard/settings/lead-sources'
 import { Route as DashboardSettingsMealTypesRouteImport } from './routes/dashboard/settings/meal-types'
 import { Route as DashboardSettingsOptimorouteRouteImport } from './routes/dashboard/settings/optimoroute'
+import { Route as DashboardSettingsOwnerAssignmentRouteImport } from './routes/dashboard/settings/owner-assignment'
+import { Route as DashboardSettingsPublicWebsiteFaqRouteImport } from './routes/dashboard/settings/public-website/faq'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -27,6 +31,11 @@ const DashboardRouteRoute = DashboardRouteRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DashboardSettingsRouteRoute = DashboardSettingsRouteRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
 const DashboardNotificationsAnalyticsRoute =
   DashboardNotificationsAnalyticsRouteImport.update({
     id: '/notifications/analytics',
@@ -35,85 +44,127 @@ const DashboardNotificationsAnalyticsRoute =
   } as any)
 const DashboardSettingsCostingRoute =
   DashboardSettingsCostingRouteImport.update({
-    id: '/settings/costing',
-    path: '/settings/costing',
-    getParentRoute: () => DashboardRouteRoute,
+    id: '/costing',
+    path: '/costing',
+    getParentRoute: () => DashboardSettingsRouteRoute,
   } as any)
 const DashboardSettingsGeneralRoute =
   DashboardSettingsGeneralRouteImport.update({
-    id: '/settings/general',
-    path: '/settings/general',
-    getParentRoute: () => DashboardRouteRoute,
+    id: '/general',
+    path: '/general',
+    getParentRoute: () => DashboardSettingsRouteRoute,
+  } as any)
+const DashboardSettingsLeadSourcesRoute =
+  DashboardSettingsLeadSourcesRouteImport.update({
+    id: '/lead-sources',
+    path: '/lead-sources',
+    getParentRoute: () => DashboardSettingsRouteRoute,
   } as any)
 const DashboardSettingsMealTypesRoute =
   DashboardSettingsMealTypesRouteImport.update({
-    id: '/settings/meal-types',
-    path: '/settings/meal-types',
-    getParentRoute: () => DashboardRouteRoute,
+    id: '/meal-types',
+    path: '/meal-types',
+    getParentRoute: () => DashboardSettingsRouteRoute,
   } as any)
 const DashboardSettingsOptimorouteRoute =
   DashboardSettingsOptimorouteRouteImport.update({
-    id: '/settings/optimoroute',
-    path: '/settings/optimoroute',
-    getParentRoute: () => DashboardRouteRoute,
+    id: '/optimoroute',
+    path: '/optimoroute',
+    getParentRoute: () => DashboardSettingsRouteRoute,
+  } as any)
+const DashboardSettingsOwnerAssignmentRoute =
+  DashboardSettingsOwnerAssignmentRouteImport.update({
+    id: '/owner-assignment',
+    path: '/owner-assignment',
+    getParentRoute: () => DashboardSettingsRouteRoute,
+  } as any)
+const DashboardSettingsPublicWebsiteFaqRoute =
+  DashboardSettingsPublicWebsiteFaqRouteImport.update({
+    id: '/public-website/faq',
+    path: '/public-website/faq',
+    getParentRoute: () => DashboardSettingsRouteRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteRouteWithChildren
+  '/dashboard/settings': typeof DashboardSettingsRouteRouteWithChildren
   '/dashboard/notifications/analytics': typeof DashboardNotificationsAnalyticsRoute
   '/dashboard/settings/costing': typeof DashboardSettingsCostingRoute
   '/dashboard/settings/general': typeof DashboardSettingsGeneralRoute
+  '/dashboard/settings/lead-sources': typeof DashboardSettingsLeadSourcesRoute
   '/dashboard/settings/meal-types': typeof DashboardSettingsMealTypesRoute
   '/dashboard/settings/optimoroute': typeof DashboardSettingsOptimorouteRoute
+  '/dashboard/settings/owner-assignment': typeof DashboardSettingsOwnerAssignmentRoute
+  '/dashboard/settings/public-website/faq': typeof DashboardSettingsPublicWebsiteFaqRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteRouteWithChildren
+  '/dashboard/settings': typeof DashboardSettingsRouteRouteWithChildren
   '/dashboard/notifications/analytics': typeof DashboardNotificationsAnalyticsRoute
   '/dashboard/settings/costing': typeof DashboardSettingsCostingRoute
   '/dashboard/settings/general': typeof DashboardSettingsGeneralRoute
+  '/dashboard/settings/lead-sources': typeof DashboardSettingsLeadSourcesRoute
   '/dashboard/settings/meal-types': typeof DashboardSettingsMealTypesRoute
   '/dashboard/settings/optimoroute': typeof DashboardSettingsOptimorouteRoute
+  '/dashboard/settings/owner-assignment': typeof DashboardSettingsOwnerAssignmentRoute
+  '/dashboard/settings/public-website/faq': typeof DashboardSettingsPublicWebsiteFaqRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteRouteWithChildren
+  '/dashboard/settings': typeof DashboardSettingsRouteRouteWithChildren
   '/dashboard/notifications/analytics': typeof DashboardNotificationsAnalyticsRoute
   '/dashboard/settings/costing': typeof DashboardSettingsCostingRoute
   '/dashboard/settings/general': typeof DashboardSettingsGeneralRoute
+  '/dashboard/settings/lead-sources': typeof DashboardSettingsLeadSourcesRoute
   '/dashboard/settings/meal-types': typeof DashboardSettingsMealTypesRoute
   '/dashboard/settings/optimoroute': typeof DashboardSettingsOptimorouteRoute
+  '/dashboard/settings/owner-assignment': typeof DashboardSettingsOwnerAssignmentRoute
+  '/dashboard/settings/public-website/faq': typeof DashboardSettingsPublicWebsiteFaqRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/dashboard'
+    | '/dashboard/settings'
     | '/dashboard/notifications/analytics'
     | '/dashboard/settings/costing'
     | '/dashboard/settings/general'
+    | '/dashboard/settings/lead-sources'
     | '/dashboard/settings/meal-types'
     | '/dashboard/settings/optimoroute'
+    | '/dashboard/settings/owner-assignment'
+    | '/dashboard/settings/public-website/faq'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/dashboard'
+    | '/dashboard/settings'
     | '/dashboard/notifications/analytics'
     | '/dashboard/settings/costing'
     | '/dashboard/settings/general'
+    | '/dashboard/settings/lead-sources'
     | '/dashboard/settings/meal-types'
     | '/dashboard/settings/optimoroute'
+    | '/dashboard/settings/owner-assignment'
+    | '/dashboard/settings/public-website/faq'
   id:
     | '__root__'
     | '/'
     | '/dashboard'
+    | '/dashboard/settings'
     | '/dashboard/notifications/analytics'
     | '/dashboard/settings/costing'
     | '/dashboard/settings/general'
+    | '/dashboard/settings/lead-sources'
     | '/dashboard/settings/meal-types'
     | '/dashboard/settings/optimoroute'
+    | '/dashboard/settings/owner-assignment'
+    | '/dashboard/settings/public-website/faq'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -137,6 +188,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/dashboard/settings': {
+      id: '/dashboard/settings'
+      path: '/settings'
+      fullPath: '/dashboard/settings'
+      preLoaderRoute: typeof DashboardSettingsRouteRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
     '/dashboard/notifications/analytics': {
       id: '/dashboard/notifications/analytics'
       path: '/notifications/analytics'
@@ -146,49 +204,92 @@ declare module '@tanstack/react-router' {
     }
     '/dashboard/settings/costing': {
       id: '/dashboard/settings/costing'
-      path: '/settings/costing'
+      path: '/costing'
       fullPath: '/dashboard/settings/costing'
       preLoaderRoute: typeof DashboardSettingsCostingRouteImport
-      parentRoute: typeof DashboardRouteRoute
+      parentRoute: typeof DashboardSettingsRouteRoute
     }
     '/dashboard/settings/general': {
       id: '/dashboard/settings/general'
-      path: '/settings/general'
+      path: '/general'
       fullPath: '/dashboard/settings/general'
       preLoaderRoute: typeof DashboardSettingsGeneralRouteImport
-      parentRoute: typeof DashboardRouteRoute
+      parentRoute: typeof DashboardSettingsRouteRoute
+    }
+    '/dashboard/settings/lead-sources': {
+      id: '/dashboard/settings/lead-sources'
+      path: '/lead-sources'
+      fullPath: '/dashboard/settings/lead-sources'
+      preLoaderRoute: typeof DashboardSettingsLeadSourcesRouteImport
+      parentRoute: typeof DashboardSettingsRouteRoute
     }
     '/dashboard/settings/meal-types': {
       id: '/dashboard/settings/meal-types'
-      path: '/settings/meal-types'
+      path: '/meal-types'
       fullPath: '/dashboard/settings/meal-types'
       preLoaderRoute: typeof DashboardSettingsMealTypesRouteImport
-      parentRoute: typeof DashboardRouteRoute
+      parentRoute: typeof DashboardSettingsRouteRoute
     }
     '/dashboard/settings/optimoroute': {
       id: '/dashboard/settings/optimoroute'
-      path: '/settings/optimoroute'
+      path: '/optimoroute'
       fullPath: '/dashboard/settings/optimoroute'
       preLoaderRoute: typeof DashboardSettingsOptimorouteRouteImport
-      parentRoute: typeof DashboardRouteRoute
+      parentRoute: typeof DashboardSettingsRouteRoute
+    }
+    '/dashboard/settings/owner-assignment': {
+      id: '/dashboard/settings/owner-assignment'
+      path: '/owner-assignment'
+      fullPath: '/dashboard/settings/owner-assignment'
+      preLoaderRoute: typeof DashboardSettingsOwnerAssignmentRouteImport
+      parentRoute: typeof DashboardSettingsRouteRoute
+    }
+    '/dashboard/settings/public-website/faq': {
+      id: '/dashboard/settings/public-website/faq'
+      path: '/public-website/faq'
+      fullPath: '/dashboard/settings/public-website/faq'
+      preLoaderRoute: typeof DashboardSettingsPublicWebsiteFaqRouteImport
+      parentRoute: typeof DashboardSettingsRouteRoute
     }
   }
 }
 
-interface DashboardRouteRouteChildren {
-  DashboardNotificationsAnalyticsRoute: typeof DashboardNotificationsAnalyticsRoute
+interface DashboardSettingsRouteRouteChildren {
   DashboardSettingsCostingRoute: typeof DashboardSettingsCostingRoute
   DashboardSettingsGeneralRoute: typeof DashboardSettingsGeneralRoute
+  DashboardSettingsLeadSourcesRoute: typeof DashboardSettingsLeadSourcesRoute
   DashboardSettingsMealTypesRoute: typeof DashboardSettingsMealTypesRoute
   DashboardSettingsOptimorouteRoute: typeof DashboardSettingsOptimorouteRoute
+  DashboardSettingsOwnerAssignmentRoute: typeof DashboardSettingsOwnerAssignmentRoute
+  DashboardSettingsPublicWebsiteFaqRoute: typeof DashboardSettingsPublicWebsiteFaqRoute
+}
+
+const DashboardSettingsRouteRouteChildren: DashboardSettingsRouteRouteChildren =
+  {
+    DashboardSettingsCostingRoute: DashboardSettingsCostingRoute,
+    DashboardSettingsGeneralRoute: DashboardSettingsGeneralRoute,
+    DashboardSettingsLeadSourcesRoute: DashboardSettingsLeadSourcesRoute,
+    DashboardSettingsMealTypesRoute: DashboardSettingsMealTypesRoute,
+    DashboardSettingsOptimorouteRoute: DashboardSettingsOptimorouteRoute,
+    DashboardSettingsOwnerAssignmentRoute:
+      DashboardSettingsOwnerAssignmentRoute,
+    DashboardSettingsPublicWebsiteFaqRoute:
+      DashboardSettingsPublicWebsiteFaqRoute,
+  }
+
+const DashboardSettingsRouteRouteWithChildren =
+  DashboardSettingsRouteRoute._addFileChildren(
+    DashboardSettingsRouteRouteChildren,
+  )
+
+interface DashboardRouteRouteChildren {
+  DashboardSettingsRouteRoute: typeof DashboardSettingsRouteRouteWithChildren
+  DashboardNotificationsAnalyticsRoute: typeof DashboardNotificationsAnalyticsRoute
 }
 
 const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
+  DashboardSettingsRouteRoute: DashboardSettingsRouteRouteWithChildren,
   DashboardNotificationsAnalyticsRoute: DashboardNotificationsAnalyticsRoute,
-  DashboardSettingsCostingRoute: DashboardSettingsCostingRoute,
-  DashboardSettingsGeneralRoute: DashboardSettingsGeneralRoute,
-  DashboardSettingsMealTypesRoute: DashboardSettingsMealTypesRoute,
-  DashboardSettingsOptimorouteRoute: DashboardSettingsOptimorouteRoute,
 }
 
 const DashboardRouteRouteWithChildren = DashboardRouteRoute._addFileChildren(
