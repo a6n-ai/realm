@@ -91,7 +91,7 @@ describe("shippingBody", () => {
           deliveryCountries: ["CA"],
           currencyCode: "CAD",
           shipmentType: "DELIVERY",
-          deliveryTime: { minHandlingDays: 0, maxHandlingDays: 0, minTransitDays: 0, maxTransitDays: 1, cutoffTime: { hour: 23, minute: 0, timeZone: "America/Toronto" } },
+          deliveryTime: { minHandlingDays: 0, maxHandlingDays: 0, minTransitDays: 1, maxTransitDays: 1, cutoffTime: { hour: 23, minute: 0, timeZone: "America/Toronto" } },
           rateGroups: [{ applicableShippingLabels: [], singleValue: { flatRate: { amountMicros: "2500000", currencyCode: "CAD" } } }],
         },
       ],

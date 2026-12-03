@@ -2,6 +2,9 @@ import { CONTACT_PHONE, SUPPORT_E164 } from "@/lib/brand";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { loadCatalogSnapshot } from "@/lib/catalog/load";
+import { hourLabel, paidDropOff } from "@/lib/landing/live-figures";
+import { dropOffNote } from "@/lib/landing/llms-text";
+import { getAppSettings } from "@/lib/settings";
 import { Callout, Clause, LegalPage, List, Mail, Sub, type KeyPoint } from "@/components/marketing/legal";
 import { legalMeta } from "@/lib/landing/meta";
 
@@ -32,7 +35,9 @@ const KEY_POINTS: KeyPoint[] = [
 
 export default async function DeliveryPolicyPage() {
   // Live delivery zones (same source as /locations), so the policy never drifts from where we deliver.
-  const { zones } = await loadCatalogSnapshot();
+  const [catalog, { currency }] = await Promise.all([loadCatalogSnapshot(), getAppSettings()]);
+  const { zones, cutoffHour } = catalog;
+  const dropOff = paidDropOff(catalog);
   const areas = zones.filter((z) => z.active).map((z) => z.name).sort((a, b) => a.localeCompare(b));
   return (
     <LegalPage title="Delivery policy" intro="Where and when we deliver, what to expect from delivery windows, what happens if a delivery is missed, and how to handle your meals once they arrive." current="/delivery-policy" sections={SECTIONS} keyPoints={KEY_POINTS}>
@@ -56,12 +61,19 @@ export default async function DeliveryPolicyPage() {
 
       <Clause n={2} title={SECTIONS[1]}>
         <p className="m-0">
-          <strong>Delivery is included</strong> in the price of subscription plans unless otherwise stated at checkout. We do
-          not add separate delivery, fuel, or hidden fees except for clearly disclosed custom or out-of-area arrangements.
+          <strong>Delivery is included</strong> in the price of subscription plans unless otherwise stated at checkout.
+          {dropOffNote({ dropOff, currency })}
+          {dropOff ? " It is charged only if you choose it at checkout." : null} We add no fuel or hidden fees. Any other charge,
+          such as a custom or out-of-area arrangement, is shown before you pay.
         </p>
       </Clause>
 
       <Clause n={3} title={SECTIONS[2]}>
+        <p className="m-0">
+          <strong>First delivery:</strong> you pick the start date at checkout. The earliest first delivery is the next delivery day
+          after you order{cutoffHour != null ? `, if you order before ${hourLabel(cutoffHour)} Toronto time. After that, the earliest start is one day later` : ""}.
+          Weekends and public holidays move it to the next delivery day. With an Interac e-Transfer, deliveries start once we confirm the transfer.
+        </p>
         <p className="m-0">
           Standard deliveries are made <strong>Monday through Friday</strong>. If your plan includes Saturday or Sunday tiffins
           (meal sizes that come with the weekend dish), they arrive with your <strong>Friday delivery</strong>. Our delivery

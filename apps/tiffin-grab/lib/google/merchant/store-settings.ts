@@ -42,7 +42,7 @@ export function storeDefaults(i: { origin: string; email: string; deliveryPrice:
     shippingName: "Standard delivery",
     shippingPrice: String(i.deliveryPrice),
     handlingDays: "0",
-    transitMinDays: "0",
+    transitMinDays: "1",
     transitMaxDays: "1",
   };
 }

@@ -9,8 +9,8 @@ import { BRAND_NAME, BUSINESS_ADDRESS_LINE, CONTACT_EMAIL, CONTACT_PHONE, SUPPOR
 export const LEGAL_DOCS = [
   { href: "/terms", updated: "November 9, 2026", title: "Terms of Service", summary: "Eligibility, billing, subscriptions, allergens, acceptable use, liability, and governing law." },
   { href: "/privacy", updated: "October 7, 2026", title: "Privacy Policy", summary: "What we collect, how we use it, PIPEDA rights, security, retention, and cookies." },
-  { href: "/refund-policy", updated: "November 9, 2026", title: "Refund Policy", summary: "Trial, weekly, and monthly plans; quality claims; processing times; non-refundable cases." },
-  { href: "/delivery-policy", updated: "November 9, 2026", title: "Delivery Policy", summary: "Service areas, windows, failed deliveries, packaging, food handling, and weather delays." },
+  { href: "/refund-policy", updated: "December 3, 2026", title: "Refund Policy", summary: "Trial, weekly, and monthly plans; quality claims; processing times; non-refundable cases." },
+  { href: "/delivery-policy", updated: "December 3, 2026", title: "Delivery Policy", summary: "Service areas, windows, failed deliveries, packaging, food handling, and weather delays." },
 ] as const;
 
 /** One plain-language key point in "The short version", pointing at the section that governs it. */
