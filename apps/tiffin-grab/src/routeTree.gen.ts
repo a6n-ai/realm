@@ -12,12 +12,16 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardRouteRouteImport } from './routes/dashboard/route'
 import { Route as DashboardAccountRouteRouteImport } from './routes/dashboard/account/route'
+import { Route as DashboardCustomerGroupsRouteRouteImport } from './routes/dashboard/customer-groups/route'
 import { Route as DashboardSettingsRouteRouteImport } from './routes/dashboard/settings/route'
 import { Route as DashboardWalletRouteRouteImport } from './routes/dashboard/wallet/route'
 import { Route as DashboardAccountIndexRouteImport } from './routes/dashboard/account/index'
 import { Route as DashboardAccountContactRouteImport } from './routes/dashboard/account/contact'
 import { Route as DashboardAccountProfileRouteImport } from './routes/dashboard/account/profile'
 import { Route as DashboardAccountSecurityRouteImport } from './routes/dashboard/account/security'
+import { Route as DashboardCustomerGroupsIndexRouteImport } from './routes/dashboard/customer-groups/index'
+import { Route as DashboardCustomerGroupsIdRouteImport } from './routes/dashboard/customer-groups/$id'
+import { Route as DashboardCustomerGroupsNewRouteImport } from './routes/dashboard/customer-groups/new'
 import { Route as DashboardDeliveryIndexRouteImport } from './routes/dashboard/delivery/index'
 import { Route as DashboardDeliveryChargesRouteImport } from './routes/dashboard/delivery/charges'
 import { Route as DashboardDesignStatsRouteImport } from './routes/dashboard/design/stats'
@@ -90,6 +94,12 @@ const DashboardAccountRouteRoute = DashboardAccountRouteRouteImport.update({
   path: '/account',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
+const DashboardCustomerGroupsRouteRoute =
+  DashboardCustomerGroupsRouteRouteImport.update({
+    id: '/customer-groups',
+    path: '/customer-groups',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
 const DashboardSettingsRouteRoute = DashboardSettingsRouteRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -120,6 +130,24 @@ const DashboardAccountSecurityRoute =
     id: '/security',
     path: '/security',
     getParentRoute: () => DashboardAccountRouteRoute,
+  } as any)
+const DashboardCustomerGroupsIndexRoute =
+  DashboardCustomerGroupsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => DashboardCustomerGroupsRouteRoute,
+  } as any)
+const DashboardCustomerGroupsIdRoute =
+  DashboardCustomerGroupsIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => DashboardCustomerGroupsRouteRoute,
+  } as any)
+const DashboardCustomerGroupsNewRoute =
+  DashboardCustomerGroupsNewRouteImport.update({
+    id: '/new',
+    path: '/new',
+    getParentRoute: () => DashboardCustomerGroupsRouteRoute,
   } as any)
 const DashboardDeliveryIndexRoute = DashboardDeliveryIndexRouteImport.update({
   id: '/delivery/',
@@ -444,6 +472,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteRouteWithChildren
   '/dashboard/account': typeof DashboardAccountRouteRouteWithChildren
+  '/dashboard/customer-groups': typeof DashboardCustomerGroupsRouteRouteWithChildren
   '/dashboard/settings': typeof DashboardSettingsRouteRouteWithChildren
   '/dashboard/wallet': typeof DashboardWalletRouteRouteWithChildren
   '/dashboard/settings/email-tracking': typeof DashboardSettingsEmailTrackingRouteRouteWithChildren
@@ -453,6 +482,8 @@ export interface FileRoutesByFullPath {
   '/dashboard/account/contact': typeof DashboardAccountContactRoute
   '/dashboard/account/profile': typeof DashboardAccountProfileRoute
   '/dashboard/account/security': typeof DashboardAccountSecurityRoute
+  '/dashboard/customer-groups/$id': typeof DashboardCustomerGroupsIdRoute
+  '/dashboard/customer-groups/new': typeof DashboardCustomerGroupsNewRoute
   '/dashboard/delivery/charges': typeof DashboardDeliveryChargesRoute
   '/dashboard/design/stats': typeof DashboardDesignStatsRoute
   '/dashboard/dispatch/drivers': typeof DashboardDispatchDriversRoute
@@ -478,6 +509,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/wallet/referrals': typeof DashboardWalletReferralsRoute
   '/dashboard/wallet/settings': typeof DashboardWalletSettingsRoute
   '/dashboard/account/': typeof DashboardAccountIndexRoute
+  '/dashboard/customer-groups/': typeof DashboardCustomerGroupsIndexRoute
   '/dashboard/delivery/': typeof DashboardDeliveryIndexRoute
   '/dashboard/dispatch/': typeof DashboardDispatchIndexRoute
   '/dashboard/labels/': typeof DashboardLabelsIndexRoute
@@ -513,6 +545,8 @@ export interface FileRoutesByTo {
   '/dashboard/account/contact': typeof DashboardAccountContactRoute
   '/dashboard/account/profile': typeof DashboardAccountProfileRoute
   '/dashboard/account/security': typeof DashboardAccountSecurityRoute
+  '/dashboard/customer-groups/$id': typeof DashboardCustomerGroupsIdRoute
+  '/dashboard/customer-groups/new': typeof DashboardCustomerGroupsNewRoute
   '/dashboard/delivery/charges': typeof DashboardDeliveryChargesRoute
   '/dashboard/design/stats': typeof DashboardDesignStatsRoute
   '/dashboard/dispatch/drivers': typeof DashboardDispatchDriversRoute
@@ -538,6 +572,7 @@ export interface FileRoutesByTo {
   '/dashboard/wallet/referrals': typeof DashboardWalletReferralsRoute
   '/dashboard/wallet/settings': typeof DashboardWalletSettingsRoute
   '/dashboard/account': typeof DashboardAccountIndexRoute
+  '/dashboard/customer-groups': typeof DashboardCustomerGroupsIndexRoute
   '/dashboard/delivery': typeof DashboardDeliveryIndexRoute
   '/dashboard/dispatch': typeof DashboardDispatchIndexRoute
   '/dashboard/labels': typeof DashboardLabelsIndexRoute
@@ -572,6 +607,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteRouteWithChildren
   '/dashboard/account': typeof DashboardAccountRouteRouteWithChildren
+  '/dashboard/customer-groups': typeof DashboardCustomerGroupsRouteRouteWithChildren
   '/dashboard/settings': typeof DashboardSettingsRouteRouteWithChildren
   '/dashboard/wallet': typeof DashboardWalletRouteRouteWithChildren
   '/dashboard/settings/email-tracking': typeof DashboardSettingsEmailTrackingRouteRouteWithChildren
@@ -581,6 +617,8 @@ export interface FileRoutesById {
   '/dashboard/account/contact': typeof DashboardAccountContactRoute
   '/dashboard/account/profile': typeof DashboardAccountProfileRoute
   '/dashboard/account/security': typeof DashboardAccountSecurityRoute
+  '/dashboard/customer-groups/$id': typeof DashboardCustomerGroupsIdRoute
+  '/dashboard/customer-groups/new': typeof DashboardCustomerGroupsNewRoute
   '/dashboard/delivery/charges': typeof DashboardDeliveryChargesRoute
   '/dashboard/design/stats': typeof DashboardDesignStatsRoute
   '/dashboard/dispatch/drivers': typeof DashboardDispatchDriversRoute
@@ -606,6 +644,7 @@ export interface FileRoutesById {
   '/dashboard/wallet/referrals': typeof DashboardWalletReferralsRoute
   '/dashboard/wallet/settings': typeof DashboardWalletSettingsRoute
   '/dashboard/account/': typeof DashboardAccountIndexRoute
+  '/dashboard/customer-groups/': typeof DashboardCustomerGroupsIndexRoute
   '/dashboard/delivery/': typeof DashboardDeliveryIndexRoute
   '/dashboard/dispatch/': typeof DashboardDispatchIndexRoute
   '/dashboard/labels/': typeof DashboardLabelsIndexRoute
@@ -641,6 +680,7 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard'
     | '/dashboard/account'
+    | '/dashboard/customer-groups'
     | '/dashboard/settings'
     | '/dashboard/wallet'
     | '/dashboard/settings/email-tracking'
@@ -650,6 +690,8 @@ export interface FileRouteTypes {
     | '/dashboard/account/contact'
     | '/dashboard/account/profile'
     | '/dashboard/account/security'
+    | '/dashboard/customer-groups/$id'
+    | '/dashboard/customer-groups/new'
     | '/dashboard/delivery/charges'
     | '/dashboard/design/stats'
     | '/dashboard/dispatch/drivers'
@@ -675,6 +717,7 @@ export interface FileRouteTypes {
     | '/dashboard/wallet/referrals'
     | '/dashboard/wallet/settings'
     | '/dashboard/account/'
+    | '/dashboard/customer-groups/'
     | '/dashboard/delivery/'
     | '/dashboard/dispatch/'
     | '/dashboard/labels/'
@@ -710,6 +753,8 @@ export interface FileRouteTypes {
     | '/dashboard/account/contact'
     | '/dashboard/account/profile'
     | '/dashboard/account/security'
+    | '/dashboard/customer-groups/$id'
+    | '/dashboard/customer-groups/new'
     | '/dashboard/delivery/charges'
     | '/dashboard/design/stats'
     | '/dashboard/dispatch/drivers'
@@ -735,6 +780,7 @@ export interface FileRouteTypes {
     | '/dashboard/wallet/referrals'
     | '/dashboard/wallet/settings'
     | '/dashboard/account'
+    | '/dashboard/customer-groups'
     | '/dashboard/delivery'
     | '/dashboard/dispatch'
     | '/dashboard/labels'
@@ -768,6 +814,7 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard'
     | '/dashboard/account'
+    | '/dashboard/customer-groups'
     | '/dashboard/settings'
     | '/dashboard/wallet'
     | '/dashboard/settings/email-tracking'
@@ -777,6 +824,8 @@ export interface FileRouteTypes {
     | '/dashboard/account/contact'
     | '/dashboard/account/profile'
     | '/dashboard/account/security'
+    | '/dashboard/customer-groups/$id'
+    | '/dashboard/customer-groups/new'
     | '/dashboard/delivery/charges'
     | '/dashboard/design/stats'
     | '/dashboard/dispatch/drivers'
@@ -802,6 +851,7 @@ export interface FileRouteTypes {
     | '/dashboard/wallet/referrals'
     | '/dashboard/wallet/settings'
     | '/dashboard/account/'
+    | '/dashboard/customer-groups/'
     | '/dashboard/delivery/'
     | '/dashboard/dispatch/'
     | '/dashboard/labels/'
@@ -860,6 +910,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardAccountRouteRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/dashboard/customer-groups': {
+      id: '/dashboard/customer-groups'
+      path: '/customer-groups'
+      fullPath: '/dashboard/customer-groups'
+      preLoaderRoute: typeof DashboardCustomerGroupsRouteRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
     '/dashboard/settings': {
       id: '/dashboard/settings'
       path: '/settings'
@@ -901,6 +958,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard/account/security'
       preLoaderRoute: typeof DashboardAccountSecurityRouteImport
       parentRoute: typeof DashboardAccountRouteRoute
+    }
+    '/dashboard/customer-groups/': {
+      id: '/dashboard/customer-groups/'
+      path: '/'
+      fullPath: '/dashboard/customer-groups/'
+      preLoaderRoute: typeof DashboardCustomerGroupsIndexRouteImport
+      parentRoute: typeof DashboardCustomerGroupsRouteRoute
+    }
+    '/dashboard/customer-groups/$id': {
+      id: '/dashboard/customer-groups/$id'
+      path: '/$id'
+      fullPath: '/dashboard/customer-groups/$id'
+      preLoaderRoute: typeof DashboardCustomerGroupsIdRouteImport
+      parentRoute: typeof DashboardCustomerGroupsRouteRoute
+    }
+    '/dashboard/customer-groups/new': {
+      id: '/dashboard/customer-groups/new'
+      path: '/new'
+      fullPath: '/dashboard/customer-groups/new'
+      preLoaderRoute: typeof DashboardCustomerGroupsNewRouteImport
+      parentRoute: typeof DashboardCustomerGroupsRouteRoute
     }
     '/dashboard/delivery/': {
       id: '/dashboard/delivery/'
@@ -1316,6 +1394,24 @@ const DashboardAccountRouteRouteWithChildren =
     DashboardAccountRouteRouteChildren,
   )
 
+interface DashboardCustomerGroupsRouteRouteChildren {
+  DashboardCustomerGroupsIdRoute: typeof DashboardCustomerGroupsIdRoute
+  DashboardCustomerGroupsNewRoute: typeof DashboardCustomerGroupsNewRoute
+  DashboardCustomerGroupsIndexRoute: typeof DashboardCustomerGroupsIndexRoute
+}
+
+const DashboardCustomerGroupsRouteRouteChildren: DashboardCustomerGroupsRouteRouteChildren =
+  {
+    DashboardCustomerGroupsIdRoute: DashboardCustomerGroupsIdRoute,
+    DashboardCustomerGroupsNewRoute: DashboardCustomerGroupsNewRoute,
+    DashboardCustomerGroupsIndexRoute: DashboardCustomerGroupsIndexRoute,
+  }
+
+const DashboardCustomerGroupsRouteRouteWithChildren =
+  DashboardCustomerGroupsRouteRoute._addFileChildren(
+    DashboardCustomerGroupsRouteRouteChildren,
+  )
+
 interface DashboardSettingsEmailTrackingRouteRouteChildren {
   DashboardSettingsEmailTrackingAdvancedRoute: typeof DashboardSettingsEmailTrackingAdvancedRoute
   DashboardSettingsEmailTrackingTrackedRoute: typeof DashboardSettingsEmailTrackingTrackedRoute
@@ -1492,6 +1588,7 @@ const DashboardWalletRouteRouteWithChildren =
 
 interface DashboardRouteRouteChildren {
   DashboardAccountRouteRoute: typeof DashboardAccountRouteRouteWithChildren
+  DashboardCustomerGroupsRouteRoute: typeof DashboardCustomerGroupsRouteRouteWithChildren
   DashboardSettingsRouteRoute: typeof DashboardSettingsRouteRouteWithChildren
   DashboardWalletRouteRoute: typeof DashboardWalletRouteRouteWithChildren
   DashboardDeliveryChargesRoute: typeof DashboardDeliveryChargesRoute
@@ -1511,6 +1608,8 @@ interface DashboardRouteRouteChildren {
 
 const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardAccountRouteRoute: DashboardAccountRouteRouteWithChildren,
+  DashboardCustomerGroupsRouteRoute:
+    DashboardCustomerGroupsRouteRouteWithChildren,
   DashboardSettingsRouteRoute: DashboardSettingsRouteRouteWithChildren,
   DashboardWalletRouteRoute: DashboardWalletRouteRouteWithChildren,
   DashboardDeliveryChargesRoute: DashboardDeliveryChargesRoute,
