@@ -33,9 +33,10 @@ test.describe("notification analytics on the TanStack Worker", () => {
   test("gives a customer no data", async ({ browser }) => {
     const ctx = await browser.newContext({ storageState: path.join(process.cwd(), "e2e/.auth/customer.json") });
     const res = await ctx.request.get(`${START}${PAGE}`, { maxRedirects: 0 });
-    // /dashboard needs a session only at the front door; the page's own check refuses a customer.
+    // As in the Next app, the dashboard layout sends a customer to their own app before any page loads.
     expect(await res.text()).not.toContain("Total queued");
-    expect(res.status()).toBe(403);
+    expect(res.status()).toBe(307);
+    expect(res.headers().location).toMatch(/\/me$/);
     await ctx.close();
   });
 

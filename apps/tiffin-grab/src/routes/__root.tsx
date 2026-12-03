@@ -1,5 +1,9 @@
 import { createRootRoute, ErrorComponent, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
+import { ThemeProvider, themeInitScript } from "@foundry/themes";
+import { InlineScript } from "@foundry/ui/inline-script";
+import { Toaster } from "@foundry/ui/toast";
 import appCss from "@/app/styles/app.css?url";
+import { geistMono, geistPixelCircle, geistSans } from "@/app/fonts";
 import fontsCss from "../shims/fonts.css?url";
 import { isForbiddenError } from "../shims/next-navigation";
 
@@ -21,13 +25,18 @@ export const Route = createRootRoute({
       <ErrorComponent error={error} />
     ),
   component: () => (
-    <html lang="en" suppressHydrationWarning>
+    // The fonts, theme and toasts the Next root layout provides; its public-site extras arrive with those pages.
+    <html lang="en" suppressHydrationWarning className={`tg-font-poppins ${geistSans.variable} ${geistMono.variable} ${geistPixelCircle.variable} h-full antialiased`}>
       {/* eslint-disable-next-line @next/next/no-head-element -- TanStack renders the document; the Next head rule does not apply */}
       <head>
+        <InlineScript html={themeInitScript} />
         <HeadContent />
       </head>
-      <body>
-        <Outlet />
+      <body className="flex min-h-full flex-col">
+        <ThemeProvider>
+          <Outlet />
+          <Toaster />
+        </ThemeProvider>
         <Scripts />
       </body>
     </html>

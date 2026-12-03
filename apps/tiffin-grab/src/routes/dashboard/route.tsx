@@ -1,17 +1,17 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
-import { DashboardShell } from "../../components/dashboard-shell";
-import { loadShellSettings } from "../../lib/shell.fns";
+import { DashboardLayout } from "../../components/dashboard-layout";
+import { checkStaffGate, loadDashboardContext } from "../../lib/dashboard-layout.fns";
 
-// Skeleton shell: providers only. The real dashboard layout (sidebar, access provider, header) is ported with the
-// dashboard phase. Each page still checks its own permission; this layout is not a guard.
+// The dashboard layout. Its loader gates the session; each page still checks its own permission.
 export const Route = createFileRoute("/dashboard")({
-  loader: () => loadShellSettings(),
-  component: function DashboardLayout() {
-    const { timezone, currency } = Route.useLoaderData();
+  // Sequential, unlike loaders: a customer is redirected before the page's own loader can refuse them.
+  beforeLoad: async () => void (await checkStaffGate()),
+  loader: () => loadDashboardContext(),
+  component: function Dashboard() {
     return (
-      <DashboardShell timezone={timezone} currency={currency}>
+      <DashboardLayout context={Route.useLoaderData()}>
         <Outlet />
-      </DashboardShell>
+      </DashboardLayout>
     );
   },
 });

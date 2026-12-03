@@ -53,3 +53,29 @@ describe("next/link shim", () => {
     expect(container.querySelector("a")!.getAttribute("href")).toBe("/menu?a=1");
   });
 });
+
+describe("useLinkStatus", () => {
+  it("is not pending outside a link, as Next answers there", async () => {
+    vi.resetModules();
+    vi.doMock("@tanstack/react-router", () => ({ Link: () => null, useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ status: "pending", location: { pathname: "/x" } }) }));
+    const { useLinkStatus } = await import("../next-link");
+    const Probe = () => <p>{String(useLinkStatus().pending)}</p>;
+    const { container } = render(<Probe />);
+    expect(container.textContent).toBe("false");
+  });
+  it("is pending inside a ported link while the router loads that path", async () => {
+    vi.resetModules();
+    vi.doMock("@tanstack/react-router", () => ({
+      Link: ({ children }: { children?: React.ReactNode }) => <a>{children}</a>,
+      useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ status: "pending", location: { pathname: "/dashboard/notifications/analytics" } }),
+    }));
+    const { default: L, useLinkStatus } = await import("../next-link");
+    const Probe = () => <span>{String(useLinkStatus().pending)}</span>;
+    const { container } = render(
+      <L href="/dashboard/notifications/analytics">
+        <Probe />
+      </L>,
+    );
+    expect(container.textContent).toBe("true");
+  });
+});
