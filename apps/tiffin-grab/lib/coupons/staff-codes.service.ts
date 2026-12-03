@@ -55,6 +55,8 @@ export async function listStaffCodes(opts: {
   sort: SortState<StaffCodeSortColumn>;
   size: number;
   offset: number;
+  /** Without customer:read the customer is neither returned nor searched. */
+  canCustomer: boolean;
 }) {
   const { now, sort } = opts;
   const used = sql`coalesce(${uses.count}, 0)`;
@@ -87,7 +89,11 @@ export async function listStaffCodes(opts: {
               .innerJoin(searchOrder, eq(searchOrder.id, couponRedemptions.orderId))
               .where(and(
                 eq(couponRedemptions.couponId, coupons.id),
-                or(ilike(searchUser.name, like), ilike(searchUser.email, like), ilike(searchOrder.publicId, like)),
+                or(
+                  opts.canCustomer ? ilike(searchUser.name, like) : undefined,
+                  opts.canCustomer ? ilike(searchUser.email, like) : undefined,
+                  ilike(searchOrder.publicId, like),
+                ),
               )),
           ),
         )
@@ -114,8 +120,8 @@ export async function listStaffCodes(opts: {
         issuerEmail: users.email,
         uses: uses.count,
         applied: uses.applied,
-        customerName: customer.name,
-        customerEmail: customer.email,
+        customerName: opts.canCustomer ? customer.name : sql<null>`null`,
+        customerEmail: opts.canCustomer ? customer.email : sql<null>`null`,
         orderPublicId: orders.publicId,
       })
       .from(coupons)
