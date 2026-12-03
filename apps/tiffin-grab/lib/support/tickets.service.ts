@@ -10,7 +10,9 @@ import { alias, type PgSelect } from "drizzle-orm/pg-core";
 import type { Page, PageRequest } from "@foundry/commons/util/pagination";
 import { db } from "@/db/client";
 import { enqueueNotification, enqueueStaffNotification } from "@/lib/notifications/enqueue";
-import { deliveryZones, orders, plans, ticketMessages, tickets, users, type Attachment } from "@/db/schema";
+import { deliveryZones, mealSizes, orders, plans, ticketMessages, tickets, users, type Attachment } from "@/db/schema";
+import { ONGOING } from "@/lib/orders/status";
+import { orderStatusIn } from "@/lib/orders/status-sql";
 import { complaintWhere, type ComplaintFilters } from "@/lib/support/complaint-filters";
 import { getSession } from "@/lib/auth/session";
 import { can } from "@/lib/auth/guards";
@@ -131,6 +133,30 @@ class TicketsService extends SessionUpdatableService<typeof tickets> {
 
   async readForStaff(publicId: string): Promise<typeof tickets.$inferSelect> {
     return (await this.staffTicket(publicId)).ticket;
+  }
+
+  /** The customer's recent chats, for the ticket page's side list: only in the franchises the viewer sees. */
+  async customerChats(raisedBy: bigint, visible: Visible) {
+    return db
+      .select({ publicId: tickets.publicId, subject: tickets.subject, status: tickets.status, updatedAt: tickets.updatedAt })
+      .from(tickets)
+      .where(and(eq(tickets.raisedBy, raisedBy), visibleWhere(visible)))
+      .orderBy(desc(tickets.updatedAt))
+      .limit(30);
+  }
+
+  /** The order the ticket is about; else the customer's latest live one. */
+  async customerOrder(ticket: { raisedBy: bigint; orderId: bigint | null }, visible: Visible) {
+    const [row] = await db
+      .select({ publicId: orders.publicId, deploymentId: orders.deploymentId, status: orders.status, startDate: orders.startDate, mealSize: mealSizes.name, plan: plans.name })
+      .from(orders)
+      .innerJoin(mealSizes, eq(mealSizes.id, orders.mealSizeId))
+      .innerJoin(plans, eq(plans.id, orders.planId))
+      // A ticket's own order needs no second filter: the caller has already been let into the ticket.
+      .where(ticket.orderId ? eq(orders.id, ticket.orderId) : and(eq(orders.userId, ticket.raisedBy), orderStatusIn(ONGOING), orgScope(orders.organizationId, visible)))
+      .orderBy(desc(orders.createdAt))
+      .limit(1);
+    return row;
   }
 
   // Cheap access gate for callers (e.g. realtime authz) that only need to know
