@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseSync } from "vite";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { PUBLIC_ACTIONS } from "../action-access";
 
 const session = vi.hoisted(() => ({ cookie: "" }));
@@ -162,34 +162,44 @@ async function signInCustomer(who: { email: string; password: string } = custome
   session.cookie = res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
 }
 
+async function createLogin(who: { email: string; password: string; name: string }) {
+  const { auth } = await import("@/lib/auth");
+  const context = await auth.$context;
+  const create = context.internalAdapter.createUser as unknown as (data: Record<string, unknown>) => Promise<{ id: string }>;
+  const created = await create.call(context.internalAdapter, { email: who.email, name: who.name, emailVerified: true, role: "user", status: "active", passwordSet: true });
+  await context.internalAdapter.linkAccount({ userId: created.id, providerId: "credential", accountId: created.id, password: await context.password.hash(who.password) });
+}
+
+// Other db files blank these tables, and expect them blank, so this one brings its own rows and removes them.
+async function reset() {
+  const { db } = await import("@/db/client");
+  const { deliveries, ledgerEntries, orders, payments, ticketMessages, tickets } = await import("@/db/schema");
+  const { deleteNonSystemUsers } = await import("@/db/test-helpers");
+  for (const table of [ticketMessages, tickets, deliveries, ledgerEntries, payments, orders]) await db.delete(table);
+  await deleteNonSystemUsers();
+}
+
 describe("server actions refuse callers they are not for", () => {
   beforeAll(async () => {
     const { db } = await import("@/db/client");
     const { deliveries, orders, payments, users } = await import("@/db/schema");
     const { eq } = await import("drizzle-orm");
-    const mine = async () => (await db.select({ id: orders.id, publicId: orders.publicId }).from(orders).innerJoin(users, eq(users.id, orders.userId)).where(eq(users.email, customer.email)).limit(1))[0];
-    if (!(await mine())) {
-      const { loadCatalogSnapshot } = await import("@/lib/catalog/load");
-      const { createOrder } = await import("@/lib/orders/create-order");
-      const { e2ePlanStart } = await import("@/db/test-dates");
-      const snap = await loadCatalogSnapshot();
-      const size = snap.mealSizes.find((m) => !m.trial && !m.custom)!;
-      await createOrder({
-        planKey: size.planKey,
-        selections: { mealSizeId: size.publicId, frequencyKey: "5_day", persons: 1, mealSlots: ["lunch"], includeSaturday: false, includeSunday: false, durationWeeks: 4, startDate: e2ePlanStart() },
-        contact: { email: customer.email, fullName: "QA Customer", phone: "+16475550001", addressLine: "1 Test St", city: "Toronto", postalCode: "M5V 2T6" },
-      });
-    }
-    const order = (await mine())!;
+    const { loadCatalogSnapshot } = await import("@/lib/catalog/load");
+    const { createOrder } = await import("@/lib/orders/create-order");
+    const { e2ePlanStart } = await import("@/db/test-dates");
+    await reset();
+    await createLogin({ ...customer, name: "QA Customer" });
+    await createLogin(other);
+    const snap = await loadCatalogSnapshot();
+    const size = snap.mealSizes.find((m) => !m.trial && !m.custom)!;
+    await createOrder({
+      planKey: size.planKey,
+      selections: { mealSizeId: size.publicId, frequencyKey: "5_day", persons: 1, mealSlots: ["lunch"], includeSaturday: false, includeSunday: false, durationWeeks: 4, startDate: e2ePlanStart() },
+      contact: { email: customer.email, fullName: "QA Customer", phone: "+16475550001", addressLine: "1 Test St", city: "Toronto", postalCode: "M5V 2T6" },
+    });
+    const order = (await db.select({ id: orders.id, publicId: orders.publicId }).from(orders).innerJoin(users, eq(users.id, orders.userId)).where(eq(users.email, customer.email)).limit(1))[0]!;
     ids.order = order.publicId;
     ownerId = (await db.select({ id: users.id }).from(users).where(eq(users.email, customer.email)).limit(1))[0]!.id;
-    if (!(await db.select({ id: users.id }).from(users).where(eq(users.email, other.email)).limit(1))[0]) {
-      const { auth } = await import("@/lib/auth");
-      const context = await auth.$context;
-      const create = context.internalAdapter.createUser as unknown as (data: Record<string, unknown>) => Promise<{ id: string }>;
-      const created = await create.call(context.internalAdapter, { email: other.email, name: other.name, emailVerified: true, role: "user", status: "active", passwordSet: true });
-      await context.internalAdapter.linkAccount({ userId: created.id, providerId: "credential", accountId: created.id, password: await context.password.hash(other.password) });
-    }
     ids.delivery = (await db.select({ publicId: deliveries.publicId }).from(deliveries).where(eq(deliveries.orderId, order.id)).limit(1))[0]!.publicId;
     ids.payment = (await db.select({ publicId: payments.publicId }).from(payments).where(eq(payments.orderId, order.id)).limit(1))[0]?.publicId ?? "";
     const taxonomy = await import("@/lib/support/ticket-taxonomy");
@@ -200,6 +210,7 @@ describe("server actions refuse callers they are not for", () => {
     ids.ticket = (await ticketsService.create({ subject: "permission test", body: "x", category: ticketPair.category as never, subcategory: ticketPair.subcategory })).publicId;
     session.cookie = "";
   }, 120_000);
+  afterAll(reset);
 
   it("has real records to aim at", () => {
     for (const [name, id] of Object.entries(ids)) expect(id, name).not.toBe("");

@@ -1,10 +1,10 @@
 import { randomBytes } from "node:crypto";
-import { inflateSync } from "node:zlib";
 import type { Page, Response } from "@playwright/test";
 import postgres from "postgres";
 import { assertDisposableDb } from "../../db/disposable-db";
 import { test, expect } from "../fixtures";
 import { adminCreds } from "../helpers/auth";
+import { pdfText } from "../helpers/pdf-text";
 import { PLAN_START, addDays } from "../helpers/plan-dates";
 
 // Account settings and daily labels, on both apps.
@@ -114,21 +114,6 @@ test("daily labels: print downloads a PDF, export downloads a workbook", async (
   const [xlsx] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), page.getByRole("button", { name: "Export to Excel" }).click()]);
   expect(xlsx.suggestedFilename()).toBe(`kitchen-packing-${DAY}.xlsx`);
 });
-
-/** The text of a react-pdf document set in a standard font: its deflated content streams hold hex strings. */
-function pdfText(bytes: Buffer): string {
-  let text = "";
-  for (const [, stream] of bytes.toString("latin1").matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)) {
-    let content: string;
-    try {
-      content = inflateSync(Buffer.from(stream!, "latin1")).toString("latin1");
-    } catch {
-      continue;
-    }
-    for (const [, run] of content.matchAll(/\[([^\]]*)\]\s*TJ/g)) text += `${[...run!.matchAll(/<([0-9a-fA-F]*)>/g)].map((h) => Buffer.from(h[1]!, "hex").toString("latin1")).join("")}\n`;
-  }
-  return text;
-}
 
 test("labels PDF: same content, headers and refusals on both apps", async ({ page, browser, baseURL }) => {
   const ok = await page.request.get(`/dashboard/labels/pdf?date=${DAY}`);
