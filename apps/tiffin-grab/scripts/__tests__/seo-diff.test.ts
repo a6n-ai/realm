@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import { diffSeo, extractSeo } from "../seo-diff";
 
 const page = (over: { title?: string; canonical?: string; jsonLd?: string; nonce?: string; script?: string; robots?: string } = {}) => `<!doctype html><html><head>
-<title>${over.title ?? "Tiffin Grab | Home food"}</title>
+<title>${over.title ?? "TiffinGrab | Home food"}</title>
 <meta name="description" content="Fresh meals">
 <meta name="robots" content="${over.robots ?? "index,follow"}">
 <link rel="canonical" href="${over.canonical ?? "https://tiffingrab.ca/menu"}">
 <meta property="og:title" content="Menu"><meta property="og:image" content="https://tiffingrab.ca/og.png">
-${over.jsonLd === "" ? "" : `<script type="application/ld+json">${over.jsonLd ?? '{"@type":"Restaurant","name":"Tiffin Grab"}'}</script>`}
+${over.jsonLd === "" ? "" : `<script type="application/ld+json">${over.jsonLd ?? '{"@type":"Restaurant","name":"TiffinGrab"}'}</script>`}
 <script nonce="${over.nonce ?? "abc"}" src="${over.script ?? "/_next/static/chunks/abc123.js"}"></script>
 </head><body><h1>Menu</h1><h1>Week</h1></body></html>`;
 const seo = (html: string, status = 200) => extractSeo(html, new Headers({ "content-type": "text/html", "cache-control": "public, max-age=60" }), status);
@@ -16,7 +16,7 @@ describe("extractSeo", () => {
   it("reads the tags that search engines and link previews use", () => {
     expect(seo(page())).toMatchObject({
       status: 200,
-      title: "Tiffin Grab | Home food",
+      title: "TiffinGrab | Home food",
       description: "Fresh meals",
       canonical: "https://tiffingrab.ca/menu",
       robots: "index,follow",
@@ -26,8 +26,8 @@ describe("extractSeo", () => {
     });
   });
   it("keeps JSON-LD as canonical JSON, so key order and spacing do not count", () => {
-    const a = seo(page({ jsonLd: '{"name":"Tiffin Grab","@type":"Restaurant"}' })).jsonLd;
-    const b = seo(page({ jsonLd: '{ "@type": "Restaurant", "name": "Tiffin Grab" }' })).jsonLd;
+    const a = seo(page({ jsonLd: '{"name":"TiffinGrab","@type":"Restaurant"}' })).jsonLd;
+    const b = seo(page({ jsonLd: '{ "@type": "Restaurant", "name": "TiffinGrab" }' })).jsonLd;
     expect(a).toEqual(b);
   });
 });

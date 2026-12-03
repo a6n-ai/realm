@@ -323,7 +323,7 @@ export function IdentityGate({
           {phase === "staff" ? (
             <Reveal key="staff" motionProps={reveal}>
               <Notice>
-                {email} belongs to Tiffin Grab staff. Sign in to the dashboard, or use a personal email to order.
+                {email} belongs to TiffinGrab staff. Sign in to the dashboard, or use a personal email to order.
               </Notice>
             </Reveal>
           ) : null}

@@ -17,7 +17,7 @@ export function dropOffNote(f: SiteFacts) {
   return ` ${/^[aeiou]/.test(name) ? "An" : "A"} ${name} drop-off is optional, at ${formatMoney(f.dropOff.charge, f.currency)} a delivery.`;
 }
 
-/** /llms.txt: what an AI assistant needs to answer "what is Tiffin Grab, what does it cost, do you deliver to me". */
+/** /llms.txt: what an AI assistant needs to answer "what is TiffinGrab, what does it cost, do you deliver to me". */
 export function llmsTxt(f: SiteFacts, origin: string, opts: { reviews: boolean }): string {
   const m = (n: number) => formatMoney(n, f.currency);
   const u = (p: string) => `${origin}${p}`;

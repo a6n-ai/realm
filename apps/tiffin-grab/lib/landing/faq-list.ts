@@ -46,7 +46,7 @@ export function buildFaq(f: SiteFacts, referral: string | null): FaqGroup[] {
   plans.push({ q: "How does pricing work?", a: `You pay a per-tiffin rate times the number of tiffins in your plan. The rate comes from your diet and meal size, and longer plans take a percentage off every tiffin. Prices are in ${f.currency}, and plans are paid upfront for the length you choose.` });
   if (f.weeksOff.length) plans.push({ q: "Do longer plans cost less?", a: `Yes. ${and(f.weeksOff.map((d) => `${d.percent}% off every tiffin for ${d.label}`))}. The longer the plan, the more comes off each tiffin. The plan builder applies the discount for you and shows the total before you pay. The Pricing page lays out each step.` });
   if (f.trial) plans.push({ q: "Can I try before I commit?", a: `Yes. You can try ${f.trial.length} first at ${m(f.trial.rate)} a tiffin. It is a low-commitment way to taste the food before you pick a plan. Trial purchases are not refundable, so choose your days carefully. Start one from the Pricing page.` });
-  if (referral) plans.push({ q: "Is there a referral reward?", a: `Yes. ${referral} Share your Tiffin Grab link, and when a friend pays for their first plan, you both get coins. Coins are credited to your wallet. The Refer page has your link and the current offer.` });
+  if (referral) plans.push({ q: "Is there a referral reward?", a: `Yes. ${referral} Share your TiffinGrab link, and when a friend pays for their first plan, you both get coins. Coins are credited to your wallet. The Refer page has your link and the current offer.` });
 
   const food: FaqGroup["items"] = [];
   if (small && big) {

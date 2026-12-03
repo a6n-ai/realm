@@ -1,9 +1,9 @@
 import { ValidationError } from "@foundry/commons";
 import type { ReturnPolicy, ShippingSettings } from "./api";
 import { businessInfoBody, returnPolicyBody, shippingBody, type StoreValues } from "./store-settings";
-import { merchantClient, NOT_LIVE, type SyncDeps } from "./sync";
+import { exclusive, merchantClient, NOT_LIVE, syncLogger, type SyncDeps } from "./sync";
 
-export type StoreDeps = Pick<SyncDeps, "merchant" | "token" | "canPublish" | "api">;
+export type StoreDeps = Pick<SyncDeps, "merchant" | "token" | "canPublish" | "api" | "lock">;
 export type PushArea = "website" | "returnPolicy" | "businessInfo" | "shipping";
 
 async function connected(deps: StoreDeps) {
@@ -18,10 +18,38 @@ async function done(deps: StoreDeps, area: PushArea) {
   await deps.merchant.update({ pushedAt: { ...pushedAt, [area]: Date.now() } });
 }
 
-export async function pushWebsite(deps: StoreDeps, v: StoreValues): Promise<void> {
+const sameSite = (a: string, b: string) => a.trim().toLowerCase().replace(/\/+$/, "") === b.trim().toLowerCase().replace(/\/+$/, "");
+
+/**
+ * Google unclaims a website whenever its address is rewritten, so an address it already has is left alone (and only
+ * claimed if it lost the claim), and a changed one is claimed again straight after.
+ */
+export async function pushWebsite(deps: StoreDeps, v: StoreValues): Promise<"unchanged" | "claimed" | "updated"> {
   const { accountId, api } = await connected(deps);
+  // Not being able to read it is no reason to skip sending it.
+  let current: Awaited<ReturnType<typeof api.homepage>> | null = null;
+  try {
+    current = await api.homepage(accountId);
+  } catch {
+    current = null;
+  }
+  const claim = async () => {
+    try {
+      await api.claimHomepage(accountId);
+    } catch (e) {
+      throw new ValidationError(`The website address is set in Merchant Center but could not be claimed: ${e instanceof Error ? e.message : "Google refused it"}. Press Claim website under What Google says.`);
+    }
+  };
+  if (current?.uri && sameSite(current.uri, v.homepageUri)) {
+    if (current.claimed) return "unchanged";
+    await claim();
+    await done(deps, "website");
+    return "claimed";
+  }
   await api.updateHomepage(accountId, v.homepageUri);
+  await claim();
   await done(deps, "website");
+  return "updated";
 }
 
 export async function pushBusinessInfo(deps: StoreDeps, v: StoreValues): Promise<void> {
@@ -66,4 +94,44 @@ export async function pushShipping(deps: StoreDeps, v: StoreValues, ctx: { curre
   if (now.etag !== ctx.etag) throw new ValidationError("The shipping settings changed in Merchant Center since you looked. Review them again.");
   await api.insertShipping(accountId, shippingBody(v, ctx));
   await done(deps, "shipping");
+}
+
+/**
+ * Sends every store setting to Merchant Center in turn (website, return policy, customer service and address, delivery),
+ * writing the same log and progress the product sync does. One part refused does not stop the rest.
+ */
+export async function syncStore(deps: StoreDeps, v: StoreValues, ctx: { currency: string; cutoffHour: number; timezone: string }): Promise<{ sent: number; failed: number; error: string | null }> {
+  await connected(deps);
+  const steps: [string, () => Promise<string | void>][] = [
+    ["website", async () => {
+      const outcome = await pushWebsite(deps, v);
+      return outcome === "unchanged" ? "Website already set and claimed" : outcome === "claimed" ? "Claimed the website" : undefined;
+    }],
+    ["return policy", () => pushReturnPolicy(deps, v)],
+    ["customer service and address", () => pushBusinessInfo(deps, v)],
+    ["delivery", async () => pushShipping(deps, v, { ...ctx, etag: (await currentShipping(deps)).etag ?? "" })],
+  ];
+  const result = { sent: 0, failed: 0, error: null as string | null };
+  return exclusive(deps, async () => {
+    await deps.merchant.update({ syncStartedAt: Date.now(), syncLog: [] });
+    const log = syncLogger(deps);
+    try {
+      for (const [i, [label, run]] of steps.entries()) {
+        try {
+          const note = await run();
+          result.sent++;
+          await log(`${note ?? `Sent ${label}`} (${i + 1}/${steps.length})`);
+        } catch (e) {
+          const why = e instanceof Error ? e.message : "Google refused it";
+          result.failed++;
+          result.error ??= why;
+          await log(`Failed ${label} (${i + 1}/${steps.length}): ${why}`);
+        }
+      }
+      await log(`Done: ${result.sent} of ${steps.length} sent${result.failed ? ", with errors" : ""}`);
+    } finally {
+      await deps.merchant.update({ syncStartedAt: null }).catch(() => {});
+    }
+    return result;
+  });
 }

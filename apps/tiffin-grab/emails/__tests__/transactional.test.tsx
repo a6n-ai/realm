@@ -15,7 +15,7 @@ describe("transactional email templates", () => {
     expect(html).toContain("Email preferences");
     expect(html).toContain("https://app.tiffingrab.ca/me/account?section=notifications");
     expect(html).not.toMatch(/localhost|127\.0\.0\.1/);
-    expect(text).toContain("Tiffin Grab");
+    expect(text).toContain("TiffinGrab");
     // Registry-backed events must only use variables the editor knows about.
     if (EVENT_ENTITY[event as keyof typeof EVENT_ENTITY]) {
       const known = new Set(availableVariables(event as never));
@@ -35,7 +35,7 @@ describe("transactional email templates", () => {
   });
 
   it("order_receipt keeps its subject", () => {
-    expect(TEMPLATES.find((x) => x.event === "order_receipt")!.subject).toBe("Your Tiffin Grab receipt for order {{order.code}}");
+    expect(TEMPLATES.find((x) => x.event === "order_receipt")!.subject).toBe("Your TiffinGrab receipt for order {{order.code}}");
   });
 
   it("renders HealthGrab name and green accent for the healthgrab brand", async () => {

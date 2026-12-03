@@ -49,7 +49,7 @@ export default async function LocationsPage({ params }: { params: Promise<{ org:
             <p className="c-caption m-0">Where a postal code sits on two runs, your full postal code decides which one.</p>
           </div>
           <figure className="lp-menu-photo relative !mb-0 w-full !aspect-[16/10]">
-            <Image src={spreadPhoto} alt="A spread of home-style Indian dishes: sabzi, dal, rice and roti" placeholder="blur" fill sizes="(max-width: 1023px) 100vw, 45vw" />
+            <Image src={spreadPhoto} alt="A spread of home-style Indian dishes: sabzi, dal, rice and roti" placeholder="blur" fill className="object-cover" sizes="(max-width: 1023px) 100vw, 45vw" />
           </figure>
         </div>
         {runs.length === 0 ? (

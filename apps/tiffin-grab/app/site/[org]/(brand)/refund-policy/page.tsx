@@ -33,7 +33,7 @@ export default function RefundPolicyPage() {
   return (
     <LegalPage title="Refund & return policy" intro="When you can get a refund or credit, how to report a problem with a meal, and how long refunds take. Food is perishable, so options are limited." current="/refund-policy" sections={SECTIONS} keyPoints={KEY_POINTS}>
       <Callout tone="warn">
-        <strong>Important:</strong> Food is perishable and time-sensitive; refund options are limited. Read this policy
+        <strong>Important:</strong> Food is perishable and time-sensitive; refund options are limited, and we do not accept returns of prepared food. Read this policy
         before purchasing. Submit refund requests in writing to <Mail />.
       </Callout>
 

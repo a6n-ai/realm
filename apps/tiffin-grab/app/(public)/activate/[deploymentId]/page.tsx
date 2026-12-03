@@ -56,7 +56,7 @@ export default async function ActivatePage({ params }: { params: Promise<{ deplo
         : {
             Icon: CheckCircle2Icon,
             title: "You're subscribed",
-            body: "Your plan is active. Welcome to Tiffin Grab.",
+            body: "Your plan is active. Welcome to TiffinGrab.",
           };
 
   return (

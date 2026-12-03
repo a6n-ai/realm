@@ -1,5 +1,5 @@
 ---
-name: Tiffin Grab
+name: TiffinGrab
 description: A soft, warm-cream identity for the public and customer surfaces (cream page, hairline cards, pill CTA with glow, one italic saffron accent word)
 colors:
   brand-orange: "#F06B1A"
@@ -57,7 +57,7 @@ components:
     rounded: "{rounded.input}"
 ---
 
-# Design System: Tiffin Grab
+# Design System: TiffinGrab
 
 Applies to public, auth and customer (`/me`) surfaces. Admin/dashboard stays stock shadcn on Geist.
 

@@ -25,7 +25,7 @@ async function main() {
     (
       await db
         .insert(organization)
-        .values({ name: "Tiffin Grab", clientCode: BRAND_CLIENT_CODE, parentOrganizationId: null })
+        .values({ name: "TiffinGrab", clientCode: BRAND_CLIENT_CODE, parentOrganizationId: null })
         .returning({ id: organization.id })
     )[0].id;
 

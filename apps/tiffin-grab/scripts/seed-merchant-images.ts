@@ -7,8 +7,8 @@
  *     pnpm exec tsx scripts/seed-merchant-images.ts --dir "<folder of <dish>.webp files>"          (shows the plan)
  *     pnpm exec tsx scripts/seed-merchant-images.ts --dir "<folder>" --apply                       (does it)
  *
- * Put TG_ADMIN_EMAIL, TG_ADMIN_PASSWORD and the rest in apps/tiffin-grab/.env.seed.local (git ignores it), or set them in
- * the environment. TG_BASE_URL defaults to https://app.tiffingrab.ca. The password is never read from an argument.
+ * Put TG_ADMIN_EMAIL and TG_ADMIN_PASSWORD (a site without a sign-in CAPTCHA) or TG_SESSION_COOKIE (your signed-in browser's
+ * Cookie header) in apps/tiffin-grab/.env.seed.local (git ignores it), or set them in the environment. TG_BASE_URL defaults to https://app.tiffingrab.ca. The password is never read from an argument.
  * Afterwards press Sync now in Settings > Merchant Center: images reach Google at the next sync.
  */
 import { readdir, readFile } from "node:fs/promises";
@@ -25,6 +25,7 @@ try {
 const base = (process.env.TG_BASE_URL ?? "https://app.tiffingrab.ca").replace(/\/$/, "");
 const email = process.env.TG_ADMIN_EMAIL;
 const password = process.env.TG_ADMIN_PASSWORD;
+const sessionCookie = process.env.TG_SESSION_COOKIE?.trim();
 const arg = (name: string) => {
   const i = process.argv.indexOf(name);
   return i >= 0 ? process.argv[i + 1] : undefined;
@@ -43,7 +44,11 @@ async function signIn(): Promise<string> {
     headers: { "content-type": "application/json", origin: base },
     body: JSON.stringify({ email, password }),
   });
-  if (!res.ok) fail(`Sign-in failed (${res.status}). Check TG_ADMIN_EMAIL and TG_ADMIN_PASSWORD, and that this account signs in with a password.`);
+  if (!res.ok) {
+    const why = (await res.json().catch(() => null)) as { code?: string } | null;
+    if (why?.code === "MISSING_RESPONSE") fail("This site asks for a CAPTCHA at sign-in, which a script cannot answer. Sign in in your browser and put its Cookie header in TG_SESSION_COOKIE (see .env.seed.local).");
+    fail(`Sign-in failed (${res.status}). Check TG_ADMIN_EMAIL and TG_ADMIN_PASSWORD, and that this account signs in with a password.`);
+  }
   const cookies = res.headers.getSetCookie().map((c) => c.split(";")[0]);
   if (cookies.length === 0) fail("Sign-in gave no session cookie.");
   return cookies.join("; ");
@@ -51,12 +56,12 @@ async function signIn(): Promise<string> {
 
 async function main() {
   if (!dir) fail('Pass --dir "<folder of <dish>.webp files>" or set TG_IMAGES_DIR.');
-  if (!email || !password) fail("Fill in TG_ADMIN_EMAIL and TG_ADMIN_PASSWORD in apps/tiffin-grab/.env.seed.local.");
+  if (!sessionCookie && (!email || !password)) fail("Fill in TG_SESSION_COOKIE, or TG_ADMIN_EMAIL and TG_ADMIN_PASSWORD, in apps/tiffin-grab/.env.seed.local.");
   const files = (await readdir(dir)).filter((f) => f.endsWith(".webp"));
   const available = new Set(files.map((f) => f.replace(/\.webp$/, "")));
   console.log(`${base}: ${available.size} pictures in ${dir}`);
 
-  const cookie = await signIn();
+  const cookie = sessionCookie || (await signIn());
   const headers = { cookie, origin: base };
   const state = await fetch(`${base}/api/google-merchant/images`, { headers });
   if (!state.ok) fail(`Could not read the listings (${state.status}). Is the app on a version with the image route?`);

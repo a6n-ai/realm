@@ -17,7 +17,7 @@ export function addonWhatsAppMessage(i: {
   const first = i.fullName.trim().split(/\s+/)[0];
   const taxNames = request.taxes.map((t) => `${t.name} (${t.ratePct}%)`).join(" + ");
   return [
-    `Hi${first ? ` ${first}` : ""}! Add-ons for your Tiffin Grab order *${i.orderRef}*:`,
+    `Hi${first ? ` ${first}` : ""}! Add-ons for your TiffinGrab order *${i.orderRef}*:`,
     "",
     ...request.lines.map((l) => `${l.label}: ${money(l.amount)}`),
     ...(request.taxTotal > 0 ? [`${taxNames || "Tax"}: ${money(request.taxTotal)}`] : []),

@@ -44,7 +44,7 @@ describe("agent discovery documents", async () => {
   const o = "https://tiffingrab.ca";
 
   it("poppy declares the website only, on the requested domain", () => {
-    expect(poppyManifest(o)).toEqual({ protocol_version: "0.1", organization: { name: "Tiffin Grab", domain: "tiffingrab.ca" }, web: {} });
+    expect(poppyManifest(o)).toEqual({ protocol_version: "0.1", organization: { name: "TiffinGrab", domain: "tiffingrab.ca" }, web: {} });
   });
 
   it("the skills index digest is the SKILL.md it serves", async () => {

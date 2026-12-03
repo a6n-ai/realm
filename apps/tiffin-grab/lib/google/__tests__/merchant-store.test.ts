@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { businessInfoBody, cleanStore, resolveStore, returnPolicyBody, shippingBody, storeDefaults } from "../merchant/store-settings";
+import { businessInfoBody, cleanStore, mergeSection, resolveStore, returnPolicyBody, SECTION_KEYS, shippingBody, storeDefaults } from "../merchant/store-settings";
 
 const origin = "https://tiffingrab.ca";
 const defaults = storeDefaults({ origin, email: "info@tiffingrab.ca", deliveryPrice: 0, cutoffHour: 23, timezone: "America/Toronto" });
@@ -96,5 +96,26 @@ describe("shippingBody", () => {
         },
       ],
     });
+  });
+});
+
+describe("mergeSection", () => {
+  it("changes only the section it is given, leaving what other sections saved", () => {
+    const existing = { returnType: "NO_RETURNS" as const, serviceEmail: "a@b.ca", shippingPrice: "2" };
+    const next = mergeSection(existing, "businessInfo", { serviceEmail: "new@b.ca", locality: "Toronto", shippingPrice: "99" }, origin);
+    expect(next).toEqual({ returnType: "NO_RETURNS", shippingPrice: "2", serviceEmail: "new@b.ca", locality: "Toronto" });
+  });
+
+  it("clears a field of the section when it is left blank", () => {
+    expect(mergeSection({ serviceEmail: "a@b.ca", locality: "Toronto" }, "businessInfo", { serviceEmail: "", locality: "Toronto" }, origin)).toEqual({ locality: "Toronto" });
+  });
+
+  it("refuses a bad value in the section, saving nothing", () => {
+    expect(() => mergeSection({}, "businessInfo", { postalCode: "90210" }, origin)).toThrow(/postal/i);
+  });
+
+  it("knows which fields belong to each section", () => {
+    expect(SECTION_KEYS.website).toEqual(["homepageUri"]);
+    expect(SECTION_KEYS.returnPolicy).toEqual(["returnType", "returnDays", "returnUri"]);
   });
 });

@@ -1,10 +1,10 @@
 import { notificationTemplate } from "../../db/schema";
-import { BRAND_COMPACT } from "@/lib/brand";
+import { BRAND_NAME } from "@/lib/brand";
 import { emailBaseUrl } from "@/lib/runtime/env";
 
 export const DEFAULT_GRANT_REASON = "Staff gift";
 
-const SUBJECT = `You've got {{wallet.coins}} ${BRAND_COMPACT} coins`;
+const SUBJECT = `You've got {{wallet.coins}} ${BRAND_NAME} coins`;
 const BODY = "{{wallet.reason}} — we've added {{wallet.coins}} coins to your wallet. Use them at checkout on your next plan.";
 
 // Only wallet tokens are filled here; campaign merge tokens ({{contact.first_name|there}}) must reach the editor untouched.

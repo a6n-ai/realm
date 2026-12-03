@@ -27,7 +27,7 @@ export async function emailOrderReceipt(orderPublicId: string, now = Date.now())
       href: "/me/wallet?tab=bills",
       data: { order: orderTemplateVars(o.deploymentId, o.name, { mealSize: o.mealSize }), ...orderBrand(o.planType) },
       // Throws without an origin: a receipt email with no receipt is worse than an error.
-      attachments: [{ filename: `${BRANDS[siteForPlanType(o.planType)].compact}-receipt-${o.deploymentId}.pdf`, url: signedReceiptUrl(o.publicId), contentType: "application/pdf" }],
+      attachments: [{ filename: `${BRANDS[siteForPlanType(o.planType)].name}-receipt-${o.deploymentId}.pdf`, url: signedReceiptUrl(o.publicId), contentType: "application/pdf" }],
       // One per order per minute, so repeat taps don't send a stack of the same email.
       dedupeKey: `order_receipt:${o.publicId}:${Math.floor(now / 60_000)}`,
     }),

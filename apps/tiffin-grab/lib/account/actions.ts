@@ -80,7 +80,7 @@ export async function deleteMyAccount(input: { password: string }): Promise<{ er
     recipientId: user.id,
     recipientEmail: user.email,
     title: "Your account was deleted",
-    body: "Your Tiffin Grab account has been deleted.",
+    body: "Your TiffinGrab account has been deleted.",
     dedupeKey: `account_deletion_confirm:${user.publicId}`,
   }));
   return {};

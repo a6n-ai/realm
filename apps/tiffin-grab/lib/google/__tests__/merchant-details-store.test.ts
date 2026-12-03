@@ -21,8 +21,8 @@ afterAll(async () => {
 
 describe("meal size listing details", () => {
   it("saves under the google key and reads back by meal size key", async () => {
-    await saveDetails(key, { title: "My title", brand: "Tiffin Grab" });
-    expect((await loadDetails())[key]).toEqual({ title: "My title", brand: "Tiffin Grab" });
+    await saveDetails(key, { title: "My title", brand: "TiffinGrab" });
+    expect((await loadDetails())[key]).toEqual({ title: "My title", brand: "TiffinGrab" });
   });
 
   it("leaves the other metadata keys alone", async () => {

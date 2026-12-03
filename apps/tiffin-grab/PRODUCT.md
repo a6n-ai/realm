@@ -28,7 +28,7 @@ Two internal audiences share the same login:
 
 ## Product Purpose
 
-Tiffin Grab delivers home-style, customizable meals on a subscription. A subscriber
+TiffinGrab delivers home-style, customizable meals on a subscription. A subscriber
 builds their own plan — nutrition baseline, meal size, delivery rhythm, commitment
 length — then picks what actually arrives each day from a released weekly menu, and
 manages the subscription themselves afterwards.
@@ -82,7 +82,7 @@ week.
 
 ## Brand Commitments
 
-- Name **Tiffin Grab**.
+- Name **TiffinGrab**.
 - Voice is plain and practical: "a good tiffin should fit your diet, your schedule,
   and your budget — not the other way around."
 - Home-style and small-batch is a product claim, not decoration; do not soften it into

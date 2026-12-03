@@ -25,10 +25,12 @@ const message = (e: unknown) => (e instanceof Error ? e.message : "Sync failed")
 
 /** One run, including the daily one inside the page refresh, stops after this and carries on next time. */
 const BUDGET_MS = 60_000;
+/** A run that never cleared its marker (the Worker was cut off) stops counting as running after this. */
+const STALE_RUN_MS = 5 * 60_000;
 export const BUSY = "A sync is already running. Try again in a few minutes.";
 export const NOT_LIVE = "Only the live site can send products to Google.";
 
-async function exclusive<T>(deps: SyncDeps, run: () => Promise<T>): Promise<T> {
+export async function exclusive<T>(deps: Pick<SyncDeps, "lock">, run: () => Promise<T>): Promise<T> {
   const release = await deps.lock();
   if (!release) throw new ValidationError(BUSY);
   try {
@@ -50,9 +52,9 @@ async function liveDataSource(api: MerchantApi, accountId: string, saved: string
   return { dataSource: await api.createDataSource(accountId), replaced: true };
 }
 const LOG_LIMIT = 200;
-type Log = (text: string) => Promise<void>;
+export type Log = (text: string) => Promise<void>;
 /** Each line is saved as it happens, so the page can show a sync that is still running. */
-function syncLogger(deps: SyncDeps): Log {
+export function syncLogger(deps: Pick<SyncDeps, "merchant">): Log {
   const lines: { at: number; text: string }[] = [];
   return async (text) => {
     lines.push({ at: Date.now(), text });
@@ -124,6 +126,13 @@ async function pushChanges(deps: SyncDeps, result: SyncResult, log: Log): Promis
     if (!latest.installed || latest.accountId !== accountId || latest.dataSource !== dataSourceName) return;
     await deps.merchant.update({ pushed: [...held].sort(), lastSyncAt: Date.now(), lastError: result.error });
     await log(`Done: ${result.pushed} sent, ${result.removed} removed${result.error ? ", with errors" : ""}`);
+}
+
+/** Empties the activity log. Not while a sync is running: that would wipe the progress the page is showing. */
+export async function clearSyncLog(deps: Pick<SyncDeps, "merchant">): Promise<void> {
+  const { syncStartedAt } = await deps.merchant.get();
+  if (syncStartedAt !== null && Date.now() - syncStartedAt < STALE_RUN_MS) throw new ValidationError("A sync is running. Clear the log when it finishes.");
+  await deps.merchant.update({ syncLog: [], syncStartedAt: null });
 }
 
 /** Make Merchant Center match the meal sizes on sale. Never throws: the outcome is stored for the settings page. */

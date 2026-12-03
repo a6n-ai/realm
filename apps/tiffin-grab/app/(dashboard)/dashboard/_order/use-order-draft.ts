@@ -505,7 +505,7 @@ export function useOrderDraft({
     const link = `${window.location.origin}/subscribe?${quoteLinkQuery({ planKey, mealSizeId, frequencyKey, eatingDays, durationWeeks: Number(durationWeeks), addonSelections, codes: toType, coins: coinPreview?.used })}`;
     const copyText = shownPreview
       ? [
-          `Hi${firstName ? ` ${firstName}` : ""}! Here is your Tiffin Grab estimate:`,
+          `Hi${firstName ? ` ${firstName}` : ""}! Here is your TiffinGrab estimate:`,
           "",
           `*Meal:* ${[plan, meal].filter(Boolean).join(" · ")}`,
           `*Delivery:* ${freq ?? ""}${days ? ` (eating ${days})` : ""}`,

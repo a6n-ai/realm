@@ -321,7 +321,7 @@ importers:
         version: https://codeload.github.com/a6n-ai/foundry/tar.gz/f17fd8451ae40e7c037b08a6b6adac2760802284#path:packages/realtime(react@19.3.1)
       '@foundry/region-map':
         specifier: github:a6n-ai/foundry#path:packages/region-map
-        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/f17fd8451ae40e7c037b08a6b6adac2760802284#path:packages/region-map(react@19.3.1)
+        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/057dd9fbfa61ffff5ae939ea6ef199f96c01e0a6#path:packages/region-map(react@19.3.1)
       '@foundry/routes':
         specifier: github:a6n-ai/foundry#path:packages/routes
         version: https://codeload.github.com/a6n-ai/foundry/tar.gz/f17fd8451ae40e7c037b08a6b6adac2760802284#path:packages/routes(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261125.1)(@opentelemetry/api@1.9.1)(knex@2.4.2(mysql2@3.24.6(@types/node@26.6.5))(pg@8.11.6)(supports-color@10.2.2))(kysely@0.29.2)(mysql2@3.24.6(@types/node@26.6.5))(pg@8.11.6)(postgres@3.4.9))(mysql2@3.24.6(@types/node@26.6.5))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.64.1)(@types/node@26.6.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(postgres@3.4.9)
@@ -2099,8 +2099,8 @@ packages:
     peerDependencies:
       react: ^19
 
-  '@foundry/region-map@https://codeload.github.com/a6n-ai/foundry/tar.gz/f17fd8451ae40e7c037b08a6b6adac2760802284#path:packages/region-map':
-    resolution: {gitHosted: true, integrity: sha512-pW2BY1lsGqh4mdEFT97nPnag5/SuJRxgf2vv8Lt56IWW3/s9FKSt64pKHLQVRG/20GPSbr9SF3uYphe87EfGMg==, path: packages/region-map, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/f17fd8451ae40e7c037b08a6b6adac2760802284}
+  '@foundry/region-map@https://codeload.github.com/a6n-ai/foundry/tar.gz/057dd9fbfa61ffff5ae939ea6ef199f96c01e0a6#path:packages/region-map':
+    resolution: {gitHosted: true, integrity: sha512-eyOgHjQG3qciIxTgGAk78ITCEHH+01kxfy1Sji4yC6d9KHs7p3QpG6kESL0yPHFSfhHFXb//Fx033gA5NgDivw==, path: packages/region-map, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/057dd9fbfa61ffff5ae939ea6ef199f96c01e0a6}
     version: 0.0.0
     peerDependencies:
       react: ^19
@@ -10890,7 +10890,7 @@ snapshots:
       '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/f0499202af76e1c4c7912e02a15c58526d3db9fd#path:packages/commons
       react: 19.3.1
 
-  '@foundry/region-map@https://codeload.github.com/a6n-ai/foundry/tar.gz/f17fd8451ae40e7c037b08a6b6adac2760802284#path:packages/region-map(react@19.3.1)':
+  '@foundry/region-map@https://codeload.github.com/a6n-ai/foundry/tar.gz/057dd9fbfa61ffff5ae939ea6ef199f96c01e0a6#path:packages/region-map(react@19.3.1)':
     dependencies:
       react: 19.3.1
 

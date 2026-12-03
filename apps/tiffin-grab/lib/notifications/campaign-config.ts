@@ -1,6 +1,6 @@
 import { buildCampaignConfig } from "@relay/engine";
 import { getBrandOrganizationAddress } from "@/lib/services/organizations.service";
-import { BRAND_COMPACT } from "@/lib/brand";
+import { BRAND_NAME } from "@/lib/brand";
 import { processEnv } from "@/lib/runtime/env";
 import { notificationTables } from "./tables";
 
@@ -14,7 +14,7 @@ import { notificationTables } from "./tables";
 export async function campaignConfig() {
   const postalAddress = await getBrandOrganizationAddress();
   const env = postalAddress ? { ...processEnv(), CAMPAIGN_POSTAL_ADDRESS: postalAddress } : processEnv();
-  return buildCampaignConfig(notificationTables, env, { senderName: BRAND_COMPACT });
+  return buildCampaignConfig(notificationTables, env, { senderName: BRAND_NAME });
 }
 
 /** Without sender/unsubscribe config the handler renders nothing, so a send must be refused up front. */

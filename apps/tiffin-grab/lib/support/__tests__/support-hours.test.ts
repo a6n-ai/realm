@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseSupportHours, supportHoursView, type SupportHours } from "../support-hours";
+import { parseSupportHours, supportHoursView, type SupportHours, publicHoursLine } from "../support-hours";
 
 const TZ = "America/Toronto";
 // Mon–Fri 9–18, Sat 10–14, Sun closed.
@@ -44,5 +44,17 @@ describe("parseSupportHours", () => {
     expect(parseSupportHours(null)).toEqual({ days: Array(7).fill(null), replyWithinHours: null });
     expect(() => parseSupportHours({ days: [{ open: "18:00", close: "09:00" }] })).toThrow("Sun");
     expect(() => parseSupportHours({ days: [], replyWithinHours: 0 })).toThrow("Reply time");
+  });
+});
+
+describe("publicHoursLine", () => {
+  const nineToSix = { open: "09:00", close: "18:00" };
+  it("writes the week as merged day runs, with no open-now state that a cached page would get wrong", () => {
+    const days = [null, nineToSix, nineToSix, nineToSix, nineToSix, nineToSix, { open: "10:00", close: "14:00" }];
+    expect(publicHoursLine({ days, replyWithinHours: 2 })).toBe("Mon – Fri 9 am – 6 pm · Sat 10 am – 2 pm · Sun Closed");
+  });
+
+  it("is null until staff set at least one day", () => {
+    expect(publicHoursLine({ days: Array(7).fill(null), replyWithinHours: null })).toBeNull();
   });
 });

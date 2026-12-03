@@ -64,7 +64,7 @@ export function ReferFlow({ offer, extras }: { offer: ReferralOffer; extras: Ref
   // The demo counts the referrer's coins up, so it needs a flat referrer reward to show.
   const demo = offer.referrer && offer.referrerCoins != null ? { gift: offer.friend?.big ?? null, earn: offer.referrer.big, coins: offer.referrerCoins } : null;
   const faqs: { q: string; a: string; icon: typeof Link2 }[] = [
-    { icon: Link2, q: "Where do I find my link?", a: "Open Refer in your Tiffin Grab account. Your code and link are there, one tap to WhatsApp, Messages or a copied link." },
+    { icon: Link2, q: "Where do I find my link?", a: "Open Refer in your TiffinGrab account. Your code and link are there, one tap to WhatsApp, Messages or a copied link." },
     ...(friendGets ? [{ icon: Gift, q: "What does my friend get?", a: `${friendGets}, on their first plan.` }] : []),
     { icon: Coins, q: "When do the coins arrive?", a: "Once your friend's first plan is paid. They turn Rewarded on your list and the coins land in both wallets." },
     { icon: UserPlus, q: "Who can I refer?", a: "Anyone who has not ordered a plan from us before. Every customer can share their link." },

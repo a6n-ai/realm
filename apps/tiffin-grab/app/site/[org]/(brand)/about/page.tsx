@@ -16,8 +16,8 @@ import { publicOrigin } from "@/lib/routing/apex";
 import "@/components/landing/styles/pricing.css";
 
 export const metadata: Metadata = pageMeta(
-  "About Tiffin Grab: Home-Style Tiffins Across the GTA",
-  "Tiffin Grab cooks dal, sabzi and roti in small batches every morning and delivers them free across the Greater Toronto Area, Monday to Friday.",
+  "About TiffinGrab: Home-Style Tiffins Across the GTA",
+  "TiffinGrab cooks dal, sabzi and roti in small batches every morning and delivers them free across the Greater Toronto Area, Monday to Friday.",
   "/about",
 );
 export const revalidate = 3600;
@@ -63,7 +63,7 @@ export default async function AboutPage() {
     "@type": "AboutPage",
     "@id": `${origin}/about`,
     url: `${origin}/about`,
-    name: "About Tiffin Grab",
+    name: "About TiffinGrab",
     about: { "@id": `${origin}/#business` },
   };
 
@@ -72,13 +72,13 @@ export default async function AboutPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(aboutLd) }} />
       <BreadcrumbSchema name="About" path="/about" />
       <PageIntro
-        eyebrow="About Tiffin Grab"
+        eyebrow="About TiffinGrab"
         title={<>Home food, cooked <span className="c-accent">this morning.</span></>}
         lede="We cook dal, sabzi and roti in small batches every morning, pack them the same day and bring them to your door across the Greater Toronto Area."
       />
 
       {stats.length ? (
-        <section aria-label="Tiffin Grab in numbers">
+        <section aria-label="TiffinGrab in numbers">
           <ul className="grid list-none grid-cols-2 gap-3 p-0 lg:grid-cols-4">
             {stats.map((s) => (
               <li key={s.label} className="lp-tile gap-1">

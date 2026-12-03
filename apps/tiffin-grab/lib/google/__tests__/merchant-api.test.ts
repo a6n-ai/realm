@@ -47,7 +47,7 @@ const build = (patch: Partial<Parameters<typeof buildProducts>[0]> = {}) =>
     ...patch,
   });
 
-const defaults = { brand: "Tiffin Grab", googleCategory: "5814", productType: "Veg", link: "https://tiffingrab.ca/pricing", currency: "CAD", shippingMicros: "0" };
+const defaults = { brand: "TiffinGrab", googleCategory: "5814", productType: "Veg", link: "https://tiffingrab.ca/pricing", currency: "CAD", shippingMicros: "0" };
 describe("buildProducts", () => {
   it("lists one trial tiffin per TiffinGrab trial size, at the price a customer pays for one", () => {
     expect(build({ images: { veg_trial: "/api/files/merchant/a.jpg" } }).items.slice(0, 1)).toEqual([
@@ -100,7 +100,7 @@ describe("buildProducts", () => {
       },
     }).items;
     expect(items.find((i) => i.offerId === "veg_trial")).toMatchObject({ title: "Mine", description: "Desc", link: "https://tiffingrab.ca/pricing#veg", brand: "Acme", productType: "Lunch", googleCategory: "1234" });
-    expect(items.find((i) => i.offerId === "veg_regular")).toMatchObject({ title: "Only a title", description: "One tiffin: Sabzi, Daal, Rice. 650 to 900 kcal.", brand: "Tiffin Grab", googleCategory: "5814" });
+    expect(items.find((i) => i.offerId === "veg_regular")).toMatchObject({ title: "Only a title", description: "One tiffin: Sabzi, Daal, Rice. 650 to 900 kcal.", brand: "TiffinGrab", googleCategory: "5814" });
   });
   it("never lets saved attributes change the price or delivery", () => {
     const plain = build().items.find((i) => i.offerId === "veg_trial")!;
@@ -137,7 +137,7 @@ describe("merchantApi", () => {
         availability: "IN_STOCK",
         condition: "NEW",
         price: { amountMicros: "12600000", currencyCode: "CAD" },
-        brand: "Tiffin Grab",
+        brand: "TiffinGrab",
         identifierExists: false,
         googleProductCategory: "5814",
         productTypes: ["Veg"],

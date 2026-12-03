@@ -17,6 +17,7 @@ import { listableMealSizes } from "@/lib/catalog/types";
 import { effectivePrice } from "@/lib/pricing";
 import { tiffinBounds } from "@/lib/wizard/selections";
 import { hasEatingTiers, savePct } from "@/lib/pricing/discounts";
+import { liveFrequencies } from "@/lib/landing/live-frequencies";
 import { pageMeta } from "@/lib/landing/meta";
 import { breadcrumbJsonLd, jsonLdScript, pricingJsonLd } from "@/lib/landing/business-jsonld";
 import { publicOrigin } from "@/lib/routing/apex";
@@ -86,8 +87,7 @@ export default async function PricingPage() {
   const bounds = tiffinBounds(catalog);
   const weeksList = [...new Set(catalog.durations.map((d) => d.weeks))].sort((a, b) => a - b);
   // Delivery frequencies as the kitchen defines them (fixed weekdays), each with its delivery discount per plan length.
-  const frequencies: MathFrequency[] = (catalog.frequencies ?? [])
-    .filter((f) => f.weekdays && f.weekdays.length > 0)
+  const frequencies: MathFrequency[] = liveFrequencies(catalog.frequencies ?? [], plans)
     .map((f) => ({
       id: f.publicId,
       key: f.key,

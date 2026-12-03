@@ -9,12 +9,12 @@ import { cleanDetails } from "@/lib/google/merchant/details";
 import { saveDetails } from "@/lib/google/merchant/details-store";
 import { imageDeps } from "@/lib/google/merchant/image-deps";
 import { setSizeImage } from "@/lib/google/merchant/image-save";
-import { currentReturnPolicies, currentShipping, pushBusinessInfo, pushReturnPolicy, pushShipping, pushWebsite } from "@/lib/google/merchant/store-push";
+import { currentReturnPolicies, currentShipping, syncStore } from "@/lib/google/merchant/store-push";
 import { loadStore } from "@/lib/google/merchant/store-config";
-import { cleanStore } from "@/lib/google/merchant/store-settings";
+import { mergeSection, SECTION_KEYS, type StoreArea } from "@/lib/google/merchant/store-settings";
 import { MERCHANT_SETTINGS_HREF } from "@/lib/google/merchant/plugin";
 import { listedSizes } from "@/lib/google/merchant/products";
-import { connectMerchant, disconnectMerchant, merchantClient } from "@/lib/google/merchant/sync";
+import { clearSyncLog, connectMerchant, disconnectMerchant, merchantClient } from "@/lib/google/merchant/sync";
 import { loadCatalogSnapshot } from "@/lib/catalog/load";
 import { getTrialSettings } from "@/lib/trial/trial-settings.service";
 import { filesPublicBaseUrl } from "@/lib/runtime/env";
@@ -79,49 +79,41 @@ export async function saveMerchantDetails(mealKey: string, input: Record<string,
   });
 }
 
-// Saves what the form holds first, so a push always sends what the admin sees.
-async function saveStore(input: Record<string, string>) {
-  await googleMerchant.update({ store: cleanStore(input, publicOrigin()) });
-  return loadStore();
-}
-
-export async function saveStoreSettings(input: Record<string, string>): Promise<ActionResult> {
+/** Saves one section of the store settings; the others stay as saved. Nothing goes to Google until Sync business info. */
+export async function saveStoreSection(area: StoreArea, input: Record<string, string>): Promise<ActionResult> {
   return staffAction(OPTS, async () => {
-    await saveStore(input);
-    await audit({ _action: "google_merchant_store_saved" });
+    if (!(area in SECTION_KEYS)) throw new ValidationError("Unknown section");
+    const cfg = await googleMerchant.get();
+    await googleMerchant.update({ store: mergeSection(cfg.store, area, input, publicOrigin()), storeSavedAt: { ...cfg.storeSavedAt, [area]: Date.now() } });
+    await audit({ _action: "google_merchant_store_saved", area });
   });
 }
 
-export async function pushStoreArea(area: "website" | "returnPolicy" | "businessInfo", input: Record<string, string>): Promise<ActionResult> {
+export async function clearActivityLog(): Promise<ActionResult> {
   return staffAction(OPTS, async () => {
-    const { values } = await saveStore(input);
-    if (area === "website") await pushWebsite(merchantDeps, values);
-    else if (area === "returnPolicy") await pushReturnPolicy(merchantDeps, values);
-    else if (area === "businessInfo") await pushBusinessInfo(merchantDeps, values);
-    else throw new ValidationError("Unknown setting");
-    await audit({ _action: "google_merchant_store_pushed", area });
+    await clearSyncLog(merchantDeps);
   });
 }
 
-export type StorePreview = { kind: "returnPolicy"; policies: { uri: string; type: string; days: string | null }[] } | { kind: "shipping"; etag: string; services: string[] };
+export type StorePreview = { returnPolicies: { uri: string; type: string; days: string | null }[]; shipping: string[] };
 
-/** What Merchant Center holds now, shown before a push replaces it. */
-export async function previewStoreArea(area: "returnPolicy" | "shipping", input: Record<string, string>): Promise<ActionResult<StorePreview>> {
+/** What Merchant Center holds now for the two parts a sync replaces (return policy, delivery), shown before it does. */
+export async function previewStoreSync(): Promise<ActionResult<StorePreview>> {
   return staffAction(OPTS, async () => {
-    await saveStore(input);
-    if (area === "returnPolicy") {
-      const policies = await currentReturnPolicies(merchantDeps);
-      return { kind: "returnPolicy" as const, policies: policies.map((p) => ({ uri: p.returnPolicyUri ?? "", type: p.policy?.type ?? "", days: p.policy?.days ?? null })) };
-    }
-    const now = await currentShipping(merchantDeps);
-    return { kind: "shipping" as const, etag: now.etag ?? "", services: (now.services ?? []).map((s) => s.serviceName ?? "Unnamed service") };
+    const [policies, shipping] = await Promise.all([currentReturnPolicies(merchantDeps), currentShipping(merchantDeps)]);
+    return {
+      returnPolicies: policies.map((p) => ({ uri: p.returnPolicyUri ?? "", type: p.policy?.type ?? "", days: p.policy?.days ?? null })),
+      shipping: (shipping.services ?? []).map((s) => s.serviceName ?? "Unnamed service"),
+    };
   });
 }
 
-export async function pushShippingNow(input: Record<string, string>, etag: string): Promise<ActionResult> {
+/** Sends the saved store settings (not unsaved edits in the form) to Merchant Center; progress is in the sync log. */
+export async function syncStoreNow(): Promise<ActionResult<{ sent: number; failed: number; firstError: string | null }>> {
   return staffAction(OPTS, async () => {
-    const { values, ctx } = await saveStore(input);
-    await pushShipping(merchantDeps, values, { ...ctx, etag });
-    await audit({ _action: "google_merchant_store_pushed", area: "shipping" });
+    const { values, ctx } = await loadStore();
+    const result = await syncStore(merchantDeps, values, ctx);
+    await audit({ _action: "google_merchant_store_synced", sent: result.sent, failed: result.failed });
+    return { sent: result.sent, failed: result.failed, firstError: result.error };
   });
 }

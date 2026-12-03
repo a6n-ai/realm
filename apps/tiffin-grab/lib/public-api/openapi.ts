@@ -12,7 +12,7 @@ export function openApi(origin: string): Json & { paths: Record<string, { get: J
   return {
     openapi: "3.1.0",
     info: {
-      title: "Tiffin Grab public API",
+      title: "TiffinGrab public API",
       version: "1.0.0",
       description: "Read-only JSON of what the public pages at tiffingrab.ca already show: plans and prices, delivery areas and windows, this week's menu, current offers, the referral offer, the FAQ and contact details. No authentication; no customer or order data.",
     },

@@ -34,7 +34,7 @@ const createdUserIds: bigint[] = [];
 async function brandOrgId(): Promise<string> {
   const [row] = await db.select({ id: organization.id }).from(organization).where(eq(organization.clientCode, "TG")).limit(1);
   if (row) return row.id;
-  const [made] = await db.insert(organization).values({ name: "Tiffin Grab", clientCode: "TG", parentOrganizationId: null }).returning({ id: organization.id });
+  const [made] = await db.insert(organization).values({ name: "TiffinGrab", clientCode: "TG", parentOrganizationId: null }).returning({ id: organization.id });
   return made!.id;
 }
 // Own organization per file: holidays are unique per organization + date, and files run in parallel.

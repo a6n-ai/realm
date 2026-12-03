@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BRAND_NAME, HEALTH_BRAND_NAME, type Brand } from "@/lib/brand";
+import { BRAND_NAME, BUSINESS_ADDRESS_LINE, CONTACT_EMAIL, CONTACT_PHONE, HEALTH_BRAND_NAME, SUPPORT_E164, type Brand } from "@/lib/brand";
 import { pageOf } from "@/lib/routing/public-pages";
 import { BuildTiffinLink } from "@/components/landing/build-tiffin-link";
 import { Suspense, type ReactNode } from "react";
@@ -121,11 +121,15 @@ async function PublicFooter({ site, faq }: { site: "tiffin" | "health"; faq: boo
             <p className="tg-close__zones-short">Delivering to {zones.length} areas across the GTA. <Link href="/locations">See the areas</Link></p>
           </>
         ) : null}
+        <p className="tg-close__contact">
+          <a href={`mailto:${CONTACT_EMAIL}`} className="underline underline-offset-2">{CONTACT_EMAIL}</a> · <a href={`tel:+${SUPPORT_E164}`} className="underline underline-offset-2">{CONTACT_PHONE}</a>
+        </p>
+        <p className="tg-close__address">{BUSINESS_ADDRESS_LINE}</p>
         <p>© {new Date().getFullYear()} {health ? `${HEALTH_BRAND_NAME} by ${BRAND_NAME}` : BRAND_NAME} · <CookieSettingsButton className="tg-close__cookie" /></p>
       </div>
       <div className="tg-close__base">
         {/* Drawn by CSS (content: attr) so the decorative watermark is not read as low-contrast text. */}
-        <div className="tg-close__mark" aria-hidden data-mark={health ? "healthgrab" : "tiffin grab"} />
+        <div className="tg-close__mark" aria-hidden data-mark={health ? "healthgrab" : "tiffingrab"} />
         {health ? null : <svg className="tg-sticker tg-sticker--round" viewBox="0 0 200 200" aria-hidden>
           <defs><path id="tg-sticker-ring" d="M100,100 m-72,0 a72,72 0 1,1 144,0 a72,72 0 1,1 -144,0" /></defs>
           <circle cx="100" cy="100" r="96" fill="#FBF4E7" />

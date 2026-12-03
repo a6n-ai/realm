@@ -366,21 +366,21 @@ export interface EmailTemplate {
 export const TEMPLATES: EmailTemplate[] = [
   {
     event: "email_verification_link",
-    subject: "Confirm your Tiffin Grab email",
+    subject: "Confirm your TiffinGrab email",
     element: (
-      <Layout preview="One tap and your Tiffin Grab account is ready.">
+      <Layout preview="One tap and your TiffinGrab account is ready.">
         <Eyebrow>Welcome</Eyebrow>
         <Title lead="Confirm your" accent="email." />
         <Lead>One tap and your account is ready. You'll use this address to sign in and get delivery updates.</Lead>
         <Cta href="{{url}}">Confirm email</Cta>
-        <Note>Didn't create a Tiffin Grab account? You can ignore this email.</Note>
+        <Note>Didn't create a TiffinGrab account? You can ignore this email.</Note>
       </Layout>
     ),
   },
   {
     // Code leads the subject so mail autofill and notification previews show it.
     event: "email_otp_password_reset",
-    subject: "{{otp}} is your Tiffin Grab password reset code",
+    subject: "{{otp}} is your TiffinGrab password reset code",
     element: (
       <Layout preview={`Your code is {{otp}}. It expires in ${OTP_TTL_MINUTES} minutes.`}>
         <Eyebrow>Password reset</Eyebrow>
@@ -393,7 +393,7 @@ export const TEMPLATES: EmailTemplate[] = [
   },
   {
     event: "email_otp_verification",
-    subject: "{{otp}} is your Tiffin Grab verification code",
+    subject: "{{otp}} is your TiffinGrab verification code",
     element: (
       <Layout preview={`Your code is {{otp}}. It expires in ${OTP_TTL_MINUTES} minutes.`}>
         <Eyebrow>Verification</Eyebrow>
@@ -406,24 +406,24 @@ export const TEMPLATES: EmailTemplate[] = [
   },
   {
     event: "account_deletion_confirm",
-    subject: "Your Tiffin Grab account was deleted",
+    subject: "Your TiffinGrab account was deleted",
     element: (
-      <Layout preview="Your Tiffin Grab account has been deleted.">
+      <Layout preview="Your TiffinGrab account has been deleted.">
         <Eyebrow>Account</Eyebrow>
         <Title lead="Your account was" accent="deleted." />
-        <Lead>As you asked, we deleted your Tiffin Grab account and signed you out everywhere. Your personal details are removed from it.</Lead>
+        <Lead>As you asked, we deleted your TiffinGrab account and signed you out everywhere. Your personal details are removed from it.</Lead>
         <Note>Didn't do this? Reply to this email right away and we'll look into it. You're always welcome to sign up again.</Note>
       </Layout>
     ),
   },
   {
     event: "password_changed",
-    subject: "Your Tiffin Grab password was changed",
+    subject: "Your TiffinGrab password was changed",
     element: (
       <Layout preview="If this was you, there's nothing to do.">
         <Eyebrow>Security</Eyebrow>
         <Title lead="Your password was" accent="changed." />
-        <Lead>The password on your Tiffin Grab account was just changed. If that was you, there's nothing to do.</Lead>
+        <Lead>The password on your TiffinGrab account was just changed. If that was you, there's nothing to do.</Lead>
         <Cta href={`${BASE}/forgot-password`}>Reset password</Cta>
         <Note>Didn't change it? Reset your password now, then let us know from Help &amp; support.</Note>
       </Layout>
@@ -431,7 +431,7 @@ export const TEMPLATES: EmailTemplate[] = [
   },
   {
     event: "new_login_alert",
-    subject: "New sign-in to your Tiffin Grab account",
+    subject: "New sign-in to your TiffinGrab account",
     element: (
       <Layout preview="A new sign-in to your account was detected.">
         <Eyebrow>Security</Eyebrow>
@@ -450,11 +450,11 @@ export const TEMPLATES: EmailTemplate[] = [
   },
   {
     event: "staff_invitation",
-    subject: "You've been invited to Tiffin Grab",
+    subject: "You've been invited to TiffinGrab",
     element: (
-      <Layout preview="You've been invited to join the Tiffin Grab team as {{role}}.">
+      <Layout preview="You've been invited to join the TiffinGrab team as {{role}}.">
         <Eyebrow>Team invite</Eyebrow>
-        <Title lead="Join the Tiffin Grab" accent="team." />
+        <Title lead="Join the TiffinGrab" accent="team." />
         <Lead>
           You've been invited as <strong>{"{{role}}"}</strong>. The link below signs you in and sets up your access.
         </Lead>
@@ -465,13 +465,13 @@ export const TEMPLATES: EmailTemplate[] = [
   },
   {
     event: "customer_invitation",
-    subject: "Welcome to the new Tiffin Grab",
+    subject: "Welcome to the new TiffinGrab",
     element: (
       <Layout preview="Your tiffin. Your rules. Pick meals, move a tiffin, change an address, any day, in a few taps.">
         <Eyebrow>Now live · Your account</Eyebrow>
         <Title lead="Your tiffin. Your" accent="rules." />
         <Lead>
-          Welcome to the new Tiffin Grab. Everything about your tiffin now lives in one place, and you can change it
+          Welcome to the new TiffinGrab. Everything about your tiffin now lives in one place, and you can change it
           yourself, any day, in a few taps.
         </Lead>
         <Features
@@ -493,7 +493,7 @@ export const TEMPLATES: EmailTemplate[] = [
   },
   {
     event: "payment_reminder",
-    subject: "Your Tiffin Grab payment is still pending",
+    subject: "Your TiffinGrab payment is still pending",
     element: (
       <Layout preview="{{payment.instructions}}">
         <Eyebrow>Payment pending</Eyebrow>
@@ -517,7 +517,7 @@ export const TEMPLATES: EmailTemplate[] = [
   },
   {
     event: "payment_received",
-    subject: "We received your Tiffin Grab payment details",
+    subject: "We received your TiffinGrab payment details",
     element: (
       <Layout preview="We'll confirm your payment shortly.">
         <Eyebrow>Payment received</Eyebrow>
@@ -536,7 +536,7 @@ export const TEMPLATES: EmailTemplate[] = [
   },
   {
     event: "payment_approved",
-    subject: "Payment confirmed — your Tiffin Grab plan is set",
+    subject: "Payment confirmed — your TiffinGrab plan is set",
     element: (
       <Layout preview="Your payment is confirmed and your plan is set.">
         <Eyebrow>Payment confirmed</Eyebrow>
@@ -633,7 +633,7 @@ export const TEMPLATES: EmailTemplate[] = [
   },
   {
     event: "order_receipt",
-    subject: "Your Tiffin Grab receipt for order {{order.code}}",
+    subject: "Your TiffinGrab receipt for order {{order.code}}",
     element: (
       <Layout preview="Your receipt is attached as a PDF.">
         <Eyebrow>Receipt</Eyebrow>
@@ -646,7 +646,7 @@ export const TEMPLATES: EmailTemplate[] = [
   },
   {
     event: "order_completed",
-    subject: "Your Tiffin Grab plan is complete",
+    subject: "Your TiffinGrab plan is complete",
     element: (
       <Layout preview="Every tiffin on your plan has been delivered.">
         <Eyebrow>Plan complete</Eyebrow>
@@ -659,7 +659,7 @@ export const TEMPLATES: EmailTemplate[] = [
   },
   {
     event: "order_cancelled",
-    subject: "Your Tiffin Grab order {{order.code}} was cancelled",
+    subject: "Your TiffinGrab order {{order.code}} was cancelled",
     element: (
       <Layout preview="Your order has been cancelled.">
         <Eyebrow>Order</Eyebrow>
@@ -672,7 +672,7 @@ export const TEMPLATES: EmailTemplate[] = [
   },
   {
     event: "refund_issued",
-    subject: "Your Tiffin Grab refund of {{payment.amount}}",
+    subject: "Your TiffinGrab refund of {{payment.amount}}",
     element: (
       <Layout preview="We refunded your payment.">
         <Eyebrow>Refund</Eyebrow>
@@ -691,7 +691,7 @@ export const TEMPLATES: EmailTemplate[] = [
   },
   {
     event: "wallet_redeemed",
-    subject: "{{wallet.coins}} coins applied to your Tiffin Grab order",
+    subject: "{{wallet.coins}} coins applied to your TiffinGrab order",
     element: (
       <Layout preview="Your coins were applied to your order.">
         <Eyebrow>Wallet</Eyebrow>
@@ -710,7 +710,7 @@ export const TEMPLATES: EmailTemplate[] = [
   },
   {
     event: "ticket_reply",
-    subject: "New reply on your Tiffin Grab ticket",
+    subject: "New reply on your TiffinGrab ticket",
     element: (
       <Layout preview="Our team replied to {{ticket.subject}}.">
         <Eyebrow>Support</Eyebrow>
@@ -722,7 +722,7 @@ export const TEMPLATES: EmailTemplate[] = [
   },
   {
     event: "ticket_resolved",
-    subject: "Your Tiffin Grab ticket was resolved",
+    subject: "Your TiffinGrab ticket was resolved",
     element: (
       <Layout preview="Your ticket has been marked resolved.">
         <Eyebrow>Support</Eyebrow>
@@ -735,7 +735,7 @@ export const TEMPLATES: EmailTemplate[] = [
   },
   {
     event: "inquiry_converted",
-    subject: "Welcome to Tiffin Grab",
+    subject: "Welcome to TiffinGrab",
     element: (
       <Layout preview="Your order is set up.">
         <Eyebrow>Welcome</Eyebrow>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { breadcrumbJsonLd, businessJsonLd, jsonLdScript, menuJsonLd } from "./business-jsonld";
+import { breadcrumbJsonLd, businessJsonLd, jsonLdScript, menuJsonLd, pricingJsonLd } from "./business-jsonld";
 
 const zone = (name: string, active = true) => ({ publicId: name, name, radiusKm: null, postalPrefixes: [], slotWindow: null, active }) as never;
 
@@ -32,5 +32,42 @@ describe("rating, breadcrumbs, menu", () => {
 describe("jsonLdScript", () => {
   it("cannot close the script tag", () => {
     expect(jsonLdScript({ a: "</script><b>" })).not.toContain("</script");
+  });
+});
+
+describe("contact details", () => {
+  it("gives the business an email and a customer service contact point a shopper can reach", () => {
+    const biz = businessJsonLd({ zones: [], plans: [], mealSizes: [] } as never, "https://tiffingrab.ca", { currency: "CAD" })["@graph"][0] as Record<string, unknown>;
+    expect(biz.email).toBe("info@tiffingrab.ca");
+    expect(biz.address).toEqual({ "@type": "PostalAddress", streetAddress: "130 Westmore Drive", addressLocality: "Toronto", addressRegion: "ON", postalCode: "M9V 5E2", addressCountry: "CA" });
+    expect(biz.contactPoint).toEqual({ "@type": "ContactPoint", contactType: "customer service", telephone: "+16472449813", email: "info@tiffingrab.ca", areaServed: "CA", availableLanguage: "English" });
+  });
+});
+
+describe("pricingJsonLd", () => {
+  const size = { publicId: "m1", key: "item5_regular_veg", name: "5 Item Thali", planKey: "veg", basePrice: 12, discountType: "none", discountValue: 0, trial: false, custom: false, priceable: true, components: [], kcalMin: 1, kcalMax: 2, servesWeekends: false };
+  const catalog = { plans: [{ key: "veg", name: "Veg", description: null, planType: "tiffin" }], mealSizes: [size], zones: [], deliveryCharges: { baseCharge: 2.5, deliveryStrategies: [] } } as never;
+  const offer = () => (pricingJsonLd(catalog, "https://tiffingrab.ca", "CAD")!.itemListElement as Record<string, unknown>[])[0]!;
+
+  it("says food is not returnable, and where the policy is, as the Merchant Center return policy does", () => {
+    expect(offer().hasMerchantReturnPolicy).toEqual({
+      "@type": "MerchantReturnPolicy",
+      applicableCountry: "CA",
+      returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
+      url: "https://tiffingrab.ca/refund-policy",
+    });
+  });
+
+  it("states what delivery costs and how long it takes, for Canada", () => {
+    expect(offer().shippingDetails).toEqual({
+      "@type": "OfferShippingDetails",
+      shippingRate: { "@type": "MonetaryAmount", value: "2.50", currency: "CAD" },
+      shippingDestination: { "@type": "DefinedRegion", addressCountry: "CA" },
+      deliveryTime: {
+        "@type": "ShippingDeliveryTime",
+        handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 0, unitCode: "DAY" },
+        transitTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 1, unitCode: "DAY" },
+      },
+    });
   });
 });

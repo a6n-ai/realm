@@ -31,7 +31,7 @@
     "LOG_LEVEL": "info",
     "AWS_REGION": "us-east-1",
     "FILES_S3_REGION": "auto",
-    "NOTIFY_FROM_NAME": "Tiffin Grab",
+    "NOTIFY_FROM_NAME": "TiffinGrab",
     "BETTER_AUTH_URL": "https://app.tiffingrab.ca",
     "REALTIME_URL": "https://rt.tiffingrab.ca",
     "OPTIMO_EVENTS": "off",
