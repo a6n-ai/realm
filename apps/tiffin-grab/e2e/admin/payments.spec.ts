@@ -39,7 +39,7 @@ test.beforeAll(async () => {
     const now = Date.now();
     const [copy] = await sql`
       insert into orders
-      select (jsonb_populate_record(o, jsonb_build_object('id', next_id(), 'public_id', ${order}::text, 'deployment_id', ${`E2E-${stamp}`}::text, 'status', 'cancelled'))).*
+      select (jsonb_populate_record(o, jsonb_build_object('id', next_id(), 'public_id', ${order}::text, 'deployment_id', ${`E2E-${stamp}`}::text, 'status', 'cancelled', 'created_at', o.created_at - 1))).*
       from orders o join users u on u.id = o.user_id where u.email = ${customerCreds().email} order by o.created_at desc limit 1
       returning id, user_id`;
     await sql`
