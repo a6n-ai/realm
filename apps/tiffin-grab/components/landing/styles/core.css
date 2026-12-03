@@ -557,17 +557,17 @@ html[data-nav="pending"][data-dock] body::before { display: none; }
 ::view-transition-group(site-header) { animation: none; z-index: 100; }
 ::view-transition-old(site-header) { display: none; }
 ::view-transition-new(site-header) { animation: none; }
-/* The new page starts only once the old one is gone: two pages of text blended read as jitter. */
-::view-transition-old(.tg-page) { animation: tg-page-out 120ms cubic-bezier(0.4, 0, 1, 1) both; }
-::view-transition-new(.tg-page) { animation: tg-page-in 240ms var(--ease-soft) 120ms both; }
-/* The dock and the cookie bar stay above the pages while they change. Named only then: a standing name would cut off their glass blur. */
+/* Only the new page is drawn, and it fades without moving: WebKit also paints the live page under these layers, so an old layer or an offset shows two pages at once. */
+::view-transition-old(.tg-page) { display: none; }
+::view-transition-new(.tg-page) { animation: tg-page-in 220ms var(--ease-soft) both; }
+/* The dock and the cookie bar stay above the pages while they change. Named only then: a standing name would cut off their glass blur. A snapshot cannot blur what is behind it, so their glass is solid meanwhile. */
 :root:active-view-transition .tg-pill { view-transition-name: site-dock; }
-:root:active-view-transition .tg-consent { view-transition-name: site-consent; }
+:root:active-view-transition .tg-pill :is(.tg-pill__orb:not(.tg-pill__wa, .tg-pill__home), .tg-drum) { background: var(--tg-cream); -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root:active-view-transition .tg-consent { view-transition-name: site-consent; background: var(--c-cream); -webkit-backdrop-filter: none; backdrop-filter: none; }
 ::view-transition-group(site-dock), ::view-transition-group(site-consent) { animation: none; z-index: 100; }
 ::view-transition-old(site-dock), ::view-transition-old(site-consent) { display: none; }
 ::view-transition-new(site-dock), ::view-transition-new(site-consent) { animation: none; }
-@keyframes tg-page-out { to { opacity: 0; transform: translateY(-4px); } }
-@keyframes tg-page-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes tg-page-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(*), ::view-transition-new(*), ::view-transition-group(*) { animation-duration: 0s !important; animation-delay: 0s !important; }
 }
