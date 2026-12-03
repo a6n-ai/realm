@@ -92,12 +92,17 @@ export function periodKey(isoDate: string, grain: Grain): string {
 const MONTH_LABEL = new Intl.DateTimeFormat("en-CA", { month: "short", year: "numeric", timeZone: "UTC" });
 const DAY_LABEL = new Intl.DateTimeFormat("en-CA", { month: "short", day: "numeric", timeZone: "UTC" });
 
-export function periodLabel(key: string, grain: Grain): string {
+/** `range` keeps a week's label inside the filtered dates: the days outside it are not in its numbers. */
+export function periodLabel(key: string, grain: Grain, range?: { from: string; to: string }): string {
   switch (grain) {
     case "daily":
       return DAY_LABEL.format(isoToUtcDate(key));
     case "weekly": {
-      return `${DAY_LABEL.format(isoToUtcDate(key))} – ${DAY_LABEL.format(isoToUtcDate(addDaysIso(key, 6)))}`;
+      const sunday = addDaysIso(key, 6);
+      const start = range && range.from > key ? range.from : key;
+      const end = range && range.to < sunday ? range.to : sunday;
+      const first = DAY_LABEL.format(isoToUtcDate(start));
+      return start === end ? first : `${first} – ${DAY_LABEL.format(isoToUtcDate(end))}`;
     }
     case "monthly":
       return MONTH_LABEL.format(isoToUtcDate(`${key}-01`));

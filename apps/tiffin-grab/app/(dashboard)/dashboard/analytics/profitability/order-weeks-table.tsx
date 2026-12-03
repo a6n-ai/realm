@@ -30,7 +30,9 @@ const ALL = "all";
 
 export function OrderWeeksTable({ weeks, netProfit }: { weeks: OrderWeek[]; netProfit?: number }) {
   const money = useFormatMoney();
-  const [week, setWeek] = useState<string>(weeks[0]?.key ?? ALL);
+  const [picked, setWeek] = useState<string>(ALL);
+  // The table survives a change of the date filter, so a week picked before it may be gone.
+  const week = weeks.some((w) => w.key === picked) ? picked : ALL;
 
   const rows = useMemo<Row[]>(
     () => byOrder(weeks.filter((w) => week === ALL || w.key === week).flatMap((w) => w.orders)).sort((a, b) => a.profit - b.profit),
@@ -50,7 +52,7 @@ export function OrderWeeksTable({ weeks, netProfit }: { weeks: OrderWeek[]; netP
             <SelectItem value={ALL}>All weeks</SelectItem>
             {weeks.map((w) => (
               <SelectItem key={w.key} value={w.key}>
-                Week of {w.label}
+                {w.label}
               </SelectItem>
             ))}
           </SelectContent>
