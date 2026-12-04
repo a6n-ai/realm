@@ -48,6 +48,7 @@ import { Route as DashboardCustomerGroupsIdRouteImport } from './routes/dashboar
 import { Route as DashboardCustomerGroupsNewRouteImport } from './routes/dashboard/customer-groups/new'
 import { Route as DashboardDeliveryIndexRouteImport } from './routes/dashboard/delivery/index'
 import { Route as DashboardDeliveryChargesRouteImport } from './routes/dashboard/delivery/charges'
+import { Route as DashboardDesignIndexRouteImport } from './routes/dashboard/design/index'
 import { Route as DashboardDesignStatsRouteImport } from './routes/dashboard/design/stats'
 import { Route as DashboardDiscountsIndexRouteImport } from './routes/dashboard/discounts/index'
 import { Route as DashboardDiscountsCouponsRouteImport } from './routes/dashboard/discounts/coupons'
@@ -358,6 +359,11 @@ const DashboardDeliveryChargesRoute =
     path: '/delivery/charges',
     getParentRoute: () => DashboardRouteRoute,
   } as any)
+const DashboardDesignIndexRoute = DashboardDesignIndexRouteImport.update({
+  id: '/design/',
+  path: '/design/',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
 const DashboardDesignStatsRoute = DashboardDesignStatsRouteImport.update({
   id: '/design/stats',
   path: '/design/stats',
@@ -974,6 +980,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/catalog/': typeof DashboardCatalogIndexRoute
   '/dashboard/customer-groups/': typeof DashboardCustomerGroupsIndexRoute
   '/dashboard/delivery/': typeof DashboardDeliveryIndexRoute
+  '/dashboard/design/': typeof DashboardDesignIndexRoute
   '/dashboard/discounts/': typeof DashboardDiscountsIndexRoute
   '/dashboard/dispatch/': typeof DashboardDispatchIndexRoute
   '/dashboard/labels/': typeof DashboardLabelsIndexRoute
@@ -1094,6 +1101,7 @@ export interface FileRoutesByTo {
   '/dashboard/catalog': typeof DashboardCatalogIndexRoute
   '/dashboard/customer-groups': typeof DashboardCustomerGroupsIndexRoute
   '/dashboard/delivery': typeof DashboardDeliveryIndexRoute
+  '/dashboard/design': typeof DashboardDesignIndexRoute
   '/dashboard/discounts': typeof DashboardDiscountsIndexRoute
   '/dashboard/dispatch': typeof DashboardDispatchIndexRoute
   '/dashboard/labels': typeof DashboardLabelsIndexRoute
@@ -1229,6 +1237,7 @@ export interface FileRoutesById {
   '/dashboard/catalog/': typeof DashboardCatalogIndexRoute
   '/dashboard/customer-groups/': typeof DashboardCustomerGroupsIndexRoute
   '/dashboard/delivery/': typeof DashboardDeliveryIndexRoute
+  '/dashboard/design/': typeof DashboardDesignIndexRoute
   '/dashboard/discounts/': typeof DashboardDiscountsIndexRoute
   '/dashboard/dispatch/': typeof DashboardDispatchIndexRoute
   '/dashboard/labels/': typeof DashboardLabelsIndexRoute
@@ -1365,6 +1374,7 @@ export interface FileRouteTypes {
     | '/dashboard/catalog/'
     | '/dashboard/customer-groups/'
     | '/dashboard/delivery/'
+    | '/dashboard/design/'
     | '/dashboard/discounts/'
     | '/dashboard/dispatch/'
     | '/dashboard/labels/'
@@ -1485,6 +1495,7 @@ export interface FileRouteTypes {
     | '/dashboard/catalog'
     | '/dashboard/customer-groups'
     | '/dashboard/delivery'
+    | '/dashboard/design'
     | '/dashboard/discounts'
     | '/dashboard/dispatch'
     | '/dashboard/labels'
@@ -1619,6 +1630,7 @@ export interface FileRouteTypes {
     | '/dashboard/catalog/'
     | '/dashboard/customer-groups/'
     | '/dashboard/delivery/'
+    | '/dashboard/design/'
     | '/dashboard/discounts/'
     | '/dashboard/dispatch/'
     | '/dashboard/labels/'
@@ -1949,6 +1961,13 @@ declare module '@tanstack/react-router' {
       path: '/delivery/charges'
       fullPath: '/dashboard/delivery/charges'
       preLoaderRoute: typeof DashboardDeliveryChargesRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/design/': {
+      id: '/dashboard/design/'
+      path: '/design'
+      fullPath: '/dashboard/design/'
+      preLoaderRoute: typeof DashboardDesignIndexRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
     '/dashboard/design/stats': {
@@ -3026,6 +3045,7 @@ interface DashboardRouteRouteChildren {
   DashboardTicketsIdRoute: typeof DashboardTicketsIdRoute
   DashboardCatalogIndexRoute: typeof DashboardCatalogIndexRoute
   DashboardDeliveryIndexRoute: typeof DashboardDeliveryIndexRoute
+  DashboardDesignIndexRoute: typeof DashboardDesignIndexRoute
   DashboardDispatchIndexRoute: typeof DashboardDispatchIndexRoute
   DashboardLabelsIndexRoute: typeof DashboardLabelsIndexRoute
   DashboardMenusIndexRoute: typeof DashboardMenusIndexRoute
@@ -3064,6 +3084,7 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardTicketsIdRoute: DashboardTicketsIdRoute,
   DashboardCatalogIndexRoute: DashboardCatalogIndexRoute,
   DashboardDeliveryIndexRoute: DashboardDeliveryIndexRoute,
+  DashboardDesignIndexRoute: DashboardDesignIndexRoute,
   DashboardDispatchIndexRoute: DashboardDispatchIndexRoute,
   DashboardLabelsIndexRoute: DashboardLabelsIndexRoute,
   DashboardMenusIndexRoute: DashboardMenusIndexRoute,

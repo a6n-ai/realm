@@ -14,6 +14,12 @@ test("delivery charges: the base charge saves; /dashboard/delivery leads there",
   await expect(page.getByText("Base delivery charge updated.").first()).toBeVisible({ timeout: 30_000 });
 });
 
+test("design index: the shared components show", async ({ page }) => {
+  await page.goto("/dashboard/design");
+  await expect(page.getByRole("heading", { level: 1, name: "Design system" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Card variants", { exact: true })).toBeVisible();
+});
+
 test("design stats: the demo cards show", async ({ page }) => {
   await page.goto("/dashboard/design/stats");
   await expect(page.getByRole("heading", { level: 1, name: "Stat cards demo" })).toBeVisible({ timeout: 30_000 });
