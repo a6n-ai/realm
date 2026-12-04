@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { buildAnalyticsScope } from "../metrics/scope";
+import * as complaints from "../pages/complaints.page-data";
+import * as customers from "../pages/customers.page-data";
+import * as employees from "../pages/employees.page-data";
+import * as leads from "../pages/leads.page-data";
 import * as operations from "../pages/operations.page-data";
 import * as overview from "../pages/overview.page-data";
 import * as profitability from "../pages/profitability.page-data";
@@ -15,6 +19,59 @@ const plain = async (sections: Promise<unknown>[]) => {
 };
 
 describe("analytics page data", () => {
+  it("customers sections serialise", async () => {
+    const [stats] = await plain([
+      customers.customersStats(scope),
+      customers.customersSignups(scope),
+      customers.customersCalendar(scope),
+      customers.customersMix(scope),
+      customers.customersCities(scope),
+    ]);
+    expect(stats).toHaveLength(4);
+  });
+
+  it("leads sections serialise", async () => {
+    const s = leads.leadsSources(scope);
+    const [stats] = await plain([
+      leads.leadsStats(s),
+      leads.leadsStages(s),
+      leads.leadsFlow(s),
+      leads.leadsBySource(s),
+      leads.leadsLostReasons(s),
+      leads.leadsRenewalRounds(s),
+    ]);
+    expect(stats).toHaveLength(4);
+  });
+
+  it("employees sections serialise", async () => {
+    const s = employees.employeesSources(scope);
+    const [stats] = await plain([
+      employees.employeesStats(s),
+      employees.employeesCards(s),
+      employees.employeesRevenue(s),
+      employees.employeesWorkload(s),
+      employees.employeesLeads(s),
+      employees.employeesTickets(s),
+      employees.employeesTable(s),
+    ]);
+    expect(stats).toHaveLength(4);
+  });
+
+  it("complaints sections serialise", async () => {
+    const [stats] = await plain([
+      complaints.complaintsKpis(scope),
+      complaints.complaintsAttention(scope),
+      complaints.complaintsCalendar(scope),
+      complaints.complaintsZones(scope),
+      complaints.complaintsCategories(scope),
+      complaints.complaintsSubcategories(scope),
+      complaints.complaintsStatuses(scope),
+      complaints.complaintsPlans(scope),
+      complaints.complaintsRepeats(scope),
+    ]);
+    expect(stats).toHaveLength(4);
+  });
+
   it("operations sections serialise", async () => {
     const s = operations.operationsSources(scope);
     const [stats] = await plain([operations.operationsStats(s), operations.operationsCalendar(s), operations.operationsDrivers(s), operations.operationsSkips(s), operations.operationsStatuses(s)]);

@@ -65,6 +65,21 @@ test("profitability opens the cost assumptions and closes them unchanged", async
   await expect(form).toHaveCount(0);
 });
 
+for (const [tab, labels] of [
+  ["customers", ["Active customers", "Signups calendar", "Subscription status", "Top cities"]],
+  ["leads", ["Total leads", "Lead stages", "Source performance", "Renewals by round"]],
+  ["employees", ["Revenue owned", "Reps ranked by revenue", "Per-rep breakdown"]],
+  ["complaints", ["Total complaints", "Complaints calendar", "Customers with repeat complaints"]],
+] as const) {
+  test(`${tab} streams its figures`, async ({ page }) => {
+    await page.goto(`/dashboard/analytics/${tab}?range=last-12m`);
+    for (const label of labels) await expect(shown(page, label)).toBeVisible({ timeout: 30_000 });
+    // A section that fails late replaces the whole tab, so the figures must still be there once it settles.
+    await settle(page);
+    await expect(shown(page, labels[0])).toBeVisible();
+  });
+}
+
 test("a hidden franchise shows the way back and no figures", async ({ page }) => {
   await page.goto("/dashboard/analytics/revenue?org=org_nobody");
   await expect(page.getByText("Franchise not available").filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });

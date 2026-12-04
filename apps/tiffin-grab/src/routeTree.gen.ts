@@ -25,6 +25,10 @@ import { Route as DashboardAccountContactRouteImport } from './routes/dashboard/
 import { Route as DashboardAccountProfileRouteImport } from './routes/dashboard/account/profile'
 import { Route as DashboardAccountSecurityRouteImport } from './routes/dashboard/account/security'
 import { Route as DashboardAnalyticsIndexRouteImport } from './routes/dashboard/analytics/index'
+import { Route as DashboardAnalyticsComplaintsRouteImport } from './routes/dashboard/analytics/complaints'
+import { Route as DashboardAnalyticsCustomersRouteImport } from './routes/dashboard/analytics/customers'
+import { Route as DashboardAnalyticsEmployeesRouteImport } from './routes/dashboard/analytics/employees'
+import { Route as DashboardAnalyticsLeadsRouteImport } from './routes/dashboard/analytics/leads'
 import { Route as DashboardAnalyticsOperationsRouteImport } from './routes/dashboard/analytics/operations'
 import { Route as DashboardAnalyticsOverviewRouteImport } from './routes/dashboard/analytics/overview'
 import { Route as DashboardAnalyticsProductsRouteImport } from './routes/dashboard/analytics/products'
@@ -220,6 +224,29 @@ const DashboardAccountSecurityRoute =
 const DashboardAnalyticsIndexRoute = DashboardAnalyticsIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => DashboardAnalyticsRouteRoute,
+} as any)
+const DashboardAnalyticsComplaintsRoute =
+  DashboardAnalyticsComplaintsRouteImport.update({
+    id: '/complaints',
+    path: '/complaints',
+    getParentRoute: () => DashboardAnalyticsRouteRoute,
+  } as any)
+const DashboardAnalyticsCustomersRoute =
+  DashboardAnalyticsCustomersRouteImport.update({
+    id: '/customers',
+    path: '/customers',
+    getParentRoute: () => DashboardAnalyticsRouteRoute,
+  } as any)
+const DashboardAnalyticsEmployeesRoute =
+  DashboardAnalyticsEmployeesRouteImport.update({
+    id: '/employees',
+    path: '/employees',
+    getParentRoute: () => DashboardAnalyticsRouteRoute,
+  } as any)
+const DashboardAnalyticsLeadsRoute = DashboardAnalyticsLeadsRouteImport.update({
+  id: '/leads',
+  path: '/leads',
   getParentRoute: () => DashboardAnalyticsRouteRoute,
 } as any)
 const DashboardAnalyticsOperationsRoute =
@@ -884,6 +911,10 @@ export interface FileRoutesByFullPath {
   '/dashboard/account/contact': typeof DashboardAccountContactRoute
   '/dashboard/account/profile': typeof DashboardAccountProfileRoute
   '/dashboard/account/security': typeof DashboardAccountSecurityRoute
+  '/dashboard/analytics/complaints': typeof DashboardAnalyticsComplaintsRoute
+  '/dashboard/analytics/customers': typeof DashboardAnalyticsCustomersRoute
+  '/dashboard/analytics/employees': typeof DashboardAnalyticsEmployeesRoute
+  '/dashboard/analytics/leads': typeof DashboardAnalyticsLeadsRoute
   '/dashboard/analytics/operations': typeof DashboardAnalyticsOperationsRoute
   '/dashboard/analytics/overview': typeof DashboardAnalyticsOverviewRoute
   '/dashboard/analytics/products': typeof DashboardAnalyticsProductsRoute
@@ -1000,6 +1031,10 @@ export interface FileRoutesByTo {
   '/dashboard/account/contact': typeof DashboardAccountContactRoute
   '/dashboard/account/profile': typeof DashboardAccountProfileRoute
   '/dashboard/account/security': typeof DashboardAccountSecurityRoute
+  '/dashboard/analytics/complaints': typeof DashboardAnalyticsComplaintsRoute
+  '/dashboard/analytics/customers': typeof DashboardAnalyticsCustomersRoute
+  '/dashboard/analytics/employees': typeof DashboardAnalyticsEmployeesRoute
+  '/dashboard/analytics/leads': typeof DashboardAnalyticsLeadsRoute
   '/dashboard/analytics/operations': typeof DashboardAnalyticsOperationsRoute
   '/dashboard/analytics/overview': typeof DashboardAnalyticsOverviewRoute
   '/dashboard/analytics/products': typeof DashboardAnalyticsProductsRoute
@@ -1131,6 +1166,10 @@ export interface FileRoutesById {
   '/dashboard/account/contact': typeof DashboardAccountContactRoute
   '/dashboard/account/profile': typeof DashboardAccountProfileRoute
   '/dashboard/account/security': typeof DashboardAccountSecurityRoute
+  '/dashboard/analytics/complaints': typeof DashboardAnalyticsComplaintsRoute
+  '/dashboard/analytics/customers': typeof DashboardAnalyticsCustomersRoute
+  '/dashboard/analytics/employees': typeof DashboardAnalyticsEmployeesRoute
+  '/dashboard/analytics/leads': typeof DashboardAnalyticsLeadsRoute
   '/dashboard/analytics/operations': typeof DashboardAnalyticsOperationsRoute
   '/dashboard/analytics/overview': typeof DashboardAnalyticsOverviewRoute
   '/dashboard/analytics/products': typeof DashboardAnalyticsProductsRoute
@@ -1263,6 +1302,10 @@ export interface FileRouteTypes {
     | '/dashboard/account/contact'
     | '/dashboard/account/profile'
     | '/dashboard/account/security'
+    | '/dashboard/analytics/complaints'
+    | '/dashboard/analytics/customers'
+    | '/dashboard/analytics/employees'
+    | '/dashboard/analytics/leads'
     | '/dashboard/analytics/operations'
     | '/dashboard/analytics/overview'
     | '/dashboard/analytics/products'
@@ -1379,6 +1422,10 @@ export interface FileRouteTypes {
     | '/dashboard/account/contact'
     | '/dashboard/account/profile'
     | '/dashboard/account/security'
+    | '/dashboard/analytics/complaints'
+    | '/dashboard/analytics/customers'
+    | '/dashboard/analytics/employees'
+    | '/dashboard/analytics/leads'
     | '/dashboard/analytics/operations'
     | '/dashboard/analytics/overview'
     | '/dashboard/analytics/products'
@@ -1509,6 +1556,10 @@ export interface FileRouteTypes {
     | '/dashboard/account/contact'
     | '/dashboard/account/profile'
     | '/dashboard/account/security'
+    | '/dashboard/analytics/complaints'
+    | '/dashboard/analytics/customers'
+    | '/dashboard/analytics/employees'
+    | '/dashboard/analytics/leads'
     | '/dashboard/analytics/operations'
     | '/dashboard/analytics/overview'
     | '/dashboard/analytics/products'
@@ -1737,6 +1788,34 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/dashboard/analytics/'
       preLoaderRoute: typeof DashboardAnalyticsIndexRouteImport
+      parentRoute: typeof DashboardAnalyticsRouteRoute
+    }
+    '/dashboard/analytics/complaints': {
+      id: '/dashboard/analytics/complaints'
+      path: '/complaints'
+      fullPath: '/dashboard/analytics/complaints'
+      preLoaderRoute: typeof DashboardAnalyticsComplaintsRouteImport
+      parentRoute: typeof DashboardAnalyticsRouteRoute
+    }
+    '/dashboard/analytics/customers': {
+      id: '/dashboard/analytics/customers'
+      path: '/customers'
+      fullPath: '/dashboard/analytics/customers'
+      preLoaderRoute: typeof DashboardAnalyticsCustomersRouteImport
+      parentRoute: typeof DashboardAnalyticsRouteRoute
+    }
+    '/dashboard/analytics/employees': {
+      id: '/dashboard/analytics/employees'
+      path: '/employees'
+      fullPath: '/dashboard/analytics/employees'
+      preLoaderRoute: typeof DashboardAnalyticsEmployeesRouteImport
+      parentRoute: typeof DashboardAnalyticsRouteRoute
+    }
+    '/dashboard/analytics/leads': {
+      id: '/dashboard/analytics/leads'
+      path: '/leads'
+      fullPath: '/dashboard/analytics/leads'
+      preLoaderRoute: typeof DashboardAnalyticsLeadsRouteImport
       parentRoute: typeof DashboardAnalyticsRouteRoute
     }
     '/dashboard/analytics/operations': {
@@ -2546,6 +2625,10 @@ const DashboardAccountRouteRouteWithChildren =
   )
 
 interface DashboardAnalyticsRouteRouteChildren {
+  DashboardAnalyticsComplaintsRoute: typeof DashboardAnalyticsComplaintsRoute
+  DashboardAnalyticsCustomersRoute: typeof DashboardAnalyticsCustomersRoute
+  DashboardAnalyticsEmployeesRoute: typeof DashboardAnalyticsEmployeesRoute
+  DashboardAnalyticsLeadsRoute: typeof DashboardAnalyticsLeadsRoute
   DashboardAnalyticsOperationsRoute: typeof DashboardAnalyticsOperationsRoute
   DashboardAnalyticsOverviewRoute: typeof DashboardAnalyticsOverviewRoute
   DashboardAnalyticsProductsRoute: typeof DashboardAnalyticsProductsRoute
@@ -2556,6 +2639,10 @@ interface DashboardAnalyticsRouteRouteChildren {
 
 const DashboardAnalyticsRouteRouteChildren: DashboardAnalyticsRouteRouteChildren =
   {
+    DashboardAnalyticsComplaintsRoute: DashboardAnalyticsComplaintsRoute,
+    DashboardAnalyticsCustomersRoute: DashboardAnalyticsCustomersRoute,
+    DashboardAnalyticsEmployeesRoute: DashboardAnalyticsEmployeesRoute,
+    DashboardAnalyticsLeadsRoute: DashboardAnalyticsLeadsRoute,
     DashboardAnalyticsOperationsRoute: DashboardAnalyticsOperationsRoute,
     DashboardAnalyticsOverviewRoute: DashboardAnalyticsOverviewRoute,
     DashboardAnalyticsProductsRoute: DashboardAnalyticsProductsRoute,

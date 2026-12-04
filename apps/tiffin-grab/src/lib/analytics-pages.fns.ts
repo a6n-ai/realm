@@ -1,6 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { firstAllowedTab, TAB_PERMS } from "@/app/(dashboard)/dashboard/analytics/tab-perms";
+import * as complaints from "@/lib/analytics/pages/complaints.page-data";
+import * as customers from "@/lib/analytics/pages/customers.page-data";
+import * as employees from "@/lib/analytics/pages/employees.page-data";
+import * as leads from "@/lib/analytics/pages/leads.page-data";
 import * as operations from "@/lib/analytics/pages/operations.page-data";
 import * as overview from "@/lib/analytics/pages/overview.page-data";
 import * as products from "@/lib/analytics/pages/products.page-data";
@@ -73,6 +77,82 @@ export const loadProfitability = createServerFn({ method: "GET" })
       trend: profitability.profitabilityTrend(s),
       costs: profitability.profitabilityCosts(s),
       orderWeeks: profitability.profitabilityOrderWeeks(s),
+    };
+  });
+
+export const loadCustomers = createServerFn({ method: "GET" })
+  .validator((raw: unknown) => query.parse(raw))
+  .handler(async ({ data }) => {
+    await guard({ analytics: ["read"] });
+    const tab = await analyticsTabScope("/dashboard/analytics/customers", data);
+    if (tab.state !== "ready") return tab;
+    return {
+      state: tab.state,
+      ...customers.customersLayout(tab.scope),
+      stats: customers.customersStats(tab.scope),
+      signups: customers.customersSignups(tab.scope),
+      calendar: customers.customersCalendar(tab.scope),
+      mix: customers.customersMix(tab.scope),
+      cities: customers.customersCities(tab.scope),
+    };
+  });
+
+export const loadLeads = createServerFn({ method: "GET" })
+  .validator((raw: unknown) => query.parse(raw))
+  .handler(async ({ data }) => {
+    await guard({ analytics: ["read"] });
+    const tab = await analyticsTabScope("/dashboard/analytics/leads", data);
+    if (tab.state !== "ready") return tab;
+    const s = leads.leadsSources(tab.scope);
+    return {
+      state: tab.state,
+      stats: leads.leadsStats(s),
+      stages: leads.leadsStages(s),
+      flow: leads.leadsFlow(s),
+      sources: leads.leadsBySource(s),
+      lost: leads.leadsLostReasons(s),
+      rounds: leads.leadsRenewalRounds(s),
+    };
+  });
+
+export const loadEmployees = createServerFn({ method: "GET" })
+  .validator((raw: unknown) => query.parse(raw))
+  .handler(async ({ data }) => {
+    await guard({ analytics: ["read"] });
+    const tab = await analyticsTabScope("/dashboard/analytics/employees", data);
+    if (tab.state !== "ready") return tab;
+    const s = employees.employeesSources(tab.scope);
+    return {
+      state: tab.state,
+      stats: employees.employeesStats(s),
+      cards: employees.employeesCards(s),
+      revenue: employees.employeesRevenue(s),
+      workload: employees.employeesWorkload(s),
+      leads: employees.employeesLeads(s),
+      tickets: employees.employeesTickets(s),
+      table: employees.employeesTable(s),
+    };
+  });
+
+export const loadComplaints = createServerFn({ method: "GET" })
+  .validator((raw: unknown) => query.parse(raw))
+  .handler(async ({ data }) => {
+    await guard({ analytics: ["read"] });
+    const tab = await analyticsTabScope("/dashboard/analytics/complaints", data);
+    if (tab.state !== "ready") return tab;
+    const s = tab.scope;
+    return {
+      state: tab.state,
+      ...complaints.complaintsLayout(s),
+      kpis: complaints.complaintsKpis(s),
+      attention: complaints.complaintsAttention(s),
+      calendar: complaints.complaintsCalendar(s),
+      zones: complaints.complaintsZones(s),
+      categories: complaints.complaintsCategories(s),
+      subcategories: complaints.complaintsSubcategories(s),
+      statuses: complaints.complaintsStatuses(s),
+      plans: complaints.complaintsPlans(s),
+      repeats: complaints.complaintsRepeats(s),
     };
   });
 
