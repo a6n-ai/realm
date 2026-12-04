@@ -73,6 +73,7 @@ import { Route as DashboardNotificationsIndexRouteImport } from './routes/dashbo
 import { Route as DashboardNotificationsAnalyticsRouteImport } from './routes/dashboard/notifications/analytics'
 import { Route as DashboardNotificationsLogsRouteRouteImport } from './routes/dashboard/notifications/logs/route'
 import { Route as DashboardNotificationsUnsubscribedRouteImport } from './routes/dashboard/notifications/unsubscribed'
+import { Route as DashboardOrdersIndexRouteImport } from './routes/dashboard/orders/index'
 import { Route as DashboardOrganizationIndexRouteImport } from './routes/dashboard/organization/index'
 import { Route as DashboardOrganizationAccessRouteImport } from './routes/dashboard/organization/access'
 import { Route as DashboardOrganizationInvitesRouteImport } from './routes/dashboard/organization/invites'
@@ -511,6 +512,11 @@ const DashboardNotificationsUnsubscribedRoute =
     path: '/unsubscribed',
     getParentRoute: () => DashboardNotificationsRouteRoute,
   } as any)
+const DashboardOrdersIndexRoute = DashboardOrdersIndexRouteImport.update({
+  id: '/orders/',
+  path: '/orders/',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
 const DashboardOrganizationIndexRoute =
   DashboardOrganizationIndexRouteImport.update({
     id: '/',
@@ -1108,6 +1114,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/labels/': typeof DashboardLabelsIndexRoute
   '/dashboard/menus/': typeof DashboardMenusIndexRoute
   '/dashboard/notifications/': typeof DashboardNotificationsIndexRoute
+  '/dashboard/orders/': typeof DashboardOrdersIndexRoute
   '/dashboard/organization/': typeof DashboardOrganizationIndexRoute
   '/dashboard/payments/': typeof DashboardPaymentsIndexRoute
   '/dashboard/renewals/': typeof DashboardRenewalsIndexRoute
@@ -1244,6 +1251,7 @@ export interface FileRoutesByTo {
   '/dashboard/labels': typeof DashboardLabelsIndexRoute
   '/dashboard/menus': typeof DashboardMenusIndexRoute
   '/dashboard/notifications': typeof DashboardNotificationsIndexRoute
+  '/dashboard/orders': typeof DashboardOrdersIndexRoute
   '/dashboard/organization': typeof DashboardOrganizationIndexRoute
   '/dashboard/payments': typeof DashboardPaymentsIndexRoute
   '/dashboard/renewals': typeof DashboardRenewalsIndexRoute
@@ -1397,6 +1405,7 @@ export interface FileRoutesById {
   '/dashboard/labels/': typeof DashboardLabelsIndexRoute
   '/dashboard/menus/': typeof DashboardMenusIndexRoute
   '/dashboard/notifications/': typeof DashboardNotificationsIndexRoute
+  '/dashboard/orders/': typeof DashboardOrdersIndexRoute
   '/dashboard/organization/': typeof DashboardOrganizationIndexRoute
   '/dashboard/payments/': typeof DashboardPaymentsIndexRoute
   '/dashboard/renewals/': typeof DashboardRenewalsIndexRoute
@@ -1551,6 +1560,7 @@ export interface FileRouteTypes {
     | '/dashboard/labels/'
     | '/dashboard/menus/'
     | '/dashboard/notifications/'
+    | '/dashboard/orders/'
     | '/dashboard/organization/'
     | '/dashboard/payments/'
     | '/dashboard/renewals/'
@@ -1687,6 +1697,7 @@ export interface FileRouteTypes {
     | '/dashboard/labels'
     | '/dashboard/menus'
     | '/dashboard/notifications'
+    | '/dashboard/orders'
     | '/dashboard/organization'
     | '/dashboard/payments'
     | '/dashboard/renewals'
@@ -1839,6 +1850,7 @@ export interface FileRouteTypes {
     | '/dashboard/labels/'
     | '/dashboard/menus/'
     | '/dashboard/notifications/'
+    | '/dashboard/orders/'
     | '/dashboard/organization/'
     | '/dashboard/payments/'
     | '/dashboard/renewals/'
@@ -2350,6 +2362,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard/notifications/unsubscribed'
       preLoaderRoute: typeof DashboardNotificationsUnsubscribedRouteImport
       parentRoute: typeof DashboardNotificationsRouteRoute
+    }
+    '/dashboard/orders/': {
+      id: '/dashboard/orders/'
+      path: '/orders'
+      fullPath: '/dashboard/orders/'
+      preLoaderRoute: typeof DashboardOrdersIndexRouteImport
+      parentRoute: typeof DashboardRouteRoute
     }
     '/dashboard/organization/': {
       id: '/dashboard/organization/'
@@ -3417,6 +3436,7 @@ interface DashboardRouteRouteChildren {
   DashboardInquiriesIndexRoute: typeof DashboardInquiriesIndexRoute
   DashboardLabelsIndexRoute: typeof DashboardLabelsIndexRoute
   DashboardMenusIndexRoute: typeof DashboardMenusIndexRoute
+  DashboardOrdersIndexRoute: typeof DashboardOrdersIndexRoute
   DashboardRenewalsIndexRoute: typeof DashboardRenewalsIndexRoute
   DashboardTicketsIndexRoute: typeof DashboardTicketsIndexRoute
   DashboardInquiriesRenewalsIdRoute: typeof DashboardInquiriesRenewalsIdRoute
@@ -3464,6 +3484,7 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardInquiriesIndexRoute: DashboardInquiriesIndexRoute,
   DashboardLabelsIndexRoute: DashboardLabelsIndexRoute,
   DashboardMenusIndexRoute: DashboardMenusIndexRoute,
+  DashboardOrdersIndexRoute: DashboardOrdersIndexRoute,
   DashboardRenewalsIndexRoute: DashboardRenewalsIndexRoute,
   DashboardTicketsIndexRoute: DashboardTicketsIndexRoute,
   DashboardInquiriesRenewalsIdRoute: DashboardInquiriesRenewalsIdRoute,

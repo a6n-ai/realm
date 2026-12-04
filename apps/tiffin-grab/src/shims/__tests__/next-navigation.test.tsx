@@ -78,9 +78,9 @@ describe("next/navigation shim: hooks", () => {
     const replace = vi.fn();
     Object.defineProperty(window, "location", { value: { assign, replace }, writable: true, configurable: true });
     const { result } = renderHook(() => nav.useRouter());
-    result.current.push("/dashboard/orders");
+    result.current.push("/dashboard/not-ported");
     result.current.replace("/me");
-    expect(assign).toHaveBeenCalledWith("/dashboard/orders");
+    expect(assign).toHaveBeenCalledWith("/dashboard/not-ported");
     expect(replace).toHaveBeenCalledWith("/me");
     expect(history.push).not.toHaveBeenCalled();
     expect(history.replace).not.toHaveBeenCalled();

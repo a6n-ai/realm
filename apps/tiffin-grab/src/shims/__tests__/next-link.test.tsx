@@ -30,9 +30,9 @@ describe("next/link shim", () => {
     expect(a.dataset.replace).toBe("1");
   });
   it("renders a plain anchor for any other path, so the click is a full page load", () => {
-    const { container } = render(<Link href="/dashboard/orders" prefetch={false} className="x">orders</Link>);
+    const { container } = render(<Link href="/dashboard/not-ported" prefetch={false} className="x">orders</Link>);
     const a = container.querySelector("a")!;
-    expect(a.getAttribute("href")).toBe("/dashboard/orders");
+    expect(a.getAttribute("href")).toBe("/dashboard/not-ported");
     expect(a.dataset.client).toBeUndefined();
     expect(a.className).toBe("x");
   });
