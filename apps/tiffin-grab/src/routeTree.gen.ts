@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardRouteRouteImport } from './routes/dashboard/route'
+import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
 import { Route as DashboardAccountRouteRouteImport } from './routes/dashboard/account/route'
 import { Route as DashboardAnalyticsRouteRouteImport } from './routes/dashboard/analytics/route'
 import { Route as DashboardCustomerGroupsRouteRouteImport } from './routes/dashboard/customer-groups/route'
@@ -153,6 +154,11 @@ const DashboardRouteRoute = DashboardRouteRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
   getParentRoute: () => rootRouteImport,
+} as any)
+const DashboardIndexRoute = DashboardIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DashboardRouteRoute,
 } as any)
 const DashboardAccountRouteRoute = DashboardAccountRouteRouteImport.update({
   id: '/account',
@@ -916,6 +922,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/payments': typeof DashboardPaymentsRouteRouteWithChildren
   '/dashboard/settings': typeof DashboardSettingsRouteRouteWithChildren
   '/dashboard/wallet': typeof DashboardWalletRouteRouteWithChildren
+  '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/notifications/logs': typeof DashboardNotificationsLogsRouteRouteWithChildren
   '/dashboard/settings/email-tracking': typeof DashboardSettingsEmailTrackingRouteRouteWithChildren
   '/dashboard/settings/integrations': typeof DashboardSettingsIntegrationsRouteRouteWithChildren
@@ -1042,7 +1049,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/dashboard': typeof DashboardRouteRouteWithChildren
+  '/dashboard': typeof DashboardIndexRoute
   '/dashboard/account/contact': typeof DashboardAccountContactRoute
   '/dashboard/account/profile': typeof DashboardAccountProfileRoute
   '/dashboard/account/security': typeof DashboardAccountSecurityRoute
@@ -1175,6 +1182,7 @@ export interface FileRoutesById {
   '/dashboard/payments': typeof DashboardPaymentsRouteRouteWithChildren
   '/dashboard/settings': typeof DashboardSettingsRouteRouteWithChildren
   '/dashboard/wallet': typeof DashboardWalletRouteRouteWithChildren
+  '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/notifications/logs': typeof DashboardNotificationsLogsRouteRouteWithChildren
   '/dashboard/settings/email-tracking': typeof DashboardSettingsEmailTrackingRouteRouteWithChildren
   '/dashboard/settings/integrations': typeof DashboardSettingsIntegrationsRouteRouteWithChildren
@@ -1313,6 +1321,7 @@ export interface FileRouteTypes {
     | '/dashboard/payments'
     | '/dashboard/settings'
     | '/dashboard/wallet'
+    | '/dashboard/'
     | '/dashboard/notifications/logs'
     | '/dashboard/settings/email-tracking'
     | '/dashboard/settings/integrations'
@@ -1571,6 +1580,7 @@ export interface FileRouteTypes {
     | '/dashboard/payments'
     | '/dashboard/settings'
     | '/dashboard/wallet'
+    | '/dashboard/'
     | '/dashboard/notifications/logs'
     | '/dashboard/settings/email-tracking'
     | '/dashboard/settings/integrations'
@@ -1716,6 +1726,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard'
       preLoaderRoute: typeof DashboardRouteRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/dashboard/': {
+      id: '/dashboard/'
+      path: '/'
+      fullPath: '/dashboard/'
+      preLoaderRoute: typeof DashboardIndexRouteImport
+      parentRoute: typeof DashboardRouteRoute
     }
     '/dashboard/account': {
       id: '/dashboard/account'
@@ -3050,6 +3067,7 @@ interface DashboardRouteRouteChildren {
   DashboardPaymentsRouteRoute: typeof DashboardPaymentsRouteRouteWithChildren
   DashboardSettingsRouteRoute: typeof DashboardSettingsRouteRouteWithChildren
   DashboardWalletRouteRoute: typeof DashboardWalletRouteRouteWithChildren
+  DashboardIndexRoute: typeof DashboardIndexRoute
   DashboardCatalogResourceRoute: typeof DashboardCatalogResourceRoute
   DashboardCatalogAddonsRoute: typeof DashboardCatalogAddonsRoute
   DashboardCatalogDeliveryFrequenciesRoute: typeof DashboardCatalogDeliveryFrequenciesRoute
@@ -3088,6 +3106,7 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardPaymentsRouteRoute: DashboardPaymentsRouteRouteWithChildren,
   DashboardSettingsRouteRoute: DashboardSettingsRouteRouteWithChildren,
   DashboardWalletRouteRoute: DashboardWalletRouteRouteWithChildren,
+  DashboardIndexRoute: DashboardIndexRoute,
   DashboardCatalogResourceRoute: DashboardCatalogResourceRoute,
   DashboardCatalogAddonsRoute: DashboardCatalogAddonsRoute,
   DashboardCatalogDeliveryFrequenciesRoute:

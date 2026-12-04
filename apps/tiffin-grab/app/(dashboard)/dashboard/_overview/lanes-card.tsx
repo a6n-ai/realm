@@ -1,10 +1,9 @@
 import { ChartCard } from "@/components/dashboard/analytics/chart-card";
 import { ProgressBar } from "@/components/dashboard/analytics/progress-bar";
-import { getDriverLanes } from "@/lib/overview/overview.service";
+import type { DriverLane } from "@/lib/overview/overview.service";
 import { FooterLink } from "./footer-link";
 
-export async function LanesCard({ today }: { today: string }) {
-  const lanes = await getDriverLanes(today);
+export function LanesCardView({ lanes }: { lanes: DriverLane[] }) {
   const pulled = lanes.some((l) => l.done > 0);
   return (
     <ChartCard

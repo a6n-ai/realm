@@ -1,8 +1,9 @@
 import postgres from "postgres";
 import { assertDisposableDb } from "../../db/disposable-db";
 import { test, expect } from "../fixtures";
+import { slowPageData, stayedVisible } from "../helpers/slow-actions";
 
-// Delivery charges, the stat cards demo and the /dashboard/go short link, on both apps.
+// The overview, delivery charges, the design demos and the /dashboard/go short link, on both apps.
 test("delivery charges: the base charge saves; /dashboard/delivery leads there", async ({ page }) => {
   await page.goto("/dashboard/delivery");
   await expect(page).toHaveURL(/\/dashboard\/delivery\/charges$/, { timeout: 30_000 });
@@ -12,6 +13,29 @@ test("delivery charges: the base charge saves; /dashboard/delivery leads there",
   // Saved unchanged: a changed charge would move the prices other specs expect.
   await page.getByRole("dialog").getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Base delivery charge updated.").first()).toBeVisible({ timeout: 30_000 });
+});
+
+test("overview: the home shows its cards; a queue pill and a week arrow under slow data keep the page", async ({ page }) => {
+  await page.goto("/dashboard");
+  const title = page.getByRole("heading", { level: 1, name: /^(Hi |Overview$)/ }).filter({ visible: true });
+  await expect(title).toBeVisible({ timeout: 30_000 });
+  for (const card of ["Tiffins today", "Needs action", "Today's service", "Weekly menus", "Waiting on us", "Driver lanes today", "Kitchen week"]) {
+    await expect(page.getByText(card, { exact: true }).filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
+  }
+  await page.waitForLoadState("networkidle", { timeout: 3_000 }).catch(() => {});
+
+  await slowPageData(page);
+  const pill = page.locator('a[href*="type=ticket"]').filter({ visible: true }).first();
+  await pill.click();
+  expect(await stayedVisible(page, title)).toBe(true);
+  await expect(page).toHaveURL(/type=ticket/, { timeout: 30_000 });
+  await expect(pill).toHaveAttribute("aria-current", "page", { timeout: 30_000 });
+
+  await page.locator('#kitchen-week a[aria-label="Next week"]').click();
+  expect(await stayedVisible(page, title)).toBe(true);
+  await expect(page).toHaveURL(/week=\d{4}-\d\d-\d\d/, { timeout: 30_000 });
+  await expect(page.locator("#kitchen-week a", { hasText: "This week" })).toBeVisible({ timeout: 30_000 });
+  await page.unroute(/\/_serverFn\/|[?&]_rsc=/);
 });
 
 test("design index: the shared components show", async ({ page }) => {

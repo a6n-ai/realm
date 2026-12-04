@@ -1,4 +1,5 @@
 {
+  "app/(dashboard)/dashboard/(index)/page.tsx": "b82154d6f8699dd2",
   "app/(dashboard)/dashboard/account/contact/page.tsx": "a54105ac454447e2",
   "app/(dashboard)/dashboard/account/layout.tsx": "32603268bac559fd",
   "app/(dashboard)/dashboard/account/profile/page.tsx": "00e65c64ac3c3d84",

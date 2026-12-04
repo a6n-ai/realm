@@ -1,9 +1,7 @@
 import { ChartCard } from "@/components/dashboard/analytics/chart-card";
 import { TickBar } from "@/components/dashboard/analytics/tick-bar";
 import { Badge } from "@/components/reui/badge";
-import { getOptimoRouteStatus } from "@/lib/optimoroute/config";
-import { nextRoutePushStatus } from "@/lib/optimoroute/push-status";
-import { getDriverLanes } from "@/lib/overview/overview.service";
+import type { routeData } from "@/lib/overview/overview.page-data";
 import { PushDayButton } from "./push-day-button";
 import { FooterLink } from "./footer-link";
 import { formatDateOnly } from "@/lib/format/datetime";
@@ -13,11 +11,9 @@ const dayLabel = (iso: string) =>
   formatDateOnly(iso, { mode: "weekdayMd" });
 
 /** Next delivery day and how much of it is on OptimoRoute. Hidden when OptimoRoute is not installed. */
-export async function RouteCard({ today }: { today: string }) {
-  const optimo = await getOptimoRouteStatus();
-  if (!optimo.installed) return null;
-  const status = await nextRoutePushStatus(today);
-  const drivers = status ? (await getDriverLanes(status.date)).length : 0;
+export function RouteCardView({ data }: { data: Awaited<ReturnType<typeof routeData>> }) {
+  if (!data) return null;
+  const { status, drivers, hasApiKey } = data;
   const pct = status && status.total > 0 ? Math.round((status.pushed / status.total) * 100) : 0;
 
   return (
@@ -37,7 +33,7 @@ export async function RouteCard({ today }: { today: string }) {
           <p className="text-muted-foreground text-sm">
             {drivers === 0 ? "No drivers assigned yet" : `${drivers} driver${drivers === 1 ? "" : "s"} assigned`}
           </p>
-          {status.pushed < status.total && optimo.hasApiKey ? (
+          {status.pushed < status.total && hasApiKey ? (
             <div>
               <PushDayButton date={status.date} dayLabel={dayLabel(status.date)} stops={status.total} />
             </div>

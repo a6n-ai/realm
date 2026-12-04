@@ -22,7 +22,13 @@ vi.mock("@/lib/menu/menu.service", () => ({
 vi.mock("../push-day-button", () => ({ PushDayButton: () => null }));
 vi.mock("../verify-payment-button", () => ({ VerifyPaymentButton: () => null }));
 
-const { NeedsActionCard } = await import("../needs-action-card");
+const { NeedsActionCardView } = await import("../needs-action-card");
+const { needsActionData } = await import("@/lib/overview/overview.page-data");
+
+type Props = Parameters<typeof needsActionData>;
+const NeedsActionCard = async (p: { visible: Props[0]; today: string; seesAll: boolean; perms: Props[3] }) => (
+  <NeedsActionCardView data={await needsActionData(p.visible, p.today, p.seesAll, p.perms)} />
+);
 
 afterEach(cleanup);
 

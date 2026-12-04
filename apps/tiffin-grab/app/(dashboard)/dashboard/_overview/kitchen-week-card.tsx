@@ -1,9 +1,8 @@
-import type { Visible } from "@/lib/tenant/org-scope";
 import Link from "next/link";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { Button } from "@foundry/ui/button";
 import { ChartCard } from "@/components/dashboard/analytics/chart-card";
-import { getKitchenWeek, getKitchenWeekDishes } from "@/lib/overview/overview.service";
+import type { kitchenData } from "@/lib/overview/overview.page-data";
 import { KitchenWeekView } from "./kitchen-week-view";
 import { addDaysIso } from "@foundry/commons/util/dates";
 import { formatDateOnly } from "@/lib/format/datetime";
@@ -14,8 +13,8 @@ const md = (iso: string) => formatDateOnly(iso, { mode: "short" });
  * The week at a glance for the kitchen: tiffins per meal plan, and (all-scope users) containers per
  * dish category from the label sheet. Week arrows move both tabs.
  */
-export async function KitchenWeekCard({ visible, monday, thisMonday, today, seesAll }: { visible: Visible; monday: string; thisMonday: string; today: string; seesAll: boolean }) {
-  const [plans, dishes] = await Promise.all([getKitchenWeek(visible, monday), seesAll ? getKitchenWeekDishes(monday) : Promise.resolve(null)]);
+export function KitchenWeekCardView({ data }: { data: Awaited<ReturnType<typeof kitchenData>> }) {
+  const { plans, dishes, dates, defaultDay, monday, thisMonday } = data;
   const href = (m: string) => (m === thisMonday ? "/dashboard#kitchen-week" : `/dashboard?week=${m}#kitchen-week`);
   const arrows = (
     <div className="flex items-center gap-1">
@@ -30,10 +29,6 @@ export async function KitchenWeekCard({ visible, monday, thisMonday, today, sees
         </Button>
     </div>
   );
-  const dates = Array.from({ length: 7 }, (_, i) => addDaysIso(monday, i));
-  // Open on today when it is in this week and has something to cook, else the first day that does.
-  const cooking = dishes?.filter((d) => d.counts.length > 0).map((d) => d.date) ?? [];
-  const defaultDay = cooking.includes(today) ? today : (cooking[0] ?? dates[0]!);
   return (
     <div id="kitchen-week">
       <ChartCard title="Kitchen week" subtitle={`${md(monday)} to ${md(addDaysIso(monday, 6))}, what the kitchen cooks each day`} action={arrows} fill={false}>
