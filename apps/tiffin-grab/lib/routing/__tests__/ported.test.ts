@@ -20,11 +20,18 @@ describe("isPortedPath", () => {
     expect(isPortedPath("/dashboard/settings/holidays/hol_1/more")).toBe(false);
   });
 
+  it("takes an id in the middle of an entry for one segment only", () => {
+    expect(isPortedPath("/dashboard/customers/usr_1/addresses")).toBe(true);
+    expect(isPortedPath("/dashboard/customers/usr_1/orders")).toBe(false);
+    expect(isPortedPath("/dashboard/customers//addresses")).toBe(false);
+    expect(isPortedPath("/dashboard/customers/usr_1/more/addresses")).toBe(false);
+  });
+
   it("lists exactly the pages that have a TanStack route", () => {
     const routes = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "src/routes/dashboard"], { encoding: "utf8" })
       .split("\n")
       .filter((f) => f.endsWith(".tsx") && !f.endsWith("route.tsx"))
-      .map((f) => f.replace(/^src\/routes/, "").replace(/\.tsx$/, "").replace(/\/index$/, "").replace(/\/\$[A-Za-z]+$/, "/x1"));
+      .map((f) => f.replace(/^src\/routes/, "").replace(/\.tsx$/, "").replace(/\/index$/, "").replace(/\/\$[A-Za-z]+/g, "/x1"));
     expect(routes.length).toBeGreaterThan(10);
     expect(routes.filter((r) => !isPortedPath(r))).toEqual([]);
   });

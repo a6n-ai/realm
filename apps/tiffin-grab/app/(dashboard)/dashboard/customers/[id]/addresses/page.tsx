@@ -1,5 +1,5 @@
 import { requirePagePermission } from "@/lib/auth/guards";
-import { addressScopeFor, addressService } from "@/lib/services/addresses.service";
+import { customerAddresses } from "@/lib/customers/customer-record.page-data";
 import { CustomerAddresses } from "../customer-addresses";
 import { loadCustomer } from "../data";
 
@@ -9,6 +9,5 @@ export default async function CustomerAddressesPage({ params }: { params: Promis
   const { id } = await params;
   // Same staff gate and not-found as the other tabs.
   await loadCustomer(id);
-  const saved = await addressService.list(await addressScopeFor(id));
-  return <CustomerAddresses customerPublicId={id} initial={saved} />;
+  return <CustomerAddresses customerPublicId={id} initial={await customerAddresses(id)} />;
 }

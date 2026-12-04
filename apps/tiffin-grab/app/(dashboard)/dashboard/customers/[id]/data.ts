@@ -10,7 +10,6 @@ import {
   getCustomerOrders,
   getCustomerPayments,
   getCustomerProfile,
-  getCustomerSpend,
   planAddressTimeline,
   walletTimeline,
 } from "@/lib/services/customers.service";
@@ -40,11 +39,6 @@ export const loadCustomerOrders = cache(async (id: string) => {
 export const loadCustomerPayments = cache(async (id: string) => {
   await requirePagePermission({ finance: ["read"] });
   return getCustomerPayments(await customerId(id));
-});
-
-export const loadCustomerSpend = cache(async (id: string) => {
-  await requirePagePermission({ finance: ["read"] });
-  return getCustomerSpend(await customerId(id));
 });
 
 export const loadCustomerInquiries = cache(async (id: string) => {
