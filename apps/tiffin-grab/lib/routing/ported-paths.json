@@ -11,4 +11,9 @@
   "/dashboard/organization/settings/*",
   "/dashboard/organization/people",
   "/dashboard/organization/people/*",
-  "/dashboard/organization/roles"]
+  "/dashboard/organization/roles",
+  "/dashboard/catalog",
+  "/dashboard/catalog/*",
+  "/dashboard/catalog/addons",
+  "/dashboard/catalog/dishes",
+  "/dashboard/catalog/meal-sizes"]

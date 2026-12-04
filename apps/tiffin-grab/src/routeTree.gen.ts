@@ -23,6 +23,11 @@ import { Route as DashboardAccountIndexRouteImport } from './routes/dashboard/ac
 import { Route as DashboardAccountContactRouteImport } from './routes/dashboard/account/contact'
 import { Route as DashboardAccountProfileRouteImport } from './routes/dashboard/account/profile'
 import { Route as DashboardAccountSecurityRouteImport } from './routes/dashboard/account/security'
+import { Route as DashboardCatalogIndexRouteImport } from './routes/dashboard/catalog/index'
+import { Route as DashboardCatalogResourceRouteImport } from './routes/dashboard/catalog/$resource'
+import { Route as DashboardCatalogAddonsRouteImport } from './routes/dashboard/catalog/addons'
+import { Route as DashboardCatalogDishesRouteImport } from './routes/dashboard/catalog/dishes'
+import { Route as DashboardCatalogMealSizesRouteImport } from './routes/dashboard/catalog/meal-sizes'
 import { Route as DashboardCustomerGroupsIndexRouteImport } from './routes/dashboard/customer-groups/index'
 import { Route as DashboardCustomerGroupsIdRouteImport } from './routes/dashboard/customer-groups/$id'
 import { Route as DashboardCustomerGroupsNewRouteImport } from './routes/dashboard/customer-groups/new'
@@ -195,6 +200,33 @@ const DashboardAccountSecurityRoute =
     id: '/security',
     path: '/security',
     getParentRoute: () => DashboardAccountRouteRoute,
+  } as any)
+const DashboardCatalogIndexRoute = DashboardCatalogIndexRouteImport.update({
+  id: '/catalog/',
+  path: '/catalog/',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
+const DashboardCatalogResourceRoute =
+  DashboardCatalogResourceRouteImport.update({
+    id: '/catalog/$resource',
+    path: '/catalog/$resource',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
+const DashboardCatalogAddonsRoute = DashboardCatalogAddonsRouteImport.update({
+  id: '/catalog/addons',
+  path: '/catalog/addons',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
+const DashboardCatalogDishesRoute = DashboardCatalogDishesRouteImport.update({
+  id: '/catalog/dishes',
+  path: '/catalog/dishes',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
+const DashboardCatalogMealSizesRoute =
+  DashboardCatalogMealSizesRouteImport.update({
+    id: '/catalog/meal-sizes',
+    path: '/catalog/meal-sizes',
+    getParentRoute: () => DashboardRouteRoute,
   } as any)
 const DashboardCustomerGroupsIndexRoute =
   DashboardCustomerGroupsIndexRouteImport.update({
@@ -777,6 +809,10 @@ export interface FileRoutesByFullPath {
   '/dashboard/account/contact': typeof DashboardAccountContactRoute
   '/dashboard/account/profile': typeof DashboardAccountProfileRoute
   '/dashboard/account/security': typeof DashboardAccountSecurityRoute
+  '/dashboard/catalog/$resource': typeof DashboardCatalogResourceRoute
+  '/dashboard/catalog/addons': typeof DashboardCatalogAddonsRoute
+  '/dashboard/catalog/dishes': typeof DashboardCatalogDishesRoute
+  '/dashboard/catalog/meal-sizes': typeof DashboardCatalogMealSizesRoute
   '/dashboard/customer-groups/$id': typeof DashboardCustomerGroupsIdRoute
   '/dashboard/customer-groups/new': typeof DashboardCustomerGroupsNewRoute
   '/dashboard/delivery/charges': typeof DashboardDeliveryChargesRoute
@@ -819,6 +855,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/wallet/referrals': typeof DashboardWalletReferralsRoute
   '/dashboard/wallet/settings': typeof DashboardWalletSettingsRoute
   '/dashboard/account/': typeof DashboardAccountIndexRoute
+  '/dashboard/catalog/': typeof DashboardCatalogIndexRoute
   '/dashboard/customer-groups/': typeof DashboardCustomerGroupsIndexRoute
   '/dashboard/delivery/': typeof DashboardDeliveryIndexRoute
   '/dashboard/discounts/': typeof DashboardDiscountsIndexRoute
@@ -878,6 +915,10 @@ export interface FileRoutesByTo {
   '/dashboard/account/contact': typeof DashboardAccountContactRoute
   '/dashboard/account/profile': typeof DashboardAccountProfileRoute
   '/dashboard/account/security': typeof DashboardAccountSecurityRoute
+  '/dashboard/catalog/$resource': typeof DashboardCatalogResourceRoute
+  '/dashboard/catalog/addons': typeof DashboardCatalogAddonsRoute
+  '/dashboard/catalog/dishes': typeof DashboardCatalogDishesRoute
+  '/dashboard/catalog/meal-sizes': typeof DashboardCatalogMealSizesRoute
   '/dashboard/customer-groups/$id': typeof DashboardCustomerGroupsIdRoute
   '/dashboard/customer-groups/new': typeof DashboardCustomerGroupsNewRoute
   '/dashboard/delivery/charges': typeof DashboardDeliveryChargesRoute
@@ -920,6 +961,7 @@ export interface FileRoutesByTo {
   '/dashboard/wallet/referrals': typeof DashboardWalletReferralsRoute
   '/dashboard/wallet/settings': typeof DashboardWalletSettingsRoute
   '/dashboard/account': typeof DashboardAccountIndexRoute
+  '/dashboard/catalog': typeof DashboardCatalogIndexRoute
   '/dashboard/customer-groups': typeof DashboardCustomerGroupsIndexRoute
   '/dashboard/delivery': typeof DashboardDeliveryIndexRoute
   '/dashboard/discounts': typeof DashboardDiscountsIndexRoute
@@ -993,6 +1035,10 @@ export interface FileRoutesById {
   '/dashboard/account/contact': typeof DashboardAccountContactRoute
   '/dashboard/account/profile': typeof DashboardAccountProfileRoute
   '/dashboard/account/security': typeof DashboardAccountSecurityRoute
+  '/dashboard/catalog/$resource': typeof DashboardCatalogResourceRoute
+  '/dashboard/catalog/addons': typeof DashboardCatalogAddonsRoute
+  '/dashboard/catalog/dishes': typeof DashboardCatalogDishesRoute
+  '/dashboard/catalog/meal-sizes': typeof DashboardCatalogMealSizesRoute
   '/dashboard/customer-groups/$id': typeof DashboardCustomerGroupsIdRoute
   '/dashboard/customer-groups/new': typeof DashboardCustomerGroupsNewRoute
   '/dashboard/delivery/charges': typeof DashboardDeliveryChargesRoute
@@ -1035,6 +1081,7 @@ export interface FileRoutesById {
   '/dashboard/wallet/referrals': typeof DashboardWalletReferralsRoute
   '/dashboard/wallet/settings': typeof DashboardWalletSettingsRoute
   '/dashboard/account/': typeof DashboardAccountIndexRoute
+  '/dashboard/catalog/': typeof DashboardCatalogIndexRoute
   '/dashboard/customer-groups/': typeof DashboardCustomerGroupsIndexRoute
   '/dashboard/delivery/': typeof DashboardDeliveryIndexRoute
   '/dashboard/discounts/': typeof DashboardDiscountsIndexRoute
@@ -1109,6 +1156,10 @@ export interface FileRouteTypes {
     | '/dashboard/account/contact'
     | '/dashboard/account/profile'
     | '/dashboard/account/security'
+    | '/dashboard/catalog/$resource'
+    | '/dashboard/catalog/addons'
+    | '/dashboard/catalog/dishes'
+    | '/dashboard/catalog/meal-sizes'
     | '/dashboard/customer-groups/$id'
     | '/dashboard/customer-groups/new'
     | '/dashboard/delivery/charges'
@@ -1151,6 +1202,7 @@ export interface FileRouteTypes {
     | '/dashboard/wallet/referrals'
     | '/dashboard/wallet/settings'
     | '/dashboard/account/'
+    | '/dashboard/catalog/'
     | '/dashboard/customer-groups/'
     | '/dashboard/delivery/'
     | '/dashboard/discounts/'
@@ -1210,6 +1262,10 @@ export interface FileRouteTypes {
     | '/dashboard/account/contact'
     | '/dashboard/account/profile'
     | '/dashboard/account/security'
+    | '/dashboard/catalog/$resource'
+    | '/dashboard/catalog/addons'
+    | '/dashboard/catalog/dishes'
+    | '/dashboard/catalog/meal-sizes'
     | '/dashboard/customer-groups/$id'
     | '/dashboard/customer-groups/new'
     | '/dashboard/delivery/charges'
@@ -1252,6 +1308,7 @@ export interface FileRouteTypes {
     | '/dashboard/wallet/referrals'
     | '/dashboard/wallet/settings'
     | '/dashboard/account'
+    | '/dashboard/catalog'
     | '/dashboard/customer-groups'
     | '/dashboard/delivery'
     | '/dashboard/discounts'
@@ -1324,6 +1381,10 @@ export interface FileRouteTypes {
     | '/dashboard/account/contact'
     | '/dashboard/account/profile'
     | '/dashboard/account/security'
+    | '/dashboard/catalog/$resource'
+    | '/dashboard/catalog/addons'
+    | '/dashboard/catalog/dishes'
+    | '/dashboard/catalog/meal-sizes'
     | '/dashboard/customer-groups/$id'
     | '/dashboard/customer-groups/new'
     | '/dashboard/delivery/charges'
@@ -1366,6 +1427,7 @@ export interface FileRouteTypes {
     | '/dashboard/wallet/referrals'
     | '/dashboard/wallet/settings'
     | '/dashboard/account/'
+    | '/dashboard/catalog/'
     | '/dashboard/customer-groups/'
     | '/dashboard/delivery/'
     | '/dashboard/discounts/'
@@ -1524,6 +1586,41 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard/account/security'
       preLoaderRoute: typeof DashboardAccountSecurityRouteImport
       parentRoute: typeof DashboardAccountRouteRoute
+    }
+    '/dashboard/catalog/': {
+      id: '/dashboard/catalog/'
+      path: '/catalog'
+      fullPath: '/dashboard/catalog/'
+      preLoaderRoute: typeof DashboardCatalogIndexRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/catalog/$resource': {
+      id: '/dashboard/catalog/$resource'
+      path: '/catalog/$resource'
+      fullPath: '/dashboard/catalog/$resource'
+      preLoaderRoute: typeof DashboardCatalogResourceRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/catalog/addons': {
+      id: '/dashboard/catalog/addons'
+      path: '/catalog/addons'
+      fullPath: '/dashboard/catalog/addons'
+      preLoaderRoute: typeof DashboardCatalogAddonsRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/catalog/dishes': {
+      id: '/dashboard/catalog/dishes'
+      path: '/catalog/dishes'
+      fullPath: '/dashboard/catalog/dishes'
+      preLoaderRoute: typeof DashboardCatalogDishesRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/catalog/meal-sizes': {
+      id: '/dashboard/catalog/meal-sizes'
+      path: '/catalog/meal-sizes'
+      fullPath: '/dashboard/catalog/meal-sizes'
+      preLoaderRoute: typeof DashboardCatalogMealSizesRouteImport
+      parentRoute: typeof DashboardRouteRoute
     }
     '/dashboard/customer-groups/': {
       id: '/dashboard/customer-groups/'
@@ -2585,6 +2682,10 @@ interface DashboardRouteRouteChildren {
   DashboardPaymentsRouteRoute: typeof DashboardPaymentsRouteRouteWithChildren
   DashboardSettingsRouteRoute: typeof DashboardSettingsRouteRouteWithChildren
   DashboardWalletRouteRoute: typeof DashboardWalletRouteRouteWithChildren
+  DashboardCatalogResourceRoute: typeof DashboardCatalogResourceRoute
+  DashboardCatalogAddonsRoute: typeof DashboardCatalogAddonsRoute
+  DashboardCatalogDishesRoute: typeof DashboardCatalogDishesRoute
+  DashboardCatalogMealSizesRoute: typeof DashboardCatalogMealSizesRoute
   DashboardDeliveryChargesRoute: typeof DashboardDeliveryChargesRoute
   DashboardDesignStatsRoute: typeof DashboardDesignStatsRoute
   DashboardDispatchDriversRoute: typeof DashboardDispatchDriversRoute
@@ -2592,6 +2693,7 @@ interface DashboardRouteRouteChildren {
   DashboardLabelsPdfRoute: typeof DashboardLabelsPdfRoute
   DashboardMenusWeekRoute: typeof DashboardMenusWeekRoute
   DashboardTicketsIdRoute: typeof DashboardTicketsIdRoute
+  DashboardCatalogIndexRoute: typeof DashboardCatalogIndexRoute
   DashboardDeliveryIndexRoute: typeof DashboardDeliveryIndexRoute
   DashboardDispatchIndexRoute: typeof DashboardDispatchIndexRoute
   DashboardLabelsIndexRoute: typeof DashboardLabelsIndexRoute
@@ -2612,6 +2714,10 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardPaymentsRouteRoute: DashboardPaymentsRouteRouteWithChildren,
   DashboardSettingsRouteRoute: DashboardSettingsRouteRouteWithChildren,
   DashboardWalletRouteRoute: DashboardWalletRouteRouteWithChildren,
+  DashboardCatalogResourceRoute: DashboardCatalogResourceRoute,
+  DashboardCatalogAddonsRoute: DashboardCatalogAddonsRoute,
+  DashboardCatalogDishesRoute: DashboardCatalogDishesRoute,
+  DashboardCatalogMealSizesRoute: DashboardCatalogMealSizesRoute,
   DashboardDeliveryChargesRoute: DashboardDeliveryChargesRoute,
   DashboardDesignStatsRoute: DashboardDesignStatsRoute,
   DashboardDispatchDriversRoute: DashboardDispatchDriversRoute,
@@ -2619,6 +2725,7 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardLabelsPdfRoute: DashboardLabelsPdfRoute,
   DashboardMenusWeekRoute: DashboardMenusWeekRoute,
   DashboardTicketsIdRoute: DashboardTicketsIdRoute,
+  DashboardCatalogIndexRoute: DashboardCatalogIndexRoute,
   DashboardDeliveryIndexRoute: DashboardDeliveryIndexRoute,
   DashboardDispatchIndexRoute: DashboardDispatchIndexRoute,
   DashboardLabelsIndexRoute: DashboardLabelsIndexRoute,
