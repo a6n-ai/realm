@@ -17,7 +17,7 @@
   "app/(dashboard)/dashboard/catalog/(index)/page.tsx": "faa0b91b8e5996d5",
   "app/(dashboard)/dashboard/catalog/[resource]/page.tsx": "1227d4c87f55086f",
   "app/(dashboard)/dashboard/catalog/addons/page.tsx": "0a1b4c3155ade5f1",
-  "app/(dashboard)/dashboard/catalog/delivery-frequencies/page.tsx": "b0c7fb998c16d1ab",
+  "app/(dashboard)/dashboard/catalog/delivery-frequencies/page.tsx": "6e0fca3f7bb49d1a",
   "app/(dashboard)/dashboard/catalog/discounts/page.tsx": "5b6afbb32b794a84",
   "app/(dashboard)/dashboard/catalog/dishes/page.tsx": "9f75802f667139c3",
   "app/(dashboard)/dashboard/catalog/meal-rules/page.tsx": "f51f3b5cefdfe71e",

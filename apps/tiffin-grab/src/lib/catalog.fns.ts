@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { discountsPageData, mealRulesPageData, swapRulesPageData, tiffinsPerWeekPageData } from "@/lib/catalog/catalog-rules.page-data";
 import { catalogResourcePageData, trialSettingsPageData } from "@/lib/catalog/catalog.page-data";
-import { deliveryChargesPageData } from "@/lib/services/delivery.page-data";
+import { deliveryChargesPageData, deliveryTypesPageData, deliveryZonesPageData } from "@/lib/services/delivery.page-data";
 import { guard } from "./guarded";
 
 // The URL's query, as plain strings (see src/search.ts).
@@ -38,13 +38,12 @@ export const loadMealSizes = createServerFn({ method: "GET" })
     return { sizes: sizes!, trial };
   });
 
-// Zones and delivery types are not ported: their admin screens wait for the foundry change.
 export const loadDeliverySettings = createServerFn({ method: "GET" })
   .validator((raw: unknown) => query.parse(raw))
   .handler(async ({ data }) => {
     await guard({ catalog: ["read"] });
-    const [frequencies, durations, tiffins, charges] = await Promise.all([catalogResourcePageData("delivery-frequencies", data), catalogResourcePageData("duration-packages", data), tiffinsPerWeekPageData(), deliveryChargesPageData()]);
-    return { frequencies: frequencies!, durations: durations!, tiffins, charges };
+    const [frequencies, durations, zones, types, tiffins, charges] = await Promise.all([catalogResourcePageData("delivery-frequencies", data), catalogResourcePageData("duration-packages", data), deliveryZonesPageData(), deliveryTypesPageData(), tiffinsPerWeekPageData(), deliveryChargesPageData()]);
+    return { frequencies: frequencies!, durations: durations!, zones, types, tiffins, charges };
   });
 
 export const loadCatalogDiscounts = createServerFn({ method: "GET" }).handler(async () => {

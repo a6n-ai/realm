@@ -23,7 +23,11 @@ vi.mock("@/lib/catalog/catalog-rules.page-data", () => ({
   swapRulesPageData: async () => ({}),
   mealRulesPageData: async () => ({}),
 }));
-vi.mock("@/lib/services/delivery.page-data", () => ({ deliveryChargesPageData: async () => ({}) }));
+vi.mock("@/lib/services/delivery.page-data", () => ({
+  deliveryChargesPageData: async () => ({}),
+  deliveryZonesPageData: async () => ({ zones: [] }),
+  deliveryTypesPageData: async () => ({ types: [] }),
+}));
 
 const fns = await import("../lib/catalog.fns");
 const run = (fn: unknown, data: unknown) => (fn as (args: { data: unknown }) => Promise<unknown>)({ data });
@@ -52,6 +56,10 @@ describe("catalog loaders", () => {
   it("loads the three dish tabs with the same search", async () => {
     await run(fns.loadDishes, { q: "dal" });
     expect(catalogResourcePageData.mock.calls).toEqual([["dishes", { q: "dal" }], ["addons", { q: "dal" }], ["dish-categories", { q: "dal" }]]);
+  });
+
+  it("answers the zones and delivery types tabs", async () => {
+    await expect(run(fns.loadDeliverySettings, {})).resolves.toMatchObject({ zones: { zones: [] }, types: { types: [] } });
   });
 
   it("sends the old add-ons link to Dishes", async () => {

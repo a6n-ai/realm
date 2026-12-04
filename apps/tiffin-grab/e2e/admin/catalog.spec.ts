@@ -75,6 +75,19 @@ test("delivery settings: a search under slow data keeps the tabs, and charges sh
   await expect(page.getByRole("tabpanel").filter({ visible: true }).first()).not.toBeEmpty();
 });
 
+test("delivery settings: the zones and delivery types editors open and close, nothing saved", async ({ page }) => {
+  await page.goto("/dashboard/catalog/delivery-frequencies");
+  await expect(heading(page, "Delivery settings")).toBeVisible({ timeout: 30_000 });
+  await settle(page);
+  for (const [tab, add] of [["Zones", "Add zone"], ["Delivery types", "Add type"]] as const) {
+    await page.getByRole("tab", { name: tab, exact: true }).click();
+    await page.getByRole("button", { name: add }).filter({ visible: true }).click();
+    await expect(page.getByRole("dialog")).toBeVisible({ timeout: 30_000 });
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+  }
+});
+
 test("catalog discounts show the cap, the table and waivers", async ({ page }) => {
   await page.goto("/dashboard/catalog/discounts");
   await expect(heading(page, "Discounts")).toBeVisible({ timeout: 30_000 });
