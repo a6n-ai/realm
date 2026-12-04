@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import postgres from "postgres";
 import { assertDisposableDb } from "../../db/disposable-db";
 import { test, expect } from "../fixtures";
+import { slowPageData, stayedVisible } from "../helpers/slow-actions";
 
 // Campaigns and contact lists, on both apps. Rows are inserted and removed here, every outbox row already "sent".
 // Nothing is scheduled or sent: the one write through the UI is a new draft, which is removed.
@@ -102,7 +103,9 @@ test("a sent campaign: its results, and its logs tab stays open while filtered",
   const logs = page.locator('button[role="tab"]', { hasText: /^Logs$/ });
   await logs.click();
   await expect(page.getByText(recipient).filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
+  await slowPageData(page);
   await page.getByPlaceholder("Search notifications…").or(page.getByPlaceholder("Search notifications...")).fill("nosuchrecipient");
+  expect(await stayedVisible(page, logs)).toBe(true);
   await expect(page).toHaveURL(/q=nosuchrecipient/, { timeout: 30_000 });
   await expect(page.getByText(recipient)).toHaveCount(0, { timeout: 30_000 });
   await expect(logs).toHaveAttribute("aria-selected", "true");

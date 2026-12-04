@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import postgres from "postgres";
 import { assertDisposableDb } from "../../db/disposable-db";
 import { test, expect } from "../fixtures";
+import { slowPageData, stayedVisible } from "../helpers/slow-actions";
 
 // Templates, logs and the unsubscribed list, on both apps. Rows are inserted and removed here, the outbox row already
 // "sent". Nothing is sent: the one write through the UI is clearing the inserted bounce block.
@@ -73,6 +74,22 @@ test("logs: the send shows, activity has its own tab, an old suppressed link kee
   await expect(page.getByText("Customer activity", { exact: true })).toBeVisible({ timeout: 30_000 });
   await page.goto(`/dashboard/notifications/logs/suppressed?q=${stamp}`);
   await expect(page).toHaveURL(new RegExp(`/dashboard/notifications/unsubscribed\\?q=${stamp}`), { timeout: 30_000 });
+});
+
+test("a slow search keeps the page painted and the typing in the box", async ({ page }) => {
+  await page.goto("/dashboard/notifications/logs");
+  const box = page.getByPlaceholder(/^Search notifications/);
+  await expect(box.filter({ visible: true })).toBeVisible({ timeout: 30_000 });
+  await settle(page);
+  await slowPageData(page);
+  await box.first().pressSequentially(stamp);
+  expect(await stayedVisible(page, box.first())).toBe(true);
+  await expect(box.first()).toBeFocused();
+  await expect(page.getByText(recipient).filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
+  // Another tab is another page: on TanStack its skeleton still replaces this one while the data is slow.
+  if (test.info().project.name !== "admin-start") return;
+  await page.getByRole("tab", { name: "Activity" }).click();
+  await expect(page.locator("[aria-busy=true]").filter({ visible: true }).first()).toBeVisible({ timeout: 10_000 });
 });
 
 test("unsubscribed: clearing a bounce block removes the row without a reload; nothing new is queued", async ({ page }) => {
