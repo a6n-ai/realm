@@ -1,5 +1,7 @@
 const PEOPLE = "/dashboard/organization/people";
 
+export const personHref = (memberId: string) => `${PEOPLE}/${encodeURIComponent(memberId)}`;
+
 /** The invites filter moved to People as ?invite=, since ?status= filters people there. */
 export const invitesTarget = (search: Record<string, string | undefined>) => (search.status ? `${PEOPLE}?invite=${encodeURIComponent(search.status)}` : PEOPLE);
 

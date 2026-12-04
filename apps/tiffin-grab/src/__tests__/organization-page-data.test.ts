@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const managed = new Set(["org_brand"]);
-vi.mock("@/lib/auth/guards", () => ({ can: async () => false, canIn: async (id: string) => managed.has(id) }));
+const granted = new Set<string>();
+vi.mock("@/lib/auth/org-access", () => ({ getOrgAccess: async () => ({ kind: "platform" }), effectivePermissions: () => ({}) }));
+vi.mock("@/lib/auth/guards", () => ({ can: async (perm: Record<string, string[]>) => granted.has(Object.entries(perm)[0]!.join(":")), canIn: async (id: string) => managed.has(id) }));
 vi.mock("@/lib/auth/session", () => ({ getSession: async () => ({ user: { id: "usr_me" }, session: { activeOrganizationId: "org_brand" } }) }));
 vi.mock("@/lib/auth/visible-orgs", () => ({ resolveSessionVisibleOrgIds: async () => ["org_brand"] }));
 vi.mock("@/lib/auth/role-options", () => ({ getRoleChoicesFor: async () => [{ value: "admin", label: "admin" }] }));
@@ -14,6 +16,8 @@ vi.mock("@/lib/services/organizations.service", () => ({
   listOrganizations,
   getOrganization,
   listFranchiseCities: async () => ["Toronto"],
+  listCustomRoles: async () => [{ id: "orl_1", role: "packer", permission: { order: ["read"] } }],
+  getRoleHolderCounts: async () => ({ packer: 1 }),
   listMembers: async () => [{ memberId: "mem_1", userId: "usr_1", email: "a@test.invalid", role: "owner, admin" }],
 }));
 vi.mock("@/app/(dashboard)/dashboard/organization/members/members-query", () => ({
@@ -29,7 +33,10 @@ vi.mock("@/db/client", () => {
 
 const data = await import("@/lib/services/organization.page-data");
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  granted.clear();
+});
 
 describe("organization data", () => {
   it("counts staff on the overview without sending their contact details", async () => {
@@ -56,5 +63,20 @@ describe("organization data", () => {
   it("sends an old member link to the membership page, or to People", async () => {
     expect(await data.memberPageHref("usr_1")).toBe("/dashboard/organization/people/mem_1");
     expect(await data.memberPageHref("usr_nope")).toBe("/dashboard/organization/people");
+  });
+
+  it("offers role changes only with the matching ac permission, and members only with member:update", async () => {
+    let out = await data.rolesPageData();
+    expect([out.canCreate, out.canUpdate, out.canDelete, out.members]).toEqual([false, false, false, null]);
+    expect(out.roles.find((r) => r.name === "packer")).toMatchObject({ id: "orl_1", members: 1 });
+    for (const [flag, perm] of [["canCreate", "ac:create"], ["canUpdate", "ac:update"], ["canDelete", "ac:delete"]] as const) {
+      granted.clear();
+      granted.add(perm);
+      out = await data.rolesPageData();
+      expect([out.canCreate, out.canUpdate, out.canDelete].filter(Boolean)).toHaveLength(1);
+      expect(out[flag]).toBe(true);
+    }
+    granted.add("member:update");
+    expect(JSON.stringify((await data.rolesPageData()).members)).not.toMatch(/phone/);
   });
 });

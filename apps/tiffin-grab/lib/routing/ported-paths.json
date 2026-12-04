@@ -8,4 +8,7 @@
   "/dashboard/organization/members/*",
   "/dashboard/organization/overview",
   "/dashboard/organization/settings",
-  "/dashboard/organization/settings/*"]
+  "/dashboard/organization/settings/*",
+  "/dashboard/organization/people",
+  "/dashboard/organization/people/*",
+  "/dashboard/organization/roles"]

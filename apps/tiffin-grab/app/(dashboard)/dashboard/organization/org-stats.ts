@@ -45,14 +45,14 @@ export function overviewStats(clients: Client[], members: Pick<MemberRow, "id" |
 
 /** Counts from the resolved role lists (member.role comma list), so a multi-role member counts in each role it holds. */
 export function memberStats(
-  rows: MemberRow[],
+  rows: Pick<MemberRow, "id" | "memberId" | "status" | "passwordSet">[],
   access: Pick<AccessRow, "id" | "roles">[],
   isBuiltIn: (role: string) => boolean,
 ): StatCardItem[] {
   const staff = people(rows);
   const rolesOf = new Map(access.map((a) => [a.id, a.roles]));
-  const holds = (m: MemberRow, role: string) => rolesOf.get(m.memberId)?.includes(role) ?? false;
-  const customs = (m: MemberRow) => (rolesOf.get(m.memberId) ?? []).some((r) => !isBuiltIn(r));
+  const holds = (m: { memberId: string }, role: string) => rolesOf.get(m.memberId)?.includes(role) ?? false;
+  const customs = (m: { memberId: string }) => (rolesOf.get(m.memberId) ?? []).some((r) => !isBuiltIn(r));
   return [
     { label: "Total", value: staff.length, icon: UsersIcon, hint: "people with console access", href: PEOPLE },
     { label: "Owners", value: count(staff, (m) => holds(m, "owner")), icon: CrownIcon, hint: "full access, can grant owner", href: `${PEOPLE}?role=owner` },
