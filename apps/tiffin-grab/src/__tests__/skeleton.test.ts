@@ -29,6 +29,20 @@ describe("TanStack skeleton config", () => {
     expect(start.images).toEqual(next.images);
   });
 
+  // A missing binding only fails on Workers (the code passes through elsewhere), so no other test notices.
+  it("has every binding of the Next Worker, except the ones that wait for the cutover", () => {
+    const names = (config: unknown): string[] =>
+      !config || typeof config !== "object" ? [] : Object.entries(config).flatMap(([k, v]) => (k === "binding" && typeof v === "string" ? [v] : names(v)));
+    const waiting = [
+      // Next only.
+      "NEXT_INC_CACHE_R2_BUCKET", "NEXT_TAG_CACHE_D1", "NEXT_CACHE_DO_QUEUE",
+      // Stay on `tiffin-grab` until the final infra phase.
+      "CAMPAIGN_WAKE", "SITE_REFRESH_WAKE", "OPTIMO_POLLER", "CF_VERSION_METADATA",
+    ];
+    const all = [...names(next), ...next.durable_objects.bindings.map((b: { name: string }) => b.name)];
+    expect(all.filter((b) => !waiting.includes(b) && !names(start).includes(b))).toEqual([]);
+  });
+
   it("keeps the Next deploy and preview on wrangler.jsonc: the Vite build writes .wrangler/deploy/config.json, which would otherwise redirect them to the TanStack Worker", () => {
     const { scripts } = JSON.parse(readFileSync("package.json", "utf8"));
     expect(scripts["cf:preview"]).toContain("--config wrangler.jsonc");
