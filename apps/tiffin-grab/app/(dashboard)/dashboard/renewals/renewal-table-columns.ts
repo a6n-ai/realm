@@ -72,3 +72,8 @@ export const FACT_COLUMN: Record<"priorPlans" | "holds" | "openTickets", PlanTab
   holds: "holds",
   openTickets: "openTickets",
 };
+
+/** The Wallet column needs wallet:read and Total spent finance:read; the rows carry null without them. */
+export function allowedPlanColumns<K extends string>(keys: readonly K[], may: { wallet: boolean; finance: boolean }): K[] {
+  return keys.filter((k) => (may.wallet || k !== "coins") && (may.finance || k !== "spent"));
+}

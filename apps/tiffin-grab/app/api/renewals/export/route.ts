@@ -3,15 +3,16 @@ import { appTodayIso } from "@/lib/dates/today";
 import { dayRange } from "@foundry/commons/util/dates";
 import { handler } from "@foundry/routes";
 import {
+  allowedExportColumns,
   customerRowToExcelRecord,
   exportHeaders,
   parseExportColumns,
   planRowToExcelRecord,
 } from "@/lib/renewals/export-columns";
-import { requirePermission } from "@/lib/auth/guards";
+import { can, requirePermission } from "@/lib/auth/guards";
 import { getSession } from "@/lib/auth/session";
 import { withListDates } from "@/lib/list/default-month";
-import { parseRenewalsFilter, resolveRange } from "@/lib/renewals/filters";
+import { hideUnpaidStatus, parseRenewalsFilter, resolveRange } from "@/lib/renewals/filters";
 import { getAppSettings } from "@/lib/settings";
 import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs";
 import { resolveOwnerParam } from "@/lib/list/presets";
@@ -25,7 +26,9 @@ export const GET = handler(async (request: Request): Promise<Response> => {
 
   const sp = await withListDates(Object.fromEntries(new URL(request.url).searchParams));
   const f = parseRenewalsFilter(sp);
-  const columns = parseExportColumns(sp.columns ?? null, f.tab);
+  const [wallet, finance] = await Promise.all([can({ wallet: ["read"] }), can({ finance: ["read"] })]);
+  const columns = allowedExportColumns(parseExportColumns(sp.columns ?? null, f.tab), { wallet, finance });
+  const status = !finance && (f.status === "unpaid" || f.status === "booked_unpaid") ? null : f.status;
 
   const session = await getSession();
   const [visible, { timezone }] = await Promise.all([resolveSessionVisibleOrgIds(session), getAppSettings()]);
@@ -40,7 +43,7 @@ export const GET = handler(async (request: Request): Promise<Response> => {
       ? (await listRenewedCustomersForExport(visible, { renewedWithin: f.renewed, q: f.q, from: f.from, to: f.to })).map((r) =>
           customerRowToExcelRecord(r, timezone, columns),
         )
-      : (await listRenewalsForExport(visible, { ...f, owner }, today, range, { dayStart: day.start, dayEnd: day.end })).map((r) =>
+      : hideUnpaidStatus(await listRenewalsForExport(visible, { ...f, owner, status }, today, range, { dayStart: day.start, dayEnd: day.end }), finance).map((r) =>
           planRowToExcelRecord(r, today, timezone, columns),
         );
 
