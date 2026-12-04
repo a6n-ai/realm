@@ -12,7 +12,7 @@ export const Route = createFileRoute("/dashboard/notifications/campaigns/")({
   validateSearch: (search: Record<string, unknown>): Record<string, string> => search as Record<string, string>,
   loaderDeps: ({ search }) => ({ query: search }),
   // The quota is not awaited: SES must not hold up the list.
-  loader: async ({ deps }) => ({ quota: loadSesQuota(), ...(await loadCampaigns({ data: deps.query })) }),
+  loader: async ({ deps }) => ({ quota: loadSesQuota().catch(() => null), ...(await loadCampaigns({ data: deps.query })) }),
   pendingComponent: Loading,
   component: function CampaignsPage() {
     const { quota, table, buttons } = Route.useLoaderData();
