@@ -86,6 +86,7 @@ import { Route as DashboardSettingsEmailTrackingRouteRouteImport } from './route
 import { Route as DashboardSettingsGeneralRouteImport } from './routes/dashboard/settings/general'
 import { Route as DashboardSettingsGoogleRouteImport } from './routes/dashboard/settings/google'
 import { Route as DashboardSettingsGoogleAnalyticsRouteImport } from './routes/dashboard/settings/google-analytics'
+import { Route as DashboardSettingsGoogleMerchantRouteImport } from './routes/dashboard/settings/google-merchant'
 import { Route as DashboardSettingsGoogleReviewsRouteImport } from './routes/dashboard/settings/google-reviews'
 import { Route as DashboardSettingsIntegrationsRouteRouteImport } from './routes/dashboard/settings/integrations/route'
 import { Route as DashboardSettingsLeadSourcesRouteImport } from './routes/dashboard/settings/lead-sources'
@@ -567,6 +568,12 @@ const DashboardSettingsGoogleAnalyticsRoute =
     path: '/google-analytics',
     getParentRoute: () => DashboardSettingsRouteRoute,
   } as any)
+const DashboardSettingsGoogleMerchantRoute =
+  DashboardSettingsGoogleMerchantRouteImport.update({
+    id: '/google-merchant',
+    path: '/google-merchant',
+    getParentRoute: () => DashboardSettingsRouteRoute,
+  } as any)
 const DashboardSettingsGoogleReviewsRoute =
   DashboardSettingsGoogleReviewsRouteImport.update({
     id: '/google-reviews',
@@ -963,6 +970,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/settings/general': typeof DashboardSettingsGeneralRoute
   '/dashboard/settings/google': typeof DashboardSettingsGoogleRoute
   '/dashboard/settings/google-analytics': typeof DashboardSettingsGoogleAnalyticsRoute
+  '/dashboard/settings/google-merchant': typeof DashboardSettingsGoogleMerchantRoute
   '/dashboard/settings/google-reviews': typeof DashboardSettingsGoogleReviewsRoute
   '/dashboard/settings/lead-sources': typeof DashboardSettingsLeadSourcesRoute
   '/dashboard/settings/meal-types': typeof DashboardSettingsMealTypesRoute
@@ -1084,6 +1092,7 @@ export interface FileRoutesByTo {
   '/dashboard/settings/general': typeof DashboardSettingsGeneralRoute
   '/dashboard/settings/google': typeof DashboardSettingsGoogleRoute
   '/dashboard/settings/google-analytics': typeof DashboardSettingsGoogleAnalyticsRoute
+  '/dashboard/settings/google-merchant': typeof DashboardSettingsGoogleMerchantRoute
   '/dashboard/settings/google-reviews': typeof DashboardSettingsGoogleReviewsRoute
   '/dashboard/settings/lead-sources': typeof DashboardSettingsLeadSourcesRoute
   '/dashboard/settings/meal-types': typeof DashboardSettingsMealTypesRoute
@@ -1220,6 +1229,7 @@ export interface FileRoutesById {
   '/dashboard/settings/general': typeof DashboardSettingsGeneralRoute
   '/dashboard/settings/google': typeof DashboardSettingsGoogleRoute
   '/dashboard/settings/google-analytics': typeof DashboardSettingsGoogleAnalyticsRoute
+  '/dashboard/settings/google-merchant': typeof DashboardSettingsGoogleMerchantRoute
   '/dashboard/settings/google-reviews': typeof DashboardSettingsGoogleReviewsRoute
   '/dashboard/settings/lead-sources': typeof DashboardSettingsLeadSourcesRoute
   '/dashboard/settings/meal-types': typeof DashboardSettingsMealTypesRoute
@@ -1357,6 +1367,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings/general'
     | '/dashboard/settings/google'
     | '/dashboard/settings/google-analytics'
+    | '/dashboard/settings/google-merchant'
     | '/dashboard/settings/google-reviews'
     | '/dashboard/settings/lead-sources'
     | '/dashboard/settings/meal-types'
@@ -1478,6 +1489,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings/general'
     | '/dashboard/settings/google'
     | '/dashboard/settings/google-analytics'
+    | '/dashboard/settings/google-merchant'
     | '/dashboard/settings/google-reviews'
     | '/dashboard/settings/lead-sources'
     | '/dashboard/settings/meal-types'
@@ -1613,6 +1625,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings/general'
     | '/dashboard/settings/google'
     | '/dashboard/settings/google-analytics'
+    | '/dashboard/settings/google-merchant'
     | '/dashboard/settings/google-reviews'
     | '/dashboard/settings/lead-sources'
     | '/dashboard/settings/meal-types'
@@ -2227,6 +2240,13 @@ declare module '@tanstack/react-router' {
       path: '/google-analytics'
       fullPath: '/dashboard/settings/google-analytics'
       preLoaderRoute: typeof DashboardSettingsGoogleAnalyticsRouteImport
+      parentRoute: typeof DashboardSettingsRouteRoute
+    }
+    '/dashboard/settings/google-merchant': {
+      id: '/dashboard/settings/google-merchant'
+      path: '/google-merchant'
+      fullPath: '/dashboard/settings/google-merchant'
+      preLoaderRoute: typeof DashboardSettingsGoogleMerchantRouteImport
       parentRoute: typeof DashboardSettingsRouteRoute
     }
     '/dashboard/settings/google-reviews': {
@@ -2936,6 +2956,7 @@ interface DashboardSettingsRouteRouteChildren {
   DashboardSettingsGeneralRoute: typeof DashboardSettingsGeneralRoute
   DashboardSettingsGoogleRoute: typeof DashboardSettingsGoogleRoute
   DashboardSettingsGoogleAnalyticsRoute: typeof DashboardSettingsGoogleAnalyticsRoute
+  DashboardSettingsGoogleMerchantRoute: typeof DashboardSettingsGoogleMerchantRoute
   DashboardSettingsGoogleReviewsRoute: typeof DashboardSettingsGoogleReviewsRoute
   DashboardSettingsLeadSourcesRoute: typeof DashboardSettingsLeadSourcesRoute
   DashboardSettingsMealTypesRoute: typeof DashboardSettingsMealTypesRoute
@@ -2969,6 +2990,7 @@ const DashboardSettingsRouteRouteChildren: DashboardSettingsRouteRouteChildren =
     DashboardSettingsGoogleRoute: DashboardSettingsGoogleRoute,
     DashboardSettingsGoogleAnalyticsRoute:
       DashboardSettingsGoogleAnalyticsRoute,
+    DashboardSettingsGoogleMerchantRoute: DashboardSettingsGoogleMerchantRoute,
     DashboardSettingsGoogleReviewsRoute: DashboardSettingsGoogleReviewsRoute,
     DashboardSettingsLeadSourcesRoute: DashboardSettingsLeadSourcesRoute,
     DashboardSettingsMealTypesRoute: DashboardSettingsMealTypesRoute,

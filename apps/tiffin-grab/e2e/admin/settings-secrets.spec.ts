@@ -143,6 +143,7 @@ test("no settings page sends a stored secret to the browser", async ({ page, bas
     [S, "Settings"],
     [`${S}/integrations`, "Plugin marketplace"],
     [`${S}/google`, "Google"],
+    [`${S}/google-merchant`, "Google Merchant Center"],
     [`${S}/google-reviews`, "Google Reviews"],
     [`${S}/google-analytics`, "Google Analytics"],
     [`${S}/meta-pixel`, "Meta Pixel"],

@@ -9,7 +9,7 @@ describe("isPortedPath", () => {
   });
 
   it("does not claim a child page just because its parent is ported: that link must load from the Next app", () => {
-    expect(isPortedPath("/dashboard/settings/google-merchant")).toBe(false);
+    expect(isPortedPath("/dashboard/settings/google/not-a-page")).toBe(false);
     expect(isPortedPath("/dashboard/settings/promotions/prm_1/more")).toBe(false);
     expect(isPortedPath("/dashboard/settings/general-extra")).toBe(false);
   });

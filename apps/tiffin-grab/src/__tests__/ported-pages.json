@@ -90,6 +90,7 @@
   "app/(dashboard)/dashboard/settings/email-tracking/tracked/page.tsx": "c0ecd3d954db3118",
   "app/(dashboard)/dashboard/settings/general/page.tsx": "157a80596e99a3d3",
   "app/(dashboard)/dashboard/settings/google-analytics/page.tsx": "1e6be3d8cd2f379e",
+  "app/(dashboard)/dashboard/settings/google-merchant/page.tsx": "943c3b6ca7af0ace",
   "app/(dashboard)/dashboard/settings/google-reviews/page.tsx": "275c75fd5cd94808",
   "app/(dashboard)/dashboard/settings/google/page.tsx": "fa389070bcd73aa1",
   "app/(dashboard)/dashboard/settings/holidays/(index)/page.tsx": "cd4d8b78fe45f080",
