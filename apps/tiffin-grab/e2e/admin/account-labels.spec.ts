@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 import type { Page, Response } from "@playwright/test";
 import postgres from "postgres";
 import { assertDisposableDb } from "../../db/disposable-db";
@@ -49,7 +49,7 @@ test("account contact: a phone saves and is still there after a reload", async (
     await open(page, "/dashboard/account/contact", "Account");
     const phone = page.getByLabel("Phone", { exact: true });
     // Random: the same number as the stored one would leave Save disabled.
-    const last = String(1000 + (randomBytes(2).readUInt16BE() % 9000));
+    const last = String(randomInt(1000, 10_000));
     await phone.fill(`+1647555${last}`);
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page.getByText("Contact details saved.").first()).toBeVisible({ timeout: 30_000 });

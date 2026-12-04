@@ -13,6 +13,9 @@ ${over.jsonLd === "" ? "" : `<script type="application/ld+json">${over.jsonLd ??
 const seo = (html: string, status = 200) => extractSeo(html, new Headers({ "content-type": "text/html", "cache-control": "public, max-age=60" }), status);
 
 describe("extractSeo", () => {
+  it("decodes an entity once, so escaped markup stays text", () => {
+    expect(seo("<title>&amp;lt;b&amp;gt; &amp; co</title>").title).toBe("&lt;b&gt; & co");
+  });
   it("reads the tags that search engines and link previews use", () => {
     expect(seo(page())).toMatchObject({
       status: 200,

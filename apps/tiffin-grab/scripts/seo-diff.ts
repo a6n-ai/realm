@@ -17,8 +17,13 @@ export type Seo = {
 };
 
 const HEADERS = ["cache-control", "x-robots-tag", "content-type", "location"];
-const decode = (s: string) => s.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
-const strip = (s: string) => decode(s.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim());
+// &amp; last, or "&amp;lt;" is decoded twice.
+const decode = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+const stripTags = (s: string): string => {
+  const out = s.replace(/<[^>]*>/g, "");
+  return out === s ? out : stripTags(out);
+};
+const strip = (s: string) => decode(stripTags(s).replace(/\s+/g, " ").trim());
 
 function attr(tag: string, name: string) {
   const m = new RegExp(`\\s${name}\\s*=\\s*("([^"]*)"|'([^']*)')`, "i").exec(tag);

@@ -82,6 +82,6 @@ describe("organization redirects", () => {
     ["members/index", { search: { role: "admin", q: "a b" } }, "/dashboard/organization/people?role=admin&q=a+b"],
     ["members/$id", { params: { id: "usr_1" } }, "/dashboard/organization/people/usr_1-member"],
   ])("%s goes where Next sends it", async (path, args, to) => {
-    await expect(beforeLoad(path as string, args as object)).rejects.toThrow(new RegExp(`^REDIRECT ${(to as string).replace(/[?+]/g, "\\$&")}$`));
+    await expect(beforeLoad(path as string, args as object)).rejects.toThrow(new RegExp(`^REDIRECT ${(to as string).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`));
   });
 });
