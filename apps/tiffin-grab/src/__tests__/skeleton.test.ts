@@ -25,6 +25,10 @@ describe("TanStack skeleton config", () => {
     expect(start.compatibility_flags).toEqual(next.compatibility_flags);
   });
 
+  it("transforms images as the Next Worker does: an upload thumbnail is blurred before it is stored", () => {
+    expect(start.images).toEqual(next.images);
+  });
+
   it("keeps the Next deploy and preview on wrangler.jsonc: the Vite build writes .wrangler/deploy/config.json, which would otherwise redirect them to the TanStack Worker", () => {
     const { scripts } = JSON.parse(readFileSync("package.json", "utf8"));
     expect(scripts["cf:preview"]).toContain("--config wrangler.jsonc");
