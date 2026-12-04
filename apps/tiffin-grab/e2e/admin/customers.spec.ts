@@ -55,8 +55,18 @@ test("customer record: overview and tabs, the old payments link, an unknown id",
     await expect(title).toBeVisible();
   }
 
+  for (const [tab, url, text] of [["Orders & payments", /\/orders$/, "Delivery addresses"], ["Referrals", /\/referrals$/, "Friends referred"], ["Wallet", /\/wallet$/, "Wallet ledger"], ["Activity", /\/activity$/, /Every change on this customer/]] as const) {
+    await page.getByRole("tab", { name: tab, exact: true }).click();
+    await expect(page).toHaveURL(url, { timeout: 30_000 });
+    await expect(page.getByText(text).filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
+    await expect(title).toBeVisible();
+  }
+
   await page.goto(`${base}/payments?status=active`);
   await expect(page).toHaveURL(/\/orders\?status=active$/, { timeout: 30_000 });
+  await expect(page.getByText("Active orders", { exact: true }).filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
+  const exportLink = page.getByRole("button", { name: "Export" }).or(page.getByRole("link", { name: "Export" })).filter({ visible: true }).first();
+  await expect(exportLink).toHaveAttribute("href", /payments\/export\?status=active$/);
 
   await page.goto("/dashboard/customers/usr_nope");
   await expect(page.getByText(/tiffin went to the wrong|page you asked for is not here|^not found$/i).first()).toBeVisible({ timeout: 30_000 });

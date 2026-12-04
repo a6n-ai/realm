@@ -22,7 +22,7 @@ describe("isPortedPath", () => {
 
   it("takes an id in the middle of an entry for one segment only", () => {
     expect(isPortedPath("/dashboard/customers/usr_1/addresses")).toBe(true);
-    expect(isPortedPath("/dashboard/customers/usr_1/orders")).toBe(false);
+    expect(isPortedPath("/dashboard/customers/usr_1/nosuch")).toBe(false);
     expect(isPortedPath("/dashboard/customers//addresses")).toBe(false);
     expect(isPortedPath("/dashboard/customers/usr_1/more/addresses")).toBe(false);
   });
