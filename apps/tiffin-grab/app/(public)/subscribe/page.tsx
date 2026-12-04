@@ -1,5 +1,7 @@
 import { BRAND_NAME } from "@/lib/brand";
 import type { Viewport } from "next";
+import Link from "next/link";
+import { Button } from "@foundry/ui/button";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { MODE_COOKIE, parseMode } from "@/lib/mode/cookie";
@@ -67,11 +69,20 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
   const mode = parseMode(params.mode) ?? parseMode(jar.get(MODE_COOKIE)?.value);
   const [coupons, inputs, reviews] = await Promise.all([couponsService.listAvailable(), resolveRequestOrg().then(loadBuilderInputs), summaryOrNull(siteForPlanType(mode))]);
   const { catalog, client, today, holidayDates, popular, trial } = inputs;
-  // A mode with nothing to sell (Health before its plans have priced sizes) must say so, not quietly
-  // fall back to every plan: the wizard's filter shows the whole catalog when the mode matches none.
+  // A mode with nothing to sell (Health before its plans have priced sizes) must say so: the wizard
+  // only checks that the mode has a plan, not that the plan has a priced size.
   if (mode) {
     const modePlans = new Set(client.plans.filter((p) => p.planType === mode).map((p) => p.key));
-    if (!client.mealSizes.some((m) => modePlans.has(m.planKey))) return <ModeNotOpen menuHref={`${healthOrigin()}/menu`} />;
+    if (!client.mealSizes.some((m) => modePlans.has(m.planKey))) {
+      return (
+        <main id="main">
+          <ModeNotOpen title="Health plans open soon" text="We are finishing the Health menu and prices. Browse the dishes now, or start an Indian tiffin plan today.">
+            <Button render={<Link href={`${healthOrigin()}/menu`} />}>See the Health menu</Button>
+            <Button variant="outline" render={<Link href="/subscribe?mode=tiffin" />}>Indian tiffins</Button>
+          </ModeNotOpen>
+        </main>
+      );
+    }
   }
   const trust = { rating: reviews?.rating ?? 0, reviews: reviews?.total ?? 0, freeDelivery: deliveryIsFree(catalog) };
   const quoted = selectionsFromQuote(client, params);

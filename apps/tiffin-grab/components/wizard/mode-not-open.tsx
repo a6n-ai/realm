@@ -1,18 +1,14 @@
-import Link from "next/link";
-import { Button } from "@foundry/ui/button";
+import type { ReactNode } from "react";
 
-/** /subscribe?mode=healthy while no Health plan has a size to sell: say so instead of offering Indian tiffins. */
-export function ModeNotOpen({ menuHref }: { menuHref: string }) {
+/** A template with nothing to sell: say so instead of offering the other template's plans. */
+export function ModeNotOpen({ title, text, children }: { title: string; text?: string; children: ReactNode }) {
   return (
-    <main id="main" className="customer-app mx-auto flex min-h-[70dvh] w-full max-w-md flex-col items-center justify-center gap-4 px-4 text-center">
+    <div className="customer-app mx-auto flex min-h-[70dvh] w-full max-w-md flex-col items-center justify-center gap-4 px-4 text-center">
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold">Health plans open soon</h1>
-        <p className="text-sm text-muted-foreground">We are finishing the Health menu and prices. Browse the dishes now, or start an Indian tiffin plan today.</p>
+        <h1 className="text-2xl font-semibold">{title}</h1>
+        {text ? <p className="text-sm text-muted-foreground">{text}</p> : null}
       </div>
-      <div className="flex flex-wrap justify-center gap-2">
-        <Button render={<Link href={menuHref} />}>See the Health menu</Button>
-        <Button variant="outline" render={<Link href="/subscribe?mode=tiffin" />}>Indian tiffins</Button>
-      </div>
-    </main>
+      <div className="flex flex-wrap justify-center gap-2">{children}</div>
+    </div>
   );
 }
