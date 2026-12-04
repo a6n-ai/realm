@@ -15,6 +15,7 @@ import { Route as DashboardAccountRouteRouteImport } from './routes/dashboard/ac
 import { Route as DashboardCustomerGroupsRouteRouteImport } from './routes/dashboard/customer-groups/route'
 import { Route as DashboardDiscountsRouteRouteImport } from './routes/dashboard/discounts/route'
 import { Route as DashboardNotificationsRouteRouteImport } from './routes/dashboard/notifications/route'
+import { Route as DashboardOrganizationRouteRouteImport } from './routes/dashboard/organization/route'
 import { Route as DashboardPaymentsRouteRouteImport } from './routes/dashboard/payments/route'
 import { Route as DashboardSettingsRouteRouteImport } from './routes/dashboard/settings/route'
 import { Route as DashboardWalletRouteRouteImport } from './routes/dashboard/wallet/route'
@@ -45,6 +46,10 @@ import { Route as DashboardNotificationsIndexRouteImport } from './routes/dashbo
 import { Route as DashboardNotificationsAnalyticsRouteImport } from './routes/dashboard/notifications/analytics'
 import { Route as DashboardNotificationsLogsRouteRouteImport } from './routes/dashboard/notifications/logs/route'
 import { Route as DashboardNotificationsUnsubscribedRouteImport } from './routes/dashboard/notifications/unsubscribed'
+import { Route as DashboardOrganizationIndexRouteImport } from './routes/dashboard/organization/index'
+import { Route as DashboardOrganizationAccessRouteImport } from './routes/dashboard/organization/access'
+import { Route as DashboardOrganizationInvitesRouteImport } from './routes/dashboard/organization/invites'
+import { Route as DashboardOrganizationOverviewRouteImport } from './routes/dashboard/organization/overview'
 import { Route as DashboardPaymentsIndexRouteImport } from './routes/dashboard/payments/index'
 import { Route as DashboardPaymentsAllRouteImport } from './routes/dashboard/payments/all'
 import { Route as DashboardPaymentsLedgerRouteImport } from './routes/dashboard/payments/ledger'
@@ -87,6 +92,10 @@ import { Route as DashboardNotificationsLogsActivityRouteImport } from './routes
 import { Route as DashboardNotificationsLogsSuppressedRouteImport } from './routes/dashboard/notifications/logs/suppressed'
 import { Route as DashboardNotificationsTemplatesIndexRouteImport } from './routes/dashboard/notifications/templates/index'
 import { Route as DashboardNotificationsTemplatesEventRouteImport } from './routes/dashboard/notifications/templates/$event'
+import { Route as DashboardOrganizationMembersIndexRouteImport } from './routes/dashboard/organization/members/index'
+import { Route as DashboardOrganizationMembersIdRouteImport } from './routes/dashboard/organization/members/$id'
+import { Route as DashboardOrganizationSettingsIndexRouteImport } from './routes/dashboard/organization/settings/index'
+import { Route as DashboardOrganizationSettingsIdRouteImport } from './routes/dashboard/organization/settings/$id'
 import { Route as DashboardRenewalsCustomersIdRouteImport } from './routes/dashboard/renewals/customers/$id'
 import { Route as DashboardSettingsEmailTrackingIndexRouteImport } from './routes/dashboard/settings/email-tracking/index'
 import { Route as DashboardSettingsEmailTrackingAdvancedRouteImport } from './routes/dashboard/settings/email-tracking/advanced'
@@ -140,6 +149,12 @@ const DashboardNotificationsRouteRoute =
   DashboardNotificationsRouteRouteImport.update({
     id: '/notifications',
     path: '/notifications',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
+const DashboardOrganizationRouteRoute =
+  DashboardOrganizationRouteRouteImport.update({
+    id: '/organization',
+    path: '/organization',
     getParentRoute: () => DashboardRouteRoute,
   } as any)
 const DashboardPaymentsRouteRoute = DashboardPaymentsRouteRouteImport.update({
@@ -304,6 +319,30 @@ const DashboardNotificationsUnsubscribedRoute =
     id: '/unsubscribed',
     path: '/unsubscribed',
     getParentRoute: () => DashboardNotificationsRouteRoute,
+  } as any)
+const DashboardOrganizationIndexRoute =
+  DashboardOrganizationIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => DashboardOrganizationRouteRoute,
+  } as any)
+const DashboardOrganizationAccessRoute =
+  DashboardOrganizationAccessRouteImport.update({
+    id: '/access',
+    path: '/access',
+    getParentRoute: () => DashboardOrganizationRouteRoute,
+  } as any)
+const DashboardOrganizationInvitesRoute =
+  DashboardOrganizationInvitesRouteImport.update({
+    id: '/invites',
+    path: '/invites',
+    getParentRoute: () => DashboardOrganizationRouteRoute,
+  } as any)
+const DashboardOrganizationOverviewRoute =
+  DashboardOrganizationOverviewRouteImport.update({
+    id: '/overview',
+    path: '/overview',
+    getParentRoute: () => DashboardOrganizationRouteRoute,
   } as any)
 const DashboardPaymentsIndexRoute = DashboardPaymentsIndexRouteImport.update({
   id: '/',
@@ -541,6 +580,30 @@ const DashboardNotificationsTemplatesEventRoute =
     path: '/templates/$event',
     getParentRoute: () => DashboardNotificationsRouteRoute,
   } as any)
+const DashboardOrganizationMembersIndexRoute =
+  DashboardOrganizationMembersIndexRouteImport.update({
+    id: '/members/',
+    path: '/members/',
+    getParentRoute: () => DashboardOrganizationRouteRoute,
+  } as any)
+const DashboardOrganizationMembersIdRoute =
+  DashboardOrganizationMembersIdRouteImport.update({
+    id: '/members/$id',
+    path: '/members/$id',
+    getParentRoute: () => DashboardOrganizationRouteRoute,
+  } as any)
+const DashboardOrganizationSettingsIndexRoute =
+  DashboardOrganizationSettingsIndexRouteImport.update({
+    id: '/settings/',
+    path: '/settings/',
+    getParentRoute: () => DashboardOrganizationRouteRoute,
+  } as any)
+const DashboardOrganizationSettingsIdRoute =
+  DashboardOrganizationSettingsIdRouteImport.update({
+    id: '/settings/$id',
+    path: '/settings/$id',
+    getParentRoute: () => DashboardOrganizationRouteRoute,
+  } as any)
 const DashboardRenewalsCustomersIdRoute =
   DashboardRenewalsCustomersIdRouteImport.update({
     id: '/renewals/customers/$id',
@@ -681,6 +744,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/customer-groups': typeof DashboardCustomerGroupsRouteRouteWithChildren
   '/dashboard/discounts': typeof DashboardDiscountsRouteRouteWithChildren
   '/dashboard/notifications': typeof DashboardNotificationsRouteRouteWithChildren
+  '/dashboard/organization': typeof DashboardOrganizationRouteRouteWithChildren
   '/dashboard/payments': typeof DashboardPaymentsRouteRouteWithChildren
   '/dashboard/settings': typeof DashboardSettingsRouteRouteWithChildren
   '/dashboard/wallet': typeof DashboardWalletRouteRouteWithChildren
@@ -707,6 +771,9 @@ export interface FileRoutesByFullPath {
   '/dashboard/menus/$week': typeof DashboardMenusWeekRoute
   '/dashboard/notifications/analytics': typeof DashboardNotificationsAnalyticsRoute
   '/dashboard/notifications/unsubscribed': typeof DashboardNotificationsUnsubscribedRoute
+  '/dashboard/organization/access': typeof DashboardOrganizationAccessRoute
+  '/dashboard/organization/invites': typeof DashboardOrganizationInvitesRoute
+  '/dashboard/organization/overview': typeof DashboardOrganizationOverviewRoute
   '/dashboard/payments/all': typeof DashboardPaymentsAllRoute
   '/dashboard/payments/ledger': typeof DashboardPaymentsLedgerRoute
   '/dashboard/payments/logs': typeof DashboardPaymentsLogsRoute
@@ -737,6 +804,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/labels/': typeof DashboardLabelsIndexRoute
   '/dashboard/menus/': typeof DashboardMenusIndexRoute
   '/dashboard/notifications/': typeof DashboardNotificationsIndexRoute
+  '/dashboard/organization/': typeof DashboardOrganizationIndexRoute
   '/dashboard/payments/': typeof DashboardPaymentsIndexRoute
   '/dashboard/renewals/': typeof DashboardRenewalsIndexRoute
   '/dashboard/settings/': typeof DashboardSettingsIndexRoute
@@ -749,6 +817,8 @@ export interface FileRoutesByFullPath {
   '/dashboard/notifications/logs/activity': typeof DashboardNotificationsLogsActivityRoute
   '/dashboard/notifications/logs/suppressed': typeof DashboardNotificationsLogsSuppressedRoute
   '/dashboard/notifications/templates/$event': typeof DashboardNotificationsTemplatesEventRoute
+  '/dashboard/organization/members/$id': typeof DashboardOrganizationMembersIdRoute
+  '/dashboard/organization/settings/$id': typeof DashboardOrganizationSettingsIdRoute
   '/dashboard/renewals/customers/$id': typeof DashboardRenewalsCustomersIdRoute
   '/dashboard/settings/email-tracking/advanced': typeof DashboardSettingsEmailTrackingAdvancedRoute
   '/dashboard/settings/email-tracking/tracked': typeof DashboardSettingsEmailTrackingTrackedRoute
@@ -767,6 +837,8 @@ export interface FileRoutesByFullPath {
   '/dashboard/notifications/contact-lists/': typeof DashboardNotificationsContactListsIndexRoute
   '/dashboard/notifications/logs/': typeof DashboardNotificationsLogsIndexRoute
   '/dashboard/notifications/templates/': typeof DashboardNotificationsTemplatesIndexRoute
+  '/dashboard/organization/members/': typeof DashboardOrganizationMembersIndexRoute
+  '/dashboard/organization/settings/': typeof DashboardOrganizationSettingsIndexRoute
   '/dashboard/settings/email-tracking/': typeof DashboardSettingsEmailTrackingIndexRoute
   '/dashboard/settings/holidays/': typeof DashboardSettingsHolidaysIndexRoute
   '/dashboard/settings/integrations/': typeof DashboardSettingsIntegrationsIndexRoute
@@ -797,6 +869,9 @@ export interface FileRoutesByTo {
   '/dashboard/menus/$week': typeof DashboardMenusWeekRoute
   '/dashboard/notifications/analytics': typeof DashboardNotificationsAnalyticsRoute
   '/dashboard/notifications/unsubscribed': typeof DashboardNotificationsUnsubscribedRoute
+  '/dashboard/organization/access': typeof DashboardOrganizationAccessRoute
+  '/dashboard/organization/invites': typeof DashboardOrganizationInvitesRoute
+  '/dashboard/organization/overview': typeof DashboardOrganizationOverviewRoute
   '/dashboard/payments/all': typeof DashboardPaymentsAllRoute
   '/dashboard/payments/ledger': typeof DashboardPaymentsLedgerRoute
   '/dashboard/payments/logs': typeof DashboardPaymentsLogsRoute
@@ -827,6 +902,7 @@ export interface FileRoutesByTo {
   '/dashboard/labels': typeof DashboardLabelsIndexRoute
   '/dashboard/menus': typeof DashboardMenusIndexRoute
   '/dashboard/notifications': typeof DashboardNotificationsIndexRoute
+  '/dashboard/organization': typeof DashboardOrganizationIndexRoute
   '/dashboard/payments': typeof DashboardPaymentsIndexRoute
   '/dashboard/renewals': typeof DashboardRenewalsIndexRoute
   '/dashboard/settings': typeof DashboardSettingsIndexRoute
@@ -839,6 +915,8 @@ export interface FileRoutesByTo {
   '/dashboard/notifications/logs/activity': typeof DashboardNotificationsLogsActivityRoute
   '/dashboard/notifications/logs/suppressed': typeof DashboardNotificationsLogsSuppressedRoute
   '/dashboard/notifications/templates/$event': typeof DashboardNotificationsTemplatesEventRoute
+  '/dashboard/organization/members/$id': typeof DashboardOrganizationMembersIdRoute
+  '/dashboard/organization/settings/$id': typeof DashboardOrganizationSettingsIdRoute
   '/dashboard/renewals/customers/$id': typeof DashboardRenewalsCustomersIdRoute
   '/dashboard/settings/email-tracking/advanced': typeof DashboardSettingsEmailTrackingAdvancedRoute
   '/dashboard/settings/email-tracking/tracked': typeof DashboardSettingsEmailTrackingTrackedRoute
@@ -857,6 +935,8 @@ export interface FileRoutesByTo {
   '/dashboard/notifications/contact-lists': typeof DashboardNotificationsContactListsIndexRoute
   '/dashboard/notifications/logs': typeof DashboardNotificationsLogsIndexRoute
   '/dashboard/notifications/templates': typeof DashboardNotificationsTemplatesIndexRoute
+  '/dashboard/organization/members': typeof DashboardOrganizationMembersIndexRoute
+  '/dashboard/organization/settings': typeof DashboardOrganizationSettingsIndexRoute
   '/dashboard/settings/email-tracking': typeof DashboardSettingsEmailTrackingIndexRoute
   '/dashboard/settings/holidays': typeof DashboardSettingsHolidaysIndexRoute
   '/dashboard/settings/integrations': typeof DashboardSettingsIntegrationsIndexRoute
@@ -874,6 +954,7 @@ export interface FileRoutesById {
   '/dashboard/customer-groups': typeof DashboardCustomerGroupsRouteRouteWithChildren
   '/dashboard/discounts': typeof DashboardDiscountsRouteRouteWithChildren
   '/dashboard/notifications': typeof DashboardNotificationsRouteRouteWithChildren
+  '/dashboard/organization': typeof DashboardOrganizationRouteRouteWithChildren
   '/dashboard/payments': typeof DashboardPaymentsRouteRouteWithChildren
   '/dashboard/settings': typeof DashboardSettingsRouteRouteWithChildren
   '/dashboard/wallet': typeof DashboardWalletRouteRouteWithChildren
@@ -900,6 +981,9 @@ export interface FileRoutesById {
   '/dashboard/menus/$week': typeof DashboardMenusWeekRoute
   '/dashboard/notifications/analytics': typeof DashboardNotificationsAnalyticsRoute
   '/dashboard/notifications/unsubscribed': typeof DashboardNotificationsUnsubscribedRoute
+  '/dashboard/organization/access': typeof DashboardOrganizationAccessRoute
+  '/dashboard/organization/invites': typeof DashboardOrganizationInvitesRoute
+  '/dashboard/organization/overview': typeof DashboardOrganizationOverviewRoute
   '/dashboard/payments/all': typeof DashboardPaymentsAllRoute
   '/dashboard/payments/ledger': typeof DashboardPaymentsLedgerRoute
   '/dashboard/payments/logs': typeof DashboardPaymentsLogsRoute
@@ -930,6 +1014,7 @@ export interface FileRoutesById {
   '/dashboard/labels/': typeof DashboardLabelsIndexRoute
   '/dashboard/menus/': typeof DashboardMenusIndexRoute
   '/dashboard/notifications/': typeof DashboardNotificationsIndexRoute
+  '/dashboard/organization/': typeof DashboardOrganizationIndexRoute
   '/dashboard/payments/': typeof DashboardPaymentsIndexRoute
   '/dashboard/renewals/': typeof DashboardRenewalsIndexRoute
   '/dashboard/settings/': typeof DashboardSettingsIndexRoute
@@ -942,6 +1027,8 @@ export interface FileRoutesById {
   '/dashboard/notifications/logs/activity': typeof DashboardNotificationsLogsActivityRoute
   '/dashboard/notifications/logs/suppressed': typeof DashboardNotificationsLogsSuppressedRoute
   '/dashboard/notifications/templates/$event': typeof DashboardNotificationsTemplatesEventRoute
+  '/dashboard/organization/members/$id': typeof DashboardOrganizationMembersIdRoute
+  '/dashboard/organization/settings/$id': typeof DashboardOrganizationSettingsIdRoute
   '/dashboard/renewals/customers/$id': typeof DashboardRenewalsCustomersIdRoute
   '/dashboard/settings/email-tracking/advanced': typeof DashboardSettingsEmailTrackingAdvancedRoute
   '/dashboard/settings/email-tracking/tracked': typeof DashboardSettingsEmailTrackingTrackedRoute
@@ -960,6 +1047,8 @@ export interface FileRoutesById {
   '/dashboard/notifications/contact-lists/': typeof DashboardNotificationsContactListsIndexRoute
   '/dashboard/notifications/logs/': typeof DashboardNotificationsLogsIndexRoute
   '/dashboard/notifications/templates/': typeof DashboardNotificationsTemplatesIndexRoute
+  '/dashboard/organization/members/': typeof DashboardOrganizationMembersIndexRoute
+  '/dashboard/organization/settings/': typeof DashboardOrganizationSettingsIndexRoute
   '/dashboard/settings/email-tracking/': typeof DashboardSettingsEmailTrackingIndexRoute
   '/dashboard/settings/holidays/': typeof DashboardSettingsHolidaysIndexRoute
   '/dashboard/settings/integrations/': typeof DashboardSettingsIntegrationsIndexRoute
@@ -978,6 +1067,7 @@ export interface FileRouteTypes {
     | '/dashboard/customer-groups'
     | '/dashboard/discounts'
     | '/dashboard/notifications'
+    | '/dashboard/organization'
     | '/dashboard/payments'
     | '/dashboard/settings'
     | '/dashboard/wallet'
@@ -1004,6 +1094,9 @@ export interface FileRouteTypes {
     | '/dashboard/menus/$week'
     | '/dashboard/notifications/analytics'
     | '/dashboard/notifications/unsubscribed'
+    | '/dashboard/organization/access'
+    | '/dashboard/organization/invites'
+    | '/dashboard/organization/overview'
     | '/dashboard/payments/all'
     | '/dashboard/payments/ledger'
     | '/dashboard/payments/logs'
@@ -1034,6 +1127,7 @@ export interface FileRouteTypes {
     | '/dashboard/labels/'
     | '/dashboard/menus/'
     | '/dashboard/notifications/'
+    | '/dashboard/organization/'
     | '/dashboard/payments/'
     | '/dashboard/renewals/'
     | '/dashboard/settings/'
@@ -1046,6 +1140,8 @@ export interface FileRouteTypes {
     | '/dashboard/notifications/logs/activity'
     | '/dashboard/notifications/logs/suppressed'
     | '/dashboard/notifications/templates/$event'
+    | '/dashboard/organization/members/$id'
+    | '/dashboard/organization/settings/$id'
     | '/dashboard/renewals/customers/$id'
     | '/dashboard/settings/email-tracking/advanced'
     | '/dashboard/settings/email-tracking/tracked'
@@ -1064,6 +1160,8 @@ export interface FileRouteTypes {
     | '/dashboard/notifications/contact-lists/'
     | '/dashboard/notifications/logs/'
     | '/dashboard/notifications/templates/'
+    | '/dashboard/organization/members/'
+    | '/dashboard/organization/settings/'
     | '/dashboard/settings/email-tracking/'
     | '/dashboard/settings/holidays/'
     | '/dashboard/settings/integrations/'
@@ -1094,6 +1192,9 @@ export interface FileRouteTypes {
     | '/dashboard/menus/$week'
     | '/dashboard/notifications/analytics'
     | '/dashboard/notifications/unsubscribed'
+    | '/dashboard/organization/access'
+    | '/dashboard/organization/invites'
+    | '/dashboard/organization/overview'
     | '/dashboard/payments/all'
     | '/dashboard/payments/ledger'
     | '/dashboard/payments/logs'
@@ -1124,6 +1225,7 @@ export interface FileRouteTypes {
     | '/dashboard/labels'
     | '/dashboard/menus'
     | '/dashboard/notifications'
+    | '/dashboard/organization'
     | '/dashboard/payments'
     | '/dashboard/renewals'
     | '/dashboard/settings'
@@ -1136,6 +1238,8 @@ export interface FileRouteTypes {
     | '/dashboard/notifications/logs/activity'
     | '/dashboard/notifications/logs/suppressed'
     | '/dashboard/notifications/templates/$event'
+    | '/dashboard/organization/members/$id'
+    | '/dashboard/organization/settings/$id'
     | '/dashboard/renewals/customers/$id'
     | '/dashboard/settings/email-tracking/advanced'
     | '/dashboard/settings/email-tracking/tracked'
@@ -1154,6 +1258,8 @@ export interface FileRouteTypes {
     | '/dashboard/notifications/contact-lists'
     | '/dashboard/notifications/logs'
     | '/dashboard/notifications/templates'
+    | '/dashboard/organization/members'
+    | '/dashboard/organization/settings'
     | '/dashboard/settings/email-tracking'
     | '/dashboard/settings/holidays'
     | '/dashboard/settings/integrations'
@@ -1170,6 +1276,7 @@ export interface FileRouteTypes {
     | '/dashboard/customer-groups'
     | '/dashboard/discounts'
     | '/dashboard/notifications'
+    | '/dashboard/organization'
     | '/dashboard/payments'
     | '/dashboard/settings'
     | '/dashboard/wallet'
@@ -1196,6 +1303,9 @@ export interface FileRouteTypes {
     | '/dashboard/menus/$week'
     | '/dashboard/notifications/analytics'
     | '/dashboard/notifications/unsubscribed'
+    | '/dashboard/organization/access'
+    | '/dashboard/organization/invites'
+    | '/dashboard/organization/overview'
     | '/dashboard/payments/all'
     | '/dashboard/payments/ledger'
     | '/dashboard/payments/logs'
@@ -1226,6 +1336,7 @@ export interface FileRouteTypes {
     | '/dashboard/labels/'
     | '/dashboard/menus/'
     | '/dashboard/notifications/'
+    | '/dashboard/organization/'
     | '/dashboard/payments/'
     | '/dashboard/renewals/'
     | '/dashboard/settings/'
@@ -1238,6 +1349,8 @@ export interface FileRouteTypes {
     | '/dashboard/notifications/logs/activity'
     | '/dashboard/notifications/logs/suppressed'
     | '/dashboard/notifications/templates/$event'
+    | '/dashboard/organization/members/$id'
+    | '/dashboard/organization/settings/$id'
     | '/dashboard/renewals/customers/$id'
     | '/dashboard/settings/email-tracking/advanced'
     | '/dashboard/settings/email-tracking/tracked'
@@ -1256,6 +1369,8 @@ export interface FileRouteTypes {
     | '/dashboard/notifications/contact-lists/'
     | '/dashboard/notifications/logs/'
     | '/dashboard/notifications/templates/'
+    | '/dashboard/organization/members/'
+    | '/dashboard/organization/settings/'
     | '/dashboard/settings/email-tracking/'
     | '/dashboard/settings/holidays/'
     | '/dashboard/settings/integrations/'
@@ -1313,6 +1428,13 @@ declare module '@tanstack/react-router' {
       path: '/notifications'
       fullPath: '/dashboard/notifications'
       preLoaderRoute: typeof DashboardNotificationsRouteRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/organization': {
+      id: '/dashboard/organization'
+      path: '/organization'
+      fullPath: '/dashboard/organization'
+      preLoaderRoute: typeof DashboardOrganizationRouteRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
     '/dashboard/payments': {
@@ -1524,6 +1646,34 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard/notifications/unsubscribed'
       preLoaderRoute: typeof DashboardNotificationsUnsubscribedRouteImport
       parentRoute: typeof DashboardNotificationsRouteRoute
+    }
+    '/dashboard/organization/': {
+      id: '/dashboard/organization/'
+      path: '/'
+      fullPath: '/dashboard/organization/'
+      preLoaderRoute: typeof DashboardOrganizationIndexRouteImport
+      parentRoute: typeof DashboardOrganizationRouteRoute
+    }
+    '/dashboard/organization/access': {
+      id: '/dashboard/organization/access'
+      path: '/access'
+      fullPath: '/dashboard/organization/access'
+      preLoaderRoute: typeof DashboardOrganizationAccessRouteImport
+      parentRoute: typeof DashboardOrganizationRouteRoute
+    }
+    '/dashboard/organization/invites': {
+      id: '/dashboard/organization/invites'
+      path: '/invites'
+      fullPath: '/dashboard/organization/invites'
+      preLoaderRoute: typeof DashboardOrganizationInvitesRouteImport
+      parentRoute: typeof DashboardOrganizationRouteRoute
+    }
+    '/dashboard/organization/overview': {
+      id: '/dashboard/organization/overview'
+      path: '/overview'
+      fullPath: '/dashboard/organization/overview'
+      preLoaderRoute: typeof DashboardOrganizationOverviewRouteImport
+      parentRoute: typeof DashboardOrganizationRouteRoute
     }
     '/dashboard/payments/': {
       id: '/dashboard/payments/'
@@ -1819,6 +1969,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardNotificationsTemplatesEventRouteImport
       parentRoute: typeof DashboardNotificationsRouteRoute
     }
+    '/dashboard/organization/members/': {
+      id: '/dashboard/organization/members/'
+      path: '/members'
+      fullPath: '/dashboard/organization/members/'
+      preLoaderRoute: typeof DashboardOrganizationMembersIndexRouteImport
+      parentRoute: typeof DashboardOrganizationRouteRoute
+    }
+    '/dashboard/organization/members/$id': {
+      id: '/dashboard/organization/members/$id'
+      path: '/members/$id'
+      fullPath: '/dashboard/organization/members/$id'
+      preLoaderRoute: typeof DashboardOrganizationMembersIdRouteImport
+      parentRoute: typeof DashboardOrganizationRouteRoute
+    }
+    '/dashboard/organization/settings/': {
+      id: '/dashboard/organization/settings/'
+      path: '/settings'
+      fullPath: '/dashboard/organization/settings/'
+      preLoaderRoute: typeof DashboardOrganizationSettingsIndexRouteImport
+      parentRoute: typeof DashboardOrganizationRouteRoute
+    }
+    '/dashboard/organization/settings/$id': {
+      id: '/dashboard/organization/settings/$id'
+      path: '/settings/$id'
+      fullPath: '/dashboard/organization/settings/$id'
+      preLoaderRoute: typeof DashboardOrganizationSettingsIdRouteImport
+      parentRoute: typeof DashboardOrganizationRouteRoute
+    }
     '/dashboard/renewals/customers/$id': {
       id: '/dashboard/renewals/customers/$id'
       path: '/renewals/customers/$id'
@@ -2103,6 +2281,36 @@ const DashboardNotificationsRouteRouteWithChildren =
     DashboardNotificationsRouteRouteChildren,
   )
 
+interface DashboardOrganizationRouteRouteChildren {
+  DashboardOrganizationAccessRoute: typeof DashboardOrganizationAccessRoute
+  DashboardOrganizationInvitesRoute: typeof DashboardOrganizationInvitesRoute
+  DashboardOrganizationOverviewRoute: typeof DashboardOrganizationOverviewRoute
+  DashboardOrganizationIndexRoute: typeof DashboardOrganizationIndexRoute
+  DashboardOrganizationMembersIdRoute: typeof DashboardOrganizationMembersIdRoute
+  DashboardOrganizationSettingsIdRoute: typeof DashboardOrganizationSettingsIdRoute
+  DashboardOrganizationMembersIndexRoute: typeof DashboardOrganizationMembersIndexRoute
+  DashboardOrganizationSettingsIndexRoute: typeof DashboardOrganizationSettingsIndexRoute
+}
+
+const DashboardOrganizationRouteRouteChildren: DashboardOrganizationRouteRouteChildren =
+  {
+    DashboardOrganizationAccessRoute: DashboardOrganizationAccessRoute,
+    DashboardOrganizationInvitesRoute: DashboardOrganizationInvitesRoute,
+    DashboardOrganizationOverviewRoute: DashboardOrganizationOverviewRoute,
+    DashboardOrganizationIndexRoute: DashboardOrganizationIndexRoute,
+    DashboardOrganizationMembersIdRoute: DashboardOrganizationMembersIdRoute,
+    DashboardOrganizationSettingsIdRoute: DashboardOrganizationSettingsIdRoute,
+    DashboardOrganizationMembersIndexRoute:
+      DashboardOrganizationMembersIndexRoute,
+    DashboardOrganizationSettingsIndexRoute:
+      DashboardOrganizationSettingsIndexRoute,
+  }
+
+const DashboardOrganizationRouteRouteWithChildren =
+  DashboardOrganizationRouteRoute._addFileChildren(
+    DashboardOrganizationRouteRouteChildren,
+  )
+
 interface DashboardPaymentsRouteRouteChildren {
   DashboardPaymentsAllRoute: typeof DashboardPaymentsAllRoute
   DashboardPaymentsLedgerRoute: typeof DashboardPaymentsLedgerRoute
@@ -2306,6 +2514,7 @@ interface DashboardRouteRouteChildren {
   DashboardCustomerGroupsRouteRoute: typeof DashboardCustomerGroupsRouteRouteWithChildren
   DashboardDiscountsRouteRoute: typeof DashboardDiscountsRouteRouteWithChildren
   DashboardNotificationsRouteRoute: typeof DashboardNotificationsRouteRouteWithChildren
+  DashboardOrganizationRouteRoute: typeof DashboardOrganizationRouteRouteWithChildren
   DashboardPaymentsRouteRoute: typeof DashboardPaymentsRouteRouteWithChildren
   DashboardSettingsRouteRoute: typeof DashboardSettingsRouteRouteWithChildren
   DashboardWalletRouteRoute: typeof DashboardWalletRouteRouteWithChildren
@@ -2332,6 +2541,7 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardDiscountsRouteRoute: DashboardDiscountsRouteRouteWithChildren,
   DashboardNotificationsRouteRoute:
     DashboardNotificationsRouteRouteWithChildren,
+  DashboardOrganizationRouteRoute: DashboardOrganizationRouteRouteWithChildren,
   DashboardPaymentsRouteRoute: DashboardPaymentsRouteRouteWithChildren,
   DashboardSettingsRouteRoute: DashboardSettingsRouteRouteWithChildren,
   DashboardWalletRouteRoute: DashboardWalletRouteRouteWithChildren,

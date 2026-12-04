@@ -22,7 +22,7 @@ import { isInviteExpired, type InviteRow } from "./invites/invite-status";
 type Client = { memberCount: number; isBrand: boolean };
 
 // One person can sit in several orgs; count people, not memberships.
-function people(rows: MemberRow[]) {
+function people<T extends { id: string }>(rows: T[]) {
   return [...new Map(rows.map((r) => [r.id, r])).values()];
 }
 
@@ -32,7 +32,7 @@ const PEOPLE = "/dashboard/organization/people";
 const INVITES = PEOPLE;
 const CLIENTS = "/dashboard/organization/settings";
 
-export function overviewStats(clients: Client[], members: MemberRow[], pendingInvites: number): StatCardItem[] {
+export function overviewStats(clients: Client[], members: Pick<MemberRow, "id" | "role">[], pendingInvites: number): StatCardItem[] {
   const staff = people(members);
   return [
     { label: "Clients", value: clients.length, icon: Building2Icon, hint: "brand and franchises", href: CLIENTS },

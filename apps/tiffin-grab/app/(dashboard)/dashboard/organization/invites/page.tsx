@@ -1,10 +1,6 @@
 import { redirect } from "next/navigation";
+import { invitesTarget } from "../redirects";
 
-type SearchParams = Promise<Record<string, string | undefined>>;
-
-// The invites filter moved to People as ?invite=, since ?status= filters people there.
-export default async function InvitesRedirect({ searchParams }: { searchParams: SearchParams }) {
-  const sp = await searchParams;
-  const query = sp.status ? `?invite=${encodeURIComponent(sp.status)}` : "";
-  redirect(`/dashboard/organization/people${query}`);
+export default async function InvitesRedirect({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  redirect(invitesTarget(await searchParams));
 }
