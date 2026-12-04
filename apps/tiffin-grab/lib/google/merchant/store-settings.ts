@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ValidationError } from "@foundry/commons";
+import { CANADIAN_PROVINCES } from "@foundry/commons/util/address";
 
 export const RETURN_TYPES = ["NO_RETURNS", "NUMBER_OF_DAYS_AFTER_DELIVERY", "LIFETIME_RETURNS"] as const;
 
@@ -25,12 +26,15 @@ export type StoreSaved = z.infer<typeof storeSchema>;
 export type StoreValues = Required<StoreSaved>;
 export const STORE_KEYS = Object.keys(storeSchema.shape) as (keyof StoreValues)[];
 
-const ONE_LINE_ADDRESS = /^\s*(.+?)\s*,\s*([^,]+?)\s*,\s*([a-z]{2})\s+([a-z]\d[a-z])\s?(\d[a-z]\d)\s*(?:,\s*canada\s*)?$/i;
+const ONE_LINE_ADDRESS = /^\s*(.+?)\s*,\s*([^,]+?)\s*,\s*([a-z][a-z ]*?)\s+([a-z]\d[a-z])\s?(\d[a-z]\d)\s*(?:,\s*canada\s*)?$/i;
 
-// shortcut: reads only "street, city, ON A1A 1A1[, Canada]" (what the address picker writes); any other shape stays blank for the admin to type.
+// shortcut: reads only "street, city, province A1A 1A1[, Canada]", province as code or name; any other shape stays blank for the admin to type.
 function addressParts(line: string | null | undefined) {
-  const [, addressLines = "", locality = "", province = "", fsa = "", ldu = ""] = ONE_LINE_ADDRESS.exec(line ?? "") ?? [];
-  return { addressLines, locality, administrativeArea: province.toUpperCase(), postalCode: fsa && `${fsa} ${ldu}`.toUpperCase() };
+  const [, addressLines = "", locality = "", region = "", fsa = "", ldu = ""] = ONE_LINE_ADDRESS.exec(line ?? "") ?? [];
+  const wanted = region.toLowerCase();
+  const province = CANADIAN_PROVINCES.find((p) => p.value.toLowerCase() === wanted || p.label.toLowerCase() === wanted)?.value;
+  if (!province) return { addressLines: "", locality: "", administrativeArea: "", postalCode: "" };
+  return { addressLines, locality, administrativeArea: province, postalCode: `${fsa} ${ldu}`.toUpperCase() };
 }
 
 /** What each value is when nobody changed it: what the site says, what checkout charges and the organisation's address. */

@@ -27,6 +27,7 @@ const KEY_POINTS: KeyPoint[] = [
   { text: "Damaged packaging gets a one-day service credit for each verified incident.", section: 5 },
   { text: "If we stop delivering to your area, you get a pro-rata refund within 14 business days.", section: 6 },
   { text: "Approved refunds are sent manually by staff, back the way you paid (to your card, or by Interac e-Transfer), after we review your written request.", section: 8 },
+  { text: "The one automatic refund: card-paid add-ons that can no longer be added to your running plan go back to your card.", section: 8 },
 ];
 
 export default function RefundPolicyPage() {
@@ -129,8 +130,14 @@ export default function RefundPolicyPage() {
 
       <Clause n={8} title={SECTIONS[7]}>
         <p className="m-0">
-          An approved refund is sent <strong>manually by our staff</strong>. Nothing is refunded until a staff member
-          approves the request and we email you that confirmation.
+          An approved refund is sent <strong>manually by our staff</strong>. Apart from the add-on case below, nothing is
+          refunded until a staff member approves the request and we email you that confirmation.
+        </p>
+        <p className="m-0">
+          <strong>Add-ons that cannot be added:</strong> if you pay for add-ons by card and some or all of them can no longer
+          be added to your running plan (fewer tiffins are left than quoted, none are left, or the add-on is already at its
+          limit), the unused amount goes back to that card <strong>automatically</strong>, without a request. If that fails,
+          our staff send it.
         </p>
         <p className="m-0">
           A refund goes back the way you paid. A card payment (through Stripe) is refunded <strong>to that card</strong>, and
@@ -138,8 +145,8 @@ export default function RefundPolicyPage() {
           e-Transfer</strong>.
         </p>
         <p className="m-0">
-          Other reviews may take up to <strong>3 to 4 weeks</strong> from your written request. No refund is started without email
-          confirmation from us.
+          Other reviews may take up to <strong>3 to 4 weeks</strong> from your written request. No reviewed refund is started without
+          email confirmation from us.
         </p>
       </Clause>
 
