@@ -33,6 +33,11 @@ const money = async () => {
   return { wallet, finance };
 };
 
+/** Renewal rows as this viewer may see them: coins need wallet:read, spend and the unpaid state finance:read. */
+export function hideRenewalMoney<T extends RenewalRow>(rows: T[], { wallet, finance }: { wallet: boolean; finance: boolean }) {
+  return hideUnpaidStatus(rows, finance).map((r) => ({ ...r, walletCoins: wallet ? r.walletCoins : null, totalSpent: finance ? r.totalSpent : null }));
+}
+
 export async function renewalsFrame(search: Record<string, string | undefined>) {
   // Same date rules as Orders: this month by default, and a text search spans all dates.
   const sp = await withListDates(search);
@@ -60,7 +65,7 @@ export async function renewalPlanList(f: RenewalsFilter, page: number, size: num
   const owner = resolveOwnerParam(f.owner ?? undefined, viewer) ?? null;
   const unpaidHidden = !finance && (f.status === "unpaid" || f.status === "booked_unpaid");
   const result = await listRenewals(visible, { ...f, owner, status: unpaidHidden ? null : f.status }, today, { page, size }, resolveRange(f, timezone), day);
-  const rows: RenewalListRow[] = hideUnpaidStatus(result.items, finance).map((r) => ({ ...r, walletCoins: wallet ? r.walletCoins : null, totalSpent: finance ? r.totalSpent : null }));
+  const rows: RenewalListRow[] = hideRenewalMoney(result.items, { wallet, finance });
   return { rows, total: result.total, today };
 }
 

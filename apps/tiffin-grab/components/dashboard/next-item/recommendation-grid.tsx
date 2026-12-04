@@ -5,11 +5,11 @@ import { Card, CardContent } from "@foundry/ui/card";
 import { Skeleton } from "@foundry/ui/skeleton";
 import { OwnerPicker, type OwnerOption } from "./owner-picker";
 import { NextItemError } from "./next-item-error";
+import { RECOMMENDATION_LIMIT } from "@/lib/dashboard/recommendation-limit";
 import { scopeHint } from "./next-item-parts";
 import { RecommendationCard } from "./recommendation-card";
 
-/** One row of recommendations; the services fetch this many and the grid shows no more. */
-export const RECOMMENDATION_LIMIT = 3;
+export { RECOMMENDATION_LIMIT };
 
 export type RecommendationOwner = { current: string; options: OwnerOption[] };
 
