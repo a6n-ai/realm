@@ -84,12 +84,13 @@ export async function orderStats(search: Search): Promise<{ kind: "refused" } | 
   const visible = await visibleOrgs();
   const cards = (list: OrderStat[]) => ({ kind: "cards" as const, cards: list });
   const view = search.view;
+  const finance = await can({ finance: ["read"] });
   if (view === "lookout") {
     const l = await getLookOutStats(visible, range);
     return cards([
       { label: "Flagged orders", value: l.flagged, icon: "flag", hint: "Every date", href: ordersListHref({}, { view: "lookout" }) },
       { label: "Running", value: l.running, icon: "running", hint: "Flagged and active or paused", href: ordersListHref({}, { view: "lookout", status: "running", clearDates: true }) },
-      { label: "Unpaid", value: l.unpaid, icon: "wallet", hint: "Flagged with a payment still due" },
+      ...(finance ? [{ label: "Unpaid", value: l.unpaid, icon: "wallet" as const, hint: "Flagged with a payment still due" }] : []),
       { label: "Flagged this range", value: l.inRange, icon: "calendar", hint: "Flagged inside the date range" },
     ]);
   }
@@ -145,7 +146,7 @@ export async function orderStats(search: Search): Promise<{ kind: "refused" } | 
       label: "Starting soon",
       value: o.startingSoon.count,
       icon: "calendar",
-      hint: `Next 7 days · ${o.startingSoon.unpaid} unpaid · ${o.startingSoon.waitlisted} waitlisted`,
+      hint: ["Next 7 days", ...(finance ? [`${o.startingSoon.unpaid} unpaid`] : []), `${o.startingSoon.waitlisted} waitlisted`].join(" · "),
       href: ordersListHref({}, { status: "soon", starts: "7", clearDates: true }),
     },
     { label: "Running plans", value: o.running.count, icon: "activity", hint: `${o.running.trials} on trial · right now`, href: ordersListHref({}, { status: "running", clearDates: true }) },
@@ -185,7 +186,8 @@ export async function nextOrderData(search: Search) {
   const today = zonedDateIso(now, timezone);
   const orderOwner = search.orderOwner ?? ME;
   const owner = resolveOwnerParam(orderOwner, session?.user.id);
-  const scope: OrderQueueScope = { visible: await resolveSessionVisibleOrgIds(session), condition: owner ? eq("owner", owner) : undefined };
+  const finance = await can({ finance: ["read"] });
+  const scope: OrderQueueScope = { visible: await resolveSessionVisibleOrgIds(session), condition: owner ? eq("owner", owner) : undefined, hidePayments: !finance };
   const [owners, queueCount] = await Promise.all([loadOwnerOptions(), orderQueueCount(scope, today)]);
   const row = await nextOrder(scope, today);
   const upNext = row ? await upNextOrders(scope, today, row.publicId, RECOMMENDATION_LIMIT - 1) : [];
@@ -199,7 +201,8 @@ export async function nextOrderData(search: Search) {
       current: orderOwner,
       options: [{ value: ME, label: "Me" }, { value: ALL_OWNERS, label: "All owners" }, ...plain(owners)].map((o) => ({ ...o, href: hrefWith(search, { orderOwner: o.value }) })),
     },
-    attentionHref: hrefWith(search, { view: "payment", orderOwner: null }),
+    attentionHref: hrefWith(search, { view: finance ? "payment" : "lookout", orderOwner: null }),
+    attentionLabel: finance ? "Waiting on payment" : "Look out for",
   };
 }
 
@@ -273,7 +276,7 @@ export async function orderListData(search: Search) {
   return {
     kind: "list" as const,
     options,
-    rows: result.items,
+    rows: (await can({ finance: ["read"] })) ? result.items : result.items.map((o) => ({ ...o, paymentStatus: null })),
     costs,
     total: result.total,
     page: page.page,

@@ -19,7 +19,12 @@ export type NextOrderReason = "verify" | "overdue" | "missed" | "flagged" | "pen
 const REASON_BY_RANK: Record<number, NextOrderReason> = { 0: "verify", 1: "overdue", 2: "missed", 3: "flagged", 4: "pending" };
 const NO_REASON = 5;
 
-export type OrderQueueScope = { visible: Visible; condition?: Condition };
+export type OrderQueueScope = {
+  visible: Visible;
+  condition?: Condition;
+  /** For a viewer without finance:read: no order is ranked by a payment and no payment is read. */
+  hidePayments?: boolean;
+};
 
 export type NextOrderRow = {
   publicId: string;
@@ -48,7 +53,7 @@ type Picked = Omit<NextOrderRow, "reason" | "paymentPublicId" | "amount" | "sign
  * The one ranking, shared by every query here so the card and its cycle cannot diverge. Each branch
  * names its rank (lower first) and the signal time that breaks ties (oldest first).
  */
-function ranking(today: string) {
+function ranking(today: string, hidePayments = false) {
   const overdueBefore = requestNow() - OVERDUE_DAYS * DAY_MS;
   const payExists = (where: SQL) =>
     sql`exists (select 1 from ${payments} where ${payments.orderId} = ${orders.id} and ${where})`;
@@ -59,13 +64,13 @@ function ranking(today: string) {
   const overdue = openPayment(and(eq(payments.status, "awaiting_payment"), lt(payments.createdAt, overdueBefore))!);
   const pending = openPayment(paymentStatusIn(PENDING));
   const missedAt = sql`(select extract(epoch from min(${deliveries.deliveryDate})) * 1000 from ${deliveries} where ${deliveries.orderId} = ${orders.id} and ${missedWhere(today, "all")})`;
-  const branches: { when: SQL; rank: number; signal: SQL }[] = [
-    { when: payExists(verify), rank: 0, signal: payMin(verify) },
-    { when: payExists(overdue), rank: 1, signal: payMin(overdue) },
-    { when: hasMissedDeliveries(today), rank: 2, signal: missedAt },
-    { when: sql`${orders.lookOutAt} is not null`, rank: 3, signal: sql`${orders.lookOutAt}` },
-    { when: payExists(pending), rank: 4, signal: payMin(pending) },
-  ];
+  const branches = [
+    { payment: true, when: payExists(verify), rank: 0, signal: payMin(verify) },
+    { payment: true, when: payExists(overdue), rank: 1, signal: payMin(overdue) },
+    { payment: false, when: hasMissedDeliveries(today), rank: 2, signal: missedAt },
+    { payment: false, when: sql`${orders.lookOutAt} is not null`, rank: 3, signal: sql`${orders.lookOutAt}` },
+    { payment: true, when: payExists(pending), rank: 4, signal: payMin(pending) },
+  ].filter((b) => !(hidePayments && b.payment));
   const rank = sql`(case ${sql.join(branches.map((b) => sql`when ${b.when} then ${sql.raw(String(b.rank))}`), sql` `)} else ${sql.raw(String(NO_REASON))} end)`;
   const signal = sql`cast(coalesce(case ${sql.join(branches.map((b) => sql`when ${b.when} then ${b.signal}`), sql` `)} end, 0) as double precision)`;
   return { rank, signal, order: [rank, signal, orders.id] as const };
@@ -82,7 +87,7 @@ function queueWhere(scope: OrderQueueScope, rank: SQL) {
 const isEmptyScope = (scope: OrderQueueScope) => scope.visible !== "all" && scope.visible.length === 0;
 
 async function pick(scope: OrderQueueScope, today: string, cursor: SQL | undefined, limit: number): Promise<NextOrderRow[]> {
-  const { rank, signal, order } = ranking(today);
+  const { rank, signal, order } = ranking(today, scope.hidePayments);
   const rows: Picked[] = await db
     .select({
       id: orders.id,
@@ -103,12 +108,12 @@ async function pick(scope: OrderQueueScope, today: string, cursor: SQL | undefin
     .where(and(queueWhere(scope, rank), cursor))
     .orderBy(...order)
     .limit(limit);
-  return hydrate(rows);
+  return hydrate(rows, scope.hidePayments);
 }
 
-async function hydrate(picked: Picked[]): Promise<NextOrderRow[]> {
+async function hydrate(picked: Picked[], hidePayments?: boolean): Promise<NextOrderRow[]> {
   if (picked.length === 0) return [];
-  const open = await db
+  const open = hidePayments ? [] : await db
     .select({ orderId: payments.orderId, publicId: payments.publicId, amount: payments.amount, status: payments.status })
     .from(payments)
     .where(and(inArray(payments.orderId, picked.map((p) => p.id)), planPaymentSql, paymentStatusIn(PENDING)))
@@ -142,7 +147,7 @@ export async function nextOrder(scope: OrderQueueScope, today: string): Promise<
 /** The `limit` orders after `afterPublicId` in nextOrder's order, wrapping to the top at the end. Never repeats it. */
 export async function upNextOrders(scope: OrderQueueScope, today: string, afterPublicId: string, limit: number): Promise<NextOrderRow[]> {
   if (isEmptyScope(scope)) return [];
-  const { rank, signal } = ranking(today);
+  const { rank, signal } = ranking(today, scope.hidePayments);
   const at = sql`(select ${rank}, ${signal}, ${orders.id} from ${orders} where ${orders.publicId} = ${afterPublicId})`;
   const row = sql`(${rank}, ${signal}, ${orders.id})`;
   const after = await pick(scope, today, sql`${row} > ${at}`, limit);
@@ -153,7 +158,7 @@ export async function upNextOrders(scope: OrderQueueScope, today: string, afterP
 
 export async function orderQueueCount(scope: OrderQueueScope, today: string): Promise<number> {
   if (isEmptyScope(scope)) return 0;
-  const { rank } = ranking(today);
+  const { rank } = ranking(today, scope.hidePayments);
   const [row] = await db
     .select({ count: sql<number>`cast(count(*) as int)` })
     .from(orders)

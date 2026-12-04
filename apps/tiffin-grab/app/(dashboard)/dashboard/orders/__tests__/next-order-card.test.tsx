@@ -33,6 +33,7 @@ const base = (over: Partial<NextOrderCardProps> = {}): NextOrderCardProps => ({
   owner: { current: "me", options: [{ value: "me", label: "Me", href: "/dashboard/orders?orderOwner=me" }] },
   upNext: [],
   attentionHref: "/dashboard/orders?view=payment",
+  attentionLabel: "Waiting on payment",
   ...over,
 });
 const render = (ui: React.ReactElement) => rtlRender(ui);

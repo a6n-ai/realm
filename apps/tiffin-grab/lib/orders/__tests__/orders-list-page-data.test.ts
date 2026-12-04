@@ -34,7 +34,8 @@ vi.mock("@/lib/orders/orders-stats.service", () => ({
   getLookOutStats: async () => ({ flagged: 2, running: 1, unpaid: 1, inRange: 1 }),
   getFreeTiffinStats: async () => ({ delivered: 0, toDeliver: 0 }),
 }));
-vi.mock("@/lib/orders/next-order.service", () => ({ nextOrder: async () => null, upNextOrders: async () => [], orderQueueCount: async () => 0 }));
+const orderQueueCount = vi.fn(async (..._a: unknown[]) => 0);
+vi.mock("@/lib/orders/next-order.service", () => ({ nextOrder: async () => null, upNextOrders: async () => [], orderQueueCount }));
 const listMissedDeliveries = vi.fn(async () => []);
 vi.mock("@/lib/deliveries/missed-deliveries.service", () => ({ listMissedDeliveries, countMissedDeliveries: async () => 0 }));
 
@@ -62,6 +63,24 @@ describe("orders page data", () => {
     expect(page.stats).toEqual({ kind: "refused" });
     expect(page.counts).toMatchObject({ showPayment: false, paymentReviewCount: 0 });
     for (const query of [listOrdersPage, countPaymentReviewOrders, getPaymentReviewStats]) expect(query).not.toHaveBeenCalled();
+  });
+
+  it("without finance:read sends no payment status, unpaid count or payment queue", async () => {
+    without("finance:read");
+    const page = await ordersPageData({});
+    expect(page.list).toMatchObject({ rows: [{ publicId: "ord_1", paymentStatus: null, total: "80.00" }] });
+    expect(JSON.stringify(page.stats)).not.toMatch(/unpaid/i);
+    expect(JSON.stringify((await ordersPageData({ view: "lookout" })).stats)).not.toMatch(/unpaid/i);
+    expect(orderQueueCount.mock.calls[0]![0]).toMatchObject({ hidePayments: true });
+    expect(page.next).toMatchObject({ attentionHref: "/dashboard/orders?view=lookout", attentionLabel: "Look out for" });
+  });
+
+  it("with finance:read keeps them", async () => {
+    const page = await ordersPageData({});
+    expect(page.list).toMatchObject({ rows: [{ paymentStatus: "pending_verification" }] });
+    expect(JSON.stringify(page.stats)).toContain("2 unpaid");
+    expect(orderQueueCount.mock.calls[0]![0]).toMatchObject({ hidePayments: false });
+    expect(page.next).toMatchObject({ attentionHref: "/dashboard/orders?view=payment", attentionLabel: "Waiting on payment" });
   });
 
   it("computes plan costs only with analytics:read", async () => {
