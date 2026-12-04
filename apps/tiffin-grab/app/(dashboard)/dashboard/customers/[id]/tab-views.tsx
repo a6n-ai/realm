@@ -44,14 +44,16 @@ export function CustomerReferralsView({ data: { referral, earned, timezone } }: 
               ) : "No one"}
             </dd>
           </div>
-          <div className="flex flex-col gap-1">
-            <dt className="text-muted-foreground">Coins earned from friends</dt>
-            <dd className="tabular-nums font-medium">{earned}</dd>
-          </div>
+          {earned != null && (
+            <div className="flex flex-col gap-1">
+              <dt className="text-muted-foreground">Coins earned from friends</dt>
+              <dd className="tabular-nums font-medium">{earned}</dd>
+            </div>
+          )}
         </dl>
       </SectionCard>
 
-      <SectionCard title="Friends referred" subtitle="Each friend who joined with their code, and the coins each side got.">
+      <SectionCard title="Friends referred" subtitle={earned == null ? "Each friend who joined with their code." : "Each friend who joined with their code, and the coins each side got."}>
         {referral.friends.length === 0 ? (
           <EmptyState
             icon={GiftIcon}
@@ -63,8 +65,8 @@ export function CustomerReferralsView({ data: { referral, earned, timezone } }: 
               <TableRow>
                 <TableHead>Friend</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="text-right">Friend coins</TableHead>
-                <TableHead className="text-right">Their coins</TableHead>
+                {earned != null && <TableHead className="text-right">Friend coins</TableHead>}
+                {earned != null && <TableHead className="text-right">Their coins</TableHead>}
                 <TableHead>Joined</TableHead>
               </TableRow>
             </TableHeader>
@@ -75,8 +77,8 @@ export function CustomerReferralsView({ data: { referral, earned, timezone } }: 
                     <Link href={`/dashboard/customers/${f.publicId}`} className="font-medium underline-offset-2 hover:underline">{f.name || "Customer"}</Link>
                   </TableCell>
                   <TableCell><Badge variant={REFERRAL_STATUS[f.status].variant}>{REFERRAL_STATUS[f.status].label}</Badge></TableCell>
-                  <TableCell numeric className="text-right tabular-nums">{f.friendCoins}</TableCell>
-                  <TableCell numeric className="text-right tabular-nums">{f.referrerCoins}</TableCell>
+                  {earned != null && <TableCell numeric className="text-right tabular-nums">{f.friendCoins}</TableCell>}
+                  {earned != null && <TableCell numeric className="text-right tabular-nums">{f.referrerCoins}</TableCell>}
                   <TableCell numeric className="text-muted-foreground whitespace-nowrap tabular-nums">{formatEpoch(f.joinedAt, { mode: "date", timeZone: timezone })}</TableCell>
                 </TableRow>
               ))}

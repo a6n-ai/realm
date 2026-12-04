@@ -33,7 +33,8 @@ const customerWalletStats = vi.fn(async () => ({ balance: 5, redeemed: 0, earned
 vi.mock("@/lib/wallet/wallet-balances.service", () => ({ customerWalletStats }));
 const walletLedgerRows = vi.fn(async (..._a: unknown[]) => ({ rows: [], total: 0 }));
 vi.mock("@/lib/wallet/wallet-ledger.service", () => ({ walletLedgerRows }));
-vi.mock("@/lib/referrals/referrals.service", () => ({ getReferralInfo: async () => ({ code: "ABC", referredBy: null, referredCount: 0, friends: [] }) }));
+const friend = { publicId: "usr_2", name: "Ravi", status: "rewarded", friendCoins: 314159, referrerCoins: 271828, joinedAt: 5 };
+vi.mock("@/lib/referrals/referrals.service", () => ({ getReferralInfo: async () => ({ code: "ABC", referredBy: null, referredCount: 1, friends: [friend] }) }));
 vi.mock("@/lib/settings", () => ({ getAppSettings: async () => ({ timezone: "America/Toronto", currency: "CAD" }) }));
 const selects = vi.fn();
 vi.mock("@/db/client", () => {
@@ -41,7 +42,7 @@ vi.mock("@/db/client", () => {
   return { db: { selectDistinct: () => (selects(), chain) } };
 });
 
-const { customerActivity, customerOrdersData, customerPaymentCards, customerPaymentTable, customerWalletCards, customerWalletRows } = await import("../customer-tabs.page-data");
+const { customerActivity, customerOrdersData, customerPaymentCards, customerPaymentTable, customerReferrals, customerWalletCards, customerWalletRows } = await import("../customer-tabs.page-data");
 
 const profile = { id: 42n, publicId: "usr_1" } as unknown as CustomerProfile;
 const types = async () => (await customerActivity(profile)).map((r) => r.type);
@@ -52,6 +53,14 @@ beforeEach(() => {
 });
 
 describe("customer record tabs", () => {
+  it("sends referral coins only with wallet:read", async () => {
+    expect(await customerReferrals(profile)).toMatchObject({ earned: 271828, referral: { friends: [{ friendCoins: 314159, referrerCoins: 271828 }] } });
+    without("wallet:read");
+    const hidden = await customerReferrals(profile);
+    expect(JSON.stringify(hidden)).not.toMatch(/314159|271828/);
+    expect(hidden).toMatchObject({ earned: null, referral: { code: "ABC", friends: [{ name: "Ravi", friendCoins: null, referrerCoins: null }] } });
+  });
+
   it("activity merges order and account events, newest account event first, with no internal id", async () => {
     const rows = await customerActivity(profile);
     expect(rows.map((r) => r.type)).toEqual(["created", "account_inquiry", "account_wallet", "account_address"]);

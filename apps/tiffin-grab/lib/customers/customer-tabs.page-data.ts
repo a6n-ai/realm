@@ -71,8 +71,11 @@ export async function customerActivity(profile: CustomerProfile) {
 }
 
 export async function customerReferrals(profile: CustomerProfile) {
-  const [referral, { timezone }] = await Promise.all([getReferralInfo(profile.id), getAppSettings()]);
-  return { referral, timezone, earned: referral.friends.filter((f) => f.status !== "reversed").reduce((n, f) => n + f.referrerCoins, 0) };
+  const [canWallet, info, { timezone }] = await Promise.all([can({ wallet: ["read"] }), getReferralInfo(profile.id), getAppSettings()]);
+  // Coins are money: gated by the wallet verbs.
+  const friends = info.friends.map((f) => ({ ...f, friendCoins: canWallet ? f.friendCoins : null, referrerCoins: canWallet ? f.referrerCoins : null }));
+  const earned = canWallet ? info.friends.filter((f) => f.status !== "reversed").reduce((n, f) => n + f.referrerCoins, 0) : null;
+  return { referral: { ...info, friends }, timezone, earned };
 }
 
 // Imported WordPress lines already end in city + postal code; don't print them twice.
