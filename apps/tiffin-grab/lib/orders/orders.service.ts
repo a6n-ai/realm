@@ -121,7 +121,7 @@ export async function listOrdersPage(
   page: PageRequest,
   sort: SortState<OrderSortColumn> = { column: "created", dir: "desc" },
   visible: Visible,
-  opts: OrdersListOpts = {},
+  opts: OrdersListOpts & { hidePayments?: boolean } = {},
 ): Promise<Page<OrderListRow>> {
   const where = ordersListWhere(condition, visible, opts);
 
@@ -173,7 +173,7 @@ export async function listOrdersPage(
   // One payment status per order (newest wins) for the admin badge overlay — keep
   // the list query free of a multiplying payments join.
   const paymentByOrder = new Map<string, string>();
-  if (rows.length > 0) {
+  if (rows.length > 0 && !opts.hidePayments) {
     for (const [orderId, statuses] of await orderPaymentStatuses(db, rows.map((r) => r.id))) paymentByOrder.set(orderId.toString(), statuses[0]!);
   }
 

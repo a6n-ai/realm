@@ -86,7 +86,7 @@ export async function orderStats(search: Search): Promise<{ kind: "refused" } | 
   const view = search.view;
   const finance = await can({ finance: ["read"] });
   if (view === "lookout") {
-    const l = await getLookOutStats(visible, range);
+    const l = await getLookOutStats(visible, range, { hidePayments: !finance });
     return cards([
       { label: "Flagged orders", value: l.flagged, icon: "flag", hint: "Every date", href: ordersListHref({}, { view: "lookout" }) },
       { label: "Running", value: l.running, icon: "running", hint: "Flagged and active or paused", href: ordersListHref({}, { view: "lookout", status: "running", clearDates: true }) },
@@ -262,7 +262,9 @@ export async function orderListData(search: Search) {
   const extras = [extra, startsCond].filter((c) => c != null);
   const finalCondition = extras.length ? and(...[condition, ...extras].filter((c) => c != null)) : condition;
 
+  const finance = await can({ finance: ["read"] });
   const result = await listOrdersPage(finalCondition, page, sort, visible, {
+    hidePayments: !finance,
     lookOutOnly,
     paymentReview,
     freeTiffins,
@@ -276,7 +278,7 @@ export async function orderListData(search: Search) {
   return {
     kind: "list" as const,
     options,
-    rows: (await can({ finance: ["read"] })) ? result.items : result.items.map((o) => ({ ...o, paymentStatus: null })),
+    rows: finance ? result.items : result.items.map((o) => ({ ...o, paymentStatus: null })),
     costs,
     total: result.total,
     page: page.page,
