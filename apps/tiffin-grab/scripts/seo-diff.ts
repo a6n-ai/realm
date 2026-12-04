@@ -19,9 +19,15 @@ export type Seo = {
 const HEADERS = ["cache-control", "x-robots-tag", "content-type", "location"];
 // &amp; last, or "&amp;lt;" is decoded twice.
 const decode = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
-const stripTags = (s: string): string => {
-  const out = s.replace(/<[^>]*>/g, "");
-  return out === s ? out : stripTags(out);
+// Repeats until nothing changes, so a tag split by another tag goes too. Code scanning only follows the loop form.
+const stripTags = (s: string) => {
+  let out = s;
+  let before: string;
+  do {
+    before = out;
+    out = out.replace(/<[^>]*>/g, "");
+  } while (out !== before);
+  return out;
 };
 const strip = (s: string) => decode(stripTags(s).replace(/\s+/g, " ").trim());
 
