@@ -37,6 +37,34 @@ test("a date change under slow data keeps the tabs on screen", async ({ page }) 
   await expect(shown(page, "Tax held")).toBeVisible({ timeout: 30_000 });
 });
 
+test("operations streams its delivery figures", async ({ page }) => {
+  await page.goto("/dashboard/analytics/operations");
+  for (const label of ["Total deliveries", "Deliveries calendar", "Route load per driver", "Delivery status"]) await expect(shown(page, label)).toBeVisible({ timeout: 30_000 });
+});
+
+test("products switches the plan split between revenue and tiffins", async ({ page }) => {
+  await page.goto("/dashboard/analytics/products?range=last-12m");
+  for (const label of ["Tiffins delivered", "Sales by plan and size", "What sells?", "Most-picked dishes"]) await expect(shown(page, label)).toBeVisible({ timeout: 30_000 });
+  const tiffins = page.getByRole("tab", { name: "Tiffins", exact: true }).filter({ visible: true }).first();
+  await expect(tiffins).toBeVisible({ timeout: 30_000 });
+  await settle(page);
+  await tiffins.click();
+  await expect(tiffins).toHaveAttribute("aria-selected", "true");
+});
+
+test("profitability opens the cost assumptions and closes them unchanged", async ({ page }) => {
+  await page.goto("/dashboard/analytics/profitability");
+  for (const label of ["Revenue earned", "Net profit", "Orders by week"]) await expect(shown(page, label)).toBeVisible({ timeout: 30_000 });
+  const edit = page.getByRole("button", { name: "Edit", exact: true }).filter({ visible: true }).first();
+  await expect(edit).toBeVisible({ timeout: 30_000 });
+  await settle(page);
+  await edit.click();
+  const form = page.getByRole("dialog").filter({ visible: true });
+  await expect(form.getByRole("spinbutton").first()).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(form).toHaveCount(0);
+});
+
 test("a hidden franchise shows the way back and no figures", async ({ page }) => {
   await page.goto("/dashboard/analytics/revenue?org=org_nobody");
   await expect(page.getByText("Franchise not available").filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });

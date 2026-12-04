@@ -29,7 +29,7 @@ vi.mock("@/lib/analytics/revenue.service", () => ({ REVENUE_METHODS: ["stripe"],
 const fns = await import("../lib/analytics-pages.fns");
 type Out = Record<string, unknown> & { state?: string; filters: { revenueFacets: unknown[]; complaintFacets: unknown[]; options: { tickets: unknown[] } } };
 const run = (fn: unknown, data: Record<string, string> = {}) => (fn as (args: { data: unknown }) => Promise<Out>)({ data });
-const tabs = ["loadOverview", "loadRevenue"] as const;
+const tabs = ["loadOverview", "loadRevenue", "loadProfitability", "loadProducts", "loadOperations"] as const;
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -64,7 +64,8 @@ describe("analytics loaders", () => {
   });
 
   it.each(tabs)("%s queries nothing without the tab's permissions", async (name) => {
-    granted.add("order:read").add("customer:read").add("ticket:read");
+    // The overview needs all four of its permissions, so three of them are not enough.
+    if (name === "loadOverview") granted.add("order:read").add("customer:read").add("ticket:read");
     expect(await run(fns[name])).toEqual({ state: "denied" });
     expect(getRevenueReport).not.toHaveBeenCalled();
   });

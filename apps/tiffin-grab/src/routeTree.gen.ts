@@ -25,7 +25,10 @@ import { Route as DashboardAccountContactRouteImport } from './routes/dashboard/
 import { Route as DashboardAccountProfileRouteImport } from './routes/dashboard/account/profile'
 import { Route as DashboardAccountSecurityRouteImport } from './routes/dashboard/account/security'
 import { Route as DashboardAnalyticsIndexRouteImport } from './routes/dashboard/analytics/index'
+import { Route as DashboardAnalyticsOperationsRouteImport } from './routes/dashboard/analytics/operations'
 import { Route as DashboardAnalyticsOverviewRouteImport } from './routes/dashboard/analytics/overview'
+import { Route as DashboardAnalyticsProductsRouteImport } from './routes/dashboard/analytics/products'
+import { Route as DashboardAnalyticsProfitabilityRouteImport } from './routes/dashboard/analytics/profitability'
 import { Route as DashboardAnalyticsRevenueRouteImport } from './routes/dashboard/analytics/revenue'
 import { Route as DashboardCatalogIndexRouteImport } from './routes/dashboard/catalog/index'
 import { Route as DashboardCatalogResourceRouteImport } from './routes/dashboard/catalog/$resource'
@@ -219,10 +222,28 @@ const DashboardAnalyticsIndexRoute = DashboardAnalyticsIndexRouteImport.update({
   path: '/',
   getParentRoute: () => DashboardAnalyticsRouteRoute,
 } as any)
+const DashboardAnalyticsOperationsRoute =
+  DashboardAnalyticsOperationsRouteImport.update({
+    id: '/operations',
+    path: '/operations',
+    getParentRoute: () => DashboardAnalyticsRouteRoute,
+  } as any)
 const DashboardAnalyticsOverviewRoute =
   DashboardAnalyticsOverviewRouteImport.update({
     id: '/overview',
     path: '/overview',
+    getParentRoute: () => DashboardAnalyticsRouteRoute,
+  } as any)
+const DashboardAnalyticsProductsRoute =
+  DashboardAnalyticsProductsRouteImport.update({
+    id: '/products',
+    path: '/products',
+    getParentRoute: () => DashboardAnalyticsRouteRoute,
+  } as any)
+const DashboardAnalyticsProfitabilityRoute =
+  DashboardAnalyticsProfitabilityRouteImport.update({
+    id: '/profitability',
+    path: '/profitability',
     getParentRoute: () => DashboardAnalyticsRouteRoute,
   } as any)
 const DashboardAnalyticsRevenueRoute =
@@ -863,7 +884,10 @@ export interface FileRoutesByFullPath {
   '/dashboard/account/contact': typeof DashboardAccountContactRoute
   '/dashboard/account/profile': typeof DashboardAccountProfileRoute
   '/dashboard/account/security': typeof DashboardAccountSecurityRoute
+  '/dashboard/analytics/operations': typeof DashboardAnalyticsOperationsRoute
   '/dashboard/analytics/overview': typeof DashboardAnalyticsOverviewRoute
+  '/dashboard/analytics/products': typeof DashboardAnalyticsProductsRoute
+  '/dashboard/analytics/profitability': typeof DashboardAnalyticsProfitabilityRoute
   '/dashboard/analytics/revenue': typeof DashboardAnalyticsRevenueRoute
   '/dashboard/catalog/$resource': typeof DashboardCatalogResourceRoute
   '/dashboard/catalog/addons': typeof DashboardCatalogAddonsRoute
@@ -976,7 +1000,10 @@ export interface FileRoutesByTo {
   '/dashboard/account/contact': typeof DashboardAccountContactRoute
   '/dashboard/account/profile': typeof DashboardAccountProfileRoute
   '/dashboard/account/security': typeof DashboardAccountSecurityRoute
+  '/dashboard/analytics/operations': typeof DashboardAnalyticsOperationsRoute
   '/dashboard/analytics/overview': typeof DashboardAnalyticsOverviewRoute
+  '/dashboard/analytics/products': typeof DashboardAnalyticsProductsRoute
+  '/dashboard/analytics/profitability': typeof DashboardAnalyticsProfitabilityRoute
   '/dashboard/analytics/revenue': typeof DashboardAnalyticsRevenueRoute
   '/dashboard/catalog/$resource': typeof DashboardCatalogResourceRoute
   '/dashboard/catalog/addons': typeof DashboardCatalogAddonsRoute
@@ -1104,7 +1131,10 @@ export interface FileRoutesById {
   '/dashboard/account/contact': typeof DashboardAccountContactRoute
   '/dashboard/account/profile': typeof DashboardAccountProfileRoute
   '/dashboard/account/security': typeof DashboardAccountSecurityRoute
+  '/dashboard/analytics/operations': typeof DashboardAnalyticsOperationsRoute
   '/dashboard/analytics/overview': typeof DashboardAnalyticsOverviewRoute
+  '/dashboard/analytics/products': typeof DashboardAnalyticsProductsRoute
+  '/dashboard/analytics/profitability': typeof DashboardAnalyticsProfitabilityRoute
   '/dashboard/analytics/revenue': typeof DashboardAnalyticsRevenueRoute
   '/dashboard/catalog/$resource': typeof DashboardCatalogResourceRoute
   '/dashboard/catalog/addons': typeof DashboardCatalogAddonsRoute
@@ -1233,7 +1263,10 @@ export interface FileRouteTypes {
     | '/dashboard/account/contact'
     | '/dashboard/account/profile'
     | '/dashboard/account/security'
+    | '/dashboard/analytics/operations'
     | '/dashboard/analytics/overview'
+    | '/dashboard/analytics/products'
+    | '/dashboard/analytics/profitability'
     | '/dashboard/analytics/revenue'
     | '/dashboard/catalog/$resource'
     | '/dashboard/catalog/addons'
@@ -1346,7 +1379,10 @@ export interface FileRouteTypes {
     | '/dashboard/account/contact'
     | '/dashboard/account/profile'
     | '/dashboard/account/security'
+    | '/dashboard/analytics/operations'
     | '/dashboard/analytics/overview'
+    | '/dashboard/analytics/products'
+    | '/dashboard/analytics/profitability'
     | '/dashboard/analytics/revenue'
     | '/dashboard/catalog/$resource'
     | '/dashboard/catalog/addons'
@@ -1473,7 +1509,10 @@ export interface FileRouteTypes {
     | '/dashboard/account/contact'
     | '/dashboard/account/profile'
     | '/dashboard/account/security'
+    | '/dashboard/analytics/operations'
     | '/dashboard/analytics/overview'
+    | '/dashboard/analytics/products'
+    | '/dashboard/analytics/profitability'
     | '/dashboard/analytics/revenue'
     | '/dashboard/catalog/$resource'
     | '/dashboard/catalog/addons'
@@ -1700,11 +1739,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardAnalyticsIndexRouteImport
       parentRoute: typeof DashboardAnalyticsRouteRoute
     }
+    '/dashboard/analytics/operations': {
+      id: '/dashboard/analytics/operations'
+      path: '/operations'
+      fullPath: '/dashboard/analytics/operations'
+      preLoaderRoute: typeof DashboardAnalyticsOperationsRouteImport
+      parentRoute: typeof DashboardAnalyticsRouteRoute
+    }
     '/dashboard/analytics/overview': {
       id: '/dashboard/analytics/overview'
       path: '/overview'
       fullPath: '/dashboard/analytics/overview'
       preLoaderRoute: typeof DashboardAnalyticsOverviewRouteImport
+      parentRoute: typeof DashboardAnalyticsRouteRoute
+    }
+    '/dashboard/analytics/products': {
+      id: '/dashboard/analytics/products'
+      path: '/products'
+      fullPath: '/dashboard/analytics/products'
+      preLoaderRoute: typeof DashboardAnalyticsProductsRouteImport
+      parentRoute: typeof DashboardAnalyticsRouteRoute
+    }
+    '/dashboard/analytics/profitability': {
+      id: '/dashboard/analytics/profitability'
+      path: '/profitability'
+      fullPath: '/dashboard/analytics/profitability'
+      preLoaderRoute: typeof DashboardAnalyticsProfitabilityRouteImport
       parentRoute: typeof DashboardAnalyticsRouteRoute
     }
     '/dashboard/analytics/revenue': {
@@ -2486,14 +2546,20 @@ const DashboardAccountRouteRouteWithChildren =
   )
 
 interface DashboardAnalyticsRouteRouteChildren {
+  DashboardAnalyticsOperationsRoute: typeof DashboardAnalyticsOperationsRoute
   DashboardAnalyticsOverviewRoute: typeof DashboardAnalyticsOverviewRoute
+  DashboardAnalyticsProductsRoute: typeof DashboardAnalyticsProductsRoute
+  DashboardAnalyticsProfitabilityRoute: typeof DashboardAnalyticsProfitabilityRoute
   DashboardAnalyticsRevenueRoute: typeof DashboardAnalyticsRevenueRoute
   DashboardAnalyticsIndexRoute: typeof DashboardAnalyticsIndexRoute
 }
 
 const DashboardAnalyticsRouteRouteChildren: DashboardAnalyticsRouteRouteChildren =
   {
+    DashboardAnalyticsOperationsRoute: DashboardAnalyticsOperationsRoute,
     DashboardAnalyticsOverviewRoute: DashboardAnalyticsOverviewRoute,
+    DashboardAnalyticsProductsRoute: DashboardAnalyticsProductsRoute,
+    DashboardAnalyticsProfitabilityRoute: DashboardAnalyticsProfitabilityRoute,
     DashboardAnalyticsRevenueRoute: DashboardAnalyticsRevenueRoute,
     DashboardAnalyticsIndexRoute: DashboardAnalyticsIndexRoute,
   }

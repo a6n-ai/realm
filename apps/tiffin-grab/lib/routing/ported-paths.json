@@ -23,4 +23,7 @@
   "/dashboard/catalog/swaps",
   "/dashboard/analytics",
   "/dashboard/analytics/overview",
-  "/dashboard/analytics/revenue"]
+  "/dashboard/analytics/revenue",
+  "/dashboard/analytics/operations",
+  "/dashboard/analytics/products",
+  "/dashboard/analytics/profitability"]
