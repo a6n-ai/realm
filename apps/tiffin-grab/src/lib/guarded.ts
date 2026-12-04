@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { customerGate } from "@/lib/account/customer-gate";
 import { readUserRow, requireActiveUser } from "@/lib/account/current-user";
 import { requirePagePermission } from "@/lib/auth/guards";
 import { isLocked } from "@/lib/auth/lock";
@@ -28,6 +29,11 @@ export async function staffSession() {
   if (!user.passwordSet) redirect("/set-password");
   if (user.pinHash && (await isLocked())) redirect("/login");
   return { session, user };
+}
+
+/** The /me layout's gate, as the Next layout has it. Each page still scopes its data to this user. */
+export async function customerSession() {
+  return customerGate();
 }
 
 /** For the few functions that need no permission: the reason says why that is safe. */

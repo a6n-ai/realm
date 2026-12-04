@@ -30,4 +30,4 @@
   "/dashboard/analytics/customers",
   "/dashboard/analytics/leads",
   "/dashboard/analytics/employees",
-  "/dashboard/analytics/complaints", "/faq"]
+  "/dashboard/analytics/complaints", "/faq", "/me/deliveries", "/me/meals", "/me/trial"]

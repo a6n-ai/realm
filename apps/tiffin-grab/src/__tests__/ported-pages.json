@@ -1,4 +1,8 @@
 {
+  "app/(customer)/layout.tsx": "e4d5a14a6f6ad891",
+  "app/(customer)/me/deliveries/page.tsx": "3a255709ec8c1d32",
+  "app/(customer)/me/meals/page.tsx": "14737c74a0adfc7a",
+  "app/(customer)/me/trial/page.tsx": "13ad2991c3fdbf34",
   "app/(dashboard)/dashboard/(index)/page.tsx": "b82154d6f8699dd2",
   "app/(dashboard)/dashboard/account/contact/page.tsx": "a54105ac454447e2",
   "app/(dashboard)/dashboard/account/layout.tsx": "32603268bac559fd",

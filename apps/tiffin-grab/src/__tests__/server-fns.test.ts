@@ -13,8 +13,8 @@ const files = (dir: string): string[] =>
 const ROOTS = ["src", "lib", "components", "app"];
 const sources = ROOTS.flatMap((root) => files(root)).map((path) => ({ path, text: readFileSync(path, "utf8") }));
 const withServerFns = sources.filter((f) => /\bcreateServerFn\b/.test(f.text));
-// The handler's first statement must be the permission decision (or the layout's staff session gate).
-const FIRST_STATEMENT = /^\s*\.handler\(\s*async\s*\(\s*(?:\{[^}]*\})?\s*\)\s*=>\s*\{\s*(?:await guard\(|publicAccess\(|const \{[^}]*\} = await staffSession\(\))/;
+// The handler's first statement must be the permission decision (or a layout's staff or customer session gate).
+const FIRST_STATEMENT = /^\s*\.handler\(\s*async\s*\(\s*(?:\{[^}]*\})?\s*\)\s*=>\s*\{\s*(?:await guard\(|publicAccess\(|const \{[^}]*\} = await (?:staffSession|customerSession)\(\))/;
 
 describe("server functions", () => {
   it("live only in *.fns.ts files", () => {

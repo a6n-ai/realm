@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SiteRouteImport } from './routes/_site'
 import { Route as DashboardRouteRouteImport } from './routes/dashboard/route'
+import { Route as MeRouteRouteImport } from './routes/me/route'
 import { Route as SiteFaqRouteImport } from './routes/_site/faq'
 import { Route as ApiAnalyticsRouteImport } from './routes/api/analytics'
 import { Route as ApiCaptchaRouteImport } from './routes/api/captcha'
@@ -25,6 +26,9 @@ import { Route as DashboardOrganizationRouteRouteImport } from './routes/dashboa
 import { Route as DashboardPaymentsRouteRouteImport } from './routes/dashboard/payments/route'
 import { Route as DashboardSettingsRouteRouteImport } from './routes/dashboard/settings/route'
 import { Route as DashboardWalletRouteRouteImport } from './routes/dashboard/wallet/route'
+import { Route as MeDeliveriesRouteImport } from './routes/me/deliveries'
+import { Route as MeMealsRouteImport } from './routes/me/meals'
+import { Route as MeTrialRouteImport } from './routes/me/trial'
 import { Route as ApiAddressResolveRouteImport } from './routes/api/address/resolve'
 import { Route as ApiAddressSuggestRouteImport } from './routes/api/address/suggest'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -190,6 +194,11 @@ const DashboardRouteRoute = DashboardRouteRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MeRouteRoute = MeRouteRouteImport.update({
+  id: '/me',
+  path: '/me',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SiteFaqRoute = SiteFaqRouteImport.update({
   id: '/faq',
   path: '/faq',
@@ -257,6 +266,21 @@ const DashboardWalletRouteRoute = DashboardWalletRouteRouteImport.update({
   id: '/wallet',
   path: '/wallet',
   getParentRoute: () => DashboardRouteRoute,
+} as any)
+const MeDeliveriesRoute = MeDeliveriesRouteImport.update({
+  id: '/deliveries',
+  path: '/deliveries',
+  getParentRoute: () => MeRouteRoute,
+} as any)
+const MeMealsRoute = MeMealsRouteImport.update({
+  id: '/meals',
+  path: '/meals',
+  getParentRoute: () => MeRouteRoute,
+} as any)
+const MeTrialRoute = MeTrialRouteImport.update({
+  id: '/trial',
+  path: '/trial',
+  getParentRoute: () => MeRouteRoute,
 } as any)
 const ApiAddressResolveRoute = ApiAddressResolveRouteImport.update({
   id: '/api/address/resolve',
@@ -1110,6 +1134,7 @@ const DashboardSettingsScheduledJobsJobRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteRouteWithChildren
+  '/me': typeof MeRouteRouteWithChildren
   '/dashboard/account': typeof DashboardAccountRouteRouteWithChildren
   '/dashboard/analytics': typeof DashboardAnalyticsRouteRouteWithChildren
   '/dashboard/customer-groups': typeof DashboardCustomerGroupsRouteRouteWithChildren
@@ -1122,6 +1147,9 @@ export interface FileRoutesByFullPath {
   '/faq': typeof SiteFaqRoute
   '/api/analytics': typeof ApiAnalyticsRoute
   '/api/captcha': typeof ApiCaptchaRoute
+  '/me/deliveries': typeof MeDeliveriesRoute
+  '/me/meals': typeof MeMealsRoute
+  '/me/trial': typeof MeTrialRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/customers/$id': typeof DashboardCustomersIdRouteRouteWithChildren
   '/dashboard/notifications/logs': typeof DashboardNotificationsLogsRouteRouteWithChildren
@@ -1276,9 +1304,13 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/me': typeof MeRouteRouteWithChildren
   '/faq': typeof SiteFaqRoute
   '/api/analytics': typeof ApiAnalyticsRoute
   '/api/captcha': typeof ApiCaptchaRoute
+  '/me/deliveries': typeof MeDeliveriesRoute
+  '/me/meals': typeof MeMealsRoute
+  '/me/trial': typeof MeTrialRoute
   '/dashboard': typeof DashboardIndexRoute
   '/api/address/resolve': typeof ApiAddressResolveRoute
   '/api/address/suggest': typeof ApiAddressSuggestRoute
@@ -1429,6 +1461,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteRouteWithChildren
+  '/me': typeof MeRouteRouteWithChildren
   '/_site': typeof SiteRouteWithChildren
   '/dashboard/account': typeof DashboardAccountRouteRouteWithChildren
   '/dashboard/analytics': typeof DashboardAnalyticsRouteRouteWithChildren
@@ -1442,6 +1475,9 @@ export interface FileRoutesById {
   '/_site/faq': typeof SiteFaqRoute
   '/api/analytics': typeof ApiAnalyticsRoute
   '/api/captcha': typeof ApiCaptchaRoute
+  '/me/deliveries': typeof MeDeliveriesRoute
+  '/me/meals': typeof MeMealsRoute
+  '/me/trial': typeof MeTrialRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/customers/$id': typeof DashboardCustomersIdRouteRouteWithChildren
   '/dashboard/notifications/logs': typeof DashboardNotificationsLogsRouteRouteWithChildren
@@ -1599,6 +1635,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/dashboard'
+    | '/me'
     | '/dashboard/account'
     | '/dashboard/analytics'
     | '/dashboard/customer-groups'
@@ -1611,6 +1648,9 @@ export interface FileRouteTypes {
     | '/faq'
     | '/api/analytics'
     | '/api/captcha'
+    | '/me/deliveries'
+    | '/me/meals'
+    | '/me/trial'
     | '/dashboard/'
     | '/dashboard/customers/$id'
     | '/dashboard/notifications/logs'
@@ -1765,9 +1805,13 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/me'
     | '/faq'
     | '/api/analytics'
     | '/api/captcha'
+    | '/me/deliveries'
+    | '/me/meals'
+    | '/me/trial'
     | '/dashboard'
     | '/api/address/resolve'
     | '/api/address/suggest'
@@ -1917,6 +1961,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/dashboard'
+    | '/me'
     | '/_site'
     | '/dashboard/account'
     | '/dashboard/analytics'
@@ -1930,6 +1975,9 @@ export interface FileRouteTypes {
     | '/_site/faq'
     | '/api/analytics'
     | '/api/captcha'
+    | '/me/deliveries'
+    | '/me/meals'
+    | '/me/trial'
     | '/dashboard/'
     | '/dashboard/customers/$id'
     | '/dashboard/notifications/logs'
@@ -2086,6 +2134,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DashboardRouteRoute: typeof DashboardRouteRouteWithChildren
+  MeRouteRoute: typeof MeRouteRouteWithChildren
   SiteRoute: typeof SiteRouteWithChildren
   ApiAnalyticsRoute: typeof ApiAnalyticsRoute
   ApiCaptchaRoute: typeof ApiCaptchaRoute
@@ -2122,6 +2171,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof DashboardRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/me': {
+      id: '/me'
+      path: '/me'
+      fullPath: '/me'
+      preLoaderRoute: typeof MeRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_site/faq': {
@@ -2214,6 +2270,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard/wallet'
       preLoaderRoute: typeof DashboardWalletRouteRouteImport
       parentRoute: typeof DashboardRouteRoute
+    }
+    '/me/deliveries': {
+      id: '/me/deliveries'
+      path: '/deliveries'
+      fullPath: '/me/deliveries'
+      preLoaderRoute: typeof MeDeliveriesRouteImport
+      parentRoute: typeof MeRouteRoute
+    }
+    '/me/meals': {
+      id: '/me/meals'
+      path: '/meals'
+      fullPath: '/me/meals'
+      preLoaderRoute: typeof MeMealsRouteImport
+      parentRoute: typeof MeRouteRoute
+    }
+    '/me/trial': {
+      id: '/me/trial'
+      path: '/trial'
+      fullPath: '/me/trial'
+      preLoaderRoute: typeof MeTrialRouteImport
+      parentRoute: typeof MeRouteRoute
     }
     '/api/address/resolve': {
       id: '/api/address/resolve'
@@ -3791,6 +3868,21 @@ const DashboardRouteRouteWithChildren = DashboardRouteRoute._addFileChildren(
   DashboardRouteRouteChildren,
 )
 
+interface MeRouteRouteChildren {
+  MeDeliveriesRoute: typeof MeDeliveriesRoute
+  MeMealsRoute: typeof MeMealsRoute
+  MeTrialRoute: typeof MeTrialRoute
+}
+
+const MeRouteRouteChildren: MeRouteRouteChildren = {
+  MeDeliveriesRoute: MeDeliveriesRoute,
+  MeMealsRoute: MeMealsRoute,
+  MeTrialRoute: MeTrialRoute,
+}
+
+const MeRouteRouteWithChildren =
+  MeRouteRoute._addFileChildren(MeRouteRouteChildren)
+
 interface SiteRouteChildren {
   SiteFaqRoute: typeof SiteFaqRoute
 }
@@ -3804,6 +3896,7 @@ const SiteRouteWithChildren = SiteRoute._addFileChildren(SiteRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DashboardRouteRoute: DashboardRouteRouteWithChildren,
+  MeRouteRoute: MeRouteRouteWithChildren,
   SiteRoute: SiteRouteWithChildren,
   ApiAnalyticsRoute: ApiAnalyticsRoute,
   ApiCaptchaRoute: ApiCaptchaRoute,
