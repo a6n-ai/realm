@@ -76,6 +76,7 @@
   "app/(dashboard)/dashboard/notifications/templates/[event]/page.tsx": "4f7be00282920ff7",
   "app/(dashboard)/dashboard/notifications/unsubscribed/page.tsx": "2906f28cbe19152b",
   "app/(dashboard)/dashboard/orders/(index)/page.tsx": "0195f633754e19d4",
+  "app/(dashboard)/dashboard/orders/[id]/page.tsx": "9dbefe0581cdd580",
   "app/(dashboard)/dashboard/organization/access/page.tsx": "8d3d7c16a525f4ea",
   "app/(dashboard)/dashboard/organization/invites/page.tsx": "9f47c0b5fce18580",
   "app/(dashboard)/dashboard/organization/layout.tsx": "c6cdb99e776f326c",
