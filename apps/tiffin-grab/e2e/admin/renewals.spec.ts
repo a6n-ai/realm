@@ -2,7 +2,7 @@ import postgres from "postgres";
 import { assertDisposableDb } from "../../db/disposable-db";
 import { test, expect } from "../fixtures";
 import { customerCreds } from "../helpers/auth";
-import { slowPageData } from "../helpers/slow-actions";
+import { slowPageData, stayedVisible } from "../helpers/slow-actions";
 
 // The Renewals desk and one customer's renewals, on both apps. Read only: nothing is sent or changed.
 test.describe.configure({ mode: "serial" });
@@ -46,6 +46,21 @@ test("the renewed-customers tab opens while its data is slow", async ({ page }) 
   await page.getByRole("tab", { name: "Renewed customers" }).click();
   await expect(page.getByText("Customers who renewed", { exact: true })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("tab", { name: "Renewed customers" })).toHaveAttribute("aria-selected", "true");
+});
+
+test("a search under slow data keeps the box, its focus and the text", async ({ page }) => {
+  await page.goto("/dashboard/renewals");
+  const search = page.getByPlaceholder(/^Search.*…$/).filter({ visible: true }).first();
+  await expect(search).toBeVisible({ timeout: 30_000 });
+  await settle(page);
+  await slowPageData(page);
+  await search.click();
+  await search.pressSequentially("a", { delay: 50 });
+  expect(await stayedVisible(page, search)).toBe(true);
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue("a");
+  await expect(page).toHaveURL(/[?&]q=a/, { timeout: 30_000 });
+  await page.unroute(/\/_serverFn\/|[?&]_rsc=/);
 });
 
 test("a customer who does not exist is not found", async ({ page }) => {

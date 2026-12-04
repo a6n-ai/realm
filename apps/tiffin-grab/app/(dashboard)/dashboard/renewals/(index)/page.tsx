@@ -3,7 +3,7 @@ import { Skeleton } from "@foundry/ui/skeleton";
 import type { FacetDef } from "@/components/ds";
 import { StatCardsSkeleton } from "@/components/dashboard/stat-cards";
 import { requirePagePermission } from "@/lib/auth/guards";
-import { renewalsQuery, type RenewalsFilter } from "@/lib/renewals/filters";
+import type { RenewalsFilter } from "@/lib/renewals/filters";
 import { renewalCounts, renewalPlanList, renewalsFrame, renewedCustomerList } from "@/lib/renewals/renewals.page-data";
 import { renewalFacets } from "@/lib/renewals/renewals-facets";
 import { RenewalsChrome } from "../renewals-chrome";
@@ -34,8 +34,9 @@ export default async function RenewalsPage({ searchParams }: { searchParams: Sea
       }
       listAction={f.tab === "customers" ? undefined : <RenewalFactsLegend />}
       list={
+        // Keyed by tab only: a search or page change keeps the list, and its search box, until the rows arrive.
         <Suspense
-          key={`${renewalsQuery(f, timezone)}:${page}:${size}`}
+          key={`${f.tab}:${f.type}`}
           fallback={f.tab === "customers" ? <RenewedCustomersListSkeleton /> : <RenewalsListSkeleton />}
         >
           {f.tab === "customers" ? (
