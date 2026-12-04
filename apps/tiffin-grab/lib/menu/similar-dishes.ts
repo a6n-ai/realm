@@ -10,7 +10,6 @@ const TOKEN_ALIASES: Record<string, string> = {
   bhartha: "bharta",
   okra: "bhindi",
   alu: "aloo",
-  makhani: "butter",
   palak: "saag",
   kaala: "kala",
   urd: "urad",
