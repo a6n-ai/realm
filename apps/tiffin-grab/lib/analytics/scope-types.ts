@@ -16,3 +16,15 @@ export type AnalyticsScope = {
   /** Tab-only params (method, complaint category/subcategory/status/priority) carried through drill links. */
   extra: Record<string, string[]>;
 };
+
+/**
+ * Day labels for analytics cards. Epoch-ms buckets always use the app timezone
+ * (America/Toronto) via `localDay` / `isoDateInZone` — never the server's UTC day.
+ */
+export const DATE_BASIS_LABEL = {
+  money: "by payment date",
+  orders: "by order date",
+  deliveries: "by delivery date",
+  tickets: "by ticket date",
+  leads: "by activity date",
+} as const;

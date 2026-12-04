@@ -20,4 +20,7 @@
   "/dashboard/catalog/delivery-frequencies",
   "/dashboard/catalog/discounts",
   "/dashboard/catalog/meal-rules",
-  "/dashboard/catalog/swaps"]
+  "/dashboard/catalog/swaps",
+  "/dashboard/analytics",
+  "/dashboard/analytics/overview",
+  "/dashboard/analytics/revenue"]

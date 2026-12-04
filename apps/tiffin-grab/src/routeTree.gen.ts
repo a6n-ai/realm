@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardRouteRouteImport } from './routes/dashboard/route'
 import { Route as DashboardAccountRouteRouteImport } from './routes/dashboard/account/route'
+import { Route as DashboardAnalyticsRouteRouteImport } from './routes/dashboard/analytics/route'
 import { Route as DashboardCustomerGroupsRouteRouteImport } from './routes/dashboard/customer-groups/route'
 import { Route as DashboardDiscountsRouteRouteImport } from './routes/dashboard/discounts/route'
 import { Route as DashboardNotificationsRouteRouteImport } from './routes/dashboard/notifications/route'
@@ -23,6 +24,9 @@ import { Route as DashboardAccountIndexRouteImport } from './routes/dashboard/ac
 import { Route as DashboardAccountContactRouteImport } from './routes/dashboard/account/contact'
 import { Route as DashboardAccountProfileRouteImport } from './routes/dashboard/account/profile'
 import { Route as DashboardAccountSecurityRouteImport } from './routes/dashboard/account/security'
+import { Route as DashboardAnalyticsIndexRouteImport } from './routes/dashboard/analytics/index'
+import { Route as DashboardAnalyticsOverviewRouteImport } from './routes/dashboard/analytics/overview'
+import { Route as DashboardAnalyticsRevenueRouteImport } from './routes/dashboard/analytics/revenue'
 import { Route as DashboardCatalogIndexRouteImport } from './routes/dashboard/catalog/index'
 import { Route as DashboardCatalogResourceRouteImport } from './routes/dashboard/catalog/$resource'
 import { Route as DashboardCatalogAddonsRouteImport } from './routes/dashboard/catalog/addons'
@@ -146,6 +150,11 @@ const DashboardAccountRouteRoute = DashboardAccountRouteRouteImport.update({
   path: '/account',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
+const DashboardAnalyticsRouteRoute = DashboardAnalyticsRouteRouteImport.update({
+  id: '/analytics',
+  path: '/analytics',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
 const DashboardCustomerGroupsRouteRoute =
   DashboardCustomerGroupsRouteRouteImport.update({
     id: '/customer-groups',
@@ -204,6 +213,23 @@ const DashboardAccountSecurityRoute =
     id: '/security',
     path: '/security',
     getParentRoute: () => DashboardAccountRouteRoute,
+  } as any)
+const DashboardAnalyticsIndexRoute = DashboardAnalyticsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DashboardAnalyticsRouteRoute,
+} as any)
+const DashboardAnalyticsOverviewRoute =
+  DashboardAnalyticsOverviewRouteImport.update({
+    id: '/overview',
+    path: '/overview',
+    getParentRoute: () => DashboardAnalyticsRouteRoute,
+  } as any)
+const DashboardAnalyticsRevenueRoute =
+  DashboardAnalyticsRevenueRouteImport.update({
+    id: '/revenue',
+    path: '/revenue',
+    getParentRoute: () => DashboardAnalyticsRouteRoute,
   } as any)
 const DashboardCatalogIndexRoute = DashboardCatalogIndexRouteImport.update({
   id: '/catalog/',
@@ -821,6 +847,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteRouteWithChildren
   '/dashboard/account': typeof DashboardAccountRouteRouteWithChildren
+  '/dashboard/analytics': typeof DashboardAnalyticsRouteRouteWithChildren
   '/dashboard/customer-groups': typeof DashboardCustomerGroupsRouteRouteWithChildren
   '/dashboard/discounts': typeof DashboardDiscountsRouteRouteWithChildren
   '/dashboard/notifications': typeof DashboardNotificationsRouteRouteWithChildren
@@ -836,6 +863,8 @@ export interface FileRoutesByFullPath {
   '/dashboard/account/contact': typeof DashboardAccountContactRoute
   '/dashboard/account/profile': typeof DashboardAccountProfileRoute
   '/dashboard/account/security': typeof DashboardAccountSecurityRoute
+  '/dashboard/analytics/overview': typeof DashboardAnalyticsOverviewRoute
+  '/dashboard/analytics/revenue': typeof DashboardAnalyticsRevenueRoute
   '/dashboard/catalog/$resource': typeof DashboardCatalogResourceRoute
   '/dashboard/catalog/addons': typeof DashboardCatalogAddonsRoute
   '/dashboard/catalog/delivery-frequencies': typeof DashboardCatalogDeliveryFrequenciesRoute
@@ -886,6 +915,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/wallet/referrals': typeof DashboardWalletReferralsRoute
   '/dashboard/wallet/settings': typeof DashboardWalletSettingsRoute
   '/dashboard/account/': typeof DashboardAccountIndexRoute
+  '/dashboard/analytics/': typeof DashboardAnalyticsIndexRoute
   '/dashboard/catalog/': typeof DashboardCatalogIndexRoute
   '/dashboard/customer-groups/': typeof DashboardCustomerGroupsIndexRoute
   '/dashboard/delivery/': typeof DashboardDeliveryIndexRoute
@@ -946,6 +976,8 @@ export interface FileRoutesByTo {
   '/dashboard/account/contact': typeof DashboardAccountContactRoute
   '/dashboard/account/profile': typeof DashboardAccountProfileRoute
   '/dashboard/account/security': typeof DashboardAccountSecurityRoute
+  '/dashboard/analytics/overview': typeof DashboardAnalyticsOverviewRoute
+  '/dashboard/analytics/revenue': typeof DashboardAnalyticsRevenueRoute
   '/dashboard/catalog/$resource': typeof DashboardCatalogResourceRoute
   '/dashboard/catalog/addons': typeof DashboardCatalogAddonsRoute
   '/dashboard/catalog/delivery-frequencies': typeof DashboardCatalogDeliveryFrequenciesRoute
@@ -996,6 +1028,7 @@ export interface FileRoutesByTo {
   '/dashboard/wallet/referrals': typeof DashboardWalletReferralsRoute
   '/dashboard/wallet/settings': typeof DashboardWalletSettingsRoute
   '/dashboard/account': typeof DashboardAccountIndexRoute
+  '/dashboard/analytics': typeof DashboardAnalyticsIndexRoute
   '/dashboard/catalog': typeof DashboardCatalogIndexRoute
   '/dashboard/customer-groups': typeof DashboardCustomerGroupsIndexRoute
   '/dashboard/delivery': typeof DashboardDeliveryIndexRoute
@@ -1055,6 +1088,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteRouteWithChildren
   '/dashboard/account': typeof DashboardAccountRouteRouteWithChildren
+  '/dashboard/analytics': typeof DashboardAnalyticsRouteRouteWithChildren
   '/dashboard/customer-groups': typeof DashboardCustomerGroupsRouteRouteWithChildren
   '/dashboard/discounts': typeof DashboardDiscountsRouteRouteWithChildren
   '/dashboard/notifications': typeof DashboardNotificationsRouteRouteWithChildren
@@ -1070,6 +1104,8 @@ export interface FileRoutesById {
   '/dashboard/account/contact': typeof DashboardAccountContactRoute
   '/dashboard/account/profile': typeof DashboardAccountProfileRoute
   '/dashboard/account/security': typeof DashboardAccountSecurityRoute
+  '/dashboard/analytics/overview': typeof DashboardAnalyticsOverviewRoute
+  '/dashboard/analytics/revenue': typeof DashboardAnalyticsRevenueRoute
   '/dashboard/catalog/$resource': typeof DashboardCatalogResourceRoute
   '/dashboard/catalog/addons': typeof DashboardCatalogAddonsRoute
   '/dashboard/catalog/delivery-frequencies': typeof DashboardCatalogDeliveryFrequenciesRoute
@@ -1120,6 +1156,7 @@ export interface FileRoutesById {
   '/dashboard/wallet/referrals': typeof DashboardWalletReferralsRoute
   '/dashboard/wallet/settings': typeof DashboardWalletSettingsRoute
   '/dashboard/account/': typeof DashboardAccountIndexRoute
+  '/dashboard/analytics/': typeof DashboardAnalyticsIndexRoute
   '/dashboard/catalog/': typeof DashboardCatalogIndexRoute
   '/dashboard/customer-groups/': typeof DashboardCustomerGroupsIndexRoute
   '/dashboard/delivery/': typeof DashboardDeliveryIndexRoute
@@ -1180,6 +1217,7 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard'
     | '/dashboard/account'
+    | '/dashboard/analytics'
     | '/dashboard/customer-groups'
     | '/dashboard/discounts'
     | '/dashboard/notifications'
@@ -1195,6 +1233,8 @@ export interface FileRouteTypes {
     | '/dashboard/account/contact'
     | '/dashboard/account/profile'
     | '/dashboard/account/security'
+    | '/dashboard/analytics/overview'
+    | '/dashboard/analytics/revenue'
     | '/dashboard/catalog/$resource'
     | '/dashboard/catalog/addons'
     | '/dashboard/catalog/delivery-frequencies'
@@ -1245,6 +1285,7 @@ export interface FileRouteTypes {
     | '/dashboard/wallet/referrals'
     | '/dashboard/wallet/settings'
     | '/dashboard/account/'
+    | '/dashboard/analytics/'
     | '/dashboard/catalog/'
     | '/dashboard/customer-groups/'
     | '/dashboard/delivery/'
@@ -1305,6 +1346,8 @@ export interface FileRouteTypes {
     | '/dashboard/account/contact'
     | '/dashboard/account/profile'
     | '/dashboard/account/security'
+    | '/dashboard/analytics/overview'
+    | '/dashboard/analytics/revenue'
     | '/dashboard/catalog/$resource'
     | '/dashboard/catalog/addons'
     | '/dashboard/catalog/delivery-frequencies'
@@ -1355,6 +1398,7 @@ export interface FileRouteTypes {
     | '/dashboard/wallet/referrals'
     | '/dashboard/wallet/settings'
     | '/dashboard/account'
+    | '/dashboard/analytics'
     | '/dashboard/catalog'
     | '/dashboard/customer-groups'
     | '/dashboard/delivery'
@@ -1413,6 +1457,7 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard'
     | '/dashboard/account'
+    | '/dashboard/analytics'
     | '/dashboard/customer-groups'
     | '/dashboard/discounts'
     | '/dashboard/notifications'
@@ -1428,6 +1473,8 @@ export interface FileRouteTypes {
     | '/dashboard/account/contact'
     | '/dashboard/account/profile'
     | '/dashboard/account/security'
+    | '/dashboard/analytics/overview'
+    | '/dashboard/analytics/revenue'
     | '/dashboard/catalog/$resource'
     | '/dashboard/catalog/addons'
     | '/dashboard/catalog/delivery-frequencies'
@@ -1478,6 +1525,7 @@ export interface FileRouteTypes {
     | '/dashboard/wallet/referrals'
     | '/dashboard/wallet/settings'
     | '/dashboard/account/'
+    | '/dashboard/analytics/'
     | '/dashboard/catalog/'
     | '/dashboard/customer-groups/'
     | '/dashboard/delivery/'
@@ -1561,6 +1609,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardAccountRouteRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/dashboard/analytics': {
+      id: '/dashboard/analytics'
+      path: '/analytics'
+      fullPath: '/dashboard/analytics'
+      preLoaderRoute: typeof DashboardAnalyticsRouteRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
     '/dashboard/customer-groups': {
       id: '/dashboard/customer-groups'
       path: '/customer-groups'
@@ -1637,6 +1692,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard/account/security'
       preLoaderRoute: typeof DashboardAccountSecurityRouteImport
       parentRoute: typeof DashboardAccountRouteRoute
+    }
+    '/dashboard/analytics/': {
+      id: '/dashboard/analytics/'
+      path: '/'
+      fullPath: '/dashboard/analytics/'
+      preLoaderRoute: typeof DashboardAnalyticsIndexRouteImport
+      parentRoute: typeof DashboardAnalyticsRouteRoute
+    }
+    '/dashboard/analytics/overview': {
+      id: '/dashboard/analytics/overview'
+      path: '/overview'
+      fullPath: '/dashboard/analytics/overview'
+      preLoaderRoute: typeof DashboardAnalyticsOverviewRouteImport
+      parentRoute: typeof DashboardAnalyticsRouteRoute
+    }
+    '/dashboard/analytics/revenue': {
+      id: '/dashboard/analytics/revenue'
+      path: '/revenue'
+      fullPath: '/dashboard/analytics/revenue'
+      preLoaderRoute: typeof DashboardAnalyticsRevenueRouteImport
+      parentRoute: typeof DashboardAnalyticsRouteRoute
     }
     '/dashboard/catalog/': {
       id: '/dashboard/catalog/'
@@ -2409,6 +2485,24 @@ const DashboardAccountRouteRouteWithChildren =
     DashboardAccountRouteRouteChildren,
   )
 
+interface DashboardAnalyticsRouteRouteChildren {
+  DashboardAnalyticsOverviewRoute: typeof DashboardAnalyticsOverviewRoute
+  DashboardAnalyticsRevenueRoute: typeof DashboardAnalyticsRevenueRoute
+  DashboardAnalyticsIndexRoute: typeof DashboardAnalyticsIndexRoute
+}
+
+const DashboardAnalyticsRouteRouteChildren: DashboardAnalyticsRouteRouteChildren =
+  {
+    DashboardAnalyticsOverviewRoute: DashboardAnalyticsOverviewRoute,
+    DashboardAnalyticsRevenueRoute: DashboardAnalyticsRevenueRoute,
+    DashboardAnalyticsIndexRoute: DashboardAnalyticsIndexRoute,
+  }
+
+const DashboardAnalyticsRouteRouteWithChildren =
+  DashboardAnalyticsRouteRoute._addFileChildren(
+    DashboardAnalyticsRouteRouteChildren,
+  )
+
 interface DashboardCustomerGroupsRouteRouteChildren {
   DashboardCustomerGroupsIdRoute: typeof DashboardCustomerGroupsIdRoute
   DashboardCustomerGroupsNewRoute: typeof DashboardCustomerGroupsNewRoute
@@ -2754,6 +2848,7 @@ const DashboardWalletRouteRouteWithChildren =
 
 interface DashboardRouteRouteChildren {
   DashboardAccountRouteRoute: typeof DashboardAccountRouteRouteWithChildren
+  DashboardAnalyticsRouteRoute: typeof DashboardAnalyticsRouteRouteWithChildren
   DashboardCustomerGroupsRouteRoute: typeof DashboardCustomerGroupsRouteRouteWithChildren
   DashboardDiscountsRouteRoute: typeof DashboardDiscountsRouteRouteWithChildren
   DashboardNotificationsRouteRoute: typeof DashboardNotificationsRouteRouteWithChildren
@@ -2788,6 +2883,7 @@ interface DashboardRouteRouteChildren {
 
 const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardAccountRouteRoute: DashboardAccountRouteRouteWithChildren,
+  DashboardAnalyticsRouteRoute: DashboardAnalyticsRouteRouteWithChildren,
   DashboardCustomerGroupsRouteRoute:
     DashboardCustomerGroupsRouteRouteWithChildren,
   DashboardDiscountsRouteRoute: DashboardDiscountsRouteRouteWithChildren,
