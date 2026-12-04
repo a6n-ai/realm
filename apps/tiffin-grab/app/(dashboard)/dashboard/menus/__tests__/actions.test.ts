@@ -23,6 +23,12 @@ vi.mock("@/lib/menu/dishes.service", () => ({
   dishesService: { create: vi.fn() },
 }));
 
+vi.mock("@/lib/landing/revalidate-site", () => ({ revalidatePublicSite: vi.fn() }));
+const sendReminder = vi.fn();
+vi.mock("@/lib/notifications/menu-reminder", () => ({
+  sendMenuReminderForWeek: (...args: unknown[]) => sendReminder(...args),
+}));
+
 import { releaseWeek, markReady as markReadyAction, upsertWeek } from "../actions";
 
 // Thrown errors are redacted to "Minified React error #441" in production, so
@@ -32,6 +38,15 @@ describe("menu actions", () => {
     release.mockRejectedValueOnce(new ValidationError("This menu is already released"));
     const res = await releaseWeek("mw_test");
     expect(res).toMatchObject({ error: "This menu is already released" });
+  });
+
+  it("a failed release email still reports the release as done", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    sendReminder.mockRejectedValueOnce(new ValidationError("Mail is down"));
+    const res = await releaseWeek("mw_test", { email: true });
+    expect(res).not.toHaveProperty("error");
+    expect(res).toMatchObject({ emailError: expect.any(String) });
+    spy.mockRestore();
   });
 
   it("markReady returns { error } when the week is not a draft", async () => {
