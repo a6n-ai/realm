@@ -66,3 +66,39 @@ export const LOGS_SPEC: FacetDef[] = [
   // finds a recipient regardless of which kind of send it was.
   { kind: "search", fields: ["email", "recipientEmail", "lastError", "providerMessageId"] },
 ];
+
+export const SUPPRESSED_SPEC: FacetDef[] = [
+  {
+    kind: "select",
+    field: "scope",
+    label: "Scope",
+    options: [
+      { value: "all", label: "All (bounce/complaint)" },
+      { value: "marketing", label: "Marketing only (unsubscribe)" },
+    ],
+  },
+  {
+    kind: "select",
+    field: "reason",
+    label: "Reason",
+    options: [
+      { value: "bounce", label: "Bounce" },
+      { value: "complaint", label: "Complaint" },
+      { value: "unsubscribe", label: "Unsubscribe" },
+      { value: "manual", label: "Manual" },
+    ],
+  },
+  {
+    kind: "select",
+    field: "source",
+    label: "Source",
+    options: [
+      { value: "link", label: "Unsubscribe link" },
+      { value: "one-click", label: "Mail client button" },
+      { value: "admin", label: "Added by staff" },
+      { value: "ses", label: "Amazon SES" },
+    ],
+  },
+  { kind: "dateRange", field: "createdAt", label: "Time" },
+  { kind: "search", fields: ["address"] },
+];

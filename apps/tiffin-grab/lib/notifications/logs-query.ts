@@ -8,8 +8,8 @@ import { suppressionKind } from "@relay/engine";
 import { db } from "@/db/client";
 import { campaign, messageSuppression, notificationOutbox, users } from "@/db/schema";
 import { parseSort, type SortState } from "@foundry/design-system/list-sort";
-import { LOGS_SPEC } from "./list-specs";
-import { parseFilterState, type FacetDef } from "@foundry/design-system";
+import { LOGS_SPEC, SUPPRESSED_SPEC } from "./list-specs";
+import { parseFilterState } from "@foundry/design-system";
 import { withExplicitDates, withListDates } from "@/lib/list/default-month";
 import { relayRpc, type RelayBlock, type RelayBlockQuery, type RelayBlockReason, type RelayBlockSource, type RelayStream } from "@/lib/relay/client";
 import { emailViaRelay } from "@/lib/runtime/env";
@@ -133,41 +133,7 @@ const SUPPRESSION_SORT_COL = {
   reason: messageSuppression.reason,
 } as const;
 
-export const SUPPRESSED_SPEC: FacetDef[] = [
-  {
-    kind: "select",
-    field: "scope",
-    label: "Scope",
-    options: [
-      { value: "all", label: "All (bounce/complaint)" },
-      { value: "marketing", label: "Marketing only (unsubscribe)" },
-    ],
-  },
-  {
-    kind: "select",
-    field: "reason",
-    label: "Reason",
-    options: [
-      { value: "bounce", label: "Bounce" },
-      { value: "complaint", label: "Complaint" },
-      { value: "unsubscribe", label: "Unsubscribe" },
-      { value: "manual", label: "Manual" },
-    ],
-  },
-  {
-    kind: "select",
-    field: "source",
-    label: "Source",
-    options: [
-      { value: "link", label: "Unsubscribe link" },
-      { value: "one-click", label: "Mail client button" },
-      { value: "admin", label: "Added by staff" },
-      { value: "ses", label: "Amazon SES" },
-    ],
-  },
-  { kind: "dateRange", field: "createdAt", label: "Time" },
-  { kind: "search", fields: ["address"] },
-];
+export { SUPPRESSED_SPEC };
 
 export interface SuppressedAddressRow {
   publicId: string;
