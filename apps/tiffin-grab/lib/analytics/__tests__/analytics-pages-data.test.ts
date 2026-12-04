@@ -1,3 +1,4 @@
+// @vitest-db
 import { describe, expect, it } from "vitest";
 import { buildAnalyticsScope } from "../metrics/scope";
 import * as complaints from "../pages/complaints.page-data";

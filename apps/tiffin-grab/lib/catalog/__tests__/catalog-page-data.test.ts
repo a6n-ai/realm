@@ -1,3 +1,4 @@
+// @vitest-db
 import { describe, expect, it } from "vitest";
 import { RESOURCES } from "../resource-config";
 import { catalogResourcePageData } from "../catalog.page-data";

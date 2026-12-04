@@ -1,3 +1,4 @@
+// @vitest-db
 import { describe, expect, it } from "vitest";
 import { mealRulesPageData, swapRulesPageData } from "../catalog-rules.page-data";
 
