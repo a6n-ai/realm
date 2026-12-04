@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { isNotFound, isRedirect } from "@tanstack/react-router";
 import { renderHook } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const history = { push: vi.fn(), replace: vi.fn(), back: vi.fn(), forward: vi.fn() };
 const invalidate = vi.fn();
@@ -62,6 +62,19 @@ describe("next/navigation shim: control flow", () => {
 });
 
 describe("next/navigation shim: hooks", () => {
+  // The public site and the app are separate stylesheets: a client navigation between them would paint unstyled.
+  beforeEach(() => window.history.replaceState({}, "", "/dashboard/x"));
+
+  it("loads a page of the other stylesheet in full", () => {
+    window.history.replaceState({}, "", "/faq");
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, pathname: "/faq", assign, replace: vi.fn() });
+    renderHook(() => nav.useRouter()).result.current.push("/dashboard/notifications/analytics");
+    expect(assign).toHaveBeenCalledWith("/dashboard/notifications/analytics");
+    expect(history.push).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
   it("useRouter maps push, replace, back and refresh onto the router", () => {
     const { result } = renderHook(() => nav.useRouter());
     result.current.push("/dashboard/notifications/analytics?a=1");

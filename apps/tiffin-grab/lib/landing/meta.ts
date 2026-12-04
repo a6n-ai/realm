@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 /** Title, description, canonical and share-card tags for one public page. The share image
  *  is app/opengraph-image.png, named here because a page's own openGraph replaces the
  *  root one whole, file image included. */
-const IMAGE = { url: "/opengraph-image.png", width: 1200, height: 630, alt: `${BRAND_NAME}: home-style food, packed the way you eat.` };
+export const IMAGE = { url: "/opengraph-image.png", width: 1200, height: 630, alt: `${BRAND_NAME}: home-style food, packed the way you eat.` };
 export function pageMeta(title: string, description: string, path: string): Metadata {
   return {
     title,
@@ -14,5 +14,7 @@ export function pageMeta(title: string, description: string, path: string): Meta
     twitter: { card: "summary_large_image", title, description, images: [IMAGE.url] },
   };
 }
+
+export type PageText = { title: string; description: string; path: string };
 
 export const legalMeta = (title: string, description: string, path: string): Metadata => pageMeta(`${title} | ${BRAND_NAME}`, description, path);

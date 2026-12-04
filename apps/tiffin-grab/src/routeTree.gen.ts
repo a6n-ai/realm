@@ -10,7 +10,9 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SiteRouteImport } from './routes/_site'
 import { Route as DashboardRouteRouteImport } from './routes/dashboard/route'
+import { Route as SiteFaqRouteImport } from './routes/_site/faq'
 import { Route as ApiAnalyticsRouteImport } from './routes/api/analytics'
 import { Route as ApiCaptchaRouteImport } from './routes/api/captcha'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
@@ -179,10 +181,19 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SiteRoute = SiteRouteImport.update({
+  id: '/_site',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DashboardRouteRoute = DashboardRouteRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
   getParentRoute: () => rootRouteImport,
+} as any)
+const SiteFaqRoute = SiteFaqRouteImport.update({
+  id: '/faq',
+  path: '/faq',
+  getParentRoute: () => SiteRoute,
 } as any)
 const ApiAnalyticsRoute = ApiAnalyticsRouteImport.update({
   id: '/api/analytics',
@@ -1108,6 +1119,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/payments': typeof DashboardPaymentsRouteRouteWithChildren
   '/dashboard/settings': typeof DashboardSettingsRouteRouteWithChildren
   '/dashboard/wallet': typeof DashboardWalletRouteRouteWithChildren
+  '/faq': typeof SiteFaqRoute
   '/api/analytics': typeof ApiAnalyticsRoute
   '/api/captcha': typeof ApiCaptchaRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -1264,6 +1276,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/faq': typeof SiteFaqRoute
   '/api/analytics': typeof ApiAnalyticsRoute
   '/api/captcha': typeof ApiCaptchaRoute
   '/dashboard': typeof DashboardIndexRoute
@@ -1416,6 +1429,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteRouteWithChildren
+  '/_site': typeof SiteRouteWithChildren
   '/dashboard/account': typeof DashboardAccountRouteRouteWithChildren
   '/dashboard/analytics': typeof DashboardAnalyticsRouteRouteWithChildren
   '/dashboard/customer-groups': typeof DashboardCustomerGroupsRouteRouteWithChildren
@@ -1425,6 +1439,7 @@ export interface FileRoutesById {
   '/dashboard/payments': typeof DashboardPaymentsRouteRouteWithChildren
   '/dashboard/settings': typeof DashboardSettingsRouteRouteWithChildren
   '/dashboard/wallet': typeof DashboardWalletRouteRouteWithChildren
+  '/_site/faq': typeof SiteFaqRoute
   '/api/analytics': typeof ApiAnalyticsRoute
   '/api/captcha': typeof ApiCaptchaRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -1593,6 +1608,7 @@ export interface FileRouteTypes {
     | '/dashboard/payments'
     | '/dashboard/settings'
     | '/dashboard/wallet'
+    | '/faq'
     | '/api/analytics'
     | '/api/captcha'
     | '/dashboard/'
@@ -1749,6 +1765,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/faq'
     | '/api/analytics'
     | '/api/captcha'
     | '/dashboard'
@@ -1900,6 +1917,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/dashboard'
+    | '/_site'
     | '/dashboard/account'
     | '/dashboard/analytics'
     | '/dashboard/customer-groups'
@@ -1909,6 +1927,7 @@ export interface FileRouteTypes {
     | '/dashboard/payments'
     | '/dashboard/settings'
     | '/dashboard/wallet'
+    | '/_site/faq'
     | '/api/analytics'
     | '/api/captcha'
     | '/dashboard/'
@@ -2067,6 +2086,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DashboardRouteRoute: typeof DashboardRouteRouteWithChildren
+  SiteRoute: typeof SiteRouteWithChildren
   ApiAnalyticsRoute: typeof ApiAnalyticsRoute
   ApiCaptchaRoute: typeof ApiCaptchaRoute
   ApiAddressResolveRoute: typeof ApiAddressResolveRoute
@@ -2090,12 +2110,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_site': {
+      id: '/_site'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof SiteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dashboard': {
       id: '/dashboard'
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof DashboardRouteRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_site/faq': {
+      id: '/_site/faq'
+      path: '/faq'
+      fullPath: '/faq'
+      preLoaderRoute: typeof SiteFaqRouteImport
+      parentRoute: typeof SiteRoute
     }
     '/api/analytics': {
       id: '/api/analytics'
@@ -3757,9 +3791,20 @@ const DashboardRouteRouteWithChildren = DashboardRouteRoute._addFileChildren(
   DashboardRouteRouteChildren,
 )
 
+interface SiteRouteChildren {
+  SiteFaqRoute: typeof SiteFaqRoute
+}
+
+const SiteRouteChildren: SiteRouteChildren = {
+  SiteFaqRoute: SiteFaqRoute,
+}
+
+const SiteRouteWithChildren = SiteRoute._addFileChildren(SiteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DashboardRouteRoute: DashboardRouteRouteWithChildren,
+  SiteRoute: SiteRouteWithChildren,
   ApiAnalyticsRoute: ApiAnalyticsRoute,
   ApiCaptchaRoute: ApiCaptchaRoute,
   ApiAddressResolveRoute: ApiAddressResolveRoute,

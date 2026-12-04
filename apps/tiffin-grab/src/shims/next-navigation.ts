@@ -5,6 +5,7 @@ import { isNotFound, isRedirect, notFound as tanstackNotFound, redirect as tanst
 import { createServerOnlyFn } from "@tanstack/react-start";
 import { setResponseStatus } from "@tanstack/react-start/server";
 import { useMemo } from "react";
+import { isAppPath } from "@/lib/routing/apex";
 import { isPortedPath } from "@/lib/routing/ported";
 import { parseSearch } from "../search";
 
@@ -42,8 +43,12 @@ export function unstable_rethrow(error: unknown): void {
   if (isRedirect(error) || isNotFound(error) || isForbiddenError(error)) throw error;
 }
 
-// The path this Worker can navigate to on the client, or null. "?view=done" is the page we are on; the router needs it whole.
-const local = (href: string) => (href.startsWith("?") ? `${window.location.pathname}${href}` : isPortedPath(href) ? href : null);
+// The path this Worker can navigate to on the client, or null. A page of the other stylesheet loads in full, as
+// AreaBoundary does for links. "?view=done" is the page we are on; the router needs it whole.
+const local = (href: string) => {
+  if (href.startsWith("?")) return `${window.location.pathname}${href}`;
+  return isPortedPath(href) && isAppPath(href.split(/[?#]/)[0]!) === isAppPath(window.location.pathname) ? href : null;
+};
 
 export function useRouter() {
   const router = useTanstackRouter();

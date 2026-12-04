@@ -27,11 +27,32 @@ describe("runFrontDoor", () => {
 
   it("hands a rewrite to the handler at the rewritten path and keeps a forced status", async () => {
     const { handler, run } = setup();
-    expect(await (await run("http://localhost:3000/pricing")).json()).toMatchObject({ path: "/site/org_default/pricing", org: "org_default" });
+    // A site page keeps its visitor path here: TanStack's routes are the public URLs. The org still arrives.
+    expect(await (await run("http://localhost:3000/pricing")).json()).toMatchObject({ path: "/pricing", org: "org_default", route: "/pricing" });
     vi.stubEnv("BETTER_AUTH_URL", "https://app.tiffingrab.ca");
     const res = await run("https://tiffingrab.ca/no-such-page");
     expect(res.status).toBe(404);
     expect(handler).toHaveBeenLastCalledWith(expect.objectContaining({ url: expect.stringContaining("/__apex-not-found") }));
+  });
+
+  it.each([
+    ["the apex", "https://tiffingrab.ca/faq", "/faq"],
+    ["health.", "https://health.tiffingrab.ca/faq", "/faq"],
+    ["health.'s home", "https://health.tiffingrab.ca/", "/"],
+    ["a friend link", "https://tiffingrab.ca/refer/ABC123", "/refer/ABC123"],
+  ])("hands a site page on %s to the app at the visitor's path", async (_name, url, path) => {
+    vi.stubEnv("BETTER_AUTH_URL", "https://app.tiffingrab.ca");
+    const { run } = setup();
+    expect(await (await run(url, { cookie: "franchise=acme" })).json()).toMatchObject({ path, org: "org_1" });
+  });
+
+  // A public page navigating on the client asks for its data at /_serverFn on the host it is on.
+  it.each(["https://tiffingrab.ca", "https://health.tiffingrab.ca", "https://app.tiffingrab.ca"])("serves server function calls on %s", async (host) => {
+    vi.stubEnv("BETTER_AUTH_URL", "https://app.tiffingrab.ca");
+    const { run } = setup();
+    const res = await run(`${host}/_serverFn/abc123`);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ path: "/_serverFn/abc123", org: "org_default" });
   });
 
   it("keeps the visitor's query string on a rewrite", async () => {

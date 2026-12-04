@@ -9,8 +9,9 @@ const RECORD = "src/__tests__/ported-pages.json";
 
 /** Every Next page a TanStack route was copied from, and the layouts around it. */
 function copiedFiles() {
-  const all = execFileSync("git", ["ls-files", "app/(dashboard)"], { encoding: "utf8" }).split("\n");
-  const url = (page: string) => page.replace("app/(dashboard)", "").replace(/\/\([^)]+\)/g, "").replace(/\/page\.tsx$/, "").replace(/\[[^\]]+\]/g, "x1");
+  const all = execFileSync("git", ["ls-files", "app/(dashboard)", "app/site"], { encoding: "utf8" }).split("\n");
+  // A site page's URL has neither the org segment nor health/: the front door and the Host decide those.
+  const url = (page: string) => page.replace(/^app\/site\/\[org\](\/health)?/, "").replace("app/(dashboard)", "").replace(/\/\([^)]+\)/g, "").replace(/\/page\.tsx$/, "").replace(/\[[^\]]+\]/g, "x1") || "/";
   const pages = all.filter((f) => f.endsWith("/page.tsx") && isPortedPath(url(f)));
   const layouts = all.filter((f) => f.endsWith("/layout.tsx") && pages.some((p) => p.startsWith(`${dirname(f)}/`)));
   // Other files whose logic a loader or route repeats.

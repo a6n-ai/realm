@@ -15,7 +15,7 @@ const APEX_PUBLIC_EXACT = new Set([
   // The session cookie spans both hosts (AUTH_COOKIE_DOMAIN), so the apex answers it directly.
   "/api/auth/get-session",
 ]);
-const APEX_PUBLIC_PREFIX = ["/menu/", "/locations/", "/pricing/", "/refer/", "/r/", "/_next/", "/api/files/", "/api/analytics", "/api/public/", "/.well-known/agent-skills/", "/uploads/", "/landing/", "/vendor/", "/brand/"];
+const APEX_PUBLIC_PREFIX = ["/menu/", "/locations/", "/pricing/", "/refer/", "/r/", "/_next/", "/_serverfn/", "/api/files/", "/api/analytics", "/api/public/", "/.well-known/agent-skills/", "/uploads/", "/landing/", "/vendor/", "/brand/"];
 // First path segments the app host really serves: its own route folders under app/ (the (auth),
 // (customer), (dashboard) and (public) groups, minus anything the apex answers) plus /api. This is the
 // one list: the proxy (apex redirect, org resolution) and the cross-area link guard both read it, so
@@ -75,6 +75,7 @@ export function apexOnlyPage(pathname: string): boolean {
 /** A retired delivery-area page, /locations/<slug>: the proxy sends it to its row on /locations. */
 export const AREA_PAGE = /^\/locations\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+// Prefixes are lower case: /_serverfn/ is TanStack Start's /_serverFn, its public pages' data calls.
 export function apexServes(pathname: string): boolean {
   const p = pathname.toLowerCase();
   return APEX_PUBLIC_EXACT.has(p) || APEX_PUBLIC_PREFIX.some((x) => p.startsWith(x)) || APEX_SVG.test(p);

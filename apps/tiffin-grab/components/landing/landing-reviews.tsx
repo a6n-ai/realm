@@ -3,6 +3,7 @@ import { Star } from "lucide-react";
 import type { Review } from "@foundry/google-reviews";
 import { summaryOrNull } from "@/lib/landing/reviews";
 import type { Brand } from "@/lib/brand";
+import { NavRatingView } from "@/components/landing/nav-rating-view";
 
 export function ReviewStars({ value, size = 16 }: { value: number; size?: number }) {
   const filled = Math.round(value);
@@ -48,22 +49,8 @@ export function ReviewCard({ review, clamp = false, glass = false }: { review: R
   );
 }
 
-// Navbar capsule: the overall rating, one tap from the reviews page.
 export async function NavRating({ site }: { site: Brand }) {
-  const summary = await summaryOrNull(site);
-  if (!summary || summary.total === 0) return null;
-  return (
-    // No aria-label: the accessible name must contain the visible "4.5" (WCAG 2.5.3), so the
-    // rest of the sentence is screen-reader-only text around it. The Google "G" says where the
-    // rating comes from; the review count lives on the hero line and /reviews.
-    <Link href="/reviews" className="tg-rating c-liquid">
-      <Star aria-hidden width={15} height={15} strokeWidth={1.75} className="fill-current text-primary" />
-      <span className="sr-only">Rated </span>
-      <span className="tabular-nums">{summary.rating.toFixed(1)}</span>
-      <span className="sr-only"> out of 5 from {summary.total} reviews on Google</span>
-      <GoogleG />
-    </Link>
-  );
+  return <NavRatingView summary={await summaryOrNull(site)} />;
 }
 
 // Hero line under the CTAs. Renders nothing until Google returns a rating.
@@ -102,17 +89,5 @@ export async function LandingReviews({ site }: { site: Brand }) {
         <p className="mt-6"><Link href="/reviews" className="tg-link tg-link--tap">Read every review</Link></p>
       </div>
     </section>
-  );
-}
-
-/** Google's four-colour "G" (brand mark), sized to sit beside the rating. */
-function GoogleG() {
-  return (
-    <svg aria-hidden focusable="false" viewBox="0 0 48 48" width={16} height={16} className="tg-rating__g">
-      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
-      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
-      <path fill="#FBBC05" d="M10.53 28.59A14.5 14.5 0 0 1 9.5 24c0-1.59.28-3.14.76-4.59l-7.98-6.19A23.94 23.94 0 0 0 0 24c0 3.77.9 7.35 2.56 10.78l7.97-6.19z" />
-      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
-    </svg>
   );
 }

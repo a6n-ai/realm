@@ -28,10 +28,10 @@ describe("isPortedPath", () => {
   });
 
   it("lists exactly the pages that have a TanStack route", () => {
-    const routes = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "src/routes/dashboard"], { encoding: "utf8" })
+    const routes = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "src/routes/dashboard", "src/routes/_site"], { encoding: "utf8" })
       .split("\n")
       .filter((f) => f.endsWith(".tsx") && !f.endsWith("route.tsx"))
-      .map((f) => f.replace(/^src\/routes/, "").replace(/\.tsx$/, "").replace(/\/index$/, "").replace(/\/\$[A-Za-z]+/g, "/x1"));
+      .map((f) => f.replace(/^src\/routes(\/_site)?/, "").replace(/\.tsx$/, "").replace(/\/index$/, "").replace(/\/\$[A-Za-z]+/g, "/x1"));
     expect(routes.length).toBeGreaterThan(10);
     expect(routes.filter((r) => !isPortedPath(r))).toEqual([]);
   });

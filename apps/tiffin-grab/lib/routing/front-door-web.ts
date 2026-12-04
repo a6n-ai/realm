@@ -47,6 +47,12 @@ export async function runFrontDoor(
       res = new Response(null, { status: d.status, headers: { location: d.location } });
       break;
     case "rewrite": {
+      // /site/<org> exists only in the Next build. TanStack's routes are the visitor's own URLs, so its router agrees
+      // with the address bar; the page reads the org from x-realm-org-id and the site from the Host.
+      if (d.to.startsWith("/site/")) {
+        res = await deps.handler(new Request(request, { headers: d.requestHeaders }));
+        break;
+      }
       const target = new URL(d.to, url);
       if (!target.search) target.search = url.search; // the page still reads the visitor's ?query
       res = await deps.handler(new Request(target, new Request(request, { headers: d.requestHeaders })));
