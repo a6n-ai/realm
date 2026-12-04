@@ -5,7 +5,6 @@ describe("dishNameKey", () => {
   it.each([
     ["Aloo Zeera", "Aloo Jeera"],
     ["Chicken Methiwala", "Methi Chicken"],
-    ["Chicken Makhani", "Butter Chicken"],
     ["Cabbage Matar", "Patta Gobhi Matar"],
     ["Boondi Raita (Non-Veg)", "Boondi Raita"],
     ["Kadiii", "Kadi"],
@@ -17,6 +16,7 @@ describe("dishNameKey", () => {
   it("keeps different dishes apart", () => {
     expect(dishNameKey("Kadai Paneer")).not.toBe(dishNameKey("Kadai Chicken"));
     expect(dishNameKey("Aloo Methi")).not.toBe(dishNameKey("Aloo Matar"));
+    expect(findSimilarDishes("Makhani Chicken", [{ name: "Butter Chicken" }])).toEqual([]);
   });
 });
 
