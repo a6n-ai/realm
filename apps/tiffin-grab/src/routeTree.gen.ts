@@ -11,6 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardRouteRouteImport } from './routes/dashboard/route'
+import { Route as ApiAnalyticsRouteImport } from './routes/api/analytics'
+import { Route as ApiCaptchaRouteImport } from './routes/api/captcha'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
 import { Route as DashboardAccountRouteRouteImport } from './routes/dashboard/account/route'
 import { Route as DashboardAnalyticsRouteRouteImport } from './routes/dashboard/analytics/route'
@@ -21,6 +23,16 @@ import { Route as DashboardOrganizationRouteRouteImport } from './routes/dashboa
 import { Route as DashboardPaymentsRouteRouteImport } from './routes/dashboard/payments/route'
 import { Route as DashboardSettingsRouteRouteImport } from './routes/dashboard/settings/route'
 import { Route as DashboardWalletRouteRouteImport } from './routes/dashboard/wallet/route'
+import { Route as ApiAddressResolveRouteImport } from './routes/api/address/resolve'
+import { Route as ApiAddressSuggestRouteImport } from './routes/api/address/suggest'
+import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiFilesSplatRouteImport } from './routes/api/files/$'
+import { Route as ApiFilesUploadRouteImport } from './routes/api/files/upload'
+import { Route as ApiMetaEventsRouteImport } from './routes/api/meta/events'
+import { Route as ApiRealtimeIndexRouteImport } from './routes/api/realtime/index'
+import { Route as ApiRealtimeTokenRouteImport } from './routes/api/realtime/token'
+import { Route as ApiRealtimeTypingRouteImport } from './routes/api/realtime/typing'
+import { Route as ApiReceiptsOrderIdRouteImport } from './routes/api/receipts/$orderId'
 import { Route as DashboardAccountIndexRouteImport } from './routes/dashboard/account/index'
 import { Route as DashboardAccountContactRouteImport } from './routes/dashboard/account/contact'
 import { Route as DashboardAccountProfileRouteImport } from './routes/dashboard/account/profile'
@@ -172,6 +184,16 @@ const DashboardRouteRoute = DashboardRouteRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAnalyticsRoute = ApiAnalyticsRouteImport.update({
+  id: '/api/analytics',
+  path: '/api/analytics',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCaptchaRoute = ApiCaptchaRouteImport.update({
+  id: '/api/captcha',
+  path: '/api/captcha',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DashboardIndexRoute = DashboardIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -224,6 +246,56 @@ const DashboardWalletRouteRoute = DashboardWalletRouteRouteImport.update({
   id: '/wallet',
   path: '/wallet',
   getParentRoute: () => DashboardRouteRoute,
+} as any)
+const ApiAddressResolveRoute = ApiAddressResolveRouteImport.update({
+  id: '/api/address/resolve',
+  path: '/api/address/resolve',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAddressSuggestRoute = ApiAddressSuggestRouteImport.update({
+  id: '/api/address/suggest',
+  path: '/api/address/suggest',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
+  id: '/api/auth/$',
+  path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiFilesSplatRoute = ApiFilesSplatRouteImport.update({
+  id: '/api/files/$',
+  path: '/api/files/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiFilesUploadRoute = ApiFilesUploadRouteImport.update({
+  id: '/api/files/upload',
+  path: '/api/files/upload',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMetaEventsRoute = ApiMetaEventsRouteImport.update({
+  id: '/api/meta/events',
+  path: '/api/meta/events',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRealtimeIndexRoute = ApiRealtimeIndexRouteImport.update({
+  id: '/api/realtime/',
+  path: '/api/realtime/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRealtimeTokenRoute = ApiRealtimeTokenRouteImport.update({
+  id: '/api/realtime/token',
+  path: '/api/realtime/token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRealtimeTypingRoute = ApiRealtimeTypingRouteImport.update({
+  id: '/api/realtime/typing',
+  path: '/api/realtime/typing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiReceiptsOrderIdRoute = ApiReceiptsOrderIdRouteImport.update({
+  id: '/api/receipts/$orderId',
+  path: '/api/receipts/$orderId',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardAccountIndexRoute = DashboardAccountIndexRouteImport.update({
   id: '/',
@@ -1036,6 +1108,8 @@ export interface FileRoutesByFullPath {
   '/dashboard/payments': typeof DashboardPaymentsRouteRouteWithChildren
   '/dashboard/settings': typeof DashboardSettingsRouteRouteWithChildren
   '/dashboard/wallet': typeof DashboardWalletRouteRouteWithChildren
+  '/api/analytics': typeof ApiAnalyticsRoute
+  '/api/captcha': typeof ApiCaptchaRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/customers/$id': typeof DashboardCustomersIdRouteRouteWithChildren
   '/dashboard/notifications/logs': typeof DashboardNotificationsLogsRouteRouteWithChildren
@@ -1043,6 +1117,15 @@ export interface FileRoutesByFullPath {
   '/dashboard/settings/integrations': typeof DashboardSettingsIntegrationsRouteRouteWithChildren
   '/dashboard/settings/logs': typeof DashboardSettingsLogsRouteRouteWithChildren
   '/dashboard/settings/payments': typeof DashboardSettingsPaymentsRouteRouteWithChildren
+  '/api/address/resolve': typeof ApiAddressResolveRoute
+  '/api/address/suggest': typeof ApiAddressSuggestRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/files/$': typeof ApiFilesSplatRoute
+  '/api/files/upload': typeof ApiFilesUploadRoute
+  '/api/meta/events': typeof ApiMetaEventsRoute
+  '/api/realtime/token': typeof ApiRealtimeTokenRoute
+  '/api/realtime/typing': typeof ApiRealtimeTypingRoute
+  '/api/receipts/$orderId': typeof ApiReceiptsOrderIdRoute
   '/dashboard/account/contact': typeof DashboardAccountContactRoute
   '/dashboard/account/profile': typeof DashboardAccountProfileRoute
   '/dashboard/account/security': typeof DashboardAccountSecurityRoute
@@ -1108,6 +1191,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/wallet/ledger': typeof DashboardWalletLedgerRoute
   '/dashboard/wallet/referrals': typeof DashboardWalletReferralsRoute
   '/dashboard/wallet/settings': typeof DashboardWalletSettingsRoute
+  '/api/realtime/': typeof ApiRealtimeIndexRoute
   '/dashboard/account/': typeof DashboardAccountIndexRoute
   '/dashboard/analytics/': typeof DashboardAnalyticsIndexRoute
   '/dashboard/catalog/': typeof DashboardCatalogIndexRoute
@@ -1180,7 +1264,18 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api/analytics': typeof ApiAnalyticsRoute
+  '/api/captcha': typeof ApiCaptchaRoute
   '/dashboard': typeof DashboardIndexRoute
+  '/api/address/resolve': typeof ApiAddressResolveRoute
+  '/api/address/suggest': typeof ApiAddressSuggestRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/files/$': typeof ApiFilesSplatRoute
+  '/api/files/upload': typeof ApiFilesUploadRoute
+  '/api/meta/events': typeof ApiMetaEventsRoute
+  '/api/realtime/token': typeof ApiRealtimeTokenRoute
+  '/api/realtime/typing': typeof ApiRealtimeTypingRoute
+  '/api/receipts/$orderId': typeof ApiReceiptsOrderIdRoute
   '/dashboard/account/contact': typeof DashboardAccountContactRoute
   '/dashboard/account/profile': typeof DashboardAccountProfileRoute
   '/dashboard/account/security': typeof DashboardAccountSecurityRoute
@@ -1246,6 +1341,7 @@ export interface FileRoutesByTo {
   '/dashboard/wallet/ledger': typeof DashboardWalletLedgerRoute
   '/dashboard/wallet/referrals': typeof DashboardWalletReferralsRoute
   '/dashboard/wallet/settings': typeof DashboardWalletSettingsRoute
+  '/api/realtime': typeof ApiRealtimeIndexRoute
   '/dashboard/account': typeof DashboardAccountIndexRoute
   '/dashboard/analytics': typeof DashboardAnalyticsIndexRoute
   '/dashboard/catalog': typeof DashboardCatalogIndexRoute
@@ -1329,6 +1425,8 @@ export interface FileRoutesById {
   '/dashboard/payments': typeof DashboardPaymentsRouteRouteWithChildren
   '/dashboard/settings': typeof DashboardSettingsRouteRouteWithChildren
   '/dashboard/wallet': typeof DashboardWalletRouteRouteWithChildren
+  '/api/analytics': typeof ApiAnalyticsRoute
+  '/api/captcha': typeof ApiCaptchaRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/customers/$id': typeof DashboardCustomersIdRouteRouteWithChildren
   '/dashboard/notifications/logs': typeof DashboardNotificationsLogsRouteRouteWithChildren
@@ -1336,6 +1434,15 @@ export interface FileRoutesById {
   '/dashboard/settings/integrations': typeof DashboardSettingsIntegrationsRouteRouteWithChildren
   '/dashboard/settings/logs': typeof DashboardSettingsLogsRouteRouteWithChildren
   '/dashboard/settings/payments': typeof DashboardSettingsPaymentsRouteRouteWithChildren
+  '/api/address/resolve': typeof ApiAddressResolveRoute
+  '/api/address/suggest': typeof ApiAddressSuggestRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/files/$': typeof ApiFilesSplatRoute
+  '/api/files/upload': typeof ApiFilesUploadRoute
+  '/api/meta/events': typeof ApiMetaEventsRoute
+  '/api/realtime/token': typeof ApiRealtimeTokenRoute
+  '/api/realtime/typing': typeof ApiRealtimeTypingRoute
+  '/api/receipts/$orderId': typeof ApiReceiptsOrderIdRoute
   '/dashboard/account/contact': typeof DashboardAccountContactRoute
   '/dashboard/account/profile': typeof DashboardAccountProfileRoute
   '/dashboard/account/security': typeof DashboardAccountSecurityRoute
@@ -1401,6 +1508,7 @@ export interface FileRoutesById {
   '/dashboard/wallet/ledger': typeof DashboardWalletLedgerRoute
   '/dashboard/wallet/referrals': typeof DashboardWalletReferralsRoute
   '/dashboard/wallet/settings': typeof DashboardWalletSettingsRoute
+  '/api/realtime/': typeof ApiRealtimeIndexRoute
   '/dashboard/account/': typeof DashboardAccountIndexRoute
   '/dashboard/analytics/': typeof DashboardAnalyticsIndexRoute
   '/dashboard/catalog/': typeof DashboardCatalogIndexRoute
@@ -1485,6 +1593,8 @@ export interface FileRouteTypes {
     | '/dashboard/payments'
     | '/dashboard/settings'
     | '/dashboard/wallet'
+    | '/api/analytics'
+    | '/api/captcha'
     | '/dashboard/'
     | '/dashboard/customers/$id'
     | '/dashboard/notifications/logs'
@@ -1492,6 +1602,15 @@ export interface FileRouteTypes {
     | '/dashboard/settings/integrations'
     | '/dashboard/settings/logs'
     | '/dashboard/settings/payments'
+    | '/api/address/resolve'
+    | '/api/address/suggest'
+    | '/api/auth/$'
+    | '/api/files/$'
+    | '/api/files/upload'
+    | '/api/meta/events'
+    | '/api/realtime/token'
+    | '/api/realtime/typing'
+    | '/api/receipts/$orderId'
     | '/dashboard/account/contact'
     | '/dashboard/account/profile'
     | '/dashboard/account/security'
@@ -1557,6 +1676,7 @@ export interface FileRouteTypes {
     | '/dashboard/wallet/ledger'
     | '/dashboard/wallet/referrals'
     | '/dashboard/wallet/settings'
+    | '/api/realtime/'
     | '/dashboard/account/'
     | '/dashboard/analytics/'
     | '/dashboard/catalog/'
@@ -1629,7 +1749,18 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/api/analytics'
+    | '/api/captcha'
     | '/dashboard'
+    | '/api/address/resolve'
+    | '/api/address/suggest'
+    | '/api/auth/$'
+    | '/api/files/$'
+    | '/api/files/upload'
+    | '/api/meta/events'
+    | '/api/realtime/token'
+    | '/api/realtime/typing'
+    | '/api/receipts/$orderId'
     | '/dashboard/account/contact'
     | '/dashboard/account/profile'
     | '/dashboard/account/security'
@@ -1695,6 +1826,7 @@ export interface FileRouteTypes {
     | '/dashboard/wallet/ledger'
     | '/dashboard/wallet/referrals'
     | '/dashboard/wallet/settings'
+    | '/api/realtime'
     | '/dashboard/account'
     | '/dashboard/analytics'
     | '/dashboard/catalog'
@@ -1777,6 +1909,8 @@ export interface FileRouteTypes {
     | '/dashboard/payments'
     | '/dashboard/settings'
     | '/dashboard/wallet'
+    | '/api/analytics'
+    | '/api/captcha'
     | '/dashboard/'
     | '/dashboard/customers/$id'
     | '/dashboard/notifications/logs'
@@ -1784,6 +1918,15 @@ export interface FileRouteTypes {
     | '/dashboard/settings/integrations'
     | '/dashboard/settings/logs'
     | '/dashboard/settings/payments'
+    | '/api/address/resolve'
+    | '/api/address/suggest'
+    | '/api/auth/$'
+    | '/api/files/$'
+    | '/api/files/upload'
+    | '/api/meta/events'
+    | '/api/realtime/token'
+    | '/api/realtime/typing'
+    | '/api/receipts/$orderId'
     | '/dashboard/account/contact'
     | '/dashboard/account/profile'
     | '/dashboard/account/security'
@@ -1849,6 +1992,7 @@ export interface FileRouteTypes {
     | '/dashboard/wallet/ledger'
     | '/dashboard/wallet/referrals'
     | '/dashboard/wallet/settings'
+    | '/api/realtime/'
     | '/dashboard/account/'
     | '/dashboard/analytics/'
     | '/dashboard/catalog/'
@@ -1923,6 +2067,18 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DashboardRouteRoute: typeof DashboardRouteRouteWithChildren
+  ApiAnalyticsRoute: typeof ApiAnalyticsRoute
+  ApiCaptchaRoute: typeof ApiCaptchaRoute
+  ApiAddressResolveRoute: typeof ApiAddressResolveRoute
+  ApiAddressSuggestRoute: typeof ApiAddressSuggestRoute
+  ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiFilesSplatRoute: typeof ApiFilesSplatRoute
+  ApiFilesUploadRoute: typeof ApiFilesUploadRoute
+  ApiMetaEventsRoute: typeof ApiMetaEventsRoute
+  ApiRealtimeTokenRoute: typeof ApiRealtimeTokenRoute
+  ApiRealtimeTypingRoute: typeof ApiRealtimeTypingRoute
+  ApiReceiptsOrderIdRoute: typeof ApiReceiptsOrderIdRoute
+  ApiRealtimeIndexRoute: typeof ApiRealtimeIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1939,6 +2095,20 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof DashboardRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/analytics': {
+      id: '/api/analytics'
+      path: '/api/analytics'
+      fullPath: '/api/analytics'
+      preLoaderRoute: typeof ApiAnalyticsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/captcha': {
+      id: '/api/captcha'
+      path: '/api/captcha'
+      fullPath: '/api/captcha'
+      preLoaderRoute: typeof ApiCaptchaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard/': {
@@ -2010,6 +2180,76 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard/wallet'
       preLoaderRoute: typeof DashboardWalletRouteRouteImport
       parentRoute: typeof DashboardRouteRoute
+    }
+    '/api/address/resolve': {
+      id: '/api/address/resolve'
+      path: '/api/address/resolve'
+      fullPath: '/api/address/resolve'
+      preLoaderRoute: typeof ApiAddressResolveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/address/suggest': {
+      id: '/api/address/suggest'
+      path: '/api/address/suggest'
+      fullPath: '/api/address/suggest'
+      preLoaderRoute: typeof ApiAddressSuggestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/$': {
+      id: '/api/auth/$'
+      path: '/api/auth/$'
+      fullPath: '/api/auth/$'
+      preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/files/$': {
+      id: '/api/files/$'
+      path: '/api/files/$'
+      fullPath: '/api/files/$'
+      preLoaderRoute: typeof ApiFilesSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/files/upload': {
+      id: '/api/files/upload'
+      path: '/api/files/upload'
+      fullPath: '/api/files/upload'
+      preLoaderRoute: typeof ApiFilesUploadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/meta/events': {
+      id: '/api/meta/events'
+      path: '/api/meta/events'
+      fullPath: '/api/meta/events'
+      preLoaderRoute: typeof ApiMetaEventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/realtime/': {
+      id: '/api/realtime/'
+      path: '/api/realtime'
+      fullPath: '/api/realtime/'
+      preLoaderRoute: typeof ApiRealtimeIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/realtime/token': {
+      id: '/api/realtime/token'
+      path: '/api/realtime/token'
+      fullPath: '/api/realtime/token'
+      preLoaderRoute: typeof ApiRealtimeTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/realtime/typing': {
+      id: '/api/realtime/typing'
+      path: '/api/realtime/typing'
+      fullPath: '/api/realtime/typing'
+      preLoaderRoute: typeof ApiRealtimeTypingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/receipts/$orderId': {
+      id: '/api/receipts/$orderId'
+      path: '/api/receipts/$orderId'
+      fullPath: '/api/receipts/$orderId'
+      preLoaderRoute: typeof ApiReceiptsOrderIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/dashboard/account/': {
       id: '/dashboard/account/'
@@ -3520,6 +3760,18 @@ const DashboardRouteRouteWithChildren = DashboardRouteRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DashboardRouteRoute: DashboardRouteRouteWithChildren,
+  ApiAnalyticsRoute: ApiAnalyticsRoute,
+  ApiCaptchaRoute: ApiCaptchaRoute,
+  ApiAddressResolveRoute: ApiAddressResolveRoute,
+  ApiAddressSuggestRoute: ApiAddressSuggestRoute,
+  ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiFilesSplatRoute: ApiFilesSplatRoute,
+  ApiFilesUploadRoute: ApiFilesUploadRoute,
+  ApiMetaEventsRoute: ApiMetaEventsRoute,
+  ApiRealtimeTokenRoute: ApiRealtimeTokenRoute,
+  ApiRealtimeTypingRoute: ApiRealtimeTypingRoute,
+  ApiReceiptsOrderIdRoute: ApiReceiptsOrderIdRoute,
+  ApiRealtimeIndexRoute: ApiRealtimeIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
