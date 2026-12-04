@@ -27,6 +27,7 @@
   "app/(dashboard)/dashboard/customer-groups/(index)/page.tsx": "ae51a6e32d454356",
   "app/(dashboard)/dashboard/customer-groups/[id]/page.tsx": "a6ba0f459b21fe4b",
   "app/(dashboard)/dashboard/customer-groups/new/page.tsx": "2cd37b2a2f79f6f1",
+  "app/(dashboard)/dashboard/customers/(index)/page.tsx": "df8b60f3f14da96f",
   "app/(dashboard)/dashboard/delivery/charges/page.tsx": "9cd4b69cdf195aa9",
   "app/(dashboard)/dashboard/delivery/page.tsx": "8de234454c7fa8df",
   "app/(dashboard)/dashboard/design/(index)/page.tsx": "86e94797e9de7d64",
