@@ -54,7 +54,8 @@ export function useRouter() {
       if (scroll !== false) return replace ? router.history.replace(path) : router.history.push(path);
       // Only navigate() can keep the scroll position, and it takes the URL in pieces.
       const { pathname, search, hash } = new URL(path, "http://localhost");
-      void router.navigate({ to: pathname, search: parseSearch(search), hash: hash.slice(1), replace, resetScroll: false });
+      // Returned so a caller's transition (useListNav) stays pending, and its list dimmed, until the data is in.
+      return router.navigate({ to: pathname, search: parseSearch(search), hash: hash.slice(1), replace, resetScroll: false });
     };
     return {
       push: (href: string, options?: { scroll?: boolean }) => go(href, false, options?.scroll),

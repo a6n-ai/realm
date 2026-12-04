@@ -83,13 +83,15 @@ test("a slow search keeps the page painted and the typing in the box", async ({ 
   await settle(page);
   await slowPageData(page);
   await box.first().pressSequentially(stamp);
+  // The list dims while it waits.
+  await expect(page.locator('div[aria-busy="true"]').filter({ visible: true }).first()).toBeVisible({ timeout: 3_000 });
   expect(await stayedVisible(page, box.first())).toBe(true);
   await expect(box.first()).toBeFocused();
   await expect(page.getByText(recipient).filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
   // Another tab is another page: on TanStack its skeleton still replaces this one while the data is slow.
   if (test.info().project.name !== "admin-start") return;
   await page.getByRole("tab", { name: "Activity" }).click();
-  await expect(page.locator("[aria-busy=true]").filter({ visible: true }).first()).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator("[data-slot=skeleton]").filter({ visible: true }).first()).toBeVisible({ timeout: 10_000 });
 });
 
 test("unsubscribed: clearing a bounce block removes the row without a reload; nothing new is queued", async ({ page }) => {
