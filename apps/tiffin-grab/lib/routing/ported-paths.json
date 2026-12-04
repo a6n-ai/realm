@@ -16,4 +16,8 @@
   "/dashboard/catalog/*",
   "/dashboard/catalog/addons",
   "/dashboard/catalog/dishes",
-  "/dashboard/catalog/meal-sizes"]
+  "/dashboard/catalog/meal-sizes",
+  "/dashboard/catalog/delivery-frequencies",
+  "/dashboard/catalog/discounts",
+  "/dashboard/catalog/meal-rules",
+  "/dashboard/catalog/swaps"]

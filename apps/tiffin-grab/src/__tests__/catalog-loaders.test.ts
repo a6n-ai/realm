@@ -17,6 +17,13 @@ vi.mock("next/navigation", () => ({
 }));
 const catalogResourcePageData = vi.fn(async (resource: string) => (resource === "nope" ? null : { resource }));
 vi.mock("@/lib/catalog/catalog.page-data", () => ({ catalogResourcePageData, trialSettingsPageData: async () => ({ value: 1 }) }));
+vi.mock("@/lib/catalog/catalog-rules.page-data", () => ({
+  tiffinsPerWeekPageData: async () => ({ min: 1, max: 7 }),
+  discountsPageData: async () => ({}),
+  swapRulesPageData: async () => ({}),
+  mealRulesPageData: async () => ({}),
+}));
+vi.mock("@/lib/services/delivery.page-data", () => ({ deliveryChargesPageData: async () => ({}) }));
 
 const fns = await import("../lib/catalog.fns");
 const run = (fn: unknown, data: unknown) => (fn as (args: { data: unknown }) => Promise<unknown>)({ data });
@@ -29,6 +36,10 @@ describe("catalog loaders", () => {
     ["loadCatalogResource", { resource: "plans", search: {} }],
     ["loadDishes", {}],
     ["loadMealSizes", {}],
+    ["loadDeliverySettings", {}],
+    ["loadCatalogDiscounts", undefined],
+    ["loadSwapRules", undefined],
+    ["loadMealRules", undefined],
   ] as const)("%s needs catalog:read", async (name, data) => {
     await run(fns[name], data);
     expect(guard).toHaveBeenCalledWith({ catalog: ["read"] });

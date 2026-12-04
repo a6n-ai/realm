@@ -26,8 +26,12 @@ import { Route as DashboardAccountSecurityRouteImport } from './routes/dashboard
 import { Route as DashboardCatalogIndexRouteImport } from './routes/dashboard/catalog/index'
 import { Route as DashboardCatalogResourceRouteImport } from './routes/dashboard/catalog/$resource'
 import { Route as DashboardCatalogAddonsRouteImport } from './routes/dashboard/catalog/addons'
+import { Route as DashboardCatalogDeliveryFrequenciesRouteImport } from './routes/dashboard/catalog/delivery-frequencies'
+import { Route as DashboardCatalogDiscountsRouteImport } from './routes/dashboard/catalog/discounts'
 import { Route as DashboardCatalogDishesRouteImport } from './routes/dashboard/catalog/dishes'
+import { Route as DashboardCatalogMealRulesRouteImport } from './routes/dashboard/catalog/meal-rules'
 import { Route as DashboardCatalogMealSizesRouteImport } from './routes/dashboard/catalog/meal-sizes'
+import { Route as DashboardCatalogSwapsRouteImport } from './routes/dashboard/catalog/swaps'
 import { Route as DashboardCustomerGroupsIndexRouteImport } from './routes/dashboard/customer-groups/index'
 import { Route as DashboardCustomerGroupsIdRouteImport } from './routes/dashboard/customer-groups/$id'
 import { Route as DashboardCustomerGroupsNewRouteImport } from './routes/dashboard/customer-groups/new'
@@ -217,17 +221,40 @@ const DashboardCatalogAddonsRoute = DashboardCatalogAddonsRouteImport.update({
   path: '/catalog/addons',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
+const DashboardCatalogDeliveryFrequenciesRoute =
+  DashboardCatalogDeliveryFrequenciesRouteImport.update({
+    id: '/catalog/delivery-frequencies',
+    path: '/catalog/delivery-frequencies',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
+const DashboardCatalogDiscountsRoute =
+  DashboardCatalogDiscountsRouteImport.update({
+    id: '/catalog/discounts',
+    path: '/catalog/discounts',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
 const DashboardCatalogDishesRoute = DashboardCatalogDishesRouteImport.update({
   id: '/catalog/dishes',
   path: '/catalog/dishes',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
+const DashboardCatalogMealRulesRoute =
+  DashboardCatalogMealRulesRouteImport.update({
+    id: '/catalog/meal-rules',
+    path: '/catalog/meal-rules',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
 const DashboardCatalogMealSizesRoute =
   DashboardCatalogMealSizesRouteImport.update({
     id: '/catalog/meal-sizes',
     path: '/catalog/meal-sizes',
     getParentRoute: () => DashboardRouteRoute,
   } as any)
+const DashboardCatalogSwapsRoute = DashboardCatalogSwapsRouteImport.update({
+  id: '/catalog/swaps',
+  path: '/catalog/swaps',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
 const DashboardCustomerGroupsIndexRoute =
   DashboardCustomerGroupsIndexRouteImport.update({
     id: '/',
@@ -811,8 +838,12 @@ export interface FileRoutesByFullPath {
   '/dashboard/account/security': typeof DashboardAccountSecurityRoute
   '/dashboard/catalog/$resource': typeof DashboardCatalogResourceRoute
   '/dashboard/catalog/addons': typeof DashboardCatalogAddonsRoute
+  '/dashboard/catalog/delivery-frequencies': typeof DashboardCatalogDeliveryFrequenciesRoute
+  '/dashboard/catalog/discounts': typeof DashboardCatalogDiscountsRoute
   '/dashboard/catalog/dishes': typeof DashboardCatalogDishesRoute
+  '/dashboard/catalog/meal-rules': typeof DashboardCatalogMealRulesRoute
   '/dashboard/catalog/meal-sizes': typeof DashboardCatalogMealSizesRoute
+  '/dashboard/catalog/swaps': typeof DashboardCatalogSwapsRoute
   '/dashboard/customer-groups/$id': typeof DashboardCustomerGroupsIdRoute
   '/dashboard/customer-groups/new': typeof DashboardCustomerGroupsNewRoute
   '/dashboard/delivery/charges': typeof DashboardDeliveryChargesRoute
@@ -917,8 +948,12 @@ export interface FileRoutesByTo {
   '/dashboard/account/security': typeof DashboardAccountSecurityRoute
   '/dashboard/catalog/$resource': typeof DashboardCatalogResourceRoute
   '/dashboard/catalog/addons': typeof DashboardCatalogAddonsRoute
+  '/dashboard/catalog/delivery-frequencies': typeof DashboardCatalogDeliveryFrequenciesRoute
+  '/dashboard/catalog/discounts': typeof DashboardCatalogDiscountsRoute
   '/dashboard/catalog/dishes': typeof DashboardCatalogDishesRoute
+  '/dashboard/catalog/meal-rules': typeof DashboardCatalogMealRulesRoute
   '/dashboard/catalog/meal-sizes': typeof DashboardCatalogMealSizesRoute
+  '/dashboard/catalog/swaps': typeof DashboardCatalogSwapsRoute
   '/dashboard/customer-groups/$id': typeof DashboardCustomerGroupsIdRoute
   '/dashboard/customer-groups/new': typeof DashboardCustomerGroupsNewRoute
   '/dashboard/delivery/charges': typeof DashboardDeliveryChargesRoute
@@ -1037,8 +1072,12 @@ export interface FileRoutesById {
   '/dashboard/account/security': typeof DashboardAccountSecurityRoute
   '/dashboard/catalog/$resource': typeof DashboardCatalogResourceRoute
   '/dashboard/catalog/addons': typeof DashboardCatalogAddonsRoute
+  '/dashboard/catalog/delivery-frequencies': typeof DashboardCatalogDeliveryFrequenciesRoute
+  '/dashboard/catalog/discounts': typeof DashboardCatalogDiscountsRoute
   '/dashboard/catalog/dishes': typeof DashboardCatalogDishesRoute
+  '/dashboard/catalog/meal-rules': typeof DashboardCatalogMealRulesRoute
   '/dashboard/catalog/meal-sizes': typeof DashboardCatalogMealSizesRoute
+  '/dashboard/catalog/swaps': typeof DashboardCatalogSwapsRoute
   '/dashboard/customer-groups/$id': typeof DashboardCustomerGroupsIdRoute
   '/dashboard/customer-groups/new': typeof DashboardCustomerGroupsNewRoute
   '/dashboard/delivery/charges': typeof DashboardDeliveryChargesRoute
@@ -1158,8 +1197,12 @@ export interface FileRouteTypes {
     | '/dashboard/account/security'
     | '/dashboard/catalog/$resource'
     | '/dashboard/catalog/addons'
+    | '/dashboard/catalog/delivery-frequencies'
+    | '/dashboard/catalog/discounts'
     | '/dashboard/catalog/dishes'
+    | '/dashboard/catalog/meal-rules'
     | '/dashboard/catalog/meal-sizes'
+    | '/dashboard/catalog/swaps'
     | '/dashboard/customer-groups/$id'
     | '/dashboard/customer-groups/new'
     | '/dashboard/delivery/charges'
@@ -1264,8 +1307,12 @@ export interface FileRouteTypes {
     | '/dashboard/account/security'
     | '/dashboard/catalog/$resource'
     | '/dashboard/catalog/addons'
+    | '/dashboard/catalog/delivery-frequencies'
+    | '/dashboard/catalog/discounts'
     | '/dashboard/catalog/dishes'
+    | '/dashboard/catalog/meal-rules'
     | '/dashboard/catalog/meal-sizes'
+    | '/dashboard/catalog/swaps'
     | '/dashboard/customer-groups/$id'
     | '/dashboard/customer-groups/new'
     | '/dashboard/delivery/charges'
@@ -1383,8 +1430,12 @@ export interface FileRouteTypes {
     | '/dashboard/account/security'
     | '/dashboard/catalog/$resource'
     | '/dashboard/catalog/addons'
+    | '/dashboard/catalog/delivery-frequencies'
+    | '/dashboard/catalog/discounts'
     | '/dashboard/catalog/dishes'
+    | '/dashboard/catalog/meal-rules'
     | '/dashboard/catalog/meal-sizes'
+    | '/dashboard/catalog/swaps'
     | '/dashboard/customer-groups/$id'
     | '/dashboard/customer-groups/new'
     | '/dashboard/delivery/charges'
@@ -1608,6 +1659,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardCatalogAddonsRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/dashboard/catalog/delivery-frequencies': {
+      id: '/dashboard/catalog/delivery-frequencies'
+      path: '/catalog/delivery-frequencies'
+      fullPath: '/dashboard/catalog/delivery-frequencies'
+      preLoaderRoute: typeof DashboardCatalogDeliveryFrequenciesRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/catalog/discounts': {
+      id: '/dashboard/catalog/discounts'
+      path: '/catalog/discounts'
+      fullPath: '/dashboard/catalog/discounts'
+      preLoaderRoute: typeof DashboardCatalogDiscountsRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
     '/dashboard/catalog/dishes': {
       id: '/dashboard/catalog/dishes'
       path: '/catalog/dishes'
@@ -1615,11 +1680,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardCatalogDishesRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/dashboard/catalog/meal-rules': {
+      id: '/dashboard/catalog/meal-rules'
+      path: '/catalog/meal-rules'
+      fullPath: '/dashboard/catalog/meal-rules'
+      preLoaderRoute: typeof DashboardCatalogMealRulesRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
     '/dashboard/catalog/meal-sizes': {
       id: '/dashboard/catalog/meal-sizes'
       path: '/catalog/meal-sizes'
       fullPath: '/dashboard/catalog/meal-sizes'
       preLoaderRoute: typeof DashboardCatalogMealSizesRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/catalog/swaps': {
+      id: '/dashboard/catalog/swaps'
+      path: '/catalog/swaps'
+      fullPath: '/dashboard/catalog/swaps'
+      preLoaderRoute: typeof DashboardCatalogSwapsRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
     '/dashboard/customer-groups/': {
@@ -2684,8 +2763,12 @@ interface DashboardRouteRouteChildren {
   DashboardWalletRouteRoute: typeof DashboardWalletRouteRouteWithChildren
   DashboardCatalogResourceRoute: typeof DashboardCatalogResourceRoute
   DashboardCatalogAddonsRoute: typeof DashboardCatalogAddonsRoute
+  DashboardCatalogDeliveryFrequenciesRoute: typeof DashboardCatalogDeliveryFrequenciesRoute
+  DashboardCatalogDiscountsRoute: typeof DashboardCatalogDiscountsRoute
   DashboardCatalogDishesRoute: typeof DashboardCatalogDishesRoute
+  DashboardCatalogMealRulesRoute: typeof DashboardCatalogMealRulesRoute
   DashboardCatalogMealSizesRoute: typeof DashboardCatalogMealSizesRoute
+  DashboardCatalogSwapsRoute: typeof DashboardCatalogSwapsRoute
   DashboardDeliveryChargesRoute: typeof DashboardDeliveryChargesRoute
   DashboardDesignStatsRoute: typeof DashboardDesignStatsRoute
   DashboardDispatchDriversRoute: typeof DashboardDispatchDriversRoute
@@ -2716,8 +2799,13 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardWalletRouteRoute: DashboardWalletRouteRouteWithChildren,
   DashboardCatalogResourceRoute: DashboardCatalogResourceRoute,
   DashboardCatalogAddonsRoute: DashboardCatalogAddonsRoute,
+  DashboardCatalogDeliveryFrequenciesRoute:
+    DashboardCatalogDeliveryFrequenciesRoute,
+  DashboardCatalogDiscountsRoute: DashboardCatalogDiscountsRoute,
   DashboardCatalogDishesRoute: DashboardCatalogDishesRoute,
+  DashboardCatalogMealRulesRoute: DashboardCatalogMealRulesRoute,
   DashboardCatalogMealSizesRoute: DashboardCatalogMealSizesRoute,
+  DashboardCatalogSwapsRoute: DashboardCatalogSwapsRoute,
   DashboardDeliveryChargesRoute: DashboardDeliveryChargesRoute,
   DashboardDesignStatsRoute: DashboardDesignStatsRoute,
   DashboardDispatchDriversRoute: DashboardDispatchDriversRoute,

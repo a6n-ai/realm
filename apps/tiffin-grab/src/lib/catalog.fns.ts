@@ -1,7 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { discountsPageData, mealRulesPageData, swapRulesPageData, tiffinsPerWeekPageData } from "@/lib/catalog/catalog-rules.page-data";
 import { catalogResourcePageData, trialSettingsPageData } from "@/lib/catalog/catalog.page-data";
+import { deliveryChargesPageData } from "@/lib/services/delivery.page-data";
 import { guard } from "./guarded";
 
 // The URL's query, as plain strings (see src/search.ts).
@@ -35,3 +37,27 @@ export const loadMealSizes = createServerFn({ method: "GET" })
     const [sizes, trial] = await Promise.all([catalogResourcePageData("meal-sizes", data), trialSettingsPageData()]);
     return { sizes: sizes!, trial };
   });
+
+// Zones and delivery types are not ported: their admin screens wait for the foundry change.
+export const loadDeliverySettings = createServerFn({ method: "GET" })
+  .validator((raw: unknown) => query.parse(raw))
+  .handler(async ({ data }) => {
+    await guard({ catalog: ["read"] });
+    const [frequencies, durations, tiffins, charges] = await Promise.all([catalogResourcePageData("delivery-frequencies", data), catalogResourcePageData("duration-packages", data), tiffinsPerWeekPageData(), deliveryChargesPageData()]);
+    return { frequencies: frequencies!, durations: durations!, tiffins, charges };
+  });
+
+export const loadCatalogDiscounts = createServerFn({ method: "GET" }).handler(async () => {
+  await guard({ catalog: ["read"] });
+  return discountsPageData();
+});
+
+export const loadSwapRules = createServerFn({ method: "GET" }).handler(async () => {
+  await guard({ catalog: ["read"] });
+  return swapRulesPageData();
+});
+
+export const loadMealRules = createServerFn({ method: "GET" }).handler(async () => {
+  await guard({ catalog: ["read"] });
+  return mealRulesPageData();
+});

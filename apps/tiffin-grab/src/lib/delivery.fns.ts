@@ -5,20 +5,13 @@ import { db } from "@/db/client";
 import { deliveries, orders } from "@/db/schema";
 import { getSession } from "@/lib/auth/session";
 import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs";
-import { deliveryService } from "@/lib/services/delivery.service";
 import { orgScope } from "@/lib/tenant/org-scope";
-import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
+import { deliveryChargesPageData } from "@/lib/services/delivery.page-data";
 import { guard } from "./guarded";
 
 export const loadDeliveryCharges = createServerFn({ method: "GET" }).handler(async () => {
   await guard({ delivery: ["manage"] });
-  const orgId = await resolveRequestOrg();
-  const [baseCharge, deliveryStrategies, strategyGroups] = await Promise.all([
-    deliveryService.getBaseDeliveryCharge(orgId),
-    deliveryService.listDeliveryStrategies({ includeInactive: true, orgId }),
-    deliveryService.listDeliveryStrategyGroups({ includeInactive: true, orgId }),
-  ]);
-  return { baseCharge, deliveryStrategies, strategyGroups };
+  return deliveryChargesPageData();
 });
 
 export const loadDesignDemo = createServerFn({ method: "GET" }).handler(async () => {

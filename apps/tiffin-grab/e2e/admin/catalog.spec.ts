@@ -55,3 +55,45 @@ test("a resource that does not exist is not found", async ({ page }) => {
   await page.goto("/dashboard/catalog/nosuchresource");
   await expect(page.getByText(/tiffin went to the wrong|^not found$/i).first()).toBeVisible({ timeout: 30_000 });
 });
+
+test("delivery settings: a search under slow data keeps the tabs, and charges show", async ({ page }) => {
+  await page.goto("/dashboard/catalog/delivery-frequencies");
+  await expect(heading(page, "Delivery settings")).toBeVisible({ timeout: 30_000 });
+  await expect(search(page)).toBeVisible({ timeout: 30_000 });
+  await settle(page);
+  await slowPageData(page);
+  await search(page).click();
+  await search(page).pressSequentially("a", { delay: 50 });
+  expect(await stayedVisible(page, search(page))).toBe(true);
+  await expect(search(page)).toHaveValue("a");
+  await page.unroute(/\/_serverFn\/|[?&]_rsc=/);
+  await settle(page);
+  for (const tab of ["Duration packages", "Tiffins per week", "Delivery charges"]) {
+    await page.getByRole("tab", { name: tab, exact: true }).click();
+    await expect(page.getByRole("tab", { name: tab, exact: true })).toHaveAttribute("aria-selected", "true");
+  }
+  await expect(page.getByRole("tabpanel").filter({ visible: true }).first()).not.toBeEmpty();
+});
+
+test("catalog discounts show the cap, the table and waivers", async ({ page }) => {
+  await page.goto("/dashboard/catalog/discounts");
+  await expect(heading(page, "Discounts")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("tab", { name: "Waivers" })).toBeVisible({ timeout: 30_000 });
+  await settle(page);
+  await page.getByRole("tab", { name: "Waivers" }).click();
+  await expect(page.getByRole("tab", { name: "Waivers" })).toHaveAttribute("aria-selected", "true");
+});
+
+for (const [path, title, open] of [["swaps", "Swap Rules", "Add rule"], ["meal-rules", "Meal Rules", "New rule"]] as const) {
+  test(`${title}: the new-rule form opens and cancels`, async ({ page }) => {
+    await page.goto(`/dashboard/catalog/${path}`);
+    await expect(heading(page, title)).toBeVisible({ timeout: 30_000 });
+    const add = page.getByRole("button", { name: open }).filter({ visible: true }).first();
+    await expect(add).toBeVisible({ timeout: 30_000 });
+    await settle(page);
+    await add.click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toBeHidden();
+  });
+}

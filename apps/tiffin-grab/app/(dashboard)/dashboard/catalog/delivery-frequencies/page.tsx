@@ -1,30 +1,21 @@
 import { Suspense } from "react";
-import { TruckIcon } from "lucide-react";
-import { PageHeader, PageShell, SectionCard } from "@/components/ds";
 import { CatalogData, type SearchParams } from "../catalog-data";
 import { ResourceEditorSkeleton } from "../[resource]/resource-editor";
-import { GroupedResourceTabs } from "../grouped-resource-tabs";
+import { DeliverySettingsView } from "./delivery-settings-view";
 import { requirePagePermission } from "@/lib/auth/guards";
-import { getAppSettings } from "@/lib/settings";
+import { tiffinsPerWeekPageData } from "@/lib/catalog/catalog-rules.page-data";
+import { deliveryChargesPageData } from "@/lib/services/delivery.page-data";
 import { TiffinsPerWeekForm, TiffinsPerWeekSkeleton } from "./tiffins-per-week-form";
 
 async function TiffinsPerWeekData() {
   await requirePagePermission({ catalog: ["read"] });
-  const s = await getAppSettings();
-  return <TiffinsPerWeekForm min={s.minTiffinsPerWeek} max={s.maxTiffinsPerWeek} />;
+  return <TiffinsPerWeekForm {...await tiffinsPerWeekPageData()} />;
 }
 
 async function DeliveryChargesData() {
   await requirePagePermission({ catalog: ["read"] });
-  const { deliveryService } = await import("@/lib/services/delivery.service");
-  const { resolveRequestOrg } = await import("@/lib/tenant/resolve-request-org");
   const { DeliveryChargesBoundary } = await import("../../delivery/charges/delivery-clients");
-  const orgId = await resolveRequestOrg();
-  const [baseCharge, deliveryStrategies, strategyGroups] = await Promise.all([
-    deliveryService.getBaseDeliveryCharge(orgId),
-    deliveryService.listDeliveryStrategies({ includeInactive: true, orgId }),
-    deliveryService.listDeliveryStrategyGroups({ includeInactive: true, orgId }),
-  ]);
+  const { baseCharge, deliveryStrategies, strategyGroups } = await deliveryChargesPageData();
   return (
     <DeliveryChargesBoundary
       initialBaseCharge={baseCharge}
@@ -102,10 +93,7 @@ async function DeliveryTypesData() {
 // for the "delivery-frequencies" key, exactly as dishes/page.tsx does for "dishes".
 export default function DeliverySettingsPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <PageShell>
-      <PageHeader icon={TruckIcon} title="Delivery settings" />
-      <SectionCard title="Entries">
-        <GroupedResourceTabs
+    <DeliverySettingsView
           tabs={[
             {
               value: "delivery-frequencies",
@@ -162,8 +150,6 @@ export default function DeliverySettingsPage({ searchParams }: { searchParams: S
               ),
             },
           ]}
-        />
-      </SectionCard>
-    </PageShell>
+    />
   );
 }
