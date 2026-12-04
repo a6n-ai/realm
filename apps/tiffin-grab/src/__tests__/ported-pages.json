@@ -46,6 +46,8 @@
   "app/(dashboard)/dashboard/payments/payment-kpis.tsx": "daad69fc532c544d",
   "app/(dashboard)/dashboard/payments/requests/page.tsx": "dc487b2d102163c4",
   "app/(dashboard)/dashboard/payments/stripe/page.tsx": "ed0b2dac680b3e8b",
+  "app/(dashboard)/dashboard/renewals/(index)/page.tsx": "f4cc9b34450be52f",
+  "app/(dashboard)/dashboard/renewals/customers/[id]/page.tsx": "6338083619e328e3",
   "app/(dashboard)/dashboard/settings/(index)/page.tsx": "ca6b5c3aaf021635",
   "app/(dashboard)/dashboard/settings/clover/page.tsx": "6431c18e65d72ed3",
   "app/(dashboard)/dashboard/settings/costing/page.tsx": "9623db47696b637a",

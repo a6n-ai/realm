@@ -38,7 +38,8 @@ export async function renewalsFrame(search: Record<string, string | undefined>) 
   const sp = await withListDates(search);
   const f = parseRenewalsFilter(sp);
   const { timezone } = await getAppSettings();
-  const ownerOptions = f.tab === "customers" ? [] : await loadOwnerOptions();
+  // Value and label only: the shared option type also allows markup, which cannot cross the wire.
+  const ownerOptions = f.tab === "customers" ? [] : (await loadOwnerOptions()).map((o) => ({ value: o.value, label: String(o.label) }));
   const { wallet, finance } = await money();
   // Same page/size rules as every other list (default 25, sizes 10/25/50/100).
   const { page } = parseFilterState(renewalFacets(f, ownerOptions, finance), sp);
