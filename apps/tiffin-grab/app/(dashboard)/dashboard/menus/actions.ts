@@ -1,6 +1,7 @@
 "use server";
 
 import { ValidationError } from "@foundry/commons";
+import { sanitizeClientError } from "@foundry/commons/util/client-error";
 import { menuService, type DraftMenuItem } from "@/lib/menu/menu.service";
 import { dishesService } from "@/lib/menu/dishes.service";
 import type { ActionResult } from "@/lib/actions/action-result";
@@ -103,10 +104,18 @@ export async function copyWeek(input: {
   });
 }
 
-export async function releaseWeek(menuWeekId: string): Promise<ActionResult> {
+export async function releaseWeek(menuWeekId: string, opts: { email?: boolean } = {}): Promise<ActionResult<{ queued?: number; emailError?: string }>> {
   return staffAction({ ...MENUS, guard: { menu: ["publish"] } }, async () => {
     await menuService.release(menuWeekId);
     revalidatePublicSite();
+    if (!opts.email) return {};
+    // The release is already committed, so a mail failure must not read as a failed release.
+    try {
+      return { queued: (await sendMenuReminderForWeek(menuWeekId)).queued };
+    } catch (e) {
+      console.error("menu release email failed", e);
+      return { emailError: sanitizeClientError(e, "Could not queue the email") };
+    }
   });
 }
 

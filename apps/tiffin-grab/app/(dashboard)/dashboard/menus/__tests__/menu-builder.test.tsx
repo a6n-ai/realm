@@ -132,10 +132,40 @@ describe("MenuBuilder rigorous button events & error handling", () => {
 
     const releaseBtn = screen.getByRole("button", { name: "Release menu" });
     fireEvent.click(releaseBtn);
+    fireEvent.click(screen.getByRole("button", { name: "Release and email" }));
 
     await waitFor(() => {
       expect(screen.getByText("Unable to complete request. Please try again.")).toBeInTheDocument();
     });
+  });
+
+  it("release confirmation emails customers unless unticked", async () => {
+    mockReleaseWeek.mockResolvedValue({ queued: 3 });
+    const ready = <MenuBuilder {...dummyProps} week={{ ...baseWeek, status: "ready" }} />;
+
+    render(ready);
+    fireEvent.click(screen.getByRole("button", { name: "Release menu" }));
+    expect(mockReleaseWeek).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Release and email" }));
+    await waitFor(() => expect(mockReleaseWeek).toHaveBeenLastCalledWith("mw_123", { email: true }));
+
+    cleanup();
+    render(ready);
+    fireEvent.click(screen.getByRole("button", { name: "Release menu" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Email customers that the menu is out" }));
+    fireEvent.click(screen.getByRole("button", { name: "Release" }));
+    await waitFor(() => expect(mockReleaseWeek).toHaveBeenLastCalledWith("mw_123", { email: false }));
+  });
+
+  it("still refreshes when the release works but the email fails", async () => {
+    mockRefresh.mockClear();
+    mockReleaseWeek.mockResolvedValueOnce({ emailError: "Mail is down" });
+
+    render(<MenuBuilder {...dummyProps} week={{ ...baseWeek, status: "ready" }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Release menu" }));
+    fireEvent.click(screen.getByRole("button", { name: "Release and email" }));
+
+    await waitFor(() => expect(mockRefresh).toHaveBeenCalled());
   });
 
   it("marks a gap on the grid, counts it, and opens the panel on it", () => {

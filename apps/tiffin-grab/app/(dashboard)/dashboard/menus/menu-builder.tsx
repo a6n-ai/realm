@@ -4,9 +4,12 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Check, Copy, Eye } from "lucide-react";
 import { Button } from "@foundry/ui/button";
+import { Checkbox } from "@foundry/ui/checkbox";
+import { Label } from "@foundry/ui/label";
+import { toast } from "@foundry/ui/toast";
 import { Input } from "@foundry/ui/input";
 import { Skeleton } from "@foundry/ui/skeleton";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@foundry/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@foundry/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@foundry/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@foundry/ui/dropdown-menu";
 import { WeeklyMenuPoster } from "@/components/marketing/weekly-menu-poster";
@@ -20,6 +23,7 @@ import { SideDefaultsDialog, SidePanel, sideKey, sideLabel, useSides, type DayDi
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@foundry/ui/sheet";
 import { Stepper, StepperIndicator, StepperItem, StepperNav, StepperSeparator, StepperTitle } from "@/components/reui/stepper";
 import { amendImpact, backToDraft, copyWeek, createDish, markReady, releaseWeek, saveWeek } from "./actions";
+import { REMINDER_AUDIENCE, toastReminderQueued } from "./reminder-toast";
 import { cn } from "@foundry/ui/cn";
 import { sanitizeClientError } from "@foundry/commons/util/client-error";
 import { isSubmitEnter } from "@/lib/enter-key";
@@ -91,6 +95,8 @@ export function MenuBuilder({
   // The poster is a check, not a workspace — it starts closed so the grid gets the width.
   const [showPreview, setShowPreview] = useState(false);
   const [selected, setSelected] = useState<CellRef | null>(null);
+  const [releaseOpen, setReleaseOpen] = useState(false);
+  const [emailCustomers, setEmailCustomers] = useState(true);
   const newKeyRef = useRef(0);
 
   const allDishes = useMemo(() => [...dishes, ...createdDishes], [dishes, createdDishes]);
@@ -271,16 +277,19 @@ export function MenuBuilder({
 
   const handleRelease = () => {
     if (!week) return;
+    setReleaseOpen(false);
     run(async () => {
       if (dirty) {
         const saved = await save();
         if (!saved) return;
       }
-      const res = await releaseWeek(week.id);
+      const res = await releaseWeek(week.id, { email: emailCustomers });
       if ("error" in res) {
         setError(sanitizeClientError(res.error));
         return;
       }
+      if (res.emailError) toast.warning(`Menu released, but the email was not sent: ${res.emailError}`, { description: "Use Send reminder to try again." });
+      else if (res.queued !== undefined) toastReminderQueued(res.queued);
       router.refresh();
     });
   };
@@ -399,7 +408,7 @@ export function MenuBuilder({
             </Button>
           )}
           {isReady && (
-            <Button disabled={pending || saving || rows.length === 0} onClick={handleRelease}>Release menu</Button>
+            <Button disabled={pending || saving || rows.length === 0} onClick={() => { setEmailCustomers(true); setReleaseOpen(true); }}>Release menu</Button>
           )}
           {isReleased && !amending && <Button variant="outline" onClick={() => setAmending(true)}>Amend</Button>}
           {isReleased && amending && (
@@ -479,6 +488,26 @@ export function MenuBuilder({
           </div>
         </SheetContent>
       </Sheet>
+
+      <Dialog open={releaseOpen} onOpenChange={setReleaseOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Release this menu?</DialogTitle>
+            <DialogDescription>It goes live on the website.</DialogDescription>
+          </DialogHeader>
+          <div className="flex items-start gap-3">
+            <Checkbox id="release-email" checked={emailCustomers} onCheckedChange={(on) => setEmailCustomers(on === true)} />
+            <div className="grid gap-0.5">
+              <Label htmlFor="release-email">Email customers that the menu is out</Label>
+              <span className="text-muted-foreground text-xs">{REMINDER_AUDIENCE}</span>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setReleaseOpen(false)}>Cancel</Button>
+            <Button type="button" disabled={pending || saving} onClick={handleRelease}>{emailCustomers ? "Release and email" : "Release"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={!!amendPreview} onOpenChange={(o) => { if (!o) setAmendPreview(null); }}>
         <DialogContent className="sm:max-w-md">
