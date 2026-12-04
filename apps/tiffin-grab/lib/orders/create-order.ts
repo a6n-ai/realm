@@ -237,6 +237,9 @@ export async function createOrder(
   if (!plan) throw new ValidationError("Invalid plan");
   const mealSize = snapshot.mealSizes.find((m) => m.publicId === input.selections.mealSizeId);
   if (!mealSize) throw new ValidationError("Invalid meal size");
+  if (snapshot.plans.find((p) => p.key === mealSize.planKey)?.foodCategory !== plan.foodCategory) {
+    throw new ValidationError("This meal size isn't part of that plan");
+  }
   // Custom meals are staff-only, renewals included: their price is set by staff per customer.
   if (mealSize.custom && !allowCustomMeal) throw new ValidationError("This meal isn't available. Please choose a plan.");
   if (basePriceOverride != null) {

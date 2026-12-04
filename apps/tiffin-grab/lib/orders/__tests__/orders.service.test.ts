@@ -3,7 +3,7 @@ import { asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { ValidationError, nextWeekday } from "@foundry/commons";
 import { db } from "@/db/client";
 import { deleteNonSystemUsers } from "@/db/test-helpers";
-import { deliveries, deliveryFrequencies, ledgerEntries, orderActivities, orders, payments, plans, users } from "@/db/schema";
+import { deliveries, deliveryFrequencies, ledgerEntries, mealSizeItems, mealSizes, orderActivities, orders, payments, plans, users } from "@/db/schema";
 import { invalidateCatalogSnapshot, loadCatalogSnapshot } from "@/lib/catalog/load";
 
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
@@ -303,15 +303,18 @@ describe("runningPlans: what the staff order form lists", () => {
 });
 
 describe("plan overlap guard: per food category", () => {
-  beforeEach(async () => {
-    await reset();
+  async function dropJain() {
+    await db.delete(mealSizes).where(eq(mealSizes.key, "jain-s4-test-size"));
     await db.delete(plans).where(eq(plans.key, "jain-s4-test"));
     await db.delete(deliveryFrequencies).where(eq(deliveryFrequencies.key, "jain_5_day_s4"));
+  }
+  beforeEach(async () => {
+    await reset();
+    await dropJain();
   });
   afterAll(async () => {
     await reset();
-    await db.delete(plans).where(eq(plans.key, "jain-s4-test"));
-    await db.delete(deliveryFrequencies).where(eq(deliveryFrequencies.key, "jain_5_day_s4"));
+    await dropJain();
     await invalidateCatalogSnapshot();
   });
 
@@ -319,11 +322,15 @@ describe("plan overlap guard: per food category", () => {
     const snap = await loadCatalogSnapshot();
     const [base] = await db.select().from(plans).where(eq(plans.key, snap.plans[0].key));
     const [freq] = await db.select().from(deliveryFrequencies).where(eq(deliveryFrequencies.key, "5_day"));
-    await db.insert(plans).values({ ...base, id: undefined, publicId: undefined, key: "jain-s4-test", foodCategory: "jain" } as typeof plans.$inferInsert);
+    const [jainPlan] = await db.insert(plans).values({ ...base, id: undefined, publicId: undefined, key: "jain-s4-test", foodCategory: "jain" } as typeof plans.$inferInsert).returning();
+    const [size] = await db.select().from(mealSizes).where(eq(mealSizes.publicId, snap.mealSizes[0].publicId));
+    const [jainSize] = await db.insert(mealSizes).values({ ...size, id: undefined, publicId: undefined, key: "jain-s4-test-size", planId: jainPlan.id } as typeof mealSizes.$inferInsert).returning();
+    const items = await db.select().from(mealSizeItems).where(eq(mealSizeItems.mealSizeId, size.id));
+    await db.insert(mealSizeItems).values(items.map((i) => ({ ...i, id: undefined, publicId: undefined, mealSizeId: jainSize.id, planId: jainPlan.id }) as typeof mealSizeItems.$inferInsert));
     await db.insert(deliveryFrequencies).values({ ...freq, id: undefined, publicId: undefined, key: "jain_5_day_s4", foodCategory: "jain" } as typeof deliveryFrequencies.$inferInsert);
     await invalidateCatalogSnapshot();
     const input = baseInput(snap.mealSizes[0].publicId, snap.plans[0].key);
-    return { input, jain: { ...input, planKey: "jain-s4-test", selections: { ...input.selections, frequencyKey: "jain_5_day_s4" as never } } };
+    return { input, jain: { ...input, planKey: "jain-s4-test", selections: { ...input.selections, mealSizeId: jainSize.publicId, frequencyKey: "jain_5_day_s4" as never } } };
   }
 
   it("accepts a Jain plan overlapping an Indian plan of the same customer (same template, other category)", async () => {
