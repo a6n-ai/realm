@@ -51,6 +51,7 @@
   "app/(dashboard)/dashboard/dispatch/drivers/page.tsx": "db4770c90d5122c8",
   "app/(dashboard)/dashboard/go/[id]/page.tsx": "a68dc0ba4d5b37c4",
   "app/(dashboard)/dashboard/inquiries/(index)/page.tsx": "cf7d18892ffe1e9f",
+  "app/(dashboard)/dashboard/inquiries/[id]/page.tsx": "9bc21e163f4f096b",
   "app/(dashboard)/dashboard/inquiries/import/page.tsx": "418520da6bc4f944",
   "app/(dashboard)/dashboard/inquiries/renewals/[id]/page.tsx": "46bff3068ccefa9c",
   "app/(dashboard)/dashboard/inquiries/renewals/page.tsx": "4ec98be842ba450a",

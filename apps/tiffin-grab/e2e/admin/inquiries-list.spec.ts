@@ -1,7 +1,9 @@
+import postgres from "postgres";
+import { assertDisposableDb } from "../../db/disposable-db";
 import { test, expect } from "../fixtures";
 import { slowPageData, stayedVisible } from "../helpers/slow-actions";
 
-// The Inquiries list, its two views and the import page, on both apps. Read only.
+// The Inquiries list, its two views, the import page and one inquiry, on both apps. Read only: forms are opened and closed.
 const settle = (page: import("@playwright/test").Page) => page.waitForLoadState("networkidle", { timeout: 3_000 }).catch(() => {});
 
 test("inquiries: bare landing is mine, a search and the view switch under slow data keep the page", async ({ page }) => {
@@ -38,4 +40,28 @@ test("inquiries: the Renewals crumb lands on the view, and the import page opens
 
   await page.goto("/dashboard/inquiries/import");
   await expect(page.getByRole("heading", { level: 1, name: "Import inquiries", exact: true }).filter({ visible: true })).toBeVisible({ timeout: 30_000 });
+});
+
+test("inquiry detail: the contact editor opens and closes, an unknown id is not found", async ({ page }) => {
+  const sql = postgres(assertDisposableDb(process.env.DATABASE_URL), { max: 1 });
+  // The seed has no open inquiry, so this adds one of its own; the database is disposable.
+  const row = { id: "inq_e2e_detail", name: "E2E Detail Lead" };
+  await sql`
+    insert into inquiries (public_id, created_at, updated_at, full_name, source_id, organization_id)
+    select ${row.id}, ${Date.now()}, ${Date.now()}, ${row.name}, s.id, o.id
+    from lead_sources s, organization o where o.is_default_location order by s.id limit 1
+    on conflict (public_id) do update set organization_id = excluded.organization_id`.finally(() => sql.end());
+
+  await page.goto(`/dashboard/inquiries/${row.id}`);
+  const edit = page.getByRole("button", { name: "Edit contact" }).filter({ visible: true }).first();
+  await expect(edit).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(row.name).filter({ visible: true }).first()).toBeVisible();
+  await settle(page);
+  await edit.click();
+  await expect(page.getByRole("dialog")).toBeVisible({ timeout: 30_000 });
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+
+  await page.goto("/dashboard/inquiries/inq_nope");
+  await expect(page.getByText(/tiffin went to the wrong|page you asked for is not here|^not found$/i).first()).toBeVisible({ timeout: 30_000 });
 });

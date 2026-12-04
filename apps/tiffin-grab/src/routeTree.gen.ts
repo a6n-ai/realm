@@ -63,6 +63,7 @@ import { Route as DashboardDispatchIndexRouteImport } from './routes/dashboard/d
 import { Route as DashboardDispatchDriversRouteImport } from './routes/dashboard/dispatch/drivers'
 import { Route as DashboardGoIdRouteImport } from './routes/dashboard/go/$id'
 import { Route as DashboardInquiriesIndexRouteImport } from './routes/dashboard/inquiries/index'
+import { Route as DashboardInquiriesIdRouteImport } from './routes/dashboard/inquiries/$id'
 import { Route as DashboardInquiriesImportRouteImport } from './routes/dashboard/inquiries/import'
 import { Route as DashboardLabelsIndexRouteImport } from './routes/dashboard/labels/index'
 import { Route as DashboardLabelsPdfRouteImport } from './routes/dashboard/labels/pdf'
@@ -453,6 +454,11 @@ const DashboardGoIdRoute = DashboardGoIdRouteImport.update({
 const DashboardInquiriesIndexRoute = DashboardInquiriesIndexRouteImport.update({
   id: '/inquiries/',
   path: '/inquiries/',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
+const DashboardInquiriesIdRoute = DashboardInquiriesIdRouteImport.update({
+  id: '/inquiries/$id',
+  path: '/inquiries/$id',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
 const DashboardInquiriesImportRoute =
@@ -1056,6 +1062,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/discounts/staff-codes': typeof DashboardDiscountsStaffCodesRoute
   '/dashboard/dispatch/drivers': typeof DashboardDispatchDriversRoute
   '/dashboard/go/$id': typeof DashboardGoIdRoute
+  '/dashboard/inquiries/$id': typeof DashboardInquiriesIdRoute
   '/dashboard/inquiries/import': typeof DashboardInquiriesImportRoute
   '/dashboard/labels/pdf': typeof DashboardLabelsPdfRoute
   '/dashboard/menus/$week': typeof DashboardMenusWeekRoute
@@ -1191,6 +1198,7 @@ export interface FileRoutesByTo {
   '/dashboard/discounts/staff-codes': typeof DashboardDiscountsStaffCodesRoute
   '/dashboard/dispatch/drivers': typeof DashboardDispatchDriversRoute
   '/dashboard/go/$id': typeof DashboardGoIdRoute
+  '/dashboard/inquiries/$id': typeof DashboardInquiriesIdRoute
   '/dashboard/inquiries/import': typeof DashboardInquiriesImportRoute
   '/dashboard/labels/pdf': typeof DashboardLabelsPdfRoute
   '/dashboard/menus/$week': typeof DashboardMenusWeekRoute
@@ -1343,6 +1351,7 @@ export interface FileRoutesById {
   '/dashboard/discounts/staff-codes': typeof DashboardDiscountsStaffCodesRoute
   '/dashboard/dispatch/drivers': typeof DashboardDispatchDriversRoute
   '/dashboard/go/$id': typeof DashboardGoIdRoute
+  '/dashboard/inquiries/$id': typeof DashboardInquiriesIdRoute
   '/dashboard/inquiries/import': typeof DashboardInquiriesImportRoute
   '/dashboard/labels/pdf': typeof DashboardLabelsPdfRoute
   '/dashboard/menus/$week': typeof DashboardMenusWeekRoute
@@ -1496,6 +1505,7 @@ export interface FileRouteTypes {
     | '/dashboard/discounts/staff-codes'
     | '/dashboard/dispatch/drivers'
     | '/dashboard/go/$id'
+    | '/dashboard/inquiries/$id'
     | '/dashboard/inquiries/import'
     | '/dashboard/labels/pdf'
     | '/dashboard/menus/$week'
@@ -1631,6 +1641,7 @@ export interface FileRouteTypes {
     | '/dashboard/discounts/staff-codes'
     | '/dashboard/dispatch/drivers'
     | '/dashboard/go/$id'
+    | '/dashboard/inquiries/$id'
     | '/dashboard/inquiries/import'
     | '/dashboard/labels/pdf'
     | '/dashboard/menus/$week'
@@ -1782,6 +1793,7 @@ export interface FileRouteTypes {
     | '/dashboard/discounts/staff-codes'
     | '/dashboard/dispatch/drivers'
     | '/dashboard/go/$id'
+    | '/dashboard/inquiries/$id'
     | '/dashboard/inquiries/import'
     | '/dashboard/labels/pdf'
     | '/dashboard/menus/$week'
@@ -2267,6 +2279,13 @@ declare module '@tanstack/react-router' {
       path: '/inquiries'
       fullPath: '/dashboard/inquiries/'
       preLoaderRoute: typeof DashboardInquiriesIndexRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/inquiries/$id': {
+      id: '/dashboard/inquiries/$id'
+      path: '/inquiries/$id'
+      fullPath: '/dashboard/inquiries/$id'
+      preLoaderRoute: typeof DashboardInquiriesIdRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
     '/dashboard/inquiries/import': {
@@ -3385,6 +3404,7 @@ interface DashboardRouteRouteChildren {
   DashboardDesignStatsRoute: typeof DashboardDesignStatsRoute
   DashboardDispatchDriversRoute: typeof DashboardDispatchDriversRoute
   DashboardGoIdRoute: typeof DashboardGoIdRoute
+  DashboardInquiriesIdRoute: typeof DashboardInquiriesIdRoute
   DashboardInquiriesImportRoute: typeof DashboardInquiriesImportRoute
   DashboardLabelsPdfRoute: typeof DashboardLabelsPdfRoute
   DashboardMenusWeekRoute: typeof DashboardMenusWeekRoute
@@ -3431,6 +3451,7 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardDesignStatsRoute: DashboardDesignStatsRoute,
   DashboardDispatchDriversRoute: DashboardDispatchDriversRoute,
   DashboardGoIdRoute: DashboardGoIdRoute,
+  DashboardInquiriesIdRoute: DashboardInquiriesIdRoute,
   DashboardInquiriesImportRoute: DashboardInquiriesImportRoute,
   DashboardLabelsPdfRoute: DashboardLabelsPdfRoute,
   DashboardMenusWeekRoute: DashboardMenusWeekRoute,
