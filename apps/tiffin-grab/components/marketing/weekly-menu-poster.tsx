@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Button } from "@foundry/ui/button";
 import { WEEK_DAYS } from "@/lib/deliveries/schedule/delivery-days";
-import { buildPosterColumns, DAY_COLUMNS, type PosterItem } from "@/lib/menu/poster";
+import { buildPosterColumns, posterColumns, type PosterItem } from "@/lib/menu/poster";
+import type { Ordering } from "@/db/schema/enums";
 import type { MealSlot } from "@/lib/menu/meal-types";
 import { formatDateOnly } from "@/lib/format/datetime";
 import { addDaysIso } from "@foundry/commons/util/dates";
@@ -17,9 +18,9 @@ function columnDateLabel(weekStart: string, days: readonly string[]): string {
 }
 
 export function WeeklyMenuPoster({
-  titlePrefix, weekStart, slots, items, accent,
-}: { titlePrefix: string; weekStart: string; slots: MealSlot[]; items: PosterItem[]; accent: string }) {
-  const columns = buildPosterColumns(slots, items);
+  titlePrefix, weekStart, slots, items, accent, ordering = "days",
+}: { titlePrefix: string; weekStart: string; slots: MealSlot[]; items: PosterItem[]; accent: string; ordering?: Ordering }) {
+  const columns = buildPosterColumns(slots, items, ordering);
   return (
     <div>
       <div className="flex flex-wrap items-baseline justify-between gap-3">
@@ -37,7 +38,7 @@ export function WeeklyMenuPoster({
               <div className="flex items-center justify-between border-b-[1.5px] border-dashed border-foreground px-4 py-3">
                 <span className="text-lg font-bold tracking-wide">{col.label}</span>
                 <span className="text-xs font-semibold tabular-nums text-muted-foreground">
-                  {columnDateLabel(weekStart, DAY_COLUMNS[ci]?.days ?? [])}
+                  {columnDateLabel(weekStart, posterColumns(ordering)[ci]?.days ?? [])}
                 </span>
               </div>
               <div
@@ -71,7 +72,7 @@ export function WeeklyMenuPoster({
           );
         })}
       </div>
-      <Button size="lg" className="mt-6 h-14 rounded-full px-8" render={<Link href="/subscribe" />}>Build my tiffin →</Button>
+      <Button size="lg" className="mt-6 h-14 rounded-full px-8" render={<Link href="/subscribe" />}>{ordering === "quantity" ? "Start my meal plan →" : "Build my tiffin →"}</Button>
     </div>
   );
 }

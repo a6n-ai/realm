@@ -60,8 +60,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
         subtitle={range}
         action={scopes.length > 1 ? <WeekSwitch value={scope} /> : undefined}
       />
-      {week.ordering === "quantity" && <Link href="/me/deliveries" className={buttonClass({ pill: true, className: "w-full sm:w-fit" })}>Choose meals</Link>}
-      <WeeklyMenu key={week.weekStart} days={days} plan={plan && planDays ? { name: plan, days: planDays } : null} legend={dietLegend(week.items)} initial={initialDay(days, today)} today={today} />
+      <WeeklyMenu key={week.weekStart} days={days} plan={plan && planDays ? { name: plan, days: planDays } : null} legend={dietLegend(week.items)} initial={initialDay(days, today)} today={today} wholeWeek={week.ordering === "quantity"} />
     </div>
   );
 }

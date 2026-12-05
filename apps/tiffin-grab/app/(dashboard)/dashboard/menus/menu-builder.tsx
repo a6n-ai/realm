@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@foundry/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@foundry/ui/dropdown-menu";
 import { WeeklyMenuPoster } from "@/components/marketing/weekly-menu-poster";
+import { Alert, AlertDescription } from "@/components/reui/alert";
 import { WEEK_DAYS, type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import type { PosterItem } from "@/lib/menu/poster";
 import { formatDateOnly } from "@/lib/format/datetime";
@@ -69,9 +70,11 @@ function MealImpact({ meals, affectedOrders, deliveryDates, pastCutoff }: AmendP
         {meals === 1 ? "uses" : "use"} a dish you removed. Publishing clears those choices, and we fill those meals again.
       </p>
       {pastCutoff > 0 && (
-        <p className="text-warning-foreground dark:text-warning font-medium">
-          {pastCutoff} of these deliveries {pastCutoff === 1 ? "is past its" : "are past their"} cutoff. Reprint their kitchen sheets and labels.
-        </p>
+        <Alert variant="warning">
+          <AlertDescription>
+            {pastCutoff} of these deliveries {pastCutoff === 1 ? "is past its" : "are past their"} cutoff. Reprint their kitchen sheets and labels.
+          </AlertDescription>
+        </Alert>
       )}
     </>
   );
@@ -509,7 +512,7 @@ export function MenuBuilder({
             <SheetDescription>What customers see for this week{isReleased && !amending ? "" : ", including unsaved changes"}.</SheetDescription>
           </SheetHeader>
           <div className="overflow-y-auto px-4 pb-4">
-            <WeeklyMenuPoster titlePrefix={mealType.titlePrefix} weekStart={week.weekStart} slots={posterSlots} items={posterItems} accent={mealType.accent} />
+            <WeeklyMenuPoster titlePrefix={mealType.titlePrefix} weekStart={week.weekStart} slots={posterSlots} items={posterItems} accent={mealType.accent} ordering={quantity ? "quantity" : "days"} />
           </div>
         </SheetContent>
       </Sheet>

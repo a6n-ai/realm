@@ -26,6 +26,8 @@ export default async function HealthMenuPage({ params }: { params: Promise<{ org
   const { days, rows } = pub ? buildWeekBoard(pub, timezone, await menuService.dishPickCounts(popularSince(pub.weekStart), "healthy").then(foldPicks)) : { days: [], rows: [] };
   const tiers = days.map((d) => ({ key: d.key, label: d.label, short: d.short, date: d.date, today: d.today, popular: d.popular ?? [], tiers: rows.filter((r) => (d.dishes[r]?.length ?? 0) > 0).map((r) => ({ row: r, dishes: d.dishes[r]! })) }));
 
+  const meals = pub?.ordering === "quantity";
+
   return (
     <div className="lp">
       <PageHero
@@ -35,7 +37,7 @@ export default async function HealthMenuPage({ params }: { params: Promise<{ org
       >
         <BuildTiffinLink href={START} className="lp-cta hg-cta--ink">Start a plan<ArrowRight aria-hidden className="size-4" strokeWidth={2.2} /></BuildTiffinLink>
       </PageHero>
-      {days.length > 0 ? <section className="lp-wrap lp-section" aria-label="This week, day by day"><DayTiffin days={tiers} /></section> : null}
+      {days.length > 0 ? <section className="lp-wrap lp-section" aria-label={meals ? "This week" : "This week, day by day"}><DayTiffin days={tiers} unit={meals ? "meal" : "tiffin"} /></section> : null}
       <section className="lp-section" aria-labelledby="hg-rotation">
         <div className="lp-wrap flex flex-col gap-8">
           <h2 id="hg-rotation" className="lp-h2 hg-center">Every dish in the <span className="c-accent">rotation.</span></h2>

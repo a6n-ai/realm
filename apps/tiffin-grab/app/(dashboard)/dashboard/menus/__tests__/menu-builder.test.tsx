@@ -1,7 +1,7 @@
 /* eslint-disable */
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MenuBuilder } from "../menu-builder";
 
@@ -231,5 +231,6 @@ describe("MenuBuilder rigorous button events & error handling", () => {
     expect(dialog).toHaveTextContent("4 meals across 2 orders on");
     expect(dialog).toHaveTextContent("use a dish you removed. Publishing clears those choices, and we fill those meals again.");
     expect(dialog.textContent!.includes("Reprint their kitchen sheets and labels.")).toBe(reprint);
+    if (reprint) expect(within(dialog).getByText(/Reprint their kitchen sheets and labels\./).closest('[data-slot="alert"]')).not.toBeNull();
   });
 });

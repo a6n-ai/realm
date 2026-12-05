@@ -162,8 +162,8 @@ function PopularWeek({ days, today, onPick }: { days: MenuDay[]; today: string; 
 }
 
 /** The released week: a glass week bar marked with this customer's delivery days, and the chosen day's dishes as inset-grouped lists.
- *  A meal week arrives as one entry and shows as its dishes alone: it has no days to switch between or act on. */
-export function WeeklyMenu({ days: full, plan, legend, initial, today }: { days: MenuDay[]; plan: { name: string; days: MenuDay[] } | null; legend: { label: string; color: string }[]; initial: string; today: string }) {
+ *  A meal week (`wholeWeek`) is one entry shown as its dishes alone: no days to switch between, and meals are chosen on Deliveries. */
+export function WeeklyMenu({ days: full, plan, legend, initial, today, wholeWeek = false }: { days: MenuDay[]; plan: { name: string; days: MenuDay[] } | null; legend: { label: string; color: string }[]; initial: string; today: string; wholeWeek?: boolean }) {
   const tz = useTimezone();
   const [selected, setSelected] = useState(initial);
   // Everyone sees what the kitchen makes; a customer on one plan can narrow it to theirs.
@@ -171,7 +171,6 @@ export function WeeklyMenu({ days: full, plan, legend, initial, today }: { days:
   const days = view === "plan" && plan ? plan.days : full;
   const index = Math.max(days.findIndex((d) => d.date === selected), 0);
   const current = days[index]!;
-  const wholeWeek = days.length === 1;
   const mine = current.mine && !wholeWeek ? MINE[current.mine] : null;
   const look = makeCategoryLook();
   // Spoken label for a dish's mark: the plan's own tag when it has one ("Veg"), else the plain diet.
@@ -223,6 +222,8 @@ export function WeeklyMenu({ days: full, plan, legend, initial, today }: { days:
                 {!mine && <p className="c-caption">No delivery this day</p>}
               </header>
             )}
+
+            {wholeWeek && current.mine === "pick" && <Link href="/me/deliveries" className={buttonClass({ pill: true, className: "w-full sm:w-fit" })}>Choose meals</Link>}
 
             {mine && (
               <div className="c-surface flex flex-wrap items-center gap-3 rounded-3xl bg-card p-4">
