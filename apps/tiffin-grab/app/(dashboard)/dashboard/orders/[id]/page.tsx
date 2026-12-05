@@ -64,6 +64,7 @@ import { DeliveriesSection, loadSubscription } from "./deliveries-section";
 import { OrderDetailSkeleton } from "./order-detail-skeleton";
 import { StatCards } from "@/components/dashboard/stat-cards";
 import { stageCards } from "./stage-cards";
+import { isQuantityOrder } from "@/lib/orders/ordering";
 import { addDaysIso, utcIso } from "@foundry/commons/util/dates";
 import { requestNow } from "@/lib/dates/request-now";
 
@@ -256,7 +257,9 @@ async function OrderDetail({
   const frequencyRow = catalogSnapshot.frequencies.find((f) => f.id === order.frequencyId);
   // Saving eating days moves a WordPress plan imported as MWF onto the 5-day route (changeEatingDays).
   const deliveryRow = isWordpressImport(order) ? catalogSnapshot.frequencies.find((f) => f.key === "5_day") ?? frequencyRow : frequencyRow;
-  const canEditEating = frequencyRow != null && order.trialLength == null
+  // A meal plan has no eating days, add-ons or free tiffins to change.
+  const quantity = isQuantityOrder(order);
+  const canEditEating = !quantity && frequencyRow != null && order.trialLength == null
     && inOrderStatuses(ONGOING, order.status);
   const eatingAction = canEditEating ? (
     <EatingDaysControl
@@ -298,6 +301,7 @@ async function OrderDetail({
     meal: `${order.planName} · ${order.mealSizeName}`,
     zoneName: zone?.name ?? null,
     tiffinCount: order.tiffinCount,
+    unit: quantity ? "meal" : "tiffin",
     complimentaryTiffins: order.complimentaryTiffins,
     persons: order.persons,
     counts,
@@ -333,7 +337,7 @@ async function OrderDetail({
     .sort((a, b) => b.deliveryDate.localeCompare(a.deliveryDate))
     .map((r) => ({ publicId: r.publicId, label: `${humanDate(r.deliveryDate)} · ${deliveryState(r)}` }));
   // Admin only; a payment-pending or a cancelled plan can't get one (grantComplimentaryTiffin enforces it too).
-  const canGiveFree = (await can({ order: ["manage"] }))
+  const canGiveFree = !quantity && (await can({ order: ["manage"] }))
     && complimentaryBlocker(order.status, order.payments.filter((p) => !p.addonRequest).map((p) => p.status)) == null;
   // Owner changes live here, not in the orders table (a row dropdown shifted row heights).
   const [ownerRow, mayReassign] = await Promise.all([
@@ -369,15 +373,17 @@ async function OrderDetail({
         <Badge variant="outline" render={<Link href={`/dashboard/orders/${unpaidRenewal.publicId}`} />}>Renewal {unpaidRenewal.deploymentId} waiting for payment</Badge>
       )}
       <ActivateCancelControls orderId={order.publicId} status={order.status} migrated={isWordpressImport(order)} paidPending={!isWordpressImport(order) && order.payments.some((p) => p.method === "stripe" && p.status === "paid")} migration={migration} />
-      <AddAddonsControl
-        orderId={order.publicId}
-        deploymentId={order.deploymentId}
-        enabled={canAddAddons}
-        options={addonOptions}
-        methods={addonMethods}
-        defaultMethodId={checkoutMethodId ?? null}
-        currency={settings.currency}
-      />
+      {!quantity && (
+        <AddAddonsControl
+          orderId={order.publicId}
+          deploymentId={order.deploymentId}
+          enabled={canAddAddons}
+          options={addonOptions}
+          methods={addonMethods}
+          defaultMethodId={checkoutMethodId ?? null}
+          currency={settings.currency}
+        />
+      )}
 
       {canGiveFree && (
         <ComplimentaryControl

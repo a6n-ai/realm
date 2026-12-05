@@ -38,8 +38,11 @@ type Dlg = "reschedule" | "info" | "address" | "pick" | null;
 const rank = (t: Trip) => (t.status === "upcoming" ? 0 : t.status === "failed" ? 1 : 2);
 
 // readOnly: a finished plan, or one under payment review, shows every day with no way to change one.
-export function OrderWeekHub({ data, canEditDeliveryStatus = false, readOnly = false, routing = [] }: { data: OrderWeek; canEditDeliveryStatus?: boolean; readOnly?: boolean; routing?: OptimoRouteRow[] }) {
-  if (readOnly) canEditDeliveryStatus = false;
+export function OrderWeekHub({ data, canEditDeliveryStatus = false, canEditMeals = false, readOnly = false, routing = [] }: { data: OrderWeek; canEditDeliveryStatus?: boolean; canEditMeals?: boolean; readOnly?: boolean; routing?: OptimoRouteRow[] }) {
+  if (readOnly) {
+    canEditDeliveryStatus = false;
+    canEditMeals = false;
+  }
   const { plan, trips, agenda, weekStart, now } = data;
   const router = useRouter();
   const params = useSearchParams();

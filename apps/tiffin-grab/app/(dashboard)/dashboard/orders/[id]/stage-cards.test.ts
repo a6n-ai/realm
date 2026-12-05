@@ -70,3 +70,15 @@ describe("order stage cards", () => {
     expect(card({ status: "waitlisted", displayStatus: "waitlisted" }, "Waiting since")?.hint).toBe("15 days on the waitlist");
   });
 });
+
+describe("meal plan wording", () => {
+  it("reads a running meal plan in meals", () => {
+    expect(card({ unit: "meal" }, "Meals left")).toBeDefined();
+    expect(labels({ unit: "meal" })).not.toContain("Tiffins left");
+  });
+  it("reads a finished meal plan in meals and deliveries", () => {
+    expect(card({ unit: "meal", status: "completed" }, "Delivered")?.hint).toContain("meals confirmed by the driver");
+    expect(card({ unit: "meal", status: "completed" }, "Last delivery")).toBeDefined();
+    expect(JSON.stringify(stageCards({ ...base, unit: "meal", status: "completed", unconfirmed: { units: 1, dates: ["2026-10-15"] } }).map((c) => [c.label, c.hint]))).not.toMatch(/tiffin/i);
+  });
+});

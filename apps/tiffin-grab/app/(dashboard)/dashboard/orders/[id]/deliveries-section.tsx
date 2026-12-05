@@ -1,5 +1,6 @@
 import { appTodayIso } from "@/lib/dates/today";
-import { weeklyUnitsOf } from "@/lib/orders/ordering";
+import { isQuantityOrder, weeklyUnitsOf } from "@/lib/orders/ordering";
+import { TEMPLATES } from "@/lib/catalog/templates";
 import { RUNNING, inOrderStatuses } from "@/lib/orders/status";
 import { eq } from "drizzle-orm";
 import { can } from "@/lib/auth/guards";
@@ -28,6 +29,8 @@ export type SubscriptionData = {
   week: OrderWeek | null;
   readOnly: boolean;
   canEditDeliveryStatus: boolean;
+  /** May change a meal delivery's counts after its cutoff. */
+  canEditMeals: boolean;
 };
 
 export async function loadSubscription(
@@ -66,6 +69,8 @@ export async function loadSubscription(
           ordering: order.ordering,
           unitsPerDelivery: order.unitsPerDelivery,
           weeklyUnits: weeklyUnitsOf(order.unitsPerDelivery),
+          // Day plans keep the Monday week staff have always seen.
+          sundayWeek: isQuantityOrder(order) ? TEMPLATES[planType].weekStartDay === "sun" : undefined,
           status: order.status,
           displayStatus,
           fullName: order.fullName,
@@ -92,7 +97,8 @@ export async function loadSubscription(
       : null;
 
   // Under payment review staff can check the schedule, but nothing changes until the money is verified.
-  return { order, paymentReview, week, readOnly: finished || paymentReview, canEditDeliveryStatus: await can({ order: ["manage"] }) };
+  const [canEditDeliveryStatus, canEditMeals] = await Promise.all([can({ order: ["manage"] }), can({ order: ["write"] })]);
+  return { order, paymentReview, week, readOnly: finished || paymentReview, canEditDeliveryStatus, canEditMeals };
 }
 
 export function DeliveriesSection({ data, routing = [] }: { data: SubscriptionData; routing?: OptimoRouteRow[] }) {
@@ -110,7 +116,7 @@ export function DeliveriesSection({ data, routing = [] }: { data: SubscriptionDa
         </p>
       )}
       {week ? (
-        <OrderWeekHub data={week} canEditDeliveryStatus={data.canEditDeliveryStatus} readOnly={data.readOnly} routing={routing} />
+        <OrderWeekHub data={week} canEditDeliveryStatus={data.canEditDeliveryStatus} canEditMeals={data.canEditMeals} readOnly={data.readOnly} routing={routing} />
       ) : paymentReview ? null : (
         <p className="text-muted-foreground text-sm">
           This subscription is {order.status}, so there is no delivery schedule to manage.
