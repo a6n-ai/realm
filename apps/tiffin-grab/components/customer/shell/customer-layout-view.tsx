@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { siteForPlanType } from "@/lib/brand";
 import { TimezoneProvider } from "@foundry/design-system/timezone-provider";
 import { AppCurrencyProvider } from "@/components/app-currency";
 import { ConsentNudge } from "@/components/customer/consent-nudge";
@@ -11,7 +12,7 @@ import type { CustomerShellData } from "@/lib/account/customer-shell.page-data";
 export function CustomerLayoutView({ data, review, children }: { data: CustomerShellData; review: ReactNode; children: ReactNode }) {
   const { timezone, currency, mode, ...shell } = data;
   return (
-    <div className="crm-app customer-app" data-mode={mode} data-site={mode === "healthy" ? "healthgrab" : "tiffingrab"}>
+    <div className="crm-app customer-app" data-mode={mode} data-site={siteForPlanType(mode)}>
       <AppCurrencyProvider currency={currency}>
         <TimezoneProvider tz={timezone}>
           <MotionProvider>

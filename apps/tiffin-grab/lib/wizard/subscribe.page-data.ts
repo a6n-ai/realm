@@ -27,8 +27,8 @@ export async function subscribePageData(params: SubscribeParams, request: Subscr
   const mode = parseMode(params.mode) ?? parseMode(request.modeCookie);
   const [coupons, inputs, reviews] = await Promise.all([couponsService.listAvailable(), loadBuilderInputs(request.orgId), summaryOrNull(siteForPlanType(mode))]);
   const { catalog, client, today, holidayDates, popular, trial } = inputs;
-  // A mode with nothing to sell (Health before its plans have priced sizes) must say so, not quietly
-  // fall back to every plan: the wizard's filter shows the whole catalog when the mode matches none.
+  // A mode with nothing to sell (Health before its plans have priced sizes) must say so: the wizard
+  // only checks that the mode has a plan, not that the plan has a priced size.
   if (mode) {
     const modePlans = new Set(client.plans.filter((p) => p.planType === mode).map((p) => p.key));
     if (!client.mealSizes.some((m) => modePlans.has(m.planKey))) return { kind: "closed" as const, menuHref: `${healthOrigin()}/menu` };

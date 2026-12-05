@@ -1,3 +1,4 @@
+import { TEMPLATES } from "@/lib/catalog/templates";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { supportHoursText } from "@/components/marketing/support-hours-line";
@@ -27,7 +28,7 @@ import { publicAccess } from "./guarded";
 // never from input: a visitor cannot ask one host for the other's page.
 const requestSite = (): PublicSite => {
   const request = getRequest();
-  return planTypeForHost(request.headers.get("host") ?? new URL(request.url).host) === "healthy" ? "health" : "tiffin";
+  return TEMPLATES[planTypeForHost(request.headers.get("host") ?? new URL(request.url).host)].site === "healthgrab" ? "health" : "tiffin";
 };
 
 export const loadSiteShell = createServerFn({ method: "GET" }).handler(async () => {
