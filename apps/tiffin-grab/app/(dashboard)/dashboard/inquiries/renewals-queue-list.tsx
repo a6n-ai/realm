@@ -12,7 +12,7 @@ import { ListSearchFilters } from "@/components/filters/reui-facet-filters";
 import { humanDate } from "@/lib/deliveries/view";
 import type { RenewalQueue } from "@/lib/renewals/filters";
 import { isClosedTrack } from "@/lib/renewals/status";
-import type { RenewalRow } from "@/lib/renewals/renewals.service";
+import type { RenewalListRow } from "@/lib/renewals/renewals.page-data";
 import { TrackStatusMenu, TrackStatusPill } from "../renewals/_track/track-status";
 import { TrackNoteDialog, type TrackNoteKind } from "../renewals/_track/track-note-dialog";
 import { TableRowsSkeleton } from "@/components/dashboard/table-rows-skeleton";
@@ -67,7 +67,7 @@ export function RowTrackActions({ orderPublicId, customerPublicId, closed }: { o
     </>
   );
 }
-export function RenewalsQueueList({ rows, total, page, size, queue, today, spec }: { rows: RenewalRow[]; total: number; page: number; size: number; queue: RenewalQueue; today: string; spec: FacetDef[] }) {
+export function RenewalsQueueList({ rows, total, page, size, queue, today, spec }: { rows: RenewalListRow[]; total: number; page: number; size: number; queue: RenewalQueue; today: string; spec: FacetDef[] }) {
   const tz = useTimezone();
   const router = useRouter();
   return (

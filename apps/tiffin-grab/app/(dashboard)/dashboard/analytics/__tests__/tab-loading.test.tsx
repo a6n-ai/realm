@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -33,7 +33,12 @@ describe.each(Object.entries(TABS))("analytics/%s loading", (tab, titles) => {
   });
 
   it("uses titles the page really renders", () => {
-    const src = readFileSync(join(__dirname, `../${tab}/page.tsx`), "utf8");
+    // A tab shared with the TanStack build keeps its markup in a views file beside the page.
+    const src = [`page.tsx`, `${tab}-views.tsx`]
+      .map((file) => join(__dirname, `../${tab}/${file}`))
+      .filter(existsSync)
+      .map((file) => readFileSync(file, "utf8"))
+      .join("\n");
     for (const t of titles) expect(src).toContain(t.endsWith(" by day") ? t.slice(0, -3) : t);
   });
 });

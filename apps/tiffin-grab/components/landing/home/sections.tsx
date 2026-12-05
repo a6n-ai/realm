@@ -1,4 +1,4 @@
-import { getMoneyFormatter } from "@/lib/settings";
+import { formatMoney } from "@foundry/commons";
 import { WEEK_DAYS } from "@/lib/deliveries/schedule/delivery-days";
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
@@ -200,10 +200,10 @@ function Mark({ icon: Icon }: { icon: LucideIcon }) {
 }
 
 
-export async function Bento({ plans, sizes, sizePlanKey, sides, frequencies, lengths, cutoff, fromRate, trial, photo }: {
-  plans: Plan[]; sizes: Size[]; sizePlanKey: string | null; sides: Side[]; frequencies: Frequency[]; lengths: Length[]; cutoff: string | null; fromRate: number | null; trial: TrialOffer | null; photo: StaticImageData;
+export function Bento({ plans, sizes, sizePlanKey, sides, frequencies, lengths, cutoff, fromRate, trial, photo, currency }: {
+  plans: Plan[]; sizes: Size[]; sizePlanKey: string | null; sides: Side[]; frequencies: Frequency[]; lengths: Length[]; cutoff: string | null; fromRate: number | null; trial: TrialOffer | null; photo: StaticImageData; currency: string;
 }) {
-  const money = await getMoneyFormatter();
+  const money = (amount: number) => formatMoney(amount, currency);
   const maxOff = Math.max(0, ...lengths.map((l) => l.off));
   const names = ["Diet", "Size", ...(sides.length > 0 ? ["Sides"] : []), "Days", "Weeks", "Price", "Photo"];
   return (

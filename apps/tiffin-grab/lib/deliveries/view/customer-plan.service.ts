@@ -34,6 +34,7 @@ import {
 } from "@/lib/deliveries/customer-deliveries.service";
 import { buildPlanContext, toCalendarInputs, type PlanView } from "./adapter";
 import { buildTrips } from "./index";
+import { publicDay, publicSubscription } from "./public-day";
 import { defaultWeek, ISO, parseWeekParam, splitAgenda, weekStartOn } from "./week";
 
 export type CustomerDeliveriesQuery = { week?: string; sub?: string; trip?: string; action?: string };
@@ -80,7 +81,7 @@ export async function loadCustomerDeliveries(userId: bigint, query: CustomerDeli
   const from = addDaysIso(weekStart, -3);
   const until = addDaysIso(weekStart, 6);
 
-  const [locked, rows, catalog, days, counts, pause, makeupSources, categoryRows, swapCategories, holidays, startChange] = await Promise.all([
+  const [locked, rows, catalog, calendar, counts, pause, makeupSources, categoryRows, swapCategories, holidays, startChange] = await Promise.all([
     orderPaymentLocked(sub.publicId),
     myDeliveries(userId, from, until),
     loadCatalogSnapshot(),
@@ -93,6 +94,7 @@ export async function loadCustomerDeliveries(userId: bigint, query: CustomerDeli
     holidayNamesForUser(userId, today),
     ordersService.customerStartChange(sub.publicId),
   ]);
+  const days = calendar.map(publicDay);
   // Payment-review plans hide the calendar and show the claim form instead.
   const claimPayment = locked ? await getClaimPaymentContextForOrder(sub.publicId) : null;
   const cardAvailable = claimPayment?.methodId === "stripe" ? await stripeMethodAvailable() : false;
@@ -102,7 +104,7 @@ export async function loadCustomerDeliveries(userId: bigint, query: CustomerDeli
   const addressDropOffs = await dropOffsFor(savedAddresses.map((a) => a.publicId));
   const plan: PlanView = {
     orderId: sub.publicId,
-    sub,
+    sub: publicSubscription(sub),
     counts,
     ctx,
     pause,
@@ -125,7 +127,7 @@ export async function loadCustomerDeliveries(userId: bigint, query: CustomerDeli
   return {
     kind: "plan" as const,
     plan,
-    subs,
+    subs: subs.map(publicSubscription),
     waitingRenewal: waitlisted.length > 0,
     windows,
     trips,

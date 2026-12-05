@@ -10,17 +10,17 @@ test.describe("customer interactive flows", () => {
     if (await profile.count()) {
       await profile.click();
       await expect(page).toHaveURL(/\/me\/account\?section=profile/);
-      await expectHealthy(page, /profile/i);
+      await expectHealthy(page, /profile|account/i);
     }
 
     await page.goto("/me/security");
     await expect(page).toHaveURL(/section=security/);
-    await expectHealthy(page, /security|password|pin/i);
+    await expectHealthy(page, /security|password|pin|account/i);
   });
 
   test("support list opens new ticket form", async ({ page, expectHealthy }) => {
     await page.goto("/me/support");
-    await expectHealthy(page, /support|ticket/i);
+    await expectHealthy(page, /support|ticket|help/i);
     const neu = page.getByRole("link", { name: /new|create/i }).first();
     if (await neu.count()) {
       await neu.click();

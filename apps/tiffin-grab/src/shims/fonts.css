@@ -1,0 +1,15 @@
+/* The faces next/font loads for the Next build, for the TanStack build. One rule per `variable` the app declares. */
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wdth,wght@75..100,200..800&family=Caveat:wght@600;700&family=Poppins:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap");
+
+@font-face { font-family: "TG Geist Sans"; src: url("../../node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "TG Geist Mono"; src: url("../../node_modules/geist/dist/fonts/geist-mono/GeistMono-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "TG Geist Pixel Circle"; src: url("../../node_modules/geist/dist/fonts/geist-pixel/GeistPixel-Circle.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+
+.tg-font-poppins { --font-poppins: "Poppins", sans-serif; }
+.tg-font-geist-sans { --font-geist-sans: "TG Geist Sans", ui-sans-serif, system-ui, sans-serif; }
+.tg-font-geist-mono { --font-geist-mono: "TG Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+.tg-font-geist-pixel-circle { --font-geist-pixel-circle: "TG Geist Pixel Circle", "TG Geist Mono", monospace; }
+.tg-font-till { --font-till: "Space Mono", ui-monospace, monospace; }
+.tg-font-pen { --font-pen: "Caveat", cursive; }
+.tg-font-hg-display { --font-hg-display: "Bricolage Grotesque", sans-serif; }
+.tg-font-hg-script { --font-hg-script: "Caveat", cursive; }

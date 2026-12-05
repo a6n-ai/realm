@@ -1,30 +1,26 @@
-import { requireCustomerSession } from "@/lib/account/customer";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { AuthError, ForbiddenError, NotFoundError } from "@foundry/commons";
-import { SupportHoursNote, loadSupportHoursView } from "@/components/customer/support/support-hours";
-import { getAppSettings } from "@/lib/settings";
-import { ticketsService } from "@/lib/support/tickets.service";
-import { withAttachmentViews } from "@/lib/support/ticket-attachments";
 import { PageHeader } from "@/components/kit";
-import { BackLink } from "@/components/customer/support/parts";
-import { TicketThread, TicketThreadSkeleton } from "@/components/customer/support/ticket-thread";
+import { TicketThreadSkeleton } from "@/components/customer/support/ticket-thread";
+import { TicketThreadView, TicketView } from "@/components/customer/support/ticket-view";
+import { requireCustomerSession } from "@/lib/account/customer";
+import { supportThreadData } from "@/lib/support/support.page-data";
+import { ticketsService } from "@/lib/support/tickets.service";
 
 export default function TicketThreadPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    // Fills the screen between the app header and the tab bar (desktop: the page padding), so the
-    // heading stays put and only the chat window scrolls. 177px = header 64 (+1 border) + main pt 16 + main pb 96.
-    <div className="mx-auto flex h-[calc(100dvh-177px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] max-w-2xl flex-col gap-3 lg:h-[calc(100dvh-129px)]">
-      <div className="shrink-0">
-        <BackLink href="/me/support" label="Support" />
+    <TicketView
+      header={
         <Suspense fallback={<PageHeader eyebrow="Support ticket" title="Support ticket" />}>
           <TicketHeader params={params} />
         </Suspense>
-      </div>
+      }
+    >
       <Suspense fallback={<TicketThreadSkeleton />}>
         <TicketThreadData params={params} />
       </Suspense>
-    </div>
+    </TicketView>
   );
 }
 
@@ -34,43 +30,18 @@ async function TicketHeader({ params }: { params: Promise<{ id: string }> }) {
 
   let ticket;
   try {
-    ticket = await ticketsService.read(id);
+    ticket = await ticketsService.readAccessible(id);
   } catch (e) {
     if (e instanceof NotFoundError || e instanceof ForbiddenError || e instanceof AuthError) notFound();
     throw e;
   }
 
-  return (
-    <PageHeader eyebrow="Support ticket" title={ticket.subject} />
-  );
+  return <PageHeader eyebrow="Support ticket" title={ticket.subject} />;
 }
 
 async function TicketThreadData({ params }: { params: Promise<{ id: string }> }) {
   await requireCustomerSession();
-  const { id } = await params;
-
-  let ticket;
-  let rawMessages;
-  try {
-    [ticket, rawMessages] = await Promise.all([
-      ticketsService.read(id),
-      ticketsService.listMessages(id),
-    ]);
-  } catch (e) {
-    if (e instanceof NotFoundError || e instanceof ForbiddenError || e instanceof AuthError) notFound();
-    throw e;
-  }
-
-  const [{ timezone }, hours] = await Promise.all([getAppSettings(), loadSupportHoursView()]);
-
-  const messages = await withAttachmentViews(rawMessages, `tickets/${ticket.publicId}`);
-
-  return (
-    <TicketThread
-      ticket={ticket}
-      messages={messages}
-      timezone={timezone}
-      hours={hours ? <SupportHoursNote view={hours} compact /> : null}
-    />
-  );
+  const data = await supportThreadData((await params).id);
+  if (!data) notFound();
+  return <TicketThreadView data={data} />;
 }

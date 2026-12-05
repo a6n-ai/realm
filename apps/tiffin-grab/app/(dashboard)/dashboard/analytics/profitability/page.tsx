@@ -1,300 +1,72 @@
-import { round2 } from "@foundry/commons/util/money";
-import { requirePagePermission } from "@/lib/auth/guards";
-import { Can, NoAccessNote } from "@/components/auth/can";
-import { Skeleton } from "@foundry/ui/skeleton";
-import Link from "next/link";
 import { cache, Suspense } from "react";
+import { Can, NoAccessNote } from "@/components/auth/can";
 import { scopeOrAlert } from "@/components/dashboard/analytics/franchise-unavailable";
-import { type AnalyticsScope } from "@/lib/analytics/scope-types";
-import { ChartCard } from "@/components/dashboard/analytics/chart-card";
 import { ChartSkeleton } from "@/components/dashboard/analytics/skeletons";
-import { DivergingBarChart, WaterfallChart } from "@/components/dashboard/analytics/charts";
-import { buildProfitWaterfall } from "@/lib/analytics/waterfall";
-
-import { AnalyticsStatCards, AnalyticsStatCardsSkeleton, StatFootnote, type AnalyticsStatCardItem } from "@/components/dashboard/stat-cards";
-import { AnalyticsIntro } from "@/components/dashboard/analytics/analytics-intro";
-import { Alert, AlertDescription } from "@/components/reui/alert";
-import { getProfitabilityReport } from "@/lib/analytics/profitability.service";
-import { navScope, revenueShortfall, type CostPart, type Grain, type ProfitabilityKpis } from "@/lib/analytics/profitability";
-import { currentMonth, monthBounds } from "@/lib/dates/epoch-window";
-import { getOrderCostReport } from "@/lib/analytics/order-weeks.service";
-import { ManualRefresh } from "@/components/dashboard/analytics/manual-refresh";
+import { AnalyticsStatCardsSkeleton } from "@/components/dashboard/stat-cards";
+import { profitabilityAssumptions, profitabilityCards, profitabilityCosts, profitabilityHeadline, profitabilityMigrated, profitabilityNav, profitabilityOrderWeeks, profitabilitySources, profitabilityTrend, profitabilityUnrated, profitabilityView } from "@/lib/analytics/pages/profitability.page-data";
+import { requirePagePermission } from "@/lib/auth/guards";
+import { Skeleton } from "@foundry/ui/skeleton";
+import { StatWireCards } from "../stat-wire-cards";
 import { AssumptionChips } from "./assumption-chips";
-import { DayCards } from "./day-cards";
-import { OrderWeeksTable } from "./order-weeks-table";
-import { GrainNav } from "./grain-nav";
-import { isoDateInZone } from "@foundry/commons/util/dates";
-import { requestNow } from "@/lib/dates/request-now";
-import { getMoneyFormatter } from "@/lib/settings";
+import { CardsView, CostsView, MigratedView, NavView, OrderWeeksView, ProfitabilityFrame, ProfitTrendView, UnratedView } from "./profitability-views";
 
-function pct(n: number | null) {
-  return n == null ? "—" : `${n.toFixed(1)}%`;
-}
+type View = ReturnType<typeof profitabilityView>;
 
-function parseGrain(raw: string | undefined): Grain {
-  if (raw === "weekly" || raw === "monthly" || raw === "daily") return raw;
-  return "daily";
-}
+// Keyed by the view object, so the sections of one render share a single report.
+const sources = cache(profitabilitySources);
 
-function parseMonth(raw: string | undefined, fallback: string): string {
-  return raw && /^\d{4}-\d{2}$/.test(raw) ? raw : fallback;
-}
-
-type SearchParams = Promise<Record<string, string | undefined>>;
-
-export default async function ProfitabilityAnalyticsPage({ searchParams }: { searchParams: SearchParams }) {
+export default async function ProfitabilityAnalyticsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await requirePagePermission({ analytics: ["read"] });
   const sp = await searchParams;
   const resolved = await scopeOrAlert("/dashboard/analytics/profitability", sp);
   if (!resolved.scope) return resolved.alert;
-  const grain = parseGrain(sp.view);
-  // GrainNav writes ?view=&month= with no from/to; an explicit date filter wins over it, and the
-  // month control then shows the filter's last month rather than the current one.
-  const explicit = sp.from != null || sp.to != null || sp.range != null;
-  const month = explicit
-    ? isoDateInZone(resolved.scope.toMs, resolved.scope.tz).slice(0, 7)
-    : parseMonth(sp.month, currentMonth(resolved.scope.tz));
-  const scope = navScope(resolved.scope, explicit, month, grain);
-  const view = { month, grain, scope };
+  const view = profitabilityView(resolved.scope, sp);
+  const chart = <ChartSkeleton />;
+  const tall = <ChartSkeleton height={320} />;
   return (
     <Can perms={{ finance: ["read"] }} fallback={<NoAccessNote />}>
-      <div className="flex flex-col gap-6">
-        <AnalyticsIntro
-          description="Earned revenue minus variable and allocated costs under your assumptions."
-          action={
-            <Suspense fallback={<Skeleton className="h-10 w-full max-w-xl" />}>
-              <Nav view={view} />
-            </Suspense>
-          }
-        />
-
-        <Suspense fallback={<Skeleton className="h-8 w-full max-w-3xl" />}>
-          <Assumptions view={view} />
-        </Suspense>
-
-        <Suspense fallback={<AnalyticsStatCardsSkeleton rows={1} />}>
-          <Headline view={view} />
-        </Suspense>
-
-        <Suspense fallback={null}>
-          <MigratedNote view={view} />
-        </Suspense>
-
-        <Suspense fallback={null}>
-          <UnratedNote view={view} />
-        </Suspense>
-
-        <ChartCard
-          title={CARDS_TITLE[grain]}
-          subtitle="Each day: revenue, costs and profit" info="Revenue is allocated to the day the tiffin went out, not the day the customer paid. Open a day for each order's price / tiffin, food, driver and contribution. Monthly marketing and salaries stay on the day total. Each column is shaded on its own scale; weekends and days without deliveries are muted."
-        >
-          <Suspense fallback={<ChartSkeleton height={320} />}>
-            <Cards view={view} />
-          </Suspense>
-        </ChartCard>
-
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 xl:gap-5">
-          <ChartCard
-            title={`Profit by ${PERIOD[grain]}`}
-            subtitle="Earned revenue minus costs, not cash" info="Earned revenue minus variable and allocated costs. Not cash collected. Green above zero, red below."
-          >
-            <Suspense fallback={<ChartSkeleton />}>
-              <Trend view={view} />
-            </Suspense>
-          </ChartCard>
-          <ChartCard title="Where the money goes" subtitle="List price, discounts, revenue, then each cost down to net profit" info="List price of the paid tiffins delivered in this range, less plan and other discounts and coupons, gives revenue earned. Then free tiffins, food, driver, marketing, salaries and other costs come off, ending at net profit.">
-            <Suspense fallback={<ChartSkeleton />}>
-              <Costs view={view} />
-            </Suspense>
-          </ChartCard>
-        </div>
-
-        <ChartCard
-          title="Orders by week"
-          subtitle="Each order's revenue, food and driver cost. Pick a delivery week."
-          info="Revenue is the order's earned share per delivered tiffin, the same as above. Food comes from Catalog → Cost rates; driver from the per-tiffin assumption. Marketing and salaries stay in the page totals, not on orders. Losing orders are listed first."
-        >
-          <Suspense fallback={<ChartSkeleton height={320} />}>
-            <OrderWeeks view={view} />
-          </Suspense>
-        </ChartCard>
-      </div>
+      <ProfitabilityFrame
+        grain={view.grain}
+        nav={<Suspense fallback={<Skeleton className="h-10 w-full max-w-xl" />}><Nav view={view} /></Suspense>}
+        assumptions={<Suspense fallback={<Skeleton className="h-8 w-full max-w-3xl" />}><Assumptions view={view} /></Suspense>}
+        headline={<Suspense fallback={<AnalyticsStatCardsSkeleton rows={1} />}><Headline view={view} /></Suspense>}
+        migrated={<Suspense fallback={null}><Migrated view={view} /></Suspense>}
+        unrated={<Suspense fallback={null}><Unrated view={view} /></Suspense>}
+        cards={<Suspense fallback={tall}><Cards view={view} /></Suspense>}
+        trend={<Suspense fallback={chart}><Trend view={view} /></Suspense>}
+        costs={<Suspense fallback={chart}><Costs view={view} /></Suspense>}
+        orderWeeks={<Suspense fallback={tall}><OrderWeeks view={view} /></Suspense>}
+      />
     </Can>
   );
 }
 
-const PERIOD = { daily: "day", weekly: "week", monthly: "month" } as const;
-const CARDS_TITLE = { daily: "Day by day", weekly: "Week by week", monthly: "Month by month" } as const;
+type Props = { view: View };
 
-type View = { month: string; grain: Grain; scope: AnalyticsScope };
-
-// Keyed by the scope object, so the sections of one render share a single report.
-const loadReport = cache((month: string, grain: Grain, scope: AnalyticsScope) =>
-  getProfitabilityReport({ month, grain, scope }),
-);
-
-const reportFrom = ({ month, grain, scope }: View) => loadReport(month, grain, scope);
-
-const loadOrderCosts = cache((scope: AnalyticsScope, from: string, to: string) => getOrderCostReport(scope, from, to));
-
-function orderCostRange(view: View, from: string, to: string) {
-  // A 12-month range would be ~52 tables; the monthly view lists the selected month only.
-  if (view.grain !== "monthly") return { from, to };
-  const m = monthBounds(view.month);
-  return { from: m.from > from ? m.from : from, to: m.to < to ? m.to : to };
+async function Nav({ view }: Props) {
+  return <NavView data={await profitabilityNav(sources(view))} />;
 }
-
-async function Nav({ view }: { view: View }) {
-  const report = await reportFrom(view);
-  return (
-    <GrainNav
-      view={report.grain}
-      month={report.month}
-      aside={<ManualRefresh />}
-    />
-  );
+async function Assumptions({ view }: Props) {
+  return <AssumptionChips current={await profitabilityAssumptions(sources(view))} />;
 }
-
-async function Headline({ view }: { view: View }) {
-  const [report, money] = await Promise.all([reportFrom(view), getMoneyFormatter()]);
-  return (
-    <HeadlineCards
-      money={money}
-      kpis={report.kpis}
-      costParts={report.costParts}
-      free={report.free.tiffins}
-      range={`${report.from} to ${report.to}`}
-      toDate={report.to > isoDateInZone(requestNow(), view.scope.tz)}
-    />
-  );
+async function Headline({ view }: Props) {
+  return <StatWireCards items={await profitabilityHeadline(sources(view))} />;
 }
-
-function Line({ label, value }: { label: string; value: string }) {
-  return (
-    <StatFootnote>
-      <span className="text-muted-foreground">{label}</span>
-      <span className="text-foreground font-semibold tabular-nums">{value}</span>
-    </StatFootnote>
-  );
+async function Migrated({ view }: Props) {
+  return <MigratedView text={await profitabilityMigrated(sources(view))} />;
 }
-
-function HeadlineCards({ kpis, costParts, free, range, toDate, money }: { kpis: ProfitabilityKpis; costParts: CostPart[]; free: number; range: string; toDate: boolean; money: (n: number) => string }) {
-  const rangeHint = toDate ? `${range}, to date` : range;
-  const shortfall = revenueShortfall(kpis);
-  const fixed = round2(costParts.filter((c) => c.label === "Marketing" || c.label === "Salaries").reduce((s, c) => s + c.value, 0));
-  const lines = (rows: [string, string][]) => (
-    <div className="flex flex-col gap-1">
-      {rows.map(([label, value]) => <Line key={label} label={label} value={value} />)}
-    </div>
-  );
-
-  const items: AnalyticsStatCardItem[] = [
-    {
-      label: "Revenue earned",
-      value: money(kpis.revenue),
-      hint: `Paid tiffins delivered, excl. tax, after all discounts. ${rangeHint}.`,
-      badge: "Delivered",
-      badgeTone: "ok",
-      footer: lines([
-        ["List price", money(kpis.listValue)],
-        ["Plan and other discounts", `−${money(kpis.planDiscounts)}`],
-        ["Coupons", `−${money(kpis.coupons)}`],
-        ...(Math.abs(shortfall) >= 1 ? [["Part paid and refunds", money(-shortfall)] as [string, string]] : []),
-        ...(kpis.unpaidRevenue > 0 ? [["Not paid yet", money(kpis.unpaidRevenue)] as [string, string]] : []),
-      ]),
-    },
-    {
-      label: "Total costs",
-      value: money(kpis.costs),
-      hint: "Food from cost rates, the rest from your cost assumptions.",
-      badge: "Assumed",
-      badgeTone: "neutral",
-      footer: lines(costParts.filter((c) => c.value !== 0).map((c) => [c.label, money(c.value)])),
-    },
-    {
-      label: "Net profit",
-      value: money(kpis.profit),
-      hint: `Revenue earned minus total costs${toDate ? ", to date" : ""}.`,
-      tone: kpis.profit < 0 ? "bad" : "ok",
-      badge: kpis.profit < 0 ? "Loss" : "Net",
-      badgeTone: kpis.profit < 0 ? "warn" : "ok",
-      footer: lines([
-        ["Gross profit, before fixed costs", money(round2(kpis.profit + fixed))],
-        ["Profit margin", pct(kpis.marginPct)],
-      ]),
-    },
-    {
-      label: "Profit per tiffin",
-      value: kpis.profitPerTiffin == null ? "—" : money(kpis.profitPerTiffin),
-      hint: `Net profit divided by delivered tiffins${toDate ? ", to date" : ""}.`,
-      tone: kpis.profitPerTiffin != null && kpis.profitPerTiffin < 0 ? "bad" : undefined,
-      badge: "Per tiffin",
-      badgeTone: "brand",
-      footer: lines([
-        ["Delivered tiffins", String(kpis.tiffins)],
-        ...(free > 0 ? [["Of which free", String(free)] as [string, string]] : []),
-      ]),
-    },
-  ];
-
-  return <AnalyticsStatCards items={items} />;
+async function Unrated({ view }: Props) {
+  return <UnratedView text={await profitabilityUnrated(sources(view))} />;
 }
-
-async function OrderWeeks({ view }: { view: View }) {
-  const report = await reportFrom(view);
-  const range = orderCostRange(view, report.from, report.to);
-  const { weeks } = await loadOrderCosts(view.scope, range.from, range.to);
-  // Net profit belongs under the table only when the table covers the same days as the cards.
-  const whole = range.from === report.from && range.to === report.to;
-  return <OrderWeeksTable weeks={weeks} netProfit={whole ? report.kpis.profit : undefined} />;
+async function Cards({ view }: Props) {
+  return <CardsView data={await profitabilityCards(sources(view))} />;
 }
-
-async function Trend({ view }: { view: View }) {
-  const report = await reportFrom(view);
-  return <DivergingBarChart data={report.trend} xKey="period" tipKey="tip" yKey="profit" label="Profit" format="currency" />;
+async function Trend({ view }: Props) {
+  return <ProfitTrendView data={await profitabilityTrend(sources(view))} />;
 }
-
-async function Cards({ view }: { view: View }) {
-  const report = await reportFrom(view);
-  const range = orderCostRange(view, report.from, report.to);
-  const { byDay } = report.grain === "daily" ? await loadOrderCosts(view.scope, range.from, range.to) : { byDay: {} };
-  return <DayCards rows={report.rows} grain={report.grain} from={report.from} to={report.to} ordersByDay={byDay} />;
+async function Costs({ view }: Props) {
+  return <CostsView data={await profitabilityCosts(sources(view))} />;
 }
-
-async function Costs({ view }: { view: View }) {
-  const report = await reportFrom(view);
-  return <WaterfallChart format="currency" {...buildProfitWaterfall(report.kpis, report.costParts, report.free)} />;
-}
-
-async function MigratedNote({ view }: { view: View }) {
-  const { migratedTiffinsExcluded: n, migratedAddonPayments: addons } = await reportFrom(view);
-  if (n === 0 && addons === 0) return null;
-  return (
-    <p className="text-muted-foreground text-xs">
-      {n > 0 ? `${n} ${n === 1 ? "tiffin" : "tiffins"} from orders migrated from the old site ${n === 1 ? "is" : "are"} not counted (paid on the old site, no price stored).` : null}
-      {n > 0 && addons > 0 ? " " : null}
-      {addons > 0 ? "Add-on payments on these orders are also not counted in earned revenue." : null}
-    </p>
-  );
-}
-
-async function UnratedNote({ view }: { view: View }) {
-  const { tiffinsWithoutRate: n, unratedCategories } = await reportFrom(view);
-  if (n <= 0) return null;
-  const shown = Math.max(1, Math.round(n));
-  return (
-    <Alert variant="info">
-      <AlertDescription>
-        {`${shown} ${shown === 1 ? "tiffin has" : "tiffins have"} items without a cost rate${unratedCategories.length ? ` (${unratedCategories.join(", ")})` : ""}. `}
-        <Link href="/dashboard/catalog/cost-rates" prefetch={false} className="underline underline-offset-4">
-          Set cost rates
-        </Link>
-      </AlertDescription>
-    </Alert>
-  );
-}
-
-async function Assumptions({ view }: { view: View }) {
-  const report = await reportFrom(view);
-  return <AssumptionChips current={report.assumptions} />;
+async function OrderWeeks({ view }: Props) {
+  return <OrderWeeksView data={await profitabilityOrderWeeks(sources(view))} />;
 }

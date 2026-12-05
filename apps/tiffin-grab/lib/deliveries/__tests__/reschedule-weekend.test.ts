@@ -1,8 +1,9 @@
 // Eat-day reschedule: picker is the day the customer wants to EAT. Weekends and
 // off-pattern weekdays snap to the carrying trip (never a weekend delivery row).
+import { nextMondayIso } from "@/db/test-dates";
 import { beforeAll, afterEach, describe, expect, it, vi } from "vitest";
 import { eq, inArray } from "drizzle-orm";
-import { nextWeekday, parseIsoDateUtc, weekdayKey } from "@foundry/commons";
+import { parseIsoDateUtc, weekdayKey } from "@foundry/commons";
 
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 
@@ -42,7 +43,7 @@ async function makeOrder(includeWeekend: boolean, frequencyKey = "5_day") {
       includeSaturday: includeWeekend,
       includeSunday: includeWeekend,
       durationWeeks: 2,
-      startDate: nextWeekday(new Date()).toISOString().slice(0, 10),
+      startDate: nextMondayIso(),
     },
     contact: {
       email: `u${Math.random().toString(36).slice(2)}@test.invalid`,

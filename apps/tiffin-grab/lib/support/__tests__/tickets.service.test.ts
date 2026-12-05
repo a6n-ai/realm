@@ -58,6 +58,17 @@ describe("ticketsService", () => {
     expect(messages[0].body).toBe("It never arrived.");
   });
 
+  it("reads one ticket for its owner and for nobody else", async () => {
+    const owner = await seedUser("Cust Owner", "user");
+    const other = await seedUser("Cust Other", "user");
+    actAs(owner, "user");
+    const ticket = await ticketsService.create({ subject: "Mine alone", category: "general", subcategory: "something_else", body: "Hi" });
+    expect((await ticketsService.readAccessible(ticket.publicId)).subject).toBe("Mine alone");
+
+    actAs(other, "user");
+    await expect(ticketsService.readAccessible(ticket.publicId)).rejects.toThrow(ForbiddenError);
+  });
+
   it("rejects a customer reply on a resolved ticket (no silent reopen)", async () => {
     const customer = await seedUser("Cust Locked", "user");
     const staff = await seedUser("Staff Locked", "admin");

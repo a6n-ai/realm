@@ -1,8 +1,7 @@
 import { Badge } from "@foundry/ui/badge";
 import { Skeleton } from "@foundry/ui/skeleton";
 import { AdminNotice } from "@/components/ds/admin-notice";
-import { merchantDeps } from "@/lib/google/merchant/config";
-import { merchantStatus, type MerchantStatus, type ProductState, type StatusIssue } from "@/lib/google/merchant/status";
+import type { MerchantStatus, ProductState, StatusIssue } from "@/lib/google/merchant/status";
 import { ClaimWebsiteButton } from "./merchant-forms";
 
 const STATE: Record<ProductState, { label: string; variant: "success" | "warning" | "danger" }> = {
@@ -81,8 +80,7 @@ function ListingStatus({ products }: { products: MerchantStatus["products"] }) {
     </div>
   );
 }
-export async function GoogleStatus() {
-  const status = await merchantStatus(merchantDeps);
+export function GoogleStatusView({ status }: { status: MerchantStatus | null }) {
   if (!status) return <p className="text-muted-foreground text-sm">Connect an account to see what Google says about it.</p>;
   if (status.error) {
     return (

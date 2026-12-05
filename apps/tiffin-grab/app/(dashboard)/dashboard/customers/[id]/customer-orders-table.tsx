@@ -13,7 +13,7 @@ import { formatEpoch } from "@/lib/format/datetime";
 import { useTimezone } from "@foundry/design-system/timezone-provider";
 import type { getCustomerOrders } from "@/lib/services/customers.service";
 
-type CustomerOrderRow = Awaited<ReturnType<typeof getCustomerOrders>>[number];
+type CustomerOrderRow = Omit<Awaited<ReturnType<typeof getCustomerOrders>>[number], "id">;
 
 // Same DataTable + column shape as the standalone /dashboard/orders table (see
 // orders-list.tsx) — this is a read-only, unpaginated slice scoped to one customer,

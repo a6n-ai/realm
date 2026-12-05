@@ -41,7 +41,8 @@ export type OrderActivityLogRow = {
   fromStatus: string | null;
   toStatus: string | null;
   createdAt: number;
-  createdBy: bigint | null;
+  /** Only whether someone did it matters; shared page data sends `true`, not the internal id. */
+  createdBy: bigint | true | null;
   actorName: string | null;
   actorEmail: string | null;
   actorRole: string | null;

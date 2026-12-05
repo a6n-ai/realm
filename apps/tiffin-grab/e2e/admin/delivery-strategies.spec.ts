@@ -12,7 +12,7 @@ async function addStrategy(page: Page, o: { name: string; tag: string; connectTo
   if (o.amount) {
     await page.getByLabel("Charge type").click();
     await page.getByRole("option", { name: /Fixed amount/ }).click();
-    await page.getByLabel("Amount").fill(o.amount);
+    await page.getByLabel("Amount", { exact: true }).fill(o.amount);
   }
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("row", { name: new RegExp(`^${o.name}`) })).toBeVisible();
@@ -62,11 +62,11 @@ test("tag and connected strategies in admin; place first for the customer", asyn
   await cp.getByRole("radio", { name: tag }).click();
   // One of the set: Door replaces Lobby.
   await cp.getByRole("radio", { name: lobby }).click();
-  await cp.getByRole("radio", { name: new RegExp(`${door} · \\+\\$1\\.50`) }).click();
-  await expect(cp.getByRole("radio", { name: new RegExp(`${door} · `) })).toHaveAttribute("aria-checked", "true");
+  await cp.getByRole("radio", { name: new RegExp(`${door}\\s+\\+\\$1\\.50`) }).click();
+  await expect(cp.getByRole("radio", { name: new RegExp(`${door}\\s`) })).toHaveAttribute("aria-checked", "true");
   await expect(cp.getByRole("radio", { name: lobby })).toHaveAttribute("aria-checked", "false");
   // A free strategy adds on top.
-  const callCard = cp.getByRole("button", { name: new RegExp(`${call} · \\+\\$0\\.50`) });
+  const callCard = cp.getByRole("button", { name: new RegExp(`${call}\\s+\\+\\$0\\.50`) });
   await callCard.click();
   await expect(callCard).toHaveAttribute("aria-pressed", "true");
   await callCard.scrollIntoViewIfNeeded();

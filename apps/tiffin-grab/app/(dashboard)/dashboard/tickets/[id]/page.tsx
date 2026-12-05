@@ -1,15 +1,15 @@
-import { ONGOING } from "@/lib/orders/status";
-import { orderStatusIn } from "@/lib/orders/status-sql";
 import { Suspense, cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LifeBuoyIcon } from "lucide-react";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { NotFoundError } from "@foundry/commons";
 import { db } from "@/db/client";
-import { mealSizes, orders, plans, tickets, users } from "@/db/schema";
+import { users } from "@/db/schema";
 import { formatEpoch } from "@/lib/format/datetime";
 import { can, requirePagePermission } from "@/lib/auth/guards";
+import { getSession } from "@/lib/auth/session";
+import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs";
 import { NoAccessNote } from "@/components/auth/can";
 import { getAppSettings } from "@/lib/settings";
 import {
@@ -207,7 +207,7 @@ async function CustomerData({ params }: { params: Promise<{ id: string }> }) {
   }
   const [canCustomer, canOrder] = await Promise.all([can({ customer: ["read"] }), can({ order: ["read"] })]);
   if (!canCustomer && !canOrder) return <NoAccessNote />;
-  const [customerRows, orderRows] = await Promise.all([
+  const [customerRows, order] = await Promise.all([
     canCustomer
       ? db
           .select({ publicId: users.publicId, name: users.name, email: users.email, phone: users.phone, addressLine: users.addressLine, city: users.city, postalCode: users.postalCode })
@@ -215,20 +215,9 @@ async function CustomerData({ params }: { params: Promise<{ id: string }> }) {
           .where(eq(users.id, ticket.raisedBy))
           .limit(1)
       : [],
-    canOrder
-      ? db
-          .select({ publicId: orders.publicId, deploymentId: orders.deploymentId, status: orders.status, startDate: orders.startDate, mealSize: mealSizes.name, plan: plans.name })
-          .from(orders)
-          .innerJoin(mealSizes, eq(mealSizes.id, orders.mealSizeId))
-          .innerJoin(plans, eq(plans.id, orders.planId))
-          // The order the ticket was raised about; else the customer's latest live one.
-          .where(ticket.orderId ? eq(orders.id, ticket.orderId) : and(eq(orders.userId, ticket.raisedBy), orderStatusIn(ONGOING)))
-          .orderBy(desc(orders.createdAt))
-          .limit(1)
-      : [],
+    canOrder ? ticketsService.customerOrder(ticket, await resolveSessionVisibleOrgIds(await getSession())) : undefined,
   ]);
   const customer = customerRows[0];
-  const order = orderRows[0];
   const address = customer ? [customer.addressLine, customer.city, customer.postalCode].filter(Boolean).join(", ") : "";
   return (
     <div className="space-y-3 text-sm">
@@ -274,12 +263,7 @@ async function CustomerChatsData({ params }: { params: Promise<{ id: string }> }
     throw e;
   }
   const [rows, { timezone }] = await Promise.all([
-    db
-      .select({ publicId: tickets.publicId, subject: tickets.subject, status: tickets.status, updatedAt: tickets.updatedAt })
-      .from(tickets)
-      .where(eq(tickets.raisedBy, ticket.raisedBy))
-      .orderBy(desc(tickets.updatedAt))
-      .limit(30),
+    ticketsService.customerChats(ticket.raisedBy, await resolveSessionVisibleOrgIds(await getSession())),
     getAppSettings(),
   ]);
   const open = rows.filter((r) => !DONE.has(r.status));
