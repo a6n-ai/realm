@@ -1,29 +1,19 @@
 import { createHash } from "node:crypto";
-import postgres from "postgres";
 import { expect, test, type APIResponse, type PlaywrightWorkerArgs } from "@playwright/test";
-import { assertDisposableDb } from "../../db/disposable-db";
-import { apiSignIn, customerCreds } from "../helpers/auth";
+import { apiSignIn } from "../helpers/auth";
+import { adminOrganization, copyOfCustomer, throwawayDb } from "../helpers/staff";
 
 // Cookies better-auth sets while a handler or a server action runs have to reach the browser.
 const BUILDS = { next: "http://localhost:8787", start: "http://localhost:8788" };
 
 /** A new account with the seeded customer's password, and a pending staff invitation for it. */
 async function invitedStaff() {
-  const sql = postgres(assertDisposableDb(process.env.DATABASE_URL), { max: 1 });
-  const tag = `e2e_invite_${Date.now()}`;
-  const creds = { email: `${tag}@tiffingrab.ca`, password: customerCreds().password };
+  const sql = throwawayDb();
   try {
-    const [user] = await sql`insert into users select (jsonb_populate_record(null::users, to_jsonb(u) || jsonb_build_object(
-        'id', next_id(), 'public_id', ${tag}::text, 'email', ${creds.email}::text, 'phone', null, 'username', null,
-        'display_username', null, 'referral_code', null, 'stripe_customer_id', null))).*
-      from users u where u.email = ${customerCreds().email} returning id`;
-    await sql`insert into account (public_id, account_id, provider_id, user_id, password)
-      select ${tag}, ${String(user!.id)}, 'credential', ${user!.id}, a.password
-      from account a join users u on u.id = a.user_id where u.email = ${customerCreds().email} and a.provider_id = 'credential'`;
+    const { creds } = await copyOfCustomer(sql, `e2e_invite_${Date.now()}`);
+    const { organization_id, user_id } = await adminOrganization(sql);
     const [invitation] = await sql`insert into invitation (organization_id, email, role, expires_at, inviter_id)
-      select m.organization_id, ${creds.email}, 'member', now() + interval '1 day', m.user_id
-      from member m join users u on u.id = m.user_id where u.email = 'info@foodmonks.ca' order by m.organization_id limit 1 returning id`;
-    expect(invitation, "the seed admin belongs to a franchise").toBeTruthy();
+      values (${organization_id}, ${creds.email}, 'member', now() + interval '1 day', ${user_id}) returning id`;
     return { creds, invitationId: invitation!.id as string };
   } finally {
     await sql.end();
@@ -66,7 +56,7 @@ test("a refused invitation signs the visitor out on the reply, as on Next", asyn
 
 /** The code the app just mailed. Only its hash is stored, and six digits are quick to try. */
 async function mailedCode(email: string) {
-  const sql = postgres(assertDisposableDb(process.env.DATABASE_URL), { max: 1 });
+  const sql = throwawayDb();
   const [row] = await sql`select value from verification where identifier = ${`sign-in-otp-${email}`} order by created_at desc limit 1`.finally(() => sql.end());
   const stored = (row?.value as string | undefined)?.split(":")[0];
   for (let n = 0; n < 1_000_000; n++) {

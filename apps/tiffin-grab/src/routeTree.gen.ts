@@ -94,6 +94,7 @@ import { Route as ApiCronReviewNudgeRouteImport } from './routes/api/cron/review
 import { Route as ApiFilesSplatRouteImport } from './routes/api/files/$'
 import { Route as ApiFilesUploadRouteImport } from './routes/api/files/upload'
 import { Route as ApiMetaEventsRouteImport } from './routes/api/meta/events'
+import { Route as ApiNotificationsIndexRouteImport } from './routes/api/notifications/index'
 import { Route as ApiPublicMcpRouteImport } from './routes/api/public/mcp'
 import { Route as ApiRealtimeIndexRouteImport } from './routes/api/realtime/index'
 import { Route as ApiRealtimeTokenRouteImport } from './routes/api/realtime/token'
@@ -201,6 +202,15 @@ import { Route as MenuWeeklyPdfRouteImport } from './routes/menu.weekly.pdf'
 import { Route as DotwellKnownAgentSkillsTiffinGrabSKILLDotmdRouteImport } from './routes/[.]well-known/agent-skills/tiffin-grab/SKILL[.]md'
 import { Route as AuthAcceptInvitationInvitationIdIndexRouteImport } from './routes/_auth/accept-invitation/$invitationId/index'
 import { Route as ApiIntegrationsCloverCallbackRouteImport } from './routes/api/integrations/clover/callback'
+import { Route as ApiNotificationsCampaignsIndexRouteImport } from './routes/api/notifications/campaigns/index'
+import { Route as ApiNotificationsCampaignsAttachmentsRouteImport } from './routes/api/notifications/campaigns/attachments'
+import { Route as ApiNotificationsCampaignsAudienceCountRouteImport } from './routes/api/notifications/campaigns/audience-count'
+import { Route as ApiNotificationsContactListsIndexRouteImport } from './routes/api/notifications/contact-lists/index'
+import { Route as ApiNotificationsContactListsFromSegmentRouteImport } from './routes/api/notifications/contact-lists/from-segment'
+import { Route as ApiNotificationsTemplatesIndexRouteImport } from './routes/api/notifications/templates/index'
+import { Route as ApiNotificationsTemplatesPreviewRouteImport } from './routes/api/notifications/templates/preview'
+import { Route as ApiNotificationsTemplatesTestRouteImport } from './routes/api/notifications/templates/test'
+import { Route as ApiNotificationsUnsubscribedExportRouteImport } from './routes/api/notifications/unsubscribed/export'
 import { Route as ApiPublicV1ContactRouteImport } from './routes/api/public/v1/contact'
 import { Route as ApiPublicV1DocsRouteImport } from './routes/api/public/v1/docs'
 import { Route as ApiPublicV1FaqRouteImport } from './routes/api/public/v1/faq'
@@ -260,6 +270,21 @@ import { Route as DashboardSettingsPublicWebsiteIndexRouteImport } from './route
 import { Route as DashboardSettingsPublicWebsiteFaqRouteImport } from './routes/dashboard/settings/public-website/faq'
 import { Route as DashboardSettingsScheduledJobsIndexRouteImport } from './routes/dashboard/settings/scheduled-jobs/index'
 import { Route as DashboardSettingsScheduledJobsJobRouteImport } from './routes/dashboard/settings/scheduled-jobs/$job'
+import { Route as ApiNotificationsCampaignsIdIndexRouteImport } from './routes/api/notifications/campaigns/$id/index'
+import { Route as ApiNotificationsCampaignsIdAudienceRouteImport } from './routes/api/notifications/campaigns/$id/audience'
+import { Route as ApiNotificationsCampaignsIdCompleteRouteImport } from './routes/api/notifications/campaigns/$id/complete'
+import { Route as ApiNotificationsCampaignsIdContentRouteImport } from './routes/api/notifications/campaigns/$id/content'
+import { Route as ApiNotificationsCampaignsIdDuplicateRouteImport } from './routes/api/notifications/campaigns/$id/duplicate'
+import { Route as ApiNotificationsCampaignsIdRefreshResultsRouteImport } from './routes/api/notifications/campaigns/$id/refresh-results'
+import { Route as ApiNotificationsCampaignsIdRetriggerRouteImport } from './routes/api/notifications/campaigns/$id/retrigger'
+import { Route as ApiNotificationsCampaignsIdRetryFailedRouteImport } from './routes/api/notifications/campaigns/$id/retry-failed'
+import { Route as ApiNotificationsCampaignsIdReviewRouteImport } from './routes/api/notifications/campaigns/$id/review'
+import { Route as ApiNotificationsCampaignsIdScheduleRouteImport } from './routes/api/notifications/campaigns/$id/schedule'
+import { Route as ApiNotificationsCampaignsIdSendRouteImport } from './routes/api/notifications/campaigns/$id/send'
+import { Route as ApiNotificationsContactListsIdIndexRouteImport } from './routes/api/notifications/contact-lists/$id/index'
+import { Route as ApiNotificationsContactListsIdImportRouteImport } from './routes/api/notifications/contact-lists/$id/import'
+import { Route as ApiNotificationsContactListsIdMembersRouteImport } from './routes/api/notifications/contact-lists/$id/members'
+import { Route as ApiNotificationsContactListsIdResyncRouteImport } from './routes/api/notifications/contact-lists/$id/resync'
 import { Route as ApiPublicV1DeliveryIndexRouteImport } from './routes/api/public/v1/delivery/index'
 import { Route as ApiPublicV1DeliveryCheckRouteImport } from './routes/api/public/v1/delivery/check'
 
@@ -692,6 +717,11 @@ const ApiFilesUploadRoute = ApiFilesUploadRouteImport.update({
 const ApiMetaEventsRoute = ApiMetaEventsRouteImport.update({
   id: '/api/meta/events',
   path: '/api/meta/events',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiNotificationsIndexRoute = ApiNotificationsIndexRouteImport.update({
+  id: '/api/notifications/',
+  path: '/api/notifications/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicMcpRoute = ApiPublicMcpRouteImport.update({
@@ -1282,6 +1312,60 @@ const ApiIntegrationsCloverCallbackRoute =
     path: '/api/integrations/clover/callback',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiNotificationsCampaignsIndexRoute =
+  ApiNotificationsCampaignsIndexRouteImport.update({
+    id: '/api/notifications/campaigns/',
+    path: '/api/notifications/campaigns/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiNotificationsCampaignsAttachmentsRoute =
+  ApiNotificationsCampaignsAttachmentsRouteImport.update({
+    id: '/api/notifications/campaigns/attachments',
+    path: '/api/notifications/campaigns/attachments',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiNotificationsCampaignsAudienceCountRoute =
+  ApiNotificationsCampaignsAudienceCountRouteImport.update({
+    id: '/api/notifications/campaigns/audience-count',
+    path: '/api/notifications/campaigns/audience-count',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiNotificationsContactListsIndexRoute =
+  ApiNotificationsContactListsIndexRouteImport.update({
+    id: '/api/notifications/contact-lists/',
+    path: '/api/notifications/contact-lists/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiNotificationsContactListsFromSegmentRoute =
+  ApiNotificationsContactListsFromSegmentRouteImport.update({
+    id: '/api/notifications/contact-lists/from-segment',
+    path: '/api/notifications/contact-lists/from-segment',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiNotificationsTemplatesIndexRoute =
+  ApiNotificationsTemplatesIndexRouteImport.update({
+    id: '/api/notifications/templates/',
+    path: '/api/notifications/templates/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiNotificationsTemplatesPreviewRoute =
+  ApiNotificationsTemplatesPreviewRouteImport.update({
+    id: '/api/notifications/templates/preview',
+    path: '/api/notifications/templates/preview',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiNotificationsTemplatesTestRoute =
+  ApiNotificationsTemplatesTestRouteImport.update({
+    id: '/api/notifications/templates/test',
+    path: '/api/notifications/templates/test',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiNotificationsUnsubscribedExportRoute =
+  ApiNotificationsUnsubscribedExportRouteImport.update({
+    id: '/api/notifications/unsubscribed/export',
+    path: '/api/notifications/unsubscribed/export',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicV1ContactRoute = ApiPublicV1ContactRouteImport.update({
   id: '/api/public/v1/contact',
   path: '/api/public/v1/contact',
@@ -1627,6 +1711,96 @@ const DashboardSettingsScheduledJobsJobRoute =
     path: '/scheduled-jobs/$job',
     getParentRoute: () => DashboardSettingsRouteRoute,
   } as any)
+const ApiNotificationsCampaignsIdIndexRoute =
+  ApiNotificationsCampaignsIdIndexRouteImport.update({
+    id: '/api/notifications/campaigns/$id/',
+    path: '/api/notifications/campaigns/$id/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiNotificationsCampaignsIdAudienceRoute =
+  ApiNotificationsCampaignsIdAudienceRouteImport.update({
+    id: '/api/notifications/campaigns/$id/audience',
+    path: '/api/notifications/campaigns/$id/audience',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiNotificationsCampaignsIdCompleteRoute =
+  ApiNotificationsCampaignsIdCompleteRouteImport.update({
+    id: '/api/notifications/campaigns/$id/complete',
+    path: '/api/notifications/campaigns/$id/complete',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiNotificationsCampaignsIdContentRoute =
+  ApiNotificationsCampaignsIdContentRouteImport.update({
+    id: '/api/notifications/campaigns/$id/content',
+    path: '/api/notifications/campaigns/$id/content',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiNotificationsCampaignsIdDuplicateRoute =
+  ApiNotificationsCampaignsIdDuplicateRouteImport.update({
+    id: '/api/notifications/campaigns/$id/duplicate',
+    path: '/api/notifications/campaigns/$id/duplicate',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiNotificationsCampaignsIdRefreshResultsRoute =
+  ApiNotificationsCampaignsIdRefreshResultsRouteImport.update({
+    id: '/api/notifications/campaigns/$id/refresh-results',
+    path: '/api/notifications/campaigns/$id/refresh-results',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiNotificationsCampaignsIdRetriggerRoute =
+  ApiNotificationsCampaignsIdRetriggerRouteImport.update({
+    id: '/api/notifications/campaigns/$id/retrigger',
+    path: '/api/notifications/campaigns/$id/retrigger',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiNotificationsCampaignsIdRetryFailedRoute =
+  ApiNotificationsCampaignsIdRetryFailedRouteImport.update({
+    id: '/api/notifications/campaigns/$id/retry-failed',
+    path: '/api/notifications/campaigns/$id/retry-failed',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiNotificationsCampaignsIdReviewRoute =
+  ApiNotificationsCampaignsIdReviewRouteImport.update({
+    id: '/api/notifications/campaigns/$id/review',
+    path: '/api/notifications/campaigns/$id/review',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiNotificationsCampaignsIdScheduleRoute =
+  ApiNotificationsCampaignsIdScheduleRouteImport.update({
+    id: '/api/notifications/campaigns/$id/schedule',
+    path: '/api/notifications/campaigns/$id/schedule',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiNotificationsCampaignsIdSendRoute =
+  ApiNotificationsCampaignsIdSendRouteImport.update({
+    id: '/api/notifications/campaigns/$id/send',
+    path: '/api/notifications/campaigns/$id/send',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiNotificationsContactListsIdIndexRoute =
+  ApiNotificationsContactListsIdIndexRouteImport.update({
+    id: '/api/notifications/contact-lists/$id/',
+    path: '/api/notifications/contact-lists/$id/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiNotificationsContactListsIdImportRoute =
+  ApiNotificationsContactListsIdImportRouteImport.update({
+    id: '/api/notifications/contact-lists/$id/import',
+    path: '/api/notifications/contact-lists/$id/import',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiNotificationsContactListsIdMembersRoute =
+  ApiNotificationsContactListsIdMembersRouteImport.update({
+    id: '/api/notifications/contact-lists/$id/members',
+    path: '/api/notifications/contact-lists/$id/members',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiNotificationsContactListsIdResyncRoute =
+  ApiNotificationsContactListsIdResyncRouteImport.update({
+    id: '/api/notifications/contact-lists/$id/resync',
+    path: '/api/notifications/contact-lists/$id/resync',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicV1DeliveryIndexRoute =
   ApiPublicV1DeliveryIndexRouteImport.update({
     id: '/api/public/v1/delivery/',
@@ -1805,6 +1979,7 @@ export interface FileRoutesByFullPath {
   '/menu/weekly/pdf': typeof MenuWeeklyPdfRoute
   '/pricing/': typeof SitePricingIndexRoute
   '/refer/': typeof SiteReferIndexRoute
+  '/api/notifications/': typeof ApiNotificationsIndexRoute
   '/api/realtime/': typeof ApiRealtimeIndexRoute
   '/dashboard/account/': typeof DashboardAccountIndexRoute
   '/dashboard/analytics/': typeof DashboardAnalyticsIndexRoute
@@ -1829,6 +2004,12 @@ export interface FileRoutesByFullPath {
   '/me/support/': typeof MeSupportIndexRoute
   '/.well-known/agent-skills/tiffin-grab/SKILL.md': typeof DotwellKnownAgentSkillsTiffinGrabSKILLDotmdRoute
   '/api/integrations/clover/callback': typeof ApiIntegrationsCloverCallbackRoute
+  '/api/notifications/campaigns/attachments': typeof ApiNotificationsCampaignsAttachmentsRoute
+  '/api/notifications/campaigns/audience-count': typeof ApiNotificationsCampaignsAudienceCountRoute
+  '/api/notifications/contact-lists/from-segment': typeof ApiNotificationsContactListsFromSegmentRoute
+  '/api/notifications/templates/preview': typeof ApiNotificationsTemplatesPreviewRoute
+  '/api/notifications/templates/test': typeof ApiNotificationsTemplatesTestRoute
+  '/api/notifications/unsubscribed/export': typeof ApiNotificationsUnsubscribedExportRoute
   '/api/public/v1/contact': typeof ApiPublicV1ContactRoute
   '/api/public/v1/docs': typeof ApiPublicV1DocsRoute
   '/api/public/v1/faq': typeof ApiPublicV1FaqRoute
@@ -1872,6 +2053,9 @@ export interface FileRoutesByFullPath {
   '/dashboard/settings/public-website/faq': typeof DashboardSettingsPublicWebsiteFaqRoute
   '/dashboard/settings/scheduled-jobs/$job': typeof DashboardSettingsScheduledJobsJobRoute
   '/accept-invitation/$invitationId/': typeof AuthAcceptInvitationInvitationIdIndexRoute
+  '/api/notifications/campaigns/': typeof ApiNotificationsCampaignsIndexRoute
+  '/api/notifications/contact-lists/': typeof ApiNotificationsContactListsIndexRoute
+  '/api/notifications/templates/': typeof ApiNotificationsTemplatesIndexRoute
   '/dashboard/customers/$id/': typeof DashboardCustomersIdIndexRoute
   '/dashboard/inquiries/renewals/': typeof DashboardInquiriesRenewalsIndexRoute
   '/dashboard/notifications/campaigns/': typeof DashboardNotificationsCampaignsIndexRoute
@@ -1889,7 +2073,22 @@ export interface FileRoutesByFullPath {
   '/dashboard/settings/promotions/': typeof DashboardSettingsPromotionsIndexRoute
   '/dashboard/settings/public-website/': typeof DashboardSettingsPublicWebsiteIndexRoute
   '/dashboard/settings/scheduled-jobs/': typeof DashboardSettingsScheduledJobsIndexRoute
+  '/api/notifications/campaigns/$id/audience': typeof ApiNotificationsCampaignsIdAudienceRoute
+  '/api/notifications/campaigns/$id/complete': typeof ApiNotificationsCampaignsIdCompleteRoute
+  '/api/notifications/campaigns/$id/content': typeof ApiNotificationsCampaignsIdContentRoute
+  '/api/notifications/campaigns/$id/duplicate': typeof ApiNotificationsCampaignsIdDuplicateRoute
+  '/api/notifications/campaigns/$id/refresh-results': typeof ApiNotificationsCampaignsIdRefreshResultsRoute
+  '/api/notifications/campaigns/$id/retrigger': typeof ApiNotificationsCampaignsIdRetriggerRoute
+  '/api/notifications/campaigns/$id/retry-failed': typeof ApiNotificationsCampaignsIdRetryFailedRoute
+  '/api/notifications/campaigns/$id/review': typeof ApiNotificationsCampaignsIdReviewRoute
+  '/api/notifications/campaigns/$id/schedule': typeof ApiNotificationsCampaignsIdScheduleRoute
+  '/api/notifications/campaigns/$id/send': typeof ApiNotificationsCampaignsIdSendRoute
+  '/api/notifications/contact-lists/$id/import': typeof ApiNotificationsContactListsIdImportRoute
+  '/api/notifications/contact-lists/$id/members': typeof ApiNotificationsContactListsIdMembersRoute
+  '/api/notifications/contact-lists/$id/resync': typeof ApiNotificationsContactListsIdResyncRoute
   '/api/public/v1/delivery/check': typeof ApiPublicV1DeliveryCheckRoute
+  '/api/notifications/campaigns/$id/': typeof ApiNotificationsCampaignsIdIndexRoute
+  '/api/notifications/contact-lists/$id/': typeof ApiNotificationsContactListsIdIndexRoute
   '/api/public/v1/delivery/': typeof ApiPublicV1DeliveryIndexRoute
 }
 export interface FileRoutesByTo {
@@ -2040,6 +2239,7 @@ export interface FileRoutesByTo {
   '/menu/weekly/pdf': typeof MenuWeeklyPdfRoute
   '/pricing': typeof SitePricingIndexRoute
   '/refer': typeof SiteReferIndexRoute
+  '/api/notifications': typeof ApiNotificationsIndexRoute
   '/api/realtime': typeof ApiRealtimeIndexRoute
   '/dashboard/account': typeof DashboardAccountIndexRoute
   '/dashboard/analytics': typeof DashboardAnalyticsIndexRoute
@@ -2064,6 +2264,12 @@ export interface FileRoutesByTo {
   '/me/support': typeof MeSupportIndexRoute
   '/.well-known/agent-skills/tiffin-grab/SKILL.md': typeof DotwellKnownAgentSkillsTiffinGrabSKILLDotmdRoute
   '/api/integrations/clover/callback': typeof ApiIntegrationsCloverCallbackRoute
+  '/api/notifications/campaigns/attachments': typeof ApiNotificationsCampaignsAttachmentsRoute
+  '/api/notifications/campaigns/audience-count': typeof ApiNotificationsCampaignsAudienceCountRoute
+  '/api/notifications/contact-lists/from-segment': typeof ApiNotificationsContactListsFromSegmentRoute
+  '/api/notifications/templates/preview': typeof ApiNotificationsTemplatesPreviewRoute
+  '/api/notifications/templates/test': typeof ApiNotificationsTemplatesTestRoute
+  '/api/notifications/unsubscribed/export': typeof ApiNotificationsUnsubscribedExportRoute
   '/api/public/v1/contact': typeof ApiPublicV1ContactRoute
   '/api/public/v1/docs': typeof ApiPublicV1DocsRoute
   '/api/public/v1/faq': typeof ApiPublicV1FaqRoute
@@ -2107,6 +2313,9 @@ export interface FileRoutesByTo {
   '/dashboard/settings/public-website/faq': typeof DashboardSettingsPublicWebsiteFaqRoute
   '/dashboard/settings/scheduled-jobs/$job': typeof DashboardSettingsScheduledJobsJobRoute
   '/accept-invitation/$invitationId': typeof AuthAcceptInvitationInvitationIdIndexRoute
+  '/api/notifications/campaigns': typeof ApiNotificationsCampaignsIndexRoute
+  '/api/notifications/contact-lists': typeof ApiNotificationsContactListsIndexRoute
+  '/api/notifications/templates': typeof ApiNotificationsTemplatesIndexRoute
   '/dashboard/customers/$id': typeof DashboardCustomersIdIndexRoute
   '/dashboard/inquiries/renewals': typeof DashboardInquiriesRenewalsIndexRoute
   '/dashboard/notifications/campaigns': typeof DashboardNotificationsCampaignsIndexRoute
@@ -2124,7 +2333,22 @@ export interface FileRoutesByTo {
   '/dashboard/settings/promotions': typeof DashboardSettingsPromotionsIndexRoute
   '/dashboard/settings/public-website': typeof DashboardSettingsPublicWebsiteIndexRoute
   '/dashboard/settings/scheduled-jobs': typeof DashboardSettingsScheduledJobsIndexRoute
+  '/api/notifications/campaigns/$id/audience': typeof ApiNotificationsCampaignsIdAudienceRoute
+  '/api/notifications/campaigns/$id/complete': typeof ApiNotificationsCampaignsIdCompleteRoute
+  '/api/notifications/campaigns/$id/content': typeof ApiNotificationsCampaignsIdContentRoute
+  '/api/notifications/campaigns/$id/duplicate': typeof ApiNotificationsCampaignsIdDuplicateRoute
+  '/api/notifications/campaigns/$id/refresh-results': typeof ApiNotificationsCampaignsIdRefreshResultsRoute
+  '/api/notifications/campaigns/$id/retrigger': typeof ApiNotificationsCampaignsIdRetriggerRoute
+  '/api/notifications/campaigns/$id/retry-failed': typeof ApiNotificationsCampaignsIdRetryFailedRoute
+  '/api/notifications/campaigns/$id/review': typeof ApiNotificationsCampaignsIdReviewRoute
+  '/api/notifications/campaigns/$id/schedule': typeof ApiNotificationsCampaignsIdScheduleRoute
+  '/api/notifications/campaigns/$id/send': typeof ApiNotificationsCampaignsIdSendRoute
+  '/api/notifications/contact-lists/$id/import': typeof ApiNotificationsContactListsIdImportRoute
+  '/api/notifications/contact-lists/$id/members': typeof ApiNotificationsContactListsIdMembersRoute
+  '/api/notifications/contact-lists/$id/resync': typeof ApiNotificationsContactListsIdResyncRoute
   '/api/public/v1/delivery/check': typeof ApiPublicV1DeliveryCheckRoute
+  '/api/notifications/campaigns/$id': typeof ApiNotificationsCampaignsIdIndexRoute
+  '/api/notifications/contact-lists/$id': typeof ApiNotificationsContactListsIdIndexRoute
   '/api/public/v1/delivery': typeof ApiPublicV1DeliveryIndexRoute
 }
 export interface FileRoutesById {
@@ -2296,6 +2520,7 @@ export interface FileRoutesById {
   '/menu/weekly/pdf': typeof MenuWeeklyPdfRoute
   '/_site/pricing/': typeof SitePricingIndexRoute
   '/_site/refer/': typeof SiteReferIndexRoute
+  '/api/notifications/': typeof ApiNotificationsIndexRoute
   '/api/realtime/': typeof ApiRealtimeIndexRoute
   '/dashboard/account/': typeof DashboardAccountIndexRoute
   '/dashboard/analytics/': typeof DashboardAnalyticsIndexRoute
@@ -2320,6 +2545,12 @@ export interface FileRoutesById {
   '/me/support/': typeof MeSupportIndexRoute
   '/.well-known/agent-skills/tiffin-grab/SKILL.md': typeof DotwellKnownAgentSkillsTiffinGrabSKILLDotmdRoute
   '/api/integrations/clover/callback': typeof ApiIntegrationsCloverCallbackRoute
+  '/api/notifications/campaigns/attachments': typeof ApiNotificationsCampaignsAttachmentsRoute
+  '/api/notifications/campaigns/audience-count': typeof ApiNotificationsCampaignsAudienceCountRoute
+  '/api/notifications/contact-lists/from-segment': typeof ApiNotificationsContactListsFromSegmentRoute
+  '/api/notifications/templates/preview': typeof ApiNotificationsTemplatesPreviewRoute
+  '/api/notifications/templates/test': typeof ApiNotificationsTemplatesTestRoute
+  '/api/notifications/unsubscribed/export': typeof ApiNotificationsUnsubscribedExportRoute
   '/api/public/v1/contact': typeof ApiPublicV1ContactRoute
   '/api/public/v1/docs': typeof ApiPublicV1DocsRoute
   '/api/public/v1/faq': typeof ApiPublicV1FaqRoute
@@ -2363,6 +2594,9 @@ export interface FileRoutesById {
   '/dashboard/settings/public-website/faq': typeof DashboardSettingsPublicWebsiteFaqRoute
   '/dashboard/settings/scheduled-jobs/$job': typeof DashboardSettingsScheduledJobsJobRoute
   '/_auth/accept-invitation/$invitationId/': typeof AuthAcceptInvitationInvitationIdIndexRoute
+  '/api/notifications/campaigns/': typeof ApiNotificationsCampaignsIndexRoute
+  '/api/notifications/contact-lists/': typeof ApiNotificationsContactListsIndexRoute
+  '/api/notifications/templates/': typeof ApiNotificationsTemplatesIndexRoute
   '/dashboard/customers/$id/': typeof DashboardCustomersIdIndexRoute
   '/dashboard/inquiries/renewals/': typeof DashboardInquiriesRenewalsIndexRoute
   '/dashboard/notifications/campaigns/': typeof DashboardNotificationsCampaignsIndexRoute
@@ -2380,7 +2614,22 @@ export interface FileRoutesById {
   '/dashboard/settings/promotions/': typeof DashboardSettingsPromotionsIndexRoute
   '/dashboard/settings/public-website/': typeof DashboardSettingsPublicWebsiteIndexRoute
   '/dashboard/settings/scheduled-jobs/': typeof DashboardSettingsScheduledJobsIndexRoute
+  '/api/notifications/campaigns/$id/audience': typeof ApiNotificationsCampaignsIdAudienceRoute
+  '/api/notifications/campaigns/$id/complete': typeof ApiNotificationsCampaignsIdCompleteRoute
+  '/api/notifications/campaigns/$id/content': typeof ApiNotificationsCampaignsIdContentRoute
+  '/api/notifications/campaigns/$id/duplicate': typeof ApiNotificationsCampaignsIdDuplicateRoute
+  '/api/notifications/campaigns/$id/refresh-results': typeof ApiNotificationsCampaignsIdRefreshResultsRoute
+  '/api/notifications/campaigns/$id/retrigger': typeof ApiNotificationsCampaignsIdRetriggerRoute
+  '/api/notifications/campaigns/$id/retry-failed': typeof ApiNotificationsCampaignsIdRetryFailedRoute
+  '/api/notifications/campaigns/$id/review': typeof ApiNotificationsCampaignsIdReviewRoute
+  '/api/notifications/campaigns/$id/schedule': typeof ApiNotificationsCampaignsIdScheduleRoute
+  '/api/notifications/campaigns/$id/send': typeof ApiNotificationsCampaignsIdSendRoute
+  '/api/notifications/contact-lists/$id/import': typeof ApiNotificationsContactListsIdImportRoute
+  '/api/notifications/contact-lists/$id/members': typeof ApiNotificationsContactListsIdMembersRoute
+  '/api/notifications/contact-lists/$id/resync': typeof ApiNotificationsContactListsIdResyncRoute
   '/api/public/v1/delivery/check': typeof ApiPublicV1DeliveryCheckRoute
+  '/api/notifications/campaigns/$id/': typeof ApiNotificationsCampaignsIdIndexRoute
+  '/api/notifications/contact-lists/$id/': typeof ApiNotificationsContactListsIdIndexRoute
   '/api/public/v1/delivery/': typeof ApiPublicV1DeliveryIndexRoute
 }
 export interface FileRouteTypes {
@@ -2550,6 +2799,7 @@ export interface FileRouteTypes {
     | '/menu/weekly/pdf'
     | '/pricing/'
     | '/refer/'
+    | '/api/notifications/'
     | '/api/realtime/'
     | '/dashboard/account/'
     | '/dashboard/analytics/'
@@ -2574,6 +2824,12 @@ export interface FileRouteTypes {
     | '/me/support/'
     | '/.well-known/agent-skills/tiffin-grab/SKILL.md'
     | '/api/integrations/clover/callback'
+    | '/api/notifications/campaigns/attachments'
+    | '/api/notifications/campaigns/audience-count'
+    | '/api/notifications/contact-lists/from-segment'
+    | '/api/notifications/templates/preview'
+    | '/api/notifications/templates/test'
+    | '/api/notifications/unsubscribed/export'
     | '/api/public/v1/contact'
     | '/api/public/v1/docs'
     | '/api/public/v1/faq'
@@ -2617,6 +2873,9 @@ export interface FileRouteTypes {
     | '/dashboard/settings/public-website/faq'
     | '/dashboard/settings/scheduled-jobs/$job'
     | '/accept-invitation/$invitationId/'
+    | '/api/notifications/campaigns/'
+    | '/api/notifications/contact-lists/'
+    | '/api/notifications/templates/'
     | '/dashboard/customers/$id/'
     | '/dashboard/inquiries/renewals/'
     | '/dashboard/notifications/campaigns/'
@@ -2634,7 +2893,22 @@ export interface FileRouteTypes {
     | '/dashboard/settings/promotions/'
     | '/dashboard/settings/public-website/'
     | '/dashboard/settings/scheduled-jobs/'
+    | '/api/notifications/campaigns/$id/audience'
+    | '/api/notifications/campaigns/$id/complete'
+    | '/api/notifications/campaigns/$id/content'
+    | '/api/notifications/campaigns/$id/duplicate'
+    | '/api/notifications/campaigns/$id/refresh-results'
+    | '/api/notifications/campaigns/$id/retrigger'
+    | '/api/notifications/campaigns/$id/retry-failed'
+    | '/api/notifications/campaigns/$id/review'
+    | '/api/notifications/campaigns/$id/schedule'
+    | '/api/notifications/campaigns/$id/send'
+    | '/api/notifications/contact-lists/$id/import'
+    | '/api/notifications/contact-lists/$id/members'
+    | '/api/notifications/contact-lists/$id/resync'
     | '/api/public/v1/delivery/check'
+    | '/api/notifications/campaigns/$id/'
+    | '/api/notifications/contact-lists/$id/'
     | '/api/public/v1/delivery/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -2785,6 +3059,7 @@ export interface FileRouteTypes {
     | '/menu/weekly/pdf'
     | '/pricing'
     | '/refer'
+    | '/api/notifications'
     | '/api/realtime'
     | '/dashboard/account'
     | '/dashboard/analytics'
@@ -2809,6 +3084,12 @@ export interface FileRouteTypes {
     | '/me/support'
     | '/.well-known/agent-skills/tiffin-grab/SKILL.md'
     | '/api/integrations/clover/callback'
+    | '/api/notifications/campaigns/attachments'
+    | '/api/notifications/campaigns/audience-count'
+    | '/api/notifications/contact-lists/from-segment'
+    | '/api/notifications/templates/preview'
+    | '/api/notifications/templates/test'
+    | '/api/notifications/unsubscribed/export'
     | '/api/public/v1/contact'
     | '/api/public/v1/docs'
     | '/api/public/v1/faq'
@@ -2852,6 +3133,9 @@ export interface FileRouteTypes {
     | '/dashboard/settings/public-website/faq'
     | '/dashboard/settings/scheduled-jobs/$job'
     | '/accept-invitation/$invitationId'
+    | '/api/notifications/campaigns'
+    | '/api/notifications/contact-lists'
+    | '/api/notifications/templates'
     | '/dashboard/customers/$id'
     | '/dashboard/inquiries/renewals'
     | '/dashboard/notifications/campaigns'
@@ -2869,7 +3153,22 @@ export interface FileRouteTypes {
     | '/dashboard/settings/promotions'
     | '/dashboard/settings/public-website'
     | '/dashboard/settings/scheduled-jobs'
+    | '/api/notifications/campaigns/$id/audience'
+    | '/api/notifications/campaigns/$id/complete'
+    | '/api/notifications/campaigns/$id/content'
+    | '/api/notifications/campaigns/$id/duplicate'
+    | '/api/notifications/campaigns/$id/refresh-results'
+    | '/api/notifications/campaigns/$id/retrigger'
+    | '/api/notifications/campaigns/$id/retry-failed'
+    | '/api/notifications/campaigns/$id/review'
+    | '/api/notifications/campaigns/$id/schedule'
+    | '/api/notifications/campaigns/$id/send'
+    | '/api/notifications/contact-lists/$id/import'
+    | '/api/notifications/contact-lists/$id/members'
+    | '/api/notifications/contact-lists/$id/resync'
     | '/api/public/v1/delivery/check'
+    | '/api/notifications/campaigns/$id'
+    | '/api/notifications/contact-lists/$id'
     | '/api/public/v1/delivery'
   id:
     | '__root__'
@@ -3040,6 +3339,7 @@ export interface FileRouteTypes {
     | '/menu/weekly/pdf'
     | '/_site/pricing/'
     | '/_site/refer/'
+    | '/api/notifications/'
     | '/api/realtime/'
     | '/dashboard/account/'
     | '/dashboard/analytics/'
@@ -3064,6 +3364,12 @@ export interface FileRouteTypes {
     | '/me/support/'
     | '/.well-known/agent-skills/tiffin-grab/SKILL.md'
     | '/api/integrations/clover/callback'
+    | '/api/notifications/campaigns/attachments'
+    | '/api/notifications/campaigns/audience-count'
+    | '/api/notifications/contact-lists/from-segment'
+    | '/api/notifications/templates/preview'
+    | '/api/notifications/templates/test'
+    | '/api/notifications/unsubscribed/export'
     | '/api/public/v1/contact'
     | '/api/public/v1/docs'
     | '/api/public/v1/faq'
@@ -3107,6 +3413,9 @@ export interface FileRouteTypes {
     | '/dashboard/settings/public-website/faq'
     | '/dashboard/settings/scheduled-jobs/$job'
     | '/_auth/accept-invitation/$invitationId/'
+    | '/api/notifications/campaigns/'
+    | '/api/notifications/contact-lists/'
+    | '/api/notifications/templates/'
     | '/dashboard/customers/$id/'
     | '/dashboard/inquiries/renewals/'
     | '/dashboard/notifications/campaigns/'
@@ -3124,7 +3433,22 @@ export interface FileRouteTypes {
     | '/dashboard/settings/promotions/'
     | '/dashboard/settings/public-website/'
     | '/dashboard/settings/scheduled-jobs/'
+    | '/api/notifications/campaigns/$id/audience'
+    | '/api/notifications/campaigns/$id/complete'
+    | '/api/notifications/campaigns/$id/content'
+    | '/api/notifications/campaigns/$id/duplicate'
+    | '/api/notifications/campaigns/$id/refresh-results'
+    | '/api/notifications/campaigns/$id/retrigger'
+    | '/api/notifications/campaigns/$id/retry-failed'
+    | '/api/notifications/campaigns/$id/review'
+    | '/api/notifications/campaigns/$id/schedule'
+    | '/api/notifications/campaigns/$id/send'
+    | '/api/notifications/contact-lists/$id/import'
+    | '/api/notifications/contact-lists/$id/members'
+    | '/api/notifications/contact-lists/$id/resync'
     | '/api/public/v1/delivery/check'
+    | '/api/notifications/campaigns/$id/'
+    | '/api/notifications/contact-lists/$id/'
     | '/api/public/v1/delivery/'
   fileRoutesById: FileRoutesById
 }
@@ -3174,9 +3498,16 @@ export interface RootRouteChildren {
   ApiReviewNudgeUnsubscribeRoute: typeof ApiReviewNudgeUnsubscribeRoute
   ApiWebhooksSesRoute: typeof ApiWebhooksSesRoute
   MenuWeeklyPdfRoute: typeof MenuWeeklyPdfRoute
+  ApiNotificationsIndexRoute: typeof ApiNotificationsIndexRoute
   ApiRealtimeIndexRoute: typeof ApiRealtimeIndexRoute
   DotwellKnownAgentSkillsTiffinGrabSKILLDotmdRoute: typeof DotwellKnownAgentSkillsTiffinGrabSKILLDotmdRoute
   ApiIntegrationsCloverCallbackRoute: typeof ApiIntegrationsCloverCallbackRoute
+  ApiNotificationsCampaignsAttachmentsRoute: typeof ApiNotificationsCampaignsAttachmentsRoute
+  ApiNotificationsCampaignsAudienceCountRoute: typeof ApiNotificationsCampaignsAudienceCountRoute
+  ApiNotificationsContactListsFromSegmentRoute: typeof ApiNotificationsContactListsFromSegmentRoute
+  ApiNotificationsTemplatesPreviewRoute: typeof ApiNotificationsTemplatesPreviewRoute
+  ApiNotificationsTemplatesTestRoute: typeof ApiNotificationsTemplatesTestRoute
+  ApiNotificationsUnsubscribedExportRoute: typeof ApiNotificationsUnsubscribedExportRoute
   ApiPublicV1ContactRoute: typeof ApiPublicV1ContactRoute
   ApiPublicV1DocsRoute: typeof ApiPublicV1DocsRoute
   ApiPublicV1FaqRoute: typeof ApiPublicV1FaqRoute
@@ -3187,7 +3518,25 @@ export interface RootRouteChildren {
   ApiPublicV1PromotionsRoute: typeof ApiPublicV1PromotionsRoute
   ApiPublicV1ReferralRoute: typeof ApiPublicV1ReferralRoute
   ApiWebhooksMetaLeadgenRoute: typeof ApiWebhooksMetaLeadgenRoute
+  ApiNotificationsCampaignsIndexRoute: typeof ApiNotificationsCampaignsIndexRoute
+  ApiNotificationsContactListsIndexRoute: typeof ApiNotificationsContactListsIndexRoute
+  ApiNotificationsTemplatesIndexRoute: typeof ApiNotificationsTemplatesIndexRoute
+  ApiNotificationsCampaignsIdAudienceRoute: typeof ApiNotificationsCampaignsIdAudienceRoute
+  ApiNotificationsCampaignsIdCompleteRoute: typeof ApiNotificationsCampaignsIdCompleteRoute
+  ApiNotificationsCampaignsIdContentRoute: typeof ApiNotificationsCampaignsIdContentRoute
+  ApiNotificationsCampaignsIdDuplicateRoute: typeof ApiNotificationsCampaignsIdDuplicateRoute
+  ApiNotificationsCampaignsIdRefreshResultsRoute: typeof ApiNotificationsCampaignsIdRefreshResultsRoute
+  ApiNotificationsCampaignsIdRetriggerRoute: typeof ApiNotificationsCampaignsIdRetriggerRoute
+  ApiNotificationsCampaignsIdRetryFailedRoute: typeof ApiNotificationsCampaignsIdRetryFailedRoute
+  ApiNotificationsCampaignsIdReviewRoute: typeof ApiNotificationsCampaignsIdReviewRoute
+  ApiNotificationsCampaignsIdScheduleRoute: typeof ApiNotificationsCampaignsIdScheduleRoute
+  ApiNotificationsCampaignsIdSendRoute: typeof ApiNotificationsCampaignsIdSendRoute
+  ApiNotificationsContactListsIdImportRoute: typeof ApiNotificationsContactListsIdImportRoute
+  ApiNotificationsContactListsIdMembersRoute: typeof ApiNotificationsContactListsIdMembersRoute
+  ApiNotificationsContactListsIdResyncRoute: typeof ApiNotificationsContactListsIdResyncRoute
   ApiPublicV1DeliveryCheckRoute: typeof ApiPublicV1DeliveryCheckRoute
+  ApiNotificationsCampaignsIdIndexRoute: typeof ApiNotificationsCampaignsIdIndexRoute
+  ApiNotificationsContactListsIdIndexRoute: typeof ApiNotificationsContactListsIdIndexRoute
   ApiPublicV1DeliveryIndexRoute: typeof ApiPublicV1DeliveryIndexRoute
 }
 
@@ -3786,6 +4135,13 @@ declare module '@tanstack/react-router' {
       path: '/api/meta/events'
       fullPath: '/api/meta/events'
       preLoaderRoute: typeof ApiMetaEventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/notifications/': {
+      id: '/api/notifications/'
+      path: '/api/notifications'
+      fullPath: '/api/notifications/'
+      preLoaderRoute: typeof ApiNotificationsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/mcp': {
@@ -4537,6 +4893,69 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiIntegrationsCloverCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/notifications/campaigns/': {
+      id: '/api/notifications/campaigns/'
+      path: '/api/notifications/campaigns'
+      fullPath: '/api/notifications/campaigns/'
+      preLoaderRoute: typeof ApiNotificationsCampaignsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/notifications/campaigns/attachments': {
+      id: '/api/notifications/campaigns/attachments'
+      path: '/api/notifications/campaigns/attachments'
+      fullPath: '/api/notifications/campaigns/attachments'
+      preLoaderRoute: typeof ApiNotificationsCampaignsAttachmentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/notifications/campaigns/audience-count': {
+      id: '/api/notifications/campaigns/audience-count'
+      path: '/api/notifications/campaigns/audience-count'
+      fullPath: '/api/notifications/campaigns/audience-count'
+      preLoaderRoute: typeof ApiNotificationsCampaignsAudienceCountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/notifications/contact-lists/': {
+      id: '/api/notifications/contact-lists/'
+      path: '/api/notifications/contact-lists'
+      fullPath: '/api/notifications/contact-lists/'
+      preLoaderRoute: typeof ApiNotificationsContactListsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/notifications/contact-lists/from-segment': {
+      id: '/api/notifications/contact-lists/from-segment'
+      path: '/api/notifications/contact-lists/from-segment'
+      fullPath: '/api/notifications/contact-lists/from-segment'
+      preLoaderRoute: typeof ApiNotificationsContactListsFromSegmentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/notifications/templates/': {
+      id: '/api/notifications/templates/'
+      path: '/api/notifications/templates'
+      fullPath: '/api/notifications/templates/'
+      preLoaderRoute: typeof ApiNotificationsTemplatesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/notifications/templates/preview': {
+      id: '/api/notifications/templates/preview'
+      path: '/api/notifications/templates/preview'
+      fullPath: '/api/notifications/templates/preview'
+      preLoaderRoute: typeof ApiNotificationsTemplatesPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/notifications/templates/test': {
+      id: '/api/notifications/templates/test'
+      path: '/api/notifications/templates/test'
+      fullPath: '/api/notifications/templates/test'
+      preLoaderRoute: typeof ApiNotificationsTemplatesTestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/notifications/unsubscribed/export': {
+      id: '/api/notifications/unsubscribed/export'
+      path: '/api/notifications/unsubscribed/export'
+      fullPath: '/api/notifications/unsubscribed/export'
+      preLoaderRoute: typeof ApiNotificationsUnsubscribedExportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/v1/contact': {
       id: '/api/public/v1/contact'
       path: '/api/public/v1/contact'
@@ -4949,6 +5368,111 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard/settings/scheduled-jobs/$job'
       preLoaderRoute: typeof DashboardSettingsScheduledJobsJobRouteImport
       parentRoute: typeof DashboardSettingsRouteRoute
+    }
+    '/api/notifications/campaigns/$id/': {
+      id: '/api/notifications/campaigns/$id/'
+      path: '/api/notifications/campaigns/$id'
+      fullPath: '/api/notifications/campaigns/$id/'
+      preLoaderRoute: typeof ApiNotificationsCampaignsIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/notifications/campaigns/$id/audience': {
+      id: '/api/notifications/campaigns/$id/audience'
+      path: '/api/notifications/campaigns/$id/audience'
+      fullPath: '/api/notifications/campaigns/$id/audience'
+      preLoaderRoute: typeof ApiNotificationsCampaignsIdAudienceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/notifications/campaigns/$id/complete': {
+      id: '/api/notifications/campaigns/$id/complete'
+      path: '/api/notifications/campaigns/$id/complete'
+      fullPath: '/api/notifications/campaigns/$id/complete'
+      preLoaderRoute: typeof ApiNotificationsCampaignsIdCompleteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/notifications/campaigns/$id/content': {
+      id: '/api/notifications/campaigns/$id/content'
+      path: '/api/notifications/campaigns/$id/content'
+      fullPath: '/api/notifications/campaigns/$id/content'
+      preLoaderRoute: typeof ApiNotificationsCampaignsIdContentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/notifications/campaigns/$id/duplicate': {
+      id: '/api/notifications/campaigns/$id/duplicate'
+      path: '/api/notifications/campaigns/$id/duplicate'
+      fullPath: '/api/notifications/campaigns/$id/duplicate'
+      preLoaderRoute: typeof ApiNotificationsCampaignsIdDuplicateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/notifications/campaigns/$id/refresh-results': {
+      id: '/api/notifications/campaigns/$id/refresh-results'
+      path: '/api/notifications/campaigns/$id/refresh-results'
+      fullPath: '/api/notifications/campaigns/$id/refresh-results'
+      preLoaderRoute: typeof ApiNotificationsCampaignsIdRefreshResultsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/notifications/campaigns/$id/retrigger': {
+      id: '/api/notifications/campaigns/$id/retrigger'
+      path: '/api/notifications/campaigns/$id/retrigger'
+      fullPath: '/api/notifications/campaigns/$id/retrigger'
+      preLoaderRoute: typeof ApiNotificationsCampaignsIdRetriggerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/notifications/campaigns/$id/retry-failed': {
+      id: '/api/notifications/campaigns/$id/retry-failed'
+      path: '/api/notifications/campaigns/$id/retry-failed'
+      fullPath: '/api/notifications/campaigns/$id/retry-failed'
+      preLoaderRoute: typeof ApiNotificationsCampaignsIdRetryFailedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/notifications/campaigns/$id/review': {
+      id: '/api/notifications/campaigns/$id/review'
+      path: '/api/notifications/campaigns/$id/review'
+      fullPath: '/api/notifications/campaigns/$id/review'
+      preLoaderRoute: typeof ApiNotificationsCampaignsIdReviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/notifications/campaigns/$id/schedule': {
+      id: '/api/notifications/campaigns/$id/schedule'
+      path: '/api/notifications/campaigns/$id/schedule'
+      fullPath: '/api/notifications/campaigns/$id/schedule'
+      preLoaderRoute: typeof ApiNotificationsCampaignsIdScheduleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/notifications/campaigns/$id/send': {
+      id: '/api/notifications/campaigns/$id/send'
+      path: '/api/notifications/campaigns/$id/send'
+      fullPath: '/api/notifications/campaigns/$id/send'
+      preLoaderRoute: typeof ApiNotificationsCampaignsIdSendRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/notifications/contact-lists/$id/': {
+      id: '/api/notifications/contact-lists/$id/'
+      path: '/api/notifications/contact-lists/$id'
+      fullPath: '/api/notifications/contact-lists/$id/'
+      preLoaderRoute: typeof ApiNotificationsContactListsIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/notifications/contact-lists/$id/import': {
+      id: '/api/notifications/contact-lists/$id/import'
+      path: '/api/notifications/contact-lists/$id/import'
+      fullPath: '/api/notifications/contact-lists/$id/import'
+      preLoaderRoute: typeof ApiNotificationsContactListsIdImportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/notifications/contact-lists/$id/members': {
+      id: '/api/notifications/contact-lists/$id/members'
+      path: '/api/notifications/contact-lists/$id/members'
+      fullPath: '/api/notifications/contact-lists/$id/members'
+      preLoaderRoute: typeof ApiNotificationsContactListsIdMembersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/notifications/contact-lists/$id/resync': {
+      id: '/api/notifications/contact-lists/$id/resync'
+      path: '/api/notifications/contact-lists/$id/resync'
+      fullPath: '/api/notifications/contact-lists/$id/resync'
+      preLoaderRoute: typeof ApiNotificationsContactListsIdResyncRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/v1/delivery/': {
       id: '/api/public/v1/delivery/'
@@ -5659,10 +6183,21 @@ const rootRouteChildren: RootRouteChildren = {
   ApiReviewNudgeUnsubscribeRoute: ApiReviewNudgeUnsubscribeRoute,
   ApiWebhooksSesRoute: ApiWebhooksSesRoute,
   MenuWeeklyPdfRoute: MenuWeeklyPdfRoute,
+  ApiNotificationsIndexRoute: ApiNotificationsIndexRoute,
   ApiRealtimeIndexRoute: ApiRealtimeIndexRoute,
   DotwellKnownAgentSkillsTiffinGrabSKILLDotmdRoute:
     DotwellKnownAgentSkillsTiffinGrabSKILLDotmdRoute,
   ApiIntegrationsCloverCallbackRoute: ApiIntegrationsCloverCallbackRoute,
+  ApiNotificationsCampaignsAttachmentsRoute:
+    ApiNotificationsCampaignsAttachmentsRoute,
+  ApiNotificationsCampaignsAudienceCountRoute:
+    ApiNotificationsCampaignsAudienceCountRoute,
+  ApiNotificationsContactListsFromSegmentRoute:
+    ApiNotificationsContactListsFromSegmentRoute,
+  ApiNotificationsTemplatesPreviewRoute: ApiNotificationsTemplatesPreviewRoute,
+  ApiNotificationsTemplatesTestRoute: ApiNotificationsTemplatesTestRoute,
+  ApiNotificationsUnsubscribedExportRoute:
+    ApiNotificationsUnsubscribedExportRoute,
   ApiPublicV1ContactRoute: ApiPublicV1ContactRoute,
   ApiPublicV1DocsRoute: ApiPublicV1DocsRoute,
   ApiPublicV1FaqRoute: ApiPublicV1FaqRoute,
@@ -5673,7 +6208,39 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicV1PromotionsRoute: ApiPublicV1PromotionsRoute,
   ApiPublicV1ReferralRoute: ApiPublicV1ReferralRoute,
   ApiWebhooksMetaLeadgenRoute: ApiWebhooksMetaLeadgenRoute,
+  ApiNotificationsCampaignsIndexRoute: ApiNotificationsCampaignsIndexRoute,
+  ApiNotificationsContactListsIndexRoute:
+    ApiNotificationsContactListsIndexRoute,
+  ApiNotificationsTemplatesIndexRoute: ApiNotificationsTemplatesIndexRoute,
+  ApiNotificationsCampaignsIdAudienceRoute:
+    ApiNotificationsCampaignsIdAudienceRoute,
+  ApiNotificationsCampaignsIdCompleteRoute:
+    ApiNotificationsCampaignsIdCompleteRoute,
+  ApiNotificationsCampaignsIdContentRoute:
+    ApiNotificationsCampaignsIdContentRoute,
+  ApiNotificationsCampaignsIdDuplicateRoute:
+    ApiNotificationsCampaignsIdDuplicateRoute,
+  ApiNotificationsCampaignsIdRefreshResultsRoute:
+    ApiNotificationsCampaignsIdRefreshResultsRoute,
+  ApiNotificationsCampaignsIdRetriggerRoute:
+    ApiNotificationsCampaignsIdRetriggerRoute,
+  ApiNotificationsCampaignsIdRetryFailedRoute:
+    ApiNotificationsCampaignsIdRetryFailedRoute,
+  ApiNotificationsCampaignsIdReviewRoute:
+    ApiNotificationsCampaignsIdReviewRoute,
+  ApiNotificationsCampaignsIdScheduleRoute:
+    ApiNotificationsCampaignsIdScheduleRoute,
+  ApiNotificationsCampaignsIdSendRoute: ApiNotificationsCampaignsIdSendRoute,
+  ApiNotificationsContactListsIdImportRoute:
+    ApiNotificationsContactListsIdImportRoute,
+  ApiNotificationsContactListsIdMembersRoute:
+    ApiNotificationsContactListsIdMembersRoute,
+  ApiNotificationsContactListsIdResyncRoute:
+    ApiNotificationsContactListsIdResyncRoute,
   ApiPublicV1DeliveryCheckRoute: ApiPublicV1DeliveryCheckRoute,
+  ApiNotificationsCampaignsIdIndexRoute: ApiNotificationsCampaignsIdIndexRoute,
+  ApiNotificationsContactListsIdIndexRoute:
+    ApiNotificationsContactListsIdIndexRoute,
   ApiPublicV1DeliveryIndexRoute: ApiPublicV1DeliveryIndexRoute,
 }
 export const routeTree = rootRouteImport
