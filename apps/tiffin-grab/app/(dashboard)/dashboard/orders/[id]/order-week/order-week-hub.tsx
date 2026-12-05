@@ -15,7 +15,8 @@ import { pauseMyDays, releaseMyDays } from "@/lib/deliveries/customer-actions";
 import { actionAvailability, humanDate, type Trip, type TripAction } from "@/lib/deliveries/view";
 import { dayNote, deliveryLine, eatingRowsInWeek, isAddressRow, moveNotes, weekdayShort, type EatingRow } from "@/lib/deliveries/view/eating";
 import type { OrderWeek } from "@/lib/deliveries/view/order-week.service";
-import { dedupeDishes, MealTiles, mealCategories, moveChips, rowMeta, splitMealAddons, tiffins } from "@/components/customer/deliveries/trip-parts";
+import { dedupeDishes, MealTiles, mealCategories, moveChips, rowMeta, splitMealAddons } from "@/components/customer/deliveries/trip-parts";
+import { unitCount } from "@/lib/orders/ordering";
 import { OrderStatusBadge } from "@/components/ds/index";
 import { boxStatus, OrderMonthCalendar } from "./order-month-calendar";
 import { DeliveryStepper } from "./delivery-stepper";
@@ -324,7 +325,7 @@ function SelectedDelivery({
                   {rest.map((d) => <li key={d} className="text-muted-foreground text-sm">{d}</li>)}
                 </ul>
               )}
-              {trip.status !== "failed" ? <p className="text-muted-foreground mt-1 text-sm">{tiffins(trip.units)}</p> : null}
+              {trip.status !== "failed" ? <p className="text-muted-foreground mt-1 text-sm">{unitCount(trip.units, "tiffin")}</p> : null}
             </section>
             <section>
               <p className="text-muted-foreground mb-2 text-xs font-semibold uppercase tracking-wider">Destination</p>
@@ -395,7 +396,7 @@ function InfoDialog({ row, plan, onClose }: { row: EatingRow; plan: OrderWeek["p
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
-        <DialogHeader><DialogTitle>{humanDate(row.date)} · meal</DialogTitle><DialogDescription>{[deliveryLine(row), `${tiffins(t.units)} covering ${t.coversDates.map(weekdayShort).join(" + ")}`, ...moveNotes(row, true)].filter(Boolean).join(" · ")}</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>{humanDate(row.date)} · meal</DialogTitle><DialogDescription>{[deliveryLine(row), `${unitCount(t.units, "tiffin")} covering ${t.coversDates.map(weekdayShort).join(" + ")}`, ...moveNotes(row, true)].filter(Boolean).join(" · ")}</DialogDescription></DialogHeader>
         {(t.addressOverride || t.dropOff?.tagId) && (
           <div className="rounded-md border p-3 text-sm space-y-1">
             <span className="text-muted-foreground text-xs font-semibold uppercase tracking-wider block mb-2">Delivery Override</span>

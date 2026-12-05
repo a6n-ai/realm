@@ -3,7 +3,9 @@ import { ArrowDownLeft, ArrowUpRight, CalendarCheck, Check, House, Info, MapPin,
 import { Pill, Sheet, StatusDot, type Tone } from "@/components/kit";
 import { STATUS_TONE, type DeliveryStatus } from "@/lib/deliveries/status";
 import { cn, FOCUS } from "@/components/kit/cn";
-import { humanDate, isPastPause, type Trip } from "@/lib/deliveries/view";
+import { humanDate, isPastPause, type Trip, type Unit } from "@/lib/deliveries/view";
+import { unitCount } from "@/lib/orders/ordering";
+import type { CalendarMeals } from "@/lib/deliveries/customer-deliveries.service";
 import { dayNote, deliveryLine, isDone, moveNotes, weekdayShort, type EatingRow } from "@/lib/deliveries/view/eating";
 import { dateTimeFormat } from "@foundry/commons/util/intl-format";
 import { WEEKDAY_SHORT } from "@/components/kit/date-formats";
@@ -42,7 +44,8 @@ export function rowMeta(row: EatingRow): ReturnType<typeof statusMeta> {
 }
 
 /** Card facts for a moved-away day: where its tiffin is eaten now, not the old trip's count. */
-export const movedFact = (row: EatingRow): string => `${weekdayShort(row.date)}'s tiffin is eaten ${humanDate(row.movedTo!)} now, with that day's meal`;
+export const movedFact = (row: EatingRow, unit: Unit = "tiffin"): string =>
+  unit === "meal" ? `${weekdayShort(row.date)}'s meals now come ${humanDate(row.movedTo!)}` : `${weekdayShort(row.date)}'s tiffin is eaten ${humanDate(row.movedTo!)} now, with that day's meal`;
 
 export type PlanTagInfo = { color: string; label: string };
 export function PlanTag({ plan }: { plan: PlanTagInfo }) {
@@ -54,7 +57,22 @@ export function PlanTag({ plan }: { plan: PlanTagInfo }) {
   );
 }
 
-export const tiffins = (n: number) => `${n} ${n === 1 ? "tiffin" : "tiffins"}`;
+const hasMeals = (meals: CalendarMeals) => meals.dishes.some((m) => m.chosen + m.auto > 0);
+
+/** Dish counts of one meal delivery, with the meals we pick marked. Muted colour works in both apps. */
+export function MealCounts({ meals, staff = false }: { meals: CalendarMeals; staff?: boolean }) {
+  if (!hasMeals(meals)) return null;
+  return (
+    <ul aria-label="Meals" className="space-y-1" data-testid="meal-counts">
+      {meals.dishes.filter((m) => m.chosen + m.auto > 0).map((m) => (
+        <li key={m.dishPublicId} className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <span className="min-w-0 text-sm font-semibold">{m.name} ×{m.chosen + m.auto}</span>
+          {m.auto > 0 && <span className="text-xs text-[var(--muted-foreground)]">{staff ? `${m.auto} auto` : `${m.auto} picked for you`}</span>}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 /** "Bhindi Masala, Bhindi Masala" -> "Bhindi Masala x2". */
 export function dedupeDishes(summary: string | null): string[] {
@@ -125,7 +143,7 @@ export function moveChips(row: EatingRow, history = false): { kind: "in" | "out"
 export const cutoffFmt = (ms: number, tz: string) => dateTimeFormat("en-US", { weekday: "short", hour: "numeric", minute: "2-digit", timeZone: tz }).format(ms);
 
 /** The selected eating day, as the page's main card: date, dishes, then one quiet line for tiffins, delivery day and cutoff. */
-export function EatingCard({ row, tz, reason, plan, address, eyebrow, menuOut, onDetails, onEditAddress, meal, addonTiles, children }: { row: EatingRow; tz: string; reason: string | null; plan?: PlanTagInfo; address?: { text: string; changed: boolean } | null; eyebrow?: string | null; menuOut?: boolean; onDetails?: () => void; onEditAddress?: () => void; meal?: MealCategory[]; addonTiles?: MealCategory[]; children?: React.ReactNode }) {
+export function EatingCard({ row, tz, reason, plan, address, eyebrow, menuOut, onDetails, onEditAddress, meal, addonTiles, unit = "tiffin", children }: { unit?: Unit; row: EatingRow; tz: string; reason: string | null; plan?: PlanTagInfo; address?: { text: string; changed: boolean } | null; eyebrow?: string | null; menuOut?: boolean; onDetails?: () => void; onEditAddress?: () => void; meal?: MealCategory[]; addonTiles?: MealCategory[]; children?: React.ReactNode }) {
   const { trip } = row;
   const m = rowMeta(row);
   // A holiday day says why in its own note, so "Not delivered" never sits beside it.
@@ -134,10 +152,11 @@ export function EatingCard({ row, tz, reason, plan, address, eyebrow, menuOut, o
     : isDone(row) ? [reason] : [trip.status === "upcoming" ? null : reason];
   // Short in/out pills ("Thu's in", "to Oct 12") instead of sentences.
   const moves = moveChips(row);
-  const note = dayNote(row);
+  const note = dayNote(row, false, unit);
   const arriving = !row.movedTo && GOES_OUT.has(trip.status) && trip.status !== "failed";
   const [first, ...rest] = dedupeDishes(row.dish);
-  const tiffinCount = tiffins(trip.units);
+  const count = unitCount(trip.units, unit);
+  const mealsOut = menuOut || (!!trip.meals && !hasMeals(trip.meals));
   const meta = arriving ? [
     // A day carried on another day's truck says which one.
     trip.date !== row.date ? `${trip.status === "delivered" ? "Came" : "Comes"} with the ${humanDate(trip.date)} delivery` : null,
@@ -192,14 +211,14 @@ export function EatingCard({ row, tz, reason, plan, address, eyebrow, menuOut, o
       {!row.movedTo && !trip.holidayName && (
         <div>
           <div className="mb-3 flex items-center justify-between gap-2">
-            <h3 className="text-caption-2 font-semibold uppercase tracking-[0.18em] text-primary">Your meal</h3>
+            <h3 className="text-caption-2 font-semibold uppercase tracking-[0.18em] text-primary">{trip.meals ? "Your meals" : "Your meal"}</h3>
             {onDetails && (
               <button type="button" onClick={onDetails} aria-label={`Details for ${humanDate(row.date)}`} className={cn(FOCUS, "-my-3 grid size-11 place-items-center rounded-full text-[var(--muted-foreground)] [touch-action:manipulation]")}>
                 <Info aria-hidden className="size-4" />
               </button>
             )}
           </div>
-          {menuOut ? <p className="text-subhead text-[var(--muted-foreground)]">Menu not released yet</p> : meal && meal.length > 0 ? (
+          {mealsOut ? <p className="text-subhead text-[var(--muted-foreground)]">Menu not released yet</p> : trip.meals ? <MealCounts meals={trip.meals} /> : meal && meal.length > 0 ? (
             <>
               <MealTiles cats={meal} />
               {addonTiles && addonTiles.length > 0 && (
@@ -218,7 +237,7 @@ export function EatingCard({ row, tz, reason, plan, address, eyebrow, menuOut, o
               </ul>
             </>
           )}
-          {arriving && <p className="mt-2 text-sm text-[var(--muted-foreground)]">{tiffinCount}</p>}
+          {arriving && <p className="mt-2 text-sm text-[var(--muted-foreground)]">{count}</p>}
         </div>
       )}
 
@@ -302,18 +321,20 @@ export function MealTiles({ cats }: { cats: MealCategory[] }) {
   );
 }
 
-export function TripInfoSheet({ row, plan, open, onClose }: { row: EatingRow; tz: string; plan?: PlanView; open: boolean; onClose: () => void }) {
+export function TripInfoSheet({ row, plan, open, onClose, unit = "tiffin" }: { unit?: Unit; row: EatingRow; tz: string; plan?: PlanView; open: boolean; onClose: () => void }) {
   const t = row.trip;
   const cats = plan ? mealCategories(row, plan) : [];
-  const delivery = row.movedTo ? [deliveryLine(row), movedFact(row)].join(" · ") : [
-    deliveryLine(row),
-    `${tiffins(t.units)} covering ${t.coversDates.map(weekdayShort).join(" + ")}`,
-    ...moveNotes(row),
+  const delivery = row.movedTo ? [deliveryLine(row, unit), movedFact(row, unit)].join(" · ") : [
+    deliveryLine(row, unit),
+    t.meals ? unitCount(t.units, unit) : `${unitCount(t.units, unit)} covering ${t.coversDates.map(weekdayShort).join(" + ")}`,
+    ...moveNotes(row, false, unit),
   ].filter(Boolean).join(" · ");
   return (
-    <Sheet open={open} onClose={onClose} title={`${humanDate(row.date)} · your meal`}>
+    <Sheet open={open} onClose={onClose} title={`${humanDate(row.date)} · your ${t.meals ? "meals" : "meal"}`}>
       <div className="space-y-4 pb-2 text-subhead">
-        {cats.length > 0 ? (
+        {t.meals ? (
+          hasMeals(t.meals) ? <MealCounts meals={t.meals} /> : <p>Menu not released yet</p>
+        ) : cats.length > 0 ? (
           <ul className="divide-y divide-border c-surface overflow-hidden rounded-2xl bg-card" aria-label="Meal">
             {cats.map((c) => (
               <li key={c.category} className="px-4 py-3">

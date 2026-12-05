@@ -29,6 +29,14 @@ describe("PlanHeader in a line of renewals", () => {
   });
 });
 
+describe("PlanHeader of a meal plan", () => {
+  it("a meal plan counts meals and its last delivery", () => {
+    render(<PlanHeader sub={{ ...sub, ordering: "quantity" }} counts={counts} renew={3} />);
+    expect(screen.getByTestId("plan-renewal")).toHaveTextContent("Last delivery in 3 days");
+    expect(screen.getByTestId("plan-summary")).toHaveTextContent("3 of 20 meals left");
+  });
+});
+
 describe("PlanHeader last tiffin line", () => {
   it.each([[0, "Last tiffin today"], [1, "Last tiffin tomorrow"], [3, "Last tiffin in 3 days"]])("renew=%i reads %s, Renew still offered", (renew, text) => {
     render(<PlanHeader sub={sub} counts={counts} renew={renew} />);

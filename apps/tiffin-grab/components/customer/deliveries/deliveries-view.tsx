@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Button, Card, Notice, Toast } from "@/components/kit";
 import { ClaimPayment } from "@/components/customer/wallet/claim-payment";
 import { cn, FONT, FOCUS } from "@/components/kit/cn";
-import { humanDate, type Trip, type TripAction } from "@/lib/deliveries/view";
+import { humanDate, unitOf, type Trip, type TripAction } from "@/lib/deliveries/view";
 import { buildEatingDays, eatingRowsInWeek, isAddressRow, type EatingRow } from "@/lib/deliveries/view/eating";
 import { applySwapsToCounts, hasEvenPortionSwap } from "@/lib/menu/swap-rules";
 import { weekStartLike, type Agenda } from "@/lib/deliveries/view/week";
@@ -82,6 +82,7 @@ export function DeliveriesView({ plan, subs, waitingRenewal = false, windows, tr
   const [toast, setToast] = useState<string | null>(null);
   const { ctx, sub, today } = plan;
   const tz = ctx.timezone;
+  const unit = unitOf(ctx);
   const weekEnd = addDaysIso(weekStart, 6);
 
   const shown = useMemo(() => eatingRowsInWeek(trips, weekStart, weekEnd), [trips, weekStart, weekEnd]);
@@ -260,6 +261,7 @@ export function DeliveriesView({ plan, subs, waitingRenewal = false, windows, tr
         {/* Schedule picks the day; everything below it is that day's delivery. */}
         <div className="min-w-0">
           <WeekStrip
+            unit={unit}
             firstWeek={firstWeek}
             lastWeek={lastWeek}
             week={weekStart}
@@ -282,6 +284,7 @@ export function DeliveriesView({ plan, subs, waitingRenewal = false, windows, tr
         <div className={cn("min-w-0 transition-opacity duration-200", navigating && "opacity-60")}>
           {row && trip && model ? (
             <EatingCard
+              unit={unit}
               row={row}
               tz={tz}
               eyebrow={trip.date === upcoming?.deliveryDate && trip.status === "upcoming" ? "Next delivery" : null}
@@ -318,7 +321,7 @@ export function DeliveriesView({ plan, subs, waitingRenewal = false, windows, tr
       {active && trip && !navigating && <ActionSheet action={active} trip={trip} day={row?.date} plan={plan} agenda={agenda} open onDone={done} onChanged={changed} />}
       {startOpen && plan.startChange && <StartDateSheet orderId={plan.orderId} change={plan.startChange} open onDone={(message) => { setStartOpen(false); if (message) changed(message); }} />}
       {pauseOpen && <PauseSheet plan={plan} open onMove={moveDay} onDone={(message) => { setPauseOpen(false); if (message) changed(message); }} />}
-      {info && <TripInfoSheet row={info} tz={tz} plan={plan} open onClose={() => setInfo(null)} />}
+      {info && <TripInfoSheet row={info} unit={unit} tz={tz} plan={plan} open onClose={() => setInfo(null)} />}
       <Toast open={toast !== null} onClose={closeToast}>{toast}</Toast>
     </div>
   );
