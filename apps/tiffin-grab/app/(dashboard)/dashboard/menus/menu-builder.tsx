@@ -15,6 +15,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { WeeklyMenuPoster } from "@/components/marketing/weekly-menu-poster";
 import { WEEK_DAYS, type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import type { PosterItem } from "@/lib/menu/poster";
+import { formatDateOnly } from "@/lib/format/datetime";
 import { DAY_NAME } from "@/lib/dates/weekdays";
 import type { MealTypeConfig } from "@/lib/menu/meal-types";
 import { findSimilarDishes } from "@/lib/menu/similar-dishes";
@@ -42,7 +43,7 @@ type ReleaseProblem = {
   categoryLabel: string;
   dishNames: string[];
 };
-type AmendPreview = { resetPicks: number; affectedOrders: number; days: string[] };
+type AmendPreview = { resetPicks: number; affectedOrders: number; days: string[]; meals: number; deliveryDates: string[]; pastCutoff: number };
 
 /**
  * A row of the working copy. `key` is a stable React key that survives the row not yet
@@ -57,9 +58,32 @@ const toRows = (items: Item[]): Row[] =>
 // part of the signature — reordering two dishes is a real change.
 const signature = (rows: Row[]) => JSON.stringify(rows.map((r) => [r.id, r.dayOfWeek, r.slot, r.dishId, r.isDefault]));
 
+const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+
+/** What publishing takes away from meal deliveries that can still change. */
+function MealImpact({ meals, affectedOrders, deliveryDates, pastCutoff }: AmendPreview) {
+  return (
+    <>
+      <p>
+        {count(meals, "meal")} across {count(affectedOrders, "order")} on {deliveryDates.map((d) => formatDateOnly(d, { mode: "short" })).join(", ")}{" "}
+        {meals === 1 ? "uses" : "use"} a dish you removed. Publishing clears those choices, and we fill those meals again.
+      </p>
+      {pastCutoff > 0 && (
+        <p className="text-warning-foreground dark:text-warning font-medium">
+          {pastCutoff} of these deliveries {pastCutoff === 1 ? "is past its" : "are past their"} cutoff. Reprint their kitchen sheets and labels.
+        </p>
+      )}
+    </>
+  );
+}
+
 export function MenuBuilder({
-  mealType, slots, plans, categoryCounts, dishes, week, items, copySources, problems, sides: sidesInput,
+  mealType, slots, plans, categoryCounts, dishes, week, items, copySources, problems, sides: sidesInput, days = WEEK_DAYS, quantity = false,
 }: {
+  /** The grid columns; one day on a meal week. */
+  days?: readonly DayOfWeek[];
+  /** A meal week: one dish list, and an amend is counted in meals. */
+  quantity?: boolean;
   /** Side items (Side 1/2) of meal sizes; their rows sit under the grid and edit in the same panel. */
   sides?: SidesInput;
   mealType: MealTypeConfig;
@@ -335,9 +359,9 @@ export function MenuBuilder({
         : "Live on the website.";
 
   const verdicts = problemsByCell(isReleased ? [] : problems);
-  const firstGap = slots.flatMap((s) => WEEK_DAYS.map((d) => ({ day: d, slotKey: s.key }))).find((c) => verdicts.get(`${c.day}:${c.slotKey}`)?.missing) ?? null;
-  // The panel's cell: the admin's pick, else the first gap to fix, else Monday's first slot.
-  const cell = selected ?? firstGap ?? (slots[0] ? { day: WEEK_DAYS[0]!, slotKey: slots[0].key } : null);
+  const firstGap = slots.flatMap((s) => days.map((d) => ({ day: d, slotKey: s.key }))).find((c) => verdicts.get(`${c.day}:${c.slotKey}`)?.missing) ?? null;
+  // The panel's cell: the admin's pick, else the first gap to fix, else the first day's first slot.
+  const cell = selected ?? firstGap ?? (slots[0] ? { day: days[0]!, slotKey: slots[0].key } : null);
   const cellSlot = cell ? slots.find((s) => s.key === cell.slotKey) ?? null : null;
   const sideSlot = cell ? sides.slots.find((s) => sideKey(s) === cell.slotKey) ?? null : null;
   const cellRows = cell && cellSlot ? rowsOf(rows, dishById, cell.day, cellSlot) : [];
@@ -439,6 +463,7 @@ export function MenuBuilder({
       {/* The week on the left, the selected cell beside it with everything that edits it. */}
       <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
         <MenuGrid
+          days={days}
           slots={slots}
           rows={rows}
           dishes={allDishes}
@@ -466,7 +491,7 @@ export function MenuBuilder({
               onRemove={removeRow}
               onMove={moveRow}
               onToggleDefault={toggleDefault}
-              onCopyAcrossDays={(day, slot) => copyAcrossDays(day, slot.categoryKey)}
+              onCopyAcrossDays={quantity ? undefined : (day, slot) => copyAcrossDays(day, slot.categoryKey)}
               onCreateDish={(storeDay, slot) => { setNewName(""); setNewPlanId(slot.planPublicId); setCreateTarget({ storeDay, slot }); }}
             />
           ) : (
@@ -514,8 +539,10 @@ export function MenuBuilder({
           <DialogHeader><DialogTitle>Publish changes to a live menu</DialogTitle></DialogHeader>
           {amendPreview && (
             <div className="space-y-3 text-sm">
-              {amendPreview.resetPicks === 0 ? (
+              {(quantity ? amendPreview.meals : amendPreview.resetPicks) === 0 ? (
                 <p>No customer has chosen a dish you removed, so nobody&apos;s meal changes.</p>
+              ) : quantity ? (
+                <MealImpact {...amendPreview} />
               ) : (
                 <>
                   <p>

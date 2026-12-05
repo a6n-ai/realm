@@ -413,8 +413,10 @@ export const menuService = {
       .innerJoin(dishCategories, eq(dishCategories.id, menuItems.categoryId))
       .innerJoin(dishes, eq(dishes.id, menuItems.dishId))
       .where(eq(menuItems.menuWeekId, week.id));
-    if (items.length === 0) return [];
-    const daysWithItems = [...new Set(items.map((i) => i.dayOfWeek))] as DayOfWeek[];
+    // A meal week has one day, so an empty one is a gap; on a day week, skipping a day is a choice.
+    const mealDay = await mealMenuDay(week.foodCategory);
+    if (!mealDay && items.length === 0) return [];
+    const daysWithItems = mealDay ? [mealDay] : [...new Set(items.map((i) => i.dayOfWeek))] as DayOfWeek[];
 
     // Every active plan of the week's category: a hole for any of them is a hole.
     const planRows = await db.select({ id: plans.id, name: plans.name, publicId: plans.publicId })

@@ -75,8 +75,10 @@ export function cellWarning(slot: Slot, needed: number, count: number, verdict?:
  * shows its default dish plus how many more. Read-only; clicking a cell opens it in the panel.
  */
 export function MenuGrid({
-  slots, rows, dishes, categoryCounts, problems, selected, onSelect, sideRows = [], sideActions,
+  slots, rows, dishes, categoryCounts, problems, selected, onSelect, sideRows = [], sideActions, days = WEEK_DAYS,
 }: {
+  /** The columns: every weekday, or the one day a meal menu lists its dishes on. */
+  days?: readonly DayOfWeek[];
   sideRows?: SideRow[];
   /** Controls for the side section header (the standing defaults). */
   sideActions?: ReactNode;
@@ -93,9 +95,9 @@ export function MenuGrid({
 
   return (
     <div className="bg-card overflow-x-auto rounded-xl border" data-testid="menu-grid">
-      <div className="grid min-w-[38rem]" style={{ gridTemplateColumns: `minmax(7rem, 9rem) repeat(${WEEK_DAYS.length}, minmax(0, 1fr))` }}>
+      <div className="grid min-w-[38rem]" style={{ gridTemplateColumns: `minmax(7rem, 9rem) repeat(${days.length}, minmax(0, 1fr))` }}>
         <div className="text-muted-foreground border-e border-b p-2 text-xs font-medium">Category · Plan</div>
-        {WEEK_DAYS.map((day) => (
+        {days.map((day) => (
           <div key={day} className="border-b p-2 text-xs font-semibold">{DAY_NAME[day].slice(0, 3)}</div>
         ))}
 
@@ -107,7 +109,7 @@ export function MenuGrid({
                 <p className="text-sm font-medium text-pretty">{slot.categoryLabel}</p>
                 <p className="text-muted-foreground text-xs">{slot.planName}</p>
               </div>
-              {WEEK_DAYS.map((day) => {
+              {days.map((day) => {
                 const cell = rowsOf(rows, dishById, day, slot);
                 const verdict = verdicts.get(`${day}:${slot.key}`);
                 const warning = cellWarning(slot, needed, cell.length, verdict);
@@ -156,7 +158,7 @@ export function MenuGrid({
               <p className="text-sm font-medium text-pretty">{side.label}</p>
               <p className="text-muted-foreground line-clamp-2 text-xs">{side.sub}</p>
             </div>
-            {WEEK_DAYS.map((day) => {
+            {days.map((day) => {
               const { text, changed } = side.cell(day);
               const isSelected = selected?.day === day && selected.slotKey === side.key;
               return (
@@ -200,7 +202,8 @@ export function CellPanel({
   onRemove: (key: string) => void;
   onMove: (key: string, dir: -1 | 1) => void;
   onToggleDefault: (key: string) => void;
-  onCopyAcrossDays: (day: DayOfWeek, slot: Slot) => void;
+  /** Absent on a meal week, which has one day. */
+  onCopyAcrossDays?: (day: DayOfWeek, slot: Slot) => void;
   onCreateDish: (day: DayOfWeek, slot: Slot) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -283,7 +286,7 @@ export function CellPanel({
               </Command>
             </PopoverContent>
           </Popover>
-          {rows.length > 0 && (
+          {onCopyAcrossDays && rows.length > 0 && (
             <Button type="button" variant="ghost" size="sm" onClick={() => onCopyAcrossDays(day, slot)}>
               <CopyPlus data-icon="inline-start" />Copy {DAY_NAME[day]} to every day
             </Button>
