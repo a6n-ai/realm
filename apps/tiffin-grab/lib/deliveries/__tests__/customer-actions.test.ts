@@ -269,6 +269,19 @@ describe("saveDeliveryMeals", () => {
     expect(await saved()).toEqual([]);
   });
 
+  it.each([
+    ["a string", "x"],
+    ["a null entry", [null]],
+    ["a numeric dish id", [{ dishPublicId: 5, quantity: 1 }]],
+    ["a string count", [{ dishPublicId: "p", quantity: "2" }]],
+    ["101 entries", Array.from({ length: 101 }, (_, i) => ({ dishPublicId: `p${i}`, quantity: 0 }))],
+  ])("refuses %s with a validation message and writes nothing", async (_, picks) => {
+    const { owner, delivery, saved } = await setup();
+    actAs(owner.publicId);
+    await expect(saveDeliveryMeals(delivery.publicId, picks as never)).resolves.toMatchObject({ error: "Send a list of dishes and meal counts" });
+    expect(await saved()).toEqual([]);
+  });
+
   it("refuses the customer while payment is unconfirmed, and lets staff through", async () => {
     const { order, owner, admin, save, saved } = await setup();
     await db.insert(payments).values({ orderId: order.id, amount: "105.00", method: "simulated", status: "pending_verification" });

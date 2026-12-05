@@ -6,7 +6,7 @@ import { addDaysIso } from "@foundry/commons/util/dates";
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 
 const { db } = await import("@/db/client");
-const { deliveries, dishes, ledgerEntries, mealSelections, menuItems, menuWeeks, orderActivities, orders, payments, users } = await import("@/db/schema");
+const { deliveries, deliveryDishPicks, dishes, ledgerEntries, mealSelections, menuItems, menuWeeks, orderActivities, orders, payments, users } = await import("@/db/schema");
 const { attachDishToPlans, categoryIdFor, testPlanId, deleteNonSystemUsers } = await import("@/db/test-helpers");
 const { loadCatalogSnapshot } = await import("@/lib/catalog/load");
 const { createOrder } = await import("../../orders/create-order");
@@ -21,7 +21,7 @@ const {
   myAgendaDots,
   orderTiffinCounts,
 } = await import("../customer-deliveries.service");
-const { rescheduleDelivery } = await import("../deliveries.service");
+const { listDeliveries, rescheduleDelivery } = await import("../deliveries.service");
 const { makeQuantityOrder, releaseHealthWeek, resetQuantity, seedHealth, startSunday } = await import("../../menu/__tests__/quantity-fixtures");
 
 // Wide enough to bracket any real nextWeekday()-derived delivery date, regardless of "today".
@@ -390,6 +390,18 @@ describe("meal plans in the customer calendar", () => {
     expect(day!.meals?.state).toBe("calculated");
     expect(day!.meals?.dishes.map((d) => [d.name, d.chosen, d.auto])).toEqual([0, 1, 2, 3, 4].map((i) => [`Fx Meal ${i}`, 0, i < 2 ? 2 : 1]));
     expect(day).toMatchObject({ meal: null, options: [], eatingDays: [], carriedMeals: {} });
+  });
+
+  it("past the cutoff, the calendar lists every dish on the menu, zeros included", async () => {
+    const health = await seedHealth();
+    await releaseHealthWeek(S, health.dishIds);
+    const order = await sundayOnly();
+    const [delivery] = await listDeliveries(order.id);
+    await db.insert(deliveryDishPicks).values({ deliveryId: delivery!.id, dishId: health.dishIds[0]!, quantity: 7 });
+    await db.update(deliveries).set({ cutoffAt: Date.now() - 60_000 }).where(eq(deliveries.id, delivery!.id));
+    const [day] = await myCalendar(order.userId!, order.publicId, range);
+    expect(day!.meals?.state).toBe("saved");
+    expect(day!.meals?.dishes.map((d) => [d.name, d.chosen, d.auto])).toEqual([0, 1, 2, 3, 4].map((i) => [`Fx Meal ${i}`, i === 0 ? 7 : 0, 0]));
   });
 
   it("keeps the day when the week has no released menu", async () => {

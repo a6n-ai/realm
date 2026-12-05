@@ -662,14 +662,19 @@ export type CalendarMeals = { state: MealState; units: number; dishes: { dishPub
 /** Dish counts of meal deliveries, keyed by delivery id, with the dishes named for the screen. */
 async function calendarMeals(deliveryIds: bigint[]): Promise<Map<bigint, CalendarMeals>> {
   const counts = await readMealCounts(deliveryIds);
-  const dishIds = [...new Set([...counts.values()].flatMap((c) => c.meals.map((m) => m.dishId)))];
+  const dishIds = [...new Set([...counts.values()].flatMap((c) => [...c.listed, ...c.meals.map((m) => m.dishId)]))];
   const named = dishIds.length ? await db.select({ id: dishes.id, publicId: dishes.publicId, name: dishes.name }).from(dishes).where(inArray(dishes.id, dishIds)) : [];
   const dishById = new Map(named.map((d) => [d.id, d]));
-  return new Map([...counts].map(([id, c]) => [id, {
-    state: c.state,
-    units: c.units,
-    dishes: c.meals.map((m) => ({ dishPublicId: dishById.get(m.dishId)!.publicId, name: dishById.get(m.dishId)!.name, chosen: m.chosen, auto: m.auto })),
-  }]));
+  return new Map([...counts].map(([id, c]) => {
+    const counted = new Map(c.meals.map((m) => [m.dishId, m]));
+    // Every dish on the menu, so staff can move a meal onto one that has none yet.
+    const every = [...c.listed.map((dishId) => counted.get(dishId) ?? { dishId, chosen: 0, auto: 0 }), ...c.meals.filter((m) => !c.listed.includes(m.dishId))];
+    return [id, {
+      state: c.state,
+      units: c.units,
+      dishes: every.map((m) => ({ dishPublicId: dishById.get(m.dishId)!.publicId, name: dishById.get(m.dishId)!.name, chosen: m.chosen, auto: m.auto })),
+    }];
+  }));
 }
 
 export type CalendarDay = {

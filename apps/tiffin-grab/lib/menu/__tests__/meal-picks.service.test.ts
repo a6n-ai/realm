@@ -47,6 +47,16 @@ describe("meal picks", () => {
     expect(await rows(delivery.id)).toEqual([]);
   });
 
+  it("readMealCounts returns the order's listed dishes", async () => {
+    const { health, delivery } = await setup();
+    expect((await counts(delivery.id)).listed).toEqual(health.dishIds);
+  });
+
+  it("readMealCounts lists no dishes without a released menu", async () => {
+    const { delivery } = await setup({ release: false });
+    expect(await counts(delivery.id)).toMatchObject({ state: "no-menu", listed: [] });
+  });
+
   it("past the cutoff saves on first read, once", async () => {
     const { delivery } = await setup();
     await passCutoff(delivery.id);

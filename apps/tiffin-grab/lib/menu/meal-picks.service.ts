@@ -20,7 +20,7 @@ type PickRow = typeof deliveryDishPicks.$inferSelect;
 type Reader = Tx | typeof db;
 
 export type MealState = "saved" | "calculated" | "no-menu" | "over";
-export type DeliveryMeals = { deliveryId: bigint; units: number; state: MealState; meals: MealCount<bigint>[] };
+export type DeliveryMeals = { deliveryId: bigint; units: number; state: MealState; meals: MealCount<bigint>[]; listed: bigint[] };
 export type FillResult = "filled" | "valid" | "no-menu" | "over";
 export type MealPickInput = { dishPublicId: string; quantity: number };
 
@@ -150,7 +150,7 @@ export async function readMealCounts(deliveryIds: bigint[]): Promise<Map<bigint,
       return rows.filter((r) => saved(r) > 0).sort((a, b) => rank(a.dishId) - rank(b.dishId)).map((r) => ({ dishId: r.dishId, chosen: r.quantity, auto: r.autoQuantity }));
     };
     const calculated = () => splitMeals(delivery.tiffinUnits, listed, new Map(rows.map((r) => [r.dishId, r.quantity])));
-    const result = (state: MealState, meals: MealCount<bigint>[]) => out.set(delivery.id, { deliveryId: delivery.id, units: delivery.tiffinUnits, state, meals });
+    const result = (state: MealState, meals: MealCount<bigint>[]) => out.set(delivery.id, { deliveryId: delivery.id, units: delivery.tiffinUnits, state, meals, listed });
     if (!listed.length) result("no-menu", stored());
     else if (past && sum(rows.map(saved)) > delivery.tiffinUnits) result("over", stored());
     else if (past && (complete() || (!isOpen(delivery, today) && rows.some((r) => saved(r) > 0)))) result("saved", stored());

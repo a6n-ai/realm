@@ -28,7 +28,7 @@ export function pickRenewSource<T extends { status: string; trialLength: number 
 
 const lastDelivery = sql<string | null>`(select max(${deliveries.deliveryDate}) from ${deliveries} where ${deliveries.orderId} = ${orders.id} and ${deliveries.status} <> 'cancelled')`;
 
-const sourceColumns = {
+export const sourceColumns = {
   publicId: orders.publicId,
   status: orders.status,
   trialLength: orders.trialLength,
