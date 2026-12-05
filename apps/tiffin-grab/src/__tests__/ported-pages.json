@@ -186,6 +186,8 @@
   "app/site/[org]/(brand)/locations/page.tsx": "463fb0d71a03955e",
   "app/site/[org]/(brand)/menu/page.tsx": "f932ba535e337dd1",
   "app/site/[org]/(brand)/page.tsx": "45dbb76debcad564",
+  "app/site/[org]/(brand)/pricing/[size]/page.tsx": "4c7e3eff3a8ad2ae",
+  "app/site/[org]/(brand)/pricing/page.tsx": "7a54c518f1c2d743",
   "app/site/[org]/(brand)/privacy/page.tsx": "c2d9877eab35eec4",
   "app/site/[org]/(brand)/refer/[code]/page.tsx": "b0c0a2d958e860de",
   "app/site/[org]/(brand)/refer/page.tsx": "e6a2be3ab9ab01ae",
@@ -194,7 +196,8 @@
   "app/site/[org]/(brand)/terms/page.tsx": "aa4bde5f6501dd59",
   "app/site/[org]/health/faq/page.tsx": "8dc2a3d169a89b45",
   "app/site/[org]/health/layout.tsx": "dfe3364fdf7d5875",
-  "app/site/[org]/health/menu/page.tsx": "4367b7c9e59e8b89",
-  "app/site/[org]/health/page.tsx": "e30b9bd8bf268bd8",
+  "app/site/[org]/health/menu/page.tsx": "86e1cbcbe4e02914",
+  "app/site/[org]/health/page.tsx": "67311aef5e64c59b",
+  "app/site/[org]/health/pricing/page.tsx": "e5c63fa423febfe7",
   "app/site/[org]/layout.tsx": "b3fcc1d76cbc5844"
 }

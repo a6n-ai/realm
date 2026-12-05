@@ -1,4 +1,4 @@
-import { BRAND_NAME } from "@/lib/brand";
+import { BRAND_NAME, HEALTH_BRAND_NAME } from "@/lib/brand";
 import type { PageText } from "@/lib/landing/meta";
 
 /** Titles and descriptions of the brand pages, shared by both builds. */
@@ -52,5 +52,24 @@ export const BRAND_PAGES = {
     title: `Terms and conditions | ${BRAND_NAME}`,
     description: "The terms that govern ordering from and subscribing to TiffinGrab in Ontario, Canada.",
     path: "/terms",
+  },
+} satisfies Record<string, PageText>;
+
+/** HealthGrab's, at the same visitor paths on health.<apex>. */
+export const HEALTH_PAGE_TEXT = {
+  home: {
+    title: `Healthy Meal Plans Delivered | ${HEALTH_BRAND_NAME}`,
+    description: "Chef-made meals with the macros counted, delivered once or twice a week and sealed to keep 15 days in the fridge.",
+    path: "/",
+  },
+  menu: {
+    title: `This Week's Menu | ${HEALTH_BRAND_NAME}`,
+    description: "See this week's HealthGrab menu day by day.",
+    path: "/menu",
+  },
+  pricing: {
+    title: `Plans and Pricing | ${HEALTH_BRAND_NAME}`,
+    description: "HealthGrab plans: every meal size and its rate per meal.",
+    path: "/pricing",
   },
 } satisfies Record<string, PageText>;

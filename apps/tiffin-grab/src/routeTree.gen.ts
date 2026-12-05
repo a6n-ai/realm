@@ -60,6 +60,8 @@ import { Route as MeRenewRouteImport } from './routes/me/renew'
 import { Route as MeTrialRouteImport } from './routes/me/trial'
 import { Route as MeWalletRouteImport } from './routes/me/wallet'
 import { Route as FunnelActivateDeploymentIdRouteImport } from './routes/_funnel/activate/$deploymentId'
+import { Route as SitePricingIndexRouteImport } from './routes/_site/pricing/index'
+import { Route as SitePricingSizeRouteImport } from './routes/_site/pricing/$size'
 import { Route as SiteReferIndexRouteImport } from './routes/_site/refer/index'
 import { Route as SiteReferCodeRouteImport } from './routes/_site/refer/$code'
 import { Route as AcceptInvitationInvitationIdCompleteRouteImport } from './routes/accept-invitation.$invitationId.complete'
@@ -475,6 +477,16 @@ const FunnelActivateDeploymentIdRoute =
     path: '/activate/$deploymentId',
     getParentRoute: () => FunnelRoute,
   } as any)
+const SitePricingIndexRoute = SitePricingIndexRouteImport.update({
+  id: '/pricing/',
+  path: '/pricing/',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SitePricingSizeRoute = SitePricingSizeRouteImport.update({
+  id: '/pricing/$size',
+  path: '/pricing/$size',
+  getParentRoute: () => SiteRoute,
+} as any)
 const SiteReferIndexRoute = SiteReferIndexRouteImport.update({
   id: '/refer/',
   path: '/refer/',
@@ -1421,6 +1433,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/settings/logs': typeof DashboardSettingsLogsRouteRouteWithChildren
   '/dashboard/settings/payments': typeof DashboardSettingsPaymentsRouteRouteWithChildren
   '/activate/$deploymentId': typeof FunnelActivateDeploymentIdRoute
+  '/pricing/$size': typeof SitePricingSizeRoute
   '/refer/$code': typeof SiteReferCodeRoute
   '/accept-invitation/$invitationId/complete': typeof AcceptInvitationInvitationIdCompleteRoute
   '/api/address/resolve': typeof ApiAddressResolveRoute
@@ -1500,6 +1513,7 @@ export interface FileRoutesByFullPath {
   '/me/pay/$paymentId': typeof MePayPaymentIdRoute
   '/me/support/$id': typeof MeSupportIdRoute
   '/me/support/new': typeof MeSupportNewRoute
+  '/pricing/': typeof SitePricingIndexRoute
   '/refer/': typeof SiteReferIndexRoute
   '/api/realtime/': typeof ApiRealtimeIndexRoute
   '/dashboard/account/': typeof DashboardAccountIndexRoute
@@ -1612,6 +1626,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof DashboardIndexRoute
   '/me': typeof MeIndexRoute
   '/activate/$deploymentId': typeof FunnelActivateDeploymentIdRoute
+  '/pricing/$size': typeof SitePricingSizeRoute
   '/refer/$code': typeof SiteReferCodeRoute
   '/accept-invitation/$invitationId/complete': typeof AcceptInvitationInvitationIdCompleteRoute
   '/api/address/resolve': typeof ApiAddressResolveRoute
@@ -1691,6 +1706,7 @@ export interface FileRoutesByTo {
   '/me/pay/$paymentId': typeof MePayPaymentIdRoute
   '/me/support/$id': typeof MeSupportIdRoute
   '/me/support/new': typeof MeSupportNewRoute
+  '/pricing': typeof SitePricingIndexRoute
   '/refer': typeof SiteReferIndexRoute
   '/api/realtime': typeof ApiRealtimeIndexRoute
   '/dashboard/account': typeof DashboardAccountIndexRoute
@@ -1824,6 +1840,7 @@ export interface FileRoutesById {
   '/dashboard/settings/logs': typeof DashboardSettingsLogsRouteRouteWithChildren
   '/dashboard/settings/payments': typeof DashboardSettingsPaymentsRouteRouteWithChildren
   '/_funnel/activate/$deploymentId': typeof FunnelActivateDeploymentIdRoute
+  '/_site/pricing/$size': typeof SitePricingSizeRoute
   '/_site/refer/$code': typeof SiteReferCodeRoute
   '/accept-invitation/$invitationId/complete': typeof AcceptInvitationInvitationIdCompleteRoute
   '/api/address/resolve': typeof ApiAddressResolveRoute
@@ -1903,6 +1920,7 @@ export interface FileRoutesById {
   '/me/pay/$paymentId': typeof MePayPaymentIdRoute
   '/me/support/$id': typeof MeSupportIdRoute
   '/me/support/new': typeof MeSupportNewRoute
+  '/_site/pricing/': typeof SitePricingIndexRoute
   '/_site/refer/': typeof SiteReferIndexRoute
   '/api/realtime/': typeof ApiRealtimeIndexRoute
   '/dashboard/account/': typeof DashboardAccountIndexRoute
@@ -2034,6 +2052,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings/logs'
     | '/dashboard/settings/payments'
     | '/activate/$deploymentId'
+    | '/pricing/$size'
     | '/refer/$code'
     | '/accept-invitation/$invitationId/complete'
     | '/api/address/resolve'
@@ -2113,6 +2132,7 @@ export interface FileRouteTypes {
     | '/me/pay/$paymentId'
     | '/me/support/$id'
     | '/me/support/new'
+    | '/pricing/'
     | '/refer/'
     | '/api/realtime/'
     | '/dashboard/account/'
@@ -2225,6 +2245,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/me'
     | '/activate/$deploymentId'
+    | '/pricing/$size'
     | '/refer/$code'
     | '/accept-invitation/$invitationId/complete'
     | '/api/address/resolve'
@@ -2304,6 +2325,7 @@ export interface FileRouteTypes {
     | '/me/pay/$paymentId'
     | '/me/support/$id'
     | '/me/support/new'
+    | '/pricing'
     | '/refer'
     | '/api/realtime'
     | '/dashboard/account'
@@ -2436,6 +2458,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings/logs'
     | '/dashboard/settings/payments'
     | '/_funnel/activate/$deploymentId'
+    | '/_site/pricing/$size'
     | '/_site/refer/$code'
     | '/accept-invitation/$invitationId/complete'
     | '/api/address/resolve'
@@ -2515,6 +2538,7 @@ export interface FileRouteTypes {
     | '/me/pay/$paymentId'
     | '/me/support/$id'
     | '/me/support/new'
+    | '/_site/pricing/'
     | '/_site/refer/'
     | '/api/realtime/'
     | '/dashboard/account/'
@@ -2969,6 +2993,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/activate/$deploymentId'
       preLoaderRoute: typeof FunnelActivateDeploymentIdRouteImport
       parentRoute: typeof FunnelRoute
+    }
+    '/_site/pricing/': {
+      id: '/_site/pricing/'
+      path: '/pricing'
+      fullPath: '/pricing/'
+      preLoaderRoute: typeof SitePricingIndexRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/pricing/$size': {
+      id: '/_site/pricing/$size'
+      path: '/pricing/$size'
+      fullPath: '/pricing/$size'
+      preLoaderRoute: typeof SitePricingSizeRouteImport
+      parentRoute: typeof SiteRoute
     }
     '/_site/refer/': {
       id: '/_site/refer/'
@@ -4696,7 +4734,9 @@ interface SiteRouteChildren {
   SiteReviewsRoute: typeof SiteReviewsRoute
   SiteTermsRoute: typeof SiteTermsRoute
   SiteIndexRoute: typeof SiteIndexRoute
+  SitePricingSizeRoute: typeof SitePricingSizeRoute
   SiteReferCodeRoute: typeof SiteReferCodeRoute
+  SitePricingIndexRoute: typeof SitePricingIndexRoute
   SiteReferIndexRoute: typeof SiteReferIndexRoute
 }
 
@@ -4713,7 +4753,9 @@ const SiteRouteChildren: SiteRouteChildren = {
   SiteReviewsRoute: SiteReviewsRoute,
   SiteTermsRoute: SiteTermsRoute,
   SiteIndexRoute: SiteIndexRoute,
+  SitePricingSizeRoute: SitePricingSizeRoute,
   SiteReferCodeRoute: SiteReferCodeRoute,
+  SitePricingIndexRoute: SitePricingIndexRoute,
   SiteReferIndexRoute: SiteReferIndexRoute,
 }
 

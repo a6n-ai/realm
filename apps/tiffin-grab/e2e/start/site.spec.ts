@@ -25,8 +25,10 @@ test.describe("public sites on the TanStack Worker", () => {
       // A missing page's head is each framework's own.
       return seo.status === 404 ? { status: 404 } : seo;
     };
-    const paths = ["/", "/about", "/contact", "/delivery-policy", "/faq", "/legal", "/locations", "/menu", "/privacy", "/refer", `/refer/${row!.code}`, "/refer/ZZZZZZ", "/refund-policy", "/reviews", "/terms"];
-    for (const path of paths) expect.soft(await read(START, path), path).toEqual(await read(NEXT, path));
+    const paths = ["/", "/about", "/contact", "/delivery-policy", "/faq", "/legal", "/locations", "/menu", "/privacy", "/refer", `/refer/${row!.code}`, "/refer/ZZZZZZ", "/refund-policy", "/reviews", "/terms", "/pricing", "/pricing/no-such-size"];
+    const size = /href="(\/pricing\/[^"#]+)"/.exec(await (await ctx.get(`${NEXT}/pricing`)).text())?.[1];
+    expect(size, "the seed lists a size with its own page").toBeTruthy();
+    for (const path of [...paths, size!]) expect.soft(await read(START, path), path).toEqual(await read(NEXT, path));
     await ctx.dispose();
   });
 
