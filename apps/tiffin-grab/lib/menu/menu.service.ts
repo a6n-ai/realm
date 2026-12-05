@@ -25,6 +25,7 @@ import type { PosterItem } from "@/lib/menu/poster";
 import { SessionBaseService, SessionUpdatableService } from "../services/session-service";
 import { revalidatePublicSite } from "@/lib/landing/revalidate-site";
 import { TEMPLATES } from "@/lib/catalog/templates";
+import { clearRemovedDishes, removedDishImpact } from "@/lib/menu/meal-picks.service";
 
 const menuWeeksEntity = new SessionUpdatableService(new UpdatableRepository(db, menuWeeks, menuWeeks.publicId, menuWeeks.id));
 const menuItemsEntity = new SessionBaseService(new BaseRepository(db, menuItems, menuItems.publicId, menuItems.id));
@@ -85,6 +86,15 @@ async function assertDraft(weekId: bigint) {
 }
 
 /** Resolve a week public id to its row id, asserting it is still editable. */
+/** The one day a meal menu lists its dishes on; null for a day menu. */
+async function mealMenuDay(foodCategory: string): Promise<DayOfWeek | null> {
+  const template = TEMPLATES[await templateFor(foodCategory)];
+  return template.ordering === "quantity" ? template.weekStartDay : null;
+}
+
+const ONCE = "A dish can be listed once in this menu";
+const wrongDay = (day: DayOfWeek) => `This menu lists its dishes on ${day === "sun" ? "Sunday" : "Monday"}`;
+
 async function draftWeekId(weekPublicId: string): Promise<bigint> {
   const [week] = await db.select({ id: menuWeeks.id, status: menuWeeks.status }).from(menuWeeks)
     .where(eq(menuWeeks.publicId, weekPublicId)).limit(1);
@@ -150,7 +160,7 @@ export const menuService = {
   },
 
   async addItem(input: { menuWeekId: string; dayOfWeek: DayOfWeek; slot: string; dishId: string; position: number }) {
-    const [week] = await db.select({ id: menuWeeks.id, status: menuWeeks.status }).from(menuWeeks).where(eq(menuWeeks.publicId, input.menuWeekId)).limit(1);
+    const [week] = await db.select({ id: menuWeeks.id, status: menuWeeks.status, foodCategory: menuWeeks.foodCategory }).from(menuWeeks).where(eq(menuWeeks.publicId, input.menuWeekId)).limit(1);
     if (!week) throw new ValidationError("Week not found");
     if (week.status !== "draft") throw new ValidationError("This menu is released — edits are locked");
     const allowed = new Set((await dishCategoriesService.enabledCategories()).map((s) => s.key));
@@ -161,6 +171,12 @@ export const menuService = {
     // A categorized dish may only be placed in its own category's slot; a
     // null-category dish stays placeable in any slot (back-compat — I5).
     if (dish.category != null && dish.category !== input.slot) throw new ValidationError("Dish category does not match slot");
+    const mealDay = await mealMenuDay(week.foodCategory);
+    if (mealDay) {
+      if (input.dayOfWeek !== mealDay) throw new ValidationError(wrongDay(mealDay));
+      const listed = await db.select({ categoryId: menuItems.categoryId }).from(menuItems).where(and(eq(menuItems.menuWeekId, week.id), eq(menuItems.dishId, dish.id)));
+      if (listed.some((i) => i.categoryId !== categoryId)) throw new ValidationError(ONCE);
+    }
     const [dupe] = await db.select({ id: menuItems.id }).from(menuItems)
       .where(and(eq(menuItems.menuWeekId, week.id), eq(menuItems.dayOfWeek, input.dayOfWeek), eq(menuItems.categoryId, categoryId), eq(menuItems.dishId, dish.id))).limit(1);
     if (dupe) return null;
@@ -226,7 +242,7 @@ export const menuService = {
    */
   async saveWeek(input: { menuWeekId: string; expectedUpdatedAt: number; items: DraftMenuItem[]; amend?: boolean }): Promise<{ updatedAt: number; items: SavedMenuItem[]; resetPicks: number }> {
     const [week] = await db
-      .select({ id: menuWeeks.id, status: menuWeeks.status })
+      .select({ id: menuWeeks.id, status: menuWeeks.status, foodCategory: menuWeeks.foodCategory })
       .from(menuWeeks).where(eq(menuWeeks.publicId, input.menuWeekId)).limit(1);
     if (!week) throw new ValidationError("Week not found");
     // A released week is editable only through an explicit amend, so nothing can rewrite a
@@ -247,7 +263,14 @@ export const menuService = {
     // is all-or-nothing — a half-valid week must never land.
     const seenCell = new Set<string>();
     const seenDefault = new Set<string>();
+    const mealDay = await mealMenuDay(week.foodCategory);
+    const seenDish = new Set<string>();
     for (const item of input.items) {
+      if (mealDay) {
+        if (item.dayOfWeek !== mealDay) throw new ValidationError(wrongDay(mealDay));
+        if (seenDish.has(item.dishId)) throw new ValidationError(ONCE);
+        seenDish.add(item.dishId);
+      }
       if (!allowed.has(item.slot)) throw new ValidationError(`Category "${item.slot}" is not enabled`);
       const dish = dishByPublicId.get(item.dishId);
       if (!dish) throw new ValidationError("Dish not found");
@@ -266,7 +289,7 @@ export const menuService = {
       }
     }
 
-    const stored = await db.select({ publicId: menuItems.publicId }).from(menuItems).where(eq(menuItems.menuWeekId, week.id));
+    const stored = await db.select({ publicId: menuItems.publicId, dishId: menuItems.dishId }).from(menuItems).where(eq(menuItems.menuWeekId, week.id));
     const storedIds = new Set(stored.map((s) => s.publicId));
     for (const item of input.items) {
       if (item.id && !storedIds.has(item.id)) throw new ConflictError("A menu item no longer exists — reload the week before saving");
@@ -299,6 +322,10 @@ export const menuService = {
       if (locked.length === 0) throw new ConflictError("This menu changed in another tab — reload before saving");
 
       if (impact?.brokenIds.length) await tx.delete(mealSelections).where(inArray(mealSelections.id, impact.brokenIds));
+      if (mealDay && input.amend) {
+        const kept = new Set(dishRows.map((d) => d.id));
+        await clearRemovedDishes(tx, week.id, stored.map((s) => s.dishId).filter((id) => !kept.has(id)));
+      }
 
       if (removedIds.length) await tx.delete(menuItems).where(inArray(menuItems.publicId, removedIds));
 
@@ -454,8 +481,17 @@ export const menuService = {
    * silently falls back to the day's default, changing what somebody eats unannounced.
    */
   async amendImpact(input: { menuWeekId: string; items: DraftMenuItem[] }) {
-    const [week] = await db.select({ id: menuWeeks.id }).from(menuWeeks).where(eq(menuWeeks.publicId, input.menuWeekId)).limit(1);
+    const [week] = await db.select({ id: menuWeeks.id, foodCategory: menuWeeks.foodCategory }).from(menuWeeks).where(eq(menuWeeks.publicId, input.menuWeekId)).limit(1);
     if (!week) throw new ValidationError("Week not found");
+
+    // A meal menu has no day picks: what a removed dish costs is counted in meals.
+    if (await mealMenuDay(week.foodCategory)) {
+      const stored = await db.select({ dishId: menuItems.dishId }).from(menuItems).where(eq(menuItems.menuWeekId, week.id));
+      const wanted = input.items.map((i) => i.dishId);
+      const kept = new Set(wanted.length ? (await db.select({ id: dishes.id }).from(dishes).where(inArray(dishes.publicId, wanted))).map((d) => d.id) : []);
+      const { rows, ...impact } = await removedDishImpact(week.id, stored.map((s) => s.dishId).filter((id) => !kept.has(id)));
+      return { resetPicks: rows, days: [] as DayOfWeek[], brokenIds: [] as bigint[], ...impact };
+    }
 
     const picks = await db
       .select({ id: mealSelections.id, dayOfWeek: mealSelections.dayOfWeek, slot: dishCategories.key, orderId: mealSelections.orderId, dishPublicId: dishes.publicId, dishCategory: dishes.category })
@@ -476,6 +512,9 @@ export const menuService = {
       affectedOrders: new Set(broken.map((p) => String(p.orderId))).size,
       days: [...new Set(broken.map((p) => p.dayOfWeek))] as DayOfWeek[],
       brokenIds: broken.map((p) => p.id),
+      meals: 0,
+      deliveryDates: [] as string[],
+      pastCutoff: 0,
     };
   },
 

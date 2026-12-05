@@ -72,10 +72,10 @@ export async function saveWeek(input: {
 export async function amendImpact(input: {
   menuWeekId: string;
   items: DraftMenuItem[];
-}): Promise<ActionResult<{ resetPicks: number; affectedOrders: number; days: string[] }>> {
+}): Promise<ActionResult<{ resetPicks: number; affectedOrders: number; days: string[]; meals: number; deliveryDates: string[]; pastCutoff: number }>> {
   return staffAction(ADMIN, async () => {
-    const { resetPicks, affectedOrders, days } = await menuService.amendImpact(input);
-    return { resetPicks, affectedOrders, days };
+    const { resetPicks, affectedOrders, days, meals, deliveryDates, pastCutoff } = await menuService.amendImpact(input);
+    return { resetPicks, affectedOrders, days, meals, deliveryDates, pastCutoff };
   });
 }
 

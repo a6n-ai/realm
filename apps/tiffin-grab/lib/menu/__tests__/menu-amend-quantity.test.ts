@@ -1,12 +1,14 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
+vi.mock("next/cache", async (orig) => ({ ...(await orig<typeof import("next/cache")>()), revalidatePath: () => {}, revalidateTag: () => {} }));
 
 const { db } = await import("@/db/client");
-const { deliveries, deliveryDishPicks } = await import("@/db/schema");
+const { deliveries, deliveryDishPicks, dishes, menuItems, menuWeeks } = await import("@/db/schema");
+const { menuService } = await import("../menu.service");
 const { listDeliveries } = await import("@/lib/deliveries/deliveries.service");
-const { clearRemovedDishes } = await import("../meal-picks.service");
+const { clearRemovedDishes, readMealCounts } = await import("../meal-picks.service");
 const { makeQuantityOrder, releaseHealthWeek, resetQuantity, seedHealth, startSunday } = await import("./quantity-fixtures");
 
 describe("clearRemovedDishes", () => {
@@ -28,5 +30,95 @@ describe("clearRemovedDishes", () => {
     const dishesOf = (id: bigint) => left.filter((r) => r.deliveryId === id).map((r) => r.dishId).sort();
     expect(dishesOf(open!.id)).toEqual([d1]);
     expect(dishesOf(delivered!.id)).toEqual([d0, d1].sort());
+  });
+});
+
+describe("amending a released meal menu", () => {
+  beforeEach(resetQuantity);
+  afterAll(resetQuantity);
+
+  const S = startSunday();
+
+  async function setup(status: "released" | "draft" = "released") {
+    const health = await seedHealth();
+    const weekId = await releaseHealthWeek(S, health.dishIds);
+    if (status === "draft") await db.update(menuWeeks).set({ status }).where(eq(menuWeeks.id, weekId));
+    const [week] = await db.select().from(menuWeeks).where(eq(menuWeeks.id, weekId));
+    const dishRows = await db.select({ id: dishes.id, publicId: dishes.publicId }).from(dishes);
+    const pid = new Map(dishRows.map((d) => [d.id, d.publicId]));
+    const stored = await db.select().from(menuItems).where(eq(menuItems.menuWeekId, weekId)).orderBy(asc(menuItems.position));
+    const items = stored.map((i) => ({ id: i.publicId, dayOfWeek: i.dayOfWeek, slot: "meals", dishId: pid.get(i.dishId)!, isDefault: false }));
+    return { health, week: week!, items, pid };
+  }
+
+  /** A: before its cutoff with d0 chosen. B: past it with d0 filled. C: delivered. */
+  async function threeDeliveries(health: { dishIds: bigint[] }) {
+    const made = [];
+    for (let i = 0; i < 3; i++) made.push(await makeQuantityOrder({ split: [7], weekdays: ["sun"] }));
+    const [a, b, c] = await Promise.all(made.map(async (o) => (await listDeliveries(o.id))[0]!));
+    const [d0, d1] = health.dishIds;
+    await db.insert(deliveryDishPicks).values([
+      { deliveryId: a!.id, dishId: d0!, quantity: 2 },
+      { deliveryId: b!.id, dishId: d0!, autoQuantity: 2 },
+      { deliveryId: b!.id, dishId: d1!, autoQuantity: 5 },
+      { deliveryId: c!.id, dishId: d0!, quantity: 1 },
+    ]);
+    await db.update(deliveries).set({ cutoffAt: Date.now() - 1000 }).where(eq(deliveries.id, b!.id));
+    await db.update(deliveries).set({ optimoCompletionStatus: "success" }).where(eq(deliveries.id, c!.id));
+    return { orders: made, a: a!, b: b!, c: c! };
+  }
+
+  const picks = () => db.select().from(deliveryDishPicks).orderBy(asc(deliveryDishPicks.id));
+
+  it("previews open deliveries only", async () => {
+    const { health, week, items } = await setup();
+    await threeDeliveries(health);
+    const impact = await menuService.amendImpact({ menuWeekId: week.publicId, items: items.slice(1) });
+    expect(impact).toEqual({ resetPicks: 2, affectedOrders: 2, days: [], brokenIds: [], meals: 4, deliveryDates: [S], pastCutoff: 1 });
+  });
+
+  it("writes nothing while previewing, even for a delivery waiting to be filled", async () => {
+    const { health, week, items } = await setup();
+    await threeDeliveries(health);
+    const waiting = await makeQuantityOrder({ split: [7], weekdays: ["sun"] });
+    await db.update(deliveries).set({ cutoffAt: Date.now() - 1000 }).where(eq(deliveries.orderId, waiting.id));
+    const before = await picks();
+    await menuService.amendImpact({ menuWeekId: week.publicId, items: items.slice(1) });
+    expect(await picks()).toEqual(before);
+  });
+
+  it("clears the removed dish on publish and the reader refills the delivery", async () => {
+    const { health, week, items } = await setup();
+    const { a, b, c } = await threeDeliveries(health);
+    const saved = await menuService.saveWeek({ menuWeekId: week.publicId, expectedUpdatedAt: week.updatedAt, items: items.slice(1), amend: true });
+    expect(saved.resetPicks).toBe(2);
+    const d0 = health.dishIds[0]!;
+    expect((await picks()).filter((r) => r.dishId === d0).map((r) => r.deliveryId)).toEqual([c.id]);
+    expect((await picks()).some((r) => r.deliveryId === a.id)).toBe(false);
+    const read = (await readMealCounts([b.id])).get(b.id)!;
+    expect(read.state).toBe("saved");
+    expect(read.meals.reduce((n, m) => n + m.chosen + m.auto, 0)).toBe(7);
+    expect(read.meals.map((m) => m.dishId)).not.toContain(d0);
+  });
+
+  it("keeps one dish list on the start day", async () => {
+    const { health, week, items, pid } = await setup("draft");
+    const save = (next: typeof items) => menuService.saveWeek({ menuWeekId: week.publicId, expectedUpdatedAt: week.updatedAt, items: next });
+    await expect(save([{ ...items[0]!, dayOfWeek: "mon" }])).rejects.toThrow("This menu lists its dishes on Sunday");
+    await db.update(dishes).set({ category: null }).where(eq(dishes.id, health.dishIds[0]!));
+    await expect(save([items[0]!, { ...items[0]!, id: null as unknown as string, slot: "sabzi" }])).rejects.toThrow("A dish can be listed once in this menu");
+    const add = (dayOfWeek: "sun" | "mon", slot: string) => menuService.addItem({ menuWeekId: week.publicId, dayOfWeek, slot, dishId: pid.get(health.dishIds[0]!)!, position: 9 });
+    await expect(add("mon", "meals")).rejects.toThrow("This menu lists its dishes on Sunday");
+    await expect(add("sun", "sabzi")).rejects.toThrow("A dish can be listed once in this menu");
+  });
+
+  it("leaves a day week's preview as it was", async () => {
+    await db.delete(menuWeeks).where(eq(menuWeeks.weekStart, "2031-01-06"));
+    const [week] = await db.insert(menuWeeks).values({ weekStart: "2031-01-06", foodCategory: "tiffin", status: "released", orderCutoff: Date.now() }).returning();
+    try {
+      expect(await menuService.amendImpact({ menuWeekId: week!.publicId, items: [] })).toMatchObject({ meals: 0, deliveryDates: [], pastCutoff: 0 });
+    } finally {
+      await db.delete(menuWeeks).where(eq(menuWeeks.id, week!.id));
+    }
   });
 });

@@ -254,20 +254,47 @@ export async function applyDraftPicks(tx: Tx, order: Order): Promise<void> {
   await tx.update(orders).set({ draftDishPicks: null }).where(eq(orders.id, order.id));
 }
 
-/** After a released week drops dishes: their choices go from deliveries that can still change. */
-export async function clearRemovedDishes(tx: Tx, menuWeekId: bigint, dishIds: bigint[]): Promise<void> {
-  if (!dishIds.length) return;
+/** Meal deliveries of a menu week that can still change: scheduled, not delivered, today or later. Null when the week is gone. Wrapped, since awaiting a bare query would run it. */
+async function openWeekDeliveries(tx: Reader, menuWeekId: bigint) {
   const [week] = await tx.select({ weekStart: menuWeeks.weekStart, foodCategory: menuWeeks.foodCategory }).from(menuWeeks).where(eq(menuWeeks.id, menuWeekId)).limit(1);
-  if (!week) return;
+  if (!week) return null;
   const { timezone } = await getAppSettings();
   const today = appTodayIso(timezone);
-  const open = tx.select({ id: deliveries.id }).from(deliveries)
+  return { ids: tx.select({ id: deliveries.id }).from(deliveries)
     .innerJoin(orders, eq(orders.id, deliveries.orderId))
     .innerJoin(plans, eq(plans.id, orders.planId))
     .where(and(
       eq(orders.ordering, "quantity"), eq(plans.foodCategory, week.foodCategory),
       eq(deliveries.status, "scheduled"), or(isNull(deliveries.optimoCompletionStatus), ne(deliveries.optimoCompletionStatus, "success")),
       gte(deliveries.deliveryDate, week.weekStart > today ? week.weekStart : today), lte(deliveries.deliveryDate, addDaysIso(week.weekStart, 6)),
-    ));
-  await tx.delete(deliveryDishPicks).where(and(inArray(deliveryDishPicks.dishId, dishIds), inArray(deliveryDishPicks.deliveryId, open)));
+    )) };
+}
+
+/** After a released week drops dishes: their choices go from deliveries that can still change. */
+export async function clearRemovedDishes(tx: Tx, menuWeekId: bigint, dishIds: bigint[]): Promise<void> {
+  if (!dishIds.length) return;
+  const open = await openWeekDeliveries(tx, menuWeekId);
+  if (open) await tx.delete(deliveryDishPicks).where(and(inArray(deliveryDishPicks.dishId, dishIds), inArray(deliveryDishPicks.deliveryId, open.ids)));
+}
+
+export type RemovedDishImpact = { rows: number; meals: number; affectedOrders: number; deliveryDates: string[]; pastCutoff: number };
+
+/** What `clearRemovedDishes` would take away, for the amend preview. Reads only: it never fills a delivery. */
+export async function removedDishImpact(menuWeekId: bigint, dishIds: bigint[], tx: Reader = db): Promise<RemovedDishImpact> {
+  const open = dishIds.length ? await openWeekDeliveries(tx, menuWeekId) : null;
+  const found = open
+    ? (await tx.select({ delivery: deliveries, pick: deliveryDishPicks }).from(deliveryDishPicks)
+        .innerJoin(deliveries, eq(deliveries.id, deliveryDishPicks.deliveryId))
+        .where(and(inArray(deliveryDishPicks.dishId, dishIds), inArray(deliveryDishPicks.deliveryId, open.ids))))
+        // A row kept at 0 takes no meal away.
+        .filter((r) => saved(r.pick) > 0)
+    : [];
+  const now = Date.now();
+  return {
+    rows: found.length,
+    meals: sum(found.map((r) => saved(r.pick))),
+    affectedOrders: new Set(found.map((r) => r.delivery.orderId)).size,
+    deliveryDates: [...new Set(found.map((r) => r.delivery.deliveryDate))].sort(),
+    pastCutoff: new Set(found.filter((r) => isCutoffPassed(r.delivery.cutoffAt, now)).map((r) => r.delivery.id)).size,
+  };
 }
