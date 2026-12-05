@@ -1,4 +1,5 @@
 import { appTodayIso } from "@/lib/dates/today";
+import { weeklyUnitsOf } from "@/lib/orders/ordering";
 import { RUNNING, inOrderStatuses } from "@/lib/orders/status";
 import { eq } from "drizzle-orm";
 import { can } from "@/lib/auth/guards";
@@ -62,6 +63,9 @@ export async function loadSubscription(
           planType,
           foodCategory: planRow?.foodCategory ?? "tiffin",
           planKey: order.planKey,
+          ordering: order.ordering,
+          unitsPerDelivery: order.unitsPerDelivery,
+          weeklyUnits: weeklyUnitsOf(order.unitsPerDelivery),
           status: order.status,
           displayStatus,
           fullName: order.fullName,

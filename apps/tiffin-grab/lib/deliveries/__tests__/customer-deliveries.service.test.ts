@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { eq, inArray } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import { nextWeekday, NotFoundError } from "@foundry/commons";
+import { addDaysIso } from "@foundry/commons/util/dates";
 
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 
@@ -18,7 +19,10 @@ const {
   myPausePanel,
   mySubscriptionWindows,
   myAgendaDots,
+  orderTiffinCounts,
 } = await import("../customer-deliveries.service");
+const { rescheduleDelivery } = await import("../deliveries.service");
+const { makeQuantityOrder, releaseHealthWeek, resetQuantity, seedHealth, startSunday } = await import("../../menu/__tests__/quantity-fixtures");
 
 // Wide enough to bracket any real nextWeekday()-derived delivery date, regardless of "today".
 const FROM = "2000-01-01";
@@ -367,5 +371,59 @@ describe("myCalendar (integration)", () => {
     const { userId: otherUserId } = await seedOrder("+16475550404");
 
     await expect(myCalendar(otherUserId, order.publicId, { from: THIS_MONDAY, until: TUE_NEXT })).rejects.toBeInstanceOf(NotFoundError);
+  });
+});
+
+describe("meal plans in the customer calendar", () => {
+  beforeEach(resetQuantity);
+  afterAll(resetQuantity);
+
+  const S = startSunday();
+  const range = { from: S, until: addDaysIso(S, 20) };
+  const sundayOnly = () => makeQuantityOrder({ split: [7], weekdays: ["sun"] });
+
+  it("shows the calculated split instead of a day menu", async () => {
+    const health = await seedHealth();
+    await releaseHealthWeek(S, health.dishIds);
+    const order = await sundayOnly();
+    const [day] = await myCalendar(order.userId!, order.publicId, range);
+    expect(day!.meals?.state).toBe("calculated");
+    expect(day!.meals?.dishes.map((d) => [d.name, d.chosen, d.auto])).toEqual([0, 1, 2, 3, 4].map((i) => [`Fx Meal ${i}`, 0, i < 2 ? 2 : 1]));
+    expect(day).toMatchObject({ meal: null, options: [], eatingDays: [], carriedMeals: {} });
+  });
+
+  it("keeps the day when the week has no released menu", async () => {
+    const order = await sundayOnly();
+    const [day] = await myCalendar(order.userId!, order.publicId, range);
+    expect(day!.date).toBe(S);
+    expect(day!.meals).toEqual({ state: "no-menu", units: 7, dishes: [] });
+  });
+
+  it("keeps Sunday as a delivery weekday and reports the weekly limits", async () => {
+    const order = await sundayOnly();
+    const counts = await orderTiffinCounts(order.publicId);
+    expect(counts.deliveryWeekdays).toEqual(["sun"]);
+    expect(counts.quantity).toEqual({ weeklyUnits: 7, maxWeeks: 2 });
+    const dayOrder = await makeOrder("+16475550181", "Day Buyer");
+    expect((await orderTiffinCounts(dayOrder.publicId)).quantity).toBeNull();
+  });
+
+  it("describes the split on the subscription", async () => {
+    const order = await makeQuantityOrder({ split: [3, 4], weekdays: ["wed", "sun"] });
+    await db.update(orders).set({ status: "active" }).where(eq(orders.id, order.id));
+    const [sub] = await myActiveSubscriptions(order.userId!);
+    expect(sub).toMatchObject({ ordering: "quantity", unitsPerDelivery: [3, 4], weeklyUnits: 7, sundayWeek: true });
+    const dayOrder = await makeOrder("+16475550182", "Day Buyer");
+    const [plain] = await myActiveSubscriptions(dayOrder.userId!);
+    expect(plain).toMatchObject({ ordering: "days", unitsPerDelivery: null, weeklyUnits: 0, sundayWeek: false });
+  });
+
+  it("counts the whole delivery that moved in", async () => {
+    const order = await makeQuantityOrder({ split: [3, 4], weekdays: ["wed", "sun"] });
+    const rows = await db.select().from(deliveries).where(eq(deliveries.orderId, order.id)).orderBy(asc(deliveries.deliveryDate));
+    const wednesday = rows.find((r) => r.deliveryDate === addDaysIso(S, 3))!;
+    await rescheduleDelivery(wednesday.publicId, S, null);
+    const calendar = await myCalendar(order.userId!, order.publicId, range);
+    expect(calendar.find((d) => d.date === S)!.movesIn?.[0]).toMatchObject({ units: 3 });
   });
 });

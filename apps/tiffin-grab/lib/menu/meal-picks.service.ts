@@ -117,7 +117,10 @@ async function fillSafe(deliveryId: bigint): Promise<void> {
   }
 }
 
-/** Dish counts as every screen shows them: saved after the cutoff, calculated before it. */
+/**
+ * Dish counts as every screen shows them: saved after the cutoff, calculated before it.
+ * Never call inside a transaction that holds this order's lock: a fill opens its own transaction and takes lockOrder, and would wait for the lock until it times out.
+ */
 export async function readMealCounts(deliveryIds: bigint[]): Promise<Map<bigint, DeliveryMeals>> {
   const out = new Map<bigint, DeliveryMeals>();
   if (!deliveryIds.length) return out;
