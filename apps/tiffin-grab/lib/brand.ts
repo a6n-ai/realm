@@ -1,3 +1,7 @@
+// Relative: vitest.config.ts loads this file through lib/runtime/env, before the @/ alias exists.
+import { TEMPLATES } from "./catalog/templates";
+import type { PlanType } from "@/db/schema/enums";
+
 export const BRAND_NAME = "TiffinGrab";
 export const HEALTH_BRAND_NAME = "HealthGrab";
 export const BRAND_HOST = "tiffingrab.ca";
@@ -27,7 +31,7 @@ export function parseSite(input: { site?: string | string[] | undefined } | URLS
 
 /** A plan's template ("healthy" or "tiffin") picks the site; a staff-made category follows its template. */
 export function siteForPlanType(planType: string | null | undefined): Brand {
-  return planType === "healthy" ? "healthgrab" : "tiffingrab";
+  return TEMPLATES[planType as PlanType]?.site ?? "tiffingrab";
 }
 
 /** Per-brand name and host for mail and receipts; BRAND_NAME/BRAND_HOST above are the TiffinGrab default. */

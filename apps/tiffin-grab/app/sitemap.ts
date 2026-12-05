@@ -7,12 +7,13 @@ import { PUBLIC_PAGES } from "@/lib/routing/public-pages";
 import { loadCatalogSnapshot } from "@/lib/catalog/load";
 import { listedSizes } from "@/lib/google/merchant/products";
 import { getTrialSettings } from "@/lib/trial/trial-settings.service";
+import { TEMPLATES } from "@/lib/catalog/templates";
 
 // Per request: /reviews is listed only while Google Reviews is connected, and each host lists its own pages.
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  if (planTypeForHost((await headers()).get("host")) === "healthy") {
+  if (TEMPLATES[planTypeForHost((await headers()).get("host"))].hostPrefix !== null) {
     const origin = healthOrigin();
     const faqs = await healthFaqsExist();
     return PUBLIC_PAGES.filter((p) => HEALTH_PAGES.has(p.path) && (p.path !== "/faq" || faqs)).map((p) => ({ url: `${origin}${p.path}`, changeFrequency: p.changeFrequency, priority: p.priority }));

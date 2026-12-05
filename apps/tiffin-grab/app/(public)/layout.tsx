@@ -6,6 +6,7 @@ import { MotionProvider } from "@/components/motion/motion-provider";
 import { TimezoneProvider } from "@foundry/design-system/timezone-provider";
 import { getAppSettings } from "@/lib/settings";
 import { resolveMode } from "@/lib/mode/resolve";
+import { siteForPlanType } from "@/lib/brand";
 
 // Subscribe and checkout animate with motion; the landing and marketing pages don't, so
 // the provider lives here and in the app areas rather than in the root layout.
@@ -15,7 +16,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
   const h = await headers();
   const mode = resolveMode(h.get("host"), await cookies(), null, h.get("x-route") ?? "/");
   return (
-    <div data-mode={mode} data-site={mode === "healthy" ? "healthgrab" : "tiffingrab"} className="contents">
+    <div data-mode={mode} data-site={siteForPlanType(mode)} className="contents">
       <AppCurrencyProvider currency={currency}>
         <TimezoneProvider tz={timezone}>
           <MotionProvider>

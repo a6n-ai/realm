@@ -1,7 +1,8 @@
 import { appUrlOr, DEFAULT_ORIGIN } from "@/lib/runtime/env";
 import publicPages from "./public-pages.json";
 import healthPages from "./health-pages.json";
-import type { PlanType } from "@/db/schema/enums";
+import { PLAN_TYPES, type PlanType } from "@/db/schema/enums";
+import { TEMPLATES } from "@/lib/catalog/templates";
 // Paths the public apex (tiffingrab.ca) answers itself. Paths in APP_ROOTS 308 to app.; every other path is a 404 on the apex.
 // Shared by the proxy (which redirects) and the cross-host splash (which must know a tap
 // will leave the host before the redirect happens). Client-safe: no server imports.
@@ -46,7 +47,8 @@ export function healthOrigin(): string {
 
 /** The template a public host serves: health.* is Health, every other host is Indian. */
 export function planTypeForHost(host: string | null | undefined): PlanType {
-  return host?.toLowerCase().startsWith("health.") ? "healthy" : "tiffin";
+  const name = host?.toLowerCase();
+  return PLAN_TYPES.find((t) => TEMPLATES[t].hostPrefix && name?.startsWith(`${TEMPLATES[t].hostPrefix}.`)) ?? "tiffin";
 }
 
 /** The four pages health.<apex> answers itself, rewritten to the /site/<org>/health tree. */

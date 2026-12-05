@@ -9,6 +9,9 @@ export const MON_FRI: readonly DayOfWeek[] = ["mon", "tue", "wed", "thu", "fri"]
 export const PLAN_TYPES = ["tiffin", "healthy"] as const;
 export type PlanType = (typeof PLAN_TYPES)[number];
 
+export const ORDERINGS = ["days", "quantity"] as const;
+export type Ordering = (typeof ORDERINGS)[number];
+
 export const MEAL_TIERS = ["budget", "medium", "premium"] as const;
 export type MealTier = (typeof MEAL_TIERS)[number];
 

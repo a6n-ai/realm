@@ -9,6 +9,7 @@ import type { PlanType } from "@/db/schema/enums";
 import { WeekStartPicker } from "./week-start-picker";
 import { upsertWeek } from "./actions";
 import { sanitizeClientError } from "@foundry/commons/util/client-error";
+import { TEMPLATES } from "@/lib/catalog/templates";
 
 /**
  * Starting a week is a rare decision, so it is a button that opens the Monday picker instead of a
@@ -45,7 +46,7 @@ export function NewWeekButton({ foodCategory, template, takenWeekStarts }: { foo
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle>Start a week</DialogTitle>
-            <DialogDescription>{template === "healthy" ? "Health-style weeks start on Sunday." : "Weeks start on Monday."} Weeks that already have a menu can&apos;t be picked.</DialogDescription>
+            <DialogDescription>{TEMPLATES[template].weekStartDay === "sun" ? "Health-style weeks start on Sunday." : "Weeks start on Monday."} Weeks that already have a menu can&apos;t be picked.</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-2">
             <WeekStartPicker template={template} value={weekStart} onChange={setWeekStart} disabledDates={takenWeekStarts} />

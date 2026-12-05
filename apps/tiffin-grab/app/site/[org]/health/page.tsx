@@ -14,6 +14,7 @@ import { effectivePrice } from "@/lib/pricing";
 import { getMoneyFormatter } from "@/lib/settings";
 import { siteOrgId } from "@/lib/tenant/site-org";
 import "@/components/landing/styles/home.css";
+import { TEMPLATES } from "@/lib/catalog/templates";
 
 export const metadata: Metadata = pageMeta(`Healthy Meal Plans Delivered | ${HEALTH_BRAND_NAME}`, "Chef-made meals with the macros counted, delivered once or twice a week and sealed to keep 15 days in the fridge.", "/");
 export const revalidate = 3600;
@@ -26,7 +27,7 @@ export default async function HealthHomePage({ params }: { params: Promise<{ org
   const [dishes, catalog, money, faqGroups] = await Promise.all([loadHealthDishes(orgId), loadCatalogSnapshot(orgId), getMoneyFormatter(), loadFaqGroups(orgId, "healthgrab")]);
   const faqs = faqGroups.flatMap((g) => g.items);
   const rates = listableMealSizes(catalog.mealSizes)
-    .filter((m) => !m.trial && catalog.plans.some((p) => p.key === m.planKey && p.planType === "healthy"))
+    .filter((m) => !m.trial && catalog.plans.some((p) => p.key === m.planKey && TEMPLATES[p.planType].site === "healthgrab"))
     .map((m) => effectivePrice(m.basePrice, m));
   const perMeal = rates.length > 0 ? Math.min(...rates) : null;
   const boxed = dishes.find((d) => d.name === EXPLODED_DISH);

@@ -8,6 +8,7 @@ import { pageMeta } from "@/lib/landing/meta";
 import { effectivePrice } from "@/lib/pricing";
 import { getMoneyFormatter } from "@/lib/settings";
 import { siteOrgId } from "@/lib/tenant/site-org";
+import { TEMPLATES } from "@/lib/catalog/templates";
 
 export const metadata: Metadata = pageMeta(`Plans and Pricing | ${HEALTH_BRAND_NAME}`, "HealthGrab plans: every meal size and its rate per meal.", "/pricing");
 export const revalidate = 300;
@@ -21,7 +22,7 @@ export default async function HealthPricingPage({ params }: { params: Promise<{ 
   const sizes = listableMealSizes(catalog.mealSizes);
   // The snapshot holds active plans of active categories; the Health site shows those on the Health template.
   const plans = catalog.plans
-    .filter((p) => p.planType === "healthy")
+    .filter((p) => TEMPLATES[p.planType].site === "healthgrab")
     .map((p) => ({ ...p, sizes: sizes.filter((m) => m.planKey === p.key && !m.trial).sort((a, b) => effectivePrice(a.basePrice, a) - effectivePrice(b.basePrice, b)) }))
     .filter((p) => p.sizes.length > 0);
 

@@ -8,6 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@foundry/ui/popover";
 import type { PlanType } from "@/db/schema/enums";
 import { formatDateOnly } from "@/lib/format/datetime";
 import { isoToLocalDate } from "@foundry/commons/util/dates";
+import { TEMPLATES } from "@/lib/catalog/templates";
 
 function label(value: string, dayName: string): string {
   if (!value) return `Pick a ${dayName}`;
@@ -21,7 +22,8 @@ export function WeekStartPicker({
 }: { template: PlanType; value: string; onChange: (iso: string) => void; disabledDates?: string[] }) {
   const [open, setOpen] = useState(false);
   const taken = new Set(disabledDates);
-  const startDay = template === "healthy" ? 0 : 1;
+  const sunday = TEMPLATES[template].weekStartDay === "sun";
+  const startDay = sunday ? 0 : 1;
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
@@ -33,7 +35,7 @@ export function WeekStartPicker({
         }
       >
           <CalendarIcon className="size-4 text-muted-foreground" />
-          {label(value, template === "healthy" ? "Sunday" : "Monday")}
+          {label(value, sunday ? "Sunday" : "Monday")}
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0" align="start">
         <Calendar

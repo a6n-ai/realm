@@ -6,6 +6,7 @@ import { deliveryCharge, type MerchantProduct } from "@/lib/google/merchant/prod
 import { shortMoney } from "@/lib/landing/live-figures";
 import { effectivePrice } from "@/lib/pricing";
 import { sizePath } from "@/lib/routing/apex";
+import { TEMPLATES } from "@/lib/catalog/templates";
 
 type Rating = { rating: number; total: number; url?: string } | null;
 type Opts = { currency: string; rating?: Rating };
@@ -87,7 +88,7 @@ function offer(origin: string, currency: string, price: number, delivery: number
 
 /** One Offer per orderable meal size, at its live per-tiffin rate. */
 export function pricingJsonLd(catalog: CatalogSnapshot, origin: string, currency: string) {
-  const tiffin = new Set(catalog.plans.filter((p) => p.planType === "tiffin").map((p) => p.key));
+  const tiffin = new Set(catalog.plans.filter((p) => TEMPLATES[p.planType].listedOnMainSite).map((p) => p.key));
   const offers = orderableSizes(catalog).map((m) => ({
     ...offer(origin, currency, priceOf(m), deliveryCharge(catalog, priceOf(m)), tiffin.has(m.planKey) ? sizePath(m.key) : "/pricing"),
     name: m.name,

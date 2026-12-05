@@ -1,9 +1,10 @@
 import { addDaysIso, mondayIndex } from "@foundry/commons/util/dates";
 import { WEEK_DAYS, type DayOfWeek, type PlanType } from "@/db/schema/enums";
+import { TEMPLATES } from "@/lib/catalog/templates";
 
 /** Menu week start containing `dateIso`: Monday for `tiffin`, Sunday for `healthy`. */
 export function weekStartFor(dateIso: string, planType: PlanType = "tiffin"): string {
-  const back = planType === "healthy" ? (mondayIndex(dateIso) + 1) % 7 : mondayIndex(dateIso);
+  const back = TEMPLATES[planType].weekStartDay === "sun" ? (mondayIndex(dateIso) + 1) % 7 : mondayIndex(dateIso);
   return addDaysIso(dateIso, -back);
 }
 

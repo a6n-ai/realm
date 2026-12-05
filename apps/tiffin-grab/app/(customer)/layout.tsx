@@ -21,6 +21,7 @@ import { notifyChannel } from "@/lib/realtime/notify";
 import { cookies, headers } from "next/headers";
 import { customerModes } from "@/lib/mode/customer-modes";
 import { resolveMode } from "@/lib/mode/resolve";
+import { siteForPlanType } from "@/lib/brand";
 
 // Every page under here is auth-gated (getSession() reads headers()), so none can
 // ever actually be static — this stops Next from wastefully rendering all of them
@@ -46,7 +47,7 @@ export default async function CustomerLayout({ children }: { children: ReactNode
   const mode = resolveMode((await headers()).get("host"), await cookies(), modes, "/me");
 
   return (
-    <div className="crm-app customer-app" data-mode={mode} data-site={mode === "healthy" ? "healthgrab" : "tiffingrab"}>
+    <div className="crm-app customer-app" data-mode={mode} data-site={siteForPlanType(mode)}>
       <AppCurrencyProvider currency={currency}>
       <TimezoneProvider tz={timezone}>
         <MotionProvider>
