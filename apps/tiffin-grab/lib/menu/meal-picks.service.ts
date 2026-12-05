@@ -183,7 +183,8 @@ export async function saveMeals(deliveryPublicId: string, picks: MealPickInput[]
     const wanted = new Map<bigint, number>();
     for (const p of picks) {
       const dishId = idOf.get(p.dishPublicId);
-      if (dishId === undefined || !listed.includes(dishId)) throw new ValidationError("That dish isn't on this delivery's menu");
+      // A dish that left the menu can still be sent at 0, so its saved meals can be cleared.
+      if (dishId === undefined || (!listed.includes(dishId) && p.quantity > 0)) throw new ValidationError("That dish isn't on this delivery's menu");
       wanted.set(dishId, p.quantity);
     }
     const total = sum([...wanted.values()]);
