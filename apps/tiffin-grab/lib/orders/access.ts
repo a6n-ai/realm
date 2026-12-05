@@ -12,7 +12,7 @@ import { currentUserId } from "@/lib/services/session-service";
 import { isPaymentReviewStatus } from "./display-status";
 
 // Staff (admin or member) with order:read may manage ANY customer order/delivery; a plain customer only their own.
-async function callerIsStaff(): Promise<boolean> {
+export async function callerIsStaff(): Promise<boolean> {
   const session = await getSession();
   return session != null && isStaffRole(session.user.role) && (await can({ order: ["read"] }));
 }

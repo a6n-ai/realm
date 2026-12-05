@@ -6,7 +6,10 @@ import { revalidatePath } from "next/cache";
 import type { AddressInput } from "@foundry/address";
 import { NotFoundError, ValidationError } from "@foundry/commons";
 import { currentUserId } from "@/lib/services/session-service";
-import { assertCanManageDelivery, assertCanManageOrder, assertOrderUnlocked } from "@/lib/orders/access";
+import { assertCanManageDelivery, assertCanManageOrder, assertOrderUnlocked, callerIsStaff } from "@/lib/orders/access";
+import { requirePermission } from "@/lib/auth/guards";
+import { isCutoffPassed } from "@/lib/dates/cutoff";
+import { saveMeals, type MealPickInput } from "@/lib/menu/meal-picks.service";
 import { setDeliveryAddress, rescheduleDelivery } from "@/lib/deliveries/deliveries.service";
 import { listPauseDays, pauseDays, releasePausedDaysDetailed, type PauseDay, type ReclosedDay } from "@/lib/deliveries/pause-days.service";
 import { autoMovePausedOn, setAutoMovePaused } from "@/lib/deliveries/pause-auto-move";
@@ -155,6 +158,22 @@ export async function applyMyDeliverySwap(deliveryPublicId: string, fromCategory
     await assertCanManageDelivery(deliveryPublicId);
     await assertDeliveryUnlocked(deliveryPublicId);
     await applyDeliverySwap(deliveryPublicId, fromCategory, toCategory, fromPicks, await currentUserId(), forDate, fromRow);
+    await revalidateForDelivery(deliveryPublicId);
+  });
+}
+
+// Staff before the cutoff act like the customer's own editor; changing counts after it is an order edit.
+export async function saveDeliveryMeals(deliveryPublicId: string, picks: MealPickInput[]): Promise<ActionResult> {
+  return runAction(async () => {
+    await assertCanManageDelivery(deliveryPublicId);
+    let staffAfterCutoff = false;
+    if (await callerIsStaff()) {
+      const [row] = await db.select({ cutoffAt: deliveries.cutoffAt }).from(deliveries).where(eq(deliveries.publicId, deliveryPublicId)).limit(1);
+      staffAfterCutoff = !!row && isCutoffPassed(row.cutoffAt, Date.now());
+      await requirePermission(staffAfterCutoff ? { order: ["write"] } : { subscription: ["write"] });
+    }
+    await assertDeliveryUnlocked(deliveryPublicId);
+    await saveMeals(deliveryPublicId, picks, { id: await currentUserId(), staffAfterCutoff });
     await revalidateForDelivery(deliveryPublicId);
   });
 }
