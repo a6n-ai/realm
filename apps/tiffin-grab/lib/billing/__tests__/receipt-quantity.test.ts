@@ -1,3 +1,4 @@
+// @vitest-db (reaches Postgres only through dynamic imports, which the config scan misses)
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
