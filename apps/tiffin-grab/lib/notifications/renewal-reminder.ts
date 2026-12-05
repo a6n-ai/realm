@@ -4,14 +4,16 @@ import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { dedupeKeyStartsWith } from "@/lib/notifications/dedupe-prefix";
 import { NotFoundError, ValidationError, zonedDateIso } from "@foundry/commons";
 import { db } from "@/db/client";
-import { mealSizes, notificationOutbox, orders, users } from "@/db/schema";
+import { mealSizes, notificationOutbox, orders, plans, users } from "@/db/schema";
+import type { PlanType } from "@/db/schema/enums";
+import { TEMPLATES } from "@/lib/catalog/templates";
 import { formatDateOnly } from "@/lib/format/datetime";
 import { getAppSettings } from "@/lib/settings";
 import { lastTiffinSql, laterOrderSql } from "@/lib/orders/queries";
 import { enqueueNotification } from "./enqueue";
 import { createLogger } from "@foundry/commons/logger";
 import { logReminderSent, openRenewal, reconcileOrders } from "@/lib/inquiries/inquiry-links.service";
-import { orderTemplateVars } from "./events";
+import { orderBrand, orderTemplateVars } from "./events";
 import { addDaysIso, daysBetween } from "@foundry/commons/util/dates";
 
 const log = createLogger("renewal-reminder");
@@ -28,18 +30,20 @@ export type RenewalCandidate = {
   customerName: string | null;
   mealSize: string | null;
   lastTiffin: string;
+  planType: PlanType;
 };
 
 /** What the template and the outbox row need for one plan; `daysLeft` is 1 or 5. */
 export function renewalReminderMessage(c: RenewalCandidate, daysLeft: number) {
   const when = daysLeft === 1 ? "tomorrow" : `on ${formatDateOnly(c.lastTiffin, { mode: "weekdayLong" })}, ${formatDateOnly(c.lastTiffin, { mode: "short" })}`;
+  const { unit } = TEMPLATES[c.planType];
   return {
     title: `Your plan ends ${when}`,
-    body: "Renew in one tap to keep your tiffins coming.",
+    body: `Renew in one tap to keep your ${unit}s coming.`,
     // The plan's end moves when a holiday or pause adds days, so a moved end earns a fresh reminder.
     dedupeKey: `renewal:${c.orderPublicId}:${c.lastTiffin}:${daysLeft}`,
     order: orderTemplateVars(c.code, c.customerName, {
-      mealSize: c.mealSize ?? "tiffin",
+      mealSize: c.mealSize ?? unit,
       lastTiffin: formatDateOnly(c.lastTiffin, { mode: "weekday" }),
       lastTiffinWhen: when,
     }),
@@ -60,9 +64,11 @@ async function candidates(lastTiffin: string): Promise<RenewalCandidate[]> {
       userId: orders.userId,
       customerName: users.name,
       mealSize: mealSizes.name,
+      planType: plans.planType,
     })
     .from(orders)
     .innerJoin(users, eq(users.id, orders.userId))
+    .innerJoin(plans, eq(plans.id, orders.planId))
     .leftJoin(mealSizes, eq(mealSizes.id, orders.mealSizeId))
     .where(and(
       orderStatusIn(RUNNING),
@@ -113,8 +119,8 @@ export async function sendRenewalReminders(now = Date.now()) {
     log.warn({ err }, "inquiry reconcile failed");
   }
   for (const daysLeft of RENEWAL_REMINDER_DAYS) {
-    const plans = await candidates(addDaysIso(today, daysLeft));
-    for (const c of plans) {
+    const due = await candidates(addDaysIso(today, daysLeft));
+    for (const c of due) {
       const m = renewalReminderMessage(c, daysLeft);
       await db.transaction((tx) =>
         enqueueNotification(tx, {
@@ -123,13 +129,13 @@ export async function sendRenewalReminders(now = Date.now()) {
           title: m.title,
           body: m.body,
           href: "/me/renew",
-          data: { order: m.order },
+          data: { order: m.order, ...orderBrand(c.planType) },
           dedupeKey: m.dedupeKey,
         }),
       );
       await logReminderSent(c.orderId, m.dedupeKey).catch((err) => log.warn({ err, orderId: String(c.orderId) }, "reminder activity failed"));
     }
-    summary[`days${daysLeft}`] = plans.length;
+    summary[`days${daysLeft}`] = due.length;
   }
   return summary;
 }
@@ -150,11 +156,13 @@ export async function sendRenewalReminderNow(orderPublicId: string, now = Date.n
       status: orders.status,
       customerName: users.name,
       mealSize: mealSizes.name,
+      planType: plans.planType,
       lastTiffin: sql<string | null>`${lastTiffinSql}`,
       later: laterOrderSql,
     })
     .from(orders)
     .innerJoin(users, eq(users.id, orders.userId))
+    .innerJoin(plans, eq(plans.id, orders.planId))
     .leftJoin(mealSizes, eq(mealSizes.id, orders.mealSizeId))
     .where(eq(orders.publicId, orderPublicId))
     .limit(1);
@@ -175,7 +183,7 @@ export async function sendRenewalReminderNow(orderPublicId: string, now = Date.n
       title: m.title,
       body: m.body,
       href: "/me/renew",
-      data: { order: m.order },
+      data: { order: m.order, ...orderBrand(c.planType) },
       dedupeKey,
     }),
   );

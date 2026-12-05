@@ -13,7 +13,8 @@ import { campaign } from "@/db/schema/notifications";
 import { notificationTables, usersRef } from "./tables";
 import { signalOutbox } from "./outbox-signal";
 import { render } from "react-email";
-import { MENU_REMINDER } from "@/emails/transactional";
+import { MENU_REMINDER, MENU_REMINDER_MEALS } from "@/emails/transactional";
+import { TEMPLATES } from "@/lib/catalog/templates";
 import { siteForPlanType } from "@/lib/brand";
 import { DEFAULT_ORIGIN, campaignBaseUrl, emailViaRelay } from "@/lib/runtime/env";
 import { enqueueViaRelay } from "@/lib/relay/enqueue";
@@ -30,14 +31,15 @@ export const menuReminderCampaignKey = (foodCategory: string) => (foodCategory =
 // the campaign page. It names no dishes, so the same email works every week.
 export async function ensureMenuReminder(foodCategory = "tiffin") {
   const name = (await foodCategoryRef()).find((c) => c.key === foodCategory)?.name ?? foodCategory;
-  const brand = siteForPlanType(await templateFor(foodCategory));
+  const template = await templateFor(foodCategory);
+  const brand = siteForPlanType(template);
   const seeded = await ensureSystemCampaign(
     { db, tables: notificationTables },
     {
       key: menuReminderCampaignKey(foodCategory),
       name: foodCategory === "tiffin" ? "Weekly menu reminder" : `Weekly ${name} menu reminder`,
       channels: ["email"],
-      content: [{ channel: "email", locale: "en", ...(await renderMenuReminder()) }],
+      content: [{ channel: "email", locale: "en", ...(await renderMenuReminder(TEMPLATES[template].ordering === "quantity")) }],
     },
   );
   // Seeded campaigns are already "sent", so setCampaignBrand refuses them. Only an unset brand is filled, so an admin's choice stands.
@@ -47,11 +49,12 @@ export async function ensureMenuReminder(foodCategory = "tiffin") {
   return seeded;
 }
 
-export async function renderMenuReminder() {
+export async function renderMenuReminder(meals = false) {
+  const copy = meals ? MENU_REMINDER_MEALS : MENU_REMINDER;
   return {
-    subject: MENU_REMINDER.subject,
-    html: await render(MENU_REMINDER.element),
-    text: await render(MENU_REMINDER.element, { plainText: true }),
+    subject: copy.subject,
+    html: await render(copy.element),
+    text: await render(copy.element, { plainText: true }),
   };
 }
 
@@ -74,7 +77,8 @@ export async function runMenuReminder(foodCategory: string, weekStart: string, r
   const base = campaignBaseUrl() ?? "";
   const url = new URL("/me/deliveries", base || DEFAULT_ORIGIN).toString();
   const vars = { weekLabel: formatDateOnly(weekStart, { mode: "long" }), url };
-  const brand = siteForPlanType(await templateFor(foodCategory));
+  const template = await templateFor(foodCategory);
+  const brand = siteForPlanType(template);
   if (emailViaRelay()) {
     // Relay path: the code copy renders in forward.ts. The key is the engine's own (cmp:<campaign>:<runKey>:<user>, +":email"
     // from planOutboxRows), so a recipient the engine already reminded this run is skipped and Relay dedupes the rest.
@@ -90,7 +94,8 @@ export async function runMenuReminder(foodCategory: string, weekStart: string, r
         recipientId: r.userId,
         title: "",
         body: "",
-        data: { ...vars, brand },
+        // The event stays one key; `meals` tells the renderer which copy.
+        data: { ...vars, brand, ...(TEMPLATES[template].ordering === "quantity" && { meals: true }) },
         dedupeKey: `${prefix}${r.userId}`,
       }));
     await db.transaction((tx) => enqueueViaRelay(tx, inputs));

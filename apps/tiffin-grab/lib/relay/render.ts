@@ -2,7 +2,7 @@ import { Children, cloneElement, isValidElement, type ReactElement, type ReactNo
 import { render } from "react-email";
 import { appendUnsubscribeFooter, renderEmailForEvent } from "@relay/engine";
 import { interpolate } from "@relay/email/interpolate";
-import { Lead, MENU_REMINDER, TEMPLATES } from "@/emails/transactional";
+import { Lead, MENU_REMINDER, MENU_REMINDER_MEALS, TEMPLATES } from "@/emails/transactional";
 import { db } from "@/db/client";
 import { notificationTables } from "@/db/schema";
 import { campaignConfig } from "@/lib/notifications/campaign-config";
@@ -39,7 +39,7 @@ export async function renderRelayEmail(
   override: RelayTemplateOverride | null,
 ): Promise<RenderedEmail | "disabled" | "missing"> {
   if (override?.enabled === false) return "disabled";
-  const code = CODE_DEFAULTS.get(row.event);
+  const code: Code | undefined = row.event === "menu_reminder" && row.vars.meals === true ? MENU_REMINDER_MEALS : CODE_DEFAULTS.get(row.event);
   let out: RenderedEmail;
   if (code) {
     // override.intro replaces the Lead paragraph's text; React escapes it in the html. Templates with no Lead ignore it.

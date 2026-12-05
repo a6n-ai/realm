@@ -4,9 +4,10 @@ import { eq, inArray } from "drizzle-orm";
 import { runSystemCampaign, suppress } from "@relay/engine";
 import { db } from "@/db/client";
 import { messageSuppression, notificationOutbox, relayOutbox, users } from "@/db/schema";
-import { campaign } from "@/db/schema/notifications";
+import { campaign, campaignContent } from "@/db/schema/notifications";
 import { notificationTables, usersRef } from "@/lib/notifications/tables";
-import { ensureMenuReminder, MENU_REMINDER_KEY, runMenuReminder } from "@/lib/notifications/menu-reminder";
+import { ensureMenuReminder, MENU_REMINDER_KEY, renderMenuReminder, runMenuReminder } from "@/lib/notifications/menu-reminder";
+import { renderRelayEmail } from "@/lib/relay/render";
 
 const MARK = "menu-reminder-int";
 const created: bigint[] = [];
@@ -64,6 +65,7 @@ describe("weekly menu reminder (system campaign)", () => {
     const { publicId } = await ensureMenuReminder();
     expect(rows[0]!.idempotencyKey).toBe(`cmp:${publicId}:week:2099-01-05:${id}:email`);
     expect(rows[0]!.payload).toMatchObject({ event: MENU_REMINDER_KEY, vars: { weekLabel: expect.any(String), url: expect.any(String) } });
+    expect((rows[0]!.payload as { vars: object }).vars).not.toHaveProperty("meals");
     expect(await rowsFor(id)).toHaveLength(0);
   });
 
@@ -86,6 +88,26 @@ describe("weekly menu reminder (system campaign)", () => {
     const id = await makeUser(`${MARK}-e@example.test`);
     await runMenuReminder("healthy", "2099-02-02", "week:2099-02-02", [{ userId: id, name: "E" }]);
     const [row] = await db.select().from(relayOutbox).where(eq(relayOutbox.recipientId, id));
-    expect(row!.payload).toMatchObject({ vars: { brand: "healthgrab" } });
+    expect(row!.payload).toMatchObject({ vars: { brand: "healthgrab", meals: true } });
+  });
+
+  it("seeds meal wording for a category that orders meals, the usual wording otherwise", async () => {
+    // Seeding never overwrites, so start from nothing.
+    for (const c of [await ensureMenuReminder("healthy"), await ensureMenuReminder()]) {
+      await db.delete(campaignContent).where(eq(campaignContent.campaignId, c.id));
+      await db.delete(campaign).where(eq(campaign.id, c.id));
+    }
+    const contentOf = async (id: bigint) => (await db.select().from(campaignContent).where(eq(campaignContent.campaignId, id)))[0]!;
+    expect((await contentOf((await ensureMenuReminder("healthy")).id)).subject).toBe("This week's menu is out — choose your meals");
+    expect(await contentOf((await ensureMenuReminder()).id)).toMatchObject(await renderMenuReminder());
+  });
+
+  it("renders the meal copy on the relay path only when the row says meals", async () => {
+    const subject = async (vars: Record<string, unknown>) => {
+      const out = await renderRelayEmail({ event: MENU_REMINDER_KEY, locale: "en", vars: { weekLabel: "x", url: "u", ...vars }, stream: "transactional" }, null);
+      return typeof out === "string" ? out : out.subject;
+    };
+    expect(await subject({ meals: true })).toBe("This week's menu is out — choose your meals");
+    expect(await subject({})).toBe("This week's menu is out — pick your meals");
   });
 });
