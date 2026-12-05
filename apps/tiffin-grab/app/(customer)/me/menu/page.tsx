@@ -47,8 +47,8 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
     menuService.dishPickCounts(popularSince(week.weekStart), mode).then(foldPicks),
   ]);
   const plan = planOf(mine);
-  const days = buildCustomerWeek(week, mine, today, now, null, picks);
-  const planDays = plan ? buildCustomerWeek(week, mine, today, now, plan, picks) : null;
+  const days = buildCustomerWeek(week, mine, today, now, null, picks, week.ordering);
+  const planDays = plan ? buildCustomerWeek(week, mine, today, now, plan, picks, week.ordering) : null;
   const range = `${formatDateOnly(week.weekStart, { mode: "short" })} to ${formatDateOnly(weekEnd(week.weekStart), { mode: "short" })}`;
 
   return (
@@ -60,6 +60,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
         subtitle={range}
         action={scopes.length > 1 ? <WeekSwitch value={scope} /> : undefined}
       />
+      {week.ordering === "quantity" && <Link href="/me/deliveries" className={buttonClass({ pill: true, className: "w-full sm:w-fit" })}>Choose meals</Link>}
       <WeeklyMenu key={week.weekStart} days={days} plan={plan && planDays ? { name: plan, days: planDays } : null} legend={dietLegend(week.items)} initial={initialDay(days, today)} today={today} />
     </div>
   );

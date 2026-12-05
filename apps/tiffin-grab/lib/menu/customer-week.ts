@@ -5,6 +5,7 @@ import type { PosterItem } from "./poster";
 import { addDaysIso } from "@foundry/commons/util/dates";
 import { dateInWeek } from "@/lib/menu/week";
 import { deliveryTripState } from "@/lib/deliveries/status";
+import type { Ordering } from "@/db/schema/enums";
 
 /** What this customer has on a menu day, from their own delivery rows. */
 export type MyDay = "pick" | "locked" | "delivered" | "paused" | "hold" | null;
@@ -102,8 +103,8 @@ function mine(rows: DeliveryRow[], date: string, today: string, nowMs: number): 
   return null;
 }
 
-/** The released week as seven days in slot order, each tagged with what this customer has that day.
- *  The full menu by default; with `plan`, only that plan's dishes. */
+/** The released week as seven days in slot order, each tagged with what this customer has that day; a meal week
+ *  (`quantity`) is one entry for the whole week. The full menu by default; with `plan`, only that plan's dishes. */
 export function buildCustomerWeek(
   week: { weekStart: string; slots: MealSlot[]; items: PosterItem[] },
   deliveries: DeliveryRow[],
@@ -112,6 +113,7 @@ export function buildCustomerWeek(
   plan: string | null = null,
   /** Plain dish name to how often customers picked it (see foldPicks); marks each category's Popular dish. */
   picks: Record<string, number> = {},
+  ordering: Ordering = "days",
 ): MenuDay[] {
   // A dish is non-veg when every plan serving it this week is a non-veg plan. Unknown plans never mark one.
   const servedBy = new Map<string, PosterItem[]>();
@@ -120,19 +122,26 @@ export function buildCustomerWeek(
   // The colour of a plan on the dish's side: a veg dish also served on the non-veg plan still reads veg.
   const popular = popularThisWeek(week.items, picks);
   const color = (name: string) => (servedBy.get(name) ?? []).find((it) => isNonVeg(it.planName) === nonVeg(name) && it.planColor)?.planColor ?? undefined;
-  return WEEK_DAYS.map((day) => {
-    const date = dateInWeek(week.weekStart, day);
-    const items = week.items
-      .filter((it) => it.dayOfWeek === day && (!plan || it.planName === plan))
-      .sort((a, b) => a.position - b.position);
+  const shown = week.items.filter((it) => !plan || it.planName === plan).sort((a, b) => a.position - b.position);
+  // `lastDate`: the entry reads delivered once the last delivery it covers is behind today.
+  const entry = (date: string, items: PosterItem[], rows: DeliveryRow[], lastDate: string): MenuDay => {
     const groups = week.slots
       .map((s) => ({ key: s.key, label: s.label, icon: s.icon, dishes: [...new Set(items.filter((it) => it.slot === s.key).map((it) => plain(it.dishName)))].map((name) => ({ name, nonVeg: nonVeg(name), color: color(name) })) }))
       .map((g) => ({ ...g, dishes: g.dishes.map((d) => (popular.has(d.name) ? { ...d, popular: true as const } : d)) }))
       .filter((g) => g.dishes.length > 0);
-    const rows = deliveries.filter((d) => d.deliveryDate === date);
-    const state = mine(rows, date, today, nowMs);
+    const state = mine(rows, lastDate, today, nowMs);
     const open = rows.filter((r) => r.status === "scheduled" && !isCutoffPassed(r.cutoffAt, nowMs)).map((r) => r.cutoffAt);
     return { date, groups, mine: state, cutoffAt: state === "pick" ? Math.min(...open) : null };
+  };
+  if (ordering === "quantity") {
+    const end = weekEnd(week.weekStart);
+    const rows = deliveries.filter((d) => d.deliveryDate >= week.weekStart && d.deliveryDate <= end);
+    const last = rows.flatMap((r) => (r.status === "scheduled" ? [r.deliveryDate] : [])).sort().at(-1);
+    return [entry(week.weekStart, shown, rows, last ?? week.weekStart)];
+  }
+  return WEEK_DAYS.map((day) => {
+    const date = dateInWeek(week.weekStart, day);
+    return entry(date, shown.filter((it) => it.dayOfWeek === day), deliveries.filter((d) => d.deliveryDate === date), date);
   });
 }
 

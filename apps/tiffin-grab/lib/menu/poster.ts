@@ -1,4 +1,5 @@
-import type { DayOfWeek } from "../deliveries/schedule/delivery-days";
+import { WEEK_DAYS, type DayOfWeek } from "../deliveries/schedule/delivery-days";
+import type { Ordering } from "@/db/schema/enums";
 import type { FileDetail } from "@foundry/storage/model";
 import type { MealSlot } from "./meal-types";
 
@@ -37,6 +38,10 @@ export const DAY_COLUMNS: { label: string; days: DayOfWeek[] }[] = [
 
 type DayColumn = { label: string; days: DayOfWeek[] };
 
+// A meal plan picks from the whole week, so its menu has no days to show.
+const WEEK_COLUMN: DayColumn = { label: "This week", days: [...WEEK_DAYS] };
+export const posterColumns = (ordering: Ordering = "days"): DayColumn[] => (ordering === "quantity" ? [WEEK_COLUMN] : DAY_COLUMNS);
+
 // A merged display column (Weekends) draws from two stored days, and the usual case is
 // that both hold the same dishes — so list each name once. Without this, splitting the
 // weekend into real sat/sun rows would print every weekend dish twice.
@@ -69,8 +74,8 @@ function groupsForColumn(
   });
 }
 
-export function buildPosterColumns(slots: MealSlot[], items: PosterItem[]): RenderedColumn[] {
-  return DAY_COLUMNS.map((col) => ({
+export function buildPosterColumns(slots: MealSlot[], items: PosterItem[], ordering: Ordering = "days"): RenderedColumn[] {
+  return posterColumns(ordering).map((col) => ({
     label: col.label,
     groups: groupsForColumn(slots, items, col, "flat-placeholder"),
   }));

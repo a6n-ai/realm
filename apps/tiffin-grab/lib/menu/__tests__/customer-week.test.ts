@@ -131,3 +131,30 @@ describe("popular per diet", () => {
   });
 });
 
+describe("buildCustomerWeek for a meal week", () => {
+  const meals = {
+    weekStart: "2026-10-18",
+    slots: [{ key: "meals", label: "Meals" }],
+    items: ["Pesto Bowl", "Harissa Chicken"].map((dishName, position) => ({ dayOfWeek: "sun" as const, slot: "meals", dishName, position })),
+  };
+  const now = Date.parse("2026-10-20T14:00:00Z");
+  const build = (rows: { deliveryDate: string; status: string; cutoffAt: number }[]) => buildCustomerWeek(meals, rows, "2026-10-20", now, null, {}, "quantity");
+  const row = (deliveryDate: string, status: string, cutoffAt: number) => ({ deliveryDate, status, cutoffAt });
+
+  it("is one entry dated the week start with every dish", () => {
+    const days = build([]);
+    expect(days).toHaveLength(1);
+    expect(days[0]).toMatchObject({ date: "2026-10-18", mine: null, cutoffAt: null });
+    expect(days[0]!.groups[0]!.dishes.map((d) => d.name)).toEqual(["Pesto Bowl", "Harissa Chicken"]);
+  });
+
+  it("reads all of the week's deliveries", () => {
+    const sunday = row("2026-10-18", "scheduled", now - 1);
+    expect(build([sunday, row("2026-10-22", "scheduled", now + 5)])[0]).toMatchObject({ mine: "pick", cutoffAt: now + 5 });
+    expect(build([sunday, row("2026-10-22", "scheduled", now - 1)])[0]!.mine).toBe("locked");
+    expect(build([sunday, row("2026-10-22", "paused", now + 5)])[0]!.mine).toBe("delivered");
+    expect(build([row("2026-10-22", "paused", now + 5)])[0]!.mine).toBe("paused");
+    // The following Sunday belongs to the next week.
+    expect(build([row("2026-10-25", "scheduled", now + 5)])[0]!.mine).toBeNull();
+  });
+});

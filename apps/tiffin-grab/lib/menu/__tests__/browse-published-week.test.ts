@@ -10,7 +10,7 @@ const { browsePublishedWeek } = await import("../browse-published-week");
 
 const TZ = "America/Toronto";
 const NOW = Date.parse("2026-09-20T16:00:00Z"); // Sunday — this week is 14–20, coming is 21–27
-const poster = (weekStart: string) => ({ weekStart, items: [], slots: [], theme: { accent: "#f60", titlePrefix: "Tiffin" } });
+const poster = (weekStart: string) => ({ weekStart, ordering: "days" as const, items: [], slots: [], theme: { accent: "#f60", titlePrefix: "Tiffin" } });
 
 afterEach(() => {
   vi.mocked(menuService.getPublishedWeek).mockReset();

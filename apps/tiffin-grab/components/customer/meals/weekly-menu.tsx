@@ -161,7 +161,8 @@ function PopularWeek({ days, today, onPick }: { days: MenuDay[]; today: string; 
   );
 }
 
-/** The released week: a glass week bar marked with this customer's delivery days, and the chosen day's dishes as inset-grouped lists. */
+/** The released week: a glass week bar marked with this customer's delivery days, and the chosen day's dishes as inset-grouped lists.
+ *  A meal week arrives as one entry and shows as its dishes alone: it has no days to switch between or act on. */
 export function WeeklyMenu({ days: full, plan, legend, initial, today }: { days: MenuDay[]; plan: { name: string; days: MenuDay[] } | null; legend: { label: string; color: string }[]; initial: string; today: string }) {
   const tz = useTimezone();
   const [selected, setSelected] = useState(initial);
@@ -170,7 +171,8 @@ export function WeeklyMenu({ days: full, plan, legend, initial, today }: { days:
   const days = view === "plan" && plan ? plan.days : full;
   const index = Math.max(days.findIndex((d) => d.date === selected), 0);
   const current = days[index]!;
-  const mine = current.mine ? MINE[current.mine] : null;
+  const wholeWeek = days.length === 1;
+  const mine = current.mine && !wholeWeek ? MINE[current.mine] : null;
   const look = makeCategoryLook();
   // Spoken label for a dish's mark: the plan's own tag when it has one ("Veg"), else the plain diet.
   const diet = (d: MenuDay["groups"][number]["dishes"][number]) => legend.find((l) => l.color === d.color)?.label ?? (d.nonVeg ? "Non-veg" : "Veg");
@@ -181,7 +183,7 @@ export function WeeklyMenu({ days: full, plan, legend, initial, today }: { days:
 
   return (
     <div className="flex flex-col gap-4">
-      <PopularWeek days={days} today={today} onPick={setSelected} />
+      {!wholeWeek && <PopularWeek days={days} today={today} onPick={setSelected} />}
       {(plan || legend.length > 0) && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           {plan && (
@@ -207,18 +209,20 @@ export function WeeklyMenu({ days: full, plan, legend, initial, today }: { days:
         </div>
       )}
       <div className="flex flex-col gap-5" {...(plan ? { role: "tabpanel", id: panelId("menu-view", view), "aria-labelledby": tabId("menu-view", view) } : {})}>
-        <WeekBar days={days} value={index} today={today} onChange={(i) => setSelected(days[i]!.date)} />
+        {!wholeWeek && <WeekBar days={days} value={index} today={today} onChange={(i) => setSelected(days[i]!.date)} />}
 
         <div className="overflow-x-clip">
           <div ref={swipe.ref} {...swipe.bind} className="flex flex-col gap-5 [touch-action:pan-y]">
-            <header className="flex flex-col gap-1 px-1">
-              <p className="c-label">{MONTH_DAY_LONG.format(at(current.date))}</p>
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-title-1 font-bold leading-tight tracking-[-0.03em]">{WEEKDAY_LONG.format(at(current.date))}</h2>
-                {current.date === today && <Pill tone="brand" size="sm">Today</Pill>}
-              </div>
-              {!mine && <p className="c-caption">No delivery this day</p>}
-            </header>
+            {!wholeWeek && (
+              <header className="flex flex-col gap-1 px-1">
+                <p className="c-label">{MONTH_DAY_LONG.format(at(current.date))}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-title-1 font-bold leading-tight tracking-[-0.03em]">{WEEKDAY_LONG.format(at(current.date))}</h2>
+                  {current.date === today && <Pill tone="brand" size="sm">Today</Pill>}
+                </div>
+                {!mine && <p className="c-caption">No delivery this day</p>}
+              </header>
+            )}
 
             {mine && (
               <div className="c-surface flex flex-wrap items-center gap-3 rounded-3xl bg-card p-4">

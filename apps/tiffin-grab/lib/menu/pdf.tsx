@@ -16,7 +16,7 @@ const styles = StyleSheet.create({
 export async function renderWeeklyMenuPdf(foodCategory: string, weekStart?: string): Promise<Uint8Array> {
   const pub = await menuService.getPublishedWeek(foodCategory, weekStart);
   if (!pub) throw new NotFoundError("No published menu for this week");
-  const columns = buildPosterColumns(pub.slots, pub.items);
+  const columns = buildPosterColumns(pub.slots, pub.items, pub.ordering);
   const buf = await renderToBuffer(
     <Document>
       <Page size="A4" style={styles.page}>

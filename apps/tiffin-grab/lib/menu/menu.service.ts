@@ -747,7 +747,8 @@ export const menuService = {
         .where(eq(menuItems.menuWeekId, weekId)).orderBy(asc(menuItems.position));
       // One consolidated menu: every enabled category, the poster theme of the category's template.
       const categories = await dishCategoriesService.enabledCategories();
-      const cfg = (await getMealTypes())[await templateFor(foodCategory)];
+      const template = await templateFor(foodCategory);
+      const cfg = (await getMealTypes())[template];
       const items: PosterItem[] = rows.map((r) => ({
         dayOfWeek: r.dayOfWeek as DayOfWeek,
         slot: r.slot,
@@ -759,7 +760,7 @@ export const menuService = {
         planLabel: r.planLabel,
         planColor: r.planColor,
       }));
-      return { theme: { accent: cfg.accent, titlePrefix: cfg.titlePrefix }, weekStart: resolvedWeekStart!, slots: categories, items };
+      return { theme: { accent: cfg.accent, titlePrefix: cfg.titlePrefix }, weekStart: resolvedWeekStart!, ordering: TEMPLATES[template].ordering, slots: categories, items };
     });
   },
 };
