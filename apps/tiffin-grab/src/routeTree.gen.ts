@@ -40,6 +40,7 @@ import { Route as SiteReviewsRouteImport } from './routes/_site/reviews'
 import { Route as SiteTermsRouteImport } from './routes/_site/terms'
 import { Route as ApiAnalyticsRouteImport } from './routes/api/analytics'
 import { Route as ApiCaptchaRouteImport } from './routes/api/captcha'
+import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
 import { Route as DashboardAccountRouteRouteImport } from './routes/dashboard/account/route'
 import { Route as DashboardAnalyticsRouteRouteImport } from './routes/dashboard/analytics/route'
@@ -68,6 +69,15 @@ import { Route as AcceptInvitationInvitationIdCompleteRouteImport } from './rout
 import { Route as ApiAddressResolveRouteImport } from './routes/api/address/resolve'
 import { Route as ApiAddressSuggestRouteImport } from './routes/api/address/suggest'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiCronCompletePlansRouteImport } from './routes/api/cron/complete-plans'
+import { Route as ApiCronMintRepCouponsRouteImport } from './routes/api/cron/mint-rep-coupons'
+import { Route as ApiCronNotificationsRouteImport } from './routes/api/cron/notifications'
+import { Route as ApiCronOptimoEventsRouteImport } from './routes/api/cron/optimo-events'
+import { Route as ApiCronOptimorouteSyncRouteImport } from './routes/api/cron/optimoroute-sync'
+import { Route as ApiCronPublicSiteRouteImport } from './routes/api/cron/public-site'
+import { Route as ApiCronPullCompletionsRouteImport } from './routes/api/cron/pull-completions'
+import { Route as ApiCronRenewalRemindersRouteImport } from './routes/api/cron/renewal-reminders'
+import { Route as ApiCronReviewNudgeRouteImport } from './routes/api/cron/review-nudge'
 import { Route as ApiFilesSplatRouteImport } from './routes/api/files/$'
 import { Route as ApiFilesUploadRouteImport } from './routes/api/files/upload'
 import { Route as ApiMetaEventsRouteImport } from './routes/api/meta/events'
@@ -373,6 +383,11 @@ const ApiCaptchaRoute = ApiCaptchaRouteImport.update({
   path: '/api/captcha',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiHealthRoute = ApiHealthRouteImport.update({
+  id: '/api/health',
+  path: '/api/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DashboardIndexRoute = DashboardIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -516,6 +531,51 @@ const ApiAddressSuggestRoute = ApiAddressSuggestRouteImport.update({
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCronCompletePlansRoute = ApiCronCompletePlansRouteImport.update({
+  id: '/api/cron/complete-plans',
+  path: '/api/cron/complete-plans',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCronMintRepCouponsRoute = ApiCronMintRepCouponsRouteImport.update({
+  id: '/api/cron/mint-rep-coupons',
+  path: '/api/cron/mint-rep-coupons',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCronNotificationsRoute = ApiCronNotificationsRouteImport.update({
+  id: '/api/cron/notifications',
+  path: '/api/cron/notifications',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCronOptimoEventsRoute = ApiCronOptimoEventsRouteImport.update({
+  id: '/api/cron/optimo-events',
+  path: '/api/cron/optimo-events',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCronOptimorouteSyncRoute = ApiCronOptimorouteSyncRouteImport.update({
+  id: '/api/cron/optimoroute-sync',
+  path: '/api/cron/optimoroute-sync',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCronPublicSiteRoute = ApiCronPublicSiteRouteImport.update({
+  id: '/api/cron/public-site',
+  path: '/api/cron/public-site',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCronPullCompletionsRoute = ApiCronPullCompletionsRouteImport.update({
+  id: '/api/cron/pull-completions',
+  path: '/api/cron/pull-completions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCronRenewalRemindersRoute = ApiCronRenewalRemindersRouteImport.update({
+  id: '/api/cron/renewal-reminders',
+  path: '/api/cron/renewal-reminders',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCronReviewNudgeRoute = ApiCronReviewNudgeRouteImport.update({
+  id: '/api/cron/review-nudge',
+  path: '/api/cron/review-nudge',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiFilesSplatRoute = ApiFilesSplatRouteImport.update({
@@ -1416,6 +1476,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof SiteTermsRoute
   '/api/analytics': typeof ApiAnalyticsRoute
   '/api/captcha': typeof ApiCaptchaRoute
+  '/api/health': typeof ApiHealthRoute
   '/me/account': typeof MeAccountRoute
   '/me/deliveries': typeof MeDeliveriesRoute
   '/me/meals': typeof MeMealsRoute
@@ -1439,6 +1500,15 @@ export interface FileRoutesByFullPath {
   '/api/address/resolve': typeof ApiAddressResolveRoute
   '/api/address/suggest': typeof ApiAddressSuggestRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/cron/complete-plans': typeof ApiCronCompletePlansRoute
+  '/api/cron/mint-rep-coupons': typeof ApiCronMintRepCouponsRoute
+  '/api/cron/notifications': typeof ApiCronNotificationsRoute
+  '/api/cron/optimo-events': typeof ApiCronOptimoEventsRoute
+  '/api/cron/optimoroute-sync': typeof ApiCronOptimorouteSyncRoute
+  '/api/cron/public-site': typeof ApiCronPublicSiteRoute
+  '/api/cron/pull-completions': typeof ApiCronPullCompletionsRoute
+  '/api/cron/renewal-reminders': typeof ApiCronRenewalRemindersRoute
+  '/api/cron/review-nudge': typeof ApiCronReviewNudgeRoute
   '/api/files/$': typeof ApiFilesSplatRoute
   '/api/files/upload': typeof ApiFilesUploadRoute
   '/api/meta/events': typeof ApiMetaEventsRoute
@@ -1615,6 +1685,7 @@ export interface FileRoutesByTo {
   '/terms': typeof SiteTermsRoute
   '/api/analytics': typeof ApiAnalyticsRoute
   '/api/captcha': typeof ApiCaptchaRoute
+  '/api/health': typeof ApiHealthRoute
   '/me/account': typeof MeAccountRoute
   '/me/deliveries': typeof MeDeliveriesRoute
   '/me/meals': typeof MeMealsRoute
@@ -1632,6 +1703,15 @@ export interface FileRoutesByTo {
   '/api/address/resolve': typeof ApiAddressResolveRoute
   '/api/address/suggest': typeof ApiAddressSuggestRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/cron/complete-plans': typeof ApiCronCompletePlansRoute
+  '/api/cron/mint-rep-coupons': typeof ApiCronMintRepCouponsRoute
+  '/api/cron/notifications': typeof ApiCronNotificationsRoute
+  '/api/cron/optimo-events': typeof ApiCronOptimoEventsRoute
+  '/api/cron/optimoroute-sync': typeof ApiCronOptimorouteSyncRoute
+  '/api/cron/public-site': typeof ApiCronPublicSiteRoute
+  '/api/cron/pull-completions': typeof ApiCronPullCompletionsRoute
+  '/api/cron/renewal-reminders': typeof ApiCronRenewalRemindersRoute
+  '/api/cron/review-nudge': typeof ApiCronReviewNudgeRoute
   '/api/files/$': typeof ApiFilesSplatRoute
   '/api/files/upload': typeof ApiFilesUploadRoute
   '/api/meta/events': typeof ApiMetaEventsRoute
@@ -1822,6 +1902,7 @@ export interface FileRoutesById {
   '/_site/terms': typeof SiteTermsRoute
   '/api/analytics': typeof ApiAnalyticsRoute
   '/api/captcha': typeof ApiCaptchaRoute
+  '/api/health': typeof ApiHealthRoute
   '/me/account': typeof MeAccountRoute
   '/me/deliveries': typeof MeDeliveriesRoute
   '/me/meals': typeof MeMealsRoute
@@ -1846,6 +1927,15 @@ export interface FileRoutesById {
   '/api/address/resolve': typeof ApiAddressResolveRoute
   '/api/address/suggest': typeof ApiAddressSuggestRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/cron/complete-plans': typeof ApiCronCompletePlansRoute
+  '/api/cron/mint-rep-coupons': typeof ApiCronMintRepCouponsRoute
+  '/api/cron/notifications': typeof ApiCronNotificationsRoute
+  '/api/cron/optimo-events': typeof ApiCronOptimoEventsRoute
+  '/api/cron/optimoroute-sync': typeof ApiCronOptimorouteSyncRoute
+  '/api/cron/public-site': typeof ApiCronPublicSiteRoute
+  '/api/cron/pull-completions': typeof ApiCronPullCompletionsRoute
+  '/api/cron/renewal-reminders': typeof ApiCronRenewalRemindersRoute
+  '/api/cron/review-nudge': typeof ApiCronReviewNudgeRoute
   '/api/files/$': typeof ApiFilesSplatRoute
   '/api/files/upload': typeof ApiFilesUploadRoute
   '/api/meta/events': typeof ApiMetaEventsRoute
@@ -2035,6 +2125,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/api/analytics'
     | '/api/captcha'
+    | '/api/health'
     | '/me/account'
     | '/me/deliveries'
     | '/me/meals'
@@ -2058,6 +2149,15 @@ export interface FileRouteTypes {
     | '/api/address/resolve'
     | '/api/address/suggest'
     | '/api/auth/$'
+    | '/api/cron/complete-plans'
+    | '/api/cron/mint-rep-coupons'
+    | '/api/cron/notifications'
+    | '/api/cron/optimo-events'
+    | '/api/cron/optimoroute-sync'
+    | '/api/cron/public-site'
+    | '/api/cron/pull-completions'
+    | '/api/cron/renewal-reminders'
+    | '/api/cron/review-nudge'
     | '/api/files/$'
     | '/api/files/upload'
     | '/api/meta/events'
@@ -2234,6 +2334,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/api/analytics'
     | '/api/captcha'
+    | '/api/health'
     | '/me/account'
     | '/me/deliveries'
     | '/me/meals'
@@ -2251,6 +2352,15 @@ export interface FileRouteTypes {
     | '/api/address/resolve'
     | '/api/address/suggest'
     | '/api/auth/$'
+    | '/api/cron/complete-plans'
+    | '/api/cron/mint-rep-coupons'
+    | '/api/cron/notifications'
+    | '/api/cron/optimo-events'
+    | '/api/cron/optimoroute-sync'
+    | '/api/cron/public-site'
+    | '/api/cron/pull-completions'
+    | '/api/cron/renewal-reminders'
+    | '/api/cron/review-nudge'
     | '/api/files/$'
     | '/api/files/upload'
     | '/api/meta/events'
@@ -2440,6 +2550,7 @@ export interface FileRouteTypes {
     | '/_site/terms'
     | '/api/analytics'
     | '/api/captcha'
+    | '/api/health'
     | '/me/account'
     | '/me/deliveries'
     | '/me/meals'
@@ -2464,6 +2575,15 @@ export interface FileRouteTypes {
     | '/api/address/resolve'
     | '/api/address/suggest'
     | '/api/auth/$'
+    | '/api/cron/complete-plans'
+    | '/api/cron/mint-rep-coupons'
+    | '/api/cron/notifications'
+    | '/api/cron/optimo-events'
+    | '/api/cron/optimoroute-sync'
+    | '/api/cron/public-site'
+    | '/api/cron/pull-completions'
+    | '/api/cron/renewal-reminders'
+    | '/api/cron/review-nudge'
     | '/api/files/$'
     | '/api/files/upload'
     | '/api/meta/events'
@@ -2622,10 +2742,20 @@ export interface RootRouteChildren {
   SiteRoute: typeof SiteRouteWithChildren
   ApiAnalyticsRoute: typeof ApiAnalyticsRoute
   ApiCaptchaRoute: typeof ApiCaptchaRoute
+  ApiHealthRoute: typeof ApiHealthRoute
   AcceptInvitationInvitationIdCompleteRoute: typeof AcceptInvitationInvitationIdCompleteRoute
   ApiAddressResolveRoute: typeof ApiAddressResolveRoute
   ApiAddressSuggestRoute: typeof ApiAddressSuggestRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiCronCompletePlansRoute: typeof ApiCronCompletePlansRoute
+  ApiCronMintRepCouponsRoute: typeof ApiCronMintRepCouponsRoute
+  ApiCronNotificationsRoute: typeof ApiCronNotificationsRoute
+  ApiCronOptimoEventsRoute: typeof ApiCronOptimoEventsRoute
+  ApiCronOptimorouteSyncRoute: typeof ApiCronOptimorouteSyncRoute
+  ApiCronPublicSiteRoute: typeof ApiCronPublicSiteRoute
+  ApiCronPullCompletionsRoute: typeof ApiCronPullCompletionsRoute
+  ApiCronRenewalRemindersRoute: typeof ApiCronRenewalRemindersRoute
+  ApiCronReviewNudgeRoute: typeof ApiCronReviewNudgeRoute
   ApiFilesSplatRoute: typeof ApiFilesSplatRoute
   ApiFilesUploadRoute: typeof ApiFilesUploadRoute
   ApiMetaEventsRoute: typeof ApiMetaEventsRoute
@@ -2854,6 +2984,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCaptchaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/health': {
+      id: '/api/health'
+      path: '/api/health'
+      fullPath: '/api/health'
+      preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dashboard/': {
       id: '/dashboard/'
       path: '/'
@@ -3048,6 +3185,69 @@ declare module '@tanstack/react-router' {
       path: '/api/auth/$'
       fullPath: '/api/auth/$'
       preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/cron/complete-plans': {
+      id: '/api/cron/complete-plans'
+      path: '/api/cron/complete-plans'
+      fullPath: '/api/cron/complete-plans'
+      preLoaderRoute: typeof ApiCronCompletePlansRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/cron/mint-rep-coupons': {
+      id: '/api/cron/mint-rep-coupons'
+      path: '/api/cron/mint-rep-coupons'
+      fullPath: '/api/cron/mint-rep-coupons'
+      preLoaderRoute: typeof ApiCronMintRepCouponsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/cron/notifications': {
+      id: '/api/cron/notifications'
+      path: '/api/cron/notifications'
+      fullPath: '/api/cron/notifications'
+      preLoaderRoute: typeof ApiCronNotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/cron/optimo-events': {
+      id: '/api/cron/optimo-events'
+      path: '/api/cron/optimo-events'
+      fullPath: '/api/cron/optimo-events'
+      preLoaderRoute: typeof ApiCronOptimoEventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/cron/optimoroute-sync': {
+      id: '/api/cron/optimoroute-sync'
+      path: '/api/cron/optimoroute-sync'
+      fullPath: '/api/cron/optimoroute-sync'
+      preLoaderRoute: typeof ApiCronOptimorouteSyncRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/cron/public-site': {
+      id: '/api/cron/public-site'
+      path: '/api/cron/public-site'
+      fullPath: '/api/cron/public-site'
+      preLoaderRoute: typeof ApiCronPublicSiteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/cron/pull-completions': {
+      id: '/api/cron/pull-completions'
+      path: '/api/cron/pull-completions'
+      fullPath: '/api/cron/pull-completions'
+      preLoaderRoute: typeof ApiCronPullCompletionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/cron/renewal-reminders': {
+      id: '/api/cron/renewal-reminders'
+      path: '/api/cron/renewal-reminders'
+      fullPath: '/api/cron/renewal-reminders'
+      preLoaderRoute: typeof ApiCronRenewalRemindersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/cron/review-nudge': {
+      id: '/api/cron/review-nudge'
+      path: '/api/cron/review-nudge'
+      fullPath: '/api/cron/review-nudge'
+      preLoaderRoute: typeof ApiCronReviewNudgeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/files/$': {
@@ -4769,11 +4969,21 @@ const rootRouteChildren: RootRouteChildren = {
   SiteRoute: SiteRouteWithChildren,
   ApiAnalyticsRoute: ApiAnalyticsRoute,
   ApiCaptchaRoute: ApiCaptchaRoute,
+  ApiHealthRoute: ApiHealthRoute,
   AcceptInvitationInvitationIdCompleteRoute:
     AcceptInvitationInvitationIdCompleteRoute,
   ApiAddressResolveRoute: ApiAddressResolveRoute,
   ApiAddressSuggestRoute: ApiAddressSuggestRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiCronCompletePlansRoute: ApiCronCompletePlansRoute,
+  ApiCronMintRepCouponsRoute: ApiCronMintRepCouponsRoute,
+  ApiCronNotificationsRoute: ApiCronNotificationsRoute,
+  ApiCronOptimoEventsRoute: ApiCronOptimoEventsRoute,
+  ApiCronOptimorouteSyncRoute: ApiCronOptimorouteSyncRoute,
+  ApiCronPublicSiteRoute: ApiCronPublicSiteRoute,
+  ApiCronPullCompletionsRoute: ApiCronPullCompletionsRoute,
+  ApiCronRenewalRemindersRoute: ApiCronRenewalRemindersRoute,
+  ApiCronReviewNudgeRoute: ApiCronReviewNudgeRoute,
   ApiFilesSplatRoute: ApiFilesSplatRoute,
   ApiFilesUploadRoute: ApiFilesUploadRoute,
   ApiMetaEventsRoute: ApiMetaEventsRoute,

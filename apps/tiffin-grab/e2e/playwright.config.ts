@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 import { assertDisposableDb } from "../db/disposable-db";
@@ -12,6 +13,8 @@ const auth = (name: string) => path.join(pkg, "e2e/.auth", name);
 const preview = !!process.env.E2E_PREVIEW;
 const previewUrl = "http://localhost:8787";
 const START_URL = "http://localhost:8788";
+// The cron bearer of this run, made up here so no secret is written down. Workers inherit it from this process.
+process.env.E2E_CRON_SECRET ??= randomUUID();
 
 function previewServers() {
   assertPreviewReady(pkg);
@@ -38,7 +41,7 @@ function previewServers() {
     },
     // The TanStack Worker (tiffin-grab-start): built, then served by wrangler from its built config.
     // Its own auth URL: otherwise a sign-in from the browser on this port is refused as INVALID_ORIGIN.
-    { ...common, command: `pnpm start:build && pnpm start:preview --var BETTER_AUTH_URL:${START_URL}`, url: "http://localhost:8788/cdn-cgi/local/explorer/api/local/workers" },
+    { ...common, command: `pnpm start:build && pnpm start:preview --var BETTER_AUTH_URL:${START_URL} CRON_SECRET:${process.env.E2E_CRON_SECRET}`, url: "http://localhost:8788/cdn-cgi/local/explorer/api/local/workers" },
   ];
 }
 

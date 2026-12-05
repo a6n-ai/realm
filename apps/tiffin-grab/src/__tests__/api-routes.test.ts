@@ -18,6 +18,16 @@ const ROUTES: [string, () => Promise<RouteModule>, Record<string, string>?, obje
   ["realtime", () => import("../routes/api/realtime/index")],
   ["realtime/token", () => import("../routes/api/realtime/token")],
   ["realtime/typing", () => import("../routes/api/realtime/typing")],
+  ["cron/complete-plans", () => import("../routes/api/cron/complete-plans")],
+  ["cron/mint-rep-coupons", () => import("../routes/api/cron/mint-rep-coupons")],
+  ["cron/notifications", () => import("../routes/api/cron/notifications")],
+  ["cron/optimo-events", () => import("../routes/api/cron/optimo-events")],
+  ["cron/optimoroute-sync", () => import("../routes/api/cron/optimoroute-sync")],
+  ["cron/public-site", () => import("../routes/api/cron/public-site")],
+  ["cron/pull-completions", () => import("../routes/api/cron/pull-completions")],
+  ["cron/renewal-reminders", () => import("../routes/api/cron/renewal-reminders")],
+  ["cron/review-nudge", () => import("../routes/api/cron/review-nudge")],
+  ["health", () => import("../routes/api/health")],
 ];
 
 const METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"];
@@ -38,8 +48,8 @@ describe("API routes on the TanStack Worker", () => {
       const request = new Request("http://localhost/api/x", { method });
       await handlers[method]!({ request, params: matched });
       const [first, second] = next[method]!.mock.calls[0]!;
-      // The captcha handler takes no argument.
-      if (folder !== "captcha") expect(first).toBe(request);
+      // These two handlers take no argument.
+      if (folder !== "captcha" && folder !== "health") expect(first).toBe(request);
       if (read) await expect((second as { params: Promise<object> }).params).resolves.toEqual(read);
     }
   });
