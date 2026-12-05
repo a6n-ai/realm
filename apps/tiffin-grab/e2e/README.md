@@ -77,4 +77,4 @@ STRIPE_E2E=1 pnpm --filter tiffin-grab test:e2e:customer -- e2e/customer/stripe.
 STRIPE_E2E=1 STRIPE_E2E_NO_WEBHOOK=1 pnpm --filter tiffin-grab test:e2e:admin -- e2e/admin/stripe-reconcile.spec.ts
 ```
 
-See `docs/realm/stripe-runbook.md`.
+See the local Stripe runbook (not in the repo).

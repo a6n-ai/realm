@@ -30,7 +30,7 @@ Everything Realm runs on Cloudflare. AWS pieces stay where they are (`prod/`, `d
 ## Apps on Workers (OpenNext)
 
 Any Realm app can run on Cloudflare Workers instead of an EC2 box. xplorers is the first;
-copy its shape. Plan and history: `docs/superpowers/plans/2026-11-02-xplorers-workers-port.md`.
+copy its shape.
 
 ### Port an app
 

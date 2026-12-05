@@ -26,7 +26,7 @@ import { publicAuthUrl } from "@/lib/runtime/env.public";
 // existing email gets a sign-in code; a new one first gets an account (name +
 // email) and then the same code. Everything reveals in place on one screen. A
 // verified code signs them in and hands off to /me/renew, the signed-in wizard.
-// See docs/superpowers/specs/2026-09-08-subscribe-identity-gate-design.md.
+// See .agents/docs/superpowers/specs/2026-09-08-subscribe-identity-gate-design.md.
 //
 // Phases: "email" -> "name" (new email only) -> "otp" -> /me/renew. "staff" is a
 // dead end: a staff email cannot order, so it is sent to the dashboard sign-in.
@@ -340,7 +340,7 @@ export function IdentityGate({
       </div>
 
       {!intro && (phase === "email" || phase === "name") ? (
-        // The brand's own line (PRODUCT.md voice), not a customer quote: there are no reviews to cite.
+        // The brand's own line (.agents/docs/tiffin-grab/PRODUCT.md voice), not a customer quote: there are no reviews to cite.
         <figure className="mt-12">
           <blockquote className="text-title-2 leading-[1.25] font-bold tracking-[-0.02em] text-balance">
             &ldquo;A good tiffin should fit your diet, your schedule, and your budget. <em className="c-accent">Not the other way around.</em>&rdquo;

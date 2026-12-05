@@ -438,7 +438,7 @@ DELETE FROM dish_categories WHERE key = 'curry';
 -- belongs to exactly one plan, so a dish shared across veg and non-veg thalis
 -- (e.g. Dal Tadka) is TWO rows here, one per plan, not one row with two
 -- dish_plans memberships. public_id carries the plan suffix to keep both unique.
--- Real business menu, imported from docs/Menu_Unique_Items.xlsx (Veg/Dal/Non-Veg
+-- Real business menu, imported from .agents/docs/Menu_Unique_Items.xlsx (Veg/Dal/Non-Veg
 -- sheets). Every name is globally unique on its own (no shared dish needed a
 -- plan suffix this time), one row per (name), one plan each. Dal items are
 -- veg-only (no dal dish is ever non-veg) — non-veg orders reach them through

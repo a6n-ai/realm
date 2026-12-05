@@ -2,7 +2,7 @@
    Admin dashboard stays on crm.css alone; do not load this outside (customer). */
 
 .customer-app {
-  /* Hex sources — keep in sync with marketing.css / design-system/CUSTOMER.md */
+  /* Hex sources — keep in sync with marketing.css / .agents/docs/xplorers/CUSTOMER.md */
   --xl-navy-900: #16295a;
   --xl-navy-800: #1e4aa6;
   --xl-navy-600: #2a3b66;

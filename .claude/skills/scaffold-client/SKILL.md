@@ -42,8 +42,8 @@ unless adding a package (packages do not live in Realm).
    `current_app_id()` — **drizzle-kit does not emit them**. Snapshot + journal
    tag `0000_baseline`. After generate, if those functions vanished, splice
    them back (see `new-migration`).
-4. Wire CI: `.github/workflows/ci.yml` `--filter=<slug>`, plus `PROJECT.md`,
-   `AGENTS.md`, `EXTRACTION.md`, `konsistent.json` if it lists apps.
+4. Wire CI: `.github/workflows/ci.yml` `--filter=<slug>`, plus `.agents/docs/PROJECT.md`,
+   `AGENTS.md`, `.agents/docs/EXTRACTION.md`, `konsistent.json` if it lists apps.
 5. `createdb`, migrate, seed admin (`passwordSet: false`) + brand org.
 6. Verify: `pnpm turbo typecheck --filter=<slug>...` and
    `pnpm --filter <slug> test`. Browser: public pages, staff first-login

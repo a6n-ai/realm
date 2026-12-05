@@ -1,6 +1,6 @@
 # Realm
 
-A multi-client CRM and subscription platform. Realm is a Turborepo of **apps**, one per client. Shared packages are `@foundry/*` from [a6n-ai/foundry](https://github.com/a6n-ai/foundry) (Monarch AI packages go there too). Notifications are `@relay/*` from [a6n-ai/relay](https://github.com/a6n-ai/relay). See [EXTRACTION.md](EXTRACTION.md) for how those were split out.
+A multi-client CRM and subscription platform. Realm is a Turborepo of **apps**, one per client. Shared packages are `@foundry/*` from [a6n-ai/foundry](https://github.com/a6n-ai/foundry) (Monarch AI packages go there too). Notifications are `@relay/*` from [a6n-ai/relay](https://github.com/a6n-ai/relay).
 
 ## Apps
 
@@ -47,7 +47,6 @@ Migrations are generated with `pnpm db:generate` (drizzle-kit) and applied with 
 
 ## Repo map
 
-- **[PROJECT.md](PROJECT.md)**: product vision, roles, subsystem roadmap, tech stack.
 - **[AGENTS.md](AGENTS.md)**: package layering rules, the verify contract, migration rules and ReUI design rules. Next.js 16 differs from older versions; read `node_modules/next/dist/docs/` before writing framework code.
 - **`apps/<client>`**: one Next.js app per client. Client-specific code stays here until a second client needs it.
 - **`deployment/`**: production, local, Cloudflare, DNS, email and CDN configuration.

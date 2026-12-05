@@ -126,3 +126,6 @@ apps/tiffin-grab/cloudflare/yoga.wasm
 apps/tiffin-grab/cloudflare/dist
 apps/tiffin-grab/cloudflare/dist-raw
 !apps/tiffin-grab/public/watermark/*.png
+
+# Local issue tracker and specs
+.scratch/

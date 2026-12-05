@@ -55,7 +55,7 @@ Parameters:
       has NO existing policy (AWS::S3::BucketPolicy refuses to adopt one). If the
       bucket already has a policy (e.g. tiffin-grab's DenyInsecureTransport),
       deploy with "false" and merge the CloudFront statement in by CLI afterward
-      (see deployment/prod/RUNBOOK.md "Files CDN").
+      (see .agents/docs/deployment/RUNBOOK.md "Files CDN").
 
 Conditions:
   HasCustomDomain: !Not [!Equals [!Ref AlternateDomainName, ""]]
@@ -110,7 +110,7 @@ Resources:
 
   # An AWS::S3::BucketPolicy REPLACES the bucket's entire policy, so this stack
   # OWNS the whole policy. The Realm buckets already carry a DenyInsecureTransport
-  # statement (see deployment/prod/RUNBOOK.md) — it is reproduced here so deploying
+  # statement (see .agents/docs/deployment/RUNBOOK.md) — it is reproduced here so deploying
   # this stack does not drop it. The instance-role S3 grant is identity-based (see
   # <app>-prod.yaml), not a bucket policy, so it is unaffected. If a bucket ever
   # grows additional bucket-policy statements, add them here too.
