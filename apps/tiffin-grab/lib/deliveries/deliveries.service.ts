@@ -6,13 +6,13 @@ import { ValidationError, cutoffMsFor, parseIsoDateUtc, weekdayKey, zonedDateIso
 import { and, asc, eq, gte, inArray, isNotNull, isNull, ne, not, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db, type Tx } from "@/db/client";
-import { deliveries, deliveryCategorySwaps, deliveryExtraTiffins, deliveryFrequencies, deliveryMoves, deliveryZones, orderActivities, orders, users } from "@/db/schema";
+import { deliveries, deliveryCategorySwaps, deliveryExtraTiffins, deliveryFrequencies, deliveryMoves, deliveryZones, orderActivities, orders, plans, users } from "@/db/schema";
 import { mealSizeAllowedDays, mealSizeServesWeekends } from "./weekend-dish";
 import { getAppSettings } from "@/lib/settings";
 import { allowedDaysError, orderDeliveryDays, planDaysError, planDeliveryDays, planWeek, type DayOfWeek, type TrialDays } from "@/lib/deliveries/schedule/delivery-days";
 import { subscriptionDeliveryDates } from "@/lib/deliveries/schedule/delivery-dates";
 import { trialDeliveryDates } from "@/lib/trial/schedule";
-import { MAX_TIFFINS_PER_TRIP, countsToCoverage, coveredDates, dateCounts, mergeBlockReason, shiftTiffin, swapAppliesTo, tiffinTotal, tripCoverage } from "@/lib/deliveries/schedule/coverage";
+import { MAX_TIFFINS_PER_TRIP, combinedCapError, countsToCoverage, coveredDates, dateCounts, mergeBlockReason, shiftTiffin, swapAppliesTo, tiffinTotal, tripCoverage } from "@/lib/deliveries/schedule/coverage";
 import { loadExtraDates } from "@/lib/deliveries/delivery-extras";
 import { carryTripDateIso } from "@/lib/deliveries/schedule/carry-trip";
 import { findZone } from "@/lib/catalog/zone-match";
@@ -28,7 +28,8 @@ import { LABEL_STATUS } from "@/lib/deliveries/label-status";
 import { nextOpenPlanDay } from "@/lib/deliveries/next-open-day";
 import { assertDayOutsideOtherPlans, otherPlanDays, planFoodCategory } from "../orders/order-window";
 import { isQuantityOrder, unitsByWeekday } from "@/lib/orders/ordering";
-import { applyDraftPicks } from "@/lib/menu/meal-picks.service";
+import { applyDraftPicks, carryPicks, retargetPicks } from "@/lib/menu/meal-picks.service";
+import { TEMPLATES } from "@/lib/catalog/templates";
 import { holidayForOrderDate } from "./holiday-dates";
 import { assertPlanEditable } from "./plan-editable";
 import { orderPaymentStatuses } from "@/lib/payments/order-payments";
@@ -532,14 +533,14 @@ const ROUTE_RESET = {
  * A row whose tiffins all left (merged into another trip, or replaced by a make-up) still owns
  * its date under deliveries_order_date_unique. A move landing there revives it as a fresh, empty trip.
  */
-async function reviveIfEmptied(tx: Tx, row: Delivery, cutoffAt: number): Promise<Delivery> {
+async function reviveIfEmptied(tx: Tx, row: Delivery, cutoffAt: number, meals = false): Promise<Delivery> {
   if (row.status === "scheduled") return row;
   const [child] = await tx.select({ id: deliveries.id }).from(deliveries).where(eq(deliveries.makeupForDeliveryId, row.id)).limit(1);
   if (row.mergedIntoDeliveryId == null && !child) return row;
   // The make-up keeps its tiffin but stops pointing here; delivery_moves still records the move and keeps it locked.
   if (child) await tx.update(deliveries).set({ makeupForDeliveryId: null }).where(eq(deliveries.id, child.id));
   const [revived] = await tx.update(deliveries).set({
-    status: "scheduled", cutoffAt, mergedIntoDeliveryId: null, coversDates: [], tiffinUnits: 0, ...ROUTE_RESET,
+    status: "scheduled", cutoffAt, mergedIntoDeliveryId: null, coversDates: meals ? null : [], tiffinUnits: 0, ...ROUTE_RESET,
   }).where(eq(deliveries.id, row.id)).returning();
   await replaceExtras(tx, row.id, []);
   await tx.delete(deliveryCategorySwaps).where(eq(deliveryCategorySwaps.deliveryId, row.id));
@@ -569,6 +570,35 @@ async function assertNotHoliday(tx: Tx, orderId: bigint, date: string): Promise<
   if (holiday) throw new ValidationError(`Kitchen is closed on ${humanDate(date)}: ${holiday.name}`);
 }
 
+/** A meal delivery moves with its stored units and dish choices; combining adds both. No covered dates, no extras. */
+async function moveMeals(tx: Tx, order: Order, source: Delivery, targetDate: string, targetCutoff: number, enforceCaps: boolean): Promise<{ id: bigint; merged: boolean; coversDates: string[] }> {
+  await dropVoidRows(tx, source.orderId, [targetDate]);
+  const [found] = await tx.select().from(deliveries)
+    .where(and(eq(deliveries.orderId, source.orderId), eq(deliveries.deliveryDate, targetDate))).limit(1);
+  const target = found && (await reviveIfEmptied(tx, found, targetCutoff, true));
+  if (!target) {
+    const [inserted] = await tx.insert(deliveries).values({
+      orderId: source.orderId, deliveryDate: targetDate, status: "scheduled", cutoffAt: targetCutoff,
+      makeupForDeliveryId: source.id, tiffinUnits: source.tiffinUnits, coversDates: null,
+    }).returning({ id: deliveries.id });
+    await carryPicks(tx, source.id, inserted.id, targetDate);
+    return { id: inserted.id, merged: false, coversDates: [targetDate] };
+  }
+  if (target.status !== "scheduled") throw new ValidationError("You already have a delivery on that day");
+  const units = target.tiffinUnits + source.tiffinUnits;
+  if (enforceCaps) {
+    const [plan] = await tx.select({ planType: plans.planType }).from(plans).where(eq(plans.id, order.planId)).limit(1);
+    const maxWeeks = TEMPLATES[plan!.planType].maxWeeksPerDelivery;
+    const weekly = (order.unitsPerDelivery ?? []).reduce((n, u) => n + u, 0);
+    const blocked = maxWeeks == null ? null : combinedCapError(units, weekly, maxWeeks);
+    if (blocked) throw new ValidationError(blocked);
+  }
+  await tx.update(deliveries).set({ tiffinUnits: units, coversDates: null }).where(eq(deliveries.id, target.id));
+  await carryPicks(tx, source.id, target.id, targetDate);
+  await tx.update(deliveries).set({ mergedIntoDeliveryId: target.id }).where(eq(deliveries.id, source.id));
+  return { id: target.id, merged: true, coversDates: [targetDate] };
+}
+
 /**
  * Moves a WHOLE trip onto `targetDate` (a delivery weekday): payment-shift, re-delivery, a
  * single-tiffin reschedule. If a SCHEDULED trip already sits on targetDate
@@ -587,6 +617,8 @@ async function moveTrip(
   weekly = false,
 ): Promise<{ id: bigint; merged: boolean; coversDates: string[] }> {
   await assertNotHoliday(tx, source.orderId, targetDate);
+  const [order] = await tx.select().from(orders).where(eq(orders.id, source.orderId)).limit(1);
+  if (isQuantityOrder(order!)) return moveMeals(tx, order!, source, targetDate, targetCutoff, enforceCaps);
   const own = coveredDates(source);
   // A weekly drop moves whole: its days keep their offset from the drop, so they follow it to the target.
   const shift = weekly ? daysBetween(source.deliveryDate, targetDate) : 0;
@@ -871,17 +903,20 @@ export async function rescheduleDelivery(
     // Trip weekdays never include sat/sun — weekend food rides Friday (one rule for legacy weekend
     // add-ons and eating_days orders) — unless the option's only delivery day is a weekend day.
     const deliveryWeekdays = planDeliveryDays(order, { key: freq!.key, weekdays: freq!.weekdays as DayOfWeek[] | null }, { weekdaysOnly: true });
+    const meals = isQuantityOrder(order);
     const carriedOn = carryTripDateIso(eatingDateIso, deliveryWeekdays);
-    if (!carriedOn) throw new ValidationError("That day isn't on your plan");
+    // Meals have no eating days to ride an earlier truck: the target is a delivery day.
+    if (!carriedOn || (meals && carriedOn !== eatingDateIso)) throw new ValidationError("That day isn't on your plan");
     // A size made only on some days: neither the eating day nor the day it rides may fall outside them (the
     // second matters for an old order whose frequency doesn't fit).
     const allowed = await mealSizeAllowedDays(order.mealSizeId, tx);
-    const daysErr = planDaysError({
+    const eatErr = meals ? null : planDaysError({
       eatingDays: [weekdayKey(parseIsoDateUtc(eatingDateIso)) as DayOfWeek],
       servesWeekends: await mealSizeServesWeekends(order.mealSizeId, tx),
       allowed,
       trial: false,
-    }) ?? allowedDaysError([weekdayKey(parseIsoDateUtc(carriedOn)) as DayOfWeek], allowed);
+    });
+    const daysErr = eatErr ?? allowedDaysError([weekdayKey(parseIsoDateUtc(carriedOn)) as DayOfWeek], allowed);
     if (daysErr) throw new ValidationError(daysErr);
 
     const today = appTodayIso(timezone);
@@ -899,8 +934,8 @@ export async function rescheduleDelivery(
       .where(or(eq(deliveries.makeupForDeliveryId, row.id), eq(deliveries.holidayExtraForDeliveryId, row.id))).limit(1);
     if (existingMakeup || row.mergedIntoDeliveryId) throw new ValidationError("This delivery has already been rescheduled");
 
-    if (isWeeklyOption(freq!)) {
-      if (count !== 1 || (sourceEatDate != null && sourceEatDate !== row.deliveryDate)) throw new PartialWeeklyDropError("A weekly drop moves as a whole.");
+    if (meals || isWeeklyOption(freq!)) {
+      if (count !== 1 || (sourceEatDate != null && sourceEatDate !== row.deliveryDate)) throw new PartialWeeklyDropError(meals ? "A meal delivery moves as a whole." : "A weekly drop moves as a whole.");
       if (carriedOn === row.deliveryDate) throw new ValidationError("This delivery isn't going out. Pick another day.");
       const shift = daysBetween(row.deliveryDate, carriedOn);
       if (heldMakeup) {
@@ -908,13 +943,17 @@ export async function rescheduleDelivery(
         await assertNotHoliday(tx, orderId, carriedOn);
         await dropVoidRows(tx, orderId, [carriedOn]);
         const [taken] = await tx.select({ id: deliveries.id }).from(deliveries).where(and(eq(deliveries.orderId, orderId), eq(deliveries.deliveryDate, carriedOn))).limit(1);
-        if (taken) throw new ValidationError("You already have a delivery on that day");
-        await tx.update(deliveries).set({ status: "scheduled", deliveryDate: carriedOn, cutoffAt: newCutoff, coversDates: coveredDates(row).map((d) => addDaysIso(d, shift)), ...ROUTE_RESET })
-          .where(eq(deliveries.id, row.id));
-        const extras = (await loadExtraDates(tx, [row.id])).get(row.id) ?? [];
-        if (extras.length) await replaceExtras(tx, row.id, extras.map((d) => addDaysIso(d, shift)));
-        await tx.insert(orderActivities).values({ orderId, deliveryId: row.id, type: "note", note: `Moved the drop to ${carriedOn}`, createdBy: actorId });
-        return { merged: false, carriedOn, deliveryId: row.id, orderId };
+        // Meals may combine onto a delivery already going out there; that path is the move below.
+        if (taken && !meals) throw new ValidationError("You already have a delivery on that day");
+        if (!taken) {
+          await tx.update(deliveries).set({ status: "scheduled", deliveryDate: carriedOn, cutoffAt: newCutoff, coversDates: meals ? null : coveredDates(row).map((d) => addDaysIso(d, shift)), ...ROUTE_RESET })
+            .where(eq(deliveries.id, row.id));
+          const extras = (await loadExtraDates(tx, [row.id])).get(row.id) ?? [];
+          if (extras.length) await replaceExtras(tx, row.id, extras.map((d) => addDaysIso(d, shift)));
+          if (meals) await retargetPicks(tx, row.id, carriedOn);
+          await tx.insert(orderActivities).values({ orderId, deliveryId: row.id, type: "note", note: `Moved the drop to ${carriedOn}`, createdBy: actorId });
+          return { merged: false, carriedOn, deliveryId: row.id, orderId };
+        }
       }
       if (row.status === "scheduled") {
         const skipped = await tx.update(deliveries).set({ status: "skipped" })
@@ -1111,6 +1150,7 @@ export async function grantComplimentaryTiffin(
     await lockOrder(tx, found.id);
     const [order] = await tx.select().from(orders).where(eq(orders.id, found.id)).limit(1);
     if (!order) throw new ValidationError("Order not found");
+    if (isQuantityOrder(order)) throw new ValidationError("Free extra tiffins aren't available on meal plans");
     const blocked = complimentaryBlocker(order.status, (await orderPaymentStatuses(tx, [order.id])).get(order.id) ?? []);
     if (blocked) throw new ValidationError(blocked);
 

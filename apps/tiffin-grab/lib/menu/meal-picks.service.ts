@@ -195,6 +195,15 @@ export async function carryPicks(tx: Tx, fromId: bigint, toId: bigint, arrivalDa
   if (!opts.keepSource) await tx.delete(deliveryDishPicks).where(eq(deliveryDishPicks.deliveryId, fromId));
 }
 
+/** A delivery that changes date keeps the choices on the new week's menu; automatic counts are worked out again. */
+export async function retargetPicks(tx: Tx, deliveryId: bigint, arrivalDate: string): Promise<void> {
+  const { order } = await loadDeliveryWithOrder(tx, deliveryId);
+  const listed = await weekDishes(order, arrivalDate, tx);
+  const gone = listed ? (await picksOf(tx, deliveryId)).filter((r) => !listed.includes(r.dishId)).map((r) => r.id) : [];
+  if (gone.length) await tx.delete(deliveryDishPicks).where(inArray(deliveryDishPicks.id, gone));
+  await tx.update(deliveryDishPicks).set({ autoQuantity: 0, updatedAt: Date.now() }).where(eq(deliveryDishPicks.deliveryId, deliveryId));
+}
+
 /** Moves the choices made at checkout onto the new deliveries, first to first, and clears the held copy. */
 export async function applyDraftPicks(tx: Tx, order: Order): Promise<void> {
   const draft = order.draftDishPicks;
