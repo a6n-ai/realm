@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { actionAvailability, buildTrips, holdAwaitingReconcile, unitOf, type CalendarDayInput, type PlanContext, type TripAction } from "..";
+import { actionAvailability, buildTrips, holdAwaitingReconcile, staffCanEditMeals, unitOf, type CalendarDayInput, type PlanContext, type Trip, type TripAction } from "..";
 
 // Mon 2026-09-21 12:00 America/Toronto (EDT, UTC-4)
 const NOW = Date.UTC(2026, 8, 21, 16, 0);
@@ -187,5 +187,16 @@ describe("meal plan trips", () => {
   it("copies the meal counts onto the trip", () => {
     const counts = { state: "calculated" as const, units: 7, dishes: [] };
     expect(one({ date: "2026-09-25", meals: counts }, meals).meals).toBe(counts);
+  });
+});
+
+describe("staffCanEditMeals", () => {
+  const trip = (o: Partial<Trip> = {}) => ({ deliveryId: "d", status: "cutoff-passed", meals: { state: "calculated", units: 7, dishes: [] }, ...o }) as unknown as Trip;
+  it("staff may edit meals past the cutoff until delivered", () => {
+    expect(staffCanEditMeals(trip())).toBe(true);
+    expect(staffCanEditMeals(trip({ status: "unconfirmed" }))).toBe(true);
+    for (const o of [{ status: "delivered" }, { status: "upcoming" }, { optimoCompletionStatus: "success" }, { meals: null }, { deliveryId: null }] as Partial<Trip>[]) {
+      expect(staffCanEditMeals(trip(o))).toBe(false);
+    }
   });
 });

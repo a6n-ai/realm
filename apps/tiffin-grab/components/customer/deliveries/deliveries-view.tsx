@@ -165,7 +165,7 @@ export function DeliveriesView({ plan, subs, waitingRenewal = false, windows, tr
   const resume = (dates: string[] | "all") => startRelease(async () => {
     const res = await releaseMyDays(plan.orderId, dates);
     if ("error" in res) return setToast(res.error);
-    const line = resumeLine(res.dates, res.reclosed);
+    const line = resumeLine(res.dates, res.reclosed, unitOf(ctx));
     if (line) done(line);
     else setToast("Nothing was resumed.");
   });

@@ -57,7 +57,7 @@ export function PlanTag({ plan }: { plan: PlanTagInfo }) {
   );
 }
 
-const hasMeals = (meals: CalendarMeals) => meals.dishes.some((m) => m.chosen + m.auto > 0);
+const hasMeals = (meals: CalendarMeals | null | undefined): meals is CalendarMeals => !!meals?.dishes.some((m) => m.chosen + m.auto > 0);
 
 /** Dish counts of one meal delivery, with the meals we pick marked. Muted colour works in both apps. */
 export function MealCounts({ meals, staff = false }: { meals: CalendarMeals; staff?: boolean }) {
@@ -72,6 +72,10 @@ export function MealCounts({ meals, staff = false }: { meals: CalendarMeals; sta
       ))}
     </ul>
   );
+}
+
+export function MealsOrMenuNote({ meals, staff = false }: { meals?: CalendarMeals | null; staff?: boolean }) {
+  return hasMeals(meals) ? <MealCounts meals={meals} staff={staff} /> : <p className="text-sm text-[var(--muted-foreground)]">Menu not released yet</p>;
 }
 
 /** "Bhindi Masala, Bhindi Masala" -> "Bhindi Masala x2". */
@@ -333,7 +337,7 @@ export function TripInfoSheet({ row, plan, open, onClose, unit = "tiffin" }: { u
     <Sheet open={open} onClose={onClose} title={`${humanDate(row.date)} · your ${t.meals ? "meals" : "meal"}`}>
       <div className="space-y-4 pb-2 text-subhead">
         {t.meals ? (
-          hasMeals(t.meals) ? <MealCounts meals={t.meals} /> : <p>Menu not released yet</p>
+          <MealsOrMenuNote meals={t.meals} />
         ) : cats.length > 0 ? (
           <ul className="divide-y divide-border c-surface overflow-hidden rounded-2xl bg-card" aria-label="Meal">
             {cats.map((c) => (

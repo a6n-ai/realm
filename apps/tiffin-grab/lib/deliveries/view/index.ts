@@ -79,7 +79,10 @@ export type PlanContext = {
 };
 
 export type Unit = "tiffin" | "meal";
-export const unitOf = (ctx: PlanContext): Unit => (ctx.quantity ? "meal" : "tiffin");
+export const unitOf = (ctx: PlanContext | undefined): Unit => (ctx?.quantity ? "meal" : "tiffin");
+/** Staff may still correct a meal delivery's counts after its cutoff, until it is delivered. */
+export const staffCanEditMeals = (trip: Trip): boolean =>
+  !!trip.meals && !!trip.deliveryId && (trip.status === "cutoff-passed" || trip.status === "unconfirmed") && trip.optimoCompletionStatus !== "success";
 /** What a customer moves: a day plan's tiffin, a meal plan's whole delivery. */
 const movable = (ctx: PlanContext) => (ctx.quantity ? "delivery" : "tiffin");
 

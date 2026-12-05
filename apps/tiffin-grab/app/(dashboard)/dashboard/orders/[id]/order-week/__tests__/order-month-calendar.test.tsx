@@ -64,3 +64,13 @@ describe("OrderMonthCalendar quick actions", () => {
     expect(onPickDay).toHaveBeenCalledWith("2026-12-01");
   });
 });
+
+describe("OrderMonthCalendar on a meal plan", () => {
+  it("counts meals and deliveries", () => {
+    render(<OrderMonthCalendar agenda={agenda} focus="2026-11-23" selectedDay={null} now={NOW} onPickDay={vi.fn()} unit="meal" />);
+    expect(screen.getByRole("button", { name: /Last delivery/ })).toBeInTheDocument();
+    expect(screen.getByLabelText("Delivery, 2 meals")).toBeInTheDocument();
+    expect(screen.getByText("Delivery day, with the number of meals it brings")).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/tiffin/i);
+  });
+});

@@ -13,7 +13,8 @@ import type { CalendarEvent } from "@foundry/design-system/event-calendar/event-
 import { LABEL_STATUS } from "@/lib/deliveries/label-status";
 import { STATUS_COLOR, STATUS_LABEL, deliveryTripState, type DeliveryStatus } from "@/lib/deliveries/status";
 import type { Agenda, AgendaDot } from "@/lib/deliveries/view/week";
-import { humanDate } from "@/lib/deliveries/view";
+import { humanDate, type Unit } from "@/lib/deliveries/view";
+import { unitCount } from "@/lib/orders/ordering";
 import { addDaysIso, isoToLocalDate, localIso } from "@foundry/commons/util/dates";
 
 // The statuses staff set in the delivery status dropdown, which splits two the customer strip merges:
@@ -63,7 +64,8 @@ export function lastTiffinDay(agenda: Agenda): string | null {
   return Object.keys(agenda).filter((d) => agenda[d].length > 0).sort().at(-1) ?? null;
 }
 
-function CalendarToolbar({ mode, onMode, lastDay, onPickDay }: {
+function CalendarToolbar({ mode, onMode, lastDay, onPickDay, unit }: {
+  unit: Unit;
   mode: CalendarMode;
   onMode: (mode: CalendarMode) => void;
   lastDay: string | null;
@@ -87,13 +89,13 @@ function CalendarToolbar({ mode, onMode, lastDay, onPickDay }: {
           onPickDay(lastDay);
         }}
       >
-        Last tiffin{lastDay && <span className="text-muted-foreground tabular-nums">{humanDate(lastDay)}</span>}
+        Last {unit === "meal" ? "delivery" : "tiffin"}{lastDay && <span className="text-muted-foreground tabular-nums">{humanDate(lastDay)}</span>}
       </Button>
     </div>
   );
 }
 
-function DeliveryDaysList({ days, selectedDay, onPickDay }: { days: DeliveryDay[]; selectedDay: string | null; onPickDay: (iso: string) => void }) {
+function DeliveryDaysList({ days, selectedDay, onPickDay, unit }: { days: DeliveryDay[]; selectedDay: string | null; onPickDay: (iso: string) => void; unit: Unit }) {
   const { goTo } = useEventCalendarNavigation();
   if (days.length === 0) return <p className="text-muted-foreground py-6 text-center text-sm">No delivery days on this plan yet.</p>;
   const months = days.reduce<{ month: string; days: DeliveryDay[] }[]>((acc, d) => {
@@ -127,7 +129,7 @@ function DeliveryDaysList({ days, selectedDay, onPickDay }: { days: DeliveryDay[
               <span className="w-28 font-medium tabular-nums">{humanDate(d.date)}</span>
               <span className="text-muted-foreground inline-flex items-center gap-1 tabular-nums">
                 <Truck className="size-3.5" aria-hidden />
-                {d.units} {d.units === 1 ? "tiffin" : "tiffins"}
+                {unitCount(d.units, unit)}
               </span>
               <span className="ml-auto inline-flex items-center gap-1.5 text-xs">
                 <span className="size-2 rounded-full" style={{ backgroundColor: BOX_COLOR[d.status] }} aria-hidden />
@@ -141,7 +143,7 @@ function DeliveryDaysList({ days, selectedDay, onPickDay }: { days: DeliveryDay[
   );
 }
 
-export function OrderMonthCalendar({ agenda, focus, selectedDay, now, onPickDay }: {
+export function OrderMonthCalendar({ agenda, focus, selectedDay, now, onPickDay, unit = "tiffin" }: {
   agenda: Agenda;
   /** The day the calendar opens on. */
   focus: string;
@@ -149,6 +151,7 @@ export function OrderMonthCalendar({ agenda, focus, selectedDay, now, onPickDay 
   selectedDay: string | null;
   now: number;
   onPickDay: (iso: string) => void;
+  unit?: Unit;
 }) {
   const [mode, setMode] = useState<CalendarMode>("month");
   const days = useMemo(() => deliveryDays(agenda, now), [agenda, now]);
@@ -199,7 +202,7 @@ export function OrderMonthCalendar({ agenda, focus, selectedDay, now, onPickDay 
           <>
             {defaultContent}
             {/* Same row box as the day number (h-5, pb-1.5) so the two sit on one line. */}
-            <span className="text-muted-foreground pointer-events-none absolute bottom-1.5 left-2 inline-flex h-5 items-center gap-1 tabular-nums" aria-label={`Delivery, ${units} ${units === 1 ? "tiffin" : "tiffins"}`}>
+            <span className="text-muted-foreground pointer-events-none absolute bottom-1.5 left-2 inline-flex h-5 items-center gap-1 tabular-nums" aria-label={`Delivery, ${unitCount(units, unit)}`}>
               <Truck className="size-3.5" aria-hidden />
               {units}
             </span>
@@ -208,15 +211,15 @@ export function OrderMonthCalendar({ agenda, focus, selectedDay, now, onPickDay 
       }}
       className="min-h-0 flex-1"
     >
-      <CalendarToolbar mode={mode} onMode={setMode} lastDay={lastDay} onPickDay={onPickDay} />
+      <CalendarToolbar mode={mode} onMode={setMode} lastDay={lastDay} onPickDay={onPickDay} unit={unit} />
       {mode === "deliveries" ? (
-        <DeliveryDaysList days={days} selectedDay={selectedDay} onPickDay={onPickDay} />
+        <DeliveryDaysList days={days} selectedDay={selectedDay} onPickDay={onPickDay} unit={unit} />
       ) : (
         <>
           <EventCalendarNav showViewSwitcher={false} />
           <EventCalendarContent />
           <p className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 px-1 pt-2 text-xs">
-            <span className="inline-flex items-center gap-1"><Truck className="size-3.5" aria-hidden />Delivery day, with the number of tiffins it brings</span>
+            <span className="inline-flex items-center gap-1"><Truck className="size-3.5" aria-hidden />{`Delivery day, with the number of ${unit}s it brings`}</span>
             <span>Days with a chip but no truck are eaten from an earlier delivery.</span>
           </p>
         </>

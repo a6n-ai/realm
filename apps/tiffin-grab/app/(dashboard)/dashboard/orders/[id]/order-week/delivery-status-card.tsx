@@ -9,7 +9,7 @@ import { Button } from "@foundry/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@foundry/ui/dialog";
 import { Badge } from "@/components/reui/badge";
 import { setDeliveryStatusAction } from "@/app/(dashboard)/dashboard/orders/[id]/actions";
-import { humanDate, type Trip } from "@/lib/deliveries/view";
+import { humanDate, type Trip, type Unit } from "@/lib/deliveries/view";
 
 /** What staff can set; derived from the trip by `statusChoice` in the hub. */
 export type StatusValue = "upcoming" | "delivered" | "on_hold" | "not_delivered" | "paused";
@@ -22,8 +22,9 @@ type Confirm = "hold" | "not-delivered" | null;
  * Every change still goes through setDeliveryStatusAction; nothing here changes a rule.
  */
 export function DeliveryStatusCard({
-  deliveryId, value, fallbackLabel, detail, trip, now, beforeDay, onDone, children,
+  deliveryId, value, fallbackLabel, detail, trip, now, beforeDay, onDone, children, unit = "tiffin",
 }: {
+  unit?: Unit;
   deliveryId: string | null;
   /** Null when staff can't set a status here (holiday, moved day, no permission): the badge alone, from fallbackLabel. */
   value: StatusValue | null;
@@ -38,6 +39,7 @@ export function DeliveryStatusCard({
   beforeDay: boolean;
   onDone: (message: string) => void;
 }) {
+  const thing = unit === "meal" ? "delivery" : "tiffin";
   const [pending, startTransition] = useTransition();
   const [confirm, setConfirm] = useState<Confirm>(null);
   const cutoffPassed = isCutoffPassed(trip.cutoffAt, now);
@@ -65,7 +67,7 @@ export function DeliveryStatusCard({
           ),
         };
       case "on_hold":
-        return { badge: <Badge variant="warning-light">On hold</Badge>, line: `${beforeDay ? "Held by staff. This tiffin won't go out on this day." : "Held by staff: it wasn't delivered on this day."} Release the hold below to give it a new day.`, actions: null };
+        return { badge: <Badge variant="warning-light">On hold</Badge>, line: `${beforeDay ? `Held by staff. This ${thing} won't go out on this day.` : "Held by staff: it wasn't delivered on this day."} Release the hold below to give it a new day.`, actions: null };
       case "not_delivered":
         return { badge: <Badge variant="destructive-light">Not delivered</Badge>, line: "The driver couldn't deliver it. Release the hold below to give it a new day.", actions: null };
       case "paused":
@@ -113,8 +115,8 @@ export function DeliveryStatusCard({
             <DialogTitle>{confirm === "hold" ? "Put this delivery on hold?" : "Mark this delivery as not delivered?"}</DialogTitle>
             <DialogDescription>
               {confirm === "hold"
-                ? "This can't be undone. The tiffin won't go out this day."
-                : "This can't be undone. The tiffin counts as missed for this day."}{" "}
+                ? `This can't be undone. The ${thing} won't go out this day.`
+                : `This can't be undone. The ${thing} counts as missed for this day.`}{" "}
               After midnight, release the hold to give it a new day so the customer doesn&apos;t lose it.
             </DialogDescription>
           </DialogHeader>
