@@ -22,14 +22,14 @@ const OFF: TrialSettings = { frequencyKey: null, weekdays: [], maxDays: null };
 const frequencyDays = (f: { key: string; weekdays: string[] | null }) =>
   orderDeliveryDays({ frequencyKey: f.key, weekdays: f.weekdays as DayOfWeek[] | null, includeSaturday: false, includeSunday: false });
 
-export async function getTrialSettings(orgId?: string | null): Promise<TrialSettings> {
+export async function getTrialSettings(orgId?: string | null, foodCategory = "tiffin"): Promise<TrialSettings> {
   const [row] = await db
     .select({ maxDays: trialSettings.maxDays, key: deliveryFrequencies.key, weekdays: deliveryFrequencies.weekdays, active: deliveryFrequencies.active })
     .from(trialSettings)
     .leftJoin(deliveryFrequencies, eq(deliveryFrequencies.id, trialSettings.deliveryFrequencyId))
     // A franchise's own row wins; otherwise the app-wide row. Admin saves from
     // /dashboard, where no org resolves, so the app-wide row is usually the only one.
-    .where(orgId ? or(eq(trialSettings.organizationId, orgId), isNull(trialSettings.organizationId)) : isNull(trialSettings.organizationId))
+    .where(and(eq(trialSettings.foodCategory, foodCategory), orgId ? or(eq(trialSettings.organizationId, orgId), isNull(trialSettings.organizationId)) : isNull(trialSettings.organizationId)))
     .orderBy(asc(sql`${trialSettings.organizationId} is null`))
     .limit(1);
   if (!row?.key || !row.active || row.maxDays == null) return OFF;
@@ -37,18 +37,18 @@ export async function getTrialSettings(orgId?: string | null): Promise<TrialSett
 }
 
 /** Both null turns trials off. */
-export async function setTrialSettings(input: { frequencyKey: string | null; maxDays: number | null }, orgId?: string | null): Promise<void> {
+export async function setTrialSettings(input: { frequencyKey: string | null; maxDays: number | null }, orgId?: string | null, foodCategory = "tiffin"): Promise<void> {
   let values: { deliveryFrequencyId: bigint | null; maxDays: number | null } = { deliveryFrequencyId: null, maxDays: null };
   if (input.frequencyKey != null && input.maxDays != null) {
     const [f] = await db.select({ id: deliveryFrequencies.id, key: deliveryFrequencies.key, weekdays: deliveryFrequencies.weekdays })
       .from(deliveryFrequencies)
-      .where(and(eq(deliveryFrequencies.key, input.frequencyKey), eq(deliveryFrequencies.active, true)))
+      .where(and(eq(deliveryFrequencies.key, input.frequencyKey), eq(deliveryFrequencies.foodCategory, foodCategory), eq(deliveryFrequencies.active, true)))
       .limit(1);
     if (!f) throw new ValidationError("Pick an active delivery frequency");
     assertTrialMax(input.maxDays, frequencyDays(f));
     values = { deliveryFrequencyId: f.id, maxDays: input.maxDays };
   }
-  const [row] = await db.select({ publicId: trialSettings.publicId }).from(trialSettings).where(forOrg(orgId)).limit(1);
+  const [row] = await db.select({ publicId: trialSettings.publicId }).from(trialSettings).where(and(forOrg(orgId), eq(trialSettings.foodCategory, foodCategory))).limit(1);
   if (row) await trialSettingsEntity.update(row.publicId, values);
-  else await trialSettingsEntity.create({ ...values, organizationId: orgId ?? null });
+  else await trialSettingsEntity.create({ ...values, foodCategory, organizationId: orgId ?? null });
 }

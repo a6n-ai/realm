@@ -3,7 +3,7 @@ import { APP_DEFAULTS } from "@/db/schema/app-defaults";
 import { parseIsoDateUtc, ValidationError, weekdayKey } from "@foundry/commons";
 import type { CatalogSnapshot } from "@/lib/catalog/types";
 import { effectivePrice } from "@/lib/pricing/meal-size-discount";
-import { assertPersons, buildDeliveryChargeConfig, catalogWaivers } from "@/lib/pricing/build-catalog";
+import { assertPersons, buildDeliveryChargeConfig, catalogWaivers, planFoodCategory } from "@/lib/pricing/build-catalog";
 import type { PricingCatalog, PricingSelections } from "@/lib/pricing/types";
 import { getTrialSettings } from "@/lib/trial/trial-settings.service";
 import { appToday } from "@/lib/dates/start-date";
@@ -34,7 +34,8 @@ export async function quoteTrial(
   if (!meal?.trial) throw new ValidationError("This meal isn't a trial");
   if (meal.custom) throw new ValidationError("A custom meal can't be a trial");
 
-  const settings = await getTrialSettings(await resolveRequestOrg());
+  const foodCategory = planFoodCategory(snapshot, meal.planKey);
+  const settings = await getTrialSettings(await resolveRequestOrg(), foodCategory);
   const weekdays = trialSendDays(settings.weekdays, meal.servesWeekends, meal.allowedDays);
   if (settings.maxDays == null || settings.maxDays < 1 || weekdays.length === 0) {
     // Trial days exist but none suits this size: say which days it is made on.
@@ -74,7 +75,7 @@ export async function quoteTrial(
     frequencyId: frequency.id,
     durationWeeks: durationWeeksCovering(dates[0]!, dates.at(-1)!),
     pricingSelections,
-    catalog: trialCatalog(snapshot, meal, length, pricingSelections),
+    catalog: trialCatalog(snapshot, meal, length, pricingSelections, foodCategory),
   };
 }
 
@@ -83,6 +84,7 @@ function trialCatalog(
   meal: CatalogSnapshot["mealSizes"][number],
   length: number,
   selections: PricingSelections,
+  foodCategory: string,
 ): PricingCatalog {
   return {
     mealSize: { id: meal.publicId, basePrice: effectivePrice(meal.basePrice, meal) },
@@ -91,7 +93,7 @@ function trialCatalog(
     discounts: [],
     maxDiscountPct: snapshot.maxDiscountPct ?? APP_DEFAULTS.maxDiscountPct,
     deliveryCount: length,
-    waivers: catalogWaivers(snapshot),
+    waivers: catalogWaivers(snapshot, foodCategory),
     deliveryChargeConfig: buildDeliveryChargeConfig(snapshot, selections, length),
   };
 }

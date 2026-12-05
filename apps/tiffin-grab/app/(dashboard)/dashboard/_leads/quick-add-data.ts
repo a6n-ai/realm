@@ -1,6 +1,6 @@
 "use server";
 
-import { hasEatingTiers, savePct } from "@/lib/pricing/discounts";
+import { ofCategory, hasEatingTiers, savePct } from "@/lib/pricing/discounts";
 import { eq } from "drizzle-orm";
 import type { Country as CountryCode } from "react-phone-number-input";
 import { db } from "@/db/client";
@@ -63,7 +63,7 @@ export async function loadQuickAddData(): Promise<QuickAddData> {
     catalog: {
       plans: catalog.plans.map((p) => ({ key: p.key, name: p.name })),
       mealSizes: listableMealSizes(catalog.mealSizes).map((m) => ({ id: m.publicId, name: m.name, diet: m.planKey, trial: m.trial, servesWeekends: m.servesWeekends, allowedDays: m.allowedDays ?? null, addons: m.trial ? [] : mealSizeAddons(catalog) })),
-      frequencies: catalog.frequencies.map((f) => ({ key: f.key, name: f.name, foodCategory: f.foodCategory, weekdays: f.weekdays, savePct: savePct(catalog.discounts, "delivery", f.publicId, 0, catalog.maxDiscountPct), tiered: hasEatingTiers(catalog.discounts, f.publicId) })),
+      frequencies: catalog.frequencies.map((f) => ({ key: f.key, name: f.name, foodCategory: f.foodCategory, weekdays: f.weekdays, savePct: savePct(ofCategory(catalog.discounts, f.foodCategory), "delivery", f.publicId, 0, catalog.maxDiscountPct), tiered: hasEatingTiers(ofCategory(catalog.discounts, f.foodCategory), f.publicId) })),
     minTiffinsPerWeek: catalog.minTiffinsPerWeek,
     timezone: catalog.timezone,
     cutoffHour: catalog.cutoffHour,

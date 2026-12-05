@@ -1,4 +1,4 @@
-import { hasEatingTiers, savePct } from "@/lib/pricing/discounts";
+import { ofCategory, hasEatingTiers, savePct } from "@/lib/pricing/discounts";
 import { listableMealSizes, mealSizeAddons } from "@/lib/catalog/types";
 import type { loadCatalogSnapshot } from "@/lib/catalog/load";
 
@@ -8,11 +8,11 @@ export function orderFormCatalog(catalog: Awaited<ReturnType<typeof loadCatalogS
     foodCategories: catalog.foodCategories?.map((c) => ({ key: c.key, template: c.template })),
     plans: catalog.plans.map((p) => ({ key: p.key, name: p.name, planType: p.planType, foodCategory: p.foodCategory })),
     mealSizes: listableMealSizes(catalog.mealSizes).map((m) => ({ id: m.publicId, name: m.name, diet: m.planKey, trial: m.trial, servesWeekends: m.servesWeekends, allowedDays: m.allowedDays ?? null, addons: m.trial ? [] : mealSizeAddons(catalog) })),
-    frequencies: catalog.frequencies.map((f) => ({ key: f.key, name: f.name, foodCategory: f.foodCategory, weekdays: f.weekdays, savePct: savePct(catalog.discounts, "delivery", f.publicId, 0, catalog.maxDiscountPct), tiered: hasEatingTiers(catalog.discounts, f.publicId) })),
+    frequencies: catalog.frequencies.map((f) => ({ key: f.key, name: f.name, foodCategory: f.foodCategory, weekdays: f.weekdays, savePct: savePct(ofCategory(catalog.discounts, f.foodCategory), "delivery", f.publicId, 0, catalog.maxDiscountPct), tiered: hasEatingTiers(ofCategory(catalog.discounts, f.foodCategory), f.publicId) })),
     minTiffinsPerWeek: catalog.minTiffinsPerWeek,
     timezone: catalog.timezone,
     cutoffHour: catalog.cutoffHour,
     maxTiffinsPerWeek: catalog.maxTiffinsPerWeek,
-    durations: catalog.durations.map((d) => ({ weeks: d.weeks, savePct: savePct(catalog.discounts, "duration", d.publicId, d.weeks, catalog.maxDiscountPct) })),
+    durations: catalog.durations.map((d) => ({ weeks: d.weeks, savePct: savePct(ofCategory(catalog.discounts), "duration", d.publicId, d.weeks, catalog.maxDiscountPct) })),
   };
 }

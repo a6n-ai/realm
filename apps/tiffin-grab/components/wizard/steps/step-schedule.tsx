@@ -4,7 +4,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@foundry/ui/tooltip";
 import type { ClientCatalogSnapshot } from "@/lib/catalog/types";
 import { mealAllowedDays, scheduleError, selectableFrequencies, servesWeekends, tiffinBounds, type WizardSelections } from "@/lib/wizard/selections";
 import { CurrentPlanHint, type CurrentPlanSummary } from "../current-plan-hint";
-import { savePct } from "@/lib/pricing/discounts";
+import { ofCategory, savePct } from "@/lib/pricing/discounts";
 import { OptionCard, Pill, PillToggle } from "@/components/kit";
 import { dayAllowed, onlyOnMessage, planWeek, type DayOfWeek, WEEK_DAYS } from "@/lib/deliveries/schedule/delivery-days";
 import { TripTimeline } from "../../kit/trip-timeline";
@@ -33,7 +33,7 @@ export function StepSchedule({
   // Display order only: the default selection below still follows catalog order.
   const frequencies = catalogFrequencies.toSorted((a, b) => (a.weekdays?.length ?? 0) - (b.weekdays?.length ?? 0));
   // The suggestion lives on the card it's about (the old top banner duplicated it): biggest saving reads "Best value".
-  const bestSave = Math.max(0, ...frequencies.map((f) => savePct(catalog.discounts, "delivery", f.publicId, selections.durationWeeks ?? 0, catalog.maxDiscountPct, selections.eatingDays?.length ?? 7)));
+  const bestSave = Math.max(0, ...frequencies.map((f) => savePct(ofCategory(catalog.discounts, f.foodCategory), "delivery", f.publicId, selections.durationWeeks ?? 0, catalog.maxDiscountPct, selections.eatingDays?.length ?? 7)));
   const bounds = tiffinBounds(catalog);
   const row = frequencies.find((f) => f.key === selections.frequencyKey);
   const deliveryDays = (row?.weekdays ?? []) as DayOfWeek[];
@@ -123,8 +123,8 @@ export function StepSchedule({
           {frequencies.map((f) => {
             const active = f.key === selections.frequencyKey;
             const n = eating.length;
-            const save = savePct(catalog.discounts, "delivery", f.publicId, selections.durationWeeks ?? 0, catalog.maxDiscountPct, n);
-            const next = n < max ? savePct(catalog.discounts, "delivery", f.publicId, selections.durationWeeks ?? 0, catalog.maxDiscountPct, n + 1) : save;
+            const save = savePct(ofCategory(catalog.discounts, f.foodCategory), "delivery", f.publicId, selections.durationWeeks ?? 0, catalog.maxDiscountPct, n);
+            const next = n < max ? savePct(ofCategory(catalog.discounts, f.foodCategory), "delivery", f.publicId, selections.durationWeeks ?? 0, catalog.maxDiscountPct, n + 1) : save;
             return (
               <OptionCard
                 key={f.key}

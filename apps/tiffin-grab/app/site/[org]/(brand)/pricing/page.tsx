@@ -16,7 +16,7 @@ import { loadCatalogSnapshot } from "@/lib/catalog/load";
 import { listableMealSizes } from "@/lib/catalog/types";
 import { effectivePrice } from "@/lib/pricing";
 import { tiffinBounds } from "@/lib/wizard/selections";
-import { hasEatingTiers, savePct } from "@/lib/pricing/discounts";
+import { ofCategory, hasEatingTiers, savePct } from "@/lib/pricing/discounts";
 import { liveFrequencies } from "@/lib/landing/live-frequencies";
 import { pageMeta } from "@/lib/landing/meta";
 import { breadcrumbJsonLd, jsonLdScript, pricingJsonLd } from "@/lib/landing/business-jsonld";
@@ -65,7 +65,7 @@ export default async function PricingPage() {
     .map((p) => ({ ...p, sizes: sizes.filter((m) => m.planKey === p.key).sort((a, b) => Number(b.trial) - Number(a.trial) || effectivePrice(a.basePrice, a) - effectivePrice(b.basePrice, b)) }))
     .filter((p) => p.sizes.length > 0);
   // A duration discount names either a floor (minWeeks) or one duration row.
-  const weeksOff = (catalog.discounts ?? [])
+  const weeksOff = ofCategory(catalog.discounts)
     .filter((d) => d.kind === "duration" && d.percent > 0)
     .map((d) => {
       const weeks = d.minWeeks ?? catalog.durations.find((x) => x.publicId === d.targetPublicId)?.weeks;
@@ -98,10 +98,10 @@ export default async function PricingPage() {
       key: f.key,
       name: f.name,
       days: f.weekdays!.filter((d): d is DayOfWeek => (WEEK_DAYS as readonly string[]).includes(d)),
-      off: Object.fromEntries(weeksList.map((w) => [w, savePct(catalog.discounts, "delivery", f.publicId, w)])),
-      tiered: hasEatingTiers(catalog.discounts, f.publicId),
-      ...(hasEatingTiers(catalog.discounts, f.publicId) && {
-        offByDays: Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((n) => [n, Object.fromEntries(weeksList.map((w) => [w, savePct(catalog.discounts, "delivery", f.publicId, w, undefined, n)]))])),
+      off: Object.fromEntries(weeksList.map((w) => [w, savePct(ofCategory(catalog.discounts, f.foodCategory), "delivery", f.publicId, w)])),
+      tiered: hasEatingTiers(ofCategory(catalog.discounts, f.foodCategory), f.publicId),
+      ...(hasEatingTiers(ofCategory(catalog.discounts, f.foodCategory), f.publicId) && {
+        offByDays: Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((n) => [n, Object.fromEntries(weeksList.map((w) => [w, savePct(ofCategory(catalog.discounts, f.foodCategory), "delivery", f.publicId, w, undefined, n)]))])),
       }),
     }));
   // Like the engine: every duration rule that applies is summed, then capped.
@@ -109,7 +109,7 @@ export default async function PricingPage() {
     .sort((a, b) => a.weeks - b.weeks)
     .map((d) => ({
       weeks: d.weeks,
-      off: Math.min(maxPct, (catalog.discounts ?? [])
+      off: Math.min(maxPct, ofCategory(catalog.discounts)
         .filter((x) => x.kind === "duration" && x.percent > 0 && (x.targetPublicId === d.publicId || (x.targetPublicId == null && (x.minWeeks ?? 0) <= d.weeks)))
         .reduce((sum, x) => sum + x.percent, 0)),
     }));

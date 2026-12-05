@@ -3,6 +3,7 @@ import { listableMealSizes, type CatalogSnapshot } from "@/lib/catalog/types";
 import { dateTimeFormat } from "@foundry/commons/util/intl-format";
 import { effectivePrice } from "@/lib/pricing";
 import { formatMoney } from "@foundry/commons";
+import { ofCategory } from "@/lib/pricing/discounts";
 
 export const hourLabel = (h: number) =>
   dateTimeFormat("en-CA", { hour: "numeric", timeZone: "UTC" }).format(Date.UTC(2026, 0, 1, h)).replace(/\./g, "").toUpperCase();
@@ -17,7 +18,7 @@ export function lowestRate(catalog: CatalogSnapshot): number | null {
 }
 
 export function biggestDurationOff(catalog: CatalogSnapshot): number | null {
-  const off = (catalog.discounts ?? []).filter((d) => d.kind === "duration" && d.percent > 0).map((d) => d.percent);
+  const off = ofCategory(catalog.discounts).filter((d) => d.kind === "duration" && d.percent > 0).map((d) => d.percent);
   return off.length ? Math.max(...off) : null;
 }
 

@@ -39,6 +39,12 @@ export function applicableRules(rules: AppDiscountRule[], ctx: DiscountContext):
   return keepTopTier(met, (r) => `${r.kind}:${r.targetKey ?? ""}`, (r) => r.minEatingDays);
 }
 
+/** Rows of one food category: one category's discount or waiver never prices, or is advertised on, another's. */
+export function ofCategory<T extends { foodCategory?: string }>(rows: readonly T[] | undefined, foodCategory = "tiffin"): T[] {
+  // The fallback covers a catalog snapshot cached before rows carried a category.
+  return (rows ?? []).filter((r) => (r.foodCategory ?? "tiffin") === foodCategory);
+}
+
 interface CatalogDiscountLike { kind: string; targetPublicId: string | null; percent: number; minWeeks: number | null; minEatingDays?: number | null }
 
 // Display-only badge sum, clamped to maxPct (the pricing-time cap) when given. Eating-day tiers resolve to the

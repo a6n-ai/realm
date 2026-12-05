@@ -34,6 +34,7 @@ import paneerPhoto from "@/public/landing/stock/dish-paneer-butter-masala.jpg";
 import spreadPhoto from "@/public/landing/stock/dish-spread.jpg";
 import { addDaysIso } from "@foundry/commons/util/dates";
 import { hourOfDay } from "@/components/kit/date-formats";
+import { ofCategory } from "@/lib/pricing/discounts";
 
 export async function generateMetadata(): Promise<Metadata> {
   const catalog = await loadCatalogSnapshot();
@@ -75,7 +76,7 @@ export default async function LandingPage({ params }: { params: Promise<{ org: s
     .sort((a, b) => a.weeks - b.weeks)
     .map((d) => ({
       weeks: d.weeks,
-      off: Math.max(0, ...(catalog.discounts ?? [])
+      off: Math.max(0, ...ofCategory(catalog.discounts)
         .filter((x) => x.kind === "duration" && (x.targetPublicId === d.publicId || (x.targetPublicId == null && (x.minWeeks ?? 0) <= d.weeks)))
         .map((x) => x.percent)),
     }));
