@@ -6,7 +6,6 @@ import {
   deliveries,
   deliveryCategorySwaps,
   dishCategories,
-  dishes,
   mealSizeItems,
   mealSizes,
   orders,
@@ -17,7 +16,7 @@ import { coveredDates, occurrenceDates } from "@/lib/deliveries/schedule/coverag
 import { loadExtraDates, loadMovesIn } from "@/lib/deliveries/delivery-extras";
 import { fulfillmentReadyOrder } from "@/lib/orders/fulfillment";
 import { isQuantityOrder } from "@/lib/orders/ordering";
-import { readMealCounts } from "@/lib/menu/meal-picks.service";
+import { dishNames, readMealCounts } from "@/lib/menu/meal-picks.service";
 import { forLabelFor, resolveTripDay, ROW_CONCURRENCY, swapsForDay, weekLoader } from "@/lib/menu/trip-meals";
 import { createMealResolveCache } from "@/lib/menu/resolve-delivery-meal";
 import {
@@ -187,18 +186,18 @@ export async function getKitchenPackingSheet(dateIso: string, foodCategory = "ti
 
   const mealRows = deliveryRows.filter(isQuantityOrder);
   const meals = await readMealCounts(mealRows.map((r) => r.deliveryId));
-  const dishNames = await namesOf([...meals.values()].flatMap((m) => m.meals.map((x) => x.dishId)));
+  const names = await dishNames([...meals.values()].flatMap((m) => m.meals.map((x) => x.dishId)));
   for (const row of mealRows) {
     const read = meals.get(row.deliveryId)!;
     const served = read.state === "no-menu" ? [] : read.meals;
-    for (const m of served) addDishPortion(dayDishTotals, dishNames.get(m.dishId)!, "meal", m.chosen + m.auto);
+    for (const m of served) addDishPortion(dayDishTotals, names.get(m.dishId)!, "meal", m.chosen + m.auto);
     rowAcc.push({
       ...identity(row),
       forDate: dateIso,
       forLabel: null,
       items: read.state === "no-menu"
         ? [`${read.units} ${read.units === 1 ? "meal" : "meals"} (no menu)`]
-        : served.map((m) => `${dishNames.get(m.dishId)} x${m.chosen + m.auto}${m.auto ? ` (${m.auto} auto)` : ""}`),
+        : served.map((m) => `${names.get(m.dishId)} x${m.chosen + m.auto}${m.auto ? ` (${m.auto} auto)` : ""}`),
     });
   }
 
@@ -329,12 +328,6 @@ export async function getKitchenPackingSheet(dateIso: string, foodCategory = "ti
   }
 
   return { dateIso, itemHeaders, rows, summary };
-}
-
-async function namesOf(ids: bigint[]): Promise<Map<bigint, string>> {
-  if (!ids.length) return new Map();
-  const rows = await db.select({ id: dishes.id, name: dishes.name }).from(dishes).where(inArray(dishes.id, [...new Set(ids)]));
-  return new Map(rows.map((d) => [d.id, d.name]));
 }
 
 function addOrBumpLine(

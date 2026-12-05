@@ -24,8 +24,7 @@ import { invalidateFoodCategories } from "@/lib/catalog/food-category-ref";
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 const { dailyLabelSheet, dayServiceSummary } = await import("../daily-labels.service");
 const { menuService } = await import("../menu.service");
-const { createOrder } = await import("@/lib/orders/create-order");
-const { paidMealDelivery, payOrder, resetQuantity, seedHealth, startSunday } = await import("./quantity-fixtures");
+const { paidDayDelivery, paidMealDelivery, resetQuantity, seedHealth, startSunday } = await import("./quantity-fixtures");
 
 // Suites write catalog and menu rows directly; drop the caches those rows feed.
 async function evictCaches() {
@@ -556,16 +555,7 @@ describe("labels for a meal plan", () => {
 
   it("counts a meal delivery by its meals on the service summary, leaving Indian counts alone", async () => {
     await seedHealth();
-    const snap = await loadCatalogSnapshot();
-    const { publicId } = await createOrder({
-      planKey: "veg",
-      selections: { mealSizeId: snap.mealSizes.find((m) => m.key === "small_thali")!.publicId, frequencyKey: "5_day", persons: 1, mealSlots: ["lunch"], includeSaturday: false, includeSunday: false, durationWeeks: 1, startDate: addDaysIso(S, 1) },
-      contact: { email: "lbl-indian@test.invalid", fullName: "Day Buyer", phone: "+16475550911", addressLine: "1 St", city: "Toronto", postalCode: "M5V 2T6" },
-    });
-    const [created] = await db.select().from(orders).where(eq(orders.publicId, publicId));
-    await payOrder(created!.id);
-    await db.delete(deliveries).where(eq(deliveries.orderId, created!.id));
-    await db.insert(deliveries).values({ orderId: created!.id, deliveryDate: S, status: "scheduled", cutoffAt: Date.now() + 1e9 });
+    await paidDayDelivery(S);
     await db.insert(menuWeeks).values({ weekStart: TIFFIN_WEEK, foodCategory: "tiffin", status: "released", orderCutoff: new Date("2999-01-01").getTime() });
     await evictCaches();
     const before = (await dayServiceSummary(S)).labelsByCategory.get("tiffin");

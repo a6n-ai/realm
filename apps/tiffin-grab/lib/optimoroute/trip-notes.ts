@@ -7,6 +7,8 @@ import { loadExtraDates } from "@/lib/deliveries/delivery-extras";
 import { resolveTripDay, swapsForDay, weekLoader } from "@/lib/menu/trip-meals";
 import { createMealResolveCache } from "@/lib/menu/resolve-delivery-meal";
 import type { DayDeliveryRow } from "@/lib/deliveries/day-deliveries";
+import { dishNames, readMealCounts } from "@/lib/menu/meal-picks.service";
+import { isQuantityOrder } from "@/lib/orders/ordering";
 import { DAY_NAMES } from "@foundry/commons/util/dates";
 
 const dayName = (iso: string) => DAY_NAMES[parseIsoDateUtc(iso).getUTCDay()]!;
@@ -39,13 +41,22 @@ export function stopNotes(unit: string | null | undefined, driverNote: string | 
 }
 
 export function tripDetail(row: DayDeliveryRow, extraDates: readonly string[] = []): Omit<TripDetail, "dishLines"> {
-  const covered = coveredDates(row.delivery);
   const units = row.delivery.tiffinUnits;
+  // A meal plan counts meals: they ride one stop and none of them is an extra tiffin.
+  if (isQuantityOrder(row.order)) return { covered: [row.delivery.deliveryDate], units, extraTiffins: 0, coverage: `${units} meal${units === 1 ? "" : "s"}` };
+  const covered = coveredDates(row.delivery);
   const extraTiffins = Math.max(0, units - row.order.persons);
   return { covered, units, extraTiffins, coverage: covered.length > 1 || extraTiffins > 0 ? coverageLine(covered, units, extraDates) : null };
 }
 
-/** Per-day dishes cost a menu resolution per day, so only multi-day trips pay for them. */
+/** One "Dal x3" line per dish, in menu order; nothing while the week has no menu. */
+async function mealDishLines(rows: DayDeliveryRow[]): Promise<Map<bigint, string[]>> {
+  const reads = [...(await readMealCounts(rows.map((r) => r.delivery.id))).values()];
+  const names = await dishNames(reads.flatMap((r) => r.meals.map((m) => m.dishId)));
+  return new Map(reads.map((r) => [r.deliveryId, r.state === "no-menu" ? [] : r.meals.map((m) => `${names.get(m.dishId)} x${m.chosen + m.auto}`)]));
+}
+
+/** Per-day dishes cost a menu resolution per day, so only multi-day trips pay for them. Meal plans always list theirs. */
 export async function loadTripDetails(rows: DayDeliveryRow[]): Promise<Map<bigint, TripDetail>> {
   const out = new Map<bigint, TripDetail>();
   const extrasById = await loadExtraDates(db, rows.map((r) => r.delivery.id));
@@ -60,11 +71,12 @@ export async function loadTripDetails(rows: DayDeliveryRow[]): Promise<Map<bigin
   const loadWeek = weekLoader();
   // One per call: every stop on the day shares its menu, plan and meal-size lookups.
   const mealCache = createMealResolveCache();
+  const mealLines = await mealDishLines(rows.filter((r) => isQuantityOrder(r.order)));
 
   for (const row of rows) {
     const extraDates = extrasById.get(row.delivery.id) ?? [];
     const base = tripDetail(row, extraDates);
-    const dishLines: string[] = [];
+    const dishLines: string[] = mealLines.get(row.delivery.id) ?? [];
     if (base.covered.length > 1) {
       for (const date of base.covered) {
         const week = await loadWeek(date, row.foodCategory, row.planType);

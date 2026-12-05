@@ -117,6 +117,12 @@ async function fillSafe(deliveryId: bigint): Promise<void> {
   }
 }
 
+export async function dishNames(ids: bigint[]): Promise<Map<bigint, string>> {
+  if (!ids.length) return new Map();
+  const rows = await db.select({ id: dishes.id, name: dishes.name }).from(dishes).where(inArray(dishes.id, [...new Set(ids)]));
+  return new Map(rows.map((d) => [d.id, d.name]));
+}
+
 /**
  * Dish counts as every screen shows them: saved after the cutoff, calculated before it.
  * Never call inside a transaction that holds this order's lock: a fill opens its own transaction and takes lockOrder, and would wait for the lock until it times out.

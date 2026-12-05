@@ -139,3 +139,19 @@ export async function paidMealDelivery({ released = true } = {}) {
   await menuService.evictPublishedCache();
   return { order, delivery: delivery!, health };
 }
+
+/** A paid Indian day order with a single delivery on `date`, to sit beside a meal delivery. */
+export async function paidDayDelivery(date: string, delivery: Partial<typeof deliveries.$inferInsert> = {}) {
+  await ensureSystemUser();
+  const snap = await loadCatalogSnapshot();
+  const { publicId } = await createOrder({
+    planKey: "veg",
+    selections: { mealSizeId: snap.mealSizes.find((m) => m.key === "small_thali")!.publicId, frequencyKey: "5_day", persons: 1, mealSlots: ["lunch"], includeSaturday: false, includeSunday: false, durationWeeks: 1, startDate: nextWeekday(new Date(Date.now() + 7 * 86_400_000)).toISOString().slice(0, 10) },
+    contact: { email: `fx${Math.random().toString(36).slice(2)}@test.invalid`, fullName: "Day Buyer", phone: `+1647555${String(Math.floor(Math.random() * 9000) + 1000)}`, addressLine: "1 St", city: "Toronto", postalCode: "M5V 2T6" },
+  });
+  const [created] = await db.select().from(orders).where(eq(orders.publicId, publicId));
+  const order = await payOrder(created!.id);
+  await db.delete(deliveries).where(eq(deliveries.orderId, order.id));
+  await db.insert(deliveries).values({ orderId: order.id, deliveryDate: date, status: "scheduled", cutoffAt: Date.now() + 1e9, ...delivery });
+  return order;
+}
