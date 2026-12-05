@@ -134,9 +134,10 @@ async function LabelsData({ searchParams }: { searchParams: SearchParams }) {
               <KitchenCounts counts={sheet.counts} byRoute={sheet.byRoute} />
             </SectionCard>
           ),
-          labels: noMenu ?? (
+          // A meal week that is not released still names who gets no label.
+          labels: (sheet.missingMenu.length ? null : noMenu) ?? (
             <SectionCard title="Labels">
-              <LabelList labels={sheet.labels} />
+              <LabelList labels={sheet.labels} missingMenu={sheet.missingMenu} />
             </SectionCard>
           ),
         }}

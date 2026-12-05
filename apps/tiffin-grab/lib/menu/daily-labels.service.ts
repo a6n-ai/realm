@@ -18,6 +18,8 @@ import { effectiveAddress } from "@/lib/deliveries/row-state";
 import { menuService } from "@/lib/menu/menu.service";
 import { coveredDates, occurrenceDates } from "@/lib/deliveries/schedule/coverage";
 import { loadExtraDates, loadMovesIn } from "@/lib/deliveries/delivery-extras";
+import { isQuantityOrder } from "@/lib/orders/ordering";
+import { readMealCounts } from "@/lib/menu/meal-picks.service";
 import { packLines } from "@/lib/menu/packing-requirement";
 import { isCountCategory } from "@/lib/menu/format-tu";
 import { forLabelFor, resolveTripDay, ROW_CONCURRENCY, swapsForDay, weekLoader } from "@/lib/menu/trip-meals";
@@ -73,6 +75,10 @@ export type DeliveryLabel = {
   forLabel: string | null;
   deliveryNotes: string | null;
   lines: LabelLine[];
+  /** A meal plan prints one label per meal: its place among the delivery's meals, from 1. */
+  mealIndex?: number;
+  /** The meal was filled in automatically, not chosen by the customer. */
+  auto?: boolean;
 };
 
 /** One row per dish+portion — the "(Main Veg) 8oz Count: 61" line from the sheet. */
@@ -96,6 +102,8 @@ export type DailyLabelSheet = {
    * loading order; before that it falls back to delivery zone.
    */
   byRoute: { group: string; labels: number; planned: boolean }[];
+  /** Meal deliveries with no dishes to fill them from: they print no label. */
+  missingMenu: { deliveryPublicId: string; customerName: string }[];
 };
 
 const EMPTY = (date: string, weekStart: string): DailyLabelSheet => ({
@@ -105,6 +113,7 @@ const EMPTY = (date: string, weekStart: string): DailyLabelSheet => ({
   labels: [],
   counts: [],
   byRoute: [],
+  missingMenu: [],
 });
 
 const UNZONED = "Unzoned";
@@ -132,7 +141,7 @@ export async function dayServiceSummary(
   if (scheduled.length) {
     const extrasById = await loadExtraDates(db, scheduled.map((r) => r.delivery.id));
     for (const { delivery, order, mealSizeName, foodCategory } of scheduled) {
-      const labels = occurrenceDates(delivery, extrasById.get(delivery.id)).length * order.persons;
+      const labels = isQuantityOrder(order) ? delivery.tiffinUnits : occurrenceDates(delivery, extrasById.get(delivery.id)).length * order.persons;
       labelsByMealSize.set(mealSizeName, (labelsByMealSize.get(mealSizeName) ?? 0) + labels);
       const own = labelsByCategory.get(foodCategory) ?? new Map<string, number>();
       own.set(mealSizeName, (own.get(mealSizeName) ?? 0) + labels);
@@ -151,9 +160,12 @@ export async function dailyLabelSheet(dateIso: string, foodCategory = "tiffin"):
   // Exact-match released week, same gate as the customer calendar — never a fallback week,
   // or the kitchen packs a menu nobody was shown.
   const week = await menuService.getReleasedWeek(weekStart, foodCategory);
-  const rows = await releasedRows((await loadDayDeliveries(dateIso)).filter((r) => r.foodCategory === foodCategory), dateIso);
+  const own = (await loadDayDeliveries(dateIso)).filter((r) => r.foodCategory === foodCategory);
+  // Meal rows are read even without a released week, so staff see who gets no label.
+  const mealRows = own.filter((r) => isQuantityOrder(r.order));
+  const rows = await releasedRows(own.filter((r) => !isQuantityOrder(r.order)), dateIso);
 
-  if (rows.length === 0) return { ...EMPTY(dateIso, weekStart), menuWeekPublicId: week?.publicId ?? null };
+  if (!rows.length && !mealRows.length) return { ...EMPTY(dateIso, weekStart), menuWeekPublicId: week?.publicId ?? null };
 
   const [zones, sizeItems, categories] = await Promise.all([
     db.select({ id: deliveryZones.id, name: deliveryZones.name }).from(deliveryZones),
@@ -205,11 +217,43 @@ export async function dailyLabelSheet(dateIso: string, foodCategory = "tiffin"):
   const extrasById = await loadExtraDates(db, rows.map((r) => r.delivery.id));
   const movesInById = await loadMovesIn(db, rows.map((r) => r.delivery.id));
   const mealCache = createMealResolveCache(addonsByOrder);
-  const labels: DeliveryLabel[] = [];
+  const whoAndWhere = (row: DayDeliveryRow) => {
+    const { delivery, order } = row;
+    const address = effectiveAddress(delivery, order);
+    return {
+      deliveryPublicId: delivery.publicId,
+      orderPublicId: order.publicId,
+      deploymentId: order.deploymentId,
+      customerName: address.fullName,
+      phone: row.customerPhone ?? null,
+      addressUnit: address.addressUnit,
+      addressLine: address.addressLine,
+      city: address.city,
+      postalCode: address.postalCode,
+      zoneName: address.zoneId != null ? zoneName.get(address.zoneId) ?? null : null,
+      routeDriver: delivery.routeDriverName ?? delivery.routeDriverSerial ?? null,
+      routeStop: delivery.routeStopNumber,
+      planName: row.planName,
+      mealSizeName: row.mealSizeName,
+      deliveryNotes: row.driverNote,
+    };
+  };
+  const meals = await mealLabels(mealRows, categories);
+  const labels: DeliveryLabel[] = meals.perDelivery.flatMap(({ row, lines }) =>
+    lines.map(({ line, auto }, i) => ({
+      ...whoAndWhere(row),
+      personIndex: 1,
+      persons: 1,
+      forDate: dateIso,
+      forLabel: `Meal ${i + 1}/${lines.length}${auto ? " · auto" : ""}`,
+      lines: [line],
+      mealIndex: i + 1,
+      auto,
+    })),
+  );
   // Rows are independent; resolve them side by side (sortForPrinting fixes the order).
   await withConcurrency(rows, async (row) => {
     const { delivery, order } = row;
-    const address = effectiveAddress(delivery, order);
     const covered = coveredDates(delivery);
     // A day a moved-in tiffin doubled up on repeats here — one label set per physical tiffin, not per date.
     const occurrences = occurrenceDates(delivery, extrasById.get(delivery.id));
@@ -245,25 +289,11 @@ export async function dailyLabelSheet(dateIso: string, foodCategory = "tiffin"):
       }
 
       labels.push({
-        deliveryPublicId: delivery.publicId,
-        orderPublicId: order.publicId,
-        deploymentId: order.deploymentId,
-        customerName: address.fullName,
-        phone: row.customerPhone ?? null,
-        addressUnit: address.addressUnit,
-        addressLine: address.addressLine,
-        city: address.city,
-        postalCode: address.postalCode,
-        zoneName: address.zoneId != null ? zoneName.get(address.zoneId) ?? null : null,
-        routeDriver: delivery.routeDriverName ?? delivery.routeDriverSerial ?? null,
-        routeStop: delivery.routeStopNumber,
-        planName: row.planName,
-        mealSizeName: row.mealSizeName,
+        ...whoAndWhere(row),
         personIndex: person,
         persons: order.persons,
         forDate,
         forLabel: forLabelFor(movesInById.get(delivery.id), covered, forDate, nth),
-        deliveryNotes: row.driverNote,
         lines: packLines(lines),
       });
     }
@@ -277,7 +307,36 @@ export async function dailyLabelSheet(dateIso: string, foodCategory = "tiffin"):
     labels: sortForPrinting(labels),
     counts: countBy(labels),
     byRoute: routeTotals(labels),
+    missingMenu: meals.missing.map((row) => ({ deliveryPublicId: row.delivery.publicId, customerName: effectiveAddress(row.delivery, row.order).fullName })),
   };
+}
+
+/** A meal plan's lines per delivery, one per meal in menu order: a dish's chosen meals first, then its automatic ones. */
+async function mealLabels(rows: DayDeliveryRow[], categories: { key: string; label: string }[]) {
+  const counts = await readMealCounts(rows.map((r) => r.delivery.id));
+  const ids = [...new Set([...counts.values()].flatMap((c) => c.meals.map((m) => m.dishId)))];
+  const found = ids.length ? await db.select({ id: dishes.id, name: dishes.name, category: dishes.category }).from(dishes).where(inArray(dishes.id, ids)) : [];
+  const dishById = new Map(found.map((d) => [d.id, d]));
+  const labelOf = new Map(categories.map((c) => [c.key, c.label]));
+  const lineFor = (dishId: bigint): LabelLine => {
+    const dish = dishById.get(dishId)!;
+    const category = dish.category ?? "";
+    return { category, categoryLabel: labelOf.get(category) ?? category, dish: dish.name, portion: null, defaulted: false };
+  };
+  const perDelivery: { row: DayDeliveryRow; lines: { line: LabelLine; auto: boolean }[] }[] = [];
+  const missing: DayDeliveryRow[] = [];
+  for (const row of rows) {
+    const read = counts.get(row.delivery.id)!;
+    if (read.state === "no-menu") {
+      missing.push(row);
+      continue;
+    }
+    perDelivery.push({
+      row,
+      lines: read.meals.flatMap((m) => Array.from({ length: m.chosen + m.auto }, (_, i) => ({ line: lineFor(m.dishId), auto: i >= m.chosen }))),
+    });
+  }
+  return { perDelivery, missing };
 }
 
 /** dish id → its own category (key + label); dishes with no category are left out. */
