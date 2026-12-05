@@ -28,6 +28,12 @@ const ROUTES: [string, () => Promise<RouteModule>, Record<string, string>?, obje
   ["cron/renewal-reminders", () => import("../routes/api/cron/renewal-reminders")],
   ["cron/review-nudge", () => import("../routes/api/cron/review-nudge")],
   ["health", () => import("../routes/api/health")],
+  ["webhooks/meta/leadgen", () => import("../routes/api/webhooks/meta/leadgen")],
+  ["webhooks/ses", () => import("../routes/api/webhooks/ses")],
+  ["relay/audience", () => import("../routes/api/relay/audience")],
+  ["unsubscribe", () => import("../routes/api/unsubscribe")],
+  ["review-nudge/unsubscribe", () => import("../routes/api/review-nudge/unsubscribe")],
+  ["integrations/clover/callback", () => import("../routes/api/integrations/clover/callback")],
 ];
 
 const METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"];

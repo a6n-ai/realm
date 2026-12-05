@@ -41,6 +41,7 @@ import { Route as SiteTermsRouteImport } from './routes/_site/terms'
 import { Route as ApiAnalyticsRouteImport } from './routes/api/analytics'
 import { Route as ApiCaptchaRouteImport } from './routes/api/captcha'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as ApiUnsubscribeRouteImport } from './routes/api/unsubscribe'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
 import { Route as DashboardAccountRouteRouteImport } from './routes/dashboard/account/route'
 import { Route as DashboardAnalyticsRouteRouteImport } from './routes/dashboard/analytics/route'
@@ -85,6 +86,9 @@ import { Route as ApiRealtimeIndexRouteImport } from './routes/api/realtime/inde
 import { Route as ApiRealtimeTokenRouteImport } from './routes/api/realtime/token'
 import { Route as ApiRealtimeTypingRouteImport } from './routes/api/realtime/typing'
 import { Route as ApiReceiptsOrderIdRouteImport } from './routes/api/receipts/$orderId'
+import { Route as ApiRelayAudienceRouteImport } from './routes/api/relay/audience'
+import { Route as ApiReviewNudgeUnsubscribeRouteImport } from './routes/api/review-nudge/unsubscribe'
+import { Route as ApiWebhooksSesRouteImport } from './routes/api/webhooks/ses'
 import { Route as DashboardAccountIndexRouteImport } from './routes/dashboard/account/index'
 import { Route as DashboardAccountContactRouteImport } from './routes/dashboard/account/contact'
 import { Route as DashboardAccountProfileRouteImport } from './routes/dashboard/account/profile'
@@ -181,6 +185,8 @@ import { Route as MeSupportIndexRouteImport } from './routes/me/support/index'
 import { Route as MeSupportIdRouteImport } from './routes/me/support/$id'
 import { Route as MeSupportNewRouteImport } from './routes/me/support/new'
 import { Route as AuthAcceptInvitationInvitationIdIndexRouteImport } from './routes/_auth/accept-invitation/$invitationId/index'
+import { Route as ApiIntegrationsCloverCallbackRouteImport } from './routes/api/integrations/clover/callback'
+import { Route as ApiWebhooksMetaLeadgenRouteImport } from './routes/api/webhooks/meta/leadgen'
 import { Route as DashboardCustomersIdIndexRouteImport } from './routes/dashboard/customers/$id/index'
 import { Route as DashboardCustomersIdActivityRouteImport } from './routes/dashboard/customers/$id/activity'
 import { Route as DashboardCustomersIdAddressesRouteImport } from './routes/dashboard/customers/$id/addresses'
@@ -386,6 +392,11 @@ const ApiCaptchaRoute = ApiCaptchaRouteImport.update({
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiUnsubscribeRoute = ApiUnsubscribeRouteImport.update({
+  id: '/api/unsubscribe',
+  path: '/api/unsubscribe',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardIndexRoute = DashboardIndexRouteImport.update({
@@ -611,6 +622,22 @@ const ApiRealtimeTypingRoute = ApiRealtimeTypingRouteImport.update({
 const ApiReceiptsOrderIdRoute = ApiReceiptsOrderIdRouteImport.update({
   id: '/api/receipts/$orderId',
   path: '/api/receipts/$orderId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRelayAudienceRoute = ApiRelayAudienceRouteImport.update({
+  id: '/api/relay/audience',
+  path: '/api/relay/audience',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiReviewNudgeUnsubscribeRoute =
+  ApiReviewNudgeUnsubscribeRouteImport.update({
+    id: '/api/review-nudge/unsubscribe',
+    path: '/api/review-nudge/unsubscribe',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiWebhooksSesRoute = ApiWebhooksSesRouteImport.update({
+  id: '/api/webhooks/ses',
+  path: '/api/webhooks/ses',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardAccountIndexRoute = DashboardAccountIndexRouteImport.update({
@@ -1143,6 +1170,17 @@ const AuthAcceptInvitationInvitationIdIndexRoute =
     path: '/accept-invitation/$invitationId/',
     getParentRoute: () => AuthRoute,
   } as any)
+const ApiIntegrationsCloverCallbackRoute =
+  ApiIntegrationsCloverCallbackRouteImport.update({
+    id: '/api/integrations/clover/callback',
+    path: '/api/integrations/clover/callback',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiWebhooksMetaLeadgenRoute = ApiWebhooksMetaLeadgenRouteImport.update({
+  id: '/api/webhooks/meta/leadgen',
+  path: '/api/webhooks/meta/leadgen',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DashboardCustomersIdIndexRoute =
   DashboardCustomersIdIndexRouteImport.update({
     id: '/',
@@ -1477,6 +1515,7 @@ export interface FileRoutesByFullPath {
   '/api/analytics': typeof ApiAnalyticsRoute
   '/api/captcha': typeof ApiCaptchaRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/unsubscribe': typeof ApiUnsubscribeRoute
   '/me/account': typeof MeAccountRoute
   '/me/deliveries': typeof MeDeliveriesRoute
   '/me/meals': typeof MeMealsRoute
@@ -1515,6 +1554,9 @@ export interface FileRoutesByFullPath {
   '/api/realtime/token': typeof ApiRealtimeTokenRoute
   '/api/realtime/typing': typeof ApiRealtimeTypingRoute
   '/api/receipts/$orderId': typeof ApiReceiptsOrderIdRoute
+  '/api/relay/audience': typeof ApiRelayAudienceRoute
+  '/api/review-nudge/unsubscribe': typeof ApiReviewNudgeUnsubscribeRoute
+  '/api/webhooks/ses': typeof ApiWebhooksSesRoute
   '/dashboard/account/contact': typeof DashboardAccountContactRoute
   '/dashboard/account/profile': typeof DashboardAccountProfileRoute
   '/dashboard/account/security': typeof DashboardAccountSecurityRoute
@@ -1607,6 +1649,8 @@ export interface FileRoutesByFullPath {
   '/dashboard/tickets/': typeof DashboardTicketsIndexRoute
   '/dashboard/wallet/': typeof DashboardWalletIndexRoute
   '/me/support/': typeof MeSupportIndexRoute
+  '/api/integrations/clover/callback': typeof ApiIntegrationsCloverCallbackRoute
+  '/api/webhooks/meta/leadgen': typeof ApiWebhooksMetaLeadgenRoute
   '/dashboard/customers/$id/activity': typeof DashboardCustomersIdActivityRoute
   '/dashboard/customers/$id/addresses': typeof DashboardCustomersIdAddressesRoute
   '/dashboard/customers/$id/orders': typeof DashboardCustomersIdOrdersRoute
@@ -1686,6 +1730,7 @@ export interface FileRoutesByTo {
   '/api/analytics': typeof ApiAnalyticsRoute
   '/api/captcha': typeof ApiCaptchaRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/unsubscribe': typeof ApiUnsubscribeRoute
   '/me/account': typeof MeAccountRoute
   '/me/deliveries': typeof MeDeliveriesRoute
   '/me/meals': typeof MeMealsRoute
@@ -1718,6 +1763,9 @@ export interface FileRoutesByTo {
   '/api/realtime/token': typeof ApiRealtimeTokenRoute
   '/api/realtime/typing': typeof ApiRealtimeTypingRoute
   '/api/receipts/$orderId': typeof ApiReceiptsOrderIdRoute
+  '/api/relay/audience': typeof ApiRelayAudienceRoute
+  '/api/review-nudge/unsubscribe': typeof ApiReviewNudgeUnsubscribeRoute
+  '/api/webhooks/ses': typeof ApiWebhooksSesRoute
   '/dashboard/account/contact': typeof DashboardAccountContactRoute
   '/dashboard/account/profile': typeof DashboardAccountProfileRoute
   '/dashboard/account/security': typeof DashboardAccountSecurityRoute
@@ -1810,6 +1858,8 @@ export interface FileRoutesByTo {
   '/dashboard/tickets': typeof DashboardTicketsIndexRoute
   '/dashboard/wallet': typeof DashboardWalletIndexRoute
   '/me/support': typeof MeSupportIndexRoute
+  '/api/integrations/clover/callback': typeof ApiIntegrationsCloverCallbackRoute
+  '/api/webhooks/meta/leadgen': typeof ApiWebhooksMetaLeadgenRoute
   '/dashboard/customers/$id/activity': typeof DashboardCustomersIdActivityRoute
   '/dashboard/customers/$id/addresses': typeof DashboardCustomersIdAddressesRoute
   '/dashboard/customers/$id/orders': typeof DashboardCustomersIdOrdersRoute
@@ -1903,6 +1953,7 @@ export interface FileRoutesById {
   '/api/analytics': typeof ApiAnalyticsRoute
   '/api/captcha': typeof ApiCaptchaRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/unsubscribe': typeof ApiUnsubscribeRoute
   '/me/account': typeof MeAccountRoute
   '/me/deliveries': typeof MeDeliveriesRoute
   '/me/meals': typeof MeMealsRoute
@@ -1942,6 +1993,9 @@ export interface FileRoutesById {
   '/api/realtime/token': typeof ApiRealtimeTokenRoute
   '/api/realtime/typing': typeof ApiRealtimeTypingRoute
   '/api/receipts/$orderId': typeof ApiReceiptsOrderIdRoute
+  '/api/relay/audience': typeof ApiRelayAudienceRoute
+  '/api/review-nudge/unsubscribe': typeof ApiReviewNudgeUnsubscribeRoute
+  '/api/webhooks/ses': typeof ApiWebhooksSesRoute
   '/dashboard/account/contact': typeof DashboardAccountContactRoute
   '/dashboard/account/profile': typeof DashboardAccountProfileRoute
   '/dashboard/account/security': typeof DashboardAccountSecurityRoute
@@ -2034,6 +2088,8 @@ export interface FileRoutesById {
   '/dashboard/tickets/': typeof DashboardTicketsIndexRoute
   '/dashboard/wallet/': typeof DashboardWalletIndexRoute
   '/me/support/': typeof MeSupportIndexRoute
+  '/api/integrations/clover/callback': typeof ApiIntegrationsCloverCallbackRoute
+  '/api/webhooks/meta/leadgen': typeof ApiWebhooksMetaLeadgenRoute
   '/dashboard/customers/$id/activity': typeof DashboardCustomersIdActivityRoute
   '/dashboard/customers/$id/addresses': typeof DashboardCustomersIdAddressesRoute
   '/dashboard/customers/$id/orders': typeof DashboardCustomersIdOrdersRoute
@@ -2126,6 +2182,7 @@ export interface FileRouteTypes {
     | '/api/analytics'
     | '/api/captcha'
     | '/api/health'
+    | '/api/unsubscribe'
     | '/me/account'
     | '/me/deliveries'
     | '/me/meals'
@@ -2164,6 +2221,9 @@ export interface FileRouteTypes {
     | '/api/realtime/token'
     | '/api/realtime/typing'
     | '/api/receipts/$orderId'
+    | '/api/relay/audience'
+    | '/api/review-nudge/unsubscribe'
+    | '/api/webhooks/ses'
     | '/dashboard/account/contact'
     | '/dashboard/account/profile'
     | '/dashboard/account/security'
@@ -2256,6 +2316,8 @@ export interface FileRouteTypes {
     | '/dashboard/tickets/'
     | '/dashboard/wallet/'
     | '/me/support/'
+    | '/api/integrations/clover/callback'
+    | '/api/webhooks/meta/leadgen'
     | '/dashboard/customers/$id/activity'
     | '/dashboard/customers/$id/addresses'
     | '/dashboard/customers/$id/orders'
@@ -2335,6 +2397,7 @@ export interface FileRouteTypes {
     | '/api/analytics'
     | '/api/captcha'
     | '/api/health'
+    | '/api/unsubscribe'
     | '/me/account'
     | '/me/deliveries'
     | '/me/meals'
@@ -2367,6 +2430,9 @@ export interface FileRouteTypes {
     | '/api/realtime/token'
     | '/api/realtime/typing'
     | '/api/receipts/$orderId'
+    | '/api/relay/audience'
+    | '/api/review-nudge/unsubscribe'
+    | '/api/webhooks/ses'
     | '/dashboard/account/contact'
     | '/dashboard/account/profile'
     | '/dashboard/account/security'
@@ -2459,6 +2525,8 @@ export interface FileRouteTypes {
     | '/dashboard/tickets'
     | '/dashboard/wallet'
     | '/me/support'
+    | '/api/integrations/clover/callback'
+    | '/api/webhooks/meta/leadgen'
     | '/dashboard/customers/$id/activity'
     | '/dashboard/customers/$id/addresses'
     | '/dashboard/customers/$id/orders'
@@ -2551,6 +2619,7 @@ export interface FileRouteTypes {
     | '/api/analytics'
     | '/api/captcha'
     | '/api/health'
+    | '/api/unsubscribe'
     | '/me/account'
     | '/me/deliveries'
     | '/me/meals'
@@ -2590,6 +2659,9 @@ export interface FileRouteTypes {
     | '/api/realtime/token'
     | '/api/realtime/typing'
     | '/api/receipts/$orderId'
+    | '/api/relay/audience'
+    | '/api/review-nudge/unsubscribe'
+    | '/api/webhooks/ses'
     | '/dashboard/account/contact'
     | '/dashboard/account/profile'
     | '/dashboard/account/security'
@@ -2682,6 +2754,8 @@ export interface FileRouteTypes {
     | '/dashboard/tickets/'
     | '/dashboard/wallet/'
     | '/me/support/'
+    | '/api/integrations/clover/callback'
+    | '/api/webhooks/meta/leadgen'
     | '/dashboard/customers/$id/activity'
     | '/dashboard/customers/$id/addresses'
     | '/dashboard/customers/$id/orders'
@@ -2743,6 +2817,7 @@ export interface RootRouteChildren {
   ApiAnalyticsRoute: typeof ApiAnalyticsRoute
   ApiCaptchaRoute: typeof ApiCaptchaRoute
   ApiHealthRoute: typeof ApiHealthRoute
+  ApiUnsubscribeRoute: typeof ApiUnsubscribeRoute
   AcceptInvitationInvitationIdCompleteRoute: typeof AcceptInvitationInvitationIdCompleteRoute
   ApiAddressResolveRoute: typeof ApiAddressResolveRoute
   ApiAddressSuggestRoute: typeof ApiAddressSuggestRoute
@@ -2762,7 +2837,12 @@ export interface RootRouteChildren {
   ApiRealtimeTokenRoute: typeof ApiRealtimeTokenRoute
   ApiRealtimeTypingRoute: typeof ApiRealtimeTypingRoute
   ApiReceiptsOrderIdRoute: typeof ApiReceiptsOrderIdRoute
+  ApiRelayAudienceRoute: typeof ApiRelayAudienceRoute
+  ApiReviewNudgeUnsubscribeRoute: typeof ApiReviewNudgeUnsubscribeRoute
+  ApiWebhooksSesRoute: typeof ApiWebhooksSesRoute
   ApiRealtimeIndexRoute: typeof ApiRealtimeIndexRoute
+  ApiIntegrationsCloverCallbackRoute: typeof ApiIntegrationsCloverCallbackRoute
+  ApiWebhooksMetaLeadgenRoute: typeof ApiWebhooksMetaLeadgenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -2989,6 +3069,13 @@ declare module '@tanstack/react-router' {
       path: '/api/health'
       fullPath: '/api/health'
       preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/unsubscribe': {
+      id: '/api/unsubscribe'
+      path: '/api/unsubscribe'
+      fullPath: '/api/unsubscribe'
+      preLoaderRoute: typeof ApiUnsubscribeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard/': {
@@ -3297,6 +3384,27 @@ declare module '@tanstack/react-router' {
       path: '/api/receipts/$orderId'
       fullPath: '/api/receipts/$orderId'
       preLoaderRoute: typeof ApiReceiptsOrderIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/relay/audience': {
+      id: '/api/relay/audience'
+      path: '/api/relay/audience'
+      fullPath: '/api/relay/audience'
+      preLoaderRoute: typeof ApiRelayAudienceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/review-nudge/unsubscribe': {
+      id: '/api/review-nudge/unsubscribe'
+      path: '/api/review-nudge/unsubscribe'
+      fullPath: '/api/review-nudge/unsubscribe'
+      preLoaderRoute: typeof ApiReviewNudgeUnsubscribeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/webhooks/ses': {
+      id: '/api/webhooks/ses'
+      path: '/api/webhooks/ses'
+      fullPath: '/api/webhooks/ses'
+      preLoaderRoute: typeof ApiWebhooksSesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard/account/': {
@@ -3970,6 +4078,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/accept-invitation/$invitationId/'
       preLoaderRoute: typeof AuthAcceptInvitationInvitationIdIndexRouteImport
       parentRoute: typeof AuthRoute
+    }
+    '/api/integrations/clover/callback': {
+      id: '/api/integrations/clover/callback'
+      path: '/api/integrations/clover/callback'
+      fullPath: '/api/integrations/clover/callback'
+      preLoaderRoute: typeof ApiIntegrationsCloverCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/webhooks/meta/leadgen': {
+      id: '/api/webhooks/meta/leadgen'
+      path: '/api/webhooks/meta/leadgen'
+      fullPath: '/api/webhooks/meta/leadgen'
+      preLoaderRoute: typeof ApiWebhooksMetaLeadgenRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/dashboard/customers/$id/': {
       id: '/dashboard/customers/$id/'
@@ -4970,6 +5092,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAnalyticsRoute: ApiAnalyticsRoute,
   ApiCaptchaRoute: ApiCaptchaRoute,
   ApiHealthRoute: ApiHealthRoute,
+  ApiUnsubscribeRoute: ApiUnsubscribeRoute,
   AcceptInvitationInvitationIdCompleteRoute:
     AcceptInvitationInvitationIdCompleteRoute,
   ApiAddressResolveRoute: ApiAddressResolveRoute,
@@ -4990,7 +5113,12 @@ const rootRouteChildren: RootRouteChildren = {
   ApiRealtimeTokenRoute: ApiRealtimeTokenRoute,
   ApiRealtimeTypingRoute: ApiRealtimeTypingRoute,
   ApiReceiptsOrderIdRoute: ApiReceiptsOrderIdRoute,
+  ApiRelayAudienceRoute: ApiRelayAudienceRoute,
+  ApiReviewNudgeUnsubscribeRoute: ApiReviewNudgeUnsubscribeRoute,
+  ApiWebhooksSesRoute: ApiWebhooksSesRoute,
   ApiRealtimeIndexRoute: ApiRealtimeIndexRoute,
+  ApiIntegrationsCloverCallbackRoute: ApiIntegrationsCloverCallbackRoute,
+  ApiWebhooksMetaLeadgenRoute: ApiWebhooksMetaLeadgenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
