@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthRouteImport } from './routes/_auth'
+import { Route as FunnelRouteImport } from './routes/_funnel'
 import { Route as SiteRouteImport } from './routes/_site'
 import { Route as DashboardRouteRouteImport } from './routes/dashboard/route'
 import { Route as MeRouteRouteImport } from './routes/me/route'
@@ -22,6 +23,10 @@ import { Route as AuthNoAccessRouteImport } from './routes/_auth/no-access'
 import { Route as AuthSetPasswordRouteImport } from './routes/_auth/set-password'
 import { Route as AuthSignupRouteImport } from './routes/_auth/signup'
 import { Route as AuthVerifyEmailRouteImport } from './routes/_auth/verify-email'
+import { Route as FunnelCheckoutRouteImport } from './routes/_funnel/checkout'
+import { Route as FunnelResubscribeRouteImport } from './routes/_funnel/resubscribe'
+import { Route as FunnelSubscribeRouteImport } from './routes/_funnel/subscribe'
+import { Route as FunnelUnsubscribeRouteImport } from './routes/_funnel/unsubscribe'
 import { Route as SiteFaqRouteImport } from './routes/_site/faq'
 import { Route as ApiAnalyticsRouteImport } from './routes/api/analytics'
 import { Route as ApiCaptchaRouteImport } from './routes/api/captcha'
@@ -44,6 +49,7 @@ import { Route as MeReferRouteImport } from './routes/me/refer'
 import { Route as MeRenewRouteImport } from './routes/me/renew'
 import { Route as MeTrialRouteImport } from './routes/me/trial'
 import { Route as MeWalletRouteImport } from './routes/me/wallet'
+import { Route as FunnelActivateDeploymentIdRouteImport } from './routes/_funnel/activate/$deploymentId'
 import { Route as AcceptInvitationInvitationIdCompleteRouteImport } from './routes/accept-invitation.$invitationId.complete'
 import { Route as ApiAddressResolveRouteImport } from './routes/api/address/resolve'
 import { Route as ApiAddressSuggestRouteImport } from './routes/api/address/suggest'
@@ -210,6 +216,10 @@ const AuthRoute = AuthRouteImport.update({
   id: '/_auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FunnelRoute = FunnelRouteImport.update({
+  id: '/_funnel',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SiteRoute = SiteRouteImport.update({
   id: '/_site',
   getParentRoute: () => rootRouteImport,
@@ -263,6 +273,26 @@ const AuthVerifyEmailRoute = AuthVerifyEmailRouteImport.update({
   id: '/verify-email',
   path: '/verify-email',
   getParentRoute: () => AuthRoute,
+} as any)
+const FunnelCheckoutRoute = FunnelCheckoutRouteImport.update({
+  id: '/checkout',
+  path: '/checkout',
+  getParentRoute: () => FunnelRoute,
+} as any)
+const FunnelResubscribeRoute = FunnelResubscribeRouteImport.update({
+  id: '/resubscribe',
+  path: '/resubscribe',
+  getParentRoute: () => FunnelRoute,
+} as any)
+const FunnelSubscribeRoute = FunnelSubscribeRouteImport.update({
+  id: '/subscribe',
+  path: '/subscribe',
+  getParentRoute: () => FunnelRoute,
+} as any)
+const FunnelUnsubscribeRoute = FunnelUnsubscribeRouteImport.update({
+  id: '/unsubscribe',
+  path: '/unsubscribe',
+  getParentRoute: () => FunnelRoute,
 } as any)
 const SiteFaqRoute = SiteFaqRouteImport.update({
   id: '/faq',
@@ -377,6 +407,12 @@ const MeWalletRoute = MeWalletRouteImport.update({
   path: '/wallet',
   getParentRoute: () => MeRouteRoute,
 } as any)
+const FunnelActivateDeploymentIdRoute =
+  FunnelActivateDeploymentIdRouteImport.update({
+    id: '/activate/$deploymentId',
+    path: '/activate/$deploymentId',
+    getParentRoute: () => FunnelRoute,
+  } as any)
 const AcceptInvitationInvitationIdCompleteRoute =
   AcceptInvitationInvitationIdCompleteRouteImport.update({
     id: '/accept-invitation/$invitationId/complete',
@@ -1279,6 +1315,10 @@ export interface FileRoutesByFullPath {
   '/set-password': typeof AuthSetPasswordRoute
   '/signup': typeof AuthSignupRoute
   '/verify-email': typeof AuthVerifyEmailRoute
+  '/checkout': typeof FunnelCheckoutRoute
+  '/resubscribe': typeof FunnelResubscribeRoute
+  '/subscribe': typeof FunnelSubscribeRoute
+  '/unsubscribe': typeof FunnelUnsubscribeRoute
   '/faq': typeof SiteFaqRoute
   '/api/analytics': typeof ApiAnalyticsRoute
   '/api/captcha': typeof ApiCaptchaRoute
@@ -1298,6 +1338,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/settings/integrations': typeof DashboardSettingsIntegrationsRouteRouteWithChildren
   '/dashboard/settings/logs': typeof DashboardSettingsLogsRouteRouteWithChildren
   '/dashboard/settings/payments': typeof DashboardSettingsPaymentsRouteRouteWithChildren
+  '/activate/$deploymentId': typeof FunnelActivateDeploymentIdRoute
   '/accept-invitation/$invitationId/complete': typeof AcceptInvitationInvitationIdCompleteRoute
   '/api/address/resolve': typeof ApiAddressResolveRoute
   '/api/address/suggest': typeof ApiAddressSuggestRoute
@@ -1459,6 +1500,10 @@ export interface FileRoutesByTo {
   '/set-password': typeof AuthSetPasswordRoute
   '/signup': typeof AuthSignupRoute
   '/verify-email': typeof AuthVerifyEmailRoute
+  '/checkout': typeof FunnelCheckoutRoute
+  '/resubscribe': typeof FunnelResubscribeRoute
+  '/subscribe': typeof FunnelSubscribeRoute
+  '/unsubscribe': typeof FunnelUnsubscribeRoute
   '/faq': typeof SiteFaqRoute
   '/api/analytics': typeof ApiAnalyticsRoute
   '/api/captcha': typeof ApiCaptchaRoute
@@ -1472,6 +1517,7 @@ export interface FileRoutesByTo {
   '/me/wallet': typeof MeWalletRoute
   '/dashboard': typeof DashboardIndexRoute
   '/me': typeof MeIndexRoute
+  '/activate/$deploymentId': typeof FunnelActivateDeploymentIdRoute
   '/accept-invitation/$invitationId/complete': typeof AcceptInvitationInvitationIdCompleteRoute
   '/api/address/resolve': typeof ApiAddressResolveRoute
   '/api/address/suggest': typeof ApiAddressSuggestRoute
@@ -1629,6 +1675,7 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRouteRouteWithChildren
   '/me': typeof MeRouteRouteWithChildren
   '/_auth': typeof AuthRouteWithChildren
+  '/_funnel': typeof FunnelRouteWithChildren
   '/_site': typeof SiteRouteWithChildren
   '/dashboard/account': typeof DashboardAccountRouteRouteWithChildren
   '/dashboard/analytics': typeof DashboardAnalyticsRouteRouteWithChildren
@@ -1647,6 +1694,10 @@ export interface FileRoutesById {
   '/_auth/set-password': typeof AuthSetPasswordRoute
   '/_auth/signup': typeof AuthSignupRoute
   '/_auth/verify-email': typeof AuthVerifyEmailRoute
+  '/_funnel/checkout': typeof FunnelCheckoutRoute
+  '/_funnel/resubscribe': typeof FunnelResubscribeRoute
+  '/_funnel/subscribe': typeof FunnelSubscribeRoute
+  '/_funnel/unsubscribe': typeof FunnelUnsubscribeRoute
   '/_site/faq': typeof SiteFaqRoute
   '/api/analytics': typeof ApiAnalyticsRoute
   '/api/captcha': typeof ApiCaptchaRoute
@@ -1666,6 +1717,7 @@ export interface FileRoutesById {
   '/dashboard/settings/integrations': typeof DashboardSettingsIntegrationsRouteRouteWithChildren
   '/dashboard/settings/logs': typeof DashboardSettingsLogsRouteRouteWithChildren
   '/dashboard/settings/payments': typeof DashboardSettingsPaymentsRouteRouteWithChildren
+  '/_funnel/activate/$deploymentId': typeof FunnelActivateDeploymentIdRoute
   '/accept-invitation/$invitationId/complete': typeof AcceptInvitationInvitationIdCompleteRoute
   '/api/address/resolve': typeof ApiAddressResolveRoute
   '/api/address/suggest': typeof ApiAddressSuggestRoute
@@ -1840,6 +1892,10 @@ export interface FileRouteTypes {
     | '/set-password'
     | '/signup'
     | '/verify-email'
+    | '/checkout'
+    | '/resubscribe'
+    | '/subscribe'
+    | '/unsubscribe'
     | '/faq'
     | '/api/analytics'
     | '/api/captcha'
@@ -1859,6 +1915,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings/integrations'
     | '/dashboard/settings/logs'
     | '/dashboard/settings/payments'
+    | '/activate/$deploymentId'
     | '/accept-invitation/$invitationId/complete'
     | '/api/address/resolve'
     | '/api/address/suggest'
@@ -2020,6 +2077,10 @@ export interface FileRouteTypes {
     | '/set-password'
     | '/signup'
     | '/verify-email'
+    | '/checkout'
+    | '/resubscribe'
+    | '/subscribe'
+    | '/unsubscribe'
     | '/faq'
     | '/api/analytics'
     | '/api/captcha'
@@ -2033,6 +2094,7 @@ export interface FileRouteTypes {
     | '/me/wallet'
     | '/dashboard'
     | '/me'
+    | '/activate/$deploymentId'
     | '/accept-invitation/$invitationId/complete'
     | '/api/address/resolve'
     | '/api/address/suggest'
@@ -2189,6 +2251,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/me'
     | '/_auth'
+    | '/_funnel'
     | '/_site'
     | '/dashboard/account'
     | '/dashboard/analytics'
@@ -2207,6 +2270,10 @@ export interface FileRouteTypes {
     | '/_auth/set-password'
     | '/_auth/signup'
     | '/_auth/verify-email'
+    | '/_funnel/checkout'
+    | '/_funnel/resubscribe'
+    | '/_funnel/subscribe'
+    | '/_funnel/unsubscribe'
     | '/_site/faq'
     | '/api/analytics'
     | '/api/captcha'
@@ -2226,6 +2293,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings/integrations'
     | '/dashboard/settings/logs'
     | '/dashboard/settings/payments'
+    | '/_funnel/activate/$deploymentId'
     | '/accept-invitation/$invitationId/complete'
     | '/api/address/resolve'
     | '/api/address/suggest'
@@ -2383,6 +2451,7 @@ export interface RootRouteChildren {
   DashboardRouteRoute: typeof DashboardRouteRouteWithChildren
   MeRouteRoute: typeof MeRouteRouteWithChildren
   AuthRoute: typeof AuthRouteWithChildren
+  FunnelRoute: typeof FunnelRouteWithChildren
   SiteRoute: typeof SiteRouteWithChildren
   ApiAnalyticsRoute: typeof ApiAnalyticsRoute
   ApiCaptchaRoute: typeof ApiCaptchaRoute
@@ -2413,6 +2482,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_funnel': {
+      id: '/_funnel'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof FunnelRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_site': {
@@ -2491,6 +2567,34 @@ declare module '@tanstack/react-router' {
       fullPath: '/verify-email'
       preLoaderRoute: typeof AuthVerifyEmailRouteImport
       parentRoute: typeof AuthRoute
+    }
+    '/_funnel/checkout': {
+      id: '/_funnel/checkout'
+      path: '/checkout'
+      fullPath: '/checkout'
+      preLoaderRoute: typeof FunnelCheckoutRouteImport
+      parentRoute: typeof FunnelRoute
+    }
+    '/_funnel/resubscribe': {
+      id: '/_funnel/resubscribe'
+      path: '/resubscribe'
+      fullPath: '/resubscribe'
+      preLoaderRoute: typeof FunnelResubscribeRouteImport
+      parentRoute: typeof FunnelRoute
+    }
+    '/_funnel/subscribe': {
+      id: '/_funnel/subscribe'
+      path: '/subscribe'
+      fullPath: '/subscribe'
+      preLoaderRoute: typeof FunnelSubscribeRouteImport
+      parentRoute: typeof FunnelRoute
+    }
+    '/_funnel/unsubscribe': {
+      id: '/_funnel/unsubscribe'
+      path: '/unsubscribe'
+      fullPath: '/unsubscribe'
+      preLoaderRoute: typeof FunnelUnsubscribeRouteImport
+      parentRoute: typeof FunnelRoute
     }
     '/_site/faq': {
       id: '/_site/faq'
@@ -2645,6 +2749,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/me/wallet'
       preLoaderRoute: typeof MeWalletRouteImport
       parentRoute: typeof MeRouteRoute
+    }
+    '/_funnel/activate/$deploymentId': {
+      id: '/_funnel/activate/$deploymentId'
+      path: '/activate/$deploymentId'
+      fullPath: '/activate/$deploymentId'
+      preLoaderRoute: typeof FunnelActivateDeploymentIdRouteImport
+      parentRoute: typeof FunnelRoute
     }
     '/accept-invitation/$invitationId/complete': {
       id: '/accept-invitation/$invitationId/complete'
@@ -4326,6 +4437,25 @@ const AuthRouteChildren: AuthRouteChildren = {
 
 const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
 
+interface FunnelRouteChildren {
+  FunnelCheckoutRoute: typeof FunnelCheckoutRoute
+  FunnelResubscribeRoute: typeof FunnelResubscribeRoute
+  FunnelSubscribeRoute: typeof FunnelSubscribeRoute
+  FunnelUnsubscribeRoute: typeof FunnelUnsubscribeRoute
+  FunnelActivateDeploymentIdRoute: typeof FunnelActivateDeploymentIdRoute
+}
+
+const FunnelRouteChildren: FunnelRouteChildren = {
+  FunnelCheckoutRoute: FunnelCheckoutRoute,
+  FunnelResubscribeRoute: FunnelResubscribeRoute,
+  FunnelSubscribeRoute: FunnelSubscribeRoute,
+  FunnelUnsubscribeRoute: FunnelUnsubscribeRoute,
+  FunnelActivateDeploymentIdRoute: FunnelActivateDeploymentIdRoute,
+}
+
+const FunnelRouteWithChildren =
+  FunnelRoute._addFileChildren(FunnelRouteChildren)
+
 interface SiteRouteChildren {
   SiteFaqRoute: typeof SiteFaqRoute
 }
@@ -4341,6 +4471,7 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardRouteRoute: DashboardRouteRouteWithChildren,
   MeRouteRoute: MeRouteRouteWithChildren,
   AuthRoute: AuthRouteWithChildren,
+  FunnelRoute: FunnelRouteWithChildren,
   SiteRoute: SiteRouteWithChildren,
   ApiAnalyticsRoute: ApiAnalyticsRoute,
   ApiCaptchaRoute: ApiCaptchaRoute,

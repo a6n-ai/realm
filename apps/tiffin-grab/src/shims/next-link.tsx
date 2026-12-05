@@ -11,6 +11,7 @@ type Props = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
   prefetch?: boolean | null;
   replace?: boolean;
   scroll?: boolean;
+  transitionTypes?: string[];
 };
 
 const LinkPath = createContext<string | null>(null);
@@ -22,7 +23,7 @@ export function useLinkStatus(): { pending: boolean } {
   return { pending };
 }
 
-export default function Link({ href, prefetch: _prefetch, replace, scroll, children, ...rest }: Props) {
+export default function Link({ href, prefetch: _prefetch, transitionTypes: _transitionTypes, replace, scroll, children, ...rest }: Props) {
   const url = typeof href === "string" ? href : `${href.pathname ?? ""}${href.search ?? ""}${href.hash ?? ""}`;
   if (url.startsWith("/") && isPortedPath(url)) {
     // TanStack takes the pieces apart: a query inside `to` is not parsed.

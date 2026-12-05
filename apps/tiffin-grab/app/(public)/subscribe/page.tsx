@@ -1,43 +1,21 @@
-import { BRAND_NAME } from "@/lib/brand";
-import type { Viewport } from "next";
-import { redirect } from "next/navigation";
+import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
-import { MODE_COOKIE, parseMode } from "@/lib/mode/cookie";
-import { REFERRAL_COOKIE, parseReferralCode } from "@/lib/referrals/cookie";
-import { Wizard } from "@/components/wizard/wizard";
+import { redirect } from "next/navigation";
+import { SubscribeView } from "@/components/wizard/subscribe-view";
 import { customerFunnelUserId } from "@/lib/account/funnel-entry";
-import { googleClientId } from "@/lib/runtime/env";
-import { googleSignInEnabled } from "@foundry/auth";
-import { couponsService } from "@/lib/coupons/coupons.service";
-import { SubscribeCouponsPreview } from "@/components/wizard/subscribe-coupons-preview";
-import { initialSelections, newOrderHref, quoteCodes, quoteCoins, selectionsFromQuote, type QuoteParams } from "@/lib/wizard/selections";
-import { loadBuilderInputs, withFirstStart } from "@/lib/wizard/builder-inputs";
-import { summaryOrNull } from "@/lib/landing/reviews";
-import { siteForPlanType } from "@/lib/brand";
-import { deliveryIsFree } from "@/lib/landing/live-figures";
-import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
-import type { Metadata } from "next";
 import { pageMeta } from "@/lib/landing/meta";
-import { referCardPath } from "@/lib/referrals/share";
-import { findReferrerByCode } from "@/lib/referrals/referrals.service";
-import { loadReferralOffer } from "@/lib/referrals/offer";
-import { ReferralGift } from "@/components/wizard/referral-gift";
-import { ModeNotOpen } from "@/components/wizard/mode-not-open";
-import { healthOrigin } from "@/lib/routing/apex";
+import { MODE_COOKIE } from "@/lib/mode/cookie";
+import { REFERRAL_COOKIE } from "@/lib/referrals/cookie";
+import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
+import { SUBSCRIBE_PAGE } from "@/lib/wizard/subscribe-meta";
+import { referralShare, subscribePageData, type SubscribeParams } from "@/lib/wizard/subscribe.page-data";
+import { newOrderHref } from "@/lib/wizard/selections";
 
-const TITLE = `Build your tiffin plan | ${BRAND_NAME}`;
-const DESCRIPTION = "Pick your diet, meal size, add-ons, delivery days and weeks, and see the total before you pay.";
-
-// A referral link previews (WhatsApp, iMessage, Facebook) as the friend's promo card with their code.
 export async function generateMetadata({ searchParams }: { searchParams: Promise<{ ref?: string }> }): Promise<Metadata> {
-  const meta = pageMeta(TITLE, DESCRIPTION, "/subscribe");
-  const ref = parseReferralCode((await searchParams).ref);
-  if (!ref) return meta;
-  const image = { url: referCardPath(ref, { size: "og" }), width: 1200, height: 630, alt: `TiffinGrab referral code ${ref}` };
-  const referrer = await findReferrerByCode(ref);
-  if (!referrer) return meta;
-  const title = `${referrer.firstName ?? "A friend"} invited you to TiffinGrab`;
-  const description = `Use code ${ref} on your first tiffin plan.`;
+  const meta = pageMeta(SUBSCRIBE_PAGE.title, SUBSCRIBE_PAGE.description, SUBSCRIBE_PAGE.path);
+  const share = await referralShare((await searchParams).ref);
+  if (!share) return meta;
+  const { title, description, image } = share;
   return {
     ...meta,
     openGraph: { ...meta.openGraph, title, description, images: [image] },
@@ -53,58 +31,11 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default async function SubscribePage({ searchParams }: { searchParams: Promise<{ error?: string; ref?: string; mode?: string } & QuoteParams> }) {
+export default async function SubscribePage({ searchParams }: { searchParams: Promise<SubscribeParams> }) {
   const params = await searchParams;
-  // Signed out: build and price the plan first; the wizard asks for the email only at "Continue to
-  // checkout", then opens /checkout signed in (every order still has an owner who can pay and upload proof).
-  // Signed in: the same wizard on /me/renew, with the customer's own prefill and current-plan hints.
-  const userId = await customerFunnelUserId();
   // A staff estimate link carries the quoted plan; it rides along to the stepper.
-  if (userId != null) redirect(newOrderHref(params));
-
+  if ((await customerFunnelUserId()) != null) redirect(newOrderHref(params));
   const jar = await cookies();
-  // The cookie wins here, but a ?mode= on this very request has not been written yet (the proxy sets it on this response).
-  const mode = parseMode(params.mode) ?? parseMode(jar.get(MODE_COOKIE)?.value);
-  const [coupons, inputs, reviews] = await Promise.all([couponsService.listAvailable(), resolveRequestOrg().then(loadBuilderInputs), summaryOrNull(siteForPlanType(mode))]);
-  const { catalog, client, today, holidayDates, popular, trial } = inputs;
-  // A mode with nothing to sell (Health before its plans have priced sizes) must say so, not quietly
-  // fall back to every plan: the wizard's filter shows the whole catalog when the mode matches none.
-  if (mode) {
-    const modePlans = new Set(client.plans.filter((p) => p.planType === mode).map((p) => p.key));
-    if (!client.mealSizes.some((m) => modePlans.has(m.planKey))) return <ModeNotOpen menuHref={`${healthOrigin()}/menu`} />;
-  }
-  const trust = { rating: reviews?.rating ?? 0, reviews: reviews?.total ?? 0, freeDelivery: deliveryIsFree(catalog) };
-  const quoted = selectionsFromQuote(client, params);
-  const initial = withFirstStart(client, quoted ?? initialSelections, today, null, holidayDates);
-  const { error } = params;
-  // ?ref= first: on a share link's first hit the proxy sets the cookie on this
-  // response, so the request itself doesn't carry it yet.
-  const referralCode = parseReferralCode(params.ref) ?? (jar.get(REFERRAL_COOKIE)?.value ?? "");
-  // A share link's gift, said here so it never looks lost between the friend page and payment.
-  const [referrer, offer] = referralCode ? await Promise.all([findReferrerByCode(referralCode), loadReferralOffer()]) : [null, null];
-  const gift = referrer && offer?.friend ? { from: referrer.firstName, figure: offer.friend.big } : null;
-
-  return (
-    <>
-    <a href="#main" className="sr-only z-50 rounded-full bg-foreground px-4 py-3 text-sm font-semibold text-background focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to content</a>
-    <main id="main" tabIndex={-1} className="customer-app mx-auto w-full max-w-3xl px-4 outline-none">
-      <Wizard
-        catalog={client}
-        initialPlanType={mode ?? undefined}
-        closeHref="/"
-        exitHref="/"
-        origin="subscribe"
-        initial={initial}
-        quote={quoted ? { picks: initial, codes: quoteCodes(params), coins: quoteCoins(params) } : null}
-        promoCodes={quoted ? [] : quoteCodes(params)}
-        holidayDates={holidayDates}
-        popular={popular}
-        trial={trial}
-        trust={trust}
-        intro={gift || coupons.length ? <>{gift ? <ReferralGift from={gift.from} figure={gift.figure} /> : null}<SubscribeCouponsPreview coupons={coupons} /></> : undefined}
-        signIn={{ googleClientId: googleSignInEnabled() ? googleClientId() : null, oauthError: error ?? null, referralCode }}
-      />
-    </main>
-    </>
-  );
+  const data = await subscribePageData(params, { orgId: await resolveRequestOrg(), modeCookie: jar.get(MODE_COOKIE)?.value, refCookie: jar.get(REFERRAL_COOKIE)?.value });
+  return <SubscribeView data={data} />;
 }
