@@ -11,6 +11,7 @@ const { getKitchenPackingSheet } = await import("../kitchen-packing-sheet.servic
 const { extraTiffinLabel } = await import("../../deliveries/delivery-extras");
 const { selectionsService } = await import("@/lib/menu/selections.service");
 const { menuService } = await import("@/lib/menu/menu.service");
+const { paidMealDelivery, resetQuantity, startSunday } = await import("./quantity-fixtures");
 
 async function evictCaches() {
   await evictTestCaches();
@@ -352,5 +353,35 @@ describe("extraTiffinLabel", () => {
     expect(extraTiffinLabel("2026-10-07")).toBe("Extra · Oct 7");
     expect(extraTiffinLabel(null)).toBe("Extra · pool");
     expect(extraTiffinLabel(undefined)).toBe("Extra");
+  });
+});
+
+describe("packing sheet for a meal plan", () => {
+  const S = startSunday();
+  const clear = async () => {
+    await resetQuantity();
+    await evictCaches();
+  };
+  beforeEach(clear);
+  afterAll(clear);
+
+  it("packs one row per delivery and totals meals per dish", async () => {
+    const { delivery } = await paidMealDelivery();
+    await evictCaches();
+    const sheet = await getKitchenPackingSheet(S, "healthy");
+    expect(sheet.rows).toHaveLength(1);
+    expect(sheet.rows[0]).toMatchObject({ deliveryPublicId: delivery.publicId, forDate: S, forLabel: null });
+    expect(sheet.rows[0]!.items).toEqual(["Fx Meal 0 x3 (1 auto)", ...[1, 2, 3, 4].map((i) => `Fx Meal ${i} x1 (1 auto)`)]);
+    expect(sheet.itemHeaders).toHaveLength(5);
+    expect(sheet.summary).toContainEqual({ dish: "Fx Meal 0", portion: "meal", totalQuantity: 3 });
+    expect(sheet.summary.reduce((n, s) => n + s.totalQuantity, 0)).toBe(7);
+  });
+
+  it("keeps a delivery with no menu on the sheet", async () => {
+    await paidMealDelivery({ released: false });
+    await evictCaches();
+    const sheet = await getKitchenPackingSheet(S, "healthy");
+    expect(sheet.rows.map((r) => r.items)).toEqual([["7 meals (no menu)"]]);
+    expect(sheet.summary).toEqual([]);
   });
 });
