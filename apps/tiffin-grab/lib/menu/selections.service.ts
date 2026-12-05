@@ -25,6 +25,7 @@ import { swapAppliesTo } from "@/lib/deliveries/schedule/coverage";
 import { type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { rowPlanIds, rowPlansAfterSwaps, type RowPlans } from "@/lib/menu/row-plans";
 import { dateInWeek } from "@/lib/menu/week";
+import { isQuantityOrder } from "@/lib/orders/ordering";
 
 type Order = typeof orders.$inferSelect;
 type Week = typeof menuWeeks.$inferSelect;
@@ -99,6 +100,7 @@ export const selectionsService = {
   async setSelection(input: { order: Order; menuWeek: Week; dayOfWeek: DayOfWeek; slot: string; personIndex: number; pickIndex?: number; dishPublicId: string; actorId?: bigint | null }) {
     const { order, menuWeek, dayOfWeek, slot, personIndex, pickIndex = 1, dishPublicId, actorId = null } = input;
     if (order.status === "cancelled") throw new ValidationError("This order is cancelled");
+    if (isQuantityOrder(order)) throw new ValidationError("A meal plan's dishes are chosen by quantity");
     if (personIndex < 1 || personIndex > order.persons) throw new ValidationError("Invalid person");
 
     // The single copy of the category check: a client-sent week must match the order's plan.

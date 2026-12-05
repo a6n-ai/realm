@@ -26,6 +26,7 @@ import { menuService } from "@/lib/menu/menu.service";
 import { foldPicks, plainDishName, popularSince, popularThisWeek } from "@/lib/menu/customer-week";
 import { weekStartFor } from "@/lib/menu/week";
 import type { PlanType } from "@/db/schema/enums";
+import { isQuantityOrder } from "@/lib/orders/ordering";
 
 export type PickGrid = {
   cells: GridCell[];
@@ -94,14 +95,14 @@ export async function loadPickGrid(
     const [row] = await db
       .select({
         id: orders.id, publicId: orders.publicId, planId: orders.planId, mealSizeId: orders.mealSizeId, persons: orders.persons,
-        categoryCounts: orders.categoryCounts, mealSlots: orders.mealSlots, startDate: orders.startDate, durationWeeks: orders.durationWeeks, planType: plans.planType, foodCategory: plans.foodCategory,
+        categoryCounts: orders.categoryCounts, ordering: orders.ordering, mealSlots: orders.mealSlots, startDate: orders.startDate, durationWeeks: orders.durationWeeks, planType: plans.planType, foodCategory: plans.foodCategory,
       })
       .from(orders)
       .innerJoin(plans, eq(plans.id, orders.planId))
       .innerJoin(deliveryFrequencies, eq(orders.frequencyId, deliveryFrequencies.id))
       .where(eq(orders.publicId, orderId))
       .limit(1);
-    if (!row) return { ok: true, grid: null };
+    if (!row || isQuantityOrder(row)) return { ok: true, grid: null };
     const settings = await getAppSettings();
     const grid: PickGrid = {
       cells: [],

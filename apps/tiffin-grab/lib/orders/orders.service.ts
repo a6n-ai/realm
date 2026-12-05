@@ -13,13 +13,13 @@ import { NotFoundError, ValidationError, cutoffMsFor } from "@foundry/commons";
 import type { Condition } from "@foundry/commons/model/condition";
 import type { Page, PageRequest } from "@foundry/commons/util/pagination";
 import { BaseRepository, UpdatableRepository, pageOrder } from "@foundry/database";
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { gt, and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { orderPaymentStatuses, paidStatusOf } from "@/lib/payments/order-payments";
 import { clearLookOutOnEnd } from "@/lib/orders/look-out";
 import { db, type Tx } from "@/db/client";
 import { startPaidStripeOrder } from "@/lib/orders/start-paid-order";
 import { ordersListWhere, type OrdersListOpts } from "@/lib/orders/queries";
-import {
+import { deliveryDishPicks,
   deliveries,
   deliveryCategorySwaps,
   deliveryExtraTiffins,
@@ -60,6 +60,7 @@ import { mealSizeAllowedDays, mealSizeServesWeekends } from "../deliveries/weeke
 import { getAppSettings } from "@/lib/settings";
 import { lockOrder, withOrderLock } from "./order-lock";
 import { enqueueOrderNotice } from "@/lib/notifications/order-notice";
+import { isQuantityOrder } from "./ordering";
 
 export const START_PAST_CUTOFF = "This plan has started: its first delivery is past the cutoff";
 export const START_PUSHED_TO_OPTIMO = "Deliveries are already pushed to OptimoRoute, so the start can't move";
@@ -382,6 +383,8 @@ class OrdersService extends SessionUpdatableService<typeof orders> {
   async update(publicId: string, patch: Record<string, unknown>): Promise<typeof orders.$inferSelect> {
     if (patch.durationWeeks !== undefined || patch.frequencyId !== undefined) {
       const order = await this.read(publicId);
+      // A meal plan's units per delivery were priced against both.
+      if (isQuantityOrder(order)) throw new ValidationError("A meal plan's duration and delivery days can't be edited");
       const [row] = await db.select({ id: deliveries.id }).from(deliveries)
         .where(eq(deliveries.orderId, order.id)).limit(1);
       if (row) throw new ValidationError("Duration and frequency are fixed once a subscription is active");
@@ -523,6 +526,9 @@ class OrdersService extends SessionUpdatableService<typeof orders> {
       ids.length ? tx.select({ id: deliveryMoves.id }).from(deliveryMoves).where(eq(deliveryMoves.orderId, orderId)).limit(1) : [],
       ids.length ? tx.select({ id: deliveryCategorySwaps.id }).from(deliveryCategorySwaps).where(inArray(deliveryCategorySwaps.deliveryId, ids)).limit(1) : [],
       ids.length ? tx.select({ id: deliveryExtraTiffins.id }).from(deliveryExtraTiffins).where(inArray(deliveryExtraTiffins.deliveryId, ids)).limit(1) : [],
+      // Meal plans: a chosen count, on a delivery or still held from checkout. Automatic counts don't block.
+      ids.length ? tx.select({ id: deliveryDishPicks.id }).from(deliveryDishPicks).where(and(inArray(deliveryDishPicks.deliveryId, ids), gt(deliveryDishPicks.quantity, 0))).limit(1) : [],
+      tx.select({ id: orders.id }).from(orders).where(and(eq(orders.id, orderId), sql`jsonb_array_length(coalesce(${orders.draftDishPicks}, '[]'::jsonb)) > 0`)).limit(1),
     ]);
     if (touched.some((r) => r.length > 0)) return "The customer has already changed this plan's deliveries or dishes";
     return null;
@@ -611,7 +617,7 @@ class OrdersService extends SessionUpdatableService<typeof orders> {
       // Waitlisted/pending plans hold no days yet; they meet the overlap guard when they activate.
       await assertStartable(tx, { userId: inOrderStatuses(RUNNING, order.status) ? order.userId : null, foodCategory: await planFoodCategory(tx, order.planId), organizationId: order.organizationId, startDate, durationWeeks: order.durationWeeks, excludeOrderId: order.id });
 
-      const [moved] = await tx.update(orders).set({ startDate, updatedBy: actorId, updatedAt: Date.now() })
+      const [moved] = await tx.update(orders).set({ startDate, ...(reset ? { draftDishPicks: null } : {}), updatedBy: actorId, updatedAt: Date.now() })
         .where(eq(orders.id, order.id)).returning();
       const [had] = await tx.select({ id: deliveries.id }).from(deliveries).where(eq(deliveries.orderId, order.id)).limit(1);
       if (had) {
@@ -676,6 +682,7 @@ class OrdersService extends SessionUpdatableService<typeof orders> {
         throw new ValidationError("Eating days can only change on a plan that is running or waiting to start");
       }
       if (order.trialLength != null) throw new ValidationError("A trial's days come from its trial schedule");
+      if (isQuantityOrder(order)) throw new ValidationError("A meal plan has no eating days to change");
 
       // WordPress plans all ride the 5-day route; one imported as MWF moves onto it here.
       const [freq] = await tx.select({ id: deliveryFrequencies.id, key: deliveryFrequencies.key, weekdays: deliveryFrequencies.weekdays }).from(deliveryFrequencies)

@@ -26,6 +26,14 @@ import { assertMutable, loadByPublicId, loadOrderIdByPublicId } from "../deliver
 import { dishCategoriesService } from "./dish-categories.service";
 import { loadCompositionContext } from "./swap-options.service";
 import { lockOrder } from "../orders/order-lock";
+import { isQuantityOrder } from "@/lib/orders/ordering";
+
+/** Swaps trade one day's categories: a trial's meal is fixed, and a meal plan has none to trade. */
+async function assertSwappable(tx: Pick<typeof db, "select">, orderId: bigint): Promise<void> {
+  const [order] = await tx.select({ trialLength: orders.trialLength, ordering: orders.ordering }).from(orders).where(eq(orders.id, orderId)).limit(1);
+  if (order?.trialLength != null) throw new ValidationError("A trial can only have its dishes edited.");
+  if (order && isQuantityOrder(order)) throw new ValidationError("A meal plan has no swaps");
+}
 
 export async function applyDeliverySwap(
   deliveryPublicId: string,
@@ -44,8 +52,7 @@ export async function applyDeliverySwap(
   await db.transaction(async (tx) => {
     const orderId = await loadOrderIdByPublicId(tx, deliveryPublicId);
     await lockOrder(tx, orderId);
-    const [trialOrder] = await tx.select({ trialLength: orders.trialLength }).from(orders).where(eq(orders.id, orderId)).limit(1);
-    if (trialOrder?.trialLength != null) throw new ValidationError("A trial can only have its dishes edited.");
+    await assertSwappable(tx, orderId);
     // Re-read post-lock: a concurrent request may have mutated this row while we waited.
     const row = await loadByPublicId(tx, deliveryPublicId);
     assertMutable(row);
@@ -112,8 +119,7 @@ export async function removeDeliverySwap(
   await db.transaction(async (tx) => {
     const orderId = await loadOrderIdByPublicId(tx, deliveryPublicId);
     await lockOrder(tx, orderId);
-    const [trialOrder] = await tx.select({ trialLength: orders.trialLength }).from(orders).where(eq(orders.id, orderId)).limit(1);
-    if (trialOrder?.trialLength != null) throw new ValidationError("A trial can only have its dishes edited.");
+    await assertSwappable(tx, orderId);
     const row = await loadByPublicId(tx, deliveryPublicId);
     assertMutable(row);
     if (row.status !== "scheduled") throw new ValidationError(`Cannot remove a swap on a ${row.status} delivery`);
