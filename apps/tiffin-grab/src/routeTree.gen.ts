@@ -26,8 +26,10 @@ import { Route as DashboardOrganizationRouteRouteImport } from './routes/dashboa
 import { Route as DashboardPaymentsRouteRouteImport } from './routes/dashboard/payments/route'
 import { Route as DashboardSettingsRouteRouteImport } from './routes/dashboard/settings/route'
 import { Route as DashboardWalletRouteRouteImport } from './routes/dashboard/wallet/route'
+import { Route as MeAccountRouteImport } from './routes/me/account'
 import { Route as MeDeliveriesRouteImport } from './routes/me/deliveries'
 import { Route as MeMealsRouteImport } from './routes/me/meals'
+import { Route as MeReferRouteImport } from './routes/me/refer'
 import { Route as MeTrialRouteImport } from './routes/me/trial'
 import { Route as ApiAddressResolveRouteImport } from './routes/api/address/resolve'
 import { Route as ApiAddressSuggestRouteImport } from './routes/api/address/suggest'
@@ -267,6 +269,11 @@ const DashboardWalletRouteRoute = DashboardWalletRouteRouteImport.update({
   path: '/wallet',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
+const MeAccountRoute = MeAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => MeRouteRoute,
+} as any)
 const MeDeliveriesRoute = MeDeliveriesRouteImport.update({
   id: '/deliveries',
   path: '/deliveries',
@@ -275,6 +282,11 @@ const MeDeliveriesRoute = MeDeliveriesRouteImport.update({
 const MeMealsRoute = MeMealsRouteImport.update({
   id: '/meals',
   path: '/meals',
+  getParentRoute: () => MeRouteRoute,
+} as any)
+const MeReferRoute = MeReferRouteImport.update({
+  id: '/refer',
+  path: '/refer',
   getParentRoute: () => MeRouteRoute,
 } as any)
 const MeTrialRoute = MeTrialRouteImport.update({
@@ -1147,8 +1159,10 @@ export interface FileRoutesByFullPath {
   '/faq': typeof SiteFaqRoute
   '/api/analytics': typeof ApiAnalyticsRoute
   '/api/captcha': typeof ApiCaptchaRoute
+  '/me/account': typeof MeAccountRoute
   '/me/deliveries': typeof MeDeliveriesRoute
   '/me/meals': typeof MeMealsRoute
+  '/me/refer': typeof MeReferRoute
   '/me/trial': typeof MeTrialRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/customers/$id': typeof DashboardCustomersIdRouteRouteWithChildren
@@ -1308,8 +1322,10 @@ export interface FileRoutesByTo {
   '/faq': typeof SiteFaqRoute
   '/api/analytics': typeof ApiAnalyticsRoute
   '/api/captcha': typeof ApiCaptchaRoute
+  '/me/account': typeof MeAccountRoute
   '/me/deliveries': typeof MeDeliveriesRoute
   '/me/meals': typeof MeMealsRoute
+  '/me/refer': typeof MeReferRoute
   '/me/trial': typeof MeTrialRoute
   '/dashboard': typeof DashboardIndexRoute
   '/api/address/resolve': typeof ApiAddressResolveRoute
@@ -1475,8 +1491,10 @@ export interface FileRoutesById {
   '/_site/faq': typeof SiteFaqRoute
   '/api/analytics': typeof ApiAnalyticsRoute
   '/api/captcha': typeof ApiCaptchaRoute
+  '/me/account': typeof MeAccountRoute
   '/me/deliveries': typeof MeDeliveriesRoute
   '/me/meals': typeof MeMealsRoute
+  '/me/refer': typeof MeReferRoute
   '/me/trial': typeof MeTrialRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/customers/$id': typeof DashboardCustomersIdRouteRouteWithChildren
@@ -1648,8 +1666,10 @@ export interface FileRouteTypes {
     | '/faq'
     | '/api/analytics'
     | '/api/captcha'
+    | '/me/account'
     | '/me/deliveries'
     | '/me/meals'
+    | '/me/refer'
     | '/me/trial'
     | '/dashboard/'
     | '/dashboard/customers/$id'
@@ -1809,8 +1829,10 @@ export interface FileRouteTypes {
     | '/faq'
     | '/api/analytics'
     | '/api/captcha'
+    | '/me/account'
     | '/me/deliveries'
     | '/me/meals'
+    | '/me/refer'
     | '/me/trial'
     | '/dashboard'
     | '/api/address/resolve'
@@ -1975,8 +1997,10 @@ export interface FileRouteTypes {
     | '/_site/faq'
     | '/api/analytics'
     | '/api/captcha'
+    | '/me/account'
     | '/me/deliveries'
     | '/me/meals'
+    | '/me/refer'
     | '/me/trial'
     | '/dashboard/'
     | '/dashboard/customers/$id'
@@ -2271,6 +2295,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardWalletRouteRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/me/account': {
+      id: '/me/account'
+      path: '/account'
+      fullPath: '/me/account'
+      preLoaderRoute: typeof MeAccountRouteImport
+      parentRoute: typeof MeRouteRoute
+    }
     '/me/deliveries': {
       id: '/me/deliveries'
       path: '/deliveries'
@@ -2283,6 +2314,13 @@ declare module '@tanstack/react-router' {
       path: '/meals'
       fullPath: '/me/meals'
       preLoaderRoute: typeof MeMealsRouteImport
+      parentRoute: typeof MeRouteRoute
+    }
+    '/me/refer': {
+      id: '/me/refer'
+      path: '/refer'
+      fullPath: '/me/refer'
+      preLoaderRoute: typeof MeReferRouteImport
       parentRoute: typeof MeRouteRoute
     }
     '/me/trial': {
@@ -3869,14 +3907,18 @@ const DashboardRouteRouteWithChildren = DashboardRouteRoute._addFileChildren(
 )
 
 interface MeRouteRouteChildren {
+  MeAccountRoute: typeof MeAccountRoute
   MeDeliveriesRoute: typeof MeDeliveriesRoute
   MeMealsRoute: typeof MeMealsRoute
+  MeReferRoute: typeof MeReferRoute
   MeTrialRoute: typeof MeTrialRoute
 }
 
 const MeRouteRouteChildren: MeRouteRouteChildren = {
+  MeAccountRoute: MeAccountRoute,
   MeDeliveriesRoute: MeDeliveriesRoute,
   MeMealsRoute: MeMealsRoute,
+  MeReferRoute: MeReferRoute,
   MeTrialRoute: MeTrialRoute,
 }
 
