@@ -272,6 +272,14 @@ describe("OrderWeekHub (admin, shadcn)", () => {
   });
 });
 
+describe("OrderWeekHub header on a day plan", () => {
+  it("keeps the plural for a one-tiffin plan", () => {
+    const one = { ...data, plan: { ...data.plan, counts: { ...data.plan.counts, total: 1, remaining: 0, delivered: 1 } } } as unknown as OrderWeek;
+    render(<OrderWeekHub data={one} />);
+    expect(document.body).toHaveTextContent("0 of 1 tiffins left");
+  });
+});
+
 describe("OrderWeekHub on a holiday", () => {
   it("the selected closed day shows the holiday note for staff, and a held one says to place it", () => {
     const heldDot = { orderId: "o", status: "skipped", cutoffAt: NOW - 1000, deliveryDate: "2026-09-21", truck: true, units: 1, covers: ["2026-09-21"], holiday: "Thanksgiving" };

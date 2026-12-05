@@ -114,7 +114,7 @@ export function OrderWeekHub({ data, canEditDeliveryStatus = false, canEditMeals
         {plan.sub.fullyPaused && <Badge variant="outline">All upcoming days paused</Badge>}
         <span className="font-medium">{plan.sub.mealSizeName}</span>
         <span className="text-muted-foreground tabular-nums">
-          {plan.counts.remaining} of {unitCount(plan.counts.total, unit)} left
+          {plan.counts.remaining} of {plan.counts.total} {unit === "meal" ? "meals" : "tiffins"} left
           {plan.counts.remaining > 0 && ` (${plan.counts.scheduled} scheduled${plan.counts.unscheduled ? `, ${plan.counts.unscheduled} need a date` : ""})`}
         </span>
         {!plan.sub.trial && !readOnly && (
