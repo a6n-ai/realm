@@ -131,6 +131,13 @@ class TicketsService extends SessionUpdatableService<typeof tickets> {
     return { actor, ticket };
   }
 
+  /** One ticket for whoever may see it. `read` alone checks nothing: never hand it a visitor's id. */
+  async readAccessible(publicId: string): Promise<typeof tickets.$inferSelect> {
+    const ticket = await this.read(publicId);
+    await this.assertAccess(ticket);
+    return ticket;
+  }
+
   async readForStaff(publicId: string): Promise<typeof tickets.$inferSelect> {
     return (await this.staffTicket(publicId)).ticket;
   }

@@ -34,7 +34,7 @@ async function TicketHeader({ params }: { params: Promise<{ id: string }> }) {
 
   let ticket;
   try {
-    ticket = await ticketsService.read(id);
+    ticket = await ticketsService.readAccessible(id);
   } catch (e) {
     if (e instanceof NotFoundError || e instanceof ForbiddenError || e instanceof AuthError) notFound();
     throw e;
