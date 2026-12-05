@@ -2,7 +2,8 @@
 import { CalendarCheck, Package, Truck, Utensils, type LucideIcon } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { rescheduleMyDelivery } from "@/lib/deliveries/customer-actions";
-import { actionAvailability, humanDate } from "@/lib/deliveries/view";
+import { actionAvailability, humanDate, unitOf } from "@/lib/deliveries/view";
+import { unitCount } from "@/lib/orders/ordering";
 import { weekdayShort } from "@/lib/deliveries/view/eating";
 import { moveOptions, planEndDate, tripCounts } from "@/lib/deliveries/view/move";
 import { WeekTimeline } from "../week-timeline";
@@ -12,7 +13,6 @@ import { useSheetUi } from "./sheet-ui";
 import { weekStartOn } from "@/lib/deliveries/view/week";
 import { formatDateOnly } from "@/lib/format/datetime";
 
-const tiffins = (n: number) => `${n} ${n === 1 ? "tiffin" : "tiffins"}`;
 const weekdayLong = (iso: string) => formatDateOnly(iso, { mode: "weekdayLong" });
 
 // Plain spans on theme tokens, so the admin (shadcn) and kit sheets both render them.
@@ -29,7 +29,10 @@ export function MoveSheet({ trip, plan, agenda, day: sourceDate, open, onDone, u
   // Which eating day is moving: the one the customer selected, or the trip's own date if none was passed.
   const source = sourceDate ?? trip.date;
   const av = actionAvailability(trip, now, plan.ctx).move;
-  const split = trip.coversDates.length + (trip.extraDates?.length ?? 0) > 1;
+  // A meal delivery always moves whole.
+  const meals = !!plan.ctx.quantity;
+  const unit = unitOf(plan.ctx);
+  const split = !meals && trip.coversDates.length + (trip.extraDates?.length ?? 0) > 1;
   // A day can hold several tiffins once others moved onto it: ask how many go.
   const onDay = tripCounts(trip).get(source) ?? 1;
   const [qty, setQty] = useState(1);
@@ -80,12 +83,12 @@ export function MoveSheet({ trip, plan, agenda, day: sourceDate, open, onDone, u
         <div className="grid grid-cols-[minmax(0,1fr)] gap-3 pb-2">
           {!av.ok ? <Notice>{av.why}</Notice> : (
             <>
-              {onDay > 1 && (
+              {!meals && onDay > 1 && (
                 <div role="group" aria-label="How many tiffins to move" className="flex flex-col gap-2">
                   <span className="text-subhead font-semibold">How many tiffins to move</span>
                   <div className="flex gap-2">
                     {Array.from({ length: onDay }, (_, i) => i + 1).map((n) => (
-                      <OptionCard key={n} aria-label={tiffins(Math.round(perTiffin * n) || n)} selected={qty === n} onClick={() => (setReason(null), setQty(n))} className="flex min-h-11 flex-1 items-center justify-center text-body font-semibold tabular-nums">
+                      <OptionCard key={n} aria-label={unitCount(Math.round(perTiffin * n) || n, unit)} selected={qty === n} onClick={() => (setReason(null), setQty(n))} className="flex min-h-11 flex-1 items-center justify-center text-body font-semibold tabular-nums">
                         {Math.round(perTiffin * n) || n}
                       </OptionCard>
                     ))}
@@ -111,21 +114,22 @@ export function MoveSheet({ trip, plan, agenda, day: sourceDate, open, onDone, u
                 agenda={agenda ?? {}}
                 now={now}
                 onPickDay={setPicked}
+                unit={unit}
                 onWeek={setWeek}
                 isDisabled={(iso) => !pickable(iso)}
                 onDisabledTap={(iso) => setReason(byDate.get(iso)?.disabledReason ?? "That day isn't available.")}
                 deliveryDay={(iso) => !!agenda?.[iso]?.some((x) => x.truck) || (!!byDate.get(iso) && !byDate.get(iso)!.disabledReason && byDate.get(iso)!.carriedOn === iso)}
               />
               {reason && <Reason>{reason}</Reason>}
-              {chosen && chosen.carriedOn !== chosen.date && (
+              {!meals && chosen && chosen.carriedOn !== chosen.date && (
                 // Staff and customers read "Move to Tue" as a Tuesday drop-off; on a plan with no Tuesday truck it isn't.
                 <Notice>No delivery on {humanDate(chosen.date)}. It arrives {humanDate(chosen.carriedOn)} with {weekdayLong(chosen.date)}&apos;s menu.</Notice>
               )}
               {chosen ? (
                 <ul aria-label="What happens" className="flex flex-wrap gap-2">
                   <Pill icon={Truck}>Arrives {humanDate(chosen.carriedOn)}</Pill>
-                  <Pill icon={Package}>{tiffins(chosen.merge ? chosen.merge.units : movingUnits)} that day</Pill>
-                  <Pill icon={Utensils}>{weekdayShort(chosen.date)}&apos;s menu</Pill>
+                  <Pill icon={Package}>{unitCount(chosen.merge ? chosen.merge.units : movingUnits, unit)} that day</Pill>
+                  <Pill icon={Utensils}>{meals ? "Arrival week's menu" : `${weekdayShort(chosen.date)}'s menu`}</Pill>
                 </ul>
               ) : !reason && <Reason>Pick a day. Greyed days aren&apos;t available.</Reason>}
             </>
