@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { actionAvailability, buildTrips, holdAwaitingReconcile, type CalendarDayInput, type PlanContext, type TripAction } from "..";
+import { actionAvailability, buildTrips, holdAwaitingReconcile, unitOf, type CalendarDayInput, type PlanContext, type TripAction } from "..";
 
 // Mon 2026-09-21 12:00 America/Toronto (EDT, UTC-4)
 const NOW = Date.UTC(2026, 8, 21, 16, 0);
@@ -168,6 +168,21 @@ describe("meal plan trips", () => {
     expect(a.swap).toMatchObject({ ok: false, why: "A meal plan has no swaps" });
     expect(a.pick.ok).toBe(true);
     expect(actionAvailability(one(upcoming), NOW, plan).swap.ok).toBe(true);
+  });
+  it.each([
+    ["a meal plan", meals, "delivery"],
+    ["a day plan", plan, "tiffin"],
+  ])("names the thing to move on %s", (_, p, thing) => {
+    const held = one({ date: "2026-09-18", status: "skipped" }, p);
+    expect(actionAvailability(held, NOW, p).move.sub).toBe(`Pick a new day for this ${thing}`);
+    const closed = { ...held, status: "holiday" as const, holidayName: "X" };
+    expect(actionAvailability(closed, NOW, p).pick.why).toBe(`Kitchen is closed: X. This ${thing} goes on another day.`);
+    const awaiting = { ...held, date: "2026-09-22", status: "failed" as const, holidayName: "X", cutoffAt: NOW - 1 };
+    expect(actionAvailability(awaiting, NOW, p).move.why).toContain(`This ${thing} can be moved after midnight`);
+  });
+  it("counts a meal plan in meals", () => {
+    expect(unitOf(meals)).toBe("meal");
+    expect(unitOf(plan)).toBe("tiffin");
   });
   it("copies the meal counts onto the trip", () => {
     const counts = { state: "calculated" as const, units: 7, dishes: [] };

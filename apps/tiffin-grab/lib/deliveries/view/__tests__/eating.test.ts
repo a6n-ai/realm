@@ -171,6 +171,17 @@ describe("meal wording", () => {
     expect(movedInNote(r, false, "meal")).toBe("Sun's meals moved here");
     expect(movedInNote(r)).toBe("Sun's tiffin moved here, same meal");
   });
+  it("passes the unit through the move notes", () => {
+    const r = row({}, { movedFrom: ["2026-09-27"] });
+    expect(moveNotes(r, false, "meal")).toEqual(["Sun's meals moved here"]);
+    expect(moveNotes(r)).toEqual(["Sun's tiffin moved here, same meal"]);
+  });
+  it("says delivery on the line of a closed day", () => {
+    const r = row({ status: "holiday" });
+    expect(deliveryLine(r, "meal")).toBe("The kitchen is closed that day. The team will place this delivery on a new day.");
+    expect(deliveryLine(r)).toBe("The kitchen is closed that day. The team will place this tiffin on a new day.");
+    expect(deliveryLine(row({ status: "failed", holidayName: "Diwali", holidayExtras: [] }), "meal")).toContain("Move this delivery to another day");
+  });
   it("says delivery on a closed day", () => {
     const r = row({ status: "failed", holidayName: "Diwali", holidayExtras: [] });
     expect(dayNote(r, false, "meal")[1]).toBe("The kitchen was closed that day. Move this delivery to another day, or contact us and we will place it.");

@@ -78,6 +78,11 @@ export type PlanContext = {
   quantity?: { weeklyUnits: number; maxWeeks: number | null } | null;
 };
 
+export type Unit = "tiffin" | "meal";
+export const unitOf = (ctx: PlanContext): Unit => (ctx.quantity ? "meal" : "tiffin");
+/** What a customer moves: a day plan's tiffin, a meal plan's whole delivery. */
+const movable = (ctx: PlanContext) => (ctx.quantity ? "delivery" : "tiffin");
+
 export type EatingDay = { date: string; dishSummary: string | null; swaps: string[]; locksWith: string | null };
 export type Trip = {
   /** Owning plan (order publicId); empty only in single-plan legacy callers. */
@@ -214,10 +219,10 @@ const yes = (sub: string): Availability => ({ ok: true, why: null, sub });
 function moveAvailability(trip: Trip, now: number, plan: PlanContext, blocked: (delivered: string) => string): Availability {
   if (trip.status === "upcoming") return yes("Pick a new delivery day");
   if (trip.status === "failed" && holdAwaitingReconcile(trip, now, plan.timezone)) {
-    if (trip.holidayName) return no(`Kitchen is closed: ${trip.holidayName}. This tiffin can be moved after midnight, once ${humanDate(trip.date)}'s deliveries are reconciled.`);
+    if (trip.holidayName) return no(`Kitchen is closed: ${trip.holidayName}. This ${movable(plan)} can be moved after midnight, once ${humanDate(trip.date)}'s deliveries are reconciled.`);
     return no(`On hold. Release it to a new day after midnight, once ${humanDate(trip.date)}'s deliveries are reconciled.`);
   }
-  if (trip.status === "failed") return yes("Pick a new day for this tiffin");
+  if (trip.status === "failed") return yes(`Pick a new day for this ${movable(plan)}`);
   if (trip.status === "paused") return yes("Pick a new delivery day");
   if (trip.status === "rescheduled") return no("Already moved.");
   return no(blocked("Already delivered."));
@@ -228,7 +233,7 @@ export function actionAvailability(trip: Trip, now: number, plan: PlanContext): 
   const s = trip.status;
   const into = trip.mergedInto ? humanDate(trip.mergedInto) : "";
   if (s === "holiday") {
-    const closedDay = no(`Kitchen is closed${trip.holidayName ? `: ${trip.holidayName}` : ""}. This tiffin goes on another day.`);
+    const closedDay = no(`Kitchen is closed${trip.holidayName ? `: ${trip.holidayName}` : ""}. This ${movable(plan)} goes on another day.`);
     return { pick: closedDay, swap: closedDay, move: closedDay, address: closedDay };
   }
 

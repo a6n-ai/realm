@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPlanContext, planLines, renewDays, toCalendarInputs } from "@/lib/deliveries/view/adapter";
+import { buildPlanContext, dropOffCategory, planLines, renewDays, toCalendarInputs } from "@/lib/deliveries/view/adapter";
 
 const counts = { total: 20, complimentary: 0, delivered: 4, remaining: 16, scheduled: 16, unscheduled: 0, persons: 1, lastDeliveryDate: "2026-10-02", deliveryWeekdays: ["mon", "wed", "fri"], quantity: null };
 const day = (date: string, o: Record<string, unknown> = {}) => ({
@@ -70,5 +70,12 @@ describe("plan context for a meal plan", () => {
     const quantity = { weeklyUnits: 7, maxWeeks: 2 };
     expect(buildPlanContext({ counts: { ...counts, quantity }, cutoffHour: 18, timezone: "UTC" }).quantity).toEqual(quantity);
     expect(buildPlanContext({ counts, cutoffHour: 18, timezone: "UTC" }).quantity).toBeNull();
+  });
+});
+
+describe("drop-off category", () => {
+  it("is the plan's own for a meal plan and tiffin for every day plan", () => {
+    expect(dropOffCategory({ ordering: "quantity", foodCategory: "healthy" })).toBe("healthy");
+    expect(dropOffCategory({ ordering: "days", foodCategory: "jain" })).toBe("tiffin");
   });
 });

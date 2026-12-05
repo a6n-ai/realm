@@ -1,4 +1,4 @@
-import { humanDate, isPastPause, type Trip, type TripStatus } from "./index";
+import { humanDate, isPastPause, type Trip, type TripStatus, type Unit } from "./index";
 import { DAY_NAMES, isoToUtcDate } from "@foundry/commons/util/dates";
 
 /** The customer's unit of thought: one eating day, fed by the trip (delivery day) that carries it. */
@@ -17,8 +17,6 @@ export type EatingRow = {
   /** This day's own tiffin moved away, but the day still gets a tiffin (one moved in): where its own went. */
   movedOut?: string;
 };
-
-type Unit = "tiffin" | "meal";
 
 export const weekdayShort = (iso: string) => DAY_NAMES[isoToUtcDate(iso).getUTCDay()]!;
 
@@ -104,14 +102,14 @@ export function movedOutNote(r: EatingRow, history = false): string | null {
 export type MoveFact = { kind: "in" | "out"; text: string };
 
 /** Everything that moved in and out of this day, in that order. Same wording for staff and customer. */
-export function moveFacts(r: EatingRow, history = false): MoveFact[] {
-  const inNote = movedInNote(r, history);
+export function moveFacts(r: EatingRow, history = false, unit: Unit = "tiffin"): MoveFact[] {
+  const inNote = movedInNote(r, history, unit);
   const outNote = movedOutNote(r, history);
   return [...(inNote ? [{ kind: "in" as const, text: inNote }] : []), ...(outNote ? [{ kind: "out" as const, text: outNote }] : [])];
 }
 
-export function moveNotes(r: EatingRow, history = false): string[] {
-  return moveFacts(r, history).map((f) => f.text);
+export function moveNotes(r: EatingRow, history = false, unit: Unit = "tiffin"): string[] {
+  return moveFacts(r, history, unit).map((f) => f.text);
 }
 
 const dateList = (dates: string[]): string => {
@@ -142,10 +140,10 @@ export function dayNote(r: EatingRow, staff = false, unit: Unit = "tiffin"): str
 }
 
 /** "Arrives Mon, Sep 21" / "Comes with the Fri, Sep 25 delivery" / "Delivered Mon, Sep 21" / "Moved to Wed, Sep 23": which truck feeds this eating day. */
-export function deliveryLine(r: EatingRow): string {
+export function deliveryLine(r: EatingRow, unit: Unit = "tiffin"): string {
   // A closed day has no truck, so it never "arrives"; the extra day may not be placed yet.
-  if (r.trip.holidayName) return dayNote(r).join(". ");
-  if (r.trip.status === "holiday") return r.movedTo ? `Kitchen closed. Moved to ${humanDate(r.movedTo)}` : "The kitchen is closed that day. The team will place this tiffin on a new day.";
+  if (r.trip.holidayName) return dayNote(r, false, unit).join(". ");
+  if (r.trip.status === "holiday") return r.movedTo ? `Kitchen closed. Moved to ${humanDate(r.movedTo)}` : `The kitchen is closed that day. The team will place this ${unit === "meal" ? "delivery" : "tiffin"} on a new day.`;
   if (r.movedTo) return `Moved to ${humanDate(r.movedTo)}`;
   const t = r.trip;
   const day = humanDate(t.date);

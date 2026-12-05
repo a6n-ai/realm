@@ -5,6 +5,8 @@ import { swapLabel, type SwapCategory } from "@/lib/menu/swap-rules";
 import type { CalendarDayInput, PlanContext } from "@/lib/deliveries/view";
 import type { CalendarDay, CustomerDelivery, Subscription, TiffinCounts } from "@/lib/deliveries/customer-deliveries.service";
 import { daysBetween } from "@foundry/commons/util/dates";
+import type { Ordering } from "@/db/schema/enums";
+import { isQuantityOrder } from "@/lib/orders/ordering";
 
 type PauseLimits = { maxPauses: number | null; maxPauseDaysTotal: number | null; maxPauseStretchDays: number | null };
 type PauseUsage = { count: number; daysUsed: number };
@@ -88,6 +90,9 @@ export function buildPlanContext(a: { counts: TiffinCounts; cutoffHour: number; 
 }
 
 /** Whole days from today to the last tiffin; null when nothing is scheduled. */
+/** Whose drop-off waivers apply. Day plans have always read tiffin's, Jain included. */
+export const dropOffCategory = (sub: { ordering: Ordering; foodCategory: string }): string => (isQuantityOrder(sub) ? sub.foodCategory : "tiffin");
+
 export function renewDays(last: string | null, today: string): number | null {
   if (!last) return null;
   return Math.max(daysBetween(today, last), 0);

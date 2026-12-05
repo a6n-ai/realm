@@ -102,3 +102,12 @@ describe("actionModel", () => {
     });
   });
 });
+
+describe("meal plan labels", () => {
+  const pickRow = (c: Parameters<typeof actionModel>[2]) => actionModel(trip(), Date.now(), c).rows.find((r) => r.key === "pick");
+
+  it("asks a meal plan to choose meals, and keeps Edit meal on a day plan", () => {
+    expect(pickRow({ ...ctx, quantity: { weeklyUnits: 7, maxWeeks: 2 } })).toMatchObject({ label: "Choose meals", short: "Choose meals" });
+    expect(pickRow(ctx)).toMatchObject({ label: "Edit meal", short: "Edit meal" });
+  });
+});

@@ -32,7 +32,7 @@ import {
   myTiffinCounts,
   myWaitlistedSubscriptions,
 } from "@/lib/deliveries/customer-deliveries.service";
-import { buildPlanContext, toCalendarInputs, type PlanView } from "./adapter";
+import { buildPlanContext, toCalendarInputs, type PlanView, dropOffCategory } from "./adapter";
 import { buildTrips } from "./index";
 import { defaultWeek, ISO, parseWeekParam, splitAgenda, weekStartOn } from "./week";
 
@@ -116,7 +116,7 @@ export async function loadCustomerDeliveries(userId: bigint, query: CustomerDeli
     swapCategories: Object.fromEntries(swapCategories),
     savedAddresses,
     addressDropOffs,
-    dropOff: dropOffCatalog(toClientCatalog(catalog).deliveryCharges, catalog.waivers),
+    dropOff: dropOffCatalog(toClientCatalog(catalog).deliveryCharges, catalog.waivers, dropOffCategory(sub)),
   };
   const inputs = toCalendarInputs({ days, rows: rows.filter((r) => r.orderPublicId === sub.publicId), makeupSources, categoryLabels, swapCategories: Object.fromEntries(swapCategories) });
   const trips = buildTrips(inputs, now, ctx, sub.publicId);
