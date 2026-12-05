@@ -307,6 +307,8 @@ describe("plan overlap guard: per food category", () => {
     await db.delete(mealSizes).where(eq(mealSizes.key, "jain-s4-test-size"));
     await db.delete(plans).where(eq(plans.key, "jain-s4-test"));
     await db.delete(deliveryFrequencies).where(eq(deliveryFrequencies.key, "jain_5_day_s4"));
+    // Otherwise the next test reads a cached catalog that still lists the Jain rows just deleted.
+    await invalidateCatalogSnapshot();
   }
   beforeEach(async () => {
     await reset();
@@ -315,7 +317,6 @@ describe("plan overlap guard: per food category", () => {
   afterAll(async () => {
     await reset();
     await dropJain();
-    await invalidateCatalogSnapshot();
   });
 
   async function jainInput() {
