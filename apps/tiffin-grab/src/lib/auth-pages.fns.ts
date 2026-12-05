@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { LAST_USER_COOKIE } from "@foundry/auth";
+import { noAccessGate, setPasswordGate } from "@/lib/auth/auth-gates";
 import { isLocked } from "@/lib/auth/lock";
 import { loginPageData } from "@/lib/auth/login.page-data";
 import { openCode } from "@/lib/auth/magic-code";
@@ -26,3 +27,13 @@ export const loadMagicCode = createServerFn({ method: "GET" })
     publicAccess("the code email's copy page; only the sealed token opens a code, and it expires");
     return { code: data.t ? openCode(data.t) : null };
   });
+
+export const checkSetPassword = createServerFn({ method: "GET" }).handler(async () => {
+  publicAccess("the gate sends anyone without a session, or with a password already, elsewhere");
+  await setPasswordGate();
+});
+
+export const loadNoAccess = createServerFn({ method: "GET" }).handler(async () => {
+  publicAccess("the gate sends a visitor without a session to sign in; it names only the session's own email");
+  return noAccessGate();
+});

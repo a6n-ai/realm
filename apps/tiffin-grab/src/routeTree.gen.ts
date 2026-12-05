@@ -18,6 +18,8 @@ import { Route as AuthForgotPasswordRouteImport } from './routes/_auth/forgot-pa
 import { Route as AuthLockRouteImport } from './routes/_auth/lock'
 import { Route as AuthLoginRouteImport } from './routes/_auth/login'
 import { Route as AuthMagicLinkRouteImport } from './routes/_auth/magic-link'
+import { Route as AuthNoAccessRouteImport } from './routes/_auth/no-access'
+import { Route as AuthSetPasswordRouteImport } from './routes/_auth/set-password'
 import { Route as AuthSignupRouteImport } from './routes/_auth/signup'
 import { Route as AuthVerifyEmailRouteImport } from './routes/_auth/verify-email'
 import { Route as SiteFaqRouteImport } from './routes/_site/faq'
@@ -42,6 +44,7 @@ import { Route as MeReferRouteImport } from './routes/me/refer'
 import { Route as MeRenewRouteImport } from './routes/me/renew'
 import { Route as MeTrialRouteImport } from './routes/me/trial'
 import { Route as MeWalletRouteImport } from './routes/me/wallet'
+import { Route as AcceptInvitationInvitationIdCompleteRouteImport } from './routes/accept-invitation.$invitationId.complete'
 import { Route as ApiAddressResolveRouteImport } from './routes/api/address/resolve'
 import { Route as ApiAddressSuggestRouteImport } from './routes/api/address/suggest'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -147,6 +150,7 @@ import { Route as MePayPaymentIdRouteImport } from './routes/me/pay/$paymentId'
 import { Route as MeSupportIndexRouteImport } from './routes/me/support/index'
 import { Route as MeSupportIdRouteImport } from './routes/me/support/$id'
 import { Route as MeSupportNewRouteImport } from './routes/me/support/new'
+import { Route as AuthAcceptInvitationInvitationIdIndexRouteImport } from './routes/_auth/accept-invitation/$invitationId/index'
 import { Route as DashboardCustomersIdIndexRouteImport } from './routes/dashboard/customers/$id/index'
 import { Route as DashboardCustomersIdActivityRouteImport } from './routes/dashboard/customers/$id/activity'
 import { Route as DashboardCustomersIdAddressesRouteImport } from './routes/dashboard/customers/$id/addresses'
@@ -238,6 +242,16 @@ const AuthLoginRoute = AuthLoginRouteImport.update({
 const AuthMagicLinkRoute = AuthMagicLinkRouteImport.update({
   id: '/magic-link',
   path: '/magic-link',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthNoAccessRoute = AuthNoAccessRouteImport.update({
+  id: '/no-access',
+  path: '/no-access',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthSetPasswordRoute = AuthSetPasswordRouteImport.update({
+  id: '/set-password',
+  path: '/set-password',
   getParentRoute: () => AuthRoute,
 } as any)
 const AuthSignupRoute = AuthSignupRouteImport.update({
@@ -363,6 +377,12 @@ const MeWalletRoute = MeWalletRouteImport.update({
   path: '/wallet',
   getParentRoute: () => MeRouteRoute,
 } as any)
+const AcceptInvitationInvitationIdCompleteRoute =
+  AcceptInvitationInvitationIdCompleteRouteImport.update({
+    id: '/accept-invitation/$invitationId/complete',
+    path: '/accept-invitation/$invitationId/complete',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiAddressResolveRoute = ApiAddressResolveRouteImport.update({
   id: '/api/address/resolve',
   path: '/api/address/resolve',
@@ -937,6 +957,12 @@ const MeSupportNewRoute = MeSupportNewRouteImport.update({
   path: '/support/new',
   getParentRoute: () => MeRouteRoute,
 } as any)
+const AuthAcceptInvitationInvitationIdIndexRoute =
+  AuthAcceptInvitationInvitationIdIndexRouteImport.update({
+    id: '/accept-invitation/$invitationId/',
+    path: '/accept-invitation/$invitationId/',
+    getParentRoute: () => AuthRoute,
+  } as any)
 const DashboardCustomersIdIndexRoute =
   DashboardCustomersIdIndexRouteImport.update({
     id: '/',
@@ -1249,6 +1275,8 @@ export interface FileRoutesByFullPath {
   '/lock': typeof AuthLockRoute
   '/login': typeof AuthLoginRoute
   '/magic-link': typeof AuthMagicLinkRoute
+  '/no-access': typeof AuthNoAccessRoute
+  '/set-password': typeof AuthSetPasswordRoute
   '/signup': typeof AuthSignupRoute
   '/verify-email': typeof AuthVerifyEmailRoute
   '/faq': typeof SiteFaqRoute
@@ -1270,6 +1298,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/settings/integrations': typeof DashboardSettingsIntegrationsRouteRouteWithChildren
   '/dashboard/settings/logs': typeof DashboardSettingsLogsRouteRouteWithChildren
   '/dashboard/settings/payments': typeof DashboardSettingsPaymentsRouteRouteWithChildren
+  '/accept-invitation/$invitationId/complete': typeof AcceptInvitationInvitationIdCompleteRoute
   '/api/address/resolve': typeof ApiAddressResolveRoute
   '/api/address/suggest': typeof ApiAddressSuggestRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -1401,6 +1430,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/settings/promotions/$id': typeof DashboardSettingsPromotionsIdRoute
   '/dashboard/settings/public-website/faq': typeof DashboardSettingsPublicWebsiteFaqRoute
   '/dashboard/settings/scheduled-jobs/$job': typeof DashboardSettingsScheduledJobsJobRoute
+  '/accept-invitation/$invitationId/': typeof AuthAcceptInvitationInvitationIdIndexRoute
   '/dashboard/customers/$id/': typeof DashboardCustomersIdIndexRoute
   '/dashboard/inquiries/renewals/': typeof DashboardInquiriesRenewalsIndexRoute
   '/dashboard/notifications/campaigns/': typeof DashboardNotificationsCampaignsIndexRoute
@@ -1425,6 +1455,8 @@ export interface FileRoutesByTo {
   '/lock': typeof AuthLockRoute
   '/login': typeof AuthLoginRoute
   '/magic-link': typeof AuthMagicLinkRoute
+  '/no-access': typeof AuthNoAccessRoute
+  '/set-password': typeof AuthSetPasswordRoute
   '/signup': typeof AuthSignupRoute
   '/verify-email': typeof AuthVerifyEmailRoute
   '/faq': typeof SiteFaqRoute
@@ -1440,6 +1472,7 @@ export interface FileRoutesByTo {
   '/me/wallet': typeof MeWalletRoute
   '/dashboard': typeof DashboardIndexRoute
   '/me': typeof MeIndexRoute
+  '/accept-invitation/$invitationId/complete': typeof AcceptInvitationInvitationIdCompleteRoute
   '/api/address/resolve': typeof ApiAddressResolveRoute
   '/api/address/suggest': typeof ApiAddressSuggestRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -1571,6 +1604,7 @@ export interface FileRoutesByTo {
   '/dashboard/settings/promotions/$id': typeof DashboardSettingsPromotionsIdRoute
   '/dashboard/settings/public-website/faq': typeof DashboardSettingsPublicWebsiteFaqRoute
   '/dashboard/settings/scheduled-jobs/$job': typeof DashboardSettingsScheduledJobsJobRoute
+  '/accept-invitation/$invitationId': typeof AuthAcceptInvitationInvitationIdIndexRoute
   '/dashboard/customers/$id': typeof DashboardCustomersIdIndexRoute
   '/dashboard/inquiries/renewals': typeof DashboardInquiriesRenewalsIndexRoute
   '/dashboard/notifications/campaigns': typeof DashboardNotificationsCampaignsIndexRoute
@@ -1609,6 +1643,8 @@ export interface FileRoutesById {
   '/_auth/lock': typeof AuthLockRoute
   '/_auth/login': typeof AuthLoginRoute
   '/_auth/magic-link': typeof AuthMagicLinkRoute
+  '/_auth/no-access': typeof AuthNoAccessRoute
+  '/_auth/set-password': typeof AuthSetPasswordRoute
   '/_auth/signup': typeof AuthSignupRoute
   '/_auth/verify-email': typeof AuthVerifyEmailRoute
   '/_site/faq': typeof SiteFaqRoute
@@ -1630,6 +1666,7 @@ export interface FileRoutesById {
   '/dashboard/settings/integrations': typeof DashboardSettingsIntegrationsRouteRouteWithChildren
   '/dashboard/settings/logs': typeof DashboardSettingsLogsRouteRouteWithChildren
   '/dashboard/settings/payments': typeof DashboardSettingsPaymentsRouteRouteWithChildren
+  '/accept-invitation/$invitationId/complete': typeof AcceptInvitationInvitationIdCompleteRoute
   '/api/address/resolve': typeof ApiAddressResolveRoute
   '/api/address/suggest': typeof ApiAddressSuggestRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -1761,6 +1798,7 @@ export interface FileRoutesById {
   '/dashboard/settings/promotions/$id': typeof DashboardSettingsPromotionsIdRoute
   '/dashboard/settings/public-website/faq': typeof DashboardSettingsPublicWebsiteFaqRoute
   '/dashboard/settings/scheduled-jobs/$job': typeof DashboardSettingsScheduledJobsJobRoute
+  '/_auth/accept-invitation/$invitationId/': typeof AuthAcceptInvitationInvitationIdIndexRoute
   '/dashboard/customers/$id/': typeof DashboardCustomersIdIndexRoute
   '/dashboard/inquiries/renewals/': typeof DashboardInquiriesRenewalsIndexRoute
   '/dashboard/notifications/campaigns/': typeof DashboardNotificationsCampaignsIndexRoute
@@ -1798,6 +1836,8 @@ export interface FileRouteTypes {
     | '/lock'
     | '/login'
     | '/magic-link'
+    | '/no-access'
+    | '/set-password'
     | '/signup'
     | '/verify-email'
     | '/faq'
@@ -1819,6 +1859,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings/integrations'
     | '/dashboard/settings/logs'
     | '/dashboard/settings/payments'
+    | '/accept-invitation/$invitationId/complete'
     | '/api/address/resolve'
     | '/api/address/suggest'
     | '/api/auth/$'
@@ -1950,6 +1991,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings/promotions/$id'
     | '/dashboard/settings/public-website/faq'
     | '/dashboard/settings/scheduled-jobs/$job'
+    | '/accept-invitation/$invitationId/'
     | '/dashboard/customers/$id/'
     | '/dashboard/inquiries/renewals/'
     | '/dashboard/notifications/campaigns/'
@@ -1974,6 +2016,8 @@ export interface FileRouteTypes {
     | '/lock'
     | '/login'
     | '/magic-link'
+    | '/no-access'
+    | '/set-password'
     | '/signup'
     | '/verify-email'
     | '/faq'
@@ -1989,6 +2033,7 @@ export interface FileRouteTypes {
     | '/me/wallet'
     | '/dashboard'
     | '/me'
+    | '/accept-invitation/$invitationId/complete'
     | '/api/address/resolve'
     | '/api/address/suggest'
     | '/api/auth/$'
@@ -2120,6 +2165,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings/promotions/$id'
     | '/dashboard/settings/public-website/faq'
     | '/dashboard/settings/scheduled-jobs/$job'
+    | '/accept-invitation/$invitationId'
     | '/dashboard/customers/$id'
     | '/dashboard/inquiries/renewals'
     | '/dashboard/notifications/campaigns'
@@ -2157,6 +2203,8 @@ export interface FileRouteTypes {
     | '/_auth/lock'
     | '/_auth/login'
     | '/_auth/magic-link'
+    | '/_auth/no-access'
+    | '/_auth/set-password'
     | '/_auth/signup'
     | '/_auth/verify-email'
     | '/_site/faq'
@@ -2178,6 +2226,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings/integrations'
     | '/dashboard/settings/logs'
     | '/dashboard/settings/payments'
+    | '/accept-invitation/$invitationId/complete'
     | '/api/address/resolve'
     | '/api/address/suggest'
     | '/api/auth/$'
@@ -2309,6 +2358,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings/promotions/$id'
     | '/dashboard/settings/public-website/faq'
     | '/dashboard/settings/scheduled-jobs/$job'
+    | '/_auth/accept-invitation/$invitationId/'
     | '/dashboard/customers/$id/'
     | '/dashboard/inquiries/renewals/'
     | '/dashboard/notifications/campaigns/'
@@ -2336,6 +2386,7 @@ export interface RootRouteChildren {
   SiteRoute: typeof SiteRouteWithChildren
   ApiAnalyticsRoute: typeof ApiAnalyticsRoute
   ApiCaptchaRoute: typeof ApiCaptchaRoute
+  AcceptInvitationInvitationIdCompleteRoute: typeof AcceptInvitationInvitationIdCompleteRoute
   ApiAddressResolveRoute: typeof ApiAddressResolveRoute
   ApiAddressSuggestRoute: typeof ApiAddressSuggestRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -2411,6 +2462,20 @@ declare module '@tanstack/react-router' {
       path: '/magic-link'
       fullPath: '/magic-link'
       preLoaderRoute: typeof AuthMagicLinkRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/no-access': {
+      id: '/_auth/no-access'
+      path: '/no-access'
+      fullPath: '/no-access'
+      preLoaderRoute: typeof AuthNoAccessRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/set-password': {
+      id: '/_auth/set-password'
+      path: '/set-password'
+      fullPath: '/set-password'
+      preLoaderRoute: typeof AuthSetPasswordRouteImport
       parentRoute: typeof AuthRoute
     }
     '/_auth/signup': {
@@ -2580,6 +2645,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/me/wallet'
       preLoaderRoute: typeof MeWalletRouteImport
       parentRoute: typeof MeRouteRoute
+    }
+    '/accept-invitation/$invitationId/complete': {
+      id: '/accept-invitation/$invitationId/complete'
+      path: '/accept-invitation/$invitationId/complete'
+      fullPath: '/accept-invitation/$invitationId/complete'
+      preLoaderRoute: typeof AcceptInvitationInvitationIdCompleteRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/address/resolve': {
       id: '/api/address/resolve'
@@ -3315,6 +3387,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/me/support/new'
       preLoaderRoute: typeof MeSupportNewRouteImport
       parentRoute: typeof MeRouteRoute
+    }
+    '/_auth/accept-invitation/$invitationId/': {
+      id: '/_auth/accept-invitation/$invitationId/'
+      path: '/accept-invitation/$invitationId'
+      fullPath: '/accept-invitation/$invitationId/'
+      preLoaderRoute: typeof AuthAcceptInvitationInvitationIdIndexRouteImport
+      parentRoute: typeof AuthRoute
     }
     '/dashboard/customers/$id/': {
       id: '/dashboard/customers/$id/'
@@ -4225,8 +4304,11 @@ interface AuthRouteChildren {
   AuthLockRoute: typeof AuthLockRoute
   AuthLoginRoute: typeof AuthLoginRoute
   AuthMagicLinkRoute: typeof AuthMagicLinkRoute
+  AuthNoAccessRoute: typeof AuthNoAccessRoute
+  AuthSetPasswordRoute: typeof AuthSetPasswordRoute
   AuthSignupRoute: typeof AuthSignupRoute
   AuthVerifyEmailRoute: typeof AuthVerifyEmailRoute
+  AuthAcceptInvitationInvitationIdIndexRoute: typeof AuthAcceptInvitationInvitationIdIndexRoute
 }
 
 const AuthRouteChildren: AuthRouteChildren = {
@@ -4234,8 +4316,12 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthLockRoute: AuthLockRoute,
   AuthLoginRoute: AuthLoginRoute,
   AuthMagicLinkRoute: AuthMagicLinkRoute,
+  AuthNoAccessRoute: AuthNoAccessRoute,
+  AuthSetPasswordRoute: AuthSetPasswordRoute,
   AuthSignupRoute: AuthSignupRoute,
   AuthVerifyEmailRoute: AuthVerifyEmailRoute,
+  AuthAcceptInvitationInvitationIdIndexRoute:
+    AuthAcceptInvitationInvitationIdIndexRoute,
 }
 
 const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
@@ -4258,6 +4344,8 @@ const rootRouteChildren: RootRouteChildren = {
   SiteRoute: SiteRouteWithChildren,
   ApiAnalyticsRoute: ApiAnalyticsRoute,
   ApiCaptchaRoute: ApiCaptchaRoute,
+  AcceptInvitationInvitationIdCompleteRoute:
+    AcceptInvitationInvitationIdCompleteRoute,
   ApiAddressResolveRoute: ApiAddressResolveRoute,
   ApiAddressSuggestRoute: ApiAddressSuggestRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
