@@ -1,0 +1,61 @@
+import path from "node:path";
+import postgres from "postgres";
+import { expect, test, type Page } from "@playwright/test";
+import { assertDisposableDb } from "../../db/disposable-db";
+
+// A database error must not reach the browser with its SQL: Next's production build hid it, TanStack sends the message.
+const GENERIC = "Something went wrong. Please try again.";
+const LEAK = /Failed query|does not exist|e2e_gone|from "|select "|not a list of action arguments/;
+
+// This project signs in as the admin but targets the Next preview unless told otherwise.
+test.use({ baseURL: "http://localhost:8788", storageState: path.join(process.cwd(), "e2e/.auth/admin.json") });
+
+let restore: (() => Promise<void>) | null = null;
+// A hook, not a finally: a test that times out never reaches its own cleanup, and the database is shared.
+test.afterEach(async () => {
+  await restore?.();
+  restore = null;
+});
+
+/** Renames a column of the throwaway database away until the test ends. */
+async function breakColumn(table: string, column: string) {
+  const sql = postgres(assertDisposableDb(process.env.DATABASE_URL), { max: 1 });
+  await sql`alter table ${sql(table)} rename column ${sql(column)} to e2e_gone`;
+  restore = () => sql`alter table ${sql(table)} rename column e2e_gone to ${sql(column)}`.then(() => sql.end());
+}
+
+// A bridged action is a POST server function.
+const actionReply = (page: Page) => page.waitForResponse((r) => r.url().includes("/_serverFn/") && r.request().method() === "POST", { timeout: 30_000 });
+
+test("a page whose loader fails shows no database text", async ({ page }) => {
+  await breakColumn("holidays", "name");
+  const res = await page.goto("/dashboard/settings/holidays");
+  expect(res!.headers()["x-served-by"]).toBe("tiffin-grab-start");
+  const body = await res!.text();
+  expect(body).toContain(GENERIC);
+  expect(body).not.toMatch(LEAK);
+});
+
+test("a failed action and a refused input answer with the generic sentence", async ({ page }) => {
+  await page.goto("/dashboard");
+  const add = page.getByRole("button", { name: "Add Inquiries" });
+  // A shortcut pressed before the page hydrates is lost, so press until the panel is there.
+  await expect(async () => {
+    await page.keyboard.press("ControlOrMeta+k");
+    await expect(add).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
+  await breakColumn("delivery_zones", "slot_window");
+  const [reply] = await Promise.all([actionReply(page), add.click()]);
+  const body = await reply.text();
+  expect(body).toContain(GENERIC);
+  expect(body).not.toMatch(LEAK);
+  await expect(page.getByText(GENERIC).first()).toBeVisible();
+
+  // The same action with a body its validator refuses.
+  const sent = reply.request();
+  const { "content-type": _type, "content-length": _length, ...headers } = await sent.allHeaders();
+  const refused = await page.request.post(sent.url(), { headers: Object.fromEntries(Object.entries(headers).filter(([k]) => !k.startsWith(":"))), multipart: { stray: "1" } });
+  const answer = await refused.text();
+  expect(answer).toContain(GENERIC);
+  expect(answer).not.toMatch(LEAK);
+});
