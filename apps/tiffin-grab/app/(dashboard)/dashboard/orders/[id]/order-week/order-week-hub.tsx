@@ -137,7 +137,7 @@ export function OrderWeekHub({ data, canEditDeliveryStatus = false, canEditMeals
       {/* One navigator (the month), one selected day beside it with everything that changes it; aligned edges, equal height. */}
       <div className="grid items-stretch gap-4 lg:grid-cols-[3fr_2fr]">
         <div className="bg-card flex min-h-[600px] min-w-0 flex-col rounded-xl border p-3">
-          <OrderMonthCalendar agenda={agenda} focus={selectedDay ?? weekStart} selectedDay={selectedDay} now={now} onPickDay={pickDay} unit={unit} />
+          <OrderMonthCalendar agenda={agenda} focus={selectedDay ?? weekStart} selectedDay={selectedDay} now={now} onPickDay={pickDay} unit={unit} sundayWeek={plan.sub.sundayWeek === true} />
         </div>
         <div className="flex min-w-0 flex-col [&>*]:flex-1">
           {rows.length === 0 ? (

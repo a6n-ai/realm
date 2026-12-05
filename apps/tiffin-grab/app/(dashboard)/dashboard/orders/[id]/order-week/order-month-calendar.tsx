@@ -143,7 +143,7 @@ function DeliveryDaysList({ days, selectedDay, onPickDay, unit }: { days: Delive
   );
 }
 
-export function OrderMonthCalendar({ agenda, focus, selectedDay, now, onPickDay, unit = "tiffin" }: {
+export function OrderMonthCalendar({ agenda, focus, selectedDay, now, onPickDay, unit = "tiffin", sundayWeek = false }: {
   agenda: Agenda;
   /** The day the calendar opens on. */
   focus: string;
@@ -152,6 +152,8 @@ export function OrderMonthCalendar({ agenda, focus, selectedDay, now, onPickDay,
   now: number;
   onPickDay: (iso: string) => void;
   unit?: Unit;
+  /** The plan's week runs Sunday to Saturday (meal plans). */
+  sundayWeek?: boolean;
 }) {
   const [mode, setMode] = useState<CalendarMode>("month");
   const days = useMemo(() => deliveryDays(agenda, now), [agenda, now]);
@@ -187,7 +189,7 @@ export function OrderMonthCalendar({ agenda, focus, selectedDay, now, onPickDay,
       selection={selection}
       defaultDate={isoToLocalDate(focus)}
       views={["month"]}
-      weekStartsOn={1}
+      weekStartsOn={sundayWeek ? 0 : 1}
       defaultInteractions={{ drag: false, resize: false, selectSlot: false }}
       showDayAddButton={false}
       dayClassName={(day) => (localIso(day) === selectedDay ? "bg-primary/10 ring-2 ring-inset ring-primary" : undefined)}
