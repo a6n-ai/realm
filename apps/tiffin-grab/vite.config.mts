@@ -4,6 +4,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import { nextAliases } from "./vite/next-aliases";
 import { pdfWorkerd } from "./vite/pdf-workerd";
 import { serverActions } from "./vite/server-actions";
 import { staticImages } from "./vite/static-images";
@@ -21,16 +22,7 @@ export default defineConfig({
       "@opennextjs/cloudflare": fileURLToPath(new URL("./src/shims/opennext-cloudflare.ts", import.meta.url)),
       // TanStack's marker, so import protection fails a client build that reaches a server module, as Next did.
       "server-only": "@tanstack/react-start/server-only",
-      "next/navigation": fileURLToPath(new URL("./src/shims/next-navigation.ts", import.meta.url)),
-      "next/server": fileURLToPath(new URL("./src/shims/next-server.ts", import.meta.url)),
-      "next/headers": fileURLToPath(new URL("./src/shims/next-headers.ts", import.meta.url)),
-      "next/cache": fileURLToPath(new URL("./src/shims/next-cache.ts", import.meta.url)),
-      "next/link": fileURLToPath(new URL("./src/shims/next-link.tsx", import.meta.url)),
-      "next/image": fileURLToPath(new URL("./src/shims/next-image.tsx", import.meta.url)),
-      "next/dynamic": fileURLToPath(new URL("./src/shims/next-dynamic.tsx", import.meta.url)),
-      "next/error": fileURLToPath(new URL("./src/shims/next-error.tsx", import.meta.url)),
-      "next/font/google": fileURLToPath(new URL("./src/shims/next-font.ts", import.meta.url)),
-      "next/font/local": fileURLToPath(new URL("./src/shims/next-font.ts", import.meta.url)),
+      ...nextAliases(new URL(".", import.meta.url)),
     },
   },
   // postcss.config.mjs belongs to the Next build; @tailwindcss/vite does the same job here, so it must not run twice.
