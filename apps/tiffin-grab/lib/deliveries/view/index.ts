@@ -1,6 +1,7 @@
 import { isCutoffPassed } from "@/lib/dates/cutoff";
 import type { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import type { DropOffValue } from "@/lib/catalog/drop-off";
+import type { CalendarMeals } from "@/lib/deliveries/customer-deliveries.service";
 import { cutoffMsFor, parseIsoDateUtc, zonedDateIso } from "@foundry/commons";
 import { coveredDates, formatCoversLabel } from "@/lib/deliveries/schedule/coverage";
 
@@ -50,6 +51,8 @@ export type CalendarDayInput = {
   holidayName?: string | null;
   /** Dates of the ordinary deliveries the holiday added for it, earliest first. */
   holidayExtras?: string[];
+  /** Dish counts on a meal plan's delivery. */
+  meals?: CalendarMeals | null;
 };
 
 /** `units`: tiffins the moved day carried (the plan's persons); 1 when absent. */
@@ -71,6 +74,8 @@ export type PlanContext = {
   servesWeekends?: boolean;
   /** The meal size's allowed days (e.g. non-veg only, Tue/Thu veg-only); unset/null = every day. */
   mealDays?: DayOfWeek[] | null;
+  /** Weekly limits of a meal plan; null or unset on a day plan. */
+  quantity?: { weeklyUnits: number; maxWeeks: number | null } | null;
 };
 
 export type EatingDay = { date: string; dishSummary: string | null; swaps: string[]; locksWith: string | null };
@@ -107,6 +112,7 @@ export type Trip = {
   lapsedPause?: boolean;
   holidayName?: string | null;
   holidayExtras?: string[];
+  meals?: CalendarMeals | null;
 };
 const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -176,6 +182,7 @@ export function buildTrips(days: CalendarDayInput[], now: number, plan: PlanCont
         lapsedPause: d.lapsedPause,
         holidayName: d.holidayName ?? null,
         holidayExtras: d.holidayExtras ?? [],
+        meals: d.meals,
       };
     })
     .sort((a, b) => a.date.localeCompare(b.date));
@@ -240,7 +247,8 @@ export function actionAvailability(trip: Trip, now: number, plan: PlanContext): 
     : pastPause ? no("Paused. Move it to another day to choose meals.")
     : notHere ? no("Not delivered. Move it to another day to choose meals.")
     : no(blocked(`Delivered. ${closed}.`));
-  const swap = editable ? yes("Rice ↔ Roti, per eating day")
+  const swap = plan.quantity ? no("A meal plan has no swaps")
+    : editable ? yes("Rice ↔ Roti, per eating day")
     : s === "paused" ? no("Paused. Resume this day to swap items, or move it to another day.")
     : pastPause ? no("Paused. Move it to another day to swap items.")
     : notHere ? no("Not delivered. Move it to another day to swap items.")

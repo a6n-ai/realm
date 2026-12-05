@@ -159,3 +159,18 @@ describe("actionAvailability copy", () => {
   });
 });
 
+describe("meal plan trips", () => {
+  const meals: PlanContext = { ...plan, quantity: { weeklyUnits: 7, maxWeeks: 2 } };
+
+  it("turns swap off and leaves choosing on", () => {
+    const upcoming = { date: "2026-09-25" };
+    const a = actionAvailability(one(upcoming, meals), NOW, meals);
+    expect(a.swap).toMatchObject({ ok: false, why: "A meal plan has no swaps" });
+    expect(a.pick.ok).toBe(true);
+    expect(actionAvailability(one(upcoming), NOW, plan).swap.ok).toBe(true);
+  });
+  it("copies the meal counts onto the trip", () => {
+    const counts = { state: "calculated" as const, units: 7, dishes: [] };
+    expect(one({ date: "2026-09-25", meals: counts }, meals).meals).toBe(counts);
+  });
+});

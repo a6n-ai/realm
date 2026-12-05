@@ -80,6 +80,7 @@ export function buildPlanContext(a: { counts: TiffinCounts; cutoffHour: number; 
     deliveryWeekdays: a.counts.deliveryWeekdays,
     servesWeekends: a.counts.servesWeekends,
     mealDays: a.counts.mealDays,
+    quantity: a.counts.quantity,
     startDate: a.startDate,
     holidays: a.holidays ?? {},
     otherPlanDays: a.otherPlanDays ?? {},

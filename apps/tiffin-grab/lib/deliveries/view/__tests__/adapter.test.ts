@@ -64,3 +64,11 @@ describe("planLines", () => {
     expect(lines.map((l) => l.map((s) => s.publicId))).toEqual([["lunch", "lunch2"], ["dinner", "dinner2"]]);
   });
 });
+
+describe("plan context for a meal plan", () => {
+  it("carries the weekly limits, and none on a day plan", () => {
+    const quantity = { weeklyUnits: 7, maxWeeks: 2 };
+    expect(buildPlanContext({ counts: { ...counts, quantity }, cutoffHour: 18, timezone: "UTC" }).quantity).toEqual(quantity);
+    expect(buildPlanContext({ counts, cutoffHour: 18, timezone: "UTC" }).quantity).toBeNull();
+  });
+});

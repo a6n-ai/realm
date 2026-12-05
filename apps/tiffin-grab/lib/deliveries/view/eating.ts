@@ -18,6 +18,8 @@ export type EatingRow = {
   movedOut?: string;
 };
 
+type Unit = "tiffin" | "meal";
+
 export const weekdayShort = (iso: string) => DAY_NAMES[isoToUtcDate(iso).getUTCDay()]!;
 
 /**
@@ -84,10 +86,13 @@ export const isDone = (r: EatingRow): boolean => r.trip.status === "delivered" |
  * "Fri's tiffin moved here, same meal" for a day carrying moved-in tiffins; null otherwise.
  * `history`: keep it on delivered/failed days too (staff want to see how a day got there).
  */
-export function movedInNote(r: EatingRow, history = false): string | null {
+export function movedInNote(r: EatingRow, history = false, unit: Unit = "tiffin"): string | null {
   if (!r.movedFrom?.length || (isDone(r) && !history)) return null;
   const names = r.movedFrom.map((d) => (d ? `${weekdayShort(d)}'s` : "a held day's"));
-  return `${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)} tiffins` : `${names[0]} tiffin`} moved here, same meal`;
+  const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]!;
+  // Meals keep their own dishes, so no "same meal" promise.
+  if (unit === "meal") return `${list} meals moved here`;
+  return `${list} ${names.length > 1 ? "tiffins" : "tiffin"} moved here, same meal`;
 }
 
 /** "Thu's own tiffin moved to Tue, Oct 13" when a day's own tiffin left but another moved in. */
@@ -120,18 +125,19 @@ const dateList = (dates: string[]): string => {
  * A tagged day still holding its tiffin says the kitchen was closed and what to do with it
  * (`staff`: place it; the customer moves it, or waits for the team when the day is a make-up). Empty for every other day.
  */
-export function dayNote(r: EatingRow, staff = false): string[] {
+export function dayNote(r: EatingRow, staff = false, unit: Unit = "tiffin"): string[] {
   const t = r.trip;
+  const thing = unit === "meal" ? "delivery" : "tiffin";
   if (!t.holidayName) return [];
   const where = t.holidayExtras?.length ? `Added at the end of the plan: ${dateList(t.holidayExtras)}`
     // Moved to an earlier day: that happened before the closure, not because of it.
-    : r.movedTo && r.movedTo < r.date ? `This day's tiffin was already moved to ${humanDate(r.movedTo)}`
+    : r.movedTo && r.movedTo < r.date ? `This day's ${thing} was already moved to ${humanDate(r.movedTo)}`
     : r.movedTo ? `Moved to ${humanDate(r.movedTo)}`
-    : t.status === "holiday" ? "The kitchen is closed that day. The team will place this tiffin on a new day."
-    : staff ? "The kitchen was closed that day. Place this tiffin on another day."
+    : t.status === "holiday" ? `The kitchen is closed that day. The team will place this ${thing} on a new day.`
+    : staff ? `The kitchen was closed that day. Place this ${thing} on another day.`
     // A make-up day cannot be moved by the customer, and a trial has no Move at all.
-    : t.isMakeup ? "The kitchen was closed that day. Our team will place this tiffin on another day."
-    : "The kitchen was closed that day. Move this tiffin to another day, or contact us and we will place it.";
+    : t.isMakeup ? `The kitchen was closed that day. Our team will place this ${thing} on another day.`
+    : `The kitchen was closed that day. Move this ${thing} to another day, or contact us and we will place it.`;
   return [`Holiday: ${t.holidayName}`, where];
 }
 
