@@ -1,4 +1,5 @@
 import { frontDoor, type CookieSet, type FrontDoorInput } from "./front-door";
+import { LINK_HEADERS, oldAddress } from "./old-addresses";
 
 function cookieReader(header: string | null): FrontDoorInput["cookies"] {
   const jar = new Map<string, string>();
@@ -37,6 +38,9 @@ export async function runFrontDoor(
   deps: { orgs: FrontDoorInput["orgs"]; handler: (request: Request) => Promise<Response> },
 ): Promise<Response> {
   const url = new URL(request.url);
+  // Before the front door, as Next runs redirects() ahead of proxy.ts.
+  const moved = oldAddress(url);
+  if (moved) return new Response(null, { status: moved.status, headers: { location: moved.location } });
   const d = await frontDoor({ method: request.method, url, headers: request.headers, cookies: cookieReader(request.headers.get("cookie")), orgs: deps.orgs });
   let res: Response;
   switch (d.kind) {
@@ -67,5 +71,7 @@ export async function runFrontDoor(
   const out = new Response(res.body, res);
   for (const [name, value] of Object.entries(d.headers)) out.headers.set(name, value);
   for (const cookie of d.setCookies) out.headers.append("set-cookie", serializeCookie(cookie));
+  const link = LINK_HEADERS[url.pathname];
+  if (link) out.headers.set("link", link);
   return out;
 }

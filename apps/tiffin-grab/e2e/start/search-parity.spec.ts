@@ -15,7 +15,7 @@ const ASKS: Ask[] = [
   { path: "/r/K7M2QX" },
   { path: "/r/not-a-code" },
   // Next's headers() lays the page's cache rule over the markdown; TanStack keeps the five minutes the handler asks for.
-  ...["/", "/pricing", "/faq", "/locations"].map((path) => ({ path, headers: markdown, unlike: ["cache-control", "link"] })),
+  ...["/", "/pricing", "/faq", "/locations"].map((path) => ({ path, headers: markdown, unlike: ["cache-control"] })),
   { path: "/.well-known/api-catalog" },
   // The index carries a digest of the skill file, whose text names the origin.
   { path: "/.well-known/agent-skills/index.json", prerendered: true, mask: /sha256:[0-9a-f]{64}/g },
