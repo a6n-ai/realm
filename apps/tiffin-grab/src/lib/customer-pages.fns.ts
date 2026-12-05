@@ -6,6 +6,11 @@ import { z } from "zod";
 import { accountPageData } from "@/lib/account/account.page-data";
 import { referPageData } from "@/lib/account/refer.page-data";
 import { payPageData } from "@/lib/payments/pay.page-data";
+import { readUserRow } from "@/lib/account/current-user";
+import { loadCustomerDeliveries } from "@/lib/deliveries/view/customer-plan.service";
+import { menuPageData } from "@/lib/menu/menu.page-data";
+import { currentMode } from "@/lib/mode/current-mode";
+import { expireUnpaidStripeOrders } from "@/lib/orders/unpaid-checkouts";
 import { walletPageData } from "@/lib/wallet/wallet.page-data";
 import { loadSupportHoursView } from "@/lib/support/support-hours.page-data";
 import { supportListData, supportOrderOptions, supportThreadData } from "@/lib/support/support.page-data";
@@ -64,4 +69,20 @@ export const loadPay = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const { session } = await customerSession();
     return (await payPageData(session.user.id, data.id, data.isReturn)) ?? notFound();
+  });
+
+export const loadDeliveries = createServerFn({ method: "GET" })
+  .validator((search: unknown) => z.record(z.string(), z.string().optional()).parse(search))
+  .handler(async ({ data }) => {
+    const { session, user } = await customerSession();
+    after(() => expireUnpaidStripeOrders({ userId: user.id }));
+    const row = await readUserRow(session.user.id);
+    return loadCustomerDeliveries(user.id, data, row.name ?? null, await currentMode(user.id));
+  });
+
+export const loadMenu = createServerFn({ method: "GET" })
+  .validator((raw: unknown) => z.object({ week: z.string().optional() }).parse(raw))
+  .handler(async ({ data }) => {
+    const { user } = await customerSession();
+    return menuPageData(user.id, data.week, await currentMode(user.id));
   });

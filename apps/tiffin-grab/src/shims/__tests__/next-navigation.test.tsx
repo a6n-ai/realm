@@ -92,9 +92,9 @@ describe("next/navigation shim: hooks", () => {
     Object.defineProperty(window, "location", { value: { assign, replace }, writable: true, configurable: true });
     const { result } = renderHook(() => nav.useRouter());
     result.current.push("/dashboard/not-ported");
-    result.current.replace("/me");
+    result.current.replace("/me/not-ported");
     expect(assign).toHaveBeenCalledWith("/dashboard/not-ported");
-    expect(replace).toHaveBeenCalledWith("/me");
+    expect(replace).toHaveBeenCalledWith("/me/not-ported");
     expect(history.push).not.toHaveBeenCalled();
     expect(history.replace).not.toHaveBeenCalled();
   });

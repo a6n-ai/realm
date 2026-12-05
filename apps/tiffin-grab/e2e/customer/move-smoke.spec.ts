@@ -1,15 +1,16 @@
 import { expect, test } from "../fixtures";
-import { PLAN_START, addDays, esc, longDay, shortDay } from "../helpers/plan-dates";
+import { PLAN_START, addDays, esc, longDay, shortDay, weekFor } from "../helpers/plan-dates";
 
 /**
  * Move a delivery to a free plan weekday and confirm:
  * - old date reads "Moved" (source skipped → makeup)
  * - new date shows as Make-up on that calendar day
  */
-test("moving a trip shows on the new date and not the old", async ({ page }) => {
-  const fromDate = PLAN_START; // the plan's first Monday
+test("moving a trip shows on the new date and not the old", async ({ page }, info) => {
+  const week = weekFor(info.project.name);
+  const fromDate = addDays(PLAN_START, 7 * week); // a seeded Monday
   // The first plan weekday after the 4 seeded weeks: free until the plan is moved onto it.
-  const toDate = addDays(PLAN_START, 28);
+  const toDate = addDays(PLAN_START, 28 + week);
   const monday = (iso: string) => addDays(iso, -((new Date(`${iso}T00:00:00Z`).getUTCDay() + 6) % 7));
 
   await page.goto(`/me?week=${fromDate}&trip=${fromDate}`);

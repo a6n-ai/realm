@@ -10,9 +10,10 @@
 // not here: the page cannot show a day it was never offered.
 import { test, expect } from "../fixtures";
 import { CustomerDeliveriesPage } from "../pages/customer-deliveries.page";
+import { openHydrated } from "../helpers/hydrated";
 
 async function gotoDeliveries(page: import("@playwright/test").Page) {
-  await page.goto("/me", { waitUntil: "domcontentloaded" });
+  await openHydrated(page, "/me"); // a click before hydration is lost
   await expect(page).toHaveURL(/\/me\/?(\?|$)/, { timeout: 30_000 });
   await expect(page.locator("body")).not.toContainText(/something went wrong/i);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 30_000 });

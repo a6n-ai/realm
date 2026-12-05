@@ -9,6 +9,9 @@ function planStart(): string {
 }
 export const PLAN_START = planStart();
 
+/** The seeded week a spec may change: both builds run against one database, so each takes its own. */
+export const weekFor = (project: string) => (project.endsWith("-start") ? 1 : 0);
+
 export function addDays(iso: string, n: number): string {
   return new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 }

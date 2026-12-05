@@ -26,9 +26,11 @@ import { Route as DashboardOrganizationRouteRouteImport } from './routes/dashboa
 import { Route as DashboardPaymentsRouteRouteImport } from './routes/dashboard/payments/route'
 import { Route as DashboardSettingsRouteRouteImport } from './routes/dashboard/settings/route'
 import { Route as DashboardWalletRouteRouteImport } from './routes/dashboard/wallet/route'
+import { Route as MeIndexRouteImport } from './routes/me/index'
 import { Route as MeAccountRouteImport } from './routes/me/account'
 import { Route as MeDeliveriesRouteImport } from './routes/me/deliveries'
 import { Route as MeMealsRouteImport } from './routes/me/meals'
+import { Route as MeMenuRouteImport } from './routes/me/menu'
 import { Route as MeReferRouteImport } from './routes/me/refer'
 import { Route as MeTrialRouteImport } from './routes/me/trial'
 import { Route as MeWalletRouteImport } from './routes/me/wallet'
@@ -274,6 +276,11 @@ const DashboardWalletRouteRoute = DashboardWalletRouteRouteImport.update({
   path: '/wallet',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
+const MeIndexRoute = MeIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => MeRouteRoute,
+} as any)
 const MeAccountRoute = MeAccountRouteImport.update({
   id: '/account',
   path: '/account',
@@ -287,6 +294,11 @@ const MeDeliveriesRoute = MeDeliveriesRouteImport.update({
 const MeMealsRoute = MeMealsRouteImport.update({
   id: '/meals',
   path: '/meals',
+  getParentRoute: () => MeRouteRoute,
+} as any)
+const MeMenuRoute = MeMenuRouteImport.update({
+  id: '/menu',
+  path: '/menu',
   getParentRoute: () => MeRouteRoute,
 } as any)
 const MeReferRoute = MeReferRouteImport.update({
@@ -1192,10 +1204,12 @@ export interface FileRoutesByFullPath {
   '/me/account': typeof MeAccountRoute
   '/me/deliveries': typeof MeDeliveriesRoute
   '/me/meals': typeof MeMealsRoute
+  '/me/menu': typeof MeMenuRoute
   '/me/refer': typeof MeReferRoute
   '/me/trial': typeof MeTrialRoute
   '/me/wallet': typeof MeWalletRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/me/': typeof MeIndexRoute
   '/dashboard/customers/$id': typeof DashboardCustomersIdRouteRouteWithChildren
   '/dashboard/notifications/logs': typeof DashboardNotificationsLogsRouteRouteWithChildren
   '/dashboard/settings/email-tracking': typeof DashboardSettingsEmailTrackingRouteRouteWithChildren
@@ -1353,17 +1367,18 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/me': typeof MeRouteRouteWithChildren
   '/faq': typeof SiteFaqRoute
   '/api/analytics': typeof ApiAnalyticsRoute
   '/api/captcha': typeof ApiCaptchaRoute
   '/me/account': typeof MeAccountRoute
   '/me/deliveries': typeof MeDeliveriesRoute
   '/me/meals': typeof MeMealsRoute
+  '/me/menu': typeof MeMenuRoute
   '/me/refer': typeof MeReferRoute
   '/me/trial': typeof MeTrialRoute
   '/me/wallet': typeof MeWalletRoute
   '/dashboard': typeof DashboardIndexRoute
+  '/me': typeof MeIndexRoute
   '/api/address/resolve': typeof ApiAddressResolveRoute
   '/api/address/suggest': typeof ApiAddressSuggestRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -1534,10 +1549,12 @@ export interface FileRoutesById {
   '/me/account': typeof MeAccountRoute
   '/me/deliveries': typeof MeDeliveriesRoute
   '/me/meals': typeof MeMealsRoute
+  '/me/menu': typeof MeMenuRoute
   '/me/refer': typeof MeReferRoute
   '/me/trial': typeof MeTrialRoute
   '/me/wallet': typeof MeWalletRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/me/': typeof MeIndexRoute
   '/dashboard/customers/$id': typeof DashboardCustomersIdRouteRouteWithChildren
   '/dashboard/notifications/logs': typeof DashboardNotificationsLogsRouteRouteWithChildren
   '/dashboard/settings/email-tracking': typeof DashboardSettingsEmailTrackingRouteRouteWithChildren
@@ -1714,10 +1731,12 @@ export interface FileRouteTypes {
     | '/me/account'
     | '/me/deliveries'
     | '/me/meals'
+    | '/me/menu'
     | '/me/refer'
     | '/me/trial'
     | '/me/wallet'
     | '/dashboard/'
+    | '/me/'
     | '/dashboard/customers/$id'
     | '/dashboard/notifications/logs'
     | '/dashboard/settings/email-tracking'
@@ -1875,17 +1894,18 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/me'
     | '/faq'
     | '/api/analytics'
     | '/api/captcha'
     | '/me/account'
     | '/me/deliveries'
     | '/me/meals'
+    | '/me/menu'
     | '/me/refer'
     | '/me/trial'
     | '/me/wallet'
     | '/dashboard'
+    | '/me'
     | '/api/address/resolve'
     | '/api/address/suggest'
     | '/api/auth/$'
@@ -2055,10 +2075,12 @@ export interface FileRouteTypes {
     | '/me/account'
     | '/me/deliveries'
     | '/me/meals'
+    | '/me/menu'
     | '/me/refer'
     | '/me/trial'
     | '/me/wallet'
     | '/dashboard/'
+    | '/me/'
     | '/dashboard/customers/$id'
     | '/dashboard/notifications/logs'
     | '/dashboard/settings/email-tracking'
@@ -2355,6 +2377,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardWalletRouteRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/me/': {
+      id: '/me/'
+      path: '/'
+      fullPath: '/me/'
+      preLoaderRoute: typeof MeIndexRouteImport
+      parentRoute: typeof MeRouteRoute
+    }
     '/me/account': {
       id: '/me/account'
       path: '/account'
@@ -2374,6 +2403,13 @@ declare module '@tanstack/react-router' {
       path: '/meals'
       fullPath: '/me/meals'
       preLoaderRoute: typeof MeMealsRouteImport
+      parentRoute: typeof MeRouteRoute
+    }
+    '/me/menu': {
+      id: '/me/menu'
+      path: '/menu'
+      fullPath: '/me/menu'
+      preLoaderRoute: typeof MeMenuRouteImport
       parentRoute: typeof MeRouteRoute
     }
     '/me/refer': {
@@ -4005,9 +4041,11 @@ interface MeRouteRouteChildren {
   MeAccountRoute: typeof MeAccountRoute
   MeDeliveriesRoute: typeof MeDeliveriesRoute
   MeMealsRoute: typeof MeMealsRoute
+  MeMenuRoute: typeof MeMenuRoute
   MeReferRoute: typeof MeReferRoute
   MeTrialRoute: typeof MeTrialRoute
   MeWalletRoute: typeof MeWalletRoute
+  MeIndexRoute: typeof MeIndexRoute
   MePayPaymentIdRoute: typeof MePayPaymentIdRoute
   MeSupportIdRoute: typeof MeSupportIdRoute
   MeSupportNewRoute: typeof MeSupportNewRoute
@@ -4018,9 +4056,11 @@ const MeRouteRouteChildren: MeRouteRouteChildren = {
   MeAccountRoute: MeAccountRoute,
   MeDeliveriesRoute: MeDeliveriesRoute,
   MeMealsRoute: MeMealsRoute,
+  MeMenuRoute: MeMenuRoute,
   MeReferRoute: MeReferRoute,
   MeTrialRoute: MeTrialRoute,
   MeWalletRoute: MeWalletRoute,
+  MeIndexRoute: MeIndexRoute,
   MePayPaymentIdRoute: MePayPaymentIdRoute,
   MeSupportIdRoute: MeSupportIdRoute,
   MeSupportNewRoute: MeSupportNewRoute,

@@ -1,12 +1,13 @@
 import { expect, test } from "../fixtures";
-import { PLAN_START } from "../helpers/plan-dates";
+import { PLAN_START, addDays } from "../helpers/plan-dates";
 
 /**
  * Local smoke for Edit meal radios. Uses customer storage from setup-customer.
  * The seeded plan starts next Monday, and that week has a released menu.
  */
 test("Edit meal shows per-slot radio options", async ({ page }) => {
-  await page.goto(`/me/deliveries?week=${PLAN_START}&trip=${PLAN_START}`);
+  // Wednesday of the first week, the only one with a released menu; the move spec takes that week's Monday.
+  await page.goto(`/me/deliveries?week=${PLAN_START}&trip=${addDays(PLAN_START, 2)}`);
   await expect(page.getByRole("button", { name: /Edit meal/i }).first()).toBeVisible({ timeout: 45_000 });
 
   const edit = page.getByRole("button", { name: /Edit meal/i }).first();

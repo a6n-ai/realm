@@ -1,8 +1,10 @@
 {
   "app/(customer)/layout.tsx": "e4d5a14a6f6ad891",
+  "app/(customer)/me/(deliveries-home)/page.tsx": "23dadf6d90ce42a5",
   "app/(customer)/me/account/page.tsx": "1eb417f696f34d41",
   "app/(customer)/me/deliveries/page.tsx": "3a255709ec8c1d32",
   "app/(customer)/me/meals/page.tsx": "14737c74a0adfc7a",
+  "app/(customer)/me/menu/page.tsx": "2a845dd5e6b8bd37",
   "app/(customer)/me/pay/[paymentId]/page.tsx": "fd7313d9d46de849",
   "app/(customer)/me/refer/page.tsx": "c3c2420e6e7d9913",
   "app/(customer)/me/support/[id]/page.tsx": "50611e0803636b9d",

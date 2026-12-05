@@ -1,3 +1,4 @@
+import { publicDay, publicSubscription } from "@/lib/deliveries/view/public-day";
 import { NotFoundError, zonedDateIso } from "@foundry/commons";
 import { addDaysIso, utcIso } from "@foundry/commons/util/dates";
 import { enabledMethods, findMethod } from "@foundry/payments";
@@ -76,14 +77,9 @@ function overviewOrder(o: OrderDetail): OverviewOrder {
   return { publicId, deploymentId, planName, mealSizeName, frequencyKey, frequencyName, frequencyWeekdays, addons, categoryCounts, eatingDays, includeSaturday, includeSunday, trialLength, trialWeekdays, persons, mealSlots, startDate, durationWeeks, tiffinCount, pooledTiffinCount, fullName, addressLine, addressUnit, city, postalCode, deliveryInstructions, createdAt, updatedAt, total, perTiffinPrice, pricing: quoteOf(o.pricingSnapshot) };
 }
 
-/**
- * The internal zone, meal size and dish ids stay on the server. The calendar reads only public ids and names,
- * so the week keeps its type for the components that draw it.
- */
+/** The internal zone, meal size and dish ids stay on the server. */
 function withoutInternalIds(week: OrderWeek): OrderWeek {
-  const { zoneId: _zoneId, mealSizeId: _mealSizeId, ...publicSub } = week.plan.sub;
-  const days = week.plan.days.map((d) => ({ ...d, meal: d.meal && d.meal.map((c) => ({ ...c, picks: c.picks.map(({ dishId: _dishId, ...pick }) => pick) })) }));
-  return { ...week, plan: { ...week.plan, sub: publicSub, days } } as OrderWeek;
+  return { ...week, plan: { ...week.plan, sub: publicSubscription(week.plan.sub), days: week.plan.days.map(publicDay) } };
 }
 
 /** What staff can change on one subscription: the delivery calendar with the customer's own actions. */
