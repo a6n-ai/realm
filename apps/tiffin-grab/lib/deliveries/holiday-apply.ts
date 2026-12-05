@@ -5,7 +5,7 @@ import { RUNNING, inOrderStatuses } from "@/lib/orders/status";
 import { isPlanClosed } from "./plan-editable";
 import { ValidationError, cutoffMsFor, zonedDateIso } from "@foundry/commons";
 import { and, asc, eq, inArray, isNotNull, isNull, ne, not, or, sql } from "drizzle-orm";
-import { deliveries, deliveryCategorySwaps, deliveryExtraTiffins, deliveryMoves, orderActivities, orders } from "@/db/schema";
+import { deliveries, deliveryCategorySwaps, deliveryDishPicks, deliveryExtraTiffins, deliveryMoves, orderActivities, orders } from "@/db/schema";
 import { openPlanDays } from "@/lib/deliveries/next-open-day";
 import { humanDate } from "@/lib/deliveries/view";
 import { getAppSettings } from "@/lib/settings";
@@ -16,6 +16,8 @@ import { upcomingHolidays, type HolidayDay } from "./holiday-dates";
 import { otherPlanDays, planFoodCategory } from "../orders/order-window";
 import { HOLIDAY_DISMISSED, pauseRows } from "./pause-state";
 import { addDaysIso, isRealDate } from "@foundry/commons/util/dates";
+import { isQuantityOrder } from "@/lib/orders/ordering";
+import { carryPicks } from "@/lib/menu/meal-picks.service";
 
 type Order = typeof orders.$inferSelect;
 type Delivery = typeof deliveries.$inferSelect;
@@ -53,18 +55,23 @@ async function freePlanDays(tx: Tx, order: Order, after: string, n: number, holi
   return found.length === n ? found : null;
 }
 
-/** Ordinary scheduled deliveries, one eating day each, standing in for `sourceId`. Never make-ups. */
-async function insertExtras(tx: Tx, order: Order, sourceId: bigint, dates: string[], cut: Cutoff): Promise<void> {
-  await tx.insert(deliveries).values(dates.map((date) => ({
+/** What one added delivery holds: one eating day of tiffins, or every meal of a closed meal delivery. */
+const unitsPerExtra = (order: Order, sourceUnits: number) => (isQuantityOrder(order) ? sourceUnits : Math.max(1, order.persons));
+
+/** Ordinary scheduled deliveries standing in for `source`. Never make-ups. A meal replacement takes a copy of the choices. */
+async function insertExtras(tx: Tx, order: Order, source: { id: bigint; tiffinUnits: number }, dates: string[], cut: Cutoff): Promise<void> {
+  const meals = isQuantityOrder(order);
+  const made = await tx.insert(deliveries).values(dates.map((date) => ({
     orderId: order.id,
     deliveryDate: date,
     status: "scheduled" as const,
     cutoffAt: cutoffMsFor(date, cut.cutoffHour, cut.timezone),
-    tiffinUnits: Math.max(1, order.persons),
-    coversDates: [date],
-    holidayExtraForDeliveryId: sourceId,
+    tiffinUnits: unitsPerExtra(order, source.tiffinUnits),
+    coversDates: meals ? null : [date],
+    holidayExtraForDeliveryId: source.id,
     organizationId: order.organizationId,
-  })));
+  }))).returning({ id: deliveries.id, date: deliveries.deliveryDate });
+  if (meals) for (const e of made) await carryPicks(tx, source.id, e.id, e.date, { keepSource: true });
 }
 
 /**
@@ -91,13 +98,13 @@ export async function applyHolidaysToOrder(tx: Tx, order: Order, actorId: bigint
     sql`${deliveries.optimoCompletionStatus} is distinct from 'success'`,
   )).orderBy(asc(deliveries.deliveryDate));
 
-  const per = Math.max(1, order.persons);
   const applied: HolidayApplied[] = [];
   for (const row of hit) {
     const holiday = holidays.get(row.deliveryDate)!;
     const [paused] = await pauseRows(tx, [row.id], now, holiday.id);
     if (!paused) continue;
 
+    const per = unitsPerExtra(order, row.tiffinUnits);
     let extraDates: string[] = [];
     let needsPlacing: string | null = null;
     if (row.tiffinUnits === 0) {
@@ -115,7 +122,7 @@ export async function applyHolidaysToOrder(tx: Tx, order: Order, actorId: bigint
       if (!dates) needsPlacing = "no free delivery day found";
       else if (clash.length > 0) needsPlacing = `another plan runs on ${humanDate(clash[0]!)}`;
       else {
-        await insertExtras(tx, order, row.id, dates, cut);
+        await insertExtras(tx, order, row, dates, cut);
         extraDates = dates;
       }
     }
@@ -132,16 +139,19 @@ export async function applyHolidaysToOrder(tx: Tx, order: Order, actorId: bigint
 }
 
 /** An added day is "as the holiday left it" only while nothing about it changed: any doubt keeps it. */
-async function extrasUntouched(tx: Tx, extras: Delivery[], per: number, now: number): Promise<boolean> {
+async function extrasUntouched(tx: Tx, extras: Delivery[], per: number, now: number, meals: boolean): Promise<boolean> {
   if (extras.length === 0) return true;
   const plain = extras.every((e) => e.status === "scheduled" && e.mergedIntoDeliveryId == null && !isCutoffPassed(e.cutoffAt, now) && e.optimoCompletionStatus == null
-    && e.tiffinUnits === per && e.coversDates?.length === 1 && e.coversDates[0] === e.deliveryDate && !hasAddressOverride(e));
+    && e.tiffinUnits === per && (meals || (e.coversDates?.length === 1 && e.coversDates[0] === e.deliveryDate)) && !hasAddressOverride(e));
   if (!plain) return false;
   const ids = extras.map((e) => e.id);
   const touched = await Promise.all([
     tx.select({ id: deliveryMoves.id }).from(deliveryMoves).where(or(inArray(deliveryMoves.fromDeliveryId, ids), inArray(deliveryMoves.toDeliveryId, ids))).limit(1),
     tx.select({ id: deliveryCategorySwaps.id }).from(deliveryCategorySwaps).where(inArray(deliveryCategorySwaps.deliveryId, ids)).limit(1),
     tx.select({ id: deliveryExtraTiffins.id }).from(deliveryExtraTiffins).where(inArray(deliveryExtraTiffins.deliveryId, ids)).limit(1),
+    // A meal choice that differs from what the closure copied was made by someone since. Automatic counts don't count.
+    tx.select({ id: deliveryDishPicks.id }).from(deliveryDishPicks)
+      .where(and(inArray(deliveryDishPicks.deliveryId, ids), ne(deliveryDishPicks.quantity, sql`coalesce(${deliveryDishPicks.copiedQuantity}, 0)`))).limit(1),
   ]);
   return touched.every((r) => r.length === 0);
 }
@@ -156,8 +166,8 @@ async function extrasUntouched(tx: Tx, extras: Delivery[], per: number, now: num
  * loses the label.
  */
 export async function undoHolidayForOrder(tx: Tx, orderId: bigint, holidayId: bigint, actorId: bigint | null): Promise<HolidayUndone> {
-  const [order] = await tx.select({ persons: orders.persons, organizationId: orders.organizationId }).from(orders).where(eq(orders.id, orderId)).limit(1);
-  const per = Math.max(1, order?.persons ?? 1);
+  const [order] = await tx.select().from(orders).where(eq(orders.id, orderId)).limit(1);
+  if (!order) return { restored: [], left: [], owed: [], stops: [] };
   const sources = await tx.select().from(deliveries)
     .where(and(eq(deliveries.orderId, orderId), eq(deliveries.holidayId, holidayId))).orderBy(asc(deliveries.deliveryDate));
   const now = Date.now();
@@ -175,11 +185,11 @@ export async function undoHolidayForOrder(tx: Tx, orderId: bigint, holidayId: bi
     }
     const extras = await tx.select().from(deliveries).where(eq(deliveries.holidayExtraForDeliveryId, source.id));
     const whole = extras.length === 0 || extras.reduce((n, e) => n + e.tiffinUnits, 0) === source.tiffinUnits;
-    if (!isCutoffPassed(source.cutoffAt, now) && whole && (await extrasUntouched(tx, extras, per, now))) {
+    if (!isCutoffPassed(source.cutoffAt, now) && whole && (await extrasUntouched(tx, extras, unitsPerExtra(order, source.tiffinUnits), now, isQuantityOrder(order)))) {
       if (extras.length > 0) await tx.delete(deliveries).where(inArray(deliveries.id, extras.map((e) => e.id)));
       await tx.update(deliveries).set({ status: "scheduled", holidayId: null }).where(eq(deliveries.id, source.id));
       await tx.insert(orderActivities).values({
-        orderId, deliveryId: source.id, type: "note", createdBy: actorId, organizationId: order?.organizationId ?? null,
+        orderId, deliveryId: source.id, type: "note", createdBy: actorId, organizationId: order.organizationId,
         note: `Holiday removed: ${source.deliveryDate} is back on`,
       });
       out.restored.push(source.deliveryDate);
@@ -189,7 +199,7 @@ export async function undoHolidayForOrder(tx: Tx, orderId: bigint, holidayId: bi
     } else {
       await tx.update(deliveries).set({ status: "skipped", holidayId: null }).where(eq(deliveries.id, source.id));
       await tx.insert(orderActivities).values({
-        orderId, deliveryId: source.id, type: "note", createdBy: actorId, organizationId: order?.organizationId ?? null,
+        orderId, deliveryId: source.id, type: "note", createdBy: actorId, organizationId: order.organizationId,
         note: `Holiday removed: ${source.deliveryDate} keeps its added day (${extras.map((e) => e.deliveryDate).sort().join(", ")})`,
       });
       out.left.push(source.deliveryDate);
@@ -219,14 +229,14 @@ export async function placeHolidayExtras(tx: Tx, order: Order, sourceId: bigint,
     not(HOLIDAY_DISMISSED),
   )).limit(1);
   if (!source || source.tiffinUnits === 0) throw new ValidationError("Nothing to place: this day already has its extra day, its tiffin was moved to another day, or it was dismissed");
-  const per = Math.max(1, order.persons);
+  const per = unitsPerExtra(order, source.tiffinUnits);
   if (source.tiffinUnits % per !== 0) throw new ValidationError("This trip's tiffin count does not divide by persons, so it cannot be placed automatically");
 
   const holidays = await upcomingHolidays(tx, order.organizationId, today);
   const dates = await freePlanDays(tx, order, addDaysIso(fromDate, -1), source.tiffinUnits / per, holidays, cut);
   if (!dates) throw new ValidationError("No free delivery day found from that date");
 
-  await insertExtras(tx, order, source.id, dates, cut);
+  await insertExtras(tx, order, source, dates, cut);
   await tx.insert(orderActivities).values({
     orderId: order.id, deliveryId: source.id, type: "note", createdBy: actorId, organizationId: order.organizationId,
     note: `Holiday day ${source.deliveryDate} placed on ${dates.join(", ")}`,
