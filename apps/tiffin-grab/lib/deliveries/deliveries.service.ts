@@ -28,6 +28,7 @@ import { LABEL_STATUS } from "@/lib/deliveries/label-status";
 import { nextOpenPlanDay } from "@/lib/deliveries/next-open-day";
 import { assertDayOutsideOtherPlans, otherPlanDays, planFoodCategory } from "../orders/order-window";
 import { isQuantityOrder, unitsByWeekday } from "@/lib/orders/ordering";
+import { applyDraftPicks } from "@/lib/menu/meal-picks.service";
 import { holidayForOrderDate } from "./holiday-dates";
 import { assertPlanEditable } from "./plan-editable";
 import { orderPaymentStatuses } from "@/lib/payments/order-payments";
@@ -192,6 +193,7 @@ export async function materializeDeliveries(tx: Tx, order: Order): Promise<numbe
     tiffinUnits: r.tiffinUnits,
     coversDates: r.coversDates ?? null,
   })));
+  if (isQuantityOrder(order)) await applyDraftPicks(tx, order);
   return rows.length;
 }
 

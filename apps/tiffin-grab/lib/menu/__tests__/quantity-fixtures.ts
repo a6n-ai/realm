@@ -44,6 +44,9 @@ export async function resetQuantity(): Promise<void> {
     await db.delete(categoryPlans).where(eq(categoryPlans.planId, plan.id));
     await db.delete(plans).where(eq(plans.id, plan.id));
   }
+  const strays = db.select({ id: dishes.id }).from(dishes).where(like(dishes.name, "Fx %"));
+  await db.delete(menuItems).where(inArray(menuItems.dishId, strays));
+  await db.delete(dishes).where(like(dishes.name, "Fx %"));
   await db.delete(dishCategories).where(eq(dishCategories.key, "meals"));
   await db.delete(deliveryFrequencies).where(like(deliveryFrequencies.key, `${KEY}-%`));
   await invalidate();
