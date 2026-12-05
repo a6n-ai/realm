@@ -1,4 +1,3 @@
-import type { NextRequest } from "next/server";
 import { reviewsConnected } from "@/lib/landing/reviews";
 import { areasMd, faqMd, tokenEstimate } from "@/lib/landing/agent-markdown";
 import { loadFaqGroups } from "@/lib/landing/faq-data";
@@ -20,7 +19,7 @@ async function markdownFor(path: string): Promise<string | null> {
   return null;
 }
 
-export async function GET(request: NextRequest) {
+export async function GET(request: Request) {
   const md = await markdownFor(request.headers.get("x-md-path") ?? "");
   if (md == null) return new Response("Not found", { status: 404 });
   return new Response(md, {

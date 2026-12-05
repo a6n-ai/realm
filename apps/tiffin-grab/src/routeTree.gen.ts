@@ -12,8 +12,16 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as FunnelRouteImport } from './routes/_funnel'
 import { Route as SiteRouteImport } from './routes/_site'
+import { Route as AgentsMdRouteImport } from './routes/agents-md'
 import { Route as DashboardRouteRouteImport } from './routes/dashboard/route'
+import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as MeRouteRouteImport } from './routes/me/route'
+import { Route as PricingDotmdRouteImport } from './routes/pricing[.]md'
+import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as DotwellKnownAiCatalogDotjsonRouteImport } from './routes/[.]well-known/ai-catalog[.]json'
+import { Route as DotwellKnownApiCatalogRouteImport } from './routes/[.]well-known/api-catalog'
+import { Route as DotwellKnownPoppyDotjsonRouteImport } from './routes/[.]well-known/poppy[.]json'
 import { Route as AuthForgotPasswordRouteImport } from './routes/_auth/forgot-password'
 import { Route as AuthLockRouteImport } from './routes/_auth/lock'
 import { Route as AuthLoginRouteImport } from './routes/_auth/login'
@@ -61,6 +69,10 @@ import { Route as MeReferRouteImport } from './routes/me/refer'
 import { Route as MeRenewRouteImport } from './routes/me/renew'
 import { Route as MeTrialRouteImport } from './routes/me/trial'
 import { Route as MeWalletRouteImport } from './routes/me/wallet'
+import { Route as QCodeRouteImport } from './routes/q.$code'
+import { Route as RCodeRouteImport } from './routes/r.$code'
+import { Route as DotwellKnownAgentSkillsIndexDotjsonRouteImport } from './routes/[.]well-known/agent-skills/index[.]json'
+import { Route as DotwellKnownMcpServerCardDotjsonRouteImport } from './routes/[.]well-known/mcp/server-card[.]json'
 import { Route as FunnelActivateDeploymentIdRouteImport } from './routes/_funnel/activate/$deploymentId'
 import { Route as SitePricingIndexRouteImport } from './routes/_site/pricing/index'
 import { Route as SitePricingSizeRouteImport } from './routes/_site/pricing/$size'
@@ -185,6 +197,8 @@ import { Route as MePayPaymentIdRouteImport } from './routes/me/pay/$paymentId'
 import { Route as MeSupportIndexRouteImport } from './routes/me/support/index'
 import { Route as MeSupportIdRouteImport } from './routes/me/support/$id'
 import { Route as MeSupportNewRouteImport } from './routes/me/support/new'
+import { Route as MenuWeeklyPdfRouteImport } from './routes/menu.weekly.pdf'
+import { Route as DotwellKnownAgentSkillsTiffinGrabSKILLDotmdRouteImport } from './routes/[.]well-known/agent-skills/tiffin-grab/SKILL[.]md'
 import { Route as AuthAcceptInvitationInvitationIdIndexRouteImport } from './routes/_auth/accept-invitation/$invitationId/index'
 import { Route as ApiIntegrationsCloverCallbackRouteImport } from './routes/api/integrations/clover/callback'
 import { Route as ApiPublicV1ContactRouteImport } from './routes/api/public/v1/contact'
@@ -261,9 +275,19 @@ const SiteRoute = SiteRouteImport.update({
   id: '/_site',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AgentsMdRoute = AgentsMdRouteImport.update({
+  id: '/agents-md',
+  path: '/agents-md',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DashboardRouteRoute = DashboardRouteRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
+  id: '/llms.txt',
+  path: '/llms.txt',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MeRouteRoute = MeRouteRouteImport.update({
@@ -271,6 +295,38 @@ const MeRouteRoute = MeRouteRouteImport.update({
   path: '/me',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PricingDotmdRoute = PricingDotmdRouteImport.update({
+  id: '/pricing.md',
+  path: '/pricing.md',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
+  id: '/robots.txt',
+  path: '/robots.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DotwellKnownAiCatalogDotjsonRoute =
+  DotwellKnownAiCatalogDotjsonRouteImport.update({
+    id: '/.well-known/ai-catalog.json',
+    path: '/.well-known/ai-catalog.json',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const DotwellKnownApiCatalogRoute = DotwellKnownApiCatalogRouteImport.update({
+  id: '/.well-known/api-catalog',
+  path: '/.well-known/api-catalog',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DotwellKnownPoppyDotjsonRoute =
+  DotwellKnownPoppyDotjsonRouteImport.update({
+    id: '/.well-known/poppy.json',
+    path: '/.well-known/poppy.json',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AuthForgotPasswordRoute = AuthForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
@@ -509,6 +565,28 @@ const MeWalletRoute = MeWalletRouteImport.update({
   path: '/wallet',
   getParentRoute: () => MeRouteRoute,
 } as any)
+const QCodeRoute = QCodeRouteImport.update({
+  id: '/q/$code',
+  path: '/q/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RCodeRoute = RCodeRouteImport.update({
+  id: '/r/$code',
+  path: '/r/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DotwellKnownAgentSkillsIndexDotjsonRoute =
+  DotwellKnownAgentSkillsIndexDotjsonRouteImport.update({
+    id: '/.well-known/agent-skills/index.json',
+    path: '/.well-known/agent-skills/index.json',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const DotwellKnownMcpServerCardDotjsonRoute =
+  DotwellKnownMcpServerCardDotjsonRouteImport.update({
+    id: '/.well-known/mcp/server-card.json',
+    path: '/.well-known/mcp/server-card.json',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const FunnelActivateDeploymentIdRoute =
   FunnelActivateDeploymentIdRouteImport.update({
     id: '/activate/$deploymentId',
@@ -1181,6 +1259,17 @@ const MeSupportNewRoute = MeSupportNewRouteImport.update({
   path: '/support/new',
   getParentRoute: () => MeRouteRoute,
 } as any)
+const MenuWeeklyPdfRoute = MenuWeeklyPdfRouteImport.update({
+  id: '/menu/weekly/pdf',
+  path: '/menu/weekly/pdf',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DotwellKnownAgentSkillsTiffinGrabSKILLDotmdRoute =
+  DotwellKnownAgentSkillsTiffinGrabSKILLDotmdRouteImport.update({
+    id: '/.well-known/agent-skills/tiffin-grab/SKILL.md',
+    path: '/.well-known/agent-skills/tiffin-grab/SKILL.md',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AuthAcceptInvitationInvitationIdIndexRoute =
   AuthAcceptInvitationInvitationIdIndexRouteImport.update({
     id: '/accept-invitation/$invitationId/',
@@ -1555,6 +1644,11 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRouteRouteWithChildren
   '/me': typeof MeRouteRouteWithChildren
   '/': typeof SiteIndexRoute
+  '/agents-md': typeof AgentsMdRoute
+  '/llms.txt': typeof LlmsDottxtRoute
+  '/pricing.md': typeof PricingDotmdRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/dashboard/account': typeof DashboardAccountRouteRouteWithChildren
   '/dashboard/analytics': typeof DashboardAnalyticsRouteRouteWithChildren
   '/dashboard/customer-groups': typeof DashboardCustomerGroupsRouteRouteWithChildren
@@ -1564,6 +1658,9 @@ export interface FileRoutesByFullPath {
   '/dashboard/payments': typeof DashboardPaymentsRouteRouteWithChildren
   '/dashboard/settings': typeof DashboardSettingsRouteRouteWithChildren
   '/dashboard/wallet': typeof DashboardWalletRouteRouteWithChildren
+  '/.well-known/ai-catalog.json': typeof DotwellKnownAiCatalogDotjsonRoute
+  '/.well-known/api-catalog': typeof DotwellKnownApiCatalogRoute
+  '/.well-known/poppy.json': typeof DotwellKnownPoppyDotjsonRoute
   '/forgot-password': typeof AuthForgotPasswordRoute
   '/lock': typeof AuthLockRoute
   '/login': typeof AuthLoginRoute
@@ -1599,6 +1696,8 @@ export interface FileRoutesByFullPath {
   '/me/renew': typeof MeRenewRoute
   '/me/trial': typeof MeTrialRoute
   '/me/wallet': typeof MeWalletRoute
+  '/q/$code': typeof QCodeRoute
+  '/r/$code': typeof RCodeRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/me/': typeof MeIndexRoute
   '/dashboard/customers/$id': typeof DashboardCustomersIdRouteRouteWithChildren
@@ -1607,6 +1706,8 @@ export interface FileRoutesByFullPath {
   '/dashboard/settings/integrations': typeof DashboardSettingsIntegrationsRouteRouteWithChildren
   '/dashboard/settings/logs': typeof DashboardSettingsLogsRouteRouteWithChildren
   '/dashboard/settings/payments': typeof DashboardSettingsPaymentsRouteRouteWithChildren
+  '/.well-known/agent-skills/index.json': typeof DotwellKnownAgentSkillsIndexDotjsonRoute
+  '/.well-known/mcp/server-card.json': typeof DotwellKnownMcpServerCardDotjsonRoute
   '/activate/$deploymentId': typeof FunnelActivateDeploymentIdRoute
   '/pricing/$size': typeof SitePricingSizeRoute
   '/refer/$code': typeof SiteReferCodeRoute
@@ -1701,6 +1802,7 @@ export interface FileRoutesByFullPath {
   '/me/pay/$paymentId': typeof MePayPaymentIdRoute
   '/me/support/$id': typeof MeSupportIdRoute
   '/me/support/new': typeof MeSupportNewRoute
+  '/menu/weekly/pdf': typeof MenuWeeklyPdfRoute
   '/pricing/': typeof SitePricingIndexRoute
   '/refer/': typeof SiteReferIndexRoute
   '/api/realtime/': typeof ApiRealtimeIndexRoute
@@ -1725,6 +1827,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/tickets/': typeof DashboardTicketsIndexRoute
   '/dashboard/wallet/': typeof DashboardWalletIndexRoute
   '/me/support/': typeof MeSupportIndexRoute
+  '/.well-known/agent-skills/tiffin-grab/SKILL.md': typeof DotwellKnownAgentSkillsTiffinGrabSKILLDotmdRoute
   '/api/integrations/clover/callback': typeof ApiIntegrationsCloverCallbackRoute
   '/api/public/v1/contact': typeof ApiPublicV1ContactRoute
   '/api/public/v1/docs': typeof ApiPublicV1DocsRoute
@@ -1791,6 +1894,14 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof SiteIndexRoute
+  '/agents-md': typeof AgentsMdRoute
+  '/llms.txt': typeof LlmsDottxtRoute
+  '/pricing.md': typeof PricingDotmdRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/.well-known/ai-catalog.json': typeof DotwellKnownAiCatalogDotjsonRoute
+  '/.well-known/api-catalog': typeof DotwellKnownApiCatalogRoute
+  '/.well-known/poppy.json': typeof DotwellKnownPoppyDotjsonRoute
   '/forgot-password': typeof AuthForgotPasswordRoute
   '/lock': typeof AuthLockRoute
   '/login': typeof AuthLoginRoute
@@ -1826,8 +1937,12 @@ export interface FileRoutesByTo {
   '/me/renew': typeof MeRenewRoute
   '/me/trial': typeof MeTrialRoute
   '/me/wallet': typeof MeWalletRoute
+  '/q/$code': typeof QCodeRoute
+  '/r/$code': typeof RCodeRoute
   '/dashboard': typeof DashboardIndexRoute
   '/me': typeof MeIndexRoute
+  '/.well-known/agent-skills/index.json': typeof DotwellKnownAgentSkillsIndexDotjsonRoute
+  '/.well-known/mcp/server-card.json': typeof DotwellKnownMcpServerCardDotjsonRoute
   '/activate/$deploymentId': typeof FunnelActivateDeploymentIdRoute
   '/pricing/$size': typeof SitePricingSizeRoute
   '/refer/$code': typeof SiteReferCodeRoute
@@ -1922,6 +2037,7 @@ export interface FileRoutesByTo {
   '/me/pay/$paymentId': typeof MePayPaymentIdRoute
   '/me/support/$id': typeof MeSupportIdRoute
   '/me/support/new': typeof MeSupportNewRoute
+  '/menu/weekly/pdf': typeof MenuWeeklyPdfRoute
   '/pricing': typeof SitePricingIndexRoute
   '/refer': typeof SiteReferIndexRoute
   '/api/realtime': typeof ApiRealtimeIndexRoute
@@ -1946,6 +2062,7 @@ export interface FileRoutesByTo {
   '/dashboard/tickets': typeof DashboardTicketsIndexRoute
   '/dashboard/wallet': typeof DashboardWalletIndexRoute
   '/me/support': typeof MeSupportIndexRoute
+  '/.well-known/agent-skills/tiffin-grab/SKILL.md': typeof DotwellKnownAgentSkillsTiffinGrabSKILLDotmdRoute
   '/api/integrations/clover/callback': typeof ApiIntegrationsCloverCallbackRoute
   '/api/public/v1/contact': typeof ApiPublicV1ContactRoute
   '/api/public/v1/docs': typeof ApiPublicV1DocsRoute
@@ -2017,6 +2134,11 @@ export interface FileRoutesById {
   '/_auth': typeof AuthRouteWithChildren
   '/_funnel': typeof FunnelRouteWithChildren
   '/_site': typeof SiteRouteWithChildren
+  '/agents-md': typeof AgentsMdRoute
+  '/llms.txt': typeof LlmsDottxtRoute
+  '/pricing.md': typeof PricingDotmdRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/dashboard/account': typeof DashboardAccountRouteRouteWithChildren
   '/dashboard/analytics': typeof DashboardAnalyticsRouteRouteWithChildren
   '/dashboard/customer-groups': typeof DashboardCustomerGroupsRouteRouteWithChildren
@@ -2026,6 +2148,9 @@ export interface FileRoutesById {
   '/dashboard/payments': typeof DashboardPaymentsRouteRouteWithChildren
   '/dashboard/settings': typeof DashboardSettingsRouteRouteWithChildren
   '/dashboard/wallet': typeof DashboardWalletRouteRouteWithChildren
+  '/.well-known/ai-catalog.json': typeof DotwellKnownAiCatalogDotjsonRoute
+  '/.well-known/api-catalog': typeof DotwellKnownApiCatalogRoute
+  '/.well-known/poppy.json': typeof DotwellKnownPoppyDotjsonRoute
   '/_auth/forgot-password': typeof AuthForgotPasswordRoute
   '/_auth/lock': typeof AuthLockRoute
   '/_auth/login': typeof AuthLoginRoute
@@ -2061,6 +2186,8 @@ export interface FileRoutesById {
   '/me/renew': typeof MeRenewRoute
   '/me/trial': typeof MeTrialRoute
   '/me/wallet': typeof MeWalletRoute
+  '/q/$code': typeof QCodeRoute
+  '/r/$code': typeof RCodeRoute
   '/_site/': typeof SiteIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/me/': typeof MeIndexRoute
@@ -2070,6 +2197,8 @@ export interface FileRoutesById {
   '/dashboard/settings/integrations': typeof DashboardSettingsIntegrationsRouteRouteWithChildren
   '/dashboard/settings/logs': typeof DashboardSettingsLogsRouteRouteWithChildren
   '/dashboard/settings/payments': typeof DashboardSettingsPaymentsRouteRouteWithChildren
+  '/.well-known/agent-skills/index.json': typeof DotwellKnownAgentSkillsIndexDotjsonRoute
+  '/.well-known/mcp/server-card.json': typeof DotwellKnownMcpServerCardDotjsonRoute
   '/_funnel/activate/$deploymentId': typeof FunnelActivateDeploymentIdRoute
   '/_site/pricing/$size': typeof SitePricingSizeRoute
   '/_site/refer/$code': typeof SiteReferCodeRoute
@@ -2164,6 +2293,7 @@ export interface FileRoutesById {
   '/me/pay/$paymentId': typeof MePayPaymentIdRoute
   '/me/support/$id': typeof MeSupportIdRoute
   '/me/support/new': typeof MeSupportNewRoute
+  '/menu/weekly/pdf': typeof MenuWeeklyPdfRoute
   '/_site/pricing/': typeof SitePricingIndexRoute
   '/_site/refer/': typeof SiteReferIndexRoute
   '/api/realtime/': typeof ApiRealtimeIndexRoute
@@ -2188,6 +2318,7 @@ export interface FileRoutesById {
   '/dashboard/tickets/': typeof DashboardTicketsIndexRoute
   '/dashboard/wallet/': typeof DashboardWalletIndexRoute
   '/me/support/': typeof MeSupportIndexRoute
+  '/.well-known/agent-skills/tiffin-grab/SKILL.md': typeof DotwellKnownAgentSkillsTiffinGrabSKILLDotmdRoute
   '/api/integrations/clover/callback': typeof ApiIntegrationsCloverCallbackRoute
   '/api/public/v1/contact': typeof ApiPublicV1ContactRoute
   '/api/public/v1/docs': typeof ApiPublicV1DocsRoute
@@ -2258,6 +2389,11 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/me'
     | '/'
+    | '/agents-md'
+    | '/llms.txt'
+    | '/pricing.md'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/dashboard/account'
     | '/dashboard/analytics'
     | '/dashboard/customer-groups'
@@ -2267,6 +2403,9 @@ export interface FileRouteTypes {
     | '/dashboard/payments'
     | '/dashboard/settings'
     | '/dashboard/wallet'
+    | '/.well-known/ai-catalog.json'
+    | '/.well-known/api-catalog'
+    | '/.well-known/poppy.json'
     | '/forgot-password'
     | '/lock'
     | '/login'
@@ -2302,6 +2441,8 @@ export interface FileRouteTypes {
     | '/me/renew'
     | '/me/trial'
     | '/me/wallet'
+    | '/q/$code'
+    | '/r/$code'
     | '/dashboard/'
     | '/me/'
     | '/dashboard/customers/$id'
@@ -2310,6 +2451,8 @@ export interface FileRouteTypes {
     | '/dashboard/settings/integrations'
     | '/dashboard/settings/logs'
     | '/dashboard/settings/payments'
+    | '/.well-known/agent-skills/index.json'
+    | '/.well-known/mcp/server-card.json'
     | '/activate/$deploymentId'
     | '/pricing/$size'
     | '/refer/$code'
@@ -2404,6 +2547,7 @@ export interface FileRouteTypes {
     | '/me/pay/$paymentId'
     | '/me/support/$id'
     | '/me/support/new'
+    | '/menu/weekly/pdf'
     | '/pricing/'
     | '/refer/'
     | '/api/realtime/'
@@ -2428,6 +2572,7 @@ export interface FileRouteTypes {
     | '/dashboard/tickets/'
     | '/dashboard/wallet/'
     | '/me/support/'
+    | '/.well-known/agent-skills/tiffin-grab/SKILL.md'
     | '/api/integrations/clover/callback'
     | '/api/public/v1/contact'
     | '/api/public/v1/docs'
@@ -2494,6 +2639,14 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/agents-md'
+    | '/llms.txt'
+    | '/pricing.md'
+    | '/robots.txt'
+    | '/sitemap.xml'
+    | '/.well-known/ai-catalog.json'
+    | '/.well-known/api-catalog'
+    | '/.well-known/poppy.json'
     | '/forgot-password'
     | '/lock'
     | '/login'
@@ -2529,8 +2682,12 @@ export interface FileRouteTypes {
     | '/me/renew'
     | '/me/trial'
     | '/me/wallet'
+    | '/q/$code'
+    | '/r/$code'
     | '/dashboard'
     | '/me'
+    | '/.well-known/agent-skills/index.json'
+    | '/.well-known/mcp/server-card.json'
     | '/activate/$deploymentId'
     | '/pricing/$size'
     | '/refer/$code'
@@ -2625,6 +2782,7 @@ export interface FileRouteTypes {
     | '/me/pay/$paymentId'
     | '/me/support/$id'
     | '/me/support/new'
+    | '/menu/weekly/pdf'
     | '/pricing'
     | '/refer'
     | '/api/realtime'
@@ -2649,6 +2807,7 @@ export interface FileRouteTypes {
     | '/dashboard/tickets'
     | '/dashboard/wallet'
     | '/me/support'
+    | '/.well-known/agent-skills/tiffin-grab/SKILL.md'
     | '/api/integrations/clover/callback'
     | '/api/public/v1/contact'
     | '/api/public/v1/docs'
@@ -2719,6 +2878,11 @@ export interface FileRouteTypes {
     | '/_auth'
     | '/_funnel'
     | '/_site'
+    | '/agents-md'
+    | '/llms.txt'
+    | '/pricing.md'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/dashboard/account'
     | '/dashboard/analytics'
     | '/dashboard/customer-groups'
@@ -2728,6 +2892,9 @@ export interface FileRouteTypes {
     | '/dashboard/payments'
     | '/dashboard/settings'
     | '/dashboard/wallet'
+    | '/.well-known/ai-catalog.json'
+    | '/.well-known/api-catalog'
+    | '/.well-known/poppy.json'
     | '/_auth/forgot-password'
     | '/_auth/lock'
     | '/_auth/login'
@@ -2763,6 +2930,8 @@ export interface FileRouteTypes {
     | '/me/renew'
     | '/me/trial'
     | '/me/wallet'
+    | '/q/$code'
+    | '/r/$code'
     | '/_site/'
     | '/dashboard/'
     | '/me/'
@@ -2772,6 +2941,8 @@ export interface FileRouteTypes {
     | '/dashboard/settings/integrations'
     | '/dashboard/settings/logs'
     | '/dashboard/settings/payments'
+    | '/.well-known/agent-skills/index.json'
+    | '/.well-known/mcp/server-card.json'
     | '/_funnel/activate/$deploymentId'
     | '/_site/pricing/$size'
     | '/_site/refer/$code'
@@ -2866,6 +3037,7 @@ export interface FileRouteTypes {
     | '/me/pay/$paymentId'
     | '/me/support/$id'
     | '/me/support/new'
+    | '/menu/weekly/pdf'
     | '/_site/pricing/'
     | '/_site/refer/'
     | '/api/realtime/'
@@ -2890,6 +3062,7 @@ export interface FileRouteTypes {
     | '/dashboard/tickets/'
     | '/dashboard/wallet/'
     | '/me/support/'
+    | '/.well-known/agent-skills/tiffin-grab/SKILL.md'
     | '/api/integrations/clover/callback'
     | '/api/public/v1/contact'
     | '/api/public/v1/docs'
@@ -2961,10 +3134,22 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRouteWithChildren
   FunnelRoute: typeof FunnelRouteWithChildren
   SiteRoute: typeof SiteRouteWithChildren
+  AgentsMdRoute: typeof AgentsMdRoute
+  LlmsDottxtRoute: typeof LlmsDottxtRoute
+  PricingDotmdRoute: typeof PricingDotmdRoute
+  RobotsDottxtRoute: typeof RobotsDottxtRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  DotwellKnownAiCatalogDotjsonRoute: typeof DotwellKnownAiCatalogDotjsonRoute
+  DotwellKnownApiCatalogRoute: typeof DotwellKnownApiCatalogRoute
+  DotwellKnownPoppyDotjsonRoute: typeof DotwellKnownPoppyDotjsonRoute
   ApiAnalyticsRoute: typeof ApiAnalyticsRoute
   ApiCaptchaRoute: typeof ApiCaptchaRoute
   ApiHealthRoute: typeof ApiHealthRoute
   ApiUnsubscribeRoute: typeof ApiUnsubscribeRoute
+  QCodeRoute: typeof QCodeRoute
+  RCodeRoute: typeof RCodeRoute
+  DotwellKnownAgentSkillsIndexDotjsonRoute: typeof DotwellKnownAgentSkillsIndexDotjsonRoute
+  DotwellKnownMcpServerCardDotjsonRoute: typeof DotwellKnownMcpServerCardDotjsonRoute
   AcceptInvitationInvitationIdCompleteRoute: typeof AcceptInvitationInvitationIdCompleteRoute
   ApiAddressResolveRoute: typeof ApiAddressResolveRoute
   ApiAddressSuggestRoute: typeof ApiAddressSuggestRoute
@@ -2988,7 +3173,9 @@ export interface RootRouteChildren {
   ApiRelayAudienceRoute: typeof ApiRelayAudienceRoute
   ApiReviewNudgeUnsubscribeRoute: typeof ApiReviewNudgeUnsubscribeRoute
   ApiWebhooksSesRoute: typeof ApiWebhooksSesRoute
+  MenuWeeklyPdfRoute: typeof MenuWeeklyPdfRoute
   ApiRealtimeIndexRoute: typeof ApiRealtimeIndexRoute
+  DotwellKnownAgentSkillsTiffinGrabSKILLDotmdRoute: typeof DotwellKnownAgentSkillsTiffinGrabSKILLDotmdRoute
   ApiIntegrationsCloverCallbackRoute: typeof ApiIntegrationsCloverCallbackRoute
   ApiPublicV1ContactRoute: typeof ApiPublicV1ContactRoute
   ApiPublicV1DocsRoute: typeof ApiPublicV1DocsRoute
@@ -3027,6 +3214,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SiteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/agents-md': {
+      id: '/agents-md'
+      path: '/agents-md'
+      fullPath: '/agents-md'
+      preLoaderRoute: typeof AgentsMdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dashboard': {
       id: '/dashboard'
       path: '/dashboard'
@@ -3034,11 +3228,60 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/llms.txt': {
+      id: '/llms.txt'
+      path: '/llms.txt'
+      fullPath: '/llms.txt'
+      preLoaderRoute: typeof LlmsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/me': {
       id: '/me'
       path: '/me'
       fullPath: '/me'
       preLoaderRoute: typeof MeRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pricing.md': {
+      id: '/pricing.md'
+      path: '/pricing.md'
+      fullPath: '/pricing.md'
+      preLoaderRoute: typeof PricingDotmdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/robots.txt': {
+      id: '/robots.txt'
+      path: '/robots.txt'
+      fullPath: '/robots.txt'
+      preLoaderRoute: typeof RobotsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/ai-catalog.json': {
+      id: '/.well-known/ai-catalog.json'
+      path: '/.well-known/ai-catalog.json'
+      fullPath: '/.well-known/ai-catalog.json'
+      preLoaderRoute: typeof DotwellKnownAiCatalogDotjsonRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/api-catalog': {
+      id: '/.well-known/api-catalog'
+      path: '/.well-known/api-catalog'
+      fullPath: '/.well-known/api-catalog'
+      preLoaderRoute: typeof DotwellKnownApiCatalogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/poppy.json': {
+      id: '/.well-known/poppy.json'
+      path: '/.well-known/poppy.json'
+      fullPath: '/.well-known/poppy.json'
+      preLoaderRoute: typeof DotwellKnownPoppyDotjsonRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_auth/forgot-password': {
@@ -3369,6 +3612,34 @@ declare module '@tanstack/react-router' {
       fullPath: '/me/wallet'
       preLoaderRoute: typeof MeWalletRouteImport
       parentRoute: typeof MeRouteRoute
+    }
+    '/q/$code': {
+      id: '/q/$code'
+      path: '/q/$code'
+      fullPath: '/q/$code'
+      preLoaderRoute: typeof QCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/r/$code': {
+      id: '/r/$code'
+      path: '/r/$code'
+      fullPath: '/r/$code'
+      preLoaderRoute: typeof RCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/agent-skills/index.json': {
+      id: '/.well-known/agent-skills/index.json'
+      path: '/.well-known/agent-skills/index.json'
+      fullPath: '/.well-known/agent-skills/index.json'
+      preLoaderRoute: typeof DotwellKnownAgentSkillsIndexDotjsonRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/mcp/server-card.json': {
+      id: '/.well-known/mcp/server-card.json'
+      path: '/.well-known/mcp/server-card.json'
+      fullPath: '/.well-known/mcp/server-card.json'
+      preLoaderRoute: typeof DotwellKnownMcpServerCardDotjsonRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_funnel/activate/$deploymentId': {
       id: '/_funnel/activate/$deploymentId'
@@ -4237,6 +4508,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/me/support/new'
       preLoaderRoute: typeof MeSupportNewRouteImport
       parentRoute: typeof MeRouteRoute
+    }
+    '/menu/weekly/pdf': {
+      id: '/menu/weekly/pdf'
+      path: '/menu/weekly/pdf'
+      fullPath: '/menu/weekly/pdf'
+      preLoaderRoute: typeof MenuWeeklyPdfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/agent-skills/tiffin-grab/SKILL.md': {
+      id: '/.well-known/agent-skills/tiffin-grab/SKILL.md'
+      path: '/.well-known/agent-skills/tiffin-grab/SKILL.md'
+      fullPath: '/.well-known/agent-skills/tiffin-grab/SKILL.md'
+      preLoaderRoute: typeof DotwellKnownAgentSkillsTiffinGrabSKILLDotmdRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_auth/accept-invitation/$invitationId/': {
       id: '/_auth/accept-invitation/$invitationId/'
@@ -5332,10 +5617,23 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRouteWithChildren,
   FunnelRoute: FunnelRouteWithChildren,
   SiteRoute: SiteRouteWithChildren,
+  AgentsMdRoute: AgentsMdRoute,
+  LlmsDottxtRoute: LlmsDottxtRoute,
+  PricingDotmdRoute: PricingDotmdRoute,
+  RobotsDottxtRoute: RobotsDottxtRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
+  DotwellKnownAiCatalogDotjsonRoute: DotwellKnownAiCatalogDotjsonRoute,
+  DotwellKnownApiCatalogRoute: DotwellKnownApiCatalogRoute,
+  DotwellKnownPoppyDotjsonRoute: DotwellKnownPoppyDotjsonRoute,
   ApiAnalyticsRoute: ApiAnalyticsRoute,
   ApiCaptchaRoute: ApiCaptchaRoute,
   ApiHealthRoute: ApiHealthRoute,
   ApiUnsubscribeRoute: ApiUnsubscribeRoute,
+  QCodeRoute: QCodeRoute,
+  RCodeRoute: RCodeRoute,
+  DotwellKnownAgentSkillsIndexDotjsonRoute:
+    DotwellKnownAgentSkillsIndexDotjsonRoute,
+  DotwellKnownMcpServerCardDotjsonRoute: DotwellKnownMcpServerCardDotjsonRoute,
   AcceptInvitationInvitationIdCompleteRoute:
     AcceptInvitationInvitationIdCompleteRoute,
   ApiAddressResolveRoute: ApiAddressResolveRoute,
@@ -5360,7 +5658,10 @@ const rootRouteChildren: RootRouteChildren = {
   ApiRelayAudienceRoute: ApiRelayAudienceRoute,
   ApiReviewNudgeUnsubscribeRoute: ApiReviewNudgeUnsubscribeRoute,
   ApiWebhooksSesRoute: ApiWebhooksSesRoute,
+  MenuWeeklyPdfRoute: MenuWeeklyPdfRoute,
   ApiRealtimeIndexRoute: ApiRealtimeIndexRoute,
+  DotwellKnownAgentSkillsTiffinGrabSKILLDotmdRoute:
+    DotwellKnownAgentSkillsTiffinGrabSKILLDotmdRoute,
   ApiIntegrationsCloverCallbackRoute: ApiIntegrationsCloverCallbackRoute,
   ApiPublicV1ContactRoute: ApiPublicV1ContactRoute,
   ApiPublicV1DocsRoute: ApiPublicV1DocsRoute,

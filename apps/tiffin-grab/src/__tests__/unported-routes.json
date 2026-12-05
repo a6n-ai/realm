@@ -1,14 +1,4 @@
 [
-  "app/(marketing)/menu/weekly/pdf/route.ts",
-  "app/(public)/q/[code]/route.ts",
-  "app/(public)/r/[code]/route.ts",
-  "app/.well-known/agent-skills/index.json/route.ts",
-  "app/.well-known/agent-skills/tiffin-grab/SKILL.md/route.ts",
-  "app/.well-known/ai-catalog.json/route.ts",
-  "app/.well-known/api-catalog/route.ts",
-  "app/.well-known/mcp/server-card.json/route.ts",
-  "app/.well-known/poppy.json/route.ts",
-  "app/agents-md/route.ts",
   "app/api/customers/[id]/payments/export/route.ts",
   "app/api/customers/export/route.ts",
   "app/api/google-merchant/images/route.ts",
@@ -47,9 +37,5 @@
   "app/api/refer-card/[code]/route.tsx",
   "app/api/renewals/export/route.ts",
   "app/api/wallet/give/export/route.ts",
-  "app/api/webhooks/stripe/route.ts",
-  "app/llms.txt/route.ts",
-  "app/pricing.md/route.ts",
-  "app/robots.txt/route.ts",
-  "app/sitemap.ts"
+  "app/api/webhooks/stripe/route.ts"
 ]

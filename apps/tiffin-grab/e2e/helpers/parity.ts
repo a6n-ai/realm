@@ -5,7 +5,8 @@ export const NEXT_URL = "http://localhost:8787";
 export const START_URL = "http://localhost:8788";
 
 // prerendered: Next froze the public origin into this answer at build time.
-export type Ask = { path: string; method?: string; headers?: Record<string, string>; data?: string; prerendered?: boolean };
+// unlike: parts of the answer the two builds may differ in. mask: text in the body that follows from the origin.
+export type Ask = { path: string; method?: string; headers?: Record<string, string>; data?: string; prerendered?: boolean; unlike?: string[]; mask?: RegExp };
 
 /** What a client can tell about an answer. Each preview names itself in links, so the two origins read alike. */
 async function answer(ctx: APIRequestContext, baseURL: string, ask: Ask) {
@@ -19,13 +20,13 @@ async function answer(ctx: APIRequestContext, baseURL: string, ask: Ask) {
   return {
     status: res.status(),
     "content-type": headers["content-type"]?.toLowerCase().replace(/\s/g, ""),
-    "cache-control": headers["cache-control"] === "private, no-store" ? undefined : headers["cache-control"],
+    "cache-control": /^private\b.*\bno-store\b/.test(headers["cache-control"] ?? "") ? undefined : headers["cache-control"],
     vary: vary || undefined,
     allow: headers.allow,
     "access-control-allow-origin": headers["access-control-allow-origin"],
     location: same(headers.location),
     link: same(headers.link),
-    body: same(await res.text())!,
+    body: same(await res.text())!.replace(ask.mask ?? /(?!)/g, "MASKED"),
   };
 }
 
@@ -34,9 +35,11 @@ export async function expectSameAnswer(playwright: PlaywrightWorkerArgs["playwri
   const answers = [];
   for (const baseURL of [NEXT_URL, START_URL]) {
     const ctx = await playwright.request.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
-    answers.push(await answer(ctx, baseURL, ask));
+    const all: Record<string, unknown> = await answer(ctx, baseURL, ask);
+    for (const part of ask.unlike ?? []) delete all[part];
+    answers.push(all);
     await ctx.dispose();
   }
   expect(answers[1], `${ask.method ?? "GET"} ${ask.path}`).toEqual(answers[0]);
-  return answers[0]!;
+  return answers[0] as Awaited<ReturnType<typeof answer>>;
 }
