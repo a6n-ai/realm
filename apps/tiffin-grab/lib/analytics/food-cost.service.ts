@@ -1,12 +1,14 @@
 import { cache } from "react";
 import { asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db/client";
-import { categoryCostRates, deliveries, deliveryCategorySwaps, dishCategories, mealSizeItems, orderAddons, orders } from "@/db/schema";
+import { categoryCostRates, deliveries, deliveryCategorySwaps, dishCategories, dishes, mealSizeItems, orderAddons, orders } from "@/db/schema";
 import { coveredDates } from "@/lib/deliveries/schedule/coverage";
 import { type TuCategory } from "@/lib/menu/format-tu";
 import { ADDON_SORT_BASE } from "@/lib/menu/grid-types";
 import { slotRowsAfterSwaps, type MealSizeItemRow, type PortionSwap } from "@/lib/menu/pick-size";
 import { swapsForDay } from "@/lib/menu/trip-meals";
+import { readMealCounts, type DeliveryMeals } from "@/lib/menu/meal-picks.service";
+import { isQuantityOrder } from "@/lib/orders/ordering";
 import { type AnalyticsScope } from "@/lib/analytics/scope-types";
 import { isWeekendIso, picksForDay, tiffinFoodCost, type CostPick, type CostRate } from "./food-cost";
 import { deliveredWhere } from "./delivered-where";
@@ -73,6 +75,17 @@ export async function foodCostByDate(scope: AnalyticsScope, from: string, to: st
 
 export type FoodCostTrip = FoodCostDay & { deliveryId: bigint; orderId: bigint; deliveryDate: string };
 
+/** Dish counts of the meal deliveries, read in slices: one id is one bind parameter and Postgres caps a query at 65535. */
+async function loadMeals(deliveryIds: bigint[]) {
+  const meals = new Map<bigint, DeliveryMeals>();
+  for (let i = 0; i < deliveryIds.length; i += 5000) {
+    for (const [id, read] of await readMealCounts(deliveryIds.slice(i, i + 5000))) meals.set(id, read);
+  }
+  const ids = [...new Set([...meals.values()].flatMap((r) => r.meals.map((m) => m.dishId)))];
+  const rows = ids.length ? await db.select({ id: dishes.id, planId: dishes.planId, category: dishes.category }).from(dishes).where(inArray(dishes.id, ids)) : [];
+  return { meals, dishById: new Map(rows.map((d) => [d.id, d])) };
+}
+
 /**
  * Food cost of each delivered trip in the window (every eating day it carries). Cached per request,
  * so Profitability's report and its Orders by week table share one pass over the same range.
@@ -94,6 +107,7 @@ async function loadFoodCostByTrip(scope: AnalyticsScope, from: string, to: strin
       mealSizeId: orders.mealSizeId,
       planId: orders.planId,
       organizationId: orders.organizationId,
+      ordering: orders.ordering,
     })
     .from(deliveries)
     .innerJoin(orders, eq(deliveries.orderId, orders.id))
@@ -168,12 +182,35 @@ async function loadFoodCostByTrip(scope: AnalyticsScope, from: string, to: strin
     costPerTu: Number(r.costPerTu),
   }));
 
+  const { meals, dishById } = await loadMeals(trips.filter(isQuantityOrder).map((t) => t.id));
+
   for (const trip of trips) {
-    const days = coveredDates({ deliveryDate: trip.deliveryDate, coversDates: trip.coversDates });
+    const byMeal = isQuantityOrder(trip);
+    // A meal delivery is priced meal by meal, so it has no eating days to walk.
+    const days = byMeal ? [] : coveredDates({ deliveryDate: trip.deliveryDate, coversDates: trip.coversDates });
     const persons = trip.tiffinUnits / days.length;
     const cost: FoodCostTrip = { deliveryId: trip.id, orderId: trip.orderId, deliveryDate: trip.deliveryDate, foodCost: 0, tiffinsWithoutRate: 0, unratedCategories: [], freeFood: 0, freeTiffins: 0 };
     const unrated = new Set<string>();
     const mealItems = itemsByMeal.get(trip.mealSizeId) ?? [];
+    if (byMeal) {
+      const read = meals.get(trip.id)!;
+      let counted = 0;
+      for (const m of read.state === "no-menu" ? [] : read.meals) {
+        const dish = dishById.get(m.dishId)!;
+        // A meal is the size's row of its dish's plan.
+        const item = mealItems.find((i) => i.planId === dish.planId);
+        const priced = item ? tiffinFoodCost([{ category: item.category, planId: dish.planId, tu: Number(item.tuAmount) }], rates, trip.organizationId) : { cost: 0, unrated: [dish.category ?? ""] };
+        const n = m.chosen + m.auto;
+        counted += n;
+        cost.foodCost += priced.cost * n;
+        if (priced.unrated.length > 0) {
+          cost.tiffinsWithoutRate += n;
+          priced.unrated.forEach((c) => unrated.add(c));
+        }
+      }
+      // Meals with no dish counted against them (no menu, never filled) are unrated, not free.
+      cost.tiffinsWithoutRate += Math.max(0, trip.tiffinUnits - counted);
+    }
     for (const eatingDay of days) {
       const picks = picksForDay(deliveryPicks({
         items: mealItems,
