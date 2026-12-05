@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq, inArray, like } from "drizzle-orm";
 import { addDaysIso } from "@foundry/commons/util/dates";
 import { db } from "@/db/client";
@@ -98,6 +98,15 @@ async function reset() {
 }
 
 describe("dailyLabelSheet (integration)", () => {
+  // Each test rewrites the first veg size's rows; later suites read that size, so it is put back.
+  let seededSize: bigint;
+  let seededItems: (typeof mealSizeItems.$inferSelect)[];
+  beforeAll(async () => {
+    await reset();
+    seededSize = (await loadCatalogSnapshot()).mealSizes.find((m) => m.planKey === "veg")!.id;
+    seededItems = await db.select().from(mealSizeItems).where(eq(mealSizeItems.mealSizeId, seededSize));
+  });
+
   beforeEach(async () => {
     await reset();
     const snap = await loadCatalogSnapshot();
@@ -191,7 +200,12 @@ describe("dailyLabelSheet (integration)", () => {
     ]);
     await evictCaches();
   });
-  afterAll(reset);
+  afterAll(async () => {
+    await reset();
+    await db.delete(mealSizeItems).where(eq(mealSizeItems.mealSizeId, seededSize));
+    await db.insert(mealSizeItems).values(seededItems);
+    await evictCaches();
+  });
 
   describe("a non-veg sabzi add-on with a veg fallback", () => {
     const addAddon = async () => {
