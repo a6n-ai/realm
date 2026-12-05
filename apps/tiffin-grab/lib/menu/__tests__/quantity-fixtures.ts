@@ -155,3 +155,17 @@ export async function paidDayDelivery(date: string, delivery: Partial<typeof del
   await db.insert(deliveries).values({ orderId: order.id, deliveryDate: date, status: "scheduled", cutoffAt: Date.now() + 1e9, ...delivery });
   return order;
 }
+
+/** A two-week meal order: dish 0 chosen twice (plus one automatic) and dish 1 once; dish 2 chosen on a paused delivery. */
+export async function pickedMealOrder() {
+  const health = await seedHealth();
+  const order = await payOrder((await makeQuantityOrder({ split: [7], weekdays: ["sun"], weeks: 2 })).id);
+  const [first, second] = await db.select().from(deliveries).where(eq(deliveries.orderId, order.id)).orderBy(deliveries.deliveryDate);
+  await db.update(deliveries).set({ status: "paused" }).where(eq(deliveries.id, second!.id));
+  await db.insert(deliveryDishPicks).values([
+    { deliveryId: first!.id, dishId: health.dishIds[0]!, quantity: 2, autoQuantity: 1 },
+    { deliveryId: first!.id, dishId: health.dishIds[1]!, quantity: 1 },
+    { deliveryId: second!.id, dishId: health.dishIds[2]!, quantity: 5 },
+  ]);
+  return { order, health, first: first! };
+}

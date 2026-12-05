@@ -1,0 +1,17 @@
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/auth", () => ({ auth: async () => null }));
+const { menuService } = await import("../menu.service");
+const { pickedMealOrder, resetQuantity, startSunday } = await import("./quantity-fixtures");
+
+describe("popular meals", () => {
+  beforeEach(resetQuantity);
+  afterAll(resetQuantity);
+
+  it("counts chosen meals on scheduled deliveries by dish name", async () => {
+    await pickedMealOrder();
+    // The counts are cached per week start and category, so ask with a day no other test uses.
+    const since = new Date(Date.parse(`${startSunday()}T00:00:00Z`) - 3 * 86_400_000).toISOString().slice(0, 10);
+    expect(await menuService.dishPickCounts(since, "healthy")).toEqual({ "Fx Meal 0": 2, "Fx Meal 1": 1 });
+  });
+});

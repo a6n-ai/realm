@@ -3,7 +3,7 @@ import { cutoffMsFor, ValidationError } from "@foundry/commons";
 import { ConflictError } from "@/lib/errors";
 import { configCache, sharedCache } from "@/lib/cache";
 import { BaseRepository, UpdatableRepository } from "@foundry/database";
-import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, sql, gt } from "drizzle-orm";
 import { db } from "@/db/client";
 import { enqueueMany } from "@relay/engine";
 import { activeCustomers } from "@/lib/notifications/active-customers";
@@ -15,7 +15,7 @@ import { notificationTables, usersRef } from "@/lib/notifications/tables";
 import { formatDateOnly } from "@/lib/format/datetime";
 import { weekStartFor } from "@/lib/menu/week";
 import { assertFoodCategory, templateFor } from "@/lib/catalog/food-category-ref";
-import { dishCategories, dishes, mealSelections, mealSizeItems, mealSizes, menuItems, menuWeeks, organization, plans } from "@/db/schema";
+import { dishCategories, dishes, mealSelections, mealSizeItems, mealSizes, menuItems, menuWeeks, organization, plans, deliveries, deliveryDishPicks, orders } from "@/db/schema";
 import { requireCategoryIds } from "@/lib/menu/category-ids";
 import { getAppSettings } from "@/lib/settings";
 import { getMealTypes } from "@/lib/menu/meal-types-settings";
@@ -675,14 +675,28 @@ export const menuService = {
    */
   async dishPickCounts(sinceWeekStart: string, foodCategory: string): Promise<Record<string, number>> {
     return pickCountCache.getOrSet(`${sinceWeekStart}:${foodCategory}`, async () => {
-      const rows = await db
-        .select({ name: dishes.name, picks: sql<number>`count(*)` })
-        .from(mealSelections)
-        .innerJoin(dishes, eq(dishes.id, mealSelections.dishId))
-        .innerJoin(menuWeeks, eq(menuWeeks.id, mealSelections.menuWeekId))
-        .where(and(gte(menuWeeks.weekStart, sinceWeekStart), eq(menuWeeks.foodCategory, foodCategory)))
-        .groupBy(dishes.name);
-      return Object.fromEntries(rows.map((r) => [r.name, Number(r.picks)]));
+      const [rows, meals] = await Promise.all([
+        db
+          .select({ name: dishes.name, picks: sql<number>`count(*)` })
+          .from(mealSelections)
+          .innerJoin(dishes, eq(dishes.id, mealSelections.dishId))
+          .innerJoin(menuWeeks, eq(menuWeeks.id, mealSelections.menuWeekId))
+          .where(and(gte(menuWeeks.weekStart, sinceWeekStart), eq(menuWeeks.foodCategory, foodCategory)))
+          .groupBy(dishes.name),
+        // Meal plans: the meals the customer chose, never the automatic ones.
+        db
+          .select({ name: dishes.name, picks: sql<number>`sum(${deliveryDishPicks.quantity})` })
+          .from(deliveryDishPicks)
+          .innerJoin(dishes, eq(dishes.id, deliveryDishPicks.dishId))
+          .innerJoin(deliveries, eq(deliveries.id, deliveryDishPicks.deliveryId))
+          .innerJoin(orders, eq(orders.id, deliveries.orderId))
+          .innerJoin(plans, eq(plans.id, orders.planId))
+          .where(and(gt(deliveryDishPicks.quantity, 0), eq(deliveries.status, "scheduled"), gte(deliveries.deliveryDate, sinceWeekStart), eq(plans.foodCategory, foodCategory)))
+          .groupBy(dishes.name),
+      ]);
+      const out: Record<string, number> = {};
+      for (const r of [...rows, ...meals]) out[r.name] = (out[r.name] ?? 0) + Number(r.picks);
+      return out;
     });
   },
 
