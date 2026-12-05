@@ -83,6 +83,12 @@ describe("edge cache in front of the TanStack Worker", () => {
     expect(res.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
   });
 
+  it("renders a public API answer once for two visitors, one copy per query", async () => {
+    const w = worker(() => new Response("{}", { headers: { "content-type": "application/json", "cache-control": "public, max-age=300, s-maxage=300" } }));
+    for (const query of ["", "", "?postal=M5V"]) await w.visit(`https://tiffingrab.ca/api/public/v1/plans${query}`);
+    expect(w.seen).toHaveLength(2);
+  });
+
   it.each([
     ["a missing page", () => new Response("<html>", { status: 404, headers: { "content-type": "text/html" } })],
     ["an answer that sets a cookie", () => new Response("<html>", { headers: { "content-type": "text/html", "set-cookie": "a=1" } })],

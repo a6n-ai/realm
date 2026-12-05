@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 
 type Handler = (ctx: { request: Request; params: Record<string, string> }) => unknown;
@@ -34,6 +34,18 @@ const ROUTES: [string, () => Promise<RouteModule>, Record<string, string>?, obje
   ["unsubscribe", () => import("../routes/api/unsubscribe")],
   ["review-nudge/unsubscribe", () => import("../routes/api/review-nudge/unsubscribe")],
   ["integrations/clover/callback", () => import("../routes/api/integrations/clover/callback")],
+  ["public/mcp", () => import("../routes/api/public/mcp")],
+  ["public/v1/contact", () => import("../routes/api/public/v1/contact")],
+  ["public/v1/delivery", () => import("../routes/api/public/v1/delivery/index")],
+  ["public/v1/delivery/check", () => import("../routes/api/public/v1/delivery/check")],
+  ["public/v1/docs", () => import("../routes/api/public/v1/docs")],
+  ["public/v1/faq", () => import("../routes/api/public/v1/faq")],
+  ["public/v1/health", () => import("../routes/api/public/v1/health")],
+  ["public/v1/menu", () => import("../routes/api/public/v1/menu")],
+  ["public/v1/openapi.json", () => import("../routes/api/public/v1/openapi[.]json")],
+  ["public/v1/plans", () => import("../routes/api/public/v1/plans")],
+  ["public/v1/promotions", () => import("../routes/api/public/v1/promotions")],
+  ["public/v1/referral", () => import("../routes/api/public/v1/referral")],
 ];
 
 const METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"];
@@ -48,15 +60,25 @@ describe("API routes on the TanStack Worker", () => {
     vi.doMock(`@/app/api/${folder}/route`, () => next);
 
     const handlers = ((await load()).Route.options as { server: { handlers: Record<string, Handler> } }).server.handlers;
-    expect(Object.keys(handlers).sort()).toEqual([...methods].sort());
+    expect(Object.keys(handlers).sort()).toEqual(["ANY", ...methods].sort());
+
+    const preflight = (await handlers.ANY!({ request: new Request("http://localhost/api/x", { method: "OPTIONS" }), params: matched })) as Response;
+    const allowed = [...new Set([...methods, "OPTIONS", ...(methods.includes("GET") ? ["HEAD"] : [])])].sort();
+    expect(preflight.headers.get("allow")).toBe(allowed.join(", "));
 
     for (const method of methods) {
       const request = new Request("http://localhost/api/x", { method });
       await handlers[method]!({ request, params: matched });
       const [first, second] = next[method]!.mock.calls[0]!;
-      // These two handlers take no argument.
-      if (folder !== "captcha" && folder !== "health") expect(first).toBe(request);
+      // A handler that takes nothing is given nothing; typecheck refuses a route that drops a request a handler needs.
+      if (first !== undefined) expect(first).toBe(request);
       if (read) await expect((second as { params: Promise<object> }).params).resolves.toEqual(read);
     }
   });
+});
+
+it("every API route answers the methods its handler leaves out", () => {
+  const files = (readdirSync("src/routes/api", { recursive: true }) as string[]).filter((f) => f.endsWith(".ts"));
+  expect(files.length).toBeGreaterThan(30);
+  expect(files.filter((f) => !readFileSync(`src/routes/api/${f}`, "utf8").includes("ANY: otherMethods("))).toEqual([]);
 });

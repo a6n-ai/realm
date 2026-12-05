@@ -82,6 +82,7 @@ import { Route as ApiCronReviewNudgeRouteImport } from './routes/api/cron/review
 import { Route as ApiFilesSplatRouteImport } from './routes/api/files/$'
 import { Route as ApiFilesUploadRouteImport } from './routes/api/files/upload'
 import { Route as ApiMetaEventsRouteImport } from './routes/api/meta/events'
+import { Route as ApiPublicMcpRouteImport } from './routes/api/public/mcp'
 import { Route as ApiRealtimeIndexRouteImport } from './routes/api/realtime/index'
 import { Route as ApiRealtimeTokenRouteImport } from './routes/api/realtime/token'
 import { Route as ApiRealtimeTypingRouteImport } from './routes/api/realtime/typing'
@@ -186,6 +187,15 @@ import { Route as MeSupportIdRouteImport } from './routes/me/support/$id'
 import { Route as MeSupportNewRouteImport } from './routes/me/support/new'
 import { Route as AuthAcceptInvitationInvitationIdIndexRouteImport } from './routes/_auth/accept-invitation/$invitationId/index'
 import { Route as ApiIntegrationsCloverCallbackRouteImport } from './routes/api/integrations/clover/callback'
+import { Route as ApiPublicV1ContactRouteImport } from './routes/api/public/v1/contact'
+import { Route as ApiPublicV1DocsRouteImport } from './routes/api/public/v1/docs'
+import { Route as ApiPublicV1FaqRouteImport } from './routes/api/public/v1/faq'
+import { Route as ApiPublicV1HealthRouteImport } from './routes/api/public/v1/health'
+import { Route as ApiPublicV1MenuRouteImport } from './routes/api/public/v1/menu'
+import { Route as ApiPublicV1OpenapiDotjsonRouteImport } from './routes/api/public/v1/openapi[.]json'
+import { Route as ApiPublicV1PlansRouteImport } from './routes/api/public/v1/plans'
+import { Route as ApiPublicV1PromotionsRouteImport } from './routes/api/public/v1/promotions'
+import { Route as ApiPublicV1ReferralRouteImport } from './routes/api/public/v1/referral'
 import { Route as ApiWebhooksMetaLeadgenRouteImport } from './routes/api/webhooks/meta/leadgen'
 import { Route as DashboardCustomersIdIndexRouteImport } from './routes/dashboard/customers/$id/index'
 import { Route as DashboardCustomersIdActivityRouteImport } from './routes/dashboard/customers/$id/activity'
@@ -236,6 +246,8 @@ import { Route as DashboardSettingsPublicWebsiteIndexRouteImport } from './route
 import { Route as DashboardSettingsPublicWebsiteFaqRouteImport } from './routes/dashboard/settings/public-website/faq'
 import { Route as DashboardSettingsScheduledJobsIndexRouteImport } from './routes/dashboard/settings/scheduled-jobs/index'
 import { Route as DashboardSettingsScheduledJobsJobRouteImport } from './routes/dashboard/settings/scheduled-jobs/$job'
+import { Route as ApiPublicV1DeliveryIndexRouteImport } from './routes/api/public/v1/delivery/index'
+import { Route as ApiPublicV1DeliveryCheckRouteImport } from './routes/api/public/v1/delivery/check'
 
 const AuthRoute = AuthRouteImport.update({
   id: '/_auth',
@@ -602,6 +614,11 @@ const ApiFilesUploadRoute = ApiFilesUploadRouteImport.update({
 const ApiMetaEventsRoute = ApiMetaEventsRouteImport.update({
   id: '/api/meta/events',
   path: '/api/meta/events',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicMcpRoute = ApiPublicMcpRouteImport.update({
+  id: '/api/public/mcp',
+  path: '/api/public/mcp',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiRealtimeIndexRoute = ApiRealtimeIndexRouteImport.update({
@@ -1176,6 +1193,52 @@ const ApiIntegrationsCloverCallbackRoute =
     path: '/api/integrations/clover/callback',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicV1ContactRoute = ApiPublicV1ContactRouteImport.update({
+  id: '/api/public/v1/contact',
+  path: '/api/public/v1/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicV1DocsRoute = ApiPublicV1DocsRouteImport.update({
+  id: '/api/public/v1/docs',
+  path: '/api/public/v1/docs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicV1FaqRoute = ApiPublicV1FaqRouteImport.update({
+  id: '/api/public/v1/faq',
+  path: '/api/public/v1/faq',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicV1HealthRoute = ApiPublicV1HealthRouteImport.update({
+  id: '/api/public/v1/health',
+  path: '/api/public/v1/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicV1MenuRoute = ApiPublicV1MenuRouteImport.update({
+  id: '/api/public/v1/menu',
+  path: '/api/public/v1/menu',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicV1OpenapiDotjsonRoute =
+  ApiPublicV1OpenapiDotjsonRouteImport.update({
+    id: '/api/public/v1/openapi.json',
+    path: '/api/public/v1/openapi.json',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicV1PlansRoute = ApiPublicV1PlansRouteImport.update({
+  id: '/api/public/v1/plans',
+  path: '/api/public/v1/plans',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicV1PromotionsRoute = ApiPublicV1PromotionsRouteImport.update({
+  id: '/api/public/v1/promotions',
+  path: '/api/public/v1/promotions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicV1ReferralRoute = ApiPublicV1ReferralRouteImport.update({
+  id: '/api/public/v1/referral',
+  path: '/api/public/v1/referral',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiWebhooksMetaLeadgenRoute = ApiWebhooksMetaLeadgenRouteImport.update({
   id: '/api/webhooks/meta/leadgen',
   path: '/api/webhooks/meta/leadgen',
@@ -1475,6 +1538,18 @@ const DashboardSettingsScheduledJobsJobRoute =
     path: '/scheduled-jobs/$job',
     getParentRoute: () => DashboardSettingsRouteRoute,
   } as any)
+const ApiPublicV1DeliveryIndexRoute =
+  ApiPublicV1DeliveryIndexRouteImport.update({
+    id: '/api/public/v1/delivery/',
+    path: '/api/public/v1/delivery/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicV1DeliveryCheckRoute =
+  ApiPublicV1DeliveryCheckRouteImport.update({
+    id: '/api/public/v1/delivery/check',
+    path: '/api/public/v1/delivery/check',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRouteRouteWithChildren
@@ -1551,6 +1626,7 @@ export interface FileRoutesByFullPath {
   '/api/files/$': typeof ApiFilesSplatRoute
   '/api/files/upload': typeof ApiFilesUploadRoute
   '/api/meta/events': typeof ApiMetaEventsRoute
+  '/api/public/mcp': typeof ApiPublicMcpRoute
   '/api/realtime/token': typeof ApiRealtimeTokenRoute
   '/api/realtime/typing': typeof ApiRealtimeTypingRoute
   '/api/receipts/$orderId': typeof ApiReceiptsOrderIdRoute
@@ -1650,6 +1726,15 @@ export interface FileRoutesByFullPath {
   '/dashboard/wallet/': typeof DashboardWalletIndexRoute
   '/me/support/': typeof MeSupportIndexRoute
   '/api/integrations/clover/callback': typeof ApiIntegrationsCloverCallbackRoute
+  '/api/public/v1/contact': typeof ApiPublicV1ContactRoute
+  '/api/public/v1/docs': typeof ApiPublicV1DocsRoute
+  '/api/public/v1/faq': typeof ApiPublicV1FaqRoute
+  '/api/public/v1/health': typeof ApiPublicV1HealthRoute
+  '/api/public/v1/menu': typeof ApiPublicV1MenuRoute
+  '/api/public/v1/openapi.json': typeof ApiPublicV1OpenapiDotjsonRoute
+  '/api/public/v1/plans': typeof ApiPublicV1PlansRoute
+  '/api/public/v1/promotions': typeof ApiPublicV1PromotionsRoute
+  '/api/public/v1/referral': typeof ApiPublicV1ReferralRoute
   '/api/webhooks/meta/leadgen': typeof ApiWebhooksMetaLeadgenRoute
   '/dashboard/customers/$id/activity': typeof DashboardCustomersIdActivityRoute
   '/dashboard/customers/$id/addresses': typeof DashboardCustomersIdAddressesRoute
@@ -1701,6 +1786,8 @@ export interface FileRoutesByFullPath {
   '/dashboard/settings/promotions/': typeof DashboardSettingsPromotionsIndexRoute
   '/dashboard/settings/public-website/': typeof DashboardSettingsPublicWebsiteIndexRoute
   '/dashboard/settings/scheduled-jobs/': typeof DashboardSettingsScheduledJobsIndexRoute
+  '/api/public/v1/delivery/check': typeof ApiPublicV1DeliveryCheckRoute
+  '/api/public/v1/delivery/': typeof ApiPublicV1DeliveryIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof SiteIndexRoute
@@ -1760,6 +1847,7 @@ export interface FileRoutesByTo {
   '/api/files/$': typeof ApiFilesSplatRoute
   '/api/files/upload': typeof ApiFilesUploadRoute
   '/api/meta/events': typeof ApiMetaEventsRoute
+  '/api/public/mcp': typeof ApiPublicMcpRoute
   '/api/realtime/token': typeof ApiRealtimeTokenRoute
   '/api/realtime/typing': typeof ApiRealtimeTypingRoute
   '/api/receipts/$orderId': typeof ApiReceiptsOrderIdRoute
@@ -1859,6 +1947,15 @@ export interface FileRoutesByTo {
   '/dashboard/wallet': typeof DashboardWalletIndexRoute
   '/me/support': typeof MeSupportIndexRoute
   '/api/integrations/clover/callback': typeof ApiIntegrationsCloverCallbackRoute
+  '/api/public/v1/contact': typeof ApiPublicV1ContactRoute
+  '/api/public/v1/docs': typeof ApiPublicV1DocsRoute
+  '/api/public/v1/faq': typeof ApiPublicV1FaqRoute
+  '/api/public/v1/health': typeof ApiPublicV1HealthRoute
+  '/api/public/v1/menu': typeof ApiPublicV1MenuRoute
+  '/api/public/v1/openapi.json': typeof ApiPublicV1OpenapiDotjsonRoute
+  '/api/public/v1/plans': typeof ApiPublicV1PlansRoute
+  '/api/public/v1/promotions': typeof ApiPublicV1PromotionsRoute
+  '/api/public/v1/referral': typeof ApiPublicV1ReferralRoute
   '/api/webhooks/meta/leadgen': typeof ApiWebhooksMetaLeadgenRoute
   '/dashboard/customers/$id/activity': typeof DashboardCustomersIdActivityRoute
   '/dashboard/customers/$id/addresses': typeof DashboardCustomersIdAddressesRoute
@@ -1910,6 +2007,8 @@ export interface FileRoutesByTo {
   '/dashboard/settings/promotions': typeof DashboardSettingsPromotionsIndexRoute
   '/dashboard/settings/public-website': typeof DashboardSettingsPublicWebsiteIndexRoute
   '/dashboard/settings/scheduled-jobs': typeof DashboardSettingsScheduledJobsIndexRoute
+  '/api/public/v1/delivery/check': typeof ApiPublicV1DeliveryCheckRoute
+  '/api/public/v1/delivery': typeof ApiPublicV1DeliveryIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -1990,6 +2089,7 @@ export interface FileRoutesById {
   '/api/files/$': typeof ApiFilesSplatRoute
   '/api/files/upload': typeof ApiFilesUploadRoute
   '/api/meta/events': typeof ApiMetaEventsRoute
+  '/api/public/mcp': typeof ApiPublicMcpRoute
   '/api/realtime/token': typeof ApiRealtimeTokenRoute
   '/api/realtime/typing': typeof ApiRealtimeTypingRoute
   '/api/receipts/$orderId': typeof ApiReceiptsOrderIdRoute
@@ -2089,6 +2189,15 @@ export interface FileRoutesById {
   '/dashboard/wallet/': typeof DashboardWalletIndexRoute
   '/me/support/': typeof MeSupportIndexRoute
   '/api/integrations/clover/callback': typeof ApiIntegrationsCloverCallbackRoute
+  '/api/public/v1/contact': typeof ApiPublicV1ContactRoute
+  '/api/public/v1/docs': typeof ApiPublicV1DocsRoute
+  '/api/public/v1/faq': typeof ApiPublicV1FaqRoute
+  '/api/public/v1/health': typeof ApiPublicV1HealthRoute
+  '/api/public/v1/menu': typeof ApiPublicV1MenuRoute
+  '/api/public/v1/openapi.json': typeof ApiPublicV1OpenapiDotjsonRoute
+  '/api/public/v1/plans': typeof ApiPublicV1PlansRoute
+  '/api/public/v1/promotions': typeof ApiPublicV1PromotionsRoute
+  '/api/public/v1/referral': typeof ApiPublicV1ReferralRoute
   '/api/webhooks/meta/leadgen': typeof ApiWebhooksMetaLeadgenRoute
   '/dashboard/customers/$id/activity': typeof DashboardCustomersIdActivityRoute
   '/dashboard/customers/$id/addresses': typeof DashboardCustomersIdAddressesRoute
@@ -2140,6 +2249,8 @@ export interface FileRoutesById {
   '/dashboard/settings/promotions/': typeof DashboardSettingsPromotionsIndexRoute
   '/dashboard/settings/public-website/': typeof DashboardSettingsPublicWebsiteIndexRoute
   '/dashboard/settings/scheduled-jobs/': typeof DashboardSettingsScheduledJobsIndexRoute
+  '/api/public/v1/delivery/check': typeof ApiPublicV1DeliveryCheckRoute
+  '/api/public/v1/delivery/': typeof ApiPublicV1DeliveryIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -2218,6 +2329,7 @@ export interface FileRouteTypes {
     | '/api/files/$'
     | '/api/files/upload'
     | '/api/meta/events'
+    | '/api/public/mcp'
     | '/api/realtime/token'
     | '/api/realtime/typing'
     | '/api/receipts/$orderId'
@@ -2317,6 +2429,15 @@ export interface FileRouteTypes {
     | '/dashboard/wallet/'
     | '/me/support/'
     | '/api/integrations/clover/callback'
+    | '/api/public/v1/contact'
+    | '/api/public/v1/docs'
+    | '/api/public/v1/faq'
+    | '/api/public/v1/health'
+    | '/api/public/v1/menu'
+    | '/api/public/v1/openapi.json'
+    | '/api/public/v1/plans'
+    | '/api/public/v1/promotions'
+    | '/api/public/v1/referral'
     | '/api/webhooks/meta/leadgen'
     | '/dashboard/customers/$id/activity'
     | '/dashboard/customers/$id/addresses'
@@ -2368,6 +2489,8 @@ export interface FileRouteTypes {
     | '/dashboard/settings/promotions/'
     | '/dashboard/settings/public-website/'
     | '/dashboard/settings/scheduled-jobs/'
+    | '/api/public/v1/delivery/check'
+    | '/api/public/v1/delivery/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -2427,6 +2550,7 @@ export interface FileRouteTypes {
     | '/api/files/$'
     | '/api/files/upload'
     | '/api/meta/events'
+    | '/api/public/mcp'
     | '/api/realtime/token'
     | '/api/realtime/typing'
     | '/api/receipts/$orderId'
@@ -2526,6 +2650,15 @@ export interface FileRouteTypes {
     | '/dashboard/wallet'
     | '/me/support'
     | '/api/integrations/clover/callback'
+    | '/api/public/v1/contact'
+    | '/api/public/v1/docs'
+    | '/api/public/v1/faq'
+    | '/api/public/v1/health'
+    | '/api/public/v1/menu'
+    | '/api/public/v1/openapi.json'
+    | '/api/public/v1/plans'
+    | '/api/public/v1/promotions'
+    | '/api/public/v1/referral'
     | '/api/webhooks/meta/leadgen'
     | '/dashboard/customers/$id/activity'
     | '/dashboard/customers/$id/addresses'
@@ -2577,6 +2710,8 @@ export interface FileRouteTypes {
     | '/dashboard/settings/promotions'
     | '/dashboard/settings/public-website'
     | '/dashboard/settings/scheduled-jobs'
+    | '/api/public/v1/delivery/check'
+    | '/api/public/v1/delivery'
   id:
     | '__root__'
     | '/dashboard'
@@ -2656,6 +2791,7 @@ export interface FileRouteTypes {
     | '/api/files/$'
     | '/api/files/upload'
     | '/api/meta/events'
+    | '/api/public/mcp'
     | '/api/realtime/token'
     | '/api/realtime/typing'
     | '/api/receipts/$orderId'
@@ -2755,6 +2891,15 @@ export interface FileRouteTypes {
     | '/dashboard/wallet/'
     | '/me/support/'
     | '/api/integrations/clover/callback'
+    | '/api/public/v1/contact'
+    | '/api/public/v1/docs'
+    | '/api/public/v1/faq'
+    | '/api/public/v1/health'
+    | '/api/public/v1/menu'
+    | '/api/public/v1/openapi.json'
+    | '/api/public/v1/plans'
+    | '/api/public/v1/promotions'
+    | '/api/public/v1/referral'
     | '/api/webhooks/meta/leadgen'
     | '/dashboard/customers/$id/activity'
     | '/dashboard/customers/$id/addresses'
@@ -2806,6 +2951,8 @@ export interface FileRouteTypes {
     | '/dashboard/settings/promotions/'
     | '/dashboard/settings/public-website/'
     | '/dashboard/settings/scheduled-jobs/'
+    | '/api/public/v1/delivery/check'
+    | '/api/public/v1/delivery/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -2834,6 +2981,7 @@ export interface RootRouteChildren {
   ApiFilesSplatRoute: typeof ApiFilesSplatRoute
   ApiFilesUploadRoute: typeof ApiFilesUploadRoute
   ApiMetaEventsRoute: typeof ApiMetaEventsRoute
+  ApiPublicMcpRoute: typeof ApiPublicMcpRoute
   ApiRealtimeTokenRoute: typeof ApiRealtimeTokenRoute
   ApiRealtimeTypingRoute: typeof ApiRealtimeTypingRoute
   ApiReceiptsOrderIdRoute: typeof ApiReceiptsOrderIdRoute
@@ -2842,7 +2990,18 @@ export interface RootRouteChildren {
   ApiWebhooksSesRoute: typeof ApiWebhooksSesRoute
   ApiRealtimeIndexRoute: typeof ApiRealtimeIndexRoute
   ApiIntegrationsCloverCallbackRoute: typeof ApiIntegrationsCloverCallbackRoute
+  ApiPublicV1ContactRoute: typeof ApiPublicV1ContactRoute
+  ApiPublicV1DocsRoute: typeof ApiPublicV1DocsRoute
+  ApiPublicV1FaqRoute: typeof ApiPublicV1FaqRoute
+  ApiPublicV1HealthRoute: typeof ApiPublicV1HealthRoute
+  ApiPublicV1MenuRoute: typeof ApiPublicV1MenuRoute
+  ApiPublicV1OpenapiDotjsonRoute: typeof ApiPublicV1OpenapiDotjsonRoute
+  ApiPublicV1PlansRoute: typeof ApiPublicV1PlansRoute
+  ApiPublicV1PromotionsRoute: typeof ApiPublicV1PromotionsRoute
+  ApiPublicV1ReferralRoute: typeof ApiPublicV1ReferralRoute
   ApiWebhooksMetaLeadgenRoute: typeof ApiWebhooksMetaLeadgenRoute
+  ApiPublicV1DeliveryCheckRoute: typeof ApiPublicV1DeliveryCheckRoute
+  ApiPublicV1DeliveryIndexRoute: typeof ApiPublicV1DeliveryIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -3356,6 +3515,13 @@ declare module '@tanstack/react-router' {
       path: '/api/meta/events'
       fullPath: '/api/meta/events'
       preLoaderRoute: typeof ApiMetaEventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mcp': {
+      id: '/api/public/mcp'
+      path: '/api/public/mcp'
+      fullPath: '/api/public/mcp'
+      preLoaderRoute: typeof ApiPublicMcpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/realtime/': {
@@ -4086,6 +4252,69 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiIntegrationsCloverCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/v1/contact': {
+      id: '/api/public/v1/contact'
+      path: '/api/public/v1/contact'
+      fullPath: '/api/public/v1/contact'
+      preLoaderRoute: typeof ApiPublicV1ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/docs': {
+      id: '/api/public/v1/docs'
+      path: '/api/public/v1/docs'
+      fullPath: '/api/public/v1/docs'
+      preLoaderRoute: typeof ApiPublicV1DocsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/faq': {
+      id: '/api/public/v1/faq'
+      path: '/api/public/v1/faq'
+      fullPath: '/api/public/v1/faq'
+      preLoaderRoute: typeof ApiPublicV1FaqRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/health': {
+      id: '/api/public/v1/health'
+      path: '/api/public/v1/health'
+      fullPath: '/api/public/v1/health'
+      preLoaderRoute: typeof ApiPublicV1HealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/menu': {
+      id: '/api/public/v1/menu'
+      path: '/api/public/v1/menu'
+      fullPath: '/api/public/v1/menu'
+      preLoaderRoute: typeof ApiPublicV1MenuRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/openapi.json': {
+      id: '/api/public/v1/openapi.json'
+      path: '/api/public/v1/openapi.json'
+      fullPath: '/api/public/v1/openapi.json'
+      preLoaderRoute: typeof ApiPublicV1OpenapiDotjsonRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/plans': {
+      id: '/api/public/v1/plans'
+      path: '/api/public/v1/plans'
+      fullPath: '/api/public/v1/plans'
+      preLoaderRoute: typeof ApiPublicV1PlansRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/promotions': {
+      id: '/api/public/v1/promotions'
+      path: '/api/public/v1/promotions'
+      fullPath: '/api/public/v1/promotions'
+      preLoaderRoute: typeof ApiPublicV1PromotionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/referral': {
+      id: '/api/public/v1/referral'
+      path: '/api/public/v1/referral'
+      fullPath: '/api/public/v1/referral'
+      preLoaderRoute: typeof ApiPublicV1ReferralRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/webhooks/meta/leadgen': {
       id: '/api/webhooks/meta/leadgen'
       path: '/api/webhooks/meta/leadgen'
@@ -4435,6 +4664,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard/settings/scheduled-jobs/$job'
       preLoaderRoute: typeof DashboardSettingsScheduledJobsJobRouteImport
       parentRoute: typeof DashboardSettingsRouteRoute
+    }
+    '/api/public/v1/delivery/': {
+      id: '/api/public/v1/delivery/'
+      path: '/api/public/v1/delivery'
+      fullPath: '/api/public/v1/delivery/'
+      preLoaderRoute: typeof ApiPublicV1DeliveryIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/delivery/check': {
+      id: '/api/public/v1/delivery/check'
+      path: '/api/public/v1/delivery/check'
+      fullPath: '/api/public/v1/delivery/check'
+      preLoaderRoute: typeof ApiPublicV1DeliveryCheckRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }
@@ -5110,6 +5353,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiFilesSplatRoute: ApiFilesSplatRoute,
   ApiFilesUploadRoute: ApiFilesUploadRoute,
   ApiMetaEventsRoute: ApiMetaEventsRoute,
+  ApiPublicMcpRoute: ApiPublicMcpRoute,
   ApiRealtimeTokenRoute: ApiRealtimeTokenRoute,
   ApiRealtimeTypingRoute: ApiRealtimeTypingRoute,
   ApiReceiptsOrderIdRoute: ApiReceiptsOrderIdRoute,
@@ -5118,7 +5362,18 @@ const rootRouteChildren: RootRouteChildren = {
   ApiWebhooksSesRoute: ApiWebhooksSesRoute,
   ApiRealtimeIndexRoute: ApiRealtimeIndexRoute,
   ApiIntegrationsCloverCallbackRoute: ApiIntegrationsCloverCallbackRoute,
+  ApiPublicV1ContactRoute: ApiPublicV1ContactRoute,
+  ApiPublicV1DocsRoute: ApiPublicV1DocsRoute,
+  ApiPublicV1FaqRoute: ApiPublicV1FaqRoute,
+  ApiPublicV1HealthRoute: ApiPublicV1HealthRoute,
+  ApiPublicV1MenuRoute: ApiPublicV1MenuRoute,
+  ApiPublicV1OpenapiDotjsonRoute: ApiPublicV1OpenapiDotjsonRoute,
+  ApiPublicV1PlansRoute: ApiPublicV1PlansRoute,
+  ApiPublicV1PromotionsRoute: ApiPublicV1PromotionsRoute,
+  ApiPublicV1ReferralRoute: ApiPublicV1ReferralRoute,
   ApiWebhooksMetaLeadgenRoute: ApiWebhooksMetaLeadgenRoute,
+  ApiPublicV1DeliveryCheckRoute: ApiPublicV1DeliveryCheckRoute,
+  ApiPublicV1DeliveryIndexRoute: ApiPublicV1DeliveryIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
