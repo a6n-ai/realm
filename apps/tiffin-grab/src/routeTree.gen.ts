@@ -132,6 +132,9 @@ import { Route as DashboardWalletGiveRouteImport } from './routes/dashboard/wall
 import { Route as DashboardWalletLedgerRouteImport } from './routes/dashboard/wallet/ledger'
 import { Route as DashboardWalletReferralsRouteImport } from './routes/dashboard/wallet/referrals'
 import { Route as DashboardWalletSettingsRouteImport } from './routes/dashboard/wallet/settings'
+import { Route as MeSupportIndexRouteImport } from './routes/me/support/index'
+import { Route as MeSupportIdRouteImport } from './routes/me/support/$id'
+import { Route as MeSupportNewRouteImport } from './routes/me/support/new'
 import { Route as DashboardCustomersIdIndexRouteImport } from './routes/dashboard/customers/$id/index'
 import { Route as DashboardCustomersIdActivityRouteImport } from './routes/dashboard/customers/$id/activity'
 import { Route as DashboardCustomersIdAddressesRouteImport } from './routes/dashboard/customers/$id/addresses'
@@ -848,6 +851,21 @@ const DashboardWalletSettingsRoute = DashboardWalletSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => DashboardWalletRouteRoute,
 } as any)
+const MeSupportIndexRoute = MeSupportIndexRouteImport.update({
+  id: '/support/',
+  path: '/support/',
+  getParentRoute: () => MeRouteRoute,
+} as any)
+const MeSupportIdRoute = MeSupportIdRouteImport.update({
+  id: '/support/$id',
+  path: '/support/$id',
+  getParentRoute: () => MeRouteRoute,
+} as any)
+const MeSupportNewRoute = MeSupportNewRouteImport.update({
+  id: '/support/new',
+  path: '/support/new',
+  getParentRoute: () => MeRouteRoute,
+} as any)
 const DashboardCustomersIdIndexRoute =
   DashboardCustomersIdIndexRouteImport.update({
     id: '/',
@@ -1245,6 +1263,8 @@ export interface FileRoutesByFullPath {
   '/dashboard/wallet/ledger': typeof DashboardWalletLedgerRoute
   '/dashboard/wallet/referrals': typeof DashboardWalletReferralsRoute
   '/dashboard/wallet/settings': typeof DashboardWalletSettingsRoute
+  '/me/support/$id': typeof MeSupportIdRoute
+  '/me/support/new': typeof MeSupportNewRoute
   '/api/realtime/': typeof ApiRealtimeIndexRoute
   '/dashboard/account/': typeof DashboardAccountIndexRoute
   '/dashboard/analytics/': typeof DashboardAnalyticsIndexRoute
@@ -1266,6 +1286,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/settings/': typeof DashboardSettingsIndexRoute
   '/dashboard/tickets/': typeof DashboardTicketsIndexRoute
   '/dashboard/wallet/': typeof DashboardWalletIndexRoute
+  '/me/support/': typeof MeSupportIndexRoute
   '/dashboard/customers/$id/activity': typeof DashboardCustomersIdActivityRoute
   '/dashboard/customers/$id/addresses': typeof DashboardCustomersIdAddressesRoute
   '/dashboard/customers/$id/orders': typeof DashboardCustomersIdOrdersRoute
@@ -1402,6 +1423,8 @@ export interface FileRoutesByTo {
   '/dashboard/wallet/ledger': typeof DashboardWalletLedgerRoute
   '/dashboard/wallet/referrals': typeof DashboardWalletReferralsRoute
   '/dashboard/wallet/settings': typeof DashboardWalletSettingsRoute
+  '/me/support/$id': typeof MeSupportIdRoute
+  '/me/support/new': typeof MeSupportNewRoute
   '/api/realtime': typeof ApiRealtimeIndexRoute
   '/dashboard/account': typeof DashboardAccountIndexRoute
   '/dashboard/analytics': typeof DashboardAnalyticsIndexRoute
@@ -1423,6 +1446,7 @@ export interface FileRoutesByTo {
   '/dashboard/settings': typeof DashboardSettingsIndexRoute
   '/dashboard/tickets': typeof DashboardTicketsIndexRoute
   '/dashboard/wallet': typeof DashboardWalletIndexRoute
+  '/me/support': typeof MeSupportIndexRoute
   '/dashboard/customers/$id/activity': typeof DashboardCustomersIdActivityRoute
   '/dashboard/customers/$id/addresses': typeof DashboardCustomersIdAddressesRoute
   '/dashboard/customers/$id/orders': typeof DashboardCustomersIdOrdersRoute
@@ -1577,6 +1601,8 @@ export interface FileRoutesById {
   '/dashboard/wallet/ledger': typeof DashboardWalletLedgerRoute
   '/dashboard/wallet/referrals': typeof DashboardWalletReferralsRoute
   '/dashboard/wallet/settings': typeof DashboardWalletSettingsRoute
+  '/me/support/$id': typeof MeSupportIdRoute
+  '/me/support/new': typeof MeSupportNewRoute
   '/api/realtime/': typeof ApiRealtimeIndexRoute
   '/dashboard/account/': typeof DashboardAccountIndexRoute
   '/dashboard/analytics/': typeof DashboardAnalyticsIndexRoute
@@ -1598,6 +1624,7 @@ export interface FileRoutesById {
   '/dashboard/settings/': typeof DashboardSettingsIndexRoute
   '/dashboard/tickets/': typeof DashboardTicketsIndexRoute
   '/dashboard/wallet/': typeof DashboardWalletIndexRoute
+  '/me/support/': typeof MeSupportIndexRoute
   '/dashboard/customers/$id/activity': typeof DashboardCustomersIdActivityRoute
   '/dashboard/customers/$id/addresses': typeof DashboardCustomersIdAddressesRoute
   '/dashboard/customers/$id/orders': typeof DashboardCustomersIdOrdersRoute
@@ -1752,6 +1779,8 @@ export interface FileRouteTypes {
     | '/dashboard/wallet/ledger'
     | '/dashboard/wallet/referrals'
     | '/dashboard/wallet/settings'
+    | '/me/support/$id'
+    | '/me/support/new'
     | '/api/realtime/'
     | '/dashboard/account/'
     | '/dashboard/analytics/'
@@ -1773,6 +1802,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings/'
     | '/dashboard/tickets/'
     | '/dashboard/wallet/'
+    | '/me/support/'
     | '/dashboard/customers/$id/activity'
     | '/dashboard/customers/$id/addresses'
     | '/dashboard/customers/$id/orders'
@@ -1909,6 +1939,8 @@ export interface FileRouteTypes {
     | '/dashboard/wallet/ledger'
     | '/dashboard/wallet/referrals'
     | '/dashboard/wallet/settings'
+    | '/me/support/$id'
+    | '/me/support/new'
     | '/api/realtime'
     | '/dashboard/account'
     | '/dashboard/analytics'
@@ -1930,6 +1962,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings'
     | '/dashboard/tickets'
     | '/dashboard/wallet'
+    | '/me/support'
     | '/dashboard/customers/$id/activity'
     | '/dashboard/customers/$id/addresses'
     | '/dashboard/customers/$id/orders'
@@ -2083,6 +2116,8 @@ export interface FileRouteTypes {
     | '/dashboard/wallet/ledger'
     | '/dashboard/wallet/referrals'
     | '/dashboard/wallet/settings'
+    | '/me/support/$id'
+    | '/me/support/new'
     | '/api/realtime/'
     | '/dashboard/account/'
     | '/dashboard/analytics/'
@@ -2104,6 +2139,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings/'
     | '/dashboard/tickets/'
     | '/dashboard/wallet/'
+    | '/me/support/'
     | '/dashboard/customers/$id/activity'
     | '/dashboard/customers/$id/addresses'
     | '/dashboard/customers/$id/orders'
@@ -3037,6 +3073,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardWalletSettingsRouteImport
       parentRoute: typeof DashboardWalletRouteRoute
     }
+    '/me/support/': {
+      id: '/me/support/'
+      path: '/support'
+      fullPath: '/me/support/'
+      preLoaderRoute: typeof MeSupportIndexRouteImport
+      parentRoute: typeof MeRouteRoute
+    }
+    '/me/support/$id': {
+      id: '/me/support/$id'
+      path: '/support/$id'
+      fullPath: '/me/support/$id'
+      preLoaderRoute: typeof MeSupportIdRouteImport
+      parentRoute: typeof MeRouteRoute
+    }
+    '/me/support/new': {
+      id: '/me/support/new'
+      path: '/support/new'
+      fullPath: '/me/support/new'
+      preLoaderRoute: typeof MeSupportNewRouteImport
+      parentRoute: typeof MeRouteRoute
+    }
     '/dashboard/customers/$id/': {
       id: '/dashboard/customers/$id/'
       path: '/'
@@ -3912,6 +3969,9 @@ interface MeRouteRouteChildren {
   MeMealsRoute: typeof MeMealsRoute
   MeReferRoute: typeof MeReferRoute
   MeTrialRoute: typeof MeTrialRoute
+  MeSupportIdRoute: typeof MeSupportIdRoute
+  MeSupportNewRoute: typeof MeSupportNewRoute
+  MeSupportIndexRoute: typeof MeSupportIndexRoute
 }
 
 const MeRouteRouteChildren: MeRouteRouteChildren = {
@@ -3920,6 +3980,9 @@ const MeRouteRouteChildren: MeRouteRouteChildren = {
   MeMealsRoute: MeMealsRoute,
   MeReferRoute: MeReferRoute,
   MeTrialRoute: MeTrialRoute,
+  MeSupportIdRoute: MeSupportIdRoute,
+  MeSupportNewRoute: MeSupportNewRoute,
+  MeSupportIndexRoute: MeSupportIndexRoute,
 }
 
 const MeRouteRouteWithChildren =
