@@ -31,6 +31,7 @@ import { Route as MeDeliveriesRouteImport } from './routes/me/deliveries'
 import { Route as MeMealsRouteImport } from './routes/me/meals'
 import { Route as MeReferRouteImport } from './routes/me/refer'
 import { Route as MeTrialRouteImport } from './routes/me/trial'
+import { Route as MeWalletRouteImport } from './routes/me/wallet'
 import { Route as ApiAddressResolveRouteImport } from './routes/api/address/resolve'
 import { Route as ApiAddressSuggestRouteImport } from './routes/api/address/suggest'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -132,6 +133,7 @@ import { Route as DashboardWalletGiveRouteImport } from './routes/dashboard/wall
 import { Route as DashboardWalletLedgerRouteImport } from './routes/dashboard/wallet/ledger'
 import { Route as DashboardWalletReferralsRouteImport } from './routes/dashboard/wallet/referrals'
 import { Route as DashboardWalletSettingsRouteImport } from './routes/dashboard/wallet/settings'
+import { Route as MePayPaymentIdRouteImport } from './routes/me/pay/$paymentId'
 import { Route as MeSupportIndexRouteImport } from './routes/me/support/index'
 import { Route as MeSupportIdRouteImport } from './routes/me/support/$id'
 import { Route as MeSupportNewRouteImport } from './routes/me/support/new'
@@ -295,6 +297,11 @@ const MeReferRoute = MeReferRouteImport.update({
 const MeTrialRoute = MeTrialRouteImport.update({
   id: '/trial',
   path: '/trial',
+  getParentRoute: () => MeRouteRoute,
+} as any)
+const MeWalletRoute = MeWalletRouteImport.update({
+  id: '/wallet',
+  path: '/wallet',
   getParentRoute: () => MeRouteRoute,
 } as any)
 const ApiAddressResolveRoute = ApiAddressResolveRouteImport.update({
@@ -851,6 +858,11 @@ const DashboardWalletSettingsRoute = DashboardWalletSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => DashboardWalletRouteRoute,
 } as any)
+const MePayPaymentIdRoute = MePayPaymentIdRouteImport.update({
+  id: '/pay/$paymentId',
+  path: '/pay/$paymentId',
+  getParentRoute: () => MeRouteRoute,
+} as any)
 const MeSupportIndexRoute = MeSupportIndexRouteImport.update({
   id: '/support/',
   path: '/support/',
@@ -1182,6 +1194,7 @@ export interface FileRoutesByFullPath {
   '/me/meals': typeof MeMealsRoute
   '/me/refer': typeof MeReferRoute
   '/me/trial': typeof MeTrialRoute
+  '/me/wallet': typeof MeWalletRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/customers/$id': typeof DashboardCustomersIdRouteRouteWithChildren
   '/dashboard/notifications/logs': typeof DashboardNotificationsLogsRouteRouteWithChildren
@@ -1263,6 +1276,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/wallet/ledger': typeof DashboardWalletLedgerRoute
   '/dashboard/wallet/referrals': typeof DashboardWalletReferralsRoute
   '/dashboard/wallet/settings': typeof DashboardWalletSettingsRoute
+  '/me/pay/$paymentId': typeof MePayPaymentIdRoute
   '/me/support/$id': typeof MeSupportIdRoute
   '/me/support/new': typeof MeSupportNewRoute
   '/api/realtime/': typeof ApiRealtimeIndexRoute
@@ -1348,6 +1362,7 @@ export interface FileRoutesByTo {
   '/me/meals': typeof MeMealsRoute
   '/me/refer': typeof MeReferRoute
   '/me/trial': typeof MeTrialRoute
+  '/me/wallet': typeof MeWalletRoute
   '/dashboard': typeof DashboardIndexRoute
   '/api/address/resolve': typeof ApiAddressResolveRoute
   '/api/address/suggest': typeof ApiAddressSuggestRoute
@@ -1423,6 +1438,7 @@ export interface FileRoutesByTo {
   '/dashboard/wallet/ledger': typeof DashboardWalletLedgerRoute
   '/dashboard/wallet/referrals': typeof DashboardWalletReferralsRoute
   '/dashboard/wallet/settings': typeof DashboardWalletSettingsRoute
+  '/me/pay/$paymentId': typeof MePayPaymentIdRoute
   '/me/support/$id': typeof MeSupportIdRoute
   '/me/support/new': typeof MeSupportNewRoute
   '/api/realtime': typeof ApiRealtimeIndexRoute
@@ -1520,6 +1536,7 @@ export interface FileRoutesById {
   '/me/meals': typeof MeMealsRoute
   '/me/refer': typeof MeReferRoute
   '/me/trial': typeof MeTrialRoute
+  '/me/wallet': typeof MeWalletRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/customers/$id': typeof DashboardCustomersIdRouteRouteWithChildren
   '/dashboard/notifications/logs': typeof DashboardNotificationsLogsRouteRouteWithChildren
@@ -1601,6 +1618,7 @@ export interface FileRoutesById {
   '/dashboard/wallet/ledger': typeof DashboardWalletLedgerRoute
   '/dashboard/wallet/referrals': typeof DashboardWalletReferralsRoute
   '/dashboard/wallet/settings': typeof DashboardWalletSettingsRoute
+  '/me/pay/$paymentId': typeof MePayPaymentIdRoute
   '/me/support/$id': typeof MeSupportIdRoute
   '/me/support/new': typeof MeSupportNewRoute
   '/api/realtime/': typeof ApiRealtimeIndexRoute
@@ -1698,6 +1716,7 @@ export interface FileRouteTypes {
     | '/me/meals'
     | '/me/refer'
     | '/me/trial'
+    | '/me/wallet'
     | '/dashboard/'
     | '/dashboard/customers/$id'
     | '/dashboard/notifications/logs'
@@ -1779,6 +1798,7 @@ export interface FileRouteTypes {
     | '/dashboard/wallet/ledger'
     | '/dashboard/wallet/referrals'
     | '/dashboard/wallet/settings'
+    | '/me/pay/$paymentId'
     | '/me/support/$id'
     | '/me/support/new'
     | '/api/realtime/'
@@ -1864,6 +1884,7 @@ export interface FileRouteTypes {
     | '/me/meals'
     | '/me/refer'
     | '/me/trial'
+    | '/me/wallet'
     | '/dashboard'
     | '/api/address/resolve'
     | '/api/address/suggest'
@@ -1939,6 +1960,7 @@ export interface FileRouteTypes {
     | '/dashboard/wallet/ledger'
     | '/dashboard/wallet/referrals'
     | '/dashboard/wallet/settings'
+    | '/me/pay/$paymentId'
     | '/me/support/$id'
     | '/me/support/new'
     | '/api/realtime'
@@ -2035,6 +2057,7 @@ export interface FileRouteTypes {
     | '/me/meals'
     | '/me/refer'
     | '/me/trial'
+    | '/me/wallet'
     | '/dashboard/'
     | '/dashboard/customers/$id'
     | '/dashboard/notifications/logs'
@@ -2116,6 +2139,7 @@ export interface FileRouteTypes {
     | '/dashboard/wallet/ledger'
     | '/dashboard/wallet/referrals'
     | '/dashboard/wallet/settings'
+    | '/me/pay/$paymentId'
     | '/me/support/$id'
     | '/me/support/new'
     | '/api/realtime/'
@@ -2364,6 +2388,13 @@ declare module '@tanstack/react-router' {
       path: '/trial'
       fullPath: '/me/trial'
       preLoaderRoute: typeof MeTrialRouteImport
+      parentRoute: typeof MeRouteRoute
+    }
+    '/me/wallet': {
+      id: '/me/wallet'
+      path: '/wallet'
+      fullPath: '/me/wallet'
+      preLoaderRoute: typeof MeWalletRouteImport
       parentRoute: typeof MeRouteRoute
     }
     '/api/address/resolve': {
@@ -3072,6 +3103,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard/wallet/settings'
       preLoaderRoute: typeof DashboardWalletSettingsRouteImport
       parentRoute: typeof DashboardWalletRouteRoute
+    }
+    '/me/pay/$paymentId': {
+      id: '/me/pay/$paymentId'
+      path: '/pay/$paymentId'
+      fullPath: '/me/pay/$paymentId'
+      preLoaderRoute: typeof MePayPaymentIdRouteImport
+      parentRoute: typeof MeRouteRoute
     }
     '/me/support/': {
       id: '/me/support/'
@@ -3969,6 +4007,8 @@ interface MeRouteRouteChildren {
   MeMealsRoute: typeof MeMealsRoute
   MeReferRoute: typeof MeReferRoute
   MeTrialRoute: typeof MeTrialRoute
+  MeWalletRoute: typeof MeWalletRoute
+  MePayPaymentIdRoute: typeof MePayPaymentIdRoute
   MeSupportIdRoute: typeof MeSupportIdRoute
   MeSupportNewRoute: typeof MeSupportNewRoute
   MeSupportIndexRoute: typeof MeSupportIndexRoute
@@ -3980,6 +4020,8 @@ const MeRouteRouteChildren: MeRouteRouteChildren = {
   MeMealsRoute: MeMealsRoute,
   MeReferRoute: MeReferRoute,
   MeTrialRoute: MeTrialRoute,
+  MeWalletRoute: MeWalletRoute,
+  MePayPaymentIdRoute: MePayPaymentIdRoute,
   MeSupportIdRoute: MeSupportIdRoute,
   MeSupportNewRoute: MeSupportNewRoute,
   MeSupportIndexRoute: MeSupportIndexRoute,

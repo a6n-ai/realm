@@ -1,9 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { RoleValue } from "@foundry/commons";
 import { notFound } from "next/navigation";
+import { after } from "next/server";
 import { z } from "zod";
 import { accountPageData } from "@/lib/account/account.page-data";
 import { referPageData } from "@/lib/account/refer.page-data";
+import { payPageData } from "@/lib/payments/pay.page-data";
+import { walletPageData } from "@/lib/wallet/wallet.page-data";
 import { loadSupportHoursView } from "@/lib/support/support-hours.page-data";
 import { supportListData, supportOrderOptions, supportThreadData } from "@/lib/support/support.page-data";
 import { customerSession } from "./guarded";
@@ -45,4 +48,20 @@ export const loadTicket = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     await customerSession();
     return (await supportThreadData(data)) ?? notFound();
+  });
+
+export const loadWallet = createServerFn({ method: "GET" })
+  .validator((search: unknown) => z.record(z.string(), z.string().optional()).parse(search))
+  .handler(async ({ data }) => {
+    const { user } = await customerSession();
+    const page = await walletPageData(user.id, data);
+    if (page.settle) after(page.settle);
+    return page.data;
+  });
+
+export const loadPay = createServerFn({ method: "GET" })
+  .validator((raw: unknown) => z.object({ id: z.string(), isReturn: z.boolean() }).parse(raw))
+  .handler(async ({ data }) => {
+    const { session } = await customerSession();
+    return (await payPageData(session.user.id, data.id, data.isReturn)) ?? notFound();
   });
