@@ -1,0 +1,94 @@
+import { hourOfDay } from "@/components/kit/date-formats";
+import { BRAND_NAME } from "@/lib/brand";
+import { loadCatalogSnapshot } from "@/lib/catalog/load";
+import { listableMealSizes } from "@/lib/catalog/types";
+import { WEEK_DAYS } from "@/lib/deliveries/schedule/delivery-days";
+import { formatDateOnly } from "@/lib/format/datetime";
+import { businessJsonLd, jsonLdScript } from "@/lib/landing/business-jsonld";
+import { deliveryIsFree, hourLabel, lowestRate, trialOffer } from "@/lib/landing/live-figures";
+import type { PageText } from "@/lib/landing/meta";
+import { isComingSoon, publicPlans } from "@/lib/landing/plan-options";
+import { loadLandingPromos } from "@/lib/landing/promos";
+import { summaryOrNull } from "@/lib/landing/reviews";
+import { buildWeekBoard } from "@/lib/landing/week-board";
+import { foldPicks, popularSince } from "@/lib/menu/customer-week";
+import { menuService } from "@/lib/menu/menu.service";
+import { loadReferralOffer } from "@/lib/referrals/offer";
+import { publicOrigin } from "@/lib/routing/apex";
+import { getAppSettings } from "@/lib/settings";
+import { getTrialSettings } from "@/lib/trial/trial-settings.service";
+import { addDaysIso } from "@foundry/commons/util/dates";
+
+export async function homePageText(): Promise<PageText> {
+  const catalog = await loadCatalogSnapshot();
+  const free = deliveryIsFree(catalog) ? " free" : "";
+  const pause = catalog.cutoffHour != null ? `Pause by ${hourLabel(catalog.cutoffHour)} the night before` : "Pause any day you're away";
+  return {
+    title: `Home-Style Tiffin Service in Toronto & GTA | ${BRAND_NAME}`,
+    description: `Home-style veg and non-veg tiffins, cooked in small batches and delivered${free} across the GTA. Pick your size, days and weeks. ${pause}.`,
+    path: "/",
+  };
+}
+
+/** The business's own schema, with Google's rating when there is one. */
+export async function homeBusinessLd(): Promise<string> {
+  const [catalog, { currency }, s] = await Promise.all([loadCatalogSnapshot(), getAppSettings(), summaryOrNull("tiffingrab")]);
+  const rating = s ? { rating: s.rating, total: s.total, url: s.attributionUrl || undefined } : null;
+  return jsonLdScript(businessJsonLd(catalog, publicOrigin(), { currency, rating }));
+}
+
+function weekRange(weekStart: string) {
+  return `${formatDateOnly(weekStart, { mode: "short" })} to ${formatDateOnly(addDaysIso(weekStart, 6), { mode: "short" })}`;
+}
+
+export async function homePageData(orgId: string | null) {
+  const [pub, catalog, { timezone, currency }, promos, referral, trialSettings] = await Promise.all([menuService.getPublishedWeek("tiffin"), loadCatalogSnapshot(), getAppSettings(), loadLandingPromos("tiffingrab"), loadReferralOffer(), getTrialSettings(orgId)]);
+
+  const plans = publicPlans(catalog.plans);
+  const firstPlan = plans.find((p) => !isComingSoon(p.key));
+  const sizes = listableMealSizes(catalog.mealSizes).filter((m) => m.planKey === firstPlan?.key).slice(0, 4);
+  const sides = [...new Map(Object.values(catalog.addonsByCategory ?? {}).flat().map((a) => [a.name, a])).values()].slice(0, 6);
+  const lengths = [...new Map(catalog.durations.map((d) => [d.weeks, d])).values()]
+    .sort((a, b) => a.weeks - b.weeks)
+    .map((d) => ({
+      weeks: d.weeks,
+      off: Math.max(0, ...(catalog.discounts ?? [])
+        .filter((x) => x.kind === "duration" && (x.targetPublicId === d.publicId || (x.targetPublicId == null && (x.minWeeks ?? 0) <= d.weeks)))
+        .map((x) => x.percent)),
+    }));
+  // Same figure the Plans page shows as "from", and the one the meta tags quote.
+  const fromRate = lowestRate(catalog);
+  const cutoff = catalog.cutoffHour != null ? hourLabel(catalog.cutoffHour) : null;
+  // The demos say "Changes until Mon 11:00 PM": the real cutoff, never a hard-coded hour.
+  const cutoffTime = catalog.cutoffHour != null
+    ? hourOfDay(catalog.cutoffHour).replace(/\./g, "").toUpperCase()
+    : null;
+  const board = pub ? buildWeekBoard(pub, timezone, await menuService.dishPickCounts(popularSince(pub.weekStart), "tiffin").then(foldPicks)) : { days: [], rows: [], weekend: null };
+  const todayDay = board.days.find((d) => d.today) ?? board.days[0] ?? null;
+  // Rows with 2+ dishes are the day's choices; single-dish rows come with every tiffin.
+  const todayRows = todayDay ? board.rows.filter((r) => (todayDay.dishes[r] ?? []).length > 0).map((r) => ({ row: r, dishes: todayDay.dishes[r]! })) : [];
+  const today = todayDay && todayRows.length > 0
+    ? { day: todayDay.label, isToday: todayDay.today, choices: todayRows.filter((x) => x.dishes.length > 1), fixed: todayRows.filter((x) => x.dishes.length === 1).map((x) => x.dishes[0]!) }
+    : null;
+  return {
+    currency,
+    offer: promos.sticker,
+    offers: promos.sections,
+    popup: promos.popup,
+    today,
+    referral: referral?.on ? referral : null,
+    cutoff,
+    cutoffTime,
+    menu: pub && board.days.length > 0 ? { days: board.days, rows: board.rows, weekend: board.weekend, range: weekRange(pub.weekStart) } : null,
+    bento: {
+      plans: plans.map((p) => ({ key: p.key, name: p.name, description: p.description, soon: isComingSoon(p.key) })),
+      sizes: sizes.map((m) => ({ id: m.publicId, name: m.name.replace(/\s+[—–]\s+/g, " · "), note: m.components.length > 0 ? m.components.join(" + ") : `${m.kcalMin} to ${m.kcalMax} kcal` })),
+      sizePlanKey: firstPlan?.key ?? null,
+      fromRate,
+      trial: trialOffer(catalog, trialSettings),
+      sides: sides.map((a) => ({ key: a.key, name: a.name, note: a.portion ?? null })),
+      frequencies: catalog.frequencies.map((f) => ({ id: f.publicId, name: f.name, days: f.weekdays ?? WEEK_DAYS.slice(0, f.daysPerWeek) })),
+      lengths,
+    },
+  };
+}

@@ -17,4 +17,6 @@ export function pageMeta(title: string, description: string, path: string): Meta
 
 export type PageText = { title: string; description: string; path: string };
 
+export const pageMetaOf = ({ title, description, path }: PageText) => pageMeta(title, description, path);
+
 export const legalMeta = (title: string, description: string, path: string): Metadata => pageMeta(`${title} | ${BRAND_NAME}`, description, path);

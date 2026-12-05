@@ -9,7 +9,6 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as FunnelRouteImport } from './routes/_funnel'
 import { Route as SiteRouteImport } from './routes/_site'
@@ -27,7 +26,18 @@ import { Route as FunnelCheckoutRouteImport } from './routes/_funnel/checkout'
 import { Route as FunnelResubscribeRouteImport } from './routes/_funnel/resubscribe'
 import { Route as FunnelSubscribeRouteImport } from './routes/_funnel/subscribe'
 import { Route as FunnelUnsubscribeRouteImport } from './routes/_funnel/unsubscribe'
+import { Route as SiteIndexRouteImport } from './routes/_site/index'
+import { Route as SiteAboutRouteImport } from './routes/_site/about'
+import { Route as SiteContactRouteImport } from './routes/_site/contact'
+import { Route as SiteDeliveryPolicyRouteImport } from './routes/_site/delivery-policy'
 import { Route as SiteFaqRouteImport } from './routes/_site/faq'
+import { Route as SiteLegalRouteImport } from './routes/_site/legal'
+import { Route as SiteLocationsRouteImport } from './routes/_site/locations'
+import { Route as SiteMenuRouteImport } from './routes/_site/menu'
+import { Route as SitePrivacyRouteImport } from './routes/_site/privacy'
+import { Route as SiteRefundPolicyRouteImport } from './routes/_site/refund-policy'
+import { Route as SiteReviewsRouteImport } from './routes/_site/reviews'
+import { Route as SiteTermsRouteImport } from './routes/_site/terms'
 import { Route as ApiAnalyticsRouteImport } from './routes/api/analytics'
 import { Route as ApiCaptchaRouteImport } from './routes/api/captcha'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
@@ -50,6 +60,8 @@ import { Route as MeRenewRouteImport } from './routes/me/renew'
 import { Route as MeTrialRouteImport } from './routes/me/trial'
 import { Route as MeWalletRouteImport } from './routes/me/wallet'
 import { Route as FunnelActivateDeploymentIdRouteImport } from './routes/_funnel/activate/$deploymentId'
+import { Route as SiteReferIndexRouteImport } from './routes/_site/refer/index'
+import { Route as SiteReferCodeRouteImport } from './routes/_site/refer/$code'
 import { Route as AcceptInvitationInvitationIdCompleteRouteImport } from './routes/accept-invitation.$invitationId.complete'
 import { Route as ApiAddressResolveRouteImport } from './routes/api/address/resolve'
 import { Route as ApiAddressSuggestRouteImport } from './routes/api/address/suggest'
@@ -207,11 +219,6 @@ import { Route as DashboardSettingsPublicWebsiteFaqRouteImport } from './routes/
 import { Route as DashboardSettingsScheduledJobsIndexRouteImport } from './routes/dashboard/settings/scheduled-jobs/index'
 import { Route as DashboardSettingsScheduledJobsJobRouteImport } from './routes/dashboard/settings/scheduled-jobs/$job'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AuthRoute = AuthRouteImport.update({
   id: '/_auth',
   getParentRoute: () => rootRouteImport,
@@ -294,9 +301,64 @@ const FunnelUnsubscribeRoute = FunnelUnsubscribeRouteImport.update({
   path: '/unsubscribe',
   getParentRoute: () => FunnelRoute,
 } as any)
+const SiteIndexRoute = SiteIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteAboutRoute = SiteAboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteContactRoute = SiteContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteDeliveryPolicyRoute = SiteDeliveryPolicyRouteImport.update({
+  id: '/delivery-policy',
+  path: '/delivery-policy',
+  getParentRoute: () => SiteRoute,
+} as any)
 const SiteFaqRoute = SiteFaqRouteImport.update({
   id: '/faq',
   path: '/faq',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteLegalRoute = SiteLegalRouteImport.update({
+  id: '/legal',
+  path: '/legal',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteLocationsRoute = SiteLocationsRouteImport.update({
+  id: '/locations',
+  path: '/locations',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteMenuRoute = SiteMenuRouteImport.update({
+  id: '/menu',
+  path: '/menu',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SitePrivacyRoute = SitePrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteRefundPolicyRoute = SiteRefundPolicyRouteImport.update({
+  id: '/refund-policy',
+  path: '/refund-policy',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteReviewsRoute = SiteReviewsRouteImport.update({
+  id: '/reviews',
+  path: '/reviews',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteTermsRoute = SiteTermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => SiteRoute,
 } as any)
 const ApiAnalyticsRoute = ApiAnalyticsRouteImport.update({
@@ -413,6 +475,16 @@ const FunnelActivateDeploymentIdRoute =
     path: '/activate/$deploymentId',
     getParentRoute: () => FunnelRoute,
   } as any)
+const SiteReferIndexRoute = SiteReferIndexRouteImport.update({
+  id: '/refer/',
+  path: '/refer/',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteReferCodeRoute = SiteReferCodeRouteImport.update({
+  id: '/refer/$code',
+  path: '/refer/$code',
+  getParentRoute: () => SiteRoute,
+} as any)
 const AcceptInvitationInvitationIdCompleteRoute =
   AcceptInvitationInvitationIdCompleteRouteImport.update({
     id: '/accept-invitation/$invitationId/complete',
@@ -1295,9 +1367,9 @@ const DashboardSettingsScheduledJobsJobRoute =
   } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteRouteWithChildren
   '/me': typeof MeRouteRouteWithChildren
+  '/': typeof SiteIndexRoute
   '/dashboard/account': typeof DashboardAccountRouteRouteWithChildren
   '/dashboard/analytics': typeof DashboardAnalyticsRouteRouteWithChildren
   '/dashboard/customer-groups': typeof DashboardCustomerGroupsRouteRouteWithChildren
@@ -1319,7 +1391,17 @@ export interface FileRoutesByFullPath {
   '/resubscribe': typeof FunnelResubscribeRoute
   '/subscribe': typeof FunnelSubscribeRoute
   '/unsubscribe': typeof FunnelUnsubscribeRoute
+  '/about': typeof SiteAboutRoute
+  '/contact': typeof SiteContactRoute
+  '/delivery-policy': typeof SiteDeliveryPolicyRoute
   '/faq': typeof SiteFaqRoute
+  '/legal': typeof SiteLegalRoute
+  '/locations': typeof SiteLocationsRoute
+  '/menu': typeof SiteMenuRoute
+  '/privacy': typeof SitePrivacyRoute
+  '/refund-policy': typeof SiteRefundPolicyRoute
+  '/reviews': typeof SiteReviewsRoute
+  '/terms': typeof SiteTermsRoute
   '/api/analytics': typeof ApiAnalyticsRoute
   '/api/captcha': typeof ApiCaptchaRoute
   '/me/account': typeof MeAccountRoute
@@ -1339,6 +1421,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/settings/logs': typeof DashboardSettingsLogsRouteRouteWithChildren
   '/dashboard/settings/payments': typeof DashboardSettingsPaymentsRouteRouteWithChildren
   '/activate/$deploymentId': typeof FunnelActivateDeploymentIdRoute
+  '/refer/$code': typeof SiteReferCodeRoute
   '/accept-invitation/$invitationId/complete': typeof AcceptInvitationInvitationIdCompleteRoute
   '/api/address/resolve': typeof ApiAddressResolveRoute
   '/api/address/suggest': typeof ApiAddressSuggestRoute
@@ -1417,6 +1500,7 @@ export interface FileRoutesByFullPath {
   '/me/pay/$paymentId': typeof MePayPaymentIdRoute
   '/me/support/$id': typeof MeSupportIdRoute
   '/me/support/new': typeof MeSupportNewRoute
+  '/refer/': typeof SiteReferIndexRoute
   '/api/realtime/': typeof ApiRealtimeIndexRoute
   '/dashboard/account/': typeof DashboardAccountIndexRoute
   '/dashboard/analytics/': typeof DashboardAnalyticsIndexRoute
@@ -1491,7 +1575,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/settings/scheduled-jobs/': typeof DashboardSettingsScheduledJobsIndexRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
+  '/': typeof SiteIndexRoute
   '/forgot-password': typeof AuthForgotPasswordRoute
   '/lock': typeof AuthLockRoute
   '/login': typeof AuthLoginRoute
@@ -1504,7 +1588,17 @@ export interface FileRoutesByTo {
   '/resubscribe': typeof FunnelResubscribeRoute
   '/subscribe': typeof FunnelSubscribeRoute
   '/unsubscribe': typeof FunnelUnsubscribeRoute
+  '/about': typeof SiteAboutRoute
+  '/contact': typeof SiteContactRoute
+  '/delivery-policy': typeof SiteDeliveryPolicyRoute
   '/faq': typeof SiteFaqRoute
+  '/legal': typeof SiteLegalRoute
+  '/locations': typeof SiteLocationsRoute
+  '/menu': typeof SiteMenuRoute
+  '/privacy': typeof SitePrivacyRoute
+  '/refund-policy': typeof SiteRefundPolicyRoute
+  '/reviews': typeof SiteReviewsRoute
+  '/terms': typeof SiteTermsRoute
   '/api/analytics': typeof ApiAnalyticsRoute
   '/api/captcha': typeof ApiCaptchaRoute
   '/me/account': typeof MeAccountRoute
@@ -1518,6 +1612,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof DashboardIndexRoute
   '/me': typeof MeIndexRoute
   '/activate/$deploymentId': typeof FunnelActivateDeploymentIdRoute
+  '/refer/$code': typeof SiteReferCodeRoute
   '/accept-invitation/$invitationId/complete': typeof AcceptInvitationInvitationIdCompleteRoute
   '/api/address/resolve': typeof ApiAddressResolveRoute
   '/api/address/suggest': typeof ApiAddressSuggestRoute
@@ -1596,6 +1691,7 @@ export interface FileRoutesByTo {
   '/me/pay/$paymentId': typeof MePayPaymentIdRoute
   '/me/support/$id': typeof MeSupportIdRoute
   '/me/support/new': typeof MeSupportNewRoute
+  '/refer': typeof SiteReferIndexRoute
   '/api/realtime': typeof ApiRealtimeIndexRoute
   '/dashboard/account': typeof DashboardAccountIndexRoute
   '/dashboard/analytics': typeof DashboardAnalyticsIndexRoute
@@ -1671,7 +1767,6 @@ export interface FileRoutesByTo {
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteRouteWithChildren
   '/me': typeof MeRouteRouteWithChildren
   '/_auth': typeof AuthRouteWithChildren
@@ -1698,7 +1793,17 @@ export interface FileRoutesById {
   '/_funnel/resubscribe': typeof FunnelResubscribeRoute
   '/_funnel/subscribe': typeof FunnelSubscribeRoute
   '/_funnel/unsubscribe': typeof FunnelUnsubscribeRoute
+  '/_site/about': typeof SiteAboutRoute
+  '/_site/contact': typeof SiteContactRoute
+  '/_site/delivery-policy': typeof SiteDeliveryPolicyRoute
   '/_site/faq': typeof SiteFaqRoute
+  '/_site/legal': typeof SiteLegalRoute
+  '/_site/locations': typeof SiteLocationsRoute
+  '/_site/menu': typeof SiteMenuRoute
+  '/_site/privacy': typeof SitePrivacyRoute
+  '/_site/refund-policy': typeof SiteRefundPolicyRoute
+  '/_site/reviews': typeof SiteReviewsRoute
+  '/_site/terms': typeof SiteTermsRoute
   '/api/analytics': typeof ApiAnalyticsRoute
   '/api/captcha': typeof ApiCaptchaRoute
   '/me/account': typeof MeAccountRoute
@@ -1709,6 +1814,7 @@ export interface FileRoutesById {
   '/me/renew': typeof MeRenewRoute
   '/me/trial': typeof MeTrialRoute
   '/me/wallet': typeof MeWalletRoute
+  '/_site/': typeof SiteIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/me/': typeof MeIndexRoute
   '/dashboard/customers/$id': typeof DashboardCustomersIdRouteRouteWithChildren
@@ -1718,6 +1824,7 @@ export interface FileRoutesById {
   '/dashboard/settings/logs': typeof DashboardSettingsLogsRouteRouteWithChildren
   '/dashboard/settings/payments': typeof DashboardSettingsPaymentsRouteRouteWithChildren
   '/_funnel/activate/$deploymentId': typeof FunnelActivateDeploymentIdRoute
+  '/_site/refer/$code': typeof SiteReferCodeRoute
   '/accept-invitation/$invitationId/complete': typeof AcceptInvitationInvitationIdCompleteRoute
   '/api/address/resolve': typeof ApiAddressResolveRoute
   '/api/address/suggest': typeof ApiAddressSuggestRoute
@@ -1796,6 +1903,7 @@ export interface FileRoutesById {
   '/me/pay/$paymentId': typeof MePayPaymentIdRoute
   '/me/support/$id': typeof MeSupportIdRoute
   '/me/support/new': typeof MeSupportNewRoute
+  '/_site/refer/': typeof SiteReferIndexRoute
   '/api/realtime/': typeof ApiRealtimeIndexRoute
   '/dashboard/account/': typeof DashboardAccountIndexRoute
   '/dashboard/analytics/': typeof DashboardAnalyticsIndexRoute
@@ -1872,9 +1980,9 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    | '/'
     | '/dashboard'
     | '/me'
+    | '/'
     | '/dashboard/account'
     | '/dashboard/analytics'
     | '/dashboard/customer-groups'
@@ -1896,7 +2004,17 @@ export interface FileRouteTypes {
     | '/resubscribe'
     | '/subscribe'
     | '/unsubscribe'
+    | '/about'
+    | '/contact'
+    | '/delivery-policy'
     | '/faq'
+    | '/legal'
+    | '/locations'
+    | '/menu'
+    | '/privacy'
+    | '/refund-policy'
+    | '/reviews'
+    | '/terms'
     | '/api/analytics'
     | '/api/captcha'
     | '/me/account'
@@ -1916,6 +2034,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings/logs'
     | '/dashboard/settings/payments'
     | '/activate/$deploymentId'
+    | '/refer/$code'
     | '/accept-invitation/$invitationId/complete'
     | '/api/address/resolve'
     | '/api/address/suggest'
@@ -1994,6 +2113,7 @@ export interface FileRouteTypes {
     | '/me/pay/$paymentId'
     | '/me/support/$id'
     | '/me/support/new'
+    | '/refer/'
     | '/api/realtime/'
     | '/dashboard/account/'
     | '/dashboard/analytics/'
@@ -2081,7 +2201,17 @@ export interface FileRouteTypes {
     | '/resubscribe'
     | '/subscribe'
     | '/unsubscribe'
+    | '/about'
+    | '/contact'
+    | '/delivery-policy'
     | '/faq'
+    | '/legal'
+    | '/locations'
+    | '/menu'
+    | '/privacy'
+    | '/refund-policy'
+    | '/reviews'
+    | '/terms'
     | '/api/analytics'
     | '/api/captcha'
     | '/me/account'
@@ -2095,6 +2225,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/me'
     | '/activate/$deploymentId'
+    | '/refer/$code'
     | '/accept-invitation/$invitationId/complete'
     | '/api/address/resolve'
     | '/api/address/suggest'
@@ -2173,6 +2304,7 @@ export interface FileRouteTypes {
     | '/me/pay/$paymentId'
     | '/me/support/$id'
     | '/me/support/new'
+    | '/refer'
     | '/api/realtime'
     | '/dashboard/account'
     | '/dashboard/analytics'
@@ -2247,7 +2379,6 @@ export interface FileRouteTypes {
     | '/dashboard/settings/scheduled-jobs'
   id:
     | '__root__'
-    | '/'
     | '/dashboard'
     | '/me'
     | '/_auth'
@@ -2274,7 +2405,17 @@ export interface FileRouteTypes {
     | '/_funnel/resubscribe'
     | '/_funnel/subscribe'
     | '/_funnel/unsubscribe'
+    | '/_site/about'
+    | '/_site/contact'
+    | '/_site/delivery-policy'
     | '/_site/faq'
+    | '/_site/legal'
+    | '/_site/locations'
+    | '/_site/menu'
+    | '/_site/privacy'
+    | '/_site/refund-policy'
+    | '/_site/reviews'
+    | '/_site/terms'
     | '/api/analytics'
     | '/api/captcha'
     | '/me/account'
@@ -2285,6 +2426,7 @@ export interface FileRouteTypes {
     | '/me/renew'
     | '/me/trial'
     | '/me/wallet'
+    | '/_site/'
     | '/dashboard/'
     | '/me/'
     | '/dashboard/customers/$id'
@@ -2294,6 +2436,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings/logs'
     | '/dashboard/settings/payments'
     | '/_funnel/activate/$deploymentId'
+    | '/_site/refer/$code'
     | '/accept-invitation/$invitationId/complete'
     | '/api/address/resolve'
     | '/api/address/suggest'
@@ -2372,6 +2515,7 @@ export interface FileRouteTypes {
     | '/me/pay/$paymentId'
     | '/me/support/$id'
     | '/me/support/new'
+    | '/_site/refer/'
     | '/api/realtime/'
     | '/dashboard/account/'
     | '/dashboard/analytics/'
@@ -2447,7 +2591,6 @@ export interface FileRouteTypes {
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
   DashboardRouteRoute: typeof DashboardRouteRouteWithChildren
   MeRouteRoute: typeof MeRouteRouteWithChildren
   AuthRoute: typeof AuthRouteWithChildren
@@ -2470,13 +2613,6 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/_auth': {
       id: '/_auth'
       path: ''
@@ -2596,11 +2732,88 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FunnelUnsubscribeRouteImport
       parentRoute: typeof FunnelRoute
     }
+    '/_site/': {
+      id: '/_site/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof SiteIndexRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/about': {
+      id: '/_site/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof SiteAboutRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/contact': {
+      id: '/_site/contact'
+      path: '/contact'
+      fullPath: '/contact'
+      preLoaderRoute: typeof SiteContactRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/delivery-policy': {
+      id: '/_site/delivery-policy'
+      path: '/delivery-policy'
+      fullPath: '/delivery-policy'
+      preLoaderRoute: typeof SiteDeliveryPolicyRouteImport
+      parentRoute: typeof SiteRoute
+    }
     '/_site/faq': {
       id: '/_site/faq'
       path: '/faq'
       fullPath: '/faq'
       preLoaderRoute: typeof SiteFaqRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/legal': {
+      id: '/_site/legal'
+      path: '/legal'
+      fullPath: '/legal'
+      preLoaderRoute: typeof SiteLegalRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/locations': {
+      id: '/_site/locations'
+      path: '/locations'
+      fullPath: '/locations'
+      preLoaderRoute: typeof SiteLocationsRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/menu': {
+      id: '/_site/menu'
+      path: '/menu'
+      fullPath: '/menu'
+      preLoaderRoute: typeof SiteMenuRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/privacy': {
+      id: '/_site/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof SitePrivacyRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/refund-policy': {
+      id: '/_site/refund-policy'
+      path: '/refund-policy'
+      fullPath: '/refund-policy'
+      preLoaderRoute: typeof SiteRefundPolicyRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/reviews': {
+      id: '/_site/reviews'
+      path: '/reviews'
+      fullPath: '/reviews'
+      preLoaderRoute: typeof SiteReviewsRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/terms': {
+      id: '/_site/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof SiteTermsRouteImport
       parentRoute: typeof SiteRoute
     }
     '/api/analytics': {
@@ -2756,6 +2969,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/activate/$deploymentId'
       preLoaderRoute: typeof FunnelActivateDeploymentIdRouteImport
       parentRoute: typeof FunnelRoute
+    }
+    '/_site/refer/': {
+      id: '/_site/refer/'
+      path: '/refer'
+      fullPath: '/refer/'
+      preLoaderRoute: typeof SiteReferIndexRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/refer/$code': {
+      id: '/_site/refer/$code'
+      path: '/refer/$code'
+      fullPath: '/refer/$code'
+      preLoaderRoute: typeof SiteReferCodeRouteImport
+      parentRoute: typeof SiteRoute
     }
     '/accept-invitation/$invitationId/complete': {
       id: '/accept-invitation/$invitationId/complete'
@@ -4457,17 +4684,42 @@ const FunnelRouteWithChildren =
   FunnelRoute._addFileChildren(FunnelRouteChildren)
 
 interface SiteRouteChildren {
+  SiteAboutRoute: typeof SiteAboutRoute
+  SiteContactRoute: typeof SiteContactRoute
+  SiteDeliveryPolicyRoute: typeof SiteDeliveryPolicyRoute
   SiteFaqRoute: typeof SiteFaqRoute
+  SiteLegalRoute: typeof SiteLegalRoute
+  SiteLocationsRoute: typeof SiteLocationsRoute
+  SiteMenuRoute: typeof SiteMenuRoute
+  SitePrivacyRoute: typeof SitePrivacyRoute
+  SiteRefundPolicyRoute: typeof SiteRefundPolicyRoute
+  SiteReviewsRoute: typeof SiteReviewsRoute
+  SiteTermsRoute: typeof SiteTermsRoute
+  SiteIndexRoute: typeof SiteIndexRoute
+  SiteReferCodeRoute: typeof SiteReferCodeRoute
+  SiteReferIndexRoute: typeof SiteReferIndexRoute
 }
 
 const SiteRouteChildren: SiteRouteChildren = {
+  SiteAboutRoute: SiteAboutRoute,
+  SiteContactRoute: SiteContactRoute,
+  SiteDeliveryPolicyRoute: SiteDeliveryPolicyRoute,
   SiteFaqRoute: SiteFaqRoute,
+  SiteLegalRoute: SiteLegalRoute,
+  SiteLocationsRoute: SiteLocationsRoute,
+  SiteMenuRoute: SiteMenuRoute,
+  SitePrivacyRoute: SitePrivacyRoute,
+  SiteRefundPolicyRoute: SiteRefundPolicyRoute,
+  SiteReviewsRoute: SiteReviewsRoute,
+  SiteTermsRoute: SiteTermsRoute,
+  SiteIndexRoute: SiteIndexRoute,
+  SiteReferCodeRoute: SiteReferCodeRoute,
+  SiteReferIndexRoute: SiteReferIndexRoute,
 }
 
 const SiteRouteWithChildren = SiteRoute._addFileChildren(SiteRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
   DashboardRouteRoute: DashboardRouteRouteWithChildren,
   MeRouteRoute: MeRouteRouteWithChildren,
   AuthRoute: AuthRouteWithChildren,

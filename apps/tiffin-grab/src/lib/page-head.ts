@@ -3,7 +3,8 @@ import { IMAGE, type PageText } from "@/lib/landing/meta";
 
 /** The head tags Next writes for pageMeta(), with every URL on the public origin. */
 export function pageHead({ title, description, path }: PageText, origin: string, share: { title: string; description: string; image: typeof IMAGE } = { title, description, image: IMAGE }) {
-  const url = `${origin}${path}`;
+  // Next writes the front page's address without the slash.
+  const url = path === "/" ? origin : `${origin}${path}`;
   const image = `${origin}${share.image.url}`;
   const named = (name: string, content: string) => ({ name, content });
   const property = (key: string, content: string) => ({ property: key, content });
@@ -28,4 +29,9 @@ export function pageHead({ title, description, path }: PageText, origin: string,
     ],
     links: [{ rel: "canonical", href: url }],
   };
+}
+
+/** A page's own stylesheets, after its head's other links, as Next orders them after the layout's. */
+export function withSheets<H extends { links: { rel: string; href: string }[] }>(head: H, ...sheets: string[]) {
+  return { ...head, links: [...head.links, ...sheets.map((href) => ({ rel: "stylesheet", href }))] };
 }

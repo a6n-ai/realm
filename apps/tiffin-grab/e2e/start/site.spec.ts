@@ -1,10 +1,13 @@
 import path from "node:path";
 import { expect, test } from "@playwright/test";
+import postgres from "postgres";
+import { assertDisposableDb } from "../../db/disposable-db";
 import { extractSeo } from "../../scripts/seo-diff";
 import { expectServedByStart } from "../helpers/served-by";
 
 // What only the TanStack Worker does: the public URL is the route, and the Host picks the site.
 const START = "http://localhost:8788";
+const NEXT = "http://localhost:8787";
 // Built stylesheet names without their hash; a hash can hold a dash, so match the front.
 const sheets = (page: import("@playwright/test").Page) =>
   page.locator("link[rel=stylesheet]").evaluateAll((l) => l.flatMap((x) => /\/(fonts|public|app|health)-/.exec(x.getAttribute("href")!)?.[1] ?? []));
@@ -12,12 +15,18 @@ const sheets = (page: import("@playwright/test").Page) =>
 test.describe("public sites on the TanStack Worker", () => {
   test("a search engine reads the same page as from the Next build", async ({ playwright }) => {
     const ctx = await playwright.request.newContext({ storageState: { cookies: [], origins: [] } });
-    const read = async (base: string) => {
-      const res = await ctx.get(`${base}/faq`);
-      const { headers: _headers, ...seo } = extractSeo(await res.text(), new Headers(res.headers()), res.status());
-      return seo;
+    const sql = postgres(assertDisposableDb(process.env.DATABASE_URL), { max: 1 });
+    const [row] = await sql`select referral_code as code from users where email = 'customer@tiffingrab.ca'`.finally(() => sql.end());
+    const read = async (base: string, path: string) => {
+      const res = await ctx.get(`${base}${path}`);
+      // Each preview has its own public address (see playwright.config); the pages differ in nothing else.
+      const html = (await res.text()).replaceAll(START, NEXT);
+      const { headers: _headers, ...seo } = extractSeo(html, new Headers(res.headers()), res.status());
+      // A missing page's head is each framework's own.
+      return seo.status === 404 ? { status: 404 } : seo;
     };
-    expect(await read(START)).toEqual(await read("http://localhost:8787"));
+    const paths = ["/", "/about", "/contact", "/delivery-policy", "/faq", "/legal", "/locations", "/menu", "/privacy", "/refer", `/refer/${row!.code}`, "/refer/ZZZZZZ", "/refund-policy", "/reviews", "/terms"];
+    for (const path of paths) expect.soft(await read(START, path), path).toEqual(await read(NEXT, path));
     await ctx.dispose();
   });
 
