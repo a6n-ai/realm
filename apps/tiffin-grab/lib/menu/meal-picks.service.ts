@@ -26,22 +26,42 @@ export type MealPickInput = { dishPublicId: string; quantity: number };
 
 const log = createLogger("meal-picks");
 
-/** The dishes of `deliveryDate`'s week this order may eat, in menu order. Null when that week is not released. */
-async function weekDishes(order: Order, deliveryDate: string, tx: Reader): Promise<bigint[] | null> {
-  const [plan] = await tx.select({ foodCategory: plans.foodCategory }).from(plans).where(eq(plans.id, order.planId)).limit(1);
-  if (!plan) return null;
-  const weekStart = weekStartFor(deliveryDate, await templateFor(plan.foodCategory));
+const once = <K, V>(cache: Map<K, Promise<V>>, key: K, load: () => Promise<V>): Promise<V> => {
+  const hit = cache.get(key) ?? load();
+  cache.set(key, hit);
+  return hit;
+};
+
+async function listWeek(foodCategory: string, weekStart: string, mealSizeId: bigint, tx: Reader): Promise<bigint[] | null> {
   const [week] = await tx.select({ id: menuWeeks.id }).from(menuWeeks)
-    .where(and(eq(menuWeeks.weekStart, weekStart), eq(menuWeeks.foodCategory, plan.foodCategory), eq(menuWeeks.status, "released")))
+    .where(and(eq(menuWeeks.weekStart, weekStart), eq(menuWeeks.foodCategory, foodCategory), eq(menuWeeks.status, "released")))
     .limit(1);
   if (!week) return null;
   const items = await tx.select({ dishId: menuItems.dishId }).from(menuItems)
     .innerJoin(dishCategories, eq(dishCategories.id, menuItems.categoryId))
     .where(eq(menuItems.menuWeekId, week.id))
     .orderBy(asc(dishCategories.sortOrder), asc(menuItems.position), asc(menuItems.dishId));
-  const allowed = await allowedDishIdsForMealSize(order.mealSizeId);
+  const allowed = await allowedDishIdsForMealSize(mealSizeId);
   return [...new Set(items.map((i) => i.dishId))].filter((id) => allowed.has(id));
 }
+
+/**
+ * The dishes of a delivery date's week an order may eat, in menu order; null when that week is not released.
+ * One lister asks each question once, so deliveries sharing a week and meal size share the lookup.
+ */
+function dishLister(tx: Reader) {
+  const categories = new Map<bigint, Promise<string | undefined>>();
+  const lists = new Map<string, Promise<bigint[] | null>>();
+  return async (order: Order, deliveryDate: string): Promise<bigint[] | null> => {
+    const foodCategory = await once(categories, order.planId, async () =>
+      (await tx.select({ foodCategory: plans.foodCategory }).from(plans).where(eq(plans.id, order.planId)).limit(1))[0]?.foodCategory);
+    if (!foodCategory) return null;
+    const weekStart = weekStartFor(deliveryDate, await templateFor(foodCategory));
+    return once(lists, `${foodCategory}:${weekStart}:${order.mealSizeId}`, () => listWeek(foodCategory, weekStart, order.mealSizeId, tx));
+  };
+}
+
+const weekDishes = (order: Order, deliveryDate: string, tx: Reader) => dishLister(tx)(order, deliveryDate);
 
 export async function eligibleDishes(order: Order, deliveryDate: string, tx: Reader = db): Promise<bigint[]> {
   return (await weekDishes(order, deliveryDate, tx)) ?? [];
@@ -106,12 +126,9 @@ export async function readMealCounts(deliveryIds: bigint[]): Promise<Map<bigint,
   const all = await db.select().from(deliveryDishPicks).where(inArray(deliveryDishPicks.deliveryId, deliveryIds));
   const { timezone } = await getAppSettings();
   const today = appTodayIso(timezone);
-  const lists = new Map<string, Promise<bigint[]>>();
+  const lister = dishLister(db);
   for (const { delivery, order } of found) {
-    const key = `${order.id}:${delivery.deliveryDate}`;
-    const list = lists.get(key) ?? eligibleDishes(order, delivery.deliveryDate);
-    lists.set(key, list);
-    const listed = await list;
+    const listed = (await lister(order, delivery.deliveryDate)) ?? [];
     const past = isCutoffPassed(delivery.cutoffAt, Date.now());
     let rows = all.filter((r) => r.deliveryId === delivery.id);
     const complete = () => sum(rows.map(saved)) === delivery.tiffinUnits && rows.every((r) => !saved(r) || listed.includes(r.dishId));
@@ -211,16 +228,24 @@ export async function applyDraftPicks(tx: Tx, order: Order): Promise<void> {
   const rows = await tx.select().from(deliveries).where(eq(deliveries.orderId, order.id)).orderBy(asc(deliveries.deliveryDate));
   const known = await tx.select({ id: dishes.id, publicId: dishes.publicId }).from(dishes).where(inArray(dishes.publicId, draft.map((p) => p.dishId)));
   const idOf = new Map(known.map((d) => [d.publicId, d.id]));
+  const lister = dishLister(tx);
   for (const [index, delivery] of rows.entries()) {
-    const listed = await eligibleDishes(order, delivery.deliveryDate, tx);
+    const mine = draft.filter((x) => x.delivery === index);
+    if (!mine.length) continue;
+    const listed = (await lister(order, delivery.deliveryDate)) ?? [];
+    // One row per dish: a dish listed twice is added up, since a duplicate row would roll back the activation.
+    const wanted = new Map<bigint, number>();
     let room = delivery.tiffinUnits;
-    for (const p of draft.filter((x) => x.delivery === index)) {
+    for (const p of mine) {
       const dishId = idOf.get(p.dishId);
       if (dishId === undefined || !listed.includes(dishId)) continue;
-      const quantity = Math.min(room, Math.max(0, Math.trunc(p.quantity)));
+      const quantity = Math.min(room, Math.max(0, Math.trunc(p.quantity) || 0));
       if (!quantity) continue;
       room -= quantity;
-      await tx.insert(deliveryDishPicks).values({ deliveryId: delivery.id, dishId, quantity, organizationId: delivery.organizationId });
+      wanted.set(dishId, (wanted.get(dishId) ?? 0) + quantity);
+    }
+    if (wanted.size) {
+      await tx.insert(deliveryDishPicks).values([...wanted].map(([dishId, quantity]) => ({ deliveryId: delivery.id, dishId, quantity, organizationId: delivery.organizationId })));
     }
   }
   await tx.update(orders).set({ draftDishPicks: null }).where(eq(orders.id, order.id));

@@ -3,6 +3,11 @@ import { and, asc, eq } from "drizzle-orm";
 import { ValidationError } from "@foundry/commons";
 
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
+const eligibility = vi.hoisted(() => ({ lookups: 0 }));
+vi.mock("@/lib/menu/dish-eligibility", async (orig) => {
+  const actual = await orig<typeof import("@/lib/menu/dish-eligibility")>();
+  return { ...actual, allowedDishIdsForMealSize: (id: bigint) => { eligibility.lookups++; return actual.allowedDishIdsForMealSize(id); } };
+});
 
 const { db } = await import("@/db/client");
 const { deliveries, deliveryDishPicks, dishes, menuItems, orders } = await import("@/db/schema");
@@ -151,6 +156,28 @@ describe("meal picks", () => {
     const [delivery] = await listDeliveries(order.id);
     expect((await rows(delivery!.id)).map((r) => [r.dishId, r.quantity])).toEqual([[health.dishIds[1], 2]]);
     expect(order.draftDishPicks).toBeNull();
+  });
+
+  it("adds up a dish listed twice in the checkout choices, never past the delivery's meals", async () => {
+    const health = await seedHealth();
+    await releaseHealthWeek(startSunday(), health.dishIds);
+    const pids = new Map((await db.select({ id: dishes.id, publicId: dishes.publicId }).from(dishes)).map((x) => [x.id, x.publicId]));
+    const dishId = pids.get(health.dishIds[1]!)!;
+    const order = await makeQuantityOrder({ split: [7], weekdays: ["sun"], draftDishPicks: [{ delivery: 0, dishId, quantity: 5 }, { delivery: 0, dishId, quantity: 5 }] });
+    const [delivery] = await listDeliveries(order.id);
+    expect((await rows(delivery!.id)).map((r) => [r.dishId, r.quantity])).toEqual([[health.dishIds[1], 7]]);
+  });
+
+  it("looks the week's dishes up once for deliveries that share a menu week and meal size", async () => {
+    const health = await seedHealth();
+    await releaseHealthWeek(startSunday(), health.dishIds);
+    const orderA = await makeQuantityOrder({ split: [7], weekdays: ["sun"] });
+    const orderB = await makeQuantityOrder({ split: [7], weekdays: ["sun"] });
+    const ids = [...(await listDeliveries(orderA.id)), ...(await listDeliveries(orderB.id))].map((d) => d.id);
+    eligibility.lookups = 0;
+    const read = await readMealCounts(ids);
+    expect([...read.values()].map((r) => r.state)).toEqual(["calculated", "calculated"]);
+    expect(eligibility.lookups).toBe(1);
   });
 
   it("carries listed choices onto the target and clears the source", async () => {
