@@ -24,6 +24,7 @@ import type { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import type { PosterItem } from "@/lib/menu/poster";
 import { SessionBaseService, SessionUpdatableService } from "../services/session-service";
 import { revalidatePublicSite } from "@/lib/landing/revalidate-site";
+import { TEMPLATES } from "@/lib/catalog/templates";
 
 const menuWeeksEntity = new SessionUpdatableService(new UpdatableRepository(db, menuWeeks, menuWeeks.publicId, menuWeeks.id));
 const menuItemsEntity = new SessionBaseService(new BaseRepository(db, menuItems, menuItems.publicId, menuItems.id));
@@ -140,7 +141,7 @@ export const menuService = {
       .where(and(eq(menuWeeks.weekStart, input.weekStart), eq(menuWeeks.foodCategory, input.foodCategory))).limit(1);
     const { template } = await assertFoodCategory(input.foodCategory);
     if (weekStartFor(input.weekStart, template) !== input.weekStart) {
-      throw new ValidationError(template === "healthy" ? "Health weeks start on a Sunday" : "Indian-style weeks start on a Monday");
+      throw new ValidationError(TEMPLATES[template].weekStartDay === "sun" ? "Health weeks start on a Sunday" : "Indian-style weeks start on a Monday");
     }
     const { timezone, cutoffHour } = await getAppSettings();
     const cutoffMs = cutoffMsFor(input.weekStart, cutoffHour, timezone);

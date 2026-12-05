@@ -1,4 +1,5 @@
 import { healthOrigin, planTypeForHost, publicOrigin } from "@/lib/routing/apex";
+import { TEMPLATES } from "@/lib/catalog/templates";
 
 // A route, not public/robots.txt: Assets would serve a static file before the Worker on every host,
 // and each host names its own sitemap.
@@ -50,7 +51,7 @@ Disallow: /lock
 `;
 
 export function GET(request: Request) {
-  const health = planTypeForHost(request.headers.get("host")) === "healthy";
+  const health = TEMPLATES[planTypeForHost(request.headers.get("host"))].hostPrefix !== null;
   const sitemap = `${health ? healthOrigin() : publicOrigin()}/sitemap.xml`;
   return new Response(`${RULES}Sitemap: ${sitemap}\n`, {
     headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600", vary: "host" },

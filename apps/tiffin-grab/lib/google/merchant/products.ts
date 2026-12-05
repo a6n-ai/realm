@@ -9,6 +9,7 @@ import { sizePath } from "@/lib/routing/apex";
 import { deliveryWaiverLines } from "@/lib/pricing/waivers";
 import { trialSendDays } from "@/lib/trial/schedule";
 import type { ListingDetails } from "./details";
+import { TEMPLATES } from "@/lib/catalog/templates";
 
 /** Google product category "Prepared foods". */
 export const DEFAULT_CATEGORY = "5814";
@@ -39,7 +40,7 @@ export function listedSizes(catalog: CatalogSnapshot, trial: Trial) {
   const trialsOn = trial.maxDays != null && trial.maxDays >= 1 && trial.weekdays.length > 0;
   const plans = new Map(
     publicPlans(catalog.plans)
-      .filter((p) => p.planType === "tiffin" && !isComingSoon(p.key))
+      .filter((p) => TEMPLATES[p.planType].listedOnMainSite && !isComingSoon(p.key))
       .map((p) => [p.key, p.name]),
   );
   return listableMealSizes(catalog.mealSizes)

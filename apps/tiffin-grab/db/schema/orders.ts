@@ -1,13 +1,16 @@
 import { baseColumns, updatableColumns } from "@foundry/database";
 import { sql } from "drizzle-orm";
-import { bigint, boolean, date, doublePrecision, index, integer, jsonb, numeric, pgEnum, pgTable, text, uniqueIndex } from "drizzle-orm/pg-core";
+import { bigint, boolean, check, date, doublePrecision, index, integer, jsonb, numeric, pgEnum, pgTable, text, uniqueIndex } from "drizzle-orm/pg-core";
 import { deliveryFrequencies, mealSizes, plans } from "./catalog";
 import { deliveryZones } from "./delivery";
 import { deliveryStrategies, deliveryStrategyGroups, addressTags } from "./delivery";
 import { customerAddresses } from "./addresses";
 import { users } from "./auth";
 import { organization } from "./organizations";
+import { ORDERINGS } from "./enums";
 
+// How an order is counted: eating days (tiffins) or a quantity of meals per delivery.
+export const orderOrdering = pgEnum("order_ordering", ORDERINGS);
 export const orderStatus = pgEnum("order_status", ["pending", "active", "waitlisted", "cancelled", "paused", "completed"]);
 // Additive: 'simulated_paid' stays the default; 'pending' / 'refunded' from earlier manual capture.
 // The real-payment lifecycle adds: awaiting_payment → pending_verification → paid, plus 'rejected'.
@@ -67,6 +70,11 @@ export const orders = pgTable("orders", {
   pricingSnapshot: jsonb("pricing_snapshot").notNull(),
   total: numeric("total", { precision: 10, scale: 2 }).notNull(),
   status: orderStatus("status").notNull().default("pending"),
+  ordering: orderOrdering("ordering").notNull().default("days"),
+  // Quantity orders: meals per delivery, one entry per delivery weekday, Monday first (a trial holds one).
+  unitsPerDelivery: integer("units_per_delivery").array(),
+  // Dish choices made at checkout, kept only until deliveries exist. `delivery` is the 0-based index into the planned delivery dates.
+  draftDishPicks: jsonb("draft_dish_picks").$type<{ delivery: number; dishId: string; quantity: number }[]>(),
   deploymentId: text("deployment_id").notNull().unique(),
   zoneId: bigint("zone_id", { mode: "bigint" }).references(() => deliveryZones.id),
   // The plan's main saved address. The snapshot columns below stay the source of truth for
@@ -125,6 +133,7 @@ export const orders = pgTable("orders", {
   // False for renewals — Purchase CAPI fires only for first-time plan purchases.
   metaPurchaseEligible: boolean("meta_purchase_eligible").notNull().default(true),
 }, (t) => [
+  check("orders_quantity_has_split", sql`${t.ordering} <> 'quantity' OR coalesce(cardinality(${t.unitsPerDelivery}), 0) > 0`),
   // The Orders "Look out for" tab: only flagged rows, newest flag first.
   index("orders_look_out_idx").on(t.lookOutAt).where(sql`${t.lookOutAt} is not null`),
   // Customer 360 + lists filter user_id and sort created_at desc.

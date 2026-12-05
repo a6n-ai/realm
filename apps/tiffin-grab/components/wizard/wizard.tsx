@@ -2,7 +2,9 @@
 "use client";
 import { useAppCurrency, useFormatMoney } from "@/components/app-currency";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import Link from "next/link";
+import { ModeNotOpen } from "./mode-not-open";
 import type { PlanType } from "@/db/schema/enums";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, useReducedMotion } from "motion/react";
@@ -43,7 +45,27 @@ import { DeliveryCheck } from "./delivery-check";
 // diet + meal size share page 0 (steps 0 and 1); schedule (2) and start date + length (3) keep their own.
 const pageOf = (n: number) => (n <= 1 ? 0 : n >= 3 ? 3 : 2);
 
-export function Wizard({
+// The phase 2 templates file replaces these labels (they match the header switch).
+const MODES: Record<PlanType, { name: string; other: PlanType }> = {
+  tiffin: { name: "Indian", other: "healthy" },
+  healthy: { name: "Health", other: "tiffin" },
+};
+
+/** A mode with no plan says so. Checked here, before PlanWizard's hooks run, and never by showing every plan. */
+export function Wizard(props: ComponentProps<typeof PlanWizard>) {
+  const mode = props.initialPlanType;
+  if (mode && !props.catalog.plans.some((p) => p.planType === mode)) {
+    const { name, other } = MODES[mode];
+    return (
+      <ModeNotOpen title={`No ${name} plans are open right now`}>
+        <Link href={`/subscribe?mode=${other}`} className={buttonClass({ variant: "outline" })}>See {MODES[other].name} plans</Link>
+      </ModeNotOpen>
+    );
+  }
+  return <PlanWizard {...props} />;
+}
+
+function PlanWizard({
   catalog: fullCatalog,
   initialPlanType,
   closeHref,
@@ -99,10 +121,10 @@ export function Wizard({
   /** Open trial offer. Trial sizes then sit on Bundle and skip Schedule. */
   trial?: { maxDays: number; weekdays: string[] } | null;
 }) {
-  const catalog = useMemo(() => {
-    const plans = initialPlanType ? fullCatalog.plans.filter((p) => p.planType === initialPlanType) : fullCatalog.plans;
-    return plans.length > 0 && plans.length < fullCatalog.plans.length ? { ...fullCatalog, plans } : fullCatalog;
-  }, [fullCatalog, initialPlanType]);
+  const catalog = useMemo(
+    () => (initialPlanType ? { ...fullCatalog, plans: fullCatalog.plans.filter((p) => p.planType === initialPlanType) } : fullCatalog),
+    [fullCatalog, initialPlanType],
+  );
   const currency = useAppCurrency();
   const money = useFormatMoney();
   const router = useRouter();
