@@ -91,8 +91,14 @@ import { Route as ApiCronPublicSiteRouteImport } from './routes/api/cron/public-
 import { Route as ApiCronPullCompletionsRouteImport } from './routes/api/cron/pull-completions'
 import { Route as ApiCronRenewalRemindersRouteImport } from './routes/api/cron/renewal-reminders'
 import { Route as ApiCronReviewNudgeRouteImport } from './routes/api/cron/review-nudge'
+import { Route as ApiCustomersExportRouteImport } from './routes/api/customers/export'
 import { Route as ApiFilesSplatRouteImport } from './routes/api/files/$'
 import { Route as ApiFilesUploadRouteImport } from './routes/api/files/upload'
+import { Route as ApiGoogleMerchantImagesRouteImport } from './routes/api/google-merchant/images'
+import { Route as ApiGoogleMerchantSyncRouteImport } from './routes/api/google-merchant/sync'
+import { Route as ApiInquiriesExportRouteImport } from './routes/api/inquiries/export'
+import { Route as ApiInquiriesImportRouteImport } from './routes/api/inquiries/import'
+import { Route as ApiMapStyleRouteImport } from './routes/api/map/style'
 import { Route as ApiMetaEventsRouteImport } from './routes/api/meta/events'
 import { Route as ApiNotificationsIndexRouteImport } from './routes/api/notifications/index'
 import { Route as ApiPublicMcpRouteImport } from './routes/api/public/mcp'
@@ -101,6 +107,7 @@ import { Route as ApiRealtimeTokenRouteImport } from './routes/api/realtime/toke
 import { Route as ApiRealtimeTypingRouteImport } from './routes/api/realtime/typing'
 import { Route as ApiReceiptsOrderIdRouteImport } from './routes/api/receipts/$orderId'
 import { Route as ApiRelayAudienceRouteImport } from './routes/api/relay/audience'
+import { Route as ApiRenewalsExportRouteImport } from './routes/api/renewals/export'
 import { Route as ApiReviewNudgeUnsubscribeRouteImport } from './routes/api/review-nudge/unsubscribe'
 import { Route as ApiWebhooksSesRouteImport } from './routes/api/webhooks/ses'
 import { Route as DashboardAccountIndexRouteImport } from './routes/dashboard/account/index'
@@ -202,6 +209,7 @@ import { Route as MenuWeeklyPdfRouteImport } from './routes/menu.weekly.pdf'
 import { Route as DotwellKnownAgentSkillsTiffinGrabSKILLDotmdRouteImport } from './routes/[.]well-known/agent-skills/tiffin-grab/SKILL[.]md'
 import { Route as AuthAcceptInvitationInvitationIdIndexRouteImport } from './routes/_auth/accept-invitation/$invitationId/index'
 import { Route as ApiIntegrationsCloverCallbackRouteImport } from './routes/api/integrations/clover/callback'
+import { Route as ApiMapSpritesFileRouteImport } from './routes/api/map/sprites/$file'
 import { Route as ApiNotificationsCampaignsIndexRouteImport } from './routes/api/notifications/campaigns/index'
 import { Route as ApiNotificationsCampaignsAttachmentsRouteImport } from './routes/api/notifications/campaigns/attachments'
 import { Route as ApiNotificationsCampaignsAudienceCountRouteImport } from './routes/api/notifications/campaigns/audience-count'
@@ -220,6 +228,7 @@ import { Route as ApiPublicV1OpenapiDotjsonRouteImport } from './routes/api/publ
 import { Route as ApiPublicV1PlansRouteImport } from './routes/api/public/v1/plans'
 import { Route as ApiPublicV1PromotionsRouteImport } from './routes/api/public/v1/promotions'
 import { Route as ApiPublicV1ReferralRouteImport } from './routes/api/public/v1/referral'
+import { Route as ApiWalletGiveExportRouteImport } from './routes/api/wallet/give/export'
 import { Route as ApiWebhooksMetaLeadgenRouteImport } from './routes/api/webhooks/meta/leadgen'
 import { Route as DashboardCustomersIdIndexRouteImport } from './routes/dashboard/customers/$id/index'
 import { Route as DashboardCustomersIdActivityRouteImport } from './routes/dashboard/customers/$id/activity'
@@ -270,6 +279,8 @@ import { Route as DashboardSettingsPublicWebsiteIndexRouteImport } from './route
 import { Route as DashboardSettingsPublicWebsiteFaqRouteImport } from './routes/dashboard/settings/public-website/faq'
 import { Route as DashboardSettingsScheduledJobsIndexRouteImport } from './routes/dashboard/settings/scheduled-jobs/index'
 import { Route as DashboardSettingsScheduledJobsJobRouteImport } from './routes/dashboard/settings/scheduled-jobs/$job'
+import { Route as ApiCustomersIdPaymentsExportRouteImport } from './routes/api/customers/$id/payments/export'
+import { Route as ApiMapGlyphsFontstackRangeRouteImport } from './routes/api/map/glyphs/$fontstack/$range'
 import { Route as ApiNotificationsCampaignsIdIndexRouteImport } from './routes/api/notifications/campaigns/$id/index'
 import { Route as ApiNotificationsCampaignsIdAudienceRouteImport } from './routes/api/notifications/campaigns/$id/audience'
 import { Route as ApiNotificationsCampaignsIdCompleteRouteImport } from './routes/api/notifications/campaigns/$id/complete'
@@ -287,6 +298,7 @@ import { Route as ApiNotificationsContactListsIdMembersRouteImport } from './rou
 import { Route as ApiNotificationsContactListsIdResyncRouteImport } from './routes/api/notifications/contact-lists/$id/resync'
 import { Route as ApiPublicV1DeliveryIndexRouteImport } from './routes/api/public/v1/delivery/index'
 import { Route as ApiPublicV1DeliveryCheckRouteImport } from './routes/api/public/v1/delivery/check'
+import { Route as ApiMapTilesZXYRouteImport } from './routes/api/map/tiles/$z/$x/$y'
 
 const AuthRoute = AuthRouteImport.update({
   id: '/_auth',
@@ -704,6 +716,11 @@ const ApiCronReviewNudgeRoute = ApiCronReviewNudgeRouteImport.update({
   path: '/api/cron/review-nudge',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCustomersExportRoute = ApiCustomersExportRouteImport.update({
+  id: '/api/customers/export',
+  path: '/api/customers/export',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiFilesSplatRoute = ApiFilesSplatRouteImport.update({
   id: '/api/files/$',
   path: '/api/files/$',
@@ -712,6 +729,31 @@ const ApiFilesSplatRoute = ApiFilesSplatRouteImport.update({
 const ApiFilesUploadRoute = ApiFilesUploadRouteImport.update({
   id: '/api/files/upload',
   path: '/api/files/upload',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiGoogleMerchantImagesRoute = ApiGoogleMerchantImagesRouteImport.update({
+  id: '/api/google-merchant/images',
+  path: '/api/google-merchant/images',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiGoogleMerchantSyncRoute = ApiGoogleMerchantSyncRouteImport.update({
+  id: '/api/google-merchant/sync',
+  path: '/api/google-merchant/sync',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiInquiriesExportRoute = ApiInquiriesExportRouteImport.update({
+  id: '/api/inquiries/export',
+  path: '/api/inquiries/export',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiInquiriesImportRoute = ApiInquiriesImportRouteImport.update({
+  id: '/api/inquiries/import',
+  path: '/api/inquiries/import',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMapStyleRoute = ApiMapStyleRouteImport.update({
+  id: '/api/map/style',
+  path: '/api/map/style',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiMetaEventsRoute = ApiMetaEventsRouteImport.update({
@@ -752,6 +794,11 @@ const ApiReceiptsOrderIdRoute = ApiReceiptsOrderIdRouteImport.update({
 const ApiRelayAudienceRoute = ApiRelayAudienceRouteImport.update({
   id: '/api/relay/audience',
   path: '/api/relay/audience',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRenewalsExportRoute = ApiRenewalsExportRouteImport.update({
+  id: '/api/renewals/export',
+  path: '/api/renewals/export',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiReviewNudgeUnsubscribeRoute =
@@ -1312,6 +1359,11 @@ const ApiIntegrationsCloverCallbackRoute =
     path: '/api/integrations/clover/callback',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiMapSpritesFileRoute = ApiMapSpritesFileRouteImport.update({
+  id: '/api/map/sprites/$file',
+  path: '/api/map/sprites/$file',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiNotificationsCampaignsIndexRoute =
   ApiNotificationsCampaignsIndexRouteImport.update({
     id: '/api/notifications/campaigns/',
@@ -1410,6 +1462,11 @@ const ApiPublicV1PromotionsRoute = ApiPublicV1PromotionsRouteImport.update({
 const ApiPublicV1ReferralRoute = ApiPublicV1ReferralRouteImport.update({
   id: '/api/public/v1/referral',
   path: '/api/public/v1/referral',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWalletGiveExportRoute = ApiWalletGiveExportRouteImport.update({
+  id: '/api/wallet/give/export',
+  path: '/api/wallet/give/export',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiWebhooksMetaLeadgenRoute = ApiWebhooksMetaLeadgenRouteImport.update({
@@ -1711,6 +1768,18 @@ const DashboardSettingsScheduledJobsJobRoute =
     path: '/scheduled-jobs/$job',
     getParentRoute: () => DashboardSettingsRouteRoute,
   } as any)
+const ApiCustomersIdPaymentsExportRoute =
+  ApiCustomersIdPaymentsExportRouteImport.update({
+    id: '/api/customers/$id/payments/export',
+    path: '/api/customers/$id/payments/export',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiMapGlyphsFontstackRangeRoute =
+  ApiMapGlyphsFontstackRangeRouteImport.update({
+    id: '/api/map/glyphs/$fontstack/$range',
+    path: '/api/map/glyphs/$fontstack/$range',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiNotificationsCampaignsIdIndexRoute =
   ApiNotificationsCampaignsIdIndexRouteImport.update({
     id: '/api/notifications/campaigns/$id/',
@@ -1813,6 +1882,11 @@ const ApiPublicV1DeliveryCheckRoute =
     path: '/api/public/v1/delivery/check',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiMapTilesZXYRoute = ApiMapTilesZXYRouteImport.update({
+  id: '/api/map/tiles/$z/$x/$y',
+  path: '/api/map/tiles/$z/$x/$y',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRouteRouteWithChildren
@@ -1898,14 +1972,21 @@ export interface FileRoutesByFullPath {
   '/api/cron/pull-completions': typeof ApiCronPullCompletionsRoute
   '/api/cron/renewal-reminders': typeof ApiCronRenewalRemindersRoute
   '/api/cron/review-nudge': typeof ApiCronReviewNudgeRoute
+  '/api/customers/export': typeof ApiCustomersExportRoute
   '/api/files/$': typeof ApiFilesSplatRoute
   '/api/files/upload': typeof ApiFilesUploadRoute
+  '/api/google-merchant/images': typeof ApiGoogleMerchantImagesRoute
+  '/api/google-merchant/sync': typeof ApiGoogleMerchantSyncRoute
+  '/api/inquiries/export': typeof ApiInquiriesExportRoute
+  '/api/inquiries/import': typeof ApiInquiriesImportRoute
+  '/api/map/style': typeof ApiMapStyleRoute
   '/api/meta/events': typeof ApiMetaEventsRoute
   '/api/public/mcp': typeof ApiPublicMcpRoute
   '/api/realtime/token': typeof ApiRealtimeTokenRoute
   '/api/realtime/typing': typeof ApiRealtimeTypingRoute
   '/api/receipts/$orderId': typeof ApiReceiptsOrderIdRoute
   '/api/relay/audience': typeof ApiRelayAudienceRoute
+  '/api/renewals/export': typeof ApiRenewalsExportRoute
   '/api/review-nudge/unsubscribe': typeof ApiReviewNudgeUnsubscribeRoute
   '/api/webhooks/ses': typeof ApiWebhooksSesRoute
   '/dashboard/account/contact': typeof DashboardAccountContactRoute
@@ -2004,6 +2085,7 @@ export interface FileRoutesByFullPath {
   '/me/support/': typeof MeSupportIndexRoute
   '/.well-known/agent-skills/tiffin-grab/SKILL.md': typeof DotwellKnownAgentSkillsTiffinGrabSKILLDotmdRoute
   '/api/integrations/clover/callback': typeof ApiIntegrationsCloverCallbackRoute
+  '/api/map/sprites/$file': typeof ApiMapSpritesFileRoute
   '/api/notifications/campaigns/attachments': typeof ApiNotificationsCampaignsAttachmentsRoute
   '/api/notifications/campaigns/audience-count': typeof ApiNotificationsCampaignsAudienceCountRoute
   '/api/notifications/contact-lists/from-segment': typeof ApiNotificationsContactListsFromSegmentRoute
@@ -2019,6 +2101,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/plans': typeof ApiPublicV1PlansRoute
   '/api/public/v1/promotions': typeof ApiPublicV1PromotionsRoute
   '/api/public/v1/referral': typeof ApiPublicV1ReferralRoute
+  '/api/wallet/give/export': typeof ApiWalletGiveExportRoute
   '/api/webhooks/meta/leadgen': typeof ApiWebhooksMetaLeadgenRoute
   '/dashboard/customers/$id/activity': typeof DashboardCustomersIdActivityRoute
   '/dashboard/customers/$id/addresses': typeof DashboardCustomersIdAddressesRoute
@@ -2073,6 +2156,8 @@ export interface FileRoutesByFullPath {
   '/dashboard/settings/promotions/': typeof DashboardSettingsPromotionsIndexRoute
   '/dashboard/settings/public-website/': typeof DashboardSettingsPublicWebsiteIndexRoute
   '/dashboard/settings/scheduled-jobs/': typeof DashboardSettingsScheduledJobsIndexRoute
+  '/api/customers/$id/payments/export': typeof ApiCustomersIdPaymentsExportRoute
+  '/api/map/glyphs/$fontstack/$range': typeof ApiMapGlyphsFontstackRangeRoute
   '/api/notifications/campaigns/$id/audience': typeof ApiNotificationsCampaignsIdAudienceRoute
   '/api/notifications/campaigns/$id/complete': typeof ApiNotificationsCampaignsIdCompleteRoute
   '/api/notifications/campaigns/$id/content': typeof ApiNotificationsCampaignsIdContentRoute
@@ -2090,6 +2175,7 @@ export interface FileRoutesByFullPath {
   '/api/notifications/campaigns/$id/': typeof ApiNotificationsCampaignsIdIndexRoute
   '/api/notifications/contact-lists/$id/': typeof ApiNotificationsContactListsIdIndexRoute
   '/api/public/v1/delivery/': typeof ApiPublicV1DeliveryIndexRoute
+  '/api/map/tiles/$z/$x/$y': typeof ApiMapTilesZXYRoute
 }
 export interface FileRoutesByTo {
   '/': typeof SiteIndexRoute
@@ -2158,14 +2244,21 @@ export interface FileRoutesByTo {
   '/api/cron/pull-completions': typeof ApiCronPullCompletionsRoute
   '/api/cron/renewal-reminders': typeof ApiCronRenewalRemindersRoute
   '/api/cron/review-nudge': typeof ApiCronReviewNudgeRoute
+  '/api/customers/export': typeof ApiCustomersExportRoute
   '/api/files/$': typeof ApiFilesSplatRoute
   '/api/files/upload': typeof ApiFilesUploadRoute
+  '/api/google-merchant/images': typeof ApiGoogleMerchantImagesRoute
+  '/api/google-merchant/sync': typeof ApiGoogleMerchantSyncRoute
+  '/api/inquiries/export': typeof ApiInquiriesExportRoute
+  '/api/inquiries/import': typeof ApiInquiriesImportRoute
+  '/api/map/style': typeof ApiMapStyleRoute
   '/api/meta/events': typeof ApiMetaEventsRoute
   '/api/public/mcp': typeof ApiPublicMcpRoute
   '/api/realtime/token': typeof ApiRealtimeTokenRoute
   '/api/realtime/typing': typeof ApiRealtimeTypingRoute
   '/api/receipts/$orderId': typeof ApiReceiptsOrderIdRoute
   '/api/relay/audience': typeof ApiRelayAudienceRoute
+  '/api/renewals/export': typeof ApiRenewalsExportRoute
   '/api/review-nudge/unsubscribe': typeof ApiReviewNudgeUnsubscribeRoute
   '/api/webhooks/ses': typeof ApiWebhooksSesRoute
   '/dashboard/account/contact': typeof DashboardAccountContactRoute
@@ -2264,6 +2357,7 @@ export interface FileRoutesByTo {
   '/me/support': typeof MeSupportIndexRoute
   '/.well-known/agent-skills/tiffin-grab/SKILL.md': typeof DotwellKnownAgentSkillsTiffinGrabSKILLDotmdRoute
   '/api/integrations/clover/callback': typeof ApiIntegrationsCloverCallbackRoute
+  '/api/map/sprites/$file': typeof ApiMapSpritesFileRoute
   '/api/notifications/campaigns/attachments': typeof ApiNotificationsCampaignsAttachmentsRoute
   '/api/notifications/campaigns/audience-count': typeof ApiNotificationsCampaignsAudienceCountRoute
   '/api/notifications/contact-lists/from-segment': typeof ApiNotificationsContactListsFromSegmentRoute
@@ -2279,6 +2373,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/plans': typeof ApiPublicV1PlansRoute
   '/api/public/v1/promotions': typeof ApiPublicV1PromotionsRoute
   '/api/public/v1/referral': typeof ApiPublicV1ReferralRoute
+  '/api/wallet/give/export': typeof ApiWalletGiveExportRoute
   '/api/webhooks/meta/leadgen': typeof ApiWebhooksMetaLeadgenRoute
   '/dashboard/customers/$id/activity': typeof DashboardCustomersIdActivityRoute
   '/dashboard/customers/$id/addresses': typeof DashboardCustomersIdAddressesRoute
@@ -2333,6 +2428,8 @@ export interface FileRoutesByTo {
   '/dashboard/settings/promotions': typeof DashboardSettingsPromotionsIndexRoute
   '/dashboard/settings/public-website': typeof DashboardSettingsPublicWebsiteIndexRoute
   '/dashboard/settings/scheduled-jobs': typeof DashboardSettingsScheduledJobsIndexRoute
+  '/api/customers/$id/payments/export': typeof ApiCustomersIdPaymentsExportRoute
+  '/api/map/glyphs/$fontstack/$range': typeof ApiMapGlyphsFontstackRangeRoute
   '/api/notifications/campaigns/$id/audience': typeof ApiNotificationsCampaignsIdAudienceRoute
   '/api/notifications/campaigns/$id/complete': typeof ApiNotificationsCampaignsIdCompleteRoute
   '/api/notifications/campaigns/$id/content': typeof ApiNotificationsCampaignsIdContentRoute
@@ -2350,6 +2447,7 @@ export interface FileRoutesByTo {
   '/api/notifications/campaigns/$id': typeof ApiNotificationsCampaignsIdIndexRoute
   '/api/notifications/contact-lists/$id': typeof ApiNotificationsContactListsIdIndexRoute
   '/api/public/v1/delivery': typeof ApiPublicV1DeliveryIndexRoute
+  '/api/map/tiles/$z/$x/$y': typeof ApiMapTilesZXYRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -2439,14 +2537,21 @@ export interface FileRoutesById {
   '/api/cron/pull-completions': typeof ApiCronPullCompletionsRoute
   '/api/cron/renewal-reminders': typeof ApiCronRenewalRemindersRoute
   '/api/cron/review-nudge': typeof ApiCronReviewNudgeRoute
+  '/api/customers/export': typeof ApiCustomersExportRoute
   '/api/files/$': typeof ApiFilesSplatRoute
   '/api/files/upload': typeof ApiFilesUploadRoute
+  '/api/google-merchant/images': typeof ApiGoogleMerchantImagesRoute
+  '/api/google-merchant/sync': typeof ApiGoogleMerchantSyncRoute
+  '/api/inquiries/export': typeof ApiInquiriesExportRoute
+  '/api/inquiries/import': typeof ApiInquiriesImportRoute
+  '/api/map/style': typeof ApiMapStyleRoute
   '/api/meta/events': typeof ApiMetaEventsRoute
   '/api/public/mcp': typeof ApiPublicMcpRoute
   '/api/realtime/token': typeof ApiRealtimeTokenRoute
   '/api/realtime/typing': typeof ApiRealtimeTypingRoute
   '/api/receipts/$orderId': typeof ApiReceiptsOrderIdRoute
   '/api/relay/audience': typeof ApiRelayAudienceRoute
+  '/api/renewals/export': typeof ApiRenewalsExportRoute
   '/api/review-nudge/unsubscribe': typeof ApiReviewNudgeUnsubscribeRoute
   '/api/webhooks/ses': typeof ApiWebhooksSesRoute
   '/dashboard/account/contact': typeof DashboardAccountContactRoute
@@ -2545,6 +2650,7 @@ export interface FileRoutesById {
   '/me/support/': typeof MeSupportIndexRoute
   '/.well-known/agent-skills/tiffin-grab/SKILL.md': typeof DotwellKnownAgentSkillsTiffinGrabSKILLDotmdRoute
   '/api/integrations/clover/callback': typeof ApiIntegrationsCloverCallbackRoute
+  '/api/map/sprites/$file': typeof ApiMapSpritesFileRoute
   '/api/notifications/campaigns/attachments': typeof ApiNotificationsCampaignsAttachmentsRoute
   '/api/notifications/campaigns/audience-count': typeof ApiNotificationsCampaignsAudienceCountRoute
   '/api/notifications/contact-lists/from-segment': typeof ApiNotificationsContactListsFromSegmentRoute
@@ -2560,6 +2666,7 @@ export interface FileRoutesById {
   '/api/public/v1/plans': typeof ApiPublicV1PlansRoute
   '/api/public/v1/promotions': typeof ApiPublicV1PromotionsRoute
   '/api/public/v1/referral': typeof ApiPublicV1ReferralRoute
+  '/api/wallet/give/export': typeof ApiWalletGiveExportRoute
   '/api/webhooks/meta/leadgen': typeof ApiWebhooksMetaLeadgenRoute
   '/dashboard/customers/$id/activity': typeof DashboardCustomersIdActivityRoute
   '/dashboard/customers/$id/addresses': typeof DashboardCustomersIdAddressesRoute
@@ -2614,6 +2721,8 @@ export interface FileRoutesById {
   '/dashboard/settings/promotions/': typeof DashboardSettingsPromotionsIndexRoute
   '/dashboard/settings/public-website/': typeof DashboardSettingsPublicWebsiteIndexRoute
   '/dashboard/settings/scheduled-jobs/': typeof DashboardSettingsScheduledJobsIndexRoute
+  '/api/customers/$id/payments/export': typeof ApiCustomersIdPaymentsExportRoute
+  '/api/map/glyphs/$fontstack/$range': typeof ApiMapGlyphsFontstackRangeRoute
   '/api/notifications/campaigns/$id/audience': typeof ApiNotificationsCampaignsIdAudienceRoute
   '/api/notifications/campaigns/$id/complete': typeof ApiNotificationsCampaignsIdCompleteRoute
   '/api/notifications/campaigns/$id/content': typeof ApiNotificationsCampaignsIdContentRoute
@@ -2631,6 +2740,7 @@ export interface FileRoutesById {
   '/api/notifications/campaigns/$id/': typeof ApiNotificationsCampaignsIdIndexRoute
   '/api/notifications/contact-lists/$id/': typeof ApiNotificationsContactListsIdIndexRoute
   '/api/public/v1/delivery/': typeof ApiPublicV1DeliveryIndexRoute
+  '/api/map/tiles/$z/$x/$y': typeof ApiMapTilesZXYRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -2718,14 +2828,21 @@ export interface FileRouteTypes {
     | '/api/cron/pull-completions'
     | '/api/cron/renewal-reminders'
     | '/api/cron/review-nudge'
+    | '/api/customers/export'
     | '/api/files/$'
     | '/api/files/upload'
+    | '/api/google-merchant/images'
+    | '/api/google-merchant/sync'
+    | '/api/inquiries/export'
+    | '/api/inquiries/import'
+    | '/api/map/style'
     | '/api/meta/events'
     | '/api/public/mcp'
     | '/api/realtime/token'
     | '/api/realtime/typing'
     | '/api/receipts/$orderId'
     | '/api/relay/audience'
+    | '/api/renewals/export'
     | '/api/review-nudge/unsubscribe'
     | '/api/webhooks/ses'
     | '/dashboard/account/contact'
@@ -2824,6 +2941,7 @@ export interface FileRouteTypes {
     | '/me/support/'
     | '/.well-known/agent-skills/tiffin-grab/SKILL.md'
     | '/api/integrations/clover/callback'
+    | '/api/map/sprites/$file'
     | '/api/notifications/campaigns/attachments'
     | '/api/notifications/campaigns/audience-count'
     | '/api/notifications/contact-lists/from-segment'
@@ -2839,6 +2957,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/plans'
     | '/api/public/v1/promotions'
     | '/api/public/v1/referral'
+    | '/api/wallet/give/export'
     | '/api/webhooks/meta/leadgen'
     | '/dashboard/customers/$id/activity'
     | '/dashboard/customers/$id/addresses'
@@ -2893,6 +3012,8 @@ export interface FileRouteTypes {
     | '/dashboard/settings/promotions/'
     | '/dashboard/settings/public-website/'
     | '/dashboard/settings/scheduled-jobs/'
+    | '/api/customers/$id/payments/export'
+    | '/api/map/glyphs/$fontstack/$range'
     | '/api/notifications/campaigns/$id/audience'
     | '/api/notifications/campaigns/$id/complete'
     | '/api/notifications/campaigns/$id/content'
@@ -2910,6 +3031,7 @@ export interface FileRouteTypes {
     | '/api/notifications/campaigns/$id/'
     | '/api/notifications/contact-lists/$id/'
     | '/api/public/v1/delivery/'
+    | '/api/map/tiles/$z/$x/$y'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -2978,14 +3100,21 @@ export interface FileRouteTypes {
     | '/api/cron/pull-completions'
     | '/api/cron/renewal-reminders'
     | '/api/cron/review-nudge'
+    | '/api/customers/export'
     | '/api/files/$'
     | '/api/files/upload'
+    | '/api/google-merchant/images'
+    | '/api/google-merchant/sync'
+    | '/api/inquiries/export'
+    | '/api/inquiries/import'
+    | '/api/map/style'
     | '/api/meta/events'
     | '/api/public/mcp'
     | '/api/realtime/token'
     | '/api/realtime/typing'
     | '/api/receipts/$orderId'
     | '/api/relay/audience'
+    | '/api/renewals/export'
     | '/api/review-nudge/unsubscribe'
     | '/api/webhooks/ses'
     | '/dashboard/account/contact'
@@ -3084,6 +3213,7 @@ export interface FileRouteTypes {
     | '/me/support'
     | '/.well-known/agent-skills/tiffin-grab/SKILL.md'
     | '/api/integrations/clover/callback'
+    | '/api/map/sprites/$file'
     | '/api/notifications/campaigns/attachments'
     | '/api/notifications/campaigns/audience-count'
     | '/api/notifications/contact-lists/from-segment'
@@ -3099,6 +3229,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/plans'
     | '/api/public/v1/promotions'
     | '/api/public/v1/referral'
+    | '/api/wallet/give/export'
     | '/api/webhooks/meta/leadgen'
     | '/dashboard/customers/$id/activity'
     | '/dashboard/customers/$id/addresses'
@@ -3153,6 +3284,8 @@ export interface FileRouteTypes {
     | '/dashboard/settings/promotions'
     | '/dashboard/settings/public-website'
     | '/dashboard/settings/scheduled-jobs'
+    | '/api/customers/$id/payments/export'
+    | '/api/map/glyphs/$fontstack/$range'
     | '/api/notifications/campaigns/$id/audience'
     | '/api/notifications/campaigns/$id/complete'
     | '/api/notifications/campaigns/$id/content'
@@ -3170,6 +3303,7 @@ export interface FileRouteTypes {
     | '/api/notifications/campaigns/$id'
     | '/api/notifications/contact-lists/$id'
     | '/api/public/v1/delivery'
+    | '/api/map/tiles/$z/$x/$y'
   id:
     | '__root__'
     | '/dashboard'
@@ -3258,14 +3392,21 @@ export interface FileRouteTypes {
     | '/api/cron/pull-completions'
     | '/api/cron/renewal-reminders'
     | '/api/cron/review-nudge'
+    | '/api/customers/export'
     | '/api/files/$'
     | '/api/files/upload'
+    | '/api/google-merchant/images'
+    | '/api/google-merchant/sync'
+    | '/api/inquiries/export'
+    | '/api/inquiries/import'
+    | '/api/map/style'
     | '/api/meta/events'
     | '/api/public/mcp'
     | '/api/realtime/token'
     | '/api/realtime/typing'
     | '/api/receipts/$orderId'
     | '/api/relay/audience'
+    | '/api/renewals/export'
     | '/api/review-nudge/unsubscribe'
     | '/api/webhooks/ses'
     | '/dashboard/account/contact'
@@ -3364,6 +3505,7 @@ export interface FileRouteTypes {
     | '/me/support/'
     | '/.well-known/agent-skills/tiffin-grab/SKILL.md'
     | '/api/integrations/clover/callback'
+    | '/api/map/sprites/$file'
     | '/api/notifications/campaigns/attachments'
     | '/api/notifications/campaigns/audience-count'
     | '/api/notifications/contact-lists/from-segment'
@@ -3379,6 +3521,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/plans'
     | '/api/public/v1/promotions'
     | '/api/public/v1/referral'
+    | '/api/wallet/give/export'
     | '/api/webhooks/meta/leadgen'
     | '/dashboard/customers/$id/activity'
     | '/dashboard/customers/$id/addresses'
@@ -3433,6 +3576,8 @@ export interface FileRouteTypes {
     | '/dashboard/settings/promotions/'
     | '/dashboard/settings/public-website/'
     | '/dashboard/settings/scheduled-jobs/'
+    | '/api/customers/$id/payments/export'
+    | '/api/map/glyphs/$fontstack/$range'
     | '/api/notifications/campaigns/$id/audience'
     | '/api/notifications/campaigns/$id/complete'
     | '/api/notifications/campaigns/$id/content'
@@ -3450,6 +3595,7 @@ export interface FileRouteTypes {
     | '/api/notifications/campaigns/$id/'
     | '/api/notifications/contact-lists/$id/'
     | '/api/public/v1/delivery/'
+    | '/api/map/tiles/$z/$x/$y'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -3487,14 +3633,21 @@ export interface RootRouteChildren {
   ApiCronPullCompletionsRoute: typeof ApiCronPullCompletionsRoute
   ApiCronRenewalRemindersRoute: typeof ApiCronRenewalRemindersRoute
   ApiCronReviewNudgeRoute: typeof ApiCronReviewNudgeRoute
+  ApiCustomersExportRoute: typeof ApiCustomersExportRoute
   ApiFilesSplatRoute: typeof ApiFilesSplatRoute
   ApiFilesUploadRoute: typeof ApiFilesUploadRoute
+  ApiGoogleMerchantImagesRoute: typeof ApiGoogleMerchantImagesRoute
+  ApiGoogleMerchantSyncRoute: typeof ApiGoogleMerchantSyncRoute
+  ApiInquiriesExportRoute: typeof ApiInquiriesExportRoute
+  ApiInquiriesImportRoute: typeof ApiInquiriesImportRoute
+  ApiMapStyleRoute: typeof ApiMapStyleRoute
   ApiMetaEventsRoute: typeof ApiMetaEventsRoute
   ApiPublicMcpRoute: typeof ApiPublicMcpRoute
   ApiRealtimeTokenRoute: typeof ApiRealtimeTokenRoute
   ApiRealtimeTypingRoute: typeof ApiRealtimeTypingRoute
   ApiReceiptsOrderIdRoute: typeof ApiReceiptsOrderIdRoute
   ApiRelayAudienceRoute: typeof ApiRelayAudienceRoute
+  ApiRenewalsExportRoute: typeof ApiRenewalsExportRoute
   ApiReviewNudgeUnsubscribeRoute: typeof ApiReviewNudgeUnsubscribeRoute
   ApiWebhooksSesRoute: typeof ApiWebhooksSesRoute
   MenuWeeklyPdfRoute: typeof MenuWeeklyPdfRoute
@@ -3502,6 +3655,7 @@ export interface RootRouteChildren {
   ApiRealtimeIndexRoute: typeof ApiRealtimeIndexRoute
   DotwellKnownAgentSkillsTiffinGrabSKILLDotmdRoute: typeof DotwellKnownAgentSkillsTiffinGrabSKILLDotmdRoute
   ApiIntegrationsCloverCallbackRoute: typeof ApiIntegrationsCloverCallbackRoute
+  ApiMapSpritesFileRoute: typeof ApiMapSpritesFileRoute
   ApiNotificationsCampaignsAttachmentsRoute: typeof ApiNotificationsCampaignsAttachmentsRoute
   ApiNotificationsCampaignsAudienceCountRoute: typeof ApiNotificationsCampaignsAudienceCountRoute
   ApiNotificationsContactListsFromSegmentRoute: typeof ApiNotificationsContactListsFromSegmentRoute
@@ -3517,10 +3671,13 @@ export interface RootRouteChildren {
   ApiPublicV1PlansRoute: typeof ApiPublicV1PlansRoute
   ApiPublicV1PromotionsRoute: typeof ApiPublicV1PromotionsRoute
   ApiPublicV1ReferralRoute: typeof ApiPublicV1ReferralRoute
+  ApiWalletGiveExportRoute: typeof ApiWalletGiveExportRoute
   ApiWebhooksMetaLeadgenRoute: typeof ApiWebhooksMetaLeadgenRoute
   ApiNotificationsCampaignsIndexRoute: typeof ApiNotificationsCampaignsIndexRoute
   ApiNotificationsContactListsIndexRoute: typeof ApiNotificationsContactListsIndexRoute
   ApiNotificationsTemplatesIndexRoute: typeof ApiNotificationsTemplatesIndexRoute
+  ApiCustomersIdPaymentsExportRoute: typeof ApiCustomersIdPaymentsExportRoute
+  ApiMapGlyphsFontstackRangeRoute: typeof ApiMapGlyphsFontstackRangeRoute
   ApiNotificationsCampaignsIdAudienceRoute: typeof ApiNotificationsCampaignsIdAudienceRoute
   ApiNotificationsCampaignsIdCompleteRoute: typeof ApiNotificationsCampaignsIdCompleteRoute
   ApiNotificationsCampaignsIdContentRoute: typeof ApiNotificationsCampaignsIdContentRoute
@@ -3538,6 +3695,7 @@ export interface RootRouteChildren {
   ApiNotificationsCampaignsIdIndexRoute: typeof ApiNotificationsCampaignsIdIndexRoute
   ApiNotificationsContactListsIdIndexRoute: typeof ApiNotificationsContactListsIdIndexRoute
   ApiPublicV1DeliveryIndexRoute: typeof ApiPublicV1DeliveryIndexRoute
+  ApiMapTilesZXYRoute: typeof ApiMapTilesZXYRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -4116,6 +4274,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCronReviewNudgeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/customers/export': {
+      id: '/api/customers/export'
+      path: '/api/customers/export'
+      fullPath: '/api/customers/export'
+      preLoaderRoute: typeof ApiCustomersExportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/files/$': {
       id: '/api/files/$'
       path: '/api/files/$'
@@ -4128,6 +4293,41 @@ declare module '@tanstack/react-router' {
       path: '/api/files/upload'
       fullPath: '/api/files/upload'
       preLoaderRoute: typeof ApiFilesUploadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/google-merchant/images': {
+      id: '/api/google-merchant/images'
+      path: '/api/google-merchant/images'
+      fullPath: '/api/google-merchant/images'
+      preLoaderRoute: typeof ApiGoogleMerchantImagesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/google-merchant/sync': {
+      id: '/api/google-merchant/sync'
+      path: '/api/google-merchant/sync'
+      fullPath: '/api/google-merchant/sync'
+      preLoaderRoute: typeof ApiGoogleMerchantSyncRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/inquiries/export': {
+      id: '/api/inquiries/export'
+      path: '/api/inquiries/export'
+      fullPath: '/api/inquiries/export'
+      preLoaderRoute: typeof ApiInquiriesExportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/inquiries/import': {
+      id: '/api/inquiries/import'
+      path: '/api/inquiries/import'
+      fullPath: '/api/inquiries/import'
+      preLoaderRoute: typeof ApiInquiriesImportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/map/style': {
+      id: '/api/map/style'
+      path: '/api/map/style'
+      fullPath: '/api/map/style'
+      preLoaderRoute: typeof ApiMapStyleRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/meta/events': {
@@ -4184,6 +4384,13 @@ declare module '@tanstack/react-router' {
       path: '/api/relay/audience'
       fullPath: '/api/relay/audience'
       preLoaderRoute: typeof ApiRelayAudienceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/renewals/export': {
+      id: '/api/renewals/export'
+      path: '/api/renewals/export'
+      fullPath: '/api/renewals/export'
+      preLoaderRoute: typeof ApiRenewalsExportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/review-nudge/unsubscribe': {
@@ -4893,6 +5100,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiIntegrationsCloverCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/map/sprites/$file': {
+      id: '/api/map/sprites/$file'
+      path: '/api/map/sprites/$file'
+      fullPath: '/api/map/sprites/$file'
+      preLoaderRoute: typeof ApiMapSpritesFileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/notifications/campaigns/': {
       id: '/api/notifications/campaigns/'
       path: '/api/notifications/campaigns'
@@ -5017,6 +5231,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/v1/referral'
       fullPath: '/api/public/v1/referral'
       preLoaderRoute: typeof ApiPublicV1ReferralRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/wallet/give/export': {
+      id: '/api/wallet/give/export'
+      path: '/api/wallet/give/export'
+      fullPath: '/api/wallet/give/export'
+      preLoaderRoute: typeof ApiWalletGiveExportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/webhooks/meta/leadgen': {
@@ -5369,6 +5590,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardSettingsScheduledJobsJobRouteImport
       parentRoute: typeof DashboardSettingsRouteRoute
     }
+    '/api/customers/$id/payments/export': {
+      id: '/api/customers/$id/payments/export'
+      path: '/api/customers/$id/payments/export'
+      fullPath: '/api/customers/$id/payments/export'
+      preLoaderRoute: typeof ApiCustomersIdPaymentsExportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/map/glyphs/$fontstack/$range': {
+      id: '/api/map/glyphs/$fontstack/$range'
+      path: '/api/map/glyphs/$fontstack/$range'
+      fullPath: '/api/map/glyphs/$fontstack/$range'
+      preLoaderRoute: typeof ApiMapGlyphsFontstackRangeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/notifications/campaigns/$id/': {
       id: '/api/notifications/campaigns/$id/'
       path: '/api/notifications/campaigns/$id'
@@ -5486,6 +5721,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/v1/delivery/check'
       fullPath: '/api/public/v1/delivery/check'
       preLoaderRoute: typeof ApiPublicV1DeliveryCheckRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/map/tiles/$z/$x/$y': {
+      id: '/api/map/tiles/$z/$x/$y'
+      path: '/api/map/tiles/$z/$x/$y'
+      fullPath: '/api/map/tiles/$z/$x/$y'
+      preLoaderRoute: typeof ApiMapTilesZXYRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -6172,14 +6414,21 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCronPullCompletionsRoute: ApiCronPullCompletionsRoute,
   ApiCronRenewalRemindersRoute: ApiCronRenewalRemindersRoute,
   ApiCronReviewNudgeRoute: ApiCronReviewNudgeRoute,
+  ApiCustomersExportRoute: ApiCustomersExportRoute,
   ApiFilesSplatRoute: ApiFilesSplatRoute,
   ApiFilesUploadRoute: ApiFilesUploadRoute,
+  ApiGoogleMerchantImagesRoute: ApiGoogleMerchantImagesRoute,
+  ApiGoogleMerchantSyncRoute: ApiGoogleMerchantSyncRoute,
+  ApiInquiriesExportRoute: ApiInquiriesExportRoute,
+  ApiInquiriesImportRoute: ApiInquiriesImportRoute,
+  ApiMapStyleRoute: ApiMapStyleRoute,
   ApiMetaEventsRoute: ApiMetaEventsRoute,
   ApiPublicMcpRoute: ApiPublicMcpRoute,
   ApiRealtimeTokenRoute: ApiRealtimeTokenRoute,
   ApiRealtimeTypingRoute: ApiRealtimeTypingRoute,
   ApiReceiptsOrderIdRoute: ApiReceiptsOrderIdRoute,
   ApiRelayAudienceRoute: ApiRelayAudienceRoute,
+  ApiRenewalsExportRoute: ApiRenewalsExportRoute,
   ApiReviewNudgeUnsubscribeRoute: ApiReviewNudgeUnsubscribeRoute,
   ApiWebhooksSesRoute: ApiWebhooksSesRoute,
   MenuWeeklyPdfRoute: MenuWeeklyPdfRoute,
@@ -6188,6 +6437,7 @@ const rootRouteChildren: RootRouteChildren = {
   DotwellKnownAgentSkillsTiffinGrabSKILLDotmdRoute:
     DotwellKnownAgentSkillsTiffinGrabSKILLDotmdRoute,
   ApiIntegrationsCloverCallbackRoute: ApiIntegrationsCloverCallbackRoute,
+  ApiMapSpritesFileRoute: ApiMapSpritesFileRoute,
   ApiNotificationsCampaignsAttachmentsRoute:
     ApiNotificationsCampaignsAttachmentsRoute,
   ApiNotificationsCampaignsAudienceCountRoute:
@@ -6207,11 +6457,14 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicV1PlansRoute: ApiPublicV1PlansRoute,
   ApiPublicV1PromotionsRoute: ApiPublicV1PromotionsRoute,
   ApiPublicV1ReferralRoute: ApiPublicV1ReferralRoute,
+  ApiWalletGiveExportRoute: ApiWalletGiveExportRoute,
   ApiWebhooksMetaLeadgenRoute: ApiWebhooksMetaLeadgenRoute,
   ApiNotificationsCampaignsIndexRoute: ApiNotificationsCampaignsIndexRoute,
   ApiNotificationsContactListsIndexRoute:
     ApiNotificationsContactListsIndexRoute,
   ApiNotificationsTemplatesIndexRoute: ApiNotificationsTemplatesIndexRoute,
+  ApiCustomersIdPaymentsExportRoute: ApiCustomersIdPaymentsExportRoute,
+  ApiMapGlyphsFontstackRangeRoute: ApiMapGlyphsFontstackRangeRoute,
   ApiNotificationsCampaignsIdAudienceRoute:
     ApiNotificationsCampaignsIdAudienceRoute,
   ApiNotificationsCampaignsIdCompleteRoute:
@@ -6242,6 +6495,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiNotificationsContactListsIdIndexRoute:
     ApiNotificationsContactListsIdIndexRoute,
   ApiPublicV1DeliveryIndexRoute: ApiPublicV1DeliveryIndexRoute,
+  ApiMapTilesZXYRoute: ApiMapTilesZXYRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -1,16 +1,4 @@
 [
-  "app/api/customers/[id]/payments/export/route.ts",
-  "app/api/customers/export/route.ts",
-  "app/api/google-merchant/images/route.ts",
-  "app/api/google-merchant/sync/route.ts",
-  "app/api/inquiries/export/route.ts",
-  "app/api/inquiries/import/route.ts",
-  "app/api/map/glyphs/[fontstack]/[range]/route.ts",
-  "app/api/map/sprites/[file]/route.ts",
-  "app/api/map/style/route.ts",
-  "app/api/map/tiles/[z]/[x]/[y]/route.ts",
   "app/api/refer-card/[code]/route.tsx",
-  "app/api/renewals/export/route.ts",
-  "app/api/wallet/give/export/route.ts",
   "app/api/webhooks/stripe/route.ts"
 ]

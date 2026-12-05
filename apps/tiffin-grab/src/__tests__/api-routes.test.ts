@@ -71,6 +71,18 @@ const ROUTES: [string, () => Promise<RouteModule>, Record<string, string>?, obje
   ["notifications/templates", () => import("../routes/api/notifications/templates/index")],
   ["notifications/templates/test", () => import("../routes/api/notifications/templates/test")],
   ["notifications/unsubscribed/export", () => import("../routes/api/notifications/unsubscribed/export")],
+  ["customers/[id]/payments/export", () => import("../routes/api/customers/$id/payments/export"), { id: "id_1" }, { id: "id_1" }],
+  ["customers/export", () => import("../routes/api/customers/export")],
+  ["google-merchant/images", () => import("../routes/api/google-merchant/images")],
+  ["google-merchant/sync", () => import("../routes/api/google-merchant/sync")],
+  ["inquiries/export", () => import("../routes/api/inquiries/export")],
+  ["inquiries/import", () => import("../routes/api/inquiries/import")],
+  ["map/glyphs/[fontstack]/[range]", () => import("../routes/api/map/glyphs/$fontstack/$range"), { fontstack: "fontstack_1", range: "range_1" }, { fontstack: "fontstack_1", range: "range_1" }],
+  ["map/sprites/[file]", () => import("../routes/api/map/sprites/$file"), { file: "file_1" }, { file: "file_1" }],
+  ["map/style", () => import("../routes/api/map/style")],
+  ["map/tiles/[z]/[x]/[y]", () => import("../routes/api/map/tiles/$z/$x/$y"), { z: "z_1", x: "x_1", y: "y_1" }, { z: "z_1", x: "x_1", y: "y_1" }],
+  ["renewals/export", () => import("../routes/api/renewals/export")],
+  ["wallet/give/export", () => import("../routes/api/wallet/give/export")],
 ];
 
 const METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"];
