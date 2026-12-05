@@ -96,10 +96,10 @@ test("declare a holiday: kitchen closed for staff, closed day with its extra day
 
     // 3. Labels and Dispatch say the kitchen is closed; the customer has no label that day.
     await page.goto(`/dashboard/labels?date=${date}`);
-    await expect(page.getByTestId("holiday-banner")).toContainText(`Holiday: ${NAME}. Kitchen closed.`, { timeout: 45_000 });
+    await expect(page.getByTestId("holiday-banner").filter({ visible: true })).toContainText(`Holiday: ${NAME}. Kitchen closed.`, { timeout: 45_000 });
     await expect(page.getByText("QA Customer")).toHaveCount(0);
     await page.goto(`/dashboard/dispatch?date=${date}`);
-    await expect(page.getByTestId("holiday-banner")).toContainText(`Holiday: ${NAME}`, { timeout: 45_000 });
+    await expect(page.getByTestId("holiday-banner").filter({ visible: true })).toContainText(`Holiday: ${NAME}`, { timeout: 45_000 });
 
     // 4. The customer: Holiday as visible text, where the tiffin went, nothing to change.
     await customer.goto(`/me?week=${monday}&trip=${date}`);

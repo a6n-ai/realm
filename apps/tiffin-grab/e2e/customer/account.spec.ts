@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../fixtures";
 import { failures, openHydrated as open } from "../helpers/hydrated";
 import { slowPageData, stayedVisible } from "../helpers/slow-actions";
 

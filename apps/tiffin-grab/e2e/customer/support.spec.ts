@@ -1,5 +1,5 @@
 import postgres from "postgres";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../fixtures";
 import { assertDisposableDb } from "../../db/disposable-db";
 import { failures, openHydrated } from "../helpers/hydrated";
 import { slowPageData, stayedVisible } from "../helpers/slow-actions";

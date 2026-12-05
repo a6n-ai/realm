@@ -6,8 +6,6 @@ import { START_MARKER } from "./helpers/served-by";
 import { NewOrderSheet } from "./pages/new-order.page";
 
 type Fixtures = {
-  /** Desktop viewport for CRM / customer desktop layouts */
-  desktop: void;
   /** Fails the test when a page document came from the other Worker than its project targets. */
   servedByGuard: void;
   expectHealthy: typeof expectHealthyPage;
@@ -20,13 +18,6 @@ type Fixtures = {
  * Shared fixtures — import `{ test, expect }` from here in specs.
  */
 export const test = base.extend<Fixtures>({
-  desktop: [
-    async ({ page }, use) => {
-      await page.setViewportSize({ width: 1440, height: 900 });
-      await use();
-    },
-    { auto: true },
-  ],
   servedByGuard: [
     async ({ page }, use, testInfo) => {
       const wantStart = testInfo.project.name.endsWith("-start");

@@ -58,7 +58,7 @@ const portedIn = (area: string) => {
 };
 const startTwins = [
   { name: "public-start", testMatch: portedIn("public"), use: { baseURL: START_URL } },
-  { name: "admin-start", testMatch: portedIn("admin"), dependencies: ["setup-admin"], use: { baseURL: START_URL, storageState: auth("admin.json") } },
+  { name: "admin-start", testMatch: portedIn("admin"), dependencies: ["setup-admin", "setup-customer"], use: { baseURL: START_URL, storageState: auth("admin.json") } },
   { name: "customer-start", testMatch: portedIn("customer"), dependencies: ["setup-customer"], use: { baseURL: START_URL, storageState: auth("customer.json") } },
 ];
 
@@ -94,7 +94,8 @@ export default defineConfig({
     {
       name: "admin",
       testMatch: /admin\/.*\.spec\.ts/,
-      dependencies: ["setup-admin"],
+      // Some admin specs also drive a customer page from the saved customer session.
+      dependencies: ["setup-admin", "setup-customer"],
       use: { storageState: auth("admin.json") },
     },
     // The TanStack Worker's pages, in preview mode only (it needs the second web server).

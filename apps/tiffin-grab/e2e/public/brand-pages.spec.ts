@@ -1,5 +1,6 @@
 import postgres from "postgres";
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "../fixtures";
 import { assertDisposableDb } from "../../db/disposable-db";
 
 test.use({ storageState: { cookies: [], origins: [] } });

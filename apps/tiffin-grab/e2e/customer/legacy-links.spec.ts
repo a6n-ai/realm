@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../fixtures";
 
 // Next streams these redirects inside a 200 (the /me loading boundary), TanStack answers 308: assert where the browser goes.
 test.describe("old customer links", () => {
