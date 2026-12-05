@@ -37,7 +37,8 @@ function previewServers() {
       url: `${previewUrl}/login`,
     },
     // The TanStack Worker (tiffin-grab-start): built, then served by wrangler from its built config.
-    { ...common, command: "pnpm start:build && pnpm start:preview", url: "http://localhost:8788/cdn-cgi/local/explorer/api/local/workers" },
+    // Its own auth URL: otherwise a sign-in from the browser on this port is refused as INVALID_ORIGIN.
+    { ...common, command: `pnpm start:build && pnpm start:preview --var BETTER_AUTH_URL:${START_URL}`, url: "http://localhost:8788/cdn-cgi/local/explorer/api/local/workers" },
   ];
 }
 

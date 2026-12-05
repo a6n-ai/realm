@@ -1,4 +1,11 @@
 {
+  "app/(auth)/forgot-password/page.tsx": "a66a851154678176",
+  "app/(auth)/layout.tsx": "4fdb048c154dd3bb",
+  "app/(auth)/lock/page.tsx": "5e9ae2d243fc7b8c",
+  "app/(auth)/login/page.tsx": "af4bdf6fecebdff7",
+  "app/(auth)/magic-link/page.tsx": "60a142e00ff8ed64",
+  "app/(auth)/signup/page.tsx": "e86810f2250f1a5f",
+  "app/(auth)/verify-email/page.tsx": "5695b8ee75ae1b2e",
   "app/(customer)/layout.tsx": "e4d5a14a6f6ad891",
   "app/(customer)/me/(deliveries-home)/page.tsx": "23dadf6d90ce42a5",
   "app/(customer)/me/account/page.tsx": "1eb417f696f34d41",

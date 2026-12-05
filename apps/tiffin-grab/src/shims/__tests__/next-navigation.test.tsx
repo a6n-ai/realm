@@ -51,7 +51,7 @@ describe("next/navigation shim: control flow", () => {
     expect(nav.isForbiddenError({ message: (e as Error).message })).toBe(true);
   });
   it("redirect to a path the Next app serves reloads the document; a ported path navigates on the client", () => {
-    expect((caught(() => nav.redirect("/login?callbackUrl=%2Fx")) as { options: { reloadDocument?: boolean } }).options.reloadDocument).toBe(true);
+    expect((caught(() => nav.redirect("/dashboard/not-ported?callbackUrl=%2Fx")) as { options: { reloadDocument?: boolean } }).options.reloadDocument).toBe(true);
     expect((caught(() => nav.redirect("/dashboard/notifications/analytics")) as { options: { reloadDocument?: boolean } }).options.reloadDocument).toBeFalsy();
   });
   it("unstable_rethrow passes control-flow errors on and ignores the rest", () => {

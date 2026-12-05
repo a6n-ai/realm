@@ -30,4 +30,4 @@
   "/dashboard/analytics/customers",
   "/dashboard/analytics/leads",
   "/dashboard/analytics/employees",
-  "/dashboard/analytics/complaints", "/faq", "/me/deliveries", "/me/meals", "/me/trial", "/me/account", "/me/refer", "/me/support", "/me/support/new", "/me/support/*", "/me/wallet", "/me/pay/*", "/me", "/me/menu", "/me/renew"]
+  "/dashboard/analytics/complaints", "/faq", "/me/deliveries", "/me/meals", "/me/trial", "/me/account", "/me/refer", "/me/support", "/me/support/new", "/me/support/*", "/me/wallet", "/me/pay/*", "/me", "/me/menu", "/me/renew", "/login", "/lock", "/signup", "/forgot-password", "/verify-email", "/magic-link"]
