@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, test } from "../fixtures";
-import { PLAN_START, addDays, esc, longDay, shortDay } from "../helpers/plan-dates";
+import { PLAN_START, addDays, esc, longDay, shortDay, weekFor } from "../helpers/plan-dates";
 
 /**
  * After the customer moves a delivery, admin Daily labels must:
@@ -8,11 +8,12 @@ import { PLAN_START, addDays, esc, longDay, shortDay } from "../helpers/plan-dat
  * - include them on the new date packing sheet
  * The spec makes the move itself, on a day no other spec uses.
  */
-test("daily labels follow a moved delivery to the new date", async ({ page, browser, baseURL }) => {
+test("daily labels follow a moved delivery to the new date", async ({ page, browser, baseURL }, info) => {
   test.setTimeout(180_000);
-  // Wednesday of the second week: no other spec reads or moves it (move-smoke takes the first Monday, side-swaps the first Tuesday).
-  const fromDate = addDays(PLAN_START, 9);
-  const toDate = addDays(PLAN_START, 30);
+  // Wednesday of the second week, Thursday on the -start run: no other spec moves them (both builds run against one database).
+  const day = weekFor(info.project.name);
+  const fromDate = addDays(PLAN_START, 9 + day);
+  const toDate = addDays(PLAN_START, 30 + day);
   const monday = addDays(PLAN_START, 7);
 
   const customerCtx = await browser.newContext({ baseURL, viewport: { width: 1440, height: 900 }, storageState: path.join(process.cwd(), "e2e/.auth/customer.json") });

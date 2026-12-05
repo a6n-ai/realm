@@ -57,11 +57,14 @@ test("declare a holiday: kitchen closed for staff, closed day with its extra day
   const customer = await customerCtx.newPage();
   let declared = false;
 
+  // The holiday's own row, which links to it: "Needs placing" rows name the holiday too.
+  const holidayRow = (name: string | RegExp) => page.getByRole("row").filter({ has: page.getByRole("link", { name }) });
+
   const tiffinsLeft = async () => (await customer.getByText(/\d+ of \d+ tiffins left/).first().innerText()).match(/\d+ of \d+ tiffins left/)![0];
 
   const remove = async () => {
     await page.goto("/dashboard/settings/holidays");
-    const row = page.getByRole("row").filter({ hasText: /E2E Holiday \d+/ }).first();
+    const row = holidayRow(/E2E Holiday \d+/).first();
     await expect(row).toBeVisible({ timeout: 30_000 });
     await row.getByRole("button", { name: "Remove" }).click();
     await page.getByRole("button", { name: "Remove holiday" }).click();
@@ -92,7 +95,7 @@ test("declare a holiday: kitchen closed for staff, closed day with its extra day
 
     // 2. The result says how many deliveries were closed; the holiday is listed.
     await expect(page.getByText(/Holiday saved\. [1-9]\d* deliver(y|ies) closed, \d+ added back at the end of the plan\./).first()).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByRole("row").filter({ hasText: NAME })).toBeVisible();
+    await expect(holidayRow(NAME)).toBeVisible();
 
     // 3. Labels and Dispatch say the kitchen is closed; the customer has no label that day.
     await page.goto(`/dashboard/labels?date=${date}`);
@@ -134,7 +137,7 @@ test("declare a holiday: kitchen closed for staff, closed day with its extra day
 
     // 5. Rename: the customer sees the new name.
     await page.goto("/dashboard/settings/holidays");
-    await page.getByRole("row").filter({ hasText: NAME }).getByRole("button", { name: "Rename" }).click();
+    await holidayRow(NAME).getByRole("button", { name: "Rename" }).click();
     const renameDialog = page.getByRole("dialog");
     await renameDialog.getByLabel("Name").fill(RENAMED);
     await renameDialog.getByRole("button", { name: "Save" }).click();

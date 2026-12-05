@@ -4,6 +4,7 @@ import { expectHealthyPage, expectNoHttpFailure } from "./helpers/assert";
 import { customerCreds } from "./helpers/auth";
 import { START_MARKER } from "./helpers/served-by";
 import { NewOrderSheet } from "./pages/new-order.page";
+import { testPhone } from "./helpers/phone";
 
 type Fixtures = {
   /** Fails the test when a page document came from the other Worker than its project targets. */
@@ -49,7 +50,7 @@ export const test = base.extend<Fixtures>({
     try {
       const sheet = new NewOrderSheet(page);
       await sheet.open();
-      await sheet.fillContact({ name: "E2E Stripe", email: customerCreds().email, phone: `416555${String(Date.now()).slice(-4)}` });
+      await sheet.fillContact({ name: "E2E Stripe", email: customerCreds().email, phone: testPhone() });
       await sheet.fillPlan();
       await sheet.goToPage2();
       await sheet.fillNewAddress();

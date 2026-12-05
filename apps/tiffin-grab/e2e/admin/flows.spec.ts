@@ -1,5 +1,6 @@
 import { test, expect } from "../fixtures";
 import { AdminShell, LeadSheet } from "../pages/admin.shell";
+import { testPhone } from "../helpers/phone";
 
 test.describe("admin interactive flows (desktop)", () => {
   test("sidebar exposes primary hub links", async ({ page }) => {
@@ -53,7 +54,7 @@ test.describe("admin interactive flows (desktop)", () => {
 
     const tel = sheet.root.locator('input[type="tel"]').first();
     await tel.click();
-    await tel.pressSequentially(`416555${String(Date.now()).slice(-4)}`, { delay: 20 });
+    await tel.pressSequentially(testPhone(), { delay: 20 });
     await tel.blur();
     await expect(needed).not.toContainText("phone");
     await expect(needed).toContainText("valid email");

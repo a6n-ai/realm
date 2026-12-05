@@ -1,8 +1,9 @@
 import { test, expect } from "../fixtures";
 import { NewOrderSheet } from "../pages/new-order.page";
+import { testPhone } from "../helpers/phone";
 
 const stamp = Date.now();
-const phone = `416555${String(stamp).slice(-4)}`;
+const phone = testPhone(stamp);
 const email = `e2e-new-order-${stamp}@example.com`;
 const name = "E2E New Order";
 

@@ -1,6 +1,7 @@
 import { test, expect } from "../fixtures";
 import type { Page } from "@playwright/test";
 import { NewOrderSheet } from "../pages/new-order.page";
+import { testPhone } from "../helpers/phone";
 
 test.describe.configure({ mode: "serial" });
 
@@ -28,7 +29,7 @@ test.describe("staff overview: today queue", () => {
     const sheet = new NewOrderSheet(page);
     await sheet.open();
     const stamp = Date.now();
-    await sheet.fillContact({ name, email: `e2e-overview-${stamp}@example.com`, phone: `416555${String(stamp).slice(-4)}` });
+    await sheet.fillContact({ name, email: `e2e-overview-${stamp}@example.com`, phone: testPhone(stamp) });
     await sheet.fillPlan();
     await sheet.goToPage2();
     await sheet.fillNewAddress();

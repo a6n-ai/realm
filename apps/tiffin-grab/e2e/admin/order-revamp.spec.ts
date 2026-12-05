@@ -3,6 +3,7 @@ import { LeadSheet } from "../pages/admin.shell";
 import { NewOrderSheet } from "../pages/new-order.page";
 import { OrderDetailPage } from "../pages/order-detail.page";
 import { slowServerActions } from "../helpers/slow-actions";
+import { testPhone } from "../helpers/phone";
 
 test.describe.configure({ mode: "serial" });
 
@@ -13,7 +14,7 @@ test.describe("admin order revamp (desktop)", () => {
     const sheet = new NewOrderSheet(page);
     await sheet.open();
     const stamp = Date.now();
-    await sheet.fillContact({ name: "E2E Order UI", email: `e2e-order-ui-${stamp}@example.com`, phone: `416555${String(stamp).slice(-4)}` });
+    await sheet.fillContact({ name: "E2E Order UI", email: `e2e-order-ui-${stamp}@example.com`, phone: testPhone(stamp) });
     await sheet.fillPlan();
     await sheet.goToPage2();
 
@@ -44,7 +45,7 @@ test.describe("admin order revamp (desktop)", () => {
     await sheet.open();
 
     const stamp = Date.now();
-    await sheet.fillContact({ name: "E2E Order Success", email: `e2e-order-success-${stamp}@example.com`, phone: `416555${String(stamp).slice(-4)}` });
+    await sheet.fillContact({ name: "E2E Order Success", email: `e2e-order-success-${stamp}@example.com`, phone: testPhone(stamp) });
     await sheet.fillPlan();
     await sheet.goToPage2();
     await sheet.fillNewAddress();

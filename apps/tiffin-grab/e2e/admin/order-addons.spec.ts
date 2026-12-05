@@ -7,6 +7,7 @@ import type { Browser, Locator, Page } from "@playwright/test";
 import { test, expect } from "../fixtures";
 import { NewOrderSheet } from "../pages/new-order.page";
 import { OrderDetailPage } from "../pages/order-detail.page";
+import { testPhone } from "../helpers/phone";
 
 const adminState = path.join(process.cwd(), "e2e/.auth/admin.json");
 
@@ -57,7 +58,7 @@ async function openPaidActiveOrder(page: Page) {
   await sheet.fillContact({
     name: "E2E Addons",
     email: `e2e-addons-${stamp}@example.com`,
-    phone: `416555${String(stamp).slice(-4)}`,
+    phone: testPhone(stamp),
   });
   await sheet.fillPlan();
   await sheet.goToPage2();

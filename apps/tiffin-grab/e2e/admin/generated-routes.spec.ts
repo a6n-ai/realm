@@ -13,7 +13,7 @@ test.describe("admin generated route smoke", () => {
         return;
       }
       // A route recorded as the not-found page: Next streams it with a 200, TanStack answers a real 404.
-      if (route.h1?.startsWith("This tiffin went to the wrong door")) await page.goto(route.path);
+      if (route.h1?.startsWith("This tiffin went to the wrong door")) expect([200, 404]).toContain((await page.goto(route.path))?.status());
       else await gotoOk(page, route.path);
       const finalPath = route.path.split("?")[0];
       if (route.finalPath !== finalPath) await expect(page).toHaveURL(new RegExp(route.finalPath.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), { timeout: 15_000 });
