@@ -32,6 +32,7 @@ import { Route as MeDeliveriesRouteImport } from './routes/me/deliveries'
 import { Route as MeMealsRouteImport } from './routes/me/meals'
 import { Route as MeMenuRouteImport } from './routes/me/menu'
 import { Route as MeReferRouteImport } from './routes/me/refer'
+import { Route as MeRenewRouteImport } from './routes/me/renew'
 import { Route as MeTrialRouteImport } from './routes/me/trial'
 import { Route as MeWalletRouteImport } from './routes/me/wallet'
 import { Route as ApiAddressResolveRouteImport } from './routes/api/address/resolve'
@@ -304,6 +305,11 @@ const MeMenuRoute = MeMenuRouteImport.update({
 const MeReferRoute = MeReferRouteImport.update({
   id: '/refer',
   path: '/refer',
+  getParentRoute: () => MeRouteRoute,
+} as any)
+const MeRenewRoute = MeRenewRouteImport.update({
+  id: '/renew',
+  path: '/renew',
   getParentRoute: () => MeRouteRoute,
 } as any)
 const MeTrialRoute = MeTrialRouteImport.update({
@@ -1206,6 +1212,7 @@ export interface FileRoutesByFullPath {
   '/me/meals': typeof MeMealsRoute
   '/me/menu': typeof MeMenuRoute
   '/me/refer': typeof MeReferRoute
+  '/me/renew': typeof MeRenewRoute
   '/me/trial': typeof MeTrialRoute
   '/me/wallet': typeof MeWalletRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -1375,6 +1382,7 @@ export interface FileRoutesByTo {
   '/me/meals': typeof MeMealsRoute
   '/me/menu': typeof MeMenuRoute
   '/me/refer': typeof MeReferRoute
+  '/me/renew': typeof MeRenewRoute
   '/me/trial': typeof MeTrialRoute
   '/me/wallet': typeof MeWalletRoute
   '/dashboard': typeof DashboardIndexRoute
@@ -1551,6 +1559,7 @@ export interface FileRoutesById {
   '/me/meals': typeof MeMealsRoute
   '/me/menu': typeof MeMenuRoute
   '/me/refer': typeof MeReferRoute
+  '/me/renew': typeof MeRenewRoute
   '/me/trial': typeof MeTrialRoute
   '/me/wallet': typeof MeWalletRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -1733,6 +1742,7 @@ export interface FileRouteTypes {
     | '/me/meals'
     | '/me/menu'
     | '/me/refer'
+    | '/me/renew'
     | '/me/trial'
     | '/me/wallet'
     | '/dashboard/'
@@ -1902,6 +1912,7 @@ export interface FileRouteTypes {
     | '/me/meals'
     | '/me/menu'
     | '/me/refer'
+    | '/me/renew'
     | '/me/trial'
     | '/me/wallet'
     | '/dashboard'
@@ -2077,6 +2088,7 @@ export interface FileRouteTypes {
     | '/me/meals'
     | '/me/menu'
     | '/me/refer'
+    | '/me/renew'
     | '/me/trial'
     | '/me/wallet'
     | '/dashboard/'
@@ -2417,6 +2429,13 @@ declare module '@tanstack/react-router' {
       path: '/refer'
       fullPath: '/me/refer'
       preLoaderRoute: typeof MeReferRouteImport
+      parentRoute: typeof MeRouteRoute
+    }
+    '/me/renew': {
+      id: '/me/renew'
+      path: '/renew'
+      fullPath: '/me/renew'
+      preLoaderRoute: typeof MeRenewRouteImport
       parentRoute: typeof MeRouteRoute
     }
     '/me/trial': {
@@ -4043,6 +4062,7 @@ interface MeRouteRouteChildren {
   MeMealsRoute: typeof MeMealsRoute
   MeMenuRoute: typeof MeMenuRoute
   MeReferRoute: typeof MeReferRoute
+  MeRenewRoute: typeof MeRenewRoute
   MeTrialRoute: typeof MeTrialRoute
   MeWalletRoute: typeof MeWalletRoute
   MeIndexRoute: typeof MeIndexRoute
@@ -4058,6 +4078,7 @@ const MeRouteRouteChildren: MeRouteRouteChildren = {
   MeMealsRoute: MeMealsRoute,
   MeMenuRoute: MeMenuRoute,
   MeReferRoute: MeReferRoute,
+  MeRenewRoute: MeRenewRoute,
   MeTrialRoute: MeTrialRoute,
   MeWalletRoute: MeWalletRoute,
   MeIndexRoute: MeIndexRoute,

@@ -18,7 +18,7 @@ import { getSession } from "@/lib/auth/session";
 import { currentUserId } from "@/lib/services/session-service";
 import { isProduction } from "@/lib/runtime/env";
 
-export type CheckoutProps = Omit<ComponentProps<typeof Checkout>, "plan" | "closeHref">;
+export type CheckoutProps = Omit<ComponentProps<typeof Checkout>, "plan" | "closeHref" | "handoff">; // the wizard builds the handoff in the browser
 
 /** Everything Checkout needs for a signed-in customer; null when prod has no payment rail enabled (checkout can't take an order). */
 export async function loadCheckoutProps(orgId: string | null): Promise<CheckoutProps | null> {

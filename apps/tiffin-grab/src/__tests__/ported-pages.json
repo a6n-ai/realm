@@ -7,6 +7,7 @@
   "app/(customer)/me/menu/page.tsx": "2a845dd5e6b8bd37",
   "app/(customer)/me/pay/[paymentId]/page.tsx": "fd7313d9d46de849",
   "app/(customer)/me/refer/page.tsx": "c3c2420e6e7d9913",
+  "app/(customer)/me/renew/page.tsx": "9a64daa9e65297be",
   "app/(customer)/me/support/[id]/page.tsx": "50611e0803636b9d",
   "app/(customer)/me/support/new/page.tsx": "b3dc3e2b04382f05",
   "app/(customer)/me/support/page.tsx": "b0846019e9368eb4",

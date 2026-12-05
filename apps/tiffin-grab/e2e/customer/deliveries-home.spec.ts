@@ -27,4 +27,17 @@ test.describe("customer deliveries home and menu", () => {
     await expect(page.getByRole("heading", { level: 1 })).toContainText("menu");
     expect(errors).toEqual([]);
   });
+
+  test("opens the full renew stepper and takes the first step", async ({ page }) => {
+    const errors = failures(page);
+    await openHydrated(page, "/me/renew?full=1");
+    const step = page.getByRole("heading", { level: 2 }).first();
+    await expect(step).toHaveText(/pick your tiffin/i);
+    await page.getByRole("button", { name: /per tiffin/ }).first().click();
+    const next = page.getByRole("button", { name: "Next", exact: true });
+    await expect(next).toBeEnabled();
+    await next.click();
+    await expect(step).not.toHaveText(/pick your tiffin/i);
+    expect(errors).toEqual([]);
+  });
 });

@@ -9,6 +9,8 @@ import { payPageData } from "@/lib/payments/pay.page-data";
 import { readUserRow } from "@/lib/account/current-user";
 import { loadCustomerDeliveries } from "@/lib/deliveries/view/customer-plan.service";
 import { menuPageData } from "@/lib/menu/menu.page-data";
+import { renewPageData } from "@/lib/renewals/renew.page-data";
+import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
 import { currentMode } from "@/lib/mode/current-mode";
 import { expireUnpaidStripeOrders } from "@/lib/orders/unpaid-checkouts";
 import { walletPageData } from "@/lib/wallet/wallet.page-data";
@@ -85,4 +87,11 @@ export const loadMenu = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const { user } = await customerSession();
     return menuPageData(user.id, data.week, await currentMode(user.id));
+  });
+
+export const loadRenew = createServerFn({ method: "GET" })
+  .validator((search: unknown) => z.record(z.string(), z.string().optional()).parse(search))
+  .handler(async ({ data }) => {
+    const { user } = await customerSession();
+    return renewPageData(user.id, await resolveRequestOrg(), data);
   });
