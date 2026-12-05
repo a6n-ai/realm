@@ -37,6 +37,8 @@ export async function readOrderPrefill(orderPublicId: string) {
       includeSunday: orders.includeSunday,
       durationWeeks: orders.durationWeeks,
       trialLength: orders.trialLength,
+      ordering: orders.ordering,
+      unitsPerDelivery: orders.unitsPerDelivery,
       addressLine: orders.addressLine,
       city: orders.city,
       postalCode: orders.postalCode,

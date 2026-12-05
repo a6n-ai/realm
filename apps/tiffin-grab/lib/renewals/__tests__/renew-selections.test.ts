@@ -19,7 +19,7 @@ const catalog: ClientCatalogSnapshot = {
 
 const src: RenewSource = {
   planKey: "veg", mealSizePublicId: "msz_maha", frequencyKey: "5_day",
-  eatingDays: ["mon", "tue", "wed", "thu", "fri"], durationWeeks: 4, trialLength: null,
+  eatingDays: ["mon", "tue", "wed", "thu", "fri"], durationWeeks: 4, trialLength: null, ordering: "days", unitsPerDelivery: null,
 };
 const start = "2026-11-02";
 
@@ -39,6 +39,10 @@ describe("renewSelections", () => {
     const s = renewSelections(wk, { ...src, frequencyKey: "7_day", eatingDays: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] }, start)!;
     expect(s.includeSaturday).toBe(true);
     expect(s.includeSunday).toBe(true);
+  });
+
+  it("offers no one-tap renew for a meal plan, however usable the rest looks", () => {
+    expect(renewSelections(catalog, { ...src, ordering: "quantity", unitsPerDelivery: [7] }, start)).toBeNull();
   });
 
   it("returns null for a trial", () => {
