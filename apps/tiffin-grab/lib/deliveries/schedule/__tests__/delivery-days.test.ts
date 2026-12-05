@@ -155,3 +155,10 @@ describe("planWeek for a weekly option", () => {
     expect(planDeliveryDays(order, { key: "mwf" }, { weekdaysOnly: true })).toEqual(["mon", "wed", "fri"]);
   });
 });
+
+describe("planDeliveryDays: quantity orders", () => {
+  it("keeps Sunday under weekdaysOnly", () => {
+    const order = { ordering: "quantity" as const, eatingDays: null, includeSaturday: false, includeSunday: false };
+    expect(planDeliveryDays(order, { key: "sun_wed", weekdays: ["wed", "sun"] }, { weekdaysOnly: true })).toEqual(["wed", "sun"]);
+  });
+});

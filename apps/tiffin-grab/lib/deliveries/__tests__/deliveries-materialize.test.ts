@@ -13,6 +13,8 @@ const { materializeDeliveries } = await import("../deliveries.service");
 const { createOrder } = await import("../../orders/create-order");
 const { ordersService } = await import("../../orders/orders.service");
 const { allowWeekendMeals } = await import("../../services/__tests__/trip-fixture");
+const { makeQuantityOrder, resetQuantity } = await import("../../menu/__tests__/quantity-fixtures");
+const { listDeliveries } = await import("../deliveries.service");
 
 async function reset() {
   await db.delete(deliveries);
@@ -234,5 +236,33 @@ describe("activate() wiring (integration)", () => {
       expect(r.tiffinUnits).toBe(r.coversDates!.length * 2);
       expect(r.coversDates).toContain(r.deliveryDate);
     }
+  });
+});
+
+describe("materializeDeliveries: quantity orders", () => {
+  beforeEach(resetQuantity);
+  afterAll(resetQuantity);
+
+  const dayOf = (iso: string) => ["sun", "mon", "tue", "wed", "thu", "fri", "sat"][new Date(`${iso}T00:00:00Z`).getUTCDay()];
+  const byDate = async (orderId: bigint) => (await listDeliveries(orderId)).sort((a, b) => a.deliveryDate.localeCompare(b.deliveryDate));
+
+  it("creates meal deliveries from the split", async () => {
+    const o = await makeQuantityOrder({ split: [3, 4], weekdays: ["wed", "sun"], weeks: 2 });
+    const rows = await byDate(o.id);
+    expect(rows).toHaveLength(4);
+    expect(rows.every((r) => r.coversDates === null)).toBe(true);
+    expect(rows.map((r) => [dayOf(r.deliveryDate), r.tiffinUnits])).toEqual([["sun", 4], ["wed", 3], ["sun", 4], ["wed", 3]]);
+  });
+
+  it("puts a meal trial on one delivery", async () => {
+    const o = await makeQuantityOrder({ split: [5], weekdays: ["sun"], trial: true });
+    expect((await byDate(o.id)).map((r) => r.tiffinUnits)).toEqual([5]);
+  });
+
+  it("refuses a split that no longer matches the delivery option, writing no rows", async () => {
+    const o = await makeQuantityOrder({ split: [7], weekdays: ["sun"] });
+    await db.delete(deliveries).where(eq(deliveries.orderId, o.id));
+    await expect(db.transaction((tx) => materializeDeliveries(tx, { ...o, unitsPerDelivery: [3, 4] }))).rejects.toThrow("The meal split doesn't match the delivery days");
+    expect(await listDeliveries(o.id)).toEqual([]);
   });
 });

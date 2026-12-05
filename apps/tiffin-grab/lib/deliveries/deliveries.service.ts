@@ -27,6 +27,7 @@ import { enqueueOrderNotice } from "@/lib/notifications/order-notice";
 import { LABEL_STATUS } from "@/lib/deliveries/label-status";
 import { nextOpenPlanDay } from "@/lib/deliveries/next-open-day";
 import { assertDayOutsideOtherPlans, otherPlanDays, planFoodCategory } from "../orders/order-window";
+import { isQuantityOrder, unitsByWeekday } from "@/lib/orders/ordering";
 import { holidayForOrderDate } from "./holiday-dates";
 import { assertPlanEditable } from "./plan-editable";
 import { orderPaymentStatuses } from "@/lib/payments/order-payments";
@@ -103,7 +104,20 @@ export async function materializeDeliveries(tx: Tx, order: Order): Promise<numbe
   type Row = { deliveryDate: string; tiffinUnits: number; coversDates?: string[] };
   const rows: Row[] = [];
 
-  if (order.trialLength != null) {
+  if (isQuantityOrder(order)) {
+    // Tested before the three day shapes: a meal order has no eating days and persons is 1.
+    const weekdays = orderDeliveryDays({ frequencyKey: freq.key, weekdays: freq.weekdays as DayOfWeek[] | null, includeSaturday: false, includeSunday: false });
+    const split = order.unitsPerDelivery ?? [];
+    const trial = order.trialLength != null;
+    if (split.length !== (trial ? 1 : weekdays.length)) throw new ValidationError("The meal split doesn't match the delivery days");
+    const dates = subscriptionDeliveryDates({ startDate: order.startDate, durationWeeks: order.durationWeeks, deliveryDays: weekdays });
+    const units = unitsByWeekday(split, weekdays);
+    for (const d of trial ? dates.slice(0, 1) : dates) rows.push({ deliveryDate: d.dateIso, tiffinUnits: trial ? split[0]! : units[d.dayOfWeek]! });
+    const total = rows.reduce((n, r) => n + r.tiffinUnits, 0);
+    if (total !== order.tiffinCount) {
+      throw new ValidationError(`Delivery plan carries ${total} meals but the order is priced for ${order.tiffinCount}`);
+    }
+  } else if (order.trialLength != null) {
     const dates = trialDeliveryDates(order.startDate, order.trialLength, order.trialWeekdays ?? []);
     for (const date of dates) rows.push({ deliveryDate: date, tiffinUnits: order.persons });
     const total = rows.reduce((n, r) => n + r.tiffinUnits, 0);

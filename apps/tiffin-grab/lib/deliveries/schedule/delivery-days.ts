@@ -1,7 +1,9 @@
-import { MON_FRI, WEEK_DAYS, type DayOfWeek } from "@/db/schema/enums";
+import { MON_FRI, WEEK_DAYS, type DayOfWeek, type Ordering } from "@/db/schema/enums";
 import { isWeekendDay } from "@foundry/commons/util/dates";
 import { DAY_SHORT } from "@/lib/dates/weekdays";
 import { isWeeklyOption } from "@/lib/schedule/weekly";
+import { isQuantityOrder } from "@/lib/orders/ordering";
+
 /** The one week order (Monday first) and day type; every list of weekdays in the app derives from these. */
 export { WEEK_DAYS, MON_FRI, type DayOfWeek } from "@/db/schema/enums";
 const MWF: DayOfWeek[] = ["mon", "wed", "fri"];
@@ -123,6 +125,7 @@ export type TrialDays = "ignore" | "sendDays";
  */
 export function planDeliveryDays(
   order: {
+    ordering?: Ordering;
     eatingDays?: readonly string[] | null;
     includeSaturday: boolean;
     includeSunday: boolean;
@@ -132,6 +135,10 @@ export function planDeliveryDays(
   freq: { key: string; weekdays?: DayOfWeek[] | null },
   o: { allowed?: AllowedDays; trial?: TrialDays; weekdaysOnly?: boolean } = {},
 ): DayOfWeek[] {
+  // Meals ride the option's own days, Sunday included, and the split has one entry for each.
+  if (order.ordering && isQuantityOrder({ ordering: order.ordering })) {
+    return orderDeliveryDays({ frequencyKey: freq.key, weekdays: freq.weekdays, includeSaturday: false, includeSunday: false });
+  }
   const trial = o.trial ?? "ignore";
   let days: DayOfWeek[];
   if (trial !== "ignore" && order.trialLength != null && order.trialWeekdays?.length) {
