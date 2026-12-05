@@ -53,8 +53,9 @@ export function actionModel(trip: Trip, now: number, ctx: PlanContext, opts: { c
     resume: { day: canResume },
     pause: canPause,
     rows: keys.map((key) => {
-      const meals = key === "pick" && ctx.quantity ? "Choose meals" : null;
-      return { key, label: meals ?? ACTION_LABEL[key], short: meals ?? ACTION_SHORT[key], av: key === "pick" ? pickAv : (av[key] as Availability) };
+      const meals = key === "pick" && !!ctx.quantity;
+      // The phone bar fits three buttons only with a short word; the full label stays the accessible name.
+      return { key, label: meals ? "Choose meals" : ACTION_LABEL[key], short: meals ? "Choose" : ACTION_SHORT[key], av: key === "pick" ? pickAv : (av[key] as Availability) };
     }),
     bar: (closed || opts.locked ? [] : movedAway ? (showAddress ? ["address"] : []) : moveOnly ? (opts.trial ? [] : ["move"]) : opts.trial ? ["pick"] : ["pick", "move"]) as TripAction[],
     closedReason: movedAway ? null : closed ? av.pick.why : null,
