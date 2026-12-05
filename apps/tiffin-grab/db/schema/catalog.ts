@@ -2,7 +2,7 @@ import { MEAL_ITEM_ROLES, MEAL_TIERS, MON_FRI, PLAN_TYPES } from "./enums";
 import { updatableColumns } from "@foundry/database";
 import type { FileDetail } from "@foundry/storage/model";
 import { sql } from "drizzle-orm";
-import { bigint, boolean, index, integer, jsonb, numeric, pgEnum, pgTable, text, uniqueIndex } from "drizzle-orm/pg-core";
+import { bigint, boolean, index, integer, jsonb, numeric, pgEnum, pgTable, text, uniqueIndex, check } from "drizzle-orm/pg-core";
 import { organization } from "./organizations";
 
 export const mealTier = pgEnum("meal_tier", MEAL_TIERS);
@@ -22,9 +22,17 @@ export const foodCategories = pgTable("food_categories", {
   template: planType("template").notNull(),
   sortOrder: integer("sort_order").notNull().default(0),
   active: boolean("active").notNull().default(true),
+  // Units a week a customer may order; empty means the template's default (app-wide for days ordering).
+  minUnitsPerWeek: integer("min_units_per_week"),
+  maxUnitsPerWeek: integer("max_units_per_week"),
+  baseDeliveryCharge: numeric("base_delivery_charge", { precision: 10, scale: 2 }),
   // Client-scoping — see dishes.organizationId for the pattern.
   organizationId: text("organization_id").references(() => organization.id),
-});
+}, (t) => [
+  check("food_categories_min_units_positive", sql`${t.minUnitsPerWeek} >= 1`),
+  check("food_categories_max_units_positive", sql`${t.maxUnitsPerWeek} >= 1`),
+  check("food_categories_delivery_charge_positive", sql`${t.baseDeliveryCharge} >= 0`),
+]);
 
 export const plans = pgTable("plans", {
   ...updatableColumns("pln"),

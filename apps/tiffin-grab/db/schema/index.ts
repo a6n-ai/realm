@@ -40,3 +40,4 @@ export * from "./stripe-events";
 export * from "./customer-groups";
 export * from "./runtime";
 export * from "./category-cost-rates";
+export * from "./delivery-dish-picks";
