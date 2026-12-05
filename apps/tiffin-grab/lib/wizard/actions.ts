@@ -249,7 +249,7 @@ export async function validatePostal(postalCode: string): Promise<{ served: bool
 }
 
 // Identity-gate lookup for the /subscribe entry step (see
-// docs/superpowers/specs/2026-09-08-subscribe-identity-gate-design.md).
+// .agents/docs/superpowers/specs/2026-09-08-subscribe-identity-gate-design.md).
 // Response shape is the security boundary: `{ status }` only — never a
 // name, plan, or date. Do not widen this return type without re-reading
 // that spec's Security section.

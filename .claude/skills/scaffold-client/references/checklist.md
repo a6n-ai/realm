@@ -37,7 +37,7 @@ Gold original: `apps/xplorers`. Diff against it after the rename pass.
 ## Repo docs / CI
 
 - `.github/workflows/ci.yml` typecheck `--filter=<slug>`
-- `PROJECT.md`, `AGENTS.md`, `EXTRACTION.md`, app `README.md`
+- `.agents/docs/PROJECT.md`, `AGENTS.md`, `.agents/docs/EXTRACTION.md`, app `README.md`
 - `konsistent.json` app list if present
 
 ## Verify

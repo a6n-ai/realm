@@ -7,12 +7,30 @@ This version has breaking changes — APIs, conventions, and file structure may 
 # Realm — agent guide
 
 Realm is a **multi-client Turborepo of apps** (TiffinGrab, Xplorers, and a6n, the internal a6n app: TanStack Start on Cloudflare Workers with D1, port 3003). Puchkaman was retired and lives in a6n-ai/archive. Shared packages are `@foundry/*` from [a6n-ai/foundry](https://github.com/a6n-ai/foundry) (Monarch AI packages go there too). Notifications are `@relay/*` from [a6n-ai/relay](https://github.com/a6n-ai/relay). Orientation:
-[`PROJECT.md`](PROJECT.md) (product + roles + roadmap) and
-[`docs/realm/`](docs/realm/) (structure, add-a-client, add-a-package, dev/build).
+[`PROJECT.md`](.agents/docs/PROJECT.md) (product + roles + roadmap) and
+[`.agents/docs/realm/`](.agents/docs/realm/) (structure, add-a-client, add-a-package, dev/build).
+
+## Commands
+
+```sh
+pnpm turbo typecheck --filter=<app>
+pnpm turbo test --filter=<app>
+```
+
+In this repo, [Verify contract](#verify-contract) overrides the shared test rule below.
+
+## Shared conventions
+
+- Match the repo's language and patterns. Comment only the non-obvious why.
+- Read a file before editing it. Search all callers before changing a function.
+- Use `rg` and `fd`.
+- Before commit: typecheck what changed; test changed logic only. CI runs the full suite.
+- Never commit secrets or local AI config (`.cursor/`, MCP config).
+- Push only these docs: `README.md`, `ARCHITECTURE.md`, `SECURITY.md`, `AGENTS.md`, `CLAUDE.md`. Write every other doc (specs, plans, design, notes) to `.agents/docs/`, which is gitignored.
 
 ## Before you edit
 
-- **New to a package?** Read `docs/realm/repo-structure.md` — the taxonomy and the
+- **New to a package?** Read `.agents/docs/realm/repo-structure.md` — the taxonomy and the
   acyclic dependency layering. Do not create import cycles.
 - **Fixing a bug?** Fix it at the shared root, not per-caller. Most shared logic
   lives in a `@foundry/*` package that many callers route through.
@@ -41,7 +59,7 @@ Committed skills live in `.claude/skills/` (allowlisted in `.gitignore`).
 
 ## Verify contract
 
-`@foundry/*` packages install from `github:a6n-ai/foundry`. `@relay/*` packages install from `github:a6n-ai/relay`. CSS `@source` scans `node_modules/@foundry/*/src`. Do not re-add nested `foundry/` or `relay/` trees — see [EXTRACTION.md](EXTRACTION.md).
+`@foundry/*` packages install from `github:a6n-ai/foundry`. `@relay/*` packages install from `github:a6n-ai/relay`. CSS `@source` scans `node_modules/@foundry/*/src`. Do not re-add nested `foundry/` or `relay/` trees — see [EXTRACTION.md](.agents/docs/EXTRACTION.md).
 
 Packages ship source, so `tsc` is the fast gate — it resolves every workspace import.
 After a non-trivial change:
@@ -223,3 +241,17 @@ This project uses an existing design system: ReUI on shadcn/ui. Keep its look. G
 
 Managed by the ReUI installer. Edits between the markers are replaced on the next run.
 <!-- END:reui-agent-rules -->
+
+## Agent skills
+
+### Issue tracker
+
+Local markdown under `.scratch/<feature>/`. See `.agents/docs/agents/issue-tracker.md` (local).
+
+### Triage labels
+
+Five default labels. See `.agents/docs/agents/triage-labels.md` (local).
+
+### Domain docs
+
+Multi-context, one glossary per app. See `.agents/docs/agents/domain.md` (local).

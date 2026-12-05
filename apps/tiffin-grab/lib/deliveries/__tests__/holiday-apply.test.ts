@@ -15,6 +15,9 @@ const { getAppSettings } = await import("@/lib/settings");
 const { applyHolidaysToOrder, placeHolidayExtras, undoHolidayForOrder } = await import("../holiday-apply");
 const { grantComplimentaryTiffin, redeliverTrip, rescheduleDelivery } = await import("../deliveries.service");
 const { makeTripOrder, resetTrips } = await import("../../services/__tests__/trip-fixture");
+const { deliveryDishPicks } = await import("@/db/schema");
+const { makeQuantityOrder, releaseHealthWeek, resetQuantity, seedHealth, startSunday } = await import("../../menu/__tests__/quantity-fixtures");
+const { addDaysIso } = await import("@foundry/commons/util/dates");
 
 type Delivery = typeof deliveries.$inferSelect;
 const DEP = "SUB-HOLAPPLY01";
@@ -355,5 +358,83 @@ describe("a holiday is never a move target", () => {
     const { mon, org } = await orderWithOrg("5_day");
     await addHoliday(org, "2030-01-14", "closed");
     await expect(rescheduleDelivery(mon.publicId, "2030-01-14", 1n)).rejects.toThrow(`Kitchen is closed on Mon, Jan 14: ${PFX} closed`);
+  });
+});
+
+describe("meal deliveries on a holiday", () => {
+  const S = startSunday();
+  const day = (n: number) => addDaysIso(S, n);
+  const cleanup = async () => {
+    await resetQuantity();
+    await db.delete(holidays).where(like(holidays.name, `${PFX}%`));
+  };
+  beforeEach(cleanup);
+  afterAll(cleanup);
+
+  /** Wednesday 3 meals, Sunday 4; the first Sunday has 2 of one dish chosen and is then closed. */
+  async function closed() {
+    const health = await seedHealth();
+    await releaseHealthWeek(S, health.dishIds);
+    const made = await makeQuantityOrder({ split: [3, 4], weekdays: ["wed", "sun"] });
+    const org = await ownOrgId();
+    const [order] = await db.update(orders).set({ organizationId: org }).where(eq(orders.id, made.id)).returning();
+    const source = (await rowsOf(order!.id))[0]!;
+    await db.insert(deliveryDishPicks).values({ deliveryId: source.id, dishId: health.dishIds[0]!, quantity: 2, organizationId: source.organizationId });
+    const holiday = await addHoliday(org, S);
+    const applied = await apply(order!);
+    const [extra] = await extrasOf(order!.id, source.id);
+    return { order: order!, source, holiday, applied, extra: extra!, health };
+  }
+  const picks = async (deliveryId: bigint) => (await db.select().from(deliveryDishPicks).where(eq(deliveryDishPicks.deliveryId, deliveryId))).map((p) => [p.quantity, p.copiedQuantity]);
+
+  it("adds one replacement with every meal and copies the choices, using no pause", async () => {
+    const { order, source, applied, extra } = await closed();
+    expect(applied.map((a) => [a.extraDates, a.needsPlacing])).toEqual([[[day(7)], null]]);
+    expect([extra.deliveryDate, extra.tiffinUnits, extra.coversDates]).toEqual([day(7), 4, null]);
+    expect((await rowById(source.id)).status).toBe("paused");
+    expect(await picks(extra.id)).toEqual([[2, 2]]);
+    expect(await picks(source.id)).toEqual([[2, null]]);
+    expect(await db.select().from(subscriptionPauses).where(eq(subscriptionPauses.orderId, order.id))).toEqual([]);
+  });
+
+  it("removing the holiday deletes the replacement and restores the original with its choices", async () => {
+    const { order, source, holiday } = await closed();
+    expect((await undo(order.id, holiday.id)).restored).toEqual([S]);
+    expect(await shape(order.id)).toEqual([[S, "scheduled", 4], [day(3), "scheduled", 3]]);
+    expect(await picks(source.id)).toEqual([[2, null]]);
+  });
+
+  it.each([0, 1])("keeps a replacement whose choice changed to %i and holds the original", async (quantity) => {
+    const { order, source, holiday, extra } = await closed();
+    await db.update(deliveryDishPicks).set({ quantity }).where(eq(deliveryDishPicks.deliveryId, extra.id));
+    expect((await undo(order.id, holiday.id)).left).toEqual([S]);
+    expect((await rowById(source.id)).status).toBe("skipped");
+    expect((await rowById(extra.id)).status).toBe("scheduled");
+  });
+
+  it("keeps a replacement the customer added a dish to", async () => {
+    const { order, holiday, extra, health } = await closed();
+    await db.insert(deliveryDishPicks).values({ deliveryId: extra.id, dishId: health.dishIds[1]!, quantity: 1 });
+    expect((await undo(order.id, holiday.id)).left).toEqual([S]);
+  });
+
+  it("does not count automatic counts or a dish the menu dropped as a change", async () => {
+    const { order, holiday, extra, health } = await closed();
+    await db.delete(deliveryDishPicks).where(eq(deliveryDishPicks.deliveryId, extra.id));
+    await db.insert(deliveryDishPicks).values({ deliveryId: extra.id, dishId: health.dishIds[1]!, quantity: 0, autoQuantity: 4 });
+    expect((await undo(order.id, holiday.id)).restored).toEqual([S]);
+  });
+
+  it("staff place a trial's closed meal delivery as one delivery", async () => {
+    const health = await seedHealth();
+    await releaseHealthWeek(S, health.dishIds);
+    const made = await makeQuantityOrder({ split: [3], weekdays: ["sun"], trial: true });
+    const org = await ownOrgId();
+    const [order] = await db.update(orders).set({ organizationId: org }).where(eq(orders.id, made.id)).returning();
+    const source = (await rowsOf(order!.id))[0]!;
+    await addHoliday(org, S);
+    expect((await apply(order!))[0]!.needsPlacing).toBe("trial");
+    expect(await locked(order!.id, (tx, fresh) => placeHolidayExtras(tx, fresh, source.id, day(7), 1n))).toEqual([day(7)]);
+    expect((await extrasOf(order!.id, source.id)).map((r) => [r.tiffinUnits, r.coversDates])).toEqual([[3, null]]);
   });
 });

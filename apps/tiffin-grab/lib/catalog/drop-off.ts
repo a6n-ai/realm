@@ -1,5 +1,6 @@
 import type { ClientCatalogSnapshot } from "./types";
 import { round2 } from "@foundry/commons/util/money";
+import { ofCategory } from "@/lib/pricing/discounts";
 
 /** A delivery strategy as the customer sees it, under one tag, with its own price. */
 export type DropOffOption = {
@@ -34,9 +35,9 @@ export type DropOffValue = { tagId: string | null; strategyIds: string[] };
 export const EMPTY_DROP_OFF: DropOffCatalog = { groups: [], options: [], connections: [], offers: [] };
 export const NO_DROP_OFF: DropOffValue = { tagId: null, strategyIds: [] };
 
-export function dropOffCatalog(dc: ClientCatalogSnapshot["deliveryCharges"] | undefined, waivers: ClientCatalogSnapshot["waivers"] = []): DropOffCatalog {
+export function dropOffCatalog(dc: ClientCatalogSnapshot["deliveryCharges"] | undefined, waivers: ClientCatalogSnapshot["waivers"] = [], foodCategory = "tiffin"): DropOffCatalog {
   if (!dc) return EMPTY_DROP_OFF;
-  const list = waivers ?? [];
+  const list = ofCategory(waivers ?? [], foodCategory);
   // Mirrors the engine: a strategy's fee is waived by its strongest matching waiver.
   const waivedPct = (strategyId: string) =>
     Math.min(100, Math.max(0, ...list.filter((w) => w.kind === "waiver_delivery" || (w.kind === "waiver_strategy" && w.targetPublicId === strategyId)).map((w) => w.percent)));

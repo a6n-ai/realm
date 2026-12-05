@@ -1,6 +1,6 @@
 import type { Appearance } from "@stripe/stripe-js";
 
-// Mirrors DESIGN.md / app/globals.css. Stripe's iframe can't read CSS variables, so values are literal.
+// Mirrors .agents/docs/tiffin-grab/DESIGN.md / app/globals.css. Stripe's iframe can't read CSS variables, so values are literal.
 export const CUSTOMER_TOKENS = {
   fontFamily: "Poppins, system-ui, sans-serif",
   radiusInput: "16px",

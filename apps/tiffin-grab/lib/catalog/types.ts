@@ -65,6 +65,7 @@ export interface CatalogDiscount {
   percent: number;
   minWeeks: number | null;
   minEatingDays: number | null;
+  foodCategory: string;
 }
 
 export const WAIVER_KINDS = ["waiver_delivery", "waiver_base", "waiver_strategy", "waiver_tax"] as const;
@@ -78,6 +79,7 @@ export interface CatalogWaiver {
   kind: WaiverKind;
   targetPublicId: string | null;
   percent: number;
+  foodCategory: string;
 }
 
 // Server-side snapshot: carries BOTH the internal bigint id (for FK resolution

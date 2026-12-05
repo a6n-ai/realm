@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { rethrowNextInternal } from "@foundry/auth/next-bailout";
 
 // Reads the organization id proxy.ts resolved from the URL's client-code segment
-// (docs/superpowers/specs/2026-08-19-tenant-url-routing-design.md). Returns null on
+// (.agents/docs/superpowers/specs/2026-08-19-tenant-url-routing-design.md). Returns null on
 // /dashboard, /api, /me, and (auth)-group requests — proxy.ts deliberately skips
 // resolution there (staff sessions carry org context via `member` rows instead, see
 // the prior plan's resolveSessionVisibleOrgIds in lib/auth/visible-orgs.ts) AND

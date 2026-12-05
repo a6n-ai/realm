@@ -88,7 +88,7 @@ STRIPE_E2E=1 pnpm --filter tiffin-grab test:e2e:customer -- e2e/customer/stripe.
 STRIPE_E2E=1 STRIPE_E2E_NO_WEBHOOK=1 pnpm --filter tiffin-grab test:e2e:admin -- e2e/admin/stripe-reconcile.spec.ts
 ```
 
-See `docs/realm/stripe-runbook.md`.
+See the local Stripe runbook (not in the repo).
 
 ## Skipped on purpose
 
@@ -107,6 +107,6 @@ Seeded plan days that specs change (each has one owner, so specs can run in any 
 | --- | --- |
 | first Monday | `customer/move-smoke.spec.ts` (moves it to the Monday after the plan) |
 | first Tuesday | read only by `customer/edit-meal-side-swaps.spec.ts` |
-| Wednesday of week 2 | `admin/labels-after-move.spec.ts` (moves it to the Wednesday after the plan) |
+| Wednesday of week 2 (Thursday on the `-start` run) | `admin/labels-after-move.spec.ts` (moves it to the Wednesday after the plan) |
 
 The plan starts the Monday after next Monday, so none of these days is past its cutoff whatever weekday the suite runs on. Setup writes the start to `e2e/.auth/seed.json`, which the specs read.

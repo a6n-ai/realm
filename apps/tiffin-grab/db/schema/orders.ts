@@ -186,7 +186,7 @@ export const payments = pgTable("payments", {
   // Stripe: the PaymentIntent currently backing this payment, and the event that settled it.
   providerRef: text("provider_ref"),
   providerEventId: text("provider_event_id"),
-  // Throttle for the lazy on-view status check (no cron — see docs/superpowers/specs/2026-10-09-stripe-payments-design.md §4.6).
+  // Throttle for the lazy on-view status check (no cron — see .agents/docs/superpowers/specs/2026-10-09-stripe-payments-design.md §4.6).
   providerCheckedAt: bigint("provider_checked_at", { mode: "number" }),
   cardBrand: text("card_brand"),
   cardLast4: text("card_last4"),

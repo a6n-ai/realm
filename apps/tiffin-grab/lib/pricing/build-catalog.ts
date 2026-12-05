@@ -2,7 +2,7 @@ import { ValidationError } from "@foundry/commons";
 import { APP_DEFAULTS } from "@/db/schema/app-defaults";
 import { mealSizeAddons, type CatalogSnapshot } from "@/lib/catalog/types";
 import type { PricingCatalog, PricingSelections } from "./types";
-import { applicableRules } from "@/lib/pricing/discounts";
+import { ofCategory, applicableRules } from "@/lib/pricing/discounts";
 import { effectivePrice } from "@/lib/pricing/meal-size-discount";
 import { orderDeliveryDays, planWeek, type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 
@@ -53,15 +53,17 @@ export function buildPricingCatalog(snapshot: CatalogSnapshot, selections: Prici
 
   const duration = snapshot.durations.find((d) => d.weeks === selections.durationWeeks);
   if (!duration) throw new ValidationError("Invalid duration");
+  const foodCategory = planFoodCategory(snapshot, mealSize.planKey);
+  const rows = ofCategory(snapshot.discounts, foodCategory);
   const applicable = applicableRules(
-    (snapshot.discounts ?? []).map((d) => ({ key: d.key, kind: d.kind, percent: d.percent, targetKey: d.targetPublicId, minWeeks: d.minWeeks, minEatingDays: d.minEatingDays })),
+    rows.map((d) => ({ key: d.key, kind: d.kind, percent: d.percent, targetKey: d.targetPublicId, minWeeks: d.minWeeks, minEatingDays: d.minEatingDays })),
     {
       targets: { delivery: frequency.publicId, duration: duration.publicId },
       weeks: selections.durationWeeks,
       eatingDays: selections.eatingDays?.length ?? frequency.daysPerWeek + (selections.includeSaturday ? 1 : 0) + (selections.includeSunday ? 1 : 0),
     },
   );
-  const byKey = new Map((snapshot.discounts ?? []).map((d) => [d.key, d]));
+  const byKey = new Map(rows.map((d) => [d.key, d]));
   const discounts = applicable.map((d) => ({
     key: d.key,
     // The admin-given name is what the customer reads ("Launch offer (10%)").
@@ -79,13 +81,17 @@ export function buildPricingCatalog(snapshot: CatalogSnapshot, selections: Prici
     discounts,
     maxDiscountPct: snapshot.maxDiscountPct ?? APP_DEFAULTS.maxDiscountPct,
     deliveryCount,
-    waivers: catalogWaivers(snapshot),
+    waivers: catalogWaivers(snapshot, foodCategory),
     deliveryChargeConfig,
   };
 }
 
-export function catalogWaivers(snapshot: CatalogSnapshot): NonNullable<PricingCatalog["waivers"]> {
-  return (snapshot.waivers ?? []).map((w) => ({ key: w.key, name: w.name, kind: w.kind, strategyId: w.targetPublicId, percent: w.percent }));
+/** The food category a meal size is sold in; "tiffin" when its plan isn't in the snapshot. */
+export const planFoodCategory = (snapshot: Pick<CatalogSnapshot, "plans">, planKey: string): string =>
+  snapshot.plans.find((p) => p.key === planKey)?.foodCategory ?? "tiffin";
+
+export function catalogWaivers(snapshot: CatalogSnapshot, foodCategory = "tiffin"): NonNullable<PricingCatalog["waivers"]> {
+  return ofCategory(snapshot.waivers, foodCategory).map((w) => ({ key: w.key, name: w.name, kind: w.kind, strategyId: w.targetPublicId, percent: w.percent }));
 }
 
 export function assertPersons(persons: number): void {

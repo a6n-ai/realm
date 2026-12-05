@@ -5,7 +5,15 @@ import { nextWeekday } from "@foundry/commons";
 const session: { user: { id: string; role: string } | null } = { user: null };
 vi.mock("@/lib/auth/session", () => ({ getSession: async () => (session.user ? session : null) }));
 // Staff access to a customer's order is an org permission (order:read); org roles are covered in lib/auth tests.
-vi.mock("@/lib/auth/guards", async (orig) => ({ ...(await orig<typeof import("@/lib/auth/guards")>()), can: async () => true }));
+// Resources this staff caller is refused, so a test can tell which permission an action asks for.
+const denied = new Set<string>();
+vi.mock("@/lib/auth/guards", async (orig) => ({
+  ...(await orig<typeof import("@/lib/auth/guards")>()),
+  can: async () => true,
+  requirePermission: async (perms: Record<string, string[]>) => {
+    if (Object.keys(perms).some((k) => denied.has(k))) throw new (await import("@foundry/commons")).ForbiddenError("Forbidden");
+  },
+}));
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 // Saving an address geocodes it; tests must not call AWS.
 vi.mock("@foundry/places", async (orig) => ({ ...(await orig<object>()), resolveAndPersist: async () => null }));
@@ -23,7 +31,10 @@ const {
   pauseMyDays,
   releaseMyDays,
   rescheduleMyDelivery,
+  saveDeliveryMeals,
 } = await import("../customer-actions");
+const { deliveryDishPicks, dishes } = await import("@/db/schema");
+const { makeQuantityOrder, releaseHealthWeek, resetQuantity, seedHealth, startSunday } = await import("../../menu/__tests__/quantity-fixtures");
 
 const PHONE_A = "+16475550401";
 const PHONE_B = "+16475550402";
@@ -219,5 +230,70 @@ describe("(customer)/me/deliveries actions (integration)", () => {
       .resolves.toMatchObject({ error: expect.stringMatching(/cutoff/i) });
     const [row] = await db.select().from(deliveries).where(eq(deliveries.id, d.id));
     expect(row.addressLine).toBeNull();
+  });
+});
+
+describe("saveDeliveryMeals", () => {
+  beforeEach(async () => {
+    await resetQuantity();
+    session.user = null;
+    denied.clear();
+  });
+  afterAll(resetQuantity);
+
+  async function setup() {
+    const health = await seedHealth();
+    await releaseHealthWeek(startSunday(), health.dishIds);
+    const order = await makeQuantityOrder({ split: [7], weekdays: ["sun"] });
+    const delivery = await firstDeliveryOf(order);
+    const [owner] = await db.select().from(users).where(eq(users.id, order.userId!));
+    const [dish] = await db.select().from(dishes).where(eq(dishes.id, health.dishIds[0]!));
+    const [other] = await db.insert(users).values({ email: `o${Math.random().toString(36).slice(2)}@test.invalid`, phone: "+16475550498", role: "user" }).returning();
+    const [admin] = await db.insert(users).values({ email: `a${Math.random().toString(36).slice(2)}@test.invalid`, phone: "+16475550497", role: "admin" }).returning();
+    const save = () => saveDeliveryMeals(delivery!.publicId, [{ dishPublicId: dish!.publicId, quantity: 7 }]);
+    const saved = () => db.select().from(deliveryDishPicks).where(eq(deliveryDishPicks.deliveryId, delivery!.id));
+    return { order, delivery: delivery!, owner: owner!, other: other!, admin: admin!, save, saved };
+  }
+
+  it("lets the owner choose before the cutoff", async () => {
+    const { owner, save, saved } = await setup();
+    actAs(owner.publicId);
+    await expect(save()).resolves.toMatchObject({ ok: true });
+    expect((await saved()).map((r) => r.quantity)).toEqual([7]);
+  });
+
+  it("refuses another customer and writes nothing", async () => {
+    const { other, save, saved } = await setup();
+    actAs(other.publicId);
+    await expect(save()).resolves.toMatchObject({ error: "Delivery not found" });
+    expect(await saved()).toEqual([]);
+  });
+
+  it("refuses the customer while payment is unconfirmed, and lets staff through", async () => {
+    const { order, owner, admin, save, saved } = await setup();
+    await db.insert(payments).values({ orderId: order.id, amount: "105.00", method: "simulated", status: "pending_verification" });
+    actAs(owner.publicId);
+    await expect(save()).resolves.toMatchObject({ error: expect.stringContaining("confirm your payment") });
+    expect(await saved()).toEqual([]);
+    session.user = { id: admin.publicId, role: "admin" };
+    await expect(save()).resolves.toMatchObject({ ok: true });
+  });
+
+  it("asks staff for subscription write before the cutoff and order write after it", async () => {
+    const { delivery, admin, save } = await setup();
+    session.user = { id: admin.publicId, role: "admin" };
+    denied.add("subscription");
+    await expect(save()).resolves.toMatchObject({ error: expect.stringContaining("permission") });
+    await db.update(deliveries).set({ cutoffAt: Date.now() - 1000 }).where(eq(deliveries.id, delivery.id));
+    await expect(save()).resolves.toMatchObject({ ok: true });
+    denied.add("order");
+    await expect(save()).resolves.toMatchObject({ error: expect.stringContaining("permission") });
+  });
+
+  it("refuses the customer past the cutoff", async () => {
+    const { delivery, owner, save } = await setup();
+    await db.update(deliveries).set({ cutoffAt: Date.now() - 1000 }).where(eq(deliveries.id, delivery.id));
+    actAs(owner.publicId);
+    await expect(save()).resolves.toMatchObject({ error: expect.stringContaining("cutoff") });
   });
 });

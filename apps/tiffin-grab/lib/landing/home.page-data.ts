@@ -13,6 +13,7 @@ import { summaryOrNull } from "@/lib/landing/reviews";
 import { buildWeekBoard } from "@/lib/landing/week-board";
 import { foldPicks, popularSince } from "@/lib/menu/customer-week";
 import { menuService } from "@/lib/menu/menu.service";
+import { ofCategory } from "@/lib/pricing/discounts";
 import { loadReferralOffer } from "@/lib/referrals/offer";
 import { publicOrigin } from "@/lib/routing/apex";
 import { getAppSettings } from "@/lib/settings";
@@ -52,7 +53,7 @@ export async function homePageData(orgId: string | null) {
     .sort((a, b) => a.weeks - b.weeks)
     .map((d) => ({
       weeks: d.weeks,
-      off: Math.max(0, ...(catalog.discounts ?? [])
+      off: Math.max(0, ...ofCategory(catalog.discounts)
         .filter((x) => x.kind === "duration" && (x.targetPublicId === d.publicId || (x.targetPublicId == null && (x.minWeeks ?? 0) <= d.weeks)))
         .map((x) => x.percent)),
     }));

@@ -6,6 +6,7 @@ import { biggestDurationOff, deliveryIsFree, hourLabel, paidDropOff, lowestRate,
 import { effectivePrice } from "@/lib/pricing";
 import { getAppSettings } from "@/lib/settings";
 import { getTrialSettings } from "@/lib/trial/trial-settings.service";
+import { ofCategory } from "@/lib/pricing/discounts";
 
 export type FactSize = { name: string; rate: number; trial: boolean; parts: string[]; kcalMin: number; kcalMax: number; proteinG: number | null };
 export type FactPlan = { key: string; name: string; description: string | null; sizes: FactSize[] };
@@ -44,7 +45,7 @@ export function buildFacts(catalog: CatalogSnapshot, currency: string, trialSett
         .sort((a, b) => a.rate - b.rate),
     }))
     .filter((p) => p.sizes.length > 0);
-  const weeksOff = (catalog.discounts ?? [])
+  const weeksOff = ofCategory(catalog.discounts)
     .filter((d) => d.kind === "duration" && d.percent > 0)
     .flatMap((d) => {
       const weeks = d.minWeeks ?? catalog.durations.find((x) => x.publicId === d.targetPublicId)?.weeks;

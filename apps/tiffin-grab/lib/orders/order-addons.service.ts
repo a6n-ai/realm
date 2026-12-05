@@ -27,6 +27,7 @@ import { chargedCents, refundStripePayment, tryChargeLock } from "../payments/st
 import { cancelOpenIntent } from "../payments/stripe-expiry";
 import { openTiffinCount } from "../deliveries/tiffin-counts";
 import { lockOrder } from "./order-lock";
+import { isQuantityOrder } from "./ordering";
 
 const log = createLogger("order-addons.service");
 
@@ -91,6 +92,7 @@ async function priceAddons(
     throw new ValidationError(`Add-ons can only be added to a running plan (this one is ${order.status})`);
   }
   if (order.trialLength != null) throw new ValidationError("A trial can't take add-ons");
+  if (isQuantityOrder(order)) throw new ValidationError("A meal plan can't take add-ons");
   const [mealSize] = await reader.select({ custom: mealSizes.custom }).from(mealSizes).where(eq(mealSizes.id, order.mealSizeId)).limit(1);
   if (mealSize?.custom) throw new ValidationError("A custom meal can't take add-ons; edit the custom meal instead");
   const snapshot = order.pricingSnapshot as OrderPricingSnapshot | null;

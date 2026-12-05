@@ -62,8 +62,6 @@
         "!LICENSE",
         "!AGENTS.md",
         "!CLAUDE.md",
-        "!EXTRACTION.md",
-        "!PROJECT.md",
         "!README.md",
         "!SECURITY.md",
         "!opencode.json",
@@ -95,8 +93,6 @@
         "!apps/*/instrumentation.ts",
         "!apps/*/AGENTS.md",
         "!apps/*/CLAUDE.md",
-        "!apps/*/DESIGN.md",
-        "!apps/*/PRODUCT.md",
         "!apps/*/README.md",
         "!apps/*/next-env.d.ts",
         "!apps/*/tsconfig.tsbuildinfo"

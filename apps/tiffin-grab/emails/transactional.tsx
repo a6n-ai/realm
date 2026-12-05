@@ -1,5 +1,5 @@
 /**
- * Every transactional email template, in the customer design system (DESIGN.md):
+ * Every transactional email template, in the customer design system (.agents/docs/tiffin-grab/DESIGN.md):
  * cream page, white hairline card, tracked saffron eyebrow, a title with one
  * italic saffron accent word, one saffron pill CTA, and one shared footer.
  *
@@ -142,7 +142,7 @@ function Eyebrow({ children }: { children: ReactNode }) {
   );
 }
 
-/** Title with one italic saffron accent word, per DESIGN.md. */
+/** Title with one italic saffron accent word, per .agents/docs/tiffin-grab/DESIGN.md. */
 function Title({ lead, accent }: { lead: string; accent: string }) {
   return (
     <Text style={{ margin: "0 0 18px", fontSize: "28px", lineHeight: "34px", fontWeight: 700, letterSpacing: "-0.03em", color: C.ink }}>
