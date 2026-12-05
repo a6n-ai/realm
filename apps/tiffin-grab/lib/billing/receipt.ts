@@ -2,6 +2,7 @@ import { formatAddressLine } from "@/lib/catalog/address-line";
 import { round2 } from "@foundry/commons/util/money";
 import { CAPTURED, inStatuses, PAID, UNPAID } from "@/lib/payments/status";
 import { isWordpressImport } from "@/lib/orders/wordpress-import";
+import { isQuantityOrder } from "@/lib/orders/ordering";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { deliveries, ledgerEntries, mealSizes, orders, payments, plans, users } from "@/db/schema";
@@ -36,7 +37,8 @@ export type Receipt = {
   timezone: string;
   business: { name: string; address: string | null; brand?: Brand };
   customer: { name: string; email: string | null; address: string };
-  plan: { title: string; startDate: string; lastDate: string | null; weeks: number; tiffins: number };
+  /** `tiffins` is the plan's unit count: meals when `unit` is "meal". */
+  plan: { title: string; startDate: string; lastDate: string | null; weeks: number; tiffins: number; unit: "tiffin" | "meal" };
   lines: Line[];
   taxLines: Line[];
   /** orders.total: paid mid-plan add-ons are already folded into it and into the lines. */
@@ -48,6 +50,8 @@ export type Receipt = {
   balanceDue: number;
 };
 
+
+export const planCountLabel = (plan: { tiffins: number; unit: "tiffin" | "meal" }) => `${plan.tiffins} ${plan.unit}${plan.tiffins === 1 ? "" : "s"}`;
 
 /** The order's receipt, or null when it doesn't exist. Callers do the access check. */
 export async function loadReceipt(orderPublicId: string, now = Date.now()): Promise<Receipt | null> {
@@ -63,6 +67,7 @@ export async function loadReceipt(orderPublicId: string, now = Date.now()): Prom
       startDate: orders.startDate,
       weeks: orders.durationWeeks,
       tiffins: orders.tiffinCount,
+      ordering: orders.ordering,
       fullName: orders.fullName,
       addressLine: orders.addressLine,
       addressUnit: orders.addressUnit,
@@ -155,7 +160,7 @@ export async function loadReceipt(orderPublicId: string, now = Date.now()): Prom
       email: o.email,
       address: formatAddressLine(o),
     },
-    plan: { title: `${o.mealSize} · ${o.plan}`, startDate: o.startDate, lastDate: last?.d ?? null, weeks: o.weeks, tiffins: o.tiffins },
+    plan: { title: `${o.mealSize} · ${o.plan}`, startDate: o.startDate, lastDate: last?.d ?? null, weeks: o.weeks, tiffins: o.tiffins, unit: isQuantityOrder(o) ? "meal" : "tiffin" },
     lines: order.lines,
     taxLines: order.taxLines,
     orderTotal: order.total,

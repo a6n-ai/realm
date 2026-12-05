@@ -1,6 +1,6 @@
 import { Document, Page, Path, renderToBuffer, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
 import type { Line } from "@/lib/billing/pay-lines";
-import type { Receipt } from "./receipt";
+import { planCountLabel, type Receipt } from "./receipt";
 import { isoToUtcDate } from "@foundry/commons/util/dates";
 import { STRIPE_MARK_PATH } from "@/lib/payments/stripe-mark-path";
 import { formatMoney } from "@foundry/commons";
@@ -71,7 +71,7 @@ export async function renderReceiptPdf(r: Receipt): Promise<Uint8Array> {
             <Text style={s.muted}>
               {r.plan.lastDate && r.plan.lastDate !== r.plan.startDate ? `${calendar(r.plan.startDate)} to ${calendar(r.plan.lastDate)}` : calendar(r.plan.startDate)}
             </Text>
-            <Text style={s.muted}>{r.plan.tiffins} tiffins · {r.plan.weeks} {r.plan.weeks === 1 ? "week" : "weeks"} · ordered {day(r.orderedAt)}</Text>
+            <Text style={s.muted}>{planCountLabel(r.plan)} · {r.plan.weeks} {r.plan.weeks === 1 ? "week" : "weeks"} · ordered {day(r.orderedAt)}</Text>
           </View>
         </View>
 
