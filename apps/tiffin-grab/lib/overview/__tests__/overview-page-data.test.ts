@@ -21,7 +21,7 @@ const listReviewPayments = vi.fn(async () => [{ orderId: "ord_1", paymentId: "pa
 vi.mock("@/lib/today/today.service", () => ({ getTodayCounts, getTodayQueue, listReviewPayments, coversAllOrgs: async () => coversAll }));
 const listWeeks = vi.fn(async () => []);
 vi.mock("@/lib/menu/menu.service", () => ({ menuService: { listWeeks } }));
-vi.mock("@/lib/catalog/food-category-ref", () => ({ foodCategoryRef: async () => [{ key: "tiffin", name: "Indian", template: "weekdays", active: true }] }));
+vi.mock("@/lib/catalog/food-category-ref", () => ({ foodCategoryRef: async () => [{ key: "tiffin", name: "Indian", template: "tiffin", active: true }] }));
 const dayServiceSummary = vi.fn(async () => ({ rows: [], labelsByCategory: new Map() }));
 vi.mock("@/lib/menu/daily-labels.service", () => ({ dayServiceSummary }));
 const getOptimoRouteStatus = vi.fn(async () => ({ installed: true, hasApiKey: true }));

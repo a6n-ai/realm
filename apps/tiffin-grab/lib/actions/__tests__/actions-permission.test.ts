@@ -28,6 +28,8 @@ vi.mock("next/navigation", () => {
 const STAFF_GUARDS = /\b(staffAction|orderAction|requirePermission|requirePagePermission|requirePermissionIn)\s*(<[^>]*>)?\(/;
 // "not found" counts: the id arguments below name real records, and an owner check answers a stranger that way.
 const REFUSAL = /unauthor|forbidden|session|sign(ed)? ?in|log ?in|permission|not allowed|not found|NEXT_REDIRECT|NEXT_FORBIDDEN|NEXT_UNAUTHORIZED/i;
+// The owner's own action that asks for a permission only when staff call it; the stranger tests still cover it.
+const OWNER_OR_STAFF = new Set(["lib/deliveries/customer-actions.ts#saveDeliveryMeals"]);
 // Actions whose answer to a stranger is a quiet nothing rather than an error.
 const QUIET: Record<string, unknown> = {
   "app/(customer)/me/review-nudge-actions.ts#markReviewNudgeDone": undefined,
@@ -252,7 +254,7 @@ describe("server actions refuse callers they are not for", () => {
     });
 
     it("is refused by every staff action", async () => {
-      const staff = actions.filter((a) => STAFF_GUARDS.test(a.source));
+      const staff = actions.filter((a) => STAFF_GUARDS.test(a.source) && !OWNER_OR_STAFF.has(a.key));
       expect(staff.length).toBeGreaterThan(150);
       expect(await ran(staff)).toEqual([]);
     }, 300_000);
