@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 import { assertDisposableDb } from "../../db/disposable-db";
 import { extractSeo } from "../../scripts/seo-diff";
+import { fromNext } from "../helpers/next-get";
 import { expectServedByStart } from "../helpers/served-by";
 
 // What only the TanStack Worker does: the public URL is the route, and the Host picks the site.
@@ -18,7 +19,8 @@ test.describe("public sites on the TanStack Worker", () => {
     const sql = postgres(assertDisposableDb(process.env.DATABASE_URL), { max: 1 });
     const [row] = await sql`select referral_code as code from users where email = 'customer@tiffingrab.ca'`.finally(() => sql.end());
     const read = async (base: string, path: string) => {
-      const res = await ctx.get(`${base}${path}`);
+      const url = `${base}${path}`;
+      const res = base === NEXT ? await fromNext(ctx, url) : await ctx.get(url);
       // Each preview has its own public address (see playwright.config); the pages differ in nothing else.
       const html = (await res.text()).replaceAll(START, NEXT);
       const { headers: _headers, ...seo } = extractSeo(html, new Headers(res.headers()), res.status());

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { fromNext } from "../helpers/next-get";
 import { expectSameAnswer, START_URL, type Ask } from "../helpers/parity";
 
 // Next's redirects(): checked by a few of each shape. Its redirect carries the target as text, which no client reads.
@@ -13,7 +14,7 @@ for (const ask of MOVED) {
 
 test("the public pages carry Next's link header", async ({ request }) => {
   for (const path of ["/", "/pricing", "/faq", "/locations"]) {
-    const [next, start] = await Promise.all([request.get(`http://localhost:8787${path}`), request.get(`${START_URL}${path}`)]);
+    const [next, start] = await Promise.all([fromNext(request, `http://localhost:8787${path}`), request.get(`${START_URL}${path}`)]);
     expect(next.headers().link, path).toContain(`rel="alternate"`);
     // Next appends the preload entries its own renderer adds; the declared value comes first.
     expect(next.headers().link, path).toContain(start.headers().link!);
