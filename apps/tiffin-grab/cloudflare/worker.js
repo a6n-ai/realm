@@ -8,6 +8,7 @@ import { WorkerEntrypoint } from "cloudflare:workers";
 import { bootOnce } from "./bootstrap.js";
 import { consume } from "./queue-consumer.js";
 import { cachedPage, edgeTtl, isCacheablePage } from "./page-cache.js";
+import { cachedImage } from "./image.js";
 import probePath from "../lib/routing/probe-path.json";
 
 const POLL_MS = 30_000;
@@ -59,26 +60,6 @@ export class OptimoPoller {
   }
 }
 
-// OpenNext's image route sends no Cache-Control, so every visit re-ran the Images transform
-// (400-700 ms each). localPatterns only allow immutable static photos, so a year is safe.
-// The output format follows Accept, so it is part of the cache key.
-async function cachedImage(request, env, ctx) {
-  const accept = request.headers.get("accept") || "";
-  const fmt = accept.includes("image/avif") ? "avif" : accept.includes("image/webp") ? "webp" : "orig";
-  const key = new Request(`${request.url}&_fmt=${fmt}`, { method: "GET" });
-  const cache = caches.default;
-  const hit = await cache.match(key);
-  if (hit) return hit;
-  const res = await openNext.fetch(request, env, ctx);
-  if (res.status !== 200) return res;
-  const out = new Response(res.body, res);
-  out.headers.set("cache-control", "public, max-age=31536000, immutable");
-  ctx.waitUntil(cache.put(key, out.clone()));
-  // Browsers and any shared cache in between must also key on Accept.
-  out.headers.set("vary", "accept");
-  return out;
-}
-
 // Relay pulls campaign audiences through this entrypoint (binding AUDIENCE_BINDINGS = TIFFIN_AUDIENCE).
 export class RelayAudience extends WorkerEntrypoint {
   async resolveAudience(request) {
@@ -104,7 +85,7 @@ export default {
     // Scanners first: never boot wakes / OpenNext for these (still billed only if the isolate is cold).
     if (PROBE.test(path)) return new Response(null, { status: 404 });
     if (!STATIC_EXT.test(path)) bootOnce(env, ctx, armPoller);
-    if (request.method === "GET" && path === "/_next/image") return cachedImage(request, env, ctx);
+    if (request.method === "GET" && path === "/_next/image") return cachedImage(request, ctx, () => openNext.fetch(request, env, ctx));
     if (isCacheablePage(request)) return cachedPage(request, ctx, () => openNext.fetch(request, env, ctx), caches.default, edgeTtl(request, env));
     return openNext.fetch(request, env, ctx);
   },

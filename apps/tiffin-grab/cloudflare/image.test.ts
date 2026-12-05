@@ -1,0 +1,61 @@
+import { describe, expect, it, vi } from "vitest";
+import { resizeImage } from "./image.js";
+
+const ask = (query: string, accept = "image/webp") => new Request(`https://tiffingrab.ca/_next/image?${query}`, { headers: { accept } });
+const photo = () => new Response("bytes", { headers: { "content-type": "image/jpeg" } });
+
+function fake(source: () => Response = photo) {
+  const seen: { transform?: unknown; output?: unknown } = {};
+  const images = {
+    input: () => ({
+      transform: (t: unknown) => ((seen.transform = t), { output: async (o: unknown) => ((seen.output = o), { response: () => new Response("small", { headers: { "content-type": "image/webp" } }) }) }),
+    }),
+  };
+  const assets = { fetch: vi.fn(async (_r: Request) => source()) };
+  const app = vi.fn(async (_r: Request) => source());
+  return { seen, assets, app, run: (r: Request) => resizeImage(r, { IMAGES: images, ASSETS: assets }, app) };
+}
+
+describe("/_next/image on the TanStack Worker", () => {
+  it.each([
+    ["an outside address", "url=https%3A%2F%2Fexample.com%2Fa.jpg&w=640&q=75"],
+    ["a protocol-relative address", "url=%2F%2Fexample.com%2Flanding%2Fa.jpg&w=640&q=75"],
+    ["a source with a query", `url=${encodeURIComponent("/api/files/public/a.jpg?ak=1")}&w=640&q=75`],
+    ["a path outside the lists", "url=%2Fapi%2Freceipts%2F1&w=640&q=75"],
+    ["a climb out of a listed folder", `url=${encodeURIComponent("/landing/../api/receipts/1")}&w=640&q=75`],
+    ["an encoded slash", `url=${encodeURIComponent("/landing/..%2Fapi%2Freceipts%2F1")}&w=640&q=75`],
+    ["a width nobody offers", "url=%2Flanding%2Fa.jpg&w=641&q=75"],
+    ["another quality", "url=%2Flanding%2Fa.jpg&w=640&q=100"],
+    ["no source", "w=640&q=75"],
+  ])("refuses %s before anything is read", async (_what, query) => {
+    const f = fake();
+    expect((await f.run(ask(query))).status).toBe(400);
+    expect([f.assets.fetch.mock.calls.length, f.app.mock.calls.length]).toEqual([0, 0]);
+  });
+
+  it("resizes a static photo from the build's files", async () => {
+    const f = fake();
+    const res = await f.run(ask("url=%2Flanding%2Fa.jpg&w=640&q=75"));
+    expect([res.status, await res.text()]).toEqual([200, "small"]);
+    expect([f.seen.transform, f.seen.output]).toEqual([{ width: 640, fit: "scale-down" }, { format: "image/webp", quality: 75 }]);
+    expect(new URL(f.assets.fetch.mock.calls[0]![0].url).pathname).toBe("/landing/a.jpg");
+  });
+
+  it("asks the app for a stored file as nobody in particular", async () => {
+    const f = fake();
+    const request = new Request("https://tiffingrab.ca/_next/image?url=%2Fapi%2Ffiles%2Fpublic%2Fa.jpg&w=640&q=75", { headers: { cookie: "session=abc", accept: "*/*" } });
+    await f.run(request);
+    const asked = f.app.mock.calls[0]![0];
+    expect([new URL(asked.url).pathname, asked.headers.get("cookie")]).toEqual(["/api/files/public/a.jpg", null]);
+    expect(f.seen.output).toEqual({ format: "image/jpeg", quality: 75 });
+  });
+
+  it.each([
+    ["a missing file", () => new Response("no", { status: 404 }), 404],
+    ["something that is not a picture", () => new Response("<svg/>", { headers: { "content-type": "image/svg+xml" } }), 400],
+  ])("passes on %s without resizing", async (_what, source, status) => {
+    const f = fake(source);
+    expect((await f.run(ask("url=%2Flanding%2Fa.jpg&w=640&q=75"))).status).toBe(status);
+    expect(f.seen.transform).toBeUndefined();
+  });
+});
