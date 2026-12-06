@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WIZARD_POSTAL_KEY, WIZARD_STORAGE_KEY, QUOTE_CODES_KEY } from "@/lib/wizard/session";
 import { initialSelections } from "@/lib/wizard/selections";
 import { HealthForm } from "../health-form";
-import { healthCatalog, healthProps, SUN } from "./fixtures";
+import type { HealthFormProps } from "../use-health-form";
+import { healthCatalog, healthProps, releasedWeeks, SUN, SUN_WED } from "./fixtures";
 
 const refresh = vi.hoisted(() => vi.fn());
 const setMode = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
@@ -19,7 +20,25 @@ vi.mock("@/components/motion", () => ({
   Reveal: Object.assign(({ children }: { children: ReactNode }) => <div>{children}</div>, { Group: ({ children }: { children: ReactNode }) => <div>{children}</div> }),
 }));
 
-const pricing = { lineItems: [], adjustments: [], tiffinCount: 2, perTiffinPrice: 12, subtotal: 24, total: 24, taxTotal: 0 };
+const checkoutProps = vi.hoisted(() => vi.fn());
+const gateProps = vi.hoisted(() => vi.fn());
+const track = vi.hoisted(() => vi.fn());
+vi.mock("@/components/checkout/checkout", () => ({ Checkout: (props: unknown) => { checkoutProps(props); return <div data-testid="checkout" />; } }));
+vi.mock("@/components/wizard/identity-gate", () => ({ IdentityGate: (props: unknown) => { gateProps(props); return <div data-testid="gate" />; } }));
+vi.mock("@/lib/wizard/track-add-to-cart", () => ({ trackAddToCart: track }));
+vi.mock("@foundry/google-analytics/client", () => ({ gtagEvent: vi.fn() }));
+
+const pricing = { lineItems: [{ label: "Meals (2 × $12)", amount: 24 }], adjustments: [], taxLines: [], tiffinCount: 2, perTiffinPrice: 12, subtotal: 24, total: 24, taxTotal: 0 };
+const weeks = ["2026-12-06", ...releasedWeeks.map((w) => w.weekStart)].map((weekStart) => ({ weekStart, dishes: releasedWeeks[0]!.dishes }));
+const checkoutFixture = {} as NonNullable<HealthFormProps["checkout"]>;
+
+async function toDishes() {
+  fireEvent.click(screen.getByRole("radio", { name: /Size A/ }));
+  for (let i = 0; i < 5; i++) fireEvent.click(screen.getByRole("button", { name: "Increase meals a week" }));
+  fireEvent.click(screen.getByRole("button", { name: "Next" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Next" }));
+  return screen.findByRole("heading", { name: "Pick your first week" });
+}
 
 describe("HealthForm", () => {
   beforeEach(() => {
@@ -127,5 +146,73 @@ describe("HealthForm", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(/price/i);
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByText("2 meals · $24")).toBeInTheDocument();
+  });
+
+  it("leaves out the dishes step with no released week", async () => {
+    render(<HealthForm {...healthProps({ catalog: healthCatalog({ frequencies: [SUN] }), checkout: checkoutFixture })} />);
+    expect(screen.getByText("Schedule")).toBeInTheDocument();
+    expect(screen.queryByText("Dishes")).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: /Size A/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(await screen.findByRole("button", { name: "Continue to checkout" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
+  });
+
+  it("hands checkout a meal cart", async () => {
+    const { container } = render(<HealthForm {...healthProps({ catalog: healthCatalog({ frequencies: [SUN_WED] }), weeks, checkout: checkoutFixture })} />);
+    await toDishes();
+    expect(screen.getByText("Wednesday, Dec 9 - 3 meals")).toBeInTheDocument();
+    const up = screen.getAllByRole("button", { name: "Increase Dish one" })[0]!;
+    fireEvent.click(up);
+    fireEvent.click(up);
+    fireEvent.click(screen.getByRole("button", { name: "Continue to checkout" }));
+    expect(await screen.findByTestId("checkout")).toBeInTheDocument();
+    const { handoff } = checkoutProps.mock.lastCall![0] as { handoff: { selections: Record<string, unknown>; planSteps: string[] } };
+    expect(handoff.selections).toMatchObject({ unitsPerDelivery: [3, 4], eatingDays: [], dishPicks: [{ delivery: 0, dishId: "d1", quantity: 2 }] });
+    expect(handoff.selections.addonSelections ?? []).toEqual([]);
+    expect(handoff.planSteps).toEqual(["Meals", "Schedule", "Dishes"]);
+    expect(container.querySelector(".order-flow [data-testid='checkout']")).not.toBeNull();
+    expect(track).toHaveBeenCalledWith(expect.objectContaining({ planKey: "healthy", total: 24 }));
+  });
+
+  it("omits dishPicks when none are chosen, and skipping clears them", async () => {
+    render(<HealthForm {...healthProps({ catalog: healthCatalog({ frequencies: [SUN_WED] }), weeks, checkout: checkoutFixture })} />);
+    await toDishes();
+    fireEvent.click(screen.getAllByRole("button", { name: "Increase Dish one" })[0]!);
+    fireEvent.click(screen.getByRole("button", { name: "Skip, choose later" }));
+    expect(await screen.findByTestId("checkout")).toBeInTheDocument();
+    const { handoff } = checkoutProps.mock.lastCall![0] as { handoff: { selections: object } };
+    expect("dishPicks" in handoff.selections).toBe(false);
+  });
+
+  it("goes back to the last step from checkout", async () => {
+    render(<HealthForm {...healthProps({ catalog: healthCatalog({ frequencies: [SUN_WED] }), weeks, checkout: checkoutFixture })} />);
+    await toDishes();
+    fireEvent.click(screen.getByRole("button", { name: "Continue to checkout" }));
+    await screen.findByTestId("checkout");
+    (checkoutProps.mock.lastCall![0] as { handoff: { onEditPlan: () => void } }).handoff.onEditPlan();
+    expect(await screen.findByRole("heading", { name: "Pick your first week" })).toBeInTheDocument();
+  });
+
+  it("asks for the email when signed out and keeps the cart and dish names for checkout", async () => {
+    const signIn = { googleClientId: null, oauthError: null, referralCode: "" };
+    const { container } = render(<HealthForm {...healthProps({ catalog: healthCatalog({ frequencies: [SUN_WED] }), weeks, signIn })} />);
+    await toDishes();
+    fireEvent.click(screen.getAllByRole("button", { name: "Increase Dish one" })[0]!);
+    fireEvent.click(screen.getByRole("button", { name: "Continue to checkout" }));
+    expect(await screen.findByTestId("gate")).toBeInTheDocument();
+    expect(gateProps).toHaveBeenCalledWith(expect.objectContaining({ next: "/checkout" }));
+    expect(container.querySelector(".order-flow [data-testid='gate']")).not.toBeNull();
+    expect(JSON.parse(sessionStorage.getItem(WIZARD_STORAGE_KEY)!).dishPicks).toEqual([{ delivery: 0, dishId: "d1", quantity: 1 }]);
+    expect(JSON.parse(sessionStorage.getItem("tiffin.wizard.dishNames")!)).toMatchObject({ d1: "Dish one", d2: "Dish two" });
+    expect(screen.getByText("Your plan")).toBeInTheDocument();
+  });
+
+  it("names no tiffin or bowl in its price summary", async () => {
+    render(<HealthForm {...healthProps({ catalog: healthCatalog({ frequencies: [SUN] }) })} />);
+    fireEvent.click(screen.getByRole("radio", { name: /Size A/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Price details" }));
+    expect(await screen.findAllByText("Meals (2 × $12)")).not.toHaveLength(0);
+    expect(document.body.textContent).not.toMatch(/your tiffin|tiffin receipt|bowl/i);
   });
 });

@@ -75,6 +75,14 @@ describe("useHealthForm", () => {
     expect(result.current.s.mealSizeId).toBe("");
   });
 
+  it("restores a saved cart with the dish picks that still fit and drops the rest", () => {
+    const saved = { ...initialSelections, planKey: "healthy", mealSizeId: "msz_a", frequencyKey: "sun", unitsPerDelivery: [2], durationWeeks: 2, startDate: "2026-12-13" };
+    sessionStorage.setItem("tiffin.wizard", JSON.stringify({ ...saved, dishPicks: [{ delivery: 0, dishId: "d1", quantity: 2 }, { delivery: 0, dishId: "zzz", quantity: 1 }, { delivery: 5, dishId: "d2", quantity: 1 }] }));
+    sessionStorage.setItem("tiffin.wizard.origin", "subscribe");
+    const { result } = rig({ weeks: releasedWeeks });
+    expect(result.current.s.dishPicks).toEqual([{ delivery: 0, dishId: "d1", quantity: 2 }]);
+  });
+
   it("restores a saved Health cart", () => {
     sessionStorage.setItem("tiffin.wizard", JSON.stringify({ ...initialSelections, planKey: "healthy", mealSizeId: "msz_b", frequencyKey: "sun_wed", unitsPerDelivery: [3, 4], durationWeeks: 2 }));
     sessionStorage.setItem("tiffin.wizard.origin", "subscribe");

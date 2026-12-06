@@ -90,11 +90,14 @@ function settle(p: HealthFormProps, st: Form): Form {
   return { s, wanted: clamp(wanted, p.rules.limits.min, p.rules.limits.max), pickedFor: st.pickedFor };
 }
 
-function start(p: HealthFormProps, initial: WizardSelections): Form {
+/** `saved` carts were picked against the deliveries they plan today, so those dates count as the pick dates. */
+function start(p: HealthFormProps, initial: WizardSelections, saved = false): Form {
   let s = reconcileSelections(p.catalog, initial);
   const first = s.planKey == null ? p.catalog.plans[0] : undefined;
   if (first) s = reconcileSelections(p.catalog, { ...s, planKey: first.key, mealSlots: first.offeredSlots ?? [] });
-  return settle(p, { s, wanted: weeklyUnitsOf(s.unitsPerDelivery ?? null) || p.rules.limits.min, pickedFor: [] });
+  if (!Array.isArray(s.dishPicks)) delete s.dishPicks;
+  const pickedFor = saved && s.dishPicks ? plan(p, s).planned.map((d) => d.date) : [];
+  return settle(p, { s, wanted: weeklyUnitsOf(s.unitsPerDelivery ?? null) || p.rules.limits.min, pickedFor });
 }
 
 export function useHealthForm(p: HealthFormProps) {
@@ -111,7 +114,7 @@ export function useHealthForm(p: HealthFormProps) {
     const saved = wizardSession.selections();
     if (!saved || saved.planKey == null || !p.catalog.plans.some((x) => x.key === saved.planKey)) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setForm(start(p, { ...p.initial, ...saved }));
+    setForm(start(p, { ...p.initial, ...saved }, true));
     // Mount-only restore.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -138,6 +141,13 @@ export function useHealthForm(p: HealthFormProps) {
       return { ...st, pickedFor, s: { ...st.s, dishPicks: setDishPick(st.s.dishPicks ?? [], delivery, dishId, quantity) } };
     });
 
+  const clearPicks = () =>
+    update((st) => {
+      const next = { ...st.s };
+      delete next.dishPicks;
+      return { ...st, s: next, pickedFor: [] };
+    });
+
   const goNext = () => { if (reason === null && at < steps.length - 1) setStep(at + 1); };
   const goBack = () => (at > 0 ? setStep(at - 1) : router.push(p.closeHref));
 
@@ -155,7 +165,7 @@ export function useHealthForm(p: HealthFormProps) {
 
   return {
     s, set, step: at, steps, goNext, goBack, isTrial, mealsPerWeek: form.wanted, setMealsPerWeek, moveMealBetween, setTrialMeals,
-    options, deliveryWeekdays: weekdays, planned, offered, setPick, pickedFor: form.pickedFor, reason,
+    options, deliveryWeekdays: weekdays, planned, offered, setPick, clearPicks, pickedFor: form.pickedFor, reason,
     result: price.result, priceState: { loading: price.loading, error: price.error }, retryPrice: () => setAttempt((n) => n + 1),
     startWindow: window,
   };
