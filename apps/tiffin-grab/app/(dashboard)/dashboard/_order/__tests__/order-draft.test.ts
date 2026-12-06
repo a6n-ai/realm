@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { NO_DROP_OFF } from "@/lib/catalog/drop-off";
 import type { OrderFormValues } from "../order-schema";
-import { buildOrderInput, missingFields, type OrderInputCtx } from "../order-draft";
+import type { PricingResult } from "@/lib/pricing";
+import { quoteLinkQuery } from "@/lib/wizard/selections";
+import { buildOrderInput, estimateCopyText, estimateLink, missingFields, type OrderInputCtx } from "../order-draft";
 
 const values = {
   planKey: "veg",
@@ -79,6 +81,71 @@ describe("buildOrderInput", () => {
   it("delivery instructions are trimmed, null when blank", () => {
     expect(buildOrderInput(values, ctx).contact.deliveryInstructions).toBe("buzz 12");
     expect(buildOrderInput(values, { ...ctx, notes: "   " }).contact.deliveryInstructions).toBeNull();
+  });
+});
+
+describe("Indian staff form pins", () => {
+  it("pins the Indian weekly input exactly", () => {
+    const sel = buildOrderInput(values, ctx).selections;
+    expect(sel).toStrictEqual({
+      mealSizeId: "std", frequencyKey: "weekdays", eatingDays: ["mon", "wed", "sat"], persons: 1, mealSlots: ["lunch"],
+      includeSaturday: true, includeSunday: false, durationWeeks: 4, startDate: "2026-11-02", addonSelections: [{ key: "raita", qty: 1 }],
+      addressTagId: null, deliveryTagId: NO_DROP_OFF.tagId, deliveryStrategyIds: NO_DROP_OFF.strategyIds,
+    });
+    expect(sel).not.toHaveProperty("unitsPerDelivery");
+    expect(sel).not.toHaveProperty("dishPicks");
+  });
+
+  it("pins the Indian trial input exactly", () => {
+    const sel = buildOrderInput({ ...values, mealSizeId: "trial" }, ctx).selections;
+    expect(sel).toStrictEqual({
+      mealSizeId: "trial", frequencyKey: "trial-freq", eatingDays: ["tue", "thu"], persons: 1, mealSlots: ["lunch"],
+      includeSaturday: false, includeSunday: false, durationWeeks: 4, startDate: "2026-11-02", addonSelections: [], trialDays: 2,
+      addressTagId: null, deliveryTagId: NO_DROP_OFF.tagId, deliveryStrategyIds: NO_DROP_OFF.strategyIds,
+    });
+    expect(sel).not.toHaveProperty("unitsPerDelivery");
+    expect(sel).not.toHaveProperty("dishPicks");
+  });
+});
+
+describe("estimate link and copy", () => {
+  const quote = { planKey: "veg", mealSizeId: "std", frequencyKey: "weekdays", eatingDays: ["mon", "wed"], durationWeeks: 4, addonSelections: [{ key: "raita", qty: 1 }], codes: ["A1"], coins: 10 };
+
+  it("estimateLink is the subscribe link with the quote query", () => {
+    expect(estimateLink("https://x", quote)).toBe("https://x/subscribe?" + quoteLinkQuery(quote));
+  });
+
+  it("estimateCopyText keeps the Indian WhatsApp text", () => {
+    const preview = {
+      tiffinCount: 8,
+      lineItems: [{ label: "Tiffins", amount: 100 }],
+      adjustments: [{ label: "Duration discount", amount: 5 }],
+      taxLines: [{ name: "HST", ratePct: 13, amount: 12.35 }],
+      total: 107.35,
+    } as unknown as PricingResult;
+    const text = estimateCopyText({
+      firstName: "Asha", plan: "Veg", meal: "Standard", freq: "Weekdays", eatingDays: ["mon", "wed"], durationWeeks: 4,
+      preview, toType: ["A1"], coinsUsed: 10, link: "L", money: (n) => `$${n}`,
+    });
+    expect(text).toBe([
+      "Hi Asha! Here is your TiffinGrab estimate:",
+      "",
+      "*Meal:* Veg · Standard",
+      "*Delivery:* Weekdays (eating Mon, Wed)",
+      "*Duration:* 4 weeks · 8 tiffins",
+      "",
+      "Tiffins: $100",
+      "Duration discount: -$5",
+      "HST (13%): $12.35",
+      "*Total: $107.35*",
+      "",
+      "*Coupon code to enter at checkout:*",
+      "```A1```",
+      "",
+      "*Coins to use at checkout:* 10",
+      "",
+      "Order here: L",
+    ].join("\n"));
   });
 });
 

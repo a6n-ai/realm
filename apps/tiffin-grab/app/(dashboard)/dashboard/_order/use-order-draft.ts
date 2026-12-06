@@ -18,14 +18,14 @@ import {
 } from "@/lib/wizard/actions";
 import type { AdminOrderCreated } from "./admin-order-created-dialog";
 import { eatingDaysError, frequencyFits, type DayOfWeek, WEEK_DAYS } from "@/lib/deliveries/schedule/delivery-days";
-import { DEFAULT_EATING_DAYS, quoteLinkQuery, tiffinBounds } from "@/lib/wizard/selections";
+import { DEFAULT_EATING_DAYS, tiffinBounds } from "@/lib/wizard/selections";
 import { orderFormSchema, type OrderFormInput, type OrderFormValues } from "./order-schema";
 import { appToday } from "@/lib/dates/start-date";
 import { earliestTrialIso, nextTrialStart, trialSendDays, type TrialSettings } from "@/lib/trial/schedule";
 import { convertInquiry, customerOrderContext, orderFormDeliveryOptions, previewPrice, repCouponInfo, trialFormSettings, type CustomerOrderContext, type RepCouponInfo, type StaffCoinPreview, type StaffPricePreview, type StaffCouponPreview } from "./actions";
 import { plannedSchedule } from "@/components/wizard/schedule-card";
 import {
-  buildOrderInput, firstWeekdayOnOrAfter, missingFields, multiDayTrialPicks,
+  buildOrderInput, estimateCopyText, estimateLink, firstWeekdayOnOrAfter, missingFields, multiDayTrialPicks,
   type Catalog,
 } from "./order-draft";
 import { addDaysIso, utcIso } from "@foundry/commons/util/dates";
@@ -495,34 +495,12 @@ export function useOrderDraft({
     const plan = catalog.plans.find((p) => p.key === planKey)?.name;
     const meal = catalog.mealSizes.find((m) => m.id === mealSizeId)?.name;
     const freq = catalog.frequencies.find((f) => f.key === frequencyKey)?.name;
-    // A WhatsApp-ready quote (*bold* renders there): what to pick on the website, the codes to
-    // type at checkout, and the exact total they will see.
     const money = (n: number) => formatMoney(n, currency);
-    const days = eatingDays.map((d) => d.charAt(0).toUpperCase() + d.slice(1)).join(", ");
     const toType = coupons?.applied.filter((c) => !c.auto).map((c) => c.code) ?? [];
     const firstName = contact.fullName.trim().split(/\s+/)[0];
-    // Opens the customer's subscribe stepper on these picks, codes ready at checkout (see selectionsFromQuote).
-    const link = `${window.location.origin}/subscribe?${quoteLinkQuery({ planKey, mealSizeId, frequencyKey, eatingDays, durationWeeks: Number(durationWeeks), addonSelections, codes: toType, coins: coinPreview?.used })}`;
+    const link = estimateLink(window.location.origin, { planKey, mealSizeId, frequencyKey, eatingDays, durationWeeks: Number(durationWeeks), addonSelections, codes: toType, coins: coinPreview?.used });
     const copyText = shownPreview
-      ? [
-          `Hi${firstName ? ` ${firstName}` : ""}! Here is your TiffinGrab estimate:`,
-          "",
-          `*Meal:* ${[plan, meal].filter(Boolean).join(" · ")}`,
-          `*Delivery:* ${freq ?? ""}${days ? ` (eating ${days})` : ""}`,
-          `*Duration:* ${durationWeeks} ${Number(durationWeeks) === 1 ? "week" : "weeks"} · ${shownPreview.tiffinCount} ${shownPreview.tiffinCount === 1 ? "tiffin" : "tiffins"}`,
-          "",
-          ...shownPreview.lineItems.map((li) => `${li.label}: ${money(li.amount)}`),
-          ...shownPreview.adjustments.map((d) => `${d.label}: -${money(d.amount)}`),
-          ...(shownPreview.taxLines ?? []).map((t) => `${t.name} (${t.ratePct}%): ${money(t.amount)}`),
-          `*Total: ${money(shownPreview.total)}*`,
-          ...(toType.length
-            // One code per line in monospace, so it can be long-pressed and copied on its own.
-            ? ["", `*Coupon code${toType.length > 1 ? "s" : ""} to enter at checkout:*`, ...toType.map((c) => "```" + c + "```")]
-            : []),
-          ...(coinPreview?.used ? ["", `*Coins to use at checkout:* ${coinPreview.used}`] : []),
-          "",
-          `Order here: ${link}`,
-        ].join("\n")
+      ? estimateCopyText({ firstName, plan, meal, freq, eatingDays, durationWeeks: Number(durationWeeks), preview: shownPreview, toType, coinsUsed: coinPreview?.used, link, money })
       : null;
     onEstimate({
       preview: shownPreview,

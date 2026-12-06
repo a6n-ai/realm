@@ -7,6 +7,8 @@ import type { DropOffValue } from "@/lib/catalog/drop-off";
 import type { OrderFormValues } from "./order-schema";
 import type { RepCouponInfo } from "./actions";
 import { utcIso } from "@foundry/commons/util/dates";
+import type { PricingResult } from "@/lib/pricing";
+import { quoteLinkQuery } from "@/lib/wizard/selections";
 
 
 export type Catalog = {
@@ -114,4 +116,46 @@ export function missingFields(s: {
     s.realPayments && !s.paymentMethodId && "payment method",
   ];
   return (s.page === "order" || s.estimateOnly ? orderMissing : [...orderMissing, ...paymentMissing]).filter(Boolean) as string[];
+}
+
+/** Opens the customer's subscribe stepper on these picks, codes ready at checkout (see selectionsFromQuote). */
+export function estimateLink(origin: string, s: Parameters<typeof quoteLinkQuery>[0]): string {
+  return `${origin}/subscribe?${quoteLinkQuery(s)}`;
+}
+
+/** A WhatsApp-ready quote (*bold* renders there): what to pick on the website, the codes to type at checkout, and the exact total they will see. */
+export function estimateCopyText(o: {
+  firstName?: string;
+  plan?: string;
+  meal?: string;
+  freq?: string;
+  eatingDays: string[];
+  durationWeeks: number;
+  preview: PricingResult;
+  toType: string[];
+  coinsUsed?: number;
+  link: string;
+  money: (n: number) => string;
+}): string {
+  const { preview, toType, money } = o;
+  const days = o.eatingDays.map((d) => d.charAt(0).toUpperCase() + d.slice(1)).join(", ");
+  return [
+    `Hi${o.firstName ? ` ${o.firstName}` : ""}! Here is your TiffinGrab estimate:`,
+    "",
+    `*Meal:* ${[o.plan, o.meal].filter(Boolean).join(" · ")}`,
+    `*Delivery:* ${o.freq ?? ""}${days ? ` (eating ${days})` : ""}`,
+    `*Duration:* ${o.durationWeeks} ${Number(o.durationWeeks) === 1 ? "week" : "weeks"} · ${preview.tiffinCount} ${preview.tiffinCount === 1 ? "tiffin" : "tiffins"}`,
+    "",
+    ...preview.lineItems.map((li) => `${li.label}: ${money(li.amount)}`),
+    ...preview.adjustments.map((d) => `${d.label}: -${money(d.amount)}`),
+    ...(preview.taxLines ?? []).map((t) => `${t.name} (${t.ratePct}%): ${money(t.amount)}`),
+    `*Total: ${money(preview.total)}*`,
+    ...(toType.length
+      // One code per line in monospace, so it can be long-pressed and copied on its own.
+      ? ["", `*Coupon code${toType.length > 1 ? "s" : ""} to enter at checkout:*`, ...toType.map((c) => "```" + c + "```")]
+      : []),
+    ...(o.coinsUsed ? ["", `*Coins to use at checkout:* ${o.coinsUsed}`] : []),
+    "",
+    `Order here: ${o.link}`,
+  ].join("\n");
 }

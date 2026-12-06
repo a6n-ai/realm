@@ -29,6 +29,10 @@ describe("OrderOverview", () => {
     for (const gone of ["Persons", "Eating days", "Items", "Tiffins"]) expect(term(gone)).toBeNull();
     expect(screen.getByText(/14 meals ×/)).toBeInTheDocument();
   });
+  it("shows Combined trips for a day order whose run carries more than one eating day", () => {
+    show({ ordering: "days", unitsPerDelivery: null, frequencyKey: "mwf", frequencyWeekdays: ["mon", "wed", "fri"], eatingDays: ["mon", "tue", "wed", "thu", "fri"], categoryCounts: { sabzi: 2 }, tiffinCount: 20 });
+    expect(term("Combined trips")).not.toBeNull();
+  });
   it("keeps a day order's rows", () => {
     show({ ordering: "days", unitsPerDelivery: null, frequencyKey: "5_day", frequencyWeekdays: null, categoryCounts: { sabzi: 2 }, tiffinCount: 20 });
     for (const kept of ["Persons", "Eating days", "Items"]) expect(term(kept)).not.toBeNull();
