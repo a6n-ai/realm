@@ -24,4 +24,17 @@ describe("createdOrderFacts", () => {
     const facts = createdOrderFacts("SUB-1", order({ frequencyKey: "trial", eatingDays: [], trialDays: 2 }), catalog, null, {});
     expect(facts.schedule).toBe("2 trial days · Trial");
   });
+
+  it("shows a meal plan's weekly meals and split", () => {
+    const mealCatalog = {
+      plans: [{ key: "fx", name: "Fx", foodCategory: "healthy" }],
+      mealSizes: [{ id: "std", name: "Standard" }],
+      frequencies: [{ key: "sun_wed", name: "Fx Sun and Wed", weekdays: ["sun", "wed"] }, { key: "trial", name: "Fx Sunday", weekdays: ["sun"] }],
+      foodCategories: [{ key: "healthy", ordering: "quantity" as const }],
+    };
+    const o = { ...order({ frequencyKey: "sun_wed", eatingDays: [], unitsPerDelivery: [3, 4] }), planKey: "fx" };
+    expect(createdOrderFacts("SUB-1", o, mealCatalog, null, {}).schedule).toBe("4 weeks · Fx Sun and Wed · 7 meals a week (Wed 3 · Sun 4)");
+    const t = { ...order({ frequencyKey: "trial", eatingDays: [], trialDays: 5 }), planKey: "fx" };
+    expect(createdOrderFacts("SUB-1", t, mealCatalog, null, {}).schedule).toBe("5 trial meals · Fx Sunday");
+  });
 });

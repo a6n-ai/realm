@@ -3,7 +3,7 @@ import { NO_DROP_OFF } from "@/lib/catalog/drop-off";
 import type { OrderFormValues } from "../order-schema";
 import type { PricingResult } from "@/lib/pricing";
 import { quoteLinkQuery } from "@/lib/wizard/selections";
-import { buildOrderInput, estimateCopyText, estimateLink, missingFields, type OrderInputCtx } from "../order-draft";
+import { buildOrderInput, estimateCopyText, estimateLink, firstWeekdayOnOrAfter, fitSplit, missingFields, moveMeal, renewalStartDay, startDayOk, type OrderInputCtx } from "../order-draft";
 
 const values = {
   planKey: "veg",
@@ -146,6 +146,75 @@ describe("estimate link and copy", () => {
       "",
       "Order here: L",
     ].join("\n"));
+  });
+});
+
+describe("meal orders", () => {
+  const mv = { ...values, planKey: "fx", frequencyKey: "sun_wed", unitsPerDelivery: [3, 4] } as OrderFormValues;
+  const mctx: OrderInputCtx = { ...ctx, quantity: true };
+  const rules = { limits: { min: 2, max: 14 }, weekStartDay: "sun" as const };
+
+  it("sends the split, persons 1, no eating days, add-ons or weekend flags", () => {
+    const sel = buildOrderInput({ ...mv, persons: 3 }, mctx).selections;
+    expect(sel).toMatchObject({ unitsPerDelivery: [3, 4], persons: 1, eatingDays: [], includeSaturday: false, includeSunday: false, addonSelections: [] });
+    expect(sel).not.toHaveProperty("dishPicks");
+    expect(sel).not.toHaveProperty("trialDays");
+  });
+
+  it("meal trial sends the meal count as trialDays and no split", () => {
+    const sel = buildOrderInput({ ...mv, mealSizeId: "trial" }, { ...mctx, trialMeals: 5 }).selections;
+    expect(sel).toMatchObject({ trialDays: 5, frequencyKey: "trial-freq", eatingDays: [] });
+    expect(sel).not.toHaveProperty("unitsPerDelivery");
+  });
+
+  it("a days order never carries unitsPerDelivery, even when the form holds one", () => {
+    expect(buildOrderInput({ ...values, unitsPerDelivery: [3, 4] } as OrderFormValues, ctx).selections).not.toHaveProperty("unitsPerDelivery");
+  });
+
+  it("fitSplit keeps a valid split and refits an invalid one", () => {
+    expect(fitSplit([3, 4], ["wed", "sun"], rules)).toEqual([3, 4]);
+    expect(fitSplit([5], ["wed", "sun"], rules)).toEqual([2, 3]);
+    expect(fitSplit(undefined, ["sun"], rules)).toEqual([2]);
+    expect(fitSplit([20], ["sun"], rules)).toEqual([14]);
+    expect(fitSplit([1, 1], [], rules)).toEqual([]);
+  });
+
+  it("moveMeal moves one meal and never empties a delivery", () => {
+    expect(moveMeal([3, 4], 1, 0)).toEqual([4, 3]);
+    expect(moveMeal([1, 4], 0, 1)).toEqual([1, 4]);
+  });
+
+  it("startDayOk offers only delivery days for a meal plan", () => {
+    const o = { quantity: true, trial: false, trialWeekdays: [], deliveryWeekdays: ["sun"] } as const;
+    expect(startDayOk("mon", o)).toBe(false);
+    expect(startDayOk("sun", o)).toBe(true);
+    const indian = { quantity: false, trial: false, trialWeekdays: [], deliveryWeekdays: [] } as const;
+    expect(startDayOk("sat", indian)).toBe(false);
+    expect(startDayOk("mon", indian)).toBe(true);
+    expect(startDayOk("tue", { ...indian, trial: true, trialWeekdays: ["tue"] })).toBe(true);
+    expect(startDayOk("wed", { ...indian, trial: true, trialWeekdays: ["tue"] })).toBe(false);
+  });
+
+  it("renewalStartDay lands on a delivery day for meals and a weekday otherwise", () => {
+    expect(renewalStartDay("2026-12-07", { quantity: true, deliveryWeekdays: ["sun"] })).toBe("2026-12-13");
+    expect(renewalStartDay("2026-12-12", { quantity: false, deliveryWeekdays: [] })).toBe(firstWeekdayOnOrAfter("2026-12-12"));
+  });
+
+  it("estimateLink appends the split", () => {
+    const q = { planKey: "fx", mealSizeId: "std", frequencyKey: "sun_wed", eatingDays: [], durationWeeks: 4, addonSelections: [], codes: [], coins: 0 };
+    expect(estimateLink("https://x", { ...q, unitsPerDelivery: [3, 4] })).toBe("https://x/subscribe?" + quoteLinkQuery(q) + "&u=3,4");
+    expect(estimateLink("https://x", q)).toBe("https://x/subscribe?" + quoteLinkQuery(q));
+  });
+
+  it("estimateCopyText speaks in meals", () => {
+    const preview = { tiffinCount: 14, lineItems: [{ label: "Meals (14 × $10)", amount: 140 }], adjustments: [], taxLines: [], total: 140 } as unknown as PricingResult;
+    const text = estimateCopyText({
+      firstName: "Asha", plan: "Fx", meal: "Standard", freq: "Fx Sun and Wed", eatingDays: [], durationWeeks: 2,
+      preview, toType: [], link: "L", money: (n) => `$${n}`, meals: { split: [3, 4], weekdays: ["wed", "sun"] },
+    });
+    expect(text).toContain("*Delivery:* Fx Sun and Wed (Wed 3 · Sun 4)");
+    expect(text).toContain("· 14 meals");
+    expect(text).not.toMatch(/\btiffins?\b|eating|bowl/i);
   });
 });
 

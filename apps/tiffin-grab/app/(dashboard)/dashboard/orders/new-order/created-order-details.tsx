@@ -4,11 +4,16 @@ import type { PricingResult } from "@/lib/pricing";
 import type { CreateOrderInput } from "@/lib/orders/create-order";
 import { OrderPricingBreakdown } from "@/app/(dashboard)/dashboard/_order/order-pricing-breakdown";
 import { formatMoney } from "@foundry/commons";
+import type { CategoryRules } from "@/lib/catalog/category-rules";
+import type { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
+import { splitLabel, weeklyUnitsOf } from "@/lib/orders/ordering";
+import { planRules } from "../../_order/order-draft";
 
 type Catalog = {
-  plans: { key: string; name: string }[];
+  plans: { key: string; name: string; foodCategory?: string }[];
   mealSizes: { id: string; name: string }[];
-  frequencies: { key: string; name: string }[];
+  frequencies: { key: string; name: string; weekdays?: string[] | null }[];
+  foodCategories?: Pick<CategoryRules, "key" | "ordering">[];
 };
 
 export type CreatedOrderFacts = {
@@ -34,12 +39,22 @@ export function createdOrderFacts(
 ): CreatedOrderFacts {
   const s = order.selections;
   const trialDays = s.trialDays;
+  const freq = catalog.frequencies.find((f) => f.key === s.frequencyKey);
+  const quantity = planRules(catalog, order.planKey)?.ordering === "quantity";
+  const units = s.unitsPerDelivery ?? [];
+  const mealSchedule = [
+    trialDays != null
+      ? `${trialDays} trial ${trialDays === 1 ? "meal" : "meals"}`
+      : `${s.durationWeeks} ${s.durationWeeks === 1 ? "week" : "weeks"}`,
+    freq?.name,
+    trialDays != null ? null : `${weeklyUnitsOf(units)} meals a week (${splitLabel(units, (freq?.weekdays ?? []) as DayOfWeek[])})`,
+  ].filter(Boolean).join(" · ");
   return {
     deploymentId,
     customer: { fullName: order.contact.fullName, phone: order.contact.phone, email: order.contact.email },
     meal: catalog.mealSizes.find((m) => m.id === s.mealSizeId)?.name ?? "Meal",
     plan: catalog.plans.find((p) => p.key === order.planKey)?.name ?? "",
-    schedule: [
+    schedule: quantity ? mealSchedule : [
       trialDays != null ? `${trialDays} trial ${trialDays === 1 ? "day" : "days"}` : `${s.durationWeeks} ${s.durationWeeks === 1 ? "week" : "weeks"}`,
       catalog.frequencies.find((f) => f.key === s.frequencyKey)?.name,
       s.eatingDays?.length ? `eating ${s.eatingDays.map((d) => DAY[d] ?? d).join(", ")}` : null,

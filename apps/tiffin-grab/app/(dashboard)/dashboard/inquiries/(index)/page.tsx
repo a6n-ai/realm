@@ -15,6 +15,7 @@ import { parseSort } from "@foundry/design-system/list-sort";
 import { loadOwnerOptions, loadSourceOptions } from "@/lib/list/facet-options";
 import { loadCatalogSnapshot } from "@/lib/catalog/load";
 import { listableMealSizes } from "@/lib/catalog/types";
+import { categoryRules } from "@/lib/catalog/category-rules";
 import Link from "next/link";
 import { Button } from "@foundry/ui/button";
 import { Skeleton } from "@foundry/ui/skeleton";
@@ -230,9 +231,10 @@ async function loadSheetData() {
   ]);
 
   const interestCatalog = {
-    plans: catalog.plans.map((p) => ({ key: p.key, name: p.name })),
+    plans: catalog.plans.map((p) => ({ key: p.key, name: p.name, foodCategory: p.foodCategory })),
     mealSizes: listableMealSizes(catalog.mealSizes).map((m) => ({ id: m.publicId, name: m.name, diet: m.planKey })),
     frequencies: catalog.frequencies.map((f) => ({ key: f.key, name: f.name, weekdays: f.weekdays })),
+    foodCategories: catalog.foodCategories?.map((c) => categoryRules(catalog, c.key)),
   };
 
   return { defaultCountry, timezone, sources, zones, catalog: interestCatalog };
