@@ -1,4 +1,3 @@
-import { BRAND_NAME } from "@/lib/brand";
 import type { Viewport } from "next";
 import Link from "next/link";
 import { Button } from "@foundry/ui/button";
@@ -26,14 +25,19 @@ import { loadReferralOffer } from "@/lib/referrals/offer";
 import { ReferralGift } from "@/components/wizard/referral-gift";
 import { ModeNotOpen } from "@/components/wizard/mode-not-open";
 import { healthOrigin } from "@/lib/routing/apex";
-
-const TITLE = `Build your tiffin plan | ${BRAND_NAME}`;
-const DESCRIPTION = "Pick your diet, meal size, add-ons, delivery days and weeks, and see the total before you pay.";
+import { HealthForm } from "@/components/health-form/health-form";
+import { formKind } from "@/lib/health-form/meal-form";
+import { loadHealthFormInputs } from "@/lib/health-form/inputs";
+import { modeOptions, subscribeMeta } from "@/lib/health-form/page-meta";
+import { openModes } from "@/lib/mode/open-modes";
 
 // A referral link previews (WhatsApp, iMessage, Facebook) as the friend's promo card with their code.
-export async function generateMetadata({ searchParams }: { searchParams: Promise<{ ref?: string }> }): Promise<Metadata> {
-  const meta = pageMeta(TITLE, DESCRIPTION, "/subscribe");
-  const ref = parseReferralCode((await searchParams).ref);
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ ref?: string; mode?: string }> }): Promise<Metadata> {
+  const params = await searchParams;
+  const mode = parseMode(params.mode) ?? parseMode((await cookies()).get(MODE_COOKIE)?.value);
+  const { title: pageTitle, description: pageDescription } = subscribeMeta(mode);
+  const meta = pageMeta(pageTitle, pageDescription, "/subscribe");
+  const ref = parseReferralCode(params.ref);
   if (!ref) return meta;
   const image = { url: referCardPath(ref, { size: "og" }), width: 1200, height: 630, alt: `TiffinGrab referral code ${ref}` };
   const referrer = await findReferrerByCode(ref);
@@ -81,6 +85,37 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
             <Button variant="outline" render={<Link href="/subscribe?mode=tiffin" />}>Indian tiffins</Button>
           </ModeNotOpen>
         </main>
+      );
+    }
+  }
+  if (mode && formKind(mode) === "health") {
+    const org = await resolveRequestOrg();
+    const [health, open] = await Promise.all([loadHealthFormInputs(org, mode), openModes(org)]);
+    if (health) {
+      const healthQuote = selectionsFromQuote(health.client, params);
+      const healthInitial = withFirstStart(health.client, healthQuote ?? initialSelections, health.today, null, health.holidayDates);
+      return (
+        <>
+        <a href="#main" className="sr-only z-50 rounded-full bg-foreground px-4 py-3 text-sm font-semibold text-background focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to content</a>
+        <main id="main" tabIndex={-1} className="customer-app mx-auto w-full max-w-5xl px-4 outline-none">
+          <HealthForm
+            catalog={health.client}
+            rules={health.rules}
+            weeks={health.weeks}
+            trial={health.trial}
+            initial={healthInitial}
+            today={health.today}
+            holidayDates={health.holidayDates}
+            origin="subscribe"
+            closeHref="/"
+            quote={healthQuote ? { picks: healthInitial, codes: quoteCodes(params), coins: quoteCoins(params) } : null}
+            promoCodes={healthQuote ? [] : quoteCodes(params)}
+            signIn={{ googleClientId: googleSignInEnabled() ? googleClientId() : null, oauthError: params.error ?? null, referralCode: parseReferralCode(params.ref) ?? (jar.get(REFERRAL_COOKIE)?.value ?? "") }}
+            freeDelivery={health.freeDelivery}
+            modes={modeOptions(open)}
+          />
+        </main>
+        </>
       );
     }
   }

@@ -3,7 +3,11 @@ import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
 import { myRenewalWindows, mySubscriptionsSummary } from "@/lib/deliveries/customer-deliveries.service";
 import { loadBuilderInputs, withFirstStart } from "@/lib/wizard/builder-inputs";
 import { PageShell } from "@/components/ds";
-import { currentMode } from "@/lib/mode/current-mode";
+import { modeOptions, renewForm } from "@/lib/health-form/page-meta";
+import { loadHealthFormInputs } from "@/lib/health-form/inputs";
+import { openModes } from "@/lib/mode/open-modes";
+import { HealthForm } from "@/components/health-form/health-form";
+import { ModeSync } from "./mode-sync";
 import { RenewCheckout } from "./quick-renew-client";
 import { CheckoutUnavailable } from "@/components/checkout/checkout-unavailable";
 import { loadCheckoutProps } from "@/lib/checkout/load-props";
@@ -21,15 +25,53 @@ export default async function RenewPlanPage({ searchParams }: { searchParams: Pr
   const quoteParams = Boolean(params.p);
   const full = params.full === "1";
   const orgId = await resolveRequestOrg();
-  const mode = await currentMode(userId);
+  const { mode, kind } = await renewForm(userId);
   const unpaid = quoteParams || full ? null : await findUnpaidRenewalForOwner(userId);
   if (unpaid) return <PageShell><UnpaidRenewalNotice payPublicId={unpaid.payPublicId} /></PageShell>;
+  const health = kind === "health" ? await loadHealthFormInputs(orgId, mode) : null;
+  if (health) {
+    const [prior, renewalWindows, checkout, open] = await Promise.all([
+      loadPriorSelections(userId, health.client, mode),
+      myRenewalWindows(userId, [health.category]),
+      loadCheckoutProps(orgId),
+      openModes(orgId),
+    ]);
+    const quoted = selectionsFromQuote(health.client, params);
+    const window = renewalWindows[health.category];
+    const initial = withFirstStart(health.client, quoted ?? prior, health.today, window?.earliestStart ?? null, health.holidayDates);
+    return (
+      <PageShell>
+        <ModeSync mode={mode} />
+        <div className="mx-auto w-full max-w-5xl">
+          <HealthForm
+            catalog={health.client}
+            rules={health.rules}
+            weeks={health.weeks}
+            trial={health.trial}
+            initial={initial}
+            today={health.today}
+            holidayDates={health.holidayDates}
+            origin={full ? "subscribe" : "renew"}
+            closeHref="/me"
+            startBound={window?.earliestStart ?? null}
+            lastTiffin={window?.lastTiffin ?? null}
+            quote={quoted ? { picks: initial, codes: quoteCodes(params), coins: quoteCoins(params) } : null}
+            promoCodes={quoted ? [] : quoteCodes(params)}
+            checkout={checkout ?? undefined}
+            freeDelivery={health.freeDelivery}
+            modes={modeOptions(open)}
+          />
+        </div>
+      </PageShell>
+    );
+  }
   const data = quoteParams || full ? null : await loadQuickRenewForCustomer(userId, orgId, mode);
   if (data && renewPageMode({ quoteParams, full, data }) === "quick") {
     const checkout = await loadCheckoutProps(orgId);
     if (!checkout) return <CheckoutUnavailable />;
     return (
       <PageShell>
+        <ModeSync mode={mode} />
         <div className="mx-auto w-full max-w-5xl">
           <RenewCheckout data={data} checkout={checkout} />
         </div>
@@ -70,6 +112,7 @@ export default async function RenewPlanPage({ searchParams }: { searchParams: Pr
 
   return (
     <PageShell>
+      <ModeSync mode={mode} />
       <div className="mx-auto w-full max-w-3xl">
         {/* No page header: the wizard's own top bar and step questions say where you are, same as the quick renew screen. */}
         <Wizard
