@@ -2,6 +2,10 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { asc, eq } from "drizzle-orm";
 
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
+vi.mock("@/lib/orders/order-lock", async (orig) => {
+  const actual = await orig<typeof import("@/lib/orders/order-lock")>();
+  return { ...actual, lockOrder: vi.fn(actual.lockOrder) };
+});
 vi.mock("next/cache", async (orig) => ({ ...(await orig<typeof import("next/cache")>()), revalidatePath: () => {}, revalidateTag: () => {} }));
 
 const { db } = await import("@/db/client");
@@ -9,6 +13,7 @@ const { deliveries, deliveryDishPicks, dishes, menuItems, menuWeeks } = await im
 const { menuService } = await import("../menu.service");
 const { listDeliveries } = await import("@/lib/deliveries/deliveries.service");
 const { clearRemovedDishes, readMealCounts } = await import("../meal-picks.service");
+const { lockOrder } = await import("@/lib/orders/order-lock");
 const { makeQuantityOrder, releaseHealthWeek, resetQuantity, seedHealth, startSunday } = await import("./quantity-fixtures");
 
 describe("clearRemovedDishes", () => {
@@ -30,6 +35,28 @@ describe("clearRemovedDishes", () => {
     const dishesOf = (id: bigint) => left.filter((r) => r.deliveryId === id).map((r) => r.dishId).sort();
     expect(dishesOf(open!.id)).toEqual([d1]);
     expect(dishesOf(delivered!.id)).toEqual([d0, d1].sort());
+  });
+
+  it("waits for a save holding the order lock, so no row for the removed dish survives", async () => {
+    const health = await seedHealth();
+    const weekId = await releaseHealthWeek(startSunday(), health.dishIds);
+    const order = await makeQuantityOrder({ split: [7], weekdays: ["sun"] });
+    const [open] = await listDeliveries(order.id);
+    const [d0] = health.dishIds;
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    // A writer that read the old menu: holds the lock, inserts d0, commits only after the clear has started.
+    const writer = db.transaction(async (tx) => {
+      await lockOrder(tx, order.id);
+      await tx.insert(deliveryDishPicks).values({ deliveryId: open!.id, dishId: d0!, quantity: 1 });
+      await held;
+    });
+    await new Promise((r) => setTimeout(r, 50));
+    const clear = db.transaction((tx) => clearRemovedDishes(tx, weekId, [d0!]));
+    await new Promise((r) => setTimeout(r, 100));
+    release();
+    await Promise.all([writer, clear]);
+    expect(await db.select().from(deliveryDishPicks).where(eq(deliveryDishPicks.dishId, d0!))).toEqual([]);
   });
 });
 

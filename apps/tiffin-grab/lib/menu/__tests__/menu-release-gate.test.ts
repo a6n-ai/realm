@@ -11,7 +11,12 @@ import { categoryPlans, deliveryFrequencies, dishCategories, dishes, mealSelecti
 import { invalidateDishCategories } from "@/lib/menu/dish-category-ref";
 
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
+vi.mock("@/lib/orders/order-lock", async (orig) => {
+  const actual = await orig<typeof import("@/lib/orders/order-lock")>();
+  return { ...actual, lockOrder: vi.fn(actual.lockOrder) };
+});
 const { menuService } = await import("../menu.service");
+const { lockOrder } = await import("@/lib/orders/order-lock");
 const { releaseHealthWeek, resetQuantity, seedHealth, startSunday } = await import("./quantity-fixtures");
 
 // Everything this suite creates is prefixed, and cleanup is scoped to those prefixes.
@@ -228,6 +233,7 @@ describe("menuService amend", () => {
   });
 
   it("refuses to save a released week without amend, and clears the broken picks with it", async () => {
+    vi.mocked(lockOrder).mockClear();
     const { week, saved, keep } = await releasedWeekWithPick();
     const withoutPicked = saved.items.filter((i) => i.dishId === keep);
 
@@ -240,6 +246,8 @@ describe("menuService amend", () => {
       menuWeekId: week.publicId, expectedUpdatedAt: week.updatedAt, items: withoutPicked, amend: true,
     });
     expect(result.resetPicks).toBe(1);
+    // An amend of an Indian week never locks an order: only a meal week clears picks per order.
+    expect(lockOrder).not.toHaveBeenCalled();
     // Deleted, not left dangling: resolution now falls to the default explicitly.
     expect(await picksFor(week.id)).toHaveLength(0);
     expect(await db.select().from(menuItems).where(eq(menuItems.menuWeekId, week.id))).toHaveLength(1);

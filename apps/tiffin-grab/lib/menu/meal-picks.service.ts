@@ -313,21 +313,33 @@ async function openWeekDeliveries(tx: Reader, menuWeekId: bigint) {
   if (!week) return null;
   const { timezone } = await getAppSettings();
   const today = appTodayIso(timezone);
-  return { ids: tx.select({ id: deliveries.id }).from(deliveries)
-    .innerJoin(orders, eq(orders.id, deliveries.orderId))
-    .innerJoin(plans, eq(plans.id, orders.planId))
-    .where(and(
-      eq(orders.ordering, "quantity"), eq(plans.foodCategory, week.foodCategory),
-      eq(deliveries.status, "scheduled"), or(isNull(deliveries.optimoCompletionStatus), ne(deliveries.optimoCompletionStatus, "success")),
-      gte(deliveries.deliveryDate, week.weekStart > today ? week.weekStart : today), lte(deliveries.deliveryDate, addDaysIso(week.weekStart, 6)),
-    )) };
+  const open = and(
+    eq(orders.ordering, "quantity"), eq(plans.foodCategory, week.foodCategory),
+    eq(deliveries.status, "scheduled"), or(isNull(deliveries.optimoCompletionStatus), ne(deliveries.optimoCompletionStatus, "success")),
+    gte(deliveries.deliveryDate, week.weekStart > today ? week.weekStart : today), lte(deliveries.deliveryDate, addDaysIso(week.weekStart, 6)),
+  );
+  return {
+    ids: tx.select({ id: deliveries.id }).from(deliveries)
+      .innerJoin(orders, eq(orders.id, deliveries.orderId))
+      .innerJoin(plans, eq(plans.id, orders.planId))
+      .where(open),
+    orderIds: () => tx.selectDistinct({ id: deliveries.orderId }).from(deliveries)
+      .innerJoin(orders, eq(orders.id, deliveries.orderId))
+      .innerJoin(plans, eq(plans.id, orders.planId))
+      .where(open)
+      .orderBy(asc(deliveries.orderId)),
+  };
 }
 
 /** After a released week drops dishes: their choices go from deliveries that can still change. */
 export async function clearRemovedDishes(tx: Tx, menuWeekId: bigint, dishIds: bigint[]): Promise<void> {
   if (!dishIds.length) return;
   const open = await openWeekDeliveries(tx, menuWeekId);
-  if (open) await tx.delete(deliveryDishPicks).where(and(inArray(deliveryDishPicks.dishId, dishIds), inArray(deliveryDishPicks.deliveryId, open.ids)));
+  if (!open) return;
+  // Every order with an open delivery, not only those holding the dish: a save that read the old menu has not committed its row yet.
+  // Ascending, so two amends that share orders cannot deadlock.
+  for (const { id } of await open.orderIds()) await lockOrder(tx, id);
+  await tx.delete(deliveryDishPicks).where(and(inArray(deliveryDishPicks.dishId, dishIds), inArray(deliveryDishPicks.deliveryId, open.ids)));
 }
 
 export type RemovedDishImpact = { rows: number; meals: number; affectedOrders: number; deliveryDates: string[]; pastCutoff: number };
