@@ -132,9 +132,7 @@ export async function loadPriorSelections(userId: bigint, client: ClientCatalogS
     .where(and(eq(orders.userId, userId), eq(plans.planType, template)))
     .orderBy(desc(orders.createdAt))
     .limit(1);
-  // The wizard's own check refuses a blank start date, so test the plan with a placeholder and hand back the blank one.
-  const prior = last && renewSelections(client, { ...last, eatingDays: last.eatingDays as DayOfWeek[] | null }, "placeholder");
-  return prior ? { ...prior, startDate: "" } : initialSelections;
+  return (last && renewSelections(client, { ...last, eatingDays: last.eatingDays as DayOfWeek[] | null }, "")) || initialSelections;
 }
 
 /** Customer path: source = latest-ending renewable, non-trial order of the page's template. */

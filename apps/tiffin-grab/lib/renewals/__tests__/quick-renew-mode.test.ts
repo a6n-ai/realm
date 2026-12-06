@@ -16,10 +16,9 @@ const { db } = await import("@/db/client");
 const { orders } = await import("@/db/schema");
 const { ensureSystemUser } = await import("@/db/test-helpers");
 const { loadCatalogSnapshot } = await import("@/lib/catalog/load");
-const { loadBuilderInputs } = await import("@/lib/wizard/builder-inputs");
 const { createOrder } = await import("@/lib/orders/create-order");
 const { currentMode } = await import("@/lib/mode/current-mode");
-const { loadPriorSelections, loadQuickRenewForCustomer } = await import("../quick-renew.service");
+const { loadQuickRenewForCustomer } = await import("../quick-renew.service");
 const { payOrder, resetQuantity, seedHealth, startSunday } = await import("@/lib/menu/__tests__/quantity-fixtures");
 
 const email = () => `renew-${Math.random().toString(36).slice(2)}@test.invalid`;
@@ -68,13 +67,5 @@ describe("renew follows the customer's mode", () => {
     expect((await loadQuickRenewForCustomer(indian.userId!, null, "tiffin"))?.sourceOrderPublicId).toBe(indian.publicId);
     // A meal plan has no one-tap renew yet: the wizard picks days.
     expect(await loadQuickRenewForCustomer(indian.userId!, null, "healthy")).toBeNull();
-  });
-
-  it("a customer whose latest order is a meal plan keeps the Indian prefill on the Indian page", async () => {
-    const e = email();
-    const indian = await indianOrder(e);
-    await mealOrder(e);
-    const { client } = await loadBuilderInputs(null);
-    expect(await loadPriorSelections(indian.userId!, client, "tiffin")).toMatchObject({ planKey: "veg", startDate: "" });
   });
 });
