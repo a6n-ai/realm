@@ -3,7 +3,7 @@ import { NO_DROP_OFF } from "@/lib/catalog/drop-off";
 import type { OrderFormValues } from "../order-schema";
 import type { PricingResult } from "@/lib/pricing";
 import { quoteLinkQuery } from "@/lib/wizard/selections";
-import { buildOrderInput, estimateCopyText, estimateLink, firstWeekdayOnOrAfter, fitSplit, missingFields, moveMeal, previewKey, renewalStartDay, startDayOk, trialMode, type OrderInputCtx } from "../order-draft";
+import { buildOrderInput, estimateCopyText, eligibleAddonsFor, estimateLink, firstWeekdayOnOrAfter, fitSplit, missingFields, moveMeal, orderingFlipDrops, previewKey, renewalStartDay, startDayOk, trialMode, type OrderInputCtx } from "../order-draft";
 
 const values = {
   planKey: "veg",
@@ -258,5 +258,19 @@ describe("missingFields", () => {
 
   it("no page set means one page: everything counts", () => {
     expect(missingFields({ ...base, startDate: "", city: "" })).toEqual(["start date", "city"]);
+  });
+});
+
+describe("add-ons by ordering", () => {
+  const addons = [{ key: "raita" }] as never;
+  it("offers a days plan's add-ons, and none for a trial or a meal plan", () => {
+    expect(eligibleAddonsFor({ addons }, { trial: false, quantity: false })).toBe(addons);
+    expect(eligibleAddonsFor({ addons }, { trial: true, quantity: false })).toEqual([]);
+    expect(eligibleAddonsFor({ addons }, { trial: false, quantity: true })).toEqual([]);
+    expect(eligibleAddonsFor(undefined, { trial: false, quantity: false })).toEqual([]);
+  });
+  it("keeps add-ons when the draft flips from meals back to days, so a renewal prefill survives", () => {
+    expect(orderingFlipDrops(false)).toEqual({ addons: false, split: true });
+    expect(orderingFlipDrops(true)).toEqual({ addons: true, split: false });
   });
 });

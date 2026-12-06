@@ -79,6 +79,16 @@ export function trialMode(quantity: boolean, maxDays: number | null, minUnits: n
   return { multiDay: !quantity && (maxDays ?? 0) > 1, mealMin: minUnits ?? 1, mealMax: maxDays ?? 0 };
 }
 
+/** Trials and meal plans never carry add-ons; the server drops them, so the form must not offer them. */
+export function eligibleAddonsFor(size: { addons?: CatalogAddon[] } | undefined, o: { trial: boolean; quantity: boolean }): CatalogAddon[] {
+  return o.trial || o.quantity ? [] : (size?.addons ?? []);
+}
+
+/** What a flip of the picked plan's ordering drops. Going back to days keeps add-ons: a renewal prefill sets them with the plan. */
+export function orderingFlipDrops(toQuantity: boolean): { addons: boolean; split: boolean } {
+  return { addons: toQuantity, split: !toQuantity };
+}
+
 export function previewKey(o: { unitsPerDelivery?: readonly number[]; trialMeals?: number }): string {
   return `${(o.unitsPerDelivery ?? []).join()}|${o.trialMeals ?? ""}`;
 }

@@ -26,7 +26,7 @@ import { convertInquiry, customerOrderContext, orderFormDeliveryOptions, preview
 import { plannedSchedule } from "@/components/wizard/schedule-card";
 import { evenSplit, plannedMealDeliveries, splitError } from "@/lib/orders/ordering";
 import {
-  buildOrderInput, estimateCopyText, estimateLink, fitSplit, missingFields, moveMeal, multiDayTrialPicks, planRules, previewKey,
+  buildOrderInput, eligibleAddonsFor, estimateCopyText, estimateLink, fitSplit, missingFields, moveMeal, multiDayTrialPicks, orderingFlipDrops, planRules, previewKey,
   renewalStartDay, trialMode,
   type Catalog,
 } from "./order-draft";
@@ -240,8 +240,9 @@ export function useOrderDraft({
   const resetForOrdering = useEffectEvent(() => {
     if (wasQuantity.current === quantity) return;
     wasQuantity.current = quantity;
-    if (form.getValues("addonSelections")?.length) form.setValue("addonSelections", []);
-    if (!quantity && form.getValues("unitsPerDelivery") !== undefined) form.setValue("unitsPerDelivery", undefined);
+    const drops = orderingFlipDrops(quantity);
+    if (drops.addons && form.getValues("addonSelections")?.length) form.setValue("addonSelections", []);
+    if (drops.split && form.getValues("unitsPerDelivery") !== undefined) form.setValue("unitsPerDelivery", undefined);
   });
   useEffect(() => resetForOrdering(), [quantity]);
 
@@ -257,8 +258,7 @@ export function useOrderDraft({
   const mealsForPlan = catalog.mealSizes.filter((m) => !planKey || m.diet === planKey);
   const selectedSize = catalog.mealSizes.find((m) => m.id === mealSizeId);
   const isTrial = selectedSize?.trial === true;
-  // Trials never carry add-ons.
-  const eligibleAddons = isTrial ? [] : (selectedSize?.addons ?? []);
+  const eligibleAddons = eligibleAddonsFor(selectedSize, { trial: isTrial, quantity });
   const qtyFor = (key: string) => addonSelections.find((s) => s.key === key)?.qty ?? 0;
   const setAddonQty = (key: string, qty: number) => {
     const rest = addonSelections.filter((s) => s.key !== key);
