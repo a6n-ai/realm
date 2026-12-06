@@ -31,6 +31,9 @@ export const orderActivityType = pgEnum("order_activity_type", [
   "payment_failed", "payment_refunded", "payment_disputed",
 ]);
 
+/** A dish chosen at checkout for the delivery at `delivery` (an index in date order); `dishId` is a dish public id. */
+export type DraftDishPick = { delivery: number; dishId: string; quantity: number };
+
 export const orders = pgTable("orders", {
   ...updatableColumns("ord"),
   userId: bigint("user_id", { mode: "bigint" }).references(() => users.id),
@@ -74,7 +77,7 @@ export const orders = pgTable("orders", {
   // Quantity orders: meals per delivery, one entry per delivery weekday, Monday first (a trial holds one).
   unitsPerDelivery: integer("units_per_delivery").array(),
   // Dish choices made at checkout, kept only until deliveries exist. `delivery` is the 0-based index into the planned delivery dates.
-  draftDishPicks: jsonb("draft_dish_picks").$type<{ delivery: number; dishId: string; quantity: number }[]>(),
+  draftDishPicks: jsonb("draft_dish_picks").$type<DraftDishPick[]>(),
   deploymentId: text("deployment_id").notNull().unique(),
   zoneId: bigint("zone_id", { mode: "bigint" }).references(() => deliveryZones.id),
   // The plan's main saved address. The snapshot columns below stay the source of truth for

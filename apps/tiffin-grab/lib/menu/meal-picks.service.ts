@@ -4,6 +4,7 @@ import { addDaysIso } from "@foundry/commons/util/dates";
 import { and, asc, eq, gte, inArray, isNull, lte, ne, or } from "drizzle-orm";
 import { db, type Tx } from "@/db/client";
 import { deliveries, deliveryDishPicks, dishCategories, dishes, menuItems, menuWeeks, orders, plans } from "@/db/schema";
+import type { DraftDishPick } from "@/db/schema/orders";
 import { templateFor } from "@/lib/catalog/food-category-ref";
 import { isCutoffPassed } from "@/lib/dates/cutoff";
 import { appTodayIso } from "@/lib/dates/today";
@@ -52,12 +53,12 @@ async function listWeek(foodCategory: string, weekStart: string, mealSizeId: big
 function dishLister(tx: Reader) {
   const categories = new Map<bigint, Promise<string | undefined>>();
   const lists = new Map<string, Promise<bigint[] | null>>();
-  return async (order: Order, deliveryDate: string): Promise<bigint[] | null> => {
-    const foodCategory = await once(categories, order.planId, async () =>
-      (await tx.select({ foodCategory: plans.foodCategory }).from(plans).where(eq(plans.id, order.planId)).limit(1))[0]?.foodCategory);
+  return async (who: { planId: bigint; mealSizeId: bigint }, deliveryDate: string): Promise<bigint[] | null> => {
+    const foodCategory = await once(categories, who.planId, async () =>
+      (await tx.select({ foodCategory: plans.foodCategory }).from(plans).where(eq(plans.id, who.planId)).limit(1))[0]?.foodCategory);
     if (!foodCategory) return null;
     const weekStart = weekStartFor(deliveryDate, await templateFor(foodCategory));
-    return once(lists, `${foodCategory}:${weekStart}:${order.mealSizeId}`, () => listWeek(foodCategory, weekStart, order.mealSizeId, tx));
+    return once(lists, `${foodCategory}:${weekStart}:${who.mealSizeId}`, () => listWeek(foodCategory, weekStart, who.mealSizeId, tx));
   };
 }
 
@@ -231,11 +232,56 @@ export async function retargetPicks(tx: Tx, deliveryId: bigint, arrivalDate: str
   await tx.update(deliveryDishPicks).set({ autoQuantity: 0, updatedAt: Date.now() }).where(eq(deliveryDishPicks.deliveryId, deliveryId));
 }
 
+const MAX_DRAFT_ENTRIES = 200;
+
+/**
+ * Checks what a customer chose at checkout, before the order exists. The input is untrusted: a malformed shape is refused,
+ * duplicates are added up, dishes not on that delivery's released week (or unknown) are dropped, and no delivery may
+ * hold more meals than it carries. `null` when nothing is left.
+ */
+export async function cleanDraftPicks(
+  input: unknown,
+  who: { planId: bigint; mealSizeId: bigint },
+  planned: { date: string; units: number }[],
+): Promise<DraftDishPick[] | null> {
+  if (input === undefined || (Array.isArray(input) && input.length === 0)) return null;
+  const invalid = () => new ValidationError("Invalid dish choices");
+  if (!Array.isArray(input) || input.length > MAX_DRAFT_ENTRIES) throw invalid();
+  const summed = new Map<string, DraftDishPick>();
+  for (const entry of input as unknown[]) {
+    if (typeof entry !== "object" || entry === null) throw invalid();
+    const { delivery, dishId, quantity } = entry as Record<string, unknown>;
+    if (!Number.isInteger(delivery) || (delivery as number) < 0 || (delivery as number) >= planned.length) throw invalid();
+    if (typeof dishId !== "string" || dishId.length === 0 || dishId.length > 64) throw invalid();
+    if (!Number.isInteger(quantity) || (quantity as number) < 0) throw invalid();
+    if (quantity === 0) continue;
+    const key = `${delivery}:${dishId}`;
+    const hit = summed.get(key);
+    if (hit) hit.quantity += quantity as number;
+    else summed.set(key, { delivery: delivery as number, dishId, quantity: quantity as number });
+  }
+  const picks = [...summed.values()];
+  if (!picks.length) return null;
+  const known = await db.select({ id: dishes.id, publicId: dishes.publicId }).from(dishes).where(inArray(dishes.publicId, [...new Set(picks.map((p) => p.dishId))]));
+  const idOf = new Map(known.map((d) => [d.publicId, d.id]));
+  const lister = dishLister(db);
+  const listedFor = new Map<number, bigint[]>();
+  for (const index of new Set(picks.map((p) => p.delivery))) listedFor.set(index, (await lister(who, planned[index]!.date)) ?? []);
+  const kept = picks.filter((p) => {
+    const dishId = idOf.get(p.dishId);
+    return dishId !== undefined && listedFor.get(p.delivery)!.includes(dishId);
+  });
+  for (const [index, delivery] of planned.entries()) {
+    if (sum(kept.filter((p) => p.delivery === index).map((p) => p.quantity)) > delivery.units) throw new ValidationError("Too many meals chosen for one delivery");
+  }
+  return kept.length ? kept : null;
+}
+
 /** Moves the choices made at checkout onto the new deliveries, first to first, and clears the held copy. */
-export async function applyDraftPicks(tx: Tx, order: Order): Promise<void> {
+export async function applyDraftPicks(tx: Tx, order: Order, created: { id: bigint; deliveryDate: string; tiffinUnits: number; organizationId: string | null }[]): Promise<void> {
   const draft = order.draftDishPicks;
   if (!draft?.length) return;
-  const rows = await tx.select().from(deliveries).where(eq(deliveries.orderId, order.id)).orderBy(asc(deliveries.deliveryDate));
+  const rows = [...created].sort((a, b) => a.deliveryDate.localeCompare(b.deliveryDate));
   const known = await tx.select({ id: dishes.id, publicId: dishes.publicId }).from(dishes).where(inArray(dishes.publicId, draft.map((p) => p.dishId)));
   const idOf = new Map(known.map((d) => [d.publicId, d.id]));
   const lister = dishLister(tx);

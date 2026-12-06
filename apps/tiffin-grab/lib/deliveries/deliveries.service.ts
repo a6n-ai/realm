@@ -184,15 +184,15 @@ export async function materializeDeliveries(tx: Tx, order: Order): Promise<numbe
   }
 
   const { timezone, cutoffHour } = await getAppSettings();
-  await tx.insert(deliveries).values(rows.map((r) => ({
+  const created = await tx.insert(deliveries).values(rows.map((r) => ({
     orderId: order.id,
     deliveryDate: r.deliveryDate,
     status: "scheduled" as const,
     cutoffAt: cutoffMsFor(r.deliveryDate, cutoffHour, timezone),
     tiffinUnits: r.tiffinUnits,
     coversDates: r.coversDates ?? null,
-  })));
-  if (isQuantityOrder(order)) await applyDraftPicks(tx, order);
+  }))).returning({ id: deliveries.id, deliveryDate: deliveries.deliveryDate, tiffinUnits: deliveries.tiffinUnits, organizationId: deliveries.organizationId });
+  if (isQuantityOrder(order)) await applyDraftPicks(tx, order, created);
   return rows.length;
 }
 

@@ -54,6 +54,8 @@ import { awardReferral } from "../referrals/referrals.service";
 import { eatingDaysError, orderDeliveryDays, planDaysError, type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { getAppSettings } from "@/lib/settings";
 import { categoryRules } from "@/lib/catalog/category-rules";
+import { cleanDraftPicks } from "@/lib/menu/meal-picks.service";
+import { plannedMealDeliveries } from "@/lib/orders/ordering";
 import { getPaymentConfig } from "@/lib/payments/payment-config";
 import { coinQuote, loadCoinConfig } from "./quote";
 import { applyDiscountLane } from "@/lib/coupons/discount-lane";
@@ -257,7 +259,8 @@ export async function createOrder(
   const rules = categoryRules(snapshot, plan.foodCategory);
   const quantity = rules.ordering === "quantity";
   // A meal plan is for one person, whatever the caller sent.
-  if (quantity) input.selections = { ...input.selections, persons: 1 };
+  // A meal plan has no eating days and no weekend flags, whatever the caller sent.
+  if (quantity) input.selections = { ...input.selections, persons: 1, eatingDays: undefined, includeSaturday: false, includeSunday: false };
   else if (input.selections.dishPicks !== undefined) throw new ValidationError("A plan by eating days has no dish quantities");
   const trial = mealSize.trial ? await quoteTrial(snapshot, input.selections, startBase) : null;
   if (!mealSize.trial && input.selections.trialDays != null) {
@@ -314,6 +317,17 @@ export async function createOrder(
   // Base price (no discounts). Coupons are re-resolved server-side inside the tx
   // — where the owner/actor ids exist — then folded into the final total.
   const basePricing = priceSubscription(trial ? trial.pricingSelections : input.selections, pricingCatalog);
+  // Checkout dish choices are untrusted: checked here, before anything is written.
+  const draftDishPicks = quantity
+    ? await cleanDraftPicks(
+        input.selections.dishPicks,
+        { planId: plan.id, mealSizeId: mealSize.id },
+        plannedMealDeliveries(
+          { startDate: input.selections.startDate, durationWeeks: input.selections.durationWeeks, unitsPerDelivery: input.selections.unitsPerDelivery ?? [], trial: trial != null },
+          orderDeliveryDays({ frequencyKey: frequency.key, weekdays: frequency.weekdays as DayOfWeek[] | null, includeSaturday: false, includeSunday: false }),
+        ),
+      )
+    : null;
   // Before the zone lookup: a bare prefix ("M8") would otherwise match a zone.
   input.contact = { ...input.contact, postalCode: parseCanadianPostalCode(input.contact.postalCode) };
   let zoneRow = await findZone(snapshot.zones, input.contact, orgId);
@@ -581,10 +595,11 @@ export async function createOrder(
         persons: input.selections.persons,
         ordering: rules.ordering,
         unitsPerDelivery: quantity ? input.selections.unitsPerDelivery ?? null : null,
+        draftDishPicks,
         mealSlots,
         // Add-on rows ride in every tiffin, so picks and kitchen counts include them.
         categoryCounts: countsWithAddons(categoryCounts, pricingCatalog.addons),
-        eatingDays: input.selections.eatingDays ?? null,
+        eatingDays: quantity ? null : input.selections.eatingDays ?? null,
         // Legacy readers (meal grids, posters) still key off these flags, so mirror the eating days.
         includeSaturday: quantity ? false : input.selections.eatingDays ? input.selections.eatingDays.includes("sat") : input.selections.includeSaturday,
         includeSunday: quantity ? false : input.selections.eatingDays ? input.selections.eatingDays.includes("sun") : input.selections.includeSunday,

@@ -70,6 +70,11 @@ describe("createOrder for a meal category", () => {
     await expect(createOrder(await healthInput({ unitsPerDelivery: [7] }), {})).rejects.toThrow("Choose meals for each delivery day");
   });
 
+  it("eating days and weekend flags sent with a meal plan are not stored", async () => {
+    const { publicId } = await createOrder(await healthInput({ eatingDays: ["mon", "sat"], includeSaturday: true, includeSunday: true }), {});
+    expect(await orderRow(publicId)).toMatchObject({ eatingDays: null, includeSaturday: false, includeSunday: false, tiffinCount: 28 });
+  });
+
   it("persons sent as 2 are stored as 1", async () => {
     const { publicId } = await createOrder(await healthInput({ persons: 2 }), {});
     expect(await orderRow(publicId)).toMatchObject({ persons: 1, tiffinCount: 28 });
