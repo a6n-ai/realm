@@ -4,11 +4,11 @@ import { trialSettingsPageData } from "@/lib/catalog/catalog.page-data";
 import { CatalogData, type SearchParams } from "../catalog-data";
 import { ResourceEditorSkeleton } from "../[resource]/resource-editor";
 import { MealSizesView } from "./meal-sizes-view";
-import { TrialSettingsForm, TrialSettingsSkeleton } from "./trial-settings-form";
+import { TrialSettingsForms, TrialSettingsSkeleton } from "./trial-settings-form";
 
 async function TrialSettingsData() {
   await requirePagePermission({ catalog: ["read"] });
-  return <TrialSettingsForm {...await trialSettingsPageData()} />;
+  return <TrialSettingsForms {...await trialSettingsPageData()} />;
 }
 
 // Static route shadows catalog/[resource] for meal-sizes, same as delivery settings.

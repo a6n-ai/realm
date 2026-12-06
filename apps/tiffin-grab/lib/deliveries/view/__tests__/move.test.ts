@@ -145,3 +145,30 @@ describe("moveOptions other plan days", () => {
     expect(at("2026-09-21").disabledReason).not.toMatch(/renewal/);
   });
 });
+
+describe("moveOptions on a meal plan", () => {
+  // 2026-09-27 is a Sunday.
+  const meals: PlanContext = { cutoffHour: 18, timezone: "UTC", lastDeliveryDate: "2026-10-11", deliveryWeekdays: ["wed", "sun"], quantity: { weeklyUnits: 7, maxWeeks: 2 } };
+  const sunday = { date: "2026-09-27", units: 4, coversDates: ["2026-09-27"], status: "upcoming" } as Trip;
+  const options = (days: Parameters<typeof moveOptions>[1] = [], ctx: PlanContext = meals) => moveOptions(sunday, days, NOW, ctx, "2026-09-21");
+  const at = (o: ReturnType<typeof moveOptions>, date: string) => o.find((x) => x.date === date)!;
+
+  it("offers delivery weekdays only", () => {
+    expect([...new Set(options().map((o) => new Date(`${o.date}T00:00:00Z`).getUTCDay()))].sort()).toEqual([0, 3]);
+  });
+  it("offers a Sunday even when the meal serves no weekend dish", () => {
+    expect(at(options([], { ...meals, servesWeekends: false }), "2026-10-04").disabledReason).toBeUndefined();
+  });
+  it("combines onto a scheduled delivery", () => {
+    const o = options([{ date: "2026-09-30", status: "scheduled", units: 3, covers: ["2026-09-30"] }]);
+    expect(at(o, "2026-09-30")).toMatchObject({ disabledReason: undefined, merge: { units: 7, covers: ["2026-09-30"] } });
+  });
+  it("refuses a third week on one delivery", () => {
+    const o = options([{ date: "2026-09-30", status: "scheduled", units: 11, covers: ["2026-09-30"] }]);
+    expect(at(o, "2026-09-30").disabledReason).toBe("A delivery can hold at most 2 weeks of meals");
+  });
+  it("combines two weekly Sunday drops", () => {
+    const o = options([{ date: "2026-10-04", status: "scheduled", units: 7, covers: ["2026-10-04"] }], { ...meals, deliveryWeekdays: ["sun"] });
+    expect(at(o, "2026-10-04")).toMatchObject({ disabledReason: undefined, merge: { units: 11 } });
+  });
+});

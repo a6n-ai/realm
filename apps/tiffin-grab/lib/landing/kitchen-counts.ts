@@ -9,7 +9,9 @@ export type KitchenCounts = { tiffins: number; households: number };
 export async function loadKitchenCounts(): Promise<KitchenCounts | null> {
   try {
     const [[d], [o]] = await Promise.all([
-      db.select({ tiffins: sum(deliveries.tiffinUnits) }).from(deliveries).where(and(eq(deliveries.status, "scheduled"), lt(deliveries.deliveryDate, sql`current_date`))),
+      // Day plans only: a meal plan delivers meals, which this figure does not count.
+      db.select({ tiffins: sum(deliveries.tiffinUnits) }).from(deliveries).innerJoin(orders, eq(orders.id, deliveries.orderId))
+        .where(and(eq(deliveries.status, "scheduled"), eq(orders.ordering, "days"), lt(deliveries.deliveryDate, sql`current_date`))),
       db.select({ households: countDistinct(orders.userId) }).from(orders).where(inArray(orders.status, ["active", "paused", "completed"])),
     ]);
     return { tiffins: Number(d?.tiffins ?? 0), households: Number(o?.households ?? 0) };

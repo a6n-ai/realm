@@ -28,7 +28,7 @@ export function pickRenewSource<T extends { status: string; trialLength: number 
 
 const lastDelivery = sql<string | null>`(select max(${deliveries.deliveryDate}) from ${deliveries} where ${deliveries.orderId} = ${orders.id} and ${deliveries.status} <> 'cancelled')`;
 
-const sourceColumns = {
+export const sourceColumns = {
   publicId: orders.publicId,
   status: orders.status,
   trialLength: orders.trialLength,
@@ -42,6 +42,8 @@ const sourceColumns = {
   frequencyKey: deliveryFrequencies.key,
   eatingDays: orders.eatingDays,
   durationWeeks: orders.durationWeeks,
+  ordering: orders.ordering,
+  unitsPerDelivery: orders.unitsPerDelivery,
 };
 
 function sourceQuery() {
@@ -88,6 +90,8 @@ async function build(userId: bigint, orgId: string | null, src: Source | null): 
       eatingDays: src.eatingDays as DayOfWeek[] | null,
       durationWeeks: src.durationWeeks,
       trialLength: src.trialLength,
+      ordering: src.ordering,
+      unitsPerDelivery: src.unitsPerDelivery,
     },
     startDate,
   );
@@ -116,6 +120,8 @@ export async function loadPriorSelections(userId: bigint, client: ClientCatalogS
       eatingDays: orders.eatingDays,
       durationWeeks: orders.durationWeeks,
       trialLength: orders.trialLength,
+      ordering: orders.ordering,
+      unitsPerDelivery: orders.unitsPerDelivery,
     })
     .from(orders)
     .innerJoin(plans, eq(orders.planId, plans.id))

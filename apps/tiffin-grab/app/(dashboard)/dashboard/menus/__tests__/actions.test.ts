@@ -7,13 +7,14 @@ vi.mock("@/lib/catalog/load", () => ({ invalidateCatalogSnapshot: vi.fn() }));
 
 const release = vi.fn();
 const markReady = vi.fn();
+const impact = vi.fn();
 vi.mock("@/lib/menu/menu.service", () => ({
   menuService: {
     release: (...args: unknown[]) => release(...args),
     markReady: (...args: unknown[]) => markReady(...args),
     upsertWeek: vi.fn(),
     saveWeek: vi.fn(),
-    amendImpact: vi.fn(),
+    amendImpact: (...args: unknown[]) => impact(...args),
     releaseProblems: vi.fn(),
     backToDraft: vi.fn(),
     copyWeek: vi.fn(),
@@ -29,11 +30,17 @@ vi.mock("@/lib/notifications/menu-reminder", () => ({
   sendMenuReminderForWeek: (...args: unknown[]) => sendReminder(...args),
 }));
 
-import { releaseWeek, markReady as markReadyAction, upsertWeek } from "../actions";
+import { amendImpact, releaseWeek, markReady as markReadyAction, upsertWeek } from "../actions";
 
 // Thrown errors are redacted to "Minified React error #441" in production, so
 // expected validation failures must come back as { error } the builder can show.
 describe("menu actions", () => {
+  it("amendImpact reports the meals a change would touch", async () => {
+    impact.mockResolvedValueOnce({ resetPicks: 2, affectedOrders: 1, days: [], brokenIds: [1n], meals: 4, deliveryDates: ["2026-10-04"], pastCutoff: 1 });
+    const res = await amendImpact({ menuWeekId: "mw_test", items: [] });
+    expect(JSON.stringify(res)).toContain('"meals":4,"deliveryDates":["2026-10-04"],"pastCutoff":1');
+  });
+
   it("releaseWeek returns { error } when the week is already released", async () => {
     release.mockRejectedValueOnce(new ValidationError("This menu is already released"));
     const res = await releaseWeek("mw_test");

@@ -14,13 +14,14 @@ import { ResponsiveDialog } from "@/components/ds/index";
 import { RESOURCES } from "@/lib/catalog/resource-config";
 import { unwrapAction } from "@/lib/actions/unwrap";
 import { saveItem } from "@/app/(dashboard)/dashboard/catalog/actions";
-import { ALL_TARGETS_LABEL, type DiscountDto, type DiscountKind } from "./build-rows";
+import { ALL_TARGETS_LABEL, type DiscountDto, type DiscountKind, type FoodCategoryOption } from "./build-rows";
 import { DateInput } from "@/components/dashboard/date-fields";
 
 export interface DiscountDialogOptions {
-  frequencies: { publicId: string; name: string }[];
+  frequencies: { publicId: string; name: string; foodCategory: string }[];
   durations: { publicId: string; weeks: number }[];
-  mealSizes: { publicId: string; name: string }[];
+  mealSizes: { publicId: string; name: string; foodCategory: string }[];
+  foodCategories: FoodCategoryOption[];
 }
 
 export interface DiscountDialogProps {
@@ -34,15 +35,24 @@ export interface DiscountDialogProps {
 
 const KIND_LABELS: Record<DiscountKind, string> = { delivery: "Delivery frequency", duration: "Plan length", meal_size: "Meal size" };
 
-function targetOptions(kind: DiscountKind, o: DiscountDialogOptions) {
-  if (kind === "delivery") return o.frequencies.map((f) => ({ value: f.publicId, label: f.name }));
+// Delivery options and meal sizes belong to one food category; plan lengths are shared by every category.
+function targetOptions(kind: DiscountKind, o: DiscountDialogOptions, category: string) {
+  if (kind === "delivery") return o.frequencies.filter((f) => f.foodCategory === category).map((f) => ({ value: f.publicId, label: f.name }));
   if (kind === "duration") return o.durations.map((d) => ({ value: d.publicId, label: `${d.weeks} weeks` }));
-  return o.mealSizes.map((m) => ({ value: m.publicId, label: m.name }));
+  return o.mealSizes.filter((m) => m.foodCategory === category).map((m) => ({ value: m.publicId, label: m.name }));
 }
 
-function targetLabel(kind: DiscountKind, id: string | null, o: DiscountDialogOptions) {
+/** The category a prefilled target already belongs to, so the picker opens on it. */
+function categoryOfTarget(kind: DiscountKind, id: string | null | undefined, o: DiscountDialogOptions): string | undefined {
+  if (!id) return undefined;
+  if (kind === "delivery") return o.frequencies.find((f) => f.publicId === id)?.foodCategory;
+  if (kind === "meal_size") return o.mealSizes.find((m) => m.publicId === id)?.foodCategory;
+  return undefined;
+}
+
+function targetLabel(kind: DiscountKind, id: string | null, o: DiscountDialogOptions, category: string) {
   if (id == null) return ALL_TARGETS_LABEL[kind].toLowerCase();
-  return targetOptions(kind, o).find((t) => t.value === id)?.label ?? "";
+  return targetOptions(kind, o, category).find((t) => t.value === id)?.label ?? "";
 }
 
 export function DiscountDialog(props: DiscountDialogProps) {
@@ -56,6 +66,7 @@ function Body({ onOpenChange, discount, prefill, options, onSaved }: DiscountDia
   const editing = Boolean(discount);
   const locked = !editing && Boolean(prefill?.lockTarget);
   const [kind, setKind] = useState<DiscountKind>((discount?.kind as DiscountKind | undefined) ?? prefill?.kind ?? "delivery");
+  const [category, setCategory] = useState(discount?.foodCategory ?? categoryOfTarget(prefill?.kind ?? "delivery", prefill?.targetPublicId, options) ?? "tiffin");
   const [name, setName] = useState(discount?.name ?? "");
   const [target, setTarget] = useState<string>(discount ? (discount.targetPublicId ?? "all") : (prefill?.targetPublicId ?? "all"));
   // Only meal-size (list price) rows may be a flat $ amount; the additive kinds are percent-only.
@@ -63,26 +74,34 @@ function Body({ onOpenChange, discount, prefill, options, onSaved }: DiscountDia
   const [value, setValue] = useState(discount ? String(discount.amount != null && discount.amount > 0 ? discount.amount : discount.percent) : "");
   const [minWeeks, setMinWeeks] = useState(discount?.minWeeks != null ? String(discount.minWeeks) : "");
   const [minEatingDays, setMinEatingDays] = useState(discount?.minEatingDays != null ? String(discount.minEatingDays) : "");
+  const [minTiffins, setMinTiffins] = useState(discount?.minTiffins != null ? String(discount.minTiffins) : "");
   const [startsAt, setStartsAt] = useState(discount?.startsAt ?? "");
   const [endsAt, setEndsAt] = useState(discount?.endsAt ?? "");
   const [active, setActive] = useState(discount?.active ?? true);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
 
-  const targets = targetOptions(kind, options);
+  const chosen = options.foodCategories.find((c) => c.key === category);
+  const unit_ = chosen?.unit ?? "tiffin";
+  const eatingDays = (chosen?.ordering ?? "days") === "days";
+  // The picker is fixed when the target already decides the category.
+  const categoryLocked = locked && (kind === "delivery" || kind === "meal_size") && target !== "all";
+  const targets = targetOptions(kind, options, category);
   const isFlat = kind === "meal_size" && unit === "amount";
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const targetId = target === "all" ? null : target;
-    const autoName = `${formatDiscount(isFlat ? { valueAmount: value } : { valuePct: value }, currency)} ${targetLabel(kind, targetId, options)}`;
+    const autoName = `${formatDiscount(isFlat ? { valueAmount: value } : { valuePct: value }, currency)} ${targetLabel(kind, targetId, options, category)}`;
     const values = {
       name: name.trim() || autoName,
       kind, targetId,
       percent: isFlat ? "0" : value,
       amount: isFlat ? value : null,
       minWeeks: kind === "meal_size" ? "" : minWeeks,
-      minEatingDays: kind === "delivery" ? minEatingDays : "",
+      minEatingDays: kind === "delivery" && eatingDays ? minEatingDays : "",
+      minTiffins: kind === "meal_size" || eatingDays ? "" : minTiffins,
+      foodCategory: category,
       startsAt, endsAt, active,
     };
     const parsed = RESOURCES.discounts.schema.safeParse(values);
@@ -131,6 +150,16 @@ function Body({ onOpenChange, discount, prefill, options, onSaved }: DiscountDia
           <Input id="dd-name" placeholder="e.g. Launch offer" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
           {err("name")}
         </div>
+        <div className="grid gap-1.5 sm:col-span-2">
+          <Label htmlFor="dd-category">Food category</Label>
+          <Select value={category} disabled={categoryLocked} onValueChange={(v) => { setCategory(v); setTarget("all"); setMinEatingDays(""); }}>
+            <SelectTrigger id="dd-category" className="w-full"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {options.foodCategories.map((c) => <SelectItem key={c.key} value={c.key}>{c.name}{c.active ? "" : " (inactive)"}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          {err("foodCategory")}
+        </div>
         <div className="grid gap-1.5">
           <Label htmlFor="dd-kind">Applies to</Label>
           <Select value={kind} disabled={locked} onValueChange={(v) => { setKind(v as DiscountKind); setTarget("all"); setUnit("percent"); }}>
@@ -175,7 +204,14 @@ function Body({ onOpenChange, discount, prefill, options, onSaved }: DiscountDia
             {err("minWeeks")}
           </div>
         )}
-        {kind === "delivery" ? (
+        {kind !== "meal_size" && !eatingDays ? (
+          <div className="grid gap-1.5">
+            <Label htmlFor="dd-min-units">Min {unit_}s in the plan (optional)</Label>
+            <Input id="dd-min-units" type="number" inputMode="numeric" min={1} value={minTiffins} onChange={(e) => setMinTiffins(e.target.value)} />
+            {err("minTiffins")}
+          </div>
+        ) : null}
+        {kind === "delivery" && eatingDays ? (
           <div className="grid gap-1.5">
             <Label htmlFor="dd-min-eat">Min eating days (optional)</Label>
             <Input id="dd-min-eat" type="number" inputMode="numeric" min={1} max={7} value={minEatingDays} onChange={(e) => setMinEatingDays(e.target.value)} />

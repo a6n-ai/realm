@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { signedReceiptUrl, verifyReceiptSignature } from "../receipt-link";
 import { renderReceiptPdf } from "../receipt-pdf";
-import type { Receipt } from "../receipt";
+import { planCountLabel, type Receipt } from "../receipt";
 
 const parts = (u: string) => {
   const url = new URL(u, "https://x.test");
@@ -24,6 +24,14 @@ describe("receipt link", () => {
   });
 });
 
+describe("planCountLabel", () => {
+  it("counts a meal plan in meals and a day plan in tiffins", () => {
+    expect(planCountLabel({ tiffins: 28, unit: "meal" })).toBe("28 meals");
+    expect(planCountLabel({ tiffins: 1, unit: "meal" })).toBe("1 meal");
+    expect(planCountLabel({ tiffins: 20, unit: "tiffin" })).toBe("20 tiffins");
+  });
+});
+
 describe("renderReceiptPdf", () => {
   it("renders a PDF", async () => {
     const r: Receipt = {
@@ -31,7 +39,7 @@ describe("renderReceiptPdf", () => {
       currency: "CAD", timezone: "America/Toronto",
       business: { name: "TiffinGrab", address: "1 Main St, Toronto" },
       customer: { name: "Asha", email: "a@example.test", address: "2 King St, Toronto, M5V 1A1" },
-      plan: { title: "Regular · Veg", startDate: "2026-10-26", lastDate: "2026-11-20", weeks: 4, tiffins: 20 },
+      plan: { title: "Regular · Veg", startDate: "2026-10-26", lastDate: "2026-11-20", weeks: 4, tiffins: 20, unit: "tiffin" },
       lines: [{ label: "20 tiffins", amount: 200 }, { label: "Coupon SAVE10", amount: -20 }],
       taxLines: [{ label: "HST 13%", amount: 23.4 }],
       orderTotal: 203.4,
@@ -42,7 +50,7 @@ describe("renderReceiptPdf", () => {
     expect(Buffer.from(bytes.subarray(0, 5)).toString()).toBe("%PDF-");
   });
   it("renders a HealthGrab receipt", async () => {
-    const r = { business: { name: "HealthGrab", address: null, brand: "healthgrab" }, orderPublicId: "o", code: "HG-1", orderedAt: 1, issuedAt: 1, currency: "CAD", timezone: "America/Toronto", customer: { name: "A", email: "a@b.test", address: "x" }, plan: { title: "p", startDate: "2026-10-26", lastDate: null, weeks: 1, tiffins: 5 }, lines: [], taxLines: [], orderTotal: 1, payments: [], cardFees: 0, paid: 0, refunded: 0, balanceDue: 1 } as Receipt;
+    const r = { business: { name: "HealthGrab", address: null, brand: "healthgrab" }, orderPublicId: "o", code: "HG-1", orderedAt: 1, issuedAt: 1, currency: "CAD", timezone: "America/Toronto", customer: { name: "A", email: "a@b.test", address: "x" }, plan: { title: "p", startDate: "2026-10-26", lastDate: null, weeks: 1, tiffins: 5, unit: "tiffin" }, lines: [], taxLines: [], orderTotal: 1, payments: [], cardFees: 0, paid: 0, refunded: 0, balanceDue: 1 } as Receipt;
     expect((await renderReceiptPdf(r)).byteLength).toBeGreaterThan(500);
   });
 });

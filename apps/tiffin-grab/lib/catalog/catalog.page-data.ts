@@ -17,7 +17,9 @@ import { orderDeliveryDays, type DayOfWeek } from "@/lib/deliveries/schedule/del
 import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
 import { getTrialSettings } from "@/lib/trial/trial-settings.service";
 import { catalogFacets } from "./catalog-facets";
-import { loadCatalogSnapshot } from "./load";
+import { scopedTo } from "./load";
+import { getAppSettings } from "@/lib/settings";
+import { TEMPLATES, weeklyLimits } from "@/lib/catalog/templates";
 
 // The Catalog pages' data, shared by both apps. The page guard (catalog:read) stays in each app.
 // No ResourceDef leaves here (it holds functions and icons): the browser reads RESOURCES[resource] itself.
@@ -143,11 +145,11 @@ export async function catalogResourcePageData(resource: string, sp: Record<strin
   let discountCtx: DiscountCtx | undefined;
   const discountKind = def.discountKind;
   if (discountKind) {
-    const { freqs, durs, sizes, dtos } = await loadDiscountData();
+    const { freqs, durs, sizes, dtos, categories } = await loadDiscountData();
     const kind = discountKind;
     const byTarget: DiscountCtx["byTarget"] = {};
     for (const d of dtos) if (d.kind === kind && d.targetPublicId && !byTarget[d.targetPublicId]) byTarget[d.targetPublicId] = d;
-    discountCtx = { kind, options: { frequencies: freqs, durations: durs, mealSizes: sizes }, byTarget };
+    discountCtx = { kind, options: { frequencies: freqs, durations: durs, mealSizes: sizes, foodCategories: categories }, byTarget };
   }
 
   return { resource, discountCtx, rows: rows as unknown as CatalogWireRow[], dynamicOptions, sort, extras, total, page: page.page, size: page.size };
@@ -155,11 +157,27 @@ export async function catalogResourcePageData(resource: string, sp: Record<strin
 
 export async function trialSettingsPageData() {
   const orgId = await resolveRequestOrg();
-  const [settings, catalog] = await Promise.all([getTrialSettings(orgId), loadCatalogSnapshot(orgId)]);
-  const frequencies = catalog.frequencies.map((f) => ({
-    key: f.key,
-    name: f.name,
-    weekdays: orderDeliveryDays({ frequencyKey: f.key, weekdays: f.weekdays as DayOfWeek[] | null, includeSaturday: false, includeSunday: false }),
+  // Inactive categories included, and their delivery options straight from the table: staff set Health up before it is live.
+  const [categories, app, options] = await Promise.all([
+    foodCategoryRef({ fresh: true }),
+    getAppSettings(),
+    db.select({ key: deliveryFrequencies.key, name: deliveryFrequencies.name, weekdays: deliveryFrequencies.weekdays, foodCategory: deliveryFrequencies.foodCategory })
+      .from(deliveryFrequencies)
+      .where(and(eq(deliveryFrequencies.active, true), scopedTo(deliveryFrequencies.organizationId, orgId)))
+      .orderBy(asc(deliveryFrequencies.id)),
+  ]);
+  const forms = await Promise.all(categories.map(async (c) => {
+    const template = TEMPLATES[c.template];
+    const frequencies = options.filter((f) => f.foodCategory === c.key).map((f) => ({
+      key: f.key,
+      name: f.name,
+      weekdays: orderDeliveryDays({ frequencyKey: f.key, weekdays: f.weekdays as DayOfWeek[] | null, includeSaturday: false, includeSunday: false }),
+    }));
+    return {
+      category: { key: c.key, name: c.name, active: c.active, unit: template.unit, ordering: template.ordering, weeklyMax: weeklyLimits(c, template, app).max },
+      value: await getTrialSettings(orgId, c.key),
+      frequencies,
+    };
   }));
-  return { value: settings, frequencies };
+  return { forms };
 }

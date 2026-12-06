@@ -39,6 +39,7 @@ export const loadLabels = createServerFn({ method: "GET" })
       byRoute: sheet.byRoute,
       weekStart: sheet.weekStart,
       menuReleased: sheet.menuWeekPublicId != null,
+      missingMenu: sheet.missingMenu,
       packing,
       deliveries,
       closed: closed.map((h) => ({ name: h.name, organizationName: h.organizationName })),

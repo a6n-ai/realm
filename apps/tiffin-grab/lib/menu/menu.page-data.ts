@@ -24,7 +24,7 @@ export async function menuPageData(userId: bigint, weekParam: string | undefined
     menuService.dishPickCounts(popularSince(week.weekStart), mode).then(foldPicks),
   ]);
   const plan = planOf(mine);
-  const days = buildCustomerWeek(week, mine, today, now, null, picks);
+  const days = buildCustomerWeek(week, mine, today, now, null, picks, week.ordering);
   return {
     released: true as const,
     weekStart: week.weekStart,
@@ -32,9 +32,10 @@ export async function menuPageData(userId: bigint, weekParam: string | undefined
     switchable: scopes.length > 1,
     range: `${formatDateOnly(week.weekStart, { mode: "short" })} to ${formatDateOnly(weekEnd(week.weekStart), { mode: "short" })}`,
     days,
-    plan: plan ? { name: plan, days: buildCustomerWeek(week, mine, today, now, plan, picks) } : null,
+    plan: plan ? { name: plan, days: buildCustomerWeek(week, mine, today, now, plan, picks, week.ordering) } : null,
     legend: dietLegend(week.items),
     initial: initialDay(days, today),
     today,
+    wholeWeek: week.ordering === "quantity",
   };
 }

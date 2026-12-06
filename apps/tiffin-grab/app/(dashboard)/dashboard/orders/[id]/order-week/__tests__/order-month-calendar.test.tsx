@@ -64,3 +64,25 @@ describe("OrderMonthCalendar quick actions", () => {
     expect(onPickDay).toHaveBeenCalledWith("2026-12-01");
   });
 });
+
+describe("OrderMonthCalendar on a meal plan", () => {
+  it("counts meals and deliveries", () => {
+    render(<OrderMonthCalendar agenda={agenda} focus="2026-11-23" selectedDay={null} now={NOW} onPickDay={vi.fn()} unit="meal" />);
+    expect(screen.getByRole("button", { name: /Last delivery/ })).toBeInTheDocument();
+    expect(screen.getByLabelText("Delivery, 2 meals")).toBeInTheDocument();
+    expect(screen.getByText("Delivery day, with the number of meals it brings")).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/tiffin/i);
+  });
+});
+
+describe("OrderMonthCalendar week start", () => {
+  const firstDay = (sundayWeek?: boolean) => {
+    render(<OrderMonthCalendar agenda={agenda} focus="2026-11-23" selectedDay={null} now={NOW} onPickDay={vi.fn()} sundayWeek={sundayWeek} />);
+    return screen.getAllByRole("columnheader")[0]!.textContent;
+  };
+  it("starts on Monday for day plans and on Sunday for a Sunday-week plan", () => {
+    expect(firstDay()).toMatch(/^M/);
+    cleanup();
+    expect(firstDay(true)).toMatch(/^S/);
+  });
+});

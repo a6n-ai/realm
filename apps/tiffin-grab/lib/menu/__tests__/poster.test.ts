@@ -56,3 +56,20 @@ describe("buildPosterColumns", () => {
     expect(cols.find((c) => c.label === "Tuesday")!.groups).toEqual([]);
   });
 });
+
+describe("buildPosterColumns for a meal week", () => {
+  const sunday = [
+    { dayOfWeek: "sun" as const, slot: "lunch", dishName: "Pesto Bowl", position: 1 },
+    { dayOfWeek: "sun" as const, slot: "lunch", dishName: "Harissa Chicken", position: 0 },
+  ];
+
+  it("is one This week column holding every dish", () => {
+    expect(buildPosterColumns(tiffinSlots, sunday, "quantity")).toEqual([
+      { label: "This week", groups: [{ slotLabel: null, dishes: [{ name: "Harissa Chicken" }, { name: "Pesto Bowl" }] }] },
+    ]);
+  });
+
+  it("keeps the six day columns by default", () => {
+    expect(buildPosterColumns(tiffinSlots, sunday).map((c) => c.label)).toEqual(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Weekends"]);
+  });
+});

@@ -3,7 +3,7 @@ import { nextWeekday } from "@foundry/commons";
 import { addDaysIso } from "@foundry/commons/util/dates";
 import { db } from "@/db/client";
 import {
-  categoryPlans, deliveries, deliveryFrequencies, dishCategories, dishes, inquiries, inquiryActivities, ledgerEntries,
+  categoryPlans, deliveries, deliveryDishPicks, deliveryFrequencies, dishCategories, dishes, inquiries, inquiryActivities, ledgerEntries,
   mealSizeItems, mealSizes, menuItems, menuWeeks, orderActivities, orders, payments, plans,
 } from "@/db/schema";
 import type { DayOfWeek } from "@/db/schema/enums";
@@ -11,6 +11,7 @@ import { deleteNonSystemUsers, ensureSystemUser } from "@/db/test-helpers";
 import { invalidateCatalogSnapshot, loadCatalogSnapshot } from "@/lib/catalog/load";
 import { materializeDeliveries } from "@/lib/deliveries/deliveries.service";
 import { invalidateDishCategories } from "@/lib/menu/dish-category-ref";
+import { menuService } from "@/lib/menu/menu.service";
 import { createOrder } from "@/lib/orders/create-order";
 
 // Local Health rows for quantity-order tests. Everything is removed again by resetQuantity, because other
@@ -118,4 +119,53 @@ export async function makeQuantityOrder(o: { split: number[]; weekdays: ("sun" |
   await db.transaction((tx) => materializeDeliveries(tx, order!));
   const [fresh] = await db.select().from(orders).where(eq(orders.id, order!.id));
   return fresh!;
+}
+
+/** The order turned active with a settled payment, which the kitchen's lists require. */
+export async function payOrder(orderId: bigint) {
+  const [order] = await db.update(orders).set({ status: "active" }).where(eq(orders.id, orderId)).returning();
+  const updated = await db.update(payments).set({ status: "simulated_paid" }).where(eq(payments.orderId, orderId)).returning();
+  if (!updated.length) await db.insert(payments).values({ orderId, amount: order!.total, status: "simulated_paid", method: "simulated", capturedAt: Date.now() });
+  return order!;
+}
+
+/** A paid 7-meal Sunday delivery past its cutoff; with a released week, the first dish is chosen twice. */
+export async function paidMealDelivery({ released = true } = {}) {
+  const health = await seedHealth();
+  if (released) await releaseHealthWeek(startSunday(), health.dishIds);
+  const order = await payOrder((await makeQuantityOrder({ split: [7], weekdays: ["sun"] })).id);
+  const [delivery] = await db.update(deliveries).set({ cutoffAt: Date.now() - 1000 }).where(eq(deliveries.orderId, order.id)).returning();
+  if (released) await db.insert(deliveryDishPicks).values({ deliveryId: delivery!.id, dishId: health.dishIds[0]!, quantity: 2 });
+  await menuService.evictPublishedCache();
+  return { order, delivery: delivery!, health };
+}
+
+/** A paid Indian day order with a single delivery on `date`, to sit beside a meal delivery. */
+export async function paidDayDelivery(date: string, delivery: Partial<typeof deliveries.$inferInsert> = {}) {
+  await ensureSystemUser();
+  const snap = await loadCatalogSnapshot();
+  const { publicId } = await createOrder({
+    planKey: "veg",
+    selections: { mealSizeId: snap.mealSizes.find((m) => m.key === "small_thali")!.publicId, frequencyKey: "5_day", persons: 1, mealSlots: ["lunch"], includeSaturday: false, includeSunday: false, durationWeeks: 1, startDate: nextWeekday(new Date(Date.now() + 7 * 86_400_000)).toISOString().slice(0, 10) },
+    contact: { email: `fx${Math.random().toString(36).slice(2)}@test.invalid`, fullName: "Day Buyer", phone: `+1647555${String(Math.floor(Math.random() * 9000) + 1000)}`, addressLine: "1 St", city: "Toronto", postalCode: "M5V 2T6" },
+  });
+  const [created] = await db.select().from(orders).where(eq(orders.publicId, publicId));
+  const order = await payOrder(created!.id);
+  await db.delete(deliveries).where(eq(deliveries.orderId, order.id));
+  await db.insert(deliveries).values({ orderId: order.id, deliveryDate: date, status: "scheduled", cutoffAt: Date.now() + 1e9, ...delivery });
+  return order;
+}
+
+/** A two-week meal order: dish 0 chosen twice (plus one automatic) and dish 1 once; dish 2 chosen on a paused delivery. */
+export async function pickedMealOrder() {
+  const health = await seedHealth();
+  const order = await payOrder((await makeQuantityOrder({ split: [7], weekdays: ["sun"], weeks: 2 })).id);
+  const [first, second] = await db.select().from(deliveries).where(eq(deliveries.orderId, order.id)).orderBy(deliveries.deliveryDate);
+  await db.update(deliveries).set({ status: "paused" }).where(eq(deliveries.id, second!.id));
+  await db.insert(deliveryDishPicks).values([
+    { deliveryId: first!.id, dishId: health.dishIds[0]!, quantity: 2, autoQuantity: 1 },
+    { deliveryId: first!.id, dishId: health.dishIds[1]!, quantity: 1 },
+    { deliveryId: second!.id, dishId: health.dishIds[2]!, quantity: 5 },
+  ]);
+  return { order, health, first: first! };
 }

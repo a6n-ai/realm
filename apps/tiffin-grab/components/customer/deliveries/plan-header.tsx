@@ -5,6 +5,7 @@ import Link from "next/link";
 import { cn } from "@/components/kit/cn";
 import { buttonClass } from "@/components/kit/button-class";
 import { formatDateOnly } from "@/lib/format/datetime";
+import { isQuantityOrder } from "@/lib/orders/ordering";
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const shortDate = (iso: string) => formatDateOnly(iso, { mode: "short" });
@@ -40,6 +41,8 @@ export function PlanHeader({ name, sub, counts, renew, color, actions, plans, re
   const dot = color ?? (sub.tagColor && HEX.test(sub.tagColor) ? sub.tagColor : null);
   const first = name?.trim().split(/\s+/)[0];
   const renewSoon = !renewal && renew != null && renew <= RENEW_SOON_DAYS;
+  const quantity = isQuantityOrder(sub);
+  const last = quantity ? "Last delivery" : "Last tiffin";
   return (
     <header className="mb-4 lg:mb-6">
       <div className="flex items-start justify-between gap-3">
@@ -68,7 +71,7 @@ export function PlanHeader({ name, sub, counts, renew, color, actions, plans, re
             sub.trial ? "Trial" : null,
             sub.fullyPaused ? "All upcoming days paused" : null,
             ...(sub.addons ?? []).map((a) => `+ ${a.name}${a.qty > 1 ? ` ×${a.qty}` : ""}`),
-            `${counts.remaining} of ${counts.total} tiffins left`,
+            `${counts.remaining} of ${counts.total} ${quantity ? "meals" : "tiffins"} left`,
             counts.unscheduled ? `${counts.unscheduled} to reschedule` : null,
             counts.complimentary ? `incl. ${counts.complimentary} free` : null,
           ].filter(Boolean).map((x, i) => <span key={i} className={cn("inline-flex items-center gap-1.5", MUTED)}><span aria-hidden>·</span>{x}</span>)}
@@ -76,7 +79,7 @@ export function PlanHeader({ name, sub, counts, renew, color, actions, plans, re
         {/* Same line, same place on every plan: when it renews, or that it already has. */}
         {(renewal || renew != null) && (
           <p className={cn("mt-0.5 text-footnote", MUTED)} data-testid="plan-renewal">
-            {renewal ?? (renew === 0 ? "Last tiffin today" : renew === 1 ? "Last tiffin tomorrow" : `Last tiffin in ${renew} days`)}
+            {renewal ?? (renew === 0 ? `${last} today` : renew === 1 ? `${last} tomorrow` : `${last} in ${renew} days`)}
           </p>
         )}
         {/* Every button lives in the footer, so plans differ only by how many there are. */}

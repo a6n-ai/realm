@@ -12,10 +12,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@foundry/ui/card";
 import { cn } from "@foundry/ui/cn";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@foundry/ui/dialog";
 import { pauseMyDays, releaseMyDays } from "@/lib/deliveries/customer-actions";
-import { actionAvailability, humanDate, type Trip, type TripAction } from "@/lib/deliveries/view";
+import { actionAvailability, humanDate, staffCanEditMeals, unitOf, type Trip, type TripAction, type Unit } from "@/lib/deliveries/view";
 import { dayNote, deliveryLine, eatingRowsInWeek, isAddressRow, moveNotes, weekdayShort, type EatingRow } from "@/lib/deliveries/view/eating";
 import type { OrderWeek } from "@/lib/deliveries/view/order-week.service";
-import { dedupeDishes, MealTiles, mealCategories, moveChips, rowMeta, splitMealAddons, tiffins } from "@/components/customer/deliveries/trip-parts";
+import { dedupeDishes, MealsOrMenuNote, MealTiles, mealCategories, moveChips, rowMeta, splitMealAddons } from "@/components/customer/deliveries/trip-parts";
+import { pickSheetFor } from "@/components/customer/deliveries/actions/registry";
+import { unitCount } from "@/lib/orders/ordering";
 import { OrderStatusBadge } from "@/components/ds/index";
 import { boxStatus, OrderMonthCalendar } from "./order-month-calendar";
 import { DeliveryStepper } from "./delivery-stepper";
@@ -26,7 +28,6 @@ import { AddressSheet } from "@/components/customer/deliveries/actions/address-s
 import { MoveSheet } from "@/components/customer/deliveries/actions/move-sheet";
 import { actionModel, PAUSE_DAY_LABEL, PAUSE_OR_RESUME_LABEL, RESUME_DAY_LABEL } from "@/components/customer/deliveries/action-model";
 import { pausedLine, resumeLine } from "@/components/customer/deliveries/pause-copy";
-import { PickSheet } from "@/components/customer/deliveries/actions/pick-sheet";
 import { ADMIN_SHEET_UI } from "./admin-sheet-ui";
 import { PauseSheet } from "@/components/customer/deliveries/actions/pause-sheet";
 import { deliveryAddress } from "@/lib/deliveries/view/current-address";
@@ -37,8 +38,11 @@ type Dlg = "reschedule" | "info" | "address" | "pick" | null;
 const rank = (t: Trip) => (t.status === "upcoming" ? 0 : t.status === "failed" ? 1 : 2);
 
 // readOnly: a finished plan, or one under payment review, shows every day with no way to change one.
-export function OrderWeekHub({ data, canEditDeliveryStatus = false, readOnly = false, routing = [] }: { data: OrderWeek; canEditDeliveryStatus?: boolean; readOnly?: boolean; routing?: OptimoRouteRow[] }) {
-  if (readOnly) canEditDeliveryStatus = false;
+export function OrderWeekHub({ data, canEditDeliveryStatus = false, canEditMeals = false, readOnly = false, routing = [] }: { data: OrderWeek; canEditDeliveryStatus?: boolean; canEditMeals?: boolean; readOnly?: boolean; routing?: OptimoRouteRow[] }) {
+  if (readOnly) {
+    canEditDeliveryStatus = false;
+    canEditMeals = false;
+  }
   const { plan, trips, agenda, weekStart, now } = data;
   const router = useRouter();
   const params = useSearchParams();
@@ -60,6 +64,8 @@ export function OrderWeekHub({ data, canEditDeliveryStatus = false, readOnly = f
   const trip = row?.trip ?? null;
   const editChoice = trip && canEditDeliveryStatus && trip.deliveryId ? statusChoice(trip) : null;
   const av = trip ? actionAvailability(trip, now, plan.ctx) : null;
+  const unit = unitOf(plan.ctx);
+  const PickMealSheet = pickSheetFor(plan);
   const tz = plan.ctx.timezone;
   // The eating day the panel shows; a carried day names its own date, not the delivery that brings it.
   const selectedDay = row && sel !== row.trip.date ? row.date : sel ?? row?.date ?? null;
@@ -108,7 +114,7 @@ export function OrderWeekHub({ data, canEditDeliveryStatus = false, readOnly = f
         {plan.sub.fullyPaused && <Badge variant="outline">All upcoming days paused</Badge>}
         <span className="font-medium">{plan.sub.mealSizeName}</span>
         <span className="text-muted-foreground tabular-nums">
-          {plan.counts.remaining} of {plan.counts.total} tiffins left
+          {plan.counts.remaining} of {plan.counts.total} {unit === "meal" ? "meals" : "tiffins"} left
           {plan.counts.remaining > 0 && ` (${plan.counts.scheduled} scheduled${plan.counts.unscheduled ? `, ${plan.counts.unscheduled} need a date` : ""})`}
         </span>
         {!plan.sub.trial && !readOnly && (
@@ -131,7 +137,7 @@ export function OrderWeekHub({ data, canEditDeliveryStatus = false, readOnly = f
       {/* One navigator (the month), one selected day beside it with everything that changes it; aligned edges, equal height. */}
       <div className="grid items-stretch gap-4 lg:grid-cols-[3fr_2fr]">
         <div className="bg-card flex min-h-[600px] min-w-0 flex-col rounded-xl border p-3">
-          <OrderMonthCalendar agenda={agenda} focus={selectedDay ?? weekStart} selectedDay={selectedDay} now={now} onPickDay={pickDay} />
+          <OrderMonthCalendar agenda={agenda} focus={selectedDay ?? weekStart} selectedDay={selectedDay} now={now} onPickDay={pickDay} unit={unit} sundayWeek={plan.sub.sundayWeek === true} />
         </div>
         <div className="flex min-w-0 flex-col [&>*]:flex-1">
           {rows.length === 0 ? (
@@ -148,6 +154,7 @@ export function OrderWeekHub({ data, canEditDeliveryStatus = false, readOnly = f
               rows={rows}
               tz={tz}
               editChoice={editChoice}
+              canEditMeals={canEditMeals && staffCanEditMeals(trip)}
               readOnly={readOnly}
               routing={routing}
               onDone={(m) => { setSel(row.date); done(m); }}
@@ -159,13 +166,14 @@ export function OrderWeekHub({ data, canEditDeliveryStatus = false, readOnly = f
         </div>
       </div>
 
-      {dlg === "info" && row && <InfoDialog row={row} plan={plan} onClose={() => setDlg(null)} />}
+      {dlg === "info" && row && <InfoDialog row={row} plan={plan} unit={unit} onClose={() => setDlg(null)} />}
       {pauseOpen && <PauseSheet plan={plan} open ui={ADMIN_SHEET_UI} onMove={moveDay} onDone={(message) => { setPauseOpen(false); done(message); }} />}
       {/* The customer's own sheets, drawn in shadcn: one implementation of every rule. */}
       {dlg === "reschedule" && trip && !nav && <MoveSheet open trip={trip} plan={plan} agenda={agenda} day={row?.date} onDone={done} ui={ADMIN_SHEET_UI} />}
       {dlg === "address" && trip && <AddressSheet open trip={trip} plan={plan} onDone={done} ui={ADMIN_SHEET_UI} />}
       {dlg === "pick" && row && trip && (
-        <PickSheet
+        <PickMealSheet
+          staff
           open
           trip={trip}
           plan={plan}
@@ -215,8 +223,9 @@ function statusChoice(trip: Trip): StatusValue | null {
 }
 
 function SelectedDelivery({
-  row, trip, plan, now, menuOut, weekStart, weekEnd, rows, tz, editChoice, readOnly, routing, onDone, onOpen,
+  row, trip, plan, now, menuOut, weekStart, weekEnd, rows, tz, editChoice, canEditMeals, readOnly, routing, onDone, onOpen,
 }: {
+  canEditMeals: boolean;
   routing: OptimoRouteRow[];
   row: EatingRow;
   trip: Trip;
@@ -233,6 +242,7 @@ function SelectedDelivery({
   onOpen: (d: Dlg) => void;
 }) {
   const [resuming, startResume] = useTransition();
+  const unit = unitOf(plan.ctx);
   const model = actionModel(trip, now, plan.ctx, {
     menuOut: menuOut && trip.date >= weekStart && trip.date <= weekEnd,
     isDeliveryDay: isAddressRow(rows, row),
@@ -241,7 +251,7 @@ function SelectedDelivery({
   });
   const resume = (dates: string[] | "all") => startResume(async () => {
     const res = await releaseMyDays(plan.orderId, dates);
-    const line = "error" in res ? null : resumeLine(res.dates, res.reclosed);
+    const line = "error" in res ? null : resumeLine(res.dates, res.reclosed, unit);
     if ("error" in res) toast.error(res.error);
     else if (line) onDone(line);
     else toast.error("Nothing was resumed.");
@@ -258,7 +268,7 @@ function SelectedDelivery({
     carried ? `${trip.status === "delivered" ? "Came" : "Comes"} with the ${humanDate(trip.date)} delivery` : null,
   ].filter(Boolean).join(" · ");
   const chips = moveChips(row, true);
-  const note = dayNote(row, true);
+  const note = dayNote(row, true, unit);
   const [first, ...rest] = dedupeDishes(row.dish);
   const addr = deliveryAddress(trip.addressOverride, plan.sub);
   const { meal: meals, addons: addonTiles } = splitMealAddons(mealCategories(row, plan), plan.sub.addons);
@@ -291,6 +301,7 @@ function SelectedDelivery({
           trip={trip}
           now={now}
           beforeDay={trip.date > zonedDateIso(now, tz)}
+          unit={unit}
           onDone={onDone}
         >
           {/* The customer's own action model, so staff get exactly what the customer gets for this day. */}
@@ -305,10 +316,10 @@ function SelectedDelivery({
           <div className="grid gap-6 border-t pt-5">
             <section>
               <div className="mb-2 flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold uppercase tracking-wider text-orange-600 dark:text-orange-400">Meal</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-orange-600 dark:text-orange-400">{unit === "meal" ? "Meals" : "Meal"}</p>
                 <Button variant="ghost" size="icon" className="-my-2 size-7" aria-label={`Details for ${humanDate(row.date)}`} onClick={() => onOpen("info")}><Info /></Button>
               </div>
-              {menuOut ? <p className="text-muted-foreground text-sm">Menu not released yet</p> : meals.length > 0 ? (
+              {menuOut ? <p className="text-muted-foreground text-sm">Menu not released yet</p> : unit === "meal" ? <MealsOrMenuNote meals={trip.meals} staff /> : meals.length > 0 ? (
                 <>
                   <MealTiles cats={meals} />
                   {addonTiles.length > 0 && (
@@ -324,7 +335,8 @@ function SelectedDelivery({
                   {rest.map((d) => <li key={d} className="text-muted-foreground text-sm">{d}</li>)}
                 </ul>
               )}
-              {trip.status !== "failed" ? <p className="text-muted-foreground mt-1 text-sm">{tiffins(trip.units)}</p> : null}
+              {trip.status !== "failed" ? <p className="text-muted-foreground mt-1 text-sm">{unitCount(trip.units, unit)}</p> : null}
+              {canEditMeals && <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => onOpen("pick")}>Edit meals</Button>}
             </section>
             <section>
               <p className="text-muted-foreground mb-2 text-xs font-semibold uppercase tracking-wider">Destination</p>
@@ -380,7 +392,7 @@ function Actions({ model, onOpen, hide = [], held = false, quietClosed = false, 
   );
 }
 
-function InfoDialog({ row, plan, onClose }: { row: EatingRow; plan: OrderWeek["plan"]; onClose: () => void }) {
+function InfoDialog({ row, plan, unit, onClose }: { row: EatingRow; plan: OrderWeek["plan"]; unit: Unit; onClose: () => void }) {
   const t = row.trip;
   const source = plan.days.find((x) => x.date === t.date);
   const meal = row.own ? source?.meal : source?.carriedMeals?.[row.date];
@@ -395,7 +407,7 @@ function InfoDialog({ row, plan, onClose }: { row: EatingRow; plan: OrderWeek["p
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
-        <DialogHeader><DialogTitle>{humanDate(row.date)} · meal</DialogTitle><DialogDescription>{[deliveryLine(row), `${tiffins(t.units)} covering ${t.coversDates.map(weekdayShort).join(" + ")}`, ...moveNotes(row, true)].filter(Boolean).join(" · ")}</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>{humanDate(row.date)} · meal</DialogTitle><DialogDescription>{[deliveryLine(row, unit), unit === "meal" ? unitCount(t.units, unit) : `${unitCount(t.units, unit)} covering ${t.coversDates.map(weekdayShort).join(" + ")}`, ...moveNotes(row, true, unit)].filter(Boolean).join(" · ")}</DialogDescription></DialogHeader>
         {(t.addressOverride || t.dropOff?.tagId) && (
           <div className="rounded-md border p-3 text-sm space-y-1">
             <span className="text-muted-foreground text-xs font-semibold uppercase tracking-wider block mb-2">Delivery Override</span>
@@ -407,7 +419,7 @@ function InfoDialog({ row, plan, onClose }: { row: EatingRow; plan: OrderWeek["p
             )}
           </div>
         )}
-        {cats.length > 0 ? (
+        {unit === "meal" ? <MealsOrMenuNote meals={t.meals} staff /> : cats.length > 0 ? (
           <ul className="divide-y rounded-md border text-sm" aria-label="Meal">
             {cats.map((c) => (
               <li key={c.category} className="px-3 py-2.5">

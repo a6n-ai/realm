@@ -25,7 +25,7 @@ export async function tiffinsPerWeekPageData() {
 export async function discountsPageData() {
   const showCoupons = await can({ discount: ["read"] });
   const now = requestNow();
-  const [{ freqs, durs, sizes, strategies, dtos }, cRows] = await Promise.all([
+  const [{ freqs, durs, sizes, strategies, dtos, categories }, cRows] = await Promise.all([
     loadDiscountData(),
     // Coupon codes need discount:read, as on the coupon pages.
     !showCoupons ? [] : db.select({ publicId: coupons.publicId, code: coupons.code, kind: coupons.kind, valuePct: coupons.valuePct, valueAmount: coupons.valueAmount, active: coupons.active, startsAt: coupons.startsAt, expiresAt: coupons.expiresAt })
@@ -38,6 +38,7 @@ export async function discountsPageData() {
     frequencies: freqs,
     durations: durs,
     mealSizes: sizes,
+    categories,
     coupons: cRows.slice(0, COUPON_LIMIT),
     now,
   });
@@ -45,10 +46,11 @@ export async function discountsPageData() {
     maxDiscountPct,
     now,
     rows,
-    options: { frequencies: freqs, durations: durs, mealSizes: sizes },
+    options: { frequencies: freqs, durations: durs, mealSizes: sizes, foodCategories: categories },
     moreCoupons: cRows.length > COUPON_LIMIT,
     waivers: dtos.filter((d) => d.kind.startsWith("waiver_")),
     strategies,
+    categories,
   };
 }
 

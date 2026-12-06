@@ -3,7 +3,7 @@ import { useEffect, useState, useTransition } from "react";
 import { loadMyPauseDays, pauseMyDays, releaseMyDays, setMyAutoMovePaused, type PauseDayChoice } from "@/lib/deliveries/customer-actions";
 import { NETWORK_CLIENT_ERROR, sanitizeClientError } from "@foundry/commons/util/client-error";
 import { PauseCalendar } from "./pause-calendar";
-import { cutoffTime } from "@/lib/deliveries/view";
+import { cutoffTime, unitOf } from "@/lib/deliveries/view";
 import { RESUME_ALL_LABEL } from "../action-model";
 import { pausedLine, resumeLine } from "../pause-copy";
 import { KIT_UI } from "./sheet-ui";
@@ -95,7 +95,7 @@ export function PauseSheet({ plan, open, onDone, onMove, ui }: Omit<ActionSheetP
     if (resuming.length) {
       const res = await releaseMyDays(plan.orderId, resuming);
       if ("error" in res) return lines.length ? onDone(`${lines[0]} ${sanitizeClientError(res.error)}`) : setError(sanitizeClientError(res.error));
-      const line = resumeLine(res.dates, res.reclosed);
+      const line = resumeLine(res.dates, res.reclosed, unitOf(plan.ctx));
       if (!line && !lines.length) return setError("Nothing was resumed.");
       if (line) lines.push(line);
     }
@@ -123,7 +123,7 @@ export function PauseSheet({ plan, open, onDone, onMove, ui }: Omit<ActionSheetP
     setError(null);
     const res = await releaseMyDays(plan.orderId, dates);
     if ("error" in res) return setError(sanitizeClientError(res.error));
-    const line = resumeLine(res.dates, res.reclosed);
+    const line = resumeLine(res.dates, res.reclosed, unitOf(plan.ctx));
     if (!line) return setError("Nothing was resumed.");
     onDone(line);
   });

@@ -1,7 +1,7 @@
 /* eslint-disable */
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MenuBuilder } from "../menu-builder";
 
@@ -9,6 +9,7 @@ const mockMarkReady = vi.fn();
 const mockBackToDraft = vi.fn();
 const mockReleaseWeek = vi.fn();
 const mockSaveWeek = vi.fn();
+const mockImpact = vi.fn();
 const mockRefresh = vi.fn();
 const mockPush = vi.fn();
 
@@ -21,7 +22,7 @@ vi.mock("../actions", () => ({
   backToDraft: (...args: unknown[]) => mockBackToDraft(...args),
   releaseWeek: (...args: unknown[]) => mockReleaseWeek(...args),
   saveWeek: (...args: unknown[]) => mockSaveWeek(...args),
-  amendImpact: vi.fn(),
+  amendImpact: (...args: unknown[]) => mockImpact(...args),
   copyWeek: vi.fn(),
   createDish: vi.fn(),
 }));
@@ -208,5 +209,28 @@ describe("MenuBuilder rigorous button events & error handling", () => {
     await waitFor(() => expect(mockSaveWeek).toHaveBeenCalledTimes(1));
 
     vi.useRealTimers();
+  });
+
+  const meals = { days: ["sun" as const], quantity: true, items: [{ id: "item1", dayOfWeek: "sun", slot: "sabji", dishId: "d1", position: 1, isDefault: false }] };
+
+  it("shows a meal week as one start-day list", () => {
+    render(<MenuBuilder {...dummyProps} {...meals} />);
+    expect(screen.getByRole("button", { name: /^Sunday, Sabji/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Monday, Sabji/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /to every day/ })).toBeNull();
+  });
+
+  it.each([[1, true], [0, false]])("names the meals a live change takes away (past cutoff %i)", async (pastCutoff, reprint) => {
+    mockImpact.mockResolvedValue({ resetPicks: 2, affectedOrders: 2, days: [], meals: 4, deliveryDates: ["2026-10-04", "2026-10-11"], pastCutoff });
+    render(<MenuBuilder {...dummyProps} {...meals} week={{ ...baseWeek, status: "released" }} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Amend/ }));
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Options for Shahi Paneer" }), { button: 0, ctrlKey: false });
+    fireEvent.click(await screen.findByRole("menuitem", { name: /Remove/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Publish|Review/ }));
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("4 meals across 2 orders on");
+    expect(dialog).toHaveTextContent("use a dish you removed. Publishing clears those choices, and we fill those meals again.");
+    expect(dialog.textContent!.includes("Reprint their kitchen sheets and labels.")).toBe(reprint);
+    if (reprint) expect(within(dialog).getByText(/Reprint their kitchen sheets and labels\./).closest('[data-slot="alert"]')).not.toBeNull();
   });
 });

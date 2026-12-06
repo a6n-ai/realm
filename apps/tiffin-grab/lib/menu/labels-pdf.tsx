@@ -81,7 +81,7 @@ export async function renderDailyLabelsPdf(sheet: DailyLabelSheet): Promise<Uint
           <View style={styles.grid}>
             {pageLabels.map((label) => (
               <LabelCell
-                key={`${label.deliveryPublicId}-${label.personIndex}-${label.forDate}`}
+                key={`${label.deliveryPublicId}-${label.personIndex}-${label.forDate}-${label.mealIndex ?? 0}`}
                 label={label}
                 date={sheet.date}
               />

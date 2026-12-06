@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { describeCron } from "@/lib/cron/jobs";
 import { renewalReminderMessage } from "../renewal-reminder";
 
-const plan = { orderId: 1n, orderPublicId: "ord_1", code: "SUB-ABC123", userId: 1n, customerName: "Asha", mealSize: "Large", lastTiffin: "2026-10-30" };
+const plan = { orderId: 1n, orderPublicId: "ord_1", code: "SUB-ABC123", userId: 1n, customerName: "Asha", mealSize: "Large", lastTiffin: "2026-10-30", planType: "tiffin" as const };
 
 describe("renewalReminderMessage", () => {
   it("5 days out names the date; 1 day out says tomorrow", () => {
@@ -20,6 +20,13 @@ describe("renewalReminderMessage", () => {
   it("fills the template fields", () => {
     expect(renewalReminderMessage(plan, 5).order).toMatchObject({ code: "SUB-ABC123", customerName: "Asha", mealSize: "Large" });
     expect(renewalReminderMessage({ ...plan, customerName: null, mealSize: null }, 5).order).toMatchObject({ customerName: "there", mealSize: "tiffin" });
+  });
+
+  it("words a meal plan by its meals", () => {
+    expect(renewalReminderMessage(plan, 1)).toMatchObject({ title: "Your plan ends tomorrow", body: "Renew in one tap to keep your tiffins coming." });
+    const meals = renewalReminderMessage({ ...plan, planType: "healthy" as const, mealSize: null }, 1);
+    expect(meals).toMatchObject({ title: "Your plan ends tomorrow", body: "Renew in one tap to keep your meals coming." });
+    expect(meals.order.mealSize).toBe("meal");
   });
 
   it("runs at 9 AM Toronto", () => {

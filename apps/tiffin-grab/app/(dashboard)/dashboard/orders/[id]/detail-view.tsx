@@ -62,7 +62,7 @@ export function OrderDetailBody({ data, inquiryCard }: { data: OrderDetailPageDa
         <Badge variant="outline" render={<Link href={`/dashboard/orders/${data.unpaidRenewal.publicId}`} />}>Renewal {data.unpaidRenewal.deploymentId} waiting for payment</Badge>
       )}
       <ActivateCancelControls orderId={data.publicId} {...data.activate} />
-      <AddAddonsControl orderId={data.publicId} deploymentId={data.deploymentId} currency={data.currency} {...data.addAddons} />
+      {data.addAddons && <AddAddonsControl orderId={data.publicId} deploymentId={data.deploymentId} currency={data.currency} {...data.addAddons} />}
       {data.complimentary && <ComplimentaryControl {...data.complimentary} />}
     </>
   );

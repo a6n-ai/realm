@@ -21,7 +21,7 @@ export function DeliveriesSection({ data, routing = [] }: { data: OrderDeliverie
         </p>
       )}
       {week ? (
-        <OrderWeekHub data={week} canEditDeliveryStatus={data.canEditDeliveryStatus} readOnly={data.readOnly} routing={routing} />
+        <OrderWeekHub data={week} canEditDeliveryStatus={data.canEditDeliveryStatus} canEditMeals={data.canEditMeals} readOnly={data.readOnly} routing={routing} />
       ) : paymentReview ? null : (
         <p className="text-muted-foreground text-sm">
           This subscription is {status}, so there is no delivery schedule to manage.

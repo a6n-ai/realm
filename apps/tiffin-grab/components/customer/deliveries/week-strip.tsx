@@ -3,6 +3,8 @@ import { useState } from "react";
 import { ChevronLeft, ChevronRight, Truck } from "lucide-react";
 import { STATUS_COLOR, STATUS_LABEL } from "@/lib/deliveries/status";
 import { cn, FOCUS } from "@/components/kit/cn";
+import { unitCount } from "@/lib/orders/ordering";
+import type { Unit } from "@/lib/deliveries/view";
 import { weekColumns, weekDays, weekStartLike, weekTimeline, type Agenda } from "@/lib/deliveries/view/week";
 import { ARROW, Legend } from "./week-timeline";
 import { useSwipePages } from "@/components/kit/use-swipe-pages";
@@ -21,10 +23,11 @@ interface Props {
   now: number;
   onPickDay: (iso: string) => void;
   onWeek: (monday: string) => void;
+  unit?: Unit;
 }
 
 /** Compact 7-day date picker for the customer page: a dot under each day you eat, coloured by status, and a truck (with the tiffin count when more than one) on each delivery day. */
-export function WeekStrip({ firstWeek, lastWeek, week: propWeek, today, selectedDay, agenda, onPickDay, onWeek }: Props) {
+export function WeekStrip({ firstWeek, lastWeek, week: propWeek, today, selectedDay, agenda, onPickDay, onWeek, unit = "tiffin" }: Props) {
   // The agenda already covers the whole plan, so the strip draws the next week the moment you swipe and
   // lets the URL (and the day details below) catch up behind it, instead of sitting empty until the server
   // answers. A new week from the parent (a link, Back) takes over again.
@@ -54,7 +57,7 @@ export function WeekStrip({ firstWeek, lastWeek, week: propWeek, today, selected
           {MONTH_DAY_SHORT.format(at(week))} – {MONTH_DAY_SHORT.format(at(addDaysIso(week, 6)))}{week === thisWeek ? " · This week" : ""}
         </p>
         <span className="flex items-center">
-          <Legend />
+          <Legend unit={unit} />
           <button type="button" aria-label="Previous week" disabled={!canPrev} onClick={() => swipe(-1)} className={ARROW}><ChevronLeft aria-hidden className="size-5" /></button>
           <button type="button" aria-label="Next week" disabled={!canNext} onClick={() => swipe(1)} className={ARROW}><ChevronRight aria-hidden className="size-5" /></button>
         </span>
@@ -75,7 +78,7 @@ export function WeekStrip({ firstWeek, lastWeek, week: propWeek, today, selected
               key={iso}
               type="button"
               aria-pressed={selected}
-              aria-label={`${DATE_LONG.format(at(iso))}${s ? `, eating, ${STATUS_LABEL[s]}${holiday ? `: ${holiday}` : ""}` : ", nothing planned"}${units ? `, delivery arrives with ${units} ${units === 1 ? "tiffin" : "tiffins"}` : ""}`}
+              aria-label={`${DATE_LONG.format(at(iso))}${s ? `, eating, ${STATUS_LABEL[s]}${holiday ? `: ${holiday}` : ""}` : ", nothing planned"}${units ? `, delivery arrives with ${unitCount(units, unit)}` : ""}`}
               onClick={() => onPickDay(iso)}
               className={cn(
                 FOCUS,

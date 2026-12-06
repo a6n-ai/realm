@@ -47,6 +47,25 @@ describe("meal picks", () => {
     expect(await rows(delivery.id)).toEqual([]);
   });
 
+  it("accepts a dish that left the menu only when it is sent at 0", async () => {
+    const { delivery, d, pick } = await setup();
+    const off = (await db.select().from(dishes)).find((x) => !d.includes(x.id))!;
+    await db.insert(deliveryDishPicks).values({ deliveryId: delivery.id, dishId: off.id, quantity: 1 });
+    await expect(saveMeals(delivery.publicId, [{ dishPublicId: off.publicId, quantity: 1 }], customer)).rejects.toThrow("That dish isn't on this delivery's menu");
+    await saveMeals(delivery.publicId, [pick(0, 7), { dishPublicId: off.publicId, quantity: 0 }], customer);
+    expect(await total(delivery.id)).toBe(7);
+  });
+
+  it("readMealCounts returns the order's listed dishes", async () => {
+    const { health, delivery } = await setup();
+    expect((await counts(delivery.id)).listed).toEqual(health.dishIds);
+  });
+
+  it("readMealCounts lists no dishes without a released menu", async () => {
+    const { delivery } = await setup({ release: false });
+    expect(await counts(delivery.id)).toMatchObject({ state: "no-menu", listed: [] });
+  });
+
   it("past the cutoff saves on first read, once", async () => {
     const { delivery } = await setup();
     await passCutoff(delivery.id);

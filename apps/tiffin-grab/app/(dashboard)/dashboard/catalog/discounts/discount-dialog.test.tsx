@@ -24,7 +24,16 @@ vi.mock("@foundry/ui/use-mobile", () => ({ useIsMobile: () => false }));
 
 import { DiscountDialog } from "./discount-dialog";
 
-const options = { frequencies: [{ publicId: "f1", name: "3 Days/Wk" }], durations: [{ publicId: "u1", weeks: 8 }], mealSizes: [{ publicId: "m1", name: "Small" }] };
+const foodCategories = [
+  { key: "tiffin", name: "Indian", unit: "tiffin" as const, ordering: "days" as const, active: true },
+  { key: "healthy", name: "Health", unit: "meal" as const, ordering: "quantity" as const, active: false },
+];
+const options = {
+  frequencies: [{ publicId: "f1", name: "3 Days/Wk", foodCategory: "tiffin" }, { publicId: "f_h", name: "Sunday", foodCategory: "healthy" }],
+  durations: [{ publicId: "u1", weeks: 8 }],
+  mealSizes: [{ publicId: "m1", name: "Small", foodCategory: "tiffin" }],
+  foodCategories,
+};
 afterEach(() => { cleanup(); saveItem.mockClear(); });
 
 describe("DiscountDialog", () => {
@@ -74,8 +83,44 @@ describe("DiscountDialog", () => {
     expect(saveItem.mock.calls[0][2]).toMatchObject({ kind: "delivery", minEatingDays: "4" });
   });
 
+  it("offers the meal tier only for a meal category", () => {
+    render(<DiscountDialog open onOpenChange={() => {}} prefill={{ kind: "duration" }} options={options} />);
+    expect(screen.queryByLabelText(/^Min tiffins in the plan/)).toBeNull();
+  });
+
   it("hides Min eating days for duration", () => {
     render(<DiscountDialog open onOpenChange={() => {}} prefill={{ kind: "duration" }} options={options} />);
     expect(screen.queryByLabelText("Min eating days (optional)")).toBeNull();
+  });
+
+  it("defaults to the target's category and sends it with the meal tier", async () => {
+    render(<DiscountDialog open onOpenChange={() => {}} prefill={{ kind: "delivery", targetPublicId: "f_h", lockTarget: true }} options={options} />);
+    expect(screen.getByRole("combobox", { name: "Food category" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Discount %"), { target: { value: "6" } });
+    fireEvent.change(screen.getByLabelText("Min meals in the plan (optional)"), { target: { value: "40" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(saveItem).toHaveBeenCalled());
+    expect(saveItem.mock.calls[0][2]).toMatchObject({ kind: "delivery", targetId: "f_h", foodCategory: "healthy", minTiffins: "40", minEatingDays: "" });
+  });
+
+  it("lists only the chosen category's delivery options and hides eating days for meals", async () => {
+    render(<DiscountDialog open onOpenChange={() => {}} prefill={{ kind: "delivery" }} options={options} />);
+    expect(screen.getByLabelText("Min eating days (optional)")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("combobox", { name: "Food category" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Health (inactive)" }));
+    expect(screen.queryByLabelText("Min eating days (optional)")).toBeNull();
+    fireEvent.click(screen.getByRole("combobox", { name: "Target" }));
+    expect(await screen.findByRole("option", { name: "Sunday" })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "3 Days/Wk" })).toBeNull();
+  });
+
+  it("editing keeps the row's own category", async () => {
+    const discount = { publicId: "d9", name: "Health weeks", kind: "duration" as const, targetPublicId: null, percent: 6, amount: null, minWeeks: null, minEatingDays: null, minTiffins: 40, foodCategory: "healthy", startsAt: "", endsAt: "", active: true, startsAtMs: null, endsAtMs: null };
+    render(<DiscountDialog open onOpenChange={() => {}} discount={discount} options={options} />);
+    expect(screen.getByLabelText("Min meals in the plan (optional)")).toHaveValue(40);
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(saveItem).toHaveBeenCalled());
+    expect(saveItem.mock.calls[0][1]).toBe("d9");
+    expect(saveItem.mock.calls[0][2]).toMatchObject({ foodCategory: "healthy", minTiffins: "40" });
   });
 });

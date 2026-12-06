@@ -9,7 +9,7 @@ const can = vi.fn();
 vi.mock("@/lib/auth/guards", () => ({ can }));
 vi.mock("../lib/guarded", () => ({ guard: vi.fn() }));
 vi.mock("@/lib/settings", () => ({ getAppSettings: async () => ({ timezone: "America/Toronto" }) }));
-vi.mock("@/lib/catalog/food-category-ref", () => ({ foodCategoryRef: async () => [] }));
+vi.mock("@/lib/catalog/food-category-ref", () => ({ foodCategoryRef: async () => [], templateFor: async () => "tiffin" }));
 vi.mock("@/lib/menu/meal-types-settings", () => ({ getMealTypes: async () => ({ tiffin: [] }) }));
 vi.mock("@/lib/menu/dish-categories.service", () => ({ dishCategoriesService: { enabledCategories: async () => [] } }));
 vi.mock("@/lib/menu/menu-sides.service", () => ({ menuSidesService: { sideSlots: async () => [], daySides: async () => [] } }));

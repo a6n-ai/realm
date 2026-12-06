@@ -139,7 +139,7 @@ describe("wizard current-plan soft hints", () => {
   });
 
   it("duration names the picked plan's category", () => {
-    const named = { ...catalog, foodCategories: [{ key: "tiffin", name: "Indian", template: "tiffin" as const }] };
+    const named = { ...catalog, foodCategories: [{ key: "tiffin", name: "Indian", template: "tiffin" as const, ordering: "days" as const, minUnitsPerWeek: null, maxUnitsPerWeek: null, baseDeliveryCharge: null }] };
     render(<StepDuration catalog={named} selections={selections} set={vi.fn()} result={null} currentPlan={currentPlan} minStartDate="2099-01-15" lastTiffin="2099-01-13" />);
     expect(screen.getByText(/Current Indian plan ends/i)).toBeInTheDocument();
   });

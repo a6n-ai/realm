@@ -204,6 +204,36 @@ describe("DeliveriesView (one plan)", () => {
   });
 });
 
+describe("DeliveriesView (meal plan)", () => {
+  const base = mk("o", { size: "Meals", remaining: 12, total: 14 });
+  const mealPlan = { ...base, sub: { ...base.sub, ordering: "quantity" }, ctx: { ...base.ctx, deliveryWeekdays: ["sun"], quantity: { weeklyUnits: 7, maxWeeks: 2 } } } as unknown as PlanView;
+  const mealTrip = trip({
+    date: "2026-09-27", units: 7, eatingDays: [{ date: "2026-09-27", dishSummary: null, swaps: [], locksWith: null }],
+    meals: { state: "calculated", units: 7, dishes: [{ dishPublicId: "p0", name: "Fx Meal 0", chosen: 2, auto: 1 }, { dishPublicId: "p1", name: "Fx Meal 1", chosen: 0, auto: 4 }] },
+  });
+  const meals = () => view("2026-09-27", [mealTrip], mealPlan, { agenda: agendaOf(dot("o", "2026-09-27", ["2026-09-27"], 7)) });
+
+  it("a meal delivery reads in meals and lists its dish counts", () => {
+    meals();
+    expect(screen.getByRole("heading", { name: "Your meals" })).toBeInTheDocument();
+    expect(screen.getByTestId("delivery-block")).toHaveTextContent("Fx Meal 0 ×3");
+    expect(screen.getByTestId("delivery-block")).toHaveTextContent("7 meals");
+    expect(screen.queryByTestId("meal-tiles")).toBeNull();
+    expect(screen.getByTestId("plan-summary")).toHaveTextContent("12 of 14 meals left");
+    expect(screen.getAllByRole("button", { name: "Choose meals" }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: /Swap/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /Sunday, September 27.*delivery arrives with 7 meals/ })).toBeInTheDocument();
+  });
+
+  it("the info sheet of a meal delivery lists the dishes, not covered days", () => {
+    meals();
+    fireEvent.click(screen.getByRole("button", { name: "Details for Sun, Sep 27" }));
+    expect(screen.getByText("Sun, Sep 27 · your meals")).toBeInTheDocument();
+    expect(screen.getByTestId("info-delivery")).toHaveTextContent("7 meals");
+    expect(screen.getByTestId("info-delivery")).not.toHaveTextContent("covering");
+  });
+});
+
 describe("DeliveriesView (week, plans on top, delivery info)", () => {
   const sideBySide = { ...win, o2: { first: "2026-09-15", last: "2026-10-30", next: "2026-09-21" } };
   it("plan tabs on top; only the selected plan's eating days are listed; no 'All plans'", () => {

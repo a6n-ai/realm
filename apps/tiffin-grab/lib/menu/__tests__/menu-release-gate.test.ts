@@ -7,10 +7,12 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq, gte, inArray, like, lt } from "drizzle-orm";
 import { db } from "@/db/client";
 import { categoryIdFor } from "@/db/test-helpers";
-import { deliveryFrequencies, dishes, mealSelections, mealSizes, menuItems, menuWeeks, orders, plans, users } from "@/db/schema";
+import { categoryPlans, deliveryFrequencies, dishCategories, dishes, mealSelections, mealSizeItems, mealSizes, menuItems, menuWeeks, orders, plans, users } from "@/db/schema";
+import { invalidateDishCategories } from "@/lib/menu/dish-category-ref";
 
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 const { menuService } = await import("../menu.service");
+const { releaseHealthWeek, resetQuantity, seedHealth, startSunday } = await import("./quantity-fixtures");
 
 // Everything this suite creates is prefixed, and cleanup is scoped to those prefixes.
 // The table-wide `delete(dishes)` the older menu suites use takes the seeded catalog with
@@ -241,5 +243,60 @@ describe("menuService amend", () => {
     // Deleted, not left dangling: resolution now falls to the default explicitly.
     expect(await picksFor(week.id)).toHaveLength(0);
     expect(await db.select().from(menuItems).where(eq(menuItems.menuWeekId, week.id))).toHaveLength(1);
+  });
+});
+
+describe("release warnings on a meal week", () => {
+  beforeEach(resetQuantity);
+  afterAll(resetQuantity);
+
+  /** A second Health plan that orders meals, with no dish of its own. */
+  async function secondPlan(health: { planId: bigint; mealSizeId: bigint }) {
+    const [plan] = await db.select().from(plans).where(eq(plans.id, health.planId));
+    const [made] = await db.insert(plans).values({ ...plan!, id: undefined, publicId: undefined, key: `${P}-health-b`, name: `${P} Health B` } as typeof plans.$inferInsert).returning();
+    const [size] = await db.select().from(mealSizes).where(eq(mealSizes.id, health.mealSizeId));
+    const [bSize] = await db.insert(mealSizes).values({ ...size!, id: undefined, publicId: undefined, key: `${P}-health-b-meal`, planId: made!.id } as typeof mealSizes.$inferInsert).returning();
+    await db.insert(mealSizeItems).values({ mealSizeId: bSize!.id, name: "Meals", category: "meals", planId: made!.id, tuAmount: "1" } as typeof mealSizeItems.$inferInsert);
+    const [category] = await db.select({ id: dishCategories.id }).from(dishCategories).where(eq(dishCategories.key, "meals"));
+    await db.insert(categoryPlans).values({ categoryId: category!.id, planId: made!.id } as typeof categoryPlans.$inferInsert);
+    await invalidateDishCategories();
+    return {
+      name: made!.name,
+      drop: async () => {
+        await db.delete(mealSizes).where(eq(mealSizes.planId, made!.id));
+        await db.delete(categoryPlans).where(eq(categoryPlans.planId, made!.id));
+        await db.delete(plans).where(eq(plans.id, made!.id));
+        await invalidateDishCategories();
+      },
+    };
+  }
+  const draftWeekOf = async (dishIds: bigint[]) => {
+    const id = await releaseHealthWeek(startSunday(), dishIds);
+    await db.update(menuWeeks).set({ status: "draft" }).where(eq(menuWeeks.id, id));
+    const [week] = await db.select().from(menuWeeks).where(eq(menuWeeks.id, id));
+    return week!;
+  };
+
+  it("warns for a plan with no dish, and still releases", async () => {
+    const health = await seedHealth();
+    const other = await secondPlan(health);
+    try {
+      const week = await draftWeekOf(health.dishIds);
+      const problems = await menuService.releaseProblems(week.publicId);
+      expect(problems).toHaveLength(1);
+      expect(problems[0]).toMatchObject({ kind: "missing", day: "sun", planName: other.name });
+      await menuService.markReady(week.publicId);
+      await expect(menuService.release(week.publicId)).resolves.not.toThrow();
+    } finally {
+      await other.drop();
+    }
+  });
+
+  it("warns for every meal plan on an empty meal week, and stays quiet on an empty day week", async () => {
+    await seedHealth();
+    const week = await draftWeekOf([]);
+    expect((await menuService.releaseProblems(week.publicId)).map((p) => [p.kind, p.planName])).toEqual([["missing", "Fx Health"]]);
+    const day = await menuService.upsertWeek({ weekStart: "2099-10-05", foodCategory: "tiffin" });
+    expect(await menuService.releaseProblems(day.publicId)).toEqual([]);
   });
 });

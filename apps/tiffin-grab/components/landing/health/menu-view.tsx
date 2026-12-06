@@ -6,7 +6,7 @@ import { Closing, PageHero, START } from "@/components/landing/health/sections";
 import { dateOf } from "@/lib/landing/week-board";
 import type { healthMenuPageData } from "@/lib/landing/health-menu.page-data";
 
-export function HealthMenuView({ weekStart, days, dishes }: Awaited<ReturnType<typeof healthMenuPageData>>) {
+export function HealthMenuView({ weekStart, days, dishes, meals }: Awaited<ReturnType<typeof healthMenuPageData>>) {
   return (
     <div className="lp">
       <PageHero
@@ -16,7 +16,7 @@ export function HealthMenuView({ weekStart, days, dishes }: Awaited<ReturnType<t
       >
         <BuildTiffinLink href={START} className="lp-cta hg-cta--ink">Start a plan<ArrowRight aria-hidden className="size-4" strokeWidth={2.2} /></BuildTiffinLink>
       </PageHero>
-      {days.length > 0 ? <section className="lp-wrap lp-section" aria-label="This week, day by day"><DayTiffin days={days} /></section> : null}
+      {days.length > 0 ? <section className="lp-wrap lp-section" aria-label={meals ? "This week" : "This week, day by day"}><DayTiffin days={days} unit={meals ? "meal" : "tiffin"} /></section> : null}
       <section className="lp-section" aria-labelledby="hg-rotation">
         <div className="lp-wrap flex flex-col gap-8">
           <h2 id="hg-rotation" className="lp-h2 hg-center">Every dish in the <span className="c-accent">rotation.</span></h2>

@@ -27,7 +27,7 @@ import { enqueueOrderNotice } from "@/lib/notifications/order-notice";
 import { LABEL_STATUS } from "@/lib/deliveries/label-status";
 import { nextOpenPlanDay } from "@/lib/deliveries/next-open-day";
 import { assertDayOutsideOtherPlans, otherPlanDays, planFoodCategory } from "../orders/order-window";
-import { isQuantityOrder, unitsByWeekday } from "@/lib/orders/ordering";
+import { isQuantityOrder, unitsByWeekday, weeklyUnitsOf } from "@/lib/orders/ordering";
 import { applyDraftPicks, carryPicks, retargetPicks } from "@/lib/menu/meal-picks.service";
 import { TEMPLATES } from "@/lib/catalog/templates";
 import { holidayForOrderDate } from "./holiday-dates";
@@ -589,7 +589,7 @@ async function moveMeals(tx: Tx, order: Order, source: Delivery, targetDate: str
   if (enforceCaps) {
     const [plan] = await tx.select({ planType: plans.planType }).from(plans).where(eq(plans.id, order.planId)).limit(1);
     const maxWeeks = TEMPLATES[plan!.planType].maxWeeksPerDelivery;
-    const weekly = (order.unitsPerDelivery ?? []).reduce((n, u) => n + u, 0);
+    const weekly = weeklyUnitsOf(order.unitsPerDelivery);
     const blocked = maxWeeks == null ? null : combinedCapError(units, weekly, maxWeeks);
     if (blocked) throw new ValidationError(blocked);
   }

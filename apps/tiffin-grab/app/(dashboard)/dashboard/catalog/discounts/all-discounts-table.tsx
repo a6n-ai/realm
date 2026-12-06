@@ -16,6 +16,7 @@ import { TableRowsSkeleton } from "@/components/dashboard/table-rows-skeleton";
 
 export const ALL_DISCOUNT_COLUMNS = [
   { key: "type", label: "Type" },
+  { key: "category", label: "Food category" },
   { key: "appliesTo", label: "Applies to" },
   { key: "value", label: "Value", align: "right" as const },
   { key: "status", label: "Status" },
@@ -63,6 +64,7 @@ export function AllDiscountsTable({ rows, options, moreCoupons }: { rows: AllRow
         renderRow={(r) => (
           <>
             <TableCell><Badge variant="secondary" className="font-normal">{r.typeLabel}</Badge></TableCell>
+            <TableCell>{r.category || "—"}</TableCell>
             <TableCell className="font-medium">
               {r.appliesTo}
               {r.discount ? <span className="text-muted-foreground block text-xs font-normal">{r.discount.name}</span> : null}

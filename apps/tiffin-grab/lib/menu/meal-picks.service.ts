@@ -20,7 +20,7 @@ type PickRow = typeof deliveryDishPicks.$inferSelect;
 type Reader = Tx | typeof db;
 
 export type MealState = "saved" | "calculated" | "no-menu" | "over";
-export type DeliveryMeals = { deliveryId: bigint; units: number; state: MealState; meals: MealCount<bigint>[] };
+export type DeliveryMeals = { deliveryId: bigint; units: number; state: MealState; meals: MealCount<bigint>[]; listed: bigint[] };
 export type FillResult = "filled" | "valid" | "no-menu" | "over";
 export type MealPickInput = { dishPublicId: string; quantity: number };
 
@@ -117,7 +117,16 @@ async function fillSafe(deliveryId: bigint): Promise<void> {
   }
 }
 
-/** Dish counts as every screen shows them: saved after the cutoff, calculated before it. */
+export async function dishNames(ids: bigint[]): Promise<Map<bigint, string>> {
+  if (!ids.length) return new Map();
+  const rows = await db.select({ id: dishes.id, name: dishes.name }).from(dishes).where(inArray(dishes.id, [...new Set(ids)]));
+  return new Map(rows.map((d) => [d.id, d.name]));
+}
+
+/**
+ * Dish counts as every screen shows them: saved after the cutoff, calculated before it.
+ * Never call inside a transaction that holds this order's lock: a fill opens its own transaction and takes lockOrder, and would wait for the lock until it times out.
+ */
 export async function readMealCounts(deliveryIds: bigint[]): Promise<Map<bigint, DeliveryMeals>> {
   const out = new Map<bigint, DeliveryMeals>();
   if (!deliveryIds.length) return out;
@@ -141,7 +150,7 @@ export async function readMealCounts(deliveryIds: bigint[]): Promise<Map<bigint,
       return rows.filter((r) => saved(r) > 0).sort((a, b) => rank(a.dishId) - rank(b.dishId)).map((r) => ({ dishId: r.dishId, chosen: r.quantity, auto: r.autoQuantity }));
     };
     const calculated = () => splitMeals(delivery.tiffinUnits, listed, new Map(rows.map((r) => [r.dishId, r.quantity])));
-    const result = (state: MealState, meals: MealCount<bigint>[]) => out.set(delivery.id, { deliveryId: delivery.id, units: delivery.tiffinUnits, state, meals });
+    const result = (state: MealState, meals: MealCount<bigint>[]) => out.set(delivery.id, { deliveryId: delivery.id, units: delivery.tiffinUnits, state, meals, listed });
     if (!listed.length) result("no-menu", stored());
     else if (past && sum(rows.map(saved)) > delivery.tiffinUnits) result("over", stored());
     else if (past && (complete() || (!isOpen(delivery, today) && rows.some((r) => saved(r) > 0)))) result("saved", stored());
@@ -174,7 +183,8 @@ export async function saveMeals(deliveryPublicId: string, picks: MealPickInput[]
     const wanted = new Map<bigint, number>();
     for (const p of picks) {
       const dishId = idOf.get(p.dishPublicId);
-      if (dishId === undefined || !listed.includes(dishId)) throw new ValidationError("That dish isn't on this delivery's menu");
+      // A dish that left the menu can still be sent at 0, so its saved meals can be cleared.
+      if (dishId === undefined || (!listed.includes(dishId) && p.quantity > 0)) throw new ValidationError("That dish isn't on this delivery's menu");
       wanted.set(dishId, p.quantity);
     }
     const total = sum([...wanted.values()]);
@@ -251,20 +261,47 @@ export async function applyDraftPicks(tx: Tx, order: Order): Promise<void> {
   await tx.update(orders).set({ draftDishPicks: null }).where(eq(orders.id, order.id));
 }
 
-/** After a released week drops dishes: their choices go from deliveries that can still change. */
-export async function clearRemovedDishes(tx: Tx, menuWeekId: bigint, dishIds: bigint[]): Promise<void> {
-  if (!dishIds.length) return;
+/** Meal deliveries of a menu week that can still change: scheduled, not delivered, today or later. Null when the week is gone. Wrapped, since awaiting a bare query would run it. */
+async function openWeekDeliveries(tx: Reader, menuWeekId: bigint) {
   const [week] = await tx.select({ weekStart: menuWeeks.weekStart, foodCategory: menuWeeks.foodCategory }).from(menuWeeks).where(eq(menuWeeks.id, menuWeekId)).limit(1);
-  if (!week) return;
+  if (!week) return null;
   const { timezone } = await getAppSettings();
   const today = appTodayIso(timezone);
-  const open = tx.select({ id: deliveries.id }).from(deliveries)
+  return { ids: tx.select({ id: deliveries.id }).from(deliveries)
     .innerJoin(orders, eq(orders.id, deliveries.orderId))
     .innerJoin(plans, eq(plans.id, orders.planId))
     .where(and(
       eq(orders.ordering, "quantity"), eq(plans.foodCategory, week.foodCategory),
       eq(deliveries.status, "scheduled"), or(isNull(deliveries.optimoCompletionStatus), ne(deliveries.optimoCompletionStatus, "success")),
       gte(deliveries.deliveryDate, week.weekStart > today ? week.weekStart : today), lte(deliveries.deliveryDate, addDaysIso(week.weekStart, 6)),
-    ));
-  await tx.delete(deliveryDishPicks).where(and(inArray(deliveryDishPicks.dishId, dishIds), inArray(deliveryDishPicks.deliveryId, open)));
+    )) };
+}
+
+/** After a released week drops dishes: their choices go from deliveries that can still change. */
+export async function clearRemovedDishes(tx: Tx, menuWeekId: bigint, dishIds: bigint[]): Promise<void> {
+  if (!dishIds.length) return;
+  const open = await openWeekDeliveries(tx, menuWeekId);
+  if (open) await tx.delete(deliveryDishPicks).where(and(inArray(deliveryDishPicks.dishId, dishIds), inArray(deliveryDishPicks.deliveryId, open.ids)));
+}
+
+export type RemovedDishImpact = { rows: number; meals: number; affectedOrders: number; deliveryDates: string[]; pastCutoff: number };
+
+/** What `clearRemovedDishes` would take away, for the amend preview. Reads only: it never fills a delivery. */
+export async function removedDishImpact(menuWeekId: bigint, dishIds: bigint[], tx: Reader = db): Promise<RemovedDishImpact> {
+  const open = dishIds.length ? await openWeekDeliveries(tx, menuWeekId) : null;
+  const found = open
+    ? (await tx.select({ delivery: deliveries, pick: deliveryDishPicks }).from(deliveryDishPicks)
+        .innerJoin(deliveries, eq(deliveries.id, deliveryDishPicks.deliveryId))
+        .where(and(inArray(deliveryDishPicks.dishId, dishIds), inArray(deliveryDishPicks.deliveryId, open.ids))))
+        // A row kept at 0 takes no meal away.
+        .filter((r) => saved(r.pick) > 0)
+    : [];
+  const now = Date.now();
+  return {
+    rows: found.length,
+    meals: sum(found.map((r) => saved(r.pick))),
+    affectedOrders: new Set(found.map((r) => r.delivery.orderId)).size,
+    deliveryDates: [...new Set(found.map((r) => r.delivery.deliveryDate))].sort(),
+    pastCutoff: new Set(found.filter((r) => isCutoffPassed(r.delivery.cutoffAt, now)).map((r) => r.delivery.id)).size,
+  };
 }

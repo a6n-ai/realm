@@ -6,6 +6,7 @@ import { OrderPricingBreakdown } from "@/app/(dashboard)/dashboard/_order/order-
 import { formatEpoch } from "@/lib/format/datetime";
 import { planDeliveryDays, planWeek, type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import type { OverviewOrder } from "@/lib/orders/order-detail.page-data";
+import { isQuantityOrder, splitLabel, weeklyUnitsOf } from "@/lib/orders/ordering";
 
 // Both overview cards use this one row shape so their label columns line up side by side.
 function DetailRow({ label, children }: { label: string; children: ReactNode }) {
@@ -52,6 +53,8 @@ export function OrderOverview({
   categoryLabels: Record<string, string>;
 }) {
   const snap = order.pricing;
+  // A meal plan is counted in meals per week, not items, persons or eating days.
+  const quantity = isQuantityOrder(order);
   // categoryCounts carries add-on rows too; the meal's own items are what's left after them.
   const addonByCategory = new Map<string, number>();
   for (const a of order.addons) addonByCategory.set(a.category, (addonByCategory.get(a.category) ?? 0) + a.qty);
@@ -70,11 +73,13 @@ export function OrderOverview({
           <dl>
             <DetailRow label="Plan">{order.planName}</DetailRow>
             <DetailRow label="Meal size">{order.mealSizeName}</DetailRow>
-            <DetailRow label="Items">
-              {categoryEntries.length > 0
-                ? categoryEntries.map(([key, qty]) => `${qty}× ${categoryLabels[key] ?? key}`).join(", ")
-                : dash}
-            </DetailRow>
+            {!quantity && (
+              <DetailRow label="Items">
+                {categoryEntries.length > 0
+                  ? categoryEntries.map(([key, qty]) => `${qty}× ${categoryLabels[key] ?? key}`).join(", ")
+                  : dash}
+              </DetailRow>
+            )}
             {order.addons.length > 0 && (
               <DetailRow label="Add-ons">
                 {order.addons
@@ -82,16 +87,23 @@ export function OrderOverview({
                   .join(", ")}
               </DetailRow>
             )}
-            <DetailRow label="Persons">{order.persons}</DetailRow>
+            {!quantity && <DetailRow label="Persons">{order.persons}</DetailRow>}
             <DetailRow label="Meal slots">{order.mealSlots.map((m) => cap(m.replaceAll("_", " "))).join(", ")}</DetailRow>
             <DetailRow label="Frequency">{order.frequencyName}</DetailRow>
             <DetailRow label="Delivery days">{deliveryDays.map(cap).join(", ")}</DetailRow>
-            <DetailRow label="Eating days">
-              <span className="flex items-center justify-between gap-2">
-                <span>{(eatingDays ?? deliveryDays).map(cap).join(", ")}</span>
-                {eatingAction}
-              </span>
-            </DetailRow>
+            {quantity ? (
+              <>
+                <DetailRow label="Meals per week"><span className="tabular-nums">{weeklyUnitsOf(order.unitsPerDelivery)}</span></DetailRow>
+                <DetailRow label="Split"><span className="tabular-nums">{splitLabel(order.unitsPerDelivery ?? [], deliveryDays)}</span></DetailRow>
+              </>
+            ) : (
+              <DetailRow label="Eating days">
+                <span className="flex items-center justify-between gap-2">
+                  <span>{(eatingDays ?? deliveryDays).map(cap).join(", ")}</span>
+                  {eatingAction}
+                </span>
+              </DetailRow>
+            )}
             {/* A trip is one truck run. Only worth a row when a run carries more than one eating day. */}
             {trips?.some((t) => t.units > 1) && (
               <DetailRow label="Combined trips">
@@ -104,7 +116,7 @@ export function OrderOverview({
                 {startAction}
               </span>
             </DetailRow>
-            <DetailRow label="Tiffins">
+            <DetailRow label={quantity ? "Meals" : "Tiffins"}>
               <span className="tabular-nums">
                 {order.tiffinCount} total
                 {order.pooledTiffinCount > 0 ? ` · ${order.pooledTiffinCount} in pool` : ""}
@@ -174,7 +186,7 @@ export function OrderOverview({
               <span className="tabular-nums">{fmt(Number(order.total), currency)}</span>
             </div>
             <p className="text-muted-foreground mt-1 text-xs">
-              {order.tiffinCount} tiffins × {fmt(Number(order.perTiffinPrice), currency)}
+              {order.tiffinCount} {quantity ? "meals" : "tiffins"} × {fmt(Number(order.perTiffinPrice), currency)}
             </p>
           </div>
         )}

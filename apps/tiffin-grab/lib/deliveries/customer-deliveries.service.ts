@@ -11,8 +11,11 @@ import type { FileDetail } from "@foundry/storage/model";
 import { and, asc, desc, eq, gte, inArray, isNotNull, lte, or, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { orderPaymentStatuses } from "@/lib/payments/order-payments";
-import type { PlanType } from "@/db/schema/enums";
-import { deliveries, deliveryCategorySwaps, deliveryFrequencies, deliveryMoves, dishCategories, holidays, mealSizes, orderActivities, orders, payments, plans } from "@/db/schema";
+import type { Ordering, PlanType } from "@/db/schema/enums";
+import { TEMPLATES } from "@/lib/catalog/templates";
+import { readMealCounts, type MealState } from "@/lib/menu/meal-picks.service";
+import { isQuantityOrder, weeklyUnitsOf } from "@/lib/orders/ordering";
+import { deliveries, deliveryCategorySwaps, deliveryFrequencies, deliveryMoves, dishCategories, dishes, holidays, mealSizes, orderActivities, orders, payments, plans } from "@/db/schema";
 import { loadSubscriptionAddons, type SubscriptionAddon } from "@/lib/menu/order-addon-items";
 import { resolveTripDay, weekLoader } from "@/lib/menu/trip-meals";
 import { coveredDates, formatCoversLabel, swapAppliesTo } from "@/lib/deliveries/schedule/coverage";
@@ -60,6 +63,11 @@ export type CustomerDelivery = Delivery & {
 /** One add-on on a plan: shown under "Add-ons", never part of the meal or its swaps. */
 
 export type Subscription = {
+  ordering: Ordering;
+  /** Meals per delivery, Monday-first; null on a day order. */
+  unitsPerDelivery: number[] | null;
+  /** Meals a week on a meal plan; 0 on a day order. */
+  weeklyUnits: number;
   publicId: string;
   planName: string;
   planType: "tiffin" | "healthy";
@@ -118,6 +126,8 @@ export async function myActiveSubscriptions(userId: bigint): Promise<Subscriptio
       planType: plans.planType,
       foodCategory: plans.foodCategory,
       planKey: plans.key,
+      ordering: orders.ordering,
+      unitsPerDelivery: orders.unitsPerDelivery,
       status: orders.status,
       fullName: orders.fullName,
       addressLine: orders.addressLine,
@@ -160,6 +170,9 @@ export async function myActiveSubscriptions(userId: bigint): Promise<Subscriptio
         planType: r.planType,
         foodCategory: r.foodCategory,
         planKey: r.planKey,
+        ordering: r.ordering,
+        unitsPerDelivery: r.unitsPerDelivery,
+        weeklyUnits: weeklyUnitsOf(r.unitsPerDelivery),
         status: r.status,
         displayStatus: orderDisplayStatus(r.status, paymentStatuses),
         fullName: r.fullName,
@@ -177,7 +190,9 @@ export async function myActiveSubscriptions(userId: bigint): Promise<Subscriptio
         tagLabel: r.tagLabel,
         tagColor: r.tagColor,
         frequencyKey: r.frequencyKey,
-        sundayWeek: isWeeklyOption({ weekdays: r.frequencyWeekdays }) && r.frequencyWeekdays?.[0] === "sun",
+        sundayWeek: isQuantityOrder(r)
+          ? TEMPLATES[r.planType].weekStartDay === "sun"
+          : isWeeklyOption({ weekdays: r.frequencyWeekdays }) && r.frequencyWeekdays?.[0] === "sun",
         dropOff: dropOffs[rows.indexOf(r)],
         fullyPaused: fullyPaused.has(r.id),
       };
@@ -360,6 +375,8 @@ export type TiffinCounts = {
   servesWeekends?: boolean;
   /** The meal size's allowed days; null = every day. Move and the staff pickers grey the rest. */
   mealDays?: DayOfWeek[] | null;
+  /** Weekly limits of a meal plan; null for a day order. */
+  quantity: { weeklyUnits: number; maxWeeks: number | null } | null;
 };
 
 // AUTH-FREE core: callers MUST have already gated (assertCanManageOrder for /me, requirePermission for
@@ -375,10 +392,14 @@ export async function orderTiffinCounts(orderPublicId: string): Promise<TiffinCo
       includeSaturday: orders.includeSaturday,
       includeSunday: orders.includeSunday,
       eatingDays: orders.eatingDays,
+      ordering: orders.ordering,
+      unitsPerDelivery: orders.unitsPerDelivery,
+      planType: plans.planType,
       frequencyKey: deliveryFrequencies.key,
       weekdays: deliveryFrequencies.weekdays,
     })
     .from(orders)
+    .innerJoin(plans, eq(orders.planId, plans.id))
     .innerJoin(deliveryFrequencies, eq(orders.frequencyId, deliveryFrequencies.id))
     .where(eq(orders.publicId, orderPublicId))
     .limit(1);
@@ -427,6 +448,7 @@ export async function orderTiffinCounts(orderPublicId: string): Promise<TiffinCo
     eatingWeekdays: order.eatingDays?.length ? (order.eatingDays as string[]) : null,
     servesWeekends: facts?.servesWeekends ?? false,
     mealDays: facts?.allowedDays ?? null,
+    quantity: isQuantityOrder(order) ? { weeklyUnits: weeklyUnitsOf(order.unitsPerDelivery), maxWeeks: TEMPLATES[order.planType].maxWeeksPerDelivery } : null,
   };
 }
 
@@ -635,6 +657,26 @@ export type EatingDaySwaps = {
   /** Pairs the swap sheet may offer (already filtered to this meal size and plan); same for every day of the order. */
   swapPairs: { fromCategory: string; toCategory: string; exchangeOverrides?: ExchangeOverride[]; naturalFallback?: boolean; receivesMissing?: boolean }[];
 };
+export type CalendarMeals = { state: MealState; units: number; dishes: { dishPublicId: string; name: string; chosen: number; auto: number }[] };
+
+/** Dish counts of meal deliveries, keyed by delivery id, with the dishes named for the screen. */
+async function calendarMeals(deliveryIds: bigint[]): Promise<Map<bigint, CalendarMeals>> {
+  const counts = await readMealCounts(deliveryIds);
+  const dishIds = [...new Set([...counts.values()].flatMap((c) => [...c.listed, ...c.meals.map((m) => m.dishId)]))];
+  const named = dishIds.length ? await db.select({ id: dishes.id, publicId: dishes.publicId, name: dishes.name }).from(dishes).where(inArray(dishes.id, dishIds)) : [];
+  const dishById = new Map(named.map((d) => [d.id, d]));
+  return new Map([...counts].map(([id, c]) => {
+    const counted = new Map(c.meals.map((m) => [m.dishId, m]));
+    // Every dish on the menu, so staff can move a meal onto one that has none yet.
+    const every = [...c.listed.map((dishId) => counted.get(dishId) ?? { dishId, chosen: 0, auto: 0 }), ...c.meals.filter((m) => !c.listed.includes(m.dishId))];
+    return [id, {
+      state: c.state,
+      units: c.units,
+      dishes: every.map((m) => ({ dishPublicId: dishById.get(m.dishId)!.publicId, name: dishById.get(m.dishId)!.name, chosen: m.chosen, auto: m.auto })),
+    }];
+  }));
+}
+
 export type CalendarDay = {
   /** Name of the holiday that closed this trip. */
   holidayName?: string | null;
@@ -671,6 +713,8 @@ export type CalendarDay = {
   coverCount?: number;
   /** Staff's reason when this is a free tiffin; null for a paid one. */
   complimentaryNote?: string | null;
+  /** Dish counts on a meal plan's delivery; null on a day order and on a row merged away. */
+  meals?: CalendarMeals | null;
 };
 
 // Day-cell aggregator for the customer calendar (this week + next week). Never calls reconcileMakeups
@@ -680,7 +724,7 @@ export async function myCalendar(userId: bigint, orderPublicId: string, range: {
 
   const [[order], allRows] = await Promise.all([
     db
-      .select({ id: orders.id, planId: orders.planId, mealSizeId: orders.mealSizeId, categoryCounts: orders.categoryCounts, persons: orders.persons, planType: plans.planType, foodCategory: plans.foodCategory, planKey: plans.key })
+      .select({ id: orders.id, planId: orders.planId, mealSizeId: orders.mealSizeId, categoryCounts: orders.categoryCounts, persons: orders.persons, ordering: orders.ordering, planType: plans.planType, foodCategory: plans.foodCategory, planKey: plans.key })
       .from(orders)
       .innerJoin(plans, eq(orders.planId, plans.id))
       .where(eq(orders.publicId, orderPublicId))
@@ -723,6 +767,11 @@ export async function myCalendar(userId: bigint, orderPublicId: string, range: {
   const selectableCats = cats.filter((c) => c.selectable && (order.categoryCounts?.[c.key] ?? 0) > 0);
   const targetDateById = new Map(mergeTargets.map((t) => [t.id, t.deliveryDate]));
   const replaced = handedOnIds(replacedRows);
+  const quantity = isQuantityOrder(order);
+  const mealsById = quantity ? await calendarMeals(rows.filter((r) => !r.mergedIntoDeliveryId).map((r) => r.id)) : null;
+  // A move records no unit count: a meal delivery moves whole, so its source row still holds what moved.
+  const fromIds = quantity ? moves.flatMap((m) => (m.fromId ? [m.fromId] : [])) : [];
+  const movedUnits = new Map(fromIds.length ? (await db.select({ id: deliveries.id, units: deliveries.tiffinUnits }).from(deliveries).where(inArray(deliveries.id, fromIds))).map((r) => [r.id, r.units]) : []);
   const extrasBySource = new Map<bigint, string[]>();
   for (const r of replacedRows) if (r.holidayExtraForDeliveryId != null) extrasBySource.set(r.holidayExtraForDeliveryId, [...(extrasBySource.get(r.holidayExtraForDeliveryId) ?? []), r.deliveryDate]);
 
@@ -732,7 +781,7 @@ export async function myCalendar(userId: bigint, orderPublicId: string, range: {
       // A cancelled row is void too: moving onto its day drops it (dropVoidRows).
       emptied: row.status === "cancelled" || (row.status !== "scheduled" && (row.mergedIntoDeliveryId != null || replaced.has(row.id))),
       // A moved day carries one tiffin per person.
-      movesIn: moves.filter((m) => m.toId === row.id).map(({ from, to }) => ({ from, to, units: order.persons })),
+      movesIn: moves.filter((m) => m.toId === row.id).map(({ fromId, from, to }) => ({ from, to, units: (fromId && movedUnits.get(fromId)) || order.persons })),
       // Same-row moves count too: Mon's tiffin moved to Tue on Monday's truck still leaves Monday reading "Out to Tue".
       movesOut: moves.filter((m) => m.fromId === row.id).map(({ from, to }) => ({ from, to })),
       units: row.mergedIntoDeliveryId ? 0 : row.tiffinUnits,
@@ -776,7 +825,7 @@ export async function myCalendar(userId: bigint, orderPublicId: string, range: {
     return { carriedMeals };
   };
 
-  const shownWeeks = [...new Map(rows.flatMap((r) => {
+  const shownWeeks = quantity ? [] : [...new Map(rows.flatMap((r) => {
     const w = weekByStart.get(weekStartFor(r.deliveryDate, order.planType));
     return w ? [[w.id, w] as const] : [];
   })).values()];
@@ -793,6 +842,22 @@ export async function myCalendar(userId: bigint, orderPublicId: string, range: {
 
   return Promise.all(rows.map(async (row): Promise<CalendarDay> => {
     const week = weekByStart.get(weekStartFor(row.deliveryDate, order.planType));
+    if (mealsById) {
+      return {
+        date: row.deliveryDate,
+        status: row.status as CalendarDay["status"],
+        locked: isCutoffPassed(row.cutoffAt, Date.now()),
+        isMakeup: row.isMakeup,
+        menuWeekId: week?.publicId ?? null,
+        meal: null,
+        options: [],
+        ...tripFields(row),
+        eatingDays: [],
+        carriedMeals: {},
+        coverCount: 1,
+        meals: mealsById.get(row.id) ?? null,
+      };
+    }
     const carried = await carriedFields(row);
     if (!week) {
       return {

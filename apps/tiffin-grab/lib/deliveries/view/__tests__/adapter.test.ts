@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { buildPlanContext, planLines, renewDays, toCalendarInputs } from "@/lib/deliveries/view/adapter";
+import { buildPlanContext, dropOffCategory, planLines, renewDays, toCalendarInputs } from "@/lib/deliveries/view/adapter";
 
-const counts = { total: 20, complimentary: 0, delivered: 4, remaining: 16, scheduled: 16, unscheduled: 0, persons: 1, lastDeliveryDate: "2026-10-02", deliveryWeekdays: ["mon", "wed", "fri"] };
+const counts = { total: 20, complimentary: 0, delivered: 4, remaining: 16, scheduled: 16, unscheduled: 0, persons: 1, lastDeliveryDate: "2026-10-02", deliveryWeekdays: ["mon", "wed", "fri"], quantity: null };
 const day = (date: string, o: Record<string, unknown> = {}) => ({
   date, status: "scheduled" as const, locked: false, isMakeup: false, menuWeekId: null, meal: null, options: [],
   units: 1, covers: [date], coversLabel: null, combinedInto: null, eatingDays: [{ date, appliedSwaps: [], swapPairs: [] }], ...o,
@@ -62,5 +62,20 @@ describe("planLines", () => {
       { lunch: w("2026-10-01", "2026-10-28"), dinner: w("2026-10-10", "2026-11-06"), lunch2: w("2026-10-29", "2026-11-25"), dinner2: w("2026-11-07", "2026-12-04") },
     );
     expect(lines.map((l) => l.map((s) => s.publicId))).toEqual([["lunch", "lunch2"], ["dinner", "dinner2"]]);
+  });
+});
+
+describe("plan context for a meal plan", () => {
+  it("carries the weekly limits, and none on a day plan", () => {
+    const quantity = { weeklyUnits: 7, maxWeeks: 2 };
+    expect(buildPlanContext({ counts: { ...counts, quantity }, cutoffHour: 18, timezone: "UTC" }).quantity).toEqual(quantity);
+    expect(buildPlanContext({ counts, cutoffHour: 18, timezone: "UTC" }).quantity).toBeNull();
+  });
+});
+
+describe("drop-off category", () => {
+  it("is the plan's own for a meal plan and tiffin for every day plan", () => {
+    expect(dropOffCategory({ ordering: "quantity", foodCategory: "healthy" })).toBe("healthy");
+    expect(dropOffCategory({ ordering: "days", foodCategory: "jain" })).toBe("tiffin");
   });
 });

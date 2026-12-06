@@ -2,6 +2,8 @@ import type { ClientCatalogSnapshot } from "@/lib/catalog/types";
 import type { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { DEFAULT_EATING_DAYS, FIXED_PERSONS, firstBlockedStep, reconcileSelections, type WizardSelections } from "@/lib/wizard/selections";
 import { isWeekendDay } from "@foundry/commons/util/dates";
+import type { Ordering } from "@/db/schema/enums";
+import { isQuantityOrder } from "@/lib/orders/ordering";
 
 export type RenewSource = {
   planKey: string;
@@ -11,6 +13,8 @@ export type RenewSource = {
   eatingDays: DayOfWeek[] | null;
   durationWeeks: number;
   trialLength: number | null;
+  ordering: Ordering;
+  unitsPerDelivery: number[] | null;
 };
 
 /** Orders from before days were stored: the frequency's own weekdays (minus weekends the size doesn't serve), else Mon to Fri. */
@@ -22,11 +26,13 @@ function legacyEatingDays(catalog: ClientCatalogSnapshot, src: RenewSource): Day
 }
 
 /**
- * The prior plan as wizard picks, or null when it can't be renewed in one tap (trial, retired
- * size or frequency, days the frequency no longer allows). The wizard's own blocked-step check
+ * The prior plan as wizard picks, or null when it can't be renewed in one tap (meal plan, trial,
+ * retired size or frequency, days the frequency no longer allows). The wizard's own blocked-step check
  * is the single "usable" rule, so quick renew can never offer what the wizard would refuse.
  */
 export function renewSelections(catalog: ClientCatalogSnapshot, src: RenewSource, startDate: string): WizardSelections | null {
+  // The wizard picks days; it has nowhere to put a meal split yet.
+  if (isQuantityOrder(src)) return null;
   if (src.trialLength != null) return null;
   const eatingDays = src.eatingDays?.length ? src.eatingDays : legacyEatingDays(catalog, src);
   const s = reconcileSelections(catalog, {

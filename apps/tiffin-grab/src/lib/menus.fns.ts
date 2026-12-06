@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import type { Slot } from "@/app/(dashboard)/dashboard/menus/menu-grid";
 import { can } from "@/lib/auth/guards";
-import { foodCategoryRef } from "@/lib/catalog/food-category-ref";
+import { foodCategoryRef, templateFor } from "@/lib/catalog/food-category-ref";
+import { TEMPLATES } from "@/lib/catalog/templates";
 import { requestNow } from "@/lib/dates/request-now";
 import { WEEK_DAYS } from "@/lib/deliveries/schedule/delivery-days";
 import { maxQtyBySlot } from "@/lib/menu/category-hint";
@@ -69,6 +70,8 @@ export const loadMenuWeek = createServerFn({ method: "GET" })
       return { weekStart, status, days, builder: null };
     }
 
+    const template = TEMPLATES[await templateFor(foodCategory)];
+    const quantity = template.ordering === "quantity";
     const [mealTypes, activeDishes, weeks, categories, planRows, sizeItemRows, problems, byId] = await Promise.all([
       getMealTypes(),
       menuService.activeDishes(foodCategory),
@@ -117,7 +120,9 @@ export const loadMenuWeek = createServerFn({ method: "GET" })
         }),
         copySources: weeks.filter((w) => w.publicId !== week.id && w.itemCount > 0).map((w) => ({ id: w.publicId, weekStart: w.weekStart })),
         problems,
-        sides: { weekId: week.id, slots: sideSlots, categories: categories.map((c) => ({ key: c.key, label: c.label })), daySides },
+        days: quantity ? [template.weekStartDay] : undefined,
+        quantity,
+        sides: quantity ? undefined : { weekId: week.id, slots: sideSlots, categories: categories.map((c) => ({ key: c.key, label: c.label })), daySides },
       },
     };
   });

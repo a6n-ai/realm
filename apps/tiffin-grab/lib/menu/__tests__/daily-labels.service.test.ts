@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq, inArray, like } from "drizzle-orm";
 import { addDaysIso } from "@foundry/commons/util/dates";
 import { db } from "@/db/client";
@@ -24,6 +24,7 @@ import { invalidateFoodCategories } from "@/lib/catalog/food-category-ref";
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 const { dailyLabelSheet, dayServiceSummary } = await import("../daily-labels.service");
 const { menuService } = await import("../menu.service");
+const { paidDayDelivery, paidMealDelivery, resetQuantity, seedHealth, startSunday } = await import("./quantity-fixtures");
 
 // Suites write catalog and menu rows directly; drop the caches those rows feed.
 async function evictCaches() {
@@ -97,6 +98,15 @@ async function reset() {
 }
 
 describe("dailyLabelSheet (integration)", () => {
+  // Each test rewrites the first veg size's rows; later suites read that size, so it is put back.
+  let seededSize: bigint;
+  let seededItems: (typeof mealSizeItems.$inferSelect)[];
+  beforeAll(async () => {
+    await reset();
+    seededSize = (await loadCatalogSnapshot()).mealSizes.find((m) => m.planKey === "veg")!.id;
+    seededItems = await db.select().from(mealSizeItems).where(eq(mealSizeItems.mealSizeId, seededSize));
+  });
+
   beforeEach(async () => {
     await reset();
     const snap = await loadCatalogSnapshot();
@@ -190,7 +200,12 @@ describe("dailyLabelSheet (integration)", () => {
     ]);
     await evictCaches();
   });
-  afterAll(reset);
+  afterAll(async () => {
+    await reset();
+    await db.delete(mealSizeItems).where(eq(mealSizeItems.mealSizeId, seededSize));
+    await db.insert(mealSizeItems).values(seededItems);
+    await evictCaches();
+  });
 
   describe("a non-veg sabzi add-on with a veg fallback", () => {
     const addAddon = async () => {
@@ -509,5 +524,60 @@ describe("dailyLabelSheet (integration)", () => {
       expect(await menuService.dishPickCounts(SUNDAY, "tiffin")).not.toHaveProperty(`${DISH_PREFIX}Bhindi`);
       expect(await menuService.dishPickCounts(SUNDAY, "healthy")).toEqual({ [`${DISH_PREFIX}Bhindi`]: 1 });
     });
+  });
+});
+
+describe("labels for a meal plan", () => {
+  const S = startSunday();
+  const TIFFIN_WEEK = addDaysIso(S, -6);
+
+  const clear = async () => {
+    await resetQuantity();
+    await db.delete(menuWeeks).where(eq(menuWeeks.weekStart, TIFFIN_WEEK));
+    await evictCaches();
+  };
+  beforeEach(clear);
+  afterAll(clear);
+
+  async function mealDelivery(o?: { released?: boolean }) {
+    const made = await paidMealDelivery(o);
+    await evictCaches();
+    return made;
+  }
+
+  it("prints one label per meal, chosen before automatic, in menu order", async () => {
+    const { delivery } = await mealDelivery();
+    const sheet = await dailyLabelSheet(S, "healthy");
+    const mine = sheet.labels.filter((l) => l.deliveryPublicId === delivery.publicId);
+    expect(mine.map((l) => l.mealIndex)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(mine.map((l) => l.lines.map((x) => x.dish).join())).toEqual([0, 0, 0, 1, 2, 3, 4].map((i) => `Fx Meal ${i}`));
+    expect(mine.map((l) => l.auto)).toEqual([false, false, true, true, true, true, true]);
+    expect([mine[0]!.forLabel, mine[2]!.forLabel]).toEqual(["Meal 1/7", "Meal 3/7 · auto"]);
+    expect(mine[0]).toMatchObject({ personIndex: 1, persons: 1, forDate: S, customerName: "Meal Buyer", mealSizeName: "Fx Meal" });
+    expect(mine[0]!.lines[0]).toMatchObject({ category: "meals", categoryLabel: "Meals", portion: null, defaulted: false });
+    expect(sheet.counts.find((c) => c.dish === "Fx Meal 0")!.count).toBe(3);
+    expect(sheet.counts.reduce((n, c) => n + c.count, 0)).toBe(7);
+    expect(sheet.missingMenu).toEqual([]);
+  });
+
+  it("lists a meal delivery with no menu instead of printing it", async () => {
+    const { delivery } = await mealDelivery({ released: false });
+    const sheet = await dailyLabelSheet(S, "healthy");
+    expect(sheet.labels).toEqual([]);
+    expect(sheet.missingMenu).toEqual([{ deliveryPublicId: delivery.publicId, customerName: "Meal Buyer" }]);
+  });
+
+  it("counts a meal delivery by its meals on the service summary, leaving Indian counts alone", async () => {
+    await seedHealth();
+    await paidDayDelivery(S);
+    await db.insert(menuWeeks).values({ weekStart: TIFFIN_WEEK, foodCategory: "tiffin", status: "released", orderCutoff: new Date("2999-01-01").getTime() });
+    await evictCaches();
+    const before = (await dayServiceSummary(S)).labelsByCategory.get("tiffin");
+    expect(before?.size).toBe(1);
+
+    await mealDelivery();
+    const after = (await dayServiceSummary(S)).labelsByCategory;
+    expect(after.get("healthy")).toEqual(new Map([["Fx Meal", 7]]));
+    expect(after.get("tiffin")).toEqual(before);
   });
 });

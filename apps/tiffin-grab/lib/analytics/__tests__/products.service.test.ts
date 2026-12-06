@@ -13,6 +13,7 @@ const { revenueBy, revenueTotals } = await import("../metrics/money");
 const { getPaidByTierAndDiet, getPaidByTier, getProductStats, getTopDishes, getSizeSales, getAddonSales, getProductSales, tiffinsBySize, getPickers } =
   await import("../products.service");
 const { getDeliveryStatusMix } = await import("../operations.service");
+const { paidDayDelivery, pickedMealOrder, resetQuantity } = await import("../../menu/__tests__/quantity-fixtures");
 const { buildSizeTreemap } = await import("@/lib/analytics/size-treemap");
 const treemapTotal = (groups: ReturnType<typeof buildSizeTreemap>) => round2(groups.reduce((s, g) => s + g.children.reduce((t, c) => t + c.value, 0), 0));
 const { isoDateInZone } = await import("@foundry/commons/util/dates");
@@ -187,5 +188,35 @@ describe("products analytics", () => {
   it("is empty for a scope with no franchise", async () => {
     const none = { ...scope, orgIds: [] as string[] };
     expect(await getProductStats(none)).toEqual({ totalSelections: 0, distinctDishes: 0, ordersWithPicks: 0, topDish: null });
+  });
+});
+
+describe("products analytics with chosen meals", () => {
+  const TIFFIN_WEEK = "2037-02-02";
+  const clear = async () => {
+    await resetQuantity();
+    await db.delete(menuWeeks).where(eq(menuWeeks.weekStart, TIFFIN_WEEK));
+  };
+  beforeAll(clear);
+  afterAll(clear);
+
+  it("counts chosen meals only, and a customer who picks both ways once", async () => {
+    const window = () => buildAnalyticsScope({ from: String(Date.now() - 86_400_000), to: String(Date.now() + 86_400_000) }, "all", TZ, Date.now());
+    const stats = await getProductStats(window());
+    const pickers = (await getPickers(window())).pickers;
+
+    const { order, health } = await pickedMealOrder();
+    const after = await getProductStats(window());
+    expect([after.totalSelections - stats.totalSelections, after.distinctDishes - stats.distinctDishes, after.ordersWithPicks - stats.ordersWithPicks]).toEqual([3, 2, 1]);
+    const top = await getTopDishes(50, window());
+    expect(top).toContainEqual(expect.objectContaining({ dish: "Fx Meal 0", n: 2, category: "Meals" }));
+    expect(top.map((d) => d.dish)).not.toContain("Fx Meal 2");
+
+    const indian = await paidDayDelivery("2037-02-02");
+    await db.update(orders).set({ userId: order.userId }).where(eq(orders.id, indian.id));
+    const [week] = await db.insert(menuWeeks).values({ weekStart: TIFFIN_WEEK, orderCutoff: Date.now() }).returning();
+    const [category] = await db.select({ id: dishCategories.id }).from(dishCategories).limit(1);
+    await db.insert(mealSelections).values({ orderId: indian.id, menuWeekId: week!.id, dayOfWeek: "mon", categoryId: category!.id, personIndex: 1, dishId: health.dishIds[0]! });
+    expect((await getPickers(window())).pickers).toBe(pickers + 1);
   });
 });

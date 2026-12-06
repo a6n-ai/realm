@@ -4,7 +4,7 @@ import { addressService } from "@/lib/services/addresses.service";
 import { dropOffsFor } from "@/lib/deliveries/address-drop-off.service";
 import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
 import { zonedDateIso } from "@foundry/commons";
-import { buildPlanContext, toCalendarInputs, type PlanView } from "@/lib/deliveries/view/adapter";
+import { buildPlanContext, toCalendarInputs, type PlanView, dropOffCategory } from "@/lib/deliveries/view/adapter";
 import { categoryPortionSlotsForMealSize, categoryPortionsForMealSize } from "@/lib/catalog/category-portions";
 import { portionsAfterSwaps } from "@/lib/menu/eating-day-portions";
 import { loadCatalogSnapshot } from "@/lib/catalog/load";
@@ -88,7 +88,7 @@ export async function loadOrderWeek(userId: bigint, sub: Subscription, weekParam
     swapCategories: Object.fromEntries(swapCategories),
     savedAddresses,
     addressDropOffs: await dropOffsFor(savedAddresses.map((a) => a.publicId)),
-    dropOff: dropOffCatalog(toClientCatalog(catalog).deliveryCharges, catalog.waivers),
+    dropOff: dropOffCatalog(toClientCatalog(catalog).deliveryCharges, catalog.waivers, dropOffCategory(sub)),
   };
   const inputs = toCalendarInputs({ days, rows: rows.filter((r) => r.orderPublicId === sub.publicId), makeupSources, categoryLabels, swapCategories: Object.fromEntries(swapCategories) });
   return { plan, trips: buildTrips(inputs, now, ctx, sub.publicId), agenda, weekStart, firstWeek, lastWeek, now };

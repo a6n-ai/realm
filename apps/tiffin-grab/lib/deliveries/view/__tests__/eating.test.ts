@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildEatingDays, deliveryLine, eatingRowsInWeek, isAddressRow, movedInNote, moveNotes } from "../eating";
+import { buildEatingDays, dayNote, deliveryLine, eatingRowsInWeek, isAddressRow, movedInNote, moveNotes } from "../eating";
 import type { Trip } from "..";
 
 const day = (date: string, dish: string | null = null, locksWith: string | null = null) => ({ date, dishSummary: dish, swaps: [], locksWith });
@@ -160,5 +160,31 @@ describe("deliveryLine on a holiday", () => {
     const line = deliveryLine(closed({ movedTo: null }));
     expect(line).toBe("Holiday: Diwali. The kitchen is closed that day. The team will place this tiffin on a new day.");
     expect(line).not.toContain("Arrives");
+  });
+});
+
+describe("meal wording", () => {
+  const row = (o: Partial<Trip>, extra: object = {}) => ({ ...buildEatingDays([trip(o)])[0]!, ...extra });
+
+  it("says the meals moved, without promising the same dish", () => {
+    const r = row({}, { movedFrom: ["2026-09-27"] });
+    expect(movedInNote(r, false, "meal")).toBe("Sun's meals moved here");
+    expect(movedInNote(r)).toBe("Sun's tiffin moved here, same meal");
+  });
+  it("passes the unit through the move notes", () => {
+    const r = row({}, { movedFrom: ["2026-09-27"] });
+    expect(moveNotes(r, false, "meal")).toEqual(["Sun's meals moved here"]);
+    expect(moveNotes(r)).toEqual(["Sun's tiffin moved here, same meal"]);
+  });
+  it("says delivery on the line of a closed day", () => {
+    const r = row({ status: "holiday" });
+    expect(deliveryLine(r, "meal")).toBe("The kitchen is closed that day. The team will place this delivery on a new day.");
+    expect(deliveryLine(r)).toBe("The kitchen is closed that day. The team will place this tiffin on a new day.");
+    expect(deliveryLine(row({ status: "failed", holidayName: "Diwali", holidayExtras: [] }), "meal")).toContain("Move this delivery to another day");
+  });
+  it("says delivery on a closed day", () => {
+    const r = row({ status: "failed", holidayName: "Diwali", holidayExtras: [] });
+    expect(dayNote(r, false, "meal")[1]).toBe("The kitchen was closed that day. Move this delivery to another day, or contact us and we will place it.");
+    expect(dayNote(r)[1]).toBe("The kitchen was closed that day. Move this tiffin to another day, or contact us and we will place it.");
   });
 });

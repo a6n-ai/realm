@@ -30,7 +30,7 @@ export function MenuPageView({ data }: { data: Awaited<ReturnType<typeof menuPag
         subtitle={data.range}
         action={data.switchable ? <WeekSwitch value={data.scope} /> : undefined}
       />
-      <WeeklyMenu key={data.weekStart} days={data.days} plan={data.plan} legend={data.legend} initial={data.initial} today={data.today} />
+      <WeeklyMenu key={data.weekStart} days={data.days} plan={data.plan} legend={data.legend} initial={data.initial} today={data.today} wholeWeek={data.wholeWeek} />
     </div>
   );
 }

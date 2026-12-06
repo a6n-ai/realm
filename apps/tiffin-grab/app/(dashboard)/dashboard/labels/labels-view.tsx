@@ -2,7 +2,8 @@
 
 import { pageOffset } from "@foundry/design-system/filters/parse-filter-state";
 import { useMemo, useState } from "react";
-import { TagIcon, UtensilsCrossedIcon } from "lucide-react";
+import { TagIcon, TriangleAlertIcon, UtensilsCrossedIcon } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/reui/alert";
 import { Badge } from "@foundry/ui/badge";
 import { Button } from "@foundry/ui/button";
 import {
@@ -14,7 +15,7 @@ import {
 } from "@/components/ds";
 import { sortRows } from "@foundry/design-system/list-sort";
 import { formatCountTotal, formatPortionLabel, labelLineTexts } from "@/lib/menu/packing-requirement";
-import type { DeliveryLabel, KitchenCount } from "@/lib/menu/daily-labels.service";
+import type { DailyLabelSheet, DeliveryLabel, KitchenCount } from "@/lib/menu/daily-labels.service";
 import { useTableParams } from "./use-table-params";
 import { groupKitchenCounts } from "@/lib/menu/kitchen-groups";
 import { HoverHint } from "@/components/ds/hover-hint";
@@ -136,7 +137,20 @@ const LABEL_VALUE: Record<LabelSortKey, (l: DeliveryLabel) => string> = {
   orderId: (l) => l.deploymentId,
 };
 
-export function LabelList({ labels }: { labels: DeliveryLabel[] }) {
+/** Meal deliveries print nothing without a menu, so they are named here. */
+function MissingMenu({ rows }: { rows: DailyLabelSheet["missingMenu"] }) {
+  if (!rows.length) return null;
+  return (
+    <Alert variant="warning">
+      <TriangleAlertIcon />
+      <AlertDescription>
+        No labels for {rows.length} meal {rows.length === 1 ? "delivery" : "deliveries"} without a menu: {rows.map((r) => r.customerName).join(", ")}. Check this week's released menu.
+      </AlertDescription>
+    </Alert>
+  );
+}
+
+export function LabelList({ labels, missingMenu = [] }: { labels: DeliveryLabel[]; missingMenu?: DailyLabelSheet["missingMenu"] }) {
   const [query, setQuery] = useState("");
   const sortNav = useSortNav();
   const { sort, pagination } = useTableParams(
@@ -156,7 +170,12 @@ export function LabelList({ labels }: { labels: DeliveryLabel[] }) {
   }, [labels, query, sort]);
 
   if (labels.length === 0) {
-    return <EmptyState icon={TagIcon} message="No labels for this day." />;
+    return (
+      <div className="space-y-3">
+        <MissingMenu rows={missingMenu} />
+        <EmptyState icon={TagIcon} message="No labels for this day." />
+      </div>
+    );
   }
 
   const pageCount = Math.max(1, Math.ceil(shown.length / pagination.size));
@@ -165,6 +184,7 @@ export function LabelList({ labels }: { labels: DeliveryLabel[] }) {
 
   return (
     <div className="space-y-3">
+      <MissingMenu rows={missingMenu} />
       <div className="flex flex-wrap items-center gap-2">
         <div className="min-w-48 flex-1">
           <SearchInput value={query} onChange={setQuery} placeholder="Search customer, order, route, zone..." />
@@ -194,7 +214,7 @@ export function LabelList({ labels }: { labels: DeliveryLabel[] }) {
           {pageLabels.map((label, i) => (
             <Card
               // Index: occurrenceDates can emit the same forDate twice for extras.
-              key={`${label.deliveryPublicId}-${label.personIndex}-${label.forDate}-${page}-${i}`}
+              key={`${label.deliveryPublicId}-${label.personIndex}-${label.forDate}-${label.mealIndex ?? 0}-${page}-${i}`}
               variant="flat"
               className="space-y-2 p-3"
             >

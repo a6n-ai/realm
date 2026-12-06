@@ -1,4 +1,5 @@
 import { WEEK_DAYS, type DayOfWeek, type Ordering } from "@/db/schema/enums";
+import type { Unit } from "@/lib/deliveries/view";
 
 export function isQuantityOrder(o: { ordering: Ordering }): boolean {
   return o.ordering === "quantity";
@@ -6,9 +7,19 @@ export function isQuantityOrder(o: { ordering: Ordering }): boolean {
 
 const mondayFirst = (days: readonly DayOfWeek[]) => [...days].sort((a, b) => WEEK_DAYS.indexOf(a) - WEEK_DAYS.indexOf(b));
 
+export const weeklyUnitsOf = (split: readonly number[] | null): number => (split ?? []).reduce((sum, n) => sum + n, 0);
+
 /** `split` is Monday-first: entry i belongs to the i-th delivery weekday counted from Monday. The only reader of that order. */
 export function unitsByWeekday(split: readonly number[], deliveryWeekdays: readonly DayOfWeek[]): Partial<Record<DayOfWeek, number>> {
   return Object.fromEntries(mondayFirst(deliveryWeekdays).map((day, i) => [day, split[i] ?? 0]));
+}
+
+export const unitCount = (n: number, unit: Unit): string => `${n} ${unit}${n === 1 ? "" : "s"}`;
+
+/** "Wed 3 · Sun 4", Monday first. */
+export function splitLabel(split: readonly number[], deliveryWeekdays: readonly DayOfWeek[]): string {
+  const units = unitsByWeekday(split, deliveryWeekdays);
+  return mondayFirst(deliveryWeekdays).map((day) => `${day[0]!.toUpperCase()}${day.slice(1)} ${units[day]}`).join(" · ");
 }
 
 /** Returns Monday-first units; the extra meals go to the first deliveries counted from `weekStartDay`. */

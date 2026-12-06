@@ -1,6 +1,7 @@
 import { isCutoffPassed } from "@/lib/dates/cutoff";
 import type { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import type { DropOffValue } from "@/lib/catalog/drop-off";
+import type { CalendarMeals } from "@/lib/deliveries/customer-deliveries.service";
 import { cutoffMsFor, parseIsoDateUtc, zonedDateIso } from "@foundry/commons";
 import { coveredDates, formatCoversLabel } from "@/lib/deliveries/schedule/coverage";
 
@@ -50,6 +51,8 @@ export type CalendarDayInput = {
   holidayName?: string | null;
   /** Dates of the ordinary deliveries the holiday added for it, earliest first. */
   holidayExtras?: string[];
+  /** Dish counts on a meal plan's delivery. */
+  meals?: CalendarMeals | null;
 };
 
 /** `units`: tiffins the moved day carried (the plan's persons); 1 when absent. */
@@ -71,7 +74,17 @@ export type PlanContext = {
   servesWeekends?: boolean;
   /** The meal size's allowed days (e.g. non-veg only, Tue/Thu veg-only); unset/null = every day. */
   mealDays?: DayOfWeek[] | null;
+  /** Weekly limits of a meal plan; null or unset on a day plan. */
+  quantity?: { weeklyUnits: number; maxWeeks: number | null } | null;
 };
+
+export type Unit = "tiffin" | "meal";
+export const unitOf = (ctx: PlanContext | undefined): Unit => (ctx?.quantity ? "meal" : "tiffin");
+/** Staff may still correct a meal delivery's counts after its cutoff, until it is delivered. */
+export const staffCanEditMeals = (trip: Trip): boolean =>
+  !!trip.meals && !!trip.deliveryId && (trip.status === "cutoff-passed" || trip.status === "unconfirmed") && trip.optimoCompletionStatus !== "success";
+/** What a customer moves: a day plan's tiffin, a meal plan's whole delivery. */
+const movable = (ctx: PlanContext) => (ctx.quantity ? "delivery" : "tiffin");
 
 export type EatingDay = { date: string; dishSummary: string | null; swaps: string[]; locksWith: string | null };
 export type Trip = {
@@ -107,6 +120,7 @@ export type Trip = {
   lapsedPause?: boolean;
   holidayName?: string | null;
   holidayExtras?: string[];
+  meals?: CalendarMeals | null;
 };
 const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -176,6 +190,7 @@ export function buildTrips(days: CalendarDayInput[], now: number, plan: PlanCont
         lapsedPause: d.lapsedPause,
         holidayName: d.holidayName ?? null,
         holidayExtras: d.holidayExtras ?? [],
+        meals: d.meals,
       };
     })
     .sort((a, b) => a.date.localeCompare(b.date));
@@ -207,10 +222,10 @@ const yes = (sub: string): Availability => ({ ok: true, why: null, sub });
 function moveAvailability(trip: Trip, now: number, plan: PlanContext, blocked: (delivered: string) => string): Availability {
   if (trip.status === "upcoming") return yes("Pick a new delivery day");
   if (trip.status === "failed" && holdAwaitingReconcile(trip, now, plan.timezone)) {
-    if (trip.holidayName) return no(`Kitchen is closed: ${trip.holidayName}. This tiffin can be moved after midnight, once ${humanDate(trip.date)}'s deliveries are reconciled.`);
+    if (trip.holidayName) return no(`Kitchen is closed: ${trip.holidayName}. This ${movable(plan)} can be moved after midnight, once ${humanDate(trip.date)}'s deliveries are reconciled.`);
     return no(`On hold. Release it to a new day after midnight, once ${humanDate(trip.date)}'s deliveries are reconciled.`);
   }
-  if (trip.status === "failed") return yes("Pick a new day for this tiffin");
+  if (trip.status === "failed") return yes(`Pick a new day for this ${movable(plan)}`);
   if (trip.status === "paused") return yes("Pick a new delivery day");
   if (trip.status === "rescheduled") return no("Already moved.");
   return no(blocked("Already delivered."));
@@ -221,7 +236,7 @@ export function actionAvailability(trip: Trip, now: number, plan: PlanContext): 
   const s = trip.status;
   const into = trip.mergedInto ? humanDate(trip.mergedInto) : "";
   if (s === "holiday") {
-    const closedDay = no(`Kitchen is closed${trip.holidayName ? `: ${trip.holidayName}` : ""}. This tiffin goes on another day.`);
+    const closedDay = no(`Kitchen is closed${trip.holidayName ? `: ${trip.holidayName}` : ""}. This ${movable(plan)} goes on another day.`);
     return { pick: closedDay, swap: closedDay, move: closedDay, address: closedDay };
   }
 
@@ -240,7 +255,8 @@ export function actionAvailability(trip: Trip, now: number, plan: PlanContext): 
     : pastPause ? no("Paused. Move it to another day to choose meals.")
     : notHere ? no("Not delivered. Move it to another day to choose meals.")
     : no(blocked(`Delivered. ${closed}.`));
-  const swap = editable ? yes("Rice ↔ Roti, per eating day")
+  const swap = plan.quantity ? no("A meal plan has no swaps")
+    : editable ? yes("Rice ↔ Roti, per eating day")
     : s === "paused" ? no("Paused. Resume this day to swap items, or move it to another day.")
     : pastPause ? no("Paused. Move it to another day to swap items.")
     : notHere ? no("Not delivered. Move it to another day to swap items.")

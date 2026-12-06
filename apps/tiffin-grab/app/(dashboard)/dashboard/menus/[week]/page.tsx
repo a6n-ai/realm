@@ -4,6 +4,8 @@ import Link from "next/link";
 import { ArrowLeft, CalendarIcon } from "lucide-react";
 import { can, requirePagePermission } from "@/lib/auth/guards";
 import { menuService } from "@/lib/menu/menu.service";
+import { templateFor } from "@/lib/catalog/food-category-ref";
+import { TEMPLATES } from "@/lib/catalog/templates";
 import { getMealTypes } from "@/lib/menu/meal-types-settings";
 import { dishCategoriesService } from "@/lib/menu/dish-categories.service";
 import { maxQtyBySlot } from "@/lib/menu/category-hint";
@@ -58,6 +60,8 @@ async function WeekData({ params }: { params: Params }) {
   if (!canEdit) return <ReadOnlyWeek week={result.week} items={result.items} />;
 
   const { foodCategory } = result.week;
+  const template = TEMPLATES[await templateFor(foodCategory)];
+  const quantity = template.ordering === "quantity";
   const [mealTypes, activeDishes, weeks, categories, planRows, sizeItemRows, problems] = await Promise.all([
     getMealTypes(),
     menuService.activeDishes(foodCategory),
@@ -138,7 +142,9 @@ async function WeekData({ params }: { params: Params }) {
           .filter((w) => w.publicId !== week.id && w.itemCount > 0)
           .map((w) => ({ id: w.publicId, weekStart: w.weekStart }))}
         problems={problems}
-        sides={{ weekId: week.id, slots: sideSlots, categories: categories.map((c) => ({ key: c.key, label: c.label })), daySides }}
+        days={quantity ? [template.weekStartDay] : undefined}
+        quantity={quantity}
+        sides={quantity ? undefined : { weekId: week.id, slots: sideSlots, categories: categories.map((c) => ({ key: c.key, label: c.label })), daySides }}
       />
     </SectionCard>
   );

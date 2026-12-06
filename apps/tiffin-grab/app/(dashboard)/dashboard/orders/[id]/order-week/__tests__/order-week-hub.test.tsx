@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Trip } from "@/lib/deliveries/view";
 import type { OrderWeek } from "@/lib/deliveries/view/order-week.service";
 import { OrderWeekHub } from "@/app/(dashboard)/dashboard/orders/[id]/order-week/order-week-hub";
@@ -18,7 +18,7 @@ const pse = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/deliveries/customer-actions", () => ({
   applyMyDeliverySwap: vi.fn(), pauseMyDays: pse, loadMyPauseDays: vi.fn(async () => ({ ok: true, days: [] })), releaseMyDays: rel, removeMyDeliverySwap: vi.fn(), rescheduleMyDelivery: vi.fn(),
   scheduleMyPooledTiffin: vi.fn(), unskipMyDelivery: vi.fn(),
-  setMyDeliveryAddress: vi.fn(),
+  setMyDeliveryAddress: vi.fn(), saveDeliveryMeals: vi.fn(),
 }));
 const sds = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => ({ ok: true, message: "Delivery status updated" })));
 vi.mock("@/app/(dashboard)/dashboard/orders/[id]/actions", () => ({ setDeliveryStatusAction: sds }));
@@ -272,6 +272,14 @@ describe("OrderWeekHub (admin, shadcn)", () => {
   });
 });
 
+describe("OrderWeekHub header on a day plan", () => {
+  it("keeps the plural for a one-tiffin plan", () => {
+    const one = { ...data, plan: { ...data.plan, counts: { ...data.plan.counts, total: 1, remaining: 0, delivered: 1 } } } as unknown as OrderWeek;
+    render(<OrderWeekHub data={one} />);
+    expect(document.body).toHaveTextContent("0 of 1 tiffins left");
+  });
+});
+
 describe("OrderWeekHub on a holiday", () => {
   it("the selected closed day shows the holiday note for staff, and a held one says to place it", () => {
     const heldDot = { orderId: "o", status: "skipped", cutoffAt: NOW - 1000, deliveryDate: "2026-09-21", truck: true, units: 1, covers: ["2026-09-21"], holiday: "Thanksgiving" };
@@ -297,5 +305,71 @@ describe("OrderWeekHub on a holiday", () => {
     expect(block).toHaveTextContent("Holiday");
     expect(block).not.toHaveTextContent(/On hold|Not delivered|Upcoming/);
     expect(within(block).getByTestId("holiday-note")).toHaveTextContent("Place this tiffin on another day.");
+  });
+});
+
+describe("OrderWeekHub on a meal plan", () => {
+  beforeEach(() => vi.spyOn(Date, "now").mockReturnValue(NOW));
+  afterEach(() => vi.restoreAllMocks());
+
+  const date = "2026-09-27";
+  const dishes = [
+    { dishPublicId: "p0", name: "Fx Meal 0", chosen: 2, auto: 1 },
+    { dishPublicId: "p1", name: "Fx Meal 1", chosen: 4, auto: 0 },
+  ];
+  const meal = (o: Partial<Trip> = {}) =>
+    ({ ...mon, date, deliveryId: "d9", units: 7, coversDates: [date], coversLabel: null, eatingDays: [{ date, dishSummary: null, swaps: [], locksWith: null }], meals: { state: "calculated", units: 7, dishes }, ...o }) as Trip;
+  const closed = () => meal({ status: "cutoff-passed", cutoffAt: NOW - 1 });
+  const mealData = (t: Trip) =>
+    ({
+      ...data,
+      plan: {
+        ...data.plan,
+        counts: { ...data.plan.counts, total: 14, remaining: 12, scheduled: 12 },
+        ctx: { ...data.plan.ctx, deliveryWeekdays: ["sun"], quantity: { weeklyUnits: 7, maxWeeks: 2 } },
+      },
+      trips: [t],
+      agenda: { [date]: [{ orderId: "o", status: "scheduled", cutoffAt: t.cutoffAt, deliveryDate: date, truck: true, units: 7, covers: [date] }] },
+      weekStart: date,
+    }) as unknown as OrderWeek;
+
+  it("a meal delivery lists dish counts with auto marks and counts meals", () => {
+    render(<OrderWeekHub data={mealData(meal())} />);
+    const block = screen.getByTestId("delivery-block");
+    expect(block).toHaveTextContent("Fx Meal 0 ×3");
+    expect(block).toHaveTextContent("1 auto");
+    expect(block).toHaveTextContent("7 meals");
+    expect(document.body).toHaveTextContent("12 of 14 meals left");
+    expect(screen.queryByRole("button", { name: /Swap/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit meals" })).toBeNull();
+  });
+  it("Choose meals opens the meal sheet, not the pick grid", () => {
+    render(<OrderWeekHub data={mealData(meal())} />);
+    fireEvent.click(screen.getByRole("button", { name: "Choose meals" }));
+    expect(screen.getByRole("button", { name: "Increase Fx Meal 0" })).toBeInTheDocument();
+  });
+  it("past the cutoff, only staff who can edit meals get Edit meals", () => {
+    render(<OrderWeekHub data={mealData(closed())} />);
+    expect(screen.queryByRole("button", { name: "Edit meals" })).toBeNull();
+    cleanup();
+    render(<OrderWeekHub data={mealData(closed())} canEditMeals readOnly />);
+    expect(screen.queryByRole("button", { name: "Edit meals" })).toBeNull();
+    cleanup();
+    render(<OrderWeekHub data={mealData(closed())} canEditMeals />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit meals" }));
+    fireEvent.click(screen.getByRole("button", { name: "Decrease Fx Meal 0" }));
+    expect(screen.getByText("Account for all 7 meals")).toBeInTheDocument();
+  });
+  it("the info dialog of a meal delivery counts meals", () => {
+    render(<OrderWeekHub data={mealData(meal())} />);
+    fireEvent.click(screen.getByRole("button", { name: "Details for Sun, Sep 27" }));
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveTextContent("7 meals");
+    expect(dialog).toHaveTextContent("Fx Meal 0 ×3");
+    expect(dialog).not.toHaveTextContent("covering");
+  });
+  it("a held meal delivery is called a delivery", () => {
+    render(<OrderWeekHub data={mealData(meal({ status: "failed", cutoffAt: NOW - 1 }))} canEditDeliveryStatus />);
+    expect(screen.getByTestId("status-card")).toHaveTextContent("Held by staff. This delivery won't go out on this day.");
   });
 });

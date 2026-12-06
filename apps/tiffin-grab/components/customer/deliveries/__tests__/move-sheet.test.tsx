@@ -133,3 +133,24 @@ describe("MoveSheet", () => {
     expect(screen.getAllByText("Already moved.").length).toBeGreaterThan(0);
   });
 });
+
+describe("MoveSheet for a meal plan", () => {
+  const mealPlan = {
+    orderId: "o", today: "2026-09-21",
+    days: [{ date: "2026-09-30", status: "scheduled", units: 3, covers: ["2026-09-30"] }],
+    ctx: { cutoffHour: 18, timezone: "UTC", lastDeliveryDate: "2026-10-11", deliveryWeekdays: ["wed", "sun"], active: true, quantity: { weeklyUnits: 7, maxWeeks: 2 } },
+  } as unknown as PlanView;
+  const sunday = trip({ date: "2026-09-27", units: 4, coversDates: ["2026-09-27"], extraDates: ["2026-09-27"], coversLabel: null, cutoffAt: Date.parse("2026-09-26T18:00:00Z") });
+
+  it("a meal delivery moves whole and combines in meals", () => {
+    const wed = "2026-09-30";
+    const agenda = { [wed]: [{ orderId: "o", status: "scheduled" as const, cutoffAt: Date.parse("2026-09-29T18:00:00Z"), deliveryDate: wed, truck: true, units: 3, covers: [wed] }] };
+    render(<MoveSheet trip={sunday} plan={mealPlan} agenda={agenda as never} open onDone={vi.fn()} />);
+    expect(screen.queryByRole("group", { name: "How many tiffins to move" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Next week" }));
+    fireEvent.click(screen.getByRole("button", { name: /Wednesday, September 30.*delivery arrives with 3 meals/ }));
+    expect(screen.getByText("7 meals that day")).toBeInTheDocument();
+    expect(screen.getByText("Arrival week's menu")).toBeInTheDocument();
+    expect(screen.queryByText(/^No delivery on/)).toBeNull();
+  });
+});

@@ -5,7 +5,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@foundry/ui/popover";
 import { Button, Reason } from "@/components/kit";
 import { cn, FONT, FOCUS } from "@/components/kit/cn";
 import { humanDate, type TripAction } from "@/lib/deliveries/view";
-import { ACTION_LABEL, ACTION_SHORT, PAUSE_DAY_LABEL, type actionModel } from "./action-model";
+import { PAUSE_DAY_LABEL, type actionModel } from "./action-model";
 
 type Model = ReturnType<typeof actionModel>;
 interface Props {
@@ -46,7 +46,7 @@ export function TripActions({ model, layout, onAction, onGoTo, hide = [], onPaus
         {overflow.map((r) => (
           <button key={r.key} type="button" aria-disabled={!r.av.ok || undefined} className={cn(item, !r.av.ok && "opacity-45")} onClick={() => (setMenu(false), fire(r.key, r.av))}>
             <MapPin aria-hidden className="size-4 shrink-0 text-[var(--muted-foreground)]" />
-            {ACTION_LABEL[r.key]}
+            {r.label}
           </button>
         ))}
       </PopoverContent>
@@ -61,17 +61,17 @@ export function TripActions({ model, layout, onAction, onGoTo, hide = [], onPaus
       </div>
     );
   }
-  const btn = (k: TripAction, a: { ok: boolean; why: string | null }, label: string) => (
+  const btn = ({ key: k, av: a, label, short }: ReturnType<typeof actionModel>["rows"][number]) => (
     <Button
       key={k}
       variant={rest}
       size={bar ? "lg" : "md"}
-      aria-label={ACTION_LABEL[k]}
+      aria-label={label}
       aria-disabled={!a.ok || undefined}
       className={cn(bar ? "flex-1" : "shrink-0 px-5", off(a.ok))}
       onClick={() => fire(k, a)}
     >
-      {label}
+      {short}
     </Button>
   );
   // Card layout: a lone secondary action stacked below a full-width primary
@@ -89,16 +89,16 @@ export function TripActions({ model, layout, onAction, onGoTo, hide = [], onPaus
           <Button
             variant={bar && !primary.av.ok ? "glass" : main}
             size="lg"
-            aria-label={ACTION_LABEL[primary.key]}
+            aria-label={primary.label}
             aria-disabled={!primary.av.ok || undefined}
             className={cn("whitespace-nowrap", bar ? "flex-[2]" : cardRow ? "flex-1" : "w-full", off(primary.av.ok))}
             onClick={() => fire(primary.key, primary.av)}
           >
-            {ACTION_SHORT[primary.key]}
+            {primary.short}
           </Button>
         )}
         <div className={bar || cardRow ? "contents" : "flex gap-2"}>
-          {secondary.map((r) => btn(r.key, r.av, ACTION_SHORT[r.key]))}
+          {secondary.map(btn)}
           {model.pause && onPause && (
             <Button variant={rest} size={bar ? "lg" : "md"} aria-label={PAUSE_DAY_LABEL} pending={pausing} className={bar ? "flex-1 whitespace-nowrap" : "shrink-0 px-5"} onClick={onPause}>Pause</Button>
           )}

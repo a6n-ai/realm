@@ -162,9 +162,13 @@ export async function applyMyDeliverySwap(deliveryPublicId: string, fromCategory
   });
 }
 
+const isPickList = (picks: unknown): picks is MealPickInput[] =>
+  Array.isArray(picks) && picks.length <= 100 && picks.every((p) => typeof p?.dishPublicId === "string" && typeof p.quantity === "number");
+
 // Staff before the cutoff act like the customer's own editor; changing counts after it is an order edit.
 export async function saveDeliveryMeals(deliveryPublicId: string, picks: MealPickInput[]): Promise<ActionResult> {
   return runAction(async () => {
+    if (typeof deliveryPublicId !== "string" || !isPickList(picks)) throw new ValidationError("Send a list of dishes and meal counts");
     await assertCanManageDelivery(deliveryPublicId);
     let staffAfterCutoff = false;
     if (await callerIsStaff()) {

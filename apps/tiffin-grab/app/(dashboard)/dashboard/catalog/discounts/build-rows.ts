@@ -1,8 +1,18 @@
 import { formatDiscount } from "@/lib/format/currency";
 import { couponStatus, type CouponStatus } from "@/lib/coupons/status";
+import type { Ordering } from "@/db/schema/enums";
 import type { WaiverKind } from "@/lib/catalog/types";
 
 export type DiscountKind = "delivery" | "duration" | "meal_size";
+
+/** A food category as the discount screens list it: inactive ones included, so Health can be set up before it is live. */
+export interface FoodCategoryOption {
+  key: string;
+  name: string;
+  unit: "tiffin" | "meal";
+  ordering: Ordering;
+  active: boolean;
+}
 
 export interface DiscountDto {
   publicId: string;
@@ -14,6 +24,9 @@ export interface DiscountDto {
   amount: number | null;
   minWeeks: number | null;
   minEatingDays: number | null;
+  /** Units in the whole plan the discount needs; delivery and plan length only. */
+  minTiffins: number | null;
+  foodCategory: string;
   startsAt: string;
   endsAt: string;
   active: boolean;
@@ -28,6 +41,8 @@ export interface AllRow {
   id: string;
   type: RowType;
   typeLabel: string;
+  /** The food category name (the key when unknown); empty for a coupon. */
+  category: string;
   appliesTo: string;
   value: string;
   status: DiscountStatus;
@@ -64,6 +79,7 @@ export function buildRows(input: {
   frequencies: { publicId: string; name: string }[];
   durations: { publicId: string; weeks: number }[];
   mealSizes: { publicId: string; name: string }[];
+  categories: FoodCategoryOption[];
   coupons: { publicId: string; code: string; kind: string; valuePct: string | null; valueAmount: string | null; active: boolean; startsAt: number | null; expiresAt: number | null }[];
   now: number;
 }): AllRow[] {
@@ -72,6 +88,7 @@ export function buildRows(input: {
     duration: new Map(input.durations.map((d) => [d.publicId, `${d.weeks} weeks`])),
     meal_size: new Map(input.mealSizes.map((m) => [m.publicId, m.name])),
   };
+  const categoryOf = new Map(input.categories.map((c) => [c.key, c]));
   const rows: AllRow[] = [];
 
   for (const d of input.discounts) {
@@ -81,8 +98,10 @@ export function buildRows(input: {
       id: d.publicId,
       type: kind,
       typeLabel: TYPE_LABELS[kind],
+      category: categoryOf.get(d.foodCategory)?.name ?? d.foodCategory,
       appliesTo: d.targetPublicId == null ? ALL_TARGETS_LABEL[kind] : (names[kind].get(d.targetPublicId) ?? "Unknown target"),
-      value: discountValueLabel(d, input.currency) + (d.minEatingDays != null ? ` · ${d.minEatingDays}+ eating days` : ""),
+      value: discountValueLabel(d, input.currency) + (d.minEatingDays != null ? ` · ${d.minEatingDays}+ eating days` : "")
+        + (d.minTiffins != null ? ` · ${d.minTiffins}+ ${categoryOf.get(d.foodCategory)?.unit ?? "tiffin"}s` : ""),
       status: discountStatus(d, input.now),
       href: null,
       discount: d,
@@ -93,6 +112,7 @@ export function buildRows(input: {
       id: c.publicId,
       type: "coupon",
       typeLabel: TYPE_LABELS.coupon,
+      category: "",
       appliesTo: c.code,
       value: c.kind === "percentage" && c.valuePct != null ? `${fmt(Number(c.valuePct))}%`
         : c.kind === "fixed" && c.valueAmount != null ? formatDiscount({ valueAmount: c.valueAmount }, input.currency)

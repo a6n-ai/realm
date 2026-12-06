@@ -31,6 +31,8 @@ import { projectedEndDate, tripsFor } from "@/lib/orders/bounded-deliveries";
 import { complimentaryBlocker, orderDisplayStatus } from "@/lib/orders/display-status";
 import { earliestNewPlanStart, runningPlans } from "@/lib/orders/order-window";
 import { listOrderActivities, ordersService, readOrder, START_PAST_CUTOFF, type OrderDetail } from "@/lib/orders/orders.service";
+import { isQuantityOrder, weeklyUnitsOf } from "@/lib/orders/ordering";
+import { TEMPLATES } from "@/lib/catalog/templates";
 import { inOrderStatuses, ONGOING, RUNNING } from "@/lib/orders/status";
 import { isWordpressImport } from "@/lib/orders/wordpress-import";
 import { getPaymentConfig } from "@/lib/payments/payment-config";
@@ -55,10 +57,10 @@ export type OverviewOrder = Pick<
   | "addons" | "categoryCounts" | "eatingDays" | "includeSaturday" | "includeSunday" | "trialLength" | "trialWeekdays"
   | "persons" | "mealSlots" | "startDate" | "durationWeeks" | "tiffinCount" | "pooledTiffinCount" | "fullName"
   | "addressLine" | "addressUnit" | "city" | "postalCode" | "deliveryInstructions" | "createdAt" | "updatedAt"
-  | "total" | "perTiffinPrice"
+  | "total" | "perTiffinPrice" | "ordering" | "unitsPerDelivery"
 > & { pricing: PricingResult | null };
 
-export type OrderDeliveries = { status: string; paymentReview: boolean; week: OrderWeek | null; readOnly: boolean; canEditDeliveryStatus: boolean };
+export type OrderDeliveries = { status: string; paymentReview: boolean; week: OrderWeek | null; readOnly: boolean; canEditDeliveryStatus: boolean; canEditMeals: boolean };
 
 function isPricingSnapshot(value: unknown): value is OrderPricingSnapshot {
   if (typeof value !== "object" || value == null) return false;
@@ -73,8 +75,8 @@ function quoteOf(value: unknown): PricingResult | null {
 }
 
 function overviewOrder(o: OrderDetail): OverviewOrder {
-  const { publicId, deploymentId, planName, mealSizeName, frequencyKey, frequencyName, frequencyWeekdays, addons, categoryCounts, eatingDays, includeSaturday, includeSunday, trialLength, trialWeekdays, persons, mealSlots, startDate, durationWeeks, tiffinCount, pooledTiffinCount, fullName, addressLine, addressUnit, city, postalCode, deliveryInstructions, createdAt, updatedAt, total, perTiffinPrice } = o;
-  return { publicId, deploymentId, planName, mealSizeName, frequencyKey, frequencyName, frequencyWeekdays, addons, categoryCounts, eatingDays, includeSaturday, includeSunday, trialLength, trialWeekdays, persons, mealSlots, startDate, durationWeeks, tiffinCount, pooledTiffinCount, fullName, addressLine, addressUnit, city, postalCode, deliveryInstructions, createdAt, updatedAt, total, perTiffinPrice, pricing: quoteOf(o.pricingSnapshot) };
+  const { publicId, deploymentId, planName, mealSizeName, frequencyKey, frequencyName, frequencyWeekdays, addons, categoryCounts, eatingDays, includeSaturday, includeSunday, trialLength, trialWeekdays, persons, mealSlots, startDate, durationWeeks, tiffinCount, pooledTiffinCount, fullName, addressLine, addressUnit, city, postalCode, deliveryInstructions, createdAt, updatedAt, total, perTiffinPrice, ordering, unitsPerDelivery } = o;
+  return { publicId, deploymentId, planName, mealSizeName, frequencyKey, frequencyName, frequencyWeekdays, addons, categoryCounts, eatingDays, includeSaturday, includeSunday, trialLength, trialWeekdays, persons, mealSlots, startDate, durationWeeks, tiffinCount, pooledTiffinCount, fullName, addressLine, addressUnit, city, postalCode, deliveryInstructions, createdAt, updatedAt, total, perTiffinPrice, ordering, unitsPerDelivery, pricing: quoteOf(o.pricingSnapshot) };
 }
 
 /** The internal zone, meal size and dish ids stay on the server. */
@@ -113,6 +115,11 @@ async function loadDeliveries(order: OrderDetail, weekParam: string | undefined)
           planType,
           foodCategory: planRow?.foodCategory ?? "tiffin",
           planKey: order.planKey,
+          ordering: order.ordering,
+          unitsPerDelivery: order.unitsPerDelivery,
+          weeklyUnits: weeklyUnitsOf(order.unitsPerDelivery),
+          // Day plans keep the Monday week staff have always seen.
+          sundayWeek: isQuantityOrder(order) ? TEMPLATES[planType].weekStartDay === "sun" : undefined,
           status: order.status,
           displayStatus,
           fullName: order.fullName,
@@ -140,7 +147,8 @@ async function loadDeliveries(order: OrderDetail, weekParam: string | undefined)
   const wire = week && withoutInternalIds(week);
 
   // Under payment review staff can check the schedule, but nothing changes until the money is verified.
-  return { status: order.status, paymentReview, week: wire, readOnly: finished || paymentReview, canEditDeliveryStatus: await can({ order: ["manage"] }) };
+  const [canEditDeliveryStatus, canEditMeals] = await Promise.all([can({ order: ["manage"] }), can({ order: ["write"] })]);
+  return { status: order.status, paymentReview, week: wire, readOnly: finished || paymentReview, canEditDeliveryStatus, canEditMeals };
 }
 
 /** Finance data only: staff claim forms and pay-link messages, looked up only for finance viewers. */
@@ -341,7 +349,9 @@ export async function orderDetailData(id: string, { week, free }: { week?: strin
   const frequencyRow = catalogSnapshot.frequencies.find((f) => f.id === order.frequencyId);
   // Saving eating days moves a WordPress plan imported as MWF onto the 5-day route (changeEatingDays).
   const deliveryRow = isWordpressImport(order) ? catalogSnapshot.frequencies.find((f) => f.key === "5_day") ?? frequencyRow : frequencyRow;
-  const canEditEating = frequencyRow != null && order.trialLength == null
+  // A meal plan has no eating days, add-ons or free tiffins to change.
+  const quantity = isQuantityOrder(order);
+  const canEditEating = !quantity && frequencyRow != null && order.trialLength == null
     && inOrderStatuses(ONGOING, order.status);
   const eating = canEditEating
     ? {
@@ -382,6 +392,7 @@ export async function orderDetailData(id: string, { week, free }: { week?: strin
     meal: `${order.planName} · ${order.mealSizeName}`,
     zoneName: zone?.name ?? null,
     tiffinCount: order.tiffinCount,
+    unit: quantity ? "meal" as const : "tiffin" as const,
     complimentaryTiffins: order.complimentaryTiffins,
     persons: order.persons,
     counts,
@@ -403,7 +414,7 @@ export async function orderDetailData(id: string, { week, free }: { week?: strin
   };
 
   // Admin only; a payment-pending or a cancelled plan can't get one (grantComplimentaryTiffin enforces it too).
-  const canGiveFree = (await can({ order: ["manage"] }))
+  const canGiveFree = !quantity && (await can({ order: ["manage"] }))
     && complimentaryBlocker(order.status, order.payments.filter((p) => !p.addonRequest).map((p) => p.status)) == null;
   const [ownerRow, mayReassign] = await Promise.all([
     order.currentOwner
@@ -462,7 +473,7 @@ export async function orderDetailData(id: string, { week, free }: { week?: strin
       migration,
     },
     projectedEnd,
-    addAddons: { enabled: canAddAddons, options: addonOptions, methods: addonMethods, defaultMethodId: checkoutMethodId ?? null },
+    addAddons: quantity ? null : { enabled: canAddAddons, options: addonOptions, methods: addonMethods, defaultMethodId: checkoutMethodId ?? null },
     complimentary,
     startDateControl: startDate,
     eating,

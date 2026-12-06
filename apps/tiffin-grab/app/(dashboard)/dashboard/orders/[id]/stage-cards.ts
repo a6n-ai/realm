@@ -1,6 +1,7 @@
 import { ActivityIcon, CalendarCheckIcon, CalendarClockIcon, PackageIcon, PauseIcon, ReceiptIcon, RefreshCwIcon, TruckIcon } from "lucide-react";
 import type { StatCardItem } from "@/components/dashboard/stat-cards";
 import { daysBetween } from "@foundry/commons/util/dates";
+import type { Unit } from "@/lib/deliveries/view";
 
 export type StageInput = {
   /** orderDisplayStatus: payment_review / rejected overlay the order status. */
@@ -17,6 +18,8 @@ export type StageInput = {
   meal: string;
   zoneName: string | null;
   tiffinCount: number;
+  /** What the plan is counted in; tiffins unless it is a meal plan. */
+  unit?: Unit;
   complimentaryTiffins: number;
   persons: number;
   counts: { total: number; delivered: number; remaining: number; scheduled?: number; unscheduled?: number } | null;
@@ -49,6 +52,9 @@ export function stageCards(i: StageInput): StatCardItem[] {
 }
 
 function cardsFor(i: StageInput, money: StageMoney): StatCardItem[] {
+  const unit = i.unit ?? "tiffin";
+  const lastOne = unit === "meal" ? "delivery" : "tiffin";
+  const lastLabel = `Last ${lastOne}`;
   const total = i.counts?.total ?? i.tiffinCount + i.complimentaryTiffins;
   const extras = [
     i.complimentaryTiffins > 0 ? `${i.complimentaryTiffins} free` : null,
@@ -69,7 +75,7 @@ function cardsFor(i: StageInput, money: StageMoney): StatCardItem[] {
     : { label: "Renewed", value: "Not yet", icon: RefreshCwIcon, hint: "No next plan booked" };
   // Always "left / total", even before the first drop, so staff read every stage the same way.
   const left: StatCardItem = {
-    label: "Tiffins left",
+    label: unit === "meal" ? "Meals left" : "Tiffins left",
     value: `${i.counts?.remaining ?? total} / ${total}`,
     icon: PackageIcon,
     ...(i.counts?.unscheduled ? { tone: "bad" as const } : {}),
@@ -84,7 +90,7 @@ function cardsFor(i: StageInput, money: StageMoney): StatCardItem[] {
     label: "Delivered",
     value: `${i.counts?.delivered ?? 0} / ${total}`,
     icon: PackageIcon,
-    hint: [`tiffins confirmed by the driver`, ...extras].join(" · "),
+    hint: [`${unit}s confirmed by the driver`, ...extras].join(" · "),
   };
 
   if (i.status === "cancelled") {
@@ -97,16 +103,16 @@ function cardsFor(i: StageInput, money: StageMoney): StatCardItem[] {
         icon: ReceiptIcon,
         hint: money.refunded > 0 ? `${i.fmt(money.refunded)} refunded` : "Nothing refunded",
       },
-      { label: "Last tiffin", value: i.lastTiffin ? i.day(i.lastTiffin) : "None", icon: CalendarCheckIcon, hint: `Started ${i.day(i.startDate)}` },
+      { label: lastLabel, value: i.lastTiffin ? i.day(i.lastTiffin) : "None", icon: CalendarCheckIcon, hint: `Started ${i.day(i.startDate)}` },
       renewed,
     ];
   }
 
   if (i.status === "completed") {
-    const last: StatCardItem = { label: "Last tiffin", value: i.lastTiffin ? i.day(i.lastTiffin) : "None", icon: CalendarCheckIcon, hint: `Started ${i.day(i.startDate)}` };
+    const last: StatCardItem = { label: lastLabel, value: i.lastTiffin ? i.day(i.lastTiffin) : "None", icon: CalendarCheckIcon, hint: `Started ${i.day(i.startDate)}` };
     return i.unconfirmed.units > 0
       ? [
-          status(i.lastTiffin ? `Last tiffin ${i.day(i.lastTiffin)}` : "Plan over"),
+          status(i.lastTiffin ? `${lastLabel} ${i.day(i.lastTiffin)}` : "Plan over"),
           {
             label: "Not confirmed",
             value: `${i.unconfirmed.units} / ${total}`,
@@ -148,7 +154,7 @@ function cardsFor(i: StageInput, money: StageMoney): StatCardItem[] {
         label: "Ends",
         value: i.lastTiffin ? i.day(i.lastTiffin) : "—",
         icon: CalendarCheckIcon,
-        hint: i.lastTiffin ? `planned last tiffin · ${i.frequencyName}` : "Scheduled once the plan is active",
+        hint: i.lastTiffin ? `planned last ${lastOne} · ${i.frequencyName}` : "Scheduled once the plan is active",
       },
     ];
   }

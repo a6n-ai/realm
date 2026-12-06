@@ -355,6 +355,20 @@ export const MENU_REMINDER = {
   ),
 };
 
+/** The same reminder for a category that orders by meals: no default to fall back on, and no tiffins. */
+export const MENU_REMINDER_MEALS = {
+  subject: "This week's menu is out — choose your meals",
+  element: (
+    <Layout preview="The menu for the week of {{weekLabel}} is live. Choose your meals before the cutoff.">
+      <Eyebrow>This week's menu</Eyebrow>
+      <Title lead="Your menu is" accent="out." />
+      <Lead>The menu for the week of {"{{weekLabel}}"} is live. Choose your meals before the cutoff; we fill any you leave.</Lead>
+      <Cta href="{{url}}">Choose my meals</Cta>
+      <Note>Move a delivery or send it to a different address, all from your account.</Note>
+    </Layout>
+  ),
+};
+
 export interface EmailTemplate {
   event: string;
   subject: string;

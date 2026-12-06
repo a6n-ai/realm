@@ -6,7 +6,10 @@ vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 const { db } = await import("@/db/client");
 const { categoryCostRates, deliveries, deliveryCategorySwaps, orderAddons, deliveryFrequencies, mealSizeItems, mealSizes, orders, plans, users } = await import("@/db/schema");
 const { buildAnalyticsScope } = await import("../metrics/scope");
-const { deliveryPicks, foodCostByDate } = await import("../food-cost.service");
+const { deliveryPicks, foodCostByDate, foodCostByTrip } = await import("../food-cost.service");
+const { tiffinFoodCost } = await import("../food-cost");
+const { readMealCounts } = await import("@/lib/menu/meal-picks.service");
+const { paidMealDelivery, resetQuantity, startSunday } = await import("../../menu/__tests__/quantity-fixtures");
 
 const VEG = 1n;
 const NONVEG = 2n;
@@ -212,5 +215,54 @@ describe("foodCostByDate", () => {
   it("counts a tiffin whose meal size has no items as unrated", async () => {
     const byDate = await foodCostByDate(scope, FROM, TO);
     expect(byDate.get("2036-03-10")).toEqual({ foodCost: 1, tiffinsWithoutRate: 1, unratedCategories: [], freeFood: 0, freeTiffins: 0 });
+  });
+});
+
+describe("food cost of a meal delivery", () => {
+  const S = startSunday();
+  const meals = buildAnalyticsScope({}, "all", TZ, Date.now());
+  const clear = async () => {
+    await db.delete(categoryCostRates).where(eq(categoryCostRates.category, "meals"));
+    await resetQuantity();
+  };
+  beforeEach(clear);
+  afterAll(clear);
+
+  /** The paid 7-meal Sunday delivery, filled while it was open, then delivered. */
+  async function delivered({ released = true, filled = true } = {}) {
+    const made = await paidMealDelivery({ released });
+    if (filled) await readMealCounts([made.delivery.id]);
+    await db.update(deliveries).set({ optimoCompletionStatus: "success" }).where(eq(deliveries.id, made.delivery.id));
+    return made;
+  }
+  const rate = (planId: bigint) => ({ category: "meals", planId, organizationId: null, costBase: "0", costPerTu: "3.5" });
+  const trip = async (deliveryId: bigint) => (await foodCostByTrip(meals, S, S)).find((t) => t.deliveryId === deliveryId)!;
+
+  it("costs each meal on its dish's plan, a Sunday included", async () => {
+    const { delivery, health } = await delivered();
+    await db.insert(categoryCostRates).values(rate(health.planId));
+    // A meal size row of another plan is not part of a meal the customer picked.
+    const [veg] = await db.select().from(plans).where(eq(plans.key, "veg"));
+    await db.insert(mealSizeItems).values({ mealSizeId: health.mealSizeId, name: "Rice", category: "rice", planId: veg!.id, tuAmount: "1", sortOrder: 9 });
+    const one = tiffinFoodCost([{ category: "meals", planId: health.planId, tu: 1 }], [{ category: "meals", planId: health.planId, organizationId: null, costBase: 0, costPerTu: 3.5 }], null).cost;
+    expect(one).toBeGreaterThan(0);
+    expect(await trip(delivery.id)).toMatchObject({ foodCost: 7 * one, tiffinsWithoutRate: 0, unratedCategories: [] });
+  });
+
+  it("counts meals with no rate", async () => {
+    const { delivery } = await delivered();
+    expect(await trip(delivery.id)).toMatchObject({ foodCost: 0, tiffinsWithoutRate: 7, unratedCategories: ["meals"] });
+  });
+
+  it("counts all meals of a delivery with no menu as unrated", async () => {
+    const { delivery, health } = await delivered({ released: false });
+    await db.insert(categoryCostRates).values(rate(health.planId));
+    expect(await trip(delivery.id)).toMatchObject({ foodCost: 0, tiffinsWithoutRate: 7 });
+  });
+
+  it("counts meals that were never filled as unrated rather than free", async () => {
+    const { delivery, health } = await delivered({ filled: false });
+    await db.insert(categoryCostRates).values(rate(health.planId));
+    expect(await trip(delivery.id)).toMatchObject({ foodCost: 7, tiffinsWithoutRate: 5 });
   });
 });

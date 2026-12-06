@@ -1,6 +1,6 @@
 import { isCutoffPassed } from "@/lib/dates/cutoff";
 import { cutoffMsFor, parseIsoDateUtc, weekdayKey } from "@foundry/commons";
-import { countsToCoverage, dateCounts, mergeBlockReason, mergeCoverage, shiftTiffin, tiffinTotal } from "@/lib/deliveries/schedule/coverage";
+import { combinedCapError, countsToCoverage, dateCounts, mergeBlockReason, mergeCoverage, shiftTiffin, tiffinTotal } from "@/lib/deliveries/schedule/coverage";
 import { carryTripDateIso } from "@/lib/deliveries/schedule/carry-trip";
 import { NO_WEEKEND_DISH, dayAllowed, onlyOnMessage, type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { planDaysAfter } from "@/lib/deliveries/next-open-day";
@@ -49,8 +49,10 @@ export function moveOptions(trip: Trip, days: Pick<CalendarDayInput, "date" | "s
   // An emptied row (all its tiffins moved away) is a free day again: the server revives it.
   const byDate = new Map(days.filter((d) => !d.emptied).map((d) => [d.date, d]));
   const weekdays = ctx.deliveryWeekdays as DayOfWeek[];
+  // A meal delivery moves whole onto a delivery weekday, and may combine up to its weekly cap.
+  const meals = ctx.quantity;
   // A weekly drop moves whole: no merging onto another drop, no single-meal move.
-  const weekly = isWeeklyOption({ weekdays });
+  const weekly = !meals && isWeeklyOption({ weekdays });
   const out: MoveOption[] = [];
   // A plan that hasn't started yet offers dates from its own start; an active plan starts from today.
   const rangeStart = ctx.startDate && ctx.startDate > today ? ctx.startDate : today;
@@ -60,7 +62,7 @@ export function moveOptions(trip: Trip, days: Pick<CalendarDayInput, "date" | "s
   const perTiffin = trip.units / Math.max(1, tiffinTotal(counts));
   for (let i = 0; i < span; i++, cursor.setUTCDate(cursor.getUTCDate() + 1)) {
     const date = utcIso(cursor);
-    const carriedOn = carryTripDateIso(date, weekdays);
+    const carriedOn = meals ? (weekdays.includes(weekdayKey(cursor) as DayOfWeek) ? date : null) : carryTripDateIso(date, weekdays);
     if (!carriedOn) continue;
     const target = byDate.get(carriedOn);
     let disabledReason: string | undefined;
@@ -68,7 +70,7 @@ export function moveOptions(trip: Trip, days: Pick<CalendarDayInput, "date" | "s
     if (date === sourceDate) disabledReason = "This is the day you're moving from.";
     else if (ctx.holidays?.[carriedOn]) disabledReason = `Kitchen is closed on ${humanDate(carriedOn)}: ${ctx.holidays[carriedOn]}.`;
     else if (ctx.otherPlanDays?.[carriedOn]) disabledReason = `Your ${ctx.otherPlanDays[carriedOn]} already delivers on ${humanDate(carriedOn)}. Pick another day.`;
-    else if (ctx.servesWeekends === false && (weekdayKey(cursor) === "sat" || weekdayKey(cursor) === "sun")) disabledReason = `${NO_WEEKEND_DISH}.`;
+    else if (!meals && ctx.servesWeekends === false && (weekdayKey(cursor) === "sat" || weekdayKey(cursor) === "sun")) disabledReason = `${NO_WEEKEND_DISH}.`;
     else if (ctx.mealDays?.length && !dayAllowed(weekdayKey(cursor) as DayOfWeek, ctx.mealDays)) disabledReason = `${onlyOnMessage(ctx.mealDays)}.`;
     else if (carriedOn < today || isCutoffPassed(cutoffMsFor(carriedOn, ctx.cutoffHour, ctx.timezone), now)) disabledReason = `${humanDate(carriedOn)} is already closed for changes.`;
     else if (weekly && carriedOn === trip.date) disabledReason = "A weekly drop moves as a whole. Pick another delivery day.";
@@ -82,6 +84,11 @@ export function moveOptions(trip: Trip, days: Pick<CalendarDayInput, "date" | "s
     }
     else if (target && target.status !== "scheduled") disabledReason = `${humanDate(carriedOn)}'s delivery isn't going out. Pick another day.`;
     if (weekly && target?.status === "scheduled" && carriedOn !== trip.date) disabledReason ??= "A weekly drop can't be combined with another delivery.";
+    else if (meals && target?.status === "scheduled" && carriedOn !== trip.date) {
+      const units = (target.units ?? 0) + trip.units;
+      disabledReason ??= (meals.maxWeeks == null ? null : combinedCapError(units, meals.weeklyUnits, meals.maxWeeks)) ?? undefined;
+      merge = { units, covers: [carriedOn] };
+    }
     else if (target?.status === "scheduled" && carriedOn !== trip.date) {
       const incoming = new Map([[date, qty]]);
       disabledReason ??= mergeBlockReason(dateCounts({ deliveryDate: carriedOn, coversDates: target.covers ?? null }, target.extras), incoming) ?? undefined;

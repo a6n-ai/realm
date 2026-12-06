@@ -28,7 +28,7 @@ export const Route = createFileRoute("/dashboard/labels/")({
 });
 
 function LabelsPage() {
-  const { date, today, category, categories, labels, counts, byRoute, weekStart, menuReleased, packing, deliveries, closed } = Route.useLoaderData();
+  const { date, today, category, categories, labels, counts, byRoute, weekStart, menuReleased, missingMenu, packing, deliveries, closed } = Route.useLoaderData();
   const { tab } = Route.useSearch();
   const catQuery = category === "tiffin" ? "" : `&category=${encodeURIComponent(category)}`;
   const containers = groupKitchenCounts(counts).reduce((n, g) => n + g.containers, 0);
@@ -88,9 +88,10 @@ function LabelsPage() {
                 <KitchenCounts counts={counts} byRoute={byRoute} />
               </SectionCard>
             ),
-            labels: noMenu ?? (
+            // A meal week that is not released still names who gets no label.
+            labels: (missingMenu.length ? null : noMenu) ?? (
               <SectionCard title="Labels">
-                <LabelList labels={labels} />
+                <LabelList labels={labels} missingMenu={missingMenu} />
               </SectionCard>
             ),
           }}

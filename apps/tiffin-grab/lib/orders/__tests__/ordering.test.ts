@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { evenSplit, isQuantityOrder, splitError, unitsByWeekday } from "../ordering";
+import { evenSplit, isQuantityOrder, splitError, splitLabel, unitCount, unitsByWeekday } from "../ordering";
 
 describe("evenSplit", () => {
   it("gives the extra meal to the first delivery of the menu week, stored Monday-first", () => {
@@ -37,5 +37,17 @@ describe("isQuantityOrder", () => {
   it("reads the order's ordering", () => {
     expect(isQuantityOrder({ ordering: "quantity" })).toBe(true);
     expect(isQuantityOrder({ ordering: "days" })).toBe(false);
+  });
+});
+
+describe("meal and tiffin counts", () => {
+  it("names the unit, singular for one", () => {
+    expect(unitCount(1, "meal")).toBe("1 meal");
+    expect(unitCount(7, "meal")).toBe("7 meals");
+    expect(unitCount(2, "tiffin")).toBe("2 tiffins");
+  });
+  it("labels a split by delivery weekday, Monday first", () => {
+    expect(splitLabel([3, 4], ["sun", "wed"])).toBe("Wed 3 · Sun 4");
+    expect(splitLabel([7], ["sun"])).toBe("Sun 7");
   });
 });

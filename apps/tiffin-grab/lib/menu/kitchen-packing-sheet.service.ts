@@ -15,6 +15,8 @@ import {
 import { coveredDates, occurrenceDates } from "@/lib/deliveries/schedule/coverage";
 import { loadExtraDates, loadMovesIn } from "@/lib/deliveries/delivery-extras";
 import { fulfillmentReadyOrder } from "@/lib/orders/fulfillment";
+import { isQuantityOrder } from "@/lib/orders/ordering";
+import { dishNames, readMealCounts } from "@/lib/menu/meal-picks.service";
 import { forLabelFor, resolveTripDay, ROW_CONCURRENCY, swapsForDay, weekLoader } from "@/lib/menu/trip-meals";
 import { createMealResolveCache } from "@/lib/menu/resolve-delivery-meal";
 import {
@@ -79,6 +81,7 @@ export async function getKitchenPackingSheet(dateIso: string, foodCategory = "ti
       routeDriverName: deliveries.routeDriverName,
       routeStopNumber: deliveries.routeStopNumber,
       persons: orders.persons,
+      ordering: orders.ordering,
       planId: orders.planId,
       mealSizeId: orders.mealSizeId,
       categoryCounts: orders.categoryCounts,
@@ -168,15 +171,42 @@ export async function getKitchenPackingSheet(dateIso: string, foodCategory = "ti
     orderId: string;
     planName: string;
     mealSizeName: string;
-    lines: PackingItemLine[];
+    items: string[];
   }[] = [];
+  const identity = (row: (typeof deliveryRows)[number]) => ({
+    deliveryPublicId: row.deliveryPublicId,
+    customerName: (row.fullName ?? "").trim() || "Customer",
+    phone: row.customerPhone ?? null,
+    routeDriver: row.routeDriverName ?? row.routeDriverSerial ?? null,
+    routeStopNumber: row.routeStopNumber ?? null,
+    orderId: row.deploymentId,
+    planName: row.planName,
+    mealSizeName: row.mealSizeName,
+  });
+
+  const mealRows = deliveryRows.filter(isQuantityOrder);
+  const meals = await readMealCounts(mealRows.map((r) => r.deliveryId));
+  const names = await dishNames([...meals.values()].flatMap((m) => m.meals.map((x) => x.dishId)));
+  for (const row of mealRows) {
+    const read = meals.get(row.deliveryId)!;
+    const served = read.state === "no-menu" ? [] : read.meals;
+    for (const m of served) addDishPortion(dayDishTotals, names.get(m.dishId)!, "meal", m.chosen + m.auto);
+    rowAcc.push({
+      ...identity(row),
+      forDate: dateIso,
+      forLabel: null,
+      items: read.state === "no-menu"
+        ? [`${read.units} ${read.units === 1 ? "meal" : "meals"} (no menu)`]
+        : served.map((m) => `${names.get(m.dishId)} x${m.chosen + m.auto}${m.auto ? ` (${m.auto} auto)` : ""}`),
+    });
+  }
 
   const extrasById = await loadExtraDates(db, deliveryRows.map((r) => r.deliveryId));
   const movesInById = await loadMovesIn(db, deliveryRows.map((r) => r.deliveryId));
   const mealCache = createMealResolveCache(addonsByOrder);
   // Rows are independent and each resolves its meal with several queries; run them
   // side by side instead of ~2 queries × every tiffin back to back. Output is sorted below.
-  await withConcurrency(deliveryRows, async (row) => {
+  await withConcurrency(deliveryRows.filter((r) => !isQuantityOrder(r)), async (row) => {
     const covered = coveredDates({ deliveryDate: row.deliveryDate, coversDates: row.coversDates });
     // A day a moved-in tiffin doubled up on repeats here — one pass per physical tiffin, not per date.
     const occurrences = occurrenceDates({ deliveryDate: row.deliveryDate, coversDates: row.coversDates }, extrasById.get(row.deliveryId));
@@ -259,22 +289,15 @@ export async function getKitchenPackingSheet(dateIso: string, foodCategory = "ti
 
     const lines = [...lineBySlot.values()].sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name));
     rowAcc.push({
-      deliveryPublicId: row.deliveryPublicId,
+      ...identity(row),
       forDate,
       forLabel: forLabelFor(movesInById.get(row.deliveryId), covered, forDate, nth),
-      customerName: (row.fullName ?? "").trim() || "Customer",
-      phone: row.customerPhone ?? null,
-      routeDriver: row.routeDriverName ?? row.routeDriverSerial ?? null,
-      routeStopNumber: row.routeStopNumber ?? null,
-      orderId: row.deploymentId,
-      planName: row.planName,
-      mealSizeName: row.mealSizeName,
-      lines,
+      items: lines.map((line) => formatItemCell(line)),
     });
     }
   }, ROW_CONCURRENCY);
 
-  const maxItems = rowAcc.reduce((n, r) => Math.max(n, r.lines.length), 0);
+  const maxItems = rowAcc.reduce((n, r) => Math.max(n, r.items.length), 0);
   const itemHeaders = Array.from({ length: maxItems }, (_, i) => `Item${i + 1}`);
 
   const rows: KitchenPackingRow[] = rowAcc
@@ -290,7 +313,7 @@ export async function getKitchenPackingSheet(dateIso: string, foodCategory = "ti
       orderId: r.orderId,
       planName: r.planName,
       mealSizeName: r.mealSizeName,
-      items: r.lines.map((line) => formatItemCell(line)),
+      items: r.items,
     }))
     .sort((a, b) => a.customerName.localeCompare(b.customerName) || a.forDate.localeCompare(b.forDate) || a.orderId.localeCompare(b.orderId));
 

@@ -20,8 +20,9 @@ export function trialSendDays(weekdays: readonly string[], servesWeekends: boole
 /**
  * A franchise's trial rules: the delivery frequency a trial rides (its days are the
  * send days) and up to how many of those days a trial takes. maxDays null = trials off.
+ * For a quantity category `maxDays` holds the most meals a trial may take and `minUnits` the fewest.
  */
-export type TrialSettings = { frequencyKey: string | null; weekdays: string[]; maxDays: number | null };
+export type TrialSettings = { frequencyKey: string | null; weekdays: string[]; maxDays: number | null; minUnits: number | null };
 
 /** Most days a trial may take with these send days: one per send day, within one week. */
 export function trialDaysCap(weekdays: readonly string[]): number {
@@ -46,6 +47,7 @@ export function resolveTrialDays(
   maxDays: number,
   picks: readonly string[] | undefined,
   count: number | undefined,
+  minDays = 1,
 ): { sendDays: DayOfWeek[]; length: number } {
   const picked = picks?.length ? orderedTrialWeekdays(picks) : null;
   if (picked) {
@@ -55,10 +57,19 @@ export function resolveTrialDays(
   const length = picked ? picked.length : count;
   // One tiffin per send day inside a single week, so never more than the send days allow.
   const cap = Math.min(maxDays, allowed.length, TRIAL_MAX_DAYS);
-  if (length == null || !Number.isInteger(length) || length < 1 || length > cap) {
-    throw new ValidationError(`Choose 1 to ${cap} days`);
+  if (length == null || !Number.isInteger(length) || length < minDays || length > cap) {
+    throw new ValidationError(`Choose ${minDays} to ${cap} days`);
   }
   return { sendDays: picked ?? [...allowed], length };
+}
+
+/** The meals of a quantity trial: a whole number from the category's minimum (1 if unset) to its maximum. */
+export function resolveTrialMeals(settings: Pick<TrialSettings, "minUnits" | "maxDays">, meals: number | undefined): number {
+  const { maxDays } = settings;
+  if (maxDays == null) throw new ValidationError("Trials aren't available right now");
+  const min = settings.minUnits ?? 1;
+  if (meals == null || !Number.isInteger(meals) || meals < min || meals > maxDays) throw new ValidationError(`Choose ${min} to ${maxDays} meals`);
+  return meals;
 }
 
 /** Toggle one trial day: never below 1 or above `maxDays`, only send days, in week order. */

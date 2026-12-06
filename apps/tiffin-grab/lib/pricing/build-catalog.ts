@@ -56,7 +56,7 @@ export function buildPricingCatalog(snapshot: CatalogSnapshot, selections: Prici
   const foodCategory = planFoodCategory(snapshot, mealSize.planKey);
   const rows = ofCategory(snapshot.discounts, foodCategory);
   const applicable = applicableRules(
-    rows.map((d) => ({ key: d.key, kind: d.kind, percent: d.percent, targetKey: d.targetPublicId, minWeeks: d.minWeeks, minEatingDays: d.minEatingDays })),
+    rows.map((d) => ({ key: d.key, kind: d.kind, percent: d.percent, targetKey: d.targetPublicId, minWeeks: d.minWeeks, minEatingDays: d.minEatingDays, minTiffins: d.minTiffins ?? null })),
     {
       targets: { delivery: frequency.publicId, duration: duration.publicId },
       weeks: selections.durationWeeks,

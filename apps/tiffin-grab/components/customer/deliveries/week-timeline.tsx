@@ -4,6 +4,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@foundry/ui/popover";
 import { STATUS_COLOR, STATUS_LABEL, type DeliveryStatus } from "@/lib/deliveries/status";
 import { cn, FOCUS } from "@/components/kit/cn";
 import { TripTimeline } from "@/components/kit/trip-timeline";
+import { unitCount } from "@/lib/orders/ordering";
+import type { Unit } from "@/lib/deliveries/view";
 import { weekColumns, weekDays, weekStartLike, weekTimeline, type Agenda } from "@/lib/deliveries/view/week";
 import { useSwipePages } from "@/components/kit/use-swipe-pages";
 import { addDaysIso, isoToUtcDate } from "@foundry/commons/util/dates";
@@ -29,10 +31,11 @@ interface Props {
   onDisabledTap?: (iso: string) => void;
   /** Days a delivery could run on (move sheet); labelled and drawn as a dashed truck when none is scheduled. */
   deliveryDay?: (iso: string) => boolean;
+  unit?: Unit;
 }
 
 /** The deliveries week as the subscribe flow's trip timeline: trucks and bars in delivery-status colours, days tappable. */
-export function WeekTimeline({ firstWeek, lastWeek, week, today, selectedDay, agenda, onPickDay, onWeek, isDisabled, onDisabledTap, deliveryDay }: Props) {
+export function WeekTimeline({ firstWeek, lastWeek, week, today, selectedDay, agenda, onPickDay, onWeek, isDisabled, onDisabledTap, deliveryDay, unit = "tiffin" }: Props) {
   const { trips, dayStatus } = weekTimeline(agenda, week);
   const isos = weekDays(week);
   const cols = weekColumns(week);
@@ -50,7 +53,7 @@ export function WeekTimeline({ firstWeek, lastWeek, week, today, selectedDay, ag
           {MONTH_DAY_SHORT.format(at(week))} – {MONTH_DAY_SHORT.format(at(addDaysIso(week, 6)))}{week === thisWeek ? " · This week" : ""}
         </p>
         <span className="flex items-center">
-          <Legend />
+          <Legend unit={unit} />
           <button type="button" aria-label="Previous week" disabled={!canPrev} onClick={() => go(-1)} className={ARROW}><ChevronLeft aria-hidden className="size-5" /></button>
           <button type="button" aria-label="Next week" disabled={!canNext} onClick={() => go(1)} className={ARROW}><ChevronRight aria-hidden className="size-5" /></button>
         </span>
@@ -73,7 +76,7 @@ export function WeekTimeline({ firstWeek, lastWeek, week, today, selectedDay, ag
             const s = dayStatus[d];
             const trip = byDay.get(d);
             const holiday = s === "holiday" ? agenda[iso]?.find((x) => x.holiday)?.holiday : null;
-            return `${DATE_LONG.format(at(iso))}${s ? `, eating, ${STATUS_LABEL[s]}${holiday ? `: ${holiday}` : ""}` : ", nothing planned"}${trip ? `, delivery arrives with ${trip.units} ${trip.units === 1 ? "tiffin" : "tiffins"}` : ""}${deliveryDay?.(iso) ? ", delivery day" : ""}`;
+            return `${DATE_LONG.format(at(iso))}${s ? `, eating, ${STATUS_LABEL[s]}${holiday ? `: ${holiday}` : ""}` : ", nothing planned"}${trip ? `, delivery arrives with ${unitCount(trip.units, unit)}` : ""}${deliveryDay?.(iso) ? ", delivery day" : ""}`;
           },
         }}
         legend={null}
@@ -84,7 +87,7 @@ export function WeekTimeline({ firstWeek, lastWeek, week, today, selectedDay, ag
 }
 
 /** Tap or click: hover-only tooltips never open on phones. */
-export function Legend() {
+export function Legend({ unit = "tiffin" }: { unit?: Unit }) {
   return (
     <Popover>
       <PopoverTrigger aria-label="What the colours mean" className={cn(FOCUS, "grid size-11 place-items-center text-[var(--muted-foreground)] transition-colors hover:text-foreground [touch-action:manipulation]")}>
@@ -93,7 +96,7 @@ export function Legend() {
       <PopoverContent align="end" sideOffset={6} className="block w-56 c-surface rounded-2xl bg-[var(--card,#fff)] p-3 text-footnote text-foreground shadow-lg transition-none data-starting-style:scale-100 data-starting-style:opacity-100 data-ending-style:scale-100 data-ending-style:opacity-100">
         <p className="flex items-center gap-2 pb-2">
           <Truck aria-hidden className="size-4 shrink-0" />
-          Delivery day; the number is how many tiffins arrive.
+          Delivery day; the number is how many {unit}s arrive.
         </p>
         <ul className="space-y-1.5 border-t border-border pt-2">
           {LEGEND.map((s) => (

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const granted = new Set<string>();
 vi.mock("@/lib/auth/guards", () => ({ can: async (perm: Record<string, string[]>) => granted.has(Object.entries(perm)[0]!.join(":")) }));
 vi.mock("@/lib/settings", () => ({ getAppSettings: async () => ({ currency: "CAD", maxDiscountPct: 30, minTiffinsPerWeek: 1, maxTiffinsPerWeek: 7, timezone: "America/Toronto" }) }));
-vi.mock("@/app/(dashboard)/dashboard/catalog/discounts/load", () => ({ loadDiscountData: async () => ({ freqs: [], durs: [], sizes: [], strategies: [], dtos: [] }) }));
+vi.mock("@/app/(dashboard)/dashboard/catalog/discounts/load", () => ({ loadDiscountData: async () => ({ freqs: [], durs: [], sizes: [], strategies: [], dtos: [], categories: [] }) }));
 const select = vi.fn(() => {
   const chain: Record<string, unknown> = {
     then: (done: (v: unknown) => unknown) =>

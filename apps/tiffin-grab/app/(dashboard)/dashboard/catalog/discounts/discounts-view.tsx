@@ -18,12 +18,12 @@ export function DiscountsView({ cap, all }: { cap: ReactNode; all: ReactNode }) 
   );
 }
 
-export function DiscountTabs({ rows, options, moreCoupons, waivers, strategies, now }: Awaited<ReturnType<typeof discountsPageData>>) {
+export function DiscountTabs({ rows, options, moreCoupons, waivers, strategies, categories, now }: Awaited<ReturnType<typeof discountsPageData>>) {
   return (
     <GroupedResourceTabs
       tabs={[
         { value: "discounts", label: "Discounts", content: <AllDiscountsTable rows={rows} options={options} moreCoupons={moreCoupons} /> },
-        { value: "waivers", label: "Waivers", content: <WaiversTable waivers={waivers} strategies={strategies} now={now} /> },
+        { value: "waivers", label: "Waivers", content: <WaiversTable waivers={waivers} strategies={strategies} categories={categories} now={now} /> },
       ]}
     />
   );

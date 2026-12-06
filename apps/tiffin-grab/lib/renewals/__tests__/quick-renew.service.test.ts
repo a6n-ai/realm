@@ -13,10 +13,18 @@ vi.mock("@/lib/tenant/resolve-request-org", () => ({ resolveRequestOrg: async ()
 vi.mock("server-only", () => ({}));
 
 import { PgDialect } from "drizzle-orm/pg-core";
-const { pickRenewSource, findUnpaidRenewal, findUnpaidRenewalForOwner, defaultPaymentMethodId } = await import("../quick-renew.service");
+const { pickRenewSource, findUnpaidRenewal, findUnpaidRenewalForOwner, defaultPaymentMethodId, sourceColumns } = await import("../quick-renew.service");
+const { orders } = await import("@/db/schema");
 const sqlOf = (c: unknown) => new PgDialect().sqlToQuery(c as never);
 
 const row = (status: string, endDate: string | null, trialLength: number | null = null) => ({ status, endDate, trialLength });
+
+describe("sourceColumns", () => {
+  it("the renewal source selects the ordering and the split", () => {
+    expect(sourceColumns.ordering).toBe(orders.ordering);
+    expect(sourceColumns.unitsPerDelivery).toBe(orders.unitsPerDelivery);
+  });
+});
 
 describe("pickRenewSource", () => {
   it("ignores cancelled, waitlisted, pending and trial rows", () => {

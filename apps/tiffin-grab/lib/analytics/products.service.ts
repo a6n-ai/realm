@@ -1,6 +1,7 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, gt, sql, type AnyColumn } from "drizzle-orm";
+import { union } from "drizzle-orm/pg-core";
 import { db } from "@/db/client";
-import { deliveries, dishCategories, dishes, mealSelections, mealSizes, orderAddons, orders, plans } from "@/db/schema";
+import { deliveries, deliveryDishPicks, dishCategories, dishes, mealSelections, mealSizes, orderAddons, orders, plans } from "@/db/schema";
 import type { SizeSale } from "@/lib/analytics/size-treemap";
 import { revenueBy } from "./metrics/money";
 import { dateWhere, ordersScope, intCount, noOrgs, ranOrders } from "./metrics/scope";
@@ -17,8 +18,8 @@ export type ProductStats = {
 };
 
 /** Orders created in range and scope, minus cancelled orders nobody paid for (they never ran). */
-function selectionOrderIds(scope: AnalyticsScope) {
-  return sql`${mealSelections.orderId} in (
+function selectionOrderIds(scope: AnalyticsScope, orderId: AnyColumn = mealSelections.orderId) {
+  return sql`${orderId} in (
     select ${orders.id} from ${orders}
     where ${and(
       ordersScope(scope),
@@ -28,43 +29,72 @@ function selectionOrderIds(scope: AnalyticsScope) {
   )`;
 }
 
+/** Meals the customer chose (never the automatic ones) on scheduled deliveries of the same orders. */
+const chosenMealWhere = (scope: AnalyticsScope) =>
+  and(gt(deliveryDishPicks.quantity, 0), eq(deliveries.status, "scheduled"), selectionOrderIds(scope, deliveries.orderId));
+
+const mealPickSum = sql<number>`cast(coalesce(sum(${deliveryDishPicks.quantity}), 0) as int)`;
+
+/** Selections per dish name, day picks and chosen meals together, biggest first. */
+async function dishTotals(scope: AnalyticsScope) {
+  const columns = { dish: dishes.name, category: sql<string>`min(${dishCategories.label})`, plan: sql<string>`min(${plans.name})` };
+  const [days, meals] = await Promise.all([
+    db
+      .select({ ...columns, n: intCount })
+      .from(mealSelections)
+      .innerJoin(dishes, eq(mealSelections.dishId, dishes.id))
+      .innerJoin(dishCategories, eq(mealSelections.categoryId, dishCategories.id))
+      .innerJoin(plans, eq(dishes.planId, plans.id))
+      .where(selectionOrderIds(scope))
+      .groupBy(dishes.name),
+    db
+      .select({ ...columns, n: mealPickSum })
+      .from(deliveryDishPicks)
+      .innerJoin(deliveries, eq(deliveryDishPicks.deliveryId, deliveries.id))
+      .innerJoin(dishes, eq(deliveryDishPicks.dishId, dishes.id))
+      .innerJoin(dishCategories, eq(dishes.category, dishCategories.key))
+      .innerJoin(plans, eq(dishes.planId, plans.id))
+      .where(chosenMealWhere(scope))
+      .groupBy(dishes.name),
+  ]);
+  const byName = new Map(days.map((r) => [r.dish, r]));
+  for (const m of meals) {
+    const hit = byName.get(m.dish);
+    if (hit) hit.n += m.n;
+    else byName.set(m.dish, m);
+  }
+  return [...byName.values()].sort((a, b) => b.n - a.n || a.dish.localeCompare(b.dish));
+}
+
 export async function getProductStats(scope: AnalyticsScope): Promise<ProductStats> {
   if (noOrgs(scope)) return { totalSelections: 0, distinctDishes: 0, ordersWithPicks: 0, topDish: null };
   const selectionWhere = selectionOrderIds(scope);
-  const [[{ n: totalSelections }], [{ n: distinctDishes }], [{ n: ordersWithPicks }], top] = await Promise.all([
-    db.select({ n: intCount }).from(mealSelections).where(selectionWhere),
+  const counts = { distinctDishes: sql<number>`cast(count(distinct ${mealSelections.dishId}) as int)`, ordersWithPicks: sql<number>`cast(count(distinct ${mealSelections.orderId}) as int)` };
+  // A dish belongs to one plan and an order orders one way, so the two sources never share either: their counts add.
+  const [[days], [meals], top] = await Promise.all([
+    db.select({ total: intCount, ...counts }).from(mealSelections).where(selectionWhere),
     db
-      .select({ n: sql<number>`cast(count(distinct ${mealSelections.dishId}) as int)` })
-      .from(mealSelections)
-      .where(selectionWhere),
-    db
-      .select({ n: sql<number>`cast(count(distinct ${mealSelections.orderId}) as int)` })
-      .from(mealSelections)
-      .where(selectionWhere),
-    db
-      .select({ name: dishes.name, n: intCount })
-      .from(mealSelections)
-      .innerJoin(dishes, eq(mealSelections.dishId, dishes.id))
-      .where(selectionWhere)
-      .groupBy(dishes.name)
-      .orderBy(sql`count(*) desc`)
-      .limit(1),
+      .select({
+        total: mealPickSum,
+        distinctDishes: sql<number>`cast(count(distinct ${deliveryDishPicks.dishId}) as int)`,
+        ordersWithPicks: sql<number>`cast(count(distinct ${deliveries.orderId}) as int)`,
+      })
+      .from(deliveryDishPicks)
+      .innerJoin(deliveries, eq(deliveryDishPicks.deliveryId, deliveries.id))
+      .where(chosenMealWhere(scope)),
+    dishTotals(scope),
   ]);
-  return { totalSelections, distinctDishes, ordersWithPicks, topDish: top[0]?.name ?? null };
+  return {
+    totalSelections: days!.total + meals!.total,
+    distinctDishes: days!.distinctDishes + meals!.distinctDishes,
+    ordersWithPicks: days!.ordersWithPicks + meals!.ordersWithPicks,
+    topDish: top[0]?.dish ?? null,
+  };
 }
 
 export async function getTopDishes(limit = 8, scope: AnalyticsScope) {
   if (noOrgs(scope)) return [];
-  return db
-    .select({ dish: dishes.name, category: sql<string>`min(${dishCategories.label})`, plan: sql<string>`min(${plans.name})`, n: intCount })
-    .from(mealSelections)
-    .innerJoin(dishes, eq(mealSelections.dishId, dishes.id))
-    .innerJoin(dishCategories, eq(mealSelections.categoryId, dishCategories.id))
-    .innerJoin(plans, eq(dishes.planId, plans.id))
-    .where(selectionOrderIds(scope))
-    .groupBy(dishes.name)
-    .orderBy(sql`count(*) desc`)
-    .limit(limit);
+  return (await dishTotals(scope)).slice(0, limit);
 }
 
 export type AddonSale = { name: string; qty: number; amount: number };
@@ -116,8 +146,18 @@ const distinctUsers = sql<number>`cast(count(distinct ${orders.userId}) as int)`
 /** Customers who picked dishes on orders in range, against customers with a scheduled delivery in range. */
 export async function getPickers(scope: AnalyticsScope) {
   if (noOrgs(scope)) return { pickers: 0, customers: 0 };
+  // A union, because one customer can hold a day plan and a meal plan.
+  const picked = union(
+    db.select({ userId: orders.userId }).from(mealSelections).innerJoin(orders, eq(mealSelections.orderId, orders.id)).where(selectionOrderIds(scope)),
+    db
+      .select({ userId: orders.userId })
+      .from(deliveryDishPicks)
+      .innerJoin(deliveries, eq(deliveryDishPicks.deliveryId, deliveries.id))
+      .innerJoin(orders, eq(deliveries.orderId, orders.id))
+      .where(chosenMealWhere(scope)),
+  ).as("picked");
   const [[{ n: pickers }], [{ n: customers }]] = await Promise.all([
-    db.select({ n: distinctUsers }).from(mealSelections).innerJoin(orders, eq(mealSelections.orderId, orders.id)).where(selectionOrderIds(scope)),
+    db.select({ n: sql<number>`cast(count(${picked.userId}) as int)` }).from(picked),
     db
       .select({ n: distinctUsers })
       .from(deliveries)

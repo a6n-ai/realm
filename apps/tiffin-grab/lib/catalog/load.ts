@@ -31,6 +31,7 @@ import { invalidatePausePackages } from "@/lib/deliveries/pause-package-cache";
 import { invalidateFilterOptions } from "@/lib/list/filter-options-cache";
 import { formatTuHuman } from "@/lib/menu/format-tu";
 import { getAppSettings } from "@/lib/settings";
+import { TEMPLATES } from "./templates";
 import { WAIVER_KINDS, type CatalogSnapshot, type WaiverKind } from "./types";
 import { revalidatePublicSite } from "@/lib/landing/revalidate-site";
 import { ofCategory } from "@/lib/pricing/discounts";
@@ -77,7 +78,7 @@ async function fetchCatalogSnapshot(orgId?: string | null): Promise<CatalogSnaps
     allPlanRows,
     allMealRows,
     itemRows,
-    freqRows,
+    allFreqRows,
     durRows,
     zoneRows,
     foodCategoryRows,
@@ -110,6 +111,10 @@ async function fetchCatalogSnapshot(orgId?: string | null): Promise<CatalogSnaps
     db.select().from(deliveryStrategyConnections).where(scopedTo(deliveryStrategyConnections.organizationId, orgId)).orderBy(deliveryStrategyConnections.sortOrder, deliveryStrategyConnections.name),
     loadPricingRows(),
   ]);
+  const activeFoodCategories = foodCategoryRows.filter((c) => c.active);
+  // A plan or delivery option hides only when its category is known and off; an unknown key reads as live.
+  const offKeys = new Set(foodCategoryRows.filter((c) => !c.active).map((c) => c.key));
+  const freqRows = allFreqRows.filter((f) => !offKeys.has(f.foodCategory));
   // A strategy is offered only under an active tag; untagged (pre-tag) rows are not.
   const groupPublicIdById = new Map(groupRows.map((g) => [g.id, g.publicId]));
   const publicIdByTarget = new Map<string, string>([
@@ -131,9 +136,6 @@ async function fetchCatalogSnapshot(orgId?: string | null): Promise<CatalogSnaps
     const targetPublicId = d.kind === "waiver_strategy" ? (d.targetId == null ? undefined : strategyPublicIdById.get(d.targetId)) : null;
     return targetPublicId === undefined ? [] : [{ key: d.key, name: d.name, kind: d.kind, targetPublicId, percent: Number(d.percent), foodCategory: d.foodCategory }];
   });
-  const activeFoodCategories = foodCategoryRows.filter((c) => c.active);
-  // A plan hides only when its category is known and off; an unknown key reads as live.
-  const offKeys = new Set(foodCategoryRows.filter((c) => !c.active).map((c) => c.key));
   const planRows = allPlanRows.filter((p) => !offKeys.has(p.foodCategory));
   const livePlanIds = new Set(planRows.map((p) => p.id));
   const mealRows = allMealRows.filter((m) => livePlanIds.has(m.planId));
@@ -172,7 +174,7 @@ async function fetchCatalogSnapshot(orgId?: string | null): Promise<CatalogSnaps
   };
   const snapshot: Omit<CatalogSnapshot, "deals"> = {
     validUntil,
-    foodCategories: activeFoodCategories.map((c) => ({ key: c.key, name: c.name, template: c.template })),
+    foodCategories: activeFoodCategories.map((c) => ({ key: c.key, name: c.name, template: c.template, ordering: TEMPLATES[c.template].ordering, minUnitsPerWeek: c.minUnitsPerWeek, maxUnitsPerWeek: c.maxUnitsPerWeek, baseDeliveryCharge: c.baseDeliveryCharge })),
     plans: planRows.map((p) => ({ id: p.id, publicId: p.publicId, key: p.key, name: p.name, description: p.description, planType: p.planType, foodCategory: p.foodCategory, offeredSlots: slotKeys[p.foodCategory] ?? [], allowedStartDays: p.allowedStartDays })),
     mealSizes: mealRows.map((m) => {
       const priced = customPrice(m, itemsByMealSize.get(m.id) ?? []);
@@ -216,7 +218,7 @@ async function fetchCatalogSnapshot(orgId?: string | null): Promise<CatalogSnaps
     // A row whose target is inactive/missing is dropped rather than widened to "all".
     discounts: additiveDiscountRows.flatMap((d) => {
       const targetPublicId = d.targetId == null ? null : publicIdByTarget.get(`${d.kind}:${d.targetId}`) ?? undefined;
-      return targetPublicId === undefined ? [] : [{ key: d.key, name: d.name, kind: d.kind, targetPublicId, percent: Number(d.percent), minWeeks: d.minWeeks, minEatingDays: d.minEatingDays, foodCategory: d.foodCategory }];
+      return targetPublicId === undefined ? [] : [{ key: d.key, name: d.name, kind: d.kind, targetPublicId, percent: Number(d.percent), minWeeks: d.minWeeks, minEatingDays: d.minEatingDays, minTiffins: d.minTiffins, foodCategory: d.foodCategory }];
     }),
     waivers,
     maxDiscountPct: settings.maxDiscountPct,
