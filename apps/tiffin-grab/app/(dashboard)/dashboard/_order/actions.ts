@@ -112,9 +112,9 @@ export async function repCouponInfo(): Promise<RepCouponInfo> {
 // clamp to the dual ceiling before folding it into adjustments. A coupon that no
 // longer validates falls back to the un-discounted preview — the authoritative
 // gate is createOrder.
-export async function trialFormSettings() {
+export async function trialFormSettings(foodCategory = "tiffin") {
   await requirePermission({ order: ["read"] });
-  return getTrialSettings(await resolveRequestOrg());
+  return getTrialSettings(await resolveRequestOrg(), foodCategory);
 }
 
 export type CustomerOrderContext = {

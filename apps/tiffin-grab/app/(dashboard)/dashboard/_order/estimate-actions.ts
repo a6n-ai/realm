@@ -14,6 +14,7 @@ import { dishCategoriesService } from "@/lib/menu/dish-categories.service";
 import { assertOrderVisible } from "@/lib/orders/orders.service";
 import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs";
 import { findRenewableOrder, readOrderPrefill } from "@/lib/orders/order-prefill.service";
+import { isQuantityOrder } from "@/lib/orders/ordering";
 import { userIdByPublicId } from "@/lib/identity/user-ids";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action";
@@ -99,6 +100,7 @@ async function prefillFromOrder(orderPublicId: string): Promise<OrderPrefill> {
         ...(trial ? {} : { mealSizeId: o.mealSizeId, durationWeeks: o.durationWeeks }),
         frequencyKey: o.frequencyKey,
         ...(o.eatingDays?.length ? { eatingDays: o.eatingDays as OrderFormInput["eatingDays"] } : {}),
+        ...(isQuantityOrder(o) && o.unitsPerDelivery?.length ? { unitsPerDelivery: o.unitsPerDelivery } : {}),
         persons: o.persons,
         mealSlots: o.mealSlots,
         includeSaturday: o.includeSaturday,
