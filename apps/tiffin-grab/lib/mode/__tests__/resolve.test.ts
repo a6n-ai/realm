@@ -40,4 +40,8 @@ describe("resolveMode", () => {
     expect(resolveMode(APP, jar("healthy"), only("tiffin"), "/me")).toBe("tiffin");
     expect(resolveMode(HEALTH, jar(), only("tiffin"), "/me")).toBe("tiffin");
   });
+
+  it("pins /me/deliveries", () => {
+    expect(resolveMode(APP, jar("healthy"), ["tiffin", "healthy"], "/me/deliveries")).toBe("healthy");
+  });
 });

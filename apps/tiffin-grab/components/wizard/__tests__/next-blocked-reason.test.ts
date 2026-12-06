@@ -41,3 +41,20 @@ describe("nextBlockedReason", () => {
     expect(nextBlockedReason(3, catalog, sel({ mealSizeId: "", startDate: "2026-10-05" }))).toMatch(/meal size/i);
   });
 });
+
+describe("Indian schedule reasons (pinned before the Health form)", () => {
+  const full = sel({ planKey: "veg", mealSizeId: "msz_1", frequencyKey: "mwf", eatingDays: ["mon", "wed", "fri"], durationWeeks: 4, startDate: "2026-10-05" });
+  const half = sel({ planKey: "veg", mealSizeId: "msz_1", frequencyKey: "mwf", eatingDays: ["mon"] });
+  const reasons = (s: WizardSelections) => [0, 1, 2, 3].map((n) => nextBlockedReason(n, catalog, s));
+
+  it("pins the Indian schedule reasons", () => {
+    expect(reasons(sel())).toEqual([
+      "Choose a baseline plan to continue.",
+      "Pick a size to see your price.",
+      "Choose a delivery frequency.",
+      "Pick a meal size on the Bundle step to continue.",
+    ]);
+    expect(reasons(half)).toEqual([null, null, "Pick between 3 and 7 eating days a week.", "Choose a start date to continue."]);
+    expect(reasons(full)).toEqual([null, null, null, null]);
+  });
+});

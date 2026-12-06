@@ -52,4 +52,12 @@ describe("OrderSummary", () => {
     const text = screen.getByLabelText("Price breakdown").textContent ?? "";
     expect(text.indexOf("Subtotal")).toBeLessThan(text.indexOf("4-week discount"));
   });
+  it("pins the Indian order lines", () => {
+    render(<OrderSummary selections={sel} result={{ ...result, tiffinCount: 12, deliveryCount: 12 } as PricingResult} editHref="/subscribe" />);
+    const text = document.body.textContent ?? "";
+    expect(text).toContain("3 tiffins a week × 4 weeks = 12 tiffins");
+    expect(text).toContain("12 deliveries");
+    const group = screen.getByLabelText("Eating days");
+    for (const d of ["Mon", "Wed", "Fri"]) expect(group.textContent).toContain(d);
+  });
 });

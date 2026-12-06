@@ -30,4 +30,9 @@ describe("SubscribeChrome", () => {
     render(<SubscribeChrome closeHref="/me" topBack backLabel="Deliveries" />);
     expect(screen.getByRole("button", { name: /Deliveries/i })).toBeInTheDocument();
   });
+
+  it("shows the TiffinGrab logo link to closeHref", () => {
+    render(<SubscribeChrome closeHref="/" />);
+    expect(screen.getByRole("link", { name: "TiffinGrab home" })).toHaveAttribute("href", "/");
+  });
 });
