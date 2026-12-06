@@ -1,7 +1,7 @@
 import { ValidationError } from "@foundry/commons";
 import { createLogger } from "@foundry/commons/logger";
 import { addDaysIso } from "@foundry/commons/util/dates";
-import { and, asc, eq, gte, inArray, isNull, lte, ne, or } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lte, ne, or, type SQL } from "drizzle-orm";
 import { db, type Tx } from "@/db/client";
 import { deliveries, deliveryDishPicks, dishCategories, dishes, menuItems, menuWeeks, orders, plans } from "@/db/schema";
 import type { DraftDishPick } from "@/db/schema/orders";
@@ -22,7 +22,7 @@ type Reader = Tx | typeof db;
 
 export type MealState = "saved" | "calculated" | "no-menu" | "over";
 export type DeliveryMeals = { deliveryId: bigint; units: number; state: MealState; meals: MealCount<bigint>[]; listed: bigint[] };
-export type FillResult = "filled" | "valid" | "no-menu" | "over";
+export type FillResult = "filled" | "valid" | "skipped" | "no-menu" | "over";
 export type MealPickInput = { dishPublicId: string; quantity: number };
 
 const log = createLogger("meal-picks");
@@ -89,7 +89,7 @@ export async function fillDelivery(tx: Tx, deliveryId: bigint): Promise<FillResu
   // Read again under the lock: a fill that held it first has already written.
   const { delivery, order } = await loadDeliveryWithOrder(tx, deliveryId);
   const { timezone } = await getAppSettings();
-  if (!isQuantityOrder(order) || !isOpen(delivery, appTodayIso(timezone)) || !isCutoffPassed(delivery.cutoffAt, Date.now())) return "valid";
+  if (!isQuantityOrder(order) || !isOpen(delivery, appTodayIso(timezone)) || !isCutoffPassed(delivery.cutoffAt, Date.now())) return "skipped";
   const listed = await eligibleDishes(order, delivery.deliveryDate, tx);
   if (!listed.length) return "no-menu";
   const rows = await picksOf(tx, delivery.id);
@@ -307,6 +307,15 @@ export async function applyDraftPicks(tx: Tx, order: Order, created: { id: bigin
   await tx.update(orders).set({ draftDishPicks: null }).where(eq(orders.id, order.id));
 }
 
+/** A meal delivery that can still change: scheduled, not delivered, today or later. The one definition the amend, the fill job and the unfixable list share. */
+export function openQuantityDeliveryWhere(today: string): SQL {
+  return and(
+    eq(orders.ordering, "quantity"), eq(deliveries.status, "scheduled"),
+    or(isNull(deliveries.optimoCompletionStatus), ne(deliveries.optimoCompletionStatus, "success")),
+    gte(deliveries.deliveryDate, today),
+  )!;
+}
+
 /** Meal deliveries of a menu week that can still change: scheduled, not delivered, today or later. Null when the week is gone. Wrapped, since awaiting a bare query would run it. */
 async function openWeekDeliveries(tx: Reader, menuWeekId: bigint) {
   const [week] = await tx.select({ weekStart: menuWeeks.weekStart, foodCategory: menuWeeks.foodCategory }).from(menuWeeks).where(eq(menuWeeks.id, menuWeekId)).limit(1);
@@ -314,9 +323,8 @@ async function openWeekDeliveries(tx: Reader, menuWeekId: bigint) {
   const { timezone } = await getAppSettings();
   const today = appTodayIso(timezone);
   const open = and(
-    eq(orders.ordering, "quantity"), eq(plans.foodCategory, week.foodCategory),
-    eq(deliveries.status, "scheduled"), or(isNull(deliveries.optimoCompletionStatus), ne(deliveries.optimoCompletionStatus, "success")),
-    gte(deliveries.deliveryDate, week.weekStart > today ? week.weekStart : today), lte(deliveries.deliveryDate, addDaysIso(week.weekStart, 6)),
+    openQuantityDeliveryWhere(today), eq(plans.foodCategory, week.foodCategory),
+    gte(deliveries.deliveryDate, week.weekStart), lte(deliveries.deliveryDate, addDaysIso(week.weekStart, 6)),
   );
   return {
     ids: tx.select({ id: deliveries.id }).from(deliveries)

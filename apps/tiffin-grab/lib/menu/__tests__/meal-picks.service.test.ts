@@ -14,7 +14,7 @@ const { deliveries, deliveryDishPicks, dishes, menuItems, orders } = await impor
 const { testPlanId } = await import("@/db/test-helpers");
 const { listDeliveries } = await import("@/lib/deliveries/deliveries.service");
 const { carryPicks, eligibleDishes, fillDelivery, readMealCounts, saveMeals } = await import("../meal-picks.service");
-const { makeQuantityOrder, releaseHealthWeek, resetQuantity, seedHealth, startSunday } = await import("./quantity-fixtures");
+const { makeQuantityOrder, paidDayDelivery, releaseHealthWeek, resetQuantity, seedHealth, startSunday } = await import("./quantity-fixtures");
 
 const customer = { id: null, staffAfterCutoff: false };
 const staff = { id: null, staffAfterCutoff: true };
@@ -39,6 +39,13 @@ describe("meal picks", () => {
   beforeEach(resetQuantity);
   afterAll(resetQuantity);
 
+  it("reports skipped for a delivery before its cutoff, and for a day order", async () => {
+    const { delivery } = await setup();
+    expect(await fill(delivery.id)).toBe("skipped");
+    const day = await paidDayDelivery(startSunday());
+    const [dayDelivery] = await db.update(deliveries).set({ cutoffAt: Date.now() - 1000 }).where(eq(deliveries.orderId, day.id)).returning();
+    expect(await fill(dayDelivery!.id)).toBe("skipped");
+  });
   it("before the cutoff shows the split and saves nothing", async () => {
     const { delivery } = await setup();
     const r = await counts(delivery.id);
