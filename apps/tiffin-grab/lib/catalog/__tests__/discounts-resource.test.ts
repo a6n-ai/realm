@@ -69,6 +69,11 @@ describe("discount service by food category", () => {
   it("refuses both eating days and plan size on one row", async () => {
     await expect(discountService.create(row("both", { kind: "delivery", minEatingDays: 3, minTiffins: 20 }))).rejects.toThrow("Use a minimum of eating days or of plan size, not both");
   });
+  it("refuses a plan-size minimum in a days category, since checkout never counts it", async () => {
+    await expect(discountService.create(row("days-tier", { minTiffins: 40 }))).rejects.toThrow("Plan-size minimums are for meal categories");
+    const saved = await discountService.create(row("move", { foodCategory: "healthy", minTiffins: 40 }));
+    await expect(discountService.update(saved.publicId, { foodCategory: "tiffin" })).rejects.toThrow("Plan-size minimums are for meal categories");
+  });
   it("saves a healthy meal tier on a duration row", async () => {
     const saved = await discountService.create(row("tier", { foodCategory: "healthy", minTiffins: 40, percent: "6" }));
     const [stored] = await db.select().from(discounts).where(like(discounts.key, `${PFX}_tier%`));

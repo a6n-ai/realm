@@ -62,6 +62,10 @@ describe("getTrialSettings", () => {
     }
   });
 
+  it("a days category takes no trial minimum, since the pickers cannot carry it", async () => {
+    await expect(setTrialSettings({ frequencyKey: "5_day", maxDays: 3, minUnits: 2 }, null)).rejects.toThrow("Trial minimums are for meal categories");
+  });
+
   it("the Indian row reads minUnits null and keeps its days cap", async () => {
     await setTrialSettings({ frequencyKey: "5_day", maxDays: 3 }, null);
     expect(await getTrialSettings(null)).toMatchObject({ maxDays: 3, minUnits: null });

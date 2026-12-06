@@ -49,6 +49,7 @@ describe("TrialSettingsForm", () => {
       />,
     );
     expect(screen.getByText("Indian")).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: /^Min / })).toBeNull();
     fireEvent.click(screen.getByRole("combobox", { name: "Max days" }));
     expect(await screen.findByRole("option", { name: "5 days" })).toBeInTheDocument();
     expect(screen.queryByRole("option", { name: "6 days" })).toBeNull();

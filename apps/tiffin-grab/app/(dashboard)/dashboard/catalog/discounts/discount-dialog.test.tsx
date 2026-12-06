@@ -83,6 +83,11 @@ describe("DiscountDialog", () => {
     expect(saveItem.mock.calls[0][2]).toMatchObject({ kind: "delivery", minEatingDays: "4" });
   });
 
+  it("offers the meal tier only for a meal category", () => {
+    render(<DiscountDialog open onOpenChange={() => {}} prefill={{ kind: "duration" }} options={options} />);
+    expect(screen.queryByLabelText(/^Min tiffins in the plan/)).toBeNull();
+  });
+
   it("hides Min eating days for duration", () => {
     render(<DiscountDialog open onOpenChange={() => {}} prefill={{ kind: "duration" }} options={options} />);
     expect(screen.queryByLabelText("Min eating days (optional)")).toBeNull();

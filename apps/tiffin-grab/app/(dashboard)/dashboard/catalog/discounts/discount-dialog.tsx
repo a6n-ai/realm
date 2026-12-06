@@ -100,7 +100,7 @@ function Body({ onOpenChange, discount, prefill, options, onSaved }: DiscountDia
       amount: isFlat ? value : null,
       minWeeks: kind === "meal_size" ? "" : minWeeks,
       minEatingDays: kind === "delivery" && eatingDays ? minEatingDays : "",
-      minTiffins: kind === "meal_size" ? "" : minTiffins,
+      minTiffins: kind === "meal_size" || eatingDays ? "" : minTiffins,
       foodCategory: category,
       startsAt, endsAt, active,
     };
@@ -204,7 +204,7 @@ function Body({ onOpenChange, discount, prefill, options, onSaved }: DiscountDia
             {err("minWeeks")}
           </div>
         )}
-        {kind !== "meal_size" ? (
+        {kind !== "meal_size" && !eatingDays ? (
           <div className="grid gap-1.5">
             <Label htmlFor="dd-min-units">Min {unit_}s in the plan (optional)</Label>
             <Input id="dd-min-units" type="number" inputMode="numeric" min={1} value={minTiffins} onChange={(e) => setMinTiffins(e.target.value)} />

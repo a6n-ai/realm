@@ -314,6 +314,8 @@ class DiscountService extends SoftDeleteService<typeof discounts> {
     if (foodCategory !== undefined) {
       const category = await assertFoodCategory(foodCategory);
       if (minEatingDays != null && TEMPLATES[category.template].ordering === "quantity") throw new ValidationError("Meal plans have no eating days");
+      // Checkout counts meals only for a quantity category; a days tier would be advertised and never applied.
+      if (minTiffins != null && TEMPLATES[category.template].ordering === "days") throw new ValidationError("Plan-size minimums are for meal categories");
       if (targetId != null && (kind === "delivery" || kind === "meal_size")) await this.assertTargetInCategory(kind, targetId, foodCategory);
     }
     if (kind?.startsWith("waiver_")) {

@@ -47,7 +47,7 @@ export function TrialSettingsForm({ category, value, frequencies }: { category: 
     start(async () => {
       setError(null);
       try {
-        await unwrapAction(saveTrialSettings(category.key, on ? { frequencyKey, maxDays: max, minUnits: min } : { frequencyKey: null, maxDays: null, minUnits: null }));
+        await unwrapAction(saveTrialSettings(category.key, on ? { frequencyKey, maxDays: max, minUnits: meals ? min : null } : { frequencyKey: null, maxDays: null, minUnits: null }));
         setSaved(true);
         router.refresh();
       } catch (e) {
@@ -74,7 +74,7 @@ export function TrialSettingsForm({ category, value, frequencies }: { category: 
         <Switch id={id("on")} checked={on} onCheckedChange={(v) => edit(() => setOn(v))} />
         Offer trials
       </Label>
-      <fieldset disabled={!on} className="grid gap-5 disabled:opacity-50 sm:grid-cols-[1fr_auto_auto]">
+      <fieldset data-meals={meals} disabled={!on} className="grid gap-5 disabled:opacity-50 sm:grid-cols-[1fr_auto] sm:data-[meals=true]:grid-cols-[1fr_auto_auto]">
         <div className="grid gap-2">
           <Label htmlFor={id("frequency")}>Delivery frequency</Label>
           <Select value={frequencyKey} onValueChange={(v) => edit(() => setFrequencyKey(v))}>
@@ -85,6 +85,7 @@ export function TrialSettingsForm({ category, value, frequencies }: { category: 
           </Select>
           {frequency && <p className="text-muted-foreground text-xs">Sent {frequency.weekdays.map(dayName).join(" · ")}</p>}
         </div>
+        {meals ? (
         <div className="grid content-start gap-2">
           <Label htmlFor={id("min")}>Min {word}s</Label>
           <Select value={min == null ? "none" : String(min)} onValueChange={(v) => edit(() => setMinUnits(v === "none" ? null : Number(v)))}>
@@ -95,6 +96,7 @@ export function TrialSettingsForm({ category, value, frequencies }: { category: 
             </SelectContent>
           </Select>
         </div>
+        ) : null}
         <div className="grid content-start gap-2">
           <Label htmlFor={id("max")}>Max {word}s</Label>
           <Select value={String(max)} onValueChange={(v) => edit(() => setMaxDays(Number(v)))}>

@@ -61,6 +61,8 @@ export async function setTrialSettings(
     } else assertTrialMax(input.maxDays, frequencyDays(f));
     const minUnits = input.minUnits ?? null;
     if (minUnits != null && (!Number.isInteger(minUnits) || minUnits < 1 || minUnits > input.maxDays)) throw new ValidationError("The trial minimum can't be above the maximum");
+    // The day pickers floor at 1 and cannot carry a minimum, so a days trial would fail at checkout.
+    if (minUnits != null && template.ordering === "days") throw new ValidationError("Trial minimums are for meal categories");
     values = { deliveryFrequencyId: f.id, maxDays: input.maxDays, minUnits };
   }
   const [row] = await db.select({ publicId: trialSettings.publicId }).from(trialSettings).where(and(forOrg(orgId), eq(trialSettings.foodCategory, foodCategory))).limit(1);
