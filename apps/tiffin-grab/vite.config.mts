@@ -42,7 +42,7 @@ export default defineConfig({
       },
     },
   },
-  plugins: [serverActions(), staticImages(), pdfWorkerd(), tailwindcss(), cloudflare({ viteEnvironment: { name: "ssr" }, configPath: "./wrangler.start.jsonc" }), tanstackStart({
+  plugins: [serverActions(), staticImages(), pdfWorkerd(), tailwindcss(), cloudflare({ viteEnvironment: { name: "ssr" }, configPath: process.env.TG_CUTOVER ? "./wrangler.cutover.jsonc" : "./wrangler.start.jsonc" }), tanstackStart({
     // pendingComponent is split too: unsplit, every page's skeleton and all it imports travelled with the first script.
     router: { codeSplittingOptions: { defaultBehavior: [["component"], ["pendingComponent"], ["errorComponent"], ["notFoundComponent"]] } },
   }), react()],

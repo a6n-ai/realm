@@ -43,6 +43,26 @@ describe("TanStack skeleton config", () => {
     expect(all.filter((b) => !waiting.includes(b) && !names(start).includes(b))).toEqual([]);
   });
 
+  // The cutover deploys this build as `tiffin-grab`, over the live Worker: whatever the account holds for that name must stay.
+  it("has a cutover config that differs from the Next Worker's only in how it is built", () => {
+    const cutover = jsonc("wrangler.cutover.jsonc");
+    const build = ["$schema", "main", "no_bundle", "build", "rules", "define", "assets", "upload_source_maps"];
+    const rest = (config: Record<string, unknown>) => Object.fromEntries(Object.entries(config).filter(([k]) => !build.includes(k)));
+    expect(rest(cutover)).toEqual(rest(next));
+    expect(cutover.main).toBe("src/server.ts");
+    expect(cutover.assets).toEqual({ binding: "ASSETS" });
+    expect(cutover.migrations).toEqual([{ tag: "v1", new_sqlite_classes: ["OptimoPoller"] }, { tag: "v2", new_sqlite_classes: ["DOQueueHandler"] }]);
+  });
+
+  it("exports every class the cutover config names, from the TanStack entry", () => {
+    const { durable_objects, workflows } = jsonc("wrangler.cutover.jsonc");
+    const entry = readFileSync("src/server.ts", "utf8");
+    const exported = [...durable_objects.bindings.map((b: { class_name: string }) => b.class_name), ...workflows.map((w: { class_name: string }) => w.class_name), "RelayAudience"];
+    expect(exported.filter((name) => !new RegExp(`\\b${name}\\b`).test(readFileSync("cloudflare/app-worker.js", "utf8") + readFileSync("cloudflare/do-queue-stub.js", "utf8"))).sort()).toEqual([]);
+    expect(entry).toContain("cloudflare/app-worker.js");
+    expect(entry).toContain("cloudflare/do-queue-stub.js");
+  });
+
   it("keeps the Next deploy and preview on wrangler.jsonc: the Vite build writes .wrangler/deploy/config.json, which would otherwise redirect them to the TanStack Worker", () => {
     const { scripts } = JSON.parse(readFileSync("package.json", "utf8"));
     expect(scripts["cf:preview"]).toContain("--config wrangler.jsonc");

@@ -1,0 +1,77 @@
+// The TanStack Start build deployed as `tiffin-grab`, in place of the OpenNext build (the cutover runbook). Everything the
+// account holds for that name is the same as wrangler.jsonc: routes, bindings, the queue consumer, Workflows, Durable Objects
+// and migrations (v1, v2 stay as they are, so a rollback works). Only the build keys differ; src/__tests__/skeleton.test.ts
+// checks both. Build with `pnpm start:build:cutover`, deploy with `wrangler deploy -c dist/server/wrangler.json`.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "main": "src/server.ts",
+  "name": "tiffin-grab",
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // The Vite plugin points this at dist/client.
+  "assets": { "binding": "ASSETS" },
+  "images": { "binding": "IMAGES" },
+  // Logs for every request; traces sampled at 10% (logs + traces share the Observability allowance).
+  "observability": { "enabled": true, "traces": { "enabled": true, "head_sampling_rate": 0.1 } },
+  // Run next to RDS/Neon (us-east-1): pages make many queries, so DB round trips dominate.
+  "placement": { "mode": "targeted", "region": "aws:us-east-1" },
+  "workers_dev": false,
+  "preview_urls": false,
+  // Live since the 2026-11-03 cutover from EC2. proxy.ts splits apex (public pages) from app. (auth, console, /me).
+  "routes": [
+    { "pattern": "tiffingrab.ca", "custom_domain": true },
+    { "pattern": "www.tiffingrab.ca", "custom_domain": true },
+    { "pattern": "app.tiffingrab.ca", "custom_domain": true },
+    { "pattern": "health.tiffingrab.ca", "custom_domain": true }
+  ],
+  "services": [
+    { "binding": "WORKER_SELF_REFERENCE", "service": "tiffin-grab" },
+    // Relay's RPC entrypoint. Nothing calls it while EMAIL_VIA_RELAY is off.
+    { "binding": "RELAY", "service": "relay", "entrypoint": "RelayRpc" },
+  ],
+  // Workflows replaced the per-minute cron and worker.js has no scheduled(). An omitted
+  // "triggers" key leaves the old cron in place, firing a failing invocation every minute.
+  "triggers": { "crons": [] },
+  // Deployment id, read by cloudflare/bootstrap.js so the wake chains restart once per deploy, not per isolate.
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
+  // Create the Hyperdrive config with caching DISABLED (--caching-disabled true): the default
+  // caches SELECTs for ~60 s and a page read right after a write would show old data.
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "126477e03eb34846819031b66a0b74e2", // tiffin-grab-prod, caching disabled, user tiffin_app
+      "localConnectionString": "postgres://tiffin:local@localhost:5432/tiffin"
+    }
+  ],
+  "kv_namespaces": [{ "binding": "CACHE", "id": "c74de8bc0b00407992ad1650561866bf" }], // tiffin-grab-cache
+  "queues": {
+    "producers": [{ "binding": "OUTBOX", "queue": "tiffin-outbox" }],
+    // max_batch_timeout 0: start the consumer as soon as a signal arrives (the 5 s default delayed every email).
+    "consumers": [{ "queue": "tiffin-outbox", "max_batch_size": 10, "max_batch_timeout": 0, "max_retries": 5, "dead_letter_queue": "tiffin-outbox-dlq" }]
+  },
+  "r2_buckets": [
+    // ENAM, next to the Worker (IAD) and the customers; an R2 location is fixed at create, so the APAC one was replaced.
+    { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "tiffin-grab-inc-cache-enam" },
+    // User files; served via files.tiffingrab.ca behind a WAF HMAC rule. Inert until FILES_URL_SIGNING_SECRET is set.
+    // ENAM since 2026-11-28 (copied from the APAC tiffin-grab-files, which is kept as a backup).
+    { "binding": "FILES", "bucket_name": "tiffin-grab-files-enam" }
+  ],
+  "d1_databases": [{ "binding": "NEXT_TAG_CACHE_D1", "database_name": "tiffin-grab-tag-cache", "database_id": "e7e348b9-d61d-434d-9b58-bd4f306aefc5" }],
+  "workflows": [
+    { "name": "tiffin-campaign-wake", "binding": "CAMPAIGN_WAKE", "class_name": "CampaignWake" },
+    { "name": "tiffin-site-refresh-wake", "binding": "SITE_REFRESH_WAKE", "class_name": "SiteRefreshWake" }
+  ],
+  "durable_objects": { "bindings": [{ "name": "OPTIMO_POLLER", "class_name": "OptimoPoller" }, { "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["OptimoPoller"] }, { "tag": "v2", "new_sqlite_classes": ["DOQueueHandler"] }],
+  "vars": {
+    "NODE_ENV": "production",
+    "LOG_LEVEL": "info",
+    "AWS_REGION": "us-east-1",
+    "FILES_S3_REGION": "auto",
+    "NOTIFY_FROM_NAME": "TiffinGrab",
+    "BETTER_AUTH_URL": "https://app.tiffingrab.ca",
+    "REALTIME_URL": "https://rt.tiffingrab.ca",
+    // Mirror of SSM /tiffin-grab/prod/OPTIMO_EVENTS; verify in Task 12 (the poller is OFF today).
+    "OPTIMO_EVENTS": "off"
+  }
+}
