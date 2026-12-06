@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ClientCatalogSnapshot } from "@/lib/catalog/types";
 import { FIXED_PERSONS, firstBlockedStep, scheduleError, selectableFrequencies } from "@/lib/wizard/selections";
-import { renewMealSplit, renewPageMode, renewSelections, type RenewSource } from "../renew-selections";
+import { mealPrefill, renewMealSplit, renewPageMode, renewSelections, type RenewSource } from "../renew-selections";
 
 const catalog: ClientCatalogSnapshot = {
   plans: [{ publicId: "pln_veg", key: "veg", name: "Veg", description: "Veg plan", planType: "tiffin", foodCategory: "tiffin", offeredSlots: ["lunch"], allowedStartDays: ["mon"] }],
@@ -142,5 +142,31 @@ describe("renewMealSplit", () => {
     expect(renewMealSplit(withHealth(null), mealSrc([4, 3], { planKey: "gone" }))).toBeNull();
     expect(renewMealSplit(withHealth(null), mealSrc([4, 3], { mealSizePublicId: "msz_gone" }))).toBeNull();
     expect(renewMealSplit(withHealth(null), mealSrc([4, 3], { frequencyKey: "gone" }))).toBeNull();
+  });
+});
+
+describe("mealPrefill", () => {
+  const withHealth = (max: number | null) => ({
+    ...catalog,
+    plans: [...catalog.plans, { publicId: "pln_h", key: "health", name: "Health", description: "", planType: "healthy", foodCategory: "healthy", offeredSlots: ["lunch"], allowedStartDays: ["sun"] }],
+    mealSizes: [...catalog.mealSizes, { ...catalog.mealSizes[0], publicId: "msz_h", key: "meal", planKey: "health" }],
+    frequencies: [...catalog.frequencies, { publicId: "frq_sw", key: "sun_wed", name: "Sun, Wed", daysPerWeek: 2, weekdays: ["wed", "sun"], foodCategory: "healthy" }],
+    foodCategories: [{ key: "healthy", name: "Health", template: "healthy", ordering: "quantity", minUnitsPerWeek: null, maxUnitsPerWeek: max, baseDeliveryCharge: null }],
+  }) as unknown as ClientCatalogSnapshot;
+  const mealSrc = (split: number[], over: Partial<RenewSource> = {}): RenewSource => ({
+    planKey: "health", mealSizePublicId: "msz_h", frequencyKey: "sun_wed", eatingDays: null, durationWeeks: 2, trialLength: null, ordering: "quantity", unitsPerDelivery: split, ...over,
+  });
+
+  it("carries the split and no eating days", () => {
+    expect(mealPrefill(withHealth(null), mealSrc([4, 3]))).toMatchObject({
+      planKey: "health", mealSizeId: "msz_h", frequencyKey: "sun_wed", durationWeeks: 2, unitsPerDelivery: [4, 3], eatingDays: [],
+    });
+  });
+  it("refits a split today's limits refuse", () => {
+    expect(mealPrefill(withHealth(6), mealSrc([4, 3]))!.unitsPerDelivery).toEqual([3, 3]);
+  });
+  it("is null for a days source and a trial", () => {
+    expect(mealPrefill(withHealth(null), src)).toBeNull();
+    expect(mealPrefill(withHealth(null), mealSrc([4, 3], { trialLength: 1 }))).toBeNull();
   });
 });

@@ -20,7 +20,9 @@ import { mintRealtimeTokens } from "@/lib/realtime/mint";
 import { notifyChannel } from "@/lib/realtime/notify";
 import { cookies, headers } from "next/headers";
 import { customerModes } from "@/lib/mode/customer-modes";
-import { resolveMode } from "@/lib/mode/resolve";
+import { isRenewRoute, resolveMode } from "@/lib/mode/resolve";
+import { openModes } from "@/lib/mode/open-modes";
+import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
 import { siteForPlanType } from "@/lib/brand";
 
 // Every page under here is auth-gated (getSession() reads headers()), so none can
@@ -44,7 +46,9 @@ export default async function CustomerLayout({ children }: { children: ReactNode
   ]);
   const coinValue = await walletService.moneyValue(coinBalance, currency);
   const modes = await customerModes(user.id);
-  const mode = resolveMode((await headers()).get("host"), await cookies(), modes, (await headers()).get("x-route") ?? "/me");
+  const route = (await headers()).get("x-route") ?? "/me";
+  const open = isRenewRoute(route) ? await openModes(await resolveRequestOrg()) : undefined;
+  const mode = resolveMode((await headers()).get("host"), await cookies(), modes, route, open);
 
   return (
     <div className="crm-app customer-app" data-mode={mode} data-site={siteForPlanType(mode)}>
