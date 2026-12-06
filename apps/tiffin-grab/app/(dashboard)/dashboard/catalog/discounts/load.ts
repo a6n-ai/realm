@@ -13,7 +13,7 @@ export async function loadDiscountData() {
     db.select({ id: deliveryFrequencies.id, publicId: deliveryFrequencies.publicId, name: deliveryFrequencies.name, foodCategory: deliveryFrequencies.foodCategory }).from(deliveryFrequencies),
     db.select({ id: durationPackages.id, publicId: durationPackages.publicId, weeks: durationPackages.weeks }).from(durationPackages).orderBy(asc(durationPackages.weeks)),
     db.select({ id: mealSizes.id, publicId: mealSizes.publicId, name: mealSizes.name, custom: mealSizes.custom, foodCategory: plans.foodCategory })
-      .from(mealSizes).innerJoin(plans, eq(plans.id, mealSizes.planId)).orderBy(asc(mealSizes.name)),
+      .from(mealSizes).leftJoin(plans, eq(plans.id, mealSizes.planId)).orderBy(asc(mealSizes.name)),
     db.select({ id: deliveryStrategies.id, publicId: deliveryStrategies.publicId, name: deliveryStrategies.name, group: deliveryStrategyGroups.name })
       .from(deliveryStrategies).leftJoin(deliveryStrategyGroups, eq(deliveryStrategyGroups.id, deliveryStrategies.groupId))
       .orderBy(asc(deliveryStrategyGroups.name), asc(deliveryStrategies.name)),
@@ -49,5 +49,6 @@ export async function loadDiscountData() {
   const strategies = strategyRows.map((s) => ({ publicId: s.publicId, name: s.group ? `${s.group} · ${s.name}` : s.name }));
   // Unfiltered above: publicById must still resolve a discount that targets a custom size.
   const categories: FoodCategoryOption[] = categoryRows.map((c) => ({ key: c.key, name: c.name, unit: TEMPLATES[c.template].unit, ordering: TEMPLATES[c.template].ordering, active: c.active }));
-  return { freqs, durs, sizes: sizes.filter((s) => !s.custom), strategies, dtos, categories };
+  // A size with no plan reads as Indian, as the column default does.
+  return { freqs, durs, sizes: sizes.filter((s) => !s.custom).map((s) => ({ ...s, foodCategory: s.foodCategory ?? "tiffin" })), strategies, dtos, categories };
 }
