@@ -59,3 +59,14 @@ test("a failed action and a refused input answer with the generic sentence", asy
   expect(answer).toContain(GENERIC);
   expect(answer).not.toMatch(LEAK);
 });
+
+// Handlers outside the shared `handler()` wrapper (receipts, files, public v1, mcp) throw straight to the server-route dispatcher.
+test("a route handler that fails on a database error answers with no database text", async ({ request }) => {
+  const sql = postgres(assertDisposableDb(process.env.DATABASE_URL), { max: 1 });
+  const [order] = await sql`select public_id from orders limit 1`.finally(() => sql.end());
+  // A column only the receipt reads: the public pages share one in-flight load of orders figures.
+  await breakColumn("orders", "address_unit");
+  const res = await request.get(`/api/receipts/${order!.public_id}`);
+  expect(res.status()).toBeGreaterThanOrEqual(500);
+  expect(await res.text()).not.toMatch(LEAK);
+});

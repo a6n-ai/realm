@@ -11,7 +11,8 @@ const RESIZABLE = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"
 /** The address when it is one of ours that may be resized: a listed folder, no query (a signed file stays on its own
  *  address) and nothing that could climb out. */
 export function localSource(src) {
-  if (/[?#\\]|%2f|%5c|(^|\/)(\.|%2e){1,2}(\/|$)/i.test(src)) return null;
+  // URL parsing drops tabs and line breaks, so a climb written with one would pass the dot-segment check.
+  if (/[?#\\\u0000-\u001f]|%2f|%5c|(^|\/)(\.|%2e){1,2}(\/|$)/i.test(src)) return null;
   return ROOTS.some((root) => src.startsWith(root)) ? src : null;
 }
 
@@ -36,11 +37,15 @@ export async function resizeImage(request, env, app) {
 export async function cachedImage(request, ctx, render, cache = caches.default) {
   const accept = request.headers.get("accept") || "";
   const fmt = accept.includes("image/avif") ? "avif" : accept.includes("image/webp") ? "webp" : "orig";
-  const key = new Request(`${request.url}&_fmt=${fmt}`, { method: "GET" });
+  // Only the three values the resize reads make the key, so added or reordered parameters hit the same copy.
+  const asked = new URL(request.url);
+  const picture = new URLSearchParams([["url", asked.searchParams.get("url") ?? ""], ["w", asked.searchParams.get("w") ?? ""], ["q", asked.searchParams.get("q") ?? ""], ["_fmt", fmt]]);
+  const key = new Request(`${asked.origin}${asked.pathname}?${picture}`, { method: "GET" });
   const hit = await cache.match(key);
   if (hit) return hit;
   const res = await render();
-  if (res.status !== 200) return res;
+  // A front-door cookie on the answer belongs to this visitor, not to every one who asks for the picture.
+  if (res.status !== 200 || res.headers.has("set-cookie")) return res;
   const out = new Response(res.body, res);
   out.headers.set("cache-control", "public, max-age=31536000, immutable");
   ctx.waitUntil(cache.put(key, out.clone()));

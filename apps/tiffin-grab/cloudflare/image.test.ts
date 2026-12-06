@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { resizeImage } from "./image.js";
+import { cachedImage, resizeImage } from "./image.js";
 
 const ask = (query: string, accept = "image/webp") => new Request(`https://tiffingrab.ca/_next/image?${query}`, { headers: { accept } });
 const photo = () => new Response("bytes", { headers: { "content-type": "image/jpeg" } });
@@ -27,6 +27,8 @@ describe("/_next/image on the TanStack Worker", () => {
     ["a width nobody offers", "url=%2Flanding%2Fa.jpg&w=641&q=75"],
     ["another quality", "url=%2Flanding%2Fa.jpg&w=640&q=100"],
     ["no source", "w=640&q=75"],
+    ["a climb hidden by a tab", `url=${encodeURIComponent("/landing/.\t./api/receipts/1")}&w=640&q=75`],
+    ["a climb hidden by a newline", `url=${encodeURIComponent("/landing/..\n/api/receipts/1")}&w=640&q=75`],
   ])("refuses %s before anything is read", async (_what, query) => {
     const f = fake();
     expect((await f.run(ask(query))).status).toBe(400);
@@ -57,5 +59,30 @@ describe("/_next/image on the TanStack Worker", () => {
     const f = fake(source);
     expect((await f.run(ask("url=%2Flanding%2Fa.jpg&w=640&q=75"))).status).toBe(status);
     expect(f.seen.transform).toBeUndefined();
+  });
+});
+
+describe("the image cache", () => {
+  const store = () => {
+    const kept = new Map<string, Response>();
+    return { kept, cache: { match: async (r: Request) => kept.get(r.url)?.clone(), put: async (r: Request, res: Response) => void kept.set(r.url, res) } as unknown as Cache };
+  };
+  const ctx = () => ({ waitUntil: (p: Promise<unknown>) => void p });
+  const good = () => new Response("small", { headers: { "content-type": "image/webp" } });
+
+  it("keys on the picture asked for, not on extra parameters", async () => {
+    const { kept, cache } = store();
+    const render = vi.fn(async () => good());
+    await cachedImage(ask("url=%2Flanding%2Fa.jpg&w=640&q=75"), ctx(), render, cache);
+    await cachedImage(ask("junk=1&q=75&w=640&url=%2Flanding%2Fa.jpg"), ctx(), render, cache);
+    expect(render).toHaveBeenCalledTimes(1);
+    expect(kept.size).toBe(1);
+  });
+
+  it("does not keep an answer that sets a cookie", async () => {
+    const { kept, cache } = store();
+    const res = await cachedImage(ask("url=%2Flanding%2Fa.gif&w=640&q=75"), ctx(), async () => new Response("gif", { headers: { "content-type": "image/gif", "set-cookie": "a=b" } }), cache);
+    expect(res.status).toBe(200);
+    expect(kept.size).toBe(0);
   });
 });
