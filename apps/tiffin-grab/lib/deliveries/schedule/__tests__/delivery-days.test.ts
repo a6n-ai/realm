@@ -162,3 +162,11 @@ describe("planDeliveryDays: quantity orders", () => {
     expect(planDeliveryDays(order, { key: "sun_wed", weekdays: ["wed", "sun"] }, { weekdaysOnly: true })).toEqual(["wed", "sun"]);
   });
 });
+
+describe("planDeliveryDays for a meal plan", () => {
+  const order = { ordering: "quantity" as const, includeSaturday: false, includeSunday: false };
+  const freq = { key: "x", weekdays: ["wed", "sun"] as DayOfWeek[] };
+  it("keeps only the days the meal size is made on", () => expect(planDeliveryDays(order, freq, { allowed: ["sun"] })).toEqual(["sun"]));
+  it("keeps all of them when the meal size allows none of them", () => expect(planDeliveryDays(order, freq, { allowed: ["mon"] })).toEqual(["wed", "sun"]));
+  it("rides Sunday with no allowed-days limit", () => expect(planDeliveryDays(order, freq)).toEqual(["wed", "sun"]));
+});
