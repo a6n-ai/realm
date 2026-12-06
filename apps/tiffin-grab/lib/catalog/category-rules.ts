@@ -36,3 +36,19 @@ export function categoryRules(
     baseDeliveryCharge: entry?.baseDeliveryCharge ?? null,
   };
 }
+
+/**
+ * The snapshot with only one food category's plans, meal sizes, delivery options, discounts and waivers.
+ * Marketing figures read the Indian view so a Health row can never change them; every other field is shared.
+ */
+export function catalogForCategory<T extends CatalogSnapshot>(snapshot: T, foodCategory = "tiffin"): T {
+  const planCategory = new Map(snapshot.plans.map((p) => [p.key, p.foodCategory ?? "tiffin"]));
+  return {
+    ...snapshot,
+    plans: snapshot.plans.filter((p) => (p.foodCategory ?? "tiffin") === foodCategory),
+    mealSizes: snapshot.mealSizes.filter((m) => (planCategory.get(m.planKey) ?? "tiffin") === foodCategory),
+    frequencies: snapshot.frequencies.filter((f) => (f.foodCategory ?? "tiffin") === foodCategory),
+    discounts: snapshot.discounts?.filter((d) => (d.foodCategory ?? "tiffin") === foodCategory),
+    waivers: snapshot.waivers?.filter((w) => (w.foodCategory ?? "tiffin") === foodCategory),
+  };
+}

@@ -14,6 +14,7 @@ import { PhoneReveal } from "@/components/landing/home/phone-reveal";
 import { LazyPauseDemo as PauseDemo } from "@/components/landing/stage/lazy";
 import { Bento, Faq, Flex, Hero, MenuRail, OfferBand, ReferBand, Story } from "@/components/landing/home/sections";
 import { loadCatalogSnapshot } from "@/lib/catalog/load";
+import { catalogForCategory } from "@/lib/catalog/category-rules";
 import { listableMealSizes } from "@/lib/catalog/types";
 import { formatDateOnly } from "@/lib/format/datetime";
 import { foldPicks, popularSince } from "@/lib/menu/customer-week";
@@ -37,7 +38,7 @@ import { hourOfDay } from "@/components/kit/date-formats";
 import { ofCategory } from "@/lib/pricing/discounts";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const catalog = await loadCatalogSnapshot();
+  const catalog = catalogForCategory(await loadCatalogSnapshot());
   const free = deliveryIsFree(catalog) ? " free" : "";
   const pause = catalog.cutoffHour != null ? `Pause by ${hourLabel(catalog.cutoffHour)} the night before` : "Pause any day you're away";
   return pageMeta(
@@ -66,7 +67,7 @@ export default async function LandingPage({ params }: { params: Promise<{ org: s
   // The hero poster is the phone LCP: fetch the right WebP from the head, ahead of CSS and scripts.
   preload("/landing/stock/hero-poster-mobile.webp", { as: "image", type: "image/webp", media: "(max-width: 767px)", fetchPriority: "high" });
   preload("/landing/stock/hero-poster.webp", { as: "image", type: "image/webp", media: "(min-width: 768px)", fetchPriority: "high" });
-  const [pub, catalog, { timezone, currency }, promos, referral, trialSettings] = await Promise.all([menuService.getPublishedWeek("tiffin"), loadCatalogSnapshot(), getAppSettings(), loadLandingPromos("tiffingrab"), loadReferralOffer(), getTrialSettings(orgId)]);
+  const [pub, catalog, { timezone, currency }, promos, referral, trialSettings] = await Promise.all([menuService.getPublishedWeek("tiffin"), loadCatalogSnapshot().then((c) => catalogForCategory(c)), getAppSettings(), loadLandingPromos("tiffingrab"), loadReferralOffer(), getTrialSettings(orgId)]);
 
   const plans = publicPlans(catalog.plans);
   const firstPlan = plans.find((p) => !isComingSoon(p.key));

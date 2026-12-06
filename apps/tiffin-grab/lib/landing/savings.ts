@@ -1,5 +1,6 @@
 import { formatMoney, round2 } from "@foundry/commons/util/money";
 import { listableMealSizes, type CatalogSnapshot } from "@/lib/catalog/types";
+import { catalogForCategory } from "@/lib/catalog/category-rules";
 import { buildPricingCatalog } from "@/lib/pricing/build-catalog";
 import { postCatalogSubtotal } from "@/lib/pricing/discounts";
 import { priceSubscription } from "@/lib/pricing/engine";
@@ -77,7 +78,9 @@ function receipt(q: Quote, currency: string, named = false): PromoReceipt {
  * checkout gives. "Save over $X" holds for the typical (median) meal size on EVERY schedule at
  * the shortest plan of `minWeeks` or more; the receipt shows that weakest case.
  */
-export function promoSavings(snapshot: CatalogSnapshot, coupon: CouponLike | null, currency: string, minWeeks = 8): PromoSavings | null {
+export function promoSavings(all: CatalogSnapshot, coupon: CouponLike | null, currency: string, minWeeks = 8): PromoSavings | null {
+  // The advertised saving is an Indian figure: a Health row must never change it.
+  const snapshot = catalogForCategory(all);
   const sizes = listableMealSizes(snapshot.mealSizes).filter((m) => !m.trial && m.priceable)
     .sort((a, b) => effectivePrice(a.basePrice, a) - effectivePrice(b.basePrice, b));
   const weeks = snapshot.durations.map((d) => d.weeks).filter((w) => w >= minWeeks).sort((a, b) => a - b)[0];

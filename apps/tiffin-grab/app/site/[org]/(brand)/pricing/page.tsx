@@ -13,6 +13,7 @@ import type { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { makeCategoryLook } from "@/components/kit/category-look";
 import { isComingSoon, publicPlans } from "@/lib/landing/plan-options";
 import { loadCatalogSnapshot } from "@/lib/catalog/load";
+import { catalogForCategory } from "@/lib/catalog/category-rules";
 import { listableMealSizes } from "@/lib/catalog/types";
 import { effectivePrice } from "@/lib/pricing";
 import { tiffinBounds } from "@/lib/wizard/selections";
@@ -34,7 +35,7 @@ import { isWeekendDay } from "@foundry/commons/util/dates";
 
 // Plans live on this page too (/plans redirects here), so the copy names both.
 export async function generateMetadata(): Promise<Metadata> {
-  const [catalog, { currency }] = await Promise.all([loadCatalogSnapshot(), getAppSettings()]);
+  const [catalog, { currency }] = await Promise.all([loadCatalogSnapshot().then((c) => catalogForCategory(c)), getAppSettings()]);
   const rate = lowestRate(catalog);
   const off = biggestDurationOff(catalog);
   const title = rate != null ? `Tiffin Plans & Prices in Toronto, from ${shortMoney(rate, currency)} | ${BRAND_NAME}` : `Tiffin Plans & Prices in Toronto & GTA | ${BRAND_NAME}`;
@@ -52,7 +53,7 @@ const VISIBLE_SIZES = 5;
 
 export default async function PricingPage() {
   const money = await getMoneyFormatter();
-  const [catalog, trialSettings, { currency, maxDiscountPct }, images] = await Promise.all([loadCatalogSnapshot(), getTrialSettings(), getAppSettings(), loadImages()]);
+  const [catalog, trialSettings, { currency, maxDiscountPct }, images] = await Promise.all([loadCatalogSnapshot().then((c) => catalogForCategory(c)), getTrialSettings(), getAppSettings(), loadImages()]);
   const origin = publicOrigin();
   const offers = pricingJsonLd(catalog, origin, currency);
   const trial = trialOffer(catalog, trialSettings);
