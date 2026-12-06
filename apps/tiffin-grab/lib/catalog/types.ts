@@ -1,4 +1,4 @@
-import type { PlanType } from "@/db/schema/enums";
+import type { Ordering, PlanType } from "@/db/schema/enums";
 import type { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 
 export interface MealSizeView {
@@ -99,12 +99,24 @@ export interface StrategyConnectionView {
   groupId: string;
 }
 
+/** A food category as the snapshot carries it. Public prices and limits only; nothing here is secret. */
+export type CatalogFoodCategory = {
+  key: string;
+  name: string;
+  template: PlanType;
+  ordering: Ordering;
+  minUnitsPerWeek: number | null;
+  maxUnitsPerWeek: number | null;
+  /** null: the shared delivery charge applies. 0 means free. */
+  baseDeliveryCharge: number | null;
+};
+
 export interface CatalogSnapshot {
   /** Epoch ms of the next discount start/end; the snapshot's prices are wrong after it. null = no boundary. */
   validUntil?: number | null;
   /** Active food categories only; a plan whose category is off is not in `plans`. */
-  foodCategories?: { key: string; name: string; template: PlanType }[];
-  plans: { id: bigint; publicId: string; key: string; name: string; description: string | null; planType: "tiffin" | "healthy"; foodCategory: string; offeredSlots: string[]; allowedStartDays: string[] }[];
+  foodCategories?: CatalogFoodCategory[];
+  plans: { id: bigint; publicId: string; key: string; name: string; description: string | null; planType: PlanType; foodCategory: string; offeredSlots: string[]; allowedStartDays: string[] }[];
   mealSizes: MealSizeView[];
   frequencies: { id: bigint; publicId: string; key: string; name: string; daysPerWeek: number; weekdays: string[] | null; foodCategory: string }[];
   durations: { id: bigint; publicId: string; weeks: number }[];
@@ -173,8 +185,8 @@ export type ClientMealSizeView = Omit<MealSizeView, "id" | "planId">;
 
 export interface ClientCatalogSnapshot {
   /** Active food categories; the schedule card reads a chosen frequency's template from here. */
-  foodCategories?: { key: string; name: string; template: PlanType }[];
-  plans: { publicId: string; key: string; name: string; description: string | null; planType: "tiffin" | "healthy"; foodCategory: string; offeredSlots: string[]; allowedStartDays: string[] }[];
+  foodCategories?: CatalogFoodCategory[];
+  plans: { publicId: string; key: string; name: string; description: string | null; planType: PlanType; foodCategory: string; offeredSlots: string[]; allowedStartDays: string[] }[];
   mealSizes: ClientMealSizeView[];
   frequencies: { publicId: string; key: string; name: string; daysPerWeek: number; weekdays: string[] | null; foodCategory: string }[];
   durations: { publicId: string; weeks: number }[];
