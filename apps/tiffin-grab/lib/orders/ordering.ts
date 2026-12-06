@@ -1,5 +1,6 @@
 import { WEEK_DAYS, type DayOfWeek, type Ordering } from "@/db/schema/enums";
 import type { Unit } from "@/lib/deliveries/view";
+import { subscriptionDeliveryDates } from "@/lib/deliveries/schedule/delivery-dates";
 
 export function isQuantityOrder(o: { ordering: Ordering }): boolean {
   return o.ordering === "quantity";
@@ -40,4 +41,15 @@ export function splitError(split: readonly number[], rules: { deliveryDays: numb
   const total = split.reduce((sum, n) => sum + n, 0);
   if (total < rules.min || total > rules.max) return `Pick ${rules.min} to ${rules.max} meals a week`;
   return null;
+}
+
+/** The deliveries of a meal plan with their meals; checkout and `materializeDeliveries` share it. `unitsPerDelivery` is Monday-first. */
+export function plannedMealDeliveries(
+  o: { startDate: string; durationWeeks: number; unitsPerDelivery: readonly number[]; trial: boolean },
+  deliveryWeekdays: readonly DayOfWeek[],
+): { date: string; units: number }[] {
+  const dates = subscriptionDeliveryDates({ startDate: o.startDate, durationWeeks: o.durationWeeks, deliveryDays: [...deliveryWeekdays] });
+  if (o.trial) return dates.slice(0, 1).map((d) => ({ date: d.dateIso, units: o.unitsPerDelivery[0]! }));
+  const units = unitsByWeekday(o.unitsPerDelivery, deliveryWeekdays);
+  return dates.map((d) => ({ date: d.dateIso, units: units[d.dayOfWeek]! }));
 }

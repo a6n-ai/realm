@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { evenSplit, isQuantityOrder, splitError, splitLabel, unitCount, unitsByWeekday } from "../ordering";
+import { evenSplit, isQuantityOrder, plannedMealDeliveries, splitError, splitLabel, unitCount, unitsByWeekday } from "../ordering";
 
 describe("evenSplit", () => {
   it("gives the extra meal to the first delivery of the menu week, stored Monday-first", () => {
@@ -49,5 +49,15 @@ describe("meal and tiffin counts", () => {
   it("labels a split by delivery weekday, Monday first", () => {
     expect(splitLabel([3, 4], ["sun", "wed"])).toBe("Wed 3 · Sun 4");
     expect(splitLabel([7], ["sun"])).toBe("Sun 7");
+  });
+});
+
+describe("plannedMealDeliveries", () => {
+  it("Sun+Wed, [4,3] Monday-first, 2 weeks from a Sunday", () => {
+    expect(plannedMealDeliveries({ startDate: "2026-12-13", durationWeeks: 2, unitsPerDelivery: [4, 3], trial: false }, ["wed", "sun"]))
+      .toEqual([{ date: "2026-12-13", units: 3 }, { date: "2026-12-16", units: 4 }, { date: "2026-12-20", units: 3 }, { date: "2026-12-23", units: 4 }]);
+  });
+  it("a trial is the first date only", () => {
+    expect(plannedMealDeliveries({ startDate: "2026-12-13", durationWeeks: 1, unitsPerDelivery: [5], trial: true }, ["sun"])).toEqual([{ date: "2026-12-13", units: 5 }]);
   });
 });

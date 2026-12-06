@@ -27,7 +27,7 @@ import { enqueueOrderNotice } from "@/lib/notifications/order-notice";
 import { LABEL_STATUS } from "@/lib/deliveries/label-status";
 import { nextOpenPlanDay } from "@/lib/deliveries/next-open-day";
 import { assertDayOutsideOtherPlans, otherPlanDays, planFoodCategory } from "../orders/order-window";
-import { isQuantityOrder, unitsByWeekday, weeklyUnitsOf } from "@/lib/orders/ordering";
+import { isQuantityOrder, plannedMealDeliveries, weeklyUnitsOf } from "@/lib/orders/ordering";
 import { applyDraftPicks, carryPicks, retargetPicks } from "@/lib/menu/meal-picks.service";
 import { TEMPLATES } from "@/lib/catalog/templates";
 import { holidayForOrderDate } from "./holiday-dates";
@@ -112,9 +112,7 @@ export async function materializeDeliveries(tx: Tx, order: Order): Promise<numbe
     const split = order.unitsPerDelivery ?? [];
     const trial = order.trialLength != null;
     if (split.length !== (trial ? 1 : weekdays.length)) throw new ValidationError("The meal split doesn't match the delivery days");
-    const dates = subscriptionDeliveryDates({ startDate: order.startDate, durationWeeks: order.durationWeeks, deliveryDays: weekdays });
-    const units = unitsByWeekday(split, weekdays);
-    for (const d of trial ? dates.slice(0, 1) : dates) rows.push({ deliveryDate: d.dateIso, tiffinUnits: trial ? split[0]! : units[d.dayOfWeek]! });
+    for (const d of plannedMealDeliveries({ startDate: order.startDate, durationWeeks: order.durationWeeks, unitsPerDelivery: split, trial }, weekdays)) rows.push({ deliveryDate: d.date, tiffinUnits: d.units });
     const total = rows.reduce((n, r) => n + r.tiffinUnits, 0);
     if (total !== order.tiffinCount) {
       throw new ValidationError(`Delivery plan carries ${total} meals but the order is priced for ${order.tiffinCount}`);
