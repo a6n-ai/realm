@@ -15,6 +15,9 @@ export const QUOTE_CODES_KEY = "tiffin.quote.codes";
 /** Coins the customer agreed to use, handed to checkout the same way; its server price clamps them. */
 export const QUOTE_COINS_KEY = "tiffin.quote.coins";
 
+/** Dish names by public id (JSON), shown on checkout; the order payload carries ids only. */
+export const WIZARD_DISH_NAMES_KEY = "tiffin.wizard.dishNames";
+
 const ORIGIN_HREF: Record<WizardOrigin, string> = { subscribe: "/subscribe", renew: "/me/renew", trial: "/me/trial" };
 
 export const asWizardOrigin = (raw: string | null | undefined): WizardOrigin => (raw === "renew" || raw === "trial" ? raw : "subscribe");
@@ -50,6 +53,7 @@ export const wizardSession = {
   origin: () => get(WIZARD_ORIGIN_KEY),
   step: () => Number(get(WIZARD_STEP_KEY)),
   selections: () => parse<WizardSelections>(get(WIZARD_STORAGE_KEY)),
+  dishNames: (): Record<string, string> => parse<Record<string, string>>(get(WIZARD_DISH_NAMES_KEY)) ?? {},
   postal: () => parse<Partial<CheckedPostal>>(get(WIZARD_POSTAL_KEY)),
   planStepsRaw: () => get(WIZARD_PLAN_STEPS_KEY),
   quote(): { codes: string[]; coins: number } {
@@ -58,6 +62,7 @@ export const wizardSession = {
   },
 
   saveSelections: (s: WizardSelections) => set(WIZARD_STORAGE_KEY, JSON.stringify(s)),
+  saveDishNames: (names: Record<string, string>) => set(WIZARD_DISH_NAMES_KEY, JSON.stringify(names)),
   saveStep: (n: number) => set(WIZARD_STEP_KEY, String(n)),
   savePostal: (served: CheckedPostal) => set(WIZARD_POSTAL_KEY, JSON.stringify(served)),
   saveHandoff(h: { selections: WizardSelections; origin: WizardOrigin; planSteps: readonly string[]; codes: string[]; coins?: number }) {
@@ -72,6 +77,6 @@ export const wizardSession = {
   clearQuoteCodes: () => remove(QUOTE_CODES_KEY),
   clearQuoteCoins: () => remove(QUOTE_COINS_KEY),
   /** Checkout placed the order: the saved plan and step go, the origin and quote keys stay. */
-  clearDraft: () => remove(WIZARD_STORAGE_KEY, WIZARD_STEP_KEY),
-  clearAll: () => remove(WIZARD_STORAGE_KEY, WIZARD_STEP_KEY, WIZARD_ORIGIN_KEY, WIZARD_PLAN_STEPS_KEY, QUOTE_CODES_KEY, QUOTE_COINS_KEY),
+  clearDraft: () => remove(WIZARD_STORAGE_KEY, WIZARD_STEP_KEY, WIZARD_DISH_NAMES_KEY),
+  clearAll: () => remove(WIZARD_STORAGE_KEY, WIZARD_STEP_KEY, WIZARD_ORIGIN_KEY, WIZARD_PLAN_STEPS_KEY, QUOTE_CODES_KEY, QUOTE_COINS_KEY, WIZARD_DISH_NAMES_KEY),
 };

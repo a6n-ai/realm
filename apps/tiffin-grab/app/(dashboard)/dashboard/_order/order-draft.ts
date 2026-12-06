@@ -10,7 +10,8 @@ import { isWeekendDay, utcIso } from "@foundry/commons/util/dates";
 import type { PricingResult } from "@/lib/pricing";
 import { quoteLinkQuery } from "@/lib/wizard/selections";
 import type { CategoryRules } from "@/lib/catalog/category-rules";
-import { evenSplit, splitError, splitLabel, unitCount, weeklyUnitsOf } from "@/lib/orders/ordering";
+import { splitLabel, unitCount } from "@/lib/orders/ordering";
+export { fitSplit, moveMeal, trialMode } from "@/lib/orders/ordering";
 import { nextTrialStart } from "@/lib/trial/schedule";
 
 
@@ -36,25 +37,6 @@ export function planRules<C extends Pick<CategoryRules, "key" | "ordering">>(
   return (category && catalog.foodCategories?.find((c) => c.key === category)) || null;
 }
 
-/** Monday-first split that fits the delivery days and the weekly limits: a valid one is kept, any other is refit from its total. */
-export function fitSplit(
-  split: readonly number[] | undefined,
-  deliveryWeekdays: readonly DayOfWeek[],
-  rules: Pick<CategoryRules, "limits" | "weekStartDay">,
-): number[] {
-  if (!deliveryWeekdays.length) return [];
-  const { limits } = rules;
-  if (split && splitError(split, { deliveryDays: deliveryWeekdays.length, ...limits, trial: false }) === null) return [...split];
-  const total = weeklyUnitsOf(split ?? null) || limits.min;
-  const floor = Math.max(limits.min, deliveryWeekdays.length);
-  return evenSplit(Math.min(Math.max(total, floor), limits.max), deliveryWeekdays, rules.weekStartDay);
-}
-
-export function moveMeal(split: readonly number[], from: number, to: number): number[] {
-  if (from === to || (split[from] ?? 0) <= 1) return [...split];
-  return split.map((n, i) => (i === from ? n - 1 : i === to ? n + 1 : n));
-}
-
 export function startDayOk(
   day: DayOfWeek,
   o: { quantity: boolean; trial: boolean; trialWeekdays: readonly DayOfWeek[]; deliveryWeekdays: readonly DayOfWeek[] },
@@ -72,11 +54,6 @@ export function firstWeekdayOnOrAfter(iso: string): string {
   const d = parseIsoDateUtc(iso);
   while (isWeekend(d)) d.setUTCDate(d.getUTCDate() + 1);
   return utcIso(d);
-}
-
-/** A meal trial's `maxDays` counts meals: no day picker, a stepper from mealMin to mealMax. */
-export function trialMode(quantity: boolean, maxDays: number | null, minUnits: number | null): { multiDay: boolean; mealMin: number; mealMax: number } {
-  return { multiDay: !quantity && (maxDays ?? 0) > 1, mealMin: minUnits ?? 1, mealMax: maxDays ?? 0 };
 }
 
 /** Trials and meal plans never carry add-ons; the server drops them, so the form must not offer them. */
@@ -203,9 +180,8 @@ export function missingFields(s: {
 }
 
 /** Opens the customer's subscribe stepper on these picks, codes ready at checkout (see selectionsFromQuote). */
-export function estimateLink(origin: string, s: Parameters<typeof quoteLinkQuery>[0] & { unitsPerDelivery?: number[] }): string {
-  const split = s.unitsPerDelivery?.length ? `&u=${s.unitsPerDelivery.join(",")}` : "";
-  return `${origin}/subscribe?${quoteLinkQuery(s)}${split}`;
+export function estimateLink(origin: string, s: Parameters<typeof quoteLinkQuery>[0]): string {
+  return `${origin}/subscribe?${quoteLinkQuery(s)}`;
 }
 
 /** A WhatsApp-ready quote (*bold* renders there): what to pick on the website, the codes to type at checkout, and the exact total they will see. */
@@ -222,12 +198,13 @@ export function estimateCopyText(o: {
   link: string;
   money: (n: number) => string;
   meals?: { split: number[]; weekdays: DayOfWeek[] };
+  brand?: string;
 }): string {
   const { preview, toType, money } = o;
   const days = o.eatingDays.map((d) => d.charAt(0).toUpperCase() + d.slice(1)).join(", ");
   const weeks = `${o.durationWeeks} ${Number(o.durationWeeks) === 1 ? "week" : "weeks"}`;
   return [
-    `Hi${o.firstName ? ` ${o.firstName}` : ""}! Here is your TiffinGrab estimate:`,
+    `Hi${o.firstName ? ` ${o.firstName}` : ""}! Here is your ${o.brand ?? "TiffinGrab"} estimate:`,
     "",
     `*Meal:* ${[o.plan, o.meal].filter(Boolean).join(" · ")}`,
     o.meals

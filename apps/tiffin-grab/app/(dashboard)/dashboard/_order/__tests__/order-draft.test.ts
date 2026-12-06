@@ -206,6 +206,15 @@ describe("meal orders", () => {
     expect(estimateLink("https://x", q)).toBe("https://x/subscribe?" + quoteLinkQuery(q));
   });
 
+  it("estimateCopyText names the brand", () => {
+    const preview = { tiffinCount: 14, lineItems: [], adjustments: [], taxLines: [], total: 140 } as unknown as PricingResult;
+    const text = estimateCopyText({
+      firstName: "Asha", plan: "Fx", meal: "Standard", freq: "Fx", eatingDays: [], durationWeeks: 2, brand: "HealthGrab",
+      preview, toType: [], link: "L", money: (n) => `$${n}`, meals: { split: [3, 4], weekdays: ["wed", "sun"] },
+    });
+    expect(text.startsWith("Hi Asha! Here is your HealthGrab estimate:")).toBe(true);
+  });
+
   it("estimateCopyText speaks in meals", () => {
     const preview = { tiffinCount: 14, lineItems: [{ label: "Meals (14 × $10)", amount: 140 }], adjustments: [], taxLines: [], total: 140 } as unknown as PricingResult;
     const text = estimateCopyText({

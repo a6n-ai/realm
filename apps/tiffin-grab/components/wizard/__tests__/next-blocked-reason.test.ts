@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { initialSelections, nextBlockedReason, type WizardSelections } from "@/lib/wizard/selections";
+import { firstBlockedStep, initialSelections, nextBlockedReason, type WizardSelections } from "@/lib/wizard/selections";
 import type { ClientCatalogSnapshot } from "@/lib/catalog/types";
 
 const catalog = {
@@ -56,5 +56,36 @@ describe("Indian schedule reasons (pinned before the Health form)", () => {
     ]);
     expect(reasons(half)).toEqual([null, null, "Pick between 3 and 7 eating days a week.", "Choose a start date to continue."]);
     expect(reasons(full)).toEqual([null, null, null, null]);
+  });
+});
+
+describe("meal carts", () => {
+  const meals = {
+    foodCategories: [{ key: "healthy", template: "healthy", minUnitsPerWeek: null, maxUnitsPerWeek: null, baseDeliveryCharge: null }],
+    plans: [{ publicId: "pln_fx", key: "fx", name: "Fx", foodCategory: "healthy" }],
+    mealSizes: [{ publicId: "msz_fx", planKey: "fx", trial: false }, { publicId: "msz_trial", planKey: "fx", trial: true }],
+    frequencies: [
+      { publicId: "f1", key: "sun_wed", name: "Sun and Wed", daysPerWeek: 2, weekdays: ["sun", "wed"], foodCategory: "healthy" },
+      { publicId: "f2", key: "three", name: "Three", daysPerWeek: 3, weekdays: ["sun", "tue", "thu"], foodCategory: "healthy" },
+    ],
+    durations: [{ weeks: 1 }, { weeks: 4 }],
+  } as unknown as ClientCatalogSnapshot;
+  const cart = sel({ planKey: "fx", mealSizeId: "msz_fx", frequencyKey: "sun_wed", eatingDays: [], durationWeeks: 4, startDate: "2026-12-13", unitsPerDelivery: [3, 4] });
+
+  it("asks for a split, then accepts one", () => {
+    expect(nextBlockedReason(2, meals, { ...cart, unitsPerDelivery: undefined })).toBe("Choose meals for each delivery day.");
+    expect(nextBlockedReason(2, meals, cart)).toBeNull();
+  });
+
+  it("refuses a delivery option of three days", () => {
+    expect(nextBlockedReason(2, meals, { ...cart, frequencyKey: "three" })).toBe("Choose a delivery option.");
+  });
+
+  it("a full meal cart is not blocked on any step", () => {
+    expect(firstBlockedStep(meals, cart)).toBeNull();
+  });
+
+  it("a trial asks for meals, not days", () => {
+    expect(nextBlockedReason(3, meals, { ...cart, mealSizeId: "msz_trial", trialDays: undefined })).toBe("Choose how many trial meals to continue.");
   });
 });

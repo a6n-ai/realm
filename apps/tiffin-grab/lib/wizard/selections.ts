@@ -4,9 +4,13 @@ import { listableMealSizes, mealSizeAddons, type CatalogAddon, type ClientCatalo
 import { eatingDaysError, frequencyFits, MON_FRI, planDaysError, WEEK_DAYS, type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { deliveryOptionFits } from "@/lib/catalog/plan-type";
 import { dropOffCatalog, validDropOff } from "@/lib/catalog/drop-off";
+import { categoryRules } from "@/lib/catalog/category-rules";
+import { splitError, type DraftDishPick } from "@/lib/orders/ordering";
 
 export interface WizardSelections extends PricingSelections {
   planKey: string | null;
+  /** Meal plans only; omitted when empty. `delivery` is the 0-based index into the planned deliveries. */
+  dishPicks?: DraftDishPick[];
 }
 
 export type WizardOrigin = "subscribe" | "renew" | "trial";
@@ -22,6 +26,8 @@ export const selectableFrequencies = (catalog: ClientCatalogSnapshot, s?: Wizard
   catalog.frequencies.filter((f) => f.weekdays?.length && (!s || (frequencyFits(f.weekdays as DayOfWeek[], mealAllowedDays(catalog, s)) && deliveryOptionFits(f.foodCategory, selectionFoodCategory(catalog, s)))));
 
 export const selectionFoodCategory = (catalog: Partial<ClientCatalogSnapshot>, s: WizardSelections) => catalog.plans?.find((p) => p.key === s.planKey)?.foodCategory;
+
+const planRulesOf = (catalog: Partial<ClientCatalogSnapshot>, s: WizardSelections) => categoryRules(catalog, selectionFoodCategory(catalog, s) ?? "tiffin");
 
 export const tiffinBounds = (catalog: Pick<ClientCatalogSnapshot, "minTiffinsPerWeek" | "maxTiffinsPerWeek">) => ({
   min: catalog.minTiffinsPerWeek ?? APP_DEFAULTS.minTiffinsPerWeek,
@@ -62,7 +68,7 @@ export function nextBlockedReason(step: number, catalog: ClientCatalogSnapshot, 
     return null;
   }
   if (s.mealSizeId === "") return "Pick a meal size on the Bundle step to continue.";
-  if (selectionIsTrial(catalog, s) && (s.trialDays == null || s.trialDays < 1)) return "Choose how many trial days to continue.";
+  if (selectionIsTrial(catalog, s) && (s.trialDays == null || s.trialDays < 1)) return planRulesOf(catalog, s).ordering === "quantity" ? "Choose how many trial meals to continue." : "Choose how many trial days to continue.";
   if (!s.startDate) return "Choose a start date to continue.";
   if (!selectionIsTrial(catalog, s) && catalog.durations?.length && !catalog.durations.some((d) => d.weeks === s.durationWeeks)) return "Choose a plan length to continue.";
   return null;
@@ -71,6 +77,11 @@ export function nextBlockedReason(step: number, catalog: ClientCatalogSnapshot, 
 export function scheduleError(catalog: ClientCatalogSnapshot, s: WizardSelections): string | null {
   const row = selectableFrequencies(catalog).find((f) => f.key === s.frequencyKey);
   if (!row) return "Choose a delivery frequency";
+  const rules = planRulesOf(catalog, s);
+  if (rules.ordering === "quantity") {
+    const weekdays = row.weekdays as DayOfWeek[];
+    return weekdays.length > 2 ? "Choose a delivery option" : splitError(s.unitsPerDelivery ?? [], { deliveryDays: weekdays.length, ...rules.limits, trial: false });
+  }
   return eatingDaysError(row.weekdays as DayOfWeek[], s.eatingDays ?? [], tiffinBounds(catalog))
     ?? planDaysError({
       eatingDays: s.eatingDays ?? [],
@@ -171,11 +182,11 @@ export const initialSelections: WizardSelections = {
  * re-checked against the live catalog, so an edited or stale link only drops what no longer exists;
  * the customer re-picks it on that step.
  */
-export const QUOTE_PARAMS = ["p", "m", "f", "d", "w", "a", "c", "k"] as const;
+export const QUOTE_PARAMS = ["p", "m", "f", "d", "w", "a", "c", "k", "u"] as const;
 export type QuoteParams = Partial<Record<(typeof QUOTE_PARAMS)[number], string>>;
 
 /** The link's query for these picks (no leading "?"). */
-export function quoteLinkQuery(s: { planKey: string; mealSizeId: string; frequencyKey: string; eatingDays: string[]; durationWeeks: number; addonSelections?: { key: string; qty: number }[]; codes: string[]; coins?: number }): string {
+export function quoteLinkQuery(s: { planKey: string; mealSizeId: string; frequencyKey: string; eatingDays: string[]; durationWeeks: number; addonSelections?: { key: string; qty: number }[]; codes: string[]; coins?: number; unitsPerDelivery?: number[] }): string {
   const q = new URLSearchParams({ p: s.planKey, m: s.mealSizeId, f: s.frequencyKey });
   const days = WEEK_DAYS.filter((d) => s.eatingDays.includes(d));
   if (days.join() !== DEFAULT_EATING_DAYS.join()) q.set("d", days.map((d) => WEEK_DAYS.indexOf(d) + 1).join(""));
@@ -183,6 +194,7 @@ export function quoteLinkQuery(s: { planKey: string; mealSizeId: string; frequen
   if (s.addonSelections?.length) q.set("a", s.addonSelections.map((a) => `${a.key}:${a.qty}`).join(","));
   if (s.codes.length) q.set("c", s.codes.join(","));
   if (s.coins && s.coins > 0) q.set("k", String(s.coins));
+  if (s.unitsPerDelivery?.length) q.set("u", s.unitsPerDelivery.join(","));
   // Commas and colons read fine in a link; keep them literal so the WhatsApp text stays short.
   return q.toString().replace(/%2C/g, ",").replace(/%3A/g, ":");
 }
@@ -199,7 +211,7 @@ export function selectionsFromQuote(catalog: ClientCatalogSnapshot, q: QuotePara
     return key && Number.isInteger(qty) ? [{ key, qty }] : [];
   });
   const weeks = Number(q.w);
-  return reconcileSelections(catalog, {
+  const picks = reconcileSelections(catalog, {
     ...initialSelections,
     planKey: q.p,
     mealSizeId: q.m ?? "",
@@ -210,6 +222,9 @@ export function selectionsFromQuote(catalog: ClientCatalogSnapshot, q: QuotePara
     durationWeeks: Number.isInteger(weeks) && weeks > 0 ? weeks : 1,
     addonSelections,
   });
+  const split = /^[1-9]\d?(,[1-9]\d?)?$/.test(q.u ?? "") ? q.u!.split(",").map(Number) : null;
+  if (!split || picks.planKey == null || planRulesOf(catalog, picks).ordering !== "quantity") return picks;
+  return { ...picks, eatingDays: [], unitsPerDelivery: split };
 }
 
 // Codes are only typed into checkout's coupon field; shape-checked here so a mangled link can't
@@ -246,5 +261,6 @@ export function mealNote(catalog: ClientCatalogSnapshot | null | undefined, s: P
   const m = catalog?.mealSizes.find((x) => x.publicId === s.mealSizeId);
   if (!m) return undefined;
   const price = m.discountType === "none" ? m.basePrice : effectivePrice(m.basePrice, m);
-  return Number.isFinite(price) ? `${m.name} · $${price.toFixed(2)}/tiffin` : m.name;
+  const unit = categoryRules(catalog!, catalog!.plans?.find((p) => p.key === m.planKey)?.foodCategory ?? "tiffin").unit;
+  return Number.isFinite(price) ? `${m.name} · $${price.toFixed(2)}/${unit}` : m.name;
 }

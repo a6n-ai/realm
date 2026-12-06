@@ -85,8 +85,7 @@ export function EstimateDialog({ open, onOpenChange, fromOrder }: { open: boolea
     if (!estimate?.copyText) return;
     let text = estimate.copyText;
     // Swap the long link for a short /q/ one; if that fails the long link still works.
-    // shortcut: /q/ keeps only QUOTE_PARAMS, which has no u until 4e; drop this check then.
-    if (estimate.link && !new URL(estimate.link).searchParams.has("u")) {
+    if (estimate.link) {
       const r = await createQuoteLink(new URL(estimate.link).search).catch(() => null);
       if (r && "code" in r) text = text.replace(estimate.link, `${window.location.origin}/q/${r.code}`);
     }

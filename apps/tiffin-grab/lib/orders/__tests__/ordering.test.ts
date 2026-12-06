@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { evenSplit, isQuantityOrder, plannedMealDeliveries, splitError, splitLabel, unitCount, unitsByWeekday } from "../ordering";
+import { evenSplit, fitSplit, isQuantityOrder, moveMeal, trialMode, plannedMealDeliveries, splitError, splitLabel, unitCount, unitsByWeekday } from "../ordering";
 
 describe("evenSplit", () => {
   it("gives the extra meal to the first delivery of the menu week, stored Monday-first", () => {
@@ -59,5 +59,19 @@ describe("plannedMealDeliveries", () => {
   });
   it("a trial is the first date only", () => {
     expect(plannedMealDeliveries({ startDate: "2026-12-13", durationWeeks: 1, unitsPerDelivery: [5], trial: true }, ["sun"])).toEqual([{ date: "2026-12-13", units: 5 }]);
+  });
+});
+
+describe("helpers moved from the order draft", () => {
+  it("fitSplit refits an invalid split from its total", () => {
+    expect(fitSplit([5], ["wed", "sun"], { limits: { min: 2, max: 14 }, weekStartDay: "sun" })).toEqual([2, 3]);
+  });
+
+  it("moveMeal moves one meal", () => {
+    expect(moveMeal([3, 4], 1, 0)).toEqual([4, 3]);
+  });
+
+  it("trialMode counts meals for a quantity plan", () => {
+    expect(trialMode(true, 6, 2)).toEqual({ multiDay: false, mealMin: 2, mealMax: 6 });
   });
 });

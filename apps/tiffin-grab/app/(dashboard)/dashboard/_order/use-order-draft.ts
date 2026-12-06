@@ -32,6 +32,7 @@ import {
 } from "./order-draft";
 import { addDaysIso, utcIso } from "@foundry/commons/util/dates";
 import { formatMoney } from "@foundry/commons";
+import { HEALTH_BRAND_NAME } from "@/lib/brand";
 import { useAppCurrency } from "@/components/app-currency";
 import { toast } from "@foundry/ui/toast";
 
@@ -551,7 +552,7 @@ export function useOrderDraft({
     const firstName = contact.fullName.trim().split(/\s+/)[0];
     const link = estimateLink(window.location.origin, { planKey, mealSizeId, frequencyKey, eatingDays, durationWeeks: Number(durationWeeks), addonSelections, codes: toType, coins: coinPreview?.used, ...(quantity && !isTrial ? { unitsPerDelivery } : {}) });
     const copyText = shownPreview
-      ? estimateCopyText({ firstName, plan, meal, freq, eatingDays, durationWeeks: Number(durationWeeks), preview: shownPreview, toType, coinsUsed: coinPreview?.used, link, money, ...(quantity ? { meals: isTrial ? { split: [trialMeals], weekdays: startDay ? [startDay] : trialWeekdays.slice(0, 1) } : { split: unitsPerDelivery, weekdays: deliveryDays } } : {}) })
+      ? estimateCopyText({ firstName, plan, meal, freq, eatingDays, durationWeeks: Number(durationWeeks), preview: shownPreview, toType, coinsUsed: coinPreview?.used, link, money, ...(quantity ? { brand: HEALTH_BRAND_NAME, meals: isTrial ? { split: [trialMeals], weekdays: startDay ? [startDay] : trialWeekdays.slice(0, 1) } : { split: unitsPerDelivery, weekdays: deliveryDays } } : {}) })
       : null;
     onEstimate({
       preview: shownPreview,
