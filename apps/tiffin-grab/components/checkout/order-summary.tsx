@@ -6,6 +6,7 @@ import type { PricingResult } from "@/lib/pricing";
 import type { WizardSelections } from "@/lib/wizard/selections";
 import { Divider, Pill } from "@/components/kit";
 import { DATE_SHORT } from "@/components/kit/date-formats";
+import type { mealCheckoutFacts } from "@/lib/health-form/meal-form";
 
 const DAY_LABEL: Record<string, string> = { mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun" };
 
@@ -30,6 +31,7 @@ export function OrderSummary({
   startNote,
   plain = false,
   deliverTo,
+  meals,
   children,
 }: {
   selections: WizardSelections;
@@ -51,6 +53,8 @@ export function OrderSummary({
   plain?: boolean;
   /** Where and who, once checkout has them; Change goes back to that step. */
   deliverTo?: { address: string; window?: string | null; phone?: string | null; onChange: () => void };
+  /** A meal plan's wording; without it the days wording below is unchanged. */
+  meals?: NonNullable<ReturnType<typeof mealCheckoutFacts>>;
   children?: ReactNode;
 }) {
   const money = useFormatMoney();
@@ -59,9 +63,13 @@ export function OrderSummary({
   const perWeek = days.length;
   const start = startLabel(selections.startDate);
   const qty = result
-    ? perWeek > 0 && weeks > 0
-      ? `${perWeek} tiffins a week × ${weeks} ${weeks === 1 ? "week" : "weeks"} = ${result.tiffinCount} tiffins`
-      : `${result.tiffinCount} tiffins`
+    ? meals
+      ? selections.trialDays == null
+        ? `${meals.perWeek} × ${weeks} ${weeks === 1 ? "week" : "weeks"} = ${meals.total(result.tiffinCount)}`
+        : meals.total(result.tiffinCount)
+      : perWeek > 0 && weeks > 0
+        ? `${perWeek} tiffins a week × ${weeks} ${weeks === 1 ? "week" : "weeks"} = ${result.tiffinCount} tiffins`
+        : `${result.tiffinCount} tiffins`
     : null;
 
   return (
@@ -84,7 +92,7 @@ export function OrderSummary({
           </p>
         )}
         {deliveryType && <p className="text-muted-foreground">{deliveryType}</p>}
-        {perWeek > 0 && (
+        {!meals && perWeek > 0 && (
           <div className="flex flex-wrap gap-1.5 pt-0.5" aria-label="Eating days">
             {days.map((d) => (
               <Pill key={d} tone="save" size="sm" className="!text-foreground">{DAY_LABEL[d] ?? d}</Pill>
@@ -92,12 +100,18 @@ export function OrderSummary({
           </div>
         )}
         {qty && <p className="nums font-medium">{qty}</p>}
+        {meals?.split && <p className="nums text-muted-foreground">{meals.split}</p>}
         {result?.deliveryCount ? (
           <p className="nums text-muted-foreground">
             {result.deliveryCount} {result.deliveryCount === 1 ? "delivery" : "deliveries"}
-            {result.deliveryCount < result.tiffinCount ? " · some tiffins share a trip" : ""}
+            {!meals && result.deliveryCount < result.tiffinCount ? " · some tiffins share a trip" : ""}
           </p>
         ) : null}
+        {meals && meals.dishes.length > 0 && (
+          <ul aria-label="Chosen dishes" className="grid gap-0.5">
+            {meals.dishes.map((d) => <li key={d.date}>{d.date}: {d.lines.join(", ")}</li>)}
+          </ul>
+        )}
         {start && <p className="text-muted-foreground">Starts {start}</p>}
         {start && startNote && <p className="text-muted-foreground text-footnote text-pretty">{startNote}</p>}
         {deliverTo && (
