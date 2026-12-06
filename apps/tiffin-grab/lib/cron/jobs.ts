@@ -5,7 +5,7 @@ import { dateTimeFormat } from "@foundry/commons/util/intl-format";
 // `cron` mirrors .github/workflows/cron-tiffin-grab.yml (GitHub's schedule can't be read from
 // the app); change both together. Times are UTC, as GitHub runs them.
 
-export type CronJobKey = "pull-completions" | "complete-plans" | "notifications" | "campaign-wake" | "site-refresh" | "optimoroute-sync" | "review-nudge" | "mint-rep-coupons" | "renewal-reminders" | "optimo-events";
+export type CronJobKey = "pull-completions" | "complete-plans" | "notifications" | "campaign-wake" | "site-refresh" | "meal-fill" | "optimoroute-sync" | "review-nudge" | "mint-rep-coupons" | "renewal-reminders" | "optimo-events";
 
 export type CronJob = {
   key: CronJobKey;
@@ -84,6 +84,13 @@ export const CRON_JOBS: CronJob[] = [
     description: "Asks customers for a Google review after a delivery.",
     cron: null,
     runnable: false,
+  },
+  {
+    key: "meal-fill",
+    name: "Meal cutoff fill",
+    description: "A Cloudflare Workflow wakes the app at each meal delivery's cutoff (at least once a day, at local midnight) and saves the dishes for meals the customer left open. Deliveries it cannot fill show on the overview. If the last run is old, run it here to restart the chain.",
+    cron: null,
+    runnable: true,
   },
   {
     key: "mint-rep-coupons",

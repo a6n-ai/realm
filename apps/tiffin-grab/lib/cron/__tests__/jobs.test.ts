@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeCron, nextCronRun } from "../jobs";
+import { CRON_JOBS, describeCron, nextCronRun } from "../jobs";
 
 const at = (iso: string) => Date.parse(iso);
 const iso = (ms: number | null) => (ms == null ? null : new Date(ms).toISOString());
@@ -14,6 +14,12 @@ describe("nextCronRun", () => {
   });
   it("returns null for shapes it doesn't handle", () => {
     expect(nextCronRun("*/5 * * * *", at("2026-10-03T07:15:00Z"))).toBeNull();
+  });
+});
+
+describe("meal-fill", () => {
+  it("registers meal-fill as runnable with no cron", () => {
+    expect(CRON_JOBS.find((j) => j.key === "meal-fill")).toMatchObject({ cron: null, runnable: true });
   });
 });
 

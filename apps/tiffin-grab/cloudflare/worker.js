@@ -1,9 +1,9 @@
 // Custom Worker entry: OpenNext's fetch handler plus the Queue consumer, the Workflows that wake
-// campaign sends and page refreshes (no cron), and the OptimoRoute poller Durable Object. wrangler.jsonc `main` points here.
+// campaign sends, page refreshes and meal cutoffs (no cron), and the OptimoRoute poller Durable Object. wrangler.jsonc `main` points here.
 import openNext from "../.open-next/worker.js";
 
 export * from "../.open-next/worker.js";
-export { CampaignWake, SiteRefreshWake } from "./workflows.js";
+export { CampaignWake, MealFillWake, SiteRefreshWake } from "./workflows.js";
 import { WorkerEntrypoint } from "cloudflare:workers";
 import { bootOnce } from "./bootstrap.js";
 import { consume } from "./queue-consumer.js";

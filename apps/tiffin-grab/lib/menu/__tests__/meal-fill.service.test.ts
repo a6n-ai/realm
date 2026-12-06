@@ -5,7 +5,9 @@ vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 const { db } = await import("@/db/client");
 const { deliveries, deliveryDishPicks, menuItems } = await import("@/db/schema");
 const { listDeliveries } = await import("@/lib/deliveries/deliveries.service");
-const { listUnfixable, nextMealCutoff, runMealFill } = await import("../meal-fill.service");
+const { listUnfixable, mealFillNextAt, nextMealCutoff, runMealFill } = await import("../meal-fill.service");
+const { nextLocalMidnightMs } = await import("@/lib/landing/site-boundaries");
+const { wakeId } = await import("../../../cloudflare/wake.js");
 const { makeQuantityOrder, paidDayDelivery, releaseHealthWeek, resetQuantity, seedHealth, startSunday } = await import("./quantity-fixtures");
 
 const ZERO = { checked: 0, filled: 0, valid: 0, skipped: 0, unfixable: 0, failed: 0 };
@@ -95,6 +97,29 @@ describe("meal-fill service", () => {
     await setCutoff(d!.id, past());
     expect(await listUnfixable("all")).toEqual([]);
     expect(await picks()).toEqual([]);
+  });
+
+  it("mealFillNextAt picks the earlier of the next cutoff and local midnight", async () => {
+    const health = await seedHealth();
+    await releaseHealthWeek(startSunday(), health.dishIds);
+    const tz = "America/Toronto";
+    const now = Date.now();
+    const midnight = nextLocalMidnightMs(now, tz);
+    expect(await mealFillNextAt(now, tz)).toBe(midnight);
+    const [d] = (await mealDelivery()).deliveries;
+    await setCutoff(d!.id, now + 10 * 60_000);
+    expect(await mealFillNextAt(now, tz)).toBe(Math.min(now + 10 * 60_000, midnight));
+  });
+
+  it("two runs at different minutes with no meal orders book the same wake", async () => {
+    const tz = "America/Toronto";
+    // Any instant at least 10 minutes before a local midnight.
+    let t = Date.now();
+    if (nextLocalMidnightMs(t, tz) - t < 10 * 60_000) t -= 3_600_000;
+    const a = await mealFillNextAt(t, tz);
+    const b = await mealFillNextAt(t + 7 * 60_000, tz);
+    expect(a).toBe(b);
+    expect(wakeId("meal", a)).toBe(wakeId("meal", b));
   });
 
   it("nextMealCutoff returns the earliest future cutoff, or null", async () => {

@@ -27,6 +27,7 @@ export function bootOnce(env, ctx, armPoller) {
         await Promise.all([
           guard(createWake(env.SITE_REFRESH_WAKE, "site", now + 3600_000)),
           guard(createWake(env.CAMPAIGN_WAKE, "wake", now + 60_000)),
+          guard(createWake(env.MEAL_FILL_WAKE, "meal", now + 5 * 60_000)),
           guard(Promise.resolve().then(() => armPoller(env))),
         ]);
       })(),

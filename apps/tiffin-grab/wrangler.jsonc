@@ -79,7 +79,8 @@
   "d1_databases": [{ "binding": "NEXT_TAG_CACHE_D1", "database_name": "tiffin-grab-tag-cache", "database_id": "e7e348b9-d61d-434d-9b58-bd4f306aefc5" }],
   "workflows": [
     { "name": "tiffin-campaign-wake", "binding": "CAMPAIGN_WAKE", "class_name": "CampaignWake" },
-    { "name": "tiffin-site-refresh-wake", "binding": "SITE_REFRESH_WAKE", "class_name": "SiteRefreshWake" }
+    { "name": "tiffin-site-refresh-wake", "binding": "SITE_REFRESH_WAKE", "class_name": "SiteRefreshWake" },
+    { "name": "tiffin-meal-fill-wake", "binding": "MEAL_FILL_WAKE", "class_name": "MealFillWake" }
   ],
   "durable_objects": { "bindings": [{ "name": "OPTIMO_POLLER", "class_name": "OptimoPoller" }, { "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["OptimoPoller"] }, { "tag": "v2", "new_sqlite_classes": ["DOQueueHandler"] }],

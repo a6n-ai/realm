@@ -5,6 +5,7 @@ import { deliveries, deliveryDishPicks, orders } from "@/db/schema";
 import { appTodayIso } from "@/lib/dates/today";
 import { getAppSettings } from "@/lib/settings";
 import { noVisibleOrgs, orgScope, type Visible } from "@/lib/tenant/org-scope";
+import { nextLocalMidnightMs } from "@/lib/landing/site-boundaries";
 import { eligibleDishes, fillDelivery, openQuantityDeliveryWhere } from "./meal-picks.service";
 
 const log = createLogger("meal-fill");
@@ -61,4 +62,18 @@ export async function listUnfixable(visible: Visible): Promise<UnfixableDelivery
     if (have > delivery.tiffinUnits) out.push({ ...base, state: "over" });
   }
   return out;
+}
+
+/**
+ * When the next run is due: the next meal cutoff, or the next local midnight if that comes first.
+ * Both are absolute times, so runs at different minutes book the same wake and chains converge instead of multiplying.
+ */
+export async function mealFillNextAt(now: number, timezone: string): Promise<number> {
+  const midnight = nextLocalMidnightMs(now, timezone);
+  try {
+    return Math.min((await nextMealCutoff(now)) ?? Infinity, midnight);
+  } catch (err) {
+    log.error({ err }, "next meal cutoff failed; waking at midnight");
+    return midnight;
+  }
 }
