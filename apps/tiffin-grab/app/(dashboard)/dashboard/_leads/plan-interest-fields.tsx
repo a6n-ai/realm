@@ -8,9 +8,12 @@ import { Input } from "@foundry/ui/input";
 import type { ZoneLike } from "@/lib/catalog/postal";
 import { PostalCombobox } from "./postal-combobox";
 import { DateInput } from "@/components/dashboard/date-fields";
+import type { CategoryRules } from "@/lib/catalog/category-rules";
+import { planRules } from "../_order/order-draft";
 
 export type InterestCatalog = {
-  plans: { key: string; name: string }[];
+  plans: { key: string; name: string; foodCategory?: string }[];
+  foodCategories?: Pick<CategoryRules, "key" | "ordering">[];
   /** `diet` is the plan key (same shape as OrderForm catalog). */
   mealSizes: { id: string; name: string; diet: string; trial?: boolean }[];
   /** Delivery frequencies (only those with weekdays are pickable). */
@@ -158,6 +161,7 @@ export function PlanInterestFields({
   const planKey = values.planInterest ?? "";
   const deliveryTypes = (catalog.frequencies ?? []).filter((f) => f.weekdays?.length);
   const eating = values.eatingDaysInterest ?? [];
+  const quantity = planRules(catalog, planKey)?.ordering === "quantity";
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -171,6 +175,7 @@ export function PlanInterestFields({
           onChange({
             planInterest: key,
             mealSizeInterest: mealStillValid ? values.mealSizeInterest : "",
+            ...(planRules(catalog, key)?.ordering === "quantity" ? { eatingDaysInterest: [], personsInterest: "" as const } : {}),
           });
         }}
         onMealChange={(id) => onChange({ mealSizeInterest: id })}
@@ -184,44 +189,48 @@ export function PlanInterestFields({
           onChange={(v) => onChange({ frequencyKeyInterest: v })}
         />
       )}
-      <FormItem className="grid gap-2 sm:col-span-2">
-        <FormLabel>Eating days</FormLabel>
-        <div role="group" aria-label="Eating days" className="flex flex-wrap gap-2">
-          {WEEK_DAYS.map((d) => {
-            const on = eating.includes(d);
-            return (
-              <button
-                key={d}
-                type="button"
-                aria-pressed={on}
-                onClick={() =>
-                  onChange({ eatingDaysInterest: WEEK_DAYS.filter((x) => (x === d ? !on : eating.includes(x))) })
-                }
-                className={pillClass(on, "capitalize")}
-              >
-                {d}
-              </button>
-            );
-          })}
-        </div>
-      </FormItem>
+      {!quantity && (
+        <FormItem className="grid gap-2 sm:col-span-2">
+          <FormLabel>Eating days</FormLabel>
+          <div role="group" aria-label="Eating days" className="flex flex-wrap gap-2">
+            {WEEK_DAYS.map((d) => {
+              const on = eating.includes(d);
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() =>
+                    onChange({ eatingDaysInterest: WEEK_DAYS.filter((x) => (x === d ? !on : eating.includes(x))) })
+                  }
+                  className={pillClass(on, "capitalize")}
+                >
+                  {d}
+                </button>
+              );
+            })}
+          </div>
+        </FormItem>
+      )}
 
-      <FormItem className="grid gap-1.5">
-        <FormLabel>Persons</FormLabel>
-        <Input
-          className="nums min-h-11"
-          type="number"
-          min={1}
-          max={20}
-          placeholder="1"
-          value={values.personsInterest ?? ""}
-          onChange={(e) =>
-            onChange({
-              personsInterest: e.target.value === "" ? "" : Number(e.target.value),
-            })
-          }
-        />
-      </FormItem>
+      {!quantity && (
+        <FormItem className="grid gap-1.5">
+          <FormLabel>Persons</FormLabel>
+          <Input
+            className="nums min-h-11"
+            type="number"
+            min={1}
+            max={20}
+            placeholder="1"
+            value={values.personsInterest ?? ""}
+            onChange={(e) =>
+              onChange({
+                personsInterest: e.target.value === "" ? "" : Number(e.target.value),
+              })
+            }
+          />
+        </FormItem>
+      )}
 
       <FormItem className="grid gap-1.5">
         <FormLabel>Quoted price</FormLabel>
