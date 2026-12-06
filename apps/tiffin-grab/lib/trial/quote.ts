@@ -8,7 +8,8 @@ import type { PricingCatalog, PricingSelections } from "@/lib/pricing/types";
 import { getTrialSettings } from "@/lib/trial/trial-settings.service";
 import { appToday } from "@/lib/dates/start-date";
 import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
-import { assertTrialStart, durationWeeksCovering, orderedTrialWeekdays, resolveTrialDays, trialDeliveryDates, trialSendDays } from "./schedule";
+import { categoryRules } from "@/lib/catalog/category-rules";
+import { assertTrialStart, durationWeeksCovering, orderedTrialWeekdays, resolveTrialDays, resolveTrialMeals, trialDeliveryDates, trialSendDays } from "./schedule";
 
 export type TrialQuote = {
   dates: string[];
@@ -19,6 +20,8 @@ export type TrialQuote = {
   frequencyKey: string;
   frequencyId: bigint;
   durationWeeks: number;
+  /** `[meals]` for a meal category, null for a trial by days. */
+  unitsPerDelivery: number[] | null;
   /** Selections that make priceSubscription bill `length` tiffins and no weekly discount. */
   pricingSelections: PricingSelections;
   catalog: PricingCatalog;
@@ -43,21 +46,37 @@ export async function quoteTrial(
     const trialsOn = settings.maxDays != null && settings.maxDays >= 1 && allSend.length > 0;
     throw new ValidationError(trialsOn && meal.allowedDays?.length ? onlyOnMessage(meal.allowedDays) : "Trials aren't available right now");
   }
-  const { sendDays, length } = resolveTrialDays(weekdays, settings.maxDays, selections.eatingDays, selections.trialDays, settings.minUnits ?? 1);
-  assertTrialStart(selections.startDate, sendDays, startBase);
-  const dates = trialDeliveryDates(selections.startDate, length, sendDays);
+  const quantity = categoryRules(snapshot, foodCategory).ordering === "quantity";
+  // A meal trial is one delivery of the chosen meals; a trial by days is one tiffin on each chosen day.
+  let sendDays: DayOfWeek[];
+  let length: number;
+  let dates: string[];
+  let meals: number | null = null;
+  if (quantity) {
+    meals = resolveTrialMeals(settings, selections.trialDays);
+    sendDays = weekdays;
+    length = 1;
+    assertTrialStart(selections.startDate, sendDays, startBase);
+    dates = [selections.startDate];
+  } else {
+    if (selections.unitsPerDelivery !== undefined) throw new ValidationError("A plan by eating days has no meal split");
+    ({ sendDays, length } = resolveTrialDays(weekdays, settings.maxDays, selections.eatingDays, selections.trialDays, settings.minUnits ?? 1));
+    assertTrialStart(selections.startDate, sendDays, startBase);
+    dates = trialDeliveryDates(selections.startDate, length, sendDays);
+  }
 
   // The trial's delivery frequency from Trial settings, stored on the order like a meal size's.
   const frequency = snapshot.frequencies.find((f) => f.key === settings.frequencyKey);
   if (!frequency) throw new ValidationError("Trials aren't available right now");
 
-  const persons = selections.persons;
+  const persons = quantity ? 1 : selections.persons;
   assertPersons(persons);
 
   const pricingSelections: PricingSelections = {
     ...selections,
-    trialDays: length,
+    trialDays: meals ?? length,
     eatingDays: undefined,
+    ...(meals != null ? { unitsPerDelivery: [meals] } : {}),
     durationWeeks: 1,
     includeSaturday: false,
     includeSunday: false,
@@ -68,14 +87,15 @@ export async function quoteTrial(
 
   return {
     dates,
-    eatingDays: orderedTrialWeekdays(dates.map((d) => weekdayKey(parseIsoDateUtc(d)))),
+    eatingDays: quantity ? [] : orderedTrialWeekdays(dates.map((d) => weekdayKey(parseIsoDateUtc(d)))),
     length,
     weekdays: sendDays,
     frequencyKey: frequency.key,
     frequencyId: frequency.id,
-    durationWeeks: durationWeeksCovering(dates[0]!, dates.at(-1)!),
+    durationWeeks: quantity ? 1 : durationWeeksCovering(dates[0]!, dates.at(-1)!),
+    unitsPerDelivery: meals != null ? [meals] : null,
     pricingSelections,
-    catalog: trialCatalog(snapshot, meal, length, pricingSelections, foodCategory),
+    catalog: trialCatalog(snapshot, meal, length, pricingSelections, foodCategory, quantity),
   };
 }
 
@@ -85,15 +105,18 @@ function trialCatalog(
   length: number,
   selections: PricingSelections,
   foodCategory: string,
+  quantity: boolean,
 ): PricingCatalog {
   return {
     mealSize: { id: meal.publicId, basePrice: effectivePrice(meal.basePrice, meal) },
-    frequency: { key: "trial", daysPerWeek: length },
+    // A meal trial is one delivery however many meals it holds.
+    frequency: { key: "trial", daysPerWeek: quantity ? 1 : length },
     addons: [],
     discounts: [],
     maxDiscountPct: snapshot.maxDiscountPct ?? APP_DEFAULTS.maxDiscountPct,
-    deliveryCount: length,
+    deliveryCount: quantity ? 1 : length,
     waivers: catalogWaivers(snapshot, foodCategory),
-    deliveryChargeConfig: buildDeliveryChargeConfig(snapshot, selections, length),
+    deliveryChargeConfig: buildDeliveryChargeConfig(snapshot, selections, quantity ? 1 : length, foodCategory),
+    ...(quantity ? { ordering: "quantity" as const, unit: "meal" as const } : {}),
   };
 }
