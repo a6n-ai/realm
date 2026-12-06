@@ -9,6 +9,7 @@ import { Badge } from "@/components/reui/badge";
 import type { Draft } from "./order-sections";
 import type { Catalog } from "./order-draft";
 import type { EnabledSlot } from "./use-order-draft";
+import { splitLabel, unitCount, weeklyUnitsOf } from "@/lib/orders/ordering";
 
 const lg = "(min-width: 1024px)";
 
@@ -41,7 +42,7 @@ function dateLabel(iso: string): string {
 type SectionKey = "plan" | "delivery" | "payment" | "discounts";
 
 const SECTION_FIELDS: Record<Exclude<SectionKey, "discounts">, readonly string[]> = {
-  plan: ["planKey", "mealSizeId", "frequencyKey", "eatingDays", "persons", "mealSlots", "includeSaturday", "includeSunday", "durationWeeks", "startDate", "addonSelections"],
+  plan: ["planKey", "mealSizeId", "frequencyKey", "eatingDays", "persons", "unitsPerDelivery", "mealSlots", "includeSaturday", "includeSunday", "durationWeeks", "startDate", "addonSelections"],
   delivery: ["addressLine", "city", "postalCode"],
   payment: [],
 };
@@ -69,11 +70,18 @@ export function sectionSummaries(d: Draft, catalog: Catalog, enabledSlots: Enabl
   const size = catalog.mealSizes.find((s) => s.id === v.mealSizeId)?.name;
   const persons = Number(v.persons);
   const weeks = Number(v.durationWeeks);
+  const split = (v.unitsPerDelivery ?? []) as number[];
+  const mealPart = d.isTrial
+    ? `${d.trialMeals} trial ${d.trialMeals === 1 ? "meal" : "meals"}`
+    : split.length > 0 && split.length === d.deliveryDays.length
+      ? `${unitCount(weeklyUnitsOf(split), "meal")} a week (${splitLabel(split, d.deliveryDays)})`
+      : null;
   const plan = [
     planName,
     size,
-    persons ? `${persons} ${persons === 1 ? "person" : "persons"}` : null,
-    v.eatingDays?.length ? daysLabel(v.eatingDays) : null,
+    ...(d.quantity
+      ? [mealPart]
+      : [persons ? `${persons} ${persons === 1 ? "person" : "persons"}` : null, v.eatingDays?.length ? daysLabel(v.eatingDays) : null]),
     weeks ? `${weeks} ${weeks === 1 ? "week" : "weeks"}` : null,
     v.startDate ? `starts ${dateLabel(v.startDate)}` : null,
   ].filter(Boolean).join(" · ") || "Not set";

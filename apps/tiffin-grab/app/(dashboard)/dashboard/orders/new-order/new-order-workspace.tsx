@@ -36,6 +36,7 @@ import { PaymentProofField, type PaymentProofValue } from "../payment-proof-fiel
 import { FormDrawer } from "../form-drawer";
 import { DeliverySection, DiscountsSection, Field, PaymentSection, PlanSection, PriceSection, RunningPlansField, Section } from "@/app/(dashboard)/dashboard/_order/order-sections";
 import { useFormatMoney } from "@/components/app-currency";
+import { unitCount } from "@/lib/orders/ordering";
 
 type Src = { key: string; label: string; subs: { key: string; label: string }[] };
 type Props = {
@@ -445,7 +446,7 @@ function WorkspaceBody({
             <span>
               <span className="text-muted-foreground">Total </span>
               <span className="font-medium tabular-nums">{shownPreview ? `${fmtMoney(shownPreview.total)}` : "—"}</span>
-              {shownPreview && <span className="text-muted-foreground tabular-nums"> · {shownPreview.tiffinCount} {shownPreview.tiffinCount === 1 ? "tiffin" : "tiffins"}</span>}
+              {shownPreview && <span className="text-muted-foreground tabular-nums"> · {d.quantity ? unitCount(shownPreview.tiffinCount, "meal") : `${shownPreview.tiffinCount} ${shownPreview.tiffinCount === 1 ? "tiffin" : "tiffins"}`}</span>}
             </span>
             {step === 1 && mealLabel && <span className="text-muted-foreground text-xs">{mealLabel}</span>}
             {missing.length > 0 && <span className="text-muted-foreground text-xs">Still needed: {missing.join(", ")}</span>}

@@ -5,7 +5,7 @@ import { round2 } from "@foundry/commons/util/money";
 import { useState } from "react";
 import { CalendarDaysIcon, ChevronDownIcon, CopyIcon, MinusIcon, PlusIcon, RefreshCwIcon, XIcon } from "lucide-react";
 import { toast } from "@foundry/ui/toast";
-import { isWeekend, weekdayKey } from "@foundry/commons";
+import { weekdayKey } from "@foundry/commons";
 import { appToday } from "@/lib/dates/start-date";
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
@@ -30,7 +30,8 @@ import { allowedDaysError, dayAllowed, eatingDaysError, onlyOnMessage, type DayO
 import { toggleTrialPick } from "@/lib/trial/schedule";
 import type { CheckoutPaymentMethod } from "@/lib/wizard/actions";
 import type { useOrderDraft } from "./use-order-draft";
-import { type Catalog } from "./order-draft";
+import { type Catalog, startDayOk } from "./order-draft";
+import { unitCount } from "@/lib/orders/ordering";
 import { CustomerCodeField } from "./customer-code-field";
 import { CoinsField } from "./coins-field";
 import { OrderPricingBreakdown } from "./order-pricing-breakdown";
@@ -74,6 +75,30 @@ function chargeHint(item: { chargeType: "none" | "fixed" | "percent"; chargeValu
   return item.chargeType === "fixed" ? `+${fmtMoney(item.chargeValue)}` : `+${item.chargeValue}%`;
 }
 
+function MealStepper({ label, count, lessLabel, moreLabel, lessDisabled, moreDisabled, onLess, onMore }: {
+  label: string; count: number; lessLabel: string; moreLabel: string; lessDisabled: boolean; moreDisabled: boolean; onLess: () => void; onMore: () => void;
+}) {
+  return (
+    <span role="group" aria-label={label} className="flex items-center gap-2">
+      <Button type="button" variant="outline" size="icon-xs" aria-label={lessLabel} disabled={lessDisabled} onClick={onLess}><MinusIcon /></Button>
+      <span className="w-6 text-center text-sm tabular-nums" aria-live="polite">{count}</span>
+      <Button type="button" variant="outline" size="icon-xs" aria-label={moreLabel} disabled={moreDisabled} onClick={onMore}><PlusIcon /></Button>
+    </span>
+  );
+}
+
+function MealSchedule({ rows }: { rows: { date: string; units: number }[] }) {
+  return (
+    <ul className="grid gap-1 text-sm">
+      {rows.map((r) => (
+        <li key={r.date}>
+          {isoToUtcDate(r.date).toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })} · {unitCount(r.units, "meal")}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** Diet, meal size, add-ons, duration, start date, days and the delivery calendar. */
 export function PlanSection({ d, catalog }: { d: Draft; catalog: Catalog }) {
   const fmtMoney = useFormatMoney();
@@ -87,6 +112,10 @@ export function PlanSection({ d, catalog }: { d: Draft; catalog: Catalog }) {
     if (!next.some((m) => m.id === mealSizeId)) form.setValue("mealSizeId", next[0]?.id ?? "", { shouldDirty: true, shouldValidate: true });
   }
 
+  const mealDays = WEEK_DAYS.filter((x) => d.deliveryDays.includes(x));
+  const mealTotal = d.unitsPerDelivery.reduce((a, b) => a + b, 0);
+  const mealMin = d.rules?.limits.min ?? 0;
+  const mealMax = d.rules?.limits.max ?? 0;
   const deliveryDays = (deliveryFrequencies.find((f) => f.key === frequencyKey)?.weekdays ?? []) as DayOfWeek[];
   const enough = eatingDays.length >= bounds.min;
   const eatingError = enough ? (eatingDaysError(deliveryDays, eatingDays, bounds) ?? allowedDaysError(eatingDays, sizeDays)) : `Pick ${bounds.min} to ${bounds.max} eating days a week.`;
@@ -99,7 +128,7 @@ export function PlanSection({ d, catalog }: { d: Draft; catalog: Catalog }) {
   const quickStarts: { iso: string; label: string }[] = [];
   for (let n = 0, day = isoToUtcDate(d.minStart); n < 21 && quickStarts.length < 3; n++, day.setUTCDate(day.getUTCDate() + 1)) {
     const weekday = weekdayKey(day) as DayOfWeek;
-    const startable = isTrial ? d.trialWeekdays.includes(weekday) : !isWeekend(day);
+    const startable = startDayOk(weekday, { quantity: d.quantity, trial: isTrial, trialWeekdays: d.trialWeekdays, deliveryWeekdays: d.deliveryDays });
     if (!startable) continue;
     const iso = utcIso(day);
     const offset = daysBetween(calendarToday, iso);
@@ -108,7 +137,7 @@ export function PlanSection({ d, catalog }: { d: Draft; catalog: Catalog }) {
   }
 
   return (
-        <Section title="Plan" hint={isTrial ? `${d.multiDayTrial ? "Pick the days the trial arrives" : "A one-day trial arrives on its start date"}${d.trialFrequencyName ? ` · ${d.trialFrequencyName}` : ""}.` : undefined}>
+        <Section title="Plan" hint={isTrial ? `${d.quantity ? "A meal trial is one delivery on its start date" : d.multiDayTrial ? "Pick the days the trial arrives" : "A one-day trial arrives on its start date"}${d.trialFrequencyName ? ` · ${d.trialFrequencyName}` : ""}.` : undefined}>
           <Field label="Diet">
             <ToggleGroup type="single" variant="outline" size="default" spacing={2} className="flex-wrap" value={planKey} onValueChange={(v) => v && pickPlan(v)}>
               {catalog.plans.map((p) => <ToggleGroupItem key={p.key} value={p.key}>{p.name}</ToggleGroupItem>)}
@@ -180,12 +209,15 @@ export function PlanSection({ d, catalog }: { d: Draft; catalog: Catalog }) {
               {/* One row, equal cells: each length shows what it saves, so staff can upsell a longer plan. */}
               <ToggleGroup type="single" variant="outline" size="default" spacing={2} className="w-full" value={String(form.watch("durationWeeks"))}
                 onValueChange={(v) => v && form.setValue("durationWeeks", Number(v), { shouldDirty: true, shouldValidate: true })}>
-                {durations.map((x) => (
-                  <ToggleGroupItem key={x.weeks} value={String(x.weeks)} className="min-w-0 flex-1 gap-1 px-2 tabular-nums">
-                    {x.weeks} wk
-                    {!!x.savePct && <span className="text-primary text-xs">−{x.savePct}%</span>}
-                  </ToggleGroupItem>
-                ))}
+                {durations.map((x) => {
+                  const pct = d.quantity ? 0 : x.savePctByCategory?.[d.rules?.key ?? "tiffin"] ?? x.savePct;
+                  return (
+                    <ToggleGroupItem key={x.weeks} value={String(x.weeks)} className="min-w-0 flex-1 gap-1 px-2 tabular-nums">
+                      {x.weeks} wk
+                      {!!pct && <span className="text-primary text-xs">−{pct}%</span>}
+                    </ToggleGroupItem>
+                  );
+                })}
               </ToggleGroup>
             </Field>
           )}
@@ -227,6 +259,13 @@ export function PlanSection({ d, catalog }: { d: Draft; catalog: Catalog }) {
                   </ToggleGroup>
                 </Field>
               )}
+              {d.trialOpen && d.quantity && (
+                <Field label="Trial meals" hint={`${d.trialMealMin} to ${d.trialMealMax}`}>
+                  <MealStepper label="Trial meals" count={d.trialMeals} lessLabel="One meal less" moreLabel="One meal more"
+                    lessDisabled={d.trialMeals <= d.trialMealMin} moreDisabled={d.trialMeals >= d.trialMealMax}
+                    onLess={() => d.setTrialMeals(d.trialMeals - 1)} onMore={() => d.setTrialMeals(d.trialMeals + 1)} />
+                </Field>
+              )}
               {!(d.trialOpen && startDate && d.trialStartOk) && (
                 <p className={`text-xs text-pretty ${d.trialOpen && startDate ? "text-destructive" : "text-muted-foreground"}`}>
                   {!d.trialOpen
@@ -246,32 +285,68 @@ export function PlanSection({ d, catalog }: { d: Draft; catalog: Catalog }) {
                     <HoverHint key={f.key} text={(f.weekdays ?? []).map(dayName).join(" · ")}>
                       <ToggleGroupItem value={f.key}>
                         {f.name}
-                        {!!f.savePct && <span className="text-primary text-xs tabular-nums">{f.tiered ? "Up to" : "Save"} {f.savePct}%</span>}
+                        {!d.quantity && !!f.savePct && <span className="text-primary text-xs tabular-nums">{f.tiered ? "Up to" : "Save"} {f.savePct}%</span>}
                       </ToggleGroupItem>
                     </HoverHint>
                   ))}
                 </ToggleGroup>
               </Field>
-              <Field
-                label="Eating days"
-                hint={`${eatingDays.length} ${eatingDays.length === 1 ? "tiffin" : "tiffins"} a week · ${bounds.min} to ${bounds.max}`}
-                error={eatingError}
-              >
-                <ToggleGroup type="multiple" variant="outline" size="default" spacing={1} className="w-full" value={eatingDays}
-                  onValueChange={(next) => {
-                    const changed = WEEK_DAYS.find((x) => next.includes(x) !== eatingDays.includes(x));
-                    if (changed) d.toggleEating(changed);
-                  }}>
-                  {WEEK_DAYS.map((x) => (
-                    <ToggleGroupItem key={x} value={x} className="flex-1" disabled={!eatingDays.includes(x) && (eatingDays.length >= bounds.max || !dayAllowed(x, sizeDays))}>{dayName(x)}</ToggleGroupItem>
-                  ))}
-                </ToggleGroup>
-                {sizeDays?.length ? <p className="text-muted-foreground text-xs">{onlyOnMessage(sizeDays)}.</p> : null}
-              </Field>
+              {d.quantity ? (
+                <>
+                  <Field label="Meals a week" hint={`${unitCount(mealTotal, "meal")} a week · ${mealMin} to ${mealMax}`} error={d.splitProblem}>
+                    <MealStepper label="Meals a week" count={mealTotal} lessLabel="One meal less" moreLabel="One meal more"
+                      lessDisabled={mealTotal <= Math.max(mealMin, mealDays.length)} moreDisabled={mealTotal >= mealMax}
+                      onLess={() => d.setMealsPerWeek(mealTotal - 1)} onMore={() => d.setMealsPerWeek(mealTotal + 1)} />
+                  </Field>
+                  {mealDays.length === 2 && (
+                    <Field label="Split" hint="Each delivery at least 1">
+                      <div className="grid gap-2">
+                        {mealDays.map((day, i) => {
+                          const other = 1 - i;
+                          return (
+                            <div key={day} className="flex items-center justify-between gap-3">
+                              <span className="text-sm">{dayName(day)}</span>
+                              <MealStepper label={`${dayName(day)} meals`} count={d.unitsPerDelivery[i] ?? 0} lessLabel={`One meal less on ${dayName(day)}`} moreLabel={`One meal more on ${dayName(day)}`}
+                                lessDisabled={(d.unitsPerDelivery[i] ?? 0) <= 1} moreDisabled={(d.unitsPerDelivery[other] ?? 0) <= 1}
+                                onLess={() => d.moveMealBetween(i, other)} onMore={() => d.moveMealBetween(other, i)} />
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </Field>
+                  )}
+                </>
+              ) : (
+                <Field
+                  label="Eating days"
+                  hint={`${eatingDays.length} ${eatingDays.length === 1 ? "tiffin" : "tiffins"} a week · ${bounds.min} to ${bounds.max}`}
+                  error={eatingError}
+                >
+                  <ToggleGroup type="multiple" variant="outline" size="default" spacing={1} className="w-full" value={eatingDays}
+                    onValueChange={(next) => {
+                      const changed = WEEK_DAYS.find((x) => next.includes(x) !== eatingDays.includes(x));
+                      if (changed) d.toggleEating(changed);
+                    }}>
+                    {WEEK_DAYS.map((x) => (
+                      <ToggleGroupItem key={x} value={x} className="flex-1" disabled={!eatingDays.includes(x) && (eatingDays.length >= bounds.max || !dayAllowed(x, sizeDays))}>{dayName(x)}</ToggleGroupItem>
+                    ))}
+                  </ToggleGroup>
+                  {sizeDays?.length ? <p className="text-muted-foreground text-xs">{onlyOnMessage(sizeDays)}.</p> : null}
+                </Field>
+              )}
             </>
           )}
 
-          {d.schedule && (
+          {d.mealSchedule ? (
+            <Collapsible>
+              <CollapsibleTrigger render={<Button type="button" variant="ghost" size="sm" className="justify-self-start" />}>
+                <CalendarDaysIcon /> {d.mealSchedule.length} {d.mealSchedule.length === 1 ? "delivery" : "deliveries"} · show calendar
+              </CollapsibleTrigger>
+              <CollapsibleContent className="pt-2">
+                <MealSchedule rows={d.mealSchedule} />
+              </CollapsibleContent>
+            </Collapsible>
+          ) : d.schedule && (
             <Collapsible>
               <CollapsibleTrigger render={<Button type="button" variant="ghost" size="sm" className="justify-self-start" />}>
                   <CalendarDaysIcon /> {d.schedule.trips.length} {d.schedule.trips.length === 1 ? "delivery" : "deliveries"} · show calendar

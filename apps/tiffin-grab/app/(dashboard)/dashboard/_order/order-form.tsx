@@ -20,6 +20,7 @@ import { useOrderDraft, type EstimateState, type EnabledSlot } from "./use-order
 import type { Catalog } from "./order-draft";
 import { SummaryRow, sectionSummaries, sectionsNeedingInput, useIsLg } from "./split-layout";
 import { useFormatMoney } from "@/components/app-currency";
+import { unitCount } from "@/lib/orders/ordering";
 
 export type { EstimateState };
 
@@ -121,7 +122,7 @@ export function OrderForm({
     <span className="text-sm">
       <span className="text-muted-foreground">Total </span>
       <span className="font-medium tabular-nums">{shownPreview ? `${fmtMoney(shownPreview.total)}` : "—"}</span>
-      {shownPreview && <span className="text-muted-foreground tabular-nums"> · {shownPreview.tiffinCount} {shownPreview.tiffinCount === 1 ? "tiffin" : "tiffins"}</span>}
+      {shownPreview && <span className="text-muted-foreground tabular-nums"> · {d.quantity ? unitCount(shownPreview.tiffinCount, "meal") : `${shownPreview.tiffinCount} ${shownPreview.tiffinCount === 1 ? "tiffin" : "tiffins"}`}</span>}
     </span>
   );
   const stillNeeded = missing.length > 0 && <p className="text-muted-foreground text-xs">Still needed: {missing.join(", ")}</p>;
