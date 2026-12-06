@@ -1,7 +1,7 @@
 import type { Visible } from "@/lib/tenant/org-scope";
 import Link from "next/link";
 import { inStatuses, PENDING } from "@/lib/payments/status";
-import { CalendarDaysIcon, CircleAlertIcon, CreditCardIcon, LifeBuoyIcon, RefreshCwIcon, RouteIcon, type LucideIcon } from "lucide-react";
+import { CalendarDaysIcon, CircleAlertIcon, CreditCardIcon, LifeBuoyIcon, RefreshCwIcon, RouteIcon, UtensilsCrossedIcon, type LucideIcon } from "lucide-react";
 import { Button } from "@foundry/ui/button";
 import { ChartCard } from "@/components/dashboard/analytics/chart-card";
 import { Badge } from "@/components/reui/badge";
@@ -10,6 +10,7 @@ import { nextRoutePushStatus } from "@/lib/optimoroute/push-status";
 import { getTodayCounts, listReviewPayments } from "@/lib/today/today.service";
 import { foodCategoryRef } from "@/lib/catalog/food-category-ref";
 import { menuService } from "@/lib/menu/menu.service";
+import { listUnfixable } from "@/lib/menu/meal-fill.service";
 import { PushDayButton } from "./push-day-button";
 import { VerifyPaymentButton } from "./verify-payment-button";
 import { addDaysIso } from "@foundry/commons/util/dates";
@@ -88,6 +89,17 @@ export async function NeedsActionCard({ visible, today, seesAll, perms }: { visi
         sub: `week of ${dayLabel(nextStart)} · ${week ? week.status : "not started"}`,
         action: week ? go(`/dashboard/menus/${week.publicId}`, "Open") : perms.editMenus ? go(c.key === "tiffin" ? "/dashboard/menus" : `/dashboard/menus?category=${encodeURIComponent(c.key)}`, "Create") : null,
       });
+    });
+  }
+  if (perms.orders) {
+    // Meal deliveries past their cutoff that the fill job cannot complete. Shown only when there are some, so Indian-only staff see no new row.
+    const unfixable = await listUnfixable(visible);
+    const first = unfixable[0];
+    if (first) lines.push({
+      key: "meal-fill", icon: UtensilsCrossedIcon, count: unfixable.length,
+      label: `meal deliver${unfixable.length === 1 ? "y needs" : "ies need"} dishes`,
+      sub: `next: ${dayLabel(first.deliveryDate)}`,
+      action: go(`/dashboard/orders/${first.orderPublicId}`, "Open"),
     });
   }
   if (perms.orders) lines.push(
