@@ -3,7 +3,9 @@ import type { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { DEFAULT_EATING_DAYS, FIXED_PERSONS, firstBlockedStep, reconcileSelections, type WizardSelections } from "@/lib/wizard/selections";
 import { isWeekendDay } from "@foundry/commons/util/dates";
 import type { Ordering } from "@/db/schema/enums";
-import { isQuantityOrder } from "@/lib/orders/ordering";
+import { isQuantityOrder, splitError } from "@/lib/orders/ordering";
+import { categoryRules } from "@/lib/catalog/category-rules";
+import { orderDeliveryDays } from "@/lib/deliveries/schedule/delivery-days";
 
 export type RenewSource = {
   planKey: string;
@@ -54,4 +56,20 @@ export function renewSelections(catalog: ClientCatalogSnapshot, src: RenewSource
 /** Quote links and the "full" escape hatch keep the stepper; a missing prior plan has nothing to renew. */
 export function renewPageMode(p: { quoteParams: boolean; full: boolean; data: unknown | null }): "quick" | "wizard" {
   return p.quoteParams || p.full || p.data == null ? "wizard" : "quick";
+}
+
+/**
+ * A meal plan's split carried over, checked against today's limits. Null for a days source, a trial, or a plan,
+ * meal size or delivery option the catalog no longer sells. The meal form shows `splitError` before it quotes.
+ */
+export function renewMealSplit(catalog: ClientCatalogSnapshot, src: RenewSource): { unitsPerDelivery: number[]; splitError: string | null } | null {
+  if (!isQuantityOrder(src) || src.trialLength != null || !src.unitsPerDelivery) return null;
+  const plan = catalog.plans.find((p) => p.key === src.planKey);
+  const frequency = catalog.frequencies.find((f) => f.key === src.frequencyKey);
+  if (!plan || !frequency || !catalog.mealSizes.some((m) => m.publicId === src.mealSizePublicId && m.planKey === src.planKey)) return null;
+  const deliveryDays = orderDeliveryDays({ frequencyKey: frequency.key, weekdays: frequency.weekdays as DayOfWeek[] | null, includeSaturday: false, includeSunday: false }).length;
+  return {
+    unitsPerDelivery: src.unitsPerDelivery,
+    splitError: splitError(src.unitsPerDelivery, { deliveryDays, ...categoryRules(catalog, plan.foodCategory).limits, trial: false }),
+  };
 }

@@ -3,6 +3,7 @@ import { and, desc, eq, gt, inArray, isNull, ne, sql, type SQL } from "drizzle-o
 import { enabledMethods } from "@foundry/payments";
 import { db } from "@/db/client";
 import { deliveries, deliveryFrequencies, mealSizes, orders, payments, plans } from "@/db/schema";
+import type { PlanType } from "@/db/schema/enums";
 import { RUNNING_OR_DONE, UNSTARTED, inOrderStatuses } from "@/lib/orders/status";
 import { loadBuilderInputs } from "@/lib/wizard/builder-inputs";
 import type { ClientCatalogSnapshot } from "@/lib/catalog/types";
@@ -19,9 +20,9 @@ import { earliestPlanStart, frequencyStartDays, planStartDays } from "../dates/s
 
 export type { QuickRenewData };
 
-/** The renewable order that ends last: running plans lose to a queued one that ends later. */
-export function pickRenewSource<T extends { status: string; trialLength: number | null; endDate: string | null }>(rows: T[]): T | null {
-  const eligible = rows.filter((r) => inOrderStatuses(RUNNING_OR_DONE, r.status) && r.trialLength == null);
+/** The renewable order that ends last: running plans lose to a queued one that ends later. With a template, only that template's orders count. */
+export function pickRenewSource<T extends { status: string; trialLength: number | null; endDate: string | null; planType?: PlanType }>(rows: T[], template?: PlanType): T | null {
+  const eligible = rows.filter((r) => inOrderStatuses(RUNNING_OR_DONE, r.status) && r.trialLength == null && (template == null || r.planType === template));
   eligible.sort((a, b) => (b.endDate ?? "").localeCompare(a.endDate ?? ""));
   return eligible[0] ?? null;
 }
@@ -36,6 +37,7 @@ export const sourceColumns = {
   organizationId: orders.organizationId,
   planKey: plans.key,
   foodCategory: plans.foodCategory,
+  planType: plans.planType,
   tagColor: plans.tagColor,
   tagLabel: plans.tagLabel,
   mealSizePublicId: mealSizes.publicId,
@@ -111,7 +113,7 @@ async function build(userId: bigint, orgId: string | null, src: Source | null): 
  * (frequency, days and weekends kept; a trial or a plan the catalog no longer sells gives an empty wizard).
  * Start date stays empty.
  */
-export async function loadPriorSelections(userId: bigint, client: ClientCatalogSnapshot): Promise<WizardSelections> {
+export async function loadPriorSelections(userId: bigint, client: ClientCatalogSnapshot, template: PlanType): Promise<WizardSelections> {
   const [last] = await db
     .select({
       planKey: plans.key,
@@ -127,15 +129,17 @@ export async function loadPriorSelections(userId: bigint, client: ClientCatalogS
     .innerJoin(plans, eq(orders.planId, plans.id))
     .leftJoin(mealSizes, eq(orders.mealSizeId, mealSizes.id))
     .innerJoin(deliveryFrequencies, eq(orders.frequencyId, deliveryFrequencies.id))
-    .where(eq(orders.userId, userId))
+    .where(and(eq(orders.userId, userId), eq(plans.planType, template)))
     .orderBy(desc(orders.createdAt))
     .limit(1);
-  return (last && renewSelections(client, { ...last, eatingDays: last.eatingDays as DayOfWeek[] | null }, "")) || initialSelections;
+  // The wizard's own check refuses a blank start date, so test the plan with a placeholder and hand back the blank one.
+  const prior = last && renewSelections(client, { ...last, eatingDays: last.eatingDays as DayOfWeek[] | null }, "placeholder");
+  return prior ? { ...prior, startDate: "" } : initialSelections;
 }
 
-/** Customer path: source = latest-ending renewable, non-trial order. */
-export async function loadQuickRenewForCustomer(userId: bigint, orgId: string | null): Promise<QuickRenewData | null> {
-  return build(userId, orgId, pickRenewSource(await sourceQuery().where(eq(orders.userId, userId))));
+/** Customer path: source = latest-ending renewable, non-trial order of the page's template. */
+export async function loadQuickRenewForCustomer(userId: bigint, orgId: string | null, template: PlanType): Promise<QuickRenewData | null> {
+  return build(userId, orgId, pickRenewSource(await sourceQuery().where(eq(orders.userId, userId)), template));
 }
 
 type UnpaidRenewal = { publicId: string; deploymentId: string; payPublicId: string | null };

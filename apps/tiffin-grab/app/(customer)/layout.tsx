@@ -44,7 +44,7 @@ export default async function CustomerLayout({ children }: { children: ReactNode
   ]);
   const coinValue = await walletService.moneyValue(coinBalance, currency);
   const modes = await customerModes(user.id);
-  const mode = resolveMode((await headers()).get("host"), await cookies(), modes, "/me");
+  const mode = resolveMode((await headers()).get("host"), await cookies(), modes, (await headers()).get("x-route") ?? "/me");
 
   return (
     <div className="crm-app customer-app" data-mode={mode} data-site={siteForPlanType(mode)}>

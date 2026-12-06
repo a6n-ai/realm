@@ -7,6 +7,9 @@ const APP = "app.tiffingrab.ca";
 const HEALTH = "health.tiffingrab.ca";
 
 describe("resolveMode", () => {
+  it("/me/renew does not follow a cookie the customer has no order for", () => {
+    expect(resolveMode(APP, jar("healthy"), ["tiffin"], "/me/renew")).toBe("tiffin");
+  });
   it("the host decides with no cookie", () => {
     expect(resolveMode(HEALTH, jar(), null, "/subscribe")).toBe("healthy");
     expect(resolveMode(APP, jar(), null, "/subscribe")).toBe("tiffin");

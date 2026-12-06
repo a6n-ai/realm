@@ -3,6 +3,7 @@ import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
 import { myRenewalWindows, mySubscriptionsSummary } from "@/lib/deliveries/customer-deliveries.service";
 import { loadBuilderInputs, withFirstStart } from "@/lib/wizard/builder-inputs";
 import { PageShell } from "@/components/ds";
+import { currentMode } from "@/lib/mode/current-mode";
 import { RenewCheckout } from "./quick-renew-client";
 import { CheckoutUnavailable } from "@/components/checkout/checkout-unavailable";
 import { loadCheckoutProps } from "@/lib/checkout/load-props";
@@ -20,9 +21,10 @@ export default async function RenewPlanPage({ searchParams }: { searchParams: Pr
   const quoteParams = Boolean(params.p);
   const full = params.full === "1";
   const orgId = await resolveRequestOrg();
+  const mode = await currentMode(userId);
   const unpaid = quoteParams || full ? null : await findUnpaidRenewalForOwner(userId);
   if (unpaid) return <PageShell><UnpaidRenewalNotice payPublicId={unpaid.payPublicId} /></PageShell>;
-  const data = quoteParams || full ? null : await loadQuickRenewForCustomer(userId, orgId);
+  const data = quoteParams || full ? null : await loadQuickRenewForCustomer(userId, orgId, mode);
   if (data && renewPageMode({ quoteParams, full, data }) === "quick") {
     const checkout = await loadCheckoutProps(orgId);
     if (!checkout) return <CheckoutUnavailable />;
@@ -39,7 +41,7 @@ export default async function RenewPlanPage({ searchParams }: { searchParams: Pr
     loadBuilderInputs(orgId),
     mySubscriptionsSummary(userId),
   ]);
-  const prior = await loadPriorSelections(userId, client);
+  const prior = await loadPriorSelections(userId, client, mode);
   // A renewal keeps its length and lands on its start date already picked: the first day
   // the plan starts on after the running plan's last tiffin (or tomorrow when none runs).
   // A staff estimate link wins over the last order: it is what the customer just agreed to.
