@@ -48,6 +48,8 @@ test("hovering a link that would write something writes nothing", async ({ brows
   const link = page.locator('a[href="/subscribe"]:visible').first();
   await expect(link).toBeVisible();
   await page.waitForFunction(() => Boolean((window as { __tgRouter?: unknown }).__tgRouter));
+  // Calls the page makes for itself on load land after the router exists, so let a slow runner finish them before counting.
+  await page.waitForTimeout(2_000);
   const before = (await context.cookies()).map((c) => c.name).sort();
   asked.length = 0;
   await link.hover();

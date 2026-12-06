@@ -9,7 +9,7 @@ test.describe("referral card on the TanStack Worker", () => {
   test("draws a PNG for each size and theme, and only for a real code", async ({ playwright }) => {
     const ctx = await playwright.request.newContext({ storageState: { cookies: [], origins: [] } });
     const sql = postgres(assertDisposableDb(process.env.DATABASE_URL), { max: 1 });
-    const [row] = await sql`update users set referral_code = coalesce(referral_code, 'E2ECARD') where email = 'customer@tiffingrab.ca' returning referral_code as code`.finally(() => sql.end());
+    const [row] = await sql`update users set referral_code = coalesce(referral_code, 'E2ECARD2') where email = 'customer@tiffingrab.ca' returning referral_code as code`.finally(() => sql.end());
     for (const [query, width] of [["", 1080], ["?size=og", 1200], ["?theme=dark", 1080]] as const) {
       const res = await ctx.get(`${START}/api/refer-card/${row!.code}${query}`);
       expect(res.status(), query).toBe(200);

@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
+import { openHydrated } from "../helpers/hydrated";
 
 /** Admin "New order" right sheet: page 1 (customer + plan), page 2 (delivery & payment), then the in-sheet "Order created" panel. */
 export class NewOrderSheet {
@@ -10,7 +11,7 @@ export class NewOrderSheet {
   }
 
   async open() {
-    await this.page.goto("/dashboard/orders");
+    await openHydrated(this.page, "/dashboard/orders");
     await this.page.getByRole("button", { name: /^new order$/i }).first().click();
     await expect(this.root.getByText("Customer", { exact: true }).first()).toBeVisible({ timeout: 20_000 });
   }

@@ -1,6 +1,7 @@
 import { test, expect } from "../fixtures";
 import { AdminShell, LeadSheet } from "../pages/admin.shell";
 import { testPhone } from "../helpers/phone";
+import { openHydrated } from "../helpers/hydrated";
 
 test.describe("admin interactive flows (desktop)", () => {
   test("sidebar exposes primary hub links", async ({ page }) => {
@@ -30,7 +31,7 @@ test.describe("admin interactive flows (desktop)", () => {
   });
 
   test("New order opens the sheet with customer search, source pills and a disabled Continue", async ({ page }) => {
-    await page.goto("/dashboard/orders");
+    await openHydrated(page, "/dashboard/orders");
     await page.getByRole("button", { name: /new order/i }).click();
 
     const sheet = new LeadSheet(page);
@@ -41,7 +42,7 @@ test.describe("admin interactive flows (desktop)", () => {
   });
 
   test("New order needs both a phone and an email, unlike an inquiry", async ({ page }) => {
-    await page.goto("/dashboard/orders");
+    await openHydrated(page, "/dashboard/orders");
     await page.getByRole("button", { name: /new order/i }).click();
     const sheet = new LeadSheet(page);
     await sheet.expectOpen();
