@@ -8,7 +8,7 @@ export function isQuantityOrder(o: { ordering: Ordering }): boolean {
   return o.ordering === "quantity";
 }
 
-const mondayFirst = (days: readonly DayOfWeek[]) => [...days].sort((a, b) => WEEK_DAYS.indexOf(a) - WEEK_DAYS.indexOf(b));
+export const mondayFirst = (days: readonly DayOfWeek[]) => [...days].sort((a, b) => WEEK_DAYS.indexOf(a) - WEEK_DAYS.indexOf(b));
 
 export const weeklyUnitsOf = (split: readonly number[] | null): number => (split ?? []).reduce((sum, n) => sum + n, 0);
 
