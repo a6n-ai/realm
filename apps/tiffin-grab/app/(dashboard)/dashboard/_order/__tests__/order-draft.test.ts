@@ -3,7 +3,7 @@ import { NO_DROP_OFF } from "@/lib/catalog/drop-off";
 import type { OrderFormValues } from "../order-schema";
 import type { PricingResult } from "@/lib/pricing";
 import { quoteLinkQuery } from "@/lib/wizard/selections";
-import { buildOrderInput, estimateCopyText, estimateLink, firstWeekdayOnOrAfter, fitSplit, missingFields, moveMeal, renewalStartDay, startDayOk, type OrderInputCtx } from "../order-draft";
+import { buildOrderInput, estimateCopyText, estimateLink, firstWeekdayOnOrAfter, fitSplit, missingFields, moveMeal, previewKey, renewalStartDay, startDayOk, trialMode, type OrderInputCtx } from "../order-draft";
 
 const values = {
   planKey: "veg",
@@ -215,6 +215,24 @@ describe("meal orders", () => {
     expect(text).toContain("*Delivery:* Fx Sun and Wed (Wed 3 · Sun 4)");
     expect(text).toContain("· 14 meals");
     expect(text).not.toMatch(/\btiffins?\b|eating|bowl/i);
+  });
+});
+
+describe("meal draft helpers", () => {
+  it("trialMode counts meals, not days, for a quantity plan", () => {
+    expect(trialMode(true, 6, 2)).toEqual({ multiDay: false, mealMin: 2, mealMax: 6 });
+  });
+
+  it("trialMode keeps the Indian multi-day rule", () => {
+    expect(trialMode(false, 3, null).multiDay).toBe(true);
+    expect(trialMode(false, 1, null).multiDay).toBe(false);
+    expect(trialMode(false, null, null)).toEqual({ multiDay: false, mealMin: 1, mealMax: 0 });
+  });
+
+  it("previewKey changes with the split and the trial meals", () => {
+    expect(previewKey({ unitsPerDelivery: [3, 4] })).not.toBe(previewKey({ unitsPerDelivery: [4, 3] }));
+    expect(previewKey({ trialMeals: 4 })).not.toBe(previewKey({ trialMeals: 5 }));
+    expect(previewKey({})).toBe("|");
   });
 });
 

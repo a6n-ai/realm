@@ -74,6 +74,15 @@ export function firstWeekdayOnOrAfter(iso: string): string {
   return utcIso(d);
 }
 
+/** A meal trial's `maxDays` counts meals: no day picker, a stepper from mealMin to mealMax. */
+export function trialMode(quantity: boolean, maxDays: number | null, minUnits: number | null): { multiDay: boolean; mealMin: number; mealMax: number } {
+  return { multiDay: !quantity && (maxDays ?? 0) > 1, mealMin: minUnits ?? 1, mealMax: maxDays ?? 0 };
+}
+
+export function previewKey(o: { unitsPerDelivery?: readonly number[]; trialMeals?: number }): string {
+  return `${(o.unitsPerDelivery ?? []).join()}|${o.trialMeals ?? ""}`;
+}
+
 export const multiDayTrialPicks = (picked: readonly string[], weekdays: readonly string[], max: number) => (max > 1 && picked.length ? picked : weekdays);
 
 export type OrderInputCtx = {
