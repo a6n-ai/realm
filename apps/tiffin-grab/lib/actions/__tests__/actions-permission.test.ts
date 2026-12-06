@@ -58,6 +58,7 @@ const OTHER_REFUSAL: Record<string, RegExp> = {
 const ids = { order: "", delivery: "", payment: "", ticket: "" };
 function argsFor(a: Action): unknown[] {
   if (a.key === "lib/menu/meal-actions.ts#saveMyMealSelections") return [{ orderId: ids.order, picks: [{ menuWeekId: "x", dayOfWeek: "mon", slot: "sabzi", dishId: "x", personIndex: 1 }] }];
+  if (a.key === "lib/deliveries/customer-actions.ts#saveDeliveryMeals") return [ids.delivery, [{ dishPublicId: "x", quantity: 1 }]];
   if (a.key === "lib/checkout/actions.ts#payCheckout") return [{ paymentMethodId: "stripe" }];
   if (a.key === "lib/support/customer-actions.ts#createTicket") {
     const form = new FormData();
