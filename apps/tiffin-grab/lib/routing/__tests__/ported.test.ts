@@ -30,7 +30,8 @@ describe("isPortedPath", () => {
   it("lists exactly the pages that have a TanStack route", () => {
     const routes = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "src/routes/dashboard", "src/routes/me", "src/routes/_site", "src/routes/_auth", "src/routes/_funnel"], { encoding: "utf8" })
       .split("\n")
-      .filter((f) => f.endsWith(".tsx") && !f.endsWith("route.tsx"))
+      // The splat under _site answers every other address with the not-found page: it is no page's address.
+      .filter((f) => f.endsWith(".tsx") && !f.endsWith("route.tsx") && !f.endsWith("/_site/$.tsx"))
       .map((f) => f.replace(/^src\/routes(\/_site|\/_auth|\/_funnel)?/, "").replace(/\.tsx$/, "").replace(/\/index$/, "").replace(/\/\$[A-Za-z]+/g, "/x1") || "/");
     expect(routes.length).toBeGreaterThan(10);
     expect(routes.filter((r) => !isPortedPath(r))).toEqual([]);

@@ -35,6 +35,7 @@ import { Route as FunnelResubscribeRouteImport } from './routes/_funnel/resubscr
 import { Route as FunnelSubscribeRouteImport } from './routes/_funnel/subscribe'
 import { Route as FunnelUnsubscribeRouteImport } from './routes/_funnel/unsubscribe'
 import { Route as SiteIndexRouteImport } from './routes/_site/index'
+import { Route as SiteSplatRouteImport } from './routes/_site/$'
 import { Route as SiteAboutRouteImport } from './routes/_site/about'
 import { Route as SiteContactRouteImport } from './routes/_site/contact'
 import { Route as SiteDeliveryPolicyRouteImport } from './routes/_site/delivery-policy'
@@ -427,6 +428,11 @@ const FunnelUnsubscribeRoute = FunnelUnsubscribeRouteImport.update({
 const SiteIndexRoute = SiteIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteSplatRoute = SiteSplatRouteImport.update({
+  id: '/$',
+  path: '/$',
   getParentRoute: () => SiteRoute,
 } as any)
 const SiteAboutRoute = SiteAboutRouteImport.update({
@@ -1921,6 +1927,7 @@ export interface FileRoutesByFullPath {
   '/resubscribe': typeof FunnelResubscribeRoute
   '/subscribe': typeof FunnelSubscribeRoute
   '/unsubscribe': typeof FunnelUnsubscribeRoute
+  '/$': typeof SiteSplatRoute
   '/about': typeof SiteAboutRoute
   '/contact': typeof SiteContactRoute
   '/delivery-policy': typeof SiteDeliveryPolicyRoute
@@ -2199,6 +2206,7 @@ export interface FileRoutesByTo {
   '/resubscribe': typeof FunnelResubscribeRoute
   '/subscribe': typeof FunnelSubscribeRoute
   '/unsubscribe': typeof FunnelUnsubscribeRoute
+  '/$': typeof SiteSplatRoute
   '/about': typeof SiteAboutRoute
   '/contact': typeof SiteContactRoute
   '/delivery-policy': typeof SiteDeliveryPolicyRoute
@@ -2485,6 +2493,7 @@ export interface FileRoutesById {
   '/_funnel/resubscribe': typeof FunnelResubscribeRoute
   '/_funnel/subscribe': typeof FunnelSubscribeRoute
   '/_funnel/unsubscribe': typeof FunnelUnsubscribeRoute
+  '/_site/$': typeof SiteSplatRoute
   '/_site/about': typeof SiteAboutRoute
   '/_site/contact': typeof SiteContactRoute
   '/_site/delivery-policy': typeof SiteDeliveryPolicyRoute
@@ -2777,6 +2786,7 @@ export interface FileRouteTypes {
     | '/resubscribe'
     | '/subscribe'
     | '/unsubscribe'
+    | '/$'
     | '/about'
     | '/contact'
     | '/delivery-policy'
@@ -3055,6 +3065,7 @@ export interface FileRouteTypes {
     | '/resubscribe'
     | '/subscribe'
     | '/unsubscribe'
+    | '/$'
     | '/about'
     | '/contact'
     | '/delivery-policy'
@@ -3340,6 +3351,7 @@ export interface FileRouteTypes {
     | '/_funnel/resubscribe'
     | '/_funnel/subscribe'
     | '/_funnel/unsubscribe'
+    | '/_site/$'
     | '/_site/about'
     | '/_site/contact'
     | '/_site/delivery-policy'
@@ -3880,6 +3892,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof SiteIndexRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/$': {
+      id: '/_site/$'
+      path: '/$'
+      fullPath: '/$'
+      preLoaderRoute: typeof SiteSplatRouteImport
       parentRoute: typeof SiteRoute
     }
     '/_site/about': {
@@ -6338,6 +6357,7 @@ const FunnelRouteWithChildren =
   FunnelRoute._addFileChildren(FunnelRouteChildren)
 
 interface SiteRouteChildren {
+  SiteSplatRoute: typeof SiteSplatRoute
   SiteAboutRoute: typeof SiteAboutRoute
   SiteContactRoute: typeof SiteContactRoute
   SiteDeliveryPolicyRoute: typeof SiteDeliveryPolicyRoute
@@ -6357,6 +6377,7 @@ interface SiteRouteChildren {
 }
 
 const SiteRouteChildren: SiteRouteChildren = {
+  SiteSplatRoute: SiteSplatRoute,
   SiteAboutRoute: SiteAboutRoute,
   SiteContactRoute: SiteContactRoute,
   SiteDeliveryPolicyRoute: SiteDeliveryPolicyRoute,

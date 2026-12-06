@@ -24,14 +24,25 @@ test.describe("public sites on the TanStack Worker", () => {
       // Each preview has its own public address (see playwright.config); the pages differ in nothing else.
       const html = (await res.text()).replaceAll(START, NEXT);
       const { headers: _headers, ...seo } = extractSeo(html, new Headers(res.headers()), res.status());
-      // A missing page's head is each framework's own.
-      return seo.status === 404 ? { status: 404 } : seo;
+      // A missing page's share image is a file the Next build names with a hash and the root's own origin; the h1 is not in
+      // Next's first HTML for a page that called notFound(), only in what the browser shows (the next test reads that).
+      return seo.status === 404 ? { ...seo, h1: [], ogImage: seo.ogImage && new URL(seo.ogImage).pathname } : seo;
     };
-    const paths = ["/", "/about", "/contact", "/delivery-policy", "/faq", "/legal", "/locations", "/menu", "/privacy", "/refer", `/refer/${row!.code}`, "/refer/ZZZZZZ", "/refund-policy", "/reviews", "/terms", "/pricing", "/pricing/no-such-size"];
+    const paths = ["/", "/about", "/contact", "/delivery-policy", "/faq", "/legal", "/locations", "/menu", "/privacy", "/refer", `/refer/${row!.code}`, "/refer/ZZZZZZ", "/refund-policy", "/reviews", "/terms", "/pricing", "/pricing/no-such-size", "/no-such-page", "/menu/no-such-page"];
     const size = /href="(\/pricing\/[^"#]+)"/.exec(await (await ctx.get(`${NEXT}/pricing`)).text())?.[1];
     expect(size, "the seed lists a size with its own page").toBeTruthy();
     for (const path of [...paths, size!]) expect.soft(await read(START, path), path).toEqual(await read(NEXT, path));
     await ctx.dispose();
+  });
+
+  test("an address nothing serves shows the public shell and is kept out of search", async ({ page }) => {
+    const res = await page.goto(`${START}/no-such-page`);
+    expect(res!.status()).toBe(404);
+    await expect(page.locator("[data-site=tiffingrab]")).toHaveCount(1);
+    await expect(page.locator("header").first()).toBeVisible();
+    await expect(page.getByText("This tiffin went to the wrong")).toBeVisible();
+    await expect(page.locator('meta[name=robots]')).toHaveAttribute("content", "noindex");
+    await expect(page).toHaveTitle("Page not found | TiffinGrab");
   });
 
   test("health. is HealthGrab, the main host is TiffinGrab", async ({ page }) => {

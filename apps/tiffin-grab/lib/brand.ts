@@ -3,6 +3,7 @@ import { TEMPLATES } from "./catalog/templates";
 import type { PlanType } from "@/db/schema/enums";
 
 export const BRAND_NAME = "TiffinGrab";
+export const SITE_DESCRIPTION = "Customizable tiffin subscriptions across the GTA.";
 export const HEALTH_BRAND_NAME = "HealthGrab";
 export const BRAND_HOST = "tiffingrab.ca";
 export const SITE_URL = `https://${BRAND_HOST}`;

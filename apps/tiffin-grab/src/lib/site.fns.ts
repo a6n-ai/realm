@@ -33,7 +33,7 @@ const requestSite = (): PublicSite => {
 
 export const loadSiteShell = createServerFn({ method: "GET" }).handler(async () => {
   publicAccess("the public site's header and footer");
-  return publicShellData(requestSite());
+  return { ...(await publicShellData(requestSite())), origin: publicOrigin() };
 });
 
 export const loadFaqPage = createServerFn({ method: "GET" }).handler(async () => {

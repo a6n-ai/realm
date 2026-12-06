@@ -1,4 +1,4 @@
-import { BRAND_NAME } from "@/lib/brand";
+import { BRAND_NAME, SITE_DESCRIPTION } from "@/lib/brand";
 import type { Metadata } from "next";
 import { MetaPageViews } from "@/components/meta/meta-page-views";
 import { AreaTransition } from "@/components/motion/page-transition";
@@ -37,7 +37,7 @@ const poppins = Poppins({
 export const metadata: Metadata = {
   metadataBase: new URL(siteOrigin()),
   title: BRAND_NAME,
-  description: "Customizable tiffin subscriptions across the GTA.",
+  description: SITE_DESCRIPTION,
 };
 
 export default function RootLayout({

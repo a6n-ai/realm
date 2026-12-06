@@ -1,4 +1,4 @@
-import { BRAND_NAME } from "@/lib/brand";
+import { BRAND_NAME, SITE_DESCRIPTION } from "@/lib/brand";
 import { IMAGE, type PageText } from "@/lib/landing/meta";
 
 /** The head tags Next writes for pageMeta(), with every URL on the public origin. */
@@ -34,4 +34,34 @@ export function pageHead({ title, description, path }: PageText, origin: string,
 /** A page's own stylesheets, after its head's other links, as Next orders them after the layout's. */
 export function withSheets<H extends { links: { rel: string; href: string }[] }>(head: H, ...sheets: string[]) {
   return { ...head, links: [...head.links, ...sheets.map((href) => ({ rel: "stylesheet", href }))] };
+}
+
+/** What Next writes for a missing page (app/not-found.tsx over the root layout's description and share images). */
+export function notFoundHead(origin: string) {
+  const title = `Page not found | ${BRAND_NAME}`;
+  const property = (key: string, content: string) => ({ property: key, content });
+  const named = (name: string, content: string) => ({ name, content });
+  const alt = `${IMAGE.alt} An illustrated steel tiffin beside a kitchen board.`;
+  return {
+    meta: [
+      { title },
+      named("description", SITE_DESCRIPTION),
+      named("robots", "noindex"),
+      property("og:title", title),
+      property("og:description", SITE_DESCRIPTION),
+      property("og:image", `${origin}${IMAGE.url}`),
+      property("og:image:type", "image/png"),
+      property("og:image:width", String(IMAGE.width)),
+      property("og:image:height", String(IMAGE.height)),
+      property("og:image:alt", alt),
+      named("twitter:card", "summary_large_image"),
+      named("twitter:title", title),
+      named("twitter:description", SITE_DESCRIPTION),
+      named("twitter:image", `${origin}/twitter-image.png`),
+      named("twitter:image:alt", alt),
+      named("twitter:image:type", "image/png"),
+      named("twitter:image:width", String(IMAGE.width)),
+      named("twitter:image:height", String(IMAGE.height)),
+    ],
+  };
 }

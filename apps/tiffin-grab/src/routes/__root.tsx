@@ -17,7 +17,7 @@ import iconSvg from "@/app/icon.svg?url";
 import appCss from "@/app/styles/app.css?url";
 import publicCss from "@/app/styles/public.css?url";
 import { geistMono, geistPixelCircle, geistSans } from "@/app/fonts";
-import { BRAND_NAME } from "@/lib/brand";
+import { BRAND_NAME, SITE_DESCRIPTION } from "@/lib/brand";
 import { isAppPath } from "@/lib/routing/apex";
 import { brandGroundCss, splashInitScript } from "@/lib/splash/handoff";
 import fontsCss from "../shims/fonts.css?url";
@@ -31,7 +31,7 @@ export const Route = createRootRoute({
       // Text follows the OS text size: every font size is rem on the shared scale (@foundry/themes tokens.css).
       { name: "text-scale", content: "scale" },
       { title: BRAND_NAME },
-      { name: "description", content: "Customizable tiffin subscriptions across the GTA." },
+      { name: "description", content: SITE_DESCRIPTION },
     ],
     links: [
       { rel: "stylesheet", href: fontsCss },
