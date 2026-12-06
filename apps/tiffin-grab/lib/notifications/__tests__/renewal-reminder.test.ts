@@ -25,8 +25,21 @@ describe("renewalReminderMessage", () => {
   it("words a meal plan by its meals", () => {
     expect(renewalReminderMessage(plan, 1)).toMatchObject({ title: "Your plan ends tomorrow", body: "Renew in one tap to keep your tiffins coming." });
     const meals = renewalReminderMessage({ ...plan, planType: "healthy" as const, mealSize: null }, 1);
-    expect(meals).toMatchObject({ title: "Your plan ends tomorrow", body: "Renew in one tap to keep your meals coming." });
+    expect(meals).toMatchObject({ title: "Your plan ends tomorrow", body: "Renew to keep your meals coming." });
     expect(meals.order.mealSize).toBe("meal");
+  });
+  it("a meal plan's reminder uses the meal event, the mode and no 'tiffin'", () => {
+    const m = renewalReminderMessage({ ...plan, planType: "healthy" as const }, 5);
+    expect(m.event).toBe("order_renewal_reminder_meals");
+    expect(m.order).toMatchObject({ mode: "healthy" });
+    expect(m.body).toBe("Renew to keep your meals coming.");
+    expect(`${m.title} ${m.body}`).not.toMatch(/tiffin/i);
+  });
+  it("the Indian reminder is unchanged", () => {
+    const m = renewalReminderMessage(plan, 5);
+    expect(m.event).toBe("order_renewal_reminder");
+    expect(m.order).not.toHaveProperty("mode");
+    expect(m.body).toBe("Renew in one tap to keep your tiffins coming.");
   });
 
   it("runs at 9 AM Toronto", () => {

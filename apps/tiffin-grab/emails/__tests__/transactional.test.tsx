@@ -34,6 +34,17 @@ describe("transactional email templates", () => {
     expect((await render(t.element, { plainText: true })).replace(/\s+/g, " ")).toContain(line);
   });
 
+  it("the meal renewal reminder has no tiffin wording and links with the mode", async () => {
+    const t = TEMPLATES.find((x) => x.event === "order_renewal_reminder_meals")!;
+    const html = await render(t.element);
+    const text = await render(t.element, { plainText: true });
+    expect(t.subject).toBe("Your last meals arrive {{order.lastTiffinWhen}}");
+    // The shell's wordmark and tagline are swapped for HealthGrab at send time; the words written here must carry no tiffin.
+    const own = `${t.subject} ${text}`.replace(/\{\{order\.lastTiffin(When)?\}\}/g, "").replace(/tiffin\s*grab/gi, "").replace(/Home-style tiffins[^.]*\./g, "");
+    expect(own).not.toMatch(/tiffin/i);
+    expect(html).toContain("/me/renew?mode={{order.mode}}");
+    expect(text.replace(/\s+/g, " ")).toContain("Hi {{order.customerName}}, your {{order.mealSize}} plan ends {{order.lastTiffinWhen}}.");
+  });
   it("order_receipt keeps its subject", () => {
     expect(TEMPLATES.find((x) => x.event === "order_receipt")!.subject).toBe("Your TiffinGrab receipt for order {{order.code}}");
   });

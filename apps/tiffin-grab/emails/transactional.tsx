@@ -646,6 +646,25 @@ export const TEMPLATES: EmailTemplate[] = [
     ),
   },
   {
+    event: "order_renewal_reminder_meals",
+    subject: "Your last meals arrive {{order.lastTiffinWhen}}",
+    element: (
+      <Layout preview="Same meals a week, new dates.">
+        <Eyebrow>Your plan</Eyebrow>
+        <Title lead="Keep your meals" accent="coming." />
+        <Lead>Hi {"{{order.customerName}}"}, your {"{{order.mealSize}}"} plan ends {"{{order.lastTiffinWhen}}"}.</Lead>
+        <Details
+          rows={[
+            ["Last delivery", "{{order.lastTiffin}}"],
+            ["Order", "{{order.code}}"],
+          ]}
+        />
+        <Cta href={`${BASE}/me/renew?mode={{order.mode}}`}>Renew my plan</Cta>
+        <Note>Same number of meals a week, new dates. You choose the dishes again for the new plan.</Note>
+      </Layout>
+    ),
+  },
+  {
     event: "order_receipt",
     subject: "Your TiffinGrab receipt for order {{order.code}}",
     element: (

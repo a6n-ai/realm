@@ -36,16 +36,20 @@ export type RenewalCandidate = {
 /** What the template and the outbox row need for one plan; `daysLeft` is 1 or 5. */
 export function renewalReminderMessage(c: RenewalCandidate, daysLeft: number) {
   const when = daysLeft === 1 ? "tomorrow" : `on ${formatDateOnly(c.lastTiffin, { mode: "weekdayLong" })}, ${formatDateOnly(c.lastTiffin, { mode: "short" })}`;
-  const { unit } = TEMPLATES[c.planType];
+  const { unit, ordering } = TEMPLATES[c.planType];
+  const meals = ordering === "quantity";
   return {
+    event: meals ? ("order_renewal_reminder_meals" as const) : ("order_renewal_reminder" as const),
     title: `Your plan ends ${when}`,
-    body: `Renew in one tap to keep your ${unit}s coming.`,
+    // A meal plan has no one-tap renew: the customer picks the dishes again.
+    body: meals ? `Renew to keep your ${unit}s coming.` : `Renew in one tap to keep your ${unit}s coming.`,
     // The plan's end moves when a holiday or pause adds days, so a moved end earns a fresh reminder.
     dedupeKey: `renewal:${c.orderPublicId}:${c.lastTiffin}:${daysLeft}`,
     order: orderTemplateVars(c.code, c.customerName, {
       mealSize: c.mealSize ?? unit,
       lastTiffin: formatDateOnly(c.lastTiffin, { mode: "weekday" }),
       lastTiffinWhen: when,
+      ...(meals ? { mode: c.planType } : {}),
     }),
   };
 }
@@ -124,7 +128,7 @@ export async function sendRenewalReminders(now = Date.now()) {
       const m = renewalReminderMessage(c, daysLeft);
       await db.transaction((tx) =>
         enqueueNotification(tx, {
-          event: "order_renewal_reminder",
+          event: m.event,
           recipientId: c.userId,
           title: m.title,
           body: m.body,
@@ -178,7 +182,7 @@ export async function sendRenewalReminderNow(orderPublicId: string, now = Date.n
   const m = renewalReminderMessage({ ...c, userId: c.userId, lastTiffin: c.lastTiffin }, daysLeft);
   await db.transaction((tx) =>
     enqueueNotification(tx, {
-      event: "order_renewal_reminder",
+      event: m.event,
       recipientId: c.userId!,
       title: m.title,
       body: m.body,
