@@ -27,5 +27,23 @@ export default defineConfig({
   },
   // postcss.config.mjs belongs to the Next build; @tailwindcss/vite does the same job here, so it must not run twice.
   css: { postcss: { plugins: [] } },
-  plugins: [serverActions(), staticImages(), pdfWorkerd(), tailwindcss(), cloudflare({ viteEnvironment: { name: "ssr" }, configPath: "./wrangler.start.jsonc" }), tanstackStart(), react()],
+  environments: {
+    client: {
+      build: {
+        rolldownOptions: {
+          output: {
+            // A name scripts/check-client-bundle.mjs can find the entry by.
+            entryFileNames: "assets/entry-[hash].js",
+            // What every first page loads anyway goes into one file. Left apart it was about 280, most of them route files
+            // each carrying its own list of files to preload. Only what is already loaded first: no lazy module moves here.
+            codeSplitting: { groups: [{ name: "initial", tags: ["$initial"] }] },
+          },
+        },
+      },
+    },
+  },
+  plugins: [serverActions(), staticImages(), pdfWorkerd(), tailwindcss(), cloudflare({ viteEnvironment: { name: "ssr" }, configPath: "./wrangler.start.jsonc" }), tanstackStart({
+    // pendingComponent is split too: unsplit, every page's skeleton and all it imports travelled with the first script.
+    router: { codeSplittingOptions: { defaultBehavior: [["component"], ["pendingComponent"], ["errorComponent"], ["notFoundComponent"]] } },
+  }), react()],
 });
