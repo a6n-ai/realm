@@ -23,4 +23,32 @@ describe("ModeSwitch", () => {
     expect(setMode).toHaveBeenCalledWith("healthy");
     expect(setMode.mock.invocationCallOrder[0]).toBeLessThan(refresh.mock.invocationCallOrder[0]!);
   });
+
+  it("moves with arrow keys", async () => {
+    render(<ModeSwitch mode="tiffin" />);
+    const indian = screen.getByRole("radio", { name: "Indian" });
+    indian.focus();
+    fireEvent.keyDown(indian, { key: "ArrowRight" });
+    await waitFor(() => expect(setMode).toHaveBeenCalledWith("healthy"));
+    expect(screen.getByRole("radio", { name: "Health" })).toHaveFocus();
+  });
+
+  it("wraps with ArrowLeft and runs onPick before setMode", async () => {
+    const onPick = vi.fn();
+    render(<ModeSwitch mode="tiffin" onPick={onPick} />);
+    const indian = screen.getByRole("radio", { name: "Indian" });
+    fireEvent.keyDown(indian, { key: "ArrowLeft" });
+    await waitFor(() => expect(setMode).toHaveBeenCalledWith("healthy"));
+    expect(onPick).toHaveBeenCalledWith("healthy");
+    expect(onPick.mock.invocationCallOrder[0]).toBeLessThan(setMode.mock.invocationCallOrder[0]!);
+  });
+
+  it("announces the mode", () => {
+    const { rerender } = render(<ModeSwitch mode="tiffin" />);
+    expect(screen.getByText("Indian plans")).toHaveAttribute("aria-live", "polite");
+    rerender(<ModeSwitch mode="healthy" />);
+    expect(screen.getByText("Health plans")).toHaveAttribute("aria-live", "polite");
+    expect(screen.getByRole("radio", { name: "Health" })).toHaveAttribute("tabindex", "0");
+    expect(screen.getByRole("radio", { name: "Indian" })).toHaveAttribute("tabindex", "-1");
+  });
 });

@@ -19,6 +19,7 @@ export function SubscribeChrome({
   stepTag,
   trailing,
   topBack = false,
+  brand,
 }: {
   closeHref: string;
   onBack?: () => void;
@@ -29,6 +30,8 @@ export function SubscribeChrome({
   stepTag?: string;
   /** Sits left of Close (e.g. the running-total chip). */
   trailing?: ReactNode;
+  /** Replaces the TiffinGrab logo (the Health form passes its own). */
+  brand?: ReactNode;
 }) {
   const router = useRouter();
   return (
@@ -39,7 +42,7 @@ export function SubscribeChrome({
         {/* A container, so the wordmark steps aside (mark only) when large OS text leaves it no room. */}
         <div className="@container flex min-w-0 items-center gap-3">
           {/* The logo answers a pointer like every other link here: a small lift. */}
-          <Brand href={closeHref} />
+          {brand ?? <Brand href={closeHref} />}
           {topBack ? <Button
             variant="ghost"
             className="group !hidden gap-1 !px-2 !text-footnote tracking-tight sm:!inline-flex transition-transform duration-300 ease-soft active:scale-[0.97] hover:-translate-y-0.5"
