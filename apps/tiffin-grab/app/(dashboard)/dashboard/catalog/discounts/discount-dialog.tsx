@@ -83,6 +83,8 @@ function Body({ onOpenChange, discount, prefill, options, onSaved }: DiscountDia
       amount: isFlat ? value : null,
       minWeeks: kind === "meal_size" ? "" : minWeeks,
       minEatingDays: kind === "delivery" ? minEatingDays : "",
+      // Tasks 5 and 6 add the category picker; until then a new row is Indian and an edit keeps the stored category.
+      ...(discount ? {} : { foodCategory: "tiffin" }),
       startsAt, endsAt, active,
     };
     const parsed = RESOURCES.discounts.schema.safeParse(values);

@@ -66,3 +66,25 @@ describe("mealSizeDiscountFor", () => {
     expect(mealSizeDiscountFor(9n, 10, [])).toEqual({ discountType: "none", discountValue: 0 });
   });
 });
+
+describe("meal-count tiers", () => {
+  const r = (over: Partial<AppDiscountRule>): AppDiscountRule => ({ key: "k", kind: "duration", percent: 5, targetKey: null, minWeeks: null, minEatingDays: null, ...over });
+  it("a meal tier is unmet when no meal count is known (rows saved before the meal path)", () => {
+    expect(applicableRules([r({ minTiffins: 20 })], { targets: {}, weeks: 8, eatingDays: 5 })).toEqual([]);
+  });
+  it("only the highest meal tier reached applies", () => {
+    const rows = [r({ key: "a", percent: 3, minTiffins: 20 }), r({ key: "b", percent: 6, minTiffins: 40 }), r({ key: "c", percent: 9, minTiffins: 80 })];
+    expect(applicableRules(rows, { targets: {}, weeks: 8, eatingDays: 0, tiffins: 56 }).map((x) => x.key)).toEqual(["b"]);
+  });
+  it("a meal tier combines with an untiered length row", () => {
+    const rows = [r({ key: "len", percent: 5, minWeeks: 4 }), r({ key: "m", percent: 6, minTiffins: 40 })];
+    expect(applicableRules(rows, { targets: {}, weeks: 8, eatingDays: 0, tiffins: 56 }).map((x) => x.key).sort()).toEqual(["len", "m"]);
+  });
+  it("an Indian context with no tiered rows gives today's result", () => {
+    const rows = [r({ key: "d4", kind: "delivery", percent: 4, minEatingDays: 4 }), r({ key: "d5", kind: "delivery", percent: 8, minEatingDays: 5 }), r({ key: "len", percent: 5, minWeeks: 4 })];
+    expect(applicableRules(rows, { targets: {}, weeks: 8, eatingDays: 5 }).map((x) => x.key).sort()).toEqual(["d5", "len"]);
+  });
+  it("savePct ignores meal tiers", () => {
+    expect(savePct([{ kind: "duration", targetPublicId: null, percent: 9, minWeeks: null, minTiffins: 20 }], "duration", "dur_x", 8)).toBe(0);
+  });
+});

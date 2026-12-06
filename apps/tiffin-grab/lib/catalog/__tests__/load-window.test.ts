@@ -17,7 +17,7 @@ describe("catalog snapshot vs discount windows", () => {
   it("a cached snapshot is rebuilt once a discount window opens", async () => {
     await cleanup();
     const startsAt = Date.now() + 60_000;
-    await discountService.create({ key: "zz-window-later", name: "Later", kind: "duration", percent: "5" });
+    await discountService.create({ foodCategory: "tiffin", key: "zz-window-later", name: "Later", kind: "duration", percent: "5" });
     // The service takes a calendar date; set an exact instant so the test needs no day to pass.
     await db.update(discounts).set({ startsAt }).where(eq(discounts.key, "zz-window-later"));
     await invalidateCatalogSnapshot();

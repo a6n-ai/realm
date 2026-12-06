@@ -269,14 +269,16 @@ class DiscountService extends SoftDeleteService<typeof discounts> {
   async create(values: Record<string, unknown>) {
     const parsed = this.schema.parse(values) as Record<string, unknown>;
     parsed.key = await this.uniqueKey((parsed.key as string | undefined) || slug(String(parsed.name)) || "discount");
-    return super.create(await this.toRow(parsed, parsed.kind as string));
+    return super.create(await this.toRow(parsed, null));
   }
 
   async update(id: string, patch: Record<string, unknown>) {
     const parsed = parsePatch(this.schema, patch);
     delete parsed.key; // immutable after create, like every keyed resource
-    const kind = (parsed.kind as string | undefined) ?? (parsed.targetId !== undefined || parsed.minEatingDays != null ? ((await this.read(id)) as { kind: string }).kind : undefined);
-    return super.update(id, await this.toRow(parsed, kind));
+    // Any field a rule reads is checked against the merged row, so a patch without foodCategory keeps the stored one.
+    const checked = ["kind", "targetId", "foodCategory", "minEatingDays", "minTiffins"].some((k) => parsed[k] !== undefined);
+    const stored = checked ? ((await this.read(id)) as StoredDiscount) : null;
+    return super.update(id, await this.toRow(parsed, stored));
   }
 
   private async uniqueKey(base: string) {
@@ -287,8 +289,12 @@ class DiscountService extends SoftDeleteService<typeof discounts> {
     }
   }
 
-  private async toRow(parsed: Record<string, unknown>, kind: string | undefined) {
+  private async toRow(parsed: Record<string, unknown>, stored: StoredDiscount | null) {
     const out: Record<string, unknown> = { ...parsed };
+    const kind = (parsed.kind as string | undefined) ?? stored?.kind;
+    const foodCategory = (parsed.foodCategory as string | undefined) ?? stored?.foodCategory;
+    const minEatingDays = parsed.minEatingDays !== undefined ? (parsed.minEatingDays as number | null) : stored?.minEatingDays;
+    const minTiffins = parsed.minTiffins !== undefined ? (parsed.minTiffins as number | null) : stored?.minTiffins;
     if (parsed.targetId !== undefined) {
       if (parsed.targetId === null) out.targetId = null;
       else {
@@ -298,10 +304,18 @@ class DiscountService extends SoftDeleteService<typeof discounts> {
         out.targetId = row.id;
       }
     }
+    const targetId = (out.targetId !== undefined ? out.targetId : stored?.targetId) as bigint | null | undefined;
     // Flat $ only means something as a meal size's list price; the additive engine reads percent alone.
     if (parsed.amount != null && kind !== undefined && kind !== "meal_size") throw new ValidationError("A flat $ amount is only for meal-size discounts");
     if (parsed.amount != null && Number(parsed.percent ?? 0) > 0) throw new ValidationError("Use a percent or a flat $ amount, not both");
-    if (parsed.minEatingDays != null && kind !== undefined && kind !== "delivery") throw new ValidationError("Only delivery discounts use minimum eating days");
+    if (minEatingDays != null && minTiffins != null) throw new ValidationError("Use a minimum of eating days or of plan size, not both");
+    if (minEatingDays != null && kind !== undefined && kind !== "delivery") throw new ValidationError("Only delivery discounts use minimum eating days");
+    if (minTiffins != null && kind !== undefined && kind !== "delivery" && kind !== "duration") throw new ValidationError("Only delivery and plan-length discounts use a minimum plan size");
+    if (foodCategory !== undefined) {
+      const category = await assertFoodCategory(foodCategory);
+      if (minEatingDays != null && TEMPLATES[category.template].ordering === "quantity") throw new ValidationError("Meal plans have no eating days");
+      if (targetId != null && (kind === "delivery" || kind === "meal_size")) await this.assertTargetInCategory(kind, targetId, foodCategory);
+    }
     if (kind?.startsWith("waiver_")) {
       // Waivers are always-on or date-windowed; only a strategy waiver names a target.
       if (parsed.minWeeks != null) throw new ValidationError("Waivers don't use a minimum plan length");
@@ -318,7 +332,19 @@ class DiscountService extends SoftDeleteService<typeof discounts> {
     }
     return out;
   }
+
+  /** A delivery option or meal size only discounts within its own food category (a meal size's category is its plan's). */
+  private async assertTargetInCategory(kind: "delivery" | "meal_size", targetId: bigint, foodCategory: string) {
+    const [hit] = kind === "delivery"
+      ? await db.select({ category: deliveryFrequencies.foodCategory }).from(deliveryFrequencies).where(eq(deliveryFrequencies.id, targetId)).limit(1)
+      : await db.select({ category: plans.foodCategory }).from(mealSizes).innerJoin(plans, eq(plans.id, mealSizes.planId)).where(eq(mealSizes.id, targetId)).limit(1);
+    if (hit && hit.category !== foodCategory) {
+      throw new ValidationError(kind === "delivery" ? "That delivery option belongs to another food category" : "That meal size belongs to another food category");
+    }
+  }
 }
+
+type StoredDiscount = { kind: string; foodCategory: string; targetId: bigint | null; minEatingDays: number | null; minTiffins: number | null };
 
 export const planService = new PlanService(new UpdatableRepository(db, plans, plans.publicId, plans.id), RESOURCES.plans.schema);
 // A category's key and template are fixed once created: plans, weeks and coupons point at the key, and plans.plan_type copies the template.

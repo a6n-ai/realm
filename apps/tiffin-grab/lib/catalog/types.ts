@@ -65,6 +65,8 @@ export interface CatalogDiscount {
   percent: number;
   minWeeks: number | null;
   minEatingDays: number | null;
+  /** Delivery or plan length only: units in the whole plan; absent on a snapshot cached before this field. */
+  minTiffins?: number | null;
   foodCategory: string;
 }
 

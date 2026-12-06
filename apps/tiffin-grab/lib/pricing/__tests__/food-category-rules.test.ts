@@ -43,4 +43,11 @@ describe("another food category's discount rows", () => {
     expect(after.waivers!.map((w) => w.foodCategory)).toContain("healthy");
     expect(figures(after)).toEqual(before);
   });
+
+  it("a Health meal tier changes no deal figure while the deal table passes no meal count", async () => {
+    const before = (await loadCatalogSnapshot()).deals;
+    await db.insert(discounts).values({ key: `${PFX}_meals`, name: "Health 20 meals", kind: "duration", percent: "6", foodCategory: "healthy", minTiffins: 20, active: true });
+    await invalidateCatalogSnapshot();
+    expect((await loadCatalogSnapshot()).deals).toEqual(before);
+  });
 });

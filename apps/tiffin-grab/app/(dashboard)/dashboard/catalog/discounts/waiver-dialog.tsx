@@ -59,6 +59,7 @@ function Body({ onOpenChange, waiver, strategies }: WaiverDialogProps) {
       kind,
       targetId: kind === "waiver_strategy" ? target : null,
       percent, amount: null, minWeeks: "", minEatingDays: "", startsAt, endsAt, active,
+      ...(waiver ? {} : { foodCategory: "tiffin" }),
     };
     const parsed = RESOURCES.discounts.schema.safeParse(values);
     if (!parsed.success) {

@@ -5,7 +5,7 @@ import { applicableRules, hasEatingTiers, ofCategory } from "./discounts";
 
 export function buildDealTable(snapshot: Pick<CatalogSnapshot, "frequencies" | "durations" | "discounts" | "maxDiscountPct">): DealTable {
   const rulesFor = (foodCategory: string) =>
-    ofCategory(snapshot.discounts, foodCategory).map((d) => ({ key: d.key, kind: d.kind, percent: d.percent, targetKey: d.targetPublicId, minWeeks: d.minWeeks, minEatingDays: d.minEatingDays }));
+    ofCategory(snapshot.discounts, foodCategory).map((d) => ({ key: d.key, kind: d.kind, percent: d.percent, targetKey: d.targetPublicId, minWeeks: d.minWeeks, minEatingDays: d.minEatingDays, minTiffins: d.minTiffins ?? null }));
   const names = new Map((snapshot.discounts ?? []).map((d) => [d.key, d.name]));
   const maxDiscountPct = snapshot.maxDiscountPct ?? APP_DEFAULTS.maxDiscountPct;
   const weeks = snapshot.durations.map((d) => d.weeks).sort((a, b) => a - b);
