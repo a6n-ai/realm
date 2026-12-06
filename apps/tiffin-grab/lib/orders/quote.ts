@@ -9,6 +9,7 @@ import { postCatalogSubtotal } from "@/lib/pricing/discounts";
 import { coinLimits, quoteCoinCap } from "@/lib/pricing/coin-cap";
 import { priceSubscription, type PricingSelections } from "@/lib/pricing";
 import { quoteTrial } from "@/lib/trial/quote";
+import { categoryRules } from "@/lib/catalog/category-rules";
 import { getAppSettings } from "@/lib/settings";
 import { getMaxCoinPctOfSubtotal, getMaxCoinRedeemPctOfBalance } from "@/lib/wallet/wallet-settings";
 import { walletService } from "@/lib/wallet/wallet.service";
@@ -27,7 +28,8 @@ export async function priceCart(snapshot: CatalogSnapshot, selections: PricingSe
     const freq = snapshot.frequencies.find((f) => f.key === freqKey);
     const foodCategory = snapshot.plans.find((p) => p.key === mealSize.planKey)?.foodCategory ?? "tiffin";
     if (freq && !deliveryOptionFits(freq.foodCategory, foodCategory)) throw new DeliveryOptionCategoryError();
-    const daysErr = planDaysError({
+    // A meal plan rides its option's days; the pricing catalog checks them against the meal size.
+    const daysErr = categoryRules(snapshot, foodCategory).ordering === "quantity" ? null : planDaysError({
       eatingDays: (trial ? trial.eatingDays : selections.eatingDays ?? []) as DayOfWeek[],
       includeSaturday: !trial && selections.includeSaturday,
       includeSunday: !trial && selections.includeSunday,

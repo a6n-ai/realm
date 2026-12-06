@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { expectServedByStart } from "../helpers/served-by";
 
 // The scheduled jobs' addresses on the TanStack Worker: the bearer is the whole guard.
-const BOTH = ["complete-plans", "mint-rep-coupons", "notifications", "optimoroute-sync", "public-site", "pull-completions", "renewal-reminders", "review-nudge"];
+const BOTH = ["complete-plans", "meal-fill", "mint-rep-coupons", "notifications", "optimoroute-sync", "public-site", "pull-completions", "renewal-reminders", "review-nudge"];
 const CALLS = [...BOTH.flatMap((job) => [["GET", job], ["POST", job]]), ["POST", "optimo-events"]] as [string, string][];
 
 test.use({ baseURL: "http://localhost:8788", storageState: { cookies: [], origins: [] } });

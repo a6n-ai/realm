@@ -142,3 +142,11 @@ describe("priceSubscription (taxes)", () => {
     expect(r.total).toBe(0);
   });
 });
+
+describe("priceSubscription label", () => {
+  it("a catalog without an ordering still reads Tiffins", () => {
+    const s = { mealSizeId: "m1", frequencyKey: "5_day", persons: 1, mealSlots: ["lunch"], includeSaturday: false, includeSunday: false, durationWeeks: 1, startDate: "2026-06-23" };
+    const c = { mealSize: { id: "m1", basePrice: 10 }, frequency: { key: "5_day", daysPerWeek: 5 }, addons: [] };
+    expect(priceSubscription(s, c).lineItems[0]!.label).toBe("Tiffins (5 × $10.00)");
+  });
+});

@@ -39,11 +39,13 @@ export async function renderRelayEmail(
   override: RelayTemplateOverride | null,
 ): Promise<RenderedEmail | "disabled" | "missing"> {
   if (override?.enabled === false) return "disabled";
-  const code: Code | undefined = row.event === "menu_reminder" && row.vars.meals === true ? MENU_REMINDER_MEALS : CODE_DEFAULTS.get(row.event);
+  // The meal reminder has its own copy; the menu_reminder override is the Indian wording, so it never applies here (off still means off).
+  const meal = row.event === "menu_reminder" && row.vars.meals === true;
+  const code: Code | undefined = meal ? MENU_REMINDER_MEALS : CODE_DEFAULTS.get(row.event);
   let out: RenderedEmail;
   if (code) {
     // override.intro replaces the Lead paragraph's text; React escapes it in the html. Templates with no Lead ignore it.
-    const el = override?.intro ? (withIntro(code.element, override.intro) as ReactElement) : code.element;
+    const el = override?.intro && !meal ? (withIntro(code.element, override.intro) as ReactElement) : code.element;
     const html = await render(el);
     const text = await render(el, { plainText: true });
     // Interpolate before the footer: the footer's literal token must survive, and interpolate blanks unknown tokens.
@@ -59,7 +61,7 @@ export async function renderRelayEmail(
     if (!raw || !safe) return "missing";
     out = { subject: raw.subject, html: safe.html, text: raw.text };
   }
-  if (override?.subject) out.subject = interpolate(override.subject, row.vars);
+  if (override?.subject && !meal) out.subject = interpolate(override.subject, row.vars);
   if (row.stream !== "marketing") return out;
 
   const config = await campaignConfig();

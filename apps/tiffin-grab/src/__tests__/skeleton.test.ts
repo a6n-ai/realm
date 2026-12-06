@@ -37,7 +37,7 @@ describe("TanStack skeleton config", () => {
       // Next only.
       "NEXT_INC_CACHE_R2_BUCKET", "NEXT_TAG_CACHE_D1", "NEXT_CACHE_DO_QUEUE",
       // Stay on `tiffin-grab` until the final infra phase.
-      "CAMPAIGN_WAKE", "SITE_REFRESH_WAKE", "OPTIMO_POLLER", "CF_VERSION_METADATA",
+      "CAMPAIGN_WAKE", "SITE_REFRESH_WAKE", "MEAL_FILL_WAKE", "OPTIMO_POLLER", "CF_VERSION_METADATA",
     ];
     const all = [...names(next), ...next.durable_objects.bindings.map((b: { name: string }) => b.name)];
     expect(all.filter((b) => !waiting.includes(b) && !names(start).includes(b))).toEqual([]);

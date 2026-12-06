@@ -32,6 +32,11 @@ export class CampaignWake extends WorkflowEntrypoint {
   }
 }
 
+export class MealFillWake extends WorkflowEntrypoint {
+  run(event, step) {
+    return sleepThenPost(event, step, this.env, "/api/cron/meal-fill", "MEAL_FILL_WAKE", "meal");
+  }
+}
 export class SiteRefreshWake extends WorkflowEntrypoint {
   run(event, step) {
     return sleepThenPost(event, step, this.env, "/api/cron/public-site", "SITE_REFRESH_WAKE", "site");

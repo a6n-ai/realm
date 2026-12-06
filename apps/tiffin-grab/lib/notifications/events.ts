@@ -340,6 +340,21 @@ export const EVENTS: Record<AppEvent, EventDef> = {
       ],
     },
   },
+  order_renewal_reminder_meals: {
+    category: "orders",
+    channels: ["email"],
+    vars: {
+      entity: "order",
+      fields: [
+        { name: "code", label: "Order code" },
+        { name: "customerName", label: "Customer name" },
+        { name: "mealSize", label: "Meal size" },
+        { name: "lastTiffin", label: "Last delivery date" },
+        { name: "lastTiffinWhen", label: "When it ends (\"tomorrow\" or \"on Friday, Oct 30\")" },
+        { name: "mode", label: "Plan kind (for the renew link)" },
+      ],
+    },
+  },
   order_receipt: {
     category: "orders",
     channels: ["email"],

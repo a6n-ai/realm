@@ -286,7 +286,7 @@ export function HealthPricing({ perMeal, weeks, money, more = false }: { perMeal
           <div className="hg-fx" aria-hidden />
           <div className="hg-price__copy">
             <h2 id="hg-pricing" className="lp-h2">One price <span className="c-accent">per meal.</span></h2>
-            <p className="hg-price__lede">No tiers to decode. Pick how many meals a week, and the rate stays the same.</p>
+            <p className="hg-price__lede">Pick how many meals a week. Every meal in a size is the same price.</p>
             {more ? <Link href="/pricing" className="lp-textlink">Plans and prices<ArrowRight aria-hidden className="size-4" strokeWidth={2} /></Link> : null}
           </div>
           {perMeal != null ? (

@@ -6,7 +6,7 @@ import { bootOnce } from "./bootstrap.js";
 import { consume } from "./queue-consumer.js";
 import probePath from "../lib/routing/probe-path.json";
 
-export { CampaignWake, SiteRefreshWake } from "./workflows.js";
+export { CampaignWake, MealFillWake, SiteRefreshWake } from "./workflows.js";
 
 const POLL_MS = 30_000;
 

@@ -19,6 +19,8 @@ const health = vi.hoisted(() => ({ weeks: 0 }));
 vi.mock("@/lib/menu/menu.service", () => ({
   menuService: { listWeeks: async (t: string) => (t === "healthy" && health.weeks ? [{ weekStart: "2026-11-15", status: "released", publicId: "mw_old" }] : []) },
 }));
+const unfixable = vi.hoisted(() => ({ rows: [] as { deliveryId: bigint; orderPublicId: string; deliveryDate: string; state: string }[] }));
+vi.mock("@/lib/menu/meal-fill.service", () => ({ listUnfixable: async () => unfixable.rows }));
 vi.mock("../push-day-button", () => ({ PushDayButton: () => null }));
 vi.mock("../verify-payment-button", () => ({ VerifyPaymentButton: () => null }));
 
@@ -30,7 +32,10 @@ const NeedsActionCard = async (p: { visible: Props[0]; today: string; seesAll: b
   <NeedsActionCardView data={await needsActionData(p.visible, p.today, p.seesAll, p.perms)} />
 );
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  unfixable.rows = [];
+});
 
 describe("NeedsActionCard", () => {
   it("marks a clear area with a tone badge and no icon", async () => {
@@ -39,6 +44,24 @@ describe("NeedsActionCard", () => {
     const clear = screen.getAllByText("clear");
     expect(clear).toHaveLength(2);
     for (const badge of clear) expect(badge.querySelector("svg")).toBeNull();
+  });
+
+  it("shows a meal line linking to the first order only when deliveries need dishes", async () => {
+    unfixable.rows = [
+      { deliveryId: 1n, orderPublicId: "ord_a", deliveryDate: "2026-11-22", state: "no-menu" },
+      { deliveryId: 2n, orderPublicId: "ord_b", deliveryDate: "2026-11-23", state: "over" },
+    ];
+    const perms = { orders: true, delivery: false, payments: false, tickets: false, menus: false, editMenus: false };
+    render(await NeedsActionCard({ visible: "all", today: "2026-11-20", seesAll: false, perms }));
+    expect(screen.getByText("2 meal deliveries need dishes")).toBeTruthy();
+    expect(screen.getByText("Open").closest("a")?.getAttribute("href")).toBe("/dashboard/orders/ord_a");
+  });
+
+  it("hides the meal line without order read", async () => {
+    unfixable.rows = [{ deliveryId: 1n, orderPublicId: "ord_a", deliveryDate: "2026-11-22", state: "no-menu" }];
+    const perms = { orders: false, delivery: false, payments: false, tickets: true, menus: false, editMenus: false };
+    render(await NeedsActionCard({ visible: "all", today: "2026-11-20", seesAll: false, perms }));
+    expect(screen.queryByText(/meal deliver/)).toBeNull();
   });
 
   it("adds an unreleased Health line for next Sunday only once a Health menu week exists", async () => {

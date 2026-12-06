@@ -2,6 +2,7 @@ import type { ComputedTaxLine } from "@foundry/payments";
 import type { DayOfWeek } from "../deliveries/schedule/delivery-days";
 import type { DeliveryChargeCalculationResult, DeliveryChargeItemLike } from "@foundry/delivery";
 import type { WaiverKind } from "@/lib/catalog/types";
+import type { Ordering } from "@/db/schema/enums";
 
 export interface PricingSelections {
   mealSizeId: string;
@@ -17,6 +18,8 @@ export interface PricingSelections {
   includeSunday: boolean;
   durationWeeks: number;
   startDate: string; // ISO YYYY-MM-DD; not used by pricing, carried for order creation
+  /** A meal plan: meals for each delivery day, Monday-first (a trial has one entry). Absent on a plan by eating days. */
+  unitsPerDelivery?: number[];
   /** Days the customer chose for a trial meal (1 through the admin max). Absent on a weekly plan. */
   trialDays?: number;
   // Add-ons picked in the wizard, with quantity. Optional — omitted/empty means
@@ -30,6 +33,9 @@ export interface PricingSelections {
 }
 
 export interface PricingCatalog {
+  /** Set by the server from the food category. Absent means eating days, so older fixtures keep working. */
+  ordering?: Ordering;
+  unit?: "tiffin" | "meal";
   mealSize: { id: string; basePrice: number };
   frequency: { key: string; daysPerWeek: number };
   // Resolved rate+qty for each of selections.addonSelections, priced per tiffin

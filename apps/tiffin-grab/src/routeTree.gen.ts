@@ -84,6 +84,7 @@ import { Route as ApiAddressResolveRouteImport } from './routes/api/address/reso
 import { Route as ApiAddressSuggestRouteImport } from './routes/api/address/suggest'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiCronCompletePlansRouteImport } from './routes/api/cron/complete-plans'
+import { Route as ApiCronMealFillRouteImport } from './routes/api/cron/meal-fill'
 import { Route as ApiCronMintRepCouponsRouteImport } from './routes/api/cron/mint-rep-coupons'
 import { Route as ApiCronNotificationsRouteImport } from './routes/api/cron/notifications'
 import { Route as ApiCronOptimoEventsRouteImport } from './routes/api/cron/optimo-events'
@@ -680,6 +681,11 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
 const ApiCronCompletePlansRoute = ApiCronCompletePlansRouteImport.update({
   id: '/api/cron/complete-plans',
   path: '/api/cron/complete-plans',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCronMealFillRoute = ApiCronMealFillRouteImport.update({
+  id: '/api/cron/meal-fill',
+  path: '/api/cron/meal-fill',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiCronMintRepCouponsRoute = ApiCronMintRepCouponsRouteImport.update({
@@ -1971,6 +1977,7 @@ export interface FileRoutesByFullPath {
   '/api/address/suggest': typeof ApiAddressSuggestRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/cron/complete-plans': typeof ApiCronCompletePlansRoute
+  '/api/cron/meal-fill': typeof ApiCronMealFillRoute
   '/api/cron/mint-rep-coupons': typeof ApiCronMintRepCouponsRoute
   '/api/cron/notifications': typeof ApiCronNotificationsRoute
   '/api/cron/optimo-events': typeof ApiCronOptimoEventsRoute
@@ -2244,6 +2251,7 @@ export interface FileRoutesByTo {
   '/api/address/suggest': typeof ApiAddressSuggestRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/cron/complete-plans': typeof ApiCronCompletePlansRoute
+  '/api/cron/meal-fill': typeof ApiCronMealFillRoute
   '/api/cron/mint-rep-coupons': typeof ApiCronMintRepCouponsRoute
   '/api/cron/notifications': typeof ApiCronNotificationsRoute
   '/api/cron/optimo-events': typeof ApiCronOptimoEventsRoute
@@ -2538,6 +2546,7 @@ export interface FileRoutesById {
   '/api/address/suggest': typeof ApiAddressSuggestRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/cron/complete-plans': typeof ApiCronCompletePlansRoute
+  '/api/cron/meal-fill': typeof ApiCronMealFillRoute
   '/api/cron/mint-rep-coupons': typeof ApiCronMintRepCouponsRoute
   '/api/cron/notifications': typeof ApiCronNotificationsRoute
   '/api/cron/optimo-events': typeof ApiCronOptimoEventsRoute
@@ -2830,6 +2839,7 @@ export interface FileRouteTypes {
     | '/api/address/suggest'
     | '/api/auth/$'
     | '/api/cron/complete-plans'
+    | '/api/cron/meal-fill'
     | '/api/cron/mint-rep-coupons'
     | '/api/cron/notifications'
     | '/api/cron/optimo-events'
@@ -3103,6 +3113,7 @@ export interface FileRouteTypes {
     | '/api/address/suggest'
     | '/api/auth/$'
     | '/api/cron/complete-plans'
+    | '/api/cron/meal-fill'
     | '/api/cron/mint-rep-coupons'
     | '/api/cron/notifications'
     | '/api/cron/optimo-events'
@@ -3396,6 +3407,7 @@ export interface FileRouteTypes {
     | '/api/address/suggest'
     | '/api/auth/$'
     | '/api/cron/complete-plans'
+    | '/api/cron/meal-fill'
     | '/api/cron/mint-rep-coupons'
     | '/api/cron/notifications'
     | '/api/cron/optimo-events'
@@ -3637,6 +3649,7 @@ export interface RootRouteChildren {
   ApiAddressSuggestRoute: typeof ApiAddressSuggestRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiCronCompletePlansRoute: typeof ApiCronCompletePlansRoute
+  ApiCronMealFillRoute: typeof ApiCronMealFillRoute
   ApiCronMintRepCouponsRoute: typeof ApiCronMintRepCouponsRoute
   ApiCronNotificationsRoute: typeof ApiCronNotificationsRoute
   ApiCronOptimoEventsRoute: typeof ApiCronOptimoEventsRoute
@@ -4235,6 +4248,13 @@ declare module '@tanstack/react-router' {
       path: '/api/cron/complete-plans'
       fullPath: '/api/cron/complete-plans'
       preLoaderRoute: typeof ApiCronCompletePlansRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/cron/meal-fill': {
+      id: '/api/cron/meal-fill'
+      path: '/api/cron/meal-fill'
+      fullPath: '/api/cron/meal-fill'
+      preLoaderRoute: typeof ApiCronMealFillRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/cron/mint-rep-coupons': {
@@ -6427,6 +6447,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAddressSuggestRoute: ApiAddressSuggestRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiCronCompletePlansRoute: ApiCronCompletePlansRoute,
+  ApiCronMealFillRoute: ApiCronMealFillRoute,
   ApiCronMintRepCouponsRoute: ApiCronMintRepCouponsRoute,
   ApiCronNotificationsRoute: ApiCronNotificationsRoute,
   ApiCronOptimoEventsRoute: ApiCronOptimoEventsRoute,

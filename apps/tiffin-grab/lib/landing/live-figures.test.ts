@@ -31,7 +31,7 @@ describe("biggestDurationOff", () => {
 describe("trialOffer / lowestRate", () => {
   const size = (publicId: string, basePrice: number, trial: boolean) =>
     ({ publicId, planKey: "veg", basePrice, trial, custom: false, discountType: null, discountValue: 0 }) as never;
-  const catalog = cat({ plans: [{ key: "veg", planType: "tiffin" }] as never, mealSizes: [size("reg", 10, false), size("t2", 15, true), size("t1", 14, true)] });
+  const catalog = cat({ frequencies: [], plans: [{ key: "veg", planType: "tiffin" }] as never, mealSizes: [size("reg", 10, false), size("t2", 15, true), size("t1", 14, true)] });
   const on = { maxDays: 3, weekdays: ["mon", "wed", "fri"] };
 
   it("links the cheapest trial size as a quote", () => {

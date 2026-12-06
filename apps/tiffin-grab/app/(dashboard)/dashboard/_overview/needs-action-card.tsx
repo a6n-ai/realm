@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarDaysIcon, CircleAlertIcon, CreditCardIcon, LifeBuoyIcon, RefreshCwIcon, RouteIcon, type LucideIcon } from "lucide-react";
+import { CalendarDaysIcon, CircleAlertIcon, CreditCardIcon, LifeBuoyIcon, RefreshCwIcon, RouteIcon, UtensilsCrossedIcon, type LucideIcon } from "lucide-react";
 import { Button } from "@foundry/ui/button";
 import { ChartCard } from "@/components/dashboard/analytics/chart-card";
 import { Badge } from "@/components/reui/badge";
@@ -13,6 +13,7 @@ const ICONS: Record<ActionLine["kind"], LucideIcon> = {
   menu: CalendarDaysIcon,
   missed: CircleAlertIcon,
   renewal: RefreshCwIcon,
+  "meal-fill": UtensilsCrossedIcon,
   ticket: LifeBuoyIcon,
 };
 

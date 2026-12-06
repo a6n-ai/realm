@@ -26,6 +26,7 @@ const ROUTES: [string, () => Promise<RouteModule>, Record<string, string>?, obje
   ["cron/public-site", () => import("../routes/api/cron/public-site")],
   ["cron/pull-completions", () => import("../routes/api/cron/pull-completions")],
   ["cron/renewal-reminders", () => import("../routes/api/cron/renewal-reminders")],
+  ["cron/meal-fill", () => import("../routes/api/cron/meal-fill")],
   ["cron/review-nudge", () => import("../routes/api/cron/review-nudge")],
   ["health", () => import("../routes/api/health")],
   ["webhooks/meta/leadgen", () => import("../routes/api/webhooks/meta/leadgen")],

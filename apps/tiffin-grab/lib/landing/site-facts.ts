@@ -1,6 +1,7 @@
 import { isComingSoon, publicPlans } from "@/lib/landing/plan-options";
 import { loadCatalogSnapshot } from "@/lib/catalog/load";
 import { listableMealSizes, type CatalogSnapshot } from "@/lib/catalog/types";
+import { catalogForCategory } from "@/lib/catalog/category-rules";
 import { runsOf } from "@/lib/landing/areas";
 import { biggestDurationOff, deliveryIsFree, hourLabel, paidDropOff, lowestRate, trialLength, trialOffer } from "@/lib/landing/live-figures";
 import { effectivePrice } from "@/lib/pricing";
@@ -29,7 +30,8 @@ export type SiteFacts = {
 
 const dashless = (name: string) => name.replace(/\s+[—–]\s+/g, " · ");
 
-export function buildFacts(catalog: CatalogSnapshot, currency: string, trialSettings: Parameters<typeof trialOffer>[1]): SiteFacts {
+export function buildFacts(all: CatalogSnapshot, currency: string, trialSettings: Parameters<typeof trialOffer>[1]): SiteFacts {
+  const catalog = catalogForCategory(all);
   const zones = catalog.zones.filter((z) => z.active);
   const trial = trialOffer(catalog, trialSettings);
   const sizes = listableMealSizes(catalog.mealSizes);

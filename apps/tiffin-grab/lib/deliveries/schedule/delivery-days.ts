@@ -137,7 +137,9 @@ export function planDeliveryDays(
 ): DayOfWeek[] {
   // Meals ride the option's own days, Sunday included, and the split has one entry for each.
   if (order.ordering && isQuantityOrder({ ordering: order.ordering })) {
-    return orderDeliveryDays({ frequencyKey: freq.key, weekdays: freq.weekdays, includeSaturday: false, includeSunday: false });
+    const days = orderDeliveryDays({ frequencyKey: freq.key, weekdays: freq.weekdays, includeSaturday: false, includeSunday: false });
+    const kept = days.filter((d) => dayAllowed(d, o.allowed));
+    return kept.length > 0 ? kept : days;
   }
   const trial = o.trial ?? "ignore";
   let days: DayOfWeek[];

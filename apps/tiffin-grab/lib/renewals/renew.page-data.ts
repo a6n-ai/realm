@@ -1,5 +1,7 @@
 import { loadCheckoutProps } from "@/lib/checkout/load-props";
 import { myRenewalWindows, mySubscriptionsSummary } from "@/lib/deliveries/customer-deliveries.service";
+import type { PlanType } from "@/db/schema/enums";
+import { currentMode } from "@/lib/mode/current-mode";
 import { LIVE, inOrderStatuses } from "@/lib/orders/status";
 import { findUnpaidRenewalForOwner, loadPriorSelections, loadQuickRenewForCustomer } from "@/lib/renewals/quick-renew.service";
 import { renewPageMode } from "@/lib/renewals/renew-selections";
@@ -15,24 +17,25 @@ export type RenewParams = QuoteParams & { full?: string };
 export async function renewPageData(userId: bigint, orgId: string | null, params: RenewParams) {
   const quoteParams = Boolean(params.p);
   const full = params.full === "1";
+  const mode = await currentMode(userId);
   const unpaid = quoteParams || full ? null : await findUnpaidRenewalForOwner(userId);
   if (unpaid) return { kind: "unpaid" as const, payPublicId: unpaid.payPublicId };
-  const quick = quoteParams || full ? null : await loadQuickRenewForCustomer(userId, orgId);
+  const quick = quoteParams || full ? null : await loadQuickRenewForCustomer(userId, orgId, mode);
   if (quick && renewPageMode({ quoteParams, full, data: quick }) === "quick") {
     const checkout = await loadCheckoutProps(orgId);
     if (!checkout) return { kind: "unavailable" as const };
     return { kind: "quick" as const, quick, checkout };
   }
-  return { kind: "wizard" as const, wizard: await wizardProps(userId, orgId, params, full) };
+  return { kind: "wizard" as const, wizard: await wizardProps(userId, orgId, params, full, mode) };
 }
 
 // Checked with `satisfies`, not a return type: Wizard also takes JSX props, which never come from here.
-async function wizardProps(userId: bigint, orgId: string | null, params: RenewParams, full: boolean) {
+async function wizardProps(userId: bigint, orgId: string | null, params: RenewParams, full: boolean, mode: PlanType) {
   const [{ client, today, holidayDates, popular, trial }, subs] = await Promise.all([
     loadBuilderInputs(orgId),
     mySubscriptionsSummary(userId),
   ]);
-  const prior = await loadPriorSelections(userId, client);
+  const prior = await loadPriorSelections(userId, client, mode);
   // A renewal keeps its length and lands on its start date already picked: the first day
   // the plan starts on after the running plan's last tiffin (or tomorrow when none runs).
   // A staff estimate link wins over the last order: it is what the customer just agreed to.

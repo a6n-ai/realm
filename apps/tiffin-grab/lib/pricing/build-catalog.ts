@@ -4,7 +4,9 @@ import { mealSizeAddons, type CatalogSnapshot } from "@/lib/catalog/types";
 import type { PricingCatalog, PricingSelections } from "./types";
 import { ofCategory, applicableRules } from "@/lib/pricing/discounts";
 import { effectivePrice } from "@/lib/pricing/meal-size-discount";
-import { orderDeliveryDays, planWeek, type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
+import { dayAllowed, onlyOnMessage, orderDeliveryDays, planWeek, type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
+import { categoryRules } from "@/lib/catalog/category-rules";
+import { splitError } from "@/lib/orders/ordering";
 
 export const MIN_PERSONS = 1;
 export const MAX_PERSONS = 5;
@@ -49,18 +51,40 @@ export function buildPricingCatalog(snapshot: CatalogSnapshot, selections: Prici
     throw new ValidationError("Invalid duration");
   }
 
+  const foodCategory = planFoodCategory(snapshot, mealSize.planKey);
+  const rules = categoryRules(snapshot, foodCategory);
+  const quantity = rules.ordering === "quantity";
+  // Meals the whole plan bills; also the figure a meal tier is measured against.
+  let planUnits: number | null = null;
+  let mealDays: DayOfWeek[] | null = null;
+  if (quantity) {
+    mealDays = orderDeliveryDays({ frequencyKey: frequency.key, weekdays: frequency.weekdays as DayOfWeek[] | null, includeSaturday: false, includeSunday: false });
+    if (selections.persons !== 1) throw new ValidationError("A meal plan is for one person");
+    if ((selections.addonSelections ?? []).length > 0) throw new ValidationError("A meal plan can't take add-ons");
+    if (mealDays.length < 1 || mealDays.length > 2) throw new ValidationError("Meal plans deliver 1 or 2 days a week");
+    if (mealDays.some((d) => !dayAllowed(d, mealSize.allowedDays))) throw new ValidationError(onlyOnMessage(mealSize.allowedDays!));
+    // Server-action input: the shape is not guaranteed by the type.
+    const split: unknown = selections.unitsPerDelivery;
+    const message = splitError(Array.isArray(split) ? (split as number[]) : [], { deliveryDays: mealDays.length, min: rules.limits.min, max: rules.limits.max, trial: false });
+    if (message) throw new ValidationError(message);
+    planUnits = (split as number[]).reduce((sum, n) => sum + n, 0) * selections.durationWeeks;
+  } else if (selections.unitsPerDelivery !== undefined) {
+    throw new ValidationError("A plan by eating days has no meal split");
+  }
+
   const addons = resolveAddonSelections(snapshot, selections.addonSelections ?? []);
 
   const duration = snapshot.durations.find((d) => d.weeks === selections.durationWeeks);
   if (!duration) throw new ValidationError("Invalid duration");
-  const foodCategory = planFoodCategory(snapshot, mealSize.planKey);
   const rows = ofCategory(snapshot.discounts, foodCategory);
+  const eatingDays = quantity ? 0 : selections.eatingDays?.length ?? frequency.daysPerWeek + (selections.includeSaturday ? 1 : 0) + (selections.includeSunday ? 1 : 0);
   const applicable = applicableRules(
     rows.map((d) => ({ key: d.key, kind: d.kind, percent: d.percent, targetKey: d.targetPublicId, minWeeks: d.minWeeks, minEatingDays: d.minEatingDays, minTiffins: d.minTiffins ?? null })),
     {
       targets: { delivery: frequency.publicId, duration: duration.publicId },
       weeks: selections.durationWeeks,
-      eatingDays: selections.eatingDays?.length ?? frequency.daysPerWeek + (selections.includeSaturday ? 1 : 0) + (selections.includeSunday ? 1 : 0),
+      eatingDays,
+      tiffins: planUnits ?? eatingDays * selections.durationWeeks * selections.persons,
     },
   );
   const byKey = new Map(rows.map((d) => [d.key, d]));
@@ -71,8 +95,8 @@ export function buildPricingCatalog(snapshot: CatalogSnapshot, selections: Prici
     percent: d.percent,
   }));
 
-  const deliveryCount = planDeliveryCount(frequency, selections);
-  const deliveryChargeConfig = buildDeliveryChargeConfig(snapshot, selections, deliveryCount);
+  const deliveryCount = mealDays ? mealDays.length * selections.durationWeeks : planDeliveryCount(frequency, selections);
+  const deliveryChargeConfig = buildDeliveryChargeConfig(snapshot, selections, deliveryCount, foodCategory);
 
   return {
     mealSize: { id: mealSize.publicId, basePrice: effectivePrice(mealSize.basePrice, mealSize) },
@@ -83,6 +107,7 @@ export function buildPricingCatalog(snapshot: CatalogSnapshot, selections: Prici
     deliveryCount,
     waivers: catalogWaivers(snapshot, foodCategory),
     deliveryChargeConfig,
+    ...(quantity ? { ordering: "quantity" as const, unit: "meal" as const } : {}),
   };
 }
 
@@ -105,6 +130,7 @@ export function buildDeliveryChargeConfig(
   snapshot: CatalogSnapshot,
   selections: Pick<PricingSelections, "deliveryStrategyIds" | "deliveryTagId" | "addressTagId">,
   deliveryCount: number,
+  foodCategory = "tiffin",
 ): PricingCatalog["deliveryChargeConfig"] {
   const dc = snapshot.deliveryCharges;
   if (!dc) return undefined;
@@ -139,7 +165,7 @@ export function buildDeliveryChargeConfig(
   if (selections.addressTagId && !at) throw new ValidationError("Invalid address tag");
 
   return {
-    baseCharge: dc.baseCharge,
+    baseCharge: categoryRules(snapshot, foodCategory).baseDeliveryCharge ?? dc.baseCharge,
     deliveryStrategies: strategies,
     deliveryCount,
     addressTag: at ? { id: at.publicId, name: at.name, chargeType: at.chargeType, chargeValue: at.chargeValue } : null,

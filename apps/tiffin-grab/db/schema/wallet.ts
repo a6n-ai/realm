@@ -45,6 +45,8 @@ export const appEvent = pgEnum("app_event", [
   "referral_friend",
   // Daily job: the plan's last tiffin is 5 days or 1 day away.
   "order_renewal_reminder",
+  // The same reminder for a meal plan: meal wording, and a link that carries its mode.
+  "order_renewal_reminder_meals",
   // Customer pressed "Email receipt" on a bill: the order's receipt PDF, attached.
   "order_receipt",
 ]);

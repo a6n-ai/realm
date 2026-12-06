@@ -4,7 +4,7 @@ import { addDaysIso } from "@foundry/commons/util/dates";
 import { db } from "@/db/client";
 import {
   categoryPlans, deliveries, deliveryDishPicks, deliveryFrequencies, dishCategories, dishes, inquiries, inquiryActivities, ledgerEntries,
-  mealSizeItems, mealSizes, menuItems, menuWeeks, orderActivities, orders, payments, plans,
+  mealSizeItems, mealSizes, menuItems, menuWeeks, orderActivities, orders, payments, plans, trialSettings,
 } from "@/db/schema";
 import type { DayOfWeek } from "@/db/schema/enums";
 import { deleteNonSystemUsers, ensureSystemUser } from "@/db/test-helpers";
@@ -27,6 +27,8 @@ async function invalidate() {
 }
 
 export async function resetQuantity(): Promise<void> {
+  // A Health trial setting points at a Health option, which is deleted below.
+  await db.delete(trialSettings).where(eq(trialSettings.foodCategory, "healthy"));
   await db.delete(deliveries);
   await db.delete(ledgerEntries);
   await db.delete(orderActivities);

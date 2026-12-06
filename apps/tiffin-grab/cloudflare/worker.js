@@ -4,7 +4,7 @@
 import openNext from "../.open-next/worker.js";
 
 export * from "../.open-next/worker.js";
-export { CampaignWake, OptimoPoller, RelayAudience, SiteRefreshWake } from "./app-worker.js";
+export { CampaignWake, MealFillWake, OptimoPoller, RelayAudience, SiteRefreshWake } from "./app-worker.js";
 import { beforeApp, queue } from "./app-worker.js";
 import { cachedPage, edgeTtl, isCacheablePage } from "./page-cache.js";
 import { cachedImage } from "./image.js";

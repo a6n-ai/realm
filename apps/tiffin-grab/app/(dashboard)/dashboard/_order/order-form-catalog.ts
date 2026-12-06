@@ -13,6 +13,11 @@ export function orderFormCatalog(catalog: Awaited<ReturnType<typeof loadCatalogS
     timezone: catalog.timezone,
     cutoffHour: catalog.cutoffHour,
     maxTiffinsPerWeek: catalog.maxTiffinsPerWeek,
-    durations: catalog.durations.map((d) => ({ weeks: d.weeks, savePct: savePct(ofCategory(catalog.discounts), "duration", d.publicId, d.weeks, catalog.maxDiscountPct) })),
+    durations: catalog.durations.map((d) => ({
+      weeks: d.weeks,
+      savePct: savePct(ofCategory(catalog.discounts), "duration", d.publicId, d.weeks, catalog.maxDiscountPct),
+      // Per food category, for a form that serves more than one; `savePct` above stays the Indian figure.
+      savePctByCategory: Object.fromEntries((catalog.foodCategories ?? []).map((c) => [c.key, savePct(ofCategory(catalog.discounts, c.key), "duration", d.publicId, d.weeks, catalog.maxDiscountPct)])),
+    })),
   };
 }

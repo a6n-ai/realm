@@ -5,6 +5,7 @@ import { type MathFrequency, type MathLength, type MathPlan } from "@/components
 import type { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { isComingSoon, publicPlans } from "@/lib/landing/plan-options";
 import { loadCatalogSnapshot } from "@/lib/catalog/load";
+import { catalogForCategory } from "@/lib/catalog/category-rules";
 import { listableMealSizes } from "@/lib/catalog/types";
 import { effectivePrice } from "@/lib/pricing";
 import { tiffinBounds } from "@/lib/wizard/selections";
@@ -24,7 +25,7 @@ const DIET_LABEL: Record<string, string> = { veg: "Veg", "non-veg": "Non-veg" };
 
 // Plans live on this page too (/plans redirects here), so the copy names both.
 export async function pricingPageText(): Promise<PageText> {
-  const [catalog, { currency }] = await Promise.all([loadCatalogSnapshot(), getAppSettings()]);
+  const [catalog, { currency }] = await Promise.all([loadCatalogSnapshot().then((c) => catalogForCategory(c)), getAppSettings()]);
   const rate = lowestRate(catalog);
   const off = biggestDurationOff(catalog);
   const title = rate != null ? `Tiffin Plans & Prices in Toronto, from ${shortMoney(rate, currency)} | ${BRAND_NAME}` : `Tiffin Plans & Prices in Toronto & GTA | ${BRAND_NAME}`;
@@ -33,7 +34,7 @@ export async function pricingPageText(): Promise<PageText> {
   return { title, path: "/pricing", description: `Veg and non-veg plans with every meal size, what's in it and its calories. One rate per tiffin${saving}${delivery}.` };
 }
 export async function pricingPageData() {
-  const [catalog, trialSettings, { currency, maxDiscountPct }, images] = await Promise.all([loadCatalogSnapshot(), getTrialSettings(), getAppSettings(), loadImages()]);
+  const [catalog, trialSettings, { currency, maxDiscountPct }, images] = await Promise.all([loadCatalogSnapshot().then((c) => catalogForCategory(c)), getTrialSettings(), getAppSettings(), loadImages()]);
   const origin = publicOrigin();
   const offers = pricingJsonLd(catalog, origin, currency);
   const trial = trialOffer(catalog, trialSettings);

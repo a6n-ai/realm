@@ -10,6 +10,7 @@ import { zonedDateIso } from "@foundry/commons";
 import { db } from "@/db/client";
 import { cronRuns, users } from "@/db/schema";
 import { getAppSettings } from "@/lib/settings";
+import { APP_DEFAULTS } from "@/db/schema/app-defaults";
 import type { SyncMode } from "@/lib/optimoroute/sync";
 import { CRON_JOBS, type CronJobKey } from "./jobs";
 
@@ -93,6 +94,17 @@ const RUNNERS: Partial<Record<CronJobKey, (opts: RunOptions) => Promise<Summary>
     const r = await runSiteRefresh();
     const merchant = await import("@/lib/google/merchant/daily").then((m) => m.runMerchantDaily()).catch(() => "failed");
     return { revalidated: r.revalidated ? "yes" : "no", followUp: r.followUp ? "yes" : "no", nextAt: r.nextAt, merchant };
+  },
+  "meal-fill": async () => {
+    const { runMealFill, mealFillNextAt } = await import("@/lib/menu/meal-fill.service");
+    const { scheduleMealFillWake } = await import("@/lib/runtime/workflow-wake");
+    try {
+      return await runMealFill();
+    } finally {
+      // Booked even when the run threw: a failed run must not end the chain.
+      const { timezone } = await getAppSettings().catch(() => ({ timezone: APP_DEFAULTS.timezone }));
+      await scheduleMealFillWake(await mealFillNextAt(Date.now(), timezone));
+    }
   },
   "review-nudge": async () => {
     const { runReviewNudges } = await import("@/lib/notifications/review-nudge-job");

@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const env = vi.hoisted(() => ({ CAMPAIGN_WAKE: { create: vi.fn() }, SITE_REFRESH_WAKE: { create: vi.fn() } }));
+const env = vi.hoisted(() => ({ CAMPAIGN_WAKE: { create: vi.fn() }, SITE_REFRESH_WAKE: { create: vi.fn() }, MEAL_FILL_WAKE: { create: vi.fn() } }));
 vi.mock("@opennextjs/cloudflare", () => ({ getCloudflareContext: () => ({ env }) }));
 
-import { scheduleCampaignWake, scheduleSiteRefreshWake } from "./workflow-wake";
+import { scheduleCampaignWake, scheduleMealFillWake, scheduleSiteRefreshWake } from "./workflow-wake";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -23,6 +23,12 @@ describe("workflow wake helpers", () => {
     const minute = Math.ceil(at / 60_000) * 60_000;
     expect(env.CAMPAIGN_WAKE.create).toHaveBeenCalledWith({ id: `wake-${minute}`, params: { at } });
     expect(env.SITE_REFRESH_WAKE.create).toHaveBeenCalledWith({ id: `site-${minute}`, params: { at } });
+  });
+  it("creates a meal-<minute> instance on Workers", async () => {
+    vi.stubGlobal("navigator", { userAgent: "Cloudflare-Workers" });
+    const at = Date.now() + 3600_000;
+    await scheduleMealFillWake(at);
+    expect(env.MEAL_FILL_WAKE.create).toHaveBeenCalledWith({ id: `meal-${Math.ceil(at / 60_000) * 60_000}`, params: { at } });
   });
   it("never schedules sooner than a minute out", async () => {
     vi.stubGlobal("navigator", { userAgent: "Cloudflare-Workers" });

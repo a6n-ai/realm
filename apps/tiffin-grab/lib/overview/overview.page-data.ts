@@ -12,6 +12,7 @@ import { parseWeekParam } from "@/lib/deliveries/view/week";
 import { formatDateOnly } from "@/lib/format/datetime";
 import { ordersListHref } from "@/lib/list/orders-drill";
 import { dayServiceSummary } from "@/lib/menu/daily-labels.service";
+import { listUnfixable } from "@/lib/menu/meal-fill.service";
 import { menuService } from "@/lib/menu/menu.service";
 import { weekStartFor } from "@/lib/menu/week";
 import { getOptimoRouteStatus } from "@/lib/optimoroute/config";
@@ -47,7 +48,7 @@ export async function glanceData(visible: Visible, today: string, now: number, t
 
 export type ActionLine = {
   key: string;
-  kind: "payment" | "route" | "menu" | "missed" | "renewal" | "ticket";
+  kind: "payment" | "route" | "menu" | "missed" | "renewal" | "ticket" | "meal-fill";
   count: number | null;
   label: string;
   sub: string;
@@ -125,6 +126,15 @@ export async function needsActionData(visible: Visible, today: string, seesAll: 
     });
   }
   if (perms.orders) {
+    // Meal deliveries past their cutoff that the fill job cannot complete. Shown only when there are some, so Indian-only staff see no new row.
+    const unfixable = await listUnfixable(visible);
+    const first = unfixable[0];
+    if (first) lines.push({
+      key: "meal-fill", kind: "meal-fill", count: unfixable.length,
+      label: `meal deliver${unfixable.length === 1 ? "y needs" : "ies need"} dishes`,
+      sub: `next: ${weekdayMd(first.deliveryDate)}`,
+      link: { href: `/dashboard/orders/${first.orderPublicId}`, text: "Open" },
+    });
     lines.push(
       { key: "missed", kind: "missed", count: counted!.byKind.missed, label: "missed days", sub: "past days nobody confirmed", link: { href: "/dashboard?type=missed#queue", text: "Review" } },
       { key: "renewal", kind: "renewal", count: counted!.byKind.renewal, label: "plans ending within 2 days", sub: "not renewed yet", link: { href: "/dashboard/renewals?ending=2", text: "Renew" } },

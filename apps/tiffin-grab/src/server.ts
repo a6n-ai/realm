@@ -9,7 +9,7 @@ import { cachedImage, resizeImage } from "@/cloudflare/image.js";
 import { trackRevalidation } from "./shims/revalidation";
 
 // What the Worker holds besides pages (see cloudflare/app-worker.js); the names are the classes wrangler.cutover.jsonc binds.
-export { CampaignWake, OptimoPoller, RelayAudience, SiteRefreshWake } from "@/cloudflare/app-worker.js";
+export { CampaignWake, MealFillWake, OptimoPoller, RelayAudience, SiteRefreshWake } from "@/cloudflare/app-worker.js";
 export { DOQueueHandler } from "@/cloudflare/do-queue-stub.js";
 
 const orgs = cachedOrgs(loadOrgSnapshot, 60_000);

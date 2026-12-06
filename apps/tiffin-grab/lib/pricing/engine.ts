@@ -5,6 +5,7 @@ import { resolveCatalogDiscounts } from "@foundry/discounts";
 import type { PricingCatalog, PricingLine, PricingResult, PricingSelections } from "./types";
 import { calculateDeliveryCharge, type DeliveryChargeCalculationResult } from "@foundry/delivery";
 import { deliveryWaiverLines, taxWaiverLine } from "./waivers";
+import { weeklyUnitsOf } from "@/lib/orders/ordering";
 
 
 export function priceSubscription(
@@ -20,13 +21,15 @@ export function priceSubscription(
       (selections.includeSunday ? 1 : 0);
 
   // Slot-agnostic: one tiffin per delivery day per person, regardless of slot count.
-  const tiffinCount = deliveryDays * selections.durationWeeks * selections.persons;
+  // A meal plan bills the meals it lists for each week; persons and eating days do not enter.
+  const quantity = catalog.ordering === "quantity";
+  const tiffinCount = quantity ? weeklyUnitsOf(selections.unitsPerDelivery ?? null) * selections.durationWeeks : deliveryDays * selections.durationWeeks * selections.persons;
 
   const perTiffinPrice = round2(catalog.mealSize.basePrice);
   const tiffinSubtotal = round2(perTiffinPrice * tiffinCount);
 
   const lineItems: PricingLine[] = [
-    { label: `Tiffins (${tiffinCount} × $${perTiffinPrice.toFixed(2)})`, amount: tiffinSubtotal },
+    { label: `${quantity ? "Meals" : "Tiffins"} (${tiffinCount} × $${perTiffinPrice.toFixed(2)})`, amount: tiffinSubtotal },
   ];
 
   // Each add-on qty rides in every tiffin, so it bills per tiffin like the meal.

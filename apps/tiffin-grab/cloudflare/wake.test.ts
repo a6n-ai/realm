@@ -27,7 +27,7 @@ describe("createWake", () => {
 });
 
 describe("workflows", () => {
-  const run = async (cls: "CampaignWake" | "SiteRefreshWake", at: number) => {
+  const run = async (cls: "CampaignWake" | "SiteRefreshWake" | "MealFillWake", at: number) => {
     const mod = (await import("./workflows.js")) as any;
     const fetch = vi.fn(async () => new Response("{}"));
     const steps: string[] = [];
@@ -54,9 +54,15 @@ describe("workflows", () => {
     expect((fetch.mock.calls[0] as unknown[])[0]).toBe("https://internal/api/cron/public-site");
   });
 
+  it("MealFillWake sleeps then calls the meal-fill route", async () => {
+    const { fetch, step } = await run("MealFillWake", 1);
+    expect(step.sleepUntil).toHaveBeenCalled();
+    expect((fetch.mock.calls[0] as unknown[])[0]).toBe("https://internal/api/cron/meal-fill");
+  });
   it.each([
     ["CampaignWake", "CAMPAIGN_WAKE"],
     ["SiteRefreshWake", "SITE_REFRESH_WAKE"],
+    ["MealFillWake", "MEAL_FILL_WAKE"],
   ])("%s books a 15 min fallback wake when the route still fails after retries", async (cls, binding) => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const mod = (await import("./workflows.js")) as any;
@@ -81,7 +87,7 @@ describe("bootOnce", () => {
       }),
       put: vi.fn(async (k: string, v: string) => void store.set(k, v)),
     };
-    const env = { SITE_REFRESH_WAKE: wf(), CAMPAIGN_WAKE: wf(), CACHE, CF_VERSION_METADATA: { id: "v1" } };
+    const env = { SITE_REFRESH_WAKE: wf(), CAMPAIGN_WAKE: wf(), MEAL_FILL_WAKE: wf(), CACHE, CF_VERSION_METADATA: { id: "v1" } };
     const waits: Promise<unknown>[] = [];
     const ctx = { waitUntil: (p: Promise<unknown>) => void waits.push(p) };
     return { env, ctx, waits, arm: vi.fn() };
@@ -97,6 +103,8 @@ describe("bootOnce", () => {
     expect(store.has("wake-bootstrap:v1")).toBe(true);
     expect(t.env.SITE_REFRESH_WAKE.create).toHaveBeenCalledTimes(1);
     expect(t.env.CAMPAIGN_WAKE.create).toHaveBeenCalledTimes(1);
+    expect(t.env.MEAL_FILL_WAKE.create).toHaveBeenCalledTimes(1);
+    expect((t.env.MEAL_FILL_WAKE.create.mock.calls[0] as any[])[0].id).toMatch(/^meal-/);
     expect(t.arm).toHaveBeenCalledTimes(1);
   });
 
@@ -106,6 +114,7 @@ describe("bootOnce", () => {
     await Promise.all(t.waits);
     expect(t.env.CAMPAIGN_WAKE.create).not.toHaveBeenCalled();
     expect(t.env.SITE_REFRESH_WAKE.create).not.toHaveBeenCalled();
+    expect(t.env.MEAL_FILL_WAKE.create).not.toHaveBeenCalled();
     expect(t.arm).not.toHaveBeenCalled();
   });
 

@@ -1,9 +1,10 @@
 import { ValidationError } from "@foundry/commons";
 import { createLogger } from "@foundry/commons/logger";
 import { addDaysIso } from "@foundry/commons/util/dates";
-import { and, asc, eq, gte, inArray, isNull, lte, ne, or } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lte, ne, or, type SQL } from "drizzle-orm";
 import { db, type Tx } from "@/db/client";
 import { deliveries, deliveryDishPicks, dishCategories, dishes, menuItems, menuWeeks, orders, plans } from "@/db/schema";
+import type { DraftDishPick } from "@/db/schema/orders";
 import { templateFor } from "@/lib/catalog/food-category-ref";
 import { isCutoffPassed } from "@/lib/dates/cutoff";
 import { appTodayIso } from "@/lib/dates/today";
@@ -21,7 +22,7 @@ type Reader = Tx | typeof db;
 
 export type MealState = "saved" | "calculated" | "no-menu" | "over";
 export type DeliveryMeals = { deliveryId: bigint; units: number; state: MealState; meals: MealCount<bigint>[]; listed: bigint[] };
-export type FillResult = "filled" | "valid" | "no-menu" | "over";
+export type FillResult = "filled" | "valid" | "skipped" | "no-menu" | "over";
 export type MealPickInput = { dishPublicId: string; quantity: number };
 
 const log = createLogger("meal-picks");
@@ -52,12 +53,12 @@ async function listWeek(foodCategory: string, weekStart: string, mealSizeId: big
 function dishLister(tx: Reader) {
   const categories = new Map<bigint, Promise<string | undefined>>();
   const lists = new Map<string, Promise<bigint[] | null>>();
-  return async (order: Order, deliveryDate: string): Promise<bigint[] | null> => {
-    const foodCategory = await once(categories, order.planId, async () =>
-      (await tx.select({ foodCategory: plans.foodCategory }).from(plans).where(eq(plans.id, order.planId)).limit(1))[0]?.foodCategory);
+  return async (who: { planId: bigint; mealSizeId: bigint }, deliveryDate: string): Promise<bigint[] | null> => {
+    const foodCategory = await once(categories, who.planId, async () =>
+      (await tx.select({ foodCategory: plans.foodCategory }).from(plans).where(eq(plans.id, who.planId)).limit(1))[0]?.foodCategory);
     if (!foodCategory) return null;
     const weekStart = weekStartFor(deliveryDate, await templateFor(foodCategory));
-    return once(lists, `${foodCategory}:${weekStart}:${order.mealSizeId}`, () => listWeek(foodCategory, weekStart, order.mealSizeId, tx));
+    return once(lists, `${foodCategory}:${weekStart}:${who.mealSizeId}`, () => listWeek(foodCategory, weekStart, who.mealSizeId, tx));
   };
 }
 
@@ -88,7 +89,7 @@ export async function fillDelivery(tx: Tx, deliveryId: bigint): Promise<FillResu
   // Read again under the lock: a fill that held it first has already written.
   const { delivery, order } = await loadDeliveryWithOrder(tx, deliveryId);
   const { timezone } = await getAppSettings();
-  if (!isQuantityOrder(order) || !isOpen(delivery, appTodayIso(timezone)) || !isCutoffPassed(delivery.cutoffAt, Date.now())) return "valid";
+  if (!isQuantityOrder(order) || !isOpen(delivery, appTodayIso(timezone)) || !isCutoffPassed(delivery.cutoffAt, Date.now())) return "skipped";
   const listed = await eligibleDishes(order, delivery.deliveryDate, tx);
   if (!listed.length) return "no-menu";
   const rows = await picksOf(tx, delivery.id);
@@ -231,11 +232,56 @@ export async function retargetPicks(tx: Tx, deliveryId: bigint, arrivalDate: str
   await tx.update(deliveryDishPicks).set({ autoQuantity: 0, updatedAt: Date.now() }).where(eq(deliveryDishPicks.deliveryId, deliveryId));
 }
 
+const MAX_DRAFT_ENTRIES = 200;
+
+/**
+ * Checks what a customer chose at checkout, before the order exists. The input is untrusted: a malformed shape is refused,
+ * duplicates are added up, dishes not on that delivery's released week (or unknown) are dropped, and no delivery may
+ * hold more meals than it carries. `null` when nothing is left.
+ */
+export async function cleanDraftPicks(
+  input: unknown,
+  who: { planId: bigint; mealSizeId: bigint },
+  planned: { date: string; units: number }[],
+): Promise<DraftDishPick[] | null> {
+  if (input === undefined || (Array.isArray(input) && input.length === 0)) return null;
+  const invalid = () => new ValidationError("Invalid dish choices");
+  if (!Array.isArray(input) || input.length > MAX_DRAFT_ENTRIES) throw invalid();
+  const summed = new Map<string, DraftDishPick>();
+  for (const entry of input as unknown[]) {
+    if (typeof entry !== "object" || entry === null) throw invalid();
+    const { delivery, dishId, quantity } = entry as Record<string, unknown>;
+    if (!Number.isInteger(delivery) || (delivery as number) < 0 || (delivery as number) >= planned.length) throw invalid();
+    if (typeof dishId !== "string" || dishId.length === 0 || dishId.length > 64) throw invalid();
+    if (!Number.isInteger(quantity) || (quantity as number) < 0) throw invalid();
+    if (quantity === 0) continue;
+    const key = `${delivery}:${dishId}`;
+    const hit = summed.get(key);
+    if (hit) hit.quantity += quantity as number;
+    else summed.set(key, { delivery: delivery as number, dishId, quantity: quantity as number });
+  }
+  const picks = [...summed.values()];
+  if (!picks.length) return null;
+  const known = await db.select({ id: dishes.id, publicId: dishes.publicId }).from(dishes).where(inArray(dishes.publicId, [...new Set(picks.map((p) => p.dishId))]));
+  const idOf = new Map(known.map((d) => [d.publicId, d.id]));
+  const lister = dishLister(db);
+  const listedFor = new Map<number, bigint[]>();
+  for (const index of new Set(picks.map((p) => p.delivery))) listedFor.set(index, (await lister(who, planned[index]!.date)) ?? []);
+  const kept = picks.filter((p) => {
+    const dishId = idOf.get(p.dishId);
+    return dishId !== undefined && listedFor.get(p.delivery)!.includes(dishId);
+  });
+  for (const [index, delivery] of planned.entries()) {
+    if (sum(kept.filter((p) => p.delivery === index).map((p) => p.quantity)) > delivery.units) throw new ValidationError("Too many meals chosen for one delivery");
+  }
+  return kept.length ? kept : null;
+}
+
 /** Moves the choices made at checkout onto the new deliveries, first to first, and clears the held copy. */
-export async function applyDraftPicks(tx: Tx, order: Order): Promise<void> {
+export async function applyDraftPicks(tx: Tx, order: Order, created: { id: bigint; deliveryDate: string; tiffinUnits: number; organizationId: string | null }[]): Promise<void> {
   const draft = order.draftDishPicks;
   if (!draft?.length) return;
-  const rows = await tx.select().from(deliveries).where(eq(deliveries.orderId, order.id)).orderBy(asc(deliveries.deliveryDate));
+  const rows = [...created].sort((a, b) => a.deliveryDate.localeCompare(b.deliveryDate));
   const known = await tx.select({ id: dishes.id, publicId: dishes.publicId }).from(dishes).where(inArray(dishes.publicId, draft.map((p) => p.dishId)));
   const idOf = new Map(known.map((d) => [d.publicId, d.id]));
   const lister = dishLister(tx);
@@ -261,27 +307,47 @@ export async function applyDraftPicks(tx: Tx, order: Order): Promise<void> {
   await tx.update(orders).set({ draftDishPicks: null }).where(eq(orders.id, order.id));
 }
 
+/** A meal delivery that can still change: scheduled, not delivered, today or later. The one definition the amend, the fill job and the unfixable list share. */
+export function openQuantityDeliveryWhere(today: string): SQL {
+  return and(
+    eq(orders.ordering, "quantity"), eq(deliveries.status, "scheduled"),
+    or(isNull(deliveries.optimoCompletionStatus), ne(deliveries.optimoCompletionStatus, "success")),
+    gte(deliveries.deliveryDate, today),
+  )!;
+}
+
 /** Meal deliveries of a menu week that can still change: scheduled, not delivered, today or later. Null when the week is gone. Wrapped, since awaiting a bare query would run it. */
 async function openWeekDeliveries(tx: Reader, menuWeekId: bigint) {
   const [week] = await tx.select({ weekStart: menuWeeks.weekStart, foodCategory: menuWeeks.foodCategory }).from(menuWeeks).where(eq(menuWeeks.id, menuWeekId)).limit(1);
   if (!week) return null;
   const { timezone } = await getAppSettings();
   const today = appTodayIso(timezone);
-  return { ids: tx.select({ id: deliveries.id }).from(deliveries)
-    .innerJoin(orders, eq(orders.id, deliveries.orderId))
-    .innerJoin(plans, eq(plans.id, orders.planId))
-    .where(and(
-      eq(orders.ordering, "quantity"), eq(plans.foodCategory, week.foodCategory),
-      eq(deliveries.status, "scheduled"), or(isNull(deliveries.optimoCompletionStatus), ne(deliveries.optimoCompletionStatus, "success")),
-      gte(deliveries.deliveryDate, week.weekStart > today ? week.weekStart : today), lte(deliveries.deliveryDate, addDaysIso(week.weekStart, 6)),
-    )) };
+  const open = and(
+    openQuantityDeliveryWhere(today), eq(plans.foodCategory, week.foodCategory),
+    gte(deliveries.deliveryDate, week.weekStart), lte(deliveries.deliveryDate, addDaysIso(week.weekStart, 6)),
+  );
+  return {
+    ids: tx.select({ id: deliveries.id }).from(deliveries)
+      .innerJoin(orders, eq(orders.id, deliveries.orderId))
+      .innerJoin(plans, eq(plans.id, orders.planId))
+      .where(open),
+    orderIds: () => tx.selectDistinct({ id: deliveries.orderId }).from(deliveries)
+      .innerJoin(orders, eq(orders.id, deliveries.orderId))
+      .innerJoin(plans, eq(plans.id, orders.planId))
+      .where(open)
+      .orderBy(asc(deliveries.orderId)),
+  };
 }
 
 /** After a released week drops dishes: their choices go from deliveries that can still change. */
 export async function clearRemovedDishes(tx: Tx, menuWeekId: bigint, dishIds: bigint[]): Promise<void> {
   if (!dishIds.length) return;
   const open = await openWeekDeliveries(tx, menuWeekId);
-  if (open) await tx.delete(deliveryDishPicks).where(and(inArray(deliveryDishPicks.dishId, dishIds), inArray(deliveryDishPicks.deliveryId, open.ids)));
+  if (!open) return;
+  // Every order with an open delivery, not only those holding the dish: a save that read the old menu has not committed its row yet.
+  // Ascending, so two amends that share orders cannot deadlock.
+  for (const { id } of await open.orderIds()) await lockOrder(tx, id);
+  await tx.delete(deliveryDishPicks).where(and(inArray(deliveryDishPicks.dishId, dishIds), inArray(deliveryDishPicks.deliveryId, open.ids)));
 }
 
 export type RemovedDishImpact = { rows: number; meals: number; affectedOrders: number; deliveryDates: string[]; pastCutoff: number };

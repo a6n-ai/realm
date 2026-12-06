@@ -26,6 +26,20 @@ describe("sourceColumns", () => {
   });
 });
 
+describe("pickRenewSource with a template", () => {
+  const indian = { status: "active", trialLength: null, endDate: "2027-01-10", planType: "tiffin" as const };
+  const meal = { status: "active", trialLength: null, endDate: "2027-02-01", planType: "healthy" as const };
+  it("keeps the page's template", () => {
+    expect(pickRenewSource([indian, meal], "tiffin")).toBe(indian);
+    expect(pickRenewSource([indian, meal], "healthy")).toBe(meal);
+    expect(pickRenewSource([indian, meal])).toBe(meal);
+    expect(pickRenewSource([indian], "healthy")).toBeNull();
+  });
+  it("the source selects the plan's template", () => {
+    expect(sourceColumns.planType).toBeDefined();
+  });
+});
+
 describe("pickRenewSource", () => {
   it("ignores cancelled, waitlisted, pending and trial rows", () => {
     const rows = [row("cancelled", "2026-12-01"), row("waitlisted", "2026-12-02"), row("pending", "2026-12-03"), row("active", "2026-12-04", 3)];

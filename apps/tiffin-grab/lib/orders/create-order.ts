@@ -53,6 +53,9 @@ import {
 import { awardReferral } from "../referrals/referrals.service";
 import { eatingDaysError, orderDeliveryDays, planDaysError, type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { getAppSettings } from "@/lib/settings";
+import { categoryRules } from "@/lib/catalog/category-rules";
+import { cleanDraftPicks } from "@/lib/menu/meal-picks.service";
+import { plannedMealDeliveries } from "@/lib/orders/ordering";
 import { getPaymentConfig } from "@/lib/payments/payment-config";
 import { coinQuote, loadCoinConfig } from "./quote";
 import { applyDiscountLane } from "@/lib/coupons/discount-lane";
@@ -116,7 +119,8 @@ async function recordPayment(
 export interface CreateOrderInput {
   /** A saved address to use as the plan's main address (must belong to the customer). Omitted = save the typed contact address. */
   addressPublicId?: string | null;
-  selections: PricingSelections;
+  /** `dishPicks` is untrusted checkout input of a meal plan; it is parsed where it is stored. */
+  selections: PricingSelections & { dishPicks?: unknown };
   planKey: string;
   contact: {
     fullName: string;
@@ -252,6 +256,12 @@ export async function createOrder(
   const categoryCounts = categoryCountsFromItems(mealSize.items);
   const mealSlots = Object.keys(categoryCounts);
   if (mealSlots.length === 0) throw new ValidationError("At least one category is required");
+  const rules = categoryRules(snapshot, plan.foodCategory);
+  const quantity = rules.ordering === "quantity";
+  // A meal plan is for one person, whatever the caller sent.
+  // A meal plan has no eating days and no weekend flags, whatever the caller sent.
+  if (quantity) input.selections = { ...input.selections, persons: 1, eatingDays: undefined, includeSaturday: false, includeSunday: false };
+  else if (input.selections.dishPicks !== undefined) throw new ValidationError("A plan by eating days has no dish quantities");
   const trial = mealSize.trial ? await quoteTrial(snapshot, input.selections, startBase) : null;
   if (!mealSize.trial && input.selections.trialDays != null) {
     throw new ValidationError("Only a trial meal has a day count");
@@ -261,7 +271,8 @@ export async function createOrder(
       ...input.selections,
       frequencyKey: trial.frequencyKey,
       // Stored like a regular meal size: the days it eats, on an every-day frequency.
-      eatingDays: trial.eatingDays,
+      eatingDays: quantity ? undefined : trial.eatingDays,
+      ...(trial.unitsPerDelivery ? { unitsPerDelivery: trial.unitsPerDelivery } : {}),
       durationWeeks: trial.durationWeeks,
       includeSaturday: false,
       includeSunday: false,
@@ -276,17 +287,17 @@ export async function createOrder(
   const frequency = snapshot.frequencies.find((f) => f.key === input.selections.frequencyKey);
   if (!frequency) throw new ValidationError("Invalid delivery frequency");
   if (!deliveryOptionFits(frequency.foodCategory, plan.foodCategory)) throw new DeliveryOptionCategoryError();
-  if (!trial && input.selections.eatingDays) {
-    const { minTiffinsPerWeek, maxTiffinsPerWeek } = await getAppSettings();
+  if (!trial && !quantity && input.selections.eatingDays) {
     const err = eatingDaysError(
       orderDeliveryDays({ frequencyKey: frequency.key, weekdays: frequency.weekdays as DayOfWeek[] | null, includeSaturday: false, includeSunday: false }),
       input.selections.eatingDays,
-      { min: minTiffinsPerWeek, max: maxTiffinsPerWeek },
+      rules.limits,
     );
     if (err) throw new ValidationError(err);
   }
   // Weekend dish, frequency fit and allowed days (e.g. a non-veg-only size while Tue/Thu are veg-only).
-  const daysErr = planDaysError({
+  // A meal plan rides its option's days and the pricing catalog checks them against the meal size.
+  const daysErr = quantity ? null : planDaysError({
     eatingDays: input.selections.eatingDays ?? [],
     includeSaturday: input.selections.includeSaturday,
     includeSunday: input.selections.includeSunday,
@@ -306,6 +317,17 @@ export async function createOrder(
   // Base price (no discounts). Coupons are re-resolved server-side inside the tx
   // — where the owner/actor ids exist — then folded into the final total.
   const basePricing = priceSubscription(trial ? trial.pricingSelections : input.selections, pricingCatalog);
+  // Checkout dish choices are untrusted: checked here, before anything is written.
+  const draftDishPicks = quantity
+    ? await cleanDraftPicks(
+        input.selections.dishPicks,
+        { planId: plan.id, mealSizeId: mealSize.id },
+        plannedMealDeliveries(
+          { startDate: input.selections.startDate, durationWeeks: input.selections.durationWeeks, unitsPerDelivery: input.selections.unitsPerDelivery ?? [], trial: trial != null },
+          orderDeliveryDays({ frequencyKey: frequency.key, weekdays: frequency.weekdays as DayOfWeek[] | null, includeSaturday: false, includeSunday: false }),
+        ),
+      )
+    : null;
   // Before the zone lookup: a bare prefix ("M8") would otherwise match a zone.
   input.contact = { ...input.contact, postalCode: parseCanadianPostalCode(input.contact.postalCode) };
   let zoneRow = await findZone(snapshot.zones, input.contact, orgId);
@@ -571,13 +593,16 @@ export async function createOrder(
         mealSizeId: mealSize.id,
         frequencyId: frequency.id,
         persons: input.selections.persons,
+        ordering: rules.ordering,
+        unitsPerDelivery: quantity ? input.selections.unitsPerDelivery ?? null : null,
+        draftDishPicks,
         mealSlots,
         // Add-on rows ride in every tiffin, so picks and kitchen counts include them.
         categoryCounts: countsWithAddons(categoryCounts, pricingCatalog.addons),
-        eatingDays: input.selections.eatingDays ?? null,
+        eatingDays: quantity ? null : input.selections.eatingDays ?? null,
         // Legacy readers (meal grids, posters) still key off these flags, so mirror the eating days.
-        includeSaturday: input.selections.eatingDays ? input.selections.eatingDays.includes("sat") : input.selections.includeSaturday,
-        includeSunday: input.selections.eatingDays ? input.selections.eatingDays.includes("sun") : input.selections.includeSunday,
+        includeSaturday: quantity ? false : input.selections.eatingDays ? input.selections.eatingDays.includes("sat") : input.selections.includeSaturday,
+        includeSunday: quantity ? false : input.selections.eatingDays ? input.selections.eatingDays.includes("sun") : input.selections.includeSunday,
         durationWeeks: input.selections.durationWeeks,
         trialLength: trial?.length ?? null,
         trialWeekdays: trial?.weekdays ?? null,

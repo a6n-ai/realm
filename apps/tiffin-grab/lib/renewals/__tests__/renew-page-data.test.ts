@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { nextWeekday } from "@foundry/commons";
 
 const who = { id: 0n, publicId: "" };
+vi.mock("next/headers", () => ({ headers: async () => new Headers({ host: "app.tiffingrab.ca", "x-route": "/me/renew" }), cookies: async () => ({ get: () => undefined }) }));
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 vi.mock("@/lib/auth/session", () => ({ getSession: async () => ({ user: { id: who.publicId } }) }));
 vi.mock("@/lib/services/session-service", async (real) => ({ ...(await real<object>()), currentUserId: async () => who.id }));

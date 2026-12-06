@@ -80,6 +80,26 @@ describe("renderRelayEmail", () => {
     expect((ignored as { html: string }).html).toEqual((plain as { html: string }).html);
   });
 
+  it("keeps the meal reminder copy when a menu_reminder override sets subject and intro", async () => {
+    const row = { event: "menu_reminder", locale: "en", vars: { meals: true, weekLabel: "Nov 22", url: "https://x.test/m" }, stream: "transactional" as const };
+    const out = await renderRelayEmail(row, { event: "menu_reminder", locale: "en", subject: "Indian subject", intro: "Keep the default", enabled: true });
+    expect(out).toMatchObject({ subject: "This week's menu is out — choose your meals" });
+    expect((out as { html: string }).html).not.toContain("Keep the default");
+    expect((out as { html: string }).html).toContain("we fill any you leave");
+  });
+
+  it("still applies the override to the Indian menu reminder", async () => {
+    const row = { event: "menu_reminder", locale: "en", vars: { weekLabel: "Nov 22", url: "https://x.test/m" }, stream: "transactional" as const };
+    const out = await renderRelayEmail(row, { event: "menu_reminder", locale: "en", subject: "Indian subject", intro: "Keep the default", enabled: true });
+    expect(out).toMatchObject({ subject: "Indian subject" });
+    expect((out as { html: string }).html).toContain("Keep the default");
+  });
+
+  it("a disabled menu_reminder disables the meal reminder too", async () => {
+    const row = { event: "menu_reminder", locale: "en", vars: { meals: true }, stream: "transactional" as const };
+    expect(await renderRelayEmail(row, { event: "menu_reminder", locale: "en", subject: "", intro: null, enabled: false })).toBe("disabled");
+  });
+
   it("applies the override subject to stored copy too", async () => {
     vi.mocked(renderEmailForEvent).mockResolvedValue({ subject: "old", html: "h", text: "t" });
     const out = await renderRelayEmail({ ...base, event: "menu_released" }, { event: "menu_released", locale: "en", subject: "New {{payment.customerName}}", intro: null, enabled: true });

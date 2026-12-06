@@ -1,6 +1,7 @@
 import { hourOfDay } from "@/components/kit/date-formats";
 import { BRAND_NAME } from "@/lib/brand";
 import { loadCatalogSnapshot } from "@/lib/catalog/load";
+import { catalogForCategory } from "@/lib/catalog/category-rules";
 import { listableMealSizes } from "@/lib/catalog/types";
 import { WEEK_DAYS } from "@/lib/deliveries/schedule/delivery-days";
 import { formatDateOnly } from "@/lib/format/datetime";
@@ -21,7 +22,7 @@ import { getTrialSettings } from "@/lib/trial/trial-settings.service";
 import { addDaysIso } from "@foundry/commons/util/dates";
 
 export async function homePageText(): Promise<PageText> {
-  const catalog = await loadCatalogSnapshot();
+  const catalog = catalogForCategory(await loadCatalogSnapshot());
   const free = deliveryIsFree(catalog) ? " free" : "";
   const pause = catalog.cutoffHour != null ? `Pause by ${hourLabel(catalog.cutoffHour)} the night before` : "Pause any day you're away";
   return {
@@ -33,7 +34,7 @@ export async function homePageText(): Promise<PageText> {
 
 /** The business's own schema, with Google's rating when there is one. */
 export async function homeBusinessLd(): Promise<string> {
-  const [catalog, { currency }, s] = await Promise.all([loadCatalogSnapshot(), getAppSettings(), summaryOrNull("tiffingrab")]);
+  const [catalog, { currency }, s] = await Promise.all([loadCatalogSnapshot().then((c) => catalogForCategory(c)), getAppSettings(), summaryOrNull("tiffingrab")]);
   const rating = s ? { rating: s.rating, total: s.total, url: s.attributionUrl || undefined } : null;
   return jsonLdScript(businessJsonLd(catalog, publicOrigin(), { currency, rating }));
 }
@@ -43,7 +44,7 @@ function weekRange(weekStart: string) {
 }
 
 export async function homePageData(orgId: string | null) {
-  const [pub, catalog, { timezone, currency }, promos, referral, trialSettings] = await Promise.all([menuService.getPublishedWeek("tiffin"), loadCatalogSnapshot(), getAppSettings(), loadLandingPromos("tiffingrab"), loadReferralOffer(), getTrialSettings(orgId)]);
+  const [pub, catalog, { timezone, currency }, promos, referral, trialSettings] = await Promise.all([menuService.getPublishedWeek("tiffin"), loadCatalogSnapshot().then((c) => catalogForCategory(c)), getAppSettings(), loadLandingPromos("tiffingrab"), loadReferralOffer(), getTrialSettings(orgId)]);
 
   const plans = publicPlans(catalog.plans);
   const firstPlan = plans.find((p) => !isComingSoon(p.key));
