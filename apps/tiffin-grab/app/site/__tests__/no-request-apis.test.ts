@@ -31,7 +31,8 @@ describe("app/site", () => {
     const hits: string[] = [];
     for (let i = 0; i < queue.length; i++) {
       const file = queue[i];
-      const src = readFileSync(file, "utf8");
+      // A type-only import is erased at build: it cannot pull a request API into the cached render.
+      const src = readFileSync(file, "utf8").replace(/\bimport\s+type\s[^;]*?from\s*["'][^"']+["'];?/g, "");
       // A server action runs per call, never during the cached render, so it is out of scope entirely.
       if (/^\s*["']use server["']/.test(src)) continue;
       // The base every service extends (lib/menu, lib/settings ... reach it directly). It reads the
