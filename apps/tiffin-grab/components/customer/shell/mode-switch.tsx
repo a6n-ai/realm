@@ -11,8 +11,8 @@ const OPTIONS: { mode: PlanType; label: string }[] = [
   { mode: "healthy", label: "Health" },
 ];
 
-/** Header switch between the customer's two kinds of plan; shown only when they have both. */
-export function ModeSwitch({ mode, options = OPTIONS, onPick }: { mode: PlanType; options?: { mode: PlanType; label: string }[]; onPick?: (mode: PlanType) => void }) {
+/** Header switch between the customer's two kinds of plan; shown only when they have both. With `hrefFor` it navigates there, for pages whose URL carries the mode. */
+export function ModeSwitch({ mode, options = OPTIONS, onPick, hrefFor }: { mode: PlanType; options?: { mode: PlanType; label: string }[]; onPick?: (mode: PlanType) => void; hrefFor?: (mode: PlanType) => string }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
@@ -21,7 +21,8 @@ export function ModeSwitch({ mode, options = OPTIONS, onPick }: { mode: PlanType
     onPick?.(next);
     start(async () => {
       await setMode(next);
-      router.refresh();
+      if (hrefFor) router.replace(hrefFor(next));
+      else router.refresh();
     });
   };
   const onKey = (e: KeyboardEvent, at: number) => {

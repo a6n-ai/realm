@@ -53,6 +53,7 @@ function isPlanRenewalCheckout(): boolean {
   return wizardSession.origin() === "renew";
 }
 import { OrderSummary, startLabel } from "@/components/checkout/order-summary";
+import { HealthBrandLink } from "@/components/brand-logo";
 import { SubscribeChrome } from "@/components/wizard/subscribe-chrome";
 import { CHECKOUT_STEPS, Progress } from "@/components/wizard/progress";
 import { BottomBar, Button, buttonClass, Label, PillToggle, Sheet, InfoBar } from "@/components/kit";
@@ -1127,6 +1128,7 @@ export function Checkout({
         onBack={goBack}
         backLabel={backLabel}
         stepTag={step === 0 ? "Renew" : CHECKOUT_STEPS[step]}
+        brand={meals ? <HealthBrandLink href={closeHref} /> : undefined}
       />
 
       <div className="grid grid-cols-1 gap-10 md:grid-cols-[minmax(0,1fr)_340px] md:items-start lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-14">
@@ -1312,7 +1314,7 @@ export function Checkout({
   // The settled state keeps the checkout shell (header, progress, bottom bar); the receipt already carries the order, so no summary column.
   const paidLayout = (kind: "paid" | "processing" | "submitted", receipt: ReactNode, ready: boolean, primary: { label: string; href: string }, secondary?: { label: string; href: string }) => (
     <div className="pb-[calc(var(--bottom-bar-h,7rem)+1rem)] sm:pb-10">
-      <SubscribeChrome topBack closeHref="/me/deliveries" onBack={() => router.replace("/me/deliveries")} backLabel="Deliveries" stepTag="Paid" />
+      <SubscribeChrome topBack closeHref="/me/deliveries" onBack={() => router.replace("/me/deliveries")} backLabel="Deliveries" stepTag="Paid" brand={meals ? <HealthBrandLink href="/me/deliveries" /> : undefined} />
       <div className="mx-auto max-w-xl">
         <Progress steps={CHECKOUT_STEPS} current={CHECKOUT_STEPS.length - 1} planParts={planSteps.length} planNames={planSteps} />
         <PaidPage

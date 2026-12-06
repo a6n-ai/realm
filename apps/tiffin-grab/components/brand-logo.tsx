@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { HEALTH_BRAND_NAME } from "@/lib/brand";
 import { cn } from "@foundry/ui/cn";
 
@@ -26,4 +27,8 @@ export function HealthWordmark({ className }: { className?: string }) {
       <span className="mt-0.5 text-[0.62em] font-medium tracking-[0.04em] whitespace-nowrap opacity-70">by TiffinGrab</span>
     </span>
   );
+}
+
+export function HealthBrandLink({ href }: { href: string }) {
+  return <Link href={href} aria-label="HealthGrab home"><HealthWordmark className="text-title-3" /></Link>;
 }

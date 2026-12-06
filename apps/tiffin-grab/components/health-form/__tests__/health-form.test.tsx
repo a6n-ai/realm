@@ -10,9 +10,10 @@ import type { HealthFormProps } from "../use-health-form";
 import { healthCatalog, healthProps, releasedWeeks, SUN, SUN_WED } from "./fixtures";
 
 const refresh = vi.hoisted(() => vi.fn());
+const replace = vi.hoisted(() => vi.fn());
 const setMode = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const reprice = vi.hoisted(() => vi.fn());
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), refresh }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace, back: vi.fn(), refresh }) }));
 vi.mock("@/lib/mode/actions", () => ({ setMode }));
 vi.mock("@/lib/wizard/actions", () => ({ reprice, validatePostal: vi.fn() }));
 vi.mock("@/components/app-currency", () => ({ useAppCurrency: () => "CAD", useFormatMoney: () => (n: number) => `$${n}` }));
@@ -94,11 +95,37 @@ describe("HealthForm", () => {
     sessionStorage.setItem(WIZARD_STORAGE_KEY, JSON.stringify({ ...initialSelections, planKey: "healthy", mealSizeId: "msz_a" }));
     render(<HealthForm {...healthProps()} />);
     fireEvent.click(screen.getByRole("radio", { name: "Indian" }));
-    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(replace).toHaveBeenCalledTimes(1));
     expect(setMode).toHaveBeenCalledWith("tiffin");
     expect(sessionStorage.getItem(WIZARD_POSTAL_KEY)).toBe(JSON.stringify({ postal: "M5V" }));
     expect(sessionStorage.getItem(QUOTE_CODES_KEY)).toBe(JSON.stringify(["EXTRA5"]));
     expect(sessionStorage.getItem(WIZARD_STORAGE_KEY)).toBeNull();
+  });
+
+  it("with ?mode=healthy in the URL the switch navigates to the other mode's URL, not a refresh", async () => {
+    window.history.pushState({}, "", "/subscribe?mode=healthy");
+    render(<HealthForm {...healthProps()} />);
+    fireEvent.click(screen.getByRole("radio", { name: "Indian" }));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/subscribe?mode=tiffin"));
+    expect(refresh).not.toHaveBeenCalled();
+    window.history.pushState({}, "", "/");
+  });
+
+  it("uses the page's own path, so /me/renew stays on /me/renew", async () => {
+    window.history.pushState({}, "", "/me/renew");
+    render(<HealthForm {...healthProps()} />);
+    fireEvent.click(screen.getByRole("radio", { name: "Indian" }));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/me/renew?mode=tiffin"));
+    window.history.pushState({}, "", "/");
+  });
+
+  it("picking the mode already shown keeps the saved cart and does not navigate", () => {
+    sessionStorage.setItem(WIZARD_STORAGE_KEY, JSON.stringify({ ...initialSelections, planKey: "healthy", mealSizeId: "msz_a" }));
+    render(<HealthForm {...healthProps()} />);
+    fireEvent.click(screen.getByRole("radio", { name: "Health" }));
+    expect(sessionStorage.getItem(WIZARD_STORAGE_KEY)).not.toBeNull();
+    expect(replace).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("hides the mode switch with a single mode", () => {

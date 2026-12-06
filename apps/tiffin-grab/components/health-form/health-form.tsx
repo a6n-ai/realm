@@ -8,7 +8,7 @@ import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import { Truck } from "lucide-react";
 import { useAppCurrency, useFormatMoney } from "@/components/app-currency";
-import { HealthWordmark } from "@/components/brand-logo";
+import { HealthBrandLink } from "@/components/brand-logo";
 import { BottomBar, Button, buttonClass, Notice, Reason, Sheet, Skeleton } from "@/components/kit";
 import { Checkout } from "@/components/checkout/checkout";
 import { ModeSwitch } from "@/components/customer/shell/mode-switch";
@@ -68,7 +68,7 @@ function HealthBuilder(p: HealthFormProps) {
   const slide = reduce ? 0 : 24;
   const spring = reduce ? { duration: 0.15 } : { type: "spring" as const, visualDuration: 0.25, bounce: 0 };
   const names = Object.fromEntries(p.weeks.flatMap((w) => w.dishes.map((d) => [d.publicId, d.name])));
-  const brand = <Link href={p.closeHref} aria-label="HealthGrab home"><HealthWordmark className="text-title-3" /></Link>;
+  const brand = <HealthBrandLink href={p.closeHref} />;
 
   const deploy = (sel: WizardSelections = f.s) => {
     wizardSession.saveHandoff({ selections: sel, origin: p.origin, planSteps: labels, codes: p.quote?.codes.length ? p.quote.codes : (p.promoCodes ?? []), coins: p.quote?.coins });
@@ -139,7 +139,7 @@ function HealthBuilder(p: HealthFormProps) {
 
       {f.step === 0 && p.modes.length > 1 ? (
         <div className="mb-6 flex justify-end">
-          <ModeSwitch mode={p.rules.template} options={p.modes} onPick={() => wizardSession.clearDraft()} />
+          <ModeSwitch mode={p.rules.template} options={p.modes} onPick={() => wizardSession.clearDraft()} hrefFor={(next) => `${window.location.pathname}?mode=${next}`} />
         </div>
       ) : null}
 
