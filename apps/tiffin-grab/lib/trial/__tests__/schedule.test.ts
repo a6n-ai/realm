@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ValidationError } from "@foundry/commons";
-import { assertTrialStart, durationWeeksCovering, assertTrialMax, nextTrialStart, resolveTrialDays, toggleTrialPick, trialDeliveryDates, trialSendDays } from "../schedule";
+import { assertTrialStart, durationWeeksCovering, assertTrialMax, nextTrialStart, resolveTrialDays, resolveTrialMeals, toggleTrialPick, trialDeliveryDates, trialSendDays } from "../schedule";
 
 describe("trialDeliveryDates", () => {
   it("takes the next matching weekdays until the chosen length is filled", () => {
@@ -99,5 +99,20 @@ describe("assertTrialMax", () => {
     expect(() => assertTrialMax(4, ["mon", "wed", "fri"])).toThrow(ValidationError);
     expect(() => assertTrialMax(6, ["mon", "tue", "wed", "thu", "fri", "sat"])).toThrow(ValidationError);
     expect(() => assertTrialMax(0, ["mon"])).toThrow(ValidationError);
+  });
+});
+
+describe("trial minimums and meals", () => {
+  it("resolveTrialDays honours a minimum", () => {
+    expect(() => resolveTrialDays(["mon", "tue", "wed"], 3, undefined, 1, 2)).toThrow("Choose 2 to 3 days");
+  });
+  it("without a minimum the Indian message is unchanged", () => {
+    expect(() => resolveTrialDays(["mon", "tue"], 2, undefined, 3)).toThrow("Choose 1 to 2 days");
+  });
+  it("resolveTrialMeals checks min..max", () => {
+    expect(resolveTrialMeals({ minUnits: 2, maxDays: 6 }, 4)).toBe(4);
+    expect(() => resolveTrialMeals({ minUnits: 2, maxDays: 6 }, 1)).toThrow("Choose 2 to 6 meals");
+    expect(() => resolveTrialMeals({ minUnits: null, maxDays: 6 }, 1.5)).toThrow("Choose 1 to 6 meals");
+    expect(() => resolveTrialMeals({ minUnits: null, maxDays: null }, 2)).toThrow("Trials aren't available right now");
   });
 });

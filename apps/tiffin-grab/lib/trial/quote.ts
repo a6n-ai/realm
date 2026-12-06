@@ -43,7 +43,7 @@ export async function quoteTrial(
     const trialsOn = settings.maxDays != null && settings.maxDays >= 1 && allSend.length > 0;
     throw new ValidationError(trialsOn && meal.allowedDays?.length ? onlyOnMessage(meal.allowedDays) : "Trials aren't available right now");
   }
-  const { sendDays, length } = resolveTrialDays(weekdays, settings.maxDays, selections.eatingDays, selections.trialDays);
+  const { sendDays, length } = resolveTrialDays(weekdays, settings.maxDays, selections.eatingDays, selections.trialDays, settings.minUnits ?? 1);
   assertTrialStart(selections.startDate, sendDays, startBase);
   const dates = trialDeliveryDates(selections.startDate, length, sendDays);
 
