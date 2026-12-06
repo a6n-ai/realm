@@ -31,6 +31,7 @@ const ROUTES: [string, () => Promise<RouteModule>, Record<string, string>?, obje
   ["health", () => import("../routes/api/health")],
   ["webhooks/meta/leadgen", () => import("../routes/api/webhooks/meta/leadgen")],
   ["webhooks/ses", () => import("../routes/api/webhooks/ses")],
+  ["webhooks/stripe", () => import("../routes/api/webhooks/stripe")],
   ["relay/audience", () => import("../routes/api/relay/audience")],
   ["unsubscribe", () => import("../routes/api/unsubscribe")],
   ["review-nudge/unsubscribe", () => import("../routes/api/review-nudge/unsubscribe")],

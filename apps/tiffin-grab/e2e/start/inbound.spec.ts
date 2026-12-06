@@ -12,6 +12,8 @@ const CALLS: Call[] = [
   { name: "a leadgen post with a bad signature", method: "POST", path: "/api/webhooks/meta/leadgen", headers: { "x-hub-signature-256": "sha256=00" }, data: JSON.stringify({ object: "page", entry: [{ changes: [{ field: "leadgen", value: { leadgen_id: "444444444444444" } }] }] }), allowed: [401, 503] },
   { name: "a leadgen challenge with a wrong token", method: "GET", path: "/api/webhooks/meta/leadgen?hub.mode=subscribe&hub.verify_token=wrong&hub.challenge=1", allowed: [403, 503] },
   { name: "an unsigned SES message", method: "POST", path: "/api/webhooks/ses", headers: { "content-type": "text/plain" }, data: JSON.stringify({ Type: "Notification", Message: "{}" }), allowed: [403] },
+  { name: "an unsigned Stripe event", method: "POST", path: "/api/webhooks/stripe", data: "{}", allowed: [400] },
+  { name: "a Stripe event with a bad signature", method: "POST", path: "/api/webhooks/stripe", headers: { "stripe-signature": "t=1,v1=00" }, data: "{}", allowed: [400, 500] },
   { name: "an audience pull without the bearer", method: "POST", path: "/api/relay/audience", data: "{}", allowed: [401] },
   { name: "an audience pull with a wrong bearer", method: "POST", path: "/api/relay/audience", headers: { authorization: "Bearer not-the-secret" }, data: "{}", allowed: [401] },
   { name: "an unsubscribe link with a bad token", method: "GET", path: "/api/unsubscribe?address=customer@tiffingrab.ca&token=bad", allowed: [200] },
@@ -23,7 +25,7 @@ const CALLS: Call[] = [
 async function written() {
   const sql = postgres(assertDisposableDb(process.env.DATABASE_URL), { max: 1 });
   const [row] = await sql`select (select count(*) from inquiries)::int as inquiries, (select count(*) from inquiry_activities)::int as activities,
-    (select count(*) from message_suppression)::int as suppressed, (select count(*) from relay_outbox)::int as relay, (select count(*) from review_nudges)::int as nudges`.finally(() => sql.end());
+    (select count(*) from message_suppression)::int as suppressed, (select count(*) from relay_outbox)::int as relay, (select count(*) from review_nudges)::int as nudges, (select count(*) from stripe_events)::int as stripe`.finally(() => sql.end());
   return row;
 }
 

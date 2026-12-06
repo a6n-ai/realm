@@ -108,10 +108,12 @@ import { Route as ApiRealtimeIndexRouteImport } from './routes/api/realtime/inde
 import { Route as ApiRealtimeTokenRouteImport } from './routes/api/realtime/token'
 import { Route as ApiRealtimeTypingRouteImport } from './routes/api/realtime/typing'
 import { Route as ApiReceiptsOrderIdRouteImport } from './routes/api/receipts/$orderId'
+import { Route as ApiReferCardCodeRouteImport } from './routes/api/refer-card/$code'
 import { Route as ApiRelayAudienceRouteImport } from './routes/api/relay/audience'
 import { Route as ApiRenewalsExportRouteImport } from './routes/api/renewals/export'
 import { Route as ApiReviewNudgeUnsubscribeRouteImport } from './routes/api/review-nudge/unsubscribe'
 import { Route as ApiWebhooksSesRouteImport } from './routes/api/webhooks/ses'
+import { Route as ApiWebhooksStripeRouteImport } from './routes/api/webhooks/stripe'
 import { Route as DashboardAccountIndexRouteImport } from './routes/dashboard/account/index'
 import { Route as DashboardAccountContactRouteImport } from './routes/dashboard/account/contact'
 import { Route as DashboardAccountProfileRouteImport } from './routes/dashboard/account/profile'
@@ -803,6 +805,11 @@ const ApiReceiptsOrderIdRoute = ApiReceiptsOrderIdRouteImport.update({
   path: '/api/receipts/$orderId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiReferCardCodeRoute = ApiReferCardCodeRouteImport.update({
+  id: '/api/refer-card/$code',
+  path: '/api/refer-card/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiRelayAudienceRoute = ApiRelayAudienceRouteImport.update({
   id: '/api/relay/audience',
   path: '/api/relay/audience',
@@ -822,6 +829,11 @@ const ApiReviewNudgeUnsubscribeRoute =
 const ApiWebhooksSesRoute = ApiWebhooksSesRouteImport.update({
   id: '/api/webhooks/ses',
   path: '/api/webhooks/ses',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWebhooksStripeRoute = ApiWebhooksStripeRouteImport.update({
+  id: '/api/webhooks/stripe',
+  path: '/api/webhooks/stripe',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardAccountIndexRoute = DashboardAccountIndexRouteImport.update({
@@ -1999,10 +2011,12 @@ export interface FileRoutesByFullPath {
   '/api/realtime/token': typeof ApiRealtimeTokenRoute
   '/api/realtime/typing': typeof ApiRealtimeTypingRoute
   '/api/receipts/$orderId': typeof ApiReceiptsOrderIdRoute
+  '/api/refer-card/$code': typeof ApiReferCardCodeRoute
   '/api/relay/audience': typeof ApiRelayAudienceRoute
   '/api/renewals/export': typeof ApiRenewalsExportRoute
   '/api/review-nudge/unsubscribe': typeof ApiReviewNudgeUnsubscribeRoute
   '/api/webhooks/ses': typeof ApiWebhooksSesRoute
+  '/api/webhooks/stripe': typeof ApiWebhooksStripeRoute
   '/dashboard/account/contact': typeof DashboardAccountContactRoute
   '/dashboard/account/profile': typeof DashboardAccountProfileRoute
   '/dashboard/account/security': typeof DashboardAccountSecurityRoute
@@ -2273,10 +2287,12 @@ export interface FileRoutesByTo {
   '/api/realtime/token': typeof ApiRealtimeTokenRoute
   '/api/realtime/typing': typeof ApiRealtimeTypingRoute
   '/api/receipts/$orderId': typeof ApiReceiptsOrderIdRoute
+  '/api/refer-card/$code': typeof ApiReferCardCodeRoute
   '/api/relay/audience': typeof ApiRelayAudienceRoute
   '/api/renewals/export': typeof ApiRenewalsExportRoute
   '/api/review-nudge/unsubscribe': typeof ApiReviewNudgeUnsubscribeRoute
   '/api/webhooks/ses': typeof ApiWebhooksSesRoute
+  '/api/webhooks/stripe': typeof ApiWebhooksStripeRoute
   '/dashboard/account/contact': typeof DashboardAccountContactRoute
   '/dashboard/account/profile': typeof DashboardAccountProfileRoute
   '/dashboard/account/security': typeof DashboardAccountSecurityRoute
@@ -2568,10 +2584,12 @@ export interface FileRoutesById {
   '/api/realtime/token': typeof ApiRealtimeTokenRoute
   '/api/realtime/typing': typeof ApiRealtimeTypingRoute
   '/api/receipts/$orderId': typeof ApiReceiptsOrderIdRoute
+  '/api/refer-card/$code': typeof ApiReferCardCodeRoute
   '/api/relay/audience': typeof ApiRelayAudienceRoute
   '/api/renewals/export': typeof ApiRenewalsExportRoute
   '/api/review-nudge/unsubscribe': typeof ApiReviewNudgeUnsubscribeRoute
   '/api/webhooks/ses': typeof ApiWebhooksSesRoute
+  '/api/webhooks/stripe': typeof ApiWebhooksStripeRoute
   '/dashboard/account/contact': typeof DashboardAccountContactRoute
   '/dashboard/account/profile': typeof DashboardAccountProfileRoute
   '/dashboard/account/security': typeof DashboardAccountSecurityRoute
@@ -2861,10 +2879,12 @@ export interface FileRouteTypes {
     | '/api/realtime/token'
     | '/api/realtime/typing'
     | '/api/receipts/$orderId'
+    | '/api/refer-card/$code'
     | '/api/relay/audience'
     | '/api/renewals/export'
     | '/api/review-nudge/unsubscribe'
     | '/api/webhooks/ses'
+    | '/api/webhooks/stripe'
     | '/dashboard/account/contact'
     | '/dashboard/account/profile'
     | '/dashboard/account/security'
@@ -3135,10 +3155,12 @@ export interface FileRouteTypes {
     | '/api/realtime/token'
     | '/api/realtime/typing'
     | '/api/receipts/$orderId'
+    | '/api/refer-card/$code'
     | '/api/relay/audience'
     | '/api/renewals/export'
     | '/api/review-nudge/unsubscribe'
     | '/api/webhooks/ses'
+    | '/api/webhooks/stripe'
     | '/dashboard/account/contact'
     | '/dashboard/account/profile'
     | '/dashboard/account/security'
@@ -3429,10 +3451,12 @@ export interface FileRouteTypes {
     | '/api/realtime/token'
     | '/api/realtime/typing'
     | '/api/receipts/$orderId'
+    | '/api/refer-card/$code'
     | '/api/relay/audience'
     | '/api/renewals/export'
     | '/api/review-nudge/unsubscribe'
     | '/api/webhooks/ses'
+    | '/api/webhooks/stripe'
     | '/dashboard/account/contact'
     | '/dashboard/account/profile'
     | '/dashboard/account/security'
@@ -3671,10 +3695,12 @@ export interface RootRouteChildren {
   ApiRealtimeTokenRoute: typeof ApiRealtimeTokenRoute
   ApiRealtimeTypingRoute: typeof ApiRealtimeTypingRoute
   ApiReceiptsOrderIdRoute: typeof ApiReceiptsOrderIdRoute
+  ApiReferCardCodeRoute: typeof ApiReferCardCodeRoute
   ApiRelayAudienceRoute: typeof ApiRelayAudienceRoute
   ApiRenewalsExportRoute: typeof ApiRenewalsExportRoute
   ApiReviewNudgeUnsubscribeRoute: typeof ApiReviewNudgeUnsubscribeRoute
   ApiWebhooksSesRoute: typeof ApiWebhooksSesRoute
+  ApiWebhooksStripeRoute: typeof ApiWebhooksStripeRoute
   MenuWeeklyPdfRoute: typeof MenuWeeklyPdfRoute
   ApiNotificationsIndexRoute: typeof ApiNotificationsIndexRoute
   ApiRealtimeIndexRoute: typeof ApiRealtimeIndexRoute
@@ -4418,6 +4444,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiReceiptsOrderIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/refer-card/$code': {
+      id: '/api/refer-card/$code'
+      path: '/api/refer-card/$code'
+      fullPath: '/api/refer-card/$code'
+      preLoaderRoute: typeof ApiReferCardCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/relay/audience': {
       id: '/api/relay/audience'
       path: '/api/relay/audience'
@@ -4444,6 +4477,13 @@ declare module '@tanstack/react-router' {
       path: '/api/webhooks/ses'
       fullPath: '/api/webhooks/ses'
       preLoaderRoute: typeof ApiWebhooksSesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/webhooks/stripe': {
+      id: '/api/webhooks/stripe'
+      path: '/api/webhooks/stripe'
+      fullPath: '/api/webhooks/stripe'
+      preLoaderRoute: typeof ApiWebhooksStripeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard/account/': {
@@ -6469,10 +6509,12 @@ const rootRouteChildren: RootRouteChildren = {
   ApiRealtimeTokenRoute: ApiRealtimeTokenRoute,
   ApiRealtimeTypingRoute: ApiRealtimeTypingRoute,
   ApiReceiptsOrderIdRoute: ApiReceiptsOrderIdRoute,
+  ApiReferCardCodeRoute: ApiReferCardCodeRoute,
   ApiRelayAudienceRoute: ApiRelayAudienceRoute,
   ApiRenewalsExportRoute: ApiRenewalsExportRoute,
   ApiReviewNudgeUnsubscribeRoute: ApiReviewNudgeUnsubscribeRoute,
   ApiWebhooksSesRoute: ApiWebhooksSesRoute,
+  ApiWebhooksStripeRoute: ApiWebhooksStripeRoute,
   MenuWeeklyPdfRoute: MenuWeeklyPdfRoute,
   ApiNotificationsIndexRoute: ApiNotificationsIndexRoute,
   ApiRealtimeIndexRoute: ApiRealtimeIndexRoute,

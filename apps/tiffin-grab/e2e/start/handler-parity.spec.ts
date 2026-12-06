@@ -10,6 +10,7 @@ const PUBLIC_API: Ask[] = [
   { path: "/api/public/v1/plans", method: "HEAD" },
   { path: "/api/public/v1/plans", method: "PUT" },
   { path: "/api/webhooks/ses" },
+  { path: "/api/webhooks/stripe" },
   { path: "/api/public/mcp" },
   { path: "/api/public/mcp", method: "OPTIONS" },
   { path: "/api/public/mcp", method: "POST", headers: json, data: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) },
