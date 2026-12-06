@@ -16,6 +16,8 @@ import {
 } from "@/lib/menu/admin-config-guards";
 import { getAppSettings } from "@/lib/settings";
 import { assertFoodCategory, invalidateFoodCategories } from "@/lib/catalog/food-category-ref";
+import type { PlanType } from "@/db/schema/enums";
+import { TEMPLATES, weeklyLimits } from "@/lib/catalog/templates";
 import { evictReleasedWeeks } from "@/lib/menu/menu.service";
 import { dishCategoriesService } from "../menu/dish-categories.service";
 import { invalidateDishCategories } from "@/lib/menu/dish-category-ref";
@@ -321,14 +323,40 @@ class DiscountService extends SoftDeleteService<typeof discounts> {
 export const planService = new PlanService(new UpdatableRepository(db, plans, plans.publicId, plans.id), RESOURCES.plans.schema);
 // A category's key and template are fixed once created: plans, weeks and coupons point at the key, and plans.plan_type copies the template.
 class FoodCategoryService extends CatalogService<typeof foodCategories> {
+  private fields = RESOURCES["food-categories"].schema;
+
+  async create(values: Record<string, unknown>) {
+    const parsed = this.fields.parse(values) as { template: PlanType; minUnitsPerWeek?: number | null; maxUnitsPerWeek?: number | null };
+    assertWeeklyLimits({ template: parsed.template, minUnitsPerWeek: parsed.minUnitsPerWeek ?? null, maxUnitsPerWeek: parsed.maxUnitsPerWeek ?? null });
+    return super.create(values);
+  }
+
   async update(id: string, patch: Record<string, unknown>) {
-    if (patch.key !== undefined || patch.template !== undefined) {
-      const row = (await this.read(id)) as { key: string; template: string };
+    const touchesLimits = patch.minUnitsPerWeek !== undefined || patch.maxUnitsPerWeek !== undefined;
+    if (patch.key !== undefined || patch.template !== undefined || touchesLimits) {
+      const row = (await this.read(id)) as { key: string; template: PlanType; minUnitsPerWeek: number | null; maxUnitsPerWeek: number | null };
       if ((patch.key !== undefined && patch.key !== row.key) || (patch.template !== undefined && patch.template !== row.template)) {
         throw new ValidationError("A food category's key and template cannot change");
       }
+      if (touchesLimits) {
+        const parsed = parsePatch(this.fields, patch) as { minUnitsPerWeek?: number | null; maxUnitsPerWeek?: number | null };
+        assertWeeklyLimits({
+          template: row.template,
+          minUnitsPerWeek: parsed.minUnitsPerWeek === undefined ? row.minUnitsPerWeek : parsed.minUnitsPerWeek,
+          maxUnitsPerWeek: parsed.maxUnitsPerWeek === undefined ? row.maxUnitsPerWeek : parsed.maxUnitsPerWeek,
+        });
+      }
     }
     return super.update(id, patch);
+  }
+}
+
+/** Checked against the merged value (the stored row plus the patch), so a patch of one limit is held to the other. */
+function assertWeeklyLimits(c: { template: PlanType; minUnitsPerWeek: number | null; maxUnitsPerWeek: number | null }) {
+  const { min, max } = weeklyLimits(c, TEMPLATES[c.template], { minTiffinsPerWeek: 1, maxTiffinsPerWeek: 7 });
+  if (min > max) throw new ValidationError("The weekly minimum can't be above the maximum");
+  if (TEMPLATES[c.template].ordering === "days" && c.maxUnitsPerWeek != null && c.maxUnitsPerWeek > 7) {
+    throw new ValidationError("A plan by eating days has at most 7 a week");
   }
 }
 

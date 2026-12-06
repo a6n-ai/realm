@@ -83,6 +83,11 @@ const foodCategoriesSchema = z.object({
   key, name,
   description: z.string().trim().optional().nullable(),
   template: z.enum(PLAN_TYPES),
+  // Blank = the template's default (or the app-wide limit for days ordering).
+  minUnitsPerWeek: optNum(z.coerce.number().int().min(1)),
+  maxUnitsPerWeek: optNum(z.coerce.number().int().min(1)),
+  // Blank = the shared delivery charge; 0 = free.
+  baseDeliveryCharge: optNum(z.coerce.number().min(0).transform((n) => n.toFixed(2))),
   sortOrder: reqNum(z.coerce.number().int().min(0).optional()),
   active,
 });
@@ -271,6 +276,9 @@ export const RESOURCES: Record<string, ResourceDef> = {
       { key: "key", label: "Key", type: "text", readOnlyOnEdit: true },
       { key: "name", label: "Name", type: "text" },
       { key: "template", label: "Template", type: "select", options: [...PLAN_TYPES], optionLabels: PLAN_TYPE_LABEL, readOnlyOnEdit: true, help: "Sets the week start day, site, theme and sender this category borrows." },
+      { key: "minUnitsPerWeek", label: "Min a week", type: "number", optional: true, tableHidden: true, help: "Blank uses the template default (Health 2) or the app-wide minimum." },
+      { key: "maxUnitsPerWeek", label: "Max a week", type: "number", optional: true, tableHidden: true, help: "Blank uses the template default (Health 14) or the app-wide maximum." },
+      { key: "baseDeliveryCharge", label: "Base delivery charge", type: "number", unit: "$", optional: true, tableHidden: true, help: "0 is free. Blank uses the shared charge." },
       { key: "description", label: "Description", type: "text", optional: true, tableHidden: true },
       { key: "sortOrder", label: "Sort order", type: "number", tableHidden: true },
     ],
