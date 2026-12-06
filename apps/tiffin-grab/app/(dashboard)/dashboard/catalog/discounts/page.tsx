@@ -24,7 +24,7 @@ async function CapData() {
 
 async function AllDiscounts() {
   await requirePagePermission({ catalog: ["read"] });
-  const [{ freqs, durs, sizes, strategies, dtos }, cRows] = await Promise.all([
+  const [{ freqs, durs, sizes, strategies, dtos, categories }, cRows] = await Promise.all([
     loadDiscountData(),
     db.select({ publicId: coupons.publicId, code: coupons.code, kind: coupons.kind, valuePct: coupons.valuePct, valueAmount: coupons.valueAmount, active: coupons.active, startsAt: coupons.startsAt, expiresAt: coupons.expiresAt })
       .from(coupons).where(and(eq(coupons.active, true), notInArray(coupons.kind, ["rep_daily", "rep_code"]))).orderBy(desc(coupons.createdAt)).limit(COUPON_LIMIT + 1),
@@ -36,6 +36,7 @@ async function AllDiscounts() {
     frequencies: freqs,
     durations: durs,
     mealSizes: sizes,
+    categories,
     coupons: cRows.slice(0, COUPON_LIMIT),
     now: requestNow(),
   });
@@ -45,12 +46,12 @@ async function AllDiscounts() {
         {
           value: "discounts",
           label: "Discounts",
-          content: <AllDiscountsTable rows={rows} options={{ frequencies: freqs, durations: durs, mealSizes: sizes }} moreCoupons={cRows.length > COUPON_LIMIT} />,
+          content: <AllDiscountsTable rows={rows} options={{ frequencies: freqs, durations: durs, mealSizes: sizes, foodCategories: categories }} moreCoupons={cRows.length > COUPON_LIMIT} />,
         },
         {
           value: "waivers",
           label: "Waivers",
-          content: <WaiversTable waivers={dtos.filter((d) => d.kind.startsWith("waiver_"))} strategies={strategies} now={requestNow()} />,
+          content: <WaiversTable waivers={dtos.filter((d) => d.kind.startsWith("waiver_"))} strategies={strategies} categories={categories} now={requestNow()} />,
         },
       ]}
     />

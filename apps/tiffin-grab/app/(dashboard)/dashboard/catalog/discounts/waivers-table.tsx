@@ -8,20 +8,22 @@ import { TableCell } from "@foundry/ui/table";
 import { DataTable } from "@/components/ds";
 import { WAIVER_LABELS, WaiverDialog } from "./waiver-dialog";
 import type { WaiverKind } from "@/lib/catalog/types";
-import { discountStatus, type DiscountDto } from "./build-rows";
+import { discountStatus, type DiscountDto, type FoodCategoryOption } from "./build-rows";
 import { COUPON_STATUS_LABEL } from "@/lib/coupons/status";
 
 const COLUMNS = [
   { key: "name", label: "Name" },
+  { key: "category", label: "Food category" },
   { key: "waives", label: "Waives" },
   { key: "value", label: "Waived", align: "right" as const },
   { key: "status", label: "Status" },
   { key: "manage", label: "", align: "right" as const, width: "w-px" },
 ];
 
-export function WaiversTable({ waivers, strategies, now }: { waivers: DiscountDto[]; strategies: { publicId: string; name: string }[]; now: number }) {
+export function WaiversTable({ waivers, strategies, categories, now }: { waivers: DiscountDto[]; strategies: { publicId: string; name: string }[]; categories: FoodCategoryOption[]; now: number }) {
   const [dialog, setDialog] = useState<{ waiver?: DiscountDto } | null>(null);
   const [filter, setFilter] = useState<WaiverKind | "all">("all");
+  const categoryName = new Map(categories.map((c) => [c.key, c.name]));
   const strategyName = new Map(strategies.map((s) => [s.publicId, s.name]));
   const shown = filter === "all" ? waivers : waivers.filter((w) => w.kind === filter);
 
@@ -50,6 +52,7 @@ export function WaiversTable({ waivers, strategies, now }: { waivers: DiscountDt
           return (
             <>
               <TableCell className="font-medium">{w.name}</TableCell>
+              <TableCell>{categoryName.get(w.foodCategory) ?? w.foodCategory}</TableCell>
               <TableCell>
                 {w.kind === "waiver_strategy" ? `${strategyName.get(w.targetPublicId ?? "") ?? "Unknown strategy"} fee` : WAIVER_LABELS[w.kind as WaiverKind]}
               </TableCell>
@@ -66,7 +69,7 @@ export function WaiversTable({ waivers, strategies, now }: { waivers: DiscountDt
           );
         }}
       />
-      <WaiverDialog open={dialog != null} onOpenChange={(o) => !o && setDialog(null)} waiver={dialog?.waiver} strategies={strategies} />
+      <WaiverDialog open={dialog != null} onOpenChange={(o) => !o && setDialog(null)} waiver={dialog?.waiver} strategies={strategies} foodCategories={categories} />
     </div>
   );
 }

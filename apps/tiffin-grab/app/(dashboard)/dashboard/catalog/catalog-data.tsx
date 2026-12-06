@@ -174,11 +174,11 @@ export async function CatalogData({ resource, searchParams }: { resource: string
   let discountCtx: DiscountCtx | undefined;
   const discountKind = def.discountKind;
   if (discountKind) {
-    const { freqs, durs, sizes, dtos } = await loadDiscountData();
+    const { freqs, durs, sizes, dtos, categories } = await loadDiscountData();
     const kind = discountKind;
     const byTarget: DiscountCtx["byTarget"] = {};
     for (const d of dtos) if (d.kind === kind && d.targetPublicId && !byTarget[d.targetPublicId]) byTarget[d.targetPublicId] = d;
-    discountCtx = { kind, options: { frequencies: freqs, durations: durs, mealSizes: sizes }, byTarget };
+    discountCtx = { kind, options: { frequencies: freqs, durations: durs, mealSizes: sizes, foodCategories: categories }, byTarget };
   }
 
   return (

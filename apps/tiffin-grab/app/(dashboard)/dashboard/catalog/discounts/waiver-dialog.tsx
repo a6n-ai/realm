@@ -12,7 +12,7 @@ import { ResponsiveDialog } from "@/components/ds/index";
 import { RESOURCES } from "@/lib/catalog/resource-config";
 import { unwrapAction } from "@/lib/actions/unwrap";
 import { saveItem } from "@/app/(dashboard)/dashboard/catalog/actions";
-import type { DiscountDto } from "./build-rows";
+import type { DiscountDto, FoodCategoryOption } from "./build-rows";
 import type { WaiverKind } from "@/lib/catalog/types";
 import { DateInput } from "@/components/dashboard/date-fields";
 
@@ -28,14 +28,16 @@ export interface WaiverDialogProps {
   onOpenChange: (open: boolean) => void;
   waiver?: DiscountDto | null;
   strategies: { publicId: string; name: string }[];
+  foodCategories: FoodCategoryOption[];
 }
 
 export function WaiverDialog(props: WaiverDialogProps) {
   return props.open ? <Body key={props.waiver?.publicId ?? "__new__"} {...props} /> : null;
 }
 
-function Body({ onOpenChange, waiver, strategies }: WaiverDialogProps) {
+function Body({ onOpenChange, waiver, strategies, foodCategories }: WaiverDialogProps) {
   const router = useRouter();
+  const [category, setCategory] = useState(waiver?.foodCategory ?? "tiffin");
   const [name, setName] = useState(waiver?.name ?? "");
   const [kind, setKind] = useState<WaiverKind>((waiver?.kind as WaiverKind | undefined) ?? "waiver_delivery");
   const [target, setTarget] = useState(waiver?.targetPublicId ?? "");
@@ -59,7 +61,7 @@ function Body({ onOpenChange, waiver, strategies }: WaiverDialogProps) {
       kind,
       targetId: kind === "waiver_strategy" ? target : null,
       percent, amount: null, minWeeks: "", minEatingDays: "", startsAt, endsAt, active,
-      ...(waiver ? {} : { foodCategory: "tiffin" }),
+      foodCategory: category,
     };
     const parsed = RESOURCES.discounts.schema.safeParse(values);
     if (!parsed.success) {
@@ -105,6 +107,16 @@ function Body({ onOpenChange, waiver, strategies }: WaiverDialogProps) {
           <Label htmlFor="wd-name">Name <span className="text-muted-foreground font-normal">shown to customers</span></Label>
           <Input id="wd-name" placeholder="e.g. Launch offer: free delivery" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
           {err("name")}
+        </div>
+        <div className="grid gap-1.5 sm:col-span-2">
+          <Label htmlFor="wd-category">Food category</Label>
+          <Select value={category} onValueChange={setCategory}>
+            <SelectTrigger id="wd-category" className="w-full"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {foodCategories.map((c) => <SelectItem key={c.key} value={c.key}>{c.name}{c.active ? "" : " (inactive)"}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          {err("foodCategory")}
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="wd-kind">Waive</Label>
