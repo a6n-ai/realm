@@ -15,9 +15,10 @@ export function StepMeals({ f, p }: { f: HealthFormState; p: HealthFormProps }) 
   const { s } = f;
   const money = useFormatMoney();
   const plans = selectablePlans(catalog);
-  const sizes = listableMealSizes(catalog.mealSizes).filter((m) => m.planKey === s.planKey);
+  const sizes = listableMealSizes(catalog.mealSizes, s.mealSizeId).filter((m) => m.planKey === s.planKey);
   const { regular, trial: trialSize } = sizeChoice(catalog, s.planKey);
-  const only = regular.length === 1 ? regular[0]! : null;
+  // A quoted or renewed cart can hold a custom size: the one-size line would then name a size that is not ordered.
+  const only = regular.length === 1 && ["", regular[0]!.publicId, trialSize?.publicId].includes(s.mealSizeId) ? regular[0]! : null;
   const shown = only && f.isTrial && trialSize ? trialSize : only;
   const picks = quickMealPicks(rules.limits);
   const { min, max } = rules.limits;

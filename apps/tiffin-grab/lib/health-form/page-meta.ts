@@ -20,7 +20,8 @@ export const subscribeMeta = (mode: PlanType | null): { title: string; descripti
 export const wizardPlanType = (mode: PlanType | null | undefined): PlanType => (mode && formKind(mode) === "wizard" ? mode : "tiffin");
 
 /**
- * A quote link carries no ?mode=. When it quotes a meal plan that is open, the same query naming that mode, else null.
+ * A quote link carries no ?mode=. When it quotes an open plan of another mode than the cookie's (none means Indian),
+ * the same query naming that mode, else null.
  * Redirecting to it (not just rendering it) lets the proxy write the cookie, so the layout, /checkout and /me/renew agree.
  */
 export function quoteModeQuery(
@@ -30,7 +31,7 @@ export function quoteModeQuery(
 ): string | null {
   if (parseMode(params.mode)) return null;
   const type = catalog.plans.find((p) => p.key === params.p)?.planType;
-  if (!type || type === cookie || formKind(type) !== "health") return null;
+  if (!type || type === (cookie ?? "tiffin")) return null;
   if (!catalog.plans.some((p) => p.planType === type && catalog.mealSizes.some((m) => m.planKey === p.key))) return null;
   return `?${new URLSearchParams({ ...(params as Record<string, string>), mode: type })}`;
 }

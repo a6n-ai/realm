@@ -187,6 +187,16 @@ describe("HealthForm", () => {
     expect(screen.queryByText("Pick a meal size to see your price.")).toBeNull();
   });
 
+  it("a quoted custom size is listed and picked, never hidden behind the one public size", () => {
+    const base = sizes("msz_a", "msz_trial");
+    const catalog = { ...base, mealSizes: [...base.mealSizes, { ...base.mealSizes[0]!, publicId: "msz_custom", key: "msz_custom", name: "Quoted size", custom: true }] };
+    render(<HealthForm {...healthProps({ catalog, trial: openTrial, initial: { ...initialSelections, planKey: "healthy", mealSizeId: "msz_custom" } })} />);
+    expect(screen.getAllByText(/Quoted size/).length).toBeGreaterThan(0);
+    const list = within(screen.getByRole("radiogroup", { name: "Meal size" }));
+    expect(list.getByRole("radio", { name: /Quoted size/ })).toBeChecked();
+    expect(screen.queryByRole("button", { name: "Try a trial first" })).toBeNull();
+  });
+
   it("a trial size is a choice under the line", () => {
     render(<HealthForm {...healthProps({ catalog: sizes("msz_a", "msz_trial"), trial: openTrial })} />);
     const choice = screen.getByRole("button", { name: "Try a trial first" });

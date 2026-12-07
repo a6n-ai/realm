@@ -27,7 +27,12 @@ vi.mock("../steps/step-bundle", () => ({
 }));
 vi.mock("../steps/step-schedule", () => ({ StepSchedule: () => null }));
 vi.mock("../steps/step-duration", () => ({ StepDuration: () => null }));
-vi.mock("../best-deal", () => ({ BestDeal: () => null }));
+vi.mock("../best-deal", () => ({
+  BestDeal: ({ set }: { set: (patch: { durationWeeks: number }) => void }) => <button type="button" onClick={() => set({ durationWeeks: 8 })}>Use this deal</button>,
+}));
+vi.mock("../addons-panel", () => ({
+  AddonsPanel: ({ set }: { set: (patch: { addonSelections: { key: string; qty: number }[] }) => void }) => <button type="button" onClick={() => set({ addonSelections: [{ key: "roti", qty: 1 }] })}>Add roti</button>,
+}));
 
 const tiffinOnly = {
   plans: [{ key: "veg", name: "Veg plan", planType: "tiffin", foodCategory: "tiffin", offeredSlots: ["lunch"] }],
@@ -87,6 +92,25 @@ describe("the Indian wizard's Health toggle", () => {
     fireEvent.click(toggle());
     expect(asks()).toBeTruthy();
     expect(setMode).not.toHaveBeenCalled();
+  });
+
+  it("taking the best deal on a quoted cart makes it ask", () => {
+    render(<Wizard catalog={tiffinOnly} closeHref="/" initialPlanType="tiffin" modes={both} initial={picks} quote={{ picks, codes: [] }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Use this deal" }));
+    fireEvent.click(toggle());
+    expect(asks()).toBeTruthy();
+  });
+
+  it("an extra added in the phone sheet on a prefilled cart makes it ask", () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} }));
+    const catalog = { ...tiffinOnly, addonsByCategory: { lunch: [{ key: "roti", name: "Roti", planKey: "veg", category: "lunch", pricePerTiffin: 1, maxQty: 4 }] } } as unknown as ClientCatalogSnapshot;
+    render(<Wizard catalog={catalog} closeHref="/" initialPlanType="tiffin" modes={both} initial={picks} />);
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add roti" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(toggle());
+    expect(asks()).toBeTruthy();
+    vi.unstubAllGlobals();
   });
 
   it("a cart restored from this tab makes it ask", () => {

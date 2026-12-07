@@ -58,8 +58,15 @@ describe("quoteModeQuery", () => {
     expect(quoteModeQuery(open, { p: "healthy" }, "healthy")).toBeNull();
   });
 
-  it("changes nothing for an Indian, unknown or missing plan", () => {
-    expect(quoteModeQuery(open, { p: "veg" }, "healthy")).toBeNull();
+  it("brings an Indian quote back from a Health cookie, Health open or closed", () => {
+    for (const catalog of [open, closed]) {
+      expect(quoteModeQuery(catalog, { p: "veg", c: "SAVE5" }, "healthy")).toBe("?p=veg&c=SAVE5&mode=tiffin");
+    }
+    expect(quoteModeQuery(open, { p: "veg", mode: "tiffin" }, "healthy")).toBeNull();
+  });
+
+  it("changes nothing for an Indian plan without a Health cookie, or an unknown or missing plan", () => {
+    expect(quoteModeQuery(open, { p: "veg" }, "tiffin")).toBeNull();
     expect(quoteModeQuery(open, { p: "veg" }, null)).toBeNull();
     expect(quoteModeQuery(open, { p: "gone" }, null)).toBeNull();
     expect(quoteModeQuery(open, { c: "SAVE5" }, null)).toBeNull();

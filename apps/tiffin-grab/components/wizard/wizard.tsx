@@ -191,6 +191,8 @@ function PlanWizard({
   }, []);
 
   const set = (patch: Partial<WizardSelections>) => setSelections((s) => ({ ...s, ...patch }));
+  // For controls outside the step body, whose capture handlers do not see their taps.
+  const setByCustomer = (patch: Partial<WizardSelections>) => { touch(); set(patch); };
 
   useReprice(
     () => {
@@ -335,7 +337,7 @@ function PlanWizard({
         <div className="mb-6 empty:hidden"><DeliveryCheck onlyWhenChecked /></div>
       )}
 
-      {selections.mealSizeId && !trialSelected && <BestDeal key={step} vary={step === 0 ? "bundle" : step === 2 ? "frequency" : "duration"} catalog={catalog} selections={selections} set={set} />}
+      {selections.mealSizeId && !trialSelected && <BestDeal key={step} vary={step === 0 ? "bundle" : step === 2 ? "frequency" : "duration"} catalog={catalog} selections={selections} set={setByCustomer} />}
 
       <AnimatePresence mode="popLayout" initial={false} custom={sign}>
         <m.div
@@ -396,7 +398,7 @@ function PlanWizard({
         }
       >
         <p className="text-muted-foreground -mt-1 mb-3 text-footnote">Optional extras for your {catalog.mealSizes.find((m) => m.publicId === selections.mealSizeId)?.name ?? "meal"}, billed per tiffin.</p>
-        <AddonsPanel bare addons={offered} categoryLabels={catalog.categoryLabels} categoryIcons={catalog.categoryIcons} selections={selections} set={set} className="pb-2" />
+        <AddonsPanel bare addons={offered} categoryLabels={catalog.categoryLabels} categoryIcons={catalog.categoryIcons} selections={selections} set={setByCustomer} className="pb-2" />
       </Sheet>
 
       {trust ? <TrustLine {...trust} /> : null}
