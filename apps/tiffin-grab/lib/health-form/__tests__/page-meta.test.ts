@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/mode/current-mode", () => ({ currentMode: vi.fn() }));
 
-import { renewMeta, subscribeMeta, wizardPlanType } from "../page-meta";
+import { quoteModeQuery, renewMeta, subscribeMeta, wizardPlanType } from "../page-meta";
 
 describe("subscribeMeta", () => {
   it("keeps the Indian wizard strings", () => {
@@ -34,6 +34,35 @@ describe("wizardPlanType", () => {
     expect(wizardPlanType(undefined)).toBe("tiffin");
     expect(wizardPlanType("tiffin")).toBe("tiffin");
     expect(wizardPlanType("healthy")).toBe("tiffin");
+  });
+});
+
+describe("quoteModeQuery", () => {
+  const plans = [{ key: "veg", planType: "tiffin" as const }, { key: "healthy", planType: "healthy" as const }];
+  const open = { plans, mealSizes: [{ planKey: "veg" }, { planKey: "healthy" }] };
+  const closed = { plans, mealSizes: [{ planKey: "veg" }] };
+
+  it("names the quoted meal plan's mode and keeps every param", () => {
+    for (const cookie of [null, "tiffin"] as const) {
+      expect(quoteModeQuery(open, { p: "healthy", u: "3,4", ref: "AB12" }, cookie)).toBe("?p=healthy&u=3%2C4&ref=AB12&mode=healthy");
+    }
+  });
+
+  it("leaves an explicit mode alone", () => {
+    expect(quoteModeQuery(open, { p: "healthy", mode: "tiffin" }, null)).toBeNull();
+    expect(quoteModeQuery(open, { p: "healthy", mode: "healthy" }, null)).toBeNull();
+  });
+
+  it("changes nothing when Health is closed or already chosen", () => {
+    expect(quoteModeQuery(closed, { p: "healthy" }, null)).toBeNull();
+    expect(quoteModeQuery(open, { p: "healthy" }, "healthy")).toBeNull();
+  });
+
+  it("changes nothing for an Indian, unknown or missing plan", () => {
+    expect(quoteModeQuery(open, { p: "veg" }, "healthy")).toBeNull();
+    expect(quoteModeQuery(open, { p: "veg" }, null)).toBeNull();
+    expect(quoteModeQuery(open, { p: "gone" }, null)).toBeNull();
+    expect(quoteModeQuery(open, { c: "SAVE5" }, null)).toBeNull();
   });
 });
 

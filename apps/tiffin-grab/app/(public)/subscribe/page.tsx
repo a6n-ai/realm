@@ -28,8 +28,9 @@ import { healthOrigin } from "@/lib/routing/apex";
 import { HealthForm } from "@/components/health-form/health-form";
 import { formKind } from "@/lib/health-form/meal-form";
 import { loadHealthFormInputs } from "@/lib/health-form/inputs";
-import { modeOptions, subscribeMeta, wizardPlanType } from "@/lib/health-form/page-meta";
+import { modeOptions, quoteModeQuery, subscribeMeta, wizardPlanType } from "@/lib/health-form/page-meta";
 import { openModes } from "@/lib/mode/open-modes";
+import { loadCatalogSnapshot } from "@/lib/catalog/load";
 
 // A referral link previews (WhatsApp, iMessage, Facebook) as the friend's promo card with their code.
 export async function generateMetadata({ searchParams }: { searchParams: Promise<{ ref?: string; mode?: string }> }): Promise<Metadata> {
@@ -65,10 +66,12 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
   // checkout", then opens /checkout signed in (every order still has an owner who can pay and upload proof).
   // Signed in: the same wizard on /me/renew, with the customer's own prefill and current-plan hints.
   const userId = await customerFunnelUserId();
+  const jar = await cookies();
+  const quoteQuery = params.p ? quoteModeQuery(await loadCatalogSnapshot(await resolveRequestOrg()), params, parseMode(jar.get(MODE_COOKIE)?.value)) : null;
+  if (quoteQuery) redirect(`/subscribe${quoteQuery}`);
   // A staff estimate link carries the quoted plan; it rides along to the stepper.
   if (userId != null) redirect(newOrderHref(params));
 
-  const jar = await cookies();
   // The cookie wins here, but a ?mode= on this very request has not been written yet (the proxy sets it on this response).
   const mode = parseMode(params.mode) ?? parseMode(jar.get(MODE_COOKIE)?.value);
   const [coupons, inputs, reviews] = await Promise.all([couponsService.listAvailable(), resolveRequestOrg().then(loadBuilderInputs), summaryOrNull(siteForPlanType(mode))]);

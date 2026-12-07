@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { BRAND_NAME, HEALTH_BRAND_NAME } from "@/lib/brand";
 import type { PlanType } from "@/db/schema/enums";
 import { formKind } from "@/lib/health-form/meal-form";
+import { parseMode } from "@/lib/mode/cookie";
 import { currentMode } from "@/lib/mode/current-mode";
 
 const WIZARD = {
@@ -17,6 +18,22 @@ const HEALTH = {
 export const subscribeMeta = (mode: PlanType | null): { title: string; description: string } => (formKind(mode) === "health" ? HEALTH : WIZARD);
 
 export const wizardPlanType = (mode: PlanType | null | undefined): PlanType => (mode && formKind(mode) === "wizard" ? mode : "tiffin");
+
+/**
+ * A quote link carries no ?mode=. When it quotes a meal plan that is open, the same query naming that mode, else null.
+ * Redirecting to it (not just rendering it) lets the proxy write the cookie, so the layout, /checkout and /me/renew agree.
+ */
+export function quoteModeQuery(
+  catalog: { plans: readonly { key: string; planType: PlanType }[]; mealSizes: readonly { planKey: string }[] },
+  params: Record<string, string | undefined>,
+  cookie: PlanType | null,
+): string | null {
+  if (parseMode(params.mode)) return null;
+  const type = catalog.plans.find((p) => p.key === params.p)?.planType;
+  if (!type || type === cookie || formKind(type) !== "health") return null;
+  if (!catalog.plans.some((p) => p.planType === type && catalog.mealSizes.some((m) => m.planKey === p.key))) return null;
+  return `?${new URLSearchParams({ ...(params as Record<string, string>), mode: type })}`;
+}
 
 /** Empty for the wizard: /me/renew then keeps the title it inherits from the root layout. */
 export const renewMeta = (kind: "health" | "wizard"): Metadata => (kind === "health" ? HEALTH : {});
