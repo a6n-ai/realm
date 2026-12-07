@@ -6,7 +6,9 @@
     "dev": "CLOUDFLARE_ENV=dev vite dev --port 3004",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate:local": "wrangler d1 migrations apply gharka --local"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",

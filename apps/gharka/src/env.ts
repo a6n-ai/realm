@@ -1,10 +1,11 @@
+import type { RelayRpcLike } from "./lib/mail/mailer";
 import type { SecretValue } from "./lib/secrets";
 
 declare global {
   namespace Cloudflare {
     interface Env {
       DB: D1Database;
-      RELAY: Fetcher;
+      RELAY: Fetcher & RelayRpcLike;
       ASSETS: Fetcher;
       BETTER_AUTH_URL: string;
       PUBLIC_URL: string;

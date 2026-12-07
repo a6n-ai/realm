@@ -13,6 +13,10 @@ import { Route as PublicRouteImport } from './routes/_public'
 import { Route as PublicIndexRouteImport } from './routes/_public/index'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as AppIndexRouteImport } from './routes/app/index'
+import { Route as AppForgotPasswordRouteImport } from './routes/app/forgot-password'
+import { Route as AppLoginRouteImport } from './routes/app/login'
+import { Route as AppSetPasswordRouteImport } from './routes/app/set-password'
+import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
 const PublicRoute = PublicRouteImport.update({
   id: '/_public',
@@ -33,36 +37,95 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/app/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppForgotPasswordRoute = AppForgotPasswordRouteImport.update({
+  id: '/app/forgot-password',
+  path: '/app/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppLoginRoute = AppLoginRouteImport.update({
+  id: '/app/login',
+  path: '/app/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppSetPasswordRoute = AppSetPasswordRouteImport.update({
+  id: '/app/set-password',
+  path: '/app/set-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
+  id: '/api/auth/$',
+  path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof PublicIndexRoute
   '/api/health': typeof ApiHealthRoute
+  '/app/forgot-password': typeof AppForgotPasswordRoute
+  '/app/login': typeof AppLoginRoute
+  '/app/set-password': typeof AppSetPasswordRoute
   '/app/': typeof AppIndexRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesByTo {
   '/api/health': typeof ApiHealthRoute
+  '/app/forgot-password': typeof AppForgotPasswordRoute
+  '/app/login': typeof AppLoginRoute
+  '/app/set-password': typeof AppSetPasswordRoute
   '/': typeof PublicIndexRoute
   '/app': typeof AppIndexRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_public': typeof PublicRouteWithChildren
   '/api/health': typeof ApiHealthRoute
+  '/app/forgot-password': typeof AppForgotPasswordRoute
+  '/app/login': typeof AppLoginRoute
+  '/app/set-password': typeof AppSetPasswordRoute
   '/_public/': typeof PublicIndexRoute
   '/app/': typeof AppIndexRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/health' | '/app/'
+  fullPaths:
+    | '/'
+    | '/api/health'
+    | '/app/forgot-password'
+    | '/app/login'
+    | '/app/set-password'
+    | '/app/'
+    | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
-  to: '/api/health' | '/' | '/app'
-  id: '__root__' | '/_public' | '/api/health' | '/_public/' | '/app/'
+  to:
+    | '/api/health'
+    | '/app/forgot-password'
+    | '/app/login'
+    | '/app/set-password'
+    | '/'
+    | '/app'
+    | '/api/auth/$'
+  id:
+    | '__root__'
+    | '/_public'
+    | '/api/health'
+    | '/app/forgot-password'
+    | '/app/login'
+    | '/app/set-password'
+    | '/_public/'
+    | '/app/'
+    | '/api/auth/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   PublicRoute: typeof PublicRouteWithChildren
   ApiHealthRoute: typeof ApiHealthRoute
+  AppForgotPasswordRoute: typeof AppForgotPasswordRoute
+  AppLoginRoute: typeof AppLoginRoute
+  AppSetPasswordRoute: typeof AppSetPasswordRoute
   AppIndexRoute: typeof AppIndexRoute
+  ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -95,6 +158,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/app/forgot-password': {
+      id: '/app/forgot-password'
+      path: '/app/forgot-password'
+      fullPath: '/app/forgot-password'
+      preLoaderRoute: typeof AppForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/login': {
+      id: '/app/login'
+      path: '/app/login'
+      fullPath: '/app/login'
+      preLoaderRoute: typeof AppLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/set-password': {
+      id: '/app/set-password'
+      path: '/app/set-password'
+      fullPath: '/app/set-password'
+      preLoaderRoute: typeof AppSetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/$': {
+      id: '/api/auth/$'
+      path: '/api/auth/$'
+      fullPath: '/api/auth/$'
+      preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -112,7 +203,11 @@ const PublicRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   PublicRoute: PublicRouteWithChildren,
   ApiHealthRoute: ApiHealthRoute,
+  AppForgotPasswordRoute: AppForgotPasswordRoute,
+  AppLoginRoute: AppLoginRoute,
+  AppSetPasswordRoute: AppSetPasswordRoute,
   AppIndexRoute: AppIndexRoute,
+  ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -4,6 +4,7 @@ TanStack Start on Cloudflare Workers with D1. One Worker, two hosts: the public 
 
 ```sh
 cp apps/gharka/.dev.vars.example apps/gharka/.dev.vars
+pnpm --filter gharka db:migrate:local
 pnpm --filter gharka dev   # http://localhost:3004 and http://app.localhost:3004
 pnpm --filter gharka test
 ```
