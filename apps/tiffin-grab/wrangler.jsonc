@@ -74,7 +74,9 @@
     { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "tiffin-grab-inc-cache-enam" },
     // User files; served via files.tiffingrab.ca behind a WAF HMAC rule. Inert until FILES_URL_SIGNING_SECRET is set.
     // ENAM since 2026-11-28 (copied from the APAC tiffin-grab-files, which is kept as a backup).
-    { "binding": "FILES", "bucket_name": "tiffin-grab-files-enam" }
+    { "binding": "FILES", "bucket_name": "tiffin-grab-files-enam" },
+    // Protomaps tiles, fonts and sprites behind /api/map/*; filled by scripts/maps/build-protomaps.sh.
+    { "binding": "MAPS", "bucket_name": "a6n-maps" }
   ],
   "d1_databases": [{ "binding": "NEXT_TAG_CACHE_D1", "database_name": "tiffin-grab-tag-cache", "database_id": "e7e348b9-d61d-434d-9b58-bd4f306aefc5" }],
   "workflows": [

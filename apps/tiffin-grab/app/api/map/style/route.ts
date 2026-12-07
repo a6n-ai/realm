@@ -1,14 +1,10 @@
-import { errorName, mapProvider, mapsLog } from "@/lib/maps/geo-maps";
+import { layers, namedFlavor } from "@protomaps/basemaps";
+import { hasTiles, MAP_HEADERS } from "@/lib/maps/protomaps";
 import { appOrigin } from "@/lib/runtime/env";
 
 export const dynamic = "force-dynamic";
 
-/**
- * Keyless OpenStreetMap raster — the fallback whenever Amazon Location can't be
- * reached (no AWS_REGION, missing geo-maps grant, outage). Returning this rather
- * than an error means a map always renders: the basemap silently downgrades
- * instead of the page showing an empty box.
- */
+/** Used when our map file cannot be read: the basemap downgrades instead of the page showing an empty box. */
 const OSM_FALLBACK = {
   version: 8,
   sources: {
@@ -17,59 +13,38 @@ const OSM_FALLBACK = {
       tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
       tileSize: 256,
       maxzoom: 19,
-      attribution:
-        '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     },
   },
   layers: [{ id: "osm", type: "raster", source: "osm" }],
 };
 
-/**
- * Amazon Location's style descriptor, with every asset URL rewritten to this
- * proxy. The upstream tile/sprite/glyph endpoints all require SigV4, so the
- * browser cannot fetch them directly — rewriting is what makes the style usable
- * without putting an AWS credential (or an Amazon Location API key) in page
- * source, which is the property Phase 1 established and this preserves.
- */
+// Short, unlike the assets: the style embeds absolute URLs, and a bad one cached for a day
+// could not be reached by any redeploy.
+const STYLE_HEADERS = { ...MAP_HEADERS, "cache-control": "public, max-age=300, stale-while-revalidate=3600" };
+
 export async function GET(): Promise<Response> {
-  try {
-    const { bytes } = await mapProvider().style();
-    if (!bytes.length) throw new Error("empty style descriptor");
+  if (!(await hasTiles())) return Response.json(OSM_FALLBACK, { headers: STYLE_HEADERS });
 
-    const style = JSON.parse(new TextDecoder().decode(bytes)) as {
-      sources?: Record<string, { tiles?: string[] }>;
-      sprite?: string;
-      glyphs?: string;
-    };
-
-    // Absolute, and NOT from request.url: behind a proxy the app can see its
-    // internal bind address (that produced https://0.0.0.0:3000/...). Relative
-    // URLs don't work either — MapLibre parses tile templates with `new URL()`,
-    // which throws without a base, so the source silently never loads and no
-    // tile request is ever made. BETTER_AUTH_URL is the public origin the app
-    // already relies on being correct.
-    const origin = appOrigin();
-    for (const source of Object.values(style.sources ?? {})) {
-      if (source.tiles) source.tiles = [`${origin}/api/map/tiles/{z}/{x}/{y}`];
-    }
-    // MapLibre appends .json/.png/@2x.png to the sprite base itself.
-    style.sprite = `${origin}/api/map/sprites/sprites`;
-    style.glyphs = `${origin}/api/map/glyphs/{fontstack}/{range}.pbf`;
-
-    // Deliberately short, unlike the assets. The descriptor embeds absolute
-    // URLs to this app, so a bad one is poison: a day-long cache pinned a
-    // broken style in every visitor's browser for a day, and no redeploy could
-    // reach it. Tiles and sprites keep the long cache — they are immutable.
-    return Response.json(style, {
-      headers: { "cache-control": "public, max-age=300, stale-while-revalidate=3600" },
-    });
-  } catch (e) {
-    // Logged, not thrown: the fallback keeps maps working, so an unnoticed
-    // permission problem would otherwise only show as a different-looking map.
-    mapsLog.error(
-      { errorName: errorName(e), err: (e as Error)?.message },
-      "style descriptor failed — serving OpenStreetMap fallback",
-    );
-    return Response.json(OSM_FALLBACK, { headers: { "cache-control": "public, max-age=300" } });
-  }
+  // Absolute and not from request.url: MapLibre parses tile templates with `new URL()`, and behind
+  // a proxy request.url can be the internal bind address.
+  const origin = appOrigin();
+  return Response.json(
+    {
+      version: 8,
+      glyphs: `${origin}/api/map/glyphs/{fontstack}/{range}.pbf`,
+      // MapLibre appends .json/.png/@2x.png to the sprite base itself.
+      sprite: `${origin}/api/map/sprites/sprites`,
+      sources: {
+        protomaps: {
+          type: "vector",
+          tiles: [`${origin}/api/map/tiles/{z}/{x}/{y}`],
+          maxzoom: 15,
+          attribution: '<a href="https://protomaps.com">Protomaps</a> © <a href="https://openstreetmap.org">OpenStreetMap</a>',
+        },
+      },
+      layers: layers("protomaps", namedFlavor("light"), { lang: "en" }),
+    },
+    { headers: STYLE_HEADERS },
+  );
 }

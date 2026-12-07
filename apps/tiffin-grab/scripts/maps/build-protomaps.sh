@@ -20,7 +20,7 @@ build)
   mkdir -p "$out/r2/fonts" "$out/r2/sprites/v4" "$out/assets"
   pmtiles extract "https://build.protomaps.com/$date.pmtiles" "$out/r2/ontario-south.pmtiles" --bbox="$BBOX" --maxzoom=15
   curl -fsSL "https://github.com/protomaps/basemaps-assets/archive/$ASSETS_SHA.tar.gz" | tar -xzf - -C "$out/assets" --strip-components=1
-  for font in "Noto Sans Regular" "Noto Sans Medium" "Noto Sans Italic"; do
+  for font in "Noto Sans Regular" "Noto Sans Medium" "Noto Sans Italic" "Noto Sans Devanagari Regular v1"; do
     cp -R "$out/assets/fonts/$font" "$out/r2/fonts/$font"
   done
   cp "$out/assets/sprites/v4/light.json" "$out/assets/sprites/v4/light.png" \

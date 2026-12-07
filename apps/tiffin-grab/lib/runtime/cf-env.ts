@@ -19,12 +19,18 @@ export interface KvLike {
   list(opts: { prefix: string; cursor?: string }): Promise<{ keys: { name: string }[]; list_complete: boolean; cursor?: string }>;
 }
 
+/** The map bucket, as lib/maps/protomaps reads it. */
+export type MapsBucket = {
+  get(key: string, opts?: { range: { offset: number; length: number } }): Promise<{ etag: string; arrayBuffer(): Promise<ArrayBuffer> } | null>;
+};
+
 type Workflow = { create(o: { id: string; params: { at: number } }): Promise<unknown> };
 
 /** Bindings declared in wrangler.jsonc. Read per call: Workers bind env per request, never hold it. */
 export type CfEnv = {
   CACHE: KvLike;
   FILES?: R2BucketLike;
+  MAPS?: MapsBucket;
   OUTBOX: { send(m: { at: number }): Promise<void> };
   ASSETS: { fetch(r: Request | URL): Promise<Response> };
   IMAGES: Images & { input(stream: ReadableStream): unknown };

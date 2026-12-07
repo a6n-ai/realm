@@ -1,4 +1,5 @@
-import { bodyToResponse, errorName, mapProvider, mapsLog } from "@/lib/maps/geo-maps";
+import { createLogger } from "@foundry/commons/logger";
+import { MAP_HEADERS, tile } from "@/lib/maps/protomaps";
 import { isValidTile } from "@/lib/maps/tile-bounds";
 
 export const dynamic = "force-dynamic";
@@ -13,14 +14,12 @@ export async function GET(
   }
 
   try {
-    const { bytes, contentType } = await mapProvider().tile(z, x, y);
-    if (!bytes.length) return new Response("Empty tile", { status: 502 });
-    return bodyToResponse(bytes, contentType, "application/vnd.mapbox-vector-tile");
+    const bytes = await tile(Number(z), Number(x), Number(y));
+    // Outside the area we hold: an empty tile, so the map keeps working.
+    if (!bytes) return new Response(null, { status: 204, headers: MAP_HEADERS });
+    return new Response(bytes, { headers: { ...MAP_HEADERS, "content-type": "application/vnd.mapbox-vector-tile" } });
   } catch (e) {
-    mapsLog.error(
-      { errorName: errorName(e), z, x, y },
-      "tile request failed",
-    );
+    createLogger("maps").error({ z, x, y, err: (e as Error).message }, "tile request failed");
     return new Response("Tile unavailable", { status: 502 });
   }
 }
