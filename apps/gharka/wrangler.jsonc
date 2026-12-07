@@ -20,7 +20,9 @@
     "BETTER_AUTH_URL": "https://app.gharka.a6n.ai",
     "PUBLIC_URL": "https://gharka.a6n.ai",
     "MAILER": "relay",
-    "TURNSTILE_SITE_KEY": "0x4AAAAAAGlCaOPO5feCvdcD",
+    // Empty keeps customer sign-up closed while no mail can be sent. When Relay is set up, use
+    // 0x4AAAAAAGlCaOPO5feCvdcD and restore the RELAY_API_KEY secret below.
+    "TURNSTILE_SITE_KEY": "",
   },
   "d1_databases": [
     {
@@ -33,7 +35,7 @@
   "services": [{ "binding": "RELAY", "service": "relay", "entrypoint": "RelayRpc" }],
   "secrets_store_secrets": [
     { "binding": "BETTER_AUTH_SECRET", "store_id": "d374ac890df14bff9410ff67ae23f88b", "secret_name": "GHARKA_BETTER_AUTH_SECRET" },
-    { "binding": "RELAY_API_KEY", "store_id": "d374ac890df14bff9410ff67ae23f88b", "secret_name": "GHARKA_RELAY_API_KEY" },
+    // { "binding": "RELAY_API_KEY", "store_id": "d374ac890df14bff9410ff67ae23f88b", "secret_name": "GHARKA_RELAY_API_KEY" },
     { "binding": "TURNSTILE_SECRET_KEY", "store_id": "d374ac890df14bff9410ff67ae23f88b", "secret_name": "GHARKA_TURNSTILE_SECRET_KEY" },
   ],
   // Bindings are not inherited by environments, so neither of these binds the Secrets Store.
