@@ -74,12 +74,12 @@ export function InviteForm({ done, roles, inline = false }: { done: () => void; 
   const form = (
     <form id={formId} onSubmit={submit} className={inline ? "grid gap-3 sm:grid-cols-[1fr_1fr_auto]" : "grid gap-4"}>
       <div className="grid gap-2">
-        <Label htmlFor="inv-email">Email</Label>
-        <Input id="inv-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        <Label htmlFor={`${formId}-email`}>Email</Label>
+        <Input id={`${formId}-email`} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
       </div>
       <div className="grid gap-2">
-        <Label htmlFor="inv-name">Name</Label>
-        <Input id="inv-name" required value={name} onChange={(e) => setName(e.target.value)} />
+        <Label htmlFor={`${formId}-name`}>Name</Label>
+        <Input id={`${formId}-name`} required value={name} onChange={(e) => setName(e.target.value)} />
       </div>
       <div className="grid gap-2">
         <Label>Role</Label>

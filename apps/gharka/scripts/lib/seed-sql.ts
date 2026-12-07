@@ -10,7 +10,7 @@ export function seedSql(input: { orgName: string; email: string; name: string; n
   const now = Math.trunc(input.now);
   return [
     `INSERT OR IGNORE INTO organizations (id, name, slug, created_at) VALUES (${id("org")}, ${quote(input.orgName.trim())}, 'gharka', ${now})`,
-    // Like an invite: an active account is reused untouched, a removed one is reactivated without its old password.
+    // Like an invite: an active account is left untouched, a removed one is reactivated and must set a password again.
     `INSERT INTO users (id, name, email, status, password_set, email_verified, created_at, updated_at)
       VALUES (${id("usr")}, ${quote(input.name.trim())}, ${email}, 'active', 0, 0, ${now}, ${now})
       ON CONFLICT(email) DO UPDATE SET name = excluded.name, status = 'active', password_set = 0, updated_at = ${now}
