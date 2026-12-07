@@ -1,6 +1,6 @@
 # gharka
 
-TanStack Start on Cloudflare Workers with D1. One Worker, two hosts: the public site, and the signed-in app on `app.`. The domain is not chosen yet, so `wrangler.jsonc` holds placeholder origins and no routes.
+TanStack Start on Cloudflare Workers with D1. One Worker, two hosts: the public site, and the signed-in app on `app.`. For now it uses `gharka.a6n.ai` and `app.gharka.a6n.ai`, until Gharka has its own domain.
 
 ```sh
 cp apps/gharka/.dev.vars.example apps/gharka/.dev.vars
