@@ -134,14 +134,9 @@ function HealthBuilder(p: HealthFormProps) {
         onBack={f.goBack}
         stepTag={LABEL[current]}
         brand={brand}
+        trailing={p.modes.length > 1 ? <ModeSwitch mode={p.rules.template} options={p.modes} ask={f.touched} onPick={() => wizardSession.clearDraft()} hrefFor={(next) => `${window.location.pathname}?mode=${next}`} /> : undefined}
       />
       <Progress steps={CHECKOUT_STEPS} current={0} planParts={labels.length} planAt={f.step} planNames={labels} />
-
-      {f.step === 0 && p.modes.length > 1 ? (
-        <div className="mb-6 flex justify-end">
-          <ModeSwitch mode={p.rules.template} options={p.modes} onPick={() => wizardSession.clearDraft()} hrefFor={(next) => `${window.location.pathname}?mode=${next}`} />
-        </div>
-      ) : null}
 
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start lg:gap-8">
       <div className="min-w-0">

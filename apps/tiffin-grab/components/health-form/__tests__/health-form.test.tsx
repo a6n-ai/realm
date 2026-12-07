@@ -3,6 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cancelWash } from "@/components/customer/shell/mode-wash";
 import { WIZARD_POSTAL_KEY, WIZARD_STORAGE_KEY, QUOTE_CODES_KEY } from "@/lib/wizard/session";
 import { initialSelections } from "@/lib/wizard/selections";
 import { HealthForm } from "../health-form";
@@ -40,11 +41,18 @@ async function toDishes() {
   return screen.findByRole("heading", { name: "Pick your first week" });
 }
 
+/** One size and one delivery option: both picked for the customer, so nothing is theirs yet. */
+function oneChoice() {
+  const catalog = healthCatalog({ frequencies: [SUN] });
+  catalog.mealSizes = [catalog.mealSizes[0]!];
+  return catalog;
+}
+
 describe("HealthForm", () => {
   beforeEach(() => {
     reprice.mockResolvedValue({ pricing, appliedCoupons: [], paymentMethods: [], coinBalance: null, coinsToEarn: null });
   });
-  afterEach(() => { cleanup(); vi.clearAllMocks(); sessionStorage.clear(); });
+  afterEach(() => { cleanup(); cancelWash(); vi.clearAllMocks(); sessionStorage.clear(); });
 
   it("opens on the meals step with the Health look and no Indian parts", () => {
     const { container } = render(<HealthForm {...healthProps()} />);
@@ -52,7 +60,7 @@ describe("HealthForm", () => {
     expect(screen.getByText("Meals a week")).toBeInTheDocument();
     expect(screen.getByText("How many weeks")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "HealthGrab home" })).toHaveAttribute("href", "/");
-    expect(screen.getByRole("radiogroup", { name: "Plan type" })).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Health" })).toHaveAttribute("aria-checked", "true");
     expect(screen.getByRole("radio", { name: /Size A/ })).toBeInTheDocument();
     expect(screen.getAllByText("$12 / meal")).toHaveLength(2);
     expect(container.querySelector(".order-flow")).not.toBeNull();
@@ -93,7 +101,7 @@ describe("HealthForm", () => {
     sessionStorage.setItem(QUOTE_CODES_KEY, JSON.stringify(["EXTRA5"]));
     sessionStorage.setItem(WIZARD_STORAGE_KEY, JSON.stringify({ ...initialSelections, planKey: "healthy", mealSizeId: "msz_a" }));
     render(<HealthForm {...healthProps()} />);
-    fireEvent.click(screen.getByRole("radio", { name: "Indian" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Health" }));
     await waitFor(() => expect(replace).toHaveBeenCalledTimes(1));
     expect(setMode).toHaveBeenCalledWith("tiffin");
     expect(sessionStorage.getItem(WIZARD_POSTAL_KEY)).toBe(JSON.stringify({ postal: "M5V" }));
@@ -104,7 +112,7 @@ describe("HealthForm", () => {
   it("with ?mode=healthy in the URL the switch navigates to the other mode's URL, not a refresh", async () => {
     window.history.pushState({}, "", "/subscribe?mode=healthy");
     render(<HealthForm {...healthProps()} />);
-    fireEvent.click(screen.getByRole("radio", { name: "Indian" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Health" }));
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/subscribe?mode=tiffin"));
     expect(refresh).not.toHaveBeenCalled();
     window.history.pushState({}, "", "/");
@@ -113,23 +121,35 @@ describe("HealthForm", () => {
   it("uses the page's own path, so /me/renew stays on /me/renew", async () => {
     window.history.pushState({}, "", "/me/renew");
     render(<HealthForm {...healthProps()} />);
-    fireEvent.click(screen.getByRole("radio", { name: "Indian" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Health" }));
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/me/renew?mode=tiffin"));
     window.history.pushState({}, "", "/");
   });
 
-  it("picking the mode already shown keeps the saved cart and does not navigate", () => {
-    sessionStorage.setItem(WIZARD_STORAGE_KEY, JSON.stringify({ ...initialSelections, planKey: "healthy", mealSizeId: "msz_a" }));
+  it("the switch sits in the top bar", () => {
     render(<HealthForm {...healthProps()} />);
-    fireEvent.click(screen.getByRole("radio", { name: "Health" }));
-    expect(sessionStorage.getItem(WIZARD_STORAGE_KEY)).not.toBeNull();
-    expect(replace).not.toHaveBeenCalled();
-    expect(refresh).not.toHaveBeenCalled();
+    expect(within(screen.getByRole("banner")).getByRole("switch", { name: "Health" })).toBeInTheDocument();
+  });
+
+  it("an untouched cart switches without asking, auto-picked size included", () => {
+    render(<HealthForm {...healthProps({ catalog: oneChoice() })} />);
+    fireEvent.click(screen.getByRole("switch", { name: "Health" }));
+    expect(setMode).toHaveBeenCalledWith("tiffin");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("a dish choice makes it ask, when it is the only thing the customer chose", async () => {
+    render(<HealthForm {...healthProps({ catalog: oneChoice(), weeks })} />);
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click((await screen.findAllByRole("button", { name: "Add Dish one" }))[0]!);
+    fireEvent.click(screen.getByRole("switch", { name: "Health" }));
+    expect(screen.getByRole("dialog", { name: "Switch to Indian plans?" })).toBeInTheDocument();
+    expect(setMode).not.toHaveBeenCalled();
   });
 
   it("hides the mode switch with a single mode", () => {
     render(<HealthForm {...healthProps({ modes: [{ mode: "healthy", label: "Health" }] })} />);
-    expect(screen.queryByRole("radiogroup", { name: "Plan type" })).toBeNull();
+    expect(screen.queryByRole("switch")).toBeNull();
   });
 
   it("the Plan step holds meals and delivery", () => {
