@@ -10,6 +10,7 @@ import { RoleDialog, type RoleDialogMode } from "../../../../components/roles/ro
 import { roleLabel } from "../../../../components/team/role-select";
 import { errorText } from "../../../../lib/error-copy";
 import { deleteRoleFn, listRolesFn } from "../../../../lib/roles/roles.fns";
+import { countOf } from "../../../../components/page/count";
 import { RolesSkeleton } from "../../../../components/page/skeletons";
 
 export const Route = createFileRoute("/app/staff/settings/roles")({
@@ -56,7 +57,7 @@ function RolesPage() {
                   {r.builtIn ? <Badge variant="outline">Built-in</Badge> : null}
                 </span>
                 <span className="text-sm text-muted-foreground">
-                  {r.permissions.length} permissions · {r.memberCount} {r.memberCount === 1 ? "member" : "members"}
+                  {countOf(r.permissions.length, "permission")} · {countOf(r.memberCount, "member")}
                 </span>
               </div>
               {r.builtIn ? null : (
