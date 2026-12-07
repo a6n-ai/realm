@@ -214,4 +214,13 @@ describe("proxy URL-based org resolution", () => {
     const pdf = await proxy(new NextRequest("http://localhost/menu/weekly/pdf"));
     expect(pdf.headers.get("x-middleware-rewrite")).toBeNull();
   });
+
+  it.each(["http://localhost/api/map/style", "http://localhost/api/map/tiles/10/285/373"])(
+    "serves %s to a signed-out visitor, leaving CORS to the route",
+    async (url) => {
+      const res = await proxy(new NextRequest(url, { headers: { origin: "https://tiffingrab.ca" } }));
+      expect(res?.status).toBe(200);
+      expect(res?.headers.get("access-control-allow-origin")).toBeNull();
+    },
+  );
 });

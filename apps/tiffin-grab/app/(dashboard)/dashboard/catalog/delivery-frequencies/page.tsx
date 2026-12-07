@@ -49,7 +49,7 @@ async function DeliveryZonesData() {
   return (
     <DeliveryAdminBoundary>
       <DeliveryZonesManager
-        mapStyleUrl={process.env.NEXT_PUBLIC_MAP_STYLE_URL ?? null}
+        mapStyleUrl="/api/map/style"
         origin={origin}
         zones={zones.map((z) => ({
           publicId: z.publicId!,

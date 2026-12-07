@@ -9,6 +9,7 @@
 // /api/unsubscribe: the HMAC token is the auth, and Gmail/Yahoo POST to it (List-Unsubscribe one-click) with no cookie.
 // /api/receipts: the email queue fetches the PDF with no cookie; the route checks the signed link, or the session owner/staff when there is no signature.
 // /api/refer-card: the referral promo image; link-preview crawlers fetch it with no cookie.
+// /api/map: our own map tiles, fonts and sprites (R2, nothing metered); maps are on signed-out pages.
 // /api/analytics: the GA bootstrap script, loaded on every page including signed-out ones.
 // /api/public: the read-only public JSON API (lib/public-api); it only republishes what the public pages show.
 export const PUBLIC_API = [
@@ -25,6 +26,7 @@ export const PUBLIC_API = [
   "/api/meta/events",
   "/api/health",
   "/api/public",
+  "/api/map",
   // Relay's audience pull over the RELAY_AUDIENCE binding; self-auths with the CRON_SECRET bearer.
   "/api/relay/audience",
 ];

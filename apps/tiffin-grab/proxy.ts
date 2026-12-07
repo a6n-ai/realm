@@ -221,7 +221,8 @@ async function route(request: NextRequest): Promise<NextResponse> {
   }
 
   // The public API answers its own CORS (any origin, no credentials) and its own preflight.
-  if (onApi && pathname.startsWith("/api/public/")) return NextResponse.next(forwardedRequest);
+  // The map routes also send their own CORS header (the style carries app-host URLs).
+  if (onApi && (pathname.startsWith("/api/public/") || pathname.startsWith("/api/map/"))) return NextResponse.next(forwardedRequest);
 
   if (onApi) {
     const origin = request.headers.get("origin");
