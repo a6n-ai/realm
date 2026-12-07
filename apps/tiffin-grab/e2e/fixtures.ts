@@ -9,6 +9,7 @@ import { testPhone } from "./helpers/phone";
 type Fixtures = {
   /** Fails the test when a page document came from the other Worker than its project targets. */
   servedByGuard: void;
+  hydratedGoto: void;
   expectHealthy: typeof expectHealthyPage;
   gotoOk: typeof expectNoHttpFailure;
   /** publicId of a fresh unpaid Stripe payment for the customer user (needs STRIPE_E2E=1 and a connected sandbox). */
@@ -30,6 +31,23 @@ export const test = base.extend<Fixtures>({
       });
       await use();
       expect(wrong, wantStart ? "a page came from the Next Worker in a -start project" : "a page came from the TanStack Worker in a Next project").toEqual([]);
+    },
+    { auto: true },
+  ],
+  // The TanStack shell paints before it hydrates, and a click in that gap does nothing. A loaded runner makes the gap long,
+  // so a goto to a signed-in page returns once the shell has asked for its realtime stream.
+  hydratedGoto: [
+    async ({ page }, use, testInfo) => {
+      if (testInfo.project.name.endsWith("-start")) {
+        const goto = page.goto.bind(page);
+        page.goto = async (url, options) => {
+          const shell = /\/(dashboard|me)(\/|\?|$)/.test(url) ? page.waitForRequest(/\/api\/realtime\?/, { timeout: 20_000 }).catch(() => undefined) : undefined;
+          const res = await goto(url, options);
+          await shell;
+          return res;
+        };
+      }
+      await use();
     },
     { auto: true },
   ],
