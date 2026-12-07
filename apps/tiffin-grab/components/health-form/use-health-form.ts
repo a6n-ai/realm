@@ -160,15 +160,19 @@ export function useHealthForm(p: HealthFormProps) {
   const goBack = () => (at > 0 ? setStep(at - 1) : router.push(p.closeHref));
 
   const priced = s.mealSizeId !== "" && (isTrial ? s.trialDays != null && s.startDate !== "" : weekdays.length > 0 && splitError(s.unitsPerDelivery ?? [], { deliveryDays: weekdays.length, ...p.rules.limits, trial: false }) === null);
+  // Dish picks never change the price, and every tap on one would otherwise ask the server again.
+  const cart = { ...s };
+  delete cart.dishPicks;
+  const cartKey = JSON.stringify(cart);
   useReprice(
-    () => (priced ? [s, undefined, s.planKey ?? undefined] : null),
+    () => (priced ? [cart, undefined, s.planKey ?? undefined] : null),
     {
       onStart: () => setPrice((x) => ({ ...x, loading: true, error: false })),
       onSkip: () => setPrice((x) => (x.result || x.loading || x.error ? { result: null, loading: false, error: false } : x)),
       onResult: (r) => setPrice("error" in r ? { result: null, loading: false, error: true } : { result: r.pricing, loading: false, error: false }),
       onError: () => setPrice({ result: null, loading: false, error: true }),
     },
-    [s, priced, attempt],
+    [cartKey, priced, attempt],
   );
 
   return {

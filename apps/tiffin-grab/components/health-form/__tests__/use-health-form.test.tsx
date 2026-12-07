@@ -146,6 +146,17 @@ describe("useHealthForm", () => {
     expect(result.current.s.unitsPerDelivery).toEqual([4, 3]);
   });
 
+  it("a dish choice does not reprice, a plan change does", async () => {
+    const { result } = rig({ weeks: releasedWeeks });
+    act(() => result.current.set({ mealSizeId: "msz_a", frequencyKey: "sun", durationWeeks: 2 }));
+    await vi.waitFor(() => expect(reprice).toHaveBeenCalledTimes(1));
+    await act(async () => result.current.setPick(0, "d1", 2));
+    await act(async () => result.current.clearPicks());
+    expect(reprice).toHaveBeenCalledTimes(1);
+    await act(async () => result.current.set({ durationWeeks: 4 }));
+    expect(reprice).toHaveBeenCalledTimes(2);
+  });
+
   it("prices only once the plan is complete", async () => {
     const { result } = rig();
     act(() => result.current.set({ mealSizeId: "msz_a" }));
