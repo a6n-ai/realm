@@ -17,6 +17,7 @@ import { Route as AppForgotPasswordRouteImport } from './routes/app/forgot-passw
 import { Route as AppHomeRouteImport } from './routes/app/home'
 import { Route as AppLoginRouteImport } from './routes/app/login'
 import { Route as AppSetPasswordRouteImport } from './routes/app/set-password'
+import { Route as AppSignupRouteImport } from './routes/app/signup'
 import { Route as AppStaffRouteImport } from './routes/app/staff'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as AppStaffIndexRouteImport } from './routes/app/staff/index'
@@ -65,6 +66,11 @@ const AppLoginRoute = AppLoginRouteImport.update({
 const AppSetPasswordRoute = AppSetPasswordRouteImport.update({
   id: '/app/set-password',
   path: '/app/set-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppSignupRoute = AppSignupRouteImport.update({
+  id: '/app/signup',
+  path: '/app/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppStaffRoute = AppStaffRouteImport.update({
@@ -125,6 +131,7 @@ export interface FileRoutesByFullPath {
   '/app/home': typeof AppHomeRoute
   '/app/login': typeof AppLoginRoute
   '/app/set-password': typeof AppSetPasswordRoute
+  '/app/signup': typeof AppSignupRoute
   '/app/staff': typeof AppStaffRouteWithChildren
   '/app/': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -143,6 +150,7 @@ export interface FileRoutesByTo {
   '/app/home': typeof AppHomeRoute
   '/app/login': typeof AppLoginRoute
   '/app/set-password': typeof AppSetPasswordRoute
+  '/app/signup': typeof AppSignupRoute
   '/': typeof PublicIndexRoute
   '/app': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -162,6 +170,7 @@ export interface FileRoutesById {
   '/app/home': typeof AppHomeRoute
   '/app/login': typeof AppLoginRoute
   '/app/set-password': typeof AppSetPasswordRoute
+  '/app/signup': typeof AppSignupRoute
   '/app/staff': typeof AppStaffRouteWithChildren
   '/_public/': typeof PublicIndexRoute
   '/app/': typeof AppIndexRoute
@@ -184,6 +193,7 @@ export interface FileRouteTypes {
     | '/app/home'
     | '/app/login'
     | '/app/set-password'
+    | '/app/signup'
     | '/app/staff'
     | '/app/'
     | '/api/auth/$'
@@ -202,6 +212,7 @@ export interface FileRouteTypes {
     | '/app/home'
     | '/app/login'
     | '/app/set-password'
+    | '/app/signup'
     | '/'
     | '/app'
     | '/api/auth/$'
@@ -220,6 +231,7 @@ export interface FileRouteTypes {
     | '/app/home'
     | '/app/login'
     | '/app/set-password'
+    | '/app/signup'
     | '/app/staff'
     | '/_public/'
     | '/app/'
@@ -241,6 +253,7 @@ export interface RootRouteChildren {
   AppHomeRoute: typeof AppHomeRoute
   AppLoginRoute: typeof AppLoginRoute
   AppSetPasswordRoute: typeof AppSetPasswordRoute
+  AppSignupRoute: typeof AppSignupRoute
   AppStaffRoute: typeof AppStaffRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -302,6 +315,13 @@ declare module '@tanstack/react-router' {
       path: '/app/set-password'
       fullPath: '/app/set-password'
       preLoaderRoute: typeof AppSetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/signup': {
+      id: '/app/signup'
+      path: '/app/signup'
+      fullPath: '/app/signup'
+      preLoaderRoute: typeof AppSignupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/staff': {
@@ -430,6 +450,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppHomeRoute: AppHomeRoute,
   AppLoginRoute: AppLoginRoute,
   AppSetPasswordRoute: AppSetPasswordRoute,
+  AppSignupRoute: AppSignupRoute,
   AppStaffRoute: AppStaffRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,

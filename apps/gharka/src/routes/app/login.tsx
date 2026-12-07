@@ -1,17 +1,18 @@
 import { authErrorMessage, EmailCodeSignIn } from "@foundry/auth-ui";
 import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AUTH_QUIET_LINK, AuthCard, appAuthUi } from "../../components/auth/auth-kit";
 import { authClient } from "../../lib/auth/client";
 import { safeRedirect } from "../../lib/auth/redirect";
 import { getShell } from "../../lib/auth/shell.fns";
 
-type LoginSearch = { email?: string; invited?: boolean; redirect?: string };
+type LoginSearch = { email?: string; invited?: boolean; sent?: boolean; redirect?: string };
 
 export const Route = createFileRoute("/app/login")({
   validateSearch: (s: Record<string, unknown>): LoginSearch => ({
     email: typeof s.email === "string" && s.email ? s.email : undefined,
     invited: s.invited === true || s.invited === 1 || s.invited === "1" ? true : undefined,
+    sent: s.sent === true || s.sent === 1 || s.sent === "1" ? true : undefined,
     redirect: typeof s.redirect === "string" && s.redirect ? s.redirect : undefined,
   }),
   beforeLoad: async ({ search }) => {
@@ -67,8 +68,20 @@ function PasswordForm({ onDone, defaultEmail }: { onDone: () => Promise<void>; d
 function LoginPage() {
   const search = Route.useSearch();
   const router = useRouter();
-  const [tab, setTab] = useState(search.invited ? "code" : "password");
+  const [tab, setTab] = useState(search.invited || search.sent ? "code" : "password");
   const email = search.email ?? "";
+
+  // Sign-up already mailed a code, and auth-ui has no "start on the code step" prop: submit its email form once
+  // on arrival and swallow that one send, so the mailed code is not replaced by a second one.
+  const codeBox = useRef<HTMLDivElement>(null);
+  const alreadySent = useRef(search.sent ? email : "");
+  useEffect(() => {
+    if (alreadySent.current) codeBox.current?.querySelector("form")?.requestSubmit();
+  }, []);
+  const sendCode = async (to: string) => {
+    if (to !== alreadySent.current) return authClient.emailOtp.sendVerificationOtp({ email: to, type: "sign-in" });
+    alreadySent.current = "";
+  };
 
   const done = async () => {
     await router.invalidate();
@@ -84,18 +97,23 @@ function LoginPage() {
         {tab === "password" ? (
           <PasswordForm onDone={done} defaultEmail={email} />
         ) : (
-          <EmailCodeSignIn
-            compact
-            ui={appAuthUi}
-            defaultEmail={email}
-            onSendCode={(to) => authClient.emailOtp.sendVerificationOtp({ email: to, type: "sign-in" })}
-            onVerify={(to, otp) => authClient.signIn.emailOtp({ email: to, otp })}
-            onSuccess={done}
-          />
+          <div ref={codeBox}>
+            <EmailCodeSignIn
+              compact
+              ui={appAuthUi}
+              defaultEmail={email}
+              onSendCode={sendCode}
+              onVerify={(to, otp) => authClient.signIn.emailOtp({ email: to, otp })}
+              onSuccess={done}
+            />
+          </div>
         )}
         <button type="button" className={AUTH_QUIET_LINK} onClick={() => setTab(tab === "password" ? "code" : "password")}>
           {tab === "password" ? "Use an email code instead" : "Sign in with password"}
         </button>
+        <Link to="/app/signup" className={AUTH_QUIET_LINK}>
+          Create an account
+        </Link>
       </div>
     </AuthCard>
   );

@@ -2,3 +2,7 @@ MAILER=console
 BETTER_AUTH_SECRET=gharka-local-secret-gharka-local-secret
 BETTER_AUTH_URL=http://app.localhost:3004
 PUBLIC_URL=http://localhost:3004
+# Cloudflare's published always-pass Turnstile TEST keys (developers.cloudflare.com/turnstile/troubleshooting/testing).
+# Never use them in production. Without both, sign-up is refused.
+TURNSTILE_SITE_KEY=1x00000000000000000000AA
+TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
