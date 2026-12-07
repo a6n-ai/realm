@@ -3,7 +3,7 @@ import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
 import { myRenewalWindows, mySubscriptionsSummary } from "@/lib/deliveries/customer-deliveries.service";
 import { loadBuilderInputs, withFirstStart } from "@/lib/wizard/builder-inputs";
 import { PageShell } from "@/components/ds";
-import { modeOptions, renewForm } from "@/lib/health-form/page-meta";
+import { modeOptions, renewForm, wizardPlanType } from "@/lib/health-form/page-meta";
 import { loadHealthFormInputs } from "@/lib/health-form/inputs";
 import { openModes } from "@/lib/mode/open-modes";
 import { HealthForm } from "@/components/health-form/health-form";
@@ -117,6 +117,7 @@ export default async function RenewPlanPage({ searchParams }: { searchParams: Pr
         {/* No page header: the wizard's own top bar and step questions say where you are, same as the quick renew screen. */}
         <Wizard
           catalog={client}
+          initialPlanType={wizardPlanType(mode)}
           closeHref="/me"
           exitHref="/me"
           origin={full ? "subscribe" : "renew"}

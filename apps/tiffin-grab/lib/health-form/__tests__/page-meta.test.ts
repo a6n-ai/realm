@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/mode/current-mode", () => ({ currentMode: vi.fn() }));
 
-import { subscribeMeta } from "../page-meta";
+import { subscribeMeta, wizardPlanType } from "../page-meta";
 
 describe("subscribeMeta", () => {
   it("keeps the Indian wizard strings", () => {
@@ -25,5 +25,14 @@ describe("subscribeMeta", () => {
       const { title, description } = subscribeMeta(mode);
       expect(`${title} ${description}`.toLowerCase()).not.toContain("bowl");
     }
+  });
+});
+
+describe("wizardPlanType", () => {
+  it("keeps an Indian mode and falls back to tiffin", () => {
+    expect(wizardPlanType(null)).toBe("tiffin");
+    expect(wizardPlanType(undefined)).toBe("tiffin");
+    expect(wizardPlanType("tiffin")).toBe("tiffin");
+    expect(wizardPlanType("healthy")).toBe("tiffin");
   });
 });

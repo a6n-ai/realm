@@ -14,6 +14,8 @@ const HEALTH = {
 
 export const subscribeMeta = (mode: PlanType | null): { title: string; description: string } => (formKind(mode) === "health" ? HEALTH : WIZARD);
 
+export const wizardPlanType = (mode: PlanType | null | undefined): PlanType => (mode && formKind(mode) === "wizard" ? mode : "tiffin");
+
 /** Health first, so the Health form's step-1 switch reads Health | Indian; only templates with something to sell. */
 export const modeOptions = (open: readonly PlanType[]): { mode: PlanType; label: string }[] =>
   [{ mode: "healthy" as const, label: "Health" }, { mode: "tiffin" as const, label: "Indian" }].filter((o) => open.includes(o.mode));

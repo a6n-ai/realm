@@ -28,7 +28,7 @@ import { healthOrigin } from "@/lib/routing/apex";
 import { HealthForm } from "@/components/health-form/health-form";
 import { formKind } from "@/lib/health-form/meal-form";
 import { loadHealthFormInputs } from "@/lib/health-form/inputs";
-import { modeOptions, subscribeMeta } from "@/lib/health-form/page-meta";
+import { modeOptions, subscribeMeta, wizardPlanType } from "@/lib/health-form/page-meta";
 import { openModes } from "@/lib/mode/open-modes";
 
 // A referral link previews (WhatsApp, iMessage, Facebook) as the friend's promo card with their code.
@@ -136,7 +136,7 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
     <main id="main" tabIndex={-1} className="customer-app mx-auto w-full max-w-3xl px-4 outline-none">
       <Wizard
         catalog={client}
-        initialPlanType={mode ?? undefined}
+        initialPlanType={wizardPlanType(mode)}
         closeHref="/"
         exitHref="/"
         origin="subscribe"
