@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { createBrowserHistory } from "@tanstack/react-router";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WIZARD_STORAGE_KEY } from "@/lib/wizard/session";
@@ -35,6 +36,17 @@ describe("markPaid", () => {
 });
 
 describe("useBounceAfterPaid", () => {
+  it("stamps the entry without telling the router, which on TanStack would load the page's data again", () => {
+    const history = createBrowserHistory();
+    const moved = vi.fn();
+    history.subscribe(moved);
+    render(<Page />);
+    history.flush();
+    expect(window.history.state.tgSeen).toBe(true);
+    expect(moved).not.toHaveBeenCalled();
+    history.destroy();
+  });
+
   it("a revisited entry (back) after paying replaces to /me/deliveries", () => {
     window.history.replaceState({ tgSeen: true }, "");
     sessionStorage.setItem(PAID_KEY, JSON.stringify({ deploymentId: "SUB-1", at: 1 }));
