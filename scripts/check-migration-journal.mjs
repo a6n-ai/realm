@@ -31,8 +31,8 @@ const SQUASHED_FROM = { xplorers: 1791188313266, a6n: 1795759493347 };
 // Apps whose migrations live elsewhere than db/migrations. D1 apps are applied by
 // `wrangler d1 migrations apply`, which tracks files by name in d1_migrations and
 // ignores `when`, so filenames (not `when`) carry the ordering guarantee.
-const MIGRATION_DIRS = { a6n: "drizzle" };
-const D1_APPS = new Set(["a6n"]);
+const MIGRATION_DIRS = { a6n: "drizzle", gharka: "drizzle" };
+const D1_APPS = new Set(["a6n", "gharka"]);
 
 const base = process.argv[2] && !/^0+$/.test(process.argv[2]) ? process.argv[2] : null;
 const now = Date.now();
