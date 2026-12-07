@@ -22,6 +22,8 @@ async function addStrategy(page: Page, o: { name: string; tag: string; connectTo
 // Customer: picks the place first, then one of the set and any free strategy. Cleans up after.
 // Run with the setup-customer project too: it reuses the saved customer session.
 test("tag and connected strategies in admin; place first for the customer", async ({ page, browser, baseURL }) => {
+  // About 25 admin and customer steps: 60 s runs out on a loaded runner, and a run that stops half way leaves its rows on the public delivery page.
+  test.setTimeout(150_000);
   const stamp = String(Date.now()).slice(-6);
   const tag = `E2E Apt ${stamp}`;
   const lobby = `E2E Lobby ${stamp}`;
