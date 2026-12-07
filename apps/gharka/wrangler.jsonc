@@ -22,12 +22,11 @@
     "MAILER": "relay",
     "TURNSTILE_SITE_KEY": "",
   },
-  // database_id is a placeholder until the database is created.
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "gharka",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "e797dda7-482a-472f-a5a3-4809c624fcec",
       "migrations_dir": "drizzle",
     },
   ],
