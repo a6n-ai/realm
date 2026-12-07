@@ -22,7 +22,7 @@ async function addStrategy(page: Page, o: { name: string; tag: string; connectTo
 // Customer: picks the place first, then one of the set and any free strategy. Cleans up after.
 // Run with the setup-customer project too: it reuses the saved customer session.
 test("tag and connected strategies in admin; place first for the customer", async ({ page, browser, baseURL }) => {
-  // About 25 admin and customer steps: 60 s runs out on a loaded runner, and a run that stops half way leaves its rows on the public delivery page.
+  // About 25 admin and customer steps: 60 s runs out on a loaded runner.
   test.setTimeout(150_000);
   const stamp = String(Date.now()).slice(-6);
   const tag = `E2E Apt ${stamp}`;
@@ -75,11 +75,23 @@ test("tag and connected strategies in admin; place first for the customer", asyn
   await cp.screenshot({ path: `${shots}/customer-address.png` });
   await customer.close();
 
-  // Clean up: strategies (their set goes with them), then the tag.
-  for (const name of [lobby, door, call]) {
-    await page.getByRole("row", { name: new RegExp(`^${name}`) }).getByRole("button", { name: `Delete ${name}` }).click();
-    await expect(page.getByRole("row", { name: new RegExp(`^${name}`) })).toHaveCount(0);
+});
+
+// Removes what this run or a dead one added, strategies before their tag: a leftover shows on the public delivery
+// pages and fails the Next/TanStack parity specs. Through the admin UI, so the Worker clears its caches.
+// Keyboard, not pointer: a "removed" toast can cover the next button, and a pointer resting on it keeps it open.
+test.afterEach(async ({ page }) => {
+  page.removeAllListeners("dialog");
+  page.on("dialog", (d) => void d.accept());
+  await page.goto("/dashboard/delivery/charges");
+  await expect(page.getByRole("button", { name: "Add tag" })).toBeVisible();
+  for (const kind of ["Lobby", "Door", "Call", "Apt"]) {
+    const rows = page.getByRole("row", { name: new RegExp(`^E2E ${kind} \\d{6}`) });
+    for (let left = await rows.count(); left > 0; left--) {
+      const remove = rows.first().getByRole("button", { name: new RegExp(`^Delete E2E ${kind} `) });
+      await expect(remove).toBeEnabled();
+      await remove.press("Enter");
+      await expect(rows).toHaveCount(left - 1);
+    }
   }
-  await tagRow.getByRole("button", { name: `Delete ${tag}` }).click();
-  await expect(tagRow).toHaveCount(0);
 });
