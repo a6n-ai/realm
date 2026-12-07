@@ -248,10 +248,9 @@ describe("HealthForm", () => {
   it("hands checkout a meal cart", async () => {
     const { container } = render(<HealthForm {...healthProps({ catalog: healthCatalog({ frequencies: [SUN_WED] }), weeks, checkout: checkoutFixture })} />);
     await toDishes();
-    expect(screen.getByText("Wednesday, Dec 9 - 3 meals")).toBeInTheDocument();
-    const up = screen.getAllByRole("button", { name: "Increase Dish one" })[0]!;
-    fireEvent.click(up);
-    fireEvent.click(up);
+    expect(screen.getByRole("tab", { name: "Wed, Dec 9 · 0 of 3 meals" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Add Dish one" }));
+    fireEvent.click(screen.getByRole("button", { name: "Increase Dish one" }));
     fireEvent.click(screen.getByRole("button", { name: "Continue to checkout" }));
     expect(await screen.findByTestId("checkout")).toBeInTheDocument();
     const { handoff } = checkoutProps.mock.lastCall![0] as { handoff: { selections: Record<string, unknown>; planSteps: string[] } };
@@ -265,7 +264,7 @@ describe("HealthForm", () => {
   it("omits dishPicks when none are chosen, and skipping clears them", async () => {
     render(<HealthForm {...healthProps({ catalog: healthCatalog({ frequencies: [SUN_WED] }), weeks, checkout: checkoutFixture })} />);
     await toDishes();
-    fireEvent.click(screen.getAllByRole("button", { name: "Increase Dish one" })[0]!);
+    fireEvent.click(screen.getByRole("button", { name: "Add Dish one" }));
     fireEvent.click(screen.getByRole("button", { name: "Skip, choose later" }));
     expect(await screen.findByTestId("checkout")).toBeInTheDocument();
     const { handoff } = checkoutProps.mock.lastCall![0] as { handoff: { selections: object } };
@@ -285,7 +284,7 @@ describe("HealthForm", () => {
     const signIn = { googleClientId: null, oauthError: null, referralCode: "" };
     const { container } = render(<HealthForm {...healthProps({ catalog: healthCatalog({ frequencies: [SUN_WED] }), weeks, signIn })} />);
     await toDishes();
-    fireEvent.click(screen.getAllByRole("button", { name: "Increase Dish one" })[0]!);
+    fireEvent.click(screen.getByRole("button", { name: "Add Dish one" }));
     fireEvent.click(screen.getByRole("button", { name: "Continue to checkout" }));
     expect(await screen.findByTestId("gate")).toBeInTheDocument();
     expect(gateProps).toHaveBeenCalledWith(expect.objectContaining({ next: "/checkout" }));
