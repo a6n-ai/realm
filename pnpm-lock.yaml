@@ -266,8 +266,8 @@ importers:
         specifier: ^5.3.0
         version: 5.3.0
       '@foundry/auth':
-        specifier: file:../../../foundry-auth-tanstack/packages/auth
-        version: file:../foundry-auth-tanstack/packages/auth(@tanstack/react-start@1.169.7(@types/react@19.3.0)(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.2.19)(supports-color@10.2.2)(vite@8.3.8(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.36.0)(tsx@4.23.15)(yaml@2.9.1)))(better-auth@1.7.23(e1b80a87bec782a56326049bb78f3f98))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.64.1)(@types/node@26.6.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+        specifier: github:a6n-ai/foundry#path:packages/auth
+        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/ca7f71823f2d137ef0880f8a067921bb95cee39e#path:packages/auth(@tanstack/react-start@1.169.7(@types/react@19.3.0)(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.2.19)(supports-color@10.2.2)(vite@8.3.8(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.36.0)(tsx@4.23.15)(yaml@2.9.1)))(better-auth@1.7.23(e1b80a87bec782a56326049bb78f3f98))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.64.1)(@types/node@26.6.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@foundry/auth-ui':
         specifier: github:a6n-ai/foundry#path:packages/auth-ui
         version: https://codeload.github.com/a6n-ai/foundry/tar.gz/f17fd8451ae40e7c037b08a6b6adac2760802284#path:packages/auth-ui(@standard-schema/spec@1.1.0)(@types/react@19.3.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(better-auth@1.7.23(e1b80a87bec782a56326049bb78f3f98))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.64.1)(@types/node@26.6.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1973,8 +1973,9 @@ packages:
       next: ^16.4.2
       react: ^19
 
-  '@foundry/auth@file:../foundry-auth-tanstack/packages/auth':
-    resolution: {directory: ../foundry-auth-tanstack/packages/auth, type: directory}
+  '@foundry/auth@https://codeload.github.com/a6n-ai/foundry/tar.gz/ca7f71823f2d137ef0880f8a067921bb95cee39e#path:packages/auth':
+    resolution: {gitHosted: true, path: packages/auth, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/ca7f71823f2d137ef0880f8a067921bb95cee39e}
+    version: 0.0.0
     peerDependencies:
       '@tanstack/react-start': ^1
       better-auth: 1.7.23
@@ -2033,6 +2034,10 @@ packages:
 
   '@foundry/commons@https://codeload.github.com/a6n-ai/foundry/tar.gz/b037e50c8f659cbd9523a8753db35db44e4225b6#path:packages/commons':
     resolution: {gitHosted: true, path: packages/commons, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/b037e50c8f659cbd9523a8753db35db44e4225b6}
+    version: 0.0.0
+
+  '@foundry/commons@https://codeload.github.com/a6n-ai/foundry/tar.gz/ca7f71823f2d137ef0880f8a067921bb95cee39e#path:packages/commons':
+    resolution: {gitHosted: true, path: packages/commons, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/ca7f71823f2d137ef0880f8a067921bb95cee39e}
     version: 0.0.0
 
   '@foundry/commons@https://codeload.github.com/a6n-ai/foundry/tar.gz/f0499202af76e1c4c7912e02a15c58526d3db9fd#path:packages/commons':
@@ -10522,9 +10527,9 @@ snapshots:
       - vest
       - yup
 
-  '@foundry/auth@file:../foundry-auth-tanstack/packages/auth(@tanstack/react-start@1.169.7(@types/react@19.3.0)(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.2.19)(supports-color@10.2.2)(vite@8.3.8(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.36.0)(tsx@4.23.15)(yaml@2.9.1)))(better-auth@1.7.23(e1b80a87bec782a56326049bb78f3f98))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.64.1)(@types/node@26.6.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
+  '@foundry/auth@https://codeload.github.com/a6n-ai/foundry/tar.gz/ca7f71823f2d137ef0880f8a067921bb95cee39e#path:packages/auth(@tanstack/react-start@1.169.7(@types/react@19.3.0)(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.2.19)(supports-color@10.2.2)(vite@8.3.8(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.36.0)(tsx@4.23.15)(yaml@2.9.1)))(better-auth@1.7.23(e1b80a87bec782a56326049bb78f3f98))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.64.1)(@types/node@26.6.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/f0499202af76e1c4c7912e02a15c58526d3db9fd#path:packages/commons
+      '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/ca7f71823f2d137ef0880f8a067921bb95cee39e#path:packages/commons
       better-auth: 1.7.23(e1b80a87bec782a56326049bb78f3f98)
       react: 19.3.1
     optionalDependencies:
@@ -10659,6 +10664,13 @@ snapshots:
       zod: 4.6.7
 
   '@foundry/commons@https://codeload.github.com/a6n-ai/foundry/tar.gz/b037e50c8f659cbd9523a8753db35db44e4225b6#path:packages/commons':
+    dependencies:
+      libphonenumber-js: 1.13.15
+      lru-cache: 11.5.3
+      pino: 10.4.0
+      zod: 4.6.7
+
+  '@foundry/commons@https://codeload.github.com/a6n-ai/foundry/tar.gz/ca7f71823f2d137ef0880f8a067921bb95cee39e#path:packages/commons':
     dependencies:
       libphonenumber-js: 1.13.15
       lru-cache: 11.5.3
