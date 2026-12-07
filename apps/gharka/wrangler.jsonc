@@ -20,7 +20,7 @@
     "BETTER_AUTH_URL": "https://app.gharka.a6n.ai",
     "PUBLIC_URL": "https://gharka.a6n.ai",
     "MAILER": "relay",
-    "TURNSTILE_SITE_KEY": "",
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGlCaOPO5feCvdcD",
   },
   "d1_databases": [
     {
