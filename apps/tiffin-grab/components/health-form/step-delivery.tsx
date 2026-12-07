@@ -22,19 +22,22 @@ export function StepDelivery({ f, p }: { f: HealthFormState; p: HealthFormProps 
 
   return (
     <div className="flex flex-col gap-6">
-      {f.isTrial ? (
-        <p className="text-sm">We deliver on {names(win.allowed)}</p>
-      ) : options.length === 1 ? (
-        <p className="text-sm">We deliver on {names(deliveryWeekdays)}</p>
-      ) : (
-        <ChoiceGroup label="Delivery option" value={s.frequencyKey} onChange={(frequencyKey) => f.set({ frequencyKey })} className="flex flex-col gap-3">
-          {options.map((o) => (
-            <Choice key={o.key} value={o.key} className="w-full p-4">
-              <span className="text-headline leading-tight font-semibold">{o.name}</span>
-            </Choice>
-          ))}
-        </ChoiceGroup>
-      )}
+      <section className="flex flex-col gap-2">
+        <Heading>Delivery days</Heading>
+        {f.isTrial ? (
+          <p className="text-sm">We deliver on {names(win.allowed)}</p>
+        ) : options.length === 1 ? (
+          <p className="text-sm">We deliver on {names(deliveryWeekdays)}</p>
+        ) : (
+          <ChoiceGroup label="Delivery option" value={s.frequencyKey} onChange={(frequencyKey) => f.set({ frequencyKey })} className="flex flex-col gap-3">
+            {options.map((o) => (
+              <Choice key={o.key} value={o.key} className="w-full p-4">
+                <span className="text-headline leading-tight font-semibold">{o.name}</span>
+              </Choice>
+            ))}
+          </ChoiceGroup>
+        )}
+      </section>
 
       {!f.isTrial && slots.length === 2 ? (
         <section role="group" aria-labelledby="health-split" className="flex flex-col gap-3">

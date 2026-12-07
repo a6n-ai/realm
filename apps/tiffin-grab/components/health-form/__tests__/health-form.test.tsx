@@ -59,7 +59,7 @@ describe("HealthForm", () => {
     expect(screen.queryByText(/eating days/i)).toBeNull();
     expect(screen.queryByText(/save/i)).toBeNull();
     expect(screen.queryByText(/add-?ons?|extras/i)).toBeNull();
-    expect(document.body.textContent).not.toMatch(/bowl/i);
+    expect(document.body.textContent!.replace("by TiffinGrab", "")).not.toMatch(/tiffin|bowl/i);
   });
 
   it("says no Health plan is open and never lists Indian plans", () => {
@@ -140,6 +140,71 @@ describe("HealthForm", () => {
     expect(screen.getByRole("button", { name: "Continue to checkout" })).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(screen.getByRole("radio", { name: /Size A/ }));
     expect(screen.getByText(/Sun, Dec 13.*4 meals/)).toBeInTheDocument();
+  });
+
+  const sizes = (...ids: string[]) => {
+    const base = healthCatalog({ frequencies: [SUN], trial: true });
+    return { ...base, mealSizes: base.mealSizes.filter((m) => ids.includes(m.publicId)) };
+  };
+  const openTrial = { minMeals: 2, maxMeals: 5, weekdays: ["sun" as const] };
+
+  it("one regular size is a line with its price and needs no tap", () => {
+    render(<HealthForm {...healthProps({ catalog: sizes("msz_a") })} />);
+    expect(screen.queryByRole("radiogroup", { name: "Meal size" })).toBeNull();
+    const line = within(screen.getByRole("group", { name: "Meal size" }));
+    expect(line.getByText("Size A")).toBeInTheDocument();
+    expect(line.getByText("400 to 500 kcal")).toBeInTheDocument();
+    expect(line.getByText("$12 / meal")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Continue to checkout" })).not.toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("switching to a plan with one size picks that size", () => {
+    const base = healthCatalog({ frequencies: [SUN] });
+    const catalog = { ...base, plans: [...base.plans, { ...base.plans[0]!, key: "healthy_lean", name: "Lean plan" }], mealSizes: [...base.mealSizes, { ...base.mealSizes[0]!, publicId: "msz_lean", name: "Lean size", planKey: "healthy_lean" }] };
+    render(<HealthForm {...healthProps({ catalog })} />);
+    fireEvent.click(screen.getByRole("radio", { name: "Lean" }));
+    expect(within(screen.getByRole("group", { name: "Meal size" })).getByText("Lean size")).toBeInTheDocument();
+    expect(screen.queryByText("Pick a meal size to see your price.")).toBeNull();
+  });
+
+  it("a trial size is a choice under the line", () => {
+    render(<HealthForm {...healthProps({ catalog: sizes("msz_a", "msz_trial"), trial: openTrial })} />);
+    const choice = screen.getByRole("button", { name: "Try a trial first" });
+    fireEvent.click(choice);
+    expect(screen.getByRole("heading", { name: "Trial meals" })).toBeInTheDocument();
+    expect(within(screen.getByRole("group", { name: "Meal size" })).getByText("Trial size")).toBeInTheDocument();
+    fireEvent.click(choice);
+    expect(screen.getByRole("heading", { name: "Meals a week" })).toBeInTheDocument();
+  });
+
+  it("hides the trial choice when trial meals are not open", () => {
+    render(<HealthForm {...healthProps({ catalog: sizes("msz_a", "msz_trial") })} />);
+    expect(screen.queryByRole("button", { name: "Try a trial first" })).toBeNull();
+    expect(within(screen.getByRole("group", { name: "Meal size" })).getByText("Size A")).toBeInTheDocument();
+  });
+
+  it("a cart on a closed trial size can still leave it", () => {
+    render(<HealthForm {...healthProps({ catalog: sizes("msz_a", "msz_trial"), initial: { ...initialSelections, planKey: "healthy", mealSizeId: "msz_trial" } })} />);
+    fireEvent.click(screen.getByRole("button", { name: "Try a trial first" }));
+    expect(screen.getByRole("heading", { name: "Meals a week" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Try a trial first" })).toBeNull();
+  });
+
+  it("quick picks and the stepper set the same number", () => {
+    render(<HealthForm {...healthProps()} />);
+    const picks = within(screen.getByRole("group", { name: "Quick picks" }));
+    fireEvent.click(picks.getByRole("button", { name: "8" }));
+    const stepper = within(screen.getByRole("button", { name: "Increase meals a week" }).parentElement!);
+    expect(stepper.getByText("8")).toBeInTheDocument();
+    expect(picks.getByRole("button", { name: "8" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Increase meals a week" }));
+    expect(stepper.getByText("9")).toBeInTheDocument();
+    expect(picks.queryAllByRole("button", { pressed: true })).toHaveLength(0);
+  });
+
+  it("heads the delivery options", () => {
+    render(<HealthForm {...healthProps()} />);
+    expect(screen.getByRole("heading", { name: "Delivery days" })).toBeInTheDocument();
   });
 
   it("starts after a running plan and says why", () => {

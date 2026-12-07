@@ -62,6 +62,8 @@ function plan(p: HealthFormProps, s: WizardSelections) {
 /** Brings a cart to a state the server accepts: one option applied, the split refit, a start the option serves, picks that still fit. */
 function settle(p: HealthFormProps, st: Form): Form {
   const s: WizardSelections = { ...st.s, eatingDays: [], addonSelections: [] };
+  const { regular } = sizeChoice(p.catalog, s.planKey);
+  if (s.mealSizeId === "" && regular.length === 1) s.mealSizeId = regular[0]!.publicId;
   const isTrial = selectionIsTrial(p.catalog, s);
   const options = mealOptions(p.catalog, s);
   if (!options.some((o) => o.key === s.frequencyKey)) s.frequencyKey = options.length === 1 ? options[0]!.key : "";
@@ -96,8 +98,6 @@ function start(p: HealthFormProps, initial: WizardSelections, saved = false): Fo
   const first = s.planKey == null ? p.catalog.plans[0] : undefined;
   if (first) s = reconcileSelections(p.catalog, { ...s, planKey: first.key, mealSlots: first.offeredSlots ?? [] });
   if (!Array.isArray(s.dishPicks)) delete s.dishPicks;
-  const { regular } = sizeChoice(p.catalog, s.planKey);
-  if (s.mealSizeId === "" && regular.length === 1) s = { ...s, mealSizeId: regular[0]!.publicId };
   const pickedFor = saved && s.dishPicks ? plan(p, s).planned.map((d) => d.date) : [];
   return settle(p, { s, wanted: weeklyUnitsOf(s.unitsPerDelivery ?? null) || (quickMealPicks(p.rules.limits)[0] ?? p.rules.limits.min), pickedFor });
 }
