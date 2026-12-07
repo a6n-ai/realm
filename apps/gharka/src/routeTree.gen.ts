@@ -14,9 +14,19 @@ import { Route as PublicIndexRouteImport } from './routes/_public/index'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as AppIndexRouteImport } from './routes/app/index'
 import { Route as AppForgotPasswordRouteImport } from './routes/app/forgot-password'
+import { Route as AppHomeRouteImport } from './routes/app/home'
 import { Route as AppLoginRouteImport } from './routes/app/login'
 import { Route as AppSetPasswordRouteImport } from './routes/app/set-password'
+import { Route as AppStaffRouteImport } from './routes/app/staff'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as AppStaffIndexRouteImport } from './routes/app/staff/index'
+import { Route as AppStaffAccountRouteImport } from './routes/app/staff/account'
+import { Route as AppStaffSettingsRouteImport } from './routes/app/staff/settings'
+import { Route as AppStaffSettingsIndexRouteImport } from './routes/app/staff/settings/index'
+import { Route as AppStaffSettingsAccountRouteImport } from './routes/app/staff/settings/account'
+import { Route as AppStaffSettingsMembersRouteImport } from './routes/app/staff/settings/members'
+import { Route as AppStaffSettingsRolesRouteImport } from './routes/app/staff/settings/roles'
+import { Route as AppStaffSettingsTeamsRouteImport } from './routes/app/staff/settings/teams'
 
 const PublicRoute = PublicRouteImport.update({
   id: '/_public',
@@ -42,6 +52,11 @@ const AppForgotPasswordRoute = AppForgotPasswordRouteImport.update({
   path: '/app/forgot-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppHomeRoute = AppHomeRouteImport.update({
+  id: '/app/home',
+  path: '/app/home',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppLoginRoute = AppLoginRouteImport.update({
   id: '/app/login',
   path: '/app/login',
@@ -52,40 +67,113 @@ const AppSetPasswordRoute = AppSetPasswordRouteImport.update({
   path: '/app/set-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppStaffRoute = AppStaffRouteImport.update({
+  id: '/app/staff',
+  path: '/app/staff',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppStaffIndexRoute = AppStaffIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppStaffRoute,
+} as any)
+const AppStaffAccountRoute = AppStaffAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => AppStaffRoute,
+} as any)
+const AppStaffSettingsRoute = AppStaffSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AppStaffRoute,
+} as any)
+const AppStaffSettingsIndexRoute = AppStaffSettingsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppStaffSettingsRoute,
+} as any)
+const AppStaffSettingsAccountRoute = AppStaffSettingsAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => AppStaffSettingsRoute,
+} as any)
+const AppStaffSettingsMembersRoute = AppStaffSettingsMembersRouteImport.update({
+  id: '/members',
+  path: '/members',
+  getParentRoute: () => AppStaffSettingsRoute,
+} as any)
+const AppStaffSettingsRolesRoute = AppStaffSettingsRolesRouteImport.update({
+  id: '/roles',
+  path: '/roles',
+  getParentRoute: () => AppStaffSettingsRoute,
+} as any)
+const AppStaffSettingsTeamsRoute = AppStaffSettingsTeamsRouteImport.update({
+  id: '/teams',
+  path: '/teams',
+  getParentRoute: () => AppStaffSettingsRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof PublicIndexRoute
   '/api/health': typeof ApiHealthRoute
   '/app/forgot-password': typeof AppForgotPasswordRoute
+  '/app/home': typeof AppHomeRoute
   '/app/login': typeof AppLoginRoute
   '/app/set-password': typeof AppSetPasswordRoute
+  '/app/staff': typeof AppStaffRouteWithChildren
   '/app/': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/app/staff/account': typeof AppStaffAccountRoute
+  '/app/staff/settings': typeof AppStaffSettingsRouteWithChildren
+  '/app/staff/': typeof AppStaffIndexRoute
+  '/app/staff/settings/account': typeof AppStaffSettingsAccountRoute
+  '/app/staff/settings/members': typeof AppStaffSettingsMembersRoute
+  '/app/staff/settings/roles': typeof AppStaffSettingsRolesRoute
+  '/app/staff/settings/teams': typeof AppStaffSettingsTeamsRoute
+  '/app/staff/settings/': typeof AppStaffSettingsIndexRoute
 }
 export interface FileRoutesByTo {
   '/api/health': typeof ApiHealthRoute
   '/app/forgot-password': typeof AppForgotPasswordRoute
+  '/app/home': typeof AppHomeRoute
   '/app/login': typeof AppLoginRoute
   '/app/set-password': typeof AppSetPasswordRoute
   '/': typeof PublicIndexRoute
   '/app': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/app/staff/account': typeof AppStaffAccountRoute
+  '/app/staff': typeof AppStaffIndexRoute
+  '/app/staff/settings/account': typeof AppStaffSettingsAccountRoute
+  '/app/staff/settings/members': typeof AppStaffSettingsMembersRoute
+  '/app/staff/settings/roles': typeof AppStaffSettingsRolesRoute
+  '/app/staff/settings/teams': typeof AppStaffSettingsTeamsRoute
+  '/app/staff/settings': typeof AppStaffSettingsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_public': typeof PublicRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/app/forgot-password': typeof AppForgotPasswordRoute
+  '/app/home': typeof AppHomeRoute
   '/app/login': typeof AppLoginRoute
   '/app/set-password': typeof AppSetPasswordRoute
+  '/app/staff': typeof AppStaffRouteWithChildren
   '/_public/': typeof PublicIndexRoute
   '/app/': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/app/staff/account': typeof AppStaffAccountRoute
+  '/app/staff/settings': typeof AppStaffSettingsRouteWithChildren
+  '/app/staff/': typeof AppStaffIndexRoute
+  '/app/staff/settings/account': typeof AppStaffSettingsAccountRoute
+  '/app/staff/settings/members': typeof AppStaffSettingsMembersRoute
+  '/app/staff/settings/roles': typeof AppStaffSettingsRolesRoute
+  '/app/staff/settings/teams': typeof AppStaffSettingsTeamsRoute
+  '/app/staff/settings/': typeof AppStaffSettingsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -93,37 +181,67 @@ export interface FileRouteTypes {
     | '/'
     | '/api/health'
     | '/app/forgot-password'
+    | '/app/home'
     | '/app/login'
     | '/app/set-password'
+    | '/app/staff'
     | '/app/'
     | '/api/auth/$'
+    | '/app/staff/account'
+    | '/app/staff/settings'
+    | '/app/staff/'
+    | '/app/staff/settings/account'
+    | '/app/staff/settings/members'
+    | '/app/staff/settings/roles'
+    | '/app/staff/settings/teams'
+    | '/app/staff/settings/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/api/health'
     | '/app/forgot-password'
+    | '/app/home'
     | '/app/login'
     | '/app/set-password'
     | '/'
     | '/app'
     | '/api/auth/$'
+    | '/app/staff/account'
+    | '/app/staff'
+    | '/app/staff/settings/account'
+    | '/app/staff/settings/members'
+    | '/app/staff/settings/roles'
+    | '/app/staff/settings/teams'
+    | '/app/staff/settings'
   id:
     | '__root__'
     | '/_public'
     | '/api/health'
     | '/app/forgot-password'
+    | '/app/home'
     | '/app/login'
     | '/app/set-password'
+    | '/app/staff'
     | '/_public/'
     | '/app/'
     | '/api/auth/$'
+    | '/app/staff/account'
+    | '/app/staff/settings'
+    | '/app/staff/'
+    | '/app/staff/settings/account'
+    | '/app/staff/settings/members'
+    | '/app/staff/settings/roles'
+    | '/app/staff/settings/teams'
+    | '/app/staff/settings/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   PublicRoute: typeof PublicRouteWithChildren
   ApiHealthRoute: typeof ApiHealthRoute
   AppForgotPasswordRoute: typeof AppForgotPasswordRoute
+  AppHomeRoute: typeof AppHomeRoute
   AppLoginRoute: typeof AppLoginRoute
   AppSetPasswordRoute: typeof AppSetPasswordRoute
+  AppStaffRoute: typeof AppStaffRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
@@ -165,6 +283,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppForgotPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/app/home': {
+      id: '/app/home'
+      path: '/app/home'
+      fullPath: '/app/home'
+      preLoaderRoute: typeof AppHomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app/login': {
       id: '/app/login'
       path: '/app/login'
@@ -179,12 +304,75 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/app/staff': {
+      id: '/app/staff'
+      path: '/app/staff'
+      fullPath: '/app/staff'
+      preLoaderRoute: typeof AppStaffRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
       fullPath: '/api/auth/$'
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/app/staff/': {
+      id: '/app/staff/'
+      path: '/'
+      fullPath: '/app/staff/'
+      preLoaderRoute: typeof AppStaffIndexRouteImport
+      parentRoute: typeof AppStaffRoute
+    }
+    '/app/staff/account': {
+      id: '/app/staff/account'
+      path: '/account'
+      fullPath: '/app/staff/account'
+      preLoaderRoute: typeof AppStaffAccountRouteImport
+      parentRoute: typeof AppStaffRoute
+    }
+    '/app/staff/settings': {
+      id: '/app/staff/settings'
+      path: '/settings'
+      fullPath: '/app/staff/settings'
+      preLoaderRoute: typeof AppStaffSettingsRouteImport
+      parentRoute: typeof AppStaffRoute
+    }
+    '/app/staff/settings/': {
+      id: '/app/staff/settings/'
+      path: '/'
+      fullPath: '/app/staff/settings/'
+      preLoaderRoute: typeof AppStaffSettingsIndexRouteImport
+      parentRoute: typeof AppStaffSettingsRoute
+    }
+    '/app/staff/settings/account': {
+      id: '/app/staff/settings/account'
+      path: '/account'
+      fullPath: '/app/staff/settings/account'
+      preLoaderRoute: typeof AppStaffSettingsAccountRouteImport
+      parentRoute: typeof AppStaffSettingsRoute
+    }
+    '/app/staff/settings/members': {
+      id: '/app/staff/settings/members'
+      path: '/members'
+      fullPath: '/app/staff/settings/members'
+      preLoaderRoute: typeof AppStaffSettingsMembersRouteImport
+      parentRoute: typeof AppStaffSettingsRoute
+    }
+    '/app/staff/settings/roles': {
+      id: '/app/staff/settings/roles'
+      path: '/roles'
+      fullPath: '/app/staff/settings/roles'
+      preLoaderRoute: typeof AppStaffSettingsRolesRouteImport
+      parentRoute: typeof AppStaffSettingsRoute
+    }
+    '/app/staff/settings/teams': {
+      id: '/app/staff/settings/teams'
+      path: '/teams'
+      fullPath: '/app/staff/settings/teams'
+      preLoaderRoute: typeof AppStaffSettingsTeamsRouteImport
+      parentRoute: typeof AppStaffSettingsRoute
     }
   }
 }
@@ -200,12 +388,49 @@ const PublicRouteChildren: PublicRouteChildren = {
 const PublicRouteWithChildren =
   PublicRoute._addFileChildren(PublicRouteChildren)
 
+interface AppStaffSettingsRouteChildren {
+  AppStaffSettingsAccountRoute: typeof AppStaffSettingsAccountRoute
+  AppStaffSettingsMembersRoute: typeof AppStaffSettingsMembersRoute
+  AppStaffSettingsRolesRoute: typeof AppStaffSettingsRolesRoute
+  AppStaffSettingsTeamsRoute: typeof AppStaffSettingsTeamsRoute
+  AppStaffSettingsIndexRoute: typeof AppStaffSettingsIndexRoute
+}
+
+const AppStaffSettingsRouteChildren: AppStaffSettingsRouteChildren = {
+  AppStaffSettingsAccountRoute: AppStaffSettingsAccountRoute,
+  AppStaffSettingsMembersRoute: AppStaffSettingsMembersRoute,
+  AppStaffSettingsRolesRoute: AppStaffSettingsRolesRoute,
+  AppStaffSettingsTeamsRoute: AppStaffSettingsTeamsRoute,
+  AppStaffSettingsIndexRoute: AppStaffSettingsIndexRoute,
+}
+
+const AppStaffSettingsRouteWithChildren =
+  AppStaffSettingsRoute._addFileChildren(AppStaffSettingsRouteChildren)
+
+interface AppStaffRouteChildren {
+  AppStaffAccountRoute: typeof AppStaffAccountRoute
+  AppStaffSettingsRoute: typeof AppStaffSettingsRouteWithChildren
+  AppStaffIndexRoute: typeof AppStaffIndexRoute
+}
+
+const AppStaffRouteChildren: AppStaffRouteChildren = {
+  AppStaffAccountRoute: AppStaffAccountRoute,
+  AppStaffSettingsRoute: AppStaffSettingsRouteWithChildren,
+  AppStaffIndexRoute: AppStaffIndexRoute,
+}
+
+const AppStaffRouteWithChildren = AppStaffRoute._addFileChildren(
+  AppStaffRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   PublicRoute: PublicRouteWithChildren,
   ApiHealthRoute: ApiHealthRoute,
   AppForgotPasswordRoute: AppForgotPasswordRoute,
+  AppHomeRoute: AppHomeRoute,
   AppLoginRoute: AppLoginRoute,
   AppSetPasswordRoute: AppSetPasswordRoute,
+  AppStaffRoute: AppStaffRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }

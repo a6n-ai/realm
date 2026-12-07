@@ -93,3 +93,20 @@ export const orgStmt = () =>
 export const memberStmt = (userId: string, role = "member") =>
   env.DB.prepare("insert or ignore into members (id, organization_id, user_id, role, created_at) values (?, ?, ?, ?, ?)")
     .bind(`mem_${userId}`, TEST_ORG, userId, role, Date.now());
+
+/** A signed-up customer: a user with no membership. */
+export async function insertCustomer(email: string): Promise<string> {
+  const id = `usr_${freshId()}`;
+  const now = Date.now();
+  await env.DB.prepare("insert into users (id, name, email, status, created_at, updated_at) values (?, ?, ?, 'active', ?, ?)")
+    .bind(id, email, email, now, now)
+    .run();
+  return id;
+}
+
+export const userRow = (userId: string) =>
+  env.DB.prepare("select * from users where id = ?").bind(userId).first<{ status: string; password_set: number }>();
+export const userIdByEmail = async (email: string) =>
+  (await env.DB.prepare("select id from users where email = ?").bind(email).first<{ id: string }>())?.id;
+export const memberRows = async (userId: string) => (await env.DB.prepare("select * from members where user_id = ?").bind(userId).all()).results;
+export const sessionRows = async (userId: string) => (await env.DB.prepare("select * from sessions where user_id = ?").bind(userId).all()).results;
