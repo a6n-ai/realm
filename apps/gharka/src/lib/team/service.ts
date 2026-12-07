@@ -125,7 +125,7 @@ export function createTeamService(db: CrmDb, org: string, mailer: Mailer | (() =
       // One unit. The account is created, or reactivated when it was removed from the platform; an active account is
       // reused. The membership row decides: changes() = 0 means already a member here.
       // A customer turning staff starts with a fresh credential: whoever signed up with this email must not carry
-      // a session or password into staff access.
+      // a session or password into staff access, or the name they typed into the staff list and mails.
       const [, member, invite] = await atomic(db, () => [
         sql`INSERT INTO users (id, name, email, status, password_set, email_verified, created_at, updated_at)
           VALUES (${newId("usr")}, ${name}, ${email}, 'active', 0, 0, ${now}, ${now})
@@ -145,7 +145,7 @@ export function createTeamService(db: CrmDb, org: string, mailer: Mailer | (() =
         },
         sql`DELETE FROM sessions WHERE user_id = ${uid} AND ${firstJoin}`,
         sql`DELETE FROM accounts WHERE user_id = ${uid} AND provider_id = 'credential' AND ${firstJoin}`,
-        sql`UPDATE users SET password_set = 0, email_verified = 0, updated_at = ${now} WHERE id = ${uid} AND ${firstJoin}`,
+        sql`UPDATE users SET name = ${name}, password_set = 0, email_verified = 0, updated_at = ${now} WHERE id = ${uid} AND ${firstJoin}`,
       ]);
       if (changed(member) === 0) return { ok: false, code: "already_active" };
       if (changed(invite) !== 1) return { ok: false, code: "not_found" };

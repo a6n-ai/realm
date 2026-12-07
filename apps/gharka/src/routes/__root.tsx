@@ -4,16 +4,17 @@ import { createRootRoute, HeadContent, Outlet, Scripts, useRouterState } from "@
 import { themeBootScript } from "../lib/theme";
 import appCss from "../styles.css?url";
 
-// On <body> so portalled dialogs and menus take the app tokens too. Public pages never get the class.
+// Staff pages only (customer, auth and public never). On <body> so portalled dialogs and menus get it too.
 function Document() {
-  const inApp = useRouterState({ select: (s) => /^\/app(\/|$)/.test(s.location.pathname) });
+  // Rendered matches, not the target location: the class must not flip before the page does.
+  const admin = useRouterState({ select: (s) => s.matches.some((m) => m.routeId === "/app/staff") });
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
         <InlineScript html={themeBootScript} />
         <HeadContent />
       </head>
-      <body className={inApp ? "admin-ui" : undefined}>
+      <body className={admin ? "admin-ui" : undefined}>
         <Outlet />
         <Toaster />
         <Scripts />

@@ -57,6 +57,7 @@ test("the app root and customer home send each visitor to their own place", asyn
   expect(home).toContain('data-page="app-home"');
   expect(home).toContain("home-customer@example.com");
   expect(home).toContain("Sign out");
+  expect(home).not.toContain("admin-ui");
 
   await insertUser("home-staff@example.com", "member");
   const staff = await signIn("home-staff@example.com");
@@ -68,9 +69,11 @@ test("sign-up is open to a visitor, linked from login, and off without a Turnsti
   const signup = await (await get("/signup")).text();
   expect(signup).toContain('data-page="app-signup"');
   expect(signup).toContain("Sign-up is not available right now.");
-  expect(await (await get("/login")).text()).toContain('href="/signup"');
+  const login = await (await get("/login")).text();
+  expect(login).toContain('href="/signup"');
+  for (const html of [signup, login]) expect(html).not.toContain('<body class="admin-ui">');
 });
 
-test("public pages never take the app class", async () => {
+test("public pages never take the admin class", async () => {
   expect(await (await SELF.fetch("http://localhost/")).text()).not.toContain("admin-ui");
 });

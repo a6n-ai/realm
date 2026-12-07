@@ -26,6 +26,7 @@ describe("password reset by email code", () => {
     expect(await getSession(env, headers)).not.toBeNull();
 
     const otp = await resetCode(email);
+    expect(memoryMailer.sent.at(-1)).toMatchObject({ to: email, type: "forget-password" });
     expect((await post("/email-otp/reset-password", { email, otp, password: "a-new-password-12" })).status).toBe(200);
 
     expect(await getSession(env, headers)).toBeNull();

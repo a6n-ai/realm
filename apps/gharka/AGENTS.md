@@ -17,7 +17,7 @@ TanStack Start on Cloudflare Workers + D1. Skills to load for framework work:
 
 ## Not applicable here
 
-Realm's Next rules (`proxy.ts`, `node_modules/next/dist/docs`, `transpilePackages`, `"use client"`), caching rules 1, 2 and 7, and the repo-level ReUI block do not apply: the UI uses `@foundry/console` and `@foundry/ui` (ui-sdk) only. Only `/app` pages take the `.admin-ui` class; public pages never do.
+Realm's Next rules (`proxy.ts`, `node_modules/next/dist/docs`, `transpilePackages`, `"use client"`), caching rules 1, 2 and 7, and the repo-level ReUI block do not apply: the UI uses `@foundry/console` and `@foundry/ui` (ui-sdk) only. Only staff pages (`/app/staff/*`) take the `.admin-ui` class; auth, customer and public pages never do.
 
 ## Secrets
 

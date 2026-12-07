@@ -28,9 +28,9 @@ test("an Origin header cannot switch the host", async () => {
 // Spellings the router could still normalise into /app after the 404 check: none may render it.
 test("no other spelling renders the app on the public host", async () => {
   for (const path of ["//app/", "/%2561pp/", "/%2Fapp/", "/\\app/"]) {
-    // Rendering the app means its redirect to login, or a body with the app class.
+    // Rendering the app means its redirect to login, or one of its pages.
     const res = await SELF.fetch(`http://localhost${path}`, { redirect: "manual" });
     expect(res.headers.get("location") ?? "", path).not.toContain("login");
-    expect(await res.text(), path).not.toContain('<body class="admin-ui">');
+    expect(await res.text(), path).not.toContain('data-page="app-');
   }
 });

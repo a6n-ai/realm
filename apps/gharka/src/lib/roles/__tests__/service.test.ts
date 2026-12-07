@@ -62,6 +62,17 @@ describe("roles", () => {
     expect(await svc().remove("lead", owner)).toEqual({ ok: false, code: "not_found" });
   });
 
+  // "_" is a LIKE wildcard: a_b must not count the holders of axb.
+  test("a role name with an underscore counts only its own holders", async () => {
+    await svc().create("a_b", ["team:create"], owner);
+    await svc().create("axb", ["team:create"], owner);
+    await env.DB.prepare("update members set role = 'member, axb' where user_id = 'usr_m'").run();
+    const counts = Object.fromEntries((await svc().list()).map((r) => [r.name, r.memberCount]));
+    expect(counts).toMatchObject({ a_b: 0, axb: 1, member: 1 });
+    expect(await svc().remove("axb", owner)).toEqual({ ok: false, code: "role_in_use" });
+    expect(await svc().remove("a_b", owner)).toEqual({ ok: true });
+  });
+
   test("roles are per organisation", async () => {
     await svc().create("lead", ["team:create"], owner);
     await env.DB.prepare("insert or ignore into organizations (id, name, slug, created_at) values ('org_r2', 'R2', 'r2', ?)").bind(NOW).run();

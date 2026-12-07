@@ -1,7 +1,8 @@
+import type { OtpType } from "@foundry/auth/tanstack";
 import type { Mailer } from "./mailer";
 
 export type SentMail =
-  | { kind: "code"; to: string; code: string }
+  | { kind: "code"; to: string; code: string; type?: OtpType }
   | { kind: "invite"; to: string; link: string; inviterName: string; idempotencyKey: string };
 
 export function createMemoryMailer(): Mailer & {
@@ -25,8 +26,8 @@ export function createMemoryMailer(): Mailer & {
       failing = fail;
       failure = error;
     },
-    async sendSignInCode(to, code) {
-      sent.push({ kind: "code", to, code });
+    async sendSignInCode(to, code, type) {
+      sent.push({ kind: "code", to, code, type });
     },
     async sendInvite(to, link, inviterName, idempotencyKey) {
       if (failing) return { ok: false, error: failure };

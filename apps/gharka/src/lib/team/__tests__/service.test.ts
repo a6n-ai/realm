@@ -229,6 +229,14 @@ describe("invite", () => {
     expect(await memberRows(customerId)).toHaveLength(1);
   });
 
+  // A stranger can sign up with this email under any name: staff lists and mails must show the inviter's.
+  test("a first invite replaces the name chosen at sign-up", async () => {
+    const id = await insertCustomer("squat@example.com");
+    await env.DB.prepare("update users set name = 'Stranger' where id = ?").bind(id).run();
+    expect(await mk().svc.invite({ email: "squat@example.com", name: "Priya Shah", role: "member" }, admin)).toMatchObject({ ok: true });
+    expect(await userRow(id)).toMatchObject({ name: "Priya Shah" });
+  });
+
   // Someone may have signed up with another person's email: nothing they hold may carry into staff access.
   test("a customer who becomes staff loses the old session and password", async () => {
     const id = await insertCustomer("c3@example.com");
@@ -255,6 +263,7 @@ describe("invite", () => {
     const input = { email: "usr_sam@x.io", name: "Sam", role: "member" };
     expect(await mk().svc.invite(input, admin)).toEqual({ ok: false, code: "already_active" });
     expect(await elsewhere.invite(input, actorOf("usr_admin", "Ada", "owner", other))).toMatchObject({ ok: true });
+    expect(await userRow("usr_sam")).toMatchObject({ name: "usr_sam" });
     expect(await sessionRows("usr_sam")).toHaveLength(1);
     expect(await all("select * from accounts where user_id = 'usr_sam'")).toHaveLength(1);
     expect(await userRow("usr_sam")).toMatchObject({ password_set: 1, email_verified: 1 });

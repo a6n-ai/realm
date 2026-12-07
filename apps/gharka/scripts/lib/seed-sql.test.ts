@@ -41,3 +41,18 @@ test("an existing member becomes owner and a removed account is reactivated", as
   await run({ orgName: "Gharka", email: "gone@x.test", name: "Ignored", now: 3 });
   expect(await owners("gone@x.test")).toEqual([{ slug: "gharka", org: "Gharka", name: "Back", status: "active", role: "owner" }]);
 });
+
+test("a name chosen at an unverified sign-up is replaced, a verified one is kept", async () => {
+  for (const [id, email, verified] of [["usr_squat", "squat@x.test", 0], ["usr_real", "real@x.test", 1]] as const) {
+    await env.DB.prepare(
+      "INSERT INTO users (id, name, email, status, password_set, email_verified, created_at, updated_at) VALUES (?, 'Stranger', ?, 'active', 1, ?, 1, 1)",
+    )
+      .bind(id, email, verified)
+      .run();
+    await run({ orgName: "Gharka", email, name: "Owner", now: 4 });
+  }
+  expect(await owners("squat@x.test")).toMatchObject([{ name: "Owner", status: "active" }]);
+  expect(await owners("real@x.test")).toMatchObject([{ name: "Stranger" }]);
+  // Only the name moves for an account that was not removed.
+  expect(await env.DB.prepare("SELECT password_set FROM users WHERE id = 'usr_squat'").first()).toEqual({ password_set: 1 });
+});

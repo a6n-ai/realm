@@ -94,7 +94,7 @@ export function authOptions(env: Env, secret: string | undefined) {
     ipAddressHeaders: trustedIpHeaders(),
     waitUntil: (promise) => waitUntil(promise),
     // Resolved at send time so a missing Relay binding never breaks password sign-in.
-    sendCode: (email, otp) => mailerFor(env).sendSignInCode(email, otp),
+    sendCode: (email, otp, type) => mailerFor(env).sendSignInCode(email, otp, type),
     organization: {
       ac: orgAc,
       roles: orgRoles,

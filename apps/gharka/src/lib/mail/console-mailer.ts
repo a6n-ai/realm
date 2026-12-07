@@ -1,8 +1,9 @@
 import type { Mailer } from "./mailer";
+import { codeName } from "./templates";
 
 export const consoleMailer: Mailer = {
-  async sendSignInCode(to, code) {
-    console.info(`[mail] sign-in code for ${to}: ${code}`);
+  async sendSignInCode(to, code, type) {
+    console.info(`[mail] ${codeName(type)} for ${to}: ${code}`);
   },
   async sendInvite(to, link) {
     console.info(`[mail] invite for ${to}: ${link}`);

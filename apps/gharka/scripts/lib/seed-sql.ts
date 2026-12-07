@@ -10,11 +10,16 @@ export function seedSql(input: { orgName: string; email: string; name: string; n
   const now = Math.trunc(input.now);
   return [
     `INSERT OR IGNORE INTO organizations (id, name, slug, created_at) VALUES (${id("org")}, ${quote(input.orgName.trim())}, 'gharka', ${now})`,
-    // Like an invite: an active account is left untouched, a removed one is reactivated and must set a password again.
+    // Like an invite: a removed account is reactivated and must set a password again. A non-member who never proved
+    // the email may have typed any name at sign-up, so only the name is replaced.
     `INSERT INTO users (id, name, email, status, password_set, email_verified, created_at, updated_at)
       VALUES (${id("usr")}, ${quote(input.name.trim())}, ${email}, 'active', 0, 0, ${now}, ${now})
-      ON CONFLICT(email) DO UPDATE SET name = excluded.name, status = 'active', password_set = 0, updated_at = ${now}
-      WHERE users.status = 'removed'`,
+      ON CONFLICT(email) DO UPDATE SET name = excluded.name,
+        status = CASE WHEN users.status = 'removed' THEN 'active' ELSE users.status END,
+        password_set = CASE WHEN users.status = 'removed' THEN 0 ELSE users.password_set END,
+        updated_at = ${now}
+      WHERE users.status = 'removed'
+        OR (users.email_verified = 0 AND NOT EXISTS (SELECT 1 FROM members WHERE user_id = users.id))`,
     `INSERT INTO members (id, organization_id, user_id, role, created_at)
       SELECT ${id("mem")}, o.id, u.id, 'owner', ${now} FROM organizations o, users u
       WHERE o.slug = 'gharka' AND u.email = ${email}

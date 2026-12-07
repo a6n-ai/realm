@@ -21,8 +21,9 @@ const toStatements = (perms: OrgPermission[]) => {
   }
   return JSON.stringify(out);
 };
+// instr, not LIKE: "_" is allowed in a role name and is a LIKE wildcard.
 const holders = (org: string, name: string) =>
-  sql`(SELECT count(*) FROM members WHERE organization_id = ${org} AND (',' || replace(role, ' ', '') || ',') LIKE ${`%,${name},%`})`;
+  sql`(SELECT count(*) FROM members WHERE organization_id = ${org} AND instr(',' || replace(role, ' ', '') || ',', ${`,${name},`}) > 0)`;
 
 export function createRolesService(db: CrmDb, org: string) {
   const check = (name: string, permissions: string[], actor: Actor): RoleResult | null => {

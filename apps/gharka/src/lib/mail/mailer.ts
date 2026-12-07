@@ -1,3 +1,4 @@
+import type { OtpType } from "@foundry/auth/tanstack";
 import type { Env } from "../../env";
 import { consoleMailer } from "./console-mailer";
 import { memoryMailer } from "./memory-mailer";
@@ -7,7 +8,7 @@ import { RelayMailer } from "./relay-mailer";
 export type InviteStatus = "queued" | "sent" | "delivered" | "bounced" | "failed" | "suppressed" | "unknown";
 
 export interface Mailer {
-  sendSignInCode(to: string, code: string): Promise<void>;
+  sendSignInCode(to: string, code: string, type?: OtpType): Promise<void>;
   sendInvite(
     to: string,
     link: string,

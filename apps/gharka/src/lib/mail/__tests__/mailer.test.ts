@@ -71,6 +71,17 @@ describe("RelayMailer", () => {
     expect(calls[0]![1]).toMatchObject({ subject: "Your Gharka sign-in code: 123456" });
   });
 
+  it("the reset mail says reset-password code, not sign-in code", async () => {
+    const { rpc, calls } = fakeRelay();
+    await new RelayMailer(rpc, "k").sendSignInCode("a@b.co", "123456", "forget-password");
+    const mail = calls[0]![1] as { subject: string; html: string; text: string };
+    expect(mail.subject).toBe("Your Gharka reset-password code: 123456");
+    for (const body of [mail.html, mail.text]) {
+      expect(body).toContain("reset-password code");
+      expect(body).not.toContain("sign-in code");
+    }
+  });
+
   it("maps all six statuses", async () => {
     const base = { messageId: "m", sentAt: null, complainedAt: null, opens: 0, clicks: 0, error: null };
     const row = (key: string, status: "queued" | "sent" | "failed" | "suppressed", deliveredAt: number | null, bouncedAt: number | null) => ({

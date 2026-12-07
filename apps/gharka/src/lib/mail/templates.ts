@@ -1,3 +1,5 @@
+import type { OtpType } from "@foundry/auth/tanstack";
+
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -9,10 +11,13 @@ export function inviteMail(link: string, inviterName: string) {
   };
 }
 
-export function signInCodeMail(code: string) {
+export const codeName = (type?: OtpType) => (type === "forget-password" ? "reset-password code" : "sign-in code");
+
+export function signInCodeMail(code: string, type?: OtpType) {
+  const name = codeName(type);
   return {
-    subject: `Your Gharka sign-in code: ${code}`,
-    html: `<p>Your Gharka sign-in code is <strong>${esc(code)}</strong>.</p><p>It expires soon. If you did not ask for it, ignore this email.</p>`,
-    text: `Your Gharka sign-in code is ${code}.\n\nIt expires soon. If you did not ask for it, ignore this email.\n`,
+    subject: `Your Gharka ${name}: ${code}`,
+    html: `<p>Your Gharka ${name} is <strong>${esc(code)}</strong>.</p><p>It expires soon. If you did not ask for it, ignore this email.</p>`,
+    text: `Your Gharka ${name} is ${code}.\n\nIt expires soon. If you did not ask for it, ignore this email.\n`,
   };
 }
