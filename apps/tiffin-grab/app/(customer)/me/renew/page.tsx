@@ -1,9 +1,11 @@
+import type { Metadata } from "next";
 import { requireCustomerIdOrRedirect } from "@/lib/account/customer";
+import { currentUserId } from "@/lib/services/session-service";
 import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
 import { myRenewalWindows, mySubscriptionsSummary } from "@/lib/deliveries/customer-deliveries.service";
 import { loadBuilderInputs, withFirstStart } from "@/lib/wizard/builder-inputs";
 import { PageShell } from "@/components/ds";
-import { modeOptions, renewForm, wizardPlanType } from "@/lib/health-form/page-meta";
+import { modeOptions, renewForm, renewMeta, wizardPlanType } from "@/lib/health-form/page-meta";
 import { loadHealthFormInputs } from "@/lib/health-form/inputs";
 import { openModes } from "@/lib/mode/open-modes";
 import { HealthForm } from "@/components/health-form/health-form";
@@ -18,6 +20,12 @@ import { Wizard } from "@/components/wizard/wizard";
 import { quoteCodes, quoteCoins, selectionsFromQuote, type QuoteParams } from "@/lib/wizard/selections";
 import type { CurrentPlanSummary } from "@/components/wizard/current-plan-hint";
 import { LIVE, inOrderStatuses } from "@/lib/orders/status";
+
+// No redirect here: the page itself sends a signed-out visitor to sign in.
+export async function generateMetadata(): Promise<Metadata> {
+  const userId = await currentUserId();
+  return userId == null ? {} : renewMeta((await renewForm(userId)).kind);
+}
 
 export default async function RenewPlanPage({ searchParams }: { searchParams: Promise<QuoteParams & { full?: string }> }) {
   const userId = await requireCustomerIdOrRedirect();

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/mode/current-mode", () => ({ currentMode: vi.fn() }));
 
-import { subscribeMeta, wizardPlanType } from "../page-meta";
+import { renewMeta, subscribeMeta, wizardPlanType } from "../page-meta";
 
 describe("subscribeMeta", () => {
   it("keeps the Indian wizard strings", () => {
@@ -34,5 +34,12 @@ describe("wizardPlanType", () => {
     expect(wizardPlanType(undefined)).toBe("tiffin");
     expect(wizardPlanType("tiffin")).toBe("tiffin");
     expect(wizardPlanType("healthy")).toBe("tiffin");
+  });
+});
+
+describe("renewMeta", () => {
+  it("titles only the Health form", () => {
+    expect(renewMeta("health").title).toBe("Build your meal plan | HealthGrab");
+    expect(renewMeta("wizard")).toEqual({});
   });
 });
