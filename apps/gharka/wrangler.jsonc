@@ -1,0 +1,52 @@
+// Secrets come from the account Secrets Store (`secrets_store_secrets` below); values are never in this
+// file. Code reads them with readSecret() (src/lib/secrets.ts). Tests and local dev pass plain strings.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gharka",
+  "compatibility_date": "2026-11-23",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "main": "src/server.ts",
+  "observability": { "enabled": true },
+  // The Vite plugin supplies the directory (dist/client).
+  "assets": { "binding": "ASSETS" },
+  "workers_dev": false,
+  "preview_urls": false,
+  // The domain is not chosen yet: no routes, and the origins below are placeholders.
+  "routes": [],
+  "vars": {
+    "BETTER_AUTH_URL": "https://app.gharka.invalid",
+    "PUBLIC_URL": "https://gharka.invalid",
+    "MAILER": "relay",
+    "TURNSTILE_SITE_KEY": "",
+  },
+  // database_id is a placeholder until the database is created.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "gharka",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "drizzle",
+    },
+  ],
+  "services": [{ "binding": "RELAY", "service": "relay", "entrypoint": "RelayRpc" }],
+  "secrets_store_secrets": [
+    { "binding": "BETTER_AUTH_SECRET", "store_id": "d374ac890df14bff9410ff67ae23f88b", "secret_name": "GHARKA_BETTER_AUTH_SECRET" },
+    { "binding": "RELAY_API_KEY", "store_id": "d374ac890df14bff9410ff67ae23f88b", "secret_name": "GHARKA_RELAY_API_KEY" },
+    { "binding": "TURNSTILE_SECRET_KEY", "store_id": "d374ac890df14bff9410ff67ae23f88b", "secret_name": "GHARKA_TURNSTILE_SECRET_KEY" },
+  ],
+  // Bindings are not inherited by environments, so neither of these binds the Secrets Store.
+  "env": {
+    // `pnpm dev` (CLOUDFLARE_ENV=dev): same local D1 and Relay; secrets come from .dev.vars as plain strings.
+    "dev": {
+      "d1_databases": [
+        { "binding": "DB", "database_name": "gharka", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "drizzle" },
+      ],
+      "services": [{ "binding": "RELAY", "service": "relay", "entrypoint": "RelayRpc" }],
+      "routes": [],
+      "vars": { "BETTER_AUTH_URL": "http://app.localhost:3004", "PUBLIC_URL": "http://localhost:3004", "MAILER": "console", "TURNSTILE_SITE_KEY": "" },
+      "secrets_store_secrets": [],
+    },
+    // Vitest (vitest.config.ts): the test pool supplies D1, Relay, vars and plain-string secrets.
+    "test": { "routes": [], "vars": {}, "secrets_store_secrets": [] },
+  },
+}

@@ -1,0 +1,4 @@
+MAILER=console
+BETTER_AUTH_SECRET=gharka-local-secret-gharka-local-secret
+BETTER_AUTH_URL=http://app.localhost:3004
+PUBLIC_URL=http://localhost:3004
