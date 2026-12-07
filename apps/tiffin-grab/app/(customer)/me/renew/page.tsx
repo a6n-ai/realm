@@ -75,13 +75,13 @@ export default async function RenewPlanPage({ searchParams }: { searchParams: Pr
   }
   const data = quoteParams || full ? null : await loadQuickRenewForCustomer(userId, orgId, mode);
   if (data && renewPageMode({ quoteParams, full, data }) === "quick") {
-    const checkout = await loadCheckoutProps(orgId);
+    const [checkout, open] = await Promise.all([loadCheckoutProps(orgId), openModes(orgId)]);
     if (!checkout) return <CheckoutUnavailable />;
     return (
       <PageShell>
         <ModeSync mode={mode} />
         <div className="mx-auto w-full max-w-5xl">
-          <RenewCheckout data={data} checkout={checkout} />
+          <RenewCheckout data={data} checkout={checkout} modes={modeOptions(open)} />
         </div>
       </PageShell>
     );
@@ -98,9 +98,10 @@ export default async function RenewPlanPage({ searchParams }: { searchParams: Pr
   const quoted = selectionsFromQuote(client, params);
   const base = quoted ?? prior;
   const foodCategory = client.plans.find((p) => p.key === base.planKey)?.foodCategory;
-  const [renewalWindows, checkout] = await Promise.all([
+  const [renewalWindows, checkout, open] = await Promise.all([
     myRenewalWindows(userId, client.plans.map((p) => p.foodCategory)),
     loadCheckoutProps(orgId),
+    openModes(orgId),
   ]);
   const initial = withFirstStart(client, base, today, foodCategory ? renewalWindows[foodCategory]?.earliestStart ?? null : null, holidayDates);
   const live = subs.filter((s) => inOrderStatuses(LIVE, s.status));
@@ -140,6 +141,7 @@ export default async function RenewPlanPage({ searchParams }: { searchParams: Pr
           popular={popular}
           existingStartDates={live.map((s) => s.startDate).filter(Boolean)}
           trial={trial}
+          modes={modeOptions(open)}
         />
       </div>
     </PageShell>

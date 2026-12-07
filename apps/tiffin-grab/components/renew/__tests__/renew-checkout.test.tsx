@@ -15,6 +15,7 @@ vi.mock("@/lib/wizard/actions", () => ({
 }));
 vi.mock("@/lib/checkout/actions", () => ({ confirmSubscription: vi.fn(), payCheckout: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("@/lib/mode/actions", () => ({ setMode: vi.fn().mockResolvedValue(undefined) }));
 vi.mock("@foundry/ui/toast", () => ({ toast: { error: vi.fn() } }));
 
 import { RenewCheckout } from "../../../app/(customer)/me/renew/quick-renew-client";
@@ -58,6 +59,7 @@ beforeEach(() => {
   repriceMock.mockReset();
   repriceMock.mockResolvedValue(priced(123.45));
   router.push.mockClear();
+  router.replace.mockClear();
   sessionStorage.clear();
 });
 afterEach(() => { vi.useRealTimers(); cleanup(); });
@@ -135,6 +137,41 @@ describe("RenewCheckout", () => {
     await screen.findAllByText("$123.45");
     fireEvent.click(screen.getAllByRole("button", { name: "Back" })[0]!);
     expect(router.push).toHaveBeenCalledWith("/me", expect.anything());
+  });
+
+  const both = [{ mode: "healthy" as const, label: "Health" }, { mode: "tiffin" as const, label: "Indian" }];
+  const asks = () => screen.queryByRole("dialog", { name: "Switch to Health plans?" });
+  const withModes = (d = data, modes = both) => <RenewCheckout data={d} checkout={checkout} modes={modes} />;
+
+  it("no switch without two modes", () => {
+    render(ui());
+    expect(screen.queryByRole("switch")).toBeNull();
+    cleanup();
+    render(withModes(data, both.slice(1)));
+    expect(screen.queryByRole("switch")).toBeNull();
+  });
+
+  it("with both modes the Renew step shows the switch, and Delivery does not", async () => {
+    render(withModes());
+    expect(screen.getByRole("switch", { name: "Health" }).getAttribute("aria-checked")).toBe("false");
+    await cont();
+    await screen.findByRole("heading", { name: "Where should we deliver?" });
+    expect(screen.queryByRole("switch")).toBeNull();
+  });
+
+  it("a prefilled renewal switches without asking, also after a server refresh", async () => {
+    const { rerender } = render(withModes());
+    rerender(withModes({ ...data, initial: { ...initial } }));
+    fireEvent.click(screen.getByRole("switch", { name: "Health" }));
+    expect(asks()).toBeNull();
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/me/renew?mode=healthy"));
+  });
+
+  it("a changed plan asks before switching", () => {
+    render(withModes());
+    fireEvent.change(screen.getByRole("slider", { name: "Commitment length" }), { target: { value: "0" } });
+    fireEvent.click(screen.getByRole("switch", { name: "Health" }));
+    expect(asks()).toBeTruthy();
   });
 
   it("Edit in the order summary goes back to Plan from Delivery", async () => {

@@ -154,6 +154,8 @@ export type CheckoutPlanSlot = {
   price: PricingResult | null;
   canContinue: boolean;
   pending?: boolean;
+  /** Top-bar control shown while Plan is open. */
+  trailing?: ReactNode;
 };
 
 /** The plan builder (Wizard) hands Checkout its finished picks in memory, so Delivery and Payment open in place instead of navigating to /checkout. */
@@ -1128,6 +1130,7 @@ export function Checkout({
         onBack={goBack}
         backLabel={backLabel}
         stepTag={step === 0 ? "Renew" : CHECKOUT_STEPS[step]}
+        trailing={step === 0 ? plan?.trailing : undefined}
         brand={meals ? <HealthBrandLink href={closeHref} /> : undefined}
       />
 

@@ -74,7 +74,7 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
 
   // The cookie wins here, but a ?mode= on this very request has not been written yet (the proxy sets it on this response).
   const mode = parseMode(params.mode) ?? parseMode(jar.get(MODE_COOKIE)?.value);
-  const [coupons, inputs, reviews] = await Promise.all([couponsService.listAvailable(), resolveRequestOrg().then(loadBuilderInputs), summaryOrNull(siteForPlanType(mode))]);
+  const [coupons, inputs, reviews, open] = await Promise.all([couponsService.listAvailable(), resolveRequestOrg().then(loadBuilderInputs), summaryOrNull(siteForPlanType(mode)), resolveRequestOrg().then(openModes)]);
   const { catalog, client, today, holidayDates, popular, trial } = inputs;
   // A mode with nothing to sell (Health before its plans have priced sizes) must say so: the wizard
   // only checks that the mode has a plan, not that the plan has a priced size.
@@ -93,7 +93,7 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
   }
   if (mode && formKind(mode) === "health") {
     const org = await resolveRequestOrg();
-    const [health, open] = await Promise.all([loadHealthFormInputs(org, mode), openModes(org)]);
+    const health = await loadHealthFormInputs(org, mode);
     if (health) {
       const healthQuote = selectionsFromQuote(health.client, params);
       const healthInitial = withFirstStart(health.client, healthQuote ?? initialSelections, health.today, null, health.holidayDates);
@@ -150,6 +150,7 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
         popular={popular}
         trial={trial}
         trust={trust}
+        modes={modeOptions(open)}
         intro={gift || coupons.length ? <>{gift ? <ReferralGift from={gift.from} figure={gift.figure} /> : null}<SubscribeCouponsPreview coupons={coupons} /></> : undefined}
         signIn={{ googleClientId: googleSignInEnabled() ? googleClientId() : null, oauthError: error ?? null, referralCode }}
       />
