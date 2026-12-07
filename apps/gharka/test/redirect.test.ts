@@ -29,6 +29,7 @@ test("a customer is sent to the customer home", async () => {
 
 test("staff set a password before any staff page, then the page renders in the app shell", async () => {
   const id = await insertUser("guard-owner@example.com", "owner");
+  await env.DB.prepare("update users set password_set = 0 where id = ?").bind(id).run();
   const cookie = await signIn("guard-owner@example.com");
   expect((await redirectOf("/staff/settings/members", cookie)).pathname).toBe("/set-password");
 

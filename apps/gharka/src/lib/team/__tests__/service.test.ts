@@ -1,7 +1,7 @@
 import { env, SELF } from "cloudflare:test";
 import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import {
-  actorOf, BASE, freshIp, headersFor, insertCustomer, json, memberRows, memberStmt, orgStmt, sessionRows, signIn, TEST_ORG,
+  actorOf, BASE, freshIp, headersFor, insertCustomer, insertOrg, json, memberRows, memberStmt, orgStmt, sessionRows, signIn, TEST_ORG,
   userIdByEmail, userRow,
 } from "../../../../test/helpers";
 import { applyMigrations } from "../../../../test/migrate";
@@ -227,6 +227,37 @@ describe("invite", () => {
     expect(await mk().svc.invite({ email: "c@example.com", name: "C", role: "member" }, admin)).toMatchObject({ ok: true, sent: true });
     expect(await userIdByEmail("c@example.com")).toBe(customerId);
     expect(await memberRows(customerId)).toHaveLength(1);
+  });
+
+  // Someone may have signed up with another person's email: nothing they hold may carry into staff access.
+  test("a customer who becomes staff loses the old session and password", async () => {
+    const id = await insertCustomer("c3@example.com");
+    await env.DB.batch([
+      env.DB.prepare("update users set password_set = 1, email_verified = 1 where id = ?").bind(id),
+      credential(id, "h"),
+    ]);
+    const old = headersFor(await signIn("c3@example.com"));
+    expect(await mk().svc.invite({ email: "c3@example.com", name: "C", role: "member" }, admin)).toMatchObject({ ok: true });
+    await expect(requireActor(env, old)).rejects.toMatchObject({ message: "unauthorized" });
+    expect(await sessionRows(id)).toHaveLength(0);
+    expect(await all("select * from accounts where user_id = ?", id)).toHaveLength(0);
+    expect(await userRow(id)).toMatchObject({ password_set: 0, email_verified: 0 });
+  });
+
+  test("staff invited again, here or by another organisation, keeps password and sessions", async () => {
+    await env.DB.batch([
+      env.DB.prepare("update users set password_set = 1, email_verified = 1 where id = 'usr_sam'"),
+      session("ses_sam", "usr_sam"),
+      credential("usr_sam", "h"),
+    ]);
+    const other = await insertOrg();
+    const elsewhere = createTeamService(getDb(env), other, createMemoryMailer(), AUTH_URL);
+    const input = { email: "usr_sam@x.io", name: "Sam", role: "member" };
+    expect(await mk().svc.invite(input, admin)).toEqual({ ok: false, code: "already_active" });
+    expect(await elsewhere.invite(input, actorOf("usr_admin", "Ada", "owner", other))).toMatchObject({ ok: true });
+    expect(await sessionRows("usr_sam")).toHaveLength(1);
+    expect(await all("select * from accounts where user_id = 'usr_sam'")).toHaveLength(1);
+    expect(await userRow("usr_sam")).toMatchObject({ password_set: 1, email_verified: 1 });
   });
 
   test("a customer cannot act as staff", async () => {

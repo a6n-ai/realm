@@ -7,6 +7,7 @@ export const { errorText, reasonText } = createErrorText({
   password_exists: "This account already has a password. Change it from Account.",
   bad_origin: "That request was blocked. Reload the page and try again.",
   no_organization: "You are not in any organisation yet.",
+  password_required: "Set a password before using the staff console.",
   not_found: "That record no longer exists.",
   "not found": "That record no longer exists.",
   mail_unavailable: "Mail is not available right now.",

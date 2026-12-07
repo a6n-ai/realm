@@ -21,6 +21,7 @@ describe("password reset by email code", () => {
   test("signs out every existing session and flips passwordSet", async () => {
     const email = `reset-${freshId()}@gharka.test`;
     const id = await insertUser(email, "member");
+    await env.DB.prepare("update users set password_set = 0 where id = ?").bind(id).run();
     const headers = headersFor(await signIn(email));
     expect(await getSession(env, headers)).not.toBeNull();
 

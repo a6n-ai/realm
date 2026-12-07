@@ -30,9 +30,9 @@ export async function insertUser(email: string, role: OrgRole, status: "active" 
   const id = `usr_${freshId()}`;
   const now = Date.now();
   await env.DB.prepare(
-    "insert into users (id, name, email, status, created_at, updated_at) values (?, ?, ?, ?, ?, ?)",
+    "insert into users (id, name, email, status, password_set, created_at, updated_at) values (?, ?, ?, ?, ?, ?, ?)",
   )
-    .bind(id, email, email, status, now, now)
+    .bind(id, email, email, status, status === "active" ? 1 : 0, now, now)
     .run();
   if (status === "active") await addMember(id, await ensureTestOrg(), role, now);
   return id;

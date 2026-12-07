@@ -22,6 +22,7 @@ export async function requireActor(
   if (!user) throw new ConsoleError(401, "unauthorized");
   const m = await resolveMembership(getDb(env), user.id, user.activeOrganizationId);
   if (!m) throw new ConsoleError(409, "no_organization");
+  if (!user.passwordSet) throw new ConsoleError(403, "password_required");
   if (opts.permission && !m.permissions.includes(opts.permission)) throw new ConsoleError(403, "forbidden");
   if (opts.write) checkOrigin(env, headers);
   return { userId: user.id, name: user.name, organizationId: m.organizationId, role: m.role, permissions: m.permissions };

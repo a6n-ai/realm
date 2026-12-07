@@ -118,15 +118,21 @@ export function createTeamService(db: CrmDb, org: string, mailer: Mailer | (() =
       if (!m) return { ok: false, code: "mail_unavailable" };
       const now = Date.now();
       const inviteId = newId("inv");
-      // One unit. The account is created, or reactivated when it was removed from the platform; an active account (a
-      // customer) is kept as it is. The membership row decides: changes() = 0 means already a member here.
+      const memberId = newId("mem");
+      const uid = sql`(SELECT id FROM users WHERE email = ${email})`;
+      // True only when this batch added the person's first membership.
+      const firstJoin = sql`EXISTS (SELECT 1 FROM members WHERE id = ${memberId}) AND (SELECT count(*) FROM members WHERE user_id = ${uid}) = 1`;
+      // One unit. The account is created, or reactivated when it was removed from the platform; an active account is
+      // reused. The membership row decides: changes() = 0 means already a member here.
+      // A customer turning staff starts with a fresh credential: whoever signed up with this email must not carry
+      // a session or password into staff access.
       const [, member, invite] = await atomic(db, () => [
         sql`INSERT INTO users (id, name, email, status, password_set, email_verified, created_at, updated_at)
           VALUES (${newId("usr")}, ${name}, ${email}, 'active', 0, 0, ${now}, ${now})
           ON CONFLICT(email) DO UPDATE SET name = excluded.name, status = 'active', password_set = 0, updated_at = ${now}
           WHERE users.status = 'removed'`,
         sql`INSERT INTO members (id, organization_id, user_id, role, created_at)
-          SELECT ${newId("mem")}, ${org}, u.id, ${role}, ${now} FROM users u
+          SELECT ${memberId}, ${org}, u.id, ${role}, ${now} FROM users u
           WHERE u.email = ${email} AND u.status = 'active'
             AND NOT EXISTS (SELECT 1 FROM members m WHERE m.user_id = u.id AND m.organization_id = ${org})`,
         {
@@ -137,6 +143,9 @@ export function createTeamService(db: CrmDb, org: string, mailer: Mailer | (() =
               'invite:' || u.id || ':' || ${org} || ':' || (SELECT count(*) + 1 FROM invites WHERE user_id = u.id AND organization_id = ${org})
             FROM users u WHERE u.email = ${email}`,
         },
+        sql`DELETE FROM sessions WHERE user_id = ${uid} AND ${firstJoin}`,
+        sql`DELETE FROM accounts WHERE user_id = ${uid} AND provider_id = 'credential' AND ${firstJoin}`,
+        sql`UPDATE users SET password_set = 0, email_verified = 0, updated_at = ${now} WHERE id = ${uid} AND ${firstJoin}`,
       ]);
       if (changed(member) === 0) return { ok: false, code: "already_active" };
       if (changed(invite) !== 1) return { ok: false, code: "not_found" };

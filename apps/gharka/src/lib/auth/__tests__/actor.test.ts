@@ -42,6 +42,15 @@ describe("requireActor", () => {
     expect((err as ConsoleError).message).toBe("bad_origin");
   });
 
+  test("403 password_required for staff with no password set", async () => {
+    const email = `pending-${freshId()}@gharka.test`;
+    const id = await insertUser(email, "admin");
+    await env.DB.prepare("update users set password_set = 0 where id = ?").bind(id).run();
+    const err = await rejects(requireActor(env, headersFor(await signIn(email)), {}));
+    expect((err as ConsoleError).status).toBe(403);
+    expect((err as ConsoleError).message).toBe("password_required");
+  });
+
   test("admin with matching Origin gets an Actor", async () => {
     const email = `admin-${freshId()}@gharka.test`;
     const id = await insertUser(email, "admin");
@@ -61,7 +70,7 @@ describe("organisation membership", () => {
   test("a custom role's permissions are honoured", async () => {
     const email = `lead-${freshId()}@gharka.test`;
     const id = await insertUser(email, "member", "removed");
-    await env.DB.prepare("update users set status = 'active' where id = ?").bind(id).run();
+    await env.DB.prepare("update users set status = 'active', password_set = 1 where id = ?").bind(id).run();
     const org = await insertOrg();
     await env.DB.prepare("insert into organization_roles (id, organization_id, role, permission, created_at) values (?, ?, 'lead', ?, ?)")
       .bind(`orl_${freshId()}`, org, JSON.stringify({ invitation: ["create"] }), Date.now())
