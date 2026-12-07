@@ -21,6 +21,9 @@ export default defineConfig({
           BETTER_AUTH_SECRET: "gharka-test-secret-gharka-test-secret",
           BETTER_AUTH_URL: "http://app.localhost",
           PUBLIC_URL: "http://localhost",
+          // Pinned, or a developer's .dev.vars test keys turn sign-up on and fail the "not available" test.
+          TURNSTILE_SITE_KEY: "",
+          TURNSTILE_SECRET_KEY: "",
         },
       },
     }),
