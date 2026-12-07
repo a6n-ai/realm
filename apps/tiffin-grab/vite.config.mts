@@ -18,6 +18,8 @@ const root = fileURLToPath(new URL(".", import.meta.url));
 export default defineConfig({
   resolve: {
     alias: {
+      // Before "@", which would match it first.
+      "@/lib/navigation/replace-view-url": fileURLToPath(new URL("./src/shims/replace-view-url.ts", import.meta.url)),
       "@": root,
       // Shims for Next and OpenNext APIs, so shared code compiles unchanged (deleted in the final phase).
       "@opennextjs/cloudflare": fileURLToPath(new URL("./src/shims/opennext-cloudflare.ts", import.meta.url)),

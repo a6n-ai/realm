@@ -25,6 +25,7 @@ import { WeekStrip } from "./week-strip";
 import { deliveryAddress } from "@/lib/deliveries/view/current-address";
 import { addDaysIso } from "@foundry/commons/util/dates";
 import { LIVE_DISPLAY, inOrderStatuses } from "@/lib/orders/status";
+import { replaceViewUrl } from "@/lib/navigation/replace-view-url";
 
 const ACTIONS: TripAction[] = ["pick", "swap", "move"];
 
@@ -117,7 +118,7 @@ export function DeliveriesView({ plan, subs, waitingRenewal = false, windows, tr
     startNav(() => router.replace(`/me${qs({ week: monday, trip: null, action: null, ...over })}`, { scroll: false }));
   const select = (date: string) => {
     setSel(date);
-    window.history.replaceState(null, "", qs({ trip: date, action: null }));
+    replaceViewUrl(qs({ trip: date, action: null }));
     if (window.innerWidth < 1024) window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const goTo = (date: string) => {
@@ -159,7 +160,7 @@ export function DeliveriesView({ plan, subs, waitingRenewal = false, windows, tr
   const done = (message?: string) => {
     setActive(null);
     // A sheet opened from ?action= must not reopen when the page data refreshes.
-    if (new URLSearchParams(window.location.search).has("action")) window.history.replaceState(null, "", qs({ action: null }));
+    if (new URLSearchParams(window.location.search).has("action")) replaceViewUrl(qs({ action: null }));
     if (message) changed(message);
   };
   const resume = (dates: string[] | "all") => startRelease(async () => {
