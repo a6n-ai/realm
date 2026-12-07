@@ -1,5 +1,6 @@
 "use client";
 
+import "@/lib/maps/worker";
 import dynamic from "next/dynamic";
 import type { StaticMap as StaticMapType } from "@foundry/design-system";
 
