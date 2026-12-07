@@ -1,9 +1,9 @@
 import type { ClientCatalogSnapshot } from "@/lib/catalog/types";
 import type { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
-import { DEFAULT_EATING_DAYS, FIXED_PERSONS, firstBlockedStep, reconcileSelections, type WizardSelections } from "@/lib/wizard/selections";
+import { DEFAULT_EATING_DAYS, FIXED_PERSONS, firstBlockedStep, initialSelections, reconcileSelections, type WizardSelections } from "@/lib/wizard/selections";
 import { isWeekendDay } from "@foundry/commons/util/dates";
 import type { Ordering } from "@/db/schema/enums";
-import { isQuantityOrder, splitError } from "@/lib/orders/ordering";
+import { fitSplit, isQuantityOrder, splitError } from "@/lib/orders/ordering";
 import { categoryRules } from "@/lib/catalog/category-rules";
 import { orderDeliveryDays } from "@/lib/deliveries/schedule/delivery-days";
 
@@ -72,4 +72,21 @@ export function renewMealSplit(catalog: ClientCatalogSnapshot, src: RenewSource)
     unitsPerDelivery: src.unitsPerDelivery,
     splitError: splitError(src.unitsPerDelivery, { deliveryDays, ...categoryRules(catalog, plan.foodCategory).limits, trial: false }),
   };
+}
+
+/** The prior meal order as Health form picks: the split kept, or refit when today's limits refuse it. Start date stays empty. */
+export function mealPrefill(catalog: ClientCatalogSnapshot, src: RenewSource): WizardSelections | null {
+  const carried = renewMealSplit(catalog, src);
+  if (!carried) return null;
+  const weekdays = (catalog.frequencies.find((f) => f.key === src.frequencyKey)?.weekdays ?? []) as DayOfWeek[];
+  const rules = categoryRules(catalog, catalog.plans.find((p) => p.key === src.planKey)!.foodCategory);
+  return reconcileSelections(catalog, {
+    ...initialSelections,
+    planKey: src.planKey,
+    mealSizeId: src.mealSizePublicId ?? "",
+    frequencyKey: src.frequencyKey,
+    eatingDays: [],
+    durationWeeks: src.durationWeeks,
+    unitsPerDelivery: carried.splitError ? fitSplit(carried.unitsPerDelivery, weekdays, rules) : carried.unitsPerDelivery,
+  });
 }

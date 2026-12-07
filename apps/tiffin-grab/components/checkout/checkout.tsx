@@ -46,12 +46,14 @@ import { needsCaptchaToken } from "@/lib/checkout/captcha-gate";
 import { toast } from "@foundry/ui/toast";
 import { emailSchema, phoneSchema } from "@foundry/commons";
 import { asWizardOrigin, originHref, parsePlanSteps, wizardSession } from "@/lib/wizard/session";
+import { mealCheckoutFacts } from "@/lib/health-form/meal-form";
 import { firstBlockedStep, mealNote, pickedAddons, reconcileSelections, type WizardOrigin, type WizardSelections } from "@/lib/wizard/selections";
 
 function isPlanRenewalCheckout(): boolean {
   return wizardSession.origin() === "renew";
 }
 import { OrderSummary, startLabel } from "@/components/checkout/order-summary";
+import { HealthBrandLink } from "@/components/brand-logo";
 import { SubscribeChrome } from "@/components/wizard/subscribe-chrome";
 import { CHECKOUT_STEPS, Progress } from "@/components/wizard/progress";
 import { BottomBar, Button, buttonClass, Label, PillToggle, Sheet, InfoBar } from "@/components/kit";
@@ -863,10 +865,11 @@ export function Checkout({
   const lockContact = prefill != null;
   const meal = catalog?.mealSizes.find((m) => m.publicId === selections.mealSizeId);
   const baseline = catalog?.plans.find((p) => p.key === selections.planKey)?.name;
+  const meals = catalog ? mealCheckoutFacts(catalog, selections, wizardSession.dishNames()) : null;
   const freq = catalog?.frequencies.find((f) => f.key === selections.frequencyKey);
   // The frequency name already spells out its days; the eating-day pills show the chosen ones.
   const deliveryType = selections.trialDays != null
-    ? `Trial · ${selections.trialDays} ${selections.trialDays === 1 ? "day" : "days"}`
+    ? meals ? `Trial · ${meals.total(selections.trialDays)}` : `Trial · ${selections.trialDays} ${selections.trialDays === 1 ? "day" : "days"}`
     : (freq?.name ?? null);
   const editHref = originHref(origin);
 
@@ -959,7 +962,7 @@ export function Checkout({
   const reveal = { initial: { opacity: 0, y: reduce ? 0 : 8 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0 }, transition: spring };
 
   const summary = (plain = false) => (
-    <OrderSummary plain={plain} selections={selections} result={shown} mealName={meal?.name} addons={pickedAddons(catalog, selections)} baseline={baseline} deliveryType={deliveryType} startNote={startNote} editHref={editHref} onEdit={plan || handoff ? editPlan : undefined} deliverTo={deliverTo} />
+    <OrderSummary plain={plain} selections={selections} result={shown} mealName={meal?.name} addons={pickedAddons(catalog, selections)} baseline={baseline} deliveryType={deliveryType} startNote={startNote} editHref={editHref} onEdit={plan || handoff ? editPlan : undefined} deliverTo={deliverTo} meals={meals ?? undefined} />
   );
 
   const cardPay = <CardPay dialogOpen={cardDialog} onDialogOpenChange={setCardDialog} trust={false} />;
@@ -1125,6 +1128,7 @@ export function Checkout({
         onBack={goBack}
         backLabel={backLabel}
         stepTag={step === 0 ? "Renew" : CHECKOUT_STEPS[step]}
+        brand={meals ? <HealthBrandLink href={closeHref} /> : undefined}
       />
 
       <div className="grid grid-cols-1 gap-10 md:grid-cols-[minmax(0,1fr)_340px] md:items-start lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-14">
@@ -1147,7 +1151,10 @@ export function Checkout({
               {step !== 2 ? null : <OrderGlance
                 title={meal?.name ?? "Your plan"}
                 baseline={baseline}
-                meta={[result ? `${result.tiffinCount} tiffins` : null, perWeek ? `${perWeek} a week` : null, start ? `Starts ${start}` : null].filter(Boolean).join(" · ")}
+                meta={(meals
+                  ? [result ? meals.total(result.tiffinCount) : null, meals.perWeek, start ? `Starts ${start}` : null]
+                  : [result ? `${result.tiffinCount} tiffins` : null, perWeek ? `${perWeek} a week` : null, start ? `Starts ${start}` : null]
+                ).filter(Boolean).join(" · ")}
                 address={deliverTo?.address}
                 total={result?.total}
                 saved={result?.adjustments.reduce((n, a) => n + a.amount, 0)}
@@ -1307,12 +1314,12 @@ export function Checkout({
   // The settled state keeps the checkout shell (header, progress, bottom bar); the receipt already carries the order, so no summary column.
   const paidLayout = (kind: "paid" | "processing" | "submitted", receipt: ReactNode, ready: boolean, primary: { label: string; href: string }, secondary?: { label: string; href: string }) => (
     <div className="pb-[calc(var(--bottom-bar-h,7rem)+1rem)] sm:pb-10">
-      <SubscribeChrome topBack closeHref="/me/deliveries" onBack={() => router.replace("/me/deliveries")} backLabel="Deliveries" stepTag="Paid" />
+      <SubscribeChrome topBack closeHref="/me/deliveries" onBack={() => router.replace("/me/deliveries")} backLabel="Deliveries" stepTag="Paid" brand={meals ? <HealthBrandLink href="/me/deliveries" /> : undefined} />
       <div className="mx-auto max-w-xl">
         <Progress steps={CHECKOUT_STEPS} current={CHECKOUT_STEPS.length - 1} planParts={planSteps.length} planNames={planSteps} />
         <PaidPage
           kind={kind}
-          subtitle={kind === "processing" ? "We'll confirm by email." : kind === "submitted" ? "We'll verify your e-Transfer and email you." : start ? `Your first tiffin arrives ${start}.` : "We've emailed your receipt."}
+          subtitle={kind === "processing" ? "We'll confirm by email." : kind === "submitted" ? "We'll verify your e-Transfer and email you." : start ? (meals ? `${meals.firstArrives} ${start}.` : `Your first tiffin arrives ${start}.`) : "We've emailed your receipt."}
           receipt={receipt}
           ready={ready}
           primary={primary}

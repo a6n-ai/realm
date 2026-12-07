@@ -6,14 +6,14 @@ import { activatePageData } from "@/lib/account/activate.page-data";
 import { customerFunnelUserId } from "@/lib/account/funnel-entry";
 import { funnelShellData } from "@/lib/account/funnel-shell.page-data";
 import { getSession } from "@/lib/auth/session";
-import { loadCheckoutProps } from "@/lib/checkout/load-props";
+import { checkoutPageData } from "@/lib/checkout/checkout.page-data";
 import { MODE_COOKIE, parseMode, setModeCookie } from "@/lib/mode/cookie";
 import { unsubscribePageData } from "@/lib/notifications/unsubscribe.page-data";
 import { parseReferralCode, REFERRAL_COOKIE, setReferralCookie } from "@/lib/referrals/cookie";
 import { publicOrigin } from "@/lib/routing/apex";
 import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
 import { newOrderHref } from "@/lib/wizard/selections";
-import { referralShare, subscribePageData } from "@/lib/wizard/subscribe.page-data";
+import { referralShare, subscribePageData, subscribeText } from "@/lib/wizard/subscribe.page-data";
 import { publicAccess } from "./guarded";
 
 const search = (raw: unknown) => z.record(z.string(), z.string().optional()).parse(raw);
@@ -38,13 +38,12 @@ export const loadSubscribe = createServerFn({ method: "GET" })
     const ref = parseReferralCode(data.ref);
     if (ref) setReferralCookie(jar, ref);
     const [page, share] = await Promise.all([subscribePageData(data, request), referralShare(data.ref)]);
-    return { page, share, origin: publicOrigin() };
+    return { page, share, text: subscribeText(data, request.modeCookie), origin: publicOrigin() };
   });
 
 export const loadCheckout = createServerFn({ method: "GET" }).handler(async () => {
   publicAccess("a signed-out visitor is sent to the builder; the rest is read for the session user alone");
-  if ((await customerFunnelUserId()) == null) redirect("/subscribe");
-  return { props: await loadCheckoutProps(await resolveRequestOrg()) };
+  return checkoutPageData();
 });
 
 export const loadActivate = createServerFn({ method: "GET" })

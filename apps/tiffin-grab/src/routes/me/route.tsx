@@ -7,7 +7,7 @@ import { checkCustomerGate, loadCustomerShell } from "../../lib/customer-shell.f
 // The customer layout, as app/(customer)/layout.tsx has it.
 export const Route = createFileRoute("/me")({
   beforeLoad: async () => void (await checkCustomerGate()),
-  loader: () => loadCustomerShell(),
+  loader: ({ location }) => loadCustomerShell({ data: location.pathname }),
   // The customer app waits on the thinking orb, not a skeleton.
   pendingComponent: OrbLoading,
   component: function Customer() {

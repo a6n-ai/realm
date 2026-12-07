@@ -40,4 +40,23 @@ describe("resolveMode", () => {
     expect(resolveMode(APP, jar("healthy"), only("tiffin"), "/me")).toBe("tiffin");
     expect(resolveMode(HEALTH, jar(), only("tiffin"), "/me")).toBe("tiffin");
   });
+
+  it("pins /me/deliveries", () => {
+    expect(resolveMode(APP, jar("healthy"), ["tiffin", "healthy"], "/me/deliveries")).toBe("healthy");
+  });
+
+  it("/me/renew follows the cookie when its template has an open plan", () => {
+    expect(resolveMode(APP, jar("healthy"), ["tiffin"], "/me/renew", ["tiffin", "healthy"])).toBe("healthy");
+    expect(resolveMode(APP, jar("healthy"), ["tiffin"], "/me/renew/x", ["tiffin", "healthy"])).toBe("healthy");
+  });
+
+  it("/me/renew keeps the Indian renew for a healthy cookie while Health has no open plan", () => {
+    expect(resolveMode(APP, jar("healthy"), ["tiffin"], "/me/renew", ["tiffin"])).toBe("tiffin");
+    expect(resolveMode(APP, jar("healthy"), ["tiffin"], "/me/renew", [])).toBe("tiffin");
+  });
+
+  it("the open list changes nothing on other /me pages", () => {
+    expect(resolveMode(APP, jar("healthy"), ["tiffin"], "/me/deliveries", ["tiffin", "healthy"])).toBe("tiffin");
+    expect(resolveMode(APP, jar("healthy"), ["tiffin"], "/me", ["tiffin", "healthy"])).toBe("tiffin");
+  });
 });

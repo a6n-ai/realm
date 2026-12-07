@@ -7,13 +7,15 @@ import { pageMeta } from "@/lib/landing/meta";
 import { MODE_COOKIE } from "@/lib/mode/cookie";
 import { REFERRAL_COOKIE } from "@/lib/referrals/cookie";
 import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
-import { SUBSCRIBE_PAGE } from "@/lib/wizard/subscribe-meta";
-import { referralShare, subscribePageData, type SubscribeParams } from "@/lib/wizard/subscribe.page-data";
+import { referralShare, subscribePageData, subscribeText, type SubscribeParams } from "@/lib/wizard/subscribe.page-data";
 import { newOrderHref } from "@/lib/wizard/selections";
 
-export async function generateMetadata({ searchParams }: { searchParams: Promise<{ ref?: string }> }): Promise<Metadata> {
-  const meta = pageMeta(SUBSCRIBE_PAGE.title, SUBSCRIBE_PAGE.description, SUBSCRIBE_PAGE.path);
-  const share = await referralShare((await searchParams).ref);
+// A referral link previews (WhatsApp, iMessage, Facebook) as the friend's promo card with their code.
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ ref?: string; mode?: string }> }): Promise<Metadata> {
+  const params = await searchParams;
+  const { title: pageTitle, description: pageDescription, path } = subscribeText(params, (await cookies()).get(MODE_COOKIE)?.value);
+  const meta = pageMeta(pageTitle, pageDescription, path);
+  const share = await referralShare(params.ref);
   if (!share) return meta;
   const { title, description, image } = share;
   return {

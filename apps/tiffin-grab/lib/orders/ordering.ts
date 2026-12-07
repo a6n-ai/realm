@@ -1,5 +1,6 @@
 import { WEEK_DAYS, type DayOfWeek, type Ordering } from "@/db/schema/enums";
 import type { Unit } from "@/lib/deliveries/view";
+import type { CategoryRules } from "@/lib/catalog/category-rules";
 export type { DraftDishPick } from "@/db/schema/orders";
 import { subscriptionDeliveryDates } from "@/lib/deliveries/schedule/delivery-dates";
 
@@ -7,7 +8,7 @@ export function isQuantityOrder(o: { ordering: Ordering }): boolean {
   return o.ordering === "quantity";
 }
 
-const mondayFirst = (days: readonly DayOfWeek[]) => [...days].sort((a, b) => WEEK_DAYS.indexOf(a) - WEEK_DAYS.indexOf(b));
+export const mondayFirst = (days: readonly DayOfWeek[]) => [...days].sort((a, b) => WEEK_DAYS.indexOf(a) - WEEK_DAYS.indexOf(b));
 
 export const weeklyUnitsOf = (split: readonly number[] | null): number => (split ?? []).reduce((sum, n) => sum + n, 0);
 
@@ -53,4 +54,28 @@ export function plannedMealDeliveries(
   if (o.trial) return dates.slice(0, 1).map((d) => ({ date: d.dateIso, units: o.unitsPerDelivery[0]! }));
   const units = unitsByWeekday(o.unitsPerDelivery, deliveryWeekdays);
   return dates.map((d) => ({ date: d.dateIso, units: units[d.dayOfWeek]! }));
+}
+
+/** Monday-first split that fits the delivery days and the weekly limits: a valid one is kept, any other is refit from its total. */
+export function fitSplit(
+  split: readonly number[] | undefined,
+  deliveryWeekdays: readonly DayOfWeek[],
+  rules: Pick<CategoryRules, "limits" | "weekStartDay">,
+): number[] {
+  if (!deliveryWeekdays.length) return [];
+  const { limits } = rules;
+  if (split && splitError(split, { deliveryDays: deliveryWeekdays.length, ...limits, trial: false }) === null) return [...split];
+  const total = weeklyUnitsOf(split ?? null) || limits.min;
+  const floor = Math.max(limits.min, deliveryWeekdays.length);
+  return evenSplit(Math.min(Math.max(total, floor), limits.max), deliveryWeekdays, rules.weekStartDay);
+}
+
+export function moveMeal(split: readonly number[], from: number, to: number): number[] {
+  if (from === to || (split[from] ?? 0) <= 1) return [...split];
+  return split.map((n, i) => (i === from ? n - 1 : i === to ? n + 1 : n));
+}
+
+/** A meal trial's `maxDays` counts meals: no day picker, a stepper from mealMin to mealMax. */
+export function trialMode(quantity: boolean, maxDays: number | null, minUnits: number | null): { multiDay: boolean; mealMin: number; mealMax: number } {
+  return { multiDay: !quantity && (maxDays ?? 0) > 1, mealMin: minUnits ?? 1, mealMax: maxDays ?? 0 };
 }

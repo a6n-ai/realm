@@ -16,9 +16,10 @@ const { db } = await import("@/db/client");
 const { orders } = await import("@/db/schema");
 const { ensureSystemUser } = await import("@/db/test-helpers");
 const { loadCatalogSnapshot } = await import("@/lib/catalog/load");
+const { toClientCatalog } = await import("@/lib/catalog/types");
 const { createOrder } = await import("@/lib/orders/create-order");
 const { currentMode } = await import("@/lib/mode/current-mode");
-const { loadQuickRenewForCustomer } = await import("../quick-renew.service");
+const { loadPriorSelections, loadQuickRenewForCustomer } = await import("../quick-renew.service");
 const { payOrder, resetQuantity, seedHealth, startSunday } = await import("@/lib/menu/__tests__/quantity-fixtures");
 
 const email = () => `renew-${Math.random().toString(36).slice(2)}@test.invalid`;
@@ -50,13 +51,22 @@ describe("renew follows the customer's mode", () => {
   beforeEach(async () => { h.cookie = undefined; await resetQuantity(); await seedHealth(); await ensureSystemUser(); });
   afterAll(resetQuantity);
 
-  it("an Indian-only customer with a healthy cookie still gets the Indian quick renew", async () => {
+  it("an Indian-only customer with a healthy cookie still gets the Indian quick renew while Health has no open plan", async () => {
+    await resetQuantity();
     const indian = await indianOrder(email());
     h.cookie = "healthy";
     const mode = await currentMode(indian.userId!);
     expect(mode).toBe("tiffin");
     const data = await loadQuickRenewForCustomer(indian.userId!, null, mode);
     expect(data?.sourceOrderPublicId).toBe(indian.publicId);
+  });
+
+  it("an Indian-only customer with a healthy cookie renews on Health once Health has an open plan", async () => {
+    const indian = await indianOrder(email());
+    h.cookie = "healthy";
+    expect(await currentMode(indian.userId!)).toBe("healthy");
+    h.cookie = undefined;
+    expect(await currentMode(indian.userId!)).toBe("tiffin");
   });
 
   it("with both kinds of order, each page renews its own kind", async () => {
@@ -67,5 +77,18 @@ describe("renew follows the customer's mode", () => {
     expect((await loadQuickRenewForCustomer(indian.userId!, null, "tiffin"))?.sourceOrderPublicId).toBe(indian.publicId);
     // A meal plan has no one-tap renew yet: the wizard picks days.
     expect(await loadQuickRenewForCustomer(indian.userId!, null, "healthy")).toBeNull();
+  });
+
+  it("order again on Health carries the last meal order's split", async () => {
+    const meal = await mealOrder(email());
+    const snap = await loadCatalogSnapshot();
+    const prior = await loadPriorSelections(meal.userId!, toClientCatalog(snap), "healthy");
+    expect(prior).toMatchObject({ planKey: "fx-health", frequencyKey: "fx-health-sun-wed", unitsPerDelivery: [4, 3], eatingDays: [] });
+  });
+
+  it("order again on Indian never carries a meal split", async () => {
+    const indian = await indianOrder(email());
+    const prior = await loadPriorSelections(indian.userId!, toClientCatalog(await loadCatalogSnapshot()), "tiffin");
+    expect(prior).not.toHaveProperty("unitsPerDelivery");
   });
 });

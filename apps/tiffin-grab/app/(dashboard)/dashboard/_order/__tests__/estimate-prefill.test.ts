@@ -14,6 +14,7 @@ const { loadCatalogSnapshot } = await import("@/lib/catalog/load");
 const { nextWeekday } = await import("@foundry/commons");
 const { createOrder } = await import("@/lib/orders/create-order");
 const { estimatePrefill } = await import("../estimate-actions");
+const { FX, makeQuantityOrder, resetQuantity } = await import("@/lib/menu/__tests__/quantity-fixtures");
 
 async function reset() {
   await db.delete(ledgerEntries);
@@ -72,5 +73,23 @@ describe("estimatePrefill (integration)", () => {
     const s = await seed();
     visible.ids = ["no-such-org"];
     expect(await estimatePrefill(s.publicId)).toHaveProperty("error");
+  });
+});
+
+describe("estimatePrefill for meal orders (integration)", () => {
+  beforeEach(async () => {
+    visible.ids = "all";
+    await reset();
+  });
+  afterAll(resetQuantity);
+
+  it("carries the split and no eating days", async () => {
+    const o = await makeQuantityOrder({ split: [3, 4], weekdays: ["sun", "wed"] });
+    const r = await estimatePrefill(o.publicId);
+    if (!("ok" in r)) throw new Error(r.error);
+    expect(r.prefill.unitsPerDelivery).toEqual([3, 4]);
+    expect(r.prefill.eatingDays).toBeUndefined();
+    expect(r.prefill.frequencyKey).toBe(FX.freq.sun_wed);
+    expect(r.prefill.planKey).toBe(FX.plan);
   });
 });

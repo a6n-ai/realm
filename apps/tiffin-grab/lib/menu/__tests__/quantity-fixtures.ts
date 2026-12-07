@@ -18,6 +18,7 @@ import { createOrder } from "@/lib/orders/create-order";
 // suites take `snapshot.plans[0]` and must not meet a Health plan.
 const KEY = "fx-health";
 const FREQ = { sun: `${KEY}-sun`, sun_wed: `${KEY}-sun-wed` } as const;
+export const FX = { plan: KEY, mealSize: `${KEY}-meal`, freq: FREQ } as const;
 
 export type Health = { foodCategory: "healthy"; planId: bigint; mealSizeId: bigint; dishIds: bigint[] };
 

@@ -63,7 +63,7 @@ export function OrderOverview({
     .filter(([, qty]) => qty > 0);
   const eatingDays = order.eatingDays as DayOfWeek[] | null;
   const deliveryDays = planDeliveryDays(order, { key: order.frequencyKey, weekdays: order.frequencyWeekdays as DayOfWeek[] | null });
-  const trips = eatingDays ? planWeek(deliveryDays, eatingDays) : null;
+  const trips = !quantity && eatingDays ? planWeek(deliveryDays, eatingDays) : null;
   const details = snap ? deliveryDetails(snap.deliveryCharge) : "";
 
   return (

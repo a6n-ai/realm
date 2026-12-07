@@ -21,6 +21,7 @@ import { AddonsPanel } from "./addons-panel";
 import { trialSendDays } from "@/lib/trial/schedule";
 import { firstBlockedStep, initialSelections, mealNote, nextBlockedReason, offeredAddons, pickedAddons, mealAllowedDays, selectionIsTrial, servesWeekends, reconcileSelections, type WizardOrigin, type WizardSelections } from "@/lib/wizard/selections";
 import { wizardSession } from "@/lib/wizard/session";
+import { trackAddToCart } from "@/lib/wizard/track-add-to-cart";
 import { StepBaseline } from "./steps/step-baseline";
 import { StepBundle } from "./steps/step-bundle";
 import { StepSchedule } from "./steps/step-schedule";
@@ -32,10 +33,7 @@ import { anySameIsoWeek } from "./same-iso-week";
 import type { CurrentPlanSummary } from "./current-plan-hint";
 import type { RenewalWindow } from "@/lib/deliveries/customer-deliveries.service";
 import { Checkout } from "@/components/checkout/checkout";
-import { trackMeta } from "@foundry/meta-pixel/client";
 import { gtagEvent } from "@foundry/google-analytics/client";
-import { sendMetaClientEvent } from "@/lib/meta/actions";
-import { pageSite } from "@/lib/meta/browser";
 import type { CheckoutProps } from "@/lib/checkout/load-props";
 import { IdentityGate } from "./identity-gate";
 import { PauseCircle, Star, Truck } from "lucide-react";
@@ -218,28 +216,7 @@ function PlanWizard({
     const linkCodes = quote?.codes.length ? quote.codes : promoCodes;
     // Signed out, first-order codes ride along so checkout can say why one drops for a returning account.
     wizardSession.saveHandoff({ selections, origin, planSteps: [...stepLabels], codes: signIn ? [...new Set([...linkCodes, ...newOnlyCodes])] : linkCodes, coins: quote?.coins });
-    const meal = catalog.mealSizes.find((m) => m.publicId === selections.mealSizeId);
-    const contentIds = [selections.planKey, meal?.key].filter((x): x is string => !!x);
-    const eventId = crypto.randomUUID();
-    const params = {
-      ...(contentIds.length ? { content_ids: contentIds, content_type: "product" } : {}),
-      ...(result ? { value: result.total, currency } : {}),
-      num_items: 1,
-    };
-    trackMeta("AddToCart", params, eventId);
-    void sendMetaClientEvent({
-      eventName: "AddToCart",
-      eventId,
-      eventSourceUrl: window.location.href,
-      site: pageSite(),
-      customData: params,
-    });
-    gtagEvent("add_to_cart", {
-      ...(result ? { value: result.total, currency } : {}),
-      items: contentIds.length
-        ? contentIds.map((id) => ({ item_id: id, quantity: 1 }))
-        : undefined,
-    });
+    trackAddToCart({ planKey: selections.planKey, mealKey: catalog.mealSizes.find((m) => m.publicId === selections.mealSizeId)?.key, total: result?.total ?? null, currency });
     if (checkout) {
       setAtCheckout(true);
       window.scrollTo({ top: 0 });

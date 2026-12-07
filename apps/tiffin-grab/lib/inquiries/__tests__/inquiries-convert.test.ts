@@ -5,6 +5,7 @@ import { db } from "@/db/client";
 import { deleteNonSystemUsers } from "@/db/test-helpers";
 import { inquiries, inquiryActivities, leadCounters, ledgerEntries, orders, payments, users } from "@/db/schema";
 import { loadCatalogSnapshot } from "@/lib/catalog/load";
+import { FX, resetQuantity, seedHealth, startSunday } from "@/lib/menu/__tests__/quantity-fixtures";
 
 const session: { user: { id: string; role: string } | null } = { user: null };
 vi.mock("@/lib/auth/session", () => ({ getSession: async () => (session.user ? session : null) }));
@@ -162,5 +163,35 @@ describe("inquiriesService.convert quick adds", () => {
     await inquiriesService.convert(n.publicId, await orderInput("Other Name", "+16475556004"));
     const [row] = await db.select().from(inquiries).where(eq(inquiries.id, n.id));
     expect(row.fullName).toBe("Stored Name");
+  });
+});
+
+describe("convert a Health inquiry", () => {
+  beforeEach(async () => {
+    await reset();
+    const [staff] = await db
+      .insert(users)
+      .values({ email: `u${Math.random().toString(36).slice(2)}@test.invalid`, name: "Agent Staff", role: "member" })
+      .returning({ publicId: users.publicId });
+    session.user = { id: staff.publicId, role: "member" };
+  });
+  afterAll(resetQuantity);
+
+  it("saves the order as a meal order with its split", async () => {
+    await seedHealth();
+    const snap = await loadCatalogSnapshot();
+    const meal = snap.mealSizes.find((m) => m.key === FX.mealSize)!;
+    const email = `inq-${Math.random().toString(36).slice(2)}@test.invalid`;
+    const inq = await inquiriesService.create({ fullName: "Meal Lead", phone: "+16475557001", sourceKey: "manual", email });
+    const { deploymentId } = await inquiriesService.convert(inq.publicId, {
+      planKey: FX.plan,
+      selections: {
+        mealSizeId: meal.publicId, frequencyKey: FX.freq.sun_wed, persons: 1, mealSlots: ["lunch"], eatingDays: [],
+        includeSaturday: false, includeSunday: false, durationWeeks: 1, startDate: startSunday(), unitsPerDelivery: [3, 4],
+      },
+      contact: { email, fullName: "Meal Lead", phone: "+16475557001", addressLine: "1 St", city: "Toronto", postalCode: "M5V 2T6" },
+    } as never);
+    const [order] = await db.select().from(orders).where(eq(orders.deploymentId, deploymentId));
+    expect(order).toMatchObject({ ordering: "quantity", unitsPerDelivery: [3, 4], eatingDays: null, persons: 1, tiffinCount: 7 });
   });
 });

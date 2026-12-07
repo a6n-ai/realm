@@ -11,6 +11,7 @@ import { can } from "@/lib/auth/guards";
 import { getSession } from "@/lib/auth/session";
 import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs";
 import { loadCatalogSnapshot } from "@/lib/catalog/load";
+import { categoryRules } from "@/lib/catalog/category-rules";
 import { listableMealSizes } from "@/lib/catalog/types";
 import { RECOMMENDATION_LIMIT } from "@/lib/dashboard/recommendation-limit";
 import { requestNow } from "@/lib/dates/request-now";
@@ -86,9 +87,10 @@ async function sheetData() {
     sources,
     zones,
     catalog: {
-      plans: catalog.plans.map((p) => ({ key: p.key, name: p.name })),
+      plans: catalog.plans.map((p) => ({ key: p.key, name: p.name, foodCategory: p.foodCategory })),
       mealSizes: listableMealSizes(catalog.mealSizes).map((m) => ({ id: m.publicId, name: m.name, diet: m.planKey })),
       frequencies: catalog.frequencies.map((f) => ({ key: f.key, name: f.name, weekdays: f.weekdays })),
+      foodCategories: catalog.foodCategories?.map((c) => categoryRules(catalog, c.key)),
     },
   };
 }

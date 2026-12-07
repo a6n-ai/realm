@@ -1,7 +1,10 @@
+import type { HealthForm } from "@/components/health-form/health-form";
 import { loadCheckoutProps } from "@/lib/checkout/load-props";
 import { myRenewalWindows, mySubscriptionsSummary } from "@/lib/deliveries/customer-deliveries.service";
 import type { PlanType } from "@/db/schema/enums";
-import { currentMode } from "@/lib/mode/current-mode";
+import { loadHealthFormInputs } from "@/lib/health-form/inputs";
+import { modeOptions, renewForm } from "@/lib/health-form/page-meta";
+import { openModes } from "@/lib/mode/open-modes";
 import { LIVE, inOrderStatuses } from "@/lib/orders/status";
 import { findUnpaidRenewalForOwner, loadPriorSelections, loadQuickRenewForCustomer } from "@/lib/renewals/quick-renew.service";
 import { renewPageMode } from "@/lib/renewals/renew-selections";
@@ -17,16 +20,48 @@ export type RenewParams = QuoteParams & { full?: string };
 export async function renewPageData(userId: bigint, orgId: string | null, params: RenewParams) {
   const quoteParams = Boolean(params.p);
   const full = params.full === "1";
-  const mode = await currentMode(userId);
+  const { mode, kind } = await renewForm(userId);
   const unpaid = quoteParams || full ? null : await findUnpaidRenewalForOwner(userId);
   if (unpaid) return { kind: "unpaid" as const, payPublicId: unpaid.payPublicId };
+  const health = kind === "health" ? await loadHealthFormInputs(orgId, mode) : null;
+  if (health) return { kind: "health" as const, mode, form: await healthProps(userId, orgId, params, full, mode, health) };
   const quick = quoteParams || full ? null : await loadQuickRenewForCustomer(userId, orgId, mode);
   if (quick && renewPageMode({ quoteParams, full, data: quick }) === "quick") {
     const checkout = await loadCheckoutProps(orgId);
     if (!checkout) return { kind: "unavailable" as const };
-    return { kind: "quick" as const, quick, checkout };
+    return { kind: "quick" as const, mode, quick, checkout };
   }
-  return { kind: "wizard" as const, wizard: await wizardProps(userId, orgId, params, full, mode) };
+  return { kind: "wizard" as const, mode, wizard: await wizardProps(userId, orgId, params, full, mode) };
+}
+
+async function healthProps(userId: bigint, orgId: string | null, params: RenewParams, full: boolean, mode: PlanType, health: NonNullable<Awaited<ReturnType<typeof loadHealthFormInputs>>>) {
+  const [prior, renewalWindows, checkout, open] = await Promise.all([
+    loadPriorSelections(userId, health.client, mode),
+    myRenewalWindows(userId, [health.category]),
+    loadCheckoutProps(orgId),
+    openModes(orgId),
+  ]);
+  const quoted = selectionsFromQuote(health.client, params);
+  const window = renewalWindows[health.category];
+  const initial = withFirstStart(health.client, quoted ?? prior, health.today, window?.earliestStart ?? null, health.holidayDates);
+  return {
+    catalog: health.client,
+    rules: health.rules,
+    weeks: health.weeks,
+    trial: health.trial,
+    initial,
+    today: health.today,
+    holidayDates: health.holidayDates,
+    origin: full ? "subscribe" : "renew",
+    closeHref: "/me",
+    startBound: window?.earliestStart ?? null,
+    lastTiffin: window?.lastTiffin ?? null,
+    quote: quoted ? { picks: initial, codes: quoteCodes(params), coins: quoteCoins(params) } : null,
+    promoCodes: quoted ? [] : quoteCodes(params),
+    checkout: checkout ?? undefined,
+    freeDelivery: health.freeDelivery,
+    modes: modeOptions(open),
+  } satisfies ComponentProps<typeof HealthForm>;
 }
 
 // Checked with `satisfies`, not a return type: Wizard also takes JSX props, which never come from here.

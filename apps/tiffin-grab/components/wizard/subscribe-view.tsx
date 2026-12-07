@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Button } from "@foundry/ui/button";
+import { HealthForm } from "@/components/health-form/health-form";
 import { ModeNotOpen } from "@/components/wizard/mode-not-open";
 import { ReferralGift } from "@/components/wizard/referral-gift";
 import { SubscribeCouponsPreview } from "@/components/wizard/subscribe-coupons-preview";
@@ -17,10 +18,21 @@ export function SubscribeView({ data }: { data: Awaited<ReturnType<typeof subscr
       </main>
     );
   }
+  const skip = <a href="#main" className="sr-only z-50 rounded-full bg-foreground px-4 py-3 text-sm font-semibold text-background focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to content</a>;
+  if (data.kind === "health") {
+    return (
+      <>
+        {skip}
+        <main id="main" tabIndex={-1} className="customer-app mx-auto w-full max-w-5xl px-4 outline-none">
+          <HealthForm {...data.form} />
+        </main>
+      </>
+    );
+  }
   const { wizard, gift, coupons } = data;
   return (
     <>
-      <a href="#main" className="sr-only z-50 rounded-full bg-foreground px-4 py-3 text-sm font-semibold text-background focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to content</a>
+      {skip}
       <main id="main" tabIndex={-1} className="customer-app mx-auto w-full max-w-3xl px-4 outline-none">
         <Wizard
           {...wizard}

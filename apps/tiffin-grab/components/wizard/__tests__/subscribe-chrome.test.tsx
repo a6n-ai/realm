@@ -30,4 +30,15 @@ describe("SubscribeChrome", () => {
     render(<SubscribeChrome closeHref="/me" topBack backLabel="Deliveries" />);
     expect(screen.getByRole("button", { name: /Deliveries/i })).toBeInTheDocument();
   });
+
+  it("shows the TiffinGrab logo link to closeHref", () => {
+    render(<SubscribeChrome closeHref="/" />);
+    expect(screen.getByRole("link", { name: "TiffinGrab home" })).toHaveAttribute("href", "/");
+  });
+
+  it("shows a given brand in place of the TiffinGrab logo", () => {
+    render(<SubscribeChrome closeHref="/" brand={<a href="/x">HealthGrab</a>} />);
+    expect(screen.getByRole("link", { name: "HealthGrab" })).toHaveAttribute("href", "/x");
+    expect(screen.queryByRole("link", { name: "TiffinGrab home" })).toBeNull();
+  });
 });

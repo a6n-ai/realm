@@ -18,18 +18,21 @@ import {
 } from "@/lib/wizard/actions";
 import type { AdminOrderCreated } from "./admin-order-created-dialog";
 import { eatingDaysError, frequencyFits, type DayOfWeek, WEEK_DAYS } from "@/lib/deliveries/schedule/delivery-days";
-import { DEFAULT_EATING_DAYS, quoteLinkQuery, tiffinBounds } from "@/lib/wizard/selections";
+import { DEFAULT_EATING_DAYS, tiffinBounds } from "@/lib/wizard/selections";
 import { orderFormSchema, type OrderFormInput, type OrderFormValues } from "./order-schema";
 import { appToday } from "@/lib/dates/start-date";
 import { earliestTrialIso, nextTrialStart, trialSendDays, type TrialSettings } from "@/lib/trial/schedule";
 import { convertInquiry, customerOrderContext, orderFormDeliveryOptions, previewPrice, repCouponInfo, trialFormSettings, type CustomerOrderContext, type RepCouponInfo, type StaffCoinPreview, type StaffPricePreview, type StaffCouponPreview } from "./actions";
 import { plannedSchedule } from "@/components/wizard/schedule-card";
+import { evenSplit, plannedMealDeliveries, splitError } from "@/lib/orders/ordering";
 import {
-  buildOrderInput, firstWeekdayOnOrAfter, missingFields, multiDayTrialPicks,
+  buildOrderInput, eligibleAddonsFor, estimateCopyText, estimateLink, fitSplit, missingFields, moveMeal, multiDayTrialPicks, orderingFlipDrops, planRules, previewKey,
+  renewalStartDay, trialMode,
   type Catalog,
 } from "./order-draft";
 import { addDaysIso, utcIso } from "@foundry/commons/util/dates";
 import { formatMoney } from "@foundry/commons";
+import { HEALTH_BRAND_NAME } from "@/lib/brand";
 import { useAppCurrency } from "@/components/app-currency";
 import { toast } from "@foundry/ui/toast";
 
@@ -49,6 +52,7 @@ const FIELD_LABELS: Record<string, string> = {
   addressLine: "Street address",
   city: "City",
   postalCode: "Postal code",
+  unitsPerDelivery: "Meals",
 };
 
 const NO_CUSTOMER: CustomerOrderContext = { renewFrom: null, plans: [], conflict: false, addresses: [] };
@@ -144,6 +148,7 @@ export function useOrderDraft({
   const [successOpen, setSuccessOpen] = useState(false);
   const [trialSettings, setTrialSettings] = useState<TrialSettings | null>(null);
   const [pickedDays, setPickedDays] = useState<DayOfWeek[]>([]);
+  const [trialMeals, setTrialMeals] = useState(1);
   const [deliveryOptions, setDeliveryOptions] = useState<DeliveryOptions | null>(null);
   // A picked saved address (its fields and notes come from the address book), or null for a typed one.
   const [addressPublicId, setAddressPublicId] = useState<string | null>(null);
@@ -189,6 +194,7 @@ export function useOrderDraft({
   const durationWeeks = form.watch("durationWeeks");
   const startDate = form.watch("startDate");
   const addonSelections = form.watch("addonSelections") ?? [];
+  const unitsPerDelivery = (form.watch("unitsPerDelivery") ?? []) as number[];
   const addressLine = form.watch("addressLine");
   const city = form.watch("city");
   const postalCode = form.watch("postalCode");
@@ -197,19 +203,21 @@ export function useOrderDraft({
   const deliveryArea = useDeliveryArea(postalCode);
   // First free day after the customer's running plans; the new plan renews from there.
   const planFoodCategory = catalog.plans.find((p) => p.key === planKey)?.foodCategory ?? "tiffin";
+  const rules = planRules(catalog, planKey);
+  const quantity = rules?.ordering === "quantity";
   const customerFound = useDebouncedAsync(`${email ?? ""}|${contact.phone}|${planFoodCategory}`, () => customerOrderContext(email ?? "", contact.phone, planFoodCategory), 300, NO_CUSTOMER);
   const customerCtx = customerFound.key == null ? NO_CUSTOMER : customerFound.value;
   const renewFrom = customerCtx.renewFrom;
 
   // The picked size's allowed days: only frequencies that deliver on them are offered (non-veg only, Tue/Thu veg-only).
   const sizeDays = catalog.mealSizes.find((m) => m.id === mealSizeId)?.allowedDays ?? null;
-  const deliveryFrequencies = catalog.frequencies.filter((f) => f.weekdays?.length && frequencyFits(f.weekdays as DayOfWeek[], sizeDays) && deliveryOptionFits(f.foodCategory, catalog.plans.find((p) => p.key === planKey)?.foodCategory));
+  const deliveryFrequencies = catalog.frequencies.filter((f) => f.weekdays?.length && frequencyFits(f.weekdays as DayOfWeek[], sizeDays) && deliveryOptionFits(f.foodCategory, catalog.plans.find((p) => p.key === planKey)?.foodCategory) && (!quantity || (f.weekdays?.length ?? 0) <= 2));
   const pickedFreq = catalog.frequencies.find((f) => f.key === frequencyKey);
   useEffect(() => {
-    if (planKey && pickedFreq && !deliveryOptionFits(pickedFreq.foodCategory, catalog.plans.find((p) => p.key === planKey)?.foodCategory)) {
+    if (planKey && pickedFreq && (!deliveryOptionFits(pickedFreq.foodCategory, catalog.plans.find((p) => p.key === planKey)?.foodCategory) || (quantity && !deliveryFrequencies.some((f) => f.key === pickedFreq.key)))) {
       form.setValue("frequencyKey", deliveryFrequencies[0]?.key ?? "", { shouldDirty: true, shouldValidate: true });
     }
-  }, [planKey, pickedFreq, catalog.plans, deliveryFrequencies, form]);
+  }, [planKey, pickedFreq, catalog.plans, deliveryFrequencies, quantity, form]);
   const bounds = tiffinBounds(catalog);
   const deliveryDays = (deliveryFrequencies.find((f) => f.key === frequencyKey)?.weekdays ?? []) as DayOfWeek[];
   const toggleEating = (d: DayOfWeek) => {
@@ -219,12 +227,39 @@ export function useOrderDraft({
     form.setValue("eatingDays", WEEK_DAYS.filter((x) => next.includes(x)), { shouldDirty: true, shouldValidate: true });
   };
 
+  // Refits the current split (a prefilled one survives) to the picked option and the weekly limits.
+  const refitSplit = useEffectEvent(() => {
+    if (!quantity || !rules || deliveryDays.length === 0) return;
+    const current = form.getValues("unitsPerDelivery");
+    const next = fitSplit(current, deliveryDays, rules);
+    if (next.join() !== (current ?? []).join()) form.setValue("unitsPerDelivery", next, { shouldDirty: true, shouldValidate: true });
+  });
+  useEffect(() => refitSplit(), [quantity, frequencyKey, deliveryDays.join()]);
+
+  // Add-ons and the split belong to one ordering; leaving it drops what the other side can't carry.
+  const wasQuantity = useRef(quantity);
+  const resetForOrdering = useEffectEvent(() => {
+    if (wasQuantity.current === quantity) return;
+    wasQuantity.current = quantity;
+    const drops = orderingFlipDrops(quantity);
+    if (drops.addons && form.getValues("addonSelections")?.length) form.setValue("addonSelections", []);
+    if (drops.split && form.getValues("unitsPerDelivery") !== undefined) form.setValue("unitsPerDelivery", undefined);
+  });
+  useEffect(() => resetForOrdering(), [quantity]);
+
+  const setMealsPerWeek = (n: number) => {
+    if (!rules || deliveryDays.length === 0) return;
+    form.setValue("unitsPerDelivery", evenSplit(n, deliveryDays, rules.weekStartDay), { shouldDirty: true, shouldValidate: true });
+  };
+  const moveMealBetween = (from: number, to: number) => {
+    form.setValue("unitsPerDelivery", moveMeal(unitsPerDelivery, from, to), { shouldDirty: true, shouldValidate: true });
+  };
+
   const durations = [...new Map(catalog.durations.map((d) => [d.weeks, d])).values()].sort((a, b) => a.weeks - b.weeks);
   const mealsForPlan = catalog.mealSizes.filter((m) => !planKey || m.diet === planKey);
   const selectedSize = catalog.mealSizes.find((m) => m.id === mealSizeId);
   const isTrial = selectedSize?.trial === true;
-  // Trials never carry add-ons.
-  const eligibleAddons = isTrial ? [] : (selectedSize?.addons ?? []);
+  const eligibleAddons = eligibleAddonsFor(selectedSize, { trial: isTrial, quantity });
   const qtyFor = (key: string) => addonSelections.find((s) => s.key === key)?.qty ?? 0;
   const setAddonQty = (key: string, qty: number) => {
     const rest = addonSelections.filter((s) => s.key !== key);
@@ -239,14 +274,14 @@ export function useOrderDraft({
   const renewalBound = renewFrom != null && renewFrom > baseMinStart;
   const minStart = renewalBound ? renewFrom : baseMinStart;
   // The renewal date itself may fall on a non-start day; offer the first one on/after it.
+  const { multiDay: multiDayTrial, mealMin: trialMealMin, mealMax: trialMealMax } = trialMode(quantity, trialSettings?.maxDays ?? null, trialSettings?.minUnits ?? null);
   const renewalStart = !renewalBound
     ? null
     : isTrial
-      ? nextTrialStart(renewFrom, multiDayTrialPicks(pickedDays, trialWeekdays, trialSettings?.maxDays ?? 0)) ?? renewFrom
-      : firstWeekdayOnOrAfter(renewFrom);
+      ? nextTrialStart(renewFrom, multiDayTrialPicks(pickedDays, trialWeekdays, multiDayTrial ? (trialSettings?.maxDays ?? 0) : 0)) ?? renewFrom
+      : renewalStartDay(renewFrom, { quantity, deliveryWeekdays: deliveryDays });
   const realPayments = paymentMethods.length > 0;
   const trialMax = trialSettings?.maxDays ?? 0;
-  const multiDayTrial = trialMax > 1;
   const trialFrequencyName = catalog.frequencies.find((f) => f.key === trialSettings?.frequencyKey)?.name;
   const trialKey = `${trialWeekdays.join()}|${trialMax}`;
   // A typed date passes through partial years (0002-10-06) that the parser rejects; treat those as no date yet.
@@ -261,7 +296,16 @@ export function useOrderDraft({
   const trialPicks = multiDayTrial ? pickedDays : startDay && trialWeekdays.includes(startDay) ? [startDay] : [];
   const trialStartOk = !isTrial || (!!startDay && trialPicks.includes(startDay));
   const freqRow = deliveryFrequencies.find((f) => f.key === frequencyKey);
-  const schedule = plannedSchedule(
+  const splitProblem = quantity && !isTrial && rules
+    ? splitError(unitsPerDelivery, { deliveryDays: deliveryDays.length, ...rules.limits, trial: false })
+    : null;
+  const mealSchedule = quantity && startDate && startDay && (isTrial ? trialStartOk : !splitProblem)
+    ? plannedMealDeliveries(
+        { startDate, durationWeeks: Number(durationWeeks), unitsPerDelivery: isTrial ? [trialMeals] : unitsPerDelivery, trial: isTrial },
+        isTrial ? [startDay] : deliveryDays,
+      )
+    : null;
+  const schedule = quantity ? null : plannedSchedule(
     isTrial
       ? { kind: "trial", startDate, picks: trialStartOk ? trialPicks : [] }
       : { kind: "weekly", startDate, durationWeeks: Number(durationWeeks), frequency: freqRow ? { key: freqRow.key, weekdays: freqRow.weekdays ?? null, template: catalog.foodCategories?.find((c) => c.key === freqRow.foodCategory)?.template } : null, eatingDays },
@@ -275,6 +319,11 @@ export function useOrderDraft({
     });
   });
   useEffect(() => clampPickedDays(), [trialKey]);
+
+  const clampTrialMeals = useEffectEvent(() => {
+    if (trialMealMax >= trialMealMin) setTrialMeals((m) => Math.min(Math.max(m, trialMealMin), trialMealMax));
+  });
+  useEffect(() => clampTrialMeals(), [trialMealMin, trialMealMax]);
 
   // An estimate switches customer without remounting, so the plan picked so far survives.
   const copyContactToForm = useEffectEvent(() => {
@@ -329,14 +378,14 @@ export function useOrderDraft({
 
   useEffect(() => {
     let cancelled = false;
-    trialFormSettings()
+    trialFormSettings(planFoodCategory)
       .then((s) => {
         if (cancelled) return;
         setTrialSettings(s);
       })
       .catch(() => { if (!cancelled) setTrialSettings(null); });
     return () => { cancelled = true; };
-  }, []);
+  }, [planFoodCategory]);
 
   useEffect(() => {
     let cancelled = false;
@@ -359,6 +408,8 @@ export function useOrderDraft({
       mealSizes: catalog.mealSizes,
       trialFrequencyKey: trialSettings?.frequencyKey ?? undefined,
       trialPicks,
+      quantity,
+      trialMeals,
       contact,
       notes,
       addressTagId,
@@ -407,6 +458,7 @@ export function useOrderDraft({
         durationWeeks: Number(durationWeeks),
         startDate,
         addonSelections,
+        unitsPerDelivery,
         email: email ?? "",
         phone: String(phone ?? ""),
         addressLine: addressLine ?? "",
@@ -451,7 +503,7 @@ export function useOrderDraft({
     // character typed. contact.fullName/phone are included since buildInput reads
     // them (stale otherwise if a future field starts depending on them for price).
   });
-  useEffect(() => capDiscount(), [planKey, mealSizeId, frequencyKey, eatingDays, persons, mealSlots, durationWeeks, startDate, JSON.stringify(addonSelections), discount, couponCodes.join(), repInfo, paymentMethodId, contact.fullName, contact.phone, phone, contact.email, trialPicks.join(), isTrial, addressTagId, dropOff.tagId, dropOff.strategyIds.join(), postalCode?.trim().charAt(0).toUpperCase(), coinsWanted]);
+  useEffect(() => capDiscount(), [planKey, mealSizeId, frequencyKey, eatingDays, persons, mealSlots, durationWeeks, startDate, JSON.stringify(addonSelections), discount, couponCodes.join(), repInfo, paymentMethodId, contact.fullName, contact.phone, phone, contact.email, trialPicks.join(), isTrial, addressTagId, dropOff.tagId, dropOff.strategyIds.join(), postalCode?.trim().charAt(0).toUpperCase(), coinsWanted, previewKey({ unitsPerDelivery, trialMeals })]);
 
   const defaultAddress = useEffectEvent(() => {
     if (discount > ceiling) setDiscount(ceiling);
@@ -495,34 +547,12 @@ export function useOrderDraft({
     const plan = catalog.plans.find((p) => p.key === planKey)?.name;
     const meal = catalog.mealSizes.find((m) => m.id === mealSizeId)?.name;
     const freq = catalog.frequencies.find((f) => f.key === frequencyKey)?.name;
-    // A WhatsApp-ready quote (*bold* renders there): what to pick on the website, the codes to
-    // type at checkout, and the exact total they will see.
     const money = (n: number) => formatMoney(n, currency);
-    const days = eatingDays.map((d) => d.charAt(0).toUpperCase() + d.slice(1)).join(", ");
     const toType = coupons?.applied.filter((c) => !c.auto).map((c) => c.code) ?? [];
     const firstName = contact.fullName.trim().split(/\s+/)[0];
-    // Opens the customer's subscribe stepper on these picks, codes ready at checkout (see selectionsFromQuote).
-    const link = `${window.location.origin}/subscribe?${quoteLinkQuery({ planKey, mealSizeId, frequencyKey, eatingDays, durationWeeks: Number(durationWeeks), addonSelections, codes: toType, coins: coinPreview?.used })}`;
+    const link = estimateLink(window.location.origin, { planKey, mealSizeId, frequencyKey, eatingDays, durationWeeks: Number(durationWeeks), addonSelections, codes: toType, coins: coinPreview?.used, ...(quantity && !isTrial ? { unitsPerDelivery } : {}) });
     const copyText = shownPreview
-      ? [
-          `Hi${firstName ? ` ${firstName}` : ""}! Here is your TiffinGrab estimate:`,
-          "",
-          `*Meal:* ${[plan, meal].filter(Boolean).join(" · ")}`,
-          `*Delivery:* ${freq ?? ""}${days ? ` (eating ${days})` : ""}`,
-          `*Duration:* ${durationWeeks} ${Number(durationWeeks) === 1 ? "week" : "weeks"} · ${shownPreview.tiffinCount} ${shownPreview.tiffinCount === 1 ? "tiffin" : "tiffins"}`,
-          "",
-          ...shownPreview.lineItems.map((li) => `${li.label}: ${money(li.amount)}`),
-          ...shownPreview.adjustments.map((d) => `${d.label}: -${money(d.amount)}`),
-          ...(shownPreview.taxLines ?? []).map((t) => `${t.name} (${t.ratePct}%): ${money(t.amount)}`),
-          `*Total: ${money(shownPreview.total)}*`,
-          ...(toType.length
-            // One code per line in monospace, so it can be long-pressed and copied on its own.
-            ? ["", `*Coupon code${toType.length > 1 ? "s" : ""} to enter at checkout:*`, ...toType.map((c) => "```" + c + "```")]
-            : []),
-          ...(coinPreview?.used ? ["", `*Coins to use at checkout:* ${coinPreview.used}`] : []),
-          "",
-          `Order here: ${link}`,
-        ].join("\n")
+      ? estimateCopyText({ firstName, plan, meal, freq, eatingDays, durationWeeks: Number(durationWeeks), preview: shownPreview, toType, coinsUsed: coinPreview?.used, link, money, ...(quantity ? { brand: HEALTH_BRAND_NAME, meals: isTrial ? { split: [trialMeals], weekdays: startDay ? [startDay] : trialWeekdays.slice(0, 1) } : { split: unitsPerDelivery, weekdays: deliveryDays } } : {}) })
       : null;
     onEstimate({
       preview: shownPreview,
@@ -544,14 +574,14 @@ export function useOrderDraft({
   });
   useEffect(() => repricePreview(), [shownPreview, previewError, coupons, couponCodes.join(), coinPreview, costFloor, maxStaffDiscount, costing]);
 
-  const orderFields = ["planKey", "mealSizeId", "frequencyKey", "eatingDays", "persons", "mealSlots", "durationWeeks", "startDate"] as const;
+  const orderFields = ["planKey", "mealSizeId", "frequencyKey", "eatingDays", "persons", "mealSlots", "durationWeeks", "startDate", "unitsPerDelivery"] as const;
   async function continueToPayment() {
     setError(null);
     if (!(await form.trigger(estimateOnly ? orderFields.filter((f) => f !== "startDate") : orderFields))) return;
     if (isTrial && !trialOpen) return setError("Trials aren't available right now");
     if (isTrial && !trialStartOk && !estimateOnly) return setError("Pick a start date on a trial day");
     if (!isTrial) {
-      const err = eatingDaysError(deliveryDays, eatingDays, bounds);
+      const err = quantity ? splitProblem : eatingDaysError(deliveryDays, eatingDays, bounds);
       if (err) return setError(err);
     }
     onContinue?.();
@@ -568,7 +598,9 @@ export function useOrderDraft({
       return;
     }
     if (!isTrial) {
-      const err = eatingDaysError(deliveryDays, v.eatingDays, bounds);
+      const err = quantity && rules
+        ? splitError(v.unitsPerDelivery ?? [], { deliveryDays: deliveryDays.length, ...rules.limits, trial: false })
+        : eatingDaysError(deliveryDays, v.eatingDays, bounds);
       if (err) {
         setError(err);
         return;
@@ -686,6 +718,18 @@ export function useOrderDraft({
     renewalBound,
     renewalStart,
     schedule,
+    rules,
+    quantity,
+    unitsPerDelivery,
+    setMealsPerWeek,
+    moveMealBetween,
+    trialMeals,
+    setTrialMeals,
+    trialMealMin,
+    trialMealMax,
+    mealSchedule,
+    splitProblem,
+    deliveryDays,
     subtotal,
     ceiling,
     costFloor,

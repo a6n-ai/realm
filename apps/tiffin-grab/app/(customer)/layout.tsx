@@ -13,7 +13,8 @@ export const dynamic = "force-dynamic";
 
 export default async function CustomerLayout({ children }: { children: ReactNode }) {
   const { user } = await customerGate();
-  const data = await customerShellData(user, { host: (await headers()).get("host"), cookies: await cookies() });
+  const h = await headers();
+  const data = await customerShellData(user, { host: h.get("host"), cookies: await cookies(), route: h.get("x-route") ?? "/me" });
   return (
     // The review request streams in on every customer page and never blocks the shell.
     <CustomerLayoutView data={data} review={<Suspense fallback={null}><ReviewNudge /></Suspense>}>

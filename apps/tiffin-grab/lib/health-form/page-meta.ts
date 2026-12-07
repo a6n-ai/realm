@@ -1,0 +1,25 @@
+import { BRAND_NAME, HEALTH_BRAND_NAME } from "@/lib/brand";
+import type { PlanType } from "@/db/schema/enums";
+import { formKind } from "@/lib/health-form/meal-form";
+import { currentMode } from "@/lib/mode/current-mode";
+
+const WIZARD = {
+  title: `Build your tiffin plan | ${BRAND_NAME}`,
+  description: "Pick your diet, meal size, add-ons, delivery days and weeks, and see the total before you pay.",
+};
+const HEALTH = {
+  title: `Build your meal plan | ${HEALTH_BRAND_NAME}`,
+  description: "Pick your meal size, meals a week, delivery days and weeks, and see the total before you pay.",
+};
+
+export const subscribeMeta = (mode: PlanType | null): { title: string; description: string } => (formKind(mode) === "health" ? HEALTH : WIZARD);
+
+/** Health first, so the Health form's step-1 switch reads Health | Indian; only templates with something to sell. */
+export const modeOptions = (open: readonly PlanType[]): { mode: PlanType; label: string }[] =>
+  [{ mode: "healthy" as const, label: "Health" }, { mode: "tiffin" as const, label: "Indian" }].filter((o) => open.includes(o.mode));
+
+/** The mode /me/renew shows and which form it mounts: meal templates get the Health form, the rest today's wizard. */
+export async function renewForm(userId: bigint): Promise<{ mode: PlanType; kind: "health" | "wizard" }> {
+  const mode = await currentMode(userId);
+  return { mode, kind: formKind(mode) };
+}

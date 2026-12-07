@@ -7,6 +7,6 @@ export const Route = createFileRoute("/_funnel/checkout")({
   loader: () => loadCheckout(),
   pendingComponent: Loading,
   component: function CheckoutRoute() {
-    return <CheckoutPageView props={Route.useLoaderData().props} />;
+    return <CheckoutPageView {...Route.useLoaderData()} />;
   },
 });

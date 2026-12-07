@@ -10,8 +10,10 @@ export const checkCustomerGate = createServerFn({ method: "GET" }).handler(async
   return { userId: session.user.id };
 });
 
-export const loadCustomerShell = createServerFn({ method: "GET" }).handler(async () => {
-  const { user } = await customerSession();
-  const [shell, reviewUrl] = await Promise.all([customerShellData(user, { host: (await headers()).get("host"), cookies: await cookies() }), reviewNudgeUrl()]);
-  return { shell, reviewUrl };
-});
+export const loadCustomerShell = createServerFn({ method: "GET" })
+  .validator((raw: unknown) => String(raw))
+  .handler(async ({ data: route }) => {
+    const { user } = await customerSession();
+    const [shell, reviewUrl] = await Promise.all([customerShellData(user, { host: (await headers()).get("host"), cookies: await cookies(), route }), reviewNudgeUrl()]);
+    return { shell, reviewUrl };
+  });

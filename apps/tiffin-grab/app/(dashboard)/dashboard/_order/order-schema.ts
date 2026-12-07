@@ -15,6 +15,7 @@ export const orderFormSchema = z.object({
   startDate: z.string().min(1, "Start date is required"),
   // Eligibility and maxQty are re-checked server-side in buildPricingCatalog.
   addonSelections: z.array(z.object({ key: z.string(), qty: z.number().int().min(1) })).default([]),
+  unitsPerDelivery: z.array(z.number().int().min(1)).optional(),
   // Required: email is the login path for the customer this order creates.
   email: emailSchema,
   phone: phoneSchema(),

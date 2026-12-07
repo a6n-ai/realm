@@ -9,7 +9,7 @@ import { loadBuilderInputs } from "@/lib/wizard/builder-inputs";
 import type { ClientCatalogSnapshot } from "@/lib/catalog/types";
 import { initialSelections, type WizardSelections } from "@/lib/wizard/selections";
 import type { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
-import { renewSelections } from "@/lib/renewals/renew-selections";
+import { mealPrefill, renewSelections } from "@/lib/renewals/renew-selections";
 import type { QuickRenewData } from "@/lib/renewals/quick-renew-types";
 import { stripeMethodAvailable } from "@/lib/payments/stripe";
 import { getPaymentConfig } from "@/lib/payments/payment-config";
@@ -132,7 +132,9 @@ export async function loadPriorSelections(userId: bigint, client: ClientCatalogS
     .where(and(eq(orders.userId, userId), eq(plans.planType, template)))
     .orderBy(desc(orders.createdAt))
     .limit(1);
-  return (last && renewSelections(client, { ...last, eatingDays: last.eatingDays as DayOfWeek[] | null }, "")) || initialSelections;
+  if (!last) return initialSelections;
+  const src = { ...last, eatingDays: last.eatingDays as DayOfWeek[] | null };
+  return renewSelections(client, src, "") || mealPrefill(client, src) || initialSelections;
 }
 
 /** Customer path: source = latest-ending renewable, non-trial order of the page's template. */
