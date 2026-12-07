@@ -28,8 +28,8 @@ import { StepDishes } from "./step-dishes";
 import { StepMeals } from "./step-meals";
 import { useHealthForm, type HealthFormProps } from "./use-health-form";
 
-const HEADING: Record<HealthStep, string> = { meals: "Choose your meal", delivery: "When should we deliver?", dishes: "Pick your first week" };
-const LABEL: Record<HealthStep, string> = { meals: "Meals", delivery: "Schedule", dishes: "Dishes" };
+const HEADING: Record<HealthStep, string> = { plan: "Choose your meal", dishes: "Pick your first week" };
+const LABEL: Record<HealthStep, string> = { plan: "Plan", dishes: "Dishes" };
 
 /** A mode with no plan says so, and never lists the other mode's plans. Checked before the hooks run. */
 export function HealthForm(p: HealthFormProps) {
@@ -112,7 +112,7 @@ function HealthBuilder(p: HealthFormProps) {
       <div className="order-flow pb-[calc(var(--bottom-bar-h,7rem)+1rem)] sm:pb-6">
         <SubscribeChrome closeHref={p.closeHref} onBack={() => setCart(null)} stepTag="Your details" brand={brand} />
         <Progress steps={CHECKOUT_STEPS} current={1} planNames={labels} />
-        <div className="mb-6"><HealthSummary catalog={p.catalog} s={cart} result={f.result} names={names} /></div>
+        <div className="mb-6"><HealthSummary catalog={p.catalog} s={cart} result={f.result} names={names} mealsPerWeek={f.mealsPerWeek} /></div>
         <IdentityGate
           googleClientId={p.signIn.googleClientId}
           oauthError={p.signIn.oauthError}
@@ -155,8 +155,12 @@ function HealthBuilder(p: HealthFormProps) {
           transition={spring}
         >
           <h2 className="mb-6 text-large-title leading-[1.06] font-bold tracking-[-0.03em] text-balance">{HEADING[current]}</h2>
-          {current === "meals" && <StepMeals f={f} p={p} />}
-          {current === "delivery" && <StepDelivery f={f} p={p} />}
+          {current === "plan" && (
+            <div className="flex flex-col gap-8">
+              <StepMeals f={f} p={p} />
+              <StepDelivery f={f} p={p} />
+            </div>
+          )}
           {current === "dishes" && <StepDishes offered={f.offered} picks={f.s.dishPicks ?? []} onPick={f.setPick} onSkip={skipDishes} />}
         </m.div>
       </AnimatePresence>
@@ -187,12 +191,12 @@ function HealthBuilder(p: HealthFormProps) {
 
       <aside aria-label="Plan summary" className="hidden lg:sticky lg:top-24 lg:block">
         <div aria-hidden className="mb-2 h-1 rounded-full bg-(--health-lime)" />
-        <HealthSummary catalog={p.catalog} s={f.s} result={f.result} names={names} loading={f.priceState.loading} />
+        <HealthSummary catalog={p.catalog} s={f.s} result={f.result} names={names} mealsPerWeek={f.mealsPerWeek} loading={f.priceState.loading} />
       </aside>
       </div>
 
       <Sheet bottom open={invoiceOpen && f.result != null} onClose={() => setInvoiceOpen(false)} title="Price summary">
-        {f.result && <div className="pb-3"><HealthSummary catalog={p.catalog} s={f.s} result={f.result} names={names} /></div>}
+        {f.result && <div className="pb-3"><HealthSummary catalog={p.catalog} s={f.s} result={f.result} names={names} mealsPerWeek={f.mealsPerWeek} /></div>}
       </Sheet>
 
       <BottomBar note={note} className="sm:sticky sm:mt-6 sm:px-0">

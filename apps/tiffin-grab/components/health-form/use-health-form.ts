@@ -7,7 +7,7 @@ import type { CategoryRules } from "@/lib/catalog/category-rules";
 import type { ClientCatalogSnapshot } from "@/lib/catalog/types";
 import type { CheckoutProps } from "@/lib/checkout/load-props";
 import { startWindow as windowFor } from "@/lib/dates/start-date";
-import { dishDeliveries, healthSteps, mealOptions, mealStepReason, prunePicks, setDishPick, type HealthTrial, type ReleasedMealWeek } from "@/lib/health-form/meal-form";
+import { dishDeliveries, healthSteps, mealOptions, mealStepReason, prunePicks, quickMealPicks, setDishPick, sizeChoice, type HealthTrial, type ReleasedMealWeek } from "@/lib/health-form/meal-form";
 import { fitSplit, moveMeal, plannedMealDeliveries, splitError, weeklyUnitsOf } from "@/lib/orders/ordering";
 import type { PricingResult } from "@/lib/pricing";
 import { earliestTrialIso } from "@/lib/trial/schedule";
@@ -96,14 +96,18 @@ function start(p: HealthFormProps, initial: WizardSelections, saved = false): Fo
   const first = s.planKey == null ? p.catalog.plans[0] : undefined;
   if (first) s = reconcileSelections(p.catalog, { ...s, planKey: first.key, mealSlots: first.offeredSlots ?? [] });
   if (!Array.isArray(s.dishPicks)) delete s.dishPicks;
+  const { regular } = sizeChoice(p.catalog, s.planKey);
+  if (s.mealSizeId === "" && regular.length === 1) s = { ...s, mealSizeId: regular[0]!.publicId };
   const pickedFor = saved && s.dishPicks ? plan(p, s).planned.map((d) => d.date) : [];
-  return settle(p, { s, wanted: weeklyUnitsOf(s.unitsPerDelivery ?? null) || p.rules.limits.min, pickedFor });
+  return settle(p, { s, wanted: weeklyUnitsOf(s.unitsPerDelivery ?? null) || (quickMealPicks(p.rules.limits)[0] ?? p.rules.limits.min), pickedFor });
 }
 
 export function useHealthForm(p: HealthFormProps) {
   const router = useRouter();
   const [form, setForm] = useState<Form>(() => start(p, p.initial));
   const [step, setStep] = useState(0);
+  // The customer's own choices (a restored cart included), never a default or a prefill.
+  const [touched, setTouched] = useState(false);
   const [price, setPrice] = useState<{ result: PricingResult | null; loading: boolean; error: boolean }>({ result: null, loading: false, error: false });
   const [attempt, setAttempt] = useState(0);
   const { s } = form;
@@ -115,6 +119,7 @@ export function useHealthForm(p: HealthFormProps) {
     if (!saved || saved.planKey == null || !p.catalog.plans.some((x) => x.key === saved.planKey)) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setForm(start(p, { ...p.initial, ...saved }, true));
+    setTouched(true);
     // Mount-only restore.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -124,7 +129,10 @@ export function useHealthForm(p: HealthFormProps) {
   const at = Math.min(step, steps.length - 1);
   const reason = mealStepReason(steps[at]!, p.catalog, s, { rules: p.rules, trial: p.trial, isTrial, mealsPerWeek: form.wanted, planned });
 
-  const update = (f: (st: Form) => Form) => setForm((st) => settle(p, f(st)));
+  const update = (f: (st: Form) => Form) => {
+    setTouched(true);
+    setForm((st) => settle(p, f(st)));
+  };
   const set = (patch: Partial<WizardSelections>) => update((st) => ({ ...st, s: { ...st.s, ...patch } }));
   const setMealsPerWeek = (n: number) => {
     const wanted = clamp(n, p.rules.limits.min, p.rules.limits.max);
@@ -167,7 +175,7 @@ export function useHealthForm(p: HealthFormProps) {
     s, set, step: at, steps, goNext, goBack, isTrial, mealsPerWeek: form.wanted, setMealsPerWeek, moveMealBetween, setTrialMeals,
     options, deliveryWeekdays: weekdays, planned, offered, setPick, clearPicks, pickedFor: form.pickedFor, reason,
     result: price.result, priceState: { loading: price.loading, error: price.error }, retryPrice: () => setAttempt((n) => n + 1),
-    startWindow: window,
+    startWindow: window, touched,
   };
 }
 

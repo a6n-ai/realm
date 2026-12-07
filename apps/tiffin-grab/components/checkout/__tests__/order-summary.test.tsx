@@ -77,7 +77,7 @@ describe("OrderSummary", () => {
       render(<OrderSummary selections={mealSel} meals={meals} result={mealResult} editHref="/subscribe" />);
       const text = document.body.textContent ?? "";
       expect(text).toContain("7 meals a week × 4 weeks = 28 meals");
-      expect(text).toContain("Wed 3 · Sun 4");
+      expect(text).toContain("Sun 4 · Wed 3");
       expect(text).toContain("8 deliveries");
       expect(text).not.toContain("share a trip");
       expect(screen.queryByLabelText("Eating days")).toBeNull();

@@ -35,9 +35,8 @@ const checkoutFixture = {} as NonNullable<HealthFormProps["checkout"]>;
 
 async function toDishes() {
   fireEvent.click(screen.getByRole("radio", { name: /Size A/ }));
-  for (let i = 0; i < 5; i++) fireEvent.click(screen.getByRole("button", { name: "Increase meals a week" }));
+  for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole("button", { name: "Increase meals a week" }));
   fireEvent.click(screen.getByRole("button", { name: "Next" }));
-  fireEvent.click(await screen.findByRole("button", { name: "Next" }));
   return screen.findByRole("heading", { name: "Pick your first week" });
 }
 
@@ -133,31 +132,28 @@ describe("HealthForm", () => {
     expect(screen.queryByRole("radiogroup", { name: "Plan type" })).toBeNull();
   });
 
-  it("walks meals then delivery with one option stated as text", async () => {
+  it("the Plan step holds meals and delivery", () => {
     render(<HealthForm {...healthProps({ catalog: healthCatalog({ frequencies: [SUN] }) })} />);
-    expect(screen.getByRole("button", { name: "Next" })).toHaveAttribute("aria-disabled", "true");
-    fireEvent.click(screen.getByRole("radio", { name: /Size A/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    expect(await screen.findByRole("heading", { name: "When should we deliver?" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Choose your meal" })).toBeInTheDocument();
     expect(screen.getByText("We deliver on Sunday")).toBeInTheDocument();
     expect(screen.queryByRole("radio", { name: /Sunday only/ })).toBeNull();
-    expect(screen.getByText(/Sun, Dec 13.*2 meals/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Continue to checkout" })).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(screen.getByRole("radio", { name: /Size A/ }));
+    expect(screen.getByText(/Sun, Dec 13.*4 meals/)).toBeInTheDocument();
   });
 
-  it("starts after a running plan and says why", async () => {
+  it("starts after a running plan and says why", () => {
     render(<HealthForm {...healthProps({ catalog: healthCatalog({ frequencies: [SUN] }), startBound: "2026-12-20", lastTiffin: "2026-12-19" })} />);
     fireEvent.click(screen.getByRole("radio", { name: /Size A/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    expect(await screen.findByText(/Your current plan runs to Dec 19/)).toBeInTheDocument();
-    expect(screen.getByText(/Sun, Dec 20.*2 meals/)).toBeInTheDocument();
+    expect(screen.getByText(/Your current plan runs to Dec 19/)).toBeInTheDocument();
+    expect(screen.getByText(/Sun, Dec 20.*4 meals/)).toBeInTheDocument();
   });
 
-  it("splits a two-day option and re-lists the deliveries", async () => {
+  it("splits a two-day option and re-lists the deliveries", () => {
     render(<HealthForm {...healthProps()} />);
     fireEvent.click(screen.getByRole("radio", { name: /Size A/ }));
-    for (let i = 0; i < 5; i++) fireEvent.click(screen.getByRole("button", { name: "Increase meals a week" }));
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    fireEvent.click(await screen.findByRole("radio", { name: /Sunday and Wednesday/ }));
+    for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole("button", { name: "Increase meals a week" }));
+    fireEvent.click(screen.getByRole("radio", { name: /Sunday and Wednesday/ }));
     expect(screen.getByText(/Wed, Dec 9.*3 meals/)).toBeInTheDocument();
     expect(screen.getByText(/Sun, Dec 13.*4 meals/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Decrease Sunday meals" }));
@@ -177,11 +173,10 @@ describe("HealthForm", () => {
 
   it("leaves out the dishes step with no released week", async () => {
     render(<HealthForm {...healthProps({ catalog: healthCatalog({ frequencies: [SUN] }), checkout: checkoutFixture })} />);
-    expect(screen.getByText("Schedule")).toBeInTheDocument();
+    expect(screen.queryByText("Schedule")).toBeNull();
     expect(screen.queryByText("Dishes")).toBeNull();
     fireEvent.click(screen.getByRole("radio", { name: /Size A/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    expect(await screen.findByRole("button", { name: "Continue to checkout" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Continue to checkout" })).not.toHaveAttribute("aria-disabled", "true");
     expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
   });
 
@@ -197,7 +192,7 @@ describe("HealthForm", () => {
     const { handoff } = checkoutProps.mock.lastCall![0] as { handoff: { selections: Record<string, unknown>; planSteps: string[] } };
     expect(handoff.selections).toMatchObject({ unitsPerDelivery: [3, 4], eatingDays: [], dishPicks: [{ delivery: 0, dishId: "d1", quantity: 2 }] });
     expect(handoff.selections.addonSelections ?? []).toEqual([]);
-    expect(handoff.planSteps).toEqual(["Meals", "Schedule", "Dishes"]);
+    expect(handoff.planSteps).toEqual(["Plan", "Dishes"]);
     expect(container.querySelector(".order-flow [data-testid='checkout']")).not.toBeNull();
     expect(track).toHaveBeenCalledWith(expect.objectContaining({ planKey: "healthy", total: 24 }));
   });

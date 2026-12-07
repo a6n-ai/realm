@@ -13,13 +13,14 @@ type Props = {
   s: WizardSelections;
   result: PricingResult | null;
   names: Record<string, string>;
+  mealsPerWeek?: number;
   loading?: boolean;
 };
 
 /** The Health price card. It lists the server's lines itself because the wizard's Invoice is titled "Your tiffin receipt". */
-export function HealthSummary({ catalog, s, result, names, loading = false }: Props) {
+export function HealthSummary({ catalog, s, result, names, mealsPerWeek, loading = false }: Props) {
   const money = useFormatMoney();
-  const facts = mealCheckoutFacts(catalog, s, names);
+  const facts = mealCheckoutFacts(catalog, s, names, mealsPerWeek);
   const plan = catalog.plans.find((x) => x.key === s.planKey)?.name;
   const size = catalog.mealSizes.find((x) => x.publicId === s.mealSizeId)?.name;
   const trial = facts?.perWeek.includes("trial");

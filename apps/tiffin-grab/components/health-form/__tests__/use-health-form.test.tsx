@@ -15,12 +15,12 @@ describe("useHealthForm", () => {
   beforeEach(() => { reprice.mockResolvedValue({ error: "no price" }); });
   afterEach(() => { cleanup(); vi.clearAllMocks(); sessionStorage.clear(); });
 
-  it("starts at the minimum, split evenly", () => {
+  it("starts at the first quick pick, split evenly", () => {
     const { result } = rig();
     expect(result.current.s.planKey).toBe("healthy");
-    expect(result.current.mealsPerWeek).toBe(2);
+    expect(result.current.mealsPerWeek).toBe(4);
     act(() => result.current.set({ mealSizeId: "msz_a", frequencyKey: "sun_wed" }));
-    expect(result.current.s.unitsPerDelivery).toEqual([1, 1]);
+    expect(result.current.s.unitsPerDelivery).toEqual([2, 2]);
     act(() => result.current.setMealsPerWeek(7));
     expect(result.current.s.unitsPerDelivery).toEqual([3, 4]);
     expect(result.current.s.eatingDays).toEqual([]);
@@ -31,9 +31,40 @@ describe("useHealthForm", () => {
     expect(result.current.s.frequencyKey).toBe("sun");
     act(() => result.current.set({ mealSizeId: "msz_a" }));
     expect(result.current.s.startDate).toBe("2026-12-13");
+    expect(result.current.steps).toEqual(["plan"]);
     act(() => result.current.goNext());
-    expect(result.current.step).toBe(1);
+    expect(result.current.step).toBe(0);
     expect(result.current.reason).toBeNull();
+  });
+
+  it("the Plan step leads to the dishes", () => {
+    const { result } = rig({ catalog: healthCatalog({ frequencies: [SUN] }), weeks: releasedWeeks });
+    act(() => result.current.set({ mealSizeId: "msz_a" }));
+    act(() => result.current.goNext());
+    expect(result.current.steps[result.current.step]).toBe("dishes");
+  });
+
+  it("a renewal keeps its meals a week", () => {
+    const { result } = rig({ origin: "renew", initial: { ...initialSelections, planKey: "healthy", mealSizeId: "msz_a", frequencyKey: "sun_wed", unitsPerDelivery: [3, 4] } });
+    expect(result.current.mealsPerWeek).toBe(7);
+  });
+
+  it("picks the only regular size", () => {
+    const base = healthCatalog({ trial: true });
+    const { result } = rig({ catalog: { ...base, mealSizes: base.mealSizes.filter((m) => m.publicId !== "msz_b") } });
+    expect(result.current.s.mealSizeId).toBe("msz_a");
+    expect(result.current.touched).toBe(false);
+  });
+
+  it("touched turns on with a user change", () => {
+    const first = rig();
+    expect(first.result.current.touched).toBe(false);
+    act(() => first.result.current.setMealsPerWeek(6));
+    expect(first.result.current.touched).toBe(true);
+    const second = rig({ weeks: releasedWeeks });
+    expect(second.result.current.touched).toBe(false);
+    act(() => second.result.current.setPick(0, "d1", 1));
+    expect(second.result.current.touched).toBe(true);
   });
 
   it("refits to a Sunday-only option and moves the start", () => {
@@ -90,6 +121,7 @@ describe("useHealthForm", () => {
     expect(result.current.s.mealSizeId).toBe("msz_b");
     expect(result.current.s.unitsPerDelivery).toEqual([3, 4]);
     expect(result.current.mealsPerWeek).toBe(7);
+    expect(result.current.touched).toBe(true);
   });
 
   it("a trial sends meals as trialDays and no split", () => {
