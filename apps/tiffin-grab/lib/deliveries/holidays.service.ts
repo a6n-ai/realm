@@ -10,6 +10,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, not, sql } from "drizzle-orm";
 import { dedupeKeyStartsWith } from "@/lib/notifications/dedupe-prefix";
 import { sentKeysWithPrefix } from "@/lib/relay/delivery-state";
+import { HOLIDAY_MAX_DAYS } from "@/lib/deliveries/holiday-limits";
 import { emailViaRelay } from "@/lib/runtime/env";
 import { db, type Tx } from "@/db/client";
 import { deliveries, holidays, orderActivities, orders, organization, users } from "@/db/schema";
@@ -218,14 +219,12 @@ async function applyToOrders(declared: Holiday[], actorId: bigint | null): Promi
   return run;
 }
 
-const MAX_RANGE_DAYS = 31;
-
 function daysOf(from: string, to: string): string[] {
   assertRealDate(from);
   assertRealDate(to);
   if (to < from) throw new ValidationError("The end date is before the start date");
   const count = daysBetween(from, to) + 1;
-  if (count > MAX_RANGE_DAYS) throw new ValidationError(`A holiday can cover at most ${MAX_RANGE_DAYS} days`);
+  if (count > HOLIDAY_MAX_DAYS) throw new ValidationError(`A holiday can cover at most ${HOLIDAY_MAX_DAYS} days`);
   return Array.from({ length: count }, (_, i) => addDaysIso(from, i));
 }
 

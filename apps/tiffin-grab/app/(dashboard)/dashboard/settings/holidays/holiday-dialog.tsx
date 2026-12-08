@@ -10,6 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@foundry/ui/switch";
 import { ResponsiveDialog } from "@/components/ds";
 import type { HolidayPreview } from "@/lib/deliveries/holidays.service";
+import { HOLIDAY_MAX_DAYS } from "@/lib/deliveries/holiday-limits";
+import { addDaysIso } from "@foundry/commons/util/dates";
 import { createHolidayAction } from "./actions";
 import { DateInput } from "@/components/dashboard/date-fields";
 
@@ -83,7 +85,7 @@ export function HolidayDialog({ today, organizations }: { today: string; organiz
             </div>
             <div className="grid gap-2">
               <Label htmlFor="hol-end">Until (optional)</Label>
-              <DateInput id="hol-end" min={date || today} value={endDate} onChange={setEndDate} placeholder="Same day" clearable className="w-48" />
+              <DateInput id="hol-end" min={date || today} max={date ? addDaysIso(date, HOLIDAY_MAX_DAYS - 1) : undefined} value={endDate} onChange={setEndDate} placeholder="Same day" clearable className="w-48" />
             </div>
           </div>
           <div className="grid gap-2">

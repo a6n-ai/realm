@@ -167,11 +167,11 @@ describe("holidays.service", () => {
     await expect(range(org, "2030-01-09", "2030-01-11")).rejects.toThrow("already holidays");
   });
 
-  it("rejects an end before the start, an impossible end and a range over 31 days", async () => {
+  it("rejects an end before the start, an impossible end and a range over 14 days", async () => {
     const { org } = await orderWithOrg();
     await expect(range(org, "2030-01-09", "2030-01-08")).rejects.toThrow("The end date is before the start date");
     await expect(range(org, "2030-01-09", "2030-02-31")).rejects.toThrow("Pick a date");
-    await expect(range(org, "2030-01-09", "2030-02-09")).rejects.toThrow("at most 31 days");
+    await expect(range(org, "2030-01-09", "2030-01-23")).rejects.toThrow("at most 14 days");
     expect(await db.select().from(holidays).where(like(holidays.name, `${PFX}%`))).toEqual([]);
   });
 
