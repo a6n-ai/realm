@@ -32,6 +32,15 @@ export function parseDishDescription(description: string | null): Pick<HealthDis
   };
 }
 
+/** The calorie and allergen lines an app dish card shows. */
+export function dishFactLines(description: string | null): string[] {
+  const { macros: m, allergens } = parseDishDescription(description);
+  return [
+    ...(m ? [`${m.kcal} kcal · ${m.protein} g protein · ${m.carbs} g carbs · ${m.fat} g fat`] : []),
+    ...(allergens.length ? [`Contains ${allergens.join(", ")}`] : []),
+  ];
+}
+
 // shortcut: name-matched fallback until every Health dish has an uploaded image; delete public/landing/health dish webps after
 export const healthDishPhoto = (image: { url?: string } | null, name: string): string | null => image?.url ?? dishPhoto(name);
 

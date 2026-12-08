@@ -19,6 +19,8 @@ export type PosterItem = {
   planLabel?: string | null;
   planColor?: string | null;
   nutrition?: DishNutrition | null;
+  /** Per-meal calorie and allergen lines from the description (Health dishes). */
+  facts?: string[];
 };
 export type RenderedGroup = { slotLabel: string | null; dishes: { name: string }[] };
 export type RenderedColumn = { label: string; groups: RenderedGroup[] };

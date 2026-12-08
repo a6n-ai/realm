@@ -22,6 +22,7 @@ import { getMealTypes } from "@/lib/menu/meal-types-settings";
 import { dishCategoriesService } from "./dish-categories.service";
 import type { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { nutritionOf, type PosterItem } from "@/lib/menu/poster";
+import { dishFactLines } from "@/lib/landing/health-dishes";
 import { SessionBaseService, SessionUpdatableService } from "../services/session-service";
 import { revalidatePublicSite } from "@/lib/landing/revalidate-site";
 import { TEMPLATES } from "@/lib/catalog/templates";
@@ -727,6 +728,7 @@ export const menuService = {
           carbs: dishes.carbsG,
           fat: dishes.fatG,
           fibre: dishes.fibreG,
+          description: dishes.description,
         })
         .from(menuItems)
         .innerJoin(dishes, eq(menuItems.dishId, dishes.id))
@@ -748,6 +750,7 @@ export const menuService = {
         planLabel: r.planLabel,
         planColor: r.planColor,
         nutrition: nutritionOf(r),
+        facts: dishFactLines(r.description),
       }));
       return { theme: { accent: cfg.accent, titlePrefix: cfg.titlePrefix }, weekStart: resolvedWeekStart!, ordering: TEMPLATES[template].ordering, slots: categories, items };
     });

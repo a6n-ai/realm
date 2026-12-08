@@ -12,7 +12,7 @@ export type MyDay = "pick" | "locked" | "delivered" | "paused" | "hold" | null;
 
 /** `nonVeg`: this week the dish is only on non-veg plans (chicken, goat, egg...), read from each dish's plan.
  *  `color`: that diet's plan tag colour (plans.tag_color), when the plan has one. */
-export type MenuDish = { name: string; nonVeg: boolean; color?: string; popular?: true; nutrition?: DishNutrition | null };
+export type MenuDish = { name: string; nonVeg: boolean; color?: string; popular?: true; nutrition?: DishNutrition | null; facts?: string[] };
 
 export type MenuDay = {
   date: string;
@@ -124,11 +124,12 @@ export function buildCustomerWeek(
   const color = (name: string) => (servedBy.get(name) ?? []).find((it) => isNonVeg(it.planName) === nonVeg(name) && it.planColor)?.planColor ?? undefined;
   // The per-plan copies of a dish are one dish to the customer; take whichever copy staff measured.
   const nutrition = (name: string) => (servedBy.get(name) ?? []).find((it) => it.nutrition)?.nutrition ?? null;
+  const facts = (name: string) => (servedBy.get(name) ?? []).find((it) => it.facts?.length)?.facts;
   const shown = week.items.filter((it) => !plan || it.planName === plan).sort((a, b) => a.position - b.position);
   // `lastDate`: the entry reads delivered once the last delivery it covers is behind today.
   const entry = (date: string, items: PosterItem[], rows: DeliveryRow[], lastDate: string): MenuDay => {
     const groups = week.slots
-      .map((s) => ({ key: s.key, label: s.label, icon: s.icon, dishes: [...new Set(items.filter((it) => it.slot === s.key).map((it) => plain(it.dishName)))].map((name) => ({ name, nonVeg: nonVeg(name), color: color(name), ...(nutrition(name) ? { nutrition: nutrition(name) } : {}) })) }))
+      .map((s) => ({ key: s.key, label: s.label, icon: s.icon, dishes: [...new Set(items.filter((it) => it.slot === s.key).map((it) => plain(it.dishName)))].map((name) => ({ name, nonVeg: nonVeg(name), color: color(name), ...(nutrition(name) ? { nutrition: nutrition(name) } : {}), ...(facts(name) ? { facts: facts(name) } : {}) })) }))
       .map((g) => ({ ...g, dishes: g.dishes.map((d) => (popular.has(d.name) ? { ...d, popular: true as const } : d)) }))
       .filter((g) => g.dishes.length > 0);
     const state = mine(rows, lastDate, today, nowMs);

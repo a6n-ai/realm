@@ -260,6 +260,7 @@ export function WeeklyMenu({ days: full, plan, legend, initial, today, wholeWeek
                                 <span className="sr-only">, {diet(d)}</span>
                               </span>
                               {formatNutrition(d.nutrition) && <span className="c-caption text-muted-foreground">{formatNutrition(d.nutrition)}</span>}
+                              {d.facts?.map((line) => <span key={line} className="c-caption text-muted-foreground">{line}</span>)}
                               {d.popular && (
                                 <Pill tone="brand" size="sm" icon={<Heart aria-hidden className="size-3 fill-current" />} title="Most picked by customers in this category">
                                   Popular

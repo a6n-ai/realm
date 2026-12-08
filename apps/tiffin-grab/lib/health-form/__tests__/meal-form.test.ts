@@ -108,9 +108,9 @@ describe("dish picks", () => {
   const week: ReleasedMealWeek = {
     weekStart: "2026-12-07",
     dishes: [
-      { publicId: "d1", name: "Dish one", planKey: "fx", photo: null, blurb: "" },
-      { publicId: "d2", name: "Dish two", planKey: "fx", photo: null, blurb: "" },
-      { publicId: "d3", name: "Other", planKey: "other", photo: null, blurb: "" },
+      { publicId: "d1", name: "Dish one", planKey: "fx", photo: null, blurb: "", facts: [] },
+      { publicId: "d2", name: "Dish two", planKey: "fx", photo: null, blurb: "", facts: [] },
+      { publicId: "d3", name: "Other", planKey: "other", photo: null, blurb: "", facts: [] },
     ],
   };
   const planned = [{ date: "2026-12-09", units: 4 }, { date: "2026-12-13", units: 3 }, { date: "2026-12-16", units: 4 }];

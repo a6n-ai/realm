@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { healthDishPhoto, parseDishDescription } from "../health-dishes";
+import { dishFactLines, healthDishPhoto, parseDishDescription } from "../health-dishes";
 
 describe("parseDishDescription", () => {
   it("reads blurb, macros and allergens", () => {
@@ -31,5 +31,15 @@ describe("healthDishPhoto", () => {
   it("falls back to the name-matched webp, then null", () => {
     expect(healthDishPhoto(null, "Tuscan Salmon Pasta")).toBe("/landing/health/tuscan-salmon-pasta.webp");
     expect(healthDishPhoto(null, "Unknown")).toBeNull();
+  });
+});
+
+describe("dishFactLines", () => {
+  it("gives a calories line and an allergen line", () => {
+    expect(dishFactLines("Beef over rice.\n\n620 cal · 40g protein · 81g carbs · 13g fat · Contains: Milk, Wheat")).toEqual(["620 kcal · 40 g protein · 81 g carbs · 13 g fat", "Contains Milk, Wheat"]);
+  });
+  it("is empty for a plain description", () => {
+    expect(dishFactLines("Just a blurb.")).toEqual([]);
+    expect(dishFactLines(null)).toEqual([]);
   });
 });
