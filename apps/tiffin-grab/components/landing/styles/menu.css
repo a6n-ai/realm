@@ -57,3 +57,4 @@
   .mn-card img { transition: scale 700ms var(--ease-soft); }
   .mn-card:hover img { scale: 1.05; }
 }
+.mn-tier__facts { display: block; margin-top: 2px; font-size: var(--text-caption); font-weight: 400; color: var(--muted-foreground); }

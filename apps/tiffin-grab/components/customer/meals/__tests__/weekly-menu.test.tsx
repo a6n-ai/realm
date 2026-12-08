@@ -37,4 +37,10 @@ describe("weekly menu of a meal week", () => {
     expect(screen.getByRole("heading", { name: "Sunday" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Choose meals" })).toBeNull();
   });
+  it("shows a dish's nutrition per 100 g when staff entered it", () => {
+    const nutrition = { kcal: 165, protein: "6.5", carbs: "20.0", fat: "7.0", fibre: null };
+    const day = { ...week, groups: [{ ...week.groups[0]!, dishes: [{ name: "Dal Tadka", nonVeg: false, nutrition }] }] };
+    render(<WeeklyMenu days={[day]} plan={null} legend={[]} initial={week.date} today="2026-10-20" wholeWeek />);
+    expect(screen.getByText("165 kcal · 6.5 g protein · 20 g carbs · 7 g fat per 100 g")).toBeInTheDocument();
+  });
 });
