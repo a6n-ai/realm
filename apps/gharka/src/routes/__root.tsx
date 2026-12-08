@@ -1,3 +1,5 @@
+import geistFont from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
+import outfitFont from "@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2?url";
 import { InlineScript } from "@foundry/ui/inline-script";
 import { Toaster } from "@foundry/ui/toast";
 import { createRootRoute, HeadContent, Outlet, Scripts, useRouterState } from "@tanstack/react-router";
@@ -24,9 +26,13 @@ function Document() {
 }
 
 export const Route = createRootRoute({
-  head: () => ({
+  head: ({ matches }) => ({
     meta: [{ charSet: "utf-8" }, { name: "viewport", content: "width=device-width, initial-scale=1" }, { title: "Gharka" }],
-    links: [{ rel: "stylesheet", href: appCss }],
+    links: [
+      // Fonts need crossOrigin even from our own host, or the browser fetches them twice.
+      { rel: "preload", as: "font", type: "font/woff2", crossOrigin: "anonymous", href: matches.some((m) => (m.routeId as string) === "/app/staff") ? geistFont : outfitFont },
+      { rel: "stylesheet", href: appCss },
+    ],
   }),
   component: Document,
   notFoundComponent: () => (
