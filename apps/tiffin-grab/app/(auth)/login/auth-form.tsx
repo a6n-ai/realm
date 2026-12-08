@@ -39,7 +39,8 @@ export function safeCallbackUrl(raw: string | null): string | null {
   const base = "https://same.invalid";
   try {
     const url = new URL(raw, base);
-    return url.origin === base ? url.pathname + url.search + url.hash : null;
+    // "/..//host" stays same-origin here but resolves to the path "//host", which leaves the site.
+    return url.origin === base && !url.pathname.startsWith("//") ? url.pathname + url.search + url.hash : null;
   } catch {
     return null;
   }
