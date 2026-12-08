@@ -22,4 +22,18 @@ describe("signOut", () => {
     expect(authSignOut).toHaveBeenCalled();
     expect(Object.keys(sessionStorage)).toEqual(["other.key"]);
   });
+
+  it("leaves by a full page load, so nothing loaded for this user stays in memory", async () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { assign });
+
+    await signOut();
+    expect(assign).toHaveBeenCalledWith("/login");
+
+    assign.mockClear();
+    authSignOut.mockResolvedValueOnce({ data: null, error: { message: "offline" } as never });
+    await signOut();
+    expect(assign).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
 });
