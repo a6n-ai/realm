@@ -43,7 +43,7 @@ export function BrowserChrome() {
   }, [resolvedTheme, pathname]);
 
   // Safari samples these edge strips. z above header and tab bar (z-40), below sheets (z-50) so a scrim tints the bars.
-  const strip = "pointer-events-none fixed inset-x-0 z-[45] bg-background";
+  const strip = "pointer-events-none fixed inset-x-0 z-[45] bg-background [body:has(>[data-mode-wash])_&]:hidden";
   // No strips over a full-bleed hero or the public site: they read as a bar at the edge. Keyed on what is on the page,
   // not the pathname, because public pages are rewritten to /site/<org>.
   return (
