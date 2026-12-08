@@ -27,12 +27,15 @@ function runLine(lead: string, run: HolidayRun): string {
 }
 
 export async function createHolidayAction(
-  input: { organizationId: string; date: string; name: string; notify: boolean; confirmToday?: boolean },
+  input: { organizationId: string; date: string; endDate?: string; name: string; notify: boolean; confirmToday?: boolean },
 ): Promise<ActionResult<{ preview?: HolidayPreview }>> {
   return staffAction(OPTS, async (): Promise<{ message?: string; preview?: HolidayPreview }> => {
     const visible = await visibleOrgs();
     const out = await createHoliday({ ...input, confirmToday: input.confirmToday ?? false }, await currentUserId(), visible);
-    return out.created ? { message: runLine("Holiday saved.", out) } : { preview: out.preview };
+    if (!out.created) return { preview: out.preview };
+    const saved = out.days > 1 ? `Holiday saved for ${out.days} days.` : "Holiday saved.";
+    const skipped = out.skipped > 0 ? ` ${out.skipped} ${out.skipped === 1 ? "day was" : "days were"} already declared.` : "";
+    return { message: runLine(saved + skipped, out) };
   });
 }
 

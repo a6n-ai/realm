@@ -22,7 +22,7 @@ import { getBrandOrgId } from "../services/organizations.service";
 import { removeStopsBestEffort, type OptimoSyncedRow } from "../optimoroute/stops";
 import { applyHolidaysToOrder, placeHolidayExtras, undoHolidayForOrder, type HolidayApplied, type HolidayUndone } from "./holiday-apply";
 import { HOLIDAY_DISMISSED, HOLIDAY_DISMISSED_NOTE } from "./pause-state";
-import { isRealDate } from "@foundry/commons/util/dates";
+import { addDaysIso, daysBetween, isRealDate } from "@foundry/commons/util/dates";
 import { lockOrder } from "../orders/order-lock";
 
 const log = createLogger("holidays.service");
@@ -91,23 +91,29 @@ export async function previewHoliday(input: { organizationId: string; date: stri
   return { affected: live.length, onRoute: live.filter((r) => r.routeSyncedAt != null).length, delivered: rows.length - live.length };
 }
 
-async function announceDeclared(tx: Tx, order: Order, holiday: Holiday, own: HolidayApplied[]): Promise<void> {
+const joinDays = (days: string[]) => (days.length > 1 ? `${days.slice(0, -1).join(", ")} and ${days.at(-1)}` : days[0]!);
+
+/** One notice per order, however many of its days the declare closed. */
+async function announceDeclared(tx: Tx, order: Order, declared: Holiday[], own: HolidayApplied[]): Promise<void> {
+  const holiday = declared.find((h) => h.id === own[0]!.holidayId)!;
   const added = own.flatMap((a) => a.extraDates);
   const waiting = own.some((a) => a.needsPlacing != null);
   // An emptied carrier holds no tiffin: there is nothing to tell the customer.
   if (added.length === 0 && !waiting) return;
   const [user] = await tx.select({ name: users.name }).from(users).where(eq(users.id, order.userId!)).limit(1);
-  const date = humanDate(holiday.date);
-  let movedTo = "Our team will place it";
+  const many = own.length > 1;
+  const date = joinDays(own.map((a) => humanDate(a.date)));
+  let movedTo = many ? "Our team will place them" : "Our team will place it";
   let lastDate = "";
-  let outcome = `Our kitchen is closed on ${date}. Our team will place that tiffin on a new day.`;
+  let outcome = `Our kitchen is closed on ${date}. Our team will place ${many ? "those tiffins on new days" : "that tiffin on a new day"}.`;
   if (!waiting) {
     const [{ last }] = await tx.select({ last: sql<string | null>`max(${deliveries.deliveryDate})` }).from(deliveries)
       .where(and(eq(deliveries.orderId, order.id), eq(deliveries.status, "scheduled")));
     movedTo = added.map(humanDate).join(", ");
     lastDate = last ? humanDate(last) : movedTo;
-    outcome = `Your tiffin for that day is added back at the end of your plan (${movedTo}). Your plan now ends ${lastDate}.`;
+    outcome = `${many ? "Your tiffins for those days are" : "Your tiffin for that day is"} added back at the end of your plan (${movedTo}). Your plan now ends ${lastDate}.`;
   }
+  if (many && !waiting) outcome = `Our kitchen is closed on ${date}. ${outcome}`;
   await enqueueNotification(tx, {
     event: "holiday_declared",
     recipientId: order.userId!,
@@ -153,11 +159,12 @@ async function announceRemoved(tx: Tx, orderId: bigint, holiday: Holiday, undone
 }
 
 /** The per-order loop a declare and a re-apply share. Safe to run again: closed rows are no longer scheduled, and the notice is deduped per order. */
-async function applyToOrders(holiday: Holiday, notify: boolean, actorId: bigint | null): Promise<HolidayRun> {
+async function applyToOrders(declared: Holiday[], notify: boolean, actorId: bigint | null): Promise<HolidayRun> {
+  const ids = new Set(declared.map((h) => h.id));
   const affected = await db.selectDistinct({ id: orders.id, code: orders.deploymentId })
     .from(deliveries).innerJoin(orders, eq(deliveries.orderId, orders.id))
     .where(and(
-      eq(orders.organizationId, holiday.organizationId), eq(deliveries.deliveryDate, holiday.date),
+      eq(orders.organizationId, declared[0]!.organizationId), inArray(deliveries.deliveryDate, declared.map((h) => h.date)),
       eq(deliveries.status, "scheduled"), isNull(deliveries.holidayId),
     ));
 
@@ -171,11 +178,11 @@ async function applyToOrders(holiday: Holiday, notify: boolean, actorId: bigint 
         const [order] = await tx.select().from(orders).where(eq(orders.id, o.id)).limit(1);
         if (!order) return [];
         const done = await applyHolidaysToOrder(tx, order, actorId);
-        const own = done.filter((a) => a.holidayId === holiday.id);
-        if (notify && order.userId != null && own.length > 0) await announceDeclared(tx, order, holiday, own);
+        const own = done.filter((a) => ids.has(a.holidayId));
+        if (notify && order.userId != null && own.length > 0) await announceDeclared(tx, order, declared, own);
         return done;
       });
-      const own = applied.filter((a) => a.holidayId === holiday.id);
+      const own = applied.filter((a) => ids.has(a.holidayId));
       run.closed += own.length;
       run.needsPlacing += own.filter((a) => a.needsPlacing != null).length;
       stops.push(...applied.map((a) => ({ publicId: a.deliveryPublicId, routeSyncedAt: a.routeSyncedAt })));
@@ -188,36 +195,54 @@ async function applyToOrders(holiday: Holiday, notify: boolean, actorId: bigint 
   return run;
 }
 
+const MAX_RANGE_DAYS = 31;
+
+function daysOf(from: string, to: string): string[] {
+  assertRealDate(from);
+  assertRealDate(to);
+  if (to < from) throw new ValidationError("The end date is before the start date");
+  const count = daysBetween(from, to) + 1;
+  if (count > MAX_RANGE_DAYS) throw new ValidationError(`A holiday can cover at most ${MAX_RANGE_DAYS} days`);
+  return Array.from({ length: count }, (_, i) => addDaysIso(from, i));
+}
+
+/**
+ * Declares one holiday row per day from `date` to `endDate`. Every row is written before any order is touched, so a
+ * tiffin moved off one closed day cannot land on another.
+ */
 export async function createHoliday(
-  input: { organizationId: string; date: string; name: string; notify: boolean; confirmToday?: boolean },
+  input: { organizationId: string; date: string; endDate?: string; name: string; notify: boolean; confirmToday?: boolean },
   actorId: bigint | null,
   visible: Visible,
-): Promise<({ created: true; publicId: string } & HolidayRun) | { created: false; preview: HolidayPreview }> {
+): Promise<({ created: true; publicId: string; days: number; skipped: number } & HolidayRun) | { created: false; preview: HolidayPreview }> {
   await assertOrgVisible(input.organizationId, visible);
   const name = cleanName(input.name);
-  assertRealDate(input.date);
+  const wanted = daysOf(input.date, input.endDate || input.date);
   const now = await today();
   if (input.date < now) throw new ValidationError("A holiday cannot be in the past");
-  const [dup] = await db.select({ id: holidays.id }).from(holidays)
-    .where(and(eq(holidays.organizationId, input.organizationId), eq(holidays.date, input.date))).limit(1);
-  if (dup) throw new ValidationError(`${humanDate(input.date)} is already a holiday`);
-  if (input.date === now && !input.confirmToday) return { created: false, preview: await previewHoliday(input, visible) };
+  const taken = new Set((await db.select({ date: holidays.date }).from(holidays)
+    .where(and(eq(holidays.organizationId, input.organizationId), inArray(holidays.date, wanted)))).map((h) => h.date));
+  const fresh = wanted.filter((d) => !taken.has(d));
+  const alreadyDeclared = wanted.length === 1 ? `${humanDate(input.date)} is already a holiday` : "Those days are already holidays";
+  if (fresh.length === 0) throw new ValidationError(alreadyDeclared);
+  if (fresh.includes(now) && !input.confirmToday) return { created: false, preview: await previewHoliday({ organizationId: input.organizationId, date: now }, visible) };
 
   // The unique index is the real guard against two staff declaring at once.
-  const [holiday] = await db.insert(holidays)
+  const declared = await db.insert(holidays)
     // notifiedAt is the "declared with notices" flag: set before any customer is closed, so a run that dies part-way still re-applies with notices.
-    .values({ organizationId: input.organizationId, date: input.date, name, createdBy: actorId, updatedBy: actorId, notifiedAt: input.notify ? Date.now() : null })
+    .values(fresh.map((date) => ({ organizationId: input.organizationId, date, name, createdBy: actorId, updatedBy: actorId, notifiedAt: input.notify ? Date.now() : null })))
     .onConflictDoNothing().returning();
-  if (!holiday) throw new ValidationError(`${humanDate(input.date)} is already a holiday`);
+  if (declared.length === 0) throw new ValidationError(alreadyDeclared);
+  declared.sort((x, y) => x.date.localeCompare(y.date));
 
-  return { created: true, publicId: holiday.publicId, ...(await applyToOrders(holiday, input.notify, actorId)) };
+  return { created: true, publicId: declared[0]!.publicId, days: declared.length, skipped: wanted.length - declared.length, ...(await applyToOrders(declared, input.notify, actorId)) };
 }
 
 /** Runs the declare's loop again for a holiday that stopped part-way, had failures, or missed an order. Customers are told only if the declare told customers. */
 export async function reapplyHoliday(publicId: string, actorId: bigint | null, visible: Visible): Promise<HolidayRun> {
   const holiday = await scopedHoliday(publicId, visible);
   if (holiday.date < (await today())) throw new ValidationError("A past holiday cannot be re-applied");
-  return applyToOrders(holiday, holiday.notifiedAt != null, actorId);
+  return applyToOrders([holiday], holiday.notifiedAt != null, actorId);
 }
 
 export async function renameHoliday(publicId: string, rawName: string, actorId: bigint | null, visible: Visible): Promise<void> {

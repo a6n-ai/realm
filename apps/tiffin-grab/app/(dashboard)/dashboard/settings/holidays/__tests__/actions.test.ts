@@ -29,6 +29,12 @@ describe("holiday actions", () => {
     expect(res).toMatchObject({ ok: true, message: "Holiday saved. 3 deliveries closed, 3 added back at the end of the plan." });
   });
 
+  it("says how many days a range covered and how many were already declared", async () => {
+    createHoliday.mockResolvedValueOnce({ created: true, publicId: "hol_1", days: 3, skipped: 1, closed: 0, needsPlacing: 0, failed: [], removedFromRoute: 0 } as never);
+    const res = await createHolidayAction({ organizationId: "org_a", date: "2030-01-09", endDate: "2030-01-12", name: "Break", notify: true });
+    expect(res).toMatchObject({ message: expect.stringContaining("Holiday saved for 3 days. 1 day was already declared.") });
+  });
+
   it("hands back the preview for today instead of a message", async () => {
     createHoliday.mockResolvedValueOnce({ created: false, preview: { affected: 4, onRoute: 1, delivered: 2 } } as never);
     const res = await createHolidayAction(input);

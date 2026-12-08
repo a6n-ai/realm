@@ -2,6 +2,7 @@ import { appTodayIso } from "@/lib/dates/today";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { asc, eq, inArray, isNull, like } from "drizzle-orm";
 import { cutoffMsFor } from "@foundry/commons";
+import { addDaysIso } from "@foundry/commons/util/dates";
 
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 vi.mock("@/lib/optimoroute/client", async (importOriginal) => {
@@ -101,6 +102,51 @@ describe("holidays.service", () => {
     expect((await listHolidays("all")).find((r) => r.publicId === h!.publicId)?.closed).toBe(1);
     expect((await holidaysOn("2030-01-09", [org])).map((x) => x.name)).toEqual([`${PFX} Diwali`]);
     expect(await holidaysOn("2030-01-09", [])).toEqual([]);
+  });
+
+  const range = (org: string, date: string, endDate: string, over: { notify?: boolean; name?: string } = {}) =>
+    createHoliday({ organizationId: org, date, endDate, name: `${PFX} break`, notify: false, ...over }, 1n, "all");
+
+  it("a range closes every day in it, moves nothing inside it and sends one notice per order", async () => {
+    const { order, org } = await orderWithOrg();
+
+    const res = await range(org, "2030-01-09", "2030-01-14", { notify: true });
+
+    expect(res).toMatchObject({ created: true, days: 6, skipped: 0, closed: 2, needsPlacing: 0, failed: [] });
+    expect(await db.select().from(holidays).where(like(holidays.name, `${PFX}%`))).toHaveLength(6);
+    const rows = await rowsOf(order.id);
+    expect(rows.filter((r) => r.status === "scheduled" && r.deliveryDate >= "2030-01-09" && r.deliveryDate <= "2030-01-14")).toEqual([]);
+    const extras = rows.filter((r) => r.holidayExtraForDeliveryId != null);
+    expect(extras).toHaveLength(5);
+    expect(extras.filter((r) => r.deliveryDate <= "2030-01-14")).toEqual([]);
+    const sent = await db.select().from(outbox).where(eq(outbox.recipientId, order.userId!));
+    expect(new Set(sent.map((s) => s.dedupeKey!.split(":")[1])).size).toBe(1);
+    const bodies = new Set(sent.map((s) => (s.payload as { body: string }).body));
+    expect(bodies.size).toBe(1);
+    expect([...bodies][0]).toContain("closed on Wed, Jan 9 and Fri, Jan 11");
+    expect([...bodies][0]).toContain("Your tiffins for those days are added back");
+  });
+
+  it("a range skips days already declared, and refuses when none is left", async () => {
+    const { org } = await orderWithOrg();
+    await declare(org);
+    expect(await range(org, "2030-01-09", "2030-01-11")).toMatchObject({ days: 2, skipped: 1, closed: 1 });
+    await expect(range(org, "2030-01-09", "2030-01-11")).rejects.toThrow("already holidays");
+  });
+
+  it("rejects an end before the start, an impossible end and a range over 31 days", async () => {
+    const { org } = await orderWithOrg();
+    await expect(range(org, "2030-01-09", "2030-01-08")).rejects.toThrow("The end date is before the start date");
+    await expect(range(org, "2030-01-09", "2030-02-31")).rejects.toThrow("Pick a date");
+    await expect(range(org, "2030-01-09", "2030-02-09")).rejects.toThrow("at most 31 days");
+    expect(await db.select().from(holidays).where(like(holidays.name, `${PFX}%`))).toEqual([]);
+  });
+
+  it("a range that starts today asks first and writes nothing", async () => {
+    const { org } = await orderWithOrg();
+    const today = await todayIso();
+    expect(await range(org, today, addDaysIso(today, 2))).toMatchObject({ created: false });
+    expect(await db.select().from(holidays).where(like(holidays.name, `${PFX}%`))).toEqual([]);
   });
 
   it("sends nothing when notify is off", async () => {

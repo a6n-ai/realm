@@ -85,7 +85,7 @@ test("declare a holiday: kitchen closed for staff, closed day with its extra day
     await expect(page).toHaveURL(/\/dashboard\/settings\/holidays/);
     await page.getByRole("button", { name: "Declare holiday" }).first().click();
     const dialog = page.getByRole("dialog");
-    await pickDate(page, dialog.getByLabel("Date"), date);
+    await pickDate(page, dialog.getByLabel("From"), date);
     await dialog.getByLabel("Name").fill(NAME);
     // Off: the run must not put a real email in the outbox.
     await dialog.getByLabel("Notify customers").click();
