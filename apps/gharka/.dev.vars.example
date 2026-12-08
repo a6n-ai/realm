@@ -6,3 +6,5 @@ PUBLIC_URL=http://localhost:3004
 # Never use them in production. Without both, sign-up is refused.
 TURNSTILE_SITE_KEY=1x00000000000000000000AA
 TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
+# Seals Stripe keys in integrations_config. Local only; generate with: openssl rand -base64 32
+INTEGRATIONS_ENCRYPTION_KEY=

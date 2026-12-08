@@ -27,6 +27,7 @@ import { Route as AppSetPasswordRouteImport } from './routes/app/set-password'
 import { Route as AppSignupRouteImport } from './routes/app/signup'
 import { Route as AppStaffRouteImport } from './routes/app/staff'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiStripeOrgRouteImport } from './routes/api/stripe/$org'
 import { Route as AppStaffIndexRouteImport } from './routes/app/staff/index'
 import { Route as AppStaffAccountRouteImport } from './routes/app/staff/account'
 import { Route as AppStaffAnalyticsRouteImport } from './routes/app/staff/analytics'
@@ -51,6 +52,7 @@ import { Route as AppStaffOrdersIndexRouteImport } from './routes/app/staff/orde
 import { Route as AppStaffOrdersIdRouteImport } from './routes/app/staff/orders/$id'
 import { Route as AppStaffSettingsIndexRouteImport } from './routes/app/staff/settings/index'
 import { Route as AppStaffSettingsAccountRouteImport } from './routes/app/staff/settings/account'
+import { Route as AppStaffSettingsIntegrationsRouteImport } from './routes/app/staff/settings/integrations'
 import { Route as AppStaffSettingsMembersRouteImport } from './routes/app/staff/settings/members'
 import { Route as AppStaffSettingsRolesRouteImport } from './routes/app/staff/settings/roles'
 import { Route as AppStaffSettingsTeamsRouteImport } from './routes/app/staff/settings/teams'
@@ -145,6 +147,11 @@ const AppStaffRoute = AppStaffRouteImport.update({
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiStripeOrgRoute = ApiStripeOrgRouteImport.update({
+  id: '/api/stripe/$org',
+  path: '/api/stripe/$org',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppStaffIndexRoute = AppStaffIndexRouteImport.update({
@@ -267,6 +274,12 @@ const AppStaffSettingsAccountRoute = AppStaffSettingsAccountRouteImport.update({
   path: '/account',
   getParentRoute: () => AppStaffSettingsRoute,
 } as any)
+const AppStaffSettingsIntegrationsRoute =
+  AppStaffSettingsIntegrationsRouteImport.update({
+    id: '/integrations',
+    path: '/integrations',
+    getParentRoute: () => AppStaffSettingsRoute,
+  } as any)
 const AppStaffSettingsMembersRoute = AppStaffSettingsMembersRouteImport.update({
   id: '/members',
   path: '/members',
@@ -319,6 +332,7 @@ export interface FileRoutesByFullPath {
   '/app/staff': typeof AppStaffRouteWithChildren
   '/app/': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/stripe/$org': typeof ApiStripeOrgRoute
   '/app/staff/account': typeof AppStaffAccountRoute
   '/app/staff/analytics': typeof AppStaffAnalyticsRoute
   '/app/staff/customer-groups': typeof AppStaffCustomerGroupsRoute
@@ -338,6 +352,7 @@ export interface FileRoutesByFullPath {
   '/app/staff/kitchen/labels': typeof AppStaffKitchenLabelsRoute
   '/app/staff/orders/$id': typeof AppStaffOrdersIdRoute
   '/app/staff/settings/account': typeof AppStaffSettingsAccountRoute
+  '/app/staff/settings/integrations': typeof AppStaffSettingsIntegrationsRoute
   '/app/staff/settings/members': typeof AppStaffSettingsMembersRoute
   '/app/staff/settings/roles': typeof AppStaffSettingsRolesRoute
   '/app/staff/settings/teams': typeof AppStaffSettingsTeamsRoute
@@ -367,6 +382,7 @@ export interface FileRoutesByTo {
   '/': typeof PublicIndexRoute
   '/app': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/stripe/$org': typeof ApiStripeOrgRoute
   '/app/staff/account': typeof AppStaffAccountRoute
   '/app/staff/analytics': typeof AppStaffAnalyticsRoute
   '/app/staff/customer-groups': typeof AppStaffCustomerGroupsRoute
@@ -384,6 +400,7 @@ export interface FileRoutesByTo {
   '/app/staff/kitchen/labels': typeof AppStaffKitchenLabelsRoute
   '/app/staff/orders/$id': typeof AppStaffOrdersIdRoute
   '/app/staff/settings/account': typeof AppStaffSettingsAccountRoute
+  '/app/staff/settings/integrations': typeof AppStaffSettingsIntegrationsRoute
   '/app/staff/settings/members': typeof AppStaffSettingsMembersRoute
   '/app/staff/settings/roles': typeof AppStaffSettingsRolesRoute
   '/app/staff/settings/teams': typeof AppStaffSettingsTeamsRoute
@@ -416,6 +433,7 @@ export interface FileRoutesById {
   '/_public/': typeof PublicIndexRoute
   '/app/': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/stripe/$org': typeof ApiStripeOrgRoute
   '/app/staff/account': typeof AppStaffAccountRoute
   '/app/staff/analytics': typeof AppStaffAnalyticsRoute
   '/app/staff/customer-groups': typeof AppStaffCustomerGroupsRoute
@@ -435,6 +453,7 @@ export interface FileRoutesById {
   '/app/staff/kitchen/labels': typeof AppStaffKitchenLabelsRoute
   '/app/staff/orders/$id': typeof AppStaffOrdersIdRoute
   '/app/staff/settings/account': typeof AppStaffSettingsAccountRoute
+  '/app/staff/settings/integrations': typeof AppStaffSettingsIntegrationsRoute
   '/app/staff/settings/members': typeof AppStaffSettingsMembersRoute
   '/app/staff/settings/roles': typeof AppStaffSettingsRolesRoute
   '/app/staff/settings/teams': typeof AppStaffSettingsTeamsRoute
@@ -467,6 +486,7 @@ export interface FileRouteTypes {
     | '/app/staff'
     | '/app/'
     | '/api/auth/$'
+    | '/api/stripe/$org'
     | '/app/staff/account'
     | '/app/staff/analytics'
     | '/app/staff/customer-groups'
@@ -486,6 +506,7 @@ export interface FileRouteTypes {
     | '/app/staff/kitchen/labels'
     | '/app/staff/orders/$id'
     | '/app/staff/settings/account'
+    | '/app/staff/settings/integrations'
     | '/app/staff/settings/members'
     | '/app/staff/settings/roles'
     | '/app/staff/settings/teams'
@@ -515,6 +536,7 @@ export interface FileRouteTypes {
     | '/'
     | '/app'
     | '/api/auth/$'
+    | '/api/stripe/$org'
     | '/app/staff/account'
     | '/app/staff/analytics'
     | '/app/staff/customer-groups'
@@ -532,6 +554,7 @@ export interface FileRouteTypes {
     | '/app/staff/kitchen/labels'
     | '/app/staff/orders/$id'
     | '/app/staff/settings/account'
+    | '/app/staff/settings/integrations'
     | '/app/staff/settings/members'
     | '/app/staff/settings/roles'
     | '/app/staff/settings/teams'
@@ -563,6 +586,7 @@ export interface FileRouteTypes {
     | '/_public/'
     | '/app/'
     | '/api/auth/$'
+    | '/api/stripe/$org'
     | '/app/staff/account'
     | '/app/staff/analytics'
     | '/app/staff/customer-groups'
@@ -582,6 +606,7 @@ export interface FileRouteTypes {
     | '/app/staff/kitchen/labels'
     | '/app/staff/orders/$id'
     | '/app/staff/settings/account'
+    | '/app/staff/settings/integrations'
     | '/app/staff/settings/members'
     | '/app/staff/settings/roles'
     | '/app/staff/settings/teams'
@@ -608,6 +633,7 @@ export interface RootRouteChildren {
   AppStaffRoute: typeof AppStaffRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiStripeOrgRoute: typeof ApiStripeOrgRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -736,6 +762,13 @@ declare module '@tanstack/react-router' {
       path: '/api/auth/$'
       fullPath: '/api/auth/$'
       preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/stripe/$org': {
+      id: '/api/stripe/$org'
+      path: '/api/stripe/$org'
+      fullPath: '/api/stripe/$org'
+      preLoaderRoute: typeof ApiStripeOrgRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/staff/': {
@@ -906,6 +939,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppStaffSettingsAccountRouteImport
       parentRoute: typeof AppStaffSettingsRoute
     }
+    '/app/staff/settings/integrations': {
+      id: '/app/staff/settings/integrations'
+      path: '/integrations'
+      fullPath: '/app/staff/settings/integrations'
+      preLoaderRoute: typeof AppStaffSettingsIntegrationsRouteImport
+      parentRoute: typeof AppStaffSettingsRoute
+    }
     '/app/staff/settings/members': {
       id: '/app/staff/settings/members'
       path: '/members'
@@ -995,6 +1035,7 @@ const AppStaffKitchenRouteWithChildren = AppStaffKitchenRoute._addFileChildren(
 
 interface AppStaffSettingsRouteChildren {
   AppStaffSettingsAccountRoute: typeof AppStaffSettingsAccountRoute
+  AppStaffSettingsIntegrationsRoute: typeof AppStaffSettingsIntegrationsRoute
   AppStaffSettingsMembersRoute: typeof AppStaffSettingsMembersRoute
   AppStaffSettingsRolesRoute: typeof AppStaffSettingsRolesRoute
   AppStaffSettingsTeamsRoute: typeof AppStaffSettingsTeamsRoute
@@ -1003,6 +1044,7 @@ interface AppStaffSettingsRouteChildren {
 
 const AppStaffSettingsRouteChildren: AppStaffSettingsRouteChildren = {
   AppStaffSettingsAccountRoute: AppStaffSettingsAccountRoute,
+  AppStaffSettingsIntegrationsRoute: AppStaffSettingsIntegrationsRoute,
   AppStaffSettingsMembersRoute: AppStaffSettingsMembersRoute,
   AppStaffSettingsRolesRoute: AppStaffSettingsRolesRoute,
   AppStaffSettingsTeamsRoute: AppStaffSettingsTeamsRoute,
@@ -1075,6 +1117,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppStaffRoute: AppStaffRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiStripeOrgRoute: ApiStripeOrgRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

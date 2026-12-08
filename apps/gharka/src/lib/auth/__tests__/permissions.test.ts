@@ -3,7 +3,7 @@ import { ALL_PERMISSIONS, appStatement, PERMISSION_GROUPS, staticAllows } from "
 
 describe("organisation roles", () => {
   test("app resources: members read the kitchen and add customers; admins also change both", () => {
-    expect(appStatement).toEqual({ kitchen: ["read", "update"], customer: ["read", "create", "update"], order: ["read", "create", "update", "cancel"], inquiry: ["read", "create", "update"] });
+    expect(appStatement).toEqual({ kitchen: ["read", "update"], customer: ["read", "create", "update"], order: ["read", "create", "update", "cancel"], inquiry: ["read", "create", "update"], payment: ["read", "create", "refund", "settings"] });
     expect(staticAllows("member", "inquiry:update")).toBe(true);
     expect(staticAllows("member", "order:update")).toBe(true);
     expect(staticAllows("member", "order:cancel")).toBe(false);
@@ -13,6 +13,11 @@ describe("organisation roles", () => {
     expect(staticAllows("member", "kitchen:read")).toBe(true);
     expect(staticAllows("member", "kitchen:update")).toBe(false);
     expect(staticAllows("admin", "kitchen:update")).toBe(true);
+    // Members take payments; refunds and connecting Stripe are for owners and admins.
+    expect(staticAllows("member", "payment:create")).toBe(true);
+    expect(staticAllows("member", "payment:refund")).toBe(false);
+    expect(staticAllows("member", "payment:settings")).toBe(false);
+    expect(staticAllows("admin", "payment:settings")).toBe(true);
   });
 
   test("member cannot manage people, teams or roles", () => {

@@ -13,6 +13,8 @@ declare global {
       RELAY_API_KEY?: SecretValue;
       TURNSTILE_SECRET_KEY?: SecretValue;
       TURNSTILE_SITE_KEY?: string;
+      // 32 bytes, base64: seals each kitchen's Stripe keys in integrations_config.
+      INTEGRATIONS_ENCRYPTION_KEY?: SecretValue;
       MAILER?: string;
     }
   }

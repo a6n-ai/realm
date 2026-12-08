@@ -24,6 +24,7 @@ export default defineConfig({
           // Pinned, or a developer's .dev.vars test keys turn sign-up on and fail the "not available" test.
           TURNSTILE_SITE_KEY: "",
           TURNSTILE_SECRET_KEY: "",
+          INTEGRATIONS_ENCRYPTION_KEY: "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
         },
       },
     }),

@@ -1,0 +1,101 @@
+import { ValidationError } from "@foundry/commons";
+import { connectStripe, disconnectStripe, StripeNotConfiguredError } from "@foundry/payments/stripe";
+import { createServerFn } from "@tanstack/react-start";
+import { env } from "cloudflare:workers";
+import type { Actor } from "../auth/actor";
+import { depsFor } from "../deps";
+import { read, refusing, WRITE } from "../guarded.fns";
+import { validate } from "../schemas";
+import { connectStripeSchema, paymentIdSchema, paymentListSchema, recordPaymentSchema, refundSchema, stripeLinkSchema } from "./schemas";
+import { createPaymentService } from "./service";
+import { checkoutMaker, refunder, sessionExpirer, stripeDepsFor, stripeStatus, webhookUrl } from "./stripe";
+
+const svc = (org: string) => createPaymentService(depsFor(env).db, org);
+const stripeDeps = (org: string) => stripeDepsFor(env, depsFor(env).db, org);
+
+// Stripe's own refusals (bad key, not connected, card network errors) reach staff as a sentence, not a 500.
+async function stripeCall<T>(fn: () => Promise<T>): Promise<T | { ok: false; code: "stripe"; message: string }> {
+  try {
+    return await fn();
+  } catch (err) {
+    if (err instanceof ValidationError) return { ok: false, code: "stripe", message: err.message };
+    if (err instanceof StripeNotConfiguredError) return { ok: false, code: "stripe", message: "Connect Stripe in Settings → Integrations first." };
+    const e = err as { type?: string; message?: string };
+    if (e?.type?.startsWith("Stripe")) return { ok: false, code: "stripe", message: e.message ?? "Stripe refused the request." };
+    throw err;
+  }
+}
+
+export const paymentsFn = createServerFn({ method: "GET" })
+  .validator(validate(paymentListSchema))
+  .handler(({ data }) => read("payment:read", async (actor) => ({ ...(await svc(actor.organizationId).list(data)), page: data.page })));
+
+export const orderPaymentsFn = createServerFn({ method: "GET" })
+  .validator(validate(stripeLinkSchema))
+  .handler(({ data }) =>
+    read("payment:read", async (actor) => ({
+      money: await svc(actor.organizationId).forOrder(data.orderId),
+      stripe: (await stripeStatus(await stripeDeps(actor.organizationId))).connected,
+      canCreate: actor.permissions.includes("payment:create"),
+      canRefund: actor.permissions.includes("payment:refund"),
+    })),
+  );
+
+export const recordPaymentFn = createServerFn({ method: "POST" })
+  .validator(validate(recordPaymentSchema))
+  .handler(({ data }) => refusing(WRITE("payment:create"), (actor) => svc(actor.organizationId).record(data, actor)));
+
+export const stripeLinkFn = createServerFn({ method: "POST" })
+  .validator(validate(stripeLinkSchema))
+  .handler(({ data }) =>
+    refusing(WRITE("payment:create"), async (actor: Actor) => {
+      const deps = await stripeDeps(actor.organizationId);
+      return stripeCall(() => svc(actor.organizationId).stripeLink(data.orderId, actor, checkoutMaker(deps, `${env.PUBLIC_URL.replace(/\/$/, "")}/?paid=1`)));
+    }),
+  );
+
+export const cancelPaymentFn = createServerFn({ method: "POST" })
+  .validator(validate(paymentIdSchema))
+  .handler(({ data }) =>
+    refusing(WRITE("payment:create"), async (actor) => {
+      const deps = await stripeDeps(actor.organizationId);
+      return stripeCall(() => svc(actor.organizationId).cancel(data.id, actor, sessionExpirer(deps)));
+    }),
+  );
+
+export const refundPaymentFn = createServerFn({ method: "POST" })
+  .validator(validate(refundSchema))
+  .handler(({ data }) =>
+    refusing(WRITE("payment:refund"), async (actor) => {
+      const deps = await stripeDeps(actor.organizationId);
+      return stripeCall(() => svc(actor.organizationId).refund(data, actor, refunder(deps)));
+    }),
+  );
+
+// ---- Settings → Integrations
+
+export const stripeSettingsFn = createServerFn({ method: "GET" }).handler(() =>
+  read("payment:settings", async (actor) => ({ ...(await stripeStatus(await stripeDeps(actor.organizationId))), webhookUrl: webhookUrl(env, actor.organizationId) })),
+);
+
+export const connectStripeFn = createServerFn({ method: "POST" })
+  .validator(validate(connectStripeSchema))
+  .handler(({ data }) =>
+    refusing(WRITE("payment:settings"), async (actor) => {
+      const deps = await stripeDeps(actor.organizationId);
+      return stripeCall(async () => {
+        const r = await connectStripe(deps, { ...data, webhookUrl: webhookUrl(env, actor.organizationId) });
+        return { ok: true as const, livemode: r.livemode };
+      });
+    }),
+  );
+
+export const disconnectStripeFn = createServerFn({ method: "POST" }).handler(() =>
+  refusing(WRITE("payment:settings"), async (actor) => {
+    const deps = await stripeDeps(actor.organizationId);
+    return stripeCall(async () => {
+      await disconnectStripe(deps);
+      return { ok: true as const };
+    });
+  }),
+);

@@ -1,0 +1,15 @@
+import { Badge } from "@foundry/ui/badge";
+
+const METHOD = { stripe: "Stripe", cash: "Cash", bank_transfer: "Bank transfer", card_terminal: "Card terminal" } as const;
+export const methodLabel = (m: string) => METHOD[m as keyof typeof METHOD] ?? m;
+
+/** One payment's state; a partly refunded payment still reads as paid, with the refund beside it. */
+export function PaymentBadge({ status, refundedAed, amountAed }: { status: string; refundedAed: number; amountAed: number }) {
+  if (status === "paid" && refundedAed >= amountAed) return <Badge variant="outline">Refunded</Badge>;
+  if (status === "paid") return <Badge variant="secondary">Paid</Badge>;
+  if (status === "pending") return <Badge variant="outline">Link sent</Badge>;
+  if (status === "expired") return <Badge variant="outline">Link expired</Badge>;
+  return <Badge variant="outline">Cancelled</Badge>;
+}
+
+export const dateTime = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Dubai" });

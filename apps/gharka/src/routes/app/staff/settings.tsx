@@ -14,6 +14,7 @@ function SettingsLayout() {
     ...(canManageMembers(shell.permissions) ? [{ to: "/app/staff/settings/members", label: "Members" }] : []),
     ...(shell.permissions.includes("ac:read") ? [{ to: "/app/staff/settings/roles", label: "Roles" }] : []),
     ...(shell.permissions.includes("team:update") ? [{ to: "/app/staff/settings/teams", label: "Teams" }] : []),
+    ...(shell.permissions.includes("payment:settings") ? [{ to: "/app/staff/settings/integrations", label: "Integrations" }] : []),
     { to: "/app/staff/settings/account", label: "Account" },
   ];
   const tab = tabs.find((t) => t.to === pathname);

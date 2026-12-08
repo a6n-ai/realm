@@ -27,4 +27,7 @@ export const {
   orderActivity,
   inquiries,
   inquiryActivity,
+  integrationsConfig,
+  payments,
+  stripeEvents,
 } = buildTables(tables, "sqlite");

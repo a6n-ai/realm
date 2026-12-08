@@ -1,0 +1,228 @@
+import { atomic, newId } from "@foundry/database";
+import type { StripeNormalized } from "@foundry/payments/stripe";
+import { type SQL, sql } from "drizzle-orm";
+import type { CrmDb } from "../../db/client";
+import type { Actor } from "../auth/actor";
+import type { PaymentListInput, PaymentTab, RecordPaymentInput, RefundInput } from "./schemas";
+
+export const PAYMENT_PAGE = 25;
+
+export type PaymentRow = {
+  id: string;
+  orderId: string;
+  customerId: string;
+  customerName: string;
+  method: string;
+  /** pending | expired | paid | cancelled; "expired" is a pending Stripe link past its expiry. */
+  status: string;
+  amountAed: number;
+  refundedAed: number;
+  paidAt: number | null;
+  reference: string | null;
+  note: string | null;
+  checkoutUrl: string | null;
+  expiresAt: number | null;
+  createdAt: number;
+};
+export type OrderMoney = { totalAed: number; paidAed: number; outstandingAed: number; payments: PaymentRow[] };
+export type PaymentResult =
+  | { ok: true; id: string; url?: string }
+  | { ok: false; code: "invalid" | "not_found" | "overpay" | "nothing_owed" | "order_cancelled" | "too_much_refund" };
+
+/** What the server needs from Stripe, injected so the service runs without the network in tests. */
+export type CheckoutMaker = (p: { paymentId: string; amount: number; description: string; email: string | null }) => Promise<{ sessionId: string; url: string; expiresAt: number }>;
+export type StripeRefunder = (intentId: string, amount: number, idempotencyKey: string) => Promise<void>;
+
+type Raw = Record<string, string | number | null>;
+const fils = (aed: number) => Math.round(aed * 100);
+
+function tabWhere(tab: PaymentTab, now: number): SQL {
+  switch (tab) {
+    case "pending":
+      return sql`p.status = 'pending' AND (p.expires_at IS NULL OR p.expires_at > ${now})`;
+    case "paid":
+      return sql`p.status = 'paid' AND p.refunded = 0`;
+    case "refunded":
+      return sql`p.refunded > 0`;
+    default:
+      return sql`1 = 1`;
+  }
+}
+
+export function createPaymentService(db: CrmDb, org: string, now: () => number = Date.now) {
+  const toRow = (r: Raw, at: number): PaymentRow => ({
+    id: r.id as string,
+    orderId: r.order_id as string,
+    customerId: r.customer_id as string,
+    customerName: r.customer_name as string,
+    method: r.method as string,
+    status: r.status === "pending" && r.expires_at !== null && (r.expires_at as number) <= at ? "expired" : (r.status as string),
+    amountAed: (r.amount as number) / 100,
+    refundedAed: (r.refunded as number) / 100,
+    paidAt: r.paid_at as number | null,
+    reference: r.reference as string | null,
+    note: r.note as string | null,
+    checkoutUrl: r.checkout_url as string | null,
+    expiresAt: r.expires_at as number | null,
+    createdAt: r.created_at as number,
+  });
+
+  const select = sql`SELECT p.*, c.name AS customer_name FROM payments p JOIN customers c ON c.id = p.customer_id`;
+
+  const activity = (orderId: string, userId: string | null, type: string, data: Record<string, string | number | null>) =>
+    sql`INSERT INTO order_activity (id, created_at, created_by, organization_id, order_id, type, data)
+      VALUES (${newId("oac")}, ${now()}, ${userId}, ${org}, ${orderId}, ${type}, ${JSON.stringify(data)})`;
+
+  // The order's payment_status always follows its settled payments, so it is recomputed, never set by hand.
+  const recompute = (orderId: string) => sql`UPDATE orders SET payment_status = (
+      SELECT CASE
+        WHEN coalesce(sum(p.amount - p.refunded), 0) >= orders.total AND orders.total > 0 THEN 'paid'
+        WHEN coalesce(sum(p.amount - p.refunded), 0) > 0 THEN 'partial'
+        WHEN coalesce(sum(p.refunded), 0) > 0 THEN 'refunded'
+        ELSE 'unpaid' END
+      FROM payments p WHERE p.order_id = orders.id AND p.status = 'paid'), updated_at = ${now()}
+    WHERE id = ${orderId} AND organization_id = ${org}`;
+
+  async function order(orderId: string) {
+    const [o] = await db.all<{ id: string; customer_id: string; total: number; status: string; plan_name: string; email: string | null; paid: number }>(sql`
+      SELECT o.id, o.customer_id, o.total, o.status, coalesce(pl.name, o.plan_key) AS plan_name, c.email,
+        (SELECT coalesce(sum(amount - refunded), 0) FROM payments WHERE order_id = o.id AND status = 'paid') AS paid
+      FROM orders o JOIN customers c ON c.id = o.customer_id
+      LEFT JOIN plans pl ON pl.organization_id = o.organization_id AND pl.key = o.plan_key
+      WHERE o.id = ${orderId} AND o.organization_id = ${org}`);
+    return o ?? null;
+  }
+
+  return {
+    async list(input: PaymentListInput): Promise<{ rows: PaymentRow[]; hasNext: boolean }> {
+      const at = now();
+      const like = input.q ? `%${input.q.toLowerCase()}%` : null;
+      const rows = await db.all<Raw>(sql`${select} WHERE p.organization_id = ${org} AND ${tabWhere(input.tab, at)}
+        ${like ? sql`AND (lower(c.name) LIKE ${like} OR p.order_id LIKE ${like} OR lower(p.reference) LIKE ${like})` : sql``}
+        ORDER BY p.created_at DESC LIMIT ${PAYMENT_PAGE + 1} OFFSET ${(input.page - 1) * PAYMENT_PAGE}`);
+      return { rows: rows.slice(0, PAYMENT_PAGE).map((r) => toRow(r, at)), hasNext: rows.length > PAYMENT_PAGE };
+    },
+
+    async forOrder(orderId: string): Promise<OrderMoney | null> {
+      const o = await order(orderId);
+      if (!o) return null;
+      const at = now();
+      const rows = await db.all<Raw>(sql`${select} WHERE p.order_id = ${orderId} AND p.organization_id = ${org} ORDER BY p.created_at DESC`);
+      return { totalAed: o.total / 100, paidAed: o.paid / 100, outstandingAed: Math.max(0, o.total - o.paid) / 100, payments: rows.map((r) => toRow(r, at)) };
+    },
+
+    /** Any Stripe link still payable; Stripe cannot be disconnected or switched while one is out. */
+    async hasOpenStripe(): Promise<boolean> {
+      const [r] = await db.all<{ n: number }>(sql`SELECT count(*) AS n FROM payments
+        WHERE organization_id = ${org} AND method = 'stripe' AND status = 'pending' AND (expires_at IS NULL OR expires_at > ${now()})`);
+      return (r?.n ?? 0) > 0;
+    },
+
+    /** Cash, bank transfer or card terminal: money already in hand, so it is recorded as paid. */
+    async record(input: RecordPaymentInput, actor: Actor): Promise<PaymentResult> {
+      const o = await order(input.orderId);
+      if (!o) return { ok: false, code: "not_found" };
+      const amount = fils(input.amountAed);
+      if (amount > o.total - o.paid) return { ok: false, code: "overpay" };
+      const id = newId("pay");
+      const at = now();
+      await atomic(db, () => [
+        sql`INSERT INTO payments (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, customer_id, method, status, amount, paid_at, reference, note)
+          VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${o.id}, ${o.customer_id}, ${input.method}, 'paid', ${amount}, ${at}, ${input.reference ?? null}, ${input.note ?? null})`,
+        activity(o.id, actor.userId, "payment", { method: input.method, amount }),
+        recompute(o.id),
+      ]);
+      return { ok: true, id };
+    },
+
+    /** A Stripe Checkout link for what is still owed. An open link is reused rather than doubled. */
+    async stripeLink(orderId: string, actor: Actor, checkout: CheckoutMaker): Promise<PaymentResult> {
+      const o = await order(orderId);
+      if (!o) return { ok: false, code: "not_found" };
+      if (o.status === "cancelled") return { ok: false, code: "order_cancelled" };
+      const owed = o.total - o.paid;
+      if (owed <= 0) return { ok: false, code: "nothing_owed" };
+      const [open] = await db.all<{ id: string; checkout_url: string }>(sql`SELECT id, checkout_url FROM payments
+        WHERE order_id = ${orderId} AND organization_id = ${org} AND method = 'stripe' AND status = 'pending' AND amount = ${owed} AND expires_at > ${now()}`);
+      if (open) return { ok: true, id: open.id, url: open.checkout_url };
+
+      const id = newId("pay");
+      const session = await checkout({ paymentId: id, amount: owed, description: `${o.plan_name} · order ${o.id}`, email: o.email });
+      const at = now();
+      await atomic(db, () => [
+        sql`INSERT INTO payments (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, customer_id, method, status, amount, session_id, checkout_url, expires_at)
+          VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${o.id}, ${o.customer_id}, 'stripe', 'pending', ${owed}, ${session.sessionId}, ${session.url}, ${session.expiresAt})`,
+        activity(o.id, actor.userId, "payment_link", { amount: owed }),
+      ]);
+      return { ok: true, id, url: session.url };
+    },
+
+    async cancel(paymentId: string, actor: Actor, expire?: (sessionId: string) => Promise<void>): Promise<PaymentResult> {
+      const [p] = await db.all<Raw>(sql`SELECT id, order_id, session_id FROM payments WHERE id = ${paymentId} AND organization_id = ${org} AND status = 'pending'`);
+      if (!p) return { ok: false, code: "not_found" };
+      if (p.session_id && expire) await expire(p.session_id as string);
+      await atomic(db, () => [
+        sql`UPDATE payments SET status = 'cancelled', updated_at = ${now()}, updated_by = ${actor.userId} WHERE id = ${paymentId} AND status = 'pending'`,
+        activity(p.order_id as string, actor.userId, "payment_cancelled", {}),
+      ]);
+      return { ok: true, id: paymentId };
+    },
+
+    /** Stripe refunds go through Stripe first; the webhook later confirms the same figure. */
+    async refund(input: RefundInput, actor: Actor, stripeRefund?: StripeRefunder): Promise<PaymentResult> {
+      const [p] = await db.all<Raw>(sql`SELECT id, order_id, method, amount, refunded, intent_id FROM payments WHERE id = ${input.id} AND organization_id = ${org} AND status = 'paid'`);
+      if (!p) return { ok: false, code: "not_found" };
+      const amount = fils(input.amountAed);
+      if (amount > (p.amount as number) - (p.refunded as number)) return { ok: false, code: "too_much_refund" };
+      if (p.method === "stripe") {
+        if (!p.intent_id || !stripeRefund) return { ok: false, code: "invalid" };
+        // Same payment + same running total = same refund, so a double-click is not refunded twice.
+        await stripeRefund(p.intent_id as string, amount, `refund:${p.id}:${(p.refunded as number) + amount}`);
+      }
+      await atomic(db, () => [
+        sql`UPDATE payments SET refunded = refunded + ${amount}, updated_at = ${now()}, updated_by = ${actor.userId} WHERE id = ${p.id}`,
+        activity(p.order_id as string, actor.userId, "refund", { amount, method: p.method as string, note: input.note ?? null }),
+        recompute(p.order_id as string),
+      ]);
+      return { ok: true, id: p.id as string };
+    },
+
+    /** Applies one verified Stripe event. Returns "duplicate" for an event already applied. */
+    async applyStripe(e: StripeNormalized): Promise<"applied" | "duplicate" | "ignored"> {
+      const [seen] = await db.all(sql`SELECT 1 FROM stripe_events WHERE event_id = ${e.eventId}`);
+      if (seen) return "duplicate";
+      const at = now();
+      const mark = sql`INSERT INTO stripe_events (id, created_at, organization_id, event_id, type) VALUES (${newId("sev")}, ${at}, ${org}, ${e.eventId}, ${e.kind})`;
+
+      if (e.kind === "paid" && e.paymentRef) {
+        const [p] = await db.all<Raw>(sql`SELECT id, order_id, status FROM payments WHERE id = ${e.paymentRef} AND organization_id = ${org} AND method = 'stripe'`);
+        if (!p) return "ignored";
+        // A cancelled or expired link can still be paid if the customer had it open; the money is real, so it counts.
+        await atomic(db, () => [
+          mark,
+          sql`UPDATE payments SET status = 'paid', amount = ${e.amountCents}, paid_at = ${at}, intent_id = ${e.piId}, updated_at = ${at} WHERE id = ${p.id}`,
+          activity(p.order_id as string, null, "payment", { method: "stripe", amount: e.amountCents }),
+          recompute(p.order_id as string),
+        ]);
+        return "applied";
+      }
+      if (e.kind === "refunded" || e.kind === "disputed") {
+        const [p] = await db.all<Raw>(sql`SELECT id, order_id FROM payments WHERE intent_id = ${e.piId} AND organization_id = ${org}`);
+        if (!p) return "ignored";
+        await atomic(db, () => [
+          mark,
+          ...(e.kind === "refunded"
+            ? [
+                sql`UPDATE payments SET refunded = ${e.amountRefundedCents}, updated_at = ${at} WHERE id = ${p.id}`,
+                activity(p.order_id as string, null, "stripe_refund", { refunded: e.amountRefundedCents }),
+                recompute(p.order_id as string),
+              ]
+            : [activity(p.order_id as string, null, "dispute", { amount: e.amountCents, reason: e.reason })]),
+        ]);
+        return "applied";
+      }
+      await db.run(mark);
+      return "ignored";
+    },
+  };
+}

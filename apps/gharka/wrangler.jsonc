@@ -36,6 +36,7 @@
     { "binding": "BETTER_AUTH_SECRET", "store_id": "d374ac890df14bff9410ff67ae23f88b", "secret_name": "GHARKA_BETTER_AUTH_SECRET" },
     { "binding": "RELAY_API_KEY", "store_id": "d374ac890df14bff9410ff67ae23f88b", "secret_name": "GHARKA_RELAY_API_KEY" },
     { "binding": "TURNSTILE_SECRET_KEY", "store_id": "d374ac890df14bff9410ff67ae23f88b", "secret_name": "GHARKA_TURNSTILE_SECRET_KEY" },
+    { "binding": "INTEGRATIONS_ENCRYPTION_KEY", "store_id": "d374ac890df14bff9410ff67ae23f88b", "secret_name": "GHARKA_INTEGRATIONS_ENCRYPTION_KEY" },
   ],
   // Bindings are not inherited by environments, so neither of these binds the Secrets Store.
   "env": {

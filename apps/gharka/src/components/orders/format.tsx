@@ -17,5 +17,8 @@ export function OrderStatus({ status, startDate, lastDate, today }: { status: st
 }
 
 export function PaymentStatus({ status }: { status: string }) {
-  return status === "paid" ? <Badge variant="secondary">Paid</Badge> : <Badge variant="outline">Unpaid</Badge>;
+  if (status === "paid") return <Badge variant="secondary">Paid</Badge>;
+  if (status === "partial") return <Badge variant="outline">Part paid</Badge>;
+  if (status === "refunded") return <Badge variant="outline">Refunded</Badge>;
+  return <Badge variant="outline">Unpaid</Badge>;
 }

@@ -437,6 +437,62 @@ const inquiryActivity = defineTable(
   (t) => [index("inquiry_activity_inquiry_idx").on(t.inquiryId, t.createdAt)],
 );
 
+// ---- Payments. Money in fils. A Stripe payment is a Checkout link sent to the customer; cash,
+// bank transfer and card-terminal payments are recorded by staff as already paid.
+
+// One row per kitchen: the integrations blob (@foundry/payments keeps Stripe under "stripe", keys sealed).
+const integrationsConfig = defineTable(
+  "integrations_config",
+  {
+    ...c.updatable("icf"),
+    organizationId: orgRef().notNull(),
+    data: c.json<Record<string, unknown>>("data").notNull().default({}),
+  },
+  (t) => [unique("integrations_config_org_uq").on(t.organizationId)],
+);
+
+const payments = defineTable(
+  "payments",
+  {
+    ...c.updatable("pay"),
+    organizationId: orgRef().notNull(),
+    orderId: c.ref("order_id").notNull().references(() => orders.columns.id),
+    customerId: c.ref("customer_id").notNull().references(() => customers.columns.id),
+    // stripe | cash | bank_transfer | card_terminal
+    method: c.string("method", 16).notNull(),
+    // pending (Stripe link not paid yet) | paid | cancelled
+    status: c.string("status", 16).notNull().default("pending"),
+    amount: c.int("amount").notNull(),
+    // Running total refunded; Stripe's charge.refunded carries the absolute figure, so it is set, not added.
+    refunded: c.int("refunded").notNull().default(0),
+    paidAt: c.timestamp("paid_at"),
+    reference: c.string("reference", 128),
+    note: c.text("note"),
+    // Stripe: the Checkout Session, its URL and expiry, and the PaymentIntent once paid.
+    sessionId: c.string("session_id", 128),
+    checkoutUrl: c.text("checkout_url"),
+    expiresAt: c.timestamp("expires_at"),
+    intentId: c.string("intent_id", 128),
+  },
+  (t) => [
+    index("payments_org_created_idx").on(t.organizationId, t.createdAt),
+    index("payments_order_idx").on(t.orderId),
+    unique("payments_intent_uq").on(t.intentId),
+  ],
+);
+
+// Stripe retries and replays webhooks; an event id is applied once.
+const stripeEvents = defineTable(
+  "stripe_events",
+  {
+    ...c.base("sev"),
+    organizationId: orgRef().notNull(),
+    eventId: c.string("event_id", 128).notNull(),
+    type: c.string("type", 64).notNull(),
+  },
+  (t) => [unique("stripe_events_event_uq").on(t.eventId)],
+);
+
 export const tables = {
   users,
   organizations,
@@ -463,4 +519,7 @@ export const tables = {
   orderActivity,
   inquiries,
   inquiryActivity,
+  integrationsConfig,
+  payments,
+  stripeEvents,
 };

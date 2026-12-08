@@ -12,11 +12,17 @@ import { aedText, mealsLabel, OrderStatus, PaymentStatus, shortDate, tierLabel }
 import { PageHeader } from "../../../../components/shell/page-header";
 import { errorText } from "../../../../lib/error-copy";
 import { cancelOrderFn, orderFn, pauseDayFn, resumeDayFn } from "../../../../lib/orders/orders.fns";
+import { OrderPayments } from "../../../../components/payments/order-payments";
+import { methodLabel } from "../../../../components/payments/format";
+import { orderPaymentsFn } from "../../../../lib/payments/payments.fns";
 import type { ActivityRow, DeliveryRow } from "../../../../lib/orders/service";
 import { startWindow, toIso } from "../../../../lib/plan-builder";
 
 export const Route = createFileRoute("/app/staff/orders/$id")({
-  loader: ({ params }) => orderFn({ data: { id: params.id } }),
+  loader: async ({ params }) => {
+    const [data, pay] = await Promise.all([orderFn({ data: { id: params.id } }), orderPaymentsFn({ data: { orderId: params.id } })]);
+    return data ? { ...data, pay } : null;
+  },
   pendingComponent: () => <ListSkeleton />,
   errorComponent: ({ error }) => {
     const router = useRouter();
@@ -54,6 +60,12 @@ const ACTIVITY: Record<string, (a: ActivityRow) => string> = {
   paused: (a) => `Paused ${shortDate(String(a.data?.date ?? ""))}, added ${shortDate(String(a.data?.makeup ?? ""))}`,
   resumed: (a) => `Resumed ${shortDate(String(a.data?.date ?? ""))}`,
   cancelled: () => "Order cancelled",
+  payment: (a) => `${methodLabel(String(a.data?.method ?? ""))} payment of ${aedText(Number(a.data?.amount ?? 0) / 100)}`,
+  payment_link: (a) => `Stripe link sent for ${aedText(Number(a.data?.amount ?? 0) / 100)}`,
+  payment_cancelled: () => "Payment link cancelled",
+  refund: (a) => `Refunded ${aedText(Number(a.data?.amount ?? 0) / 100)}`,
+  stripe_refund: (a) => `Stripe shows ${aedText(Number(a.data?.refunded ?? 0) / 100)} refunded`,
+  dispute: (a) => `Card dispute opened for ${aedText(Number(a.data?.amount ?? 0) / 100)}`,
 };
 const when = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Dubai" });
 
@@ -143,6 +155,11 @@ function OrderPage() {
               {o.notes ? <Row label="Notes">{o.notes}</Row> : null}
             </dl>
           </Card>
+          {data.pay?.money ? (
+            <Card title="Payment">
+              <OrderPayments orderId={o.id} live={live} money={data.pay.money} stripe={data.pay.stripe} canCreate={data.pay.canCreate} canRefund={data.pay.canRefund} />
+            </Card>
+          ) : null}
           <Card title="Activity">
             <ol className="grid gap-2">
               {o.activity.map((a) => (

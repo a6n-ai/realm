@@ -283,6 +283,9 @@ importers:
       '@foundry/database':
         specifier: github:a6n-ai/foundry#path:packages/database
         version: https://codeload.github.com/a6n-ai/foundry/tar.gz/f17fd8451ae40e7c037b08a6b6adac2760802284#path:packages/database(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261125.1)(@opentelemetry/api@1.9.1)(knex@2.4.2(mysql2@3.24.6(@types/node@26.6.5))(pg@8.11.6)(supports-color@10.2.2))(kysely@0.29.2)(mysql2@3.24.6(@types/node@26.6.5))(pg@8.11.6)(postgres@3.4.9))(mysql2@3.24.6(@types/node@26.6.5))(postgres@3.4.9)
+      '@foundry/payments':
+        specifier: github:a6n-ai/foundry#path:packages/payments
+        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/0fd688e3d07b7396c1c40e04348312aed99a8b6b#path:packages/payments(@types/node@26.6.5)(@types/react@19.3.0)(react@19.3.1)
       '@foundry/themes':
         specifier: github:a6n-ai/foundry#path:packages/themes
         version: https://codeload.github.com/a6n-ai/foundry/tar.gz/f17fd8451ae40e7c037b08a6b6adac2760802284#path:packages/themes(react@19.3.1)
@@ -313,6 +316,9 @@ importers:
       react-dom:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
+      stripe:
+        specifier: 23.0.1
+        version: 23.0.1(@types/node@26.6.5)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -2064,6 +2070,10 @@ packages:
       react: ^19
       react-dom: ^19
 
+  '@foundry/commons@https://codeload.github.com/a6n-ai/foundry/tar.gz/0fd688e3d07b7396c1c40e04348312aed99a8b6b#path:packages/commons':
+    resolution: {gitHosted: true, integrity: sha512-wHhP0ENsRCUXkbUNdg/OqB3DbO/Pv9/sjYqICisjqd/EvI5W1CmhqAB41tuKudAleMlZcboyBqdgmGBJliYoYA==, path: packages/commons, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/0fd688e3d07b7396c1c40e04348312aed99a8b6b}
+    version: 0.0.0
+
   '@foundry/commons@https://codeload.github.com/a6n-ai/foundry/tar.gz/ca7f71823f2d137ef0880f8a067921bb95cee39e#path:packages/commons':
     resolution: {gitHosted: true, integrity: sha512-/9mH/rsP5khP+7nKknAI3gPhCwzFGv9NuI4SmgJMTHGJLZqWiLZHvaQ3aPgykP0r07Cznq5KOhfMf7tIdY/xHg==, path: packages/commons, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/ca7f71823f2d137ef0880f8a067921bb95cee39e}
     version: 0.0.0
@@ -2223,6 +2233,10 @@ packages:
     peerDependencies:
       next: ^16.4.2
       react: ^19
+
+  '@foundry/payments@https://codeload.github.com/a6n-ai/foundry/tar.gz/0fd688e3d07b7396c1c40e04348312aed99a8b6b#path:packages/payments':
+    resolution: {gitHosted: true, integrity: sha512-wHhP0ENsRCUXkbUNdg/OqB3DbO/Pv9/sjYqICisjqd/EvI5W1CmhqAB41tuKudAleMlZcboyBqdgmGBJliYoYA==, path: packages/payments, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/0fd688e3d07b7396c1c40e04348312aed99a8b6b}
+    version: 0.0.0
 
   '@foundry/payments@https://codeload.github.com/a6n-ai/foundry/tar.gz/f17fd8451ae40e7c037b08a6b6adac2760802284#path:packages/payments':
     resolution: {gitHosted: true, integrity: sha512-pW2BY1lsGqh4mdEFT97nPnag5/SuJRxgf2vv8Lt56IWW3/s9FKSt64pKHLQVRG/20GPSbr9SF3uYphe87EfGMg==, path: packages/payments, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/f17fd8451ae40e7c037b08a6b6adac2760802284}
@@ -10703,6 +10717,13 @@ snapshots:
       - tailwindcss
       - typescript
 
+  '@foundry/commons@https://codeload.github.com/a6n-ai/foundry/tar.gz/0fd688e3d07b7396c1c40e04348312aed99a8b6b#path:packages/commons':
+    dependencies:
+      libphonenumber-js: 1.13.15
+      lru-cache: 11.5.3
+      pino: 10.4.0
+      zod: 4.6.7
+
   '@foundry/commons@https://codeload.github.com/a6n-ai/foundry/tar.gz/ca7f71823f2d137ef0880f8a067921bb95cee39e#path:packages/commons':
     dependencies:
       libphonenumber-js: 1.13.15
@@ -10968,6 +10989,17 @@ snapshots:
       zod: 4.6.7
     transitivePeerDependencies:
       - '@types/react'
+
+  '@foundry/payments@https://codeload.github.com/a6n-ai/foundry/tar.gz/0fd688e3d07b7396c1c40e04348312aed99a8b6b#path:packages/payments(@types/node@26.6.5)(@types/react@19.3.0)(react@19.3.1)':
+    dependencies:
+      '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/0fd688e3d07b7396c1c40e04348312aed99a8b6b#path:packages/commons
+      lucide-react: 1.77.0(@types/react@19.3.0)(react@19.3.1)
+      stripe: 23.0.1(@types/node@26.6.5)
+      zod: 4.6.7
+    transitivePeerDependencies:
+      - '@types/node'
+      - '@types/react'
+      - react
 
   '@foundry/payments@https://codeload.github.com/a6n-ai/foundry/tar.gz/f17fd8451ae40e7c037b08a6b6adac2760802284#path:packages/payments(@types/node@26.6.5)(@types/react@19.3.0)(react@19.2.4)':
     dependencies:
