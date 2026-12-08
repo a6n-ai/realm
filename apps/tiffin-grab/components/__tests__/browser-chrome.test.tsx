@@ -29,4 +29,15 @@ describe("BrowserChrome", () => {
     shell.replaceWith(next);
     await waitFor(() => expect(document.body.style.backgroundColor).toBe("rgb(63, 20, 40)"));
   });
+
+  it("repaints when the Health form mounts after the mode has flipped", async () => {
+    const real = window.getComputedStyle.bind(window);
+    vi.spyOn(window, "getComputedStyle").mockImplementation((el) => el !== document.body ? real(el) : ({ backgroundColor: document.querySelector(".order-flow") ? "rgb(212, 241, 196)" : "rgb(255, 255, 255)" }) as CSSStyleDeclaration);
+    const shell = document.body.appendChild(document.createElement("div"));
+    shell.dataset.mode = "healthy";
+    render(<BrowserChrome />);
+    expect(document.body.style.backgroundColor).toBe("rgb(255, 255, 255)");
+    shell.appendChild(document.createElement("div")).className = "order-flow";
+    await waitFor(() => expect(document.body.style.backgroundColor).toBe("rgb(212, 241, 196)"));
+  });
 });

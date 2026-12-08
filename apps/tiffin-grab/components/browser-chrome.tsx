@@ -21,7 +21,8 @@ export function BrowserChrome() {
 
   useEffect(() => {
     const body = document.body;
-    const mode = () => document.querySelector("[data-mode]")?.getAttribute("data-mode") ?? null;
+    // What the body rules in globals.css key on.
+    const mode = () => `${document.querySelector("[data-mode]")?.getAttribute("data-mode")} ${document.querySelector(".order-flow") !== null}`;
     let painted = mode();
     const paint = () => {
       body.style.backgroundColor = "";
