@@ -10,6 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@foundry/ui/switch";
 import { ResponsiveDialog } from "@/components/ds";
 import type { HolidayPreview } from "@/lib/deliveries/holidays.service";
+import { HOLIDAY_MAX_DAYS } from "@/lib/deliveries/holiday-limits";
+import { addDaysIso } from "@foundry/commons/util/dates";
 import { createHolidayAction } from "./actions";
 import { DateInput } from "@/components/dashboard/date-fields";
 
@@ -17,6 +19,7 @@ export function HolidayDialog({ today, organizations }: { today: string; organiz
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState("");
+  const [endDate, setEndDate] = useState("");
   const [name, setName] = useState("");
   const [orgId, setOrgId] = useState("");
   const [notify, setNotify] = useState(true);
@@ -30,7 +33,7 @@ export function HolidayDialog({ today, organizations }: { today: string; organiz
   const submit = (confirmToday: boolean) =>
     start(async () => {
       setError(null);
-      const res = await createHolidayAction({ organizationId, date, name, notify, confirmToday });
+      const res = await createHolidayAction({ organizationId, date, endDate: endDate || undefined, name, notify, confirmToday });
       if ("error" in res) return setError(res.error);
       if (res.preview) return setPreview(res.preview);
       setOpen(false);
@@ -43,11 +46,11 @@ export function HolidayDialog({ today, organizations }: { today: string; organiz
       open={open}
       onOpenChange={(o) => {
         setOpen(o);
-        if (o) { setDate(""); setName(""); setOrgId(""); setNotify(true); setPreview(null); setError(null); }
+        if (o) { setDate(""); setEndDate(""); setName(""); setOrgId(""); setNotify(true); setPreview(null); setError(null); }
       }}
       trigger={<Button size="sm">Declare holiday</Button>}
       title="Declare a holiday"
-      description="The kitchen is closed that day. Every delivery on it is paused at no cost to the customer and added back at the end of the plan."
+      description="The kitchen is closed on those days. Every delivery on them is paused at no cost to the customer and added back at the end of the plan."
       footer={
         organizations.length === 0 ? null : preview ? (
           <div className="flex justify-end gap-2">
@@ -69,15 +72,21 @@ export function HolidayDialog({ today, organizations }: { today: string; organiz
       ) : preview ? (
         <div className="grid gap-2">
           <p className="text-sm">
-            Today&apos;s kitchen is already running. {preview.affected} {preview.affected === 1 ? "delivery" : "deliveries"} will be closed and added back at the end of their plans. {preview.onRoute} are already on a route and will be removed from it. {preview.delivered} already delivered stay as they are.
+            Today&apos;s kitchen is already running. {preview.affected} {preview.affected === 1 ? "delivery" : "deliveries"} will be closed and added back at the end of their plans. {preview.onRoute} are already on a route and will be removed from it. {preview.delivered} already delivered stay as they are.{endDate && endDate !== date ? " The later days in your range are closed as well." : ""}
           </p>
           {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
         </div>
       ) : (
         <div className="grid gap-4">
-          <div className="grid gap-2">
-            <Label htmlFor="hol-date">Date</Label>
-            <DateInput id="hol-date" min={today} value={date} onChange={setDate} className="w-48" />
+          <div className="flex flex-wrap gap-4">
+            <div className="grid gap-2">
+              <Label htmlFor="hol-date">From</Label>
+              <DateInput id="hol-date" min={today} value={date} onChange={(d) => { setDate(d); if (endDate < d) setEndDate(""); }} className="w-48" />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="hol-end">Until (optional)</Label>
+              <DateInput id="hol-end" min={date || today} max={date ? addDaysIso(date, HOLIDAY_MAX_DAYS - 1) : undefined} value={endDate} onChange={setEndDate} placeholder="Same day" clearable className="w-48" />
+            </div>
           </div>
           <div className="grid gap-2">
             <Label htmlFor="hol-name">Name</Label>
