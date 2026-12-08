@@ -71,3 +71,11 @@
   70% { box-shadow: 0 0 0 8px transparent; opacity: 0; }
   100% { box-shadow: 0 0 0 0 transparent; opacity: 0; }
 }
+/* The bottom bar stays above the mode wash (mode-wash.ts) and wears the new mode's colours.
+   In `base` because !important there beats a page's own !important utility. */
+@layer base {
+  body:has(> [data-mode-wash]) .c-float-bar { background: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; pointer-events: none; }
+  body:has(> [data-mode-wash]) .c-float-bar [role="status"] { visibility: hidden; }
+  body:has(> [data-mode-wash="tiffin"]) .c-float-bar [data-variant] { background: #fff !important; color: #1c1917 !important; border-color: transparent !important; opacity: 1 !important; }
+  body:has(> [data-mode-wash="healthy"]) .c-float-bar [data-variant] { background: var(--hg-deep) !important; color: var(--hg-field) !important; border-color: transparent !important; opacity: 1 !important; }
+}

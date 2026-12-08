@@ -1,55 +1,30 @@
 "use client";
 
-import Image from "next/image";
-import { Minus, Plus } from "lucide-react";
-import { cn, FOCUS } from "@/components/kit/cn";
-import { plate, PRESS, SOFT } from "./picked";
+import { ChoiceGroup, SegmentOption, Stepper } from "@/components/kit";
+import { cn } from "@/components/kit/cn";
+import { PRESS, SOFT } from "./picked";
 
-const SHELF_ROW = 7;
-const SHELF_MAX = 28;
+/** Past this, tiles stop being a quick choice (four rows of seven). */
+const GRID_MAX = 28;
 
-type Props = { label: string; noun: string; caption: string; value: number; min: number; max: number; onChange: (n: number) => void };
+type Props = { label: string; noun: string; value: number; min: number; max: number; onChange: (n: number) => void };
 
-export function MealCount({ label, noun, caption, value, min, max, onChange }: Props) {
-  const to = (n: number) => onChange(Math.min(max, Math.max(min, n)));
-  const step = cn(FOCUS, PRESS, SOFT, "grid size-12 cursor-pointer place-items-center rounded-2xl aria-disabled:cursor-not-allowed aria-disabled:opacity-40");
-  const slots = Array.from({ length: max <= SHELF_MAX ? max : 0 }, (_, i) => i + 1);
-  const rows = Array.from({ length: Math.ceil(slots.length / SHELF_ROW) }, (_, i) => slots.slice(i * SHELF_ROW, (i + 1) * SHELF_ROW));
+export function MealCount({ label, noun, value, min, max, onChange }: Props) {
+  const listed = max - min < GRID_MAX;
   return (
-    <div role="group" aria-label={label} className={cn(SOFT, "rounded-3xl px-2.5 pt-3 pb-3.5")}>
-      <div className="flex items-center justify-between gap-3 px-1.5">
-        <p className="min-w-0">
-          <span data-testid="meal-count" aria-live="polite" className="block text-[3.25rem] leading-none font-extrabold tracking-[-0.03em] tabular-nums">{value}</span>
-          <span className="text-footnote text-muted-foreground">{caption}</span>
-        </p>
-        <div className="flex gap-1.5">
-          <button type="button" className={step} aria-label={`Decrease ${noun}`} aria-disabled={value <= min || undefined} onClick={() => to(value - 1)}>
-            <Minus aria-hidden className="size-5" strokeWidth={2.5} />
-          </button>
-          <button type="button" className={step} aria-label={`Increase ${noun}`} aria-disabled={value >= max || undefined} onClick={() => to(value + 1)}>
-            <Plus aria-hidden className="size-5" strokeWidth={2.5} />
-          </button>
-        </div>
-      </div>
-      {rows.length ? (
-        // Decorative: the stepper serves keyboard and screen readers.
-        <div aria-hidden="true" className="mt-3">
-          <div data-testid="fridge-shelf" className="flex flex-col gap-2">
-            {rows.map((row) => (
-              <div key={row[0]} className="grid grid-cols-7 gap-1">
-                {row.map((n) => (
-                  <button key={n} type="button" tabIndex={-1} onClick={() => to(n)} className={cn(PRESS, "relative aspect-square cursor-pointer overflow-hidden rounded-xl bg-(--primary-wash)")}>
-                    {n <= value ? (
-                      <Image src={plate(n - 1)} alt="" fill sizes="(min-width: 640px) 96px, 48px" className="object-cover transition-[transform,opacity] duration-200 ease-soft starting:scale-50 starting:opacity-0 motion-reduce:transition-none" />
-                    ) : null}
-                  </button>
-                ))}
-              </div>
-            ))}
-          </div>
-          <p className="mt-3 px-1.5 text-footnote font-medium text-(--primary-text)">Tap a slot to fill up to it</p>
-        </div>
-      ) : null}
+    <div className="flex flex-col gap-3">
+      {listed ? (
+        <ChoiceGroup label={label} value={String(value)} onChange={(n) => onChange(Number(n))} className="grid grid-cols-5 gap-2 sm:grid-cols-7">
+          {Array.from({ length: max - min + 1 }, (_, i) => String(min + i)).map((n) => (
+            <SegmentOption key={n} value={n} className={cn(SOFT, PRESS, "h-14 cursor-pointer rounded-2xl text-title-3 font-extrabold tabular-nums aria-checked:border-transparent aria-checked:bg-primary aria-checked:text-primary-foreground")}>
+              {n}
+            </SegmentOption>
+          ))}
+        </ChoiceGroup>
+      ) : (
+        <Stepper label={noun} value={value} min={min} max={max} onChange={onChange} className="self-center" />
+      )}
+      <p data-testid="meal-count" aria-live="polite" className="text-center text-headline font-semibold tabular-nums">{value} {noun}</p>
     </div>
   );
 }

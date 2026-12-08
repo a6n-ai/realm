@@ -25,10 +25,10 @@ export function HealthSummary({ catalog, s, result, names, mealsPerWeek, loading
   const size = catalog.mealSizes.find((x) => x.publicId === s.mealSizeId)?.name;
   const trial = facts?.perWeek.includes("trial");
   return (
-    <section aria-label="Your plan" className="c-glass-card flex flex-col gap-3 rounded-[20px] p-4 text-sm">
+    <section aria-label="Your plan" className="c-glass-card flex flex-col gap-3 rounded-[24px] p-5 text-sm">
       <div className="min-w-0">
-        <p className="text-footnote font-semibold text-muted-foreground">Your plan</p>
-        <p className="text-headline leading-tight font-semibold tracking-[-0.02em]">{size ?? plan ?? "Your meals"}</p>
+        <p className="text-footnote font-semibold tracking-[0.02em] text-muted-foreground">Your plan</p>
+        <p className="mt-1 text-title-2 leading-tight font-bold tracking-[-0.03em]">{size ?? plan ?? "Your meals"}</p>
       </div>
       {facts ? (
         <ul className="flex flex-col gap-1 text-muted-foreground">

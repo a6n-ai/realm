@@ -44,7 +44,6 @@ export function healthProps(o: Partial<HealthFormProps> = {}): HealthFormProps {
     holidayDates: [],
     origin: "subscribe",
     closeHref: "/",
-    freeDelivery: false,
     modes: [{ mode: "healthy", label: "Health" }, { mode: "tiffin", label: "Indian" }],
     ...o,
   };
