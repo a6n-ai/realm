@@ -739,6 +739,7 @@ export const menuService = {
       const categories = await dishCategoriesService.enabledCategories();
       const template = await templateFor(foodCategory);
       const cfg = (await getMealTypes())[template];
+      const perMeal = TEMPLATES[template].ordering === "quantity";
       const items: PosterItem[] = rows.map((r) => ({
         dayOfWeek: r.dayOfWeek as DayOfWeek,
         slot: r.slot,
@@ -749,8 +750,9 @@ export const menuService = {
         planName: r.planName,
         planLabel: r.planLabel,
         planColor: r.planColor,
-        nutrition: nutritionOf(r),
-        facts: dishFactLines(r.description),
+        // Health values are per meal (facts); everything else is measured per 100 g (nutrition).
+        nutrition: perMeal ? null : nutritionOf(r),
+        facts: perMeal ? dishFactLines(r.description, r) : [],
       }));
       return { theme: { accent: cfg.accent, titlePrefix: cfg.titlePrefix }, weekStart: resolvedWeekStart!, ordering: TEMPLATES[template].ordering, slots: categories, items };
     });

@@ -4,7 +4,7 @@ import { db } from "@/db/client";
 import { dishCategories, dishes, menuItems, menuWeeks, plans } from "@/db/schema";
 import { templateFor } from "@/lib/catalog/food-category-ref";
 import type { ReleasedMealWeek } from "@/lib/health-form/meal-form";
-import { dishFactLines, healthDishPhoto, parseDishDescription } from "@/lib/landing/health-dishes";
+import { dishFactLines, healthDishPhoto, mealNutrition, parseDishDescription } from "@/lib/landing/health-dishes";
 import { weekStartFor } from "@/lib/menu/week";
 
 /** Released weeks of a category from the week of `fromIso` on, each with its active dishes in menu order. */
@@ -17,7 +17,7 @@ export async function releasedMealWeeks(foodCategory: string, fromIso: string): 
     .orderBy(asc(menuWeeks.weekStart));
   if (!weeks.length) return [];
   const items = await db
-    .select({ menuWeekId: menuItems.menuWeekId, publicId: dishes.publicId, name: dishes.name, planKey: plans.key, description: dishes.description, image: dishes.image })
+    .select({ menuWeekId: menuItems.menuWeekId, publicId: dishes.publicId, name: dishes.name, planKey: plans.key, description: dishes.description, image: dishes.image, ...mealNutrition })
     .from(menuItems)
     .innerJoin(dishCategories, eq(dishCategories.id, menuItems.categoryId))
     .innerJoin(dishes, eq(dishes.id, menuItems.dishId))
@@ -27,6 +27,6 @@ export async function releasedMealWeeks(foodCategory: string, fromIso: string): 
   return weeks.map((w) => {
     const seen = new Set<string>();
     const list = items.filter((i) => i.menuWeekId === w.id && !seen.has(i.publicId) && seen.add(i.publicId));
-    return { weekStart: w.weekStart, dishes: list.map(({ publicId, name, planKey, description, image }) => ({ publicId, name, planKey, photo: healthDishPhoto(image, name), blurb: parseDishDescription(description).blurb, facts: dishFactLines(description) })) };
+    return { weekStart: w.weekStart, dishes: list.map(({ publicId, name, planKey, description, image, ...fields }) => ({ publicId, name, planKey, photo: healthDishPhoto(image, name), blurb: parseDishDescription(description).blurb, facts: dishFactLines(description, fields) })) };
   });
 }

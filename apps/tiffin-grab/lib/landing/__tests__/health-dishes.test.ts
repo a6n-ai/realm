@@ -43,3 +43,18 @@ describe("dishFactLines", () => {
     expect(dishFactLines(null)).toEqual([]);
   });
 });
+
+describe("per-meal nutrition fields", () => {
+  const fields = { kcal: 500, protein: "30.0", carbs: "40.5", fat: "12.0" };
+  it("win over the description line", () => {
+    expect(parseDishDescription("Bowl.\n720 cal · 47g protein · 89g carbs · 18g fat", fields).macros).toEqual({ kcal: 500, protein: 30, carbs: 40.5, fat: 12 });
+  });
+  it("are ignored unless all four are set", () => {
+    expect(parseDishDescription("Bowl.\n720 cal · 47g protein · 89g carbs · 18g fat", { ...fields, fat: null }).macros?.kcal).toBe(720);
+  });
+  it("keeps the blurb when a one-line input has joined the facts onto it", () => {
+    const r = parseDishDescription("Beef over rice. 620 cal · 40g protein · 81g carbs · 13g fat · Contains: Milk");
+    expect(r.blurb).toBe("Beef over rice.");
+    expect(r.allergens).toEqual(["Milk"]);
+  });
+});
