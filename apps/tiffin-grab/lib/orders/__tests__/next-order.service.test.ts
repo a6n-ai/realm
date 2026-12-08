@@ -79,6 +79,18 @@ describe("next order queue (integration)", () => {
     const missed = (await walk()).find((r) => r.publicId === rows.missed!.publicId);
     expect(missed).toMatchObject({ reason: "missed", paymentPublicId: null, amount: null });
   });
+  it("without payments, ranks no order by a payment and carries none", async () => {
+    const blind = { visible: "all" as const, hidePayments: true };
+    const first = (await nextOrder(blind, today))!;
+    const all = [first, ...(await upNextOrders(blind, today, first.publicId, 500))];
+    expect(all.filter((r) => ["verify", "overdue", "pending"].includes(r.reason) || r.amount != null || r.paymentPublicId != null)).toEqual([]);
+    const ids = all.map((r) => r.publicId);
+    expect(ids).toContain(rows.missed!.publicId);
+    expect(ids).toContain(rows.flagged!.publicId);
+    expect(ids).not.toContain(rows.verify!.publicId);
+    expect(await orderQueueCount(blind, today)).toBeLessThan(await orderQueueCount(scope, today));
+  });
+
   it("upNext returns the next rows in walk order, wrapping at the end", async () => {
     const all = (await walk()).map((r) => r.publicId);
     const at = all.indexOf(rows.pending!.publicId);

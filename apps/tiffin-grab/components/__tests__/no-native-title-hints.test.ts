@@ -21,7 +21,9 @@ const SKIPPED_DIRS = new Set(["kit", "customer", "marketing", "wizard", "__tests
 const EXEMPT_TAGS = new Set(["iframe", "abbr"]);
 
 /** Each entry is an intentional native title on a swept line; keep this empty unless a native hint is the right call. */
-const ALLOWLIST: { file: string; snippet: string; reason: string }[] = [];
+const ALLOWLIST: { file: string; snippet: string; reason: string }[] = [
+  { file: "tiffin-grab/components/landing/locations-page-view.tsx", snippet: "<li title>", reason: "public /locations page, not admin: a postal code's neighbourhoods" },
+];
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

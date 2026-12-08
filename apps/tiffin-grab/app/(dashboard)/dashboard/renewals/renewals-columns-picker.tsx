@@ -11,9 +11,11 @@ import {
 
 export function RenewalsColumnsPicker({
   visible,
+  offered,
   onChange,
 }: {
   visible: readonly PlanTableColumnKey[];
+  offered: readonly PlanTableColumnKey[];
   onChange: (next: PlanTableColumnKey[]) => void;
 }) {
   const on = new Set(visible);
@@ -32,7 +34,7 @@ export function RenewalsColumnsPicker({
       <PopoverContent align="end" className="flex w-64 flex-col gap-3 p-3">
         <p className="text-muted-foreground text-xs">Table columns for Renewals and Trial conversion. Saved in this browser.</p>
         <div className="flex max-h-72 flex-col gap-2 overflow-y-auto">
-          {PLAN_TABLE_COLUMNS.map((c) => {
+          {PLAN_TABLE_COLUMNS.filter((c) => offered.includes(c.key)).map((c) => {
             const required = "required" in c && c.required;
             return (
               <label key={c.key} className="flex items-center gap-2 text-sm">

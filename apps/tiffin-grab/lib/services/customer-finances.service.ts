@@ -41,6 +41,9 @@ export type CustomerBill = {
   payments: BillPaymentSummary[];
 };
 
+/** A bill as the customer's browser gets it: the card references stay on the server. */
+export type BillView = Omit<CustomerBill, "payments"> & { payments: Omit<BillPaymentSummary, "providerRef" | "providerCheckedAt">[] };
+
 export type MoneyLedgerTx = {
   publicId: string;
   type: (typeof ledgerEntries.type.enumValues)[number];

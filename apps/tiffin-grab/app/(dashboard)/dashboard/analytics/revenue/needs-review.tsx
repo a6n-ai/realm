@@ -1,12 +1,9 @@
 import { FileSearchIcon } from "lucide-react";
 import { SectionCard } from "@/components/ds";
 import { Badge } from "@/components/reui/badge";
-import { needsReviewRows, REVIEW_REASON_LABEL } from "@/lib/analytics/metrics/needs-review";
-import type { AnalyticsScope } from "@/lib/analytics/scope-types";
-import { NeedsReviewTable } from "./needs-review-table";
+import { NeedsReviewTable, type NeedsReviewTableRow } from "./needs-review-table";
 
-export async function NeedsReview({ scope }: { scope: AnalyticsScope }) {
-  const rows = await needsReviewRows(scope);
+export function NeedsReview({ rows }: { rows: NeedsReviewTableRow[] }) {
   return (
     <SectionCard
       title="Needs review"
@@ -19,19 +16,7 @@ export async function NeedsReview({ scope }: { scope: AnalyticsScope }) {
           Nothing to review in this range
         </div>
       ) : (
-        <NeedsReviewTable
-          rows={rows.map((r) => ({
-            id: r.orderPublicId,
-            href: `/dashboard/orders/${r.orderPublicId}`,
-            deploymentId: r.deploymentId,
-            fullName: r.fullName,
-            status: r.status,
-            paid: r.paid,
-            total: r.total,
-            diff: r.diff,
-            reason: r.reasons.map((x) => REVIEW_REASON_LABEL[x]).join(", "),
-          }))}
-        />
+        <NeedsReviewTable rows={rows} />
       )}
     </SectionCard>
   );

@@ -3,7 +3,6 @@ import Link from "next/link";
 import { AlertTriangle, ArrowRight, Info } from "lucide-react";
 import { Section } from "@/components/marketing/section";
 import { LegalToc } from "./legal-toc";
-import { SupportHoursLine } from "@/components/marketing/support-hours-line";
 import { BRAND_NAME, BUSINESS_ADDRESS_LINE, CONTACT_EMAIL, CONTACT_PHONE, SUPPORT_E164 } from "@/lib/brand";
 import { LEGAL_ENTITY } from "@/lib/landing/policy-facts";
 
@@ -29,6 +28,7 @@ export function LegalPage({
   current,
   sections,
   keyPoints,
+  hours,
   children,
 }: {
   title: string;
@@ -36,6 +36,8 @@ export function LegalPage({
   current: string;
   sections: readonly string[];
   keyPoints: KeyPoint[];
+  /** The support hours row, `legalHoursRow` of the saved line: Next reads it itself, TanStack in its loader. */
+  hours: ReactNode;
   children: ReactNode;
 }) {
   const toc = sections.map((t, i) => ({ id: `s${i + 1}`, label: `${i + 1}. ${t}` }));
@@ -87,7 +89,7 @@ export function LegalPage({
               {BUSINESS_ADDRESS_LINE}
               <br />
               <Mail /> · <a href={`tel:+${SUPPORT_E164}`} className="font-medium underline underline-offset-4">{CONTACT_PHONE}</a>
-              <SupportHoursLine render={(line) => <><br />Support hours: {line}</>} />
+              {hours}
             </address>
             <p className="m-0 mb-6 text-subhead">
               Questions about this policy? Email <Mail />. We&apos;re happy to explain anything here.
@@ -109,6 +111,13 @@ export function LegalPage({
     </Section>
   );
 }
+
+export const legalHoursRow = (line: string) => (
+  <>
+    <br />
+    Support hours: {line}
+  </>
+);
 
 /** A numbered section: "3. Services". Anchored so key points and the contents list can link to it. */
 export function Clause({ n, title, children }: { n: number; title: string; children: ReactNode }) {

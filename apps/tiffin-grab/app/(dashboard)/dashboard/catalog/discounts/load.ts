@@ -49,6 +49,13 @@ export async function loadDiscountData() {
   const strategies = strategyRows.map((s) => ({ publicId: s.publicId, name: s.group ? `${s.group} · ${s.name}` : s.name }));
   // Unfiltered above: publicById must still resolve a discount that targets a custom size.
   const categories: FoodCategoryOption[] = categoryRows.map((c) => ({ key: c.key, name: c.name, unit: TEMPLATES[c.template].unit, ordering: TEMPLATES[c.template].ordering, active: c.active }));
-  // A size with no plan reads as Indian, as the column default does.
-  return { freqs, durs, sizes: sizes.filter((s) => !s.custom).map((s) => ({ ...s, foodCategory: s.foodCategory ?? "tiffin" })), strategies, dtos, categories };
+  // Public ids only: these lists go to the browser. A size with no plan reads as Indian, as the column default does.
+  return {
+    freqs: freqs.map(({ publicId, name, foodCategory }) => ({ publicId, name, foodCategory })),
+    durs: durs.map(({ publicId, weeks }) => ({ publicId, weeks })),
+    sizes: sizes.filter((s) => !s.custom).map(({ publicId, name, foodCategory }) => ({ publicId, name, foodCategory: foodCategory ?? "tiffin" })),
+    strategies,
+    dtos,
+    categories,
+  };
 }

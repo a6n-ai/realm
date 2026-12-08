@@ -128,7 +128,7 @@ describe("selectionsService.setSelection", () => {
   // The upsert overwrites dishId in place, so the activity row is the ONLY record that a
   // dish was ever swapped — and the only place the outgoing dish survives.
   const activities = () =>
-    db.select().from(orderActivities).where(eq(orderActivities.orderId, order.id));
+    db.select().from(orderActivities).where(eq(orderActivities.orderId, order.id)).orderBy(orderActivities.id);
   const pick = (dishPublicId: string) =>
     selectionsService.setSelection({ order, menuWeek: week, dayOfWeek: "mon", slot: "sabzi", personIndex: 1, pickIndex: 1, dishPublicId });
 

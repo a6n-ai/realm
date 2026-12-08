@@ -1,4 +1,4 @@
-import { getMoneyFormatter } from "@/lib/settings";
+import { formatMoney } from "@foundry/commons";
 import { MON_FRI } from "@/lib/deliveries/schedule/delivery-days";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
@@ -20,8 +20,8 @@ function picksFor(sizes: PickSize[], lengths: MathLength[]) {
   return [...new Set([0, mid, n - 1])].map((i) => ({ size: ladder[i]!, length: i === n - 1 && n > 1 ? longest : four, good: n >= 3 && i === mid }));
 }
 
-export async function PlanPicks({ plans, lengths, weekdayFreq, maxPct = 25 }: { plans: PickPlan[]; lengths: MathLength[]; weekdayFreq?: MathFrequency; maxPct?: number }) {
-  const money = await getMoneyFormatter();
+export function PlanPicks({ plans, lengths, weekdayFreq, maxPct = 25, currency }: { plans: PickPlan[]; lengths: MathLength[]; weekdayFreq?: MathFrequency; maxPct?: number; currency: string }) {
+  const money = (amount: number) => formatMoney(amount, currency);
   const sets = plans.filter((p) => p.sizes.length > 0);
   if (sets.length === 0 || lengths.length === 0) return null;
   return (

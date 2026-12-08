@@ -1,21 +1,13 @@
 import Link from "next/link";
-import { eq } from "@foundry/commons/model/condition";
 import { Button } from "@foundry/ui/button";
 import { displayName } from "@/lib/inquiries/display";
 import { isClosed } from "@/lib/inquiries/status";
 import type { PipelineRow } from "@/lib/inquiries/inquiries.service";
 import { NextItemEmpty } from "@/components/dashboard/next-item/next-item-parts";
 import { RecommendationGrid, type RecommendationOwner, type RecommendationItem } from "@/components/dashboard/next-item/recommendation-grid";
-import { ME, resolveOwnerParam } from "@/lib/list/presets";
 import { StatusMenu } from "./_leads/status-dialog";
 import { FollowUpBadge } from "./follow-up-badge";
 import { NextLeadActions } from "./next-lead-actions";
-
-/** The grid's owner scope: the signed-in user by default, everyone for "all", or one staff member's publicId. */
-export function leadScope(leadOwner: string | undefined, viewer: string | undefined) {
-  const owner = resolveOwnerParam(leadOwner ?? ME, viewer);
-  return owner ? eq("owner", owner) : undefined;
-}
 
 export type NextLeadsGridProps = {
   leads: PipelineRow[];

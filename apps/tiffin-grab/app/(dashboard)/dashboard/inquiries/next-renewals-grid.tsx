@@ -4,14 +4,18 @@ import { Button } from "@foundry/ui/button";
 import { humanDate } from "@/lib/deliveries/view";
 import { isClosedTrack } from "@/lib/renewals/status";
 import type { NextRenewalRow } from "@/lib/renewals/next-renewal.service";
+import type { RenewalListRow } from "@/lib/renewals/renewals.page-data";
 import { NextItemEmpty } from "@/components/dashboard/next-item/next-item-parts";
 import { ReasonBadge } from "@/components/dashboard/next-item/reason-badge";
 import { RecommendationGrid, type RecommendationItem, type RecommendationOwner } from "@/components/dashboard/next-item/recommendation-grid";
 import { TrackStatusMenu } from "../renewals/_track/track-status";
 import { NextRenewalActions } from "./next-renewal-actions";
 
+/** A recommended plan as the viewer may see it. */
+type Row = RenewalListRow & Pick<NextRenewalRow, "reason">;
+
 export type NextRenewalsGridProps = {
-  rows: NextRenewalRow[];
+  rows: Row[];
   /** Plans that need action in the viewer's scope; the header links the full queue beside it. */
   toAct: number;
   owner: RecommendationOwner;
@@ -21,9 +25,9 @@ export type NextRenewalsGridProps = {
 };
 
 /** Where a plan's name leads: the customer's renewal page, or the order for a customer without an account. */
-const openHref = (row: NextRenewalRow) => (row.customerPublicId ? `/dashboard/inquiries/renewals/${row.customerPublicId}` : `/dashboard/orders/${row.orderPublicId}`);
+const openHref = (row: Row) => (row.customerPublicId ? `/dashboard/inquiries/renewals/${row.customerPublicId}` : `/dashboard/orders/${row.orderPublicId}`);
 
-function reasonBadge(row: NextRenewalRow, today: string) {
+function reasonBadge(row: Row, today: string) {
   if (row.reason === "overdue") return <ReasonBadge variant="destructive-light">Follow-up overdue</ReasonBadge>;
   if (row.reason === "due") return <ReasonBadge variant="warning-light">Due today</ReasonBadge>;
   return row.lastTiffin && row.lastTiffin >= today ? (

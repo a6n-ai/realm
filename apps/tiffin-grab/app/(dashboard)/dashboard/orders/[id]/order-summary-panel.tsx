@@ -4,15 +4,9 @@ import { formatMoney as fmt } from "@foundry/commons";
 import { SectionCard } from "@/components/ds";
 import { OrderPricingBreakdown } from "@/app/(dashboard)/dashboard/_order/order-pricing-breakdown";
 import { formatEpoch } from "@/lib/format/datetime";
-import type { OrderPricingSnapshot } from "@/lib/pricing/types";
 import { planDeliveryDays, planWeek, type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
-import type { OrderDetail } from "@/lib/orders/orders.service";
+import type { OverviewOrder } from "@/lib/orders/order-detail.page-data";
 import { isQuantityOrder, splitLabel, weeklyUnitsOf } from "@/lib/orders/ordering";
-
-function isPricingSnapshot(value: unknown): value is OrderPricingSnapshot {
-  if (typeof value !== "object" || value == null) return false;
-  return "subtotal" in value && "total" in value && Array.isArray((value as OrderPricingSnapshot).lineItems);
-}
 
 // Both overview cards use this one row shape so their label columns line up side by side.
 function DetailRow({ label, children }: { label: string; children: ReactNode }) {
@@ -51,14 +45,14 @@ export function OrderOverview({
   eatingAction?: ReactNode;
   /** Edit control beside the start date while the plan hasn't started. */
   startAction?: ReactNode;
-  order: OrderDetail;
+  order: OverviewOrder;
   customer: OverviewCustomer;
   zoneName: string | null;
   timezone: string;
   currency: string;
   categoryLabels: Record<string, string>;
 }) {
-  const snap = order.pricingSnapshot;
+  const snap = order.pricing;
   // A meal plan is counted in meals per week, not items, persons or eating days.
   const quantity = isQuantityOrder(order);
   // categoryCounts carries add-on rows too; the meal's own items are what's left after them.
@@ -70,7 +64,7 @@ export function OrderOverview({
   const eatingDays = order.eatingDays as DayOfWeek[] | null;
   const deliveryDays = planDeliveryDays(order, { key: order.frequencyKey, weekdays: order.frequencyWeekdays as DayOfWeek[] | null });
   const trips = !quantity && eatingDays ? planWeek(deliveryDays, eatingDays) : null;
-  const details = isPricingSnapshot(snap) ? deliveryDetails(snap.deliveryCharge) : "";
+  const details = snap ? deliveryDetails(snap.deliveryCharge) : "";
 
   return (
     <>
@@ -183,7 +177,7 @@ export function OrderOverview({
         {inquiryCard}
 
         <SectionCard title="Pricing" subtitle="Snapshot taken at checkout. Totals are computed server-side.">
-        {isPricingSnapshot(snap) ? (
+        {snap ? (
           <OrderPricingBreakdown result={snap} currency={currency} />
         ) : (
           <div className="rounded-lg border p-4 text-sm">

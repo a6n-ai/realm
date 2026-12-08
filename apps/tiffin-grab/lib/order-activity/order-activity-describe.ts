@@ -60,7 +60,7 @@ export function describeActivity(a: OrderActivityLike): string {
 }
 
 export function describeActivityActor(a: {
-  createdBy: bigint | null;
+  createdBy: bigint | true | null;
   actorName: string | null;
   actorEmail: string | null;
   actorRole: string | null;

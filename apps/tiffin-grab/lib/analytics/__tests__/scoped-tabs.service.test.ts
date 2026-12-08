@@ -16,6 +16,7 @@ const { getDeliveriesDaily, getOperationsStats } = await import("../operations.s
 const { getNotificationBuckets } = await import("../notifications.service");
 
 const TZ = "America/Toronto";
+const { isoDateInZone } = await import("@foundry/commons/util/dates");
 const now = Date.now();
 const suffix = Math.random().toString(36).slice(2);
 const scopeFor = (orgIds: "all" | string[], over: Record<string, string> = {}) =>
@@ -130,7 +131,8 @@ describe("franchise-scoped analytics tabs (integration)", () => {
   it("scopes deliveries through the order's franchise", async () => {
     const a = await makeOrder(orgA);
     const b = await makeOrder(orgB);
-    const day = (offset: number) => new Date(now + offset * 86_400_000).toISOString().slice(0, 10);
+    // Business-zone days, as the scope reads delivery_date.
+    const day = (offset: number) => isoDateInZone(now + offset * 86_400_000, TZ);
     for (const [o, status, date] of [[a, "scheduled", day(0)], [a, "skipped", day(1)], [b, "scheduled", day(0)]] as const) {
       await db.insert(deliveries).values({ orderId: o.id, deliveryDate: date, status, cutoffAt: now, tiffinUnits: 1 });
     }

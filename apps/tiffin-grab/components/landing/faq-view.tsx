@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { BreadcrumbSchema } from "@/components/landing/breadcrumb-schema";
 import { FaqAccordion } from "@/components/landing/faq-accordion";
-import { PageIntro } from "@/components/landing/public-shell";
+import { PageIntro } from "@/components/landing/public-shell-view";
 import { jsonLdScript } from "@/lib/landing/business-jsonld";
 import type { FaqGroup } from "@/lib/landing/faq-list";
 
@@ -20,12 +20,12 @@ function faqJsonLd(faqs: { question: string; answer: string }[]) {
 }
 
 /** The FAQ page body, shared by the TiffinGrab and HealthGrab trees. `bare` leaves out the title block for a page that brings its own. */
-export function FaqView({ groups, bare = false }: { groups: FaqGroup[]; bare?: boolean }) {
+export function FaqView({ groups, bare = false, origin }: { groups: FaqGroup[]; bare?: boolean; origin?: string }) {
   const faqs = groups.flatMap((g) => g.items.map((i) => ({ question: i.q, answer: i.a })));
   return (
     <div className="lp-wrap lp-section">
       {faqs.length > 0 ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(faqJsonLd(faqs)) }} /> : null}
-      <BreadcrumbSchema name="FAQ" path="/faq" />
+      <BreadcrumbSchema name="FAQ" path="/faq" origin={origin} />
       {bare ? null : <PageIntro eyebrow="FAQ" title={<>Before you <span className="c-accent">order.</span></>} />}
       <div className="flex max-w-[820px] flex-col gap-10">
         {groups.map((g, i) => (

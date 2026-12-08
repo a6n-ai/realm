@@ -6,7 +6,8 @@ import { cleanup, fireEvent, render as rtlRender, screen } from "@testing-librar
 import { eq } from "@foundry/commons/model/condition";
 import { TimezoneProvider } from "@foundry/design-system/timezone-provider";
 import type { PipelineRow } from "@/lib/inquiries/inquiries.service";
-import { NextLeadsGrid, leadScope, type NextLeadsGridProps } from "./next-leads-grid";
+import { leadScope } from "@/lib/inquiries/lead-scope";
+import { NextLeadsGrid, type NextLeadsGridProps } from "./next-leads-grid";
 
 vi.mock("./actions", () => ({
   addNote: vi.fn(async () => ({ ok: true })),

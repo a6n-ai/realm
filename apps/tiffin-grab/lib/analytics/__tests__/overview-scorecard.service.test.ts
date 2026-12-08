@@ -78,9 +78,10 @@ describe("daily scorecard (integration)", () => {
   it("every column totals to the matching tab figure, newest day first", async () => {
     const a = await makeOrder();
     const b = await makeOrder();
-    const today = new Date(now).toISOString().slice(0, 10);
-    const yesterday = new Date(now - DAY).toISOString().slice(0, 10);
-    const tomorrow = new Date(now + DAY).toISOString().slice(0, 10);
+    // Business-zone days, as the scope reads delivery_date: a UTC day is one ahead every evening in Toronto.
+    const today = isoDateInZone(now, TZ);
+    const yesterday = isoDateInZone(now - DAY, TZ);
+    const tomorrow = isoDateInZone(now + DAY, TZ);
     for (const [o, status, date] of [[a, "scheduled", today], [a, "skipped", yesterday], [b, "cancelled", today], [b, "scheduled", tomorrow]] as const) {
       await db.insert(deliveries).values({ orderId: o.id, deliveryDate: date, status, cutoffAt: now, tiffinUnits: 1 });
     }

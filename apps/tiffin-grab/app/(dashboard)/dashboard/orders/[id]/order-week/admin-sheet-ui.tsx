@@ -17,10 +17,6 @@ import { DeliveryAreaNote, useDeliveryArea } from "@/components/address/delivery
 // The delivery action sheets (Edit meal, Move, Change address) drawn in the CRM's shadcn
 // language. Every rule and server call stays in the shared sheets; this file is look only.
 
-export const STATUS_TONE: Record<string, string> = {
-  delivered: "bg-emerald-500", upcoming: "bg-sky-500", paused: "bg-amber-500", hold: "bg-rose-500", combined: "bg-muted-foreground", holiday: "bg-slate-600",
-};
-
 function ChoiceRow({
   label,
   hint,

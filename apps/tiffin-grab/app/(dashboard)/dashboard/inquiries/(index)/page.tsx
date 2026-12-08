@@ -1,58 +1,18 @@
 import { Suspense } from "react";
-import { eq, inArray } from "drizzle-orm";
-import { zonedDateIso } from "@foundry/commons";
-import { ClipboardListIcon, ListPlusIcon, PlusIcon, InboxIcon, UsersIcon, TrendingUpIcon, XCircleIcon } from "lucide-react";
-import { StatCards, StatCardsSkeleton } from "@/components/dashboard/stat-cards";
-import { db } from "@/db/client";
-import { deliveryZones, inquiries } from "@/db/schema";
-import { can, requirePagePermission } from "@/lib/auth/guards";
-import { getAppSettings } from "@/lib/settings";
-import { listActiveLeadSources } from "@/lib/inquiries/lead-sources.service";
-import { inquiriesService, type QueueTab } from "@/lib/inquiries/inquiries.service";
-import { canReassign } from "@/lib/staff/reassign";
-import { listAssignableStaff } from "@/lib/staff/assignable-staff";
-import { parseSort } from "@foundry/design-system/list-sort";
-import { loadOwnerOptions, loadSourceOptions } from "@/lib/list/facet-options";
-import { loadCatalogSnapshot } from "@/lib/catalog/load";
-import { listableMealSizes } from "@/lib/catalog/types";
-import { categoryRules } from "@/lib/catalog/category-rules";
-import Link from "next/link";
-import { Button } from "@foundry/ui/button";
-import { Skeleton } from "@foundry/ui/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@foundry/ui/tabs";
-import { AddInquirySheet } from "../new-inquiry-form";
-import { QuickAddDialog } from "../quick-add/quick-add-dialog";
-import { InquiriesList, InquiriesListSkeleton } from "../inquiries-list";
-import { NextLeadsGrid, leadScope } from "../next-leads-grid";
-import { RECOMMENDATION_LIMIT, RecommendationGridSkeleton } from "@/components/dashboard/next-item/recommendation-grid";
-import { NextRenewalsGrid } from "../next-renewals-grid";
-import { recommendedRenewals } from "@/lib/renewals/next-renewal.service";
-import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs";
-import { reassignInquiry } from "../actions";
-import { QueueTabs } from "../queue-tabs";
-import { inquiryListQuery, inquirySpec } from "../list-query";
-import { InquiriesExportButton } from "../inquiries-export-button";
-import { InquiriesChrome } from "../inquiries-chrome";
-import { RenewalsQueue, RenewalsQueueSkeleton } from "../renewals-queue";
-import { MarkSectionRead } from "@/components/dashboard/mark-section-read";
-import { epochBoundsWhere, withDefaultMonth } from "@/lib/list/default-month";
-import { inquiriesListHref } from "@/lib/list/inquiries-drill";
-import { dayRange } from "@foundry/commons/util/dates";
-import { requestNow } from "@/lib/dates/request-now";
 import { redirect } from "next/navigation";
-import { getSession } from "@/lib/auth/session";
-import { ALL_OWNERS, ME, resolveOwnerParam } from "@/lib/list/presets";
-import { eq as facetEq } from "@foundry/commons/model/condition";
-type SearchParams = Promise<Record<string, string | undefined>>;
+import { Skeleton } from "@foundry/ui/skeleton";
+import { MarkSectionRead } from "@/components/dashboard/mark-section-read";
+import { RecommendationGridSkeleton } from "@/components/dashboard/next-item/recommendation-grid";
+import { StatCardsSkeleton } from "@/components/dashboard/stat-cards";
+import { requirePagePermission } from "@/lib/auth/guards";
+import { inquiriesFrame, inquiryStats, leadQueueData, newInquiryData, nextLeadsData, nextRenewalsData, renewalQueueData } from "@/lib/inquiries/inquiries-list.page-data";
+import { ME } from "@/lib/list/presets";
+import { InquiriesChrome } from "../inquiries-chrome";
+import { InquiriesListSkeleton } from "../inquiries-list";
+import { InquiryQueueFrame, InquiryStatsView, LeadQueueView, NewInquiryActions, NextLeadsView, NextRenewalsView } from "../list-views";
+import { RenewalsQueueSkeleton, RenewalsQueueView } from "../renewals-queue";
 
-const EMPTY_COPY: Record<QueueTab, string> = {
-  due: "Nobody to chase today.",
-  overdue: "Nothing overdue.",
-  upcoming: "No follow-ups scheduled.",
-  open: "No open inquiries.",
-  closed: "No closed inquiries.",
-  quick: "No quick adds waiting. Paste numbers to add some.",
-};
+type SearchParams = Promise<Record<string, string | undefined>>;
 
 export default async function InquiriesPage({ searchParams }: { searchParams: SearchParams }) {
   // A bare landing shows the viewer's own inquiries; links that carry filters (cards, drill-downs) keep their meaning.
@@ -87,308 +47,47 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Se
   );
 }
 
-/** The Leads view's recommended leads for the card's owner (default: the signed-in user). Ignores the list's other filters. */
-async function NextLead({ searchParams }: { searchParams: SearchParams }) {
-  await requirePagePermission({ inquiry: ["read"] });
-  const sp = await searchParams;
-  const session = await getSession();
-  const viewer = session?.user.id;
-  const canRenewals = await can({ order: ["read"] });
-  if (!viewer || (canRenewals && sp.view === "renewals")) return null;
-
-  const { timezone } = await getAppSettings();
-  const now = requestNow();
-  const { start: dayStart, end: dayEnd } = dayRange(zonedDateIso(now, timezone), timezone);
-  const leadOwner = typeof sp.leadOwner === "string" ? sp.leadOwner : ME;
-  const scope = leadScope(leadOwner, viewer);
-  const owner = (options: { value: string; label: string }[]) => ({
-    current: leadOwner,
-    options: options.map((o) => ({ ...o, href: leadOwnerHref(sp, o.value) })),
-  });
-  const viewAllHref = `/dashboard/inquiries?queue=open&owner=${encodeURIComponent(leadOwner)}`;
-  const upcomingHref = `/dashboard/inquiries?queue=upcoming&owner=${encodeURIComponent(leadOwner)}`;
-  try {
-    const [owners, { publicIds, total }] = await Promise.all([
-      loadOwnerOptions(),
-      inquiriesService.recommendedLeads(scope, dayStart, dayEnd, RECOMMENDATION_LIMIT),
-    ]);
-    const rows = publicIds.length
-      ? await inquiriesService.listForPipeline(scope, { page: 0, size: publicIds.length }, undefined, undefined, inArray(inquiries.publicId, publicIds)).then((r) => r.items)
-      : [];
-    const leads = publicIds.flatMap((id) => rows.filter((r) => r.publicId === id));
-    return (
-      <NextLeadsGrid
-        leads={leads}
-        toAct={total}
-        owner={owner([{ value: ME, label: "Me" }, { value: ALL_OWNERS, label: "All owners" }, ...owners])}
-        viewAllHref={viewAllHref}
-        upcomingHref={upcomingHref}
-        timeZone={timezone}
-        now={now}
-        dayStart={dayStart}
-        dayEnd={dayEnd}
-      />
-    );
-  } catch (error) {
-    console.error("Next leads failed to load", error);
-    return (
-      <NextLeadsGrid
-        leads={[]}
-        toAct={0}
-        owner={owner([{ value: ME, label: "Me" }, { value: ALL_OWNERS, label: "All owners" }])}
-        viewAllHref={viewAllHref}
-        upcomingHref={upcomingHref}
-        timeZone={timezone}
-        now={now}
-        dayStart={dayStart}
-        dayEnd={dayEnd}
-        error="Something went wrong loading your leads. Try again."
-      />
-    );
-  }
-}
-
-/** The Renewals view's recommended plans for the card's owner (default: the signed-in user). Ignores the list's other filters. */
-async function NextRenewals({ searchParams }: { searchParams: SearchParams }) {
-  const sp = await searchParams;
-  const session = await getSession();
-  const viewer = session?.user.id;
-  const canRenewals = await can({ order: ["read"] });
-  if (!viewer || !canRenewals || sp.view !== "renewals") return null;
-
-  const [visible, { timezone }, owners] = await Promise.all([resolveSessionVisibleOrgIds(session), getAppSettings(), loadOwnerOptions()]);
-  const today = zonedDateIso(requestNow(), timezone);
-  const { start: dayStart, end: dayEnd } = dayRange(today, timezone);
-  const renewalOwner = typeof sp.renewalOwner === "string" ? sp.renewalOwner : ME;
-  const scope = { visible, owner: resolveOwnerParam(renewalOwner, viewer) ?? null };
-  const viewAllHref = "/dashboard/inquiries?view=renewals&queue=renew";
-  const owner = (options: { value: string; label: string }[]) => ({
-    current: renewalOwner,
-    options: options.map((o) => ({ ...o, href: renewalOwnerHref(sp, o.value) })),
-  });
-  const base = [{ value: ME, label: "Me" }, { value: ALL_OWNERS, label: "All owners" }];
-  try {
-    const { rows, total } = await recommendedRenewals(scope, today, { dayStart, dayEnd }, RECOMMENDATION_LIMIT);
-    return <NextRenewalsGrid rows={rows} toAct={total} owner={owner([...base, ...owners])} today={today} viewAllHref={viewAllHref} />;
-  } catch (error) {
-    console.error("Next renewals failed to load", error);
-    return (
-      <NextRenewalsGrid
-        rows={[]}
-        toAct={0}
-        owner={owner(base)}
-        today={today}
-        viewAllHref={viewAllHref}
-        error="Something went wrong loading your renewals. Try again."
-      />
-    );
-  }
-}
-
-/** Leads (the default) or Renewals, the plans that need a follow-up. The switch shows only to viewers who can read orders. */
-async function QueueSection({ searchParams }: { searchParams: SearchParams }) {
-  const sp = await searchParams;
-  const canRenewals = await can({ order: ["read"] });
-  const renewals = canRenewals && sp.view === "renewals";
-  return (
-    <div className="flex flex-col gap-4">
-      {canRenewals && <QueueViewSwitch view={renewals ? "renewals" : "leads"} owner={sp.owner} />}
-      {renewals ? <RenewalsQueue sp={sp} /> : <InquiriesData searchParams={searchParams} />}
-    </div>
-  );
-}
-function QueueViewSwitch({ view, owner }: { view: "leads" | "renewals"; owner: string | undefined }) {
-  const keep = owner ? `owner=${encodeURIComponent(owner)}` : "";
-  const leadsHref = keep ? `/dashboard/inquiries?${keep}` : "/dashboard/inquiries";
-  const renewalsHref = `/dashboard/inquiries?${["view=renewals", keep].filter(Boolean).join("&")}`;
-  return (
-    <Tabs value={view}>
-      <TabsList variant="line" aria-label="Follow-up views">
-        <TabsTrigger value="leads" render={<Link href={leadsHref} prefetch={false} />}>
-          Leads
-        </TabsTrigger>
-        <TabsTrigger value="renewals" render={<Link href={renewalsHref} prefetch={false} />}>
-          Renewals
-        </TabsTrigger>
-      </TabsList>
-    </Tabs>
-  );
-}
-async function loadSheetData() {
-  const [{ defaultCountry, timezone }, sources, zones, catalog] = await Promise.all([
-    getAppSettings(),
-    listActiveLeadSources(),
-    db
-      .select({
-        name: deliveryZones.name,
-        postalPrefixes: deliveryZones.postalPrefixes,
-        slotWindow: deliveryZones.slotWindow,
-        active: deliveryZones.active,
-      })
-      .from(deliveryZones)
-      .where(eq(deliveryZones.active, true)),
-    loadCatalogSnapshot(),
-  ]);
-
-  const interestCatalog = {
-    plans: catalog.plans.map((p) => ({ key: p.key, name: p.name, foodCategory: p.foodCategory })),
-    mealSizes: listableMealSizes(catalog.mealSizes).map((m) => ({ id: m.publicId, name: m.name, diet: m.planKey })),
-    frequencies: catalog.frequencies.map((f) => ({ key: f.key, name: f.name, weekdays: f.weekdays })),
-    foodCategories: catalog.foodCategories?.map((c) => categoryRules(catalog, c.key)),
-  };
-
-  return { defaultCountry, timezone, sources, zones, catalog: interestCatalog };
-}
-
-function newInquiryTrigger() {
-  return (
-    <Button>
-      <PlusIcon className="size-4" />
-      New inquiry
-    </Button>
-  );
-}
-
-
 async function NewInquiryAction() {
   await requirePagePermission({ inquiry: ["read"] });
-
-  const [{ defaultCountry, timezone, sources, zones, catalog }, canExport] = await Promise.all([
-    loadSheetData(),
-    can({ inquiry: ["export"] }),
-  ]);
-
-  return (
-    <>
-      {canExport && <InquiriesExportButton />}
-      <QuickAddDialog
-        sources={sources}
-        trigger={
-          <Button variant="outline">
-            <ListPlusIcon className="size-4" />
-            Quick add
-          </Button>
-        }
-      />
-      <AddInquirySheet
-        defaultCountry={defaultCountry}
-        timeZone={timezone}
-        sources={sources}
-        zones={zones}
-        catalog={catalog}
-        trigger={newInquiryTrigger()}
-      />
-    </>
-  );
+  return <NewInquiryActions data={await newInquiryData()} />;
 }
 
 async function InquiryStats({ searchParams }: { searchParams: SearchParams }) {
   await requirePagePermission({ inquiry: ["read"] });
-  const sp = await withDefaultMonth(await searchParams);
-  const where = epochBoundsWhere(inquiries.createdAt, sp);
-  const owner = resolveOwnerParam(sp.owner, (await getSession())?.user.id);
-  const g = await inquiriesService.groupCounts(where, owner ? facetEq("owner", owner) : undefined);
-  const total = g.lead + g.followUp + g.took + g.lost;
-  const pct = (n: number) => (total > 0 ? `${Math.round((n / total) * 100)}%` : "—");
-  const href = (bucket: "all" | "lead" | "follow_up" | "took" | "lost") => inquiriesListHref(sp, bucket);
-
-  return (
-    <StatCards
-      items={[
-        { icon: ClipboardListIcon, label: "Total", value: total, hint: "created in selected dates", href: href("all") },
-        { icon: InboxIcon, label: "Lead", value: g.lead, hint: "new · no response", href: href("lead") },
-        { icon: UsersIcon, label: "Follow-up", value: g.followUp, hint: "responded · future · expected", href: href("follow_up") },
-        { icon: TrendingUpIcon, label: "Took plan/trial", value: g.took, hint: `${pct(g.took)} conversion`, href: href("took") },
-        { icon: XCircleIcon, label: "Lost", value: g.lost, hint: `${pct(g.lost)} · lost or undeliverable`, href: href("lost") },
-      ]}
-    />
-  );
+  return <InquiryStatsView items={await inquiryStats(await searchParams)} />;
 }
 
-/** Switching the card's owner keeps the list's tab and filters. */
-function leadOwnerHref(sp: Awaited<SearchParams>, owner: string): string {
-  const next = new URLSearchParams();
-  for (const [k, v] of Object.entries(sp)) {
-    if (typeof v === "string" && k !== "page" && k !== "leadOwner") next.set(k, v);
-  }
-  next.set("leadOwner", owner);
-  return `/dashboard/inquiries?${next.toString()}`;
-}
-/** Switching the renewals grid's owner keeps the list's state. */
-function renewalOwnerHref(sp: Awaited<SearchParams>, owner: string): string {
-  const next = new URLSearchParams();
-  for (const [k, v] of Object.entries(sp)) {
-    if (typeof v === "string" && k !== "renewalOwner") next.set(k, v);
-  }
-  next.set("renewalOwner", owner);
-  return `/dashboard/inquiries?${next.toString()}`;
-}
-
-async function InquiriesData({ searchParams }: { searchParams: SearchParams }) {
+async function NextLead({ searchParams }: { searchParams: SearchParams }) {
   await requirePagePermission({ inquiry: ["read"] });
+  const data = await nextLeadsData(await searchParams);
+  return data && <NextLeadsView data={data} />;
+}
 
-  const raw = await searchParams;
+async function NextRenewals({ searchParams }: { searchParams: SearchParams }) {
+  await requirePagePermission({ inquiry: ["read"] });
+  const data = await nextRenewalsData(await searchParams);
+  return data && <NextRenewalsView data={data} />;
+}
 
-  const [owners, { sources, subsources }, sheet, canReassignRecords, { timezone }, zoneOptions] = await Promise.all([
-    loadOwnerOptions(),
-    loadSourceOptions(),
-    loadSheetData(),
-    canReassign(),
-    getAppSettings(),
-    db.selectDistinct({ value: deliveryZones.name, label: deliveryZones.name }).from(deliveryZones).where(eq(deliveryZones.active, true)).orderBy(deliveryZones.name),
-  ]);
-
-  const spec = inquirySpec({ owners, sources, subsources, zones: zoneOptions }).filter((f) => !("field" in f && f.field === "zone" && !zoneOptions.length));
-  const viewer = (await getSession())?.user.id;
-  const { sp, bucket, queue, condition, page, bucketWhere } = await inquiryListQuery(raw, viewer, spec);
-  const sort = parseSort(
-    sp,
-    ["name", "owner", "stage", "source", "nextFollowUp", "created"],
-    // Quick adds are worked through oldest first.
-    { column: "created", dir: queue === "quick" ? "asc" : "desc" },
-  );
-  const todayIso = zonedDateIso(requestNow(), timezone);
-  const { start: dayStart, end: dayEnd } = dayRange(todayIso, timezone);
-  const [result, counts] = await Promise.all([
-    inquiriesService.listForPipeline(
-      condition,
-      page,
-      sort,
-      bucket ? undefined : { tab: queue, dayStart, dayEnd },
-      bucketWhere,
-    ),
-    inquiriesService.queueCounts(condition, dayStart, dayEnd),
-  ]);
-  const staff = canReassignRecords ? await listAssignableStaff() : [];
-
+async function QueueSection({ searchParams }: { searchParams: SearchParams }) {
+  await requirePagePermission({ inquiry: ["read"] });
+  const sp = await searchParams;
+  const { view, canRenewals } = await inquiriesFrame(sp);
   return (
-    <div className="flex flex-col gap-4">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <QueueTabs counts={counts} />
-    </div>
-    <InquiriesList
-      emptyMessage={EMPTY_COPY[queue]}
-      spec={spec}
-      rows={result.items}
-      total={result.total}
-      page={page.page}
-      size={page.size}
-      sort={sort}
-      canReassign={canReassignRecords}
-      staff={staff}
-      reassignAction={reassignInquiry}
-      dayStart={dayStart}
-      emptyCta={
-        <AddInquirySheet
-          defaultCountry={sheet.defaultCountry}
-          timeZone={sheet.timezone}
-          sources={sheet.sources}
-          zones={sheet.zones}
-          catalog={sheet.catalog}
-          trigger={newInquiryTrigger()}
-        />
-      }
-    />
-    </div>
+    <InquiryQueueFrame view={view} canRenewals={canRenewals} owner={sp.owner}>
+      {view === "renewals" ? <Renewals sp={sp} /> : <Leads sp={sp} />}
+    </InquiryQueueFrame>
   );
+}
+
+async function Leads({ sp }: { sp: Record<string, string | undefined> }) {
+  await requirePagePermission({ inquiry: ["read"] });
+  const data = await leadQueueData(sp);
+  return data && <LeadQueueView data={data} />;
+}
+
+async function Renewals({ sp }: { sp: Record<string, string | undefined> }) {
+  await requirePagePermission({ order: ["read"] });
+  const data = await renewalQueueData(sp);
+  return data && <RenewalsQueueView data={data} search={sp} />;
 }

@@ -2,7 +2,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { OrderDetail } from "@/lib/orders/orders.service";
+import type { OverviewOrder } from "@/lib/orders/order-detail.page-data";
 import { OrderOverview } from "../order-summary-panel";
 
 afterEach(cleanup);
@@ -12,9 +12,9 @@ const order = (o: Record<string, unknown>) =>
     publicId: "ord_1", deploymentId: "SUB-1", planName: "Health", mealSizeName: "Regular", frequencyName: "Wed and Sun", frequencyKey: "wed_sun", frequencyWeekdays: ["wed", "sun"],
     ordering: "quantity", unitsPerDelivery: [3, 4], eatingDays: null, includeSaturday: false, includeSunday: false, trialLength: null, trialWeekdays: null,
     categoryCounts: { meals: 1 }, addons: [], persons: 1, mealSlots: ["lunch"], startDate: "2026-09-27", durationWeeks: 2, tiffinCount: 14, pooledTiffinCount: 0,
-    pricingSnapshot: null, total: "210.00", perTiffinPrice: "15.00", fullName: "Meal Buyer", addressLine: "1 King St", addressUnit: null, city: "Toronto", postalCode: "M5V 1A1",
+    pricing: null, total: "210.00", perTiffinPrice: "15.00", fullName: "Meal Buyer", addressLine: "1 King St", addressUnit: null, city: "Toronto", postalCode: "M5V 1A1",
     deliveryInstructions: null, createdAt: 0, updatedAt: 0, ...o,
-  }) as unknown as OrderDetail;
+  }) as unknown as OverviewOrder;
 const show = (o: Record<string, unknown> = {}) =>
   render(<OrderOverview order={order(o)} customer={null} zoneName="Toronto" timezone="UTC" currency="CAD" categoryLabels={{ meals: "Meals" }} />);
 const term = (label: string) => screen.queryByText(label, { selector: "dt" });

@@ -3,6 +3,8 @@
 import { MessageCircle } from "lucide-react";
 import { formatEpoch } from "@/lib/format/datetime";
 import type { CustomerTicketRow } from "@/lib/support/tickets.service";
+
+type ListedTicket = Pick<CustomerTicketRow, "publicId" | "status" | "category" | "subject" | "createdAt">;
 import type { TicketStatusValue as TicketStatus } from "@/lib/support/ticket-status";
 import { EmptyState, ListGroup, ListRow, Pill, Skeleton } from "@/components/kit";
 import { categoryLabel } from "@/lib/support/ticket-taxonomy";
@@ -12,7 +14,7 @@ import { ListGroupSkeleton } from "@/components/kit/skeleton-parts";
 
 const DONE = new Set<string>(["resolved", "closed"]);
 
-function TicketSection({ title, hint, tickets, timezone, empty }: { title: string; hint: string; tickets: CustomerTicketRow[]; timezone: string; empty: string }) {
+function TicketSection({ title, hint, tickets, timezone, empty }: { title: string; hint: string; tickets: ListedTicket[]; timezone: string; empty: string }) {
   return (
     <section aria-label={title} className="space-y-2">
       <div className="flex items-end justify-between gap-3">
@@ -47,7 +49,7 @@ function TicketSection({ title, hint, tickets, timezone, empty }: { title: strin
   );
 }
 
-export function TicketsList({ tickets, timezone }: { tickets: CustomerTicketRow[]; timezone: string }) {
+export function TicketsList({ tickets, timezone }: { tickets: ListedTicket[]; timezone: string }) {
   if (tickets.length === 0) {
     return (
       <EmptyState

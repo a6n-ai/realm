@@ -1,30 +1,21 @@
 import { Suspense } from "react";
-import { TruckIcon } from "lucide-react";
-import { PageHeader, PageShell, SectionCard } from "@/components/ds";
 import { CatalogData, type SearchParams } from "../catalog-data";
 import { ResourceEditorSkeleton } from "../[resource]/resource-editor";
-import { GroupedResourceTabs } from "../grouped-resource-tabs";
+import { DeliverySettingsView } from "./delivery-settings-view";
 import { requirePagePermission } from "@/lib/auth/guards";
-import { getAppSettings } from "@/lib/settings";
+import { tiffinsPerWeekPageData } from "@/lib/catalog/catalog-rules.page-data";
+import { deliveryChargesPageData, deliveryTypesPageData, deliveryZonesPageData } from "@/lib/services/delivery.page-data";
 import { TiffinsPerWeekForm, TiffinsPerWeekSkeleton } from "./tiffins-per-week-form";
 
 async function TiffinsPerWeekData() {
   await requirePagePermission({ catalog: ["read"] });
-  const s = await getAppSettings();
-  return <TiffinsPerWeekForm min={s.minTiffinsPerWeek} max={s.maxTiffinsPerWeek} />;
+  return <TiffinsPerWeekForm {...await tiffinsPerWeekPageData()} />;
 }
 
 async function DeliveryChargesData() {
   await requirePagePermission({ catalog: ["read"] });
-  const { deliveryService } = await import("@/lib/services/delivery.service");
-  const { resolveRequestOrg } = await import("@/lib/tenant/resolve-request-org");
   const { DeliveryChargesBoundary } = await import("../../delivery/charges/delivery-clients");
-  const orgId = await resolveRequestOrg();
-  const [baseCharge, deliveryStrategies, strategyGroups] = await Promise.all([
-    deliveryService.getBaseDeliveryCharge(orgId),
-    deliveryService.listDeliveryStrategies({ includeInactive: true, orgId }),
-    deliveryService.listDeliveryStrategyGroups({ includeInactive: true, orgId }),
-  ]);
+  const { baseCharge, deliveryStrategies, strategyGroups } = await deliveryChargesPageData();
   return (
     <DeliveryChargesBoundary
       initialBaseCharge={baseCharge}
@@ -36,61 +27,23 @@ async function DeliveryChargesData() {
 
 async function DeliveryZonesData() {
   await requirePagePermission({ catalog: ["read"] });
-  const { deliveryService } = await import("@/lib/services/delivery.service");
-  const { resolveRequestOrg } = await import("@/lib/tenant/resolve-request-org");
   const { DeliveryZonesManager } = await import("@foundry/delivery/ui");
   const { DeliveryAdminBoundary } = await import("../../delivery/charges/delivery-clients");
-  const orgId = await resolveRequestOrg();
-  const [zones, types, origin] = await Promise.all([
-    deliveryService.listZones({ includeInactive: true, orgId }),
-    deliveryService.listTypes({ includeInactive: true, orgId }),
-    deliveryService.getStoreOrigin(orgId),
-  ]);
   return (
     <DeliveryAdminBoundary>
-      <DeliveryZonesManager
-        mapStyleUrl="/api/map/style"
-        origin={origin}
-        zones={zones.map((z) => ({
-          publicId: z.publicId!,
-          name: z.name,
-          radiusKm: z.radiusKm,
-          postalPrefixes: z.postalPrefixes,
-          slotWindow: z.slotWindow,
-          active: z.active,
-          typePublicIds: z.types.map((t) => t.publicId!),
-        }))}
-        types={types.map((t) => ({ publicId: t.publicId!, key: t.key, label: t.label, active: t.active }))}
-      />
+      <DeliveryZonesManager {...await deliveryZonesPageData()} />
     </DeliveryAdminBoundary>
   );
 }
 
 async function DeliveryTypesData() {
   await requirePagePermission({ catalog: ["read"] });
-  const { deliveryService } = await import("@/lib/services/delivery.service");
-  const { resolveRequestOrg } = await import("@/lib/tenant/resolve-request-org");
   const { DeliveryTypesManager } = await import("@foundry/delivery/ui");
   const { DeliveryAdminBoundary } = await import("../../delivery/charges/delivery-clients");
-  const types = await deliveryService.listTypes({ includeInactive: true, orgId: await resolveRequestOrg() });
   return (
     <DeliveryAdminBoundary>
       {/* Discounts live in the central Discounts page, not on the type. */}
-      <DeliveryTypesManager
-        showDiscount={false}
-        types={types.map((t) => ({
-          publicId: t.publicId!,
-          key: t.key,
-          label: t.label,
-          description: t.description ?? null,
-          requiresAddress: t.requiresAddress,
-          requiresSchedule: t.requiresSchedule,
-          minSubtotal: t.minSubtotal,
-          discountPct: t.discountPct,
-          sortOrder: t.sortOrder,
-          active: t.active,
-        }))}
-      />
+      <DeliveryTypesManager showDiscount={false} {...await deliveryTypesPageData()} />
     </DeliveryAdminBoundary>
   );
 }
@@ -102,10 +55,7 @@ async function DeliveryTypesData() {
 // for the "delivery-frequencies" key, exactly as dishes/page.tsx does for "dishes".
 export default function DeliverySettingsPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <PageShell>
-      <PageHeader icon={TruckIcon} title="Delivery settings" />
-      <SectionCard title="Entries">
-        <GroupedResourceTabs
+    <DeliverySettingsView
           tabs={[
             {
               value: "delivery-frequencies",
@@ -162,8 +112,6 @@ export default function DeliverySettingsPage({ searchParams }: { searchParams: S
               ),
             },
           ]}
-        />
-      </SectionCard>
-    </PageShell>
+    />
   );
 }

@@ -1,25 +1,9 @@
 import type { ReactNode } from "react";
-import { Building2Icon } from "lucide-react";
-import { can, requirePagePermission } from "@/lib/auth/guards";
-import { PageHeader, PageShell, RoutedTabNav } from "@/components/ds";
+import { requirePagePermission } from "@/lib/auth/guards";
+import { organizationFrame } from "@/lib/services/organization.page-data";
+import { OrganizationFrame } from "./organization-frame";
 
 export default async function OrganizationLayout({ children }: { children: ReactNode }) {
   await requirePagePermission({ member: ["update"] });
-  const canReadRoles = await can({ ac: ["read"] });
-  return (
-    <PageShell>
-      <PageHeader icon={Building2Icon} title="Organization" subtitle="Your brand, its franchises and the staff who run them." />
-      {/* "Clients" keeps its /settings URL so existing links and bookmarks still land. */}
-      <RoutedTabNav
-        ariaLabel="Organization sections"
-        tabs={[
-          { href: "/dashboard/organization/overview", label: "Overview" },
-          { href: "/dashboard/organization/people", label: "People" },
-          ...(canReadRoles ? [{ href: "/dashboard/organization/roles", label: "Roles" }] : []),
-          { href: "/dashboard/organization/settings", label: "Clients" },
-        ]}
-      />
-      <div className="flex min-w-0 flex-col gap-6">{children}</div>
-    </PageShell>
-  );
+  return <OrganizationFrame {...await organizationFrame()}>{children}</OrganizationFrame>;
 }

@@ -4,7 +4,8 @@ import { syncSessionHint } from "../session-hint";
 
 const run = (cookie?: string) => {
   const res = NextResponse.next();
-  syncSessionHint(new NextRequest("https://tiffingrab.ca/", { headers: cookie ? { cookie } : {} }), res);
+  const req = new NextRequest("https://tiffingrab.ca/", { headers: cookie ? { cookie } : {} });
+  syncSessionHint({ get: (n) => req.cookies.get(n)?.value, has: (n) => req.cookies.has(n) }, res.cookies);
   return res.headers.get("set-cookie");
 };
 
