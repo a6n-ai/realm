@@ -24,7 +24,7 @@ import { addDaysIso } from "@foundry/commons/util/dates";
 export async function homePageText(): Promise<PageText> {
   const catalog = catalogForCategory(await loadCatalogSnapshot());
   const free = deliveryIsFree(catalog) ? " free" : "";
-  const pause = catalog.cutoffHour != null ? `Pause by ${hourLabel(catalog.cutoffHour)} the night before` : "Pause any day you're away";
+  const pause = catalog.baseCutoffHour != null ? `Pause by ${hourLabel(catalog.baseCutoffHour)} the night before` : "Pause any day you're away";
   return {
     title: `Home-Style Tiffin Service in Toronto & GTA | ${BRAND_NAME}`,
     description: `Home-style veg and non-veg tiffins, cooked in small batches and delivered${free} across the GTA. Pick your size, days and weeks. ${pause}.`,
@@ -59,10 +59,10 @@ export async function homePageData(orgId: string | null) {
     }));
   // Same figure the Plans page shows as "from", and the one the meta tags quote.
   const fromRate = lowestRate(catalog);
-  const cutoff = catalog.cutoffHour != null ? hourLabel(catalog.cutoffHour) : null;
+  const cutoff = catalog.baseCutoffHour != null ? hourLabel(catalog.baseCutoffHour) : null;
   // The demos say "Changes until Mon 11:00 PM": the real cutoff, never a hard-coded hour.
-  const cutoffTime = catalog.cutoffHour != null
-    ? hourOfDay(catalog.cutoffHour).replace(/\./g, "").toUpperCase()
+  const cutoffTime = catalog.baseCutoffHour != null
+    ? hourOfDay(catalog.baseCutoffHour).replace(/\./g, "").toUpperCase()
     : null;
   const board = pub ? buildWeekBoard(pub, timezone, await menuService.dishPickCounts(popularSince(pub.weekStart), "tiffin").then(foldPicks)) : { days: [], rows: [], weekend: null };
   const todayDay = board.days.find((d) => d.today) ?? board.days[0] ?? null;

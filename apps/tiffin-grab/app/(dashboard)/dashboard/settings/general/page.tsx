@@ -28,7 +28,7 @@ async function SettingsData() {
   return (
     <SettingsForm
       timezone={settings.timezone}
-      cutoffHour={settings.cutoffHour}
+      cutoffHour={settings.baseCutoffHour}
       currency={settings.currency}
       defaultCountry={rawCountry}
       autoCountry={settings.defaultCountry}

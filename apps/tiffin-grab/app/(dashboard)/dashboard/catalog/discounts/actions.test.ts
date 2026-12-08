@@ -5,7 +5,7 @@ vi.mock("@/lib/auth/guards", () => ({ requirePermission: vi.fn() }));
 vi.mock("@/lib/catalog/load", () => ({ invalidateCatalogSnapshot: vi.fn() }));
 const setAppSettings = vi.fn();
 vi.mock("@/lib/deliveries/set-app-settings", () => ({ setAppSettings }));
-vi.mock("@/lib/settings", () => ({ getAppSettings: async () => ({ timezone: "UTC", cutoffHour: 18 }) }));
+vi.mock("@/lib/settings", () => ({ getAppSettings: async () => ({ timezone: "UTC", cutoffHour: 12, baseCutoffHour: 18 }) }));
 
 const { saveDiscountCap } = await import("./actions");
 

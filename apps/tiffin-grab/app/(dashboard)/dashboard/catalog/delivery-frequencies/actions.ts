@@ -14,7 +14,7 @@ export async function saveTiffinsPerWeek(input: { minTiffinsPerWeek: number; max
     }
     if (min > max) throw new ValidationError("Min tiffins per week cannot exceed max");
     // setAppSettings requires timezone/cutoffHour; echo current values so they stay unchanged.
-    const { timezone, cutoffHour } = await getAppSettings();
+    const { timezone, baseCutoffHour: cutoffHour } = await getAppSettings();
     await setAppSettings({ timezone, cutoffHour, minTiffinsPerWeek: min, maxTiffinsPerWeek: max });
   });
 }

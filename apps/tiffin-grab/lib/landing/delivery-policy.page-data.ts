@@ -6,7 +6,7 @@ import { getAppSettings } from "@/lib/settings";
 export async function deliveryPolicyPageData() {
   // Live delivery zones (same source as /locations), so the policy never drifts from where we deliver.
   const [catalog, { currency }] = await Promise.all([loadCatalogSnapshot(), getAppSettings()]);
-  const { zones, cutoffHour } = catalog;
+  const { zones, baseCutoffHour: cutoffHour } = catalog;
   const dropOff = paidDropOff(catalog);
   const areas = zones.filter((z) => z.active).map((z) => z.name).sort((a, b) => a.localeCompare(b));
   return { areas, dropOff, currency, cutoffHour };

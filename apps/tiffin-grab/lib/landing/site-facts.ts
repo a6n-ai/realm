@@ -61,7 +61,7 @@ export function buildFacts(all: CatalogSnapshot, currency: string, trialSettings
     weeksOff,
     free: deliveryIsFree(catalog),
     dropOff: paidDropOff(catalog),
-    cutoff: catalog.cutoffHour != null ? hourLabel(catalog.cutoffHour) : null,
+    cutoff: catalog.baseCutoffHour != null ? hourLabel(catalog.baseCutoffHour) : null,
     areas: zones.map((z) => z.name).sort((a, b) => a.localeCompare(b)),
     runs: runsOf(zones).map((r) => ({ label: r.label, areas: r.zones.map((z) => z.name).sort((a, b) => a.localeCompare(b)) })),
     trial: trial ? { length: trialLength(trial), rate: trial.rate } : null,

@@ -6,11 +6,11 @@ import { listFranchiseLocations } from "@/lib/services/organizations.service";
 // Delivery zones are what customers need here; franchise kitchens stay below for the picker the front door sends
 // visitors to when no org resolves.
 export async function locationsPageData(orgId: string | null) {
-  const [{ zones, cutoffHour }, locations] = await Promise.all([loadCatalogSnapshot(orgId), publicPagesCache.getOrSet("locations", listFranchiseLocations)]);
+  const [{ zones, baseCutoffHour }, locations] = await Promise.all([loadCatalogSnapshot(orgId), publicPagesCache.getOrSet("locations", listFranchiseLocations)]);
   // Only what the timetable draws: no catalog ids.
   const areas = zones
     .filter((z) => z.active)
     .sort((a, b) => a.name.localeCompare(b.name))
     .map(({ name, active, radiusKm, postalPrefixes, slotWindow }) => ({ name, active, radiusKm, postalPrefixes, slotWindow }));
-  return { areas, cutoff: cutoffHour != null ? hourLabel(cutoffHour) : null, locations };
+  return { areas, cutoff: baseCutoffHour != null ? hourLabel(baseCutoffHour) : null, locations };
 }

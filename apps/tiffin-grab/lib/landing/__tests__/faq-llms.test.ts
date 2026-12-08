@@ -26,7 +26,7 @@ const catalog = {
     { id: 2n, publicId: "z2", name: "Oakville", radiusKm: null, postalPrefixes: ["L6H"], slotWindow: "4:00 PM – 7:00 PM", active: true },
     { id: 3n, publicId: "z3", name: "Closed", radiusKm: null, postalPrefixes: [], slotWindow: null, active: false },
   ],
-  cutoffHour: 18,
+  baseCutoffHour: 18,
   discounts: [{ key: "d", name: "4 weeks", kind: "duration", targetPublicId: null, percent: 5, minWeeks: 4 }],
 } as unknown as CatalogSnapshot;
 const facts = buildFacts(catalog, "CAD", { maxDays: 3, weekdays: ["mon", "tue", "wed"] });
