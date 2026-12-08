@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cancelWash, endWash, startWash, WASH_CAP_MS } from "../mode-wash";
+import { cancelWash, endWash, startWash, WASH_CAP_MS, WASH_HOLD_MS } from "../mode-wash";
 
 const node = () => document.querySelector<HTMLElement>('[data-mode-wash="healthy"]');
 const start = () => startWash("healthy", document.createElement("button"));
@@ -52,18 +52,37 @@ describe("mode wash", () => {
     expect(node()).toBeNull();
   });
 
-  it("finishes growing before it fades, and goes without waiting for the animation to report", () => {
+  it("says which mode was switched on", () => {
+    start();
+    expect(node()!.textContent).toBe("Healthy mode activated");
+    startWash("tiffin", document.createElement("button"));
+    expect(document.querySelector('[data-mode-wash="tiffin"]')!.textContent).toBe("Indian mode activated");
+  });
+
+  it("holds long enough to read before it fades, and goes without waiting for the animation to report", () => {
     vi.useFakeTimers();
     const animate = vi.fn();
     Element.prototype.animate = animate;
+    const faded = () => animate.mock.calls.some(([frames]) => JSON.stringify(frames) === '{"opacity":[1,0]}');
     start();
     expect(animate.mock.calls[0]![0]).toEqual({ transform: ["scale(0)", "scale(1)"] });
     endWash("healthy");
-    expect(animate).toHaveBeenCalledTimes(1);
-    vi.advanceTimersByTime(360);
-    expect(animate.mock.calls[1]![0]).toEqual({ opacity: [1, 0] });
+    vi.advanceTimersByTime(WASH_HOLD_MS - 1);
+    expect(faded()).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(faded()).toBe(true);
     vi.advanceTimersByTime(220);
     expect(node()).toBeNull();
+  });
+
+  it("animates transform and opacity only", () => {
+    const animate = vi.fn();
+    Element.prototype.animate = animate;
+    start();
+    expect(animate.mock.calls.length).toBeGreaterThan(3);
+    for (const [frames] of animate.mock.calls) {
+      for (const key of Object.keys(frames)) expect(["transform", "opacity"]).toContain(key);
+    }
   });
 
   it("no wash with reduced motion", () => {

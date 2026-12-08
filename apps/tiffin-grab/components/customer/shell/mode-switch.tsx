@@ -1,5 +1,6 @@
 "use client";
 
+import { Leaf, Utensils } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { PlanType } from "@/db/schema/enums";
@@ -13,6 +14,9 @@ const OPTIONS: { mode: PlanType; label: string }[] = [
   { mode: "tiffin", label: "Indian" },
   { mode: "healthy", label: "Health" },
 ];
+
+const SLIDE = "transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none";
+const SPIN = "transition-[opacity,transform,rotate] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none";
 
 /**
  * The "Health" toggle between the customer's two kinds of plan; shown only when they have both. With
@@ -69,7 +73,10 @@ export function ModeSwitch({ mode, options = OPTIONS, onPick, hrefFor, ask = fal
     <>
       <button ref={button} type="button" role="switch" aria-checked={on} onClick={tap} className={cn(FOCUS, "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full text-xs font-semibold [touch-action:manipulation]")}>
         <span aria-hidden className={cn("flex h-6 w-10 items-center rounded-full p-0.5 transition-colors motion-reduce:transition-none", on ? "bg-primary" : "bg-border")}>
-          <span className={cn("size-5 rounded-full bg-white transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none", on && "translate-x-4")} />
+          <span className={cn("relative size-5 rounded-full bg-white text-primary", SLIDE, on && "translate-x-4")}>
+            <Utensils className={cn("absolute inset-1 size-3", SPIN, on && "-rotate-90 opacity-0")} />
+            <Leaf className={cn("absolute inset-1 size-3", SPIN, !on && "rotate-90 opacity-0")} />
+          </span>
         </span>
         {label("healthy")}
       </button>
