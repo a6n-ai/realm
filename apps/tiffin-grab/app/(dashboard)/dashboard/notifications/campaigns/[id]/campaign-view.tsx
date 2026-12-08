@@ -18,7 +18,8 @@ import type { CampaignDetail } from "@/lib/notifications/campaigns.page-data";
 import { ResubscribeLinkButton } from "../../resubscribe-link-button";
 import { RefreshResultsButton } from "./refresh-results-button";
 
-const SENDERS = SITES.map((b) => ({ value: b, label: BRANDS[b].name }));
+// "Default sender" is TiffinGrab's campaign address, so only the other brands are listed.
+const SENDERS = SITES.filter((b) => b !== "tiffingrab").map((b) => ({ value: b, label: BRANDS[b].name }));
 
 // Oldest notification_outbox row in prod: earlier per-recipient send rows were lost.
 const OUTBOX_KEPT_SINCE = Date.UTC(2026, 8, 28, 11);
@@ -52,7 +53,7 @@ export function CampaignView({ detail: row, step, bulkRuns, logs }: { detail: Ca
           }
           campaignPublicId={row.publicId}
           senders={SENDERS}
-          brand={row.brand}
+          brand={row.brand === "tiffingrab" ? null : row.brand}
           name={row.name}
           status={row.status as "draft" | "scheduled"}
           step={parseStep(step)}
