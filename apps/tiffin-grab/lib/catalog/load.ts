@@ -60,8 +60,8 @@ export async function loadCatalogSnapshot(orgId?: string | null): Promise<Catalo
     await catalogCache.set(key, snapshot);
   }
   // Never cached with the snapshot: the hour for tomorrow moves at midnight and with a cutoff change.
-  const { cutoffHour, baseCutoffHour } = await getAppSettings();
-  return { ...snapshot, cutoffHour, baseCutoffHour };
+  const { cutoffHour, standingCutoffHour } = await getAppSettings();
+  return { ...snapshot, cutoffHour, standingCutoffHour };
 }
 
 export function scopedTo(column: AnyPgColumn, orgId: string | null | undefined): SQL | undefined {

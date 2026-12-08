@@ -25,8 +25,8 @@ export const loadGeneralSettings = createServerFn({ method: "GET" }).handler(asy
 
 export const loadCutoffSettings = createServerFn({ method: "GET" }).handler(async () => {
   await guard({ settings: ["read"] });
-  const [{ baseCutoffHour }, changes] = await Promise.all([getAppSettings(), cutoffChangesPageData()]);
-  return { cutoffHour: baseCutoffHour, ...changes };
+  const [{ cutoffHour }, changes] = await Promise.all([getAppSettings(), cutoffChangesPageData()]);
+  return { cutoffHour, ...changes };
 });
 
 export const loadMealTypes = createServerFn({ method: "GET" }).handler(async () => {

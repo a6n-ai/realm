@@ -27,8 +27,11 @@ async function saveAndRestore(page: Page, path: string, heading: string, input: 
   }
 }
 
-test("cutoff settings: the cutoff hour saves", async ({ page }) => {
-  await saveAndRestore(page, "/dashboard/settings/cutoff", "Cutoff", () => field(page, "Selection cutoff hour"), (old) => String((Number(old) + 1) % 24));
+test("cutoff settings: shows the cutoff now and offers a change", async ({ page }) => {
+  await hydrated(page, "/dashboard/settings/cutoff", "Cutoff");
+  await expect(page.getByText(/^\d{1,2}:00 (am|pm)$/).first()).toBeVisible();
+  await page.getByRole("button", { name: "Change cutoff" }).click();
+  await expect(page.getByRole("heading", { name: "Change cutoff" })).toBeVisible();
 });
 
 test("costing: a cost assumption saves", async ({ page }) => {

@@ -10,11 +10,9 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 const { db } = await import("@/db/client");
 const { app, cutoffChanges, deliveries } = await import("@/db/schema");
-const { notificationTables } = await import("@/lib/notifications/tables");
 const { settingsCache } = await import("@/lib/settings");
 const { appTodayIso } = await import("@/lib/dates/today");
 const { makeTripOrder, resetTrips } = await import("@/lib/services/__tests__/trip-fixture");
-const { saveCutoffHour } = await import("../actions");
 const { saveAppSettings } = await import("../../general/actions");
 
 const TZ = "America/Toronto";
@@ -24,7 +22,6 @@ const general = { timezone: TZ, currency: "CAD", defaultCountry: null, defaultMa
 
 let original: typeof app.$inferSelect;
 const stored = async () => (await db.select().from(app).limit(1))[0]!;
-const mails = async () => (await db.select().from(notificationTables.notificationOutbox)).length;
 const stamped = async (orderId: bigint) =>
   Object.fromEntries((await db.select().from(deliveries).where(eq(deliveries.orderId, orderId))).map((r) => [r.deliveryDate, r.cutoffAt]));
 const temporaryHour = async () => {
@@ -46,27 +43,6 @@ afterAll(async () => {
   const { id: _, ...row } = original;
   await db.update(app).set(row);
   await settingsCache.evictAll();
-});
-
-describe("saveCutoffHour", () => {
-  it("stores the hour, re-stamps open deliveries and sends no mail", async () => {
-    const { order, fri } = await makeTripOrder(SUB, USER);
-    const frozen = Date.now() - 1000;
-    await db.update(deliveries).set({ cutoffAt: frozen }).where(eq(deliveries.id, fri.id));
-    const before = await mails();
-
-    expect(await saveCutoffHour(15)).toEqual({ ok: true });
-
-    expect(await stored()).toMatchObject({ cutoffHour: 15, timezone: TZ });
-    expect(await stamped(order.id)).toEqual({ "2030-01-07": cutoffMsFor("2030-01-07", 15, TZ), "2030-01-09": cutoffMsFor("2030-01-09", 15, TZ), "2030-01-11": frozen });
-    expect(await mails()).toBe(before);
-    expect(requirePermission).toHaveBeenCalledWith({ settings: ["write"] });
-  });
-
-  it.each([-1, 24, 1.5, Number.NaN])("refuses %s", async (hour) => {
-    expect(await saveCutoffHour(hour)).toMatchObject({ error: "Cutoff hour must be an integer 0–23" });
-    expect((await stored()).cutoffHour).toBe(18);
-  });
 });
 
 describe("saving General", () => {

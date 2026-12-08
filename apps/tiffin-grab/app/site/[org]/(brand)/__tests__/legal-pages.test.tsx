@@ -7,7 +7,7 @@ vi.mock("@/lib/catalog/load", () => ({
       { name: "Brampton", active: true },
       { name: "Closed Zone", active: false },
     ],
-    baseCutoffHour: 23,
+    standingCutoffHour: 23,
     deliveryCharges: { baseCharge: 0, deliveryStrategies: [{ name: "Frontdoor", active: true, chargeValue: 0 }, { name: "Upstairs", active: true, chargeValue: 1.5 }] },
   }),
 }));

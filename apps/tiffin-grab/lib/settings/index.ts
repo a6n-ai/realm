@@ -58,6 +58,8 @@ export async function readCutoffSettings(tx: Tx | typeof db = db): Promise<Cutof
 type AppSettings = CutoffSettings & {
   /** The hour that applies to tomorrow's delivery. Never write it back: the stored value is baseCutoffHour. */
   cutoffHour: number;
+  /** The same without temporary changes: what the website and listings state. */
+  standingCutoffHour: number;
   currency: string;
   defaultCountry: CountryCode;
   minTiffinsPerWeek: number;
@@ -89,7 +91,11 @@ export async function getAppSettings(): Promise<AppSettings> {
   });
   // Outside the cache: "tomorrow" moves at midnight.
   const tomorrow = addDaysIso(zonedDateIso(Date.now(), stored.timezone), 1);
-  return { ...stored, cutoffHour: cutoffHourOn(tomorrow, stored.baseCutoffHour, stored.cutoffChanges) };
+  return {
+    ...stored,
+    cutoffHour: cutoffHourOn(tomorrow, stored.baseCutoffHour, stored.cutoffChanges),
+    standingCutoffHour: cutoffHourOn(tomorrow, stored.baseCutoffHour, stored.cutoffChanges.filter((c) => c.untilDate == null)),
+  };
 }
 
 export async function getMoneyFormatter(opts?: { whole?: boolean; narrow?: boolean }): Promise<(amount: number) => string> {

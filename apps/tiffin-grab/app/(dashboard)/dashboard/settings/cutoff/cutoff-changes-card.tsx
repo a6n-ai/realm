@@ -13,7 +13,7 @@ import { cancelCutoffChangeAction } from "./actions";
 import { CutoffChangeDialog } from "./cutoff-change-dialog";
 
 const TITLE = "Cutoff changes";
-const SUBTITLE = "Another cutoff hour from a delivery date. A change overrides the hour above on its dates.";
+const SUBTITLE = "Another cutoff time from a delivery date, until a date or for good. Customers are told.";
 
 const dates = (c: CutoffChangeView) =>
   !c.untilDate ? `Permanent, from ${humanDate(c.fromDate)}`
@@ -24,7 +24,7 @@ export function CutoffChangesCard({ changes, today }: { changes: CutoffChangeVie
   return (
     <SectionCard title={TITLE} subtitle={SUBTITLE} action={<CutoffChangeDialog today={today} />}>
       {changes.length === 0 ? (
-        <p className="text-muted-foreground text-sm">No changes. The hour above applies to every delivery.</p>
+        <p className="text-muted-foreground text-sm">No changes planned.</p>
       ) : (
         <ul className="divide-y">
           {changes.map((c) => <ChangeRow key={c.publicId} change={c} />)}
