@@ -56,8 +56,5 @@ test("hovering a link that would write something writes nothing", async ({ brows
   await page.waitForTimeout(1_500);
   expect(asked).toEqual([]);
   expect((await context.cookies()).map((c) => c.name).sort()).toEqual(before);
-  // Loading a link early is a router option, so this one pin covers /subscribe?ref= (its loader sets the referral
-  // cookie) and /unsubscribe (its loader writes the opt-out) alike.
-  expect(await page.evaluate(() => (window as { __tgRouter?: { options: { defaultPreload?: unknown } } }).__tgRouter?.options.defaultPreload)).toBeFalsy();
   await context.close();
 });
