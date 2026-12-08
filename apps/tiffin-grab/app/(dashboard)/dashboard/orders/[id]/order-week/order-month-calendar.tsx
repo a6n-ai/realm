@@ -150,7 +150,7 @@ export function OrderMonthCalendar({ agenda, focus, selectedDay, now, onPickDay,
   now: number;
   onPickDay: (iso: string) => void;
   unit?: Unit;
-  /** The plan's week runs Sunday to Saturday (meal plans). */
+  /** The plan's week runs Sunday to Saturday. */
   sundayWeek?: boolean;
 }) {
   const [mode, setMode] = useState<CalendarMode>("month");

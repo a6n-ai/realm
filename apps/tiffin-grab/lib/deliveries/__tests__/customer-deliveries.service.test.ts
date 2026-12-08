@@ -423,7 +423,7 @@ describe("meal plans in the customer calendar", () => {
     const order = await makeQuantityOrder({ split: [3, 4], weekdays: ["wed", "sun"] });
     await db.update(orders).set({ status: "active" }).where(eq(orders.id, order.id));
     const [sub] = await myActiveSubscriptions(order.userId!);
-    expect(sub).toMatchObject({ ordering: "quantity", unitsPerDelivery: [3, 4], weeklyUnits: 7, sundayWeek: true });
+    expect(sub).toMatchObject({ ordering: "quantity", unitsPerDelivery: [3, 4], weeklyUnits: 7, sundayWeek: false });
     const dayOrder = await makeOrder("+16475550182", "Day Buyer");
     const [plain] = await myActiveSubscriptions(dayOrder.userId!);
     expect(plain).toMatchObject({ ordering: "days", unitsPerDelivery: null, weeklyUnits: 0, sundayWeek: false });

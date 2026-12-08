@@ -30,7 +30,7 @@ describe("orderFormCatalog durations", () => {
 describe("orderFormCatalog food categories", () => {
   it("sends each category's rules", () => {
     const out = orderFormCatalog(catalog([])).foodCategories!;
-    expect(out.find((c) => c.key === "healthy")).toMatchObject({ key: "healthy", ordering: "quantity", unit: "meal", weekStartDay: "sun", limits: { min: 2, max: 14 } });
+    expect(out.find((c) => c.key === "healthy")).toMatchObject({ key: "healthy", ordering: "quantity", unit: "meal", weekStartDay: "mon", limits: { min: 2, max: 14 } });
     expect(out.find((c) => c.key === "tiffin")).toMatchObject({ ordering: "days" });
   });
 });

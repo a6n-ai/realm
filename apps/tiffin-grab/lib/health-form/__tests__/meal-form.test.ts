@@ -106,14 +106,14 @@ describe("mealStepReason", () => {
 
 describe("dish picks", () => {
   const week: ReleasedMealWeek = {
-    weekStart: "2026-12-13",
+    weekStart: "2026-12-07",
     dishes: [
       { publicId: "d1", name: "Dish one", planKey: "fx", photo: null, blurb: "" },
       { publicId: "d2", name: "Dish two", planKey: "fx", photo: null, blurb: "" },
       { publicId: "d3", name: "Other", planKey: "other", photo: null, blurb: "" },
     ],
   };
-  const planned = [{ date: "2026-12-13", units: 4 }, { date: "2026-12-16", units: 3 }, { date: "2026-12-20", units: 4 }];
+  const planned = [{ date: "2026-12-09", units: 4 }, { date: "2026-12-13", units: 3 }, { date: "2026-12-16", units: 4 }];
   const offered = dishDeliveries(planned, [week], { items: [{ planKey: "fx" }] }, "healthy");
 
   it("dishDeliveries lists released deliveries with the dishes of the size", () => {
@@ -130,10 +130,10 @@ describe("dish picks", () => {
 
   it("prunePicks caps a delivery, and drops moved or unoffered picks", () => {
     const picks = [{ delivery: 0, dishId: "d1", quantity: 3 }, { delivery: 0, dishId: "d2", quantity: 2 }];
-    expect(prunePicks(picks, offered, ["2026-12-13"])).toEqual([{ delivery: 0, dishId: "d1", quantity: 3 }, { delivery: 0, dishId: "d2", quantity: 1 }]);
+    expect(prunePicks(picks, offered, ["2026-12-09"])).toEqual([{ delivery: 0, dishId: "d1", quantity: 3 }, { delivery: 0, dishId: "d2", quantity: 1 }]);
     expect(prunePicks(picks, offered, ["2026-12-06"])).toEqual([]);
-    expect(prunePicks([{ delivery: 0, dishId: "d9", quantity: 1 }], offered, ["2026-12-13"])).toEqual([]);
-    expect(prunePicks([{ delivery: 2, dishId: "d1", quantity: 1 }], offered, ["2026-12-13", "2026-12-16", "2026-12-20"])).toEqual([]);
+    expect(prunePicks([{ delivery: 0, dishId: "d9", quantity: 1 }], offered, ["2026-12-09"])).toEqual([]);
+    expect(prunePicks([{ delivery: 2, dishId: "d1", quantity: 1 }], offered, ["2026-12-09", "2026-12-13", "2026-12-16"])).toEqual([]);
   });
 });
 
@@ -141,7 +141,7 @@ describe("mealCheckoutFacts", () => {
   it("states the plan in meals", () => {
     const facts = mealCheckoutFacts(catalog, sel({ dishPicks: [{ delivery: 0, dishId: "d1", quantity: 2 }] }), { d1: "Dish one" })!;
     expect(facts.perWeek).toBe("7 meals a week");
-    expect(facts.split).toBe("Sun 4 · Wed 3");
+    expect(facts.split).toBe("Wed 3 · Sun 4");
     expect(facts.total(28)).toBe("28 meals");
     expect(facts.dishes).toEqual([{ date: "Sun, Dec 13", lines: ["Dish one × 2"] }]);
     expect(facts.firstArrives).toBe("Your first meals arrive");

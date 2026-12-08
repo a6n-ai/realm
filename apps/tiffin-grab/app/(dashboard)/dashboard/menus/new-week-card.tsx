@@ -46,7 +46,7 @@ export function NewWeekButton({ foodCategory, template, takenWeekStarts }: { foo
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle>Start a week</DialogTitle>
-            <DialogDescription>{TEMPLATES[template].weekStartDay === "sun" ? "Health-style weeks start on Sunday." : "Weeks start on Monday."} Weeks that already have a menu can&apos;t be picked.</DialogDescription>
+            <DialogDescription>Weeks start on {TEMPLATES[template].weekStartDay === "sun" ? "Sunday" : "Monday"}. Weeks that already have a menu can&apos;t be picked.</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-2">
             <WeekStartPicker template={template} value={weekStart} onChange={setWeekStart} disabledDates={takenWeekStarts} />

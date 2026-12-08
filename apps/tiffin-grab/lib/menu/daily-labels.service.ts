@@ -142,7 +142,7 @@ export async function dayServiceSummary(
   return { rows: toStatusRows(rows, Date.now()), labelsByMealSize, labelsByCategory };
 }
 
-/** One category's sheet: its rows only, with the week taken from the category's template (Monday or Sunday start). */
+/** One category's sheet: its rows only, with the week taken from the category's template. */
 export async function dailyLabelSheet(dateIso: string, foodCategory = "tiffin"): Promise<DailyLabelSheet> {
   const template = await templateFor(foodCategory);
   const weekStart = weekStartFor(dateIso, template);

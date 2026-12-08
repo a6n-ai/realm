@@ -22,7 +22,7 @@ describe("releasedMealWeeks", () => {
     const publicIds = new Map((await db.select({ id: dishes.id, publicId: dishes.publicId }).from(dishes)).map((d) => [d.id, d.publicId]));
     const weeks = await releasedMealWeeks("healthy", startSunday());
     expect(weeks).toHaveLength(1);
-    expect(weeks[0]!.weekStart).toBe(startSunday());
+    expect(weeks[0]!.weekStart).toBe(addDaysIso(startSunday(), -6));
     expect(weeks[0]!.dishes.map((d) => d.publicId)).toEqual(h.dishIds.map((id) => publicIds.get(id)));
     expect(weeks[0]!.dishes.every((d) => d.planKey === FX.plan)).toBe(true);
   });
@@ -44,10 +44,10 @@ describe("releasedMealWeeks", () => {
     const h = await seedHealth();
     await releaseHealthWeek(startSunday(), h.dishIds);
     const other = addDaysIso(startSunday(), 14);
-    await db.insert(menuWeeks).values({ weekStart: addDaysIso(startSunday(), 7), foodCategory: "healthy", status: "draft", orderCutoff: Date.now() });
+    await db.insert(menuWeeks).values({ weekStart: addDaysIso(startSunday(), 1), foodCategory: "healthy", status: "draft", orderCutoff: Date.now() });
     await db.insert(menuWeeks).values({ weekStart: other, foodCategory: "tiffin", status: "released", orderCutoff: Date.now() });
     try {
-      expect((await releasedMealWeeks("healthy", startSunday())).map((w) => w.weekStart)).toEqual([startSunday()]);
+      expect((await releasedMealWeeks("healthy", startSunday())).map((w) => w.weekStart)).toEqual([addDaysIso(startSunday(), -6)]);
     } finally {
       await db.delete(menuWeeks).where(and(eq(menuWeeks.foodCategory, "tiffin"), eq(menuWeeks.weekStart, other)));
     }
@@ -57,6 +57,6 @@ describe("releasedMealWeeks", () => {
     const h = await seedHealth();
     await releaseHealthWeek(startSunday(), h.dishIds);
     expect(await releasedMealWeeks("healthy", addDaysIso(startSunday(), 7))).toEqual([]);
-    expect((await releasedMealWeeks("healthy", addDaysIso(startSunday(), 3))).map((w) => w.weekStart)).toEqual([startSunday()]);
+    expect((await releasedMealWeeks("healthy", addDaysIso(startSunday(), -3))).map((w) => w.weekStart)).toEqual([addDaysIso(startSunday(), -6)]);
   });
 });

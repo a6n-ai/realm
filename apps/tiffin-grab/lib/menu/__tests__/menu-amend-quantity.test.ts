@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { addDaysIso } from "@foundry/commons/util/dates";
 import { asc, eq } from "drizzle-orm";
 
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
@@ -27,7 +28,8 @@ describe("clearRemovedDishes", () => {
     const [open, delivered] = await listDeliveries(order.id);
     const [d0, d1] = health.dishIds;
     await db.insert(deliveryDishPicks).values([open!, delivered!].flatMap((x) => [{ deliveryId: x.id, dishId: d0!, quantity: 1 }, { deliveryId: x.id, dishId: d1!, quantity: 1 }]));
-    await db.update(deliveries).set({ optimoCompletionStatus: "success" }).where(eq(deliveries.id, delivered!.id));
+    // The Wednesday before, so the delivered one sits in the amended week too.
+    await db.update(deliveries).set({ optimoCompletionStatus: "success", deliveryDate: addDaysIso(startSunday(), -4) }).where(eq(deliveries.id, delivered!.id));
 
     await db.transaction((tx) => clearRemovedDishes(tx, weekId, [d0!]));
 
@@ -131,12 +133,12 @@ describe("amending a released meal menu", () => {
   it("keeps one dish list on the start day", async () => {
     const { health, week, items, pid } = await setup("draft");
     const save = (next: typeof items) => menuService.saveWeek({ menuWeekId: week.publicId, expectedUpdatedAt: week.updatedAt, items: next });
-    await expect(save([{ ...items[0]!, dayOfWeek: "mon" }])).rejects.toThrow("This menu lists its dishes on Sunday");
+    await expect(save([{ ...items[0]!, dayOfWeek: "sun" }])).rejects.toThrow("This menu lists its dishes on Monday");
     await db.update(dishes).set({ category: null }).where(eq(dishes.id, health.dishIds[0]!));
     await expect(save([items[0]!, { ...items[0]!, id: null as unknown as string, slot: "sabzi" }])).rejects.toThrow("A dish can be listed once in this menu");
     const add = (dayOfWeek: "sun" | "mon", slot: string) => menuService.addItem({ menuWeekId: week.publicId, dayOfWeek, slot, dishId: pid.get(health.dishIds[0]!)!, position: 9 });
-    await expect(add("mon", "meals")).rejects.toThrow("This menu lists its dishes on Sunday");
-    await expect(add("sun", "sabzi")).rejects.toThrow("A dish can be listed once in this menu");
+    await expect(add("sun", "meals")).rejects.toThrow("This menu lists its dishes on Monday");
+    await expect(add("mon", "sabzi")).rejects.toThrow("A dish can be listed once in this menu");
   });
 
   it("leaves a day week's preview as it was", async () => {

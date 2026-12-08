@@ -27,7 +27,7 @@ export function healthCatalog(o: { frequencies?: ReturnType<typeof freq>[]; tria
   } as unknown as ClientCatalogSnapshot;
 }
 
-export const releasedWeeks = ["2026-12-13", "2026-12-20", "2026-12-27"].map((weekStart) => ({
+export const releasedWeeks = ["2026-12-07", "2026-12-14", "2026-12-21"].map((weekStart) => ({
   weekStart,
   dishes: ["one", "two"].map((n, i) => ({ publicId: `d${i + 1}`, name: `Dish ${n}`, planKey: "healthy", photo: null, blurb: "" })),
 }));

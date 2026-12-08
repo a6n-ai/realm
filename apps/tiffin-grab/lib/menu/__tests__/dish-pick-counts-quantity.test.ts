@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { addDaysIso } from "@foundry/commons/util/dates";
 
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 const { menuService } = await import("../menu.service");
@@ -24,6 +25,6 @@ describe("published meal week", () => {
     const health = await seedHealth();
     await releaseHealthWeek(startSunday(), health.dishIds);
     await menuService.evictPublishedCache();
-    expect((await menuService.getPublishedWeek("healthy", startSunday()))?.ordering).toBe("quantity");
+    expect((await menuService.getPublishedWeek("healthy", addDaysIso(startSunday(), -6)))?.ordering).toBe("quantity");
   });
 });

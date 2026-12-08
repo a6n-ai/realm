@@ -21,7 +21,8 @@ export const TEMPLATES = {
     ordering: "days", unit: "tiffin", defaultMinPerWeek: null, defaultMaxPerWeek: null, maxWeeksPerDelivery: null,
   },
   healthy: {
-    label: "Health style (Sunday drop)", weekStartDay: "sun", site: "healthgrab", hostPrefix: "health", listedOnMainSite: false,
+    // Cast keeps "sun" in the lookup type: no template starts on Sunday today, and TS would reject the readers' checks.
+    label: "Health style (Monday weeks)", weekStartDay: "mon" as Template["weekStartDay"], site: "healthgrab", hostPrefix: "health", listedOnMainSite: false,
     ordering: "quantity", unit: "meal", defaultMinPerWeek: 2, defaultMaxPerWeek: 14, maxWeeksPerDelivery: 2,
   },
 } satisfies Record<PlanType, Template>;

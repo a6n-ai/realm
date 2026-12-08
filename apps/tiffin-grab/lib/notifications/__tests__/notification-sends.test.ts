@@ -158,7 +158,7 @@ describe("menu_released", () => {
 
   it("mails only the released week's category", async () => {
     const { order: a } = await makeTripOrder(`ns-${R}-f`, "nsf");
-    const week = await menuService.upsertWeek({ weekStart: "2099-12-13", foodCategory: "healthy" });
+    const week = await menuService.upsertWeek({ weekStart: "2099-12-14", foodCategory: "healthy" });
     await menuService.markReady(week.publicId);
     await menuService.release(week.publicId);
     expect(await rowsFor("menu_released", a.userId!)).toHaveLength(0);

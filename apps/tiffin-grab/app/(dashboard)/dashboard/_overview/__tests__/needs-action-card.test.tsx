@@ -17,7 +17,7 @@ vi.mock("@/lib/optimoroute/config", () => ({ getOptimoRouteStatus: async () => (
 vi.mock("@/lib/optimoroute/push-status", () => ({ nextRoutePushStatus: async () => null }));
 const health = vi.hoisted(() => ({ weeks: 0 }));
 vi.mock("@/lib/menu/menu.service", () => ({
-  menuService: { listWeeks: async (t: string) => (t === "healthy" && health.weeks ? [{ weekStart: "2026-11-15", status: "released", publicId: "mw_old" }] : []) },
+  menuService: { listWeeks: async (t: string) => (t === "healthy" && health.weeks ? [{ weekStart: "2026-11-16", status: "released", publicId: "mw_old" }] : []) },
 }));
 const unfixable = vi.hoisted(() => ({ rows: [] as { deliveryId: bigint; orderPublicId: string; deliveryDate: string; state: string }[] }));
 vi.mock("@/lib/menu/meal-fill.service", () => ({ listUnfixable: async () => unfixable.rows }));
@@ -64,7 +64,7 @@ describe("NeedsActionCard", () => {
     expect(screen.queryByText(/meal deliver/)).toBeNull();
   });
 
-  it("adds an unreleased Health line for next Sunday only once a Health menu week exists", async () => {
+  it("adds an unreleased Health line for next Monday only once a Health menu week exists", async () => {
     const perms = { orders: false, delivery: false, payments: false, tickets: false, menus: true, editMenus: true };
     render(await NeedsActionCard({ visible: "all", today: "2026-11-20", seesAll: false, perms }));
     expect(screen.queryByText("Next Health menu not released")).toBeNull();
@@ -72,7 +72,8 @@ describe("NeedsActionCard", () => {
     health.weeks = 1;
     render(await NeedsActionCard({ visible: "all", today: "2026-11-20", seesAll: false, perms }));
     expect(screen.getByText("Next Health menu not released")).toBeTruthy();
-    expect(screen.getByText(/week of Sun, Nov 22/)).toBeTruthy();
+    // The Indian line and the Health line name the same Monday.
+    expect(screen.getAllByText(/week of Mon, Nov 23/)).toHaveLength(2);
     health.weeks = 0;
   });
 });

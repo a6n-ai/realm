@@ -88,7 +88,8 @@ async function mealMenuDay(foodCategory: string): Promise<DayOfWeek | null> {
 }
 
 const ONCE = "A dish can be listed once in this menu";
-const wrongDay = (day: DayOfWeek) => `This menu lists its dishes on ${day === "sun" ? "Sunday" : "Monday"}`;
+const startDayName = (day: DayOfWeek) => (day === "sun" ? "Sunday" : "Monday");
+const wrongDay = (day: DayOfWeek) => `This menu lists its dishes on ${startDayName(day)}`;
 
 async function draftWeekId(weekPublicId: string): Promise<bigint> {
   const [week] = await db.select({ id: menuWeeks.id, status: menuWeeks.status }).from(menuWeeks)
@@ -146,7 +147,7 @@ export const menuService = {
       .where(and(eq(menuWeeks.weekStart, input.weekStart), eq(menuWeeks.foodCategory, input.foodCategory))).limit(1);
     const { template } = await assertFoodCategory(input.foodCategory);
     if (weekStartFor(input.weekStart, template) !== input.weekStart) {
-      throw new ValidationError(TEMPLATES[template].weekStartDay === "sun" ? "Health weeks start on a Sunday" : "Indian-style weeks start on a Monday");
+      throw new ValidationError(`Weeks start on a ${startDayName(TEMPLATES[template].weekStartDay)}`);
     }
     const { timezone, cutoffHour } = await getAppSettings();
     const cutoffMs = cutoffMsFor(input.weekStart, cutoffHour, timezone);

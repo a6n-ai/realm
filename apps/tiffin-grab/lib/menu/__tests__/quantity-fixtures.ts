@@ -12,6 +12,7 @@ import { invalidateCatalogSnapshot, loadCatalogSnapshot } from "@/lib/catalog/lo
 import { materializeDeliveries } from "@/lib/deliveries/deliveries.service";
 import { invalidateDishCategories } from "@/lib/menu/dish-category-ref";
 import { menuService } from "@/lib/menu/menu.service";
+import { weekStartFor } from "@/lib/menu/week";
 import { createOrder } from "@/lib/orders/create-order";
 
 // Local Health rows for quantity-order tests. Everything is removed again by resetQuantity, because other
@@ -81,12 +82,13 @@ export async function seedHealth(): Promise<Health> {
   return { foodCategory: "healthy", planId: plan!.id, mealSizeId: size!.id, dishIds: rows.sort((a, b) => a.name.localeCompare(b.name)).map((d) => d.id) };
 }
 
-/** A released Health week with one Sunday item per dish, in the given order. */
-export async function releaseHealthWeek(weekStart: string, dishIds: bigint[]): Promise<bigint> {
+/** The released Health week holding `date`, with one item per dish on its start day, in the given order. */
+export async function releaseHealthWeek(date: string, dishIds: bigint[]): Promise<bigint> {
+  const weekStart = weekStartFor(date, "healthy");
   const [category] = await db.select({ id: dishCategories.id }).from(dishCategories).where(eq(dishCategories.key, "meals"));
   const [week] = await db.insert(menuWeeks).values({ weekStart, foodCategory: "healthy", status: "released", orderCutoff: Date.now() }).returning({ id: menuWeeks.id });
   if (dishIds.length) {
-    await db.insert(menuItems).values(dishIds.map((dishId, position) => ({ menuWeekId: week!.id, dayOfWeek: "sun" as const, categoryId: category!.id, dishId, position })));
+    await db.insert(menuItems).values(dishIds.map((dishId, position) => ({ menuWeekId: week!.id, dayOfWeek: "mon" as const, categoryId: category!.id, dishId, position })));
   }
   return week!.id;
 }
