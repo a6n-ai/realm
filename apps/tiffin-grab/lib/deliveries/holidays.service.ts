@@ -7,7 +7,7 @@ import { orderStatusIn } from "@/lib/orders/status-sql";
 import { NotFoundError, ValidationError, cutoffMsFor } from "@foundry/commons";
 import { createLogger } from "@foundry/commons/logger";
 import { alias } from "drizzle-orm/pg-core";
-import { and, asc, desc, eq, gt, gte, inArray, isNull, not, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, not, sql } from "drizzle-orm";
 import { dedupeKeyStartsWith } from "@/lib/notifications/dedupe-prefix";
 import { sentKeysWithPrefix } from "@/lib/relay/delivery-state";
 import { emailViaRelay } from "@/lib/runtime/env";
@@ -54,7 +54,8 @@ function cleanName(raw: string): string {
 }
 
 function assertRealDate(date: string): void {
-  if (!isRealDate(date)) throw new ValidationError("Pick a date");
+  // Server action input is only typed, not checked: an array would pass the pattern.
+  if (typeof date !== "string" || !isRealDate(date)) throw new ValidationError("Pick a date");
 }
 
 async function assertOrgVisible(organizationId: string, visible: Visible): Promise<void> {
@@ -93,7 +94,10 @@ export async function previewHoliday(input: { organizationId: string; date: stri
 
 const joinDays = (days: string[]) => (days.length > 1 ? `${days.slice(0, -1).join(", ")} and ${days.at(-1)}` : days[0]!);
 
-/** One notice per order, however many of its days the declare closed. */
+/**
+ * One notice per order, however many days were closed. A single day is keyed by its holiday; several are keyed by the
+ * order with the first and last day, which is what `wasTold` reads.
+ */
 async function announceDeclared(tx: Tx, order: Order, declared: Holiday[], own: HolidayApplied[]): Promise<void> {
   const holiday = declared.find((h) => h.id === own[0]!.holidayId)!;
   const added = own.flatMap((a) => a.extraDates);
@@ -113,15 +117,31 @@ async function announceDeclared(tx: Tx, order: Order, declared: Holiday[], own: 
     lastDate = last ? humanDate(last) : movedTo;
     outcome = `${many ? "Your tiffins for those days are" : "Your tiffin for that day is"} added back at the end of your plan (${movedTo}). Your plan now ends ${lastDate}.`;
   }
+  else if (added.length > 0) outcome = `Our kitchen is closed on ${date}. Some tiffins are added back at the end of your plan (${added.map(humanDate).join(", ")}); our team will place the rest.`;
   if (many && !waiting) outcome = `Our kitchen is closed on ${date}. ${outcome}`;
+  const [first, last] = [own[0]!.date, own.at(-1)!.date];
   await enqueueNotification(tx, {
     event: "holiday_declared",
     recipientId: order.userId!,
-    title: `Closed on ${date}: ${holiday.name}`,
+    // An email subject listing a month of dates is unreadable; the body keeps the full list.
+    title: `Closed ${own.length > 3 ? `${humanDate(first)} to ${humanDate(last)}` : `on ${date}`}: ${holiday.name}`,
     body: outcome,
     href: "/me/deliveries",
     data: { order: orderTemplateVars(order.deploymentId, user?.name, { holidayName: holiday.name, date, movedTo, lastDate, outcome }) },
-    dedupeKey: `holiday:${holiday.publicId}:${order.publicId}`,
+    dedupeKey: many ? `holiday:${order.publicId}:${holiday.publicId}:${first}:${last}` : `holiday:${holiday.publicId}:${order.publicId}`,
+  });
+}
+
+/** Whether this order's customer was sent a closure notice covering the holiday's date. */
+async function wasTold(tx: Tx, orderPublicId: string, holiday: Holiday): Promise<boolean> {
+  const outbox = notificationTables.notificationOutbox;
+  const keys = async (prefix: string): Promise<string[]> => emailViaRelay()
+    ? [...(await sentKeysWithPrefix(prefix))]
+    : (await tx.select({ key: outbox.dedupeKey }).from(outbox).where(dedupeKeyStartsWith(prefix))).map((r) => r.key!);
+  if ((await keys(`holiday:${holiday.publicId}:${orderPublicId}:`)).length > 0) return true;
+  return (await keys(`holiday:${orderPublicId}:`)).some((key) => {
+    const [, , , first, last] = key.split(":");
+    return first! <= holiday.date && holiday.date <= last!;
   });
 }
 
@@ -129,12 +149,7 @@ async function announceRemoved(tx: Tx, orderId: bigint, holiday: Holiday, undone
   const [order] = await tx.select({ userId: orders.userId, code: orders.deploymentId, publicId: orders.publicId }).from(orders).where(eq(orders.id, orderId)).limit(1);
   if (!order || order.userId == null) return;
   // Only a customer who was told about the closure hears about the reopening.
-  const outbox = notificationTables.notificationOutbox;
-  const toldPrefix = `holiday:${holiday.publicId}:${order.publicId}:`;
-  const told = emailViaRelay()
-    ? (await sentKeysWithPrefix(toldPrefix)).size > 0
-    : (await tx.select({ id: outbox.id }).from(outbox).where(dedupeKeyStartsWith(toldPrefix)).limit(1)).length > 0;
-  if (!told) return;
+  if (!(await wasTold(tx, order.publicId, holiday))) return;
   const [user] = await tx.select({ name: users.name }).from(users).where(eq(users.id, order.userId)).limit(1);
   const date = humanDate(holiday.date);
   // The days the holiday added for this order's closed date that are still there (undo removes them when it restores the day).
@@ -159,7 +174,7 @@ async function announceRemoved(tx: Tx, orderId: bigint, holiday: Holiday, undone
 }
 
 /** The per-order loop a declare and a re-apply share. Safe to run again: closed rows are no longer scheduled, and the notice is deduped per order. */
-async function applyToOrders(declared: Holiday[], notify: boolean, actorId: bigint | null): Promise<HolidayRun> {
+async function applyToOrders(declared: Holiday[], actorId: bigint | null): Promise<HolidayRun> {
   const ids = new Set(declared.map((h) => h.id));
   const affected = await db.selectDistinct({ id: orders.id, code: orders.deploymentId })
     .from(deliveries).innerJoin(orders, eq(deliveries.orderId, orders.id))
@@ -178,8 +193,13 @@ async function applyToOrders(declared: Holiday[], notify: boolean, actorId: bigi
         const [order] = await tx.select().from(orders).where(eq(orders.id, o.id)).limit(1);
         if (!order) return [];
         const done = await applyHolidaysToOrder(tx, order, actorId);
-        const own = done.filter((a) => ids.has(a.holidayId));
-        if (notify && order.userId != null && own.length > 0) await announceDeclared(tx, order, declared, own);
+        // The pass closes every upcoming holiday of the order, so the notice covers all it closed that was declared with
+        // notices, not only the days asked for here: nothing else would ever announce them.
+        if (order.userId != null && done.length > 0) {
+          const told = await tx.select().from(holidays).where(and(inArray(holidays.id, done.map((a) => a.holidayId)), isNotNull(holidays.notifiedAt)));
+          const announce = done.filter((a) => told.some((h) => h.id === a.holidayId));
+          if (announce.length > 0) await announceDeclared(tx, order, told, announce);
+        }
         return done;
       });
       const own = applied.filter((a) => ids.has(a.holidayId));
@@ -235,14 +255,17 @@ export async function createHoliday(
   if (declared.length === 0) throw new ValidationError(alreadyDeclared);
   declared.sort((x, y) => x.date.localeCompare(y.date));
 
-  return { created: true, publicId: declared[0]!.publicId, days: declared.length, skipped: wanted.length - declared.length, ...(await applyToOrders(declared, input.notify, actorId)) };
+  return { created: true, publicId: declared[0]!.publicId, days: declared.length, skipped: wanted.length - declared.length, ...(await applyToOrders(declared, actorId)) };
 }
 
 /** Runs the declare's loop again for a holiday that stopped part-way, had failures, or missed an order. Customers are told only if the declare told customers. */
 export async function reapplyHoliday(publicId: string, actorId: bigint | null, visible: Visible): Promise<HolidayRun> {
   const holiday = await scopedHoliday(publicId, visible);
-  if (holiday.date < (await today())) throw new ValidationError("A past holiday cannot be re-applied");
-  return applyToOrders([holiday], holiday.notifiedAt != null, actorId);
+  const now = await today();
+  if (holiday.date < now) throw new ValidationError("A past holiday cannot be re-applied");
+  // Every upcoming day of the organization, so one click finishes a range whose first run stopped part-way.
+  const upcoming = await db.select().from(holidays).where(and(eq(holidays.organizationId, holiday.organizationId), gte(holidays.date, now)));
+  return applyToOrders(upcoming, actorId);
 }
 
 export async function renameHoliday(publicId: string, rawName: string, actorId: bigint | null, visible: Visible): Promise<void> {

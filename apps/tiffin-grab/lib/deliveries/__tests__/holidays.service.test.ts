@@ -1,6 +1,6 @@
 import { appTodayIso } from "@/lib/dates/today";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { asc, eq, inArray, isNull, like } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, like } from "drizzle-orm";
 import { cutoffMsFor } from "@foundry/commons";
 import { addDaysIso } from "@foundry/commons/util/dates";
 
@@ -125,6 +125,39 @@ describe("holidays.service", () => {
     expect(bodies.size).toBe(1);
     expect([...bodies][0]).toContain("closed on Wed, Jan 9 and Fri, Jan 11");
     expect([...bodies][0]).toContain("Your tiffins for those days are added back");
+  });
+
+  const idOn = async (date: string) => (await db.select({ publicId: holidays.publicId }).from(holidays).where(and(like(holidays.name, `${PFX}%`), eq(holidays.date, date))))[0]!.publicId;
+
+  it("removing a later day of a range tells the customers who were told it was closed", async () => {
+    const { order, org } = await orderWithOrg();
+    await range(org, "2030-01-09", "2030-01-11", { notify: true });
+    const friday = await idOn("2030-01-11");
+
+    await removeHoliday(friday, 2n, "all");
+
+    expect((await db.select().from(outbox).where(like(outbox.dedupeKey, `holiday_removed:${friday}:${order.publicId}%`))).length).toBeGreaterThan(0);
+  });
+
+  it("removing a day of a range declared without notices still tells nobody", async () => {
+    const { order, org } = await orderWithOrg();
+    await range(org, "2030-01-09", "2030-01-11", { notify: false });
+    await removeHoliday(await idOn("2030-01-11"), 2n, "all");
+    expect(await db.select().from(outbox).where(eq(outbox.recipientId, order.userId!))).toEqual([]);
+  });
+
+  it("re-applying any day of a range finishes a missed order and tells them every day closed", async () => {
+    const { org } = await orderWithOrg();
+    await range(org, "2030-01-09", "2030-01-11", { notify: true });
+    const missed = await orderWithOrg(DEP2);
+
+    // Thursday: no delivery of this plan falls on it.
+    expect(await reapplyHoliday(await idOn("2030-01-10"), 2n, "all")).toMatchObject({ closed: 2, failed: [] });
+
+    expect([(await rowById(missed.wed.id)).status, (await rowById(missed.fri.id)).status]).toEqual(["paused", "paused"]);
+    const bodies = new Set((await db.select().from(outbox).where(eq(outbox.recipientId, missed.order.userId!))).map((r) => (r.payload as { body: string }).body));
+    expect(bodies.size).toBe(1);
+    expect([...bodies][0]).toContain("Wed, Jan 9 and Fri, Jan 11");
   });
 
   it("a range skips days already declared, and refuses when none is left", async () => {
