@@ -143,10 +143,11 @@ const SOURCES: Record<TodayKind, Source> = {
   },
   async renewal(visible, _now, today, tz) {
     const page = await renewalsPage(visible, today, tz, TODAY_LIMIT);
-    return page.items.map((r) => ({
+    // The ending-soon filter already excludes a plan with no tiffins; this only narrows the type.
+    return page.items.filter((r) => r.lastTiffin !== null).map((r) => ({
       kind: "renewal", key: `renewal:${r.orderPublicId}`, who: r.customerName,
-      what: `${r.planName} ends ${monthDay(r.lastTiffin)}`,
-      since: dayStartMs(r.lastTiffin, tz), urgency: 2, href: "/dashboard/renewals?ending=2",
+      what: `${r.planName} ends ${monthDay(r.lastTiffin!)}`,
+      since: dayStartMs(r.lastTiffin!, tz), urgency: 2, href: "/dashboard/renewals?ending=2",
     }));
   },
   async lookout(visible) {
