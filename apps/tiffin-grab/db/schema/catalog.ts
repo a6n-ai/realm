@@ -60,6 +60,12 @@ export const dishes = pgTable("dishes", {
   // Nullable for back-compat: a null-category dish may be placed in any slot.
   category: text("category"),
   planId: bigint("plan_id", { mode: "bigint" }).notNull().references(() => plans.id),
+  // Nutrition per 100 g of this dish, admin-entered. Null = not measured yet.
+  kcalPer100g: integer("kcal_per_100g"),
+  proteinG: numeric("protein_g", { precision: 5, scale: 1 }),
+  carbsG: numeric("carbs_g", { precision: 5, scale: 1 }),
+  fatG: numeric("fat_g", { precision: 5, scale: 1 }),
+  fibreG: numeric("fibre_g", { precision: 5, scale: 1 }),
   active: boolean("active").notNull().default(true),
   // Client-scoping — null = shared across the whole app, set = one org's own
   // catalog item. See db/schema/organizations.ts + orders.organizationId.

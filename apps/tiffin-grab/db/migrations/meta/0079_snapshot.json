@@ -1,5 +1,5 @@
 {
-  "id": "c2877f1c-5462-4010-9314-e38c4d48192c",
+  "id": "c4428367-89dc-4407-aba0-a4db86bb95f9",
   "prevId": "aa2d73e2-bb11-4bc0-a1a1-32a8714d4976",
   "version": "7",
   "dialect": "postgresql",
@@ -1238,6 +1238,36 @@
           "type": "bigint",
           "primaryKey": false,
           "notNull": true
+        },
+        "kcal_per_100g": {
+          "name": "kcal_per_100g",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "protein_g": {
+          "name": "protein_g",
+          "type": "numeric(5, 1)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "carbs_g": {
+          "name": "carbs_g",
+          "type": "numeric(5, 1)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fat_g": {
+          "name": "fat_g",
+          "type": "numeric(5, 1)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fibre_g": {
+          "name": "fibre_g",
+          "type": "numeric(5, 1)",
+          "primaryKey": false,
+          "notNull": false
         },
         "active": {
           "name": "active",
@@ -3731,95 +3761,6 @@
       "uniqueConstraints": {
         "holidays_public_id_unique": {
           "name": "holidays_public_id_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "public_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.cutoff_changes": {
-      "name": "cutoff_changes",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "bigint",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "next_id()"
-        },
-        "public_id": {
-          "name": "public_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "app_id": {
-          "name": "app_id",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "current_app_id()"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_by": {
-          "name": "created_by",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_by": {
-          "name": "updated_by",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "from_date": {
-          "name": "from_date",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "until_date": {
-          "name": "until_date",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "hour": {
-          "name": "hour",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "cancelled_at": {
-          "name": "cancelled_at",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "cutoff_changes_public_id_unique": {
-          "name": "cutoff_changes_public_id_unique",
           "nullsNotDistinct": false,
           "columns": [
             "public_id"
@@ -17565,8 +17506,7 @@
         "referral_friend",
         "order_renewal_reminder",
         "order_renewal_reminder_meals",
-        "order_receipt",
-        "cutoff_changed"
+        "order_receipt"
       ]
     },
     "public.referral_status": {
