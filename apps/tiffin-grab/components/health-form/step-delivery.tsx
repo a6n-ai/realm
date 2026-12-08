@@ -26,28 +26,6 @@ function weekOrder(p: HealthFormProps) {
 }
 
 const LETTER: Record<DayOfWeek, string> = { mon: "M", tue: "T", wed: "W", thu: "T", fri: "F", sat: "S", sun: "S" };
-const COLUMNS = "grid grid-cols-[2.75rem_repeat(7,minmax(0,1fr))] items-center justify-items-center";
-
-/** One row a week, a dot on each delivery day. A picture: its name says the same in words. */
-function WeekCalendar({ weeks, week, days, label }: { weeks: number; week: DayOfWeek[]; days: readonly DayOfWeek[]; label: string }) {
-  return (
-    <div role="img" aria-label={label} className={cn(SOFT, "rounded-3xl p-3")}>
-      <div className={cn(COLUMNS, "pb-1 text-caption-2 font-semibold text-muted-foreground")}>
-        <span />
-        {week.map((d) => <span key={d}>{LETTER[d]}</span>)}
-      </div>
-      {Array.from({ length: weeks }, (_, i) => (
-        <div key={i} data-week className={cn(COLUMNS, "h-6")}>
-          <span className="justify-self-start text-caption-2 text-muted-foreground tabular-nums">wk {i + 1}</span>
-          {week.map((d) => (
-            <span key={d} data-day={d} data-drop={days.includes(d) || undefined} className={cn("rounded-full", days.includes(d) ? "size-3.5 bg-primary" : "size-1.5 bg-foreground/20")} />
-          ))}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 export function StepSchedule({ f, p }: { f: HealthFormState; p: HealthFormProps }) {
   const { s, options, deliveryWeekdays } = f;
   const { week, position, names } = weekOrder(p);
@@ -55,7 +33,6 @@ export function StepSchedule({ f, p }: { f: HealthFormState; p: HealthFormProps 
   const slots = mondayFirst(deliveryWeekdays).map((day, i) => ({ day, i })).sort((a, b) => position(a.day) - position(b.day));
   const total = weeklyUnitsOf(split);
   const weeksLabel = `${s.durationWeeks} ${s.durationWeeks === 1 ? "week" : "weeks"}`;
-  const drops = s.durationWeeks * deliveryWeekdays.length;
 
   /** The card shows the split picking this option would store, so it is the same fit the form applies. */
   const dayCard = (o: (typeof options)[number]) => {
@@ -131,10 +108,6 @@ export function StepSchedule({ f, p }: { f: HealthFormState; p: HealthFormProps 
             );
           })}
         </section>
-      ) : null}
-
-      {deliveryWeekdays.length ? (
-        <WeekCalendar weeks={s.durationWeeks} week={week} days={deliveryWeekdays} label={`Deliveries on ${names(deliveryWeekdays)} for ${weeksLabel}, ${drops} ${drops === 1 ? "delivery" : "deliveries"}`} />
       ) : null}
     </div>
   );

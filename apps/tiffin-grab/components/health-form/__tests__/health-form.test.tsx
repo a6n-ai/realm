@@ -498,7 +498,6 @@ describe("the Schedule screen and the running receipt", () => {
   // No figure here follows from another, so a sum done in the client would show.
   const quote = { ...pricing, lineItems: [{ label: "Meals (16 × $12)", amount: 192 }, { label: "Delivery", amount: 7 }], adjustments: [{ label: "Welcome", amount: 5 }], taxLines: [{ name: "HST", ratePct: 13, amount: 3 }], tiffinCount: 16, subtotal: 150, total: 141 };
   const receipt = () => within(screen.getByRole("region", { name: "Receipt" }));
-  const calendar = () => screen.getByRole("img", { name: /deliver/i });
   const choose = (name: RegExp) => fireEvent.click(screen.getByRole("radio", { name }));
   const open = async (o: Partial<HealthFormProps> = {}) => {
     render(<HealthForm {...healthProps(o)} />);
@@ -527,20 +526,10 @@ describe("the Schedule screen and the running receipt", () => {
     expect(screen.getByRole("radio", { name: /Sunday only/ })).toHaveTextContent("4 on Sunday");
   });
 
-  it("draws a week calendar, Sunday first, and says it in words", async () => {
-    await open({ catalog: durations(1, 4, 12) });
-    expect(screen.queryByRole("img", { name: /deliver/i })).toBeNull();
+  it("draws no week calendar: the delivery cards already show the days", async () => {
+    await open();
     choose(/Sunday and Wednesday/);
-    choose(/^4/);
-    expect(calendar()).toHaveAccessibleName("Deliveries on Sunday and Wednesday for 4 weeks, 8 deliveries");
-    const rows = () => [...calendar().querySelectorAll("[data-week]")];
-    expect(rows()).toHaveLength(4);
-    expect([...rows()[0]!.querySelectorAll("[data-day]")].map((d) => d.getAttribute("data-day"))).toEqual(["sun", "mon", "tue", "wed", "thu", "fri", "sat"]);
-    expect([...rows()[0]!.querySelectorAll("[data-drop]")].map((d) => d.getAttribute("data-day"))).toEqual(["sun", "wed"]);
-    fireEvent.click(screen.getByRole("radio", { name: /^12/ }));
-    choose(/Sunday only/);
-    expect(calendar()).toHaveAccessibleName("Deliveries on Sunday for 12 weeks, 12 deliveries");
-    expect(rows()).toHaveLength(12);
+    expect(screen.queryByRole("img", { name: /deliver/i })).toBeNull();
   });
 
   // The server's subtotal is before discounts, so it has to read above them for the lines to add up.
