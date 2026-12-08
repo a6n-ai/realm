@@ -4,7 +4,7 @@ import { campaignIdFromReferer, campaignSender } from "../campaign-sender";
 describe("campaignSender", () => {
   it("is the brand's address for HealthGrab and nothing for the default sender", () => {
     process.env.NOTIFY_FROM_EMAIL_HEALTH = "info@health.example.test";
-    expect(campaignSender("healthgrab")).toEqual({ email: "info@health.example.test", name: "HealthGrab" });
+    expect(campaignSender("healthgrab")).toEqual({ email: "info@health.example.test", name: "HealthGrab by TiffinGrab" });
     for (const b of ["tiffingrab", null, undefined, "evil", 7]) expect(campaignSender(b)).toBeUndefined();
   });
 });
