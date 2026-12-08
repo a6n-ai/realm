@@ -6,13 +6,14 @@ vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 
 const { db } = await import("@/db/client");
 const { deleteNonSystemUsers } = await import("@/db/test-helpers");
-const { auditLog, deliveries, ledgerEntries, orderActivities, orders, payments } = await import("@/db/schema");
+const { auditLog, cutoffChanges, deliveries, ledgerEntries, orderActivities, orders, payments } = await import("@/db/schema");
 const { loadCatalogSnapshot } = await import("@/lib/catalog/load");
 const { createOrder } = await import("../../orders/create-order");
 const { getAppSettings } = await import("@/lib/settings");
 const { setAppSettings } = await import("@/lib/deliveries/set-app-settings");
 
 async function reset() {
+  await db.delete(cutoffChanges);
   await db.delete(deliveries);
   await db.delete(ledgerEntries);
   await db.delete(orderActivities);
@@ -121,6 +122,21 @@ describe("setAppSettings recomputes cutoff_at (integration)", () => {
       expect(after.cutoffAt).toBe(lapsed); // guarded UPDATE must skip the now-lapsed row
     } finally {
       await setAppSettings(original);
+    }
+  });
+
+  it("keeps a dated change's hour on its dates when the general hour changes", async () => {
+    const original = await getAppSettings();
+    try {
+      const o = await activatedOrder();
+      await db.insert(cutoffChanges).values({ fromDate: "2030-01-09", untilDate: "2030-01-10", hour: 8 });
+      await setAppSettings({ timezone: "America/Toronto", cutoffHour: 10 });
+      for (const row of await db.select().from(deliveries).where(eq(deliveries.orderId, o.id))) {
+        const hour = row.deliveryDate === "2030-01-09" || row.deliveryDate === "2030-01-10" ? 8 : 10;
+        expect(row.cutoffAt).toBe(cutoffMsFor(row.deliveryDate, hour, "America/Toronto"));
+      }
+    } finally {
+      await setAppSettings({ ...original, cutoffHour: original.baseCutoffHour });
     }
   });
 

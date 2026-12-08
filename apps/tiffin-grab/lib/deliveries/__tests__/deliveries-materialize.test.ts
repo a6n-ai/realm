@@ -2,14 +2,15 @@ import { nextMondayIso } from "@/db/test-dates";
 import { beforeAll, afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { cutoffMsFor, ValidationError } from "@foundry/commons";
+import { addDaysIso } from "@foundry/commons/util/dates";
 
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 
 const { db } = await import("@/db/client");
 const { deleteNonSystemUsers } = await import("@/db/test-helpers");
-const { deliveries, deliveryFrequencies, ledgerEntries, orderActivities, orders, payments } = await import("@/db/schema");
+const { cutoffChanges, deliveries, deliveryFrequencies, ledgerEntries, orderActivities, orders, payments } = await import("@/db/schema");
 const { loadCatalogSnapshot } = await import("@/lib/catalog/load");
-const { getAppSettings } = await import("@/lib/settings");
+const { getAppSettings, settingsCache } = await import("@/lib/settings");
 const { materializeDeliveries } = await import("../deliveries.service");
 const { createOrder } = await import("../../orders/create-order");
 const { ordersService } = await import("../../orders/orders.service");
@@ -121,6 +122,21 @@ describe("materializeDeliveries (integration)", () => {
     const rows = await db.select().from(deliveries).where(eq(deliveries.orderId, o.id));
     expect(rows.length).toBeGreaterThan(0);
     for (const r of rows) expect(r.cutoffAt).toBe(cutoffMsFor(r.deliveryDate, cutoffHour, timezone));
+  });
+
+  it("gives a delivery created inside a cutoff change the changed hour", async () => {
+    const monday = nextMondayIso();
+    await db.insert(cutoffChanges).values({ fromDate: monday, untilDate: addDaysIso(monday, 1), hour: 7 });
+    await settingsCache.evictAll();
+    try {
+      const { timezone, baseCutoffHour } = await getAppSettings();
+      const o = await makeOrder({ durationWeeks: 1, persons: 1, frequencyKey: "5_day" });
+      const rows = await db.select().from(deliveries).where(eq(deliveries.orderId, o.id));
+      for (const r of rows) expect(r.cutoffAt).toBe(cutoffMsFor(r.deliveryDate, r.deliveryDate <= addDaysIso(monday, 1) ? 7 : baseCutoffHour, timezone));
+    } finally {
+      await db.delete(cutoffChanges);
+      await settingsCache.evictAll();
+    }
   });
 
   it("throws when the frequency's daysPerWeek disagrees with orderDeliveryDays()", async () => {

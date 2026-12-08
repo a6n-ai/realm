@@ -1,5 +1,5 @@
 import { appTodayIso } from "@/lib/dates/today";
-import { cutoffMsFor, ValidationError } from "@foundry/commons";
+import { ValidationError } from "@foundry/commons";
 import { ConflictError } from "@/lib/errors";
 import { configCache, sharedCache } from "@/lib/cache";
 import { BaseRepository, UpdatableRepository } from "@foundry/database";
@@ -18,6 +18,7 @@ import { assertFoodCategory, templateFor } from "@/lib/catalog/food-category-ref
 import { dishCategories, dishes, mealSelections, mealSizeItems, mealSizes, menuItems, menuWeeks, organization, plans, deliveries, deliveryDishPicks, orders } from "@/db/schema";
 import { requireCategoryIds } from "@/lib/menu/category-ids";
 import { getAppSettings } from "@/lib/settings";
+import { cutoffAtFor } from "@/lib/settings/cutoff-hour";
 import { getMealTypes } from "@/lib/menu/meal-types-settings";
 import { dishCategoriesService } from "./dish-categories.service";
 import type { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
@@ -148,8 +149,8 @@ export const menuService = {
     if (weekStartFor(input.weekStart, template) !== input.weekStart) {
       throw new ValidationError(TEMPLATES[template].weekStartDay === "sun" ? "Health weeks start on a Sunday" : "Indian-style weeks start on a Monday");
     }
-    const { timezone, cutoffHour } = await getAppSettings();
-    const cutoffMs = cutoffMsFor(input.weekStart, cutoffHour, timezone);
+    const settings = await getAppSettings();
+    const cutoffMs = cutoffAtFor(input.weekStart, settings);
     if (existing) return menuWeeksEntity.update(existing.publicId, { orderCutoff: cutoffMs });
     return menuWeeksEntity.create({ weekStart: input.weekStart, foodCategory: input.foodCategory, orderCutoff: cutoffMs });
   },

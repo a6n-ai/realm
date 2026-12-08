@@ -3,12 +3,13 @@ import { appTodayIso } from "@/lib/dates/today";
 import { isCutoffPassed } from "@/lib/dates/cutoff";
 import { RUNNING, inOrderStatuses } from "@/lib/orders/status";
 import { isPlanClosed } from "./plan-editable";
-import { ValidationError, cutoffMsFor, zonedDateIso } from "@foundry/commons";
+import { ValidationError, zonedDateIso } from "@foundry/commons";
 import { and, asc, eq, inArray, isNotNull, isNull, ne, not, or, sql } from "drizzle-orm";
 import { deliveries, deliveryCategorySwaps, deliveryDishPicks, deliveryExtraTiffins, deliveryMoves, orderActivities, orders } from "@/db/schema";
 import { openPlanDays } from "@/lib/deliveries/next-open-day";
 import { humanDate } from "@/lib/deliveries/view";
 import { getAppSettings } from "@/lib/settings";
+import { cutoffAtFor, type CutoffSettings } from "@/lib/settings/cutoff-hour";
 import type { Tx } from "@/db/client";
 import { loadPlanDays, materializeDeliveries } from "./deliveries.service";
 import type { OptimoSyncedRow } from "../optimoroute/stops";
@@ -21,7 +22,6 @@ import { carryPicks } from "@/lib/menu/meal-picks.service";
 
 type Order = typeof orders.$inferSelect;
 type Delivery = typeof deliveries.$inferSelect;
-type Cutoff = { cutoffHour: number; timezone: string };
 
 export type HolidayApplied = {
   deliveryPublicId: string;
@@ -43,14 +43,14 @@ export type HolidayUndone = { restored: string[]; left: string[]; owed: string[]
  * cancelled, held or paused row keeps its date), not a holiday, cutoff still ahead. Null when the
  * plan's weekdays cannot supply them.
  */
-async function freePlanDays(tx: Tx, order: Order, after: string, n: number, holidays: ReadonlyMap<string, HolidayDay>, cut: Cutoff): Promise<string[] | null> {
+async function freePlanDays(tx: Tx, order: Order, after: string, n: number, holidays: ReadonlyMap<string, HolidayDay>, cut: CutoffSettings): Promise<string[] | null> {
   const weekdays = await loadPlanDays(tx, order, { trial: "sendDays", weekdaysOnly: true });
   const taken = new Set((await tx.select({ date: deliveries.deliveryDate }).from(deliveries).where(eq(deliveries.orderId, order.id))).map((r) => r.date));
   const now = Date.now();
   const { found } = await openPlanDays(after, n, {
     days: weekdays,
     maxPlanDays: 120,
-    skip: (date) => taken.has(date) || holidays.has(date) || isCutoffPassed(cutoffMsFor(date, cut.cutoffHour, cut.timezone), now),
+    skip: (date) => taken.has(date) || holidays.has(date) || isCutoffPassed(cutoffAtFor(date, cut), now),
   });
   return found.length === n ? found : null;
 }
@@ -59,13 +59,13 @@ async function freePlanDays(tx: Tx, order: Order, after: string, n: number, holi
 const unitsPerExtra = (order: Order, sourceUnits: number) => (isQuantityOrder(order) ? sourceUnits : Math.max(1, order.persons));
 
 /** Ordinary scheduled deliveries standing in for `source`. Never make-ups. A meal replacement takes a copy of the choices. */
-async function insertExtras(tx: Tx, order: Order, source: { id: bigint; tiffinUnits: number }, dates: string[], cut: Cutoff): Promise<void> {
+async function insertExtras(tx: Tx, order: Order, source: { id: bigint; tiffinUnits: number }, dates: string[], cut: CutoffSettings): Promise<void> {
   const meals = isQuantityOrder(order);
   const made = await tx.insert(deliveries).values(dates.map((date) => ({
     orderId: order.id,
     deliveryDate: date,
     status: "scheduled" as const,
-    cutoffAt: cutoffMsFor(date, cut.cutoffHour, cut.timezone),
+    cutoffAt: cutoffAtFor(date, cut),
     tiffinUnits: unitsPerExtra(order, source.tiffinUnits),
     coversDates: meals ? null : [date],
     holidayExtraForDeliveryId: source.id,

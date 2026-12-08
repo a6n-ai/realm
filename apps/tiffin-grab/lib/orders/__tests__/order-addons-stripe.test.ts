@@ -130,8 +130,17 @@ describe("nextCutoffMs", () => {
   it("is today's cutoff while it is ahead, else tomorrow's", () => {
     const tz = "America/Toronto";
     const todayCut = cutoffMsFor("2030-01-11", 10, tz); // cutoff on 2030-01-10 at 10:00
-    expect(nextCutoffMs(todayCut - 1, 10, tz)).toBe(todayCut);
-    expect(nextCutoffMs(todayCut, 10, tz)).toBe(cutoffMsFor("2030-01-12", 10, tz));
+    const settings = { baseCutoffHour: 10, cutoffChanges: [], timezone: tz };
+    expect(nextCutoffMs(todayCut - 1, settings)).toBe(todayCut);
+    expect(nextCutoffMs(todayCut, settings)).toBe(cutoffMsFor("2030-01-12", 10, tz));
+  });
+
+  it("takes each day's own hour from a cutoff change", () => {
+    const tz = "America/Toronto";
+    const settings = { baseCutoffHour: 10, timezone: tz, cutoffChanges: [{ fromDate: "2030-01-11", untilDate: "2030-01-11", hour: 8, createdAt: 1 }] };
+    const changed = cutoffMsFor("2030-01-11", 8, tz);
+    expect(nextCutoffMs(changed - 1, settings)).toBe(changed);
+    expect(nextCutoffMs(changed, settings)).toBe(cutoffMsFor("2030-01-12", 10, tz));
   });
 });
 
@@ -164,10 +173,10 @@ describe("Stripe add-ons (integration)", () => {
 
   it("creates a pending Stripe add-on payment without touching the order", async () => {
     const order = await runningOrder();
-    const { timezone, cutoffHour } = await getAppSettings();
-    const before = nextCutoffMs(Date.now(), cutoffHour, timezone);
+    const settings = await getAppSettings();
+    const before = nextCutoffMs(Date.now(), settings);
     const { addon, quote, pay } = await createLink(order);
-    const after = nextCutoffMs(Date.now(), cutoffHour, timezone);
+    const after = nextCutoffMs(Date.now(), settings);
 
     expect(pay).toMatchObject({ status: "awaiting_payment", method: "stripe", amount: quote.amountDue.toFixed(2), taxSource: "fallback" });
     expect(pay.addonRequest).toMatchObject({ selections: [{ key: addon.key, qty: 1 }], openTiffins: 5, amountDue: quote.amountDue });

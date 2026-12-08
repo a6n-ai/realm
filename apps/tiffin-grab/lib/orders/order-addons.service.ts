@@ -224,7 +224,7 @@ export async function addonLinkShare(paymentPublicId: string): Promise<AddonLink
 // The awaiting payment that carries a priced request until the next cutoff (see addOrderAddons).
 async function insertAddonLink(tx: Tx, p: Priced, actorId: bigint | null): Promise<string> {
   const { order, pricing } = p;
-  const { timezone, cutoffHour } = await getAppSettings();
+  const settings = await getAppSettings();
   const now = Date.now();
   const addonRequest: AddonRequest = {
     selections: p.addons.map((a) => ({ key: a.key, qty: a.qty, pricePerTiffin: a.pricePerTiffin })),
@@ -242,7 +242,7 @@ async function insertAddonLink(tx: Tx, p: Priced, actorId: bigint | null): Promi
     method: "stripe",
     amount: pricing.amountDue.toFixed(2),
     addonRequest,
-    expiresAt: nextCutoffMs(now, cutoffHour, timezone),
+    expiresAt: nextCutoffMs(now, settings),
     note: `Add-ons: ${summaryOf(p.addons)}`,
     taxSource: p.tax.source,
     taxCalculationId: p.tax.calculationId,
