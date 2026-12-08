@@ -60,10 +60,10 @@ describe("getAppSettings with cutoff changes", () => {
     expect(await loadCatalogSnapshot()).toMatchObject({ cutoffHour: 12, baseCutoffHour: 18 });
   });
 
-  it("gives the General page the stored base hour, not a temporary one", async () => {
+  it("gives the Cutoff page the stored base hour, not a temporary one", async () => {
     await db.insert(cutoffChanges).values({ fromDate: tomorrow(), untilDate: tomorrow(), hour: 12 });
     await settingsCache.evictAll();
-    const { loadGeneralSettings } = await import("../../../src/lib/settings-pages.fns");
-    expect(await (loadGeneralSettings as unknown as () => Promise<{ cutoffHour: number }>)()).toMatchObject({ cutoffHour: 18 });
+    const { loadCutoffSettings } = await import("../../../src/lib/settings-pages.fns");
+    expect(await (loadCutoffSettings as unknown as () => Promise<{ cutoffHour: number }>)()).toMatchObject({ cutoffHour: 18 });
   });
 });

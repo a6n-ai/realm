@@ -23,6 +23,7 @@ export const ROUTES: RouteSpec[] = [
   { path: "/dashboard/discounts/kinds", label: "discount-kinds" },
   { path: "/dashboard/discounts/logs", label: "discount-logs" },
   { path: "/dashboard/settings/general", label: "settings-general" },
+  { path: "/dashboard/settings/cutoff", label: "settings-cutoff" },
   { path: "/dashboard/settings/owner-assignment", label: "settings-owner-assignment" },
   { path: "/dashboard/settings/lead-sources", label: "settings-lead-sources" },
   { path: "/dashboard/settings/meal-types", label: "settings-meal-types" },

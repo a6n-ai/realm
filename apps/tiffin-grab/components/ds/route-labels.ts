@@ -11,6 +11,7 @@ export const ROUTE_LABELS: Record<string, string> = {
   order: "New order",
   design: "Design system",
   general: "General",
+  cutoff: "Cutoff",
   "lead-sources": "Lead sources",
   "owner-assignment": "Owner assignment",
   "meal-types": "Meal types & categories",

@@ -98,8 +98,8 @@ export async function getMoneyFormatter(opts?: { whole?: boolean; narrow?: boole
 }
 
 export async function saveGeneralSettings(input: {
-  timezone: string;
-  cutoffHour: number;
+  timezone?: string;
+  cutoffHour?: number;
   currency?: string;
   defaultCountry?: CountryCode | null;
   defaultMaxPauses?: number | null;
@@ -123,10 +123,10 @@ export async function saveGeneralSettings(input: {
   // currency is optional here (the general settings form may not send it yet);
   // preserve the existing value, falling back to the default.
   const patch = {
-    timezone: input.timezone,
-    cutoffHour: input.cutoffHour,
     currency: input.currency ?? row?.currency ?? APP_DEFAULTS.currency,
     // undefined = leave unchanged; null = clear (unlimited / timezone fallback).
+    ...(input.timezone !== undefined ? { timezone: input.timezone } : {}),
+    ...(input.cutoffHour !== undefined ? { cutoffHour: input.cutoffHour } : {}),
     minTiffinsPerWeek: min,
     maxTiffinsPerWeek: max,
     ...(maxDiscountPct !== undefined ? { maxDiscountPct } : {}),

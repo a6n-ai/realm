@@ -27,8 +27,8 @@ async function saveAndRestore(page: Page, path: string, heading: string, input: 
   }
 }
 
-test("general settings: the cutoff hour saves", async ({ page }) => {
-  await saveAndRestore(page, "/dashboard/settings/general", "General", () => field(page, "Selection cutoff hour"), (old) => String((Number(old) + 1) % 24));
+test("cutoff settings: the cutoff hour saves", async ({ page }) => {
+  await saveAndRestore(page, "/dashboard/settings/cutoff", "Cutoff", () => field(page, "Selection cutoff hour"), (old) => String((Number(old) + 1) % 24));
 });
 
 test("costing: a cost assumption saves", async ({ page }) => {

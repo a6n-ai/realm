@@ -4,7 +4,6 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/auth/guards", () => ({ requirePermission: vi.fn() }));
 const setAppSettings = vi.fn();
 vi.mock("@/lib/deliveries/set-app-settings", () => ({ setAppSettings }));
-vi.mock("@/lib/settings", () => ({ getAppSettings: async () => ({ timezone: "UTC", cutoffHour: 12, baseCutoffHour: 18 }) }));
 const invalidateCatalogSnapshot = vi.fn();
 vi.mock("@/lib/catalog/load", () => ({ invalidateCatalogSnapshot }));
 
@@ -17,7 +16,7 @@ describe("saveTiffinsPerWeek", () => {
   });
   it("saves valid range", async () => {
     await saveTiffinsPerWeek({ minTiffinsPerWeek: 2, maxTiffinsPerWeek: 7 });
-    expect(setAppSettings).toHaveBeenCalledWith({ timezone: "UTC", cutoffHour: 18, minTiffinsPerWeek: 2, maxTiffinsPerWeek: 7 });
+    expect(setAppSettings).toHaveBeenCalledWith({ minTiffinsPerWeek: 2, maxTiffinsPerWeek: 7 });
     // The public wizard reads these limits from the cached catalog snapshot.
     expect(invalidateCatalogSnapshot).toHaveBeenCalled();
   });

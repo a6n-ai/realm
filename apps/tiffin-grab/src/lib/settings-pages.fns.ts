@@ -20,12 +20,13 @@ import { guard } from "./guarded";
 export const loadGeneralSettings = createServerFn({ method: "GET" }).handler(async () => {
   await guard({ settings: ["read"] });
   const [settings, rawCountry, pauseDefaults] = await Promise.all([getAppSettings(), getDefaultCountrySetting(), getPauseDefaultsSetting()]);
-  return { timezone: settings.timezone, cutoffHour: settings.baseCutoffHour, currency: settings.currency, defaultCountry: rawCountry, autoCountry: settings.defaultCountry, ...pauseDefaults };
+  return { timezone: settings.timezone, currency: settings.currency, defaultCountry: rawCountry, autoCountry: settings.defaultCountry, ...pauseDefaults };
 });
 
-export const loadCutoffChanges = createServerFn({ method: "GET" }).handler(async () => {
+export const loadCutoffSettings = createServerFn({ method: "GET" }).handler(async () => {
   await guard({ settings: ["read"] });
-  return cutoffChangesPageData();
+  const [{ baseCutoffHour }, changes] = await Promise.all([getAppSettings(), cutoffChangesPageData()]);
+  return { cutoffHour: baseCutoffHour, ...changes };
 });
 
 export const loadMealTypes = createServerFn({ method: "GET" }).handler(async () => {
