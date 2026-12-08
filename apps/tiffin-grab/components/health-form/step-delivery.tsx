@@ -1,11 +1,13 @@
 "use client";
 
-import { Choice, ChoiceGroup, PillToggle, Reason, Stepper } from "@/components/kit";
+import { ChoiceGroup, Reason, SegmentOption, Stepper } from "@/components/kit";
+import { cn } from "@/components/kit/cn";
 import { DateField } from "@/components/kit/date-field";
 import { DAY_NAME, WEEK_DAYS, type DayOfWeek } from "@/lib/dates/weekdays";
 import { formatDateOnly } from "@/lib/format/datetime";
-import { mondayFirst, weeklyUnitsOf } from "@/lib/orders/ordering";
+import { fitSplit, mondayFirst, unitCount, unitsByWeekday, weeklyUnitsOf } from "@/lib/orders/ordering";
 import { DeliveryList } from "./delivery-list";
+import { Picked, PRESS, SOFT } from "./look";
 import type { HealthFormProps, HealthFormState } from "./use-health-form";
 
 const Heading = ({ children }: { children: string }) => <h3 className="text-subhead font-semibold">{children}</h3>;
@@ -14,25 +16,80 @@ function weekOrder(p: HealthFormProps) {
   const weekStart = WEEK_DAYS.indexOf(p.rules.weekStartDay);
   const position = (d: DayOfWeek) => (WEEK_DAYS.indexOf(d) - weekStart + 7) % 7;
   const names = (days: readonly DayOfWeek[]) => [...days].sort((a, b) => position(a) - position(b)).map((d) => DAY_NAME[d]).join(" and ");
-  return { position, names };
+  const week = [...WEEK_DAYS].sort((a, b) => position(a) - position(b));
+  return { week, position, names };
+}
+
+const LETTER: Record<DayOfWeek, string> = { mon: "M", tue: "T", wed: "W", thu: "T", fri: "F", sat: "S", sun: "S" };
+const COLUMNS = "grid grid-cols-[2.75rem_repeat(7,minmax(0,1fr))] items-center justify-items-center";
+
+/** One row a week, a dot on each delivery day. A picture: its name says the same in words. */
+function WeekCalendar({ weeks, week, days, label }: { weeks: number; week: DayOfWeek[]; days: readonly DayOfWeek[]; label: string }) {
+  return (
+    <div role="img" aria-label={label} className={cn(SOFT, "rounded-3xl p-3")}>
+      <div className={cn(COLUMNS, "pb-1 text-caption-2 font-semibold text-muted-foreground")}>
+        <span />
+        {week.map((d) => <span key={d}>{LETTER[d]}</span>)}
+      </div>
+      {Array.from({ length: weeks }, (_, i) => (
+        <div key={i} data-week className={cn(COLUMNS, "h-6")}>
+          <span className="justify-self-start text-caption-2 text-muted-foreground tabular-nums">wk {i + 1}</span>
+          {week.map((d) => (
+            <span key={d} data-day={d} data-drop={days.includes(d) || undefined} className={cn("rounded-full", days.includes(d) ? "size-3.5 bg-primary" : "size-1.5 bg-foreground/20")} />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export function StepSchedule({ f, p }: { f: HealthFormState; p: HealthFormProps }) {
   const { s, options, deliveryWeekdays } = f;
-  const { position, names } = weekOrder(p);
+  const { week, position, names } = weekOrder(p);
   const split = s.unitsPerDelivery ?? [];
   const slots = mondayFirst(deliveryWeekdays).map((day, i) => ({ day, i })).sort((a, b) => position(a.day) - position(b.day));
   const total = weeklyUnitsOf(split);
+  const weeksLabel = `${s.durationWeeks} ${s.durationWeeks === 1 ? "week" : "weeks"}`;
+  const drops = s.durationWeeks * deliveryWeekdays.length;
+
+  /** The card shows the split picking this option would store, so it is the same fit the form applies. */
+  const dayCard = (o: (typeof options)[number]) => {
+    const days = o.weekdays as DayOfWeek[];
+    const byDay = unitsByWeekday(o.key === s.frequencyKey ? split : fitSplit(split.length ? split : [f.mealsPerWeek], days, p.rules), days);
+    return (
+      <span className="flex w-full flex-col gap-3">
+        <span className="flex flex-col">
+          <span className="text-title-3 leading-tight font-extrabold tracking-[-0.01em]">{o.name}</span>
+          <span className="text-footnote">{week.filter((d) => days.includes(d)).map((d) => `${byDay[d]} on ${DAY_NAME[d]}`).join(", ")}</span>
+        </span>
+        <span aria-hidden className="grid grid-cols-7 gap-1">
+          {week.map((d) => (
+            <span key={d} className={cn("grid aspect-square place-items-center rounded-full text-caption-1", days.includes(d) ? "-rotate-6 bg-primary text-subhead font-extrabold text-primary-foreground tabular-nums" : "text-muted-foreground")}>
+              {days.includes(d) ? byDay[d] : LETTER[d]}
+            </span>
+          ))}
+        </span>
+      </span>
+    );
+  };
 
   return (
     <div className="flex flex-col gap-6">
       {p.catalog.durations?.length ? (
         <section className="flex flex-col gap-2">
           <Heading>How many weeks</Heading>
-          <div role="group" aria-label="Weeks" className="flex gap-2">
-            {p.catalog.durations.map((d) => (
-              <PillToggle key={d.weeks} on={s.durationWeeks === d.weeks} onClick={() => f.set({ durationWeeks: d.weeks })}>{d.weeks}</PillToggle>
-            ))}
+          <div className="drop-shadow-[0_8px_12px_oklch(27%_0.08_352/0.16)]">
+            <div className="hg-ticket rounded-3xl bg-(--hg-field) px-3.5 pt-4 pb-3.5 dark:bg-(--primary-wash)">
+              <ChoiceGroup label="How many weeks" value={String(s.durationWeeks)} onChange={(weeks) => f.set({ durationWeeks: Number(weeks) })} className="flex flex-wrap justify-center gap-2">
+                {p.catalog.durations.map((d) => (
+                  <SegmentOption key={d.weeks} value={String(d.weeks)} className={cn(SOFT, PRESS, "grid size-14 flex-none cursor-pointer place-content-center rounded-full text-title-3 leading-none font-extrabold tabular-nums aria-checked:-rotate-8 aria-checked:border-transparent aria-checked:bg-primary aria-checked:text-primary-foreground")}>
+                    {d.weeks}
+                    <span className="block text-[0.625rem] font-medium">{d.weeks === 1 ? "week" : "weeks"}</span>
+                  </SegmentOption>
+                ))}
+              </ChoiceGroup>
+              <p className="mt-3 text-center text-headline font-semibold tabular-nums">{weeksLabel}, {unitCount(f.result?.tiffinCount ?? f.mealsPerWeek * s.durationWeeks, "meal")} in all</p>
+            </div>
           </div>
         </section>
       ) : null}
@@ -40,20 +97,24 @@ export function StepSchedule({ f, p }: { f: HealthFormState; p: HealthFormProps 
       <section className="flex flex-col gap-2">
         <Heading>Delivery days</Heading>
         {options.length === 1 ? (
-          <p className="text-sm">We deliver on {names(deliveryWeekdays)}</p>
+          <>
+            <p className="text-sm">We deliver on {names(deliveryWeekdays)}</p>
+            <div className={cn(SOFT, "rounded-3xl p-4")}>{dayCard(options[0]!)}</div>
+          </>
         ) : (
           <ChoiceGroup label="Delivery option" value={s.frequencyKey} onChange={(frequencyKey) => f.set({ frequencyKey })} className="flex flex-col gap-3">
             {options.map((o) => (
-              <Choice key={o.key} value={o.key} className="w-full p-4">
-                <span className="text-headline leading-tight font-semibold">{o.name}</span>
-              </Choice>
+              <SegmentOption key={o.key} value={o.key} className={cn(SOFT, PRESS, "group relative w-full cursor-pointer rounded-3xl p-4 text-left aria-checked:bg-(--hg-field) dark:aria-checked:bg-(--primary-wash)")}>
+                {dayCard(o)}
+                <Picked />
+              </SegmentOption>
             ))}
           </ChoiceGroup>
         )}
       </section>
 
       {slots.length === 2 ? (
-        <section role="group" aria-labelledby="health-split" className="flex flex-col gap-3">
+        <section role="group" aria-labelledby="health-split" className={cn(SOFT, "flex flex-col gap-3 rounded-3xl p-4")}>
           <h3 id="health-split" className="text-subhead font-semibold">Split each week</h3>
           {slots.map(({ day, i }) => {
             const other = slots.find((x) => x.i !== i)!.i;
@@ -65,6 +126,10 @@ export function StepSchedule({ f, p }: { f: HealthFormState; p: HealthFormProps 
             );
           })}
         </section>
+      ) : null}
+
+      {deliveryWeekdays.length ? (
+        <WeekCalendar weeks={s.durationWeeks} week={week} days={deliveryWeekdays} label={`Deliveries on ${names(deliveryWeekdays)} for ${weeksLabel}, ${drops} ${drops === 1 ? "delivery" : "deliveries"}`} />
       ) : null}
     </div>
   );

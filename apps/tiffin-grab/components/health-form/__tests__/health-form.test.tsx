@@ -37,7 +37,7 @@ const checkoutFixture = {} as NonNullable<HealthFormProps["checkout"]>;
 const NEXT = /^(Schedule|Start|Dishes)\b/;
 const next = () => fireEvent.click(screen.getByRole("button", { name: NEXT }));
 const meals = (name = "Meals a week") => within(screen.getByRole("group", { name }));
-const toSchedule = async () => { next(); await screen.findByRole("heading", { name: "Set your schedule." }); };
+const toSchedule = async () => { next(); await screen.findByRole("heading", { name: "Punch your plan" }); };
 const toStart = async () => { await toSchedule(); next(); await screen.findByRole("heading", { name: "When do you start?" }); };
 // A step without an icon shows its number in the dot, ahead of the label.
 const steps = () => within(screen.getByRole("navigation", { name: "Progress" })).getAllByRole("tab", { hidden: true });
@@ -379,6 +379,7 @@ describe("HealthForm", () => {
   it("names no tiffin or bowl in its price summary", async () => {
     render(<HealthForm {...healthProps({ catalog: healthCatalog({ frequencies: [SUN] }) })} />);
     fireEvent.click(screen.getByRole("radio", { name: /Size A/ }));
+    await toStart();
     fireEvent.click(await screen.findByRole("button", { name: "Price details" }));
     expect(await screen.findAllByText("Meals (2 × $12)")).not.toHaveLength(0);
     expect(document.body.textContent).not.toMatch(/your tiffin|tiffin receipt|bowl/i);
@@ -486,5 +487,96 @@ describe("the Meals screen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Increase meals a week" }));
     expect(screen.queryByText("2 meals · $24")).toBeNull();
     expect(screen.queryByRole("button", { name: "Price details" })).toBeNull();
+  });
+});
+
+describe("the Schedule screen and the running receipt", () => {
+  beforeEach(() => {
+    reprice.mockResolvedValue({ pricing: quote, appliedCoupons: [], paymentMethods: [], coinBalance: null, coinsToEarn: null });
+  });
+  afterEach(() => { cleanup(); vi.clearAllMocks(); sessionStorage.clear(); });
+
+  // No figure here follows from another, so a sum done in the client would show.
+  const quote = { ...pricing, lineItems: [{ label: "Meals (16 × $12)", amount: 192 }, { label: "Delivery", amount: 7 }], adjustments: [{ label: "Welcome", amount: 5 }], taxLines: [{ name: "HST", ratePct: 13, amount: 3 }], tiffinCount: 16, subtotal: 150, total: 141 };
+  const receipt = () => within(screen.getByRole("region", { name: "Receipt" }));
+  const calendar = () => screen.getByRole("img", { name: /deliver/i });
+  const choose = (name: RegExp) => fireEvent.click(screen.getByRole("radio", { name }));
+  const open = async (o: Partial<HealthFormProps> = {}) => {
+    render(<HealthForm {...healthProps(o)} />);
+    choose(/Size A/);
+    await toSchedule();
+  };
+  const durations = (...weeks: number[]) => ({ ...healthCatalog(), durations: weeks.map((n) => ({ publicId: `w${n}`, weeks: n })) });
+
+  it("punches the weeks the catalogue offers and counts the meals", async () => {
+    await open({ catalog: durations(1, 4, 12) });
+    const ticket = within(screen.getByRole("radiogroup", { name: "How many weeks" }));
+    expect(ticket.getAllByRole("radio").map((r) => r.textContent)).toEqual(["1week", "4weeks", "12weeks"]);
+    expect(ticket.getByRole("radio", { name: /^1\s*week$/ })).toBeChecked();
+    expect(screen.getByText("1 week, 4 meals in all")).toBeInTheDocument();
+    fireEvent.click(ticket.getByRole("radio", { name: /^12/ }));
+    expect(screen.getByText("12 weeks, 48 meals in all")).toBeInTheDocument();
+  });
+
+  it("shows on each delivery card the split it would give", async () => {
+    await open();
+    expect(screen.getByRole("radio", { name: /Sunday only/ })).toHaveTextContent("4 on Sunday");
+    expect(screen.getByRole("radio", { name: /Sunday and Wednesday/ })).toHaveTextContent("2 on Sunday, 2 on Wednesday");
+    choose(/Sunday and Wednesday/);
+    fireEvent.click(screen.getByRole("button", { name: "Decrease Sunday meals" }));
+    expect(screen.getByRole("radio", { name: /Sunday and Wednesday/ })).toHaveTextContent("1 on Sunday, 3 on Wednesday");
+    expect(screen.getByRole("radio", { name: /Sunday only/ })).toHaveTextContent("4 on Sunday");
+  });
+
+  it("draws a week calendar, Sunday first, and says it in words", async () => {
+    await open({ catalog: durations(1, 4, 12) });
+    expect(screen.queryByRole("img", { name: /deliver/i })).toBeNull();
+    choose(/Sunday and Wednesday/);
+    choose(/^4/);
+    expect(calendar()).toHaveAccessibleName("Deliveries on Sunday and Wednesday for 4 weeks, 8 deliveries");
+    const rows = () => [...calendar().querySelectorAll("[data-week]")];
+    expect(rows()).toHaveLength(4);
+    expect([...rows()[0]!.querySelectorAll("[data-day]")].map((d) => d.getAttribute("data-day"))).toEqual(["sun", "mon", "tue", "wed", "thu", "fri", "sat"]);
+    expect([...rows()[0]!.querySelectorAll("[data-drop]")].map((d) => d.getAttribute("data-day"))).toEqual(["sun", "wed"]);
+    fireEvent.click(screen.getByRole("radio", { name: /^12/ }));
+    choose(/Sunday only/);
+    expect(calendar()).toHaveAccessibleName("Deliveries on Sunday for 12 weeks, 12 deliveries");
+    expect(rows()).toHaveLength(12);
+  });
+
+  it("prints the server quote's lines and total on Meals and on Schedule, and not on Start", async () => {
+    render(<HealthForm {...healthProps({ catalog: healthCatalog({ frequencies: [SUN] }) })} />);
+    choose(/Size A/);
+    const printed = async () => {
+      expect(await screen.findByText("16 meals in all")).toBeInTheDocument();
+      const text = screen.getByRole("region", { name: "Receipt" }).textContent;
+      for (const part of ["Meals (16 × $12)", "$192", "Delivery", "$7", "Welcome", "−$5", "Subtotal", "$150", "HST (13%)", "$3", "$141"]) expect(text).toContain(part);
+    };
+    await printed();
+    await toSchedule();
+    await printed();
+    next();
+    await screen.findByRole("heading", { name: "When do you start?" });
+    expect(screen.queryByRole("region", { name: "Receipt" })).toBeNull();
+  });
+
+  it("holds the money back until the server has priced the plan", async () => {
+    render(<HealthForm {...healthProps()} />);
+    choose(/Size A/);
+    expect(receipt().getByText("4 meals a week")).toBeInTheDocument();
+    expect(receipt().getByText(/price shows here/i)).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Receipt" }).textContent).not.toContain("$");
+    await toSchedule();
+    reprice.mockReturnValue(new Promise(() => {}));
+    choose(/Sunday only/);
+    expect(screen.queryByRole("region", { name: "Receipt" })).toBeNull();
+  });
+
+  it("drops the receipt for the retry notice when pricing fails", async () => {
+    reprice.mockRejectedValue(new Error("down"));
+    render(<HealthForm {...healthProps({ catalog: healthCatalog({ frequencies: [SUN] }) })} />);
+    choose(/Size A/);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/price/i);
+    expect(screen.queryByRole("region", { name: "Receipt" })).toBeNull();
   });
 });

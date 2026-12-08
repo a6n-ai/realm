@@ -27,10 +27,11 @@ import { HealthSummary } from "./health-summary";
 import { StepTitle } from "./look";
 import { StepSchedule, StepStart } from "./step-delivery";
 import { StepDishes } from "./step-dishes";
+import { Receipt } from "./receipt";
 import { StepMeals } from "./step-meals";
 import { useHealthForm, type HealthFormProps } from "./use-health-form";
 
-const HEADING: Record<HealthStep, { title: string; sub?: string }> = { meals: { title: "Fill your fridge", sub: "how many meals a week?" }, schedule: { title: "Set your schedule." }, start: { title: "When do you start?" }, dishes: { title: "Pick your first week." } };
+const HEADING: Record<HealthStep, { title: string; sub?: string }> = { meals: { title: "Fill your fridge", sub: "how many meals a week?" }, schedule: { title: "Punch your plan", sub: "how long, and which days?" }, start: { title: "When do you start?" }, dishes: { title: "Pick your first week." } };
 // What the button under each screen leads to.
 const NEXT: Record<HealthStep, string> = { meals: "Meals", schedule: "Schedule", start: "Start", dishes: "Dishes" };
 // The Indian form's bar: the dish screen is part of Start.
@@ -69,6 +70,7 @@ function HealthBuilder(p: HealthFormProps) {
   }, [f.step]);
 
   const current = f.steps[f.step]!;
+  const running = current === "meals" || current === "schedule";
   const labels = [...new Set(f.steps.map((x) => LABEL[x]))];
   const slide = reduce ? 0 : 24;
   const spring = reduce ? { duration: 0.15 } : { type: "spring" as const, visualDuration: 0.25, bounce: 0 };
@@ -132,9 +134,8 @@ function HealthBuilder(p: HealthFormProps) {
 
   const ahead = f.steps[f.step + 1];
   // The price comes from the server quote only; without one the line counts meals.
-  const line = f.result
-    ? `${unitCount(f.result.tiffinCount, "meal")} · ${money(f.result.total)}`
-    : f.isTrial ? `${unitCount(f.s.trialDays ?? 0, "meal")} in your trial` : `${unitCount(f.mealsPerWeek, "meal")} a week`;
+  const planLine = f.isTrial ? `${unitCount(f.s.trialDays ?? 0, "meal")} in your trial` : `${unitCount(f.mealsPerWeek, "meal")} a week`;
+  const line = f.result ? `${unitCount(f.result.tiffinCount, "meal")} · ${money(f.result.total)}` : planLine;
 
   return (
     <div className="order-flow pb-[calc(var(--bottom-bar-h,7rem)+1rem)] sm:pb-6">
@@ -175,7 +176,7 @@ function HealthBuilder(p: HealthFormProps) {
         </m.div>
       </AnimatePresence>
 
-      <div className="mt-6 flex flex-col gap-2">
+      <div className="mt-6 flex flex-col gap-2 text-(--hg-ink) dark:text-foreground">
         {f.s.mealSizeId === "" ? (
           <Reason>Pick a meal size to see your price.</Reason>
         ) : f.priceState.error ? (
@@ -185,10 +186,13 @@ function HealthBuilder(p: HealthFormProps) {
               <Button variant="quiet" onClick={f.retryPrice}>Retry</Button>
             </span>
           </Notice>
+        ) : f.priceState.loading ? (
+          <Skeleton className={running ? "h-36 w-full rounded-3xl lg:hidden" : "h-6 w-40"} />
+        ) : running ? (
+          // From lg up the side card carries the price.
+          <Receipt result={f.result} plan={planLine} className="lg:hidden" />
         ) : f.result ? (
           <button type="button" onClick={() => setInvoiceOpen(true)} className="w-fit text-footnote font-semibold text-primary underline-offset-4 hover:underline lg:hidden">Price details</button>
-        ) : f.priceState.loading ? (
-          <Skeleton className="h-6 w-40" />
         ) : null}
       </div>
 
