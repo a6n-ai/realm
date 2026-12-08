@@ -605,6 +605,20 @@ export const TEMPLATES: EmailTemplate[] = [
     ),
   },
   {
+    event: "cutoff_changed",
+    subject: "An update to your cutoff time",
+    inApp: { subject: "Cutoff time update", body: "{{cutoff.outcome}}" },
+    element: (
+      <Layout preview="Check when changes close for your deliveries.">
+        <Eyebrow>Cutoff time</Eyebrow>
+        <Title lead="Changes close at" accent="{{cutoff.newTime}}." />
+        <Lead>Hi {"{{cutoff.customerName}}"}, here is when changes close for your deliveries.</Lead>
+        <P>{"{{cutoff.outcome}}"}</P>
+        <Cta href={`${BASE}/me/deliveries`}>View my deliveries</Cta>
+      </Layout>
+    ),
+  },
+  {
     event: "order_renewal_reminder",
     subject: "Your last tiffin is {{order.lastTiffinWhen}} — renew in 1 tap",
     element: (

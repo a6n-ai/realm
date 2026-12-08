@@ -320,6 +320,20 @@ export const EVENTS: Record<AppEvent, EventDef> = {
       ],
     },
   },
+  cutoff_changed: {
+    category: "account",
+    channels: ["email", "in_app"],
+    vars: {
+      entity: "cutoff",
+      fields: [
+        { name: "customerName", label: "Customer name" },
+        { name: "newTime", label: "Time changes close" },
+        { name: "fromDate", label: "First delivery date affected" },
+        { name: "untilDate", label: "Last delivery date affected (temporary changes)" },
+        { name: "outcome", label: "What changes for the customer" },
+      ],
+    },
+  },
   referral_referrer: {
     category: "account",
   },

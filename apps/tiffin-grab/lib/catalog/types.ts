@@ -133,6 +133,8 @@ export interface CatalogSnapshot {
   timezone?: string;
   // App-settings cutoff hour: after it, tomorrow is no longer a start date.
   cutoffHour?: number;
+  // The hour without temporary changes: for the public website.
+  standingCutoffHour?: number;
   maxTiffinsPerWeek?: number;
   discounts?: CatalogDiscount[];
   waivers?: CatalogWaiver[];

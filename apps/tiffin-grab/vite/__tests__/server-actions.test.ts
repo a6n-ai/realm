@@ -6,7 +6,7 @@ import { bridgeActionModule, serverActions } from "../server-actions";
 
 const bridge = (path: string) => bridgeActionModule(readFileSync(path, "utf8"), resolve(path));
 const SPIKE = {
-  "app/(dashboard)/dashboard/settings/general/actions.ts": ["saveAppSettings"],
+  "app/(dashboard)/dashboard/settings/cutoff/actions.ts": ["createCutoffChangeAction", "cancelCutoffChangeAction"],
   "app/(dashboard)/dashboard/settings/owner-assignment/actions.ts": ["saveMembership", "saveStrategy", "saveEntityStrategy"],
   "app/(dashboard)/dashboard/settings/google/actions.ts": ["saveGoogleKey", "removeGoogleKey", "testGoogleConnection"],
 };

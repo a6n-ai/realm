@@ -43,6 +43,8 @@ export const appEvent = pgEnum("app_event", [
   "order_renewal_reminder_meals",
   // Customer pressed "Email receipt" on a bill: the order's receipt PDF, attached.
   "order_receipt",
+  // Staff changed the hour deliveries close for changes, or cancelled such a change.
+  "cutoff_changed",
 ]);
 
 export const { walletLedger, eventPayout, coinRate } = makeWalletTables({

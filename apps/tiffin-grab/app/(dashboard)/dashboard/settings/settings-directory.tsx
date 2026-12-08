@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import {
   CalculatorIcon,
   CalendarOffIcon,
+  AlarmClockIcon,
   ClockIcon,
   GlobeIcon,
   MailCheckIcon,
@@ -31,7 +32,8 @@ const STATIC_GROUPS: Group[] = [
   {
     title: "Business",
     items: [
-      { label: "General", description: "Timezone and order cutoff", icon: SettingsIcon, tone: "gray", href: "/dashboard/settings/general" },
+      { label: "General", description: "Timezone, currency and pause limits", icon: SettingsIcon, tone: "gray", href: "/dashboard/settings/general" },
+      { label: "Cutoff", description: "When orders lock, and temporary changes to it", icon: AlarmClockIcon, tone: "orange", href: "/dashboard/settings/cutoff" },
       { label: "Meal types", description: "Plan types, dish categories, menu setup", icon: UtensilsCrossedIcon, tone: "orange", href: "/dashboard/settings/meal-types" },
       { label: "Costing", description: "Driver and overhead costs, recommended margins for staff", icon: CalculatorIcon, tone: "green", href: "/dashboard/settings/costing" },
       { label: "Holidays", description: "Kitchen closures and where those deliveries go", icon: CalendarOffIcon, tone: "red", href: "/dashboard/settings/holidays" },

@@ -21,6 +21,14 @@ export async function enqueueNotification(tx: Tx, input: EnqueueInput & { event:
   markOutboxDirty();
 }
 
+/** `enqueueNotification` for a fan-out: one lookup of users and preferences for the whole list. */
+export async function enqueueNotifications(tx: Tx, inputs: (EnqueueInput & { event: Event })[]): Promise<void> {
+  const rows = inputs.map((i) => ({ ...i, channels: i.channels ?? EVENTS[i.event].channels }));
+  if (emailViaRelay()) await enqueueViaRelay(tx, rows);
+  else await enqueueMany(tx, notificationTables, usersRef, rows);
+  markOutboxDirty();
+}
+
 type StaffInput = Omit<EnqueueInput, "recipientId" | "recipientEmail" | "recipientPhone" | "event"> & {
   event?: Event;
   /** The record's franchise: only its members (and platform super-admins) are told. null = all staff. */

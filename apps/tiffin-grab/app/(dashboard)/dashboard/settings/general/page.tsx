@@ -10,7 +10,7 @@ export default async function GeneralSettingsPage() {
   return (
     <div className="grid gap-6">
       <PageHeader icon={SettingsIcon} title="General" />
-      <SectionCard title="Time & cutoff" subtitle="App timezone and order cutoff.">
+      <SectionCard title="Time & region" subtitle="App timezone, currency, phone country and pause limits.">
         <Suspense fallback={<SettingsFormSkeleton />}>
           <SettingsData />
         </Suspense>
@@ -28,7 +28,6 @@ async function SettingsData() {
   return (
     <SettingsForm
       timezone={settings.timezone}
-      cutoffHour={settings.cutoffHour}
       currency={settings.currency}
       defaultCountry={rawCountry}
       autoCountry={settings.defaultCountry}

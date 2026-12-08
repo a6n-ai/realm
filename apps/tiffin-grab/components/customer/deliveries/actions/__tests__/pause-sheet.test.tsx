@@ -31,6 +31,16 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("PauseSheet", () => {
+  it.each([
+    [15, /by 3:00 pm the day before\./],
+    [null, /resume before the cutoff\./],
+  ])("states the cutoff hour only when every day shares it (%s)", async (cutoffHour, line) => {
+    a.load.mockResolvedValue({ ...days([WED, false], [THU, false]), cutoffHour });
+    // The plan's own hour is tomorrow's, which a cutoff change can make wrong for the days listed.
+    await open({ ...plan(), ctx: { cutoffHour: 18 } } as unknown as PlanView);
+    expect(await screen.findByText(line)).toBeInTheDocument();
+  });
+
   it("lists only the plan's pausable delivery days, and nothing else", async () => {
     await open();
     expect(await screen.findByRole("button", { name: /Wed, Sep 23/ })).toBeInTheDocument();

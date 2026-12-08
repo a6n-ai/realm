@@ -1,6 +1,6 @@
 import { MOVED_AWAY } from "@/lib/deliveries/row-state";
 import { isCutoffPassed } from "@/lib/dates/cutoff";
-import { NotFoundError, cutoffMsFor, zonedDateIso } from "@foundry/commons";
+import { NotFoundError, zonedDateIso } from "@foundry/commons";
 import { createLogger } from "@foundry/commons/logger";
 import { and, asc, eq, inArray, isNull, not } from "drizzle-orm";
 import { db } from "@/db/client";
@@ -11,6 +11,7 @@ import { coveredDates, dateCounts } from "@/lib/deliveries/schedule/coverage";
 import type { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { loadExtraDates } from "./delivery-extras";
 import { getAppSettings } from "@/lib/settings";
+import { cutoffAtFor } from "@/lib/settings/cutoff-hour";
 import { holidayForOrderDate } from "./holiday-dates";
 import { isWeeklyOrder, loadPlanDays, rescheduleDelivery } from "./deliveries.service";
 import { otherPlanDays, planFoodCategory } from "../orders/order-window";
@@ -53,7 +54,8 @@ const eatDates = (rows: { deliveryDate: string; coversDates: string[] | null }[]
 async function endOfPlanDate(orderId: bigint): Promise<string | null> {
   const [order] = await db.select().from(orders).where(eq(orders.id, orderId)).limit(1);
   if (!order) return null;
-  const { timezone, cutoffHour } = await getAppSettings();
+  const settings = await getAppSettings();
+  const { timezone } = settings;
   const now = Date.now();
   const today = zonedDateIso(now, timezone);
   const deliveryDays = await loadPlanDays(db, order);
@@ -70,7 +72,7 @@ async function endOfPlanDate(orderId: bigint): Promise<string | null> {
     last,
     eating,
     (eat) => carryTripDateIso(eat, trips),
-    (trip) => trip >= today && !isCutoffPassed(cutoffMsFor(trip, cutoffHour, timezone), now),
+    (trip) => trip >= today && !isCutoffPassed(cutoffAtFor(trip, settings), now),
     async (eat, trip) => others?.onTrip(trip) != null || others?.onEat(eat) === true
       || (await holidayForOrderDate(db, orderId, trip)) != null || (await holidayForOrderDate(db, orderId, eat)) != null,
   );

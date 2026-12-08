@@ -1,5 +1,6 @@
 import { isCutoffPassed } from "@/lib/dates/cutoff";
-import { cutoffMsFor, parseIsoDateUtc, zonedDateIso } from "@foundry/commons";
+import { cutoffAtFor, type CutoffSettings } from "@/lib/settings/cutoff-hour";
+import { parseIsoDateUtc, zonedDateIso } from "@foundry/commons";
 import { earliestPlanStart, firstStartOnOrAfter, validateStartDate } from "@/lib/dates/start-date";
 import { assertTrialStart, earliestTrialIso } from "@/lib/trial/schedule";
 import { utcIso } from "@foundry/commons/util/dates";
@@ -36,12 +37,12 @@ export function paidStartDate(i: PaidStartInput): string {
 }
 
 /** The next moment the daily cutoff passes in the app timezone: today's while it is still ahead, else tomorrow's. */
-export function nextCutoffMs(now: number, cutoffHour: number, timezone: string): number {
-  // cutoffMsFor(d) is the cutoff on the day before d, so "today's" cutoff is cutoffMsFor(tomorrow).
-  const day = parseIsoDateUtc(zonedDateIso(now, timezone));
+export function nextCutoffMs(now: number, settings: CutoffSettings): number {
+  // cutoffAtFor(d) is the cutoff on the day before d, so "today's" cutoff is cutoffAtFor(tomorrow).
+  const day = parseIsoDateUtc(zonedDateIso(now, settings.timezone));
   for (;;) {
     day.setUTCDate(day.getUTCDate() + 1);
-    const cut = cutoffMsFor(utcIso(day), cutoffHour, timezone);
+    const cut = cutoffAtFor(utcIso(day), settings);
     if (!isCutoffPassed(cut, now)) return cut;
   }
 }

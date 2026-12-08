@@ -183,6 +183,7 @@ import { Route as DashboardRenewalsIndexRouteImport } from './routes/dashboard/r
 import { Route as DashboardSettingsIndexRouteImport } from './routes/dashboard/settings/index'
 import { Route as DashboardSettingsCloverRouteImport } from './routes/dashboard/settings/clover'
 import { Route as DashboardSettingsCostingRouteImport } from './routes/dashboard/settings/costing'
+import { Route as DashboardSettingsCutoffRouteImport } from './routes/dashboard/settings/cutoff'
 import { Route as DashboardSettingsEmailTrackingRouteRouteImport } from './routes/dashboard/settings/email-tracking/route'
 import { Route as DashboardSettingsGeneralRouteImport } from './routes/dashboard/settings/general'
 import { Route as DashboardSettingsGoogleRouteImport } from './routes/dashboard/settings/google'
@@ -1216,6 +1217,11 @@ const DashboardSettingsCostingRoute =
     path: '/costing',
     getParentRoute: () => DashboardSettingsRouteRoute,
   } as any)
+const DashboardSettingsCutoffRoute = DashboardSettingsCutoffRouteImport.update({
+  id: '/cutoff',
+  path: '/cutoff',
+  getParentRoute: () => DashboardSettingsRouteRoute,
+} as any)
 const DashboardSettingsEmailTrackingRouteRoute =
   DashboardSettingsEmailTrackingRouteRouteImport.update({
     id: '/email-tracking',
@@ -2066,6 +2072,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/payments/stripe': typeof DashboardPaymentsStripeRoute
   '/dashboard/settings/clover': typeof DashboardSettingsCloverRoute
   '/dashboard/settings/costing': typeof DashboardSettingsCostingRoute
+  '/dashboard/settings/cutoff': typeof DashboardSettingsCutoffRoute
   '/dashboard/settings/general': typeof DashboardSettingsGeneralRoute
   '/dashboard/settings/google': typeof DashboardSettingsGoogleRoute
   '/dashboard/settings/google-analytics': typeof DashboardSettingsGoogleAnalyticsRoute
@@ -2342,6 +2349,7 @@ export interface FileRoutesByTo {
   '/dashboard/payments/stripe': typeof DashboardPaymentsStripeRoute
   '/dashboard/settings/clover': typeof DashboardSettingsCloverRoute
   '/dashboard/settings/costing': typeof DashboardSettingsCostingRoute
+  '/dashboard/settings/cutoff': typeof DashboardSettingsCutoffRoute
   '/dashboard/settings/general': typeof DashboardSettingsGeneralRoute
   '/dashboard/settings/google': typeof DashboardSettingsGoogleRoute
   '/dashboard/settings/google-analytics': typeof DashboardSettingsGoogleAnalyticsRoute
@@ -2639,6 +2647,7 @@ export interface FileRoutesById {
   '/dashboard/payments/stripe': typeof DashboardPaymentsStripeRoute
   '/dashboard/settings/clover': typeof DashboardSettingsCloverRoute
   '/dashboard/settings/costing': typeof DashboardSettingsCostingRoute
+  '/dashboard/settings/cutoff': typeof DashboardSettingsCutoffRoute
   '/dashboard/settings/general': typeof DashboardSettingsGeneralRoute
   '/dashboard/settings/google': typeof DashboardSettingsGoogleRoute
   '/dashboard/settings/google-analytics': typeof DashboardSettingsGoogleAnalyticsRoute
@@ -2934,6 +2943,7 @@ export interface FileRouteTypes {
     | '/dashboard/payments/stripe'
     | '/dashboard/settings/clover'
     | '/dashboard/settings/costing'
+    | '/dashboard/settings/cutoff'
     | '/dashboard/settings/general'
     | '/dashboard/settings/google'
     | '/dashboard/settings/google-analytics'
@@ -3210,6 +3220,7 @@ export interface FileRouteTypes {
     | '/dashboard/payments/stripe'
     | '/dashboard/settings/clover'
     | '/dashboard/settings/costing'
+    | '/dashboard/settings/cutoff'
     | '/dashboard/settings/general'
     | '/dashboard/settings/google'
     | '/dashboard/settings/google-analytics'
@@ -3506,6 +3517,7 @@ export interface FileRouteTypes {
     | '/dashboard/payments/stripe'
     | '/dashboard/settings/clover'
     | '/dashboard/settings/costing'
+    | '/dashboard/settings/cutoff'
     | '/dashboard/settings/general'
     | '/dashboard/settings/google'
     | '/dashboard/settings/google-analytics'
@@ -4969,6 +4981,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardSettingsCostingRouteImport
       parentRoute: typeof DashboardSettingsRouteRoute
     }
+    '/dashboard/settings/cutoff': {
+      id: '/dashboard/settings/cutoff'
+      path: '/cutoff'
+      fullPath: '/dashboard/settings/cutoff'
+      preLoaderRoute: typeof DashboardSettingsCutoffRouteImport
+      parentRoute: typeof DashboardSettingsRouteRoute
+    }
     '/dashboard/settings/email-tracking': {
       id: '/dashboard/settings/email-tracking'
       path: '/email-tracking'
@@ -6121,6 +6140,7 @@ interface DashboardSettingsRouteRouteChildren {
   DashboardSettingsPaymentsRouteRoute: typeof DashboardSettingsPaymentsRouteRouteWithChildren
   DashboardSettingsCloverRoute: typeof DashboardSettingsCloverRoute
   DashboardSettingsCostingRoute: typeof DashboardSettingsCostingRoute
+  DashboardSettingsCutoffRoute: typeof DashboardSettingsCutoffRoute
   DashboardSettingsGeneralRoute: typeof DashboardSettingsGeneralRoute
   DashboardSettingsGoogleRoute: typeof DashboardSettingsGoogleRoute
   DashboardSettingsGoogleAnalyticsRoute: typeof DashboardSettingsGoogleAnalyticsRoute
@@ -6154,6 +6174,7 @@ const DashboardSettingsRouteRouteChildren: DashboardSettingsRouteRouteChildren =
       DashboardSettingsPaymentsRouteRouteWithChildren,
     DashboardSettingsCloverRoute: DashboardSettingsCloverRoute,
     DashboardSettingsCostingRoute: DashboardSettingsCostingRoute,
+    DashboardSettingsCutoffRoute: DashboardSettingsCutoffRoute,
     DashboardSettingsGeneralRoute: DashboardSettingsGeneralRoute,
     DashboardSettingsGoogleRoute: DashboardSettingsGoogleRoute,
     DashboardSettingsGoogleAnalyticsRoute:

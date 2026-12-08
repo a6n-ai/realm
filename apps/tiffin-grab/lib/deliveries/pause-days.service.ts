@@ -348,3 +348,13 @@ export async function autoResumeIfElapsed(orderId: bigint): Promise<void> {
     await retireLegacyPaused(tx, orderId);
   });
 }
+
+/** The cutoff hour every open day of the plan has, or null when a cutoff change makes them differ. */
+export async function sharedCutoffHour(orderId: bigint): Promise<number | null> {
+  const { timezone } = await getAppSettings();
+  const rows = await db.select({ cutoffAt: deliveries.cutoffAt }).from(deliveries)
+    .where(and(eq(deliveries.orderId, orderId), inArray(deliveries.status, ["scheduled", "paused"]), cutoffOpenSql(Date.now())));
+  const clock = new Intl.DateTimeFormat("en-US", { timeZone: timezone, hour: "numeric", hourCycle: "h23" });
+  const hours = new Set(rows.map((r) => Number(clock.format(r.cutoffAt))));
+  return hours.size === 1 ? [...hours][0]! : null;
+}

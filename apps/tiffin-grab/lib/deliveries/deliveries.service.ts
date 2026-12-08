@@ -2,13 +2,14 @@ import { formatAddressLine } from "@/lib/catalog/address-line";
 import { HAS_HOLIDAY_EXTRA, POINTED_AT } from "@/lib/deliveries/row-state";
 import { appTodayIso } from "@/lib/dates/today";
 import { isCutoffPassed } from "@/lib/dates/cutoff";
-import { ValidationError, cutoffMsFor, parseIsoDateUtc, weekdayKey, zonedDateIso } from "@foundry/commons";
+import { ValidationError, parseIsoDateUtc, weekdayKey, zonedDateIso } from "@foundry/commons";
 import { and, asc, eq, gte, inArray, isNotNull, isNull, ne, not, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db, type Tx } from "@/db/client";
 import { deliveries, deliveryCategorySwaps, deliveryExtraTiffins, deliveryFrequencies, deliveryMoves, deliveryZones, orderActivities, orders, plans, users } from "@/db/schema";
 import { mealSizeAllowedDays, mealSizeServesWeekends } from "./weekend-dish";
 import { getAppSettings } from "@/lib/settings";
+import { cutoffAtFor } from "@/lib/settings/cutoff-hour";
 import { allowedDaysError, orderDeliveryDays, planDaysError, planDeliveryDays, planWeek, type DayOfWeek, type TrialDays } from "@/lib/deliveries/schedule/delivery-days";
 import { subscriptionDeliveryDates } from "@/lib/deliveries/schedule/delivery-dates";
 import { trialDeliveryDates } from "@/lib/trial/schedule";
@@ -169,12 +170,12 @@ export async function materializeDeliveries(tx: Tx, order: Order): Promise<numbe
     }
   }
 
-  const { timezone, cutoffHour } = await getAppSettings();
+  const settings = await getAppSettings();
   const created = await tx.insert(deliveries).values(rows.map((r) => ({
     orderId: order.id,
     deliveryDate: r.deliveryDate,
     status: "scheduled" as const,
-    cutoffAt: cutoffMsFor(r.deliveryDate, cutoffHour, timezone),
+    cutoffAt: cutoffAtFor(r.deliveryDate, settings),
     tiffinUnits: r.tiffinUnits,
     coversDates: r.coversDates ?? null,
   }))).returning({ id: deliveries.id, deliveryDate: deliveries.deliveryDate, tiffinUnits: deliveries.tiffinUnits, organizationId: deliveries.organizationId });
@@ -753,7 +754,8 @@ export async function shiftMissedDeliveries(
   const [order] = await tx.select().from(orders).where(eq(orders.id, orderId)).limit(1);
   if (!order) return [];
 
-  const { timezone, cutoffHour } = await getAppSettings();
+  const settings = await getAppSettings();
+  const { timezone } = settings;
   const today = appTodayIso(timezone);
 
   const missed = await tx.select().from(deliveries).where(and(
@@ -787,7 +789,7 @@ export async function shiftMissedDeliveries(
     await tx.update(deliveries).set({ status: "skipped" }).where(eq(deliveries.id, row.id));
     // ponytail: a multi-day bundle (Mon+Tue, Fri+Sat+Sun) still keeps its old eating days, since
     // moveTrip only relabels single-day trips; spread a bundle over new days if one ever shifts.
-    const moved = await moveTrip(tx, row, target, cutoffMsFor(target, cutoffHour, timezone), target, order.persons, true, weekly);
+    const moved = await moveTrip(tx, row, target, cutoffAtFor(target, settings), target, order.persons, true, weekly);
     await tx.insert(orderActivities).values({
       orderId, deliveryId: moved.id, type: "pool_scheduled", createdBy: actorId,
       note: `Missed ${row.deliveryDate} while payment was unconfirmed; moved to ${target}`,
@@ -853,7 +855,8 @@ export async function rescheduleDelivery(
     if (row.status === "scheduled") {
       assertMutable(row);
     }
-    const { timezone, cutoffHour } = await getAppSettings();
+    const settings = await getAppSettings();
+    const { timezone } = settings;
     const lapsed = (await lapsedPauseDates(tx, [orderId])).get(orderId);
     const awaitingReconcile = row.status === "skipped" && holdAwaitingReconcile(
       { cutoffAt: row.cutoffAt, date: row.deliveryDate, optimoCompletionStatus: row.optimoCompletionStatus, lapsedPause: isLapsedPause(row, lapsed) },
@@ -889,7 +892,7 @@ export async function rescheduleDelivery(
 
     const today = appTodayIso(timezone);
     if (carriedOn < today) throw new ValidationError("Reschedule date cannot be in the past");
-    const newCutoff = cutoffMsFor(carriedOn, cutoffHour, timezone);
+    const newCutoff = cutoffAtFor(carriedOn, settings);
     if (isCutoffPassed(newCutoff, Date.now())) throw new ValidationError("That day's cutoff has already passed");
     // Plans never overlap: a day another live plan of this customer delivers on is not a move target.
     const other = order.userId == null ? null : (await otherPlanDays(tx, { userId: order.userId, foodCategory: await planFoodCategory(tx, order.planId), excludeOrderId: orderId })).onTrip(carriedOn);
@@ -1052,7 +1055,8 @@ export async function redeliverTrip(
     if (row.status !== "scheduled") throw new ValidationError(`Cannot re-deliver a ${row.status} delivery`);
 
     const order = await assertPlanEditable(tx, orderId, "This subscription can no longer be re-delivered");
-    const { timezone, cutoffHour } = await getAppSettings();
+    const settings = await getAppSettings();
+    const { timezone } = settings;
     const today = appTodayIso(timezone);
 
     // A weekly drop goes after the last drop, as shiftMissedDeliveries does: merged into the next one it would break the 3-tiffin cap.
@@ -1064,7 +1068,7 @@ export async function redeliverTrip(
       maxPlanDays: 30,
       skip: async (cursor) => {
         if (await holidayForOrderDate(tx, orderId, cursor)) return true;
-        if (cursor < today || isCutoffPassed(cutoffMsFor(cursor, cutoffHour, timezone), Date.now())) return true;
+        if (cursor < today || isCutoffPassed(cutoffAtFor(cursor, settings), Date.now())) return true;
         const [occupant] = await tx.select().from(deliveries)
           .where(and(eq(deliveries.orderId, orderId), eq(deliveries.deliveryDate, cursor))).limit(1);
         return occupant != null && occupant.status !== "scheduled";
@@ -1077,7 +1081,7 @@ export async function redeliverTrip(
       .returning({ id: deliveries.id });
     if (skipped.length === 0) throw new ValidationError("Cannot re-deliver a delivery that is no longer scheduled");
 
-    const moved = await moveTrip(tx, row, targetDate, cutoffMsFor(targetDate, cutoffHour, timezone), null, order.persons, false, weekly);
+    const moved = await moveTrip(tx, row, targetDate, cutoffAtFor(targetDate, settings), null, order.persons, false, weekly);
     await tx.insert(orderActivities).values([
       { orderId, deliveryId: row.id, type: "skipped", note: `Re-delivered on ${targetDate} (driver could not deliver)`, createdBy: actorId },
       { orderId, deliveryId: moved.id, type: "pool_scheduled", note: `Re-delivery of ${row.deliveryDate}${moved.merged ? " (merged)" : ""}`, createdBy: actorId },
@@ -1122,14 +1126,15 @@ export async function grantComplimentaryTiffin(
     const blocked = complimentaryBlocker(order.status, (await orderPaymentStatuses(tx, [order.id])).get(order.id) ?? []);
     if (blocked) throw new ValidationError(blocked);
 
-    const { timezone, cutoffHour } = await getAppSettings();
+    const settings = await getAppSettings();
+    const { timezone } = settings;
     const day = weekdayKey(parseIsoDateUtc(input.date));
     const allowedErr = allowedDaysError([day as DayOfWeek], await mealSizeAllowedDays(order.mealSizeId, tx));
     if (allowedErr) throw new ValidationError(allowedErr);
     if (!(await loadPlanDays(tx, order, { trial: "sendDays", weekdaysOnly: true })).has(day)) {
       throw new ValidationError("Pick one of this plan's delivery days");
     }
-    const cutoffAt = cutoffMsFor(input.date, cutoffHour, timezone);
+    const cutoffAt = cutoffAtFor(input.date, settings);
     if (isCutoffPassed(cutoffAt, Date.now())) throw new ValidationError("That day's cutoff has passed. Pick a later day.");
     await assertNotHoliday(tx, order.id, input.date);
     await dropVoidRows(tx, order.id, [input.date]);

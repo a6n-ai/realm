@@ -9,7 +9,7 @@ import { addDaysIso, daysBetween, utcIso } from "@foundry/commons/util/dates";
 import { pageOffset } from "@foundry/design-system/filters/parse-filter-state";
 import { wordpressImportSql } from "@/lib/orders/wordpress-import-sql";
 import { isWordpressImport } from "@/lib/orders/wordpress-import";
-import { NotFoundError, ValidationError, cutoffMsFor } from "@foundry/commons";
+import { NotFoundError, ValidationError } from "@foundry/commons";
 import type { Condition } from "@foundry/commons/model/condition";
 import type { Page, PageRequest } from "@foundry/commons/util/pagination";
 import { BaseRepository, UpdatableRepository, pageOrder } from "@foundry/database";
@@ -58,6 +58,7 @@ import { assertReassignAllowed, resolveAssignableOwner } from "../staff/reassign
 import { eatingDaysError, orderDeliveryDays, planDaysError, planDeliveryDays, planWeek, type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { mealSizeAllowedDays, mealSizeServesWeekends } from "../deliveries/weekend-dish";
 import { getAppSettings } from "@/lib/settings";
+import { cutoffAtFor } from "@/lib/settings/cutoff-hour";
 import { lockOrder, withOrderLock } from "./order-lock";
 import { enqueueOrderNotice } from "@/lib/notifications/order-notice";
 import { isQuantityOrder } from "./ordering";
@@ -449,7 +450,8 @@ class OrdersService extends SessionUpdatableService<typeof orders> {
   // award: it was paid on WordPress.
   async startMigrated(publicId: string, startDate: string): Promise<void> {
     const actorId = await this.currentUserId();
-    const { timezone, cutoffHour } = await getAppSettings();
+    const settings = await getAppSettings();
+    const { timezone } = settings;
     if (parseIsoDate(startDate) == null || startDate < appTodayIso(timezone)) {
       throw new ValidationError("Pick today or a later date");
     }
@@ -467,7 +469,7 @@ class OrdersService extends SessionUpdatableService<typeof orders> {
         trips: tripsFor(freq.key, (order.eatingDays ?? []) as DayOfWeek[]),
         persons: order.persons,
         targetTiffinCount: order.tiffinCount,
-      }).map((r) => ({ ...r, cutoffAt: cutoffMsFor(r.deliveryDate, cutoffHour, timezone) }));
+      }).map((r) => ({ ...r, cutoffAt: cutoffAtFor(r.deliveryDate, settings) }));
       if (!rows.length) throw new ValidationError("This plan has no tiffins left to schedule");
       assertFirstDeliveryOpen(rows[0]);
       // Bounded rows can run past durationWeeks; cover the span they actually occupy.
@@ -599,7 +601,8 @@ class OrdersService extends SessionUpdatableService<typeof orders> {
     const force = opts.force === true;
     const reset = opts.reset === true;
     const actorId = await this.currentUserId();
-    const { timezone, cutoffHour } = await getAppSettings();
+    const settings = await getAppSettings();
+    const { timezone, cutoffHour } = settings;
     await withOrderLock(publicId, async (tx) => {
       const [order] = await tx.select().from(orders).where(eq(orders.publicId, publicId)).for("update").limit(1);
       if (!order) throw new NotFoundError(`Order not found: ${publicId}`);
@@ -641,7 +644,7 @@ class OrdersService extends SessionUpdatableService<typeof orders> {
             ...r,
             orderId: order.id,
             status: "scheduled" as const,
-            cutoffAt: cutoffMsFor(r.deliveryDate, cutoffHour, timezone),
+            cutoffAt: cutoffAtFor(r.deliveryDate, settings),
             organizationId: order.organizationId,
           })));
         }
@@ -673,7 +676,8 @@ class OrdersService extends SessionUpdatableService<typeof orders> {
   // the new last day is brought forward to follow it.
   async changeEatingDays(publicId: string, days: DayOfWeek[]): Promise<void> {
     const actorId = await this.currentUserId();
-    const { timezone, cutoffHour, minTiffinsPerWeek, maxTiffinsPerWeek } = await getAppSettings();
+    const settings = await getAppSettings();
+    const { minTiffinsPerWeek, maxTiffinsPerWeek } = settings;
     const label = (d: readonly string[]) => d.map((x) => x.charAt(0).toUpperCase() + x.slice(1)).join(", ");
     await withOrderLock(publicId, async (tx) => {
       const [order] = await tx.select().from(orders).where(eq(orders.publicId, publicId)).for("update").limit(1);
@@ -745,7 +749,7 @@ class OrdersService extends SessionUpdatableService<typeof orders> {
             deliveryDate: c.deliveryDate,
             tiffinUnits,
             coversDates: c.coversDates.slice(0, Math.ceil(tiffinUnits / order.persons)),
-            cutoffAt: cutoffMsFor(c.deliveryDate, cutoffHour, timezone),
+            cutoffAt: cutoffAtFor(c.deliveryDate, settings),
           });
           left -= tiffinUnits;
         }
@@ -762,7 +766,7 @@ class OrdersService extends SessionUpdatableService<typeof orders> {
         for (const [i, r] of tail.entries()) {
           const to = free[i];
           if (!to || to >= r.deliveryDate) break;
-          await tx.update(deliveries).set({ deliveryDate: to, coversDates: r.coversDates && [to], cutoffAt: cutoffMsFor(to, cutoffHour, timezone) })
+          await tx.update(deliveries).set({ deliveryDate: to, coversDates: r.coversDates && [to], cutoffAt: cutoffAtFor(to, settings) })
             .where(eq(deliveries.id, r.id));
           await tx.update(deliveryMoves).set({ toEatDate: to })
             .where(and(eq(deliveryMoves.toDeliveryId, r.id), eq(deliveryMoves.toEatDate, r.deliveryDate)));

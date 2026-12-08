@@ -11,7 +11,7 @@ import { requirePermission } from "@/lib/auth/guards";
 import { isCutoffPassed } from "@/lib/dates/cutoff";
 import { saveMeals, type MealPickInput } from "@/lib/menu/meal-picks.service";
 import { setDeliveryAddress, rescheduleDelivery } from "@/lib/deliveries/deliveries.service";
-import { listPauseDays, pauseDays, releasePausedDaysDetailed, type PauseDay, type ReclosedDay } from "@/lib/deliveries/pause-days.service";
+import { listPauseDays, pauseDays, releasePausedDaysDetailed, sharedCutoffHour, type PauseDay, type ReclosedDay } from "@/lib/deliveries/pause-days.service";
 import { autoMovePausedOn, setAutoMovePaused } from "@/lib/deliveries/pause-auto-move";
 import { applyDeliverySwap, removeDeliverySwap } from "@/lib/menu/category-swaps.service";
 import { listValidSwapOptionsForDelivery } from "@/lib/menu/swap-options.service";
@@ -74,13 +74,13 @@ export async function setMyDeliveryAddress(
 
 export type PauseDayChoice = PauseDay;
 
-export async function loadMyPauseDays(orderPublicId: string): Promise<ActionResult<{ days: PauseDayChoice[]; autoMove: boolean }>> {
+export async function loadMyPauseDays(orderPublicId: string): Promise<ActionResult<{ days: PauseDayChoice[]; autoMove: boolean; cutoffHour: number | null }>> {
   return runAction(async () => {
     await assertCanManageOrder(orderPublicId);
     const [order] = await db.select({ id: orders.id }).from(orders).where(eq(orders.publicId, orderPublicId)).limit(1);
     if (!order) throw new NotFoundError("Subscription not found");
-    const [days, autoMove] = await Promise.all([listPauseDays(order.id), autoMovePausedOn(db, order.id)]);
-    return { days, autoMove };
+    const [days, autoMove, cutoffHour] = await Promise.all([listPauseDays(order.id), autoMovePausedOn(db, order.id), sharedCutoffHour(order.id)]);
+    return { days, autoMove, cutoffHour };
   });
 }
 

@@ -22,7 +22,9 @@ export function PauseSheet({ plan, open, onDone, onMove, ui }: Omit<ActionSheetP
   const [error, setError] = useState<string | null>(null);
   const [autoMove, setAutoMove] = useState<boolean | null>(null);
   const { limits, usage } = plan.pause;
-  const cut = plan.ctx?.cutoffHour != null ? cutoffTime(plan.ctx.cutoffHour) : null;
+  // Not plan.ctx.cutoffHour: that is tomorrow's, and a cutoff change gives other days another hour.
+  const [cutoffHour, setCutoffHour] = useState<number | null>(null);
+  const cut = cutoffHour != null ? cutoffTime(cutoffHour) : null;
   const left = limits?.maxPauses == null ? null : Math.max(limits.maxPauses - (usage?.count ?? 0), 0);
   const daysLeft = limits?.maxPauseDaysTotal == null ? null : Math.max(limits.maxPauseDaysTotal - (usage?.daysUsed ?? 0), 0);
   const stretch = limits?.maxPauseStretchDays ?? null;
@@ -35,7 +37,7 @@ export function PauseSheet({ plan, open, onDone, onMove, ui }: Omit<ActionSheetP
     loadMyPauseDays(plan.orderId).then((res) => {
       if (cancel) return;
       if ("error" in res) setError(sanitizeClientError(res.error));
-      else { setDays(res.days); setAutoMove(res.autoMove); }
+      else { setDays(res.days); setAutoMove(res.autoMove); setCutoffHour(res.cutoffHour); }
     });
     return () => { cancel = true; };
   }, [open, plan.orderId]);

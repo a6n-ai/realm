@@ -22,7 +22,6 @@ const AUTO = "auto"; // Select needs a non-empty value; maps to null (derive fro
 
 const FIELDS = [
   { key: "timezone", label: "App timezone", hint: "Used for all delivery cutoffs and time display." },
-  { key: "cutoffHour", label: "Selection cutoff hour (0–23)", hint: "Orders for a day lock at this hour the day before, in the app timezone." },
   { key: "currency", label: "Currency", hint: "Currency all amounts are captured and displayed in." },
   { key: "defaultCountry", label: "Default phone country", hint: "Country pre-selected in every phone-number input." },
 ] as const;
@@ -41,15 +40,14 @@ function toNullableInt(v: string): number | null {
 }
 
 export function SettingsForm({
-  timezone, cutoffHour, currency, defaultCountry, autoCountry,
+  timezone, currency, defaultCountry, autoCountry,
   defaultMaxPauses, defaultMaxPauseDaysTotal, defaultMaxPauseStretchDays,
 }: {
-  timezone: string; cutoffHour: number; currency: string; defaultCountry: string | null; autoCountry: string;
+  timezone: string; currency: string; defaultCountry: string | null; autoCountry: string;
   defaultMaxPauses: number | null; defaultMaxPauseDaysTotal: number | null; defaultMaxPauseStretchDays: number | null;
 }) {
   const router = useRouter();
   const [tz, setTz] = useState(timezone);
-  const [hour, setHour] = useState(String(cutoffHour));
   const [ccy, setCcy] = useState(currency);
   const [country, setCountry] = useState(defaultCountry ?? AUTO);
   const [maxPauses, setMaxPauses] = useState(defaultMaxPauses == null ? "" : String(defaultMaxPauses));
@@ -59,17 +57,11 @@ export function SettingsForm({
   const [pending, start] = useTransition();
 
   const save = () => {
-    const parsed = parseInt(hour, 10);
-    if (Number.isNaN(parsed) || parsed < 0 || parsed > 23) {
-      setError("Cutoff hour must be 0–23");
-      return;
-    }
     start(async () => {
       setError(null);
       try {
         const res = await saveAppSettings({
           timezone: tz,
-          cutoffHour: parsed,
           currency: ccy,
           defaultCountry: country === AUTO ? null : country,
           defaultMaxPauses: toNullableInt(maxPauses),
@@ -97,19 +89,14 @@ export function SettingsForm({
       </div>
       <div>
         <Label>{FIELDS[1].label}</Label>
-        <Input type="number" min={0} max={23} step={1} required value={hour} onChange={(e) => setHour(e.target.value)} />
-        <p className="text-muted-foreground mt-1 text-xs">{FIELDS[1].hint}</p>
-      </div>
-      <div>
-        <Label>{FIELDS[2].label}</Label>
         <Select value={ccy} onValueChange={setCcy}>
           <SelectTrigger><SelectValue /></SelectTrigger>
           <SelectContent>{CURRENCIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
         </Select>
-        <p className="text-muted-foreground mt-1 text-xs">{FIELDS[2].hint}</p>
+        <p className="text-muted-foreground mt-1 text-xs">{FIELDS[1].hint}</p>
       </div>
       <div>
-        <Label>{FIELDS[3].label}</Label>
+        <Label>{FIELDS[2].label}</Label>
         <Select value={country} onValueChange={setCountry}>
           <SelectTrigger><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -117,7 +104,7 @@ export function SettingsForm({
             {COUNTRIES.map((c) => <SelectItem key={c.code} value={c.code}>{c.name} ({c.code})</SelectItem>)}
           </SelectContent>
         </Select>
-        <p className="text-muted-foreground mt-1 text-xs">{FIELDS[3].hint}</p>
+        <p className="text-muted-foreground mt-1 text-xs">{FIELDS[2].hint}</p>
       </div>
       <div>
         <Label>{PAUSE_FIELDS[0].label}</Label>

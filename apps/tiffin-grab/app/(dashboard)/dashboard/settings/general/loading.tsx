@@ -6,7 +6,7 @@ import { SettingsFormSkeleton } from "./settings-form";
 export default function Loading() {
   return (
     <SettingsPageFrame icon={SettingsIcon} title="General">
-      <SectionCard title="Time & cutoff" subtitle="App timezone and order cutoff.">
+      <SectionCard title="Time & region" subtitle="App timezone, currency, phone country and pause limits.">
         <SettingsFormSkeleton />
       </SectionCard>
     </SettingsPageFrame>

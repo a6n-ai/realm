@@ -4,7 +4,7 @@ import { appTodayIso } from "@/lib/dates/today";
 import { isCutoffPassed } from "@/lib/dates/cutoff";
 import { ENDED, ONGOING, RUNNING, inOrderStatuses } from "@/lib/orders/status";
 import { orderStatusIn } from "@/lib/orders/status-sql";
-import { NotFoundError, ValidationError, cutoffMsFor } from "@foundry/commons";
+import { NotFoundError, ValidationError } from "@foundry/commons";
 import { createLogger } from "@foundry/commons/logger";
 import { alias } from "drizzle-orm/pg-core";
 import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, not, sql } from "drizzle-orm";
@@ -19,6 +19,7 @@ import { enqueueNotification } from "@/lib/notifications/enqueue";
 import { orderTemplateVars } from "@/lib/notifications/events";
 import { notificationTables } from "@/lib/notifications/tables";
 import { getAppSettings } from "@/lib/settings";
+import { cutoffAtFor } from "@/lib/settings/cutoff-hour";
 import { getBrandOrgId } from "../services/organizations.service";
 import { removeStopsBestEffort, type OptimoSyncedRow } from "../optimoroute/stops";
 import { applyHolidaysToOrder, placeHolidayExtras, undoHolidayForOrder, type HolidayApplied, type HolidayUndone } from "./holiday-apply";
@@ -295,8 +296,8 @@ export async function removeHoliday(publicId: string, actorId: bigint | null, vi
   const holiday = await scopedHoliday(publicId, visible);
   if (holiday.date <= (await today())) throw new ValidationError("Only a future holiday can be removed");
   // A day whose cutoff has passed cannot be put back on the schedule, so removal would strand its tiffin.
-  const { cutoffHour, timezone } = await getAppSettings();
-  if (isCutoffPassed(cutoffMsFor(holiday.date, cutoffHour, timezone), Date.now())) {
+  const settings = await getAppSettings();
+  if (isCutoffPassed(cutoffAtFor(holiday.date, settings), Date.now())) {
     throw new ValidationError(`This holiday can no longer be removed: the cutoff for ${humanDate(holiday.date)} has passed.`);
   }
 

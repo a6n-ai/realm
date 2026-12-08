@@ -53,12 +53,15 @@ export async function invalidateCatalogSnapshot(): Promise<void> {
 // orgId scopes to that franchise's rows plus shared (null organizationId) rows. Omit it to see every row.
 export async function loadCatalogSnapshot(orgId?: string | null): Promise<CatalogSnapshot> {
   const key = `snapshot:${orgId ?? "global"}`;
-  const cached = await catalogCache.getOrSet(key, () => fetchCatalogSnapshot(orgId));
+  let snapshot = await catalogCache.getOrSet(key, () => fetchCatalogSnapshot(orgId));
   // A discount window opened or closed since this copy was built (KV keeps it up to 10 min): prices are stale.
-  if (cached.validUntil == null || cached.validUntil > Date.now()) return cached;
-  const fresh = await fetchCatalogSnapshot(orgId);
-  await catalogCache.set(key, fresh);
-  return fresh;
+  if (snapshot.validUntil != null && snapshot.validUntil <= Date.now()) {
+    snapshot = await fetchCatalogSnapshot(orgId);
+    await catalogCache.set(key, snapshot);
+  }
+  // Never cached with the snapshot: the hour for tomorrow moves at midnight and with a cutoff change.
+  const { cutoffHour, standingCutoffHour } = await getAppSettings();
+  return { ...snapshot, cutoffHour, standingCutoffHour };
 }
 
 export function scopedTo(column: AnyPgColumn, orgId: string | null | undefined): SQL | undefined {
@@ -204,7 +207,6 @@ async function fetchCatalogSnapshot(orgId?: string | null): Promise<CatalogSnaps
     ),
     minTiffinsPerWeek: settings.minTiffinsPerWeek,
     timezone: settings.timezone,
-    cutoffHour: settings.cutoffHour,
     maxTiffinsPerWeek: settings.maxTiffinsPerWeek,
     // A row whose target is inactive/missing is dropped rather than widened to "all".
     discounts: additiveDiscountRows.flatMap((d) => {
