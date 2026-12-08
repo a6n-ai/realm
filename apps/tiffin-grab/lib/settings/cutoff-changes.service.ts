@@ -12,6 +12,7 @@ import { enqueueNotifications } from "@/lib/notifications/enqueue";
 import { orderBrand } from "@/lib/notifications/events";
 import { getAppSettings, readCutoffSettings, settingsCache } from "@/lib/settings";
 import { cutoffAtFor, cutoffHourOn } from "./cutoff-hour";
+import { ensureCutoffTemplates } from "@/lib/notifications/cutoff-template";
 
 export type CutoffChangeInput = { fromDate: string; untilDate?: string | null; hour: number };
 export type CutoffChangeView = { publicId: string; fromDate: string; untilDate: string | null; hour: number };
@@ -135,6 +136,7 @@ async function announce(
   // Brand of the mail: HealthGrab only when every plan of theirs is a health plan.
   for (const r of rows) if (r.planType !== "healthy" || !customers.has(r.userId)) customers.set(r.userId, r);
 
+  await ensureCutoffTemplates(tx);
   await enqueueNotifications(tx, [...customers].map(([userId, c]) => ({
     event: "cutoff_changed" as const,
     recipientId: userId,

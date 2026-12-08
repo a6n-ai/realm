@@ -6,7 +6,7 @@ import { addDaysIso } from "@foundry/commons/util/dates";
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 
 const { db } = await import("@/db/client");
-const { app, cutoffChanges, deliveries, orders } = await import("@/db/schema");
+const { app, cutoffChanges, deliveries, notificationTemplate, orders } = await import("@/db/schema");
 const { notificationTables } = await import("@/lib/notifications/tables");
 const { getAppSettings, settingsCache } = await import("@/lib/settings");
 const { appTodayIso } = await import("@/lib/dates/today");
@@ -48,6 +48,21 @@ const sent = async (prefix: string, userId: bigint) =>
 const bodyOf = (rows: { payload: unknown }[]) => (rows[0]!.payload as { body: string }).body;
 
 describe("createCutoffChange", () => {
+  // The engine drops a notice that has no template row, and nothing else creates one for this event.
+  it("creates the missing mail and in-app templates, and keeps staff edits", async () => {
+    const mine = eq(notificationTemplate.event, "cutoff_changed" as never);
+    await db.delete(notificationTemplate).where(mine);
+    await createCutoffChange({ fromDate: "2030-01-09", untilDate: "2030-01-09", hour: 12 }, null);
+    const made = await db.select().from(notificationTemplate).where(mine);
+    expect(made.map((r) => r.channel).sort()).toEqual(["email", "in_app"]);
+    expect(made.find((r) => r.channel === "email")!.html).toContain("{{cutoff.outcome}}");
+
+    await db.update(notificationTemplate).set({ subject: "Staff wording" }).where(mine);
+    await createCutoffChange({ fromDate: "2030-01-14", untilDate: "2030-01-14", hour: 12 }, null);
+    expect((await db.select().from(notificationTemplate).where(mine)).map((r) => r.subject)).toEqual(["Staff wording", "Staff wording"]);
+    await db.delete(notificationTemplate).where(mine);
+  });
+
   it("re-stamps only open rows inside the range", async () => {
     const { order, fri } = await makeTripOrder(A, `${PFX}a`);
     const frozen = Date.now() - 1000;
