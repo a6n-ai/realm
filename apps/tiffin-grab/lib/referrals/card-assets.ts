@@ -11,7 +11,7 @@ async function load(name: string, origin: URL): Promise<ArrayBuffer> {
     if (!res.ok) throw new Error(`refer-card asset ${name}: ${res.status}`);
     return res.arrayBuffer();
   }
-  // Standalone server.js chdirs to the app dir; next.config.ts traces public/refer-card into the build.
+  // Off Workers the app directory is the working directory; next.config.ts traces public/refer-card into the Next build.
   return new Uint8Array(await readFile(path.join(process.cwd(), "public/refer-card", name))).buffer;
 }
 
