@@ -72,7 +72,6 @@ export async function subscribePageData(params: SubscribeParams, request: Subscr
         quote: quote ? { picks: initial, codes: quoteCodes(params), coins: quoteCoins(params) } : null,
         promoCodes: quote ? [] : quoteCodes(params),
         signIn,
-        freeDelivery: health.freeDelivery,
         modes: modeOptions(open),
       } satisfies ComponentProps<typeof HealthForm>;
       return { kind: "health" as const, form, gift, coupons: coupons.filter((c) => !c.planTypes.length || c.planTypes.includes(health.category)) };

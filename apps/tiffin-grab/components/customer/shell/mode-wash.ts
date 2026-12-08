@@ -1,7 +1,7 @@
 import type { PlanType } from "@/db/schema/enums";
 import { BRANDS, siteForPlanType } from "@/lib/brand";
 
-export const WASH_CAP_MS = 3000;
+export const WASH_CAP_MS = 8000;
 export const WASH_HOLD_MS = 1200;
 const GROW_MS = 360;
 const FADE_MS = 220;

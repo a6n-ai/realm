@@ -21,16 +21,30 @@ export function BrowserChrome() {
 
   useEffect(() => {
     const body = document.body;
-    body.style.backgroundColor = "";
-    const color = getComputedStyle(body).backgroundColor;
-    for (const el of [document.documentElement, body]) el.style.backgroundColor = color;
-    document.documentElement.style.colorScheme = resolvedTheme;
-    setMeta("color-scheme", resolvedTheme);
-    setMeta("theme-color", color);
+    // What the body rules in globals.css key on.
+    const mode = () => `${document.querySelector("[data-mode]")?.getAttribute("data-mode")} ${document.querySelector(".order-flow") !== null}`;
+    let painted = mode();
+    const paint = () => {
+      body.style.backgroundColor = "";
+      const color = getComputedStyle(body).backgroundColor;
+      for (const el of [document.documentElement, body]) el.style.backgroundColor = color;
+      document.documentElement.style.colorScheme = resolvedTheme;
+      setMeta("color-scheme", resolvedTheme);
+      setMeta("theme-color", color);
+    };
+    paint();
+    // A mode switch keeps the path, and the inline colour above would hold the old mode's ground.
+    const watch = new MutationObserver(() => {
+      if (mode() === painted) return;
+      painted = mode();
+      paint();
+    });
+    watch.observe(body, { subtree: true, childList: true, attributeFilter: ["data-mode"] });
+    return () => watch.disconnect();
   }, [resolvedTheme, pathname]);
 
   // Safari samples these edge strips. z above header and tab bar (z-40), below sheets (z-50) so a scrim tints the bars.
-  const strip = "pointer-events-none fixed inset-x-0 z-[45] bg-background";
+  const strip = "pointer-events-none fixed inset-x-0 z-[45] bg-background [body:has(>[data-mode-wash])_&]:hidden";
   // No strips over a full-bleed hero or the public site: they read as a bar at the edge. Keyed on what is on the page,
   // not the pathname, because public pages are rewritten to /site/<org>.
   return (

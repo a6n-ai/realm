@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { gtagEvent } from "@foundry/google-analytics/client";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
-import { Truck } from "lucide-react";
 import { useAppCurrency, useFormatMoney } from "@/components/app-currency";
 import { HealthBrandLink } from "@/components/brand-logo";
 import { BottomBar, Button, buttonClass, Notice, Reason, Sheet, Skeleton } from "@/components/kit";
@@ -16,6 +15,7 @@ import { DeliveryCheck } from "@/components/wizard/delivery-check";
 import { IdentityGate } from "@/components/wizard/identity-gate";
 import { ModeNotOpen } from "@/components/wizard/mode-not-open";
 import { selectablePlans } from "@/components/wizard/plan-filter";
+import { ORDER_ASIDE, ORDER_FRAME } from "@/components/wizard/order-frame";
 import { CHECKOUT_STEPS, Progress } from "@/components/wizard/progress";
 import { SubscribeChrome } from "@/components/wizard/subscribe-chrome";
 import type { HealthStep } from "@/lib/health-form/meal-form";
@@ -115,8 +115,10 @@ function HealthBuilder(p: HealthFormProps) {
     return (
       <div className="order-flow pb-[calc(var(--bottom-bar-h,7rem)+1rem)] sm:pb-6">
         <SubscribeChrome closeHref={p.closeHref} onBack={() => setCart(null)} stepTag="Your details" brand={brand} />
+        <div className={ORDER_FRAME}>
+        <div className="min-w-0">
         <Progress steps={CHECKOUT_STEPS} current={1} planNames={labels} />
-        <div className="mb-6"><HealthSummary catalog={p.catalog} s={cart} result={f.result} names={names} mealsPerWeek={f.mealsPerWeek} /></div>
+        <div className="mb-6 md:hidden"><HealthSummary catalog={p.catalog} s={cart} result={f.result} names={names} mealsPerWeek={f.mealsPerWeek} /></div>
         <IdentityGate
           googleClientId={p.signIn.googleClientId}
           oauthError={p.signIn.oauthError}
@@ -125,12 +127,17 @@ function HealthBuilder(p: HealthFormProps) {
           onBack={() => setCart(null)}
           intro={{ title: "Save your plan.", body: "Enter your email and we'll send a 6-digit code. New here? That creates your account." }}
         />
+        </div>
+        <aside aria-label="Plan summary" className={ORDER_ASIDE}>
+          <HealthSummary catalog={p.catalog} s={cart} result={f.result} names={names} mealsPerWeek={f.mealsPerWeek} />
+        </aside>
+        </div>
       </div>
     );
   }
 
   const ahead = f.steps[f.step + 1];
-  const sub = current === "meals" && f.isTrial ? "how many trial meals?" : current === "start" && f.offered.length ? "and what goes in it" : HEADING[current].sub;
+  const sub = current === "meals" && f.isTrial ? "how many trial meals?" : current === "start" && f.offered.length ? "and what goes in it" : current === "schedule" && f.options.length === 1 ? "how long should it run?" : HEADING[current].sub;
   // The price comes from the server quote only.
   const planLine = f.isTrial ? `${unitCount(f.s.trialDays ?? 0, "meal")} in your trial` : `${unitCount(f.mealsPerWeek, "meal")} a week`;
   const line = f.result ? `${unitCount(f.result.tiffinCount, "meal")} · ${money(f.result.total)}` : planLine;
@@ -144,10 +151,10 @@ function HealthBuilder(p: HealthFormProps) {
         brand={brand}
         trailing={p.modes.length > 1 ? <ModeSwitch mode={p.rules.template} options={p.modes} ask={f.touched} onPick={() => wizardSession.clearDraft()} hrefFor={(next) => `${window.location.pathname}?mode=${next}`} /> : undefined}
       />
-      <Progress steps={CHECKOUT_STEPS} current={0} planParts={labels.length} planAt={labels.indexOf(LABEL[current])} planNames={labels} />
 
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start lg:gap-8">
+      <div className={ORDER_FRAME}>
       <div className="min-w-0">
+      <Progress steps={CHECKOUT_STEPS} current={0} planParts={labels.length} planAt={labels.indexOf(LABEL[current])} planNames={labels} />
       {f.step === 0 ? (
         <div className="mb-6 flex flex-col gap-3">
           <DeliveryCheck />
@@ -188,37 +195,20 @@ function HealthBuilder(p: HealthFormProps) {
             </span>
           </Notice>
         ) : f.priceState.loading ? (
-          <Skeleton className={running ? "h-36 w-full rounded-3xl lg:hidden" : "h-6 w-40"} />
+          <Skeleton className={running ? "h-36 w-full rounded-3xl md:hidden" : "h-6 w-40"} />
         ) : running ? (
-          <Receipt result={f.result} plan={planLine} className="lg:hidden" />
+          <Receipt result={f.result} plan={planLine} className="md:hidden" />
         ) : f.result ? (
-          <button type="button" onClick={() => setInvoiceOpen(true)} className="w-fit text-footnote font-semibold text-primary underline-offset-4 hover:underline lg:hidden">Price details</button>
+          <button type="button" onClick={() => setInvoiceOpen(true)} className="w-fit text-footnote font-semibold text-primary underline-offset-4 hover:underline md:hidden">Price details</button>
         ) : null}
       </div>
 
-      {p.freeDelivery ? (
-        <ul className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-footnote text-muted-foreground" aria-label="Why customers stay">
-          <li className="flex items-center gap-1"><Truck aria-hidden className="size-3.5" />Free delivery</li>
-        </ul>
-      ) : null}
-      </div>
-
-      <aside aria-label="Plan summary" className="hidden lg:sticky lg:top-24 lg:block">
-        <div aria-hidden className="mb-2 h-1 rounded-full bg-(--health-lime)" />
-        <HealthSummary catalog={p.catalog} s={f.s} result={f.result} names={names} mealsPerWeek={f.mealsPerWeek} loading={f.priceState.loading} />
-      </aside>
-      </div>
-
-      <Sheet bottom open={invoiceOpen && f.result != null} onClose={() => setInvoiceOpen(false)} title="Price summary">
-        {f.result && <div className="pb-3"><HealthSummary catalog={p.catalog} s={f.s} result={f.result} names={names} mealsPerWeek={f.mealsPerWeek} /></div>}
-      </Sheet>
-
-      <BottomBar note={f.reason ?? undefined} className="sm:sticky sm:mt-6 sm:px-0">
-        <Button variant="quiet" size="lg" className="min-h-14 w-24 shrink-0 border-foreground/20 !bg-card" onClick={f.goBack}>Back</Button>
+      <BottomBar note={f.reason ?? undefined} className="sm:sticky sm:mt-8 sm:px-0">
+        <Button variant="quiet" size="lg" className="w-28 shrink-0 border-foreground/20 !bg-card" onClick={f.goBack}>Back</Button>
         <Button
           variant="primary"
           size="lg"
-          className="min-h-14 flex-1 flex-col gap-0 leading-tight"
+          className="flex-1 flex-col gap-0 leading-tight"
           disabled={f.reason !== null}
           onClick={ahead ? f.goNext : () => deploy()}
           aria-label={ahead ? LABEL[ahead] : "Continue to checkout"}
@@ -228,6 +218,17 @@ function HealthBuilder(p: HealthFormProps) {
           <span id="health-next-line" className="text-footnote font-medium tabular-nums">{line}</span>
         </Button>
       </BottomBar>
+      </div>
+
+      <aside aria-label="Plan summary" className={ORDER_ASIDE}>
+        <HealthSummary catalog={p.catalog} s={f.s} result={f.result} names={names} mealsPerWeek={f.mealsPerWeek} loading={f.priceState.loading} />
+      </aside>
+      </div>
+
+      <Sheet bottom open={invoiceOpen && f.result != null} onClose={() => setInvoiceOpen(false)} title="Price summary">
+        {f.result && <div className="pb-3"><HealthSummary catalog={p.catalog} s={f.s} result={f.result} names={names} mealsPerWeek={f.mealsPerWeek} /></div>}
+      </Sheet>
+
     </div>
   );
 }

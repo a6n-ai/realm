@@ -2,7 +2,6 @@ import "server-only";
 import type { PlanType } from "@/db/schema/enums";
 import { categoryRules, catalogForCategory, type CategoryRules } from "@/lib/catalog/category-rules";
 import { toClientCatalog, type ClientCatalogSnapshot } from "@/lib/catalog/types";
-import { deliveryIsFree } from "@/lib/landing/live-figures";
 import { healthTrial, type HealthTrial, type ReleasedMealWeek } from "@/lib/health-form/meal-form";
 import { releasedMealWeeks } from "@/lib/menu/released-meal-weeks";
 import { getTrialSettings } from "@/lib/trial/trial-settings.service";
@@ -16,7 +15,6 @@ export type HealthFormInputs = {
   weeks: ReleasedMealWeek[];
   today: Date;
   holidayDates: string[];
-  freeDelivery: boolean;
 };
 
 /** What the Health form reads on the server. Null when the mode has no plan, so the page can say it is not open. */
@@ -34,6 +32,5 @@ export async function loadHealthFormInputs(orgId: string | null, mode: PlanType)
     weeks,
     today,
     holidayDates,
-    freeDelivery: deliveryIsFree(catalog, category),
   };
 }

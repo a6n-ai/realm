@@ -31,7 +31,6 @@ export type HealthFormProps = {
   promoCodes?: string[];
   checkout?: CheckoutProps;
   signIn?: { googleClientId: string | null; oauthError: string | null; referralCode: string };
-  freeDelivery: boolean;
   modes: { mode: PlanType; label: string }[];
   intro?: ReactNode;
 };
@@ -65,6 +64,8 @@ function settle(p: HealthFormProps, st: Form): Form {
   const s: WizardSelections = { ...st.s, eatingDays: [], addonSelections: [] };
   const { regular } = sizeChoice(p.catalog, s.planKey);
   if (s.mealSizeId === "" && regular.length === 1) s.mealSizeId = regular[0]!.publicId;
+  // One length on offer has no picker, so it has to be set here.
+  if (p.catalog.durations?.length === 1) s.durationWeeks = p.catalog.durations[0]!.weeks;
   const isTrial = selectionIsTrial(p.catalog, s);
   const options = mealOptions(p.catalog, s);
   if (!options.some((o) => o.key === s.frequencyKey)) s.frequencyKey = options.length === 1 ? options[0]!.key : "";
