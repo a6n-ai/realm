@@ -1,4 +1,4 @@
-import { test as base, expect } from "@playwright/test";
+import { test as base, expect, type Page } from "@playwright/test";
 import path from "node:path";
 import { expectHealthyPage, expectNoHttpFailure } from "./helpers/assert";
 import { customerCreds } from "./helpers/auth";
@@ -35,19 +35,29 @@ export const test = base.extend<Fixtures>({
     { auto: true },
   ],
   // The TanStack shell paints before it hydrates, and a click in that gap does nothing. A loaded runner makes the gap long,
-  // so a goto to a signed-in page returns once the shell has asked for its realtime stream.
+  // so a goto to a signed-in page returns once the shell has asked for its realtime stream. Contexts a spec opens itself
+  // (the customer beside the admin) need the same wait.
   hydratedGoto: [
-    async ({ page }, use, testInfo) => {
-      if (testInfo.project.name.endsWith("-start")) {
-        const goto = page.goto.bind(page);
-        page.goto = async (url, options) => {
-          const shell = /\/(dashboard|me)(\/|\?|$)/.test(url) ? page.waitForRequest(/\/api\/realtime\?/, { timeout: 20_000 }).catch(() => undefined) : undefined;
+    async ({ page, browser }, use, testInfo) => {
+      if (!testInfo.project.name.endsWith("-start")) return use();
+      const waitForShell = (target: Page) => {
+        const goto = target.goto.bind(target);
+        target.goto = async (url, options) => {
+          const shell = /\/(dashboard|me)(\/|\?|$)/.test(url) ? target.waitForRequest(/\/api\/realtime\?/, { timeout: 20_000 }).catch(() => undefined) : undefined;
           const res = await goto(url, options);
           await shell;
           return res;
         };
-      }
+      };
+      waitForShell(page);
+      const newContext = browser.newContext;
+      browser.newContext = async (options) => {
+        const context = await newContext.call(browser, options);
+        context.on("page", waitForShell);
+        return context;
+      };
       await use();
+      browser.newContext = newContext;
     },
     { auto: true },
   ],
