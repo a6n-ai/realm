@@ -1,0 +1,237 @@
+import { atomic, newId } from "@foundry/database";
+import { type SQL, sql } from "drizzle-orm";
+import type { CrmDb } from "../../db/client";
+import type { Actor } from "../auth/actor";
+import { fromIso, isDeliveryDay, startWindow, toIso } from "../plan-builder";
+import { cutoffAt, deliveryDates, nextDeliveryAfter } from "./schedule";
+import type { CreateOrderInput, OrderListInput, OrderTab } from "./schemas";
+
+export const ORDER_PAGE = 25;
+
+export type OrderRow = {
+  id: string;
+  customerId: string;
+  customerName: string;
+  planKey: string;
+  planName: string;
+  tier: string;
+  meals: string;
+  days: number;
+  startDate: string;
+  lastDate: string | null;
+  nextDate: string | null;
+  remaining: number;
+  totalAed: number;
+  status: string;
+  paymentStatus: string;
+  createdAt: number;
+};
+export type DeliveryRow = { id: string; date: string; status: string; cutoffAt: number; makeupFor: string | null };
+export type ActivityData = Record<string, string | number | null>;
+export type ActivityRow = { id: string; type: string; createdAt: number; actorName: string | null; data: ActivityData | null };
+export type OrderDetail = OrderRow & { pricePerDayAed: number; addressText: string | null; notes: string | null; customerPhone: string | null; deliveries: DeliveryRow[]; activity: ActivityRow[] };
+export type OrderResult = { ok: true; id: string } | { ok: false; code: "invalid" | "not_found" | "overlap" | "too_late" | "start_too_soon" | "already_converted" };
+
+type Raw = Record<string, string | number | null>;
+
+// What a tab means, given today in Dubai. "Ended" is an active order whose last day has passed.
+function tabWhere(tab: OrderTab, today: string): SQL {
+  switch (tab) {
+    case "active":
+      return sql`o.status = 'active' AND s.first_date <= ${today} AND s.last_date >= ${today}`;
+    case "upcoming":
+      return sql`o.status = 'active' AND s.first_date > ${today}`;
+    case "ended":
+      return sql`o.status = 'active' AND s.last_date < ${today}`;
+    case "cancelled":
+      return sql`o.status = 'cancelled'`;
+    default:
+      return sql`1 = 1`;
+  }
+}
+
+export function createOrderService(db: CrmDb, org: string, now: () => number = Date.now) {
+  const today = () => toIso(startWindow(new Date(now())).today);
+
+  const activity = (orderId: string, actor: Actor, type: string, data: ActivityData) =>
+    sql`INSERT INTO order_activity (id, created_at, created_by, organization_id, order_id, type, data)
+      SELECT ${newId("oac")}, ${now()}, ${actor.userId}, ${org}, ${orderId}, ${type}, ${JSON.stringify(data)}`;
+
+  // Per order: first and last live day, next day still to come, and live days left.
+  const span = (t: string) => sql`(SELECT order_id, min(date) AS first_date, max(date) AS last_date,
+      min(CASE WHEN date >= ${t} THEN date END) AS next_date, sum(date >= ${t}) AS remaining
+    FROM deliveries WHERE organization_id = ${org} AND status = 'scheduled' GROUP BY order_id)`;
+
+  const select = (t: string) => sql`SELECT o.*, c.name AS customer_name, c.phone AS customer_phone, coalesce(p.name, o.plan_key) AS plan_name,
+      s.first_date, s.last_date, s.next_date, coalesce(s.remaining, 0) AS remaining
+    FROM orders o JOIN customers c ON c.id = o.customer_id
+    LEFT JOIN plans p ON p.organization_id = o.organization_id AND p.key = o.plan_key
+    LEFT JOIN ${span(t)} s ON s.order_id = o.id`;
+
+  const toRow = (r: Raw): OrderRow => ({
+    id: r.id as string,
+    customerId: r.customer_id as string,
+    customerName: r.customer_name as string,
+    planKey: r.plan_key as string,
+    planName: r.plan_name as string,
+    tier: r.tier as string,
+    meals: r.meals as string,
+    days: r.days as number,
+    startDate: r.start_date as string,
+    lastDate: r.last_date as string | null,
+    nextDate: r.next_date as string | null,
+    remaining: Number(r.remaining ?? 0),
+    totalAed: (r.total as number) / 100,
+    status: r.status as string,
+    paymentStatus: r.payment_status as string,
+    createdAt: r.created_at as number,
+  });
+
+  return {
+    async list(input: OrderListInput): Promise<{ rows: OrderRow[]; hasNext: boolean }> {
+      const t = today();
+      const like = input.q ? `%${input.q.toLowerCase()}%` : null;
+      const rows = await db.all<Raw>(sql`${select(t)} WHERE o.organization_id = ${org} AND ${tabWhere(input.tab, t)}
+        ${input.customerId ? sql`AND o.customer_id = ${input.customerId}` : sql``}
+        ${like ? sql`AND (lower(c.name) LIKE ${like} OR c.phone LIKE ${like} OR o.id LIKE ${like})` : sql``}
+        ORDER BY o.created_at DESC LIMIT ${ORDER_PAGE + 1} OFFSET ${(input.page - 1) * ORDER_PAGE}`);
+      return { rows: rows.slice(0, ORDER_PAGE).map(toRow), hasNext: rows.length > ORDER_PAGE };
+    },
+
+    async counts(): Promise<Record<OrderTab, number>> {
+      const t = today();
+      const [r] = await db.all<Record<OrderTab, number>>(sql`SELECT
+          sum(${tabWhere("active", t)}) AS active, sum(${tabWhere("upcoming", t)}) AS upcoming,
+          sum(${tabWhere("ended", t)}) AS ended, sum(${tabWhere("cancelled", t)}) AS cancelled, count(*) AS "all"
+        FROM orders o LEFT JOIN ${span(t)} s ON s.order_id = o.id WHERE o.organization_id = ${org}`);
+      return { active: r?.active ?? 0, upcoming: r?.upcoming ?? 0, ended: r?.ended ?? 0, cancelled: r?.cancelled ?? 0, all: r?.all ?? 0 };
+    },
+
+    async get(id: string): Promise<OrderDetail | null> {
+      const [r] = await db.all<Raw>(sql`${select(today())} WHERE o.id = ${id} AND o.organization_id = ${org}`);
+      if (!r) return null;
+      const [deliveries, activity] = await Promise.all([
+        db.all<Raw>(sql`SELECT id, date, status, cutoff_at, makeup_for FROM deliveries WHERE order_id = ${id} AND organization_id = ${org} ORDER BY date`),
+        db.all<Raw>(sql`SELECT a.id, a.type, a.created_at, a.data, u.name AS actor_name FROM order_activity a LEFT JOIN users u ON u.id = a.created_by
+          WHERE a.order_id = ${id} AND a.organization_id = ${org} ORDER BY a.created_at DESC, a.rowid DESC LIMIT 50`),
+      ]);
+      return {
+        ...toRow(r),
+        pricePerDayAed: (r.price_per_day as number) / 100,
+        addressText: r.address_text as string | null,
+        notes: r.notes as string | null,
+        customerPhone: r.customer_phone as string | null,
+        deliveries: deliveries.map((d) => ({ id: d.id as string, date: d.date as string, status: d.status as string, cutoffAt: d.cutoff_at as number, makeupFor: d.makeup_for as string | null })),
+        activity: activity.map((a) => ({ id: a.id as string, type: a.type as string, createdAt: a.created_at as number, actorName: a.actor_name as string | null, data: a.data ? (JSON.parse(a.data as string) as ActivityData) : null })),
+      };
+    },
+
+    /** Price a plan on the server: the client never sends money. */
+    async quote(planKey: string, tier: string, days: number) {
+      const [p] = await db.all<Raw>(sql`SELECT price_s, price_m, price_l FROM plans WHERE organization_id = ${org} AND key = ${planKey} AND active = 1`);
+      if (!p) return null;
+      const perDay = p[`price_${tier.toLowerCase()}`] as number;
+      return { pricePerDay: perDay, total: perDay * days };
+    },
+
+    async create(input: CreateOrderInput, actor: Actor): Promise<OrderResult> {
+      const start = fromIso(input.startDate);
+      if (!isDeliveryDay(start)) return { ok: false, code: "invalid" };
+      if (start < startWindow(new Date(now())).earliest) return { ok: false, code: "start_too_soon" };
+      const [customer] = await db.all<{ id: string }>(sql`SELECT id FROM customers WHERE id = ${input.customerId} AND organization_id = ${org}`);
+      if (!customer) return { ok: false, code: "not_found" };
+      const price = await this.quote(input.planKey, input.tier, input.days);
+      if (!price) return { ok: false, code: "invalid" };
+
+      const [address] = await db.all<Raw>(sql`SELECT id, building, street, area, emirate, instructions FROM customer_addresses
+        WHERE customer_id = ${input.customerId} AND organization_id = ${org} ${input.addressId ? sql`AND id = ${input.addressId}` : sql`AND is_default = 1`}`);
+      if (input.addressId && !address) return { ok: false, code: "invalid" };
+      const addressText = address
+        ? [[address.building, address.street, address.area, address.emirate].filter(Boolean).join(", "), address.instructions].filter(Boolean).join(" · ")
+        : null;
+
+      if (input.inquiryId) {
+        const [lead] = await db.all<{ customer_id: string | null; order_status: string | null }>(sql`SELECT i.customer_id, o.status AS order_status
+          FROM inquiries i LEFT JOIN orders o ON o.id = i.order_id WHERE i.id = ${input.inquiryId} AND i.organization_id = ${org}`);
+        if (!lead || lead.customer_id !== input.customerId) return { ok: false, code: "invalid" };
+        // TiffinGrab's rule: a lead whose order is still running is not converted twice.
+        if (lead.order_status === "active") return { ok: false, code: "already_converted" };
+      }
+
+      const dates = deliveryDates(input.startDate, input.days);
+      // One running plan per customer at a time: two would put two deliveries on the same days.
+      const [clash] = await db.all<{ id: string }>(sql`SELECT d.order_id AS id FROM deliveries d JOIN orders o ON o.id = d.order_id
+        WHERE o.customer_id = ${input.customerId} AND o.organization_id = ${org} AND o.status = 'active' AND d.status = 'scheduled'
+          AND d.date BETWEEN ${dates[0]} AND ${dates.at(-1)} LIMIT 1`);
+      if (clash) return { ok: false, code: "overlap" };
+
+      const id = newId("ord");
+      const at = now();
+      await atomic(db, () => [
+        sql`INSERT INTO orders (id, created_at, created_by, updated_at, updated_by, organization_id, customer_id, plan_key, tier, meals, days, start_date,
+            price_per_day, total, status, payment_status, address_id, address_text, notes, source)
+          VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${input.customerId}, ${input.planKey}, ${input.tier}, ${input.meals}, ${input.days},
+            ${input.startDate}, ${price.pricePerDay}, ${price.total}, 'active', 'unpaid', ${(address?.id as string) ?? null}, ${addressText}, ${input.notes ?? null}, 'staff')`,
+        ...dates.map(
+          (d) => sql`INSERT INTO deliveries (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, date, status, cutoff_at)
+            VALUES (${newId("dlv")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${id}, ${d}, 'scheduled', ${cutoffAt(d)})`,
+        ),
+        activity(id, actor, "created", { plan: input.planKey, tier: input.tier, days: input.days, start: input.startDate, total: price.total, inquiry: input.inquiryId ?? null }),
+        ...(input.inquiryId
+          ? [
+              sql`UPDATE inquiries SET stage = 'converted', order_id = ${id}, next_follow_up_at = NULL, updated_at = ${at}, updated_by = ${actor.userId}
+                WHERE id = ${input.inquiryId} AND organization_id = ${org}`,
+              sql`INSERT INTO inquiry_activity (id, created_at, created_by, organization_id, inquiry_id, type, data)
+                VALUES (${newId("iac")}, ${at}, ${actor.userId}, ${org}, ${input.inquiryId}, 'converted', ${JSON.stringify({ orderId: id, total: price.total })})`,
+            ]
+          : []),
+      ]);
+      return { ok: true, id };
+    },
+
+    /** Pause one day before its cut-off; the day is added back after the last delivery. */
+    async pauseDay(orderId: string, date: string, actor: Actor): Promise<OrderResult> {
+      const [d] = await db.all<Raw>(sql`SELECT d.id, d.status, d.cutoff_at, o.status AS order_status FROM deliveries d JOIN orders o ON o.id = d.order_id
+        WHERE d.order_id = ${orderId} AND d.date = ${date} AND d.organization_id = ${org}`);
+      if (!d || d.order_status !== "active" || d.status !== "scheduled") return { ok: false, code: "not_found" };
+      if (now() >= (d.cutoff_at as number)) return { ok: false, code: "too_late" };
+      const [last] = await db.all<{ last: string }>(sql`SELECT max(date) AS last FROM deliveries WHERE order_id = ${orderId} AND status <> 'cancelled'`);
+      const makeup = nextDeliveryAfter(last!.last);
+      const at = now();
+      await atomic(db, () => [
+        sql`UPDATE deliveries SET status = 'paused', updated_at = ${at}, updated_by = ${actor.userId} WHERE id = ${d.id}`,
+        sql`INSERT INTO deliveries (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, date, status, cutoff_at, makeup_for)
+          VALUES (${newId("dlv")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${orderId}, ${makeup}, 'scheduled', ${cutoffAt(makeup)}, ${d.id})`,
+        activity(orderId, actor, "paused", { date, makeup }),
+      ]);
+      return { ok: true, id: orderId };
+    },
+
+    /** Undo a pause before the day's cut-off; its make-up day is taken off the end again. */
+    async resumeDay(orderId: string, date: string, actor: Actor): Promise<OrderResult> {
+      const [d] = await db.all<Raw>(sql`SELECT id, status, cutoff_at FROM deliveries WHERE order_id = ${orderId} AND date = ${date} AND organization_id = ${org}`);
+      if (!d || d.status !== "paused") return { ok: false, code: "not_found" };
+      if (now() >= (d.cutoff_at as number)) return { ok: false, code: "too_late" };
+      await atomic(db, () => [
+        sql`UPDATE deliveries SET status = 'scheduled', updated_at = ${now()}, updated_by = ${actor.userId} WHERE id = ${d.id}`,
+        sql`DELETE FROM deliveries WHERE makeup_for = ${d.id} AND organization_id = ${org}`,
+        activity(orderId, actor, "resumed", { date }),
+      ]);
+      return { ok: true, id: orderId };
+    },
+
+    /** Cancel: every day whose cut-off has not passed is cancelled; days already cooked stay. */
+    async cancel(orderId: string, actor: Actor): Promise<OrderResult> {
+      const [o] = await db.all<{ status: string }>(sql`SELECT status FROM orders WHERE id = ${orderId} AND organization_id = ${org}`);
+      if (!o || o.status !== "active") return { ok: false, code: "not_found" };
+      const at = now();
+      await atomic(db, () => [
+        sql`UPDATE orders SET status = 'cancelled', updated_at = ${at}, updated_by = ${actor.userId} WHERE id = ${orderId} AND organization_id = ${org}`,
+        sql`UPDATE deliveries SET status = 'cancelled', updated_at = ${at}, updated_by = ${actor.userId}
+          WHERE order_id = ${orderId} AND organization_id = ${org} AND status <> 'cancelled' AND cutoff_at > ${at}`,
+        activity(orderId, actor, "cancelled", {}),
+      ]);
+      return { ok: true, id: orderId };
+    },
+  };
+}

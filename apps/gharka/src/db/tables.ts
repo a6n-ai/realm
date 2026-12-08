@@ -293,6 +293,150 @@ const recipeLines = defineTable(
   (t) => [index("recipe_lines_dish_plan_idx").on(t.dishId, t.planKey), index("recipe_lines_ingredient_idx").on(t.ingredientId)],
 );
 
+// ---- Customers. A customer belongs to one kitchen; user_id links them once they sign up.
+
+const customers = defineTable(
+  "customers",
+  {
+    ...c.updatable("cus"),
+    organizationId: orgRef().notNull(),
+    userId: c.ref("user_id").references(() => users.columns.id),
+    name: c.string("name", 120).notNull(),
+    // Stored lower-case; one customer per email or phone in a kitchen.
+    email: c.string("email", 254),
+    phone: c.string("phone", 32),
+    source: c.string("source", 32),
+    notes: c.text("notes"),
+    // Dietary needs and allergies, as the customer wrote them.
+    dietary: c.text("dietary"),
+  },
+  (t) => [
+    unique("customers_org_email_uq").on(t.organizationId, t.email),
+    unique("customers_org_phone_uq").on(t.organizationId, t.phone),
+    index("customers_org_created_idx").on(t.organizationId, t.createdAt),
+  ],
+);
+
+// UAE addresses: no postcodes, so building + area + emirate, and a note for the driver.
+const customerAddresses = defineTable(
+  "customer_addresses",
+  {
+    ...c.updatable("cad"),
+    organizationId: orgRef().notNull(),
+    customerId: c.ref("customer_id").notNull().references(() => customers.columns.id),
+    label: c.string("label", 32).notNull().default("Home"),
+    building: c.string("building", 160).notNull(),
+    street: c.string("street", 160),
+    area: c.string("area", 80).notNull(),
+    emirate: c.string("emirate", 32).notNull().default("Dubai"),
+    instructions: c.text("instructions"),
+    isDefault: c.bool("is_default").notNull().default(false),
+  },
+  (t) => [index("customer_addresses_customer_idx").on(t.customerId)],
+);
+
+// ---- Orders. One order is one plan bought: plan + portion + meals for a number of delivery days.
+// Money is in fils and priced on the server from `plans`; the price is snapshotted on the order.
+
+const orders = defineTable(
+  "orders",
+  {
+    ...c.updatable("ord"),
+    organizationId: orgRef().notNull(),
+    customerId: c.ref("customer_id").notNull().references(() => customers.columns.id),
+    planKey: c.string("plan_key", 32).notNull(),
+    tier: c.string("tier", 1).notNull(),
+    meals: c.string("meals", 16).notNull().default("full"),
+    days: c.int("days").notNull(),
+    startDate: c.string("start_date", 10).notNull(),
+    pricePerDay: c.int("price_per_day").notNull(),
+    total: c.int("total").notNull(),
+    // pending (not started) | active | cancelled | completed. Paid-ness lives on payment_status.
+    status: c.string("status", 16).notNull().default("active"),
+    paymentStatus: c.string("payment_status", 16).notNull().default("unpaid"),
+    addressId: c.ref("address_id").references(() => customerAddresses.columns.id),
+    // What the driver gets, frozen at order time; editing the saved address does not move it.
+    addressText: c.text("address_text"),
+    notes: c.text("notes"),
+    source: c.string("source", 16).notNull().default("staff"),
+  },
+  (t) => [index("orders_org_status_idx").on(t.organizationId, t.status, t.createdAt), index("orders_customer_idx").on(t.customerId)],
+);
+
+const deliveries = defineTable(
+  "deliveries",
+  {
+    ...c.updatable("dlv"),
+    organizationId: orgRef().notNull(),
+    orderId: c.ref("order_id").notNull().references(() => orders.columns.id),
+    date: c.string("date", 10).notNull(),
+    // scheduled | paused | cancelled
+    status: c.string("status", 16).notNull().default("scheduled"),
+    // 9 PM Dubai the evening before, frozen per row so a later settings change never re-judges a past day.
+    cutoffAt: c.int("cutoff_at").notNull(),
+    // Set on the day added to the end of the plan to make up for a paused one.
+    makeupFor: c.ref("makeup_for"),
+  },
+  (t) => [unique("deliveries_order_date_uq").on(t.orderId, t.date), index("deliveries_org_date_idx").on(t.organizationId, t.date)],
+);
+
+const orderActivity = defineTable(
+  "order_activity",
+  {
+    ...c.base("oac"),
+    organizationId: orgRef().notNull(),
+    orderId: c.ref("order_id").notNull().references(() => orders.columns.id),
+    type: c.string("type", 32).notNull(),
+    data: c.json<Record<string, unknown>>("data"),
+  },
+  (t) => [index("order_activity_order_idx").on(t.orderId, t.createdAt)],
+);
+
+// ---- Inquiries: leads before they buy. One row per person in a kitchen; a repeat contact
+// is a "reinquiry" activity on the same row. Converting links the customer and the order.
+
+const inquiries = defineTable(
+  "inquiries",
+  {
+    ...c.updatable("inq"),
+    organizationId: orgRef().notNull(),
+    name: c.string("name", 120),
+    phone: c.string("phone", 32),
+    email: c.string("email", 254),
+    source: c.string("source", 32),
+    // new | contacted | quoted | follow_up | converted | lost
+    stage: c.string("stage", 16).notNull().default("new"),
+    nextFollowUpAt: c.int("next_follow_up_at"),
+    ownerId: c.ref("owner_id").references(() => users.columns.id),
+    customerId: c.ref("customer_id").references(() => customers.columns.id),
+    orderId: c.ref("order_id").references(() => orders.columns.id),
+    planInterest: c.string("plan_interest", 32),
+    tierInterest: c.string("tier_interest", 1),
+    daysInterest: c.int("days_interest"),
+    preferredStart: c.string("preferred_start", 10),
+    lostReason: c.string("lost_reason", 32),
+    notes: c.text("notes"),
+  },
+  (t) => [
+    unique("inquiries_org_phone_uq").on(t.organizationId, t.phone),
+    unique("inquiries_org_email_uq").on(t.organizationId, t.email),
+    index("inquiries_org_stage_idx").on(t.organizationId, t.stage, t.createdAt),
+  ],
+);
+
+const inquiryActivity = defineTable(
+  "inquiry_activity",
+  {
+    ...c.base("iac"),
+    organizationId: orgRef().notNull(),
+    inquiryId: c.ref("inquiry_id").notNull().references(() => inquiries.columns.id),
+    type: c.string("type", 32).notNull(),
+    note: c.text("note"),
+    data: c.json<Record<string, string | number | null>>("data"),
+  },
+  (t) => [index("inquiry_activity_inquiry_idx").on(t.inquiryId, t.createdAt)],
+);
+
 export const tables = {
   users,
   organizations,
@@ -312,4 +456,11 @@ export const tables = {
   ingredients,
   dishes,
   recipeLines,
+  customers,
+  customerAddresses,
+  orders,
+  deliveries,
+  orderActivity,
+  inquiries,
+  inquiryActivity,
 };

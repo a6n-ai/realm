@@ -9,15 +9,15 @@ import { Label } from "@foundry/ui/label";
 import { toast } from "@foundry/ui/toast";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
-import { aed, VegMark } from "../../../../components/kitchen/format";
-import { Panel } from "../../../../components/page/panel";
-import { ResponsiveDialog } from "../../../../components/responsive-dialog";
-import { errorText } from "../../../../lib/error-copy";
-import { costPer100gServed } from "../../../../lib/kitchen/nutrition";
-import { ingredientsFn, updateIngredientFn } from "../../../../lib/kitchen/kitchen.fns";
-import type { IngredientRow } from "../../../../lib/kitchen/service";
+import { aed, VegMark } from "../../../../../components/kitchen/format";
+import { Panel } from "../../../../../components/page/panel";
+import { ResponsiveDialog } from "../../../../../components/responsive-dialog";
+import { errorText } from "../../../../../lib/error-copy";
+import { costPer100gServed } from "../../../../../lib/kitchen/nutrition";
+import { ingredientsFn, updateIngredientFn } from "../../../../../lib/kitchen/kitchen.fns";
+import type { IngredientRow } from "../../../../../lib/kitchen/service";
 
-export const Route = createFileRoute("/app/staff/kitchen/ingredients")({
+export const Route = createFileRoute("/app/staff/kitchen/catalog/ingredients")({
   loader: () => ingredientsFn(),
   pendingComponent: () => <ListSkeleton />,
   errorComponent: ({ error }) => {

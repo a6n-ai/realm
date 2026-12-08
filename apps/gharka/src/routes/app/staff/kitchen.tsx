@@ -6,14 +6,16 @@ import { PageHeader } from "../../../components/shell/page-header";
 export const Route = createFileRoute("/app/staff/kitchen")({ component: KitchenLayout });
 
 const TABS = [
-  { to: "/app/staff/kitchen", label: "Menu cycle" },
-  { to: "/app/staff/kitchen/ingredients", label: "Ingredients" },
-  { to: "/app/staff/kitchen/plans", label: "Plans" },
+  { to: "/app/staff/kitchen", label: "Weekly menus" },
+  { to: "/app/staff/kitchen/catalog", label: "Plans" },
+  { to: "/app/staff/kitchen/catalog/ingredients", label: "Ingredients" },
 ] as const;
 
 function KitchenLayout() {
   const pathname = useConsoleRouter().usePathname().replace(/\/$/, "");
-  // A dish page sits under Menu cycle.
+  // Daily labels draws its own header.
+  if (pathname.endsWith("/kitchen/labels")) return <Outlet />;
+  // A dish page sits under Weekly menus.
   const tab = TABS.find((t) => t.to === pathname) ?? (pathname.includes("/kitchen/dishes/") ? TABS[0] : undefined);
   return (
     <>

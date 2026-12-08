@@ -2,8 +2,14 @@ import { describe, expect, test } from "vitest";
 import { ALL_PERMISSIONS, appStatement, PERMISSION_GROUPS, staticAllows } from "../permissions";
 
 describe("organisation roles", () => {
-  test("the kitchen is the app's only resource: members read it, admins also change it", () => {
-    expect(appStatement).toEqual({ kitchen: ["read", "update"] });
+  test("app resources: members read the kitchen and add customers; admins also change both", () => {
+    expect(appStatement).toEqual({ kitchen: ["read", "update"], customer: ["read", "create", "update"], order: ["read", "create", "update", "cancel"], inquiry: ["read", "create", "update"] });
+    expect(staticAllows("member", "inquiry:update")).toBe(true);
+    expect(staticAllows("member", "order:update")).toBe(true);
+    expect(staticAllows("member", "order:cancel")).toBe(false);
+    expect(staticAllows("member", "customer:create")).toBe(true);
+    expect(staticAllows("member", "customer:update")).toBe(false);
+    expect(staticAllows("admin", "customer:update")).toBe(true);
     expect(staticAllows("member", "kitchen:read")).toBe(true);
     expect(staticAllows("member", "kitchen:update")).toBe(false);
     expect(staticAllows("admin", "kitchen:update")).toBe(true);

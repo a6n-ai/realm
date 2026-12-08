@@ -20,4 +20,11 @@ export const {
   ingredients,
   dishes,
   recipeLines,
+  customers,
+  customerAddresses,
+  orders,
+  deliveries,
+  orderActivity,
+  inquiries,
+  inquiryActivity,
 } = buildTables(tables, "sqlite");

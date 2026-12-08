@@ -3,7 +3,7 @@ import { adminAc, defaultStatements, memberAc, ownerAc } from "better-auth/plugi
 // ---- Organisations (Better Auth organization plugin).
 
 /** The app's own resources, on top of Better Auth's default statements. */
-export const appStatement = { kitchen: ["read", "update"] } as const;
+export const appStatement = { kitchen: ["read", "update"], customer: ["read", "create", "update"], order: ["read", "create", "update", "cancel"], inquiry: ["read", "create", "update"] } as const;
 
 export const orgStatement = { ...defaultStatements, ...appStatement } as const;
 export const orgAc = createAc(orgStatement);
@@ -11,8 +11,9 @@ export const orgAc = createAc(orgStatement);
 export const orgRoles = {
   owner: orgAc.newRole({ ...ownerAc.statements, ...appStatement }),
   admin: orgAc.newRole({ ...adminAc.statements, ...appStatement }),
-  // Members see the kitchen; changing prices and recipes is for owners and admins.
-  member: orgAc.newRole({ ...memberAc.statements, kitchen: ["read"] }),
+  // Members see the kitchen, take customers and orders over the phone and pause days; changing
+  // prices and recipes, editing an existing customer and cancelling an order is for owners and admins.
+  member: orgAc.newRole({ ...memberAc.statements, kitchen: ["read"], customer: ["read", "create"], order: ["read", "create", "update"], inquiry: ["read", "create", "update"] }),
 };
 
 export type OrgRole = keyof typeof orgRoles;
@@ -55,6 +56,22 @@ export const canManageMembers = (p: readonly OrgPermission[]) =>
 
 /** Labels for the permission grid on the Roles page, grouped by resource. */
 export const PERMISSION_GROUPS: { resource: string; label: string; actions: { permission: OrgPermission; label: string }[] }[] = [
+  { resource: "inquiry", label: "Inquiries", actions: [
+    { permission: "inquiry:read", label: "See leads" },
+    { permission: "inquiry:create", label: "Add leads" },
+    { permission: "inquiry:update", label: "Work leads: notes, stages, convert" },
+  ] },
+  { resource: "order", label: "Orders", actions: [
+    { permission: "order:read", label: "See orders and their deliveries" },
+    { permission: "order:create", label: "Create orders" },
+    { permission: "order:update", label: "Pause and resume delivery days" },
+    { permission: "order:cancel", label: "Cancel orders" },
+  ] },
+  { resource: "customer", label: "Customers", actions: [
+    { permission: "customer:read", label: "See customers and their addresses" },
+    { permission: "customer:create", label: "Add customers" },
+    { permission: "customer:update", label: "Edit customers and addresses" },
+  ] },
   { resource: "kitchen", label: "Kitchen", actions: [
     { permission: "kitchen:read", label: "See dishes, recipes and ingredients" },
     { permission: "kitchen:update", label: "Change ingredient prices and yields" },

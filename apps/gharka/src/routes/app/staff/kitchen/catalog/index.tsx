@@ -2,11 +2,11 @@ import { DeniedState, ErrorState } from "@foundry/console/error-state";
 import { ListSkeleton } from "@foundry/console/list-skeleton";
 import { ResourceTable } from "@foundry/console/resource-table";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { Panel } from "../../../../components/page/panel";
-import { errorText } from "../../../../lib/error-copy";
-import { plansFn } from "../../../../lib/kitchen/kitchen.fns";
+import { Panel } from "../../../../../components/page/panel";
+import { errorText } from "../../../../../lib/error-copy";
+import { plansFn } from "../../../../../lib/kitchen/kitchen.fns";
 
-export const Route = createFileRoute("/app/staff/kitchen/plans")({
+export const Route = createFileRoute("/app/staff/kitchen/catalog/")({
   loader: () => plansFn(),
   pendingComponent: () => <ListSkeleton />,
   errorComponent: ({ error }) => {

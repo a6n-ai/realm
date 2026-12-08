@@ -1,0 +1,166 @@
+import { DeniedState, ErrorState } from "@foundry/console/error-state";
+import { EmptyState } from "@foundry/console/empty-state";
+import { ListSkeleton } from "@foundry/console/list-skeleton";
+import { Badge } from "@foundry/ui/badge";
+import { Button } from "@foundry/ui/button";
+import { ConsoleLink } from "@foundry/console/router";
+import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
+import { BoxIcon, MapPinIcon, PencilIcon, PlusIcon } from "lucide-react";
+import { type ReactNode, useState } from "react";
+import { AddressDialog, CustomerDialog, sourceLabel } from "../../../../components/customers/forms";
+import { NewOrderDialog } from "../../../../components/orders/new-order";
+import { aedText, shortDate, tierLabel } from "../../../../components/orders/format";
+import { PageHeader } from "../../../../components/shell/page-header";
+import { ordersFn } from "../../../../lib/orders/orders.fns";
+import { customerFn } from "../../../../lib/customers/customers.fns";
+import { errorText } from "../../../../lib/error-copy";
+
+const dateFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Dubai" });
+
+export const Route = createFileRoute("/app/staff/customers/$id")({
+  loader: async ({ params }) => {
+    const [record, orders] = await Promise.all([customerFn({ data: { id: params.id } }), ordersFn({ data: { tab: "all", customerId: params.id, page: 1 } })]);
+    // null orders: this viewer cannot see orders, so the card is left out.
+    return record ? { ...record, orders } : null;
+  },
+  pendingComponent: () => <ListSkeleton />,
+  errorComponent: ({ error }) => {
+    const router = useRouter();
+    return <ErrorState error={error} errorText={errorText} onRetry={() => void router.invalidate()} />;
+  },
+  component: CustomerPage,
+});
+
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="grid grid-cols-[9rem_minmax(0,1fr)] gap-2 py-2 text-sm">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 break-words">{children || "—"}</dd>
+    </div>
+  );
+}
+
+function Card({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="grid content-start gap-2 rounded-xl border bg-card p-4">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-sm font-medium">{title}</h2>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function CustomerPage() {
+  const data = Route.useLoaderData();
+  const [editing, setEditing] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [ordering, setOrdering] = useState(false);
+  const goTo = useNavigate();
+  if (!data) return <DeniedState />;
+  const c = data.customer;
+  if (!c) return <ErrorState error={new Error("not_found")} errorText={errorText} />;
+
+  return (
+    <>
+      <PageHeader
+        title={c.name}
+        crumbs={[{ label: "Customers", to: "/app/staff/customers" }, { label: c.name }]}
+        badge={c.signedUp ? <Badge variant="secondary">Signed up</Badge> : null}
+        actions={
+          data.canEdit ? (
+            <Button variant="outline" onClick={() => setEditing(true)}>
+              <PencilIcon /> Edit
+            </Button>
+          ) : null
+        }
+      />
+      <div className="grid gap-4 px-4 pb-8 lg:grid-cols-2">
+        <Card title="Details">
+          <dl className="divide-y">
+            <Row label="Phone">{c.phone ? <a href={`tel:${c.phone}`} className="font-mono">{c.phone}</a> : null}</Row>
+            <Row label="Email">{c.email ? <a href={`mailto:${c.email}`}>{c.email}</a> : null}</Row>
+            <Row label="Found us via">{sourceLabel(c.source)}</Row>
+            <Row label="Customer since">{dateFmt.format(c.createdAt)}</Row>
+            <Row label="Dietary">{c.dietary}</Row>
+            <Row label="Notes">{c.notes}</Row>
+          </dl>
+        </Card>
+        <Card
+          title="Addresses"
+          action={
+            data.canEdit && c.addresses.length ? (
+              <Button size="sm" variant="ghost" onClick={() => setAdding(true)}>
+                <PlusIcon /> Add
+              </Button>
+            ) : null
+          }
+        >
+          {c.addresses.length ? (
+            <ul className="divide-y">
+              {c.addresses.map((a) => (
+                <li key={a.id} className="grid gap-0.5 py-2 text-sm">
+                  <p className="flex items-center gap-2 font-medium">
+                    {a.label}
+                    {a.isDefault ? <Badge variant="outline">Default</Badge> : null}
+                  </p>
+                  <p>{[a.building, a.street, a.area, a.emirate].filter(Boolean).join(", ")}</p>
+                  {a.instructions ? <p className="text-xs text-muted-foreground">{a.instructions}</p> : null}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState
+              icon={MapPinIcon}
+              title="No address yet"
+              description="Deliveries need one."
+              action={data.canEdit ? <Button onClick={() => setAdding(true)}>Add address</Button> : undefined}
+            />
+          )}
+        </Card>
+        {data.orders ? (
+          <Card
+            title="Orders"
+            action={
+              data.orders.canCreate && data.orders.rows.length ? (
+                <Button size="sm" variant="ghost" onClick={() => setOrdering(true)}>
+                  <PlusIcon /> New order
+                </Button>
+              ) : null
+            }
+          >
+            {data.orders.rows.length ? (
+              <ul className="divide-y">
+                {data.orders.rows.map((o) => (
+                  <li key={o.id}>
+                    <ConsoleLink to={`/app/staff/orders/${o.id}`} className="grid gap-0.5 py-2 text-sm hover:bg-muted/50">
+                      <span className="flex items-center justify-between gap-2 font-medium">
+                        {o.planName}, {tierLabel(o.tier)}
+                        <span className="font-mono text-xs tabular-nums">{aedText(o.totalAed)}</span>
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {o.status === "cancelled" ? "Cancelled · " : ""}
+                        {shortDate(o.startDate)} – {shortDate(o.lastDate)} · {o.remaining} of {o.days} days left
+                      </span>
+                    </ConsoleLink>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyState
+                icon={BoxIcon}
+                title="No orders yet"
+                action={data.orders.canCreate ? <Button onClick={() => setOrdering(true)}>New order</Button> : undefined}
+              />
+            )}
+          </Card>
+        ) : null}
+        {/* Payments and wallet join this page as those sections are ported. */}
+      </div>
+      {editing ? <CustomerDialog customer={c} onClose={() => setEditing(false)} /> : null}
+      {ordering ? <NewOrderDialog customerId={c.id} onClose={() => setOrdering(false)} onCreated={(id) => void goTo({ to: "/app/staff/orders/$id", params: { id } })} /> : null}
+      {adding ? <AddressDialog customerId={c.id} first={!c.addresses.length} onClose={() => setAdding(false)} /> : null}
+    </>
+  );
+}

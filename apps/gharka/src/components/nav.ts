@@ -1,15 +1,67 @@
 import type { NavGroup } from "@foundry/console/nav";
-import { ChefHatIcon, SettingsIcon } from "lucide-react";
+import {
+  BarChart3Icon,
+  BellIcon,
+  BoxIcon,
+  Building2Icon,
+  CalendarIcon,
+  CoinsIcon,
+  InboxIcon,
+  LifeBuoyIcon,
+  RefreshCwIcon,
+  SettingsIcon,
+  TagIcon,
+  TicketPercentIcon,
+  TruckIcon,
+  UsersIcon,
+  UtensilsCrossedIcon,
+  WalletCardsIcon,
+} from "lucide-react";
 import type { Permission } from "../lib/auth/permissions";
 
 export type CreateKind = "invite";
 export type CreateItem = { kind: CreateKind; label: string };
 
+// Same sections as TiffinGrab's console; Ghar Ka keeps its own data.
 export const NAV: NavGroup[] = [
   {
     items: [
-      { label: "Kitchen", to: "/app/staff/kitchen", icon: ChefHatIcon },
+      { label: "Orders", to: "/app/staff/orders", icon: BoxIcon },
+      { label: "Inquiries", to: "/app/staff/inquiries", icon: InboxIcon },
+      { label: "Customers", to: "/app/staff/customers", icon: UsersIcon },
+      { label: "Renewals", to: "/app/staff/renewals", icon: RefreshCwIcon },
+      { label: "Dispatch", to: "/app/staff/dispatch", icon: TruckIcon },
+      { label: "Tickets", to: "/app/staff/tickets", icon: LifeBuoyIcon },
+    ],
+  },
+  {
+    label: "Kitchen",
+    items: [
+      { label: "Daily labels", to: "/app/staff/kitchen/labels", icon: TagIcon },
+      { label: "Weekly Menus", to: "/app/staff/kitchen", icon: CalendarIcon, exact: true },
+      { label: "Catalog", to: "/app/staff/kitchen/catalog", icon: UtensilsCrossedIcon },
+    ],
+  },
+  {
+    label: "Money",
+    items: [
+      { label: "Payments", to: "/app/staff/payments", icon: WalletCardsIcon },
+      { label: "Wallet", to: "/app/staff/wallet", icon: CoinsIcon },
+      { label: "Discounts", to: "/app/staff/discounts", icon: TicketPercentIcon },
+    ],
+  },
+  {
+    label: "Engage",
+    items: [
+      { label: "Notifications", to: "/app/staff/notifications", icon: BellIcon },
+      { label: "Customer groups", to: "/app/staff/customer-groups", icon: UsersIcon },
+    ],
+  },
+  { label: "Insights", items: [{ label: "Analytics", to: "/app/staff/analytics", icon: BarChart3Icon }] },
+  {
+    items: [
       { label: "Settings", to: "/app/staff/settings", icon: SettingsIcon },
+      { label: "Organization", to: "/app/staff/organization", icon: Building2Icon },
     ],
   },
 ];

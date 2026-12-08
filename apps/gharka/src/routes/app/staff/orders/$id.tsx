@@ -1,0 +1,171 @@
+import { ConfirmDialog } from "@foundry/console/confirm-dialog";
+import { DeniedState, ErrorState } from "@foundry/console/error-state";
+import { ListSkeleton } from "@foundry/console/list-skeleton";
+import { ConsoleLink } from "@foundry/console/router";
+import { confirmAction, runAction } from "@foundry/console/run-action";
+import { Badge } from "@foundry/ui/badge";
+import { Button } from "@foundry/ui/button";
+import { cn } from "@foundry/ui/cn";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { type ReactNode, useState } from "react";
+import { aedText, mealsLabel, OrderStatus, PaymentStatus, shortDate, tierLabel } from "../../../../components/orders/format";
+import { PageHeader } from "../../../../components/shell/page-header";
+import { errorText } from "../../../../lib/error-copy";
+import { cancelOrderFn, orderFn, pauseDayFn, resumeDayFn } from "../../../../lib/orders/orders.fns";
+import type { ActivityRow, DeliveryRow } from "../../../../lib/orders/service";
+import { startWindow, toIso } from "../../../../lib/plan-builder";
+
+export const Route = createFileRoute("/app/staff/orders/$id")({
+  loader: ({ params }) => orderFn({ data: { id: params.id } }),
+  pendingComponent: () => <ListSkeleton />,
+  errorComponent: ({ error }) => {
+    const router = useRouter();
+    return <ErrorState error={error} errorText={errorText} onRetry={() => void router.invalidate()} />;
+  },
+  component: OrderPage,
+});
+
+function Card({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
+  return (
+    <section className={cn("grid content-start gap-3 rounded-xl border bg-card p-4", className)}>
+      <h2 className="text-sm font-medium">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="grid grid-cols-[8rem_minmax(0,1fr)] gap-2 py-1.5 text-sm">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 break-words">{children ?? "—"}</dd>
+    </div>
+  );
+}
+
+const DAY_STATE = {
+  scheduled: "border-border bg-background",
+  paused: "border-dashed border-border bg-muted/40 text-muted-foreground",
+  cancelled: "border-border bg-muted/40 text-muted-foreground line-through",
+} as const;
+
+const ACTIVITY: Record<string, (a: ActivityRow) => string> = {
+  created: (a) => `Order created: ${a.data?.days} days from ${shortDate(String(a.data?.start ?? ""))}`,
+  paused: (a) => `Paused ${shortDate(String(a.data?.date ?? ""))}, added ${shortDate(String(a.data?.makeup ?? ""))}`,
+  resumed: (a) => `Resumed ${shortDate(String(a.data?.date ?? ""))}`,
+  cancelled: () => "Order cancelled",
+};
+const when = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Dubai" });
+
+function OrderPage() {
+  const data = Route.useLoaderData();
+  const router = useRouter();
+  const [cancelling, setCancelling] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  if (!data) return <DeniedState />;
+  const o = data.order;
+  if (!o) return <ErrorState error={new Error("not_found")} errorText={errorText} />;
+  const today = toIso(startWindow(new Date(data.now)).today);
+  const live = o.status === "active";
+
+  async function day(d: DeliveryRow) {
+    setBusy(d.id);
+    const pause = d.status === "scheduled";
+    await runAction(
+      () => (pause ? pauseDayFn : resumeDayFn)({ data: { orderId: o!.id, date: d.date } }),
+      pause ? `${shortDate(d.date)} paused, a day was added at the end` : `${shortDate(d.date)} resumed`,
+      () => router.invalidate(),
+      errorText,
+    );
+    setBusy(null);
+  }
+
+  return (
+    <>
+      <PageHeader
+        title={`${o.customerName} · ${o.planName}`}
+        crumbs={[{ label: "Orders", to: "/app/staff/orders" }, { label: o.customerName }]}
+        badge={<OrderStatus status={o.status} startDate={o.startDate} lastDate={o.lastDate} today={today} />}
+        actions={
+          live && data.canCancel ? (
+            <Button variant="outline" onClick={() => setCancelling(true)}>
+              Cancel order
+            </Button>
+          ) : null
+        }
+      />
+      <div className="grid gap-4 px-4 pb-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <Card title={`Deliveries · ${o.remaining} of ${o.days} to go`}>
+          <p className="text-xs text-muted-foreground">
+            {data.canUpdate && live ? "Pause a day before its 9 PM cut-off the evening before; it is added after the last delivery." : "Monday to Saturday."}
+          </p>
+          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
+            {o.deliveries.map((d) => {
+              const open = data.now < d.cutoffAt;
+              const canToggle = data.canUpdate && live && open && (d.status === "scheduled" || d.status === "paused");
+              return (
+                <li key={d.id} className={cn("grid gap-1 rounded-lg border p-2.5 text-sm", DAY_STATE[d.status as keyof typeof DAY_STATE])}>
+                  <span className="flex items-center justify-between gap-1">
+                    <span className="font-medium">{shortDate(d.date)}</span>
+                    {d.makeupFor ? <Badge variant="outline">Added</Badge> : null}
+                  </span>
+                  <span className="text-xs capitalize text-muted-foreground">{d.date === today ? "Today" : !open && d.status === "scheduled" ? (d.date < today ? "Delivered" : "Cooking") : d.status}</span>
+                  {canToggle ? (
+                    <Button size="sm" variant="ghost" className="justify-start px-0" disabled={busy === d.id} onClick={() => void day(d)}>
+                      {d.status === "paused" ? "Resume" : "Pause"}
+                    </Button>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+        <div className="grid content-start gap-4">
+          <Card title="Summary">
+            <dl>
+              <Row label="Customer">
+                <ConsoleLink to={`/app/staff/customers/${o.customerId}`} className="underline-offset-4 hover:underline">
+                  {o.customerName}
+                </ConsoleLink>
+                {o.customerPhone ? <span className="block font-mono text-xs text-muted-foreground">{o.customerPhone}</span> : null}
+              </Row>
+              <Row label="Plan">{`${o.planName}, ${tierLabel(o.tier)}`}</Row>
+              <Row label="Meals">{mealsLabel(o.meals)}</Row>
+              <Row label="Dates">{`${shortDate(o.startDate)} – ${shortDate(o.lastDate)}`}</Row>
+              <Row label="Price">{`${aedText(o.pricePerDayAed)} a day × ${o.days}`}</Row>
+              <Row label="Total">
+                <span className="font-mono tabular-nums">{aedText(o.totalAed)}</span>
+              </Row>
+              <Row label="Payment">
+                <PaymentStatus status={o.paymentStatus} />
+              </Row>
+              <Row label="Deliver to">{o.addressText}</Row>
+              {o.notes ? <Row label="Notes">{o.notes}</Row> : null}
+            </dl>
+          </Card>
+          <Card title="Activity">
+            <ol className="grid gap-2">
+              {o.activity.map((a) => (
+                <li key={a.id} className="grid text-sm">
+                  <span>{ACTIVITY[a.type]?.(a) ?? a.type}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {when.format(a.createdAt)}
+                    {a.actorName ? ` · ${a.actorName}` : ""}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </Card>
+        </div>
+      </div>
+      <ConfirmDialog
+        open={cancelling}
+        onOpenChange={setCancelling}
+        title="Cancel this order?"
+        description="Days whose 9 PM cut-off has passed are already being cooked and stay. Every later day is cancelled."
+        confirmLabel="Cancel order"
+        onConfirm={() => confirmAction(() => cancelOrderFn({ data: { id: o.id } }), "Order cancelled", () => router.invalidate(), errorText)}
+      />
+    </>
+  );
+}

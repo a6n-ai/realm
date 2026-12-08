@@ -1,0 +1,98 @@
+import { env } from "cloudflare:test";
+import { beforeAll, beforeEach, expect, test } from "vitest";
+import { actorOf, orgStmt, TEST_ORG } from "../../../../test/helpers";
+import { applyMigrations } from "../../../../test/migrate";
+import { getDb } from "../../../db/client";
+import { createOrderService } from "../service";
+
+// Tue 8 Dec 2026, 10:00 in Dubai: the earliest start is Wed 9 Dec.
+const NOW = Date.parse("2026-12-08T06:00:00Z");
+const owner = actorOf("usr_o", "Olive", "owner");
+const svc = (now = NOW, org = TEST_ORG) => createOrderService(getDb(env), org, () => now);
+const base = { customerId: "cus_a", planKey: "balanced", tier: "M" as const, meals: "full", days: 6, startDate: "2026-12-09" };
+
+beforeAll(applyMigrations);
+
+beforeEach(async () => {
+  await env.DB.batch([
+    env.DB.prepare("delete from order_activity"),
+    env.DB.prepare("delete from deliveries"),
+    env.DB.prepare("delete from orders"),
+    env.DB.prepare("delete from customer_addresses"),
+    env.DB.prepare("delete from customers"),
+    env.DB.prepare("delete from plans"),
+    env.DB.prepare("delete from users"),
+    env.DB.prepare("insert into users (id, name, email, status, created_at, updated_at) values ('usr_o', 'Olive', 'o@x.io', 'active', ?, ?)").bind(NOW, NOW),
+    orgStmt(),
+    env.DB.prepare(`insert into plans (id, created_at, updated_at, organization_id, key, name, kcal_s, kcal_m, kcal_l, price_s, price_m, price_l)
+      values ('pln_b', ?, ?, ?, 'balanced', 'Balanced', 1785, 2100, 2415, 7900, 9000, 10200)`).bind(NOW, NOW, TEST_ORG),
+    env.DB.prepare("insert into customers (id, created_at, updated_at, organization_id, name, phone) values ('cus_a', ?, ?, ?, 'Asha', '0501234567')").bind(NOW, NOW, TEST_ORG),
+    env.DB.prepare(`insert into customer_addresses (id, created_at, updated_at, organization_id, customer_id, building, area, is_default)
+      values ('cad_a', ?, ?, ?, 'cus_a', 'Villa 12', 'Al Barsha', 1)`).bind(NOW, NOW, TEST_ORG),
+  ]);
+});
+
+const create = async (over = {}) => {
+  const res = await svc().create({ ...base, ...over }, owner);
+  if (!res.ok) throw new Error(res.code);
+  return res.id;
+};
+
+test("the server prices the order and writes Monday-to-Saturday deliveries", async () => {
+  const o = await svc().get(await create());
+  expect(o?.totalAed).toBe(540);
+  expect(o?.deliveries.map((d) => d.date)).toEqual(["2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-14", "2026-12-15"]);
+  expect(o?.addressText).toBe("Villa 12, Al Barsha, Dubai");
+  expect(o?.activity.map((a) => a.type)).toEqual(["created"]);
+});
+
+test("an order cannot start before the next cut-off allows, or on a Sunday", async () => {
+  expect(await svc().create({ ...base, startDate: "2026-12-08" }, owner)).toEqual({ ok: false, code: "start_too_soon" });
+  expect(await svc().create({ ...base, startDate: "2026-12-13" }, owner)).toEqual({ ok: false, code: "invalid" });
+});
+
+test("a customer has one running plan at a time", async () => {
+  await create();
+  expect(await svc().create({ ...base, startDate: "2026-12-12" }, owner)).toEqual({ ok: false, code: "overlap" });
+  expect((await svc().create({ ...base, startDate: "2026-12-16" }, owner)).ok).toBe(true);
+});
+
+test("pausing a day adds it after the last delivery; resuming takes it back", async () => {
+  const id = await create();
+  expect(await svc().pauseDay(id, "2026-12-10", owner)).toEqual({ ok: true, id });
+  let o = await svc().get(id);
+  expect(o?.deliveries.filter((d) => d.status === "scheduled").map((d) => d.date).at(-1)).toBe("2026-12-16");
+  expect(o?.remaining).toBe(6);
+  await svc().resumeDay(id, "2026-12-10", owner);
+  o = await svc().get(id);
+  expect(o?.deliveries.map((d) => [d.date, d.status]).at(-1)).toEqual(["2026-12-15", "scheduled"]);
+});
+
+test("a day past its cut-off cannot be paused", async () => {
+  const id = await create();
+  // 9 PM Dubai on Tue 8 Dec closes Wed 9 Dec.
+  expect(await svc(Date.parse("2026-12-08T17:00:00Z")).pauseDay(id, "2026-12-09", owner)).toEqual({ ok: false, code: "too_late" });
+});
+
+test("cancel keeps days already past their cut-off and frees the customer", async () => {
+  const id = await create();
+  const later = svc(Date.parse("2026-12-09T18:00:00Z"));
+  expect(await later.cancel(id, owner)).toEqual({ ok: true, id });
+  const o = await later.get(id);
+  expect(o?.deliveries.filter((d) => d.status === "scheduled").map((d) => d.date)).toEqual(["2026-12-09", "2026-12-10"]);
+  expect(await later.cancel(id, owner)).toEqual({ ok: false, code: "not_found" });
+});
+
+test("orders never cross kitchens", async () => {
+  const id = await create();
+  expect(await svc(NOW, "org_other").get(id)).toBeNull();
+  expect(await svc(NOW, "org_other").cancel(id, owner)).toEqual({ ok: false, code: "not_found" });
+  expect((await svc(NOW, "org_other").create(base, owner)).ok).toBe(false);
+});
+
+test("tabs split running, upcoming and ended orders", async () => {
+  await create();
+  expect(await svc().counts()).toMatchObject({ active: 0, upcoming: 1, all: 1 });
+  expect(await svc(Date.parse("2026-12-10T06:00:00Z")).counts()).toMatchObject({ active: 1, upcoming: 0 });
+  expect(await svc(Date.parse("2026-12-20T06:00:00Z")).counts()).toMatchObject({ ended: 1 });
+});

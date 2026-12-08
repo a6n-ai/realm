@@ -42,7 +42,7 @@ test("staff set a password before any staff page, then the page renders in the a
     expect(html).toContain('<body class="admin-ui">');
     expect(html).toContain('href="/staff/settings/account"');
   }
-  expect((await redirectOf("/staff", cookie)).pathname).toBe("/staff/settings");
+  expect((await redirectOf("/staff", cookie)).pathname).toBe("/staff/orders");
 });
 
 test("the app root and customer home send each visitor to their own place", async () => {

@@ -1,0 +1,34 @@
+import { z } from "zod";
+import { MEAL_OPTIONS } from "../plan-builder";
+
+export const TIERS = ["S", "M", "L"] as const;
+export const ORDER_TABS = ["active", "upcoming", "ended", "cancelled", "all"] as const;
+export type OrderTab = (typeof ORDER_TABS)[number];
+
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+export const createOrderSchema = z.object({
+  customerId: z.string().min(1),
+  planKey: z.string().min(1).max(32),
+  tier: z.enum(TIERS),
+  meals: z.enum(MEAL_OPTIONS.map((m) => m.id) as [string, ...string[]]),
+  // A trial is 3; two months is 52. Staff may sell any length in between.
+  days: z.coerce.number().int().min(1).max(312),
+  startDate: isoDate,
+  addressId: z.string().min(1).optional(),
+  // Set when the order converts a lead; the lead is marked converted with it.
+  inquiryId: z.string().min(1).optional(),
+  notes: z.string().trim().max(2000).transform((v) => v || undefined).optional(),
+});
+export type CreateOrderInput = z.infer<typeof createOrderSchema>;
+
+export const orderListSchema = z.object({
+  tab: z.enum(ORDER_TABS).default("active"),
+  q: z.string().trim().max(100).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  customerId: z.string().optional(),
+});
+export type OrderListInput = z.infer<typeof orderListSchema>;
+
+export const orderIdSchema = z.object({ id: z.string().min(1) });
+export const dayActionSchema = z.object({ orderId: z.string().min(1), date: isoDate });
