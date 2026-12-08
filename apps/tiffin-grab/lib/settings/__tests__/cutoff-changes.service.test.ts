@@ -10,6 +10,7 @@ const { app, cutoffChanges, deliveries, notificationTemplate, orders } = await i
 const { notificationTables } = await import("@/lib/notifications/tables");
 const { getAppSettings, settingsCache } = await import("@/lib/settings");
 const { appTodayIso } = await import("@/lib/dates/today");
+const { sharedCutoffHour } = await import("@/lib/deliveries/pause-days.service");
 const { cancelCutoffChange, createCutoffChange, listCutoffChanges } = await import("../cutoff-changes.service");
 const { makeTripOrder, resetTrips } = await import("../../services/__tests__/trip-fixture");
 
@@ -146,6 +147,31 @@ describe("cutoff notices", () => {
     expect(bodyOf(rows)).toBe("For deliveries from Tue, Jan 8 to Thu, Jan 10, changes close at 12:00 pm the day before.");
     expect(rows[0]!.payload).toMatchObject({ vars: { brand: "tiffingrab", cutoff: { customerName: "there", newTime: "12:00 pm", fromDate: "Tue, Jan 8", untilDate: "Thu, Jan 10" } } });
     expect(await sent("cutoff", b.order.userId!)).toEqual([]);
+  });
+
+  it.each([
+    ["temporary", { fromDate: "2030-01-09", untilDate: "2030-01-09", hour: 12 }],
+    ["permanent", { fromDate: "2030-01-09", hour: 12 }],
+  ])("tells a customer whose payment is unconfirmed about a %s change", async (_, input) => {
+    const a = await makeTripOrder(A, `${PFX}a`);
+    await db.update(orders).set({ status: "pending" }).where(eq(orders.id, a.order.id));
+    await createCutoffChange(input, null);
+    expect(await sent("cutoff", a.order.userId!)).toHaveLength(2);
+  });
+
+  it("leaves out an unconfirmed order that has no delivery coming", async () => {
+    const a = await makeTripOrder(A, `${PFX}a`);
+    await db.update(orders).set({ status: "pending" }).where(eq(orders.id, a.order.id));
+    await db.delete(deliveries).where(eq(deliveries.orderId, a.order.id));
+    await createCutoffChange({ fromDate: "2030-01-09", hour: 12 }, null);
+    expect(await sent("cutoff", a.order.userId!)).toEqual([]);
+  });
+
+  it("knows when the open days of a plan no longer share one cutoff hour", async () => {
+    const a = await makeTripOrder(A, `${PFX}a`);
+    expect(await sharedCutoffHour(a.order.id)).toBe(18);
+    await createCutoffChange({ fromDate: "2030-01-09", untilDate: "2030-01-09", hour: 12 }, null);
+    expect(await sharedCutoffHour(a.order.id)).toBeNull();
   });
 
   it("tells every customer with a running plan about a permanent change, one notice for two plans", async () => {

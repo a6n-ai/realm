@@ -1,6 +1,6 @@
 import { NotFoundError, ValidationError, cutoffMsFor } from "@foundry/commons";
 import { addDaysIso, isRealDate } from "@foundry/commons/util/dates";
-import { and, asc, between, eq, gt, gte, inArray, isNull, or } from "drizzle-orm";
+import { and, asc, between, eq, exists, gt, gte, inArray, isNull, or, sql } from "drizzle-orm";
 import { db, type Tx } from "@/db/client";
 import { cutoffChanges, deliveries, orders, plans, users } from "@/db/schema";
 import { isCutoffPassed } from "@/lib/dates/cutoff";
@@ -12,6 +12,7 @@ import { enqueueNotifications } from "@/lib/notifications/enqueue";
 import { orderBrand } from "@/lib/notifications/events";
 import { getAppSettings, readCutoffSettings, settingsCache } from "@/lib/settings";
 import { cutoffAtFor, cutoffHourOn } from "./cutoff-hour";
+import { ONGOING, RUNNING } from "@/lib/orders/status";
 import { ensureCutoffTemplates } from "@/lib/notifications/cutoff-template";
 
 export type CutoffChangeInput = { fromDate: string; untilDate?: string | null; hour: number };
@@ -119,18 +120,24 @@ async function announce(
   vars: { newTime: string; fromDate: string; untilDate: string; outcome: string },
 ): Promise<void> {
   const columns = { userId: users.id, name: users.name, planType: plans.planType };
-  const running = inArray(orders.status, ["active", "paused"]);
+  // Pending orders are unconfirmed payments: their deliveries follow the new time too. One with no delivery coming is
+  // an unfinished checkout, so it takes a delivery to count.
+  const ongoing = inArray(orders.status, [...ONGOING]);
   const tomorrow = addDaysIso(appTodayIso(timezone), 1);
   const rows = range.untilDate
     ? await tx.selectDistinct(columns).from(deliveries)
       .innerJoin(orders, eq(orders.id, deliveries.orderId))
       .innerJoin(users, eq(users.id, orders.userId))
       .innerJoin(plans, eq(plans.id, orders.planId))
-      .where(and(running, eq(deliveries.status, "scheduled"), gte(deliveries.deliveryDate, tomorrow), between(deliveries.deliveryDate, range.fromDate, range.untilDate)))
+      .where(and(ongoing, eq(deliveries.status, "scheduled"), gte(deliveries.deliveryDate, tomorrow), between(deliveries.deliveryDate, range.fromDate, range.untilDate)))
     : await tx.selectDistinct(columns).from(orders)
       .innerJoin(users, eq(users.id, orders.userId))
       .innerJoin(plans, eq(plans.id, orders.planId))
-      .where(running);
+      .where(or(
+        inArray(orders.status, [...RUNNING]),
+        and(ongoing, exists(tx.select({ one: sql`1` }).from(deliveries)
+          .where(and(eq(deliveries.orderId, orders.id), eq(deliveries.status, "scheduled"), gte(deliveries.deliveryDate, tomorrow))))),
+      ));
 
   const customers = new Map<bigint, { name: string | null; planType: string }>();
   // Brand of the mail: HealthGrab only when every plan of theirs is a health plan.
