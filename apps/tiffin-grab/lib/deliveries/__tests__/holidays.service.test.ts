@@ -161,15 +161,16 @@ describe("holidays.service", () => {
   });
 
   // The email subject and in-app title come from the stored template, which prints the `date` variable.
-  it("a long closure gives the template a short date, and the body every date", async () => {
+  it("a long closure is summed up, not listed day by day", async () => {
     const made = await makeTripOrder(DEP, PFX, 1, "mwf", 4);
     const org = await brandOrgId();
     const [order] = await db.update(orders).set({ organizationId: org }).where(eq(orders.id, made.order.id)).returning();
     await range(org, "2030-01-09", "2030-01-18", { notify: true });
     const [row] = await db.select().from(outbox).where(eq(outbox.recipientId, order!.userId!)).limit(1);
     const payload = row!.payload as { body: string; vars: { order: { date: string } } };
-    expect(payload.vars.order.date).toBe("5 days between Wed, Jan 9 and Fri, Jan 18");
-    expect(payload.body).toContain("Mon, Jan 14");
+    expect(payload.vars.order.date).toBe("5 of your delivery days between Wed, Jan 9 and Fri, Jan 18");
+    expect(payload.body).toMatch(/^Your tiffins are added back at the end of your plan, on 12 days from .+ to .+\. Your plan now ends .+\.$/);
+    expect(payload.body).not.toContain("Jan 14");
   });
 
   it("a range skips days already declared, and refuses when none is left", async () => {
