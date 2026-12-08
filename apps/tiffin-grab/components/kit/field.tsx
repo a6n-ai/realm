@@ -142,16 +142,17 @@ interface StepperProps {
   onChange: (next: number) => void;
   min?: number;
   max?: number;
+  className?: string;
 }
 
-export function Stepper({ label, value, onChange, min = 0, max = Infinity }: StepperProps) {
+export function Stepper({ label, value, onChange, min = 0, max = Infinity, className }: StepperProps) {
   const step = (d: number) => {
     const next = Math.min(max, Math.max(min, value + d));
     if (next !== value) onChange(next);
   };
   const btn = cn(FOCUS, "grid size-11 place-items-center rounded-full aria-disabled:opacity-35 active:bg-muted");
   return (
-    <div className={cn(FONT, "c-surface inline-flex items-center rounded-full bg-card")}>
+    <div className={cn(FONT, "c-surface inline-flex items-center rounded-full bg-card", className)}>
       <button type="button" className={btn} aria-label={`Decrease ${label}`} aria-disabled={value <= min || undefined} onClick={() => step(-1)}>
         <Minus aria-hidden className="size-4" />
       </button>

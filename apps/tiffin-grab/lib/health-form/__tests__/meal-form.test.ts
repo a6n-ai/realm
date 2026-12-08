@@ -46,14 +46,9 @@ describe("mealOptions and healthSteps", () => {
     expect(mealOptions(catalog, sel()).map((f) => f.key)).toEqual(["sun_wed", "sun"]);
   });
 
-  it("takes the Indian steps, and a trial skips Schedule", () => {
-    expect(healthSteps({ trial: false, dishes: false })).toEqual(["meals", "schedule", "start"]);
-    expect(healthSteps({ trial: true, dishes: false })).toEqual(["meals", "start"]);
-  });
-
-  it("adds the dishes screen only when dishes are offered", () => {
-    expect(healthSteps({ trial: false, dishes: true })).toEqual(["meals", "schedule", "start", "dishes"]);
-    expect(healthSteps({ trial: true, dishes: true })).toEqual(["meals", "start", "dishes"]);
+  it("takes the Indian steps, and a trial skips Schedule: the dishes are part of Start", () => {
+    expect(healthSteps({ trial: false })).toEqual(["meals", "schedule", "start"]);
+    expect(healthSteps({ trial: true })).toEqual(["meals", "start"]);
   });
 });
 
@@ -102,10 +97,10 @@ describe("mealStepReason", () => {
     expect(mealStepReason("start", catalog, sel(), opts)).toBeNull();
   });
 
-  it("dishes", () => {
+  it("start also refuses more dishes than a delivery has meals", () => {
     const planned = [{ date: "2026-12-13", units: 4 }];
-    expect(mealStepReason("dishes", catalog, sel({ dishPicks: [{ delivery: 0, dishId: "d1", quantity: 5 }] }), { ...opts, planned })).toBe("Too many meals chosen for Sun, Dec 13.");
-    expect(mealStepReason("dishes", catalog, sel({ dishPicks: [{ delivery: 0, dishId: "d1", quantity: 4 }] }), { ...opts, planned })).toBeNull();
+    expect(mealStepReason("start", catalog, sel({ dishPicks: [{ delivery: 0, dishId: "d1", quantity: 5 }] }), { ...opts, planned })).toBe("Too many meals chosen for Sun, Dec 13.");
+    expect(mealStepReason("start", catalog, sel({ dishPicks: [{ delivery: 0, dishId: "d1", quantity: 4 }] }), { ...opts, planned })).toBeNull();
   });
 });
 

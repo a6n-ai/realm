@@ -24,14 +24,9 @@ export function mealOptions(catalog: ClientCatalogSnapshot, s: WizardSelections)
   return selectableFrequencies(catalog, s).filter((f) => (f.weekdays?.length ?? 0) <= 2);
 }
 
-export type HealthStep = "meals" | "schedule" | "start" | "dishes";
+export type HealthStep = "meals" | "schedule" | "start";
 
-export const healthSteps = (o: { trial: boolean; dishes: boolean }): HealthStep[] => [
-  "meals",
-  ...(o.trial ? [] : ["schedule" as const]),
-  "start",
-  ...(o.dishes ? ["dishes" as const] : []),
-];
+export const healthSteps = (o: { trial: boolean }): HealthStep[] => ["meals", ...(o.trial ? [] : ["schedule" as const]), "start"];
 
 export const QUICK_MEALS = [4, 6, 8, 10, 12] as const;
 
@@ -69,7 +64,7 @@ export function mealStepReason(
     const err = splitError(s.unitsPerDelivery ?? [], { deliveryDays: row.weekdays!.length, min, max, trial: false });
     return err ? `${err}.` : null;
   }
-  if (step === "start") return s.startDate ? null : "Choose your first delivery.";
+  if (!s.startDate) return "Choose your first delivery.";
   const spent = new Map<number, number>();
   for (const p of s.dishPicks ?? []) spent.set(p.delivery, (spent.get(p.delivery) ?? 0) + p.quantity);
   for (const [delivery, n] of spent) {

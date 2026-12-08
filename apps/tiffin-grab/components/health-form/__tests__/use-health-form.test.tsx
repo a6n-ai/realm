@@ -44,13 +44,15 @@ describe("useHealthForm", () => {
     expect(result.current.reason).toBeNull();
   });
 
-  it("Meals, Schedule and Start lead to the dishes", () => {
+  it("ends on Start, which carries the dishes", () => {
     const { result } = rig({ catalog: healthCatalog({ frequencies: [SUN] }), weeks: releasedWeeks });
     act(() => result.current.set({ mealSizeId: "msz_a" }));
     act(() => result.current.goNext());
     act(() => result.current.goNext());
     act(() => result.current.goNext());
-    expect(result.current.steps[result.current.step]).toBe("dishes");
+    expect(result.current.steps).toEqual(["meals", "schedule", "start"]);
+    expect(result.current.steps[result.current.step]).toBe("start");
+    expect(result.current.offered.length).toBeGreaterThan(0);
   });
 
   it("a renewal keeps its meals a week", () => {

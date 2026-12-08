@@ -31,11 +31,8 @@ import { Receipt } from "./receipt";
 import { StepMeals } from "./step-meals";
 import { useHealthForm, type HealthFormProps } from "./use-health-form";
 
-const HEADING: Record<HealthStep, { title: string; sub?: string }> = { meals: { title: "Fill your fridge", sub: "how many meals a week?" }, schedule: { title: "Punch your plan", sub: "how long, and which days?" }, start: { title: "When do you start?" }, dishes: { title: "Pick your first week." } };
-// What the button under each screen leads to.
-const NEXT: Record<HealthStep, string> = { meals: "Meals", schedule: "Schedule", start: "Start", dishes: "Dishes" };
-// The Indian form's bar: the dish screen is part of Start.
-const LABEL: Record<HealthStep, string> = { meals: "Meals", schedule: "Schedule", start: "Start", dishes: "Start" };
+const HEADING: Record<HealthStep, { title: string; sub: string }> = { meals: { title: "Fill your fridge", sub: "how many meals a week?" }, schedule: { title: "Punch your plan", sub: "how long, and which days?" }, start: { title: "First drop", sub: "when should it arrive?" } };
+const LABEL: Record<HealthStep, string> = { meals: "Meals", schedule: "Schedule", start: "Start" };
 
 /** A mode with no plan says so, and never lists the other mode's plans. Checked before the hooks run. */
 export function HealthForm(p: HealthFormProps) {
@@ -71,7 +68,7 @@ function HealthBuilder(p: HealthFormProps) {
 
   const current = f.steps[f.step]!;
   const running = current === "meals" || current === "schedule";
-  const labels = [...new Set(f.steps.map((x) => LABEL[x]))];
+  const labels = f.steps.map((x) => LABEL[x]);
   const slide = reduce ? 0 : 24;
   const spring = reduce ? { duration: 0.15 } : { type: "spring" as const, visualDuration: 0.25, bounce: 0 };
   const names = Object.fromEntries(p.weeks.flatMap((w) => w.dishes.map((d) => [d.publicId, d.name])));
@@ -133,6 +130,7 @@ function HealthBuilder(p: HealthFormProps) {
   }
 
   const ahead = f.steps[f.step + 1];
+  const sub = current === "meals" && f.isTrial ? "how many trial meals?" : current === "start" && f.offered.length ? "and what goes in it" : HEADING[current].sub;
   // The price comes from the server quote only; without one the line counts meals.
   const planLine = f.isTrial ? `${unitCount(f.s.trialDays ?? 0, "meal")} in your trial` : `${unitCount(f.mealsPerWeek, "meal")} a week`;
   const line = f.result ? `${unitCount(f.result.tiffinCount, "meal")} · ${money(f.result.total)}` : planLine;
@@ -168,11 +166,14 @@ function HealthBuilder(p: HealthFormProps) {
           transition={spring}
           className="text-(--hg-ink) dark:text-foreground"
         >
-          <StepTitle title={HEADING[current].title} sub={current === "meals" && f.isTrial ? "how many trial meals?" : HEADING[current].sub} />
+          <StepTitle title={HEADING[current].title} sub={sub} />
           {current === "meals" && <StepMeals f={f} p={p} />}
           {current === "schedule" && <StepSchedule f={f} p={p} />}
-          {current === "start" && <StepStart f={f} p={p} />}
-          {current === "dishes" && <StepDishes offered={f.offered} picks={f.s.dishPicks ?? []} onPick={f.setPick} onSkip={skipDishes} />}
+          {current === "start" && (
+            <StepStart f={f} p={p}>
+              {f.offered.length ? <StepDishes offered={f.offered} picks={f.s.dishPicks ?? []} onPick={f.setPick} onSkip={skipDishes} /> : null}
+            </StepStart>
+          )}
         </m.div>
       </AnimatePresence>
 
@@ -221,10 +222,10 @@ function HealthBuilder(p: HealthFormProps) {
           className="min-h-14 flex-1 flex-col gap-0 leading-tight"
           disabled={f.reason !== null}
           onClick={ahead ? f.goNext : () => deploy()}
-          aria-label={ahead ? NEXT[ahead] : "Continue to checkout"}
+          aria-label={ahead ? LABEL[ahead] : "Continue to checkout"}
           aria-describedby="health-next-line"
         >
-          <span className="font-bold">{ahead ? NEXT[ahead] : "Continue to checkout"}</span>
+          <span className="font-bold">{ahead ? LABEL[ahead] : "Continue to checkout"}</span>
           <span id="health-next-line" className="text-footnote font-medium tabular-nums">{line}</span>
         </Button>
       </BottomBar>

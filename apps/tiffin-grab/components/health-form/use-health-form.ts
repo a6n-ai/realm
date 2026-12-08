@@ -127,7 +127,7 @@ export function useHealthForm(p: HealthFormProps) {
   }, []);
 
   const { isTrial, options, weekdays, window, planned, offered } = plan(p, s);
-  const steps = healthSteps({ trial: isTrial, dishes: offered.length > 0 });
+  const steps = healthSteps({ trial: isTrial });
   const at = Math.min(step, steps.length - 1);
   const reason = mealStepReason(steps[at]!, p.catalog, s, { rules: p.rules, trial: p.trial, isTrial, mealsPerWeek: form.wanted, planned });
 

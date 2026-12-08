@@ -1,8 +1,13 @@
 "use client";
 
+import { useEffect, useRef, type ReactNode } from "react";
+import { parseIsoDateUtc, weekdayKey } from "@foundry/commons";
+import { isoToUtcDate } from "@foundry/commons/util/dates";
 import { ChoiceGroup, Reason, SegmentOption, Stepper } from "@/components/kit";
 import { cn } from "@/components/kit/cn";
 import { DateField } from "@/components/kit/date-field";
+import { MONTH_SHORT } from "@/components/kit/date-formats";
+import { startDates } from "@/lib/dates/start-date";
 import { DAY_NAME, WEEK_DAYS, type DayOfWeek } from "@/lib/dates/weekdays";
 import { formatDateOnly } from "@/lib/format/datetime";
 import { fitSplit, mondayFirst, unitCount, unitsByWeekday, weeklyUnitsOf } from "@/lib/orders/ordering";
@@ -135,33 +140,80 @@ export function StepSchedule({ f, p }: { f: HealthFormState; p: HealthFormProps 
   );
 }
 
-export function StepStart({ f, p }: { f: HealthFormState; p: HealthFormProps }) {
+const PAGES = 7;
+
+/** The first delivery as tear-off calendar pages, one per date the plan can start on. */
+function DatePages({ value, dates, onPick }: { value: string; dates: string[]; onPick: (iso: string) => void }) {
+  const strip = useRef<HTMLDivElement>(null);
+  // Sideways only: scrollIntoView would move the page as well.
+  useEffect(() => {
+    const box = strip.current;
+    const page = box?.querySelector<HTMLElement>('[aria-checked="true"]');
+    if (box && page) box.scrollLeft = page.offsetLeft - (box.clientWidth - page.offsetWidth) / 2;
+  }, [value]);
+
+  return (
+    <div ref={strip} className="relative -mx-4 snap-x scroll-px-4 overflow-x-auto px-4 pt-3 pb-3 [scrollbar-width:none]">
+      <ChoiceGroup label="First delivery" value={value} onChange={onPick} className="flex w-max gap-2.5">
+        {dates.map((iso) => {
+          const day = DAY_NAME[weekdayKey(parseIsoDateUtc(iso))];
+          const month = MONTH_SHORT.format(isoToUtcDate(iso));
+          const date = Number(iso.slice(8));
+          return (
+            <SegmentOption key={iso} value={iso} aria-label={`${day}, ${month} ${date}`} className={cn(PRESS, "group relative w-[5.125rem] flex-none cursor-pointer snap-start rounded-2xl text-center aria-checked:-translate-y-0.5 aria-checked:-rotate-4")}>
+              <span className={cn(SOFT, "flex flex-col overflow-hidden rounded-2xl pb-2 group-aria-checked:bg-(--hg-field) dark:group-aria-checked:bg-(--primary-wash)")}>
+                <span className="bg-primary py-1 text-footnote font-semibold text-primary-foreground">{month}</span>
+                <span className="mt-1.5 text-title-1 leading-none font-extrabold tabular-nums">{date}</span>
+                <span className="mt-1 text-footnote">{day}</span>
+              </span>
+              <Picked />
+            </SegmentOption>
+          );
+        })}
+      </ChoiceGroup>
+    </div>
+  );
+}
+
+/** `children` are the dishes of the chosen date: none until a released menu covers it. */
+export function StepStart({ f, p, children }: { f: HealthFormState; p: HealthFormProps; children?: ReactNode }) {
   const { s, startWindow: win } = f;
   const { names } = weekOrder(p);
   const runsThrough = p.lastTiffin && p.startBound && win.minDate === p.startBound ? p.lastTiffin : null;
+  const first = startDates(win.minDate, win.allowed, new Set(p.holidayDates), PAGES);
+  // A later pick (More dates, a quote) gets a page of its own, so the choice is always on show.
+  const dates = !s.startDate || first.includes(s.startDate) ? first : [...first, s.startDate];
+  const setStart = (startDate: string) => f.set({ startDate });
 
   return (
     <div className="flex flex-col gap-6">
-      <section className="flex flex-col gap-2">
+      <section className="flex flex-col gap-1">
+        <Heading>First delivery</Heading>
         {f.isTrial ? <p className="text-sm">We deliver on {names(win.allowed)}</p> : null}
+        <DatePages value={s.startDate} dates={dates} onPick={setStart} />
         <DateField
           id="health-start-date"
           label="First delivery"
+          triggerText="More dates"
           value={s.startDate}
-          onChange={(startDate) => f.set({ startDate })}
+          onChange={setStart}
           today={win.minDate}
           minDate={win.minDate}
           allowedDays={win.allowed}
           closedDates={p.holidayDates}
         />
-        {win.allowed.length ? <p className="text-footnote text-muted-foreground">Earliest {formatDateOnly(win.earliest, { mode: "short" })}</p> : null}
         {runsThrough ? <Reason>Your current plan runs to {formatDateOnly(runsThrough, { mode: "short" })}. This one starts after it.</Reason> : null}
       </section>
 
-      <section className="flex flex-col gap-2">
-        <Heading>Your deliveries</Heading>
-        <DeliveryList planned={f.planned} />
-      </section>
+      {children}
+
+      {/* The dish tabs already list the deliveries when the released menu covers them all. */}
+      {f.offered.length && f.offered.length === f.planned.length ? null : (
+        <section className={cn(SOFT, "flex flex-col gap-2 rounded-3xl p-4")}>
+          <Heading>Your deliveries</Heading>
+          <DeliveryList planned={f.planned} />
+        </section>
+      )}
     </div>
   );
 }

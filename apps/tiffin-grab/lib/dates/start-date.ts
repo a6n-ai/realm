@@ -74,6 +74,18 @@ export function firstStartOnOrAfter(fromIso: string, allowed: readonly string[],
   return fromIso;
 }
 
+/** The first `count` days a plan may start on from `fromIso`, by the same rule as `firstStartOnOrAfter`. */
+export function startDates(fromIso: string, allowed: readonly string[], closed: ReadonlySet<string>, count: number): string[] {
+  const out: string[] = [];
+  for (let from = fromIso; out.length < count; ) {
+    const day = firstStartOnOrAfter(from, allowed, closed);
+    if (closed.has(day) || !allowed.includes(weekdayKey(parseIsoDateUtc(day)))) break;
+    out.push(day);
+    from = addDaysIso(day, 1);
+  }
+  return out;
+}
+
 /** Weekdays an order may start on: the option's delivery days, since the start date is its first delivery. */
 export function planStartDays(deliveryDays: readonly string[]): string[] {
   return [...deliveryDays];

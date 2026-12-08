@@ -58,6 +58,21 @@ describe("StepDishes", () => {
     expect(screen.queryByRole("button", { name: "Choose for me" })).toBeNull();
   });
 
+  it("fills a tray slot for each meal chosen, and says what is left", () => {
+    const { container } = render(<Harness />);
+    const slots = () => [...container.querySelectorAll('[data-slot="dish-tray"] > span')];
+    expect(slots()).toHaveLength(2);
+    expect(slots().filter((s) => s.hasAttribute("data-filled"))).toHaveLength(0);
+    expect(container.querySelector('[data-slot="dish-tray"]')).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByText("2 to go")).toBeInTheDocument();
+    fireEvent.click(button("Add Dish one"));
+    expect(slots()[0]!.querySelector("img")).toHaveAttribute("src", "https://files.example/a.webp");
+    expect(slots()[1]).not.toHaveAttribute("data-filled");
+    fireEvent.click(button("Add Dish two"));
+    expect(slots().filter((s) => s.hasAttribute("data-filled"))).toHaveLength(2);
+    expect(screen.getByText("all set")).toBeInTheDocument();
+  });
+
   it("brings Add back when a dish returns to zero", () => {
     render(<Harness />);
     fireEvent.click(button("Add Dish one"));

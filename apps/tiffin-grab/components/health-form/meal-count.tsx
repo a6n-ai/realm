@@ -41,7 +41,7 @@ export function MealCount({ label, noun, caption, value, min, max, onChange }: P
                 {row.map((n) => (
                   <button key={n} type="button" tabIndex={-1} onClick={() => to(n)} className={cn(PRESS, "relative aspect-square cursor-pointer overflow-hidden rounded-xl bg-(--primary-wash)")}>
                     {n <= value ? (
-                      <Image src={plate(n - 1)} alt="" fill sizes="48px" className="object-cover transition-[transform,opacity] duration-200 ease-soft starting:scale-50 starting:opacity-0 motion-reduce:transition-none" />
+                      <Image src={plate(n - 1)} alt="" fill sizes="(min-width: 640px) 96px, 48px" className="object-cover transition-[transform,opacity] duration-200 ease-soft starting:scale-50 starting:opacity-0 motion-reduce:transition-none" />
                     ) : null}
                   </button>
                 ))}
