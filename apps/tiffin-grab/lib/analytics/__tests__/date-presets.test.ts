@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activePreset, DATE_PRESETS, presetRange } from "../date-presets";
+import { activePreset, DATE_PRESETS, presetRange, previousDays } from "../date-presets";
 import { zonedDayStart } from "@foundry/commons/util/dates";
 
 const TZ = "America/Toronto";
@@ -79,5 +79,19 @@ describe("presetRange", () => {
     }
     const r = presetRange("this-month", TZ, now);
     expect(activePreset({ from: r.from + 1, to: r.to }, TZ, now)).toBeNull();
+  });
+});
+
+describe("previousDays", () => {
+  const cases: [string, [string, string], [string, string]][] = [
+    ["a month still running compares the same days of last month", ["2026-12-01", "2026-12-08"], ["2026-11-01", "2026-11-08"]],
+    ["a whole month compares the whole month before", ["2026-11-01", "2026-11-30"], ["2026-10-01", "2026-10-31"]],
+    ["a day last month does not have stops at its end", ["2026-03-01", "2026-03-30"], ["2026-02-01", "2026-02-28"]],
+    ["any other window compares the same number of days just before", ["2026-12-02", "2026-12-08"], ["2026-11-25", "2026-12-01"]],
+    ["several months starting on the 1st compare by length", ["2026-11-01", "2026-12-08"], ["2026-09-24", "2026-10-31"]],
+    ["one day compares the day before", ["2026-12-08", "2026-12-08"], ["2026-12-07", "2026-12-07"]],
+  ];
+  it.each(cases)("%s", (_, [from, to], [prevFrom, prevTo]) => {
+    expect(previousDays(from, to)).toEqual({ from: prevFrom, to: prevTo });
   });
 });

@@ -1,6 +1,6 @@
 import { currentMonth, daysInMonth, monthBounds, zonedRangeMs } from "@/lib/dates/epoch-window";
 import { addMonths } from "@/lib/analytics/profitability";
-import { addDaysIso, isoDateInZone } from "@foundry/commons/util/dates";
+import { addDaysIso, daysBetween, isoDateInZone } from "@foundry/commons/util/dates";
 
 export const DATE_PRESETS = [
   { key: "this-month", label: "This month" },
@@ -20,6 +20,18 @@ function monthsWindowStart(iso: string, months: number): string {
   const target = addMonths(iso.slice(0, 7), -months);
   const [ty, tm] = target.split("-").map(Number) as [number, number];
   return addDaysIso(`${target}-${String(Math.min(d, daysInMonth(ty, tm))).padStart(2, "0")}`, 1);
+}
+
+/** The days a window is compared with: inside one month from the 1st, the same days of the month before; otherwise as many days just before it. */
+export function previousDays(from: string, to: string): { from: string; to: string } {
+  const month = from.slice(0, 7);
+  if (from.endsWith("-01") && to.startsWith(month)) {
+    const prev = addMonths(month, -1);
+    const bounds = monthBounds(prev);
+    const sameDay = `${prev}-${to.slice(8)}`;
+    return { from: bounds.from, to: to === monthBounds(month).to || sameDay > bounds.to ? bounds.to : sameDay };
+  }
+  return { from: addDaysIso(from, -(daysBetween(from, to) + 1)), to: addDaysIso(from, -1) };
 }
 
 export function presetRange(key: DatePresetKey, timeZone: string, now = Date.now()): { from: number; to: number } {

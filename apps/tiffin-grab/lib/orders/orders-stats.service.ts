@@ -12,6 +12,8 @@ import { freeTiffinsWhere, lastTiffinSql, laterOrderSql, paymentReviewWhere, typ
 import { addDaysIso, DAY_MS } from "@foundry/commons/util/dates";
 import { requestNow } from "@/lib/dates/request-now";
 import { BOOKED, STARTING_SOON } from "@/lib/orders/status";
+import { previousDays } from "@/lib/analytics/date-presets";
+import { zonedRangeMs } from "@/lib/dates/epoch-window";
 
 export type OrdersOverview = {
   newOrders: { count: number; prevCount: number; returning: number };
@@ -29,14 +31,15 @@ const n = (v: unknown) => Number(v ?? 0);
  */
 export async function getOrdersOverview(range: { from: number; to: number }, visible: Visible): Promise<OrdersOverview> {
   const { timezone } = await getAppSettings();
-  const len = range.to - range.from + 1;
-  const prev = { from: range.from - len, to: range.from - 1 };
   const inOrgs: SQL | undefined = orgScope(orders.organizationId, visible);
   const between = (col: SQL | AnyColumn, r: { from: number; to: number }) => sql`${col} between ${r.from} and ${r.to}`;
 
   const today = zonedDateIso(requestNow(), timezone);
   const fromIso = zonedDateIso(range.from, timezone);
   const toIso = [zonedDateIso(range.to, timezone), today].sort()[0]!;
+  // Only the days that have happened: 8 days of December against a full month before read as a collapse.
+  const before = previousDays(fromIso, toIso < fromIso ? zonedDateIso(range.to, timezone) : toIso);
+  const prev = zonedRangeMs(before.from, before.to, timezone);
 
   // A returning customer had an earlier non-cancelled order before this one was placed.
   const returning = sql`exists (select 1 from ${orders} as prior where prior.user_id = ${orders.userId} and prior.id <> ${orders.id} and prior.status <> 'cancelled' and prior.created_at < ${orders.createdAt})`;
