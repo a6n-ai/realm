@@ -13,7 +13,7 @@ export async function menuPageData(organizationId: string | null) {
   const fromRate = lowestRate(catalog);
   const { days, rows, weekend } = pub ? buildWeekBoard(pub, timezone, await menuService.dishPickCounts(popularSince(pub.weekStart), "tiffin").then(foldPicks)) : { days: [], rows: [], weekend: null };
 
-  const tiffinDays = days.map((d) => ({ key: d.key, label: d.label, short: d.short, date: d.date, today: d.today, popular: d.popular ?? [], tiers: rows.filter((r) => (d.dishes[r]?.length ?? 0) > 0).map((r) => ({ row: r, dishes: d.dishes[r]! })) }));
+  const tiffinDays = days.map((d) => ({ key: d.key, label: d.label, short: d.short, date: d.date, today: d.today, popular: d.popular ?? [], nutrition: d.nutrition ?? {}, tiers: rows.filter((r) => (d.dishes[r]?.length ?? 0) > 0).map((r) => ({ row: r, dishes: d.dishes[r]! })) }));
 
   const dishNames = [
     ...new Set([

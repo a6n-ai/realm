@@ -4,8 +4,9 @@ import { useMemo, useState } from "react";
 import { IconTile } from "@/components/kit/icon-tile";
 import { makeCategoryLook } from "@/components/kit/category-look";
 import type { Unit } from "@/lib/deliveries/view";
+import { formatNutrition, type DishNutrition } from "@/lib/menu/poster";
 
-export type TiffinDay = { key: string; label: string; short: string; date: string; today: boolean; tiers: { row: string; dishes: string[] }[]; popular: string[] };
+export type TiffinDay = { key: string; label: string; short: string; date: string; today: boolean; tiers: { row: string; dishes: string[] }[]; popular: string[]; nutrition?: Record<string, DishNutrition> };
 
 export function DayTiffin({ days, unit = "tiffin" }: { days: TiffinDay[]; unit?: Unit }) {
   // A meal week is picked as a whole: no day to switch to.
@@ -41,13 +42,17 @@ export function DayTiffin({ days, unit = "tiffin" }: { days: TiffinDay[]; unit?:
               {t.row}{!meals && t.dishes.length > 1 ? <small>Pick one</small> : null}
             </span>
             {t.dishes.length > 1 ? (
-              <ul className="mn-tier__opts">{t.dishes.map((n) => <li key={n}>{n}{day.popular.includes(n) ? <em>Popular</em> : null}</li>)}</ul>
+              <ul className="mn-tier__opts">{t.dishes.map((n) => <li key={n}>{n}{day.popular.includes(n) ? <em>Popular</em> : null}<Facts text={formatNutrition(day.nutrition?.[n])} /></li>)}</ul>
             ) : (
-              <p className="mn-tier__dish">{t.dishes[0]}{day.popular.includes(t.dishes[0]!) ? <em>Popular</em> : null}</p>
+              <p className="mn-tier__dish">{t.dishes[0]}{day.popular.includes(t.dishes[0]!) ? <em>Popular</em> : null}<Facts text={formatNutrition(day.nutrition?.[t.dishes[0]!])} /></p>
             )}
           </li>
         ))}
       </ol>
     </div>
   );
+}
+
+function Facts({ text }: { text: string | null }) {
+  return text ? <small className="mn-tier__facts">{text}</small> : null;
 }

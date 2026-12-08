@@ -5,12 +5,15 @@ import { Heart } from "lucide-react";
 import { IconTile } from "@/components/kit/icon-tile";
 import { makeCategoryLook } from "@/components/kit/category-look";
 import type { BoardDay } from "@/lib/landing/week-board";
+import { formatNutrition, type DishNutrition } from "@/lib/menu/poster";
 
-function Dish({ name, popular }: { name: string; popular: boolean }) {
+function Dish({ name, popular, nutrition }: { name: string; popular: boolean; nutrition?: DishNutrition }) {
+  const facts = formatNutrition(nutrition);
   return (
     <>
       {name}
       {popular ? <span className="tg-board__pop"><Heart aria-hidden className="size-3 fill-current" />Popular</span> : null}
+      {facts ? <small className="tg-board__facts">{facts}</small> : null}
     </>
   );
 }
@@ -57,7 +60,7 @@ export function WeekBoard({ days, rows, weekend }: { days: BoardDay[]; rows: str
             <span role="rowheader"><RowLabel row={row} look={looks.get(row)!} /></span>
             {days.map((d) => (
               <span key={d.key} role="cell" className="tg-board__cell" data-today={d.today || undefined}>
-                {(d.dishes[row] ?? []).map((name) => <span key={name}><Dish name={name} popular={!!d.popular?.includes(name)} /></span>)}
+                {(d.dishes[row] ?? []).map((name) => <span key={name}><Dish name={name} popular={!!d.popular?.includes(name)} nutrition={d.nutrition?.[name]} /></span>)}
               </span>
             ))}
           </div>
