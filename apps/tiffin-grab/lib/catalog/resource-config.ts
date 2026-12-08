@@ -224,6 +224,8 @@ const fileDetail = z.object({
   lastModifiedTime: z.number().optional(),
 });
 
+const gramsPer100g = z.coerce.number().nonnegative().max(100, "Max 100 g per 100 g").transform((n) => n.toFixed(1));
+
 const dishesSchema = z.object({
   name,
   description: z.string().trim().optional().nullable(),
@@ -232,6 +234,12 @@ const dishesSchema = z.object({
   // Soft ref to dish_categories.key; nullable so an uncategorized dish stays placeable in any menu slot.
   category: optCategory,
   image: fileDetail.nullable().optional(),
+  // Per 100 g. Grams are numeric(5,1): at most 100 g of a macro in 100 g of food.
+  kcalPer100g: optNum(z.coerce.number().int().nonnegative().max(900, "Max 900 kcal per 100 g")),
+  proteinG: optNum(gramsPer100g),
+  carbsG: optNum(gramsPer100g),
+  fatG: optNum(gramsPer100g),
+  fibreG: optNum(gramsPer100g),
   active,
 });
 
@@ -278,6 +286,11 @@ export const RESOURCES: Record<string, ResourceDef> = {
       { key: "category", label: "Category", type: "select", optionsSource: "categories", optional: true, scopedBy: "planId" },
       { key: "description", label: "Description", type: "text", optional: true, tableHidden: true },
       { key: "image", label: "Photo", type: "image", optional: true },
+      { key: "kcalPer100g", label: "kcal /100g", type: "number", optional: true, section: "Nutrition (per 100 g)" },
+      { key: "proteinG", label: "Protein g", type: "number", optional: true, section: "Nutrition (per 100 g)" },
+      { key: "carbsG", label: "Carbs g", type: "number", optional: true, section: "Nutrition (per 100 g)" },
+      { key: "fatG", label: "Fat g", type: "number", optional: true, section: "Nutrition (per 100 g)" },
+      { key: "fibreG", label: "Fibre g", type: "number", optional: true, section: "Nutrition (per 100 g)" },
     ],
   },
   "dish-categories": {
