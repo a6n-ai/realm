@@ -5,10 +5,12 @@ import { pageOrder } from "@foundry/database";
 import { epochBoundsWhere } from "@/lib/list/default-month";
 
 // Group-backed lists are rewritten from the group on every sync, so edits here would be lost.
-const notGroupBacked = notInArray(
-  contactList.publicId,
-  db.select({ id: customerGroups.contactListPublicId }).from(customerGroups).where(isNotNull(customerGroups.contactListPublicId)),
-);
+// A function, not a constant: reading `db` while the module loads crashes a Worker isolate.
+const notGroupBacked = () =>
+  notInArray(
+    contactList.publicId,
+    db.select({ id: customerGroups.contactListPublicId }).from(customerGroups).where(isNotNull(customerGroups.contactListPublicId)),
+  );
 
 const CONTACT_LIST_SORT = {
   name: contactList.name,
@@ -19,7 +21,7 @@ export type ContactListSortColumn = keyof typeof CONTACT_LIST_SORT;
 export const CONTACT_LIST_SORT_COLUMNS = Object.keys(CONTACT_LIST_SORT) as ContactListSortColumn[];
 
 export async function contactListStats(dates: { from?: string; to?: string }) {
-  const where = and(notGroupBacked, epochBoundsWhere(contactList.createdAt, dates));
+  const where = and(notGroupBacked(), epochBoundsWhere(contactList.createdAt, dates));
   const [[{ n: lists }], [{ total: contacts }]] = await Promise.all([
     db.select({ n: count() }).from(contactList).where(where),
     db.select({ total: sql<number>`cast(coalesce(sum(${contactList.memberCount}), 0) as int)` }).from(contactList).where(where),
@@ -28,7 +30,7 @@ export async function contactListStats(dates: { from?: string; to?: string }) {
 }
 
 export async function listContactLists(opts: { filter: SQL | undefined; sort: { column: ContactListSortColumn; dir: "asc" | "desc" }; size: number; offset: number }) {
-  const where = and(notGroupBacked, opts.filter);
+  const where = and(notGroupBacked(), opts.filter);
   const [rows, [totalRow]] = await Promise.all([
     db
       .select({

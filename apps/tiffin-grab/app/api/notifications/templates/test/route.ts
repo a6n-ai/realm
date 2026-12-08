@@ -1,12 +1,14 @@
 import { problem } from "@foundry/routes";
-import { appendUnsubscribeFooter, buildUnsubscribeUrl } from "@relay/engine";
+import { appendUnsubscribeFooter, buildUnsubscribeUrl, campaignBrandColumn } from "@relay/engine";
+import { eq } from "drizzle-orm";
+import { db } from "@/db/client";
+import { campaign, campaignTables } from "@/db/schema";
 import { adminRoute } from "@/lib/notifications/admin-route";
 import { emailByPublicId } from "@/lib/identity/user-ids";
 import { getSession } from "@/lib/auth/session";
 import { getEmailProvider, getMarketingEmailProvider } from "@/lib/email/provider";
 import { campaignConfig } from "@/lib/notifications/campaign-config";
 import { campaignIdFromReferer, campaignSender } from "@/lib/notifications/campaign-sender";
-import { findCampaign } from "@/lib/notifications/campaigns.page-data";
 
 /**
  * Send a pre-rendered template (html/text from the client editor) to the acting
@@ -34,7 +36,10 @@ export const POST = adminRoute(async (req) => {
   const config = marketing === true ? await campaignConfig() : undefined;
   // shortcut: the engine's test button sends no brand, so read the campaign from the page it was pressed on; drop when campaigns move to Relay.
   const campaignId = marketing === true ? campaignIdFromReferer(req.headers.get("referer")) : null;
-  const brandFrom = campaignId ? campaignSender((await findCampaign(campaignId))?.brand) : undefined;
+  const [row] = campaignId
+    ? await db.select({ brand: campaignBrandColumn(campaignTables)! }).from(campaign).where(eq(campaign.publicId, campaignId)).limit(1)
+    : [];
+  const brandFrom = campaignSender(row?.brand);
   const stamped = config
     ? appendUnsubscribeFooter(
         { html, text },
