@@ -8,6 +8,7 @@ import { campaignConfig } from "./campaign-config";
 import { notificationTables, usersRef } from "./tables";
 import { broadcast } from "./broadcast";
 import { emailProviderFor } from "./email-provider-for";
+import { campaignSender } from "./campaign-sender";
 
 export function emailChannelProvider(pick: (msg: { from?: unknown }) => EmailProvider): ChannelProvider {
   return {
@@ -32,8 +33,7 @@ export function emailChannelProvider(pick: (msg: { from?: unknown }) => EmailPro
 /** A brand column or payload value that is not one of ours gets the default sender. */
 export function senderFor(target: SenderTarget) {
   const raw = target.kind === "campaign" ? target.campaign.brand : target.row.payload?.brand;
-  // TiffinGrab campaigns leave from the campaign sender; its brand sender is the order mail address.
-  if (target.kind === "campaign" && raw === "tiffingrab") return undefined;
+  if (target.kind === "campaign") return campaignSender(raw);
   return typeof raw === "string" && (SITES as readonly string[]).includes(raw) ? notifyFrom(raw as Brand) : undefined;
 }
 

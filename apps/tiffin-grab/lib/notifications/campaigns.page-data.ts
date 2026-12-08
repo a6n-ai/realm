@@ -11,6 +11,7 @@ import { campaign, campaignContent, campaignTables, customerGroups, messageSuppr
 import { findCustomerGroup, syncAllGroupContactLists } from "@/lib/customer-groups/customer-groups.service";
 import { withListDates } from "@/lib/list/default-month";
 import { campaignConfig } from "@/lib/notifications/campaign-config";
+import { campaignSender } from "@/lib/notifications/campaign-sender";
 import { notificationTables } from "@/lib/notifications/tables";
 import { awsRegion } from "@/lib/runtime/env";
 import { getAppSettings } from "@/lib/settings";
@@ -116,10 +117,11 @@ export async function campaignDetail(row: NonNullable<Awaited<ReturnType<typeof 
       .orderBy(desc(messageSuppression.createdAt)),
   ]);
   const config = await campaignConfig();
+  const brandFrom = campaignSender(row.brand);
   const footer = config
     ? {
         url: buildUnsubscribeUrl(config.unsubscribe.baseUrl, config.unsubscribe.secret, "preview@example.com"),
-        sender: config.sender.name,
+        sender: brandFrom?.name ?? config.sender.name,
         address: config.sender.postalAddress,
       }
     : undefined;
@@ -140,7 +142,7 @@ export async function campaignDetail(row: NonNullable<Awaited<ReturnType<typeof 
     previewContent: footer ? withPreviewFooter(content, footer) : content,
     lists,
     timeZone: timezone,
-    from: campaignFromLine(config),
+    from: brandFrom ? `${brandFrom.name} <${brandFrom.email}>` : campaignFromLine(config),
     footer,
     unsubscribes,
   };
