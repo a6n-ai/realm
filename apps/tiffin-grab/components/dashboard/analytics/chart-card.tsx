@@ -3,13 +3,6 @@ import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@foundry/u
 import { ChartBoundary } from "@/components/dashboard/analytics/chart-boundary";
 import { InfoTip } from "@/components/dashboard/analytics/chart-tip";
 
-/**
- * Shared titled card around a chart or list so every analytics tab lines up.
- * Title only, like Vercel: the subtitle and `info` live behind the info icon,
- * so side-by-side cards share a header height. Loading is the caller's Suspense
- * fallback (`ChartSkeleton`); a throw inside shows an inline error with Retry;
- * empty data is each chart's `ChartEmpty`. `fill` stretches the card to its grid row.
- */
 export function ChartCard({
   title,
   subtitle,

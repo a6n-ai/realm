@@ -17,8 +17,7 @@ export type SupportHours = {
 
 export { APP_DEFAULTS };
 
-// The app/tenant entity (formerly app_settings): one row today. Holds currency,
-// timezone and other settings that other tables resolve through their app_id FK.
+// One row today. Holds currency, timezone and other settings that tables resolve through their app_id FK.
 export const app = pgTable("app", {
   ...updatableColumns("aps"),
   timezone: text("timezone").notNull().default(APP_DEFAULTS.timezone),
@@ -50,9 +49,7 @@ export const app = pgTable("app", {
   supportHours: jsonb("support_hours").$type<SupportHours>(),
   // Ceiling on how many coins a single wallet can hold from new awards. NULL = unlimited.
   maxWalletBalance: integer("max_wallet_balance"),
-  // Ceiling on how much of an order's PRE-TAX SUBTOTAL a customer may settle
-  // with coins, as a whole percent. NULL = unlimited (pre-existing behaviour,
-  // where coins were capped only by the order's remaining balance).
+  // Whole percent of an order's pre-tax subtotal that coins may settle. NULL = unlimited (capped only by what is owed).
   maxCoinPctOfSubtotal: integer("max_coin_pct_of_subtotal"),
   // Ceiling on the percentage of the customer's total wallet balance they may
   // redeem on a single order. NULL = unlimited.

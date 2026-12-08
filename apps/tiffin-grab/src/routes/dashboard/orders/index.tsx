@@ -7,7 +7,7 @@ import { loadOrders } from "../../../lib/orders.fns";
 
 export const Route = createFileRoute("/dashboard/orders/")({
   validateSearch: (search: Record<string, unknown>): Record<string, string> => search as Record<string, string>,
-  // Ending soon moved to Renewals; keep old bookmarks working.
+  // Keeps old "ending soon" bookmarks working.
   beforeLoad: ({ search }) => {
     if (search.view === "ending") redirect("/dashboard/renewals?ending=2");
   },

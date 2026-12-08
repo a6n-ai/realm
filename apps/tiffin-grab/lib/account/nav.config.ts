@@ -1,13 +1,9 @@
 import { Role, type RoleValue } from "@foundry/commons";
 
-// SINGLE SOURCE OF TRUTH for the account sub-nav and per-section role gating.
-// A role omits the groups/sections it lacks; it never reorders them. The
-// `security` section page renders Password for everyone and PIN only for staff,
-// so PIN never appears as a customer-reachable section here. There is no shared
-// page that conditionally renders a role-specific section, so there is no leak.
+// A role omits the sections it lacks, never reorders them. PIN is not a section: the security page renders it for staff
+// only.
 
 export interface NavItem {
-  /** Stable key used for guards (isSectionAllowed) and active-link matching. */
   key: string;
   label: string;
   href: string;
@@ -33,7 +29,6 @@ const SECURITY_GROUP: NavGroup = {
   items: [{ key: "security", label: "Security", href: seg("security") }],
 };
 
-// admin and member resolve to the same staff branch (identical section set).
 const STAFF_NAV: NavGroup[] = [PROFILE_GROUP, SECURITY_GROUP];
 
 const USER_NAV: NavGroup[] = [
@@ -57,7 +52,6 @@ export const ACCOUNT_NAV: Record<RoleValue, NavGroup[]> = {
   [Role.USER]: USER_NAV,
 };
 
-// Derived from ACCOUNT_NAV so the nav and the page guards can never drift.
 export const ALLOWED_SECTIONS: Record<RoleValue, Set<string>> = Object.fromEntries(
   (Object.keys(ACCOUNT_NAV) as RoleValue[]).map((role) => [
     role,

@@ -17,7 +17,7 @@ function shiftMonth(month: string, by: number): string {
   return d.toISOString().slice(0, 7);
 }
 
-/** Customer picks a new first day. The server re-checks every rule (cutoff, start days, holidays, other plans). */
+/** The server re-checks every rule (cutoff, start days, holidays, other plans). */
 export function StartDateSheet({ orderId, change, open, onDone }: {
   orderId: string;
   change: CustomerStartChange;

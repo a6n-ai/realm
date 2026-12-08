@@ -4,10 +4,9 @@ import { cn, FONT } from "./cn";
 interface PageHeaderProps {
   eyebrow?: string;
   title: string;
-  /** Italic saffron word appended to the title. One per screen. */
+  /** One accent word per screen. */
   accent?: string;
   subtitle?: string;
-  /** The single primary action. */
   action?: ReactNode;
   className?: string;
 }

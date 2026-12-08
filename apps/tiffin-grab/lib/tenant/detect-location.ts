@@ -4,8 +4,7 @@ import { headers } from "next/headers";
 import { requestIp } from "@/lib/runtime/platform";
 import { listFranchiseLocations, type FranchiseLocation } from "@/lib/services/organizations.service";
 
-// Trust ONLY the runtime's edge-set header, same as auth/index.ts's rate-limit key;
-// x-forwarded-for is spoofable.
+// Only the edge-set header: x-forwarded-for is spoofable.
 async function clientIp(): Promise<string | null> {
   const h = await headers();
   return requestIp(h);
@@ -34,9 +33,6 @@ export async function detectFranchiseByIp(): Promise<FranchiseLocation | null> {
   return locations.find((l) => l.city?.toLowerCase() === city.toLowerCase()) ?? null;
 }
 
-// Thin server-action wrapper so the client-side location picker can fetch the
-// list without a route handler — listFranchiseLocations itself is plain
-// server-only code, not directly callable from a client component.
 export async function listLocationsAction(): Promise<FranchiseLocation[]> {
   return listFranchiseLocations();
 }

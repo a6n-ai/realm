@@ -102,7 +102,7 @@ test.describe("admin order revamp (desktop)", () => {
 
     const detail = new OrderDetailPage(page);
     await detail.expectActivityFilters();
-    // The Activity panel is now a timeline with no "x–y of n" footer on a one-entry order.
+    // The Activity timeline has no "x-y of n" footer on a one-entry order.
 
     const search = detail.activitySection().getByPlaceholder(/search activity/i);
     await search.fill("created");

@@ -44,7 +44,6 @@ export async function sendMetaClientEvent(input: MetaClientEventInput): Promise<
   const user = session?.user;
 
   sendMetaEvent({
-    // AddPaymentInfo is a standard Pixel event; Foundry's MetaEventName union lags it.
     eventName: input.eventName as MetaEventName,
     eventId,
     eventSourceUrl: ctx.eventSourceUrl ?? input.eventSourceUrl,

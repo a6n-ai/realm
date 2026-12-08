@@ -3,26 +3,23 @@ import publicPages from "./public-pages.json";
 import healthPages from "./health-pages.json";
 import { PLAN_TYPES, type PlanType } from "@/db/schema/enums";
 import { TEMPLATES } from "@/lib/catalog/templates";
-// Paths the public apex (tiffingrab.ca) answers itself. Paths in APP_ROOTS 308 to app.; every other path is a 404 on the apex.
-// Shared by the proxy (which redirects) and the cross-host splash (which must know a tap
-// will leave the host before the redirect happens). Client-safe: no server imports.
+// Paths the apex (tiffingrab.ca) answers itself; APP_ROOTS 308 to app.; anything else is a 404 there.
+// Shared by the front door and the cross-host splash. Client-safe: no server imports.
 const APEX_PUBLIC_EXACT = new Set([
   ...publicPages,
   "/plans", "/terms-and-conditions", "/terms-and-conditions/", "/privacy-policy",
   "/privacy-policy/", "/refund-policy/", "/delivery-policy/", "/legal/", "/favicon.ico", "/opengraph-image.png",
   "/twitter-image.png", "/robots.txt", "/sitemap.xml", "/llms.txt", "/pricing.md", "/.well-known/api-catalog",
   "/.well-known/mcp/server-card.json", "/.well-known/ai-catalog.json", "/.well-known/poppy.json",
-  // The landing header asks this on every apex view; a 302 to app. cost a cross-origin hop.
-  // The session cookie spans both hosts (AUTH_COOKIE_DOMAIN), so the apex answers it directly.
+  // Answered on the apex: the landing header asks on every view, and the session cookie spans both hosts
+  // (AUTH_COOKIE_DOMAIN).
   "/api/auth/get-session",
 ]);
 const APEX_PUBLIC_PREFIX = ["/menu/", "/locations/", "/pricing/", "/refer/", "/r/", "/_next/", "/_serverfn/", "/api/files/", "/api/analytics", "/api/public/", "/api/map/", "/.well-known/agent-skills/", "/uploads/", "/landing/", "/vendor/", "/brand/"];
-// First path segments the app host really serves: its own route folders under app/ (the (auth),
-// (customer), (dashboard) and (public) groups, minus anything the apex answers) plus /api. This is the
-// one list: the proxy (apex redirect, org resolution) and the cross-area link guard both read it, so
-// when you add a top-level folder to those groups, add its segment here and nowhere else.
-// NO_ORG_ROOTS never carry a URL-segment clientCode, so the proxy skips org resolution for them;
-// ORG_ROOTS are public app pages that still resolve the visitor's org.
+// First path segments the app host serves, plus /api. The one list: the front door and the cross-area link guard read
+// it, so a new top-level app segment goes here.
+// NO_ORG_ROOTS never carry a URL-segment clientCode; ORG_ROOTS are public app pages that still resolve the visitor's
+// org.
 const NO_ORG_ROOTS = [
   "api", "dashboard", "me", "login", "signup", "lock", "verify-email", "forgot-password", "set-password", "magic-link", "resubscribe",
 ];
@@ -31,9 +28,10 @@ const APP_ROOTS = new Set([...NO_ORG_ROOTS, ...ORG_ROOTS]);
 const rootOf = (pathname: string) => pathname.split("/")[1] ?? "";
 const APEX_SVG = /^\/[^/]*\.svg$/;
 
-/** Origin search engines should index the public pages under: the apex (tiffingrab.ca), derived
- *  from BETTER_AUTH_URL the same way the proxy's front door does. Hosts without "app." (localhost,
- *  previews) keep their own origin. */
+/**
+ * Origin search engines index the public pages under: the apex, derived from BETTER_AUTH_URL as the front door does.
+ * Hosts without "app." (localhost, previews) keep their own origin.
+ */
 export function publicOrigin(): string {
   const app = new URL(appUrlOr(DEFAULT_ORIGIN));
   return app.hostname.startsWith("app.") ? `${app.protocol}//${app.host.slice(4)}` : app.origin;
@@ -74,7 +72,7 @@ export function apexOnlyPage(pathname: string): boolean {
   return isApexPage(p) && !HEALTH_PAGES.has(p);
 }
 
-/** A retired delivery-area page, /locations/<slug>: the proxy sends it to its row on /locations. */
+/** A retired delivery-area page, /locations/<slug>: the front door sends it to its row on /locations. */
 export const AREA_PAGE = /^\/locations\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 // Prefixes are lower case: /_serverfn/ is TanStack Start's /_serverFn, its public pages' data calls.
@@ -88,7 +86,7 @@ export function appServes(pathname: string): boolean {
   return APP_ROOTS.has(rootOf(pathname));
 }
 
-/** Proxy: this path never has a client-code segment, so org resolution is skipped. */
+/** This path never has a client-code segment, so org resolution is skipped. */
 export function skipsOrgResolution(pathname: string): boolean {
   return NO_ORG_ROOTS.includes(rootOf(pathname));
 }

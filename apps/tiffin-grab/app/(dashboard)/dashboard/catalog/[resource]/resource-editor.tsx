@@ -67,20 +67,14 @@ import { TableRowsSkeleton } from "@/components/dashboard/table-rows-skeleton";
 
 type Row = Record<string, unknown> & { publicId: string };
 type Options = Record<string, { value: string; label: string; group?: string }[]>;
-/** Category option for meal-size composition — includes TU facts for read-only natural hints. */
 
 const isNumberType = (f: FieldDef) => f.type === "number";
 const isArrayType = (f: FieldDef) => f.type === "csv" || f.type === "multiselect";
 const isSpanningType = (f: FieldDef) => isArrayType(f) || f.type === "categoryCounts" || f.type === "composition";
 
-// Single source of truth for the table's visible columns: every field except
-// hidden ones and the slug key (shown as subtext under the first column). Both
-// the real header/rows and the .Skeleton twin render from this, so the loading
-// skeleton can never drift from the component.
+// The table and its .Skeleton twin both render from this, so they can't drift.
 const visibleCols = (def: ResourceDef) => def.fields.filter((f) => !f.tableHidden && f.key !== "key");
 
-// DataTable column descriptors — the live header and the .Skeleton twin both
-// render from this array, so they can never drift.
 function tableColumns(def: ResourceDef): Column<string>[] {
   const sortable = new Set(sortableColumns(def));
   return [
@@ -98,7 +92,6 @@ function tableColumns(def: ResourceDef): Column<string>[] {
 }
 
 
-/** Resolve a stored option value to its human label (dynamic source wins, then static map). */
 function labelFor(f: FieldDef, value: string, options: Options): string {
   return options[f.key]?.find((o) => o.value === value)?.label ?? f.optionLabels?.[value] ?? value;
 }
@@ -109,8 +102,6 @@ function formatNumber(f: FieldDef, n: number, money: (n: number) => string): str
   if (f.unit) return `${n} ${f.unit}`;
   return String(n);
 }
-
-/* ─────────────────────────── Dialog form ─────────────────────────── */
 
 function FieldControl({
   f, form, options, isNew, extras, parent, dependents,
@@ -253,8 +244,6 @@ function FieldControl({
           ) : f.type === "boolean" ? (
             <FormControl><Switch checked={Boolean(field.value)} onCheckedChange={field.onChange} /></FormControl>
           ) : f.type === "color" ? (
-            // Native swatch for picking, hex box for pasting a brand colour.
-            // Both write the same #rrggbb the schema validates.
             <div className="flex items-center gap-2">
               <FormControl>
                 <input
@@ -419,8 +408,6 @@ function EditorDialog({
   );
 }
 
-/* ─────────────────────────── List table ─────────────────────────── */
-
 function Cell({ f, value: raw, options }: { f: FieldDef; value: unknown; options: Options }) {
   const value = raw ?? f.nullValue;
   const money = useFormatMoney();
@@ -442,7 +429,6 @@ function Cell({ f, value: raw, options }: { f: FieldDef; value: unknown; options
     return <Badge variant="secondary" className="font-normal">{labelFor(f, String(value), options)}</Badge>;
   }
   if (f.type === "color") {
-    // Swatch + hex, so the column is scannable at a glance and still exact.
     const hex = String(value);
     return (
       <span className="inline-flex items-center gap-1.5">
@@ -490,7 +476,6 @@ export function ResourceEditor({
   /** What only some resources need (scoped options, composition, duplicate-name hint); see RESOURCE_HOOKS. */
   extras?: EditorExtras;
   discountCtx?: DiscountCtx;
-  // Same server-side facet framework the orders and inquiries lists use.
   spec: FacetDef[];
   total: number;
   page: number;
@@ -646,8 +631,6 @@ function IconAction({ label, className, onClick, disabled, children }: { label: 
   );
 }
 
-// Loading twin is now owned by DataTable — same tableColumns() source of truth,
-// zero drift. Rendered as the page's <Suspense fallback>.
 export function ResourceEditorSkeleton({ resource }: { resource: string }) {
   const def = RESOURCES[resource];
   if (!def) return <TableRowsSkeleton columns={[]} />;

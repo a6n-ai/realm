@@ -6,7 +6,7 @@ import { Button, Card, IconTile, buttonClass, type IconTint } from "@/components
 import { referCardPath, referPath, shareMessage } from "@/lib/referrals/share";
 import { useCopy } from "@/lib/hooks/use-copy";
 
-/** WhatsApp's glyph (Simple Icons, CC0); lucide ships no brand icons. */
+/** Simple Icons, CC0; lucide ships no brand icons. */
 function WhatsAppGlyph() {
   return (
     <svg aria-hidden viewBox="0 0 24 24" className="size-5 fill-current">
@@ -15,12 +15,10 @@ function WhatsAppGlyph() {
   );
 }
 
-// WhatsApp's brand green with dark text, as whatsapp.com does: white on #25D366 fails contrast.
+// Dark text because white on #25D366 fails contrast.
 const WHATSAPP = "!border-transparent !bg-[#25D366] !text-[#0B141A] hover:!bg-[#1EBE5A]";
 
-/** The app's theme as the CSS sees it: the `dark` class on <html>, kept live. Not @foundry/themes'
- *  useTheme: two copies of that package are installed, and this client chunk gets the one whose
- *  context the root ThemeProvider never fills, so it always says light. */
+/** Not @foundry/themes useTheme: two copies are installed and this chunk gets the one the root provider never fills. */
 function useDarkMode(): boolean {
   const [dark, setDark] = useState(false);
   useEffect(() => {
@@ -34,7 +32,6 @@ function useDarkMode(): boolean {
   return dark;
 }
 
-/** One app in the share row: a tinted tile over its name, like the iOS share sheet. */
 function Target({ tint, icon, label, href, onClick, download }: { tint: IconTint; icon: ReactNode; label: string; href?: string; onClick?: () => void; download?: string }) {
   const body = (
     <>
@@ -51,14 +48,13 @@ function Target({ tint, icon, label, href, onClick, download }: { tint: IconTint
 }
 
 export function ShareCard({ code, offer = null }: { code: string; offer?: string | null }) {
-  // The card follows the app theme: what they see here is what they save and send.
   const image = referCardPath(code, { theme: useDarkMode() ? "dark" : "light" });
   const [link, setLink] = useState(referPath(code));
   const [file, setFile] = useState<File | null>(null);
   const linkCopy = useCopy(2000);
   const codeCopy = useCopy(2000);
 
-  // Origin and file sharing exist only in the browser; render the relative link until then.
+  // Origin and file sharing exist only in the browser.
   useEffect(() => {
     setLink(window.location.origin + referPath(code));
     // Fetched ahead: Safari drops the tap's permission to share if we await a download first.
@@ -70,7 +66,7 @@ export function ShareCard({ code, offer = null }: { code: string; offer?: string
         if (live && navigator.canShare?.({ files: [f] })) setFile(f);
       })
       .catch(() => {
-        /* no image: share sends the text and link, whose preview still shows the card */
+        /* No image: the shared link's preview still shows the card. */
       });
     return () => {
       live = false;
@@ -81,14 +77,12 @@ export function ShareCard({ code, offer = null }: { code: string; offer?: string
   const enc = encodeURIComponent;
 
 
-  // Image + caption in one share. WhatsApp keeps the caption on Android but can drop it
-  // on iOS, so the message is copied first to paste in. Not awaited: Safari only allows
-  // share() inside the tap, and waiting on the clipboard can spend that permission.
-  // No title or url alongside files: some targets then drop the file or the text.
+  // iOS WhatsApp can drop the caption, so copy it first; don't await (Safari only allows share() inside the tap).
+  // No title or url alongside files: some targets then drop the file or text.
   const shareWithImage = () => {
     navigator.clipboard?.writeText(text).catch(() => {});
     navigator.share({ files: [file!], text }).catch((e: unknown) => {
-      // A target refusing files: send the text, whose link previews as the card anyway.
+      // A target refusing files still gets the text and link.
       if (e instanceof DOMException && e.name !== "AbortError") navigator.share({ text }).catch(() => {});
     });
   };
@@ -111,7 +105,6 @@ export function ShareCard({ code, offer = null }: { code: string; offer?: string
         </Button>
       </div>
 
-      {/* What the WhatsApp share sends; the /r link previews as the landscape version of this card. */}
       {/* eslint-disable-next-line @next/next/no-img-element -- generated per code; next/image's localPatterns fence /api/files only */}
       <img src={image} alt={`TiffinGrab promo card with code ${code}`} width={1080} height={1350} loading="lazy" className="mx-auto aspect-[4/5] h-auto w-full max-w-[280px] rounded-2xl bg-foreground/7 shadow-sm" />
 
@@ -121,7 +114,7 @@ export function ShareCard({ code, offer = null }: { code: string; offer?: string
           Share on WhatsApp
         </Button>
       ) : (
-        // No file sharing here (most desktops): text with the link, which WhatsApp previews as the card.
+        // No file sharing here (most desktops).
         <a href={waText} target="_blank" rel="noopener noreferrer" className={buttonClass({ variant: "primary", className: `w-full ${WHATSAPP}` })}>
           <WhatsAppGlyph />
           Share on WhatsApp

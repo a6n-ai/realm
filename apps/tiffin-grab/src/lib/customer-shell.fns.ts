@@ -4,7 +4,7 @@ import { customerShellData } from "@/lib/account/customer-shell.page-data";
 import { reviewNudgeUrl } from "@/lib/account/review-nudge-url";
 import { customerSession } from "./guarded";
 
-/** Only the layout's gate. Run before any child loader, so its redirect wins over a child's refusal. */
+/** Run before any child loader, so its redirect wins over a child's refusal. */
 export const checkCustomerGate = createServerFn({ method: "GET" }).handler(async () => {
   const { session } = await customerSession();
   return { userId: session.user.id };

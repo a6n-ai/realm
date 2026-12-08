@@ -8,8 +8,7 @@ import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import type { Area, CropperProps } from "react-easy-crop";
 
-// react-easy-crop's default export is a class with `defaultProps`; next/dynamic's
-// return type drops the JSX LibraryManagedAttributes optionality, so reproduce it.
+// next/dynamic's return type drops the optionality of the class component's defaultProps.
 type CropperType = (typeof import("react-easy-crop"))["default"];
 const Cropper = dynamic(() => import("react-easy-crop"), {
   ssr: false,
@@ -76,7 +75,7 @@ export function AvatarField({
     };
     reader.readAsDataURL(file);
 
-    // reset input so re-selecting same file fires again
+    // Reset so re-selecting the same file fires again.
     e.target.value = "";
   }
 

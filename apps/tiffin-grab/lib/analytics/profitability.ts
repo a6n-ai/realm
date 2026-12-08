@@ -1,10 +1,7 @@
 import { round2 } from "@foundry/commons/util/money";
 /**
- * Daily profitability math. Cash (payments captured that day) is deliberately
- * a different number from revenue (plan total allocated onto delivered tiffins).
- * A 20-tiffin plan paid in January and delivered across January+February earns
- * half its value in each month — even though January's cash is the full amount.
- * Revenue excludes tax; cash is what the customer paid, tax included.
+ * Cash (captured that day, tax included) is deliberately not revenue (plan total spread onto delivered tiffins, ex
+ * tax): a January payment for February tiffins earns in February.
  */
 import { daysInMonth, monthBounds, zonedRangeMs } from "@/lib/dates/epoch-window";
 import { addDaysIso, isoToUtcDate, mondayOfIso } from "@foundry/commons/util/dates";
@@ -42,7 +39,6 @@ function asNonNeg(n: unknown): number {
 export function parseAssumptions(raw: unknown): ProfitabilityAssumptions {
   const src = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   const out = { ...ZERO_ASSUMPTIONS };
-  // A key never saved keeps its default (margins default to 25% / 0%, costs to 0).
   for (const k of KEYS) out[k] = src[k] == null ? ZERO_ASSUMPTIONS[k] : asNonNeg(src[k]);
   return out;
 }

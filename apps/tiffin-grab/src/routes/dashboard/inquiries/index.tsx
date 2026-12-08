@@ -10,7 +10,7 @@ import { loadInquiries } from "../../../lib/inquiries.fns";
 
 export const Route = createFileRoute("/dashboard/inquiries/")({
   validateSearch: (search: Record<string, unknown>): Record<string, string> => search as Record<string, string>,
-  // A bare landing shows the viewer's own inquiries; links that carry filters keep their meaning.
+  // Only a bare landing defaults to the viewer's own inquiries; links carrying filters keep their meaning.
   beforeLoad: ({ search }) => {
     if (Object.keys(search).length === 0) redirect(`/dashboard/inquiries?owner=${ME}`);
   },

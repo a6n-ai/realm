@@ -3,8 +3,7 @@
 import type { ReactNode } from "react";
 import { LazyMotion } from "motion/react";
 
-// The animation engine loads after first paint instead of shipping in every page's
-// initial JS; `m.*` elements hold their `initial` style until it arrives.
+// The engine loads after first paint; `m.*` elements hold their `initial` style until then.
 const loadFeatures = () => import("./motion-features").then((mod) => mod.default);
 
 export function MotionProvider({ children }: { children: ReactNode }) {

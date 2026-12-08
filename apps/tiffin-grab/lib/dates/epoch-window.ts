@@ -28,7 +28,6 @@ export const list = (raw: string | undefined): string[] =>
     .map((s) => s.trim())
     .filter(Boolean);
 
-/** Inclusive epoch window for the calendar month containing `now` in `timezone`. */
 export function currentMonthEpochRange(timezone: string, now = Date.now()): { from: number; to: number } {
   const bounds = monthBounds(currentMonth(timezone, now));
   return zonedRangeMs(bounds.from, bounds.to, timezone);

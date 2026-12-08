@@ -28,8 +28,8 @@ function renewalChange(details: unknown): TimelineActivity["details"] {
 }
 
 /**
- * One inquiry as the viewer may see it; null when there is none (or it belongs to another franchise).
- * The page guard (inquiry:read) stays in each app; the linked order needs order:read. Internal ids stay here.
+ * Null when missing or another franchise's. The caller gates inquiry:read; the linked order needs order:read. Internal
+ * ids stay here.
  */
 export async function inquiryDetailData(id: string) {
   const session = await getSession();
@@ -102,7 +102,7 @@ export async function inquiryDetailData(id: string) {
     mayReassign ? listAssignableStaff() : null,
   ]);
 
-  // Status changes from the old stage model (no sub-status recorded) are noise now; notes, calls and the rest stay.
+  // Status changes with no sub-status carry no information; notes, calls and the rest stay.
   const timeline: TimelineActivity[] = activities
     .filter((a) => a.type !== "stage_change" || a.fromSubStatus != null || a.toSubStatus != null || a.orderId != null)
     .map((a) => ({

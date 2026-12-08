@@ -8,10 +8,6 @@ const PRESENCE_CLASS: Record<"active" | "idle" | "off", string> = {
   off: "bg-muted-foreground/40",
 };
 
-/**
- * Initials avatar for people lists (users, staff). `presence` renders the small
- * corner dot from account status — omit it where status isn't relevant.
- */
 export function UserAvatar({
   name,
   fallbackText,

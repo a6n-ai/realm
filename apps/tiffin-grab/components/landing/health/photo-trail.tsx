@@ -2,12 +2,10 @@
 
 import { useEffect, useRef } from "react";
 
-/** How far the pointer travels before the next photo drops. */
 const STEP_PX = 130;
 const POOL = 8;
 
-/** A trail of meal photos behind the pointer: each one pops in where the pointer is, tips a little, and fades.
- *  Mouse only, and not for visitors who asked for less motion. The photos are decoration, hidden from readers. */
+/** Decoration: mouse only, and off under reduced motion. */
 export function PhotoTrail({ photos }: { photos: string[] }) {
   const box = useRef<HTMLDivElement>(null);
 

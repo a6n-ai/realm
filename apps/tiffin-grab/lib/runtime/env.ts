@@ -72,8 +72,8 @@ export const databaseUrl = () => process.env.DATABASE_URL ?? DEFAULT_DATABASE_UR
 const DEV_SECRETS = { "receipt-link": "dev-receipt-secret", "magic-link": "dev-magic-link-secret" } as const;
 
 /**
- * What .github/workflows/deploy-worker.yml sets for `next build` only, so importing lib/auth while
- * collecting page data doesn't throw. It is public, so nothing may ever be signed with it.
+ * What CI sets for `next build` only, so importing lib/auth while collecting page data doesn't throw. It is public, so
+ * nothing may ever be signed with it.
  */
 export const BUILD_PLACEHOLDER_SECRET = "build-time-placeholder-not-used-at-runtime";
 

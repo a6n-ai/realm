@@ -10,7 +10,6 @@ import { sees } from "@/lib/tenant/org-scope";
 type OrderOwnership = { userId: bigint | null; organizationId: string | null };
 type SessionLike = { user: { id: string; role?: string | null; platformRole?: string | null } };
 
-/** The signed-in user is the order's customer. */
 export async function ownsOrder(order: OrderOwnership): Promise<boolean> {
   return order.userId != null && order.userId === (await currentUserId());
 }

@@ -5,11 +5,8 @@ import { processEnv } from "@/lib/runtime/env";
 import { notificationTables } from "./tables";
 
 /**
- * Campaign sender + footer config. The CASL-required postal address is
- * admin-editable (Organization > brand client's address field) rather than an
- * env var — env vars need a redeploy to change; an admin fixing a wrong mailing
- * address should not. Every caller goes through here so the preview, the
- * send/schedule checks and the actual send agree on whether a footer exists.
+ * The CASL-required postal address is admin-editable (brand client's address), not an env var. Every caller goes
+ * through here so preview, checks and send agree on whether a footer exists.
  */
 export async function campaignConfig() {
   const postalAddress = await getBrandOrganizationAddress();

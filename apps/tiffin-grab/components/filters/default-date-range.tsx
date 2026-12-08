@@ -12,12 +12,8 @@ import { activePreset, DATE_PRESETS, type DatePresetKey } from "@/lib/analytics/
 import { currentMonthEpochRange } from "@/lib/dates/epoch-window";
 import { parseRangeParams, rangeParams } from "@/lib/dates/range-params";
 
-/**
- * The section date. The current month is the default and writes nothing; a preset
- * writes `range=<key>`, a custom range ISO `from`/`to` (see `rangeParams`). Legacy
- * epoch-ms links still parse.
- */
-// `presets` is kept for callers; the preset half is always shown.
+/** The current month is the default and writes nothing. Legacy epoch-ms links still parse. */
+// `presets` is accepted but ignored.
 export function DefaultDateRange(_: { presets?: boolean }) {
   const nav = useListNav();
   const pathname = usePathname();
@@ -28,7 +24,7 @@ export function DefaultDateRange(_: { presets?: boolean }) {
 
   const parsed = parseRangeParams(Object.fromEntries(params), timezone);
   const hasUrlRange = parsed.from != null || parsed.to != null;
-  // `dates=all` is an orders drill (every active plan). Filling this month would hide the older ones.
+  // `dates=all` is an orders drill over every active plan; filling this month would hide older ones.
   const datesAll = params.get("dates") === "all";
 
   const write = (dates: Record<string, string>) => {
@@ -42,7 +38,7 @@ export function DefaultDateRange(_: { presets?: boolean }) {
     write(rangeParams(next.from == null && next.to == null ? defaults : next, timezone));
 
   const shown = hasUrlRange ? { from: parsed.from, to: parsed.to } : datesAll ? {} : defaults;
-  // Re-read the clock when the tab regains focus so the highlight cannot go stale past midnight.
+  // Re-read the clock on focus so the highlight cannot go stale past midnight.
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const refresh = () => setNow(Date.now());

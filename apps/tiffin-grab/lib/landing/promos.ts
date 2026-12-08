@@ -103,9 +103,8 @@ function fromPromotion(p: Promotion, coupons: Map<string, AvailableCoupon>, snap
 const PROMOS_NONE: LandingPromos = { sticker: null, popup: null, sections: [], bar: null };
 
 /**
- * Optional content: any failure reads as "no promos". Every public page's shell (404s and bot
- * probes included) renders this, so it reads through publicApiCache: promotion and coupon writes,
- * their start/end times (site boundary wake) and a coupon's last use all evict it.
+ * Optional content: any failure reads as "no promos". Every public shell (404s and bot probes too) renders this, so it
+ * reads through publicApiCache.
  */
 export async function loadLandingPromos(site: Brand): Promise<LandingPromos> {
   try {

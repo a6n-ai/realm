@@ -39,21 +39,19 @@ const next = () => fireEvent.click(screen.getByRole("button", { name: NEXT }));
 const meals = (name = "Meals a week") => within(screen.getByRole("group", { name }));
 const toSchedule = async () => { next(); await screen.findByRole("heading", { name: "Punch your plan" }); };
 const toStart = async () => { await toSchedule(); next(); await screen.findByRole("heading", { name: "First drop" }); };
-// A step without an icon shows its number in the dot, ahead of the label.
 const steps = () => within(screen.getByRole("navigation", { name: "Progress" })).getAllByRole("tab", { hidden: true });
 const label = (b?: HTMLElement) => b?.textContent?.replace(/^\d/, "");
 const barLabels = () => steps().map(label);
 const FIVE = ["Meals", "Schedule", "Start", "Delivery", "Payment"];
 const current = () => label(steps().find((b) => b.getAttribute("aria-current") === "step"));
 
-/** Start with dishes on it: the weeks must be released. */
+/** The weeks must be released for dishes to show. */
 async function toDishes() {
   fireEvent.click(screen.getByRole("radio", { name: /Size A/ }));
   for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole("button", { name: "Increase meals a week" }));
   await toStart();
 }
 
-/** One size and one delivery option: both picked for the customer, so nothing is theirs yet. */
 function oneChoice() {
   const catalog = healthCatalog({ frequencies: [SUN] });
   catalog.mealSizes = [catalog.mealSizes[0]!];
@@ -495,7 +493,7 @@ describe("the Schedule screen and the running receipt", () => {
   });
   afterEach(() => { cleanup(); vi.clearAllMocks(); sessionStorage.clear(); });
 
-  // No figure here follows from another, so a sum done in the client would show.
+  // No figure here follows from another, so a client-side sum would show.
   const quote = { ...pricing, lineItems: [{ label: "Meals (16 × $12)", amount: 192 }, { label: "Delivery", amount: 7 }], adjustments: [{ label: "Welcome", amount: 5 }], taxLines: [{ name: "HST", ratePct: 13, amount: 3 }], tiffinCount: 16, subtotal: 150, total: 141 };
   const receipt = () => within(screen.getByRole("region", { name: "Receipt" }));
   const choose = (name: RegExp) => fireEvent.click(screen.getByRole("radio", { name }));
@@ -532,7 +530,7 @@ describe("the Schedule screen and the running receipt", () => {
     expect(screen.queryByRole("img", { name: /deliver/i })).toBeNull();
   });
 
-  // The server's subtotal is before discounts, so it has to read above them for the lines to add up.
+  // The server's subtotal is before discounts.
   const expectSubtotalBeforeDiscounts = (region: string) => {
     const text = screen.getByRole("region", { name: region }).textContent;
     expect(text.indexOf("Delivery")).toBeLessThan(text.indexOf("Subtotal"));
@@ -651,7 +649,6 @@ describe("the Start screen", () => {
   it("drops the dishes and their picks when the date moves past the released menu", async () => {
     await open({ weeks: releasedWeeks.slice(0, 1), checkout: checkoutFixture });
     fireEvent.click(screen.getByRole("button", { name: "Add Dish one" }));
-    // Four weeks from Jan 10 reach no released week.
     choose(/Sunday, Jan 10/);
     expect(screen.queryByRole("tablist", { name: "Delivery" })).toBeNull();
     expect(screen.queryByText("and what goes in it")).toBeNull();

@@ -13,7 +13,6 @@ import { walletService } from "@/lib/wallet/wallet.service";
 type User = Awaited<ReturnType<typeof usersService.read>>;
 type Request = { host: string | null; cookies: Parameters<typeof resolveMode>[1]; route?: string };
 
-/** What the /me shell shows. Everything is read by the session user's own row. */
 export async function customerShellData(user: User, { host, cookies, route = "/me" }: Request) {
   const notify = notifyChannel(user.publicId);
   const [{ timezone, cutoffHour, currency }, coinBalance, staffReplies, realtimeTokens, modes] = await Promise.all([

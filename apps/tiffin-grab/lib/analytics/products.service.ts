@@ -35,7 +35,6 @@ const chosenMealWhere = (scope: AnalyticsScope) =>
 
 const mealPickSum = sql<number>`cast(coalesce(sum(${deliveryDishPicks.quantity}), 0) as int)`;
 
-/** Selections per dish name, day picks and chosen meals together, biggest first. */
 async function dishTotals(scope: AnalyticsScope) {
   const columns = { dish: dishes.name, category: sql<string>`min(${dishCategories.label})`, plan: sql<string>`min(${plans.name})` };
   const [days, meals] = await Promise.all([

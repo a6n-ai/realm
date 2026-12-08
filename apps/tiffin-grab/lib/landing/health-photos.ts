@@ -1,5 +1,5 @@
-// Photos of the Health dishes, in public/landing/health (kitchen prep-line shots, resized to WebP). Matched by dish name
-// in code until dishes carry their own image in the catalogue. A dish missing here shows its colour card instead.
+// Bundled photos (public/landing/health) by dish name, used when a dish has no uploaded image; a dish missing here
+// shows its colour card.
 const PHOTO_OF: Record<string, string> = {
   "Chicken Shawarma Bowl": "chicken-shawarma-bowl",
   "Chicken Souvlaki Bowl": "chicken-souvlaki-bowl",

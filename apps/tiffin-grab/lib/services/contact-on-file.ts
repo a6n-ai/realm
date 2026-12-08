@@ -13,16 +13,9 @@ export type ContactOnFile = {
 };
 
 /**
- * A logged-in customer's contact details as the business already knows them.
- *
- * Shared by the checkout page (to pre-fill) and confirmSubscription (to enforce
- * that a renewal keeps these details), so the address a renewing customer is
- * shown is exactly the address their order is placed with.
- *
- * Name/email/phone come from the account. The address comes from the most
- * recent order first: users.addressLine is rarely populated (nothing has
- * historically written back to it), whereas every real customer has a delivery
- * address on their last order.
+ * A signed-in customer's contact details. Shared by checkout (pre-fill) and confirmSubscription (a renewal
+ * keeps them), so the address shown is the one the order is placed with. Name/email/phone come from the account,
+ * the address from the most recent order first.
  */
 export async function getContactOnFile(userId: bigint): Promise<ContactOnFile | null> {
   const [[profile], [lastOrder]] = await Promise.all([

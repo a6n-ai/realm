@@ -45,16 +45,6 @@ function previewServers() {
   ];
 }
 
-/**
- * Realm / tiffin-grab Playwright E2E framework.
- *
- *   pnpm --filter tiffin-grab test:e2e
- *   pnpm --filter tiffin-grab test:e2e -- --project=admin
- *   pnpm --filter tiffin-grab test:e2e -- --grep "New inquiry"
- *
- * Unit / component tests: Vitest (`pnpm test`).
- * Browser E2E (every feature surface): Playwright (this config).
- */
 const portedIn = (area: string) => {
   const files = PORTED_SPECS.filter((spec) => spec.startsWith(`e2e/${area}/`)).map((spec) => spec.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   return files.length ? new RegExp(`(${files.join("|")})$`) : /(?!)/;

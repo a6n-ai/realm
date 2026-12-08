@@ -55,7 +55,7 @@ test("go: a delivery id or an order id leads to that order's deliveries; an unkn
   const [row] = await sql`select d.public_id as delivery, o.public_id as order from deliveries d join orders o on o.id = d.order_id limit 1`.finally(() => sql.end());
   expect(row, "the seed has a delivery").toBeTruthy();
   for (const id of [row!.delivery, row!.order]) {
-    // Not followed: the order page is not ported yet, so on the TanStack preview nothing serves it.
+    // Not followed: the redirect itself is what is checked.
     const res = await page.request.get(`/dashboard/go/${id}`, { maxRedirects: 0 });
     expect(res.status(), `redirect for ${id}`).toBe(307);
     expect(res.headers()["location"]).toContain(`/dashboard/orders/${row!.order}?tab=deliveries`);

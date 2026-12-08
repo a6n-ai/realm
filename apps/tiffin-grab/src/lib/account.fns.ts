@@ -6,7 +6,7 @@ import { isStaffRole } from "@/lib/roles";
 import { getAppSettings } from "@/lib/settings";
 import { staffSession } from "./guarded";
 
-// The account pages have no permission of their own: each shows only the signed-in staff member's row.
+// No permission: each page shows only the signed-in staff member's row.
 
 export const loadAccountShell = createServerFn({ method: "GET" }).handler(async () => {
   const { session } = await staffSession();

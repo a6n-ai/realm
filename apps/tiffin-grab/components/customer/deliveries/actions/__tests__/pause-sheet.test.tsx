@@ -76,7 +76,7 @@ describe("PauseSheet", () => {
     expect(await screen.findByText("Nothing was resumed.")).toBeInTheDocument();
     expect(onDone).not.toHaveBeenCalled();
     a.release.mockResolvedValueOnce({ ok: true, dates: [THU] });
-    // The error shows while the first transition is still pending; a click on the disabled button is dropped.
+    // The error shows while the first transition is pending; a click on the disabled button is dropped.
     const resumeAll = screen.getAllByRole("button", { name: "Resume all" })[0]!;
     await waitFor(() => expect(resumeAll).toBeEnabled());
     fireEvent.click(resumeAll);

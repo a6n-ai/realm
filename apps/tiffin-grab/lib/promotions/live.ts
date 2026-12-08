@@ -13,7 +13,6 @@ export function promotionStatus(p: Windowed, now: number): PromotionStatus {
   return "live";
 }
 
-/** Live promotions, highest priority first, then most recently edited. */
 export function pickLive<T extends Windowed & { priority: number; updatedAt: number | bigint }>(rows: T[], now: number): T[] {
   return rows
     .filter((p) => promotionStatus(p, now) === "live")

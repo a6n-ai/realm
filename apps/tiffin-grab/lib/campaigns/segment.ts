@@ -5,11 +5,7 @@ import { orders, users } from "@/db/schema";
 
 type Segment = NonNullable<AudienceDef["segment"]>;
 
-/**
- * Lives in the app because the package cannot know what an order is. Aggregates
- * over `orders` grouped by owner; orders with no owner (pre-backfill) simply do
- * not participate.
- */
+/** Orders with no owner do not participate. */
 export async function resolveSegment(segment: Segment): Promise<bigint[]> {
   const having = [];
   if (segment.minOrderCount) having.push(sql`count(*) >= ${segment.minOrderCount}`);
@@ -17,9 +13,7 @@ export async function resolveSegment(segment: Segment): Promise<bigint[]> {
   if (segment.lastOrderAfter) having.push(sql`max(${orders.createdAt}) >= ${segment.lastOrderAfter}`);
   if (segment.lastOrderBefore) having.push(sql`max(${orders.createdAt}) <= ${segment.lastOrderBefore}`);
 
-  // Marketing SMS requires a verified number.
-  // Excluding here is one query; excluding at send time would already have
-  // created the outbox row.
+  // requireVerifiedPhone (marketing SMS) filters here: at send time the outbox row would already exist.
   const filters = [sql`${orders.userId} is not null`];
   if (segment.requireVerifiedPhone) filters.push(eq(users.phoneVerified, true));
 

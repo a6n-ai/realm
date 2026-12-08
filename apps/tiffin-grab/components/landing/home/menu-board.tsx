@@ -6,14 +6,10 @@ import type { BoardDay, BoardWeekend } from "@/lib/landing/week-board";
 import { LazyMenuPickDemo as MenuPickDemo } from "@/components/landing/stage/lazy";
 import { Tilt } from "@/components/landing/home/tilt";
 
-/** This week's menu as one board: a liquid-glass day switcher (a tablist, arrow keys move it)
- *  and the chosen day's tiffin, grouped by row. Switching days re-plates the board in place,
- *  the section's one signature moment. The phone beside it replays the app's Edit meal flow
- *  with the chosen day's real dishes (keyed by day, so a new day restarts its story). */
+/** The phone beside it is keyed by day, so a new day restarts its story. */
 export function MenuBoard({ days, rows, weekend, cutoffTime }: { days: BoardDay[]; rows: string[]; weekend: BoardWeekend | null; cutoffTime: string | null }) {
   const start = Math.max(0, days.findIndex((d) => d.today));
   const [i, setI] = useState(start);
-  // The dish the phone demo just saved: lit on the board while its "Meals saved" toast shows.
   const [saved, setSaved] = useState<string | null>(null);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const day = days[i] ?? days[0];
@@ -60,7 +56,6 @@ export function MenuBoard({ days, rows, weekend, cutoffTime }: { days: BoardDay[
 
         <Tilt>
         <div id="lp-day-panel" role="tabpanel" aria-labelledby={`lp-day-${day.key}`} className="lp-plate lp-glass-light lp-bevel">
-          {/* Keyed by day: the board re-plates (fades up) when the day changes. */}
           <div key={day.key} className="lp-plate__in">
             <header className="lp-plate__head">
               <h3>{day.label}</h3>
@@ -81,7 +76,6 @@ export function MenuBoard({ days, rows, weekend, cutoffTime }: { days: BoardDay[
                     </dd>
                   </div>
                 ))}
-                {/* Rows with one dish (rice, roti, raita...) share one line, each chip naming its row. */}
                 {fixed.length > 0 ? (
                   <div style={{ "--k": choices.length } as CSSProperties}>
                     <dt>{choices.length > 0 ? "With it" : "In the tiffin"}</dt>
@@ -103,7 +97,7 @@ export function MenuBoard({ days, rows, weekend, cutoffTime }: { days: BoardDay[
           </div>
         </div>
         </Tilt>
-        {/* Sat and Sun share one weekend menu: it belongs to the week board, so it sits right under it. */}
+        {/* The weekend menu belongs to the week board, so it sits right under it. */}
         {weekend ? (
           <section className="lp-weekend lp-glass-light lp-bevel" aria-label="Weekend menu">
             <header>

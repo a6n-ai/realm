@@ -10,7 +10,6 @@ import { cutoffFmt } from "@/components/customer/deliveries/trip-parts";
 // Same stage rule as the customer's Journey: the tiffin is on the way only once its stop is on a route.
 const STAGE: Partial<Record<Trip["status"], number>> = { upcoming: 0, "cutoff-passed": 0, locked: 0, unconfirmed: 1, delivered: 2 };
 
-/** Scheduled, On the way, Delivered for one delivery, each stop with the fact staff ask about next. */
 export function DeliveryStepper({ trip, now, tz, driver }: { trip: Trip; now: number; tz: string; driver?: string | null }) {
   const stage = trip.status === "unconfirmed" && !trip.routePushed ? 0 : STAGE[trip.status];
   if (stage == null) return null;

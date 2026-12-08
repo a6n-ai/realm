@@ -11,7 +11,6 @@ import { supportHoursText } from "@/components/marketing/support-hours-line";
 export type PublicSite = "tiffin" | "health";
 const brandOf = (site: PublicSite): Brand => (site === "health" ? "healthgrab" : "tiffingrab");
 
-/** What the header, promotions and floating dock of a public page show. */
 export async function publicChromeData(site: PublicSite) {
   const health = site === "health";
   const [offer, promos, faq] = await Promise.all([health ? null : loadReferralOffer(), loadLandingPromos(brandOf(site)), health ? healthFaqsExist() : true]);
@@ -33,7 +32,6 @@ export async function publicFooterData(site: PublicSite) {
   return { zones, showReviews, hours };
 }
 
-/** The whole shell at once, for the TanStack layout. Next streams the footer and the rating on their own. */
 export async function publicShellData(site: PublicSite) {
   const [chrome, footer, summary, { currency }] = await Promise.all([publicChromeData(site), publicFooterData(site), summaryOrNull(brandOf(site)), getAppSettings()]);
   return { site, chrome, footer, rating: summary ? { rating: summary.rating, total: summary.total } : null, currency };

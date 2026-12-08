@@ -16,7 +16,6 @@ export type QuickRenewProps = QuickRenewData & {
   onSubmit: (s: WizardSelections, addressPublicId: string | null) => Promise<string | null>;
 };
 
-/** State and rules shared by the customer and admin shells. */
 export function useQuickRenew({ catalog, initial, minStartDate, lastTiffin, holidayDates, savedAddresses, addressDropOffs, defaultAddressPublicId, organizationId, defaultPaymentMethodId, onSubmit }: QuickRenewProps) {
   const [sel, setSel] = useState<WizardSelections>(initial);
   const set = (patch: Partial<WizardSelections>) => setSel((s) => ({ ...s, ...patch }));
@@ -41,12 +40,11 @@ export function useQuickRenew({ catalog, initial, minStartDate, lastTiffin, holi
 
   useReprice(
     () => {
-      // The saved address's drop-off fee is part of what checkout charges, so the quote must carry it or the total jumps on the pay step.
+      // The drop-off fee is charged at checkout, so the quote must carry it or the total jumps.
       const drop = validDropOff(dropOffCatalog(catalog.deliveryCharges, catalog.waivers), address ? addressDropOffs[address.publicId] : null);
       return [{ ...sel, deliveryTagId: drop.tagId, deliveryStrategyIds: drop.strategyIds }, undefined, sel.planKey ?? undefined, defaultPaymentMethodId, undefined, address?.postalCode, address?.addressLine, address?.city, organizationId];
     },
     {
-      // Marks the in-flight reprice; the last result stays on screen meanwhile.
       onStart: () => setPrice((p) => ({ ...p, loading: true, error: null })),
       onResult: (r) => setPrice({ result: "error" in r ? null : r.pricing, error: "error" in r ? r.error : null, loading: false }),
       onError: () => setPrice({ result: null, error: "Couldn't load the price.", loading: false }),
@@ -73,7 +71,7 @@ export function useQuickRenew({ catalog, initial, minStartDate, lastTiffin, holi
     setSubmitError(null);
     try {
       const err = await onSubmit(sel, addressId);
-      // On success the page navigates away; keep the button locked so a second tap cannot place a second order.
+      // Stays locked on success so a second tap cannot place a second order.
       if (err) { setSubmitError(err); setSubmitting(false); }
     } catch {
       setSubmitError(GENERIC_CLIENT_ERROR);

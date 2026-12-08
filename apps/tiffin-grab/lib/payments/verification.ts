@@ -39,10 +39,7 @@ import { paymentTemplateVars, receiptVars } from "./email-vars";
 const log = createLogger("payments.verification");
 
 
-// Staff settles a real-method payment: credits the ledger, redeems any deferred
-// coupons from the pricing snapshot, awards earn-back coins, and marks paid.
-// Accepts awaiting_payment (e.g. cash confirmed without a customer claim) and
-// pending_verification (after a claim). Idempotent against already-paid rows.
+// Idempotent. Accepts awaiting_payment (cash confirmed with no claim) and pending_verification.
 export async function verifyPayment(
   paymentPublicId: string,
   opts: { actorId?: string | null; providerEventId?: string | null; fromProvider?: boolean } = {},
@@ -97,8 +94,7 @@ export async function verifyPayment(
     if (snap.pendingCoinRedemption && snap.pendingCoinRedemption.coins > 0) {
       const settled = await settleCoinReservation(tx, { userId: orderUserId, orderId: order.id });
       if (settled.status === "none") {
-        // An order placed before checkout holds existed: nothing was reserved,
-        // so debit now exactly as this path always did.
+        // Nothing was reserved for this order, so debit now.
         await commitCoinRedemption(tx, {
           userId: orderUserId,
           coins: snap.pendingCoinRedemption.coins,
@@ -239,13 +235,8 @@ export async function verifyPayment(
   if (settled) runInBackground(() => sendMetaPurchaseOnce(paymentPublicId), "meta purchase");
 }
 
-// Minimal refund trigger: tiffin-grab has no refund-processing flow yet (no
-// gateway integration, no refund UI) — this is only the trigger point a
-// future one calls. Marks the order's settled payment `refunded` and claws
-// back the order_activated coins that payment's activation/verification
-// awarded, if any. All three award() call sites (createOrder, verifyPayment,
-// activate) use the same (eventType, source) pair for a given order, so this
-// reverses whichever of them actually fired without needing to know which one.
+// Marks the order's settled payment `refunded` and claws back its order_activated coins. All award() call sites use the
+// same (eventType, source) pair, so whichever fired is reversed.
 export async function refundOrder(
   orderPublicId: string,
   opts: { actorId?: string | null } = {},
@@ -314,11 +305,9 @@ export async function refundPaymentInTx(
   await reverseReferral(tx, { id: i.orderId });
 }
 
-// Customer (or staff-on-behalf) marks a manual payment as sent. Requires a transfer
-// reference and/or a proof image; requireProof on the method config forces the photo.
-// awaiting_payment | rejected → pending_verification. A pending claim is locked.
-// Callers MUST authorize (assertCanManageOrder) before invoking — kept out of this
-// function to avoid an orders ↔ customer-deliveries import cycle.
+// Needs a transfer reference and/or proof image (requireProof forces the photo).
+// Callers MUST authorize (assertCanManageOrder): kept out of here to avoid an orders / customer-deliveries import
+// cycle.
 export async function claimPayment(
   paymentPublicId: string,
   input: { reference?: string | null; proof?: PaymentProof | null },
@@ -355,7 +344,6 @@ export async function claimPayment(
         proof,
         claimedAt,
         status: "pending_verification",
-        // Clear a prior reject note when re-claiming.
         note: null,
       })
       .where(eq(payments.id, pay.id));
@@ -405,15 +393,14 @@ export async function claimPayment(
     }
   });
 
-  // Staff review queue + sidebar dot via payments:inbox SSE.
+  // Staff review queue and sidebar dot (payments:inbox).
   publishPaymentsInbox();
 
   // Funnel only: offline claim is not a Purchase. Purchase CAPI waits for verifyPayment.
   await sendMetaOrderSubmitted(paymentPublicId);
 }
 
-// Staff rejects a submitted claim. pending_verification → rejected with a note;
-// customer may re-claim. Auth lives at the action layer (requirePermission).
+// Auth lives at the action layer (requirePermission).
 export async function rejectPayment(
   paymentPublicId: string,
   note: string,
@@ -517,7 +504,6 @@ export async function getClaimPaymentContext(paymentPublicId: string): Promise<C
   };
 }
 
-/** Claim form for a locked (payment-review) plan on /me/deliveries. */
 export async function getClaimPaymentContextForOrder(orderPublicId: string): Promise<ClaimPaymentContext | null> {
   const [pay] = await db
     .select({ publicId: payments.publicId })

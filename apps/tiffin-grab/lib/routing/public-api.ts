@@ -1,17 +1,13 @@
-// /api is private by default: proxy.ts 401s any /api request without a session cookie unless its path is
-// under one of these prefixes. A route listed here must authenticate itself (or be harmless unauthenticated).
-// The proxy only checks that a cookie exists, so every other route still calls its own guard
-// (lib/routing/__tests__/api-auth.test.ts fails a route that does neither).
-//
-// /api/auth: Better Auth's own handler.
-// /api/cron: self-auths via the CRON_SECRET bearer (lib/cron/auth).
-// /api/webhooks: the SES feedback webhook self-auths by verifying the SNS message signature.
-// /api/unsubscribe: the HMAC token is the auth, and Gmail/Yahoo POST to it (List-Unsubscribe one-click) with no cookie.
-// /api/receipts: the email queue fetches the PDF with no cookie; the route checks the signed link, or the session owner/staff when there is no signature.
-// /api/refer-card: the referral promo image; link-preview crawlers fetch it with no cookie.
-// /api/map: our own map tiles, fonts and sprites (R2, nothing metered); maps are on signed-out pages.
-// /api/analytics: the GA bootstrap script, loaded on every page including signed-out ones.
-// /api/public: the read-only public JSON API (lib/public-api); it only republishes what the public pages show.
+// /api is private by default: the front door 401s a request with no session cookie unless its path is under one of
+// these prefixes. It only checks that a cookie exists,
+// so a listed route authenticates itself (or is harmless) and every other route still calls its own guard
+// (lib/routing/__tests__/api-auth.test.ts).
+// /api/auth: Better Auth. /api/cron: CRON_SECRET bearer. /api/webhooks: SNS signature. /api/unsubscribe: HMAC token;
+// Gmail/Yahoo POST it with no cookie (one-click).
+// /api/receipts: the email queue fetches the PDF with no cookie (signed link, or session owner/staff). /api/refer-card:
+// link-preview crawlers.
+// /api/map: our own R2 tiles, shown on signed-out pages. /api/analytics: GA bootstrap on every page. /api/public:
+// read-only JSON of what public pages show.
 export const PUBLIC_API = [
   "/api/auth",
   "/api/captcha",

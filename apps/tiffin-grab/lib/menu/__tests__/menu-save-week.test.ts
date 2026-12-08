@@ -27,7 +27,6 @@ async function draftWeek(weekStart: string) {
   return { id: w.publicId, updatedAt: w.updatedAt };
 }
 
-/** Read back positions for one (day, category) group, in stored order. */
 async function positions(day: "mon" | "tue", categoryKey: string) {
   const rows = await db.select({ position: menuItems.position, name: dishes.name })
     .from(menuItems)
@@ -59,7 +58,6 @@ describe("menuService.saveWeek", () => {
       items: [item(paneer), item(bhindi), item(basmati, "rice")],
     });
     expect(await positions("mon", "sabzi")).toEqual(["Paneer@0", "Bhindi@1"]);
-    // rice numbers from 0 independently — position is per group, not per day.
     expect(await positions("mon", "rice")).toEqual(["Basmati@0"]);
 
     // Reordering the array reorders storage — position is never sent by the client.

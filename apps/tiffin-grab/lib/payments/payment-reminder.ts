@@ -38,11 +38,7 @@ export function reminderInstructions(
   };
 }
 
-/**
- * Staff-triggered only (never scheduled): emails the customer a single-use
- * sign-in link to Finances → Bills, where they upload the payment screenshot.
- * Callers MUST authorize (requirePermission) first.
- */
+/** Staff-triggered only, never scheduled. Callers MUST authorize (requirePermission) first. */
 export async function sendPaymentReminder(
   orderPublicId: string,
   paymentPublicId: string,

@@ -54,7 +54,7 @@ export function Tabs({ label, items, value, onChange, idPrefix = "kit", variant 
               FOCUS,
               "min-h-11 flex-none rounded-full px-4 text-sm font-semibold [touch-action:manipulation] transition-colors duration-150 motion-reduce:transition-none",
               variant === "segmented"
-                ? "" // c-seg styles both states from aria-selected (the raised glass thumb)
+                ? "" // c-seg styles both states from aria-selected.
                 : on
                   ? "bg-foreground text-background"
                   : "c-surface bg-foreground/8",

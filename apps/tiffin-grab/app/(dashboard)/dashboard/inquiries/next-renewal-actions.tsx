@@ -7,7 +7,7 @@ import { whatsappHref } from "@/components/dashboard/next-item/contact-chips";
 import { EstimateDialog } from "../_order/estimate-dialog";
 import { TrackNoteDialog, type TrackNoteKind } from "../renewals/_track/track-note-dialog";
 
-/** A renewal row's actions: Call and Estimate beside the name, WhatsApp, Note and Follow-up under More actions. Notes need a customer account. */
+/** Notes need a customer account. */
 export function NextRenewalActions({ orderPublicId, customerPublicId, name, phone, closed }: {
   orderPublicId: string;
   customerPublicId: string | null;

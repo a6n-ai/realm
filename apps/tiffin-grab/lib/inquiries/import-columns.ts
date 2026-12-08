@@ -1,6 +1,4 @@
-// Shared shape for the inquiries bulk-import feature: the mappable fields (shown as
-// selects in the column-mapping UI, and read the same way on the server) and the
-// sheet-value -> pipeline-stage mapping.
+// Shared by the column-mapping UI and the server import.
 import type { InquiryStage } from "@/lib/inquiries/inquiries.service";
 
 export type ImportFieldKey =
@@ -14,9 +12,7 @@ export type ImportFieldKey =
   | "subSource"
   | "followUpDate";
 
-// Single-column fields the user maps one sheet header to each. Date is the only hard
-// requirement (plus a name or phone per row, enforced server-side) — everything else gets a sensible default when left
-// unmapped or blank (see route.ts).
+// Date is the only required column (each row also needs a name or phone, enforced server-side).
 export const IMPORT_FIELDS: { key: ImportFieldKey; label: string; required: boolean }[] = [
   { key: "date", label: "Date", required: true },
   { key: "phone", label: "Phone Number", required: false },
@@ -29,15 +25,10 @@ export const IMPORT_FIELDS: { key: ImportFieldKey; label: string; required: bool
   { key: "followUpDate", label: "Follow Up Date", required: false },
 ];
 
-// Mapping shape sent to the server: one sheet header per single-column field, plus
-// an ordered list of headers to concatenate into the inquiry's one Notes field —
-// covers sheets that split contact history across several columns (Status, per-round
-// followup notes, etc.) without hardcoding their names.
+// `notes` lists the headers concatenated into the one Notes field.
 export type ImportMapping = Partial<Record<ImportFieldKey, string>> & { notes: string[] };
 
-// Candidate spellings per field, used only to seed a starting guess (see
-// suggestMapping below) — never to silently decide the mapping. Every suggestion
-// lands in an ordinary <Select>/checkbox the user can freely change before import.
+// Only seeds the editable guess, never decides the mapping.
 const FIELD_ALIASES: Record<ImportFieldKey, string[]> = {
   date: ["date", "inquiry date", "created date", "created", "lead date"],
   phone: ["phone number", "phone", "mobile", "mobile number", "contact number"],
@@ -50,8 +41,6 @@ const FIELD_ALIASES: Record<ImportFieldKey, string[]> = {
   followUpDate: ["follow up date", "followup date", "next follow up", "next follow up date", "callback date"],
 };
 
-// Header text that hints "this is free-form contact history", not a distinct
-// field — pre-checked in the Notes list rather than left for the user to notice.
 const NOTES_HINTS = ["note", "remark", "comment", "status", "followup", "extra"];
 
 function normalizeForMatch(s: string): string {
@@ -89,11 +78,6 @@ function similarity(a: string, b: string): number {
 
 const MATCH_THRESHOLD = 0.55;
 
-// Fuzzy-suggests a starting mapping from a sheet's real header row: scores every
-// (field, header) pair against that field's known aliases (typo/synonym tolerant
-// via edit distance), then greedily assigns each field to its best still-free
-// header. Leftover headers that look note-ish get pre-checked as Notes columns.
-// Everything here is a suggestion — the caller seeds editable UI state with it.
 export function suggestMapping(headers: string[]): { fields: Partial<Record<ImportFieldKey, string>>; notes: string[] } {
   const headerNorms = headers.map(normalizeForMatch);
   const candidates: { field: ImportFieldKey; headerIdx: number; score: number }[] = [];

@@ -3,8 +3,6 @@ import { Skeleton } from "@foundry/ui/skeleton";
 import { ChangePasswordForm } from "@/components/account/leaves/change-password-form";
 import { SignOutButton } from "@/components/account/leaves/sign-out-button";
 
-// Source of truth for the change-password fields; the real form and the
-// .Skeleton twin enumerate the same three fields.
 const PASSWORD_FIELDS = ["Current password", "New password", "Confirm new password"];
 
 export function PasswordSection({ titleAs }: { titleAs?: "h2" | "h3" }) {

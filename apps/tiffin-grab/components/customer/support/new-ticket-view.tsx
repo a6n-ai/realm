@@ -11,7 +11,6 @@ export function NewTicketFormView({ options }: { options: SupportOrderOptions })
       categories={TICKET_CATEGORIES}
       orders={options.orders}
       defaultOrderId={options.defaultOrderId}
-      // Sub-category is never defaulted — the customer picks it for their own case.
       defaultSubject={options.defaultSubject}
       {...(options.defaultOrderId ? { defaultCategory: "order" as const } : {})}
     />

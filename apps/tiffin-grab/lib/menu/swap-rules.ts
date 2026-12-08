@@ -101,10 +101,8 @@ export function sameUnit(from: SwapCategory, to: SwapCategory): boolean {
   return from.unitType === to.unitType && from.unitLabel === to.unitLabel;
 }
 
-// The destination must be on this meal size — a Sabzi Only meal can't swap into Salad.
-// The from side may be absent only when it was received by an earlier same-unit swap.
-// Exception: a custom meal (to.addable) may receive a missing category like-for-like, since a
-// same-unit swap keeps the given portion (12oz sabzi -> 12oz daal) and needs no row to size it.
+// The destination needs a row on this meal size, except a same-unit receive on a custom meal (to.addable)
+// or a receivesMissing pair. The from side may lack a row only for same-unit swaps.
 export function swapPairFits(from: SwapCategory, to: SwapCategory, receivesMissing = false): boolean {
   if (to.pickTu == null) return (!!to.addable || receivesMissing) && from.pickTu != null && sameUnit(from, to);
   return from.pickTu != null || sameUnit(from, to);

@@ -8,10 +8,8 @@ interface ListRowProps {
   label: string;
   sublabel?: string;
   icon?: ReactNode;
-  /** Draws the icon on a Settings-style coloured tile instead of the muted one. */
   tint?: IconTint;
   value?: ReactNode;
-  /** Renders a link with a chevron. Omit for a static row. */
   href?: string;
   className?: string;
 }
@@ -39,7 +37,6 @@ export function ListRow({ label, sublabel, icon, tint, value, href, className }:
   );
 }
 
-/** Rounded card holding ListRows, hairline dividers between them. */
 export function ListGroup({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <div className={cn("c-surface divide-y divide-border overflow-hidden rounded-3xl bg-card", className)}>

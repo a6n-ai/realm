@@ -25,7 +25,6 @@ describe("inquiriesService.findOpenByPhone", () => {
   it("returns the single open inquiry for a phone, with source key+label", async () => {
     const phone = "+16475552000";
     await inquiriesService.create({ fullName: "Lead A", phone, sourceKey: "facebook", email: testEmail() });
-    // Same person again under another source folds in — still one open row.
     await inquiriesService.create({ fullName: "Lead A2", phone, sourceKey: "manual", email: testEmail() });
     const rows = await inquiriesService.findOpenByPhone(phone);
     expect(rows).toHaveLength(1);

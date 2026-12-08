@@ -8,7 +8,6 @@ export function NavAccessProvider({ hrefs, children }: { hrefs: readonly string[
   return <NavAccessContext.Provider value={new Set(hrefs)}>{children}</NavAccessContext.Provider>;
 }
 
-/** True when the caller's org role may open this nav href. */
 export function useNavAllowed(): (href: string) => boolean {
   const set = useContext(NavAccessContext);
   return (href) => set?.has(href) ?? false;

@@ -3,7 +3,6 @@ import { cn, FONT, FOCUS } from "@/components/kit/cn";
 import { IconTile } from "@/components/kit";
 import { TOPICS } from "./topics";
 
-/** Big tappable topics: each opens a new ticket with that topic already picked. */
 export function TopicCards() {
   return (
     <section aria-labelledby="support-topics" className={cn(FONT, "space-y-3")}>

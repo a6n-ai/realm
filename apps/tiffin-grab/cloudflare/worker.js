@@ -1,6 +1,3 @@
-// Custom Worker entry: OpenNext's fetch handler plus what both Workers share (cloudflare/app-worker.js): the Queue
-// consumer, the Workflows that wake campaign sends and page refreshes (no cron), and the OptimoRoute poller Durable
-// Object. wrangler.jsonc `main` points here.
 import openNext from "../.open-next/worker.js";
 
 export * from "../.open-next/worker.js";

@@ -8,9 +8,7 @@ import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
 import { adminUpdateContact } from "@/app/(dashboard)/dashboard/organization/members/actions";
 
-// Admin edit of any account's email/phone (staff on the member page, customers
-// on the customer page). A changed email comes back unverified — see
-// usersService.updateContact.
+// A changed email comes back unverified (usersService.updateContact).
 export function AdminContactForm({ userId, email, phone }: { userId: string; email: string; phone: string }) {
   const [value, setValue] = useState({ email, phone });
   const [confirmRemove, setConfirmRemove] = useState(false);

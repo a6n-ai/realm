@@ -21,14 +21,13 @@ import { scopedTo } from "./load";
 import { getAppSettings } from "@/lib/settings";
 import { TEMPLATES, weeklyLimits } from "@/lib/catalog/templates";
 
-// The Catalog pages' data, shared by both apps. The page guard (catalog:read) stays in each app.
-// No ResourceDef leaves here (it holds functions and icons): the browser reads RESOURCES[resource] itself.
+// The page guard (catalog:read) stays with the caller. No ResourceDef leaves here (it holds functions and icons): the
+// browser reads RESOURCES[resource] itself.
 
 /** A column value as it crosses the wire; the page-data test proves each resource's rows are plain JSON. */
 type Wire = string | number | boolean | null | Wire[] | { [key: string]: Wire };
 export type CatalogWireRow = { publicId: string; [key: string]: Wire };
 
-/** One resource's page of rows, or null for a resource that does not exist. */
 export async function catalogResourcePageData(resource: string, sp: Record<string, string | undefined>) {
   const def: ResourceDef | undefined = RESOURCES[resource];
   const hooks = RESOURCE_HOOKS[resource];
@@ -36,18 +35,11 @@ export async function catalogResourcePageData(resource: string, sp: Record<strin
   const { table } = hooks;
 
   const needsCategories = def.fields.some((f) => f.optionsSource === "categories");
-  // "plans" is needed either for a dynamicOptions field or for a resource's editor
-  // extras — fetched once and shared between both, instead of once per consumer.
   const needsPlans = def.fields.some((f) => f.optionsSource === "plans") || hooks.needsPlans;
-  // meal-sizes also needs every plan (active or not) to resolve a row's planId
-  // FK to a publicId below — fetch the superset once and derive the
-  // active-only dropdown options from it, rather than two separate queries.
   const needsFoodCategories = def.fields.some((f) => f.optionsSource === "food-categories");
   const needsTargets = def.fields.some((f) => f.optionsSource === "discount-targets");
   const [categoryRows, allPlanRows, targetRows, foodCategoryRows] = await Promise.all([
     needsCategories ? dishCategoriesService.enabledCategories() : Promise.resolve([]),
-    // Dropdown value is the plan publicId — the same identifier the meal-size
-    // service resolves back to plans.id on write.
     needsPlans
       ? db.select({ id: plans.id, publicId: plans.publicId, name: plans.name, active: plans.active, foodCategory: plans.foodCategory }).from(plans)
       : Promise.resolve([]),
@@ -95,11 +87,8 @@ export async function catalogResourcePageData(resource: string, sp: Record<strin
 
   const { condition, page } = parseFilterState(catalogFacets(def, dynamicOptions), sp);
 
-  // Resolver over this resource's own columns, with two cases the generic map
-  // can't express: `status` is whichever column this table uses for retire/
-  // restore, and dish-categories' plan membership lives in a join table, so it
-  // filters by existence rather than by a column on the row. Dishes has a direct
-  // planId FK now, so its planId filter falls through to baseResolver.
+  // `status` maps to whichever column this table uses for retire/restore; hooks.filter handles what a column resolver
+  // cannot.
   const baseResolver = columnResolver(columns as Record<string, PgColumn>);
   const resolver: FilterResolver = (f) => {
     if (f.field === "status") {

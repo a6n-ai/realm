@@ -33,7 +33,6 @@ const Cropper = dynamic(() => import("react-easy-crop"), { ssr: false }) as Comp
 
 type Status = { kind: "ok" | "error"; text: string } | null;
 
-/** Runs a save, reports the outcome inline (no toasts), refreshes server data. */
 function useSave() {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -67,7 +66,6 @@ function Block({ title, subtitle, card, children }: { title: string; subtitle?: 
   return <SettingsBlock title={title} footer={subtitle} card={card}>{children}</SettingsBlock>;
 }
 
-/** Google's own multicolour "G" on a white tile, as sign-in-with-Google rows show it. */
 function GoogleTile() {
   return (
     <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-lg bg-white">
@@ -288,7 +286,6 @@ export function NotificationsForm({ notifyEmail }: { notifyEmail: boolean }) {
     s.run(() => unwrapAction(updateMyPreferences({ ...state, ...patch })).catch((e) => { setState(prev); throw e; }), "Saved.");
   };
   return (
-    // The row group is the surface itself, like every other settings page (no card around a card).
     <Block card={false} title="Notifications" subtitle="Choose how we reach you about orders and account updates.">
       <ListGroup>
         <ListRow icon={<BellIcon />} tint="red" label="Email" sublabel="Confirmations, receipts, important updates" value={<Toggle label="Email notifications" checked={state.notifyEmail} disabled={s.pending} onChange={(v) => set({ notifyEmail: v })} />} />
@@ -298,7 +295,7 @@ export function NotificationsForm({ notifyEmail }: { notifyEmail: boolean }) {
   );
 }
 
-function SecurityItem({ tint, icon, tile, title, footer, children }: { tint?: IconTint; icon?: ReactNode; /** A ready-made tile (e.g. Google's logo) instead of tint + icon. */ tile?: ReactNode; title: string; footer: string; children: ReactNode }) {
+function SecurityItem({ tint, icon, tile, title, footer, children }: { tint?: IconTint; icon?: ReactNode; tile?: ReactNode; title: string; footer: string; children: ReactNode }) {
   return (
     <section className="grid gap-3 px-4 py-4">
       <div className="flex items-center gap-3">
@@ -313,7 +310,6 @@ function SecurityItem({ tint, icon, tile, title, footer, children }: { tint?: Ic
   );
 }
 
-/** Password, email and delete flows are the shared @foundry/auth-ui screens (stock logic, kit surfaces around them). */
 export function SecurityPanel({
   email,
   staffPin,

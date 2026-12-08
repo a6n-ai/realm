@@ -84,7 +84,6 @@ export function merchantApi(token: string, fetchImpl: typeof fetch = fetch) {
         },
       });
     },
-    /** Every processed product in the account, with Google's verdict on each. */
     async listProducts(account: string): Promise<GoogleProduct[]> {
       const all: GoogleProduct[] = [];
       let page = "";
@@ -123,7 +122,6 @@ export function merchantApi(token: string, fetchImpl: typeof fetch = fetch) {
     async insertShipping(account: string, settings: unknown): Promise<void> {
       await call("POST", `/accounts/v1/accounts/${account}/shippingSettings:insert`, settings);
     },
-    /** Links the verified website to this account. */
     async claimHomepage(account: string): Promise<void> {
       await call("POST", `/accounts/v1/accounts/${account}/homepage:claim`, {});
     },

@@ -18,7 +18,7 @@ export function AppBottomNav({ role }: { role: string }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const staff = isStaffRole(role);
-  if (!staff) return null; // customers use the sidebar/account nav; no bottom bar
+  if (!staff) return null; // Customers use the sidebar/account nav.
   const items: BottomNavItem[] = [
     ...TABS.map((t) => ({
       title: t.title,

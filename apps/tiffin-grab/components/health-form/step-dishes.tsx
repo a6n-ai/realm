@@ -41,7 +41,6 @@ export function StepDishes({ offered, picks, onPick, onSkip }: Props) {
   const chosenOf = (delivery: number) => picks.reduce((n, x) => n + (x.delivery === delivery ? x.quantity : 0), 0);
   const chosen = chosenOf(o.delivery);
   const left = o.units - chosen;
-  // One entry per meal chosen for this delivery, in the order picked.
   const tray = picks.flatMap((x) => (x.delivery === o.delivery ? Array<string>(x.quantity).fill(x.dishId) : []));
 
   const goNext = () => {
@@ -72,7 +71,6 @@ export function StepDishes({ offered, picks, onPick, onSkip }: Props) {
       />
       <div role="tabpanel" id={panelId(IDS, String(o.delivery))} aria-labelledby={tabId(IDS, String(o.delivery))} className="flex flex-col gap-3">
         <div className="flex items-center gap-2.5 rounded-3xl bg-(--primary-wash) p-2.5">
-          {/* A picture of the count under it. */}
           <div data-slot="dish-tray" aria-hidden="true" className="flex min-w-0 flex-1 flex-wrap gap-1.5">
             {Array.from({ length: o.units }, (_, i) => {
               const id = tray[i];

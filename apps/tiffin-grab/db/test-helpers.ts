@@ -33,23 +33,14 @@ export async function deleteNonSystemUsers(): Promise<void> {
   await invalidateAssignableStaff();
 }
 
-/**
- * The veg plan's id, for fixtures that need SOME valid dishes.planId and don't
- * care which one. dishes.planId is NOT NULL, so every `db.insert(dishes)` in a
- * test needs a real plan id now — this is that default.
- */
+/** The veg plan's id, for fixtures that need some valid dishes.planId and don't care which. */
 export async function testPlanId(key: string = "veg"): Promise<bigint> {
   const [row] = await db.select({ id: plans.id }).from(plans).where(eq(plans.key, key)).limit(1);
   if (!row) throw new Error(`testPlanId: no plan with key "${key}" — is the catalog seeded?`);
   return row.id;
 }
 
-/**
- * Set a fixture dish's single plan. A dish belongs to exactly one plan now,
- * so this just updates dishes.planId — the same write production admin makes.
- * Pass exactly one key (defaults to "veg" — most fixtures don't care which
- * plan, they just need one that exists).
- */
+/** Sets a fixture dish's single plan. Pass exactly one key. */
 export async function attachDishToPlans(dishId: bigint, planKeys: string[] = ["veg"]): Promise<void> {
   if (planKeys.length !== 1) throw new Error("attachDishToPlans: a dish belongs to exactly one plan now — pass one key");
   const [row] = await db.select({ id: plans.id }).from(plans).where(eq(plans.key, planKeys[0])).limit(1);

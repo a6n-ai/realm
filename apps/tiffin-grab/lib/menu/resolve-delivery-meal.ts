@@ -96,7 +96,7 @@ export function resolveCategoriesForDay(
     const allRowsPlanned = rowsOwnPlans.length > 0 && rowsOwnPlans.every((r) => r != null);
     if (slotItems.length === 0 && !(allRowsPlanned && daySlot.length > 0)) continue; // nothing on this plan for that slot today
     const rowItems = (pi: number) => (rowPlans?.get(c.key)?.[pi - 1] ? itemsForRow(daySlot, rowPlans, c.key, pi, slotItems.length ? slotItems : daySlot) : slotItems);
-    // A category absent from the plan's category_counts isn't part of this plan at all — 0, not 1.
+    // A category absent from the counts isn't part of this meal: 0, not 1.
     const count = counts[c.key] ?? 0;
     if (count === 0) continue;
     // Missing composition rows: treat pick 1 as the largest container.
@@ -209,10 +209,8 @@ function loadDayItems(weekId: bigint, dayOfWeek: DayOfWeek): Promise<Item[]> {
 }
 
 /**
- * Request-scoped lookups for callers that resolve a whole day of tiffins (kitchen sheet,
- * labels). Only picks and add-ons belong to one order; the rest is shared by every order
- * on the same plan / meal size, so ~500 resolutions read each piece once instead of
- * ~12 queries apiece. Never keep one across requests — menus and picks change.
+ * Request-scoped lookups for callers resolving a whole day of tiffins: all but picks and add-ons is shared
+ * per plan and meal size. Never keep one across requests.
  */
 export type MealResolveCache = ReturnType<typeof createMealResolveCache>;
 
@@ -339,10 +337,7 @@ export async function resolveDeliveryMeal(
   // `cache`: bulk callers (kitchen sheet, labels) share one per request; see MealResolveCache.
   options: { forDate?: string; eatingDate?: string; tripDate?: string; swaps?: SwapRow[]; cache?: MealResolveCache } = {},
 ): Promise<ResolvedCategory[]> {
-  // forPlan, never forPlanType: buildMealsGrid decides which categories to render with
-  // forPlan(order.planId), so resolving against the plan_type union made the two disagree —
-  // a category on the non-veg plan but not the veg plan resolved for a veg order and was
-  // then dropped by the grid. One scope, one source.
+  // Scope categories by plan, as buildMealsGrid does, or a category resolves here and the grid drops it.
   const { cache } = options;
   const [cats, items, picks] = await Promise.all([
     cache ? cache.cats(order.planId) : dishCategoriesService.forPlan(order.planId),
@@ -423,7 +418,7 @@ export async function resolveDeliveryMealsForWeek(
   // function already uses for items/picks.
   const weekEnd = addDaysIso(week.weekStart, 6);
   const carrying = await carryingTrips(order.id, week.weekStart, weekEnd);
-  // Fallback for a date no scheduled trip covers (paused/skipped row): its own row, as before.
+  // Fallback for a date no scheduled trip covers (paused/skipped row): its own row.
   const ownRows = await db
     .select({ id: deliveries.id, deliveryDate: deliveries.deliveryDate })
     .from(deliveries)

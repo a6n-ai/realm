@@ -10,15 +10,14 @@ const STEPS = [
   ["Coins land in your wallet", "Spend them on your next tiffins."],
 ] as const;
 
-/** The page a friend lands on from a referral link: greeted by name, then straight into ordering
- *  with the code carried on ?ref= (the proxy sets the referral cookie there). */
+/** The code rides on ?ref=, where the proxy sets the referral cookie. */
 export function FriendWelcome({ code, firstName, friend, promo }: {
   code: string;
   firstName: string | null;
   friend: OfferFigure;
   promo: { code: string; savings: PromoSavings } | null;
 }) {
-  // The advertised promo code rides along (?c=), so checkout applies it without retyping.
+  // ?c= makes checkout apply the promo code.
   const subscribe = `/subscribe?ref=${encodeURIComponent(code)}${promo ? `&c=${encodeURIComponent(promo.code)}` : ""}`;
   return (
     <section className="tg-wrap tg-section tg-refer" aria-labelledby="tg-friend-title">

@@ -1,8 +1,7 @@
 import { Card } from "@foundry/ui/card";
 import { ResubscribeForm } from "@/app/(public)/resubscribe/resubscribe-form";
 
-// A button, not an apply-on-load like /unsubscribe: mail scanners open every link in a message, and a GET
-// that re-subscribed would undo an opt-out without the person ever choosing to.
+// A button, not apply-on-load: mail scanners open every link, and a GET would undo an opt-out.
 export function ResubscribeView({ address, token }: { address?: string; token?: string }) {
   return (
     <main className="mx-auto flex min-h-[80vh] max-w-xl items-center px-4 py-16">

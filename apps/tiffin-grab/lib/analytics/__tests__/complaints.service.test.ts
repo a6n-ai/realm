@@ -93,7 +93,6 @@ async function makeTicket(userId: bigint, over: TicketOver = {}) {
 // day each time rather than all landing on today.
 let dayCursor = 0;
 
-/** A delivery row whose tiffins should (or should not) count as delivered. */
 async function makeDelivery(orderId: bigint, over: Partial<{ status: string; cutoffAt: number; tiffinUnits: number; optimo: string | null; date: string }> = {}) {
   await db.insert(deliveries).values({
     orderId,
@@ -106,7 +105,6 @@ async function makeDelivery(orderId: bigint, over: Partial<{ status: string; cut
   });
 }
 
-/** Minimal valid order — only the columns the complaint queries join through. */
 async function makeOrder(userId: bigint, organizationId?: string) {
   const [[plan], [mealSize], [freq]] = await Promise.all([
     db.select({ id: plans.id }).from(plans).limit(1),
@@ -150,7 +148,6 @@ describe("complaint KPIs", () => {
     const k = await getComplaintKpis(NO_FILTERS);
     expect(k.total).toBe(2);
 
-    // ...but feedback is still visible in the category breakdown.
     const cats = await getByCategory(NO_FILTERS);
     expect(cats.find((c) => c.value === "feedback")).toMatchObject({ n: 1, isComplaint: false });
   });
@@ -184,7 +181,6 @@ describe("complaints per 100 tiffins", () => {
   it("divides by delivered tiffins, so volume is comparable as the business grows", async () => {
     const u = await makeUser("d@x.test");
     const o = await makeOrder(u.id);
-    // 200 delivered tiffins, 2 complaints → 1.0 per 100.
     for (let i = 0; i < 200; i++) await makeDelivery(o.id);
     await makeTicket(u.id);
     await makeTicket(u.id);
@@ -212,9 +208,9 @@ describe("complaints per 100 tiffins", () => {
       { status: "scheduled" as const, cutoffAt: now - DAY, tiffinUnits: 2, optimo: null }, // past cutoff, unconfirmed → no
       { status: "scheduled" as const, cutoffAt: now + DAY, tiffinUnits: 1, optimo: "success" }, // confirmed early → counts
       { status: "scheduled" as const, cutoffAt: now + DAY, tiffinUnits: 5, optimo: null }, // future, unconfirmed → no
-      { status: "skipped" as const, cutoffAt: now - DAY, tiffinUnits: 3, optimo: null }, // skipped → no
-      { status: "paused" as const, cutoffAt: now - DAY, tiffinUnits: 4, optimo: null }, // paused → no
-      { status: "cancelled" as const, cutoffAt: now - DAY, tiffinUnits: 7, optimo: null }, // cancelled → no
+      { status: "skipped" as const, cutoffAt: now - DAY, tiffinUnits: 3, optimo: null },
+      { status: "paused" as const, cutoffAt: now - DAY, tiffinUnits: 4, optimo: null },
+      { status: "cancelled" as const, cutoffAt: now - DAY, tiffinUnits: 7, optimo: null },
     ];
     for (const r of rows) await makeDelivery(o.id, r);
 
@@ -249,7 +245,6 @@ describe("breakdowns", () => {
     const by = Object.fromEntries(mix.map((m) => [m.value, m.n]));
     expect(by.new).toBe(1);
     expect(by.open).toBe(1);
-    // The slices sum to the total rather than counting the unanswered one twice.
     expect(mix.reduce((s, m) => s + m.n, 0)).toBe(3);
   });
 
@@ -283,8 +278,8 @@ describe("needs attention", () => {
   it("counts high/critical, overdue and never-answered separately", async () => {
     const u = await makeUser("l@x.test");
     await makeTicket(u.id, { priority: "urgent", status: "open", staffReplied: true, lastMessageAt: now });
-    await makeTicket(u.id, { status: "open", staffReplied: true, lastMessageAt: now - 2 * DAY }); // stale
-    await makeTicket(u.id, { status: "open", lastMessageAt: now }); // never answered
+    await makeTicket(u.id, { status: "open", staffReplied: true, lastMessageAt: now - 2 * DAY });
+    await makeTicket(u.id, { status: "open", lastMessageAt: now });
 
     const a = await getNeedsAttention(NO_FILTERS, now);
     expect(a.urgent).toBe(1);

@@ -15,9 +15,6 @@ import type { getCustomerOrders } from "@/lib/services/customers.service";
 
 type CustomerOrderRow = Omit<Awaited<ReturnType<typeof getCustomerOrders>>[number], "id">;
 
-// Same DataTable + column shape as the standalone /dashboard/orders table (see
-// orders-list.tsx) — this is a read-only, unpaginated slice scoped to one customer,
-// so it drops the Owner/reassign column that table has (no owner data on this view).
 type Key = "name" | "status" | "start" | "total" | "paid" | "due" | "created";
 export const CUSTOMER_ORDERS_COLUMNS: readonly Column<Key>[] = [
   { key: "name", label: "Plan", sortable: false, width: "w-72" },

@@ -177,8 +177,7 @@ export function MenuBuilder({
         if (result.status === 409) setStaleConflict(true);
         return;
       }
-      // Adopt the persisted rows so new items pick up their server ids without a page
-      // refresh — the refresh-per-click was the other half of the old cost.
+      // Adopt the persisted rows so new items get their server ids without a page refresh.
       const persisted = toRows(result.items);
       setRows(persisted);
       setSavedSignature(signature(persisted));
@@ -463,7 +462,6 @@ export function MenuBuilder({
         </div>
       )}
 
-      {/* The week on the left, the selected cell beside it with everything that edits it. */}
       <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
         <MenuGrid
           days={days}
@@ -504,7 +502,6 @@ export function MenuBuilder({
         </div>
       </div>
 
-      {/* The poster is a check, not a workspace: it opens wide in a sheet instead of squeezing the grid. */}
       <Sheet open={showPreview} onOpenChange={setShowPreview} side="right">
         <SheetContent className="w-full data-[side=right]:sm:max-w-4xl">
           <SheetHeader>
@@ -631,8 +628,6 @@ export function MenuBuilder({
   );
 }
 
-// Loading twin of the editor's status bar — the first thing that paints, so the page
-// does not jump when the grid arrives.
 export function MenuBuilderSkeleton() {
   return (
     <div className="flex flex-col gap-4" aria-busy="true" aria-label="Loading menu">

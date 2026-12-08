@@ -57,11 +57,8 @@ export interface BestCouponsContext {
 const MAX_MANUAL_CODES = 5;
 const GROUP_ONLY_ERROR = "This code isn't available for your account";
 
-// The winning set: discount lines (already distributed against the running
-// subtotal) plus the coupon rows + applied amount for in-tx redemption. Typed codes
-// that were rejected carry their reason in manualErrors (manualError is the first),
-// so the caller can surface each inline without failing the whole resolution. A
-// typed code that is valid but lost to a better combination lands in notApplied.
+// Rejected typed codes carry their reason in manualErrors (manualError is the first). A valid code that lost to a
+// better combination lands in notApplied.
 /** Stable identity of an error a UI branches on; the message is for display only. */
 export type CouponErrorCode = "invalid_code" | "payment_method";
 
@@ -82,7 +79,6 @@ export interface BestCouponsResult {
   notApplied: { code: string; reason: string }[];
 }
 
-// Typed codes as the resolver reads them: trimmed, uppercased, deduped, capped.
 function normalizeCodes(...lists: (readonly (string | null | undefined)[] | null | undefined)[]): string[] {
   const out: string[] = [];
   for (const list of lists) for (const c of list ?? []) {
@@ -174,8 +170,6 @@ class CouponsService extends SessionUpdatableService<typeof coupons> {
     return 1;
   }
 
-  // Pure resolution: maps (kind, value/cap fields, ctx) → discount magnitude as a
-  // positive PricingLine, clamped to subtotal and floored at 0. No DB access.
   resolveDiscount(coupon: Coupon, ctx: ResolveContext): PricingLine {
     const { subtotal } = ctx;
     let magnitude = 0;
@@ -216,7 +210,6 @@ class CouponsService extends SessionUpdatableService<typeof coupons> {
     return { label: `${coupon.name} (${coupon.code})`, amount };
   }
 
-  // Customer self-serve: validate a public code, then resolve. Rejects rep_daily.
   async validatePublicCode(code: string, ctx: PublicCodeContext): Promise<PricingLine> {
     const coupon = await this.loadByCode(code);
     const err = await this.publicEligibilityError(coupon, ctx);
@@ -224,19 +217,9 @@ class CouponsService extends SessionUpdatableService<typeof coupons> {
     return this.resolveDiscount(coupon, ctx);
   }
 
-  // The customer auto-apply optimizer: find the best valid combination of
-  // autoApply coupons for this cart, optionally competing against a manual code.
-  //
-  // Best = maximum customer discount (lowest checkout total), respecting
-  // stacking (an exclusive coupon must be used ALONE; stackable coupons may all
-  // combine), per-coupon eligibility (window / plan / min-spend), global +
-  // per-user usage caps, and the $0 floor. rep_daily coupons are excluded here —
-  // that staff lane lives in validateRepCoupon.
-  //
-  // ponytail: brute-force subset search, assumes a handful of active auto-apply
-  // coupons; revisit with a greedy/DP if the catalog grows. Because discounts are
-  // non-negative, the maximal "all stackable" set dominates any stackable subset,
-  // so the candidate final sets are: {all stackable} and each {exclusive} alone.
+  // Best = largest discount: an exclusive coupon is used alone, stackable ones all combine. Discounts are non-negative,
+  // so the only candidate sets are all-stackable and each exclusive alone.
+  // rep_daily is excluded here (see validateRepCoupon).
   async resolveBestCoupons(ctx: BestCouponsContext): Promise<BestCouponsResult> {
     const pubCtx: PublicCodeContext = {
       subtotal: ctx.subtotal,
@@ -290,9 +273,6 @@ class CouponsService extends SessionUpdatableService<typeof coupons> {
     if (stackables.length) sets.push(stackables);
     for (const ex of exclusives) sets.push([ex]);
 
-    // (c) Distribute each set against the running remaining subtotal and pick the
-    // set with the largest total discount (lowest customer total). The empty set
-    // (no discount) is the implicit baseline when no set beats it.
     let best: { lines: PricingLine[]; redemptions: { coupon: Coupon; amount: number }[]; discount: number } = {
       lines: [],
       redemptions: [],
@@ -340,7 +320,6 @@ class CouponsService extends SessionUpdatableService<typeof coupons> {
     return { lines: best.lines, redemptions: best.redemptions, manualError: manualErrors[0]?.error, manualErrorCode: manualErrors[0]?.errorCode, manualErrors, notApplied };
   }
 
-  // Staff: validate the actor's OWN rep_daily coupon and clamp to the dual ceiling.
   async validateRepCoupon(code: string, ctx: RepCouponContext): Promise<PricingLine> {
     const coupon = await this.loadByCode(code);
     if (coupon.kind !== "rep_daily") throw new ValidationError("Not a rep coupon");
@@ -360,8 +339,6 @@ class CouponsService extends SessionUpdatableService<typeof coupons> {
     return this.resolveDiscount(coupon, ctx);
   }
 
-  // tx-aware redemption: enforce caps under the row, write the redemption row,
-  // bump the count atomically, and record the discount ledger debit.
   async redeem(tx: Tx, input: RedeemInput): Promise<void> {
     const { coupon, userId, orderId, amountApplied } = input;
 
@@ -435,14 +412,11 @@ class CouponsService extends SessionUpdatableService<typeof coupons> {
         .set({ redemptionCount: sql`greatest(${coupons.redemptionCount} - 1, 0)` })
         .where(eq(coupons.id, r.couponId))
         .returning({ count: coupons.redemptionCount, max: coupons.maxRedemptions });
-      // Back from used up: it is offered again.
       if (row && row.max != null && row.count === row.max - 1) onCommit(refreshPublicPromos);
     }
   }
 
-  // Cron mint: idempotent via the partial unique index (one per rep per allowance day).
-  // Returns true when a row was actually inserted, false when the rep already had
-  // today's coupon (the conflict path) — lets the caller report minted vs skipped.
+  // Idempotent via the partial unique index (one per rep per allowance day); false when today's coupon already existed.
   async mintRepDaily(tx: Tx, input: MintRepDailyInput): Promise<boolean> {
     // Code is client-facing: derive the suffix from the public id (never the
     // internal bigint). Idempotency is guaranteed by the partial unique index.
@@ -516,16 +490,11 @@ class CouponsService extends SessionUpdatableService<typeof coupons> {
     });
   }
 
-  // Public accessor: createOrder validates a code, then needs the resolved row to
-  // redeem inside its tx. Shares the active-coupon guard with the validators.
   async findByCode(code: string): Promise<Coupon> {
     return this.loadByCode(code);
   }
 
-  // Sidebar accessor: the rep's OWN coupon for the given allowance day, projected to a
-  // serializable shape (used/total budget + ceilings). Accepts the owner's public
-  // id (resolved to the internal bigint here) or the bigint directly. Returns null
-  // when the rep has no coupon today (allowance off / not minted yet / not a rep).
+  // Null when the rep has no coupon today (allowance off, not minted yet, not a rep).
   async getTodayRepCoupon(ownerPublicIdOrId: string | bigint, istDate: string): Promise<RepCouponToday | null> {
     let ownerId: bigint | null;
     if (typeof ownerPublicIdOrId === "bigint") {
@@ -610,9 +579,6 @@ class CouponsService extends SessionUpdatableService<typeof coupons> {
     return coupon;
   }
 
-  // Non-throwing eligibility for a customer-facing (non-rep) coupon. Returns the
-  // rejection reason, or null when the coupon is valid for this cart. Shared by
-  // validatePublicCode (which throws) and resolveBestCoupons (which skips).
   private async publicEligibilityError(coupon: Coupon, ctx: PublicCodeContext): Promise<Rejection | null> {
     const no = (message: string, errorCode?: CouponErrorCode): Rejection => ({ message, errorCode });
     if (coupon.kind === "rep_daily") return no("This code cannot be used here");

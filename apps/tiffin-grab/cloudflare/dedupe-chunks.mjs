@@ -1,9 +1,5 @@
-// Runs after `next build` (open-next.config.ts buildCommand), on the traced standalone copy only.
-// Turbopack writes the same server chunk under several names, once per route group that uses it
-// (better-auth + drizzle + zod 7 times, the email editor 3 times): about 12 MB of the 53 MB Worker
-// on 2026-11-05. OpenNext turns the runtime's chunk loading into one static require per file, so
-// every copy was bundled. A Turbopack server chunk is `(()=>{module.exports=[id, factory, ...]})()` and the
-// runtime only reads that array, so a copy can re-export the first file with that content.
+// Turbopack writes the same server chunk under several names and OpenNext bundles every copy. A server chunk only
+// exports a factory array, so a copy can re-export the first file with that content. Run on the standalone output.
 import { readFileSync, writeFileSync, globSync } from "node:fs";
 import path from "node:path";
 

@@ -4,15 +4,9 @@ import { Children, useEffect, useRef, useState, type ReactNode } from "react";
 import { Pause, Play } from "lucide-react";
 
 const AUTOPLAY_MS = 4000;
-/** After a swipe, wait this long before moving again so the card the visitor chose stays put. */
 const RESUME_AFTER_TOUCH_MS = 5000;
 
-/** A row that becomes a swipe carousel on phones (CSS decides when). Dots under it say where
- *  you are and jump to a card. While the row actually scrolls sideways it also advances on its
- *  own, one pass only: it stops on the last card instead of wrapping (a wrap rewinds past every
- *  card at once). Paused by a touch (and a while after), hover or focus inside it, when off
- *  screen or in a hidden tab, and by the pause button (WCAG 2.2.2). Reduced-motion visitors
- *  start paused. Pressing play on the last card starts a new pass from the first. */
+/** One pass only (a wrap rewinds past every card); pausable per WCAG 2.2.2, reduced motion starts paused. */
 export function SwipeRow({ className, label, names, children }: { className: string; label: string; names: string[]; children: ReactNode }) {
   const row = useRef<HTMLDivElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
@@ -28,7 +22,7 @@ export function SwipeRow({ className, label, names, children }: { className: str
   useEffect(() => {
     const el = row.current;
     if (!el) return;
-    // The active dot is the card nearest the row's snap edge: one value, so one dot.
+    // One value, so only one dot is active.
     const onScroll = () => {
       const left = el.scrollLeft;
       let best = 0;
@@ -58,7 +52,6 @@ export function SwipeRow({ className, label, names, children }: { className: str
     const t = setInterval(() => {
       const el = row.current;
       const h = hold.current;
-      // Desktop lays the cards out in a grid: nothing to scroll, nothing to play.
       if (!el || el.scrollWidth <= el.clientWidth + 4) return;
       if (h.hover || h.focus || h.touch || h.offscreen || document.hidden) return;
       if (index >= count - 1) { setPlaying(false); return; }

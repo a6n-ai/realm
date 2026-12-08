@@ -3,28 +3,20 @@ import { ChevronDown, Heart, Info } from "lucide-react";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { Choice, ChoiceGroup, Pill } from "@/components/kit";
 
-/** Names of the dishes customers pick most on the sheet's day; the sheet provides it once for every row. */
+/** The sheet provides it once for every row. */
 export const PopularDishes = createContext<ReadonlySet<string>>(new Set());
 
 const muted = "text-[var(--muted-foreground)]";
 
-/** One button in a row: a dish, a swap, or what the row was before a swap. */
 export type RowChoice = {
   value: string;
   label: string;
-  /** Greyed out: shown, but not a choice the customer can make right now. */
   disabled?: boolean;
-  /** Why it's greyed out — behind a red ⓘ, so every button stays the same size. */
   reason?: string;
-  /** Another category's item (rice instead of roti): listed after the dishes, as just another choice. */
+  /** Another category's item, listed after the dishes. */
   swap?: boolean;
 };
 
-/**
- * One composition row of Edit meal — a label and its grid of equal choice buttons.
- * Every category and every row state (plain, fixed, swapped, the dish picker a swap
- * brings) renders through this, so they all look and behave the same.
- */
 export function ChoiceRow({
   label,
   hint,
@@ -36,19 +28,13 @@ export function ChoiceRow({
   children,
 }: {
   label: string;
-  /**
-   * Inside an open category the header already names it: show just this ("12oz"), or nothing (null)
-   * for a one-row category. `label` stays the group's accessible name. Undefined = label + hint.
-   */
+  /** null hides the label inside an open category; `label` stays the accessible name. Undefined = label + hint. */
   caption?: string | null;
-  /** Right of the label: "Included". */
   hint?: string;
   choices: RowChoice[];
   value: string;
   onChange: (value: string) => void;
-  /** Indented under the row it belongs to (the dish picker inside a swapped row). */
   nested?: boolean;
-  /** Under the buttons: nested pickers. */
   children?: ReactNode;
 }) {
   const [why, setWhy] = useState<string | null>(null);
@@ -76,8 +62,7 @@ export function ChoiceRow({
               </span>
             </Choice>
             {c.reason && (
-              // Outside the (disabled, faded) button so it stays red and tappable; it sits over the
-              // empty radio circle, which means nothing on a choice that can't be picked.
+              // Outside the disabled, faded button so it stays red and tappable.
               <button
                 type="button"
                 aria-label={`Why ${c.label} is unavailable`}
@@ -101,16 +86,10 @@ export function ChoiceRow({
   );
 }
 
-/**
- * A category's heading with its rows under it. With `onToggle` it is an accordion row: closed it
- * shows the current dishes and a status, open it shows the rows. The sheet keeps one open at a time.
- */
 export function CategorySection({ label, children, summary, status, open, onToggle }: {
   label: string;
   children: ReactNode;
-  /** Closed: what the category holds now ("Chicken Curry · 12oz, Dal Tadka · 8oz"). */
   summary?: string;
-  /** Default / Changed / Swapped / Locked. */
   status?: string;
   open?: boolean;
   onToggle?: () => void;
@@ -124,7 +103,6 @@ export function CategorySection({ label, children, summary, status, open, onTogg
     );
   }
   return (
-    // A row of one grouped list (the sheet wraps the rows in a single bordered card with dividers).
     <section aria-label={label}>
       <button type="button" aria-expanded={!!open} onClick={onToggle} className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left [touch-action:manipulation]">
         <span className="min-w-0 flex-1">

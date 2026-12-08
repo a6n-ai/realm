@@ -13,8 +13,7 @@ interface AnimatedNumberProps {
 export function AnimatedNumber({ value, format = (n) => String(Math.round(n)), className }: AnimatedNumberProps) {
   const reduce = useReducedMotion();
   const [animated, setAnimated] = useState(value);
-  // With reduced motion there is no animation to read from, so show the value itself
-  // rather than pushing it into state from the effect.
+  // With reduced motion show the value itself rather than setting state from the effect.
   const display = reduce ? value : animated;
   const setDisplay = setAnimated;
 
@@ -22,7 +21,7 @@ export function AnimatedNumber({ value, format = (n) => String(Math.round(n)), c
     if (reduce) return;
     let cancelled = false;
     let controls: { stop: () => void } | undefined;
-    // animate() pulls in motion's whole engine; load it on demand, not with the page.
+    // animate() pulls in motion's whole engine; load on demand.
     void import("motion").then(({ animate }) => {
       if (cancelled) return;
       controls = animate(display, value, {
@@ -34,8 +33,7 @@ export function AnimatedNumber({ value, format = (n) => String(Math.round(n)), c
       cancelled = true;
       controls?.stop();
     };
-    // display intentionally excluded — we animate FROM the current display each
-    // time the target value changes, not on every intermediate frame.
+    // `display` excluded: animate from the current value only when the target changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, reduce]);
 

@@ -1,21 +1,5 @@
-// Applying/removing a category swap on one specific delivery. Modeled directly on
-// setDeliveryAddress in deliveries.service.ts: same
-// transaction + advisory-lock + assertMutable shape, same "log an orderActivities
-// row" convention. Kept in its own file rather than folded into
-// deliveries.service.ts, same reasoning selections.service.ts is its own file.
-//
-// There is no per-meal-size ratio rule anymore — every swap is a flat 1 TU-for-1
-// TU trade, gated only by the global category_swap_pairs eligibility table
-// (dish-categories.service.ts). The customer picks HOW MANY PICKS of fromCategory
-// to give up (a whole number, the human-facing unit); the TU that buys is spent on
-// toCategory at that category's own per-pick tuAmount, rounded down to whole picks —
-// e.g. giving up 6 roti (1.5 TU) for rice (1 TU/pick) buys 1 rice. Picks keep
-// matching the pick-count-driven categoryCounts/pickIndex machinery
-// unchanged (see lib/menu/resolve-delivery-meal.ts).
-//
-// Final validation (divisibility, stack, maxPicksPerTiffin, maxTuAmount) lives in
-// lib/menu/meal-validation.ts — shared with listValidSwapOptionsForDelivery so
-// apply never accepts a quantity the options API would not have offered.
+// Swaps one delivery's categories. Final validation lives in lib/menu/meal-validation.ts, shared with
+// listValidSwapOptionsForDelivery, so apply never accepts a quantity the options API would not offer.
 import { ValidationError } from "@foundry/commons";
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db/client";

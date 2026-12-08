@@ -27,7 +27,6 @@ const sel = (over: Partial<PricingSelections> = {}): PricingSelections => ({
 });
 
 describe("Delivery Charges - Test Scenarios from Spec", () => {
-  // Scenario 1: Base = $0, Type = $0, Tag = $0 -> Delivery Charge = $0
   it("Scenario 1: Base $0, Type $0, Tag $0 -> Total Delivery = $0", () => {
     const calc = calculateDeliveryCharge({
       baseCharge: 0,
@@ -51,7 +50,6 @@ describe("Delivery Charges - Test Scenarios from Spec", () => {
     expect(r.deliveryCharge?.totalDeliveryCharge).toBe(0);
   });
 
-  // Scenario 2: Base = $2, Type = $0, Tag = $0 -> Delivery Charge = $2
   it("Scenario 2: Base $2, Type $0, Tag $0 -> Total Delivery = $2", () => {
     const calc = calculateDeliveryCharge({
       baseCharge: 2,
@@ -79,7 +77,6 @@ describe("Delivery Charges - Test Scenarios from Spec", () => {
     expect(r.deliveryCharge?.totalDeliveryCharge).toBe(2);
   });
 
-  // Scenario 3: Base = $2, Type = $1, Tag = $0 -> Delivery Charge = $3
   it("Scenario 3: Base $2, Type $1, Tag $0 -> Total Delivery = $3", () => {
     const calc = calculateDeliveryCharge({
       baseCharge: 2,
@@ -107,7 +104,6 @@ describe("Delivery Charges - Test Scenarios from Spec", () => {
     expect(r.deliveryCharge?.totalDeliveryCharge).toBe(3);
   });
 
-  // Scenario 4: Base = $2, Type = $0, Tag = $1 -> Delivery Charge = $3
   it("Scenario 4: Base $2, Type $0, Tag $1 -> Total Delivery = $3", () => {
     const calc = calculateDeliveryCharge({
       baseCharge: 2,
@@ -135,7 +131,6 @@ describe("Delivery Charges - Test Scenarios from Spec", () => {
     expect(r.deliveryCharge?.totalDeliveryCharge).toBe(3);
   });
 
-  // Scenario 5: Base = $2, Type = $1, Tag = 5%, Plan = $100 -> Delivery Charge = $8 ($2 + $1 + $5)
   it("Scenario 5: Base $2, Type $1, Tag 5% on $100 plan -> Total Delivery = $8", () => {
     const calc = calculateDeliveryCharge({
       baseCharge: 2,
@@ -145,7 +140,7 @@ describe("Delivery Charges - Test Scenarios from Spec", () => {
     });
     expect(calc.baseAmount).toBe(2);
     expect(calc.deliveryStrategies[0]?.amount).toBe(1);
-    expect(calc.addressTag?.amount).toBe(5); // 5% of $100 = $5
+    expect(calc.addressTag?.amount).toBe(5);
     expect(calc.totalDeliveryCharge).toBe(8);
     expect(calc.lines).toEqual([
       { label: "Base delivery charge", amount: 2 },
@@ -160,13 +155,11 @@ describe("Delivery Charges - Test Scenarios from Spec", () => {
         addressTag: { name: "Apartment", chargeType: "percent", chargeValue: 5 },
       },
     }));
-    // Plan = $100, Delivery = $8 -> Subtotal = $108
     expect(r.subtotal).toBe(108);
     expect(r.total).toBe(108);
     expect(r.deliveryCharge?.totalDeliveryCharge).toBe(8);
   });
 
-  // Scenario 6: Inactive delivery type/tag cannot be selected for new pricing
   it("Scenario 6: buildPricingCatalog rejects inactive delivery type or address tag", () => {
     const mockSnapshot: CatalogSnapshot = {
       plans: [{ id: 1n, publicId: "plan_1", key: "regular", name: "Regular", description: null, planType: "tiffin", foodCategory: "tiffin", offeredSlots: ["lunch"], allowedStartDays: [] }],
@@ -200,7 +193,6 @@ describe("Delivery Charges - Test Scenarios from Spec", () => {
       },
     };
 
-    // A set pick plus a free strategy, each labelled by the place type
     const validCat = buildPricingCatalog(mockSnapshot, sel({
       deliveryTagId: "grp_apt",
       deliveryStrategyIds: ["dt_active", "dt_call"],
@@ -218,9 +210,7 @@ describe("Delivery Charges - Test Scenarios from Spec", () => {
       "Apartment: Lobby",
       "Apartment: Call on arrival (1%)",
     ]);
-    // Connected strategies can each carry their own price
     expect(priceSubscription(sel(), buildPricingCatalog(mockSnapshot, sel({ deliveryStrategyIds: ["dt_door"] }))).deliveryCharge?.totalDeliveryCharge).toBe(4);
-    // Everything is optional: a place type alone, or nothing at all
     expect(buildPricingCatalog(mockSnapshot, sel({ deliveryTagId: "grp_home" })).deliveryChargeConfig?.deliveryStrategies).toEqual([]);
     expect(buildPricingCatalog(mockSnapshot, sel()).deliveryChargeConfig?.deliveryStrategies).toEqual([]);
 
@@ -229,25 +219,21 @@ describe("Delivery Charges - Test Scenarios from Spec", () => {
     expect(perDelivery.deliveryCharge?.totalDeliveryCharge).toBe(7);
     expect(perDelivery.deliveryCharge?.lines.map((l) => l.label)).toContain("Apartment: Buzz on arrival (10 × $0.50)");
 
-    // Inactive or unknown strategies and place types are refused
     expect(() => buildPricingCatalog(mockSnapshot, sel({ deliveryStrategyIds: ["dt_inactive"] }))).toThrow("isn't available");
     expect(() => buildPricingCatalog(mockSnapshot, sel({ deliveryStrategyIds: ["non_existent"] }))).toThrow("isn't available");
     expect(() => buildPricingCatalog(mockSnapshot, sel({ deliveryTagId: "grp_gone" }))).toThrow("isn't available");
     // Two from one connected set would stack alternatives
     expect(() => buildPricingCatalog(mockSnapshot, sel({ deliveryStrategyIds: ["dt_active", "dt_door"] }))).toThrow("Pick only one of Drop-off");
-    // Strategies must belong to the chosen place type
     expect(() => buildPricingCatalog(mockSnapshot, sel({ deliveryTagId: "grp_home", deliveryStrategyIds: ["dt_call"] }))).toThrow("chosen place");
     expect(() => buildPricingCatalog(mockSnapshot, sel({ deliveryStrategyIds: ["dt_call", "dt_porch"] }))).toThrow("chosen place");
     // Not an array of strings (server-action input)
     expect(() => buildPricingCatalog(mockSnapshot, sel({ deliveryStrategyIds: "dt_active" as unknown as string[] }))).toThrow("Invalid delivery options");
 
-    // Inactive address tag throws ValidationError
     expect(() => buildPricingCatalog(mockSnapshot, sel({
       addressTagId: "at_inactive",
     }))).toThrow("Invalid address tag");
   });
 
-  // Scenario 7: Order Total includes Plan Price + Delivery Charge + Addons - Discounts + Taxes
   it("Scenario 7: Full order calculation with plan, addons, delivery, discount, and tax", () => {
     // Plan: 10 tiffins @ $10 = $100
     // Addon: 1 addon @ $2/tiffin * 10 tiffins = $20
@@ -287,10 +273,10 @@ describe("Delivery Charges - Test Scenarios from Spec", () => {
 
   it("Edge cases: clamp negatives to 0, handle undefined deliveryStrategy/addressTag", () => {
     const calc = calculateDeliveryCharge({
-      baseCharge: -5, // clamped to 0
-      deliveryStrategies: [{ name: "Special", chargeType: "fixed", chargeValue: -10 }], // clamped to 0
-      addressTag: { name: "Special Tag", chargeType: "percent", chargeValue: -5 }, // clamped to 0
-      planPrice: -100, // clamped to 0
+      baseCharge: -5,
+      deliveryStrategies: [{ name: "Special", chargeType: "fixed", chargeValue: -10 }],
+      addressTag: { name: "Special Tag", chargeType: "percent", chargeValue: -5 },
+      planPrice: -100,
     });
     expect(calc.baseAmount).toBe(0);
     expect(calc.deliveryStrategies[0]?.amount).toBe(0);

@@ -8,12 +8,6 @@ import { OptionCard, Pill } from "@/components/kit";
 import { AddressDropOffLines, AddressDropOffPanel } from "@/components/address/drop-off";
 import type { DropOffCatalog, DropOffValue } from "@/lib/catalog/drop-off";
 
-/**
- * Saved addresses and the typed-in one as option cards, then "Add new address", which opens the
- * address sheet. The form itself never sits on the page, so the step stays short on a phone.
- * The picked address's drop-off (`selectedExtra`) sits right under it: address first, then how
- * it is dropped off there.
- */
 export function CheckoutAddressPicker({
   addresses,
   value,
@@ -31,19 +25,14 @@ export function CheckoutAddressPicker({
   /** Picked saved address public id; null = the typed-in (draft) address. */
   value: string | null;
   onPick: (address: SavedAddress | null) => void;
-  /** The typed-in address on one line; null when there is none. */
   draft?: string | null;
-  /** The draft is the account's address on file, untouched. */
   draftFromAccount?: boolean;
-  /** Omit both to offer saved addresses only (quick renew). */
+  /** Omit both to offer saved addresses only. */
   onAdd?: () => void;
   onEditDraft?: () => void;
-  /** Tapping the picked saved address again opens it for editing. */
   onEditSaved?: (address: SavedAddress) => void;
   dropOff?: DropOffCatalog;
-  /** Saved address public id → its drop-off. */
   dropOffs?: Record<string, DropOffValue>;
-  /** Under the picked row: that address's drop-off picker. */
   selectedExtra?: ReactNode;
 }) {
   const extra = selectedExtra ? <AddressDropOffPanel>{selectedExtra}</AddressDropOffPanel> : null;
@@ -72,7 +61,6 @@ export function CheckoutAddressPicker({
             </Fragment>
           ))}
           {draft != null && (
-            // Tapping the picked draft again reopens it for editing.
             <Row selected={value === null} onClick={() => (value === null ? onEditDraft?.() : onPick(null))} icon={<MapPin className="size-[18px]" />}>
               <span className="flex items-center gap-2">
                 <span className="text-callout font-semibold tracking-[-0.01em]">{draftFromAccount ? "Address on file" : "New address"}</span>
@@ -111,7 +99,6 @@ function Row({ selected, onClick, icon, children }: { selected: boolean; onClick
         {icon}
       </span>
       <span className="min-w-0 flex-1">{children}</span>
-      {/* Same check as the payment cards, so every pick in the form reads the same. */}
       <span aria-hidden className={`grid size-6 shrink-0 place-items-center rounded-full transition-colors duration-200 ${selected ? "bg-primary text-primary-foreground" : "bg-foreground/10"}`}>
         {selected && <Check className="size-3.5" strokeWidth={3} />}
       </span>

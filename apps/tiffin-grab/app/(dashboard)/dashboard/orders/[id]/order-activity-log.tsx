@@ -101,7 +101,6 @@ function ActorBadge({ kind, label }: { kind: ViewRow["actorKind"]; label: string
   );
 }
 
-/** One timeline entry: icon on the rail, title row, body below. */
 function Item({ step, type, title, time, children }: { step: number; type: string; title: React.ReactNode; time?: string; children?: React.ReactNode }) {
   const { icon: Icon, tone } = ROUTE.has(type) ? ROUTE_ICON : ICON[type] ?? ICON.note!;
   return (

@@ -101,7 +101,6 @@ describe("AuthForm messages", () => {
       if (!el) throw new Error("code field not open yet");
       return el;
     });
-    // Six digits auto-submit (onComplete); no button press needed.
     fireEvent.input(otp, { target: { value: "123456" } });
     await waitFor(() => expect(screen.getByText(/that code has expired/i)).toBeDefined());
   });

@@ -6,7 +6,7 @@ import { isoDateInZone } from "@foundry/commons/util/dates";
 import { once } from "./once";
 import type { StatWire } from "./stat-wire";
 
-// The operations tab's sections, shared by both apps. The caller has already passed delivery:read.
+// The caller has already passed delivery:read.
 export function operationsSources(scope: AnalyticsScope) {
   return { scope, stats: once(() => getOperationsStats(scope)) };
 }

@@ -8,7 +8,6 @@ import { setSizeImage } from "@/lib/google/merchant/image-save";
 
 export const dynamic = "force-dynamic";
 
-/** The sizes on sale and the image each has now. */
 export const GET = handler(async (): Promise<Response> => {
   await requirePermission({ settings: ["read"] });
   const deps = await imageDeps();

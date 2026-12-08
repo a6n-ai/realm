@@ -10,9 +10,8 @@ const { loadCatalogSnapshot, invalidateCatalogSnapshot } = await import("../load
 
 const OWN_KEYS = ["lunch", "dinner"];
 
-// menu_items.category_id is a foreign key now, so deleting the seeded categories wholesale
-// breaks every later suite that places a dish in one. Own rows are removed; the seeded rest
-// are only hidden (enabled=false) for the duration and switched back on afterwards.
+// menu_items.category_id is a foreign key: deleting seeded categories breaks later suites. Own rows are removed; the
+// rest are only disabled for the duration.
 async function reset() {
   await db.delete(dishCategories).where(inArray(dishCategories.key, OWN_KEYS));
   await db.update(dishCategories).set({ enabled: true });

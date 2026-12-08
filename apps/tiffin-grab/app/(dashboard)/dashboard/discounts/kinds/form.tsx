@@ -102,7 +102,6 @@ export function KindsForm({
   );
 }
 
-// Loading twin: same SectionCard and the DataTable skeleton fed the same COLUMNS.
 export function KindsFormSkeleton() {
   return (
     <SectionCard bleed title={CARD.title} subtitle={CARD.subtitle} action={<Skeleton className="h-8 w-24" />}>

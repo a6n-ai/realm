@@ -90,7 +90,7 @@ describe("rowDietLabel", () => {
 
 describe("rowPlansAfterSwaps", () => {
   const VEG = 1n, NONVEG = 2n;
-  // Deepak's custom meal: sabzi row 0 = non-veg 8oz, row 1 = veg 12oz.
+  // A custom meal: sabzi row 0 = non-veg 8oz, row 1 = veg 12oz.
   const plans = new Map([["sabzi", [[NONVEG], [VEG]]], ["rice", [[VEG]]]]);
   it("giving up row 0 keeps row 1's own (veg) diet as the remaining sabzi; the received daal is plan-less", () => {
     const out = rowPlansAfterSwaps(plans, [{ fromCategory: "sabzi", toCategory: "daal", qtyFrom: 1, qtyTo: 1, fromRow: 0 }])!;

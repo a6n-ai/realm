@@ -2,10 +2,8 @@ import { Document, Page, renderToBuffer, StyleSheet, Text, View } from "@react-p
 import type { DailyLabelSheet, DeliveryLabel } from "@/lib/menu/daily-labels.service";
 import { labelLineTexts } from "@/lib/menu/packing-requirement";
 
-// 2 x 5 on A4. Deliberately not a named Avery template: nobody has stated the stock yet, so
-// this is a readable default that prints on plain paper and can be re-gridded once the
-// label medium is known. Item lines are the constraint — a 5-item thali plus rotis needs
-// the height a 3-column grid does not give.
+// 2 x 5 on A4, not a named Avery template: the label stock is unknown, and a 5-item thali plus rotis
+// needs more height than a 3-column grid gives.
 const COLS = 2;
 const ROWS = 5;
 const PER_PAGE = COLS * ROWS;

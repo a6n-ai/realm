@@ -1,6 +1,5 @@
-// Replaces `next/link` in the TanStack build (alias in vite.config.mts; deleted in the final phase).
-// A path this Worker serves navigates on the client; any other path is a plain anchor, a full page load that the front
-// router sends to the Next app.
+// TanStack alias for `next/link` (vite.config.mts). A path this Worker does not serve is a plain anchor, a full load
+// that the front router sends to the Next app.
 import { Link as TanstackLink, useRouterState } from "@tanstack/react-router";
 import { createContext, useContext, type AnchorHTMLAttributes } from "react";
 import { isPortedPath } from "@/lib/routing/ported";
@@ -16,7 +15,7 @@ type Props = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
 
 const LinkPath = createContext<string | null>(null);
 
-/** Next's useLinkStatus: pending while the router is loading the path of the surrounding ported link. */
+/** Next's useLinkStatus, for the surrounding ported link. */
 export function useLinkStatus(): { pending: boolean } {
   const path = useContext(LinkPath);
   const pending = useRouterState({ select: (s) => path !== null && s.status === "pending" && s.location.pathname === path });

@@ -9,33 +9,22 @@ import { UTM_COOKIE, UTM_MAX_AGE, serializeUtm, utmFromSearch } from "@/lib/utm"
 import { sessionStore } from "@foundry/ui/safe-storage";
 import { consentCardOn } from "./card-visible";
 
-// Cookie consent for Canadian rules (PIPEDA; Quebec Law 25 s. 8.1): anything that tracks a
-// visitor is OFF until they say yes, saying no is one tap like saying yes, and the choice
-// can be changed any time (footer "Cookie settings"). Essential cookies (sign-in, delivery
-// area, referral code) need no consent and always run. The only non-essential tracker is
-// the tracking bootstrap (/api/analytics: Google Analytics and the Meta Pixel), so it is not
-// even loaded until the visitor accepts; server-side sends check the same cookie.
-//
-// Asked once per browser: the cookie lives on the registrable domain (tiffingrab.ca), so the
-// signed-in app (app.tiffingrab.ca) reads the same answer instead of asking again.
+// Canadian rules (PIPEDA; Quebec Law 25 s. 8.1): trackers stay OFF until a yes, "no" is as easy as "yes", and the choice
+// can be changed. Server-side sends check the same cookie, which lives on the registrable domain.
 
 // Ask again after 12 months, or when CONSENT_VERSION changes.
 const MAX_AGE = 60 * 60 * 24 * 365;
 const OPEN_EVENT = "tg:consent-open";
-// Asked at a moment that means something, never on arrival: when a page signals one (MOMENT_EVENT, e.g.
-// the first tap in the pricing calculator) or once the visitor has read this many screens. Once per visit.
+// Never asked on arrival: at a MOMENT_EVENT or after this much reading, once per visit.
 const MOMENT_EVENT = "tg:consent-moment";
 const ASK_DEPTH = 1.5;
-// Matches the lid-drop + slide-out in cookie-consent.css.
+// Matches the animation in cookie-consent.css.
 const EXIT_MS = 560;
-// Unanswered, the ask stays at least MIN_SHOW_MS (it usually appears mid-flick, and the same flick used to carry
-// it away), then folds back into the dock after this many more screens of scrolling. It is shown once per visit
-// whatever happens. Silence is "no": analytics stays off, and the next visit asks again.
+// Unanswered, it stays MIN_SHOW_MS (it often appears mid-flick), then folds away. Silence is "no".
 const MIN_SHOW_MS = 8000;
 const SNOOZE_SCROLL = 2;
 const SNOOZE_KEY = "tg-consent-asked";
 
-// The question fits the page it is asked on; each one says what the visitor's yes is for.
 const QUESTIONS: Record<string, string> = {
   "/pricing": "Help us see which plans people compare?",
   "/menu": "Help us see which dishes people look at?",
@@ -43,7 +32,6 @@ const QUESTIONS: Record<string, string> = {
 };
 const question = (path: string) => QUESTIONS[path] ?? "Help us see which pages help you pick a tiffin?";
 
-/** Pages call this at a meaningful moment (a first tap in a tool) to ask then instead of on scroll depth. */
 export function consentMoment() { dispatchEvent(new Event(MOMENT_EVENT)); }
 const snoozed = () => sessionStore.get(SNOOZE_KEY) === "1";
 
@@ -56,7 +44,7 @@ function writeConsent(analytics: boolean): Consent {
   const c: Consent = { v: CONSENT_VERSION, analytics, at: Date.now() };
   const secure = location.protocol === "https:" ? "; Secure" : "";
   const domain = consentCookieDomain(location.hostname);
-  // A host-only cookie from before the shared one would shadow it on this host: clear it first.
+  // A host-only cookie would shadow the shared one on this host: clear it first.
   if (domain) document.cookie = `${CONSENT_COOKIE}=; Max-Age=0; Path=/`;
   document.cookie = `${CONSENT_COOKIE}=${encodeURIComponent(JSON.stringify(c))}; Max-Age=${MAX_AGE}; Path=/; SameSite=Lax${domain ? `; Domain=.${domain}` : ""}${secure}`;
   if (analytics) writeUtm();
@@ -64,7 +52,7 @@ function writeConsent(analytics: boolean): Consent {
   return c;
 }
 
-/** The landing request that carried utm_* arrived before the consent cookie existed (the proxy skipped it): save the tags now. */
+/** The utm_* landing request arrived before consent (the proxy skipped it): save the tags now. */
 function writeUtm() {
   const utm = utmFromSearch(location.search);
   if (!utm) return;
@@ -78,15 +66,14 @@ function loadAnalytics() {
   if (gaLoaded) return;
   gaLoaded = true;
   const s = document.createElement("script");
-  // The layouts mark the site on a wrapper element; the route parses it and falls back to the main site.
+  // The route falls back to the main site.
   const site = document.querySelector("[data-site]")?.getAttribute("data-site");
   s.src = site ? `/api/analytics?site=${encodeURIComponent(site)}` : "/api/analytics";
   s.async = true;
   document.body.appendChild(s);
 }
 
-// Withdrawing consent: stop GA from sending more and drop its cookies. A reload clears the
-// already-loaded script.
+// Withdrawing consent: stop GA and drop its cookies; a reload clears the loaded script.
 function stopAnalytics() {
   const w = window as unknown as { gtag?: (...a: unknown[]) => void };
   w.gtag?.("consent", "update", { analytics_storage: "denied", ad_storage: "denied" });
@@ -100,7 +87,6 @@ function stopAnalytics() {
   }
 }
 
-/** Saves an answer given outside the cookie card (the customer app's prompt) with the card's own effects. */
 export function saveConsent(yes: boolean) {
   const before = readConsent()?.analytics ?? false;
   writeConsent(yes);
@@ -108,11 +94,9 @@ export function saveConsent(yes: boolean) {
   else if (before) stopAnalytics();
 }
 
-/** True once the visitor has answered, on this host or any tiffingrab.ca host. */
 export function hasConsentAnswer() { return readConsent() != null; }
 
-/** Hairline tiffin carrier: each tier is a kind of cookie. Two essential tiers always packed,
- *  the top (analytics) tier fills saffron only when allowed; the lid drops on the decision. */
+/** Essential tiers always packed; the analytics tier fills only when allowed. */
 function TiffinFigure() {
   return (
     <svg className="tg-consent__tiffin" viewBox="0 0 80 100" aria-hidden focusable="false">
@@ -148,7 +132,6 @@ export function CookieConsent() {
   const [reopened, setReopened] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  // The phone action pill steps aside while this card is up (html[data-consent="open"]).
   const shown = open && (ask || reopened);
   const slim = !details && !reopened;
   useEffect(() => {
@@ -198,10 +181,8 @@ export function CookieConsent() {
     };
   }, [ask]);
 
-  // The bar leaves the screen: the tiffin's lid drops, then it slides out (the dock stays put underneath).
   const leave = () => {
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    // The tiffin shows the answer (top tier filled or empty), the lid drops, then the card leaves.
     setClosing(true);
     timer.current = setTimeout(() => {
       setOpen(false);
@@ -219,7 +200,6 @@ export function CookieConsent() {
     leave();
   };
 
-  // Reading on without answering: the first ask gets out of the way instead of riding along every screen.
   const leaveRef = useRef(leave);
   leaveRef.current = leave;
   useEffect(() => {
@@ -237,8 +217,7 @@ export function CookieConsent() {
     return () => removeEventListener("scroll", onScroll);
   }, [shown, slim, reopened]);
 
-  // Opened unasked on the public site and then left it: it waits for the next public page.
-  // Opened from "Cookie settings" it shows anywhere.
+  // Opened unasked, it only shows on public pages; opened from "Cookie settings" it shows anywhere.
   if (!shown) return null;
 
   return (
@@ -252,9 +231,7 @@ export function CookieConsent() {
       data-slim={slim || undefined}
     >
       {slim ? (
-        // First ask: a slim bar, so the hero headline and its CTA stay in view. Choose opens the full card.
         <p className="tg-consent__text">
-          {/* Phones show the short label in the dock-sized capsule; wider screens the full sentence. */}
           <Cookie className="tg-consent__icon" aria-hidden />
           <strong className="tg-consent__q">{question(path)}</strong>{" "}
           <span className="tg-consent__long">Analytics cookies, only if you say yes.</span>{" "}
@@ -320,7 +297,6 @@ export function CookieConsent() {
   );
 }
 
-/** Footer and menu link that reopens the choices. */
 export function CookieSettingsButton({ className, onOpen }: { className?: string; onOpen?: () => void }) {
   return (
     <button type="button" className={className} onClick={() => { onOpen?.(); dispatchEvent(new Event(OPEN_EVENT)); }}>

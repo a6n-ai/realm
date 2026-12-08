@@ -5,14 +5,12 @@ import { cn, FONT, FOCUS } from "./cn";
 interface Props extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label"> {
   "aria-label": string;
   href?: string;
-  /** Short hint shown above the button on hover or keyboard focus (touch relies on the label). */
+  /** Touch relies on the label. */
   tip?: string;
-  /** No fill: a bare glyph with the same 44px hit area (prev/next arrows). */
   bare?: boolean;
   children: ReactNode;
 }
 
-/** Hover / focus hint above an icon control; pure CSS, no portal. */
 function Tip({ text }: { text: string }) {
   return (
     <span
@@ -24,7 +22,6 @@ function Tip({ text }: { text: string }) {
   );
 }
 
-/** 44px round icon control on a flat fill, no outline (close, back); `bare` drops the fill. With `href` it renders a link. */
 export function IconButton({ href, className, children, type = "button", tip, bare, ...rest }: Props) {
   const cls = cn(
     FONT,
@@ -32,8 +29,7 @@ export function IconButton({ href, className, children, type = "button", tip, ba
     "grid size-11 shrink-0 cursor-pointer place-items-center rounded-full [touch-action:manipulation] transition-[background-color,color,transform] duration-150 active:scale-[.96] motion-reduce:transition-none",
     bare
       ? "text-muted-foreground hover:text-foreground"
-      // One fill, not c-surface's wash over a second fill: two stacked translucent layers anti-alias their round
-      // edges separately and read as a faint ring on retina screens.
+      // One fill: two stacked translucent layers anti-alias separately and read as a ring on retina.
       : "bg-foreground/14 text-foreground hover:bg-foreground/19",
     tip && "group relative",
     className,
@@ -53,7 +49,6 @@ export function IconButton({ href, className, children, type = "button", tip, ba
   );
 }
 
-/** 1px hairline rule. */
 export function Divider({ className }: { className?: string }) {
   return <hr className={cn("border-0 border-t border-border", className)} />;
 }

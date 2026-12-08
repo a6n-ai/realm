@@ -5,11 +5,7 @@ import { LazyReferDemo } from "@/components/landing/stage/lazy";
 
 export type ReferStep = { title: string; body: string };
 
-/**
- * The three steps beside the phone, driven by scroll: the section is a tall track with a pinned panel,
- * and three markers down the track pick the step, which sets the demo's screen. Under reduced motion
- * (or before the observer runs) it is a plain list and the demo plays on its own.
- */
+/** Under reduced motion (or before the observer runs) it is a plain list and the demo plays on its own. */
 export function ReferSteps({ steps, demo }: { steps: ReferStep[]; demo: { gift: string | null; earn: string; coins: number } | null }) {
   const track = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<0 | 1 | 2 | null>(null);

@@ -1,4 +1,3 @@
-// Single source of truth for the renewals Excel export's column keys, labels, and row mapping.
 import { zonedDateIso } from "@foundry/commons";
 import { rowStatus, statusLabel, type RenewalsTab } from "@/lib/renewals/filters";
 import { LOST_REASON_LABELS } from "@/lib/inquiries/lost-reason";
@@ -44,7 +43,6 @@ export type CustomerExportColumnKey = (typeof CUSTOMER_EXPORT_COLUMNS)[number]["
 const PLAN_KEYS = new Set<string>(PLAN_EXPORT_COLUMNS.map((c) => c.key));
 const CUSTOMER_KEYS = new Set<string>(CUSTOMER_EXPORT_COLUMNS.map((c) => c.key));
 
-/** Parse `?columns=a,b,c` into known keys for the active tab; empty/unknown falls back to every column. */
 export function parseExportColumns(raw: string | null, tab: RenewalsTab): string[] {
   const defs = tab === "customers" ? CUSTOMER_EXPORT_COLUMNS : PLAN_EXPORT_COLUMNS;
   const allowed = tab === "customers" ? CUSTOMER_KEYS : PLAN_KEYS;

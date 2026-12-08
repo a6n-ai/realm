@@ -120,7 +120,6 @@ describe("analytics reconciliation (integration)", () => {
     await pay(addon, 20, mar(14), { addonRequest: { taxTotal: 1, amountDue: 20 } as never });
     const unpaid = await make("unpaid", orgA, { createdAt: mar(14) });
     await pay(unpaid, 113, null, { status: "awaiting_payment" });
-    // 23:30 Toronto on Mar 31 = Apr 1 03:30Z.
     const late = await make("late", orgA, { createdAt: at("2026-04-01T03:30:00Z") });
     await pay(late, 113, at("2026-04-01T03:30:00Z"));
     const stripe = await make("stripe", orgA, { createdAt: mar(15) });

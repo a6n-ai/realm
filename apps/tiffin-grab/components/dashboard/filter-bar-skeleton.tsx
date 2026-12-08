@@ -4,10 +4,8 @@ import { Filters, type Filter, type FilterFieldConfig } from "@foundry/design-sy
 
 const noop = () => {};
 
-// The real bar (ReuiFacetFilters) with nothing picked: the Add Filter button plus one
-// key-only chip per pinned facet. Same component, so the frame cannot drift.
 export function FilterBarSkeleton({ labels }: { labels: readonly string[] }) {
-  // The extra unpinned field keeps the Add Filter button, which hides once every field has a chip.
+  // The extra unpinned field keeps Add Filter, which hides once every field has a chip.
   const fields: FilterFieldConfig<string>[] = [...labels, "Filter"].map((label, i) => ({
     key: `f${i}`,
     label,

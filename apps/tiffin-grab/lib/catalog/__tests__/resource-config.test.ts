@@ -109,17 +109,14 @@ describe("blank numeric fields (form feeds \"\")", () => {
   it("meal-sizes: requires a plan and a category on every composition row", () => {
     const base = { key: "x", name: "X", tier: "budget", kcalMin: "1", kcalMax: "2", basePrice: "10" };
     expect(() => RESOURCES["meal-sizes"].schema.parse({ ...base, items: [] })).toThrow();
-    // A row without a category is rejected — the category IS the item now, and
-    // its label becomes the NOT NULL name on insert.
+    // The category is the item: its label becomes the NOT NULL name on insert.
     expect(() => RESOURCES["meal-sizes"].schema.parse({
       ...base, planId: "pln_test", items: [{ category: "", planId: "pln_test" }],
     })).toThrow();
-    // A row without its own plan is rejected too — each item picks its plan
-    // independently of the meal size's own planId now.
+    // Each item picks its plan independently of the meal size's planId.
     expect(() => RESOURCES["meal-sizes"].schema.parse({
       ...base, planId: "pln_test", items: [{ category: "sabzi" }],
     })).toThrow();
-    // A well-formed row parses; blank maxTuAmount round-trips to null, tuAmount defaults to 1.
     const out = RESOURCES["meal-sizes"].schema.parse({
       ...base, planId: "pln_test",
       items: [{ category: "sabzi", planId: "pln_test", maxTuAmount: "" }],

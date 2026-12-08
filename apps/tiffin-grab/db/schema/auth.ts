@@ -81,8 +81,6 @@ export const users = pgTable(
     bauthUpdatedAt: timestamp("bauth_updated_at").notNull().defaultNow(),
   },
   (t) => [
-    // Plain unique now that email is NOT NULL — the partial index existed only
-    // to allow many rows with a null email.
     uniqueIndex("users_email_unique").on(t.email),
     uniqueIndex("users_phone_unique").on(t.phone).where(sql`${t.phone} is not null`),
     index("users_created_idx").on(t.createdAt),
@@ -103,8 +101,7 @@ export const session = pgTable(
     userAgent: text("user_agent"),
     // Declared by the admin plugin's schema; impersonation is not enabled here.
     impersonatedBy: text("impersonated_by"),
-    // Declared by the organization plugin's schema; setActiveOrganization (the
-    // OrgSwitcher) writes it. No FK, same as xplorers.
+    // Written by setActiveOrganization (the OrgSwitcher); declared by the organization plugin. No FK.
     activeOrganizationId: text("active_organization_id"),
     userId: bigint("user_id", { mode: "bigint" }).notNull().references(() => users.id, { onDelete: "cascade" }),
     createdAt: timestamp("created_at").notNull().defaultNow(),

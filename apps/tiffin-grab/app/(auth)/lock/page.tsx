@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 
-// Lock/unlock is now folded into the single /login screen (PIN mode). Kept as a
-// redirect so existing links and any in-flight navigations still resolve.
+// Lock/unlock lives in /login (PIN mode); this redirect keeps old links working.
 export default function LockPage() {
   redirect("/login");
 }

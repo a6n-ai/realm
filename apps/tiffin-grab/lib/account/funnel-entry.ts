@@ -4,9 +4,8 @@ import { isStaffRole } from "@/lib/roles";
 import { currentUserId } from "@/lib/services/session-service";
 
 /**
- * Gate for /subscribe and /checkout. Staff can't own an order (createOrder refuses), and a staff
- * invitee who hasn't set a password yet must not browse the customer flow as signed in:
- * /dashboard sends them to /set-password first. Returns the customer's id, or null when signed out.
+ * Staff can't own an order, and a staff invitee with no password yet goes via /dashboard to /set-password. Returns null
+ * when signed out.
  */
 export async function customerFunnelUserId(): Promise<bigint | null> {
   const session = await getSession();

@@ -2,9 +2,7 @@ import { ChevronDown, MessageCircleQuestion, type LucideIcon } from "lucide-reac
 
 export type FaqItem = { q: string; a: string; icon?: LucideIcon };
 
-/** Questions as one panel of rows: icon, question, chevron; tap opens the answer in place. Native
- *  details with a shared name, so opening one closes the open one with no script. Answers slide open
- *  where the browser can animate details (interpolate-size); elsewhere they just open. */
+/** Native details with a shared name closes the others without script; they animate only with interpolate-size. */
 export function FaqAccordion({ items, name, openFirst = true }: { items: FaqItem[]; name: string; openFirst?: boolean }) {
   return (
     <div data-slot="faq" className="grid rounded-[var(--lp-radius-lg,28px)] bg-card p-1.5 shadow-[inset_0_0_0_1px_var(--border),0_24px_50px_-36px_rgb(36_31_27/0.45)]">

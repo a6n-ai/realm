@@ -18,7 +18,6 @@ const shift = (month: string, n: number) => {
   const d = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5) - 1 + n, 1));
   return d.toISOString().slice(0, 7);
 };
-/** md+ gets an anchored popover, phones get the bottom sheet. */
 function useWide() {
   const [wide, setWide] = useState(false);
   useEffect(() => {
@@ -40,22 +39,20 @@ interface DatePickerProps {
   /** ISO yyyy-mm-dd, "" for none. */
   value: string;
   onChange: (iso: string) => void;
-  /** Text shown on the trigger for the current value. */
   format: (iso: string) => string;
   min: string;
   max?: string;
-  /** Reason a day cannot be picked, or undefined when it can. Shown when the disabled day is tapped. */
+  /** Shown when the disabled day is tapped. */
   disabledReason?: (iso: string) => string | undefined;
-  /** The trigger's own text, for a picker beside date choices of the caller's: no field label above it. */
+  /** No field label above it. */
   triggerText?: string;
 }
 
-/** Date picker: a trigger button that opens the kit Sheet with a month grid. Never a native date input. */
+/** Never a native date input. */
 export function DatePicker({ id, label, hint, value, onChange, format, min, max, disabledReason, triggerText }: DatePickerProps) {
   const [open, setOpen] = useState(false);
   const [month, setMonth] = useState(monthOf(value || min));
   const [above, setAbove] = useState(false);
-  // Tapping the title swaps the day grid for a month/year grid, so a far date is two taps, not many swipes.
   const [jump, setJump] = useState(false);
   const days: Record<string, { disabledReason?: string }> = {};
   const count = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5), 0)).getUTCDate();
@@ -79,14 +76,13 @@ export function DatePicker({ id, label, hint, value, onChange, format, min, max,
   }, [open, wide]);
   const canPrev = month > monthOf(min);
   const canNext = !max || month < monthOf(max);
-  // Swipe months like the deliveries calendar; the chevrons slide the same way.
   const { ref: swipe, bind, go } = useSwipePages({ page: month, canPrev, canNext, step: (dir) => setMonth((m) => shift(m, dir)) });
   const year = +month.slice(0, 4);
   const firstMonth = monthOf(min);
   const lastMonth = max ? monthOf(max) : null;
   const monthKey = (y: number, i: number) => `${y}-${String(i + 1).padStart(2, "0")}`;
   const clamp = (k: string) => (k < firstMonth ? firstMonth : lastMonth && k > lastMonth ? lastMonth : k);
-  // A start date is weeks away, not years: offer the years it can fall in (the first and the next, or up to max).
+  // Offer only the years a start date can fall in.
   const lastYear = lastMonth ? +lastMonth.slice(0, 4) : +firstMonth.slice(0, 4) + 1;
   const years = Array.from({ length: lastYear - +firstMonth.slice(0, 4) + 1 }, (_, i) => +firstMonth.slice(0, 4) + i);
   const picker = (
@@ -122,7 +118,7 @@ export function DatePicker({ id, label, hint, value, onChange, format, min, max,
           </IconButton>
         </div>
         {jump ? (
-          // Same height as the six-row day grid, so the sheet does not resize between the two views.
+          // Same height as the six-row day grid, so the sheet does not resize.
           <div className="flex h-[276px] flex-col gap-3 pb-4">
           {years.length > 1 && (
             <Segmented

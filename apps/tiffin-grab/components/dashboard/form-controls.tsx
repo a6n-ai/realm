@@ -25,7 +25,7 @@ export function NumberField({
 }: {
   id: string;
   label: string;
-  /** Inside a table row the column header already names the field; keep the label for screen readers. */
+  /** In a table row the column header names the field; the label stays for screen readers. */
   hideLabel?: boolean;
   value: string;
   onChange: (v: string) => void;

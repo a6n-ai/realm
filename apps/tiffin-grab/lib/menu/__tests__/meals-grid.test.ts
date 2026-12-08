@@ -1,7 +1,4 @@
-// Regression coverage for the FINDING 1 / FINDING 2 fixes: buildMealsGrid must call
-// resolveDeliveryMeal for its resolved/selected dish rather than re-deriving default
-// selection, stale-pick fallback, or diet filtering itself. Every test here asserts BOTH
-// buildMealsGrid and resolveDeliveryMeal AGREE — that agreement is the invariant under test.
+// buildMealsGrid must take its dishes from resolveDeliveryMeal, not re-derive them, so every test asserts the two agree.
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq, like } from "drizzle-orm";
 import { db } from "@/db/client";
@@ -56,7 +53,6 @@ async function makeOrder(planId: bigint, overrides: Partial<typeof orders.$infer
   const [o] = await db.insert(orders).values({
     userId: u.id, planId, mealSizeId: mealSize.id, frequencyId: freq.id,
     persons: 1, mealSlots: ["lunch"], durationWeeks: 1, startDate: THIS_MONDAY,
-    // Counts now live on the order snapshot, not the plan — default to the veg shape.
     categoryCounts: { sabzi: 2, rice: 1 },
     tiffinCount: 5, perTiffinPrice: "10.00", pricingSnapshot: {}, total: "50.00", status: "active",
     deploymentId: `SUB-GRID-${Math.floor(Math.random() * 1e6)}`, fullName: "T", addressLine: "1", city: "Toronto", postalCode: "M5V 2T6",
@@ -166,7 +162,6 @@ describe("buildMealsGrid agrees with resolveDeliveryMeal", () => {
       key: `veg_no_sabzi_${Math.floor(Math.random() * 1e6)}`, name: "Veg (no sabzi count)", planType: "tiffin",
     }).returning();
     await evictCaches();
-    // The omission now lives on the order snapshot, not the plan: sabzi intentionally omitted.
     const { order, mealOrder } = await makeOrder(vegPlan.id, { categoryCounts: { rice: 1, roti: 4, raita: 1, salad: 1 } });
     await seedMondayDelivery(order.id);
     const week = await makeWeek();

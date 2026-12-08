@@ -1,7 +1,6 @@
 import type { ReactNode, SVGProps } from "react";
 
-// Our own glyphs, drawn to the SF Symbols Regular rules (1024 grid, stroke 88, round caps and joins).
-// Apple's symbols are licensed for Apple-platform apps only, so none of them ship on the web.
+// Our own glyphs: Apple's SF Symbols are licensed for Apple-platform apps only.
 type GlyphProps = Omit<SVGProps<SVGSVGElement>, "children">;
 
 function Glyph({ children, ...props }: GlyphProps & { children: ReactNode }) {
@@ -12,10 +11,9 @@ function Glyph({ children, ...props }: GlyphProps & { children: ReactNode }) {
   );
 }
 
-// Figures inside a glyph are filled type, not strokes: a stroked "15" at this weight closes up.
+// Filled, not stroked: a stroked "15" closes up.
 const FIGURE = { fill: "currentColor", stroke: "none", fontWeight: 800, textAnchor: "middle" } as const;
 
-/** Airtight box: a lid over the tub, with the lock tab that snaps it shut. */
 export const AirtightBoxGlyph = (p: GlyphProps) => (
   <Glyph {...p}>
     <rect x="152" y="300" width="720" height="150" rx="64" />
@@ -24,7 +22,6 @@ export const AirtightBoxGlyph = (p: GlyphProps) => (
   </Glyph>
 );
 
-/** Insulated bag: a carry bag with a cold mark. */
 export const InsulatedBagGlyph = (p: GlyphProps) => (
   <Glyph {...p}>
     <path d="M262 392h500l42 388a80 80 0 0 1-80 88H300a80 80 0 0 1-80-88Z" />
@@ -33,7 +30,6 @@ export const InsulatedBagGlyph = (p: GlyphProps) => (
   </Glyph>
 );
 
-/** Fridge with the 15-day figure. */
 export const FridgeGlyph = (p: GlyphProps) => (
   <Glyph {...p}>
     <path d="M532 132H362a90 90 0 0 0-90 90v580a90 90 0 0 0 90 90h60" />
@@ -43,14 +39,12 @@ export const FridgeGlyph = (p: GlyphProps) => (
   </Glyph>
 );
 
-/** Calories. */
 export const FlameGlyph = (p: GlyphProps) => (
   <Glyph {...p}>
     <path d="M548 120c20 200 232 300 232 520 0 150-120 260-268 260S244 790 244 640c0-120 66-200 136-280 20 80 60 120 100 130-10-130 10-270 68-370Z" />
   </Glyph>
 );
 
-/** A delivery day: a calendar leaf with the day marked. */
 export const CalendarGlyph = (p: GlyphProps) => (
   <Glyph {...p}>
     <rect x="162" y="212" width="700" height="660" rx="120" />

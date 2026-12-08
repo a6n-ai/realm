@@ -9,7 +9,6 @@ import { dishCategoryRef } from "@/lib/menu/dish-category-ref";
 
 const toIds = (rows: { id: bigint; key: string }[]) => new Map(rows.map((r) => [r.key, r.id]));
 
-/** key → row id, for writes. */
 export async function categoryIdsByKey(): Promise<Map<string, bigint>> {
   return toIds((await dishCategoryRef()).categories);
 }

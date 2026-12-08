@@ -6,7 +6,7 @@ import { cn } from "@foundry/ui/cn";
 import { GROUP_TONE } from "@/components/ds/area-badge";
 import type { GroupIconName, PermissionGroup } from "@/lib/auth/permission-groups";
 
-// Icons are resolved here from their names, so server components only ever pass strings.
+// Server components can only pass icon names.
 const ICONS: Record<GroupIconName, LucideIcon> = { Truck, UtensilsCrossed, Users, ChartColumn, ShieldCheck };
 
 export function GroupHeading({ group, trailing }: { group: PermissionGroup; trailing?: ReactNode }) {

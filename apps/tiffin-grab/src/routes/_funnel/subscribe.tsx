@@ -11,7 +11,7 @@ export const Route = createFileRoute("/_funnel/subscribe")({
   head: ({ loaderData }) => {
     if (!loaderData) return {};
     const head = pageHead(loaderData.text, loaderData.origin, loaderData.share ?? undefined);
-    // Paint under the notch, as the Next page's viewport export does.
+    // Paint under the notch.
     return { ...head, meta: [{ name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" }, ...head.meta] };
   },
   pendingComponent: Loading,

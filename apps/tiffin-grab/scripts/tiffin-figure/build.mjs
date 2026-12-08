@@ -87,7 +87,6 @@ function steam(x, y, z, height, gap, tone = "mid") {
   return `<g class="tf-steam">${lines.join("")}</g>`;
 }
 
-// ── The mat ──────────────────────────────────────────────────────────────
 function mat() {
   const out = [`<path class="iso-halo" d="${k.haloOf(MAT, -MAT_H, MAT_H, P)}"/>`];
   out.push(g("tf-mat", S(k.slabOf(MAT, -MAT_H, MAT_H, P, 6, 0.6), { tone: "mid" })));
@@ -99,7 +98,6 @@ function mat() {
   return out.join("");
 }
 
-// ── The prep board: what was cooked this morning ─────────────────────────
 function board() {
   const out = [`<path class="iso-halo" d="${k.haloOf(BOARD, -BOARD_H, BOARD_H, P)}"/>`];
   out.push(g("tf-wood", S(k.slabOf(BOARD, -BOARD_H, BOARD_H, P, 6, 0.8), { tone: "mid", inner: L(k.sideSeam(BOARD, -BOARD_H / 2, P, 6), { tone: "faint" }) })));
@@ -117,9 +115,8 @@ function board() {
   return `<g data-part="prep">${out.join("")}</g>`;
 }
 
-// The dal handi: a stepped round pot, dal at the brim, a ladle resting in it.
-// A two-burner gas stove on the board: a dark steel body with two knobs on its front,
-// pan supports round each burner, the dal handi and the rice patila cooking on them.
+// A two-burner gas stove on the board: a dark steel body with two front knobs, pan supports round each burner,
+// the dal handi and the rice patila cooking on them.
 const STOVE = { x: -202, y: -54, w: 92, d: 50, r: 3 };
 const STOVE_H = 7;
 const BURNERS = [{ x: -178, y: -29, r: 17, foot: 12, head: 8.5 }, { x: -134, y: -29, r: 14, foot: 12, head: 7.5 }];
@@ -227,7 +224,6 @@ function dabba(x, y) {
   return out.join("");
 }
 
-// ── The tiffin ───────────────────────────────────────────────────────────
 function tabRing(s, from, to, half, r, steps = 5, rIn = 0.4) {
   const [ux, uy] = [SIDE[0] * s, SIDE[1] * s], [vx, vy] = [-uy, ux];
   const pts = [];
@@ -336,7 +332,6 @@ function lid() {
   return `<g data-part="lid">${out.join("")}</g>`;
 }
 
-// ── In front: two katoris of sides and the mark's spoon ──────────────────
 function katori(x, y, kind) {
   const out = [`<path class="iso-halo" d="${k.haloOf({ x: x - 11, y: y - 11, w: 22, d: 22, r: 11 }, 0, 1, P)}" style="opacity:.5"/>`];
   out.push(g("tf-steel", S(cylAt(x, y, 8, 0, 2, 48), { tone: "mid" })));

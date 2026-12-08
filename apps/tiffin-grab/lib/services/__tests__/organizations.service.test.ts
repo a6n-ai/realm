@@ -15,10 +15,7 @@ const {
   searchUsersByEmail,
 } = await import("../organizations.service");
 
-// Scoped to this file's own fixtures (clientCode "test-svc-*", email "*@test.invalid")
-// rather than a blanket delete: organizations-actions.test.ts runs concurrently
-// against the same DB and creates its own "test-*"-prefixed brand/franchise orgs,
-// which an unpredicated reset() here could delete out from under its createFranchise calls.
+// Scoped to this file's own fixtures: other files keep their own test-* orgs in the shared DB.
 async function reset() {
   const testOrgs = await db
     .select({ id: organization.id })

@@ -9,7 +9,6 @@ import { useFormatMoney } from "@/components/app-currency";
 import type { ProfitabilityAssumptions } from "@/lib/analytics/profitability";
 import { AssumptionsForm } from "./assumptions-form";
 
-/** The cost assumptions as a row of chips, like active filters, with an Edit popover. */
 export function AssumptionChips({ current }: { current: ProfitabilityAssumptions }) {
   const [open, setOpen] = useState(false);
   const whole = useFormatMoney({ whole: true });

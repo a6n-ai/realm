@@ -22,7 +22,6 @@ export async function tryChargeLock(tx: Pick<typeof db, "execute">, paymentPubli
   return !!(got as unknown as { ok: boolean }[])[0]?.ok;
 }
 
-/** What the card was charged: the payment amount plus any surcharge. */
 export const chargedCents = (p: Pick<Payment, "amount" | "surchargeAmount">) => toCents(p.amount) + toCents(p.surchargeAmount ?? 0);
 
 /** Asks Stripe to refund; the charge.refunded webhook is the only ledger writer. A null actor is the system. */

@@ -18,7 +18,6 @@ export function PaymentsForm({
   activeMethodId,
 }: {
   initial: PaymentConfig;
-  /** When set, only this method's settings are shown (one tab at a time). */
   activeMethodId: string;
 }) {
   const router = useRouter();

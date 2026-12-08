@@ -12,7 +12,6 @@ const TONE_VAR: Record<Tone, string> = {
   faint: "",
 };
 
-/** Tinted status pill. Text always carries the meaning; the tone only helps the eye group rows. */
 export function TonePill({ tone, children }: { tone: Tone; children: ReactNode }) {
   return (
     <Badge variant="neutral" className={TONE_VAR[tone]}>

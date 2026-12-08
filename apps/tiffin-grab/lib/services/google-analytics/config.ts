@@ -5,7 +5,7 @@ import { integrationsConfigReadStore, integrationsConfigStore } from "@/lib/paym
 import { siteConfigStore } from "@/lib/payments/site-config-store";
 import type { Brand } from "@/lib/brand";
 
-// GA_MEASUREMENT_ID (SSM) keeps the main site tracked until the plugin is installed, which copies it in.
+// GA_MEASUREMENT_ID keeps the main site tracked until the plugin is installed, which copies it in.
 // It never applies to HealthGrab.
 const make = (site: Brand) =>
   createGoogleAnalytics({

@@ -1,4 +1,4 @@
-// Every project: clock-free start dates and the jsdom gaps UI tests need. No DB, no Redis.
+// Every project: clock-free start dates and the jsdom gaps UI tests need. No DB.
 import { vi } from "vitest";
 
 // Start dates roll to the next day at the app cutoff hour. Suites book

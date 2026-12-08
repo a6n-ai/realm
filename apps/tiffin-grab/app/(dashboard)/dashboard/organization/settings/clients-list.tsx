@@ -124,7 +124,6 @@ export function ClientsList({
   );
 }
 
-// Loading twin is now owned by DataTable — same COLUMNS, zero drift.
 export function ClientsListSkeleton() {
   return <TableRowsSkeleton columns={COLUMNS} hasId search="Search clients…" />;
 }

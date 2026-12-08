@@ -5,10 +5,7 @@ import { hasAnalyticsConsent } from "@/lib/consent";
 import { pageSite } from "@/lib/meta/browser";
 import { BRAND_NAME, SUPPORT_E164 } from "@/lib/brand";
 
-// Floating “Chat with us” control on every public website page. Opens WhatsApp
-// to the support number already published on the delivery policy.
 const WHATSAPP_E164 = SUPPORT_E164;
-// Opens the chat with a first message already typed, so the visitor only has to press send.
 const WHATSAPP_GREETING = `Hi ${BRAND_NAME}! I'd like to know more about your tiffin plans.`;
 const WHATSAPP_HREF = `https://wa.me/${WHATSAPP_E164}?text=${encodeURIComponent(WHATSAPP_GREETING)}`;
 
@@ -35,7 +32,7 @@ function beaconContact(eventId: string) {
   void fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body, keepalive: true }).catch(() => undefined);
 }
 
-// The Meta "Contact" event, only with analytics consent. Shared by the float and the dock button.
+// The Meta "Contact" event, only with analytics consent.
 function trackContact() {
   if (!hasAnalyticsConsent()) return;
   const eventId = crypto.randomUUID();
@@ -43,7 +40,6 @@ function trackContact() {
   beaconContact(eventId);
 }
 
-/** WhatsApp as the dock's right orb, icon only; the round float stands in while the dock is away. */
 export function WhatsAppDockLink({ className }: { className?: string }) {
   return (
     <a href={WHATSAPP_HREF} target="_blank" rel="noopener noreferrer" aria-label="Chat with us on WhatsApp" onClick={trackContact} className={className}>

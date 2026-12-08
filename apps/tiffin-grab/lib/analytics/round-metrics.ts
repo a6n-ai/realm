@@ -6,7 +6,6 @@ import { type AnalyticsScope } from "@/lib/analytics/scope-types";
 
 type Facets = Pick<AnalyticsScope, "plans" | "mealSizes" | "zones">;
 
-/** Plan / meal size / zone of the inquiry's interest. */
 export function inquiryFacetsWhere(f: Facets): SQL | undefined {
   const parts: SQL[] = [];
   if (f.plans.length) parts.push(inArray(inquiries.planInterest, f.plans));

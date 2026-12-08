@@ -2,16 +2,14 @@
 export const COUPON_KINDS = ["percentage", "fixed", "free_delivery", "first_order", "rep_daily", "rep_code"] as const;
 type CouponKind = (typeof COUPON_KINDS)[number];
 
-// Admin discount governance blob on app_settings (mirrors leadAssignment).
+// Admin discount governance blob, stored in app.discount_policy.
 export interface DiscountPolicy {
   enabledKinds: CouponKind[];
   repDaily: {
     enabled: boolean;
     defaultCapPct: number;
     defaultCapAmount: number;
-    // How many times a rep may apply their daily coupon to grant a discount that
-    // day (snapshotted onto the minted coupon's maxRedemptions). 1 = single-use,
-    // preserving the legacy behavior until an admin raises it.
+    // How many times a rep may apply their daily coupon that day (snapshotted onto the minted coupon's maxRedemptions).
     defaultDailyUses: number;
     // How long a code a staff member generates for a customer stays usable.
     codeValidityHours: number;

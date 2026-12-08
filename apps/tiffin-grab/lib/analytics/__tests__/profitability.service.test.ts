@@ -47,7 +47,6 @@ const scopeFor = (from: string, to: string) => {
   const r = zonedRangeMs(from, to, TZ);
   return buildAnalyticsScope({ from: String(r.from), to: String(r.to) }, "all", TZ, NOW);
 };
-// The same ranges the old month/grain nav produced for these fixtures.
 const JAN_2035 = scopeFor("2035-01-01", "2035-01-31");
 const YEAR_TO_FEB_2035 = scopeFor("2034-03-01", "2035-02-28");
 

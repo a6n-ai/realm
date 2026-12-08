@@ -42,7 +42,6 @@ function useGroupShortcuts(publicId: string, name: string) {
   };
 }
 
-/** Group detail header: labelled buttons. */
 export function GroupHeaderActions({ publicId, name }: { publicId: string; name: string }) {
   const g = useGroupShortcuts(publicId, name);
   return (
@@ -57,7 +56,6 @@ export function GroupHeaderActions({ publicId, name }: { publicId: string; name:
   );
 }
 
-/** Customer groups list: icon buttons with tooltips. */
 export function GroupRowActions({ publicId, name }: { publicId: string; name: string }) {
   const router = useRouter();
   const g = useGroupShortcuts(publicId, name);

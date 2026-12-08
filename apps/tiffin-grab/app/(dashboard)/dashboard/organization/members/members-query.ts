@@ -19,12 +19,7 @@ export type MemberRow = {
   joinedAt: Date;
 };
 
-/**
- * Org-scoped member list. Replaces the prior global `users` query — every row
- * returned here has a `member` row in one of `orgIds`. Empty `orgIds` returns
- * an empty list, never an unscoped query (guards the "brand admin with zero
- * franchises yet" and "orgIds resolved to []" cases the same way).
- */
+/** Every row has a member row in one of `orgIds`. Empty `orgIds` returns [], never an unscoped query. */
 export async function getMembersForOrgs(orgIds: string[]): Promise<MemberRow[]> {
   if (orgIds.length === 0) return [];
 

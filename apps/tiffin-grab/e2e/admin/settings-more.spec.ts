@@ -3,7 +3,7 @@ import { assertDisposableDb } from "../../db/disposable-db";
 import { test, expect } from "../fixtures";
 import type { Page } from "@playwright/test";
 
-// Settings pages of plan 3c: each loads and saves one change, on the Next preview and on the TanStack Worker.
+// Settings pages: each loads and saves one change, on the Next preview and on the TanStack Worker.
 test.describe.configure({ mode: "serial" });
 
 async function hydrated(page: Page, path: string, heading: string) {

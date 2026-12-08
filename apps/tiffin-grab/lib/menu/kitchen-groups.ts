@@ -5,7 +5,6 @@ export type KitchenDish = { dish: string; total: number; portions: { portion: st
 export type KitchenCategory = {
   category: string;
   label: string;
-  /** Containers / packs of this category for the day. */
   containers: number;
   /**
    * What all those containers add up to, when every portion shares one unit: pieces to make

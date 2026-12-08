@@ -69,8 +69,7 @@ describe("formatEpoch requires a timeZone for absolute modes", () => {
   });
 
   it("rejects an absolute format with no timeZone (type-level)", () => {
-    // Type-checked but never invoked: opts is required now, so calling with none/without
-    // timeZone would throw at runtime — these calls exist purely for tsc to reject.
+    // Never invoked: these calls exist only for tsc to reject.
     const noOpts = () => {
       // @ts-expect-error opts is a required argument (no `= {}` default) — this isolates
       // arity, not the timeZone constraint itself.

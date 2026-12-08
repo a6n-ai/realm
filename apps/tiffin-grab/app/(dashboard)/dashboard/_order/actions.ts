@@ -107,11 +107,6 @@ export async function repCouponInfo(): Promise<RepCouponInfo> {
   };
 }
 
-// Live price preview. When the rep applies their daily coupon with a requested
-// amount, validate it server-side (owner == actor, allowance-day valid, unused) and
-// clamp to the dual ceiling before folding it into adjustments. A coupon that no
-// longer validates falls back to the un-discounted preview — the authoritative
-// gate is createOrder.
 export async function trialFormSettings(foodCategory = "tiffin") {
   await requirePermission({ order: ["read"] });
   return getTrialSettings(await resolveRequestOrg(), foodCategory);
@@ -129,9 +124,7 @@ export type CustomerOrderContext = {
 
 const NO_CONTEXT: CustomerOrderContext = { renewFrom: null, plans: [], conflict: false, addresses: [] };
 
-// An existing customer's running plans, renewal date and address book for the staff order
-// form, or empty for a new customer. Matches the account by phone or email, as createOrder does.
-// The accounts this phone or email matches that the acting staff member may know about.
+// The accounts this phone or email matches (as createOrder does) that the acting staff member may know about.
 async function knownCustomerAccounts(email: string, phone: string) {
   const visible = await resolveSessionVisibleOrgIds(await getSession());
   // Unparseable input matches nobody: the form calls this while staff are still typing.
@@ -173,7 +166,6 @@ export async function customerOrderContext(email: string, phone = "", foodCatego
   };
 }
 
-// Address types and drop-off strategies with their fees, as checkout offers them.
 export async function orderFormDeliveryOptions() {
   await requirePermission({ order: ["read"] });
   const client = toClientCatalog(await loadCatalogSnapshot());

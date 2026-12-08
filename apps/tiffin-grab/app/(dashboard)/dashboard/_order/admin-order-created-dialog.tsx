@@ -133,7 +133,6 @@ export function AdminOrderCreatedPanel({
   );
 }
 
-/** Staff-only success after create, for flows that aren't a stepped sheet. */
 export function AdminOrderCreatedDialog({
   open,
   onOpenChange,

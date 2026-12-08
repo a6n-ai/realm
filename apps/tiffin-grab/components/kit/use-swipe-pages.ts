@@ -1,16 +1,10 @@
 "use client";
 import { useLayoutEffect, useRef, type PointerEvent } from "react";
 
-/** Past the last page there is nothing more: the view resists instead of following the finger 1:1. */
 const rubberband = (x: number, width: number) => (x * width * 0.55) / (width + 0.55 * Math.abs(x));
 const still = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-/**
- * Finger-swipe paging for a week/month view (pointer events, 10px slop, rubber-band at bounds).
- * `page` is any string that sorts in page order; `step(dir)` must move to the next/previous page.
- * Spread `bind` on the element that holds the pages; give it `[touch-action:pan-y]`.
- * The old page leaves the way the finger went and the new one arrives from the other side; reduced motion swaps instantly.
- */
+/** `page` is any string that sorts in page order. Spread `bind` on the container and give it `[touch-action:pan-y]`. */
 export function useSwipePages({ page, canPrev, canNext, step }: { page: string; canPrev: boolean; canNext: boolean; step: (dir: 1 | -1) => void }) {
   const grid = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: number; x: number; y: number; t: number; dx: number; horizontal: boolean | null } | null>(null);
@@ -70,7 +64,6 @@ export function useSwipePages({ page, canPrev, canNext, step }: { page: string; 
       if (!d || d.id !== e.pointerId) return;
       const dx = e.clientX - d.x;
       const dy = e.clientY - d.y;
-      // Decide the direction once, after a 10px slop, then track 1:1.
       if (d.horizontal === null && Math.hypot(dx, dy) > 10) {
         d.horizontal = Math.abs(dx) > Math.abs(dy);
         if (d.horizontal) e.currentTarget.setPointerCapture?.(e.pointerId);

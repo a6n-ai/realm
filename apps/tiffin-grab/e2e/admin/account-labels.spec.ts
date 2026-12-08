@@ -7,7 +7,6 @@ import { adminCreds } from "../helpers/auth";
 import { pdfText } from "../helpers/pdf-text";
 import { PLAN_START, addDays } from "../helpers/plan-dates";
 
-// Account settings and daily labels, on both apps.
 test.describe.configure({ mode: "serial" });
 
 async function withDb<T>(run: (sql: postgres.Sql) => Promise<T>): Promise<T> {

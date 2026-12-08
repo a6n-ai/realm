@@ -9,7 +9,6 @@ import { PickSheet } from "../pick-sheet";
 
 const load = vi.fn();
 const savePicks = vi.fn();
-// Swap options are computed in the sheet now (pick-preview); tests set them directly.
 const swapOptions = vi.fn((): unknown[] => []);
 const applySwap = vi.fn();
 const removeSwap = vi.fn();
@@ -99,11 +98,9 @@ const plan = {
   sub: { trial: false },
 } as unknown as PlanView;
 
-/** A swapped row's own dish (not the one already picked elsewhere) — tapping it undoes the swap. */
 const ownDishOnSwappedRow = async (name: string) =>
   (await screen.findAllByRole("radio", { name })).find((r) => r.getAttribute("aria-checked") !== "true" && !r.hasAttribute("disabled"))!;
 
-/** Edit meal is an accordion: open a category (closed by default) as a customer would. */
 const openCat = async (name = "Curry") => {
   await waitFor(() => expect(document.querySelector("button[aria-expanded]")).not.toBeNull());
   const matching = [...document.querySelectorAll<HTMLButtonElement>("button[aria-expanded]")]
@@ -137,7 +134,6 @@ describe("PickSheet", () => {
     );
     show(trip({ coversDates: [mon] }));
     await openCat();
-    // Two items of one category share one accordion row: both weights show when it opens.
     expect(await screen.findByRole("radiogroup", { name: "Curry · 12oz" })).toBeInTheDocument();
     expect(screen.getByRole("radiogroup", { name: "Curry · 8oz" })).toBeInTheDocument();
     expect(document.querySelectorAll("button[aria-expanded]")).toHaveLength(1);
@@ -467,11 +463,9 @@ describe("PickSheet", () => {
     render(<PickSheet trip={trip({ coversDates: [mon] })} plan={rotiPlan} open onDone={vi.fn()} />);
     await openCat("Roti");
 
-    // Slot heading displays 6 roti
     expect(await screen.findByRole("radiogroup", { name: "Roti · 6 roti" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: /^Roti \(Veg\)$/ })).toBeInTheDocument();
 
-    // Swap option available
     expect(screen.getByRole("radio", { name: /Rice · 1 unit · uses 4 items/ })).toBeInTheDocument();
   });
 
@@ -493,7 +487,7 @@ describe("PickSheet", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
-      // Must NOT render Minified React error #441
+      // React error #441 is the minified server-error message.
       expect(screen.queryByText(/Minified React error/)).not.toBeInTheDocument();
       expect(screen.queryByText(/invariant=441/)).not.toBeInTheDocument();
       expect(screen.getByText("Couldn't save that pick. Try again.")).toBeInTheDocument();
@@ -505,7 +499,6 @@ describe("PickSheet", () => {
     const onDone = show(trip({ coversDates: [mon] }));
     await openCat();
     fireEvent.click(await screen.findByRole("radio", { name: /^Dal$/ }));
-    // The category stays open after a pick, so nothing moves under the customer's finger.
     expect(screen.getByRole("button", { expanded: true })).toHaveTextContent(/^Curry/);
     expect(await screen.findByRole("radio", { name: /^Dal$/ })).toBeChecked();
     expect(savePicks).not.toHaveBeenCalled();
@@ -647,7 +640,6 @@ describe("PickSheet", () => {
       fireEvent.click((await screen.findAllByRole("radio", { name: /^Daal/ }))[0]!);
       await openCat("Curry");
       fireEvent.click((await screen.findAllByRole("radio", { name: /^Daal$/ })).find((r) => !r.hasAttribute("disabled") && r.getAttribute("aria-checked") !== "true")!);
-      // Each swapped row keeps the real dishes — never just the category name.
       await waitFor(() => expect(screen.getAllByRole("radio", { name: /^Daal/ }).filter((r) => r.getAttribute("aria-checked") === "true")).toHaveLength(2));
       expect(screen.getAllByRole("radio", { name: "Paneer" })).toHaveLength(2);
       expect(screen.queryByRole("radio", { name: "Curry" })).toBeNull();
@@ -662,7 +654,6 @@ describe("PickSheet", () => {
       await openCat();
       fireEvent.click((await screen.findAllByRole("radio", { name: /^Daal/ }))[0]!);
       await screen.findByRole("button", { name: "Save" });
-      // Only the side row offers it; the swapped main keeps Paneer / Dal.
       expect(screen.getAllByRole("radio", { name: "Moong Dal" })).toHaveLength(1);
     });
 

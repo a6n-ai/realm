@@ -43,8 +43,7 @@ async function makeOrder() {
   return o;
 }
 
-// Replaces whatever materializeDeliveries produced with 10 deterministic rows, all scheduled and
-// comfortably before cutoff, matching the fixture used by deliveries-pause.test.ts.
+// Replaces the materialized rows with 10 deterministic scheduled rows, all well before cutoff.
 async function activatedOrder() {
   const o = await makeOrder();
   await db.delete(deliveries).where(eq(deliveries.orderId, o.id));
@@ -77,7 +76,7 @@ describe("setAppSettings recomputes cutoff_at (integration)", () => {
       await setAppSettings({ timezone: "America/Toronto", cutoffHour: 10 });
 
       const [after] = await db.select().from(deliveries).where(eq(deliveries.id, missed.id));
-      expect(after.cutoffAt).toBe(frozen); // missed rows never move
+      expect(after.cutoffAt).toBe(frozen);
       const [future] = await db.select().from(deliveries).where(eq(deliveries.id, rows[1].id));
       expect(future.cutoffAt).toBe(cutoffMsFor(rows[1].deliveryDate, 10, "America/Toronto"));
     } finally {
@@ -111,9 +110,8 @@ describe("setAppSettings recomputes cutoff_at (integration)", () => {
       const rows = await db.select().from(deliveries).where(eq(deliveries.orderId, o.id));
       const target = rows[0];
 
-      // Row is selected as "future" by setAppSettings's SELECT (cutoffAt is Date.now() + 1e9 from
-      // activatedOrder), but we lapse it here to simulate reconcileMakeups marking it missed
-      // concurrently, between the SELECT and the per-row UPDATE.
+      // Selected as future by setAppSettings's SELECT; lapse it here to simulate a concurrent change
+      // between that SELECT and the per-row UPDATE.
       const lapsed = Date.now() - 1000;
       await db.update(deliveries).set({ cutoffAt: lapsed }).where(eq(deliveries.id, target.id));
 

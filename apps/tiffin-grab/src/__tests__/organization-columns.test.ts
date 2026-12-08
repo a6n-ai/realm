@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-// What the people queries ask the database for is what can reach the browser.
+// What the queries select is what can reach the browser.
 const selected: string[][] = [];
 vi.mock("@/db/client", () => {
   const chain: Record<string, unknown> = { then: (done: (v: unknown) => unknown) => Promise.resolve([]).then(done) };

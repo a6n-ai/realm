@@ -2,7 +2,6 @@ import { randomBytes } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { test, expect } from "../fixtures";
 
-// The wallet pages on both apps.
 test.describe.configure({ mode: "serial" });
 
 async function open(page: Page, path: string) {

@@ -16,7 +16,6 @@ export type ListingDetails = z.infer<typeof detailsSchema>;
 const LIMITS = { title: 150, description: 5000, brand: 70, productType: 750 } as const;
 const LABEL = { title: "Title", description: "Description", brand: "Brand", productType: "Product type" } as const;
 
-/** Trims what an admin typed, drops blanks, and refuses a value Google or the site would reject. */
 export function cleanDetails(input: Record<string, unknown>, origin: string): ListingDetails {
   const text = (key: string) => (typeof input[key] === "string" ? (input[key] as string).trim() : "");
   const out: ListingDetails = {};

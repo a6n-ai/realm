@@ -17,19 +17,8 @@ import { CodeOtp, EmailSuggestions, GoogleOneTap, GoogleSignInButton, ResendCode
 import { newOrderHref } from "@/lib/wizard/selections";
 import { publicAuthUrl } from "@/lib/runtime/env.public";
 
-// Step zero of /subscribe for signed-out visitors, drawn in the wizard's own
-// language (question headline, kit Field, one hero CTA) so it reads as the
-// first step rather than a separate form.
-//
-// Every order needs an owner who can sign in — the activate page only takes a
-// payment screenshot from the signed-in owner — so there is no guest path. An
-// existing email gets a sign-in code; a new one first gets an account (name +
-// email) and then the same code. Everything reveals in place on one screen. A
-// verified code signs them in and hands off to /me/renew, the signed-in wizard.
-// See .agents/docs/superpowers/specs/2026-09-08-subscribe-identity-gate-design.md.
-//
-// Phases: "email" -> "name" (new email only) -> "otp" -> /me/renew. "staff" is a
-// dead end: a staff email cannot order, so it is sent to the dashboard sign-in.
+// No guest path: only the signed-in owner can upload a payment screenshot on activate. A new email gets an account,
+// then the same sign-in code. A staff email cannot order.
 type Phase = "email" | "name" | "otp" | "staff";
 
 const COPY: Record<Phase, { title: string; body: string }> = {
@@ -48,15 +37,14 @@ export function IdentityGate({
   onBack,
   intro,
 }: {
-  /** Where a signed-in visitor goes. Default: the signed-in wizard (/me/renew), carrying any quote in the URL. */
+  /** Defaults to /me/renew, carrying any quote in the URL. */
   next?: string;
-  /** Back on the email phase. Default: leave to the home page. */
   onBack?: () => void;
-  /** The email phase's headline and line, when the gate is not the first thing on the page. */
+  /** For when the gate is not first on the page. */
   intro?: { title: string; body: string };
   googleClientId?: string | null;
   oauthError?: string | null;
-  /** From a share link's cookie; new customers only see the field. */
+  /** From a share link's cookie. */
   defaultReferralCode?: string;
 }) {
   const [oauthError, setOauthError] = useState(initialOauthError);
@@ -104,7 +92,7 @@ export function IdentityGate({
     if (!parsed.success) return setError({ field: "email", message: "Enter a valid email, like you@gmail.com." });
     const clean = parsed.data;
     setEmail(clean);
-    // Checked up front, where the field first shows, so a typo is fixed before anything else happens.
+    // A typo is fixed before anything else happens.
     if (referralCode.trim()) {
       const ref = await rememberReferralCode(referralCode);
       if (!ref.ok) return setError({ field: "referral", message: ref.error });
@@ -128,7 +116,7 @@ export function IdentityGate({
 
   async function submitName() {
     if (!fullName.trim()) return setError({ field: "name", message: "Enter your name as it should appear on deliveries." });
-    // Checked first so a typo is fixed here, before the account exists.
+    // Fix a typo before the account exists.
     const ref = await rememberReferralCode(referralCode);
     if (!ref.ok) return setError({ field: "referral", message: ref.error });
     let status: Extract<Awaited<ReturnType<typeof createCheckoutAccount>>, { status: unknown }>["status"];
@@ -148,14 +136,12 @@ export function IdentityGate({
     if (!OTP_CODE_REGEX.test(otp)) return setError({ field: "code", message: `Enter all ${OTP_LENGTH} digits.` });
     const result = await signIn.emailOtp({ email, otp });
     if (result?.error) return setError({ field: "code", message: "That code is wrong or expired. Try again or resend it." });
-    // replace, not push: /subscribe redirects a signed-in customer back to /me/renew, so
-    // leaving it in history turns the wizard's Back (and the phone's back gesture) into a loop.
+    // replace: /subscribe redirects a signed-in customer back to /me/renew, so history would loop Back.
     router.replace(destination(), { transitionTypes: ["nav-forward"] });
     router.refresh();
   }
 
-  // `otp` comes straight from CodeOtp's onComplete: the `code` state set in the
-  // same tick isn't readable here yet.
+  // `otp` comes from onComplete: the `code` state isn't readable yet.
   async function onSubmit(e?: FormEvent, otp: string = code) {
     e?.preventDefault();
     if (pending) return;
@@ -172,14 +158,13 @@ export function IdentityGate({
     }
   }
 
-  // ResendCode treats a rejection as "send failed" and re-enables at once.
+  // ResendCode treats a rejection as "send failed" and re-enables.
   async function resend() {
     setError(null);
     setCode("");
     if (!(await sendCode(email))) throw new Error("send failed");
   }
 
-  // Bottom-bar Back: on the email phase it leaves the flow; later phases step back to the email.
   const back = () => (phase !== "email" ? changeEmail() : onBack ? onBack() : router.push("/"));
 
   const lockedEmail = phase !== "email";
@@ -197,11 +182,10 @@ export function IdentityGate({
       <div className="mt-6 flex flex-col gap-5">
         {googleClientId && phase === "email" ? (
           <div className="flex flex-col gap-3">
-            {/* One Tap signs returning customers in; a new address is refused
-                (sign-in only) and pointed at the button below, which signs up. */}
+            {/* One Tap is sign-in only; a new address is refused and pointed at sign-up. */}
             <GoogleOneTap
               start={() =>
-                // Loaded on demand: One Tap's own auth client stays out of the page bundle.
+                // Loaded on demand to keep One Tap's auth client out of the page bundle.
                 import("@foundry/auth-ui/google-one-tap-prompt").then(({ promptGoogleOneTap }) => promptGoogleOneTap(googleClientId, {
                   onSignedIn: () => {
                     router.replace(destination(), { transitionTypes: ["nav-forward"] });
@@ -216,8 +200,7 @@ export function IdentityGate({
               ui={tiffinAuthUi}
               onSignIn={() =>
                 {
-                // A staff estimate link's quote survives the Google round trip. The error page stays
-                // bare: the auth library appends its own ?error= to it.
+                // The quote survives the Google round trip; the auth library appends its own ?error= to the error page.
                 return signIn.social({ provider: "google", requestSignUp: true, callbackURL: destination(), errorCallbackURL: "/subscribe" });
               }
               }
@@ -281,7 +264,6 @@ export function IdentityGate({
 
           {phase === "email" || (isNew && phase === "name") ? (
             <Reveal key="referral" motionProps={reveal}>
-              {/* One plain text field: boxes here read as the email code and people waited for one. */}
               <Field
                 id="gate-referral"
                 label="Referral code (optional)"
@@ -331,7 +313,7 @@ export function IdentityGate({
 
         {error?.field === "form" ? <Notice tone="error">{error.message}</Notice> : null}
 
-        {/* Both phases can create an account: Google on "email", "Send my code" on "name". */}
+        {/* Both phases can create an account. */}
         {phase === "email" || phase === "name" ? (
           <p className="c-caption text-pretty text-muted-foreground [&_a]:font-semibold [&_a]:text-foreground [&_a]:underline [&_a]:underline-offset-4">
             <AuthLegal />
@@ -340,7 +322,6 @@ export function IdentityGate({
       </div>
 
       {!intro && (phase === "email" || phase === "name") ? (
-        // The brand's own line (.agents/docs/tiffin-grab/PRODUCT.md voice), not a customer quote: there are no reviews to cite.
         <figure className="mt-12">
           <blockquote className="text-title-2 leading-[1.25] font-bold tracking-[-0.02em] text-balance">
             &ldquo;A good tiffin should fit your diet, your schedule, and your budget. <em className="c-accent">Not the other way around.</em>&rdquo;
@@ -349,7 +330,6 @@ export function IdentityGate({
         </figure>
       ) : null}
 
-      {/* Same bar as the wizard steps: Back + one primary action, fixed on phones, inline from sm up. */}
       <BottomBar className="sm:sticky sm:mt-8 sm:px-0">
         <Button variant="quiet" size="lg" className="w-28 shrink-0" onClick={back}>
           Back

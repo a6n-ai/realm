@@ -99,7 +99,6 @@ function MealSchedule({ rows }: { rows: { date: string; units: number }[] }) {
   );
 }
 
-/** Diet, meal size, add-ons, duration, start date, days and the delivery calendar. */
 export function PlanSection({ d, catalog }: { d: Draft; catalog: Catalog }) {
   const fmtMoney = useFormatMoney();
   const [addonPickerOpen, setAddonPickerOpen] = useState(false);
@@ -224,7 +223,6 @@ export function PlanSection({ d, catalog }: { d: Draft; catalog: Catalog }) {
           {!estimateOnly && <Field label="Start date" error={errors.startDate?.message}>
             <div className="flex flex-wrap items-center gap-2">
               <DateInput min={d.minStart} value={startDate} onChange={(v) => form.setValue("startDate", v, { shouldDirty: true, shouldValidate: true })} className="min-w-0 flex-1" />
-              {/* Quick picks: the next three valid start days. */}
               <ToggleGroup type="single" variant="outline" size="default" spacing={2} value={startDate}
                 onValueChange={(v) => v && form.setValue("startDate", v, { shouldDirty: true, shouldValidate: true })}>
                 {quickStarts.map((q) => (

@@ -10,7 +10,7 @@ function fakeCache() {
   };
 }
 
-/** One visitor after another against one cache; `seen` is the cookie header each render was given. */
+/** `seen` is the cookie header each render was given. */
 function worker(answer: () => Response = () => new Response("<html>", { headers: { "content-type": "text/html; charset=utf-8" } })) {
   const cache = fakeCache();
   const seen: (string | null)[] = [];

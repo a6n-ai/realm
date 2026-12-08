@@ -42,7 +42,6 @@ function LabelsPage() {
   return (
     <PageShell>
       <PageHeader icon={TagIcon} title="Daily labels" subtitle="Kitchen packing sheet and container labels for one delivery day." />
-      {/* Remounts on another day, so no row of the previous day stays in a table. */}
       <Fragment key={date}>
         {categories.length > 1 ? <CategorySwitch categories={categories} value={category} basePath="/dashboard/labels" keep={{ date, tab }} /> : null}
         <HolidayBanner closed={closed} />

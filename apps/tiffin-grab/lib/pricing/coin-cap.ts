@@ -2,7 +2,6 @@ import { round2 } from "@foundry/commons/util/money";
 import { coinsFor } from "@foundry/wallet";
 
 export type CoinCapQuote = {
-  /** Largest currency value coins may cover on this order. */
   maxValue: number;
   /** Largest coin count that value corresponds to, never above the balance. */
   maxCoins: number;
@@ -19,15 +18,9 @@ export function coinLimits(args: { subtotal: number; balance: number; maxPct: nu
 }
 
 /**
- * The one definition of "how many coins can this order take", shared by
- * createOrder (enforcement) and checkout (explanation), so the number a customer
- * is shown is the number the server will accept.
- *
- * The admin percentage applies to the PRE-TAX, PRE-DISCOUNT subtotal: coins are a
- * discount, discounts apply before tax, and anchoring on the raw subtotal keeps
- * the cap from shifting as coupons are added or with the customer's province.
- * `remaining` (subtotal minus other discounts) still bounds it, so coins can
- * never push an order below zero.
+ * Shared by createOrder (enforcement) and checkout (explanation), so the number shown is the number accepted.
+ * The admin percentage is of the pre-tax, pre-discount subtotal, so the cap does not move with coupons or province;
+ * `remaining` still bounds it.
  */
 export function quoteCoinCap(args: {
   subtotal: number;

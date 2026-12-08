@@ -8,8 +8,7 @@ export function ChartTip({ sideOffset = 6, ...props }: ComponentProps<typeof Too
   return <TooltipContent sideOffset={sideOffset} {...props} />;
 }
 
-/** Small info icon beside a card title; the note opens on hover or focus. `inLink` swaps the button for a
- *  span, because a button inside a card link is nested interactive content and its click would navigate. */
+/** `inLink` swaps the button for a span: a button inside a card link is nested interactive content. */
 export function InfoTip({ children, inLink = false }: { children: string; inLink?: boolean }) {
   const cls = "text-muted-foreground hover:text-foreground shrink-0";
   const icon = <InfoIcon className="size-3.5" aria-hidden />;

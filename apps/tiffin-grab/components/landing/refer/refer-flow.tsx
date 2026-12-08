@@ -1,6 +1,6 @@
 import { ArrowRight, Coins, Gift, Link2, MapPin, PauseCircle, ShieldCheck, Tag, UserPlus, Users, Wallet } from "lucide-react";
 import Image from "next/image";
-// The brand tiffin cut-out (the share card uses the same file); a static import, outside the /landing image allowlist.
+// A static import, outside the /landing image allowlist.
 import tiffinImg from "@/public/refer-card/tiffin.png";
 import Link from "next/link";
 import { IconTile } from "@/components/kit/icon-tile";
@@ -13,7 +13,6 @@ import type { ReferExtras } from "./refer-types";
 import { ReferSteps, type ReferStep } from "./refer-steps";
 import { ReferTag } from "./refer-tag";
 
-/** The food a stranger is signing up for: one day of this week's published menu, then the plain facts. */
 function Food({ extras }: { extras: ReferExtras }) {
   const { day, fromRate } = extras;
   const look = makeCategoryLook();
@@ -49,7 +48,6 @@ function Food({ extras }: { extras: ReferExtras }) {
   );
 }
 
-/** Share, they order, coins land: one line each, figures from the live offer. */
 function stepsOf({ friend, referrer }: ReferralOffer): ReferStep[] {
   const wallets = friend && referrer ? "both wallets" : referrer ? "your wallet" : "their wallet";
   return [
@@ -61,7 +59,7 @@ function stepsOf({ friend, referrer }: ReferralOffer): ReferStep[] {
 
 export function ReferFlow({ offer, extras }: { offer: ReferralOffer; extras: ReferExtras }) {
   const friendGets = offer.friend ? `They get ${offer.friend.big}: ${offer.friend.small.replace("your wallet", "their wallet")}` : null;
-  // The demo counts the referrer's coins up, so it needs a flat referrer reward to show.
+  // The demo needs a flat referrer reward to count up.
   const demo = offer.referrer && offer.referrerCoins != null ? { gift: offer.friend?.big ?? null, earn: offer.referrer.big, coins: offer.referrerCoins } : null;
   const faqs: { q: string; a: string; icon: typeof Link2 }[] = [
     { icon: Link2, q: "Where do I find my link?", a: "Open Refer in your TiffinGrab account. Your code and link are there, one tap to WhatsApp, Messages or a copied link." },

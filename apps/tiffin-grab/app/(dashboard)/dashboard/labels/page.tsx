@@ -58,7 +58,6 @@ async function LabelsData({ searchParams }: { searchParams: SearchParams }) {
   const activeCategories = (await foodCategoryRef()).filter((c) => c.active);
   const category = activeCategories.find((c) => c.key === categoryParam)?.key ?? "tiffin";
 
-  // Default to today in the app timezone, the same clock the rest of the app runs on.
   const today = zonedDateIso(requestNow(), timezone);
   const date = parseIsoDate(dateParam) ?? today;
 
@@ -113,7 +112,6 @@ async function LabelsData({ searchParams }: { searchParams: SearchParams }) {
         date={date}
         counts={{
           packing: packing.rows.length,
-          // Same number Dispatch shows as stops: held, paused and cancelled rows are listed but not going out.
           deliveries: deliveries.filter(isGoingOut).length,
           kitchen: sheet.counts.length,
           labels: sheet.labels.length,

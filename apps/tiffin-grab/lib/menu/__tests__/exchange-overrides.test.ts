@@ -116,7 +116,7 @@ describe("customer copy shows the overridden size", () => {
         onePerRow: true, fromRow, categoryLabel: label,
       }).map((o) => o.label);
     expect(row(0)).toEqual(["Sabzi · 8oz"]);
-    // 8oz for 8oz is like-for-like: just the name, as before overrides existed.
+    // 8oz for 8oz is like-for-like, so just the name.
     expect(row(1)).toEqual(["Sabzi"]);
   });
 

@@ -11,7 +11,7 @@ import { db } from "@/db/client";
 import { orders, users } from "@/db/schema";
 import { publishUserRefresh } from "@/lib/realtime/publish-inbox";
 
-// Every staff member could verify, reject and chase payments before; finance:verify keeps that, separately grantable.
+// finance:verify is separately grantable.
 const FINANCE_VERIFY = { finance: ["verify"] };
 
 /** Tells the customer's open tabs to refresh after their payment changed. */

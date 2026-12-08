@@ -10,10 +10,9 @@ import { listOrderCities, MAX_REVIEW_ROWS } from "@/lib/services/customer-payout
 import { getAppSettings } from "@/lib/settings";
 import { guard } from "./guarded";
 
-// The URL's query, as plain strings (see src/search.ts).
 const query = (raw: unknown) => z.record(z.string(), z.string().optional()).parse(raw);
 
-// An action's params and result are stored JSON; `unknown` alone does not pass the serializer's type check.
+// `unknown` alone does not pass the serializer's type check.
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 type WireAction = Omit<GroupActionRow, "params" | "result"> & { params: Record<string, Json>; result: Record<string, Json> };
 

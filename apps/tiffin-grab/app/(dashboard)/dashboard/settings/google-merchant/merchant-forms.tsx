@@ -176,7 +176,6 @@ export function SyncPanel({ disabled, log, startedAt, timezone }: { disabled: bo
           )}
         </Button>
       </div>
-      {/* The activity console: the glass layer of this card. */}
       <div className={cn("overflow-hidden rounded-2xl", GLASS)}>
         <div className="border-border/60 flex items-center justify-between gap-3 border-b px-4 py-2.5">
           <span className="flex items-center gap-2 text-sm font-medium">

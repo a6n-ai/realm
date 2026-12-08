@@ -25,10 +25,8 @@ export type { TrialConversionStats };
 export { TRIAL_CONVERT_WINDOW_DAYS };
 
 /**
- * Trials decided in range (see `summarizeTrialConversion`). A cancelled trial nobody paid for never
- * ran, so it is not a trial that could convert. "Converted" is the Renewals desk rule
- * (`laterPaidOrderSql`: any later non-trial plan, unpaid and waitlisted included, cancelled never),
- * dated by when that plan was booked.
+ * A cancelled trial nobody paid for never ran. "Converted" is the Renewals desk rule (`laterPaidOrderSql`: any later
+ * non-trial, non-cancelled plan, unpaid included), dated by booking.
  */
 export async function getTrialToPlanConversion(scope: AnalyticsScope, now = Date.now()): Promise<TrialConversionStats> {
   const from = isoDateInZone(scope.fromMs, scope.tz);
@@ -80,9 +78,8 @@ async function getOrdersDaily(scope: AnalyticsScope): Promise<{ iso: string; n: 
 }
 
 /**
- * One row per calendar day in range, newest first; null when the range is over SCORECARD_MAX_DAYS. Every column reuses its tab's per-day query, so a
- * column's total equals that tab's card for the same URL. Complaints differ when last activity falls outside the range: the card still includes the
- * ticket because it was opened in range, and the column only has a cell on the activity day.
+ * Each column reuses its tab's per-day query, so totals match that tab's card. Except complaints: the card counts
+ * tickets opened in range, the column files them on the last-activity day.
  */
 export async function getDailyScorecard(
   scope: AnalyticsScope,

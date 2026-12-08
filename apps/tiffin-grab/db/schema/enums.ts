@@ -32,7 +32,6 @@ export type MealRuleOperator = (typeof MEAL_RULE_OPERATORS)[number];
 
 export const TICKET_STATUSES = ["open", "in_progress", "waiting_on_customer", "resolved", "closed"] as const;
 export type TicketStatus = (typeof TICKET_STATUSES)[number];
-/** Statuses where the ticket still needs work. */
 export const OPEN_TICKET_STATUSES = ["open", "in_progress", "waiting_on_customer"] as const satisfies readonly TicketStatus[];
 export const TICKET_PRIORITIES = ["low", "normal", "high", "urgent"] as const;
 

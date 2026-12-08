@@ -22,7 +22,6 @@ const AVATAR_PALETTE = [
   "bg-sky-400/60 text-gray-950",
 ];
 
-// The same name always maps to the same colour, so a visitor's avatar never changes between visits.
 export function avatarColour(name?: string | null): string {
   let hash = 0;
   for (const char of name ?? "") hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
@@ -33,34 +32,27 @@ export type DockPromo ={ text: string; code: string | null; href: string };
 type Face = { key: string; href: string; tone: "promo" | "refer" | "order" | "estimate"; icon: typeof Gift; text: string; chip?: string | null; prefetch?: boolean };
 
 const TURN_MS = 3500;
-// A manual turn (arrow or swipe) holds the auto-turn this long.
 const MANUAL_HOLD_MS = 6000;
 const SWIPE_PX = 28;
 
-/** The public site's floating dock, at every width: a Home orb, a slider in the middle and a WhatsApp
- *  orb. The slider moves sideways between the live promotion, the referral bonus and Order now; the
- *  face showing is the button. Arrows and a sideways swipe move it; it pauses under the pointer or
- *  focus and rests on Order now with reduced motion. Renders nothing on the server (no hydration
- *  mismatch) and in the order flow. It replaces the header's Build my tiffin. */
+/** Renders nothing on the server (no hydration mismatch) and in the order flow. */
 export function ActionPill({ label, refer, promo, health = false }: { label: string | null; refer?: string | null; promo?: DockPromo | null; health?: boolean }) {
   const path = usePathname();
   const [mounted, setMounted] = useState(false);
   useCompactChrome();
   const { data: session } = usePublicSession();
-  // `turn` counts moves (any integer); `dir` is the last move's direction; `leaving` is the face sliding out.
   const [slide, setSlide] = useState<{ turn: number; dir: 1 | -1; leaving: number | null }>({ turn: 0, dir: 1, leaving: null });
   const [held, setHeld] = useState(false);
-  // The tapped link lights at once and stays lit until its page lands, like the customer tab bar;
-  // the slider holds still meanwhile so the face that was tapped is the one that stays.
+  // The tapped link stays lit and the slider holds until its page lands.
   const [tapped, setTapped] = useState<string | null>(null);
   useEffect(() => setTapped(null), [path]);
-  // Cleared by the next pathname, or after 8s if the navigation never lands (NavPending's limit too).
+  // Cleared by the next pathname, or after 8s if navigation never lands.
   useEffect(() => { if (!tapped) return; const t = setTimeout(() => setTapped(null), 8000); return () => clearTimeout(t); }, [tapped]);
   const onTap = (e: MouseEvent) => {
     const a = (e.target as Element).closest("a[href]") as HTMLAnchorElement | null;
     if (a && new URL(a.href).pathname !== location.pathname) setTapped(a.getAttribute("href"));
   };
-  // Only phones collapse the bar (CSS); there the first tap on it opens it rather than following a link.
+  // Phones: the first tap on the collapsed bar opens it instead of following a link.
   const onCompactTap = (e: MouseEvent) => {
     if (!isChromeCompact() || !matchMedia("(max-width: 640px)").matches) return;
     e.preventDefault();
@@ -69,12 +61,11 @@ export function ActionPill({ label, refer, promo, health = false }: { label: str
   };
   const lit = (href: string) => (tapped === href) || undefined;
   const manual = useRef(0);
-  // Nothing slides in on first paint; every move after that animates, a return to the first face too.
+  // Nothing slides in on first paint.
   const moved = useRef(false);
   const swipe = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   useEffect(() => setMounted(true), []);
-  // Page-level styles that make room for the dock (scroll padding, cookie question, nav progress) key off this
-  // attribute instead of a page-wide :has(.tg-pill) the browser would re-check on every DOM change.
+  // An attribute, not a page-wide :has(.tg-pill) the browser would re-check on every DOM change.
   useEffect(() => {
     if (!mounted || !pillVisible(path)) return;
     const root = document.documentElement;
@@ -84,18 +75,15 @@ export function ActionPill({ label, refer, promo, health = false }: { label: str
 
   const user = session?.user as { role?: RoleValue; name?: string | null; image?: string | null } | undefined;
   const role = user?.role;
-  // Same rule as the header: signed in goes home (running plan, renewals), else a new order.
   const orderHref = user ? roleLanding(role ?? Role.USER) : "/subscribe";
   const faces: Face[] = [
     ...(promo ? [{ key: "promo", href: promo.href, tone: "promo" as const, icon: TicketPercent, text: promo.text, chip: promo.code, prefetch: false }] : []),
     ...(label ? [{ key: "refer", href: "/refer", tone: "refer" as const, icon: Gift, text: refer ?? label }] : []),
-    // The live calculator on Pricing, one tap from every page (not offered on Pricing itself).
     ...(health || path === "/pricing" ? [] : [{ key: "estimate", href: "/pricing#estimate", tone: "estimate" as const, icon: Calculator, text: "Estimate your price" }]),
     { key: "order", href: orderHref, tone: "order" as const, icon: UtensilsCrossed, text: health ? "Start a plan" : "Order now", prefetch: false },
   ];
   const n = faces.length;
   const reduce = mounted && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  // With reduced motion it rests on Order now until an arrow or swipe moves it.
   const base = reduce && manual.current === 0 ? n - 1 : 0;
   const at = (t: number) => (((t + base) % n) + n) % n;
   const front = at(slide.turn);
@@ -107,7 +95,6 @@ export function ActionPill({ label, refer, promo, health = false }: { label: str
     return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mounted, n, held, tapped, reduce]);
-  // The leaving face is dropped once its slide-out has played.
   useEffect(() => {
     if (slide.leaving == null) return;
     const t = setTimeout(() => setSlide((s0) => ({ ...s0, leaving: null })), 460);
@@ -120,7 +107,6 @@ export function ActionPill({ label, refer, promo, health = false }: { label: str
   return (
     <nav className="tg-pill" aria-label="Quick actions" onClick={onTap} onClickCapture={onCompactTap}>
       {user ? (
-        // Signed in: the way back into the app, shown as their account avatar (solid, not glass).
         <Link href={orderHref} prefetch={false} className="tg-pill__me" data-tapped={lit(orderHref)} aria-label={isStaffRole(role ?? Role.USER) ? "Open dashboard" : "Open my account"}>
           <Avatar className="tg-pill__avatar">
             {user.image ? <AvatarImage src={user.image} alt="" /> : null}
@@ -158,7 +144,6 @@ export function ActionPill({ label, refer, promo, health = false }: { label: str
             const on = role === "in";
             return (
               <Link
-                // A new key per move replays the slide-in.
                 key={on ? `${f.key}-${slide.turn}` : `${f.key}-out`}
                 href={f.href}
                 prefetch={f.prefetch}

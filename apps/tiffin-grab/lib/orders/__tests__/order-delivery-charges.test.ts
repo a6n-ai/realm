@@ -129,8 +129,6 @@ describe("Order Delivery Charges (Integration)", () => {
     expect(order.addressTagId).toBe(at.internalId);
     const expectedDeliveryCharge = snapshot.deliveryCharge!.totalDeliveryCharge;
 
-    // 3. Historical immutability test (Case 7):
-    // Now change the delivery charge rules: Base -> $10, Doorstep -> $5
     await deliveryService.updateBaseDeliveryCharge(10);
     await deliveryService.saveDeliveryStrategy({
       id: dt.id,
@@ -141,7 +139,6 @@ describe("Order Delivery Charges (Integration)", () => {
     });
     await invalidateCatalogSnapshot();
 
-    // Verify the historical order remains untouched!
     const [orderAfter] = await db.select().from(orders).where(eq(orders.publicId, publicId));
     expect(Number(orderAfter.deliveryCharge)).toBe(expectedDeliveryCharge);
     expect(orderAfter.total).toBe(order.total);

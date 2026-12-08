@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db/client";
 import { addons, plans } from "@/db/schema";
 
-// Session services transitively evaluate NextAuth(); stub it for the node env.
+// Session services transitively import @/lib/auth; stub it for the node env.
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 
 const { addonService } = await import("../catalog.service");

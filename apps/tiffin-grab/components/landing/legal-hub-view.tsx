@@ -11,8 +11,6 @@ const ICONS: Record<(typeof LEGAL_DOCS)[number]["href"], LucideIcon> = {
   "/delivery-policy": Truck,
 };
 
-// The questions customers actually arrive with, each answered in one line and
-// linked to the section that governs it.
 const QUICK_ANSWERS = [
   { q: "Can I get a refund?", a: "Trial and weekly plans, no. Monthly plans, yes, if you cancel in writing at least 48 hours before your first delivery.", href: "/refund-policy#s2" },
   { q: "How do I pause my plan?", a: "Tell us at least 24 hours before your next delivery. Unused days may be credited to the end of your plan.", href: "/terms#s5" },

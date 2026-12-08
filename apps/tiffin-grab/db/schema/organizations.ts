@@ -22,10 +22,8 @@ const nextIdText = sql`(next_id())::text`;
 
 export const invitationStatus = pgEnum("invitation_status", ["pending", "accepted", "rejected", "canceled"]);
 
-// Better Auth `organization` plugin table, extended with the client-hierarchy fields
-// this app needs (.agents/docs/superpowers/specs/2026-08-18-client-org-hierarchy-design.md).
-// clientCode is a business identifier (used in URLs/pricing lookups) — distinct from
-// `slug`, which stays an auth-routing concern.
+// Better Auth `organization` plugin table plus client-hierarchy fields. clientCode is the business identifier
+// (URLs, pricing lookups); `slug` stays an auth-routing concern.
 export const organization = pgTable(
   "organization",
   {
@@ -48,10 +46,7 @@ export const organization = pgTable(
     address: text("address"),
     latitude: doublePrecision("latitude"),
     longitude: doublePrecision("longitude"),
-    // App-settings columns, migrated from `app` (.agents/docs/superpowers/specs/2026-08-19-tenant-url-routing-design.md).
-    // Nullable here: a brand org gets these populated by db/seed-brand-org.ts's backfill;
-    // a franchise/shop org left null means "not yet supported" — override/inheritance logic
-    // is explicitly future work, not built by this migration. `app` itself is untouched.
+    // App-settings columns per org. db/seed-brand-org.ts fills the brand's; a franchise's are left null.
     timezone: text("timezone"),
     cutoffHour: integer("cutoff_hour"),
     defaultMaxPauses: integer("default_max_pauses"),

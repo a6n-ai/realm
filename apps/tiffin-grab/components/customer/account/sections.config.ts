@@ -22,7 +22,7 @@ export type AccountSectionKey =
 
 export type AccountSection = {
   key: AccountSectionKey;
-  /** `?section=` value, also the legacy /me/<slug> path segment. */
+  /** Also the legacy /me/<slug> path segment. */
   slug: string;
   label: string;
   hint: string;
@@ -41,7 +41,7 @@ export const ACCOUNT_SECTIONS: AccountSection[] = [
 
 export const accountSectionHref = (s: AccountSection) => `/me/account?section=${s.slug}`;
 
-/** `cards`: Stripe is connected, so the saved-cards section exists. Role gating reuses the dashboard ACCOUNT_NAV so the two can never drift. */
+/** Role gating reuses the dashboard ACCOUNT_NAV so the two cannot drift. */
 export function sectionsForRole(role: RoleValue, opts: { cards?: boolean } = {}): AccountSection[] {
   return ACCOUNT_SECTIONS.filter((s) => isSectionAllowed(role, s.key) && (opts.cards || s.key !== "payment-methods"));
 }

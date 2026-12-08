@@ -24,14 +24,11 @@ export interface FieldDef {
   // multiselect: the click order is a priority; pills show their rank.
   ordered?: boolean;
   readOnlyOnEdit?: boolean;
-  /** select: render the options as a row of pills instead of a dropdown. */
   pills?: boolean;
   /** Not stored on the row: the food category of the plan(s) in this field. Table, filter and a read-only form line only; the server derives it. */
   derivedFrom?: string;
   tableHidden?: boolean;
-  // Groups this field under a labeled section in the edit dialog — a header
-  // renders once, before the first field carrying a new section name. Fields
-  // with no section render in one unlabeled leading group, as before.
+  // A header renders before the first field of each new section; fields with none lead, unlabeled.
   section?: string;
 }
 
@@ -47,7 +44,6 @@ export interface ResourceDef {
   statusField?: string;
   note?: string;
   wideDialog?: boolean;
-  // Which central discount kind this resource's rows get a "Discounts" panel for.
   discountKind?: "delivery" | "duration" | "meal_size";
   // Staff-only data (never on the website): no website preview, no generic description.
   internal?: boolean;
@@ -63,18 +59,14 @@ export function slug(name: string): string {
   return name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
 }
 
-// Underscores are allowed alongside hyphens: real seeded keys (meal_sizes.key like
-// "maharaja_veg", delivery_frequencies.key "5_day") already use them, and this same schema
-// re-validates the key on every edit save even though it's readOnlyOnEdit — a hyphen-only
-// regex here silently blocked saving ANY edit to those existing rows.
+// Underscores allowed: seeded keys use them and the key is re-validated on every edit save, so a hyphen-only regex
+// blocks any edit.
 const key = z.string().trim().regex(/^[a-z0-9_-]+$/, "lowercase letters, numbers, underscores and hyphens only");
 const name = z.string().trim().min(1, "Name is required");
 const active = z.boolean().optional();
 
-// Form number inputs serialize blanks as "" (see emptyForm/rowToForm). z.coerce.number()
-// turns "" into 0 *before* .optional()/.nullable() are consulted, so without these wrappers
-// a blank required field silently becomes 0 and a blank optional field becomes 0 (or throws
-// on .positive()). Preprocess the blank away first so blanks round-trip correctly.
+// z.coerce.number() turns a blank input ("") into 0 before .optional() / .nullable() apply, so blanks are removed
+// first.
 const reqNum = <T extends z.ZodTypeAny>(inner: T) => z.preprocess((v) => (v === "" ? undefined : v), inner);
 const optNum = <T extends z.ZodTypeAny>(inner: T) =>
   z.preprocess((v) => (v === "" || v == null ? null : v), inner.nullable().optional());
@@ -108,16 +100,10 @@ const plansSchema = z.object({
   active,
 });
 
-// A composition row: the required NOT NULL `name`, a category soft-ref (validated
-// against dish_categories server-side), and a TU portion size. No free-text name:
-// an item IS a category (Sabzi, Roti …), and its display name is that category's
-// label, resolved server-side. Typing names by hand let the same slot be spelled
-// three ways across meal sizes. Each row is exactly one dish pick — "2 units of a
-// category" is two rows, not a qty field on one.
+// An item is a category, named by its label server-side (free text spelled one slot three ways). Each row is one dish
+// pick: two units are two rows.
 const compositionItem = z.object({
   category: z.string().trim().min(1, "Pick a category"),
-  // Plan publicId, independently selectable per row — not forced to the meal
-  // size's own planId. Lets one meal size's composition span multiple plans.
   planId: z.string().trim().min(1, "Plan is required"),
   // Portion size of ONE pick, in tiffin units (TU) — the shared currency swaps move
   // between categories. See lib/menu/format-tu.ts for how this renders to the kitchen.
@@ -241,20 +227,16 @@ const fileDetail = z.object({
 const dishesSchema = z.object({
   name,
   description: z.string().trim().optional().nullable(),
-  // Plan public_id. Replaces the old `diet` enum and the old planIds many-to-many:
-  // a dish belongs to exactly one plan, which is what a swap needs to be able to
-  // decide "is this dish veg or non-veg" without ambiguity.
+  // Plan public_id. A dish belongs to exactly one plan, so a swap can tell veg from non-veg.
   planId: z.string().trim().min(1, "Plan is required"),
-  // Soft ref to dish_categories.key; nullable so an uncategorized dish stays
-  // placeable in any menu slot (I5). Enforced server-side via dishesService.
+  // Soft ref to dish_categories.key; nullable so an uncategorized dish stays placeable in any menu slot.
   category: optCategory,
   image: fileDetail.nullable().optional(),
   active,
 });
 
-// dish_categories uses `enabled` as its status column (not `active`); retire/
-// restore maps to it in dishCategoriesService. `key` is globally unique now, so a
-// slot shared by several plans is one row attached to each.
+// dish_categories' status column is `enabled`. `key` is globally unique: a slot shared by several plans is one row
+// attached to each.
 const dishCategoriesSchema = z.object({
   key,
   label: name,
@@ -308,9 +290,7 @@ export const RESOURCES: Record<string, ResourceDef> = {
       { key: "selectable", label: "Customer-selectable", type: "boolean" },
       { key: "weekend", label: "Weekend dish", type: "boolean" },
       { key: "sortOrder", label: "Sort order", type: "number", tableHidden: true },
-      // Editable in the dialog, kept off the table: with Plans/Customer-selectable/Sort
-      // order already there, these three pushed the table wider than the page and
-      // scrolled Actions out of view.
+      // Dialog only: on the table these scrolled the Actions column out of view.
       { key: "tuUnitType", label: "TU unit type", type: "select", options: ["weight", "count"], optionLabels: ENUM_LABELS, tableHidden: true },
       { key: "tuUnitSize", label: "Natural units per TU", type: "number", tableHidden: true },
       { key: "tuUnitLabel", label: "Unit label", type: "text", tableHidden: true },
@@ -416,10 +396,7 @@ export const RESOURCES: Record<string, ResourceDef> = {
   },
 };
 
-// Index-grid cards: some resources have no standalone card — their editors
-// are folded into a tabbed sibling page. dish-categories -> "Dishes &
-// Categories" (/dashboard/catalog/dishes), addons -> its Add-ons tab; duration-packages ->
-// "Delivery settings" (/dashboard/catalog/delivery-frequencies).
+// Resources with no index card: their editors are tabs of a sibling page.
 const FOLDED_INTO_TAB = new Set(["dish-categories", "addons", "duration-packages"]);
 const GROUP_LABELS: Record<string, string> = {
   dishes: "Dishes & Categories",
@@ -466,7 +443,6 @@ export const STATUS_SORT_KEY = "status";
 /** Arrays (csv/multiselect) and images carry no meaningful sort; the first visible column always does. */
 const SORTABLE_FIELD_TYPES = new Set<FieldType>(["text", "number", "select", "date", "boolean"]);
 
-/** Sortable column keys for the editor's header flags and the page's server-side whitelist. */
 export function sortableColumns(def: ResourceDef): string[] {
   const cols = def.fields.filter((f) => !f.tableHidden && f.key !== "key" && !f.derivedFrom);
   return [...cols.filter((f, i) => i === 0 || SORTABLE_FIELD_TYPES.has(f.type)).map((f) => f.key), STATUS_SORT_KEY];

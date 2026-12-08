@@ -22,8 +22,7 @@ beforeEach(() => {
   useSession.mockReturnValue({ data: { user: { email: "ada@example.com" } } });
 });
 
-// This suite renders the same component repeatedly; without an explicit unmount
-// the previous test's DOM is still in the document and every query matches twice.
+// Without an explicit unmount the previous test's DOM stays and every query matches twice.
 afterEach(cleanup);
 
 describe("ChangePasswordForm", () => {
@@ -47,7 +46,6 @@ describe("ChangePasswordForm", () => {
     render(<ChangePasswordForm />);
 
     fireEvent.click(screen.getByRole("button", { name: /forgot your current password/i }));
-    // No email input in this flow — the account is already known.
     expect(screen.queryByLabelText(/email/i)).toBeNull();
 
     await act(async () => {

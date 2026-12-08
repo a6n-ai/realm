@@ -12,8 +12,8 @@ import type { ActionSheetProps } from "./types";
 const MUTED = "text-[var(--muted-foreground)]";
 const AUTO_MOVE_LABEL = "Add paused days to the end of my plan";
 
-/** Drawer in the Edit meal family. Days are tapped on its own month grid, not on the page calendar. The server decides which days are pausable and refuses the rest. */
-export function PauseSheet({ plan, open, onDone, onMove, ui }: Omit<ActionSheetProps, "trip"> & { trip?: ActionSheetProps["trip"]; /** Opens Move for that paused day; the shell closes this drawer. */ onMove?: (date: string) => void }) {
+/** The server decides which days are pausable and refuses the rest. */
+export function PauseSheet({ plan, open, onDone, onMove, ui }: Omit<ActionSheetProps, "trip"> & { trip?: ActionSheetProps["trip"]; onMove?: (date: string) => void }) {
   const { Shell, PrimaryButton, SecondaryButton, Notice, Reason, Loading, Switch } = { ...KIT_UI, ...ui };
   const [pending, start] = useTransition();
   const [days, setDays] = useState<PauseDayChoice[] | null>(null);
@@ -26,12 +26,11 @@ export function PauseSheet({ plan, open, onDone, onMove, ui }: Omit<ActionSheetP
   const left = limits?.maxPauses == null ? null : Math.max(limits.maxPauses - (usage?.count ?? 0), 0);
   const daysLeft = limits?.maxPauseDaysTotal == null ? null : Math.max(limits.maxPauseDaysTotal - (usage?.daysUsed ?? 0), 0);
   const stretch = limits?.maxPauseStretchDays ?? null;
-  // One action pauses at most the stretch, and never more days than the budget has left.
   const cap = [stretch, daysLeft].filter((n): n is number => n != null).reduce<number | null>((m, n) => (m == null ? n : Math.min(m, n)), null);
 
   useEffect(() => {
     if (!open) return;
-    // Mounted only while open, so state starts fresh each time.
+    // Mounted only while open, so state starts fresh.
     let cancel = false;
     loadMyPauseDays(plan.orderId).then((res) => {
       if (cancel) return;
@@ -43,7 +42,6 @@ export function PauseSheet({ plan, open, onDone, onMove, ui }: Omit<ActionSheetP
 
   const openDays = (days ?? []).filter((d) => !d.paused);
   const paused = (days ?? []).filter((d) => d.paused);
-  // Resume only while the day's cutoff is ahead; a paused day past it can still be moved.
   const resumable = paused.filter((d) => !d.lapsed);
   const pastCutoff = paused.length - resumable.length;
   const budget = [
@@ -72,7 +70,6 @@ export function PauseSheet({ plan, open, onDone, onMove, ui }: Omit<ActionSheetP
 
   const flipResume = (date: string) => setResuming((cur) => (cur.includes(date) ? cur.filter((d) => d !== date) : [...cur, date]));
 
-  // Every day still open in one go, like Resume all; offered only when the limits allow all of them.
   const canPauseAll = !limitReached && openDays.length > 1 && (cap == null || cap >= openDays.length);
   const pauseAll = () => attempt(async () => {
     setError(null);
@@ -82,7 +79,6 @@ export function PauseSheet({ plan, open, onDone, onMove, ui }: Omit<ActionSheetP
     onDone(pausedLine(res.paused, res.skipped));
   });
 
-  // Pause first, then resume; each half reports what the server actually changed.
   const commit = () => attempt(async () => {
     setError(null);
     const lines: string[] = [];
@@ -102,8 +98,7 @@ export function PauseSheet({ plan, open, onDone, onMove, ui }: Omit<ActionSheetP
     onDone(lines.join(" "));
   });
 
-  // Optimistic flip outside the transition so the switch isn't deferred under
-  // load (CI was failing aria-checked while the transition update lagged).
+  // Optimistic flip outside the transition: the switch lagged under load and failed aria-checked in CI.
   const flip = (on: boolean) => {
     setError(null);
     setAutoMove(on);

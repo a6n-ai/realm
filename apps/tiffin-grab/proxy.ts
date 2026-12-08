@@ -39,12 +39,9 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // The first entry skips static-looking paths. On the public hosts the second entry runs the proxy for
-  // those too, so frontDoor can 302 non-allowlisted ones (/wp-content/x.jpg, /manifest.json).
+  // The first entry skips static-looking paths. On the public hosts the second entry runs the proxy for those too,
+  // so frontDoor can 302 non-allowlisted ones (/wp-content/x.jpg, /manifest.json).
   // A matcher must be a static literal, so the hosts are spelled out; keep in step with BETTER_AUTH_URL.
-  // Was scoped to /dashboard, /me, /api only. Broadened to everything (minus
-  // static assets) so the URL-segment org resolver also runs on public
-  // customer-facing routes, not just the guarded ones.
   matcher: [
     "/site/:path*",
     "/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|.*\\.(?:svg|json|png|ico|jpg|jpeg|webp|woff|woff2|txt|xml)$).*)",

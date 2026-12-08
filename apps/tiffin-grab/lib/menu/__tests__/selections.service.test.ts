@@ -31,9 +31,7 @@ async function reset() {
   await db.delete(orders); await db.delete(dishes).where(inArray(dishes.name, TEST_DISH_NAMES)); await deleteNonSystemUsers();
 }
 
-// A scheduled row for FUTURE_MONDAY, far from its cutoff — day-membership and cutoff both now
-// come from the `deliveries` row, so setSelection needs one materialized here (order alone no
-// longer implies a schedule).
+// setSelection needs a `deliveries` row: day membership and cutoff both come from it.
 async function seedDelivery(orderId: bigint, overrides: Partial<typeof deliveries.$inferInsert> = {}) {
   const [row] = await db.insert(deliveries).values({
     orderId, deliveryDate: FUTURE_MONDAY, status: "scheduled", cutoffAt: Date.now() + 1e9, ...overrides,
@@ -46,15 +44,12 @@ describe("selectionsService.setSelection", () => {
     await reset();
     const snap = await loadCatalogSnapshot();
     const vegPlanId = snap.plans.find((p) => p.key === "veg")!.id;
-    // A meal size scoped to the veg plan specifically — snap.mealSizes[0] isn't
-    // guaranteed to be one, and allowedDishIdsForMealSize now derives eligible
-    // dishes from THIS meal size's own composition rows, not order.planId alone.
+    // A meal size on the veg plan: snap.mealSizes[0] may not be one, and eligible dishes come from the size's own composition rows.
     const vegMealSize = snap.mealSizes.find((m) => m.planId === vegPlanId && m.key === "item5_regular_veg") ?? snap.mealSizes.find((m) => m.planId === vegPlanId)!;
     const [u] = await db.insert(users).values({ email: `u${Math.random().toString(36).slice(2)}@test.invalid`,  phone: "+16475557000", role: "user" }).returning();
     const [o] = await db.insert(orders).values({
       userId: u.id, planId: vegPlanId, mealSizeId: vegMealSize.id,
       frequencyId: snap.frequencies.find((f) => f.key === "5_day")!.id, persons: 1, mealSlots: ["lunch"],
-      // pickIndex bounds now come from the order snapshot: sabzi=2 admits picks 1 and 2.
       categoryCounts: { sabzi: 2, rice: 1, roti: 4, raita: 1, salad: 1 },
       durationWeeks: 1, startDate: FUTURE_MONDAY, tiffinCount: 5, perTiffinPrice: "10.00", pricingSnapshot: {}, total: "50.00", status: "active",
       deploymentId: "SUB-TEST01", fullName: "T", addressLine: "1", city: "Toronto", postalCode: "M5V 2T6",
@@ -73,7 +68,7 @@ describe("selectionsService.setSelection", () => {
     vegDishPublicId2 = vd2.publicId;
     nonvegDishPublicId = nd.publicId;
     vegDishBigintId = vd.id;
-    // "sabzi" is the seeded selectable category (veg plan's category_counts has sabzi:2); "rice" is fixed.
+    // "sabzi" is selectable, "rice" is fixed.
     await db.insert(menuItems).values({ menuWeekId: w.id, dayOfWeek: "mon", categoryId: await categoryIdFor("sabzi"), dishId: vegDishBigintId, isDefault: true });
     await db.insert(menuItems).values({ menuWeekId: w.id, dayOfWeek: "mon", categoryId: await categoryIdFor("sabzi"), dishId: vd2.id, isDefault: false });
   });

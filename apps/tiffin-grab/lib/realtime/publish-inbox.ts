@@ -17,7 +17,6 @@ export function publishPaymentsInbox(): void {
   publishLive(PAYMENTS_INBOX, { type: "message", channel: PAYMENTS_INBOX });
 }
 
-/** Personal hub ping — refreshes the user's shell and wakes their notification bell. */
 export function publishUserRefresh(userPublicId: string): void {
   const channel = notifyChannel(userPublicId);
   publishLive(channel, { type: "message", channel });

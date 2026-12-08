@@ -8,7 +8,6 @@ import { googleMerchant } from "./config";
 import { deliveryCharge, listedSizes } from "./products";
 import { resolveStore, storeDefaults } from "./store-settings";
 
-/** The store settings as saved, their defaults, and the two merged: what a push sends. */
 export async function loadStore() {
   const [cfg, catalog, trial, { currency, timezone, cutoffHour }, address] = await Promise.all([googleMerchant.get(), loadCatalogSnapshot(), getTrialSettings(), getAppSettings(), getBrandOrganizationAddress()]);
   const first = listedSizes(catalog, trial)[0];

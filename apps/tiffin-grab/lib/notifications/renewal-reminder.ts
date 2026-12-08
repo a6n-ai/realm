@@ -18,7 +18,6 @@ import { addDaysIso, daysBetween } from "@foundry/commons/util/dates";
 
 const log = createLogger("renewal-reminder");
 
-/** Days before the last tiffin that a reminder goes out. */
 export const RENEWAL_REMINDER_DAYS = [5, 1] as const;
 
 
@@ -33,7 +32,6 @@ export type RenewalCandidate = {
   planType: PlanType;
 };
 
-/** What the template and the outbox row need for one plan; `daysLeft` is 1 or 5. */
 export function renewalReminderMessage(c: RenewalCandidate, daysLeft: number) {
   const when = daysLeft === 1 ? "tomorrow" : `on ${formatDateOnly(c.lastTiffin, { mode: "weekdayLong" })}, ${formatDateOnly(c.lastTiffin, { mode: "short" })}`;
   const { unit, ordering } = TEMPLATES[c.planType];
@@ -88,7 +86,6 @@ async function candidates(lastTiffin: string): Promise<RenewalCandidate[]> {
 /** Days ahead of a plan's last tiffin that its inquiry's renewal round opens (trials included). */
 export const RENEWAL_ROUND_DAYS = 7;
 
-/** Opens the renewal round on the inquiry of every plan ending between today and RENEWAL_ROUND_DAYS out. */
 export async function openRenewalsDue(today: string): Promise<number> {
   const rows = await db
     .select({ id: orders.id })

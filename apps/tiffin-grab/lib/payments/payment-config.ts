@@ -5,8 +5,7 @@ import { db } from "@/db/client";
 import { app } from "@/db/schema";
 import { installedPlugins } from "./integrations-config";
 
-// Enabled payment methods + per-method taxes. NULL/garbage → no methods (simulated mode),
-// so the app keeps its current behavior until an admin enables one. Cached like discountPolicy.
+// NULL or garbage means no methods (simulated mode).
 export async function getPaymentConfig(): Promise<PaymentConfig> {
   return settingsCache.getOrSet("paymentConfig", async () => {
     const [row] = await db.select({ pc: app.paymentConfig }).from(app).limit(1);
@@ -25,9 +24,6 @@ export async function setPaymentConfig(cfg: PaymentConfig): Promise<void> {
   await saveSetting({ paymentConfig: parsed });
 }
 
-/**
- * Seed cash (on) + e-Transfer from Foundry's catalog.
- */
 export async function ensurePaymentCatalog(): Promise<PaymentConfig> {
   const cfg = await getPaymentConfig();
   const hadManual = cfg.methods.some((m) => m.id === "manual");

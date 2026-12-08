@@ -8,17 +8,14 @@ const monorepoRoot = path.join(import.meta.dirname, "..", "..");
 const sharedPackages = Object.keys(pkg.dependencies).filter((d) => /^@(foundry|relay)\//.test(d));
 
 const nextConfig: NextConfig = {
-  // Docker: emit .next/standalone (self-contained server.js + traced node_modules).
-  // outputFileTracingRoot must be the monorepo root or workspace deps get missed.
+  // Standalone output. outputFileTracingRoot must be the monorepo root or workspace deps get missed.
   output: "standalone",
   // CI prerenders against the remote DB; a slow first query sat right at the 60 s default.
   staticPageGenerationTimeout: 180,
   outputFileTracingRoot: monorepoRoot,
   // Read with fs at request time, so the tracer can't see them.
   outputFileTracingIncludes: { "/api/refer-card/[code]": ["./public/refer-card/**"] },
-  // Git-hosted @foundry/* ship raw .ts. Workspace links used to be compiled as
-  // monorepo source; tarballs under node_modules need transpilePackages or
-  // Turbopack reports "Unknown module type" (seen on deploy-tiffin-grab).
+  // @foundry/* tarballs ship raw .ts; without transpilePackages Turbopack reports "Unknown module type".
   transpilePackages: ["@foundry/commons", "@foundry/database", "@foundry/routes", "@foundry/themes", "@foundry/ui", "@foundry/design-system", "@foundry/crm", "@foundry/realtime", "@foundry/auth", "@foundry/auth-ui", "@foundry/clover", "@foundry/payments", "@foundry/google-reviews", "@foundry/google-analytics", "@foundry/meta-pixel", "@foundry/places", "@foundry/storage", "@foundry/cloud", "@foundry/wallet", "@foundry/shortlinks", "@foundry/discounts", "@foundry/delivery", "@foundry/region-map", "@foundry/address", "@foundry/coupons", "@relay/engine", "@relay/email"],
   turbopack: {
     root: monorepoRoot,
@@ -29,8 +26,7 @@ const nextConfig: NextConfig = {
   devIndicators: { position: "top-left" },
   allowedDevOrigins: ["127.0.0.1", "*.ngrok-free.app", "*.ngrok.app", "*.ngrok.io", ...(process.env.DEV_TUNNEL_HOST ? [process.env.DEV_TUNNEL_HOST] : [])],
   images: {
-    // Default is 14400 (4h), which would re-optimize the same dish photo ~6x/day on a
-    // t3.small. Blobs are immutable — a changed photo is a new key, not a new body.
+    // Blobs are immutable (a changed photo is a new key), so cache a year instead of the 4h default.
     minimumCacheTTL: 31536000,
     // localPatterns is an ALLOWLIST: any local src outside it 400s. That is deliberate.
     // `search: ""` forbids a query string, which fences next/image to STATIC dish photos:
@@ -60,10 +56,8 @@ const nextConfig: NextConfig = {
     return [...cache, ...links];
   },
   redirects: async () => REDIRECTS,
-  // Cloudflare compresses at the edge (Brotli, checked on tiffingrab.ca) and caches static CSS/JS, so
-  // Next gzipping on the single Node event loop is pure CPU cost.
-  // NEXT_COMPRESS=1 turns it on for local production runs with no Cloudflare in front (audits,
-  // Lighthouse), so they measure compressed bytes the way visitors receive them.
+  // Cloudflare compresses at the edge. NEXT_COMPRESS=1 turns Next's gzip on for local production runs with nothing
+  // in front (audits, Lighthouse), so they measure compressed bytes.
   compress: process.env.NEXT_COMPRESS === "1",
   experimental: {
     // Barrel packages: without this, one named import from @relay/engine/ui pulled

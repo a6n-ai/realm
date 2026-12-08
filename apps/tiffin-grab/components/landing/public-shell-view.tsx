@@ -14,11 +14,7 @@ import { ActionPill } from "@/components/landing/refer/action-pill";
 import { EdgeTint } from "@/components/landing/edge-tint";
 import { WebMcpTools } from "@/components/landing/web-mcp-tools";
 
-// One shell for every public page: the landing header, the ink close band and
-// the location picker. .customer-app opts in to the customer design system.
-// The public site has one look whatever the visitor's theme: .tg-light-root pins the cream
-// tokens and chosen bands opt into dark green with .dark (the toggle lives in /me and the dashboard).
-// site="health" is HealthGrab: its own header and footer wording, and its own promotions and reviews.
+// .customer-app opts in to the customer design system; .tg-light-root pins the light look whatever the visitor's theme.
 export function PublicShellView({ site, chrome, rating, footer, children }: { site: PublicSite; chrome: PublicChromeData; rating: ReactNode; footer: ReactNode; children: ReactNode }) {
   const health = site === "health";
   return (
@@ -27,9 +23,7 @@ export function PublicShellView({ site, chrome, rating, footer, children }: { si
       <WebMcpTools />
       {chrome.bar ? <PromoBar promo={chrome.bar} /> : null}
       <LandingHeader site={site} faq={chrome.faq || health} refer={chrome.refer} rating={rating} />
-      {/* Route changes cross-fade the page under a header that stays put (see landing.css). Keyed by
-          path: an unkeyed default also ran on every streamed Suspense reveal, so the first visit
-          faded the whole page out and back in, and swallowed taps while it played. */}
+      {/* Keyed by path: an unkeyed transition also ran on every Suspense reveal, flashing the page and swallowing taps. */}
       <main id="main"><PageTransition fade="tg-page">{children}</PageTransition></main>
       {footer}
       <LocationPicker />
@@ -40,8 +34,6 @@ export function PublicShellView({ site, chrome, rating, footer, children }: { si
   );
 }
 
-// Swish-style close: a saffron band with die-cut stickers, labelled link columns, contact and
-// areas, and a giant wordmark. Stickers only say what the site already says (home-style, small batches, GTA).
 export function PublicFooterView({ site, faq, zones, showReviews, hours }: { site: PublicSite; faq: boolean } & PublicFooterData) {
   const health = site === "health";
   const { street, area, city, region, postalCode } = BUSINESS_ADDRESS;
@@ -67,7 +59,7 @@ export function PublicFooterView({ site, faq, zones, showReviews, hours }: { sit
           )}
         </div>
         <div className="tg-close__cols">
-          {/* health. serves Menu, Pricing and FAQ itself; the rest 308 to the apex, so its labels say where they lead. */}
+          {/* health. serves Menu, Pricing and FAQ itself; the rest 308 to the apex. */}
           <nav aria-label="Site">
             <strong>{health ? HEALTH_BRAND_NAME : BRAND_NAME}</strong>
             <Link href="/menu">{pageOf("/menu").label}</Link>
@@ -108,11 +100,9 @@ export function PublicFooterView({ site, faq, zones, showReviews, hours }: { sit
             <strong>Delivering across the GTA</strong>
             <ul className="tg-close__zones">
               {zones.map((z) => (
-                // Each area's row on /locations (#brampton), from every page.
                 <li key={z}><Link href={`/locations#${areaSlug(z)}`}>{z}</Link></li>
               ))}
             </ul>
-            {/* Phones: the count and a way to the list, not a screen of names. */}
             <p className="tg-close__zones-short">{zones.length} delivery areas. <Link href="/locations">See the areas</Link></p>
           </div>
         ) : null}
@@ -122,7 +112,7 @@ export function PublicFooterView({ site, faq, zones, showReviews, hours }: { sit
         </div>
       </div>
       <div className="tg-close__base">
-        {/* Drawn by CSS (content: attr) so the decorative watermark is not read as low-contrast text. */}
+        {/* Drawn by CSS so the watermark is not read as low-contrast text. */}
         <div className="tg-close__mark" aria-hidden data-mark={health ? "healthgrab" : "tiffingrab"} />
         {health ? null : <svg className="tg-sticker tg-sticker--round" viewBox="0 0 200 200" aria-hidden>
           <defs><path id="tg-sticker-ring" d="M100,100 m-72,0 a72,72 0 1,1 144,0 a72,72 0 1,1 -144,0" /></defs>
@@ -136,13 +126,9 @@ export function PublicFooterView({ site, faq, zones, showReviews, hours }: { sit
   );
 }
 
-// The loading state of an inner page: only its title block (eyebrow, two-line h1, lede), in the same
-// wrapper and widths as PageIntro so nothing shifts when the page lands. The dock's line carries progress.
-// Catalogue names use dashes ("Sabzi Only — Regular"); the public site reads them as "Sabzi Only · Regular", as home does.
+// Same wrapper and widths as PageIntro, so nothing shifts when the page lands.
 export const dashless = (name: string) => name.replace(/\s+[—–]\s+/g, " · ");
 
-// Inner-page title block, the home hero's type at page scale: kicker, a display h1 with its italic
-// saffron accent word, a lede, and the page's actions when it has them. Every inner page uses it, so titles match.
 export function PageIntro({ eyebrow, title, lede, children }: { eyebrow?: string; title: ReactNode; lede?: ReactNode; children?: ReactNode }) {
   return (
     <header className="lp-intro">

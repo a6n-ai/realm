@@ -26,7 +26,6 @@ export const foodCategories = pgTable("food_categories", {
   minUnitsPerWeek: integer("min_units_per_week"),
   maxUnitsPerWeek: integer("max_units_per_week"),
   baseDeliveryCharge: numeric("base_delivery_charge", { precision: 10, scale: 2 }),
-  // Client-scoping — see dishes.organizationId for the pattern.
   organizationId: text("organization_id").references(() => organization.id),
 }, (t) => [
   check("food_categories_min_units_positive", sql`${t.minUnitsPerWeek} >= 1`),
@@ -44,22 +43,14 @@ export const plans = pgTable("plans", {
   // The category's template, copied by planService on every write.
   planType: planType("plan_type").notNull().default("tiffin"),
   allowedStartDays: text("allowed_start_days").array().notNull().default([...MON_FRI]),
-  // Display only. A dish shows the tags of the plans it is attached to, which is
-  // what replaced the old veg/non-veg dot. Both are admin-set and rendered
-  // verbatim — the code never reads them to decide anything, so renaming a plan
-  // or adding a new one needs no code change.
+  // Display only, admin-set and rendered verbatim: the code never reads these to decide anything.
   tagLabel: text("tag_label"),
   tagColor: text("tag_color"),
   active: boolean("active").notNull().default(true),
-  // Client-scoping — see dishes.organizationId for the pattern.
   organizationId: text("organization_id").references(() => organization.id),
 });
 
-// A dish belongs to exactly one plan — paneer and chicken are separate dishes
-// under the same "sabzi" category, one on veg, one on non-veg. Diet is decided
-// entirely by which plan a dish is on, not by a diet column or a many-to-many
-// dish_plans join (dropped — it let one dish claim to be both veg and non-veg
-// at once, which made swap eligibility undecidable per dish).
+// A dish belongs to exactly one plan (paneer and chicken are separate "sabzi" dishes). Its plan alone decides diet.
 export const dishes = pgTable("dishes", {
   ...updatableColumns("dsh"),
   name: text("name").notNull(),
@@ -104,8 +95,8 @@ export const mealSizes = pgTable("meal_sizes", {
   // empty = every day. Enforced by allowedDaysError/frequencyFits (lib/deliveries/schedule/delivery-days.ts).
   allowedDays: text("allowed_days").array(),
   active: boolean("active").notNull().default(true),
-  // Hidden per-composition size staff build for a customer (spec 2026-09-28-custom-meal).
-  // Never listed in the wizard; priced live from custom_meal_pricing by the catalog loader.
+  // Hidden per-composition size staff build for a customer. Never listed in the wizard; priced live from
+  // custom_meal_pricing by the catalog loader.
   custom: boolean("custom").notNull().default(false),
   // Canonical "<category>:<planKey>:<tu>|..." (lib/custom-meal/composition.ts) so one
   // composition is one row, shared by every customer on it.
@@ -113,7 +104,6 @@ export const mealSizes = pgTable("meal_sizes", {
   // Free-form per-integration settings, one key per integration. `google` holds the Merchant Center
   // listing attributes an admin changed (lib/google/merchant/details.ts); absent keys keep their defaults.
   metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
-  // Client-scoping — see dishes.organizationId for the pattern.
   organizationId: text("organization_id").references(() => organization.id),
 }, (t) => [
   index("meal_sizes_plan_idx").on(t.planId),
@@ -122,20 +112,15 @@ export const mealSizes = pgTable("meal_sizes", {
 
 export const mealSizeItems = pgTable("meal_size_items", {
   ...updatableColumns("msi"),
-  // NOT NULL (per M1): a mistyped meal_size_key in a seed subquery must fail the
-  // insert loudly rather than silently insert an orphan row.
+  // NOT NULL so a mistyped meal_size_key in a seed subquery fails the insert instead of leaving an orphan row.
   mealSizeId: bigint("meal_size_id", { mode: "bigint" })
     .notNull()
     .references(() => mealSizes.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
-  // Soft ref to dish_categories.key (no DB FK — see M8/Constraint 7). NOT NULL: every
-  // item belongs to a category so checkout can reduce items into per-category counts.
+  // Soft ref to dish_categories.key (no DB FK). Checkout reduces items into per-category counts.
   category: text("category").notNull(),
-  // Equal to the parent meal size's planId, stored explicitly so swap-eligible-dish
-  // lookups (category + planId -> dishes.planId) don't need to join back through
-  // mealSizes. This, not plans.restricted, is what determines dish diet now.
+  // The item's own plan, which may differ from the meal size's. Swap-eligible dishes match category + planId.
   planId: bigint("plan_id", { mode: "bigint" }).notNull().references(() => plans.id),
-  // Optional display override for the item label.
   label: text("label"),
   // Each row IS one dish pick — "2 units of a category" is 2 rows, not qty=2 on
   // one. Drives orders.categoryCounts (count of rows per category) and
@@ -174,7 +159,6 @@ export const addons = pgTable("addons", {
   // Extra Roti). Enforced server-side in buildPricingCatalog, not just the wizard.
   maxQty: integer("max_qty").notNull().default(5),
   active: boolean("active").notNull().default(true),
-  // Client-scoping — see dishes.organizationId for the pattern.
   organizationId: text("organization_id").references(() => organization.id),
 });
 
@@ -189,7 +173,6 @@ export const deliveryFrequencies = pgTable("delivery_frequencies", {
   // Soft ref to food_categories.key; see deliveryOptionFits.
   foodCategory: text("food_category").notNull().default("tiffin"),
   active: boolean("active").notNull().default(true),
-  // Client-scoping — see dishes.organizationId for the pattern.
   organizationId: text("organization_id").references(() => organization.id),
 });
 
@@ -201,7 +184,6 @@ export const durationPackages = pgTable("duration_packages", {
   maxPauseDaysTotal: integer("max_pause_days_total"),
   maxPauseStretchDays: integer("max_pause_stretch_days"),
   active: boolean("active").notNull().default(true),
-  // Client-scoping — see dishes.organizationId for the pattern.
   organizationId: text("organization_id").references(() => organization.id),
 });
 

@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert";
 import { Button } from "@foundry/ui/button";
 
-/** Inline failure for a Next card; Retry re-renders the server page. */
 export function NextItemError({ message }: { message: string }) {
   const router = useRouter();
   return (

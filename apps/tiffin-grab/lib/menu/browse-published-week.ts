@@ -6,17 +6,14 @@ export type BrowsePublishedWeek = Awaited<ReturnType<typeof menuService.getPubli
 export type WeekScope = "this" | "next";
 
 /**
- * Customer Menu is a browse surface: show this week's released poster if it exists,
- * otherwise the coming week's — kitchen often publishes 21–27 Sep while today is still
- * the 20th. `want: "next"` picks the coming week when it is released; `scopes` lists
- * every released week so the page can offer a switch. Deliveries keep exact weekStart
- * matching; this helper is Menu-only and never falls back to a past week.
+ * Menu browsing only: this week's released week, else the coming one, never a past week.
+ * Deliveries keep exact weekStart matching.
  */
 export async function browsePublishedWeek(
   nowMs: number,
   timezone: string,
   want: WeekScope = "this",
-  // The customer mode picks the category (S5); other callers browse the Indian menu.
+  // The customer mode picks the category; other callers browse the Indian menu.
   foodCategory = "tiffin",
 ): Promise<{ week: BrowsePublishedWeek; scope: WeekScope; scopes: WeekScope[] } | { week: null; scope: null; scopes: [] }> {
   // An off category is set up by staff before launch; customers never browse it.

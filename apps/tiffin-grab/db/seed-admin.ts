@@ -1,19 +1,11 @@
 /**
- * One-off, idempotent seed: creates tiffin-grab's first admin so email/password
- * login works on a freshly migrated database. *
- * The password comes from the environment and is never hardcoded. It is hashed
- * with scrypt via @foundry/auth — better-auth's email/password provider does NOT
- * read a `users.password` column (there isn't one); it reads the hash from an
- * `account` row where providerId = "credential".
+ * One-off, idempotent: creates the first admin so email/password login works on a freshly migrated database.
+ * The password comes from the environment and is hashed into an `account` row (providerId "credential"), which is
+ * where better-auth reads it. passwordSet stays false, so /set-password makes it single-use.
  *
- * passwordSet stays false so the dashboard gate forces /set-password on first
- * login, meaning the operator-supplied password is single-use.
- *
- * Run (against prod RDS, via the tools image):
- *   SEED_ADMIN_EMAIL=info@tiffingrab.ca \
- *   SEED_ADMIN_PASSWORD=<temp-password> \
- *   DATABASE_URL="$DIRECT_DATABASE_URL" \
- *   tsx apps/tiffin-grab/db/seed-admin.ts
+ * Run:
+ *   SEED_ADMIN_EMAIL=info@tiffingrab.ca SEED_ADMIN_PASSWORD=<temp-password> \
+ *   DATABASE_URL="$DIRECT_DATABASE_URL" tsx apps/tiffin-grab/db/seed-admin.ts
  */
 import { eq, sql } from "drizzle-orm";
 import { hashPassword } from "@foundry/auth";

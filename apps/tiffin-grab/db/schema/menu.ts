@@ -6,21 +6,9 @@ import { dishes, mealItemRole, mealSizes, plans } from "./catalog";
 import { orders } from "./orders";
 import { organization } from "./organizations";
 
-// A menu slot (sabzi, rice, protein …). Which plans use a slot is explicit
-// membership via categoryPlans, not the old plan_type column: plan_type could
-// only split tiffin from healthy, so the veg and non-veg plans were forced to
-// share one slot list. `key` is globally unique now, so a slot used by several
-// plans — "salad" — is ONE row attached to each, rather than a duplicate per
-// plan type whose enabled/selectable flags drift apart.
-//
-// tuUnitType/tuUnitSize/tuUnitLabel define this category's conversion into the
-// shared "tiffin unit" (TU) — the common currency meal_size_items.tuAmount and
-// swaps are denominated in, so 1 TU of roti and 1 TU of rice compare like-for-like
-// without a per-swap portion table. tuUnitSize = how many of the category's
-// natural unit make 1 TU (8 for an 8oz weight category, 4 for roti, 1 for rice).
-// No global default for 'count' categories — there's no sane guess for "how many
-// pieces is one unit", it must be set per category. 'weight' categories default
-// to 8oz/TU at the UI layer; the column itself stays NOT NULL, always explicit.
+// A menu slot (sabzi, rice, protein). Which plans use it is categoryPlans membership; `key` is globally unique,
+// so a shared slot is one row. tuUnitSize = natural units in one tiffin unit (TU), the currency of
+// meal_size_items.tuAmount and swaps (8 for an 8oz category, 4 for roti, 1 for rice).
 export const tuUnitType = pgEnum("tu_unit_type", ["weight", "count"]);
 
 export const dishCategories = pgTable(
@@ -45,24 +33,13 @@ export const dishCategories = pgTable(
     maxPicksPerTiffin: integer("max_picks_per_tiffin"),
     // Customer-facing tile icon, one of lib/catalog/category-icons.ts. Null = the built-in guess by key.
     icon: text("icon"),
-    // Client-scoping — null = shared across the whole app, set = one org's own
-    // category. See orders.organizationId for the pattern.
     organizationId: text("organization_id").references(() => organization.id),
   },
   (t) => [uniqueIndex("dish_categories_key_unique").on(t.key)],
 );
 
-// Eligibility: is (from, to) allowed to swap, for a given plan? A row here is
-// the whole mechanism — there's no per-meal-size rule catalog any more.
-// planId is nullable: null means the rule applies on every plan (the default
-// when an admin doesn't pick one); a specific plan restricts the rule to only
-// that plan's reachable meal sizes (see reachablePlanIdsForMealSize in
-// dish-categories.service.ts) — a pair that should hold everywhere is ONE
-// null-plan row, not one row duplicated per plan. A swap always moves N picks
-// of `from` for however many `to` picks its own tuAmount works out to (a flat
-// 1 TU-for-1 TU trade, computed at apply time — see category-swaps.service.ts),
-// so this table carries no ratio, only the short list of (pair, plan) rules
-// an admin has approved.
+// Which (from, to) category pairs may swap. planId null = every plan (one row, not one per plan; see
+// reachablePlanIdsForMealSize). The exchange is natural, 1 TU for 1 TU, unless exchangeOverrides says otherwise.
 export const categorySwapPairs = pgTable(
   "category_swap_pairs",
   {
@@ -75,15 +52,14 @@ export const categorySwapPairs = pgTable(
       .references(() => dishCategories.id, { onDelete: "cascade" }),
     // Null = all plans. Set = restricted to that one plan.
     planId: bigint("plan_id", { mode: "bigint" }).references(() => plans.id, { onDelete: "cascade" }),
-    // Client-scoping — see dishCategories.organizationId for the pattern.
     organizationId: text("organization_id").references(() => organization.id),
     // Given portion -> received portion, in TU (see receiveTuFor in lib/menu/swap-rules.ts).
     exchangeOverrides: jsonb("exchange_overrides").$type<{ giveTu: number; receiveTu: number }[]>().notNull().default([]),
     // "Other amounts": a given portion with no override line uses the natural exchange (true), or
     // can't be swapped at all (false) — Roti <-> Rice, where the natural rate (1 rice = 4 roti) is too costly.
     naturalFallback: boolean("natural_fallback").notNull().default(true),
-    // The pair may deliver a category this meal size has no row for, same-unit only, sized by the
-    // given portion or an override line (old 5 Item "3rd item -> Salad/Raita").
+    // The pair may deliver a category this meal size has no row for: same unit only, sized by the given portion
+    // or an override line.
     receivesMissing: boolean("receives_missing").notNull().default(false),
     // Narrower than planId; meal size > plan > all.
     mealSizeId: bigint("meal_size_id", { mode: "bigint" }).references(() => mealSizes.id, { onDelete: "cascade" }),
@@ -119,7 +95,6 @@ export const categoryPlans = pgTable(
     planId: bigint("plan_id", { mode: "bigint" })
       .notNull()
       .references(() => plans.id, { onDelete: "cascade" }),
-    // Client-scoping — see dishCategories.organizationId for the pattern.
     organizationId: text("organization_id").references(() => organization.id),
   },
   (t) => [
@@ -136,8 +111,8 @@ export const menuWeekStatus = pgEnum("menu_week_status", ["draft", "ready", "rel
 export const dayOfWeek = pgEnum("day_of_week", WEEK_DAYS);
 
 /**
- * One menu week per (week_start, food_category). Within a category, membership (dishPlans, categoryPlans)
- * alone decides what each subscriber is offered.
+ * One menu week per (week_start, food_category). Within a category, plan membership alone decides what each
+ * subscriber is offered.
  */
 export const menuWeeks = pgTable(
   "menu_weeks",
@@ -148,7 +123,6 @@ export const menuWeeks = pgTable(
     status: menuWeekStatus("status").notNull().default("draft"),
     orderCutoff: bigint("order_cutoff", { mode: "number" }).notNull(),
     releasedAt: bigint("released_at", { mode: "number" }),
-    // Client-scoping — see orders.organizationId for the pattern. Nullable during backfill.
     organizationId: text("organization_id").references(() => organization.id),
   },
   (t) => [uniqueIndex("menu_weeks_week_food_category_unique").on(t.weekStart, t.foodCategory)],
@@ -160,17 +134,13 @@ export const menuItems = pgTable(
     ...updatableColumns("mni"),
     menuWeekId: bigint("menu_week_id", { mode: "bigint" }).notNull().references(() => menuWeeks.id, { onDelete: "cascade" }),
     dayOfWeek: dayOfWeek("day_of_week").notNull(),
-    // Was a free-text `slot` holding a category key. Nothing enforced the reference, so a
-    // renamed key orphaned every row that used it — and the seed shipped items pointing at
-    // 'lunch', which was never a category. RESTRICT because dishCategories.delete() already
-    // soft-deletes via `enabled`; a hard delete of a category still on a menu must fail.
+    // RESTRICT: dishCategories.delete() soft-deletes via `enabled`, so a hard delete of a category on a menu must fail.
     categoryId: bigint("category_id", { mode: "bigint" })
       .notNull()
       .references(() => dishCategories.id, { onDelete: "restrict" }),
     dishId: bigint("dish_id", { mode: "bigint" }).notNull().references(() => dishes.id),
     isDefault: boolean("is_default").notNull().default(false),
     position: integer("position").notNull().default(0),
-    // Client-scoping — see orders.organizationId for the pattern. Nullable during backfill.
     organizationId: text("organization_id").references(() => organization.id),
   },
   (t) => [
@@ -193,7 +163,6 @@ export const mealSelections = pgTable(
     personIndex: integer("person_index").notNull(),
     pickIndex: integer("pick_index").notNull().default(1),
     dishId: bigint("dish_id", { mode: "bigint" }).notNull().references(() => dishes.id),
-    // Client-scoping — see orders.organizationId for the pattern. Nullable during backfill.
     organizationId: text("organization_id").references(() => organization.id),
   },
   (t) => [

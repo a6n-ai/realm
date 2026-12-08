@@ -10,9 +10,6 @@ import { TableRowsSkeleton } from "@/components/dashboard/table-rows-skeleton";
 
 export type UserListRow = PeopleRow;
 
-// Single source of truth for the table's columns. DataTable renders the header
-// and DataTable.Skeleton renders the loading twin from this same array, so the
-// two can never drift.
 const COLUMNS: readonly Column<"name" | "role" | "access" | "status" | "joined" | "actions">[] = [
   { key: "name", label: "Member", sortable: true },
   { key: "role", label: "Roles", sortable: true, width: "w-56" },
@@ -62,7 +59,6 @@ export function UsersList({
   );
 }
 
-// FilterBar twin + table twin: mirrors live search + ReuiFacetFilters chrome.
 export function UsersListSkeleton() {
   return (
     <div className="space-y-4">

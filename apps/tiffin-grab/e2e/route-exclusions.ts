@@ -1,7 +1,6 @@
 /**
- * Routes with no browser smoke check, each with the reason. Everything else is registered in the area route registries or captured into
- * e2e/routes.generated.json (scripts/capture-routes.ts). The ported pages get their own parity spec when their area is ported,
- * seeding the row they need then.
+ * Routes with no browser smoke check, each with the reason. Everything else is in the area route registries or in
+ * e2e/routes.generated.json (scripts/capture-routes.ts).
  */
 const NO_SEED = "needs a row the e2e seed does not create; its parity spec seeds it when the page is ported";
 const TOKEN = "reached by a one-time link or token, not by navigation";

@@ -22,7 +22,7 @@ type Props = {
   stage: "processing" | "printing" | "complete";
   receipt: Receipt;
   status?: string;
-  /** Omit when the page owns the actions (its bottom bar). */
+  /** Omit when the page owns the actions. */
   action?: { label: string; href: string };
   secondary?: { label: string; href: string };
   onPrinted?: () => void;
@@ -30,11 +30,10 @@ type Props = {
   timeZone: string;
 };
 
-// Jagged tear along the bottom edge, drawn with clip-path so the hairline border is not needed there.
 const TORN_EDGE =
   "polygon(0 0,100% 0,100% calc(100% - 8px),95% 100%,90% calc(100% - 8px),85% 100%,80% calc(100% - 8px),75% 100%,70% calc(100% - 8px),65% 100%,60% calc(100% - 8px),55% 100%,50% calc(100% - 8px),45% 100%,40% calc(100% - 8px),35% 100%,30% calc(100% - 8px),25% 100%,20% calc(100% - 8px),15% 100%,10% calc(100% - 8px),5% 100%,0 calc(100% - 8px))";
 
-/** Easing that holds still between rows, so the paper jumps out line by line like a thermal printer. */
+/** Holds still between rows, like a thermal printer. */
 export const steppedEase = (rows: number) => (t: number) => Math.min(1, Math.floor(t * rows) / rows);
 const PER_ROW = 0.16;
 
@@ -98,7 +97,6 @@ export function ReceiptPrinter({
   const reduce = useReducedMotion();
   const [fed, setFed] = useState(false);
   const feeding = stage === "printing" && !reduce && !fed;
-  // Title, subtitle, each line, total, three detail rows and the status line.
   const rows = receipt.lines.length + 7;
 
   const printed = useRef(false);
@@ -108,7 +106,7 @@ export function ReceiptPrinter({
     setFed(true);
     onPrinted?.();
   };
-  // Reduced motion has no feed to wait for, so "printed" is immediate (and `feeding` is already false).
+  // Reduced motion has no feed to wait for.
   useEffect(() => {
     if (stage === "printing" && reduce && !printed.current) {
       printed.current = true;

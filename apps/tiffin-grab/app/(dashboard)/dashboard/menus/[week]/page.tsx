@@ -53,8 +53,7 @@ async function WeekData({ params }: { params: Params }) {
   const { week: weekPublicId } = await params;
 
   const result = await menuService.weekWithItems(weekPublicId);
-  // A menu id that names nothing is a 404, not an empty builder — the old
-  // ?week=<bogus> silently fell back to "create a new week", which read as data loss.
+  // A menu id that names nothing is a 404, not an empty builder (which read as data loss).
   if (!result.week) notFound();
 
   if (!canEdit) return <ReadOnlyWeek week={result.week} items={result.items} />;

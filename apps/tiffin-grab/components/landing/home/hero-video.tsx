@@ -7,10 +7,7 @@ export const PHONE_QUERY = "(max-width: 767px)";
 type Clip = { src: string; poster: string };
 const webp = (jpg: string) => jpg.replace(/\.jpe?g$/, ".webp");
 
-/** Full-bleed muted loop behind the hero. The poster is a real <picture> (the LCP element,
- *  phone or desktop crop by media query); the video gets its src only after hydration, so it
- *  never competes with first paint, and a phone loads the small portrait encode (~430 KB)
- *  instead of the 1.6 MB landscape one. Reduced motion keeps the poster; off-screen pauses. */
+/** The poster is the LCP element; the video gets its src after hydration so it never competes with first paint. */
 export function HeroVideo({ desktop, phone }: { desktop: Clip; phone: Clip }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -26,7 +23,7 @@ export function HeroVideo({ desktop, phone }: { desktop: Clip; phone: Clip }) {
 
   return (
     <>
-      {/* WebP first (17% lighter), JPEG fallback; sized so the browser reserves the box before it loads. */}
+      {/* Sized so the browser reserves the box before load. */}
       <picture>
         <source media={PHONE_QUERY} type="image/webp" srcSet={webp(phone.poster)} width={480} height={854} />
         <source media={PHONE_QUERY} srcSet={phone.poster} width={480} height={854} />

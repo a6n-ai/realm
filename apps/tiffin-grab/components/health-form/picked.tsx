@@ -1,12 +1,10 @@
 import { Check } from "lucide-react";
 
-/** The Health form's soft look, shared by its screens. */
-
 export const SOFT = "border border-foreground/10 bg-card shadow-[0_1px_2px_oklch(27%_0.08_352/0.08),0_8px_22px_-14px_oklch(27%_0.08_352/0.35)]";
 
 export const PRESS = "[touch-action:manipulation] transition-transform duration-150 ease-soft active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100";
 
-// Decorative only: chicken, fish and shrimp, never beef or steak.
+// Chicken, fish and shrimp only, never beef or steak.
 export const PLATES = [
   "chicken-shawarma-bowl",
   "mediterranean-salmon",
@@ -20,7 +18,6 @@ export const PLATES = [
 
 export const plate = (i: number) => PLATES[i % PLATES.length]!;
 
-/** The tick on a picked card, so a pick reads without an outline. Its card is `group relative`. */
 export function Picked() {
   return (
     <span aria-hidden className="absolute -top-1.5 -right-1.5 hidden size-6 place-items-center rounded-full bg-primary text-primary-foreground group-aria-checked:grid">

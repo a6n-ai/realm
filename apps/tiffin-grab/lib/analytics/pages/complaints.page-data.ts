@@ -19,10 +19,9 @@ import { complaintHref, NOT_LINKED, scopeToComplaintFilters, type ComplaintFilte
 import { OPEN_STATUSES } from "@/lib/support/ticket-status";
 import type { StatWire } from "./stat-wire";
 
-// The complaints tab's sections, shared by both apps. The caller has already passed ticket:read.
+// The caller has already passed ticket:read.
 const TICKET_TONE: Record<string, Tone> = { open: "warning", in_progress: "c2", waiting_on_customer: "c3", resolved: "success", closed: "muted" };
 
-/** Drill-through link: carries the page's active filters plus the clicked slice. */
 const ticketsHref = (scope: AnalyticsScope, extra: Partial<ComplaintFilters> = {}) => complaintHref("/dashboard/tickets", { ...scopeToComplaintFilters(scope), ...extra });
 
 export const complaintsLayout = (scope: AnalyticsScope) => ({ calendarHeight: calendarSkeletonHeight(scope) });
@@ -95,7 +94,6 @@ export async function complaintsCategories(scope: AnalyticsScope) {
   return rows.map((r) => ({ category: r.category, n: r.n, href: ticketsHref(scope, { categories: [r.value] }), muted: r.isComplaint ? 0 : 1 }));
 }
 
-/** Every sub-category ranked together, so no category has to be picked first. */
 export async function complaintsSubcategories(scope: AnalyticsScope) {
   const rows = await getTopIssues(scope, 100);
   return rows.map((r) => ({

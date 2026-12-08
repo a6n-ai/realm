@@ -7,8 +7,7 @@ import { round2 } from "@foundry/commons/util/money";
 
 const COUNT_MS = 900;
 
-/** A glass checkout receipt for one real plan: lines drop in once it is in view, then the
- *  saving counts up to its total. Reduced motion shows the finished receipt straight away. */
+/** Reduced motion shows the finished receipt. */
 export function SavingsReceipt({ savings, className, label = "Example plan" }: { savings: PromoReceipt & { upTo?: number | null }; className?: string; label?: string }) {
   const usd = useFormatMoney();
   const ref = useRef<HTMLDivElement>(null);
@@ -24,7 +23,6 @@ export function SavingsReceipt({ savings, className, label = "Example plan" }: {
       if (!e?.isIntersecting) return;
       io.disconnect();
       setShown(true);
-      // Count starts as the last line lands, so the total reads as their sum.
       const start = performance.now() + 120 * savings.lines.length + 200;
       const tick = (now: number) => {
         const t = Math.min(1, Math.max(0, (now - start) / COUNT_MS));
@@ -57,7 +55,7 @@ export function SavingsReceipt({ savings, className, label = "Example plan" }: {
       </dl>
       <p className="tg-receipt__total">
         <span>You save</span>
-        {/* The live counter is visual only; the real figure is what assistive tech reads. */}
+        {/* The live counter is visual only; assistive tech reads the real figure. */}
         <strong aria-hidden>{usd(total)}</strong>
         <span className="sr-only">{usd(savings.total)}</span>
       </p>

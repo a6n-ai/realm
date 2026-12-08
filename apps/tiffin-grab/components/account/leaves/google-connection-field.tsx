@@ -5,7 +5,6 @@ import { GoogleConnection } from "@foundry/auth-ui";
 import type { AuthUi } from "@foundry/auth-ui";
 import { authClient } from "@/lib/auth/client";
 
-/** Connect / disconnect Google for the signed-in user; `callbackURL` is where Google returns after linking. */
 export function GoogleConnectionField({
   connected,
   callbackURL,
@@ -20,7 +19,7 @@ export function GoogleConnectionField({
     <GoogleConnection
       connected={connected}
       ui={ui}
-      // Linking only accepts a Google account with this account's email (Better Auth default).
+      // By default Better Auth only links a Google account with this account's email.
       onConnect={() => authClient.linkSocial({ provider: "google", callbackURL })}
       onDisconnect={async () => {
         // Better Auth 1.7 unlinks by account row id, not provider.

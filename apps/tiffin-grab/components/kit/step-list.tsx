@@ -4,7 +4,6 @@ import { IconTile, type IconTint } from "./icon-tile";
 
 export type Step = { icon: ReactNode; tint: IconTint; title: string; body: string };
 
-/** "How it works" as short steps joined by a line, like an onboarding screen, instead of a paragraph. */
 export function StepList({ steps }: { steps: Step[] }) {
   return (
     <Card className="p-5">

@@ -13,17 +13,10 @@ import { resolveProvince, resolveTaxLines, type Province } from "./canada";
 const log = createLogger("checkout-taxes");
 
 /**
- * The single answer to "which tax lines apply to this checkout", used by the
- * checkout preview (reprice), createOrder, and the renewal requote. Having one
- * function is the point: when the preview and the order resolved tax in two
- * places, the customer could be shown a total that differed from the one charged.
- *
- * When the delivery address resolves to a province, that province's lines (with
- * admin overrides) are used — even if an admin has zeroed them all, e.g. because
- * the food is exempt; falling back to the method's taxes then would quietly
- * re-tax an order the admin decided should carry none. The payment method's own
- * taxes apply only when no province can be resolved, so an install configured
- * before province tax keeps billing as before. Never both — that would double-tax.
+ * The one answer to "which tax lines apply", shared by preview, createOrder and renewal requote so the total shown is
+ * the total charged.
+ * A resolved province uses its lines (with admin overrides) even when an admin zeroed them all; the method's taxes
+ * apply only when no province resolves. Never both.
  */
 export async function resolveCheckoutTaxes(args: {
   postalCode?: string | null;
@@ -71,9 +64,8 @@ export const taxLinesFromQuote = (quote: TaxQuote) =>
   quote.lines.map((l) => ({ name: l.label, ratePct: l.ratePct, amount: l.amountCents / 100 }));
 
 /**
- * The one pricing+tax entry point for preview, createOrder, renewal requote and
- * admin inquiry orders. Stripe Tax when enabled; otherwise (or on any failure)
- * the existing province/method lines via resolveCheckoutTaxes, so checkout is never blocked.
+ * The one pricing+tax entry point (preview, createOrder, renewal requote, admin inquiry orders).
+ * Stripe Tax when enabled; on any failure the province/method lines, so checkout is never blocked.
  */
 export async function priceWithTax(args: {
   selections: PricingSelections;

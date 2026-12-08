@@ -22,11 +22,8 @@ import { RowTag } from "./row-tags";
 
 type ListColumn = OrderSortColumn | "owner" | "cost";
 
-// Single source of truth for the table's columns. DataTable renders the header
-// and DataTable.Skeleton renders the loading twin from this same array, so the
-// two can never drift. "deployment" isn't a server sort key (see
-// OrderSortColumn), so it's a plain non-sortable column here.
-// Deployment and city sit under the name, so the table fits without sideways scroll.
+// The table and its skeleton share this array. "deployment" is not a server sort key. Deployment and city sit
+// under the name so the table fits without sideways scroll.
 const COLUMNS: readonly Column<ListColumn>[] = [
     { key: "name", label: "Name", sortable: true, width: "w-72" },
     { key: "status", label: "Status", sortable: true, width: "w-32" },

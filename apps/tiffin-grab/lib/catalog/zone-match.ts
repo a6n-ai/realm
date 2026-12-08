@@ -47,7 +47,6 @@ export async function assertServiceable(at: ZoneLocation, orgId?: string | null)
   }
 }
 
-/** assertServiceable for a saved-address form: format first, then zone. */
 export async function assertAddressServiceable(
   input: { addressLine: string; city: string; postalCode: string },
   orgId?: string | null,

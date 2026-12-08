@@ -137,7 +137,6 @@ describe("OrderWeekHub (admin, shadcn)", () => {
       expect(screen.queryByRole("button", { name })).toBeNull();
     }
     expect(screen.queryAllByRole("combobox")).toEqual([]);
-    // The status box still says where the day stands, with no buttons in it.
     expect(within(screen.getByTestId("status-card")).queryAllByRole("button")).toEqual([]);
   });
   it("reschedule shows all eating days in a week picker (week label + arrows); the delivery day is chosen automatically", () => {
@@ -171,7 +170,6 @@ describe("OrderWeekHub (admin, shadcn)", () => {
       expect(card.getByText("Upcoming")).toBeInTheDocument();
       expect(card.getByText("Nothing to confirm yet.")).toBeInTheDocument();
       for (const name of ["Mark delivered", "Mark not delivered…", "Put on hold…"]) expect(card.queryByRole("button", { name })).toBeNull();
-      // The day's own actions live in the same box.
       expect(card.getByRole("button", { name: "Move to another day" })).toBeInTheDocument();
     });
     it("on the day, past the cutoff: Mark delivered saves delivered", async () => {
@@ -239,7 +237,6 @@ describe("OrderWeekHub (admin, shadcn)", () => {
       render(<OrderWeekHub data={withPaused(1)} />);
       expect(screen.getByRole("button", { name: "Resume this day" })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Move to another day" })).toBeInTheDocument();
-      // Resume all lives in the pause drawer now, not on the page.
       expect(screen.queryByRole("button", { name: "Resume all" })).toBeNull();
     });
     it("an upcoming day offers Pause this day, which pauses only that date", async () => {

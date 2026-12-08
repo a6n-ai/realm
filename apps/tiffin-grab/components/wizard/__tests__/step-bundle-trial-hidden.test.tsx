@@ -81,7 +81,6 @@ describe("StepBundle kcal pill", () => {
   it("hides the kcal pill for a size with no kcal (custom meals are 0–0)", () => {
     const zero = { ...meal("custom_zero"), kcalMin: 0, kcalMax: 0 };
     render(<StepBundle catalog={{ ...catalog, mealSizes: [zero] }} selections={{ ...selections, mealSizeId: zero.publicId }} set={vi.fn()} />);
-    // Every card shows its kcal beside the name; the 0–0 one shows none.
     const card = screen.getByText("custom_zero").closest("button")!;
     expect(card.textContent).not.toMatch(/kcal/);
   });
@@ -97,9 +96,8 @@ describe("StepBundle most popular", () => {
     const { container } = render(<StepBundle catalog={{ ...catalog, mealSizes: sizes }} selections={selections} set={vi.fn()} popular={["msz_mid_thali", "msz_nope"]} />);
     const view = within(container);
     expect(view.getByText("Best sellers")).toBeDefined();
-    // Shown once, in the popular row; unknown ids are ignored.
+    // Unknown ids are ignored.
     expect(view.getAllByText("mid_thali")).toHaveLength(1);
-    // Always two: the ranked one plus a catalog top-up.
     expect(view.getAllByText("Best seller")).toHaveLength(2);
   });
 });

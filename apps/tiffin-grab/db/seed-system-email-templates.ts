@@ -1,9 +1,6 @@
 /**
- * Idempotent seed: notification_template row for "review_nudge" (2026-09
- * migration off direct SES send). The copy still lives in
- * @foundry/google-reviews' nudge-email.ts, which fully renders subject/html/
- * text before handing it to reviewNudgeEmailProvider — so this template is a
- * pure passthrough, not a duplicate of that copy.
+ * notification_template row for "review_nudge". A pure passthrough: @foundry/google-reviews' nudge-email.ts
+ * already renders subject, html and text.
  *
  * Run:
  *   DATABASE_URL="$DIRECT_DATABASE_URL" tsx apps/tiffin-grab/db/seed-system-email-templates.ts

@@ -2,7 +2,6 @@ export type SetupState = {
   googleReady: boolean;
   connected: boolean;
   photos: { have: number; total: number };
-  /** How many of the four store parts (website, return policy, contact, delivery) have been sent. */
   businessSent: number;
   listingsSynced: boolean;
 };

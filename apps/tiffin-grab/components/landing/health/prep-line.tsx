@@ -3,14 +3,10 @@
 import { useEffect, useRef } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 
-/** Pixels a second the row drifts on its own. */
 const DRIFT = 34;
-/** After the visitor moves the row, leave it alone this long before drifting again. */
 const HANDS_OFF_MS = 2600;
 
-/** One row of photo cards that drifts sideways without end, and that the visitor can also scroll, swipe or step through.
- *  The cards are laid out twice; when the first run has gone by, the row jumps back by exactly one run, which looks like nothing.
- *  It rests under the pointer, under a finger, with keyboard focus inside, off screen, and for visitors who asked for less motion. */
+/** The cards are laid out twice; past the first run the row jumps back exactly one run. */
 export function PrepLineRow({ items }: { items: { src: string; name: string }[] }) {
   const row = useRef<HTMLDivElement>(null);
   const hold = useRef({ hover: false, focus: false, until: 0, seen: false });
@@ -20,7 +16,6 @@ export function PrepLineRow({ items }: { items: { src: string; name: string }[] 
     if (!el) return;
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const run = () => el.scrollWidth / 2;
-    // Keep the scroll position inside the first run, whichever way the visitor went.
     const wrap = () => {
       if (el.scrollLeft >= run()) el.scrollLeft -= run();
       else if (el.scrollLeft <= 0) el.scrollLeft += run();
@@ -38,7 +33,7 @@ export function PrepLineRow({ items }: { items: { src: string; name: string }[] 
       const dt = Math.min(64, now - last);
       last = now;
       if (!calm && h.seen && !h.hover && !h.focus && now > h.until && !document.hidden) {
-        // scrollLeft is whole pixels in some browsers, so carry the fraction to the next frame.
+        // scrollLeft is whole pixels in some browsers, so carry the fraction.
         carry += (DRIFT * dt) / 1000;
         const step = Math.floor(carry);
         if (step > 0) { el.scrollLeft += step; carry -= step; }

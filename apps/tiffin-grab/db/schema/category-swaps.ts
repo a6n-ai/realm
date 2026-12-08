@@ -3,16 +3,8 @@ import { bigint, date, index, integer, numeric, pgTable, text } from "drizzle-or
 import { deliveries } from "./deliveries";
 import { organization } from "./organizations";
 
-// Every applied swap on a specific delivery. Eligibility (which category pairs
-// may EVER swap) lives globally on category_swap_pairs (db/schema/menu.ts), not
-// per meal size — there is no admin-authored ratio table anymore: the trade is
-// always flat 1 TU of fromCategory for 1 TU of toCategory. qtyFrom/qtyTo here are
-// PICK-COUNT deltas, derived at apply time from the chosen TU amount divided by
-// each category's own meal_size_items.tuAmount (see category-swaps.service.ts) —
-// not read off a rule row, because there is no rule row. Snapshotted at apply
-// time so a later admin edit to a category's tuAmount can never retroactively
-// change a swap a customer already applied — same "snapshot, don't re-derive"
-// principle as orders.categoryCounts.
+// Every applied swap on a delivery. Which category pairs may swap is on category_swap_pairs. qtyFrom/qtyTo are
+// pick-count deltas, snapshotted at apply so a later tuAmount edit cannot change a swap already applied.
 export const deliveryCategorySwaps = pgTable("delivery_category_swaps", {
   ...baseColumns("dcs"),
   deliveryId: bigint("delivery_id", { mode: "bigint" })
@@ -31,12 +23,9 @@ export const deliveryCategorySwaps = pgTable("delivery_category_swaps", {
   // TU per received pick, snapshotted at apply from the pair's exchange override so a
   // later override edit can't resize this swap. NULL = natural exchange (legacy rows).
   receiveTu: numeric("receive_tu", { precision: 6, scale: 2, mode: "number" }),
-  // Client-scoping — see orders.organizationId for the pattern. Nullable during backfill.
   organizationId: text("organization_id").references(() => organization.id),
 }, (t) => [
-  // Applying the same (from, to) pair twice on one delivery is legitimate now
-  // (stack more of the same swap) — validateSwapStack bounds the total by what's
-  // actually available, so there's nothing to uniquely constrain here anymore.
+  // Not unique on (delivery, from, to): the same pair may stack; validateSwapStack bounds the total.
   index("delivery_category_swaps_delivery_idx").on(t.deliveryId),
   index("delivery_category_swaps_organization_idx").on(t.organizationId),
 ]);

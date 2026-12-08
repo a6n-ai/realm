@@ -1,8 +1,7 @@
 import { WorkflowEntrypoint } from "cloudflare:workers";
 import { createWake } from "./wake.js";
 
-// Page refresh and campaign sends run in the app (they need the DB and the Next runtime), so a
-// Workflow only sleeps until its time and re-enters the Worker over the service binding.
+// These jobs need the app's DB and runtime, so a Workflow only sleeps and re-enters over the service binding.
 async function postSelf(env, path) {
   const res = await env.WORKER_SELF_REFERENCE.fetch(`https://internal${path}`, {
     method: "POST",
@@ -14,8 +13,7 @@ async function postSelf(env, path) {
 const RETRY = { retries: { limit: 5, delay: "30 seconds", backoff: "exponential" } };
 const FALLBACK_MS = 15 * 60_000;
 
-// The route books the next wake itself on success. If it still fails after the step's retries, book a
-// fallback here so the chain never dies silently; the failure is logged and shows in Scheduled jobs.
+// The route books the next wake on success; after the retries fail, book a fallback so the chain never dies.
 async function sleepThenPost(event, step, env, path, binding, prefix) {
   await step.sleepUntil("wait", new Date(event.payload.at));
   try {

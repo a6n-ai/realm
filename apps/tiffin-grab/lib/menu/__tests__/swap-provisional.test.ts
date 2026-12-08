@@ -30,7 +30,6 @@ describe("Dynamic provisional swap generation", () => {
   };
 
   it("Test 1 & 2: Provisional swap removes 12oz, leaving 8oz to get its own valid options", () => {
-    // Base options without pending swaps
     const baseOpts = computeAllSwapOptions({
       composition,
       applied: [],
@@ -39,7 +38,6 @@ describe("Dynamic provisional swap generation", () => {
     // First sabzi is 12oz (1.5 TU)
     expect(baseOpts[0]!.validBundles[0]?.getNatural).toBe("12oz");
 
-    // With a pending swap of 1 sabzi
     const pendingApplies: SwapRow[] = [{ fromCategory: "sabzi", toCategory: "daal", qtyFrom: 1, qtyTo: 1 }];
     const dynamicOpts = computeAllSwapOptions({
       composition,
@@ -69,16 +67,13 @@ describe("Dynamic provisional swap generation", () => {
   });
 
   it("Test 4: Undo a swap restores the correct previous state", () => {
-    // First swap 12oz
     let pendingApplies: SwapRow[] = [{ fromCategory: "sabzi", toCategory: "daal", qtyFrom: 1, qtyTo: 1 }];
-    // Undo it -> back to empty
     pendingApplies = [];
     const revertedOpts = computeAllSwapOptions({
       composition,
       applied: pendingApplies,
       pairs: [{ fromCategory: "sabzi", toCategory: "daal" }],
     });
-    // Back to 12oz
     expect(revertedOpts[0]!.validBundles[0]?.getNatural).toBe("12oz");
   });
 });

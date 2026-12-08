@@ -3,7 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen, cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-let reducedMotion = true; // default to reduced so the count-up resolves instantly
+let reducedMotion = true; // Default to reduced so the count-up resolves instantly.
 vi.mock("motion/react", () => ({ useReducedMotion: () => reducedMotion }));
 
 import { AnimatedNumber } from "../animated-number";

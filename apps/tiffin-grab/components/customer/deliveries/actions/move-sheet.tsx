@@ -15,7 +15,7 @@ import { formatDateOnly } from "@/lib/format/datetime";
 
 const weekdayLong = (iso: string) => formatDateOnly(iso, { mode: "weekdayLong" });
 
-// Plain spans on theme tokens, so the admin (shadcn) and kit sheets both render them.
+// Theme tokens only, so both the admin (shadcn) and kit sheets render them.
 const Pill = ({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) => (
   <li className="c-surface inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1 text-footnote font-medium">
     <Icon aria-hidden className="size-3.5 shrink-0" />
@@ -26,14 +26,11 @@ const Pill = ({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode 
 export function MoveSheet({ trip, plan, agenda, day: sourceDate, open, onDone, ui }: ActionSheetProps) {
   const { Shell, PrimaryButton, Notice, Reason, OptionCard } = useSheetUi(ui);
   const [now] = useState(() => Date.now());
-  // Which eating day is moving: the one the customer selected, or the trip's own date if none was passed.
   const source = sourceDate ?? trip.date;
   const av = actionAvailability(trip, now, plan.ctx).move;
-  // A meal delivery always moves whole.
   const meals = !!plan.ctx.quantity;
   const unit = unitOf(plan.ctx);
   const split = !meals && trip.coversDates.length + (trip.extraDates?.length ?? 0) > 1;
-  // A day can hold several tiffins once others moved onto it: ask how many go.
   const onDay = tripCounts(trip).get(source) ?? 1;
   const [qty, setQty] = useState(1);
   const options = useMemo(() => moveOptions(trip, plan.days, now, plan.ctx, plan.today, undefined, source, qty), [trip, plan, now, source, qty]);
@@ -52,7 +49,6 @@ export function MoveSheet({ trip, plan, agenda, day: sourceDate, open, onDone, u
     setPicked(end);
     setWeek(wk(end));
   };
-  // First day the next plan delivers inside this sheet's range: those days are greyed, so say why up front.
   const renewalFrom = options.find((o) => plan.ctx.otherPlanDays?.[o.carriedOn] === "renewal")?.carriedOn;
   const { pending, error, run } = useCommit(onDone);
   const chosen = options.find((o) => o.date === picked);
@@ -122,7 +118,7 @@ export function MoveSheet({ trip, plan, agenda, day: sourceDate, open, onDone, u
               />
               {reason && <Reason>{reason}</Reason>}
               {!meals && chosen && chosen.carriedOn !== chosen.date && (
-                // Staff and customers read "Move to Tue" as a Tuesday drop-off; on a plan with no Tuesday truck it isn't.
+                // "Move to Tue" reads as a Tuesday drop-off; on a plan with no Tuesday truck it isn't.
                 <Notice>No delivery on {humanDate(chosen.date)}. It arrives {humanDate(chosen.carriedOn)} with {weekdayLong(chosen.date)}&apos;s menu.</Notice>
               )}
               {chosen ? (

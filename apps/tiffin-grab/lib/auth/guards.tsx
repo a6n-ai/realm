@@ -40,8 +40,8 @@ const onPlatformBypass = async (userId: string, perms: Record<string, string[]>)
 export const { can, requirePermission } = createOrgPermissionGuards({ getAccess: getOrgAccess, onPlatformBypass });
 
 /**
- * For page and layout renders: a denial shows the no-access page (app/(dashboard)/dashboard/forbidden.tsx).
- * Server actions and route handlers keep `requirePermission`, so they still return the refusal text.
+ * For page and layout renders: a denial shows the no-access page. Server actions and route handlers keep
+ * `requirePermission`, so they still return the refusal text.
  */
 export async function requirePagePermission(perms: Record<string, string[]>): Promise<void> {
   try {
@@ -55,10 +55,9 @@ export async function requirePagePermission(perms: Record<string, string[]>): Pr
 const guardsFor = (organizationId: string) =>
   createOrgPermissionGuards({ getAccess: () => getOrgAccessFor(organizationId), onPlatformBypass });
 
-/** Like `can`, but against the caller's role in `organizationId` rather than the active org. */
 export const canIn = (organizationId: string, perms: Record<string, string[]>) => guardsFor(organizationId).can(perms);
 
-/** Like `requirePermission`, but against the caller's role in `organizationId`. Use for writes to an org taken from input. */
+/** Use for writes to an org taken from input. */
 export const requirePermissionIn = (organizationId: string, perms: Record<string, string[]>) =>
   guardsFor(organizationId).requirePermission(perms);
 
@@ -95,9 +94,8 @@ export async function requireCanAssignRole(organizationId: string, role: string)
 }
 
 /**
- * Acting on a member (re-roling, removing) needs the caller to hold everything the target's CURRENT roles grant.
- * Role names that no longer exist grant nothing, so they are skipped: otherwise a deleted custom role would leave
- * that member permanently out of reach for everyone but owners.
+ * Acting on a member needs everything their CURRENT roles grant. Deleted role names grant nothing and are skipped, or
+ * that member would be out of reach for all but owners.
  */
 export async function requireCanActOnRoles(organizationId: string, roleList: string | null | undefined): Promise<void> {
   const names = (roleList ?? "").split(",").map((r) => r.trim()).filter(Boolean);

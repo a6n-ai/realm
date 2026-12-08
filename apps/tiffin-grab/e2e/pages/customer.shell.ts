@@ -1,7 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 
-/** Customer `/me` chrome (header / bottom nav on desktop+mobile). */
 export class CustomerShell {
   constructor(readonly page: Page) {}
 

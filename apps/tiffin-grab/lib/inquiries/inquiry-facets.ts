@@ -12,10 +12,8 @@ const SUB_STATUS_FACET_OPTIONS = [
   ...SUB_STATUSES.map((s) => ({ value: s, label: SUB_STATUS_META[s].label })),
 ];
 
-// One facet spec: parseFilterState (server) and FacetFilters (client) read the same
-// shape, so this file stays free of the database. Search is the "search" facet — rendered by the
-// nav-bar search, not FacetFilters — and its OR(fullName, phone) is folded into
-// the condition. Options only label the controls, so the export passes none.
+// No database here: parseFilterState (server) and FacetFilters (client) share this spec. The "search" facet is rendered
+// by the nav-bar search.
 export function inquirySpec({ owners, sources, subsources, zones }: SpecOptions): FacetDef[] {
   return [
     { kind: "pills", field: "subStatus", label: "Status", options: SUB_STATUS_FACET_OPTIONS },

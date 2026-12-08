@@ -17,7 +17,6 @@ const PLUGIN_PATHS = [
   "/dashboard/settings",
 ] as const;
 
-/** Install/uninstall any plugin in the app registry. */
 export async function setPluginInstalledAction(id: string, installed: boolean): Promise<ActionResult> {
   return staffAction({ guard: { settings: ["write"] }, revalidate: PLUGIN_PATHS }, async () => {
     const plugin = PLUGINS.find((p) => p.id === id);

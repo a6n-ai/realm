@@ -33,7 +33,6 @@ export type RuleInput = {
 const FIELDS = MEAL_RULE_FIELDS;
 const ACTIONS = MEAL_RULE_ACTIONS;
 
-/** Which value column a field uses — one, never more. */
 export function valueKindFor(field: MealRuleField): "ids" | "keys" | "text" {
   if (field === "category") return "keys";
   if (field === "dish_name") return "text";

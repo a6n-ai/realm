@@ -30,7 +30,6 @@ export function adminRoute(fn: (req: Request) => Promise<unknown>, opts?: Opts) 
   });
 }
 
-/** Same for a route under `[id]`: awaits `ctx.params` and hands `id` to `fn`. */
 export function adminIdRoute(fn: (req: Request, id: string) => Promise<unknown>, opts?: Opts) {
   return handler(async (req: Request, ctx: IdCtx): Promise<Response> => {
     await requirePermission(needs(req, opts));

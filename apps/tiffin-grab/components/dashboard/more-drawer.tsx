@@ -8,9 +8,6 @@ import { lockSession } from "@/lib/auth/lock-actions";
 import { SECTIONS } from "./app-sidebar";
 import { useNavAllowed } from "./nav-access-provider";
 
-// Full mobile navigation surfaced from the bottom bar's More tab: every
-// permission-filtered SECTIONS group as link rows, plus account/lock/logout in a
-// pinned footer. Mirrors the sidebar; the bottom bar owns mobile nav.
 export function MoreDrawer({
   open,
   onOpenChange,

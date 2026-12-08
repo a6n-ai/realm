@@ -8,7 +8,6 @@ export const REVENUE_COHORT_LABEL: Record<RevenueCohortKey, string> = {
   trials: "Trials",
 };
 
-/** Theme chart tokens — keep Overview pie segments stable across empty slices. */
 export const REVENUE_COHORT_COLOR: Record<RevenueCohortKey, string> = {
   renewals: "var(--color-chart-1)",
   new: "var(--color-chart-2)",

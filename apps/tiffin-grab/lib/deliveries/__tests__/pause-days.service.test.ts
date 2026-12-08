@@ -151,7 +151,6 @@ describe("pauseDays / releasePausedDays", () => {
     expect(moved?.status).toBe("scheduled");
     expect(moved?.makeupForDeliveryId).toBe(rows.find((r) => r.deliveryDate === "2030-01-09")!.id);
     expect(rows.filter((r) => r.status === "scheduled")).toHaveLength(5);
-    // Running again finds nothing left to move.
     await lapseElapsedPauses(o.id);
     expect(await rowsFor(o.id)).toHaveLength(rows.length);
   });

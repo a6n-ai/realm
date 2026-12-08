@@ -60,8 +60,7 @@ function CopyValue({ label, value }: { label: string; value: string }) {
 
 function MoneyTxRow({ tx, currency }: { tx: MoneyLedgerTx; currency: string }) {
   const tz = useTimezone();
-  // The ledger is the business's: its credit is the customer paying. The customer reads it the other
-  // way round, so a payment is money out (−) and a refund or discount is money back to them (+, green).
+  // The ledger is the business's view; the customer reads it reversed: a payment is money out.
   const toCustomer = tx.direction === "debit";
   const method = tx.payment ? paymentMethodDisplay(tx.payment) : null;
   const details: { label: string; value: ReactNode }[] = [
@@ -127,7 +126,7 @@ export function TransactionsList({
   const tz = useTimezone();
   return (
     <div className="flex flex-col gap-4">
-      {/* Stays while a filter is on, so an empty filtered result can still be cleared. */}
+      {/* Stays while a filter is on, so an empty result can still be cleared. */}
       {(total > 0 || filtered) && <FilterBar spec={MONEY_LEDGER_FACETS} />}
       {items.length === 0 ? (
         <EmptyState

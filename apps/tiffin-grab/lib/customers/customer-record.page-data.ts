@@ -13,10 +13,9 @@ import { walletService } from "@/lib/wallet/wallet.service";
 
 export type CustomerProfile = Awaited<ReturnType<typeof getCustomerProfile>>;
 
-// Each app gates the page (customer:read) before calling these; what a section needs beyond that is checked here.
-// The profile carries the internal id: it goes in, never out.
+// The caller gates the page (customer:read); what a section needs beyond that is checked here. The profile carries the
+// internal id: it goes in, never out.
 
-/** The customer behind a public id; null when there is none. */
 export async function customerProfile(publicId: string): Promise<CustomerProfile | null> {
   try {
     return await getCustomerProfile(publicId);

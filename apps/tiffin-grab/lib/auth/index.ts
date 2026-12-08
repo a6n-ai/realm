@@ -75,34 +75,22 @@ export const auth = betterAuth({
     ...(cookieDomain() ? [`https://${cookieDomain()}`, `https://health.${cookieDomain()}`] : []),
   ],
   secret: authSecret("auth"),
-  // Magic links are invites only, issued server-side by lib/auth/invite-links
-  // (auth.api calls skip the HTTP router, so they are unaffected). Public
-  // sign-in stays email-code / password; an open magic-link route would be a
-  // second, unreviewed way to mail a sign-in token to any address.
-  // disabledPaths gates only the HTTP router (better-auth api/index.mjs onRequest);
-  // server actions call auth.api.* and keep working. Every org/admin mutation below is
-  // done through a guarded server action (ceiling, owner and audit rules), so the raw
-  // HTTP twins would bypass those rules. Client-used routes (set-active, accept/reject
-  // invitation, reads) stay open.
+  // Magic links are invites only, issued server-side (lib/auth/invite-links). Raw org/admin mutation routes would
+  // bypass the ceiling, owner and audit rules of the guarded server actions.
+  // disabledPaths gates only the HTTP router, so auth.api calls still work.
   disabledPaths: DISABLED_PATHS,
   database: drizzleAdapter(db, {
     provider: "pg",
-    // organization/member/invitation must be listed too — the organization plugin's
-    // own endpoints (acceptInvitation, createInvitation, ...) resolve models through
-    // this adapter, and an explicit `schema` here takes precedence over the db's own
-    // full schema (see @better-auth/drizzle-adapter's getSchema: `config.schema ||
-    // db._.fullSchema`), so an incomplete map throws "model not found" at call time.
+    // An explicit `schema` overrides db._.fullSchema in @better-auth/drizzle-adapter, so organization/member/invitation
+    // must be listed or the org plugin throws "model not found".
     schema: { user: users, account, session, verification, organization, organizationRole, member, invitation, rateLimit },
   }),
   advanced: {
     database: { generateId: false },
     cookiePrefix: AUTH_COOKIE_PREFIX,
-    // Trust ONLY the one header the edge sets: cf-connecting-ip, which Cloudflare overwrites on every
-    // request. The default is x-forwarded-for, whose leftmost token better-auth takes verbatim, and
-    // proxies append to that header, so a client can prepend any value and pick its own bucket.
-    // Every rate limit (sign-in 3/10s, OTP 3/60s) keys off this, so a spoofable
-    // IP silently disables all of them. Also keys session.ipAddress, which the
-    // new-device sign-in alert compares against.
+    // Trust only cf-connecting-ip (Cloudflare overwrites it). better-auth's default takes the leftmost x-forwarded-for,
+    // which a client can spoof, disabling every rate limit.
+    // Also keys session.ipAddress for the new-device alert.
     ipAddress: { ipAddressHeaders: trustedIpHeaders() },
     // Unset locally: cookies stay host-only. In prod ("tiffingrab.ca") the session
     // cookie covers the apex public pages and app. alike.
@@ -110,17 +98,11 @@ export const auth = betterAuth({
       ? { crossSubDomainCookies: { enabled: true, domain: cookieDomain() } }
       : {}),
   },
-  // Memory is correct for the single Node instance; Workers isolates share
-  // nothing, so counters go to the rate_limit table there.
+  // Workers isolates share nothing, so counters go to the rate_limit table there.
   rateLimit: { storage: isWorkers() ? "database" : "memory" },
-  // freshAge gates sensitive endpoints (change-email, delete-user) on a
-  // recently-authenticated session. Default is 24h, which is most of a working
-  // day against a 30-day session; 1h keeps a walked-away browser from being
-  // enough to change the account's email.
-  // cookieCache (compact, 5 min) skips a DB round-trip on getSession. User
-  // additionalFields (role, publicId) stay on the cached user object; session
-  // additionalFields do not. Our getSession still requires publicId — if that
-  // ever goes missing on a cache hit, disable this.
+  // freshAge: the 24h default is too long for change-email / delete-user on a walked-away browser.
+  // cookieCache keeps user additionalFields (role, publicId) but not session ones; if publicId ever goes missing on a
+  // cache hit, disable it.
   session: {
     expiresIn: SESSION_MAX_AGE_S,
     freshAge: 60 * 60,
@@ -133,19 +115,12 @@ export const auth = betterAuth({
     // this cannot lock out an existing account with a shorter password.
     minPasswordLength: PASSWORD_MIN_LENGTH,
     maxPasswordLength: PASSWORD_MAX_LENGTH,
-    // Accounts are provisioned by /subscribe's email step (provisionCustomerByEmail)
-    // or by an admin, never by better-auth's own sign-up route.
-    // better-auth still mounts /sign-up/email whenever email+password is
-    // enabled, and nothing in this app calls it — leaving it open is a second,
-    // unvalidated way to create an account that skips every one of those rules.
+    // better-auth mounts /sign-up/email whenever email+password is on; accounts are provisioned only by /subscribe's
+    // email step or an admin.
     disableSignUp: true,
-    // A verified email is required to hold a session. This gates SIGN-IN only —
-    // checkout takes no session at all, so paying is never blocked by it.
-    // better-auth applies this to /sign-in/email but NOT to the emailOTP plugin's
-    // /sign-in/email-otp, so the real enforcement is the session.create.before hook
-    // below; this flag keeps the per-route error accurate.
+    // Gates sign-in only (checkout takes no session). better-auth skips it on /sign-in/email-otp, so the
+    // session.create.before hook is the real enforcement.
     requireEmailVerification: true,
-    // Password reset is OTP-based (emailOTP plugin below); no reset links.
     revokeSessionsOnPasswordReset: true,
     // An invited staff account starts with passwordSet=false and no credential;
     // completing the OTP reset is them choosing a password. Without this they are
@@ -163,15 +138,9 @@ export const auth = betterAuth({
   account: {
     accountLinking: {
       allowUnlinkingAll: true,
-      // Better Auth's default only links Google onto an account whose email WE
-      // already verified. Checkout and admin-invite accounts often are not yet
-      // (166 active customers on 2026-10-07), so Google sign-in failed for them.
-      // Linking anyway needs the guard Better Auth runs on its own unverified-
-      // to-verified paths (email-code sign-in, magic link) but skips here,
-      // since its default never links unverified accounts: /signup makes an
-      // unverified email+password account, so a stranger could pre-register a
-      // victim's address with their own password and the victim's Google
-      // sign-in would verify it for them. See account.create.before.
+      // Checkout and invite accounts are often unverified, so Google links onto them anyway. That needs the guard
+      // Better Auth skips here: a password planted on an unverified account must not survive.
+      // See googleAccountHooks below.
       requireLocalEmailVerified: false,
     },
   },
@@ -180,7 +149,6 @@ export const auth = betterAuth({
   // sign-up createCheckoutAccount already offers. Off without the keys.
   socialProviders: googleSocialProviders({ allowSignUp: true }),
   emailVerification: {
-    // Every account has an email now, so this always fires on signup.
     sendOnSignUp: true,
     // Re-send the link when a blocked user tries to sign in. Without this a
     // never-verified account gets a bare 403 with no way to trigger a new mail —
@@ -207,29 +175,16 @@ export const auth = betterAuth({
     },
   },
   plugins: [
-    // Deliberately NO phoneNumber / username / anonymous plugins. Each mounted live
-    // sign-in endpoints that nothing in this app ever called — the login form only uses
-    // /sign-in/email and /sign-in/email-otp. Unused auth surface is not free: the phone
-    // plugin's OTP senders were stubs that logged the code, so a single LOG_LEVEL=debug
-    // would have put working sign-in codes into CloudWatch for every user with a phone.
-    // Add them back with a real sender, not a stub, if phone or username login is wanted.
-    // The `phone` and `username` COLUMNS stay — they are app data (delivery contact,
-    // profile handle) and are written through usersService, never through a plugin.
+    // Deliberately no phoneNumber / username / anonymous plugins: each mounts live sign-in endpoints nothing calls. The
+    // `phone` and `username` columns are app data, written through usersService.
 
-    // Email OTP: 6-digit codes for password reset and email change. Codes are
-    // stored hashed and expire in 10 min. The single sendVerificationOTP callback
-    // routes each type to the shared @foundry/auth copy via SES.
     emailOTP({
       otpLength: OTP_LENGTH,
       expiresIn: OTP_TTL_SECONDS,
       allowedAttempts: 5,
       storeOTP: "hashed",
-      // Without this, /sign-in/email-otp CREATES an account for any address
-      // that can receive a code — better-auth's email-otp route falls through
-      // to createUser() when the address is unknown and this flag is unset.
-      // It is a separate switch from emailAndPassword.disableSignUp, which
-      // only covers /sign-up/email. Accounts here are provisioned by checkout
-      // or by an admin; nothing may self-register.
+      // Without this /sign-in/email-otp creates an account for any address that can receive a code;
+      // emailAndPassword.disableSignUp does not cover it.
       disableSignUp: true,
       changeEmail: { enabled: true, verifyCurrentEmail: true },
       sendVerificationOTP: async ({ email, otp, type }, ctx) => {
@@ -248,14 +203,9 @@ export const auth = betterAuth({
         await sendInviteLinkEmail(email, url, metadata);
       },
     }),
-    // Admin user management — createUser and setUserPassword only. ban/unban,
-    // removeUser and impersonation stay unmounted: users.status is the single sign-in
-    // switch, softDelete is the only delete, and impersonation needs its own audit
-    // story. No adminClient(): it would pull @foundry/auth (server-only, not in
-    // transpilePackages) into the browser bundle.
+    // createUser and setUserPassword only: users.status is the single sign-in switch and softDelete the only delete.
+    // No adminClient(): it would pull server-only @foundry/auth into the browser bundle.
     adminPlugin({ ac, roles, defaultRole: Role.USER, adminRoles: [Role.ADMIN] }),
-    // Client hierarchy config lives in @foundry/auth (createOrganizationPlugin) —
-    // shared by every Realm app. See foundry/packages/auth/src/organization-plugin.ts.
     createOrganizationPlugin({
       db: db as unknown as Parameters<typeof createOrganizationPlugin>[0]["db"],
       organizationTable: organization,
@@ -268,18 +218,13 @@ export const auth = betterAuth({
       // auth.api — unreachable from inside this config. Every createInvitation
       // caller sends it via sendStaffInviteLink instead.
     }),
-    // Turnstile on code/password endpoints; off until both keys exist (lib/auth/captcha.ts).
     ...(turnstileKeys()
       ? [captcha({ provider: "cloudflare-turnstile", secretKey: turnstileKeys()!.secretKey, endpoints: CAPTCHA_ENDPOINTS })]
       : []),
-    // Google One Tap: sign-in only, off without the Google keys.
     ...googleOneTapPlugins(),
     nextCookies(),
   ],
-  // databaseHooks.session.delete.after fires for all session deletes (sign-out,
-  // revoke-on-password-reset, admin revocation). Querying publicId here costs one
-  // extra SELECT per logout; acceptable for best-effort audit.
-  // Doc ref: https://www.better-auth.com/docs/concepts/database#database-hooks
+  // Fires for every session delete (sign-out, password-reset revoke, admin revoke).
   databaseHooks: {
     // changeEmail and other Better Auth user writes bypass usersService; keep group send lists in step.
     user: {
@@ -302,14 +247,9 @@ export const auth = betterAuth({
         },
       },
     },
-    // Google sign-up already copies the photo onto the new user. Linking Google to
-    // an existing account does not (updateUserInfoOnLink would also overwrite the
-    // name, which carries delivery details like "unit 1703"), so fill in the photo
-    // only, and only when the account has none.
-    //
-    // Google's tokens are never stored: nothing here calls a Google API, so
-    // keeping access/refresh/id tokens would only be credentials at rest to
-    // leak. The photo is read from the ID token before it is dropped.
+    // Linking Google to an existing account does not copy the photo, and updateUserInfoOnLink would overwrite the name,
+    // which carries delivery details like "unit 1703".
+    // Google tokens are never stored: nothing calls a Google API.
     account: googleAccountHooks({
       isEmailVerified: async (userId) => {
         const [owner] = await db.select({ emailVerified: users.emailVerified }).from(users).where(eq(users.id, userId)).limit(1);
@@ -321,10 +261,7 @@ export const auth = betterAuth({
       onError: (err, message) => log.error({ err }, message),
     }),
     session: {
-      // Login gate: only `active` accounts may get a session. Fires after the
-      // credential/OTP check passes, so a deactivated/suspended/deleted user is
-      // authenticated but denied a session. Existing sessions are additionally
-      // re-checked in the Node getSession path (see requireAccountUser).
+      // Only `active` accounts get a session; existing sessions are re-checked on the read path (requireActiveUser).
       create: {
         before: async (sess) => {
           const [u] = await db
@@ -335,15 +272,8 @@ export const auth = betterAuth({
           if (u && u.status !== "active") {
             throw new APIError("FORBIDDEN", { message: "This account is not active. Contact support." });
           }
-          // Verified-email gate. requireEmailVerification only covers
-          // /sign-in/email; the emailOTP plugin's own sign-in route skips it.
-          // Enforcing on session creation catches every method at once, including
-          // any plugin added later.
-          //
-          // Safe against a lockout loop: every better-auth route that both
-          // verifies and opens a session (/verify-email, /sign-in/email-otp,
-          // /email-otp/reset-password) writes emailVerified BEFORE creating the
-          // session, so the user is already verified by the time this runs.
+          // requireEmailVerification misses the emailOTP sign-in route; gating session creation covers every method.
+          // No lockout loop: routes that verify and open a session write emailVerified first.
           if (u && !u.emailVerified) {
             throw new APIError("FORBIDDEN", {
               message: "Verify your email address first — check your inbox (and spam folder) for the link.",
@@ -385,10 +315,7 @@ export const auth = betterAuth({
       },
     },
   },
-  // hooks.after fires after the endpoint runs regardless of outcome.
-  // ctx.context.newSession is set only on success; ctx.context.returned is an
-  // APIError on failure. Phone number body field is `phoneNumber`, not `phone`.
-  // Doc ref: https://www.better-auth.com/docs/concepts/hooks
+  // newSession is set only on success; ctx.context.returned is an APIError on failure.
   hooks: {
     after: createAuthMiddleware(async (ctx) => {
       const failed = ctx.context.returned instanceof APIError;
@@ -404,11 +331,8 @@ export const auth = betterAuth({
         }
       }
 
-      // Security audit: every mapped auth event lands in the SAME append-only
-      // audit_log as the rest of the app, via the shared vocabulary in
-      // @foundry/auth. Sign-in/out keep their dedicated operations below; this
-      // covers password changes, resets, verification, revocations, deletion.
-      // Placed before the early returns so nothing downstream can skip it.
+      // Mapped auth events go to the app's audit_log. Placed before the early returns so nothing downstream can skip
+      // it.
       const auditAction = authAuditAction(ctx.path);
       if (auditAction && !failed) {
         try {
@@ -428,8 +352,6 @@ export const auth = betterAuth({
         }
       }
 
-      // Password changed — OTP reset (body carries email) or authenticated change
-      // (email from the session). Fire the security alert on success only.
       if (ctx.path === "/email-otp/reset-password" || ctx.path === "/change-password") {
         if (failed) return;
         try {
@@ -442,13 +364,11 @@ export const auth = betterAuth({
         return;
       }
 
-      // Every sign-in method is audited; "email" (password) keeps its old label.
       const method = SIGN_IN_METHOD[path];
       if (!method) return;
       const newSession = ctx.context.newSession;
 
       if (newSession) {
-        // Login succeeded — user.publicId is the additionalField usr_…
         try {
           const publicId = (newSession.user as Record<string, unknown>).publicId as string | undefined;
           await recordAudit({

@@ -35,7 +35,7 @@ export function ImageCropperDialog({
   onCancel: () => void;
   onApply: (file: File) => void;
 }) {
-  const [presetIdx, setPresetIdx] = useState(1); // default 1:1
+  const [presetIdx, setPresetIdx] = useState(1);
   const [zoom, setZoom] = useState(1);
   const [optimize, setOptimize] = useState(true);
   const [busy, setBusy] = useState(false);

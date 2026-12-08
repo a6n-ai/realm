@@ -50,18 +50,13 @@ const DATE_ONLY_PRESETS = {
 } satisfies Record<string, Intl.DateTimeFormatOptions>;
 
 /**
- * Render a calendar date (`YYYY-MM-DD`) from a Postgres `date` column.
- *
- * Zone-free by construction: a `date` has no instant, so there is nothing to convert. The
- * internal `timeZone: "UTC"` pins the output to the calendar date and is deliberately NOT a
- * parameter — passing the app timezone here would shift the day (rendering 2026-07-16 in
- * America/Toronto yields "Jul 15, 8:00 PM").
+ * `timeZone: "UTC"` is deliberately not a parameter: the app timezone would shift the day (2026-07-16 renders as Jul 15
+ * in Toronto).
  */
 export function formatDateOnly(
   iso: string,
   opts: { mode?: keyof typeof DATE_ONLY_PRESETS; locale?: string } = {},
 ): string {
-  // See formatEpoch's comment: a fixed default locale avoids a server-vs-client Intl mismatch.
   const { mode = "long", locale = "en-US" } = opts;
   return dateTimeFormat(locale, {
     ...DATE_ONLY_PRESETS[mode],

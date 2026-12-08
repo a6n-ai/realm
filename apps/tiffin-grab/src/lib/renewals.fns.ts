@@ -4,7 +4,6 @@ import { z } from "zod";
 import { renewalCounts, renewalCustomerPageData, renewalPlanList, renewalsFrame, renewedCustomerList } from "@/lib/renewals/renewals.page-data";
 import { guard } from "./guarded";
 
-// The URL's query, as plain strings (see src/search.ts).
 const query = (raw: unknown) => z.record(z.string(), z.string().optional()).parse(raw);
 
 export const loadRenewals = createServerFn({ method: "GET" })

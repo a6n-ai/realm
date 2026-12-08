@@ -6,18 +6,13 @@ import { BrandWordmark } from "@/components/brand-logo";
 import { apexOf, clearSplashFlag, raiseSplashFlag } from "@/lib/splash/handoff";
 import { ThinkingOrb } from "@/components/thinking-orb";
 
-// The site is two hosts: public pages on tiffingrab.ca, the app on app.tiffingrab.ca, and inside one
-// host the public and app areas ship separate CSS builds, so moving between them is a full page load.
-// Until the next page paints the browser shows a blank (on iOS, a white blur). The splash covers the
-// whole load: the page being left raises it and sets a short-lived flag, and the page being opened
-// keeps it up from its first paint (the <head> script in lib/splash/handoff.ts) until it is ready.
+// Cross-host and cross-stylesheet moves are full loads (a white blur on iOS). The page left raises the splash and sets a
+// flag; the page opened keeps it up from first paint (lib/splash/handoff.ts).
 
-/** Dispatch to raise the splash before a full-page navigation this component cannot see (a script
- *  calling location.assign). Links are caught on their own. */
+/** Dispatch before a full-page navigation this component cannot see (location.assign). */
 export const SPLASH_EVENT = "tg:splash";
 export const showSplash = () => dispatchEvent(new Event(SPLASH_EVENT));
 
-/** Whether following `a` leaves this host (directly, or via the apex's 302 to app.). */
 export function leavesHost(a: HTMLAnchorElement, here: URL): boolean {
   if (a.target && a.target !== "_self") return false;
   if (a.hasAttribute("download")) return false;
@@ -36,12 +31,10 @@ export function CrossHostSplash() {
   const [phase, setPhase] = useState<Phase>(false);
   const baseRef = useRef<HTMLDivElement>(null), silkRef = useRef<HTMLDivElement>(null), rootRef = useRef<HTMLDivElement>(null);
 
-  // the page being opened: the <head> script already showed the splash on its first paint
   useEffect(() => {
     if (document.documentElement.dataset.splash === "arrive") setPhase("arrive");
   }, []);
 
-  // the page being left: raise it on any tap that will load another page
   useEffect(() => {
     const raise = () => {
       raiseSplashFlag();
@@ -49,13 +42,12 @@ export function CrossHostSplash() {
       setPhase("leave");
     };
     const onClick = (e: MouseEvent) => {
-      // No defaultPrevented check: next/link cancels the native click to route itself, and a
-      // link the apex 302s to app. still ends in a full load.
+      // No defaultPrevented check: next/link cancels the click, and a link the apex 302s to app. still ends in a full load.
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = (e.target as Element | null)?.closest?.("a[href]");
       if (a instanceof HTMLAnchorElement && leavesHost(a, new URL(location.href))) raise();
     };
-    // a bfcache restore brings the old page back with the splash up: take it down
+    // A bfcache restore brings the old page back with the splash up.
     const onShow = (e: PageTransitionEvent) => {
       if (e.persisted && document.documentElement.dataset.splash) { delete document.documentElement.dataset.splash; setPhase(false); }
     };
@@ -65,8 +57,6 @@ export function CrossHostSplash() {
     return () => { removeEventListener("click", onClick); removeEventListener(SPLASH_EVENT, raise); removeEventListener("pageshow", onShow); };
   }, []);
 
-  // while it shows: mount the shader background (the orb is CSS and already turning); take it down
-  // when the page is ready
   useEffect(() => {
     if (!phase) return;
     const html = document.documentElement, reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -82,10 +72,10 @@ export function CrossHostSplash() {
         .then((d) => { if (alive) { disposeBg = d; rootRef.current?.setAttribute("data-shader", ""); } else d(); })
         .catch(() => { /* no WebGL: the CSS aurora stays */ });
     }
-    if (phase === "leave") timers.push(setTimeout(hide, 10_000)); // an aborted load (download, stop) must not leave it up
+    if (phase === "leave") timers.push(setTimeout(hide, 10_000)); // An aborted load (download, stop) must not leave it up.
     if (phase === "arrive") {
       clearSplashFlag();
-      // let the page's first content paint under it, then fade; never longer than a few seconds
+      // Let the content paint under it, then fade; never longer than a few seconds.
       const ready = () => timers.push(setTimeout(hide, 300));
       if (document.readyState === "complete") ready(); else addEventListener("load", ready, { once: true });
       timers.push(setTimeout(hide, 5000));
@@ -99,7 +89,7 @@ export function CrossHostSplash() {
       <div className="tg-splash__shader" aria-hidden><div ref={baseRef} /><div ref={silkRef} className="tg-splash__silk" /></div>
       <div className="tg-splash__orb"><ThinkingOrb size={140} steps /></div>
       <div className="tg-splash__brand" aria-hidden>
-        {/* a plain img: the mark must be there on the first paint, before any script runs */}
+        {/* A plain img: the mark must be there before any script runs. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/brand/mark.svg" alt="" width={34} height={34} className="tg-splash__mark" />
         <BrandWordmark className="tg-splash__word" />

@@ -1,7 +1,6 @@
 import { formatEpoch } from "@/lib/format/datetime";
 import type { PipelineRow } from "@/lib/inquiries/inquiries.service";
 
-/** Minutes, hours, then days: the card's relative times read the same at a glance. */
 export function ago(ms: number, now: number): string {
   const mins = Math.max(0, Math.round((now - ms) / 60_000));
   if (mins < 60) return `${mins}m ago`;

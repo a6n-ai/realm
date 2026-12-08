@@ -33,14 +33,14 @@ export function StepDuration({
   currentPlan?: CurrentPlanSummary | null;
   minStartDate?: string | null;
   lastTiffin?: string | null;
-  /** Set when the chosen size is a trial: day count replaces the week commitment. */
+  /** Set for a trial size. */
   trial?: { maxDays: number; weekdays: string[] } | null;
-  /** Closed days (YYYY-MM-DD) the start date cannot be. */
+  /** YYYY-MM-DD. */
   holidayDates?: string[];
 }) {
   const [startDateError, setStartDateError] = useState<string | null>(null);
   const plan = catalog.plans.find((p) => p.key === selections.planKey);
-  // A multi-day trial picks its days; a one-day trial just picks a start date on a send day.
+  // A one-day trial just picks a start date on a send day.
   const multiDay = !!trial && trial.maxDays > 1;
   const picks = multiDay ? (selections.eatingDays ?? []).filter((d) => trial.weekdays.includes(d)) : [];
   const freq = catalog.frequencies.find((f) => f.key === selections.frequencyKey);
@@ -51,7 +51,6 @@ export function StepDuration({
   const { minDate, earliest } = startWindow(tomorrow, minStartDate, allowed, closed);
   const categoryName = catalog.foodCategories?.length ? catalog.foodCategories.find((c) => c.key === catalog.plans.find((p) => p.key === selections.planKey)?.foodCategory)?.name : undefined;
   const overlapBound = minStartDate != null && minDate === minStartDate;
-  // The day the customer reads as "my plan ends": the real last tiffin when known.
   const runsThrough = lastTiffin ?? (minStartDate ? addDaysIso(minStartDate, -1) : null);
   const schedule = plannedSchedule(
     trial
@@ -59,7 +58,7 @@ export function StepDuration({
       : { kind: "weekly", startDate: selections.startDate, durationWeeks: selections.durationWeeks, frequency: freq ? { key: freq.key, weekdays: freq.weekdays, template: catalog.foodCategories?.find((c) => c.key === freq.foodCategory)?.template } : null, eatingDays: selections.eatingDays ?? [] },
   );
   const savings = useMemo(() => durationSavings(catalog, selections), [catalog, selections]);
-  // Pre-select the earliest selectable date; a stale or now-invalid pick is replaced too.
+  // A stale or now-invalid pick is replaced too.
   useEffect(() => {
     const cur = selections.startDate;
     const valid = cur && cur >= minDate && allowed.includes(weekdayKey(parseIsoDateUtc(cur))) && !closed.has(cur);
@@ -115,7 +114,7 @@ export function StepDuration({
         );
       }
     } catch {
-      /* ignore malformed intermediate input */
+      /* Ignore malformed intermediate input. */
     }
   };
 

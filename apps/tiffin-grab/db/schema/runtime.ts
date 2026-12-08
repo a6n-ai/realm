@@ -1,8 +1,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, integer, pgTable, text } from "drizzle-orm/pg-core";
 
-// State that lived in Redis or process memory on EC2. Workers isolates share
-// neither, so it moves to Postgres.
+// Workers isolates share no process memory, so this state lives in Postgres.
 
 const nextIdText = sql`(next_id())::text`;
 

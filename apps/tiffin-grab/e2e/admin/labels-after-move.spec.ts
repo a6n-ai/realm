@@ -43,7 +43,6 @@ test("daily labels follow a moved delivery to the new date", async ({ page, brow
 
   await page.goto(`/dashboard/labels?date=${fromDate}`);
   await expect(page.getByRole("heading", { name: /Daily labels/i })).toBeVisible({ timeout: 45_000 });
-  // Old date: the moved source is skipped, so QA must not appear on the packing sheet
   await expect(page.getByText(/QA Customer/i)).toHaveCount(0);
 
   await page.goto(`/dashboard/labels?date=${toDate}`);

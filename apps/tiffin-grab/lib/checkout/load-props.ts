@@ -26,8 +26,8 @@ export async function loadCheckoutProps(orgId: string | null): Promise<CheckoutP
   const userId = await currentUserId();
   if (!session?.user || userId == null) throw new Error("loadCheckoutProps needs a signed-in customer");
   const sessionUserId = session.user.id;
-  // Pre-fill from the account. Name and email come back read-only and are re-taken from the
-  // session server-side; phone and address are editable for this order only.
+  // Name and email are read-only and re-taken from the session server-side; the phone confirmed at checkout is saved to
+  // the account.
   const snapshotPromise = loadCatalogSnapshot(orgId);
   const [{ defaultCountry }, snapshot, contact, savedAddresses, coupons, windows, pendingGift, offer] = await Promise.all([
     getAppSettings(),

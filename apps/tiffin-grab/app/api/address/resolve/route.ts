@@ -15,11 +15,8 @@ const resolveSchema = z.object({
 const RESOLVE_LIMIT = 20;
 const RESOLVE_WINDOW_MS = 60_000;
 
-// Session-only (/api/address is not in PUBLIC_API, so the proxy 401s signed-out callers), always 200 — a throttled or empty result both
-// degrade to "no coordinates yet", never a toast. Preview-only: nothing this
-// route returns is ever persisted (checkout re-resolves server-side at the
-// actual write point), so it uses the cheap non-persist bucket, not
-// resolveAndPersist's storage-licensed one.
+// Session-only (the proxy 401s signed-out callers) and always 200: throttled or empty means no coordinates yet.
+// Preview only, never persisted, so it uses the non-persist Places bucket, not resolveAndPersist's.
 export const POST = handler(async (request: Request): Promise<Response> => {
   const ip = requestIp(request.headers) ?? "unknown";
   if (isRateLimited(ip, RESOLVE_LIMIT, RESOLVE_WINDOW_MS, "address-resolve-ip")) {

@@ -20,10 +20,7 @@ const COUPON_FILL = "var(--chart-1)";
 const SHORT_FILL = "var(--chart-2)";
 const FREE_FILL = "var(--chart-5)";
 
-/**
- * List price of the delivered paid tiffins, less discounts, gives revenue; then each non-zero cost
- * as a negative step, ending at the net profit the stat card shows. All by delivery date, no cash.
- */
+/** All by delivery date, no cash; ends at the net profit the stat card shows. */
 export function buildProfitWaterfall(
   k: Pick<ProfitabilityKpis, "revenue" | "profit" | "listValue" | "planDiscounts" | "coupons">,
   costParts: CostPart[],

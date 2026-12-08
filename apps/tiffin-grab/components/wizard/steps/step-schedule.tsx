@@ -20,19 +20,18 @@ export function StepSchedule({
   currentPlan = null,
   preview = true,
 }: {
-  /** The weekday preview card; off when the dated one under the plan length shows on the same page. */
+  /** Off when the dated preview shows on the same page. */
   preview?: boolean;
   catalog: ClientCatalogSnapshot;
   selections: WizardSelections;
   set: (patch: Partial<WizardSelections>) => void;
   currentPlan?: CurrentPlanSummary | null;
 }) {
-  // Only frequencies that deliver on the meal size's allowed days (all of them when it has none).
   const catalogFrequencies = selectableFrequencies(catalog, selections);
   const allowed = mealAllowedDays(catalog, selections);
-  // Display order only: the default selection below still follows catalog order.
+  // Display order only: the default selection follows catalog order.
   const frequencies = catalogFrequencies.toSorted((a, b) => (a.weekdays?.length ?? 0) - (b.weekdays?.length ?? 0));
-  // The suggestion lives on the card it's about (the old top banner duplicated it): biggest saving reads "Best value".
+  // The biggest saving reads "Best value".
   const bestSave = Math.max(0, ...frequencies.map((f) => savePct(ofCategory(catalog.discounts, f.foodCategory), "delivery", f.publicId, selections.durationWeeks ?? 0, catalog.maxDiscountPct, selections.eatingDays?.length ?? 7)));
   const bounds = tiffinBounds(catalog);
   const row = frequencies.find((f) => f.key === selections.frequencyKey);
@@ -44,8 +43,7 @@ export function StepSchedule({
     set({ eatingDays: sorted, includeSaturday: sorted.includes("sat"), includeSunday: sorted.includes("sun") });
   };
 
-  // Initial selections are static, so pick the first real frequency once the catalog is known. Eating days start
-  // as Mon–Fri (clipped to the max) and are independent of the delivery type.
+  // Eating days start as Mon–Fri, independent of delivery type.
   useEffect(() => {
     if (row || !catalogFrequencies[0]) return;
     set({ frequencyKey: catalogFrequencies[0].key });
@@ -55,11 +53,11 @@ export function StepSchedule({
 
   const weekendsOff = !servesWeekends(catalog, selections);
   const open = (d: DayOfWeek) => !(weekendsOff && isWeekendDay(d)) && dayAllowed(d, allowed);
-  // The range a customer can actually pick: "3 to 7" is wrong when the weekend or the meal size closes days.
+  // The range actually pickable, given closed days.
   const max = Math.min(bounds.max, WEEK_DAYS.filter(open).length);
   const min = Math.min(bounds.min, max);
 
-  // A tap the limit refuses says why on the hint line, instead of a greyed pill that looks broken.
+  // A refused tap explains itself instead of a greyed pill that looks broken.
   const [nudge, setNudge] = useState<"max" | "min" | null>(null);
   const toggle = (day: DayOfWeek) => {
     if (eating.includes(day)) {
@@ -87,7 +85,6 @@ export function StepSchedule({
           {WEEK_DAYS.map((day) => {
             const on = eating.includes(day);
             return (
-              // Only a day the meal can't come on is disabled; the pick limit answers on the hint line.
               <PillToggle key={day} on={on} disabled={!on && !open(day)} onClick={() => toggle(day)}>
                 {DAY_SHORT[day]}
               </PillToggle>
@@ -129,7 +126,7 @@ export function StepSchedule({
               <OptionCard
                 key={f.key}
                 selected={active}
-                // Delivery type only: eating days are chosen first, so switching never changes how many tiffins they get.
+                // Switching delivery type never changes the eating days.
                 onClick={() => set({ frequencyKey: f.key })}
                 className="flex min-h-24 flex-col items-start justify-between gap-3 p-4"
               >
@@ -139,7 +136,6 @@ export function StepSchedule({
                     <span className="text-muted-foreground ml-1.5 text-subhead font-medium">deliveries a week</span>
                   </span>
                   <span className="sr-only">{f.name}</span>
-                  {/* Green like the bundle step's price marks: savings read as money, the saffron stays for selection. */}
                   {save > 0 && <Pill tone="ok" size="sm" aria-label={`Save ${save}%`}>{save === bestSave ? `Best value · Save ${save}%` : `Save ${save}%`}</Pill>}
                 </span>
                 <span className={`text-subhead font-medium ${active ? "text-foreground" : "text-muted-foreground"}`}>
@@ -154,7 +150,6 @@ export function StepSchedule({
 
       {preview ? (
         <section aria-labelledby="sched-preview" className="c-glass-card rounded-[20px] p-5">
-          {/* The tiffin count already sits under the day pills; this card only shows how they arrive. */}
           <h2 id="sched-preview" className={H}>How your tiffins arrive</h2>
           {trips ? <TripTimeline trips={trips} compact /> : null}
         </section>

@@ -1,6 +1,5 @@
 import { SectionCard } from "@/components/ds";
 
-/** Shown on a day page so an empty day is not mistaken for a fault. Renders nothing on an open day. */
 export function HolidayBanner({ closed }: { closed: { name: string; organizationName: string }[] }) {
   if (closed.length === 0) return null;
   return (

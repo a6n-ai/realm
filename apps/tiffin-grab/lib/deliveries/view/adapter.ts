@@ -89,7 +89,6 @@ export function buildPlanContext(a: { counts: TiffinCounts; cutoffHour: number; 
   };
 }
 
-/** Whole days from today to the last tiffin; null when nothing is scheduled. */
 /** Whose drop-off waivers apply. Day plans have always read tiffin's, Jain included. */
 export const dropOffCategory = (sub: { ordering: Ordering; foodCategory: string }): string => (isQuantityOrder(sub) ? sub.foodCategory : "tiffin");
 

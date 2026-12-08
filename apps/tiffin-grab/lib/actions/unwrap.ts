@@ -2,9 +2,8 @@ import type { ActionResult } from "@/lib/actions/action-result";
 import { promptReloadIfStale } from "@foundry/ui/stale-deploy";
 
 /**
- * Server actions return `{ error }` instead of throwing (production redacts thrown errors).
- * Shared hooks like @foundry/address's useAddressBook expect a throw, so client callers
- * unwrap: a refusal becomes an Error with the real message; success drops the `ok` flag.
+ * Actions return `{ error }`, but hooks like @foundry/address's useAddressBook expect a throw, so client callers
+ * unwrap.
  */
 export class ActionError extends Error {
   constructor(message: string, readonly status?: number) {
@@ -19,7 +18,7 @@ export async function unwrapAction<T extends Record<string, unknown> = Record<st
   try {
     r = await result;
   } catch (e) {
-    // A tab built before the last deploy: prompt a reload instead of surfacing Next's raw message.
+    // A tab built before the last deploy: prompt a reload instead of surfacing the raw error.
     if (promptReloadIfStale(e)) throw new Error("A new version of the app is available. Reload the page and try again.");
     throw e;
   }

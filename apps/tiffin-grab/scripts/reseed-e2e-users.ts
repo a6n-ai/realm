@@ -42,7 +42,7 @@ FROM new_admin;
 `);
 
   // Existing admin: attach a credential if one is missing, then refresh the hash — a stale
-  // hash from an earlier run, or from before the scrypt cutover, would otherwise leave the
+  // hash from an earlier run would otherwise leave the
   // login broken with the row looking perfectly fine.
   await db.execute(sql`
 INSERT INTO account (public_id, account_id, provider_id, user_id, password)

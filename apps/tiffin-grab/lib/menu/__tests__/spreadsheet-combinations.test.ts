@@ -1,6 +1,5 @@
-// Promoted from a scratch verification pass against Combination Meals.xlsx
-// (the business's real curated meal-composition rules): the maxTuAmount-bounded
-// salad/raita pair, and a plain sabzi<->daal swap.
+// Cases from the business's curated meal-composition rules (Combination Meals.xlsx):
+// the maxTuAmount-bounded salad/raita pair and a plain sabzi/daal swap.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { eq, inArray } from "drizzle-orm";
 import { nextWeekday } from "@foundry/commons";
@@ -32,9 +31,7 @@ afterEach(async () => {
   if (pairIds.length) await invalidateCatalogSnapshot();
 });
 
-// Idempotent, mirrors adhoc-swap.test.ts's helper: the seed already wires some
-// pairs globally (daal<->sabzi, salad->raita, roti<->rice) — only track (for
-// cleanup) a pair this call actually created.
+// The seed already wires some pairs globally; only track (for cleanup) a pair this call created.
 async function allowPair(from: string, to: string, planId: bigint) {
   const existing = await dishCategoriesService.swapPairExists(from, to, planId);
   if (existing) return;

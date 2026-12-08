@@ -1,8 +1,5 @@
-// P2: the draft → ready → released workflow, meal-gap warnings (informational — they do
-// not block release), and the amend impact report. Gaps matter because the builder shows
-// the union of a plan type's categories and filters dishes by dishes.category, while what
-// a subscriber actually receives is filtered by dish_plans — so a week can look complete
-// and still leave one plan empty on a day.
+// Meal gaps warn but never block release. The builder filters dishes by category while subscribers
+// get them filtered by plan, so a full-looking week can leave one plan empty.
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq, gte, inArray, like, lt } from "drizzle-orm";
 import { db } from "@/db/client";
@@ -19,9 +16,8 @@ const { menuService } = await import("../menu.service");
 const { lockOrder } = await import("@/lib/orders/order-lock");
 const { releaseHealthWeek, resetQuantity, seedHealth, startSunday } = await import("./quantity-fixtures");
 
-// Everything this suite creates is prefixed, and cleanup is scoped to those prefixes.
-// The table-wide `delete(dishes)` the older menu suites use takes the seeded catalog with
-// it, which is what makes ensure-current-menu-week lose whenever it runs afterwards.
+// Cleanup is scoped to this suite's prefix: a table-wide `delete(dishes)` takes the seeded catalog
+// and breaks ensure-current-menu-week.
 const P = "P2GATE";
 
 async function reset() {
@@ -52,7 +48,6 @@ async function dishOn(name: string, category: string, planKey: string) {
   return dish.publicId;
 }
 
-/** name/category dish on EVERY given plan — one row per plan, same conceptual dish. */
 async function sharedOn(name: string, category: string, planKeys: string[]) {
   return Promise.all(planKeys.map((key) => dishOn(name, category, key)));
 }
@@ -94,12 +89,8 @@ describe("menuService release gate", () => {
   });
 
   it("a fixed category with one dish PER PLAN is correct, not surplus", async () => {
-    // The membership filter runs before "take the first dish", so several dishes in one
-    // fixed category can be right — one per plan. A naive count of rows in the cell would
-    // wrongly flag this, which is precisely the mistake the plan-aware check avoids.
-    // "daal" (not "extra"): the TU redesign dropped Extra from every meal size's
-    // composition, so releaseProblems no longer treats it as required by any plan —
-    // daal still is, on both tiffin plans' seeded meal sizes.
+    // Plan filtering runs before "take the first dish", so one dish per plan in a fixed category is right.
+    // daal is required by both tiffin plans' seeded meal sizes.
     const vegOnly = await dishOn("Papad", "daal", "veg");
     const nonVegOnly = await dishOn("Egg Bhurji", "daal", "non-veg");
     const week = await menuService.upsertWeek({ weekStart: "2099-09-28", foodCategory: "tiffin" });
@@ -171,7 +162,6 @@ describe("menuService amend", () => {
   beforeEach(reset);
   afterAll(reset);
 
-  /** A released week with one order holding an explicit pick on `pickedDish`. */
   async function releasedWeekWithPick() {
     const keep = await dishOn("Paneer", "sabzi", "veg");
     const picked = await dishOn("Bhindi", "sabzi", "veg");

@@ -8,7 +8,6 @@ const dayKey = (t: number, tz: string) =>
 export const chatTime = (t: number, tz: string) =>
   dateTimeFormat("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit" }).format(t).toLowerCase();
 
-/** "Today", "Yesterday", else "Mon, Oct 5" (with the year when it isn't this year). */
 export function chatDayLabel(t: number, tz: string, now = Date.now()): string {
   const key = dayKey(t, tz);
   if (key === dayKey(now, tz)) return "Today";

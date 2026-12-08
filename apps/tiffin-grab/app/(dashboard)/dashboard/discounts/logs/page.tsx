@@ -115,7 +115,6 @@ async function DiscountLogsData({ searchParams }: { searchParams: SearchParams }
       .where(where),
   ]);
 
-  // Cards follow the same date range and search as the table.
   const discounted = Number(agg.discounted);
   const logHref = () => {
     const qs = new URLSearchParams();

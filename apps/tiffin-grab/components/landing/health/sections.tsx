@@ -13,12 +13,11 @@ import type { HealthDish } from "@/lib/landing/health-dishes";
 
 export const START = "/subscribe?mode=healthy";
 
-/** Each word is its own span, so a line can rise or light up word by word (health.css). */
 function Words({ text, className }: { text: string; className: string }) {
   return <>{text.split(" ").map((w, i) => <span key={i} className={className} style={{ "--i": i } as CSSProperties}>{w} </span>)}</>;
 }
 
-// Pen doodles, drawn in as their block lands. pathLength 1 lets one dash rule draw any of them.
+// pathLength 1 lets one dash rule draw any doodle.
 const Doodle = ({ className, d, viewBox }: { className: string; d: string; viewBox: string }) => (
   <svg className={`hg-doodle ${className}`} viewBox={viewBox} fill="none" aria-hidden><path pathLength={1} d={d} /></svg>
 );
@@ -26,7 +25,6 @@ const LOOP_ARROW = "M6 44c18-30 44-38 56-20 8 13-8 26-18 16-9-9 4-26 26-28 14-1 
 const SPROUT = "M30 118C28 86 32 60 44 34M44 34C22 36 10 24 8 6c20-2 34 8 36 28ZM40 62c14-18 32-22 48-14-6 18-24 26-48 14Z";
 const SPARK = "M30 4v52M6 16l48 28M54 16 6 44";
 
-// A die-cut sticker: twelve scallops round a disc.
 const SCALLOP = `M100 8${Array.from({ length: 12 }, (_, i) => {
   const mid = ((i + 0.5) * 30 * Math.PI) / 180;
   const end = ((i + 1) * 30 * Math.PI) / 180;
@@ -44,8 +42,6 @@ function Sticker({ top, bottom }: { top: string; bottom: string }) {
 
 const SHOT = (slug: string) => `/landing/health/${slug}.webp`;
 
-/** The opening: a full-width colour field, the offer set large, three facts, and one meal on its plate with photos fanned beside it.
- *  Two tapes cross behind the plate. */
 export function HealthHero() {
   return (
     <section className="hg-hero" aria-labelledby="hg-hero-title">
@@ -78,7 +74,6 @@ export function HealthHero() {
   );
 }
 
-/** The opening of an inner page: the hero's colour field with the page's own headline. */
 export function PageHero({ script, title, lede, children }: { script: string; title: string; lede?: string; children?: ReactNode }) {
   return (
     <section className="hg-hero hg-hero--page" aria-labelledby="hg-page-title">
@@ -95,7 +90,6 @@ export function PageHero({ script, title, lede, children }: { script: string; ti
   );
 }
 
-/** What every meal comes with, whatever the plan. */
 export function Included() {
   return (
     <section className="lp-section hg-reveal" aria-labelledby="hg-included">
@@ -115,7 +109,7 @@ export function Included() {
 
 const RIBBON = ["Macros counted", "Keeps 15 days", "Chef-made", "One or two deliveries a week", "Airtight and insulated"];
 
-/** A tape of running words. The second copy only fills the loop, so it is hidden from readers. */
+/** The second copy only fills the loop, so it is hidden from readers. */
 function Ribbon({ className }: { className: string }) {
   const run = (hidden: boolean) => (
     <ul aria-hidden={hidden || undefined}>
@@ -125,7 +119,6 @@ function Ribbon({ className }: { className: string }) {
   return <div className={`hg-ribbon ${className}`} aria-hidden><div className="hg-ribbon__track">{run(true)}{run(true)}</div></div>;
 }
 
-/** The offer in one paragraph, lit word by word as it scrolls in. */
 export function Statement() {
   return (
     <section className="lp-section hg-say" aria-label="What HealthGrab is">
@@ -160,7 +153,6 @@ export function DishGrid({ dishes }: { dishes: HealthDish[] }) {
   );
 }
 
-/** A full-width block: words on a colour half, a photo on the other, a sticker on the seam. */
 function Split({ id, flip = false, tone, sticker, photo, alt, children }: { id: string; flip?: boolean; tone: "deep" | "bright"; sticker: [string, string]; photo: string; alt: string; children: ReactNode }) {
   return (
     <section className="hg-split" data-flip={flip || undefined} data-tone={tone} aria-labelledby={id}>
@@ -226,7 +218,7 @@ export function Packed() {
       </Split>
       <section className="lp-section hg-reveal" aria-label="How the packaging works">
         <div className="lp-wrap flex flex-col gap-10">
-          {/* Fifteen days, lit one by one as the row scrolls in. Decorative: the block above says it. */}
+          {/* Decorative: the block above says it. */}
           <ol className="hg-days" aria-hidden>{DAYS.map((n) => <li key={n} style={{ "--i": n } as CSSProperties}>{n}</li>)}</ol>
           <Features
             items={[
@@ -241,7 +233,7 @@ export function Packed() {
   );
 }
 
-// Twelve meals on the line. Chicken, salmon and shrimp only.
+// Chicken, salmon and shrimp only.
 const LINE = [
   ["chicken-shawarma-bowl-b", "Chicken Shawarma Bowl"], ["tuscan-gnocchi-shrimp", "Tuscan Gnocchi with Shrimp"], ["bbq-chicken-mac", "Smoky BBQ Chicken Mac"],
   ["truffle-mushroom-orzo-garlic-shrimp", "Truffle Mushroom Orzo"], ["korean-chili-chicken-b", "Korean Chili Chicken"], ["tuscan-salmon-pasta", "Tuscan Salmon Pasta"],
@@ -249,11 +241,10 @@ const LINE = [
   ["rasta-pasta-cajun-salmon", "Rasta Pasta Cajun Salmon"], ["calabrian-chicken-rigatoni", "Calabrian Chicken Rigatoni"], ["three-cheese-orzo-cajun-shrimp", "3-Cheese Orzo and Shrimp"],
 ] as const;
 
-/** The prep line: a row of photo cards that drifts by, and that the visitor can scroll or step through. */
 export function PrepLine() {
   return (
     <section className="hg-fan" aria-labelledby="hg-fan-title">
-      {/* The same drifting ground as the heroes, in CSS only: one GPU surface per page is enough. */}
+      {/* CSS only: one GPU surface per page is enough. */}
       <div className="hg-fx" aria-hidden />
       <div className="lp-wrap">
         <h2 id="hg-fan-title" className="lp-h2 hg-center">Fresh off the <span className="c-accent">prep line.</span></h2>
@@ -263,7 +254,6 @@ export function PrepLine() {
   );
 }
 
-/** The closing call, on the hero's colour field. Moving the pointer over it leaves a trail of meal photos. */
 export function Closing() {
   return (
     <section className="hg-closing" aria-labelledby="hg-closing-title">
@@ -277,7 +267,7 @@ export function Closing() {
   );
 }
 
-/** `more` links to the pricing page; that page itself leaves it out. */
+/** The pricing page itself leaves out `more`. */
 export function HealthPricing({ perMeal, weeks, money, more = false }: { perMeal: number | null; weeks: number[]; money: (n: number) => string; more?: boolean }) {
   return (
     <section className="lp-section hg-reveal" aria-labelledby="hg-pricing">

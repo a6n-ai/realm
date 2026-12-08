@@ -1,7 +1,6 @@
 import type { Page, Locator } from "@playwright/test";
 import { expect } from "@playwright/test";
 
-/** Admin `/dashboard/orders/[id]` — revamp layout. */
 export class OrderDetailPage {
   constructor(readonly page: Page) {}
 
@@ -62,7 +61,6 @@ export class OrderDetailPage {
     await this.openTab("Activity");
     const activity = this.activitySection();
     await expect(activity.getByPlaceholder(/search activity/i)).toBeVisible();
-    // Reui facet filter control (same as orders list).
     await expect(activity.getByRole("button", { name: /filter|add filter/i }).first()).toBeVisible();
   }
 

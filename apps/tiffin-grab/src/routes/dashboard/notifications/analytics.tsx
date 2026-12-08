@@ -9,7 +9,6 @@ import { loadNotificationAnalytics } from "../../../lib/analytics.fns";
 const STATUS_TONE: Record<string, Tone> = { sent: "success", failed: "destructive", skipped: "muted" };
 
 export const Route = createFileRoute("/dashboard/notifications/analytics")({
-  // The URL's query decides the date range (plain strings, see src/search.ts).
   validateSearch: (search: Record<string, unknown>): Record<string, string> => search as Record<string, string>,
   loaderDeps: ({ search }) => ({ search }),
   loader: ({ deps }) => loadNotificationAnalytics({ data: deps.search }),

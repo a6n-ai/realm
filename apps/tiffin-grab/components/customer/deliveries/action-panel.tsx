@@ -13,25 +13,21 @@ interface Props {
   layout: "card" | "bar";
   onAction: (a: TripAction) => void;
   onGoTo: (date: string) => void;
-  /** Actions offered elsewhere on the page (address edits from its own row). */
   hide?: TripAction[];
-  /** Pauses this one day; shown last in the row when the day can be paused. */
   onPause?: () => void;
   pausing?: boolean;
 }
 
-/** Edit meal (or Move, for a day that wasn't delivered) is the one primary; the rest are a quiet row. Disabled actions stay tappable and answer in plain words. */
+/** Disabled actions stay tappable and answer in plain words. */
 export function TripActions({ model, layout, onAction, onGoTo, hide = [], onPause, pausing }: Props) {
   const [reason, setReason] = useState<string | null>(null);
   const bar = layout === "bar";
-  // Over the tab bar each action floats on its own: the main one solid, the rest glass like the menu button beside them.
   const main = "primary";
   const rest = bar ? "glass" : undefined;
-  // A see-through button lets the page show through it in the floating bar, so an unavailable one there is glass with dimmed text.
+  // A see-through button shows the page through it in the floating bar, so an unavailable one is glass with dimmed text.
   const off = (ok: boolean) => !ok && (bar ? "text-[var(--muted-foreground)]" : "opacity-45");
   const fire = (k: TripAction, a: { ok: boolean; why: string | null }) => (a.ok ? (setReason(null), onAction(k)) : setReason(a.why));
   const primary = model.rows.find((r) => r.key === model.primary);
-  // Only Move sits beside the primary; the rest (address) lives behind "•••".
   const others = model.rows.filter((r) => r.key !== model.primary && r.key !== "pick");
   const secondary = others.filter((r) => r.key === "move");
   const overflow = others.filter((r) => r.key !== "move" && !hide.includes(r.key));
@@ -74,11 +70,6 @@ export function TripActions({ model, layout, onAction, onGoTo, hide = [], onPaus
       {short}
     </Button>
   );
-  // Card layout: a lone secondary action stacked below a full-width primary
-  // leaves it stranded on a wide desktop card — put primary + secondaries in
-  // one row instead (primary keeps the visual weight via flex-1, secondaries
-  // stay content-width), and only fall back to a stacked full-width primary
-  // when there is nothing else to sit beside it.
   const cardRow = !bar && secondary.length > 0;
   return (
     <div className={cn(FONT, bar ? "min-w-0 flex-1 space-y-2" : "space-y-3")}>

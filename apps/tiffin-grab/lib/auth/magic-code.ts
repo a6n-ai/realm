@@ -20,7 +20,6 @@ export function sealCode(otp: string, now = Date.now()): string {
   return Buffer.concat([iv, cipher.getAuthTag(), body]).toString("base64url");
 }
 
-/** The code, or null when the token is forged, damaged or expired. */
 export function openCode(token: string, now = Date.now()): string | null {
   try {
     const raw = Buffer.from(token, "base64url");

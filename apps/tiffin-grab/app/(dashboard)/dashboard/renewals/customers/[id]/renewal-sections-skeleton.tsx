@@ -1,7 +1,6 @@
 import { Skeleton } from "@foundry/ui/skeleton";
 import { SectionCard, SkeletonStatCards } from "@/components/ds";
 
-// Stats plus the three cards RenewalSections paints.
 export function RenewalSectionsSkeleton() {
   return (
     <>

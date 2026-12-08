@@ -7,7 +7,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@foundry/ui/tooltip";
 
 const digits = (p: string) => p.replace(/\D/g, "");
 
-/** WhatsApp goes to the WhatsApp number when one is set, else the main phone. */
 export function whatsappHref(contact: { phone: string | null; whatsappPhone?: string | null }): string | null {
   const number = digits(contact.whatsappPhone || contact.phone || "");
   return number ? `https://wa.me/${number}` : null;
@@ -18,7 +17,6 @@ export type ContactChipsProps = {
   phone: string | null;
   whatsappPhone?: string | null;
   email?: string | null;
-  /** Icon-only call and WhatsApp buttons with tooltips, for dense cards. */
   compact?: boolean;
 };
 
@@ -35,7 +33,6 @@ function IconChip({ label, tip, href, icon: Icon, external }: { label: string; t
   );
 }
 
-/** Call, WhatsApp and email as outline links; they never take the primary style. */
 export function ContactChips({ name, phone, whatsappPhone, email, compact }: ContactChipsProps) {
   const wa = whatsappHref({ phone, whatsappPhone });
   const waNumber = whatsappPhone || phone;

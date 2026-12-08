@@ -20,7 +20,7 @@ import { ReceiptPrinter, type Receipt } from "./receipt-printer";
 
 type Pay = (source: CardSource, acceptSurcharge: boolean) => Promise<PayOutcome>;
 
-/** What the server reported about the charge; every field is null when it could not (3DS return, prior attempt). */
+/** Every field is null when the server could not report (3DS return, prior attempt). */
 export type PaidInfo = { paidWith: string | null; totalCents: number | null; feeCents: number };
 type Link = { label: string; href: string };
 export type ReceiptView = { receipt: Receipt; secondary?: Link };
@@ -45,30 +45,28 @@ type Props = {
   ctx: CardCheckoutContext;
   amountCents: number;
   onPay: (source: CardSource, acceptSurcharge: boolean) => Promise<PayByCardResult | { error: string }>;
-  /** Side effects once the charge settled (clear the wizard, block Back); the receipt shows in place, nothing navigates. */
+  /** The receipt shows in place; nothing navigates. */
   onPaid: () => void;
   onProcessing: () => void;
-  /** The receipt for this order, called once at settle time. */
   receipt: (info: PaidInfo) => ReceiptView;
   abandon: () => Promise<void>;
-  /** Runs after a successful 3DS challenge so the caller can read the settled state. */
+  /** Runs after a successful 3DS challenge. */
   afterAction: () => Promise<{ outcome: "paid" | "processing"; receipt?: PaidInfo }>;
-  /** The amount is being re-quoted: no pay path may run until it settles. */
+  /** No pay path may run while re-quoting. */
   disabled?: boolean;
-  /** A fresh saved-cards session secret, asked for each time the card form opens (a secret minted at page load would expire). */
+  /** Asked on each open: a secret minted at page load would expire. */
   customerSession?: () => Promise<string | null>;
   children: ReactNode;
 };
 
 const loaded = new Map<string, Promise<Stripe | null>>();
-/** One Stripe.js load per key for the life of the page, so a step change never reloads it. */
 function stripeFor(key: string) {
   let p = loaded.get(key);
   if (!p) loaded.set(key, (p = loadStripe(key)));
   return p;
 }
 
-/** Starts Stripe.js early (checkout calls this on step 1) so the wallet button is ready by Pay. */
+/** Starts Stripe.js early so the wallet button is ready by Pay. */
 export function useWarmStripe(key: string | null | undefined) {
   if (key) {
     preconnect("https://js.stripe.com");
@@ -90,8 +88,7 @@ export function CardPayProvider(props: Props) {
   return (
     <Elements
       stripe={stripePromise}
-      // Only the wallet button lives in this Elements (the card form has its own), so it can take the capsule
-      // radius every other bar button has without rounding the card fields.
+      // Only the wallet button is in this Elements, so its radius doesn't round card fields.
       options={{ mode: "payment", amount: props.amountCents, currency: currency.toLowerCase(), setupFutureUsage: "off_session", appearance: { ...appearance, variables: { ...appearance.variables, borderRadius: "999px" } } }}
     >
       <Runner {...props} stripePromise={stripePromise} appearance={appearance} />
@@ -111,7 +108,6 @@ function Runner({ ctx, amountCents, stripePromise, appearance, customerSession, 
     setPaid({ outcome, stage: "processing", ...receipt(info) });
     (outcome === "paid" ? onPaid : onProcessing)();
   };
-  // A short "processing" beat first, so the paper feeds out of a printer that was visibly working.
   const feeding = paid?.outcome === "paid" && paid.stage === "processing";
   useEffect(() => {
     if (!feeding) return;
@@ -184,7 +180,7 @@ function Printer() {
 
 export type PaidParts = { outcome: "paid" | "processing"; ready: boolean; receipt: ReactNode; primary: Link; secondary?: Link };
 
-/** Once the charge settled and no dialog holds the printer, the pay area gives way to `whenPaid` (the caller's own page shell around the receipt). */
+/** Waits until no dialog holds the printer. */
 export function PaidSwitch({ children, whenPaid }: { children: ReactNode; whenPaid: (parts: PaidParts) => ReactNode }) {
   const { paid, dialogOpen } = usePanel();
   if (!paid || dialogOpen) return children;
@@ -193,7 +189,6 @@ export function PaidSwitch({ children, whenPaid }: { children: ReactNode; whenPa
 
 type Fee = { surcharge: string; newTotal: string; source: CardSource };
 
-/** `height` (40-55) matches the wallet button to the Pay button beside it. */
 export function ExpressPay({ height = 48 }: { height?: number } = {}) {
   const { busy, disabled, pay } = usePanel();
   const stripe = useStripe();
@@ -230,8 +225,7 @@ export function ExpressPay({ height = 48 }: { height?: number } = {}) {
   if (paid) return null;
   return (
     <div className={wallets === "none" ? "hidden" : "flex flex-col gap-3"}>
-      {/* The slot holds the button's height while Stripe loads, so nothing jumps when it appears.
-          While re-quoting it dims and goes inert rather than hiding. */}
+      {/* The slot holds the button's height while Stripe loads. */}
       <div className="relative" style={{ minHeight: height }}>
         {wallets === "loading" && <Skeleton aria-hidden className="absolute inset-0 rounded-full" />}
         <div
@@ -251,15 +245,14 @@ export function ExpressPay({ height = 48 }: { height?: number } = {}) {
   );
 }
 
-/** The pay action for the Stripe method: opens the card form, where saved cards (removable) and a new card both live. */
 export function CardPay({ dialogOpen, onDialogOpenChange, trust = true }: {
   dialogOpen: boolean;
   onDialogOpenChange: (open: boolean) => void;
-  /** False when the caller centres the trust line under a wider row itself (checkout's bottom bar). */
+  /** False when the caller places the trust line itself. */
   trust?: boolean;
 }) {
   const { ctx, amountCents, pay, setDialogOpen, stripePromise, appearance, customerSession } = usePanel();
-  // The provider needs to know the dialog is open, or it would swap the page out from under it.
+  // Without this the page would swap out from under the open dialog.
   useEffect(() => {
     setDialogOpen(dialogOpen);
     return () => setDialogOpen(false);

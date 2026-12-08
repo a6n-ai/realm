@@ -12,16 +12,10 @@ import { sendMetaEventAwait } from "./capi";
 const log = createLogger("meta-purchase");
 
 /**
- * Exactly-once Purchase CAPI for a conversion.
- * Fires only after money settles (`paid` / `simulated_paid`) — card via Stripe
- * confirm, offline (e-Transfer/cash) via staff verify. Offline claims fire
- * `order_submitted` instead (see order-submitted.ts); `pending_verification` is
- * never a Purchase. Claims `metaPurchaseSentAt` before the network call so
- * webhook retries / double verify cannot double-fire. Skips renewals
- * (`metaPurchaseEligible = false`) and any payment that is not the order's first
- * payment. Never reads headers/cookies — attribution must already be on the
- * order from checkout. Awaits the Graph POST so Workers keep the isolate alive
- * through the send. event_id = payment public id (same as card browser Pixel).
+ * Purchase CAPI once, only after money settles (offline claims fire order_submitted instead). metaPurchaseSentAt is
+ * claimed before the network call so retries cannot double-fire.
+ * Skips renewals and non-first payments. Reads no headers: attribution is on the order. Awaits the POST so Workers keep
+ * the isolate alive. event_id = payment public id.
  */
 
 export async function sendMetaPurchaseOnce(paymentPublicId: string): Promise<void> {

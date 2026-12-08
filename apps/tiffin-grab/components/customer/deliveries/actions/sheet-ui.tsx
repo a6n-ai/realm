@@ -5,17 +5,10 @@ import { Button, Field, Notice, OptionCard, PillToggle, Reason, Segmented, Sheet
 import { AddressFields } from "@/components/address/address-fields";
 import { CategorySection, ChoiceRow } from "./choice-row";
 
-/**
- * How the delivery action sheets (Edit meal, Move, Change address) look. The sheets own every
- * rule and server call; this only swaps the primitives they render. The customer app uses the
- * kit (KIT_UI, the default); the admin order page passes shadcn equivalents, so staff and
- * customers run the exact same logic and can never drift.
- */
+/** Sheets own every rule and server call; this swaps only primitives, so customer and admin cannot drift. */
 export type SheetUi = {
   Shell: ComponentType<{ open: boolean; onClose: () => void; title: string; footer: ReactNode; children: ReactNode }>;
-  /** The footer's one action. `disabledReason` disables it and says why. */
   PrimaryButton: ComponentType<{ pending: boolean; disabled?: boolean; disabledReason?: string; onClick: () => void; children: ReactNode }>;
-  /** A quieter action inside the body (Resume this day). */
   SecondaryButton: ComponentType<{ pending?: boolean; onClick: () => void; children: ReactNode }>;
   Notice: ComponentType<{ tone?: "info" | "error"; children: ReactNode }>;
   Reason: ComponentType<{ children: ReactNode }>;
@@ -27,7 +20,6 @@ export type SheetUi = {
   PillToggle: ComponentType<ButtonHTMLAttributes<HTMLButtonElement> & { on: boolean }>;
   Field: ComponentType<{ label: string; placeholder?: string; maxLength?: number; value: string; error?: string; onChange: (e: { target: { value: string } }) => void }>;
   AddressFields: ComponentType<ComponentProps<typeof AddressFields>>;
-  /** An on/off setting (Pause: paused days go to the end of the plan). */
   Switch: ComponentType<{ label: string; checked: boolean; disabled?: boolean; onChange: (on: boolean) => void }>;
 };
 

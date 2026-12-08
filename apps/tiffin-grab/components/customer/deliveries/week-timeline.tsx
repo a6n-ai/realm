@@ -12,7 +12,6 @@ import { addDaysIso, isoToUtcDate } from "@foundry/commons/util/dates";
 import { DATE_LONG, MONTH_DAY_SHORT } from "@/components/kit/date-formats";
 
 const at = (iso: string) => isoToUtcDate(iso);
-/** Bare chevron, 44px hit area, no circle or outline. */
 export const ARROW = cn(FOCUS, "grid size-11 place-items-center text-[var(--muted-foreground)] transition-colors hover:text-foreground disabled:opacity-30 [touch-action:manipulation]");
 const LEGEND: DeliveryStatus[] = ["delivered", "upcoming", "hold", "paused", "holiday"];
 
@@ -26,15 +25,13 @@ interface Props {
   now: number;
   onPickDay: (iso: string) => void;
   onWeek: (monday: string) => void;
-  /** Picker mode (move sheet): days that can't be chosen, and what to do when one is tapped. */
   isDisabled?: (iso: string) => boolean;
   onDisabledTap?: (iso: string) => void;
-  /** Days a delivery could run on (move sheet); labelled and drawn as a dashed truck when none is scheduled. */
+  /** Drawn as a dashed truck when none is scheduled. */
   deliveryDay?: (iso: string) => boolean;
   unit?: Unit;
 }
 
-/** The deliveries week as the subscribe flow's trip timeline: trucks and bars in delivery-status colours, days tappable. */
 export function WeekTimeline({ firstWeek, lastWeek, week, today, selectedDay, agenda, onPickDay, onWeek, isDisabled, onDisabledTap, deliveryDay, unit = "tiffin" }: Props) {
   const { trips, dayStatus } = weekTimeline(agenda, week);
   const isos = weekDays(week);
@@ -86,7 +83,7 @@ export function WeekTimeline({ firstWeek, lastWeek, week, today, selectedDay, ag
   );
 }
 
-/** Tap or click: hover-only tooltips never open on phones. */
+/** Hover-only tooltips never open on phones. */
 export function Legend({ unit = "tiffin" }: { unit?: Unit }) {
   return (
     <Popover>

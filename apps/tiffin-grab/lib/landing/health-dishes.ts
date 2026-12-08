@@ -35,7 +35,6 @@ export function parseDishDescription(description: string | null): Pick<HealthDis
 // shortcut: name-matched fallback until every Health dish has an uploaded image; delete public/landing/health dish webps after
 export const healthDishPhoto = (image: { url?: string } | null, name: string): string | null => image?.url ?? dishPhoto(name);
 
-/** Active dishes of the Health food category's plans, in the order staff entered them. */
 export async function loadHealthDishes(orgId: string | null): Promise<HealthDish[]> {
   const rows = await db
     .select({ publicId: dishes.publicId, name: dishes.name, description: dishes.description, image: dishes.image })

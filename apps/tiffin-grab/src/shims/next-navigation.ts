@@ -1,6 +1,4 @@
-// Replaces `next/navigation` in the TanStack build (alias in vite.config.mts; deleted in the final phase).
-// Only what app/, components/, lib/ and the @foundry packages import: useRouter, useSearchParams, usePathname,
-// useParams, redirect, permanentRedirect, notFound, forbidden, unstable_rethrow.
+// TanStack alias for `next/navigation` (vite.config.mts): only the exports the app and @foundry packages import.
 import { isNotFound, isRedirect, notFound as tanstackNotFound, redirect as tanstackRedirect, useParams as useRouteParams, useRouter as useTanstackRouter, useRouterState } from "@tanstack/react-router";
 import { createServerOnlyFn } from "@tanstack/react-start";
 import { setResponseStatus } from "@tanstack/react-start/server";

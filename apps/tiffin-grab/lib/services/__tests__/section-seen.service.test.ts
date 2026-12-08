@@ -39,7 +39,7 @@ describe("section-seen", () => {
   it("flags customers as new when a fresh user exists after markAllRead-then-signup", async () => {
     const staff = await seedUser("Staff Seen", "admin");
     actAs(staff, "admin");
-    await markAllRead(); // seen_at = now for all sections
+    await markAllRead();
 
     // A brand-new customer created after the marker → customers section is new.
     await seedUser("New Customer", "user");

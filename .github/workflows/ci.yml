@@ -144,7 +144,7 @@ jobs:
     name: tiffin-grab e2e
     needs: [relay, foundry]
     runs-on: ubuntu-latest
-    # Both the Next and the TanStack Worker run most specs until the cutover.
+    # Both the Next and the TanStack Worker run most specs.
     timeout-minutes: 75
     services:
       postgres:

@@ -11,21 +11,15 @@ import type { OrderCostRow } from "@/lib/analytics/order-weeks.service";
 
 type Props = {
   title: string;
-  /** Card face (date, revenue, deliveries, profit). */
   trigger: ReactNode;
-  /** Extra summary lines shown above the order table (popover-style details). */
   summary?: [string, string][];
   orders: OrderCostRow[];
-  /** Day profit from the scorecard (includes monthly overhead). */
+  /** Includes monthly overhead. */
   dayProfit: number | null;
   muted?: boolean;
 };
 
-/**
- * Clickable day card → dialog with every order that fed that day's profitability
- * (earned revenue, food, driver). Monthly marketing/salaries/other stay in the
- * day total only — they are not split onto orders.
- */
+/** Monthly marketing, salaries and other costs stay in the day total only, not split onto orders. */
 export function DayOrdersDialog({ title, trigger, summary, orders, dayProfit, muted }: Props) {
   const [open, setOpen] = useState(false);
   const money = useFormatMoney();

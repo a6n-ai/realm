@@ -6,7 +6,6 @@ import { db } from "@/db/client";
 import { orders, payments, type PaymentProof } from "@/db/schema";
 import { claimPayment, verifyPayment } from "@/lib/payments/verification";
 
-/** The order's payment that still needs money: awaiting or previously rejected. */
 export async function findUnpaidPayment(orderPublicId: string): Promise<string> {
   const [pay] = await db
     .select({ publicId: payments.publicId })

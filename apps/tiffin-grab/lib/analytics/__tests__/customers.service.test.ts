@@ -12,7 +12,6 @@ const { buildAnalyticsScope } = await import("../metrics/scope");
 
 const TZ = "America/Toronto";
 const at = (iso: string) => Date.parse(iso);
-// Mid-April 2026 in Toronto; the range under test is April.
 const NOW = at("2026-04-15T16:00:00Z");
 const scope = (over: Partial<ReturnType<typeof buildAnalyticsScope>> = {}) => ({
   ...buildAnalyticsScope({}, "all", TZ, NOW),
@@ -102,7 +101,6 @@ describe("customer analytics", () => {
     const { scopeToOrdersCondition } = await import("../metrics/orders");
     const listed = await listOrdersPage(scopeToOrdersCondition(scope(), { status: ["cancelled"] }), { page: 1, pageSize: 10 } as never, undefined, "all");
     expect(s.cancelledOrders).toBe(listed.total);
-    // Narrow the range to a day after everything has finished.
     const day = at("2026-04-20T15:00:00Z");
     const narrow = await getCustomerStats(scope({ fromMs: day, toMs: day + 3600_000 }), NOW);
     expect(narrow).toMatchObject({ customers: 0, cancelledOrders: 0, activeCustomers: 0 });

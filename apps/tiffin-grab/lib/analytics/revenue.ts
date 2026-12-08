@@ -1,9 +1,7 @@
 import { round2 } from "@foundry/commons/util/money";
 /**
- * Pure revenue helpers: status/method labels, chart grain and discount lines.
- * Revenue totals themselves come from SQL (lib/analytics/metrics/money.ts).
- * Discount lines come from each order's pricing snapshot (catalog, coupon, coins), scaled to the
- * share of the order a payment covers and capped at the list price.
+ * Totals come from SQL (metrics/money.ts). Discount lines come from each order's pricing snapshot, scaled to the share
+ * a payment covers and capped at list price.
  */
 
 import { type Grain } from "./profitability";
@@ -58,17 +56,14 @@ export type RevenueKpis = {
   gross: number;
   /** Net revenue: ex tax and surcharge, after refunds. */
   netRevenue: number;
-  /** Tax still held on the net-of-refunds amount. */
   tax: number;
   refunds: number;
   /** Refunds on the paid basis; netCollected = gross - this. */
   refundsExSurcharge: number;
   unlinkedRefunds: number;
   surcharge: number;
-  /** gross minus refunds. */
   netCollected: number;
   payments: number;
-  /** Orders with a settled payment in the range. */
   orders: number;
   avgOrderValue: number | null;
   /** List price of those orders before discounts, excl. tax. */
@@ -131,7 +126,6 @@ export function grainForRange(from: string, to: string): Grain {
 
 const GRAIN_UNIT = { daily: "day", weekly: "week", monthly: "month" } as const;
 
-/** "day" | "week" | "month": the bucket the revenue charts use for this range. */
 export function grainUnitForRange(fromMs: number, toMs: number, tz: string): (typeof GRAIN_UNIT)[Grain] {
   return GRAIN_UNIT[grainForRange(isoDateInZone(fromMs, tz), isoDateInZone(toMs, tz))];
 }

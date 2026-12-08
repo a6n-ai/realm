@@ -39,8 +39,6 @@ type Source = {
   subs: Sub[];
 };
 
-// A monospace chip for the raw key — visible but de-emphasised, so the human
-// label leads and the key is reference, not noise.
 function KeyChip({ value }: { value: string }) {
   return (
     <span className="bg-muted text-muted-foreground rounded-md px-1.5 py-0.5 font-mono text-xs">

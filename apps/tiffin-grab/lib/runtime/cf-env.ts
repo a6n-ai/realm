@@ -1,7 +1,6 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { R2BucketLike } from "@foundry/storage";
 
-/** The Cloudflare Images binding, as protect-thumbnail uses it. */
 export type Images = {
   input(stream: ReadableStream): {
     transform(o: { blur: number }): {
@@ -19,7 +18,6 @@ export interface KvLike {
   list(opts: { prefix: string; cursor?: string }): Promise<{ keys: { name: string }[]; list_complete: boolean; cursor?: string }>;
 }
 
-/** The map bucket, as lib/maps/protomaps reads it. */
 export type MapsBucket = {
   get(key: string, opts?: { range: { offset: number; length: number } }): Promise<{ etag: string; arrayBuffer(): Promise<ArrayBuffer> } | null>;
 };

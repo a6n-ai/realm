@@ -28,10 +28,9 @@ function timeAgo(ms: number): string {
 
 type Tab = "all" | "unread" | EventCategory;
 
-// A campaign notification has no business event; it is marketing.
+// A campaign notification has no business event.
 const categoryOf = (n: FeedItem): EventCategory => (n.event ? eventCategory(n.event) : "marketing");
 
-/** Tabs to show: All and Unread always, then each category that has items, in the shared order. */
 export function notificationTabs(items: FeedItem[]): { value: Tab; label: string; unread: number }[] {
   const unreadIn = (pick: (n: FeedItem) => boolean) => items.filter((n) => !n.readAt && pick(n)).length;
   const present = new Set(items.map(categoryOf));
@@ -52,16 +51,13 @@ export function filterNotifications(items: FeedItem[], tab: Tab): FeedItem[] {
   return items.filter((n) => categoryOf(n) === tab);
 }
 
-// Relay's NotificationBell scrolls with Radix ScrollArea. That viewport's child
-// is `display: table`, so `max-h-96` never becomes a scrollport — the rows paint
-// outside the popover and sit on top of whatever is underneath (activity
-// timestamps, the Filter control, the log table).
+// Local, not Relay's: its Radix ScrollArea viewport child is `display: table`, so max-h never clips and rows spill out.
 export function NotificationBell(props: UseNotificationsOptions = {}) {
   const { items, unread, markAllRead, clear, refresh } = useNotifications({ endpoint: ENDPOINT, ...props });
   const router = useRouter();
   const [tab, setTab] = React.useState<Tab>("all");
   const tabs = notificationTabs(items);
-  // A category tab disappears when its last item goes; fall back to All rather than an empty list.
+  // A category tab disappears with its last item.
   const active: Tab = tabs.some((t) => t.value === tab) ? tab : "all";
   const shown = filterNotifications(items, active);
 
@@ -74,13 +70,12 @@ export function NotificationBell(props: UseNotificationsOptions = {}) {
     }).then(() => refresh());
   };
 
-  // One "Mark all read" for the feed and the sidebar's section dots.
   const markEverything = () => {
     void markAllRead();
     void markAllReadAction().then(() => router.refresh());
   };
 
-  // Clears what the current tab shows; on All that is the whole feed, past the loaded page too.
+  // On All this clears the whole feed, past the loaded page too.
   const clearShown = () => void clear(active === "all" ? undefined : shown.map((n) => n.publicId));
 
   return (

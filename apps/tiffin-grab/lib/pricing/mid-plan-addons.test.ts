@@ -4,7 +4,7 @@ import type { OrderPricingSnapshot } from "./types";
 
 const HST = [{ name: "HST", ratePct: 13 }];
 
-// Druv Sharma's order ord_Z1UyH3GdF3gi as stored in prod on 2026-10-13.
+// A real prod order's snapshot (2026-10-13).
 const druv: OrderPricingSnapshot = {
   lineItems: [{ label: "Tiffins (20 × $12.50)", amount: 250 }],
   adjustments: [{ label: "7% off all plan lengths (7%)", amount: 17.5, discountKey: "7-off-all-plan-lengths" }],

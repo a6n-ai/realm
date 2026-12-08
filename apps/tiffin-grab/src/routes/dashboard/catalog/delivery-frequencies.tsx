@@ -29,7 +29,6 @@ export const Route = createFileRoute("/dashboard/catalog/delivery-frequencies")(
       <DeliveryAdminBoundary key="z">
         <DeliveryZonesManager {...zones} />
       </DeliveryAdminBoundary>,
-      // Discounts live in the central Discounts page, not on the type.
       <DeliveryAdminBoundary key="y">
         <DeliveryTypesManager showDiscount={false} {...types} />
       </DeliveryAdminBoundary>,

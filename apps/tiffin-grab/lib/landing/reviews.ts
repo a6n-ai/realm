@@ -6,9 +6,8 @@ import { siteConfigStore } from "@/lib/payments/site-config-store";
 import type { Brand } from "@/lib/brand";
 import { acquireLease, readLeaseValue, writeLeaseValue } from "@/lib/runtime/lease";
 
-// Places bills per call, and the OpenNext R2 fetch cache is keyed by build id, so it empties on
-// every deploy (Nov 2026: ~$3-4/day). runtime_leases survives deploys, and the refresh lease is
-// the spend cap: at most one Google call per REFRESH_MS, whatever the traffic or deploy count.
+// Places bills per call (uncapped it ran ~$3-4/day, Nov 2026). runtime_leases survives deploys, and the refresh lease
+// is the spend cap: one Google call per REFRESH_MS at most.
 const REFRESH_MS = 24 * 60 * 60 * 1000;
 // Past this, a rating Google can no longer confirm is hidden rather than shown stale.
 const MAX_STALE_MS = 3 * 24 * 60 * 60 * 1000;
@@ -50,7 +49,6 @@ export async function cachedReviewsSummary(placeId: string): Promise<ReviewsSumm
   return fresh;
 }
 
-/** Whether the Google connection can pay for the call. */
 export async function reviewsAccess(): Promise<boolean> {
   return googleConnection.configured().catch(() => false);
 }

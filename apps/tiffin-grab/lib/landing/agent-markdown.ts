@@ -1,6 +1,5 @@
-// Markdown for agents: a request for a public page that asks for `Accept: text/markdown` gets a
-// markdown answer built from live data (proxy.ts rewrites it to app/agents-md). Browsers never ask
-// for markdown, so they keep getting HTML. Pure; the route loads the data. Negotiation: markdown-negotiation.ts.
+// A public page asked for with `Accept: text/markdown` gets markdown built from live data (the front door rewrites it
+// to /agents-md). Pure; the route loads the data.
 import type { FaqGroup } from "@/lib/landing/faq-list";
 import { deliveryLine } from "@/lib/landing/llms-text";
 import { BRAND_NAME, CONTACT_EMAIL, CONTACT_PHONE } from "@/lib/brand";

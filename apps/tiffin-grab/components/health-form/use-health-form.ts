@@ -33,7 +33,6 @@ export type HealthFormProps = {
   signIn?: { googleClientId: string | null; oauthError: string | null; referralCode: string };
   freeDelivery: boolean;
   modes: { mode: PlanType; label: string }[];
-  /** Offers shown on the first page, as the Indian form's `intro`. */
   intro?: ReactNode;
 };
 
@@ -61,7 +60,7 @@ function plan(p: HealthFormProps, s: WizardSelections) {
   return { isTrial, options, weekdays, window, planned, offered };
 }
 
-/** Brings a cart to a state the server accepts: one option applied, the split refit, a start the option serves, picks that still fit. */
+/** Brings a cart to a state the server accepts. */
 function settle(p: HealthFormProps, st: Form): Form {
   const s: WizardSelections = { ...st.s, eatingDays: [], addonSelections: [] };
   const { regular } = sizeChoice(p.catalog, s.planKey);
@@ -94,7 +93,7 @@ function settle(p: HealthFormProps, st: Form): Form {
   return { s, wanted: clamp(wanted, p.rules.limits.min, p.rules.limits.max), pickedFor: st.pickedFor };
 }
 
-/** `saved` carts were picked against the deliveries they plan today, so those dates count as the pick dates. */
+/** A saved cart's picks count as made against the deliveries it plans today. */
 function start(p: HealthFormProps, initial: WizardSelections, saved = false): Form {
   let s = reconcileSelections(p.catalog, initial);
   const first = s.planKey == null ? p.catalog.plans[0] : undefined;
@@ -108,13 +107,13 @@ export function useHealthForm(p: HealthFormProps) {
   const router = useRouter();
   const [form, setForm] = useState<Form>(() => start(p, p.initial));
   const [step, setStep] = useState(0);
-  // The customer's own choices (a restored cart included), never a default or a prefill.
+  // The customer's own choices, never a default or prefill.
   const [touched, setTouched] = useState(false);
   const [price, setPrice] = useState<{ result: PricingResult | null; loading: boolean; error: boolean; cart?: string }>({ result: null, loading: false, error: false });
   const [attempt, setAttempt] = useState(0);
   const { s } = form;
 
-  // A cart saved earlier in this tab (Edit plan from checkout). Another category's cart names a plan this catalog lacks.
+  // A cart saved earlier in this tab; another category's cart names a plan this catalog lacks.
   useEffect(() => {
     if (p.quote || wizardSession.origin() !== p.origin) return;
     const saved = wizardSession.selections();
@@ -138,7 +137,7 @@ export function useHealthForm(p: HealthFormProps) {
   const set = (patch: Partial<WizardSelections>) => update((st) => ({ ...st, s: { ...st.s, ...patch } }));
   const setMealsPerWeek = (n: number) => {
     const wanted = clamp(n, p.rules.limits.min, p.rules.limits.max);
-    // The same count again (a quick pick, the current shelf slot) must not even out a split the customer made.
+    // Re-picking the same count must not even out a split the customer made.
     if (wanted === form.wanted) return;
     update((st) => ({ ...st, wanted, s: { ...st.s, unitsPerDelivery: undefined } }));
   };
@@ -164,7 +163,7 @@ export function useHealthForm(p: HealthFormProps) {
   const goBack = () => (at > 0 ? setStep(at - 1) : router.push(p.closeHref));
 
   const priced = s.mealSizeId !== "" && (isTrial ? s.trialDays != null && s.startDate !== "" : weekdays.length > 0 && splitError(s.unitsPerDelivery ?? [], { deliveryDays: weekdays.length, ...p.rules.limits, trial: false }) === null);
-  // Dish picks never change the price, and every tap on one would otherwise ask the server again.
+  // Dish picks never change the price, so they don't re-quote.
   const cart = { ...s };
   delete cart.dishPicks;
   const cartKey = JSON.stringify(cart);
@@ -179,7 +178,7 @@ export function useHealthForm(p: HealthFormProps) {
     [cartKey, priced, attempt],
   );
 
-  // A quote answers one cart: another cart's figure is never shown while its own is on the way.
+  // Never show another cart's quote while this one's is on the way.
   const quoted = priced && price.cart === cartKey;
 
   return {

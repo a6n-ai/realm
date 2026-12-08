@@ -25,10 +25,6 @@ const STATUS: Record<WeekStatus, { label: string; variant: "success-light" | "in
   draft: { label: "Draft", variant: "invert-light" },
 };
 
-/**
- * One week as a row: the index is for picking a week, so it shows what decides which one to open
- * (when, where it stands, how full) and leaves the dishes to the week's own page.
- */
 export function MenuWeekRow({ week, highlight = null }: { week: WeekMenu; highlight?: "current" | "upcoming" | null }) {
   const tz = useTimezone();
   const status = STATUS[week.status as WeekStatus] ?? { label: week.status, variant: "invert-light" as const };

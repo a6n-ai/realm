@@ -5,7 +5,6 @@ import { SparklesIcon } from "lucide-react";
 import { PillToggle } from "@/components/kit";
 import { cheaperDropOff, dropOffFee, dropOffSummary, pickInConnection, pickTag, toggleStrategy, type DropOffCatalog, type DropOffOption, type DropOffValue } from "@/lib/catalog/drop-off";
 
-/** Under an address's one-liner: its drop-off and its note, read-only. Nothing when both are empty. */
 export function AddressDropOffLines({ catalog, value, note }: { catalog: DropOffCatalog; value: DropOffValue | null | undefined; note: string | null | undefined }) {
   const summary = dropOffSummary(catalog, value);
   return (
@@ -16,27 +15,23 @@ export function AddressDropOffLines({ catalog, value, note }: { catalog: DropOff
   );
 }
 
-/** The picked address's drop-off, attached under its card: it belongs to that address, and is saved back to it. */
+/** The drop-off belongs to the picked address and is saved back to it. */
 export function AddressDropOffPanel({ children }: { children: ReactNode }) {
   return <div className="ml-3 border-l-2 border-border pl-4">{children}</div>;
 }
 
-/**
- * Compact one-line pills so several strategies share a row. 32px to the eye; the invisible
- * ::before strip takes the tap target to ~44px so a small pill is still easy to hit.
- */
+/** 32px to the eye; the invisible ::before strip takes the tap target to ~44px. */
 const PILL =
-  // `!`: the kit cn only joins classes, so PillToggle's own h-12 would win over a plain h-8.
+  // `!`: the kit cn only joins classes, so PillToggle's own h-12 would beat a plain h-8.
   "relative !h-8 flex-none gap-1.5 whitespace-nowrap px-3 text-footnote font-medium sm:px-3 sm:text-footnote before:absolute before:-inset-y-1.5 before:inset-x-0 before:content-['']";
 
-/** Name, then its fee as a quieter tag; a waived fee is struck through with the saving in green. */
 function StrategyLabel({ o, on }: { o: DropOffOption; on: boolean }) {
   const money = useFormatMoney();
   const fee = dropOffFee(o, money);
   const green = on ? "text-current" : "text-emerald-700 dark:text-emerald-400";
   return (
     <>
-      {/* Real spaces between parts so the accessible name reads "Upstairs +$1.50 Free", not run together. */}
+      {/* Real spaces so the accessible name reads "Upstairs +$1.50 Free". */}
       <span>{o.name}</span>
       {fee && o.waivedPct > 0 ? (
         <>
@@ -50,10 +45,6 @@ function StrategyLabel({ o, on }: { o: DropOffOption; on: boolean }) {
   );
 }
 
-/**
- * Under the address: the kind of place (tag) first, then that tag's strategies. Strategies in a
- * connected set are pick-one pills; the rest toggle freely. Everything is optional.
- */
 export function DropOffPicker({
   catalog,
   value,
@@ -102,7 +93,6 @@ export function DropOffPicker({
         const picked = options.find((o) => o.connectionId === c.publicId && value.strategyIds.includes(o.publicId))?.publicId ?? null;
         return (
           <div key={c.publicId} className="grid gap-2">
-            {/* Sets are made by connecting strategies in admin, so they have no name to show. */}
             <p className="text-subhead font-semibold">{c.name || "Choose one"}</p>
             <div role="radiogroup" aria-label={c.name || "Choose one"} className="flex flex-wrap gap-1.5">
               {options.filter((o) => o.connectionId === c.publicId).map((o) => (
@@ -112,7 +102,6 @@ export function DropOffPicker({
                   aria-checked={o.publicId === picked}
                   on={o.publicId === picked}
                   disabled={disabled}
-                  // Tapping the pick again clears it: "No preference" without its own button.
                   onClick={() => onChange(pickInConnection(catalog, value, c.publicId, o.publicId === picked ? null : o.publicId))}
                   className={PILL}
                 >
@@ -148,7 +137,6 @@ export function DropOffPicker({
   );
 }
 
-/** Live delivery offers, and a nudge when the same set has a cheaper drop-off than the one picked. */
 function DropOffTips({ catalog, value, onChange, disabled }: { catalog: DropOffCatalog; value: DropOffValue; onChange: (value: DropOffValue) => void; disabled: boolean }) {
   const money = useFormatMoney();
   const cheaper = cheaperDropOff(catalog, value);

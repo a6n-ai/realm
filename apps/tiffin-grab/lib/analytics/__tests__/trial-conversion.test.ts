@@ -8,7 +8,6 @@ describe("conversionDeadline", () => {
   });
 });
 
-// Range: March 2035.
 const march = { fromIso: "2035-03-01", toIso: "2035-03-31" };
 
 describe("summarizeTrialConversion", () => {

@@ -24,7 +24,6 @@ import { stripeRuntime } from "@/lib/payments/stripe";
 import { PAYMENT_CARD_ICONS, type PaymentCardIcon } from "../components/payment-card-icons";
 import { guard } from "./guarded";
 
-// The URL's query, as plain strings (see src/search.ts).
 const query = (raw: unknown) => z.record(z.string(), z.string().optional()).parse(raw);
 type Query = ReturnType<typeof query>;
 
@@ -59,7 +58,7 @@ export const loadStripePayments = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     await guard({ finance: ["manage"] });
     const [top, list, rt] = await Promise.all([cards("stripe", data), listPayments(data, { where: eq(payments.method, "stripe") }), stripeRuntime()]);
-    // Lazy status check on view (no cron): settle card payments the webhook may have missed.
+    // No cron: settle card payments the webhook may have missed.
     after(() => settleStaleOnView(list.rows));
     return {
       cards: top,
@@ -136,8 +135,7 @@ const LOG_CMP = {
   by: (r: LogRow) => r.actorEmail ?? "",
 } as const;
 
-// Activity rows and stripe_events are two tables, so the page is merged in memory: each source
-// yields its first (offset + size) rows in the chosen order, the union is sorted and sliced.
+// Two tables merged in memory: each yields its first (offset + size) rows, then the union is sorted and sliced.
 export const loadProviderLogs = createServerFn({ method: "GET" })
   .validator(query)
   .handler(async ({ data }) => {

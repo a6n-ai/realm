@@ -244,10 +244,8 @@ function auditDetails(
 }
 
 /**
- * Saved changes to a customer's account, plans and deliveries, whoever made them
- * (the customer, staff, or the system); `by` says which. The two persistent sources are merged after each
- * source applies the same filters and ordering; taking offset + size from both
- * is sufficient to produce the correct global page.
+ * Both sources apply the same filters and ordering and are read to offset + size, which is enough for a correct global
+ * page.
  */
 export async function listCustomerActivitiesPage(
   condition: Condition | undefined,

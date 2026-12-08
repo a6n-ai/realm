@@ -17,7 +17,7 @@ export function startLabel(iso: string) {
 }
 
 
-// Display only: every amount comes straight from the server's PricingResult.
+// Display only: every amount comes from the server's PricingResult.
 export function OrderSummary({
   selections,
   result,
@@ -37,23 +37,18 @@ export function OrderSummary({
   selections: WizardSelections;
   result: PricingResult | null;
   editHref?: string;
-  /** Stays on the page (quick renew's Plan step) instead of linking to the edit route. */
   onEdit?: () => void;
   diet?: string;
   mealName?: string | null;
-  /** Add-ons riding in every tiffin. */
   addons?: { name: string; qty: number }[];
-  /** Plan/baseline name, e.g. Veg. */
   baseline?: string | null;
-  /** e.g. "3-day delivery · Mon Wed Fri". */
   deliveryType?: string | null;
-  /** Why the start date is not sooner, e.g. after a running plan. */
   startNote?: string | null;
-  /** Inside a sheet that already has the card surface and the "Your order" title. */
+  /** Set inside a sheet that already has the card surface and title. */
   plain?: boolean;
-  /** Where and who, once checkout has them; Change goes back to that step. */
+  /** Change goes back to that step. */
   deliverTo?: { address: string; window?: string | null; phone?: string | null; onChange: () => void };
-  /** A meal plan's wording; without it the days wording below is unchanged. */
+  /** Without it the days wording is used. */
   meals?: NonNullable<ReturnType<typeof mealCheckoutFacts>>;
   children?: ReactNode;
 }) {
@@ -137,7 +132,6 @@ export function OrderSummary({
               </li>
             ))}
           </ul>
-          {/* Subtotal is before discounts, so it sits above them. */}
           <div className="text-muted-foreground mt-3 flex justify-between gap-2"><span>Subtotal</span><span className="nums">{money(result.subtotal)}</span></div>
           {result.adjustments.length > 0 && (
             <ul className="mt-1.5 space-y-1.5">

@@ -9,7 +9,7 @@ const { makeTripOrder, resetTrips } = await import("../../services/__tests__/tri
 const DEP = "SUB-HOLDATES01";
 const PFX = "tholdt";
 
-// Own organization per file: holidays are unique per organization + date, and files run in parallel.
+// Own organization per file: holidays are unique per organization + date, and files share the DB.
 async function ownOrgId(): Promise<string> {
   const slug = `${PFX}-org`;
   const [row] = await db.select({ id: organization.id }).from(organization).where(eq(organization.slug, slug)).limit(1);

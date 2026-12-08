@@ -37,7 +37,7 @@
   "placement": { "mode": "targeted", "region": "aws:us-east-1" },
   "workers_dev": false,
   "preview_urls": false,
-  // Live since the 2026-11-03 cutover from EC2. proxy.ts splits apex (public pages) from app. (auth, console, /me).
+  // proxy.ts splits apex (public pages) from app. (auth, console, /me).
   "routes": [
     { "pattern": "tiffingrab.ca", "custom_domain": true },
     { "pattern": "www.tiffingrab.ca", "custom_domain": true },

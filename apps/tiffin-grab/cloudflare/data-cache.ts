@@ -3,9 +3,8 @@ import { computeCacheKey } from "@opennextjs/cloudflare/overrides/internal";
 import r2IncrementalCache, { PREFIX_ENV_NAME } from "@opennextjs/cloudflare/overrides/incremental-cache/r2-incremental-cache";
 import { D1NextModeTagCache } from "@opennextjs/cloudflare/overrides/tag-cache/d1-next-tag-cache";
 
-// OpenNext keys every cache entry by build id, so each deploy starts empty. Pages ("cache") and
-// "use cache" ("composable") entries must: they reference build-hashed chunks and action ids.
-// fetch() data does not, and losing it on ~20 deploys a day re-billed Google Places (Nov 2026).
+// OpenNext keys cache entries by build id. Page and "use cache" entries must (build-hashed chunks, action ids);
+// fetch() data need not, and losing it on every deploy re-billed Google Places.
 export const DATA_BUILD_ID = "data";
 
 export function buildIdFor(cacheType: string | undefined, buildId: string | undefined): string | undefined {
@@ -14,7 +13,6 @@ export function buildIdFor(cacheType: string | undefined, buildId: string | unde
 
 type R2Cache = typeof r2IncrementalCache;
 
-/** R2 incremental cache whose fetch entries survive deploys; get/set/delete are OpenNext's own. */
 export const r2CacheKeepingData: R2Cache = Object.assign(Object.create(r2IncrementalCache) as R2Cache, {
   getR2Key(key: string, cacheType?: string): string {
     const env = getCloudflareContext().env as unknown as Record<string, string | undefined>;
@@ -26,10 +24,7 @@ export const r2CacheKeepingData: R2Cache = Object.assign(Object.create(r2Increme
   },
 });
 
-/**
- * Revalidation times outlive builds too; otherwise a fetch entry kept across a deploy would miss a
- * tag revalidated before it. Safe for pages: a new build only holds entries written after it.
- */
+/** Revalidation times outlive builds too, or a fetch entry kept across a deploy misses a tag revalidated before it. */
 class BuildlessTagCache extends D1NextModeTagCache {
   protected override getBuildId(): string {
     return "tags";

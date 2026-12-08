@@ -4,9 +4,8 @@ import { db } from "@/db/client";
 import { dishes, plans } from "@/db/schema";
 import { dishIdsForPlan } from "../dish-eligibility";
 
-// The food-safety boundary. `diet` is gone: a dish reaches a subscriber only if
-// its planId matches that subscriber's plan. If this breaks, a vegetarian gets
-// offered meat, so it is asserted directly rather than through the UI.
+// Food-safety boundary: a dish reaches a subscriber only if its planId matches their plan.
+// Otherwise a vegetarian gets offered meat.
 const NAMES = ["TEST_MEMBERSHIP_VEG", "TEST_MEMBERSHIP_MEAT"];
 
 async function cleanup() {
@@ -35,8 +34,6 @@ describe("dish → plan membership", () => {
     expect(nonVegAllowed.has(veg.id)).toBe(false);
   });
 
-  // The write path the admin form uses: a dish belongs to exactly one plan, and
-  // re-setting replaces it rather than adding a second.
   it("setPlans moves a dish to a different single plan", async () => {
     const { dishesService } = await import("@/lib/menu/dishes.service");
     const [vegPlan] = await db.select({ id: plans.id, publicId: plans.publicId }).from(plans).where(eq(plans.key, "veg")).limit(1);
@@ -48,9 +45,7 @@ describe("dish → plan membership", () => {
     expect(row.planId).toBe(nonVegPlan.id);
   });
 
-  // The catalog form posts planId alongside the ordinary columns; the service
-  // resolves it to plans.id. Without this, a dish created through the admin UI
-  // would land with no plan and be invisible on every menu.
+  // Without planId resolution, a dish created in the admin UI has no plan and is invisible on every menu.
   it("create/update through the catalog form persists planId", async () => {
     const { dishesService } = await import("@/lib/menu/dishes.service");
     const [vegPlan] = await db.select({ id: plans.id, publicId: plans.publicId }).from(plans).where(eq(plans.key, "veg")).limit(1);
@@ -64,7 +59,6 @@ describe("dish → plan membership", () => {
     const [row2] = await db.select({ planId: dishes.planId }).from(dishes).where(eq(dishes.id, created.id));
     expect(row2.planId).toBe(nonVegPlan.id);
 
-    // A create with no plan is refused by the schema rather than producing an orphan dish.
     await expect(dishesService.create({ name: NAMES[1], category: "sabzi", planId: "" })).rejects.toThrow();
   });
 });

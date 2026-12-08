@@ -22,14 +22,12 @@ export type ActivityItem = {
   nextFollowUpAt: number | null;
   createdAt: number;
   actor: { label: string; kind: "system" | "staff" | "customer" };
-  /** Automatic events; collapsed under "All" when `grouped`. */
   system?: boolean;
 };
 
 export type ActivityFilter = { key: string; label: string; types: readonly string[] | null };
 
-/** `grouped` adds day headers, and under the unfiltered list collapses `system` items per day. */
-/** `now` comes from the server page: a client Date.now() here would hydrate Today/Yesterday differently. */
+/** `now` comes from the server: a client Date.now() would hydrate Today/Yesterday differently. */
 export function ActivityTimeline({
   items, filters, onAddNote, grouped = false, now,
 }: {

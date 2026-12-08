@@ -90,8 +90,7 @@ describe("validateProposedSwap / computeSwapOption — Roti ↔ Rice", () => {
 });
 
 describe("Rice → Roti uneven pickTu (representative first-row)", () => {
-  // Roti row 1.5 TU (6 roti), rice 1 TU: 1 rice no longer refuses for not filling a 6-roti
-  // row — it buys 4 roti (1 TU ↔ 1 TU, as the Swaps page states), one rice at a time.
+  // 1 rice buys 4 roti (1 TU = 1 TU) even though the roti row is 6 roti.
   it("offers 1 rice → 4 roti as a smaller portion", () => {
     const rice = cat("rice", 1);
     const roti = cat("roti", 1.5, { unitSize: 4 });
@@ -235,10 +234,7 @@ describe("multi-row Sabzi composition (actual row TU — Phase 7)", () => {
   });
 });
 
-// The legacy `exclusive_to_plan` rule is now expressed as
-// `dish_plan is <plan> AND category is <key>` with a max_qualifying action —
-// the same behaviour the migration backfills existing rows into. These cases
-// are kept verbatim in meaning so that equivalence is provable.
+// A plan-exclusive limit: `dish_plan is <plan> AND category is <key>` with a max_qualifying action.
 describe("validateMealRules — plan-exclusive limit (migrated shape)", () => {
   const NONVEG = 9n;
   const VEG = 8n;
@@ -268,8 +264,6 @@ describe("validateMealRules — plan-exclusive limit (migrated shape)", () => {
     expect(validateMealRules({ rules, picks: [chicken, aloo, bhindi] }).ok).toBe(true);
     const bad = validateMealRules({ rules, picks: [chicken, butter, aloo] });
     expect(bad.ok).toBe(false);
-    // The message is the rule's own sentence, and it names which rule failed so
-    // the picker can highlight it.
     if (!bad.ok) {
       expect(bad.rulePublicId).toBe("mlr_1");
       expect(bad.reason).toMatch(/at most 1/i);
@@ -305,7 +299,6 @@ describe("Swap engine: Opposing swaps & single-item bundle suppression (Fix 1 & 
     labels: { rice: "Rice", roti: "Roti", sabzi: "Sabzi", daal: "Daal" },
   });
 
-  // 1. Roti → Rice: 4 Roti → 1 Rice remains available.
   it("1. Roti → Rice: 4 Roti → 1 Rice remains available", () => {
     const opt = computeSwapOption({ composition: ctx, applied: [], fromCategory: "roti", toCategory: "rice" });
     expect(opt.available).toBe(true);
@@ -314,7 +307,6 @@ describe("Swap engine: Opposing swaps & single-item bundle suppression (Fix 1 & 
     );
   });
 
-  // 2. Rice → Roti: 1 Rice → 4 Roti remains available.
   it("2. Rice → Roti: 1 Rice → 4 Roti remains available", () => {
     const opt = computeSwapOption({ composition: ctx, applied: [], fromCategory: "rice", toCategory: "roti" });
     expect(opt.available).toBe(true);
@@ -323,7 +315,6 @@ describe("Swap engine: Opposing swaps & single-item bundle suppression (Fix 1 & 
     );
   });
 
-  // 3. After Roti → Rice is applied: Rice → Roti is NOT offered as an opposing swap.
   it("3. After Roti → Rice is applied: Rice → Roti is NOT offered as an opposing swap", () => {
     const applied = [{ fromCategory: "roti", toCategory: "rice", qtyFrom: 4, qtyTo: 1 }];
     const opt = computeSwapOption({ composition: ctx, applied, fromCategory: "rice", toCategory: "roti" });
@@ -339,7 +330,6 @@ describe("Swap engine: Opposing swaps & single-item bundle suppression (Fix 1 & 
     expect(check.ok).toBe(false);
     if (!check.ok) expect(check.reason).toMatch(/^Undo your .* swap first\.$/);
 
-    // computeAllSwapOptions hides it when hideUnavailable: true
     const all = computeAllSwapOptions({
       composition: ctx,
       applied,
@@ -349,7 +339,6 @@ describe("Swap engine: Opposing swaps & single-item bundle suppression (Fix 1 & 
     expect(all.some((o) => o.fromCategory === "rice" && o.toCategory === "roti")).toBe(false);
   });
 
-  // 4. After Roti → Rice is applied / with multiple rice available: 1 Rice → 4 Roti is not duplicated by 2 Rice → 8 Roti.
   it("4. When Rice has multiple units available: 1 Rice → 4 Roti is not duplicated by 2 Rice → 8 Roti", () => {
     const multiRiceCtx = composition({
       ...ctx,
@@ -367,7 +356,6 @@ describe("Swap engine: Opposing swaps & single-item bundle suppression (Fix 1 & 
     expect(opt.validBundles.some((b) => b.fromPicks === 2)).toBe(false);
   });
 
-  // 5. Generic opposing swap: If A → B exists, B → A is unavailable.
   it("5. Generic opposing swap: If Sabzi → Daal exists, Daal → Sabzi is unavailable", () => {
     const applied = [{ fromCategory: "sabzi", toCategory: "daal", qtyFrom: 1, qtyTo: 1 }];
     const opt = computeSwapOption({ composition: ctx, applied, fromCategory: "daal", toCategory: "sabzi" });
@@ -383,7 +371,6 @@ describe("Swap engine: Opposing swaps & single-item bundle suppression (Fix 1 & 
     if (!check.ok) expect(check.reason).toMatch(/^Undo your .* swap first\.$/);
   });
 
-  // 6. Multi-item exchange: A category requiring multiple source items to reach target TU still generates required bundle.
   it("6. Multi-item exchange: Roti → Rice requiring 4 source items still generates the required bundle", () => {
     const opt = computeSwapOption({ composition: ctx, applied: [], fromCategory: "roti", toCategory: "rice" });
     expect(opt.available).toBe(true);
@@ -392,7 +379,6 @@ describe("Swap engine: Opposing swaps & single-item bundle suppression (Fix 1 & 
     expect(opt.minFromPicks).toBe(4);
   });
 
-  // 7. Existing TU/multi-row swap tests remain green (verified by the full suite, and explicit test here).
   it("7. Existing TU/multi-row swap with heterogeneous rows generates multi-row bundles", () => {
     const peer = composition({
       baseCounts: { sabzi: 2, daal: 1 },
@@ -414,12 +400,10 @@ describe("Swap engine: Opposing swaps & single-item bundle suppression (Fix 1 & 
     expect(opt.validBundles.find((b) => b.fromPicks === 2)?.giveNatural).toBe("12oz + 8oz");
   });
 
-  // 8. Existing Undo behavior still works: Undoing A → B restores original state.
   it("8. Existing Undo behavior: removing applied A → B restores availability of B → A", () => {
     let applied = [{ fromCategory: "roti", toCategory: "rice", qtyFrom: 4, qtyTo: 1 }];
     expect(computeSwapOption({ composition: ctx, applied, fromCategory: "rice", toCategory: "roti" }).available).toBe(false);
 
-    // Simulate undo (removing the applied swap row)
     applied = [];
     const restored = computeSwapOption({ composition: ctx, applied, fromCategory: "rice", toCategory: "roti" });
     expect(restored.available).toBe(true);

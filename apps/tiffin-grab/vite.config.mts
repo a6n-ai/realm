@@ -12,16 +12,13 @@ import { staticImages } from "./vite/static-images";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 
-// The TanStack Start build (Worker `tiffin-grab-start`), beside the Next build in the same app: it shares lib/, db/
-// and components/ through the same "@/" alias. Shims for next/* and @opennextjs/cloudflare are added below as they land
-// (src/shims, deleted in the final phase).
+// Shares lib/, db/ and components/ with the Next build through the "@/" alias; src/shims stands in for next/* and OpenNext.
 export default defineConfig({
   resolve: {
     alias: {
       // Before "@", which would match it first.
       "@/lib/navigation/replace-view-url": fileURLToPath(new URL("./src/shims/replace-view-url.ts", import.meta.url)),
       "@": root,
-      // Shims for Next and OpenNext APIs, so shared code compiles unchanged (deleted in the final phase).
       "@opennextjs/cloudflare": fileURLToPath(new URL("./src/shims/opennext-cloudflare.ts", import.meta.url)),
       // TanStack's marker, so import protection fails a client build that reaches a server module, as Next did.
       "server-only": "@tanstack/react-start/server-only",
@@ -47,7 +44,7 @@ export default defineConfig({
       },
     },
   },
-  plugins: [serverActions(), staticImages(), pdfWorkerd(), ogWorkerd(), tailwindcss(), cloudflare({ viteEnvironment: { name: "ssr" }, configPath: process.env.TG_CUTOVER ? "./wrangler.cutover.jsonc" : "./wrangler.start.jsonc" }), tanstackStart({
+  plugins: [serverActions(), staticImages(), pdfWorkerd(), ogWorkerd(), tailwindcss(), cloudflare({ viteEnvironment: { name: "ssr" }, configPath: process.env.TG_PRODUCTION ? "./wrangler.production.jsonc" : "./wrangler.start.jsonc" }), tanstackStart({
     // pendingComponent is split too: unsplit, every page's skeleton and all it imports travelled with the first script.
     router: { codeSplittingOptions: { defaultBehavior: [["component"], ["pendingComponent"], ["errorComponent"], ["notFoundComponent"]] } },
   }), react()],

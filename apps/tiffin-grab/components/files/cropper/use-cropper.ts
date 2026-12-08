@@ -1,12 +1,6 @@
 "use client";
 
-/* eslint-disable react-hooks/set-state-in-effect --
- * Loading an image and re-fitting the crop box are imperative flows: `setReady(false)`
- * marks a new src as not-yet-drawn, and the aspect effect re-derives the box from the
- * current one. Both could be restructured (deriving `ready` from the loaded src, moving
- * the box derivation into render), but this is an interactive canvas widget with no test
- * coverage, so it is left as declared debt rather than rewritten blind.
- */
+/* eslint-disable react-hooks/set-state-in-effect -- declared debt: untested interactive canvas widget, not rewritten blind. */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fitWithin } from "@foundry/design-system/export-image";
@@ -49,9 +43,7 @@ function resizeFromGeometry(crop: Rect, handle: Handle, dx: number, dy: number, 
 
 function applyAspectToExisting(crop: Rect, aspect: number | null, bounds: Size): Rect {
   if (aspect == null) return clampBox(crop, bounds);
-  // Fit an aspect-ratio box within bounds preserving the ratio (mirror fitBox),
-  // anchored near the current top-left. Deriving h then blindly clamping each axis
-  // would break the ratio when h exceeds bounds (e.g. 9:16 preset on a wide image).
+  // Keep the ratio: deriving h then clamping each axis breaks it (e.g. 9:16 on a wide image).
   let w = Math.min(crop.w, bounds.w);
   let h = w / aspect;
   if (h > bounds.h) {
@@ -61,7 +53,6 @@ function applyAspectToExisting(crop: Rect, aspect: number | null, bounds: Size):
   return clampBox({ x: crop.x, y: crop.y, w, h }, bounds);
 }
 
-// Draw the source image into `canvas` applying 90°-rotation + flips.
 function renderOriented(canvas: HTMLCanvasElement, img: HTMLImageElement, o: Orientation): Size {
   const size = orientedSize(img.width, img.height, o.rot);
   canvas.width = size.w;
@@ -94,7 +85,6 @@ export function useCropper(opts: { src: string; aspect: number | null; round: bo
   const [crop, setCrop] = useState<Rect>({ x: 0, y: 0, w: 0, h: 0 });
   const [ready, setReady] = useState(false);
 
-  // Fit the oriented image into the viewport and center it.
   const fitView = useCallback((s: Size) => {
     const vp = viewportRef.current;
     if (!vp || s.w === 0) return { zoom: 1, panX: 0, panY: 0 };
@@ -102,7 +92,6 @@ export function useCropper(opts: { src: string; aspect: number | null; round: bo
     return { zoom, panX: (vp.clientWidth - s.w * zoom) / 2, panY: (vp.clientHeight - s.h * zoom) / 2 };
   }, []);
 
-  // (Re)render orientedCanvas + refit crop/view whenever src or orientation changes.
   const rebuild = useCallback(
     (o: Orientation) => {
       const img = imgRef.current;
@@ -116,7 +105,6 @@ export function useCropper(opts: { src: string; aspect: number | null; round: bo
     [fitView, opts.aspect],
   );
 
-  // Load the image.
   useEffect(() => {
     setReady(false);
     const img = new Image();
@@ -129,11 +117,10 @@ export function useCropper(opts: { src: string; aspect: number | null; round: bo
     return () => {
       img.onload = null;
     };
-    // rebuild on src only; orientation handled by its own handlers
+    // Rebuild on src only; orientation has its own handlers.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opts.src]);
 
-  // Re-apply aspect to the crop box when the preset changes.
   useEffect(() => {
     if (!ready) return;
     setCrop((c) => applyAspectToExisting(c, opts.aspect, size));
@@ -164,7 +151,6 @@ export function useCropper(opts: { src: string; aspect: number | null; round: bo
     if (!vp) return;
     const zoom = Math.max(0.05, z);
     setView((v) => {
-      // zoom about viewport center
       const cx = vp.clientWidth / 2;
       const cy = vp.clientHeight / 2;
       const imgX = (cx - v.panX) / v.zoom;
@@ -199,7 +185,6 @@ export function useCropper(opts: { src: string; aspect: number | null; round: bo
     [crop],
   );
 
-  // Global pointer move/up while a gesture is active.
   useEffect(() => {
     function onMove(e: PointerEvent) {
       const g = gesture.current;

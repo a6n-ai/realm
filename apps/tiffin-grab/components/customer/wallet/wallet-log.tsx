@@ -45,7 +45,7 @@ export function WalletLog({
   const tz = useTimezone();
   return (
     <div className="flex flex-col gap-4">
-      {/* Stays while a filter is on, so an empty filtered result can still be cleared. */}
+      {/* Stays while a filter is on, so an empty result can still be cleared. */}
       {(total > 0 || filtered) && <FilterBar spec={WALLET_FACETS} />}
       {items.length === 0 ? (
         <EmptyState
@@ -80,7 +80,6 @@ function WalletLogSkeleton() {
   );
 }
 
-/** The coins tab: WalletHero card above the ledger. */
 export function CoinsPanelSkeleton() {
   return (
     <div className="space-y-4">

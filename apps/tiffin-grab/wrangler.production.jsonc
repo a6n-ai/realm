@@ -1,7 +1,5 @@
-// The TanStack Start build deployed as `tiffin-grab`, in place of the OpenNext build (the cutover runbook). Everything the
-// account holds for that name is the same as wrangler.jsonc: routes, bindings, the queue consumer, Workflows, Durable Objects
-// and migrations (v1, v2 stay as they are, so a rollback works). Only the build keys differ; src/__tests__/skeleton.test.ts
-// checks both. Build with `pnpm start:build:cutover`, deploy with `wrangler deploy -c dist/server/wrangler.json`.
+// The production Worker. Durable Object migrations v1 and v2 stay as they are, so a rollback to an earlier version works.
+// Bindings match wrangler.jsonc (src/__tests__/skeleton.test.ts checks). Build: `pnpm start:build:production`.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "main": "src/server.ts",
@@ -15,11 +13,11 @@
   "images": { "binding": "IMAGES" },
   // Logs for every request; traces sampled at 10% (logs + traces share the Observability allowance).
   "observability": { "enabled": true, "traces": { "enabled": true, "head_sampling_rate": 0.1 } },
-  // Run next to RDS/Neon (us-east-1): pages make many queries, so DB round trips dominate.
+  // Run next to RDS (us-east-1): pages make many queries, so DB round trips dominate.
   "placement": { "mode": "targeted", "region": "aws:us-east-1" },
   "workers_dev": false,
   "preview_urls": false,
-  // Live since the 2026-11-03 cutover from EC2. proxy.ts splits apex (public pages) from app. (auth, console, /me).
+  // proxy.ts splits apex (public pages) from app. (auth, console, /me).
   "routes": [
     { "pattern": "tiffingrab.ca", "custom_domain": true },
     { "pattern": "www.tiffingrab.ca", "custom_domain": true },
@@ -31,8 +29,8 @@
     // Relay's RPC entrypoint. Nothing calls it while EMAIL_VIA_RELAY is off.
     { "binding": "RELAY", "service": "relay", "entrypoint": "RelayRpc" },
   ],
-  // Workflows replaced the per-minute cron and worker.js has no scheduled(). An omitted
-  // "triggers" key leaves the old cron in place, firing a failing invocation every minute.
+  // No scheduled() handler: Workflows do the timed work. An omitted
+  // "triggers" key leaves an old cron in place, firing a failing invocation every minute.
   "triggers": { "crons": [] },
   // Deployment id, read by cloudflare/bootstrap.js so the wake chains restart once per deploy, not per isolate.
   "version_metadata": { "binding": "CF_VERSION_METADATA" },
@@ -52,10 +50,9 @@
     "consumers": [{ "queue": "tiffin-outbox", "max_batch_size": 10, "max_batch_timeout": 0, "max_retries": 5, "dead_letter_queue": "tiffin-outbox-dlq" }]
   },
   "r2_buckets": [
-    // ENAM, next to the Worker (IAD) and the customers; an R2 location is fixed at create, so the APAC one was replaced.
+    // ENAM, next to the Worker (IAD) and the customers; an R2 location is fixed at create.
     { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "tiffin-grab-inc-cache-enam" },
     // User files; served via files.tiffingrab.ca behind a WAF HMAC rule. Inert until FILES_URL_SIGNING_SECRET is set.
-    // ENAM since 2026-11-28 (copied from the APAC tiffin-grab-files, which is kept as a backup).
     { "binding": "FILES", "bucket_name": "tiffin-grab-files-enam" }, { "binding": "MAPS", "bucket_name": "a6n-maps" }
   ],
   "d1_databases": [{ "binding": "NEXT_TAG_CACHE_D1", "database_name": "tiffin-grab-tag-cache", "database_id": "e7e348b9-d61d-434d-9b58-bd4f306aefc5" }],
@@ -74,7 +71,6 @@
     "NOTIFY_FROM_NAME": "TiffinGrab",
     "BETTER_AUTH_URL": "https://app.tiffingrab.ca",
     "REALTIME_URL": "https://rt.tiffingrab.ca",
-    // Mirror of SSM /tiffin-grab/prod/OPTIMO_EVENTS; verify in Task 12 (the poller is OFF today).
     "OPTIMO_EVENTS": "off"
   }
 }

@@ -91,7 +91,6 @@ export const deliveries = pgTable("deliveries", {
   // several eating days has several rows pointing at it, so this is not unique.
   holidayExtraForDeliveryId: bigint("holiday_extra_for_delivery_id", { mode: "bigint" })
     .references((): AnyPgColumn => deliveries.id),
-  // Client-scoping — see orders.organizationId for the pattern. Nullable during backfill.
   organizationId: text("organization_id").references(() => organization.id),
 }, (t) => [
   uniqueIndex("deliveries_order_date_unique").on(t.orderId, t.deliveryDate),

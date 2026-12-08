@@ -124,7 +124,7 @@ describe("verifySnsMessage", () => {
   });
 
   it("fetches the cert with a redirect mode Workers accept, and refuses a redirect", async () => {
-    // workerd throws on redirect: "error"; that made every SES event a 403 after the Workers cutover.
+    // workerd throws on redirect: "error"; that made every SES event a 403.
     fetchMock.mockImplementation(async (_url: unknown, init?: RequestInit) => {
       if (init?.redirect === "error") throw new TypeError("Invalid redirect value");
       return new Response(pem);

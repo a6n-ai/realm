@@ -31,7 +31,7 @@ const ICONS = {
 
 export type ActionIconName = keyof typeof ICONS;
 
-// Names, not components: server code imports this map and passes only the action string.
+// Server code passes only the action string.
 export const ACTION_ICONS: Record<string, ActionIconName> = {
   read: "Eye",
   write: "Pencil",

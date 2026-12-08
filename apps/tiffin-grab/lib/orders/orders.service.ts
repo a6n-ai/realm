@@ -819,12 +819,8 @@ class OrdersService extends SessionUpdatableService<typeof orders> {
     return { started, failed };
   }
 
-  // Terminal: cancel() has no reverse. activate()'s existing `if (c !== "waitlisted") throw`
-  // guard already forbids reactivating a cancelled order — no separate check needed here.
-  // Bypasses transition()/update() for the same reason activate() does: cancelDeliveries must
-  // run in the SAME tx as the status flip (a crash between the two must roll back both), and
-  // the lock must be taken before the pre-cancelled guard is evaluated (TOCTOU — see
-  // skipDelivery in deliveries.service.ts for the same shape).
+  // Terminal: no reverse (activate() refuses a cancelled order). cancelDeliveries runs in the same tx as the status
+  // flip, and the lock is taken before the already-cancelled check.
   async cancel(publicId: string): Promise<void> {
     const actorId = await this.currentUserId();
     let cancelledRows: Awaited<ReturnType<typeof cancelDeliveries>> = [];
@@ -874,8 +870,7 @@ class OrdersService extends SessionUpdatableService<typeof orders> {
         dedupeKey: `order_cancelled:${row.publicId}`,
       });
     });
-    // External API call, deliberately outside the tx — see walletService.award above for the
-    // same reasoning: a synced stop OptimoRoute still has must not survive a cancelled order.
+    // External API call, deliberately outside the tx: a synced stop must not survive a cancelled order.
     await removeStopsBestEffort(cancelledRows);
   }
 

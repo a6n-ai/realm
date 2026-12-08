@@ -5,7 +5,6 @@ import { Skeleton } from "@foundry/ui/skeleton";
 import { Card } from "@/components/ds";
 import { IconTileSkeleton } from "./icon-tile";
 
-/** A System Settings–style group: a small label over one card of rows. */
 export function SettingsGroup({ title, children }: { title: string; children: ReactNode }) {
   const id = `settings-group-${title.toLowerCase().replace(/\W+/g, "-")}`;
   return (
@@ -20,7 +19,6 @@ export function SettingsGroup({ title, children }: { title: string; children: Re
   );
 }
 
-/** One navigable row: tile, label, one-line description, optional trailing status, chevron. */
 export function SettingsRow({
   href,
   tile,

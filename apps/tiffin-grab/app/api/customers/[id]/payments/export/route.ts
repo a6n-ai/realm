@@ -15,7 +15,6 @@ import { getAppSettings } from "@/lib/settings";
 
 const HEADERS = ["Created", "Order", "Type", "Method", "Status", "Amount", "Reference", "Card", "Paid at"];
 
-/** One customer's payments as .xlsx, with the status/method/search filters the Payments tab has open. */
 export const GET = handler(async (request: Request, { params }: { params: Promise<{ id: string }> }): Promise<Response> => {
   await requirePermission({ finance: ["read"] });
   const { id } = await params;

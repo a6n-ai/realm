@@ -11,7 +11,7 @@ export const Route = createFileRoute("/dashboard/")({
   validateSearch: (search: Record<string, unknown>): Record<string, string> => search as Record<string, string>,
   loaderDeps: ({ search }) => ({ type: search.type, week: search.week }),
   loader: ({ deps }) => loadOverview({ data: deps }),
-  // Next's page never reaches loading.tsx: its own Suspense shows this.
+  // Matches Next, whose own Suspense shows this instead of loading.tsx.
   pendingComponent: () => <PageSkeleton variant="table" stats={4} columns={5} action={false} />,
   errorComponent: segmentFailed(ErrorScreen),
   component: function OverviewRoute() {

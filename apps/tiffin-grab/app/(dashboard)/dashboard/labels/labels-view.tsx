@@ -35,7 +35,6 @@ export function KitchenCounts({
   return (
     <div className="space-y-6">
       <LabelsPerGroup byRoute={byRoute} />
-      {/* One card per station: the cook reads the category total, then each dish's portions. */}
       <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
         {groups.map((g) => (
           <Card key={g.category} variant="flat" className="overflow-hidden p-0">

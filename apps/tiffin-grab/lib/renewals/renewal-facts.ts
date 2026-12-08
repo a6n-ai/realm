@@ -1,7 +1,6 @@
-// Every plan's renewal facts, from a few flat queries and the rules worked out in JS. The SQL versions
-// (renewalStatusSql, laterOrderWhere, effectiveTrackStatusSql) inline correlated subqueries into each
-// statement; composed into the renewals filters they grew to 100 KB-1 MB statements that took seconds to
-// plan and swapped the database. Keep these rules in step with lib/orders/queries.ts until those go.
+// Every plan's renewal facts, from a few flat queries with the rules worked out in JS: composed as correlated SQL they
+// grew to 100 KB-1 MB statements that took seconds to plan and swapped the database.
+// Keep these rules in step with lib/orders/queries.ts.
 import { and, eq, inArray, isNotNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db/client";
 import { deliveries, inquiries, orders, payments, plans, users } from "@/db/schema";
@@ -31,7 +30,7 @@ export type PlanFact = {
   last: string | null;
   /** Has a paid (or simulated paid) payment. */
   paid: boolean;
-  /** Where the renewal stands: the best later plan by the same customer; trials count only later paid plans (`computedStatusSql`). */
+  /** Where the renewal stands: the best later plan by the same customer; trials count only later paid plans. */
   renewal: RenewalStatus;
   /** The same over every later plan, trials included (`renewalStatusSql()`): the customer page's "next". */
   renewalAny: RenewalStatus;
@@ -139,7 +138,6 @@ export async function loadPlanFacts(forOrders?: readonly string[]): Promise<Plan
 
   return base.map((o) => {
     const any = laterPlans(o, byUser);
-    // Trials count only later paid (non-trial) plans.
     const later = o.trial ? any.filter((n) => !n.trial) : any;
     const renewal = renewalOf(later);
     const renewalAny = renewalOf(any);
@@ -153,7 +151,6 @@ export async function loadPlanFacts(forOrders?: readonly string[]): Promise<Plan
 export const visibleTo = (visible: Visible) => (p: PlanFact) =>
   visible === "all" || (p.organizationId != null && visible.includes(p.organizationId));
 
-/** A plan owner's internal id from their publicId, for owner filters over facts. */
 export async function ownerIdOf(publicId: string): Promise<bigint | null> {
   const [u] = await db.select({ id: users.id }).from(users).where(eq(users.publicId, publicId)).limit(1);
   return u?.id ?? null;

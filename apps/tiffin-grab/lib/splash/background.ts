@@ -1,7 +1,5 @@
-// The splash background: a Paper Shaders mesh gradient as the base with the warp "silk" laid over it
-// at part opacity (@paper-design/shaders, MIT). Loaded lazily, only when a splash shows, so it never
-// weighs on a normal page. If WebGL is missing the CSS aurora under it stays as the background.
-// Palettes: Dusk (lavender, peach, rose on cream) in light; Sky (navy and blue, an amber glow) in dark.
+// The splash background (@paper-design/shaders, MIT), loaded lazily so it never weighs on a normal page. Without WebGL
+// the CSS aurora under it stays.
 
 const PALETTE = {
   light: { mesh: ["#fbf3ee", "#d9c8f2", "#ffc9a8", "#f6b8c8", "#e9ddf8"], silk: ["#fdf6f2", "#d6c4f0", "#ffd5b8", "#f3c0d0"] },
@@ -10,7 +8,6 @@ const PALETTE = {
 
 type Mount = { dispose: () => void };
 
-/** Mounts the two shader layers into `base` and `silk`; returns a dispose function. */
 export async function mountSplashBackground(base: HTMLElement, silk: HTMLElement, dark: boolean, still: boolean): Promise<() => void> {
   const P = await import("@paper-design/shaders");
   const noise = P.getShaderNoiseTexture();

@@ -10,7 +10,6 @@ import * as overview from "../pages/overview.page-data";
 import * as profitability from "../pages/profitability.page-data";
 import * as revenue from "../pages/revenue.page-data";
 
-// Against the seeded database: every section the browser receives is plain data.
 const scope = buildAnalyticsScope({ range: "last-30" }, "all", "America/Toronto");
 const plain = async (sections: Promise<unknown>[]) => {
   const out = await Promise.all(sections);

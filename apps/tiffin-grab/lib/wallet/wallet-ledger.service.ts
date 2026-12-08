@@ -36,16 +36,10 @@ export async function walletLedgerStats(range: { from: number; to: number } = { 
   return { agg };
 }
 
-/**
- * Exported for its test, same reason as walletLedgerStats: a lapsed hold must
- * not show as a debit here while the balance ignores it (it reads as a second
- * debit next to the re-collect row).
- */
 const actor = alias(users, "actor");
 
 export async function walletLedgerRows({ q, userId, sourceType, direction, range, sort, page }: {
   q?: string;
-  /** Narrows to one customer's wallet (the customer Wallet tab). */
   userId?: bigint;
   /** Narrows to entries created inside the window (epoch-ms, inclusive). */
   range?: { from: number; to: number };

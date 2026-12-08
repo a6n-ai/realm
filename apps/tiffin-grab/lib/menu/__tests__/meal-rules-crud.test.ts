@@ -44,7 +44,6 @@ describe("mealRulesService admin CRUD", () => {
     listed = await mealRulesService.listAll();
     expect(listed.find((r) => r.publicId === publicId)?.enabled).toBe(false);
 
-    // Upsert same key updates rather than duplicating.
     const again = await mealRulesService.upsertByPlanPublicId({
       planPublicId: plan!.publicId,
       categoryKey: "sabzi",

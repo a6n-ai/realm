@@ -18,14 +18,7 @@ function rowToFaq(row: FaqRow): Faq {
 class FaqService extends SessionUpdatableService<typeof publicFaqs> {}
 const faqService = new FaqService(new UpdatableRepository(db, publicFaqs, publicFaqs.publicId, publicFaqs.id));
 
-/**
- * Public FAQ, override — not union — scoped: an org with its own active rows
- * sees only those, not the brand's rows in addition. Falls back to the
- * brand's null-org rows when the given org (the franchise the page is
- * rendered for) has none of its own. This app has
- * exactly one org today (see getBrandOrgId in organizations.service.ts), so the
- * override branch is inert until franchise creation ships.
- */
+/** Override, not union: an org with its own active rows sees only those; otherwise the brand's null-org rows. */
 export async function listPublicFaqs(orgId: string | null, site: Brand): Promise<Faq[]> {
   return publicPagesCache.getOrSet(`faqs:${orgId ?? "brand"}:${site}`, () => loadPublicFaqs(orgId, site));
 }
@@ -48,12 +41,7 @@ async function loadPublicFaqs(orgId: string | null, site: Brand): Promise<Faq[]>
   return brandRows.map(rowToFaq);
 }
 
-/**
- * Admin listing — retired rows included, scoped the same way listOrdersPage
- * is (resolveSessionVisibleOrgIds): "all" for super_admin, else the caller's
- * member orgs. Brand-shared rows (organizationId null) are always visible —
- * they're the fallback every org's public page reads when it has no override.
- */
+/** Retired rows included, org-scoped like listOrdersPage; brand-shared (null org) rows are always visible. */
 export async function listAllFaqs(visible: Visible, site: Brand): Promise<Faq[]> {
   const rows = await db
     .select()

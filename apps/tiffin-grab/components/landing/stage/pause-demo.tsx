@@ -4,10 +4,6 @@ import "@/components/landing/styles/demos.css";
 import { CalendarCheck, ChevronLeft, ChevronRight, Clock, Ellipsis, Gift, House, Info, LifeBuoy, Truck, User, UtensilsCrossed, Wallet } from "lucide-react";
 import { Phone, Stage, type Act } from "./kit";
 
-// The customer Deliveries screen (/me), light theme: tap Wed in the week,
-// tap Pause (one tap, no sheet), a toast confirms and the dot turns orange.
-// Reset has a seen cause: Resume, then Tue is tapped again.
-
 type S = { day: "tue" | "wed"; paused: boolean; toast: boolean; msg: string };
 
 const START: S = { day: "tue", paused: false, toast: false, msg: "Paused Wed." };
@@ -48,7 +44,6 @@ const WEEK = [
   ["Sun", 8],
 ] as const;
 
-/** Two stacked lines; the column slides up one line to show the second. */
 function Flip({ a, b, on, h, className }: { a: string; b: string; on: boolean; h: number; className?: string }) {
   return (
     <span className={`pd-flip${className ? ` ${className}` : ""}`} style={{ height: h, lineHeight: `${h}px` }}>
@@ -60,7 +55,7 @@ function Flip({ a, b, on, h, className }: { a: string; b: string; on: boolean; h
   );
 }
 
-/** `cutoffTime` is the real cutoff ("11:00 PM"); without it the line says only "the day before". */
+/** Without `cutoffTime` the line says only "the day before". */
 export function PauseDemo({ className, cutoffTime }: { className?: string; cutoffTime?: string | null }) {
   return (
     <Stage<S>
@@ -107,7 +102,6 @@ export function PauseDemo({ className, cutoffTime }: { className?: string; cutof
                   <span className="pd-mut">Non-veg</span>
                   <span className="pd-mut">· 20 of 20 tiffins left</span>
                 </div>
-                {/* A paused day is never lost: the plan runs one day longer, and the end date rolls on. */}
                 <Flip a="Last tiffin in 25 days" b="Last tiffin in 26 days" on={s.paused} h={18} className="pd-plan__last" />
                 <span className="pd-btn pd-btn--outline">Pause or resume days</span>
               </div>

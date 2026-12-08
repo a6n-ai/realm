@@ -1,20 +1,13 @@
 "use client";
 
-/* eslint-disable react-hooks/refs --
- * `useCropper` returns one object bundling refs (orientedRef, viewportRef) with plain
- * state (view, crop, ready). The compiler treats the whole `api` object as ref-like, so
- * every read off it is reported — including `api.view.panX` and `api.ready`, which are
- * ordinary state. The refs here are only handed to `ref={}`, never dereferenced during
- * render, which is the thing the rule exists to prevent. Splitting the API into separate
- * ref props would not help: reading `api.viewportRef` to pass it along is flagged too.
- */
+/* eslint-disable react-hooks/refs -- `useCropper` bundles refs with state, so the compiler flags every read off `api`;
+ * the refs are only handed to `ref={}`, never read during render. */
 
 import { imageToScreen } from "./crop-geometry";
 import type { CropperApi } from "./use-cropper";
 import { CropBox } from "./crop-box";
 
 export function ImageCropper({ api }: { api: CropperApi }) {
-  // Crop rect (image space) → screen rect relative to the viewport (origin 0,0).
   const tl = imageToScreen({ x: api.crop.x, y: api.crop.y }, api.view, { x: 0, y: 0 });
   const screenRect = { x: tl.x, y: tl.y, w: api.crop.w * api.view.zoom, h: api.crop.h * api.view.zoom };
 

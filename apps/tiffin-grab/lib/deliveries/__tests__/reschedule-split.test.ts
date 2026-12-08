@@ -1,7 +1,5 @@
-// Moving ONE eating day off a multi-day trip (e.g. Saturday off a Fri+Sat+Sun trip) must split
-// off only that tiffin — the rest of the trip keeps delivering on its own date, untouched.
-// This is the exact bug reported in prod: moving "Friday" (really: one of its riders) dragged
-// the whole Fri+Sat+Sun bundle along.
+// Moving one eating day off a multi-day trip must split off only that tiffin, or moving "Friday"
+// drags the whole Fri+Sat+Sun bundle along.
 import { beforeAll, afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { ValidationError } from "@foundry/commons";

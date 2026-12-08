@@ -171,7 +171,6 @@ export function NewCustomerSheet({
 
   return (
     <ResponsiveDialog
-      // Step bar and panels run edge to edge; each panel pads itself.
       flush
       open={open}
       onOpenChange={onOpenChange}
@@ -219,7 +218,6 @@ export function NewCustomerSheet({
               </div>
             )}
             <CustomerSearch onPick={pickCustomer} />
-              {/* Source */}
               <section
                 className="grid gap-4"
                 style={{ animationDelay: "40ms" }}
@@ -271,7 +269,6 @@ export function NewCustomerSheet({
                 )}
               </section>
 
-              {/* Contact */}
               <section
                 className="grid gap-4"
                 style={{ animationDelay: "120ms" }}

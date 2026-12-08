@@ -2,9 +2,8 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// DataTable is a client component, so `DataTable.Skeleton` is undefined in a Server
-// Component and the page 500s with "Element type is invalid … got: undefined". tsc can't see
-// it (AGENTS.md "Component.Skeleton trap"). Server files must use the named DataTableSkeleton.
+// DataTable is a client component: `DataTable.Skeleton` is undefined in a Server Component and the page 500s (tsc
+// misses it). Server files use DataTableSkeleton.
 const ROOT = join(__dirname, "../..");
 
 function* files(dir: string): Generator<string> {

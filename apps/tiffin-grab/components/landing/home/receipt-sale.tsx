@@ -11,11 +11,10 @@ import type { LandingPromo } from "@/lib/landing/promo-types";
 const till = Space_Mono({ weight: ["400", "700"], subsets: ["latin"], variable: "--font-till", display: "swap" });
 const pen = Caveat({ weight: ["600", "700"], subsets: ["latin"], variable: "--font-pen", display: "swap" });
 
-// Deterministic bar widths for the barcode (no Math.random, so server and client agree).
+// No Math.random, so server and client agree.
 const BARS = [3, 1, 2, 1, 1, 3, 2, 1, 3, 1, 1, 2, 3, 1, 2, 2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 1, 3, 1, 2, 1];
 
-/** Time left to the real end as day / hour / minute tiles, refreshed each minute. Before mount it
- *  shows only the fixed date, so the server render and the first client render match. */
+/** Before mount only the fixed date shows, so server and client render match. */
 function Countdown({ endsAt, label }: { endsAt: number | null; label: string }) {
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
@@ -36,12 +35,7 @@ function Countdown({ endsAt, label }: { endsAt: number | null; label: string }) 
   );
 }
 
-/**
- * Black Friday as a special TiffinGrab prints for the visitor: a thermal till receipt feeds out of
- * the slot line by line, then a saffron pen marks it up (strikes the old total, circles the new
- * one, writes the saving). Every figure is the best receipt from checkout's own pricing. Printing
- * starts once the section is in view; reduced motion shows the marked-up receipt straight away.
- */
+/** Every figure is the best receipt from checkout's own pricing. */
 export function ReceiptSale({ promo }: { promo: LandingPromo }) {
   const usd = useFormatMoney();
   const best = promo.savings!.best!;
@@ -67,7 +61,7 @@ export function ReceiptSale({ promo }: { promo: LandingPromo }) {
     const io = new IntersectionObserver(([e]) => {
       if (!e?.isIntersecting) return;
       io.disconnect();
-      // Two frames so the idle state paints before the feed starts (a re-print restarts from the slot).
+      // Two frames so the idle state paints before the feed starts.
       requestAnimationFrame(() => requestAnimationFrame(() => setState("printing")));
       t = window.setTimeout(() => setState("done"), 2300);
     }, { threshold: 0.35 });
@@ -87,7 +81,6 @@ export function ReceiptSale({ promo }: { promo: LandingPromo }) {
               <svg viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden><path d="M4 14 C 50 6, 120 18, 196 7" /></svg>
             </span>
           </h2>
-          {/* One sticker per discount, slapped on as its line prints on the receipt. */}
           <ul className="lp-till__stickers">
             {lines.map((l, i) => (
               <li key={l.label} className={`lp-till__sticker lp-till__sticker--${i}`} style={{ ["--i" as string]: i }}>
@@ -150,7 +143,7 @@ export function ReceiptSale({ promo }: { promo: LandingPromo }) {
             </article>
             </div>
           </div>
-          {/* Always laid out, so the column does not shift when printing ends. */}
+          {/* Always laid out, so the column does not shift. */}
           <button type="button" className="lp-till__again" disabled={state !== "done"} data-shown={state === "done" || undefined} onClick={() => setRun((r) => r + 1)}>
             <Printer aria-hidden className="size-4" strokeWidth={2} />Print it again
           </button>

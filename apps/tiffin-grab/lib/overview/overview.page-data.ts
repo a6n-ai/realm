@@ -163,7 +163,6 @@ export async function serviceData(today: string) {
   };
 }
 
-/** This week's and next week's menu: is each released? */
 export async function menusData(today: string, canEdit: boolean) {
   const weeks = await menuService.listWeeks("tiffin");
   const thisMonday = mondayOfIso(today);
@@ -205,8 +204,8 @@ async function queueData(visible: Visible, now: number, activeType: TodayKind | 
 type Session = NonNullable<Parameters<typeof resolveSessionVisibleOrgIds>[0]> & { user: { email: string } };
 
 /**
- * The dashboard home for a signed-in staff member (each app gates the session). Every section needs the read
- * permission of its own domain and is a promise of its own, so each streams in; a section left out runs no query.
+ * The caller gates the session. Every section needs its own domain's read permission and streams on its own; a section
+ * left out runs no query.
  */
 export async function overviewPageData(session: Session, search: { type?: string; week?: string }) {
   const [visible, seesMenus, editMenus, seesOrders, seesDelivery, seesPayments, seesTickets, { timezone }, firstName] = await Promise.all([

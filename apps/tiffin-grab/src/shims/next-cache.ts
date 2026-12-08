@@ -1,6 +1,5 @@
-// Replaces `next/cache` in the TanStack build (alias in vite.config.mts; deleted in the final phase).
-// The TanStack pages keep no Next data cache, so a revalidation only has to refresh the page that asked for the write
-// (see revalidation.ts). Invalidating the old Next app's caches is not needed once this build replaces it.
+// TanStack alias for `next/cache` (vite.config.mts). There is no data cache here, so a revalidation only refreshes the
+// page that asked for the write (revalidation.ts).
 const mark = () => (globalThis as { __tgMarkRevalidated?: () => void }).__tgMarkRevalidated?.();
 
 export function revalidatePath(_path: string, _type?: "page" | "layout"): void {

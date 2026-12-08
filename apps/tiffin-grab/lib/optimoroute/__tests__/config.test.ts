@@ -10,9 +10,7 @@ const parseOptimoRouteConfig = optimoRouteSlice.parse;
 const D = parseOptimoRouteConfig({}).duration;
 
 describe("stopDuration", () => {
-  // These four numbers are operational knowledge carried over from the Route Maker sheet:
-  // downtown parking and stairs genuinely cost time, and a route planned without them
-  // runs late by mid-afternoon.
+  // Operational knowledge: downtown parking and stairs cost time, and a route planned without them runs late.
   it("charges more for a slow city, stairs, and both together", () => {
     expect(stopDuration(D, { city: "Mississauga", upstairs: false })).toBe(1);
     expect(stopDuration(D, { city: "Toronto", upstairs: false })).toBe(2);

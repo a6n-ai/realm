@@ -30,11 +30,8 @@ export interface TemplateStatus {
   updatedAt: number | null;
 }
 
-// Columns + sort-key type live in ./template-columns so the server-rendered
-// skeleton can import them without crossing this module's "use client" boundary.
 export type { TemplateSortColumn } from "./template-columns";
 
-/** Display names per channel. Unknown/future channels fall back to a humanized label. */
 const CHANNEL_LABEL: Record<string, string> = { email: "Email", in_app: "In-app", sms: "SMS", whatsapp: "WhatsApp" };
 const label = (c: string) => CHANNEL_LABEL[c] ?? c.replace(/_/g, " ").replace(/^./, (m) => m.toUpperCase());
 
@@ -45,8 +42,7 @@ const STATUS_PILLS: { key: StatusFilter; label: string }[] = [
   { key: "missing", label: "Not configured" },
 ];
 
-// The label is precomputed so DataTable's client-side search can match the
-// human-readable event name, not just the raw enum key.
+// Precomputed so client-side search matches the human-readable name.
 type Row = {
   event: string;
   label: string;
@@ -54,9 +50,6 @@ type Row = {
   channels: TemplateChannel[];
   updatedAt: number | null;
 };
-
-// Single source of truth for the header — DataTable and DataTable.Skeleton both
-// render from this array, so the loading twin can never drift.
 
 function ChannelsCell({ channels }: { channels: TemplateChannel[] }) {
   if (channels.length === 0) return <span className="text-xs text-muted-foreground">Not configured</span>;
@@ -89,7 +82,6 @@ export function TemplateList({
     [items],
   );
 
-  // Status counts are search-independent, so they recompute only when rows change.
   const counts = useMemo(() => {
     let configured = 0;
     for (const r of rows) if (r.channels.length > 0) configured++;

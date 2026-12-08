@@ -15,7 +15,7 @@ function Row({ label, value, tone }: { label: string; value: string; tone?: stri
   );
 }
 
-/** The running receipt: the server quote's lines and total, nothing added up here. Without a quote it names the meals only. */
+/** Server quote only; nothing is added up here. */
 export function Receipt({ result, plan, className }: { result: PricingResult | null; plan: string; className?: string }) {
   const money = useFormatMoney();
   return (

@@ -3,8 +3,7 @@ import { isForbiddenError } from "./shims/next-navigation";
 import { createCsrfMiddleware, createMiddleware, createStart } from "@tanstack/react-start";
 import { maskedError } from "./lib/mask-error";
 
-// Every server function runs inside this, so each failure is logged once with the function's name, and the browser
-// gets only what maskedError allows.
+// Logs each failure once with the function's name; the browser gets only what maskedError allows.
 const logFailures = createMiddleware({ type: "function" }).server(async ({ next, serverFnMeta }) => {
   try {
     return await next();
@@ -14,8 +13,7 @@ const logFailures = createMiddleware({ type: "function" }).server(async ({ next,
   }
 });
 
-// A custom start instance drops TanStack Start's default CSRF protection for server functions, so it is added here.
-// Server functions are public endpoints; this refuses cross-origin requests, and each function still checks permission.
+// A custom start instance drops TanStack's default CSRF protection for server functions, so add it back.
 export const csrfMiddleware = createCsrfMiddleware({ filter: (ctx) => ctx.handlerType === "serverFn" });
 
 export const startInstance = createStart(() => ({ requestMiddleware: [csrfMiddleware], functionMiddleware: [logFailures] }));

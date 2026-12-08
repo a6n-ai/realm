@@ -147,7 +147,6 @@ describe("SwapSheet — backend-driven options", () => {
     expect(screen.getByText(/Give up/).textContent).toMatch(/2 rice/);
     expect(screen.getByText(/Give up/).textContent).toMatch(/8 rotis/);
     expect(screen.queryByText(/1 rice/i)).toBeNull();
-    // Single valid bundle → no stepper (nothing to increment into).
     expect(screen.queryByRole("button", { name: /Increase rice/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Apply swap" }));
     await waitFor(() => expect(apply).toHaveBeenCalledWith("dlv1", "rice", "roti", 2, mon));
@@ -183,7 +182,7 @@ describe("SwapSheet — backend-driven options", () => {
   });
 
   it("Test 5/6 — Max TU / max picks: unavailable options are not actionable (backend filtered)", async () => {
-    // Backend hideUnavailable already dropped the over-cap pair; UI must not invent it.
+    // The backend already dropped the over-cap pair; the UI must not invent it.
     loadOptions.mockResolvedValue({ ok: true, options: [sabjiToDaal] });
     swap();
     expect(await screen.findByRole("button", { name: "Sabji → Daal" })).toBeInTheDocument();

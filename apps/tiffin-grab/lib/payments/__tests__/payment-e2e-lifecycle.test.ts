@@ -1,8 +1,3 @@
-/**
- * End-to-end payment methods lifecycle (service-layer).
- * Covers: enable method → createOrder awaiting → claim → reject → re-claim → verify.
- * Run: pnpm exec vitest run lib/payments/__tests__/payment-e2e-lifecycle.test.ts --no-file-parallelism
- */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, asc, eq, inArray, ne } from "drizzle-orm";
 import { nextWeekday } from "@foundry/commons";
@@ -151,7 +146,6 @@ describe("payment methods E2E lifecycle", () => {
       allowedPaymentMethods: ["etransfer"],
     });
 
-    // Method-gated coupon rejected on cash
     await setPaymentConfig({
       methods: [
         {
@@ -212,7 +206,6 @@ describe("payment methods E2E lifecycle", () => {
     expect(snap.total).toBeCloseTo(taxable + snap.taxTotal, 2);
     expect(snap.pendingRedemptions).toHaveLength(1);
 
-    // Deferred: no ledger, no redemption yet
     expect(await db.select().from(ledgerEntries).where(eq(ledgerEntries.orderId, order!.id))).toHaveLength(0);
     expect(await db.select().from(couponRedemptions).where(eq(couponRedemptions.orderId, order!.id))).toHaveLength(0);
 
@@ -269,17 +262,13 @@ describe("payment methods E2E lifecycle", () => {
 
     expect(await ledgerService.totalSpent(order!.userId!)).toBe(order!.total);
 
-    // Staff readOrder shows claim fields
     const detail = await readOrder(publicId, "all");
     expect(detail.payments[0]!.status).toBe("paid");
     expect(detail.payments[0]!.reference).toBe("GOOD-REF-999");
     expect(detail.payments[0]!.proofThumbUrl).toBe("https://cdn.test/thumb.png");
 
-    // The whole claim → reject → re-claim → verify path is now in the activity log. It is the
-    // only durable record: payments has no updatedBy, and re-claiming wipes the reject note.
-    // No ORDER BY here is a race under load: createdAt is millisecond-resolution and
-    // a heap scan gives no ordering guarantee, so two ops in the same ms could come
-    // back in either order. id is monotonic (next_id()) — order by that instead.
+    // The only durable record: payments has no updatedBy and re-claiming wipes the reject note. Order by id: createdAt
+    // is millisecond-resolution and two ops can tie.
     const trail = await db
       .select()
       .from(orderActivities)
@@ -295,12 +284,10 @@ describe("payment methods E2E lifecycle", () => {
     const rejectRow = trail.find((r) => r.type === "payment_rejected");
     expect(rejectRow!.note).toBe("No matching Interac transfer");
 
-    // Idempotent re-verify
     await verifyPayment(pay!.publicId);
     expect(
       await db.select().from(ledgerEntries).where(and(eq(ledgerEntries.orderId, order!.id), eq(ledgerEntries.type, "payment"))),
     ).toHaveLength(1);
-    // ...and does not double-log.
     expect(
       (await db.select().from(orderActivities).where(eq(orderActivities.orderId, order!.id)))
         .filter((r) => r.type === "payment_verified"),

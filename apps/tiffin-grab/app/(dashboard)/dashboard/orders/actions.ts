@@ -85,7 +85,7 @@ export async function createOrderFlow(input: {
     : { guard: ORDER_WRITE, revalidate: ["/dashboard/orders", "/dashboard/inquiries"] };
   return staffAction(opts, async () => {
     const { inquiryId, email } = await resolveOrderLead(input);
-    // Custom meals are created by the backend only (2026-10-07); staff orders use catalog sizes.
+    // Custom meals are created by the backend only; staff orders use catalog sizes.
     const order = input.order;
     const result = await inquiriesService.convert(
       inquiryId,

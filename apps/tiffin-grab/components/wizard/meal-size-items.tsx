@@ -4,8 +4,7 @@ import type { ClientMealSizeView } from "@/lib/catalog/types";
 
 type Item = ClientMealSizeView["items"][number];
 
-// item.portion is precomputed server-side (lib/catalog/load.ts) via formatTuHuman —
-// "12oz" / "4 roti", never a raw TU amount.
+// item.portion is formatted server-side (formatTuHuman), never a raw TU amount.
 
 export function MealSizeItems({
   items,
@@ -17,8 +16,7 @@ export function MealSizeItems({
   if (items.length === 0) return null;
   const label = (category: string) => categoryLabels?.[category] ?? category;
 
-  // One chip per category and portion: a row IS one dish pick, so "N×" counts rows, but a 12oz main sabzi
-  // and an 8oz side sabzi are different containers and must not collapse into "2× Sabzi · 12oz".
+  // A row is one dish pick; different portions of a category are different containers and must not collapse.
   const groups = new Map<string, { category: string; portion: Item["portion"]; count: number }>();
   for (const item of items) {
     const key = `${item.category}|${item.portion ?? ""}`;
@@ -27,7 +25,6 @@ export function MealSizeItems({
     else groups.set(key, { category: item.category, portion: item.portion, count: 1 });
   }
 
-  // One plain line ("Sabzi 12oz · Daal 12oz · 2× Roti 4 roti"), legible at 13px, instead of a wall of tiny chips.
   return (
     <p className="text-sm leading-snug text-pretty text-foreground/72">
       {[...groups].map(([key, g], i) => (
@@ -40,8 +37,7 @@ export function MealSizeItems({
   );
 }
 
-/** "Sabzi 12oz", "4 roti", "Rice": the count only when more than one; a portion that already names the item
- *  ("4 roti") stands alone, and a single unit ("1 unit") says nothing the name doesn't. */
+/** A portion that already names the item stands alone. */
 export function itemLabel(count: number, name: string, portion: string | null | undefined): string {
   const times = count > 1 ? `${count}× ` : "";
   const p = portion?.trim() ?? "";

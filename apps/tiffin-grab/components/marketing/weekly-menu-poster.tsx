@@ -11,7 +11,7 @@ function weekRangeLabel(weekStart: string): string {
   return `${formatDateOnly(weekStart, { mode: "short" })} – ${formatDateOnly(addDaysIso(weekStart, 6), { mode: "short" })}`;
 }
 
-// Ticket header date: offset the column's first real weekday from weekStart (Monday).
+// weekStart is a Monday.
 function columnDateLabel(weekStart: string, days: readonly string[]): string {
   const offset = WEEK_DAYS.indexOf(days[0] as (typeof WEEK_DAYS)[number]);
   return formatDateOnly(addDaysIso(weekStart, offset), { mode: "short" });

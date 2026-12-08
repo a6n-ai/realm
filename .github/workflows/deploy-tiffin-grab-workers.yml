@@ -1,4 +1,4 @@
-# tiffin-grab on Cloudflare Workers (live since the 2026-11-03 cutover). Push to main deploys
+# tiffin-grab on Cloudflare Workers. Push to main deploys
 # production; a manual run on main redeploys it. The preview Worker was removed on 2026-11-05.
 #
 # Repo secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID. The migration DB URL is read from SSM
@@ -39,8 +39,7 @@ jobs:
       aws-db-url-param: /tiffin-grab/prod/DIRECT_DATABASE_URL
       # Public pages are edge-cached in the Worker (cloudflare/page-cache.js); purge them on deploy.
       edge-cache: true
-      # The TanStack Start build (since the 2026-12-08 cutover), from wrangler.cutover.jsonc.
-      build-script: start:build:cutover
+      build-script: start:build:production
       deploy-script: start:deploy
     secrets:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

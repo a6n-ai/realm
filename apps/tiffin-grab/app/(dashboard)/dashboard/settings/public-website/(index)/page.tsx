@@ -5,8 +5,6 @@ import { requirePagePermission } from "@/lib/auth/guards";
 import { parseSite } from "@/lib/brand";
 import { SitePicker } from "../../_components/site-picker";
 
-// One content type today (FAQ); more public-site content graduates in here
-// as its own card once it needs admin editing too.
 export default async function PublicWebsitePage({ searchParams }: { searchParams: Promise<{ site?: string }> }) {
   await requirePagePermission({ settings: ["read"] });
   const site = parseSite(await searchParams);

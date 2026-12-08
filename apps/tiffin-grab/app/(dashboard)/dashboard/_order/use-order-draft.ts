@@ -110,7 +110,6 @@ export function useOrderDraft({
   const [repInfo, setRepInfo] = useState<RepCouponInfo | null>(null);
   const [discount, setDiscount] = useState(0);
   const [discountOpen, setDiscountOpen] = useState(false);
-  // The customer coupon code on this order; the preview says whether it landed.
   // Every code staff entered; the preview says which landed and why the others didn't.
   const [couponCodes, setCouponCodes] = useState<string[]>([]);
   const [couponInput, setCouponInput] = useState("");
@@ -497,11 +496,8 @@ export function useOrderDraft({
         setPreviewError("Couldn't price this order. Check your connection and try again.");
       });
     return () => { cancelled = true; };
-    // Postal code's first letter is its province, which sets the tax rate; the rest is per-keystroke noise.
-    // email/addressLine/city/full postalCode intentionally excluded — they don't affect
-    // pricing and are per-keystroke, so including them would refire preview on every
-    // character typed. contact.fullName/phone are included since buildInput reads
-    // them (stale otherwise if a future field starts depending on them for price).
+    // Preview deps skip email, address, city and the full postal code: they change per keystroke and don't price.
+    // The postal code's first letter is kept because it is the province, which sets tax.
   });
   useEffect(() => capDiscount(), [planKey, mealSizeId, frequencyKey, eatingDays, persons, mealSlots, durationWeeks, startDate, JSON.stringify(addonSelections), discount, couponCodes.join(), repInfo, paymentMethodId, contact.fullName, contact.phone, phone, contact.email, trialPicks.join(), isTrial, addressTagId, dropOff.tagId, dropOff.strategyIds.join(), postalCode?.trim().charAt(0).toUpperCase(), coinsWanted, previewKey({ unitsPerDelivery, trialMeals })]);
 

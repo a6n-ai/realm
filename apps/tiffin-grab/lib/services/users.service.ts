@@ -430,7 +430,6 @@ class UsersService extends SessionUpdatableService<typeof users> {
   }
 }
 
-// Carries the holder so the admin UI can link to their page.
 const log = createLogger("users-service");
 
 export class ContactTakenError extends ValidationError {

@@ -432,7 +432,6 @@ export async function abandonCardAttempt(paymentPublicId: string, userPublicId: 
 
 export type CardSource = { confirmationTokenId: string } | { savedPaymentMethodId: string };
 
-/** The user's saved cards, default first. Empty when Stripe is off or they have no Stripe customer. */
 export async function listSavedCards(userPublicId: string): Promise<SavedCard[]> {
   const rt = await stripeRuntime();
   if (!rt) return [];

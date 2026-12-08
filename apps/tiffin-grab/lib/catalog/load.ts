@@ -36,12 +36,8 @@ import { WAIVER_KINDS, type CatalogSnapshot, type WaiverKind } from "./types";
 import { revalidatePublicSite } from "@/lib/landing/revalidate-site";
 import { ofCategory } from "@/lib/pricing/discounts";
 
-// Global, user-agnostic, rarely-changing catalog data hit by many RSC pages and
-// the subscribe hot path. Cache it; catalog admin mutations call
-// invalidateCatalogSnapshot(). 60s TTL bounds cross-isolate staleness (each
-// Worker isolate holds its own L1 copy).
-// Workers: L1 stays 60s per isolate, but KV keeps the snapshot 10 min (evictAll clears it on every admin
-// edit). A cold isolate otherwise rebuilt it with ~45 queries whenever traffic paused for over a minute.
+// Hit on the subscribe hot path; admin mutations call invalidateCatalogSnapshot(). 60 s per-isolate L1; KV keeps it 10
+// min because a cold isolate otherwise rebuilds it with ~45 queries.
 const catalogCache = sharedCache("catalog", 60_000, 10 * 60_000);
 
 export async function invalidateCatalogSnapshot(): Promise<void> {
@@ -54,10 +50,7 @@ export async function invalidateCatalogSnapshot(): Promise<void> {
   revalidatePublicSite();
 }
 
-// orgId scopes rows to a franchise's own catalog rows plus any row with a null
-// organizationId (shared/global catalog, the only kind that has existed so
-// far). Omit it (the ~100 existing callers) to keep seeing every row,
-// unscoped — unchanged behavior.
+// orgId scopes to that franchise's rows plus shared (null organizationId) rows. Omit it to see every row.
 export async function loadCatalogSnapshot(orgId?: string | null): Promise<CatalogSnapshot> {
   const key = `snapshot:${orgId ?? "global"}`;
   const cached = await catalogCache.getOrSet(key, () => fetchCatalogSnapshot(orgId));
@@ -143,8 +136,6 @@ async function fetchCatalogSnapshot(orgId?: string | null): Promise<CatalogSnaps
   const slotKeys = Object.fromEntries(activeFoodCategories.map((c, i) => [c.key, slotsByCategory[i].map((s) => s.key)]));
   const weekendCategories = new Set(categoryRows.filter((c) => c.weekend).map((c) => c.key));
   const tuByCategory = new Map(categoryRows.map((c) => [c.key, { tuUnitType: c.tuUnitType, tuUnitSize: Number(c.tuUnitSize), tuUnitLabel: c.tuUnitLabel }]));
-  // Same {key -> label} the customer day view threads into day-detail.tsx —
-  // built from slot rows already fetched above, not a new lookup.
   const categoryLabels: Record<string, string> = {};
   for (const s of slotsByCategory.flat()) categoryLabels[s.key] = s.label;
   const categoryIcons = Object.fromEntries(categoryRows.flatMap((c) => (c.icon ? [[c.key, c.icon]] : [])));

@@ -1,6 +1,6 @@
 import { isProduction } from "@/lib/runtime/env";
-// A share link's ?ref= code rides this cookie until the friend first signs in.
-// Kept dependency-free: the proxy imports it.
+// A share link's ?ref= code rides this cookie until the friend first signs in. Kept dependency-free: the front door
+// imports it.
 export const REFERRAL_COOKIE = "tg_ref";
 export const REFERRAL_COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
 const REFERRAL_COOKIE_OPTIONS = {
@@ -11,7 +11,7 @@ const REFERRAL_COOKIE_OPTIONS = {
   secure: isProduction(),
 };
 
-/** The one writer: the proxy (on ?ref=) and the wizard's rememberReferralCode both set the cookie through it. */
+/** The one writer: the front door (on ?ref=) and the wizard's rememberReferralCode both set the cookie through it. */
 export function setReferralCookie(jar: { set(name: string, value: string, options: typeof REFERRAL_COOKIE_OPTIONS): unknown }, code: string): void {
   jar.set(REFERRAL_COOKIE, code, REFERRAL_COOKIE_OPTIONS);
 }
@@ -37,7 +37,6 @@ export function isReferralCodeShape(code: string): boolean {
   return /^[A-HJ-NP-Z2-9]{6}(?:[A-HJ-NP-Z2-9]{2})?$/.test(code);
 }
 
-/** The normalised code when it is one of ours, else null. */
 export function parseReferralCode(raw: string | null | undefined): string | null {
   const code = normalizeReferralCode(raw ?? "");
   return isReferralCodeShape(code) ? code : null;

@@ -34,7 +34,7 @@ import { useHealthForm, type HealthFormProps } from "./use-health-form";
 const HEADING: Record<HealthStep, { title: string; sub: string }> = { meals: { title: "Fill your fridge", sub: "how many meals a week?" }, schedule: { title: "Punch your plan", sub: "how long, and which days?" }, start: { title: "First drop", sub: "when should it arrive?" } };
 const LABEL: Record<HealthStep, string> = { meals: "Meals", schedule: "Schedule", start: "Start" };
 
-/** A mode with no plan says so, and never lists the other mode's plans. Checked before the hooks run. */
+/** A mode with no plan says so, never lists the other mode's. Checked before the hooks run. */
 export function HealthForm(p: HealthFormProps) {
   if (!selectablePlans(p.catalog).length) {
     return (
@@ -131,7 +131,7 @@ function HealthBuilder(p: HealthFormProps) {
 
   const ahead = f.steps[f.step + 1];
   const sub = current === "meals" && f.isTrial ? "how many trial meals?" : current === "start" && f.offered.length ? "and what goes in it" : HEADING[current].sub;
-  // The price comes from the server quote only; without one the line counts meals.
+  // The price comes from the server quote only.
   const planLine = f.isTrial ? `${unitCount(f.s.trialDays ?? 0, "meal")} in your trial` : `${unitCount(f.mealsPerWeek, "meal")} a week`;
   const line = f.result ? `${unitCount(f.result.tiffinCount, "meal")} · ${money(f.result.total)}` : planLine;
 
@@ -190,7 +190,6 @@ function HealthBuilder(p: HealthFormProps) {
         ) : f.priceState.loading ? (
           <Skeleton className={running ? "h-36 w-full rounded-3xl lg:hidden" : "h-6 w-40"} />
         ) : running ? (
-          // From lg up the side card carries the price.
           <Receipt result={f.result} plan={planLine} className="lg:hidden" />
         ) : f.result ? (
           <button type="button" onClick={() => setInvoiceOpen(true)} className="w-fit text-footnote font-semibold text-primary underline-offset-4 hover:underline lg:hidden">Price details</button>

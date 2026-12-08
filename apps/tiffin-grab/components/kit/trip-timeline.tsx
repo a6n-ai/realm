@@ -12,32 +12,25 @@ import { weekColumns } from "@/lib/deliveries/view/week";
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const PRIMARY = "var(--primary)";
 
-/** `color` overrides the primary tint for this trip's truck, bar and count (e.g. a delivery status colour). */
 export type Trip = { day: DayOfWeek; units: number; days: DayOfWeek[]; color?: string };
 
 
-/** Tap-to-select days on the rail; needs `weekStart`. */
+/** Needs `weekStart`. */
 export type TimelinePick = {
   selected: DayOfWeek | null;
   today: DayOfWeek | null;
-  /** Days before this are dimmed (today's weekday, or "sun"+1 for a past week). */
+  /** Days before this are dimmed. */
   dimBefore: number;
   onPick: (day: DayOfWeek) => void;
   label: (day: DayOfWeek) => string;
-  /** Unpickable days are greyed; tapping one calls `onDisabledTap` (to say why) instead of `onPick`. */
+  /** `onDisabledTap` says why instead of calling `onPick`. */
   disabled?: (day: DayOfWeek) => boolean;
   onDisabledTap?: (day: DayOfWeek) => void;
-  /** A day a delivery could run on but none is scheduled yet: drawn as a dashed truck. */
+  /** Drawn as a dashed truck. */
   deliveryDay?: (day: DayOfWeek) => boolean;
 };
 
-/**
- * "How your tiffins arrive" as a week timeline: each delivery is a stop, carrying the days
- * it feeds. Phones get a vertical rail (one stop per delivery); wider screens see the whole
- * week on one horizontal rail, where a trip is a bar from its delivery day across the days
- * it covers. The vertical list is the accessible one; the horizontal rail is decorative.
- * With `pick`, the horizontal rail is the only view at every width and each day is a button.
- */
+/** The vertical list is the accessible view; the horizontal rail is decorative, and the only view with `pick`. */
 export function TripTimeline({
   trips,
   weekStart,
@@ -47,15 +40,12 @@ export function TripTimeline({
   compact = false,
 }: {
   trips: Trip[];
-  /** Week strip at every width (the row list stays for screen readers). The order steps use it for every
-   *  frequency: the strip's rings already show which days a delivery carries. */
+  /** The row list stays for screen readers. */
   compact?: boolean;
-  /** First day of the week (a Monday, or a Sunday for a Sunday option): the columns start on its weekday and carry its real dates. */
+  /** First day of the week, a Monday (a Sunday for a Sunday option). */
   weekStart?: string;
-  /** Ring colour of an eaten day when it differs from its trip (one held day inside a delivered trip). */
   dayColor?: (day: DayOfWeek) => string | undefined;
   pick?: TimelinePick;
-  /** Replaces the default legend; `null` hides it. */
   legend?: ReactNode;
 }) {
   const reduce = useReducedMotion();
@@ -70,7 +60,6 @@ export function TripTimeline({
 
   return (
     <div className="mt-5">
-      {/* Phone: vertical rail. Kept for screen readers on wider screens too. */}
       {!pick && (
       <ol aria-label="Delivery preview" className={compact ? "sr-only" : "relative sm:sr-only"}>
         <AnimatePresence initial={false} mode="popLayout">
@@ -84,7 +73,6 @@ export function TripTimeline({
               transition={spring}
               className="relative grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3 pb-5 last:pb-0"
             >
-              {/* The rail runs from this stop down to the next one. */}
               {i < trips.length - 1 && (
                 <span aria-hidden className="bg-primary/25 absolute top-8 bottom-0 left-[calc(1rem-1px)] w-0.5 rounded-full" />
               )}
@@ -106,7 +94,6 @@ export function TripTimeline({
       </ol>
       )}
 
-      {/* Wider screens (or pick mode): the whole week on one rail. */}
       <div aria-hidden={pick ? undefined : true} role={pick ? "group" : undefined} aria-label={pick ? "Delivery days" : undefined} className={pick || compact ? "block" : "hidden sm:block"}>
         <div key={pick ? undefined : weekStart ?? "week"} className="grid grid-cols-7">
           {cols.map((d, i) => {
@@ -126,7 +113,6 @@ export function TripTimeline({
             ) : (
               <>
                 <span className={`text-caption-2 font-semibold uppercase tracking-[0.06em] ${eats ? "text-muted-foreground" : "text-muted-foreground/50"}`}>{DAY_SHORT[d]}</span>
-                {/* The day number only: the month is in the card's week line, so "Nov 10" x7 doesn't crowd the row. */}
                 {weekStart && <span className={`text-subhead font-semibold tabular-nums ${eats ? "text-foreground" : "text-muted-foreground/50"}`}>{Number(dateIso(d).slice(8))}</span>}
               </>
             );
@@ -134,7 +120,6 @@ export function TripTimeline({
               <>
                 {head}
                 <div className="relative mt-2 flex h-8 w-full items-center justify-center">
-                  {/* Base week line, then the trip's own bar over it. */}
                   <span className="bg-border absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2" />
                   {joinLeft && <m.span initial={pick ? false : { scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: reduce ? 0 : 0.25, delay: reduce ? 0 : 0.18 + i * 0.05, ease: [0.22, 1, 0.36, 1] }} className="absolute top-1/2 left-0 h-1 w-1/2 origin-left -translate-y-1/2" style={{ background: tint }} />}
                   {joinRight && <m.span initial={pick ? false : { scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: reduce ? 0 : 0.25, delay: reduce ? 0 : 0.12 + i * 0.05, ease: [0.22, 1, 0.36, 1] }} className="absolute top-1/2 right-0 h-1 w-1/2 origin-left -translate-y-1/2" style={{ background: tint }} />}
@@ -147,7 +132,6 @@ export function TripTimeline({
                       className="c-stop text-primary-foreground relative z-10 grid size-8 place-items-center rounded-full text-footnote font-bold tabular-nums"
                       style={{ background: tint }}
                     >
-                      {/* Read-only: the number of tiffins this delivery brings; pick mode keeps the truck. */}
                       {pick ? <Truck className="size-4" strokeWidth={2.25} /> : delivery.units}
                     </m.span>
                   ) : pick?.deliveryDay?.(d) ? (
@@ -190,7 +174,6 @@ export function TripTimeline({
             <span className="c-stop bg-primary text-primary-foreground grid size-4 place-items-center rounded-full text-caption-2 font-bold">{pick ? <Truck className="size-2.5" /> : 2}</span>
             {pick ? "Delivery day" : "Delivery, tiffins it brings"}
           </span>
-          {/* Only when this week has a day eaten from an earlier delivery. */}
           {pick || WEEK_DAYS.some((d) => tripOf.has(d) && !tripAt.has(d)) ? (
             <span className="inline-flex items-center gap-1.5">
               <span className="border-primary size-3 rounded-full border-[3px]" />

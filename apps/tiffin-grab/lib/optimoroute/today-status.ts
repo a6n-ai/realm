@@ -48,7 +48,7 @@ export const getRouteLine = cache(async (): Promise<RouteLine | null> => {
   return routeLine({ ...status, canDispatch, canSettings, tz: timezone, counts });
 });
 
-/** The next delivery day's push state (what the old top-bar badge showed); same gate as the Dispatch page. */
+/** The next delivery day's push state; same gate as the Dispatch page. */
 export const getNextPushLine = cache(async (): Promise<RouteLine | null> => {
   if (!(await can({ delivery: ["read"] }))) return null;
   const [{ installed }, { timezone }] = await Promise.all([getOptimoRouteStatus(), getAppSettings()]);

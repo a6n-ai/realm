@@ -63,7 +63,6 @@ export function OverviewView({ page, wait }: { page: Awaited<ReturnType<typeof o
         <Suspense fallback={<StatCardsSkeleton count={4} cols={4} />}>{wait(glance, (d) => <GlanceCardView data={d} />)}</Suspense>
       )}
 
-      {/* Act first: what needs doing, how today is going, the menus to release. */}
       <CardGrid
         cards={[
           { key: "action", node: wait(action, (d) => <NeedsActionCardView data={d} />), h: 260 },
@@ -82,7 +81,6 @@ export function OverviewView({ page, wait }: { page: Awaited<ReturnType<typeof o
         </div>
       )}
 
-      {/* Then dispatch: tomorrow's route and today's drivers. What to cook is in Kitchen week. */}
       <CardGrid
         cards={[
           route && { key: "route", node: wait(route, (d) => <RouteCardView data={d} />), h: 260 },

@@ -5,7 +5,7 @@ import { recordWebsiteInquiry, type ContactInput } from "./inquiry-intake";
 
 export type { ContactInput };
 
-// A refusal comes back as `{ error }`: a thrown message is redacted in production.
+// A refusal comes back as `{ error }`, never thrown.
 export async function createWebsiteInquiry(
   input: ContactInput,
   opts?: { detailsSource?: "website" | "waitlist" },

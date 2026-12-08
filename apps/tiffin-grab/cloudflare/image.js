@@ -1,22 +1,20 @@
-// /_next/image for both Workers. The Next one lets OpenNext resize (cloudflare/worker.js); the TanStack one resizes
-// here (src/server.ts). Both keep the answer in the edge cache.
+// /_next/image for both Workers (OpenNext resizes in cloudflare/worker.js, TanStack in src/server.ts), kept in the edge cache.
 
-/** Next's default device and image sizes: the only widths made, so the transforms stay countable. */
+/** Only these widths are made, so the transforms stay countable. */
 export const WIDTHS = [32, 48, 64, 96, 128, 256, 384, 640, 750, 828, 1080, 1200, 1920, 2048, 3840];
 export const QUALITY = 75;
 // next.config.ts images.localPatterns, plus the TanStack build's own hashed files.
 const ROOTS = ["/landing/", "/api/files/", "/assets/"];
 const RESIZABLE = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
 
-/** The address when it is one of ours that may be resized: a listed folder, no query (a signed file stays on its own
- *  address) and nothing that could climb out. */
+/** One of our own addresses: a listed folder, no query (signed files are not resized) and no path climb. */
 export function localSource(src) {
   // URL parsing drops tabs and line breaks, so a climb written with one would pass the dot-segment check.
   if (/[?#\\\u0000-\u001f]|%2f|%5c|(^|\/)(\.|%2e){1,2}(\/|$)/i.test(src)) return null;
   return ROOTS.some((root) => src.startsWith(root)) ? src : null;
 }
 
-/** `app` answers a stored file's address; it is asked with no cookie, so only a public file can be resized. */
+/** `app` is asked with no cookie, so only a public file can be resized. */
 export async function resizeImage(request, env, app) {
   const query = new URL(request.url).searchParams;
   const src = localSource(query.get("url") ?? "");

@@ -30,7 +30,6 @@ export function RenewalsChrome({
   return (
     <PageShell>
       <PageHeader icon={RefreshCwIcon} title="Renewals" subtitle="Plans ending soon or lapsed, and who already booked again." actions={actions} />
-      {/* The date range filters the cards and the list: one group, tighter than the page rhythm. */}
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {f.tab !== "customers" && <DateByPicker value={f.dateBy} options={DATE_BY} />}

@@ -26,11 +26,8 @@ type CommonProps = {
   appearance: Appearance;
 };
 
-/**
- * The card form. Its own Elements holds a saved-cards session minted when the form opens (one
- * minted at page load would be expired by the time a customer pays), so the dialog shows after the
- * secret arrives. If Stripe cannot load the form with that session, it remounts once without it.
- */
+/** The saved-cards session is minted when the form opens (earlier would expire); if Stripe can't load with it,
+ * remount once without it. */
 export function CardDialog(p: CommonProps & {
   loadSession?: () => Promise<string | null>;
 }) {
@@ -74,7 +71,7 @@ function CardForm({ open, onOpenChange, ctx, amountCents, pay, onLoadError }: Co
   const inFlight = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [fee, setFee] = useState<{ surcharge: string; newTotal: string; tokenId: string } | null>(null);
-  // A saved card chosen inside the form: its billing details and redisplay flag belong to the card, not to this token.
+  // A saved card's billing details and redisplay flag belong to the card, not this token.
   const [savedPicked, setSavedPicked] = useState(false);
 
   function close(next: boolean) {
@@ -100,8 +97,7 @@ function CardForm({ open, onOpenChange, ctx, amountCents, pay, onLoadError }: Co
         const { name, email, phone, address } = ctx.prefill;
         const { error: tokErr, confirmationToken } = await stripe.createConfirmationToken({
           elements,
-          // The form hides every billing field (checkout already has them), so Stripe needs them here.
-          // "always" lets a card saved here show up again, removable, in the next card form.
+          // Billing fields are hidden, so Stripe needs them here. "always" lets a saved card show up again.
           ...(savedPicked ? {} : { params: { payment_method_data: { allow_redisplay: "always" as const, billing_details: { name, email, phone: phone ?? "", address } } } }),
         });
         if (tokErr || !confirmationToken) return setError(tokErr?.message ?? "Could not read your card");
@@ -109,7 +105,7 @@ function CardForm({ open, onOpenChange, ctx, amountCents, pay, onLoadError }: Co
       }
       const r = await pay({ confirmationTokenId: tokenId }, accept);
       if (r.kind === "busy") return;
-      // The charge settled: close so the page shows the receipt (close() would refuse while busy).
+      // The charge settled: close() would refuse while busy.
       if (r.kind === "done") return onOpenChange(false);
       if (r.kind === "confirm_surcharge") return setFee({ surcharge: r.surcharge, newTotal: r.newTotal, tokenId });
       setFee(null);
@@ -147,7 +143,7 @@ function CardForm({ open, onOpenChange, ctx, amountCents, pay, onLoadError }: Co
             options={{
               layout: "tabs",
               wallets: { applePay: "never", googlePay: "never" },
-              // Checkout already has these: hidden here, sent with the token, and prefilled so Link's opt-in is one tick.
+              // Prefilled so Link's opt-in is one tick.
               fields: { billingDetails: { name: "never", email: "never", phone: "never", address: "never" } },
               defaultValues: { billingDetails: { name: ctx.prefill.name, email: ctx.prefill.email, phone: ctx.prefill.phone ?? undefined, address: ctx.prefill.address } },
             }}

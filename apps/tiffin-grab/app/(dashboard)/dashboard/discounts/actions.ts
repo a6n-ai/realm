@@ -61,8 +61,7 @@ export async function saveCoupon(publicId: string | null, patch: unknown): Promi
       throw new ValidationError("Free delivery coupons are not supported yet: they would take off $0. Use a fixed or percentage coupon");
     }
 
-    // Creation-time gating: a kind disabled in the policy may not be created or edited
-    // from this surface (honor-time enforcement at checkout is a later WF).
+    // A kind disabled in the policy may not be created or edited here.
     const policy = await getDiscountPolicy();
     if (!policy.enabledKinds.includes(data.kind)) {
       throw new ValidationError(`The ${data.kind} coupon kind is currently disabled`);

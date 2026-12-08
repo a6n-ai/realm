@@ -18,12 +18,7 @@ import { localDay, intCount } from "./metrics/scope";
 import { type AnalyticsScope } from "@/lib/analytics/scope-types";
 import { STATUS_LABEL } from "@/lib/support/ticket-status";
 
-/**
- * Tickets joined to the order they were raised about (and that order's plan and
- * zone). LEFT joins throughout: linking an order is optional, and an inner join
- * would silently drop every unlinked ticket from totals that are supposed to
- * cover all of them.
- */
+/** LEFT joins: linking an order is optional, and an inner join would drop every unlinked ticket from the totals. */
 // Written out at each call site rather than behind a helper: drizzle infers row
 // types through the chained builder, and a generic wrapper erases them.
 
@@ -42,8 +37,8 @@ export type ComplaintKpis = {
 };
 
 /**
- * Delivered tiffins in the filtered window: the complaint-rate denominator. SQL mirror of lib/deliveries/tiffin-counts.ts
- * `deliveredTiffinCount` (analytics aggregates too many rows to load); complaints-rate.test.ts asserts the two agree.
+ * Complaint-rate denominator. SQL mirror of deliveredTiffinCount in lib/deliveries/tiffin-counts.ts;
+ * complaints.service.test.ts asserts they agree.
  */
 async function deliveredTiffins(scope: AnalyticsScope): Promise<number> {
   const parts = [
@@ -98,20 +93,15 @@ export async function getComplaintKpis(scope: AnalyticsScope): Promise<Complaint
     resolved,
     resolutionRatePct: total > 0 ? ratePct(resolved, total) : null,
     avgResolutionHours: avgMs != null ? Math.round((Number(avgMs) / 3_600_000) * 10) / 10 : null,
-    // Per 100 delivered tiffins. null (not 0) when nothing was delivered: a rate
-    // with no denominator is unknown, and printing 0 would read as "no problems".
+    // null, not 0, when nothing was delivered: 0 would read as "no problems".
     perHundredTiffins: tiffins > 0 ? Math.round((total / tiffins) * 100 * 100) / 100 : null,
     deliveredTiffins: tiffins,
   };
 }
 
 /**
- * Complaints per local day (sparse).
- *
- * The day is the last activity time the tickets list prints, not `created_at`.
- * A reply the next evening moves the complaint onto that Toronto day — the same
- * instant `formatEpoch(..., timeZone)` shows in the queue. Tickets with no
- * messages fall back to when they were opened.
+ * Per local day of last activity (what the tickets list prints), not `created_at`; tickets with no messages use when
+ * opened.
  */
 export async function getComplaintDaily(scope: AnalyticsScope): Promise<{ iso: string; n: number }[]> {
   const activityAt = sql`coalesce((
@@ -132,9 +122,8 @@ export async function getComplaintDaily(scope: AnalyticsScope): Promise<{ iso: s
 }
 
 /**
- * Category breakdown. complaintsOnly is false here on purpose: Feedback &
- * Suggestions is excluded from the complaint METRICS but still worth seeing and
- * clicking through to.
+ * complaintsOnly is false on purpose: Feedback & Suggestions is not a complaint metric but is still shown and
+ * clickable.
  */
 export async function getByCategory(scope: AnalyticsScope) {
   const rows = await db
@@ -162,7 +151,6 @@ export async function getByCategory(scope: AnalyticsScope) {
   );
 }
 
-/** Status mix, with New derived as "open and nobody has replied". */
 export async function getStatusMix(scope: AnalyticsScope) {
   const [row] = await db
     .select({
@@ -254,7 +242,6 @@ export async function getRepeatCustomers(scope: AnalyticsScope, limit = 8) {
     .limit(limit);
   if (rows.length === 0) return [];
 
-  // Most common category per customer, under the same scope as the counts (org, filters, complaints only).
   const cats = await db
     .select({ userId: tickets.raisedBy, category: tickets.category, n: intCount })
     .from(tickets)
@@ -267,7 +254,6 @@ export async function getRepeatCustomers(scope: AnalyticsScope, limit = 8) {
   const top = new Map<bigint, { category: string; n: number }>();
   for (const c of cats) {
     const cur = top.get(c.userId);
-    // Ties go to the alphabetically first category.
     if (!cur || c.n > cur.n || (c.n === cur.n && c.category < cur.category)) top.set(c.userId, { category: c.category, n: c.n });
   }
   return rows.map(({ userId, ...r }) => {

@@ -132,8 +132,6 @@ export async function listMembers(organizationId: string): Promise<MemberRow[]> 
 
 const isMemberConflict = (e: unknown) => isUniqueViolation(e, "member_org_user_unique");
 
-// The only two roles anything in this codebase writes to member.role (see
-// createFranchise's owner-member insert and db/seed-brand-org.ts's admin backfill).
 // Any role the org defines, built-in or custom; the action checks it against getRoleOptions.
 export type MemberRole = string;
 

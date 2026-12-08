@@ -1,13 +1,12 @@
 import type { OfferFigure } from "@/lib/referrals/offer";
 
-// The circle (r 97) minus the bottom right segment between 15° and 75°; that segment is drawn folded back as the peel.
+// The bottom-right segment (15° to 75°) is drawn folded back as the peel.
 const BODY = "M125.1,193.7 A97,97 0 1,1 193.7,125.1 Z";
 const FLAP = "M193.7,125.1 A97,97 0 0,0 125.1,193.7 Z";
 
-/** The offer as a round die-cut sticker pinned on the tiffin's lid, its ring around the tiffin mark. */
 export function ReferSticker({ friend, referrer }: { friend: OfferFigure | null; referrer: OfferFigure | null }) {
   const segment = [friend ? `Give ${friend.big}` : null, referrer ? `Get ${referrer.big}` : null].filter(Boolean).join(" ★ ") + " ★ ";
-  // The ring holds about 40 characters at its size; a short phrase repeated reads cleaner than one stretched.
+  // The ring holds about 40 characters.
   const ring = segment.repeat(Math.max(1, Math.floor(40 / segment.length)));
   return (
     <div className="rf3-sticker" aria-hidden>

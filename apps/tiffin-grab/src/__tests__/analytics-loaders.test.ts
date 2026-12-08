@@ -26,7 +26,6 @@ class NoFranchiseAccessError extends Error {
   }
 }
 const resolveAnalyticsScope = vi.fn();
-// The rest of the module stays real: queries need it to reach the client.
 vi.mock("@/lib/analytics/metrics/scope", async (original) => ({ ...(await original<object>()), NoFranchiseAccessError, resolveAnalyticsScope }));
 const getRevenueReport = vi.fn(() => new Promise(() => {}));
 vi.mock("@/lib/analytics/revenue.service", () => ({ REVENUE_METHODS: ["stripe"], getRevenueReport, getRevenueCohortMix: vi.fn(() => new Promise(() => {})) }));
@@ -69,7 +68,7 @@ describe("analytics loaders", () => {
   });
 
   it.each(tabs)("%s queries nothing without the tab's permissions", async (name) => {
-    // The overview needs all four of its permissions, so three of them are not enough.
+    // The overview needs all four permissions.
     if (name === "loadOverview") granted.add("order:read").add("customer:read").add("ticket:read");
     expect(await run(fns[name])).toEqual({ state: "denied" });
     expect(getRevenueReport).not.toHaveBeenCalled();

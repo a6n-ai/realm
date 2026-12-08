@@ -4,7 +4,7 @@ import { db } from "@/db/client";
 import { foodCategories } from "@/db/schema";
 import { RESOURCES } from "@/lib/catalog/resource-config";
 
-// Session services transitively evaluate NextAuth(); stub it for the node env.
+// Session services transitively import @/lib/auth; stub it for the node env.
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 
 const { foodCategoryService } = await import("../catalog.service");

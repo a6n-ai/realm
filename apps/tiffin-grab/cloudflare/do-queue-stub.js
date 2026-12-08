@@ -1,6 +1,5 @@
-// OpenNext's revalidation queue lives in a Durable Object, and migration v2 created its class on `tiffin-grab`. The
-// TanStack build has no OpenNext, but a deploy that stops exporting a class named by a migration is refused, so this
-// keeps the name. Nothing sends it work. Phase 8 removes it with a `deleted_classes` migration.
+// A deploy that stops exporting a Durable Object class named by a migration is refused. Migration v2 named OpenNext's queue
+// class on `tiffin-grab`, so the TanStack build keeps the name; nothing sends it work. Removing it needs `deleted_classes`.
 import { DurableObject } from "cloudflare:workers";
 
 export class DOQueueHandler extends DurableObject {

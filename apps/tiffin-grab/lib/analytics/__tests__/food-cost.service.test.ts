@@ -228,7 +228,6 @@ describe("food cost of a meal delivery", () => {
   beforeEach(clear);
   afterAll(clear);
 
-  /** The paid 7-meal Sunday delivery, filled while it was open, then delivered. */
   async function delivered({ released = true, filled = true } = {}) {
     const made = await paidMealDelivery({ released });
     if (filled) await readMealCounts([made.delivery.id]);

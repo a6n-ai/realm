@@ -33,7 +33,6 @@ export function DeliveriesSection({ data, routing = [] }: { data: OrderDeliverie
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 
-/** Mirrors the live tab: status row, framed month calendar, and the selected day's panel. */
 export function DeliveriesSectionSkeleton() {
   return (
     <SectionCard title="Deliveries" subtitle="Pick a day to edit its meal, move it, or send it to another address.">
@@ -61,7 +60,6 @@ export function DeliveriesSectionSkeleton() {
             <div className="grid flex-1 grid-cols-7 grid-rows-6">
               {range(42).map((i) => {
                 const row = Math.floor(i / 7);
-                // Weekday chips in the middle weeks, the way a running plan fills the month.
                 const chip = row >= 2 && row <= 4 && i % 7 < 5;
                 return (
                   <div key={i} className="flex flex-col justify-between gap-1 border-e border-b p-1.5 last:border-e-0 [&:nth-child(7n)]:border-e-0">

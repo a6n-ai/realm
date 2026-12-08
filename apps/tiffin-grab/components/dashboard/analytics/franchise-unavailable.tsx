@@ -6,7 +6,7 @@ import { FranchiseUnavailable } from "./franchise-alert";
 
 export { FranchiseUnavailable };
 
-/** The scope, or the alert to render in its place when the `org` URL value is not one the viewer can see. */
+/** The alert covers an `org` URL value the viewer cannot see. */
 export async function scopeOrAlert(
   path: string,
   sp: ScopeSearchParams,

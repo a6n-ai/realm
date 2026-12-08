@@ -2,7 +2,7 @@ import { AlertCircle, Info } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn, FONT } from "./cn";
 
-/** Icon + plain-words line. Explanations are visible text, never tooltips. */
+/** Explanations are visible text, never tooltips. */
 export function Reason({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <p className={cn(FONT, "flex items-start gap-2 text-footnote text-[var(--muted-foreground)]", className)}>

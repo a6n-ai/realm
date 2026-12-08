@@ -1,4 +1,4 @@
-// Replaces `next/dynamic` in the TanStack build (alias in vite.config.mts; deleted in the final phase).
+// TanStack alias for `next/dynamic` (vite.config.mts).
 import { type ComponentType, lazy, Suspense, useEffect, useState } from "react";
 
 type Loaded<P> = ComponentType<P> | { default: ComponentType<P> };

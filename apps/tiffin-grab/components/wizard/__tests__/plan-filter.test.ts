@@ -14,9 +14,6 @@ function plan(key: string, planType: "tiffin" | "healthy") {
   return { publicId: `pln_${key}`, key, name: key, description: null, planType, foodCategory: planType, offeredSlots: [], allowedStartDays: [] };
 }
 
-// Mirrors the seed: veg/non-veg are tiffin plans; healthy is a healthy plan.
-// Every meal size is scoped to a single plan by planKey. A plan is selectable
-// iff at least one meal size names its key. Healthy has no sizes → hidden.
 const catalog: ClientCatalogSnapshot = {
   plans: [plan("veg", "tiffin"), plan("non-veg", "tiffin"), plan("healthy", "healthy")],
   mealSizes: [meal("small_thali", "veg"), meal("nonveg_4", "non-veg")],

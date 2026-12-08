@@ -4,7 +4,7 @@ import { isForbiddenError } from "../shims/next-navigation";
 
 type NextError = (props: { error: Error; reset: () => void }) => ReactElement;
 
-/** A segment's Next error.tsx as a route errorComponent. A refusal is passed up to the root, which draws the no-access page, as Next does. */
+/** A refusal is passed up to the root, which draws the no-access page. */
 // Return types spelled out: inferring them through useRouter() would loop back into the route tree.
 export function segmentFailed(Screen: NextError): (props: ErrorComponentProps) => ReactElement {
   function Retry({ error }: { error: Error }): ReactElement {

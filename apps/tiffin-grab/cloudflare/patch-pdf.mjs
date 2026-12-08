@@ -1,10 +1,5 @@
-// Runs after `next build` (open-next.config.ts buildCommand), on the traced standalone copy only,
-// to make @react-pdf/renderer work on workerd.
-// @react-pdf's layout engine (yoga-layout) compiles its WebAssembly from base64 at runtime, which
-// workerd forbids. Give it a precompiled module instead: write the .wasm to cloudflare/ and make
-// load.js import it by absolute path (OpenNext's copy step drops .wasm files, but it leaves
-// `.wasm` imports external and wrangler bundles them from wherever they are).
-// fs.globSync needs Node >= 22 (CI uses 22).
+// workerd forbids yoga-layout compiling WebAssembly from base64 at runtime: write a precompiled .wasm and import it by
+// absolute path (OpenNext's copy step drops .wasm files). fs.globSync needs Node >= 22.
 import { existsSync, globSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
@@ -38,11 +33,8 @@ export * from "./generated/YGEnums.js";
 `,
 );
 
-// pdfkit's Node build loads its standard fonts with createRequire(import.meta.url).require("#..."),
-// which workerd cannot do (and its browser build needs fflate, which is not traced). Turn those
-// requires into static imports of the font modules, which esbuild then bundles. The fonts are
-// imported from the real package dir by absolute path: OpenNext's copy step omits files nft did
-// not trace, such as these and their shared chunks.
+// workerd cannot run pdfkit's createRequire font loads: make them static imports, by absolute path
+// because OpenNext's copy step omits files nft did not trace.
 const [pdfkitCopy] = globSync(".next/standalone/node_modules/.pnpm/pdfkit@*/node_modules/pdfkit/js/pdfkit.node.mjs");
 if (!pdfkitCopy) throw new Error("patch-pdf: pdfkit not found");
 const pdfkitVersionDir = pdfkitCopy.match(/\.pnpm\/(pdfkit@[^/]+)\//)[1];
@@ -55,12 +47,8 @@ if (names.size !== 14) throw new Error(`patch-pdf: expected 14 standard fonts, f
 const imports = [...names].map((n) => `import sf_${n} from ${JSON.stringify(path.resolve(fontsDir, `${n}.mjs`))};`).join("\n");
 writeFileSync(pdfkitCopy, `${imports}\n${src}`);
 
-// @react-email/render dynamically imports prettier only for `render(el, { pretty: true })`, which
-// nothing here passes, and the email code editor formats in the browser (prettier/standalone).
-// Turbopack still emits `x.y("prettier-<hash>[/sub]")` external loads in the chunks, and OpenNext
-// builds its runtime require table from the `.next/node_modules/prettier-<hash>` symlink, so
-// wrangler inlines all of prettier (~5.6 MB). Replace the loads with an empty module and drop the
-// symlink; formatting is never reached on the server.
+// @react-email/render imports prettier only for `pretty: true`, never passed here, yet wrangler inlines all of it.
+// Stub the external loads and drop the symlink OpenNext builds its require table from.
 for (const link of globSync(".next/standalone/apps/*/.next/node_modules/prettier-*")) rmSync(link);
 let stubbed = 0;
 for (const file of globSync(".next/standalone/apps/*/.next/server/**/*.js")) {
@@ -69,8 +57,7 @@ for (const file of globSync(".next/standalone/apps/*/.next/server/**/*.js")) {
   const after = before.replace(/\w+\.y\("prettier-[0-9a-f]+[^"]*"\)/g, () => (stubbed++, "({})"));
   if (after !== before) writeFileSync(file, after);
 }
-// Turbopack externalizes prettier as `y("prettier-<hash>")`. Webpack inlines it
-// into the server chunks instead, so there is no external load to stub.
+// Webpack inlines prettier instead, so there is no external load to stub.
 if (!stubbed) {
   const inlined = globSync(".next/standalone/apps/*/.next/server/**/*.js").some((file) => readFileSync(file, "utf8").includes("prettier.io/docs/plugins"));
   if (!inlined) throw new Error("patch-pdf: no prettier loads found in the server chunks; the stub is stale, check whether it is still needed");

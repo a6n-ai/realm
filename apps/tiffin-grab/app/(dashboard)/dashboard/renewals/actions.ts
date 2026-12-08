@@ -54,7 +54,6 @@ function renewalOpts(orderPublicId: string, customerPublicId: string | null) {
   return { guard: ORDER_WRITE, order: orderPublicId, revalidate: renewalPaths(customerPublicId) };
 }
 
-/** Send the renewal reminder email now for one of this customer's running plans. */
 export async function sendRenewalReminderAction(orderPublicId: string, customerPublicId: string): Promise<ActionResult> {
   return orderAction(renewalOpts(orderPublicId, customerPublicId), async () => {
     const id = parseInput(orderIdSchema, orderPublicId);

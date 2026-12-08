@@ -8,11 +8,11 @@ import type { Unit } from "@/lib/deliveries/view";
 export type TiffinDay = { key: string; label: string; short: string; date: string; today: boolean; tiers: { row: string; dishes: string[] }[]; popular: string[] };
 
 export function DayTiffin({ days, unit = "tiffin" }: { days: TiffinDay[]; unit?: Unit }) {
-  // A meal week is picked from as a whole: no day to switch to and nothing to "pick one" of.
+  // A meal week is picked as a whole: no day to switch to.
   const meals = unit === "meal";
   const [picked, setPicked] = useState(() => Math.max(0, days.findIndex((d) => d.today)));
   const day = days[picked];
-  // One lookup for the whole week, so a category keeps its tile colour from day to day.
+  // One lookup for the week, so a category keeps its colour across days.
   const look = useMemo(() => { const l = makeCategoryLook(); return new Map([...new Set(days.flatMap((d) => d.tiers.map((t) => t.row)))].map((r) => [r, l(r)])); }, [days]);
   if (!day) return null;
   const order = days.map((_, i) => i).sort((a, b) => (days[b]!.today ? 1 : 0) - (days[a]!.today ? 1 : 0) || a - b);

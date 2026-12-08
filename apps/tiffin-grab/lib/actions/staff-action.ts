@@ -37,9 +37,8 @@ export function revalidateAll(targets: readonly RevalidateTarget[] = []): void {
 }
 
 /**
- * Every dashboard server action: guard first, the body under `runAction` (an expected refusal is
- * returned, never thrown, because production redacts thrown action errors), the catalog snapshot
- * cleared inside the action so a failed bust is reported, then the named pages refreshed on success.
+ * Every dashboard action: guard first, body under `runAction`, catalog snapshot cleared inside it so a failed bust is
+ * reported.
  */
 export async function staffAction<T extends Record<string, unknown>>(
   opts: StaffActionOpts,

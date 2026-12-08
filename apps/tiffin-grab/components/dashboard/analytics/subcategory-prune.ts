@@ -1,4 +1,3 @@
-/** Sub-category values whose parent is the selected category; none when no category is selected. */
 export function pruneSubcategories(
   subs: string[],
   category: string | undefined,

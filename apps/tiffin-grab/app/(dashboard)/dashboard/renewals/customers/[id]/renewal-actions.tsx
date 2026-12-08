@@ -14,7 +14,6 @@ import { sendPaymentReminderAction } from "@/app/(dashboard)/dashboard/payments/
 import { broadcastCustomerPayout } from "../../../wallet/actions";
 import { sendRenewalReminderAction } from "../../actions";
 
-/** Runs a server action, toasts the outcome, and refreshes the page so the timeline and reminders update. */
 function useRun() {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -32,7 +31,6 @@ function useRun() {
   return { pending, run };
 }
 
-/** Call and WhatsApp buttons; WhatsApp opens with a renew message and the customer's renew link. */
 export function ContactButtons({ name, phone, renewUrl }: { name: string; phone: string | null; renewUrl: string }) {
   if (!phone) return null;
   const digits = phone.replace(/\D/g, "");
@@ -104,7 +102,6 @@ export function GiveCoinsButton({ customerPublicId }: { customerPublicId: string
   );
 }
 
-/** On an unpaid or waitlisted next plan: email the payment link again, or cancel the plan. */
 export function UnpaidPlanActions({ orderPublicId, paymentPublicId }: { orderPublicId: string; paymentPublicId: string | null }) {
   const { pending, run } = useRun();
   const [confirm, setConfirm] = useState(false);

@@ -38,7 +38,6 @@ export class CustomerDeliveriesPage {
     return this.page.getByRole("dialog", { name: title });
   }
 
-  /** The Pause drawer, open and loaded. */
   async openPause() {
     await this.pauseButton().click();
     const sheet = this.sheet(/pause deliveries/i);

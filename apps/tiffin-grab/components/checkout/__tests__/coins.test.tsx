@@ -12,12 +12,6 @@ vi.mock("@/components/app-currency", () => ({
 }));
 vi.mock("@foundry/design-system/timezone-provider", () => ({ useTimezone: () => "America/Toronto" }));
 
-// Coins control mirrors the coupon control (checkout.tsx:358-374): apply → reprice
-// → summary. Covers: hidden when signed out (coinBalance null), shown with a
-// balance, a successful apply re-prices and shows the discount, and requesting
-// more coins than the balance surfaces an inline error instead of silently
-// applying nothing.
-
 vi.mock("@foundry/ui/toast", () => ({ toast: { error: vi.fn() } }));
 const mockRouter = { push: vi.fn(), replace: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => mockRouter }));
@@ -35,14 +29,9 @@ const basePricing = {
   total: 50,
 };
 
-// Mutable per-test so the reprice mock's "signed in" state can vary without
-// re-mocking the module.
 let coinBalance: number | null = 100;
 let coinsToEarn: number | null = null;
 
-// Mirrors the real reprice contract: caps the requested coins against the
-// balance and folds a "Coins (N)" adjustment line into pricing, or returns
-// coinsError when the request exceeds the balance.
 const reprice = vi.fn(async (...args: unknown[]) => {
   const coins = args[4] as number | undefined;
   if (coins && coinBalance != null && coins > coinBalance) {
@@ -64,7 +53,6 @@ vi.mock("@/lib/wizard/actions", () => ({
   validatePostal: (...args: unknown[]) => validatePostal(...args),
 }));
 
-// Checkout is signed-in only (the page redirects signed-out visitors).
 const MEMBER = { fullName: "Jane Doe", email: "jane@example.com" };
 
 const selections: WizardSelections = {
@@ -81,7 +69,6 @@ const selections: WizardSelections = {
 
 const applyCoinsButton = () => screen.getByRole("button", { name: /apply coins/i });
 
-// Savings (coupon + coins) live on the Payment step: fill the delivery step and continue.
 async function toPayment() {
   fireEvent.change(await screen.findByLabelText(/phone/i), { target: { value: "4165551234" } });
   await enterAddress("M5H 1A1");
@@ -123,7 +110,7 @@ describe("Checkout coins control", () => {
     await waitFor(() => expect(reprice).toHaveBeenCalled());
 
     expect(screen.queryByLabelText(/use coins/i)).toBeNull();
-    // Checkout is signed-in only; telling a member to sign in reads as a broken login.
+    // Telling a signed-in member to sign in reads as a broken login.
     expect(screen.queryByText(/sign in/i)).toBeNull();
   });
 
@@ -146,8 +133,6 @@ describe("Checkout coins control", () => {
     fireEvent.click(applyCoinsButton());
 
     expect(await screen.findByText(/coins applied/i)).toBeTruthy();
-    // The Invoice renders result.adjustments — reprice already folds the coin
-    // discount line into pricing, same as a coupon adjustment.
     expect(await screen.findByText(/coins \(30\)/i)).toBeTruthy();
     expect(screen.getAllByText(/−\$30\.00/).length).toBeGreaterThan(0);
   });

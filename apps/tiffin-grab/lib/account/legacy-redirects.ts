@@ -6,5 +6,4 @@ export function deliveriesTarget(search: Record<string, unknown>): string {
   return qs ? `/me?${qs}` : "/me";
 }
 
-/** Dish picking lives in the deliveries hub's Pick meals sheet. */
 export const mealsTarget = (date: string | undefined) => (date ? `/me?action=pick&trip=${encodeURIComponent(date)}` : "/me?action=pick");

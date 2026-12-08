@@ -26,7 +26,7 @@ export function autoTrackStatus(computed: RenewalStatus): TrackStatus | null {
   return null;
 }
 
-// Mirrors the SQL: a later booking newer than the staff status overrides it.
+// A later booking newer than the staff status overrides it.
 export function effectiveTrackStatus(i: {
   staff: TrackStatus | null;
   staffSetAt: number | null;
@@ -44,5 +44,4 @@ export function effectiveTrackStatus(i: {
   return { status: null, source: null };
 }
 
-/** Renewal activity kinds, independent of the renewal_activities table that Phase 5 drops. */
 export type TrackActivityType = "note" | "call" | "whatsapp" | "email" | "callback" | "status_change" | "reminder_sent";

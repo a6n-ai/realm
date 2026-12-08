@@ -10,10 +10,9 @@ export type { ButtonVariant };
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: "md" | "lg";
-  /** Full-radius pill (checkout secondary actions); hero is always a pill. */
   pill?: boolean;
   pending?: boolean;
-  /** Renders aria-disabled (still focusable) and shows this text when tapped. */
+  /** Renders aria-disabled (still focusable) and shows this on tap. */
   disabledReason?: string;
 }
 

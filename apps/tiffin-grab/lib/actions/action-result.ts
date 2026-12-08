@@ -3,13 +3,8 @@ import { createBoundary } from "@foundry/commons/guard";
 import { MealRuleViolationError } from "@/lib/errors";
 
 /**
- * Shared return shape for customer-facing "use server" mutations that can be
- * rejected for an expected, user-facing reason (a cutoff passed, a slot is
- * already taken, ...).
- *
- * These must be RETURNED, never thrown: this Next.js build redacts any error
- * thrown across the Server Action boundary to a generic, message-less
- * "Minified React error #441" in production builds.
+ * Return shape for mutations that can be refused for a user-facing reason. Refusals are returned, never thrown: a
+ * thrown error's message may not reach the browser.
  */
 export type ActionResult<T extends Record<string, unknown> = Record<string, never>> =
   | ({ ok: true; message?: string } & T)
@@ -22,7 +17,6 @@ export type ActionResult<T extends Record<string, unknown> = Record<string, neve
       violatedRuleId?: string;
       /** The AppError's HTTP-style status, so a caller can branch on a conflict (409) without matching text. */
       status?: number;
-      /** Machine-readable reason a caller can branch on instead of matching `error` text. */
       errorCode?: string;
     };
 
@@ -56,12 +50,8 @@ const boundary = createBoundary({
 });
 
 /**
- * Runs `fn`, converting an expected `AppError` or unexpected error into `{ error }`. Success may
- * return void, a message string, or an object merged onto `{ ok: true }`.
- *
- * Overloads keep void/string callers as plain `ActionResult` — without them TS
- * widens the payload to `Record<string, unknown>` and the success branch stops
- * being assignable to the default `ActionResult` union (deploy typecheck fail).
+ * Overloads keep void/string callers as plain `ActionResult`; without them TS widens the payload to `Record<string,
+ * unknown>` and typecheck fails.
  */
 export async function runAction(fn: () => Promise<void | string>): Promise<ActionResult>;
 export async function runAction<T extends Record<string, unknown>>(fn: () => Promise<T>): Promise<ActionResult<T>>;

@@ -9,7 +9,6 @@ import { TrackTimeline } from "../../_track/track-timeline";
 import { isClosedTrack } from "@/lib/renewals/status";
 import type { RenewalPlan } from "@/lib/renewals/renewals.service";
 
-/** One plan's tracking: status board, quick actions, and its activity log. */
 export function PlanTrack({ plan, customerPublicId, now }: { plan: RenewalPlan; customerPublicId: string; now: number }) {
   const [kind, setKind] = useState<TrackNoteKind | null>(null);
   const closed = isClosedTrack(plan.track.status);

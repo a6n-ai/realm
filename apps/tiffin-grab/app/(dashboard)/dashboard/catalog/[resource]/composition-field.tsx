@@ -10,24 +10,9 @@ import { formatTuHuman, type TuCategory } from "@/lib/menu/format-tu";
 import type { FieldDef } from "@/lib/catalog/resource-config";
 import type { CompositionCategoryOption } from "@/lib/catalog/resource-hooks";
 
-// Repeating-row editor for a meal size's composition. Each row is a required
-// category soft-ref, a plan, and a TU portion; the service full-replaces the
-// rows and derives sortOrder from the array order. A row IS one dish pick, so
-// "2 raita" is two rows of the same category, not a qty field — the category
-// select allows repeats on purpose.
-//
-// Category comes FIRST: not every category is attached to every plan (that's
-// category_plans, an admin-editable membership, not a given), so the plan
-// select is scoped to whichever plans this category actually belongs to —
-// picking a plan blind, before the category, could offer a plan the category
-// was never attached to.
-//
-// Each row's plan is independent of the meal size's own planId (that's a
-// filter/default only) — so one meal size's composition can span plans.
-//
-// Swap note: exchanges use the FIRST row's TU / pick as the category's rate.
-// Later rows of the same category stay separate picks for selection, but do not
-// invent a second swap rate — don't imply that in the UI.
+// One row is one dish pick ("2 raita" is two rows), so categories repeat on purpose. Category comes first:
+// plan choices are scoped to category_plans, and a row's plan is independent of the meal size's planId.
+// Swaps use the first row's TU as the category's rate; don't imply later rows add a second rate.
 export function CompositionField({
   f, form, compositionCategories, plansByCategory,
 }: {

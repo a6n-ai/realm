@@ -127,7 +127,6 @@ test.describe("subscribe -> checkout journey", () => {
     await expect(page.getByText("Pick 3 to 5 days")).toBeVisible();
     await expect(page.getByText(/5\s*tiffins a week/).first()).toBeVisible();
     for (const d of ["Mon", "Tue", "Wed", "Thu", "Fri"]) await expect(pill(page, d)).toHaveAttribute("aria-pressed", "true");
-    // This meal has no weekend dish, so the weekend cannot be picked.
     await expect(page.getByText("No weekend dish with this meal.")).toBeVisible();
     for (const d of ["Sat", "Sun"]) await expect(pill(page, d)).toBeDisabled();
 

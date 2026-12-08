@@ -18,7 +18,7 @@ const MONTH_NAMES = ["january", "february", "march", "april", "may", "june", "ju
 const dayFmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
 const dayYearFmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
 
-// Epoch ms -> a browser-local Date on the same calendar day as `ms` in `timeZone`.
+// A browser-local Date on the same calendar day as `ms` in `timeZone`.
 const toCalendarDay = (ms: number, tz: string) => {
   const [y, m, d] = zonedDateIso(ms, tz).split("-").map(Number);
   return new Date(y!, m! - 1, d!);
@@ -36,7 +36,6 @@ function triggerText(from: Date, to: Date | undefined) {
     : `${dayYearFmt.format(from)} – ${dayYearFmt.format(to)}`;
 }
 
-/** "Nov 1, 2026" or "2026-11-01" to a local calendar day; null when it names no real day. */
 function parseDay(text: string): Date | null {
   const t = text.trim();
   const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(t);
@@ -46,7 +45,7 @@ function parseDay(text: string): Date | null {
   else if (long) [y, m, d] = [Number(long[3]), MONTH_NAMES.findIndex((n) => n.startsWith(long[1]!.toLowerCase())), Number(long[2])];
   else return null;
   const date = new Date(y, m, d);
-  // Date rolls Feb 30 into March; only a round-trip means the day exists.
+  // Date rolls Feb 30 into March; only a round-trip proves the day exists.
   return m >= 0 && date.getFullYear() === y && date.getMonth() === m && date.getDate() === d ? date : null;
 }
 
@@ -66,7 +65,6 @@ export function RangeCalendarPicker({
     from != null ? { from: toCalendarDay(from, tz), to: to != null ? toCalendarDay(to, tz) : undefined } : undefined;
   const uid = useId();
   const [open, setOpen] = useState(false);
-  // Calendar clicks and typing both edit this draft; the URL changes only on Apply.
   const [draft, setDraft] = useState<DateRange | undefined>(committed);
   const [month, setMonth] = useState(localIso(committed?.from ?? new Date()).slice(0, 7));
   const [startText, setStartText] = useState("");

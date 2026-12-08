@@ -22,7 +22,7 @@ export const wizardPlanType = (mode: PlanType | null | undefined): PlanType => (
 /**
  * A quote link carries no ?mode=. When it quotes an open plan of another mode than the cookie's (none means Indian),
  * the same query naming that mode, else null.
- * Redirecting to it (not just rendering it) lets the proxy write the cookie, so the layout, /checkout and /me/renew agree.
+ * Redirecting to it (not just rendering it) lets the front door write the cookie, so the layout, /checkout and /me/renew agree.
  */
 export function quoteModeQuery(
   catalog: { plans: readonly { key: string; planType: PlanType }[]; mealSizes: readonly { planKey: string }[] },
@@ -43,7 +43,7 @@ export const renewMeta = (kind: "health" | "wizard"): Metadata => (kind === "hea
 export const modeOptions = (open: readonly PlanType[]): { mode: PlanType; label: string }[] =>
   [{ mode: "healthy" as const, label: "Health" }, { mode: "tiffin" as const, label: "Indian" }].filter((o) => open.includes(o.mode));
 
-/** The mode /me/renew shows and which form it mounts: meal templates get the Health form, the rest today's wizard. */
+/** The mode /me/renew shows and which form it mounts: meal templates get the Health form, the rest the wizard. */
 export const renewForm = cache(async (userId: bigint): Promise<{ mode: PlanType; kind: "health" | "wizard" }> => {
   const mode = await currentMode(userId);
   return { mode, kind: formKind(mode) };

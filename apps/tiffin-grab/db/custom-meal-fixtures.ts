@@ -1,4 +1,4 @@
-/** Test fixtures: creates custom meal sizes and pricing rows. No production caller (the WordPress import that used it is gone). */
+/** Test fixtures for custom meal sizes and pricing rows; no production caller. */
 import { and, eq } from "drizzle-orm";
 import { createHash } from "node:crypto";
 import { ValidationError } from "@foundry/commons";
@@ -10,7 +10,6 @@ import { invalidateMealSizeFacts } from "@/lib/menu/meal-size-facts";
 import { compositionName, mealPlanKey, normalizeItems, sizeCompositionKey, type CategoryUnit, type CustomMealItem } from "@/lib/custom-meal/composition";
 
 
-/** Same item rows and category-on-plan rule as Catalog meal sizes (each item keeps its own plan). */
 async function compositionRows(items: CustomMealItem[]) {
   try {
     return (await resolveCompositionRows(items.map((i) => ({ category: i.category, planId: i.planKey, tuAmount: i.tuAmount.toFixed(2) })))).rows;

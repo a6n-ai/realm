@@ -1,5 +1,5 @@
 /**
- * One-off, idempotent cutover: moves tiffin-grab staff access from users.role to
+ * One-off, idempotent: moves tiffin-grab staff access from users.role to
  * per-organization member roles. Data correction, so a script, never a migration
  * (AGENTS.md "Migrations — strict rules" rule 1). Run once against prod right after deploy:
  *

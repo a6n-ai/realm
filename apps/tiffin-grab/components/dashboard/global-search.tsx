@@ -21,7 +21,6 @@ import { useNavAllowed } from "@/components/dashboard/nav-access-provider";
 import { globalSearch, type SearchResults } from "@/app/(dashboard)/dashboard/search-actions";
 import { useQuickAdd, type QuickAddKind } from "@/components/dashboard/quick-add-provider";
 
-// Nav pages that have a global add-popup. Staff-only.
 const ADD_KIND: Record<string, QuickAddKind> = {
   "/dashboard/orders": "order",
   "/dashboard/inquiries": "inquiry",
@@ -37,7 +36,6 @@ const GROUPS: { key: keyof SearchResults; kind: string; icon: LucideIcon }[] = [
   { key: "tickets", kind: "Ticket", icon: LifeBuoyIcon },
 ];
 
-// Subtitle names the group: a section's pages carry the section title, the rest "Navigation".
 const NAV_ROWS = SECTIONS.flatMap((s) =>
   s.items.flatMap((i) => (i.children ?? [i]).map((item) => ({ item, section: i.children ? i.title : "Navigation" }))),
 );
@@ -96,7 +94,7 @@ export function GlobalSearch({ role }: { role: string }) {
   const returnRef = useRef<HTMLElement | null>(null);
   const [open, setOpen] = useState(false);
   const { state: sidebarState, setOpen: setSidebarOpen } = useSidebar();
-  // Find's text is its own: the lists' ?q= belongs to each list's search box, so nothing is mirrored into the URL.
+  // Find's text is not mirrored to the URL: ?q= belongs to each list's search box.
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResults>(EMPTY);
 
@@ -112,9 +110,9 @@ export function GlobalSearch({ role }: { role: string }) {
     if (restoreFocus) (returnRef.current?.isConnected ? returnRef.current : triggerRef.current)?.focus();
   }, []);
 
-  // ⌘K / Ctrl-K opens the panel. Bare F does too, but never while the user is typing somewhere else.
+  // Bare F too, but never while typing elsewhere.
   useEffect(() => {
-    // A collapsed sidebar is inert and off screen: open it, then open the panel once the frame has laid it out.
+    // A collapsed sidebar is inert and off screen: open it first.
     const openFind = () => {
       if (sidebarState === "collapsed" && triggerRef.current?.closest('[data-slot="sidebar-container"]')) {
         setSidebarOpen(true);
@@ -150,7 +148,7 @@ export function GlobalSearch({ role }: { role: string }) {
     return () => document.removeEventListener("keydown", onKey);
   }, [sidebarState, setSidebarOpen, openPanel]);
 
-  // Debounced server search; staff-only entities (action fails closed otherwise).
+  // Staff-only entities; the action fails closed otherwise.
   useEffect(() => {
     const t = setTimeout(() => {
       if (query.trim().length < 2) {
@@ -183,7 +181,7 @@ export function GlobalSearch({ role }: { role: string }) {
   );
   const hasEntity = GROUPS.some((g) => results[g.key].length > 0);
 
-  // The sidebar clips overflow, so the panel is a fixed layer placed over the field from its rect.
+  // The sidebar clips overflow, so the panel is a fixed layer placed from the field's rect.
   const [anchor, setAnchor] = useState<{ top: number; left: number; width: number } | null>(null);
   useLayoutEffect(() => {
     if (!open) return;
@@ -250,7 +248,6 @@ export function GlobalSearch({ role }: { role: string }) {
               </div>
               {navRows.length === 0 && !hasEntity && <CommandEmpty>No results for “{query}”</CommandEmpty>}
               <CommandList
-                // Keep the input focused when clicking a row, so selection fires before any blur.
                 onMouseDown={(e) => e.preventDefault()}
                 className="max-h-none flex-1 p-2"
               >

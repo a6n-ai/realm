@@ -7,13 +7,12 @@ import { DishCard } from "@/components/landing/health/dish-card";
 import type { HealthDish } from "@/lib/landing/health-dishes";
 import { isRedMeat } from "@/lib/landing/health-photos";
 
-/** The rail shows this many dishes; /menu has the rest. */
 const SHOWN = 10;
 
 const by = (key: "protein" | "kcal" | "carbs", dir: 1 | -1) => (a: HealthDish, b: HealthDish) => dir * ((a.macros?.[key] ?? 0) - (b.macros?.[key] ?? 0));
 const lead = (d: HealthDish) => (d.photo ? 0 : 1) + (isRedMeat(d.name) ? 2 : 0);
 const GOALS = [
-  // Menu order, with photographed dishes first and beef and steak after the rest (they never lead the page).
+  // Beef and steak go last: they never lead the page.
   { key: "menu", label: "From the menu", sort: (a: HealthDish, b: HealthDish) => lead(a) - lead(b) },
   { key: "protein", label: "Most protein", sort: by("protein", -1) },
   { key: "kcal", label: "Fewest calories", sort: by("kcal", 1) },
@@ -21,14 +20,12 @@ const GOALS = [
 ] as const;
 type Goal = (typeof GOALS)[number]["key"];
 
-/** The dishes as a rail of plates you can drag, step through, or re-rank by what you are eating for. Re-ranking slides the
- *  plates to their new places (View Transitions), and simply swaps where the browser has none or the visitor asked for less motion. */
 export function DishRail({ dishes }: { dishes: HealthDish[] }) {
   const [goal, setGoal] = useState<Goal>("menu");
   const [at, setAt] = useState(0);
   const row = useRef<HTMLUListElement>(null);
   const sort = GOALS.find((g) => g.key === goal)!.sort;
-  // Ranking by a macro only makes sense for dishes that state theirs. Array sort is stable, so ties keep menu order.
+  // Only dishes that state a macro can be ranked by it; stable sort keeps menu order on ties.
   const shown = (goal === "menu" ? [...dishes] : dishes.filter((d) => d.macros)).sort(sort).slice(0, SHOWN);
 
   useEffect(() => {

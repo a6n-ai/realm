@@ -9,7 +9,7 @@ import type { locationsPageData } from "@/lib/landing/locations.page-data";
 
 type Zone = Awaited<ReturnType<typeof locationsPageData>>["areas"][number];
 
-// Codes another active area also lists (L4J in Vaughan and Thornhill, M4B inside Toronto's M4), said honestly.
+// Postal codes another active area also lists are said honestly.
 function sharedNote(zone: Zone, zones: Zone[]) {
   const shared = [...sharedPrefixes(zone, zones)];
   if (shared.length === 0) return null;
@@ -27,7 +27,6 @@ export function LocationsPageView({ areas, cutoff, locations, origin, delivery, 
         {delivery}
       </section>
       <div className="tg-wrap flex flex-col gap-16 pt-12 pb-24 md:pt-20">
-      {/* The day's runs: areas grouped by their real delivery window, read like a timetable. */}
       <section className="tg-stack gap-10" aria-labelledby="tg-areas">
         <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
           <div className="tg-stack items-start">
@@ -49,7 +48,7 @@ export function LocationsPageView({ areas, cutoff, locations, origin, delivery, 
                 <p className="tg-h2 m-0 self-start tabular-nums md:sticky md:top-28">{run.label}</p>
                 <ul className="m-0 grid list-none gap-x-10 gap-y-6 p-0 sm:grid-cols-2">
                   {run.zones.map((zone) => (
-                    // Anchored (/locations#brampton): the footer's area links land here; old /locations/<area> pages redirect here.
+                    // Footer area links and redirects from old /locations/<area> pages land on these anchors.
                     <li key={zone.name} id={areaSlug(zone.name)} className="flex scroll-mt-28 flex-col gap-2">
                       <strong className="text-lg">{zone.name}</strong>
                       {zone.postalPrefixes.length > 0 ? (

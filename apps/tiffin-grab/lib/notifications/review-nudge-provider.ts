@@ -3,13 +3,8 @@ import { db } from "@/db/client";
 import { enqueueNotification } from "@/lib/notifications/enqueue";
 
 /**
- * @foundry/google-reviews' dispatchReviewNudge renders the email itself and
- * calls `emailProvider.send()`. This adapter enqueues that already-rendered
- * message instead of sending it directly, so review nudges land in the outbox
- * (Logs, fast drainer, suppression) like every other email. The stored
- * template for "review_nudge" is a passthrough ("{{subject}}"/"{{html}}"/
- * "{{text}}") — the copy still lives in nudge-email.ts, not duplicated in the
- * DB.
+ * dispatchReviewNudge renders the email and calls send(); this enqueues it so nudges get Logs and suppression like
+ * other mail. The review_nudge template is a passthrough: copy lives in nudge-email.ts.
  */
 export function reviewNudgeEmailProvider(): EmailProvider {
   return {

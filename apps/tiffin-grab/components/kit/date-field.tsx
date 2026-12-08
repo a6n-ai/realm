@@ -4,7 +4,7 @@ import { parseIsoDateUtc, weekdayKey } from "@foundry/commons";
 import { DatePicker } from "@/components/kit";
 import { formatDateOnly } from "@/lib/format/datetime";
 
-/** Customer date picker — never a native `<input type="date">`. Opens the kit Sheet with a month grid. */
+/** Never a native `<input type="date">`. */
 export function DateField({
   id,
   label,
@@ -27,7 +27,7 @@ export function DateField({
   minDate?: string;
   maxDate?: string;
   allowedDays?: readonly string[];
-  /** Closed days (YYYY-MM-DD) that cannot be picked. */
+  /** YYYY-MM-DD. */
   closedDates?: readonly string[];
   triggerText?: string;
 }) {

@@ -82,8 +82,6 @@ export async function deleteAddressTagAction(id: string) {
   });
 }
 
-// ── Zones, types and store origin ───────────────────────────────────────────
-
 export async function saveZoneAction(input: ZoneInput) {
   return staffAction(DELIVERY, async () => {
     const zone = await deliveryService.saveZone(input, await resolveRequestOrg());

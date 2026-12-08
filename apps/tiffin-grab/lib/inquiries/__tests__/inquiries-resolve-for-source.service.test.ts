@@ -30,7 +30,7 @@ describe("inquiriesService.resolveForSource", () => {
     const existing = await inquiriesService.create({ fullName: "R", phone, sourceKey: "facebook", email: testEmail() });
     const id = await inquiriesService.resolveForSource({ phone, sourceKey: "facebook", contact: base, visible: "all" });
     expect(id).toBe(existing.publicId);
-    expect(await inquiriesService.findOpenByPhone(phone)).toHaveLength(1); // no duplicate
+    expect(await inquiriesService.findOpenByPhone(phone)).toHaveLength(1);
   });
 
   it("folds a different source into the person's open inquiry as a re-inquiry", async () => {

@@ -24,13 +24,11 @@ function ReviewAvatar({ review }: { review: Review }) {
       </span>
     );
   }
-  // Plain <img>: googleusercontent avatars are not in next/image remotePatterns, and
-  // no-referrer avoids Google's hotlink 403 on some avatar hosts.
+  // googleusercontent avatars aren't in next/image remotePatterns; no-referrer avoids Google's hotlink 403.
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={review.profilePhotoUrl} alt="" width={40} height={40} loading="lazy" referrerPolicy="no-referrer" className="size-10 shrink-0 rounded-full object-cover" />;
 }
 
-/** `glass` is the /reviews page card: liquid glass, justified text, a lift on hover. */
 export function ReviewCard({ review, clamp = false, glass = false }: { review: Review; clamp?: boolean; glass?: boolean }) {
   return (
     <figure className={glass ? "tg-review-glass m-0 flex flex-col gap-4 p-6" : "tg-card m-0 flex h-full flex-col gap-4 p-6"}>
@@ -49,7 +47,7 @@ export function ReviewCard({ review, clamp = false, glass = false }: { review: R
   );
 }
 
-// Hero line under the CTAs. Renders nothing until Google returns a rating.
+// Renders nothing until Google returns a rating.
 export function HeroRatingView({ summary }: { summary: ReviewSummary }) {
   if (!summary || summary.total === 0) return null;
   return (
@@ -61,7 +59,7 @@ export function HeroRatingView({ summary }: { summary: ReviewSummary }) {
   );
 }
 
-// Real Google reviews only; without any, the section is not rendered at all.
+// Real Google reviews only.
 export function LandingReviewsView({ summary }: { summary: ReviewSummary }) {
   if (!summary || summary.reviews.length === 0) return null;
   const score = `${summary.rating.toFixed(1)} out of 5 from ${summary.total} Google reviews`;

@@ -21,7 +21,7 @@ export function CropBox({
   onBoxPointerDown,
   onHandlePointerDown,
 }: {
-  rect: Rect; // in SCREEN coords relative to the viewport
+  rect: Rect; // Screen coords relative to the viewport.
   round: boolean;
   onBoxPointerDown: (e: React.PointerEvent) => void;
   onHandlePointerDown: (e: React.PointerEvent, handle: Handle) => void;

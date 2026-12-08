@@ -25,7 +25,7 @@ const DEP2 = "SUB-HOLAPPLY02";
 const PFX = "tholapply";
 const FAR = Date.now() + 1e9;
 
-// Own organization per file: holidays are unique per organization + date, and files run in parallel.
+// Own organization per file: holidays are unique per organization + date, and files share the DB.
 async function ownOrgId(): Promise<string> {
   const slug = `${PFX}-org`;
   const [row] = await db.select({ id: organization.id }).from(organization).where(eq(organization.slug, slug)).limit(1);

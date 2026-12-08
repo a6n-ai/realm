@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@foundry/ui/button";
 
-/** Analytics pages: staff pulls fresh numbers on demand (no live socket). */
 export function ManualRefresh() {
   const router = useRouter();
   const [pending, startTransition] = useTransition();

@@ -49,7 +49,6 @@ export function sendMetaCrmLeadEvent(input: {
   }, "tiffingrab");
 }
 
-/** Initial CRM Lead when an Instant Form is ingested (or metaLeadId is first attached). */
 export function sendMetaCrmLeadCreated(inquiry: MetaCrmInquiry, eventTime?: number): void {
   sendMetaCrmLeadEvent({
     inquiry,
@@ -71,7 +70,6 @@ export function sendMetaCrmLeadStatus(inquiry: MetaCrmInquiry, subStatus: SubSta
   });
 }
 
-/** Converted inquiry — the Qualified Leads optimization event. */
 export function sendMetaCrmQualifiedLead(inquiry: MetaCrmInquiry): void {
   sendMetaCrmLeadEvent({
     inquiry,

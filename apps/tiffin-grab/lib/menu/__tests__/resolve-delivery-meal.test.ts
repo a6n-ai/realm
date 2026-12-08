@@ -34,8 +34,6 @@ describe("resolveDeliveryMeal", () => {
     const [o] = await db.insert(orders).values({
       userId: u.id, planId: snap.plans.find((p) => p.key === "veg")!.id, mealSizeId: vegMealSize.id,
       frequencyId: snap.frequencies.find((f) => f.key === "5_day")!.id, persons: 1, mealSlots: ["lunch"],
-      // Counts now come from the order snapshot, not the plan's seed. sabzi=3 is deliberately
-      // different from the veg plan's seeded sabzi=2 so this asserts the reader reads the order.
       categoryCounts: { sabzi: 3, rice: 1 },
       durationWeeks: 1, startDate: FUTURE_MONDAY, tiffinCount: 5, perTiffinPrice: "10.00", pricingSnapshot: {}, total: "50.00", status: "active",
       deploymentId: "SUB-TEST03", fullName: "T", addressLine: "1", city: "Toronto", postalCode: "M5V 2T6",
@@ -44,7 +42,6 @@ describe("resolveDeliveryMeal", () => {
     const [w] = await db.insert(menuWeeks).values({ weekStart: FUTURE_MONDAY, status: "released", orderCutoff: new Date("2999-01-01").getTime() }).returning();
     week = w;
 
-    // sabzi is the seeded selectable category (veg plan's category_counts has sabzi:2)
     const [sabziDefault] = await db.insert(dishes).values({ planId: await testPlanId(), name: "Paneer"}).returning();
     await attachDishToPlans(sabziDefault.id);
     const [sabziPicked] = await db.insert(dishes).values({ planId: await testPlanId(), name: "Bhindi"}).returning();
@@ -103,18 +100,17 @@ describe("resolveDeliveryMeal", () => {
     const sabzi = meal.find((m) => m.category === "sabzi")!;
     expect(sabzi.selectable).toBe(true);
     expect(sabzi.quantity).toBe(2); // count from live meal size composition
-    expect(sabzi.picks[0].dishPublicId).toBe(pickedSabziPublicId); // explicit pick
+    expect(sabzi.picks[0].dishPublicId).toBe(pickedSabziPublicId);
     expect(sabzi.picks[1].name).toBeDefined(); // pickIndex 2 falls back to isDefault
 
     const rice = meal.find((m) => m.category === "rice")!;
     expect(rice.selectable).toBe(false);
     expect(rice.quantity).toBe(1);
-    expect(rice.picks.length).toBe(1); // the single default dish
+    expect(rice.picks.length).toBe(1);
   });
 
   it("resolves Sunday from its own items — the weekend is two days, not one", async () => {
-    // The builder used to collapse Sat+Sun into one column and store both under 'sat',
-    // so every include_sunday order resolved Sunday to nothing. Storage is per real day.
+    // Storage is per real day: a combined Sat+Sun column stored under 'sat' would resolve Sunday to nothing.
     const [satDish] = await db.insert(dishes).values({ planId: await testPlanId(), name: "Weekend Sabzi" }).returning();
     await attachDishToPlans(satDish.id);
     await db.insert(menuItems).values({ menuWeekId: week.id, dayOfWeek: "sat", categoryId: await categoryIdFor("sabzi"), dishId: satDish.id, isDefault: true });

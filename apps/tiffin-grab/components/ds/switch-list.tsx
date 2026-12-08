@@ -9,7 +9,6 @@ import { Switch } from "@foundry/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@foundry/ui/tooltip";
 import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel, FieldTitle } from "@/components/ui/field";
 
-/** Save bar shared by the settings and roles editors: status on the left, Reset + Save on the right. */
 export function SaveBar({
   status,
   dirty,
@@ -53,12 +52,10 @@ export interface SwitchRow {
   hint?: string;
   checked: boolean;
   disabled?: boolean;
-  /** Shown on hover over the switch, for a disabled row that needs an explanation. */
   tooltip?: string;
   onChange: (on: boolean) => void;
 }
 
-/** ReUI c-switch-6: one bordered list, name left, switch right, separators between rows. */
 export function SwitchList({ rows }: { rows: SwitchRow[] }) {
   return (
     <Card className="p-0">

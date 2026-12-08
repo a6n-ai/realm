@@ -103,8 +103,6 @@ function formatCategoryPair(category: string, subcategory: string | null): strin
 }
 
 class TicketsService extends SessionUpdatableService<typeof tickets> {
-  // Resolve the acting user (internal id + role). Throws when unauthenticated —
-  // every entry point needs a known actor (customer or staff).
   private async actor(): Promise<Actor> {
     const session = await getSession();
     const id = await this.currentUserId();
@@ -224,12 +222,11 @@ class TicketsService extends SessionUpdatableService<typeof tickets> {
     }));
     // The ticket is already saved; a failed flag must not make the customer submit it twice.
     if (input.orderId != null) await lookOutForTicket(input.orderId, subject).catch((err) => log.error({ err, ticket: ticket.publicId }, "look out flag failed"));
-    // Fan-out to staff SSE so sidebar dots / queue refresh without polling.
+    // Pushes to staff so sidebar dots and the queue refresh without polling.
     publishTicketsInbox();
     return ticket;
   }
 
-  /** Attach images to the opening customer message (create uploads after the ticket row exists). */
   async setOpeningAttachments(publicId: string, attachments: Attachment[]): Promise<void> {
     if (attachments.length === 0) return;
     const ticket = await this.read(publicId);
@@ -405,11 +402,6 @@ class TicketsService extends SessionUpdatableService<typeof tickets> {
     return rows.filter((m) => m.authorType !== "system" || m.body.startsWith("Status:"));
   }
 
-  /**
-   * `filters` uses the SAME shape complaint analytics filters on, so every chart
-   * and metric there can deep-link into this queue and land on exactly the
-   * tickets it counted.
-   */
   /** Everyone who currently owns a ticket, for the queue's owner filter. */
   /** The customer's Support badge: each of their tickets' latest staff reply in the last 30 days
    * (ticket publicId → ms). The browser compares it with when the customer last opened that ticket. */
@@ -433,7 +425,6 @@ class TicketsService extends SessionUpdatableService<typeof tickets> {
     return rows.map((r) => ({ publicId: r.publicId, name: r.name ?? "(no name)" }));
   }
 
-  /** Tickets created in the range, per status, within the caller's orgs. */
   async statusCounts(range: { from?: string; to?: string }, visible: Visible): Promise<{ status: TicketStatus; n: number }[]> {
     return db
       .select({ status: tickets.status, n: count() })
@@ -451,9 +442,10 @@ class TicketsService extends SessionUpdatableService<typeof tickets> {
   }
 
   /**
-   * The staff queue, server-paged. Status pills, owner and search all filter in
-   * SQL so the page, its total and the overdue count describe the same rows.
-   * `overdue` is not a stored status: open / in_progress with stale activity.
+   * The staff queue, server-paged: pills, owner and search filter in SQL so page, total and overdue count describe the
+   * same rows.
+   * `filters` has the complaint analytics shape, so its charts deep-link here. `overdue` is derived, not a stored
+   * status.
    */
   async listQueuePage(
     sort: SortState<QueueSortColumn> = { column: "lastMessage", dir: "desc" },

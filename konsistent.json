@@ -86,7 +86,7 @@
     "!apps/*/wrangler.jsonc",
     "!apps/*/wrangler.bundle.jsonc",
     "!apps/*/wrangler.start.jsonc",
-    "!apps/*/wrangler.cutover.jsonc",
+    "!apps/*/wrangler.production.jsonc",
     "!apps/*/vite.config.mts",
         "!apps/*/proxy.ts",
         "!apps/*/proxy.test.ts",

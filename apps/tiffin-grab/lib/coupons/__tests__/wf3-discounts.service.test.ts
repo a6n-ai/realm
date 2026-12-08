@@ -160,7 +160,6 @@ describe("WF3 — rep coupon validation + hard gate", () => {
   it("createOrder rejects a rep discount with no backing coupon owned by the actor (hard gate)", async () => {
     const [actor] = await db.insert(users).values({ email: "actor@x.com", role: "member" }).returning();
     const [other] = await db.insert(users).values({ email: "other@x.com", role: "member" }).returning();
-    // A real rep coupon, but owned by a DIFFERENT rep.
     await db
       .insert(coupons)
       .values({ code: "REP-OTHER", kind: "rep_daily", name: "Rep daily", capPct: "50", capAmount: "30", maxRedemptions: 1, ownerUserId: other.id });
@@ -169,7 +168,6 @@ describe("WF3 — rep coupon validation + hard gate", () => {
       createOrder(await baseInput({ repCoupon: { code: "REP-OTHER", requestedAmount: 10 } }), { actorId: actor.publicId }),
     ).rejects.toBeInstanceOf(ValidationError);
 
-    // No order/redemption leaked from the rolled-back tx.
     expect(await db.select().from(couponRedemptions)).toHaveLength(0);
   });
 

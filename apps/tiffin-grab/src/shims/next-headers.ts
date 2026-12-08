@@ -1,4 +1,4 @@
-// Replaces `next/headers` in the TanStack build (alias in vite.config.mts; deleted in the final phase).
+// TanStack alias for `next/headers` (vite.config.mts).
 import { deleteCookie, getRequestHeaders, setCookie } from "@tanstack/react-start/server";
 
 type CookieOptions = Parameters<typeof setCookie>[2];

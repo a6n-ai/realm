@@ -7,17 +7,13 @@ import { cn } from "@foundry/ui/cn";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@foundry/ui/tooltip";
 
 export const ROW_ACTION_CLASS = cn(
-  // In a table cell the 32px hit area overhangs the row instead of making it taller than text-only rows.
+  // The 32px hit area overhangs the row instead of making it taller.
   "inline-flex size-8 items-center justify-center rounded-md text-muted-foreground in-[td]:-my-1.5",
   "hover:bg-accent hover:text-foreground",
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
 );
 
-/**
- * RowActionButton (@foundry/design-system) only sets a native `title` — slow
- * and unstyled. This is the same visual button with an instant on-brand
- * tooltip on hover, for table row actions that need the extra clarity.
- */
+/** RowActionButton only sets a native `title`; this adds an instant tooltip. */
 export const RowActionTooltipButton = React.forwardRef<
   HTMLButtonElement,
   {
@@ -25,13 +21,9 @@ export const RowActionTooltipButton = React.forwardRef<
     label: string;
     onClick?: () => void;
     disabled?: boolean;
-    /** Icon color class (e.g. a status tone); default is muted. */
     tone?: string;
-    /** Tooltip text when it should say more than the aria label. */
     hint?: string;
-    /** Renders a real link (cmd/middle-click, new tab) instead of a button. */
     href?: string;
-    /** The action is running: spinner in place of the icon, and disabled until it settles. */
     pending?: boolean;
   }
 >(function RowActionTooltipButton({ icon: Icon, label, onClick, disabled, tone, hint, href, pending }, ref) {

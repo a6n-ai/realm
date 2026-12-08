@@ -4,7 +4,6 @@ import { createOrder, getEvents, searchOrdersForDate } from "../client";
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 vi.mock("../config", () => ({ optimoRouteApiKey: () => "test-key" }));
 
-// Mock fetch to capture request payloads.
 const mockFetch = vi.fn();
 global.fetch = mockFetch;
 

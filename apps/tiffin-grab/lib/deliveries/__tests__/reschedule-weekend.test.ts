@@ -137,7 +137,7 @@ describe("rescheduleDelivery for eatingDays / MWF", () => {
     // Reschedule later Mon trip onto Wed of same week via Thursday eat day
     const thu = (() => {
       const d = parseIsoDateUtc(laterMon!.deliveryDate);
-      d.setUTCDate(d.getUTCDate() + 3); // Mon+3 = Thu
+      d.setUTCDate(d.getUTCDate() + 3);
       return d.toISOString().slice(0, 10);
     })();
     const res = await rescheduleDelivery(laterMon!.publicId, thu, null);

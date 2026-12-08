@@ -301,12 +301,11 @@ describe("myCalendar (integration)", () => {
     await db.insert(menuWeeks).values({ weekStart: NEXT_MONDAY, status: "draft", orderCutoff: Date.now() + 999_999_999 });
 
     await db.insert(deliveries).values([
-      { orderId: order.id, deliveryDate: THIS_MONDAY, cutoffAt: Date.now() - 1000 }, // cutoff already passed
+      { orderId: order.id, deliveryDate: THIS_MONDAY, cutoffAt: Date.now() - 1000 },
       { orderId: order.id, deliveryDate: TUE_THIS, cutoffAt: Date.now() + 999_999_999 },
       { orderId: order.id, deliveryDate: TUE_NEXT, cutoffAt: Date.now() + 999_999_999 },
     ]);
 
-    // Subscriber overrode Monday's sabzi pick away from the default.
     await db.insert(mealSelections).values({
       orderId: order.id, menuWeekId: week.id, dayOfWeek: "mon", categoryId: await categoryIdFor("sabzi"), personIndex: 1, pickIndex: 1, dishId: sabziAlt.id,
     });
@@ -322,20 +321,20 @@ describe("myCalendar (integration)", () => {
     const monday = cells.find((c) => c.date === THIS_MONDAY)!;
     expect(monday.status).toBe("scheduled");
     expect(monday.isMakeup).toBe(false);
-    expect(monday.locked).toBe(true); // cutoff already passed
+    expect(monday.locked).toBe(true);
     const mondaySabzi = monday.meal!.find((c) => c.category === "sabzi")!;
-    expect(mondaySabzi.picks[0].dishId).toBe(sabziAlt.id); // pick overrides default
+    expect(mondaySabzi.picks[0].dishId).toBe(sabziAlt.id);
     expect(mondaySabzi.picks[0].isDefaulted).toBe(false);
     const mondayRice = monday.meal!.find((c) => c.category === "rice")!;
-    expect(mondayRice.picks[0].dishId).toBe(riceDefault.id); // non-selectable -> always default
-    expect(monday.options.some((o) => o.category === "sabzi")).toBe(true); // pre-cutoff day has options
-    expect(monday.options.some((o) => o.category === "rice")).toBe(false); // rice isn't selectable
+    expect(mondayRice.picks[0].dishId).toBe(riceDefault.id);
+    expect(monday.options.some((o) => o.category === "sabzi")).toBe(true);
+    expect(monday.options.some((o) => o.category === "rice")).toBe(false);
 
     const tuesday = cells.find((c) => c.date === TUE_THIS)!;
     expect(tuesday.locked).toBe(false);
     const tueSabzi = tuesday.meal!.find((c) => c.category === "sabzi")!;
-    expect(tueSabzi.picks[0].isDefaulted).toBe(true); // no override -> default fallback
-    expect(tuesday.options.length).toBeGreaterThan(0); // pre-cutoff day -> non-empty options
+    expect(tueSabzi.picks[0].isDefaulted).toBe(true);
+    expect(tuesday.options.length).toBeGreaterThan(0);
   });
 
   it("includes a next-week delivery day once that week's menu is released", async () => {

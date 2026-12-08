@@ -30,7 +30,6 @@ export const loadMenus = createServerFn({ method: "GET" })
     const currentId = weeks.find((w) => w.weekStart <= today && today <= addDaysIso(w.weekStart, 6))?.publicId;
     const nextStart = weeks.filter((w) => w.weekStart > today).map((w) => w.weekStart).sort()[0];
     const upcomingId = weeks.find((w) => w.weekStart === nextStart)?.publicId;
-    // This week and the next come first; the rest follow newest first, as the service returns them.
     const pinned = [currentId, upcomingId].filter(Boolean) as string[];
     const ordered = [...weeks.filter((w) => pinned.includes(w.publicId)).sort((a, b) => a.weekStart.localeCompare(b.weekStart)), ...weeks.filter((w) => !pinned.includes(w.publicId))];
 
@@ -87,8 +86,7 @@ export const loadMenuWeek = createServerFn({ method: "GET" })
     const categoryByKey = new Map(categories.map((c) => [c.key, c]));
     const planByPublicId = new Map(planRows.map((p) => [p.publicId, p]));
 
-    // One slot per (category, plan) pair present in an active meal size's composition, the same source
-    // releaseProblems checks, so the grid asks for exactly what a release would flag as missing.
+    // The same source releaseProblems checks, so the grid asks for exactly what a release would flag.
     const slotMap = new Map<string, Slot>();
     for (const row of sizeItemRows) {
       const planPublicId = planPublicById.get(row.planId);
@@ -100,7 +98,6 @@ export const loadMenuWeek = createServerFn({ method: "GET" })
         slotMap.set(key, { key, categoryKey: category.key, categoryLabel: category.label, selectable: category.selectable, sortOrder: category.sortOrder, planPublicId, planName: plan.name });
       }
     }
-    // Side dishes: the day's dishes (any category) the side can take, by weekday.
     const [sideSlots, daySides] = await Promise.all([menuSidesService.sideSlots(), menuSidesService.daySides(week.id)]);
 
     return {

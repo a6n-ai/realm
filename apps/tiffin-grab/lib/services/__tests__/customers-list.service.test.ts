@@ -7,9 +7,7 @@ vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 const { createCustomer, listCustomersPage } = await import("../customers.service");
 const { like: cLike } = await import("@foundry/commons/model/condition");
 
-// Unique-name isolation (memory: realm-integration-test-isolation) — parallel
-// live-DB service tests share the `users` table, so scope every assertion to
-// this file's own name prefix instead of wiping/counting the whole table.
+// Scope every assertion to this file's own name prefix: live-DB tests share the `users` table.
 const PREFIX = "ZzPageCust";
 const PHONES = ["+16475554010", "+16475554011", "+16475554012"];
 

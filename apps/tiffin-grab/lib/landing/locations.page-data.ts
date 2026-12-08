@@ -3,8 +3,8 @@ import { hourLabel } from "@/lib/landing/live-figures";
 import { publicPagesCache } from "@/lib/landing/public-cache";
 import { listFranchiseLocations } from "@/lib/services/organizations.service";
 
-// Delivery zones are what customers need here ("do you deliver to me?"); franchise
-// kitchens stay below for the picker proxy.ts sends visitors to when no org resolves.
+// Delivery zones are what customers need here; franchise kitchens stay below for the picker the front door sends
+// visitors to when no org resolves.
 export async function locationsPageData(orgId: string | null) {
   const [{ zones, cutoffHour }, locations] = await Promise.all([loadCatalogSnapshot(orgId), publicPagesCache.getOrSet("locations", listFranchiseLocations)]);
   // Only what the timetable draws: no catalog ids.

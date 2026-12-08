@@ -48,10 +48,8 @@ export function needsCaptcha(url: string | URL): boolean {
 }
 
 /**
- * Where the checkbox shows if Cloudflare wants a human: right under the email
- * field of the form being submitted (every auth form has one), else pinned to
- * the bottom of the screen. display:contents keeps the host out of the form's
- * flex gap, so a visitor who passes silently sees no extra space.
+ * The checkbox shows under the form's email field, else pinned to the bottom. display:contents keeps the host out of
+ * the form's flex gap.
  */
 function placeHost(): HTMLElement {
   const host = document.createElement("div");
@@ -77,9 +75,8 @@ const TOKEN_TTL_MS = 270_000;
 let ready: { token: Promise<string | null>; at: number } | undefined;
 
 /**
- * Do the slow parts (site key, script, challenge) before the click, so Send
- * only waits on its own request. `solve: false` warms key + script only — use it
- * on screens with no email form yet, where a checkbox would have nowhere to sit.
+ * Warms key, script and challenge before the click. `solve: false` skips the challenge, for screens with no email form
+ * where a checkbox has nowhere to sit.
  */
 export function warmCaptcha(solve = true): void {
   void loadSiteKey();
@@ -93,10 +90,8 @@ export function warmCaptcha(solve = true): void {
 }
 
 /**
- * warmCaptcha for a form screen: site key and script load now, the challenge
- * starts on the visitor's first focus or keypress in an email field. A checkbox
- * that appears right after their own input does not count as a layout shift, and
- * the token is still ready before Send. Returns a cleanup for useEffect.
+ * The challenge starts on first focus or keypress in an email field: a checkbox appearing after the visitor's input is
+ * not a layout shift. Returns a useEffect cleanup.
  */
 export function warmCaptchaOnInput(solve = true): () => void {
   warmCaptcha(false);

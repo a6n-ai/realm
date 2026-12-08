@@ -45,7 +45,6 @@ export function TicketThread({
   ticket: ThreadTicket;
   messages: ThreadMessage[];
   timezone: string;
-  /** Support hours line, rendered by the server page; hidden once the chat is completed. */
   hours?: ReactNode;
 }) {
   const status = ticket.status as TicketStatus;
@@ -55,7 +54,6 @@ export function TicketThread({
   useMarkTicketSeen(ticket.publicId, messages.reduce((n, m) => Math.max(n, m.createdAt), 0));
   const sub = subcategoryLabel(ticket.category, ticket.subcategory ?? null);
   const topic = topicFor(ticket.category);
-  // Like a chat app: only the message pane scrolls; it opens at the newest message and follows new ones.
   const paneRef = useRef<HTMLDivElement>(null);
   const last = messages.at(-1)?.publicId;
   const seen = useRef<string | undefined>(undefined);
@@ -67,7 +65,6 @@ export function TicketThread({
 
   return (
     <div className={cn(FONT, "flex min-h-0 flex-1 flex-col gap-3")}>
-      {/* One meta line, like a Messages header: the topic's tile, what it's about, where it stands. */}
       <div className="flex shrink-0 items-center gap-2.5">
         <IconTile tint={topic.tint}><topic.icon /></IconTile>
         <p className="min-w-0 flex-1 truncate text-subhead font-semibold">
@@ -79,7 +76,6 @@ export function TicketThread({
 
       <div className="shrink-0 space-y-2">
         <StatusBanner status={status} />
-        {/* Someone on the team in this chat right now beats the posted hours; otherwise the hours say when. */}
         {closed ? null : supportOnline ? (
           <p aria-live="polite" className="flex items-center gap-2 text-footnote text-[var(--muted-foreground)]">
             <span aria-hidden className="size-2 rounded-full bg-(--s-delivered-fg)" />
@@ -88,7 +84,6 @@ export function TicketThread({
         ) : hours}
       </div>
 
-      {/* The chat window: the one scrolling part. Short chats sit at its bottom, like a chat app. */}
       <div ref={paneRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-1 py-2">
         <div className="mt-auto">
           <ChatMessageList
@@ -139,8 +134,6 @@ const kitChatUi: Partial<ChatUi> = {
         <span className="rounded-full bg-muted px-2.5 py-0.5 text-caption-2 font-semibold text-[var(--muted-foreground)]">{m.body}</span>
       </p>
     ),
-  // ReUI/shadcn Message + Bubble: the row aligns by sender, the bubble carries the colour (yours saffron,
-  // the team's muted), shaped like iMessage with the time tucked into its corner.
   Bubble: ({ message: m, mine }) => (
     <Message align={mine ? "end" : "start"}>
       <MessageContent>
@@ -167,7 +160,6 @@ const kitChatUi: Partial<ChatUi> = {
   ),
 };
 
-/** Mirrors TicketThread: meta row (topic tile, title, status pill), status banner, hours line, bubbles on the page, glass composer capsule. */
 export function TicketThreadSkeleton() {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3" aria-hidden>

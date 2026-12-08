@@ -8,7 +8,6 @@ export type DropOffOption = {
   name: string;
   chargeType: "none" | "fixed" | "percent";
   chargeValue: number;
-  /** Its tag's public id. */
   groupId: string;
   /** Its connected set's public id; null = combines freely. */
   connectionId: string | null;
@@ -79,7 +78,6 @@ export function cheaperDropOff(catalog: DropOffCatalog, value: DropOffValue): { 
   return null;
 }
 
-/** Picks a tag (null clears). A different tag drops the old tag's strategies. */
 export function pickTag(value: DropOffValue, tagId: string | null): DropOffValue {
   return tagId === value.tagId ? value : { tagId, strategyIds: [] };
 }

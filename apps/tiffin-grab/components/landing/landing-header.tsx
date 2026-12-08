@@ -17,7 +17,6 @@ const LINKS = ["/menu", "/pricing", "/locations"].map(navLink);
 const HEALTH_LINKS = ["/menu", "/pricing"].map(navLink);
 const HEALTH_FAQ_LINK = navLink("/faq");
 
-/** Label that rolls up on hover: the visible copy slides out as an aria-hidden twin rolls in. */
 function Roll({ children, className }: { children: string; className?: string }) {
   return (
     <span className={className ? `tg-roll ${className}` : "tg-roll"}>
@@ -27,19 +26,12 @@ function Roll({ children, className }: { children: string; className?: string })
   );
 }
 
-// A floating capsule of liquid glass. It reads what is under it: over the hero video and the
-// dark-green bands it turns to smoked glass with cream type, over cream it is frosted cream.
-// A single lens slides between the links (hover, focus, else the current page), always from
-// where it is, so a quick sweep across the links reads as one object moving. Reading down,
-// the capsule tucks away; any scroll up or focus brings it back. On phones the links fold
-// into a sheet that grows out of the menu button.
-/** `rating` is a server-rendered slot (NavRating): the header itself stays a client component. */
-/** `refer` adds Refer to the header links and the menu sheet. Build my tiffin lives in the floating bar (ActionPill), not here. */
+/** `rating` is a server-rendered slot. */
+/** Build my tiffin lives in ActionPill, not here. */
 export function LandingHeader({ rating, refer = false, site = "tiffin", faq = true }: { rating?: ReactNode; refer?: boolean; site?: "tiffin" | "health"; faq?: boolean }) {
   const health = site === "health";
   const { data: session, refetch } = usePublicSession();
-  // Back from app.tiffingrab.ca restores this page from the bfcache with the session it had
-  // before sign-in; ask again so the header shows the account, not "Sign in".
+  // A bfcache restore from app. keeps the pre-sign-in session, so ask again.
   useEffect(() => {
     const onShow = (e: PageTransitionEvent) => { if (e.persisted) void refetch(); };
     addEventListener("pageshow", onShow);
@@ -49,7 +41,7 @@ export function LandingHeader({ rating, refer = false, site = "tiffin", faq = tr
   const account = session?.user
     ? { href: roleLanding(role ?? Role.USER), label: session.user.name?.split(" ")[0] ?? "Account" }
     : { href: "/login", label: "Sign in" };
-  // Signed in: the order button goes home (running plan, renewals), not to a fresh order.
+  // Signed in: the order button goes home, not to a fresh order.
   const orderHref = session?.user ? account.href : "/subscribe";
   const path = usePathname();
   const isCurrent = (href: string) => path === href || path.startsWith(`${href}/`);
@@ -60,13 +52,12 @@ export function LandingHeader({ rating, refer = false, site = "tiffin", faq = tr
   const firstRef = useRef<HTMLAnchorElement>(null);
   const close = () => setOpen(false);
 
-  // Lens: rests on the current page link, follows hover and keyboard focus.
   const moveLens = (target: HTMLElement | null) => {
     const box = linksRef.current;
     if (!box) return;
     const el = target ?? box.querySelector<HTMLElement>('[aria-current="page"]');
     if (!el) { box.style.setProperty("--lens-o", "0"); return; }
-    // The lens spans the whole row and is clipped to the link, so it slides without animating layout.
+    // Clipped, not resized, so it slides without animating layout.
     box.style.setProperty("--lens-l", `${el.offsetLeft}px`);
     box.style.setProperty("--lens-r", `${box.clientWidth - el.offsetLeft - el.offsetWidth}px`);
     box.style.setProperty("--lens-o", "1");
@@ -96,7 +87,6 @@ export function LandingHeader({ rating, refer = false, site = "tiffin", faq = tr
   }, [open]);
 
 
-  // Refer sits in the menu on every width while the referral programme runs.
   const links = health ? (faq ? [...HEALTH_LINKS, HEALTH_FAQ_LINK] : HEALTH_LINKS) : LINKS;
   const navLinks = refer ? [...links, navLink("/refer"), account] : [...links, account];
   const sheetLinks = refer ? [...links, { href: "/refer", label: "Refer a friend" }, account] : navLinks;

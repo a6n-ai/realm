@@ -2,10 +2,7 @@ import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { DatedTabNav } from "@/components/filters/dated-tab-nav";
 import { SectionDateRange } from "@/components/filters/section-date-range";
 
-// A route per tab, not client-side Tabs — each keeps its own filter/sort/page
-// URL params (both tables use `q`/`page`/`size`/`sort`/`dir` and some
-// overlapping facet field names), which would otherwise collide if both
-// tables read the same query string at once.
+// A route per tab, not client Tabs: both tables use the same URL params, which would collide.
 export const Route = createFileRoute("/dashboard/notifications/logs")({
   component: function LogsLayout() {
     return (

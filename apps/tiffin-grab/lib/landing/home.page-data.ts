@@ -32,7 +32,6 @@ export async function homePageText(): Promise<PageText> {
   };
 }
 
-/** The business's own schema, with Google's rating when there is one. */
 export async function homeBusinessLd(): Promise<string> {
   const [catalog, { currency }, s] = await Promise.all([loadCatalogSnapshot().then((c) => catalogForCategory(c)), getAppSettings(), summaryOrNull("tiffingrab")]);
   const rating = s ? { rating: s.rating, total: s.total, url: s.attributionUrl || undefined } : null;

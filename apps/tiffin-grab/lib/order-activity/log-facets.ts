@@ -1,12 +1,8 @@
 import type { FacetDef } from "@foundry/design-system";
 
 /**
- * Settings → Logs categories. Splits address / moved-tiffin actions out of the
- * coarser "deliveries" bucket used on the per-order activity panel, so staff
- * can answer "who changed the address?" and "who moved a tiffin?" directly.
- *
- * Keep this module free of `@/db/schema` imports — the facet list is rendered
- * by a client component (`logs-table.tsx`).
+ * Splits address and moved-tiffin actions out of "deliveries" so staff can see who changed them. No `@/db/schema`
+ * imports: a client component renders the list.
  */
 export const LOG_ACTIVITY_CATEGORY_TYPES = {
   meals: ["meal_pick", "category_swap_applied", "category_swap_removed"],

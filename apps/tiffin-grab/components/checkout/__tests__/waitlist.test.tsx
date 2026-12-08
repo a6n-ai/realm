@@ -44,7 +44,6 @@ vi.mock("@/lib/landing/contact-actions", () => ({
   createWebsiteInquiry: (...args: unknown[]) => createWebsiteInquiry(...args),
 }));
 
-// Checkout is signed-in only (the page redirects signed-out visitors).
 const MEMBER = { fullName: "Jane Doe", email: "jane@example.com" };
 
 const selections: WizardSelections = {

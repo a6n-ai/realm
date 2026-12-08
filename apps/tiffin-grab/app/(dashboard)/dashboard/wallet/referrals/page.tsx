@@ -20,7 +20,6 @@ const LIST_SUBTITLE = "Who referred whom, and what each side was paid.";
 
 type SearchParams = Promise<Record<string, string | undefined>>;
 
-// Stat cards, the rewards settings, then the list.
 export default async function DiscountReferralsPage({ searchParams }: { searchParams: SearchParams }) {
   await requirePagePermission({ wallet: ["read"] });
   return (

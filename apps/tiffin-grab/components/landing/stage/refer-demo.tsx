@@ -5,11 +5,6 @@ import { CalendarDays, Check, Clock, ChevronLeft, Coins, Copy, Download, Ellipsi
 import { WhatsAppGlyph } from "@/components/landing/whats-app-glyph";
 import { Phone, Stage, type Act } from "./kit";
 
-// A referral told from the referrer's own app, the same three screens as the section below:
-//   1. Me > Refer: the offer and the share card. Tap Share on WhatsApp.
-//   2. WhatsApp with Aman: the link goes out with its card, gets read, Aman replies. Tap back.
-//   3. Me > Refer, Your friends: Aman walks Joined → Ordered → Rewarded and the coins count in.
-// The reset has a cause on screen: Share again, under the list, opens the share card.
 // Priya, Aman and the code are illustrative; the figures are the live offer.
 
 type Screen = 0 | 1 | 2;
@@ -54,8 +49,6 @@ const script = (total: number) => async (a: Act<S>) => {
   await a.wait(300);
 };
 
-/** The customer app's header on a phone: brand mark, cutoff countdown, coin balance, avatar;
- *  then the Refer page's own title. `coins` keeps the balance chip live as the reward lands. */
 function AppTop({ coins, title = true }: { coins: number; title?: boolean }) {
   return (
     <>
@@ -76,7 +69,6 @@ function AppTop({ coins, title = true }: { coins: number; title?: boolean }) {
   );
 }
 
-/** The customer app's floating glass tab bar, Refer lit. */
 function TabBar() {
   return (
     <nav className="rd-tabs">
@@ -89,8 +81,8 @@ function TabBar() {
   );
 }
 
-/** `gift` is the friend's figure ("$15"), `earn` yours, `coins` the coins yours pays (60). */
-/** `step` (0 to 2) holds one screen still instead of playing the script, so a page can drive it by scroll. */
+/** `gift` is the friend's figure, `earn` yours, `coins` what yours pays. */
+/** `step` holds one screen still, so a page can drive it by scroll. */
 export function ReferDemo({ gift, earn, coins, className, step }: { gift: string | null; earn: string; coins: number; className?: string; step?: 0 | 1 | 2 }) {
   const POSTER: S = { screen: 2, sent: true, read: true, typing: false, reply: true, status: "rewarded", coins };
   const held: S[] = [START, { screen: 1, sent: true, read: true, typing: false, reply: true, status: "joined", coins: 0 }, POSTER];
@@ -110,7 +102,6 @@ export function ReferDemo({ gift, earn, coins, className, step }: { gift: string
       {(played, _rect, layout) => { const s = driven ? held[step] : played; return (
         <Phone width={layout === "compact" ? 300 : 340} wallpaper="#FBF4E7" className="rd-phone">
           <div className="rd-track" style={{ transform: `translateX(${-100 * s.screen}%)` }}>
-            {/* 1. Me > Refer */}
             <section className="rd-screen rd-app" aria-hidden={s.screen !== 0}>
               <AppTop coins={120} />
               <div className="rd-tiles">
@@ -151,7 +142,6 @@ export function ReferDemo({ gift, earn, coins, className, step }: { gift: string
               <TabBar />
             </section>
 
-            {/* 2. WhatsApp with Aman */}
             <section className="rd-screen rd-chat" aria-hidden={s.screen !== 1}>
               <header className="rd-wa__bar">
                 <span data-target="back" className="rd-wa__back"><ChevronLeft size={22} /></span>
@@ -181,7 +171,6 @@ export function ReferDemo({ gift, earn, coins, className, step }: { gift: string
               </div>
             </section>
 
-            {/* 3. Me > Refer, Your friends */}
             <section className="rd-screen rd-app" aria-hidden={s.screen !== 2}>
 <AppTop coins={120 + s.coins} />
               <div className="rd-card rd-stat" data-landed={s.status === "rewarded" || undefined}>

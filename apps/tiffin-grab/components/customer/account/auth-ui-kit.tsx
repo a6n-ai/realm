@@ -7,14 +7,12 @@ import { Button, Field, Notice } from "@/components/kit";
 import { cn } from "@/components/kit/cn";
 
 type Reveal = { shown: boolean; onToggle: () => void };
-/** The shared screens pass a "Show/Hide" RevealToggle as `trailing`; spot it by its props so it can be an eye. */
+/** The shared screens pass their RevealToggle as `trailing`; it is spotted by its props so it can become an eye. */
 const revealOf = (t: ReactNode): Reveal | null =>
   isValidElement<Partial<Reveal>>(t) && typeof t.props.onToggle === "function" && typeof t.props.shown === "boolean" ? (t.props as Reveal) : null;
 
-/** Customer-kit primitives for the shared @foundry/auth-ui security screens. */
 export const kitAuthUi: AuthUi = {
   Button: ({ children, disabled, pending, pendingLabel: _pl, variant = "primary", className, ...rest }) => (
-    // Capsules hug their label; the shared forms ask for w-full on phones.
     <Button variant={variant} pending={pending} disabled={disabled} className={cn("justify-self-start self-start", className?.replace(/\bw-full\b/, "w-fit"))} {...rest}>
       {children}
     </Button>
@@ -22,7 +20,6 @@ export const kitAuthUi: AuthUi = {
   Field: ({ trailing, error, label, ...input }) => {
     const reveal = revealOf(trailing);
     if (reveal) {
-      // iOS-style: an eye inside the field, at the right of the input, in place of a "Show" word above it.
       return (
         <div className="relative">
           <Field label={label} error={error} className="pr-12" {...input} />

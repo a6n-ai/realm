@@ -6,7 +6,7 @@ import { StepSchedule } from "../steps/step-schedule";
 import { initialSelections, scheduleError, type WizardSelections } from "@/lib/wizard/selections";
 import type { ClientCatalogSnapshot } from "@/lib/catalog/types";
 
-// The app root provides this (app/layout.tsx); the step's delivery-schedule tooltip needs it.
+// The app root provides this; the step's tooltip needs it.
 const render = (ui: ReactElement) => rtlRender(ui);
 
 afterEach(cleanup);
@@ -49,7 +49,6 @@ describe("StepSchedule", () => {
   it("at max, an open day stays tappable and says why it can't be added", () => {
     const set = vi.fn();
     render(<StepSchedule catalog={catalog} selections={sel(["mon", "tue", "wed", "thu", "fri"])} set={set} />);
-    // Disabled reads as broken; only a day the meal can't come on is disabled.
     expect(pill("Sat").disabled).toBe(false);
     expect(pill("Mon").disabled).toBe(false);
     set.mockClear();

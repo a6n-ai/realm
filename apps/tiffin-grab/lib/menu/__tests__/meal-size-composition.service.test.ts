@@ -87,10 +87,10 @@ describe("MealSizeService composition save", () => {
       .from(mealSizeItems)
       .where(eq(mealSizeItems.mealSizeId, sizeId))
       .orderBy(asc(mealSizeItems.sortOrder));
-    // An item's name is its category label now — no free-text name to drift.
-    expect(items.map((i) => i.name)).toEqual(["Cat A", "Cat B"]); // STALE gone
+    // An item's name is its category label.
+    expect(items.map((i) => i.name)).toEqual(["Cat A", "Cat B"]);
     expect(items.map((i) => i.sortOrder)).toEqual([0, 1]);
-    expect(items.every((i) => i.name.length > 0)).toBe(true); // NOT NULL name populated
+    expect(items.every((i) => i.name.length > 0)).toBe(true);
     expect(items.map((i) => i.label)).toEqual(["Cat A", "Cat B"]);
     expect(items[0].tuAmount).toBe("0.75");
     expect(items[1].tuAmount).toBe("1.00");

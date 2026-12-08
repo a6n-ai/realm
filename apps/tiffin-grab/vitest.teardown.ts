@@ -7,10 +7,8 @@ import { databaseUrl } from "./lib/runtime/env";
 // boundary keeps the DB FK-clean without touching every suite's reset().
 export async function setup() {
   const dbUrl = (process.env.DATABASE_URL ??= databaseUrl());
-  // PROD SAFETY, and this guard is load-bearing: the TRUNCATE below runs before
-  // any test file, so without it a run whose DATABASE_URL points at a remote
-  // environment wipes wallet_ledger (customer coin balances) and event_payout
-  // there. teardown() has always been guarded; setup() was not.
+  // PROD SAFETY, load-bearing: the TRUNCATE below runs before any test file, so without this guard a run pointed at a
+  // remote DATABASE_URL wipes wallet_ledger (customer coin balances) and event_payout there.
   if (!isLocalDb(dbUrl)) {
     throw new Error(
       `Refusing to run the test suite against ${dbUrl.replace(/:\/\/[^@]*@/, "://***@")}: ` +
@@ -41,20 +39,16 @@ export async function setup() {
   }
 }
 
-// Live-DB service suites blanket-delete their tables (users, dishes, menu, catalog,
-// app_settings) and truncate wallet tables, leaving the shared dev DB empty. The
-// integration suites need that data present, so restore it after the run from the
-// single SQL data seed (db/seed.sql) — which now also carries the two login-able
-// staff accounts. Best-effort: a failure must not fail the run.
+// Live-DB suites blanket-delete and truncate shared tables, so restore them from db/seed.sql after the run.
+// Best-effort: a failure must not fail the run.
 //
-// PROD SAFETY: this ONLY runs against a local DB. On main/CI, DATABASE_URL points
-// at prod — isLocalDb() short-circuits so tests never seed or wipe prod.
+// PROD SAFETY: runs ONLY against a local DB; isLocalDb() short-circuits for anything else.
 
 import { isLocalDb } from "./db/is-local-db";
 
 export async function teardown() {
   const dbUrl = databaseUrl();
-  if (!isLocalDb(dbUrl)) return; // never reseed prod
+  if (!isLocalDb(dbUrl)) return;
 
   const postgres = (await import("postgres")).default;
   const client = postgres(dbUrl, { ...postgresOptions, prepare: false, max: 1 });

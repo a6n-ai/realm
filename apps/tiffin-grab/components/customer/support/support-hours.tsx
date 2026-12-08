@@ -3,7 +3,6 @@ import { Card, Chip, IconTile, Pill } from "@/components/kit";
 import { cn, FONT } from "@/components/kit/cn";
 import type { SupportHoursView } from "@/lib/support/support-hours";
 
-/** Open/closed now and the usual reply time; the full card adds the week as a day strip and merged hours. */
 export function SupportHoursNote({ view, compact = false }: { view: SupportHoursView; compact?: boolean }) {
   if (compact) {
     return (
@@ -17,7 +16,6 @@ export function SupportHoursNote({ view, compact = false }: { view: SupportHours
     );
   }
 
-  // The week reads like the deliveries calendar: a cell per day, open days tinted, today ringed, closed days muted.
   return (
     <Card className="space-y-4 p-4">
       <div className="flex items-center gap-3">
@@ -29,7 +27,7 @@ export function SupportHoursNote({ view, compact = false }: { view: SupportHours
         <Pill tone={view.open ? "ok" : "soft"} size="sm">{view.open ? "Open" : "Closed"}</Pill>
       </div>
 
-      {/* Decorative: the same days and hours are in the chips below. */}
+      {/* Decorative: the chips below say the same. */}
       <div aria-hidden className="grid grid-cols-7 gap-1">
         {view.week.map((d) => (
           <div key={d.day} className={cn("flex flex-col items-center gap-1 rounded-2xl py-2", d.today && "bg-[var(--primary-wash,#FBE3D2)]")}>

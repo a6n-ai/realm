@@ -35,8 +35,6 @@ import { ReinquiryHeatIcon } from "./reinquiry-heat-icon";
 type InquirySortColumn = "name" | "owner" | "stage" | "source" | "nextFollowUp" | "created";
 type StaffOption = { publicId: string; name: string };
 
-// Single source of truth for the table's columns: DataTable renders the header
-// and TableRowsSkeleton the loading twin from this array, so they cannot drift.
 const COLUMNS: readonly Column<InquirySortColumn | "select" | "lastNote" | "actions">[] = [
   { key: "select", label: "", width: "w-10" },
   { key: "name", label: "Lead", sortable: true },

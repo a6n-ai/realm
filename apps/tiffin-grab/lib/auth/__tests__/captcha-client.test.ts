@@ -16,7 +16,6 @@ beforeEach(() => {
     },
     remove: () => {},
   };
-  // Script tag "loads" immediately.
   vi.spyOn(document.head, "appendChild").mockImplementation((node) => {
     queueMicrotask(() => (node as HTMLScriptElement).onload?.(new Event("load")));
     return node;

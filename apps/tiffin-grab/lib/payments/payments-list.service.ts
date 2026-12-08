@@ -35,7 +35,6 @@ const SORT_COL = {
 
 type Sp = { q?: string; sort?: string; dir?: string; status?: string; method?: string; attention?: string; owner?: string; from?: string; to?: string; basis?: string };
 
-/** The date picker writes epoch-ms `from`/`to` params; either end may be open. */
 // Prefixes written to order_activities (type payment_failed) by payment-stripe.ts when a card payment needs staff.
 const FLAGGED_NOTES = [
   `${NOTE_AMOUNT_MISMATCH} %`,
@@ -48,7 +47,6 @@ const FLAGGED_NOTES = [
 const activityExists = (cond: SQL) =>
   sql`exists (select 1 from ${orderActivities} oa where oa.order_id = ${payments.orderId} and ${cond})`;
 
-/** One OR-ed condition per selected "needs attention" facet value. */
 function attentionWhere(values: string[]): SQL | undefined {
   const conds = values.map((v): SQL => {
     switch (v) {
@@ -101,7 +99,6 @@ export async function getPaymentKpis(
 ): Promise<PaymentKpis> {
   // The cards stay on a date range while a search opens the table to all dates; a drill link can leave one end open.
   const { from, to } = epochRange(await withDefaultMonth(sp));
-  // The equal-length window just before this one.
   const prevTo = from - 1;
   const prevFrom = prevTo - (to - from);
   const overdueBefore = now - OVERDUE_DAYS * DAY_MS;
@@ -283,8 +280,8 @@ export async function listPayments(
         isAddon: sql<boolean>`${payments.addonRequest} is not null`,
         expiresAt: payments.expiresAt,
         // Latest payment-reminder email for this order (its vars carry the order code).
-        // Under the flag the Relay row wins and the engine row covers reminders sent before the flip; a Relay row's
-        // delivery state is overlaid after the query (relaySendState).
+        // With email via Relay the relay row wins and the engine row covers older reminders; a relay row's delivery
+        // state is overlaid after the query (relaySendState).
         lastReminder: emailViaRelay()
           ? sql<ReminderRow>`coalesce(
               (select json_build_object('status', o.status, 'at', o.created_at, 'key', o.idempotency_key)

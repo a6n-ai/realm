@@ -58,7 +58,6 @@ describe("inquiriesService inbound owner resolution via assignment engine", () =
   beforeEach(async () => {
     await db.delete(inquiryActivities);
     await db.delete(inquiries);
-    // Only clear the config rows we own; never touch other tables' fixtures.
     if (seededUserIds.length) await db.delete(ownerPool).where(inArray(ownerPool.userId, seededUserIds));
     // Raw enroll() bypasses setMembership, so reset the pool cache alongside the rows.
     await resetPoolCache();

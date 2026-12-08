@@ -11,11 +11,7 @@ import { MONTH_YEAR_LONG } from "@/components/kit/date-formats";
 
 const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-/**
- * One grid per month the days span, Monday first; the leading blanks line day 1 up under its
- * weekday. Week rows with no plan day at a month's start or end are dropped, so a plan starting
- * on the 23rd does not open on three empty weeks.
- */
+/** Monday first; empty week rows at a month's start or end are dropped. */
 function months(dates: string[]): { key: string; label: string; cells: (string | null)[] }[] {
   const has = new Set(dates);
   const keys = [...new Set(dates.map((d) => d.slice(0, 7)))].sort();
@@ -35,12 +31,6 @@ function months(dates: string[]): { key: string; label: string; cells: (string |
 
 const DOT = "relative flex size-11 items-center justify-center rounded-full border-[1.5px] border-transparent text-subhead font-semibold tabular-nums [touch-action:manipulation] transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
-/**
- * The pause drawer's days as round buttons on a month grid, so a long plan reads at a glance
- * instead of as a list. A delivery day toggles into the pause pick and a paused day into the resume
- * pick (one footer button saves both); a paused day past its cutoff opens Move. Days off the plan
- * are bare numbers.
- */
 export function PauseCalendar({ days, picked, resuming, canPick, atCap, pending, onPick, onResume, onMove }: {
   days: PauseDayChoice[];
   picked: string[];
@@ -54,7 +44,7 @@ export function PauseCalendar({ days, picked, resuming, canPick, atCap, pending,
 }) {
   const byDate = new Map(days.map((d) => [d.date, d]));
   const all = months(days.map((d) => d.date));
-  // Opens on the first day still open to pause, else the first paused one; picks live in the parent, so they survive paging.
+  // Picks live in the parent, so they survive paging.
   const [key, setKey] = useState(() => (days.find((d) => !d.paused) ?? days[0])!.date.slice(0, 7));
   const at = Math.max(all.findIndex((m) => m.key === key), 0);
   const m = all[at]!;

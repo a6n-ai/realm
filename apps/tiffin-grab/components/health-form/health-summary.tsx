@@ -17,7 +17,7 @@ type Props = {
   loading?: boolean;
 };
 
-/** The Health price card. It lists the server's lines itself because the wizard's Invoice is titled "Your tiffin receipt". */
+/** Not the wizard's Invoice, which is titled "Your tiffin receipt". */
 export function HealthSummary({ catalog, s, result, names, mealsPerWeek, loading = false }: Props) {
   const money = useFormatMoney();
   const facts = mealCheckoutFacts(catalog, s, names, mealsPerWeek);

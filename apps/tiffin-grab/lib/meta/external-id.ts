@@ -13,7 +13,6 @@ export function metaExternalIdFromCookie(raw: string | null | undefined): string
   return v && UUID_RE.test(v) ? v : undefined;
 }
 
-/** Cookie id when it is a UUID we minted; otherwise the caller's account id. */
 export function dedupeExternalId(
   stored: string | null | undefined,
   fallback?: string | null,

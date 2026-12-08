@@ -15,9 +15,6 @@ import {
 import { switchActiveOrganization } from "@/lib/auth/organization-actions";
 import type { MemberOrganization } from "@/lib/services/organizations.service";
 
-// Header switcher for staff who hold member rows in more than one org — a
-// regional manager covering multiple franchises. Hidden entirely below 2 orgs:
-// nothing to switch between for the common single-org case.
 export function OrgSwitcher({
   organizations,
   activeOrganizationId,

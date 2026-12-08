@@ -6,8 +6,6 @@ import { mealSizes, orders, payments, plans, users } from "@/db/schema";
 import { getSession } from "@/lib/auth/session";
 import { currentUserId } from "@/lib/services/session-service";
 
-// Actions throw (each caller keeps the error it surfaced before); pages redirect to /login.
-
 export async function requireCustomer(err: Error = new AuthError()) {
   const session = await getSession();
   if (!session?.user) throw err;

@@ -17,10 +17,7 @@ export type AnalyticsScope = {
   extra: Record<string, string[]>;
 };
 
-/**
- * Day labels for analytics cards. Epoch-ms buckets always use the app timezone
- * (America/Toronto) via `localDay` / `isoDateInZone` — never the server's UTC day.
- */
+/** Epoch-ms buckets use the app timezone via `localDay` / `isoDateInZone`, never the server's UTC day. */
 export const DATE_BASIS_LABEL = {
   money: "by payment date",
   orders: "by order date",

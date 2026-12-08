@@ -49,9 +49,6 @@ export async function templateListPageData(search: Record<string, string | undef
   const sort: SortState<TemplateSortColumn> = parseSort(search, ["event", "channels", "updated"], { column: "event", dir: "asc" });
   const { items, configured } = await templateItems();
 
-  // Data is aggregated in-memory from the event enum (no Drizzle query to
-  // orderBy), so the sort is applied to the array here, server-side, before the
-  // client list renders it.
   const dir = sort.dir === "asc" ? 1 : -1;
   const sorted = items.toSorted((a, b) => {
     const d =

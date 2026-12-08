@@ -48,7 +48,6 @@ const SECTION_FIELDS: Record<Exclude<SectionKey, "discounts">, readonly string[]
 };
 const MAPPED = new Set(Object.values(SECTION_FIELDS).flat());
 
-/** Which sections hold something missing or invalid, from the draft's `missing` labels and field errors. */
 export function sectionsNeedingInput(d: Draft): Record<SectionKey, boolean> {
   const errs = Object.keys(d.form.formState.errors);
   const m = d.missing;
@@ -63,7 +62,6 @@ export function sectionsNeedingInput(d: Draft): Record<SectionKey, boolean> {
   };
 }
 
-/** One-line summaries read from the draft's current values; display only. */
 export function sectionSummaries(d: Draft, catalog: Catalog, enabledSlots: EnabledSlot[], fmtMoney: (n: number) => string) {
   const v = d.form.watch();
   const planName = catalog.plans.find((p) => p.key === v.planKey)?.name;

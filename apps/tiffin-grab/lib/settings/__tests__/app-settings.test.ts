@@ -10,25 +10,17 @@ const { setAppSettings } = await import("@/lib/deliveries/set-app-settings");
 const { getMealTypes, setMealTypes } = await import("@/lib/menu/meal-types-settings");
 const { DEFAULT_MEAL_TYPES } = await import("@/lib/menu/meal-types");
 
-// `app` is the one tenant row every other table's app_id FK points at (seeded
-// catalog, audit history, …) — an unscoped `delete from app` always 23503s. Bypass FK
-// enforcement for one transaction (SET LOCAL scopes it to that tx/connection only)
-// rather than actually deleting the referenced rows, and always restore the original
-// row afterward so later suites still see real seed data.
+// `app` is the tenant row every app_id FK points at, so deleting it 23503s: bypass FK checks for one transaction (SET
+// LOCAL) and restore the row afterwards.
 let originalApp: (typeof app.$inferSelect) | undefined;
 
 beforeAll(async () => {
   [originalApp] = await db.select().from(app).limit(1);
 });
 
-// Pure-read tests ("no row exists") can use a genuinely empty table — getAppSettings/
-// getMealTypes only SELECT. Setter-driven tests cannot: every table's app_id column
-// defaults to current_app_id(), which is `SELECT id FROM app LIMIT 1` — with app empty
-// that resolves to NULL and even INSERT INTO app itself 23502s on its own app_id
-// column. So a real "create the singleton from nothing" flow only works via the
-// hand-written self-referencing INSERT in db/seed.sql; the service layer (like every
-// other production write) requires the row to already exist. Setter tests reset the
-// row's columns back to schema defaults instead of deleting it.
+// Read tests can use an empty table. Setter tests cannot: app_id defaults to current_app_id(), NULL when app is empty
+// (23502),
+// so they reset the row's columns instead of deleting it.
 async function clearAppSingleton() {
   await db.transaction(async (tx) => {
     await tx.execute(sql`set local session_replication_role = replica`);
@@ -106,10 +98,8 @@ describe("app-settings service (integration)", () => {
     // No explicit country + Kolkata timezone → tzToDefaultCountry fallback (IN).
     await setAppSettings({ timezone: "Asia/Kolkata", cutoffHour: 18 });
     expect((await getAppSettings()).defaultCountry).toBe("IN");
-    // Explicit admin choice overrides the timezone-derived value.
     await setAppSettings({ timezone: "Asia/Kolkata", cutoffHour: 18, defaultCountry: "GB" });
     expect((await getAppSettings()).defaultCountry).toBe("GB");
-    // Clearing back to null re-enables the fallback.
     await setAppSettings({ timezone: "Asia/Kolkata", cutoffHour: 18, defaultCountry: null });
     expect((await getAppSettings()).defaultCountry).toBe("IN");
   });
@@ -123,7 +113,7 @@ describe("app-settings service (integration)", () => {
     s = await getAppSettings();
     expect(s.cutoffHour).toBe(19);
     const rows = await db.select().from(app);
-    expect(rows).toHaveLength(1); // still a singleton
+    expect(rows).toHaveLength(1);
     const audits = await db.select().from(auditLog).where(eq(auditLog.entity, "app"));
     expect(audits.some((r) => r.operation === "update")).toBe(true);
   });

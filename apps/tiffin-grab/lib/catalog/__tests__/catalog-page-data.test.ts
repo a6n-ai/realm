@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { RESOURCES } from "../resource-config";
 import { catalogResourcePageData } from "../catalog.page-data";
 
-// Against the seeded database: what each resource page hands the browser must be plain data.
 describe("catalog resource data", () => {
   it.each(Object.keys(RESOURCES))("%s is plain JSON", async (resource) => {
     const data = await catalogResourcePageData(resource, {});

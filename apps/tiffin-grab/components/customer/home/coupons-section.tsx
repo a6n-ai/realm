@@ -10,8 +10,6 @@ import { formatEpoch } from "@/lib/format/datetime";
 import { useTimezone } from "@foundry/design-system/timezone-provider";
 import type { AvailableCoupon } from "@/lib/coupons/coupons.service";
 
-// Discount pill text — distinct from the admin table's couponValue() (which reads
-// "20%"/"$5.00"): the customer pill reads as a benefit ("20% off"/"$5 off").
 export function discountLine(c: Pick<AvailableCoupon, "kind" | "valuePct" | "valueAmount">, currency: string): string {
   switch (c.kind) {
     case "percentage":
@@ -24,7 +22,7 @@ export function discountLine(c: Pick<AvailableCoupon, "kind" | "valuePct" | "val
       return "Free delivery";
     case "rep_daily":
     case "rep_code":
-      return "Special offer"; // never listed (rep-owned, hidden); kept for exhaustiveness
+      return "Special offer"; // Never listed (rep-owned, hidden); kept for exhaustiveness.
   }
 }
 
@@ -94,8 +92,7 @@ export function CouponsSection({ coupons }: { coupons: AvailableCoupon[] }) {
   );
 }
 
-// Named skeleton twin: a Server Component cannot dot into this "use client"
-// module's export (the /dashboard/orders bug).
+// A named skeleton twin: a Server Component cannot dot into a "use client" module's export (crashed /dashboard/orders).
 export function CouponsSectionSkeleton() {
   return (
     <section className="space-y-3">

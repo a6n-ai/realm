@@ -28,7 +28,6 @@ export function parseSupportHours(raw: unknown): SupportHours {
   return { days, replyWithinHours: r ?? null };
 }
 
-/** "09:00" → "9 am", "17:30" → "5:30 pm". */
 export function formatTime(hhmm: string): string {
   const h = Number(hhmm.slice(0, 2));
   const m = hhmm.slice(3);
@@ -49,7 +48,6 @@ export type SupportHoursView = {
   detail: string;
   /** "We usually reply within 2 hours", when promised. */
   reply: string | null;
-  /** Mon-first rows for the full week. */
   week: { day: string; hours: string; today: boolean; open: boolean }[];
   /** The week with same-hours neighbours merged: "Mon – Fri", "Sat", "Sun". */
   groups: { days: string; hours: string; open: boolean }[];

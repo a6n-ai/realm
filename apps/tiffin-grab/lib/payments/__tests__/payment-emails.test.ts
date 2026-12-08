@@ -1,7 +1,3 @@
-/**
- * Customer payment emails per method (outbox payloads).
- * Run: env -u DATABASE_URL ... pnpm exec vitest run lib/payments/__tests__/payment-emails.test.ts --no-file-parallelism
- */
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq } from "drizzle-orm";
 

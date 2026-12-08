@@ -86,7 +86,6 @@ function offer(origin: string, currency: string, price: number, delivery: number
   };
 }
 
-/** One Offer per orderable meal size, at its live per-tiffin rate. */
 export function pricingJsonLd(catalog: CatalogSnapshot, origin: string, currency: string) {
   const tiffin = new Set(catalog.plans.filter((p) => TEMPLATES[p.planType].listedOnMainSite).map((p) => p.key));
   const offers = orderableSizes(catalog).map((m) => ({
@@ -110,7 +109,6 @@ export function productJsonLd(item: MerchantProduct, origin: string, path: strin
   };
 }
 
-/** Menu with a section per published day; null when no week is published. */
 export function menuJsonLd(days: { label: string; dishes: Record<string, string[]> }[], origin: string) {
   const hasMenuSection = days
     .map((d) => ({ "@type": "MenuSection", name: d.label, hasMenuItem: [...new Set(Object.values(d.dishes).flat())].map((name) => ({ "@type": "MenuItem", name })) }))

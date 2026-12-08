@@ -79,7 +79,6 @@ export function ContextLine({ text }: { text: string }) {
 type Metrics = Loaded<typeof productsSizes>;
 const format = (value: Metrics[number]["value"]) => (value === "revenue" ? "currency" : "number");
 
-/** Same tab toggle as the Revenue page. */
 function MetricTabs({ metrics, render }: { metrics: Metrics; render: (metric: Metrics[number]) => ReactNode }) {
   return (
     <Tabs defaultValue={metrics[0]?.value} className="gap-4">

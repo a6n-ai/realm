@@ -1,8 +1,4 @@
-/**
- * Client-safe analytics filter param names + parsers. Kept free of db/drizzle
- * so client components (tabs) can import without pulling postgres into the
- * browser bundle.
- */
+/** No db/drizzle here: client components import it, and postgres must not reach the browser bundle. */
 
 export const ANALYTICS_FILTER_PARAMS = ["from", "to", "range", "plan", "mealSize", "zone", "org"] as const;
 
@@ -17,7 +13,6 @@ export type AnalyticsFilterOptions = {
   tickets: { category: string; subcategory?: string }[];
 };
 
-/** Carries every analytics filter param (including org) onto another analytics path. */
 export function analyticsHref(path: string, sp: Partial<Record<string, string>>): string {
   const qs = new URLSearchParams();
   for (const key of ANALYTICS_FILTER_PARAMS) {

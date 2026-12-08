@@ -2,17 +2,9 @@ import { PIXEL_ID_RE } from "@foundry/meta-pixel";
 import { META_EXTERNAL_ID_COOKIE } from "./external-id";
 
 /**
- * Meta Pixel bootstrap. Foundry's base snippet fires PageView with no eventID,
- * which leaves Events Manager at 0% event coverage (PageView is most of the volume).
- *
- * After consent this script:
- * - turns off automatic events (they have no event_id and no Conversions API pair)
- * - mints one first-party external_id and passes it to fbq init (raw; CAPI hashes the same cookie)
- * - fires PageView with eventID
- * - beacons the same event_id to /api/meta/events, waiting briefly for _fbp so the
- *   server event carries that dedupe key too (flushed on pagehide if the visitor leaves)
- *
- * SPA navigations are <MetaPageViews/> (disablePushState).
+ * Foundry's base snippet fires PageView with no eventID (0% event coverage). After consent this turns off automatic
+ * events, mints one external_id for init and CAPI, fires PageView with eventID
+ * and beacons the same id to /api/meta/events. SPA navigations are <MetaPageViews/>.
  */
 export function metaPixelBootstrap(id: string | null): string {
   if (!id || !PIXEL_ID_RE.test(id)) return "";

@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// A server function is its handler here: what it returns is what reaches the browser.
 vi.mock("@tanstack/react-start", () => {
   const chain = { validator: () => chain, handler: (fn: unknown) => fn };
   return { createServerFn: () => chain };

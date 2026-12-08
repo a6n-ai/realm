@@ -7,7 +7,6 @@ import type { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { DAY_SHORT } from "@/lib/dates/weekdays";
 
 
-/** Weekday toggles for a multi-day trial: send days only, 1 to `maxDays` picked. */
 export function TrialDayPicker({
   sendDays,
   maxDays,

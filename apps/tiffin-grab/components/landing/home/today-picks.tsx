@@ -5,10 +5,7 @@ import { Check } from "lucide-react";
 
 const STEP_MS = 2400;
 
-/** Hero "pick one" rows. The pick walks from dish to dish on its own, as if someone were
- *  choosing today's sabzi: the chosen chip fills saffron and gains a check. It holds while
- *  the card is hovered or focused, off screen, or the tab is hidden; reduced motion keeps the
- *  first dish picked and still. */
+/** Holds while hovered, focused, off screen or hidden; still under reduced motion. */
 export function TodayPicks({ rows }: { rows: { row: string; dishes: string[] }[] }) {
   const ref = useRef<HTMLDivElement>(null);
   const [tick, setTick] = useState(0);
@@ -46,7 +43,7 @@ export function TodayPicks({ rows }: { rows: { row: string; dishes: string[] }[]
     <div ref={ref} className="contents">
       {rows.map((c, r) => {
         const shown = c.dishes.slice(0, 3);
-        // Rows after the first lag by one step so two rows never change on the same beat.
+        // Rows lag a step so two never change on the same beat.
         const picked = (tick + r) % shown.length;
         return (
           <div key={c.row} className="lp-today__row">

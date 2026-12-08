@@ -3,7 +3,6 @@ import { listableMealSizes, mealSizeAddons } from "@/lib/catalog/types";
 import type { loadCatalogSnapshot } from "@/lib/catalog/load";
 import { categoryRules } from "@/lib/catalog/category-rules";
 
-// The catalog slice the admin OrderForm picks from (New order, Estimate order).
 export function orderFormCatalog(catalog: Awaited<ReturnType<typeof loadCatalogSnapshot>>) {
   return {
     foodCategories: catalog.foodCategories?.map((c) => categoryRules(catalog, c.key)),

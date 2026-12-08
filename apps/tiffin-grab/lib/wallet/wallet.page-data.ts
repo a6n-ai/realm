@@ -49,7 +49,6 @@ export async function coinsTabData(userId: bigint, search: Search) {
 export async function couponsTabData(userId: bigint, search: Search) {
   const { currency } = await getAppSettings();
   const { page } = parseFilterState([], search);
-  // Live catalog coupons (not user-owned) plus the customer's own uses and savings.
   const [available, totals, history] = await Promise.all([couponsService.listAvailable(userId), myCouponTotals(userId), myCouponsPage(userId, page)]);
   return { currency, available, saved: totals.saved, history: { items: history.items, page: history.page, size: history.size, total: history.total } };
 }
@@ -90,7 +89,6 @@ async function tabData(userId: bigint, search: Search) {
   return { data: { tab, ...(await coinsTabData(userId, search)) } };
 }
 
-/** The whole page: the totals above the tabs, and the open tab only. */
 export async function walletPageData(userId: bigint, search: Search) {
   const [stats, { data, settle }] = await Promise.all([walletStatsData(userId), tabData(userId, search)]);
   return { data: { stats, ...data }, settle };

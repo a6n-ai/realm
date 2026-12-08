@@ -86,10 +86,6 @@ async function loadMeals(deliveryIds: bigint[]) {
   return { meals, dishById: new Map(rows.map((d) => [d.id, d])) };
 }
 
-/**
- * Food cost of each delivered trip in the window (every eating day it carries). Cached per request,
- * so Profitability's report and its Orders by week table share one pass over the same range.
- */
 export const foodCostByTrip = cache(loadFoodCostByTrip);
 
 async function loadFoodCostByTrip(scope: AnalyticsScope, from: string, to: string): Promise<FoodCostTrip[]> {

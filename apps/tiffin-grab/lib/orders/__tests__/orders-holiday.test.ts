@@ -23,8 +23,8 @@ const { deleteOrder } = await import("@/lib/optimoroute/client");
 const DEP = "SUB-HOLORDER01";
 const WC_DEP = "wc-holord01";
 const PFX = "tholord";
-// createOrder always files under the brand organization, so that one test declares its holiday there,
-// far out so no parallel file that creates a near-term order meets it.
+// createOrder files under the brand organization, so that one test declares its holiday there,
+// far out so no other file's near-term order meets it.
 const FAR_MON = "2030-03-04";
 const FAR_TUE = "2030-03-05";
 const FAR_MON_2 = "2030-03-11";
@@ -37,7 +37,7 @@ async function brandOrgId(): Promise<string> {
   const [made] = await db.insert(organization).values({ name: "TiffinGrab", clientCode: "TG", parentOrganizationId: null }).returning({ id: organization.id });
   return made!.id;
 }
-// Own organization per file: holidays are unique per organization + date, and files run in parallel.
+// Own organization per file: holidays are unique per organization + date, and files share the DB.
 async function ownOrgId(): Promise<string> {
   const slug = `${PFX}-org`;
   const [row] = await db.select({ id: organization.id }).from(organization).where(eq(organization.slug, slug)).limit(1);

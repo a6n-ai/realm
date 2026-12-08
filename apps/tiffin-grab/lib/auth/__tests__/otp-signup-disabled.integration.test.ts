@@ -30,9 +30,7 @@ afterEach(async () => {
 });
 
 /**
- * Accounts here are provisioned by checkout or an admin. Email-OTP sign-in
- * defaults to creating one for any address that can receive a code, which
- * would let a stranger self-register a customer. Deleting `disableSignUp`
+ * Email-OTP sign-in by default creates an account for any address that can receive a code. Deleting `disableSignUp`
  * from lib/auth must turn this red.
  */
 describe("email OTP sign-in does not self-register", () => {

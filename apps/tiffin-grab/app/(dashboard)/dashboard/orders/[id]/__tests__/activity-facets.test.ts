@@ -18,8 +18,7 @@ describe("category coverage", () => {
     for (const types of Object.values(ACTIVITY_CATEGORY_TYPES)) {
       for (const t of types) counts.set(t, (counts.get(t) ?? 0) + 1);
     }
-    // A type in no category is unreachable by the filter pills; a type in two is
-    // double-counted. meal_pick sat in the first bucket for months with nothing writing it.
+    // A type in no category is unreachable by the filter pills; a type in two is double-counted.
     for (const t of orderActivityType.enumValues) {
       expect(counts.get(t), `${t} should be in exactly one category`).toBe(1);
     }

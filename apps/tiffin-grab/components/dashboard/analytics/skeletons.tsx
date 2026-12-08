@@ -9,7 +9,6 @@ export function ChartSkeleton({ height = 240 }: { height?: number }) {
 
 export type ChartFrame = { title: string; height?: number };
 
-// A tab before its data: the intro and every chart card keep their real title, only the data is a skeleton.
 export function AnalyticsTabSkeleton({ description, statRows = 1, rows }: { description: string; statRows?: 1 | 2; rows: ChartFrame[][] }) {
   return (
     <div className="flex flex-col gap-6">

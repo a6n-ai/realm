@@ -1,17 +1,11 @@
 import type { CSSProperties } from "react";
 
-// The thinking orb: a sphere of dots that turns. Real CSS 3D: every dot sits on the sphere
-// (rotateY/rotateX/translateZ) and the whole globe spins with one transform animation, so the
-// compositor turns it: it moves from the first paint, before any script, and keeps turning while the
-// browser is busy unloading one page or hydrating the next (a canvas loop stalled there). Dots near
-// the edge foreshorten like a real globe; the far side shows through dimmer; a saffron band runs
-// round the equator.
+// CSS 3D, not canvas: the compositor keeps it turning before script and during unload or hydration.
 
 export const ORB_STEPS = ["Kitchen", "Cooking", "Tracking", "Delivery"] as const;
 
 type Dot = { lon: number; lat: number; band: boolean };
 
-// latitude rings, each with dots spaced evenly; alternate rings staggered so the surface reads as dots
 function sphereDots(rings: number): Dot[] {
   const out: Dot[] = [];
   for (let k = 0; k < rings; k++) {
@@ -22,8 +16,7 @@ function sphereDots(rings: number): Dot[] {
 }
 const DOTS = { lg: sphereDots(13), sm: sphereDots(8) };
 
-/** `size` in px. `small` uses fewer, larger dots. `steps` cycles the four stages of an order under
- *  the orb (the splash). */
+/** `steps` cycles the four order stages (the splash). */
 export function ThinkingOrb({ size, small = false, steps = false }: { size: number; small?: boolean; steps?: boolean }) {
   const dots = small ? DOTS.sm : DOTS.lg, r = size * 0.44;
   return (

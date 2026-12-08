@@ -24,7 +24,6 @@ import { guard } from "./guarded";
 
 const SORT_COLUMNS = ["subject", "customer", "category", "status", "owner", "priority", "lastMessage", "created"] as const;
 
-// The URL's query, as plain strings (see src/search.ts).
 const query = (raw: unknown) => z.record(z.string(), z.string().optional()).parse(raw);
 
 export const loadTicketQueue = createServerFn({ method: "GET" })
@@ -32,11 +31,11 @@ export const loadTicketQueue = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     await guard({ ticket: ["read"] });
     const search = data as { sort?: string; dir?: string; q?: string; owner?: string; page?: string; size?: string } & ComplaintSearchParams;
-    // The cards are the date-range overview; the list's text search spans all dates.
+    // Cards follow the date range; the list's text search spans all dates.
     const cardQuery = await withDefaultMonth(search);
     const listQuery = await withListDates(search);
     const sort = parseSort(listQuery, SORT_COLUMNS, { column: "lastMessage", dir: "desc" });
-    // The pills put "all" / "overdue" in ?status=; neither is a stored status.
+    // "all" and "overdue" are pills, not stored statuses.
     const overdue = listQuery.status === "overdue";
     const status = listQuery.status === "all" || overdue ? undefined : listQuery.status;
     const filters = parseComplaintFilters({ ...listQuery, status });

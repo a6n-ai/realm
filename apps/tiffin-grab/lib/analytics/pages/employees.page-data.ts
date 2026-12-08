@@ -7,8 +7,7 @@ import { getMoneyFormatter } from "@/lib/settings";
 import { once } from "./once";
 import type { StatWire } from "./stat-wire";
 
-// The employees tab's sections, shared by both apps. The caller has already passed finance:read.
-// A rep's user id is internal: it picks colours here and is never returned.
+// The caller has already passed finance:read. A rep's user id is internal: it picks colours here and is never returned.
 export function employeesSources(scope: AnalyticsScope) {
   return { scope, rollup: once(() => getEmployeeRollup(scope)) };
 }

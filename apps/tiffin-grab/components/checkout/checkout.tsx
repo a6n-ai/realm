@@ -73,8 +73,7 @@ import { isSubmitEnter } from "@/lib/enter-key";
 
 const TITLES = { 0: "Renew your plan.", 1: "Where should we deliver?", 2: "How would you like to pay?" } as const;
 const H = "text-muted-foreground text-footnote font-semibold tracking-[0.02em]";
-// @foundry/ui PhoneInput is one joined field (country button + number). Make its wrapper the kit's 52px flat field
-// (one fill, no outline, focus ring around the whole thing) and let both halves sit transparent inside it.
+// Restyles @foundry/ui PhoneInput's two halves into the kit's one 52px field.
 const PHONE = [
   "[&>div]:h-[52px] [&>div]:overflow-hidden [&>div]:rounded-2xl [&>div]:bg-foreground/7",
   "[&>div]:transition-shadow [&>div:has(input:focus-visible)]:ring-2 [&>div:has(input:focus-visible)]:ring-primary",
@@ -138,7 +137,6 @@ function formatChargeHint(item: { chargeType: "none" | "fixed" | "percent"; char
 
 const noSubscribe = () => () => {};
 
-/** Quick renew's plan picks over this order's own delivery fields (drop-off and address type belong to Delivery, not Plan). */
 const withPlan = (own: WizardSelections, p: WizardSelections): WizardSelections => ({
   ...p,
   deliveryTagId: own.deliveryTagId,
@@ -146,25 +144,23 @@ const withPlan = (own: WizardSelections, p: WizardSelections): WizardSelections 
   addressTagId: own.addressTagId,
 });
 
-/** Quick renew hands Checkout its Plan step: Plan → Delivery → Payment then run on one page with no navigation between them. */
+/** Plan, Delivery and Payment then run on one page with no navigation. */
 export type CheckoutPlanSlot = {
   body: ReactNode;
   selections: WizardSelections;
-  /** The plan step's own quote; shown only while Plan is open. Checkout's `result` is what Pay charges. */
+  /** Shown only while Plan is open; Checkout's `result` is what Pay charges. */
   price: PricingResult | null;
   canContinue: boolean;
   pending?: boolean;
-  /** Top-bar control shown while Plan is open. */
   trailing?: ReactNode;
 };
 
-/** The plan builder (Wizard) hands Checkout its finished picks in memory, so Delivery and Payment open in place instead of navigating to /checkout. */
+/** The wizard hands over its picks in memory, so Delivery and Payment open without navigating to /checkout. */
 export type CheckoutHandoff = {
   selections: WizardSelections;
   origin: WizardOrigin;
   planSteps: string[];
   quoteCodes?: string[];
-  /** Coins the customer agreed to on a staff estimate. */
   quoteCoins?: number;
   onEditPlan: () => void;
 };
@@ -172,7 +168,7 @@ export type CheckoutHandoff = {
 /** reprice answered with a reason (stale cart), as opposed to failing outright. */
 class UnpriceableCart extends Error {}
 
-/** True at or above `px`; false on the server and where matchMedia is missing (tests), i.e. the phone layout. */
+/** False on the server and without matchMedia (tests), i.e. the phone layout. */
 function useMinWidth(px: number) {
   const q = `(min-width: ${px}px)`;
   return useSyncExternalStore(
@@ -205,20 +201,16 @@ export function Checkout({
   handoff?: CheckoutHandoff;
   defaultCountry: Country;
   closeHref?: string;
-  /** Present only for a signed-in customer: their account's contact. */
   prefill?: Partial<Contact>;
   catalog?: ClientCatalogSnapshot;
-  /** Customer's saved addresses (default first); empty before they save one. */
   savedAddresses?: SavedAddress[];
-  /** Saved address public id → its drop-off. */
   addressDropOffs?: Record<string, DropOffValue>;
-  /** Live coupons a customer has to type in (auto-apply ones are excluded); shown as tap-to-apply chips. */
+  /** Auto-apply coupons are excluded. */
   suggestedCoupons?: AvailableCoupon[];
-  /** A referred customer's friend reward, still to come: shown beside the coupons so it never looks lost. */
+  /** Shown beside the coupons so a friend reward never looks lost. */
   referralGift?: { from: string | null; figure: string } | null;
-  /** Last tiffin of the customer's running plan(s) per food category, so a later start date explains itself. */
+  /** Per food category, so a later start date explains itself. */
   lastTiffinByCategory?: Record<string, string | null>;
-  /** Stripe card context for the Pay step; null when Stripe isn't set up. */
   cardContext?: CardCheckoutContext | null;
 }) {
   const currency = useAppCurrency();
@@ -226,7 +218,6 @@ export function Checkout({
   const money = useFormatMoney();
   const router = useRouter();
   const bouncing = useBounceAfterPaid();
-  // Set once confirmSubscription placed an e-Transfer order: the dialog takes over from navigating to /activate.
   const [etransfer, setEtransfer] = useState<{ paymentPublicId: string; deploymentId: string; receipt: Receipt } | null>(null);
   const [etransferOpen, setEtransferOpen] = useState(false);
   const [etransferDone, setEtransferDone] = useState(false);
@@ -234,7 +225,6 @@ export function Checkout({
   const markProofSent = useCallback(() => { proofSent.current = true; }, []);
   const dropOff = dropOffCatalog(catalog?.deliveryCharges, catalog?.waivers);
   const defaultAddress = savedAddresses.find((a) => a.isDefault) ?? savedAddresses[0] ?? null;
-  /** A saved plan, plus the default address's own drop-off unless this order already chose one. */
   const seedFrom = (saved: WizardSelections): WizardSelections => {
     const parsed = catalog ? reconcileSelections(catalog, saved) : saved;
     const own = defaultAddress ? addressDropOffs[defaultAddress.publicId] : undefined;
@@ -242,29 +232,25 @@ export function Checkout({
     return ownPick ? { ...parsed, deliveryTagId: ownPick.tagId, deliveryStrategyIds: ownPick.strategyIds } : parsed;
   };
   const seed = (raw: string) => seedFrom(JSON.parse(raw) as WizardSelections);
-  // Read during render on a client navigation (wizard → checkout) so the page arrives filled and the
-  // page transition animates real content; the server snapshot is null, so a full load seeds after hydration.
+  // Read during render on client navigation so the page transition animates real content; the server snapshot is null.
   const storedRaw = useSyncExternalStore(noSubscribe, () => (prefill ? wizardSession.selectionsRaw() : null), () => null);
   const storedOrigin = useSyncExternalStore(noSubscribe, wizardSession.origin, () => null);
   const storedPlanSteps = useSyncExternalStore(noSubscribe, wizardSession.planStepsRaw, () => null);
-  // Kept in state: markPaid clears storage, and the paid screen must still show the same bar.
+  // Kept in state: markPaid clears storage, and the paid screen still shows the same bar.
   const [planSteps, setPlanSteps] = useState<string[]>(() => (plan ? ["Plan"] : handoff ? handoff.planSteps : parsePlanSteps(storedPlanSteps)));
   const [ownSelections, setSelections] = useState<WizardSelections | null>(() => (plan ? seedFrom(plan.selections) : handoff ? seedFrom(handoff.selections) : storedRaw ? seed(storedRaw) : null));
   const [result, setResult] = useState<PricingResult | null>(null);
   const [step, setStep] = useState<0 | 1 | 2>(plan ? 0 : 1);
-  // While Plan is open its live picks drive the aside and summary; every other step reads this order's own copy.
   const selections = useMemo(
     () => (plan && step === 0 && ownSelections ? withPlan(ownSelections, plan.selections) : ownSelections),
     [plan, step, ownSelections],
   );
-  // Which way the step slid, so Back on Delivery returns to Plan the way it came.
   const [seenStep, setSeenStep] = useState(step);
   const [dir, setDir] = useState<1 | -1>(1);
   if (seenStep !== step) {
     setSeenStep(step);
     setDir(step > seenStep ? 1 : -1);
   }
-  // null = the customer is typing a new address (always the case with no saved address).
   const [addressPublicId, setAddressPublicId] = useState<string | null>(defaultAddress?.publicId ?? null);
   const [contact, setContact] = useState<Contact>({
     ...emptyContact,
@@ -274,7 +260,6 @@ export function Checkout({
   const [zone, setZone] = useState<{ served: boolean; name?: string; slotWindow?: string | null } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [couponCode, setCouponCode] = useState("");
-  // Typed codes that landed in the price; several can stack, each removable on its own.
   const [appliedCodes, setAppliedCodes] = useState<string[]>([]);
   const [applied, setApplied] = useState<AppliedCoupon[]>([]);
   const [couponState, setCouponState] = useState<{ status: "idle" | "checking" | "applied" | "error"; message?: string; errorCode?: CouponErrorCode }>({ status: "idle" });
@@ -288,45 +273,36 @@ export function Checkout({
   const [waitlisted, setWaitlisted] = useState(false);
   const [paymentMethods, setPaymentMethods] = useState<CheckoutPaymentMethod[]>([]);
   const [paymentMethodId, setPaymentMethodId] = useState<string | null>(null);
-  // Payment methods arrive with the price; if that load fails the payment step offers a retry.
   const [priceFailed, setPriceFailed] = useState(false);
   // The server's reason this cart can't be priced; Retry can't fix it, Back can.
   const [priceError, setPriceError] = useState<string | null>(null);
   const [summaryOpen, setSummaryOpen] = useState(false);
-  // The address sheet's working copy; null = closed. Saved into `contact` only on "Use this address".
   const [editor, setEditor] = useState<AddressDraft | null>(null);
-  // The saved address the sheet is editing (its public id); null = the sheet edits the typed-in draft.
   const [editingSaved, setEditingSaved] = useState<string | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
-  // Local copy so an edit made here shows at once, without waiting on the page to refetch.
   const [addresses, setAddresses] = useState(savedAddresses);
-  // The typed-in address, kept apart from `contact` so picking a saved address doesn't lose it.
-  // Starts as the account's address on file when there is no address book yet.
+  // Kept apart from `contact` so picking a saved address doesn't lose what was typed.
   const [draft, setDraft] = useState<AddressDraft | null>(
     savedAddresses.length === 0 && prefill?.addressLine ? addressOf({ ...emptyContact, ...prefill }) : null,
   );
-  // Where "Edit plan" sends the customer back to — the flow that actually wrote
-  // WIZARD_STORAGE_KEY, not always the full wizard.
+  // "Edit plan" returns to whichever flow wrote WIZARD_STORAGE_KEY.
   const [origin, setOrigin] = useState<WizardOrigin>(plan ? "renew" : handoff ? handoff.origin : asWizardOrigin(storedOrigin));
   const reduce = useReducedMotion();
-  // Stripe.js loads while the customer is still on the address step, so the wallet button is ready on Pay.
+  // Loads Stripe.js early so the wallet button is ready on Pay.
   useWarmStripe(cardContext?.publishableKey);
   const [cardDialog, setCardDialog] = useState(false);
-  // Desktop (lg) puts Savings beside the order card; phones (below sm) pay from the bottom bar.
   const wide = useMinWidth(1024);
   const phone = !useMinWidth(640);
   const prevStep = useRef(step);
-  // The card payment placed for these exact inputs. A retry reuses it; any input change drops it
-  // (the server re-checks the match too, this just avoids sending a stale id).
+  // A retry reuses this card payment for the same inputs; any change drops it (the server re-checks too).
   const placed = useRef<{ paymentPublicId: string; deploymentId: string } | null>(null);
   const purchasePixelFired = useRef(false);
-  /** Full charged total (incl. tax / card surcharge) for the Stripe Purchase pixel. */
   const paidTotalRef = useRef<number | null>(null);
   useEffect(() => {
     placed.current = null;
   }, [selections, appliedCodes, appliedCoins, paymentMethodId, contact, addressPublicId]);
 
-  // Fire once the cart is priced so Meta gets value on InitiateCheckout (AddToCart / Purchase already send it).
+  // Meta needs a value on InitiateCheckout, so fire once priced.
   const checkoutPixelFired = useRef(false);
   useEffect(() => {
     if (!result || checkoutPixelFired.current) return;
@@ -355,8 +331,7 @@ export function Checkout({
     });
   }, [result, selections?.planKey]);
 
-  // e-Transfer: order_submitted at proof submit (same event_id as claim CAPI). Purchase waits for verify.
-  // Card uses PaidSwitch below for Purchase after Stripe settles.
+  // e-Transfer: order_submitted at proof submit (same event_id as claim CAPI); Purchase waits for staff verify.
   useEffect(() => {
     if (!etransferDone || !etransfer || purchasePixelFired.current) return;
     purchasePixelFired.current = true;
@@ -393,8 +368,6 @@ export function Checkout({
     postalCode = contact.postalCode,
     addr: { addressLine?: string; city?: string } = contact,
   ) => {
-    // Postal code drives province sales tax, so the receipt must be re-priced
-    // with it — otherwise the preview total would omit tax the order charges.
     const r = await reprice(s, codes?.length ? codes : undefined, s.planKey ?? undefined, methodId, coins, postalCode || undefined, addr.addressLine || undefined, addr.city || undefined);
     if ("error" in r) {
       setPriceError(r.error);
@@ -408,9 +381,7 @@ export function Checkout({
     setCoinsToEarn(r.coinsToEarn);
     setCoinCap(r.coinCap);
     setCoinsApplied(r.coinsApplied ?? null);
-    // Auto-pick the first enabled method when none chosen yet.
     if (!methodId && r.paymentMethods.length > 0) {
-      // Card is the default when it can be paid in place.
       const first = r.paymentMethods.find((m) => m.id === "stripe" && cardContext?.publishableKey) ?? r.paymentMethods[0]!;
       setPaymentMethodId(first.id);
       return refreshPriceInner(s, codes, first.id, coins, postalCode, addr);
@@ -428,15 +399,14 @@ export function Checkout({
     }
   };
 
-  // An unpriceable cart already put its reason in priceError; anything else is a failed read the customer must be able to retry.
+  // An unpriceable cart already set priceError; anything else is a failed read the customer can retry.
   const repriceFailed = (err: unknown) => {
     if (err instanceof UnpriceableCart) return;
     console.error("checkout: reprice failed", err);
     setPriceFailed(true);
   };
 
-  // The page redirects signed-out visitors; this covers a bfcache restore after signing out
-  // (Back into a stale checkout). `replace` keeps the checkout out of the history.
+  // Covers a bfcache restore after signing out; `replace` keeps checkout out of history.
   useEffect(() => {
     const guard = () => {
       if (prefill == null) router.replace("/subscribe");
@@ -447,10 +417,9 @@ export function Checkout({
   }, [router, prefill]);
 
   useEffect(() => {
-    // markPaid clears the wizard storage; once paid, the receipt stays on screen and a re-run of this
-    // effect (router identity change) must not read the empty storage as "no selections".
+    // markPaid clears wizard storage: a re-run after paying must not read it as "no selections".
     if (isPaid()) return;
-    // Quick renew and the wizard's in-place handoff carry the plan in props: no wizard storage, nothing to redirect for or restore.
+    // Plan carried in props (quick renew, wizard handoff): no wizard storage to restore.
     let s: WizardSelections;
     let quoted: string[] = [];
     let quotedCoins = 0;
@@ -464,8 +433,7 @@ export function Checkout({
       if (prefill == null) { router.replace("/subscribe"); return; }
       s = selections ?? seed(raw);
       const storedOriginKey = wizardSession.origin();
-      // The catalog dropped something this cart needs (a meal size, a frequency): it can't be
-      // priced, so send the customer to the wizard step that asks for it instead of a dead end.
+      // The catalog dropped something this cart needs: send the customer to the wizard step that asks for it.
       const blockedAt = catalog ? firstBlockedStep(catalog, s) : null;
       if (blockedAt != null) {
         wizardSession.saveSelections(s);
@@ -478,11 +446,9 @@ export function Checkout({
       if (!selections) setSelections(s);
       if (storedOriginKey === "renew" || storedOriginKey === "trial") setOrigin(storedOriginKey);
       setPlanSteps(parsePlanSteps(wizardSession.planStepsRaw()));
-      // Codes from a staff estimate or promo link go in with the first price; a code that doesn't land (expired,
-      // used, beaten by a better one) is dropped and named, so the total shown is the one charged.
+      // Codes from an estimate or promo link: one that doesn't land is dropped and named, so the total shown is charged.
       ({ codes: quoted, coins: quotedCoins } = wizardSession.quote());
     }
-    // Coins the customer agreed to on the estimate: tried with the first price, dropped if refused.
     refreshPrice(s, quoted, null, quotedCoins || undefined).then(
       async (r) => {
         let coins = quotedCoins;
@@ -502,7 +468,6 @@ export function Checkout({
         if (kept.length !== quoted.length || coins !== quotedCoins) await refreshPrice(s, kept, null, coins || undefined).catch(repriceFailed);
         setAppliedCodes(kept);
         const dropped = quoted.filter((c) => !kept.includes(c));
-        // Name why, not just that: "Add $40.00 more…" tells the customer how to still get the code.
         const why = (c: string) => r.couponErrors?.find((e) => e.code.toUpperCase() === c)?.error ?? r.couponsNotApplied?.find((n) => n.code.toUpperCase() === c)?.reason;
         setCouponState(dropped.length
           ? { status: "error", message: dropped.map((c) => (why(c) ? `${c}: ${why(c)}` : `${c} couldn't be applied to this plan`)).join(" ") }
@@ -510,13 +475,12 @@ export function Checkout({
       },
       (err) => {
         if (err instanceof UnpriceableCart) { setResult(null); return; }
-        // A tab left open across a deploy fails here too; StaleDeployReloader already prompts for the reload.
+        // A tab left open across a deploy fails here too; StaleDeployReloader already prompts the reload.
         setResult(null);
         setPriceFailed(true);
       },
     );
-    // The default saved address is checked against our zones straight away, like a picked one.
-    // The first price above already used its postal code, so no second re-price.
+    // The first price already used this postal code, so no second re-price.
     if (defaultAddress) void checkPostal(defaultAddress.postalCode, false, defaultAddress);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
@@ -525,7 +489,6 @@ export function Checkout({
     if (!postalCode.trim()) return;
     const res = await validatePostal(postalCode);
     setZone(res.served ? { served: true, name: res.zone!.name, slotWindow: res.zone!.slotWindow } : { served: false });
-    // A served address fixes the province, so the total shown from here on includes its tax.
     if (res.served && withPrice && selections) {
       void refreshPrice(selections, appliedCodes, paymentMethodId, appliedCoins || undefined, postalCode, addr).catch(repriceFailed);
     }
@@ -533,7 +496,6 @@ export function Checkout({
 
   const set = (patch: Partial<Contact>) => {
     setContact((c) => ({ ...c, ...patch }));
-    // A complete postal code — typed or filled from a picked address suggestion — is checked against our zones right away.
     if (patch.postalCode != null && isFullPostalCode(patch.postalCode)) void checkPostal(patch.postalCode);
   };
 
@@ -558,12 +520,11 @@ export function Checkout({
       const current = addresses.find((a) => a.publicId === editingSaved);
       setSavingEdit(true);
       try {
-        // Same action as Account → Address, so the change is saved to the account, zone-checked server-side.
         const r = await updateSavedAddress(editingSaved, { ...editor, label: current?.label ?? null });
         if ("error" in r) return void toast.error(r.error);
         const { ok: _ok, message: _message, ...saved } = r;
         setAddresses((list) => list.map((a) => (a.publicId === saved.publicId ? saved : a)));
-        // Not pickAddress: that reloads the address's stored drop-off and would drop a place picked on this visit.
+        // Not pickAddress: it reloads the stored drop-off and would drop a place picked on this visit.
         const next = addressFields(saved);
         setContact((c) => ({ ...c, ...next }));
         setZone(null);
@@ -617,8 +578,7 @@ export function Checkout({
     const r = await refreshPrice(selections, tried, methodId, appliedCoins || undefined);
     const refusal = r.couponErrors ? r.couponErrors.find((e) => e.code === code) : r.couponError ? { error: r.couponError, errorCode: r.couponErrorCode } : undefined;
     const error = refusal?.error;
-    // A refused code, or one a better combination beat, is not kept: price again without it
-    // so the total on screen is what the order will charge.
+    // A refused or beaten code is not kept, so the total on screen is what the order charges.
     const left = r.couponsNotApplied?.find((n) => n.code.toUpperCase() === code)?.reason;
     const inSet = r.appliedCoupons.some((c) => c.code.toUpperCase() === code);
     if (error || !inSet) {
@@ -631,8 +591,7 @@ export function Checkout({
     setCouponState({ status: "idle" });
   };
 
-  // Offer every listed code at once; the server keeps the best combination, and anything it
-  // left out is dropped so the codes shown are the ones the order will use.
+  // The server keeps the best combination of the listed codes; anything left out is dropped.
   const applyAllCoupons = async (codes: string[]) => {
     if (!selections) return;
     const tried = [...appliedCodes, ...codes.map((c) => c.toUpperCase()).filter((c) => !appliedCodes.includes(c))];
@@ -695,7 +654,7 @@ export function Checkout({
     if (!selections) return;
     setPaymentMethodId(id);
     let r = await refreshPrice(selections, appliedCodes, id, appliedCoins || undefined);
-    // A code tied to another payment method drops out here; say so rather than letting it vanish.
+    // A code tied to another payment method drops out here; say so.
     const refused = (r.couponErrors ?? []).filter((e) => appliedCodes.includes(e.code));
     if (refused.length) {
       const keep = appliedCodes.filter((c) => !refused.some((e) => e.code === c));
@@ -703,7 +662,6 @@ export function Checkout({
       r = await refreshPrice(selections, keep, id, appliedCoins || undefined);
       setCouponState({ status: "error", message: `${refused.map((e) => e.code).join(", ")} removed: ${refused[0]!.error.toLowerCase()}` });
     }
-    // Meta AddPaymentInfo when the customer picks Stripe or e-Transfer (full priced total).
     const pricedTotal = r && !("error" in r) ? r.pricing.total : null;
     if ((id === "stripe" || id === "etransfer") && pricedTotal != null) {
       const eventId = crypto.randomUUID();
@@ -771,15 +729,12 @@ export function Checkout({
           captchaToken,
         });
       let res = await submit(needsCaptchaToken(zone) ? await getCaptchaToken() : undefined);
-      // The server found the address out of zone although the client thought it served: retry once with a token.
       if ("error" in res && res.errorCode === "captcha_required") res = await submit(await getCaptchaToken());
       if ("error" in res) {
         toast.error(res.error);
         return;
       }
       wizardSession.clearDraft();
-      // Out-of-zone: server created a waitlist inquiry, not an order — show the
-      // waitlist confirmation instead of routing to activation.
       if (res.waitlisted) {
         setWaitlisted(true);
         setStep(1);
@@ -860,16 +815,12 @@ export function Checkout({
   };
   const settledCard = () => { if (placed.current) markPaid(placed.current.deploymentId); };
 
-  // A signed-in customer's name and email are their account's, changed from Account
-  // and not here. confirmSubscription re-takes both from the session regardless, so
-  // this is the visible half, not the guarantee. Phone and address stay editable
-  // (this order only). The page only renders for a signed-in customer.
+  // Name and email are the account's; confirmSubscription re-takes both from the session regardless.
   const lockContact = prefill != null;
   const meal = catalog?.mealSizes.find((m) => m.publicId === selections.mealSizeId);
   const baseline = catalog?.plans.find((p) => p.key === selections.planKey)?.name;
   const meals = catalog ? mealCheckoutFacts(catalog, selections, wizardSession.dishNames()) : null;
   const freq = catalog?.frequencies.find((f) => f.key === selections.frequencyKey);
-  // The frequency name already spells out its days; the eating-day pills show the chosen ones.
   const deliveryType = selections.trialDays != null
     ? meals ? `Trial · ${meals.total(selections.trialDays)}` : `Trial · ${selections.trialDays} ${selections.trialDays === 1 ? "day" : "days"}`
     : (freq?.name ?? null);
@@ -880,7 +831,6 @@ export function Checkout({
   const first = plan ? 0 : 1;
   const goBack = () => (step > first ? setStep((step - 1) as 0 | 1 | 2) : handoff ? handoff.onEditPlan() : router.push(plan ? "/me" : editHref, { transitionTypes: ["nav-back"] }));
   const backLabel = "Back";
-  // Quick renew keeps the plan on this page; the wizard's flows leave for their own route.
   const editPlan = () => {
     if (handoff) return handoff.onEditPlan();
     if (!plan) return router.push(editHref, { transitionTypes: ["nav-back"] });
@@ -891,7 +841,6 @@ export function Checkout({
   const continuePlan = () => {
     setSelections(selections);
     setStep(1);
-    // Same as Continue to payment: the plan changed, so the price (and the payment methods) follow it.
     void refreshPrice(selections, appliedCodes, paymentMethodId, appliedCoins || undefined)
       .then(() => setPriceFailed(false), () => setPriceFailed(true));
   };
@@ -906,8 +855,7 @@ export function Checkout({
   const cardOn = cardContext?.publishableKey != null && result != null;
   const payWithCard = cardOn && paymentMethodId === "stripe";
   const realPayments = paymentMethods.length > 0;
-  // Simulated payment is local-only; in prod an empty list just means not loaded yet
-  // (the page shows a sorry screen when no rail is enabled at all).
+  // Simulated payment is local only; in prod an empty list means not loaded yet.
   const simulated = !realPayments && result != null && process.env.NODE_ENV !== "production";
   const payReason = realPayments ? (paymentMethodId ? null : "Choose a payment method to confirm.")
     : simulated ? null
@@ -918,7 +866,6 @@ export function Checkout({
   const retryPrice = () => window.location.reload();
   const actionReason = step === 0 ? null : step === 1 ? step1Reason : payReason;
   const addressLine = oneLine(contact);
-  // Pay step only: step 1 is where these are edited, so the order card would just repeat them there.
   const deliverTo = step === 2 && addressLine
     ? {
         address: addressLine,
@@ -927,7 +874,6 @@ export function Checkout({
         onChange: () => { setSummaryOpen(false); setStep(1); },
       }
     : undefined;
-  // Drop-off belongs to the picked address, so it renders under that address, not in its own section.
   const hasDropOffChoices = Boolean(catalog?.deliveryCharges && (catalog.deliveryCharges.addressTags.length > 0 || dropOff.groups.length > 0));
   const dropOffChoices = catalog?.deliveryCharges && (
     <div className="grid grid-cols-1 gap-5" data-testid="delivery-charge-options">
@@ -1016,7 +962,7 @@ export function Checkout({
             methodName={(id) => (id === "stripe" ? "Card" : paymentMethods.find((m) => m.id === id)?.label ?? id)}
           />
           {referralGift ? <ReferralGift from={referralGift.from} figure={referralGift.figure} /> : null}
-          {/* Checkout is signed-in only; a null balance means the price load failed, not a guest. */}
+          {/* A null balance means the price load failed, not a guest. */}
           {coinBalance == null || coinBalance === 0 ? null : (
             <div className="px-4 py-3.5">
               <div className="flex items-center gap-3">
@@ -1069,8 +1015,7 @@ export function Checkout({
               labelledBy="co-pay"
               feeNote={cardContext?.feeNote}
             />
-            {/* Below the cards: its slot can't push them around while Stripe loads. */}
-            {/* Outside the cards: the copy button can't nest inside a label. */}
+            {/* Below the cards so it can't push them around while Stripe loads. */}
             <AnimatePresence initial={false}>
               {selectedMethod && (selectedMethod.payeeHandle || selectedMethod.instructions) && (
                 <m.div key={selectedMethod.id} {...reveal} className="px-4">
@@ -1096,8 +1041,6 @@ export function Checkout({
             <p className="text-muted-foreground mt-3 text-sm">Loading payment options…</p>
           )
         )}
-        {/* Footnotes sit under the group at its row inset, like iOS section footers. The Stripe one lives here, by
-            the choice it reassures, instead of adding a row to the bottom bar. */}
         {payWithCard && (
           <p className="text-muted-foreground mt-2 flex items-start gap-2 px-4 text-footnote text-pretty">
             <Lock aria-hidden className="mt-0.5 size-4 shrink-0" />
@@ -1138,7 +1081,6 @@ export function Checkout({
         <div className="min-w-0">
           <Progress steps={CHECKOUT_STEPS} current={step} planParts={planSteps.length} planNames={planSteps} />
 
-          {/* Arriving from the plan builder the Delivery body slides in, as Plan → Delivery does on quick renew. */}
           <AnimatePresence mode="popLayout" initial={!!handoff} custom={sign}>
             <m.div
               key={step}
@@ -1149,8 +1091,6 @@ export function Checkout({
             >
               <h1 className="mb-6 text-large-title leading-[1.06] font-bold tracking-[-0.03em] text-balance sm:text-large-title">{TITLES[step]}</h1>
 
-              {/* Payment only: on Delivery the header's total chip opens the same summary, and the card would push
-                  the phone row below the fold. */}
               {step !== 2 ? null : <OrderGlance
                 title={meal?.name ?? "Your plan"}
                 baseline={baseline}
@@ -1185,7 +1125,6 @@ export function Checkout({
                       />
                       <div aria-live="polite" className="grid gap-2 empty:hidden">
                         {zone?.served && !waitlisted && (
-                          // The same notice bar as the builder's "Delivering to" line.
                           <m.div key="served" {...reveal}>
                             <InfoBar role="status" tint="green" icon={<MapPin />}>
                               <span className="min-w-0">Delivering to <strong className="font-semibold">{zone.name}</strong>{zone.slotWindow ? <span className="text-muted-foreground">, {zone.slotWindow}</span> : null}</span>
@@ -1209,7 +1148,6 @@ export function Checkout({
 
                   <section aria-labelledby="co-contact">
                     <h2 id="co-contact" className={H}>Contact</h2>
-                    {/* One grouped card, like iOS Settings: who you are, then the phone row under a hairline. */}
                     <div className="c-glass-card mt-3 divide-y divide-border overflow-hidden rounded-3xl">
                       <div className="flex items-center gap-3.5 px-4 py-3">
                         <span aria-hidden className="bg-primary/15 text-primary flex size-10 shrink-0 items-center justify-center rounded-full text-subhead font-bold">
@@ -1236,13 +1174,11 @@ export function Checkout({
             </m.div>
           </AnimatePresence>
 
-          {/* Card step: wallet and card action live here at every width, like Continue on the Delivery step. */}
           <BottomBar
             note={step === 2 ? (payWithCard && phone && result ? undefined : (actionReason ?? undefined)) : (actionReason ?? mealNote(catalog, selections))}
             className="sm:sticky sm:mt-8 sm:px-0"
           >
             {step === 2 && payWithCard ? (
-              // Wallet full width above one row: Back left, Pay right (as Continue on the Delivery step).
               <div className="flex w-full flex-col gap-2">
                 <div className="min-h-[50px]"><ExpressPay height={50} /></div>
                 <div className="flex items-start gap-2">
@@ -1259,7 +1195,6 @@ export function Checkout({
             ) : step === 1 ? (
               <Button variant="primary" size="lg" className="flex-1" disabled={step1Reason != null} onClick={() => {
                 setStep(2);
-                // The address is final now — re-price so tax reflects its province.
                 void refreshPrice(selections, appliedCodes, paymentMethodId, appliedCoins || undefined)
                   .then(() => setPriceFailed(false), () => setPriceFailed(true));
               }}>Continue to payment</Button>
@@ -1314,7 +1249,6 @@ export function Checkout({
       </Sheet>
     </div>
   );
-  // The settled state keeps the checkout shell (header, progress, bottom bar); the receipt already carries the order, so no summary column.
   const paidLayout = (kind: "paid" | "processing" | "submitted", receipt: ReactNode, ready: boolean, primary: { label: string; href: string }, secondary?: { label: string; href: string }) => (
     <div className="pb-[calc(var(--bottom-bar-h,7rem)+1rem)] sm:pb-10">
       <SubscribeChrome topBack closeHref="/me/deliveries" onBack={() => router.replace("/me/deliveries")} backLabel="Deliveries" stepTag="Paid" brand={meals ? <HealthBrandLink href="/me/deliveries" /> : undefined} />
@@ -1364,10 +1298,9 @@ export function Checkout({
       )}
     </>
   );
-  // Mounted for the whole checkout (Stripe needs it for the phone pay bar too); the key never changes, so no remounts.
+  // Mounted for the whole checkout (the phone pay bar needs Stripe too); the key never changes, so no remounts.
   return cardContext?.publishableKey ? (
     <CardPayProvider
-      // Step 1's phone and address are this order's, so they are the card's billing details too.
       ctx={{ ...cardContext!, prefill: { ...cardContext!.prefill, phone: e164(contact.phone, cardContext!.prefill.address.country) ?? cardContext!.prefill.phone, address: billingAddress(contact, cardContext!.prefill.address.country) } }}
       amountCents={result ? toCents(result.total) : 50}
       disabled={repricing > 0 || result == null}
@@ -1410,7 +1343,6 @@ export function Checkout({
   ) : withDialog;
 }
 
-/** Rendered by the dialog once the proof is in: flags the order as paid-for so Back cannot return to checkout, then hands over to the page. */
 function EtransferSubmitted({ deploymentId, onSent }: { deploymentId: string; onSent: () => void }) {
   useEffect(() => {
     markPaid(deploymentId);
@@ -1419,7 +1351,6 @@ function EtransferSubmitted({ deploymentId, onSent }: { deploymentId: string; on
   return null;
 }
 
-/** Mobile only: what's being ordered, above every step. Taps open the full summary. */
 function OrderGlance({ title, baseline, meta, address, total, saved, onOpen }: { title: string; baseline?: string | null; meta: string; address?: string; total?: number; saved?: number; onOpen: () => void }) {
   const money = useFormatMoney();
   return (
@@ -1457,8 +1388,6 @@ function RowIcon({ tone = "muted", children }: { tone?: "muted" | "wash" | "save
   return <span aria-hidden className={`grid size-9 shrink-0 place-items-center rounded-full ${toneCls}`}>{children}</span>;
 }
 
-// A collapsed "Add a coupon code" row that opens into one field with Apply inside it,
-// so the action never sits off-screen and the row costs one line until it's needed.
 function CouponEntry({ value, onChange, onApply, state, reveal, suggestions, onPick, onApplyAll, methodName, appliedCount, onSwitchMethod }: {
   value: string;
   onChange: (v: string) => void;
@@ -1477,7 +1406,6 @@ function CouponEntry({ value, onChange, onApply, state, reveal, suggestions, onP
   const [open, setOpen] = useState(value !== "" || state.status !== "idle");
   const [focusField, setFocusField] = useState(false);
   const lastCount = useRef(appliedCount);
-  // A new applied row is the confirmation: fold the entry away.
   useEffect(() => {
     if (appliedCount > lastCount.current) { setOpen(false); setFocusField(false); }
     lastCount.current = appliedCount;
@@ -1532,7 +1460,6 @@ function CouponEntry({ value, onChange, onApply, state, reveal, suggestions, onP
               </button>
             )}
           </div>
-          {/* Edge-to-edge scroller on phones: chips peek past the card padding instead of wrapping into a wall. */}
           <ul aria-labelledby="coupon-suggestions" className="mt-2 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {suggestions.map((c) => (
               <li key={c.code} className="shrink-0 snap-start">
@@ -1560,7 +1487,6 @@ function CouponEntry({ value, onChange, onApply, state, reveal, suggestions, onP
   );
 }
 
-// One rounded field with its action inside: the input flexes, the button never shrinks.
 function ApplyField({ id, className, value, placeholder, inputMode, uppercase, autoFocus, applyLabel, extra, onChange, onApply, state }: {
   id: string;
   className?: string;

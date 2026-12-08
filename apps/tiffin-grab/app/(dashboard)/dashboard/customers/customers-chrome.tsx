@@ -43,7 +43,6 @@ export function CustomersChrome({
     <PageShell>
       {lead}
       <PageHeader icon={UsersIcon} title="Customers" actions={actions} />
-      {/* The date range filters the cards: one group, tighter than the page rhythm. */}
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <DateByPicker value={dateBy} options={CUSTOMER_DATE_BY} />

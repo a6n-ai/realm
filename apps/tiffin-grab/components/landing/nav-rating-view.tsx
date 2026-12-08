@@ -1,13 +1,10 @@
 import Link from "next/link";
 import { Star } from "lucide-react";
 
-// Navbar capsule: the overall rating, one tap from the reviews page.
 export function NavRatingView({ summary }: { summary: { rating: number; total: number } | null }) {
   if (!summary || summary.total === 0) return null;
   return (
-    // No aria-label: the accessible name must contain the visible "4.5" (WCAG 2.5.3), so the
-    // rest of the sentence is screen-reader-only text around it. The Google "G" says where the
-    // rating comes from; the review count lives on the hero line and /reviews.
+    // No aria-label: the accessible name must contain the visible "4.5" (WCAG 2.5.3).
     <Link href="/reviews" className="tg-rating c-liquid">
       <Star aria-hidden width={15} height={15} strokeWidth={1.75} className="fill-current text-primary" />
       <span className="sr-only">Rated </span>
@@ -18,7 +15,6 @@ export function NavRatingView({ summary }: { summary: { rating: number; total: n
   );
 }
 
-/** Google's four-colour "G" (brand mark), sized to sit beside the rating. */
 function GoogleG() {
   return (
     <svg aria-hidden focusable="false" viewBox="0 0 48 48" width={16} height={16} className="tg-rating__g">

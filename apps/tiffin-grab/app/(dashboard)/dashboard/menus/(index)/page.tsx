@@ -11,11 +11,7 @@ import { CategorySwitch } from "../category-switch";
 import { addDaysIso, todayInZone } from "@foundry/commons/util/dates";
 import { requestNow } from "@/lib/dates/request-now";
 
-/**
- * Index only: pick a week, or start one. Building a week happens at
- * /dashboard/menus/[week] — the grid needs the full width, and a chooser and a workspace
- * are two different jobs that were fighting for the same screen.
- */
+/** Index only; a week is built at /dashboard/menus/[week], where the grid gets the full width. */
 export default function MenusPage({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
   return (
     <PageShell>

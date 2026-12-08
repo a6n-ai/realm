@@ -93,7 +93,6 @@ export function TodayQueue({
 
 const pillHref = (kind: TodayKind | null) => (kind ? `/dashboard?type=${kind}#queue` : "/dashboard#queue");
 
-/** Quick filters: All plus one pill per type with its count; a clear type reads 0 and is muted. */
 function TypePills({ pills, active }: { pills: { kind: TodayKind; count: number | null }[]; active: TodayKind | null }) {
   const total = pills.reduce((s, p) => s + (p.count ?? 0), 0);
   return (

@@ -63,8 +63,6 @@ describe("ensure current menu week", () => {
         (await db.select({ key: dishCategories.key, selectable: dishCategories.selectable }).from(dishCategories))
           .map((c) => [c.key, c.selectable]),
       );
-      // A dish belongs to exactly one plan now — no ordering needed to prefer wide
-      // coverage, each dish only ever claims its own plan.
       const orderedDishes = dishRows;
 
       const existing = await db.select({ id: menuItems.id }).from(menuItems).where(eq(menuItems.menuWeekId, row!.id)).limit(1);

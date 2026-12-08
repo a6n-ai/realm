@@ -13,7 +13,7 @@ export type CardRefresh = { refresh: () => void; pending: boolean };
 
 const CardRefreshContext = createContext<CardRefresh | null>(null);
 
-/** Dialogs and actions in a card call this after saving. Inside a card the refresh drives the card's busy state; elsewhere it refreshes the page. */
+/** Call after saving; inside a card the refresh drives its busy state, elsewhere it refreshes the page. */
 export function useCardRefresh(): CardRefresh {
   const card = useContext(CardRefreshContext);
   const router = useRouter();
@@ -29,7 +29,6 @@ function useCardRefreshState(): CardRefresh {
   );
 }
 
-/** One recommendation: the item's header, reason, status, contact and actions, busy while its refresh runs. */
 export function RecommendationCard({ item }: { item: RecommendationItem }) {
   const card = useCardRefreshState();
   return (

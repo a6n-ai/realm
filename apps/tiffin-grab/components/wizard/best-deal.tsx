@@ -13,7 +13,7 @@ import type { WizardSelections } from "@/lib/wizard/selections";
 type Vary = "bundle" | "frequency" | "duration";
 type Set = (patch: Partial<WizardSelections>) => void;
 
-// Remount per wizard step (key={step}) so dismissal lasts only until the step changes.
+// key={step} remounts, so dismissal lasts only until the step changes.
 export function BestDeal({ catalog, selections, set, vary }: { vary: Vary; catalog: ClientCatalogSnapshot; selections: WizardSelections; set: Set }) {
   const [dismissed, setDismissed] = useState(false);
   const undo = useRef<Partial<WizardSelections> | null>(null);
@@ -59,7 +59,6 @@ export function BestDeal({ catalog, selections, set, vary }: { vary: Vary; catal
           transition={spring}
           className="overflow-hidden"
         >
-          {/* Same notice bar as the offers and the delivery check above the steps (kit InfoBar). */}
           <InfoBar
             className="mb-5"
             tint="green"

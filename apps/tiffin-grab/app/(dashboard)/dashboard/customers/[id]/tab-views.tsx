@@ -90,7 +90,6 @@ export function CustomerReferralsView({ data: { referral, earned, timezone } }: 
   );
 }
 
-/** Orders, then where live plans deliver; the finance parts arrive as slots. */
 export function CustomerOrdersView({ data, summary, payments }: { data: Loaded<typeof customerOrdersData>; summary?: ReactNode; payments?: ReactNode }) {
   const { activeOnly, orders, live, changes } = data;
   return (

@@ -42,7 +42,6 @@ for (const route of routes) {
       const nav = page.goto(url, { waitUntil: "commit" }).catch(() => {});
       const sigs = new Set<string>();
       let frame = 0;
-      // sample the skeleton layer a few times while the page streams
       for (let i = 0; i < 8; i++) {
         const sig = await page.evaluate<string>(skeletonSig).catch(() => "");
         if (sig && !sigs.has(sig)) {

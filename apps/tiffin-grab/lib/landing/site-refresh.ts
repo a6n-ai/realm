@@ -7,7 +7,6 @@ import { getAppSettings } from "@/lib/settings";
 // follow-up revalidation runs once the edit is this old.
 const FOLLOW_UP_AFTER_MS = 90_000;
 
-/** Revalidate the public pages when a boundary or follow-up is due, then chain the next wake. */
 export async function runSiteRefresh() {
   const now = Date.now();
   const { timezone } = await getAppSettings();

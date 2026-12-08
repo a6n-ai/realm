@@ -5,8 +5,6 @@ import { Skeleton } from "@foundry/ui/skeleton";
 import { AccountForm } from "@/components/account/leaves/account-form";
 import { ResendVerification } from "@/components/account/leaves/resend-verification";
 
-// Source of truth for the contact form fields; the real AccountForm and the
-// .Skeleton twin both enumerate the same two fields.
 const CONTACT_FIELDS = ["Phone", "Email"];
 
 function VerificationBadge({ verified }: { verified: boolean }) {

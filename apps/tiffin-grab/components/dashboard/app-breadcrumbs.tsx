@@ -10,9 +10,6 @@ import {
 import { sessionStore } from "@foundry/ui/safe-storage";
 import { labelForSegment } from "@/components/ds/route-labels";
 
-// Detail pages name their id segment (e.g. inq_abc → "Riya Anand") so the trail reads
-// Dashboard › Inquiries › Riya Anand with Inquiries linked, instead of dropping the id
-// and leaving the list as an unclickable last crumb.
 type Labels = { set: (segment: string, label: string | null) => void; overrides: Record<string, string> };
 const Ctx = createContext<Labels | null>(null);
 
@@ -30,7 +27,6 @@ export function BreadcrumbLabelsProvider({ children }: { children: ReactNode }) 
   return <Ctx.Provider value={{ set, overrides }}>{children}</Ctx.Provider>;
 }
 
-/** Render on a detail page: names `segment` (its public id) in the top-bar breadcrumbs. */
 export function BreadcrumbLabel({ segment, label }: { segment: string; label: string }) {
   const ctx = useContext(Ctx);
   const set = ctx?.set;
@@ -42,8 +38,7 @@ export function BreadcrumbLabel({ segment, label }: { segment: string; label: st
   return null;
 }
 
-// Last full URL (with ?filters/tab/sort/page) seen per path, so a crumb back to a
-// list lands where staff left it. Per tab session; storage may throw (private mode).
+// Last full URL per path, so a crumb returns to the filtered list. Storage may throw (private mode).
 const KEY = (path: string) => `crumb:${path}`;
 const remembered = (path: string) => sessionStore.get(KEY(path)) ?? path;
 
@@ -64,7 +59,7 @@ export function AppBreadcrumbs() {
           <Fragment key={i}>
             <BreadcrumbItem>
               {c.href ? (
-                // Plain href for SSR/hydration; the remembered URL (with filters) is read on click.
+                // Plain href for SSR; the remembered URL is read on click.
                 <BreadcrumbLink render={<Link
                     href={c.href}
                     onClick={(e) => {

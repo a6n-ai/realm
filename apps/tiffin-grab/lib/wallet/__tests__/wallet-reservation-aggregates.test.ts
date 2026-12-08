@@ -11,13 +11,9 @@ vi.mock("@/lib/wallet/wallet-settings", async (importOriginal) => ({
 }));
 
 /**
- * The two aggregate queries that read `wallet_ledger` directly instead of
- * going through `walletService.balance()` — the bulk cap check and the admin
- * ledger stat cards. Both have to apply the same `unexpired()` rule or they
- * silently disagree with the balance the customer sees.
- *
- * Deltas, not absolutes: the stat cards are global and the dev DB holds other
- * wallets.
+ * Aggregates that read `wallet_ledger` directly (bulk cap check, admin stat cards) must apply the same `unexpired()`
+ * rule as walletService.balance().
+ * Deltas, not absolutes: the stat cards are global and the DB holds other wallets.
  */
 
 const EMAIL = "wallet-reservation-agg@throwaway.local";

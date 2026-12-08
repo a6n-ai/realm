@@ -25,7 +25,6 @@ const NAV_PERMISSIONS: Record<string, Perms> = {
 
 const OPEN_NAV_HREFS = ["/dashboard", "/dashboard/account"];
 
-/** Nav hrefs the caller's org role may open. */
 export async function allowedNavHrefs(): Promise<string[]> {
   const entries = await Promise.all(
     Object.entries(NAV_PERMISSIONS).map(async ([href, perms]) => [href, await can(perms)] as const),

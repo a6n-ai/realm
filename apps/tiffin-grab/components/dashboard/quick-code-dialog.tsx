@@ -13,9 +13,7 @@ import { issueRepCode, repCodeAllowance, type RepCodeAllowance } from "@/app/(da
 import { useFormatMoney } from "@/components/app-currency";
 import { useCopy } from "@/lib/hooks/use-copy";
 
-// The quick path beside Estimate: a one-off code on the staff member's own allowance, without
-// pricing an order first. Limits are enforced by the server action.
-// Mounted only while open, so every open starts fresh.
+// Limits are enforced by the server action. Mounted only while open, so every open starts fresh.
 export function QuickCodeDialog({ onOpenChange: setOpen }: { onOpenChange: (o: boolean) => void }) {
   const fmtMoney = useFormatMoney();
   const tz = useTimezone();

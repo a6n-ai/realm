@@ -50,8 +50,6 @@ export default async function TicketDetailPage({ params }: { params: Promise<{ i
         <HeaderData params={params} />
       </Suspense>
 
-      {/* Inbox layout: who the customer is, the ticket's settings and their other chats on the
-          left; the conversation (with its status pills, the one status control) on the right. */}
       <div className="grid gap-4 lg:grid-cols-[minmax(280px,340px)_minmax(0,1fr)] lg:items-start">
         <div className="space-y-4">
           <SectionCard title="Customer">
@@ -171,7 +169,6 @@ async function ConversationData({ params }: { params: Promise<{ id: string }> })
       .map((u) => [u.id, u.name]),
   );
 
-  // Staff read it like a chat: their side on the right, the customer on the left, oldest first.
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -194,7 +191,6 @@ async function ConversationData({ params }: { params: Promise<{ id: string }> })
   );
 }
 
-/** Who raised the ticket, how to reach them, and the plan it's about (or their current one). */
 async function CustomerData({ params }: { params: Promise<{ id: string }> }) {
   await ensureStaff();
   const { id } = await params;

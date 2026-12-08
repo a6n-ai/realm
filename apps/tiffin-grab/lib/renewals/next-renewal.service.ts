@@ -48,7 +48,6 @@ export function rankPlans(facts: readonly PlanFact[], today: string, day: DayBou
   return ranked;
 }
 
-/** The `limit` plans to act on first, and how many plans there are in all. */
 export async function recommendedRenewals(
   scope: RenewalQueueScope,
   today: string,

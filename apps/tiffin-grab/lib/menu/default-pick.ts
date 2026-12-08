@@ -1,12 +1,8 @@
-// Pure default-pick rules for resolveCategoriesForDay.
 import type { HydratedPick, MealRule } from "./meal-rule-types";
 import { validateMealRules } from "./meal-validation";
 
-//
-// Unrestricted plans (non-veg today) share the weekly menu with restricted plans
-// (veg), and the kitchen marks one veg curry as isDefault. That would pack every
-// non-veg box as paneer unless we override the largest portion slot with a dish
-// that no restricted plan is allowed to receive.
+// Non-veg plans share the weekly menu with veg, and the kitchen's isDefault curry is veg: override the largest
+// portion slot with a dish no restricted plan may receive, or every non-veg box packs paneer.
 export function maxTuPickIndex(
   items: { tuAmount: string | number; sortOrder: number }[],
 ): number | null {

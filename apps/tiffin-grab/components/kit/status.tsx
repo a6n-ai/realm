@@ -1,7 +1,7 @@
 import { cn } from "./cn";
 import { STATUS_COLOR, STATUS_LABEL, type DeliveryStatus } from "@/lib/deliveries/status";
 
-/** Shape carries meaning alongside colour: combined is a dashed outline. */
+/** Shape carries meaning alongside colour. */
 export function StatusDot({ status, className, decorative }: { status: DeliveryStatus; className?: string; decorative?: boolean }) {
   const combined = status === "combined";
   return (
@@ -15,7 +15,6 @@ export function StatusDot({ status, className, decorative }: { status: DeliveryS
   );
 }
 
-/** Wraps a date/number: delivered gets a solid emerald ring, combined a dashed one. */
 export function StatusRing({ status, children, className }: { status?: DeliveryStatus; children: React.ReactNode; className?: string }) {
   const ring = status === "delivered" || status === "combined";
   return (

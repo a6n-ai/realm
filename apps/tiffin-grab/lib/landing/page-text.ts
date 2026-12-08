@@ -1,7 +1,6 @@
 import { BRAND_NAME, HEALTH_BRAND_NAME } from "@/lib/brand";
 import type { PageText } from "@/lib/landing/meta";
 
-/** Titles and descriptions of the brand pages, shared by both builds. */
 export const BRAND_PAGES = {
   about: {
     title: "About TiffinGrab: Home-Style Tiffins Across the GTA",

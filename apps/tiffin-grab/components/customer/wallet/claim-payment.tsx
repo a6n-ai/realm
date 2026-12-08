@@ -21,10 +21,6 @@ import { formatMoney } from "@foundry/commons";
 const ACCEPT = ["image/png", "image/jpeg", "image/webp", "image/gif"];
 const MAX_BYTES = 5 * 1024 * 1024;
 
-/**
- * Manual payment claim: instructions + optional/required reference & screenshot.
- * Used on activate (post-checkout) and Finances → Bills.
- */
 export function ClaimPayment({
   ctx,
   currency,
@@ -105,7 +101,7 @@ export function ClaimPayment({
           setError(sanitizeClientError(res.error));
           return;
         }
-        // Funnel only — Purchase waits for staff verify (server CAPI). Same event_id as claim CAPI.
+        // Purchase waits for staff verify (server CAPI). Same event_id as the claim CAPI.
         if (!orderSubmittedPixelFired.current) {
           orderSubmittedPixelFired.current = true;
           const eventId = orderSubmittedEventId(ctx.paymentPublicId);

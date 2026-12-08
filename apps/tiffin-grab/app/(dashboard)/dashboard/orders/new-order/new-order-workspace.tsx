@@ -59,7 +59,6 @@ const PhoneInput = dynamic(() => import("@foundry/ui/phone-input").then((m) => m
 });
 
 
-/** New order: one scrolling column and a pinned bar with the total and Create. */
 export function NewOrderWorkspace({ triggerLabel, open: controlledOpen, onOpenChange, ...rest }: Props) {
   const [internalOpen, setInternalOpen] = useState(false);
   const [busy, setBusy] = useState(false);

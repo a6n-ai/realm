@@ -1,7 +1,7 @@
 import { test, expect } from "../fixtures";
 import type { Locator, Page } from "@playwright/test";
 
-// The pilot pages: each reads, saves one change and puts it back. Runs on the Next preview and on the TanStack Worker.
+// Each page reads, saves one change and puts it back. Runs on the Next preview and on the TanStack Worker.
 test.describe.configure({ mode: "serial" });
 
 const field = (page: Page, label: string) => page.locator("div").filter({ has: page.locator("label", { hasText: label }) }).last().locator("input").first();

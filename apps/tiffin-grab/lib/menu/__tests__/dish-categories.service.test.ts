@@ -46,7 +46,6 @@ describe("dishCategoriesService.enabledCategories", () => {
 
   it("returns only enabled categories in sort order", async () => {
     const categories = await dishCategoriesService.enabledCategories();
-    // Seeded slots share the table; assert only about this file's own keys.
     expect(categories.map((c) => c.key).filter((k) => OWN_KEYS.includes(k))).toEqual(["lunch"]);
   });
 });
@@ -71,8 +70,7 @@ async function cleanupHealthyPlan() {
   await evictTestCaches();
 }
 
-// `key` is globally unique now: a slot used by several plans is ONE row attached
-// to each, rather than a duplicate row per plan type. These cover membership.
+// `key` is globally unique: a slot used by several plans is one row attached to each.
 describe("dishCategoriesService plan membership", () => {
   beforeEach(async () => {
     await ensureHealthyPlan();
@@ -98,7 +96,6 @@ describe("dishCategoriesService plan membership", () => {
 
   it("forPlan returns only slots attached to that plan, enabled, ordered", async () => {
     const slots = await seedSlots();
-    // lunch on both plans, breakfast only on healthy.
     await attachCategoryToPlans(slots.get("lunch")!, ["veg", "healthy"]);
     await attachCategoryToPlans(slots.get("breakfast")!, ["healthy"]);
     await attachCategoryToPlans(slots.get("dinner")!, ["veg"]); // disabled → excluded

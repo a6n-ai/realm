@@ -4,9 +4,8 @@ import { metaPixelBootstrap } from "@/lib/meta/pixel-bootstrap";
 import { forSite as gaForSite } from "@/lib/services/google-analytics/config";
 import { forSite as pixelForSite } from "@/lib/services/meta-pixel/config";
 
-// Tracking bootstrap served at runtime so IDs change without a rebuild: GA and Meta Pixel
-// from their Settings pages (the main site's GA falls back to SSM GA_MEASUREMENT_ID until its plugin is installed).
-// NEXT_PUBLIC_* would be baked in at `next build`. ?site= picks the site's own IDs; a site with none gets no tags.
+// Tracking bootstrap served at runtime so IDs change without a rebuild (NEXT_PUBLIC_* is baked in at `next build`).
+// The main site's GA falls back to GA_MEASUREMENT_ID until its plugin is installed. A site with no IDs gets no tags.
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {

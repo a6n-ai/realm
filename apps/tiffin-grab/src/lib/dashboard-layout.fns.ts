@@ -21,16 +21,13 @@ import { staffSession } from "./guarded";
 
 const cookie = (name: string) => new RegExp(`(?:^|;\\s*)${name}=([^;]*)`).exec(getRequestHeader("cookie") ?? "")?.[1];
 
-/** Only the layout's session gate. Run before any child loader: loaders run side by side, so a redirect from the layout's loader loses to a child's refusal. */
+/** Run before any child loader: loaders run in parallel, so the layout's redirect would lose to a child's refusal. */
 export const checkStaffGate = createServerFn({ method: "GET" }).handler(async () => {
   const { session } = await staffSession();
   return { userId: session.user.id };
 });
 
-/**
- * Everything the dashboard layout hands its client components: the same reads as app/(dashboard)/dashboard/layout.tsx,
- * behind the same session gate. The result reaches the browser whole, so it carries only what the shell shows.
- */
+/** The result reaches the browser whole, so it carries only what the shell shows. */
 export const loadDashboardContext = createServerFn({ method: "GET" }).handler(async () => {
   const { session, user } = await staffSession();
   const role = session.user.role;

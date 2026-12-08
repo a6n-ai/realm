@@ -31,7 +31,7 @@ export function poolSummary(
   return { lead: "", name: top.name, tail: ` gets ${top.weight} of every ${total} ${PLURAL[entity]}` };
 }
 
-// Whole-number shares that always add to 100 is not needed; the bar only needs each member's own rounded share.
+// Each share is rounded on its own; they need not add to 100.
 export function sharePct(weight: number, members: { weight: number }[]): number {
   const total = members.reduce((s, m) => s + m.weight, 0);
   return total > 0 ? Math.round((weight / total) * 100) : 0;

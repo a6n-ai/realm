@@ -31,7 +31,7 @@ async function open(page: Page, path: string, heading: string) {
   await page.waitForLoadState("networkidle", { timeout: 3_000 }).catch(() => {});
 }
 
-// Next draws app/not-found; TanStack still draws the router's default.
+// Matches either build's not-found page.
 const notFoundText = /page you asked for is not here|^not found$/i;
 const posted = (r: Response) => r.request().method() === "POST" && !r.url().includes("/api/");
 

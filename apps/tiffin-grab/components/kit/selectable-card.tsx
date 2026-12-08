@@ -8,17 +8,12 @@ import { cn, FONT, FOCUS, SPRING } from "./cn";
 
 interface OptionCardProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   selected: boolean;
-  /** Saffron trial treatment, so a trial size reads apart from a weekly bundle. */
   tone?: "trial";
-  /** Badge a check on the ring's top-right corner when selected (cards whose own corners hold a price). */
+  /** For cards whose own corners hold a price. */
   badge?: boolean;
 }
 
-/**
- * Bare wizard option shell: 20px radius, liquid-glass bevel (c-glass-card), saffron glass + ring when selected, press scale.
- * Callers own the inner layout (SelectableCard is the titled row; bundle and delivery cards are stacks).
- * role="radio" swaps aria-pressed for aria-checked so it can sit in a ChoiceGroup.
- */
+/** role="radio" swaps aria-pressed for aria-checked so it can sit in a ChoiceGroup. */
 export function OptionCard({ selected, tone, badge, className, children, type = "button", role, ...rest }: OptionCardProps) {
   const reduced = useReducedMotion();
   return (
@@ -43,7 +38,6 @@ export function OptionCard({ selected, tone, badge, className, children, type = 
     >
       {children}
       {badge && selected && (
-        // Springs in when picked (critically damped, no bounce); reduced motion shows it at once.
         <m.span
           aria-hidden
           initial={reduced ? false : { scale: 0.4, opacity: 0 }}
@@ -63,11 +57,9 @@ interface SelectableCardProps extends Omit<ButtonHTMLAttributes<HTMLButtonElemen
   title: ReactNode;
   description?: ReactNode;
   trailing?: ReactNode;
-  /** Show the round arrow/check affordance on the right (plan cards). */
   indicator?: boolean;
 }
 
-/** Wizard option card: 20px radius, bevel, primary ring + wash when selected. */
 export function SelectableCard({ selected, title, description, trailing, indicator, className, children, ...rest }: SelectableCardProps) {
   return (
     <OptionCard {...rest} selected={selected} className={cn("flex min-h-24 w-full items-center justify-between gap-4 p-4", className)}>
@@ -78,7 +70,6 @@ export function SelectableCard({ selected, title, description, trailing, indicat
       </span>
       {trailing}
       {indicator && (
-        // The same check every pick in the form uses: filled when picked, a faint fill otherwise, no outline.
         <span
           aria-hidden
           className={cn(
@@ -93,7 +84,6 @@ export function SelectableCard({ selected, title, description, trailing, indicat
   );
 }
 
-/** Round toggle pill for a row of days: 48px, primary fill when on. */
 export function PillToggle({ on, className, children, type = "button", ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { on: boolean }) {
   return (
     <button
@@ -115,7 +105,7 @@ export function PillToggle({ on, className, children, type = "button", ...rest }
 
 const ChoiceCtx = createContext<{ value: string; onChange: (v: string) => void } | null>(null);
 
-/** Radio group of option cards: role=radiogroup, roving tabindex, arrows move and select. */
+/** Roving tabindex; arrows move and select. */
 export function ChoiceGroup({ label, value, onChange, className, children }: { label: string; value: string; onChange: (v: string) => void; className?: string; children: ReactNode }) {
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
@@ -151,8 +141,7 @@ export function Choice({ value, className, children, ...rest }: Omit<ButtonHTMLA
   );
 }
 
-/** One option of a segmented choice: put them in `<ChoiceGroup className="c-seg">`. The picked one is the raised glass
- *  thumb (c-seg in globals.css); the group gives the arrow keys and roving tab stop. */
+/** Put them in `<ChoiceGroup className="c-seg">`. */
 export function SegmentOption({ value, className, children, ...rest }: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "value"> & { value: string }) {
   const ctx = useContext(ChoiceCtx);
   if (!ctx) throw new Error("SegmentOption must sit inside ChoiceGroup");

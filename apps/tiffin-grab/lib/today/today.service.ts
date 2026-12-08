@@ -47,7 +47,6 @@ export function dayStartMs(iso: string, tz: string): number {
 const weekday = (iso: string) => formatDateOnly(iso, { mode: "weekdayShort" });
 const monthDay = (iso: string) => formatDateOnly(iso, { mode: "short" });
 
-/** Urgency ascending, then waiting longest, then key so the order is stable. */
 export function rankTodayItems(items: TodayItem[]): TodayItem[] {
   return items.toSorted((a, b) => a.urgency - b.urgency || a.since - b.since || a.key.localeCompare(b.key));
 }
@@ -212,7 +211,7 @@ const settle = async <T,>(p: Promise<T>): Promise<T | null> => {
   }
 };
 
-/** Per-type totals and tile values; `cache` shares one read between the tiles and the queue filter. */
+/** Per-type totals and tile values. */
 export const getTodayCounts = cache(async (visible: Visible, today: string): Promise<TodayCounts> => {
   if (empty(visible)) {
     return { byKind: { payment: 0, missed: 0, ticket: 0, renewal: 0, lookout: 0, inquiry: 0 }, toVerify: 0, openTickets: 0, overdueTickets: 0, endingPlans: 0, missed: 0 };

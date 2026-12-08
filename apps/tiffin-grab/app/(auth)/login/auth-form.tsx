@@ -32,12 +32,8 @@ import { publicAuthUrl } from "@/lib/runtime/env.public";
 // only skins it and decides where a signed-in user lands.
 type Mode = "welcome" | "email-otp" | "password" | "pin";
 
-// callbackUrl comes off the query string, so anyone can craft a login link with
-// it. Only a same-site path ("/x", not "//evil.com" or "/\\evil.com") may be
-// followed after sign-in; anything else lands on the dashboard.
-// Parsed with URL rather than pattern-matched: the parser strips tabs/newlines
-// and folds backslashes exactly as the browser will, so "/\t/evil.com" is seen
-// as the "//evil.com" it becomes.
+// callbackUrl is attacker-controlled: follow only a same-site path. Parsed with URL, not matched, because the
+// parser strips tabs/newlines and folds backslashes as the browser does ("/\t/evil.com" becomes "//evil.com").
 export function safeCallbackUrl(raw: string | null): string | null {
   if (!raw || !raw.startsWith("/")) return null;
   const base = "https://same.invalid";
@@ -60,7 +56,6 @@ export function AuthForm({
   googleClientId?: string | null;
   lastUser?: LastUserView | null;
 }) {
-  // Who last signed in on this device ("Continue as …"); "Not you?" forgets it.
   const [lastUser, setLastUser] = useState(initialLastUser);
   const [prefillEmail, setPrefillEmail] = useState("");
   const google = Boolean(googleClientId);
@@ -73,7 +68,6 @@ export function AuthForm({
   // page (callbackUrl) already knows why they're here, so they skip the
   // welcome screen and land on the form.
   const [mode, setMode] = useState<Mode>(
-    // One screen: straight to sign-in, unless this device has someone to welcome back.
     canUsePin ? "pin" : initialLastUser && !callbackUrl && !oauthError ? "welcome" : "email-otp",
   );
   const [codeStep, setCodeStep] = useState(false);
@@ -91,8 +85,6 @@ export function AuthForm({
     router.refresh();
   }
 
-  // Revolut-style: one screen. The mark stays put, the headline retitles per
-  // step in the same spot, and only the form underneath swaps.
   const HEAD: Record<Exclude<Mode, "pin">, { title: string; tagline?: string }> = {
     welcome: lastUser
       ? { title: "Welcome back!" }
@@ -113,7 +105,6 @@ export function AuthForm({
             // Loaded on demand: One Tap's own auth client stays out of the page bundle.
             import("@foundry/auth-ui/google-one-tap-prompt").then(({ promptGoogleOneTap }) => promptGoogleOneTap(googleClientId, {
               onSignedIn: () => void landSignedIn(),
-              // No account for that Google email: sign-up lives on /subscribe.
               onRefused: () => router.replace("/subscribe?error=signup_disabled"),
             }, publicAuthUrl()))
           }
@@ -213,13 +204,8 @@ export function AuthForm({
   );
 }
 
-// Better Auth verifies the password *before* throwing any of these (see
-// node_modules/better-auth/dist/api/routes/sign-in.mjs — EMAIL_NOT_VERIFIED
-// and our own session-create FORBIDDEN hook both fire only after a correct
-// password), so surfacing them isn't pre-auth account enumeration. Matched by
-// exact text (not error.code, which isn't set on our own custom APIError
-// throws) so nothing else — including a future, more revealing server
-// message — passes through un-vetted.
+// Better Auth verifies the password before throwing these, so showing them is not account enumeration.
+// Matched by exact text (error.code is unset on our own APIError throws) so no other server message passes.
 const SAFE_POST_AUTH_ERRORS = new Set([
   "Email not verified",
   "Verify your email address first — check your inbox for the link.",
@@ -314,8 +300,6 @@ function PasswordPanel({ canUsePin, onUsePin, onUseEmailOtp }: { canUsePin: bool
             )}
           />
           {error ? <p className="text-destructive animate-in fade-in text-sm duration-150">{error}</p> : null}
-          {/* Same bottom group as every auth screen: main button, then the
-              secondary actions centered beneath it. */}
           <div className="flex flex-col gap-3 pt-1">
             <Button type="submit" className={IOS_BUTTON} disabled={form.formState.isSubmitting}>
               Sign in
@@ -356,7 +340,6 @@ function PinPanel({ onUsePassword }: { onUsePassword: () => void }) {
       return;
     }
     if (res.forcePassword) {
-      // Too many attempts — the action signed us out. Fall back to password.
       onUsePassword();
       return;
     }

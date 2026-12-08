@@ -55,9 +55,6 @@ function latestStatus(r: Row): { label: string; style: string } {
     : { label: r.status, style: STATUS_STYLE[r.status] ?? "text-muted-foreground" };
 }
 
-// Single source of truth for the table's columns. DataTable renders the header
-// and DataTable.Skeleton renders the loading twin from this same array, so the
-// two can never drift.
 const COLUMNS: readonly Column<LogSortColumn | "detail">[] = [
   { key: "time", label: "Time", sortable: true },
   { key: "event", label: "Event", sortable: true },
@@ -182,7 +179,6 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-// Loading twin is now owned by DataTable — same COLUMNS, zero drift.
 export function LogsTableSkeleton() {
   return <TableRowsSkeleton columns={COLUMNS} hasId search="Search notifications…" filters={[]} />;
 }

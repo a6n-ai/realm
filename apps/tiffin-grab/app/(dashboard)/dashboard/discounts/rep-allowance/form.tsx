@@ -21,8 +21,6 @@ import { TableRowsSkeleton } from "@/components/dashboard/table-rows-skeleton";
 
 type RepOption = { publicId: string; name: string | null; email: string | null; role: string };
 
-// Single source of truth for the two section headers, consumed by both the real
-// sections and the .Skeleton twin so the loading state can't drift from them.
 const GLOBAL_SECTION = {
   title: "Staff discount allowance",
   subtitle:
@@ -52,9 +50,6 @@ export function RepAllowanceForm({
   );
 }
 
-// Exact loading twin: same SectionCard wrappers/titles + same field layout as the
-// real sections, grey blocks where inputs go. Rendered as the page's <Suspense
-// fallback>, so it stays in sync with RepAllowanceForm by construction.
 export function RepAllowanceFormSkeleton() {
   const field = (className?: string) => (
     <div className={cn("grid gap-1.5", className)}>

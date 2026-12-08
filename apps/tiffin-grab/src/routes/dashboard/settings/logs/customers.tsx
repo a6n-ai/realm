@@ -9,7 +9,7 @@ export const Route = createFileRoute("/dashboard/settings/logs/customers")({
   loader: ({ deps }) => loadCustomerLog({ data: deps.search }),
   component: function CustomerLogs() {
     const data = Route.useLoaderData();
-    // The same note as components/auth/can.tsx, which cannot be imported here: that file also holds the server-side check.
+    // Duplicates components/auth/can.tsx's note: that file holds the server-side check, so it can't be imported here.
     if (!data) return <p className="text-muted-foreground text-xs">You don&apos;t have access to this section.</p>;
     return (
       <SectionCard title="Customer activity" subtitle="Address changes, meal picks, holds, reschedules, and other saved customer actions — by the customer, admin, or system.">

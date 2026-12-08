@@ -5,14 +5,7 @@ import { mealRulesService } from "@/lib/menu/meal-rules.service";
 import { dishCategoriesService } from "@/lib/menu/dish-categories.service";
 import { ruleText, type RuleLabels } from "./meal-rule-text";
 
-/**
- * The rules that apply to an order, as customer-facing sentences.
- *
- * Scope-filtered only — deliberately NOT evaluated per dish option. Greying out
- * individual dishes would be combinatorial once several rules overlap, and would
- * leave a customer facing disabled dishes with no explanation; a short list of
- * sentences says the same thing in words and costs nothing per extra rule.
- */
+/** The rules that apply to an order, as customer-facing sentences (scope-filtered only). */
 export async function listRuleTextsForOrder(
   planId: bigint,
   mealSizeId: bigint | null,

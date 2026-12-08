@@ -6,11 +6,7 @@ import { COMPOSER_LIMITS } from "@foundry/design-system";
 
 type Composer = ReturnType<typeof useMessageComposer>;
 
-/**
- * Chat-app reply bar for support tickets, shared by the customer thread and the staff ticket page:
- * attach, a one-line message field, and a round send button; Enter sends.
- * Drawn with theme tokens only, so it fits both the customer kit and the CRM.
- */
+/** Theme tokens only, so it fits both the customer kit and the CRM. */
 export function ChatComposer({
   composer,
   placeholder = "Write a message…",
@@ -19,12 +15,11 @@ export function ChatComposer({
 }: {
   composer: Composer;
   placeholder?: string;
-  /** Shown while the other side is typing, e.g. "Support is typing…". */
   typingLabel: string;
-  /** The input capsule's surface; the customer app passes its liquid glass, admin keeps the bordered card. */
+  /** The customer app passes its liquid glass. */
   shellClassName?: string;
 }) {
-  // Destructured: the composer carries a ref, and reading fields off it in render trips the React Compiler.
+  // Destructured: reading fields off an object holding a ref trips the React Compiler.
   const { body, onBodyChange, files, removeFile, inputRef, addFiles, pending, error, peerTyping, submit } = composer;
   const empty = !body.trim() && files.length === 0;
   return (

@@ -22,7 +22,6 @@ function monthsWindowStart(iso: string, months: number): string {
   return addDaysIso(`${target}-${String(Math.min(d, daysInMonth(ty, tm))).padStart(2, "0")}`, 1);
 }
 
-/** Inclusive epoch-ms window for a preset, on calendar days of `timeZone`. */
 export function presetRange(key: DatePresetKey, timeZone: string, now = Date.now()): { from: number; to: number } {
   const today = isoDateInZone(now, timeZone);
   switch (key) {
@@ -47,7 +46,6 @@ export function presetRange(key: DatePresetKey, timeZone: string, now = Date.now
   }
 }
 
-/** The preset whose window equals `from`/`to` exactly, or null for a custom range. */
 export function activePreset(
   range: { from?: number; to?: number },
   timeZone: string,

@@ -12,9 +12,7 @@ import { TimePicker } from "@/components/reui/time-picker";
 import { HoverHint } from "@/components/ds/hover-hint";
 import { formatDateOnly } from "@/lib/format/datetime";
 
-// Phones keep the native control: its OS sheet beats any popover at that size. Desktop
-// gets the ReUI/shadcn pickers. Every field speaks the same string the native input does
-// (YYYY-MM-DD, HH:mm, YYYY-MM-DDTHH:mm, YYYY-MM), so callers swap in without conversions.
+// Phones keep the native control. Every field speaks the native input's string (YYYY-MM-DD, HH:mm, YYYY-MM).
 
 type FieldProps = {
   value: string;

@@ -3,7 +3,7 @@ import type { HealthDish } from "@/lib/landing/health-dishes";
 
 export type Macros = NonNullable<HealthDish["macros"]>;
 
-/** Where a dish's calories come from: protein and carbs at 4 kcal a gram, fat at 9. */
+/** 4 kcal a gram for protein and carbs, 9 for fat. */
 export function MacroBar({ m }: { m: Macros }) {
   const parts = [["protein", m.protein * 4], ["carbs", m.carbs * 4], ["fat", m.fat * 9]] as const;
   const total = parts.reduce((s, [, v]) => s + v, 0) || 1;
@@ -14,14 +14,11 @@ export function MacroBar({ m }: { m: Macros }) {
   );
 }
 
-/** A dish on its plate: the photo cut round on a colour block, then its name and numbers. Without a photo the calories fill the plate.
- *  `tone` picks the block's colour; `detail` adds what is in it and its allergens (the menu page). */
 export function DishCard({ dish, tone, style, detail = false }: { dish: HealthDish; tone: number; style?: CSSProperties; detail?: boolean }) {
   const m = dish.macros;
   return (
     <li className="hg-dish" data-tone={tone % 5} style={style}>
       <div className="hg-dish__block">
-        {/* Decorative: the dish is named right under it. */}
         {dish.photo ? <img src={dish.photo} alt="" width={560} height={747} loading="lazy" decoding="async" /> : <span className="hg-dish__blank">{m ? m.kcal : dish.name.charAt(0)}</span>}
       </div>
       <div className="hg-dish__info">

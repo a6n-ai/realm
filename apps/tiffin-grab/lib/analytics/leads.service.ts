@@ -19,11 +19,7 @@ import {
 
 export type LeadStats = { total: number; converted: number; direct: number; lost: number; conversionRatePct: number };
 
-/**
- * Inquiries carry their own nullable organization_id (filled during the franchise backfill; there is no
- * order to join through). A franchise-scoped view counts only inquiries stamped with one of its orgs;
- * unstamped ones appear under All franchises only.
- */
+/** Inquiries have their own nullable organization_id: unstamped ones appear under All franchises only. */
 export function leadWhere(scope: AnalyticsScope): SQL | undefined {
   const parts: (SQL | undefined)[] = [
     dateWhere(inquiries.createdAt, { fromMs: scope.fromMs, toMs: scope.toMs }),

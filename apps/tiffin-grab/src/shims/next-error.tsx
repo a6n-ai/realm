@@ -1,5 +1,4 @@
-// Replaces `next/error` in the TanStack build: only catchError, which components/ uses for per-card error boundaries
-// (deleted in the final phase). retry() reloads the route's data before the children render again.
+// TanStack alias for `next/error`: only catchError. retry() reloads the route's data before re-rendering.
 import { useRouter } from "@tanstack/react-router";
 import { Component, type ReactNode } from "react";
 

@@ -7,10 +7,8 @@ import { isWorkers } from "@foundry/commons/runtime/platform";
 const log = createLogger("outbox-signal");
 
 /**
- * Wake the outbox consumer with a Queue message (the binding is read per call, never cached).
- * Call it after the enqueuing transaction commits, or the consumer can drain before the rows
- * exist. A lost signal only delays the mail until the next signal (Queue message or CampaignWake), so
- * this never fails the caller. A no-op off Workers (dev, tests).
+ * Call after the enqueuing transaction commits, or the consumer drains before the rows exist. A lost signal only delays
+ * mail until the next one. No-op off Workers.
  */
 export async function signalOutbox(): Promise<void> {
   if (!isWorkers()) return;

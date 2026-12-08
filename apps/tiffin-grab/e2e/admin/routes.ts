@@ -3,10 +3,8 @@
  * Used by smoke specs so every admin feature has at least a load regression.
  */
 export type AdminRoute = {
-  /** Stable test id / name */
   id: string;
   path: string;
-  /** Heading text (or regex) expected on a healthy page */
   heading: string | RegExp;
   /** Optional: path after redirects settle */
   finalPath?: string | RegExp;

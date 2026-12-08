@@ -98,7 +98,6 @@ async function wizardProps(userId: bigint, orgId: string | null, params: RenewPa
       }
     : null;
 
-  // A renewal and a new order share the stepper; only the origin and the picks differ.
   return {
     catalog: client,
     initialPlanType: wizardPlanType(mode),
@@ -108,7 +107,7 @@ async function wizardProps(userId: bigint, orgId: string | null, params: RenewPa
     initial,
     checkout: checkout ?? undefined,
     quote: quoted ? { picks: initial, codes: quoteCodes(params), coins: quoteCoins(params) } : null,
-    // Promo links carry only ?c=CODE (lib/landing/promos.ts subscribeHref); without this the code was lost at sign-in.
+    // Promo links carry only ?c=CODE (lib/landing/promos.ts subscribeHref); it has to survive sign-in.
     promoCodes: quoted ? [] : quoteCodes(params),
     currentPlan: current,
     renewalWindows,

@@ -1,5 +1,4 @@
-// Builds the DAILY KITCHEN PACKING SHEET workbook from a KitchenPackingSheet.
-// Item1…ItemN headers are positional — dish names live in the cells with converted OZ/pcs.
+// Item1…ItemN headers are positional; dish names are in the cells.
 import type { KitchenPackingSheet } from "@/lib/menu/kitchen-packing-sheet.service";
 import { formatPortionUnit } from "@/lib/menu/packing-requirement";
 

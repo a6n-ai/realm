@@ -16,12 +16,7 @@ import { CookieConsent } from "@/components/consent/cookie-consent";
 import { AreaBoundary } from "@/components/area-boundary";
 import { siteOrigin } from "@/lib/runtime/env";
 
-// Rounded, friendly sans — swapped in for the previous neutral/system-feeling Geist Sans
-// specifically so headers, dish names, and the wallet balance read as a warm consumer food
-// app rather than a B2B dashboard. Only 400/500/600/700 are loaded (Regular/Medium for body
-// and metadata, SemiBold/Bold for headers and "personality" numbers) — Poppins ships as
-// discrete static weight files, not a variable font, so next/font/google needs the exact
-// weight list rather than a range.
+// Poppins ships as static weight files, not a variable font, so next/font needs the exact weight list.
 const poppins = Poppins({
   variable: "--font-poppins",
   subsets: ["latin"],

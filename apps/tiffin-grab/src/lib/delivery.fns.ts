@@ -18,12 +18,12 @@ export const loadDesignDemo = createServerFn({ method: "GET" }).handler(async ()
   await guard({ settings: ["read"] });
 });
 
-/** The short link of app/(dashboard)/dashboard/go/[id]: any delivery, order or old reference id to the order's Deliveries tab. */
+/** Takes any delivery, order or old reference id. */
 export const goToOrder = createServerFn({ method: "GET" })
   .validator((raw: unknown) => String(raw).trim())
   .handler(async ({ data: id }) => {
     await guard({ order: ["read"] });
-    // Same org scope as the order page, so an id from another franchise doesn't even resolve to its order id.
+    // Same org scope as the order page, so another franchise's id doesn't resolve.
     const inScope = orgScope(orders.organizationId, await resolveSessionVisibleOrgIds(await getSession()));
     const match = id.startsWith("dlv_") ? eq(deliveries.publicId, id) : id.startsWith("ord_") ? eq(orders.publicId, id) : eq(orders.deploymentId, id);
     const [row] = id.startsWith("dlv_")

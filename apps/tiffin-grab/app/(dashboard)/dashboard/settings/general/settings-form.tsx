@@ -27,7 +27,7 @@ const FIELDS = [
   { key: "defaultCountry", label: "Default phone country", hint: "Country pre-selected in every phone-number input." },
 ] as const;
 
-// Blank = unlimited (null); a package-level limit (Task 7) overrides these when set.
+// Blank = unlimited (null); a package-level limit overrides these when set.
 const PAUSE_FIELDS = [
   { key: "defaultMaxPauses", label: "Default max pauses", hint: "Max pauses per subscription when the duration package doesn't set its own limit. Blank = unlimited." },
   { key: "defaultMaxPauseDaysTotal", label: "Default max pause days (total)", hint: "Total paused days allowed across a subscription. Blank = unlimited." },

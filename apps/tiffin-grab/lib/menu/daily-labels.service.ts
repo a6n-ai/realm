@@ -1,9 +1,5 @@
-// One day, every subscription: the labels that go on the containers and the counts the
-// kitchen cooks from. Replaces the Label Maker spreadsheet's Export Sheet1 + Count Items.
-//
-// Every read of "what does this subscriber receive" goes through resolveDeliveryMeal —
-// re-deriving the pick → default fallback here would let the label disagree with what the
-// customer sees on their calendar, which is the one failure this must not have.
+// Every "what does this subscriber receive" read goes through resolveDeliveryMeal: re-deriving the
+// pick/default fallback here would let the label disagree with the customer's calendar.
 import { loadMealSizeItems } from "@/lib/menu/meal-size-items";
 import { loadDayDeliveries, STATUS_DAY_STATUSES, toStatusRows, type DayDeliveryRow, type DayDeliveryStatusRow } from "@/lib/deliveries/day-deliveries";
 import { asc, inArray, isNotNull } from "drizzle-orm";
@@ -125,12 +121,7 @@ async function releasedRows<T extends { planType: PlanType; foodCategory: string
   return rows.filter((r) => weeks.get(r.foodCategory));
 }
 
-/**
- * The Overview "Today's service" card: every delivery's status, plus labels per meal size counted
- * the way `dailyLabelSheet` prints them (one per eating day per person, scheduled only, none until
- * the week is released) without resolving any dishes. One delivery load instead of two, and no
- * per-row menu lookups.
- */
+/** Overview card: labels counted the way `dailyLabelSheet` prints them, without resolving any dishes. */
 export async function dayServiceSummary(
   dateIso: string,
 ): Promise<{ rows: DayDeliveryStatusRow[]; labelsByMealSize: Map<string, number>; labelsByCategory: Map<string, Map<string, number>> }> {
@@ -378,7 +369,6 @@ export function countBy(labels: DeliveryLabel[]): KitchenCount[] {
   );
 }
 
-/** Driver once routes are pulled, delivery zone until then. */
 export function routeGroupOf(label: DeliveryLabel): string {
   return label.routeDriver ?? label.zoneName ?? UNZONED;
 }

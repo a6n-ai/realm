@@ -22,8 +22,8 @@ import { renewalMatches, renewalOrder } from "./renewal-filter";
 import { emailViaRelay } from "@/lib/runtime/env";
 import { deliveryState, engineStatus, relayAllStreamReason } from "@/lib/relay/delivery-state";
 
-// Last 50 renewal reminders to one customer. Under the flag, relay_outbox rows (with Relay's delivery state over the local one)
-// are merged with the engine rows sent before the flip, so pre-flip history stays visible.
+// Last 50 renewal reminders to one customer. With email via Relay, relay_outbox rows (Relay's delivery state wins) are
+// merged with the older engine rows.
 async function reminderRowsFor(userId: bigint) {
   const engine = await db
     .select({
@@ -65,7 +65,6 @@ export type RenewalRow = {
   planName: string;
   mealSize: string;
   lastTiffin: string;
-  /** This plan's total: the "Last spent" column. */
   planTotal: string;
   /** Computed renewal status (what the next plan did), not the staff track status. */
   status: RenewalStatus;
@@ -157,7 +156,6 @@ export async function hydrateRenewalRows(
   });
 }
 
-/** Facts for the plans `visible` sees, and the owner filter's id when it names someone. */
 async function scopedFacts(visible: Visible, owner: string | null | undefined) {
   const [facts, ownerId] = await Promise.all([
     loadPlanFacts(),
@@ -166,7 +164,6 @@ async function scopedFacts(visible: Visible, owner: string | null | undefined) {
   return { facts: facts.filter(visibleTo(visible)), ownerId };
 }
 
-/** The list rows for `picked`, in that order, with their computed renewal status. */
 async function renewalRowsFor(picked: readonly PlanFact[]): Promise<RenewalRow[]> {
   if (!picked.length) return [];
   const found = await db
@@ -202,13 +199,11 @@ export async function listRenewals(
   return { ...one, items: await renewalRowsFor(one.items) };
 }
 
-/** Full (unpaginated) matching set for the Excel export — same filters as the on-screen list. */
 export async function listRenewalsForExport(visible: Visible, f: RenewalsFilter, today: string, range: RenewalRange, day: DayBounds): Promise<RenewalRow[]> {
   if (visible !== "all" && visible.length === 0) return [];
   return renewalRowsFor(await matchingPlans(visible, f, today, range, day));
 }
 
-/** The five cards: plans in the top date range, split by where their renewal stands. */
 export async function countRenewals(visible: Visible, type: PlanType | null, today: string, range: RenewalRange): Promise<RenewalCounts> {
   const c: RenewalCounts = { plans: 0, renewed: 0, renewedNotPaid: 0, notRenewed: 0, lapsed: 0 };
   if (visible !== "all" && visible.length === 0) return c;
@@ -219,7 +214,7 @@ export async function countRenewals(visible: Visible, type: PlanType | null, tod
     c.plans++;
     if (p.renewal === "renewed") c.renewed++;
     else if (p.renewal === "unpaid" || p.renewal === "waitlisted") c.renewedNotPaid++;
-    // A plan with no tiffins yet is neither: the SQL compared a null last tiffin with today.
+    // A plan with no tiffins yet is neither.
     else if (p.last != null) p.last >= today ? c.notRenewed++ : c.lapsed++;
   }
   return c;
@@ -238,8 +233,6 @@ export async function countTrackQueues(visible: Visible, filter: RenewalsFilter,
   return { renew: count("renew"), due: count("due"), overdue: count("overdue"), upcoming: count("upcoming"), open: count("open"), closed: count("closed") };
 }
 
-// ── Renewed customers ────────────────────────────────────────────────────────
-
 /** A plan that follows an earlier running or finished plan of the same customer: a renewal. */
 // The mirror of laterOrderSql: an earlier plan that this one outlasts (a parallel plan that ends first is not one).
 const isRenewalSql = sql`exists (select 1 from ${orders} as prior where prior.user_id = ${orders.userId} and prior.id <> ${orders.id} and prior.status in ('active', 'paused', 'completed') and prior.start_date < ${orders.startDate} and (select food_category from ${plans} where ${plans.id} = prior.plan_id) = (select food_category from ${plans} where ${plans.id} = ${orders.planId}) and coalesce((select max(pd.delivery_date) from ${deliveries} as pd where pd.order_id = prior.id and pd.status <> 'cancelled'), '9999-12-31') <= coalesce(${lastTiffinSql}, '9999-12-31'))`;
@@ -252,7 +245,6 @@ export type RenewedCustomerRow = {
   plans: number;
   renewals: number;
   lastRenewedAt: number;
-  /** The plan running now, if any. */
   currentMealSize: string | null;
   currentLastTiffin: string | null;
   totalSpent: string;
@@ -336,15 +328,12 @@ export async function listRenewedCustomers(
   return { items: await hydrateRenewedCustomers(visible, rows), page: page.page, size: page.size, total: count };
 }
 
-/** Full (unpaginated) matching set for the Excel export — same filters as the on-screen list. */
 export async function listRenewedCustomersForExport(visible: Visible, opts: RenewedCustomersOpts): Promise<RenewedCustomerRow[]> {
   if (visible !== "all" && visible.length === 0) return [];
   const grouped = renewedCustomersGrouped(visible, opts);
   const rows = await db.select().from(grouped).orderBy(desc(grouped.lastRenewedAt), asc(grouped.userId));
   return hydrateRenewedCustomers(visible, rows);
 }
-
-// ── One customer's renewal history ───────────────────────────────────────────
 
 export type RenewalPlan = {
   orderPublicId: string;
@@ -362,7 +351,6 @@ export type RenewalPlan = {
   /** An unpaid plan's newest unpaid or rejected payment: what "Send payment reminder" reminds. */
   unpaidPaymentPublicId: string | null;
   track: TrackRow;
-  /** This plan's own tracking log, newest first. */
   activities: TrackActivity[];
 };
 
@@ -500,7 +488,7 @@ export async function getCustomerRenewal(visible: Visible, customerPublicId: str
         .where(and(eq(messageSuppression.address, user.email.trim().toLowerCase()), eq(messageSuppression.channel, "email"), eq(messageSuppression.scope, "all")))
         .limit(1)
     : [];
-  // Under the flag, a Relay all-stream suppression carries Relay's reason but no date.
+  // With email via Relay, a Relay all-stream suppression carries a reason but no date.
   const relayReason = !block && emailViaRelay() && user.email ? await relayAllStreamReason(user.email) : null;
   const emailBlock: EmailBlock | null = block
     ? { reason: /complaint/i.test(block.reason) ? "complaint" : /bounce/i.test(block.reason) ? "bounce" : "other", since: Number(block.since) }

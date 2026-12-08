@@ -6,7 +6,6 @@ export type ImageDeps = {
   onSale: () => Promise<string[]>;
   /** Where public uploads live: a stored URL must start with it. */
   base: string;
-  /** Writes the photo on the meal size; null removes it. */
   save: (mealKey: string, url: string | null) => Promise<void>;
 };
 

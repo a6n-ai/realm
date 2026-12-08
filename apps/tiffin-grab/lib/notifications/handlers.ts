@@ -9,7 +9,6 @@ import { notificationTables, usersRef } from "./tables";
 import { broadcast } from "./broadcast";
 import { emailProviderFor } from "./email-provider-for";
 
-/** Adapt @relay/email's EmailProvider to the package's ChannelProvider shape. */
 export function emailChannelProvider(pick: (msg: { from?: unknown }) => EmailProvider): ChannelProvider {
   return {
     // The engine sets `from` from senderFor (brand) or the campaign sender;

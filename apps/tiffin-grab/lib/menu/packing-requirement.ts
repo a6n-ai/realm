@@ -18,7 +18,6 @@ export type PackingItemLine = {
   name: string;
   /** Pack size label from formatTuHuman ("4 roti", "1 unit") or oz for weight. */
   portion: string;
-  /** Pack/container count. */
   quantity: number;
   /** Stable pack order (category sort, then pick index). */
   sort: number;

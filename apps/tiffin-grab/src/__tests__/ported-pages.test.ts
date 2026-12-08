@@ -19,7 +19,7 @@ function copiedFiles() {
   return [...pages, ...layouts, ...copied].sort();
 }
 
-// The routes are copies: a fix that lands on the Next page would be lost at cutover without this.
+// The routes are copies of the Next pages: this catches a fix that lands on one side only.
 describe("ported Next pages", () => {
   it("are unchanged since their TanStack routes were written. If one changed, carry the change to its route, then rerun with UPDATE_PORTED=1", () => {
     const now = Object.fromEntries(copiedFiles().map((f) => [f, createHash("sha256").update(readFileSync(f)).digest("hex").slice(0, 16)]));

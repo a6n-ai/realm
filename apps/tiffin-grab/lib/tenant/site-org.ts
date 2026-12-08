@@ -3,9 +3,9 @@ import { db } from "@/db/client";
 import { organization } from "@/db/schema";
 import { isTest } from "@/lib/runtime/env";
 
-// The [org] segment of app/site/[org]/** is an organization id, or "brand" when proxy
-// resolved none. Validated against the table so nothing can mint arbitrary cache keys.
-// ponytail: same 60s plain-data snapshot as orgs() in proxy.ts; a new org 404s for up to a minute.
+// The [org] segment of app/site/[org]/** is an organization id, or "brand" when the front door resolved none. Validated
+// against the table so nothing can mint
+// arbitrary cache keys. ponytail: 60s plain-data snapshot; a new org 404s for up to a minute.
 const TTL_MS = isTest() ? 0 : 60_000;
 let snapshot: { ids: Set<string>; at: number } | null = null;
 
@@ -18,7 +18,7 @@ async function orgIds(fresh = false): Promise<Set<string>> {
 
 export async function siteOrgId(param: string): Promise<string | null> {
   if (param === "brand") return null;
-  // Unknown id: re-read once so a just-created franchise is not served (and ISR-cached) as a 404.
+  // Unknown id: re-read once so a just-created franchise is not served (and cached) as a 404.
   if ((await orgIds()).has(param) || (await orgIds(true)).has(param)) return param;
   notFound();
 }

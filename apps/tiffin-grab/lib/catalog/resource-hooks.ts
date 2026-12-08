@@ -142,7 +142,6 @@ export const RESOURCE_HOOKS: Record<string, ResourceHooks> = {
       )`,
       };
     },
-    // Slots carry plan membership in a join table, so hydrate planIds (plan publicIds) for the multiselect.
     async hydrate(rows, _raw, ctx) {
       const byRow = await dishCategoriesService.plansByCategory();
       const foodByPublic = new Map(ctx.allPlanRows.map((p) => [p.publicId, p.foodCategory]));

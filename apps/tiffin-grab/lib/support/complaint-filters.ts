@@ -8,12 +8,8 @@ import { rangeParams } from "@/lib/dates/range-params";
 import { STATUS_OPTIONS as TICKET_STATUS_OPTIONS } from "./ticket-status";
 
 /**
- * Complaint analytics and the ticket queue read the SAME query parameters, so
- * every chart and metric on the dashboard can link straight to the tickets
- * behind it. Change a name here and both ends move together.
- *
- * `from`/`to`/`plan`/`mealSize`/`zone` are the shared analytics filters; the
- * rest are complaints-only.
+ * Complaint analytics and the ticket queue read the same query parameters, so every chart links to the tickets behind
+ * it. Change a name at both ends.
  */
 export const COMPLAINT_PARAMS = [
   "from", "to", "range", "category", "subcategory", "status", "priority", "plan", "mealSize", "zone",
@@ -36,10 +32,8 @@ export type ComplaintFilters = {
 };
 
 /**
- * Feedback & Suggestions is a real ticket category but not a complaint — a
- * compliment or a menu idea should not inflate the complaint count or the rate
- * per 100 tiffins. It still appears in the category breakdown; it is only
- * excluded from the complaint headline metrics.
+ * Feedback & Suggestions is not a complaint: it shows in the category breakdown but not in the complaint headline
+ * metrics.
  */
 export const NON_COMPLAINT_CATEGORIES = ["feedback"] as const;
 
@@ -113,12 +107,7 @@ export function complaintHref(base: string, filters: Partial<ComplaintFilters> &
   return s ? `${base}?${s}` : base;
 }
 
-/**
- * "New" is not a stored status — it is an open ticket nobody has answered yet.
- * Derived rather than migrated so no existing row needs backfilling, and so the
- * queue that actually needs a human is visible without inventing a state that
- * every transition would then have to maintain.
- */
+/** "New" is not a stored status: it is an open ticket nobody on staff has answered. */
 export const NO_STAFF_REPLY = sql`not exists (
   select 1 from ticket_messages m
   where m.ticket_id = ${tickets.id} and m.author_type = 'staff'
@@ -150,10 +139,8 @@ function linkedCondition(values: string[], column: AnyPgColumn): SQL | undefined
 }
 
 /**
- * Every complaint query funnels through this so a filtered chart, a KPI and the
- * ticket list it links to can never disagree about which tickets are in scope.
- * `complaintsOnly` applies the Feedback exclusion; the category breakdown passes
- * false so feedback is still visible there.
+ * Every complaint query funnels through this, so a chart, a KPI and the ticket list it links to agree on scope.
+ * `complaintsOnly` drops Feedback; the category breakdown passes false.
  */
 export function complaintWhere(
   f: ComplaintFilters,

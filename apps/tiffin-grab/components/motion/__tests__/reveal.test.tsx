@@ -40,8 +40,7 @@ describe("Reveal", () => {
   });
 
   it("uses amount some so a taller-than-viewport group can still reveal", () => {
-    // IntersectionObserver's `amount` is a fraction of the TARGET. A week-long
-    // dish list is taller than the viewport, so 0.2 never intersects.
+    // `amount` is a fraction of the target, so 0.2 never intersects a list taller than the viewport.
     expect(revealViewport.amount).toBe("some");
   });
 

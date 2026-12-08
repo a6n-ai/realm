@@ -17,7 +17,7 @@ const shortDay = (iso: string) => humanDate(iso).replace(",", "");
 const pairKey = (from: string, to: string) => `${from}>${to}`;
 const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-/** Steps through backend `validBundles` by index — never invents intermediate quantities. */
+/** Steps through backend `validBundles`; never invents intermediate quantities. */
 function BundleStepper({
   option,
   index,

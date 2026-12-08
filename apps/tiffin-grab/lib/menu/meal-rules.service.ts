@@ -61,8 +61,8 @@ export type MealRuleListItem = {
   enabled: boolean;
 };
 
-// Every enabled rule with its scope, read on every meal resolution (~20k/11 days). configCache:
-// 5s per-isolate on Workers, evicted on every rule write below, so an admin edit applies at once.
+// Read on every meal resolution; every rule write below evicts it, but other
+// Workers isolates may serve a copy up to 5s old.
 const rulesCache = configCache("meal-rules");
 
 export async function invalidateMealRules(): Promise<void> {
@@ -150,8 +150,8 @@ class MealRulesService extends SessionUpdatableService<typeof mealRules> {
    */
   // `custom`: the caller already knows the meal size's custom flag (saves re-reading it).
   async listEnabledForOrder(scope: { planId: bigint; mealSizeId?: bigint | null; custom?: boolean }): Promise<MealRule[]> {
-    // A custom meal's composition (diet per row) is what the customer bought, so plan-wide
-    // limits like "one non-veg curry" must not cap it. Product decision pending (2026-09-30).
+    // A custom meal's composition (diet per row) is what the customer bought, so plan-wide limits like
+    // "one non-veg curry" must not cap it. Product decision still pending.
     if (scope.mealSizeId != null) {
       const custom = scope.custom ?? (await db.select({ custom: mealSizes.custom }).from(mealSizes).where(eq(mealSizes.id, scope.mealSizeId)).limit(1))[0]?.custom;
       if (custom) return [];
@@ -192,7 +192,6 @@ class MealRulesService extends SessionUpdatableService<typeof mealRules> {
       .where(inArray(mealRuleConditions.ruleId, rows.map((r) => r.id)))
       .orderBy(asc(mealRuleConditions.id));
 
-    // Resolve ids -> public ids + names in one pass per table.
     const planIds = new Set<string>();
     const dishIds = new Set<string>();
     for (const c of conds) {
@@ -273,7 +272,6 @@ class MealRulesService extends SessionUpdatableService<typeof mealRules> {
       }
     }
 
-    // Resolve dish / plan public ids in bulk, then confirm none went missing.
     const wantedDish = new Set<string>();
     const wantedPlan = new Set<string>();
     for (const c of input.conditions) {

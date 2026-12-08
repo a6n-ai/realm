@@ -1,6 +1,5 @@
 import { Skeleton } from "@/components/kit";
 
-/** Progress's shape: an icon tile + name/note per step, joined by chevrons. */
 export function ProgressSkeleton({ steps = 3 }: { steps?: number }) {
   return (
     <div className="mb-6 flex items-center justify-between gap-1.5 sm:justify-start sm:gap-3">

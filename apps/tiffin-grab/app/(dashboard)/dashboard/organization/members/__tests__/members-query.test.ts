@@ -15,7 +15,6 @@ afterEach(async () => {
 
 describe("getMembersForOrgs", () => {
   it("scopes rows to the given org ids only", async () => {
-    // Seed: two orgs, one member each, distinct emails.
     const [orgA] = await db.insert(organization).values({ name: "Org A", clientCode: "members-query-test-orga" }).returning();
     const [orgB] = await db.insert(organization).values({ name: "Org B", clientCode: "members-query-test-orgb" }).returning();
     const [userA] = await db
@@ -102,8 +101,6 @@ describe("getMembersForOrgs", () => {
       .values({ email: "invitee3-members-query-test@x.com", name: "Invitee3", role: "member", passwordSet: false })
       .returning();
     await db.insert(member).values({ organizationId: org.id, userId: invitee.id, role: "member" });
-    // Seed two invitations: older one (canceled), newer one (pending).
-    // Use explicit createdAt times to ensure proper ordering.
     const now = Date.now();
     await db.insert(invitation).values([
       {
@@ -113,7 +110,7 @@ describe("getMembersForOrgs", () => {
         status: "canceled",
         expiresAt: new Date(now - 2 * 24 * 60 * 60 * 1000),
         inviterId: inviter.id,
-        createdAt: new Date(now - 3 * 24 * 60 * 60 * 1000), // oldest
+        createdAt: new Date(now - 3 * 24 * 60 * 60 * 1000),
       },
       {
         organizationId: org.id,
@@ -122,7 +119,7 @@ describe("getMembersForOrgs", () => {
         status: "pending",
         expiresAt: new Date(now + 7 * 24 * 60 * 60 * 1000),
         inviterId: inviter.id,
-        createdAt: new Date(now - 1 * 60 * 1000), // newest
+        createdAt: new Date(now - 1 * 60 * 1000),
       },
     ]);
 

@@ -5,12 +5,7 @@ import type { AuthButtonProps, AuthFieldProps, AuthUi } from "@foundry/auth-ui";
 import { Button as KitBtn, Field } from "@/components/kit";
 import { BrandMark, BrandWordmark } from "@/components/brand-logo";
 
-// TiffinGrab's skin for the shared @foundry/auth-ui screens: the same iOS-sized
-// controls (50px targets, 14px corners, 17px type) the customer app uses.
-// The kit Field's filled look (no outline until invalid), for the auth forms' own react-hook-form inputs.
 export const IOS_INPUT = "!h-[52px] !rounded-2xl !border-transparent !bg-foreground/7 !px-4 !text-body !shadow-none tracking-[-0.011em] aria-[invalid=true]:!border-[#be123c]";
-// The auth screens (login, set password, verify) wear the customer kit itself: the same capsule buttons and filled
-// fields as the order flow, so signing in looks like the rest of the app instead of a separate shadcn skin.
 function KitButton({ variant = "primary", pending, pendingLabel, disabled, type = "button", className, onClick, children }: AuthButtonProps) {
   return (
     <KitBtn type={type} variant={variant} size="lg" pending={pending} disabled={disabled} onClick={onClick} className={`w-full ${className ?? ""}`}>
@@ -21,7 +16,6 @@ function KitButton({ variant = "primary", pending, pendingLabel, disabled, type 
 
 function KitField({ label, error, trailing, id, ref, className, ...input }: AuthFieldProps) {
   if (!trailing) return <Field id={id} ref={ref} label={label} error={error} className={className} {...input} />;
-  // A trailing control (show password) sits inside the field, over its right edge.
   return (
     <div className="relative">
       <Field id={id} ref={ref} label={label} error={error} className={`pr-12 ${className ?? ""}`} {...input} />
@@ -32,7 +26,6 @@ function KitField({ label, error, trailing, id, ref, className, ...input }: Auth
 
 export const tiffinAuthUi: Partial<AuthUi> = { Button: KitButton, Field: KitField };
 
-/** The live logo, shown once per auth screen at the top of its AuthPanel. */
 export function AuthLogo() {
   return (
     <Link href="/" aria-label="TiffinGrab home" style={{ ["--brand" as string]: "#C2580B" }} className="group flex items-center gap-2.5 rounded-xl transition-transform duration-300 ease-soft active:scale-[0.98] hover:-translate-y-0.5">

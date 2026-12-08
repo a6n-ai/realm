@@ -156,10 +156,7 @@ function YesNo({ value }: { value: boolean }) {
   return value ? <Badge variant="outline">Yes</Badge> : <span className="text-muted-foreground">No</span>;
 }
 
-// Single source of truth for the table's columns. DataTable renders the header
-// and DataTable.Skeleton renders the loading twin from this same array, so the
-// two can never drift. "value" is computed across kinds and "actions" is a pure
-// action cell — neither is server-sortable.
+// The table and its skeleton share this array. "value" and "actions" are not server-sortable.
 const COLUMNS: readonly Column<CouponSortColumn | "value" | "actions">[] = [
   { key: "code", label: "Code", sortable: true },
   { key: "kind", label: "Kind", sortable: true },
@@ -561,8 +558,6 @@ export function CouponsManager({
   );
 }
 
-// Loading twin: same SectionCard + the DataTable skeleton fed the SAME COLUMNS,
-// so header/columns can never drift from the live table.
 export function CouponsManagerSkeleton() {
   return (
     <div className="grid grid-cols-1 gap-6">

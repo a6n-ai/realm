@@ -131,10 +131,8 @@ describe("ClaimPayment rigorous event & upload testing", () => {
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
-      // Must NOT display Minified React error #441 anywhere in the DOM
       expect(screen.queryByText(/Minified React error/)).not.toBeInTheDocument();
       expect(screen.queryByText(/invariant=441/)).not.toBeInTheDocument();
-      // Must display clean friendly error
       expect(screen.getByText("Something went wrong. Please try again.")).toBeInTheDocument();
     });
   });
@@ -153,9 +151,7 @@ describe("ClaimPayment rigorous event & upload testing", () => {
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
-      // Must NOT display Minified React error #441
       expect(screen.queryByText(/Minified React error/)).not.toBeInTheDocument();
-      // Must display custom fallback
       expect(screen.getByText("Could not submit payment. Please try again.")).toBeInTheDocument();
     });
   });

@@ -6,9 +6,7 @@ import { Button } from "@foundry/ui/button";
 import { EstimateDialog } from "@/app/(dashboard)/dashboard/_order/estimate-dialog";
 import { QuickCodeDialog } from "./quick-code-dialog";
 
-// Floating on every dashboard page for staff with a rep allowance: estimate the customer's order
-// and issue a code sized against it, or (the round button) just create a code. Limits are
-// enforced by the server action either way.
+// Limits are enforced by the server action.
 export function RepCodeFab() {
   const [estimating, setEstimating] = useState(false);
   const [coding, setCoding] = useState(false);

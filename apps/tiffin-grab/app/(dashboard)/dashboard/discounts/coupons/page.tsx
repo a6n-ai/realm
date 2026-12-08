@@ -17,7 +17,6 @@ import { CouponsManager, CouponsManagerSkeleton } from "./coupons-manager";
 import { requestNow } from "@/lib/dates/request-now";
 import { setDateParams } from "@/lib/dates/range-params";
 
-// Same Search + Filter bar as the other lists.
 const SPEC: FacetDef[] = [
   { kind: "select", field: "kind", label: "Kind", options: CREATABLE_KINDS.map((k) => ({ value: k, label: KIND_LABELS[k] })) },
   { kind: "select", field: "status", label: "Status", options: [{ value: "active", label: "Active" }, { value: "live", label: "Live" }, { value: "disabled", label: "Disabled" }] },
@@ -26,8 +25,6 @@ const SPEC: FacetDef[] = [
   { kind: "search", fields: ["code", "name"] },
 ];
 
-// Server-sortable columns → their Drizzle expression. "value" (computed across
-// kinds) and the action cell are intentionally absent.
 const SORT_COL = {
   code: coupons.code,
   kind: coupons.kind,

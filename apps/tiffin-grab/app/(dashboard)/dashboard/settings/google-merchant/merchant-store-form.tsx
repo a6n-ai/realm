@@ -15,7 +15,6 @@ import { RETURN_LABEL, STORE_SECTIONS, type Field } from "./store-sections";
 
 type Section = (typeof STORE_SECTIONS)[number];
 
-/** One part of the store as a settings card: edit, Save, and a clear line about what to do next. */
 export function StoreSection({ section, saved, defaults, sentAt, savedAt, timezone }: { section: Section; saved: StoreSaved; defaults: StoreValues; sentAt: number | null; savedAt: number | null; timezone: string }) {
   const router = useRouter();
   const keys = section.fields.map((f) => f.key);

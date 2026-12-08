@@ -1,5 +1,4 @@
-// Hand-written wording for the Best deal card, one entry per wizard page. Edit the text here when
-// the offer changes; only the label and percentage are filled in (from the discounts table / catalog) so it never drifts.
+// Edit the wording here when the offer changes; label and percentage are filled from discounts and catalog.
 export const BEST_DEAL_COPY = {
   bundle: {
     title: "Deal on now",

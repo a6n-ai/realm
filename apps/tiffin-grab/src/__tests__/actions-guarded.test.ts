@@ -4,9 +4,8 @@ import { parseSync } from "vite";
 import { describe, expect, it } from "vitest";
 import { PUBLIC_ACTIONS, SELF_CHECKED_ACTIONS } from "../../lib/actions/action-access";
 
-// The repo's own guards: an action calling one of these has made its permission decision.
-// requireCustomer and requireAccountUser only prove someone is signed in, so an action that relies on them is listed with why
-// it can only reach the caller's own records.
+// requireCustomer and requireAccountUser only prove sign-in, so an action relying on them is listed with why it can
+// only reach the caller's own records.
 const GUARDS = ["staffAction", "orderAction", "requirePermission", "requirePagePermission", "requirePermissionIn", "assertCanManageOrder", "assertCanManageDelivery"];
 
 type Node = { type: string; start: number; end: number; directive?: string; declaration?: { type: string; id?: { name: string } | null; body?: { start: number; end: number } } | null };
