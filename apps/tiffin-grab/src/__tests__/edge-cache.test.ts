@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { throughEdgeCache } from "../edge-cache";
 
 function fakeCache() {
@@ -40,6 +40,20 @@ describe("edge cache in front of the TanStack Worker", () => {
     expect(w.seen).toHaveLength(1);
     expect(await second.text()).toBe("<html>");
     for (const res of [first, second]) expect(res.headers.get("cache-control")).toMatch(/^public, max-age=0, must-revalidate/);
+  });
+
+  it("gives a preview version no part of the cache the live version serves from", async () => {
+    const shared = fakeCache();
+    shared.store.set("https://tiffingrab.ca/faq", new Response("the live page"));
+    vi.stubGlobal("caches", { default: shared });
+    const pending: Promise<unknown>[] = [];
+    const ask = (url: string) =>
+      throughEdgeCache(new Request(url), { PREVIEW_VERSION: "1" }, { waitUntil: (p: Promise<unknown>) => void pending.push(p) }, async () => new Response("<html>", { headers: { "content-type": "text/html" } }));
+    expect(await (await ask("https://tiffingrab.ca/faq")).text()).toBe("<html>");
+    await ask("https://tiffingrab.ca/");
+    await Promise.all(pending);
+    expect([...shared.store.keys()]).toEqual(["https://tiffingrab.ca/faq"]);
+    vi.unstubAllGlobals();
   });
 
   it("keeps the two sites apart", async () => {

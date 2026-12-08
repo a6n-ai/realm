@@ -85,7 +85,7 @@ export function beforeApp(request, env, ctx) {
   const path = new URL(request.url).pathname;
   // Scanners first: never boot wakes / the app for these (still billed only if the isolate is cold).
   if (PROBE.test(path)) return new Response(null, { status: 404 });
-  // A Worker without the workflow binding (the dark launch) has no chains to start.
-  if (!STATIC_EXT.test(path) && env.CAMPAIGN_WAKE) bootOnce(env, ctx, armPoller);
+  // A Worker without the workflow binding has no chains to start, and a 0% preview version must not start the live ones.
+  if (!STATIC_EXT.test(path) && env.CAMPAIGN_WAKE && !env.PREVIEW_VERSION) bootOnce(env, ctx, armPoller);
   return undefined;
 }

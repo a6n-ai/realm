@@ -3,7 +3,7 @@ import { cachedOrgs } from "@/lib/routing/front-door";
 import { runFrontDoor } from "@/lib/routing/front-door-web";
 import { loadOrgSnapshot } from "@/lib/routing/org-snapshot";
 import { withRequestContext } from "./shims/opennext-cloudflare";
-import { throughEdgeCache } from "./edge-cache";
+import { cacheFor, throughEdgeCache } from "./edge-cache";
 import { beforeApp, queue } from "@/cloudflare/app-worker.js";
 import { cachedImage, resizeImage } from "@/cloudflare/image.js";
 import { trackRevalidation } from "./shims/revalidation";
@@ -23,7 +23,7 @@ const worker = {
     if (early) return early;
     const app = (r: Request) => withRequestContext(r, () => runFrontDoor(r, { orgs, handler: async (inner) => handler.fetch(inner) }));
     const picture = request.method === "GET" && new URL(request.url).pathname === "/_next/image";
-    const response = picture ? await cachedImage(request, ctx, () => resizeImage(request, env, app)) : await throughEdgeCache(request, env, ctx, app);
+    const response = picture ? await cachedImage(request, ctx, () => resizeImage(request, env, app), cacheFor(env) as Parameters<typeof cachedImage>[3]) : await throughEdgeCache(request, env, ctx, app);
     // Some responses (redirects from fetch) carry immutable headers, so mark a copy.
     const marked = new Response(response.body, response);
     marked.headers.set("x-served-by", "tiffin-grab-start");

@@ -10,7 +10,8 @@ vi.mock("../lib/guarded", () => ({ guard }));
 const googleMerchantPageData = vi.fn(async () => ({ accountId: "123" }));
 vi.mock("@/lib/google/merchant/settings.page-data", () => ({ googleMerchantPageData }));
 vi.mock("@/lib/google/merchant/config", () => ({ merchantDeps: {} }));
-vi.mock("@/lib/google/merchant/status", () => ({ merchantStatus: async () => null }));
+const merchantStatus = vi.fn(async () => null);
+vi.mock("@/lib/google/merchant/status", () => ({ merchantStatus }));
 
 const { loadGoogleMerchant } = await import("../lib/google-merchant.fns");
 const load = loadGoogleMerchant as unknown as () => Promise<{ accountId: string; status: Promise<unknown> }>;
@@ -27,5 +28,15 @@ describe("Google Merchant settings loader", () => {
     const out = await load();
     expect(out.accountId).toBe("123");
     await expect(out.status).resolves.toBeNull();
+  });
+
+  it("asks Google alongside the page's own data, not after it", async () => {
+    merchantStatus.mockClear();
+    let release = () => {};
+    googleMerchantPageData.mockImplementationOnce(() => new Promise((resolve) => (release = () => resolve({ accountId: "123" }))));
+    const out = load();
+    await vi.waitFor(() => expect(merchantStatus).toHaveBeenCalled());
+    release();
+    await out;
   });
 });

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import postgres from "postgres";
 import { assertDisposableDb } from "../../db/disposable-db";
 import { customerCreds, type Creds } from "./auth";
@@ -35,4 +36,16 @@ export async function plainStaff() {
   } finally {
     await sql.end();
   }
+}
+
+/** The code the app just mailed. Only its hash is stored, and six digits are quick to try. */
+export async function mailedCode(email: string) {
+  const sql = throwawayDb();
+  const [row] = await sql`select value from verification where identifier = ${`sign-in-otp-${email}`} order by created_at desc limit 1`.finally(() => sql.end());
+  const stored = (row?.value as string | undefined)?.split(":")[0];
+  for (let n = 0; n < 1_000_000; n++) {
+    const code = String(n).padStart(6, "0");
+    if (createHash("sha256").update(code).digest("base64url") === stored) return code;
+  }
+  throw new Error("no six-digit code matches the stored hash");
 }

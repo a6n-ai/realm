@@ -57,7 +57,9 @@ export function useBounceAfterPaid() {
       if (revisit) { bounce(); return; }
       sessionStore.remove(PAID_KEY);
     }
-    try { window.history.replaceState({ ...window.history.state, [SEEN]: true }, ""); } catch { /* no history API */ }
+    // The browser's own method, not window.history's: TanStack Router wraps that one and loads the page's data again,
+    // which re-prices the order and leaves Continue busy just as the customer taps it.
+    try { History.prototype.replaceState.call(window.history, { ...window.history.state, [SEEN]: true }, ""); } catch { /* no history API */ }
     const onShow = (e: PageTransitionEvent) => { if (e.persisted && isPaid()) bounce(); };
     const onPop = () => { if (isPaid()) bounce(); };
     window.addEventListener("pageshow", onShow);

@@ -42,6 +42,16 @@ on:
         required: false
         type: boolean
         default: false
+      build-script:
+        description: package script that builds the Worker (default is the OpenNext build)
+        required: false
+        type: string
+        default: cf:build
+      deploy-script:
+        description: package script that deploys what build-script produced
+        required: false
+        type: string
+        default: cf:deploy
     secrets:
       CLOUDFLARE_API_TOKEN:
         required: true
@@ -107,9 +117,10 @@ jobs:
         env:
           APP: ${{ inputs.app }}
       - name: Build
-        run: pnpm --filter "$APP" cf:build
+        run: pnpm --filter "$APP" "$BUILD_SCRIPT"
         env:
           APP: ${{ inputs.app }}
+          BUILD_SCRIPT: ${{ inputs.build-script }}
           NEXT_PUBLIC_SITE_URL: ${{ inputs.site-url }}
           NEXT_PUBLIC_BETTER_AUTH_URL: ${{ inputs.site-url }}
           # Build only, tiffin-grab only: page-data collection imports lib/auth, which rejects a missing secret.
@@ -119,10 +130,11 @@ jobs:
           # DATABASE_URL (job env) is read at import time by db/client on Node during `next build`; the Worker uses Hyperdrive.
       - name: Deploy
         run: |
-          if [[ "$WRANGLER_ENV" == production ]]; then pnpm --filter "$APP" cf:deploy
-          else pnpm --filter "$APP" cf:deploy --env "$WRANGLER_ENV"; fi
+          if [[ "$WRANGLER_ENV" == production ]]; then pnpm --filter "$APP" "$DEPLOY_SCRIPT"
+          else pnpm --filter "$APP" "$DEPLOY_SCRIPT" --env "$WRANGLER_ENV"; fi
         env:
           APP: ${{ inputs.app }}
+          DEPLOY_SCRIPT: ${{ inputs.deploy-script }}
           WRANGLER_ENV: ${{ inputs.wrangler-env }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

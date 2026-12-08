@@ -18,6 +18,8 @@ const root = fileURLToPath(new URL(".", import.meta.url));
 export default defineConfig({
   resolve: {
     alias: {
+      // Before "@", which would match it first.
+      "@/lib/navigation/replace-view-url": fileURLToPath(new URL("./src/shims/replace-view-url.ts", import.meta.url)),
       "@": root,
       // Shims for Next and OpenNext APIs, so shared code compiles unchanged (deleted in the final phase).
       "@opennextjs/cloudflare": fileURLToPath(new URL("./src/shims/opennext-cloudflare.ts", import.meta.url)),
@@ -37,7 +39,9 @@ export default defineConfig({
             entryFileNames: "assets/entry-[hash].js",
             // What every first page loads anyway goes into one file. Left apart it was about 280, most of them route files
             // each carrying its own list of files to preload. Only what is already loaded first: no lazy module moves here.
-            codeSplitting: { groups: [{ name: "initial", tags: ["$initial"] }] },
+            // Lazy pages otherwise fetch a file per icon. Only icons are grouped: grouping all shared modules by size or by
+            // page added 190 kB to 1.6 MB of gzip to a first load.
+            codeSplitting: { groups: [{ name: "initial", tags: ["$initial"], priority: 2 }, { name: "icons", priority: 1, test: /lucide-react[\\/]dist[\\/]esm[\\/]icons/, minShareCount: 3 }] },
           },
         },
       },
