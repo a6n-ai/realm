@@ -1,14 +1,26 @@
 import { buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
 import { ArrowRight } from "lucide-react";
-import type { DISHES, PLANS } from "./content";
+import type { ReactNode } from "react";
+import dietNonVeg from "../../assets/icons/diet-nonveg.svg";
+import dietVeg from "../../assets/icons/diet-veg.svg";
+import type { DISHES, Dish, PLANS } from "./content";
 
 export const CARD = "rounded-[1.75rem] bg-card shadow-card";
 export const PAGE = "mx-auto w-full max-w-[90rem] px-5 sm:px-8 xl:px-20";
 
-// shortcut: an empty plate stands in for each photo, until the Figma images are exported.
-export function Plate({ className }: { className?: string }) {
-  return <div aria-hidden className={cn("aspect-square shrink-0 rounded-full border-8 border-cream bg-tint shadow-plate", className)} />;
+/* Figma exports each plate with its drop shadow baked in: 10px above, 24px each side
+   and 38px below the plate itself, at every size. The box is the plate; the image overhangs it. */
+export function Plate({ src, className, faded, eager }: { src: string; className?: string; faded?: boolean; eager?: boolean }) {
+  return (
+    <div aria-hidden className={cn("relative aspect-square shrink-0", faded && "opacity-55", className)}>
+      <img src={src} alt="" loading={eager ? "eager" : "lazy"} className="absolute -top-2.5 -right-6 -bottom-[38px] -left-6 h-[calc(100%+48px)] max-w-none w-[calc(100%+48px)]" />
+    </div>
+  );
+}
+
+export function DietMark({ veg }: { veg: boolean }) {
+  return <img src={veg ? dietVeg : dietNonVeg} alt={veg ? "Vegetarian" : "Non-vegetarian"} className="size-4 shrink-0" />;
 }
 
 export function SplitTitle({ as: Tag = "h2", lead, rest, stacked, className = "type-h2 sm:type-h1" }: { as?: "h1" | "h2"; lead: string; rest: string; stacked?: boolean; className?: string }) {
@@ -22,7 +34,7 @@ export function SplitTitle({ as: Tag = "h2", lead, rest, stacked, className = "t
 export function PlanCard({ plan, href }: { plan: (typeof PLANS)[number]; href: string }) {
   return (
     <li className={cn(CARD, "mt-18 flex flex-col gap-3 px-6 pb-6")}>
-      <Plate className="-mt-18 mb-2.5 w-44 self-center" />
+      <Plate src={plan.plate} className="-mt-16 mb-2.5 w-44 self-center" />
       <h3 className="type-h3 font-semibold">{plan.name}</h3>
       <p className="type-body-s text-muted-foreground">{plan.blurb}</p>
       <div className="mt-auto flex items-end justify-between gap-3 pt-2">
@@ -38,22 +50,69 @@ export function PlanCard({ plan, href }: { plan: (typeof PLANS)[number]; href: s
   );
 }
 
+/** Home "On the menu" card: a row on mobile, the Figma PlateCard from lg. */
 export function DishCard({ dish }: { dish: (typeof DISHES)[number] }) {
   return (
-    <li className={cn(CARD, "flex items-center gap-4 p-3 lg:mt-15 lg:flex-col lg:gap-0 lg:px-4 lg:pt-0 lg:pb-6 lg:text-center")}>
-      <Plate className="w-20 lg:-mt-15 lg:w-37" />
-      <div className="lg:mt-4">
+    <li className={cn(CARD, "flex items-center gap-4 p-3 lg:mt-15 lg:flex-col lg:gap-0 lg:px-5 lg:pt-0 lg:pb-6 lg:text-center")}>
+      <Plate src={dish.plate} className="w-20 lg:-mt-15 lg:w-37" />
+      <div className="lg:mt-10">
         <p className="flex items-center gap-2 type-overline font-semibold text-muted-foreground lg:justify-center">
-          <span role="img" aria-label={dish.veg ? "Vegetarian" : "Non-vegetarian"} className={cn("grid size-3.5 place-items-center rounded-[3px] border-[1.5px]", dish.veg ? "border-veg" : "border-nonveg")}>
-            <span className={cn("size-1.5 rounded-full", dish.veg ? "bg-veg" : "bg-nonveg")} />
-          </span>
+          <DietMark veg={dish.veg} />
           {dish.meal}
         </p>
-        <h3 className="mt-1 type-title font-semibold">{dish.name}</h3>
-        <p className="mt-1 type-caption text-muted-foreground">
+        <h3 className="mt-2 type-title font-semibold">{dish.name}</h3>
+        <p className="mt-2 type-caption text-muted-foreground">
           {dish.kcal} kcal · {dish.protein} g protein
         </p>
       </div>
     </li>
+  );
+}
+
+/** Menu page PlateCard. */
+export function MenuDishCard({ dish }: { dish: Dish }) {
+  return (
+    <li className={cn(CARD, "mt-15 flex flex-col items-center gap-2 px-5 pb-6 text-center")}>
+      <Plate src={dish.plate} faded={dish.placeholder} className="-mt-15 mb-8 w-37" />
+      <p className="flex items-center gap-2 type-overline font-semibold text-muted-foreground">
+        <DietMark veg={dish.veg} />
+        {dish.cuisine}
+      </p>
+      <h3 className="type-title font-semibold text-balance">{dish.name}</h3>
+      <p className="type-caption text-muted-foreground">
+        {dish.kcal} kcal · {dish.protein} g protein
+      </p>
+    </li>
+  );
+}
+
+// Selectable tiles shared by the plan builder and the menu. Selected = brand ink, per the Figma Pill / Tile sets.
+const CHOICE = "border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed";
+const ON = "border-ink bg-ink text-cream";
+const OFF = "border-border bg-card text-foreground hover:border-ink/40";
+
+export function Pill({ selected, onClick, children }: { selected?: boolean; onClick?: () => void; children: ReactNode }) {
+  return (
+    <button type="button" aria-pressed={selected} onClick={onClick} className={cn(CHOICE, "min-h-11 rounded-full px-4.5 py-2.5 type-label font-medium whitespace-nowrap", selected ? ON : OFF)}>
+      {children}
+    </button>
+  );
+}
+
+export function DateTile({ date, selected, disabled, onClick }: { date: Date; selected?: boolean; disabled?: boolean; onClick?: () => void }) {
+  const part = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { ...o, timeZone: "UTC" }).format(date);
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      disabled={disabled}
+      onClick={onClick}
+      aria-label={part({ weekday: "long", day: "numeric", month: "long" })}
+      className={cn(CHOICE, "flex h-21.5 w-18 shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl", selected ? ON : disabled ? "border-border bg-background text-muted-foreground" : OFF)}
+    >
+      <span className={cn("type-overline font-semibold", selected ? "text-on-dark-soft" : "text-muted-foreground")}>{part({ weekday: "short" })}</span>
+      <span className={cn("type-h3 font-semibold", disabled && "text-muted-foreground")}>{part({ day: "numeric" })}</span>
+      <span className={cn("type-caption", selected ? "text-on-dark-soft" : "text-muted-foreground")}>{part({ month: "short" })}</span>
+    </button>
   );
 }

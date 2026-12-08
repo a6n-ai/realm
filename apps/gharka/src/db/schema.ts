@@ -15,4 +15,9 @@ export const {
   rateLimits,
   invites,
   auditLog,
+  kitchenSettings,
+  plans,
+  ingredients,
+  dishes,
+  recipeLines,
 } = buildTables(tables, "sqlite");

@@ -1,0 +1,1 @@
+ALTER TABLE `dishes` ADD `offered_to` text DEFAULT '[]' NOT NULL;

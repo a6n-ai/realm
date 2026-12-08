@@ -14,6 +14,8 @@ import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as PublicIndexRouteImport } from './routes/_public/index'
 import { Route as PublicAboutRouteImport } from './routes/_public/about'
+import { Route as PublicMenuRouteImport } from './routes/_public/menu'
+import { Route as PublicPlanRouteImport } from './routes/_public/plan'
 import { Route as PublicPrivacyRouteImport } from './routes/_public/privacy'
 import { Route as PublicTermsRouteImport } from './routes/_public/terms'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
@@ -27,12 +29,17 @@ import { Route as AppStaffRouteImport } from './routes/app/staff'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as AppStaffIndexRouteImport } from './routes/app/staff/index'
 import { Route as AppStaffAccountRouteImport } from './routes/app/staff/account'
+import { Route as AppStaffKitchenRouteImport } from './routes/app/staff/kitchen'
 import { Route as AppStaffSettingsRouteImport } from './routes/app/staff/settings'
+import { Route as AppStaffKitchenIndexRouteImport } from './routes/app/staff/kitchen/index'
+import { Route as AppStaffKitchenIngredientsRouteImport } from './routes/app/staff/kitchen/ingredients'
+import { Route as AppStaffKitchenPlansRouteImport } from './routes/app/staff/kitchen/plans'
 import { Route as AppStaffSettingsIndexRouteImport } from './routes/app/staff/settings/index'
 import { Route as AppStaffSettingsAccountRouteImport } from './routes/app/staff/settings/account'
 import { Route as AppStaffSettingsMembersRouteImport } from './routes/app/staff/settings/members'
 import { Route as AppStaffSettingsRolesRouteImport } from './routes/app/staff/settings/roles'
 import { Route as AppStaffSettingsTeamsRouteImport } from './routes/app/staff/settings/teams'
+import { Route as AppStaffKitchenDishesCodeRouteImport } from './routes/app/staff/kitchen/dishes.$code'
 
 const PublicRoute = PublicRouteImport.update({
   id: '/_public',
@@ -56,6 +63,16 @@ const PublicIndexRoute = PublicIndexRouteImport.update({
 const PublicAboutRoute = PublicAboutRouteImport.update({
   id: '/about',
   path: '/about',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicMenuRoute = PublicMenuRouteImport.update({
+  id: '/menu',
+  path: '/menu',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicPlanRoute = PublicPlanRouteImport.update({
+  id: '/plan',
+  path: '/plan',
   getParentRoute: () => PublicRoute,
 } as any)
 const PublicPrivacyRoute = PublicPrivacyRouteImport.update({
@@ -123,10 +140,31 @@ const AppStaffAccountRoute = AppStaffAccountRouteImport.update({
   path: '/account',
   getParentRoute: () => AppStaffRoute,
 } as any)
+const AppStaffKitchenRoute = AppStaffKitchenRouteImport.update({
+  id: '/kitchen',
+  path: '/kitchen',
+  getParentRoute: () => AppStaffRoute,
+} as any)
 const AppStaffSettingsRoute = AppStaffSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
   getParentRoute: () => AppStaffRoute,
+} as any)
+const AppStaffKitchenIndexRoute = AppStaffKitchenIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppStaffKitchenRoute,
+} as any)
+const AppStaffKitchenIngredientsRoute =
+  AppStaffKitchenIngredientsRouteImport.update({
+    id: '/ingredients',
+    path: '/ingredients',
+    getParentRoute: () => AppStaffKitchenRoute,
+  } as any)
+const AppStaffKitchenPlansRoute = AppStaffKitchenPlansRouteImport.update({
+  id: '/plans',
+  path: '/plans',
+  getParentRoute: () => AppStaffKitchenRoute,
 } as any)
 const AppStaffSettingsIndexRoute = AppStaffSettingsIndexRouteImport.update({
   id: '/',
@@ -153,12 +191,20 @@ const AppStaffSettingsTeamsRoute = AppStaffSettingsTeamsRouteImport.update({
   path: '/teams',
   getParentRoute: () => AppStaffSettingsRoute,
 } as any)
+const AppStaffKitchenDishesCodeRoute =
+  AppStaffKitchenDishesCodeRouteImport.update({
+    id: '/dishes/$code',
+    path: '/dishes/$code',
+    getParentRoute: () => AppStaffKitchenRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof PublicIndexRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/about': typeof PublicAboutRoute
+  '/menu': typeof PublicMenuRoute
+  '/plan': typeof PublicPlanRoute
   '/privacy': typeof PublicPrivacyRoute
   '/terms': typeof PublicTermsRoute
   '/api/health': typeof ApiHealthRoute
@@ -171,18 +217,25 @@ export interface FileRoutesByFullPath {
   '/app/': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/app/staff/account': typeof AppStaffAccountRoute
+  '/app/staff/kitchen': typeof AppStaffKitchenRouteWithChildren
   '/app/staff/settings': typeof AppStaffSettingsRouteWithChildren
   '/app/staff/': typeof AppStaffIndexRoute
+  '/app/staff/kitchen/ingredients': typeof AppStaffKitchenIngredientsRoute
+  '/app/staff/kitchen/plans': typeof AppStaffKitchenPlansRoute
   '/app/staff/settings/account': typeof AppStaffSettingsAccountRoute
   '/app/staff/settings/members': typeof AppStaffSettingsMembersRoute
   '/app/staff/settings/roles': typeof AppStaffSettingsRolesRoute
   '/app/staff/settings/teams': typeof AppStaffSettingsTeamsRoute
+  '/app/staff/kitchen/': typeof AppStaffKitchenIndexRoute
   '/app/staff/settings/': typeof AppStaffSettingsIndexRoute
+  '/app/staff/kitchen/dishes/$code': typeof AppStaffKitchenDishesCodeRoute
 }
 export interface FileRoutesByTo {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/about': typeof PublicAboutRoute
+  '/menu': typeof PublicMenuRoute
+  '/plan': typeof PublicPlanRoute
   '/privacy': typeof PublicPrivacyRoute
   '/terms': typeof PublicTermsRoute
   '/api/health': typeof ApiHealthRoute
@@ -196,11 +249,15 @@ export interface FileRoutesByTo {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/app/staff/account': typeof AppStaffAccountRoute
   '/app/staff': typeof AppStaffIndexRoute
+  '/app/staff/kitchen/ingredients': typeof AppStaffKitchenIngredientsRoute
+  '/app/staff/kitchen/plans': typeof AppStaffKitchenPlansRoute
   '/app/staff/settings/account': typeof AppStaffSettingsAccountRoute
   '/app/staff/settings/members': typeof AppStaffSettingsMembersRoute
   '/app/staff/settings/roles': typeof AppStaffSettingsRolesRoute
   '/app/staff/settings/teams': typeof AppStaffSettingsTeamsRoute
+  '/app/staff/kitchen': typeof AppStaffKitchenIndexRoute
   '/app/staff/settings': typeof AppStaffSettingsIndexRoute
+  '/app/staff/kitchen/dishes/$code': typeof AppStaffKitchenDishesCodeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -208,6 +265,8 @@ export interface FileRoutesById {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_public/about': typeof PublicAboutRoute
+  '/_public/menu': typeof PublicMenuRoute
+  '/_public/plan': typeof PublicPlanRoute
   '/_public/privacy': typeof PublicPrivacyRoute
   '/_public/terms': typeof PublicTermsRoute
   '/api/health': typeof ApiHealthRoute
@@ -221,13 +280,18 @@ export interface FileRoutesById {
   '/app/': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/app/staff/account': typeof AppStaffAccountRoute
+  '/app/staff/kitchen': typeof AppStaffKitchenRouteWithChildren
   '/app/staff/settings': typeof AppStaffSettingsRouteWithChildren
   '/app/staff/': typeof AppStaffIndexRoute
+  '/app/staff/kitchen/ingredients': typeof AppStaffKitchenIngredientsRoute
+  '/app/staff/kitchen/plans': typeof AppStaffKitchenPlansRoute
   '/app/staff/settings/account': typeof AppStaffSettingsAccountRoute
   '/app/staff/settings/members': typeof AppStaffSettingsMembersRoute
   '/app/staff/settings/roles': typeof AppStaffSettingsRolesRoute
   '/app/staff/settings/teams': typeof AppStaffSettingsTeamsRoute
+  '/app/staff/kitchen/': typeof AppStaffKitchenIndexRoute
   '/app/staff/settings/': typeof AppStaffSettingsIndexRoute
+  '/app/staff/kitchen/dishes/$code': typeof AppStaffKitchenDishesCodeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -236,6 +300,8 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/sitemap.xml'
     | '/about'
+    | '/menu'
+    | '/plan'
     | '/privacy'
     | '/terms'
     | '/api/health'
@@ -248,18 +314,25 @@ export interface FileRouteTypes {
     | '/app/'
     | '/api/auth/$'
     | '/app/staff/account'
+    | '/app/staff/kitchen'
     | '/app/staff/settings'
     | '/app/staff/'
+    | '/app/staff/kitchen/ingredients'
+    | '/app/staff/kitchen/plans'
     | '/app/staff/settings/account'
     | '/app/staff/settings/members'
     | '/app/staff/settings/roles'
     | '/app/staff/settings/teams'
+    | '/app/staff/kitchen/'
     | '/app/staff/settings/'
+    | '/app/staff/kitchen/dishes/$code'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/robots.txt'
     | '/sitemap.xml'
     | '/about'
+    | '/menu'
+    | '/plan'
     | '/privacy'
     | '/terms'
     | '/api/health'
@@ -273,17 +346,23 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/app/staff/account'
     | '/app/staff'
+    | '/app/staff/kitchen/ingredients'
+    | '/app/staff/kitchen/plans'
     | '/app/staff/settings/account'
     | '/app/staff/settings/members'
     | '/app/staff/settings/roles'
     | '/app/staff/settings/teams'
+    | '/app/staff/kitchen'
     | '/app/staff/settings'
+    | '/app/staff/kitchen/dishes/$code'
   id:
     | '__root__'
     | '/_public'
     | '/robots.txt'
     | '/sitemap.xml'
     | '/_public/about'
+    | '/_public/menu'
+    | '/_public/plan'
     | '/_public/privacy'
     | '/_public/terms'
     | '/api/health'
@@ -297,13 +376,18 @@ export interface FileRouteTypes {
     | '/app/'
     | '/api/auth/$'
     | '/app/staff/account'
+    | '/app/staff/kitchen'
     | '/app/staff/settings'
     | '/app/staff/'
+    | '/app/staff/kitchen/ingredients'
+    | '/app/staff/kitchen/plans'
     | '/app/staff/settings/account'
     | '/app/staff/settings/members'
     | '/app/staff/settings/roles'
     | '/app/staff/settings/teams'
+    | '/app/staff/kitchen/'
     | '/app/staff/settings/'
+    | '/app/staff/kitchen/dishes/$code'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -356,6 +440,20 @@ declare module '@tanstack/react-router' {
       path: '/about'
       fullPath: '/about'
       preLoaderRoute: typeof PublicAboutRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/menu': {
+      id: '/_public/menu'
+      path: '/menu'
+      fullPath: '/menu'
+      preLoaderRoute: typeof PublicMenuRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/plan': {
+      id: '/_public/plan'
+      path: '/plan'
+      fullPath: '/plan'
+      preLoaderRoute: typeof PublicPlanRouteImport
       parentRoute: typeof PublicRoute
     }
     '/_public/privacy': {
@@ -449,12 +547,40 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppStaffAccountRouteImport
       parentRoute: typeof AppStaffRoute
     }
+    '/app/staff/kitchen': {
+      id: '/app/staff/kitchen'
+      path: '/kitchen'
+      fullPath: '/app/staff/kitchen'
+      preLoaderRoute: typeof AppStaffKitchenRouteImport
+      parentRoute: typeof AppStaffRoute
+    }
     '/app/staff/settings': {
       id: '/app/staff/settings'
       path: '/settings'
       fullPath: '/app/staff/settings'
       preLoaderRoute: typeof AppStaffSettingsRouteImport
       parentRoute: typeof AppStaffRoute
+    }
+    '/app/staff/kitchen/': {
+      id: '/app/staff/kitchen/'
+      path: '/'
+      fullPath: '/app/staff/kitchen/'
+      preLoaderRoute: typeof AppStaffKitchenIndexRouteImport
+      parentRoute: typeof AppStaffKitchenRoute
+    }
+    '/app/staff/kitchen/ingredients': {
+      id: '/app/staff/kitchen/ingredients'
+      path: '/ingredients'
+      fullPath: '/app/staff/kitchen/ingredients'
+      preLoaderRoute: typeof AppStaffKitchenIngredientsRouteImport
+      parentRoute: typeof AppStaffKitchenRoute
+    }
+    '/app/staff/kitchen/plans': {
+      id: '/app/staff/kitchen/plans'
+      path: '/plans'
+      fullPath: '/app/staff/kitchen/plans'
+      preLoaderRoute: typeof AppStaffKitchenPlansRouteImport
+      parentRoute: typeof AppStaffKitchenRoute
     }
     '/app/staff/settings/': {
       id: '/app/staff/settings/'
@@ -491,11 +617,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppStaffSettingsTeamsRouteImport
       parentRoute: typeof AppStaffSettingsRoute
     }
+    '/app/staff/kitchen/dishes/$code': {
+      id: '/app/staff/kitchen/dishes/$code'
+      path: '/dishes/$code'
+      fullPath: '/app/staff/kitchen/dishes/$code'
+      preLoaderRoute: typeof AppStaffKitchenDishesCodeRouteImport
+      parentRoute: typeof AppStaffKitchenRoute
+    }
   }
 }
 
 interface PublicRouteChildren {
   PublicAboutRoute: typeof PublicAboutRoute
+  PublicMenuRoute: typeof PublicMenuRoute
+  PublicPlanRoute: typeof PublicPlanRoute
   PublicPrivacyRoute: typeof PublicPrivacyRoute
   PublicTermsRoute: typeof PublicTermsRoute
   PublicIndexRoute: typeof PublicIndexRoute
@@ -503,6 +638,8 @@ interface PublicRouteChildren {
 
 const PublicRouteChildren: PublicRouteChildren = {
   PublicAboutRoute: PublicAboutRoute,
+  PublicMenuRoute: PublicMenuRoute,
+  PublicPlanRoute: PublicPlanRoute,
   PublicPrivacyRoute: PublicPrivacyRoute,
   PublicTermsRoute: PublicTermsRoute,
   PublicIndexRoute: PublicIndexRoute,
@@ -510,6 +647,24 @@ const PublicRouteChildren: PublicRouteChildren = {
 
 const PublicRouteWithChildren =
   PublicRoute._addFileChildren(PublicRouteChildren)
+
+interface AppStaffKitchenRouteChildren {
+  AppStaffKitchenIngredientsRoute: typeof AppStaffKitchenIngredientsRoute
+  AppStaffKitchenPlansRoute: typeof AppStaffKitchenPlansRoute
+  AppStaffKitchenIndexRoute: typeof AppStaffKitchenIndexRoute
+  AppStaffKitchenDishesCodeRoute: typeof AppStaffKitchenDishesCodeRoute
+}
+
+const AppStaffKitchenRouteChildren: AppStaffKitchenRouteChildren = {
+  AppStaffKitchenIngredientsRoute: AppStaffKitchenIngredientsRoute,
+  AppStaffKitchenPlansRoute: AppStaffKitchenPlansRoute,
+  AppStaffKitchenIndexRoute: AppStaffKitchenIndexRoute,
+  AppStaffKitchenDishesCodeRoute: AppStaffKitchenDishesCodeRoute,
+}
+
+const AppStaffKitchenRouteWithChildren = AppStaffKitchenRoute._addFileChildren(
+  AppStaffKitchenRouteChildren,
+)
 
 interface AppStaffSettingsRouteChildren {
   AppStaffSettingsAccountRoute: typeof AppStaffSettingsAccountRoute
@@ -532,12 +687,14 @@ const AppStaffSettingsRouteWithChildren =
 
 interface AppStaffRouteChildren {
   AppStaffAccountRoute: typeof AppStaffAccountRoute
+  AppStaffKitchenRoute: typeof AppStaffKitchenRouteWithChildren
   AppStaffSettingsRoute: typeof AppStaffSettingsRouteWithChildren
   AppStaffIndexRoute: typeof AppStaffIndexRoute
 }
 
 const AppStaffRouteChildren: AppStaffRouteChildren = {
   AppStaffAccountRoute: AppStaffAccountRoute,
+  AppStaffKitchenRoute: AppStaffKitchenRouteWithChildren,
   AppStaffSettingsRoute: AppStaffSettingsRouteWithChildren,
   AppStaffIndexRoute: AppStaffIndexRoute,
 }

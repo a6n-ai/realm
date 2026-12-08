@@ -4,16 +4,17 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { Menu } from "lucide-react";
 import { PAGE } from "../components/home/parts";
+import wordmark from "../assets/icons/wordmark.svg";
+import wordmarkFooter from "../assets/icons/wordmark-footer.svg";
 import { getSiteUrls } from "../lib/site.fns";
 
 const NAV_LINK =
   "inline-flex h-9 items-center rounded-md px-2.5 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring data-[status=active]:text-foreground";
 
-// shortcut: the wordmark is set in Outfit, until the logo SVG is exported from Figma.
-function Wordmark() {
+function Wordmark({ small }: { small?: boolean }) {
   return (
-    <Link to="/" className="rounded-sm type-h2 font-bold tracking-tight whitespace-nowrap text-brand focus-visible:outline-2 focus-visible:outline-ring">
-      ghar ka
+    <Link to="/" className="inline-block rounded-sm focus-visible:outline-2 focus-visible:outline-ring">
+      <img src={small ? wordmarkFooter : wordmark} alt="Ghar Ka" width={small ? 116 : 150} height={small ? 34 : 44} />
     </Link>
   );
 }
@@ -24,7 +25,7 @@ function SectionLinks() {
       <Link to="/" hash="plans" activeOptions={{ includeHash: true }} className={NAV_LINK}>
         Meal plans
       </Link>
-      <Link to="/" hash="menu" activeOptions={{ includeHash: true }} className={NAV_LINK}>
+      <Link to="/menu" className={NAV_LINK}>
         Menu
       </Link>
       <Link to="/about" className={NAV_LINK}>
@@ -34,7 +35,7 @@ function SectionLinks() {
   );
 }
 
-function MobileMenu({ login, signup }: { login: string; signup: string }) {
+function MobileMenu({ login }: { login: string }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<button type="button" aria-label="Menu" className="grid size-11 place-items-center rounded-full md:hidden" />}>
@@ -42,10 +43,10 @@ function MobileMenu({ login, signup }: { login: string; signup: string }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48 [&_[role=menuitem]]:min-h-11">
         <DropdownMenuItem render={<Link to="/" hash="plans" />}>Meal plans</DropdownMenuItem>
-        <DropdownMenuItem render={<Link to="/" hash="menu" />}>Menu</DropdownMenuItem>
+        <DropdownMenuItem render={<Link to="/menu" />}>Menu</DropdownMenuItem>
         <DropdownMenuItem render={<Link to="/about" />}>About</DropdownMenuItem>
         <DropdownMenuItem render={<a href={login} />}>Log in</DropdownMenuItem>
-        <DropdownMenuItem render={<a href={signup} />}>Start today</DropdownMenuItem>
+        <DropdownMenuItem render={<Link to="/plan" />}>Start today</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -53,9 +54,8 @@ function MobileMenu({ login, signup }: { login: string; signup: string }) {
 
 function PublicLayout() {
   const { appUrl } = Route.useLoaderData();
-  // Plain anchors: these pages live on the app host.
+  // Plain anchor: log-in lives on the app host.
   const login = new URL("/login", appUrl).href;
-  const signup = new URL("/signup", appUrl).href;
   return (
     <div className="flex min-h-svh flex-col">
       <header>
@@ -70,11 +70,11 @@ function PublicLayout() {
             <a href={login} className={NAV_LINK}>
               Log in
             </a>
-            <a href={signup} className={cn(buttonVariants({ size: "lg" }), "h-12 px-6")}>
+            <Link to="/plan" className={cn(buttonVariants({ size: "lg" }), "h-12 rounded-full px-6")}>
               Start today
-            </a>
+            </Link>
           </div>
-          <MobileMenu login={login} signup={signup} />
+          <MobileMenu login={login} />
         </div>
       </header>
       <div className="flex flex-1 flex-col">
@@ -83,7 +83,7 @@ function PublicLayout() {
       <footer>
         <div className={cn(PAGE, "flex flex-col gap-3 py-8 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:items-center")}>
           <div>
-            <Wordmark />
+            <Wordmark small />
           </div>
           <nav aria-label="Footer" className="-mx-2.5 flex flex-wrap">
             <SectionLinks />

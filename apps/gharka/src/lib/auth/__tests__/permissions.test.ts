@@ -2,8 +2,11 @@ import { describe, expect, test } from "vitest";
 import { ALL_PERMISSIONS, appStatement, PERMISSION_GROUPS, staticAllows } from "../permissions";
 
 describe("organisation roles", () => {
-  test("no app permissions exist yet", () => {
-    expect(appStatement).toEqual({});
+  test("the kitchen is the app's only resource: members read it, admins also change it", () => {
+    expect(appStatement).toEqual({ kitchen: ["read", "update"] });
+    expect(staticAllows("member", "kitchen:read")).toBe(true);
+    expect(staticAllows("member", "kitchen:update")).toBe(false);
+    expect(staticAllows("admin", "kitchen:update")).toBe(true);
   });
 
   test("member cannot manage people, teams or roles", () => {

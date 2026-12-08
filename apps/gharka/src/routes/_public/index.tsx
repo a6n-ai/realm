@@ -1,17 +1,23 @@
 import { buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
-import { createFileRoute, getRouteApi } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { DISHES, FROM_PRICE, KITCHEN, LEDE, MEALS, PLANS, STATS, STEPS } from "../../components/home/content";
 import { CARD, DishCard, PAGE, Plate, PlanCard, SplitTitle } from "../../components/home/parts";
+import chillies from "../../assets/home/chillies.png";
+import coriander from "../../assets/home/coriander.png";
+import curryLeaf from "../../assets/home/curry-leaf.png";
+import currySprig from "../../assets/home/curry-sprig.png";
+import heroThali from "../../assets/home/hero-thali.png";
+import kitchenTadka from "../../assets/home/kitchen-tadka.png";
+import motifArch from "../../assets/home/motif-arch.svg";
+import motifWindow from "../../assets/home/motif-window.svg";
+import plateCta from "../../assets/home/plate-cta.png";
+import steam from "../../assets/home/steam.svg";
 import { pageHead } from "../../lib/site";
 import { getSiteUrls } from "../../lib/site.fns";
 
-const layout = getRouteApi("/_public");
-
 function Home() {
-  const { appUrl } = layout.useLoaderData();
-  const signup = new URL("/signup", appUrl).href;
   return (
     <main data-page="public-home" className={cn(PAGE, "flex flex-col pb-4")}>
       {/* Mobile order is copy, art, caption; from lg the art takes the second column. */}
@@ -20,18 +26,23 @@ function Home() {
           <SplitTitle as="h1" stacked lead="Ghar ka khana," rest="delivered daily." className="type-display-m sm:type-display" />
           <p className="max-w-md type-body text-muted-foreground">{LEDE}</p>
           <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
-            <a href={signup} className={cn(buttonVariants({ size: "lg" }), "h-12 px-6")}>
+            <Link to="/plan" className={cn(buttonVariants({ size: "lg" }), "h-12 rounded-full px-6")}>
               Build your plan
-            </a>
-            <a href="#menu" className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "h-12 px-4 max-sm:hidden")}>
+            </Link>
+            <Link to="/menu" className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "h-12 px-4 max-sm:hidden")}>
               See this week’s menu <ArrowRight aria-hidden />
-            </a>
+            </Link>
           </div>
         </div>
         {/* Positions are Figma's 600x620 hero art, as percentages. */}
         <div className="relative mt-8 aspect-[600/620] w-full max-w-md justify-self-center lg:max-w-150 lg:col-start-2 lg:row-span-4 lg:row-start-1 lg:mt-0 lg:self-center">
           <div aria-hidden className="absolute top-[1.6%] left-[13.3%] h-[96.8%] w-[73.3%] rounded-t-[14rem] rounded-b-[2rem] bg-cream" />
-          <Plate className="absolute top-[21.9%] left-[10%] w-4/5" />
+          <img src={steam} alt="" aria-hidden className="absolute top-[3.5%] left-[46%] w-[8.1%]" />
+          <Plate eager src={heroThali} className="absolute top-[21.9%] left-[10%] w-4/5" />
+          <img src={currySprig} alt="" aria-hidden className="absolute top-[14.2%] left-[76.6%] w-[16%] rotate-28" />
+          <img src={coriander} alt="" aria-hidden className="absolute top-[71.6%] left-[3.8%] w-[20%] -rotate-18" />
+          <img src={curryLeaf} alt="" aria-hidden className="absolute top-[18.9%] left-[9.2%] w-[12.3%] -rotate-40" />
+          <img src={chillies} alt="" aria-hidden className="absolute top-[71.6%] left-[81.3%] w-[16%] rotate-12" />
           <p className={cn(CARD, "absolute right-[6%] bottom-[2%] rounded-2xl px-4 py-3")}>
             <span className="block type-label font-semibold">Balanced plan</span>
             <span className="type-caption text-muted-foreground">From AED {PLANS[0].price} a day</span>
@@ -55,7 +66,7 @@ function Home() {
         <SplitTitle lead="Four plans." rest="One kitchen." />
         <ul className="mt-2 grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
           {PLANS.map((plan) => (
-            <PlanCard key={plan.name} plan={plan} href={signup} />
+            <PlanCard key={plan.name} plan={plan} href="/plan" />
           ))}
         </ul>
         <ol className={cn(CARD, "mt-14 grid gap-6 p-6 md:grid-cols-3 lg:gap-10 lg:p-10")}>
@@ -70,17 +81,24 @@ function Home() {
       </section>
 
       <section className="grid items-center gap-6 pt-14 lg:grid-cols-2 lg:gap-18 lg:pt-24">
-        {/* shortcut: empty block for the kitchen photo, until it is exported from Figma. */}
-        <div aria-hidden className="aspect-[620/416] rounded-[1.75rem] bg-cream" />
+        <img src={kitchenTadka} alt="A pot of dal being tempered on the stove" loading="lazy" className="aspect-[620/416] w-full rounded-[1.75rem] object-cover" />
         <div>
           <p className="type-overline font-semibold text-nonveg">From our kitchen</p>
           <SplitTitle stacked lead="Cooked the way" rest="it’s cooked at home." className="mt-3 type-h2 sm:type-h1" />
           <p className="mt-5 max-w-lg type-body text-muted-foreground">{KITCHEN}</p>
+          <Link to="/about" className="mt-5 inline-flex min-h-11 items-center gap-2 type-label font-medium hover:text-brand">
+            Our story <ArrowRight aria-hidden className="size-4" />
+          </Link>
         </div>
       </section>
 
       <section id="menu" className="scroll-mt-6 pt-14 lg:pt-24">
-        <SplitTitle lead="On the menu" rest="this week" />
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <SplitTitle lead="On the menu" rest="this week" />
+          <Link to="/menu" className="inline-flex min-h-11 items-center gap-2 type-label font-medium hover:text-brand">
+            Full menu <ArrowRight aria-hidden className="size-4" />
+          </Link>
+        </div>
         <ul className="mt-4 grid gap-3 lg:mt-2 lg:grid-cols-4 lg:gap-6">
           {DISHES.map((dish) => (
             <DishCard key={dish.name} dish={dish} />
@@ -94,19 +112,19 @@ function Home() {
       </figure>
 
       <section className="relative flex items-center justify-between gap-8 overflow-hidden rounded-[2rem] bg-brand px-6 py-8 text-cream lg:h-93 lg:px-18">
-        <div aria-hidden className="absolute bottom-0 left-[60%] h-2/3 w-1/2 rounded-t-full bg-cream/10 md:left-[44%] md:w-1/4">
-          <div className="absolute bottom-0 left-[37.5%] h-[45%] w-1/4 rounded-t-full bg-brand" />
-        </div>
+        {/* Figma's motifs, positioned in the 1280x372 panel. */}
+        <img src={motifArch} alt="" aria-hidden className="absolute top-[32%] left-[44%] w-[25.4%] max-md:hidden" />
+        <img src={motifWindow} alt="" aria-hidden className="absolute -top-[16%] left-[79%] w-[18%] max-md:hidden" />
         <div className="relative">
           <h2 className="type-h2 font-bold text-cream sm:type-h1">Ready when you are.</h2>
           <p className="mt-3 type-body">
             {MEALS}, from AED {FROM_PRICE}.
           </p>
-          <a href={signup} className={cn(buttonVariants({ size: "lg" }), "mt-6 h-12 bg-cream px-6 text-ink hover:bg-cream/90")}>
+          <Link to="/plan" className={cn(buttonVariants({ size: "lg" }), "mt-6 h-12 rounded-full bg-cream px-6 text-ink hover:bg-cream/90")}>
             Build your plan
-          </a>
+          </Link>
         </div>
-        <Plate className="relative hidden w-75 md:block" />
+        <Plate src={plateCta} className="relative hidden w-75 md:block" />
       </section>
     </main>
   );

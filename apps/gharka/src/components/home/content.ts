@@ -1,6 +1,27 @@
-// Every business claim on the home page, copied from the Figma design (v1 - Light).
+// Every business claim on the public pages, copied from the Figma design (v1 - Light).
 // The owner confirmed the prices and claims (2026-12-08).
-// shortcut: prices are hard-coded, read them from the admin plan list once it exists.
+// shortcut: prices and dishes are hard-coded, read them from the admin plan list and menu once they exist.
+import alooParatha from "../../assets/plates/aloo-paratha.png";
+import balanced from "../../assets/plates/balanced.png";
+import chickenCurry from "../../assets/plates/chicken-curry.png";
+import chickenTikka from "../../assets/plates/chicken-tikka.png";
+import dalTadka from "../../assets/plates/dal-tadka.png";
+import eggCurry from "../../assets/plates/egg-curry.png";
+import emptyPlate from "../../assets/plates/empty.png";
+import fishCurry from "../../assets/plates/fish-curry.png";
+import idli from "../../assets/plates/idli.png";
+import masalaOats from "../../assets/plates/masala-oats.png";
+import moongDal from "../../assets/plates/moong-dal.png";
+import muscleGain from "../../assets/plates/muscle-gain.png";
+import palakPaneer from "../../assets/plates/palak-paneer.png";
+import paneerButterMasala from "../../assets/plates/paneer-butter-masala.png";
+import poha from "../../assets/plates/poha.png";
+import tileBalanced from "../../assets/plates/tile-balanced.png";
+import tileMuscleGain from "../../assets/plates/tile-muscle-gain.png";
+import tileVegetarian from "../../assets/plates/tile-vegetarian.png";
+import tileWeightLoss from "../../assets/plates/tile-weight-loss.png";
+import vegetarian from "../../assets/plates/vegetarian.png";
+import weightLoss from "../../assets/plates/weight-loss.png";
 
 export const FROM_PRICE = 68;
 export const MEALS = "Five meals a day";
@@ -15,12 +36,15 @@ export const STATS = [
   { value: "0", label: "beef or pork, ever" },
 ];
 
+// prices: recommended AED per day for the Small / Medium / Large portion (Master Meal System workbook).
 export const PLANS = [
-  { name: "Balanced", blurb: "Everyday Indian eating, veg and non-veg. 2,100 kcal a day.", price: 79 },
-  { name: "Vegetarian", blurb: "Pure vegetarian. Dairy yes, egg and meat never. 2,000 kcal a day.", price: 68 },
-  { name: "Weight Loss", blurb: "A real deficit that still eats like Indian food. 1,500 kcal a day.", price: 71 },
-  { name: "Muscle Gain", blurb: "Carb-forward and protein-heavy. 2,800 kcal a day.", price: 104 },
-];
+  { id: "balanced", name: "Balanced", blurb: "Everyday Indian eating, veg and non-veg. 2,100 kcal a day.", price: 79, prices: [79, 90, 102], plate: balanced, tile: tileBalanced },
+  { id: "vegetarian", name: "Vegetarian", blurb: "Pure vegetarian. Dairy yes, egg and meat never. 2,000 kcal a day.", price: 68, prices: [68, 77, 87], plate: vegetarian, tile: tileVegetarian },
+  { id: "weight-loss", name: "Weight Loss", blurb: "A real deficit that still eats like Indian food. 1,500 kcal a day.", price: 71, prices: [71, 82, 91], plate: weightLoss, tile: tileWeightLoss },
+  { id: "muscle-gain", name: "Muscle Gain", blurb: "Carb-forward and protein-heavy. 2,800 kcal a day.", price: 104, prices: [104, 119, 135], plate: muscleGain, tile: tileMuscleGain },
+] as const;
+
+export type PlanId = (typeof PLANS)[number]["id"];
 
 export const STEPS = [
   { title: "Build your plan", body: "Plan, portion, meals, duration and start date. About a minute." },
@@ -28,9 +52,57 @@ export const STEPS = [
   { title: "It’s at your door", body: "Delivered across Dubai and the UAE." },
 ];
 
+export type Dish = { name: string; cuisine: string; veg: boolean; kcal: number; protein: number; plate: string; placeholder?: boolean };
+
+const dish = (name: string, cuisine: string, veg: boolean, kcal: number, protein: number, plate: string): Dish => ({ name, cuisine, veg, kcal, protein, plate });
+// Mid-morning and evening snacks have no photos yet: the design shows an empty plate, faded.
+const snack = (name: string, cuisine: string, kcal: number): Dish => ({ name, cuisine, veg: true, kcal, protein: 13, plate: emptyPlate, placeholder: true });
+
+// Day 1 of the 14-day cycle, Balanced, Medium portion.
+export const MENU_DAY: { meal: string; dishes: Dish[]; photosToCome?: boolean }[] = [
+  {
+    meal: "Breakfast",
+    dishes: [
+      dish("Idli with Sambar & Chutney", "South Indian", true, 467, 29, idli),
+      dish("Poha with Peanuts", "North Indian", true, 463, 28, poha),
+      dish("Aloo Paratha with Curd", "North Indian", true, 455, 29, alooParatha),
+      dish("Masala Oats with Vegetables", "Pan-Indian", true, 460, 28, masalaOats),
+    ],
+  },
+  {
+    meal: "Mid-morning",
+    photosToCome: true,
+    dishes: [snack("Mango Lassi", "North Indian", 230), snack("Roasted Makhana with Nuts", "North Indian", 232), snack("Sprouts Chaat", "North Indian", 233), snack("Banana Date Shake", "Pan-Indian", 225)],
+  },
+  {
+    meal: "Lunch",
+    dishes: [
+      dish("Dal Tadka with Jeera Rice", "North Indian", true, 619, 38, dalTadka),
+      dish("Paneer Butter Masala", "North Indian", true, 612, 38, paneerButterMasala),
+      dish("Chicken Curry with Rice", "North Indian", false, 613, 39, chickenCurry),
+      dish("Fish Curry with Rice", "South Indian", false, 606, 38, fishCurry),
+    ],
+  },
+  {
+    meal: "Evening snack",
+    photosToCome: true,
+    dishes: [snack("Khaman Dhokla with Chutney", "North Indian", 227), snack("Paneer Tikka Skewers", "North Indian", 234), snack("Masala Corn Cup", "Pan-Indian", 230), snack("Bhel Puri", "North Indian", 229)],
+  },
+  {
+    meal: "Dinner",
+    dishes: [
+      dish("Moong Dal with Phulka", "North Indian", true, 570, 38, moongDal),
+      dish("Palak Paneer", "North Indian", true, 566, 37, palakPaneer),
+      dish("Chicken Tikka with Phulka", "North Indian", false, 563, 38, chickenTikka),
+      dish("Egg Curry with Rice", "North Indian", false, 566, 37, eggCurry),
+    ],
+  },
+];
+
+// The home page's "On the menu this week" picks.
 export const DISHES = [
-  { name: "Idli with Sambar & Chutney", meal: "Breakfast · South Indian", veg: true, kcal: 467, protein: 29 },
-  { name: "Dal Tadka with Jeera Rice", meal: "Lunch · North Indian", veg: true, kcal: 619, protein: 38 },
-  { name: "Fish Curry with Rice", meal: "Lunch · South Indian", veg: false, kcal: 606, protein: 38 },
-  { name: "Palak Paneer", meal: "Dinner · North Indian", veg: true, kcal: 566, protein: 37 },
+  { ...MENU_DAY[0].dishes[0], meal: "Breakfast · South Indian" },
+  { ...MENU_DAY[2].dishes[0], meal: "Lunch · North Indian" },
+  { ...MENU_DAY[2].dishes[3], meal: "Lunch · South Indian" },
+  { ...MENU_DAY[4].dishes[1], meal: "Dinner · North Indian" },
 ];

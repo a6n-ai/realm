@@ -188,6 +188,111 @@ const auditLog = defineTable("audit_log", {
   data: c.json<Record<string, unknown>>("data"),
 });
 
+// ---- Kitchen (the owner's Indian Meal Plan Master System workbook).
+// D1 has no decimals, so measures are integers in fixed units: x10 for kcal/macros/grams,
+// fils (AED x100) for money, x1000 for ratios. src/lib/kitchen/units.ts converts.
+
+const kitchenSettings = defineTable(
+  "kitchen_settings",
+  {
+    ...c.updatable("kst"),
+    organizationId: orgRef().notNull(),
+    // Tier factors, packaging/delivery/labour per day, waste and target food-cost %, cycle start.
+    data: c.json<Record<string, number | string>>("data").notNull(),
+  },
+  (t) => [unique("kitchen_settings_org_uq").on(t.organizationId)],
+);
+
+const plans = defineTable(
+  "plans",
+  {
+    ...c.updatable("pln"),
+    organizationId: orgRef().notNull(),
+    key: c.string("key", 32).notNull(),
+    name: c.string("name", 64).notNull(),
+    description: c.text("description"),
+    vegOnly: c.bool("veg_only").notNull().default(false),
+    // Target kcal and protein (g) a day per tier, and the recommended price a day in fils.
+    kcalS: c.int("kcal_s").notNull(),
+    kcalM: c.int("kcal_m").notNull(),
+    kcalL: c.int("kcal_l").notNull(),
+    proteinS: c.int("protein_s"),
+    proteinM: c.int("protein_m"),
+    proteinL: c.int("protein_l"),
+    priceS: c.int("price_s").notNull(),
+    priceM: c.int("price_m").notNull(),
+    priceL: c.int("price_l").notNull(),
+    sortOrder: c.int("sort_order").notNull().default(0),
+    active: c.bool("active").notNull().default(true),
+  },
+  (t) => [unique("plans_org_key_uq").on(t.organizationId, t.key)],
+);
+
+const ingredients = defineTable(
+  "ingredients",
+  {
+    ...c.updatable("ing"),
+    organizationId: orgRef().notNull(),
+    key: c.string("key", 64).notNull(),
+    name: c.string("name", 128).notNull(),
+    group: c.string("group", 16).notNull(),
+    veg: c.bool("veg").notNull(),
+    // Per 100 g as served, x10.
+    kcal: c.int("kcal").notNull(),
+    protein: c.int("protein").notNull(),
+    carbs: c.int("carbs").notNull(),
+    fat: c.int("fat").notNull(),
+    fibre: c.int("fibre").notNull(),
+    // Raw buying price per kg in fils, and served weight per raw weight x1000.
+    buyPerKg: c.int("buy_per_kg").notNull(),
+    yield: c.int("yield").notNull(),
+    menuWording: c.string("menu_wording", 128),
+  },
+  (t) => [unique("ingredients_org_key_uq").on(t.organizationId, t.key)],
+);
+
+const dishes = defineTable(
+  "dishes",
+  {
+    ...c.updatable("dsh"),
+    organizationId: orgRef().notNull(),
+    // The workbook's Dish ID, e.g. D01-BF-V1.
+    code: c.string("code", 32).notNull(),
+    cycleDay: c.int("cycle_day").notNull(),
+    slot: c.string("slot", 4).notNull(),
+    option: c.string("option", 4).notNull(),
+    name: c.string("name", 128).notNull(),
+    veg: c.bool("veg").notNull(),
+    region: c.string("region", 32),
+    description: c.text("description"),
+    image: c.text("image"),
+    // Plan keys this dish is offered to (the 14-Day Calendar's "Offered to"). Every dish has
+    // recipe lines for all four plans, so the lines alone do not say who gets it.
+    offeredTo: c.json<string[]>("offered_to").notNull().default([]),
+    active: c.bool("active").notNull().default(true),
+  },
+  (t) => [unique("dishes_org_code_uq").on(t.organizationId, t.code), index("dishes_org_day_idx").on(t.organizationId, t.cycleDay, t.slot)],
+);
+
+// One row per ingredient per dish per plan; a dish is offered to a plan when it has lines for it.
+const recipeLines = defineTable(
+  "recipe_lines",
+  {
+    ...c.updatable("rcl"),
+    organizationId: orgRef().notNull(),
+    dishId: c.ref("dish_id").notNull().references(() => dishes.columns.id, { onDelete: "cascade" }),
+    planKey: c.string("plan_key", 32).notNull(),
+    role: c.string("role", 4).notNull(),
+    ingredientId: c.ref("ingredient_id").notNull().references(() => ingredients.columns.id),
+    // Served grams x10 for each tier.
+    gramsS: c.int("grams_s").notNull(),
+    gramsM: c.int("grams_m").notNull(),
+    gramsL: c.int("grams_l").notNull(),
+    sortOrder: c.int("sort_order").notNull().default(0),
+  },
+  (t) => [index("recipe_lines_dish_plan_idx").on(t.dishId, t.planKey), index("recipe_lines_ingredient_idx").on(t.ingredientId)],
+);
+
 export const tables = {
   users,
   organizations,
@@ -202,4 +307,9 @@ export const tables = {
   rateLimits,
   invites,
   auditLog,
+  kitchenSettings,
+  plans,
+  ingredients,
+  dishes,
+  recipeLines,
 };

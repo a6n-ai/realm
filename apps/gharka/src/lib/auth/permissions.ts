@@ -2,8 +2,8 @@ import { createAccessControl as createAc } from "better-auth/plugins/access";
 import { adminAc, defaultStatements, memberAc, ownerAc } from "better-auth/plugins/organization/access";
 // ---- Organisations (Better Auth organization plugin).
 
-/** Empty until the app has features of its own: only Better Auth's default statements exist. */
-export const appStatement = {} as const;
+/** The app's own resources, on top of Better Auth's default statements. */
+export const appStatement = { kitchen: ["read", "update"] } as const;
 
 export const orgStatement = { ...defaultStatements, ...appStatement } as const;
 export const orgAc = createAc(orgStatement);
@@ -11,7 +11,8 @@ export const orgAc = createAc(orgStatement);
 export const orgRoles = {
   owner: orgAc.newRole({ ...ownerAc.statements, ...appStatement }),
   admin: orgAc.newRole({ ...adminAc.statements, ...appStatement }),
-  member: orgAc.newRole({ ...memberAc.statements, ...appStatement }),
+  // Members see the kitchen; changing prices and recipes is for owners and admins.
+  member: orgAc.newRole({ ...memberAc.statements, kitchen: ["read"] }),
 };
 
 export type OrgRole = keyof typeof orgRoles;
@@ -54,6 +55,10 @@ export const canManageMembers = (p: readonly OrgPermission[]) =>
 
 /** Labels for the permission grid on the Roles page, grouped by resource. */
 export const PERMISSION_GROUPS: { resource: string; label: string; actions: { permission: OrgPermission; label: string }[] }[] = [
+  { resource: "kitchen", label: "Kitchen", actions: [
+    { permission: "kitchen:read", label: "See dishes, recipes and ingredients" },
+    { permission: "kitchen:update", label: "Change ingredient prices and yields" },
+  ] },
   { resource: "member", label: "Members", actions: [
     { permission: "invitation:create", label: "Invite people" },
     { permission: "invitation:cancel", label: "Cancel invites" },
