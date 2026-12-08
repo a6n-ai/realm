@@ -3,9 +3,8 @@ import { CalendarDaysIcon } from "lucide-react";
 import { Button } from "@foundry/ui/button";
 import { ChartCard } from "@/components/dashboard/analytics/chart-card";
 import { Badge } from "@/components/reui/badge";
-import { menuService } from "@/lib/menu/menu.service";
+import type { menusData } from "@/lib/overview/overview.page-data";
 import { FooterLink } from "./footer-link";
-import { addDaysIso, mondayOfIso } from "@foundry/commons/util/dates";
 import { formatDateOnly } from "@/lib/format/datetime";
 
 const STATE = {
@@ -18,22 +17,13 @@ const STATE = {
 const weekLabel = (monday: string) =>
   formatDateOnly(monday, { mode: "short" });
 
-/** This week's and next week's menu: is each released, so customers can pick and the kitchen can plan? */
-export async function MenusCard({ today, canEdit }: { today: string; canEdit: boolean }) {
-  const weeks = await menuService.listWeeks("tiffin");
-  const thisMonday = mondayOfIso(today);
-  const rows = [
-    { key: "this", title: "This week", monday: thisMonday },
-    { key: "next", title: "Next week", monday: addDaysIso(thisMonday, 7) },
-  ].map((r) => {
-    const w = weeks.find((x) => x.weekStart === r.monday);
-    const state = w ? (w.status as keyof typeof STATE) : "missing";
-    return { ...r, week: w, state };
-  });
+export function MenusCardView({ data: { rows, canEdit } }: { data: Awaited<ReturnType<typeof menusData>> }) {
   return (
     <ChartCard title="Weekly menus" subtitle="Released weeks are what customers pick from">
       <ul className="flex flex-col divide-y">
-        {rows.map((r) => (
+        {rows.map((r) => {
+          const state = STATE[(r.week?.status ?? "missing") as keyof typeof STATE];
+          return (
           <li key={r.key} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
             <CalendarDaysIcon className="text-muted-foreground size-4 shrink-0" aria-hidden />
             <div className="min-w-0 flex-1">
@@ -42,12 +32,13 @@ export async function MenusCard({ today, canEdit }: { today: string; canEdit: bo
               </div>
               <div className="text-muted-foreground truncate text-xs">{r.week ? `${r.week.itemCount} dishes` : "no menu yet"}</div>
             </div>
-            <Badge variant={STATE[r.state].variant}>{STATE[r.state].label}</Badge>
-            {r.state !== "released" && (r.week || canEdit) ? (
+            <Badge variant={state.variant}>{state.label}</Badge>
+            {r.week?.status !== "released" && (r.week || canEdit) ? (
               <Button size="sm" variant="outline" render={<Link href={r.week ? `/dashboard/menus/${r.week.publicId}` : "/dashboard/menus"} />}>{r.week ? "Open" : "Create"}</Button>
             ) : null}
           </li>
-        ))}
+          );
+        })}
       </ul>
       <FooterLink href="/dashboard/menus">Weekly menus</FooterLink>
     </ChartCard>

@@ -22,3 +22,7 @@
   Cache-Control: public, max-age=31536000, immutable
 /_next/static/*
   Cache-Control: public, max-age=31536000, immutable
+# The TanStack build's hashed files. Detached first: a font also matches /*.woff2 above.
+/assets/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable

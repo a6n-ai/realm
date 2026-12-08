@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const order: string[] = [];
-const { revalidatePath, evictAll, set, get, scheduleSiteRefreshWake, computeSiteNextAt } = vi.hoisted(() => ({
+const { revalidatePath, purgeEdgePages, evictAll, set, get, scheduleSiteRefreshWake, computeSiteNextAt } = vi.hoisted(() => ({
   revalidatePath: vi.fn(),
+  purgeEdgePages: vi.fn(async () => {}),
   evictAll: vi.fn(),
   set: vi.fn(),
   get: vi.fn(),
@@ -11,7 +12,8 @@ const { revalidatePath, evictAll, set, get, scheduleSiteRefreshWake, computeSite
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath }));
-vi.mock("@/lib/cache", () => ({ sharedCache: () => ({ evictAll, set, get }), configCache: () => ({ evictAll: async () => undefined, set, get }) }));
+vi.mock("@/lib/landing/edge-purge", () => ({ purgeEdgePages }));
+vi.mock("@/lib/cache", () => ({ sharedCache: (name: string) => ({ evictAll: () => evictAll(name), set, get }), configCache: () => ({ evictAll: async () => undefined, set, get }) }));
 vi.mock("@/db/client", () => ({ db: {} }));
 vi.mock("@/lib/settings", () => ({ getAppSettings: async () => ({ timezone: "America/Toronto" }) }));
 vi.mock("@/lib/menu/dish-categories.service", () => ({ dishCategoriesService: {} }));
@@ -26,7 +28,7 @@ vi.mock("@foundry/cloud/background", () => ({
 vi.mock("@/lib/runtime/workflow-wake", () => ({ scheduleSiteRefreshWake }));
 vi.mock("@/lib/landing/site-boundaries", () => ({ computeSiteNextAt }));
 
-import { revalidatePublicSite } from "../revalidate-site";
+import { revalidatePublicSite, revalidateSitePaths } from "../revalidate-site";
 import { evictPublicPages } from "../public-cache";
 import { invalidateCatalogSnapshot } from "@/lib/catalog/load";
 
@@ -44,6 +46,12 @@ beforeEach(() => {
 });
 
 describe("revalidatePublicSite", () => {
+  it("evicts the shared public answers and purges the edge copies", async () => {
+    revalidateSitePaths();
+    await vi.waitFor(() => expect(purgeEdgePages).toHaveBeenCalled());
+    expect(evictAll).toHaveBeenCalledWith("public-api");
+  });
+
   it("revalidates the site layout", () => {
     revalidatePublicSite();
     expect(revalidatePath).toHaveBeenCalledWith("/site/[org]", "layout");

@@ -11,21 +11,11 @@ import { parseRangeParams } from "@/lib/dates/range-params";
 import { isoDateInZone } from "@foundry/commons/util/dates";
 import type { AnalyticsScope } from "@/lib/analytics/scope-types";
 
+export { DATE_BASIS_LABEL } from "@/lib/analytics/scope-types";
+
 export type ScopeSearchParams = Record<string, string | undefined>;
 
 const EXTRA_PARAMS = ["method", "category", "subcategory", "status", "priority"];
-
-/**
- * Day labels for analytics cards. Epoch-ms buckets always use the app timezone
- * (America/Toronto) via `localDay` / `isoDateInZone` — never the server's UTC day.
- */
-export const DATE_BASIS_LABEL = {
-  money: "by payment date",
-  orders: "by order date",
-  deliveries: "by delivery date",
-  tickets: "by ticket date",
-  leads: "by activity date",
-} as const;
 
 /** Visible orgs narrowed by the `org` URL value. A value outside the visible set yields [] (never widens). */
 export function intersectOrgs(visible: Visible, requested: string[]): Visible {

@@ -5,7 +5,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 const getOverviewSeries = vi.fn();
 vi.mock("@/lib/overview/overview.service", () => ({ getOverviewSeries: (...a: unknown[]) => getOverviewSeries(...a) }));
 
-const { GlanceCard } = await import("../glance-card");
+const { GlanceCardView } = await import("../glance-card");
+const { glanceData } = await import("@/lib/overview/overview.page-data");
 
 afterEach(cleanup);
 
@@ -18,8 +19,8 @@ const days = Array.from({ length: 14 }, (_, i) => ({
 
 const mount = async () => {
   getOverviewSeries.mockResolvedValue({ days, activePlans: 12, renewal: { rate: 40, prevRate: 36, renewed: 0, ended: 0 } });
-  const node = await GlanceCard({ visible: "all", today: "2026-11-20", now: Date.parse("2026-11-20T12:00:00Z"), timeZone: "America/Toronto" });
-  return render(node);
+  const data = await glanceData("all", "2026-11-20", Date.parse("2026-11-20T12:00:00Z"), "America/Toronto");
+  return render(<GlanceCardView data={data} />);
 };
 
 describe("GlanceCard", () => {

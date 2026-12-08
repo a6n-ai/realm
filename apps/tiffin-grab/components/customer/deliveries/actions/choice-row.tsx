@@ -66,7 +66,7 @@ export function ChoiceRow({
       ) : null}
       <ChoiceGroup label={label} value={value} onChange={onChange} className="grid grid-cols-2 gap-2">
         {[...choices.filter((c) => !c.swap), ...choices.filter((c) => c.swap)].map((c) => (
-          <div key={c.value} className="relative">
+          <div key={c.value} className="relative" data-swap={c.swap ? "true" : undefined}>
             <Choice value={c.value} disabled={c.disabled} className="h-full min-h-12 w-full px-3.5 py-3 text-subhead font-semibold">
               <span className="flex min-w-0 flex-1 flex-col items-start gap-1 text-left leading-snug">
                 {c.label}

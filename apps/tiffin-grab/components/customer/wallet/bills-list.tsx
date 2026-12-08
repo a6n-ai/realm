@@ -16,7 +16,7 @@ import {
 import { BillStatusPill } from "./bill-status-pill";
 import { formatEpoch, formatDateOnly } from "@/lib/format/datetime";
 import { useTimezone } from "@foundry/design-system/timezone-provider";
-import type { CustomerBill } from "@/lib/services/customer-finances.service";
+import type { BillView as CustomerBill } from "@/lib/services/customer-finances.service";
 import type { ClaimPaymentContext } from "@/lib/payments/verification";
 import { emailReceiptAction, loadClaimPaymentContext } from "@/lib/payments/customer-actions";
 import { ClaimPayment } from "./claim-payment";

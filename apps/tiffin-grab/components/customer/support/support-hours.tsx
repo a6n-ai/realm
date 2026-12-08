@@ -1,15 +1,7 @@
 import { Clock, Headset } from "lucide-react";
 import { Card, Chip, IconTile, Pill } from "@/components/kit";
 import { cn, FONT } from "@/components/kit/cn";
-import { getAppSettings } from "@/lib/settings";
-import { getSupportHours } from "@/lib/support/support-hours-settings";
-import { supportHoursView, type SupportHoursView } from "@/lib/support/support-hours";
-
-/** The customer-facing support hours right now, or null until staff set them. */
-export async function loadSupportHoursView(): Promise<SupportHoursView | null> {
-  const [{ timezone }, hours] = await Promise.all([getAppSettings(), getSupportHours()]);
-  return supportHoursView(hours, timezone);
-}
+import type { SupportHoursView } from "@/lib/support/support-hours";
 
 /** Open/closed now and the usual reply time; the full card adds the week as a day strip and merged hours. */
 export function SupportHoursNote({ view, compact = false }: { view: SupportHoursView; compact?: boolean }) {
@@ -75,10 +67,4 @@ export function SupportHoursNote({ view, compact = false }: { view: SupportHours
       ) : null}
     </Card>
   );
-}
-
-/** Server slot for pages: renders nothing until staff set the hours. */
-export async function SupportHoursSlot({ compact = false }: { compact?: boolean }) {
-  const view = await loadSupportHoursView();
-  return view ? <SupportHoursNote view={view} compact={compact} /> : null;
 }

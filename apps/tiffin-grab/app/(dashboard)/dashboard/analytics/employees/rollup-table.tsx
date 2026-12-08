@@ -4,10 +4,8 @@ import Link from "next/link";
 import { UsersIcon } from "lucide-react";
 import { DataTable, type Column } from "@/components/ds";
 import { TableCell } from "@foundry/ui/table";
-import { inquiriesHref } from "@/lib/analytics/drill";
 import { useFormatMoney } from "@/components/app-currency";
-import type { EmployeeRow } from "@/lib/analytics/employees.service";
-import type { AnalyticsScope } from "@/lib/analytics/scope-types";
+import type { employeesTable } from "@/lib/analytics/pages/employees.page-data";
 import { HoverHint } from "@/components/ds/hover-hint";
 
 const COLUMNS: readonly Column<"rep" | "revenue" | "orders" | "renewal" | "actions" | "leads" | "converted" | "rate" | "tickets" | "resolution" | "coupons">[] = [
@@ -24,7 +22,12 @@ const COLUMNS: readonly Column<"rep" | "revenue" | "orders" | "renewal" | "actio
   { key: "coupons", label: "Rep-daily coupons", align: "right" },
 ];
 
-export function EmployeeRollupTable({ rows, scope }: { rows: EmployeeRow[]; scope: AnalyticsScope }) {
+type Row = Awaited<ReturnType<typeof employeesTable>>[number];
+
+const linked = (href: string | null, content: React.ReactNode) =>
+  href ? <Link href={href} className="hover:underline">{content}</Link> : content;
+
+export function EmployeeRollupTable({ rows }: { rows: Row[] }) {
   const money = useFormatMoney();
   return (
     <DataTable
@@ -32,41 +35,22 @@ export function EmployeeRollupTable({ rows, scope }: { rows: EmployeeRow[]; scop
       serial={false}
       columns={COLUMNS}
       rows={rows}
-      rowKey={(r) => r.userId}
+      rowKey={(r) => r.key}
       emptyIcon={UsersIcon}
       emptyMessage="No data yet."
       renderRow={(r) => (
         <>
-          <TableCell className="font-medium">
-            {r.publicId ? <Link href={inquiriesHref(scope, { owner: r.publicId })} className="hover:underline">{r.name}</Link> : r.name}
-          </TableCell>
+          <TableCell className="font-medium">{linked(r.leadsHref, r.name)}</TableCell>
           <TableCell numeric className="text-right tabular-nums">{money(r.revenueOwned)}</TableCell>
           <TableCell numeric className="text-right tabular-nums">{r.ordersOwned}</TableCell>
           <TableCell numeric className="text-right tabular-nums">{r.renewalRatePct != null ? `${r.renewalRatePct}%` : "—"}</TableCell>
           <TableCell numeric className="text-right tabular-nums">{r.actions}</TableCell>
-          <TableCell numeric className="text-right tabular-nums">
-            {r.publicId ? (
-              <Link href={inquiriesHref(scope, { owner: r.publicId })} className="hover:underline">{r.leadsWorked}</Link>
-            ) : (
-              r.leadsWorked
-            )}
-          </TableCell>
-          <TableCell numeric className="text-right tabular-nums">
-            {r.publicId ? (
-              <Link href={inquiriesHref(scope, { owner: r.publicId, stage: "converted" })} className="hover:underline">
-                {r.leadsConverted}
-              </Link>
-            ) : (
-              r.leadsConverted
-            )}
-          </TableCell>
+          <TableCell numeric className="text-right tabular-nums">{linked(r.leadsHref, r.leadsWorked)}</TableCell>
+          <TableCell numeric className="text-right tabular-nums">{linked(r.convertedHref, r.leadsConverted)}</TableCell>
           <TableCell numeric className="text-right tabular-nums">{r.conversionRatePct}%</TableCell>
           <TableCell numeric className="text-right tabular-nums">
             <HoverHint text="Opens this rep's resolved and closed tickets, not limited to the range">
-              <Link
-                href={`/dashboard/tickets?status=resolved,closed&owner=${encodeURIComponent(r.name)}`}
-                className="hover:underline"
-              >
+              <Link href={r.ticketsHref} className="hover:underline">
                 {r.ticketsResolved}
               </Link>
             </HoverHint>

@@ -1,4 +1,4 @@
-import { requirePagePermission } from "@/lib/auth/guards";
+import { can, requirePagePermission } from "@/lib/auth/guards";
 import { pageOffset } from "@foundry/design-system/filters/parse-filter-state";
 import { couponStatus } from "@/lib/coupons/status";
 import { Suspense } from "react";
@@ -60,6 +60,7 @@ async function StaffCodesData({ searchParams }: { searchParams: SearchParams }) 
     sort,
     size: page.size,
     offset: pageOffset(page.page, page.size),
+    canCustomer: await can({ customer: ["read"] }),
   });
 
   const codes: IssuedCode[] = rows.map((c) => {

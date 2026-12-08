@@ -22,7 +22,7 @@ import { isInviteExpired, type InviteRow } from "./invites/invite-status";
 type Client = { memberCount: number; isBrand: boolean };
 
 // One person can sit in several orgs; count people, not memberships.
-function people(rows: MemberRow[]) {
+function people<T extends { id: string }>(rows: T[]) {
   return [...new Map(rows.map((r) => [r.id, r])).values()];
 }
 
@@ -32,7 +32,7 @@ const PEOPLE = "/dashboard/organization/people";
 const INVITES = PEOPLE;
 const CLIENTS = "/dashboard/organization/settings";
 
-export function overviewStats(clients: Client[], members: MemberRow[], pendingInvites: number): StatCardItem[] {
+export function overviewStats(clients: Client[], members: Pick<MemberRow, "id" | "role">[], pendingInvites: number): StatCardItem[] {
   const staff = people(members);
   return [
     { label: "Clients", value: clients.length, icon: Building2Icon, hint: "brand and franchises", href: CLIENTS },
@@ -45,14 +45,14 @@ export function overviewStats(clients: Client[], members: MemberRow[], pendingIn
 
 /** Counts from the resolved role lists (member.role comma list), so a multi-role member counts in each role it holds. */
 export function memberStats(
-  rows: MemberRow[],
+  rows: Pick<MemberRow, "id" | "memberId" | "status" | "passwordSet">[],
   access: Pick<AccessRow, "id" | "roles">[],
   isBuiltIn: (role: string) => boolean,
 ): StatCardItem[] {
   const staff = people(rows);
   const rolesOf = new Map(access.map((a) => [a.id, a.roles]));
-  const holds = (m: MemberRow, role: string) => rolesOf.get(m.memberId)?.includes(role) ?? false;
-  const customs = (m: MemberRow) => (rolesOf.get(m.memberId) ?? []).some((r) => !isBuiltIn(r));
+  const holds = (m: { memberId: string }, role: string) => rolesOf.get(m.memberId)?.includes(role) ?? false;
+  const customs = (m: { memberId: string }) => (rolesOf.get(m.memberId) ?? []).some((r) => !isBuiltIn(r));
   return [
     { label: "Total", value: staff.length, icon: UsersIcon, hint: "people with console access", href: PEOPLE },
     { label: "Owners", value: count(staff, (m) => holds(m, "owner")), icon: CrownIcon, hint: "full access, can grant owner", href: `${PEOPLE}?role=owner` },

@@ -8,11 +8,13 @@ import { walletEntryLabel } from "@/lib/wallet/source-labels";
 import { formatEpoch } from "@/lib/format/datetime";
 import { useTimezone } from "@foundry/design-system/timezone-provider";
 import type { WalletTx } from "@/lib/wallet/wallet.service";
+
+type CoinRow = Pick<WalletTx, "publicId" | "direction" | "coins" | "eventType" | "sourceType" | "createdAt">;
 import { WALLET_FACETS } from "./wallet-facets";
 import { FilterBar, GroupHeader, QuietPagination, groupByMonth } from "./finance-kit";
 import { FilterBarSkeleton, MonthGroupSkeleton, StatGroupSkeleton } from "@/components/kit/skeleton-parts";
 
-function WalletLogRow({ tx }: { tx: WalletTx }) {
+function WalletLogRow({ tx }: { tx: CoinRow }) {
   const tz = useTimezone();
   const credit = tx.direction === "credit";
   return (
@@ -34,7 +36,7 @@ function WalletLogRow({ tx }: { tx: WalletTx }) {
 export function WalletLog({
   items, page, size, total, filtered = false,
 }: {
-  items: WalletTx[];
+  items: CoinRow[];
   page: number;
   size: number;
   total: number;

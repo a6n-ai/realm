@@ -126,3 +126,8 @@ export function exportHeaders(tab: RenewalsTab, columns: readonly string[]): str
     return def ? [def.label] : [];
   });
 }
+
+/** Coins need wallet:read and lifetime spend finance:read, whatever the URL asks for. */
+export function allowedExportColumns(columns: readonly string[], may: { wallet: boolean; finance: boolean }): string[] {
+  return columns.filter((key) => (may.wallet || key !== "walletCoins") && (may.finance || (key !== "totalSpent" && key !== "spent")));
+}

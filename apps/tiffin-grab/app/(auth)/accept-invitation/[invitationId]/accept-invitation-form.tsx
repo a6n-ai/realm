@@ -40,11 +40,12 @@ export function AcceptInvitationForm({
     }
   }
 
-  async function onVerify() {
+  // The code field calls this with the finished code before `otp` holds its last digit.
+  async function onVerify(code = otp) {
     setError(null);
     setVerifying(true);
     try {
-      const result = await acceptInvitationAction({ invitationId, email, otp });
+      const result = await acceptInvitationAction({ invitationId, email, otp: code });
       if (!result.ok) {
         setError(result.error);
         return;
@@ -84,13 +85,13 @@ export function AcceptInvitationForm({
           {sent ? (
             <div className="grid gap-2">
               <Label>Verification code</Label>
-              <CodeOtp value={otp} onChange={setOtp} onComplete={onVerify} aria-label="Verification code" />
+              <CodeOtp value={otp} onChange={setOtp} onComplete={(v) => void onVerify(v)} aria-label="Verification code" />
             </div>
           ) : null}
           {error ? <p className="text-destructive text-sm">{error}</p> : null}
           <div className="pt-1">
             {sent ? (
-              <Button type="button" className={IOS_BUTTON} disabled={verifying || otp.length !== 6} onClick={onVerify}>
+              <Button type="button" className={IOS_BUTTON} disabled={verifying || otp.length !== 6} onClick={() => void onVerify()}>
                 {verifying ? <Loader2 className="size-4 animate-spin" aria-hidden /> : "Verify & accept"}
               </Button>
             ) : (

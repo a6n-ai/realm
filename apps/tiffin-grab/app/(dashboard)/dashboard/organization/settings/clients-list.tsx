@@ -1,5 +1,6 @@
 "use client";
 
+import type { ClientListRow } from "@/lib/services/organization.page-data";
 import { useMemo } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -14,14 +15,6 @@ import { TableRowsSkeleton } from "@/components/dashboard/table-rows-skeleton";
 
 const ALL = "all";
 
-export type ClientListRow = {
-  id: string;
-  name: string;
-  clientCode: string;
-  parentName: string | null;
-  memberCount: number;
-  isBrand: boolean;
-};
 
 const COLUMNS: readonly Column<"name" | "clientCode" | "parentName" | "memberCount" | "actions">[] = [
   { key: "name", label: "Name", sortable: true },

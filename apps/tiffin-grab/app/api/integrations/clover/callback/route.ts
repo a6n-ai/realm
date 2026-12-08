@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import {
   exchangeCloverAuthorizationCode,
   loadCloverAppCredentialsFromEnv,
@@ -10,10 +9,13 @@ import { can } from "@/lib/auth/guards";
 import { getSession } from "@/lib/auth/session";
 import { integrationsConfigStore } from "@/lib/payments/integrations-config";
 
+// A plain Response: the TanStack build serves this handler too, and has no NextResponse.
+const redirectTo = (url: URL) => new Response(null, { status: 307, headers: { location: url.toString() } });
+
 function settingsRedirect(request: Request, query: Record<string, string>) {
   const url = new URL("/dashboard/settings/clover", request.url);
   for (const [k, v] of Object.entries(query)) url.searchParams.set(k, v);
-  return NextResponse.redirect(url);
+  return redirectTo(url);
 }
 
 /**
@@ -23,7 +25,7 @@ function settingsRedirect(request: Request, query: Record<string, string>) {
 export async function GET(request: Request) {
   const session = await getSession();
   if (!session?.user || !(await can({ settings: ["write"] }))) {
-    return NextResponse.redirect(new URL("/login", request.url));
+    return redirectTo(new URL("/login", request.url));
   }
 
   const { searchParams } = new URL(request.url);

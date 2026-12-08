@@ -7,7 +7,14 @@ import { deliveries, deliveryFrequencies, ledgerEntries, mealSizeItems, mealSize
 import { invalidateCatalogSnapshot, loadCatalogSnapshot } from "@/lib/catalog/load";
 
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
+const paymentReads = vi.fn();
+vi.mock("@/lib/payments/order-payments", async (orig) => {
+  const real = await orig<typeof import("@/lib/payments/order-payments")>();
+  return { ...real, orderPaymentStatuses: (...a: Parameters<typeof real.orderPaymentStatuses>) => (paymentReads(), real.orderPaymentStatuses(...a)) };
+});
 const { createOrder } = await import("../create-order");
+const { listOrdersPage } = await import("../orders.service");
+const { getLookOutStats } = await import("../orders-stats.service");
 
 async function reset() {
   await db.delete(deliveries);
@@ -385,5 +392,27 @@ describe("activate: a waitlisted plan meets the overlap guard", () => {
     await expect(ordersService.activate(second.publicId)).rejects.toThrow(/already have a plan running/);
     const [after] = await db.select().from(orders).where(eq(orders.id, o2.id));
     expect(after.status).toBe("waitlisted");
+  });
+});
+
+describe("orders list without finance:read", () => {
+  beforeEach(reset);
+  afterAll(reset);
+
+  it("reads no payment for the rows or the flagged unpaid count", async () => {
+    const snap = await loadCatalogSnapshot();
+    const { publicId } = await createOrder(baseInput(snap.mealSizes[0].publicId, snap.plans[0].key));
+    const [row] = await db.update(orders).set({ lookOutAt: Date.now() }).where(eq(orders.publicId, publicId)).returning();
+    await db.insert(payments).values({ orderId: row!.id, amount: "10.00", status: "pending_verification" });
+    const range = { from: 0, to: Date.now() + 1000 };
+
+    expect((await getLookOutStats("all", range)).unpaid).toBe(1);
+    expect(await getLookOutStats("all", range, { hidePayments: true })).toMatchObject({ flagged: 1, unpaid: 0 });
+
+    const page = { page: 0, size: 5 };
+    expect((await listOrdersPage(undefined, page, undefined, "all")).items[0]!.paymentStatus).not.toBeNull();
+    paymentReads.mockClear();
+    expect((await listOrdersPage(undefined, page, undefined, "all", { hidePayments: true })).items[0]!.paymentStatus).toBeNull();
+    expect(paymentReads).not.toHaveBeenCalled();
   });
 });

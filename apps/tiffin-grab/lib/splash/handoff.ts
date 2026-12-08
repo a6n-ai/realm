@@ -32,4 +32,7 @@ export function clearSplashFlag(): void {
 
 // Runs in <head> before the body parses: if the flag is up, mark <html> so the server-rendered splash
 // is visible on the very first paint, with no blank gap before React loads.
+/** Before the stylesheet arrives the page would paint white (a white blur on iOS when hopping between tiffingrab.ca and app.). */
+export const brandGroundCss = "html{background:#FBF4E7}html.dark{background:#14201A}";
+
 export const splashInitScript = `(function(){try{var f=document.cookie.indexOf("${SPLASH_FLAG}=1")>-1;var s=null;try{s=sessionStorage.getItem("${SPLASH_FLAG}")}catch(e){}if(f||(s&&Date.now()-Number(s)<${TTL_S * 1000}))document.documentElement.setAttribute("data-splash","arrive")}catch(e){}})();`;

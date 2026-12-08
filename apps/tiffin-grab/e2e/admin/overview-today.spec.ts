@@ -1,6 +1,7 @@
 import { test, expect } from "../fixtures";
 import type { Page } from "@playwright/test";
 import { NewOrderSheet } from "../pages/new-order.page";
+import { testPhone } from "../helpers/phone";
 
 test.describe.configure({ mode: "serial" });
 
@@ -15,8 +16,9 @@ async function findQueueRow(page: Page, name: string) {
   return row;
 }
 
+// The "Waiting on us" tab for payments carries the number of payments to verify.
 const toVerify = async (page: Page) =>
-  Number((await page.getByRole("link", { name: /to verify/i }).locator("span.tabular-nums").first().textContent())?.trim() ?? NaN);
+  Number(((await page.getByRole("link", { name: /^Payments\s*\d+$/ }).first().innerText()) ?? "").replace(/\D/g, "") || NaN);
 
 test.describe("staff overview: today queue", () => {
   const name = `E2E Overview ${Date.now()}`;
@@ -27,7 +29,7 @@ test.describe("staff overview: today queue", () => {
     const sheet = new NewOrderSheet(page);
     await sheet.open();
     const stamp = Date.now();
-    await sheet.fillContact({ name, email: `e2e-overview-${stamp}@example.com`, phone: `416555${String(stamp).slice(-4)}` });
+    await sheet.fillContact({ name, email: `e2e-overview-${stamp}@example.com`, phone: testPhone(stamp) });
     await sheet.fillPlan();
     await sheet.goToPage2();
     await sheet.fillNewAddress();
@@ -36,7 +38,7 @@ test.describe("staff overview: today queue", () => {
     await sheet.expectCreated();
 
     await page.goto("/dashboard?type=payment");
-    await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^Hi |Overview/ })).toBeVisible();
     const before = await toVerify(page);
     expect(before).toBeGreaterThan(0);
 

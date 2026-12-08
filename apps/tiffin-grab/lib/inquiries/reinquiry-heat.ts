@@ -1,7 +1,6 @@
 // How keen a lead that came back is, from how often and how recently it re-inquired, and through which source.
 
 export type ReinquiryHeat = "hot" | "warm" | "cold";
-export const REINQUIRY_HEATS: readonly ReinquiryHeat[] = ["hot", "warm", "cold"];
 
 /** Sources the business pays to reach (Meta ads, the website): a re-inquiry through one is a strong signal. */
 const PAID_SOURCES = new Set(["facebook", "instagram", "website"]);

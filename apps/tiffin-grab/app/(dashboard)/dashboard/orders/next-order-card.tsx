@@ -19,6 +19,8 @@ export type NextOrderCardProps = {
   queueCount: number;
   owner: { current: string; options: OwnerChoice[] };
   attentionHref: string;
+  /** Names the view attentionHref opens. */
+  attentionLabel: string;
 };
 
 /** Badge text: payment reasons say how long the payment has been open, in days. */
@@ -39,7 +41,7 @@ export function reasonBadge(reason: NextOrderReason, signalAt: number, now: numb
   }
 }
 
-export function NextOrderCard({ row, upNext, currency, now, queueCount, owner, attentionHref }: NextOrderCardProps) {
+export function NextOrderCard({ row, upNext, currency, now, queueCount, owner, attentionHref, attentionLabel }: NextOrderCardProps) {
   const items: RecommendationItem[] = (row ? [row, ...upNext] : []).map((r) => ({
     key: r.publicId,
     name: r.customerName,
@@ -66,7 +68,7 @@ export function NextOrderCard({ row, upNext, currency, now, queueCount, owner, a
       items={items}
       empty={
         <NextItemEmpty title="No orders need attention.">
-          <Button variant="outline" size="sm" render={<Link href={attentionHref} prefetch={false} />}>Waiting on payment</Button>
+          <Button variant="outline" size="sm" render={<Link href={attentionHref} prefetch={false} />}>{attentionLabel}</Button>
         </NextItemEmpty>
       }
     />

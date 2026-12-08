@@ -6,6 +6,4 @@ export async function Can({ perms, children, fallback = null }: { perms: Record<
   return (await can(perms)) ? children : fallback;
 }
 
-export function NoAccessNote() {
-  return <p className="text-muted-foreground text-xs">You don&apos;t have access to this section.</p>;
-}
+export { NoAccessNote } from "./no-access-note";

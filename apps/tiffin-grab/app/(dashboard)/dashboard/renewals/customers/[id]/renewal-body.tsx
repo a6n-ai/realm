@@ -4,23 +4,21 @@ import { formatMoney as fmt } from "@foundry/commons";
 import { SectionCard } from "@/components/ds";
 import { StatCards } from "@/components/dashboard/stat-cards";
 import { humanDate } from "@/lib/deliveries/view";
-import type { CustomerRenewal } from "@/lib/renewals/renewals.service";
+import type { CustomerRenewalView } from "@/lib/renewals/renewals.page-data";
 import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert";
 import { formatEpoch } from "@/lib/format/datetime";
 import { EstimateButton } from "../../estimate-button";
 import { ContactButtons, GiveCoinsButton, SendReminderButton } from "./renewal-actions";
 import { PlanHistory, RenewalReminders } from "./renewal-history";
 import { PlanTrack } from "./plan-track";
-import { appOrigin } from "@/lib/runtime/env";
 
-const currentPlan = (data: CustomerRenewal) => data.plans.findLast((p) => inOrderStatuses(RUNNING, p.status));
+const currentPlan = (data: CustomerRenewalView) => data.plans.findLast((p) => inOrderStatuses(RUNNING, p.status));
 
 /** Renewal actions for one customer: contact, reminder, coins, estimate. Shared by the Renewals page header and the customer's Renewals tab. */
-export function RenewalActions({ data, isAdmin, giveCoins = true }: { data: CustomerRenewal; isAdmin: boolean; giveCoins?: boolean }) {
+export function RenewalActions({ data, renewUrl, isAdmin, giveCoins = true }: { data: CustomerRenewalView; renewUrl: string; isAdmin: boolean; giveCoins?: boolean }) {
   const { customer, plans } = data;
   const current = currentPlan(data);
   const latest = plans[plans.length - 1];
-  const renewUrl = `${appOrigin()}/me/renew`;
   return (
     <div className="flex flex-wrap items-center gap-2">
       <ContactButtons name={customer.name} phone={customer.phone} renewUrl={renewUrl} />
@@ -40,7 +38,7 @@ export function RenewalSections({
   canWallet,
   canFinance,
 }: {
-  data: CustomerRenewal;
+  data: CustomerRenewalView;
   today: string;
   now: number;
   timezone: string;

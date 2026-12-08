@@ -24,6 +24,17 @@ test.describe("public feature smoke", () => {
     });
   }
 
+  test("a meal size has its own page, reached from pricing; an unknown one is not found", async ({ page }) => {
+    await page.goto("/pricing");
+    const link = page.locator('a[href^="/pricing/"]').first();
+    const href = await link.getAttribute("href");
+    const res = await page.goto(href!, { waitUntil: "domcontentloaded" });
+    expect(res?.status()).toBe(200);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(await page.locator("body").innerText()).not.toMatch(FATAL_PAGE);
+    expect((await page.goto("/pricing/no-such-size"))?.status()).toBe(404);
+  });
+
   test("login form can switch to password mode", async ({ page }) => {
     await page.goto("/login");
     await page.getByRole("button", { name: /sign in with a password instead/i }).click();

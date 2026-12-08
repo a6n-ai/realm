@@ -16,7 +16,7 @@ import { ListSearchFilters } from "@/components/filters/reui-facet-filters";
 import { humanDate } from "@/lib/deliveries/view";
 import { rowStatus, statusLabel, type RenewalRowStatus } from "@/lib/renewals/filters";
 import { LOST_REASON_LABELS } from "@/lib/inquiries/lost-reason";
-import type { RenewalRow, RenewedCustomerRow } from "@/lib/renewals/renewals.service";
+import type { RenewalListRow as RenewalRow, RenewedListRow as RenewedCustomerRow } from "@/lib/renewals/renewals.page-data";
 import { formatEpoch } from "@/lib/format/datetime";
 import { useTimezone } from "@foundry/design-system/timezone-provider";
 import { EstimateButton } from "./estimate-button";
@@ -25,6 +25,8 @@ import { RenewalsColumnsPicker } from "./renewals-columns-picker";
 import {
   DEFAULT_PLAN_TABLE_COLUMNS,
   FACT_COLUMN,
+  PLAN_TABLE_COLUMNS,
+  allowedPlanColumns,
   loadPlanTableColumns,
   planTableColumnDefs,
   savePlanTableColumns,
@@ -225,7 +227,7 @@ function planCell(key: PlanTableColumnKey, r: RenewalRow, today: string, trial: 
   }
 }
 
-export function RenewalsList({ rows, total, page, size, trial, today, spec }: { rows: RenewalRow[]; total: number; page: number; size: number; trial: boolean; today: string; spec: FacetDef[] }) {
+export function RenewalsList({ rows, total, page, size, trial, today, spec, canWallet, canFinance }: { rows: RenewalRow[]; total: number; page: number; size: number; trial: boolean; today: string; spec: FacetDef[]; canWallet: boolean; canFinance: boolean }) {
   const tz = useTimezone();
   // SSR + skeleton use defaults; prefs hydrate after mount (one client reflow).
   const [visible, setVisible] = useState<PlanTableColumnKey[]>(() => [...DEFAULT_PLAN_TABLE_COLUMNS]);
@@ -233,8 +235,10 @@ export function RenewalsList({ rows, total, page, size, trial, today, spec }: { 
     setVisible(loadPlanTableColumns());
   }, []);
 
-  const columns = planTableColumnDefs(visible);
-  const visibleSet = new Set(visible);
+  const may = { wallet: canWallet, finance: canFinance };
+  const shown = allowedPlanColumns(visible, may);
+  const columns = planTableColumnDefs(shown);
+  const visibleSet = new Set(shown);
 
   function onColumnsChange(next: PlanTableColumnKey[]) {
     setVisible(savePlanTableColumns(next));
@@ -259,11 +263,11 @@ export function RenewalsList({ rows, total, page, size, trial, today, spec }: { 
             shortPlaceholder="Search…"
           />
         }
-        actions={<RenewalsColumnsPicker visible={visible} onChange={onColumnsChange} />}
+        actions={<RenewalsColumnsPicker visible={visible} offered={allowedPlanColumns(PLAN_TABLE_COLUMNS.map((c) => c.key), may)} onChange={onColumnsChange} />}
         emptyIcon={RefreshCwIcon}
         emptyMessage={trial ? "No trials in this date range. Pick a wider range or another date type." : "No plans in this date range. Pick a wider range or another date type."}
         emptySearchMessage="No plans match your search."
-        renderRow={(r) => <>{visible.map((key) => planCell(key, r, today, trial, tz, visibleSet))}</>}
+        renderRow={(r) => <>{shown.map((key) => planCell(key, r, today, trial, tz, visibleSet))}</>}
       />
       <ListPagination page={page} size={size} total={total} />
     </div>
@@ -283,14 +287,14 @@ const CUSTOMER_COLUMNS: readonly Column<"customer" | "renewals" | "lastRenewed" 
 ];
 
 /** Every customer who has renewed at least once, newest renewal first. */
-export function RenewedCustomersList({ rows, total, page, size, today, spec }: { rows: RenewedCustomerRow[]; total: number; page: number; size: number; today: string; spec: FacetDef[] }) {
+export function RenewedCustomersList({ rows, total, page, size, today, spec, canFinance }: { rows: RenewedCustomerRow[]; total: number; page: number; size: number; today: string; spec: FacetDef[]; canFinance: boolean }) {
   const tz = useTimezone();
   const router = useRouter();
   return (
     <div className="flex flex-col gap-4">
       <DataTable
         serialOffset={pageOffset(page, size)}
-        columns={CUSTOMER_COLUMNS}
+        columns={canFinance ? CUSTOMER_COLUMNS : CUSTOMER_COLUMNS.filter((c) => c.key !== "spent")}
         rows={rows}
         rowKey={(r) => r.customerPublicId}
         onRowClick={(r) => router.push(`/dashboard/renewals/customers/${r.customerPublicId}`)}
@@ -317,7 +321,7 @@ export function RenewedCustomersList({ rows, total, page, size, today, spec }: {
                 <span className="text-muted-foreground">None running</span>
               )}
             </TableCell>
-            <TableCell numeric className="text-right tabular-nums">{fmt(Number(r.totalSpent))}</TableCell>
+            {canFinance && <TableCell numeric className="text-right tabular-nums">{fmt(Number(r.totalSpent))}</TableCell>}
           </>
         )}
       />

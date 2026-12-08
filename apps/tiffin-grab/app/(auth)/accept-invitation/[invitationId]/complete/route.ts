@@ -1,5 +1,4 @@
 import { headers } from "next/headers";
-import { NextResponse } from "next/server";
 import { acceptInvitationOrSignOut } from "@/lib/auth/accept-invitation";
 import { appOrigin } from "@/lib/runtime/env";
 
@@ -11,7 +10,8 @@ import { appOrigin } from "@/lib/runtime/env";
 export async function GET(_req: Request, { params }: { params: Promise<{ invitationId: string }> }) {
   const { invitationId } = await params;
   const h = await headers();
-  const to = (path: string) => NextResponse.redirect(new URL(path, appOrigin()));
+  // A plain Response: the TanStack build serves this handler too, and has no NextResponse.
+  const to = (path: string) => new Response(null, { status: 307, headers: { location: new URL(path, appOrigin()).toString() } });
   if (!(await acceptInvitationOrSignOut(invitationId, h))) return to(`/accept-invitation/${invitationId}?error=invitation`);
   // No password yet — /set-password finishes setup, then on to /dashboard.
   return to("/set-password");

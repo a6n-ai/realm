@@ -104,7 +104,7 @@ const renewalsPage = (visible: Visible, today: string, tz: string, size: number)
   return listRenewals(visible, ENDING_FILTER, today, { page: 0, size }, NO_RANGE, { dayStart: day.start, dayEnd: day.end });
 };
 const lookoutPage = (visible: Visible, size: number) =>
-  listOrdersPage(undefined, { page: 0, size }, { column: "flagged", dir: "desc" }, visible, { lookOutOnly: true });
+  listOrdersPage(undefined, { page: 0, size }, { column: "flagged", dir: "desc" }, visible, { lookOutOnly: true, hidePayments: true });
 const ticketPage = (visible: Visible, size: number, overdue: boolean) =>
   ticketsService.listQueuePage({ column: "lastMessage", dir: overdue ? "asc" : "desc" }, OPEN_TICKETS, { page: { page: 0, size }, overdue, visible });
 

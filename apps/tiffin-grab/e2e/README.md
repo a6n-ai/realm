@@ -41,6 +41,17 @@ pnpm --filter tiffin-grab exec playwright show-report e2e/playwright-report
 
 Route registries also have a Vitest check: `e2e/__tests__/routes.registry.test.ts` (runs with `pnpm test`).
 
+## Against the built Worker (what CI runs)
+
+```bash
+export DATABASE_URL=postgres://ci:ci@localhost:5499/tiffin_baseline   # name must end _ci or _baseline
+pnpm --filter tiffin-grab test:e2e:setup
+pnpm --filter tiffin-grab cf:build
+E2E_PREVIEW=1 pnpm --filter tiffin-grab test:e2e
+```
+
+Needs `apps/tiffin-grab/.dev.vars` (gitignored) with `BETTER_AUTH_URL=http://localhost:8787`, `REALTIME_URL=http://localhost:9`, and random `BETTER_AUTH_SECRET`, `INTEGRATIONS_ENCRYPTION_KEY` and `FILES_URL_SIGNING_SECRET` (without the last, uploads fall back to on-disk storage, which a Worker cannot write: payment screenshots fail). Put no provider keys in it. The run refuses to start without `.dev.vars`, or when the build embedded `.env` values: build in a checkout without `.env`, `.env.local` or `.env.production*` (a worktree has none).
+
 ## Layout
 
 ```
@@ -78,3 +89,24 @@ STRIPE_E2E=1 STRIPE_E2E_NO_WEBHOOK=1 pnpm --filter tiffin-grab test:e2e:admin --
 ```
 
 See the local Stripe runbook (not in the repo).
+
+## Skipped on purpose
+
+No spec is marked `fixme`. Four kinds of skip remain, each by a precondition the seed does not meet:
+
+- `customer/stripe.spec.ts` (4 tests): needs `STRIPE_E2E=1`, a connected Stripe test account and `stripe listen`. CI runs them through `e2e/run-stripe.sh` when the repository has the secrets `STRIPE_TEST_SECRET_KEY` and `STRIPE_TEST_PUBLISHABLE_KEY` (test mode only; the script refuses live keys). `admin/stripe-reconcile.spec.ts` stays manual: it needs webhooks stopped.
+- `customer/deliveries-ux.spec.ts` "a trial plan has no Pause": the e2e customer is not on a trial.
+- `customer/deliveries-ux.spec.ts` "make-up sheet opens": the e2e customer owes no make-up (needs a day missed after its cutoff).
+- Conditional skips inside `deliveries-ux`: the pause limit used up on the plan, or a first trip already past its cutoff.
+
+`customer/move-smoke.spec.ts` and `admin/labels-after-move.spec.ts` move trips of the seeded plan (Monday and Tuesday of its first week), so run them on a freshly seeded database (`pnpm test:e2e:setup` after dropping the old one). CI always does.
+
+Seeded plan days that specs change (each has one owner, so specs can run in any order):
+
+| Day (from the plan start, a Monday) | Spec that changes it |
+| --- | --- |
+| first Monday | `customer/move-smoke.spec.ts` (moves it to the Monday after the plan) |
+| first Tuesday | read only by `customer/edit-meal-side-swaps.spec.ts` |
+| Wednesday of week 2 (Thursday on the `-start` run) | `admin/labels-after-move.spec.ts` (moves it to the Wednesday after the plan) |
+
+The plan starts the Monday after next Monday, so none of these days is past its cutoff whatever weekday the suite runs on. Setup writes the start to `e2e/.auth/seed.json`, which the specs read.

@@ -3,7 +3,6 @@
 // Expected values are literals from the first run on unchanged code. Never derive them from the code under test.
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq, like } from "drizzle-orm";
-import { nextWeekday } from "@foundry/commons";
 
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 vi.mock("@/lib/auth/session", () => ({ getSession: async () => null }));
@@ -29,7 +28,12 @@ async function reset() {
   await deleteNonSystemUsers();
 }
 
-const startDate = () => nextWeekday(new Date(Date.now() + 7 * 86_400_000)).toISOString().slice(0, 10);
+// Always a Monday: the trial snapshot names its eating days, and nextWeekday of the run day moved them (a Monday-UTC run broke it).
+const startDate = () => {
+  const d = new Date(Date.now() + 7 * 86_400_000);
+  d.setUTCDate(d.getUTCDate() + ((8 - d.getUTCDay()) % 7));
+  return d.toISOString().slice(0, 10);
+};
 const contact = (n: string) => ({ email: `baseline-${n}@test.invalid`, fullName: "Baseline", phone: "+16475550990", addressLine: "1 St", city: "Toronto", postalCode: "M5V 2T6" });
 
 async function selections(over: Record<string, unknown> = {}) {

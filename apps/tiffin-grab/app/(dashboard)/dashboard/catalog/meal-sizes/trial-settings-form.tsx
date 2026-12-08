@@ -21,6 +21,10 @@ type Category = { key: string; name: string; active: boolean; unit: "tiffin" | "
 
 const dayName = (d: string) => d.charAt(0).toUpperCase() + d.slice(1);
 
+export function TrialSettingsForms({ forms }: { forms: React.ComponentProps<typeof TrialSettingsForm>[] }) {
+  return <div className="flex flex-col gap-6">{forms.map((f) => <TrialSettingsForm key={f.category.key} {...f} />)}</div>;
+}
+
 export function TrialSettingsForm({ category, value, frequencies }: { category: Category; value: TrialSettings; frequencies: Frequency[] }) {
   const router = useRouter();
   const [on, setOn] = useState(value.maxDays != null);

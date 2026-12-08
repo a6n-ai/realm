@@ -27,7 +27,8 @@ export type TimelineActivity = {
   actor: { label: string; kind: "system" | "staff" | "customer" };
   /** The order's rank among the customer's orders: 1 or null is the first sale, 2+ a renewal round. */
   orderRank: number | null;
-  details: Record<string, unknown> | null;
+  /** Of the stored details, only a renewal status change is read. */
+  details: { renewalStatusFrom?: string | null; renewalStatusTo?: string | null } | null;
 };
 
 // Categorical colours (raw palette with dark pair). Violet and teal match the note / follow-up quick actions.

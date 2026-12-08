@@ -116,13 +116,13 @@ const hidden = (visible: Visible) => visible !== "all" && visible.length === 0;
 export type LookOutStats = { flagged: number; running: number; unpaid: number; inRange: number };
 
 /** Look out for cards: the flagged set ignores dates, only the last card follows the range (epoch ms). */
-export async function getLookOutStats(visible: Visible, range: { from: number; to: number }): Promise<LookOutStats> {
+export async function getLookOutStats(visible: Visible, range: { from: number; to: number }, opts: { hidePayments?: boolean } = {}): Promise<LookOutStats> {
   if (hidden(visible)) return { flagged: 0, running: 0, unpaid: 0, inRange: 0 };
   const [r] = await db
     .select({
       flagged: sql<number>`cast(count(*) as int)`,
       running: sql<number>`cast(count(*) filter (where ${orderStatusIn(RUNNING)}) as int)`,
-      unpaid: sql<number>`cast(count(*) filter (where ${paymentReviewWhere()}) as int)`,
+      unpaid: opts.hidePayments ? sql<number>`0` : sql<number>`cast(count(*) filter (where ${paymentReviewWhere()}) as int)`,
       inRange: sql<number>`cast(count(*) filter (where ${orders.lookOutAt} between ${range.from} and ${range.to}) as int)`,
     })
     .from(orders)
