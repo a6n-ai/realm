@@ -14,14 +14,21 @@ import { PageHeader } from "../../../../components/shell/page-header";
 import { ordersFn } from "../../../../lib/orders/orders.fns";
 import { customerFn } from "../../../../lib/customers/customers.fns";
 import { errorText } from "../../../../lib/error-copy";
+import { customerWalletFn } from "../../../../lib/wallet/wallet.fns";
+import { AdjustWalletDialog } from "../../../../components/wallet/adjust-dialog";
+import { WalletHistory } from "../../../../components/wallet/history";
 
 const dateFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Dubai" });
 
 export const Route = createFileRoute("/app/staff/customers/$id")({
   loader: async ({ params }) => {
-    const [record, orders] = await Promise.all([customerFn({ data: { id: params.id } }), ordersFn({ data: { tab: "all", customerId: params.id, page: 1 } })]);
-    // null orders: this viewer cannot see orders, so the card is left out.
-    return record ? { ...record, orders } : null;
+    const [record, orders, wallet] = await Promise.all([
+      customerFn({ data: { id: params.id } }),
+      ordersFn({ data: { tab: "all", customerId: params.id, page: 1 } }),
+      customerWalletFn({ data: { customerId: params.id } }),
+    ]);
+    // null orders or wallet: this viewer cannot see them, so the card is left out.
+    return record ? { ...record, orders, wallet } : null;
   },
   pendingComponent: () => <ListSkeleton />,
   errorComponent: ({ error }) => {
@@ -57,6 +64,7 @@ function CustomerPage() {
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
   const [ordering, setOrdering] = useState(false);
+  const [adjusting, setAdjusting] = useState(false);
   const goTo = useNavigate();
   if (!data) return <DeniedState />;
   const c = data.customer;
@@ -156,10 +164,24 @@ function CustomerPage() {
             )}
           </Card>
         ) : null}
-        {/* Payments and wallet join this page as those sections are ported. */}
+        {data.wallet?.wallet ? (
+          <Card
+            title={`Wallet · ${aedText(data.wallet.wallet.balanceAed)}`}
+            action={
+              data.wallet.canAdjust ? (
+                <Button size="sm" variant="ghost" onClick={() => setAdjusting(true)}>
+                  Credit or debit
+                </Button>
+              ) : null
+            }
+          >
+            <WalletHistory entries={data.wallet.wallet.entries.slice(0, 10)} />
+          </Card>
+        ) : null}
       </div>
       {editing ? <CustomerDialog customer={c} onClose={() => setEditing(false)} /> : null}
       {ordering ? <NewOrderDialog customerId={c.id} onClose={() => setOrdering(false)} onCreated={(id) => void goTo({ to: "/app/staff/orders/$id", params: { id } })} /> : null}
+      {adjusting && data.wallet?.wallet ? <AdjustWalletDialog customerId={c.id} customerName={c.name} balanceAed={data.wallet.wallet.balanceAed} onClose={() => setAdjusting(false)} /> : null}
       {adding ? <AddressDialog customerId={c.id} first={!c.addresses.length} onClose={() => setAdding(false)} /> : null}
     </>
   );

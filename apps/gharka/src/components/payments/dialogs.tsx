@@ -8,6 +8,7 @@ import { type FormEvent, useState } from "react";
 import { errorText } from "../../lib/error-copy";
 import { recordPaymentFn, refundPaymentFn } from "../../lib/payments/payments.fns";
 import { MANUAL_METHODS } from "../../lib/payments/schemas";
+import { payFromWalletFn } from "../../lib/wallet/wallet.fns";
 import { Choice, Field } from "../customers/forms";
 import { aedText } from "../orders/format";
 import { ResponsiveDialog } from "../responsive-dialog";
@@ -92,7 +93,7 @@ export function RefundDialog({ paymentId, method, leftAed, onClose }: { paymentI
       open
       onOpenChange={(o) => !o && onClose()}
       title="Refund payment"
-      description={method === "stripe" ? "Stripe returns the money to the customer's card." : `Record money you have already given back (${methodLabel(method).toLowerCase()}).`}
+      description={method === "stripe" ? "Stripe returns the money to the customer's card." : method === "wallet" ? "The money goes back into the customer's wallet." : `Record money you have already given back (${methodLabel(method).toLowerCase()}).`}
     >
       <form onSubmit={submit} className="grid gap-4">
         <Field id="ref-amount" label={`Amount (AED, up to ${leftAed})`}>
@@ -103,6 +104,23 @@ export function RefundDialog({ paymentId, method, leftAed, onClose }: { paymentI
         </Field>
         <FormError error={error} />
         <Actions onClose={onClose} pending={pending} label="Refund" />
+      </form>
+    </ResponsiveDialog>
+  );
+}
+
+export function PayFromWalletDialog({ orderId, outstandingAed, walletAed, onClose }: { orderId: string; outstandingAed: number; walletAed: number; onClose: () => void }) {
+  const most = Math.min(outstandingAed, walletAed);
+  const [amount, setAmount] = useState(String(most));
+  const { submit, error, pending } = useSubmit(() => payFromWalletFn({ data: { orderId, amountAed: Number(amount) } }), "Paid from wallet", onClose);
+  return (
+    <ResponsiveDialog open onOpenChange={(o) => !o && onClose()} title="Pay from wallet" description={`${aedText(walletAed)} in the wallet; ${aedText(outstandingAed)} owed.`}>
+      <form onSubmit={submit} className="grid gap-4">
+        <Field id="walpay-amount" label="Amount (AED)">
+          <Input id="walpay-amount" type="number" inputMode="decimal" step="0.01" min="0.01" max={most} required value={amount} onChange={(e) => setAmount(e.target.value)} />
+        </Field>
+        <FormError error={error} />
+        <Actions onClose={onClose} pending={pending} label="Pay from wallet" />
       </form>
     </ResponsiveDialog>
   );

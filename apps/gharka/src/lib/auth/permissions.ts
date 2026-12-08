@@ -3,7 +3,7 @@ import { adminAc, defaultStatements, memberAc, ownerAc } from "better-auth/plugi
 // ---- Organisations (Better Auth organization plugin).
 
 /** The app's own resources, on top of Better Auth's default statements. */
-export const appStatement = { kitchen: ["read", "update"], customer: ["read", "create", "update"], order: ["read", "create", "update", "cancel"], inquiry: ["read", "create", "update"], payment: ["read", "create", "refund", "settings"] } as const;
+export const appStatement = { kitchen: ["read", "update"], customer: ["read", "create", "update"], order: ["read", "create", "update", "cancel"], inquiry: ["read", "create", "update"], payment: ["read", "create", "refund", "settings"], discount: ["read", "update"], wallet: ["read", "adjust"] } as const;
 
 export const orgStatement = { ...defaultStatements, ...appStatement } as const;
 export const orgAc = createAc(orgStatement);
@@ -12,8 +12,8 @@ export const orgRoles = {
   owner: orgAc.newRole({ ...ownerAc.statements, ...appStatement }),
   admin: orgAc.newRole({ ...adminAc.statements, ...appStatement }),
   // Members see the kitchen, take customers and orders over the phone and pause days; changing
-  // prices and recipes, editing an existing customer, cancelling an order, refunds and Stripe settings are for owners and admins.
-  member: orgAc.newRole({ ...memberAc.statements, kitchen: ["read"], customer: ["read", "create"], order: ["read", "create", "update"], inquiry: ["read", "create", "update"], payment: ["read", "create"] }),
+  // prices and recipes, editing an existing customer, cancelling an order, refunds, Stripe settings, discounts and wallet adjustments are for owners and admins.
+  member: orgAc.newRole({ ...memberAc.statements, kitchen: ["read"], customer: ["read", "create"], order: ["read", "create", "update"], inquiry: ["read", "create", "update"], payment: ["read", "create"], discount: ["read"], wallet: ["read"] }),
 };
 
 export type OrgRole = keyof typeof orgRoles;
@@ -66,6 +66,14 @@ export const PERMISSION_GROUPS: { resource: string; label: string; actions: { pe
     { permission: "payment:create", label: "Record payments and send Stripe links" },
     { permission: "payment:refund", label: "Refund payments" },
     { permission: "payment:settings", label: "Connect and disconnect Stripe" },
+  ] },
+  { resource: "discount", label: "Discounts", actions: [
+    { permission: "discount:read", label: "See discounts" },
+    { permission: "discount:update", label: "Add and change discounts" },
+  ] },
+  { resource: "wallet", label: "Wallet", actions: [
+    { permission: "wallet:read", label: "See wallet balances and history" },
+    { permission: "wallet:adjust", label: "Credit and debit wallets" },
   ] },
   { resource: "order", label: "Orders", actions: [
     { permission: "order:read", label: "See orders and their deliveries" },

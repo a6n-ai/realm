@@ -30,4 +30,6 @@ export const {
   integrationsConfig,
   payments,
   stripeEvents,
+  discounts,
+  walletEntries,
 } = buildTables(tables, "sqlite");

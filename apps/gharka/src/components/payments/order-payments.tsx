@@ -7,7 +7,7 @@ import { errorText } from "../../lib/error-copy";
 import { cancelPaymentFn, stripeLinkFn } from "../../lib/payments/payments.fns";
 import type { OrderMoney, PaymentRow } from "../../lib/payments/service";
 import { aedText } from "../orders/format";
-import { RecordPaymentDialog, RefundDialog } from "./dialogs";
+import { PayFromWalletDialog, RecordPaymentDialog, RefundDialog } from "./dialogs";
 import { dateTime, methodLabel, PaymentBadge } from "./format";
 
 type Refusal = { ok: false; code: string; message?: string };
@@ -26,6 +26,7 @@ async function copy(url: string) {
 export function OrderPayments({ orderId, live, money, stripe, canCreate, canRefund }: { orderId: string; live: boolean; money: OrderMoney; stripe: boolean; canCreate: boolean; canRefund: boolean }) {
   const router = useRouter();
   const [recording, setRecording] = useState(false);
+  const [walletPaying, setWalletPaying] = useState(false);
   const [refunding, setRefunding] = useState<PaymentRow | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const owed = money.outstandingAed > 0;
@@ -79,6 +80,11 @@ export function OrderPayments({ orderId, live, money, stripe, canCreate, canRefu
               Stripe payment link
             </Button>
           ) : null}
+          {money.walletAed > 0 && live ? (
+            <Button size="sm" variant="outline" onClick={() => setWalletPaying(true)}>
+              {`Pay from wallet (${aedText(money.walletAed)})`}
+            </Button>
+          ) : null}
           <Button size="sm" variant="outline" onClick={() => setRecording(true)}>
             Record payment
           </Button>
@@ -129,6 +135,7 @@ export function OrderPayments({ orderId, live, money, stripe, canCreate, canRefu
         </ul>
       )}
       {recording ? <RecordPaymentDialog orderId={orderId} outstandingAed={money.outstandingAed} onClose={() => setRecording(false)} /> : null}
+      {walletPaying ? <PayFromWalletDialog orderId={orderId} outstandingAed={money.outstandingAed} walletAed={money.walletAed} onClose={() => setWalletPaying(false)} /> : null}
       {refunding ? (
         <RefundDialog paymentId={refunding.id} method={refunding.method} leftAed={Math.round((refunding.amountAed - refunding.refundedAed) * 100) / 100} onClose={() => setRefunding(null)} />
       ) : null}

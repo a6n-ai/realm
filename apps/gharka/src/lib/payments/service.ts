@@ -24,7 +24,7 @@ export type PaymentRow = {
   expiresAt: number | null;
   createdAt: number;
 };
-export type OrderMoney = { totalAed: number; paidAed: number; outstandingAed: number; payments: PaymentRow[] };
+export type OrderMoney = { totalAed: number; paidAed: number; outstandingAed: number; walletAed: number; payments: PaymentRow[] };
 export type PaymentResult =
   | { ok: true; id: string; url?: string }
   | { ok: false; code: "invalid" | "not_found" | "overpay" | "nothing_owed" | "order_cancelled" | "too_much_refund" };
@@ -48,6 +48,16 @@ function tabWhere(tab: PaymentTab, now: number): SQL {
       return sql`1 = 1`;
   }
 }
+
+// The order's payment_status always follows its settled payments, so it is recomputed, never set by hand.
+export const recomputePaymentStatus = (org: string, orderId: string, at: number) => sql`UPDATE orders SET payment_status = (
+    SELECT CASE
+      WHEN coalesce(sum(p.amount - p.refunded), 0) >= orders.total AND orders.total > 0 THEN 'paid'
+      WHEN coalesce(sum(p.amount - p.refunded), 0) > 0 THEN 'partial'
+      WHEN coalesce(sum(p.refunded), 0) > 0 THEN 'refunded'
+      ELSE 'unpaid' END
+    FROM payments p WHERE p.order_id = orders.id AND p.status = 'paid'), updated_at = ${at}
+  WHERE id = ${orderId} AND organization_id = ${org}`;
 
 export function createPaymentService(db: CrmDb, org: string, now: () => number = Date.now) {
   const toRow = (r: Raw, at: number): PaymentRow => ({
@@ -73,15 +83,7 @@ export function createPaymentService(db: CrmDb, org: string, now: () => number =
     sql`INSERT INTO order_activity (id, created_at, created_by, organization_id, order_id, type, data)
       VALUES (${newId("oac")}, ${now()}, ${userId}, ${org}, ${orderId}, ${type}, ${JSON.stringify(data)})`;
 
-  // The order's payment_status always follows its settled payments, so it is recomputed, never set by hand.
-  const recompute = (orderId: string) => sql`UPDATE orders SET payment_status = (
-      SELECT CASE
-        WHEN coalesce(sum(p.amount - p.refunded), 0) >= orders.total AND orders.total > 0 THEN 'paid'
-        WHEN coalesce(sum(p.amount - p.refunded), 0) > 0 THEN 'partial'
-        WHEN coalesce(sum(p.refunded), 0) > 0 THEN 'refunded'
-        ELSE 'unpaid' END
-      FROM payments p WHERE p.order_id = orders.id AND p.status = 'paid'), updated_at = ${now()}
-    WHERE id = ${orderId} AND organization_id = ${org}`;
+  const recompute = (orderId: string) => recomputePaymentStatus(org, orderId, now());
 
   async function order(orderId: string) {
     const [o] = await db.all<{ id: string; customer_id: string; total: number; status: string; plan_name: string; email: string | null; paid: number }>(sql`
@@ -107,8 +109,17 @@ export function createPaymentService(db: CrmDb, org: string, now: () => number =
       const o = await order(orderId);
       if (!o) return null;
       const at = now();
-      const rows = await db.all<Raw>(sql`${select} WHERE p.order_id = ${orderId} AND p.organization_id = ${org} ORDER BY p.created_at DESC`);
-      return { totalAed: o.total / 100, paidAed: o.paid / 100, outstandingAed: Math.max(0, o.total - o.paid) / 100, payments: rows.map((r) => toRow(r, at)) };
+      const [rows, [w]] = await Promise.all([
+        db.all<Raw>(sql`${select} WHERE p.order_id = ${orderId} AND p.organization_id = ${org} ORDER BY p.created_at DESC`),
+        db.all<{ balance: number }>(sql`SELECT coalesce(sum(amount), 0) AS balance FROM wallet_entries WHERE customer_id = ${o.customer_id} AND organization_id = ${org}`),
+      ]);
+      return {
+        totalAed: o.total / 100,
+        paidAed: o.paid / 100,
+        outstandingAed: Math.max(0, o.total - o.paid) / 100,
+        walletAed: (w?.balance ?? 0) / 100,
+        payments: rows.map((r) => toRow(r, at)),
+      };
     },
 
     /** Any Stripe link still payable; Stripe cannot be disconnected or switched while one is out. */
@@ -170,7 +181,7 @@ export function createPaymentService(db: CrmDb, org: string, now: () => number =
 
     /** Stripe refunds go through Stripe first; the webhook later confirms the same figure. */
     async refund(input: RefundInput, actor: Actor, stripeRefund?: StripeRefunder): Promise<PaymentResult> {
-      const [p] = await db.all<Raw>(sql`SELECT id, order_id, method, amount, refunded, intent_id FROM payments WHERE id = ${input.id} AND organization_id = ${org} AND status = 'paid'`);
+      const [p] = await db.all<Raw>(sql`SELECT id, order_id, customer_id, method, amount, refunded, intent_id FROM payments WHERE id = ${input.id} AND organization_id = ${org} AND status = 'paid'`);
       if (!p) return { ok: false, code: "not_found" };
       const amount = fils(input.amountAed);
       if (amount > (p.amount as number) - (p.refunded as number)) return { ok: false, code: "too_much_refund" };
@@ -183,6 +194,11 @@ export function createPaymentService(db: CrmDb, org: string, now: () => number =
         sql`UPDATE payments SET refunded = refunded + ${amount}, updated_at = ${now()}, updated_by = ${actor.userId} WHERE id = ${p.id}`,
         activity(p.order_id as string, actor.userId, "refund", { amount, method: p.method as string, note: input.note ?? null }),
         recompute(p.order_id as string),
+        // A wallet payment is refunded back into the wallet it came from.
+        ...(p.method === "wallet"
+          ? [sql`INSERT INTO wallet_entries (id, created_at, created_by, organization_id, customer_id, amount, type, order_id, payment_id, note)
+              VALUES (${newId("wal")}, ${now()}, ${actor.userId}, ${org}, ${p.customer_id}, ${amount}, 'refund', ${p.order_id}, ${p.id}, ${input.note ?? null})`]
+          : []),
       ]);
       return { ok: true, id: p.id as string };
     },

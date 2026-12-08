@@ -21,6 +21,7 @@ beforeEach(async () => {
     env.DB.prepare("delete from customer_addresses"),
     env.DB.prepare("delete from customers"),
     env.DB.prepare("delete from plans"),
+    env.DB.prepare("delete from discounts"),
     env.DB.prepare("delete from users"),
     env.DB.prepare("insert into users (id, name, email, status, created_at, updated_at) values ('usr_o', 'Olive', 'o@x.io', 'active', ?, ?)").bind(NOW, NOW),
     orgStmt(),
@@ -95,4 +96,14 @@ test("tabs split running, upcoming and ended orders", async () => {
   expect(await svc().counts()).toMatchObject({ active: 0, upcoming: 1, all: 1 });
   expect(await svc(Date.parse("2026-12-10T06:00:00Z")).counts()).toMatchObject({ active: 1, upcoming: 0 });
   expect(await svc(Date.parse("2026-12-20T06:00:00Z")).counts()).toMatchObject({ ended: 1 });
+});
+
+test("the best active duration discount is priced on the server and kept on the order", async () => {
+  await env.DB.batch([
+    env.DB.prepare("insert into discounts (id, created_at, updated_at, organization_id, label, min_days, pct) values ('dsc_m', ?, ?, ?, 'Month', 26, 1000)").bind(NOW, NOW, TEST_ORG),
+    env.DB.prepare("insert into discounts (id, created_at, updated_at, organization_id, label, min_days, pct, active) values ('dsc_off', ?, ?, ?, 'Old', 6, 5000, 0)").bind(NOW, NOW, TEST_ORG),
+  ]);
+  expect((await svc().get(await create()))?.totalAed).toBe(540);
+  const month = await svc().get(await create({ days: 26, startDate: "2026-12-21" }));
+  expect(month).toMatchObject({ totalAed: 2106, discountAed: 234, discountPct: 1000 });
 });

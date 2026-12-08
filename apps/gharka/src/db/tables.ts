@@ -350,6 +350,9 @@ const orders = defineTable(
     days: c.int("days").notNull(),
     startDate: c.string("start_date", 10).notNull(),
     pricePerDay: c.int("price_per_day").notNull(),
+    // Duration discount snapshotted at order time: percent x100 (1000 = 10%) and the fils taken off.
+    discountPct: c.int("discount_pct").notNull().default(0),
+    discount: c.int("discount").notNull().default(0),
     total: c.int("total").notNull(),
     // pending (not started) | active | cancelled | completed. Paid-ness lives on payment_status.
     status: c.string("status", 16).notNull().default("active"),
@@ -481,6 +484,41 @@ const payments = defineTable(
   ],
 );
 
+// ---- Discounts: a percent off a plan bought for at least min_days delivery days. The best
+// active rule that the order's length reaches applies; it is priced on the server only.
+
+const discounts = defineTable(
+  "discounts",
+  {
+    ...c.updatable("dsc"),
+    organizationId: orgRef().notNull(),
+    label: c.string("label", 80).notNull(),
+    minDays: c.int("min_days").notNull(),
+    // Percent x100: 1000 = 10%.
+    pct: c.int("pct").notNull(),
+    active: c.bool("active").notNull().default(true),
+  },
+  (t) => [index("discounts_org_idx").on(t.organizationId, t.minDays)],
+);
+
+// ---- Wallet: a customer's AED credit. Signed fils, one row per movement; the balance is the sum.
+// credit/debit are staff adjustments, payment spends on an order, refund puts a wallet payment back.
+
+const walletEntries = defineTable(
+  "wallet_entries",
+  {
+    ...c.base("wal"),
+    organizationId: orgRef().notNull(),
+    customerId: c.ref("customer_id").notNull().references(() => customers.columns.id),
+    amount: c.int("amount").notNull(),
+    type: c.string("type", 16).notNull(),
+    orderId: c.ref("order_id").references(() => orders.columns.id),
+    paymentId: c.ref("payment_id").references(() => payments.columns.id),
+    note: c.text("note"),
+  },
+  (t) => [index("wallet_entries_customer_idx").on(t.customerId, t.createdAt), index("wallet_entries_org_idx").on(t.organizationId, t.createdAt)],
+);
+
 // Stripe retries and replays webhooks; an event id is applied once.
 const stripeEvents = defineTable(
   "stripe_events",
@@ -522,4 +560,6 @@ export const tables = {
   integrationsConfig,
   payments,
   stripeEvents,
+  discounts,
+  walletEntries,
 };

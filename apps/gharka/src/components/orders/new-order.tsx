@@ -10,6 +10,7 @@ import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { errorText } from "../../lib/error-copy";
 import { createOrderFn, newOrderDataFn } from "../../lib/orders/orders.fns";
 import { DURATIONS, formatAed, formatDay, fromIso, isDeliveryDay, lastDelivery, MEAL_OPTIONS } from "../../lib/plan-builder";
+import { pctText, priceOrder } from "../../lib/discounts/pricing";
 import { ResponsiveDialog } from "../responsive-dialog";
 
 type Data = NonNullable<Awaited<ReturnType<typeof newOrderDataFn>>>;
@@ -104,7 +105,8 @@ function OrderForm({
   const n = Number(days);
   const validStart = Boolean(start) && isDeliveryDay(fromIso(start)) && start >= data.earliest;
   // Display only: the server prices the order again from the plans table.
-  const total = plan && n > 0 ? plan.priceAed[tier] * n : null;
+  const quote = plan && n > 0 ? priceOrder(Math.round(plan.priceAed[tier] * 100), n, data.discounts) : null;
+  const total = quote ? quote.total / 100 : null;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -181,7 +183,10 @@ function OrderForm({
         </Field>
         <div className="grid content-end gap-1 text-sm">
           <p className="text-muted-foreground">{validStart && n > 0 ? `Last delivery ${formatDay(lastDelivery(fromIso(start), n))}` : "Sundays are off"}</p>
-          <p className="font-mono text-base tabular-nums">{total === null ? "—" : formatAed(total)}</p>
+          <p className="grid justify-items-end">
+            <span className="font-mono text-base tabular-nums">{total === null ? "—" : formatAed(total)}</span>
+            {quote && quote.discount > 0 ? <span className="text-xs text-muted-foreground">{`${quote.discountLabel}: ${pctText(quote.discountPct)} off`}</span> : null}
+          </p>
         </div>
       </div>
       <Field id="ord-notes" label="Notes (optional)">

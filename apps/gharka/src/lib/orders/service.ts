@@ -2,6 +2,8 @@ import { atomic, newId } from "@foundry/database";
 import { type SQL, sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
+import { priceOrder } from "../discounts/pricing";
+import { createDiscountService } from "../discounts/service";
 import { fromIso, isDeliveryDay, startWindow, toIso } from "../plan-builder";
 import { cutoffAt, deliveryDates, nextDeliveryAfter } from "./schedule";
 import type { CreateOrderInput, OrderListInput, OrderTab } from "./schemas";
@@ -29,7 +31,7 @@ export type OrderRow = {
 export type DeliveryRow = { id: string; date: string; status: string; cutoffAt: number; makeupFor: string | null };
 export type ActivityData = Record<string, string | number | null>;
 export type ActivityRow = { id: string; type: string; createdAt: number; actorName: string | null; data: ActivityData | null };
-export type OrderDetail = OrderRow & { pricePerDayAed: number; addressText: string | null; notes: string | null; customerPhone: string | null; deliveries: DeliveryRow[]; activity: ActivityRow[] };
+export type OrderDetail = OrderRow & { pricePerDayAed: number; discountAed: number; discountPct: number; addressText: string | null; notes: string | null; customerPhone: string | null; deliveries: DeliveryRow[]; activity: ActivityRow[] };
 export type OrderResult = { ok: true; id: string } | { ok: false; code: "invalid" | "not_found" | "overlap" | "too_late" | "start_too_soon" | "already_converted" };
 
 type Raw = Record<string, string | number | null>;
@@ -118,6 +120,8 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       return {
         ...toRow(r),
         pricePerDayAed: (r.price_per_day as number) / 100,
+        discountAed: (r.discount as number) / 100,
+        discountPct: r.discount_pct as number,
         addressText: r.address_text as string | null,
         notes: r.notes as string | null,
         customerPhone: r.customer_phone as string | null,
@@ -128,10 +132,13 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
 
     /** Price a plan on the server: the client never sends money. */
     async quote(planKey: string, tier: string, days: number) {
-      const [p] = await db.all<Raw>(sql`SELECT price_s, price_m, price_l FROM plans WHERE organization_id = ${org} AND key = ${planKey} AND active = 1`);
+      const [[p], rules] = await Promise.all([
+        db.all<Raw>(sql`SELECT price_s, price_m, price_l FROM plans WHERE organization_id = ${org} AND key = ${planKey} AND active = 1`),
+        createDiscountService(db, org).active(),
+      ]);
       if (!p) return null;
       const perDay = p[`price_${tier.toLowerCase()}`] as number;
-      return { pricePerDay: perDay, total: perDay * days };
+      return { pricePerDay: perDay, ...priceOrder(perDay, days, rules) };
     },
 
     async create(input: CreateOrderInput, actor: Actor): Promise<OrderResult> {
@@ -169,14 +176,14 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       const at = now();
       await atomic(db, () => [
         sql`INSERT INTO orders (id, created_at, created_by, updated_at, updated_by, organization_id, customer_id, plan_key, tier, meals, days, start_date,
-            price_per_day, total, status, payment_status, address_id, address_text, notes, source)
+            price_per_day, discount_pct, discount, total, status, payment_status, address_id, address_text, notes, source)
           VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${input.customerId}, ${input.planKey}, ${input.tier}, ${input.meals}, ${input.days},
-            ${input.startDate}, ${price.pricePerDay}, ${price.total}, 'active', 'unpaid', ${(address?.id as string) ?? null}, ${addressText}, ${input.notes ?? null}, 'staff')`,
+            ${input.startDate}, ${price.pricePerDay}, ${price.discountPct}, ${price.discount}, ${price.total}, 'active', 'unpaid', ${(address?.id as string) ?? null}, ${addressText}, ${input.notes ?? null}, 'staff')`,
         ...dates.map(
           (d) => sql`INSERT INTO deliveries (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, date, status, cutoff_at)
             VALUES (${newId("dlv")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${id}, ${d}, 'scheduled', ${cutoffAt(d)})`,
         ),
-        activity(id, actor, "created", { plan: input.planKey, tier: input.tier, days: input.days, start: input.startDate, total: price.total, inquiry: input.inquiryId ?? null }),
+        activity(id, actor, "created", { plan: input.planKey, tier: input.tier, days: input.days, start: input.startDate, total: price.total, discount: price.discount, inquiry: input.inquiryId ?? null }),
         ...(input.inquiryId
           ? [
               sql`UPDATE inquiries SET stage = 'converted', order_id = ${id}, next_follow_up_at = NULL, updated_at = ${at}, updated_by = ${actor.userId}

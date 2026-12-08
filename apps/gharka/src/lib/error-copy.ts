@@ -21,6 +21,7 @@ export const { errorText, reasonText } = createErrorText({
   name_taken: "That name is already used.",
   duplicate: "A customer with that email or phone already exists.",
   already_converted: "This lead already has a running order.",
+  insufficient: "The wallet does not have enough credit.",
   overpay: "That is more than the order still owes.",
   nothing_owed: "This order is already paid in full.",
   order_cancelled: "This order is cancelled.",

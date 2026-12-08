@@ -5,6 +5,7 @@ import { depsFor } from "../deps";
 import { read, refusing, WRITE } from "../guarded.fns";
 import { startWindow, toIso } from "../plan-builder";
 import { validate } from "../schemas";
+import { createDiscountService } from "../discounts/service";
 import { createKitchenService } from "../kitchen/service";
 import { createOrderSchema, dayActionSchema, orderIdSchema, orderListSchema } from "./schemas";
 import { createOrderService } from "./service";
@@ -36,17 +37,19 @@ export const orderFn = createServerFn({ method: "GET" })
 export const newOrderDataFn = createServerFn({ method: "GET" }).handler(() =>
   read("order:create", async (actor) => {
     const db = depsFor(env).db;
-    const [customers, addresses, plans] = await Promise.all([
+    const [customers, addresses, plans, discounts] = await Promise.all([
       db.all<{ id: string; name: string; phone: string | null }>(sql`SELECT id, name, phone FROM customers WHERE organization_id = ${actor.organizationId} ORDER BY name COLLATE NOCASE`),
       db.all<{ id: string; customer_id: string; label: string; area: string; is_default: number }>(
         sql`SELECT id, customer_id, label, area, is_default FROM customer_addresses WHERE organization_id = ${actor.organizationId} ORDER BY is_default DESC, created_at`,
       ),
       createKitchenService(db, actor.organizationId).plans(),
+      createDiscountService(db, actor.organizationId).active(),
     ]);
     return {
       customers,
       addresses: addresses.map((a) => ({ id: a.id, customerId: a.customer_id, label: `${a.label} · ${a.area}`, isDefault: a.is_default === 1 })),
       plans: plans.map((p) => ({ key: p.key, name: p.name, priceAed: p.priceAed })),
+      discounts,
       earliest: toIso(startWindow(new Date()).earliest),
     };
   }),

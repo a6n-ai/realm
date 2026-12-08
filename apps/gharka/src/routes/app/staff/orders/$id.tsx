@@ -16,6 +16,7 @@ import { OrderPayments } from "../../../../components/payments/order-payments";
 import { methodLabel } from "../../../../components/payments/format";
 import { orderPaymentsFn } from "../../../../lib/payments/payments.fns";
 import type { ActivityRow, DeliveryRow } from "../../../../lib/orders/service";
+import { pctText } from "../../../../lib/discounts/pricing";
 import { startWindow, toIso } from "../../../../lib/plan-builder";
 
 export const Route = createFileRoute("/app/staff/orders/$id")({
@@ -145,6 +146,7 @@ function OrderPage() {
               <Row label="Meals">{mealsLabel(o.meals)}</Row>
               <Row label="Dates">{`${shortDate(o.startDate)} – ${shortDate(o.lastDate)}`}</Row>
               <Row label="Price">{`${aedText(o.pricePerDayAed)} a day × ${o.days}`}</Row>
+              {o.discountAed > 0 ? <Row label="Discount">{`${pctText(o.discountPct)} · −${aedText(o.discountAed)}`}</Row> : null}
               <Row label="Total">
                 <span className="font-mono tabular-nums">{aedText(o.totalAed)}</span>
               </Row>

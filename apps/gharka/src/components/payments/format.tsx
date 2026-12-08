@@ -1,6 +1,6 @@
 import { Badge } from "@foundry/ui/badge";
 
-const METHOD = { stripe: "Stripe", cash: "Cash", bank_transfer: "Bank transfer", card_terminal: "Card terminal" } as const;
+const METHOD = { stripe: "Stripe", wallet: "Wallet", cash: "Cash", bank_transfer: "Bank transfer", card_terminal: "Card terminal" } as const;
 export const methodLabel = (m: string) => METHOD[m as keyof typeof METHOD] ?? m;
 
 /** One payment's state; a partly refunded payment still reads as paid, with the refund beside it. */
