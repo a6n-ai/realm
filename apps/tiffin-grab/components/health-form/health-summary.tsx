@@ -13,13 +13,14 @@ type Props = {
   s: WizardSelections;
   result: PricingResult | null;
   names: Record<string, string>;
+  mealsPerWeek?: number;
   loading?: boolean;
 };
 
 /** The Health price card. It lists the server's lines itself because the wizard's Invoice is titled "Your tiffin receipt". */
-export function HealthSummary({ catalog, s, result, names, loading = false }: Props) {
+export function HealthSummary({ catalog, s, result, names, mealsPerWeek, loading = false }: Props) {
   const money = useFormatMoney();
-  const facts = mealCheckoutFacts(catalog, s, names);
+  const facts = mealCheckoutFacts(catalog, s, names, mealsPerWeek);
   const plan = catalog.plans.find((x) => x.key === s.planKey)?.name;
   const size = catalog.mealSizes.find((x) => x.publicId === s.mealSizeId)?.name;
   const trial = facts?.perWeek.includes("trial");
@@ -44,11 +45,11 @@ export function HealthSummary({ catalog, s, result, names, loading = false }: Pr
             {result.lineItems.map((li) => (
               <li key={li.label} className="flex justify-between gap-2"><span className="text-muted-foreground">{li.label}</span><span className="nums">{money(li.amount)}</span></li>
             ))}
+            <li className="flex justify-between gap-2 text-muted-foreground"><span>Subtotal</span><span className="nums">{money(result.subtotal)}</span></li>
             {result.adjustments.map((d) => (
               <li key={d.label} className="flex justify-between gap-2 text-primary"><span>{d.label}</span><span className="nums">−{money(d.amount)}</span></li>
             ))}
           </ul>
-          <div className="flex justify-between gap-2 text-muted-foreground"><span>Subtotal</span><span className="nums">{money(result.subtotal)}</span></div>
           {(result.taxLines ?? []).map((t) => (
             <div key={t.name} className="flex justify-between gap-2 text-muted-foreground"><span>{t.name} ({t.ratePct}%)</span><span className="nums">{money(t.amount)}</span></div>
           ))}

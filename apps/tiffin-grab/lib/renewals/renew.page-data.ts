@@ -3,7 +3,7 @@ import { loadCheckoutProps } from "@/lib/checkout/load-props";
 import { myRenewalWindows, mySubscriptionsSummary } from "@/lib/deliveries/customer-deliveries.service";
 import type { PlanType } from "@/db/schema/enums";
 import { loadHealthFormInputs } from "@/lib/health-form/inputs";
-import { modeOptions, renewForm } from "@/lib/health-form/page-meta";
+import { modeOptions, renewForm, subscribeMeta, wizardPlanType } from "@/lib/health-form/page-meta";
 import { openModes } from "@/lib/mode/open-modes";
 import { LIVE, inOrderStatuses } from "@/lib/orders/status";
 import { findUnpaidRenewalForOwner, loadPriorSelections, loadQuickRenewForCustomer } from "@/lib/renewals/quick-renew.service";
@@ -24,12 +24,12 @@ export async function renewPageData(userId: bigint, orgId: string | null, params
   const unpaid = quoteParams || full ? null : await findUnpaidRenewalForOwner(userId);
   if (unpaid) return { kind: "unpaid" as const, payPublicId: unpaid.payPublicId };
   const health = kind === "health" ? await loadHealthFormInputs(orgId, mode) : null;
-  if (health) return { kind: "health" as const, mode, form: await healthProps(userId, orgId, params, full, mode, health) };
+  if (health) return { kind: "health" as const, mode, text: subscribeMeta(mode), form: await healthProps(userId, orgId, params, full, mode, health) };
   const quick = quoteParams || full ? null : await loadQuickRenewForCustomer(userId, orgId, mode);
   if (quick && renewPageMode({ quoteParams, full, data: quick }) === "quick") {
-    const checkout = await loadCheckoutProps(orgId);
+    const [checkout, open] = await Promise.all([loadCheckoutProps(orgId), openModes(orgId)]);
     if (!checkout) return { kind: "unavailable" as const };
-    return { kind: "quick" as const, mode, quick, checkout };
+    return { kind: "quick" as const, mode, quick, checkout, modes: modeOptions(open) };
   }
   return { kind: "wizard" as const, mode, wizard: await wizardProps(userId, orgId, params, full, mode) };
 }
@@ -77,9 +77,10 @@ async function wizardProps(userId: bigint, orgId: string | null, params: RenewPa
   const quoted = selectionsFromQuote(client, params);
   const base = quoted ?? prior;
   const foodCategory = client.plans.find((p) => p.key === base.planKey)?.foodCategory;
-  const [renewalWindows, checkout] = await Promise.all([
+  const [renewalWindows, checkout, open] = await Promise.all([
     myRenewalWindows(userId, client.plans.map((p) => p.foodCategory)),
     loadCheckoutProps(orgId),
+    openModes(orgId),
   ]);
   const initial = withFirstStart(client, base, today, foodCategory ? renewalWindows[foodCategory]?.earliestStart ?? null : null, holidayDates);
   const live = subs.filter((s) => inOrderStatuses(LIVE, s.status));
@@ -100,6 +101,7 @@ async function wizardProps(userId: bigint, orgId: string | null, params: RenewPa
   // A renewal and a new order share the stepper; only the origin and the picks differ.
   return {
     catalog: client,
+    initialPlanType: wizardPlanType(mode),
     closeHref: "/me",
     exitHref: "/me",
     origin: full ? "subscribe" : "renew",
@@ -114,5 +116,6 @@ async function wizardProps(userId: bigint, orgId: string | null, params: RenewPa
     popular,
     existingStartDates: live.map((s) => s.startDate).filter(Boolean),
     trial,
+    modes: modeOptions(open),
   } satisfies ComponentProps<typeof Wizard>;
 }

@@ -7,7 +7,7 @@ import { pageMeta } from "@/lib/landing/meta";
 import { MODE_COOKIE } from "@/lib/mode/cookie";
 import { REFERRAL_COOKIE } from "@/lib/referrals/cookie";
 import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
-import { referralShare, subscribePageData, subscribeText, type SubscribeParams } from "@/lib/wizard/subscribe.page-data";
+import { quoteModeHref, referralShare, subscribePageData, subscribeText, type SubscribeParams } from "@/lib/wizard/subscribe.page-data";
 import { newOrderHref } from "@/lib/wizard/selections";
 
 // A referral link previews (WhatsApp, iMessage, Facebook) as the friend's promo card with their code.
@@ -35,9 +35,12 @@ export const viewport: Viewport = {
 
 export default async function SubscribePage({ searchParams }: { searchParams: Promise<SubscribeParams> }) {
   const params = await searchParams;
+  const jar = await cookies();
+  const orgId = await resolveRequestOrg();
+  const moded = await quoteModeHref(params, orgId, jar.get(MODE_COOKIE)?.value);
+  if (moded) redirect(moded);
   // A staff estimate link carries the quoted plan; it rides along to the stepper.
   if ((await customerFunnelUserId()) != null) redirect(newOrderHref(params));
-  const jar = await cookies();
-  const data = await subscribePageData(params, { orgId: await resolveRequestOrg(), modeCookie: jar.get(MODE_COOKIE)?.value, refCookie: jar.get(REFERRAL_COOKIE)?.value });
+  const data = await subscribePageData(params, { orgId, modeCookie: jar.get(MODE_COOKIE)?.value, refCookie: jar.get(REFERRAL_COOKIE)?.value });
   return <SubscribeView data={data} />;
 }

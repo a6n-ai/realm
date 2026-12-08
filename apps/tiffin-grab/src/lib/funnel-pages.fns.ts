@@ -13,7 +13,7 @@ import { parseReferralCode, REFERRAL_COOKIE, setReferralCookie } from "@/lib/ref
 import { publicOrigin } from "@/lib/routing/apex";
 import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
 import { newOrderHref } from "@/lib/wizard/selections";
-import { referralShare, subscribePageData, subscribeText } from "@/lib/wizard/subscribe.page-data";
+import { quoteModeHref, referralShare, subscribePageData, subscribeText } from "@/lib/wizard/subscribe.page-data";
 import { publicAccess } from "./guarded";
 
 const search = (raw: unknown) => z.record(z.string(), z.string().optional()).parse(raw);
@@ -29,9 +29,12 @@ export const loadSubscribe = createServerFn({ method: "GET" })
   .validator(search)
   .handler(async ({ data }) => {
     publicAccess("the signed-out builder; a signed-in visitor is sent to their own order page");
-    if ((await customerFunnelUserId()) != null) redirect(newOrderHref(data));
     const jar = await cookies();
-    const request = { orgId: await resolveRequestOrg(), modeCookie: jar.get(MODE_COOKIE)?.value, refCookie: jar.get(REFERRAL_COOKIE)?.value };
+    const orgId = await resolveRequestOrg();
+    const moded = await quoteModeHref(data, orgId, jar.get(MODE_COOKIE)?.value);
+    if (moded) redirect(moded);
+    if ((await customerFunnelUserId()) != null) redirect(newOrderHref(data));
+    const request = { orgId, modeCookie: jar.get(MODE_COOKIE)?.value, refCookie: jar.get(REFERRAL_COOKIE)?.value };
     // The front door writes these from the page's address; a navigation inside the app never shows it that address.
     const mode = parseMode(data.mode);
     if (mode) setModeCookie(jar, mode, ((await headers()).get("host") ?? "").split(":")[0]!);

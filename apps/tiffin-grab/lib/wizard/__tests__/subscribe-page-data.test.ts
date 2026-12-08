@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/landing/reviews", () => ({ summaryOrNull: async () => ({ rating: 4.8, total: 12 }) }));
 
-const { referralShare, subscribePageData } = await import("../subscribe.page-data");
+const { quoteModeHref, referralShare, subscribePageData } = await import("../subscribe.page-data");
 const request = { orgId: null, modeCookie: undefined, refCookie: undefined };
 
 describe("subscribePageData", () => {
@@ -15,6 +15,18 @@ describe("subscribePageData", () => {
     expect(data.wizard.trust).toMatchObject({ rating: 4.8, reviews: 12 });
     expect(Object.keys(data.wizard)).not.toContain("today");
     expect(data.wizard.quote).toBeNull();
+  });
+
+  it("gives the builder its mode switch, and keeps it on the Indian plans for a Health template", async () => {
+    const data = await subscribePageData({}, request);
+    if (data.kind !== "builder") throw new Error(data.kind);
+    expect(data.wizard.initialPlanType).toBe("tiffin");
+    expect(Array.isArray(data.wizard.modes)).toBe(true);
+  });
+
+  it("redirects no link that quotes no plan", async () => {
+    expect(await quoteModeHref({}, null, undefined)).toBeNull();
+    expect(await quoteModeHref({ p: "no-such-plan" }, null, "healthy")).toBeNull();
   });
 
   it("takes ?ref= over the cookie, and names no gift for a code nobody has", async () => {

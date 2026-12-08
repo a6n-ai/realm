@@ -15,7 +15,7 @@ export function RenewPageView({ data }: { data: Awaited<ReturnType<typeof renewP
       <PageShell>
         <ModeSync mode={data.mode} />
         <div className="mx-auto w-full max-w-5xl">
-          <RenewCheckout data={data.quick} checkout={data.checkout} />
+          <RenewCheckout data={data.quick} checkout={data.checkout} modes={data.modes} />
         </div>
       </PageShell>
     );

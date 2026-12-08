@@ -16,6 +16,7 @@ export function DateField({
   maxDate,
   allowedDays,
   closedDates,
+  triggerText,
 }: {
   id: string;
   label: string;
@@ -28,6 +29,7 @@ export function DateField({
   allowedDays?: readonly string[];
   /** Closed days (YYYY-MM-DD) that cannot be picked. */
   closedDates?: readonly string[];
+  triggerText?: string;
 }) {
   const allowed = allowedDays && allowedDays.length > 0 ? allowedDays : undefined;
   return (
@@ -40,6 +42,7 @@ export function DateField({
       format={(iso) => formatDateOnly(iso)}
       min={minDate ?? today}
       max={maxDate}
+      triggerText={triggerText}
       disabledReason={(iso) => (closedDates?.includes(iso) ? "We are closed that day" : allowed && !allowed.includes(weekdayKey(parseIsoDateUtc(iso))) ? "Not a delivery day" : undefined)}
     />
   );

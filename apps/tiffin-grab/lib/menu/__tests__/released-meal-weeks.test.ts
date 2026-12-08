@@ -9,6 +9,7 @@ vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 const { db } = await import("@/db/client");
 const { dishes, menuWeeks } = await import("@/db/schema");
 const { releasedMealWeeks } = await import("../released-meal-weeks");
+const { healthDishPhoto } = await import("@/lib/landing/health-dishes");
 const { FX, releaseHealthWeek, resetQuantity, seedHealth, startSunday } = await import("./quantity-fixtures");
 
 describe("releasedMealWeeks", () => {
@@ -24,6 +25,19 @@ describe("releasedMealWeeks", () => {
     expect(weeks[0]!.weekStart).toBe(startSunday());
     expect(weeks[0]!.dishes.map((d) => d.publicId)).toEqual(h.dishIds.map((id) => publicIds.get(id)));
     expect(weeks[0]!.dishes.every((d) => d.planKey === FX.plan)).toBe(true);
+  });
+
+  it("carries each dish's photo URL and blurb", async () => {
+    const h = await seedHealth();
+    await db
+      .update(dishes)
+      .set({ description: "Grilled chicken, rice.\n720 cal · 47g protein · 89g carbs · 18g fat", image: { url: "https://files.example/a.webp" } as typeof dishes.$inferInsert.image })
+      .where(eq(dishes.id, h.dishIds[0]!));
+    await releaseHealthWeek(startSunday(), h.dishIds);
+    const [week] = await releasedMealWeeks("healthy", startSunday());
+    expect(week!.dishes[0]).toMatchObject({ photo: "https://files.example/a.webp", blurb: "Grilled chicken, rice." });
+    expect(week!.dishes[1]!.blurb).toBe("");
+    expect(week!.dishes[1]!.photo).toBe(healthDishPhoto(null, week!.dishes[1]!.name));
   });
 
   it("leaves out a draft week and a released week of another category", async () => {
