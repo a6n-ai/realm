@@ -30,7 +30,10 @@ describe("senderFor", () => {
     process.env.NOTIFY_FROM_EMAIL_HEALTH = health.email;
     expect(senderFor(event("healthgrab"))).toEqual(health);
     expect(senderFor(campaign("healthgrab"))).toEqual(health);
-    expect(senderFor(campaign("tiffingrab"))?.name).toBe("TiffinGrab");
+    expect(senderFor(event("tiffingrab"))?.name).toBe("TiffinGrab");
+  });
+  it("keeps a TiffinGrab campaign off the order mail address", () => {
+    expect(senderFor(campaign("tiffingrab"))).toBeUndefined();
   });
   it("leaves junk, null and missing brands on the default sender", () => {
     for (const b of ["evil", "", null, undefined, 7]) {
