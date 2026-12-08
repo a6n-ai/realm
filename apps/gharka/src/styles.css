@@ -1,20 +1,33 @@
 @layer ui-sdk;
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
+@import "@fontsource-variable/outfit";
 @import "tailwindcss";
 @import "@foundry/themes/tokens.css";
 @source "../node_modules/@foundry/ui/src";
 @source "../node_modules/@foundry/console/src";
 @source "../node_modules/@foundry/auth-ui/src";
 
-@custom-variant dark (&:is(.dark *));
+/* Dark exists on staff pages only: the brand design is light. */
+@custom-variant dark (&:is(.admin-ui, .admin-ui *):where(.dark *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: "Geist Variable", system-ui, sans-serif;
+  --font-sans: var(--app-font);
   --font-mono: "Geist Mono Variable", ui-monospace, monospace;
-  --font-heading: "Geist Variable", system-ui, sans-serif;
+  --font-heading: var(--app-font);
+  --color-brand: var(--brand);
+  --color-brand-soft: #4d8654;
+  --color-brand-foreground: var(--brand-foreground);
+  --color-ink: #182f25;
+  --color-cream: #f1e7d7;
+  --color-tint: #e4eee3;
+  --color-terracotta: #d75227;
+  --color-terracotta-tint: #fbe8df;
+  --color-on-dark-soft: #a9cdb2;
+  --color-veg: #2b7347;
+  --color-nonveg: #b5451f;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -76,6 +89,7 @@
 :root,
 .admin-ui {
   color-scheme: light;
+  --app-font: "Geist Variable", system-ui, sans-serif;
   --brand: #171717;
   --brand-foreground: #ffffff;
   --background: #ffffff;
@@ -135,9 +149,74 @@
   --page: #ffffff;
 }
 
-/* Dark is the default (src/lib/theme.ts). Placeholder monochrome until the brand is chosen: colour only carries meaning
-   (blue links and focus, green, amber, red). Repeated on .admin-ui, which the light block sets. */
-.dark,
+/* Public, sign-in and customer pages: the Figma file "Ghar Ka - Website design", v1 Light.
+   .admin-ui keeps the block above, so staff pages do not change. Muted text uses text/secondary:
+   the design's text/muted (#8b978f) is 2.7:1 on the page colour. */
+:root {
+  --app-font: "Outfit Variable", system-ui, sans-serif;
+  --brand: #2b7347;
+  --brand-foreground: #f1e7d7;
+  --page: #f7f2e8;
+  --background: #f7f2e8;
+  --foreground: #182f25;
+  --strong: #182f25;
+  --card: #ffffff;
+  --card-foreground: #182f25;
+  --popover: #ffffff;
+  --popover-foreground: #182f25;
+  --primary: #182f25;
+  --primary-foreground: #f1e7d7;
+  --secondary: #f1e7d7;
+  --secondary-foreground: #182f25;
+  --muted: #f1e7d7;
+  --muted-foreground: #55655b;
+  --accent: #e4eee3;
+  --accent-foreground: #182f25;
+  --border: #e8dfce;
+  --input: #e8dfce;
+  --ring: #2b7347;
+  --link: #2b7347;
+  --ok: #2b7347;
+  --bad: #b5451f;
+  --destructive: #b5451f;
+  --info: #2b7347;
+  --accent-badge: #2b7347;
+  --accent-badge-hover: #4d8654;
+  --accent-badge-foreground: #f1e7d7;
+  --radius: 0.75rem;
+  --ui-radius-control: 9999px;
+  --ui-radius-control-sm: 9999px;
+  --ui-radius-control-xs: 9999px;
+  --ui-radius-card: 1rem;
+}
+/* Buttons are pills; fields stay white rounded rectangles. */
+body:not(.admin-ui) :is([data-slot="input"], [data-slot="input-group"], [data-slot="select-trigger"], textarea) {
+  border-radius: 0.75rem;
+  background-color: var(--card);
+}
+body:not(.admin-ui) [data-slot="input-group"] [data-slot="input"] {
+  background-color: transparent;
+}
+
+/* The design's type scale (Outfit). Weight comes from font-light, font-semibold or font-bold.
+   type-* and not text-*: tailwind-merge would take an unknown text-* size for a colour. */
+@utility type-display { font-size: 4rem; line-height: 4.25rem; }
+@utility type-h1 { font-size: 2.75rem; line-height: 3.125rem; }
+@utility type-display-m { font-size: 2.375rem; line-height: 2.625rem; }
+@utility type-h2 { font-size: 2rem; line-height: 2.375rem; }
+@utility type-h3 { font-size: 1.375rem; line-height: 1.75rem; }
+@utility type-title { font-size: 1.125rem; line-height: 1.5rem; }
+@utility type-body { font-size: 1rem; line-height: 1.625rem; }
+@utility type-body-s { font-size: 0.875rem; line-height: 1.375rem; }
+@utility type-label { font-size: 0.875rem; line-height: 1.25rem; }
+@utility type-caption { font-size: 0.75rem; line-height: 1rem; }
+@utility type-overline { font-size: 0.6875rem; line-height: 0.875rem; letter-spacing: 0.08em; text-transform: uppercase; }
+@utility type-price { font-size: 2.5rem; line-height: 2.75rem; }
+
+/* Staff dark mode. Dark is the default (src/lib/theme.ts); colour only carries meaning. */
+html:has(body.admin-ui).dark {
+  color-scheme: dark;
+}
 .dark .admin-ui {
   color-scheme: dark;
   --brand: #ededed;

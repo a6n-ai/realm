@@ -11,7 +11,7 @@ function PublicLayout() {
     <div className="flex min-h-svh flex-col">
       <header className="border-b">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-5 py-3 sm:px-8">
-          <Link to="/" className="rounded-sm text-title-3 font-semibold tracking-tighter focus-visible:outline-2 focus-visible:outline-ring">
+          <Link to="/" className="rounded-sm type-h3 font-bold lowercase tracking-tight text-brand focus-visible:outline-2 focus-visible:outline-ring">
             Gharka
           </Link>
           <nav aria-label="Main" className="flex items-center gap-1">
@@ -33,7 +33,7 @@ function PublicLayout() {
       </div>
       <footer className="border-t">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-          <p className="font-mono text-caption text-muted-foreground">Placeholder site. Nothing here is final.</p>
+          <p className="type-caption text-muted-foreground">Placeholder site. Nothing here is final.</p>
           <nav aria-label="Footer" className="-mx-2.5 flex">
             <Link to="/about" className={NAV_LINK}>
               About
