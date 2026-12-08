@@ -20,8 +20,12 @@ function ownCopy(request: Request, response: Response): Response {
 
 type Ctx = { waitUntil(promise: Promise<unknown>): void };
 
+const NO_CACHE = { match: async () => undefined, put: async () => {} };
+/** A preview version (0% of traffic, beside the live one) shares caches.default with it, so it gets a cache that holds nothing. */
+export const cacheFor = (env: unknown) => ((env as { PREVIEW_VERSION?: string }).PREVIEW_VERSION ? NO_CACHE : undefined);
+
 /** The Worker's page cache (cloudflare/page-cache.js) around the TanStack app, with the same eligibility as on Next. */
-export async function throughEdgeCache(request: Request, env: unknown, ctx: Ctx, render: (request: Request) => Promise<Response>, cache?: unknown): Promise<Response> {
+export async function throughEdgeCache(request: Request, env: unknown, ctx: Ctx, render: (request: Request) => Promise<Response>, cache: unknown = cacheFor(env)): Promise<Response> {
   if (!isCacheablePage(request)) return ownCopy(request, await render(request));
   // Next's public pages cannot read cookies. These could, so a copy everyone gets is rendered for nobody in particular.
   const headers = new Headers(request.headers);

@@ -30,7 +30,8 @@ describe("beforeApp", () => {
     expect(bootOnce).toHaveBeenCalledTimes(1);
   });
 
-  it("does not start them for a static file, or on a Worker that has no workflows", () => {
+  it("does not start them for a static file, on a Worker that has no workflows, or on a preview version", () => {
+    expect(beforeApp(ask("/menu"), env({ PREVIEW_VERSION: "1" }), ctx)).toBeUndefined();
     expect(beforeApp(ask("/assets/app.js"), env(), ctx)).toBeUndefined();
     expect(beforeApp(ask("/menu"), env({ CAMPAIGN_WAKE: undefined }), ctx)).toBeUndefined();
     expect(bootOnce).not.toHaveBeenCalled();
