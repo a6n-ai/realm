@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { BRANDS } from "@/lib/brand";
 import { cancelWash, endWash, startWash, WASH_CAP_MS, WASH_HOLD_MS } from "../mode-wash";
 
 const node = () => document.querySelector<HTMLElement>('[data-mode-wash="healthy"]');
@@ -20,6 +21,24 @@ describe("mode wash", () => {
     expect(node()).not.toBeNull();
     expect(node()!.getAttribute("aria-hidden")).toBe("true");
     expect(node()!.style.pointerEvents).toBe("none");
+  });
+
+  const paint = (mode: "healthy" | "tiffin") => {
+    startWash(mode, document.createElement("button"));
+    const [circle, box] = document.querySelector(`[data-mode-wash="${mode}"]`)!.children as unknown as HTMLElement[];
+    const [disc, words] = box!.children as unknown as HTMLElement[];
+    const ripple = disc!.lastElementChild as HTMLElement;
+    return { field: circle!.style.background, disc: disc!.style.background, icon: disc!.style.color, ripple: ripple.style.border, pill: words!.style.background, words: words!.style.color };
+  };
+  const css = (color: string) => Object.assign(document.createElement("div").style, { color }).color;
+
+  it("washes Health in the website's colours: pistachio field, plum disc, pistachio leaf, white pill", () => {
+    expect(paint("healthy")).toEqual({ field: "var(--hg-field)", disc: "var(--hg-deep)", icon: "var(--hg-field)", ripple: "3px solid var(--hg-deep)", pill: css("#fff"), words: "var(--hg-ink)" });
+  });
+
+  it("leaves the Indian wash as it was", () => {
+    const accent = css(BRANDS.tiffingrab.accent);
+    expect(paint("tiffin")).toEqual({ field: accent, disc: css("#fff"), icon: accent, ripple: `3px solid ${css("#fff")}`, pill: css("#fff"), words: css("#1c1917") });
   });
 
   it("keeps one wash at a time", () => {

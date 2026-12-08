@@ -21,13 +21,20 @@ function element(styles: Partial<CSSStyleDeclaration>, ...children: Node[]) {
   return node;
 }
 
+// Health wears its website palette (globals.css); Indian wears its brand accent around white.
+const colours = (target: PlanType) => {
+  if (target === "healthy") return { field: "var(--hg-field)", disc: "var(--hg-deep)", icon: "var(--hg-field)", ripple: "var(--hg-deep)", words: "var(--hg-ink)" };
+  const accent = BRANDS[siteForPlanType(target)].accent;
+  return { field: accent, disc: "#fff", icon: accent, ripple: "#fff", words: "#1c1917" };
+};
+
 /** The icon, its ripple and the words in the middle of the screen. Each rises in, with no overshoot. */
-function moment(target: PlanType, accent: string) {
-  const disc = element({ position: "relative", display: "grid", placeItems: "center", width: "88px", height: "88px", borderRadius: "50%", background: "#fff", color: accent });
+function moment(target: PlanType, c: ReturnType<typeof colours>) {
+  const disc = element({ position: "relative", display: "grid", placeItems: "center", width: "88px", height: "88px", borderRadius: "50%", background: c.disc, color: c.icon });
   disc.innerHTML = `<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${MOMENT[target].icon}</svg>`;
-  const ripple = element({ position: "absolute", inset: "0", borderRadius: "50%", border: "3px solid #fff", opacity: "0" });
+  const ripple = element({ position: "absolute", inset: "0", borderRadius: "50%", border: `3px solid ${c.ripple}`, opacity: "0" });
   disc.append(ripple);
-  const words = element({ padding: "10px 18px", borderRadius: "999px", background: "#fff", color: "#1c1917", fontSize: "18px", fontWeight: "700", textAlign: "center" }, document.createTextNode(MOMENT[target].text));
+  const words = element({ padding: "10px 18px", borderRadius: "999px", background: "#fff", color: c.words, fontSize: "18px", fontWeight: "700", textAlign: "center" }, document.createTextNode(MOMENT[target].text));
   const box = element({ position: "absolute", inset: "0", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "20px", padding: "24px" }, disc, words);
 
   const rise = (node: Element, from: string, delay: number) => node.animate?.({ opacity: [0, 1], transform: [from, "none"] }, { duration: 320, delay, easing: EASE, fill: "backwards" });
@@ -63,7 +70,7 @@ export function startWash(target: PlanType, from: Pick<Element, "getBoundingClie
   if (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const box = from.getBoundingClientRect();
   const size = 2 * Math.hypot(window.innerWidth, window.innerHeight);
-  const accent = BRANDS[siteForPlanType(target)].accent;
+  const c = colours(target);
   // z-index 30 is under the z-40 top bars, so the thumb stays in sight while the colour spreads from it.
   const node = element({ position: "fixed", inset: "0", zIndex: "30", overflow: "hidden", pointerEvents: "none" });
   node.dataset.modeWash = target;
@@ -75,12 +82,12 @@ export function startWash(target: PlanType, from: Pick<Element, "getBoundingClie
     height: `${size}px`,
     left: `${box.left + box.width / 2 - size / 2}px`,
     top: `${box.top + box.height / 2 - size / 2}px`,
-    background: accent,
+    background: c.field,
   });
   node.append(circle);
   document.body.append(node);
   circle.animate?.({ transform: ["scale(0)", "scale(1)"] }, { duration: GROW_MS, easing: EASE });
-  node.append(moment(target, accent));
+  node.append(moment(target, c));
   // Date.now() runs in a tap handler, never in render: it times the rest of the hold.
   wash = { node, target, at: Date.now(), timers: [window.setTimeout(fade, WASH_CAP_MS)] };
 }
