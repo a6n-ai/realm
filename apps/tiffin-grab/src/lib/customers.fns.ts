@@ -11,7 +11,9 @@ export const loadCustomersList = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     await guard({ customer: ["read"] });
     const frame = await customersFrame(data);
+    // Streamed: Relay is asked for the suppressed addresses. Started first, so it runs beside the list and not after it.
+    const invites = frame.tab === "all" ? pendingInvites() : null;
+    invites?.catch(() => {});
     const [stats, list, newCustomer] = await Promise.all([customerStats(data), customerListData(data, frame.canFinance), newCustomerData()]);
-    // Streamed: Relay is asked for the suppressed addresses.
-    return { frame, stats, list, newCustomer, invites: frame.tab === "all" ? pendingInvites() : null };
+    return { frame, stats, list, newCustomer, invites };
   });

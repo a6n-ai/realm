@@ -6,7 +6,8 @@ import { guard } from "./guarded";
 
 export const loadGoogleMerchant = createServerFn({ method: "GET" }).handler(async () => {
   await guard({ settings: ["read"] });
-  const page = await googleMerchantPageData();
-  // Streamed: Google is asked on every view and may be slow.
-  return { ...page, status: merchantStatus(merchantDeps) };
+  // Streamed: Google is asked on every view and may be slow. Started first, so it does not queue behind the page's data.
+  const status = merchantStatus(merchantDeps);
+  status.catch(() => {});
+  return { ...(await googleMerchantPageData()), status };
 });
