@@ -72,7 +72,7 @@ export function planRowToExcelRecord(
     mealSize: row.mealSize,
     plan: row.planName,
     type: row.trial ? "Trial" : "Regular",
-    lastTiffin: row.lastTiffin,
+    lastTiffin: row.lastTiffin ?? "",
     renewal: statusLabel(rowStatus(row.status, row.lastTiffin, today)),
     status: trackLabel(row.track),
     lostReason: row.lostReason ? LOST_REASON_LABELS[row.lostReason] : "",
