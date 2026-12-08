@@ -29,7 +29,7 @@ describe("senderFor", () => {
   it("maps a known brand on an event or a campaign to that sender", () => {
     process.env.NOTIFY_FROM_EMAIL_HEALTH = health.email;
     expect(senderFor(event("healthgrab"))).toEqual(health);
-    expect(senderFor(campaign("healthgrab"))).toEqual(health);
+    expect(senderFor(campaign("healthgrab"))).toEqual({ ...health, name: "HealthGrab by TiffinGrab" });
     expect(senderFor(event("tiffingrab"))?.name).toBe("TiffinGrab");
   });
   it("keeps a TiffinGrab campaign off the order mail address", () => {
