@@ -15,7 +15,7 @@ const palette = decls(lines.find((l) => l.startsWith(":root {") && l.includes("-
 const health = lines.filter((l) => l.includes('[data-mode="healthy"]'));
 const light = health.filter((l) => l.includes("--primary-foreground: var(--hg-field)")).map(decls);
 const dark = health.filter((l) => l.includes("--primary: var(--hg-field)")).map(decls);
-const darkGround = decls(health.find((l) => l.startsWith(".dark ") && l.includes("--muted-foreground")) ?? "{}");
+const darkGround = decls(health.find((l) => l.startsWith(".dark ") && l.includes("--card:")) ?? "{}");
 
 const EMERALD_700 = "oklch(50.8% 0.118 165.612)";
 const EMERALD_400 = "oklch(76.5% 0.177 163.223)";
@@ -93,6 +93,11 @@ describe("Health theme tokens", () => {
     expect(first('[data-mode="healthy"]')).toBeGreaterThan(lines.lastIndexOf(website[2]!));
   });
 
+  it("grounds the form and the website on the same green", () => {
+    expect(palette["--hg-field"]).toBe("#B0E693");
+    expect(site).toContain("--hg-t0: #B0E693;");
+  });
+
   it("never fades the order flow to white in light", () => {
     for (const t of light) expect(t["--health-end"]).toMatch(/^#(?!fff)[0-9a-f]{6}$/i);
   });
@@ -116,10 +121,10 @@ describe("Health theme tokens", () => {
         ["button words, hover", t["--primary-foreground"]!, t["--primary-hover"]!],
         ["link on pistachio", t["--primary-text"]!, bg],
         ["link on the pale end", t["--primary-text"]!, end],
-        ["muted text on the pale end", "#6E6558", end],
+        ["muted text on the pale end", t["--muted-foreground"]!, end],
         ["pill on wash", t["--pill-ink"]!, t["--primary-wash"]!],
         ["text on pistachio", "#241F1B", bg],
-        ["muted text on pistachio", "#6E6558", bg],
+        ["muted text on pistachio", t["--muted-foreground"]!, bg],
       ]);
       reaches(3, [
         ["button edge", t["--primary"]!, bg],
