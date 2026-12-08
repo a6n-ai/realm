@@ -11,9 +11,10 @@ import { cutoffTime } from "@/lib/deliveries/view/cutoff";
 import type { CutoffChangeView } from "@/lib/settings/cutoff-changes.service";
 import { cancelCutoffChangeAction } from "./actions";
 import { CutoffChangeDialog } from "./cutoff-change-dialog";
+import { NotifySwitch } from "./notify-switch";
 
 const TITLE = "Cutoff changes";
-const SUBTITLE = "Another cutoff time from a delivery date, until a date or for good. Customers are told.";
+const SUBTITLE = "Another cutoff time from a delivery date, until a date or for good. You choose whether customers are told.";
 
 const dates = (c: CutoffChangeView) =>
   !c.untilDate ? `Permanent, from ${humanDate(c.fromDate)}`
@@ -37,13 +38,14 @@ export function CutoffChangesCard({ changes, today }: { changes: CutoffChangeVie
 function ChangeRow({ change }: { change: CutoffChangeView }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [notify, setNotify] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   const cancel = () =>
     start(async () => {
       setError(null);
-      const res = await cancelCutoffChangeAction(change.publicId);
+      const res = await cancelCutoffChangeAction(change.publicId, notify);
       if ("error" in res) return setError(res.error);
       setOpen(false);
       toast.success(res.message ?? "Change cancelled");
@@ -58,10 +60,10 @@ function ChangeRow({ change }: { change: CutoffChangeView }) {
       </div>
       <ResponsiveDialog
         open={open}
-        onOpenChange={(o) => { setOpen(o); if (o) setError(null); }}
+        onOpenChange={(o) => { setOpen(o); if (o) { setNotify(true); setError(null); } }}
         trigger={<Button size="sm" variant="outline" aria-label={`Cancel change: ${cutoffTime(change.hour)}, ${dates(change)}`}>Cancel</Button>}
         title="Cancel this cutoff change?"
-        description="Deliveries still open go back to the usual hour, and customers are emailed right away."
+        description="Deliveries still open go back to the usual hour."
         footer={
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setOpen(false)}>Keep it</Button>
@@ -69,7 +71,13 @@ function ChangeRow({ change }: { change: CutoffChangeView }) {
           </div>
         }
       >
-        {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
+        <div className="grid gap-2">
+          <NotifySwitch id={`cut-cancel-notify-${change.publicId}`} checked={notify} onCheckedChange={setNotify} />
+          <p className="text-muted-foreground text-xs">
+            {notify ? "Customers get an email and an in-app notice that the usual cutoff time is back." : "Nobody is told."}
+          </p>
+          {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
+        </div>
       </ResponsiveDialog>
     </li>
   );

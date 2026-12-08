@@ -149,6 +149,15 @@ describe("cutoff notices", () => {
     expect(await sent("cutoff", b.order.userId!)).toEqual([]);
   });
 
+  it("tells nobody when notify is off, on a change or on its cancel", async () => {
+    const a = await makeTripOrder(A, `${PFX}a`);
+    const { publicId } = await createCutoffChange({ fromDate: "2030-01-09", hour: 12, notify: false }, null);
+    await cancelCutoffChange(publicId, null, false);
+    expect(await sent("cutoff", a.order.userId!)).toEqual([]);
+    expect(await sent("cutoff_cancelled", a.order.userId!)).toEqual([]);
+    expect(await stamped(a.order.id)).toMatchObject({ "2030-01-09": at("2030-01-09", 18) });
+  });
+
   it.each([
     ["temporary", { fromDate: "2030-01-09", untilDate: "2030-01-09", hour: 12 }],
     ["permanent", { fromDate: "2030-01-09", hour: 12 }],

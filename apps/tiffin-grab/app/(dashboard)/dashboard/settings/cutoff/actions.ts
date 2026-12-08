@@ -11,13 +11,13 @@ const OPTS: StaffActionOpts = { guard: { settings: ["write"] }, revalidate: ["/d
 export async function createCutoffChangeAction(input: CutoffChangeInput): Promise<ActionResult> {
   return staffAction(OPTS, async () => {
     await createCutoffChange(input, await currentUserId());
-    return "Cutoff change saved. Customers are being told.";
+    return input.notify === false ? "Cutoff change saved. Customers were not told." : "Cutoff change saved. Customers are being told.";
   });
 }
 
-export async function cancelCutoffChangeAction(publicId: string): Promise<ActionResult> {
+export async function cancelCutoffChangeAction(publicId: string, notify = true): Promise<ActionResult> {
   return staffAction(OPTS, async () => {
-    await cancelCutoffChange(publicId, await currentUserId());
-    return "Cutoff change cancelled. Customers are being told.";
+    await cancelCutoffChange(publicId, await currentUserId(), notify);
+    return notify ? "Cutoff change cancelled. Customers are being told." : "Cutoff change cancelled. Customers were not told.";
   });
 }
