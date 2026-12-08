@@ -147,7 +147,7 @@ export function RangeCalendarPicker({
             id={`${uid}-end`}
             aria-invalid={endInvalid || undefined}
             value={endText}
-            placeholder="Nov 30, 2026"
+            placeholder={parsedStart ? "Same day" : "Nov 30, 2026"}
             onChange={(e) => edit(setEndText, "to", e.target.value)}
             onKeyDown={onEnter}
           />

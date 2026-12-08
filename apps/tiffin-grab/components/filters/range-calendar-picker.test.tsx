@@ -99,6 +99,13 @@ describe("RangeCalendarPicker popover", () => {
     });
   });
 
+  it("says the end is the same day until one is picked", () => {
+    setup();
+    expect(end()).toHaveAttribute("placeholder", "Nov 30, 2026");
+    type(start(), "Dec 6, 2026");
+    expect(end()).toHaveAttribute("placeholder", "Same day");
+  });
+
   it("shows the business timezone and a Monday-first week", () => {
     setup();
     expect(screen.getByText(TZ)).toBeInTheDocument();
