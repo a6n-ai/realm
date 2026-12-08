@@ -1,29 +1,51 @@
 import { buttonVariants } from "@foundry/ui/button";
+import { cn } from "@foundry/ui/cn";
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { getSiteUrls } from "../lib/site.fns";
 
 const NAV_LINK =
   "inline-flex h-9 items-center rounded-md px-2.5 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring data-[status=active]:text-foreground";
 
+// shortcut: the wordmark is set in Outfit, until the logo SVG is exported from Figma.
+function Wordmark() {
+  return (
+    <Link to="/" className="rounded-sm type-h3 font-bold tracking-tight whitespace-nowrap text-brand focus-visible:outline-2 focus-visible:outline-ring">
+      ghar ka
+    </Link>
+  );
+}
+
+function SectionLinks({ className }: { className?: string }) {
+  return (
+    <>
+      <Link to="/" hash="plans" activeOptions={{ includeHash: true }} className={cn(NAV_LINK, className)}>
+        Meal plans
+      </Link>
+      <Link to="/" hash="menu" activeOptions={{ includeHash: true }} className={cn(NAV_LINK, className)}>
+        Menu
+      </Link>
+      <Link to="/about" className={cn(NAV_LINK, className)}>
+        About
+      </Link>
+    </>
+  );
+}
+
 function PublicLayout() {
   const { appUrl } = Route.useLoaderData();
   return (
     <div className="flex min-h-svh flex-col">
-      <header className="border-b">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-5 py-3 sm:px-8">
-          <Link to="/" className="rounded-sm type-h3 font-bold lowercase tracking-tight text-brand focus-visible:outline-2 focus-visible:outline-ring">
-            Gharka
-          </Link>
+      <header>
+        <div className="mx-auto flex max-w-[84rem] items-center justify-between gap-2 px-5 py-4 sm:px-8">
+          <Wordmark />
           <nav aria-label="Main" className="flex items-center gap-1">
-            <Link to="/about" className={NAV_LINK}>
-              About
-            </Link>
+            <SectionLinks className="max-md:hidden" />
             {/* Plain anchors: these pages live on the app host. */}
-            <a href={new URL("/login", appUrl).href} className={NAV_LINK}>
-              Sign in
+            <a href={new URL("/login", appUrl).href} className={cn(NAV_LINK, "md:ml-6")}>
+              Log in
             </a>
-            <a href={new URL("/signup", appUrl).href} className={buttonVariants({ size: "lg" })}>
-              Sign up
+            <a href={new URL("/signup", appUrl).href} className={cn(buttonVariants({ size: "lg" }), "h-11 px-5")}>
+              Start today
             </a>
           </nav>
         </div>
@@ -31,13 +53,11 @@ function PublicLayout() {
       <div className="flex flex-1 flex-col">
         <Outlet />
       </div>
-      <footer className="border-t">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-          <p className="type-caption text-muted-foreground">Placeholder site. Nothing here is final.</p>
-          <nav aria-label="Footer" className="-mx-2.5 flex">
-            <Link to="/about" className={NAV_LINK}>
-              About
-            </Link>
+      <footer>
+        <div className="mx-auto flex max-w-[84rem] flex-col gap-3 px-5 py-8 sm:px-8 lg:flex-row lg:items-center lg:justify-between">
+          <Wordmark />
+          <nav aria-label="Footer" className="-mx-2.5 flex flex-wrap">
+            <SectionLinks />
             <Link to="/privacy" className={NAV_LINK}>
               Privacy
             </Link>
@@ -45,6 +65,7 @@ function PublicLayout() {
               Terms
             </Link>
           </nav>
+          <p className="type-caption text-muted-foreground">Placeholder site. Nothing here is final. © Ghar Ka Meal Plan 2026</p>
         </div>
       </footer>
     </div>
