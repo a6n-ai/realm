@@ -70,7 +70,7 @@ export function MoreDrawer({
             <button
               type="button"
               onClick={() =>
-                signOut({ fetchOptions: { onSuccess: () => { window.location.href = "/login"; } } })
+                signOut()
               }
               className={rowClass}
             >

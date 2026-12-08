@@ -24,11 +24,13 @@ export const authClient = createAuthClient({
 
 export const { signIn, signUp, useSession } = authClient;
 
-export const signOut: typeof authClient.signOut = (...args) => {
+export async function signOut() {
   // Without this, the next person to sign in on the same tab gets the previous customer's plan, postal code and quote codes.
   wizardSession.clearAll();
   wizardSession.clearPostal();
   // Else Google One Tap auto-select signs the user straight back in.
   void preventGoogleAutoSignIn();
-  return authClient.signOut(...args);
-};
+  const result = await authClient.signOut();
+  // A full load: the router keeps page data in memory, and the next person on this tab would see it first.
+  if (!result.error) window.location.assign("/login");
+}

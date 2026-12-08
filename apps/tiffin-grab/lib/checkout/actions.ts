@@ -270,7 +270,7 @@ async function placeSubscription(rawInput: ConfirmInput): Promise<ConfirmResult>
   // so a number another account holds fails here instead of after the order exists.
   if (userId) await usersService.updateContact(userId, { phone: input.contact.phone ?? "" });
 
-  // Rep coupons flow only through the staff convert path: never honor one from the public payload.
+  // `input` is the request's own object: staff-only fields are cleared below, never taken from it.
   // Meta click IDs + IP/UA are captured on the customer's request; verifyPayment later runs from Stripe/staff and must
   // not read headers.
   const metaAttribution = await captureMetaAttribution({ eventSourceUrl });
@@ -279,6 +279,7 @@ async function placeSubscription(rawInput: ConfirmInput): Promise<ConfirmResult>
       ...input,
       contact: { ...input.contact, lat: resolvedDelivery?.lat ?? null, lng: resolvedDelivery?.lng ?? null },
       repCoupon: null,
+      currentOwner: null,
     },
     {
       actorId: userId,
