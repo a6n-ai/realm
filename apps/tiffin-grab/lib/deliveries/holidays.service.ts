@@ -117,7 +117,10 @@ async function announceDeclared(tx: Tx, order: Order, declared: Holiday[], own: 
     lastDate = last ? humanDate(last) : movedTo;
     outcome = `${many ? "Your tiffins for those days are" : "Your tiffin for that day is"} added back at the end of your plan (${movedTo}). Your plan now ends ${lastDate}.`;
   }
-  else if (added.length > 0) outcome = `Our kitchen is closed on ${date}. Some tiffins are added back at the end of your plan (${added.map(humanDate).join(", ")}); our team will place the rest.`;
+  else if (added.length > 0) {
+    movedTo = `${added.map(humanDate).join(", ")}; our team will place the rest`;
+    outcome = `Our kitchen is closed on ${date}. Some tiffins are added back at the end of your plan (${movedTo}).`;
+  }
   if (many && !waiting) outcome = `Our kitchen is closed on ${date}. ${outcome}`;
   const [first, last] = [own[0]!.date, own.at(-1)!.date];
   await enqueueNotification(tx, {
@@ -243,7 +246,7 @@ export async function createHoliday(
   const taken = new Set((await db.select({ date: holidays.date }).from(holidays)
     .where(and(eq(holidays.organizationId, input.organizationId), inArray(holidays.date, wanted)))).map((h) => h.date));
   const fresh = wanted.filter((d) => !taken.has(d));
-  const alreadyDeclared = wanted.length === 1 ? `${humanDate(input.date)} is already a holiday` : "Those days are already holidays";
+  const alreadyDeclared = wanted.length === 1 ? `${humanDate(input.date)} is already a holiday` : "Those days are already holidays. If some deliveries were not closed, use Re-apply.";
   if (fresh.length === 0) throw new ValidationError(alreadyDeclared);
   if (fresh.includes(now) && !input.confirmToday) return { created: false, preview: await previewHoliday({ organizationId: input.organizationId, date: now }, visible) };
 
