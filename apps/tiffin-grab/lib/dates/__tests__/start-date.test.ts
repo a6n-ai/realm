@@ -18,7 +18,9 @@ describe("validateStartDate", () => {
     expect(() => validateStartDate("2026-06-28", ALL, today)).toThrow(); // Sun
   });
   it("rejects a weekday not in allowedStartDays", () => {
-    expect(() => validateStartDate("2026-06-23", ["mon", "wed", "fri"], today)).toThrow(); // Tue not allowed
+    expect(() => validateStartDate("2026-06-23", ["mon", "wed", "fri"], today)).toThrow(
+      "This plan doesn't deliver on Tuesdays. Choose a start date on Mon, Wed, Fri.",
+    );
   });
   it("accepts a later allowed weekday", () => {
     expect(() => validateStartDate("2026-06-24", ["mon", "wed", "fri"], today)).not.toThrow(); // Wed
