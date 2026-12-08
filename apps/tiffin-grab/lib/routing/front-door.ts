@@ -188,7 +188,7 @@ async function route(input: FrontDoorInput, headers: Headers): Promise<Route> {
   if (SITE_PAGES.has(pathname) || friendPath || SIZE_PAGE.test(pathname)) return rewrite(`/site/${resolvedOrgId ?? "brand"}${pathname === "/" ? "" : friendPath ?? pathname}`);
 
   // The public API answers its own CORS (any origin, no credentials) and its own preflight.
-  if (onApi && pathname.startsWith("/api/public/")) return next();
+  if (onApi && (pathname.startsWith("/api/public/") || pathname.startsWith("/api/map/"))) return next();
   if (onApi) {
     const cors = corsHeaders(input.headers.get("origin"));
     // Preflight carries no cookies: answer before the session gate.

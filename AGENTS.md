@@ -6,7 +6,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 # Realm — agent guide
 
-Realm is a **multi-client Turborepo of apps** (TiffinGrab, Xplorers, and a6n, the internal a6n app: TanStack Start on Cloudflare Workers with D1, port 3003). Puchkaman was retired and lives in a6n-ai/archive. Shared packages are `@foundry/*` from [a6n-ai/foundry](https://github.com/a6n-ai/foundry) (Monarch AI packages go there too). Notifications are `@relay/*` from [a6n-ai/relay](https://github.com/a6n-ai/relay). Orientation:
+Realm is a **multi-client Turborepo of apps** (TiffinGrab, Xplorers, a6n, the internal a6n app: TanStack Start on Cloudflare Workers with D1, port 3003, and Gharka, same stack, port 3004: `apps/gharka/AGENTS.md`). Puchkaman was retired and lives in a6n-ai/archive. Shared packages are `@foundry/*` from [a6n-ai/foundry](https://github.com/a6n-ai/foundry) (Monarch AI packages go there too). Notifications are `@relay/*` from [a6n-ai/relay](https://github.com/a6n-ai/relay). Orientation:
 [`PROJECT.md`](.agents/docs/PROJECT.md) (product + roles + roadmap) and
 [`.agents/docs/realm/`](.agents/docs/realm/) (structure, add-a-client, add-a-package, dev/build).
 
@@ -166,7 +166,7 @@ below comes from an incident (2026-09-24/25).
    next `db:generate` diffs against the latest snapshot, and without it re-creates every
    table). Never commit a stray `.sql`/snapshot, and never edit or delete a shipped one.
    `.githooks/pre-push` and CI enforce this with `scripts/check-migration-journal.mjs`.
-D1 (`apps/a6n`, migrations in `apps/a6n/drizzle`): applied with `wrangler d1 migrations apply`,
+D1 (`apps/a6n` and `apps/gharka`, migrations in each app's `drizzle`): applied with `wrangler d1 migrations apply`,
 which tracks files by name in `d1_migrations` and ignores `when`. The filename rule replaces
 rule 4's ordering concern: `.sql` filenames strictly increase, and a shipped file is never
 renamed, edited or deleted (`scripts/check-migration-journal.mjs` enforces it). Rule 10's

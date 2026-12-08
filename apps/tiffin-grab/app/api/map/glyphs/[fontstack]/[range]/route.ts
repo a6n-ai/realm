@@ -1,9 +1,8 @@
-import { bodyToResponse, errorName, mapProvider, mapsLog } from "@/lib/maps/geo-maps";
+import { asset, MAP_FONTS } from "@/lib/maps/protomaps";
 
 export const dynamic = "force-dynamic";
 
-/** MapLibre requests ranges as `0-255.pbf`. Validated so the segment can't be
- *  used to reach anything else through the signed client. */
+/** MapLibre requests ranges as `0-255.pbf`. */
 const RANGE = /^\d{1,6}-\d{1,6}\.pbf$/;
 
 export async function GET(
@@ -13,17 +12,13 @@ export async function GET(
   const { fontstack, range } = await params;
   if (!RANGE.test(range)) return new Response("Bad glyph range", { status: 400 });
 
+  // The stack arrives percent-encoded and comma-joined; only fonts we uploaded reach the bucket.
+  let font: string | undefined;
   try {
-    // Next has already decoded the segment once; the stack name arrives
-    // percent-encoded from MapLibre, and the provider wants it decoded.
-    const { bytes, contentType } = await mapProvider().glyphs(decodeURIComponent(fontstack), range);
-    if (!bytes.length) return new Response("Empty glyph range", { status: 502 });
-    return bodyToResponse(bytes, contentType, "application/octet-stream");
-  } catch (e) {
-    mapsLog.error(
-      { errorName: errorName(e), fontstack, range },
-      "glyph request failed",
-    );
-    return new Response("Glyphs unavailable", { status: 502 });
+    font = decodeURIComponent(fontstack).split(",")[0];
+  } catch {
+    font = undefined;
   }
+  if (!font || !MAP_FONTS.includes(font)) return new Response("Unknown font", { status: 404 });
+  return asset(`fonts/${font}/${range}`, "application/x-protobuf");
 }

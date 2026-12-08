@@ -18,10 +18,6 @@ const SESSION_GATED: Record<string, string> = {
   "/api/address/resolve": "Places lookup, rate limited by IP",
   "/api/address/suggest": "Places typeahead, rate limited by IP",
   "/api/files/[...key]": "static files are public by path; secured ones need the ak token",
-  "/api/map/glyphs/[fontstack]/[range]": "map assets",
-  "/api/map/sprites/[file]": "map assets",
-  "/api/map/style": "map style",
-  "/api/map/tiles/[z]/[x]/[y]": "map tiles",
 };
 
 function routes(dir: string, base = ""): { path: string; file: string }[] {

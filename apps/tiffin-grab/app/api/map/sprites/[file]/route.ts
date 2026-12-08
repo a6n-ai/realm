@@ -1,4 +1,4 @@
-import { bodyToResponse, errorName, mapProvider, mapsLog } from "@/lib/maps/geo-maps";
+import { asset } from "@/lib/maps/protomaps";
 
 export const dynamic = "force-dynamic";
 
@@ -12,20 +12,5 @@ export async function GET(
 ): Promise<Response> {
   const { file } = await params;
   if (!ALLOWED.has(file)) return new Response("Unknown sprite", { status: 404 });
-
-  try {
-    const { bytes } = await mapProvider().sprite(file);
-    if (!bytes.length) return new Response("Empty sprite", { status: 502 });
-    // Derive the type from the filename rather than trusting upstream: AWS
-    // returns binary/octet-stream even for sprites.json, and MapLibre needs
-    // that served as JSON to parse the sprite index.
-    return bodyToResponse(
-      bytes,
-      file.endsWith(".json") ? "application/json" : "image/png",
-      "application/octet-stream",
-    );
-  } catch (e) {
-    mapsLog.error({ errorName: errorName(e), file }, "sprite request failed");
-    return new Response("Sprite unavailable", { status: 502 });
-  }
+  return asset(file.replace("sprites", "sprites/v4/light"), file.endsWith(".json") ? "application/json" : "image/png");
 }

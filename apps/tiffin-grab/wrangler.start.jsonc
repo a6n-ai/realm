@@ -26,7 +26,7 @@
   ],
   "kv_namespaces": [{ "binding": "CACHE", "id": "c74de8bc0b00407992ad1650561866bf" }], // tiffin-grab-cache
   "queues": { "producers": [{ "binding": "OUTBOX", "queue": "tiffin-outbox" }] },
-  "r2_buckets": [{ "binding": "FILES", "bucket_name": "tiffin-grab-files-enam" }],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "tiffin-grab-files-enam" }, { "binding": "MAPS", "bucket_name": "a6n-maps" }],
   "vars": {
     "NODE_ENV": "production",
     "LOG_LEVEL": "info",

@@ -1,0 +1,18 @@
+import type { ConsoleRouter } from "@foundry/console/router";
+import { Link, useLocation, useNavigate, useSearch } from "@tanstack/react-router";
+
+// Paths here are the internal route paths (/app/...); the router rewrite turns them into the app host's URLs.
+export const tanstackConsoleRouter: ConsoleRouter = {
+  // Console owns aria-current. TanStack sets aria-current="page" (and class "active") on every active link, and
+  // by default "active" is fuzzy, so a parent nav item would read as current on its child pages. Exact matching
+  // limits TanStack's marker to a link to this very URL, where it agrees with console; empty activeProps drops the class.
+  Link: ({ to, search, replace, ref, ...rest }) => (
+    <Link ref={ref} to={to as never} search={search as never} replace={replace} activeOptions={{ exact: true }} activeProps={{}} {...rest} />
+  ),
+  useSearch: () => useSearch({ strict: false }) as Record<string, unknown>,
+  usePathname: () => useLocation().pathname,
+  useNavigate: () => {
+    const navigate = useNavigate();
+    return ({ to, search, replace }) => void navigate({ to: to ?? ".", search: search as never, replace });
+  },
+};

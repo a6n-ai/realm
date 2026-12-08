@@ -1,5 +1,6 @@
 "use client";
 
+import "@/lib/maps/worker";
 import type { ComponentProps, ReactNode } from "react";
 import { DeliveryAdminProvider, DeliveryChargesManager, type DeliveryAdminActions } from "@foundry/delivery/ui";
 import type { ActionResult } from "@/lib/actions/action-result";

@@ -92,7 +92,7 @@ jobs:
       # Structural conventions from konsistent.json: stray top-level files,
       # component file/export naming, schema barrels.
       - run: pnpm konsistent
-      - run: pnpm turbo typecheck --filter=tiffin-grab --filter=xplorers --filter=a6n
+      - run: pnpm turbo typecheck --filter=tiffin-grab --filter=xplorers --filter=a6n --filter=gharka
 
   app-unit-tests:
     name: tiffin-grab unit tests (${{ matrix.shard }}/3)
@@ -215,3 +215,19 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter a6n test
       - run: pnpm --filter a6n build
+
+  # gharka has the same shape as a6n: Workers pool tests on Miniflare D1, then a build.
+  gharka:
+    name: gharka test and build
+    needs: [relay, foundry]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter gharka test
+      - run: pnpm --filter gharka build

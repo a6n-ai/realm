@@ -1,0 +1,26 @@
+# gharka agent guide
+
+TanStack Start on Cloudflare Workers + D1. Skills to load for framework work:
+
+- `node_modules/@tanstack/react-start/skills/react-start/SKILL.md`
+- `node_modules/@tanstack/react-router/skills/react-router/SKILL.md`
+
+## Hosts
+
+`src/lib/hosts.ts` is the only place that knows the split. On an `app.` host the router maps `/x` to the route `/app/x` (`rewrite` in `src/router.tsx`), so app pages live under `src/routes/app/` and public pages under `src/routes/_public/`. `/api/*`, `/_serverFn/*` and assets are never rewritten. `src/server.ts` answers 404 for `/app/*` and `/api/auth/*` on the public host. Server functions are reachable on both hosts: each one checks its own session and permission. A `<Link>` only targets its own host's routes (`/app/...` on the app host, `_public` routes on the public host); a link to the other host is a plain `<a>` built from `PUBLIC_URL` or `BETTER_AUTH_URL`.
+
+## Server and client rules
+
+- Only `*.fns.ts` files, route files and `src/server.ts` import `cloudflare:workers`. Business code takes `env` or `db` as a parameter so tests can pass `env` from `cloudflare:test`. Exception: `src/lib/auth/index.ts` may import `waitUntil`.
+- Zod schemas live in `schemas.ts` files, not as top-level constants in route or server-function files.
+- Build the Drizzle `db` per call from `env`; never hold it in a module.
+
+## Not applicable here
+
+Realm's Next rules (`proxy.ts`, `node_modules/next/dist/docs`, `transpilePackages`, `"use client"`), caching rules 1, 2 and 7, and the repo-level ReUI block do not apply: the UI uses `@foundry/console` and `@foundry/ui` (ui-sdk) only. Only staff pages (`/app/staff/*`) take the `.admin-ui` class; auth, customer and public pages never do.
+
+## Secrets
+
+Production secrets live in the account Secrets Store (`secrets_store_secrets` in `wrangler.jsonc`, names `GHARKA_*`), set by an owner in the dashboard; no script or agent sets them. Read every secret through `readSecret()` (`src/lib/secrets.ts`). `env.dev` and `env.test` bind no store, so `.dev.vars` and the vitest bindings supply readable test values.
+
+Agents never run remote wrangler.

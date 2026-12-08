@@ -22,7 +22,7 @@ export async function deliveryZonesPageData() {
   ]);
   return {
     // Read on the server: the TanStack build inlines no NEXT_PUBLIC_* into the browser.
-    mapStyleUrl: process.env.NEXT_PUBLIC_MAP_STYLE_URL ?? null,
+    mapStyleUrl: "/api/map/style",
     origin,
     zones: zones.map((z) => ({
       publicId: z.publicId!,
