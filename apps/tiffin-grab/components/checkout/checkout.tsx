@@ -47,6 +47,7 @@ import { toast } from "@foundry/ui/toast";
 import { emailSchema, phoneSchema } from "@foundry/commons";
 import { asWizardOrigin, originHref, parsePlanSteps, wizardSession } from "@/lib/wizard/session";
 import { mealCheckoutFacts } from "@/lib/health-form/meal-form";
+import { ORDER_ASIDE, ORDER_FRAME } from "@/components/wizard/order-frame";
 import { firstBlockedStep, mealNote, pickedAddons, reconcileSelections, type WizardOrigin, type WizardSelections } from "@/lib/wizard/selections";
 
 function isPlanRenewalCheckout(): boolean {
@@ -1077,7 +1078,7 @@ export function Checkout({
         brand={meals ? <HealthBrandLink href={closeHref} /> : undefined}
       />
 
-      <div className="grid grid-cols-1 gap-10 md:grid-cols-[minmax(0,1fr)_340px] md:items-start lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-14">
+      <div className={ORDER_FRAME}>
         <div className="min-w-0">
           <Progress steps={CHECKOUT_STEPS} current={step} planParts={planSteps.length} planNames={planSteps} />
 
@@ -1214,7 +1215,7 @@ export function Checkout({
           </BottomBar>
         </div>
 
-        <aside aria-label="Order summary" className="hidden md:sticky md:top-24 md:flex md:flex-col md:gap-6">
+        <aside aria-label="Order summary" className={ORDER_ASIDE}>
           {summary()}
           {step === 2 && wide && savingsSection}
         </aside>

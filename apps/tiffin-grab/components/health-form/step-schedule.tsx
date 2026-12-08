@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { Truck } from "lucide-react";
 import { parseIsoDateUtc, weekdayKey } from "@foundry/commons";
 import { isoToUtcDate } from "@foundry/commons/util/dates";
 import { ChoiceGroup, Reason, SegmentOption, Stepper } from "@/components/kit";
@@ -33,6 +34,7 @@ export function StepSchedule({ f, p }: { f: HealthFormState; p: HealthFormProps 
   const slots = mondayFirst(deliveryWeekdays).map((day, i) => ({ day, i })).sort((a, b) => position(a.day) - position(b.day));
   const total = weeklyUnitsOf(split);
   const weeksLabel = `${s.durationWeeks} ${s.durationWeeks === 1 ? "week" : "weeks"}`;
+  const durations = [...(p.catalog.durations ?? [])].sort((a, b) => a.weeks - b.weeks);
 
   /** Shows the split this option would store, from the same fit the form applies. */
   const dayCard = (o: (typeof options)[number]) => {
@@ -57,32 +59,32 @@ export function StepSchedule({ f, p }: { f: HealthFormState; p: HealthFormProps 
 
   return (
     <div className="flex flex-col gap-6">
-      {p.catalog.durations?.length ? (
+      {durations.length ? (
         <section className="flex flex-col gap-2">
           <Heading>How many weeks</Heading>
           <div className="drop-shadow-[0_8px_12px_oklch(27%_0.08_352/0.16)]">
             <div className="hg-ticket rounded-3xl bg-(--hg-field) px-3.5 pt-4 pb-3.5 dark:bg-(--primary-wash)">
+              {durations.length > 1 ? (
               <ChoiceGroup label="How many weeks" value={String(s.durationWeeks)} onChange={(weeks) => f.set({ durationWeeks: Number(weeks) })} className="flex flex-wrap justify-center gap-2">
-                {p.catalog.durations.map((d) => (
+                {durations.map((d) => (
                   <SegmentOption key={d.weeks} value={String(d.weeks)} className={cn(SOFT, PRESS, "grid size-14 flex-none cursor-pointer place-content-center rounded-full text-title-3 leading-none font-extrabold tabular-nums aria-checked:-rotate-8 aria-checked:border-transparent aria-checked:bg-primary aria-checked:text-primary-foreground")}>
                     {d.weeks}
                     <span className="block text-[0.625rem] font-medium">{d.weeks === 1 ? "week" : "weeks"}</span>
                   </SegmentOption>
                 ))}
               </ChoiceGroup>
-              <p className="mt-3 text-center text-headline font-semibold tabular-nums">{weeksLabel}, {unitCount(f.result?.tiffinCount ?? f.mealsPerWeek * s.durationWeeks, "meal")} in all</p>
+              ) : null}
+              <p className={cn("text-center text-headline font-semibold tabular-nums", durations.length > 1 && "mt-3")}>{weeksLabel}, {unitCount(f.result?.tiffinCount ?? f.mealsPerWeek * s.durationWeeks, "meal")} in all</p>
             </div>
           </div>
         </section>
       ) : null}
 
       <section className="flex flex-col gap-2">
-        <Heading>Delivery days</Heading>
+        <Heading>{options.length === 1 ? "Delivery" : "Delivery days"}</Heading>
         {options.length === 1 ? (
-          <>
-            <p className="text-sm">We deliver on {names(deliveryWeekdays)}</p>
-            <div className={cn(SOFT, "rounded-3xl p-4")}>{dayCard(options[0]!)}</div>
-          </>
+          // Nothing to choose, so a plain statement: a card here read as something to tap.
+          <p className="flex items-center gap-2 text-subhead"><Truck aria-hidden className="size-4 shrink-0 text-(--primary-text)" />We deliver on {names(deliveryWeekdays)}</p>
         ) : (
           <ChoiceGroup label="Delivery option" value={s.frequencyKey} onChange={(frequencyKey) => f.set({ frequencyKey })} className="flex flex-col gap-3">
             {options.map((o) => (

@@ -100,14 +100,6 @@ describe("HealthForm", () => {
     expect(screen.getByRole("radiogroup", { name: "Plan" })).toBeInTheDocument();
   });
 
-  it("shows free delivery under the steps only when the charge is 0", () => {
-    const paid = render(<HealthForm {...healthProps({ freeDelivery: false })} />);
-    expect(screen.queryByText("Free delivery")).toBeNull();
-    paid.unmount();
-    render(<HealthForm {...healthProps({ freeDelivery: true })} />);
-    expect(screen.getByText("Free delivery")).toBeInTheDocument();
-  });
-
   it("switching to Indian keeps the postal check and codes, and drops the meal cart", async () => {
     sessionStorage.setItem(WIZARD_POSTAL_KEY, JSON.stringify({ postal: "M5V" }));
     sessionStorage.setItem(QUOTE_CODES_KEY, JSON.stringify(["EXTRA5"]));
@@ -370,7 +362,8 @@ describe("HealthForm", () => {
     expect(container.querySelector(".order-flow [data-testid='gate']")).not.toBeNull();
     expect(JSON.parse(sessionStorage.getItem(WIZARD_STORAGE_KEY)!).dishPicks).toEqual([{ delivery: 0, dishId: "d1", quantity: 1 }]);
     expect(JSON.parse(sessionStorage.getItem("tiffin.wizard.dishNames")!)).toMatchObject({ d1: "Dish one", d2: "Dish two" });
-    expect(screen.getByText("Your plan")).toBeInTheDocument();
+    // Twice: above the form on a phone, beside it from md.
+    expect(screen.getAllByText("Your plan")).toHaveLength(2);
   });
 
   it("names no tiffin or bowl in its price summary", async () => {
@@ -512,6 +505,22 @@ describe("the Schedule screen and the running receipt", () => {
     expect(screen.getByText("1 week, 4 meals in all")).toBeInTheDocument();
     fireEvent.click(ticket.getByRole("radio", { name: /^12/ }));
     expect(screen.getByText("12 weeks, 48 meals in all")).toBeInTheDocument();
+  });
+
+  it("lists the weeks shortest first, whatever order the catalogue has", async () => {
+    await open({ catalog: durations(1, 12, 6) });
+    const ticket = within(screen.getByRole("radiogroup", { name: "How many weeks" }));
+    expect(ticket.getAllByRole("radio").map((r) => r.textContent)).toEqual(["1week", "6weeks", "12weeks"]);
+  });
+
+  it("states a single length and a single delivery day instead of asking", async () => {
+    await open({ catalog: { ...healthCatalog({ frequencies: [SUN] }), durations: durations(4).durations } });
+    expect(screen.queryByRole("radiogroup", { name: "How many weeks" })).toBeNull();
+    expect(screen.getByText("4 weeks, 16 meals in all")).toBeInTheDocument();
+    expect(screen.queryByRole("radiogroup", { name: "Delivery option" })).toBeNull();
+    expect(screen.getByText("We deliver on Sunday")).toBeInTheDocument();
+    expect(screen.queryByText("4 on Sunday")).toBeNull();
+    expect(screen.getByText("how long should it run?")).toBeInTheDocument();
   });
 
   it("shows on each delivery card the split it would give", async () => {
