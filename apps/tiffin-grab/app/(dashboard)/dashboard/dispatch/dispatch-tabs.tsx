@@ -14,10 +14,7 @@ const TABS = [
 // tab navigation, and every dispatch tab needs `?date=` carried along.
 export function DispatchTabs({ date }: { date: string }) {
   const pathname = usePathname();
-  // Exact match only — "/dashboard/dispatch" is itself a string-prefix of every sibling
-  // route, so a startsWith() check here would always match "Dispatch" first regardless of
-  // which tab is actually open. Neither route nests further, so exact match
-  // is the correct (and only correct) rule.
+  // Exact match: "/dashboard/dispatch" is a prefix of every sibling route.
   const active = TABS.find((t) => pathname === t.href)?.href ?? TABS[0].href;
 
   return (

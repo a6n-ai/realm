@@ -12,7 +12,6 @@ export function scopeHint(current: string, options: OwnerChoice[]): string {
   return name ? `${name}'s queue` : "Owner's queue";
 }
 
-/** Empty queue: the title and detail say why; the children are its links. */
 export function NextItemEmpty({ title, detail, children }: { title: string; detail?: string; children?: ReactNode }) {
   return (
     <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">

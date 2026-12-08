@@ -1,12 +1,10 @@
 import { Skeleton } from "@/components/kit";
 import { cn } from "@/components/kit/cn";
 
-// Inside a card the plain skeleton fill matches the card in dark mode; a wash of the text colour always shows.
+// The plain skeleton fill matches a card in dark mode; a wash of the text colour always shows.
 const ON_CARD = "bg-foreground/12!";
 const Bone = ({ className }: { className?: string }) => <Skeleton className={cn(ON_CARD, className)} />;
 
-/** Mirrors DeliveriesView: greeting, plan chips, plan card, then the week card (left) beside the day's trip (right),
- *  and the phone's floating action bar, which ends short of the shell's floating menu button. */
 export function DeliveriesSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading deliveries" role="status" className="pb-20 lg:pb-8">
@@ -56,7 +54,6 @@ export function DeliveriesSkeleton() {
             <Skeleton className="h-10 w-52 lg:h-[42px]" />
             <Skeleton className="h-5 w-44" />
           </div>
-          {/* Trip progress: three steps on a line. */}
           <div className="relative flex justify-between px-6">
             <div aria-hidden className="absolute inset-x-10 top-4 h-0.5 bg-border" />
             {Array.from({ length: 3 }, (_, i) => (

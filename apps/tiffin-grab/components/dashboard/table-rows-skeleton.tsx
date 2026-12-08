@@ -12,7 +12,6 @@ const TITLE_BARS = ["w-3/5", "w-2/5", "w-1/2", "w-2/3"];
 const SUB_BARS = ["w-2/3", "w-1/2", "w-3/5", "w-3/4"];
 const TEXT_BARS = ["w-full max-w-24", "w-full max-w-32", "w-full max-w-20"];
 
-// Placeholders follow the column kind; the first text column is the row's title and subtitle.
 function Cell({ column, firstText, lines, row, col }: { column: Column<string>; firstText: boolean; lines: 1 | 2; row: number; col: number }) {
   if (ACTION_KEYS.has(column.key) || column.label === "") return <Skeleton className="ml-auto size-6" />;
   if (column.align === "right") return <Skeleton className="ml-auto h-4 w-12" />;
@@ -29,7 +28,7 @@ function Cell({ column, firstText, lines, row, col }: { column: Column<string>; 
   return <Skeleton className={cn("h-4", TEXT_BARS[(row + col) % TEXT_BARS.length])} />;
 }
 
-/** The chips ListSearchFilters pins (first three facets; the date one only when its menu owns it). */
+/** The chips ListSearchFilters pins. */
 export function pinnedFacetLabels(spec: readonly FacetDef[], dateControl: "menu" | "inline" | "external" = "menu", pinned = 3): string[] {
   const hideDate = dateControl !== "menu" && spec.some((f) => f.kind === "dateRange");
   return spec.flatMap((f) => (f.kind === "search" || (hideDate && f.kind === "dateRange") ? [] : [f.label])).slice(0, pinned);
@@ -54,11 +53,10 @@ export function TableRowsSkeleton<K extends string>({
   hasId?: boolean;
   idLabel?: string;
   search?: string;
-  /** Pinned facet labels of the real filter bar; `[]` renders only Add Filter. Omit when the table has no filter bar. */
+  /** `[]` renders only Add Filter; omit when there is no filter bar. */
   filters?: readonly string[];
-  /** Extra controls the real bar shows after the search (status pills, a select). */
   toolbar?: ReactNode;
-  /** 2 when the real first cell renders a subtitle under its title. */
+  /** 2 when the real first cell has a subtitle. */
   firstColumnLines?: 1 | 2;
 }) {
   const cols: readonly Column<string>[] = columns;

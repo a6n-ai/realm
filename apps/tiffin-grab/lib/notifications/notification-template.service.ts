@@ -22,7 +22,6 @@ export function sampleVars(event: AppEvent): Record<string, unknown> {
   return { [e.entity]: obj };
 }
 
-/** sampleVars flattened to dotted keys — the editor preview's sample data. */
 export function sampleMap(event: AppEvent): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [entity, fields] of Object.entries(sampleVars(event))) {

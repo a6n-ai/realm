@@ -17,9 +17,7 @@ vi.mock("@/components/app-currency", () => ({
 vi.mock("@foundry/design-system/timezone-provider", () => ({ useTimezone: () => "America/Toronto" }));
 
 vi.mock("@foundry/ui/toast", () => ({ toast: { error: vi.fn() } }));
-// Must be ONE stable object: Checkout's mount effect depends on [router], so a
-// fresh object per render re-runs the effect, which sets state and renders again
-// — an infinite loop that exhausts the worker's heap.
+// Must be one stable object: Checkout's mount effect depends on [router], so a new one per render loops until OOM.
 const mockRouter = { push: vi.fn(), replace: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => mockRouter }));
 vi.mock("@/lib/checkout/actions", () => ({ confirmSubscription: vi.fn() }));
@@ -39,7 +37,6 @@ vi.mock("@/lib/wizard/actions", () => ({
   validatePostal: vi.fn().mockResolvedValue({ served: true, zone: { publicId: "zn_1", name: "Downtown", slotWindow: "6-8pm" } }),
 }));
 
-// Checkout is signed-in only (the page redirects signed-out visitors).
 const MEMBER = { fullName: "Jane Doe", email: "jane@example.com" };
 
 const selections: WizardSelections = { ...initialSelections, planKey: "veg", mealSizeId: "msz_1", startDate: "2026-07-20" };
@@ -69,15 +66,12 @@ describe("checkout contact locking", () => {
     sessionStorage.setItem(WIZARD_ORIGIN_KEY, "renew");
     render(<Checkout defaultCountry="CA" prefill={onFile} />);
 
-    // Name and email are the account's: shown, never an editable field or a "Change" link here.
     expect(await screen.findByText("Priya Shah")).toBeTruthy();
     expect(screen.getByText("priya@example.com")).toBeTruthy();
     expect(screen.queryByLabelText(/full name/i)).toBeNull();
     expect(screen.queryByLabelText(/^email$/i)).toBeNull();
     expect(screen.queryByRole("link", { name: /^change$/i })).toBeNull();
-    // The phone is editable and prefilled from the account.
     expect(field(/^phone$/i).disabled).toBe(false);
-    // The address on file is the picked card; tapping it again opens it for editing.
     const onFileCard = screen.getByRole("radio", { name: /address on file/i });
     expect(onFileCard.getAttribute("aria-checked")).toBe("true");
     fireEvent.click(onFileCard);

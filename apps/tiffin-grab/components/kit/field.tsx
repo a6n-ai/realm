@@ -4,7 +4,6 @@ import { Minus, Plus } from "lucide-react";
 import { forwardRef, useId, type InputHTMLAttributes, type Ref, type LabelHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { cn, FONT, FOCUS, SPRING } from "./cn";
 
-/** Bare kit input: 52px / 16px radius / hairline; `dense` is the 44px / 12px checkout size. */
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean; dense?: boolean }>(function Input({ invalid, dense, className, ...rest }, ref) {
   return (
     <input
@@ -16,18 +15,16 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
   );
 });
 
-/** Standalone form label: 14px medium. Field carries its own semibold label for stacked forms. */
 export function Label({ className, ...rest }: LabelHTMLAttributes<HTMLLabelElement>) {
   return <label {...rest} className={cn(FONT, "flex items-center gap-2 text-sm font-medium leading-none select-none", className)} />;
 }
 
 interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
-  /** React 19 passes ref as a prop; typed so react-hook-form register() spreads cleanly. */
+  /** React 19 passes ref as a prop, so react-hook-form register() spreads cleanly. */
   ref?: Ref<HTMLInputElement>;
   label: string;
   hint?: string;
   error?: string;
-  /** Overrides on the label / wrapper for embedded forms that keep a denser look. */
   labelClassName?: string;
   wrapperClassName?: string;
 }

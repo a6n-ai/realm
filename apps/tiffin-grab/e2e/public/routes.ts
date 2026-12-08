@@ -1,6 +1,3 @@
-/**
- * Public / marketing / auth routes — no session required.
- */
 export type PublicRoute = {
   id: string;
   path: string;

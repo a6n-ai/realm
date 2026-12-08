@@ -42,7 +42,7 @@ vi.mock("@/components/payments/etransfer-dialog", () => ({
   },
 }));
 const lastCtx = vi.hoisted(() => ({ value: null as CardCheckoutContext | null }));
-// The real pieces need Stripe.js; these stand-ins call the same props the real ones do.
+// The real pieces need Stripe.js.
 vi.mock("@/components/payments/card-pay", () => {
   type P = {
     onPay: (s: { savedPaymentMethodId: string } | { confirmationTokenId: string }, accept: boolean) => Promise<{ kind: string }>;
@@ -270,7 +270,6 @@ describe("Checkout Pay step", () => {
     expect(card.textContent).toContain("+1 416 555 1234");
     expect(card.textContent).toContain("$50.00");
     expect(within(card).getByRole("link", { name: "Edit" }).getAttribute("href")).toBe("/subscribe");
-    // The mobile glance shows the address too, and opens the same summary.
     expect(screen.getAllByRole("button", { name: /your order/i }).some((b) => b.getAttribute("aria-haspopup") === "dialog" && b.textContent?.includes("To 10 King St W"))).toBe(true);
     fireEvent.click(within(card).getByRole("button", { name: "Change" }));
     expect(await screen.findByRole("button", { name: /continue to payment/i })).toBeTruthy();

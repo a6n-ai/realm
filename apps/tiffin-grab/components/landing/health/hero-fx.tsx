@@ -2,12 +2,8 @@
 
 import { useEffect, useRef } from "react";
 
-// The living ground behind a Health hero or closing call: a slow field of the section's own colours, drawn on the GPU (vgpu, WebGPU),
-// that leans with the pointer and drifts with the scroll. The same pointer position moves the hero's photos in depth
-// (--hg-px / --hg-py, read by health.css). Everything here is extra: without WebGPU, with reduced motion, or if the
-// GPU fails, the section keeps its CSS ground (which drifts on its own, health.css) and nothing else changes.
-// shortcut: the shader is prepared in the browser (the WGSL parser rides in this lazy chunk). With more than one
-// shader, move them to .wgsl files and add vgpu's wgslTurbopackRule() to next.config.ts.
+// Extra only: without WebGPU, with reduced motion or on GPU failure the CSS ground stays. Pointer vars feed health.css.
+// shortcut: WGSL is parsed in the browser; with more than one shader, use .wgsl files and vgpu's wgslTurbopackRule().
 const SHADER = /* wgsl */ `
 struct Params { time: f32, scroll: f32, aspect: f32, pointer: vec2f, field: vec3f, glow: vec3f, tint: vec3f }
 @group(0) @binding(0) var<uniform> params: Params;
@@ -43,7 +39,7 @@ fn fbm(q: vec2f) -> f32 {
 
 type Rgb = [number, number, number];
 
-/** A CSS colour (any syntax the browser knows, tokens included) as sRGB 0..1, read back from a painted pixel. */
+/** Any CSS colour as sRGB 0..1, read back from a painted pixel. */
 function rgbOf(css: string): Rgb {
   const c = document.createElement("canvas");
   c.width = c.height = 1;
@@ -61,11 +57,9 @@ export function HeroFx() {
 
   useEffect(() => {
     const canvas = ref.current;
-    // The section this ground belongs to: a hero, or the closing call.
     const hero = canvas?.parentElement?.parentElement;
     if (!canvas || !hero || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    // Pointer, eased: where it is heading and where the page has got to.
     const aim = { x: 0, y: 0 };
     const at = { x: 0, y: 0 };
     let raf = 0;
@@ -111,13 +105,12 @@ export function HeroFx() {
               canvas.dataset.live = "";
             });
           };
-          // Only draw while the hero is on screen.
           const seen = new IntersectionObserver(([e]) => { if (e?.isIntersecting) start(); else { loop?.stop(); loop = null; } });
           seen.observe(hero);
           teardown = () => { seen.disconnect(); loop?.stop(); gpu.dispose(); };
           if (dead) teardown();
         } catch {
-          // No adapter, a lost device, a shader the driver rejects: the CSS ground is already there.
+          // No adapter, lost device or rejected shader: the CSS ground is already there.
           delete canvas.dataset.live;
         }
       })();

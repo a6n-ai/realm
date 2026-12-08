@@ -10,7 +10,6 @@ const SHELF_MAX = 28;
 
 type Props = { label: string; noun: string; caption: string; value: number; min: number; max: number; onChange: (n: number) => void };
 
-/** The big count with its stepper, over a fridge shelf of one slot per meal. */
 export function MealCount({ label, noun, caption, value, min, max, onChange }: Props) {
   const to = (n: number) => onChange(Math.min(max, Math.max(min, n)));
   const step = cn(FOCUS, PRESS, SOFT, "grid size-12 cursor-pointer place-items-center rounded-2xl aria-disabled:cursor-not-allowed aria-disabled:opacity-40");
@@ -33,7 +32,7 @@ export function MealCount({ label, noun, caption, value, min, max, onChange }: P
         </div>
       </div>
       {rows.length ? (
-        // A picture of the count: the stepper above does the same for keyboard and screen readers.
+        // Decorative: the stepper serves keyboard and screen readers.
         <div aria-hidden="true" className="mt-3">
           <div data-testid="fridge-shelf" className="flex flex-col gap-2">
             {rows.map((row) => (

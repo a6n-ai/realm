@@ -1,10 +1,7 @@
 /**
- * Trial → plan conversion for Analytics Overview, dated by when each trial was decided:
- * - converted: on the day its first later plan was booked (`laterPaidOrderBookedAtSql`), so a
- *   conversion shows in the month the customer bought, not the month the trial ended;
- * - lost: on the day its conversion window closed (`endDate + windowDays`) with no later plan;
- * - open: ended in range, no plan yet, window still running. Open trials stay out of the rate.
- * A trial is counted in at most one bucket for a given range, so the rate never passes 100%.
+ * Converted: dated by when the first later plan was booked. Lost: when the window (endDate + windowDays) closed with no
+ * plan. Open: window still running, left out of the rate.
+ * A trial is in at most one bucket per range, so the rate never passes 100%.
  */
 
 export const TRIAL_CONVERT_WINDOW_DAYS = 14;
@@ -30,7 +27,6 @@ function addDaysIso(iso: string, days: number): string {
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 }
 
-/** Last calendar day on which a trial can still convert. */
 export function conversionDeadline(endDate: string, windowDays: number): string {
   return addDaysIso(endDate, windowDays);
 }

@@ -22,6 +22,7 @@ export const Route = createFileRoute("/dashboard/labels/")({
   validateSearch: (search: Record<string, unknown>): Record<string, string> => search as Record<string, string>,
   // ?tab= is left out: every tab's data is already loaded.
   loaderDeps: ({ search }) => ({ date: search.date, category: search.category }),
+  preload: false,
   loader: ({ deps }) => loadLabels({ data: deps }),
   pendingComponent: Loading,
   component: LabelsPage,
@@ -42,7 +43,6 @@ function LabelsPage() {
   return (
     <PageShell>
       <PageHeader icon={TagIcon} title="Daily labels" subtitle="Kitchen packing sheet and container labels for one delivery day." />
-      {/* Remounts on another day, so no row of the previous day stays in a table. */}
       <Fragment key={date}>
         {categories.length > 1 ? <CategorySwitch categories={categories} value={category} basePath="/dashboard/labels" keep={{ date, tab }} /> : null}
         <HolidayBanner closed={closed} />

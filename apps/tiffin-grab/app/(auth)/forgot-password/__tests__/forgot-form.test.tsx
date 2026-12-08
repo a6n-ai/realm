@@ -25,8 +25,6 @@ describe("ForgotForm (OTP reset)", () => {
     fireEvent.click(screen.getByRole("button", { name: /send code/i }));
     await waitFor(() => expect(emailOtp.requestPasswordReset).toHaveBeenCalledWith({ email: "user@x.com" }));
     expect(screen.getByRole("heading", { name: /enter the code/i })).toBeDefined();
-    // Phone reset is not merely unused now — the phoneNumber plugin is gone, so
-    // authClient has no such method and the endpoint is not mounted.
   });
 
   it("accepts a 6-digit code typed into the segmented OTP field", async () => {

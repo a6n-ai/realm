@@ -9,10 +9,8 @@ const log = createLogger("optimoroute.client");
 const BASE = "https://api.optimoroute.com/v1";
 
 /**
- * "The maximum number of concurrent web service API requests for one account or for one
- * IP address is limited to 5." Server-side code will happily fire fifty at once, so the
- * cap is enforced here rather than left to callers. Kept at 4 to leave headroom for
- * anything else on this IP — including the Apps Script, while both run.
+ * OptimoRoute allows 5 concurrent requests per account or IP. Capped at 4 to leave headroom, including for the Apps
+ * Script while both run.
  */
 export const MAX_CONCURRENCY = 4;
 
@@ -160,7 +158,6 @@ async function request<T>(path: string, init: RequestInit & { retries?: number }
   throw lastError ?? new OptimoRouteError("Unreachable", 0, false);
 }
 
-/** Planned routes for a date. Empty array when the date has no plan yet. */
 export async function getRoutes(date: string): Promise<OptimoRoute[]> {
   const data = await request<{ success?: boolean; routes?: OptimoRoute[] }>(
     `/get_routes?date=${encodeURIComponent(date)}`,

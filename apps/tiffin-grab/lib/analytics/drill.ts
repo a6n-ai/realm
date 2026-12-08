@@ -1,10 +1,6 @@
 /**
- * Links from an analytics figure to the list that produced it.
- *
- * The payments list filters `createdAt` with the `range`/`from`/`to` window. Revenue totals
- * follow the day the money moved (capturedAt, else createdAt) in the app
- * timezone. These helpers turn that calendar range into the epoch window the
- * list already understands, so a click lands on the same days.
+ * Links from a figure to the list behind it. Money is dated by capturedAt (else createdAt) in the app timezone, so
+ * these build the list's epoch window for the same days.
  */
 
 import type { AnalyticsScope } from "@/lib/analytics/scope-types";
@@ -14,10 +10,7 @@ const PAYMENTS = "/dashboard/payments/all";
 const ORDERS = "/dashboard/orders";
 const INQUIRIES = "/dashboard/inquiries";
 
-/**
- * `org` is omitted when it adds nothing: all franchises, or the viewer's whole visible set.
- * A restricted scope with no orgs serializes as "none" (never an empty value, which would widen).
- */
+/** `org` is omitted when it adds nothing. A restricted scope with no orgs is "none", never empty (which would widen). */
 function orgParam(scope: AnalyticsScope): string | null {
   if (scope.orgIds === "all") return null;
   const { visible } = scope;
@@ -59,9 +52,8 @@ export function paymentsHref(
 }
 
 /**
- * Link to the Orders listing showing the rows countOrders counted. The listing's Status facet is a
- * single-value pill (a comma list would match nothing), so at most one status is allowed.
- * Pure (no db) so client components can import this file; metrics/orders.ts re-exports it.
+ * The Status facet is single-value (a comma list matches nothing). Pure (no db) so client components can import this
+ * file.
  */
 export function ordersDrillHref(scope: AnalyticsScope, extra: { status?: string[] } = {}): string {
   if ((extra.status?.length ?? 0) > 1) throw new Error("Orders links carry at most one status");

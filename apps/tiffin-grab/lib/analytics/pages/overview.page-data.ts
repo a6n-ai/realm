@@ -19,7 +19,7 @@ import { isoDateInZone } from "@foundry/commons/util/dates";
 import { once } from "./once";
 import type { StatWire } from "./stat-wire";
 
-// The overview tab's sections, shared by both apps. The caller has already passed the tab's permissions.
+// The caller has already passed the tab's permissions.
 export function overviewSources(scope: AnalyticsScope) {
   return {
     scope,

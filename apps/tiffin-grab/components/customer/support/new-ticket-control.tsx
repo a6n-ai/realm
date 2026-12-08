@@ -7,12 +7,7 @@ import { Button, Sheet } from "@/components/kit";
 import { isTicketCategory } from "@/lib/support/ticket-taxonomy";
 import { NewTicketForm, type TicketCategoryValue } from "./new-ticket-form";
 
-/**
- * Header "New ticket" trigger + the sheet it opens — one control, so the page
- * never needs a second entry point (an empty-state CTA duplicating this one).
- * `?ticket=new` mirrors the deliveries hub's `?action=` convention: shareable,
- * survives a refresh, closes on submit (the server action's redirect drops it).
- */
+/** `?ticket=new` is shareable and survives refresh; the server action's redirect drops it. */
 export function NewTicketControl({
   categories,
   orders,
@@ -27,7 +22,6 @@ export function NewTicketControl({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  // Topic cards link to ?ticket=new&category=…, so the sheet opens with that topic picked.
   const urlOpen = searchParams.get("ticket") === "new";
   const urlCategory = searchParams.get("category");
   const topic = urlCategory && isTicketCategory(urlCategory) ? urlCategory : undefined;

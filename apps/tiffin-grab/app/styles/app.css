@@ -93,7 +93,6 @@
   border-style: solid;
   color: var(--foreground);
 }
-/* Vercel's suggestion reads "Environment Production": key at 400, value at 500, both muted until picked. */
 .admin-ui [data-filter-suggestion] {
   gap: 0.375rem;
 }

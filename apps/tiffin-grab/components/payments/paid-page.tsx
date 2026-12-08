@@ -12,12 +12,11 @@ const COPY = {
   submitted: { lead: "Proof", accent: "received." },
 } as const;
 
-/** The settled-payment body shared by checkout and /me/pay: heading, the receipt, and the actions in the same bottom bar the steps use. */
 export function PaidPage({ kind, subtitle, receipt, ready, primary, secondary, barClassName }: {
   kind: keyof typeof COPY;
   subtitle: string;
   receipt: ReactNode;
-  /** The paper is still feeding: hold the actions back until it is out. */
+  /** Hold the actions until the paper is out. */
   ready: boolean;
   primary: Action;
   secondary?: Action;

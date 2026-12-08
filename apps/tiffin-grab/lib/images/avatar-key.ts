@@ -2,11 +2,8 @@ import { filesPublicBaseUrl } from "@/lib/runtime/env";
 const FILES_BASE = `${filesPublicBaseUrl().replace(/\/+$/, "")}/`;
 
 /**
- * The stored key of THIS user's own uploaded avatar, else null (a Google photo,
- * a legacy /uploads path, or anything else). users.image is writable by its
- * owner through Better Auth's updateUser, so the URL is untrusted: only a key
- * of exactly the shape updateMyAvatar writes for this user may be deleted, or
- * "Remove photo" could delete a dish photo or another customer's avatar.
+ * users.image is owner-writable via Better Auth's updateUser, so the URL is untrusted: only the exact key shape
+ * updateMyAvatar writes for this user may be deleted.
  */
 export function ownAvatarKey(url: string | null | undefined, userId: string, base: string = FILES_BASE): string | null {
   if (!url?.startsWith(base)) return null;

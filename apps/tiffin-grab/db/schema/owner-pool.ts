@@ -4,7 +4,6 @@ import { users } from "./auth";
 import { leadSources } from "./lead-sources";
 import { organization } from "./organizations";
 
-// Which record type a pool assigns owners for.
 export const ownerEntity = pgEnum("owner_entity", ["inquiry", "order", "ticket"]);
 
 // Staff pools that new inquiries, orders and tickets are assigned from (Settings → Owner
@@ -17,7 +16,6 @@ export const ownerPool = pgTable("owner_pool", {
   userId: bigint("user_id", { mode: "bigint" }).notNull().references(() => users.id, { onDelete: "cascade" }),
   sourceId: bigint("source_id", { mode: "bigint" }).references(() => leadSources.id, { onDelete: "cascade" }),
   weight: integer("weight").notNull().default(1),
-  // Client-scoping — see orders.organizationId for the pattern. Nullable during backfill.
   organizationId: text("organization_id").references(() => organization.id),
 }, (t) => [
   unique("owner_pool_entity_user_source_unique").on(t.entity, t.userId, t.sourceId),

@@ -1,13 +1,5 @@
-// Pure tiffin math shared by customer deliveries UI. No DB access — callers pass rows in.
-//
-// A delivery row is worth its own `tiffinUnits` — normally == order.persons, except a Friday
-// row that absorbed a weekend add-on (see deliveries.service.ts materializeDeliveries), which
-// carries more. A row counts as delivered only when it is still `scheduled` AND its delivery is
-// confirmed: an OptimoRoute success from pullCompletions, or an admin marking it Delivered (which
-// records the same success). The cutoff is not proof: it locks customer changes, and an
-// unconfirmed day stays "awaiting confirmation" until the pull or an admin settles it. A
-// "failed" completion flips the row to `skipped`. Paused, skipped, and cancelled rows never count
-// as delivered: a failed drop's tiffin is moved to another day, a cancelled one is void.
+// Pure tiffin math, no DB. A row is worth its `tiffinUnits` (not always persons: carried and moved tiffins add up).
+// It counts as delivered only while `scheduled` AND confirmed (OptimoRoute success or an admin): the cutoff is not proof.
 
 import { isCutoffPassed } from "@/lib/dates/cutoff";
 

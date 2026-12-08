@@ -13,7 +13,6 @@ import { formatDateOnly, formatEpoch } from "@/lib/format/datetime";
 import type { CustomerRow, CustomerSortColumn } from "@/lib/services/customers.service";
 import { TableRowsSkeleton } from "@/components/dashboard/table-rows-skeleton";
 
-// The Customers page's Payments tab: one row per customer with their money and order facts.
 const COLUMNS: readonly Column<CustomerSortColumn>[] = [
   { key: "name", label: "Name", sortable: true },
   { key: "paid", label: "Total paid", sortable: true, align: "right" },

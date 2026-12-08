@@ -18,10 +18,7 @@ function settingsRedirect(request: Request, query: Record<string, string>) {
   return redirectTo(url);
 }
 
-/**
- * Clover OAuth callback — exchanges `code` for tokens and persists connection.
- * Secrets never leave the server; the admin UI only sees a public projection.
- */
+/** Clover OAuth callback. Secrets never leave the server; the admin UI sees only a public projection. */
 export async function GET(request: Request) {
   const session = await getSession();
   if (!session?.user || !(await can({ settings: ["write"] }))) {

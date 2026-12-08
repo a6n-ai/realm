@@ -6,9 +6,6 @@ import type { RoleValue } from "@foundry/commons";
 import { cn } from "@foundry/ui/cn";
 import { ACCOUNT_NAV } from "@/lib/account/nav.config";
 
-// Left sub-nav for the account settings shell. Driven entirely by ACCOUNT_NAV so
-// the visible items match the per-page guards. usePathname drives the active
-// state (aria-current="page"); links stay keyboard reachable with focus rings.
 export function AccountNav({ role }: { role: RoleValue }) {
   const pathname = usePathname();
   const groups = ACCOUNT_NAV[role] ?? [];
@@ -24,7 +21,6 @@ export function AccountNav({ role }: { role: RoleValue }) {
 
   return (
     <nav aria-label="Account settings">
-      {/* Mobile (<md): a single horizontally scrollable row of every item. */}
       <ul className="-mx-1 -my-1 flex gap-1 overflow-x-auto px-1 py-1 md:hidden">
         {groups
           .flatMap((g) => g.items)
@@ -45,9 +41,7 @@ export function AccountNav({ role }: { role: RoleValue }) {
           })}
       </ul>
 
-      {/* Desktop (md+): grouped vertical rail. Group labels are non-heading
-          elements (role=group + aria-labelledby) so they stay out of the document
-          heading outline — the section content cards own the only h2s. */}
+      {/* Group labels are non-heading elements so they stay out of the heading outline; section cards own the only h2s. */}
       <div className="hidden md:flex md:flex-col md:gap-6">
         {groups.map((group, i) => {
           const labelId = group.heading ? `account-nav-group-${i}` : undefined;

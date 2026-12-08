@@ -6,13 +6,9 @@ import { join } from "node:path";
 
 // Glyphs follow components/kit/glyphs.tsx: 1024 grid, stroke 88, round caps and joins, our own drawings.
 const GLYPHS = {
-  // Bowl with a leaf rising from it.
   bowlLeaf: `<path d="M172 520h680c0 190-150 330-340 330S172 710 172 520Z"/><path d="M512 520V410c0-140 90-240 240-260 0 150-90 250-240 260"/>`,
-  // Sealed meal box: lid, tub and lock tab.
   mealBox: `<rect x="152" y="300" width="720" height="150" rx="64"/><path d="M222 450v270a90 90 0 0 0 90 90h400a90 90 0 0 0 90-90V450"/><path d="M432 450v70a44 44 0 0 0 44 44h72a44 44 0 0 0 44-44v-70"/>`,
-  // H with a leaf on its right stem.
   leafH: `<path d="M342 330v520M682 420v430M342 600h340"/><path d="M682 420c0-140 80-230 220-250 0 140-80 230-220 250Z"/>`,
-  // Tiffin carrier: three stacked tins under a carry handle.
   tiffin: `<rect x="292" y="372" width="440" height="150" rx="56"/><rect x="292" y="522" width="440" height="150" rx="56"/><rect x="292" y="672" width="440" height="150" rx="56"/><path d="M392 372v-80a120 120 0 0 1 240 0v80"/>`,
 } as const;
 

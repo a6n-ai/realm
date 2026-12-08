@@ -61,7 +61,6 @@ export function ConvertSheet({
   // Lead interest OrderForm couldn't auto-match — shown as read-only context so the
   // rep sees what was asked for while the matched fields sit prefilled in the form.
   unmatched?: string[];
-  // App-setting currency; formats the quoted-price context chip.
   currency: string;
   existing: { publicId: string; fullName: string } | null;
   open?: boolean;

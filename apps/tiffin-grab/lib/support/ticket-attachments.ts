@@ -10,10 +10,8 @@ const HREF_TTL_SECONDS = 3600;
 const files = (entries: FormDataEntryValue[]): File[] =>
   entries.filter((e): e is File => e instanceof File && e.size > 0);
 
-// Upload each reply image as a secured original + a static thumbnail, paired by
-// index (the composer appends attachment[i] and attachment_thumb[i] in step).
-// ponytail: upload runs before ticketsService.reply's assertAccess — a non-owner
-// could spray orphan files into the prefix (storage spam only, no data leak).
+// Upload each reply image as a secured original + a static thumbnail, paired by index. The caller checks ticket access
+// first.
 export async function uploadAttachments(
   ticketId: string,
   origEntries: FormDataEntryValue[],
@@ -57,11 +55,9 @@ async function canBulkAccess(): Promise<boolean> {
   }
 }
 
-// ONE token for a whole ticket/payment folder; the limit scales with the files the
-// view renders (2 per attachment for original + thumbnail, +10 slack for reloads
-// of an <img>) and the short TTL bounds the rest. Permission-gated: a folder token
-// opens every file of the entity, so only roles holding files.bulkAccess get one.
-// Note: one token for an arbitrary list of paths would need a DB column change.
+// One token per ticket/payment folder: the limit scales with the files rendered (2 per attachment, +10 for <img>
+// reloads) and a short TTL bounds the rest.
+// A folder token opens every file of the entity, so only roles holding files.bulkAccess get one.
 export async function mintFolderAccess(folder: string, fileCount: number): Promise<Linker> {
   await requirePermission({ files: ["bulkAccess"] });
   if (!ENTITY_FOLDER.test(folder)) throw new Error(`Not an entity folder: ${folder}`);
@@ -69,11 +65,10 @@ export async function mintFolderAccess(folder: string, fileCount: number): Promi
   return (path) => `/api/files/${path}?ak=${accessKey}`;
 }
 
-// Links for the attachments one viewer sees of ONE entity. `folders` are the entity folders
-// the caller access-checked (a payment proof may live under its payment id or, for add-ons,
-// its order id); a file outside them gets no link. Bulk-permitted viewers get one folder
-// token per folder used; everyone else one token per attachment folder (original +
-// thumbnail). ponytail: add a periodic prune of expired files_secured_access_key rows if it grows.
+// Links for the attachments one viewer sees of ONE entity. `folders` are the entity folders the caller access-checked
+// (an add-on payment proof may live under
+// its order id); a file outside them gets no link. ponytail: add a periodic prune of expired files_secured_access_key
+// rows if it grows.
 export async function attachmentLinks(folders: string | string[], files: Stored[]): Promise<(a: Stored) => AttachmentView | null> {
   const allowed = [folders].flat();
   const links = new Map<string, Linker>();

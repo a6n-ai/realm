@@ -59,12 +59,6 @@ function orderInput(mealSizeId: string, planKey: string) {
   };
 }
 
-// Any meal size with >=2 distinct categories — eligibility is global now
-// (category_swap_pairs), so the meal size itself no longer determines whether a
-// swap is possible, only whether both categories are present on it.
-// Picked from the END of the list, not mealSizes[0] — swap-fanout.test.ts picks
-// the first meal size for its own maxTuAmount-mutating fixture, and these run
-// concurrently against the same live DB (no per-file isolation on seed rows).
 async function mealSizeWithTwoCategories() {
   const snap = await loadCatalogSnapshot();
   const size = [...snap.mealSizes].reverse().find((s) => new Set(s.items.map((i) => i.category)).size >= 2);
@@ -72,7 +66,6 @@ async function mealSizeWithTwoCategories() {
   return size;
 }
 
-/** Prefer a directional pair that the shared validator can actually apply (divisible TU). */
 async function swappablePair(order: { mealSizeId: bigint; categoryCounts: Record<string, number> | null }, cats: string[]) {
   const composition = await loadCompositionContext(order.mealSizeId, order.categoryCounts ?? {});
   for (const from of cats) {
@@ -100,10 +93,7 @@ async function firstDivisibleFromPicks(order: { mealSizeId: bigint; categoryCoun
   throw new Error(`No divisible ${from}→${to} quantity on this meal size`);
 }
 
-// Idempotent: the seed already wires some pairs globally (roti/rice,
-// salad/raita, ...), and mealSizeWithTwoCategories() can land on a meal size
-// whose two categories are one of those. Only track (for cleanup) a pair this
-// call actually created — never delete one that was already seeded.
+// The seed already wires some pairs; only track (for cleanup) a pair this call created, never a seeded one.
 async function allowPair(from: string, to: string, planId: bigint) {
   const existing = await dishCategoriesService.swapPairExists(from, to, planId);
   if (existing) return;
@@ -140,11 +130,7 @@ describe("applyDeliverySwap", () => {
     const plan = snap.plans.find((p) => p.id === size.planId)!;
     const planKey = plan.key;
     const [from, to] = [...new Set(size.items.map((i) => i.category))];
-    // Deliberately no allowPair() call — but the seed already wires some pairs
-    // reachable from this plan (roti/rice, salad/raita, ..., most now scoped to
-    // ALL plans rather than duplicated per plan), and this meal size's own pair
-    // might already be one of them. If so, remove it for this test only and
-    // restore the exact same row (by id) once done.
+    // No allowPair() call, but the seed may already wire this pair: remove it for this test and restore the same row (by id) after.
     const pairs = await dishCategoriesService.listSwapPairs();
     const seeded = pairs.find((p) => p.fromKey === from && p.toKey === to && (p.planId === plan.publicId || p.planId === null));
     if (seeded) await dishCategoriesService.removeSwapPair(seeded.id);
@@ -208,7 +194,6 @@ describe("applyDeliverySwap", () => {
     expect(swap.toCategory).toBe(from);
     expect(swap.qtyFrom).toBe(1);
     expect(swap.qtyTo).toBe(1);
-    // Same category, same TU rate: giving up 1 pick and receiving 1 pick nets to zero.
     expect(applySwapsToCounts(order.categoryCounts ?? {}, [swap])[from]).toBe(before);
   });
 
@@ -222,7 +207,6 @@ describe("applyDeliverySwap", () => {
     const order = await fetchOrder(publicId);
     const [delivery] = await db.select().from(deliveries).where(eq(deliveries.orderId, order.id)).limit(1);
 
-    // Pick a divisible cross-category pair first (before capping), then cap destination Max TU.
     let from = cats[0]!;
     let to = from;
     let fromPicks = 1;

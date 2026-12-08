@@ -24,8 +24,7 @@ const FIELDS = [
   { key: "photos", label: "Photos", control: "h-20" },
 ] as const;
 
-// Addressed by key, not index — the list doubles as the skeleton's row spec, so
-// inserting a field must not silently re-point another field's label.
+// Keyed, not indexed: the list is also the skeleton's row spec.
 const LABEL = Object.fromEntries(FIELDS.map((f) => [f.key, f.label])) as Record<
   (typeof FIELDS)[number]["key"],
   string
@@ -47,15 +46,13 @@ export function NewTicketForm({
   orders: OrderOption[];
   defaultOrderId?: string;
   defaultCategory?: TicketCategoryValue;
-  /** Pre-filled subject, e.g. from a delivery card's "Need help?" link. */
   defaultSubject?: string;
-  /** Closes the enclosing sheet instead of navigating, when the form runs inside one. */
+  /** Closes the enclosing sheet instead of navigating. */
   onCancel?: () => void;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [subject, setSubject] = useState(defaultSubject ?? "");
-  // "" = nothing picked yet; the sub-category field stays hidden until a category exists.
   const [category, setCategory] = useState<TicketCategoryValue | "">(defaultCategory ?? "");
   const [subcategory, setSubcategory] = useState("");
   const [orderId, setOrderId] = useState(defaultOrderId ?? NO_ORDER);
@@ -63,8 +60,6 @@ export function NewTicketForm({
   const [error, setError] = useState<string | null>(null);
   const { files, inputRef, add: addFiles, setFiles } = useImageFiles(setError);
 
-  // Changing the category invalidates whatever sub-category was picked under the
-  // previous one, so clear it rather than carry a mismatched pair to the server.
   function pickCategory(next: TicketCategoryValue) {
     setCategory(next);
     setSubcategory("");
@@ -94,10 +89,9 @@ export function NewTicketForm({
         }
         await createTicket(form);
       } catch (e) {
-        // redirect() throws a special NEXT_REDIRECT — don't surface it as an error.
+        // redirect() throws NEXT_REDIRECT; don't surface it.
         if (e && typeof e === "object" && "digest" in e) throw e;
-        // The request never reached the server (weak signal, big photos). Each browser
-        // words it differently: Chrome "Failed to fetch", Safari "Load failed", Firefox "NetworkError…".
+        // The request never reached the server; browsers word it differently ("Failed to fetch", "Load failed", "NetworkError").
         if (e instanceof TypeError && /failed to fetch|load failed|networkerror/i.test(e.message)) {
           setError("Upload interrupted — check your connection and try again. Fewer or smaller photos help.");
           return;
@@ -161,7 +155,7 @@ export function NewTicketForm({
 
       {error ? <Notice tone="error">{error}</Notice> : null}
 
-      {/* In the sheet, Submit stays pinned to the bottom while the form scrolls, and the sheet's ✕ is Cancel. */}
+      {/* In the sheet, the sheet's close button is Cancel. */}
       <div className={onCancel ? "sticky bottom-0 -mx-4 bg-card px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]" : "flex flex-col gap-2 sm:flex-row sm:items-center"}>
         <Button type="submit" variant="primary" size="lg" pending={pending} className={onCancel ? "w-full" : undefined}>
           {pending ? "Sending…" : "Submit ticket"}
@@ -179,8 +173,6 @@ export function NewTicketForm({
 export function NewTicketFormSkeleton() {
   return (
     <div className="grid w-full max-w-xl gap-4">
-      {/* Sub-category is hidden until a category is picked, so the loading state
-          mirrors the form's initial shape rather than its fully-filled one. */}
       {FIELDS.filter((f) => f.key !== "subcategory" && f.key !== "photos").map((f) => (
         <div key={f.key} className="flex flex-col gap-1.5">
           <Skeleton className="h-5 w-24" />

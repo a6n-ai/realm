@@ -1,4 +1,4 @@
-import { cache } from "react";
+import { cache } from "@/lib/runtime/request-cache";
 import { planPaymentSql } from "@/lib/payments/status-sql";
 import { and, eq } from "drizzle-orm";
 import { NotFoundError, ValidationError } from "@foundry/commons";
@@ -64,7 +64,7 @@ export async function assertOwnsDelivery(userId: bigint, deliveryPublicId: strin
   if (!row || row.ownerId !== userId) throw new NotFoundError("Delivery not found");
 }
 
-// Per request only (React cache): one /me render checks the same order up to three times. Never
+// Per request only: one /me render checks the same order up to three times. Never
 // across requests, so a changed owner is seen by the next request.
 export const orderRefByPublicId = cache(async (orderPublicId: string) => {
   const [row] = await db

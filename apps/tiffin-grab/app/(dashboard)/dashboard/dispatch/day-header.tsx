@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { LabelDatePicker } from "../labels/label-date-picker";
 import { DispatchTabs } from "./dispatch-tabs";
 
-// A bare filter row like the Orders page: tabs left, date and actions right, no card around it.
 export function DayHeader({
   date,
   today,

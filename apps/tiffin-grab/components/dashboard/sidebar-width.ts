@@ -1,4 +1,4 @@
-// Client-safe (no next/headers): the layout reads the cookie and the sidebar writes it.
+// Client-safe (no next/headers): the layout reads the cookie, the sidebar writes it.
 export const SIDEBAR_WIDTH_COOKIE = "tg_sidebar_width";
 export const SIDEBAR_WIDTH_DEFAULT = 255;
 export const SIDEBAR_WIDTH_MIN = 200;

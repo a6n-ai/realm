@@ -7,7 +7,7 @@ import { testPlanId } from "@/db/test-helpers";
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 const { menuSidesService } = await import("../menu-sides.service");
 
-// Its own week and its own (category, role) pair, so parallel suites never see these rows.
+// Own week and (category, role) pair, so other suites never see these rows.
 const WEEK = "2031-03-03";
 const CATEGORY = "salad";
 let weekPublicId: string;

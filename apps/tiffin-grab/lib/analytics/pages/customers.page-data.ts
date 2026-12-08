@@ -7,7 +7,7 @@ import { grainUnitForRange } from "@/lib/analytics/revenue";
 import { DATE_BASIS_LABEL, type AnalyticsScope } from "@/lib/analytics/scope-types";
 import type { StatWire } from "./stat-wire";
 
-// The customers tab's sections, shared by both apps. The caller has already passed customer:read and order:read.
+// The caller has already passed customer:read and order:read.
 export const customersLayout = (scope: AnalyticsScope) => ({ unit: grainUnitForRange(scope.fromMs, scope.toMs, scope.tz), calendarHeight: calendarSkeletonHeight(scope) });
 
 export async function customersStats(scope: AnalyticsScope): Promise<StatWire[]> {

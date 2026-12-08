@@ -1,9 +1,8 @@
 import { BRAND_NAME, SITE_DESCRIPTION } from "@/lib/brand";
 import { IMAGE, type PageText } from "@/lib/landing/meta";
 
-/** The head tags Next writes for pageMeta(), with every URL on the public origin. */
 export function pageHead({ title, description, path }: PageText, origin: string, share: { title: string; description: string; image: typeof IMAGE } = { title, description, image: IMAGE }) {
-  // Next writes the front page's address without the slash.
+  // Next writes the front page's address without the slash; kept the same.
   const url = path === "/" ? origin : `${origin}${path}`;
   const image = `${origin}${share.image.url}`;
   const named = (name: string, content: string) => ({ name, content });
@@ -31,12 +30,10 @@ export function pageHead({ title, description, path }: PageText, origin: string,
   };
 }
 
-/** A page's own stylesheets, after its head's other links, as Next orders them after the layout's. */
 export function withSheets<H extends { links: { rel: string; href: string }[] }>(head: H, ...sheets: string[]) {
   return { ...head, links: [...head.links, ...sheets.map((href) => ({ rel: "stylesheet", href }))] };
 }
 
-/** What Next writes for a missing page (app/not-found.tsx over the root layout's description and share images). */
 export function notFoundHead(origin: string) {
   const title = `Page not found | ${BRAND_NAME}`;
   const property = (key: string, content: string) => ({ property: key, content });

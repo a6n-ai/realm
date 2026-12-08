@@ -3,14 +3,11 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 
-// Reads the colour of the section under the screen edge as the page scrolls: the html background follows
-// it, so overscroll and the strip behind Safari's status bar match a green hero instead of showing cream.
-// No elements are drawn: fixed 1px edge lines showed as thin bars once Safari (iOS 26) started
-// drawing the page under its own bars.
+// The html background follows the section at the screen edge, so overscroll and Safari's status bar strip match it.
+// Nothing is drawn: fixed 1px edge lines showed as bars on iOS 26.
 const SKIP = ".tg-bar, .tg-pill, .tg-consent";
 
-// A band painted only with gradients has a transparent background-color: take its base layer's colour
-// (the last gradient), its first stop for the top edge and its last stop for the bottom edge.
+// A gradient-only band has a transparent background-color: take the stops of its last gradient.
 function gradientColour(image: string, edge: "top" | "bottom"): string | null {
   if (!image || image === "none") return null;
   const base = image.slice(Math.max(image.lastIndexOf("linear-gradient("), image.lastIndexOf("radial-gradient(")));
@@ -21,7 +18,7 @@ function gradientColour(image: string, edge: "top" | "bottom"): string | null {
 function colourAt(y: number, minWidth = 0.9): string | null {
   for (const el of document.elementsFromPoint(innerWidth / 2, y)) {
     if (el.closest(SKIP)) continue;
-    // Only a full-width band counts: a card or phone mockup in the middle must not colour the whole edge.
+    // Only a full-width band counts.
     for (let n: Element | null = el; n && n !== document.documentElement; n = n.parentElement) {
       if (n.getBoundingClientRect().width < innerWidth * minWidth) continue;
       const cs = getComputedStyle(n);
@@ -35,7 +32,7 @@ function colourAt(y: number, minWidth = 0.9): string | null {
 }
 
 export function EdgeTint() {
-  // A link to another page swaps the content without a scroll: repaint on every route.
+  // A route change swaps content without a scroll.
   const path = usePathname();
   useEffect(() => {
     const root = document.documentElement;
@@ -43,21 +40,19 @@ export function EdgeTint() {
     let trail: ReturnType<typeof setTimeout> | undefined;
     const paint = () => {
       const top = colourAt(1, 0.97), bottom = colourAt(innerHeight - 1, 0.97);
-      // Safari paints the html background in the top status-bar strip and in the bottom overscroll: near the
-      // end of the page the bottom one is what shows (the footer), so follow that edge there.
+      // Near the page end the bottom overscroll is what shows, so follow that edge.
       const nearEnd = scrollY + innerHeight > root.scrollHeight - innerHeight * 0.5;
       const edge = nearEnd ? bottom ?? top : top;
       if (edge) root.style.backgroundColor = edge;
     };
-    // Throttled by time, plus one trailing paint where scrolling stops. (A requestAnimationFrame gate
-    // could stay stuck if a frame was asked for while the tab was in the background.)
+    // Time throttle plus a trailing paint: a requestAnimationFrame gate could stick in a background tab.
     const queue = () => {
       clearTimeout(trail);
       const now = performance.now();
       if (now - last > 120) { last = now; paint(); }
       trail = setTimeout(paint, 160);
     };
-    // The first paint can land before layout settles (page transition, restored scroll): repaint on load.
+    // The first paint can land before layout settles.
     paint();
     const late = setTimeout(queue, 600);
     addEventListener("load", queue, { once: true });

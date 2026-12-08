@@ -67,9 +67,8 @@ export function foldProvisionalCells(args: {
       mine(ps.fromCategory).forEach((c, n) => { c.pickIndex = n + 1; });
 
       const existingTo = mine(ps.toCategory);
-      // The destination's own dishes: its existing cells, else that day's menu for it. Never the
-      // source row's dishes — a custom meal with no Daal swapping Sabzi → Daal got its sabzi list,
-      // so the new Daal row read "Patta Gobhi" (Granvin, 2026-10-07).
+      // The destination's own dishes: its existing cells, else that day's menu for it. Never the source row's,
+      // or a custom meal's new Daal row lists sabzis.
       const toDishes = existingTo[0]?.dishes ?? menu?.[date]?.[ps.toCategory] ?? [];
       const fixed = !(catMeta.get(ps.toCategory)?.selectable ?? true);
       // A count category (roti) is one folded row: received units join its total (previewPortions), not a new row.

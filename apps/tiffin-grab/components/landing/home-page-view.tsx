@@ -6,7 +6,7 @@ import { Bento, Faq, Flex, Hero, MenuRail, OfferBand, ReferBand, Story } from "@
 import { PromoPopup } from "@/components/landing/promo-popup";
 import { LazyPauseDemo as PauseDemo } from "@/components/landing/stage/lazy";
 import type { homePageData } from "@/lib/landing/home.page-data";
-// Stock photos of dishes on our menu (Pixabay licence) until the kitchen's own shots arrive.
+// Stock dish photos (Pixabay licence).
 import homeThali from "@/public/landing/stock/dish-home-thali.jpg";
 import paneerPhoto from "@/public/landing/stock/dish-paneer-butter-masala.jpg";
 import spreadPhoto from "@/public/landing/stock/dish-spread.jpg";
@@ -14,7 +14,7 @@ import spreadPhoto from "@/public/landing/stock/dish-spread.jpg";
 type Slots = { schema: ReactNode; heroRating: ReactNode; delivery: ReactNode; reviews: ReactNode };
 
 export function HomePageView({ currency, offer, offers, popup, today, referral, cutoff, cutoffTime, menu, bento, schema, heroRating, delivery, reviews }: Awaited<ReturnType<typeof homePageData>> & Slots) {
-  // The hero poster is the phone LCP: fetch the right WebP from the head, ahead of CSS and scripts.
+  // The hero poster is the phone LCP: preload it ahead of CSS and scripts.
   preload("/landing/stock/hero-poster-mobile.webp", { as: "image", type: "image/webp", media: "(max-width: 767px)", fetchPriority: "high" });
   preload("/landing/stock/hero-poster.webp", { as: "image", type: "image/webp", media: "(min-width: 768px)", fetchPriority: "high" });
 

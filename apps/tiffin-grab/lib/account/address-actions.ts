@@ -10,8 +10,7 @@ import type { DropOffValue } from "@/lib/catalog/drop-off";
 import { assertAddressServiceable } from "@/lib/catalog/zone-match";
 import { runAction, type ActionResult } from "@/lib/actions/action-result";
 
-// Every action returns { error } instead of throwing: production builds redact thrown
-// server-action errors, and "that address is outside every zone" must reach the customer.
+// Actions return { error } instead of throwing, so "that address is outside every zone" reaches the customer.
 
 async function scope() {
   const user = await requireCustomer();
@@ -23,11 +22,7 @@ function refresh() {
   revalidatePath("/me", "layout");
 }
 
-/**
- * `dropOff`: the place type and delivery strategies this address is delivered with; null
- * clears them,
- * undefined leaves it. Checked before the address is written so a bad pick saves nothing.
- */
+/** `dropOff`: null clears it, undefined leaves it. Checked before the address is written so a bad pick saves nothing. */
 export async function createMyAddress(input: AddressInput, dropOff?: DropOffValue | null): Promise<ActionResult<SavedAddress>> {
   return runAction(async () => {
     const s = await scope();

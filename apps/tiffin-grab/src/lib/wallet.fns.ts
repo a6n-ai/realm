@@ -22,10 +22,9 @@ import { walletLedgerRows, walletLedgerStats, type WalletSortColumn } from "@/li
 import { getCoinEarnPct, getMaxCoinPctOfSubtotal, getMaxCoinRedeemPctOfBalance, getMaxWalletBalance } from "@/lib/wallet/wallet-settings";
 import { guard } from "./guarded";
 
-// The facets these pages use, without the option icons: a ReactNode cannot cross a server function.
+// Without the option icons: a ReactNode cannot cross a server function.
 type PlainFacet = { kind: "select"; field: string; label: string; options: { value: string; label: string }[] } | { kind: "search"; fields: string[] };
 
-// The URL's query, as plain strings (see src/search.ts).
 const query = (raw: unknown) => z.record(z.string(), z.string().optional()).parse(raw);
 
 export const loadWalletLedger = createServerFn({ method: "GET" })
@@ -33,7 +32,7 @@ export const loadWalletLedger = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     await guard({ wallet: ["read"] });
     const statsQuery = await withDefaultMonth(data);
-    // A text search spans all dates, like Orders; the cards above keep the picked range.
+    // A text search spans all dates; the cards keep the picked range.
     const sp = await withListDates(data);
     const sort: SortState<WalletSortColumn> = parseSort(sp, ["time", "user", "event", "source", "coins", "order", "memo"], { column: "time", dir: "desc" });
     const direction = sp.direction === "credit" || sp.direction === "debit" ? sp.direction : undefined;
@@ -123,7 +122,7 @@ export const loadGiveCoins = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     await guard({ wallet: ["read"] });
     const statsQuery = await withDefaultMonth(data);
-    // A text search spans all dates, like Orders. `group` preselects the give flow, so the Group facet uses `inGroup`.
+    // `group` preselects the give flow, so the Group facet uses `inGroup`.
     const sp = await withListDates(data);
     const sort = parseSort<GiveSortColumn>(sp, ["when", "customer", "coins", "type", "group", "givenBy", "memo"], { column: "when", dir: "desc" });
     const search: PlainFacet[] = [{ kind: "search", fields: ["customer"] }];

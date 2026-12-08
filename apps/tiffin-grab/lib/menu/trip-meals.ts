@@ -1,6 +1,4 @@
-// Per-covered-day meal resolution for a trip. resolveDeliveryMeal loads swaps by deliveryId
-// alone (ignores for_date), so a carried day would inherit its sibling's swaps. We fold only
-// the swaps that belong to the day into categoryCounts and pass deliveryId null instead.
+// Per-covered-day meal resolution for a trip: a carried day gets only its own for_date swaps.
 import { weekdayKey, parseIsoDateUtc } from "@foundry/commons";
 import type { PlanType } from "@/db/schema/enums";
 import { weekStartFor } from "@/lib/menu/week";

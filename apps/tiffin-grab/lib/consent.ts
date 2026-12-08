@@ -8,7 +8,6 @@ export const CONSENT_VERSION = 1;
 
 export type Consent = { v: number; analytics: boolean; at: number };
 
-/** Parses the cookie value; null when missing, malformed or from an older version. */
 export function parseConsent(raw: string | null | undefined): Consent | null {
   if (!raw) return null;
   try {
@@ -30,10 +29,8 @@ export function hasAnalyticsConsent(): boolean {
 const SHARED_HOSTS = new Set(["trycloudflare.com", "workers.dev", "pages.dev", "vercel.app", "github.io"]);
 
 /**
- * Domain attribute for the consent cookie: the registrable domain (tiffingrab.ca), so one choice
- * covers tiffingrab.ca and app.tiffingrab.ca (signed-in pages). Null for localhost, IPs and
- * shared hosting suffixes. ponytail: assumes a two-label registrable domain; add a public-suffix
- * list if a client ever sits on something like example.co.uk.
+ * The registrable domain, so one choice covers tiffingrab.ca and app.tiffingrab.ca.
+ * shortcut: assumes a two-label registrable domain; add a public-suffix list for something like example.co.uk.
  */
 export function consentCookieDomain(hostname: string): string | null {
   if (!hostname.includes(".") || /^[\d.]+$/.test(hostname) || hostname.includes(":")) return null;

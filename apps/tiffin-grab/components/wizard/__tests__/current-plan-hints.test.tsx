@@ -122,19 +122,10 @@ describe("wizard current-plan soft hints", () => {
         lastTiffin="2099-01-13"
       />,
     );
-    // Names the real last tiffin and why the start is not tomorrow.
     expect(screen.getByText(/Current plan ends/i)).toBeInTheDocument();
     expect(screen.getAllByText(/Jan 13/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Jan 15/).length).toBeGreaterThan(0);
     expect(document.querySelector('input[type="date"]')).toBeNull();
-    // Custom date-picker trigger, not a native input — its accessible name
-    // comes from the associated <label for> ("Start date"), per HTML
-    // label-association rules for labelable elements (button included). The
-    // fixture's selections.startDate ("2026-07-22") is already set, so the
-    // button shows the formatted date rather than the empty-state "Pick a
-    // date" placeholder — this assertion only needs to confirm the custom
-    // picker button renders, which the input[type="date"] check above already
-    // establishes isn't a native control.
     expect(screen.getByRole("button", { name: /start date/i })).toBeInTheDocument();
   });
 

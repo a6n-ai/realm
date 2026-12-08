@@ -12,6 +12,7 @@ import { loadPaymentsHub } from "../../../../lib/settings-secrets.fns";
 const MANUAL_IDS = new Set(["cash", "etransfer"]);
 
 export const Route = createFileRoute("/dashboard/settings/payments/")({
+  preload: false,
   loader: () => loadPaymentsHub(),
   pendingComponent: Loading,
   component: PaymentsHub,

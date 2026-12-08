@@ -21,7 +21,7 @@ const { ingestMetaLeadgenWebhook } = await import("../leadgen-ingest");
 const createdLeadIds: string[] = [];
 
 function leadId(): string {
-  // Padded: a lead id under 15 digits is refused, which a random below 10 used to produce.
+  // Padded: a lead id under 15 digits is refused.
   const id = `${Date.now()}${String(Math.floor(Math.random() * 1000)).padStart(3, "0")}`;
   createdLeadIds.push(id);
   return id;

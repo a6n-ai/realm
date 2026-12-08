@@ -14,11 +14,9 @@ const KINDS = [
 ] as const;
 type Kind = (typeof KINDS)[number]["key"];
 
-// Photographed dishes first, beef and steak after the rest (they never lead the page).
+// Beef and steak go last: they never lead the page.
 const lead = (d: HealthDish) => (d.photo ? 0 : 1) + (isRedMeat(d.name) ? 2 : 0);
 
-/** Every dish in the kitchen's rotation, filtered by what it is built on. Cards slide to their new places (View Transitions),
- *  and simply swap where the browser has none or the visitor asked for less motion. */
 export function DishMenu({ dishes }: { dishes: HealthDish[] }) {
   const [kind, setKind] = useState<Kind>("all");
   const test = KINDS.find((k) => k.key === kind)!.test;

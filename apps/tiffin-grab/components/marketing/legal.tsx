@@ -13,15 +13,9 @@ export const LEGAL_DOCS = [
   { href: "/delivery-policy", updated: "December 4, 2026", title: "Delivery Policy", summary: "Service areas, windows, failed deliveries, packaging, food handling, and weather delays." },
 ] as const;
 
-/** One plain-language key point in "The short version", pointing at the section that governs it. */
 export type KeyPoint = { text: ReactNode; section: number };
 
-/**
- * Shell for one legal document. Readers come for one answer ("can I get a
- * refund?"), so the page leads with a plain-language summary that links into
- * the full text, and a contents list keeps every section one tap away. The
- * legal text itself stays verbatim below.
- */
+/** The legal text itself stays verbatim. */
 export function LegalPage({
   title,
   intro,
@@ -36,7 +30,7 @@ export function LegalPage({
   current: string;
   sections: readonly string[];
   keyPoints: KeyPoint[];
-  /** The support hours row, `legalHoursRow` of the saved line: Next reads it itself, TanStack in its loader. */
+  /** `legalHoursRow` of the saved line: Next reads it in the page, TanStack in its loader. */
   hours: ReactNode;
   children: ReactNode;
 }) {
@@ -82,7 +76,7 @@ export function LegalPage({
           <div className="space-y-12 text-body leading-[1.65] [&_strong]:font-semibold">{children}</div>
 
           <footer className="mt-16 border-t pt-8">
-            {/* Who is behind the policy and how to reach them: the same details Merchant Center holds for the business. */}
+            {/* The same details Merchant Center holds for the business. */}
             <address className="m-0 mb-6 text-subhead not-italic">
               <strong>{BRAND_NAME}</strong>
               <br />
@@ -119,7 +113,6 @@ export const legalHoursRow = (line: string) => (
   </>
 );
 
-/** A numbered section: "3. Services". Anchored so key points and the contents list can link to it. */
 export function Clause({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (
     <section id={`s${n}`} aria-labelledby={`s${n}-h`} className="scroll-mt-28 space-y-4">
@@ -141,7 +134,6 @@ export function Sub({ title, children }: { title: string; children: ReactNode })
   );
 }
 
-/** A highlighted notice: "Binding agreement", "Allergen warning". */
 export function Callout({ tone = "info", children }: { tone?: "info" | "warn"; children: ReactNode }) {
   const Icon = tone === "warn" ? AlertTriangle : Info;
   return (
@@ -165,7 +157,6 @@ export function List({ items }: { items: ReactNode[] }) {
   );
 }
 
-/** In-text cross-reference: "see section 7". */
 export function SeeSection({ n }: { n: number }) {
   return <a href={`#s${n}`} className="underline underline-offset-4">section {n}</a>;
 }

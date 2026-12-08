@@ -13,7 +13,6 @@ export type CronJob = {
   description: string;
   /** UTC cron expression ("M H * * *" or "M * * * *"), or null when nothing schedules it. */
   cron: string | null;
-  /** Safe for an admin to start from Settings. */
   runnable: boolean;
   /** Extra Run now fields: a day to run for, and for the route sync a push/pull choice. */
   inputs?: "date" | "sync";

@@ -130,7 +130,6 @@ export async function getRevenueReport(scope: AnalyticsScope, now = Date.now()):
 
 const COHORT_OF: Record<string, RevenueCohortKey> = { renewal: "renewals", new: "new", trial: "trials" };
 
-/** Net revenue split into renewals / new plans / trials for the same scope as {@link getRevenueReport}. */
 export async function getRevenueCohortMix(
   scope: AnalyticsScope,
 ): Promise<{ slices: RevenueCohortSlice[]; totalAmount: number; totalCount: number }> {

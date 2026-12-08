@@ -55,15 +55,9 @@ const kitAddressUi: AddressUi = {
 };
 
 export type AddressFieldsProps = Omit<FoundryProps, "ui"> & {
-  /** Show whether we deliver to the postal code once it is complete. Off where the caller shows its own. */
   checkArea?: boolean;
 };
 
-/**
- * Foundry address logic (autocomplete, autofill, presets) drawn with the customer kit.
- * Picking a suggestion fills street, city, province and postal code; the postal code is
- * then checked against our delivery zones.
- */
 export function AddressFields({ className, checkArea = true, ...props }: AddressFieldsProps) {
   const area = useDeliveryArea(checkArea ? props.values.postalCode : null);
   return (

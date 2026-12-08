@@ -22,8 +22,6 @@ export interface PricingSelections {
   unitsPerDelivery?: number[];
   /** Days the customer chose for a trial meal (1 through the admin max). Absent on a weekly plan. */
   trialDays?: number;
-  // Add-ons picked in the wizard, with quantity. Optional — omitted/empty means
-  // no add-ons, so existing callers built before add-ons existed keep working.
   addonSelections?: { key: string; qty: number }[];
   /** The place type (tag) picked for the address, optional. */
   deliveryTagId?: string | null;
@@ -33,15 +31,12 @@ export interface PricingSelections {
 }
 
 export interface PricingCatalog {
-  /** Set by the server from the food category. Absent means eating days, so older fixtures keep working. */
+  /** Set by the server from the food category. Absent means eating days. */
   ordering?: Ordering;
   unit?: "tiffin" | "meal";
   mealSize: { id: string; basePrice: number };
   frequency: { key: string; daysPerWeek: number };
-  // Resolved rate+qty for each of selections.addonSelections, priced per tiffin
-  // — buildPricingCatalog rejects any key not attached to the chosen meal
-  // size's categories and clamps qty to the addon's maxQty, so by the time this
-  // reaches the engine every entry is billable as-is.
+  // buildPricingCatalog rejects add-ons the meal size cannot carry and clamps qty, so every entry is billable as-is.
   addons: { key: string; name: string; category: string; planKey?: string | null; tuAmount: number; pricePerTiffin: number; qty: number }[];
   // Already filtered to those applicable to the selections; engine sums, caps, prints.
   discounts?: { key: string; label: string; percent: number }[];

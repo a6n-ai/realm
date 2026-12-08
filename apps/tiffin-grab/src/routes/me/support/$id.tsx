@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/kit";
 import { loadTicket } from "../../../lib/customer-pages.fns";
 
 export const Route = createFileRoute("/me/support/$id")({
+  preload: false,
   loader: ({ params }) => loadTicket({ data: params.id }),
   pendingComponent: OrbLoading,
   component: function Ticket() {

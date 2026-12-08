@@ -22,7 +22,6 @@ export const IMAGE_MAP: Record<string, string> = {
   small_thali: "veg-small-thali",
 };
 
-/** What a seed run would do: sizes to set (with their picture), sizes it leaves alone, and sizes it cannot do. */
 export function seedPlan(sizeKeys: string[], existing: Record<string, string>, available: Set<string>) {
   const set: Record<string, string> = {};
   const kept: string[] = [];

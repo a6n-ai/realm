@@ -9,7 +9,6 @@ import { useFormatMoney } from "@/components/app-currency";
 // The sign carries the meaning, so colour is never the only cue.
 export const signedMoney = (n: number, fmt: (n: number) => string) => (n > 0 ? `+${fmt(n)}` : n < 0 ? `−${fmt(-n)}` : fmt(0));
 
-/** One day, week or month: title, a few headline figures, a signed profit, and a popover with the full breakdown. */
 export function DayCard({
   title,
   sub,
@@ -24,7 +23,6 @@ export function DayCard({
   stats: [string, string][];
   profit: number | null;
   details: [string, string][];
-  /** Adds an "Open orders" link to the popover. */
   href?: string;
   muted?: boolean;
 }) {
@@ -77,7 +75,6 @@ export function DayCard({
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-/** Weekday header plus one row per week; null cells keep the columns aligned. */
 export function DayGridView({ columns, weeks }: { columns: number; weeks: (ReactNode | null)[][] }) {
   const cols = { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` };
   return (

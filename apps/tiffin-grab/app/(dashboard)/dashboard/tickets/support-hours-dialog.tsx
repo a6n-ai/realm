@@ -16,7 +16,6 @@ import { DAY_BY_JS_INDEX, DAY_NAME } from "@/lib/dates/weekdays";
 
 const NEW_DAY: DayHours = { open: "09:00", close: "18:00" };
 
-/** Admin: which days support runs, the hours on each, and the usual reply time customers are shown. */
 export function SupportHoursDialog({ value }: { value: SupportHours }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);

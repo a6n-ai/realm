@@ -13,7 +13,7 @@ import { round2 } from "@foundry/commons/util/money";
 import { once } from "./once";
 import type { StatWire } from "./stat-wire";
 
-// The revenue tab's sections, shared by both apps. The caller has already passed finance:read.
+// The caller has already passed finance:read.
 const RANGE_LABEL = new Intl.DateTimeFormat("en-CA", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 function rangeLabel(from: string, to: string) {

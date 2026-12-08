@@ -26,9 +26,7 @@ export function Invoice({ result }: { result: PricingResult | null }) {
         ))}
       </ul>
       <Divider className="my-3" />
-      {/* Receipt order: subtotal, then tax on the discounted base, then total.
-          Tax used to print above the subtotal, which read as if it were part of
-          the line items rather than applied to them. */}
+      {/* Receipt order: subtotal, tax on the discounted base, total. */}
       <div className="flex justify-between gap-2 text-muted-foreground">
         <span>Subtotal</span><span className="nums">{money(result.subtotal)}</span>
       </div>

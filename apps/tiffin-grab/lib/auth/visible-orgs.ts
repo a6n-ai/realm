@@ -3,9 +3,7 @@ import { resolveVisibleOrgIds } from "@foundry/auth";
 import { userIdByPublicId } from "@/lib/identity/user-ids";
 import { memberRoleIn } from "@/lib/auth/org-access";
 
-// Which orgs a session may see: the active organization only. super_admin bypasses to "all";
-// everyone else gets [activeOrganizationId] when they have a member row there. [] means
-// "show nothing", never an unscoped query.
+// [] means "show nothing", never an unscoped query. super_admin gets "all".
 export async function resolveSessionVisibleOrgIds(
   session: {
     user: { id: string; platformRole?: string | null };

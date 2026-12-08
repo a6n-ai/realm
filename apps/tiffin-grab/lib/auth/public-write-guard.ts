@@ -5,8 +5,8 @@ import { captchaPasses } from "./captcha";
 import { allowHourly } from "./otp-throttle";
 
 /**
- * Refusal message for a signed-out write, or null. Returned, not thrown: production redacts
- * a thrown server-action message, so actions that are not wrapped in runAction return it as `error`.
+ * Refusal message for a signed-out write, or null. Returned, not thrown, so actions not wrapped in runAction pass it
+ * back as `error`.
  */
 export async function publicWriteRefusal(bucket: string, captchaToken: string | null | undefined, perHour: number): Promise<string | null> {
   const ip = requestIp(await headers());

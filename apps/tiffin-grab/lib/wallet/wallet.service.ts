@@ -43,7 +43,6 @@ const recordRedemptionDiscount: WalletDeps<BusinessEvent>["recordRedemptionDisco
     memo,
   }));
 
-// Shared @foundry/wallet factory; only the wallet cap is tiffin-grab-specific.
 export const walletService = createWalletService<BusinessEvent>({
   db,
   tables: { walletLedger, eventPayout, coinRate },

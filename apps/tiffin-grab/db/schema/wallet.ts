@@ -17,16 +17,10 @@ export const appEvent = pgEnum("app_event", [
   "inquiry_created", "inquiry_follow_up", "inquiry_converted", "inquiry_reinquiry",
   "ticket_created", "ticket_reply", "ticket_resolved",
   "signup", "manual_adjustment",
-  // Auth/security transactional email — migrated off @foundry/auth's direct-send
-  // path (2026-09) onto the notification pipeline so every email lands in one
-  // place (Logs) instead of splitting between email_log and notification_outbox.
+  // Auth/security email goes through the notification pipeline, so every email lands in Logs.
   "email_verification_link", "email_otp_password_reset", "email_otp_verification",
   "account_deletion_confirm", "password_changed", "new_login_alert",
-  // Google review request — migrated off direct SES send (2026-09) so it lands
-  // in the outbox/Logs like everything else instead of only email_log.
   "review_nudge",
-  // Staff invitation email (organization plugin) — migrated onto the
-  // notification pipeline (2026-09) same as the other auth/security events.
   "staff_invitation",
   // Admin-sent customer invite: a welcome email carrying a magic sign-in link.
   "customer_invitation",

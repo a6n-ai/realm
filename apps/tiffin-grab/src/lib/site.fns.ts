@@ -24,8 +24,7 @@ import { healthOrigin, planTypeForHost, publicOrigin } from "@/lib/routing/apex"
 import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
 import { publicAccess } from "./guarded";
 
-// Which site and which franchise come from the request itself (the Host, and the header only the front door sets),
-// never from input: a visitor cannot ask one host for the other's page.
+// Site and franchise come from the Host and a front-door header, never from input.
 const requestSite = (): PublicSite => {
   const request = getRequest();
   return TEMPLATES[planTypeForHost(request.headers.get("host") ?? new URL(request.url).host)].site === "healthgrab" ? "health" : "tiffin";
@@ -66,7 +65,6 @@ export const loadPricingPage = createServerFn({ method: "GET" }).handler(async (
   return { site: "tiffin" as const, page, text, summary, origin: publicOrigin() };
 });
 
-// Only TiffinGrab sells a page per meal size.
 export const loadSizePage = createServerFn({ method: "GET" })
   .validator((key: unknown) => String(key).slice(0, 120))
   .handler(async ({ data }) => {
@@ -87,7 +85,6 @@ export const loadContactPage = createServerFn({ method: "GET" }).handler(async (
   return { page, hours, origin: publicOrigin() };
 });
 
-/** The policy pages: their text is in the build, the support hours are the dashboard's. */
 export const loadPolicyPage = createServerFn({ method: "GET" }).handler(async () => {
   publicAccess("a public page");
   return { hours: await supportHoursText(), origin: publicOrigin() };

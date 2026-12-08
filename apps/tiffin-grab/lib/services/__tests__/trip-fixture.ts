@@ -6,16 +6,15 @@ import type { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { materializeDeliveries } from "../../deliveries/deliveries.service";
 
 /**
- * Weekend eating needs a weekend-dish category in the meal (Catalog → Dish categories). The test
- * DB's sizes have none, so suites that eat Sat/Sun flag every category. Never undone: suites run
- * in parallel, and an undo would pull the flag out from under another weekend suite.
+ * Weekend eating needs a weekend-dish category in the meal; the test DB's sizes have none, so suites that
+ * eat Sat/Sun flag every category. Never undone: other weekend suites rely on it.
  */
 export async function allowWeekendMeals(): Promise<void> {
   await db.update(dishCategories).set({ weekend: true }).where(eq(dishCategories.weekend, false));
   await invalidateCatalogSnapshot();
 }
 
-// Monday, far enough out that no cutoff has passed. Mon trip [21,22]-style: Mon+Tue, Wed+Thu, Fri+Sat+Sun.
+// A Monday far enough out that no cutoff has passed.
 export const MON = "2030-01-07";
 
 export async function resetTrips(deploymentId: string, userPrefix: string) {

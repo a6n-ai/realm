@@ -6,6 +6,7 @@ import { pageHead, withSheets } from "../../lib/page-head";
 import { loadAboutPage } from "../../lib/site.fns";
 
 export const Route = createFileRoute("/_site/about")({
+  preload: false,
   loader: () => loadAboutPage(),
   head: ({ loaderData }) => (loaderData ? withSheets(pageHead(BRAND_PAGES.about, loaderData.origin), pricingCss) : {}),
   component: Page,

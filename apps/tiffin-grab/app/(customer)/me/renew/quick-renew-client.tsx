@@ -13,10 +13,8 @@ import type { QuickRenewData } from "@/lib/renewals/quick-renew-types";
 import type { CheckoutProps } from "@/lib/checkout/load-props";
 
 /**
- * Quick renew on one page: Plan is Checkout's step 0, so Plan → Delivery → Payment slide in place with
- * no navigation. This component never unmounts, so plan picks survive going Back to Plan. A refresh
- * re-renders from the server's picks (unsaved plan edits are lost); nothing is written to sessionStorage.
- * Checkout's own useBounceAfterPaid is the only one: a second would fight it over the SEEN stamp.
+ * Plan, Delivery and Payment slide in place and this component never unmounts, so picks survive Back; a refresh
+ * loses unsaved plan edits. Checkout's useBounceAfterPaid must be the only one: a second fights it over the SEEN stamp.
  */
 export function RenewCheckout({ data, checkout, modes = [] }: { data: QuickRenewData; checkout: CheckoutProps; modes?: { mode: PlanType; label: string }[] }) {
   // A server refresh hands down a new `data.initial` object; the first one is what `q.sel` started as.

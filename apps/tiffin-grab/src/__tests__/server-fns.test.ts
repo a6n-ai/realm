@@ -9,7 +9,7 @@ const files = (dir: string): string[] =>
     return /\.tsx?$/.test(name) && !name.endsWith(".gen.ts") ? [p] : [];
   });
 
-// "@/" points at the whole app, so a server function in lib/ or components/ is as reachable from a Start route as one in src/.
+// "@/" covers the whole app, so a server function in lib/ or components/ is just as reachable.
 const ROOTS = ["src", "lib", "components", "app"];
 const sources = ROOTS.flatMap((root) => files(root)).map((path) => ({ path, text: readFileSync(path, "utf8") }));
 const withServerFns = sources.filter((f) => /\bcreateServerFn\b/.test(f.text));

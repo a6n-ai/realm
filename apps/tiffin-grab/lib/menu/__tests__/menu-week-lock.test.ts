@@ -1,7 +1,5 @@
-// A released week is what live orders resolve their meals against. The builder hid the
-// edit controls, but nothing server-side enforced it — a stale tab or a direct server-action
-// call could rewrite a live menu, and a removed dish then silently resolved to the day's
-// default with the subscriber never told. These assert the guard, not the UI.
+// A released week is what live orders resolve meals against: the server must refuse edits,
+// or a removed dish silently resolves to the day's default.
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/db/client";
 import { dishes, mealSelections, menuItems, menuWeeks, orders } from "@/db/schema";

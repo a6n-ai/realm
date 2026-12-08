@@ -14,11 +14,7 @@ function Flag({ country, name }: { country: Country; name: string }) {
   return <span className="flex h-4 w-6 shrink-0 overflow-hidden rounded-sm bg-foreground/15 [&_svg]:size-full">{F ? <F title={name} /> : null}</span>;
 }
 
-/**
- * The phone field's country picker as a kit bottom sheet instead of @foundry/ui's popover: a big search field,
- * the picked country pinned first, and rows with the same check every pick in the form uses.
- * Passed to PhoneInput as `countrySelectComponent`, so it gets react-phone-number-input's own props.
- */
+/** Passed to PhoneInput as `countrySelectComponent`, so it takes react-phone-number-input's props. */
 export function PhoneCountrySheet({ disabled, value, onChange, options }: {
   disabled?: boolean;
   value: Country;
@@ -56,11 +52,9 @@ export function PhoneCountrySheet({ disabled, value, onChange, options }: {
         <ChevronDown aria-hidden className="size-4 text-muted-foreground" />
       </button>
       <Sheet bottom open={open} onClose={close} title="Country">
-        {/* Fixed height: the sheet must not shrink and jump as the search narrows the list. */}
+        {/* Fixed height: the sheet must not jump as search narrows the list. */}
         <div className="min-h-[70dvh]">
-        {/* Pinned over the sheet body's 8px top padding too (-top-2/-mt-2/pt-2), so rows never show above it. The fade
-            lives in its own bottom padding, so at rest it sits over empty space (the first row stays crisp) and only
-            rows scrolled under it fade out. */}
+        {/* Pinned over the sheet body's 8px top padding too; the fade sits in its bottom padding. */}
         <div className="sticky -top-2 z-[1] -mx-5 -mt-2 bg-[linear-gradient(to_bottom,var(--card)_calc(100%-1rem),transparent)] px-5 pt-2 pb-4">
           <label className="flex h-12 items-center gap-2 rounded-2xl bg-foreground/7 px-4 focus-within:ring-2 focus-within:ring-primary">
             <Search aria-hidden className="size-4 shrink-0 text-muted-foreground" />

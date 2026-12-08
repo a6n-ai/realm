@@ -26,7 +26,6 @@ const BANNER: Record<TicketStatus, { icon: typeof Clock; title: string; body: st
   closed: { icon: CheckCircle2, title: "Closed", body: "This chat is closed. Start a new ticket if you need anything.", tone: "bg-muted" },
 };
 
-/** What the chat's status means for the customer, in plain words. */
 export function StatusBanner({ status }: { status: TicketStatus }) {
   const b = BANNER[status];
   return (
@@ -42,7 +41,7 @@ export function StatusBanner({ status }: { status: TicketStatus }) {
 
 const WORDS = ["", "Poor", "Fair", "Good", "Very good", "Excellent"];
 
-/** 1-5 stars + optional note, shown once the chat is completed. Re-rating replaces the old one. */
+/** Re-rating replaces the old one. */
 export function RateChat({ ticketId, rating, note }: { ticketId: string; rating: number | null; note: string | null }) {
   const router = useRouter();
   const [editing, setEditing] = useState(rating == null);

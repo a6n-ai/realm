@@ -1,7 +1,6 @@
 import { Camera, MessageSquarePlus, MessagesSquare } from "lucide-react";
 import { StepList } from "@/components/kit";
 
-/** The three steps of a support chat, in the same step list as Refer's "How it works". */
 export function HowSupportWorks() {
   return (
     <section aria-labelledby="support-how" className="space-y-3">

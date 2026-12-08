@@ -62,7 +62,7 @@ describe("next/navigation shim: control flow", () => {
 });
 
 describe("next/navigation shim: hooks", () => {
-  // The public site and the app are separate stylesheets: a client navigation between them would paint unstyled.
+  // Separate stylesheets: a client navigation between public site and app would paint unstyled.
   beforeEach(() => window.history.replaceState({}, "", "/dashboard/x"));
 
   it("loads a page of the other stylesheet in full", () => {

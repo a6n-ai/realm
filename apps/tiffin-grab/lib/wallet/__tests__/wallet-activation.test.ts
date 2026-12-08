@@ -1,12 +1,3 @@
-/**
- * Integration: wallet coins awarded when an order becomes active.
- *
- * Tests two call sites:
- *   1. activateOrder(publicId) — waitlisted → active
- *   2. createOrder — immediate active (zone match)
- *
- * Uses the live DB; cleans up all own rows in afterAll.
- */
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { and, eq, inArray } from "drizzle-orm";
 import { nextWeekday, ValidationError } from "@foundry/commons";
@@ -93,9 +84,7 @@ const TEST_PHONE_10 = "+16475550028";
 const TEST_PHONES = [TEST_PHONE, TEST_PHONE_2, TEST_PHONE_3, TEST_PHONE_4, TEST_PHONE_5, TEST_PHONE_6, TEST_PHONE_7, TEST_PHONE_8, TEST_PHONE_9, TEST_PHONE_10];
 
 async function cleanup() {
-  // Unconditional wallet clear first: a row leaked by a failed test (before the
-  // scoped ids resolve) FK-blocks every later suite's `delete users`. Only the
-  // two wallet suites produce these tables, so a blanket delete is safe.
+  // Unconditional wallet clear first: a row leaked by a failed test FK-blocks every later suite's `delete users`.
   await db.delete(walletLedger);
   await db.delete(eventPayout);
   const testUsers = await db
@@ -157,13 +146,10 @@ describe("wallet award on order activation", () => {
     const [orderRow] = await db.select().from(orders).where(eq(orders.publicId, publicId));
     const userId = orderRow.userId!;
 
-    // Clear any wallet entry that may have been created if order landed as active
     await db.delete(walletLedger).where(eq(walletLedger.userId, userId));
 
-    // Force waitlisted so we can test activate()
     await db.update(orders).set({ status: "waitlisted" }).where(eq(orders.publicId, publicId));
 
-    // Activate — this is the call site under test
     await svc.ordersService.activate(publicId);
 
     const credits = await db
@@ -209,8 +195,6 @@ describe("wallet award on order activation", () => {
 
     const [orderRow] = await db.select().from(orders).where(eq(orders.publicId, publicId));
 
-    // Hard guard: status must be "active" for the award path to have fired.
-    // If this fails, check that the Etobicoke zone (prefix M9) is seeded and active.
     expect(orderRow.status, "order must land active — Etobicoke zone (M9) must be seeded and active").toBe("active");
 
     const userId = orderRow.userId!;
@@ -299,7 +283,6 @@ describe("wallet award on order activation", () => {
     // directly re-call award with the same sourceId, the unique index blocks it.
     await expect(svc.ordersService.activate(publicId)).rejects.toThrow();
 
-    // No double-pay
     expect(await walletService.balance(userId)).toBe(await expectedCoins(publicId));
   });
 });

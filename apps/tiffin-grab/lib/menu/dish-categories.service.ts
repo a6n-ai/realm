@@ -31,9 +31,6 @@ function isDuplicateSwapPair(err: unknown): boolean {
 class DishCategoriesService extends SessionUpdatableService<typeof dishCategories> {
   private schema = RESOURCES["dish-categories"].schema;
 
-  // New categories are enabled by default; retire/restore flips `enabled`.
-  // planIds is membership in category_plans, not a column — split it out so the
-  // generic catalog form can carry it like any other field.
   // Category rows feed the dish-category ref and, through weekend flags, meal-size facts.
   private async evictDerived() {
     await invalidateDishCategories();
@@ -74,7 +71,6 @@ class DishCategoriesService extends SessionUpdatableService<typeof dishCategorie
     return 1;
   }
 
-  /** Replace a slot's plan membership wholesale. */
   async setPlans(categoryPublicId: string, planPublicIds: string[]) {
     const [cat] = await db
       .select({ id: dishCategories.id })
@@ -95,7 +91,6 @@ class DishCategoriesService extends SessionUpdatableService<typeof dishCategorie
     await this.evictDerived();
   }
 
-  /** Plan public ids per category, for the admin form. */
   async plansByCategory(): Promise<Map<string, string[]>> {
     const rows = await db
       .select({ categoryPublicId: dishCategories.publicId, planPublicId: plans.publicId })
@@ -107,11 +102,7 @@ class DishCategoriesService extends SessionUpdatableService<typeof dishCategorie
     return out;
   }
 
-  /**
-   * Plan public ids per category KEY (not publicId) — the swaps admin page reads
-   * category options by key, so this lets it intersect "plans that have both
-   * categories" client-side without a round trip per pair.
-   */
+  /** Keyed by category key, not publicId: the swaps admin page reads category options by key. */
   async plansByCategoryKey(): Promise<Map<string, string[]>> {
     const rows = await db
       .select({ categoryKey: dishCategories.key, planPublicId: plans.publicId })
@@ -157,12 +148,7 @@ class DishCategoriesService extends SessionUpdatableService<typeof dishCategorie
     return out;
   }
 
-  /**
-   * Slots for one plan, via membership. Replaces forPlanType: plan_type could
-   * only separate tiffin from healthy, so the veg and non-veg plans were stuck
-   * with an identical slot list and a meal-size form could not offer the right
-   * categories for the plan it was scoped to.
-   */
+  /** Slots for one plan, via category_plans membership. */
   async forPlan(planId: bigint, opts: { fresh?: boolean } = {}) {
     const ref = await dishCategoryRef(opts);
     const inPlan = new Set(ref.memberships.filter((m) => m.planId === planId).map((m) => m.categoryId));
@@ -222,9 +208,6 @@ class DishCategoriesService extends SessionUpdatableService<typeof dishCategorie
       .where(and(eq(dishCategories.key, fromKey), isNull(categorySwapPairs.mealSizeId), or(isNull(categorySwapPairs.planId), eq(categorySwapPairs.planId, planId))))
       .limit(1000);
     if (rows.length === 0) return null;
-    // Two-step (rather than a single join on both sides) because we need both
-    // categories resolved by key first — same tradeoff isSwapAllowed in
-    // category-swaps.service.ts makes for the per-meal-size rule check.
     const [pair] = await db
       .select({ id: categorySwapPairs.id })
       .from(categorySwapPairs)
@@ -399,18 +382,10 @@ class DishCategoriesService extends SessionUpdatableService<typeof dishCategorie
   }
 
   /**
-   * Swap-side facts for every enabled category on a meal size's plan: its per-pick TU
-   * on this meal size (null when the composition has no row for it), unit and cap.
-   * Plan membership is the gate — Curry is attached only to the non-veg plan, so a
-   * veg subscriber can never swap into it.
-   *
-   * pickTu = FIRST meal_size_items row for that category (sortOrder); null means the
-   * meal size has no row, so swapPairFits never offers it as a destination. Also the
-   * receive rate for cross-unit swaps (rice ↔ roti); same-unit swaps keep given TU.
-   * Give-side TU for multi-row categories comes from actual composition rows in
-   * meal-validation (slotsAfterSwaps) — not from fromPicks × pickTu.
-   * Multi-row compositions with different tuAmount (Sabzi 1.5 + Sabzi 1.0) remain
-   * separate picks for selection; Max TU uses the simulated slot sum after swaps.
+   * Swap-side facts for every enabled category on a meal size's plan. Plan membership is the gate
+   * (Curry is non-veg only, so a veg subscriber can't swap into it). pickTu is the first meal_size_items row by
+   * sortOrder; with none, only an addable or receivesMissing same-unit swap can deliver it (swapPairFits).
+   * Give-side TU comes from the actual rows (meal-validation), not fromPicks x pickTu.
    */
   async swapCategoriesForMealSize(mealSizeId: bigint): Promise<Map<string, SwapCategory>> {
     const size = await mealSizeFacts(mealSizeId);
@@ -427,15 +402,8 @@ class DishCategoriesService extends SessionUpdatableService<typeof dishCategorie
   }
 
   /**
-   * Every plan a meal size's own composition draws dishes from — the meal
-   * size's own planId plus whatever other plans its mealSizeItems rows
-   * independently target (e.g. a non-veg thali with a veg-tagged Sabzi row).
-   * Mirrors allowedDishIdsForMealSize in lib/menu/dish-eligibility.ts, which unions
-   * dishes the same way; swap eligibility must see the same set meal
-   * selection does, or a rule scoped to a reachable plan silently does
-   * nothing. A veg meal size's composition never references the non-veg
-   * plan, so this set — and everything gated on it — stays one-directional
-   * with no extra guard needed.
+   * Every plan a meal size draws dishes from: its own plus those its item rows target. Must match
+   * allowedDishIdsForMealSize, or a rule scoped to a reachable plan silently does nothing.
    */
   async reachablePlanIdsForMealSize(mealSizeId: bigint): Promise<bigint[]> {
     const rows = await db.selectDistinct({ planId: mealSizeItems.planId }).from(mealSizeItems).where(eq(mealSizeItems.mealSizeId, mealSizeId));
@@ -449,8 +417,6 @@ class DishCategoriesService extends SessionUpdatableService<typeof dishCategorie
    * pair a meal-size rule beats a plan rule beats an all-plans rule, whatever the row order.
    */
   private async allowedSwapPairKeys(mealSizeId: bigint): Promise<Map<string, SwapPairRule>> {
-    // Custom meals swap like catalog meals (2026-10-07; reverses spec 2026-09-28 rule 6): staff were
-    // posting their day-to-day edits to Slack because Edit meal offered nothing for them.
     const planIds = await this.reachablePlanIdsForMealSize(mealSizeId);
     if (!planIds.length) return new Map();
     const [pairs, cats, dishCats] = await Promise.all([

@@ -24,12 +24,10 @@ export function trialSendDays(weekdays: readonly string[], servesWeekends: boole
  */
 export type TrialSettings = { frequencyKey: string | null; weekdays: string[]; maxDays: number | null; minUnits: number | null };
 
-/** Most days a trial may take with these send days: one per send day, within one week. */
 export function trialDaysCap(weekdays: readonly string[]): number {
   return Math.min(orderedTrialWeekdays(weekdays).length, TRIAL_MAX_DAYS);
 }
 
-/** Throws unless maxDays fits the frequency's days (and 5). */
 export function assertTrialMax(maxDays: number, weekdays: readonly string[]): void {
   const cap = trialDaysCap(weekdays);
   if (!Number.isInteger(maxDays) || maxDays < 1 || maxDays > cap) {
@@ -63,7 +61,6 @@ export function resolveTrialDays(
   return { sendDays: picked ?? [...allowed], length };
 }
 
-/** The meals of a quantity trial: a whole number from the category's minimum (1 if unset) to its maximum. */
 export function resolveTrialMeals(settings: Pick<TrialSettings, "minUnits" | "maxDays">, meals: number | undefined): number {
   const { maxDays } = settings;
   if (maxDays == null) throw new ValidationError("Trials aren't available right now");
@@ -72,7 +69,6 @@ export function resolveTrialMeals(settings: Pick<TrialSettings, "minUnits" | "ma
   return meals;
 }
 
-/** Toggle one trial day: never below 1 or above `maxDays`, only send days, in week order. */
 export function toggleTrialPick(prev: readonly string[], day: string, sendDays: readonly string[], maxDays: number): DayOfWeek[] {
   const next = prev.includes(day)
     ? (prev.length > 1 ? prev.filter((d) => d !== day) : prev)

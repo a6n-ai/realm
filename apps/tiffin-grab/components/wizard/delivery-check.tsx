@@ -9,9 +9,7 @@ import { normalizePostal } from "@/lib/catalog/postal";
 import { CONTACT_EMAIL } from "@/lib/brand";
 import { wizardSession, type CheckedPostal as Served } from "@/lib/wizard/session";
 
-// "Check your area" (do we deliver to you?) near the top of the builder, answered before the visitor puts in any effort. A served
-// postal code is kept for the tab (checkout's new-address form starts with it) and shows as one line from then on.
-// Checkout still asks for the full address and checks the zone itself.
+// A served postal code is kept for the tab; checkout still asks for the full address and checks the zone itself.
 type State = { status: "idle" } | { status: "checking" } | ({ status: "served" } & Served) | { status: "unserved" } | { status: "invalid" };
 
 const pretty = (p: string) => (p.length === 6 ? `${p.slice(0, 3)} ${p.slice(3)}` : p);

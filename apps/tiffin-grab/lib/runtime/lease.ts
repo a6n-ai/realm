@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { db } from "@/db/client";
 
-// The DB clock, not the caller's: EC2 and Workers hold the same leases and their clocks drift.
+// The DB clock, not the caller's: lease holders' clocks differ.
 const NOW_MS = sql`(extract(epoch from clock_timestamp()) * 1000)::bigint`;
 
 /** One statement, no transaction: the caller's slow work (a Stripe call) never holds a connection. */
@@ -22,7 +22,6 @@ export async function releaseLease(key: string, holder: string): Promise<void> {
     WHERE key = ${key} AND holder = ${holder}`);
 }
 
-/** Extends the lease only while `holder` still owns it and it has not lapsed. */
 export async function renewLease(key: string, holder: string, ttlMs: number): Promise<boolean> {
   const rows = await db.execute(sql`
     UPDATE runtime_leases SET expires_at = ${NOW_MS} + ${ttlMs}, updated_at = ${NOW_MS}

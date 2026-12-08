@@ -7,7 +7,7 @@ import { buildSourceFlow } from "@/lib/analytics/source-flow";
 import { once } from "./once";
 import type { StatWire } from "./stat-wire";
 
-// The leads tab's sections, shared by both apps. The caller has already passed inquiry:read.
+// The caller has already passed inquiry:read.
 const STAGE_TONE: Record<string, Tone> = { new: "c2", contacted: "c3", follow_up: "c5", converted: "success", lost: "destructive" };
 const STAGE_NAME: Record<string, string> = { new: "Lead", contacted: "Responded", follow_up: "Follow-up", converted: "Took plan/trial" };
 

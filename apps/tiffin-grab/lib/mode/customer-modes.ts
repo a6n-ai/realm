@@ -1,5 +1,5 @@
 import { and, desc, eq, ne } from "drizzle-orm";
-import { cache } from "react";
+import { cache } from "@/lib/runtime/request-cache";
 import { db } from "@/db/client";
 import { orders, plans } from "@/db/schema";
 import type { PlanType } from "@/db/schema/enums";

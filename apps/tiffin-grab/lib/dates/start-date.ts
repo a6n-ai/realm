@@ -4,10 +4,8 @@ import { addDaysIso, utcIso } from "@foundry/commons/util/dates";
 import { orderDeliveryDays, type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 
 /**
- * The day start-date rules count from, as UTC midnight: today's calendar date in the
- * app timezone (not UTC's, which is already tomorrow on a Toronto evening), or
- * tomorrow once the app-settings cutoff hour has passed. Tomorrow's tiffins close at
- * that hour, so a plan ordered after it can start the day after at the earliest.
+ * UTC midnight of today's date in the app timezone (UTC's is already tomorrow on a Toronto evening), or of tomorrow
+ * once the cutoff hour has passed: tomorrow's tiffins close then.
  */
 export function appToday(timezone = "America/Toronto", cutoffHour?: number, now = Date.now()): Date {
   const today = parseIsoDateUtc(zonedDateIso(now, timezone));
@@ -17,12 +15,10 @@ export function appToday(timezone = "America/Toronto", cutoffHour?: number, now 
   return isCutoffPassed(cutoffMsFor(utcIso(tomorrow), cutoffHour, timezone), now) ? tomorrow : today;
 }
 
-// Validate a customer-chosen subscription start date.
-// - must be on/after tomorrow (no past, no same-day); `today` comes from appToday, so it is
-//   already tomorrow once the cutoff has passed
-// - must be one of the option's delivery days, weekend included: the start date is the first delivery
+// At least tomorrow (`today` comes from appToday) and one of the option's delivery days: the start date is the first
+// delivery.
 export function validateStartDate(startDate: string, deliveryDays: readonly string[], today: Date): void {
-  const start = parseIsoDateUtc(startDate); // throws on malformed
+  const start = parseIsoDateUtc(startDate);
   if (utcIso(start) < addDaysIso(utcIso(today), 1)) {
     throw new ValidationError("Start date must be on or after the next available weekday");
   }

@@ -3,7 +3,7 @@ import { CoinsIcon } from "lucide-react";
 import { WalletTabs } from "@/app/(dashboard)/dashboard/wallet/wallet-tabs";
 import { PageHeader, PageShell } from "@/components/ds";
 
-// Frame only: each page's loader checks wallet:read.
+// No guard here: each page's loader checks wallet:read.
 export const Route = createFileRoute("/dashboard/wallet")({
   component: function Wallet() {
     return (

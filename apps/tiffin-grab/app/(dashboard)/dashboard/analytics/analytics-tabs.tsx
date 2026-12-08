@@ -28,7 +28,6 @@ const SUBTABS = [
   { label: "Employees", href: "/dashboard/analytics/employees", icon: BarChart3Icon },
 ] as const;
 
-/** Carry only the shared analytics filters across section switches. */
 function sharedQuery(params: URLSearchParams): string {
   const sp = new URLSearchParams();
   for (const key of ANALYTICS_FILTER_PARAMS) {

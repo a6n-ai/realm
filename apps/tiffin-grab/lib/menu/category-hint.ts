@@ -1,8 +1,5 @@
-// "N needed" hint for the menu builder: the max number of rows any single meal
-// size has in a (category, plan) slot. A veg and a non-veg meal size (or two
-// items on the same meal size targeting different plans) can ask for different
-// counts in the same category, so this is keyed by slot, not category alone —
-// meal_size_items is the source of truth.
+// "N needed" hint for the menu builder: the most rows any one meal size has in a (category, plan) slot.
+// Keyed by slot because sizes and items can target different plans.
 export function maxQtyBySlot(
   items: { mealSizeId: bigint; category: string; planId: bigint }[],
   planPublicById: Map<bigint, string>,

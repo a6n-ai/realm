@@ -8,7 +8,6 @@ const TONES = {
   danger: { icon: CircleAlertIcon, className: "[--notice-tone:var(--destructive)]" },
 } as const;
 
-/** A flat, hairline admin message: a toned icon, a title and one plain explanation. */
 export function AdminNotice({ tone, title, children, action }: { tone: keyof typeof TONES; title: string; children: ReactNode; action?: ReactNode }) {
   const { icon: Icon, className } = TONES[tone];
   return (

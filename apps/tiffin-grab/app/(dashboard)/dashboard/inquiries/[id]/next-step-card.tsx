@@ -19,7 +19,6 @@ function relativeDay(days: number): string {
   return days > 0 ? `in ${days} days` : `${-days} days ago`;
 }
 
-/** Overdue → destructive badge, today → success badge, later → plain date plus a relative label. */
 export function FollowUpValue({ next, dayStart, dayEnd, tz }: { next: number; dayStart: number; dayEnd: number; tz: string }) {
   const date = formatEpoch(next, { mode: "date", timeZone: tz });
   const rel = relativeDay(daysBetween(zonedDateIso(dayStart, tz), zonedDateIso(next, tz)));
@@ -28,7 +27,6 @@ export function FollowUpValue({ next, dayStart, dayEnd, tz }: { next: number; da
   return <span className="tabular-nums">{date} <span className="text-muted-foreground">({rel})</span></span>;
 }
 
-/** The one follow-up display on the lead page: scheduled → value + Reschedule; none → warning + Set follow-up. */
 export function NextStepCard({ nextFollowUpAt, dayStart, dayEnd, tz, pending, onPick, onMarkDone }: {
   nextFollowUpAt: number | null;
   dayStart: number;

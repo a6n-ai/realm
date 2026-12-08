@@ -5,11 +5,7 @@ import { isFullPostalCode } from "@/lib/catalog/postal";
 
 export type DeliveryArea = { code: string; served: boolean; zone: string | null; slotWindow: string | null };
 
-/**
- * Looks the postal code up against our delivery zones once the whole code is known — typed,
- * or filled in by picking an address suggestion. Null until then: the area (first three
- * characters) is only how zones match, and an order needs the full code.
- */
+/** Null until the whole code is typed: zones match on the first three characters, but an order needs the full code. */
 export function useDeliveryArea(postalCode: string | null | undefined): DeliveryArea | null {
   const code = (postalCode ?? "").replace(/\s+/g, "").toUpperCase();
   const [area, setArea] = useState<DeliveryArea | null>(null);
@@ -26,7 +22,6 @@ export function useDeliveryArea(postalCode: string | null | undefined): Delivery
   return area?.code === code ? area : null;
 }
 
-/** "We deliver here" / "Not in our area yet" under an address form. */
 export function DeliveryAreaNote({ area }: { area: DeliveryArea | null }) {
   if (!area) return null;
   return area.served ? (

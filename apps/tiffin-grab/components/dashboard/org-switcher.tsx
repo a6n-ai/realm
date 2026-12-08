@@ -1,7 +1,6 @@
 "use client";
 
 import { useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { CheckIcon, ChevronsUpDownIcon } from "lucide-react";
 import { Button } from "@foundry/ui/button";
 import {
@@ -15,9 +14,6 @@ import {
 import { switchActiveOrganization } from "@/lib/auth/organization-actions";
 import type { MemberOrganization } from "@/lib/services/organizations.service";
 
-// Header switcher for staff who hold member rows in more than one org — a
-// regional manager covering multiple franchises. Hidden entirely below 2 orgs:
-// nothing to switch between for the common single-org case.
 export function OrgSwitcher({
   organizations,
   activeOrganizationId,
@@ -25,7 +21,6 @@ export function OrgSwitcher({
   organizations: MemberOrganization[];
   activeOrganizationId: string | null;
 }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
 
   if (organizations.length < 2) return null;
@@ -48,7 +43,8 @@ export function OrgSwitcher({
                 if (org.id === active.id) return;
                 startTransition(async () => {
                   await switchActiveOrganization(org.id);
-                  router.refresh();
+                  // A refresh keeps the client's cached pages, so the old organization's lists would show under the new one.
+                  window.location.reload();
                 });
               }}
             >

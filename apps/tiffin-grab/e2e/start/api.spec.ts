@@ -6,14 +6,13 @@ import { assertDisposableDb } from "../../db/disposable-db";
 import { adminCreds, apiSignIn } from "../helpers/auth";
 import { expectServedByStart } from "../helpers/served-by";
 
-// The API routes the ported pages call, answered by the TanStack Worker.
+// The API routes the TanStack pages call, answered by the TanStack Worker.
 const START = "http://localhost:8788";
 const auth = (name: string) => path.join(process.cwd(), `e2e/.auth/${name}.json`);
 // This project signs every new context in as the admin unless it is told otherwise.
 const nobody = { baseURL: START, storageState: { cookies: [], origins: [] } };
 const served = (r: { headers(): Record<string, string> }) => expectServedByStart(r as never);
 
-/** An order that does not belong to the seeded customer. */
 async function someoneElsesOrder() {
   const sql = postgres(assertDisposableDb(process.env.DATABASE_URL), { max: 1 });
   const [row] = await sql`select o.public_id as id from orders o join users u on u.id = o.user_id

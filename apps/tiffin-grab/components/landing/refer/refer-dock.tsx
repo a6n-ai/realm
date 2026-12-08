@@ -3,8 +3,6 @@
 import { useEffect, useState } from "react";
 import { ReferCta } from "./refer-cta";
 
-/** Phones: a "Get my link" bar above the site dock once the hero's CTA has scrolled away, hidden again while the
- *  closing CTA is on screen. */
 export function ReferDock({ offer }: { offer: string }) {
   const [show, setShow] = useState(false);
   useEffect(() => {

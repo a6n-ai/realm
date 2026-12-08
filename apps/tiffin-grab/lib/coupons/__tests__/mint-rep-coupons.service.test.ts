@@ -24,7 +24,6 @@ async function reset() {
   await deleteNonSystemUsers();
 }
 
-// A sales rep (role member) — mintRepDaily needs a real owner row (FK).
 async function makeRep(email: string) {
   const [rep] = await db
     .insert(users)

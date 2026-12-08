@@ -102,9 +102,7 @@ function saveWidth(w: number) {
 const ROW =
   "group/nav h-9 rounded-(--ui-radius-control) text-sm text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground data-active:bg-muted data-active:font-medium data-active:text-foreground";
 
-// Swaps the nav icon for a spinner while this link's navigation is in flight.
-// Dashboard routes are dynamic and unprefetched, so a click otherwise shows
-// nothing until the server answers (300ms-1s+ from far regions).
+// Dashboard routes are dynamic and unprefetched, so a click otherwise shows nothing until the server answers.
 function NavIcon({ icon: Icon }: { icon: LucideIcon }) {
   const { pending } = useLinkStatus();
   return pending ? (
@@ -115,7 +113,7 @@ function NavIcon({ icon: Icon }: { icon: LucideIcon }) {
 }
 
 
-/** Fired by MarkSectionRead so the sidebar clears a section's dot without a router.refresh(). */
+/** Clears a section's dot without a router.refresh(). */
 export const SECTION_READ_EVENT = "section-read";
 
 const SECTION_BY_HREF: Record<string, Section> = {
@@ -125,8 +123,6 @@ const SECTION_BY_HREF: Record<string, Section> = {
   "/dashboard/payments": "payments",
 };
 
-// Flat primary list, then `>` section items that expand inline to their pages. A section renders only
-// when the caller's org permissions admit one of its pages (see lib/nav/nav-permissions.ts).
 export const SECTIONS: NavSection[] = [
   {
     label: "Main",
@@ -197,10 +193,9 @@ export const SECTIONS: NavSection[] = [
   },
 ];
 
-// Every page a user can open, with section children expanded. Global search and the more drawer read this.
 export const flatNavItems = (): NavItem[] => SECTIONS.flatMap((s) => s.items.flatMap((i) => i.children ?? [i]));
 
-// Longest-prefix match: /dashboard/orders is not active while a more specific page under it is open.
+// Longest-prefix match.
 export function isNavActive(pathname: string, href: string): boolean {
   if (href === "/dashboard") return pathname === href;
   return (
@@ -209,8 +204,7 @@ export function isNavActive(pathname: string, href: string): boolean {
   );
 }
 
-// Serializable rep-coupon projection (mirrors RepCouponToday) — kept local so the
-// client bundle never imports the server-only coupons service module.
+// Local copy of RepCouponToday so the client bundle never imports the server-only coupons service.
 export type RepCouponView = {
   code: string;
   used: number;
@@ -234,23 +228,18 @@ export function AppSidebar({
   hasPin: boolean;
   repCoupon?: RepCouponView | null;
   activity?: Record<Section, boolean> | null;
-  /** Saved width from the cookie, so the first paint matches the server-set --sidebar-width. */
+  /** So the first paint matches the server-set --sidebar-width. */
   initialWidth?: number;
-  /** Find box (GlobalSearch); a slot because the search imports SECTIONS from this module. */
   search?: ReactNode;
-  /** Org switcher; renders nothing for a single-org session. */
   orgSwitcher?: ReactNode;
-  /** Notification bell for the footer user row. */
   bell?: ReactNode;
-  /** Clock card above the footer links. */
   clock?: ReactNode;
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const navAllowed = useNavAllowed();
   const { state: sidebarState } = useSidebar();
-  // Sections read since the layout last rendered `activity`. A fresh `activity`
-  // (any refresh) already reflects those reads, so the set resets with it.
+  // A fresh `activity` already reflects the reads, so the set resets with it.
   const [read, setRead] = React.useState<{ from: typeof activity; set: ReadonlySet<Section> }>({ from: activity, set: new Set() });
   const readSet = read.from === activity ? read.set : new Set<Section>();
   React.useEffect(() => {
@@ -266,7 +255,6 @@ export function AppSidebar({
     return Boolean(section && activity?.[section] && !readSet.has(section));
   };
 
-  // CrmShell's provider already carries the saved width as --sidebar-width, so nothing is written on mount.
   const [width, setWidth] = React.useState(initialWidth);
   const drag = React.useRef<{ startX: number; startWidth: number; next: number; moved: boolean } | null>(null);
 
@@ -278,7 +266,7 @@ export function AppSidebar({
     saveWidth(w);
   };
 
-  // Pointer capture keeps the drag on the handle even when the pointer leaves the sidebar.
+  // Pointer capture keeps the drag even when the pointer leaves the sidebar.
   const onResizeDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
     e.preventDefault();
@@ -328,8 +316,7 @@ export function AppSidebar({
     const active = isNavActive(pathname, item.href);
     return (
       <SidebarMenuItem key={item.href}>
-        {/* No viewport prefetch (every nav item at once 503'd the box); prefetch
-            on intent instead, down to the target page's own loading.tsx. */}
+        {/* No viewport prefetch: every nav item at once returned 503s. Prefetch on intent. */}
         <SidebarMenuButton
           isActive={active}
           tooltip={item.title}
@@ -354,7 +341,7 @@ export function AppSidebar({
   };
 
   const [sectionOpen, setSectionOpen] = React.useState<Record<string, boolean>>({});
-  // Moving to another page inside a section drops the user's close on it, so the active section reopens.
+  // Navigating within a section drops the user's close, so the active section reopens.
   const [seenPath, setSeenPath] = React.useState(pathname);
   if (seenPath !== pathname) {
     setSeenPath(pathname);
@@ -536,8 +523,6 @@ export function AppSidebar({
   );
 }
 
-// Compact sidebar card showing the rep's coupon for today: the code with a copy
-// button, plus a used/remaining count against their daily budget.
 function RepCouponCard({ coupon }: { coupon: RepCouponView }) {
   const fmtMoney = useFormatMoney();
   const { copied, copy: copyText } = useCopy(1500);

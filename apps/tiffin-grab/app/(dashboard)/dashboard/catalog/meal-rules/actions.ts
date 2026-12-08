@@ -11,10 +11,6 @@ const PATH = "/dashboard/catalog/meal-rules";
 
 const idSchema = z.object({ id: z.string().trim().min(1) });
 
-// --- Rule builder (Phase 2) -------------------------------------------------
-// Shape is re-validated server-side by assertValidRuleInput inside saveRule;
-// zod here only guarantees the payload is the right TYPE before it gets there.
-
 // zod checks TYPES only. Content rules (non-empty name, value present, operator
 // legal for its field) belong to assertValidRuleInput, which explains exactly
 // what to fix — a zod failure here would replace that with a generic message.

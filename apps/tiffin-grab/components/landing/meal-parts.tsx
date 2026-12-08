@@ -1,14 +1,12 @@
 import { IconTile } from "@/components/kit/icon-tile";
 import { makeCategoryLook } from "@/components/kit/category-look";
 
-// "2× Sabzi" -> { count: "2×", name: "Sabzi" }; a part with no count keeps its whole name.
 export function splitPart(part: string): { count: string | null; name: string } {
   const m = /^(\d+)\s*[×x]\s*(.+)$/.exec(part.trim());
   return m ? { count: `${m[1]}×`, name: m[2]! } : { count: null, name: part.trim() };
 }
 
-/** What comes in a meal size, as compact chips drawn with the app's own category icons
- *  (the customer menu's set). Pass one `look` per list so spare colours stay distinct. */
+/** Pass one `look` per list so spare colours stay distinct. */
 export function MealParts({ parts, look }: { parts: string[]; look: ReturnType<typeof makeCategoryLook> }) {
   if (parts.length === 0) return null;
   return (

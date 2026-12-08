@@ -151,8 +151,7 @@ export async function loadMySwapOptions(
   });
 }
 
-// Swap eligibility is global (category_swap_pairs): the client sends the category pair and
-// how many picks of fromCategory to give up.
+// The client sends the category pair and how many picks of fromCategory to give up.
 export async function applyMyDeliverySwap(deliveryPublicId: string, fromCategory: string, toCategory: string, fromPicks: number, forDate?: string, fromRow?: number | null): Promise<ActionResult> {
   return runAction(async () => {
     await assertCanManageDelivery(deliveryPublicId);

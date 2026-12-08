@@ -1,6 +1,6 @@
-// The one list of public pages. No imports: proxy.ts (via markdown-negotiation) and the client header read it.
-// public-pages.json (read by the Worker page cache, scripts/cloudflare-cache.mjs and next.config) must hold the
-// same paths; routing/__tests__/public-pages.test.ts fails when they drift.
+// The one list of public pages. No imports: the front door and the client header read it. public-pages.json (Worker
+// page cache, next.config)
+// must hold the same paths; routing/__tests__/public-pages.test.ts fails when they drift.
 
 export type PublicPage = {
   path: string;

@@ -58,7 +58,7 @@ export function AccountForm({ phone, email, defaultCountry }: { phone: string; e
           render={({ field }) => (
             <FormItem>
               <FormLabel>Email</FormLabel>
-              {/* Read-only: changing it needs a code to both addresses (Security). */}
+              {/* Changing it needs a code to both addresses (Security). */}
               <FormControl><Input type="email" {...field} readOnly disabled /></FormControl>
               <p className="text-muted-foreground text-xs">
                 Change your email under{" "}

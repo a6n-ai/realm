@@ -50,8 +50,6 @@ describe("ACCOUNT_NAV role gating", () => {
   });
 
   it("PIN is never a customer-reachable section (it lives inside the staff-gated security page)", () => {
-    // 'pin' is not a nav section for ANY role; the security page renders the PIN
-    // control only when the role is staff. So no role should report it allowed.
     for (const role of [Role.ADMIN, Role.MEMBER, Role.USER] as const) {
       expect(isSectionAllowed(role, "pin")).toBe(false);
     }

@@ -25,7 +25,6 @@ export function receiptVars(
   };
 }
 
-/** Shared `{{payment.*}}` template variables for the payment_* customer emails. */
 export function paymentTemplateVars(
   pay: Pick<typeof payments.$inferSelect, "amount" | "method">,
   orderCode: string,

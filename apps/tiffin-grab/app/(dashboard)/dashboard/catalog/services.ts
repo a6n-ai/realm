@@ -11,8 +11,7 @@ import {
 import { RESOURCES } from "@/lib/catalog/resource-config";
 import { dishesService } from "@/lib/menu/dishes.service";
 import { dishCategoriesService } from "@/lib/menu/dish-categories.service";
-// NOTE: lead-source services were never catalog resources — drop them from this map;
-// lead sources are managed on /dashboard/settings/lead-sources.
+// Lead sources are not a catalog resource; they are managed on /dashboard/settings/lead-sources.
 
 export const SERVICES = {
   dishes: dishesService,

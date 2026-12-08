@@ -21,55 +21,44 @@ export function CopyCode({ code }: { code: string }) {
   );
 }
 
-/** Staff promo HTML (a full email document, sanitized on save) in a sandbox with no scripts.
- *  allow-same-origin only lets this page read the height; nothing inside can run. */
-// Saved promo HTML carries a Google Fonts <link> (the old starter). Each frame then re-fetched
-// Google's CSS on the critical path; the same latin Poppins files are served from this origin.
+/** Staff HTML, sanitized on save, in a script-less sandbox; allow-same-origin only lets this page read the height. */
+// Saved promo HTML links Google Fonts; serve the same files from this origin instead.
 const GOOGLE_POPPINS = /<link[^>]+fonts\.googleapis\.com\/css2\?family=Poppins[^>]*>/gi;
 const FRAME_FONTS = `<style>${[400, 700, 800].map((w) => `@font-face{font-family:Poppins;font-style:normal;font-weight:${w};font-display:swap;src:url(/landing/fonts/poppins-${w}.woff2) format("woff2")}`).join("")}</style>`;
 
 export function PromoHtml({ html, title }: { html: string; title: string }) {
   const ref = useRef<HTMLIFrameElement>(null);
-  // Measure the content itself, not documentElement.scrollHeight: that never reports less than
-  // the frame's own height, and iOS Safari can still return the old (tall) value right after a
-  // collapse to 0px, leaving a gap under the text that pushed the Claim button off a phone.
+  // Measure the content: documentElement.scrollHeight never drops below the frame height, and iOS Safari returns stale values.
   const fit = () => {
     const frame = ref.current;
     const doc = frame?.contentDocument;
     const body = doc?.body;
-    // A closed dialog lays the frame out at width 0, where the text wraps a letter per line;
-    // measure once it has a width (the width observer below calls again on open).
+    // A closed dialog lays the frame out at width 0; measure only once it has a width.
     if (!frame || !doc || !body || frame.clientWidth === 0) return;
     const range = doc.createRange();
     range.selectNodeContents(body);
     const cs = doc.defaultView?.getComputedStyle(body);
     const tail = cs ? parseFloat(cs.paddingBottom) + parseFloat(cs.borderBottomWidth) + parseFloat(cs.marginBottom) : 0;
     const h = Math.ceil(range.getBoundingClientRect().bottom + (doc.defaultView?.scrollY ?? 0) + tail);
-    // Only write a real change: each write resizes the frame, which wakes the observers.
+    // Only write a real change: each write wakes the observers.
     if (h > 0 && Math.abs(h - frame.offsetHeight) >= 1) frame.style.height = `${h}px`;
   };
-  // Observers call through the next frame, never inside their own callback: resizing there
-  // re-triggered them in the same frame (WebKit: "ResizeObserver loop completed with
-  // undelivered notifications"), the loop that crashed iPhone Safari when the popup opened.
+  // Defer to the next frame: resizing inside the observer callback loops and crashed iPhone Safari.
   const raf = useRef(0);
   const scheduleFit = () => { cancelAnimationFrame(raf.current); raf.current = requestAnimationFrame(fit); };
-  // The frame's content also resizes by itself: a font swap after fonts.ready already resolved
-  // (a closed dialog lays out at width 0 and clipped the last line), or an image in staff HTML.
-  // Observed per load: srcdoc replaces the document, and with it the body.
+  // Fonts or images can resize the content later. Observed per load: srcdoc replaces the document.
   const inner = useRef<ResizeObserver | null>(null);
   const onLoad = () => {
     fit();
     const body = ref.current?.contentDocument?.body;
     inner.current?.disconnect();
     if (body) { inner.current = new ResizeObserver(scheduleFit); inner.current.observe(body); }
-    // Web fonts land after load and change the text height.
     ref.current?.contentDocument?.fonts?.ready.then(scheduleFit).catch(() => {});
   };
-  // Width changes (carousel resize, phone rotation) rewrap the text.
   useEffect(() => {
     const frame = ref.current;
     if (!frame) return;
-    // Server-rendered frames can finish loading before hydration attaches onLoad, which then never fires.
+    // A server-rendered frame can load before hydration attaches onLoad.
     if (frame.contentDocument?.readyState === "complete") onLoad();
     let width = frame.clientWidth;
     const ro = new ResizeObserver(() => {
@@ -90,20 +79,16 @@ export function PromoHtml({ html, title }: { html: string; title: string }) {
   );
 }
 
-// Unreadable storage counts as seen; unwritable storage means it may show again.
+// Unreadable storage counts as seen.
 const seen = (id: string) => localStore.get(PROMO_POPUP_SEEN_KEY, id) === id;
 const markSeen = (id: string) => localStore.set(PROMO_POPUP_SEEN_KEY, id);
 
-// Signed-in customers: once per browser session (a new visit shows it again).
 const SESSION_KEY = "tg.promo.popup.session";
 const seenThisSession = (id: string) => sessionStore.get(SESSION_KEY, id) === id;
 const markSession = (id: string) => sessionStore.set(SESSION_KEY, id);
 
-/** The running offer as a popup.
- *  - Signed in: opens 3 s after load on any device, once per browser session, unless the
- *    visitor taps, types or scrolls first.
- *  - Signed out: exit intent only (a mouse leaving through the top edge after a few seconds),
- *    never on a timer, once per promo; touch screens rely on the hero ticket and carousel. */
+/** Signed in: after 3 s, once per session, unless the visitor interacts first.
+ * Signed out: exit intent only, once per promo. */
 export function PromoPopup({ promo, fallbackImage }: { promo: LandingPromo; fallbackImage?: string }) {
   const ref = useRef<HTMLDialogElement>(null);
   const { data: session, isPending } = usePublicSession();
@@ -118,8 +103,7 @@ export function PromoPopup({ promo, fallbackImage }: { promo: LandingPromo; fall
       d.showModal();
       document.documentElement.dataset.popup = "";
     }, 3000);
-    // Someone already tapping, typing or scrolling has somewhere to be: never interrupt them
-    // (and never land on top of the cross-host splash a tap just raised).
+    // Never interrupt someone already interacting (or land on the cross-host splash).
     const cancel = () => clearTimeout(t);
     const events = ["pointerdown", "keydown", "scroll", "pagehide"] as const;
     events.forEach((ev) => addEventListener(ev, cancel, { once: true, passive: true, capture: true }));
@@ -151,7 +135,6 @@ export function PromoPopup({ promo, fallbackImage }: { promo: LandingPromo; fall
   );
 }
 
-/** The popup's content. The landing page wraps it in a <dialog>; the admin preview shows it inline. */
 export function PromoPanel({ promo, fallbackImage, onClose, className }: { promo: LandingPromo; fallbackImage?: string; onClose?: () => void; className?: string }) {
   const image = promo.imageUrl || fallbackImage;
   return (
@@ -165,7 +148,7 @@ export function PromoPanel({ promo, fallbackImage, onClose, className }: { promo
       ) : null}
       <div className="tg-popup__body">
         <span className="tg-popup__eyebrow">Offer running now</span>
-        {/* The dialog is labelled by the title, so it stays for screen readers when staff HTML replaces it. */}
+        {/* The title labels the dialog, so it stays for screen readers. */}
         {promo.savings ? (
           <>
             <h2 id="tg-popup-title" className="tg-popup__title">{promo.savings.headline} <span className="tg-popup__cond">{promo.savings.condition}</span></h2>

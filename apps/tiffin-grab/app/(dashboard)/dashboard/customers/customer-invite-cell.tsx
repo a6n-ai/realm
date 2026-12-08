@@ -12,7 +12,6 @@ import type { SendState } from "@/lib/notifications/send-state";
 import { copyCustomerInviteLink, resendCustomerInvite, sendCustomerMenuReminder } from "./actions";
 import { sendTone } from "@/lib/notifications/send-tone";
 
-/** Email the welcome sign-in link, or copy that same link to share over WhatsApp. */
 export function useCustomerInvite(email: string | null) {
   const [pending, start] = useTransition();
 
@@ -104,7 +103,6 @@ export function CustomerInviteCell({
   const { send, copy, pending } = useCustomerInvite(email);
   const tz = useTimezone();
   if (!email) return <span className="text-muted-foreground">—</span>;
-  // Joined shows in the Status column; nothing left to do here.
   if (joined && !hasActivePlan) return <span className="text-muted-foreground">—</span>;
   const invite = sendTone(lastInvite, (ms) => formatEpoch(ms, { mode: "datetime", timeZone: tz }));
   return (

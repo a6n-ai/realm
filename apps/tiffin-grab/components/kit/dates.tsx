@@ -16,11 +16,10 @@ interface DateCellProps {
   disabledReason?: string;
   status?: DeliveryStatus;
   onSelect: (date: string) => void;
-  /** Called on tap of a disabled cell so the parent can surface the reason. */
+  /** Lets the parent say why the day is disabled. */
   onDisabledTap?: (reason: string) => void;
   tabIndex?: number;
   compact?: boolean;
-  /** Marks a delivery day with a small truck. */
   delivery?: boolean;
   className?: string;
   onKeyDown?: (e: KeyboardEvent<HTMLButtonElement>) => void;
@@ -95,7 +94,7 @@ export function MonthGrid({ month, days = {}, selected, onSelect }: GridProps) {
   };
 
   const cells: (string | null)[] = [...Array(offset).fill(null), ...all];
-  // Always six rows, so paging months never resizes the sheet around the grid.
+  // Always six rows, so paging months never resizes the sheet.
   while (cells.length < 42) cells.push(null);
   const rows = Array.from({ length: cells.length / 7 }, (_, r) => cells.slice(r * 7, r * 7 + 7));
 

@@ -32,7 +32,6 @@ test.describe("FAQ page", () => {
     await expect(page).toHaveURL(/\/login/);
     // A full load: the public stylesheet and its window are gone.
     expect(await page.evaluate(() => (window as { __stayed?: boolean }).__stayed)).toBeUndefined();
-    // The TanStack Worker does not serve sign-in yet: e2e/start/site.spec.ts checks the arriving stylesheet.
     if (!baseURL?.includes("8788")) await expect(page.locator("input").first()).toBeVisible();
     await page.goBack();
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Before you order.");

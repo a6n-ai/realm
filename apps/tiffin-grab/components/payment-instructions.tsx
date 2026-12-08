@@ -3,13 +3,7 @@
 import { CheckIcon, CopyIcon } from "lucide-react";
 import { useCopy } from "@/lib/hooks/use-copy";
 
-/**
- * How to pay a manual method (e-Transfer): where to send it, the admin's
- * instructions, and the reference to include — each with a Copy button.
- * The single block used by checkout, admin order create and the claim form
- * (Bills, /activate, deliveries payment-review, admin Payments panel).
- * Never render it inside another button: the copy buttons can't nest.
- */
+/** Never render inside another button: the copy buttons can't nest. */
 export function PaymentInstructions({
   payeeHandle,
   instructions,
@@ -47,7 +41,6 @@ function Row({ label, value, what, mono = false }: { label: string; value: strin
   );
 }
 
-/** Small "Copy" pill; inherits text color so it fits the customer kit and admin alike. */
 export function CopyValue({ value, what = "email" }: { value: string; what?: string }) {
   const { copied, copy } = useCopy(1500);
   return (

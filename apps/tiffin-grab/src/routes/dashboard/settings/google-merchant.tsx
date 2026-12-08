@@ -6,6 +6,7 @@ import Loading from "@/app/(dashboard)/dashboard/settings/google-merchant/loadin
 import { loadGoogleMerchant } from "../../../lib/google-merchant.fns";
 
 export const Route = createFileRoute("/dashboard/settings/google-merchant")({
+  preload: false,
   loader: () => loadGoogleMerchant(),
   pendingComponent: Loading,
   component: function GoogleMerchant() {

@@ -12,10 +12,7 @@ import { useCommit } from "./use-commit";
 
 const NO_MENU = "This week's menu isn't released yet.";
 
-/**
- * Meals per dish for one delivery. Before the cutoff the unchosen meals are previewed as ours;
- * staff past it start from what goes out and must account for every meal.
- */
+/** Before cutoff, unchosen meals are previewed as ours; staff past it must account for every meal. */
 export function MealCountSheet({ trip, plan, open, onDone, ui, staff = false }: ActionSheetProps & { staff?: boolean }) {
   const U = useSheetUi(ui);
   const { pending, error, run } = useCommit(onDone);

@@ -5,7 +5,7 @@ import { ChartSkeleton } from "./skeletons";
 import { calendarHeight } from "@/lib/analytics/calendar-height";
 import { rankedHeight } from "./chart-math";
 
-// recharts is about 100 KB; split it out so analytics pages paint before their charts.
+// recharts is about 100 KB; split it out so pages paint first.
 const load = () => import("./charts-impl");
 const Trend = lazy(() => load().then((m) => ({ default: m.TrendLineChart })));
 const Breakdown = lazy(() =>
@@ -34,7 +34,7 @@ type SkeletonProps = {
   limit?: number;
 };
 
-// Horizontal ranked bars size by row count, so the skeleton must too or the page shifts on load.
+// Horizontal bars size by row count, so the skeleton must too or the page shifts.
 function skeletonHeight({
   height,
   orientation,

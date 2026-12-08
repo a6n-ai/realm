@@ -12,10 +12,6 @@ import { BRAND_NAME } from "@/lib/brand";
 
 const log = createLogger("auth-otp");
 
-/**
- * emailOTP plugin callback: deliver a reset/verify/sign-in code. "sign-in" and "change-email"
- * share the generic verification-code copy with "email-verification".
- */
 export async function sendAuthOtp(email: string, otp: string, type: OtpType, ip: string | null = null): Promise<void> {
   // Over the cap: drop silently. Throwing would turn into an error only known
   // accounts can produce (unknown addresses never reach here), leaking existence.
@@ -40,13 +36,7 @@ export async function sendAuthOtp(email: string, otp: string, type: OtpType, ip:
   );
 }
 
-/**
- * Link-based email verification (signup + on-demand resend). enqueue() writes
- * a durable outbox row before anything is sent, and the fast drainer picks it
- * up within ~1s.
- * Explicit recipientEmail (not recipientId → DB lookup): better-auth may be
- * reverifying an address not yet the user's committed `users.email`.
- */
+/** Explicit recipientEmail, not recipientId: better-auth may be reverifying an address that is not yet users.email. */
 export async function sendVerification(user: { email?: string | null }, url: string): Promise<void> {
   if (!user.email) return;
   await db.transaction((tx) =>
@@ -67,10 +57,8 @@ export async function sendVerification(user: { email?: string | null }, url: str
 }
 
 /**
- * Branded invite email for the organization plugin's staff-invite flow.
- * `sendKey` must change per real send: better-auth's resend reuses the same
- * invitation id (only expiresAt moves), and a key of just the email made every
- * resend collide with the first outbox row and silently send nothing.
+ * `sendKey` must change per real send: better-auth's resend reuses the invitation id, and a key of just the email
+ * silently sent nothing.
  */
 export async function sendStaffInvitation(input: {
   email: string;
@@ -102,13 +90,7 @@ export type InviteLinkMetadata =
   | { kind: "customer_invite" }
   | { kind: "payment_reminder"; payment: PaymentReminderVars };
 
-/**
- * magicLink plugin callback. Links are only ever issued by lib/auth/invite-links
- * (the public route is disabled), so anything without our metadata is refused
- * rather than mailed with made-up copy. The url carries a fresh single-use
- * token, so it doubles as the dedupe key: only an accidental double-invoke of
- * the same link collapses.
- */
+/** Links without our metadata are refused. The url's single-use token doubles as the dedupe key. */
 export async function sendInviteLinkEmail(email: string, url: string, metadata: unknown): Promise<void> {
   const meta = metadata as InviteLinkMetadata | undefined;
   const capture = linkCapture.getStore();
@@ -169,12 +151,7 @@ export async function notifyPasswordChanged(email: string | null | undefined): P
   );
 }
 
-/**
- * Email a "new sign-in" alert only when this login's IP hasn't been seen for the
- * user before. The just-created session already carries this IP, so a genuinely
- * new device yields exactly one matching session; a returning device yields more.
- * No IP → can't decide → skip.
- */
+/** The just-created session already carries this IP, so one match means a new device. No IP: skip. */
 export async function notifyNewLoginIfNewDevice(params: {
   userId: string;
   email?: string | null;
@@ -189,7 +166,7 @@ export async function notifyNewLoginIfNewDevice(params: {
     .from(sessionTable)
     .where(and(eq(sessionTable.userId, BigInt(params.userId)), eq(sessionTable.ipAddress, ip)))
     .limit(2);
-  if (priorSameIp.length > 1) return; // returning device
+  if (priorSameIp.length > 1) return;
 
   await db.transaction((tx) =>
     enqueueNotification(tx, {

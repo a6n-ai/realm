@@ -153,7 +153,6 @@ export async function reassignDriverAction(orderNo: string, date: string, driver
   });
 }
 
-/** Manual "redo the push" for one delivery, from the Dispatch table's own row actions. */
 export async function pushDeliveryAction(orderNo: string, date: string): Promise<ActionResult> {
   return staffAction({ guard: { delivery: ["write"] }, revalidate: [DISPATCH] }, async () => {
     requireDate(date);
@@ -163,7 +162,6 @@ export async function pushDeliveryAction(orderNo: string, date: string): Promise
   });
 }
 
-/** Read-only push/pull activity log for one delivery — the Dispatch row-click history drawer. */
 export async function getDeliveryActivitiesAction(orderNo: string): Promise<ActionResult<{ activities: DeliveryActivity[] }>> {
   return staffAction({ guard: { delivery: ["read"] } }, async () => {
     await assertDispatchOrders([orderNo]);

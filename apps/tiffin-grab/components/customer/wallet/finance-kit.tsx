@@ -13,7 +13,7 @@ export function monthLabel(ms: number, timeZone: string): string {
   return new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric", month: "long" }).format(ms);
 }
 
-/** Consecutive items sharing a month (lists arrive newest first, so months stay contiguous). */
+/** Lists arrive newest first, so months stay contiguous. */
 export function groupByMonth<T>(items: T[], at: (item: T) => number, timeZone: string) {
   const groups: { key: string; label: string; items: T[] }[] = [];
   for (const item of items) {
@@ -25,7 +25,6 @@ export function groupByMonth<T>(items: T[], at: (item: T) => number, timeZone: s
   return groups;
 }
 
-/** Small uppercase header above a ListGroup, with an optional right-aligned note. */
 export function GroupHeader({ children, note }: { children: ReactNode; note?: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-3 px-4 pb-2">
@@ -35,7 +34,6 @@ export function GroupHeader({ children, note }: { children: ReactNode; note?: Re
   );
 }
 
-/** The shared facet filter, restyled as a kit capsule (the ReUI trigger is an outlined button). */
 export function FilterBar({ spec }: { spec: FacetDef[] }) {
   return (
     <div className="[&_[data-variant=outline]]:rounded-full [&_[data-variant=outline]]:border-transparent! [&_[data-variant=outline]]:bg-foreground/8! [&_[data-variant=outline]]:text-foreground [&_[data-variant=outline]]:shadow-none [&_[data-variant=outline]:hover]:bg-foreground/13!">
@@ -44,7 +42,6 @@ export function FilterBar({ spec }: { spec: FacetDef[] }) {
   );
 }
 
-/** Same behaviour as ListPagination, quieter: muted text, filled capsule controls, gone when one page of the smallest size holds everything. */
 export function QuietPagination({ page, size, total }: { page: number; size: number; total: number }) {
   if (total <= 10) return null;
   return (

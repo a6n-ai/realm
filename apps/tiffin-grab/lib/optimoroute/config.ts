@@ -2,15 +2,12 @@ import { z } from "zod";
 import { integrationSlice } from "@foundry/commons/plugin-kit";
 import { integrationsConfigReadStore, integrationsConfigStore } from "@/lib/payments/integrations-config";
 
-// App-local, not @foundry/clover: OptimoRoute is delivery routing for this client, and
-// nothing has proven it shared. It rides in the same integrations_config blob, which is
-// z.loose() precisely so an app-local key survives another plugin's save.
+// Rides in integrations_config, which is z.loose() so this app-local key survives another plugin's save.
 const OPTIMOROUTE_KEY = "optimoroute" as const;
 
 /**
- * Stop duration in minutes. Carried over from the Route Maker spreadsheet, where it is
- * real operational knowledge rather than a guess: downtown parking and stairs cost time,
- * and a route planned without that runs late by mid-afternoon.
+ * Stop minutes. Operational knowledge: downtown parking and stairs cost time, and a route planned without them runs
+ * late.
  */
 const optimoRouteDurationSchema = z.object({
   base: z.number().int().min(1).max(120).default(1),
@@ -35,10 +32,8 @@ const optimoRouteConfigSchema = z.object({
   sendLoad: z.boolean().default(false),
   duration: optimoRouteDurationSchema.default(DEFAULT_DURATION),
   /**
-   * Display code per driverSerial, e.g. { "driver-4": "D4" }. Optional: the labels fall
-   * back to driverName. Deliberately NOT derived from the driver's name — OptimoRoute
-   * auto-names nothing, so "Driver 4" is a hand-typed string that can be renamed at any
-   * time, silently re-sorting every label.
+   * Optional display code per driverSerial; labels fall back to driverName. Not derived from the name: it is hand-typed
+   * and can be renamed.
    */
   driverCodes: z.record(z.string(), z.string()).default({}),
   /**

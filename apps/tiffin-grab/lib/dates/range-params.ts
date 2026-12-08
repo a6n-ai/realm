@@ -82,7 +82,6 @@ export function setDateParams(qs: URLSearchParams, sp: WithUrlDates & { from?: s
   if (sp.to) qs.set("to", sp.to);
 }
 
-/** `path` plus the page's window (and any `extra` params), with no `?` when there is nothing to write. */
 export function hrefWithDates(
   path: string,
   sp: WithUrlDates & { from?: string; to?: string },

@@ -15,10 +15,6 @@ export type MealSizeItemRow = {
   sortOrder: number;
 };
 
-/**
- * Counts rows per category from meal_size_items rows — canonical derivation of
- * categoryCounts from composition items.
- */
 export function categoryCountsFromItems(items: { category: string }[]): Record<string, number> {
   const counts: Record<string, number> = {};
   for (const item of items) {
@@ -28,11 +24,8 @@ export function categoryCountsFromItems(items: { category: string }[]): Record<s
 }
 
 /**
- * pickIndex (1-based) → portion string, per category.
- *
- * Ties on sortOrder fall back to the catalog's own row order, which is stable within one
- * query but arbitrary across edits — a category whose lines share a sortOrder cannot be
- * mapped reliably, so callers wanting certainty should keep sortOrder unique per category.
+ * portionsByCategory maps pickIndex (1-based) to a portion. Rows sharing a sortOrder can't be mapped reliably,
+ * so keep sortOrder unique per category.
  */
 export type PortionSwap = {
   fromCategory: string;
@@ -110,8 +103,7 @@ export function portionsByCategory(
   const out = new Map<string, (string | null)[]>();
   for (const [category, slots] of tus) {
     const converter = categoriesByKey.get(category) ?? null;
-    // Only genuine bulk/count categories (e.g. roti count) collapse their slots into a single pack total.
-    // Container-based categories (weight: daal, sabzi, salad, raita, etc.) MUST preserve each container slot!
+    // Only count categories collapse into one pack total; weight categories keep one slot per container.
     if (isCountCategory(converter ?? undefined)) {
       if (slots.length === 0) {
         out.set(category, []);

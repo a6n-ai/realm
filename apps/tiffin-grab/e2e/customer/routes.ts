@@ -1,4 +1,3 @@
-/** Customer app (`/me/*`) routes — require customer session. */
 export type CustomerRoute = {
   id: string;
   path: string;

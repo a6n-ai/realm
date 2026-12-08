@@ -97,7 +97,7 @@ export function startSunday(): string {
   return addDaysIso(from, (7 - new Date(`${from}T00:00:00Z`).getUTCDay()) % 7);
 }
 
-/** Written as a seeded day order, then turned into a quantity order: nothing creates one yet. */
+/** Written as a seeded day order, then turned into a quantity order. */
 export async function makeQuantityOrder(o: { split: number[]; weekdays: ("sun" | "wed")[]; weeks?: number; trial?: boolean; draftDishPicks?: { delivery: number; dishId: string; quantity: number }[] }) {
   const health = await seedHealth();
   await ensureSystemUser();

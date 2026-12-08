@@ -98,7 +98,6 @@ export function OrderDetailBody({ data, inquiryCard }: { data: OrderDetailPageDa
           <EyeIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
           <div className="min-w-0 flex-1">
             <p className="font-medium">Look out for this order</p>
-            {/* The note is the point of the flag: its own line, not buried in the byline. */}
             <p data-testid="look-out-note" className={lookOut.note ? "text-foreground my-1 whitespace-pre-line text-base text-pretty" : "text-muted-foreground"}>
               {lookOut.note ?? "No note was added."}
             </p>

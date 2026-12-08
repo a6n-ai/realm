@@ -37,7 +37,6 @@ export type ProfitabilityReport = {
   /** Captured add-on payments on migrated orders in range: their money is not in earned revenue either. */
   migratedAddonPayments: number;
   trend: { period: string; profit: number; revenue: number }[];
-  /** Next delivery cutoff in range; when it passes, those tiffins count as delivered. */
   nextCutoffAt: number | null;
   /** Delivered tiffins with an item or category that has no cost rate: their food cost is missing, not zero. */
   tiffinsWithoutRate: number;
@@ -74,15 +73,9 @@ const UNPAID_PER_TIFFIN = sql`greatest(
 
 
 /**
- * Delivered tiffins in the window — same predicate as tiffin-counts.ts
- * `deliveredTiffinCount` (scheduled AND confirmed delivered),
- * re-expressed in SQL so we don't load every row. Revenue is spread across that
- * order's tiffinCount, then attributed to the delivery DATE, never the payment date.
- *
- * An order earns what it was actually paid ex tax, less refunds (partial payments earn
- * the paid share); the unpaid remainder of an order is reported as `unpaidRevenue`. Every
- * delivered tiffin still carries its food and driver cost, because that food
- * went out whether or not it was paid for.
+ * Delivered = scheduled and confirmed (SQL form of deliveredTiffinCount in tiffin-counts.ts). Revenue is what was paid
+ * ex tax less refunds, spread over tiffinCount and dated by delivery, never payment;
+ * the unpaid remainder is `unpaidRevenue`, and food and driver cost always count.
  */
 export async function getProfitabilityReport(opts: {
   month: string;

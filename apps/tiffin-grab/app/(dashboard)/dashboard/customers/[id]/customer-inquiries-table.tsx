@@ -13,9 +13,6 @@ import { displayName } from "@/lib/inquiries/display";
 
 type CustomerInquiryRow = Awaited<ReturnType<typeof getCustomerInquiries>>[number];
 
-// Same DataTable shape as the standalone /dashboard/inquiries table (see
-// inquiries-list.tsx) — a read-only, unpaginated slice scoped to one customer, so it
-// drops the Owner/reassign and Last touch/Next action columns that view has.
 export const CUSTOMER_INQUIRIES_COLUMNS: readonly Column<"name" | "source" | "stage" | "created">[] = [
   { key: "name", label: "Name", sortable: false },
   { key: "source", label: "Source" },

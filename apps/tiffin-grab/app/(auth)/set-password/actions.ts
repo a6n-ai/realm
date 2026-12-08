@@ -15,10 +15,7 @@ export async function setInitialPassword(newPassword: string): Promise<{ ok: tru
   try {
     await usersService.setOwnPassword(session.user.id, parsed.data);
   } catch (e) {
-    // A rejected precondition is a message for the user, not a crash. Letting a
-    // ValidationError escape a server action renders as an opaque 500 + digest,
-    // which is what the "already have a password" guard originally did.
-    // Anything unexpected still throws so it is not silently swallowed.
+    // Returned, not thrown: a ValidationError escaping a server action renders as an opaque 500 + digest.
     if (e instanceof ValidationError) return { error: e.message };
     throw e;
   }

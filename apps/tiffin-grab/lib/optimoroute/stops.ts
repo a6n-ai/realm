@@ -11,10 +11,8 @@ const log = createLogger("optimoroute-stops");
 export type OptimoSyncedRow = { publicId: string; routeSyncedAt: number | null };
 
 /**
- * After a row left the schedule (held, moved, cancelled, closed for a holiday): take its stop off
- * OptimoRoute and clear the route columns, since the route stamp is the evidence a stop still
- * exists. Never throws: the DB change already committed, and a stop OptimoRoute already dropped or
- * an API hiccup must not undo it. `failed` lists the stops still on the route (their stamp stays).
+ * The route stamp is the evidence a stop exists, so it stays when removal fails. Never throws: the DB change already
+ * committed. `failed` lists the stops still on the route.
  */
 export async function removeStopsBestEffort(rows: OptimoSyncedRow[]): Promise<{ removed: string[]; failed: string[] }> {
   const removed: string[] = [];

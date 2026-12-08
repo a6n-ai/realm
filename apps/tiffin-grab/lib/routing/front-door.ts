@@ -31,10 +31,8 @@ export type FrontDoorDecision = { setCookies: CookieSet[] } & (
 type Route = DistributiveOmit<FrontDoorDecision, "setCookies">;
 type DistributiveOmit<T, K extends keyof T> = T extends unknown ? Omit<T, K> : never;
 
-// The organization table is a handful of rows, but every public request did up to 3 sequential lookups before
-// routing. ponytail: a snapshot per process/isolate, so a new or renamed org shows up within `ttlMs`. Only the
-// plain-data snapshot is shared: an in-flight query promise must not be, because Workers reject I/O started by
-// another request.
+// ponytail: one org snapshot per process/isolate, so a new or renamed org shows up within `ttlMs`.
+// Only the plain data is shared, never an in-flight query promise: Workers reject I/O started by another request.
 export function cachedOrgs(load: () => Promise<OrgSnapshot>, ttlMs: number): () => Promise<OrgSnapshot> {
   let snap: (OrgSnapshot & { at: number }) | null = null;
   return async () => {
@@ -45,7 +43,7 @@ export function cachedOrgs(load: () => Promise<OrgSnapshot>, ttlMs: number): () 
 }
 
 // Vuln scanners (.env, .git, next.config, IDE mcp files, ...): 404 before org resolution or the framework.
-// The pattern lives in probe-path.json, which cloudflare/worker.js also imports.
+// The pattern lives in probe-path.json, which cloudflare/app-worker.js also imports.
 const PROBE_PATH = new RegExp(probePath.source, probePath.flags);
 const SITE_PAGES = new Set([...publicPages, "/menu/weekly", "/plans"]);
 const STATIC_PATH = /^\/(?:_next\/(?:static|image)\/|favicon\.ico$|sitemap\.xml$|robots\.txt$)|\.(?:svg|json|png|ico|jpg|jpeg|webp|woff|woff2|txt|xml)$/;
@@ -106,7 +104,7 @@ function hostDoor(input: FrontDoorInput, headers: Headers): Route | null {
   if (hostname !== apex) return null;
   if (apexServes(pathname)) return null;
   if (appServes(pathname)) return redirect(`https://${appHost}${pathname}${search}`, 308);
-  // An address no route matches renders app/not-found.tsx with a 404. Never add a route by this name.
+  // An address no route matches renders the not-found page with a 404. Never add a route by this name.
   return notFoundPage(headers);
 }
 
@@ -176,8 +174,8 @@ async function route(input: FrontDoorInput, headers: Headers): Promise<Route> {
   const next = (extra: Record<string, string> = {}): Route => ({ kind: "next", requestHeaders: headers, headers: extra }) as Route;
   const rewrite = (to: string): Route => ({ kind: "rewrite", to, requestHeaders: headers, headers: {} }) as Route;
 
-  // Every method: server actions POST to the page URL, which exists only under /site/<org>.
-  // Area pages were folded into /locations: keep their indexed URLs alive as anchors on it.
+  // Next server actions POST to the page URL, which exists only under /site/<org>, so every method is rewritten.
+  // Retired area pages live on as anchors on /locations.
   if (AREA_PAGE.test(pathname)) return redirect(new URL(`/locations#${pathname.slice("/locations/".length)}`, url).toString(), 308);
   const friend = friendCode(pathname);
   const friendPath = friend ? `/refer/${friend}` : null;
@@ -201,8 +199,8 @@ async function route(input: FrontDoorInput, headers: Headers): Promise<Route> {
     return next(cors);
   }
 
-  // /me (customer) shares this presence-only gate with /dashboard; the role split is decided by the (customer)
-  // layout. Segment-boundary match, not a bare prefix: "/me".startsWith would also catch "/menu".
+  // /me (customer) shares this presence-only gate with /dashboard; the customer layout decides the role.
+  // Segment-boundary match, not a bare prefix: "/me".startsWith would also catch "/menu".
   const onGuarded = ["/dashboard", "/me", "/activate"].some((p) => pathname === p || pathname.startsWith(`${p}/`));
   if (onGuarded && !hasSession) {
     const loginUrl = new URL("/login", url.origin);

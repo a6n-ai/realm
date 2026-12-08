@@ -29,7 +29,6 @@ import { getMoneyFormatter } from "@/lib/settings";
 import { COUPONS_SPEC, DISCOUNT_LOGS_SPEC, KINDS_SPEC, REP_SPEC, STAFF_CODE_TYPES, staffCodesSpec } from "../components/discount-specs";
 import { guard } from "./guarded";
 
-// The URL's query, as plain strings (see src/search.ts).
 const query = (raw: unknown) => z.record(z.string(), z.string().optional()).parse(raw);
 type Query = ReturnType<typeof query>;
 
@@ -59,9 +58,7 @@ export const loadCoupons = createServerFn({ method: "GET" })
     const col = COUPON_SORT_COL[sort.column];
     const primary = sort.dir === "asc" ? asc(col) : desc(col);
 
-    // Project to public_id + display fields only — no bigint ids reach the client.
-    // Rep coupons (daily and staff-issued codes) belong to the rep allowance, never hand-managed here.
-    // createdAt desc is the stable tiebreaker under every sort.
+    // No bigint ids reach the client. Rep coupons are never hand-managed here. createdAt desc is the stable tiebreaker.
     const couponRows = await db
       .select({
         publicId: coupons.publicId,
@@ -97,8 +94,7 @@ export const loadCoupons = createServerFn({ method: "GET" })
       ))
       .orderBy(primary, desc(coupons.createdAt));
 
-    // Hand-made coupons are a small set: the cards count the date/kind set; status, auto-apply
-    // and expiring narrow the table only, so a card still matches its own drill.
+    // Status, auto-apply and expiring narrow the table only, so a card still matches its own drill.
     const { page } = parseFilterState(COUPONS_SPEC, sp);
     const now = requestNow();
     const weekOut = now + 7 * DAY_MS;
@@ -156,7 +152,6 @@ export const loadDiscountKinds = createServerFn({ method: "GET" })
         .from(coupons)
         .where(couponLiveSql(now))
         .groupBy(coupons.kind),
-      // Redemptions in the section date range, grouped by the coupon's kind.
       db
         .select({
           kind: coupons.kind,
@@ -283,7 +278,6 @@ export const loadDiscountLogs = createServerFn({ method: "GET" })
         .where(where),
     ]);
 
-    // Cards follow the same date range and search as the table.
     const discounted = Number(agg.discounted);
     const logHref = () => {
       const qs = new URLSearchParams();
@@ -311,7 +305,7 @@ export const loadRepAllowance = createServerFn({ method: "GET" })
     const sp: Query = data;
     const { page } = parseFilterState(REP_SPEC, sp);
 
-    // Project reps to public_id + display fields only — no bigint ids reach the client.
+    // No bigint ids reach the client.
     const [reps, policy] = await Promise.all([
       db
         .select({ publicId: users.publicId, name: users.name, email: users.email, role: users.role })

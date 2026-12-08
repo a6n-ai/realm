@@ -33,7 +33,6 @@ describe("AddressBook", () => {
     expect(screen.getByText("Home")).toBeTruthy();
     expect(screen.getByText("Work")).toBeTruthy();
     expect(screen.getAllByText("Default")).toHaveLength(1);
-    // The default has no delete control.
     expect(screen.queryByRole("button", { name: /delete home/i })).toBeNull();
   });
 

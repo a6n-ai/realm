@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { BrandMark, BrandWordmark } from "@/components/brand-logo";
 
-/** Compact header brand for mobile when the sidebar (and its trigger) are hidden. */
 export function AppBrand({
   href,
   subtitle,

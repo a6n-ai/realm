@@ -32,7 +32,6 @@ import { generatedLeadName, isQuickAdd, looksGeneratedName } from "@/lib/inquiri
 import { heatOf, REINQUIRY_RECENT_DAYS } from "@/lib/inquiries/reinquiry-heat";
 import { SUB_STATUSES, SUB_STATUS_META, assertTransition, groupFor, isClosed, stageFor, type SubStatus } from "@/lib/inquiries/status";
 
-/** Reject inquiry→order convert when this phone already has a live subscription. */
 async function assertNoLiveOrderForPhone(phone: string): Promise<void> {
   const trimmed = phone.trim();
   if (!trimmed) return;
@@ -139,7 +138,6 @@ export async function assertInquiriesVisible(publicIds: readonly string[], visib
 
 const recommendCur = alias(inquiries, "cur");
 
-/** Open follow-up queue (Due and Overdue together) within a list's condition. */
 function recommendedQueue(condition: Condition | undefined, dayStart: number, dayEnd: number) {
   return and(
     conditionToSql(condition, inquiriesResolver()),
@@ -172,10 +170,7 @@ export function computeOverdue(stage: string, nextFollowUpAt: number | null, now
   return nextFollowUpAt < now;
 }
 
-// Field → base-table column. Every filterable facet lives on the base `inquiries`
-// row; the leadSources/users joins in `list` are display-only. The FK facets
-// (owner/source/subsource) carry readable public ids / keys in the URL, resolved
-// to internal ids via a scalar subquery so no internal id ever leaks into a link.
+// FK facets carry public ids / keys in the URL, resolved by scalar subquery so no internal id leaks into a link.
 function inquiriesResolver() {
   const base = columnResolver({
     stage: inquiries.stage,
@@ -221,12 +216,10 @@ function inquiriesResolver() {
 const isContactConflict = (e: unknown) => isUniqueViolation(e, /^inquiries_(open_)?(phone|email|whatsapp)_unique$/);
 
 class InquiriesService extends SessionUpdatableService<typeof inquiries> {
-  /** See inquiry-core `findOpenMatch`. Kept as a method for the import route and existing callers. */
   findOpenMatch(phone: string | null, email?: string | null, excludeId?: bigint, whatsappPhone?: string | null) {
     return findOpenMatch(phone, email, excludeId, whatsappPhone);
   }
 
-  /** A repeat contact from the same person: log it on their row instead of a new one. */
   private async logReinquiry(
     inq: typeof inquiries.$inferSelect,
     v: { phone: string | null; email: string | null; sourceKey: string; subSourceKey?: string; notes?: unknown; details?: Record<string, unknown> },
@@ -251,7 +244,6 @@ class InquiriesService extends SessionUpdatableService<typeof inquiries> {
     }));
   }
 
-  /** True when the person behind this row has a running plan (by customer link, else by contact). */
   private async hasLivePlan(inq: typeof inquiries.$inferSelect): Promise<boolean> {
     const live = inArray(orders.status, ["active", "paused"]);
     if (inq.customerId != null) {
@@ -652,7 +644,7 @@ class InquiriesService extends SessionUpdatableService<typeof inquiries> {
     await this.setStatus(publicId, { subStatus: "lost", lostReason: reason, note });
   }
 
-  // ponytail: legacy stage wrapper for callers not yet moved to setStatus; delete with them.
+  // shortcut: legacy stage wrapper for the import route; delete once it uses setStatus.
   async changeStage(publicId: string, toStage: Stage): Promise<{ previous: Stage }> {
     const current = await this.read(publicId);
     const previous = current.stage as Stage;
@@ -775,10 +767,8 @@ class InquiriesService extends SessionUpdatableService<typeof inquiries> {
     return ids.length;
   }
 
-  // Named `listForPipeline`, not `list`: the framework reserves `BaseService.list` for the generic
-  // raw-row paged API that @foundry/routes exposes, and a projected/joined shape can't override it.
-  // No explicit return annotation: PipelineRow is inferred from it (below), so
-  // annotating `Promise<Page<PipelineRow>>` would be a circular type reference.
+  // listForPipeline is not named `list` (BaseService.list is reserved by @foundry/routes) and has no return annotation,
+  // since PipelineRow is inferred from it.
   /** Inquiries in the visible orgs matching the list's filters and tab, newest first. */
   async listContacts(
     visible: Visible,
@@ -839,8 +829,6 @@ class InquiriesService extends SessionUpdatableService<typeof inquiries> {
     } as const;
     const col = SORT_COL[sort.column as keyof typeof SORT_COL] ?? inquiries.createdAt;
 
-    // Count on the base table with the identical predicate — all facets are base
-    // columns (owner/source/subsource resolve via subquery), so no join is needed.
     const [rows, [{ count }]] = await Promise.all([
       db
         .select({
@@ -937,13 +925,9 @@ class InquiriesService extends SessionUpdatableService<typeof inquiries> {
   }
 
   /**
-   * The recommended lead to work next, within the viewer's list (same `condition`). Order: overdue
-   * follow-ups (longest overdue first), follow-ups due today, untouched quick adds, then other open
-   * leads with no follow-up date (oldest first) — the Due and Overdue queues together.
-   *
-   * With `from` it cycles: the lead after (`next`) or before (`prev`) that one in this order,
-   * wrapping round at either end. A lead that was just worked (closed, or follow-up moved past
-   * today) ranks after the whole queue, so Next restarts at the top recommendation.
+   * Order: overdue (longest first), due today, untouched quick adds, then other open leads without a date (oldest
+   * first).
+   * With `from` it cycles and wraps; a lead just worked ranks after the queue, so Next restarts at the top.
    */
   async nextLead(
     condition: Condition | undefined,

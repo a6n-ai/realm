@@ -30,7 +30,6 @@ export const statement = createOrgStatement(appStatement);
 
 export const ac = createAccessControl(statement);
 
-// What a staff member holds: the pages and actions every staff account could use before org permissions.
 export const MEMBER_PERMISSIONS = {
   order: ["read", "write", "cancel"],
   subscription: ["read", "write", "pause"],
@@ -93,16 +92,9 @@ export const RESOURCE_LABELS: ResourceLabel[] = [
 // holds no dashboard permissions; it is the role a customer carries.
 export const roles = {
   admin: ac.newRole({
-    // An explicit subset, NOT a spread of adminAc.statements:
-    // ban / impersonate / delete authorize plugin endpoints
-    // this app does not mount, and granting them would bypass users.status and
-    // usersService.softDelete over raw HTTP.
-    //
-    // `list` and `get` are withheld too. They authorize
-    // /admin/list-users and /admin/get-user, and this is the CUSTOMER origin — that
-    // endpoint would page through every customer's PII without touching audit_log.
-    // Nothing here needs them: the users page queries the database directly, so the
-    // only effect of granting them would be an unaudited read channel.
+    // Explicit subset, not adminAc.statements: ban / impersonate / delete would bypass users.status and softDelete over
+    // raw HTTP,
+    // and list / get would page customer PII on this customer origin without audit_log.
     user: ["create"],
     session: ["list", "revoke", "delete"],
     staff: ["invite", "suspend", "remove"],

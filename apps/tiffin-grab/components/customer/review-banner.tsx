@@ -6,20 +6,16 @@ import { Star, X } from "lucide-react";
 import { buttonClass } from "@/components/kit/button-class";
 import { cn, FOCUS, FONT } from "@/components/kit/cn";
 
-// Apple's defaults: critically damped to arrive, a touch of bounce only when a flick throws it.
 const ARRIVE = { type: "spring", bounce: 0, duration: 0.45 } as const;
 const THROW = { type: "spring", bounce: 0.15, duration: 0.35 } as const;
 const SHOW_AFTER_MS = 1200;
 
-// Scroll-style momentum projection (Designing Fluid Interfaces): where a flick would come to rest.
+// Momentum projection: where a flick would come to rest.
 const project = (v: number, d = 0.998) => ((v / 1000) * d) / (1 - d);
-// Progressive resistance past the resting point, so pulling down feels soft, not stuck.
+// Rubber-band resistance past the resting point.
 const rubberband = (over: number, dim: number, c = 0.55) => (over * dim * c) / (dim + c * Math.abs(over));
 
-/**
- * Liquid-glass notification that drops in from the top of the customer app. Swipe it up or tap X to
- * dismiss; `actions` gets the same `close` so an answer leaves the same way. `onDone` runs once on any close.
- */
+/** `actions` gets the same `close`; `onDone` runs once on any close. */
 export function SwipeBanner({
   label, icon, title, body, actions, onDone, showAfterMs = SHOW_AFTER_MS,
 }: {
@@ -58,7 +54,6 @@ export function SwipeBanner({
       setOpen(false);
       return;
     }
-    // Leaves the way it came: back up through the top edge, carrying the finger's speed.
     animate(y, off, { ...THROW, velocity }).then(() => setOpen(false));
   };
 
@@ -122,13 +117,12 @@ export function SwipeBanner({
       >
         <X className="size-4" />
       </button>
-      {/* Grabber: the affordance that says this sheet moves. */}
       <span aria-hidden className="absolute bottom-1 left-1/2 h-1 w-9 -translate-x-1/2 rounded-full bg-foreground/18" />
     </m.div>
   );
 }
 
-/** Asks a customer who has eaten with us for a Google review. Any close ends it for good. */
+/** Any close ends the request for good. */
 export function ReviewBanner({ reviewUrl, onDone }: { reviewUrl: string; onDone: () => Promise<void> }) {
   return (
     <SwipeBanner

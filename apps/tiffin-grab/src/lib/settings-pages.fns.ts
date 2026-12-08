@@ -16,7 +16,6 @@ import { getOptimoRouteConfig, getOptimoRouteStatus } from "@/lib/optimoroute/co
 import { getAppSettings, getDefaultCountrySetting, getPauseDefaultsSetting } from "@/lib/settings";
 import { guard } from "./guarded";
 
-// Loaders of the settings pages: the same permission and the same reads as each Next page.
 export const loadGeneralSettings = createServerFn({ method: "GET" }).handler(async () => {
   await guard({ settings: ["read"] });
   const [settings, rawCountry, pauseDefaults] = await Promise.all([getAppSettings(), getDefaultCountrySetting(), getPauseDefaultsSetting()]);
@@ -31,7 +30,7 @@ export const loadMealTypes = createServerFn({ method: "GET" }).handler(async () 
 export const loadOptimoRouteSettings = createServerFn({ method: "GET" }).handler(async () => {
   await guard({ settings: ["read"] });
   const [status, cfg] = await Promise.all([getOptimoRouteStatus(), getOptimoRouteConfig()]);
-  // Only what the page shows; the config also holds server-side details.
+  // The config also holds server-side details.
   return { hasApiKey: status.hasApiKey, sendLoad: cfg.sendLoad, driverCodes: Object.entries(cfg.driverCodes) };
 });
 

@@ -147,7 +147,7 @@ describe("materializeDeliveries (integration)", () => {
   it("bundles a Saturday add-on into the preceding Friday's row instead of creating a standalone Saturday row", async () => {
     const o = await makeOrder({ durationWeeks: 1, persons: 1, frequencyKey: "5_day", includeSaturday: true });
     const rows = await db.select().from(deliveries).where(eq(deliveries.orderId, o.id));
-    expect(rows.length).toBe(5); // mon-fri only, no separate sat row
+    expect(rows.length).toBe(5);
     const bundled = rows.filter((r) => r.tiffinUnits > 1);
     expect(bundled.length).toBe(1);
     expect(bundled[0].tiffinUnits).toBe(2); // Friday's own unit + Saturday's
@@ -159,7 +159,7 @@ describe("materializeDeliveries (integration)", () => {
       durationWeeks: 1, persons: 1, frequencyKey: "5_day", includeSaturday: true, includeSunday: true,
     });
     const rows = await db.select().from(deliveries).where(eq(deliveries.orderId, o.id));
-    expect(rows.length).toBe(5); // still just mon-fri
+    expect(rows.length).toBe(5);
     const bundled = rows.filter((r) => r.tiffinUnits > 1);
     expect(bundled.length).toBe(1);
     expect(bundled[0].tiffinUnits).toBe(3); // Friday + Saturday + Sunday

@@ -1,12 +1,7 @@
 import type { ReactNode } from "react";
 import { Card, CardContent } from "@foundry/ui/card";
 
-/**
- * Lightweight secondary list — a page should have exactly one real DataTable (borders,
- * header row, sort, pagination); anything smaller and supplementary (a recap, a handful
- * of exceptions to review) reads better as compact rows in a plain card than as a second
- * table competing for the same visual weight.
- */
+/** One real DataTable per page; smaller supplementary lists use this. */
 export function ListCard({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <Card>

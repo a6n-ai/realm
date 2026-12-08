@@ -11,7 +11,6 @@ export type Availability = { ok: boolean; why: string | null; sub: string };
 
 type MealLike = { label: string; picks: { name: string }[]; quantity: number }[];
 
-/** Structural subset of myCalendar's CalendarDay plus optional fields (cutoffAt, pooled, rescheduled, per-eating-day swaps/meals). */
 export type CalendarDayInput = {
   date: string;
   deliveryId?: string;

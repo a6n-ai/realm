@@ -125,7 +125,6 @@ export function SettingsDirectory({ installedPluginIds }: { installedPluginIds: 
   );
 }
 
-/** Mirrors the directory: search, then the four groups in two columns with their row counts. */
 export function SettingsDirectorySkeleton() {
   const groups = [STATIC_GROUPS[0].items.length, 2, STATIC_GROUPS[1].items.length, STATIC_GROUPS[2].items.length];
   return (

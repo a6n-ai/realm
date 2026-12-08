@@ -452,7 +452,7 @@ export async function giveHistoryCsv(
   return { ok: true, csv: lines.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n" };
 }
 
-/** Group page cards. Coins given counts every coins action, legacy backfilled ones included. Callers pass the loaded detail and actions. */
+/** Coins given counts every coins action, legacy backfilled ones included. */
 export function groupStats(detail: { members: GroupMember[] }, actions: GroupActionRow[], { wallet }: { wallet: boolean }) {
   const count = (a: GroupActionRow) => (Array.isArray(a.result.awardedUserIds) ? a.result.awardedUserIds.length : 0);
   const last = actions[0] ?? null;

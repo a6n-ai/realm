@@ -16,7 +16,7 @@ import { getAppSettings } from "@/lib/settings";
 
 type Search = Record<string, string | undefined>;
 
-// Each app gates the page (customer:read) before calling these; what a section needs beyond that is checked here.
+// The caller gates the page (customer:read); what a section needs beyond that is checked here.
 
 export async function customersFrame(search: Search) {
   const canFinance = await can({ finance: ["read"] });

@@ -17,8 +17,8 @@ import { humanDate, type Unit } from "@/lib/deliveries/view";
 import { unitCount } from "@/lib/orders/ordering";
 import { addDaysIso, isoToLocalDate, localIso } from "@foundry/commons/util/dates";
 
-// The statuses staff set in the delivery status dropdown, which splits two the customer strip merges:
-// past the cutoff an unconfirmed day is awaiting confirmation, and a driver-failed drop is not an admin hold.
+// The statuses staff set, which split two the customer strip merges: past the cutoff an unconfirmed day is
+// awaiting confirmation, and a driver-failed drop is not an admin hold.
 export type BoxStatus = DeliveryStatus | "awaiting" | "not-delivered";
 export const BOX_COLOR: Record<BoxStatus, string> = { ...STATUS_COLOR, awaiting: "#8b5cf6", "not-delivered": "#b91c1c" };
 // Staff wording: a held day reads "On hold" and a combined one "Moved" (the customer kit says "Not delivered" / "Combined").
@@ -145,9 +145,7 @@ function DeliveryDaysList({ days, selectedDay, onPickDay, unit }: { days: Delive
 
 export function OrderMonthCalendar({ agenda, focus, selectedDay, now, onPickDay, unit = "tiffin", sundayWeek = false }: {
   agenda: Agenda;
-  /** The day the calendar opens on. */
   focus: string;
-  /** Highlighted as the panel's day. */
   selectedDay: string | null;
   now: number;
   onPickDay: (iso: string) => void;

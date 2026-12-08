@@ -33,11 +33,9 @@ afterEach(async () => {
 });
 
 /**
- * /signup makes an unverified email+password account, and Google links onto
- * unverified accounts (requireLocalEmailVerified: false). Without the guard a
- * stranger could pre-register a victim's address with their own password and
- * the victim's Google sign-in would verify it for them. Removing the guard in
- * lib/auth must turn this red.
+ * Google links onto unverified accounts (requireLocalEmailVerified: false), so without the guard a password planted on
+ * an unverified account would survive the victim's Google sign-in verifying it.
+ * Removing the guard in lib/auth must turn this red.
  */
 describe("Google linking onto an unverified account", () => {
   it("deletes a password nobody proved they own", async () => {

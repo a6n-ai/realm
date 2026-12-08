@@ -45,10 +45,8 @@ describe("autoResumeIfElapsed + one-open-pause index (integration)", () => {
   beforeEach(reset);
   afterAll(reset);
 
-  // DEFECT 1 (TOCTOU): an app-level open-pause check plus insert has no lock, so two concurrent
-  // pause requests could both pass it. The DB-level backstop is
-  // the partial UNIQUE index on (order_id) WHERE resumed_at IS NULL — a second OPEN row for the same
-  // order must be physically impossible, independent of any app-level race.
+  // The DB backstop: a partial unique index on (order_id) WHERE resumed_at IS NULL makes a second open pause
+  // impossible, whatever the app-level race.
   it("a second direct insert of an OPEN pause row for the same order violates the unique index", async () => {
     const publicId = await makeOrder();
     const orderId = await orderIdOf(publicId);
@@ -97,8 +95,7 @@ describe("autoResumeIfElapsed + one-open-pause index (integration)", () => {
   it("autoResumeIfElapsed closes an elapsed PARTIAL-pause row without a status flip, so a fresh pause is legal again", async () => {
     const publicId = await makeOrder();
     const orderId = await orderIdOf(publicId);
-    // A window in the past covers no future delivery, so the order stays "active" while the
-    // recorded pause row stays open — the common "partial pause" shape the bug report describes.
+    // A past window covers no future delivery, so the order stays "active" while the pause row stays open.
     await db.insert(subscriptionPauses).values({ orderId, fromDate: "2000-01-01", untilDate: "2000-01-02", isIndefinite: false });
     const [before] = await db.select().from(orders).where(eq(orders.id, orderId));
     expect(before.status).toBe("active");

@@ -6,7 +6,7 @@ import { bigint, boolean, index, jsonb, pgTable, text } from "drizzle-orm/pg-cor
 export const cronRuns = pgTable("cron_runs", {
   ...updatableColumns("crn"),
   job: text("job").notNull(),
-  // "schedule" (GitHub Actions cron) or "manual" (Run now in Settings).
+  // "schedule" (a scheduler) or "manual" (Run now in Settings).
   trigger: text("trigger").notNull(),
   startedAt: bigint("started_at", { mode: "number" }).notNull(),
   // Null while running (or if the process died mid-run).

@@ -82,15 +82,8 @@ describe("proxy URL-based org resolution", () => {
     }
   });
 
-  // The dev DB may carry a real seeded default-location brand org (Task 2's
-  // backfill — see db/seed-brand-org.ts), so simulating "no default exists"
-  // has no way around suppressing every currently-true row: the resolver's
-  // fallback query has no per-test scoping to key off. That table-wide UPDATE
-  // is safe here because vitest.config.ts sets `fileParallelism: false` for
-  // this suite — test files run one at a time, never racing each other on
-  // this table — so the only tracked ids restored are the exact rows this
-  // helper flipped, not a blanket "restore everything" that could clobber a
-  // concurrently-running file's own state.
+  // A seeded default-location org may exist, so "no default" means flipping every true row. Table-wide UPDATE is
+  // safe only because vitest.config.ts sets `fileParallelism: false`; only the flipped ids are restored.
   async function withNoDefaultOrg<T>(fn: () => Promise<T>): Promise<T> {
     const existingDefaults = await db
       .select({ id: organization.id })

@@ -5,8 +5,6 @@ import { db, type Tx } from "@/db/client";
 import { ledgerEntries } from "@/db/schema";
 import { SessionBaseService } from "../services/session-service";
 
-// A transaction handle (or the base db) — the money ledger is written inside the
-
 type LedgerDirection = (typeof ledgerEntries.direction.enumValues)[number];
 type LedgerEntryType = (typeof ledgerEntries.type.enumValues)[number];
 

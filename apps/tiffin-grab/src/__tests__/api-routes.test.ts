@@ -109,7 +109,7 @@ describe("API routes on the TanStack Worker", () => {
       const request = new Request("http://localhost/api/x", { method });
       await handlers[method]!({ request, params: matched });
       const [first, second] = next[method]!.mock.calls[0]!;
-      // A handler that takes nothing is given nothing; typecheck refuses a route that drops a request a handler needs.
+      // Typecheck refuses a route that drops a request a handler needs.
       if (first !== undefined) expect(first).toBe(request);
       if (read) await expect((second as { params: Promise<object> }).params).resolves.toEqual(read);
     }

@@ -52,7 +52,7 @@ describe("createCustomer", () => {
       .from(users)
       .where(inArray(users.role, ["admin", "member"]))
       .limit(1);
-    expect(staff).toBeTruthy(); // seeded staff present
+    expect(staff).toBeTruthy();
 
     const { publicId } = await createCustomer(
       { fullName: "With Email", phone: PHONE_EMAIL, email: EMAIL },

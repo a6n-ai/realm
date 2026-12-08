@@ -1,9 +1,7 @@
 /**
- * A saved address's drop-off: its place type (tag: Home, Apartment…) and that tag's delivery
- * strategies (at most one per connected set), on customer_addresses.delivery_tag_id and
- * delivery_strategy_ids. @foundry/address only knows the shared address fields, so the app
- * sets and reads these columns itself. It is the default for new checkouts and re-addressed
- * deliveries; it never reprices a paid plan. Everything is optional.
+ * A saved address's drop-off (place type tag + strategies). @foundry/address only knows the shared address
+ * fields, so the app reads and writes these columns itself. Default for new checkouts and re-addressed
+ * deliveries; never reprices a paid plan.
  */
 import { and, eq, inArray } from "drizzle-orm";
 import type { AddressScope } from "@foundry/address";

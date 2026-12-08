@@ -1,7 +1,7 @@
 import type { FacetDef } from "@/components/ds";
 import { ALL_KINDS, CREATABLE_KINDS, KIND_LABELS } from "@/lib/coupons/kind-labels";
 
-// The Next pages' filter bars, needed on both sides: the loader reads the paging from them, the route draws them.
+// Needed on both sides: the loader reads paging from them, the route draws them.
 export const COUPONS_SPEC: FacetDef[] = [
   { kind: "select", field: "kind", label: "Kind", options: CREATABLE_KINDS.map((k) => ({ value: k, label: KIND_LABELS[k] })) },
   { kind: "select", field: "status", label: "Status", options: [{ value: "active", label: "Active" }, { value: "live", label: "Live" }, { value: "disabled", label: "Disabled" }] },

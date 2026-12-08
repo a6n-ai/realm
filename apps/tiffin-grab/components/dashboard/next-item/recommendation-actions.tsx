@@ -15,10 +15,9 @@ export type IconAction = {
   pending?: boolean;
 };
 
-/** `ariaLabel` replaces the visible label as the accessible name, for a WhatsApp or Call item that names the customer and number. */
 export type MenuAction = { key: string; label: string; ariaLabel?: string; href?: string; onSelect?: () => void; destructive?: boolean };
 
-/** A recommendation card's right side: up to two icon actions, then the rest under More actions. Dialogs the actions open are mounted by the caller, outside the menu. */
+/** Dialogs the actions open are mounted by the caller, outside the menu. */
 export function RecommendationActions({ primary, more }: { primary: IconAction[]; more: MenuAction[] }) {
   return (
     <>

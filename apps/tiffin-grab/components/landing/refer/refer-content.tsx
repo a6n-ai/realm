@@ -1,5 +1,5 @@
 import Image from "next/image";
-// The brand tiffin cut-out (the share card uses the same file); a static import, outside the /landing image allowlist.
+// A static import, outside the /landing image allowlist.
 import tiffinImg from "@/public/refer-card/tiffin.png";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
@@ -14,8 +14,7 @@ import { NO_EXTRAS, type ReferExtras } from "./refer-types";
 import { ReferSticker } from "./refer-sticker";
 import { ReferTag } from "./refer-tag";
 
-/** The program as a two-part ticket: the friend's half and yours, joined at a tear line. */
-// `friendLabel` set = the friend is reading (their own half, their own wallet).
+// `friendLabel` set = the friend is reading.
 export function ReferTicket({ friend, referrer, friendLabel }: { friend: OfferFigure | null; referrer: OfferFigure | null; friendLabel?: string }) {
   return (
     <div className="tg-refer__ticket" aria-hidden>
@@ -37,7 +36,6 @@ export function ReferTicket({ friend, referrer, friendLabel }: { friend: OfferFi
   );
 }
 
-/** The second sentence of the hero: both sides when they match, each side's own figure when they differ. */
 function rewardLine({ friend, referrer }: ReferralOffer) {
   if (friend && referrer && friend.big === referrer.big) return <>You both get <span className="c-accent">{rewardOf(friend)}</span>.</>;
   if (friend && referrer) return <>Your friend gets <span className="c-accent">{rewardOf(friend)}</span>. You get {rewardOf(referrer)}.</>;
@@ -62,7 +60,7 @@ export function ReferContent({ offer, extras = NO_EXTRAS }: { offer: ReferralOff
   const from = extras.fromRate ? ` from ${extras.fromRate}` : "";
   return (
     <div className="rf3">
-      {/* tg-refer-stage: core.css tucks it under the header and turns the header's glass dark over it. */}
+      {/* tg-refer-stage: core.css turns the header's glass dark over it. */}
       <section id="rf-hero" className="tg-refer-stage rf3-hero dark" aria-labelledby="rf-hero-title">
         <div className="lp-wrap rf3-hero__in">
           <div className="rf3-hero__copy">

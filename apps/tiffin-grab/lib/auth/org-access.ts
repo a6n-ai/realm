@@ -1,4 +1,4 @@
-import { cache } from "react";
+import { cache } from "@/lib/runtime/request-cache";
 import { AuthError } from "@foundry/commons";
 import { resolveOrgAccess, type OrgAccess, type Permissions } from "@foundry/auth";
 import { and, eq, inArray } from "drizzle-orm";
@@ -9,7 +9,6 @@ import { ac, appStatement, orgRoles } from "./permissions";
 import { getSession } from "./session";
 import { isCustomerRole } from "@/lib/roles";
 
-/** The caller's member role string in one org, or null with no member row there. Per request only. */
 export const memberRoleIn = cache(async (organizationId: string, userId: bigint): Promise<string | null> => {
   const [row] = await db
     .select({ role: member.role })
@@ -76,7 +75,6 @@ export type MemberAccess = {
   unresolved: string[];
 };
 
-/** Pure: a member row's comma list resolved against built-in roles and this org's custom roles. */
 export function resolveMemberAccess(memberRole: string, customRoles: Record<string, Permissions>): MemberAccess {
   const roles: string[] = [];
   const statements: Permissions[] = [];
@@ -134,7 +132,6 @@ export const getOrgAccess = cache(async (): Promise<OrgAccess> => {
   return getOrgAccessFor(organizationId);
 });
 
-/** Display name of the caller's role in the active org, for the sidebar user chip. */
 export async function getActiveRoleLabel(): Promise<string | null> {
   const session = await getSession();
   if (!session) return null;
@@ -160,7 +157,6 @@ export function effectivePermissions(access: OrgAccess): Permissions {
   return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, [...v]]));
 }
 
-/** What one role name grants in an org: built-in from `orgRoles`, custom from the organization_role table. */
 /** null when the org has no role by that name. */
 export async function rolePermissions(organizationId: string, role: string): Promise<Permissions | null> {
   const builtIn = (orgRoles as Record<string, { statements: Permissions } | undefined>)[role];

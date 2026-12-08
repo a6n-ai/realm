@@ -133,7 +133,6 @@ describe("createOrder payment deferral", () => {
     expect(snap.pendingRedemptions).toHaveLength(1);
     expect(snap.pendingRedemptions![0]!.code).toBe("ET10");
 
-    // Nothing settled yet.
     expect(
       await db.select().from(ledgerEntries).where(eq(ledgerEntries.orderId, order!.id)),
     ).toHaveLength(0);

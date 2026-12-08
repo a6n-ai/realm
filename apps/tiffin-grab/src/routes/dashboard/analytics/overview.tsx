@@ -12,6 +12,7 @@ import ErrorScreen from "@/app/(dashboard)/dashboard/analytics/error";
 export const Route = createFileRoute("/dashboard/analytics/overview")({
   validateSearch: (search: Record<string, unknown>): Record<string, string> => search as Record<string, string>,
   loaderDeps: ({ search }) => ({ query: search }),
+  preload: false,
   loader: ({ deps }) => loadOverview({ data: deps.query }),
   pendingComponent: Loading,
   errorComponent: segmentFailed(ErrorScreen),

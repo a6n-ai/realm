@@ -7,7 +7,6 @@ export const RETURN_LABEL: Record<string, string> = {
   LIFETIME_RETURNS: "Returns at any time",
 };
 
-/** The four parts of the store Merchant Center asks about, in the order the page shows them. */
 export const STORE_SECTIONS: { area: StoreArea; title: string; description: string; fields: Field[] }[] = [
   {
     area: "website",

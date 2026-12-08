@@ -8,9 +8,8 @@ import { enqueueNotification } from "@/lib/notifications/enqueue";
 import { revalidateAccount } from "@/lib/account/revalidate";
 import { usersService } from "@/lib/services/users.service";
 
-// Phone only. Your own email changes through the OTP change-email flow
-// (Security), which proves both the old and the new address — accepting email
-// here let any signed-in session swap the login identity with no code at all.
+// Phone only: email changes through the OTP change-email flow, or any signed-in session could swap the login identity
+// with no code.
 export async function updateMyContact(input: { phone: string }): Promise<ActionResult> {
   return runAction(async () => {
     const user = await requireCustomer();
@@ -64,11 +63,7 @@ export async function removeMyPin(currentPassword: string): Promise<{ ok: boolea
   );
 }
 
-/**
- * Self-service account deletion: soft-delete (status -> deleted, contact
- * anonymized, sessions revoked). Requires the account password. Never hard-
- * deletes — business history is preserved.
- */
+/** Soft delete (contact anonymized, sessions revoked), never hard delete: business history is preserved. */
 export async function deleteMyAccount(input: { password: string }): Promise<{ error?: string }> {
   const { user } = await requireAccountUser();
   const ok = await usersService.verifyAccountPassword(user.publicId, input.password);

@@ -8,9 +8,7 @@ import { HoverHint } from "@/components/ds/hover-hint";
 import { TimerIcon } from "lucide-react";
 import { ClockCardRow } from "./clock-card-row";
 
-// Live clock in the app-settings timezone, so staff in another zone (India) see
-// business time. Renders nothing until mounted: server and browser clocks differ,
-// so any SSR text would mismatch on hydration.
+// Business timezone, for staff elsewhere. Renders nothing until mounted to avoid a hydration mismatch.
 export function AppClock({
   cutoffHour,
   variant = "pill",
@@ -18,7 +16,6 @@ export function AppClock({
 }: {
   cutoffHour: number;
   variant?: "pill" | "card";
-  /** Server-rendered OptimoRoute line, streamed through Suspense by the layout. */
   routeStatus?: ReactNode;
 }) {
   const tz = useTimezone();

@@ -27,7 +27,6 @@ async function reset() {
 
 describe("menuService (integration)", () => {
   beforeEach(reset);
-  // Restore every seeded category for the suites that run next.
   afterAll(async () => {
     await reset();
     await db.update(dishCategories).set({ enabled: true });
@@ -97,7 +96,6 @@ describe("menuService (integration)", () => {
     const one = await menuService.getReleasedWeek("2099-05-11", "tiffin");
     expect(one).toMatchObject({ publicId: released.publicId, weekStart: "2099-05-11" });
 
-    // getPublishedWeek("tiffin", weekStart) shares the same exact gate
     expect(await menuService.getPublishedWeek("tiffin", "2099-05-04")).toBeNull();
     expect((await menuService.getPublishedWeek("tiffin", "2099-05-11"))?.weekStart).toBe("2099-05-11");
 
@@ -114,7 +112,6 @@ describe("menuService (integration)", () => {
     await menuService.markReady(w.publicId);
     await menuService.release(w.publicId);
 
-    // No organizationId — existing unscoped behavior, untouched.
     expect((await menuService.getPublishedWeek("tiffin", "2099-06-01"))?.weekStart).toBe("2099-06-01");
 
     // Other suites delete organizations, so don't assume the seeded brand org survived.
@@ -138,7 +135,7 @@ describe("menuService (integration)", () => {
     await menuService.addItem({ menuWeekId: newer.publicId, dayOfWeek: "mon", slot: "sabzi", dishId: d.publicId, position: 0 });
 
     const weeks = await menuService.listWeeks("tiffin");
-    expect(weeks.map((w) => w.weekStart)).toEqual(["2099-03-09", "2099-03-02"]); // newest first
+    expect(weeks.map((w) => w.weekStart)).toEqual(["2099-03-09", "2099-03-02"]);
     expect(weeks.find((w) => w.publicId === newer.publicId)!.itemCount).toBe(1);
     expect(weeks.find((w) => w.publicId === older.publicId)!.itemCount).toBe(0);
   });

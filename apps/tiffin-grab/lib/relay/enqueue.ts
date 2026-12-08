@@ -33,7 +33,6 @@ export async function enqueueViaRelay(tx: Tx, inputs: EnqueueInput[]): Promise<v
     prefsByUser.set(key, [...(prefsByUser.get(key) ?? []), { channel: p.channel, kind: p.kind, enabled: p.enabled }]);
   }
   const userById = new Map(userRows.map((u) => [String(u.id), u]));
-  // Suppression is Relay's, so no local list here.
   const planned = planOutboxRows(inputs, { prefsByUser, userById, suppressions: [] });
 
   const emailRows: (typeof relayOutbox.$inferInsert)[] = [];

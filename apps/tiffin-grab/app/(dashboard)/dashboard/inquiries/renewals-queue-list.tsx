@@ -45,7 +45,6 @@ const ACTIVITY_LABEL: Record<string, string> = {
   reminder_sent: "Reminder sent",
   status_change: "Status changed",
 };
-/** Add note and set follow-up for one plan; the dialog mounts only once opened. */
 export function RowTrackActions({ orderPublicId, customerPublicId, closed }: { orderPublicId: string; customerPublicId: string; closed: boolean }) {
   const [kind, setKind] = useState<TrackNoteKind | null>(null);
   return (

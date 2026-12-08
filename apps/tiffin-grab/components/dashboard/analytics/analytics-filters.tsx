@@ -14,11 +14,7 @@ import type { AnalyticsFilterOptions } from "@/lib/analytics/shared-filter-param
 
 const KEEP = new Set(["from", "to", "range", "month", "view"]);
 
-/**
- * Shared filter bar for every analytics subsection: date presets + range, then the facet menu with its
- * active-filter chips and Clear all. Franchise shows with 2+ visible; Revenue / Complaints append
- * tab-only facets, and Sub-category only exists once a Category is picked.
- */
+/** Franchise shows with 2+ visible; Sub-category only once a Category is picked. */
 export function AnalyticsFilters({
   options,
   revenueFacets = [],

@@ -1,4 +1,3 @@
-/** Same ISO week (Mon–Sun) for two calendar dates `YYYY-MM-DD`. */
 export function sameIsoWeek(a: string, b: string): boolean {
   if (!a || !b) return false;
   const wa = isoWeekKey(a);
@@ -10,7 +9,6 @@ export function anySameIsoWeek(candidate: string, existing: readonly string[]): 
   return existing.some((d) => sameIsoWeek(candidate, d));
 }
 
-/** Monday-based ISO week key: `${year}-W${week}`. */
 export function isoWeekKey(isoDate: string): string | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
   if (!m) return null;
@@ -18,7 +16,7 @@ export function isoWeekKey(isoDate: string): string | null {
   const mo = Number(m[2]);
   const d = Number(m[3]);
   const date = new Date(Date.UTC(y, mo - 1, d));
-  // ISO: Thursday determines week-year
+  // ISO: Thursday determines the week-year.
   const day = date.getUTCDay() || 7;
   date.setUTCDate(date.getUTCDate() + 4 - day);
   const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));

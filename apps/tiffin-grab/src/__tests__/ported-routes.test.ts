@@ -14,7 +14,6 @@ const served = new Set(
 );
 
 describe("Next handlers on the TanStack Worker", () => {
-  // Without this a handler nobody wrote a route for simply stops answering at cutover.
   it("are each served, or listed in unported-routes.json until they are", () => {
     const unported = handlers.filter((f) => !served.has(f.replace(/\.tsx?$/, ""))).sort();
     expect(handlers.length).toBeGreaterThan(80);

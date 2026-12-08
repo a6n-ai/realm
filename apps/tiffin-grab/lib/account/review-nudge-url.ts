@@ -4,7 +4,6 @@ import { hasHadATiffin, reviewNudgeStore } from "@/lib/notifications/review-nudg
 import { integrationsConfigReadStore } from "@/lib/payments/integrations-config";
 import { currentUserId } from "@/lib/services/session-service";
 
-/** Where the "review us" banner points, or null when this customer is not to be asked. */
 export async function reviewNudgeUrl(): Promise<string | null> {
   const email = (await getSession())?.user?.email;
   if (!email) return null;

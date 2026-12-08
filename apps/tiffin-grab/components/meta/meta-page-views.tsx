@@ -8,11 +8,7 @@ import { sendMetaClientEvent } from "@/lib/meta/actions";
 
 type MetaPvWindow = Window & { __tgMetaPv?: string };
 
-/**
- * Client-route PageViews with a shared Pixel + CAPI event_id.
- * The analytics bootstrap covers the first view after consent; this covers App Router
- * navigations and retries once the pixel script becomes available.
- */
+/** The analytics bootstrap covers the first view; this covers client navigations, with a shared Pixel + CAPI event_id. */
 export function MetaPageViews() {
   const pathname = usePathname();
 

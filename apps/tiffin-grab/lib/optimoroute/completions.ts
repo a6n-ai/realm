@@ -7,24 +7,12 @@ import { getCompletionDetails, getOrderDetails, getRoutes, type OptimoCompletion
 import { normalisePhone } from "./push";
 import { tripDetail } from "./trip-notes";
 
-// Turns a driver's real-world action into a tiffin count. Driven from OUR side (scheduled and skipped deliveries
-// for the date): the OptimoRoute account is shared with another business (see push.ts), so looping over its stops
-// would mean wading through someone else's data and would miss a delivery with no stop at all.
-//
-// Status changes come only from what OptimoRoute says. The selection cutoff locks customer changes but is not
-// proof the driver has finished.
-//   "success" records confirmation. A skipped row goes back to scheduled so an early pull can be repaired,
-//   except a day whose tiffins were already moved: restoring it would count them twice.
-//   "failed" marks a scheduled row not delivered via skipDelivery(); an already skipped row stays. Nothing is
-//   re-delivered automatically.
-//   Anything else (still open, or no completion data) leaves the row alone.
-//   No matching stop at all is not a miss: the route was never pushed (or push/match failed), an operational
-//   gap reported separately so it gets investigated.
-// Paused and cancelled rows are not loaded: a hold or a voided day is not revived from a route photo.
-//
-// Matching is phone-first because the account also holds stops from the legacy spreadsheet process, keyed by
-// customer name. Where orderNo = our delivery's publicId (see push.ts) the exact path fires; the phone fallback
-// covers the rest.
+// Turns the driver's action into a tiffin count. Driven from our rows (the OptimoRoute account is shared, and a
+// delivery may have no stop). The cutoff is not proof of delivery.
+// "success" confirms, and returns a skipped row to scheduled unless its tiffins were already moved. "failed" skips a
+// scheduled row; nothing is re-delivered automatically.
+// Anything else, or no stop, leaves the row alone. Matches orderNo = delivery publicId first, then phone: the account
+// also holds legacy spreadsheet stops keyed by name.
 
 export type CompletionOutcome = {
   deliveryPublicId: string;
@@ -51,9 +39,7 @@ export type PullCompletionsResult = {
   ambiguous: CompletionAmbiguous[];
   /** Matched a stop the driver has not closed. Left as it is. */
   pendingCount: number;
-  /** No OptimoRoute stop found for this delivery at all — a push/sync gap, not a delivery
-   *  outcome. Left untouched (falls back to the time-based default), listed by name so
-   *  staff know which customers to check rather than just a bare count. */
+  /** No OptimoRoute stop for this delivery: a push/sync gap, not a delivery outcome. Left untouched and listed by name. */
   unmatched: { deliveryPublicId: string; customerName: string }[];
   settled: { deliveryPublicId: string; customerName: string; reason: string }[];
 };

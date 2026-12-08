@@ -120,11 +120,8 @@ export type StaffAttachResult =
   | { result: Exclude<AttachResult, "attached"> | "repeat_customer" };
 
 /**
- * Staff fix for a customer who ordered without their friend's code. Same guards as
- * attachReferral, but staff vouch for the account, so it may already have its FIRST
- * paid order: that order qualifies and both rewards pay now, through awardReferral
- * (same caps, wallet limit, and refund reversal). A second paid order or an imported
- * WordPress history means they were never a new customer, so no reward.
+ * Staff vouch for the account, so it may already have its FIRST paid order, which qualifies and pays now.
+ * A second paid order or imported WordPress history means they were never a new customer.
  */
 export async function staffAttachReferral(customerId: bigint, rawCode: string, actorId: bigint | null): Promise<StaffAttachResult> {
   const referrer = await findReferrerByCode(rawCode);
@@ -247,7 +244,6 @@ async function rewardedCount(tx: Tx, referrerUserId: bigint): Promise<number> {
   return row?.n ?? 0;
 }
 
-/** On refund/cancel of a referral's qualifying order: take both rewards back. */
 export async function reverseReferral(tx: Tx, order: { id: bigint }): Promise<void> {
   const [ref] = await tx.select().from(referrals).where(eq(referrals.qualifyingOrderId, order.id)).for("update").limit(1);
   if (!ref || ref.status === "reversed") return;
@@ -311,7 +307,6 @@ export type ReferralListRow = {
 const referrerUser = alias(users, "referrer");
 const friendUser = alias(users, "friend");
 
-/** Admin Wallet → Referrals. Newest first. */
 export async function listReferrals(opts: { status?: ReferralFriendStatus; search?: string; page: number; pageSize: number }): Promise<{ rows: ReferralListRow[]; total: number }> {
   const q = opts.search?.trim();
   const like = `%${q}%`;
@@ -369,7 +364,6 @@ export async function listReferrals(opts: { status?: ReferralFriendStatus; searc
 
 export type ReferralFriendRow = { publicId: string; name: string | null; status: ReferralFriendStatus; referrerCoins: number; friendCoins: number; joinedAt: number };
 
-/** Customer detail: their code, who referred them, and the friends they referred. */
 export async function getReferralInfo(userId: bigint): Promise<{
   referredBy: { publicId: string; name: string | null } | null;
   referredCount: number;

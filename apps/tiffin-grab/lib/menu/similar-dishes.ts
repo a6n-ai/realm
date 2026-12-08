@@ -1,6 +1,5 @@
-// Duplicate-dish detection. Every alias here came from a real prod duplicate
-// (2026-09-28 cleanup): the same dish typed with a Hindi/English spelling variant,
-// a word-order swap, or a "(Veg)" suffix. Extend the map when a new pair slips through.
+// Duplicate-dish detection. Every alias came from a real prod duplicate (Hindi/English spelling,
+// word order, "(Veg)" suffix). Extend the map when a new pair slips through.
 const TOKEN_ALIASES: Record<string, string> = {
   daal: "dal", dhal: "dal", chanadal: "chana dal",
   zeera: "jeera",

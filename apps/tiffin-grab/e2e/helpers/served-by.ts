@@ -1,6 +1,6 @@
 import { expect, type Response } from "@playwright/test";
 
-/** The TanStack Worker marks every answer; a spec for a ported page fails when the Next Worker answered it. */
+/** The TanStack Worker marks every answer; a spec for a TanStack page fails when the Next Worker answered it. */
 export const START_MARKER = "tiffin-grab-start";
 
 export function expectServedByStart(response: Response | null) {

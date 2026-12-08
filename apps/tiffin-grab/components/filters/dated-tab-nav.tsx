@@ -7,7 +7,6 @@ import type { RoutedTabNavItem } from "@foundry/design-system";
 
 const DATE_KEYS = ["from", "to", "range"] as const;
 
-/** Tab links that keep the section date (`range`/`from`/`to`) and drop every other param. */
 export function DatedTabNav({
   tabs,
   ariaLabel,

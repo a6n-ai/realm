@@ -11,8 +11,9 @@ const AUTHENTICATES =
   /assertStaffSession|requirePermission|currentUserId|getSession|withCronAuth|cronRoutes|cronJobRoute|adminRoute|adminIdRoute|guard:|auth\.api|authorizeChannel/;
 
 /**
- * Routes that run behind the proxy's session-cookie gate alone: they are not public, and nothing in the
- * file checks who the caller is. Adding a route here is a decision that "any signed-in user may call this".
+ * Routes behind the front door's session-cookie gate alone: not public, and nothing in the file checks who the caller
+ * is.
+ * Adding a route here is a decision that "any signed-in user may call this".
  */
 const SESSION_GATED: Record<string, string> = {
   "/api/address/resolve": "Places lookup, rate limited by IP",

@@ -48,9 +48,8 @@ import { requestNow } from "@/lib/dates/request-now";
 // one once at build time only to discard the result.
 export const dynamic = "force-dynamic";
 
-// This layout blocks first byte of every /dashboard page, so each read is timed
-// and logged as one "[dashboard-timing]" line (CloudWatch /tiffin/prod) to show
-// which one is slow. ponytail: logs every render; sample or drop once tuned.
+// This layout blocks first byte of every /dashboard page, so each read is timed and logged as one
+// "[dashboard-timing]" line. ponytail: logs every render; sample or drop once tuned.
 function timer() {
   const start = performance.now();
   const ms: Record<string, number> = {};

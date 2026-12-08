@@ -42,7 +42,7 @@ class CatalogService<TTable extends PgTable> extends SoftDeleteService<TTable> {
   constructor(repo: UpdatableRepository<TTable>, private schema: z.ZodObject<z.ZodRawShape>) {
     super(repo);
   }
-  // Plans carry plan_type (dish-category ref); duration packages feed the pause-limit display cache.
+  // Plans and duration packages feed derived caches, evicted on every write.
   async create(values: Record<string, unknown>) {
     const row = await super.create(this.schema.parse(values));
     await this.evictDerived();
@@ -103,12 +103,7 @@ type CompositionItem = {
   role?: "main" | "side_1" | "side_2";
 };
 
-// A meal size owns a `meal_size_items` composition and belongs to exactly one
-// plan. The generic CatalogService can't express either: the plan dropdown works
-// in publicId space (resolved to plans.id on write, mirroring menu.service), and
-// the items are a second table that must be full-replaced atomically. This
-// subclass keeps SoftDeleteService's retire/restore and the base session audit
-// stamping on the parent `meal_sizes` row.
+// The plan dropdown works in publicId space and the items are a second table that must be fully replaced atomically.
 class MealSizeService extends SoftDeleteService<typeof mealSizes> {
   private schema = RESOURCES["meal-sizes"].schema;
 
@@ -148,10 +143,7 @@ class MealSizeService extends SoftDeleteService<typeof mealSizes> {
     }
     const willBeActive = parentPatch.active !== undefined ? Boolean(parentPatch.active) : currentlyActive;
 
-    // Validate every category soft-ref BEFORE any write, so a bad row rejects the
-    // whole save (create/update + item replace) rather than half-applying it.
-    // Each item picks its OWN plan, independent of the meal size's own planId —
-    // that's a filter/default only, never enforced against the item rows.
+    // Validate every category ref before any write, so a bad row rejects the whole save.
     let rows: (typeof mealSizeItems.$inferInsert)[] | undefined;
     if (items !== undefined) {
       if (items.length === 0 && willBeActive) {
@@ -190,8 +182,7 @@ class MealSizeService extends SoftDeleteService<typeof mealSizes> {
         await tx.delete(mealSizeItems).where(eq(mealSizeItems.mealSizeId, mealSizeId));
         if (itemRows.length) await tx.insert(mealSizeItems).values(itemRows.map((r) => ({ ...r, mealSizeId })));
 
-        // Option A: Active subscriptions dynamically reflect the current admin composition.
-        // Sync active, paused, and pending subscriptions to the updated category counts and slots.
+        // Active, paused and pending subscriptions follow the edited composition (category counts and slots).
         await tx
           .update(orders)
           .set({
@@ -225,9 +216,8 @@ async function resolvePlanId(value: string): Promise<bigint> {
 }
 
 /**
- * Meal-size item rows, shared by Catalog meal sizes and admin custom meals. Each row names its own
- * plan (publicId or key), independent of the meal size's plan, and its category must be on that
- * plan (Catalog → Dish categories). Returns the insert rows (mealSizeId still 0n) and components.
+ * Shared by Catalog meal sizes and admin custom meals. Each row's category must be on the row's own plan. Insert rows
+ * come back with mealSizeId 0n.
  */
 export async function resolveCompositionRows(
   items: { category: string; planId: string; tuAmount: string; maxTuAmount?: string | null; role?: "main" | "side_1" | "side_2" }[],

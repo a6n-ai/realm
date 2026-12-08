@@ -2,10 +2,8 @@ import { describe, expect, it } from "vitest";
 import { isValidTile } from "../tile-bounds";
 
 /**
- * The original validator was `\d{1,3}`, which silently capped tile coordinates
- * at 999 — every tile above zoom 9 returned 400 and the map rendered blank. It
- * looked healthy because the one URL tested by hand, 11/572/375, happens to be
- * three digits per segment. These cases are chosen to fail that regex.
+ * A `\d{1,3}` validator capped coordinates at 999, so tiles above zoom 9 returned 400 and the map was blank. These
+ * cases fail that regex.
  */
 describe("isValidTile", () => {
   it.each([

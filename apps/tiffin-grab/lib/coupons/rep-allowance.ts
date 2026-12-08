@@ -1,8 +1,8 @@
 import type { DiscountPolicy } from "@/db/schema/types";
 import { getAppSettings } from "@/lib/settings";
 
-// The daily rep allowance is anchored to the app-settings timezone's calendar day, like the
-// rest of the app. The `ist_date` column keeps its name; it now holds that zone's date.
+// The allowance day is the app-settings timezone's calendar day; the `ist_date` column holds that date despite its
+// name.
 export async function repAllowanceZone(): Promise<string> {
   return (await getAppSettings()).timezone;
 }

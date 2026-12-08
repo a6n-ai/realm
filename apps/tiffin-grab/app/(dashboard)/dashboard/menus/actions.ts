@@ -11,9 +11,7 @@ import { menuSidesService, type DaySideValue, type SideRole } from "@/lib/menu/m
 import type { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { revalidatePublicSite } from "@/lib/landing/revalidate-site";
 
-// Draft edits are invisible to the public site — only a release changes what is served.
-// Revalidating "/" and /menu/weekly on every add/remove was busting the marketing home
-// page once per click for no reachable change.
+// Draft edits are invisible to the public site, so only a release needs to revalidate it.
 const MENUS = { guard: { menu: ["write"] }, revalidate: ["/dashboard/menus"] } as const;
 const ADMIN = { guard: { menu: ["write"] } } as const;
 

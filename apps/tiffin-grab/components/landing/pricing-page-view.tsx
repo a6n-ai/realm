@@ -18,7 +18,6 @@ import { formatMoney } from "@foundry/commons";
 import type { pricingPageData } from "@/lib/landing/pricing.page-data";
 
 const DIET_LABEL: Record<string, string> = { veg: "Veg", "non-veg": "Non-veg" };
-// Rows per plan before "Show N more sizes": the trial plus the cheapest few cover most choices.
 const VISIBLE_SIZES = 5;
 
 export function PricingPageView({ currency, schemas, from, trial, plans, sized: sizedKeys, images, weeksOff, mathPlans, lengths, frequencies, weekdayFreq, bounds, maxPct, reviews }: Awaited<ReturnType<typeof pricingPageData>> & { reviews: ReactNode }) {
@@ -40,7 +39,6 @@ export function PricingPageView({ currency, schemas, from, trial, plans, sized: 
           <BuildTiffinLink href="/subscribe" className="lp-textlink">Build my tiffin<ArrowRight aria-hidden className="size-4" strokeWidth={2} /></BuildTiffinLink>
         </div>
       </PageIntro>
-      {/* The trial is the low-commitment way in: shown beside the price, only while one is offered. */}
       {trial ? (
         <aside className="lp-tile pr-trial" aria-labelledby="pr-trial-title">
           <h2 id="pr-trial-title" className="lp-tile__title">Not sure yet?</h2>
@@ -83,8 +81,7 @@ export function PricingPageView({ currency, schemas, from, trial, plans, sized: 
         <details className="lp-all">
         <summary className="lp-all__sum"><h2 className="lp-h2">All sizes and <span className="c-accent">prices.</span></h2><ChevronDown aria-hidden className="lp-all__chev size-5" strokeWidth={2} /></summary>
         <section aria-label="Per tiffin rates" className="lp-rates">
-          {/* Phones show one diet at a time; the switch is native radios, so it needs no script, works by
-              keyboard and keeps every size in the HTML. Desktop shows both cards side by side. */}
+          {/* Native radios, so it needs no script and every size stays in the HTML. */}
           {plans.length > 1 ? (
             <div className="lp-diet" role="radiogroup" aria-label="Diet">
               {plans.map((p, i) => (
@@ -101,7 +98,6 @@ export function PricingPageView({ currency, schemas, from, trial, plans, sized: 
               const rates = p.sizes.map((m) => effectivePrice(m.basePrice, m));
               const from = Math.min(...rates), to = Math.max(...rates);
               return (
-                // One card per diet: what it is, where its rates start, the way in, then every size.
                 <div key={p.key} className="lp-tile lp-plan" data-plan={p.key}>
                   <div className="flex flex-col gap-2">
                     <h3 className="lp-tile__title">{p.name}</h3>
@@ -116,8 +112,7 @@ export function PricingPageView({ currency, schemas, from, trial, plans, sized: 
                     <Link prefetch={false} href={`/subscribe?plan=${p.key}`} className="lp-cta">Start with this plan<ArrowRight aria-hidden className="size-4" strokeWidth={2.2} /></Link>
                   </div>
                   {(() => {
-                    // Every meal size lives here: what is in it, its calories and its rate. Ten-odd rows read
-                    // as a wall, so the first few show and the rest open in place (still in the HTML).
+                    // Folded rows stay in the HTML.
                     const row = (m: (typeof p.sizes)[number]) => (
                       <li key={m.publicId} id={sizeAnchor(m.key)} className="lp-list__row lp-size-row">
                         <span>
@@ -158,11 +153,9 @@ export function PricingPageView({ currency, schemas, from, trial, plans, sized: 
           <div className="lp-head lp-head--split">
             <h2 id="tg-weeks" className="lp-h2">Longer plans, lower <span className="c-accent">rate.</span></h2>
           </div>
-          {/* A staircase: each longer plan takes more off every tiffin, read left to right. */}
           <ol className="lp-steps">
             {weeksOff.map((d) => (
-              // Weeks first in the markup so the text (search snippets, screen readers) reads "4 weeks 7% off every
-              // tiffin"; CSS order still draws it under the number. The {" "} keep the words apart in plain text.
+              // Weeks come first in the markup so text reads "4 weeks 7% off"; CSS order draws it under the number.
               <li key={d.key} className="lp-tile lp-steps__step">
                 <strong className="lp-steps__weeks">{d.label}</strong>{" "}
                 <span className="lp-steps__off">{d.percent}%</span>{" "}

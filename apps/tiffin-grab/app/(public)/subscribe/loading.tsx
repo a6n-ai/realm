@@ -1,7 +1,6 @@
 import { Skeleton } from "@/components/kit";
 import { ChromeSkeleton } from "@/components/wizard/chrome-skeleton";
 
-// Same frame as the page: top bar, title, coupon preview, then the sign-in step.
 export default function Loading() {
   return (
     <main aria-busy="true" aria-label="Loading" role="status" className="customer-app mx-auto w-full max-w-3xl px-4 pb-4 sm:pb-10">

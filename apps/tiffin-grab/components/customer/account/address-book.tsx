@@ -23,17 +23,13 @@ const withDropOff = (d: Record<string, DropOffValue>, publicId: string, dropOff:
 };
 const GOLD = "#F5B301";
 
-/**
- * The default toggle: an outline star that fills gold with a pop and a ring burst when
- * tapped (the address then slides to the top); the default's star stays filled.
- */
 function DefaultStar({ on, label, onSelect }: { on: boolean; label: string; onSelect: () => void }) {
   const [taps, setTaps] = useState(0);
   return (
     <IconButton
       aria-label={on ? `${label} is the default` : `Make ${label} the default`}
       aria-pressed={on}
-      // aria-disabled, not disabled: a disabled button gets no hover, and the tip should still show.
+      // aria-disabled, not disabled: a disabled button gets no hover, so the tip would not show.
       aria-disabled={on}
       tip={on ? "Default address" : "Make default — checkout uses it"}
       className={on ? "cursor-default" : "transition-transform active:scale-90 motion-reduce:transition-none"}
@@ -96,16 +92,13 @@ const toInput = (e: Editing): AddressInput => ({
   deliveryInstructions: e.values.deliveryInstructions,
 });
 
-/** Saved delivery addresses. The default is what checkout preselects and can't be deleted. */
 export function AddressBook({
   initial,
   dropOff = EMPTY_DROP_OFF,
   initialDropOffs = {},
 }: {
   initial: SavedAddress[];
-  /** Drop-off questions a customer answers per address. */
   dropOff?: DropOffCatalog;
-  /** Address public id → its drop-off. */
   initialDropOffs?: Record<string, DropOffValue>;
 }) {
   const [dropOffs, setDropOffs] = useState(initialDropOffs);
@@ -152,7 +145,6 @@ export function AddressBook({
         {book.addresses.map((a) => (
           <m.div
             key={a.publicId}
-            // Slides to its new place when it becomes (or stops being) the default.
             layout
             transition={{ type: "spring", stiffness: 420, damping: 34 }}
             data-address={a.publicId}
@@ -195,7 +187,6 @@ export function AddressBook({
       </ListGroup>
       </MotionConfig>
 
-      {/* Sheet actions show their error inside the sheet; this covers make-default. */}
       {book.error && !editing && !deleting && <Notice tone="error">{book.error}</Notice>}
 
       <Button pill onClick={() => setEditing({ publicId: null, label: "", values: {}, dropOff: NO_DROP_OFF })}>

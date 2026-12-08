@@ -28,8 +28,7 @@ vi.mock("@/lib/auth/client", () => ({
   signIn: { emailOtp: (...args: unknown[]) => signInEmailOtp(...args) },
 }));
 
-// input-otp needs layout APIs jsdom lacks; a plain input keeps the contract.
-// Real EmailSuggestions (the chips under test); the OTP input is faked.
+// input-otp needs layout APIs jsdom lacks.
 vi.mock("@foundry/auth-ui", async (importOriginal) => ({
   EmailSuggestions: (await importOriginal<typeof import("@foundry/auth-ui")>()).EmailSuggestions,
   CodeOtp: ({ id, value, onChange, onComplete }: { id: string; value: string; onChange: (v: string) => void; onComplete?: (v: string) => void }) => (

@@ -20,12 +20,10 @@ export function WalletHero({
   currency: string;
   earned?: number;
   spent?: number;
-  /** Live earn rate (% of a paid order back as coins) and one coin's money value, both from settings. */
+  /** Earn rate is the % of a paid order back as coins. */
   earnPct?: number;
   coinWorth?: number | null;
 }) {
-  // Money is display-only; format with the app's actual currency symbol
-  // (₹ for INR, $ for USD/CAD, …) — never a hardcoded "$".
   const fmt = (n: number) => formatMoney(n, currency, { narrow: true });
 
   return (

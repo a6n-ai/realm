@@ -15,7 +15,6 @@ export async function loadDetails(): Promise<Record<string, ListingDetails>> {
   return out;
 }
 
-/** The photo of each meal size, by meal size key: the one image the size carries, whoever shows it. */
 export async function loadImages(): Promise<Record<string, string>> {
   const rows = await db.select({ key: mealSizes.key, metadata: mealSizes.metadata }).from(mealSizes).where(eq(mealSizes.custom, false));
   const out: Record<string, string> = {};

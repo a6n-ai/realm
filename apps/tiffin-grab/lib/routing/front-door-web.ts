@@ -19,7 +19,6 @@ function cookieReader(header: string | null): FrontDoorInput["cookies"] {
   return { get: (name) => jar.get(name), has: (name) => jar.has(name) };
 }
 
-// RFC 6265 attribute names, in the order browsers' tools expect.
 export function serializeCookie({ name, value, options }: CookieSet): string {
   const o = options as { path?: string; domain?: string; maxAge?: number; sameSite?: string; secure?: boolean; httpOnly?: boolean };
   const parts = [`${name}=${encodeURIComponent(value)}`];
@@ -32,13 +31,12 @@ export function serializeCookie({ name, value, options }: CookieSet): string {
   return parts.join("; ");
 }
 
-/** Runs the front door for a Workers `fetch` request and applies its decision around `handler` (the app). */
 export async function runFrontDoor(
   request: Request,
   deps: { orgs: FrontDoorInput["orgs"]; handler: (request: Request) => Promise<Response> },
 ): Promise<Response> {
   const url = new URL(request.url);
-  // Before the front door, as Next runs redirects() ahead of proxy.ts.
+  // Old addresses redirect before the front door runs.
   const moved = oldAddress(url);
   if (moved) return new Response(null, { status: moved.status, headers: { location: moved.location } });
   const d = await frontDoor({ method: request.method, url, headers: request.headers, cookies: cookieReader(request.headers.get("cookie")), orgs: deps.orgs });

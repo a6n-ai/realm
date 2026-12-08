@@ -1,7 +1,6 @@
 import { GiftIcon } from "lucide-react";
 
-/** The referred friend's reward, shown on the way to paying so a share-link gift never looks lost.
- *  It is wallet coins credited after the first paid plan, so the copy says exactly that. */
+/** Wallet coins credited after the first paid plan, so the copy says exactly that. */
 export function ReferralGift({ from, figure }: { from: string | null; figure: string }) {
   return (
     <p role="status" className="c-surface flex items-start gap-3 rounded-2xl bg-[var(--primary-wash)] px-4 py-3 text-sm">

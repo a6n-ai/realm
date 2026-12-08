@@ -101,9 +101,21 @@ describe("AuthForm messages", () => {
       if (!el) throw new Error("code field not open yet");
       return el;
     });
-    // Six digits auto-submit (onComplete); no button press needed.
     fireEvent.input(otp, { target: { value: "123456" } });
     await waitFor(() => expect(screen.getByText(/that code has expired/i)).toBeDefined());
+  });
+
+  it("loads the next page in full after sign-in, so another person's cached pages never show", async () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    vi.mocked(signIn.email).mockResolvedValue({ data: {}, error: null } as never);
+    render(<AuthForm canUsePin={false} />);
+    fireEvent.click(screen.getByRole("button", { name: /password/i }));
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "a@example.com" } });
+    fireEvent.change(document.querySelector("input[type=password]")!, { target: { value: "a-long-password" } });
+    fireEvent.click(screen.getByRole("button", { name: /^sign in$/i }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/dashboard"));
+    vi.unstubAllGlobals();
   });
 
   it("explains a wrong password and points at reset", async () => {
@@ -121,7 +133,7 @@ describe("safeCallbackUrl", () => {
   it("keeps same-site paths and drops anything that could leave the site", async () => {
     const { safeCallbackUrl } = await import("../auth-form");
     expect(safeCallbackUrl("/me/deliveries?x=1")).toBe("/me/deliveries?x=1");
-    for (const bad of ["https://evil.com", "//evil.com", "/\\evil.com", "/\t/evil.com", "/\n/evil.com", "javascript:alert(1)", "", null]) {
+    for (const bad of ["https://evil.com", "//evil.com", "/\\evil.com", "/\t/evil.com", "/\n/evil.com", "javascript:alert(1)", "/..//evil.com", "/.//evil.com", "/%2e%2e//evil.com", "/a/..//evil.com", "", null]) {
       expect(safeCallbackUrl(bad)).toBeNull();
     }
   });

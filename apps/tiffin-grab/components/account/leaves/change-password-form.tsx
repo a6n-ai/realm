@@ -13,9 +13,7 @@ export function ChangePasswordForm({ ui }: { ui?: Partial<AuthUi> }) {
       onChangePassword={({ currentPassword, newPassword }) =>
         authClient.changePassword({ currentPassword, newPassword, revokeOtherSessions: true })
       }
-      // The escape hatch only appears once the session's email is known — it is
-      // the address the code goes to, and it is never typed by the user, so
-      // there is nothing here to enumerate.
+      // The code goes to the session's email, never a typed one, so there is nothing to enumerate.
       forgotCurrent={
         email
           ? {

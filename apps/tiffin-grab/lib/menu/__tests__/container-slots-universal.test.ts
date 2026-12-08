@@ -28,7 +28,6 @@ describe("Universal Container Slots (1 slot = 1 physical container item)", () =>
     { key: "roti", label: "Roti", selectable: false, sortOrder: 7 },
   ];
 
-  // Scenario 1: Base meal with 2 Sabzi, 1 Daal, 4 Roti (no swaps)
   it("Scenario 1: Base meal with 2 Sabzi, 1 Daal, 4 Roti (no swaps) has correct slot breakdown", () => {
     const mealItems = [
       { category: "sabzi", tuAmount: "1.50", sortOrder: 0 },
@@ -43,7 +42,6 @@ describe("Universal Container Slots (1 slot = 1 physical container item)", () =>
     expect(portions.get("roti")).toEqual(["4 roti"]);
   });
 
-  // Scenario 2: Base meal with 1 Sabzi swapped to Daal -> resolves to 2 distinct Daal items + 1 Sabzi item + 4 Roti
   it("Scenario 2: 1 Sabzi swapped to Daal resolves to 2 distinct Daal items + 1 Sabzi + 4 Roti", () => {
     const baseCounts = { sabzi: 2, daal: 1, roti: 4 };
     const swaps: SwapRow[] = [{ fromCategory: "sabzi", toCategory: "daal", qtyFrom: 1, qtyTo: 1 }];
@@ -65,9 +63,7 @@ describe("Universal Container Slots (1 slot = 1 physical container item)", () =>
     expect(portions.get("roti")).toEqual(["4 roti"]);
   });
 
-  // Scenario 3: Swapped Daal portions: ensure each Daal has its own portion (e.g. 12oz and 12oz, or 12oz and 8oz)
   it("Scenario 3: Swapped Daal portions preserves distinct individual portions (12oz and 12oz, or 12oz and 8oz)", () => {
-    // Case A: 2 Daals of different sizes (e.g. 12oz and 8oz) remain separate, not 20oz
     const diffDaals = [
       { category: "daal", tuAmount: "1.50", sortOrder: 0 }, // 12oz
       { category: "daal", tuAmount: "1.00", sortOrder: 1 }, // 8oz
@@ -76,8 +72,8 @@ describe("Universal Container Slots (1 slot = 1 physical container item)", () =>
     expect(diffPortions.get("daal")).toEqual(["12oz", "8oz"]);
     expect(diffPortions.get("daal")).not.toContain("20oz");
 
-    // Case B: an 8oz Sabzi swapped into a meal with a 12oz base Daal gives Daal 12oz + 8oz
-    // (same-unit swaps are like-for-like), each its own container, never one 20oz.
+    // An 8oz Sabzi swapped into a meal with a 12oz base Daal gives Daal 12oz + 8oz
+    // (same-unit swaps are like-for-like), never one 20oz container.
     const mealItems = [
       { category: "sabzi", tuAmount: "1.00", sortOrder: 0 },
       { category: "daal", tuAmount: "1.50", sortOrder: 1 }, // 12oz base daal
@@ -89,7 +85,6 @@ describe("Universal Container Slots (1 slot = 1 physical container item)", () =>
     expect(portions.get("daal")).not.toContain("20oz");
   });
 
-  // Scenario 4: Customer pick summary displays separate lines for container categories
   it("Scenario 4: Customer pick summary displays separate lines for container categories", () => {
     const daalCells: GridCell[] = [
       {
@@ -138,7 +133,6 @@ describe("Universal Container Slots (1 slot = 1 physical container item)", () =>
     ]);
   });
 
-  // Scenario 5: Customer pick summary aggregates count categories (Roti 4)
   it("Scenario 5: Customer pick summary aggregates count categories (Roti 4)", () => {
     const rotiCells: GridCell[] = [
       {
@@ -174,7 +168,6 @@ describe("Universal Container Slots (1 slot = 1 physical container item)", () =>
     ]);
   });
 
-  // Scenario 6: Daily labels produce separate label lines for each container item
   it("Scenario 6: Daily labels produce separate label lines for each container item", () => {
     const resolvedDaal = {
       category: "daal",
@@ -203,7 +196,6 @@ describe("Universal Container Slots (1 slot = 1 physical container item)", () =>
     expect(lines[1]).toEqual({ category: "daal", dish: "Dal Tadka", portion: "12oz" });
   });
 
-  // Scenario 7: Kitchen packing sheet produces separate Item columns for each container item
   it("Scenario 7: Kitchen packing sheet produces separate Item columns for each container item", () => {
     const ordered = [
       {
@@ -251,7 +243,6 @@ describe("Universal Container Slots (1 slot = 1 physical container item)", () =>
     expect(lineBySlot.get("sabzi:1")).toEqual({ name: "Paneer Makhani", portion: "8oz", quantity: 1 });
   });
 
-  // Scenario 8: Kitchen packing sheet preserves single/bulk item for Roti
   it("Scenario 8: Kitchen packing sheet preserves single/bulk item for Roti", () => {
     const ordered = [
       {
@@ -282,7 +273,6 @@ describe("Universal Container Slots (1 slot = 1 physical container item)", () =>
     expect(lineBySlot.get("roti:fixed")).toEqual({ name: "Roti", portion: "4 roti", quantity: 1 });
   });
 
-  // Scenario 9: Verify Raita behavior as a container category (multi-slot if swapped/configured)
   it("Scenario 9: Raita is identified as a container category and preserves individual slots", () => {
     const raitaConv = tuByKey.get("raita");
     expect(isContainerCategory(raitaConv)).toBe(true);
@@ -295,7 +285,6 @@ describe("Universal Container Slots (1 slot = 1 physical container item)", () =>
     expect(portions.get("raita")).toEqual(["8oz", "8oz"]);
   });
 
-  // Scenario 10: Verify Salad behavior as a container category (multi-slot if swapped/configured)
   it("Scenario 10: Salad is identified as a container category and preserves individual slots", () => {
     const saladConv = tuByKey.get("salad");
     expect(isContainerCategory(saladConv)).toBe(true);
@@ -308,7 +297,6 @@ describe("Universal Container Slots (1 slot = 1 physical container item)", () =>
     expect(portions.get("salad")).toEqual(["8oz", "8oz"]);
   });
 
-  // Scenario 11: Verify Curry/Gravy behavior as a container category
   it("Scenario 11: Curry/Gravy is identified as a container category and preserves slots", () => {
     const curryConv = tuByKey.get("curry");
     expect(isContainerCategory(curryConv)).toBe(true);
@@ -321,7 +309,6 @@ describe("Universal Container Slots (1 slot = 1 physical container item)", () =>
     expect(portions.get("curry")).toEqual(["12oz", "8oz"]);
   });
 
-  // Scenario 12 & 13: Verify resolution with swaps passed via options.swaps (deliveryId null or present)
   it("Scenario 12 & 13: Swaps passed via options.swaps apply to base counts when deliveryId is null", () => {
     const baseCounts = { sabzi: 2, daal: 1, roti: 4 };
     const daySwaps: SwapRow[] = [{ fromCategory: "sabzi", toCategory: "daal", qtyFrom: 1, qtyTo: 1 }];
@@ -330,7 +317,6 @@ describe("Universal Container Slots (1 slot = 1 physical container item)", () =>
     expect(swappedCounts).toEqual({ sabzi: 1, daal: 2, roti: 4 });
   });
 
-  // Scenario 14: Carried days preserve swaps correctly without leakage
   it("Scenario 14: Carried days preserve swaps for specific dates without cross-day leakage", () => {
     const swaps = [
       { deliveryId: 10n, forDate: "2026-09-21", fromCategory: "sabzi", toCategory: "daal", qtyFrom: 1, qtyTo: 1 },
@@ -348,7 +334,6 @@ describe("Universal Container Slots (1 slot = 1 physical container item)", () =>
     expect(day2Swaps[0]!.toCategory).toBe("salad");
   });
 
-  // Scenario 15: Packing item label formatting for multi-pick container vs count
   it("Scenario 15: Packing item label formats multi-slot container dishes with portions and count dishes in bulk", () => {
     const texts = labelLineTexts([
       { dish: "Dal Tadka", portion: "12oz", defaulted: false },
@@ -359,13 +344,8 @@ describe("Universal Container Slots (1 slot = 1 physical container item)", () =>
     expect(texts).toEqual(["Dal Tadka - 12oz × 2", "5 Rotis"]);
   });
 
-  // Additional Regression Test: Mixed container categories + cross-category swap
   it("Regression: Mixed container categories + cross-category swap preserves all slot structures across UI, kitchen packing, and daily labels without leakage", () => {
-    // 1. Initial meal setup:
-    // Sabzi: Paneer Makhani (12oz = 1.50 TU), Aloo Gobi (8oz = 1.00 TU)
-    // Daal: Dal Tadka (12oz = 1.50 TU)
-    // Raita: Raita (8oz = 1.00 TU), Raita (8oz = 1.00 TU)
-    // Roti: 4 rotis (1.00 TU = 4 roti)
+    // 1.50 TU = 12oz, 1.00 TU = 8oz (or 4 roti).
     const mealItems = [
       { category: "sabzi", tuAmount: "1.50", sortOrder: 0 },
       { category: "sabzi", tuAmount: "1.00", sortOrder: 1 },
@@ -376,7 +356,6 @@ describe("Universal Container Slots (1 slot = 1 physical container item)", () =>
     ];
     const baseCounts = { sabzi: 2, daal: 1, raita: 2, roti: 4 };
 
-    // 2. Cross-category swap: ONE Sabzi -> Daal
     const tripDate = "2026-09-24";
     const day1Date = "2026-09-24";
     const day2Date = "2026-09-25";
@@ -385,44 +364,35 @@ describe("Universal Container Slots (1 slot = 1 physical container item)", () =>
       { deliveryId: 100n, forDate: day1Date, fromCategory: "sabzi", toCategory: "daal", qtyFrom: 1, qtyTo: 1 },
     ];
 
-    // Assertion 8: No cross-day swap leakage
     const day1Swaps = allTripSwaps.filter((s) => swapAppliesTo(s.forDate, tripDate, day1Date));
     const day2Swaps = allTripSwaps.filter((s) => swapAppliesTo(s.forDate, tripDate, day2Date));
 
     expect(day1Swaps).toHaveLength(1);
-    expect(day2Swaps).toHaveLength(0); // Day 2 has no swaps
+    expect(day2Swaps).toHaveLength(0);
 
-    // Assertion 6: The swap is preserved when resolving the meal for Day 1
     const day1EffectiveCounts = applySwapsToCounts(baseCounts, day1Swaps);
     expect(day1EffectiveCounts).toEqual({ sabzi: 1, daal: 2, raita: 2, roti: 4 });
 
-    // 3. Portions resolution for Day 1
     const day1Portions = portionsByCategory(mealItems, tuByKey, day1Swaps);
 
-    // Assertion 1 & 2: Two Daal containers remain two separate 12oz slots (NOT one 24oz item)
     expect(day1Portions.get("daal")).toEqual(["12oz", "12oz"]);
     expect(day1Portions.get("daal")).not.toContain("24oz");
 
-    // Assertion 3: Two Raita containers remain separate 8oz slots (NOT one 16oz item)
     expect(day1Portions.get("raita")).toEqual(["8oz", "8oz"]);
     expect(day1Portions.get("raita")).not.toContain("16oz");
 
-    // Assertion 4: Remaining Sabzi remains 8oz (front-removed 12oz Paneer Makhani; remaining is 8oz Aloo Gobi)
+    // Front-removed the 12oz slot, so the remaining sabzi is the 8oz one.
     expect(day1Portions.get("sabzi")).toEqual(["8oz"]);
 
-    // Assertion 5: Roti remains aggregated as the existing bulk/count representation (4 roti)
     expect(day1Portions.get("roti")).toEqual(["4 roti"]);
 
-    // Day 2 (no swaps) keeps original base portions without leakage
     const day2Portions = portionsByCategory(mealItems, tuByKey, day2Swaps);
     expect(day2Portions.get("sabzi")).toEqual(["12oz", "8oz"]);
     expect(day2Portions.get("daal")).toEqual(["12oz"]);
     expect(day2Portions.get("raita")).toEqual(["8oz", "8oz"]);
     expect(day2Portions.get("roti")).toEqual(["4 roti"]);
 
-    // 4. Assertion 7a: Flow into Customer Meal Summary
     const day1Cells: GridCell[] = [
-      // Sabzi: 1 remaining cell (Aloo Gobi)
       {
         day: "thu",
         dateIso: day1Date,
@@ -436,7 +406,6 @@ describe("Universal Container Slots (1 slot = 1 physical container item)", () =>
         dishes: [{ id: "d_aloo", name: "Aloo Gobi", image: null }],
         locked: false,
       },
-      // Daal: 2 cells (Dal Tadka and 2nd Daal container)
       {
         day: "thu",
         dateIso: day1Date,
@@ -463,7 +432,6 @@ describe("Universal Container Slots (1 slot = 1 physical container item)", () =>
         dishes: [{ id: "d_dal", name: "Dal Tadka", image: null }],
         locked: false,
       },
-      // Raita: 2 cells
       {
         day: "thu",
         dateIso: day1Date,
@@ -490,7 +458,6 @@ describe("Universal Container Slots (1 slot = 1 physical container item)", () =>
         dishes: [{ id: "d_raita", name: "Raita", image: null }],
         locked: false,
       },
-      // Roti: 1 bulk cell with quantity 4
       {
         day: "thu",
         dateIso: day1Date,
@@ -523,7 +490,6 @@ describe("Universal Container Slots (1 slot = 1 physical container item)", () =>
       { categoryLabel: "Roti", lines: ["Roti · 4 roti"] },
     ]);
 
-    // 5. Assertion 7b: Flow into Kitchen Packing Sheet
     const ordered = [
       {
         category: "sabzi",
@@ -594,7 +560,6 @@ describe("Universal Container Slots (1 slot = 1 physical container item)", () =>
     expect(packingLineBySlot.get("raita:2")).toEqual({ name: "Raita", portion: "8oz", quantity: 1 });
     expect(packingLineBySlot.get("roti:fixed")).toEqual({ name: "Roti", portion: "4 roti", quantity: 1 });
 
-    // 6. Assertion 7c: Flow into Daily Labels
     const dailyLabelLines: { category: string; dish: string; portion: string | null }[] = [];
     for (const cat of ordered) {
       cat.picks.forEach((pick, i) => {

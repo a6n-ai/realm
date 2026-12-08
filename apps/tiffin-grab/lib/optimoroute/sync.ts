@@ -21,7 +21,6 @@ export type SyncSummary = {
   days: SyncDay[];
 };
 
-/** Dates to sync: today + 1..daysAhead, in the app's timezone. */
 export function syncDates(todayIso: string, daysAhead: number): string[] {
   return Array.from({ length: Math.max(daysAhead, 0) }, (_, i) => addDaysIso(todayIso, i + 1));
 }
@@ -39,11 +38,8 @@ export function parseMode(raw: string | null): SyncMode {
 }
 
 /**
- * Unattended: pushes tomorrow's stops and optionally pulls back what was planned.
- *
- * Deliberately never removes. Deletion takes a stop off a driver's route, and doing that
- * unattended on a schedule — from data that may be mid-edit — is the one operation worth
- * a human confirming. Stale counts are reported instead, so monitoring can surface them.
+ * Unattended, so it never removes: deleting a stop from data that may be mid-edit needs a human. Stale counts are
+ * reported.
  */
 export async function runScheduledSync(opts: {
   mode?: SyncMode;

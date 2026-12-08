@@ -8,7 +8,6 @@ import { Switch } from "@foundry/ui/switch";
 import { RowActionTooltipButton } from "@/components/ds";
 import { setPromotionActiveAction } from "./actions";
 
-/** Row actions on the promotions list: switch it on or off in place, or open it to edit. */
 export function PromotionRowActions({ publicId, title, active }: { publicId: string; title: string; active: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();

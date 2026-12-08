@@ -12,10 +12,9 @@ const AFTER_PAID = "/me/deliveries";
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /**
- * Called once a payment (or e-Transfer proof) is in: the wizard and checkout must not be reachable by Back.
- * The URL is left alone: rewriting it makes Next remount the page, and the remount would read the flag as a
- * fresh visit. The flag lets every stamped checkout/wizard entry (older ones, and a reload of this one)
- * bounce to the deliveries page.
+ * Called once a payment (or e-Transfer proof) is in: the wizard and checkout must not be reachable by Back, and the
+ * flag bounces such entries to deliveries.
+ * The URL is left alone: rewriting it remounts the page, which would read the flag as a fresh visit.
  */
 export function markPaid(deploymentId: string) {
   try {
@@ -39,8 +38,8 @@ export const isPaid = () => {
 export function useBounceAfterPaid() {
   const router = useRouter();
   const [bouncing, setBouncing] = useState(false);
-  // The router object can change identity after markPaid rewrites the URL. Re-running this effect then
-  // would take the paid flag for a fresh visit, clear it, and let checkout bounce to the wizard.
+  // The router object can change identity. Re-running this effect then would take the paid flag for a fresh visit,
+  // clear it, and let checkout bounce to the wizard.
   const routerRef = useRef(router);
   useEffect(() => { routerRef.current = router; });
   useIsoLayoutEffect(() => {

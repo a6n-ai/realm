@@ -15,8 +15,7 @@ function Face({ face, back }: { face: TagFace; back?: boolean }) {
 
 const say = (f: TagFace) => `${f.label.toLowerCase()}, ${f.big}, ${f.small}`;
 
-/** A kraft luggage tag tied to the tiffin's lug: it sways on its cord and flips to show the other side's reward.
- *  `still` draws it hanging motionless with one face, as decoration. */
+/** `still` is the motionless, one-faced decoration. */
 export function ReferTag({ faces, still = false }: { faces: TagFace[]; still?: boolean }) {
   const [front, back] = faces;
   const [flipped, setFlipped] = useState(false);
@@ -29,7 +28,7 @@ export function ReferTag({ faces, still = false }: { faces: TagFace[]; still?: b
     return () => io.disconnect();
   }, [still]);
   if (!front) return null;
-  // A mouse flips it on hover; touch and keyboard toggle it with a press.
+  // A mouse flips on hover; touch and keyboard toggle on press.
   const hover = (on: boolean) => (e: PointerEvent) => {
     if (e.pointerType === "mouse") setFlipped(on);
   };

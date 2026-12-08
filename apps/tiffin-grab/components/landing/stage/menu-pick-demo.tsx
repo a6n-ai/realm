@@ -5,16 +5,10 @@ import { CalendarCheck, ChevronDown, ChevronLeft, ChevronRight, Clock, Ellipsis,
 import { useEffect } from "react";
 import { Phone, Stage, type Act } from "./kit";
 
-// The customer Deliveries screen with the Edit meal sheet over it, light theme.
-// Tap Edit meal, open the choice row, tap the second dish (the button turns
-// Done to Save), Save: the sheet closes, the page scrolls to the day's meal
-// tiles and the new dish is there. Reset has a seen cause: the page scrolls
-// back and another day is tapped, then this one again.
-
 type S = { day: "own" | "other"; sheet: boolean; open: boolean; pick: 0 | 1; saved: 0 | 1; toast: boolean; scrolled: boolean; half: boolean };
 
 const START: S = { day: "own", sheet: false, open: false, pick: 0, saved: 0, toast: false, scrolled: false, half: false };
-// Calm frame for reduced motion: new dish in place, scrolled just far enough that the tiles clear the action bar.
+// Reduced-motion frame.
 const POSTER: S = { day: "own", sheet: false, open: false, pick: 1, saved: 1, toast: false, scrolled: false, half: true };
 const REST = { x: 200, y: 420 };
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -65,8 +59,7 @@ function Flip({ a, b, on, h, className }: { a: string; b: string; on: boolean; h
   );
 }
 
-/** Tells the page which dish was just saved while "Meals saved" shows (null otherwise), so the
- *  week board beside the phone can light the same dish. Renders nothing. */
+/** Lets the week board beside the phone light the dish just saved. */
 function SavedSignal({ dish, onSaved }: { dish: string | null; onSaved?: (dish: string | null) => void }) {
   useEffect(() => { onSaved?.(dish); }, [dish, onSaved]);
   return null;
@@ -86,7 +79,7 @@ export function MenuPickDemo({
   options: Cat[];
   compact?: boolean;
   className?: string;
-  /** The real cutoff ("11:00 PM"); without it the line says only "the day before". */
+  /** Without it the line says only "the day before". */
   cutoffTime?: string | null;
   onSaved?: (dish: string | null) => void;
 }) {

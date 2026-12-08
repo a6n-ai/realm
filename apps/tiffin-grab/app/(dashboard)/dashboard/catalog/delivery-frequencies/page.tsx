@@ -48,11 +48,7 @@ async function DeliveryTypesData() {
   );
 }
 
-// Combines "delivery-frequencies", "duration-packages", the @foundry/delivery zone/type/charge managers
-// into one tabbed "Delivery settings" card — same pattern as dishes/page.tsx
-// and addons/page.tsx; each stays a distinct RESOURCES entry, only the page
-// shell groups them. This static route shadows the dynamic [resource] route
-// for the "delivery-frequencies" key, exactly as dishes/page.tsx does for "dishes".
+// Static route shadows [resource] for "delivery-frequencies"; each tab stays its own RESOURCES entry.
 export default function DeliverySettingsPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <DeliverySettingsView

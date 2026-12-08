@@ -32,7 +32,6 @@ export function ImageUploader({
   prefix?: string;
   disabled?: boolean;
   shape?: "square" | "round";
-  /** A single button instead of the drop box, for table cells. */
   compact?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
@@ -60,8 +59,7 @@ export function ImageUploader({
       const body = new FormData();
       body.set("file", file);
       if (prefix) body.set("prefix", prefix);
-      // apiFetch toasts the problem+json detail on failure and throws; the catch
-      // below still mirrors it into the field's inline error + onError callback.
+      // apiFetch already toasts and throws; the catch mirrors it into the inline error.
       onChange(await apiFetch<FileDetail>("/api/files/upload", { method: "POST", body }));
       options.onSuccess(file);
     } catch (e) {
@@ -78,7 +76,7 @@ export function ImageUploader({
       void upload(file, options);
       return;
     }
-    // Pre-validate type before opening the editor (size is re-checked on upload).
+    // Size is re-checked on upload.
     if (!ACCEPT.includes(file.type)) {
       const e = new Error("Only PNG, JPEG, WebP or GIF images are allowed");
       setError(e.message);
@@ -114,7 +112,7 @@ export function ImageUploader({
     return (
       <div className="flex items-center gap-3">
         <div className={cn("relative size-16 border", shape === "round" ? "rounded-full" : "rounded-md")}>
-          {/* Plain <img>: values can be any host or a token-bearing /api/files URL, which next/image's allowlist rejects. */}
+          {/* Values can be any host or a token-bearing /api/files URL, which next/image's allowlist rejects. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={value.url}

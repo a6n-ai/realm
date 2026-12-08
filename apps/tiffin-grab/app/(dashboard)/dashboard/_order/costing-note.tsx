@@ -16,7 +16,6 @@ function Row({ label, children, strong = false }: { label: string; children: Rea
   );
 }
 
-/** Staff-only cost and margin of the quote, with the discount that still keeps the target margin. */
 export function CostingNote({ costing }: { costing: StaffPricePreview["costing"] }) {
   const money = useFormatMoney();
   if (!costing) {

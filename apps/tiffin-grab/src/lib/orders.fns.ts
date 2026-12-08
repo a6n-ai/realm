@@ -9,7 +9,6 @@ import { expireUnpaidStripeOrders } from "@/lib/orders/unpaid-checkouts";
 import { settleStaleOnView } from "@/lib/payments/payment-stripe";
 import { guard } from "./guarded";
 
-// The URL's query, as plain strings (see src/search.ts).
 const query = (raw: unknown) => z.record(z.string(), z.string().optional()).parse(raw);
 
 export const loadOrders = createServerFn({ method: "GET" })
@@ -26,7 +25,7 @@ export const loadOrder = createServerFn({ method: "GET" })
     await guard({ order: ["read"] });
     const result = await orderDetailData(data.id, data);
     if (!result) throw notFound();
-    // Lazy status check on view (no cron): settle card payments the webhook may have missed.
+    // No cron: settle card payments the webhook may have missed.
     after(() => settleStaleOnView(result.payments));
     after(() => expireUnpaidStripeOrders({ orderId: result.orderId }));
     return { page: result.page, inquiry: await orderInquiryCardData(result.orderId) };

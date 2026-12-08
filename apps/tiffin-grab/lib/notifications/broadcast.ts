@@ -6,10 +6,8 @@ import { realtimeConfigFromEnv } from "@foundry/realtime/server";
 import { notifyChannel } from "@/lib/realtime/notify";
 
 /**
- * Live "new notification" ping for the bell, sent straight to the realtime Worker. The frame
- * carries only the recipient; the bell refetches its feed. Best-effort: the row is already
- * durable and the bell also refetches on focus. Without a realtime Worker configured (dev) it
- * does nothing.
+ * Live bell ping via the realtime Worker; the frame carries only the recipient. Best-effort (the row is durable); does
+ * nothing with no realtime Worker.
  */
 export interface BroadcastInput {
   userId: bigint;

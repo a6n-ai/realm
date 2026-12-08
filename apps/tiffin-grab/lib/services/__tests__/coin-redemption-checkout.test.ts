@@ -594,9 +594,8 @@ describe("createOrder — admin coin limit and provincial tax", () => {
   });
 
   it("falls back to the payment method's taxes when the address has no resolvable province", async () => {
-    // An install that predates province tax keeps billing as before rather than
-    // silently dropping to zero. createOrder now requires a full Canadian postal code
-    // (every one maps to a province), so the fallback is exercised on the resolver itself.
+    // An install that predates province tax keeps billing as before rather than dropping to zero.
+    // createOrder requires a full postal code (every one maps to a province), so the fallback is tested on the resolver.
     await setPaymentConfig({
       methods: [{ id: "etransfer", kind: "manual", enabled: true, label: "Interac e-Transfer", payeeHandle: "pay@test.ca", taxes: [{ name: "GST", ratePct: 5 }] }],
     });

@@ -13,10 +13,7 @@ type Event = AppEvent;
 
 export type { EnqueueInput };
 
-/**
- * App-side enqueue: applies the per-event channel defaults from EVENTS, then flags
- * the outbox; db.transaction signals the consumer once the transaction commits.
- */
+/** Applies the per-event channel defaults from EVENTS; the consumer is signalled once the transaction commits. */
 export async function enqueueNotification(tx: Tx, input: EnqueueInput & { event: Event }): Promise<void> {
   const withChannels = { ...input, channels: input.channels ?? EVENTS[input.event].channels };
   if (emailViaRelay()) await enqueueViaRelay(tx, [withChannels]);

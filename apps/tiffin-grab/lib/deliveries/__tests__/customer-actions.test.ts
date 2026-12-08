@@ -96,13 +96,11 @@ describe("(customer)/me/deliveries actions (integration)", () => {
     const bDelivery = await firstDeliveryOf(bOrder);
 
     actAs(userA.publicId);
-    // Returned, not thrown: a thrown error across a Server Action boundary gets
-    // redacted to a message-less "Minified React error #441" in production
-    // builds (see lib/actions/action-result.ts) — expected rejections must
-    // come back as { error } so the customer actually sees why.
+    // Returned, not thrown: errors thrown across a Server Action boundary are redacted in production
+    // (see lib/actions/action-result.ts).
     await expect(rescheduleMyDelivery(bDelivery.publicId, "2030-01-07")).resolves.toMatchObject({ error: expect.any(String) });
     const [row] = await db.select().from(deliveries).where(eq(deliveries.id, bDelivery.id));
-    expect(row.status).toBe("scheduled"); // untouched — guard ran before the mutation
+    expect(row.status).toBe("scheduled");
   });
 
   it("rejects re-addressing another user's delivery", async () => {

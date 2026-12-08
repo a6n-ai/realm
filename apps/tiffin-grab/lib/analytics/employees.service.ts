@@ -54,9 +54,7 @@ function couponScope(scope: AnalyticsScope): SQL | undefined {
   return parts.length ? and(...parts) : undefined;
 }
 
-// Per-rep rollup across leads/tickets/coupons — there's no dedicated staff
-// table, reps are just `users` referenced via currentOwner/ownerUserId on
-// the domain tables, so this merges several grouped queries by user id.
+// No staff table: reps are `users` referenced as owner on leads, tickets and coupons, merged here by user id.
 export async function getEmployeeRollup(scope: AnalyticsScope): Promise<EmployeeRollup> {
   if (noOrgs(scope)) return { rows: [], unassignedRevenue: 0 };
   const window = { fromMs: scope.fromMs, toMs: scope.toMs };

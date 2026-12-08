@@ -108,7 +108,6 @@ describe("quick-add leads", () => {
       const ids = [overdue, today, quick, open].map((r) => ({ publicId: r.publicId }));
 
       expect(await inquiriesService.nextLead(undefined, dayStart, dayEnd)).toEqual(ids[0]);
-      // Next walks the order and wraps; Previous walks it back.
       for (let i = 0; i < 4; i++) {
         const cur = [overdue, today, quick, open][i];
         expect(await inquiriesService.nextLead(undefined, dayStart, dayEnd, { publicId: cur.publicId, dir: "next" })).toEqual(ids[(i + 1) % 4]);

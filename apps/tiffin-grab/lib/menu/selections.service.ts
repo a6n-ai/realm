@@ -136,8 +136,8 @@ export const selectionsService = {
     // nothing in this meal size ever references is still refused.
     const allowedDishIds = await allowedDishIdsForMealSize(order.mealSizeId);
 
-    // `slot` is a dish-category key: only categories marked selectable may receive a subscriber pick,
-    // and pickIndex must fall within that category's per-plan count (e.g. sabzi:2 allows picks 1 and 2).
+    // `slot` is a dish-category key: only selectable categories take a pick, and pickIndex must fall within
+    // that category's count (sabzi:2 allows picks 1 and 2).
     const cats = await dishCategoriesService.forPlan(order.planId);
     const cat = cats.find((c) => c.key === slot);
     if (!cat) throw new ValidationError("Unknown category");

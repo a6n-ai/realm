@@ -1,7 +1,6 @@
 import type { PluginLogo } from "@foundry/commons/plugin";
 import type { Tone } from "@/lib/plugins";
 
-/** Icon tile + one-line "how it settles" per payment provider. Keys are provider ids. */
 export const PROVIDER_DISPLAY: Record<string, { tone: Tone; logo?: PluginLogo; kind: "Manual" | "Online"; settles: string }> = {
   cash: { tone: "green", kind: "Manual", settles: "Collected at the door" },
   etransfer: { tone: "amber", kind: "Manual", settles: "Staff verifies the transfer" },

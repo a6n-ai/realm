@@ -14,7 +14,6 @@ export type ReferralOffer = {
   pillLabel: string | null;
   /** Coins the friend gets on a flat reward (the demo counts them up); null in pct mode or when off. */
   friendCoins: number | null;
-  /** Same for the referrer's own reward. */
   referrerCoins: number | null;
 };
 

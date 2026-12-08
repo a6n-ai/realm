@@ -79,20 +79,8 @@ export async function copyDeliverySwaps(
 }
 
 /**
- * Materializes the delivery-drop rows for an order. Tiffin total is unaffected by this
- * function (pricing already fixed order.tiffinCount at checkout using deliveryDays.length,
- * weekend days included) — this only decides how that total is DISTRIBUTED across rows.
- *
- * There is no physical Saturday/Sunday route: a weekend add-on ships with the same week's
- * Friday instead, so a "sat"/"sun" entry never gets its own row — it adds `persons` tiffin
- * units onto that Friday's row (tiffinUnits) instead. Friday is always a base delivery day
- * (both "mwf" and the 5-day pattern include it), so the Friday row it bundles onto is
- * guaranteed to already exist earlier in the same walk — the fallback branch below is a
- * defensive backstop, not the expected path, so a bundle target is never silently dropped.
- *
- * Idempotent: returns 0 and inserts nothing if the order already has deliveries. Caller
- * supplies the transaction; this is a write path only, called from both routes that put an
- * order into "active".
+ * Writes an order's delivery rows. tiffinCount was priced at checkout; this only distributes it.
+ * Idempotent; caller owns the tx.
  */
 export async function materializeDeliveries(tx: Tx, order: Order): Promise<number> {
   const [existing] = await tx.select({ id: deliveries.id }).from(deliveries)
@@ -149,9 +137,7 @@ export async function materializeDeliveries(tx: Tx, order: Order): Promise<numbe
   } else {
     const deliveryDays = planDeliveryDays(order, { key: freq.key, weekdays: freq.weekdays as DayOfWeek[] | null });
 
-    // orderDeliveryDays hardcodes 3 weekdays for "mwf" and 5 otherwise, independent of the
-    // frequency row. If an admin edits daysPerWeek, pricing's tiffinCount and the row count
-    // silently diverge — refuse to create a subscription whose rows contradict its price.
+    // The weekday list and freq.daysPerWeek are edited separately; refuse rows that contradict the price.
     const baseDays = deliveryDays.filter((d) => !isWeekendDay(d)).length;
     if (!isWeeklyOption(freq) && baseDays !== freq.daysPerWeek) {
       throw new ValidationError(
@@ -394,17 +380,9 @@ export async function adminSetDeliveryStatus(
 // correctly in Drizzle's raw sql tag, so this uses a real join alias instead.
 const existingMakeup = alias(deliveries, "existing_makeup");
 
-/** A cancelled/skipped row that had already been synced to OptimoRoute — the caller's cue to
- *  also delete it there. `routeSyncedAt` null means OptimoRoute never had this stop. */
-
 /**
- * Marks every scheduled/paused row (originals and make-ups alike) cancelled. Terminal: cancel()
- * never reactivates, so there is no corresponding "uncancel". Caller owns the transaction/lock —
- * this runs inside orders.service.ts cancel()'s own advisory-locked tx.
- *
- * Returns the cancelled rows' publicId/routeSyncedAt (not just a count) so the caller can clean
- * them up on OptimoRoute after the transaction commits — an external API call has no place
- * inside a DB transaction.
+ * Marks every scheduled/paused row (make-ups included) cancelled; terminal. Returns publicId/routeSyncedAt
+ * so the caller can remove the stops from OptimoRoute after commit.
  */
 export async function cancelDeliveries(tx: Tx, orderId: bigint): Promise<OptimoSyncedRow[]> {
   return tx.update(deliveries).set({ status: "cancelled" })
@@ -413,19 +391,12 @@ export async function cancelDeliveries(tx: Tx, orderId: bigint): Promise<OptimoS
 }
 
 /**
- * No future non-cancelled rows and no unmaterialized make-up debt -> the subscription is done.
- * A delivered original still reads status='scheduled' (spec 2 has no 'delivered' status), so
- * "no scheduled/paused rows" is the WRONG completion test — it fires the moment every original
- * is skipped/paused (even with future cutoffs, i.e. live debt) and never fires on a happy-path
- * subscription that ran its full course (its past originals stay 'scheduled' forever). The
- * correct test: no row dated today-or-later that isn't cancelled, AND no missed original
- * (paused|skipped, makeup_for_delivery_id IS NULL) still lacking a make-up.
+ * Done = no non-cancelled row dated today or later, and no held/paused original still lacking a make-up.
+ * "No scheduled rows" is the wrong test: delivered rows stay `scheduled` forever.
  */
 export async function maybeComplete(orderId: bigint): Promise<boolean> {
   return db.transaction(async (tx) => {
-    // Lock before any read it guards on: without this, a concurrent reconcileMakeups can insert
-    // a fresh make-up (new scheduled debt) between our reads and the update below, and we'd still
-    // flip the order to "completed" out from under an outstanding delivery.
+    // Lock before any read it guards on: a concurrent write could add a make-up between our reads and the update.
     await lockOrder(tx, orderId);
 
     const { timezone } = await getAppSettings();
@@ -438,8 +409,7 @@ export async function maybeComplete(orderId: bigint): Promise<boolean> {
     ));
     if (outstanding > 0) return false;
 
-    // Same aliased leftJoin + isNull anti-join formulation as reconcileMakeups — debt counts
-    // regardless of cutoff, since a future-cutoff skipped row will still spawn a make-up later.
+    // Debt counts regardless of cutoff: a held row still owes its tiffin.
     const [{ n: debt }] = await tx.select({ n: sql<number>`count(*)::int` })
       .from(deliveries)
       .leftJoin(existingMakeup, eq(existingMakeup.makeupForDeliveryId, deliveries.id))

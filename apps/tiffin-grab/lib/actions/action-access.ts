@@ -1,7 +1,6 @@
 /**
- * Every "use server" export is a public endpoint. Those that do not call one of the repo's guards are listed here, and
- * src/__tests__/actions-guarded.test.ts fails for any that is neither: `via` is the call that makes the check (the test
- * verifies the action still makes it); a public action says why that is safe.
+ * "use server" exports that call no repo guard; src/__tests__/actions-guarded.test.ts fails for any neither guarded nor
+ * listed. `via` is the call that checks (the test verifies it is still made).
  */
 export const SELF_CHECKED_ACTIONS: Record<string, { via: string; why: string }> = {
   "lib/account/actions.ts#updateMyContact": { via: "requireCustomer", why: "acts only on the id of the signed-in customer; takes no record id" },

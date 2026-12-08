@@ -36,7 +36,6 @@ const COLUMNS: Column[] = [
 const DATE = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 const WEEKDAY = new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: "UTC" });
 
-/** "Oct 31 · Saturday": date first, then the full day name. */
 export function dayLabel(isoDate: string) {
   const d = isoToUtcDate(isoDate);
   return `${DATE.format(d)} · ${WEEKDAY.format(d)}`;
@@ -45,7 +44,7 @@ export function dayLabel(isoDate: string) {
 type Figures = Omit<ScorecardDay, "date" | "href">;
 export type ScorecardWeek = Figures & { start: string; end: string; days: ScorecardDay[] };
 
-/** Mon–Sun weeks, oldest first; totals are plain sums of the days (profit stays null only when every day is null). */
+/** Profit stays null only when every day is null. */
 export function groupByWeek(rows: ScorecardDay[]): ScorecardWeek[] {
   const weeks = new Map<string, ScorecardWeek>();
   for (const r of rows) {
@@ -65,7 +64,6 @@ export function groupByWeek(rows: ScorecardDay[]): ScorecardWeek[] {
   return [...weeks.values()].sort((a, b) => (a.start < b.start ? -1 : 1));
 }
 
-/** "Oct 26 – Nov 1" */
 export function weekLabel(start: string, end: string) {
   const f = (iso: string) => DATE.format(isoToUtcDate(iso));
   return `${f(start)} – ${f(end)}`;
@@ -114,7 +112,6 @@ function figureCard(
   extra: { muted?: boolean; orders?: OrderCostRow[] },
 ) {
   const details = figures(r, fmt);
-  // Week totals keep the light popover; day cards with finance profit open the order dialog.
   if (r.date != null && r.profit != null && extra.orders !== undefined) {
     return (
       <DayOrdersDialog
@@ -142,13 +139,12 @@ function figureCard(
   );
 }
 
-/** Per-day figures as Mon–Sun cards; "By week" shows week totals. A day's dialog lists orders used for that day's profit. */
 export function DailyScorecard({
   rows,
   ordersByDay = {},
 }: {
   rows: ScorecardDay[];
-  /** Delivered-order costing keyed by ISO date; only days with finance profit use it. */
+  /** Keyed by ISO date. */
   ordersByDay?: Record<string, OrderCostRow[]>;
 }) {
   const fmt = useFormatMoney();

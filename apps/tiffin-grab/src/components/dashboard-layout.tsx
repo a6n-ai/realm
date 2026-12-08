@@ -25,7 +25,7 @@ import type { loadDashboardContext } from "../lib/dashboard-layout.fns";
 
 type Context = Awaited<ReturnType<typeof loadDashboardContext>>;
 
-// The Next layout's RouteStatus is an async server component; here the loader brings the two lines.
+// Next's RouteStatus is an async server component; here the loader brings the two lines.
 function RouteLines({ today, next }: Context["route"]) {
   if (!today && !next) return null;
   return (
@@ -37,7 +37,6 @@ function RouteLines({ today, next }: Context["route"]) {
   );
 }
 
-/** The markup of app/(dashboard)/dashboard/layout.tsx around the page, fed by loadDashboardContext. */
 export function DashboardLayout({ context: c, children }: { context: Context; children: ReactNode }) {
   const orgSwitcher = c.organizations.length > 1 ? <DashboardOrgSwitcher organizations={c.organizations} activeOrganizationId={c.activeOrganizationId} /> : null;
   const bell = <DashboardBell userPublicId={c.userId} initial={c.feed} bootstrap={c.notifyToken} />;

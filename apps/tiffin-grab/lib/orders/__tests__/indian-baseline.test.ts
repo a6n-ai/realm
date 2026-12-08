@@ -28,7 +28,7 @@ async function reset() {
   await deleteNonSystemUsers();
 }
 
-// Always a Monday: the trial snapshot names its eating days, and nextWeekday of the run day moved them (a Monday-UTC run broke it).
+// Always a Monday: the trial snapshot names its eating days, so a start that follows the run day would move them.
 const startDate = () => {
   const d = new Date(Date.now() + 7 * 86_400_000);
   d.setUTCDate(d.getUTCDate() + ((8 - d.getUTCDay()) % 7));

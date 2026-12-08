@@ -10,7 +10,6 @@ export async function findInquiryMatches(phone: string) {
   return inquiriesService.findOpenByPhone(phone);
 }
 
-/** Interest snapshot for order-form prefill when reusing an open inquiry. */
 export async function getInquiryInterestForPrefill(publicId: string) {
   await requirePermission({ inquiry: ["read"] });
   const inq = await inquiriesService.read(publicId);

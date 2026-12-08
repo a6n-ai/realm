@@ -8,7 +8,6 @@ import { CustomerWalletTableSkeleton } from "./customer-wallet-table";
 
 type SearchParams = Promise<Record<string, string | undefined>>;
 
-/** Wallet tab: this customer's coin balance and every ledger row behind it. */
 export default function CustomerWalletPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SearchParams }) {
   return (
     <div className="flex flex-col gap-6">

@@ -17,9 +17,7 @@ export async function createTicket(form: FormData): Promise<void> {
   const subcategoryRaw = String(form.get("subcategory") ?? "").trim();
   const orderPublicId = String(form.get("orderPublicId") ?? "").trim() || undefined;
 
-  // Validate the PAIR, not each half. A stale or hand-crafted client could post a
-  // sub-category from a different category ("packaging" + "refund") — each is a
-  // real value, but the combination would poison the two-level analytics.
+  // Validate the pair, not each half: two real values from different categories would poison the two-level analytics.
   if (!isTicketCategory(categoryRaw)) {
     throw new ValidationError("Invalid category");
   }
@@ -29,9 +27,7 @@ export async function createTicket(form: FormData): Promise<void> {
   const category = categoryRaw as TicketCategory;
   const subcategory = subcategoryRaw;
 
-  // Resolve the linked order scoped to the current customer so a ticket can
-  // never be pinned to someone else's order. ticketsService.create itself sets
-  // raisedBy to the acting user, so creation is already gated to the session.
+  // Scoped to the current customer so a ticket can never be pinned to someone else's order.
   let orderId: bigint | undefined;
   if (orderPublicId) {
     const userId = await currentUserId();

@@ -1,9 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq, like } from "drizzle-orm";
 
-// Same pattern as lib/auth/__tests__/otp-signup-disabled.integration.test.ts —
-// capture the mailed OTP instead of sending real email, run everything else
-// against the real better-auth instance/DB.
 const sent = vi.hoisted(() => [] as { email: string; type: string; otp: string }[]);
 vi.mock("@/lib/auth/security-events", () => ({
   sendAuthOtp: async (email: string, otp: string, type: string) => {
@@ -36,20 +33,8 @@ afterEach(async () => {
 });
 
 /**
- * Regression coverage for the two Critical bugs found in code review:
- * (1) getInvitation must not be called pre-signin (unfixable — the page no
- *     longer calls it at all, so there's nothing to assert there beyond "the
- *     action itself needs no prior session").
- * (2) acceptInvitation must run with a Headers object that actually carries
- *     the Set-Cookie better-auth's nextCookies() plugin issued from
- *     signInEmailOTP, not the pre-signin request headers. A mocked auth.api
- *     can't catch this — it never exercises real cookie propagation — so this
- *     runs against the real better-auth instance/DB, matching
- *     otp-signup-disabled.integration.test.ts's pattern.
- *
- * Fixtures are seeded directly (not via inviteUser/createStaffInvite) to keep
- * this test focused on the actions.ts session-propagation logic, not the
- * separate invite-send path.
+ * Runs against the real better-auth instance and DB: a mocked auth.api can't catch the sign-in Set-Cookie
+ * failing to reach acceptInvitation. Fixtures are seeded directly to keep the invite-send path out.
  */
 describe("acceptInvitationAction (integration)", () => {
   it("accepts a real invitation after signing in with the mailed OTP", async () => {

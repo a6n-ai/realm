@@ -16,9 +16,6 @@ type Fixtures = {
   unpaidStripePayment: string;
 };
 
-/**
- * Shared fixtures — import `{ test, expect }` from here in specs.
- */
 export const test = base.extend<Fixtures>({
   servedByGuard: [
     async ({ page }, use, testInfo) => {

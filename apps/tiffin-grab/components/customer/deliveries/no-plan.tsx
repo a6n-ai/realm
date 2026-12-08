@@ -62,7 +62,7 @@ function EndedPlanCard({ plan }: { plan: EndedPlan }) {
           {over ? "Your plan is over." : "Your plan was closed."}
         </p>
         <p className="mt-1 text-sm text-[var(--muted-foreground)]">
-          {/* A plan closes on dates alone: days the driver never confirmed are still being checked. */}
+          {/* A plan closes on dates alone, so days the driver never confirmed are still being checked. */}
           {over && plan.delivered < plan.total
             ? `${plan.delivered} of ${plan.total} tiffins are confirmed delivered${last ? `, the last one on ${shortDate(last)}` : ""}. We're checking the other ${plan.total - plan.delivered} with our driver.`
             : over

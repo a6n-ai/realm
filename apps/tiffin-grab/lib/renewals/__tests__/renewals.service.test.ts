@@ -217,7 +217,6 @@ describe("renewals service (integration)", () => {
     const cards = await countRenewals("all", null, today, open);
     expect(cards).toEqual({ plans: list.total, renewed: 1, renewedNotPaid: 0, notRenewed: 1, lapsed: 0 });
 
-    // Status and search narrow the list; search matches name, code or phone.
     expect(ids(await listRenewals("all", { ...f0, status: "not_renewed" }, today, page, open, noDay))).toContain(p.publicId);
     expect(ids(await listRenewals("all", { ...f0, status: "renewed" }, today, page, open, noDay))).toEqual([before.publicId]);
     expect(ids(await listRenewals("all", { ...f0, q: "nia renew" }, today, page, open, noDay))).toContain(p.publicId);
@@ -234,7 +233,6 @@ describe("renewals service (integration)", () => {
     expect(all.total).toBe(1);
     expect(all.items[0]).toMatchObject({ customerPublicId: first.customerPublicId, plans: 2, renewals: 1, currentMealSize: expect.any(String) });
     expect((await listRenewedCustomers("all", { renewedWithin: 7, q: "" }, page)).total).toBe(1);
-    // Renewed "long ago": the window excludes it.
     expect((await listRenewedCustomers("all", { renewedWithin: 7, q: "", now: Date.now() + 30 * 86_400_000 }, page)).total).toBe(0);
     expect((await listRenewedCustomers([], { renewedWithin: null, q: "" }, page)).total).toBe(0);
   });

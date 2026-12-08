@@ -1,29 +1,12 @@
 import type { TaxLine } from "@foundry/payments";
 
 /**
- * Canadian destination-based sales tax.
- *
- * Sales tax here is determined by the DELIVERY province, not by the payment
- * method — the same e-Transfer owes 13% HST to an Ontario address and 5% GST to
- * an Alberta one. `@foundry/payments` models taxes per payment method, which is
- * the right axis for a surcharge but the wrong one for this; so this module
- * resolves the province's lines and hands them to the same
- * `TaxLine[]` -> priceSubscription(...) path, reusing Foundry's shapes and its
- * post-discount `computeTax` semantics rather than forking them.
- *
- * App-local for now per AGENTS.md ("stays in apps/<client> until a second client
- * proves it genuinely shared"). A likely candidate to graduate into
- * @foundry/payments later.
- *
- * ⚠️ RATES ARE DEFAULTS, NOT TAX ADVICE. Two things need a real accountant's
- * sign-off before this bills anyone:
- *   1. Whether prepared tiffin meals are taxable at all. Basic groceries are
- *      GST/HST zero-rated; prepared/ready-to-eat food generally is not. Ontario
- *      additionally rebates the provincial portion on prepared food ≤ $4.
- *   2. The provincial-only lines. BC PST, MB RST and SK PST each exempt most
- *      food, so those lines may need to be 0 even though the province has a PST.
- * Every rate below is admin-editable (Settings -> Payments) precisely so these
- * can be corrected without a deploy.
+ * Sales tax follows the DELIVERY province, not the payment method, so this resolves the province's lines for the
+ * TaxLine[] path priceSubscription takes.
+ * RATES ARE DEFAULTS, NOT TAX ADVICE. An accountant must confirm whether prepared tiffin meals are taxable (basic
+ * groceries are zero-rated; Ontario rebates
+ * the provincial part on prepared food up to $4) and whether BC PST, MB RST and SK PST should be 0 (each exempts most
+ * food). Rates are admin-editable.
  */
 
 export const PROVINCES = [
@@ -48,11 +31,7 @@ export const PROVINCE_LABEL: Record<Province, string> = {
   YT: "Yukon",
 };
 
-/**
- * Standard combined rates, seeded as editable defaults.
- * NOTE: Nova Scotia's HST dropped from 15% to 14% on 2025-04-01 — verify this is
- * still current before relying on it.
- */
+/** Standard combined rates, seeded as editable defaults. Nova Scotia's HST dropped from 15% to 14% on 2025-04-01. */
 export const DEFAULT_PROVINCE_TAXES: Record<Province, TaxLine[]> = {
   AB: [{ name: "GST", ratePct: 5 }],
   BC: [{ name: "GST", ratePct: 5 }, { name: "PST", ratePct: 7 }],
@@ -69,11 +48,7 @@ export const DEFAULT_PROVINCE_TAXES: Record<Province, TaxLine[]> = {
   YT: [{ name: "GST", ratePct: 5 }],
 };
 
-/**
- * First letter of a Canadian postal code -> province.
- * X covers both NT and NU; they carry identical tax (5% GST), so collapsing them
- * to NT changes no amount — only the label on an internal report.
- */
+/** First letter of a postal code -> province. X is both NT and NU (identical 5% GST), so NT stands for both. */
 const POSTAL_PREFIX: Record<string, Province> = {
   A: "NL", B: "NS", C: "PE", E: "NB",
   G: "QC", H: "QC", J: "QC",
@@ -103,9 +78,6 @@ export function provinceFromPostalCode(postalCode: string | null | undefined): P
   return POSTAL_PREFIX[first] ?? null;
 }
 
-/**
- * Explicit province first, then the postal code. Null when neither resolves (see resolveTaxLines).
- */
 export function resolveProvince(input: {
   province?: string | null;
   postalCode?: string | null;
@@ -114,13 +86,8 @@ export function resolveProvince(input: {
 }
 
 /**
- * Tax lines for a delivery destination.
- *
- * An unresolvable province returns [] — no tax rather than a guessed rate.
- * Charging a province's tax to an address we could not identify would be worse
- * than charging none: it is someone else's money remitted to the wrong
- * jurisdiction. Checkout surfaces this as "Tax calculated at checkout" and the
- * address step already requires a postal code, so this is a narrow edge.
+ * An unresolvable province returns []: a guessed rate would remit someone's money to the wrong jurisdiction, which is
+ * worse than charging none.
  */
 export function resolveTaxLines(
   input: { province?: string | null; postalCode?: string | null },

@@ -8,7 +8,7 @@ export const ORDER_STATUS_LABEL: Record<string, string> = {
   paused: "Active",
   cancelled: "Cancelled",
   completed: "Over",
-  // Derived (not an orders.status enum value) — unpaid e-Transfer/cash overlay.
+  // Not an orders.status value: an unpaid e-Transfer/cash overlay.
   payment_review: "Payment review",
   rejected: "Rejected",
 };

@@ -90,7 +90,6 @@ export function buildPricingCatalog(snapshot: CatalogSnapshot, selections: Prici
   const byKey = new Map(rows.map((d) => [d.key, d]));
   const discounts = applicable.map((d) => ({
     key: d.key,
-    // The admin-given name is what the customer reads ("Launch offer (10%)").
     label: `${byKey.get(d.key)!.name.trim() || (byKey.get(d.key)!.kind === "delivery" ? "Delivery schedule discount" : "Plan length discount")} (${d.percent}%)`,
     percent: d.percent,
   }));
@@ -125,7 +124,6 @@ export function assertPersons(persons: number): void {
   }
 }
 
-/** Validates the delivery picks against the catalog and prices them; undefined when the catalog has no delivery charges. */
 export function buildDeliveryChargeConfig(
   snapshot: CatalogSnapshot,
   selections: Pick<PricingSelections, "deliveryStrategyIds" | "deliveryTagId" | "addressTagId">,

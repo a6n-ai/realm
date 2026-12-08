@@ -2,10 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 
-/** A glass panel that leans toward a fine pointer, like a physical sheet catching light.
- *  The angle eases toward its target every frame from the current value (never a CSS
- *  transition), so moving the pointer mid-motion just redirects it. It also feeds --mx/--my
- *  so the .lp-bevel sheen follows the pointer. Touch screens and reduced motion: still. */
+/** Eased per frame, not by CSS transition, so moving mid-motion redirects it. Feeds --mx/--my to .lp-bevel. */
 export function Tilt({ children, className, max = 4 }: { children: ReactNode; className?: string; max?: number }) {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -15,7 +12,6 @@ export function Tilt({ children, className, max = 4 }: { children: ReactNode; cl
     if (!matchMedia("(pointer: fine)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let x = 0, y = 0, tx = 0, ty = 0, frame = 0;
     const tick = () => {
-      // Close a fixed share of the gap each frame: a critically damped settle, no overshoot.
       x += (tx - x) * 0.12;
       y += (ty - y) * 0.12;
       el.style.transform = `perspective(1200px) rotateX(${y.toFixed(3)}deg) rotateY(${x.toFixed(3)}deg)`;

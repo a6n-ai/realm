@@ -30,26 +30,20 @@ import { replaceViewUrl } from "@/lib/navigation/replace-view-url";
 const ACTIONS: TripAction[] = ["pick", "swap", "move"];
 
 interface Props {
-  /** The ONE plan on screen; switching plans reloads the page for the other plan. */
   plan: PlanView;
-  /** All the customer's plans, ordered by start date, for the tabs on top. */
   subs: Subscription[];
-  /** A further plan is booked but not live yet (payment or confirmation pending), so it is not in `subs`. */
+  /** A booked plan awaiting payment or confirmation is not in `subs`. */
   waitingRenewal?: boolean;
   windows: Record<string, SubscriptionWindow>;
-  /** Trips of the selected week for this plan. */
   trips: Trip[];
-  /** Eating-day agenda of this plan across the whole range. */
   agenda: Agenda;
   weekStart: string;
   firstWeek: string;
   lastWeek: string;
   now: number;
-  /** Account name for the page heading. */
   customerName?: string | null;
-  /** An e-Transfer is unconfirmed: calendar is hidden; claim form is shown instead. */
+  /** e-Transfer unconfirmed: the claim form replaces the calendar. */
   locked?: boolean;
-  /** Claim form for payment-review plans; null when settled or unavailable. */
   claimPayment?: ClaimPaymentContext | null;
   cardAvailable?: boolean;
   currency: string;
@@ -57,7 +51,6 @@ interface Props {
   initialAction?: string | null;
 }
 
-/** One pill of the plan tab bar: one line, never shrinks, snaps into place when the bar is swiped. */
 function PlanTab({ selected, className, ...rest }: React.ComponentProps<"button"> & { selected: boolean }) {
   return <button type="button" aria-pressed={selected} {...rest} className={cn(FOCUS, "min-h-10 shrink-0 snap-start whitespace-nowrap rounded-full px-4 text-sm font-semibold transition-colors [touch-action:manipulation]", selected ? "bg-[var(--primary-wash,#FBE3D2)] text-foreground ring-[1.5px] ring-primary" : "c-surface bg-[var(--card,#fff)] text-[var(--muted-foreground)] hover:text-foreground", className)} />;
 }
@@ -74,7 +67,7 @@ export function DeliveriesView({ plan, subs, waitingRenewal = false, windows, tr
     setSel(initialTrip);
   }
   const [requested, setActive] = useState<TripAction | null>(() => ACTIONS.find((a) => a === initialAction) ?? null);
-  // Payment unconfirmed: the plan is view-only, so no sheet opens from any entry point (buttons, ?action= links).
+  // Payment unconfirmed: view-only, so no sheet opens from buttons or ?action= links.
   const active = locked ? null : requested;
   const [info, setInfo] = useState<EatingRow | null>(null);
   const [pauseOpen, setPauseOpen] = useState(false);
@@ -89,21 +82,19 @@ export function DeliveriesView({ plan, subs, waitingRenewal = false, windows, tr
   const shown = useMemo(() => eatingRowsInWeek(trips, weekStart, weekEnd), [trips, weekStart, weekEnd]);
   const allRows = useMemo(() => buildEatingDays(trips), [trips]);
   const inWeek = !!sel && sel >= weekStart && sel <= weekEnd;
-  // Tapping the truck day (the date a moved tiffin arrives) selects that meal even when its eat date is another week.
+  // Tapping a truck day selects that meal even when its eat date is another week.
   const row: EatingRow | null = (sel ? shown.find((r) => r.date === sel) ?? shown.find((r) => r.trip.date === sel) : null) ?? (inWeek ? null : shown.toSorted((a, b) => rank(a.trip) - rank(b.trip) || a.date.localeCompare(b.date))[0] ?? null);
   const trip = row?.trip ?? null;
   const emptyDay = !row && inWeek ? sel : null;
-  // Swap only when this eating day has a swap the customer can still make (same filter the swap sheet applies).
+  // Same filter the swap sheet applies.
   const eatingSwaps = trip && row ? plan.days.find((d) => d.date === trip.date)?.eatingDays?.find((e) => e.date === row.date) : undefined;
   const left = plan.sub.categoryCounts ? applySwapsToCounts(plan.sub.categoryCounts, eatingSwaps?.appliedSwaps ?? []) : null;
-  // Entry gate: at least one configured pair has an even-portion give count left.
-  // Full Max TU / Meal Rules filtering still happens in listValidSwapOptionsForDelivery.
+  // Entry gate only; full limits are applied in listValidSwapOptionsForDelivery.
   const canSwap = (eatingSwaps?.swapPairs ?? []).some((p) => {
     const available = left ? (left[p.fromCategory] ?? 0) : 1;
     const cats = plan.swapCategories ?? {};
     return hasEvenPortionSwap(cats[p.fromCategory], cats[p.toCategory], available, p.receivesMissing);
   });
-  // The menu of this week isn't out: pick/swap are disabled, everything else (dates, move, info) still shows.
   const weekDays = plan.days.filter((d) => d.date >= weekStart && d.date <= weekEnd);
   const menuOut = weekDays.length > 0 && weekDays.every((d) => d.menuWeekId == null);
   const model = trip ? actionModel(trip, now, ctx, { canSwap, menuOut: menuOut && trip.date >= weekStart && trip.date <= weekEnd, locked, isDeliveryDay: row ? isAddressRow(allRows, row) : true, movedTo: row?.movedTo, trial: plan.sub.trial === true }) : null;
@@ -128,16 +119,15 @@ export function DeliveriesView({ plan, subs, waitingRenewal = false, windows, tr
     goWeek(mon, { trip: date });
   };
   const pickDay = (iso: string) => (weekStartLike(iso, weekStart) === weekStart ? select(iso) : goTo(iso));
-  // From the pause drawer: go to that paused day (any week) and open Move on it.
   const moveDay = (iso: string) => {
     setPauseOpen(false);
     goTo(iso);
     setActive("move");
   };
-  // A plain replace can serve the previous plan's cached RSC render for the same path — refresh forces this plan's own ctx/counts.
+  // A plain replace can serve the previous plan's cached RSC render for the same path.
   const switchPlan = (id: string) => startNav(() => (router.replace(`/me?sub=${id}`, { scroll: false }), router.refresh()));
 
-  // Renewals continue a plan, so they share its tab; only plans running side by side get tabs of their own.
+  // Renewals share their plan's tab; only side-by-side plans get their own.
   const lines = planLines(subs.filter((s) => inOrderStatuses(LIVE_DISPLAY, s.displayStatus)), windows);
   const line = lines.find((l) => l.some((s) => s.publicId === plan.orderId)) ?? [];
   const at = line.findIndex((s) => s.publicId === plan.orderId);
@@ -151,7 +141,6 @@ export function DeliveriesView({ plan, subs, waitingRenewal = false, windows, tr
       : waitingRenewal
         ? "Renewed · next plan is waiting for confirmation"
         : null;
-  // Every live plan gets a tab, ordered by start; the meal name joins the dates once dates alone can't tell plans apart.
   const tabs = lines.flat().sort((a, b) => (windows[a.publicId]?.first ?? "").localeCompare(windows[b.publicId]?.first ?? ""));
   const named = lines.length > 1 || new Set(tabs.map((s) => s.mealSizeName)).size > 1;
 
@@ -159,7 +148,7 @@ export function DeliveriesView({ plan, subs, waitingRenewal = false, windows, tr
   const changed = (message: string) => (setToast(message), router.refresh());
   const done = (message?: string) => {
     setActive(null);
-    // A sheet opened from ?action= must not reopen when the page data refreshes.
+    // A sheet opened from ?action= must not reopen when page data refreshes.
     if (new URLSearchParams(window.location.search).has("action")) replaceViewUrl(qs({ action: null }));
     if (message) changed(message);
   };
@@ -194,7 +183,6 @@ export function DeliveriesView({ plan, subs, waitingRenewal = false, windows, tr
         renew={renewDays(plan.counts.lastDeliveryDate, today)}
         renewal={renewal}
         plans={tabs.length > 1 && (
-          // Swipeable and edge to edge on a phone (cancels the page's px-4): the pill cut off at the screen edge says there is more.
           <nav aria-label="Your plans" className="-mx-4 mt-3 flex snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:mx-0 lg:scroll-px-0 lg:px-0">
             {tabs.map((s) => {
               const dot = lines.length > 1 && s.tagColor && /^#[0-9a-fA-F]{6}$/.test(s.tagColor) ? s.tagColor : null;
@@ -216,7 +204,6 @@ export function DeliveriesView({ plan, subs, waitingRenewal = false, windows, tr
         actions={(!locked && !plan.sub.trial) || plan.startChange ? (
           <>
             {!locked && !plan.sub.trial && <Button className="min-h-11 whitespace-nowrap" onClick={() => setPauseOpen(true)}>{PAUSE_OR_RESUME_LABEL}</Button>}
-            {/* Always shown so customers know it exists; greyed out with the reason when the start can't move. */}
             {plan.startChange && (
               <Button
                 variant="outline"
@@ -259,7 +246,6 @@ export function DeliveriesView({ plan, subs, waitingRenewal = false, windows, tr
       {!locked && (
       <>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-9 lg:grid-cols-[minmax(320px,400px)_minmax(0,1fr)] lg:items-start lg:gap-12" aria-busy={navigating}>
-        {/* Schedule picks the day; everything below it is that day's delivery. */}
         <div className="min-w-0">
           <WeekStrip
             unit={unit}

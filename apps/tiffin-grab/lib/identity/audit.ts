@@ -31,13 +31,8 @@ export function diffChanges(
   return Object.keys(diff).length ? diff : null;
 }
 
-// Best-effort persistent audit write. Raw insert (the logger cannot log through
-// the audited service path), wrapped so an audit failure never breaks the
-// caller's operation.
-// jsonb columns go through JSON.stringify, which throws on bigint values
-// (resolved FK ids like sourceId/currentOwner). Coerce bigints to strings so an
-// audit blob carrying ids never fails the write. Recurse: update diffs nest the
-// ids inside { from, to }, so a top-level-only pass would still throw.
+// Best-effort raw insert: an audit failure never breaks the caller. JSON.stringify throws on bigint, and update diffs
+// nest ids in { from, to }, so coerce recursively.
 function coerceBigints(v: unknown): unknown {
   if (typeof v === "bigint") return v.toString();
   if (Array.isArray(v)) return v.map(coerceBigints);

@@ -1,9 +1,6 @@
 import { Card, ListGroup, Skeleton, StatGroup } from "@/components/kit";
 import { cn } from "@/components/kit/cn";
 
-// Loading twins of the kit's own shapes, sized to match them so a page doesn't jump when its content lands.
-
-/** One bare StatTile: icon tile + label, the 28px number, a caption line. */
 export function StatCellSkeleton({ hint = true, tile = true }: { hint?: boolean; tile?: boolean }) {
   return (
     <div className="flex min-w-0 flex-col gap-2 p-4">
@@ -17,7 +14,6 @@ export function StatCellSkeleton({ hint = true, tile = true }: { hint?: boolean;
   );
 }
 
-/** StatGroup: `cells` stats side by side in one split card. */
 export function StatGroupSkeleton({ cells = 2, hint = true, tile = true }: { cells?: number; hint?: boolean; tile?: boolean }) {
   return (
     <StatGroup>
@@ -26,7 +22,6 @@ export function StatGroupSkeleton({ cells = 2, hint = true, tile = true }: { cel
   );
 }
 
-/** ListRow: optional IconTile square, label + sublabel, optional trailing value. */
 export function ListRowSkeleton({ tile = true, sublabel = true, trailing = true, chevron = false }: { tile?: boolean; sublabel?: boolean; trailing?: boolean; chevron?: boolean }) {
   return (
     <div className="flex min-h-14 items-center gap-3 px-4 py-3">
@@ -49,12 +44,10 @@ export function ListGroupSkeleton({ rows = 3, className, ...row }: { rows?: numb
   );
 }
 
-/** The 22px `c-h2` heading. */
 export function H2Skeleton({ className }: { className?: string }) {
   return <Skeleton className={cn("h-[26px] w-40", className)} />;
 }
 
-/** GroupHeader: small uppercase month label above a ListGroup. */
 export function GroupHeaderSkeleton() {
   return (
     <div className="px-4 pb-2">
@@ -67,7 +60,6 @@ export function FilterBarSkeleton() {
   return <Skeleton className="h-9 w-28 rounded-full" />;
 }
 
-/** Tabs (variant "tabs"): a row of 44px capsules. */
 export function TabsSkeleton({ widths = ["w-20", "w-24", "w-16", "w-32"] }: { widths?: string[] }) {
   return (
     <div className="flex gap-1.5 overflow-hidden">
@@ -85,7 +77,6 @@ export function MonthGroupSkeleton({ rows = 3, ...row }: { rows?: number } & Par
   );
 }
 
-/** StepList: a card of IconTile-led steps. */
 export function StepListSkeleton({ steps = 3 }: { steps?: number }) {
   return (
     <Card className="p-5">

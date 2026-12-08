@@ -53,8 +53,7 @@ let bhindiPublicId: string;
 let mealSizeId: bigint;
 let mealSizePlanId: bigint;
 
-// Scoped to this suite's own rows, never a global wipe: these suites run in parallel against
-// one database, and `delete from orders` also trips payments' FK on any seed data present.
+// Scoped to this suite's own rows: the DB is shared, and `delete from orders` also trips payments' FK on seed data.
 const DEPLOYMENT = "SUB-LBL001";
 const HEALTH_DEPLOYMENT = "SUB-LBL002";
 const HEALTH_PLAN_KEY = "lbltest-healthy";

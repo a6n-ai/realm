@@ -22,16 +22,13 @@ export interface MintSummary {
   skipped: number;
 }
 
-// The mint loop, shared by the protected cron route and the manual tsx trigger.
-// Lists active staff (admin or member, not the system user, honoring the
-// per-rep `active` override) and mints one idempotent rep_daily coupon each with
-// the effective ceilings (per-rep override ?? default) snapshotted at mint.
+// Mints one idempotent rep_daily coupon per active staff member, with the effective ceilings (per-rep override ??
+// default) snapshotted at mint.
 export async function mintRepCoupons(now: number = Date.now()): Promise<MintSummary> {
   const tz = await repAllowanceZone();
   const istDate = zonedDateIso(now, tz);
   const policy = await getDiscountPolicy();
 
-  // Disabled allowance → no-op (the route returns this as a 200 summary).
   if (!policy.repDaily.enabled) return { istDate, minted: 0, skipped: 0 };
 
   const expiresAt = endOfZonedDayMs(istDate, tz);

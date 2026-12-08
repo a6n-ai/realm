@@ -7,12 +7,11 @@ import { cn, FONT } from "@/components/kit/cn";
 
 export type PayMethodOption = { id: string; label: string };
 
-// Customers see "Stripe" whatever the config label says, so every place that names the method agrees.
+// Customers see "Stripe" whatever the config label says, so every place naming the method agrees.
 function payMethodTitle(m: PayMethodOption) {
   return m.id === "stripe" ? "Stripe" : m.label.replace(/-/g, "\u2011");
 }
 
-// Simplified marks from the ReUI payment-method radio cards (c-radio-group-13).
 const VisaMark = (props: SVGProps<SVGSVGElement>) => (
   <svg viewBox="0 0 32 24" fill="none" {...props}>
     <text x="16" y="17" textAnchor="middle" fill="currentColor" fontFamily="Arial, Helvetica, sans-serif" fontSize="13" fontWeight="900" fontStyle="italic" letterSpacing="-0.5">VISA</text>
@@ -26,8 +25,7 @@ const MastercardMark = (props: SVGProps<SVGSVGElement>) => (
   </svg>
 );
 
-// Stripe's own "S" (Simple Icons path) on its purple, Interac's yellow with a heavy "e" (no official mark is
-// shipped here; swap in their brand-kit SVG if one is added); anything else a Settings tile.
+// No official Interac mark is shipped; swap in their brand-kit SVG if one is added.
 const STRIPE_S = "M13.976 9.15c-2.172-.806-3.356-1.426-3.356-2.409 0-.831.683-1.305 1.901-1.305 2.227 0 4.515.858 6.09 1.631l.89-5.494C18.252.975 15.697 0 12.165 0 9.667 0 7.589.654 6.104 1.872 4.56 3.147 3.757 4.992 3.757 7.218c0 4.039 2.467 5.76 6.476 7.219 2.585.92 3.445 1.574 3.445 2.583 0 .98-.84 1.545-2.354 1.545-1.875 0-4.965-.921-6.99-2.109l-.9 5.555C5.175 22.99 8.385 24 11.714 24c2.641 0 4.843-.624 6.328-1.813 1.664-1.305 2.525-3.236 2.525-5.732 0-4.128-2.524-5.851-6.594-7.305h.003z";
 const BRAND_TILE = "grid size-10 shrink-0 place-items-center rounded-xl";
 function MethodTile({ id }: { id: string }) {
@@ -49,8 +47,7 @@ const OTHER = { icon: Wallet, tint: "gray" as IconTint };
 
 const SUBTITLE: Record<string, string> = { stripe: "Card or wallet", cash: "Pay the driver", etransfer: "Send to our email" };
 
-/** One card: tile and marks on top, title over subtitle, the check in the corner. The wizard's option-card look
- *  (ring + wash when picked, flat surface otherwise) over a native radio, so arrow keys and the name still work. */
+/** A native radio underneath keeps arrow keys and the accessible name. */
 function Choice({ name, value, checked, onChange, title, subtitle, aside, wide }: {
   name: string; value: string; checked: boolean; onChange: (v: string) => void;
   title: string; subtitle?: string; aside?: ReactNode; wide?: boolean;
@@ -59,7 +56,7 @@ function Choice({ name, value, checked, onChange, title, subtitle, aside, wide }
   return (
     <label
       htmlFor={id}
-      // The glass card draws its own saffron ring when picked (a ring utility would be overwritten by its shadow).
+      // The glass card draws its own ring; a ring utility would be overwritten by its shadow.
       data-on={checked || undefined}
       className={cn(
         "relative flex min-h-28 cursor-pointer flex-col justify-between gap-3 rounded-[20px] p-4 [-webkit-tap-highlight-color:transparent] [touch-action:manipulation] transition-[transform,background-color,box-shadow] duration-100 active:scale-[.97] motion-reduce:transition-none motion-reduce:active:scale-100 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary",
@@ -106,7 +103,6 @@ export function PaymentMethodCards({ methods, value, onChange, labelledBy, feeNo
               title={payMethodTitle(m)}
               subtitle={SUBTITLE[m.id]}
               aside={m.id === "stripe" ? <><VisaMark className="h-5 w-7 text-[#1A1F71] dark:text-foreground" /><MastercardMark className="size-5" /></> : undefined}
-              // An odd last card takes the full row on phones, so no card sits alone at half width.
               wide={methods.length > 1 && methods.length % 2 === 1 && i === methods.length - 1}
             />
           );

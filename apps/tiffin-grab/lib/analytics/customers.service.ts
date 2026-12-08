@@ -82,7 +82,6 @@ export async function getSignupDaily(scope: AnalyticsScope): Promise<{ iso: stri
   return rows;
 }
 
-/** Signups per bucket; the grain follows the range. */
 export async function getSignupTrend(scope: AnalyticsScope, now = Date.now()) {
   return bucketCounts(
     await getSignupDaily(scope),
@@ -113,7 +112,6 @@ export async function getSubscriptionMix(scope: AnalyticsScope) {
   return rows.map((r) => ({ status: ORDER_STATUS_LABELS[r.status] ?? r.status, key: r.status, n: r.n }));
 }
 
-/** Customers (orders created in range, as in the Customers tile) per city. */
 export async function getTopCities(limit = 8, scope: AnalyticsScope) {
   if (noOrgs(scope)) return [];
   const rows = await db

@@ -1,4 +1,4 @@
-// No "use client" and no db: the server page parses with it and builds the facet spec from the options.
+// No "use client" and no db: the server parses with it and builds the facet spec from the options.
 import { zonedDateIso } from "@foundry/commons";
 import type { RenewalStatus } from "@/lib/orders/queries";
 import { rangeParams } from "@/lib/dates/range-params";
@@ -11,7 +11,6 @@ export type RenewalsTab = "renewals" | "customers";
 export const ENDING_DAYS = [0, 1, 2, 3, 7] as const;
 /** "Ended in the last N days" choices: plans whose last tiffin has passed. */
 export const ENDED_DAYS = [7, 14, 30, 60, 90] as const;
-/** Renewed customers tab: "Renewed in the last N days" choices. */
 export const RENEWED_DAYS = [7, 14, 30, 90] as const;
 /** The Renewal facet: the computed renewal status, with "none" split by whether the plan is still running. */
 export type RenewalStatusFilter = Exclude<RenewalStatus, "none"> | "not_renewed" | "lapsed" | "booked_unpaid";
@@ -30,7 +29,6 @@ export type FollowUpKind = (typeof FOLLOW_UP_KINDS)[number];
 /** Open = not closed, a plan nobody has touched included. */
 export const OPEN_TRACKS: readonly TrackFilter[] = ["new", "unresponsive", "expected", "follow_up", "pending_payment"];
 export const CLOSED_TRACKS: readonly TrackFilter[] = ["renewed", "not_renewed"];
-/** The Inquiries Renewals queues: To renew (the default), the three follow-up lists, or the Open and Closed staff statuses. */
 export const RENEWAL_QUEUES = ["renew", "due", "overdue", "upcoming", "open", "closed"] as const;
 export type RenewalQueue = (typeof RENEWAL_QUEUES)[number];
 export function renewalQueueFilter(queue: RenewalQueue): Pick<RenewalsFilter, "followUp" | "track" | "renewWindow"> {
@@ -93,7 +91,6 @@ const pickMany = <T extends string>(v: string | undefined, allowed: readonly T[]
 
 const ms = (v: string | undefined) => (v && Number.isFinite(Number(v)) ? Number(v) : null);
 
-/** `?type=`, `?track=`, `?followUp=`, `?dateBy=`, `?from=&to=`, `?ending=<days>`, `?ended=<days>`, `?status=`, `?renewed=<days>`, `?owner=`, `?q=`. */
 export function parseRenewalsFilter(sp: Record<string, string | undefined>): RenewalsFilter {
   const tab: RenewalsTab = sp.tab === "customers" ? "customers" : "renewals";
   const dateBy = DATE_BY.find((d) => d.value === sp.dateBy)?.value ?? "last";

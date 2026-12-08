@@ -16,7 +16,6 @@ export async function pickDate(page: Page, trigger: Locator, iso: string) {
   await day.click();
 }
 
-/** Admin CRM left sidebar (desktop). */
 export class AdminShell {
   constructor(readonly page: Page) {}
 
@@ -43,7 +42,6 @@ export class AdminShell {
   }
 }
 
-/** ResponsiveDialog / Drawer sheet used for New inquiry / order / customer. */
 export class LeadSheet {
   readonly root: Locator;
 

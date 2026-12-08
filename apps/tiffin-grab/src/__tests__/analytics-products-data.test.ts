@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// Every money figure below carries 987654: without finance:read none of it may be answered.
+// Every money figure carries 987654: without finance:read none may be answered.
 const getPaidByTier = vi.fn(async () => [{ key: "budget", tier: "Budget", paid: 987654 }]);
 const getPaidByTierAndDiet = vi.fn(async () => [{ tierKey: "budget", tier: "Budget", diet: "Veg", paid: 987654 }]);
 const getAddonSales = vi.fn(async () => [{ name: "Roti", amount: 987654, qty: 3 }]);

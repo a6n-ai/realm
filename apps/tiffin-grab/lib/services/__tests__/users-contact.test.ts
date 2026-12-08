@@ -5,8 +5,7 @@ import { db } from "@/db/client";
 import { deleteNonSystemUsers } from "@/db/test-helpers";
 import { users } from "@/db/schema";
 
-// Importing the users service transitively evaluates NextAuth(), which can't
-// load `next/server` under vitest's node env. Stub the session lookup.
+// Stub the session lookup so the real auth stack is not loaded.
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 
 const { usersService, ContactTakenError } = await import("../users.service");

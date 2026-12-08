@@ -6,7 +6,6 @@ import { IconTile } from "@/components/kit/icon-tile";
 import { makeCategoryLook } from "@/components/kit/category-look";
 import type { BoardDay } from "@/lib/landing/week-board";
 
-/** A dish name, tagged when customers pick it most in its row that day. */
 function Dish({ name, popular }: { name: string; popular: boolean }) {
   return (
     <>
@@ -17,9 +16,6 @@ function Dish({ name, popular }: { name: string; popular: boolean }) {
 }
 type Weekend = { date: string; today: boolean; dishes: string[] };
 
-// The week as a menu board: dish types down the side, days across, today lit.
-// Phones read one day at a time behind a day strip that opens on today.
-// A row's label with the app's own category icon (the customer menu's set), so Sabzi, Daal and Rice read at a glance.
 function RowLabel({ row, look }: { row: string; look: ReturnType<ReturnType<typeof makeCategoryLook>> }) {
   return (
     <span className="tg-board__type tg-board__type--icon">
@@ -30,7 +26,7 @@ function RowLabel({ row, look }: { row: string; look: ReturnType<ReturnType<type
 }
 
 export function WeekBoard({ days, rows, weekend }: { days: BoardDay[]; rows: string[]; weekend?: Weekend | null }) {
-  // One lookup per board so unknown categories get distinct spare colours in row order.
+  // One lookup per board so unknown categories get distinct spare colours.
   const looks = useMemo(() => { const look = makeCategoryLook(); return new Map(rows.map((r) => [r, look(r)])); }, [rows]);
   const [picked, setPicked] = useState(() => Math.max(0, days.findIndex((d) => d.today)));
   const day = days[picked];
@@ -79,8 +75,6 @@ export function WeekBoard({ days, rows, weekend }: { days: BoardDay[]; rows: str
         </div>
         {day ? <div className="tg-card tg-board__one" role="tabpanel" aria-label={day.label}>
           <h2 className="m-0 text-xl font-bold tracking-tight">{day.label} <span className="c-caption font-medium">{day.today ? "Today" : day.date}</span></h2>
-          {/* The day read the way a tiffin is built (as on the home page's day card): rows with a choice
-              are picked from, rows with one dish simply come with it. */}
           {rows.filter((r) => (day.dishes[r]?.length ?? 0) > 1).map((r) => (
             <div key={r} className="tg-board__group">
               <span className="tg-board__pick"><RowLabel row={r} look={looks.get(r)!} /><small>Pick one</small></span>

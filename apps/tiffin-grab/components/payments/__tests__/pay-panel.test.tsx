@@ -60,7 +60,6 @@ const ctx = (savedCards: CardCheckoutContext["savedCards"] = []): CardCheckoutCo
 });
 const card = (id: string, isDefault: boolean, last4 = isDefault ? "4242" : "1111") => ({ paymentMethodId: id, brand: "visa", last4, funding: "debit" as const, expMonth: 4, expYear: 2030, isDefault });
 
-/** The same wiring the checkout and pay page use: the options, Stripe opening the card form. */
 function Choices() {
   const [open, setOpen] = useState(false);
   return (
@@ -328,7 +327,7 @@ describe("PayPanel", () => {
     await screen.findByText("SUB-REF1", {}, { timeout: 3000 });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByTestId("paid-page")).toBeInTheDocument();
-    // The receipt's actions land a beat after its order number; wait for them instead of racing the render.
+    // The receipt's actions land after its order number; wait for them.
     expect(await screen.findByRole("link", { name: "Go to my dashboard" }, { timeout: 3000 })).toHaveAttribute("href", "/me");
     expect(screen.queryByRole("link", { name: "View order details" })).toBeNull();
     expect(screen.queryByTestId("payment-element")).toBeNull();

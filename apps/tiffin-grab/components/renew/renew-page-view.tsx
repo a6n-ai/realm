@@ -34,7 +34,6 @@ export function RenewPageView({ data }: { data: Awaited<ReturnType<typeof renewP
     <PageShell>
       <ModeSync mode={data.mode} />
       <div className="mx-auto w-full max-w-3xl">
-        {/* No page header: the wizard's own top bar and step questions say where you are, same as the quick renew screen. */}
         <Wizard {...data.wizard} />
       </div>
     </PageShell>

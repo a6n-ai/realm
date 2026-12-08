@@ -31,10 +31,7 @@ const STATUSES: { value: TicketStatus; label: string }[] = STATUS_OPTIONS;
 
 const PICK_SUB = "__pick_sub__";
 
-// Single source of truth for the control fields (label + trigger width). Both
-// the real controls below and the skeleton twin render from this, so the
-// loading state can't drift from the component.
-// Status lives only in the conversation's pills; these are the ticket's other settings.
+// The controls and their skeleton both render from this. Status is not here: it lives in the conversation's pills.
 const FIELDS = [
   { key: "category", label: "Category", width: "w-44" },
   { key: "subcategory", label: "Sub-category", width: "w-48" },
@@ -186,8 +183,6 @@ export function TicketControls({
   );
 }
 
-// Exact loading twin: same field layout + FIELDS source of truth as the real
-// controls, grey blocks instead of live selects.
 export function TicketControlsSkeleton() {
   return (
     <div className="flex flex-wrap items-end gap-4">
@@ -220,9 +215,7 @@ export function ReplyBox({
   return <ChatComposer composer={c} placeholder="Reply to the customer…" typingLabel="Customer is typing…" />;
 }
 
-// Exact loading twin: the one-line chat bar.
-// Named export, not ReplyBox.Skeleton: the server page renders this fallback and
-// cannot dot into this "use client" module.
+// Named export, not ReplyBox.Skeleton: a server page cannot dot into a "use client" module.
 export function ReplyBoxSkeleton() {
   return (
     <Skeleton className="h-[54px] w-full rounded-3xl" />

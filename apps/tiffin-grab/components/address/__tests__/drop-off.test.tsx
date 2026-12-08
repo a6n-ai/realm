@@ -47,7 +47,6 @@ describe("DropOffPicker", () => {
     expect(onChange).toHaveBeenLastCalledWith({ tagId: "apt", strategyIds: ["door"] });
     fireEvent.click(screen.getByRole("button", { name: "Call on arrival" }));
     expect(onChange).toHaveBeenLastCalledWith({ tagId: "apt", strategyIds: ["lobby", "call"] });
-    // Tapping the picked place again clears everything: it is all optional.
     fireEvent.click(screen.getByRole("radio", { name: "Apartment" }));
     expect(onChange).toHaveBeenLastCalledWith({ tagId: null, strategyIds: [] });
   });

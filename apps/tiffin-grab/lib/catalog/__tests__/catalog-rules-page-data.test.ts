@@ -2,7 +2,6 @@
 import { describe, expect, it } from "vitest";
 import { mealRulesPageData, swapRulesPageData } from "../catalog-rules.page-data";
 
-// Against the seeded database: rule pages hand the browser plain data keyed by public ids.
 describe("catalog rule pages", () => {
   it("swap rules are plain JSON with public ids", async () => {
     const out = await swapRulesPageData();

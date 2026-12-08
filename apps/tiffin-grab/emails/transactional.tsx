@@ -1,12 +1,5 @@
-/**
- * Every transactional email template, in the customer design system (.agents/docs/tiffin-grab/DESIGN.md):
- * cream page, white hairline card, tracked saffron eyebrow, a title with one
- * italic saffron accent word, one saffron pill CTA, and one shared footer.
- *
- * Rendered once by db/seed-email-templates.tsx into notification_template rows.
- * `{{var}}` placeholders pass through untouched for @relay/engine to fill at send.
- * Inline styles and tables only — email clients ignore <style> and flexbox.
- */
+/** Seeded once by db/seed-email-templates.tsx; @relay/engine fills `{{var}}` at send.
+ * Inline styles and tables only: email clients ignore <style> and flexbox. */
 import type { ReactNode } from "react";
 import { Body, Container, Font, Head, Html, Img, Link, Preview, Section, Text } from "react-email";
 import { OTP_TTL_MINUTES } from "@foundry/commons";
@@ -26,7 +19,7 @@ const C = {
   saffron: "#F06B1A",
   saffronWash: "#FBE3D2",
 };
-// Clients that load web fonts (Apple Mail, iOS) get Poppins; the rest fall back to system sans.
+// Apple Mail and iOS load Poppins; other clients fall back to system sans.
 const POPPINS: [number, string][] = [
   [400, "https://fonts.gstatic.com/s/poppins/v22/pxiEyp8kv8JHgFVrJJfecg.woff2"],
   [600, "https://fonts.gstatic.com/s/poppins/v22/pxiByp8kv8JHgFVrLEj6Z1xlFQ.woff2"],
@@ -34,7 +27,7 @@ const POPPINS: [number, string][] = [
 ];
 const FONT = "Poppins, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
-/** HealthGrab mail swaps the wordmark, accent and footer name; the seeded TEMPLATES stay TiffinGrab. */
+/** The seeded TEMPLATES stay TiffinGrab. */
 export function Layout({ preview, children, brand = "tiffingrab" }: { preview: string; children: ReactNode; brand?: Brand }) {
   const b = BRANDS[brand];
   const accent = brand === "healthgrab" ? b.accent : C.saffron;
@@ -96,7 +89,6 @@ export function Layout({ preview, children, brand = "tiffingrab" }: { preview: s
   );
 }
 
-/** One footer for every email, so they read as one family. */
 function Footer({ brand }: { brand: Brand }) {
   const name = BRANDS[brand].name;
   const link = { color: C.muted, textDecoration: "underline" };
@@ -142,7 +134,6 @@ function Eyebrow({ children }: { children: ReactNode }) {
   );
 }
 
-/** Title with one italic saffron accent word, per .agents/docs/tiffin-grab/DESIGN.md. */
 function Title({ lead, accent }: { lead: string; accent: string }) {
   return (
     <Text style={{ margin: "0 0 18px", fontSize: "28px", lineHeight: "34px", fontWeight: 700, letterSpacing: "-0.03em", color: C.ink }}>
@@ -155,7 +146,7 @@ function P({ children }: { children: ReactNode }) {
   return <Text style={{ margin: "0 0 16px", fontSize: "16px", lineHeight: "24px", color: C.ink }}>{children}</Text>;
 }
 
-/** Relay's override.intro replaces this paragraph's text: render.ts finds Lead elements in the tree. */
+/** Relay's override.intro replaces this text: render.ts finds Lead elements in the tree. */
 export function Lead({ children }: { children: ReactNode }) {
   return <P>{children}</P>;
 }
@@ -164,7 +155,7 @@ function Note({ children }: { children: ReactNode }) {
   return <Text style={{ margin: "20px 0 0", fontSize: "13px", lineHeight: "20px", color: C.muted }}>{children}</Text>;
 }
 
-/** Bulletproof pill button: a padded table cell renders in Outlook too. */
+/** A padded table cell renders in Outlook too. */
 function Cta({
   href,
   children,
@@ -213,7 +204,7 @@ function Cta({
           </tr>
         </tbody>
       </table>
-      {/* Some in-app mail browsers swallow the redirect; the raw link can be copied instead. */}
+      {/* Some in-app mail browsers swallow the redirect. */}
       {fallback ? (
         <Text style={{ margin: "12px 0 0", fontSize: "12px", lineHeight: "18px", color: C.muted }}>
           Button not working? Copy this link into your browser:
@@ -247,8 +238,7 @@ function Code({ value }: { value: string }) {
           {value}
         </Text>
       </Section>
-      {/* Email can't copy to the clipboard; /magic-link shows the code with a real Copy button.
-          The link carries the code sealed (lib/auth/magic-code.ts), never the code itself. */}
+      {/* Email can't copy to the clipboard. The link carries the code sealed (lib/auth/magic-code.ts), never in clear. */}
       <Cta href={`${BASE}/magic-link?t={{magicToken}}`} fallback={false} center>
         Copy code
       </Cta>
@@ -256,7 +246,6 @@ function Code({ value }: { value: string }) {
   );
 }
 
-/** Key/value summary on a warm wash, like the customer app's detail rows. */
 function Details({ rows }: { rows: [string, string][] }) {
   return (
     <Section style={{ backgroundColor: C.wash, borderRadius: "16px", padding: "6px 18px", margin: "4px 0 20px" }}>
@@ -298,10 +287,6 @@ function Details({ rows }: { rows: [string, string][] }) {
   );
 }
 
-/**
- * Numbered feature rows on a warm wash, after the launch post's 01–05 slides:
- * saffron number, bold name, one muted line. Tables, so Outlook keeps the columns.
- */
 function Features({ items }: { items: [string, string][] }) {
   return (
     <Section style={{ backgroundColor: C.wash, borderRadius: "16px", padding: "6px 18px", margin: "4px 0 24px" }}>
@@ -336,12 +321,7 @@ function Features({ items }: { items: [string, string][] }) {
   );
 }
 
-/**
- * The weekly menu reminder. Not an event template: it is the seed content of
- * the menu-reminder system campaign (lib/notifications/menu-reminder.ts),
- * kept here so it shares the family look. The campaign footer (unsubscribe +
- * postal address) is appended after this at send time.
- */
+/** Not an event template: seed content of the menu-reminder campaign, whose footer is appended at send time. */
 export const MENU_REMINDER = {
   subject: "This week's menu is out — pick your meals",
   element: (
@@ -355,7 +335,6 @@ export const MENU_REMINDER = {
   ),
 };
 
-/** The same reminder for a category that orders by meals: no default to fall back on, and no tiffins. */
 export const MENU_REMINDER_MEALS = {
   subject: "This week's menu is out — choose your meals",
   element: (
@@ -373,7 +352,6 @@ export interface EmailTemplate {
   event: string;
   subject: string;
   element: ReactNode;
-  /** In-app feed copy for the same event, seeded alongside the email. */
   inApp?: { subject: string; body: string };
 }
 
@@ -392,7 +370,7 @@ export const TEMPLATES: EmailTemplate[] = [
     ),
   },
   {
-    // Code leads the subject so mail autofill and notification previews show it.
+    // Code leads the subject for autofill and notification previews.
     event: "email_otp_password_reset",
     subject: "{{otp}} is your TiffinGrab password reset code",
     element: (
@@ -565,7 +543,7 @@ export const TEMPLATES: EmailTemplate[] = [
             ["Delivery days", "{{payment.deliveryDays}}"],
           ]}
         />
-        {/* Empty for non-card payments: a margin-free, content-free paragraph takes no space. */}
+        {/* Empty for non-card payments, so it takes no space. */}
         <Text style={{ margin: 0, fontSize: "13px", lineHeight: "20px", color: C.muted }}>{"{{payment.receiptLines}}"}</Text>
         <Cta href={`${BASE}/me/deliveries`}>View my deliveries</Cta>
       </Layout>

@@ -34,8 +34,7 @@ async function ensureZone(): Promise<bigint> {
     .insert(deliveryZones)
     .values({
       name: TEST_ZONE,
-      // K1A (Ottawa) — no seed zone claims a K prefix, so this zone is the sole
-      // match. M4C collided with the Toronto ("M4") and East York ("M4C") seeds.
+      // K1A (Ottawa): no seed zone claims a K prefix, so this zone is the sole match.
       postalPrefixes: ["K1A"],
       slotWindow: "10:00 AM – 1:00 PM",
       active: true,

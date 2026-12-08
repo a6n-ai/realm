@@ -7,7 +7,6 @@ import { renewalCustomerPageData } from "@/lib/renewals/renewals.page-data";
 import { guard } from "./guarded";
 
 const publicId = (raw: unknown) => z.string().parse(raw);
-// The URL's query, as plain strings (see src/search.ts).
 const tab = (raw: unknown) => z.object({ id: z.string(), search: z.record(z.string(), z.string().optional()) }).parse(raw);
 
 const found = async (id: string) => (await customerProfile(id)) ?? notFound();

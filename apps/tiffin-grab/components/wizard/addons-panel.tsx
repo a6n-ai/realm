@@ -5,13 +5,7 @@ import { IconTile, Stepper } from "@/components/kit";
 import { makeCategoryLook } from "@/components/kit/category-look";
 import type { WizardSelections } from "@/lib/wizard/selections";
 
-/**
- * The add-on picker: inline under the picked meal on desktop, inside the "Add to every tiffin?" drawer on
- * phones (`bare` drops the card chrome, the drawer has its own title). iOS Settings style: one grouped
- * section per dish category with its own tile, rows on hairlines, a round add button that becomes the
- * quantity stepper, and a glass running total pinned at the top. A section opens on its own when it
- * already holds a pick, or when it is the only one.
- */
+/** `bare` drops the card chrome inside the phone drawer, which has its own title. */
 export function AddonsPanel({
   addons,
   categoryLabels,
@@ -78,7 +72,6 @@ export function AddonsPanel({
 
   const list = (
     <div className={bare ? "space-y-3" : "mt-3 space-y-3"}>
-      {/* The running total rides at the top of the drawer as a glass capsule, so it stays in view while you scroll. */}
       {bare && addedCount > 0 && (
         <p role="status" className="c-liquid sticky top-0 z-[1] mx-auto w-fit rounded-full border px-4 py-1.5 text-footnote font-semibold tabular-nums">
           {addedCount} add-on{addedCount === 1 ? "" : "s"} · +{money(addedPerTiffin)} per tiffin

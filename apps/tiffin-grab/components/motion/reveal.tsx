@@ -8,11 +8,8 @@ import { transitions } from "@/lib/motion/tokens";
 
 interface RevealProps { children: ReactNode; className?: string; delay?: number; }
 
-// Lets a Reveal know it's nested in a Reveal.Group so the group's
-// staggerChildren variant propagation drives it instead of its own viewport trigger.
 const RevealGroupContext = createContext(false);
 
-// A group orchestrates its Reveal children with a stagger via motion variants.
 const groupVariants = {
   hidden: {},
   show: { transition: { staggerChildren: transitions.stagger } },
@@ -22,8 +19,7 @@ const itemVariants = {
   show: { opacity: 1, y: 0, transition: transitions.easeBase },
 };
 
-// "some" = any intersecting pixel. A 0.2–0.3 fraction never fires when the
-// target is taller than the viewport (a full week of dishes, a long wallet log).
+// "some": a fraction never fires when the target is taller than the viewport.
 export const revealViewport = { once: true, amount: "some" } as const;
 
 export function Reveal({ children, className, delay = 0 }: RevealProps) {

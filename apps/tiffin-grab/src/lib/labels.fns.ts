@@ -20,7 +20,6 @@ export const loadLabels = createServerFn({ method: "GET" })
     const { timezone } = await getAppSettings();
     const categories = (await foodCategoryRef()).filter((c) => c.active).map((c) => ({ key: c.key, name: c.name }));
     const category = categories.find((c) => c.key === data.category)?.key ?? "tiffin";
-    // Default to today in the app timezone, the same clock the rest of the app runs on.
     const today = zonedDateIso(requestNow(), timezone);
     const date = parseIsoDate(data.date) ?? today;
     const [sheet, packing, deliveries, closed] = await Promise.all([

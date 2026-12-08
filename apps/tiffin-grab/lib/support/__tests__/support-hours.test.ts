@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { parseSupportHours, supportHoursView, type SupportHours, publicHoursLine } from "../support-hours";
 
 const TZ = "America/Toronto";
-// Mon–Fri 9–18, Sat 10–14, Sun closed.
 const cfg: SupportHours = {
   days: [null, ...Array(5).fill({ open: "09:00", close: "18:00" }), { open: "10:00", close: "14:00" }],
   replyWithinHours: 2,

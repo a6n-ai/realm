@@ -13,8 +13,7 @@ import { PRIORITY_OPTIONS } from "@/lib/support/ticket-priority";
 import { categoryLabel, SUBCATEGORIES, TICKET_CATEGORIES } from "@/lib/support/ticket-taxonomy";
 import { type Visible, noVisibleOrgs } from "@/lib/tenant/org-scope";
 
-// The analytics shell's data, shared by both apps. The analytics:read guard stays in each app.
-/** A `FacetDef` whose options are plain text: the shape that can cross to the browser. */
+// The analytics:read guard stays with the caller.
 type WireOption = { value: string; label: string; parent?: string };
 type FacetDef = { kind: "select"; field: string; label: string; options: WireOption[] } | { kind: "multi"; field: string; label: string; options: WireOption[]; dependsOn?: string };
 

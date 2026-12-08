@@ -1,9 +1,8 @@
 import { defineConfig } from "drizzle-kit";
 import { resolveMigrationUrl } from "./db/resolve-migration-url";
 
-// drizzle-kit CLI (unlike Next.js) doesn't auto-load .env.local. Only for local
-// dev — in prod (Docker) the file is absent and vars come from the real env, so
-// swallow ENOENT rather than crash.
+// drizzle-kit doesn't auto-load .env.local. In CI and containers the file is absent and vars come from the real
+// env, so swallow ENOENT.
 if (!process.env.DIRECT_DATABASE_URL && !process.env.DATABASE_URL) {
   try {
     process.loadEnvFile(".env.local");

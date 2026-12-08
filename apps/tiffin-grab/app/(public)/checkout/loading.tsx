@@ -3,7 +3,6 @@ import { BottomBarSkeleton } from "@/components/wizard/bottom-bar-skeleton";
 import { ChromeSkeleton } from "@/components/wizard/chrome-skeleton";
 import { ProgressSkeleton } from "@/components/wizard/progress-skeleton";
 
-// Checkout's frame: top bar with total chip, then stepper + heading + order glance + step sections beside the order summary, then the action bar.
 export default function Loading() {
   return (
     <main aria-busy="true" aria-label="Loading" role="status" className="mx-auto w-full max-w-5xl px-4 pb-[calc(7rem+1rem)] sm:pb-10">

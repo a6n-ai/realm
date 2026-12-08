@@ -5,7 +5,6 @@ import { test, expect } from "../fixtures";
 import { pickDate } from "../pages/admin.shell";
 import { PLAN_START, addDays } from "../helpers/plan-dates";
 
-// Weekly menus on both apps.
 test.describe.configure({ mode: "serial" });
 
 // A Monday well past every seeded week and plan, so no other spec reads the week made here.

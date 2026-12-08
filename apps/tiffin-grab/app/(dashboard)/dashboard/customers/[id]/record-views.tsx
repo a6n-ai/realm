@@ -119,7 +119,6 @@ export function CustomerOverviewView({ data }: { data: Awaited<ReturnType<typeof
   );
 }
 
-/** The same view as Renewals → customer, inside the customer page. */
 export function CustomerRenewalsView({ id, page }: { id: string; page: Awaited<ReturnType<typeof renewalCustomerPageData>> }) {
   if (!page) {
     return (

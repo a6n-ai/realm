@@ -12,8 +12,6 @@ import { ORDERINGS } from "./enums";
 // How an order is counted: eating days (tiffins) or a quantity of meals per delivery.
 export const orderOrdering = pgEnum("order_ordering", ORDERINGS);
 export const orderStatus = pgEnum("order_status", ["pending", "active", "waitlisted", "cancelled", "paused", "completed"]);
-// Additive: 'simulated_paid' stays the default; 'pending' / 'refunded' from earlier manual capture.
-// The real-payment lifecycle adds: awaiting_payment → pending_verification → paid, plus 'rejected'.
 export const paymentStatus = pgEnum("payment_status", [
   "simulated_paid", "pending", "refunded",
   "awaiting_payment", "pending_verification", "paid", "rejected",
@@ -85,11 +83,8 @@ export const orders = pgTable("orders", {
   addressId: bigint("address_id", { mode: "bigint" }).references(() => customerAddresses.id, { onDelete: "set null" }),
   fullName: text("full_name").notNull(),
   addressLine: text("address_line").notNull(),
-  // Google's formatted address/autocomplete has no reliable subpremise/unit
-  // field — always a distinct, customer-typed field, never parsed out of
-  // addressLine. deliveryInstructions is one free-text note (gate code,
-  // leave at door, etc.), matching Amazon's pattern of a
-  // single instructions field rather than a separate buzzer-code field.
+  // The unit is its own customer-typed field, never parsed out of addressLine: Google's formatted address has
+  // no reliable subpremise.
   addressUnit: text("address_unit"),
   deliveryInstructions: text("delivery_instructions"),
   deliveryCharge: numeric("delivery_charge", { precision: 10, scale: 2 }).notNull().default("0.00"),
@@ -102,16 +97,11 @@ export const orders = pgTable("orders", {
   addressTagId: bigint("address_tag_id", { mode: "bigint" }).references(() => addressTags.id),
   city: text("city").notNull(),
   postalCode: text("postal_code").notNull(),
-  // Geocoded coordinates for the map display, resolved via @foundry/places'
-  // AWS-only resolveAndPersist() at the UI/action layer — never populated from
-  // the free-text address alone. Nullable: orders created before this existed,
-  // and any order whose resolution failed, still need to save.
+  // Resolved via @foundry/places resolveAndPersist (AWS only). Nullable: an order must save when resolution fails.
   latitude: doublePrecision("latitude"),
   longitude: doublePrecision("longitude"),
-  // Client-scoping: which brand/franchise this order belongs to. Stamped server-side
-  // from the resolved checkout context, never from client input — same money-path
-  // rule as pricing/totals (AGENTS.md). Nullable during the Task-5 backfill window;
-  // a follow-up migration can tighten to NOT NULL once every existing row is backfilled.
+  // Which brand/franchise the order belongs to. Stamped server-side from the checkout context, never from client
+  // input (money-path rule).
   organizationId: text("organization_id").references(() => organization.id),
   // "Look out for": any staff member flags an order the whole team should watch, with why.
   // Null lookOutAt means not flagged; by/note are cleared with it.
@@ -189,7 +179,7 @@ export const payments = pgTable("payments", {
   // Stripe: the PaymentIntent currently backing this payment, and the event that settled it.
   providerRef: text("provider_ref"),
   providerEventId: text("provider_event_id"),
-  // Throttle for the lazy on-view status check (no cron — see .agents/docs/superpowers/specs/2026-10-09-stripe-payments-design.md §4.6).
+  // Throttle for the lazy on-view status check (no cron).
   providerCheckedAt: bigint("provider_checked_at", { mode: "number" }),
   cardBrand: text("card_brand"),
   cardLast4: text("card_last4"),
@@ -203,7 +193,6 @@ export const payments = pgTable("payments", {
   expiresAt: bigint("expires_at", { mode: "number" }),
   // Priced add-on request, applied once Stripe confirms payment.
   addonRequest: jsonb("addon_request").$type<AddonRequest>(),
-  // Client-scoping — see orders.organizationId for the pattern. Nullable during backfill.
   organizationId: text("organization_id").references(() => organization.id),
   // Meta CAPI Purchase: claimed before the network call so webhook retries cannot double-send.
   metaPurchaseSentAt: bigint("meta_purchase_sent_at", { mode: "number" }),
@@ -239,7 +228,6 @@ export const orderAddons = pgTable("order_addons", {
   pricePerTiffin: numeric("price_per_tiffin", { precision: 10, scale: 2 }).notNull(),
   qty: integer("qty").notNull().default(1),
   amount: numeric("amount", { precision: 10, scale: 2 }).notNull(),
-  // Client-scoping — see orders.organizationId for the pattern.
   organizationId: text("organization_id").references(() => organization.id),
 }, (t) => [
   index("order_addons_order_idx").on(t.orderId),
@@ -255,7 +243,6 @@ export const orderActivities = pgTable("order_activities", {
   // Plain bigint, no .references(): a TS-level reference would cycle orders -> deliveries -> orders.
   // FK (ON DELETE SET NULL) added in raw SQL in migration 0009.
   deliveryId: bigint("delivery_id", { mode: "bigint" }),
-  // Client-scoping — see orders.organizationId for the pattern. Nullable during backfill.
   organizationId: text("organization_id").references(() => organization.id),
 }, (t) => [
   index("order_activities_order_created_idx").on(t.orderId, t.createdAt),

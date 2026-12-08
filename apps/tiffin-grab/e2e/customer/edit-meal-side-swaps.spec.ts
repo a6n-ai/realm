@@ -36,7 +36,6 @@ test("Edit meal shows swap radios on fixed side categories from admin pairs", as
     return group;
   };
 
-  // Selectable + fixed-from-admin pairs should be radiogroups
   for (const category of ["Sabzi", "Rice", "Roti", "Salad", "Daal"]) {
     await open(category);
   }

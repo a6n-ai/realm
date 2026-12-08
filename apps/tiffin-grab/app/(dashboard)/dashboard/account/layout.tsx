@@ -6,11 +6,7 @@ import { getSession } from "@/lib/auth/session";
 import { PageShell, PageHeader } from "@/components/ds";
 import { AccountNav } from "./account-nav";
 
-// Settings shell: the page header + the left sub-nav are stable chrome; the
-// selected section renders into the constrained right column. Data for each
-// section is loaded by that section's page (layouts cannot pass data down).
-// Role for the nav comes from the cached session; each page's requireAccountUser
-// performs the single user read + stale-user -> /login guard.
+// Layouts cannot pass data down, so each section page loads its own; requireAccountUser there reads the user.
 export default async function AccountLayout({ children }: { children: ReactNode }) {
   const session = await getSession();
   if (!session?.user?.id) redirect("/login");

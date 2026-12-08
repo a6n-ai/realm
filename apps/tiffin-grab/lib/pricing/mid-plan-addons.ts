@@ -14,11 +14,8 @@ export type MidPlanAddonPricing = {
 };
 
 /**
- * Add-ons bought after checkout, billed for the tiffins still open. A delta on the stored
- * receipt, never a priceSubscription rerun: the meal keeps the price and discount it was sold
- * at even if the catalog has changed since. Add-ons take no plan discount, same as checkout.
- * Tax is worked out on the add-on amount alone, so what is collected now is exactly
- * amountDue and the earlier payment's tax is left as it was charged.
+ * A delta on the stored receipt, never a priceSubscription rerun: the meal keeps the price it was sold at.
+ * Add-ons take no plan discount, and tax is on the add-on alone so the amount collected is exactly amountDue.
  */
 export function addAddonsToSnapshot(
   snapshot: OrderPricingSnapshot,

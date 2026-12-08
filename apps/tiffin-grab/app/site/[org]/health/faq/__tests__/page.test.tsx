@@ -11,7 +11,6 @@ vi.mock("@/components/landing/health/faq-view", () => ({ HealthFaqView: () => nu
 const { default: Page } = await import("../page");
 const params = Promise.resolve({ org: "brand" });
 
-/** The groups the page hands to its FAQ view. */
 async function shown(): Promise<Group[]> {
   const page = (await Page({ params })) as ReactElement<{ groups: Group[] }>;
   return page.props.groups;

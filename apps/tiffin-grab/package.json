@@ -30,7 +30,7 @@
     "audit:skeletons": "playwright test skeleton-audit/capture.ts",
     "start:dev": "vite dev --port 3001",
     "start:build": "vite build && node scripts/check-client-bundle.mjs dist/client && rm -f .wrangler/deploy/config.json",
-    "start:build:cutover": "TG_CUTOVER=1 pnpm start:build && node scripts/check-cutover-config.mjs",
+    "start:build:production": "TG_PRODUCTION=1 pnpm start:build && node scripts/check-production-config.mjs",
     "start:preview": "wrangler dev -c dist/server/wrangler.json --port 8788",
     "start:deploy": "wrangler deploy -c dist/server/wrangler.json"
   },

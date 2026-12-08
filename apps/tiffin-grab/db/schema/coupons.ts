@@ -28,7 +28,6 @@ export const coupons = pgTable("coupons", {
   name: text("name").notNull(),
   description: text("description"),
 
-  // value (kind-dependent; nullable)
   valuePct: numeric("value_pct", { precision: 5, scale: 2 }),
   valueAmount: numeric("value_amount", { precision: 10, scale: 2 }),
 
@@ -36,7 +35,6 @@ export const coupons = pgTable("coupons", {
   capPct: numeric("cap_pct", { precision: 5, scale: 2 }),
   capAmount: numeric("cap_amount", { precision: 10, scale: 2 }),
 
-  // orthogonal constraints
   minSubtotal: numeric("min_subtotal", { precision: 10, scale: 2 }),
   maxRedemptions: integer("max_redemptions"),
   maxPerUser: integer("max_per_user"),
@@ -56,14 +54,11 @@ export const coupons = pgTable("coupons", {
   startsAt: bigint("starts_at", { mode: "number" }),
   expiresAt: bigint("expires_at", { mode: "number" }),
 
-  // rep_daily ownership + idempotency
   ownerUserId: bigint("owner_user_id", { mode: "bigint" }).references(() => users.id),
   istDate: text("ist_date"),
 
   active: boolean("active").notNull().default(true),
   config: jsonb("config").$type<CouponConfig>(),
-  // Client-scoping — null = shared across the whole app, set = one org's own
-  // coupon. See dishes.organizationId (catalog.ts) for the pattern.
   organizationId: text("organization_id").references(() => organization.id),
   customerGroupId: bigint("customer_group_id", { mode: "bigint" }).references(() => customerGroups.id),
 }, (t) => [
@@ -84,7 +79,6 @@ export const couponRedemptions = pgTable("coupon_redemptions", {
   redeemedBy: bigint("redeemed_by", { mode: "bigint" }).references(() => users.id),
   amountApplied: numeric("amount_applied", { precision: 10, scale: 2 }).notNull(),
   context: jsonb("context"),
-  // Client-scoping — see orders.organizationId for the pattern. Nullable during backfill.
   organizationId: text("organization_id").references(() => organization.id),
 }, (t) => [
   index("coupon_redemptions_coupon_idx").on(t.couponId),
@@ -107,7 +101,6 @@ export const ledgerEntries = pgTable("ledger_entries", {
   amount: numeric("amount", { precision: 10, scale: 2 }).notNull(),
   memo: text("memo"),
   providerEventId: text("provider_event_id"),
-  // Client-scoping — see orders.organizationId for the pattern. Nullable during backfill.
   organizationId: text("organization_id").references(() => organization.id),
 }, (t) => [
   uniqueIndex("ledger_provider_event_idx").on(t.providerEventId),

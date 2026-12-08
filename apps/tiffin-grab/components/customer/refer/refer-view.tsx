@@ -17,7 +17,7 @@ const STATUS: Record<ReferralFriendStatus, { label: string; tone: Tone }> = {
 const paused = (s: ReferralSettings) => s.referrerValue <= 0 && s.friendValue <= 0;
 type Rate = { perCoin: number; currency: string } | null;
 
-/** What coins are worth in money, so every card answers "how much is that?". Null without a rate. */
+/** Null without a coin rate. */
 const worth = (rate: Rate, coins: number) =>
   rate ? formatMoney(coins * rate.perCoin, rate.currency) : null;
 
@@ -50,7 +50,6 @@ export function ReferView({ summary, wallet, rate = null }: { summary: ReferralS
     <div className="space-y-6">
       {canEnterCode ? <EnterCodeCard /> : null}
 
-      {/* The offer at a glance: what each side gets, before anything else. */}
       {paused(settings) ? (
         <Card className="flex items-center gap-3 p-5">
           <IconTile tint="gray" size="lg"><Gift /></IconTile>

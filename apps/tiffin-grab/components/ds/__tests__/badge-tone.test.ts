@@ -6,8 +6,7 @@ import { describe, expect, it } from "vitest"
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url))
 const ADMIN_DIRS = ["app/(dashboard)", "components/dashboard", "components/ds", "components/filters", "components/notifications", "components/reui"]
 
-// Admin tokens.css paints every [data-slot=badge] from --ui-badge-tone and is unlayered, so a colour class
-// on a Badge is silently overridden. Sizes and layout utilities are not colours and are not flagged.
+// Admin tokens.css is unlayered and paints every badge from --ui-badge-tone, so a colour class on a Badge is overridden.
 const SIZE_OR_LAYOUT = /^(text-(xs|sm|base|lg|xl|\dxl|caption(-\d)?|footnote|subhead|callout|body|title-\d|large-title|left|center|right|start|end|justify|ellipsis|clip-text|wrap|nowrap|balance|pretty)|text-\[[\d.]+(px|rem|em)\]|text-\((length|size):|bg-clip-\w+|bg-(none|cover|contain|center|no-repeat|fixed|local|scroll))$/
 const COLOUR_CLASS = /(?<![\w-])(bg|text)-[^\s"'`)},;]+/g
 
@@ -19,7 +18,7 @@ function sourceFiles(dir: string): string[] {
   })
 }
 
-// JSX opening tags can hold `{...}` expressions with `>` in them, so the tag ends at the first `>` outside braces.
+// `{...}` expressions can hold `>`, so the tag ends at the first `>` outside braces.
 function openingTags(src: string, element = /<Badge(?=[\s>/])/g): { start: number; text: string }[] {
   const tags: { start: number; text: string }[] = []
   for (const match of src.matchAll(element)) {
@@ -37,7 +36,6 @@ function openingTags(src: string, element = /<Badge(?=[\s>/])/g): { start: numbe
   return tags
 }
 
-// A className built from a same-file constant is checked through its declaration; `.prop` narrows to that key.
 function declarationText(src: string, name: string): string {
   const decl = new RegExp(`(?:\\b(?:const|let|var)\\s+${name}\\b|^\\s*${name}\\s*:)`, "m").exec(src)
   if (!decl) return ""
@@ -58,7 +56,7 @@ function colourClasses(text: string): string[] {
 function colourViolations(): string[] {
   return ADMIN_DIRS.flatMap((dir) => sourceFiles(join(ROOT, dir))).flatMap((file) => {
     const src = readFileSync(file, "utf8")
-    // A `pill` string is handed to a Badge by a caller (TonePill), so the string itself is checked.
+    // A `pill` string is handed to a Badge by a caller (TonePill).
     const pills = [...src.matchAll(/\bpill:\s*"([^"]*)"/g)].flatMap((m) => {
       const found = colourClasses(m[1])
       return found.length === 0 ? [] : [`${relative(ROOT, file)}:${src.slice(0, m.index).split("\n").length}: ${found.join(" ")}`]
@@ -81,7 +79,7 @@ function colourViolations(): string[] {
   })
 }
 
-// Status pills hand-built from rounded-full + padding + text size. Chips and buttons the review listed as non-status are allowed by file.
+// Non-status chips and buttons are allowed by file.
 const PILL_ALLOW = [
   "app/(dashboard)/dashboard/tickets/[id]/chat-pane.tsx",
   "components/dashboard/app-clock.tsx",

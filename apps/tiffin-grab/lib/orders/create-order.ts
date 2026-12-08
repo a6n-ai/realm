@@ -211,14 +211,8 @@ export function assertOnePerson(input: Pick<CreateOrderInput, "selections">): vo
   if (input.selections.persons !== 1) throw new ValidationError("A plan is for one person. Each person needs their own account.");
 }
 
-// The single authoritative order-creation path: prices server-side, attaches the
-// order to the owner (provisioning a customer by phone when none is given), and
-// writes the order + simulated payment in one tx.
-//
-// The client speaks public_id: input.selections.mealSizeId is a meal size
-// public_id, and opts.actorId/ownerUserId are user public_ids. createOrder
-// resolves each to the internal bigint id before writing the FK columns, and
-// returns the order's public_id (ord_…) — never a bigint.
+// The single order-creation path: prices server-side and writes order + payment in one tx.
+// The client speaks public_ids; the return is the order's public_id, never a bigint.
 export async function createOrder(
   input: CreateOrderInput,
   opts: CreateOrderOptions = {},

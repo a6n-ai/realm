@@ -4,13 +4,11 @@ import { createContext, useCallback, useContext, useState, type ComponentProps }
 
 import { cn } from "@foundry/ui/cn"
 
-// Types
 type TimelineContextValue = {
   activeStep: number
   setActiveStep: (step: number) => void
 }
 
-// Context
 const TimelineContext = createContext<TimelineContextValue | undefined>(
   undefined
 )
@@ -23,7 +21,6 @@ const useTimeline = () => {
   return context
 }
 
-// Components
 interface TimelineProps extends Omit<ComponentProps<"div">, "defaultValue" | "onChange"> {
   defaultValue?: number
   value?: number

@@ -29,7 +29,7 @@ describe("getCloudflareContext shim", () => {
     expect(getCloudflareContext().ctx).not.toBe(first);
   });
   it("keys a whole fetch, including work done before TanStack sets up its request (the front door's org lookup)", async () => {
-    current = null; // getRequest() throws here, as it does in the front door
+    current = null; // getRequest() throws here, as in the front door.
     const during = async () => {
       await Promise.resolve();
       return getCloudflareContext().ctx;
@@ -40,7 +40,7 @@ describe("getCloudflareContext shim", () => {
     const same = new Request("http://x/c");
     const [c1, c2] = await withRequestContext(same, async () => [await during(), await during()]);
     expect(c1).toBe(c2);
-    expect(c1).not.toBe(getCloudflareContext().ctx); // never the shared outside-request object
+    expect(c1).not.toBe(getCloudflareContext().ctx); // Never the shared outside-request object.
   });
   it("still works outside a request", () => {
     current = null;

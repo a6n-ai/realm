@@ -11,10 +11,6 @@ import { OrderDetailSkeleton } from "./order-detail-skeleton";
 import { OrderInquiryCard } from "./order-inquiry-card";
 import { OrderInquiryCardSkeleton } from "./order-inquiry-card-view";
 
-// The full record for ONE order: what it is, what it costs, whether it is paid, and every
-// change the customer can make on it (move, swap, address, meal picks) through
-// the same server actions, so staff can do it for them. Tabs keep each concern one click away.
-
 type SearchParams = Promise<{ week?: string; free?: string }>;
 
 export default function OrderDetailPage({

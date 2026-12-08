@@ -3,10 +3,6 @@ import { ALL_ADMIN_ROUTES } from "../admin/routes";
 import { PUBLIC_ROUTES } from "../public/routes";
 import { CUSTOMER_ROUTES } from "../customer/routes";
 
-/**
- * Unit checks on the E2E route registries (no browser).
- * Keeps feature coverage lists honest: unique ids/paths, no empty headings.
- */
 describe("e2e route registries", () => {
   it("admin routes have unique ids and paths", () => {
     const ids = ALL_ADMIN_ROUTES.map((r) => r.id);

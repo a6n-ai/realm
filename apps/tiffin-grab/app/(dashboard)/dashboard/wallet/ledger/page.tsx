@@ -52,11 +52,7 @@ async function LedgerStats({ searchParams }: { searchParams: SearchParams }) {
   return <StatCards items={cards} />;
 }
 
-/**
- * Exported for its test: these are raw aggregate queries over `wallet_ledger`
- * that bypass `walletService`, so the `unexpired()` filter they need is easy
- * to lose and impossible to notice from the rendered card.
- */
+/** Raw aggregates over wallet_ledger bypass walletService, so each needs the unexpired() filter by hand. */
 async function WalletLedgerData({ searchParams }: { searchParams: SearchParams }) {
   // A text search spans all dates, like Orders; the cards above keep the picked range.
   const sp = await withListDates(await searchParams);

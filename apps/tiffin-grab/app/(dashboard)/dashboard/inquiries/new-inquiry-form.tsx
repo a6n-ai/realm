@@ -66,9 +66,8 @@ function useOpenLeadMatches(e164: string | null): Match[] {
 }
 
 /**
- * Quick-add inquiry: phone first, name, source (remembered), starting status, note, follow-up;
- * the rest folds under "More details". Interest uses the same catalog keys as OrderForm so convert prefills cleanly.
- * Name kept for existing callers.
+ * Quick-add inquiry: name, phone, source, starting status, note, follow-up; the rest folds under "More details".
+ * Interest uses the same catalog keys as OrderForm so convert prefills cleanly.
  */
 export function AddInquirySheet({
   trigger,

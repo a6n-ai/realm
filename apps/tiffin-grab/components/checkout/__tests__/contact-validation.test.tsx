@@ -39,7 +39,6 @@ vi.mock("@/lib/wizard/actions", () => ({
   validatePostal: vi.fn().mockResolvedValue({ served: true, zone: { publicId: "zn_1", name: "Downtown", slotWindow: "6-8pm" } }),
 }));
 
-// Checkout is signed-in only (the page redirects signed-out visitors).
 const MEMBER = { fullName: "Jane Doe", email: "jane@example.com" };
 
 const selections: WizardSelections = {

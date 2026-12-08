@@ -14,7 +14,6 @@ import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
 
 type User = Awaited<ReturnType<typeof usersService.read>>;
 
-/** The account page of the session user. Each section's data is read only while that section is open. */
 export async function accountPageData(user: User, role: RoleValue, section: string | undefined) {
   const cardsOn = (await stripeRuntime()) != null;
   const active = sectionFromSlug(section, sectionsForRole(role, { cards: cardsOn }));

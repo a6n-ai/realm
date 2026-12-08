@@ -40,7 +40,7 @@ const WEEKS: { id: WeekScope; label: string; href: string }[] = [
   { id: "next", label: "Next week", href: "/me/menu?week=next" },
 ];
 
-// Shown only once next week is released. Links, not a client toggle: each week is its own server render.
+// Links, not a client toggle: each week is its own server render.
 function WeekSwitch({ value }: { value: WeekScope }) {
   return (
     <nav aria-label="Menu week" className={cn(FONT, "flex gap-1 rounded-full bg-muted p-1")}>

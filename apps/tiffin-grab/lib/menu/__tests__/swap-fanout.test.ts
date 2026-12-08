@@ -36,9 +36,7 @@ async function fetchOrder(publicId: string) {
   return order;
 }
 
-// rice<->roti is a pair the seed already wires globally — no ad-hoc pair
-// creation (and no risk of colliding with another test file's concurrent
-// mutation of the same seed rows). Any meal size that actually has both.
+// rice<->roti is already wired globally by the seed, so no ad-hoc pair is created.
 async function mealSizeWithRiceAndRoti() {
   const snap = await loadCatalogSnapshot();
   const size = snap.mealSizes.find((s) => {

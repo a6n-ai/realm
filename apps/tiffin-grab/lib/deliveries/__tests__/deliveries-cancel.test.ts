@@ -92,11 +92,10 @@ describe("cancel() voids rows + debt, completed status, frozen duration/frequenc
     await ordersService.cancel(o.publicId);
 
     const after = await rowsFor(o);
-    expect(after.length).toBe(beforeCount + 1); // nothing deleted, the planted make-up still exists
+    expect(after.length).toBe(beforeCount + 1);
     expect(after.every((r) => r.status === "cancelled")).toBe(true);
     const afterMakeup = after.find((r) => r.id === makeup.id)!;
     expect(afterMakeup.status).toBe("cancelled");
-    // Direct proof that originals are never deleted, not just inferred from the total count.
     const afterOriginalsCount = after.filter((r) => r.makeupForDeliveryId === null).length;
     expect(afterOriginalsCount).toBe(beforeOriginalsCount);
 
@@ -138,9 +137,9 @@ describe("cancel() voids rows + debt, completed status, frozen duration/frequenc
     expect(order.status).toBe("active");
 
     await ordersService.cancel(o.publicId);
-    await expect(maybeComplete(o.id)).resolves.toBe(false); // never promotes a cancelled order
+    await expect(maybeComplete(o.id)).resolves.toBe(false);
     [order] = await db.select().from(orders).where(eq(orders.id, o.id));
-    expect(order.status).toBe("cancelled"); // never promoted from cancelled
+    expect(order.status).toBe("cancelled");
   });
 
   it("maybeComplete refuses to complete an order whose failed tiffins were never moved, even after cutoffs pass", async () => {

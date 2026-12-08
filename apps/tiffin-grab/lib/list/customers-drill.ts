@@ -1,9 +1,4 @@
-/**
- * Drill-through links from Customers KPI cards into the same listing filters.
- *
- * Counts and the list must share one definition of "has orders": non-cancelled
- * order rows. See `listCustomersPage` customerType and the CustomersStats query.
- */
+/** Counts and the list share one definition of "has orders": non-cancelled order rows (listCustomersPage customerType). */
 
 import { setDateParams, type WithUrlDates } from "@/lib/dates/range-params";
 

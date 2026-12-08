@@ -138,7 +138,6 @@ export function cleanStore(input: Record<string, unknown>, origin: string): Stor
 }
 
 export type StoreArea = "website" | "returnPolicy" | "businessInfo" | "shipping";
-/** The fields each section of the settings page owns. */
 export const SECTION_KEYS: Record<StoreArea, (keyof StoreValues)[]> = {
   website: ["homepageUri"],
   returnPolicy: ["returnType", "returnDays", "returnUri"],

@@ -15,7 +15,6 @@ import { listOrderActivitiesPage, type ActivitySortColumn } from "@/lib/order-ac
 import { getAppSettings } from "@/lib/settings";
 import { guard } from "./guarded";
 
-// Loaders of the scheduled-jobs and activity-log settings pages: the same permission and reads as each Next page.
 const search = (raw: unknown) => raw as Record<string, string | undefined>;
 const ACTIVITY_SORT = ["time", "customer", "action", "actor"] as const satisfies readonly ActivitySortColumn[];
 const CUSTOMER_SORT = ["time"] as const satisfies readonly CustomerActivitySortColumn[];
@@ -58,7 +57,7 @@ export const loadCustomerLog = createServerFn({ method: "GET" })
   .validator(search)
   .handler(async ({ data }) => {
     await guard({ settings: ["read"] });
-    // A second permission: without it the query is not run and nothing leaves the server.
+    // Without this permission the query is not run.
     if (!(await can({ customer: ["read"] }))) return null;
     const sp = await withExplicitDates(data);
     const sort = parseSort(sp, CUSTOMER_SORT, { column: "time", dir: "desc" });

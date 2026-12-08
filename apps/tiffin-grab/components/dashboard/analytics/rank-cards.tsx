@@ -9,7 +9,6 @@ export type RankItem = {
   title: string;
   value: string;
   meta?: string[];
-  /** CSS colour (a chart token) for a dot before the title. */
   dot?: string;
   href?: string;
 };
@@ -21,7 +20,6 @@ const COLS = {
   5: "grid-cols-1 sm:grid-cols-2 xl:grid-cols-5",
 } as const;
 
-/** Ranked entities as small cards: rank badge, name, one big number, a few meta lines. */
 export function RankCards({ items, cols = 2, size = "default" }: { items: RankItem[]; cols?: keyof typeof COLS; size?: "default" | "sm" }) {
   const sm = size === "sm";
   return (

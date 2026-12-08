@@ -67,7 +67,6 @@ export function priceSubscription(
   ).lines.map((l) => ({ label: labels.get(l.key)!, amount: l.amount, discountKey: l.key }));
   const allAdjustments = [...adjustments, ...cadenceDiscount, ...deliveryWaiverLines(deliveryCalc, catalog.waivers ?? [])];
 
-  // Coupon hook: resolved discount lines (positive magnitudes) are subtracted; base floored at 0.
   let taxableBase = Math.max(0, round2(subtotal - allAdjustments.reduce((s, a) => s + a.amount, 0)));
   const taxWaiver = taxWaiverLine(taxableBase, taxes, catalog.waivers ?? []);
   if (taxWaiver) {

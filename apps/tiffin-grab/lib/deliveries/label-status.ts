@@ -1,6 +1,5 @@
 import { isCutoffPassed } from "@/lib/dates/cutoff";
 
-/** Words on the Deliveries section. Same words as the order page. */
 export const LABEL_STATUS = {
   toBeDelivered: "To be delivered",
   awaitingConfirmation: "Awaiting confirmation",

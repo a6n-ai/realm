@@ -1,5 +1,4 @@
-// Server only (imported by src/server.ts). A bridged action that calls revalidatePath tells the browser to reload the
-// page's data: Next did that itself. One flag per call, carried through the action's async work.
+// Server only. A bridged action calling revalidatePath tells the browser to reload the page's data, as Next did itself.
 import { AsyncLocalStorage } from "node:async_hooks";
 
 const calls = new AsyncLocalStorage<{ revalidated: boolean }>();

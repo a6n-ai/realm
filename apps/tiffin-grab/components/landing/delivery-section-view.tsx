@@ -1,7 +1,7 @@
 import type { Region } from "@foundry/region-map";
 import { DeliveryCheck } from "@/components/landing/delivery-check";
 import type { deliverySectionData } from "@/lib/landing/delivery-section.page-data";
-// Built by @foundry/region-map's build-region script; gta.svg beside it is the drawing.
+// Built by @foundry/region-map's build-region script.
 import gta from "@/public/landing/maps/gta.json";
 
 export type DeliveryLook = { heading?: "h1" | "h2"; meal?: string; start?: { href: string; label: string } };

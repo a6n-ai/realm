@@ -15,10 +15,8 @@ export async function rebaseOpenCutoffs(cutoffHour: number, timezone: string): P
   const dates = await db.selectDistinct({ deliveryDate: deliveries.deliveryDate })
     .from(deliveries).where(cutoffOpenSql(now));
   for (const { deliveryDate } of dates) {
-    // Re-check cutoffAt > now (same captured `now`) on the write itself: if a row's
-    // cutoff lapsed between the SELECT and here, it may have already spawned a make-up
-    // via reconcileMakeups running concurrently, making it terminal — overwriting it with
-    // a new future cutoff would un-terminal-ize it and double-count a paid drop.
+    // Re-check cutoffAt > now on the write itself: a row whose cutoff lapsed since the SELECT is terminal,
+    // and a new future cutoff would double-count a paid drop.
     await db.update(deliveries)
       .set({ cutoffAt: cutoffMsFor(deliveryDate, cutoffHour, timezone) })
       .where(and(eq(deliveries.deliveryDate, deliveryDate), cutoffOpenSql(now)));

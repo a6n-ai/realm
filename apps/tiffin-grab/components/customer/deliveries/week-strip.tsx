@@ -26,11 +26,8 @@ interface Props {
   unit?: Unit;
 }
 
-/** Compact 7-day date picker for the customer page: a dot under each day you eat, coloured by status, and a truck (with the tiffin count when more than one) on each delivery day. */
 export function WeekStrip({ firstWeek, lastWeek, week: propWeek, today, selectedDay, agenda, onPickDay, onWeek, unit = "tiffin" }: Props) {
-  // The agenda already covers the whole plan, so the strip draws the next week the moment you swipe and
-  // lets the URL (and the day details below) catch up behind it, instead of sitting empty until the server
-  // answers. A new week from the parent (a link, Back) takes over again.
+  // Draws the next week on swipe and lets the URL catch up; a new week from the parent takes over.
   const [week, setWeek] = useState(propWeek);
   const [seen, setSeen] = useState(propWeek);
   if (seen !== propWeek) {
@@ -62,7 +59,7 @@ export function WeekStrip({ firstWeek, lastWeek, week: propWeek, today, selected
           <button type="button" aria-label="Next week" disabled={!canNext} onClick={() => swipe(1)} className={ARROW}><ChevronRight aria-hidden className="size-5" /></button>
         </span>
       </div>
-      {/* Swipe the days to change week; pan-y keeps vertical scrolling with the browser. */}
+      {/* pan-y keeps vertical scrolling with the browser. */}
       <div
         ref={grid}
         className="mt-1 grid grid-cols-7 gap-1 [touch-action:pan-y] motion-reduce:!transform-none"
@@ -89,7 +86,6 @@ export function WeekStrip({ firstWeek, lastWeek, week: propWeek, today, selected
               <span className="text-caption-2 font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">{WEEKDAY_SHORT.format(at(iso)).slice(0, 3)}</span>
               <span className={cn("grid size-8 place-items-center rounded-full text-subhead font-semibold tabular-nums", iso === today && "ring-[1.5px] ring-primary")}>{at(iso).getUTCDate()}</span>
               <span aria-hidden className="size-1.5 rounded-full" style={{ background: s ? STATUS_COLOR[s] : "transparent" }} />
-              {/* Fixed height so weeks with and without a truck line up. */}
               <span aria-hidden className="flex h-3.5 items-center gap-0.5 text-caption-2 font-semibold tabular-nums text-[var(--muted-foreground)]">
                 {units ? (
                   <>

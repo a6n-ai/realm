@@ -3,6 +3,7 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@tanstack/react-router", () => ({
+  useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ status: "idle", location: { pathname: "/dashboard" } }),
   Link: ({ to, search, hash, replace, resetScroll, children, ...rest }: { to: string; search?: Record<string, string>; hash?: string; replace?: boolean; resetScroll?: boolean; children?: React.ReactNode }) => (
     <a
       href={`${to}${search && Object.keys(search).length ? `?${new URLSearchParams(search)}` : ""}${hash ? `#${hash}` : ""}`}

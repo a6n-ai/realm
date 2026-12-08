@@ -8,8 +8,8 @@ import { round2 } from "@foundry/commons/util/money";
 import { once } from "./once";
 import type { StatWire } from "./stat-wire";
 
-// The products tab's sections, shared by both apps. The caller has already passed order:read.
-// Money needs finance:read as well: without it the money query is not run and no amount is returned.
+// The caller has already passed order:read. Money needs finance:read too: without it the money query is not run and no
+// amount is returned.
 export function productsSources(scope: AnalyticsScope, finance: boolean) {
   return {
     scope,

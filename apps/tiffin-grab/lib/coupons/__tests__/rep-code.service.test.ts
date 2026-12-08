@@ -115,7 +115,6 @@ describe("staff-issued one-off codes", () => {
     await db.insert(coupons).values({ code: "REP-DAY", kind: "rep_daily", name: "Rep daily", capPct: "20", capAmount: "25", maxRedemptions: 2, redemptionCount: 1, ownerUserId: rep.id, istDate: DAY });
     await issue(rep.id, 5);
     await expect(issue(rep.id, 5)).rejects.toThrow("today's discount limit");
-    // The applied lane sees the issued code too.
     await expect(couponsService.validateRepCoupon("REP-DAY", { subtotal: 100, requestedAmount: 5, actorId: rep.id })).rejects.toThrow("today's discount limit");
   });
 

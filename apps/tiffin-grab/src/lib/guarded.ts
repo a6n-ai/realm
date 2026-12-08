@@ -7,19 +7,13 @@ import { getOrgAccess } from "@/lib/auth/org-access";
 import { getSession } from "@/lib/auth/session";
 import { isCustomerRole } from "@/lib/roles";
 
-/**
- * First line of every server function handler. A server function is a public endpoint, so the permission is checked
- * before the handler touches data. TanStack only strips server code from a server function written out in full,
- * so this is a call inside the handler, not a wrapper around it; src/__tests__/server-fns.test.ts enforces it.
- */
+/** A server function is a public endpoint. TanStack only strips server code from one written out in full, so this is a call
+ * inside the handler, not a wrapper; src/__tests__/server-fns.test.ts enforces it. */
 export async function guard(permission: Record<string, string[]>): Promise<void> {
   await requirePagePermission(permission);
 }
 
-/**
- * The dashboard layout's gate, as the Next layout has it: signed in, staff, a member of the active organization, active
- * account, own password set, screen not locked. It is not a page permission: each page still checks its own.
- */
+/** Not a page permission: each page still checks its own. */
 export async function staffSession() {
   const session = await getSession();
   if (!session?.user) redirect("/login");
@@ -31,12 +25,12 @@ export async function staffSession() {
   return { session, user };
 }
 
-/** The /me layout's gate, as the Next layout has it. Each page still scopes its data to this user. */
+/** Each page still scopes its data to this user. */
 export async function customerSession() {
   return customerGate();
 }
 
-/** For the few functions that need no permission: the reason says why that is safe. */
+/** The reason says why no permission is safe. */
 export function publicAccess(reason: string): void {
   if (!reason.trim()) throw new Error("publicAccess needs a reason");
 }

@@ -27,9 +27,7 @@ describe("maxQtyBySlot", () => {
     });
   });
 
-  // The whole reason this is slot-keyed, not category-keyed: two items on the SAME meal
-  // size can independently target different plans now, so the same category can need a
-  // different count per plan even within one meal size.
+  // Slot-keyed, not category-keyed: two items on the same meal size can target different plans.
   it("keeps counts separate when one meal size has items on two different plans", () => {
     const items = [
       { mealSizeId: 1n, category: "sabzi", planId: 1n },

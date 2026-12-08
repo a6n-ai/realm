@@ -8,11 +8,6 @@ import type { RealtimeEvent } from "@foundry/realtime";
 import type { RealtimeBootstrap } from "@/components/notifications/realtime";
 import { PAYMENTS_INBOX, TICKETS_INBOX } from "@/lib/realtime/inbox";
 
-/**
- * Staff dashboard: one stream per inbox channel. A `message` ping means
- * something new landed in the DB — refresh the RSC tree so section-seen dots
- * and list pages update without polling. Same transport as ticket chat.
- */
 function useInboxRefresh(channel: string | null, bootstrap?: RealtimeBootstrap): void {
   const router = useRouter();
   const onEvent = useRef((e: RealtimeEvent) => {

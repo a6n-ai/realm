@@ -25,14 +25,13 @@ const MENU_PATHS = ["/me/menu", "/me/renew"];
 const SUPPORT_PATHS = ["/me/support"];
 const REFER_PATHS = ["/me/refer"];
 const under = (p: string, base: string) => p === base || p.startsWith(`${base}/`);
-// Order-flow pages (renew and new order) draw their own top bar (SubscribeChrome) and bottom action bar,
-// so the app's logo bar, cutoff, wallet and tab bar step aside: one bar on top, same as checkout.
+// Order-flow pages draw their own top and bottom bars, so the app's bars step aside.
 const FLOW_PATHS = ["/me/renew"];
 
 type Tab = "deliveries" | "menu" | "refer" | "support" | "account";
 
 function activeTab(p: string): Tab | null {
-  // Finances belongs to the header CoinChip, not to a nav item.
+  // Finances belongs to the header CoinChip, not a nav item.
   if (under(p, "/me/wallet")) return null;
   if (MENU_PATHS.some((b) => under(p, b))) return "menu";
   if (REFER_PATHS.some((b) => under(p, b))) return "refer";
@@ -48,12 +47,11 @@ const THEMES = [
   { id: "dark", label: "Dark" },
 ];
 
-/** Mark + wordmark. `compact` fits a 44px chrome bar (public subscribe and checkout). */
 export function Brand({ href = "/me", compact = false, markOnlyNarrow = false }: { href?: string; compact?: boolean; markOnlyNarrow?: boolean }) {
   return (
     <Link href={href} aria-label="TiffinGrab home" className={cn(FONT, FOCUS, "flex min-h-11 w-fit items-center gap-2 justify-self-start rounded-full transition-transform duration-300 ease-soft hover:-translate-y-0.5 active:scale-[0.98]")}>
       <BrandMark className={compact ? "size-8" : "size-9"} />
-      {/* Inside an @container (the subscribe bar), drop to the mark alone when the wordmark no longer fits. */}
+      {/* Inside an @container, drop to the mark when the wordmark no longer fits. */}
       <BrandWordmark className={cn(compact ? "text-title-3" : "text-title-2", "@max-[9rem]:hidden", markOnlyNarrow && "max-[429px]:hidden")} />
     </Link>
   );
@@ -67,18 +65,15 @@ function MenuButton({ active, onClick, className, children }: { active: boolean;
   );
 }
 
-// Each tab is its own pill inside the floating bar; the current one is lit like an iOS tab bar.
 const TAB_ORDER = ["deliveries", "support", "refer", "account", "menu"] as const;
 const tabCls = (on: boolean, compact = false) =>
   cn(
     "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-caption-2 font-semibold transition-[height,color] duration-300 ease-soft [-webkit-tap-highlight-color:transparent] motion-reduce:transition-none",
     compact ? "h-10" : "h-14",
-    // The lit pill itself is one shared highlight that slides between tabs (see TAB_ORDER).
     "relative z-[1]",
     on ? "text-primary" : "text-muted-foreground",
   );
 
-/** Count of tickets with an unseen staff reply; a dot-sized pill beside the Support label. */
 function UnreadBadge({ count, className }: { count: number; className?: string }) {
   if (!count) return null;
   return (
@@ -89,9 +84,7 @@ function UnreadBadge({ count, className }: { count: number; className?: string }
   );
 }
 
-/** Live countdown to the next cutoff in the app timezone; tap for what it means. Server render and
- * the first client frame show a dashed placeholder, so hydration never sees a clock. */
-/** The account's photo, or its initials, as a round glass button to Account — the iOS profile corner. */
+/** Server and first client render show a placeholder, so hydration never sees a clock. */
 function AccountAvatar({ name, image, active }: { name: string | null; image: string | null; active: boolean }) {
   return (
     <Link
@@ -117,11 +110,11 @@ function CutoffChip({ cutoffHour }: { cutoffHour: number }) {
   const urgent = next !== null && next.ms < 2 * 3600_000;
   const chip = useRef<HTMLButtonElement>(null);
   const pop = useRef<HTMLDivElement>(null);
-  // Pin the popover under the chip each time it opens; the top layer has no anchor otherwise.
+  // Pin the popover under the chip on each open; the top layer has no anchor otherwise.
   const place = (e: { newState: string }) => {
     const r = chip.current?.getBoundingClientRect();
     if (e.newState !== "open" || !r || !pop.current) return;
-    // Right-align to the chip, but never past the 16px gutter on either side (phones are narrower than chip + popover).
+    // Never past the 16px gutter: phones are narrower than chip + popover.
     const width = Math.min(272, innerWidth - 32);
     const right = Math.max(16, Math.min(innerWidth - r.right, innerWidth - width - 16));
     pop.current.style.top = `${r.bottom + 10}px`;
@@ -182,12 +175,11 @@ export function CustomerShell({ coinBalance, coinValue = null, cutoffHour, userP
   const [open, setOpen] = useState(false);
   const { theme, setTheme } = useTheme();
   const tab = activeTab(pathname);
-  // The tapped tab lights at once; the route catches up behind it, so switching never waits on the page.
+  // The tapped tab lights at once, ahead of the route.
   const [tapped, setTapped] = useState<string | null>(null);
   useEffect(() => setTapped(null), [pathname]);
   const lit = tapped ?? tab;
   const litAt = TAB_ORDER.indexOf(lit as (typeof TAB_ORDER)[number]);
-  // iOS 26 tab bar: the lit pill stretches across to the tapped tab, then gathers onto it, like a drop of liquid.
   const pill = useRef<HTMLSpanElement>(null);
   const lastAt = useRef(litAt);
   useLayoutEffect(() => {
@@ -206,10 +198,8 @@ export function CustomerShell({ coinBalance, coinValue = null, cutoffHour, userP
       { duration: 420, easing: "cubic-bezier(0.34,1.3,0.64,1)" },
     );
   }, [litAt]);
-  // Like iOS 26 (tabBarMinimizeBehavior .onScrollDown): scrolling down shrinks the bar to icons, scrolling up
-  // brings the labels back. Pages read --tabbar-h to keep their floating bars just above it.
+  // Pages read --tabbar-h to keep floating bars just above the bar as it shrinks on scroll.
   const [compact, setCompact] = useState(false);
-  // iOS navigation bar: see-through at the top of the page, glass with a hairline once content scrolls under it.
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     let last = window.scrollY;
@@ -234,8 +224,7 @@ export function CustomerShell({ coinBalance, coinValue = null, cutoffHour, userP
   useEffect(() => setOpen(false), [pathname]);
 
   useEffect(() => {
-    // Personal hub (`notify:<user>`): same channel as the bell elsewhere. Only a
-    // "message" frame means data changed; presence on connect must not refresh.
+    // `notify:<user>`: only a "message" frame means data changed; presence on connect must not refresh.
     const channel = notifyChannel(userPublicId);
     return subscribeChannel(
       channel,
@@ -261,9 +250,7 @@ export function CustomerShell({ coinBalance, coinValue = null, cutoffHour, userP
         style={{ viewTransitionName: "customer-header" }}
       >
         <div className="mx-auto grid h-16 max-w-[1280px] grid-cols-[1fr_auto] items-center gap-3 px-4 lg:grid-cols-[1fr_auto_1fr] lg:px-6">
-          {/* Phones under 430px can't fit the wordmark beside cutoff, wallet and avatar; the page then grew wider
-              than the screen and cut off everything pinned to the right edge. The mark alone still says home.
-              The logo opens the public site; "/" on this host serves it, so no hop to the apex and no reload. */}
+          {/* Under 430px the wordmark pushed the page wider than the screen. "/" on this host serves the public site. */}
           <Brand href="/" markOnlyNarrow />
           <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
             <NavPill href="/me" active={tab === "deliveries"}>Deliveries</NavPill>
@@ -287,7 +274,6 @@ export function CustomerShell({ coinBalance, coinValue = null, cutoffHour, userP
 
       {!flow && <nav
         aria-label="Primary"
-        // Floats off the edges as a glass pill (iOS tab bar); content scrolls visibly beneath it.
         className="c-liquid fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 rounded-full border p-1 lg:hidden"
         style={{ viewTransitionName: "customer-bottom-nav" }}
       >
@@ -320,10 +306,8 @@ export function CustomerShell({ coinBalance, coinValue = null, cutoffHour, userP
         </div>
       </nav>}
 
-      {/* This week's menu one tap away from anywhere: a tinted glass button in one fixed spot on every page, on the
-          line of Deliveries' floating action bar (same 58px height); that bar and the support composer end short of it.
-          Its own view-transition name keeps it still while pages change, like the header and tab bar.
-          A full prefetch: the default stops at the menu's loading.tsx, so every tap flashed its skeleton. */}
+      {/* Own view-transition name keeps it still between pages. Full prefetch: the default stops at loading.tsx
+          and every tap flashed the skeleton. */}
       {!flow && (
         <Link
           href="/me/menu"
@@ -342,9 +326,7 @@ export function CustomerShell({ coinBalance, coinValue = null, cutoffHour, userP
       )}
 
       <Sheet open={open} onClose={() => setOpen(false)} title="More">
-        {/* Ordered by how often people reach for them: this week's food first, ordering last. */}
         <MenuSection title="Meals">
-          {/* Renew sits in the middle and is the one lit up: it is what most customers open this for. */}
           <div className="grid grid-cols-3 gap-2">
             <MenuTile href="/me/menu" tint="orange" icon={<UtensilsCrossed />} label="Weekly menu" sublabel="This week" />
             <MenuTile href="/me/renew" tint="green" icon={<RefreshCw />} label="Renew" sublabel="Same plan" primary />

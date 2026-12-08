@@ -147,7 +147,6 @@ describe("DeliveriesView (one plan)", () => {
       expect(screen.getAllByText("Paused").length).toBeGreaterThan(0);
       expect(screen.getAllByRole("button", { name: "Resume this day" }).length).toBeGreaterThan(0);
       expect(screen.getAllByRole("button", { name: /Move to another day/ }).length).toBeGreaterThan(0);
-      // Resume all lives in the pause drawer now, not on the page.
       expect(screen.queryByRole("button", { name: "Resume all" })).toBeNull();
     });
     it("Resume this day releases only the selected date", async () => {
@@ -333,7 +332,6 @@ describe("DeliveriesView (week, plans on top, delivery info)", () => {
     multi({ plan: carried });
     fireEvent.click(within(screen.getByTestId("week-timeline")).getByRole("button", { name: /Tuesday, September 22/ }));
     const tiles = within(screen.getByTestId("meal-tiles"));
-    // One tile per item: the two sabzis are two tiles, each with its own portion.
     expect(tiles.getByText("Sabzi · 12oz")).toBeInTheDocument();
     expect(tiles.getByText("Sabzi · 8oz")).toBeInTheDocument();
     expect(tiles.queryByText(/2×|3\s*×/)).toBeNull();

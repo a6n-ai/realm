@@ -4,7 +4,7 @@ import { DiscountsTabs } from "@/app/(dashboard)/dashboard/discounts/discounts-t
 import { PageHeader, PageShell } from "@/components/ds";
 import { SectionDateRange } from "@/components/filters/section-date-range";
 
-// Frame only: each page's loader checks discount:read, as the Next layout did.
+// No guard here: each page's loader checks discount:read.
 export const Route = createFileRoute("/dashboard/discounts")({
   component: function Discounts() {
     return (

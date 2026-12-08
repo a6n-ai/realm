@@ -1,10 +1,4 @@
-// Derived directly from invitation/member rows' own timestamps — NOT a new audit_log
-// join (audit_log has no organizationId column; adding one is explicitly out of scope
-// per this plan's Global Constraints). "Recent activity" here means: invitations sent
-// in the last 30 days, and members added in the last 30 days, merged and sorted by
-// timestamp. This is a smaller feature than a true audit feed by design (YAGNI) — if a
-// richer feed is wanted later, that's a follow-up plan that adds the audit_log join
-// properly, not something to smuggle into this one.
+// Built from invitation and member timestamps (last 30 days), not audit_log, which has no organizationId.
 import Link from "next/link";
 import { ActivityIcon, MailIcon, UserPlusIcon } from "lucide-react";
 import { Button } from "@foundry/ui/button";

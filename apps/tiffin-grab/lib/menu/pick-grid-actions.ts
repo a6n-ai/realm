@@ -119,7 +119,6 @@ export async function loadPickGrid(
       rolesBySlot: {},
     };
 
-    // Natural portions from meal_size_items × category TU (formatTuHuman) — never hardcoded.
     const [sizeItems, addonItems, planCats] = await Promise.all([
       loadMealSizeItems(row.mealSizeId),
       addonItemsForOrder(row.id),
@@ -141,9 +140,7 @@ export async function loadPickGrid(
     const basePortions = portionsByCategory(items, tuByKey);
     grid.portionsBySlot = mapPortions(basePortions);
 
-    // Option A: Active subscriptions dynamically reflect the current admin composition.
-    // If live meal_size_items differ from stored categoryCounts (e.g. admin updated composition),
-    // sync row.categoryCounts to the live composition so grid cells and portion slots match 1:1.
+    // The live admin composition wins: sync row.categoryCounts to it so grid cells and portion slots match 1:1.
     if (items.length > 0) {
       const liveCounts = categoryCountsFromItems(items);
       const isMismatch =

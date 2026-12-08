@@ -14,7 +14,6 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
 const DAY_LABEL: Record<string, string> = { mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun" };
 const WEEK: readonly string[] = WEEK_DAYS;
 
-/** "5 days a week · Mon–Fri"; a gap in the run lists the days ("3 days a week · Mon, Wed, Fri"). */
 function daysLine(days: readonly string[]): string {
   const idx = days.map((d) => WEEK.indexOf(d)).sort((a, b) => a - b);
   const run = idx.length >= 3 && idx.every((d, i) => i === 0 || d === idx[i - 1]! + 1);
@@ -22,7 +21,7 @@ function daysLine(days: readonly string[]): string {
   return `${days.length} ${days.length === 1 ? "day" : "days"} a week · ${list}`;
 }
 
-/** Quick renew's Plan step body: the plan card, weeks and start date. Checkout supplies the frame, heading and Continue. */
+/** Checkout supplies the frame, heading and Continue. */
 export function RenewPlanStep({ q, data, changePlanHref, onOpenAddons }: {
   q: ReturnType<typeof useQuickRenew>;
   data: QuickRenewData;
@@ -33,7 +32,7 @@ export function RenewPlanStep({ q, data, changePlanHref, onOpenAddons }: {
   const picked = pickedAddons(catalog, sel);
   const color = data.tagColor && HEX.test(data.tagColor) ? data.tagColor : null;
   const diet = data.tagLabel || q.plan?.name;
-  // StepDuration reads this as "a plan is running" and explains why the start date sits after it.
+  // StepDuration reads this as "a plan is running".
   const currentPlan: CurrentPlanSummary | null = data.minStartDate
     ? { planName: q.plan?.name ?? "", mealSizeName: q.meal?.name ?? "", daysPerWeek: (sel.eatingDays ?? []).length, status: "active", startDate: "" }
     : null;
@@ -43,7 +42,6 @@ export function RenewPlanStep({ q, data, changePlanHref, onOpenAddons }: {
       <Card aria-label="Your plan" data-testid="plan-card" className="px-4 py-4">
         <div className="flex items-start justify-between gap-3">
           <p className="c-h2 min-w-0">{q.meal?.name ?? "Your plan"}</p>
-          {/* iOS "Edit"-style text button: the card stays the focus, changing it is one quiet tap away. */}
           <Link href={changePlanHref} className="text-primary -my-2 -mr-2 flex min-h-11 shrink-0 items-center rounded-full px-2 text-subhead font-semibold">Change</Link>
         </div>
         <div className="mt-1.5 flex flex-wrap items-center gap-2">

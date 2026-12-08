@@ -15,11 +15,7 @@ export async function setMaxWalletBalance(cap: number | null): Promise<void> {
   await saveSetting({ maxWalletBalance: cap });
 }
 
-/**
- * Ceiling on the share of an order's PRE-TAX SUBTOTAL that coins may cover.
- * NULL = unlimited (coins bounded only by the order's remaining balance).
- * Read on the checkout path, so cached like the rest.
- */
+/** Ceiling on the share of the customer's coin balance one order may spend. NULL = unlimited. */
 export async function getMaxCoinRedeemPctOfBalance(): Promise<number | null> {
   return settingsCache.getOrSet("maxCoinRedeemPctOfBalance", async () => {
     const [row] = await db.select({ v: app.maxCoinRedeemPctOfBalance }).from(app).limit(1);

@@ -107,7 +107,7 @@ describe("createOrFold match branches", () => {
   });
 
   it("review: does not reopen a lost row whose other identifier an open row holds", async () => {
-    // Same column can no longer repeat (unique indexes); across columns it still can.
+    // Unique indexes stop a repeat in one column; across columns one is still possible.
     const open = await insertTestInquiry({ phone: "+16475551208", fullName: "Open twin" });
     const lost = await insertTestInquiry({ phone: "+16475551209", whatsappPhone: "+16475551208", stage: "lost", subStatus: "lost" });
     const r = await inquiriesService.createOrFold({ phone: "+16475551209", sourceKey: "website" });

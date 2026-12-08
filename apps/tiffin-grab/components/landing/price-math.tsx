@@ -14,7 +14,7 @@ export type MathPlan = { key: string; label: string; sizes: MathSize[] };
 export type MathLength = { weeks: number; off: number };
 export type MathFrequency = { id: string; key: string; name: string; days: DayOfWeek[]; off: Record<number, number>; offByDays?: Record<number, Record<number, number>>; tiered?: boolean };
 
-// Tiered frequencies price the picked eating days; the rest have one flat rate per plan length.
+// Only tiered frequencies price the picked eating days.
 export const deliveryOffFor = (f: Pick<MathFrequency, "off" | "offByDays"> | undefined, days: number, weeks: number) => f?.offByDays?.[days]?.[weeks] ?? f?.off[weeks] ?? 0;
 
 const WEEK: { key: DayOfWeek; short: string }[] = [
@@ -22,7 +22,7 @@ const WEEK: { key: DayOfWeek; short: string }[] = [
   { key: "fri", short: "Fri" }, { key: "sat", short: "Sat" }, { key: "sun", short: "Sun" },
 ];
 
-/** The days to eat on: the wanted ones the size serves, kept within the min and max a week (topped up in week order). */
+/** Kept within the size's weekly min and max. */
 function fitDays(want: DayOfWeek[], size: MathSize, b: { min: number; max: number }): DayOfWeek[] {
   const open = WEEK.map((d) => d.key).filter((d) => size.days.includes(d));
   const max = Math.min(b.max, open.length), min = Math.min(b.min, max);
@@ -31,7 +31,6 @@ function fitDays(want: DayOfWeek[], size: MathSize, b: { min: number; max: numbe
   return WEEK.map((d) => d.key).filter((d) => keep.includes(d));
 }
 
-/** Eases a shown number to its new value, so the total visibly adds up as you tap. Instant under reduced motion. */
 function useTween(target: number, ms = 420): number {
   const [shown, setShown] = useState(target);
   const from = useRef(target);
@@ -52,15 +51,8 @@ function useTween(target: number, ms = 420): number {
   return shown;
 }
 
-/**
- * "No packages. Just math." made live: pick a diet and size, tap the days you'd eat, pick a length, and
- * each term of rate × days × weeks fills in and the total adds up. Real catalogue rates and plan-length
- * discounts; an estimate before tax (add-ons, coupons and the exact total are the plan builder's job).
- */
-/**
- * True from the first time the calculator is mostly on screen until the visitor touches it (or ~7 s pass):
- * CSS then pulses the next plan length once a beat, a nudge that these are buttons to try.
- */
+/** An estimate before tax; add-ons, coupons and the exact total are the plan builder's job. */
+/** True until the visitor touches the calculator or about 7 s pass, to pulse the next plan length. */
 function useTapHint() {
   const ref = useRef<HTMLElement>(null);
   const [hint, setHint] = useState(false);
@@ -91,7 +83,7 @@ export function PriceMath({ plans, lengths, frequencies = [], bounds = { min: 3,
   const size = plan?.sizes.find((s) => s.id === sizeId) ?? plan?.sizes[0];
   const [eating, setEating] = useState<DayOfWeek[]>(() => (plans[0]?.sizes[0] ? fitDays([...MON_FRI], plans[0].sizes[0], bounds) : [...MON_FRI]));
   const [freqKey, setFreqKey] = useState("");
-  // Opens on the first length that earns a discount (else the shortest): the useful comparison.
+  // Opens on the first discounted length.
   const [weeks, setWeeks] = useState((lengths.find((l) => l.off > 0) ?? lengths[0])?.weeks ?? 4);
   const { ref, hint } = useTapHint();
 
@@ -148,8 +140,6 @@ export function PriceMath({ plans, lengths, frequencies = [], bounds = { min: 3,
             ))}
           </div>
         ) : null}
-        {/* Phones get the native picker (the OS wheel or sheet); desktop gets the app's own select, which
-            shows each size's price in a styled list. CSS shows one of the two. */}
         <label className="lp-math__field lp-math__field--native">
           <span className="sr-only">Size</span>
           <select value={size.id} onChange={(e) => pickSize(plan, e.target.value)}>
@@ -191,7 +181,6 @@ export function PriceMath({ plans, lengths, frequencies = [], bounds = { min: 3,
           <div className="lp-math__freqs" role="radiogroup" aria-label="Delivery frequency">
             {fits.map((f) => {
               const save = saveFor(f);
-              // How this schedule brings the tiffins for the days picked: each delivery day and how many it carries.
               const trips = planWeek(f.days, eating);
               return (
                 <button key={f.key} type="button" role="radio" aria-checked={f.key === freq?.key} aria-label={`${f.name}, ${f.days.length} ${f.days.length === 1 ? "delivery" : "deliveries"} a week${save > 0 ? `, ${f.tiered ? "up to" : "save"} ${save}%` : ""}`} className="lp-math__freq" onClick={() => setFreqKey(f.key)}>
@@ -224,8 +213,7 @@ export function PriceMath({ plans, lengths, frequencies = [], bounds = { min: 3,
         </section>
       </div>
 
-      {/* A till receipt: each term its own line, the total adds up underneath. Read aloud once per change, not per animation frame.
-          The {" "} between flex items is invisible on screen; without it, search snippets read "Subtotal$186". */}
+      {/* The {" "} between flex items keeps search snippets from reading "Subtotal$186". */}
       <div className="lp-receipt">
         <p className="lp-receipt__head"><span>Estimate, before tax</span>{" "}<span>{plan.label}, {size.name}</span></p>
         <dl className="lp-receipt__lines">

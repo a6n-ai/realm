@@ -9,10 +9,7 @@ export function categoryPortionsFromItems(
   return out;
 }
 
-/**
- * All human portions per category in catalog row order (one entry per composition
- * slot). Trip info / Edit meal use this so "3×12oz" never stands in for three rows.
- */
+/** Every portion per category, one per composition slot, so "3×12oz" never stands in for three rows. */
 export function categoryPortionSlotsFromItems(
   items: { category: string; portion: string | null }[],
 ): Record<string, string[]> {
@@ -34,9 +31,8 @@ export function categoryPortionsForMealSize(
 }
 
 /**
- * Row add-ons (an extra sabzi) are slots after the meal's own, at the add-on's own portion: without
- * them a 12oz add-on fell back to the meal's last slot and read 8oz. Folded add-ons (roti) are a
- * separate total, not a slot.
+ * Row add-ons are slots after the meal's own, at their own portion (else a 12oz add-on read as the last slot's 8oz).
+ * Folded add-ons are a total, not a slot.
  */
 export function categoryPortionSlotsForMealSize(
   mealSizes: { id: bigint; items: { category: string; portion: string | null }[] }[],

@@ -4,9 +4,6 @@ import { ClipboardListIcon, PackageIcon, UserPlusIcon, type LucideIcon } from "l
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@foundry/ui/drawer";
 import { useQuickAdd, type QuickAddKind } from "./quick-add-provider";
 
-// The FAB chooser: three large create rows. Each opens the matching add-popup
-// (mounted once at the shell by QuickAddProvider, which lazily loads its form
-// data) with controlled open, then closes this chooser.
 const CREATES: { kind: QuickAddKind; title: string; description: string; icon: LucideIcon }[] = [
   { kind: "order", title: "New order", description: "Build an order for a customer", icon: PackageIcon },
   { kind: "inquiry", title: "New inquiry", description: "Log a fresh lead", icon: ClipboardListIcon },

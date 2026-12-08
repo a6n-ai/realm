@@ -44,13 +44,12 @@ describe("inquiriesService.list (server-side filter + pagination)", () => {
     expect(page.size).toBe(1);
     expect(page.page).toBe(0);
     expect(page.items.length).toBe(1);
-    // Only the two RUN 'converted' rows match — total is the unpaginated count.
     expect(page.total).toBe(2);
     const row = page.items[0];
     expect(row.stage).toBe("converted");
     expect(row.fullName?.startsWith(RUN)).toBe(true);
-    expect(row.source).toBe(sourceLabel); // joined leadSources.label
-    expect(typeof row.overdue).toBe("boolean"); // derived
+    expect(row.source).toBe(sourceLabel);
+    expect(typeof row.overdue).toBe("boolean");
   });
 
   it("resolves the FK 'source' facet via subquery on the source key", async () => {

@@ -1,6 +1,5 @@
-// The Next pages and the shared components read query values as plain strings (?from=1700000000000). TanStack's
-// default search handling JSON-parses values, turning that into a number and rewriting the URL with quotes, so the
-// router uses plain strings instead.
+// TanStack's default search JSON-parses values (?from=1700000000000 becomes a number and the URL is rewritten);
+// shared components expect plain strings.
 export function parseSearch(searchStr: string): Record<string, string> {
   return Object.fromEntries(new URLSearchParams(searchStr));
 }

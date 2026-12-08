@@ -14,9 +14,6 @@ import type { DiscountLogSortColumn } from "./page";
 import { useFormatMoney } from "@/components/app-currency";
 import { TableRowsSkeleton } from "@/components/dashboard/table-rows-skeleton";
 
-// Single source of truth for the table's columns. DataTable renders the header
-// and DataTable.Skeleton renders the loading twin from this same array, so the
-// two can never drift.
 const COLUMNS: readonly Column<DiscountLogSortColumn>[] = [
   { key: "time", label: "Time", sortable: true },
   { key: "coupon", label: "Coupon", sortable: true },
@@ -98,8 +95,6 @@ export function DiscountLogs({
   );
 }
 
-// Loading twin: the stat-card grid mirrors the live one; the table is owned by
-// DataTable.Skeleton off the same COLUMNS, so header/columns can't drift.
 export function DiscountLogsSkeleton() {
   return (
     <>

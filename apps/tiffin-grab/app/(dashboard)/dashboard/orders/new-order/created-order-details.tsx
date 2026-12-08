@@ -92,7 +92,6 @@ export function whatsAppOrderMessage(facts: CreatedOrderFacts, preview: PricingR
   ].join("\n");
 }
 
-/** What was just created, so staff can read it back to the customer before closing the sheet. */
 export function CreatedOrderDetails({ facts, preview, currency }: { facts: CreatedOrderFacts; preview: PricingResult | null; currency: string }) {
   const rows: [string, string][] = [
     ["Customer", [facts.customer.fullName, facts.customer.phone, facts.customer.email].filter(Boolean).join(" · ")],

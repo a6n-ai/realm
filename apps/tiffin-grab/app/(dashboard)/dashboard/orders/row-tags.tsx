@@ -9,7 +9,6 @@ export const ORDER_TAGS = {
   free: { icon: GiftIcon, label: "Free tiffins", className: "text-pink-600 dark:text-pink-400" },
 } satisfies Record<string, { icon: LucideIcon; label: string; className: string }>;
 
-/** A small icon after the customer's name, with an optional count beside it; hover shows what it means. */
 export function RowTag({ tag, title, count }: { tag: keyof typeof ORDER_TAGS; title?: string; count?: number }) {
   const { icon: Icon, label, className } = ORDER_TAGS[tag];
   return (

@@ -2,7 +2,6 @@ import type { FacetDef } from "@foundry/design-system";
 import { UNASSIGNED_OWNER } from "@/lib/list/presets";
 import { ENDED_DAYS, ENDING_DAYS, RENEWAL_STATUSES, RENEWED_DAYS, statusLabel, type RenewalsFilter } from "./filters";
 
-/** The standard facet bar under the top date range: Ending / Ended windows, Status, Owner and search. */
 export function renewalFacets(f: RenewalsFilter, ownerOptions: { value: string; label: string }[], canFinance: boolean): FacetDef[] {
   if (f.tab === "customers") {
     return [

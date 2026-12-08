@@ -11,9 +11,7 @@ test("Edit meal shows per-slot radio options", async ({ page }) => {
   await expect(page.getByRole("button", { name: /Edit meal/i }).first()).toBeVisible({ timeout: 45_000 });
 
   const edit = page.getByRole("button", { name: /Edit meal/i }).first();
-  // Prefer an enabled Edit meal (menu released for that trip)
   if (await edit.isDisabled()) {
-    // Fall back: click any enabled Edit meal on the page
     const enabled = page.getByRole("button", { name: /Edit meal/i }).filter({ hasNot: page.locator("[disabled], [aria-disabled=true]") });
     await expect(enabled.first()).toBeVisible({ timeout: 10_000 });
     await enabled.first().click();
@@ -50,7 +48,6 @@ test("Edit meal shows per-slot radio options", async ({ page }) => {
   // Spot-check portion labels on slot headers + exchange radios from admin pairs
   await expect(sheet.getByRole("radiogroup", { name: "Sabzi · 8oz" })).toBeVisible();
   await expect(sheet.getByRole("radio").first()).toBeVisible();
-  // Swap destinations appear as radios (when valid), not buried in a <select>
   const exchange = sheet.getByRole("radio", { name: /(Choose this instead|Exchange)/i });
   if ((await exchange.count()) > 0) {
     await expect(exchange.first()).toBeVisible();

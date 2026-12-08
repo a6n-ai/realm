@@ -1,6 +1,5 @@
 import type { FacetDef } from "@/components/ds";
 
-/** Activity categories — maps to order_activity_type groups in the log table. */
 export const ACTIVITY_CATEGORY_TYPES = {
   // route_pushed sits with deliveries: it is fulfillment, and staff ask "was this stop on
   // the route?" in the same breath as "was it skipped?".

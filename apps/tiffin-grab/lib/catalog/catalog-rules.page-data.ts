@@ -14,7 +14,7 @@ import { generateDescription, type RuleLabels } from "@/lib/menu/meal-rule-text"
 import { mealRulesService, type BuilderRule } from "@/lib/menu/meal-rules.service";
 import { getAppSettings } from "@/lib/settings";
 
-// The catalog's bespoke pages, shared by both apps. The page guard (catalog:read) stays in each app.
+// The page guard (catalog:read) stays with the caller.
 const COUPON_LIMIT = 25;
 
 export async function tiffinsPerWeekPageData() {
@@ -95,7 +95,6 @@ export async function swapRulesPageData() {
   return { categoryOptions, categoryTu, planOptions, mealSizeOptions: sizeRows, plansByCategoryKey: Object.fromEntries(plansByCategoryKey), pairs: rows };
 }
 
-/** Round-trips a stored rule back into the builder's draft shape. */
 function toDraft(r: BuilderRule): Draft {
   return {
     publicId: r.publicId,

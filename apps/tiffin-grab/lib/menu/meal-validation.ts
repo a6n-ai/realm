@@ -1,16 +1,8 @@
 /**
- * Shared meal + swap validation (pure). Customer, staff, and applyDeliverySwap
- * all go through these helpers so UI never invents a second set of rules.
- *
- * Composition-row TU:
- *   Each meal_size_items row is one pick with its own tuAmount. Swaps remove the
- *   first N remaining rows of fromCategory (same order as portionsByCategory).
- *   Same-unit swaps (oz ↔ oz) are like-for-like: each given row becomes one
- *   destination pick of the same TU (Sabzi 12oz + 8oz → Daal 12oz + 8oz).
- *   Cross-unit swaps (rice ↔ roti) split the given TU into destination
- *   first-row picks, rounded down (6 roti → 1 rice); 0 picks refuses the swap.
- *
- * The destination must have a row on the meal size (swapPairFits).
+ * Shared meal + swap validation (pure) for customer, staff and applyDeliverySwap.
+ * Each meal_size_items row is one pick; swaps remove the first N remaining rows of fromCategory.
+ * Same-unit swaps are like-for-like (12oz + 8oz stays 12oz + 8oz). Cross-unit swaps split the given TU into
+ * destination first-row picks, rounded down. Which destinations fit is swapPairFits.
  */
 
 import { formatTuHuman } from "./format-tu";
@@ -48,12 +40,9 @@ export type MealSizeItemRow = {
 };
 
 export type CompositionContext = {
-  /** Snapshot categoryCounts on the order (pre-swap base). */
   baseCounts: Record<string, number>;
   mealSizeItems: MealSizeItemRow[];
-  /** key → SwapCategory (includes pickTu, maxPicksPerTiffin, units). */
   categories: Map<string, SwapCategory>;
-  /** Human labels for categories (optional). */
   labels?: Record<string, string>;
 };
 
@@ -69,16 +58,8 @@ export type MealRuleContext = {
   /** Labels for generating a message when a rule has no admin description. */
   ruleLabels?: RuleLabels;
   /**
-   * The pick being added/changed right now, when this is a single edit.
-   *
-   * Whole-meal evaluation means a meal that ALREADY breaks a rule (a rule added
-   * after the picks, or picks made before it) would otherwise block every later
-   * edit — including edits to unrelated categories, leaving the customer stuck.
-   * With a focus pick, a rule can only refuse the edit if the edited pick itself
-   * matches that rule: the customer can still change anything else, and can
-   * still fix the offending category, but cannot add to or preserve the breach.
-   *
-   * Omit it to validate a complete meal on its own terms (e.g. a batch check).
+   * The pick being edited now. A rule can only refuse the edit if this pick matches it, so a meal that
+   * already breaks a rule doesn't block unrelated edits. Omit to validate a complete meal.
    */
   focus?: HydratedPick;
 };
@@ -139,7 +120,6 @@ export function firstBrokenSwap(ctx: CompositionContext, swaps: SwapRow[]): Swap
   return null;
 }
 
-/** Build per-category TU slot lists from composition, then fold applied swaps in order. */
 export function slotsAfterSwaps(ctx: CompositionContext, applied: SwapRow[]): Map<string, number[]> {
   return new Map([...rowsAfterSwaps(ctx, applied)].map(([k, rows]) => [k, rows.map((r) => r.value)]));
 }
@@ -193,7 +173,6 @@ export function maxTuViolation(
   return `This swap would exceed the maximum ${name} allowed in this meal.`;
 }
 
-/** Does one pick satisfy one condition? */
 export function conditionMatches(c: MealRuleCondition, pick: HydratedPick): boolean {
   // An operator that is not legal for this field cannot be evaluated. Returning
   // false (rather than falling through to a lookalike branch) stops e.g.

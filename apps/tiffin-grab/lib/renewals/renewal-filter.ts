@@ -1,4 +1,4 @@
-// The Renewals filters over plan facts, in JS: the same rules renewalsWhere used to build as SQL.
+// The Renewals filters over plan facts, in JS.
 import { and, like, matches, or, type Condition } from "@foundry/commons";
 import { addDaysIso } from "@foundry/commons/util/dates";
 import { UNASSIGNED_OWNER } from "@/lib/list/presets";
@@ -15,9 +15,7 @@ export type FilterContext = { today: string; range: RenewalRange; day: DayBounds
 
 const between = (v: string | null, from: string, to: string) => v != null && v >= from && v <= to;
 
-/** Running plans whose last tiffin is today through `days` out. */
 const ending = (p: PlanFact, today: string, days: number) => RUNNING.has(p.status) && between(p.last, today, addDaysIso(today, days));
-/** Plans whose last tiffin was in the last `days` days. */
 const ended = (p: PlanFact, today: string, days: number) => RUNNING_OR_DONE.has(p.status) && between(p.last, addDaysIso(today, -days), addDaysIso(today, -1));
 /** To renew: nothing booked after, and ending within 7 days or lapsed within 14. */
 const renewWindow = (p: PlanFact, today: string) => p.renewal === "none" && (ending(p, today, 7) || ended(p, today, 14));
@@ -85,7 +83,7 @@ export function renewalMatches(f: RenewalsFilter, ctx: FilterContext): (p: PlanF
   };
 }
 
-/** Upcoming endings first, soonest on top; then lapsed plans, most recent first; then order id (as the SQL list sorted). */
+/** Upcoming endings first, soonest on top; then lapsed plans, most recent first; then order id. */
 export function renewalOrder(today: string) {
   const group = (p: PlanFact) => (p.last == null ? 2 : p.last < today ? 1 : 0);
   return (a: PlanFact, b: PlanFact): number => {

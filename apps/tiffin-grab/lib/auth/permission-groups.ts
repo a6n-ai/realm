@@ -27,7 +27,6 @@ export function groupOfResource(resource: string): PermissionGroup {
   return byResource.get(resource) ?? TEAM;
 }
 
-/** Splits resource-keyed items into their groups, in group order; empty groups are dropped. */
 export function groupResources<T extends { resource: string }>(items: readonly T[]): { group: PermissionGroup; items: T[] }[] {
   return PERMISSION_GROUPS.flatMap((group) => {
     const own = items.filter((i) => groupOfResource(i.resource) === group);

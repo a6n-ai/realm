@@ -30,7 +30,6 @@ export async function searchAccounts(query: string) {
   await requirePermission({ customer: ["manage"], wallet: ["read"] });
   const rows = await searchCustomers(query);
   if (rows.length === 0) return [];
-  // Spendable balance for the review table when staff add someone by hand.
   const bals = await db
     .select({
       publicId: users.publicId,
@@ -44,7 +43,7 @@ export async function searchAccounts(query: string) {
   return rows.map((r) => ({ ...r, walletCoins: byId.get(r.publicId) ?? 0 }));
 }
 
-// Customer groups were admin-only; customer:manage keeps them off the member role.
+// customer:manage keeps customer groups off the member role.
 const CUSTOMER_READ: Guard = { customer: ["manage"] };
 const CUSTOMER_EXPORT: Guard = { customer: ["manage", "export"] };
 const GROUPS: StaffActionOpts = { guard: { customer: ["manage"] }, revalidate: ["/dashboard/customer-groups"] };

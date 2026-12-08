@@ -65,13 +65,9 @@ function loadReleasedWeek(weekStart: string, foodCategory: string): Promise<Rele
 }
 
 /**
- * Content edits are draft-only. The UI hid the controls on a released week, but nothing
- * server-side stopped the mutation — a stale tab or a direct action call could rewrite a
- * live menu under existing meal_selections, and a removed dish then silently resolved to
- * the day's default with the subscriber never told. Every content mutation goes through
- * assertDraft/draftWeekId so the rule cannot be forgotten at one call site.
- *
- * One message per locked state, so the UI can tell the admin what to do about it.
+ * Content edits are draft-only, enforced server-side: a stale tab could rewrite a live menu under existing
+ * selections. Every content mutation goes through assertDraft/draftWeekId.
+ * One message per locked state, so the admin knows what to do.
  */
 function lockError(status: string): ValidationError {
   return status === "ready"
@@ -85,7 +81,6 @@ async function assertDraft(weekId: bigint) {
   if (week.status !== "draft") throw lockError(week.status);
 }
 
-/** Resolve a week public id to its row id, asserting it is still editable. */
 /** The one day a meal menu lists its dishes on; null for a day menu. */
 async function mealMenuDay(foodCategory: string): Promise<DayOfWeek | null> {
   const template = TEMPLATES[await templateFor(foodCategory)];
@@ -168,8 +163,7 @@ export const menuService = {
     const categoryId = (await requireCategoryIds([input.slot])).get(input.slot)!;
     const [dish] = await db.select({ id: dishes.id, category: dishes.category }).from(dishes).where(eq(dishes.publicId, input.dishId)).limit(1);
     if (!dish) throw new ValidationError("Dish not found");
-    // A categorized dish may only be placed in its own category's slot; a
-    // null-category dish stays placeable in any slot (back-compat — I5).
+    // A categorized dish may only go in its own category's slot; a null-category dish may go in any.
     if (dish.category != null && dish.category !== input.slot) throw new ValidationError("Dish category does not match slot");
     const mealDay = await mealMenuDay(week.foodCategory);
     if (mealDay) {
@@ -194,7 +188,7 @@ export const menuService = {
 
   async reorderItems(input: { menuWeekId: string; dayOfWeek: DayOfWeek; slot: string; orderedItemIds: string[] }) {
     await draftWeekId(input.menuWeekId);
-    // Raw bulk position update by public id; NOT audited (matches existing bulk pattern). Documented.
+    // Bulk position update by public id; deliberately not audited.
     await Promise.all(input.orderedItemIds.map((pid, idx) => db.update(menuItems).set({ position: idx }).where(eq(menuItems.publicId, pid))));
   },
 
@@ -274,8 +268,7 @@ export const menuService = {
       if (!allowed.has(item.slot)) throw new ValidationError(`Category "${item.slot}" is not enabled`);
       const dish = dishByPublicId.get(item.dishId);
       if (!dish) throw new ValidationError("Dish not found");
-      // A categorized dish may only be placed in its own category's slot; a
-      // null-category dish stays placeable in any slot (back-compat — I5).
+      // A categorized dish may only go in its own category's slot; a null-category dish may go in any.
       if (dish.category != null && dish.category !== item.slot) throw new ValidationError("Dish category does not match slot");
       const cellKey = `${item.dayOfWeek}:${item.slot}:${item.dishId}`;
       if (seenCell.has(cellKey)) throw new ValidationError("The same dish is listed twice in one day and category");
@@ -388,17 +381,8 @@ export const menuService = {
   },
 
   /**
-   * Soft check for the builder: which (plan, day, category) cells would leave a
-   * subscriber without a dish if this week went live now. Warnings only — release()
-   * does not consult this list.
-   *
-   * The builder shows the union of categories across a plan type, and offers dishes filtered
-   * by dishes.category — but what a subscriber actually receives is filtered by dish_plans
-   * membership. So an admin can fill a day that is empty for the veg plan and get no
-   * feedback unless we surface it here.
-   *
-   * Only days that already have dishes are checked: a week that deliberately skips Sunday
-   * is not an error, but a Monday built for non-veg only is worth a warning.
+   * Which (plan, day, category) cells would leave a subscriber without a dish. Warnings only: release() ignores them.
+   * The builder offers dishes by category but subscribers receive them by plan. Only days that already have dishes are checked.
    */
   async releaseProblems(weekPublicId: string): Promise<
     { kind: "missing" | "extra"; day: DayOfWeek; planName: string; planPublicId: string; categoryKey: string; categoryLabel: string; dishNames: string[] }[]
@@ -553,8 +537,7 @@ export const menuService = {
     await evictPublishedCache();
   },
 
-  // getPublishedWeek caches slots + theme per plan; callers that change either
-  // (slot edits, meal-type theme) must evict so the public poster isn't stale.
+  // getPublishedWeek caches slots and theme; callers that change either must evict so the public poster isn't stale.
   evictPublishedCache,
 
   async listWeeks(foodCategory: string) {
@@ -601,7 +584,6 @@ export const menuService = {
     });
   },
 
-  /** Dishes the menu builder can offer: active only, with their plan. */
   async activeDishes(foodCategory: string) {
     return db.select({ id: dishes.publicId, name: dishes.name, category: dishes.category, planId: plans.publicId })
       .from(dishes).innerJoin(plans, eq(plans.id, dishes.planId))

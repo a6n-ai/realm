@@ -16,7 +16,6 @@ export function SettingsCard({
   id: string;
   title: string;
   description?: string;
-  /** A status pill or small control, top right. */
   status?: ReactNode;
   children: ReactNode;
   hint?: ReactNode;

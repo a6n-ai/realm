@@ -6,7 +6,6 @@ import { TopicCards } from "@/components/customer/support/topic-cards";
 import type { SupportOrderOptions } from "@/lib/support/support.page-data";
 import { TICKET_CATEGORIES } from "@/lib/support/ticket-taxonomy";
 
-/** The support page's heading; without options yet, it stands alone. */
 export function SupportHeaderView({ options }: { options?: SupportOrderOptions }) {
   return (
     <PageHeader

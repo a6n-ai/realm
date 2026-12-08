@@ -16,7 +16,6 @@ export type PickCategoryGroup = {
   key: string;
   label: string;
   selectable: boolean;
-  /** Number of composition picks (cells) — never hardcoded. */
   chooseCount: number;
   cells: GridCell[];
   /** Human portions aligned to pickIndex order (1st cell → portions[0]). */
@@ -76,7 +75,6 @@ export type MealSummaryLine = {
   lines: string[];
 };
 
-/** Food-first summary from current effective selections + portions. */
 export function buildMealSummary(
   groups: PickCategoryGroup[],
   picked: Record<string, string>,

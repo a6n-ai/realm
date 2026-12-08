@@ -2,7 +2,6 @@ import type { ResourceLabel } from "@foundry/crm";
 
 export type AreaBadge = { resource: string; label: string };
 
-/** Areas where the person holds at least one action. */
 export function heldAreas(permissions: Record<string, string[]>, resources: ResourceLabel[]): AreaBadge[] {
   return resources
     .filter((r) => r.actions.some((a) => permissions[r.resource]?.includes(a.action)))

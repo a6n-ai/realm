@@ -11,7 +11,7 @@ type Props = {
   contentType?: string;
 };
 
-/** Mount once per marketing page view: Pixel + CAPI ViewContent with one event_id. */
+/** Mount once per view: Pixel and CAPI share one event_id. */
 export function MetaViewContent({ contentIds, contentName, contentType = "product" }: Props) {
   const fired = useRef(false);
 

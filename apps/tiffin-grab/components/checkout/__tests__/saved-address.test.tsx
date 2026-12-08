@@ -33,7 +33,6 @@ vi.mock("@/lib/wizard/actions", () => ({
 const updateSavedAddress = vi.fn();
 vi.mock("@/lib/account/address-actions", () => ({ updateSavedAddress: (...a: unknown[]) => updateSavedAddress(...a) }));
 
-// Checkout is signed-in only (the page redirects signed-out visitors).
 const MEMBER = { fullName: "Jane Doe", email: "jane@example.com" };
 
 const selections: WizardSelections = {
@@ -48,7 +47,7 @@ const BOOK = [saved("adr_home", "Home", "9 Bay St", true), saved("adr_work", "Wo
 const PREFILL = { fullName: "Jane Doe", phone: "4165551234", email: "jane@example.com" };
 
 describe("Checkout with saved addresses", () => {
-  // No vitest globals here, so Testing Library does not auto-clean between tests.
+  // No vitest globals, so Testing Library does not auto-clean between tests.
   afterEach(cleanup);
   beforeEach(() => {
     confirmSubscription.mockClear();

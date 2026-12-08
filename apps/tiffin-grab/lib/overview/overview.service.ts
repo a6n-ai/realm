@@ -1,7 +1,7 @@
 import { orgScope, type Visible, noVisibleOrgs } from "@/lib/tenant/org-scope";
 import { ratePct } from "@/lib/money";
 import "server-only";
-import { cache } from "react";
+import { cache } from "@/lib/runtime/request-cache";
 import { and, eq, gt, gte, isNotNull, isNull, lte, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { deliveries, orders, plans, users } from "@/db/schema";
@@ -30,8 +30,8 @@ export type OverviewSeries = {
 const rate = (r: { ended: number; renewed: number }) => (r.ended > 0 ? ratePct(r.renewed, r.ended) : null);
 
 /**
- * Sourced from the Analytics daily scorecard, `countOrders` (date range opened up) and the Orders
- * page's `getOrdersOverview`. `cache` shares one read between the tiles card and the pace card.
+ * Sourced from the Analytics daily scorecard, `countOrders` (date range opened up) and the Orders page's
+ * `getOrdersOverview`.
  */
 export const getOverviewSeries = cache(async (visible: Visible, today: string, now: number): Promise<OverviewSeries> => {
   const { timezone: tz } = await getAppSettings();

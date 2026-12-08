@@ -56,10 +56,8 @@ export async function pricingPageData() {
     .filter((d) => d != null)
     .sort((a, b) => parseInt(a.label) - parseInt(b.label));
 
-  // Live calculator data: each size's real rate and the days it can be eaten (its allowed days; no
-  // weekend for sizes without a weekend dish), and each plan length's best duration discount (Home's rule).
-  // The calculator prices a plan, as the plan builder does: the trial has its own card (and its own
-  // day rules, Mon to Fri), so it stays out, and the calculator opens on a size that serves every day.
+  // The calculator prices a plan as the builder does; the trial has its own card and day rules (Mon to Fri), so it
+  // stays out.
   const mathPlans: MathPlan[] = plans.map((p) => ({
     key: p.key,
     label: DIET_LABEL[p.key] ?? p.name,

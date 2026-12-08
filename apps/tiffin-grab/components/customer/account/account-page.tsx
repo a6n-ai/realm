@@ -134,16 +134,12 @@ export function AccountPage({
   user: AccountUser;
   role: RoleValue;
   active: AccountSection | null;
-  /** Saved delivery addresses (customers only). */
   addresses?: SavedAddress[];
-  /** Stripe is connected: the Payment methods section exists. */
   cardsOn?: boolean;
   cards?: SavedCardView[];
-  /** Admin delivery strategies offered as each address's drop-off. */
   dropOff?: DropOffCatalog;
-  /** Address public id → its drop-off's strategy public id. */
   dropOffs?: Record<string, DropOffValue>;
-  /** Google sign-in link state; null when Google is off or another section is open. */
+  /** Null when Google is off or another section is open. */
   google?: { connected: boolean } | null;
 }) {
   const sections = sectionsForRole(role, { cards: cardsOn });
@@ -152,7 +148,6 @@ export function AccountPage({
   const pick = (keys: AccountSectionKey[]) => sections.filter((s) => keys.includes(s.key));
   const groups = [
     { header: "Account", rows: pick(["security", "contact", "payment-methods"]), footer: undefined },
-    // The allergens note belongs to the Dietary row, so it only shows when that row does.
     { header: "Preferences", rows: pick(["address", "dietary", "notifications"]), footer: sections.some((s) => s.key === "dietary") ? "Allergens are flagged on every order." : undefined },
   ].filter((g) => g.rows.length > 0);
   return (
@@ -175,7 +170,6 @@ export function AccountPage({
               {g.footer && <GroupFooter>{g.footer}</GroupFooter>}
             </div>
           ))}
-          {/* Finances lives in the header coin pill too; Settings lists it so it's found where accounts usually keep money. */}
           <div>
             <GroupHeader>Money</GroupHeader>
             <ListGroup>

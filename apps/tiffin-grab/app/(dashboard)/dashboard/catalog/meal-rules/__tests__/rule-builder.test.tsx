@@ -43,12 +43,10 @@ describe("RuleForm", () => {
       />
     );
 
-    // Verify the 3 action cards exist
     expect(screen.getByRole("radio", { name: /Limit Quantity/i })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: /Disallow Dishes/i })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: /Cannot Combine/i })).toBeInTheDocument();
 
-    // Verify "Limit Quantity" is initially selected
     expect(screen.getByRole("radio", { name: /Limit Quantity/i })).toHaveAttribute("aria-checked", "true");
     expect(screen.getByLabelText(/Maximum dishes/i)).toBeInTheDocument();
   });
@@ -74,7 +72,6 @@ describe("RuleForm", () => {
     const lastCall = setDraft.mock.calls.at(-1)![0];
     expect(lastCall.action).toBe("forbid");
 
-    // Re-render with new draft
     rerender(
       <RuleForm
         draft={lastCall}
@@ -107,7 +104,6 @@ describe("RuleForm", () => {
     const lastCall = setDraft.mock.calls.at(-1)![0];
     expect(lastCall.action).toBe("cannot_coexist");
 
-    // Re-render with new draft
     rerender(
       <RuleForm
         draft={lastCall}

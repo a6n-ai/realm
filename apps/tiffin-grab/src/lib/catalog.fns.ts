@@ -6,7 +6,6 @@ import { catalogResourcePageData, trialSettingsPageData } from "@/lib/catalog/ca
 import { deliveryChargesPageData, deliveryTypesPageData, deliveryZonesPageData } from "@/lib/services/delivery.page-data";
 import { guard } from "./guarded";
 
-// The URL's query, as plain strings (see src/search.ts).
 const query = z.record(z.string(), z.string().optional());
 
 export const loadCatalogIndex = createServerFn({ method: "GET" }).handler(async () => {

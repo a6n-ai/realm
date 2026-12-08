@@ -4,7 +4,7 @@ import { ValidationError } from "@foundry/commons";
 import { db } from "@/db/client";
 import { inquiries, inquiryActivities, leadSources, users } from "@/db/schema";
 
-// Contact action transitively imports the session service (NextAuth) — stub it.
+// Contact action transitively imports @/lib/auth; stub it.
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 const tracked = vi.hoisted(() => ({ calls: 0 }));
 vi.mock("@/lib/services/tracking", () => ({ trackConversion: () => { tracked.calls++; } }));
@@ -73,9 +73,7 @@ describe("createWebsiteInquiry", () => {
   });
 
   it("rejects a submission with no email and writes nothing", async () => {
-    // The inquiry this creates needs an email — it is the customer's login path.
-    // Before the contact form required one, an emailless submission reached
-    // InquiriesService.create, threw there, and the lead was silently lost.
+    // The inquiry needs an email (the customer's login path); without one the lead was silently lost.
     await expect(
       createWebsiteInquiry({ fullName: "No Email", phone: "+16475559004", email: "" }),
     ).rejects.toBeInstanceOf(ValidationError);

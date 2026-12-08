@@ -12,11 +12,9 @@ export interface PlanSummaryProps {
   startDate?: string;
   /** From the server PricingResult; display only. */
   tiffinCount: number;
-  /** Add-ons riding in every tiffin. */
   addons?: { name: string; qty: number }[];
 }
 
-/** "What you're getting" card shown above the price breakdown. */
 export function PlanSummary({ baseline, mealName, deliveryName, eatingDays, weeks, startDate, tiffinCount, addons = [] }: PlanSummaryProps) {
   const perWeek = eatingDays.length;
   return (

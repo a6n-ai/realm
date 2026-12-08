@@ -1,9 +1,5 @@
 import { Skeleton } from "@/components/kit";
 
-/**
- * SubscribeChrome's shape: full-bleed 64px bar, logo + Back (sm up) left, step tag centered, Close right.
- * `chip` adds the running-total pill (count badge + total) that renew and checkout show beside Close.
- */
 export function ChromeSkeleton({ chip = false }: { chip?: boolean }) {
   return (
     <div className="mb-6 mr-[calc(50%-50vw)] ml-[calc(50%-50vw)] border-b border-border pt-[env(safe-area-inset-top)]">

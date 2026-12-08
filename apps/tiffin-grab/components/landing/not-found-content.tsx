@@ -12,14 +12,12 @@ export function NotFoundContent() {
           title={<>This tiffin went to the wrong <span className="c-accent">door.</span></>}
           lede="The page you asked for is not here. It may have moved, or the link has a typo."
         />
-        {/* One primary way back, then quiet text links (the home page's action pattern). */}
         <div className="lp-actions lp-actions--start">
           <Link href="/" className="lp-cta">Back to home</Link>
           <Link href="/menu" className="lp-textlink">This week&apos;s menu<ArrowRight aria-hidden className="size-4" strokeWidth={2} /></Link>
           <Link href="/contact" className="lp-textlink">Contact us<ArrowRight aria-hidden className="size-4" strokeWidth={2} /></Link>
         </div>
       </div>
-      {/* The home page's tiffin, packed and still steaming, waiting at the wrong address. */}
       <figure className="tg-plate tg-lost__fig tg-lost__fig--steam m-0">
         <span className="tg-plate__corner" data-c="tl">Fig 404</span>
         <span className="tg-plate__corner" data-c="br">Still warm</span>

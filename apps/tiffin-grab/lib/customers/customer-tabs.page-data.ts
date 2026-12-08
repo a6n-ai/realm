@@ -30,8 +30,8 @@ import { walletLedgerRows, type WalletSortColumn } from "@/lib/wallet/wallet-led
 
 type Search = Record<string, string | undefined>;
 
-// Each app gates the tab's own permission before calling these; what a part needs beyond that is checked here.
-// The profile carries the internal id: it goes in, never out.
+// The caller gates the tab's own permission; what a part needs beyond that is checked here. The profile carries the
+// internal id: it goes in, never out.
 
 const ACCOUNT_TYPE = { address: "account_address", wallet: "account_wallet", inquiry: "account_inquiry" } as const;
 
@@ -85,7 +85,6 @@ function fullAddress(line: string | null, unit: string | null, city: string | nu
   return [base, ...tail].filter(Boolean).join(", ");
 }
 
-/** Every subscription, then where live plans deliver. */
 export async function customerOrdersData(profile: CustomerProfile, search: Search) {
   const [canFinance, { timezone }] = await Promise.all([can({ finance: ["read"] }), getAppSettings()]);
   const [all, changes] = await Promise.all([

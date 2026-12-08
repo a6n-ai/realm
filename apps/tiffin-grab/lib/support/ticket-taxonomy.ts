@@ -1,20 +1,8 @@
 /**
- * Two-level support ticket taxonomy — the single source of truth for the customer
- * picker, server-side validation, and admin/analytics labels.
- *
- * Category values are `ticket_category` enum members. Three of them predate this
- * taxonomy and are deliberately reused rather than replaced (`order`, `billing`,
- * `general`) so ticket analytics stay continuous across the change instead of
- * splitting into near-duplicate buckets.
- *
- * `catering` is intentionally absent: it is a legacy enum value with no home in
- * the current taxonomy. Old tickets keep it (see LEGACY_CATEGORY_LABEL) but it is
- * no longer offered to customers. Postgres cannot drop an enum value without
- * rewriting every dependent column, so it stays in the type forever.
- *
- * Sub-category is stored as free `text` rather than an enum: 50+ values across 9
- * groups would make every future taxonomy tweak a migration. Validation happens
- * here instead, in `isValidPair`.
+ * The two-level ticket taxonomy for the customer picker, server validation and admin labels. Category values are
+ * `ticket_category` enum members.
+ * `catering` is on old rows only: Postgres cannot drop an enum value without rewriting dependent columns.
+ * Sub-category is free `text`, validated by `isValidPair`, so a taxonomy tweak needs no migration.
  */
 
 export const TICKET_CATEGORIES = [
@@ -134,18 +122,15 @@ export function isTicketCategory(value: string): value is TicketCategoryValue {
   return CATEGORY_SET.has(value);
 }
 
-/** A sub-category is only valid inside the category it belongs to. */
 export function isValidPair(category: string, subcategory: string): boolean {
   if (!isTicketCategory(category)) return false;
   return SUBCATEGORIES[category].some((s) => s.value === subcategory);
 }
 
-/** Human label for any category value, including retired ones on historical rows. */
 export function categoryLabel(value: string): string {
   return CATEGORY_LABEL[value as TicketCategoryValue] ?? LEGACY_CATEGORY_LABEL[value] ?? value;
 }
 
-/** Human label for a sub-category within its category; falls back to the raw value. */
 export function subcategoryLabel(category: string, subcategory: string | null): string | null {
   if (!subcategory) return null;
   if (!isTicketCategory(category)) return subcategory;

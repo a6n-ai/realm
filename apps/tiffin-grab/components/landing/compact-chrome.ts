@@ -2,13 +2,12 @@
 
 import { useEffect } from "react";
 
-// Safari 26's bottom bar, measured on iOS: it collapses after about 32px of steady scrolling down and opens
-// again only after about 62px of scrolling up, counted within one touch (separate small nudges never add up),
-// so small nudges either way change nothing. It is always open at the top and the end of the page. The dock follows it through one flag on <html>; the header keeps its size.
+// Mirrors Safari 26's bottom bar (measured on iOS): collapses after ~32px of scrolling down, reopens after ~62px up
+// within one touch, always open at the top and end of the page.
 const COLLAPSE_PX = 32;
 const EXPAND_PX = 62;
 
-/** `anchor` is where the current run of scrolling in one direction started. */
+/** `anchor` is where the current one-direction run started. */
 export type ChromeScroll = { last: number; anchor: number; compact: boolean };
 
 export function chromeStep(s: ChromeScroll, y: number, atEnd: boolean): ChromeScroll {
@@ -32,7 +31,7 @@ export function useCompactChrome() {
     const root = document.documentElement;
     let s: ChromeScroll = { last: scrollY, anchor: scrollY, compact: false };
     const onScroll = () => {
-      // A tap on the small dock opens it (expandChrome) without a scroll: start from what the page shows.
+      // A tap opens the dock without a scroll, so start from what the page shows.
       s = chromeStep({ ...s, compact: isChromeCompact() }, scrollY, scrollY + innerHeight >= root.scrollHeight - 4);
       if (s.compact) root.dataset.chrome = "compact";
       else expandChrome();

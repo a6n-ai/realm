@@ -21,7 +21,6 @@ import { forSite } from "@/lib/services/google-analytics/config";
 import { getAppSettings } from "@/lib/settings";
 import { guard } from "./guarded";
 
-// Loaders of the remaining plain settings pages: the same permission and reads as each Next page, returning only what it shows.
 const site = (raw: unknown) => parseSite(typeof raw === "string" ? raw : undefined);
 
 export const loadSettingsDirectory = createServerFn({ method: "GET" }).handler(async () => {
@@ -38,7 +37,7 @@ export const loadPublicWebsite = createServerFn({ method: "GET" })
   });
 
 export const loadHolidays = createServerFn({ method: "GET" }).handler(async () => {
-  await guard({ settings: ["read"] }); // the settings layout\'s check
+  await guard({ settings: ["read"] }); // the settings layout's check
   await guard({ holiday: ["read"] });
   const visible = await resolveSessionVisibleOrgIds(await getSession());
   const [{ timezone }, rows, waiting, organizations] = await Promise.all([getAppSettings(), listHolidays(visible), listNeedsPlacing(visible), listDeclarableOrganizations(visible)]);
@@ -50,7 +49,7 @@ export const loadHolidays = createServerFn({ method: "GET" }).handler(async () =
 export const loadHoliday = createServerFn({ method: "GET" })
   .validator((raw: unknown) => String(raw))
   .handler(async ({ data: id }) => {
-    await guard({ settings: ["read"] }); // the settings layout\'s check
+    await guard({ settings: ["read"] }); // the settings layout's check
     await guard({ holiday: ["read"] });
     const visible = await resolveSessionVisibleOrgIds(await getSession());
     const [{ timezone }, waiting] = await Promise.all([getAppSettings(), listNeedsPlacing(visible)]);
@@ -93,7 +92,7 @@ export const loadPromotion = createServerFn({ method: "GET" })
     }
     const [{ timezone, currency }, available] = await Promise.all([getAppSettings(), couponsService.listAvailable().catch(() => [])]);
     const coupons = available.map((c) => ({ code: c.code, name: c.name, badge: couponHeadline(c, currency) }));
-    // A linked code that has since expired is still shown so saving does not silently unlink it.
+    // A linked code that has expired is still shown, so saving does not unlink it.
     if (promotion?.couponCode && !coupons.some((c) => c.code === promotion.couponCode)) coupons.unshift({ code: promotion.couponCode, name: "no longer listed", badge: "" });
     return {
       title: promotion ? promotion.title : "New promotion",
@@ -137,7 +136,7 @@ export const loadGoogleReviews = createServerFn({ method: "GET" })
     const cfg = await getGoogleReviewsConfig(siteConfigStore(integrationsConfigStore, data));
     const hasAccess = await reviewsAccess();
     const placeId = cfg.placeId ?? "";
-    // Capped by the lease in lib/landing/reviews, as on the Next page.
+    // Capped by the lease in lib/landing/reviews.
     const summary = placeId && hasAccess ? await cachedReviewsSummary(placeId) : null;
     return { site: data, hasAccess, placeId, summary };
   });

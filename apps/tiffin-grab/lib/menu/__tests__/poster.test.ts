@@ -25,8 +25,7 @@ describe("buildPosterColumns", () => {
   });
 
   it("lists a dish once in the merged weekend column when sat and sun carry the same menu", () => {
-    // Sat and Sun are stored separately now, and the usual case is identical weekend
-    // dishes — the poster still displays one Weekends column, so it must not print each twice.
+    // Sat and Sun are stored separately and usually hold identical dishes; the one Weekends column must not print each twice.
     const cols = buildPosterColumns(tiffinSlots, [
       { dayOfWeek: "sat", slot: "lunch", dishName: "Veg Pasta", position: 0 },
       { dayOfWeek: "sun", slot: "lunch", dishName: "Veg Pasta", position: 0 },

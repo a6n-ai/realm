@@ -11,7 +11,6 @@ export function StepBaseline({
   currentPlan = null,
   compact = false,
 }: {
-  /** One line of diet pills above the meal sizes (the 2-page wizard), instead of a card per plan. */
   compact?: boolean;
   catalog: ClientCatalogSnapshot;
   selections: WizardSelections;
@@ -20,8 +19,7 @@ export function StepBaseline({
 }) {
   const pick = (key: string) => {
     const p = selectablePlans(catalog).find((x) => x.key === key);
-    // Dish selection happens per-delivery after subscribing, not here: mealSlots just mirrors the plan's full
-    // category set so pricing's "at least one category" guard is satisfied.
+    // Dishes are picked per delivery; mealSlots mirrors the plan's categories to satisfy pricing's "at least one" guard.
     if (p && p.key !== selections.planKey) set({ planKey: p.key, mealSizeId: "", mealSlots: p.offeredSlots ?? [] });
   };
   if (compact) {
@@ -29,7 +27,6 @@ export function StepBaseline({
     const chosen = plans.find((p) => p.key === selections.planKey);
     return (
       <div className="flex flex-col gap-2">
-        {/* A choice, not tabs: the kit's segmented radio group (arrow keys, roving tab stop). */}
         <ChoiceGroup label="Diet" value={selections.planKey ?? ""} onChange={pick} className="c-seg w-full">
           {plans.map((p) => <SegmentOption key={p.key} value={p.key}>{p.name.replace(/\s*plan$/i, "")}</SegmentOption>)}
         </ChoiceGroup>

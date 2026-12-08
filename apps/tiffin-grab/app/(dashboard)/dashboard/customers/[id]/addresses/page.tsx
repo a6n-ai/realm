@@ -7,7 +7,6 @@ import { loadCustomer } from "../data";
 export default async function CustomerAddressesPage({ params }: { params: Promise<{ id: string }> }) {
   await requirePagePermission({ customer: ["read"] });
   const { id } = await params;
-  // Same staff gate and not-found as the other tabs.
   await loadCustomer(id);
   return <CustomerAddresses customerPublicId={id} initial={await customerAddresses(id)} />;
 }

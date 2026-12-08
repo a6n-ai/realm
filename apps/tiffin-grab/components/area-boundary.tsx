@@ -4,9 +4,8 @@ import { useEffect } from "react";
 import { isAppPath } from "@/lib/routing/apex";
 import { showSplash } from "@/components/cross-host-splash";
 
-// The public site and the signed-in app ship separate Tailwind builds (app/styles/public.css, app/styles/app.css).
-// Two builds in one document fight over the same utilities (`hidden` vs `md:block`, in load order), so a link
-// that crosses between them loads the page fresh instead of navigating in place.
+// The public site and the app ship separate Tailwind builds, which fight over the same utilities in one document,
+// so a link that crosses between them loads the page fresh.
 export function AreaBoundary() {
   useEffect(() => {
     const onClick = (e: MouseEvent) => {

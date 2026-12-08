@@ -2,8 +2,7 @@ import { Badge } from "@foundry/ui/badge";
 import type { MealSizeView } from "@/lib/catalog/types";
 import { MealSizePrice } from "@/components/wizard/meal-size-price";
 
-// Public Veg/Non-Veg badge is derived from the size's owning plan; other plans
-// (e.g. healthy) get no badge.
+// Plans other than veg/non-veg get no badge.
 const PLAN_BADGE: Record<string, string> = { veg: "Veg", "non-veg": "Non-Veg" };
 
 export function MealCard({ meal, className = "rounded-lg border p-6" }: { meal: MealSizeView; className?: string }) {

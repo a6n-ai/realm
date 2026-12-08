@@ -5,23 +5,10 @@ import { mealSizes, plans } from "./catalog";
 import { organization } from "./organizations";
 
 /**
- * Configurable meal constraints evaluated against a proposed final meal
- * (picks + post-swap category counts). Empty table = no extra constraints —
- * existing orders keep working without backfill.
- *
- * A rule is: SCOPE (which orders it applies to) + WHEN (conditions matching
- * individual picks) + THEN (an action on how many picks may match).
- *
- * Scope lives in columns rather than conditions because it selects which rules
- * to LOAD for an order (indexed lookup), whereas conditions filter dishes
- * WITHIN a loaded rule. A meal size is a property of the order, not of a dish,
- * so it belongs here and not in the condition list.
- *
- * Deliberately NOT owned here (each keeps its existing home):
- *   meal_size_items.max_tu_amount ......... TU ceiling per category
- *   dish_categories.max_picks_per_tiffin .. pick ceiling per category
- *   category_swap_pairs ................... swap eligibility
- *   meal-size/plan dish allowlists ........ serving safety
+ * Configurable meal constraints on a proposed final meal (picks + post-swap category counts). A rule is
+ * SCOPE (which orders load it, hence columns) + WHEN (conditions on individual picks) + THEN (an action on how
+ * many may match). Not owned here: meal_size_items.max_tu_amount, dish_categories.max_picks_per_tiffin,
+ * category_swap_pairs, and the meal-size/plan dish allowlists.
  */
 export const mealRuleCondition = pgEnum("meal_rule_condition", MEAL_RULE_CONDITIONS);
 
@@ -64,8 +51,7 @@ export const mealRules = pgTable("meal_rules", {
   priority: integer("priority").notNull().default(0),
   enabled: boolean("enabled").notNull().default(true),
 
-  // --- Legacy single-condition shape. Backfilled into meal_rule_conditions by
-  // migration 00NN and dropped in a later one, once the new path has run in prod.
+  // Legacy single-condition columns; conditions now live in meal_rule_conditions.
   planId: bigint("plan_id", { mode: "bigint" }).references(() => plans.id, { onDelete: "cascade" }),
   categoryKey: text("category_key"),
   condition: mealRuleCondition("condition"),

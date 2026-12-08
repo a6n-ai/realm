@@ -1,15 +1,7 @@
 import type { FacetDef } from "@foundry/design-system";
 import type { ResourceDef } from "./resource-config";
 
-/**
- * Filter spec per resource, derived from its own field definitions so every
- * catalog page gets the same facet bar the orders and inquiries lists use
- * instead of a bespoke one each.
- *
- * - search over the text fields (plus `key` for keyed resources)
- * - a status pill pair, since every resource has a retire/restore state
- * - a `multi` facet for any select/multiselect field with resolvable options
- */
+/** Derived from each resource's field definitions, so every catalog page gets the same facet bar. */
 export function catalogFacets(def: ResourceDef, dynamicOptions: Record<string, { value: string; label: string }[]>): FacetDef[] {
   const spec: FacetDef[] = [];
 

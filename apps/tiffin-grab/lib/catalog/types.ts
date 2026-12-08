@@ -65,7 +65,7 @@ export interface CatalogDiscount {
   percent: number;
   minWeeks: number | null;
   minEatingDays: number | null;
-  /** Delivery or plan length only: units in the whole plan; absent on a snapshot cached before this field. */
+  /** Delivery or plan length only: units in the whole plan. */
   minTiffins?: number | null;
   foodCategory: string;
 }
@@ -97,7 +97,6 @@ export interface StrategyGroupView {
 export interface StrategyConnectionView {
   publicId: string;
   name: string;
-  /** Tag public id. */
   groupId: string;
 }
 
@@ -123,18 +122,11 @@ export interface CatalogSnapshot {
   frequencies: { id: bigint; publicId: string; key: string; name: string; daysPerWeek: number; weekdays: string[] | null; foodCategory: string }[];
   durations: { id: bigint; publicId: string; weeks: number }[];
   zones: { id: bigint; publicId: string; name: string; radiusKm: number | null; postalPrefixes: string[]; slotWindow: string | null; active: boolean; lat?: number | null; lng?: number | null }[];
-  // category key -> display label. Same source the customer day view threads into
-  // day-detail.tsx (dishCategoriesService), so a swap's category reads the same
-  // whether it's on the calendar or in the subscribe wizard. Optional so existing
-  // fixtures/tests that build a snapshot by hand don't all need updating; callers
-  // fall back to the raw category key when it's absent.
+  // category key -> display label; callers fall back to the raw key when absent.
   categoryLabels?: Record<string, string>;
   // category key -> its admin-picked icon (lib/catalog/category-icons.ts); unset keys are absent.
   categoryIcons?: Record<string, string>;
-  // dish-category key -> add-ons offered with it (addons.category).
-  // An add-on shows for a meal size when its category is on the plan's menu —
-  // see mealSizeAddons. Optional for the
-  // same back-compat reason as categoryLabels.
+  // dish-category key -> add-ons offered with it (see mealSizeAddons).
   addonsByCategory?: Record<string, CatalogAddon[]>;
   minTiffinsPerWeek?: number;
   // App-settings timezone: "today" for start dates is this zone's calendar date.
@@ -179,10 +171,7 @@ export interface CatalogSnapshot {
   };
 }
 
-// Client-facing snapshot: no internal bigint id crosses the wire. Client
-// components select by publicId (meal size) or business key (plan/frequency).
-// Both server-only ids are stripped for the wire; the client selects by
-// publicId and filters by the string planKey.
+// No internal bigint id crosses the wire: the client selects by publicId and filters by planKey.
 export type ClientMealSizeView = Omit<MealSizeView, "id" | "planId">;
 
 export interface ClientCatalogSnapshot {
@@ -234,11 +223,9 @@ export interface ClientCatalogSnapshot {
 export type CatalogAddon = { key: string; name: string; category: string; planKey?: string | null; tuAmount: number; pricePerTiffin: number; maxQty: number; portion?: string | null };
 
 /**
- * Add-ons any meal size may carry, independent of its rows and its plan (a Sabzi Only
- * size can still add rice). Each add-on picks from its own plan's menu, never the
- * order's, and is offered when that menu releases its category (plan.offeredSlots, the
- * same list the menu builder publishes), so every add-on row has a dish to pick.
- * The one eligibility rule for the wizard, the admin order form and server-side pricing.
+ * Independent of the meal size's rows and plan: each add-on picks from its own plan's menu and is offered when that
+ * menu releases its category (plan.offeredSlots).
+ * The one eligibility rule for the wizard, the admin order form and server pricing.
  */
 export function mealSizeAddons(
   catalog: { plans: { key: string; offeredSlots: string[] }[]; addonsByCategory?: Record<string, CatalogAddon[]> },

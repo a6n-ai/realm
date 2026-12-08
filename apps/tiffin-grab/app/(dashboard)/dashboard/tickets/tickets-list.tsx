@@ -26,9 +26,6 @@ const STATUS_PILLS = [
   { key: "overdue", label: "Overdue" },
 ];
 
-// Single source of truth for the table's columns. DataTable renders the header
-// and DataTable.Skeleton renders the loading twin from this same array, so the
-// two can never drift.
 const COLUMNS: readonly Column<QueueSortColumn | "chevron">[] = [
   { key: "subject", label: "Subject", sortable: true },
   { key: "customer", label: "Customer", sortable: true },
@@ -61,7 +58,6 @@ export function TicketsList({
   statusCounts: { status: string; n: number }[];
   sort: SortState<QueueSortColumn>;
 }) {
-  // Status, owner and search all filter on the server; a change resets to page 0.
   const tz = useTimezone();
   const nav = useListNav();
   const pathname = usePathname();
@@ -186,7 +182,6 @@ export function TicketsList({
   );
 }
 
-// Loading twin is now owned by DataTable — same COLUMNS, zero drift.
 export function TicketsListSkeleton() {
   return (
     <TableRowsSkeleton

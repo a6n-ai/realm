@@ -1,12 +1,6 @@
 import type { Column } from "@/components/ds";
 
-// Single source of truth for the table's columns: TemplateList renders the header
-// and DataTableSkeleton renders the loading twin from this same array, so the two
-// can never drift.
-//
-// Deliberately NOT in template-list.tsx: that module is "use client", so its
-// exports reach the RSC graph as client references. The server-rendered skeleton
-// iterates these columns, which would throw on a reference.
+// Not in template-list.tsx: it is "use client", and the server skeleton iterating a client reference would throw.
 export type TemplateSortColumn = "event" | "channels" | "updated";
 
 export const TEMPLATE_COLUMNS: readonly Column<TemplateSortColumn | "type" | "actions">[] = [

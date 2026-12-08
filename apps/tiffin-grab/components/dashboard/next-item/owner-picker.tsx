@@ -6,7 +6,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 
 export type OwnerOption = { value: string; label: string; href: string };
 
-/** Switches whose queue the Next card shows by navigating to the chosen owner's href. */
 export function OwnerPicker({ label, options }: { label: string; options: OwnerOption[] }) {
   const router = useRouter();
   return (

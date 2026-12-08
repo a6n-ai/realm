@@ -17,7 +17,6 @@ export const ACTION_SHEETS: Record<TripAction, ComponentType<ActionSheetProps>> 
   address: AddressSheet,
 };
 
-/** A meal plan chooses counts per dish; a day plan chooses dishes per item. */
 export function pickSheetFor(plan: PlanView): ComponentType<ActionSheetProps & { staff?: boolean }> {
   return plan.ctx.quantity ? MealCountSheet : PickSheet;
 }

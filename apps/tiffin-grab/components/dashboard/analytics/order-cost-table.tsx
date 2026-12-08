@@ -24,7 +24,7 @@ const COLUMNS: readonly Column<Key>[] = [
   { key: "profit", label: "Gross profit", align: "right", width: "w-28" },
 ];
 
-/** Paid tiffins only — free ones have no selling price. */
+/** Free tiffins have no selling price. */
 function pricePerTiffin(r: OrderCostRow): number | null {
   const paid = r.tiffins - r.free;
   if (paid <= 0) return null;

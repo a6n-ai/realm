@@ -6,7 +6,6 @@ import type { ImageDeps } from "./image-save";
 import { saveImage } from "./details-store";
 import { listedSizes } from "./products";
 
-/** The real catalog, files base and Merchant settings behind setSizeImage. */
 export async function imageDeps(): Promise<ImageDeps> {
   return {
     base: filesPublicBaseUrl(),

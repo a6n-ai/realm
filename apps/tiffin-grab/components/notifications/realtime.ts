@@ -16,7 +16,7 @@ type Hub = {
   close: () => void;
 };
 
-/** One WebSocket per channel per tab — bell + shell share `notify:<user>`. */
+/** One WebSocket per channel per tab. */
 const hubs = new Map<string, Hub>();
 
 export function subscribeChannel(
@@ -47,10 +47,7 @@ export function subscribeChannel(
   };
 }
 
-/**
- * Bell transport: shared personal hub on `notify:<user>`.
- * The frame carries no payload, so this calls back with nothing and the bell refetches its feed.
- */
+/** The frame carries no payload, so the bell refetches its feed. */
 export function makeSubscriber(userPublicId: string, bootstrap?: RealtimeBootstrap) {
   const channel = notifyChannel(userPublicId);
   return async (onEvent: (n?: RealtimeNotification) => void): Promise<() => void> =>

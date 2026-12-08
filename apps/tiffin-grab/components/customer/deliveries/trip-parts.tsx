@@ -18,7 +18,7 @@ export const weekday = (iso: string) => WEEKDAY_SHORT.format(d(iso));
 
 export function statusMeta(t: Trip): { label: string; tone: Tone; dot: DeliveryStatus | null } {
   const m = (label: string, dot: DeliveryStatus, tone: Tone = STATUS_TONE[dot]) => ({ label, tone, dot });
-  // A day a holiday closed reads Holiday whatever its row status (paused, or held and tagged after the fact).
+  // A day a holiday closed reads Holiday whatever its row status.
   if (t.holidayName) return m("Holiday", "holiday");
   switch (t.status) {
     case "upcoming": return m(t.isMakeup ? "Make-up" : "Upcoming", "upcoming");
@@ -36,13 +36,12 @@ export function statusMeta(t: Trip): { label: string; tone: Tone; dot: DeliveryS
 
 const MOVED_TRIP: Trip["status"][] = ["rescheduled", "combined-into", "holiday"];
 
-/** A moved-away eating day reads "Moved" even while its old trip keeps delivering other days. */
+/** Reads "Moved" even while its old trip delivers other days. */
 export function rowMeta(row: EatingRow): ReturnType<typeof statusMeta> {
   if (row.trip.holidayName) return statusMeta(row.trip);
   return row.movedTo && !MOVED_TRIP.includes(row.trip.status) ? { label: "Moved", tone: STATUS_TONE.combined, dot: "combined" } : statusMeta(row.trip);
 }
 
-/** Card facts for a moved-away day: where its tiffin is eaten now, not the old trip's count. */
 export const movedFact = (row: EatingRow, unit: Unit = "tiffin"): string =>
   unit === "meal" ? `${weekdayShort(row.date)}'s meals now come ${humanDate(row.movedTo!)}` : `${weekdayShort(row.date)}'s tiffin is eaten ${humanDate(row.movedTo!)} now, with that day's meal`;
 
@@ -58,7 +57,6 @@ export function PlanTag({ plan }: { plan: PlanTagInfo }) {
 
 const hasMeals = (meals: CalendarMeals | null | undefined): meals is CalendarMeals => !!meals?.dishes.some((m) => m.chosen + m.auto > 0);
 
-/** Dish counts of one meal delivery, with the meals we pick marked. Muted colour works in both apps. */
 export function MealCounts({ meals, staff = false }: { meals: CalendarMeals; staff?: boolean }) {
   if (!hasMeals(meals)) return null;
   return (
@@ -77,19 +75,16 @@ export function MealsOrMenuNote({ meals, staff = false }: { meals?: CalendarMeal
   return hasMeals(meals) ? <MealCounts meals={meals} staff={staff} /> : <p className="text-sm text-[var(--muted-foreground)]">Menu not released yet</p>;
 }
 
-/** "Bhindi Masala, Bhindi Masala" -> "Bhindi Masala x2". */
 export function dedupeDishes(summary: string | null): string[] {
   const counts = new Map<string, number>();
   for (const n of summary ? summary.split(", ") : []) counts.set(n, (counts.get(n) ?? 0) + 1);
   return [...counts].map(([n, c]) => (c > 1 ? `${n} ×${c}` : n));
 }
 
-/** Delivery card for the selected eating day: which truck feeds it, how many tiffins, when it locks. Dishes live in the list, not here. */
-/** Trips that still physically go somewhere (not moved away or paused), so naming an address means something. */
 const GOES_OUT = new Set<Trip["status"]>(["upcoming", "cutoff-passed", "unconfirmed", "delivered", "locked", "failed"]);
 
-/** Where the tiffin is on its way to the door. No live tracking: the stage comes from the trip's status alone. */
-// We don't know when the kitchen starts cooking, only that the cutoff passed — so no "Preparing" stop.
+/** No live tracking: the stage comes from the trip's status alone. */
+// We only know the cutoff passed, not that cooking started, so there is no "Preparing" stop.
 const STAGE: Partial<Record<Trip["status"], number>> = { upcoming: 0, "cutoff-passed": 0, locked: 0, unconfirmed: 1, delivered: 2 };
 const STOPS = [
   { label: "Scheduled", Icon: CalendarCheck },
@@ -98,7 +93,7 @@ const STOPS = [
 ] as const;
 
 export function Journey({ status, pushed, caption }: { status: Trip["status"]; pushed?: boolean; caption?: string | null }) {
-  // Delivery day alone proves nothing: the tiffin is on the way only once its stop is on a route.
+  // On the way only once its stop is on a route, whatever the date.
   const at = status === "unconfirmed" && !pushed ? 0 : STAGE[status];
   if (at == null) return null;
   const done = at === STOPS.length - 1;
@@ -106,7 +101,6 @@ export function Journey({ status, pushed, caption }: { status: Trip["status"]; p
   return (
     <div role="img" aria-label={`${STOPS[at]!.label} delivery`} data-testid="journey">
       <ol aria-hidden className="relative grid grid-cols-3">
-        {/* Track runs centre-to-centre of the first and last stop; the filled part ends at the current stop. */}
         <span className="absolute left-[16.667%] right-[16.667%] top-5 h-[3px] -translate-y-1/2 rounded-full bg-border" />
         <span className="absolute left-[16.667%] top-5 h-[3px] -translate-y-1/2 rounded-full transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${at * 33.333}%`, background: tone }} />
         {STOPS.map(({ label, Icon }, i) => {
@@ -130,10 +124,8 @@ export function Journey({ status, pushed, caption }: { status: Trip["status"]; p
   );
 }
 
-// Only what the stops can't say: past the cutoff, nothing can change any more.
 const JOURNEY_NOTE: Partial<Record<Trip["status"], string>> = { "cutoff-passed": "Changes closed", locked: "Changes closed" };
 
-/** Dated in/out chips for a day: "In from Thu, Oct 8", "Out to Mon, Oct 12". Customer card and admin hub share them. */
 export function moveChips(row: EatingRow, history = false): { kind: "in" | "out"; text: string }[] {
   if (row.movedTo) return row.trip.holidayName ? [] : [{ kind: "out", text: `Out to ${humanDate(row.movedTo)}` }];
   if (isDone(row) && !history) return [];
@@ -145,15 +137,13 @@ export function moveChips(row: EatingRow, history = false): { kind: "in" | "out"
 
 export const cutoffFmt = (ms: number, tz: string) => dateTimeFormat("en-US", { weekday: "short", hour: "numeric", minute: "2-digit", timeZone: tz }).format(ms);
 
-/** The selected eating day, as the page's main card: date, dishes, then one quiet line for tiffins, delivery day and cutoff. */
 export function EatingCard({ row, tz, reason, plan, address, eyebrow, menuOut, onDetails, onEditAddress, meal, addonTiles, unit = "tiffin", children }: { unit?: Unit; row: EatingRow; tz: string; reason: string | null; plan?: PlanTagInfo; address?: { text: string; changed: boolean } | null; eyebrow?: string | null; menuOut?: boolean; onDetails?: () => void; onEditAddress?: () => void; meal?: MealCategory[]; addonTiles?: MealCategory[]; children?: React.ReactNode }) {
   const { trip } = row;
   const m = rowMeta(row);
-  // A holiday day says why in its own note, so "Not delivered" never sits beside it.
+  // A holiday day has its own note.
   const facts = row.movedTo || trip.holidayName ? []
     : trip.status === "failed" ? [isPastPause(trip) ? "Paused. Move it to another day." : "Not delivered. Move it to another day."]
     : isDone(row) ? [reason] : [trip.status === "upcoming" ? null : reason];
-  // Short in/out pills ("Thu's in", "to Oct 12") instead of sentences.
   const moves = moveChips(row);
   const note = dayNote(row, false, unit);
   const arriving = !row.movedTo && GOES_OUT.has(trip.status) && trip.status !== "failed";
@@ -161,7 +151,6 @@ export function EatingCard({ row, tz, reason, plan, address, eyebrow, menuOut, o
   const count = unitCount(trip.units, unit);
   const mealsOut = menuOut || (!!trip.meals && !hasMeals(trip.meals));
   const meta = arriving ? [
-    // A day carried on another day's truck says which one.
     trip.date !== row.date ? `${trip.status === "delivered" ? "Came" : "Comes"} with the ${humanDate(trip.date)} delivery` : null,
     trip.status === "upcoming" && trip.cutoffAt ? `Changes until ${cutoffFmt(trip.cutoffAt, tz)}` : null,
   ].filter(Boolean).join(" · ") || null : null;
@@ -169,7 +158,6 @@ export function EatingCard({ row, tz, reason, plan, address, eyebrow, menuOut, o
   const MUTED = "var(--muted-foreground)";
   return (
     <section aria-live="polite" data-testid="delivery-block" className="space-y-9">
-      {/* One question per block: delivery (blue), meal (warm), destination (neutral). Spacing separates them, not cards. */}
       <div>
         {label("Delivery", "var(--s-upcoming,#0ea5e9)")}
         <h2 className="text-title-1 font-bold leading-tight tracking-[-0.03em] lg:text-large-title">{humanDate(row.date)}</h2>
@@ -233,7 +221,6 @@ export function EatingCard({ row, tz, reason, plan, address, eyebrow, menuOut, o
             </>
           ) : (
             <>
-              {/* One dish per line: the main dish leads, the rest follow quieter. */}
               <ul className="space-y-0.5">
                 <li className="text-body font-semibold leading-snug">{first ?? "Default menu"}</li>
                 {rest.map((d) => <li key={d} className="text-subhead text-[var(--muted-foreground)]">{d}</li>)}
@@ -265,11 +252,9 @@ export function EatingCard({ row, tz, reason, plan, address, eyebrow, menuOut, o
   );
 }
 
-/** Meal breakdown of one eating day (category, portion after swaps, dishes), with a compact delivery footer. */
 export type MealCategory = { category: string; label: string; items: { name: string; portion: string | null }[] };
 type MealPlan = Pick<PlanView, "days" | "portionsByDate" | "categoryPortionSlots" | "categoryPortions">;
 
-/** This eating day's meal by category, each pick with its portion (swaps first, then per-slot, then the category's). */
 export function mealCategories(row: EatingRow, plan: MealPlan): MealCategory[] {
   const source = plan.days.find((d) => d.date === row.trip.date);
   const meal = row.own ? source?.meal : source?.carriedMeals?.[row.date];
@@ -287,10 +272,7 @@ export function mealCategories(row: EatingRow, plan: MealPlan): MealCategory[] {
   }));
 }
 
-/**
- * The day's meal cut in two: the meal's own tiles, and its add-ons'. A row add-on (extra sabzi) is
- * the category's last pick(s); a folded one (extra roti) is a separate line with its own total.
- */
+/** A row add-on is the category's last pick(s); a folded one (extra roti) is a separate line. */
 export function splitMealAddons(cats: MealCategory[], addons: SubscriptionAddon[] = []): { meal: MealCategory[]; addons: MealCategory[] } {
   const meal = cats.map((c) => ({ ...c, items: [...c.items] }));
   const extra = new Map<string, MealCategory>();
@@ -304,10 +286,7 @@ export function splitMealAddons(cats: MealCategory[], addons: SubscriptionAddon[
   return { meal: meal.filter((c) => c.items.length > 0), addons: [...extra.values()] };
 }
 
-/**
- * One tile per item the customer gets: two sabzis are two tiles ("Sabzi · 12oz", "Sabzi · 8oz").
- * Kitchen counts group by category for totals; a customer reads their own tiffin item by item.
- */
+/** Kitchen counts group by category; a customer reads their tiffin item by item. */
 export function MealTiles({ cats }: { cats: MealCategory[] }) {
   const tiles = cats.flatMap((c) => c.items.map((it, i) => ({ key: `${c.category}:${i}`, label: c.label, ...it })));
   return (

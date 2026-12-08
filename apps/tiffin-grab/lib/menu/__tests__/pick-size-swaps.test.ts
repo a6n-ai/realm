@@ -88,7 +88,6 @@ describe("sumTuForPicks with swaps (kitchen packing rolled qty)", () => {
     expect(
       sumTuForPicks(hetero, "sabzi", 1, [{ fromCategory: "sabzi", toCategory: "daal", qtyFrom: 1, qtyTo: 1 }]),
     ).toBe(1.0);
-    // Never collapse 1.5+1.0 into a single 2.5 when counting two picks without swaps.
     expect(sumTuForPicks(hetero, "sabzi", 2)).toBe(2.5);
   });
 });

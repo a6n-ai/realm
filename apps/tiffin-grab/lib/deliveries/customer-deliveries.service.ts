@@ -60,7 +60,6 @@ export type CustomerDelivery = Delivery & {
   /** A route_pushed activity exists: the stop reached OptimoRoute. */
   routePushed?: boolean;
 };
-/** One add-on on a plan: shown under "Add-ons", never part of the meal or its swaps. */
 
 export type Subscription = {
   ordering: Ordering;
@@ -90,7 +89,7 @@ export type Subscription = {
   /** Add-ons on the order, each riding in every tiffin. */
   addons?: SubscriptionAddon[];
   persons: number;
-  /** Per-category item counts from the meal size at checkout (e.g. sabzi: 2). */
+  /** Per-category item counts stored on the order (e.g. sabzi: 2). */
   categoryCounts: Record<string, number>;
   /** Admin-set plan tag (same colour as dish plan chips). */
   tagLabel?: string | null;
@@ -307,10 +306,8 @@ export async function myAgendaDots(userId: bigint, from: string, until: string):
   return out;
 }
 
-// Scoped to orders.userId = userId: a customer only ever sees their own delivery
-// rows here, across every subscription they own. Cancelled deliveries are
-// filtered by delivery status, not order status — cancelOrder() marks every
-// affected row cancelled directly, so no separate orders.status check is needed.
+// Scoped to orders.userId. Cancelled rows are filtered by delivery status: cancelling an order marks
+// every affected delivery cancelled.
 export async function myDeliveries(userId: bigint, from: string, until: string, planType?: PlanType): Promise<CustomerDelivery[]> {
   const rows = await db
     .select({
@@ -548,7 +545,7 @@ export async function myWaitlistedSubscriptions(userId: bigint, now = Date.now()
 export type EndedPlan = {
   publicId: string; planName: string; mealSizeName: string;
   status: "completed" | "cancelled";
-  /** A WordPress plan whose old-site balance was corrected against OptimoRoute (2026-10-06). */
+  /** A WordPress plan whose old-site balance was corrected against OptimoRoute. */
   corrected: boolean;
   total: number; delivered: number;
   deliveredDates: string[];
@@ -717,8 +714,7 @@ export type CalendarDay = {
   meals?: CalendarMeals | null;
 };
 
-// Day-cell aggregator for the customer calendar (this week + next week). Never calls reconcileMakeups
-// (write-only; this runs from Server Components).
+// Day-cell aggregator for the customer calendar (this week + next week).
 export async function myCalendar(userId: bigint, orderPublicId: string, range: { from: string; until: string }): Promise<CalendarDay[]> {
   await assertOwnsOrder(userId, orderPublicId); // IDOR gate — before any read
 

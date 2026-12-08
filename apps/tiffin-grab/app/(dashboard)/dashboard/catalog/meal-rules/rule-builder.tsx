@@ -231,7 +231,6 @@ export function ConditionRow({
   return (
     <div className="group relative rounded-xl border border-border/70 bg-card/60 p-3.5 shadow-2xs">
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-        {/* Field selector */}
         <div className="w-full sm:w-40 sm:shrink-0">
           <Select value={condition.field} onValueChange={(v) => setField(v as MealRuleField)}>
             <SelectTrigger aria-label="Field" className="w-full bg-background font-medium">
@@ -245,7 +244,6 @@ export function ConditionRow({
           </Select>
         </div>
 
-        {/* Operator selector */}
         <div className="w-full sm:w-36 sm:shrink-0">
           <Select value={condition.operator} onValueChange={(v) => setOperator(v as MealRuleOperator)}>
             <SelectTrigger aria-label="Operator" className="w-full bg-background">
@@ -259,7 +257,6 @@ export function ConditionRow({
           </Select>
         </div>
 
-        {/* Value picker / Text input */}
         <div className="w-full min-w-0 flex-1">
           {kind === "text" ? (
             <Input
@@ -288,7 +285,6 @@ export function ConditionRow({
           )}
         </div>
 
-        {/* Delete condition */}
         <div className="flex justify-end sm:shrink-0">
           <Button
             type="button"
@@ -356,7 +352,6 @@ export function RuleForm({
 
   return (
     <div className="space-y-6 p-5 sm:p-6">
-      {/* Section 1: Rule Details & Scope */}
       <div className="space-y-4 rounded-xl border border-border/70 bg-card/40 p-4 sm:p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="grid flex-1 gap-1.5">
@@ -411,7 +406,6 @@ export function RuleForm({
         </div>
       </div>
 
-      {/* Section 2: Trigger conditions */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
           <div className="flex items-center gap-2">
@@ -471,7 +465,6 @@ export function RuleForm({
         </Button>
       </div>
 
-      {/* Section 3: Action */}
       <div className="space-y-3">
         <div className="flex items-center justify-between px-0.5">
           <div className="flex items-center gap-2">
@@ -484,13 +477,11 @@ export function RuleForm({
         </div>
 
         <div className="space-y-3 rounded-xl border border-border/70 bg-card/40 p-4 sm:p-5 shadow-2xs">
-          {/* Action Choice Cards */}
           <div
             role="radiogroup"
             aria-label="Rule constraint"
             className="grid grid-cols-1 gap-2.5 sm:grid-cols-3"
           >
-            {/* Card 1: Limit Quantity */}
             <button
               type="button"
               role="radio"
@@ -531,7 +522,6 @@ export function RuleForm({
               </div>
             </button>
 
-            {/* Card 2: Disallow Completely */}
             <button
               type="button"
               role="radio"
@@ -567,7 +557,6 @@ export function RuleForm({
               </div>
             </button>
 
-            {/* Card 3: Cannot Combine (Mutually Exclusive) */}
             <button
               type="button"
               role="radio"
@@ -604,7 +593,6 @@ export function RuleForm({
             </button>
           </div>
 
-          {/* Dynamic Configuration & Contextual explanation based on selected action */}
           {draft.action === "max_qualifying" && (
             <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border/60 bg-background/80 p-3.5">
               <span className="text-sm font-medium text-foreground">Allow at most:</span>
@@ -643,7 +631,6 @@ export function RuleForm({
         </div>
       </div>
 
-      {/* Section 4: Customer Preview & Message Override */}
       <div className="space-y-3">
         <div className="space-y-2 rounded-xl border border-primary/20 bg-primary/5 p-4 shadow-2xs">
           <div className="flex items-center gap-2 text-xs font-medium text-primary">

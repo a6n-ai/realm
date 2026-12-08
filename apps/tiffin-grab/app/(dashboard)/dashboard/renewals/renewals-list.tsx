@@ -286,7 +286,6 @@ const CUSTOMER_COLUMNS: readonly Column<"customer" | "renewals" | "lastRenewed" 
   { key: "spent", label: "Spent", align: "right" },
 ];
 
-/** Every customer who has renewed at least once, newest renewal first. */
 export function RenewedCustomersList({ rows, total, page, size, today, spec, canFinance }: { rows: RenewedCustomerRow[]; total: number; page: number; size: number; today: string; spec: FacetDef[]; canFinance: boolean }) {
   const tz = useTimezone();
   const router = useRouter();

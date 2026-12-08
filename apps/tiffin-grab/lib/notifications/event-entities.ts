@@ -8,7 +8,6 @@ export const EVENT_ENTITY: Partial<Record<AppEvent, EntityVars>> = Object.fromEn
   (Object.keys(EVENTS) as AppEvent[]).flatMap((e) => (EVENTS[e].vars ? [[e, EVENTS[e].vars]] : [])),
 );
 
-/** Returns the entity-prefixed variable names for an event, e.g. ["order.code"]. */
 export function availableVariables(event: AppEvent): string[] {
   const e = EVENT_ENTITY[event];
   return e ? e.fields.map((f) => `${e.entity}.${f.name}`) : [];

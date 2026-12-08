@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 
-/** "How many meals a week?": the weekly total for each count. Totals arrive formatted (the money formatter is server-only),
- *  and the figure rolls over when the count changes (keyed, so its CSS entrance replays). */
+/** Totals arrive formatted because the money formatter is server-only. */
 export function WeekPrice({ options }: { options: { meals: number; total: string }[] }) {
   const [meals, setMeals] = useState(options[Math.floor(options.length / 2)]?.meals ?? 0);
   const current = options.find((o) => o.meals === meals) ?? options[0];

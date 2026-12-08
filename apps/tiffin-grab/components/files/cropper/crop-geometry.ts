@@ -51,26 +51,23 @@ export function resizeBox(
   h = Math.max(minSize, h);
 
   if (aspect != null) {
-    if (horiz && !vert) h = w / aspect; // E/W edge → width drives
-    else if (vert && !horiz) w = h * aspect; // N/S edge → height drives
-    else w = h === (w / aspect) ? w : ((h = w / aspect), w); // corner → width drives
+    if (horiz && !vert) h = w / aspect;
+    else if (vert && !horiz) w = h * aspect;
+    else w = h === (w / aspect) ? w : ((h = w / aspect), w);
     w = Math.max(minSize, w);
     h = Math.max(minSize, h);
   }
 
-  // Position: fixed edge stays; moving edge derives from size.
   let x: number;
   if (has(handle, "w")) x = anchorRight - w;
   else if (has(handle, "e")) x = box.x;
-  else x = box.x + (box.w - w) / 2; // N/S only: keep centered horizontally
+  else x = box.x + (box.w - w) / 2;
   let y: number;
   if (has(handle, "n")) y = anchorBottom - h;
   else if (has(handle, "s")) y = box.y;
-  else y = box.y + (box.h - h) / 2; // E/W only: keep centered vertically
+  else y = box.y + (box.h - h) / 2;
 
-  // Clamp growth against the fixed (anchor) edge rather than shifting the
-  // whole box — generic clampBox would slide the anchor, which is wrong
-  // for a resize (the opposite edge must stay put).
+  // Clamp against the anchor edge: clampBox would slide it, and a resize must keep it put.
   if (has(handle, "w")) {
     if (x < 0) {
       w = anchorRight;

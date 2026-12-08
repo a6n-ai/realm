@@ -1,7 +1,7 @@
 import { cn } from "@foundry/ui/cn";
 import { ORDER_STATUS_LABEL, ORDER_STATUS_VARIANT } from "@/components/ds";
 
-// Customer surfaces keep the pre-Geist pill; admin uses OrderStatusBadge (the shared Badge).
+// Customer surfaces keep this pill; admin uses OrderStatusBadge.
 const VARIANT_CLASS = {
   neutral: "bg-muted text-muted-foreground border",
   ok: "bg-ok/15 text-ok",

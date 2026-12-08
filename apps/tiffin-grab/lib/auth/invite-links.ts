@@ -13,7 +13,6 @@ async function issue(email: string, callbackURL: string, errorCallbackURL: strin
   });
 }
 
-/** Staff invitation: sign in, accept the org invitation, then choose a password. */
 export function sendStaffInviteLink(input: { email: string; role: string; invitationId: string }) {
   return issue(
     input.email,
@@ -42,7 +41,6 @@ export async function createCustomerInviteUrl(email: string): Promise<string> {
   return box.url;
 }
 
-/** Unpaid manual payment: sign in straight to Finances → Bills to upload the screenshot. */
 export function sendPaymentReminderLink(email: string, payment: PaymentReminderVars, callbackURL = "/me/wallet?tab=bills") {
   return issue(email, callbackURL, "/login", { kind: "payment_reminder", payment });
 }

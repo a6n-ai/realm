@@ -11,7 +11,6 @@ export const RENEWAL_FACTS = {
 
 export type RenewalFact = keyof typeof RENEWAL_FACTS;
 
-/** One colored icon + count after the name; hover says what it counts. Nothing when the count is 0. */
 export function FactTag({ fact, n, title }: { fact: RenewalFact; n: number; title: string }) {
   if (n <= 0) return null;
   const { icon: Icon, label, className } = RENEWAL_FACTS[fact];

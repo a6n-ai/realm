@@ -1,7 +1,6 @@
 import { Card } from "@foundry/ui/card";
 
-// No "subscribe again" link here: a resubscribe link never expires, so it is only ever issued by staff, on
-// request, to the person who asked.
+// No resubscribe link: it never expires, so only staff issue it, on request.
 export function UnsubscribeView({ applied, address }: { applied: boolean; address: string | null }) {
   return (
     <main className="mx-auto flex min-h-[80vh] max-w-xl items-center px-4 py-16">

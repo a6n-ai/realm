@@ -10,7 +10,6 @@ export function TicketsChrome({ lead, actions, stats, list }: { lead?: ReactNode
     <PageShell>
       {lead}
       <PageHeader icon={LifeBuoyIcon} title="Tickets" actions={actions} />
-      {/* The date range filters the cards: one group, tighter than the page rhythm. */}
       <div className="flex flex-col gap-3">
         <div className="flex">
           <SectionDateRange />

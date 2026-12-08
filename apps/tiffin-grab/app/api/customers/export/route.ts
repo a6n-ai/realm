@@ -10,7 +10,6 @@ import { listCustomersPage } from "@/lib/services/customers.service";
 // shortcut: one query capped at 10k customers; page through listCustomersPage if the book outgrows it.
 const MAX_ROWS = 10_000;
 
-/** All pages, not just the visible one. */
 export const GET = handler(async (request: Request): Promise<Response> => {
   await requirePermission({ customer: ["export"] });
   const canFinance = await can({ finance: ["read"] });

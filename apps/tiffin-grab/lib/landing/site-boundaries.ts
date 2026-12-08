@@ -20,7 +20,6 @@ function localMidnightMs(nowMs: number, timezone: string): number {
   return wall - zoneOffsetMs(guess, timezone);
 }
 
-/** Latest of the most recent local midnight and any window edge already passed. */
 export function lastBoundary(nowMs: number, timezone: string, windowEdgesMs: number[]): number {
   return windowEdgesMs.reduce((m, e) => (e <= nowMs && e > m ? e : m), localMidnightMs(nowMs, timezone));
 }
@@ -56,7 +55,6 @@ export function nextLocalMidnightMs(nowMs: number, timezone: string): number {
 
 const FOLLOW_UP_AFTER_MS = 90_000;
 
-/** Pure part of computeSiteNextAt: the earliest of the next midnight, a future window edge and an owed follow-up. */
 export function nextSiteAt(nowMs: number, timezone: string, futureEdgesMs: number[], followUp: { requestedAt?: number; followedUp?: number }): number {
   const times = [nextLocalMidnightMs(nowMs, timezone), ...futureEdgesMs.filter((e) => e > nowMs)];
   const { requestedAt, followedUp } = followUp;

@@ -44,7 +44,7 @@ describe("setSelection per-day cutoff + span", () => {
     const mealSizesTable = (await import("@/db/schema")).mealSizes;
     const [mealSize] = await db.select().from(mealSizesTable).where(eq(mealSizesTable.planId, plan.id)).limit(1);
     // Menu week starting a Monday far in the future so cutoffs are open.
-    const [w] = await db.insert(menuWeeks).values({ weekStart: "2099-01-05", status: "released", orderCutoff: 4070000000000 }).returning(); // 2099 Mon
+    const [w] = await db.insert(menuWeeks).values({ weekStart: "2099-01-05", status: "released", orderCutoff: 4070000000000 }).returning();
     week = w;
     const [d] = await db.insert(dishes).values({ planId: await testPlanId(), name: "Dal", active: true }).returning();
     await attachDishToPlans(d.id);

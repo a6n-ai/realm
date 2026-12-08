@@ -6,8 +6,7 @@ import { promptReloadIfStale, isStaleActionResponse } from "@foundry/ui/stale-de
 export function StaleDeployReloader() {
   useEffect(() => {
     const maybeToast = (message: string) => void promptReloadIfStale(message);
-    // Every server action goes through fetch, so this catches a stale tab even when the
-    // calling button catches the error and shows its own message.
+    // Server actions go through fetch, so this catches a stale tab even when the caller swallows the error.
     const originalFetch = window.fetch;
     window.fetch = async (input, init) => {
       const res = await originalFetch(input, init);

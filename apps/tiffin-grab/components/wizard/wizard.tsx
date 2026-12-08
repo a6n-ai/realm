@@ -40,17 +40,15 @@ import { PauseCircle, Star, Truck } from "lucide-react";
 import { DeliveryCheck } from "./delivery-check";
 import { ModeSwitch } from "@/components/customer/shell/mode-switch";
 
-// Three pages over the four step checks (selections.ts keeps them, and checkout routes back by them):
-// diet + meal size share page 0 (steps 0 and 1); schedule (2) and start date + length (3) keep their own.
+// Three pages over four step checks (selections.ts; checkout routes back by them): page 0 holds steps 0 and 1.
 const pageOf = (n: number) => (n <= 1 ? 0 : n >= 3 ? 3 : 2);
 
-// The phase 2 templates file replaces these labels (they match the header switch).
 const MODES: Record<PlanType, { name: string; other: PlanType }> = {
   tiffin: { name: "Indian", other: "healthy" },
   healthy: { name: "Health", other: "tiffin" },
 };
 
-/** A mode with no plan says so. Checked here, before PlanWizard's hooks run, and never by showing every plan. */
+/** Checked before PlanWizard's hooks run. */
 export function Wizard(props: ComponentProps<typeof PlanWizard>) {
   const mode = props.initialPlanType;
   if (mode && !props.catalog.plans.some((p) => p.planType === mode)) {
@@ -87,21 +85,19 @@ function PlanWizard({
   intro,
   modes = [],
 }: {
-  /** The mode (?mode=healthy or the tg_mode cookie): only that template's plans are offered, and the first one is preselected. */
+  /** ?mode= or the tg_mode cookie. */
   initialPlanType?: PlanType;
-  /** The templates open for sale; with two, the top bar gets the Health toggle. */
+  /** With two, the top bar gets the Health toggle. */
   modes?: { mode: PlanType; label: string }[];
-  /** Offers to show on the first page (coupons a visitor can use, a friend's referral gift). */
   intro?: ReactNode;
-  /** Real proof shown under the steps: the Google rating, and whether delivery is free. */
   trust?: { rating: number; reviews: number; freeDelivery: boolean } | null;
-  /** Signed out: the plan is built and priced first; "Continue to checkout" asks who it's for, then opens /checkout. */
+  /** "Continue to checkout" asks who it's for first. */
   signIn?: { googleClientId: string | null; oauthError: string | null; referralCode: string };
-  /** Present: the last step opens Delivery and Payment in place instead of navigating to /checkout. */
+  /** Present: Delivery and Payment open in place. */
   checkout?: CheckoutProps;
-  /** A staff estimate link: the quoted picks (start here instead of a saved cart) and its coupon codes. */
+  /** Staff estimate link: replaces a saved cart. */
   quote?: { picks: WizardSelections; codes: string[]; coins?: number } | null;
-  /** Coupon codes from a promo link (/subscribe?c=CODE) with no quoted plan: checkout tries them with the first price. */
+  /** Promo link codes with no quoted plan. */
   promoCodes?: string[];
   catalog: ClientCatalogSnapshot;
   closeHref: string;
@@ -109,18 +105,16 @@ function PlanWizard({
   currentPlan?: CurrentPlanSummary | null;
   origin?: WizardOrigin;
   initial?: WizardSelections;
-  /** First date a new/renewed plan may start (overlap with a live plan). */
+  /** Because of overlap with a live plan. */
   minStartDate?: string | null;
-  /** Last tiffin of the customer's running plan(s): why the start date is not tomorrow. */
   lastTiffin?: string | null;
-  /** Start bound and last tiffin per food category; the picked plan's category chooses (beats `minStartDate`/`lastTiffin`). */
+  /** Beats `minStartDate`/`lastTiffin`. */
   renewalWindows?: Record<string, RenewalWindow>;
   exitHref?: string;
-  /** Declared closed days; the start date cannot be one. */
+  /** The start date cannot be one. */
   holidayDates?: string[];
-  /** Most-ordered meal size ids per plan key, shown first on Bundle. */
   popular?: Record<string, string[]>;
-  /** Open trial offer. Trial sizes then sit on Bundle and skip Schedule. */
+  /** Trial sizes skip Schedule. */
   trial?: { maxDays: number; weekdays: string[] } | null;
 }) {
   const catalog = useMemo(
@@ -131,7 +125,7 @@ function PlanWizard({
   const money = useFormatMoney();
   const router = useRouter();
   const bouncing = useBounceAfterPaid();
-  // A quote opens on the first step that still needs the customer, normally Start.
+  // A quote opens on the first step still needing the customer.
   const [step, setStepState] = useState(() => (quote ? pageOf(firstBlockedStep(catalog, reconcileSelections(catalog, quote.picks)) ?? 3) : 0));
   const setStep = (n: number | ((s: number) => number)) =>
     setStepState((s) => {
@@ -141,7 +135,7 @@ function PlanWizard({
     });
   const [selections, setSelections] = useState<WizardSelections>(() => {
     const s = reconcileSelections(catalog, initial);
-    // The diet toggle starts on the first plan, so the sizes and their prices show at once.
+    // Preselect the first plan so sizes and prices show at once.
     const first = s.planKey == null ? catalog.plans[0] : undefined;
     return first ? reconcileSelections(catalog, { ...s, planKey: first.key, mealSlots: first.offeredSlots ?? [] }) : s;
   });
@@ -150,10 +144,10 @@ function PlanWizard({
   const startBound = pickedWindow ? pickedWindow.earliestStart : minStartDate;
   const lastRunning = pickedWindow ? pickedWindow.lastTiffin : lastTiffin;
   const [result, setResult] = useState<PricingResult | null>(null);
-  // The customer's own work, which the mode toggle asks before clearing. Defaults, effects and quotes are not.
+  // What the mode toggle asks before clearing; defaults and quotes don't count.
   const [touched, setTouched] = useState(false);
   const touch = () => setTouched(true);
-  // First-order codes the signed-out price includes: checkout re-tries them signed in and says why if one drops.
+  // Checkout re-tries these signed in and says why one drops.
   const [newOnlyCodes, setNewOnlyCodes] = useState<string[]>([]);
   const prevStep = useRef(step);
   const direction = step >= prevStep.current ? "forward" : "back";
@@ -162,10 +156,10 @@ function PlanWizard({
     prevStep.current = step;
   }, [step]);
 
-  // "Edit plan" from checkout lands here again: restore what the customer had picked and the step they were on.
+  // "Edit plan" from checkout returns here.
   useEffect(() => {
     try {
-      // The quote is the newer intent; a cart saved earlier in this tab must not replace it.
+      // A quote beats a cart saved earlier in this tab.
       if (quote) return;
       if (wizardSession.origin() !== origin) return;
       const saved = wizardSession.selections();
@@ -173,7 +167,7 @@ function PlanWizard({
       if (saved.planKey != null && !catalog.plans.some((p) => p.key === saved.planKey)) return;
       let savedStep = pageOf(wizardSession.step() || 0);
       const restored = reconcileSelections(catalog, { ...initial, ...saved });
-      // A field the catalog dropped since the cart was saved: reopen on the page that asks for it.
+      // The catalog dropped a saved field.
       const blockedAt = firstBlockedStep(catalog, restored);
       if (blockedAt != null && pageOf(blockedAt) < savedStep) savedStep = pageOf(blockedAt);
       /* eslint-disable react-hooks/set-state-in-effect */
@@ -185,24 +179,23 @@ function PlanWizard({
         setStepState(savedStep);
       }
       /* eslint-enable react-hooks/set-state-in-effect */
-    } catch { /* unreadable saved plan: start fresh */ }
+    } catch { /* Unreadable saved plan: start fresh. */ }
     // Mount-only restore.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const set = (patch: Partial<WizardSelections>) => setSelections((s) => ({ ...s, ...patch }));
-  // For controls outside the step body, whose capture handlers do not see their taps.
+  // For controls outside the step body's capture handlers.
   const setByCustomer = (patch: Partial<WizardSelections>) => { touch(); set(patch); };
 
   useReprice(
     () => {
-      // No frequency until the Schedule step: pricing would throw "Invalid frequency" (a 500) on every Bundle pick.
+      // Without a frequency pricing throws "Invalid frequency" (500).
       const trialPick = trial != null && selectionIsTrial(catalog, selections);
       if (!selections.mealSizeId || (trialPick ? selections.trialDays == null || !selections.startDate : !selections.frequencyKey)) return null;
       return [selections, undefined, selections.planKey ?? undefined];
     },
     {
-      // Clearing the stale invoice when no meal is chosen; intentional effect-driven reset.
       onSkip: () => { setTimeout(() => setResult(null), 0); },
       onResult: (r) => {
         setResult("error" in r ? null : r.pricing);
@@ -214,17 +207,16 @@ function PlanWizard({
   );
 
   const blocked = step === 0 ? nextBlockedReason(0, catalog, selections) ?? nextBlockedReason(1, catalog, selections) : nextBlockedReason(step, catalog, selections);
-  // Once a meal is picked, the bar says what's picked, so nobody scrolls back up to check.
   const pickedNote = selections.mealSizeId ? mealNote(catalog, selections) : undefined;
   const canNext = blocked === null;
 
   const [atCheckout, setAtCheckout] = useState(false);
-  // A failed Google round trip lands back on /subscribe?error=...: reopen the sign-in step it came from.
+  // A failed Google round trip lands on /subscribe?error=...
   const [atGate, setAtGate] = useState(() => !!signIn?.oauthError);
 
   const deploy = () => {
     const linkCodes = quote?.codes.length ? quote.codes : promoCodes;
-    // Signed out, first-order codes ride along so checkout can say why one drops for a returning account.
+    // So checkout can say why a first-order code drops for a returning account.
     wizardSession.saveHandoff({ selections, origin, planSteps: [...stepLabels], codes: signIn ? [...new Set([...linkCodes, ...newOnlyCodes])] : linkCodes, coins: quote?.coins });
     trackAddToCart({ planKey: selections.planKey, mealKey: catalog.mealSizes.find((m) => m.publicId === selections.mealSizeId)?.key, total: result?.total ?? null, currency });
     if (checkout) {
@@ -261,7 +253,7 @@ function PlanWizard({
   };
 
   const [invoiceOpen, setInvoiceOpen] = useState(false);
-  // Phones: Next on Bundle asks once per meal whether to add extras (the inline panel is desktop-only).
+  // Asked once per meal; the inline panel is desktop only.
   const [addonsOpen, setAddonsOpen] = useState(false);
   const [addonsAskedFor, setAddonsAskedFor] = useState<string | null>(null);
   const offered = offeredAddons(catalog, selections);
@@ -312,7 +304,6 @@ function PlanWizard({
       <Progress steps={CHECKOUT_STEPS} current={0} planParts={stepLabels.length} planAt={progressIndex} planNames={stepLabels} />
 
       {quote && quoteChanged(quote.picks, selections) && (
-        // Same shape as the BestDeal banner, so it reads as an offer to undo, not an error.
         <div className="mb-5 flex items-center gap-2 c-surface rounded-2xl bg-(--primary-wash) py-2 pr-1 pl-3" role="status">
           <p className="min-w-0 flex-1 text-footnote leading-snug text-pretty sm:text-sm">
             <span className="text-foreground font-semibold">Changed from your estimate</span>
@@ -422,7 +413,6 @@ function PlanWizard({
         <SubscribeChrome closeHref={closeHref} onBack={() => setAtGate(false)} stepTag="Your details" />
         <Progress steps={CHECKOUT_STEPS} current={1} planNames={stepLabels} />
         {result ? (
-          // The plan they're saving, in full: what, how many, from when, and the total, with Edit back to the steps.
           <section aria-label="Your plan" className="c-glass-card mb-4 rounded-[20px] p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
@@ -455,9 +445,7 @@ function PlanWizard({
     );
   }
   if (!checkout) return builder;
-  // No wrapper animation: the builder and Checkout share the same top bar and bottom bar, so swapping them
-  // in one frame keeps both bars still (a transformed wrapper would also drag the fixed phone bar along).
-  // Only the step content moves: Checkout slides its Delivery body in on arrival.
+  // No wrapper animation: a transform would drag the fixed phone bar, and both bars must stay still.
   return atCheckout ? (
     <Checkout
       {...checkout}
@@ -474,7 +462,7 @@ function PlanWizard({
   ) : builder;
 }
 
-// Proof next to the button, only what is true: the live Google rating and the plan rules every customer gets.
+// Only true claims here.
 function TrustLine({ rating, reviews, freeDelivery }: { rating: number; reviews: number; freeDelivery: boolean }) {
   return (
     <ul className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-footnote text-muted-foreground" aria-label="Why customers stay">
@@ -490,7 +478,7 @@ function TrustLine({ rating, reviews, freeDelivery }: { rating: number; reviews:
   );
 }
 
-// Everything the estimate priced; the start date is not part of a quote.
+// The start date is not part of a quote.
 function quoteChanged(quoted: WizardSelections, s: WizardSelections): boolean {
   const key = (x: WizardSelections) =>
     JSON.stringify([x.planKey, x.mealSizeId, x.frequencyKey, (x.eatingDays ?? []).toSorted(), x.durationWeeks, x.addonSelections ?? []]);

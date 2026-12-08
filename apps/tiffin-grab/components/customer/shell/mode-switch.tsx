@@ -18,10 +18,7 @@ const OPTIONS: { mode: PlanType; label: string }[] = [
 const SLIDE = "transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none";
 const SPIN = "transition-[opacity,transform,rotate] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none";
 
-/**
- * The "Health" toggle between the customer's two kinds of plan; shown only when they have both. With
- * `hrefFor` it navigates there, for pages whose URL carries the mode. With `ask` it confirms first.
- */
+/** With `hrefFor` it navigates, for pages whose URL carries the mode; `ask` confirms first. */
 export function ModeSwitch({ mode, options = OPTIONS, onPick, hrefFor, ask = false }: { mode: PlanType; options?: { mode: PlanType; label: string }[]; onPick?: (mode: PlanType) => void; hrefFor?: (mode: PlanType) => string; ask?: boolean }) {
   const router = useRouter();
   const [shown, setShown] = useState(mode);
@@ -32,7 +29,7 @@ export function ModeSwitch({ mode, options = OPTIONS, onPick, hrefFor, ask = fal
   }
   const [question, setQuestion] = useState<{ to: PlanType; open: boolean }>({ to: mode, open: false });
   const button = useRef<HTMLButtonElement>(null);
-  // Where the tap was: the open dialog pins the page, which can move the toggle off screen.
+  // The open dialog pins the page, which can move the toggle off screen.
   const origin = useRef<DOMRect | null>(null);
   const turn = useRef(0);
   useEffect(() => endWash(mode), [mode]);
@@ -44,7 +41,7 @@ export function ModeSwitch({ mode, options = OPTIONS, onPick, hrefFor, ask = fal
     const mine = ++turn.current;
     setShown(next);
     onPick?.(next);
-    // Tapping back to the page's own mode has nothing to cover, and no mode change would end a wash.
+    // No mode change would end a wash, so don't start one.
     if (next === mode) cancelWash();
     else startWash(next, { getBoundingClientRect: () => origin.current! });
     try {

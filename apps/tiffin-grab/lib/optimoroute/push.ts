@@ -17,7 +17,7 @@ import {
 
 
 export type PlannedOrder = {
-  /** Stable across renames, unlike the spreadsheet's "43 Yatharth Aggarwal". */
+  /** Stable across customer renames, unlike legacy name-numbered stops. */
   orderNo: string;
   customerName: string;
   address: string;
@@ -86,7 +86,6 @@ export async function buildPlannedOrders(date: string): Promise<PlannedOrder[]> 
       extraTiffins: trip.extraTiffins,
     });
     const phone = normalisePhone(row.customerPhone);
-    // The summary a driver reads at the door without opening the tiffin.
     const plan = `${row.planName} · ${row.mealSizeName}`;
     const fullAddress = `${address.addressLine}, ${address.city} ${address.postalCode}`;
 
@@ -133,11 +132,7 @@ export async function buildPlannedOrders(date: string): Promise<PlannedOrder[]> 
   });
 }
 
-/**
- * The legacy Google Apps Script numbered stops by customer name (e.g. "43 Yatharth
- * Aggarwal"), so an old stop that predates our `dlv_xxx` publicId scheme still carries a
- * real name inside its orderNo. Strips the leading sequence number to recover it.
- */
+/** Legacy Apps Script stops are numbered by customer name ("43 <name>"): strips the number to recover the name. */
 function extractNameFromOrderNo(orderNo: string): string | null {
   const name = orderNo.replace(/^\s*\d+\s*/, "").trim();
   if (name.length < 3) return null;
@@ -240,12 +235,8 @@ export type PushResult = {
 };
 
 /**
- * Sends every scheduled delivery for the date as a MERGE upsert. Idempotent: re-running
- * with unchanged data is a no-op on OptimoRoute's side, so a half-failed push is fixed by
- * pressing the button again rather than by reasoning about which half landed.
- *
- * Does NOT delete. Stale stops are counted and reported; removing them is its own action
- * because it takes a stop off a driver's route.
+ * Idempotent MERGE upsert: a half-failed push is fixed by pushing again. Never deletes: stale stops are only counted,
+ * since removal takes a stop off a driver's route.
  */
 export async function pushDay(
   date: string,
@@ -283,11 +274,7 @@ export async function pushDay(
   };
 }
 
-/**
- * Forces one delivery onto a specific driver's route. Reuses the same MERGE
- * payload pushDay would send for this stop — only selectedDriver is added —
- * so nothing else about the stop (address, notes, duration) is disturbed.
- */
+/** Same MERGE payload as pushDay plus selectedDriver, so nothing else on the stop is disturbed. */
 export async function assignDriver(
   orderNo: string,
   date: string,
@@ -308,11 +295,6 @@ export async function assignDriver(
   );
 }
 
-/**
- * Manual, single-delivery re-push — the fix for "a scheduled push went wrong or the data was
- * stale, redo just this one" without waiting on the day's full pushDay run. Same MERGE payload
- * pushDay would send for this stop.
- */
 export async function pushOneDelivery(orderNo: string, date: string, actorId: bigint | null = null): Promise<void> {
   const orders = await buildPlannedOrders(date);
   const target = orders.find((o) => o.orderNo === orderNo);
@@ -323,11 +305,7 @@ export async function pushOneDelivery(orderNo: string, date: string, actorId: bi
   await recordPushActivities(date, [{ orderNo, customerName: target.customerName, ok: true, message: "Sent" }], actorId);
 }
 
-/**
- * Manual, single-delivery removal from OptimoRoute — unlike removeStops, this does not require
- * the stop to already be detected as stale by previewPush. A dispatcher fixing a bad push by
- * hand needs to delete a specific stop regardless of what today's diff says.
- */
+/** Unlike removeStops, does not require previewPush to have flagged the stop stale. */
 export async function removeOneDelivery(orderNo: string, date: string, actorId: bigint | null = null): Promise<void> {
   // The OptimoRoute account is shared with another business: only ever delete a stop that is ours.
   const [ours] = await db.select({ id: deliveries.id }).from(deliveries).where(eq(deliveries.publicId, orderNo)).limit(1);
@@ -351,13 +329,8 @@ export type RemoveResult = {
 };
 
 /**
- * Takes stops off OptimoRoute. The destructive arm, so it is explicit in three ways:
- * the caller passes the exact orderNos, staleness is re-checked here against a fresh
- * read, and anything that has become live again is skipped rather than deleted.
- *
- * That re-check is the important one. A preview rendered a minute ago can be out of date —
- * a customer may have un-paused, or another admin may have pushed — and deleting from a
- * stale list would take a real stop off a driver's route.
+ * Staleness is re-checked against a fresh read: a preview a minute old can be out of date, and deleting from it would
+ * take a live stop off a driver's route.
  */
 export async function removeStops(
   date: string,
@@ -422,11 +395,7 @@ export async function removeStops(
   };
 }
 
-/**
- * One activity row per delivery, so "why did this customer not get delivered?" is
- * answerable from the same log as everything else rather than from a server log nobody
- * reads. Failures always logged; successes too, since a route is a claim about the day.
- */
+/** One activity row per delivery, so "why was this customer not delivered?" is answerable from the order log. */
 async function recordPushActivities(
   date: string,
   outcomes: PushOutcome[],

@@ -11,7 +11,7 @@ import { round2 } from "@foundry/commons/util/money";
 import { once } from "./once";
 import type { StatWire } from "./stat-wire";
 
-// The profitability tab's sections, shared by both apps. The caller has already passed finance:read.
+// The caller has already passed finance:read.
 function parseGrain(raw: string | undefined): Grain {
   if (raw === "weekly" || raw === "monthly" || raw === "daily") return raw;
   return "daily";

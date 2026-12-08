@@ -75,7 +75,7 @@ export function EtransferDialog({ open, onOpenChange, payment, renderSubmitted, 
         }
         const res = await claimPaymentAction(payment.paymentPublicId, form);
         if ("error" in res) return setError(sanitizeClientError(res.error));
-        // Funnel only — Purchase waits for staff verify (server CAPI). Same event_id as claim CAPI.
+        // Purchase waits for staff verify (server CAPI). Same event_id as the claim CAPI.
         if (!orderSubmittedPixelFired.current) {
           orderSubmittedPixelFired.current = true;
           const eventId = orderSubmittedEventId(payment.paymentPublicId);

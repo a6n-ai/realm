@@ -1,14 +1,11 @@
-// Edge cache for the apex public pages. A zone Cache Rule cannot do this: Workers run before the
-// Cloudflare cache, so rules only touch the Worker's own subrequests, never its response. Same
-// eligibility the old rule had (scripts/cloudflare-cache.mjs): plain GETs of public-pages.json, no
-// query (?ref= sets a cookie, _rsc is router data), no franchise cookie, no Next router headers
-// (router data shares the page URL, and the key ignores headers). Deploy's purge-by-URL clears these.
+// Workers run before the Cloudflare cache, so a zone Cache Rule never touches their responses: cache the public pages here.
+// Plain GETs only, no query, franchise cookie or Next router headers (router data shares the URL; the key ignores headers).
 import publicPages from "../lib/routing/public-pages.json";
 import healthPages from "../lib/routing/health-pages.json";
 import { SESSION_COOKIES, SESSION_HINT_COOKIE } from "../lib/auth/cookie-prefix.ts";
 
 const HOST = "tiffingrab.ca";
-// health.<apex> caches its own four paths; the host is part of the cache key, so a Health page and an Indian page never share an entry.
+// The host is part of the cache key, so a Health page and an Indian page never share an entry.
 const HEALTH_HOST = `health.${HOST}`;
 const PAGES = new Set(publicPages);
 const PAGES_BY_HOST = new Map([[HOST, PAGES], [HEALTH_HOST, new Set(healthPages)]]);
@@ -30,7 +27,7 @@ const DOC_TTL_S = 300;
 const MAP_FILES = /^\/api\/map\//;
 const MAP_TTL_S = 86400;
 
-/** Seconds to keep this response. The public API keys on its query, which purge-by-URL can't list, so it stays short. */
+/** The public API keys on its query, which purge-by-URL can't list, so it stays short. */
 export function edgeTtl(request, env) {
   const { pathname } = new URL(request.url);
   if (pathname === "/api/map/style" || AGENT_DOCS.test(pathname)) return DOC_TTL_S;
@@ -44,13 +41,13 @@ export function isCacheablePage(request) {
   // No query: MapLibre never sends one, and each would be a new cache entry.
   if (MAP_FILES.test(pathname)) return search === "";
   if (host === HOST && (PUBLIC_DATA.test(pathname) || AGENT_DOCS.test(pathname))) return true;
-  // The key ignores headers, so an agent's markdown request (proxy.ts serves it) must not share the page's HTML.
+  // The key ignores headers, so an agent's markdown request (the front door serves it) must not share the page's HTML.
   if (/text\/markdown/i.test(request.headers.get("accept") ?? "")) return false;
   const url = new URL(request.url);
   if (url.search !== "" || !PAGES_BY_HOST.get(url.host)?.has(url.pathname)) return false;
   const cookies = cookieNames(request.headers.get("cookie"));
   if (cookies.has("franchise")) return false;
-  // A hit skips proxy.ts, which keeps the session hint in step; send a mismatch through so it can.
+  // A hit skips the front door, which keeps the session hint in step; send a mismatch through so it can.
   const hasSession = SESSION_COOKIES.some((n) => cookies.has(n));
   if (hasSession !== (cookies.get(SESSION_HINT_COOKIE) === "1")) return false;
   return !ROUTER_HEADERS.some((h) => request.headers.has(h));

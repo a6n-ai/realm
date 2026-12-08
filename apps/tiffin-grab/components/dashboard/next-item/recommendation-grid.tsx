@@ -16,25 +16,20 @@ export type RecommendationOwner = { current: string; options: OwnerOption[] };
 export type RecommendationItem = {
   key: string;
   name: string;
-  /** Opens the item's page: the name's link. */
   href: string;
-  /** The muted line under the name. */
   reason?: ReactNode;
-  /** The pill beside the name. */
   status?: ReactNode;
-  /** The row's right side: a RecommendationActions, up to two icon buttons plus More actions. */
   actions?: ReactNode;
 };
 
 export type RecommendationGridProps = {
   title: string;
   owner: RecommendationOwner;
-  /** Items that need action in the viewer's scope; the header links the full list beside it. */
+  /** Items needing action in the viewer's scope. */
   toAct: number;
   viewAllHref: string;
   items: RecommendationItem[];
   empty: ReactNode;
-  /** Loader failure: shown inline in place of the grid, with Retry. */
   error?: string;
 };
 

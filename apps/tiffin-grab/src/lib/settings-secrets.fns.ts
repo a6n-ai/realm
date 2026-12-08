@@ -17,7 +17,7 @@ import { forSite } from "@/lib/services/meta-pixel/config";
 import { getProvinceTaxes } from "@/lib/tax/province-taxes";
 import { guard } from "./guarded";
 
-// Loaders of the settings pages that sit on stored secrets. Each returns named fields only: never a config blob.
+// Each returns named fields only: never a config blob.
 const site = (raw: unknown) => parseSite(typeof raw === "string" ? raw : undefined);
 
 export const loadMarketplace = createServerFn({ method: "GET" }).handler(async () => {
@@ -27,7 +27,7 @@ export const loadMarketplace = createServerFn({ method: "GET" }).handler(async (
 });
 
 export const loadPaymentsHub = createServerFn({ method: "GET" }).handler(async () => {
-  await guard({ settings: ["read"] }); // the settings layout\'s check
+  await guard({ settings: ["read"] }); // the settings layout's check
   await guard({ finance: ["manage"] });
   const [cfg, provinceTaxes, plugins] = await Promise.all([ensurePaymentCatalog(), getProvinceTaxes(), installedPlugins()]);
   return { methods: cfg.methods.map((m) => ({ id: m.id, label: m.label, enabled: m.enabled })), defaultMethodId: cfg.defaultMethodId, customizedProvinces: Object.keys(provinceTaxes).length, plugins };
@@ -36,7 +36,7 @@ export const loadPaymentsHub = createServerFn({ method: "GET" }).handler(async (
 export const loadPaymentMethod = createServerFn({ method: "GET" })
   .validator((raw: unknown) => String(raw))
   .handler(async ({ data: methodId }) => {
-    await guard({ settings: ["read"] }); // the settings layout\'s check
+    await guard({ settings: ["read"] }); // the settings layout's check
     await guard({ finance: ["manage"] });
     if (methodId !== "cash" && methodId !== "etransfer") notFound();
     const cfg = await ensurePaymentCatalog();
@@ -46,7 +46,7 @@ export const loadPaymentMethod = createServerFn({ method: "GET" })
   });
 
 export const loadProviderCatalog = createServerFn({ method: "GET" }).handler(async () => {
-  await guard({ settings: ["read"] }); // the settings layout\'s check
+  await guard({ settings: ["read"] }); // the settings layout's check
   await guard({ finance: ["manage"] });
   const [cfg, statuses] = await Promise.all([getPaymentConfig(), resolveStatuses(PLUGINS)]);
   const methodIds = cfg.methods.map((m) => m.id);
@@ -57,13 +57,13 @@ export const loadProviderCatalog = createServerFn({ method: "GET" }).handler(asy
 });
 
 export const loadCheckoutRules = createServerFn({ method: "GET" }).handler(async () => {
-  await guard({ settings: ["read"] }); // the settings layout\'s check
+  await guard({ settings: ["read"] }); // the settings layout's check
   await guard({ finance: ["manage"] });
   return getProvinceTaxes();
 });
 
 export const loadStripeSettings = createServerFn({ method: "GET" }).handler(async () => {
-  await guard({ settings: ["read"] }); // the settings layout\'s check
+  await guard({ settings: ["read"] }); // the settings layout's check
   await guard({ finance: ["manage"] });
   const blob = await getIntegrationsConfig();
   const raw = blob["stripe"] as { installed?: boolean } | undefined;
@@ -78,7 +78,7 @@ export const loadStripeSettings = createServerFn({ method: "GET" }).handler(asyn
       taxCodes = [];
     }
   }
-  // Redacted, as on the Next page: no key, envelope, webhook secret or publishable key crosses to the client.
+  // No key, envelope, webhook secret or publishable key crosses to the client.
   const view: StripeView = {
     connected: !!cfg.accountId,
     enabled: !!findMethod(payCfg, "stripe")?.enabled,
@@ -134,7 +134,7 @@ export const loadClover = createServerFn({ method: "GET" }).handler(async () => 
       });
       merchantName = (await client.getMerchant()).name;
     } catch {
-      // Best-effort — panel still renders merchant id without display name.
+      // Best-effort: the panel renders without a display name.
     }
   }
   return { clover, merchantName, credentialsConfigured: Boolean(credentials) };

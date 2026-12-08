@@ -75,8 +75,7 @@ import { isoToUtcDate } from "@foundry/commons/util/dates";
 import { formatMoney } from "@foundry/commons";
 import { useAppCurrency } from "@/components/app-currency";
 
-// A string, not a formatter function: these charts are rendered from server
-// components, and functions cannot cross that boundary as props.
+// A string, not a formatter: server components cannot pass functions.
 type ValueFormat = "number" | "currency";
 type Row = Record<string, string | number>;
 
@@ -117,7 +116,6 @@ function EmptyChart() {
   return <ChartEmpty message="No data in this range." />;
 }
 
-/** c-chart-13: gradient area; at day grain (`average`) a light area plus a bold trailing 7-day line. */
 export function TrendLineChart({
   data,
   xKey,
@@ -132,13 +130,10 @@ export function TrendLineChart({
   data: Row[];
   xKey: string;
   yKey: string;
-  /** With `average`: draw the 7-day line dashed. */
   dashedAverage?: boolean;
-  /** Daily grain: a light area of the values plus a bold trailing 7-day average line. */
   average?: boolean;
-  /** Row field with the long date shown in the tooltip heading ("Sat, Oct 3"). */
+  /** Row field with the long date for the tooltip heading. */
   tipKey?: string;
-  /** Series name (tooltip). */
   label?: string;
   format?: ValueFormat;
   height?: number;
@@ -214,7 +209,6 @@ export function TrendLineChart({
   );
 }
 
-/** Daily values as a light area, their trailing 7-day mean as a bold line. Keys are positional (s0, s1). */
 function AverageTrend({
   data,
   xKey,
@@ -267,10 +261,9 @@ function AverageTrend({
   );
 }
 
-/** Y-axis width (120) minus its tick margin (10): text is right-aligned, so overflow clips the start. */
+/** Y-axis width (120) minus tick margin (10); right-aligned text clips the start on overflow. */
 const RANKED_LABEL_PX = 110;
 
-/** One-line, truncated category tick (Recharts' default tick wraps at the axis width). */
 function SingleLineTick({ x, y, payload }: { x?: number; y?: number; payload?: { value: unknown } }) {
   return (
     <text x={x} y={y} dy="0.32em" textAnchor="end" className="fill-muted-foreground text-xs">
@@ -280,11 +273,9 @@ function SingleLineTick({ x, y, payload }: { x?: number; y?: number; payload?: {
   );
 }
 
-/** Tooltip heading: the row's long date when `tipKey` is set, else the axis label. */
 const tipHeader = (tipKey?: string) => (value: ReactNode, payload: readonly { payload?: Row }[]) =>
   headerLabel((tipKey ? payload?.[0]?.payload?.[tipKey] : undefined) ?? value);
 
-/** Value-axis props shared by the vertical bar charts: [0, nice max], about five ticks, compact money. */
 function valueAxis(values: number[], format: ValueFormat, currency: string) {
   const ticks = axisTicks(Math.max(0, ...values), format === "number");
   return {
@@ -299,10 +290,6 @@ function valueAxis(values: number[], format: ValueFormat, currency: string) {
   };
 }
 
-/**
- * c-chart-12 horizontal bars (default, for category labels such as cities, drivers,
- * plans) or c-chart-1 vertical bars (`orientation="vertical"`, for time or short labels).
- */
 export function BreakdownBarChart({
   data,
   xKey,
@@ -321,16 +308,16 @@ export function BreakdownBarChart({
   yKey: string;
   label?: string;
   format?: ValueFormat;
-  /** Horizontal charts only: row field holding a URL; clicking that bar navigates there. */
+  /** Horizontal only: row field holding a URL. */
   hrefKey?: string;
-  /** Horizontal charts only: row field that is 1 for the picked row; the others dim. */
+  /** Horizontal only: row field that is 1 for the picked row. */
   activeKey?: string;
-  /** Horizontal charts only: row field that is 1 for rows drawn in the muted tone. */
+  /** Horizontal only: row field that is 1 for muted rows. */
   mutedKey?: string;
   orientation?: "horizontal" | "vertical";
-  /** Vertical charts only; horizontal height follows the row count. */
+  /** Vertical only; horizontal height follows the row count. */
   height?: number;
-  /** Horizontal charts only: rows kept before the tail folds into "Other". */
+  /** Horizontal only: rows kept before folding into "Other". */
   limit?: number;
 }) {
   const currency = useAppCurrency();
@@ -392,7 +379,7 @@ export function BreakdownBarChart({
           accessibilityLayer
           data={ranked}
           layout="vertical"
-          // Currency labels ("$1,802.35") need more room than counts, or the longest bar's label clips.
+          // Currency labels need more room than counts or the longest clips.
           margin={{ top: 0, bottom: 0, left: -10, right: format === "currency" ? 84 : 48 }}
           barCategoryGap="30%"
         >
@@ -442,8 +429,7 @@ export function BreakdownBarChart({
         </BarChart>
       </ChartContainer>
       {hrefKey ? (
-        // The bars are mouse targets; these give each linked row a keyboard stop. Rows line up with the
-        // chart's category bands (zero vertical margin; Recharts splits the plot evenly by row count) and never take pointer events.
+        // Keyboard stops for the mouse-only bars; they line up with Recharts' evenly split rows (zero vertical margin).
         <nav aria-label={`${label} links`} className="pointer-events-none absolute inset-0">
           {ranked.map((r, i) =>
             typeof r[hrefKey] === "string" ? (
@@ -503,7 +489,6 @@ function donutCentre(total: number, format: ValueFormat, caption: string, curren
 
 const fmtPct = (n: number) => `${n}%`;
 
-/** One whole split into at most 6 parts. Status parts use status tokens, the rest var(--chart-N) in order. */
 export function SegmentedBar({
   parts,
   format = "number",
@@ -512,9 +497,8 @@ export function SegmentedBar({
 }: {
   parts: Part[];
   format?: ValueFormat;
-  /** Parts kept before the tail folds into "Other" (the lead pipeline has six). */
+  /** Parts kept before folding into "Other". */
   max?: number;
-  /** Name, value and share per part under the bar, in BreakdownList's row style. */
   withList?: boolean;
 }) {
   const currency = useAppCurrency();
@@ -631,7 +615,6 @@ export function SegmentedBar({
 
 type ListRow = { label: string; icon?: ReactNode; meta?: string; tip?: ReactNode; href?: string; color: string; text: string; share: number };
 
-/** Dot, label, value and share per row; the figures under a donut or gauge. */
 function PartsList({ rows, footnote }: { rows: ListRow[]; footnote?: ReactNode }) {
   const listRows = rows;
   return (
@@ -682,17 +665,11 @@ function PartsList({ rows, footnote }: { rows: ListRow[]; footnote?: ReactNode }
   );
 }
 
-/**
- * Part-to-whole as a donut with the total in the centre, beside the figures list (name, value, share).
- * The list keeps small parts readable and carries the drill links; slices link too.
- */
 export type ListPart = {
   label: string;
   value: number;
-  /** Replaces the formatted value on the right. */
   aside?: string;
   meta?: string;
-  /** Hover detail, for example the parts a folded row is made of. */
   tip?: ReactNode;
 };
 
@@ -707,13 +684,13 @@ export function PartsDonut({
   footnote,
 }: {
   parts: Part[];
-  /** List rows independent of the slices. A row takes the swatch of the slice with its label, else the Other slice's. */
+  /** A row takes the swatch of the slice with its label, else Other's. */
   listParts?: ListPart[];
   emptyLabel?: string;
   format?: ValueFormat;
   max?: number;
   caption?: string;
-  /** Centre figure instead of the total, e.g. "62%" with caption "collected". */
+  /** Replaces the total in the centre. */
   label?: string;
   footnote?: ReactNode;
 }) {
@@ -769,12 +746,12 @@ export function PartsDonut({
   );
 }
 
-/** Lowest a size shade goes: the plan colour mixed this far toward the card. */
+/** How far the lightest shade is mixed toward the card. */
 const SHADE_FLOOR = 55;
 
 const TREEMAP_PAD = 6;
 
-/** Light text on dark fills, dark on light, from the fill's own lightness; the class is the fallback for browsers without relative colours. */
+/** The class is the fallback for browsers without relative colours. */
 const onFill = (fill: string) => `oklch(from ${fill} clamp(0.15, calc((0.62 - l) * 100), 0.98) 0 0)`;
 
 function TreemapCell({ node, format }: { node: TreemapNode; format: ValueFormat }) {
@@ -783,7 +760,7 @@ function TreemapCell({ node, format }: { node: TreemapNode; format: ValueFormat 
   const { x, y, width, height, name, value } = node;
   const fill = String(node.color);
   const inner = width - TREEMAP_PAD * 2;
-  // Name and value together need about two text-xs lines; smaller boxes stay unlabelled (the tooltip has it).
+  // Smaller boxes stay unlabelled.
   const room = inner >= 48 && height >= 2 * 16 + TREEMAP_PAD * 2;
   const textClass = "fill-foreground text-xs";
   return (
@@ -803,7 +780,6 @@ function TreemapCell({ node, format }: { node: TreemapNode; format: ValueFormat 
   );
 }
 
-/** Plan groups in categorical colours, each plan's sizes in shades of it (largest = full colour). Boxes truncate; the tooltip has the full name. */
 export function TreemapChart({
   data,
   format = "number",
@@ -867,7 +843,6 @@ export function TreemapChart({
   );
 }
 
-/** Rows x columns of amounts. One hue, stepped opacity; empty cells read "—". */
 export function HeatmapGrid({
   rows,
   columns,
@@ -876,7 +851,7 @@ export function HeatmapGrid({
 }: {
   rows: string[];
   columns: string[];
-  /** cells[r][c]; null or 0 is an empty cell. */
+  /** cells[r][c]; null or 0 is empty. */
   cells: (number | null)[][];
   format?: ValueFormat;
 }) {
@@ -988,7 +963,6 @@ const CAL_WEEK = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeri
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const calDate = (fmt: Intl.DateTimeFormat, iso: string) => fmt.format(isoToUtcDate(iso));
 
-/** Mon-Sun columns, one row per week. One hue, darker = more; each cell prints its value. */
 export function CalendarHeatmap({
   from,
   to,
@@ -997,17 +971,17 @@ export function CalendarHeatmap({
   label = "Value",
   format = "number",
 }: {
-  /** Calendar days (YYYY-MM-DD) in the app timezone. */
+  /** YYYY-MM-DD in the app timezone. */
   from: string;
   to: string;
   today?: string;
-  /** Sparse: a day with no entry reads 0. `breakdown` lines are listed in the tooltip. */
+  /** A missing day reads 0. */
   days: { date: string; value: number; breakdown?: { label: string; value: number }[] }[];
   label?: string;
   format?: ValueFormat;
 }) {
   const currency = useAppCurrency();
-  // Days after today are not cells (blank), so they never read as a $0 day.
+  // Future days are blank, so they never read as $0.
   const weeks = calendarWeeks(from, today && today < to ? today : to);
   const byDate = new Map(days.map((d) => [d.date, d]));
   const inRange = weeks.flat().filter((d): d is string => d !== null);
@@ -1092,7 +1066,6 @@ export function CalendarHeatmap({
   );
 }
 
-/** Bars from a 0 baseline: positive in the success token, negative in destructive. */
 export function DivergingBarChart({
   data,
   xKey,
@@ -1169,7 +1142,6 @@ export function DivergingBarChart({
 
 const toneColor = (t: Tone | undefined, fallback = TONE_COLOR.muted) => (t && t !== "chart" ? TONE_COLOR[t] : fallback);
 
-/** A share-of-total meter: 180-degree arc on a muted track, the figure in the middle, the same figures list as a donut below. */
 export function GaugeChart({
   value,
   total,
@@ -1183,7 +1155,7 @@ export function GaugeChart({
   total: number;
   tone?: Tone;
   caption: string;
-  /** Rows under the arc, usually the filled part and the rest. */
+  /** Rows under the arc. */
   rows: { label: string; value: number; tone?: Tone; href?: string }[];
   footnote?: ReactNode;
   format?: ValueFormat;
@@ -1250,7 +1222,6 @@ export function GaugeChart({
 
 export type FunnelStep = { label: string; value: number; tone?: Tone; href?: string };
 
-/** Stacked centred bars, each as wide as its share of the first step, with the step-to-step conversion between them. */
 export function FunnelChart({ steps, footnote }: { steps: FunnelStep[]; footnote?: ReactNode }) {
   const first = steps[0]?.value ?? 0;
   if (!(first > 0)) return <EmptyChart />;
@@ -1307,7 +1278,6 @@ type SankeyLinkShape = {
 };
 type SankeyNodeShape = { x: number; y: number; width: number; height: number; index: number };
 
-/** Sources on the left (slot colours), outcomes on the right (status colours); link width is the lead count. */
 export function SankeyChart({ nodes, links, height = 300 }: { nodes: FlowNode[]; links: FlowLink[]; height?: number }) {
   if (links.length === 0) return <EmptyChart />;
   const colors = nodes.map((n) => toneColor(n.tone));
@@ -1367,7 +1337,7 @@ export function SankeyChart({ nodes, links, height = 300 }: { nodes: FlowNode[];
   );
 }
 
-/** Start bar, signed steps, end bar on one y axis. Bars are floating ranges, so a running total that dips below zero still draws. */
+/** Floating ranges, so a running total below zero still draws. */
 export function WaterfallChart({ start, steps, end, format = "currency", height = 300 }: WaterfallData & { format?: ValueFormat; height?: number }) {
   const currency = useAppCurrency();
   if (start.value === 0 && steps.length === 0 && end.value === 0) return <EmptyChart />;

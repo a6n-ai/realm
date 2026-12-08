@@ -5,11 +5,7 @@ import { useTransition } from "react";
 import { Button } from "@foundry/ui/button";
 import { DateInput } from "@/components/dashboard/date-fields";
 
-// Shared by the Labels and Routes pages — basePath decides which page a date change lands
-// on. Defaulting to /dashboard/labels kept the original caller working when Routes started
-// reusing this component, but that default was never meant to apply there too; Routes must
-// pass its own path or a date change silently strands the user on Labels with no route
-// controls in sight.
+// Shared by the Labels and Dispatch pages: Dispatch must pass basePath, or a date change lands on Labels.
 export function LabelDatePicker({
   date,
   today,

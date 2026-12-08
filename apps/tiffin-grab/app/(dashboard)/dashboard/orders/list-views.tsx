@@ -16,7 +16,6 @@ import { StartMigratedDialog } from "./start-migrated-dialog";
 type Loaded<F extends (...args: never[]) => unknown> = Awaited<ReturnType<F>>;
 type Search = Record<string, string | undefined>;
 
-/** What the chrome says about this URL, before any data. */
 export function ordersChromeProps(search: Search) {
   const { view } = search;
   const note = (label: string, tip: string) => (

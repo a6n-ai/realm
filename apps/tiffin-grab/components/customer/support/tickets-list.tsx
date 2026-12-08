@@ -67,7 +67,6 @@ export function TicketsList({ tickets, timezone }: { tickets: ListedTicket[]; ti
   );
 }
 
-// Current chats + History, as TicketsList lays them out: titled sections of topic-tile rows with a status pill and chevron.
 export function TicketsListSkeleton() {
   return (
     <div className="space-y-6">

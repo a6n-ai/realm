@@ -10,51 +10,40 @@ import { HoverHint } from "@/components/ds/hover-hint";
 import { cn } from "@foundry/ui/cn";
 import { isValidAnalyticsCardCount } from "@/lib/analytics/card-rules";
 
-/**
- * Interactive KPI contract (TiffinGrab standard):
- * - Set `href` whenever the figure is backed by retrievable rows whose listing
- *   filters can reproduce the same count (same query definition + date/scope).
- * - Omit `href` only for decorative or non-listable metrics (rates, composites).
- * - Prefer navigating to an existing filtered list (search/sort/pagination/CSV
- *   already live there) over a one-off drawer.
- */
+/** Set `href` whenever the listing's filters can reproduce the figure's count (same query, dates, scope);
+ * omit it for rates and composites. */
 export type StatCardItem = {
   label: string;
   value: string | number;
   icon?: LucideIcon;
   hint?: string;
-  /** Colors the figure for a bare good/bad number with no trend, e.g. a balance still due. */
   tone?: "ok" | "bad" | "warn";
-  /** Makes the whole cell a link to the rows behind the number. */
   href?: string;
-  /** Short state pill in the icon slot. */
   badge?: string;
-  /** @deprecated The badge now sits behind the info icon, which has no tone. */
+  /** @deprecated The badge sits behind the info icon, which has no tone. */
   badgeTone?: "neutral" | "ok" | "warn" | "brand" | "primary";
-  /** A second fact under the hint, usually a `StatFootnote`. */
   footer?: ReactNode;
   /** A name (a dish title) should not use the figure size. */
   valueSize?: "label";
-  /** Change vs the previous period. `good` says which way is good news (more cancellations is not). */
+  /** `good` says which direction is good news. */
   delta?: { now: number; before: number; good: "up" | "down" };
-  /** What the delta compares against, read as "vs previous 7 days". */
+  /** Reads as "vs previous 7 days". */
   compareLabel?: string;
-  /** A second line under the label, e.g. "Last 7 days". */
   period?: string;
-  /** Colour of the dot before the label, normally a `--chart-*` token. Defaults to the chart palette by position. */
+  /** Defaults to the chart palette by position. */
   color?: string;
 };
 
 const CHART_PALETTE = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"];
 
-// Static class maps: Tailwind only sees literal class names.
+// Tailwind only sees literal class names.
 const XL_COLS = ["", "xl:grid-cols-1", "xl:grid-cols-2", "xl:grid-cols-3", "xl:grid-cols-4", "xl:grid-cols-5"];
 const MD_COLS = ["", "md:grid-cols-1", "md:grid-cols-2", "md:grid-cols-3"];
 const SPAN = ["", "col-span-1", "col-span-2"];
 const MD_SPAN = ["", "md:col-span-1", "md:col-span-2", "md:col-span-3"];
 const XL_SPAN = ["", "xl:col-span-1", "xl:col-span-2", "xl:col-span-3", "xl:col-span-4", "xl:col-span-5"];
 
-/** Columns that divide the count, so no row ends in an empty slot; a remainder (7 cells) is absorbed by the last cell. */
+/** A remainder is absorbed by the last cell, so no row ends in an empty slot. */
 export function statGrid(n: number, preferred: 3 | 4 | 5) {
   const pick = (options: number[]) => options.find((c) => c <= n && n % c === 0) ?? Math.min(n, options[0]!);
   const xl = pick([preferred, 5, 4, 3, 2]);
@@ -69,7 +58,6 @@ export function statGrid(n: number, preferred: 3 | 4 | 5) {
 
 const CELL = "bg-card flex h-full min-w-0 flex-col gap-4 p-4 sm:p-5";
 
-/** Second fact row under a card's hint, for a second fact such as a rate or a total. */
 export function StatFootnote({ children }: { children: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-2 text-xs">
@@ -78,8 +66,6 @@ export function StatFootnote({ children }: { children: ReactNode }) {
   );
 }
 
-// ReUI c-card-15 (stat with trend), minus its overflow menu: these cards have no actions.
-// Dashboard stat rows use this instead of the @foundry/design-system StatGrid.
 export function StatCards({
   items,
   cols = 5,
@@ -91,7 +77,6 @@ export function StatCards({
   const { grid, last } = statGrid(items.length, cols);
   return (
     <Card className="py-0 overflow-hidden">
-      {/* gap-px over a border-coloured grid draws the dividers at every column count. */}
       <div data-slot="stat-grid" className={cn("bg-border grid gap-px", grid)}>
         {items.map((item, i) => (
           <StatCell
@@ -142,7 +127,7 @@ function StatCell({
         <div className="flex flex-col gap-0.5">
           <span
             className={cn(
-              // Geist heading-24, measured on vercel.com: sans, not mono.
+              // Geist heading-24: sans, not mono.
               valueSize === "label" ? "text-lg font-medium tracking-tight" : "text-2xl leading-8 font-semibold tracking-[-0.96px] tabular-nums",
               tone === "ok"
                 ? "text-success-foreground dark:text-success"
@@ -177,10 +162,9 @@ function StatCell({
   );
 }
 
-/** Analytics cards always carry a qualifier (behind the info icon) and the hint. */
 export type AnalyticsStatCardItem = StatCardItem & { hint: string; badge: string };
 
-/** Analytics tabs: 4 or 8 cards in rows of 4. A wrong count fails loudly outside production. */
+/** A wrong card count throws outside production. */
 export function AnalyticsStatCards({ items }: { items: AnalyticsStatCardItem[] }) {
   if (process.env.NODE_ENV !== "production" && !isValidAnalyticsCardCount(items.length)) {
     throw new Error(`Analytics tabs show 4 or 8 stat cards, got ${items.length}`);
@@ -188,12 +172,10 @@ export function AnalyticsStatCards({ items }: { items: AnalyticsStatCardItem[] }
   return <StatCards cols={4} items={items} />;
 }
 
-/** Loading twin of AnalyticsStatCards: one or two rows of four. */
 export function AnalyticsStatCardsSkeleton({ rows }: { rows: 1 | 2 }) {
   return <StatCardsSkeleton count={rows * 4} cols={4} />;
 }
 
-/** "↑ 12% vs previous 7 days": a delta never stands alone, it always names what it compares against. */
 function DeltaLine({
   now,
   before,
@@ -206,7 +188,7 @@ function DeltaLine({
   compareLabel?: string;
 }) {
   const vs = <span className="text-muted-foreground text-footnote">vs {compareLabel}</span>;
-  // A zero before is real data, but a percent of zero is undefined: show the absolute change instead.
+  // A percent of zero is undefined: show the absolute change.
   const pct = before === 0 ? null : Math.round(((now - before) / before) * 100);
   if (now === before || pct === 0) {
     return <div className="flex items-center gap-1.5"><Badge variant="secondary">No change</Badge>{vs}</div>;

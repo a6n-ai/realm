@@ -5,9 +5,7 @@ export type MealSizeDiscount = { discountType: "none" | "percent" | "flat"; disc
 export type MealSizeDiscountRow = { targetId: bigint | null; percent: number; amount: number | null };
 
 
-// The one place "list price -> effective price" is computed. Both the pricing engine (via
-// buildPricingCatalog) and every customer-facing meal-size card import this — never duplicate
-// the percent/flat branch elsewhere. "none" is the off-switch; discountValue is ignored then.
+// The one list-price to effective-price calculation (engine and every meal-size card). "none" ignores discountValue.
 export function effectivePrice(basePrice: number, discount: MealSizeDiscount): number {
   if (discount.discountType === "percent") return Math.max(0, round2(basePrice * (1 - discount.discountValue / 100)));
   if (discount.discountType === "flat") return Math.max(0, round2(basePrice - discount.discountValue));

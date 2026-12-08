@@ -8,11 +8,10 @@ const { menuService } = await import("../menu.service");
 
 const IMG = { url: "/api/files/x.jpg", filePath: "x.jpg", fileName: "x.jpg", name: "x.jpg", type: "image/jpeg", isDirectory: false, size: 1 };
 
-// Clean up only the rows this suite creates (match on a test-unique name prefix).
 async function wipe() {
   await db.delete(menuItems); // no unique test marker; safe on serial local DB
   await db.delete(menuWeeks);
-  await db.delete(dishes).where(eq(dishes.name, "TEST_DISH_A")); // scope dish cleanup to our names
+  await db.delete(dishes).where(eq(dishes.name, "TEST_DISH_A"));
 }
 
 describe("menuService.getPublishedWeek — dish image + publicId", () => {

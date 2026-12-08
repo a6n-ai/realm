@@ -18,7 +18,6 @@ const at = (iso: string) => isoToUtcDate(iso);
 
 const DOT: Partial<Record<NonNullable<MyDay>, DeliveryStatus>> = { delivered: "delivered", paused: "paused", hold: "hold" };
 
-// What this customer has on the selected day, and the one thing they can do about it.
 const MINE: Record<NonNullable<MyDay>, { tint: IconTint; icon: typeof Check; label: string; note: string; action?: "Pick meals" | "View delivery" }> = {
   pick: { tint: "orange", icon: UtensilsCrossed, label: "Your delivery", note: "Choose from these dishes before the cutoff.", action: "Pick meals" },
   locked: { tint: "gray", icon: Lock, label: "Your delivery", note: "Past the cutoff, so this day's meals are set.", action: "View delivery" },
@@ -27,7 +26,7 @@ const MINE: Record<NonNullable<MyDay>, { tint: IconTint; icon: typeof Check; lab
   hold: { tint: "pink", icon: Clock, label: "On hold", note: "This day is on hold.", action: "View delivery" },
 };
 
-// Short lines for a light day (weekends usually list one dish), picked by date so a day always reads the same.
+// Picked by date so a day always reads the same.
 const LIGHT_DAY = [
   "Cooked slow and served with care.",
   "Less on the menu, more in the pot.",
@@ -36,7 +35,6 @@ const LIGHT_DAY = [
   "The kitchen kept it short and made it count.",
 ];
 
-/** Fills the space under a one- or two-dish day, so the page doesn't end in a blank screen. */
 function LightDay({ date }: { date: string }) {
   return (
     <figure className="flex flex-col items-center gap-3 rounded-3xl border border-dashed border-border px-6 py-10 text-center">
@@ -47,7 +45,7 @@ function LightDay({ date }: { date: string }) {
   );
 }
 
-/** The square-and-dot food mark Indian menus use, drawn in the diet's plan colour (plans.tag_color). */
+/** The square-and-dot food mark Indian menus use, in plans.tag_color. */
 function DietMark({ color }: { color?: string }) {
   return (
     <span aria-hidden className="grid size-3.5 shrink-0 place-items-center rounded-[3px] border-[1.5px]" style={{ borderColor: color ?? "var(--muted-foreground)" }}>
@@ -56,7 +54,6 @@ function DietMark({ color }: { color?: string }) {
   );
 }
 
-/** iOS Calendar's week row on a floating glass capsule: one saffron lens slides to the chosen day. */
 function WeekBar({ days, value, today, onChange }: { days: MenuDay[]; value: number; today: string; onChange: (i: number) => void }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const onKey = (e: KeyboardEvent) => {
@@ -108,10 +105,7 @@ function WeekBar({ days, value, today, onChange }: { days: MenuDay[]; value: num
   );
 }
 
-/** The week's Popular dishes up front, as an App Store-style shelf of glass cards over a soft saffron glow, each with
- *  the day it is served; a tap opens that day below. */
 function PopularWeek({ days, today, onPick }: { days: MenuDay[]; today: string; onPick: (date: string) => void }) {
-  // One card per dish, listing every day it is on; a tap opens the next of those days (or the first, once all are past).
   const byName = new Map<string, MenuDay["groups"][number]["dishes"][number] & { dates: string[]; yours: string[] }>();
   for (const d of days)
     for (const x of d.groups.flatMap((g) => g.dishes.filter((dish) => dish.popular))) {
@@ -161,23 +155,19 @@ function PopularWeek({ days, today, onPick }: { days: MenuDay[]; today: string; 
   );
 }
 
-/** The released week: a glass week bar marked with this customer's delivery days, and the chosen day's dishes as inset-grouped lists.
- *  A meal week (`wholeWeek`) is one entry shown as its dishes alone: no days to switch between, and meals are chosen on Deliveries. */
+/** A meal week (`wholeWeek`) is one entry with no days to switch; meals are chosen on Deliveries. */
 export function WeeklyMenu({ days: full, plan, legend, initial, today, wholeWeek = false }: { days: MenuDay[]; plan: { name: string; days: MenuDay[] } | null; legend: { label: string; color: string }[]; initial: string; today: string; wholeWeek?: boolean }) {
   const tz = useTimezone();
   const [selected, setSelected] = useState(initial);
-  // Everyone sees what the kitchen makes; a customer on one plan can narrow it to theirs.
   const [view, setView] = useState<"full" | "plan">("full");
   const days = view === "plan" && plan ? plan.days : full;
   const index = Math.max(days.findIndex((d) => d.date === selected), 0);
   const current = days[index]!;
   const mine = current.mine && !wholeWeek ? MINE[current.mine] : null;
   const look = makeCategoryLook();
-  // Spoken label for a dish's mark: the plan's own tag when it has one ("Veg"), else the plain diet.
   const diet = (d: MenuDay["groups"][number]["dishes"][number]) => legend.find((l) => l.color === d.color)?.label ?? (d.nonVeg ? "Non-veg" : "Veg");
-  // Same wording and format as the trip card on Deliveries ("Changes until Thu 6:00 PM").
   const until = (ms: number) => new Intl.DateTimeFormat("en-US", { weekday: "short", hour: "numeric", minute: "2-digit", timeZone: tz }).format(ms);
-  // ISO dates sort in day order, so the swipe hook can tell which way the new day came from.
+  // ISO dates sort in day order, so the swipe hook can tell the direction.
   const swipe = useSwipePages({ page: current.date, canPrev: index > 0, canNext: index < days.length - 1, step: (dir) => setSelected(days[index + dir]!.date) });
 
   return (
@@ -245,8 +235,6 @@ export function WeeklyMenu({ days: full, plan, legend, initial, today, wholeWeek
             )}
 
             {current.groups.length ? (
-              // Keyed on the filter so switching it re-enters with one short fade; day changes slide via the swipe hook.
-              // A heading per category (tile, name, count), then that category's dishes as cards that grow to fill each row, so a lone dish leaves no gap.
               <div
                 key={view}
                 className="flex flex-col gap-6 transition-[opacity,translate] duration-200 ease-soft starting:translate-y-1 starting:opacity-0 motion-reduce:transition-none"
@@ -262,7 +250,7 @@ export function WeeklyMenu({ days: full, plan, legend, initial, today, wholeWeek
                       </header>
                       <ul className="flex flex-wrap gap-3">
                         {g.dishes.map((d) => (
-                          // The tag sits under the name, never beside it: side by side, a long name ran under it on phones.
+                          // The tag sits under the name: beside it, a long name ran under it on phones.
                           <li key={d.name} className="c-surface flex min-h-16 flex-[1_1_10rem] items-center gap-3 rounded-2xl bg-card px-4 py-3">
                             <DietMark color={d.color} />
                             <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">

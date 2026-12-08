@@ -64,7 +64,6 @@ const PAYMENT_TEXT: Record<string, string> = {
   pending_verification: "Not sent — payment needs verification",
 };
 
-/** Pure: matches our rows to OptimoRoute's and names a reason for each. */
 export function assembleLedger(input: {
   date: string;
   ours: LedgerOurRow[];

@@ -30,32 +30,30 @@ describe("TanStack skeleton config", () => {
   });
 
   // A missing binding only fails on Workers (the code passes through elsewhere), so no other test notices.
-  it("has every binding of the Next Worker, except the ones that wait for the cutover", () => {
+  it("has every binding of the Next Worker, except the production-only ones", () => {
     const names = (config: unknown): string[] =>
       !config || typeof config !== "object" ? [] : Object.entries(config).flatMap(([k, v]) => (k === "binding" && typeof v === "string" ? [v] : names(v)));
     const waiting = [
       // Next only.
       "NEXT_INC_CACHE_R2_BUCKET", "NEXT_TAG_CACHE_D1", "NEXT_CACHE_DO_QUEUE",
-      // Stay on `tiffin-grab` until the final infra phase.
       "CAMPAIGN_WAKE", "SITE_REFRESH_WAKE", "MEAL_FILL_WAKE", "OPTIMO_POLLER", "CF_VERSION_METADATA",
     ];
     const all = [...names(next), ...next.durable_objects.bindings.map((b: { name: string }) => b.name)];
     expect(all.filter((b) => !waiting.includes(b) && !names(start).includes(b))).toEqual([]);
   });
 
-  // The cutover deploys this build as `tiffin-grab`, over the live Worker: whatever the account holds for that name must stay.
-  it("has a cutover config that differs from the Next Worker's only in how it is built", () => {
-    const cutover = jsonc("wrangler.cutover.jsonc");
+  it("has a production config that differs from the Next Worker's only in how it is built", () => {
+    const production = jsonc("wrangler.production.jsonc");
     const build = ["$schema", "main", "no_bundle", "build", "rules", "define", "assets", "upload_source_maps"];
     const rest = (config: Record<string, unknown>) => Object.fromEntries(Object.entries(config).filter(([k]) => !build.includes(k)));
-    expect(rest(cutover)).toEqual(rest(next));
-    expect(cutover.main).toBe("src/server.ts");
-    expect(cutover.assets).toEqual({ binding: "ASSETS" });
-    expect(cutover.migrations).toEqual([{ tag: "v1", new_sqlite_classes: ["OptimoPoller"] }, { tag: "v2", new_sqlite_classes: ["DOQueueHandler"] }]);
+    expect(rest(production)).toEqual(rest(next));
+    expect(production.main).toBe("src/server.ts");
+    expect(production.assets).toEqual({ binding: "ASSETS" });
+    expect(production.migrations).toEqual([{ tag: "v1", new_sqlite_classes: ["OptimoPoller"] }, { tag: "v2", new_sqlite_classes: ["DOQueueHandler"] }]);
   });
 
-  it("exports every class the cutover config names, from the TanStack entry", () => {
-    const { durable_objects, workflows } = jsonc("wrangler.cutover.jsonc");
+  it("exports every class the production config names, from the TanStack entry", () => {
+    const { durable_objects, workflows } = jsonc("wrangler.production.jsonc");
     const entry = readFileSync("src/server.ts", "utf8");
     const exported = [...durable_objects.bindings.map((b: { class_name: string }) => b.class_name), ...workflows.map((w: { class_name: string }) => w.class_name), "RelayAudience"];
     expect(exported.filter((name) => !new RegExp(`\\b${name}\\b`).test(readFileSync("cloudflare/app-worker.js", "utf8") + readFileSync("cloudflare/do-queue-stub.js", "utf8"))).sort()).toEqual([]);

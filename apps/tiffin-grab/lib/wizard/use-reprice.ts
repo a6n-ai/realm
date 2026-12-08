@@ -4,9 +4,8 @@ import { reprice } from "@/lib/wizard/actions";
 type Outcome = Awaited<ReturnType<typeof reprice>>;
 
 /**
- * Reprices when `deps` change, dropping a reply that a newer run has superseded. `request`
- * returns the reprice arguments, or null when there is nothing to price yet (`onSkip`).
- * Callers keep their own state: loading flags, error text and what to do with the result.
+ * Reprices when `deps` change, dropping a reply a newer run superseded. `request` returns null when there is nothing to
+ * price (`onSkip`).
  */
 export function useReprice(
   request: () => Parameters<typeof reprice> | null,

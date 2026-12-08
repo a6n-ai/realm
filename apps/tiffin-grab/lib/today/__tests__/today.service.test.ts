@@ -88,7 +88,6 @@ describe("today queue (integration)", () => {
       const missed = await makeOrder(org, `${tag} missed`);
       await deliver(missed.id, addDays(today, -3));
       await deliver(missed.id, addDays(today, 30));
-      // Look out for.
       await makeOrder(org, `${tag} lookout`, { lookOutAt: Date.now() - 2 * DAY, lookOutNote: `${tag} watch this one` });
       // Payments: one reviewable payment on org B, two on the same order for org A.
       const paying = await makeOrder(org, `${tag} pay`, { status: "pending" });

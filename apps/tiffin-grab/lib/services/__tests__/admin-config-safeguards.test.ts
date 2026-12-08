@@ -107,7 +107,6 @@ describe("Phase 8 swap-rule safeguards", () => {
       await db.update(dishCategories).set({ enabled: true }).where(eq(dishCategories.id, row!.id));
     }
 
-    // Global self-pair on B is supported.
     const global = await dishCategoriesService.addSwapPair(CAT_B, CAT_B, planPublicId);
     createdSwapIds.push(global.publicId);
   });

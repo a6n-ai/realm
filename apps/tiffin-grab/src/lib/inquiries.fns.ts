@@ -5,7 +5,6 @@ import { inquiryDetailData } from "@/lib/inquiries/inquiry-detail.page-data";
 import { inquiriesPageData, inquiryImportSources } from "@/lib/inquiries/inquiries-list.page-data";
 import { guard } from "./guarded";
 
-// The URL's query, as plain strings (see src/search.ts).
 const query = (raw: unknown) => z.record(z.string(), z.string().optional()).parse(raw);
 
 export const loadInquiries = createServerFn({ method: "GET" })

@@ -3,7 +3,6 @@ import { expect, test } from "@playwright/test";
 import { expectSameAnswer, NEXT_URL, START_URL, type Ask } from "../helpers/parity";
 import { expectServedByStart } from "../helpers/served-by";
 
-// What crawlers, agents and shared links ask for.
 const markdown = { accept: "text/markdown" };
 const ASKS: Ask[] = [
   { path: "/robots.txt" },

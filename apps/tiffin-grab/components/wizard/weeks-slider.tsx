@@ -1,28 +1,23 @@
 import { cn } from "@/components/kit/cn";
 
-// Bigger savings read bigger: 12px with nothing off, about 20px at the best deal.
 const saveSize = (save: number, best: number) => (best > 0 ? 12 + Math.round((save / best) * 8) : 12);
-// The label grows with the saving, snapped to the type scale (px at a 16px root), in rem so it follows text size.
+// In rem so it follows text size.
 const SCALE = [12, 13, 14, 15, 16, 17, 18, 20, 22];
 export const toScale = (px: number) => `${SCALE.reduce((a, b) => (Math.abs(b - px) < Math.abs(a - px) ? b : a)) / 16}rem`;
 
-/**
- * Commitment length as one timeline: a native range slider over the offered durations (finger drag,
- * keyboard and screen readers for free), each stop labelled with its weeks and the discount it earns.
- */
-export function WeeksSlider({ weeks, value, savings, perWeek, onChange }: { weeks: number[]; value: number; savings: Record<number, number>; /** Tiffins a week, to say how many arrive in all. */ perWeek?: number; onChange: (weeks: number) => void }) {
+/** A native range input: drag, keyboard and screen readers for free. */
+export function WeeksSlider({ weeks, value, savings, perWeek, onChange }: { weeks: number[]; value: number; savings: Record<number, number>; perWeek?: number; onChange: (weeks: number) => void }) {
   const stops = weeks.toSorted((a, b) => a - b);
   const at = Math.max(0, stops.indexOf(value));
   const last = Math.max(stops.length - 1, 1);
   const best = Math.max(0, ...stops.map((w) => savings[w] ?? 0));
   const save = savings[value] ?? 0;
-  // The nearest longer plan that saves more, so the line can say what one step further is worth.
+  // The nearest longer plan that saves more.
   const better = stops.slice(at + 1).find((w) => (savings[w] ?? 0) > save);
   const pos = (i: number) => `${(i / last) * 100}%`;
   const tiffins = perWeek ? value * perWeek : null;
   return (
     <div className="space-y-2">
-      {/* Discounts ride above their stop, sized by how much they save. */}
       <div aria-hidden className="relative mx-3.5 h-6">
         {stops.map((w, i) => {
           const s = savings[w] ?? 0;

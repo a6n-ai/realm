@@ -6,7 +6,6 @@ import { toast } from "@foundry/ui/toast";
 import { RowActionButton } from "@/components/ds";
 import { resubscribeLink } from "./actions";
 
-/** Issue a signed re-subscribe link for `address` and put it on the clipboard. */
 export function useResubscribeLink(address: string) {
   const [pending, start] = useTransition();
   const copy = () => {

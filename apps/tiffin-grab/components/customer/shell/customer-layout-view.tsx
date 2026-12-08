@@ -8,7 +8,7 @@ import { CustomerShell } from "@/components/customer/shell/customer-shell";
 import { MotionProvider } from "@/components/motion/motion-provider";
 import type { CustomerShellData } from "@/lib/account/customer-shell.page-data";
 
-/** Everything around a /me page. `review` is the top-bar review request. */
+/** `review` is the top-bar review request. */
 export function CustomerLayoutView({ data, review, children }: { data: CustomerShellData; review: ReactNode; children: ReactNode }) {
   const { timezone, currency, mode, ...shell } = data;
   return (

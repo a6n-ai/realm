@@ -43,7 +43,8 @@ const PUBLIC_ROUTES: Record<string, string> = {
   "app/api/files/[...key]/route.ts": "secured files need an ak token that filesSecuredAccess.validate checks; other files are served as-is",
 };
 
-// Session-scoped routes: the proxy 401s signed-out callers (not in PUBLIC_API), and the handler scopes data to the caller.
+// Session-scoped routes: the front door 401s signed-out callers (not in PUBLIC_API), and the handler scopes data to the
+// caller.
 const SESSION_SCOPED_ROUTES: Record<string, string> = {
   "app/api/notifications/route.ts": "returns 401 without a session, feed and read state are the caller's own",
   "app/api/address/resolve/route.ts": "session-only via the proxy, always 200 by design (throttled results are not errors)",
@@ -73,7 +74,6 @@ const CUSTOMER_SELF_SERVICE_ACTIONS: Record<string, string> = {
   "lib/support/customer-actions.ts:rateTicket": "currentUserId scopes tickets to the caller",
 };
 
-// Actions that are public or self-authenticating by design, keyed file:export.
 const PUBLIC_ACTIONS: Record<string, string> = {
   "app/(auth)/accept-invitation/actions.ts:acceptInvitationAction": "invitation token is the credential",
   "app/(public)/resubscribe/actions.ts:confirmResubscribe": "resubscribe token checked by verifyResubscribeToken",
@@ -112,7 +112,7 @@ const REDIRECT_ONLY_PAGES: Record<string, string> = {
   "app/(dashboard)/dashboard/settings/integrations/plugins/page.tsx": "redirects to settings/integrations",
 };
 
-// Real gaps the scan found, keyed file:export (actions), file (pages, routes). Empty: every public write checks captcha and a per-IP cap first.
+// Known gaps the scan tolerates, keyed file:export (actions) or file (pages, routes).
 const KNOWN_GAPS: string[] = [];
 
 const rel = (p: string) => relative(APP, p).split(sep).join("/");
@@ -133,7 +133,6 @@ const stripComments = (src: string) =>
 
 const code = (p: string) => stripComments(readFileSync(p, "utf8"));
 
-/** Resolves `@/x` and relative imports to a file on disk; package imports return null. */
 function resolveLocal(spec: string, from: string): string | null {
   const base = spec.startsWith("@/") ? join(APP, spec.slice(2)) : spec.startsWith(".") ? resolve(dirname(from), spec) : null;
   if (!base) return null;
@@ -143,7 +142,6 @@ function resolveLocal(spec: string, from: string): string | null {
   return null;
 }
 
-/** Source of a file plus its local imports, `depth` hops out. */
 function closure(file: string, depth = 2, seen = new Set<string>()): string {
   if (seen.has(file)) return "";
   seen.add(file);
@@ -156,7 +154,6 @@ function closure(file: string, depth = 2, seen = new Set<string>()): string {
 
 type Decl = { name: string; exported: boolean; isFn: boolean; body: string };
 
-/** Top-level function-ish declarations, split on their starting lines. */
 function declarations(src: string): Decl[] {
   const lines = src.split("\n");
   const starts: { line: number; name: string; exported: boolean }[] = [];
@@ -178,7 +175,6 @@ function exportGuarded(decl: Decl, all: Decl[]): boolean {
   return all.some((d) => !d.exported && d.name !== decl.name && new RegExp(`\\b${d.name}\\(`).test(decl.body) && ACTION_GUARD.test(d.body));
 }
 
-/** Exported functions in one server file, each with whether a guard reaches it. */
 function scanActions(source: string): { name: string; guarded: boolean }[] {
   const decls = declarations(stripComments(source));
   return decls.filter((d) => d.exported && d.isFn).map((d) => ({ name: d.name, guarded: exportGuarded(d, decls) }));

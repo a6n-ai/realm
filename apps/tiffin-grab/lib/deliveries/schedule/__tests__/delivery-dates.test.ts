@@ -38,7 +38,6 @@ describe("subscriptionDeliveryDates", () => {
 
 describe("thisWeekStartIso", () => {
   it("returns this week's Monday relative to 'now' in the zone", () => {
-    // Wed 2026-06-24 12:00 UTC, Toronto → current week Mon = 06-22
     const now = Date.UTC(2026, 5, 24, 16); // ~noon Toronto
     expect(thisWeekStartIso(now, "America/Toronto")).toBe("2026-06-22");
   });
@@ -46,7 +45,7 @@ describe("thisWeekStartIso", () => {
 
 describe("comingWeekStartIso", () => {
   it("returns next week's Monday relative to 'now' in the zone", () => {
-    // Wed 2026-06-24 12:00 UTC, Toronto → current week Mon = 06-22, coming = 06-29
+    // Current week Mon = 06-22, coming = 06-29.
     const now = Date.UTC(2026, 5, 24, 16); // ~noon Toronto
     expect(comingWeekStartIso(now, "America/Toronto")).toBe("2026-06-29");
   });

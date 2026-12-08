@@ -33,7 +33,6 @@ function ctx(over: Partial<CompositionContext> & Pick<CompositionContext, "baseC
   return { labels: { sabzi: "Sabzi", daal: "Daal", rice: "Rice", roti: "Roti" }, ...over };
 }
 
-/** Options and apply must agree for every offered bundle (and omit the same invalids). */
 function assertOptionsMatchApply(composition: CompositionContext, from: string, to: string, applied: SwapRow[] = []) {
   const opt = computeSwapOption({ composition, applied, fromCategory: from, toCategory: to });
   for (const b of opt.validBundles) {
@@ -176,7 +175,6 @@ describe("Phase 7.1 Case C — different-TU multi-row", () => {
     });
     expect(opt.validBundles.some((b) => b.giveNatural === "24oz")).toBe(false);
 
-    // C1
     const c1 = validateProposedSwap({
       composition,
       applied: [],
@@ -184,7 +182,6 @@ describe("Phase 7.1 Case C — different-TU multi-row", () => {
     });
     expect(c1).toMatchObject({ ok: true, giveTu: 1.5 });
 
-    // C2 after C1
     const afterC1: SwapRow[] = [{ fromCategory: "sabzi", toCategory: "daal", qtyFrom: 1, qtyTo: 1 }];
     expect(resultingCategoryTu(composition, "sabzi", { sabzi: 1 }, afterC1)).toBe(1.0);
     const c2 = validateProposedSwap({
@@ -194,7 +191,6 @@ describe("Phase 7.1 Case C — different-TU multi-row", () => {
     });
     expect(c2).toMatchObject({ ok: true, giveTu: 1.0 });
 
-    // C3 both at once
     const c3 = validateProposedSwap({
       composition,
       applied: [],
@@ -202,7 +198,6 @@ describe("Phase 7.1 Case C — different-TU multi-row", () => {
     });
     expect(c3).toMatchObject({ ok: true, giveTu: 2.5 });
 
-    // Kitchen/pick portions after C1
     const after = portionsByCategory(
       [
         { category: "sabzi", tuAmount: "1.50", sortOrder: 0 },

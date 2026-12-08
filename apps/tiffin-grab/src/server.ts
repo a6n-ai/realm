@@ -8,7 +8,7 @@ import { beforeApp, queue } from "@/cloudflare/app-worker.js";
 import { cachedImage, resizeImage } from "@/cloudflare/image.js";
 import { trackRevalidation } from "./shims/revalidation";
 
-// What the Worker holds besides pages (see cloudflare/app-worker.js); the names are the classes wrangler.cutover.jsonc binds.
+// What the Worker holds besides pages (see cloudflare/app-worker.js); the names are the classes wrangler.production.jsonc binds.
 export { CampaignWake, MealFillWake, OptimoPoller, RelayAudience, SiteRefreshWake } from "@/cloudflare/app-worker.js";
 export { DOQueueHandler } from "@/cloudflare/do-queue-stub.js";
 
@@ -17,7 +17,7 @@ const orgs = cachedOrgs(loadOrgSnapshot, 60_000);
 (globalThis as { __tgTrackActions?: typeof trackRevalidation }).__tgTrackActions = trackRevalidation;
 
 const worker = {
-  // One context per fetch, set up before the front door's database lookup (see the opennext-cloudflare shim).
+  // One context per fetch, set up before the front door's database lookup.
   fetch: async (request: Request, env: unknown, ctx: { waitUntil(promise: Promise<unknown>): void }) => {
     const early = beforeApp(request, env, ctx);
     if (early) return early;

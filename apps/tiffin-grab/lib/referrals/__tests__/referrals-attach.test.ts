@@ -1,7 +1,3 @@
-/**
- * Integration: referral codes and attaching a friend to a referrer.
- * Live test DB; cleans up its own rows.
- */
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { eq, inArray, or } from "drizzle-orm";
 import { nextWeekday } from "@foundry/commons";

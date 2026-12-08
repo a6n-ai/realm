@@ -58,12 +58,7 @@ async function main() {
     .where(isNull(orders.organizationId))
     .returning({ id: orders.id });
 
-  // Every existing staff user (role != "user") must get a member row in the brand
-  // org, or resolveSessionVisibleOrgIds returns [] for them post-deploy and the
-  // now-live org scoping on orders hides everything. member.role is unused by any
-  // access-control code today (createAccessControl checks users.role instead), so
-  // "admin" is a fine bootstrap default here — a real per-org role model is a later
-  // task if franchise-level roles are ever needed.
+  // Every staff user needs a member row in the brand org, or org scoping hides every order from them.
   const staff = await db
     .select({ id: users.id })
     .from(users)

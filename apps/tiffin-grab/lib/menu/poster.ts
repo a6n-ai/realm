@@ -64,10 +64,7 @@ function groupsForColumn(
     if (emptyDays === "omit" && inCol.length === 0) return [];
     return [{ slotLabel: null, dishes: uniqueByName(inCol.toSorted(order)) }];
   }
-  // A category with nothing on it that day is omitted entirely, not rendered as an
-  // empty row. The public menu should read as what IS being served — an admin leaving
-  // Protein blank on a Tuesday is not information a customer needs, and a column of
-  // "—" placeholders made a half-built week look broken rather than simply shorter.
+  // A category with nothing that day is omitted, not rendered empty: the public menu shows what is served.
   return slots.flatMap((s) => {
     const dishes = uniqueByName(inCol.filter((i) => i.slot === s.key).sort(order));
     return dishes.length ? [{ slotLabel: s.label, dishes }] : [];

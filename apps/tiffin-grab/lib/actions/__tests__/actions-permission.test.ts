@@ -30,7 +30,6 @@ const STAFF_GUARDS = /\b(staffAction|orderAction|requirePermission|requirePagePe
 const REFUSAL = /unauthor|forbidden|session|sign(ed)? ?in|log ?in|permission|not allowed|not found|NEXT_REDIRECT|NEXT_FORBIDDEN|NEXT_UNAUTHORIZED/i;
 // The owner's own action that asks for a permission only when staff call it; the stranger tests still cover it.
 const OWNER_OR_STAFF = new Set(["lib/deliveries/customer-actions.ts#saveDeliveryMeals"]);
-// Actions whose answer to a stranger is a quiet nothing rather than an error.
 const QUIET: Record<string, unknown> = {
   "app/(customer)/me/review-nudge-actions.ts#markReviewNudgeDone": undefined,
   "lib/services/section-seen.actions.ts#markReadAction": undefined,
@@ -132,11 +131,9 @@ async function ran(list: Action[]) {
   return through;
 }
 
-// Another customer, to aim at the first one's records.
 const other = { email: "permissions-other@example.com", password: "Customer123!", name: "Other Customer" };
 let ownerId = 0n;
 
-/** Everything of the first customer that no stranger may change, and every stored file under their ticket or payment. */
 async function victimState() {
   const { db } = await import("@/db/client");
   const { sql } = await import("drizzle-orm");
@@ -226,7 +223,6 @@ describe("server actions refuse callers they are not for", () => {
     expect([await victimState(), await storedFiles()]).toEqual(before);
   }, 300_000);
 
-  // The likeliest hole: signed in, but aiming at someone else's records. Their own records may change; the victim's may not.
   it("another signed-in customer cannot change or read the first customer's records", async () => {
     await signInCustomer(other);
     const { getSession } = await import("@/lib/auth/session");

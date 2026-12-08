@@ -20,7 +20,7 @@ export function StepMeals({ f, p }: { f: HealthFormState; p: HealthFormProps }) 
   const plans = selectablePlans(catalog);
   const sizes = listableMealSizes(catalog.mealSizes, s.mealSizeId).filter((m) => m.planKey === s.planKey);
   const { regular, trial: trialSize } = sizeChoice(catalog, s.planKey);
-  // A quoted or renewed cart can hold a custom size: the one-size line would then name a size that is not ordered.
+  // A quoted or renewed cart can hold a custom size, which the one-size line would misname.
   const only = regular.length === 1 && ["", regular[0]!.publicId, trialSize?.publicId].includes(s.mealSizeId) ? regular[0]! : null;
   const shown = only && f.isTrial && trialSize ? trialSize : only;
   const picks = quickMealPicks(rules.limits);
@@ -106,7 +106,7 @@ export function StepMeals({ f, p }: { f: HealthFormState; p: HealthFormProps }) 
         </>
       )}
 
-      {/* Only under the one-size card (the list names the trial size itself). A cart already on a closed trial keeps the choice, or it could never leave it. */}
+      {/* A cart already on a closed trial keeps the choice, or it could never leave it. */}
       {only && trialSize && (trial || f.isTrial) ? (
         <button
           type="button"

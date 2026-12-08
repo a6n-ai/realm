@@ -15,7 +15,7 @@ import type { ActionSheetProps } from "./types";
 import { useCommit } from "./use-commit";
 import { useSheetUi } from "./sheet-ui";
 
-/** Send one delivery somewhere else: a saved address or a new one (saved to the book). Never charged. */
+/** Never charged. */
 export function AddressSheet({ trip, plan, open, onDone, ui }: ActionSheetProps) {
   const { Shell, PrimaryButton, Notice, OptionCard, Field, AddressFields, PillToggle } = useSheetUi(ui);
   const [now] = useState(() => Date.now());
@@ -24,12 +24,11 @@ export function AddressSheet({ trip, plan, open, onDone, ui }: ActionSheetProps)
   const [picked, setPicked] = useState<string | null>(() =>
     currentSavedAddressId(trip.addressOverride ?? null, plan.sub, addresses),
   );
-  // Re-addressed: this delivery's own drop-off (possibly none); else the plan's address's.
+  // A re-addressed delivery has its own drop-off (possibly none).
   const [dropOff, setDropOff] = useState<DropOffValue>(() =>
     validDropOff(plan.dropOff, trip.addressOverride ? trip.dropOff : plan.sub.dropOff),
   );
 
-  // "New address" is its own step: the list stays clean, and Back returns to the previous pick.
   const [step, setStep] = useState<"pick" | "new">("pick");
   const [before, setBefore] = useState<{ picked: string | null; dropOff: DropOffValue } | null>(null);
   const toNew = () => (setBefore({ picked, dropOff }), setPicked(null), setDropOff(NO_DROP_OFF), setStep("new"));
@@ -38,7 +37,6 @@ export function AddressSheet({ trip, plan, open, onDone, ui }: ActionSheetProps)
     setStep("pick");
   };
   const [draft, setDraft] = useState<AddressValues>({});
-  // A new address is saved to the book too, so it gets a name there.
   const [name, setName] = useState("");
   const { pending, error, run } = useCommit(onDone);
   const day = humanDate(trip.date);
@@ -107,7 +105,6 @@ export function AddressSheet({ trip, plan, open, onDone, ui }: ActionSheetProps)
                 <Fragment key={a.publicId}>
                   <OptionCard role="radio" selected={picked === a.publicId} onClick={() => {
                     setPicked(a.publicId);
-                    // Drop-off belongs to the address: picking one brings its own (or none).
                     setDropOff(validDropOff(plan.dropOff, plan.addressDropOffs?.[a.publicId]));
                   }} className="p-4">
                     <span className="block font-medium">

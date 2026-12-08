@@ -2,7 +2,6 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { LandingPromo } from "@/lib/landing/promo-types";
 
-// The site's four-point mark (lp-story__mark), at ticker size.
 export function Spark({ className }: { className?: string }) {
   return (
     <svg className={className} width="10" height="10" viewBox="0 0 24 24" aria-hidden>
@@ -11,7 +10,6 @@ export function Spark({ className }: { className?: string }) {
   );
 }
 
-/** What the ticker says: each discount the biggest receipt stacks, then the real end date. */
 export function saleItems(promo: LandingPromo): string[] {
   const lines = promo.savings?.perks ?? [];
   const items = lines.flatMap((l) => (l.figure && l.perk ? [`${l.figure} ${l.perk}`] : []));
@@ -20,8 +18,7 @@ export function saleItems(promo: LandingPromo): string[] {
   return items;
 }
 
-// One tap target: the href already carries the coupon (?c=), which checkout re-validates.
-// The ticker is two identical runs sliding by half its width; the second run is decoration.
+// checkout re-validates the ?c= coupon. The second ticker run is decoration.
 export function PromoBar({ promo }: { promo: LandingPromo }) {
   const items = saleItems(promo);
   const lead = promo.upToPct ? `Up to ${promo.upToPct} off` : (promo.savings?.headline ?? promo.badge);

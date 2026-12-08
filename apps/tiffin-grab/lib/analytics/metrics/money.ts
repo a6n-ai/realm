@@ -13,13 +13,10 @@ import { round2 } from "@foundry/commons/util/money";
 /** The date money moved: capture, else row creation (same fallback the payments list uses). */
 export const moneyDate = sql`coalesce(${payments.capturedAt}, ${payments.createdAt})`;
 
-// applyAddons rewrites orders.pricing_snapshot so its total/taxTotal include every applied add-on, and
-// records what it applied in snapshot.appliedAddons (same statement, so it is exact for partial applies;
-// a not-applied or refunded-all add-on payment leaves both untouched). A plan payment's own quote is the
-// snapshot minus that record. An add-on payment uses its addon_request quote.
-// ponytail: orders whose add-ons were applied before appliedAddons existed have no record, so their plan quote
-// keeps the add-on inside it (same small tax-split error); a one-off backfill of appliedAddons fixes them.
-// Staff non-Stripe add-on payments carry no addon_request, so they use the plan quote (total right, per-bucket tax split slightly off).
+// A plan payment's quote is the snapshot minus snapshot.appliedAddons (written by applyAddons in the same statement);
+// an add-on payment uses its addon_request quote.
+// shortcut: add-ons applied before appliedAddons existed, and staff non-Stripe add-on payments, get a slightly off
+// per-bucket tax split.
 const appliedAddon = (key: "taxTotal" | "amountDue") => sql`coalesce((${orders.pricingSnapshot}->'appliedAddons'->>${sql.raw(`'${key}'`)})::numeric, 0)`;
 const quoteTax = sql`(case when ${payments.addonRequest} is not null then (${payments.addonRequest}->>'taxTotal')::numeric else (${orders.pricingSnapshot}->>'taxTotal')::numeric - ${appliedAddon("taxTotal")} end)`;
 const quoteTotal = sql`(case when ${payments.addonRequest} is not null then (${payments.addonRequest}->>'amountDue')::numeric else (${orders.pricingSnapshot}->>'total')::numeric - ${appliedAddon("amountDue")} end)`;
@@ -31,9 +28,8 @@ export function netExTax(): SQL {
   return sql`coalesce(${payments.amount} * (1 - ${taxShare}), 0)`;
 }
 
-// Every ledger refund row is on the charged basis (amount + surcharge): Stripe's row and the staff
-// refund both write it. Revenue excludes the surcharge, so a refund row reduces revenue by
-// refund x amount/(amount+surcharge) x (1 - tax/total), all from the refunded payment's own quote.
+// Ledger refund rows are on the charged basis (amount + surcharge); revenue drops surcharge and tax using the refunded
+// payment's own quote.
 const refundExSurcharge = sql`coalesce(${ledgerEntries.amount} * (${payments.amount} / nullif(${payments.amount} + ${payments.surchargeAmount}, 0)), 0)`;
 export const refundExTax = sql`coalesce(${refundExSurcharge} * (1 - ${taxShare}), 0)`;
 
@@ -61,7 +57,6 @@ function moneyRows(scope: AnalyticsScope, payKey: SQL, refKey: SQL): SQL {
 
 export type RevenueTotals = {
   gross: number;
-  /** Tax still held on the net-of-refunds amount. */
   tax: number;
   net: number;
   refunds: number;
@@ -179,9 +174,8 @@ const FREE_PRICE = sql`((${snapNum("total")} - ${snapNum("taxTotal")} - ${applie
 const FREE_VALUED = sql`(${snapNum("total")} > 0 and ${snapNum("tiffinCount")} > 0 and not ${WP_MIGRATED})`;
 
 /**
- * Complimentary tiffins given (scheduled deliveries up to today; later ones are not given yet, paused or skipped ones are
- * on hold, cancelled never went) counted in units and dated by delivery date, valued at the order's
- * per-tiffin price. No payment exists for them, so this is shown beside revenue, never inside it.
+ * Scheduled complimentary units up to today, by delivery date, at the order's per-tiffin price. No payment exists, so
+ * shown beside revenue, never inside it.
  */
 export async function freeTiffins(scope: AnalyticsScope, now = Date.now()): Promise<FreeTiffins> {
   if (noOrgs(scope)) return { count: 0, orders: 0, valued: 0, notValued: 0, amount: 0, byReason: [] };

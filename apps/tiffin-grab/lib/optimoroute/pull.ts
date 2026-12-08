@@ -72,8 +72,7 @@ export async function pullRoutes(date: string): Promise<PullResult> {
   for (const stop of stops) {
     const id = idByPublicId.get(stop.deliveryPublicId);
     if (id == null) {
-      // A stop OptimoRoute has that we did not create — another source, or an order left
-      // over from the spreadsheet's "43 Yatharth Aggarwal" scheme.
+      // A stop we did not create: another source, or a legacy spreadsheet stop numbered by customer name.
       unknownOrderNos.push(stop.deliveryPublicId);
       continue;
     }

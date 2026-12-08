@@ -1,9 +1,4 @@
-/**
- * Validate a tile request against the real tile-pyramid bounds, not a digit
- * count: a digit cap rejects valid tiles above zoom 9 and the map renders blank.
- *
- * Lives outside the route so it can be tested without invoking the handler.
- */
+/** Checks the real tile-pyramid bounds, not a digit count, which rejects valid tiles above zoom 9. */
 export const MAX_TILE_ZOOM = 22;
 
 export function isValidTile(z: string, x: string, y: string): boolean {

@@ -6,7 +6,6 @@ import { getSession } from "./session";
 
 export type RoleOption = { value: string; label: string };
 
-/** Built-in roles first, then the org's custom roles. Same list for the invite dialog and the members role select. */
 export async function getRoleOptions(organizationId: string | null): Promise<RoleOption[]> {
   const custom = organizationId ? await listCustomRoleNames(organizationId) : [];
   return [...Object.keys(orgRoles), ...custom].map((value) => ({ value, label: value }));

@@ -17,8 +17,7 @@ import type { CustomerRow, CustomerSortColumn } from "@/lib/services/customers.s
 import { CustomerInviteCell } from "./customer-invite-cell";
 import { TableRowsSkeleton } from "@/components/dashboard/table-rows-skeleton";
 
-// Name, email and phone share one column so order facts fit without sideways scroll.
-// DataTable renders the header and its Skeleton from this array, so the two can never drift.
+// Name, email and phone share one column to avoid sideways scroll.
 type Key = CustomerSortColumn | "status" | "orders" | "invite";
 const NAME: Column<Key> = { key: "name", label: "Customer", sortable: true, width: "w-64" };
 const STATUS: Column<Key> = { key: "status", label: "Status", width: "w-52" };

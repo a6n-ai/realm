@@ -31,8 +31,7 @@ import { getAppSettings } from "@/lib/settings";
 import { listAssignableStaff } from "@/lib/staff/assignable-staff";
 import { canReassign } from "@/lib/staff/reassign";
 
-// The Inquiries page's data, shared by both apps. The page guard (inquiry:read) stays in each app;
-// everything about renewals is read only with order:read.
+// The page guard (inquiry:read) stays with the caller; everything about renewals is read only with order:read.
 
 type Search = Record<string, string | undefined>;
 
@@ -70,7 +69,6 @@ export async function inquiryStats(search: Search) {
   ];
 }
 
-/** What the New inquiry sheet needs: the same on the header button and the empty list. */
 async function sheetData() {
   const [{ defaultCountry, timezone }, sources, zones, catalog] = await Promise.all([
     getAppSettings(),
@@ -100,7 +98,6 @@ export async function newInquiryData() {
   return { sheet, canExport };
 }
 
-/** The page's URL with one owner swapped: the rest of the list's state stays. */
 function ownerHref(search: Search, key: "leadOwner" | "renewalOwner", owner: string): string {
   const next = new URLSearchParams();
   for (const [k, v] of Object.entries(search)) {
@@ -168,7 +165,6 @@ export async function nextRenewalsData(search: Search) {
   }
 }
 
-/** The Leads queue; null on the Renewals view. */
 export async function leadQueueData(search: Search) {
   if ((await inquiriesFrame(search)).view === "renewals") return null;
   const [owners, { sources, subsources }, sheet, canReassignRecords, zones, { today: _today, dayStart, dayEnd }] = await Promise.all([

@@ -10,7 +10,6 @@ export type PickSize = { id: string; name: string; rate: number; days: string[];
 export type PickPlan = { key: string; label: string; sizes: PickSize[] };
 
 
-// Cheapest, a middle and the dearest size; fewer than three sizes just show fewer cards.
 function picksFor(sizes: PickSize[], lengths: MathLength[]) {
   const ladder = sizes.toSorted((a, b) => a.rate - b.rate);
   const n = ladder.length;
@@ -60,7 +59,7 @@ export function PlanPicks({ plans, lengths, weekdayFreq, maxPct = 25, currency }
                     <p className="lp-pick__rate"><strong>{money(size.rate)}</strong>{" "}<small>a tiffin</small></p>
                     <MealParts parts={size.parts} look={look} />
                     <small className="lp-pick__kcal">{size.kcalMin} to {size.kcalMax} kcal</small>
-                    {/* {" "} between flex items: invisible here, but keeps "Total, before tax $186" apart in search snippets. */}
+                    {/* {" "} keeps "Total, before tax $186" apart in search snippets. */}
                     <dl className="lp-pick__math">
                       <div><dt>Plan</dt>{" "}<dd>{days.length} {days.length === 1 ? "day" : "days"} × {length.weeks} wk</dd></div>
                       {length.off > 0 ? <div><dt>Length discount</dt>{" "}<dd>{length.off}% off</dd></div> : null}

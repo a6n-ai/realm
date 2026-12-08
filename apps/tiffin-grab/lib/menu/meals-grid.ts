@@ -121,8 +121,7 @@ export async function buildMealsGrid(
     { id: d.id, name: d.name, image: d.image ?? null, ruleId: d.bigintId.toString(), planId: d.planId.toString() },
   ]));
 
-  // Use each row's stored cutoffAt — never recomputed here. Missed-ness is decided once,
-  // at materialization/reconciliation time, not re-derived at read time.
+  // Use each row's stored cutoffAt, never recomputed at read time.
   const weekDatesView: WeekDateView[] = rows.map(([dateIso, trip]) => {
     const carried = trip.deliveryDate !== dateIso;
     return {
@@ -154,9 +153,7 @@ export async function buildMealsGrid(
       const repResolved = weekResolved.get(resolvedMealsWeekKey(day, 1))?.find((r) => r.category === slot);
       if (!repResolved) continue; // omitted: nothing on this plan for the slot, or count=0
 
-      // Offer only dishes attached to this order's plan. Filtering on the menu
-      // item's dish id (not on any attribute of the dish) is what keeps a
-      // non-veg dish out of a vegetarian's picker.
+      // Filtering on the menu item's dish id against the plan's dishes keeps a non-veg dish out of a vegetarian's picker.
       const slotItems = dayItems.filter((i) => i.slot === slot && planDishIds.has(i.dishId));
       const slotDishes = slotItems
         .map((i) => dishMap.get(i.dishId))
@@ -181,9 +178,8 @@ export async function buildMealsGrid(
               });
             }
           } else {
-            // Fixed bulk category (e.g. roti): a single read-only cell — no picker, quantity is the plan's count.
-            // `dishes` carries just the resolved dish (not the full slot menu) so the UI can
-            // render its name without offering a picker.
+            // Fixed bulk category (e.g. roti): one read-only cell. `dishes` carries only the resolved dish,
+            // so the UI can name it without offering a picker.
             const pick = resolved?.picks[0];
             const pickDish = pick ? dishMap.get(pick.dishId) : undefined;
             grid.push({

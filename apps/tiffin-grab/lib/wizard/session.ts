@@ -31,7 +31,6 @@ export const parsePlanSteps = (raw: string | null): string[] => {
   return ["Plan"];
 };
 
-/** What the delivery check stored for the postal code a visitor checked. */
 export type CheckedPostal = { postal: string; area: string; window: string | null };
 
 // Storage is missing or blocked in private windows and during SSR: reads come back empty, writes are dropped.

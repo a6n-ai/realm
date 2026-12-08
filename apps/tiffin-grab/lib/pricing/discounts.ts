@@ -47,7 +47,6 @@ export function applicableRules(rules: AppDiscountRule[], ctx: DiscountContext):
 
 /** Rows of one food category: one category's discount or waiver never prices, or is advertised on, another's. */
 export function ofCategory<T extends { foodCategory?: string }>(rows: readonly T[] | undefined, foodCategory = "tiffin"): T[] {
-  // The fallback covers a catalog snapshot cached before rows carried a category.
   return (rows ?? []).filter((r) => (r.foodCategory ?? "tiffin") === foodCategory);
 }
 

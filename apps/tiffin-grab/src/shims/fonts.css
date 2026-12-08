@@ -1,4 +1,4 @@
-/* The faces next/font loads for the Next build, for the TanStack build. One rule per `variable` the app declares. */
+/* The next/font faces for the TanStack build, one rule per declared `variable`. */
 @import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wdth,wght@75..100,200..800&family=Caveat:wght@600;700&family=Poppins:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap");
 
 @font-face { font-family: "TG Geist Sans"; src: url("../../node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }

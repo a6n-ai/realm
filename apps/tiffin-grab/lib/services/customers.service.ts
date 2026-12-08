@@ -50,8 +50,8 @@ export async function matchCustomerAccounts(tx: Tx | typeof db, phone: string, e
   return rows.map((r) => r.id);
 }
 
-// Find-or-provision a customer (role "user") by phone. Returns internal users.id.
-// Lifted verbatim from createOrder so both paths share one provisioning rule.
+// Find-or-provision a customer (role "user") by phone; returns internal users.id.
+// Shared so every path provisions the same way.
 export async function provisionCustomerByPhone(
   tx: Tx,
   contact: { fullName: string; phone: string; email: string; addressLine?: string; city?: string; postalCode?: string },
@@ -294,14 +294,7 @@ const engineLastReminder = sql`(select ${sendStateJson} from ${notificationOutbo
 
 export type { CustomerSortColumn } from "@/lib/customers/customer-list-keys";
 
-// Server-side unified filters (Condition) + offset pagination + unpaginated
-// total — mirrors ordersService.listOrdersPage / inquiriesService.listForPipeline.
-// Filterable facets (name/phone/createdAt) all live on the base `users` table, so
-// a plain columnResolver suffices. The rows query left-joins + groups by orders
-// (nullable, aggregated into orderCount/latestStatus only — never filtered), so
-// the count runs on the base `users` table alone with the identical `where`;
-// grouping by users.id means the leftJoin fan-out can't inflate a plain count
-// either way, but skipping the join keeps the count query cheap.
+// Filters live on the base `users` table, so the count runs on it alone with the identical `where`.
 export async function listCustomersPage(
   condition: Condition | undefined,
   page: PageRequest,
@@ -432,7 +425,7 @@ export async function listCustomersPage(
         // Correlated, but only for the page's rows (25ish). The invite row carries
         // only an address (no account id on it), hence the email match.
         // ponytail: unindexed recipient_email scan per row; add an index if the outbox grows large.
-        // Under the flag Relay's row wins, and the engine row covers sends from before the flip.
+        // Under the flag Relay's row wins, and the engine row covers sends made before it was turned on.
         lastInvite: sql<RelaySendRow>`${emailViaRelay() ? sql`coalesce(${relayLastInvite}, ${lastInviteState(users.email, sendStateJson)})` : lastInviteState(users.email, sendStateJson)}`,
         lastReminder: sql<RelaySendRow>`${emailViaRelay() ? sql`coalesce(${relayLastReminder}, ${engineLastReminder})` : engineLastReminder}`,
       })

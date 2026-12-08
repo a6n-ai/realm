@@ -13,10 +13,8 @@ import { assertStartNotHoliday } from "../deliveries/holiday-dates";
 export type OrderWindow = { id: bigint; startDate: string; durationWeeks: number };
 
 /**
- * Exclusive end date of the band an active/paused order reserves. Uses the true last materialized delivery
- * (pooled/rescheduled tiffins run past `startDate + durationWeeks * 7`; mirrors `TiffinCounts.lastDeliveryDate`
- * in customer-deliveries.service.ts); the naive window is only the fallback for an order with no delivery rows.
- * Rows that no longer hold their day (`HOLDS_DAY`) are ignored.
+ * Exclusive end of the band an active/paused order holds: the day after its last delivery row that still holds
+ * a day (HOLDS_DAY), which can run past durationWeeks. startDate + durationWeeks*7 only when it has no rows.
  */
 export async function reservedEndDatesExclusive(
   tx: Tx | typeof db,
@@ -82,7 +80,7 @@ export type RunningPlan = {
   startDate: string;
   /** Last day this plan holds: what a new plan must start after. */
   lastDay: string;
-  /** Its last actual delivery, which can be earlier than lastDay (a short plan still holds whole weeks). */
+  /** Last scheduled delivery; can be earlier than lastDay (a held or paused row still holds its day). */
   lastDelivery: string | null;
   tiffinCount: number;
   organizationId: string | null;

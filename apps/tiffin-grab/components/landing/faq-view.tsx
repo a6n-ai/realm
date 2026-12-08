@@ -6,7 +6,6 @@ import { PageIntro } from "@/components/landing/public-shell-view";
 import { jsonLdScript } from "@/lib/landing/business-jsonld";
 import type { FaqGroup } from "@/lib/landing/faq-list";
 
-// FAQPage schema for search engines.
 function faqJsonLd(faqs: { question: string; answer: string }[]) {
   return {
     "@context": "https://schema.org",
@@ -19,7 +18,7 @@ function faqJsonLd(faqs: { question: string; answer: string }[]) {
   };
 }
 
-/** The FAQ page body, shared by the TiffinGrab and HealthGrab trees. `bare` leaves out the title block for a page that brings its own. */
+/** `bare` leaves out the title block. */
 export function FaqView({ groups, bare = false, origin }: { groups: FaqGroup[]; bare?: boolean; origin?: string }) {
   const faqs = groups.flatMap((g) => g.items.map((i) => ({ question: i.q, answer: i.a })));
   return (

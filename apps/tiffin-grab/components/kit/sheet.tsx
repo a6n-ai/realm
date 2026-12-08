@@ -14,17 +14,15 @@ interface SheetProps {
   onClose: () => void;
   title: string;
   children: ReactNode;
-  /** Sticky bottom area (the one primary CTA). */
   footer?: ReactNode;
-  /** Keep the bottom-sheet form on desktop too (centered, max-w-xl) instead of the right panel. */
+  /** Bottom sheet on desktop too, instead of the right panel. */
   bottom?: boolean;
 }
 
 const subscribeNone = () => () => {};
 
-// iOS Safari ignores `overflow: hidden` on body (the page scrolls on the root), so a drag inside a drawer
-// scrolled the page behind it. Pin the body where it is instead, and put the scroll back on close.
-// Counted, so two stacked sheets don't release each other's lock.
+// iOS Safari ignores body `overflow: hidden`, so pin the body and restore scroll on close.
+// Counted, so stacked sheets don't release each other's lock.
 let locks = 0;
 let saved: { y: number; style: Partial<CSSStyleDeclaration> } | null = null;
 function lockPage() {
@@ -47,7 +45,7 @@ function lockPage() {
 
 export function Sheet({ open, onClose, title, children, footer, bottom }: SheetProps) {
   const [present, setPresent] = useState(open);
-  // Portal targets document.body, which hydration also walks; render nothing until after hydration.
+  // The portal targets document.body, which hydration walks: render nothing until hydrated.
   const mounted = useSyncExternalStore(subscribeNone, () => true, () => false);
   const panel = useRef<HTMLDivElement>(null);
   const scrim = useRef<HTMLDivElement>(null);

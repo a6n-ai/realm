@@ -9,7 +9,6 @@ export function toneClasses(tone: keyof typeof TONES) {
   return TONES[tone];
 }
 
-/** Inline success/warning callout for checkout. */
 export function StatusBanner({
   tone,
   icon,

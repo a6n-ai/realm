@@ -39,7 +39,6 @@ export function OrderOverview({
   eatingAction,
   inquiryCard,
 }: {
-  /** The order's inquiry card (streamed). */
   inquiryCard?: ReactNode;
   /** Edit control beside the eating days while they can still change. */
   eatingAction?: ReactNode;

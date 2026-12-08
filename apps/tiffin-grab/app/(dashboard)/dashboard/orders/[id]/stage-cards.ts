@@ -159,7 +159,6 @@ function cardsFor(i: StageInput, money: StageMoney): StatCardItem[] {
     ];
   }
 
-  // Running (active or paused).
   const endsIn = i.lastTiffin ? daysBetween(i.today, i.lastTiffin) : null;
   const ending = endsIn != null && endsIn <= 2;
   const cards: StatCardItem[] = [

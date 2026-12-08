@@ -66,11 +66,8 @@ class CaptchaRequiredError extends ValidationError {
 }
 
 /**
- * A checkout that provisions a brand-new customer (no credential row yet) gets a
- * "set your password" email — a verification link that, via
- * autoSignInAfterVerification, signs them in and lands on /set-password. Keyed on
- * the absence of a credential, not on a flag, so it can't fire at someone who
- * already has a password. Best-effort: never fails the order.
+ * A brand-new customer (no credential row) gets a set-password verification link. Keyed on the missing credential so it
+ * can't fire at someone who has one. Best-effort: never fails the order.
  */
 async function maybeSendAccountSetup(email: string | undefined | null): Promise<void> {
   if (!email) return;
@@ -85,11 +82,8 @@ async function maybeSendAccountSetup(email: string | undefined | null): Promise<
 }
 
 /**
- * A signed-in customer's identity is their account's, never the request's: name
- * and email are always re-taken from the session, so a crafted payload cannot
- * place an order under someone else's contact. Phone, address and delivery
- * instructions are accepted as entered (validated downstream by createOrder) and
- * apply to this order only; nothing is written back to the profile.
+ * Name and email always come from the session, so a crafted payload cannot order under someone else's contact. Phone
+ * and address are taken as entered.
  */
 async function resolveContact(input: ConfirmInput): Promise<CreateOrderInput["contact"]> {
   const session = await getSession();
@@ -106,8 +100,7 @@ async function resolveContact(input: ConfirmInput): Promise<CreateOrderInput["co
   return { ...input.contact, fullName, email: user.email };
 }
 
-// Returned, never thrown: a thrown ValidationError (staff email, missing address,
-// weekend start, ...) reaches the browser as a message-less React error #441.
+// Returned, never thrown: a thrown ValidationError's message may not reach the browser.
 export async function confirmSubscription(rawInput: ConfirmInput): Promise<ActionResult<ConfirmResult>> {
   return runAction(() => placeSubscription(rawInput));
 }
@@ -118,13 +111,9 @@ export type PayCheckoutInput = ConfirmInput & { paymentPublicId: string | null; 
 };
 
 /**
- * The card order is created only when the customer presses Pay. A retry (declined card, 3DS
- * abandoned) passes the payment it got back and reuses that order only if every submitted input
- * matches the ones it was placed with and a fresh server quote still equals its amount; anything
- * else gets a fresh order, which cancels the older unpaid one.
- *
- * One card flow per customer at a time (checkout and /me/pay share the lock): a concurrent call
- * fails with "A payment is already in progress." instead of creating or charging a second order.
+ * A retry reuses its order only if every input matches and a fresh quote equals its amount; otherwise a new order
+ * cancels the older unpaid one.
+ * One card flow per customer at a time (lock shared with /me/pay).
  */
 export async function payCheckout(
   input: PayCheckoutInput,
@@ -211,11 +200,6 @@ async function stampInputsFingerprint(paymentPublicId: string, input: ConfirmInp
     .where(eq(orders.id, sql`(select ${payments.orderId} from ${payments} where ${payments.publicId} = ${paymentPublicId})`));
 }
 
-/**
- * A payment is reusable only while it is a live, unexpired card checkout of this customer's pending
- * order AND the order was placed from exactly these inputs AND a fresh server quote (coupons, coins,
- * tax) still equals what the payment will charge.
- */
 async function findReusableCheckout(paymentPublicId: string, userPublicId: string, input: CreateOrderInput & { paymentMethodId?: string | null }) {
   // Lazy: keeps the confirm-only path (and its tests) free of the db and Stripe module graph.
   const [{ findOpenCardCheckout }, { reprice }] = await Promise.all([import("@/lib/orders/unpaid-checkouts"), import("@/lib/wizard/actions")]);
@@ -287,8 +271,8 @@ async function placeSubscription(rawInput: ConfirmInput): Promise<ConfirmResult>
   if (userId) await usersService.updateContact(userId, { phone: input.contact.phone ?? "" });
 
   // `input` is the request's own object: staff-only fields are cleared below, never taken from it.
-  // Capture Meta click IDs + IP/UA on the *customer's* request — verifyPayment
-  // later runs from Stripe/staff and must not read headers for CAPI.
+  // Meta click IDs + IP/UA are captured on the customer's request; verifyPayment later runs from Stripe/staff and must
+  // not read headers.
   const metaAttribution = await captureMetaAttribution({ eventSourceUrl });
   const result = await createOrder(
     {

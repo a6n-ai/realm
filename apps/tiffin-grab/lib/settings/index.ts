@@ -12,8 +12,7 @@ import { SessionUpdatableService } from "@/lib/services/session-service";
 // staleness (each Worker isolate holds its own L1 copy).
 export const settingsCache = configCache("app-settings");
 
-// Concrete service owns the cache eviction — NOT the drizzle base. Override each
-// write to bust after super, mirroring the Java service's post-write evict.
+// The service owns cache eviction, not the drizzle base: each write busts after super.
 class AppSettingsService extends SessionUpdatableService<typeof app> {
   async create(values: Record<string, unknown>): Promise<typeof app.$inferSelect> {
     const row = await super.create(values);
@@ -54,7 +53,6 @@ export async function getAppSettings(): Promise<{ timezone: string; cutoffHour: 
       minTiffinsPerWeek: row?.minTiffinsPerWeek ?? APP_DEFAULTS.minTiffinsPerWeek,
       maxTiffinsPerWeek: row?.maxTiffinsPerWeek ?? APP_DEFAULTS.maxTiffinsPerWeek,
       maxDiscountPct: row?.maxDiscountPct ?? APP_DEFAULTS.maxDiscountPct,
-      // Explicit admin setting wins; NULL falls back to the timezone-derived country.
       defaultCountry: (row?.defaultCountry as CountryCode | null) ?? tzToDefaultCountry(timezone),
     };
   });

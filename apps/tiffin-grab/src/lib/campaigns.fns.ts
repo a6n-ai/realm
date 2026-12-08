@@ -8,7 +8,6 @@ import { contactListStats } from "@/lib/notifications/lists";
 import { loadNotificationLogs } from "@/lib/notifications/logs-query";
 import { guard } from "./guarded";
 
-// The URL's query, as plain strings (see src/search.ts).
 const query = (raw: unknown) => z.record(z.string(), z.string().optional()).parse(raw);
 
 export const loadCampaigns = createServerFn({ method: "GET" })
@@ -31,7 +30,6 @@ export const loadCampaign = createServerFn({ method: "GET" })
     const row = await findCampaign(data.id);
     if (!row) notFound();
     const detail = await campaignDetail(row);
-    // A draft shows the editor: it has neither runs nor logs.
     const [runs, logs] = await Promise.all([
       detail.isSystem ? campaignRuns(row.id) : [],
       detail.sendable ? null : loadNotificationLogs(data.query, { campaignId: row.id }),

@@ -15,14 +15,9 @@ function build(configurationSetName: string | undefined): EmailProvider {
 }
 
 /**
- * The SES provider for transactional mail (OTP, orders, reminders). Every real
- * send (auth mail, the notification outbox, campaigns) is tracked in
- * notification_outbox itself (status/providerMessageId/lastError).
- *
- * `SES_TRANSACTIONAL_CONFIGURATION_SET` publishes bounce/complaint/delivery but
- * no OPEN/CLICK: open/click tracking makes SES add a pixel and rewrite every
- * link through awstrack.me, which pushes OTP mail toward spam. Unset → falls
- * back to the campaign set.
+ * Transactional mail. SES_TRANSACTIONAL_CONFIGURATION_SET has no OPEN/CLICK: tracking adds a pixel and rewrites links
+ * via awstrack.me, pushing OTP mail toward spam.
+ * Unset falls back to the campaign set.
  */
 export function getEmailProvider(): EmailProvider {
   transactional ??= build(

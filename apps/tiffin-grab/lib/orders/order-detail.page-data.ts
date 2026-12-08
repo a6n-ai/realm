@@ -250,8 +250,7 @@ export async function orderDetailData(id: string, { week, free }: { week?: strin
       routeSyncedAt: r.routeSyncedAt,
     }));
 
-  // Second wave: everything below needs only order/planRow, so run it together
-  // instead of five sequential round trips.
+  // Second wave: all of this needs only order/planRow, so run it together.
   const migratedWaiting = isWordpressImport(order) && order.status === "pending";
   // Ended plans get no subscription week, so their counts come straight from the delivery rows.
   const ended = order.status === "completed" || order.status === "cancelled";

@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-/** A template with nothing to sell: say so instead of offering the other template's plans. */
 export function ModeNotOpen({ title, text, children }: { title: string; text?: string; children: ReactNode }) {
   return (
     <div className="customer-app mx-auto flex min-h-[70dvh] w-full max-w-md flex-col items-center justify-center gap-4 px-4 text-center">

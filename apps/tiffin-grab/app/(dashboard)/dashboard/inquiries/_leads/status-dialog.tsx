@@ -61,7 +61,6 @@ function TileRow({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-// One tile per status: big tinted icon over its name, so the row scans like a toolbar.
 function StatusTile({
   sub, label, current, onSelect,
 }: {
@@ -127,10 +126,6 @@ const MENU_GROUPS: { group: StatusGroup; label: string }[] = [
   { group: "follow_up", label: "Follow-up" },
 ];
 
-/**
- * Click the pill → pick status + sub-status in one menu; the pick saves at once.
- * Only Lost asks for more, and only for its reason — never the status again.
- */
 // Shared by the pill menu and the inline board: save the pick, toast with Undo, Lost via its reason dialog.
 function useStatusPick(inquiryId: string, subStatus: SubStatus | null) {
   const [lostOpen, setLostOpen] = useState(false);
@@ -319,7 +314,6 @@ function ChangeStatusDialog({
           <DialogTitle>{from === to ? "Update status" : "Change status"}</DialogTitle>
           <DialogDescription>Note and follow-up are optional. Save to apply.</DialogDescription>
         </DialogHeader>
-        {/* Where the lead is now and where it is moving, so staff confirm the right move. */}
         <div className="bg-muted/40 flex flex-wrap items-center gap-4 rounded-lg border p-3">
           <BigStatus label="Current" subStatus={from} />
           {from === to ? null : (

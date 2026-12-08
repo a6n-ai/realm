@@ -26,7 +26,6 @@ function queueHref(sp: Record<string, string | undefined>, queue: RenewalQueue):
   next.set("queue", queue);
   return `/dashboard/inquiries?${next.toString()}`;
 }
-/** The Renewals view of the follow-up queue. */
 export function RenewalsQueueView({ data, search }: { data: NonNullable<Awaited<ReturnType<typeof renewalQueueData>>>; search: Record<string, string | undefined> }) {
   const { queue, counts, owners, rows, total, page, size, today } = data;
   const spec: FacetDef[] = [
@@ -52,7 +51,6 @@ export function RenewalsQueueView({ data, search }: { data: NonNullable<Awaited<
   );
 }
 
-/** Queue tabs, then table rows: the shape of the Renewals view while it loads. */
 export function RenewalsQueueSkeleton() {
   return (
     <div className="flex flex-col gap-4">

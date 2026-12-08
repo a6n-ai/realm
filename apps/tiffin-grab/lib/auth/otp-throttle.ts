@@ -1,10 +1,6 @@
-// Better-auth's OTP limit (3/min) is per IP, so a bot spread over many IPs can
-// still flood ONE customer's inbox. Two caps per recipient address:
-// - per (address, IP): a single bot IP can't burn the customer's own allowance,
-//   so the real customer, on their own IP, still gets codes;
-// - per address overall: bounds the flood; tripping it takes 5+ IPs.
-// Node: in-memory, like better-auth's own store (one instance, resets on deploy).
-// Workers: isolates share nothing, so the counts live in otp_throttle.
+// better-auth's OTP limit is per IP, so a bot on many IPs can still flood one inbox. Caps per (address, IP), so the
+// real customer still gets codes, and per address overall.
+// Workers isolates share nothing, so the counts live in otp_throttle there.
 import { sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { isWorkers } from "@foundry/commons/runtime/platform";

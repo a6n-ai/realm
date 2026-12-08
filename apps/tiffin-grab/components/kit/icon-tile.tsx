@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "./cn";
 
-// iOS system colours, as on the Settings rows: a white glyph on a rounded square tells sections apart at a glance.
 const TINT = {
   blue: "bg-[#007AFF]",
   green: "bg-[#34C759]",
@@ -16,7 +15,6 @@ const TINT = {
   mint: "bg-[#00C7BE]",
   yellow: "bg-[#FFCC00] !text-[#3D2E00]",
   gray: "bg-[#8E8E93]",
-  // Brand tones for glass tiles: Health emerald, TiffinGrab saffron and forest.
   emerald: "bg-[oklch(59.6%_0.145_163.225)]",
   saffron: "bg-[#FB801C]",
   forest: "bg-[#2A5440]",
@@ -30,8 +28,6 @@ const SIZE = {
   xl: "size-14 rounded-2xl [&_svg]:size-8",
 } as const;
 
-/** Settings-style icon: white glyph on an iOS-coloured rounded square. `lg` for cards, default for list rows, `xl` for landing features.
- *  `glass` is the Apple app-icon look (.icon-glass in globals.css): squircle, tone gradient, top highlight, inner rim. */
 export function IconTile({ tint, size = "md", glass = false, className, children }: { tint: IconTint; size?: keyof typeof SIZE; glass?: boolean; className?: string; children: ReactNode }) {
   return (
     <span

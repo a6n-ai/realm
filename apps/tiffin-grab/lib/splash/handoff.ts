@@ -12,7 +12,6 @@ export function apexOf(hostname: string): string | null {
   return hostname.startsWith("app.") ? hostname.slice(4) : hostname.replace(/^www\./, "");
 }
 
-/** The Set-Cookie value that raises the flag for every host under `apex`. */
 export function splashCookie(apex: string | null, secure: boolean): string {
   return `${SPLASH_FLAG}=1; Path=/; Max-Age=${TTL_S}; SameSite=Lax${apex ? `; Domain=.${apex}` : ""}${secure ? "; Secure" : ""}`;
 }

@@ -15,8 +15,7 @@ export function IdleLock({ thresholdMs = IDLE_MS }: { thresholdMs?: number }) {
     const reset = () => {
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(async () => {
-        // Navigate to /lock regardless — a transient lockSession failure must
-        // not strand the user on the dashboard (worst case: re-lock on arrival).
+        // Navigate to /lock even if lockSession fails, so the user is not stranded on the dashboard.
         try {
           await lockSession();
         } finally {

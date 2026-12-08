@@ -29,7 +29,6 @@ export function RenewalActions({ data, renewUrl, isAdmin, giveCoins = true }: { 
   );
 }
 
-/** How often and how fast one customer renews, each plan and what followed it, and the reminders sent. */
 export function RenewalSections({
   data,
   today,

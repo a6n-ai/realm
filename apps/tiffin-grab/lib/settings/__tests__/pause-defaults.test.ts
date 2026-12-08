@@ -1,9 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-// A separate file (not app-settings.test.ts): that suite's reset() does
-// `db.delete(app)`, which FK-violates against `account` in this DB — a pre-existing
-// failure unrelated to pause limits. This suite avoids deleting the singleton row;
-// it snapshots + restores it instead.
+// Never deletes the app row (every app_id FK points at it): snapshot and restore it.
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 
 const { db } = await import("@/db/client");
@@ -45,7 +42,6 @@ describe("app-settings pause-limit defaults (integration)", () => {
       defaultMaxPauseStretchDays: 5,
     });
 
-    // Empty (null) input clears each field back to unlimited.
     await setAppSettings({
       timezone: "America/Toronto",
       cutoffHour: 18,

@@ -28,14 +28,13 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      // Text follows the OS text size: every font size is rem on the shared scale (@foundry/themes tokens.css).
       { name: "text-scale", content: "scale" },
       { title: BRAND_NAME },
       { name: "description", content: SITE_DESCRIPTION },
     ],
     links: [
       { rel: "stylesheet", href: fontsCss },
-      // One Tailwind build per area, never both in a document (components/area-boundary.tsx loads across them in full).
+      // Never both Tailwind builds in one document (components/area-boundary.tsx).
       { rel: "stylesheet", href: isAppPath(matches.at(-1)?.pathname ?? "/") ? appCss : publicCss },
       { rel: "icon", href: favicon, sizes: "any" },
       { rel: "icon", href: iconSvg, type: "image/svg+xml" },
@@ -56,10 +55,9 @@ export const Route = createRootRoute({
 function Document({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning className={`tg-font-poppins ${geistSans.variable} ${geistMono.variable} ${geistPixelCircle.variable} h-full antialiased`}>
-      {/* eslint-disable-next-line @next/next/no-head-element -- TanStack renders the document; the Next head rule does not apply */}
+      {/* eslint-disable-next-line @next/next/no-head-element -- TanStack renders the document */}
       <head>
         <InlineScript html={themeInitScript} />
-        {/* Keeps the splash up from this page's first paint when the page before raised it. */}
         <InlineScript html={splashInitScript} />
         <style>{brandGroundCss}</style>
         <HeadContent />

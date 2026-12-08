@@ -20,7 +20,7 @@ export function categoryRules(
   foodCategory: string,
 ): CategoryRules {
   const entry = snapshot.foodCategories?.find((c) => c.key === foodCategory);
-  // A snapshot cached before categories carried rules, or an unknown key, reads as Indian.
+  // An unknown key reads as Indian.
   const template = entry?.template ?? "tiffin";
   const t = TEMPLATES[template];
   return {

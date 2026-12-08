@@ -3,7 +3,7 @@ import { getAppSettings } from "@/lib/settings";
 import { publicHoursLine } from "@/lib/support/support-hours";
 import { getSupportHours } from "@/lib/support/support-hours-settings";
 
-/** The support hours set in the dashboard, as public pages state them. null while none are set. */
+/** null while no hours are set. */
 export async function supportHoursText(): Promise<string | null> {
   const line = publicHoursLine(await getSupportHours());
   if (!line) return null;

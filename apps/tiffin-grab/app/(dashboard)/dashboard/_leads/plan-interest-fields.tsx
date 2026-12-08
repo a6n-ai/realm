@@ -21,7 +21,6 @@ export type InterestCatalog = {
 };
 
 
-/** Short pill label — Veg / Non-veg / Healthy from catalog plan names. */
 export function planPillLabel(name: string): string {
   const n = name.toLowerCase();
   if (/\bnon[\s-]?veg/.test(n) || n.includes("nonveg")) return "Non-veg";
@@ -90,9 +89,6 @@ function PillRow({
   );
 }
 
-/**
- * Plan + meal-size picker — diet pills first, then meal-size pills (no dropdowns).
- */
 export function PlanMealPicker({
   catalog,
   planKey,
@@ -146,7 +142,6 @@ export function PlanMealPicker({
   );
 }
 
-/** Catalog-backed interest fields (plan/meal + optional quote/postal/start). */
 export function PlanInterestFields({
   catalog,
   zones,

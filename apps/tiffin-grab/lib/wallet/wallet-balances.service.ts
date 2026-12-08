@@ -155,7 +155,6 @@ export async function listWalletBalances({ q, filter, sort, page, range }: {
   return { rows: rows.map((r) => ({ ...r, value: money(r.balance, rate) })), total: n };
 }
 
-/** One customer's wallet cards: balance as of now, lifetime earned and redeemed, last activity. */
 export async function customerWalletStats(userId: bigint) {
   const now = Date.now();
   const [[agg], rate] = await Promise.all([

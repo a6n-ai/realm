@@ -98,7 +98,6 @@ export function OrderWeekHub({ data, canEditDeliveryStatus = false, canEditMeals
     }
     if (msg) router.refresh();
   };
-  // Plan-wide resume. A paused day past its cutoff can't come back: say so first, so its tiffin isn't forgotten.
   // Delivery days whose date has come but nobody has confirmed: the first thing staff should settle.
   const waiting = Object.entries(agenda)
     .filter(([date, ds]) => date <= plan.today && ds.some((d) => d.truck && boxStatus(d, now) === "awaiting"))
@@ -134,7 +133,6 @@ export function OrderWeekHub({ data, canEditDeliveryStatus = false, canEditMeals
         <p data-testid="menu-not-released" className="bg-muted/50 text-muted-foreground rounded-lg border px-3 py-2 text-sm"><span className="text-foreground font-medium">Menu not released yet.</span> Dish picks open once the kitchen releases this week&apos;s menu; days can still be moved or re-addressed.</p>
       )}
 
-      {/* One navigator (the month), one selected day beside it with everything that changes it; aligned edges, equal height. */}
       <div className="grid items-stretch gap-4 lg:grid-cols-[3fr_2fr]">
         <div className="bg-card flex min-h-[600px] min-w-0 flex-col rounded-xl border p-3">
           <OrderMonthCalendar agenda={agenda} focus={selectedDay ?? weekStart} selectedDay={selectedDay} now={now} onPickDay={pickDay} unit={unit} sundayWeek={plan.sub.sundayWeek === true} />
@@ -450,7 +448,6 @@ const PILL = {
   out: "border-transparent [--ui-badge-tone:var(--muted-foreground)]",
 } as const;
 
-/** Moved-in / moved-out fact as a badge; wraps instead of overflowing the panel. */
 function MoveBadge({ fact }: { fact: { kind: "in" | "out"; text: string } }) {
   const Icon = fact.kind === "in" ? ArrowDownLeft : ArrowUpRight;
   return (

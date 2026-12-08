@@ -1,7 +1,6 @@
 import { initials } from "@foundry/ui/initials";
 import { cn } from "@/components/kit/cn";
 
-/** Same look as the top-bar avatar: the photo, or initials on a clear-glass round. `className` sets size and type. */
 export function Avatar({ name, image, className }: { name: string | null; image: string | null; className: string }) {
   return (
     <span aria-hidden className={cn("c-liquid grid shrink-0 place-items-center overflow-hidden rounded-full border border-transparent font-semibold", className)}>

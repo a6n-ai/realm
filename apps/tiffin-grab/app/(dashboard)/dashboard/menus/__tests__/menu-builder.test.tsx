@@ -75,10 +75,8 @@ describe("MenuBuilder rigorous button events & error handling", () => {
     fireEvent.click(markReadyBtn);
 
     await waitFor(() => {
-      // Must NOT display Minified React error #441
       expect(screen.queryByText(/Minified React error/)).not.toBeInTheDocument();
       expect(screen.queryByText(/invariant=441/)).not.toBeInTheDocument();
-      // Must display sanitized fallback
       expect(screen.getByText("Something went wrong. Please try again.")).toBeInTheDocument();
     });
   });
@@ -174,7 +172,6 @@ describe("MenuBuilder rigorous button events & error handling", () => {
     expect(screen.getByTestId("menu-gaps")).toHaveTextContent("1 gap may leave some subscribers without a meal");
     expect(screen.getByRole("button", { name: /^Tuesday, Sabji \(Veg Plan\): empty, No dish here for Veg Plan/ })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByTestId("cell-panel")).toHaveTextContent("No dish here for Veg Plan");
-    // Clicking another cell moves the panel there.
     fireEvent.click(screen.getByRole("button", { name: /^Monday, Sabji/ }));
     expect(screen.getByTestId("cell-panel")).toHaveTextContent("Shahi Paneer");
   });

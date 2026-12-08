@@ -117,10 +117,10 @@ describe("InvitesList mobile card", () => {
     const card = container.querySelector(".md\\:hidden");
     expect(card).not.toBeNull();
     const scope = within(card as HTMLElement);
-    expect(scope.getByText("d@x.com")).toBeTruthy();      // email
-    expect(scope.getByText("member")).toBeTruthy();       // role
-    expect(scope.getByText(/pending/i)).toBeTruthy();     // status badge
-    expect(scope.getByText("Role")).toBeTruthy();         // role label
-    expect(scope.getByText("Status")).toBeTruthy();       // status label
+    expect(scope.getByText("d@x.com")).toBeTruthy();
+    expect(scope.getByText("member")).toBeTruthy();
+    expect(scope.getByText(/pending/i)).toBeTruthy();
+    expect(scope.getByText("Role")).toBeTruthy();
+    expect(scope.getByText("Status")).toBeTruthy();
   });
 });

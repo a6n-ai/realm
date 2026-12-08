@@ -1,6 +1,6 @@
 // What both Workers do besides serving pages: the Queue consumer, the Workflows that wake campaign sends and page
 // refreshes (no cron), the OptimoRoute poller, Relay's audience entrypoint and the scanner denylist. cloudflare/worker.js
-// (Next) and src/server.ts (TanStack) both take them from here, so the cutover moves no behaviour.
+// (Next) and src/server.ts (TanStack) both take them from here.
 import { WorkerEntrypoint } from "cloudflare:workers";
 import { bootOnce } from "./bootstrap.js";
 import { consume } from "./queue-consumer.js";

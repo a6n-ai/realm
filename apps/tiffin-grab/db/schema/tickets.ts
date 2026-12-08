@@ -37,7 +37,6 @@ export const tickets = pgTable("tickets", {
   rating: integer("rating"),
   ratingNote: text("rating_note"),
   ratedAt: bigint("rated_at", { mode: "number" }),
-  // Client-scoping — see orders.organizationId for the pattern. Nullable during backfill.
   organizationId: text("organization_id").references(() => organization.id),
 }, (t) => [
   index("tickets_raised_by_idx").on(t.raisedBy),
@@ -60,7 +59,6 @@ export const ticketMessages = pgTable("ticket_messages", {
   authorType: ticketMessageAuthor("author_type").notNull(),
   body: text("body").notNull(),
   attachments: jsonb("attachments").$type<Attachment[]>(),
-  // Client-scoping — see orders.organizationId for the pattern. Nullable during backfill.
   organizationId: text("organization_id").references(() => organization.id),
 }, (t) => [
   // Thread reads + the latest-message correlated subquery both key on

@@ -34,14 +34,12 @@ export const tiffinBounds = (catalog: Pick<ClientCatalogSnapshot, "minTiffinsPer
   max: catalog.maxTiffinsPerWeek ?? APP_DEFAULTS.maxTiffinsPerWeek,
 });
 
-/** Add-ons the picked meal offers; none for a trial or before a meal is picked. */
 export function offeredAddons(catalog: ClientCatalogSnapshot | undefined, s: WizardSelections): CatalogAddon[] {
   const meal = catalog?.mealSizes.find((m) => m.publicId === s.mealSizeId);
   if (!catalog || !meal || meal.trial) return [];
   return mealSizeAddons(catalog);
 }
 
-/** The picked add-ons by name, for summaries; unknown or ineligible keys drop out. */
 export function pickedAddons(catalog: ClientCatalogSnapshot | undefined, s: WizardSelections): { name: string; qty: number }[] {
   if (!s.addonSelections?.length) return [];
   const byKey = new Map(offeredAddons(catalog, s).map((a) => [a.key, a]));
@@ -112,12 +110,10 @@ export function nearestOfferedWeeks(offered: readonly { weeks: number }[], weeks
 }
 
 /**
- * A renewal copies its prior order and a saved cart outlives catalog edits, so either can name
- * something the catalog no longer offers: an imported 3/5/7-week length, a retired meal size,
- * an add-on or drop-off that was switched off. Pricing then throws and checkout dead-ends on
- * "Couldn't load payment options". Run every cart through this before it is priced: a stale
- * length snaps to the nearest offered one, a stale add-on/drop-off drops out, and a stale meal
- * size or frequency clears so the wizard asks for it again.
+ * A renewed or saved cart can name something the catalog no longer offers (imported 3/5/7-week length, retired size,
+ * switched-off add-on), and pricing then throws.
+ * Run every cart through this first: a stale length snaps to the nearest offered, a stale add-on/drop-off drops, a
+ * stale meal size or frequency clears.
  */
 export function reconcileSelections(catalog: Partial<ClientCatalogSnapshot>, s: WizardSelections): WizardSelections {
   const next = { ...s };
@@ -176,16 +172,13 @@ export const initialSelections: WizardSelections = {
 };
 
 /**
- * A staff estimate link (`/subscribe?p=veg&m=msz_x&f=5_day&w=4&c=EXTRA5`): the picks a sales rep quoted,
- * carried through sign-in to the renew stepper. Kept short for WhatsApp: one-letter keys, days as
- * digits (1 = Mon … 7 = Sun), and defaults left out (Mon–Fri eating days, one week). Every value is
- * re-checked against the live catalog, so an edited or stale link only drops what no longer exists;
- * the customer re-picks it on that step.
+ * A staff estimate link (`/subscribe?p=veg&m=msz_x&f=5_day&w=4&c=EXTRA5`), kept short for WhatsApp: one-letter keys,
+ * days as digits (1 = Mon), defaults left out.
+ * Every value is re-checked against the live catalog, so a stale or edited link only drops what no longer exists.
  */
 export const QUOTE_PARAMS = ["p", "m", "f", "d", "w", "a", "c", "k", "u"] as const;
 export type QuoteParams = Partial<Record<(typeof QUOTE_PARAMS)[number], string>>;
 
-/** The link's query for these picks (no leading "?"). */
 export function quoteLinkQuery(s: { planKey: string; mealSizeId: string; frequencyKey: string; eatingDays: string[]; durationWeeks: number; addonSelections?: { key: string; qty: number }[]; codes: string[]; coins?: number; unitsPerDelivery?: number[] }): string {
   const q = new URLSearchParams({ p: s.planKey, m: s.mealSizeId, f: s.frequencyKey });
   const days = WEEK_DAYS.filter((d) => s.eatingDays.includes(d));

@@ -39,7 +39,7 @@ describe("transactional email templates", () => {
     const html = await render(t.element);
     const text = await render(t.element, { plainText: true });
     expect(t.subject).toBe("Your last meals arrive {{order.lastTiffinWhen}}");
-    // The shell's wordmark and tagline are swapped for HealthGrab at send time; the words written here must carry no tiffin.
+    // The wordmark and tagline are swapped at send time, so body text must not say tiffin.
     const own = `${t.subject} ${text}`.replace(/\{\{order\.lastTiffin(When)?\}\}/g, "").replace(/tiffin\s*grab/gi, "").replace(/Home-style tiffins[^.]*\./g, "");
     expect(own).not.toMatch(/tiffin/i);
     expect(html).toContain("/me/renew?mode={{order.mode}}");

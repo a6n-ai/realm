@@ -34,7 +34,7 @@ export async function captureMetaAttribution(opts?: {
   const externalId = metaExternalIdFromCookie(c.get(META_EXTERNAL_ID_COOKIE)?.value);
   const clientIpAddress = firstHeader(h, trustedIpHeaders()) || undefined;
   const clientUserAgent = h.get("user-agent")?.trim() || undefined;
-  // Set by the banner or proxy only after consent; the consent gate above is why it is safe to store.
+  // Set by the banner or the front door only after consent.
   const utm = parseUtm(c.get(UTM_COOKIE)?.value);
   const out: CapturedMetaAttribution = {};
   if (clientIpAddress) out.clientIpAddress = clientIpAddress;

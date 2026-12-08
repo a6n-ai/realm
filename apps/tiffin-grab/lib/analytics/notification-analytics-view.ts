@@ -14,7 +14,6 @@ export type NotificationAnalytics = {
   statuses: { status: string; n: number }[];
 };
 
-/** The four stat cards of the notification analytics page, shared by the Next page and the TanStack route. */
 export function notificationStatItems(v: NotificationBuckets, sp: Record<string, string | undefined>): NotificationStatItem[] {
   const basis = "by queued date";
   const href = notificationLogsHref(sp);

@@ -19,7 +19,6 @@ const merchantSchema = z.object({
   pushedAt: z.record(z.string(), z.number()).default({}),
   /** What the latest sync did, line by line; the settings page shows it while the sync runs. */
   syncLog: z.array(z.object({ at: z.number(), text: z.string() })).default([]),
-  /** Set while a sync is running. */
   syncStartedAt: z.number().nullable().default(null),
   lastSyncAt: z.number().nullable().default(null),
   lastError: z.string().nullable().default(null),

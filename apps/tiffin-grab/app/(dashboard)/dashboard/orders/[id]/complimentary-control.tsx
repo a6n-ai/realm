@@ -17,7 +17,6 @@ const NONE = "none";
 
 export type MissedOption = { publicId: string; label: string };
 
-/** Admin: give one free tiffin on a chosen day, with a reason the customer sees. */
 export function ComplimentaryControl({
   orderId,
   ended,

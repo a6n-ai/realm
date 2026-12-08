@@ -19,10 +19,8 @@ export function coinsUnderCap(input: { coins: number; balance: number; cap: numb
 }
 
 /**
- * Coins are earned only when money actually changed hands: the order cost
- * something and its payment is settled. A $0 order (covered by coins or a
- * coupon) earns nothing, and neither does one still waiting on payment.
- * "simulated_paid" counts as paid: it is the no-payment-rail checkout path.
+ * Coins are earned only when money changed hands: total above $0 and payment settled. "simulated_paid" counts: it is
+ * the no-payment-rail checkout.
  */
 export function earnsOrderCoins(input: { total: string | number; paymentStatus: string | null }): boolean {
   const total = Number(input.total);

@@ -60,7 +60,6 @@ const BILL_TINT: Record<PayStatus, IconTint> = {
   refunded: "gray",
 };
 
-// A bill's tile follows its first payment (a bill with no payment rows reads as awaiting).
 const billTint = (b: CustomerBill): IconTint => (b.payments[0] ? BILL_TINT[b.payments[0].status] : "orange");
 
 
@@ -91,7 +90,7 @@ function cardDetail(bill: CustomerBill, p: CustomerBill["payments"][number], cur
   return parts.length ? parts.join(" · ") : null;
 }
 
-// The receipt route is plain GET (not a page), so a native anchor, never <Link>.
+// The receipt route is not a page, so a native anchor, never <Link>.
 function ReceiptActions({ orderPublicId }: { orderPublicId: string }) {
   const [sending, start] = useTransition();
   const email = () =>
@@ -101,7 +100,6 @@ function ReceiptActions({ orderPublicId }: { orderPublicId: string }) {
       else toast("Receipt sent to your email");
     });
   return (
-    // Icon-only, under the bill's price on the card's right side; the labels stay as their names and hover tips.
     <span className="-mr-2 flex">
       <a href={`/api/receipts/${encodeURIComponent(orderPublicId)}`} download aria-label="Download receipt" title="Download receipt" className={buttonClass({ variant: "ghost", className: "!size-10 !min-h-10 !px-0 text-muted-foreground hover:!bg-transparent hover:text-foreground" })}>
         <Download aria-hidden className="size-[18px]" />

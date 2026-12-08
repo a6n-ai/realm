@@ -1,4 +1,3 @@
-/** Integration: admin referrals list and the customer page's "Referred by". */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq, inArray, or } from "drizzle-orm";
 

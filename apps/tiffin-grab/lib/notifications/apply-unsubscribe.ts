@@ -8,16 +8,9 @@ import { signalOutbox } from "@/lib/notifications/outbox-signal";
 import { notificationTables } from "@/lib/notifications/tables";
 
 /**
- * One-click unsubscribe. The token IS the auth, so no session is needed — a
- * recipient who never had an account must be able to opt out.
- *
- * The HTTP response is identical whether or not the token verified and whether
- * or not the address exists, so the endpoint cannot be used to test membership.
- * `applied` is for the page only: it is true just when the caller presented a
- * valid signed link for that address, which says nothing about any list.
- *
- * Lives outside the route module: Next's webpack build rejects extra exports
- * from `route.ts`.
+ * One-click unsubscribe: the token is the auth. The response is identical whether or not the token or address is valid,
+ * so it cannot test membership; `applied` is for the page only.
+ * Outside route.ts because Next rejects extra exports there.
  */
 export async function applyUnsubscribe(
   url: URL,

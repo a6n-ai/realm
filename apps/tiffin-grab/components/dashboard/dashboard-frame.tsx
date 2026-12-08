@@ -18,12 +18,8 @@ import { MobileOnly } from "@/components/dashboard/mobile-only";
 import { ModeToggle } from "@/components/mode-toggle";
 import { TimezoneProvider } from "@foundry/design-system/timezone-provider";
 
-// One client module for the whole admin shell. The server layout used to import
-// each of these itself, and Turbopack then copied that module's chunk list into
-// every dashboard page manifest.
-//
-// Server-only UI (e.g. RouteStatus → DB) must arrive as a slot from the
-// layout — importing it here would pull postgres into the client graph.
+// One client module for the shell: importing each part from the server layout made Turbopack copy chunk lists into
+// every page manifest. Server-only UI must arrive as a slot, or postgres enters the client graph.
 export function DashboardProviders({ tz, children }: { tz: string; children: ReactNode }) {
   return (
     <TimezoneProvider tz={tz}>
@@ -67,7 +63,6 @@ export function DashboardActions({
 }: {
   cutoffHour: number;
   hasPin: boolean;
-  /** Org switcher and bell, which the sidebar only shows on desktop. */
   mobileChrome?: ReactNode;
 }) {
   return (

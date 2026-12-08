@@ -1,5 +1,4 @@
-// Plain JS (no imports) so the Worker entry and the app share it. Each wake is one Workflow instance
-// with a deterministic id, so scheduling the same minute twice is a no-op.
+// No imports, so the Worker entry and the app share it. Deterministic Workflow ids make a repeat schedule a no-op.
 export const wakeId = (prefix, at) => `${prefix}-${Math.ceil(at / 60_000) * 60_000}`;
 
 const ALREADY_EXISTS = /already.{0,10}exist|instance\.already_exists/i;

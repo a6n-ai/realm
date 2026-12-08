@@ -6,7 +6,6 @@ import { loadNotificationLogs, loadSuppressedAddresses, suppressionSummary } fro
 import { bulkTemplatesPageData, templateListPageData, templatePageData } from "@/lib/notifications/templates.page-data";
 import { guard } from "./guarded";
 
-// The URL's query, as plain strings (see src/search.ts).
 const query = (raw: unknown) => z.record(z.string(), z.string().optional()).parse(raw);
 
 export const loadTemplates = createServerFn({ method: "GET" })

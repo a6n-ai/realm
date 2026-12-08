@@ -16,6 +16,7 @@ export const Route = createFileRoute("/dashboard/dispatch/")({
   validateSearch: (search: Record<string, unknown>): Record<string, string> => search as Record<string, string>,
   // ?view= filters rows already loaded.
   loaderDeps: ({ search }) => ({ date: search.date }),
+  preload: false,
   loader: ({ deps }) => loadDispatchDay({ data: deps }),
   pendingComponent: Loading,
   component: function Dispatch() {
@@ -62,12 +63,10 @@ function Day({ day }: { day: Awaited<ReturnType<typeof loadDispatchDay>> }) {
   const unassigned = ledger.rows
     .filter((r) => r.onLabels && r.deliveryPublicId && (r.action === "send" || (r.group === "needs_action" && !r.driver)))
     .map((r) => r.deliveryPublicId!);
-  // Off-label rows (e.g. held after a failed delivery) are in the ledger counts but not in Labels,
-  // so the three terms that sum to Labels are counted from on-label rows only.
+  // Off-label rows count in the ledger but not in Labels, so the terms summing to Labels use on-label rows only.
   const onLabels = ledger.rows.filter((r) => r.onLabels);
   const n = (g: string) => onLabels.filter((r) => r.group === g).length;
-  // Scheduled rows merged into another trip are on the labels but grouped not_today (or cleanup
-  // while their stop is still on OptimoRoute).
+  // Rows merged into another trip are on the labels but grouped not_today (or cleanup while still on OptimoRoute).
   const merged = n("not_today") + n("cleanup");
   // Stops, not tiffins: a Friday trip carrying Sat/Sun is one stop with several labels.
   const tiffins = onLabels.filter((r) => r.group !== "not_today" && r.group !== "cleanup").reduce((t, r) => t + (r.tiffinUnits ?? 0), 0);

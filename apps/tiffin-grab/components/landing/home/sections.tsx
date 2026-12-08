@@ -21,7 +21,6 @@ import { DAY_SHORT } from "@/lib/dates/weekdays";
 
 const WEEK_LETTER: Record<(typeof WEEK_DAYS)[number], string> = { mon: "M", tue: "T", wed: "W", thu: "T", fri: "F", sat: "S", sun: "S" };
 
-/** "Mon to Fri" for a run of days, "Mon, Wed, Fri" otherwise. */
 function dayRange(days: string[]): string {
   const idx = WEEK_DAYS.flatMap((d, i) => (days.includes(d) ? [i] : []));
   if (idx.length === 0) return "";
@@ -29,10 +28,8 @@ function dayRange(days: string[]): string {
   return run ? `${DAY_SHORT[WEEK_DAYS[idx[0]!]!]} to ${DAY_SHORT[WEEK_DAYS[idx.at(-1)!]!]}` : idx.map((i) => DAY_SHORT[WEEK_DAYS[i]!]).join(", ");
 }
 
-/** The running promotion as a die-cut sticker on the hero: short headline in the middle,
- *  the offer text circling it. Staff pick it with the "Hero sticker" placement. */
-/** Seasonal sale tag: a saffron price tag hanging on a cord over the hero, swinging a little at
- *  rest. The figure is the best receipt's real saving, so the tag never says more than checkout. */
+/** Staff pick it with the "Hero sticker" placement. */
+/** The figure is the best receipt's real saving, so it never claims more than checkout. */
 function SaleTag({ promo }: { promo: LandingPromo }) {
   return (
     <Link prefetch={false} href={promo.href} className="lp-hangtag">
@@ -56,8 +53,7 @@ function SaleTag({ promo }: { promo: LandingPromo }) {
 function OfferSticker({ promo }: { promo: LandingPromo }) {
   if (promo.sale && promo.upTo) return <SaleTag promo={promo} />;
   const headline = promo.badge ?? promo.title;
-  // The ring holds ~46 characters at its font size; a short phrase repeated reads cleaner than a
-  // long blurb squeezed to fit.
+  // The ring holds about 46 characters.
   const segment = `${headline} · ${promo.code ?? promo.cta} · `;
   const ring = segment.repeat(Math.max(1, Math.floor(46 / segment.length)));
   return (
@@ -71,7 +67,7 @@ function OfferSticker({ promo }: { promo: LandingPromo }) {
       </svg>
       <span className="lp-sticker__core">
         <strong>{headline}</strong>
-        {/* Name from content (visible text first), so voice control can say what it sees. */}
+        {/* Accessible name from visible text first, for voice control. */}
         <span className="sr-only">: {promo.title}</span>
       </span>
     </Link>
@@ -163,7 +159,7 @@ export function Story() {
 
 export function OfferBand({ promos, photo }: { promos: LandingPromo[]; photo: StaticImageData }) {
   const sale = promos.find((p) => p.sale && p.upTo && p.savings?.best);
-  // While a sale runs it is the only offer on the page; the coupon carousel returns when it ends.
+  // During a sale it is the only offer on the page.
   if (sale) return <ReceiptSale promo={sale} />;
   return (
     <section className="lp-section lp-offers" aria-labelledby="lp-offer">
@@ -186,7 +182,7 @@ type Side = { key: string; name: string; note: string | null };
 type Frequency = { id: string; name: string; days: string[] };
 type Length = { weeks: number; off: number };
 
-/** "About 2 months", "Try it out": what a plan length means, unless a real discount says more. */
+/** A real discount wins over the generic wording. */
 function weekNote(weeks: number, off: number): string {
   if (off > 0) return `${off}% off`;
   if (weeks === 1) return "Try it out";
@@ -194,7 +190,6 @@ function weekNote(weeks: number, off: number): string {
   return `${weeks * 7} days`;
 }
 
-/** Big faint icon behind a card's content: says what the card is about at a glance. */
 function Mark({ icon: Icon }: { icon: LucideIcon }) {
   return <Icon aria-hidden className="lp-tile__mark" strokeWidth={1.25} />;
 }
@@ -314,8 +309,7 @@ export function Bento({ plans, sizes, sizePlanKey, sides, frequencies, lengths, 
             {trial ? <p className="lp-note">Not ready for weeks? <Link prefetch={false} href={trial.href} className="lp-textlink">Try {trialLength(trial)} first</Link></p> : null}
           </article>
 
-          {/* Last: the four picks and the price come first in the phone swipe row. */}
-          {/* The photo is landscape and the card portrait: the fill crop needs ~1.6x the card width. */}
+          {/* The landscape photo in a portrait card needs ~1.6x the card width. */}
           <figure className="lp-tile lp-tile--photo">
             <Image src={photo} alt="A home-style thali: sabzi, dal, rice and rotis in steel katoris" placeholder="blur" fill sizes="(max-width: 640px) 165vw, (max-width: 1000px) 50vw, 420px" />
             <figcaption className="lp-photo-cap">Dal, sabzi and fresh rotis, packed the same morning.<a href="#menu">See this week&apos;s menu <ArrowRight aria-hidden className="size-4" strokeWidth={2} /></a></figcaption>
@@ -352,7 +346,6 @@ export function Flex({ cutoff, demo }: { cutoff: string | null; demo: React.Reac
   return (
     <section className="lp-section lp-flex" aria-labelledby="lp-flex">
       <div className="lp-wrap">
-      {/* Boxed, like the referral slab: a green panel inside the page width, not a full-bleed band. */}
       <div className="lp-flex__slab lp-flex__grid dark">
         <div className="lp-flex__copy">
           <span className="lp-kicker">How it works</span>
@@ -385,9 +378,7 @@ export function Faq({ items }: { items: { q: string; a: string }[] }) {
   );
 }
 
-/** Referral band: the offer on a forest slab, beside the two things a referral is made of: the link your
- *  friend gets on WhatsApp and the moment they turn Rewarded on your list. Static on purpose: no blur,
- *  masks or scroll timelines, so it costs a phone nothing. Hidden while the program is off. */
+/** No blur, masks or scroll timelines, so it costs a phone nothing. Hidden while the program is off. */
 export function ReferBand({ offer }: { offer: ReferralOffer }) {
   const gift = offer.friend?.big ?? null;
   const earn = offer.referrer?.big ?? null;

@@ -55,11 +55,7 @@ function slotLabel(group: PickCategoryGroup, index: number): string {
   return label;
 }
 
-/**
- * The meal rules for this order, in the admin's own words. Shown up front so a
- * customer knows the limits before choosing; the rule that just refused a pick
- * is called out rather than left for them to work out.
- */
+/** Rules are shown up front, and the one that refused a pick is called out. */
 function MealRuleNotes({
   rules,
   violatedRuleId,
@@ -79,7 +75,6 @@ function MealRuleNotes({
           return (
             <li
               key={r.publicId}
-              // Never renders the id — it only decides which line to emphasise.
               className={hit ? "text-destructive text-sm font-medium text-pretty" : "text-muted-foreground text-sm text-pretty"}
             >
               {r.text}
@@ -104,37 +99,33 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
       : null;
   const trial = plan.sub.trial === true;
   const swapLocked = trial || !av.swap.ok || closed;
-  // One eating day per sheet: the day the customer opened it from (a trip can carry several).
   const dates = useMemo(
     () => [startDay && trip.coversDates.includes(startDay) ? startDay : trip.date],
     [startDay, trip.coversDates, trip.date],
   );
-  // Tiffins moved onto this day share its menu — one set of picks covers them all.
+  // Tiffins moved onto this day share its menu.
   const tiffinsThisDay = 1 + (trip.extraDates ?? []).filter((d) => d === dates[0]).length;
 
   const [state, setState] = useState<{ grid: PickGrid | null } | { error: string } | null>(null);
   const [day, setDay] = useState(startDay && dates.includes(startDay) ? startDay : dates[0]);
   const [person, setPerson] = useState(1);
   const [picked, setPicked] = useState<Record<string, string>>({});
-  // Accordion: one category open at a time; nothing opens on its own.
   const [openCat, setOpenCat] = useState<string | null>(null);
   const toggle = (key: string) => setOpenCat((k) => (k === key ? null : key));
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // Which rule refused the last pick, so its line stands out in the list above.
   const [violatedRuleId, setViolatedRuleId] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
   const [saving, setSaving] = useState(false);
-  // Category swaps stay local until Done — same batching as dish picks, so packing
-  // labels do not change while the sheet is still open.
+  // Swaps stay local until Done, so packing labels don't change while the sheet is open.
   const [pendingApplies, setPendingApplies] = useState<
     { id: string; day: string; fromCategory: string; toCategory: string; fromPicks: number; toPicks: number; fromRow: number | null; receiveTu: number | null }[]
   >([]);
-  // Each removal keeps its own eating day: the tab open at Save time may be another day.
+  // Each removal keeps its own eating day: the tab open at Save time may be another.
   const [pendingRemoves, setPendingRemoves] = useState<{ publicId: string; day: string }[]>([]);
-  // A dish tapped on a swapped row: the swap is undone and, once that row is back, it gets this dish.
+  // A dish tapped on a swapped row undoes the swap, and the restored row then gets this dish.
   const [pendingPick, setPendingPick] = useState<{ day: string; person: number; category: string; row: number; dishId: string } | null>(null);
-  // The dish tapped with a swap into a category with a choice (Daal → Paneer Makhani): set once the swap folds in.
+  // Set once the swap folds in.
   const [pendingToPick, setPendingToPick] = useState<{ swapId: string; dishId: string } | null>(null);
 
   const labelOf = useCallback((k: string) => plan.categoryLabels[k] ?? k, [plan.categoryLabels]);
@@ -152,8 +143,7 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
     };
   }, [plan.orderId, dates]);
 
-  // Only saved swaps need the server: undoing one restores rows whose default dishes it resolves.
-  // Unsaved swaps fold in locally (pick-preview), so a swap tap never reloads the menu.
+  // Only undoing a saved swap needs the server (it resolves default dishes), so a swap tap never reloads the menu.
   const refreshGrid = async (removes = pendingRemoves) => {
     try {
       const r = await loadPickGrid(plan.orderId, dates, { omitSwapPublicIds: removes.map((r) => r.publicId) });
@@ -189,13 +179,11 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
   const cells = grid?.cells.filter((c) => c.dateIso === activeDay && c.personIndex === who) ?? [];
   const lockNote = cells.find((c) => c.lockNote)?.lockNote ?? null;
   const dayLocked = closed || (cells.length > 0 && cells.every((c) => c.locked));
-  // A swap into a fixed category brings that day's one dish; name it instead of the category.
   const destinationName = (key: string): string | undefined => {
     if (!grid || grid.categories.find((c) => c.key === key)?.selectable) return undefined;
     const cell = cells.find((c) => c.slot === key);
     return cell?.dishes.find((d) => d.id === cell.selectedDishId)?.name ?? grid.menu?.[activeDay!]?.[key]?.[0]?.name;
   };
-  // A swap into a category with a choice is offered per dish, greyed where a meal rule refuses it.
   const destinationDishes = (key: string) => {
     if (!grid?.categories.find((c) => c.key === key)?.selectable) return undefined;
     const menu = grid.menu?.[activeDay!]?.[key] ?? cells.find((c) => c.slot === key)?.dishes ?? [];
@@ -223,24 +211,22 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
       })),
   ];
 
-  // Roti/rice add-ons fold into the meal's row server-side; split them so the meal row shows its own count.
+  // Roti/rice add-ons fold into the meal's row server-side; split them out.
   const counted = serverGrid && activeDay ? countAddons(serverGrid.preview, activeDay, provisional) : { addons: [], mealPortions: {} };
   const groups = grid
     ? groupPickCells(cells, grid.categories, { ...(grid.portionsByDate[activeDay!] ?? grid.portionsBySlot), ...counted.mealPortions })
     : [];
-  // Exchanged rows stay where they were (Sabzi · 12oz → Daal), instead of jumping to the new category.
+  // Exchanged rows stay in place instead of jumping to the new category.
   const rows = grid
     ? anchorSwaps({
       groups,
       swaps: visibleSwaps,
       categories: grid.categories,
-      // The meal's own rows: an 8-roti row reads "8 roti" even with 3 add-on roti on the day.
       basePortions: serverGrid?.preview.items.length ? mealBasePortions(serverGrid.preview) : grid.portionsBySlot,
       amounts: (s) => swapAmounts(plan.swapCategories[s.fromCategory], plan.swapCategories[s.toCategory], s.qtyFrom, s.qtyTo, s.receiveTu, s.fromRow),
       folded: (key) => isCountCategory(new Map(serverGrid?.preview.tu ?? []).get(key)),
     })
     : [];
-  // Add-ons stand apart from the meal: an extra Sabzi is its own row, extra roti its own line.
   const addonKeys = addonRowKeys(rows, grid?.addonCounts ?? {});
   const isAddonItem = (item: (typeof rows)[number]["items"][number]) => item.kind === "cell" && addonKeys.has(cellKey(item.cell));
   if (pendingToPick) {
@@ -256,7 +242,7 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
     const back = pendingPick.day === activeDay && pendingPick.person === who
       ? rows.find((g) => g.key === pendingPick.category)?.items.find((it) => it.kind === "cell" && it.row === pendingPick.row)
       : undefined;
-    // Adjusting state while rendering (not in an effect): the restored row shows the dish on its first paint.
+    // Adjust state during render, not in an effect, so the restored row shows the dish on first paint.
     if (back?.kind === "cell") {
       const key = cellKey(back.cell);
       if (back.cell.selectable) setPicked((p) => ({ ...p, [key]: pendingPick.dishId }));
@@ -274,7 +260,7 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
     const { cell, index: i, row: baseRow } = item;
     const selectedId = effectiveDishId(cell, picked);
     const key = cellKey(cell);
-    // A custom meal row offers only its own diet's dishes (the cell's own list).
+    // A custom meal row offers only its own diet's dishes.
     const rowDishes = cell.dishes.length ? cell.dishes : group.dishes;
     const built = buildSlotDropdownOptions({
       cellIndexInCategory: i,
@@ -289,7 +275,6 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
       destinationName,
       destinationDishes,
     });
-    // A fixed item with no dish on the menu still gets its (greyed) box.
     const options: SlotDropdownOption[] = built.length
       ? built
       : [{ kind: "dish", value: "fixed", label: group.label, dishId: "" }];
@@ -298,7 +283,6 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
       <U.ChoiceRow
         key={key}
         label={slotLabel(group, i)}
-        // In the meal's accordion each item is its own section, and its header already names it.
         caption={inAccordion ? null : undefined}
         hint={!cell.selectable ? "Included" : undefined}
         choices={options.map((o) => ({
@@ -309,7 +293,6 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
           disabled:
             cellOff
             || !!o.disabled
-            // A fixed dish is never a choice; its box stays, greyed.
             || (o.kind === "dish" && !cell.selectable)
             || (o.kind === "swap" && swapLocked),
         }))}
@@ -319,15 +302,11 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
       />
     );
   };
-  // The Add-ons row's summary: only the add-on rows, never the meal's own.
   const split = splitGroups(groups, addonKeys);
   const ROLE: Record<string, string> = { main: "Main", side_1: "Side", side_2: "Side 2" };
-  /**
-   * An accordion row's header for one meal item: "SABZI · MAIN · 12OZ" over the dish it holds now.
-   * `named`: the category has several items, so the role (or a custom meal row's diet) tells them apart.
-   */
+  /** `named`: the category has several items, so the role or diet tells them apart. */
   const itemView = (group: (typeof rows)[number], item: (typeof rows)[number]["items"][number], several = false) => {
-    // A role only helps when it tells the items apart (Main vs Side); two "main" rows fall back to their portions.
+    // Two "main" rows fall back to their portions.
     const roles = grid?.rolesBySlot?.[group.key] ?? [];
     const named = several && new Set(roles).size > 1;
     if (item.kind === "swapped") {
@@ -335,7 +314,7 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
       const role = sw.givenRow != null ? grid?.rolesBySlot?.[group.key]?.[sw.givenRow] : undefined;
       return {
         title: [group.label, named && role ? ROLE[role] : null, sw.givePortion].filter(Boolean).join(" · "),
-        // Customers see choices, not swaps: the row reads as what they get now.
+        // Customers see choices, not swaps.
         summary: `${destinationName(sw.swap.toCategory) ?? labelOf(sw.swap.toCategory)}${sw.getPortion && sw.getPortion !== sw.givePortion ? ` · ${sw.getPortion}` : ""}`,
         status: "Changed",
       };
@@ -359,13 +338,12 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
       return { categoryLabel: labelOf(a.category), lines: [a.portion ? `${dish} · ${a.portion}` : dish] };
     }),
   ];
-  // Every pick in this meal (fixed sides too) — what meal rules are evaluated against.
+  // Meal rules are evaluated against every pick, fixed sides included.
   const mealPicks = cells.flatMap((c) => {
     const id = effectiveDishId(c, picked);
     const dish = id ? c.dishes.find((d) => d.id === id) : undefined;
     return dish ? [{ key: cellKey(c), category: c.slot, pickIndex: c.pickIndex, dish }] : [];
   });
-  // Hide swaps whose new slots no menu dish could fill without breaking a meal rule.
   const ruleLiveSwapOptions = swapOptionsAllowedByRules({
     rules: grid?.mealRules ?? [],
     options: liveSwapOptions(swapOptions),
@@ -375,7 +353,6 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
   const allowedSwaps = new Set(
     ruleLiveSwapOptions.flatMap((o) => o.validBundles.map((b) => swapOptionValue(o.fromCategory, o.toCategory, b.fromPicks))),
   );
-  // Dishes a meal rule refuses for this cell stay visible, greyed out.
   const blockedDishes = (category: string, dishes: GridCell["dishes"], cell: GridCell | null) => {
     const selectedId = cell ? effectiveDishId(cell, picked) : null;
     const key = cell ? cellKey(cell) : null;
@@ -399,7 +376,7 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
     const toPicks = override?.qtyTo ?? bundle?.toPicks ?? fromPicks;
     const receiveTu = override?.receiveTu ?? null;
     const swapId = Math.random().toString(36).slice(2);
-    // Functional update: one tap can queue several (undoing a multi-row saved swap re-adds its other rows).
+    // Functional update: one tap can queue several.
     setPendingApplies((prev) => [...prev, { id: swapId, day: activeDay, fromCategory, toCategory, fromPicks, toPicks, fromRow, receiveTu }]);
     if (toDishId) setPendingToPick({ swapId, dishId: toDishId });
     setTouched(true);
@@ -411,7 +388,6 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
     const parsed = parseSlotOptionValue(value);
     if (!parsed) return;
     if (parsed.kind === "dish") {
-      // Fixed (non-selectable) categories only expose a keep-dish radio so swaps can sit beside it.
       if (!cell.selectable) return;
       if (effectiveDishId(cell, picked) === parsed.dishId) return;
       const key = cellKey(cell);
@@ -421,7 +397,7 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
       setViolatedRuleId(null);
       return;
     }
-    // A swap without its own row takes the leading row — ignore stale option values elsewhere.
+    // A swap without its own row takes the leading row.
     if (parsed.fromRow == null && cellIndexInCategory !== 0) return;
     void queueSwap(parsed.fromCategory, parsed.toCategory, parsed.fromPicks, parsed.fromRow, parsed.toDishId);
   };
@@ -483,9 +459,8 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
     setSaving(true);
     setError(null);
     setViolatedRuleId(null);
-    // Each call commits on its own; drop what the server accepted so a retry after a
-    // failure never re-removes (error) or re-applies (duplicate swap) it.
-    // Newest first: an older swap can't go while a later one still uses what it gave.
+    // Each call commits on its own; drop accepted ones so a retry never re-applies them. Newest first, because
+    // an older swap can't go while a later one uses what it gave.
     const appliedAt = new Map(
       plan.days.flatMap((d) => (d.eatingDays ?? []).flatMap((e) => e.appliedSwaps.map((sw) => sw.publicId))).map((id, i) => [id, i]),
     );
@@ -517,7 +492,7 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
       onDone("Meals saved");
     } catch (e) {
       setError(sanitizeClientError(e, "Couldn't save that pick. Try again."));
-      // Part of the batch is committed: refresh so saved swaps show as saved, not pending.
+      // Part of the batch is committed: refresh so saved swaps don't show as pending.
       if (removes.length !== pendingRemoves.length || applies !== pendingApplies) {
         onChanged?.("Some changes saved");
         void refreshGrid(removes);
@@ -586,19 +561,16 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
                 {dayLocked && <p className={`text-footnote ${muted}`}>Locked. Your picks for this day are final.</p>}
               </div>
 
-              {/* One grouped list: each category a row, dividers between, one open at a time. */}
               <div className="divide-y divide-[var(--border,#E8E0D5)] c-surface overflow-hidden rounded-2xl bg-[var(--card,#fff)]">
               {rows.map((group) => {
                 const locked = dayLocked || (group.cells.length > 0 && group.cells.every((c) => c.locked));
                 const controlsOff = busy != null || saving;
                 const mealItems = group.items.filter((item) => !isAddonItem(item));
                 if (mealItems.length === 0) return null;
-                // The category's own dishes, even when swaps took every row of it. A fixed category
-                // (no choice) only ever had the day's one dish, so undoing a swap offers just that one.
+                // A fixed category only ever had the day's one dish, so undoing a swap offers just that.
                 const menuDishes = grid.menu?.[activeDay!]?.[group.key] ?? [];
                 const fixed = grid.categories.find((c) => c.key === group.key)?.selectable === false;
-                // Only the category's own menu: a side row's extras (the day's dal) are not the main's, so a
-                // swapped main never offers Moong Dal both as its own dish and as what it became.
+                // Only the category's own menu, so a swapped main never offers one dish twice.
                 const menuIds = new Set(menuDishes.map((d) => d.id));
                 const own = menuIds.size ? group.dishes.filter((d) => menuIds.has(d.id)) : group.dishes;
                 const ownDishes = own.length ? own : fixed ? menuDishes.slice(0, 1) : menuDishes;
@@ -606,13 +578,12 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
                       if (item.kind === "swapped") {
                         const row = item.swapped;
                         const rowOff = locked || swapLocked || controlsOff;
-                        // A swap into a folded total (roti, rice) owns no cell: name the destination's one dish.
+                        // A swap into a folded total (roti, rice) owns no cell.
                         const toName = row.toCells.length
                           ? !row.toCells[0]!.selectable
                             ? row.toDishes.find((d) => d.id === row.toCells[0]!.selectedDishId)?.name ?? row.toDishes[0]?.name ?? destinationName(row.swap.toCategory)
                             : undefined
                           : destinationName(row.swap.toCategory);
-                        // The row's other swap targets stay on it (greyed when refused), so a swap never shrinks the row.
                         const otherSwaps = buildSlotDropdownOptions({
                           cellIndexInCategory: 0,
                           categoryKey: group.key,
@@ -625,7 +596,6 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
                           destinationName,
                           destinationDishes,
                         }).filter((o) => o.kind === "swap");
-                        // The row's own dishes stay choices: tapping one undoes the swap and picks it.
                         const blockedOwn = blockedDishes(group.key, ownDishes, null);
                         const into = row.toCells[0];
                         const blockedInto = into?.selectable ? blockedDishes(row.swap.toCategory, row.toDishes, into) : new Set<string>();
@@ -638,7 +608,6 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
                               reason: blockedOwn.has(d.id) ? "Not allowed with your other picks" : undefined,
                               disabled: rowOff || blockedOwn.has(d.id),
                             })),
-                          // What it became: the destination's dishes when there is a choice, else its one name.
                           ...(into?.selectable
                             ? row.toDishes.map((d) => ({
                               value: `to:${d.id}`,
@@ -648,7 +617,6 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
                             }))
                             : [{
                               value: "swapped",
-                              // The size only when it differs from the row's (8 roti → 2 rice).
                               label: `${toName ?? labelOf(row.swap.toCategory)}${row.getPortion && row.getPortion !== row.givePortion ? ` · ${row.getPortion}` : ""}`,
                               disabled: rowOff,
                             }]),
@@ -671,7 +639,7 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
                               if (v.startsWith("to:") && into) return onSlotChange(into, 1, dishOptionValue(v.slice("to:".length)));
                               const next = otherSwaps.find((o) => o.value === v);
                               if (next?.kind === "swap") {
-                                // Re-point the swap: drop this one, then take the new target from the same row.
+                                // Re-point: drop this swap, then take the new target from the same row.
                                 const keep = group.swapped.filter((sw) => sw.swap.publicId === row.swap.publicId && sw.part !== row.part);
                                 void queueRemoveSwap(row.swap.publicId);
                                 for (const sw of keep) void queueSwap(sw.swap.fromCategory, sw.swap.toCategory, 1, sw.givenRow, null);
@@ -683,14 +651,12 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
                               if (row.givenRow != null && dishId !== "category") {
                                 setPendingPick({ day: activeDay!, person: who, category: group.key, row: row.givenRow, dishId });
                               }
-                              // One saved swap can cover several rows (old "uses 2 items"); undoing it from one
-                              // row keeps the others swapped, each as its own row swap.
+                              // One saved swap can cover several rows; undoing it from one keeps the others swapped.
                               const keep = group.swapped.filter((sw) => sw.swap.publicId === row.swap.publicId && sw.part !== row.part);
                               void queueRemoveSwap(row.swap.publicId);
                               for (const sw of keep) void queueSwap(sw.swap.fromCategory, sw.swap.toCategory, 1, sw.givenRow, null);
                             }}
                           >
-                            {/* A swap bringing several picks: the first is on the row, the rest get their own. */}
                             {row.toCells.slice(1).filter((c) => c.selectable).map((cell, n) => {
                               const i = n + 1;
                               const subLabel = `${labelOf(row.swap.toCategory)}${row.toCells.length > 1 ? ` ${i + 1}` : ""}`;
@@ -707,7 +673,6 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
                                     disabled: locked || cell.locked || controlsOff || blocked.has(d.id),
                                   }))}
                                   value={selectedId ? dishOptionValue(selectedId) : ""}
-                                  // A non-zero index: this cell only ever takes dish picks.
                                   onChange={(v) => onSlotChange(cell, 1, v)}
                                 />
                               );
@@ -726,8 +691,6 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
                   const view = itemView(group, mealItems[0]!);
                   return section(group.key, view.title, view.summary, locked ? "Locked" : view.status, renderItem(mealItems[0]!));
                 }
-                // Several items of one category (2 sabzis) share one row; opening it shows each
-                // weight with its own choices ("Main · 12oz", "Side · 8oz").
                 const views = mealItems.map((item) => itemView(group, item, true));
                 const status = locked ? "Locked" : views.some((v) => v.status === "Changed") ? "Changed" : views[0]!.status;
                 return section(group.key, group.label, views.map((v) => v.summary).join(" · "), status, mealItems.map((item, n) => {
@@ -745,7 +708,6 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
               </div>
 
               {(addonKeys.size > 0 || counted.addons.length > 0) && (
-                // Its own highlighted block: add-ons are extras, picked from the menu, never exchanged.
                 <div className="c-surface overflow-hidden rounded-2xl bg-[var(--card,#fff)] ring-[1.5px] ring-primary/40">
                 <U.CategorySection
                   label="Add-ons"
@@ -761,7 +723,6 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
                       .filter(isAddonItem)
                       .map((item) => (item.kind === "cell" ? renderCellRow(group, item, locked, busy != null || saving, false, false) : null));
                   })}
-                  {/* Extra roti/rice: the same dish as the meal's, so nothing to pick — shown as included. */}
                   {counted.addons.map((a) => {
                     const cell = cells.find((c) => c.slot === a.category);
                     const dish = cell?.dishes.find((d) => d.id === cell.selectedDishId)?.name ?? labelOf(a.category);

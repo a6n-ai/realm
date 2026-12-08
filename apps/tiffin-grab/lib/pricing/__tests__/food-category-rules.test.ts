@@ -8,7 +8,7 @@ import { toClientCatalog, type CatalogSnapshot } from "@/lib/catalog/types";
 import { buildPricingCatalog, catalogWaivers } from "../build-catalog";
 import { priceSubscription } from "../engine";
 
-// Review Focus 5: another food category's rules must not reach an Indian price, deal figure or offer.
+// Another food category's rules must not reach an Indian price, deal figure or offer.
 const PFX = "tfoodcat";
 
 const clear = async () => {

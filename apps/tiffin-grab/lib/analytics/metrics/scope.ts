@@ -24,7 +24,6 @@ export function intersectOrgs(visible: Visible, requested: string[]): Visible {
   return requested.filter((id) => visible.includes(id));
 }
 
-/** Pure scope builder; `resolveAnalyticsScope` supplies the session-derived inputs. */
 export function buildAnalyticsScope(
   sp: ScopeSearchParams,
   visible: Visible,
@@ -73,7 +72,6 @@ export async function resolveAnalyticsScope(
 
 type Facets = Pick<AnalyticsScope, "plans" | "mealSizes" | "zones">;
 
-/** Plan / meal size / zone via subqueries so callers need no extra joins. */
 export function facetsWhere(f: Facets): SQL | undefined {
   const parts: SQL[] = [];
   if (f.plans.length) {
@@ -108,7 +106,6 @@ export function ordersScope(scope: Pick<AnalyticsScope, "orgIds"> & Facets): SQL
 
 type Window = { fromMs?: number; toMs?: number };
 
-/** Epoch-ms columns (created_at, captured_at) or an epoch-ms expression such as a coalesce. */
 export function dateWhere(col: AnyColumn | SQL, w: Window): SQL | undefined {
   const parts: SQL[] = [];
   if (w.fromMs != null) parts.push(sql`${col} >= ${w.fromMs}`);

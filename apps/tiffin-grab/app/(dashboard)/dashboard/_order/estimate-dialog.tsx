@@ -31,7 +31,6 @@ const WHO = [
   { value: "existing", label: "Existing customer", hint: "Their coupon limits and running plan apply." },
 ] as const;
 
-// Each step stays reachable: click any step to go back and change it.
 const STEPS = ["Customer", "Plan", "Delivery & payment"] as const;
 
 // Sales quotes the exact amount before taking payment: the same server preview createOrder
@@ -185,7 +184,6 @@ export function EstimateDialog({ open, onOpenChange, fromOrder }: { open: boolea
               {estimate?.preview && data ? (
                 <OrderPricingBreakdown result={estimate.preview} currency={data.currency} />
               ) : estimate?.error ? (
-                // The plan can't be priced as picked (e.g. weekend days on a meal with no weekend dish).
                 <p role="alert" className="text-destructive text-sm">{estimate.error}</p>
               ) : (
                 <p className="text-muted-foreground text-sm">Pick a diet and meal size to see the total.</p>
@@ -222,8 +220,6 @@ export function EstimateDialog({ open, onOpenChange, fromOrder }: { open: boolea
   );
 }
 
-// The coupon lane as checkout runs it: auto-applied ones, typed codes with why one did not land,
-// and the codes this customer could use.
 function CouponsField({ estimate }: { estimate: EstimateState }) {
   const fmtMoney = useFormatMoney();
   const currency = useAppCurrency();

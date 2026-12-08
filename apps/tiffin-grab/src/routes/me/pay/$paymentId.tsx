@@ -6,6 +6,7 @@ import { loadPay } from "../../../lib/customer-pages.fns";
 export const Route = createFileRoute("/me/pay/$paymentId")({
   validateSearch: (search: Record<string, unknown>): Record<string, string> => search as Record<string, string>,
   loaderDeps: ({ search }) => ({ isReturn: search.return === "1" }),
+  preload: false,
   loader: ({ params, deps }) => loadPay({ data: { id: params.paymentId, isReturn: deps.isReturn } }),
   pendingComponent: OrbLoading,
   component: function Pay() {

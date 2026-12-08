@@ -2,10 +2,7 @@ import { formatMoney as fmt } from "@foundry/commons";
 import { Separator } from "@foundry/ui/separator";
 import type { PricingResult } from "@/lib/pricing/index";
 
-// Plain CRM-styled equivalent of components/wizard/invoice.tsx's <Invoice> — that
-// component is the public checkout wizard's neo-brutalist "Tiffin Brutal" receipt
-// (dashed borders, shadow, emoji), which reads as off-brand next to this page's
-// plain shadcn Summary/Payment cards. Same PricingResult data, admin styling.
+// Admin-styled counterpart of the public checkout's <Invoice> (components/wizard/invoice.tsx).
 export function OrderPricingBreakdown({ result, currency }: { result: PricingResult | null; currency: string }) {
   if (!result) return <p className="text-muted-foreground text-sm">No pricing snapshot on this order.</p>;
 
@@ -20,7 +17,6 @@ export function OrderPricingBreakdown({ result, currency }: { result: PricingRes
         ))}
       </ul>
       <Separator className="my-3" />
-      {/* Reads top to bottom as the sum: subtotal, minus discounts, plus tax, equals total. */}
       <ul className="space-y-1.5">
         <li className="flex justify-between gap-2">
           <span className="text-muted-foreground">Subtotal</span>

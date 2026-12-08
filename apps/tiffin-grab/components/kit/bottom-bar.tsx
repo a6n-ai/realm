@@ -5,10 +5,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { cn, FONT, FOCUS } from "./cn";
 
-/** Sticky glass CTA bar, no hairline (it read as a white line over the buttons): safe-area padding, one primary action. On phones its buttons float as liquid-glass capsules instead (.c-float-bar, globals.css). */
-export function BottomBar({ children, note, className, alignEnd }: { children: ReactNode; note?: string; className?: string; /** From sm up, right-align the note and the actions (wizard bar). */ alignEnd?: boolean }) {
+/** No hairline: it read as a white line over the buttons. Phone styles are .c-float-bar in globals.css. */
+export function BottomBar({ children, note, className, alignEnd }: { children: ReactNode; note?: string; className?: string; alignEnd?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
-  // Pages reserve exactly the bar's height (var(--bottom-bar-h)) so content ends just above it.
+  // Pages reserve var(--bottom-bar-h) so content ends above the bar.
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof ResizeObserver !== "function") return;
@@ -19,7 +19,6 @@ export function BottomBar({ children, note, className, alignEnd }: { children: R
   }, []);
   return (
     <div ref={ref} className={cn(FONT, "c-glass c-float-bar fixed inset-x-0 bottom-0 z-[45] px-4 pt-3", className)} style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
-      {/* On phones the bar fades into the page, so the note rides its own glass capsule to stay legible over content. */}
       {note && (
         <p role="status" className={cn("c-caption mx-auto mb-2 w-fit max-w-full rounded-full px-3 py-1 text-center max-sm:bg-background/70 max-sm:backdrop-blur-xl max-sm:backdrop-saturate-150 sm:max-w-3xl sm:px-0 sm:py-0", alignEnd && "sm:mr-0 sm:text-right")}>
           {note}
@@ -37,7 +36,6 @@ export interface TabBarItem {
   active?: boolean;
 }
 
-/** Mobile bottom nav: labelled tabs, 56px tall, saffron for current. */
 export function TabBar({ items, label = "Primary" }: { items: TabBarItem[]; label?: string }) {
   return (
     <nav aria-label={label} className={cn(FONT, "c-glass fixed inset-x-0 bottom-0 z-40 border-t border-border pb-[env(safe-area-inset-bottom)]")}>

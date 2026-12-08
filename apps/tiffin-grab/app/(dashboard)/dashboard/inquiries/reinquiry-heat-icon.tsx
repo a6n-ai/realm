@@ -14,7 +14,6 @@ const HEAT: Record<ReinquiryHeat, { label: string; icon: LucideIcon; tone: strin
   cold: { label: "Cold", icon: SnowflakeIcon, tone: "text-sky-600 dark:text-sky-400" },
 };
 
-/** Marks a lead that came back: hot, warm or cold, with how often, when and through which source on hover. */
 export function ReinquiryHeatIcon({ reinquiry }: { reinquiry: PipelineRow["reinquiry"] }) {
   const timeZone = useTimezone();
   if (!reinquiry) return null;

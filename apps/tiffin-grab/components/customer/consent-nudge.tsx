@@ -9,22 +9,17 @@ import { hasConsentAnswer, saveConsent } from "@/components/consent/cookie-conse
 import { localStore } from "@foundry/ui/safe-storage";
 import { SwipeBanner } from "./review-banner";
 
-// A customer who never answered the site's cookie question is asked once while using the app, the way
-// the review request asks: a top banner, swipe or X to dismiss. Dismissing is "no" for now (analytics
-// stays off) and asks again after a month; either answer is final and shared across tiffingrab.ca.
+// Dismissing counts as "no" and asks again after a month; an answer is final and shared across tiffingrab.ca.
 const KEY = "tg-consent-nudge";
 const AGAIN_MS = 30 * 24 * 60 * 60 * 1000;
-// Browsing, not arriving: well after the shell and any review request have settled.
 const SHOW_AFTER_MS = 15000;
 
 export function ConsentNudge() {
   const [ask, setAsk] = useState(false);
-  // Held during the order flow (renew, trial, checkout): it asks again on the next app page instead.
   const ordering = inOrderFlow(usePathname() ?? "/");
   useEffect(() => {
     if (ordering || hasConsentAnswer()) return;
     if (Date.now() - Number(localStore.get(KEY) ?? 0) < AGAIN_MS) return;
-    // Never on top of the review request: if that is up, this waits for another session.
     const t = setTimeout(() => { if (!hasConsentAnswer() && !document.querySelector('[aria-label="Review request"]')) setAsk(true); }, SHOW_AFTER_MS);
     return () => clearTimeout(t);
   }, [ordering]);

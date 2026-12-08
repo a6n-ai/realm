@@ -8,14 +8,12 @@ import { CopyCode, PromoHtml } from "@/components/landing/promo-popup";
 import type { LandingPromo } from "@/lib/landing/promo-types";
 import { SavingsReceipt } from "./savings-receipt";
 
-/** One promotion as a die-cut coupon (main + tear-off code stub) beside its photo tile. */
 export function CouponSlide({ promo, photo }: { promo: LandingPromo; photo?: StaticImageData | null }) {
   return (
     <>
       <article className="lp-coupon" aria-label={promo.title}>
         <div className="lp-coupon__main">
-          {/* Staff HTML is the whole card text; without it the fields draw the card. A worked-out
-              saving wins over both: hand-typed figures are what drifted from checkout. */}
+          {/* A worked-out saving beats staff HTML: hand-typed figures drifted from checkout. */}
           {promo.html && !promo.savings ? <PromoHtml html={promo.html} title={promo.title} /> : (
             <>
               <strong className="lp-coupon__badge">{promo.badge || promo.title}</strong>
@@ -36,7 +34,7 @@ export function CouponSlide({ promo, photo }: { promo: LandingPromo; photo?: Sta
       </article>
       <div className={["lp-offers__photo", promo.imageUrl ? "lp-offers__photo--own" : "", promo.savings ? "lp-offers__photo--receipt" : ""].filter(Boolean).join(" ")}>
         {promo.imageUrl && /^\/landing\/[^?]*$/.test(promo.imageUrl) ? (
-          // Same-origin file: let the optimizer serve WebP/AVIF at the tile's width.
+          // Same-origin file, so it can go through the optimizer.
           <Image src={promo.imageUrl} alt={promo.title} fill sizes="(max-width: 900px) 100vw, 740px" />
         ) : promo.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- staff-supplied URL from any host
@@ -50,14 +48,9 @@ export function CouponSlide({ promo, photo }: { promo: LandingPromo; photo?: Sta
   );
 }
 
-/** Running promotions as a swipeable row. Scroll-snap does the moving; the arrows and dots
- *  only scroll the track, so touch, trackpad and keyboard all behave natively. */
 const AUTOPLAY_MS = 6000;
 
-/** Running promotions as a swipeable row. Scroll-snap does the moving; the arrows and dots
- *  only scroll the track, so touch, trackpad and keyboard all behave natively. Autoplay
- *  stops while hovered, focused, off-screen or in a hidden tab, and has a pause button
- *  (WCAG 2.2.2); reduced-motion visitors start paused. */
+/** Autoplay stops on hover, focus, off screen or hidden tab, with a pause button (WCAG 2.2.2). */
 export function OfferCarousel({ promos, photo, label = "Offers" }: { promos: LandingPromo[]; photo?: StaticImageData | null; label?: string }) {
   const root = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);

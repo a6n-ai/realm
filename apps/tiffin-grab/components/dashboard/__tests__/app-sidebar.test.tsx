@@ -117,7 +117,6 @@ describe("sidebar sections", () => {
   });
 });
 
-// Mirrors the dashboard layout: CrmShell's provider gets the saved width as --sidebar-width.
 function tree({
   hrefs = ALL_HREFS,
   pathname = "/dashboard",

@@ -3,9 +3,8 @@ import { createWake } from "./wake.js";
 let booted = false;
 const TTL_S = 30 * 24 * 3600;
 
-// No cron: the first request after each DEPLOYMENT (re)starts the self-scheduling chains. A new isolate
-// is cheap and constant, so the deployment version id in KV gates this, not the isolate: each isolate
-// reads KV once. KV read failure skips it; the chains sustain themselves once started.
+// No cron: the first request after each deployment (re)starts the self-scheduling chains. Gated by the deployment id in KV,
+// not per isolate; a KV read failure skips it, since started chains sustain themselves.
 export function bootOnce(env, ctx, armPoller) {
   if (booted) return;
   booted = true;

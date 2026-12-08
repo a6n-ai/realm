@@ -6,7 +6,6 @@ import { RecommendationActions } from "@/components/dashboard/next-item/recommen
 import { whatsappHref } from "@/components/dashboard/next-item/contact-chips";
 import { NoteDialog, type NoteKind } from "./_leads/status-dialog";
 
-/** A lead row's actions: Call and Log outcome beside the name, WhatsApp, Note and Follow-up under More actions. */
 export function NextLeadActions({ inquiryId, name, phone, whatsappPhone, timeZone, closed }: {
   inquiryId: string;
   name: string;

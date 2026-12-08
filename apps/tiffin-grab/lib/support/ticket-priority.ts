@@ -3,12 +3,8 @@ import { tickets } from "@/db/schema/tickets";
 export type TicketPriorityValue = (typeof tickets.priority.enumValues)[number];
 
 /**
- * One priority vocabulary for the whole app.
- *
- * The stored values are low/normal/high/urgent; staff and reporting call them
- * Low/Medium/High/Critical. Relabelled here rather than migrated: renaming an
- * enum would rewrite every existing ticket for a wording change, and nothing
- * outside the display layer cares what they are called.
+ * Stored values are low/normal/high/urgent; staff and reporting call them Low/Medium/High/Critical. Relabelled here,
+ * not migrated.
  */
 export const PRIORITY_LABEL: Record<TicketPriorityValue, string> = {
   low: "Low",

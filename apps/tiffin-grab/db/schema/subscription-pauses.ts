@@ -19,7 +19,6 @@ export const subscriptionPauses = pgTable("subscription_pauses", {
   releasedDates: text("released_dates").array().notNull().default(sql`'{}'::text[]`),
   resumedAt: timestamp("resumed_at", { withTimezone: true }),
   resumedBy: bigint("resumed_by", { mode: "bigint" }).references(() => users.id),
-  // Client-scoping — see orders.organizationId for the pattern. Nullable during backfill.
   organizationId: text("organization_id").references(() => organization.id),
 }, (t) => [
   index("subscription_pauses_order_idx").on(t.orderId),

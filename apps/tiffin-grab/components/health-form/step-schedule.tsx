@@ -34,7 +34,7 @@ export function StepSchedule({ f, p }: { f: HealthFormState; p: HealthFormProps 
   const total = weeklyUnitsOf(split);
   const weeksLabel = `${s.durationWeeks} ${s.durationWeeks === 1 ? "week" : "weeks"}`;
 
-  /** The card shows the split picking this option would store, so it is the same fit the form applies. */
+  /** Shows the split this option would store, from the same fit the form applies. */
   const dayCard = (o: (typeof options)[number]) => {
     const days = o.weekdays as DayOfWeek[];
     const byDay = unitsByWeekday(o.key === s.frequencyKey ? split : fitSplit(split.length ? split : [f.mealsPerWeek], days, p.rules), days);
@@ -115,10 +115,9 @@ export function StepSchedule({ f, p }: { f: HealthFormState; p: HealthFormProps 
 
 const PAGES = 7;
 
-/** The first delivery as tear-off calendar pages, one per date the plan can start on. */
 function DatePages({ value, dates, onPick }: { value: string; dates: string[]; onPick: (iso: string) => void }) {
   const strip = useRef<HTMLDivElement>(null);
-  // Sideways only: scrollIntoView would move the page as well.
+  // Sideways only: scrollIntoView would move the page too.
   useEffect(() => {
     const box = strip.current;
     const page = box?.querySelector<HTMLElement>('[aria-checked="true"]');
@@ -148,13 +147,12 @@ function DatePages({ value, dates, onPick }: { value: string; dates: string[]; o
   );
 }
 
-/** `children` are the dishes of the chosen date: none until a released menu covers it. */
 export function StepStart({ f, p, children }: { f: HealthFormState; p: HealthFormProps; children?: ReactNode }) {
   const { s, startWindow: win } = f;
   const { names } = weekOrder(p);
   const runsThrough = p.lastTiffin && p.startBound && win.minDate === p.startBound ? p.lastTiffin : null;
   const first = startDates(win.minDate, win.allowed, new Set(p.holidayDates), PAGES);
-  // A later pick (More dates, a quote) gets a page of its own, so the choice is always on show.
+  // A later pick (More dates, a quote) gets its own page, so the choice always shows.
   const dates = !s.startDate || first.includes(s.startDate) ? first : [...first, s.startDate];
   const setStart = (startDate: string) => f.set({ startDate });
 
@@ -180,7 +178,6 @@ export function StepStart({ f, p, children }: { f: HealthFormState; p: HealthFor
 
       {children}
 
-      {/* The dish tabs already list the deliveries when the released menu covers them all. */}
       {f.offered.length && f.offered.length === f.planned.length ? null : (
         <section className={cn(SOFT, "flex flex-col gap-2 rounded-3xl p-4")}>
           <Heading>Your deliveries</Heading>

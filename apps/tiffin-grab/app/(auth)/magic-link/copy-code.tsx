@@ -36,7 +36,6 @@ export function CopyCode({ code }: { code: string | null }) {
           ) : null}
           <div className="flex flex-col gap-3 pt-1">
             {code ? (
-              // Thumb-sized and full width on phones; a compact centered pill on desktop.
               <Button
                 className={`${IOS_BUTTON} sm:h-10 sm:min-h-10 sm:w-auto sm:self-center sm:px-5 sm:!text-subhead`}
                 onClick={copy}

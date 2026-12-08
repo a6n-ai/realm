@@ -1,7 +1,6 @@
 import type { Tone } from "./chart-math";
 
-// One rule on every status donut: good outcome green, bad outcome red, needs action amber,
-// finished/neutral muted, in-between states take the non-orange categorical slots (c2..c5).
+// Good green, bad red, needs action amber, neutral muted, in-between the non-orange categorical slots.
 export const ORDER_TONE: Record<string, Tone> = {
   active: "success",
   pending: "warning",

@@ -157,13 +157,8 @@ export async function adminUpdateContact(
   });
 }
 
-// Members-row access mail. With a password: the normal 6-digit OTP reset code —
-// the admin never sees or issues a password, and the old one stays valid until
-// the reset completes. Without one: they already hold a member row, so
-// createInvitation would throw USER_IS_ALREADY_A_MEMBER; re-send the invite mail
-// with a sign-in link straight to /set-password instead. A "password reset" mail
-// to someone who never had a password read as a mistake, which is why this is
-// not one path.
+// With a password: the OTP reset code, so the admin never sees or issues a password. Without: they hold a member
+// row, so createInvitation would throw USER_IS_ALREADY_A_MEMBER; re-send the invite with a link to /set-password.
 export async function sendStaffAccessEmail(userId: string): Promise<ActionResult<{ email: string; kind: "invite" | "reset" }>> {
   return staffAction({}, async (): Promise<{ email: string; kind: "invite" | "reset" }> => {
     await authorizeTarget(userId);
@@ -182,9 +177,7 @@ export async function sendStaffAccessEmail(userId: string): Promise<ActionResult
   });
 }
 
-// Real resend, unlike the old ResetPasswordButton fallback which just re-mailed
-// an OTP: createInvitation issues a fresh invitation row (extends expiry / makes
-// a first invite for accounts created before this plan that have none at all).
+// createInvitation issues a fresh invitation row: it extends the expiry, or makes the first one for an account with none.
 export async function resendInvite(userId: string, organizationId: string): Promise<ActionResult<{ email: string }>> {
   return staffAction(INVITATION_CREATE, async () => {
     const [u] = await db.select({ id: users.id, email: users.email }).from(users).where(eq(users.publicId, userId)).limit(1);

@@ -12,10 +12,7 @@ vi.mock("@/components/app-currency", () => ({
 }));
 vi.mock("@foundry/design-system/timezone-provider", () => ({ useTimezone: () => "America/Toronto" }));
 
-// Guardrail (Spec-B): the visual revamp of the checkout MUST NOT alter any
-// validation gate. This locks the "Continue to payment" enable condition, the
-// out-of-zone waitlist path, and the bad-coupon error state so a restyle that
-// silently drops one of them fails here.
+// Locks the checkout's validation gates so a restyle cannot silently drop one.
 
 vi.mock("@/lib/auth/captcha-client", () => ({ getCaptchaToken: async () => "tok" }));
 vi.mock("@foundry/ui/toast", () => ({ toast: { error: vi.fn() } }));
@@ -40,8 +37,6 @@ const pricing = {
   total: 50,
 };
 
-// reprice returns a coupon error only when a (bad) code is supplied — mirrors the
-// server action's contract that Checkout.applyCoupon depends on.
 const reprice = vi.fn(async (...args: unknown[]) => ({
   pricing,
   appliedCoupons: [],
@@ -56,7 +51,6 @@ vi.mock("@/lib/wizard/actions", () => ({
   validatePostal: (...args: unknown[]) => validatePostal(...args),
 }));
 
-// Checkout is signed-in only (the page redirects signed-out visitors).
 const MEMBER = { fullName: "Jane Doe", email: "jane@example.com" };
 
 const selections: WizardSelections = {
@@ -103,8 +97,6 @@ describe("Checkout Spec-B validation gates (preserved through revamp)", () => {
 
     await screen.findByLabelText(/phone/i);
     fireEvent.change(screen.getByLabelText(/phone/i), { target: { value: "4165551234" } });
-    // Email is required to log in as a customer, so the waitlist button (like
-    // Continue) is gated on emailValid too — not just fullName/phone/postal.
     await enterAddress("99999");
 
     const waitlistBtn = await screen.findByRole("button", { name: /join waitlist/i });
@@ -128,7 +120,6 @@ describe("Checkout Spec-B validation gates (preserved through revamp)", () => {
     sessionStorage.setItem(WIZARD_STORAGE_KEY, JSON.stringify(selections));
     render(<Checkout defaultCountry="CA" prefill={MEMBER} />);
 
-    // The coupon lives on the Payment step.
     fireEvent.change(await screen.findByLabelText(/phone/i), { target: { value: "4165551234" } });
     await enterAddress("M5H 1A1");
     await waitFor(() => expect(continueBtn().getAttribute("aria-disabled")).toBeNull());

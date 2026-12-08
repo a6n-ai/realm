@@ -48,7 +48,6 @@ async function KindsData({ searchParams }: { searchParams: SearchParams }) {
       .from(coupons)
       .where(couponLiveSql(now))
       .groupBy(coupons.kind),
-    // Redemptions in the section date range, grouped by the coupon's kind.
     db
       .select({
         kind: coupons.kind,

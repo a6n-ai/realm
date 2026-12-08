@@ -16,11 +16,7 @@ export type StatusValue = "upcoming" | "delivered" | "on_hold" | "not_delivered"
 
 type Confirm = "hold" | "not-delivered" | null;
 
-/**
- * One status, said in plain words, with only the buttons that make sense right now. Replaces a dropdown
- * that mixed the current state with actions (and listed states nobody could pick), which confused sales.
- * Every change still goes through setDeliveryStatusAction; nothing here changes a rule.
- */
+/** One status in plain words with only the buttons that apply now. Changes go through setDeliveryStatusAction. */
 export function DeliveryStatusCard({
   deliveryId, value, fallbackLabel, detail, trip, now, beforeDay, onDone, children, unit = "tiffin",
 }: {

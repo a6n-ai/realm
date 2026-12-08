@@ -14,7 +14,7 @@ import { hideUnpaidStatus, parseRenewalsFilter, resolveRange, type RenewalsFilte
 import { renewalFacets } from "./renewals-facets";
 import { countRenewals, getCustomerRenewal, listRenewals, listRenewedCustomers, type CustomerRenewal, type RenewalCounts, type RenewalRow, type RenewedCustomerRow } from "./renewals.service";
 
-// The Renewals pages' data, shared by both apps. The page guard (order:read) stays in each app; the money gates live here.
+// The Renewals pages' data. The page guard (order:read) is the caller's; the money gates live here.
 export type RenewalCountsView = Omit<RenewalCounts, "renewedNotPaid"> & { renewedNotPaid: number | null };
 export type RenewalListRow = Omit<RenewalRow, "walletCoins" | "totalSpent"> & { walletCoins: number | null; totalSpent: string | null };
 export type RenewedListRow = Omit<RenewedCustomerRow, "totalSpent"> & { totalSpent: string | null };
@@ -46,7 +46,6 @@ export async function renewalsFrame(search: Record<string, string | undefined>) 
   // Value and label only: the shared option type also allows markup, which cannot cross the wire.
   const ownerOptions = f.tab === "customers" ? [] : (await loadOwnerOptions()).map((o) => ({ value: o.value, label: String(o.label) }));
   const { wallet, finance } = await money();
-  // Same page/size rules as every other list (default 25, sizes 10/25/50/100).
   const { page } = parseFilterState(renewalFacets(f, ownerOptions, finance), sp);
   return { f, timezone, ownerOptions, canWallet: wallet, canFinance: finance, page: page.page, size: page.size };
 }

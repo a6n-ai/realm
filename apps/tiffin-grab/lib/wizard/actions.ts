@@ -43,12 +43,9 @@ export interface AppliedCoupon {
 
 export type { CheckoutPaymentMethod };
 
-// reprice always returns a valid PricingResult with the BEST valid combination of
-// auto-apply coupons already folded into adjustments. When the customer also
-// types a code it competes with the auto set (joins if stackable, replaces if
-// better used alone). An invalid / expired / ineligible manual code yields
-// `couponError` (inline in the wizard) while pricing keeps the auto-applied best.
-// The amount is never trusted from the client — createOrder re-resolves it.
+// Pricing carries the best valid set of auto-apply coupons; a typed code joins it if stackable or replaces it if better
+// alone, and a refused one yields an error
+// while pricing keeps the auto best. The client's amount is never trusted: createOrder re-resolves.
 export interface RepriceResult {
   pricing: PricingResult;
   appliedCoupons: AppliedCoupon[];
@@ -83,9 +80,8 @@ export async function listCheckoutPaymentMethods(): Promise<CheckoutPaymentMetho
 export type RepriceOutcome = RepriceResult | { error: string };
 
 /**
- * A cart the catalog can't price (a stale length, a retired meal size) comes back as
- * `{ error }` with the reason: Next.js hides a thrown message in production, which left
- * checkout showing only "Couldn't load payment options".
+ * A cart the catalog can't price (stale length, retired meal size) comes back as `{ error }`: a thrown message may not
+ * reach the browser.
  */
 export async function reprice(...args: Parameters<typeof quote>): Promise<RepriceOutcome> {
   try {
@@ -132,12 +128,8 @@ async function quote(
   // Mirrors createOrder / staff previewPrice.
   const foodCategory = planKey ? snapshot.plans.find((p) => p.key === planKey)?.foodCategory : undefined;
 
-  // Resolve the logged-in member's internal id so the preview honors the SAME
-  // userId-gated eligibility createOrder will (first_order prior-order check,
-  // per-account maxPerUser exhaustion). Without this a returning customer would be
-  // shown an auto-apply discount that the placed order silently drops, charging a
-  // higher total than the preview promised. An anonymous/phone-only cart stays
-  // userId=null — those gates are then decided server-side at order time.
+  // The member's id, so the preview applies the same userId-gated eligibility as createOrder (first_order, maxPerUser);
+  // else a returning customer sees a discount the order drops.
   const session = await getSession();
   const userId = session?.user?.id ? await userIdByPublicId(session.user.id) : null;
 
@@ -151,12 +143,10 @@ async function quote(
   });
   const { best } = lane;
 
-  // Coins mirror the coupon lane: resolved against the remaining PRE-TAX
-  // subtotal (after coupon lines), never a client-sent amount, and capped with
-  // the SAME capRedemption createOrder uses — duplicating that arithmetic is
-  // how the preview and the charged order end up disagreeing by a cent.
-  // Signed out, a first-order coupon is priced in (most visitors are new) but labelled, since sign-in can
-  // still drop it for a returning customer; checkout then names why. Lines and redemptions share an index.
+  // Coins resolve against the remaining pre-tax subtotal with the same capRedemption createOrder uses, never a client
+  // amount.
+  // Signed out, a first-order coupon is priced in but labelled, since sign-in can still drop it. Lines and redemptions
+  // share an index.
   const newOnly = (i: number) => userId == null && lane.applied[i]?.coupon.kind === "first_order";
   const lines = lane.lines.map((l, i) => (newOnly(i) ? { ...l, label: `${l.label} (new customers)` } : l));
   let coinBalance: number | null = null;
@@ -172,8 +162,6 @@ async function quote(
     const cq = coinQuote(await loadCoinConfig(), { balance: coinBalance, postCatalog, remaining });
     const { maxPct, maxRedeemPctOfBalance } = cq;
     rate = cq.rate;
-    // Same cap createOrder enforces (admin % of the pre-tax subtotal, bounded by
-    // what is left after coupons), so the limit shown is the limit applied.
     const quote = cq.cap;
     coinCap = { maxCoins: quote.maxCoins, maxPct, message: coinCapMessage(quote, { balance: coinBalance, maxPct, maxRedeemPctOfBalance }) };
 
@@ -248,18 +236,12 @@ export async function validatePostal(postalCode: string): Promise<{ served: bool
   return { served: true, zone: { publicId: zone.publicId, name: zone.name, slotWindow: zone.slotWindow } };
 }
 
-// Identity-gate lookup for the /subscribe entry step (see
-// .agents/docs/superpowers/specs/2026-09-08-subscribe-identity-gate-design.md).
-// Response shape is the security boundary: `{ status }` only — never a
-// name, plan, or date. Do not widen this return type without re-reading
-// that spec's Security section.
-//
-// "staff" is the one addition: a staff email can never place a customer order
-// (provisionCustomerByPhone refuses it), so saying so here stops the customer
-// before they build a whole plan. It discloses nothing checkout didn't already
-// say (STAFF_ACCOUNT_MESSAGE) for the same email.
-// Captcha and an hourly cap per IP come first: without them this is an unthrottled email oracle.
-// A refusal comes back as `{ error }`: a thrown message is redacted in production.
+// Identity-gate lookup for the /subscribe entry step. The response shape is the security boundary: `{ status }` only,
+// never a name, plan or date.
+// "staff" is reported because a staff email can never place a customer order, and checkout already says so
+// (STAFF_ACCOUNT_MESSAGE).
+// Captcha and an hourly cap per IP come first, or this is an unthrottled email oracle. A refusal returns `{ error }`: a
+// thrown message may not reach the browser.
 export async function checkExistingAccount(
   email: string,
   captchaToken?: string | null,
@@ -271,10 +253,7 @@ export async function checkExistingAccount(
 
 async function lookupAccountStatus(email: string): Promise<{ status: "new" | "matched" | "staff" }> {
   const parsed = emailSchema.safeParse(email?.trim());
-  // Malformed input fails open to "new" rather than surfacing a validation
-  // error — this is a soft pre-check, not a form field with its own
-  // error UX (the gate's own client-side schema catches format issues
-  // before this ever runs).
+  // Malformed input fails open to "new": this is a soft pre-check, and the gate's client schema catches format.
   if (!parsed.success) return { status: "new" };
   const [row] = await db
     .select({ role: users.role })

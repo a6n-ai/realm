@@ -28,7 +28,7 @@ describe("betterAuthPassword", () => {
     expect(await betterAuthPassword.verify({ hash, password: "wrong" })).toBe(false);
   });
 
-  // bcrypt support is gone: a stale hash must fail closed, not throw.
+  // A stale bcrypt hash must fail closed, not throw.
   it("rejects a legacy bcrypt hash without crashing", async () => {
     const legacy = "$2b$10$JNPi3ia9w9BkjJXhHA3s/eLV05yzvLY48Mk13ZMhIvXuqkSpJ/ZAm";
     await expect(betterAuthPassword.verify({ hash: legacy, password: "hunter2" })).resolves.toBe(false);

@@ -16,14 +16,12 @@ import { BRANDS, siteForPlanType, type Brand } from "@/lib/brand";
 export type ReceiptPayment = {
   date: number;
   method: string;
-  /** Paid by card through Stripe. */
   card: boolean;
   /** Stripe PaymentIntent id or the customer's e-Transfer reference. */
   reference: string | null;
   /** What was charged, card fee included. */
   amount: number;
   cardFee: number;
-  /** Money returned on this payment (partial or full). */
   refunded: number;
   status: "paid" | "pending" | "refunded";
 };

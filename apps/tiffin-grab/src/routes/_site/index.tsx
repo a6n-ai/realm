@@ -10,6 +10,7 @@ import { pageHead, withSheets } from "../../lib/page-head";
 import { loadHomePage } from "../../lib/site.fns";
 
 export const Route = createFileRoute("/_site/")({
+  preload: false,
   loader: () => loadHomePage(),
   head: ({ loaderData }) => (loaderData ? withSheets(pageHead(loaderData.site === "health" ? HEALTH_PAGE_TEXT.home : loaderData.text, loaderData.origin), homeCss) : {}),
   component: Page,

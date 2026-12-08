@@ -3,7 +3,7 @@ import { getProvinceTaxes } from "@/lib/tax/province-taxes";
 import { ProvinceTaxForm } from "./province-tax-form";
 import { PaymentsBackLink } from "../back-link";
 
-// Coin limits moved to Wallet → Settings (2026-10); this page is tax only.
+// Tax only; coin limits are under Wallet -> Settings.
 export default async function CheckoutRulesPage() {
   await requirePagePermission({ finance: ["manage"] });
   const provinceTaxes = await getProvinceTaxes();

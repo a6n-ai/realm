@@ -25,10 +25,7 @@ export type QuickAddData = {
   categories: { key: string; label: string }[];
 };
 
-// The full data bundle every add-popup needs. Staff-only. Fetched lazily by the
-// header quick-add provider on first open, then cached client-side — so it never
-// taxes a normal page render. Also the single source the order/inquiry/customer
-// pages could adopt to drop their duplicate loaders.
+// Staff-only. Fetched lazily on first quick-add open, so it never taxes a page render.
 export async function loadQuickAddData(): Promise<QuickAddData> {
   await requirePermission({ inquiry: ["read"] });
 

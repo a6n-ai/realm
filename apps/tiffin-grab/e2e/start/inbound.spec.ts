@@ -64,7 +64,6 @@ test("a Clover callback with a stale state is turned away alike, with the same c
   expect(answers[1]).toEqual(answers[0]);
 });
 
-/** The signed-in cookies plus a Clover state cookie that does not match. */
 async function cookieHeader(ctx: APIRequestContext) {
   const { cookies } = await ctx.storageState();
   return [...cookies.map((c) => `${c.name}=${c.value}`), "clover_oauth_state=other"].join("; ");

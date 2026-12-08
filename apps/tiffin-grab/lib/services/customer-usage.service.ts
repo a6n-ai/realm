@@ -1,6 +1,5 @@
-// Usage analytics for a single logged-in customer (app/(customer)/me/usage) — every
-// query here is scoped to one userId and, optionally, a [from, to] epoch-ms window.
-// Distinct from lib/services/analytics/* (staff-facing, business-wide aggregates).
+// Usage analytics for one customer: every query is scoped to one userId and optionally a [from, to]
+// epoch-ms window. Staff-facing business-wide aggregates live elsewhere.
 import { netSpendSql } from "@/lib/payments/net-spend-sql";
 import { getAppSettings } from "@/lib/settings";
 import { zonedDateIso } from "@foundry/commons";

@@ -3,8 +3,7 @@
 import { BRAND_NAME } from "@/lib/brand";
 import { useEffect } from "react";
 
-// WebMCP (webmachinelearning.github.io/webmcp): lets an AI agent in the visitor's browser ask the page
-// what it can do. Three read-only tools over the public API; nothing runs where the API is absent.
+// WebMCP (webmachinelearning.github.io/webmcp): read-only tools for an in-browser AI agent.
 type Tool = { name: string; description: string; inputSchema: object; execute: (input: Record<string, unknown>) => Promise<unknown> };
 type ModelContext = { registerTool: (tool: Tool, options?: { signal?: AbortSignal }) => unknown };
 

@@ -10,7 +10,6 @@ export function ReviewsPageView({ summary, writeUrl, origin }: NonNullable<Await
   return (
     <div className="tg-reviews">
       <BreadcrumbSchema name="Reviews" path="/reviews" origin={origin} />
-      {/* Soft saffron and green light for the glass to refract; decoration only. */}
       <div aria-hidden className="tg-reviews__glow" />
       <div className="tg-wrap tg-section relative">
         <PageIntro eyebrow="Google reviews" title={<>Said by people who <span className="c-accent">eat it.</span></>} lede="Straight from our Google listing, word for word." />
@@ -30,7 +29,7 @@ export function ReviewsPageView({ summary, writeUrl, origin }: NonNullable<Await
             </div>
           </section>
 
-          {/* Columns, not a grid: reviews vary in length, so cards stack like a masonry wall. */}
+          {/* Columns, not a grid: review lengths vary. */}
           <div className="columns-1 gap-4 md:columns-2 lg:columns-3 [&>*]:mb-4 [&>*]:break-inside-avoid">
             {summary.reviews.map((r, i) => <ReviewCard key={`${r.author}-${i}`} review={r} glass />)}
           </div>

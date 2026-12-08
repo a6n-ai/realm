@@ -64,7 +64,6 @@ export const inquiries = pgTable("inquiries", {
    * Conversions API matching. Set by leadgen webhook ingest or staff paste.
    */
   metaLeadId: text("meta_lead_id"),
-  // Client-scoping — see orders.organizationId for the pattern. Nullable during backfill.
   organizationId: text("organization_id").references(() => organization.id),
 }, (t) => [
   index("inquiries_owner_idx").on(t.currentOwner),
@@ -107,7 +106,6 @@ export const inquiryActivities = pgTable("inquiry_activities", {
   orderId: bigint("order_id", { mode: "bigint" }).references(() => orders.id, { onDelete: "set null" }),
   lostReason: inquiryLostReason("lost_reason"),
   details: jsonb("details"),
-  // Client-scoping — see orders.organizationId for the pattern. Nullable during backfill.
   organizationId: text("organization_id").references(() => organization.id),
 }, (t) => [
   // Pipeline list runs a per-row "latest activity" correlated subquery
