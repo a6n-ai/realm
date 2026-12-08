@@ -23,6 +23,10 @@ describe("useHealthForm", () => {
     expect(result.current.s.unitsPerDelivery).toEqual([2, 2]);
     act(() => result.current.setMealsPerWeek(7));
     expect(result.current.s.unitsPerDelivery).toEqual([3, 4]);
+    act(() => result.current.moveMealBetween(0, 1));
+    const moved = result.current.s.unitsPerDelivery;
+    act(() => result.current.setMealsPerWeek(7));
+    expect(result.current.s.unitsPerDelivery).toEqual(moved);
     expect(result.current.s.eatingDays).toEqual([]);
   });
 

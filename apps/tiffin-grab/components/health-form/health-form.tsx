@@ -24,12 +24,15 @@ import type { WizardSelections } from "@/lib/wizard/selections";
 import { wizardSession } from "@/lib/wizard/session";
 import { trackAddToCart } from "@/lib/wizard/track-add-to-cart";
 import { HealthSummary } from "./health-summary";
+import { StepTitle } from "./look";
 import { StepSchedule, StepStart } from "./step-delivery";
 import { StepDishes } from "./step-dishes";
 import { StepMeals } from "./step-meals";
 import { useHealthForm, type HealthFormProps } from "./use-health-form";
 
-const HEADING: Record<HealthStep, string> = { meals: "Choose your meal.", schedule: "Set your schedule.", start: "When do you start?", dishes: "Pick your first week." };
+const HEADING: Record<HealthStep, { title: string; sub?: string }> = { meals: { title: "Fill your fridge", sub: "how many meals a week?" }, schedule: { title: "Set your schedule." }, start: { title: "When do you start?" }, dishes: { title: "Pick your first week." } };
+// What the button under each screen leads to.
+const NEXT: Record<HealthStep, string> = { meals: "Meals", schedule: "Schedule", start: "Start", dishes: "Dishes" };
 // The Indian form's bar: the dish screen is part of Start.
 const LABEL: Record<HealthStep, string> = { meals: "Meals", schedule: "Schedule", start: "Start", dishes: "Start" };
 
@@ -127,7 +130,11 @@ function HealthBuilder(p: HealthFormProps) {
     );
   }
 
-  const note = f.reason ?? (f.result ? `${unitCount(f.result.tiffinCount, "meal")} · ${money(f.result.total)}` : undefined);
+  const ahead = f.steps[f.step + 1];
+  // The price comes from the server quote only; without one the line counts meals.
+  const line = f.result
+    ? `${unitCount(f.result.tiffinCount, "meal")} · ${money(f.result.total)}`
+    : f.isTrial ? `${unitCount(f.s.trialDays ?? 0, "meal")} in your trial` : `${unitCount(f.mealsPerWeek, "meal")} a week`;
 
   return (
     <div className="order-flow pb-[calc(var(--bottom-bar-h,7rem)+1rem)] sm:pb-6">
@@ -158,8 +165,9 @@ function HealthBuilder(p: HealthFormProps) {
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: -slide * sign }}
           transition={spring}
+          className="text-(--hg-ink) dark:text-foreground"
         >
-          <h2 className="mb-6 text-large-title leading-[1.06] font-bold tracking-[-0.03em] text-balance">{HEADING[current]}</h2>
+          <StepTitle title={HEADING[current].title} sub={current === "meals" && f.isTrial ? "how many trial meals?" : HEADING[current].sub} />
           {current === "meals" && <StepMeals f={f} p={p} />}
           {current === "schedule" && <StepSchedule f={f} p={p} />}
           {current === "start" && <StepStart f={f} p={p} />}
@@ -201,13 +209,20 @@ function HealthBuilder(p: HealthFormProps) {
         {f.result && <div className="pb-3"><HealthSummary catalog={p.catalog} s={f.s} result={f.result} names={names} mealsPerWeek={f.mealsPerWeek} /></div>}
       </Sheet>
 
-      <BottomBar note={note} className="sm:sticky sm:mt-6 sm:px-0">
-        <Button variant="quiet" size="lg" className="w-28 shrink-0" onClick={f.goBack}>Back</Button>
-        {f.step < f.steps.length - 1 ? (
-          <Button variant="primary" size="lg" className="flex-1" disabled={f.reason !== null} onClick={f.goNext}>Next</Button>
-        ) : (
-          <Button variant="primary" size="lg" className="flex-1" disabled={f.reason !== null} onClick={() => deploy()}>Continue to checkout</Button>
-        )}
+      <BottomBar note={f.reason ?? undefined} className="sm:sticky sm:mt-6 sm:px-0">
+        <Button variant="quiet" size="lg" className="min-h-14 w-24 shrink-0 border-foreground/20 !bg-card" onClick={f.goBack}>Back</Button>
+        <Button
+          variant="primary"
+          size="lg"
+          className="min-h-14 flex-1 flex-col gap-0 leading-tight"
+          disabled={f.reason !== null}
+          onClick={ahead ? f.goNext : () => deploy()}
+          aria-label={ahead ? NEXT[ahead] : "Continue to checkout"}
+          aria-describedby="health-next-line"
+        >
+          <span className="font-bold">{ahead ? NEXT[ahead] : "Continue to checkout"}</span>
+          <span id="health-next-line" className="text-footnote font-medium tabular-nums">{line}</span>
+        </Button>
       </BottomBar>
     </div>
   );

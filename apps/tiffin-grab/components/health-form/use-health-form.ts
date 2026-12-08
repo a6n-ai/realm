@@ -110,7 +110,7 @@ export function useHealthForm(p: HealthFormProps) {
   const [step, setStep] = useState(0);
   // The customer's own choices (a restored cart included), never a default or a prefill.
   const [touched, setTouched] = useState(false);
-  const [price, setPrice] = useState<{ result: PricingResult | null; loading: boolean; error: boolean }>({ result: null, loading: false, error: false });
+  const [price, setPrice] = useState<{ result: PricingResult | null; loading: boolean; error: boolean; cart?: string }>({ result: null, loading: false, error: false });
   const [attempt, setAttempt] = useState(0);
   const { s } = form;
 
@@ -138,10 +138,12 @@ export function useHealthForm(p: HealthFormProps) {
   const set = (patch: Partial<WizardSelections>) => update((st) => ({ ...st, s: { ...st.s, ...patch } }));
   const setMealsPerWeek = (n: number) => {
     const wanted = clamp(n, p.rules.limits.min, p.rules.limits.max);
+    // The same count again (a quick pick, the current shelf slot) must not even out a split the customer made.
+    if (wanted === form.wanted) return;
     update((st) => ({ ...st, wanted, s: { ...st.s, unitsPerDelivery: undefined } }));
   };
   const moveMealBetween = (from: number, to: number) => update((st) => ({ ...st, s: { ...st.s, unitsPerDelivery: moveMeal(st.s.unitsPerDelivery ?? [], from, to) } }));
-  const setTrialMeals = (n: number) => set({ trialDays: n });
+  const setTrialMeals = (n: number) => { if (n !== s.trialDays) set({ trialDays: n }); };
   const setPick = (delivery: number, dishId: string, quantity: number) =>
     update((st) => {
       const date = plan(p, st.s).planned[delivery]?.date;
@@ -171,16 +173,19 @@ export function useHealthForm(p: HealthFormProps) {
     {
       onStart: () => setPrice((x) => ({ ...x, loading: true, error: false })),
       onSkip: () => setPrice((x) => (x.result || x.loading || x.error ? { result: null, loading: false, error: false } : x)),
-      onResult: (r) => setPrice("error" in r ? { result: null, loading: false, error: true } : { result: r.pricing, loading: false, error: false }),
+      onResult: (r) => setPrice("error" in r ? { result: null, loading: false, error: true } : { result: r.pricing, loading: false, error: false, cart: cartKey }),
       onError: () => setPrice({ result: null, loading: false, error: true }),
     },
     [cartKey, priced, attempt],
   );
 
+  // A quote answers one cart: another cart's figure is never shown while its own is on the way.
+  const quoted = priced && price.cart === cartKey;
+
   return {
     s, set, step: at, steps, goNext, goBack, isTrial, mealsPerWeek: form.wanted, setMealsPerWeek, moveMealBetween, setTrialMeals,
     options, deliveryWeekdays: weekdays, planned, offered, setPick, clearPicks, pickedFor: form.pickedFor, reason,
-    result: price.result, priceState: { loading: price.loading, error: price.error }, retryPrice: () => setAttempt((n) => n + 1),
+    result: quoted ? price.result : null, priceState: { loading: price.loading || (priced && !price.error && !quoted), error: price.error }, retryPrice: () => setAttempt((n) => n + 1),
     startWindow: window, touched,
   };
 }

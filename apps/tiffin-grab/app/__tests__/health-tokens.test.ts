@@ -93,6 +93,16 @@ describe("Health theme tokens", () => {
     expect(first('[data-mode="healthy"]')).toBeGreaterThan(lines.lastIndexOf(website[2]!));
   });
 
+  it("never fades the order flow to white in light", () => {
+    for (const t of light) expect(t["--health-end"]).toMatch(/^#(?!fff)[0-9a-f]{6}$/i);
+  });
+
+  it("sets Geist on the Health order flow only", () => {
+    const rule = lines.find((l) => l.startsWith('body:has([data-mode="healthy"] .order-flow)') && l.includes("--font-poppins"));
+    for (const name of ["--font-poppins", "--font-sans", "--font-heading", "font-family"]) expect(rule).toContain(`${name}: var(--font-geist-sans)`);
+    expect(lines.filter((l) => l.includes("--font-poppins: var(--font-geist-sans)"))).toHaveLength(1);
+  });
+
   it("fades the order flow from the Health ground", () => {
     expect(css).toContain('body:has([data-mode="healthy"] .order-flow) { --background: var(--health-end); background: linear-gradient(var(--health-bg), var(--health-end)');
   });
@@ -105,7 +115,8 @@ describe("Health theme tokens", () => {
         ["button words", t["--primary-foreground"]!, t["--primary"]!],
         ["button words, hover", t["--primary-foreground"]!, t["--primary-hover"]!],
         ["link on pistachio", t["--primary-text"]!, bg],
-        ["link on white", t["--primary-text"]!, end],
+        ["link on the pale end", t["--primary-text"]!, end],
+        ["muted text on the pale end", "#6E6558", end],
         ["pill on wash", t["--pill-ink"]!, t["--primary-wash"]!],
         ["text on pistachio", "#241F1B", bg],
         ["muted text on pistachio", "#6E6558", bg],
