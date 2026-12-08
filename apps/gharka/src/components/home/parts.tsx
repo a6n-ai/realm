@@ -3,11 +3,12 @@ import { cn } from "@foundry/ui/cn";
 import { ArrowRight } from "lucide-react";
 import type { DISHES, PLANS } from "./content";
 
-export const CARD = "rounded-(--ui-radius-card) bg-card shadow-sm";
+export const CARD = "rounded-[1.75rem] bg-card shadow-card";
+export const PAGE = "mx-auto w-full max-w-[90rem] px-5 sm:px-8 xl:px-20";
 
 // shortcut: an empty plate stands in for each photo, until the Figma images are exported.
 export function Plate({ className }: { className?: string }) {
-  return <div aria-hidden className={cn("aspect-square shrink-0 rounded-full border-8 border-cream bg-tint", className)} />;
+  return <div aria-hidden className={cn("aspect-square shrink-0 rounded-full border-8 border-cream bg-tint shadow-plate", className)} />;
 }
 
 export function SplitTitle({ as: Tag = "h2", lead, rest, stacked, className = "type-h2 sm:type-h1" }: { as?: "h1" | "h2"; lead: string; rest: string; stacked?: boolean; className?: string }) {
@@ -20,11 +21,11 @@ export function SplitTitle({ as: Tag = "h2", lead, rest, stacked, className = "t
 
 export function PlanCard({ plan, href }: { plan: (typeof PLANS)[number]; href: string }) {
   return (
-    <li className={cn(CARD, "mt-16 flex flex-col px-6 pb-6")}>
-      <Plate className="-mt-16 w-40 self-center shadow-md" />
-      <h3 className="mt-5 type-h3 font-semibold">{plan.name}</h3>
-      <p className="mt-2 mb-5 type-body-s text-muted-foreground">{plan.blurb}</p>
-      <div className="mt-auto flex items-end justify-between gap-3">
+    <li className={cn(CARD, "mt-18 flex flex-col gap-3 px-6 pb-6")}>
+      <Plate className="-mt-18 mb-2.5 w-44 self-center" />
+      <h3 className="type-h3 font-semibold">{plan.name}</h3>
+      <p className="type-body-s text-muted-foreground">{plan.blurb}</p>
+      <div className="mt-auto flex items-end justify-between gap-3 pt-2">
         <p>
           <span className="block type-overline font-semibold text-muted-foreground">From</span>
           <span className="type-title font-semibold">AED {plan.price} a day</span>
@@ -39,8 +40,8 @@ export function PlanCard({ plan, href }: { plan: (typeof PLANS)[number]; href: s
 
 export function DishCard({ dish }: { dish: (typeof DISHES)[number] }) {
   return (
-    <li className={cn(CARD, "flex items-center gap-4 p-3 lg:mt-14 lg:flex-col lg:gap-0 lg:px-4 lg:pt-0 lg:pb-5 lg:text-center")}>
-      <Plate className="w-20 lg:-mt-14 lg:w-32 lg:shadow-md" />
+    <li className={cn(CARD, "flex items-center gap-4 p-3 lg:mt-15 lg:flex-col lg:gap-0 lg:px-4 lg:pt-0 lg:pb-6 lg:text-center")}>
+      <Plate className="w-20 lg:-mt-15 lg:w-37" />
       <div className="lg:mt-4">
         <p className="flex items-center gap-2 type-overline font-semibold text-muted-foreground lg:justify-center">
           <span role="img" aria-label={dish.veg ? "Vegetarian" : "Non-vegetarian"} className={cn("grid size-3.5 place-items-center rounded-[3px] border-[1.5px]", dish.veg ? "border-veg" : "border-nonveg")}>
