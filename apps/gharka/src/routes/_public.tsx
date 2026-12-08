@@ -94,7 +94,7 @@ function PublicLayout() {
               Terms
             </Link>
           </nav>
-          <p className="type-caption text-muted-foreground lg:text-right">Placeholder site. Nothing here is final. © Ghar Ka Meal Plan 2026</p>
+          <p className="type-caption text-muted-foreground lg:text-right">© Ghar Ka Meal Plan 2026</p>
         </div>
       </footer>
     </div>
