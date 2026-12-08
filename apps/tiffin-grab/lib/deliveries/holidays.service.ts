@@ -124,10 +124,18 @@ async function announceDeclared(tx: Tx, order: Order, declared: Holiday[], own: 
     outcome = `Our kitchen is closed on ${date}. Some tiffins are added back at the end of your plan (${movedTo}).`;
   }
   if (many && !waiting) outcome = `Our kitchen is closed on ${date}. ${outcome}`;
+  // The mail's lead already says when the kitchen is closed, and two long date lists are unreadable.
+  if (own.length > 3) {
+    outcome = !waiting
+      ? `Your tiffins are added back at the end of your plan, on ${added.length} days from ${humanDate(added[0]!)} to ${humanDate(added.at(-1)!)}. Your plan now ends ${lastDate}.`
+      : added.length > 0
+        ? "Some of your tiffins are added back at the end of your plan, and our team will place the rest."
+        : "Our team will place those tiffins on new days.";
+  }
   const [first, last] = [own[0]!.date, own.at(-1)!.date];
-  // The stored templates print `date` in the email subject and in-app title, so a long list is summed up there and
-  // stays in full in `outcome`. A count between two days stays true when the days are not one unbroken closure.
-  const shortDate = own.length > 3 ? `${own.length} days between ${humanDate(first)} and ${humanDate(last)}` : date;
+  // The stored templates print `date` in the email subject and in-app title, so a long list is summed up.
+  // A count between two days stays true when the days are not one unbroken closure.
+  const shortDate = own.length > 3 ? `${own.length} of your delivery days between ${humanDate(first)} and ${humanDate(last)}` : date;
   await enqueueNotification(tx, {
     event: "holiday_declared",
     recipientId: order.userId!,
