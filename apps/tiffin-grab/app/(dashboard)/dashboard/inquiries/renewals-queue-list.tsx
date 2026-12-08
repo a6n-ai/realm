@@ -110,9 +110,13 @@ export function RenewalsQueueList({ rows, total, page, size, queue, today, spec 
                 </HoverHint>
               </TableCell>
               <TableCell numeric className="whitespace-nowrap tabular-nums">
-                <HoverHint text={humanDate(r.lastTiffin)}>
-                  <span>{humanDate(r.lastTiffin)}</span>
-                </HoverHint>
+                {r.lastTiffin ? (
+                  <HoverHint text={humanDate(r.lastTiffin)}>
+                    <span>{humanDate(r.lastTiffin)}</span>
+                  </HoverHint>
+                ) : (
+                  <span className="text-muted-foreground">No tiffins</span>
+                )}
               </TableCell>
               <TableCell className="whitespace-nowrap">
                 {r.customerPublicId ? (

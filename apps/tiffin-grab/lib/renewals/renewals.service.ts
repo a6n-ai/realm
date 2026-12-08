@@ -64,7 +64,7 @@ export type RenewalRow = {
   phone: string | null;
   planName: string;
   mealSize: string;
-  lastTiffin: string;
+  lastTiffin: string | null;
   planTotal: string;
   /** Computed renewal status (what the next plan did), not the staff track status. */
   status: RenewalStatus;
@@ -104,7 +104,7 @@ export const renewalSelect = {
   phone: users.phone,
   planName: plans.name,
   mealSize: mealSizes.name,
-  lastTiffin: sql<string>`${lastTiffinSql}`,
+  lastTiffin: sql<string | null>`${lastTiffinSql}`,
   planTotal: orders.total,
   trial: sql<boolean>`${orders.trialLength} is not null`,
   priorPlans: sql<number>`(select cast(count(*) as int) from ${orders} as prior where prior.user_id = ${orders.userId} and prior.id <> ${orders.id} and prior.trial_length is null and prior.status in ('active', 'paused', 'completed') and prior.start_date < ${orders.startDate} and exists (select 1 from ${plans} as pp, ${plans} as cp where pp.id = prior.plan_id and cp.id = ${orders.planId} and pp.food_category = cp.food_category))`,
@@ -123,7 +123,7 @@ export async function hydrateRenewalRows(
     phone: string | null;
     planName: string;
     mealSize: string;
-    lastTiffin: string;
+    lastTiffin: string | null;
     planTotal: string;
     status: RenewalStatus;
     trial: boolean;

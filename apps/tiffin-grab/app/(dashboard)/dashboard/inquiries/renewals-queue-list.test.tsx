@@ -46,4 +46,9 @@ describe("RenewalsQueueList row actions", () => {
     expect(within(renewedRow).queryByRole("button", { name: "Set follow-up" })).toBeNull();
     expect(within(openRow).getByRole("button", { name: "Set follow-up" })).toBeInTheDocument();
   });
+
+  it("lists a plan that has no tiffins", () => {
+    render(<RenewalsQueueList rows={[plan({ lastTiffin: null, track: "follow_up", trackSource: "staff" })]} total={1} page={0} size={25} queue="open" today="2026-11-11" spec={[]} />);
+    expect(screen.getAllByText("No tiffins").length).toBeGreaterThan(0);
+  });
 });
