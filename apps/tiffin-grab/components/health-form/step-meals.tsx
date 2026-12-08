@@ -77,32 +77,20 @@ export function StepMeals({ f, p }: { f: HealthFormState; p: HealthFormProps }) 
           <Notice>Trial meals are not open right now.</Notice>
         )
       ) : (
-        <>
-          <section className="flex flex-col gap-2">
-            <Heading>Meals a week</Heading>
-            {picks.length ? (
-              <div role="group" aria-label="Quick picks" className="flex gap-2">
-                {picks.map((n) => (
-                  <PillToggle key={n} on={f.mealsPerWeek === n} onClick={() => f.setMealsPerWeek(n)}>{n}</PillToggle>
-                ))}
-              </div>
-            ) : null}
-            <div className="flex items-center justify-between gap-3">
-              <Stepper label="meals a week" value={f.mealsPerWeek} min={min} max={max} onChange={f.setMealsPerWeek} />
-              <p className="text-footnote text-muted-foreground">{min} to {max}</p>
+        <section className="flex flex-col gap-2">
+          <Heading>Meals a week</Heading>
+          {picks.length ? (
+            <div role="group" aria-label="Quick picks" className="flex gap-2">
+              {picks.map((n) => (
+                <PillToggle key={n} on={f.mealsPerWeek === n} onClick={() => f.setMealsPerWeek(n)}>{n}</PillToggle>
+              ))}
             </div>
-          </section>
-          {catalog.durations?.length ? (
-            <section className="flex flex-col gap-2">
-              <Heading>How many weeks</Heading>
-              <div role="group" aria-label="Weeks" className="flex gap-2">
-                {catalog.durations.map((d) => (
-                  <PillToggle key={d.weeks} on={s.durationWeeks === d.weeks} onClick={() => f.set({ durationWeeks: d.weeks })}>{d.weeks}</PillToggle>
-                ))}
-              </div>
-            </section>
           ) : null}
-        </>
+          <div className="flex items-center justify-between gap-3">
+            <Stepper label="meals a week" value={f.mealsPerWeek} min={min} max={max} onChange={f.setMealsPerWeek} />
+            <p className="text-footnote text-muted-foreground">{min} to {max}</p>
+          </div>
+        </section>
       )}
     </div>
   );

@@ -9,7 +9,7 @@ import { Wizard } from "@/components/wizard/wizard";
 import { customerFunnelUserId } from "@/lib/account/funnel-entry";
 import { googleClientId } from "@/lib/runtime/env";
 import { googleSignInEnabled } from "@foundry/auth";
-import { couponsService } from "@/lib/coupons/coupons.service";
+import { couponsService, type AvailableCoupon } from "@/lib/coupons/coupons.service";
 import { SubscribeCouponsPreview } from "@/components/wizard/subscribe-coupons-preview";
 import { initialSelections, newOrderHref, quoteCodes, quoteCoins, selectionsFromQuote, type QuoteParams } from "@/lib/wizard/selections";
 import { loadBuilderInputs, withFirstStart } from "@/lib/wizard/builder-inputs";
@@ -54,6 +54,11 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
 
 export const dynamic = "force-dynamic";
 
+function offers(gift: { from: string | null; figure: string } | null, coupons: AvailableCoupon[]) {
+  if (!gift && !coupons.length) return undefined;
+  return <>{gift ? <ReferralGift from={gift.from} figure={gift.figure} /> : null}<SubscribeCouponsPreview coupons={coupons} /></>;
+}
+
 // Paint under the notch (the sticky header and bottom bar pad back with env()). The browser
 // bars follow the in-app theme through <BrowserChrome> in the root layout.
 export const viewport: Viewport = {
@@ -91,6 +96,12 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
       );
     }
   }
+  // ?ref= first: on a share link's first hit the proxy sets the cookie on this
+  // response, so the request itself doesn't carry it yet.
+  const referralCode = parseReferralCode(params.ref) ?? (jar.get(REFERRAL_COOKIE)?.value ?? "");
+  // A share link's gift, said here so it never looks lost between the friend page and payment.
+  const [referrer, offer] = referralCode ? await Promise.all([findReferrerByCode(referralCode), loadReferralOffer()]) : [null, null];
+  const gift = referrer && offer?.friend ? { from: referrer.firstName, figure: offer.friend.big } : null;
   if (mode && formKind(mode) === "health") {
     const org = await resolveRequestOrg();
     const health = await loadHealthFormInputs(org, mode);
@@ -113,9 +124,10 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
             closeHref="/"
             quote={healthQuote ? { picks: healthInitial, codes: quoteCodes(params), coins: quoteCoins(params) } : null}
             promoCodes={healthQuote ? [] : quoteCodes(params)}
-            signIn={{ googleClientId: googleSignInEnabled() ? googleClientId() : null, oauthError: params.error ?? null, referralCode: parseReferralCode(params.ref) ?? (jar.get(REFERRAL_COOKIE)?.value ?? "") }}
+            signIn={{ googleClientId: googleSignInEnabled() ? googleClientId() : null, oauthError: params.error ?? null, referralCode }}
             freeDelivery={health.freeDelivery}
             modes={modeOptions(open)}
+            intro={offers(gift, coupons.filter((c) => !c.planTypes.length || c.planTypes.includes(health.category)))}
           />
         </main>
         </>
@@ -126,12 +138,6 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
   const quoted = selectionsFromQuote(client, params);
   const initial = withFirstStart(client, quoted ?? initialSelections, today, null, holidayDates);
   const { error } = params;
-  // ?ref= first: on a share link's first hit the proxy sets the cookie on this
-  // response, so the request itself doesn't carry it yet.
-  const referralCode = parseReferralCode(params.ref) ?? (jar.get(REFERRAL_COOKIE)?.value ?? "");
-  // A share link's gift, said here so it never looks lost between the friend page and payment.
-  const [referrer, offer] = referralCode ? await Promise.all([findReferrerByCode(referralCode), loadReferralOffer()]) : [null, null];
-  const gift = referrer && offer?.friend ? { from: referrer.firstName, figure: offer.friend.big } : null;
 
   return (
     <>
@@ -151,7 +157,7 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
         trial={trial}
         trust={trust}
         modes={modeOptions(open)}
-        intro={gift || coupons.length ? <>{gift ? <ReferralGift from={gift.from} figure={gift.figure} /> : null}<SubscribeCouponsPreview coupons={coupons} /></> : undefined}
+        intro={offers(gift, coupons)}
         signIn={{ googleClientId: googleSignInEnabled() ? googleClientId() : null, oauthError: error ?? null, referralCode }}
       />
     </main>

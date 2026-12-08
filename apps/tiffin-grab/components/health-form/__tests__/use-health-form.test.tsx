@@ -31,15 +31,20 @@ describe("useHealthForm", () => {
     expect(result.current.s.frequencyKey).toBe("sun");
     act(() => result.current.set({ mealSizeId: "msz_a" }));
     expect(result.current.s.startDate).toBe("2026-12-13");
-    expect(result.current.steps).toEqual(["plan"]);
+    expect(result.current.steps).toEqual(["meals", "schedule", "start"]);
+    expect(result.current.reason).toBeNull();
     act(() => result.current.goNext());
-    expect(result.current.step).toBe(0);
+    act(() => result.current.goNext());
+    act(() => result.current.goNext());
+    expect(result.current.step).toBe(2);
     expect(result.current.reason).toBeNull();
   });
 
-  it("the Plan step leads to the dishes", () => {
+  it("Meals, Schedule and Start lead to the dishes", () => {
     const { result } = rig({ catalog: healthCatalog({ frequencies: [SUN] }), weeks: releasedWeeks });
     act(() => result.current.set({ mealSizeId: "msz_a" }));
+    act(() => result.current.goNext());
+    act(() => result.current.goNext());
     act(() => result.current.goNext());
     expect(result.current.steps[result.current.step]).toBe("dishes");
   });

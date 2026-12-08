@@ -24,9 +24,14 @@ export function mealOptions(catalog: ClientCatalogSnapshot, s: WizardSelections)
   return selectableFrequencies(catalog, s).filter((f) => (f.weekdays?.length ?? 0) <= 2);
 }
 
-export type HealthStep = "plan" | "dishes";
+export type HealthStep = "meals" | "schedule" | "start" | "dishes";
 
-export const healthSteps = (o: { trial: boolean; dishes: boolean }): HealthStep[] => (o.dishes ? ["plan", "dishes"] : ["plan"]);
+export const healthSteps = (o: { trial: boolean; dishes: boolean }): HealthStep[] => [
+  "meals",
+  ...(o.trial ? [] : ["schedule" as const]),
+  "start",
+  ...(o.dishes ? ["dishes" as const] : []),
+];
 
 export const QUICK_MEALS = [4, 6, 8, 10, 12] as const;
 
@@ -48,22 +53,23 @@ export function mealStepReason(
   o: { rules: CategoryRules; trial: HealthTrial; isTrial: boolean; mealsPerWeek: number; planned: { date: string; units: number }[] },
 ): string | null {
   const { min, max } = o.rules.limits;
-  if (step === "plan") {
+  if (step === "meals") {
     if (s.mealSizeId === "") return "Pick a meal size.";
     if (o.isTrial) {
       if (!o.trial) return "Trial meals are not open.";
       const n = s.trialDays ?? 0;
-      if (n < o.trial.minMeals || n > o.trial.maxMeals) return `Pick ${o.trial.minMeals} to ${o.trial.maxMeals} trial meals.`;
-    } else {
-      if (catalog.durations?.length && !catalog.durations.some((d) => d.weeks === s.durationWeeks)) return "Choose how many weeks.";
-      if (o.mealsPerWeek < min || o.mealsPerWeek > max) return `Pick ${min} to ${max} meals a week.`;
-      const row = mealOptions(catalog, s).find((f) => f.key === s.frequencyKey);
-      if (!row) return "Choose a delivery day.";
-      const err = splitError(s.unitsPerDelivery ?? [], { deliveryDays: row.weekdays!.length, min, max, trial: false });
-      if (err) return `${err}.`;
+      return n < o.trial.minMeals || n > o.trial.maxMeals ? `Pick ${o.trial.minMeals} to ${o.trial.maxMeals} trial meals.` : null;
     }
-    return s.startDate ? null : "Choose your first delivery.";
+    return o.mealsPerWeek < min || o.mealsPerWeek > max ? `Pick ${min} to ${max} meals a week.` : null;
   }
+  if (step === "schedule") {
+    if (catalog.durations?.length && !catalog.durations.some((d) => d.weeks === s.durationWeeks)) return "Choose how many weeks.";
+    const row = mealOptions(catalog, s).find((f) => f.key === s.frequencyKey);
+    if (!row) return "Choose a delivery day.";
+    const err = splitError(s.unitsPerDelivery ?? [], { deliveryDays: row.weekdays!.length, min, max, trial: false });
+    return err ? `${err}.` : null;
+  }
+  if (step === "start") return s.startDate ? null : "Choose your first delivery.";
   const spent = new Map<number, number>();
   for (const p of s.dishPicks ?? []) spent.set(p.delivery, (spent.get(p.delivery) ?? 0) + p.quantity);
   for (const [delivery, n] of spent) {

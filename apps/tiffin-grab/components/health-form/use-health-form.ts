@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { parseIsoDateUtc, weekdayKey } from "@foundry/commons";
 import { addDaysIso, utcIso } from "@foundry/commons/util/dates";
@@ -33,6 +33,8 @@ export type HealthFormProps = {
   signIn?: { googleClientId: string | null; oauthError: string | null; referralCode: string };
   freeDelivery: boolean;
   modes: { mode: PlanType; label: string }[];
+  /** Offers shown on the first page, as the Indian form's `intro`. */
+  intro?: ReactNode;
 };
 
 type Form = { s: WizardSelections; wanted: number; pickedFor: string[] };

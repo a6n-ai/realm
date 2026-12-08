@@ -101,7 +101,7 @@ describe("Checkout with a meal cart", () => {
         prefill={MEMBER}
         cardContext={cardCtx}
         catalog={healthCatalog()}
-        handoff={{ selections, origin: "subscribe", planSteps: ["Meals", "Schedule", "Dishes"], onEditPlan: vi.fn() }}
+        handoff={{ selections, origin: "subscribe", planSteps: ["Meals", "Schedule", "Start"], onEditPlan: vi.fn() }}
       />,
     );
     fireEvent.change(await screen.findByLabelText(/phone/i), { target: { value: "4165551234" } });

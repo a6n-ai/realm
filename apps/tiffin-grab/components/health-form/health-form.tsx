@@ -12,6 +12,7 @@ import { HealthBrandLink } from "@/components/brand-logo";
 import { BottomBar, Button, buttonClass, Notice, Reason, Sheet, Skeleton } from "@/components/kit";
 import { Checkout } from "@/components/checkout/checkout";
 import { ModeSwitch } from "@/components/customer/shell/mode-switch";
+import { DeliveryCheck } from "@/components/wizard/delivery-check";
 import { IdentityGate } from "@/components/wizard/identity-gate";
 import { ModeNotOpen } from "@/components/wizard/mode-not-open";
 import { selectablePlans } from "@/components/wizard/plan-filter";
@@ -23,13 +24,14 @@ import type { WizardSelections } from "@/lib/wizard/selections";
 import { wizardSession } from "@/lib/wizard/session";
 import { trackAddToCart } from "@/lib/wizard/track-add-to-cart";
 import { HealthSummary } from "./health-summary";
-import { StepDelivery } from "./step-delivery";
+import { StepSchedule, StepStart } from "./step-delivery";
 import { StepDishes } from "./step-dishes";
 import { StepMeals } from "./step-meals";
 import { useHealthForm, type HealthFormProps } from "./use-health-form";
 
-const HEADING: Record<HealthStep, string> = { plan: "Choose your meal", dishes: "Pick your first week" };
-const LABEL: Record<HealthStep, string> = { plan: "Plan", dishes: "Dishes" };
+const HEADING: Record<HealthStep, string> = { meals: "Choose your meal.", schedule: "Set your schedule.", start: "When do you start?", dishes: "Pick your first week." };
+// The Indian form's bar: the dish screen is part of Start.
+const LABEL: Record<HealthStep, string> = { meals: "Meals", schedule: "Schedule", start: "Start", dishes: "Start" };
 
 /** A mode with no plan says so, and never lists the other mode's plans. Checked before the hooks run. */
 export function HealthForm(p: HealthFormProps) {
@@ -64,7 +66,7 @@ function HealthBuilder(p: HealthFormProps) {
   }, [f.step]);
 
   const current = f.steps[f.step]!;
-  const labels = f.steps.map((x) => LABEL[x]);
+  const labels = [...new Set(f.steps.map((x) => LABEL[x]))];
   const slide = reduce ? 0 : 24;
   const spring = reduce ? { duration: 0.15 } : { type: "spring" as const, visualDuration: 0.25, bounce: 0 };
   const names = Object.fromEntries(p.weeks.flatMap((w) => w.dishes.map((d) => [d.publicId, d.name])));
@@ -136,10 +138,18 @@ function HealthBuilder(p: HealthFormProps) {
         brand={brand}
         trailing={p.modes.length > 1 ? <ModeSwitch mode={p.rules.template} options={p.modes} ask={f.touched} onPick={() => wizardSession.clearDraft()} hrefFor={(next) => `${window.location.pathname}?mode=${next}`} /> : undefined}
       />
-      <Progress steps={CHECKOUT_STEPS} current={0} planParts={labels.length} planAt={f.step} planNames={labels} />
+      <Progress steps={CHECKOUT_STEPS} current={0} planParts={labels.length} planAt={labels.indexOf(LABEL[current])} planNames={labels} />
 
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start lg:gap-8">
       <div className="min-w-0">
+      {f.step === 0 ? (
+        <div className="mb-6 flex flex-col gap-3">
+          <DeliveryCheck />
+          {p.intro}
+        </div>
+      ) : (
+        <div className="mb-6 empty:hidden"><DeliveryCheck onlyWhenChecked /></div>
+      )}
       <AnimatePresence mode="popLayout" initial={false} custom={sign}>
         <m.div
           key={f.step}
@@ -150,12 +160,9 @@ function HealthBuilder(p: HealthFormProps) {
           transition={spring}
         >
           <h2 className="mb-6 text-large-title leading-[1.06] font-bold tracking-[-0.03em] text-balance">{HEADING[current]}</h2>
-          {current === "plan" && (
-            <div className="flex flex-col gap-8">
-              <StepMeals f={f} p={p} />
-              <StepDelivery f={f} p={p} />
-            </div>
-          )}
+          {current === "meals" && <StepMeals f={f} p={p} />}
+          {current === "schedule" && <StepSchedule f={f} p={p} />}
+          {current === "start" && <StepStart f={f} p={p} />}
           {current === "dishes" && <StepDishes offered={f.offered} picks={f.s.dishPicks ?? []} onPick={f.setPick} onSkip={skipDishes} />}
         </m.div>
       </AnimatePresence>
@@ -177,7 +184,7 @@ function HealthBuilder(p: HealthFormProps) {
         ) : null}
       </div>
 
-      {p.freeDelivery && f.step === 0 ? (
+      {p.freeDelivery ? (
         <ul className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-footnote text-muted-foreground" aria-label="Why customers stay">
           <li className="flex items-center gap-1"><Truck aria-hidden className="size-3.5" />Free delivery</li>
         </ul>

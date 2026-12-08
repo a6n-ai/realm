@@ -46,9 +46,14 @@ describe("mealOptions and healthSteps", () => {
     expect(mealOptions(catalog, sel()).map((f) => f.key)).toEqual(["sun_wed", "sun"]);
   });
 
-  it("adds the dishes step only when dishes are offered", () => {
-    expect(healthSteps({ trial: false, dishes: false })).toEqual(["plan"]);
-    expect(healthSteps({ trial: true, dishes: true })).toEqual(["plan", "dishes"]);
+  it("takes the Indian steps, and a trial skips Schedule", () => {
+    expect(healthSteps({ trial: false, dishes: false })).toEqual(["meals", "schedule", "start"]);
+    expect(healthSteps({ trial: true, dishes: false })).toEqual(["meals", "start"]);
+  });
+
+  it("adds the dishes screen only when dishes are offered", () => {
+    expect(healthSteps({ trial: false, dishes: true })).toEqual(["meals", "schedule", "start", "dishes"]);
+    expect(healthSteps({ trial: true, dishes: true })).toEqual(["meals", "start", "dishes"]);
   });
 });
 
@@ -73,25 +78,28 @@ describe("sizeChoice", () => {
 
 describe("mealStepReason", () => {
   it("meals", () => {
-    expect(mealStepReason("plan", catalog, sel({ mealSizeId: "" }), opts)).toBe("Pick a meal size.");
-    expect(mealStepReason("plan", catalog, sel(), { ...opts, mealsPerWeek: 1 })).toBe("Pick 2 to 14 meals a week.");
-    expect(mealStepReason("plan", catalog, sel({ durationWeeks: 3 }), opts)).toBe("Choose how many weeks.");
-    expect(mealStepReason("plan", catalog, sel(), opts)).toBeNull();
+    expect(mealStepReason("meals", catalog, sel({ mealSizeId: "" }), opts)).toBe("Pick a meal size.");
+    expect(mealStepReason("meals", catalog, sel(), { ...opts, mealsPerWeek: 1 })).toBe("Pick 2 to 14 meals a week.");
+    expect(mealStepReason("meals", catalog, sel({ durationWeeks: 3, frequencyKey: "", startDate: "" }), opts)).toBeNull();
   });
 
   it("a trial needs a meal count inside the bounds", () => {
     const trial = { minMeals: 2, maxMeals: 6, weekdays: ["sun" as const] };
     const o = { ...opts, trial, isTrial: true };
-    expect(mealStepReason("plan", catalog, sel({ trialDays: 9 }), o)).toBe("Pick 2 to 6 trial meals.");
-    expect(mealStepReason("plan", catalog, sel({ trialDays: 4 }), o)).toBeNull();
+    expect(mealStepReason("meals", catalog, sel({ trialDays: 9 }), o)).toBe("Pick 2 to 6 trial meals.");
+    expect(mealStepReason("meals", catalog, sel({ trialDays: 4 }), o)).toBeNull();
   });
 
-  it("delivery, after the meals reasons", () => {
-    expect(mealStepReason("plan", catalog, sel({ mealSizeId: "", frequencyKey: "" }), opts)).toBe("Pick a meal size.");
-    expect(mealStepReason("plan", catalog, sel({ frequencyKey: "" }), opts)).toBe("Choose a delivery day.");
-    expect(mealStepReason("plan", catalog, sel({ unitsPerDelivery: [1, 0] }), opts)).toBe("Each delivery needs at least 1 meal.");
-    expect(mealStepReason("plan", catalog, sel({ startDate: "" }), opts)).toBe("Choose your first delivery.");
-    expect(mealStepReason("plan", catalog, sel(), opts)).toBeNull();
+  it("schedule", () => {
+    expect(mealStepReason("schedule", catalog, sel({ durationWeeks: 3 }), opts)).toBe("Choose how many weeks.");
+    expect(mealStepReason("schedule", catalog, sel({ frequencyKey: "" }), opts)).toBe("Choose a delivery day.");
+    expect(mealStepReason("schedule", catalog, sel({ unitsPerDelivery: [1, 0] }), opts)).toBe("Each delivery needs at least 1 meal.");
+    expect(mealStepReason("schedule", catalog, sel({ startDate: "" }), opts)).toBeNull();
+  });
+
+  it("start", () => {
+    expect(mealStepReason("start", catalog, sel({ startDate: "" }), opts)).toBe("Choose your first delivery.");
+    expect(mealStepReason("start", catalog, sel(), opts)).toBeNull();
   });
 
   it("dishes", () => {
