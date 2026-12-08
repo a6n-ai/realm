@@ -543,6 +543,20 @@ describe("the Schedule screen and the running receipt", () => {
     expect(rows()).toHaveLength(12);
   });
 
+  // The server's subtotal is before discounts, so it has to read above them for the lines to add up.
+  const expectSubtotalBeforeDiscounts = (region: string) => {
+    const text = screen.getByRole("region", { name: region }).textContent;
+    expect(text.indexOf("Delivery")).toBeLessThan(text.indexOf("Subtotal"));
+    expect(text.indexOf("Subtotal")).toBeLessThan(text.indexOf("Welcome"));
+  };
+
+  it("lists the subtotal above the discounts on the plan card too", async () => {
+    render(<HealthForm {...healthProps({ catalog: healthCatalog({ frequencies: [SUN] }) })} />);
+    choose(/Size A/);
+    expect(await screen.findByText("16 meals in all")).toBeInTheDocument();
+    expectSubtotalBeforeDiscounts("Your plan");
+  });
+
   it("prints the server quote's lines and total on Meals and on Schedule, and not on Start", async () => {
     render(<HealthForm {...healthProps({ catalog: healthCatalog({ frequencies: [SUN] }) })} />);
     choose(/Size A/);
@@ -550,6 +564,7 @@ describe("the Schedule screen and the running receipt", () => {
       expect(await screen.findByText("16 meals in all")).toBeInTheDocument();
       const text = screen.getByRole("region", { name: "Receipt" }).textContent;
       for (const part of ["Meals (16 × $12)", "$192", "Delivery", "$7", "Welcome", "−$5", "Subtotal", "$150", "HST (13%)", "$3", "$141"]) expect(text).toContain(part);
+      expectSubtotalBeforeDiscounts("Receipt");
     };
     await printed();
     await toSchedule();

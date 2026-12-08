@@ -16,11 +16,11 @@ describe("mode wash", () => {
     document.body.innerHTML = "";
   });
 
-  it("adds a wash of the target mode that never takes a tap or a screen reader", () => {
+  it("adds a wash of the target mode that takes the taps over the page it hides and is silent to a screen reader", () => {
     start();
     expect(node()).not.toBeNull();
     expect(node()!.getAttribute("aria-hidden")).toBe("true");
-    expect(node()!.style.pointerEvents).toBe("none");
+    expect(node()!.style.pointerEvents).toBe("auto");
   });
 
   const paint = (mode: "healthy" | "tiffin") => {

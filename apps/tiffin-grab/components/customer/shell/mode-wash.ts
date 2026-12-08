@@ -71,8 +71,8 @@ export function startWash(target: PlanType, from: Pick<Element, "getBoundingClie
   const box = from.getBoundingClientRect();
   const size = 2 * Math.hypot(window.innerWidth, window.innerHeight);
   const c = colours(target);
-  // z-index 30 is under the z-40 top bars, so the thumb stays in sight while the colour spreads from it.
-  const node = element({ position: "fixed", inset: "0", zIndex: "30", overflow: "hidden", pointerEvents: "none" });
+  // z-index 30 is under the z-40 top bars, so the switch stays in sight and tappable; the rest takes the tap, so nothing hidden is pressed.
+  const node = element({ position: "fixed", inset: "0", zIndex: "30", overflow: "hidden", pointerEvents: "auto" });
   node.dataset.modeWash = target;
   node.setAttribute("aria-hidden", "true");
   const circle = element({

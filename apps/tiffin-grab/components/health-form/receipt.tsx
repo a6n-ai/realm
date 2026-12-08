@@ -25,8 +25,8 @@ export function Receipt({ result, plan, className }: { result: PricingResult | n
         <>
           <ul className="flex flex-col gap-1.5">
             {result.lineItems.map((li) => <Row key={li.label} label={li.label} value={money(li.amount)} />)}
-            {result.adjustments.map((d) => <Row key={d.label} label={d.label} value={`−${money(d.amount)}`} tone="text-(--primary-text)" />)}
             {result.adjustments.length || result.taxLines?.length ? <Row label="Subtotal" value={money(result.subtotal)} /> : null}
+            {result.adjustments.map((d) => <Row key={d.label} label={d.label} value={`−${money(d.amount)}`} tone="text-(--primary-text)" />)}
             {(result.taxLines ?? []).map((t) => <Row key={t.name} label={`${t.name} (${t.ratePct}%)`} value={money(t.amount)} />)}
           </ul>
           <p className="mt-3 flex items-baseline justify-between gap-2 border-t-2 border-foreground pt-2.5">

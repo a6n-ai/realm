@@ -45,11 +45,11 @@ export function HealthSummary({ catalog, s, result, names, mealsPerWeek, loading
             {result.lineItems.map((li) => (
               <li key={li.label} className="flex justify-between gap-2"><span className="text-muted-foreground">{li.label}</span><span className="nums">{money(li.amount)}</span></li>
             ))}
+            <li className="flex justify-between gap-2 text-muted-foreground"><span>Subtotal</span><span className="nums">{money(result.subtotal)}</span></li>
             {result.adjustments.map((d) => (
               <li key={d.label} className="flex justify-between gap-2 text-primary"><span>{d.label}</span><span className="nums">−{money(d.amount)}</span></li>
             ))}
           </ul>
-          <div className="flex justify-between gap-2 text-muted-foreground"><span>Subtotal</span><span className="nums">{money(result.subtotal)}</span></div>
           {(result.taxLines ?? []).map((t) => (
             <div key={t.name} className="flex justify-between gap-2 text-muted-foreground"><span>{t.name} ({t.ratePct}%)</span><span className="nums">{money(t.amount)}</span></div>
           ))}
