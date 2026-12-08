@@ -1,5 +1,6 @@
 // Every business claim on the home page, copied from the Figma design (v1 - Light).
-// The owner has not confirmed them: do not deploy until they have.
+// The owner confirmed the prices and claims (2026-12-08).
+// shortcut: prices are hard-coded, read them from the admin plan list once it exists.
 
 export const FROM_PRICE = 68;
 export const MEALS = "Five meals a day";
