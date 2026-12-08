@@ -8,6 +8,7 @@ import { loadAllPayments } from "../../../lib/payments.fns";
 export const Route = createFileRoute("/dashboard/payments/all")({
   validateSearch: (search: Record<string, unknown>): Record<string, string> => search as Record<string, string>,
   loaderDeps: ({ search }) => ({ query: search }),
+  preload: false,
   loader: ({ deps }) => loadAllPayments({ data: deps.query }),
   pendingComponent: Loading,
   component: function AllPayments() {

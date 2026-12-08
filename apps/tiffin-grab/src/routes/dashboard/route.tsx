@@ -9,8 +9,9 @@ let gatedAt = typeof window === "undefined" ? 0 : Date.now();
 export const Route = createFileRoute("/dashboard")({
   staleTime: FRESH_MS,
   // Sequential, unlike loaders: a customer is redirected before the page's loader can refuse them. The browser skips
-  // the call while fresh; each page's server functions still refuse a signed-out visitor.
-  beforeLoad: async ({ cause }) => {
+  // the call on a hover and while fresh; each page's server functions still refuse a signed-out visitor.
+  beforeLoad: async ({ cause, preload }) => {
+    if (preload) return;
     if (cause !== "enter" && typeof window !== "undefined" && Date.now() - gatedAt < FRESH_MS) return;
     await checkStaffGate();
     gatedAt = Date.now();

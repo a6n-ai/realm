@@ -12,6 +12,7 @@ import { loadDispatchDrivers } from "../../../lib/dispatch.fns";
 export const Route = createFileRoute("/dashboard/dispatch/drivers")({
   validateSearch: (search: Record<string, unknown>): Record<string, string> => search as Record<string, string>,
   loaderDeps: ({ search }) => ({ date: search.date }),
+  preload: false,
   loader: ({ deps }) => loadDispatchDrivers({ data: deps }),
   pendingComponent: Loading,
   errorComponent: DriversFailed,

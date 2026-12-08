@@ -16,6 +16,7 @@ export const Route = createFileRoute("/dashboard/dispatch/")({
   validateSearch: (search: Record<string, unknown>): Record<string, string> => search as Record<string, string>,
   // ?view= filters rows already loaded.
   loaderDeps: ({ search }) => ({ date: search.date }),
+  preload: false,
   loader: ({ deps }) => loadDispatchDay({ data: deps }),
   pendingComponent: Loading,
   component: function Dispatch() {

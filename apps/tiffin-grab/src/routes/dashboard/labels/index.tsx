@@ -22,6 +22,7 @@ export const Route = createFileRoute("/dashboard/labels/")({
   validateSearch: (search: Record<string, unknown>): Record<string, string> => search as Record<string, string>,
   // ?tab= is left out: every tab's data is already loaded.
   loaderDeps: ({ search }) => ({ date: search.date, category: search.category }),
+  preload: false,
   loader: ({ deps }) => loadLabels({ data: deps }),
   pendingComponent: Loading,
   component: LabelsPage,

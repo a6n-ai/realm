@@ -12,6 +12,7 @@ export const Route = createFileRoute("/dashboard/orders/")({
     if (search.view === "ending") redirect("/dashboard/renewals?ending=2");
   },
   loaderDeps: ({ search }) => ({ query: search }),
+  preload: false,
   loader: ({ deps }) => loadOrders({ data: deps.query }),
   pendingComponent: Loading,
   component: function Orders() {

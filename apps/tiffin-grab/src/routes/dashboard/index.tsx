@@ -10,6 +10,7 @@ const wait: WaitFor = (value, view) => <Await promise={value}>{view}</Await>;
 export const Route = createFileRoute("/dashboard/")({
   validateSearch: (search: Record<string, unknown>): Record<string, string> => search as Record<string, string>,
   loaderDeps: ({ search }) => ({ type: search.type, week: search.week }),
+  preload: false,
   loader: ({ deps }) => loadOverview({ data: deps }),
   // Matches Next, whose own Suspense shows this instead of loading.tsx.
   pendingComponent: () => <PageSkeleton variant="table" stats={4} columns={5} action={false} />,

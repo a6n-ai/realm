@@ -16,6 +16,7 @@ type Data = Awaited<ReturnType<typeof loadTicket>>;
 const DONE = new Set<string>(DONE_STATUSES);
 
 export const Route = createFileRoute("/dashboard/tickets/$id")({
+  preload: false,
   loader: ({ params }) => loadTicket({ data: params.id }),
   pendingComponent: Loading,
   component: function Ticket() {

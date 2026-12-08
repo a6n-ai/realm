@@ -5,6 +5,7 @@ import { StripeSettingsForm } from "@/app/(dashboard)/dashboard/settings/payment
 import { loadStripeSettings } from "../../../../lib/settings-secrets.fns";
 
 export const Route = createFileRoute("/dashboard/settings/payments/stripe")({
+  preload: false,
   loader: () => loadStripeSettings(),
   pendingComponent: Loading,
   component: function StripeSettings() {

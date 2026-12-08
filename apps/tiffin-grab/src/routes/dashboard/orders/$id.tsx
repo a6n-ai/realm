@@ -9,6 +9,7 @@ export const Route = createFileRoute("/dashboard/orders/$id")({
   validateSearch: (search: Record<string, unknown>): Record<string, string> => search as Record<string, string>,
   // Only these two change the data. A tab or an activity filter in the URL must not reload the order.
   loaderDeps: ({ search }) => ({ week: search.week, free: search.free }),
+  preload: false,
   loader: ({ params, deps }) => loadOrder({ data: { id: params.id, ...deps } }),
   pendingComponent: Loading,
   component: function Order() {

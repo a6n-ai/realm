@@ -9,6 +9,7 @@ import { loadTemplates } from "../../../../lib/notifications.fns";
 export const Route = createFileRoute("/dashboard/notifications/templates/")({
   validateSearch: (search: Record<string, unknown>): Record<string, string> => search as Record<string, string>,
   loaderDeps: ({ search }) => ({ query: search }),
+  preload: false,
   loader: ({ deps }) => loadTemplates({ data: deps.query }),
   pendingComponent: Loading,
   component: function TemplatesPage() {

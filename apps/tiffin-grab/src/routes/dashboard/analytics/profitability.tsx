@@ -14,6 +14,7 @@ import { loadProfitability } from "../../../lib/analytics-pages.fns";
 export const Route = createFileRoute("/dashboard/analytics/profitability")({
   validateSearch: (search: Record<string, unknown>): Record<string, string> => search as Record<string, string>,
   loaderDeps: ({ search }) => ({ query: search }),
+  preload: false,
   loader: ({ deps }) => loadProfitability({ data: deps.query }),
   pendingComponent: Loading,
   errorComponent: segmentFailed(ErrorScreen),

@@ -5,6 +5,7 @@ import { pageHead } from "../../lib/page-head";
 import { loadReviewsPage } from "../../lib/site.fns";
 
 export const Route = createFileRoute("/_site/reviews")({
+  preload: false,
   loader: async () => {
     const data = await loadReviewsPage();
     if (!data) throw notFound();

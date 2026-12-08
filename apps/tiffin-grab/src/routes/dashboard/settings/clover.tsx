@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/ds";
 import { loadClover } from "../../../lib/settings-secrets.fns";
 
 export const Route = createFileRoute("/dashboard/settings/clover")({
+  preload: false,
   loader: () => loadClover(),
   pendingComponent: Loading,
   component: function Clover() {

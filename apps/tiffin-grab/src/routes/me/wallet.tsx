@@ -10,6 +10,7 @@ import { loadWallet } from "../../lib/customer-pages.fns";
 export const Route = createFileRoute("/me/wallet")({
   validateSearch: (search: Record<string, unknown>): Record<string, string> => search as Record<string, string>,
   loaderDeps: ({ search }) => search,
+  preload: false,
   loader: ({ deps }) => loadWallet({ data: deps }),
   pendingComponent: OrbLoading,
   component: function Wallet() {

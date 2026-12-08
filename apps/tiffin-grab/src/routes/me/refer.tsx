@@ -5,6 +5,7 @@ import { ReferView } from "@/components/customer/refer/refer-view";
 import { loadReferPage } from "../../lib/customer-pages.fns";
 
 export const Route = createFileRoute("/me/refer")({
+  preload: false,
   loader: () => loadReferPage(),
   pendingComponent: OrbLoading,
   component: function Refer() {

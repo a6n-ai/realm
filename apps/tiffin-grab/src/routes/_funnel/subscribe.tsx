@@ -7,6 +7,7 @@ import { pageHead } from "../../lib/page-head";
 export const Route = createFileRoute("/_funnel/subscribe")({
   validateSearch: (search: Record<string, unknown>): Record<string, string> => search as Record<string, string>,
   loaderDeps: ({ search }) => search,
+  preload: false,
   loader: ({ deps }) => loadSubscribe({ data: deps }),
   head: ({ loaderData }) => {
     if (!loaderData) return {};

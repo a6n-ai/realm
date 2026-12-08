@@ -6,6 +6,7 @@ import { loadCustomerOrdersTab } from "../../../../lib/customer-record.fns";
 export const Route = createFileRoute("/dashboard/customers/$id/orders")({
   validateSearch: (search: Record<string, unknown>): Record<string, string> => search as Record<string, string>,
   loaderDeps: ({ search }) => ({ search }),
+  preload: false,
   loader: ({ params, deps }) => loadCustomerOrdersTab({ data: { id: params.id, search: deps.search } }),
   pendingComponent: Loading,
   component: function Orders() {

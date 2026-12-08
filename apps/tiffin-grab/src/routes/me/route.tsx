@@ -5,7 +5,10 @@ import { CustomerLayoutView } from "@/components/customer/shell/customer-layout-
 import { checkCustomerGate, loadCustomerShell } from "../../lib/customer-shell.fns";
 
 export const Route = createFileRoute("/me")({
-  beforeLoad: async () => void (await checkCustomerGate()),
+  // A hover skips the gate: the visit runs it, and each page's server functions refuse on their own.
+  beforeLoad: async ({ preload }) => {
+    if (!preload) await checkCustomerGate();
+  },
   loader: ({ location }) => loadCustomerShell({ data: location.pathname }),
   pendingComponent: OrbLoading,
   component: function Customer() {

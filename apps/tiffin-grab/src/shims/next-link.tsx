@@ -2,6 +2,7 @@
 // that the front router sends to the Next app.
 import { Link as TanstackLink, useRouterState } from "@tanstack/react-router";
 import { createContext, useContext, type AnchorHTMLAttributes } from "react";
+import { isAppPath } from "@/lib/routing/apex";
 import { isPortedPath } from "@/lib/routing/ported";
 import { parseSearch } from "../search";
 
@@ -22,15 +23,31 @@ export function useLinkStatus(): { pending: boolean } {
   return { pending };
 }
 
-export default function Link({ href, prefetch: _prefetch, transitionTypes: _transitionTypes, replace, scroll, children, ...rest }: Props) {
+// A click into the other area is a full load (AreaBoundary), and a preload would pull its stylesheet into this one.
+export function linkPreload(prefetch: boolean | null | undefined, to: string, from: string): false | undefined {
+  return prefetch === false || isAppPath(to) !== isAppPath(from) ? false : undefined;
+}
+
+type PortedProps = Omit<Props, "href" | "transitionTypes"> & { url: string };
+
+function PortedLink({ url, prefetch, replace, scroll, children, ...rest }: PortedProps) {
+  // TanStack takes the pieces apart: a query inside `to` is not parsed.
+  const { pathname, search, hash } = new URL(url, "http://localhost");
+  const preload = useRouterState({ select: (s) => linkPreload(prefetch, pathname, s.location.pathname) });
+  return (
+    <TanstackLink to={pathname} search={parseSearch(search)} hash={hash.slice(1)} replace={replace} resetScroll={scroll !== false} preload={preload} {...rest}>
+      <LinkPath.Provider value={pathname}>{children}</LinkPath.Provider>
+    </TanstackLink>
+  );
+}
+
+export default function Link({ href, prefetch, transitionTypes: _transitionTypes, replace, scroll, children, ...rest }: Props) {
   const url = typeof href === "string" ? href : `${href.pathname ?? ""}${href.search ?? ""}${href.hash ?? ""}`;
   if (url.startsWith("/") && isPortedPath(url)) {
-    // TanStack takes the pieces apart: a query inside `to` is not parsed.
-    const { pathname, search, hash } = new URL(url, "http://localhost");
     return (
-      <TanstackLink to={pathname} search={parseSearch(search)} hash={hash.slice(1)} replace={replace} resetScroll={scroll !== false} {...rest}>
-        <LinkPath.Provider value={pathname}>{children}</LinkPath.Provider>
-      </TanstackLink>
+      <PortedLink url={url} prefetch={prefetch} replace={replace} scroll={scroll} {...rest}>
+        {children}
+      </PortedLink>
     );
   }
   return (

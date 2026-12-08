@@ -3,7 +3,7 @@ import { routeTree } from "./routeTree.gen";
 import { parseSearch, stringifySearch } from "./search";
 
 export function getRouter() {
-  const router = createRouter({ routeTree, parseSearch, stringifySearch, scrollRestoration: true, defaultPendingMs: 300, defaultPendingMinMs: 400 });
+  const router = createRouter({ routeTree, parseSearch, stringifySearch, scrollRestoration: true, defaultPendingMs: 300, defaultPendingMinMs: 400, defaultPreload: "intent", defaultPreloadStaleTime: 10_000 });
   // Keep the page painted on filter changes: a skeleton would drop focus and tab state.
   router.subscribe("onBeforeNavigate", ({ pathChanged }) => {
     router.options.defaultPendingMs = pathChanged ? 300 : Infinity;

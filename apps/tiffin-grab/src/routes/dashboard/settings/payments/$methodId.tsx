@@ -5,6 +5,7 @@ import { PaymentsForm } from "@/app/(dashboard)/dashboard/settings/payments/paym
 import { loadPaymentMethod } from "../../../../lib/settings-secrets.fns";
 
 export const Route = createFileRoute("/dashboard/settings/payments/$methodId")({
+  preload: false,
   loader: ({ params }) => loadPaymentMethod({ data: params.methodId }),
   pendingComponent: Loading,
   component: function PaymentMethod() {

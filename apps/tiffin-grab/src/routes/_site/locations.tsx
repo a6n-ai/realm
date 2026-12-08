@@ -9,6 +9,7 @@ import { pageHead, withSheets } from "../../lib/page-head";
 import { loadLocationsPage } from "../../lib/site.fns";
 
 export const Route = createFileRoute("/_site/locations")({
+  preload: false,
   loader: () => loadLocationsPage(),
   head: ({ loaderData }) => (loaderData ? withSheets(pageHead(BRAND_PAGES.locations, loaderData.origin), locationsCss, menuCss) : {}),
   component: Page,

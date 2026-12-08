@@ -9,6 +9,7 @@ import { loadCampaign } from "../../../../lib/campaigns.fns";
 export const Route = createFileRoute("/dashboard/notifications/campaigns/$id")({
   validateSearch: (search: Record<string, unknown>): Record<string, string> => search as Record<string, string>,
   loaderDeps: ({ search }) => ({ query: search }),
+  preload: false,
   loader: ({ params, deps }) => loadCampaign({ data: { id: params.id, query: deps.query } }),
   pendingComponent: Loading,
   component: function CampaignPage() {

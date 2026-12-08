@@ -8,6 +8,7 @@ import { pageHead, withSheets } from "../../../lib/page-head";
 import { loadPricingPage } from "../../../lib/site.fns";
 
 export const Route = createFileRoute("/_site/pricing/")({
+  preload: false,
   loader: () => loadPricingPage(),
   head: ({ loaderData }) => {
     if (!loaderData) return {};

@@ -79,6 +79,7 @@ function ReviewsPreview({ placeId, summary }: { placeId: string; summary: Awaite
 export const Route = createFileRoute("/dashboard/settings/google-reviews")({
   validateSearch: (search: Record<string, unknown>): Record<string, string> => search as Record<string, string>,
   loaderDeps: ({ search }) => ({ site: search.site }),
+  preload: false,
   loader: ({ deps }) => loadGoogleReviews({ data: deps.site }),
   pendingComponent: Loading,
   component: GoogleReviews,

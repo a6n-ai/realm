@@ -8,6 +8,7 @@ import { notFoundHead } from "../lib/page-head";
 import { loadSiteShell } from "../lib/site.fns";
 
 export const Route = createFileRoute("/_site")({
+  preload: false,
   loader: () => loadSiteShell(),
   // Moving between public pages keeps the header and footer it has.
   staleTime: 5 * 60_000,
