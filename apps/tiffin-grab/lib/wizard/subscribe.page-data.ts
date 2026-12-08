@@ -68,7 +68,8 @@ export async function subscribePageData(params: SubscribeParams, request: Subscr
         today: health.today,
         holidayDates: health.holidayDates,
         origin: "subscribe" as const,
-        closeHref: "/",
+        // Absolute: /subscribe can be served on the TiffinGrab host, where "/" is TiffinGrab.
+        closeHref: `${healthOrigin()}/`,
         quote: quote ? { picks: initial, codes: quoteCodes(params), coins: quoteCoins(params) } : null,
         promoCodes: quote ? [] : quoteCodes(params),
         signIn,

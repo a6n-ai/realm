@@ -15,7 +15,7 @@ function label(value: string, dayName: string): string {
   return formatDateOnly(value, { mode: "weekday" });
 }
 
-// A Monday for Indian weeks, a Sunday for Health weeks; the calendar disables every other day so
+// Only the template's week start day can be picked; the calendar disables every other day so
 // the constraint is enforced at the input, not validated after the fact.
 export function WeekStartPicker({
   template, value, onChange, disabledDates = [],

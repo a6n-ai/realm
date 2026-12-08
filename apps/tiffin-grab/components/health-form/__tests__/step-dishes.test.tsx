@@ -8,8 +8,8 @@ import { setDishPick } from "@/lib/health-form/meal-form";
 import { StepDishes } from "../step-dishes";
 
 const dishes = [
-  { publicId: "d1", name: "Dish one", planKey: "healthy", photo: "https://files.example/a.webp", blurb: "Grilled chicken, rice." },
-  { publicId: "d2", name: "Dish two", planKey: "healthy", photo: null, blurb: "" },
+  { publicId: "d1", name: "Dish one", planKey: "healthy", photo: "https://files.example/a.webp", blurb: "Grilled chicken, rice.", facts: ["620 kcal · 40 g protein · 81 g carbs · 13 g fat"] },
+  { publicId: "d2", name: "Dish two", planKey: "healthy", photo: null, blurb: "", facts: [] },
 ];
 const offered = [
   { delivery: 0, date: "2026-12-13", units: 2, dishes },
@@ -106,6 +106,7 @@ describe("StepDishes", () => {
     const [one, two] = screen.getAllByRole("listitem");
     expect(one!.querySelector("img")).toHaveAttribute("src", "https://files.example/a.webp");
     expect(one).toHaveTextContent("Grilled chicken, rice.");
+    expect(one).toHaveTextContent("620 kcal · 40 g protein");
     expect(two!.querySelector("img")).toBeNull();
     expect(two!.querySelectorAll('[data-slot="dish-photo-placeholder"]')).toHaveLength(1);
     expect([...two!.querySelectorAll("p")].filter((p) => p.textContent === "")).toHaveLength(0);

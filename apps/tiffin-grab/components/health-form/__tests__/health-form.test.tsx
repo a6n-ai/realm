@@ -31,7 +31,7 @@ vi.mock("@/lib/wizard/track-add-to-cart", () => ({ trackAddToCart: track }));
 vi.mock("@foundry/google-analytics/client", () => ({ gtagEvent: vi.fn() }));
 
 const pricing = { lineItems: [{ label: "Meals (2 × $12)", amount: 24 }], adjustments: [], taxLines: [], tiffinCount: 2, perTiffinPrice: 12, subtotal: 24, total: 24, taxTotal: 0 };
-const weeks = ["2026-12-06", ...releasedWeeks.map((w) => w.weekStart)].map((weekStart) => ({ weekStart, dishes: releasedWeeks[0]!.dishes }));
+const weeks = releasedWeeks;
 const checkoutFixture = {} as NonNullable<HealthFormProps["checkout"]>;
 
 const NEXT = /^(Schedule|Start)\b/;
@@ -291,8 +291,8 @@ describe("HealthForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Decrease Sunday meals" }));
     next();
     await screen.findByRole("heading", { name: "First drop" });
-    expect(screen.getByText(/Sun, Dec 13.*3 meals/)).toBeInTheDocument();
-    expect(screen.getByText(/Wed, Dec 9.*4 meals/)).toBeInTheDocument();
+    expect(screen.getByText(/Sun, Dec 13.*2 meals/)).toBeInTheDocument();
+    expect(screen.getByText(/Wed, Dec 9.*5 meals/)).toBeInTheDocument();
   });
 
   it("shows the price and an inline retry when pricing fails", async () => {
@@ -317,13 +317,13 @@ describe("HealthForm", () => {
   it("hands checkout a meal cart", async () => {
     const { container } = render(<HealthForm {...healthProps({ catalog: healthCatalog({ frequencies: [SUN_WED] }), weeks, checkout: checkoutFixture })} />);
     await toDishes();
-    expect(screen.getByRole("tab", { name: "Wed, Dec 9 · 0 of 3 meals" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Wed, Dec 9 · 0 of 4 meals" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Add Dish one" }));
     fireEvent.click(screen.getByRole("button", { name: "Increase Dish one" }));
     fireEvent.click(screen.getByRole("button", { name: "Continue to checkout" }));
     expect(await screen.findByTestId("checkout")).toBeInTheDocument();
     const { handoff } = checkoutProps.mock.lastCall![0] as { handoff: { selections: Record<string, unknown>; planSteps: string[] } };
-    expect(handoff.selections).toMatchObject({ unitsPerDelivery: [3, 4], eatingDays: [], dishPicks: [{ delivery: 0, dishId: "d1", quantity: 2 }] });
+    expect(handoff.selections).toMatchObject({ unitsPerDelivery: [4, 3], eatingDays: [], dishPicks: [{ delivery: 0, dishId: "d1", quantity: 2 }] });
     expect(handoff.selections.addonSelections ?? []).toEqual([]);
     expect(handoff.planSteps).toEqual(["Meals", "Schedule", "Start"]);
     expect(container.querySelector(".order-flow [data-testid='checkout']")).not.toBeNull();
@@ -406,7 +406,7 @@ describe("the Meals screen", () => {
     await screen.findByRole("heading", { name: "Fill your fridge" });
     pickMeals(7);
     await toStart();
-    expect(screen.getByText(/Sun, Dec 13.*3 meals/)).toBeInTheDocument();
+    expect(screen.getByText(/Sun, Dec 13.*2 meals/)).toBeInTheDocument();
   });
 
   it("checks the number a saved cart holds", () => {
@@ -498,10 +498,10 @@ describe("the Schedule screen and the running receipt", () => {
   it("shows on each delivery card the split it would give", async () => {
     await open();
     expect(screen.getByRole("radio", { name: /Sunday only/ })).toHaveTextContent("4 on Sunday");
-    expect(screen.getByRole("radio", { name: /Sunday and Wednesday/ })).toHaveTextContent("2 on Sunday, 2 on Wednesday");
+    expect(screen.getByRole("radio", { name: /Sunday and Wednesday/ })).toHaveTextContent("2 on Wednesday, 2 on Sunday");
     choose(/Sunday and Wednesday/);
     fireEvent.click(screen.getByRole("button", { name: "Decrease Sunday meals" }));
-    expect(screen.getByRole("radio", { name: /Sunday and Wednesday/ })).toHaveTextContent("1 on Sunday, 3 on Wednesday");
+    expect(screen.getByRole("radio", { name: /Sunday and Wednesday/ })).toHaveTextContent("3 on Wednesday, 1 on Sunday");
     expect(screen.getByRole("radio", { name: /Sunday only/ })).toHaveTextContent("4 on Sunday");
   });
 

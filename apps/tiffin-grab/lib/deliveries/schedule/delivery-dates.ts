@@ -50,7 +50,7 @@ export function subscriptionTrips(input: {
   return { trips: dates.map((d) => ({ dateIso: d.dateIso, ...byDay.get(d.dayOfWeek)! })), shifted };
 }
 
-/** Trips grouped into their menu weeks (Mon–Sun, or Sun–Sat for `healthy`), in order. */
+/** Trips grouped into their menu weeks, in order. */
 export function tripsByWeek(trips: DatedTrip[], planType?: PlanType): { weekStart: string; trips: DatedTrip[] }[] {
   const weeks = new Map<string, DatedTrip[]>();
   for (const t of trips) {
@@ -60,7 +60,7 @@ export function tripsByWeek(trips: DatedTrip[], planType?: PlanType): { weekStar
   return [...weeks].map(([weekStart, trips]) => ({ weekStart, trips }));
 }
 
-// Start (Monday, or Sunday for `healthy`) of the calendar week containing `nowMs`, in app-settings `timezone`.
+// Start of the menu week containing `nowMs`, in app-settings `timezone`.
 // Menu weeks are stored by this start — meal matching must use the same key.
 export function thisWeekStartIso(nowMs: number, timezone: string, planType?: PlanType): string {
   return weekStartFor(zonedDateIso(nowMs, timezone), planType);

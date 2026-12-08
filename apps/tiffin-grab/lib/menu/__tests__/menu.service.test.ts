@@ -41,7 +41,7 @@ describe("menuService (integration)", () => {
 
   it("lists and copies within one category only", async () => {
     const indian = await menuService.upsertWeek({ weekStart: "2099-02-02", foodCategory: "tiffin" });
-    const health = await menuService.upsertWeek({ weekStart: "2099-02-01", foodCategory: "healthy" });
+    const health = await menuService.upsertWeek({ weekStart: "2099-02-02", foodCategory: "healthy" });
     expect((await menuService.listWeeks("tiffin")).map((w) => w.publicId)).toEqual([indian.publicId]);
     expect((await menuService.listWeeks("healthy")).map((w) => w.publicId)).toEqual([health.publicId]);
     expect((await menuService.listWeekMenus("healthy")).map((w) => w.publicId)).toEqual([health.publicId]);

@@ -52,7 +52,7 @@ export type MealsGridResult =
 export async function buildMealsGrid(
   order: MealOrder,
   settings: { timezone: string; cutoffHour: number },
-  /** First day of the menu week to build (Monday, or Sunday for Health); default is the current (or order-start) week. */
+  /** First day of the menu week to build; default is the current (or order-start) week. */
   forWeekStart?: string,
   /** Saved swaps to build the grid without (Edit meal previewing their removal). */
   omitSwapPublicIds: string[] = [],

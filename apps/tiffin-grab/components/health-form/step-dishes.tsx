@@ -124,6 +124,7 @@ export function StepDishes({ offered, picks, onPick, onSkip }: Props) {
                 <div className="flex flex-col gap-1 p-2.5">
                   <h3 className="text-subhead leading-tight font-bold break-words">{d.name}</h3>
                   {d.blurb ? <p className="line-clamp-2 text-footnote text-muted-foreground">{d.blurb}</p> : null}
+                  {d.facts.map((line) => <p key={line} className="text-footnote font-medium">{line}</p>)}
                 </div>
               </li>
             );

@@ -27,8 +27,6 @@ const MONDAY = (() => {
 const DEPLOYMENT = "SUB-KPKSH1";
 const HEALTH_DEPLOYMENT = "SUB-KPKSH2";
 const HEALTH_PLAN_KEY = "kpksh-healthy";
-// Health weeks start on the Sunday before the Indian Monday.
-const SUNDAY = addDaysIso(MONDAY, -1);
 const USER_EMAIL = "kpksh@test.invalid";
 const DISH_PREFIX = "KPKSH-";
 
@@ -44,7 +42,7 @@ async function reset() {
     await db.delete(deliveries).where(inArray(deliveries.orderId, orderIds));
     await db.delete(orders).where(inArray(orders.id, orderIds));
   }
-  const weeks = await db.select({ id: menuWeeks.id }).from(menuWeeks).where(inArray(menuWeeks.weekStart, [MONDAY, SUNDAY]));
+  const weeks = await db.select({ id: menuWeeks.id }).from(menuWeeks).where(inArray(menuWeeks.weekStart, [MONDAY]));
   if (weeks.length) {
     const weekIds = weeks.map((w) => w.id);
     await db.delete(menuItems).where(inArray(menuItems.menuWeekId, weekIds));
@@ -179,22 +177,22 @@ describe("getKitchenPackingSheet", () => {
     expect(sheet.summary.some((s) => s.dish.includes("Kali Dal") && s.totalQuantity >= 1)).toBe(true);
   });
 
-  it("a Health sheet reads the Sunday week and keeps the Indian order off it", async () => {
+  it("a Health sheet reads its own week and keeps the Indian order off it", async () => {
     const [veg] = await db.select().from(plans).where(eq(plans.key, "veg")).limit(1);
     const { id: _id, publicId: _pid, ...rest } = veg;
     const [hp] = await db.insert(plans).values({ ...rest, key: HEALTH_PLAN_KEY, planType: "healthy", foodCategory: "healthy" }).returning();
     const [h] = await db.insert(orders).values({ ...order, id: undefined, publicId: undefined, planId: hp.id, deploymentId: HEALTH_DEPLOYMENT }).returning();
     await db.insert(payments).values({ orderId: h.id, amount: h.total, status: "simulated_paid", method: "simulated", capturedAt: Date.now() });
     await db.insert(deliveries).values({ orderId: h.id, deliveryDate: MONDAY, status: "scheduled", cutoffAt: Date.now() + 1e9 });
-    const [hw] = await db.insert(menuWeeks).values({ weekStart: SUNDAY, foodCategory: "healthy", status: "released", orderCutoff: new Date("2999-01-01").getTime() }).returning();
+    const [hw] = await db.insert(menuWeeks).values({ weekStart: MONDAY, foodCategory: "healthy", status: "released", orderCutoff: new Date("2999-01-01").getTime() }).returning();
     await evictCaches();
 
     const spy = vi.spyOn(menuService, "getReleasedWeek");
     const health = await getKitchenPackingSheet(MONDAY, "healthy");
-    expect(spy).toHaveBeenCalledWith(SUNDAY, "healthy");
-    expect(spy).not.toHaveBeenCalledWith(MONDAY, "healthy");
+    expect(spy).toHaveBeenCalledWith(MONDAY, "healthy");
+    expect(spy).not.toHaveBeenCalledWith(MONDAY, "tiffin");
     spy.mockRestore();
-    expect(hw.weekStart).toBe(SUNDAY);
+    expect(hw.weekStart).toBe(MONDAY);
     expect(health.rows.map((r) => r.orderId)).toEqual([HEALTH_DEPLOYMENT]);
     expect((await getKitchenPackingSheet(MONDAY)).rows.map((r) => r.orderId)).toEqual([DEPLOYMENT]);
   });

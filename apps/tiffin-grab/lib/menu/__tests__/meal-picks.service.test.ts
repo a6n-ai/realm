@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, asc, eq } from "drizzle-orm";
 import { ValidationError } from "@foundry/commons";
+import { addDaysIso } from "@foundry/commons/util/dates";
 
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 const eligibility = vi.hoisted(() => ({ lookups: 0 }));
@@ -209,6 +210,7 @@ describe("meal picks", () => {
   it("carries listed choices onto the target and clears the source", async () => {
     const health = await seedHealth();
     await releaseHealthWeek(startSunday(), health.dishIds);
+    await releaseHealthWeek(addDaysIso(startSunday(), 3), health.dishIds);
     const order = await makeQuantityOrder({ split: [3, 4], weekdays: ["wed", "sun"] });
     const [a, b] = await listDeliveries(order.id);
     const d0 = health.dishIds[0]!;
@@ -221,6 +223,7 @@ describe("meal picks", () => {
   it("keeps the source and marks the copy for a holiday closure", async () => {
     const health = await seedHealth();
     await releaseHealthWeek(startSunday(), health.dishIds);
+    await releaseHealthWeek(addDaysIso(startSunday(), 3), health.dishIds);
     const order = await makeQuantityOrder({ split: [3, 4], weekdays: ["wed", "sun"] });
     const [a, b] = await listDeliveries(order.id);
     await db.insert(deliveryDishPicks).values({ deliveryId: a!.id, dishId: health.dishIds[0]!, quantity: 2 });

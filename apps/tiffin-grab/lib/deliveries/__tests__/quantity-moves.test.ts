@@ -69,6 +69,7 @@ describe("moving meal deliveries", () => {
   it("adds the dish choices together", async () => {
     const health = await seedHealth();
     await releaseHealthWeek(S, health.dishIds);
+    await releaseHealthWeek(day(3), health.dishIds);
     const o = await twoDay();
     const d0 = health.dishIds[0]!;
     await db.insert(deliveryDishPicks).values([{ deliveryId: (await on(o.id, S)).id, dishId: d0, quantity: 2 }, { deliveryId: (await on(o.id, day(3))).id, dishId: d0, quantity: 1 }]);

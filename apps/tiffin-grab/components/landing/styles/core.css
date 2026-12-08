@@ -1046,3 +1046,4 @@ html[data-dock] { scroll-padding-bottom: 112px; }
 .lp-from strong { font-size: var(--text-display-s); line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: var(--tg-saffron); }
 .lp-from span { white-space: nowrap; font-size: var(--text-sm); color: color-mix(in srgb, var(--foreground) 72%, transparent); }
 .lp-from--lg strong { font-size: var(--text-display-m); }
+.tg-board__facts { display: block; margin-top: 2px; font-size: var(--text-caption); font-weight: 400; color: var(--muted-foreground); }

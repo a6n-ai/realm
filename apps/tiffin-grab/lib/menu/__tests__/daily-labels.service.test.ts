@@ -59,8 +59,6 @@ const HEALTH_DEPLOYMENT = "SUB-LBL002";
 const HEALTH_PLAN_KEY = "lbltest-healthy";
 const JAIN_DEPLOYMENT = "SUB-LBL003";
 const JAIN_PLAN_KEY = "lbltest-jain";
-// Health weeks start on the Sunday before the Indian Monday.
-const SUNDAY = addDaysIso(MONDAY, -1);
 const USER_PREFIX = "lbl";
 const DISH_PREFIX = "LBLTEST-";
 
@@ -81,7 +79,7 @@ async function reset() {
   const weeks = await db
     .select({ id: menuWeeks.id })
     .from(menuWeeks)
-    .where(inArray(menuWeeks.weekStart, [MONDAY, SUNDAY]));
+    .where(inArray(menuWeeks.weekStart, [MONDAY]));
   if (weeks.length) {
     const weekIds = weeks.map((w) => w.id);
     await db.delete(menuItems).where(inArray(menuItems.menuWeekId, weekIds));
@@ -460,7 +458,7 @@ describe("dailyLabelSheet (integration)", () => {
       const [h] = await db.insert(orders).values({ ...order, id: undefined, publicId: undefined, planId: hp.id, deploymentId: HEALTH_DEPLOYMENT }).returning();
       await db.insert(payments).values({ orderId: h.id, amount: h.total, status: "simulated_paid", method: "simulated", capturedAt: Date.now() });
       await db.insert(deliveries).values({ orderId: h.id, deliveryDate: MONDAY, status: "scheduled", cutoffAt: Date.now() + 1e9 });
-      [healthWeek] = await db.insert(menuWeeks).values({ weekStart: SUNDAY, foodCategory: "healthy", status: "released", orderCutoff: new Date("2999-01-01").getTime() }).returning();
+      [healthWeek] = await db.insert(menuWeeks).values({ weekStart: MONDAY, foodCategory: "healthy", status: "released", orderCutoff: new Date("2999-01-01").getTime() }).returning();
       await evictCaches();
     });
 
@@ -476,7 +474,7 @@ describe("dailyLabelSheet (integration)", () => {
     it("counts and prints a Health row when only the Health week is released", async () => {
       await setIndianStatus("draft");
       const sheet = await dailyLabelSheet(MONDAY, "healthy");
-      expect(sheet.weekStart).toBe(SUNDAY);
+      expect(sheet.weekStart).toBe(MONDAY);
       expect(sheet.menuWeekPublicId).toBe(healthWeek.publicId);
       expect(sheet.labels).toHaveLength(1);
       expect(sheet.labels[0].orderPublicId).not.toBe(order.publicId);
@@ -519,9 +517,9 @@ describe("dailyLabelSheet (integration)", () => {
         { orderId: order.id, menuWeekId: healthWeek.id, dayOfWeek: "mon", categoryId: sabzi, personIndex: 1, dishId: bhindi.id },
       ]);
       await evictCaches();
-      expect(await menuService.dishPickCounts(SUNDAY, "tiffin")).toMatchObject({ [`${DISH_PREFIX}Paneer`]: 1 });
-      expect(await menuService.dishPickCounts(SUNDAY, "tiffin")).not.toHaveProperty(`${DISH_PREFIX}Bhindi`);
-      expect(await menuService.dishPickCounts(SUNDAY, "healthy")).toEqual({ [`${DISH_PREFIX}Bhindi`]: 1 });
+      expect(await menuService.dishPickCounts(MONDAY, "tiffin")).toMatchObject({ [`${DISH_PREFIX}Paneer`]: 1 });
+      expect(await menuService.dishPickCounts(MONDAY, "tiffin")).not.toHaveProperty(`${DISH_PREFIX}Bhindi`);
+      expect(await menuService.dishPickCounts(MONDAY, "healthy")).toEqual({ [`${DISH_PREFIX}Bhindi`]: 1 });
     });
   });
 });

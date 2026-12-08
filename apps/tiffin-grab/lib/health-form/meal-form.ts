@@ -8,7 +8,7 @@ import { plannedMealDeliveries, splitError, trialMode, unitCount, unitsByWeekday
 import type { TrialSettings } from "@/lib/trial/schedule";
 import { selectableFrequencies, selectionFoodCategory, selectionIsTrial, type WizardSelections } from "@/lib/wizard/selections";
 
-export type ReleasedMealWeek = { weekStart: string; dishes: { publicId: string; name: string; planKey: string; photo: string | null; blurb: string }[] };
+export type ReleasedMealWeek = { weekStart: string; dishes: { publicId: string; name: string; planKey: string; photo: string | null; blurb: string; facts: string[] }[] };
 
 export type HealthTrial = { minMeals: number; maxMeals: number; weekdays: DayOfWeek[] } | null;
 

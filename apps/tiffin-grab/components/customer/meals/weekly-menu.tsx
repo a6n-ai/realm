@@ -11,6 +11,7 @@ import { useSwipePages } from "@/components/kit/use-swipe-pages";
 import { useTimezone } from "@foundry/design-system/timezone-provider";
 import { makeCategoryLook } from "../../kit/category-look";
 import type { MenuDay, MyDay } from "@/lib/menu/customer-week";
+import { formatNutrition } from "@/lib/menu/poster";
 import { isoToUtcDate } from "@foundry/commons/util/dates";
 import { MONTH_DAY_LONG, WEEKDAY_LONG, WEEKDAY_SHORT } from "@/components/kit/date-formats";
 
@@ -258,6 +259,8 @@ export function WeeklyMenu({ days: full, plan, legend, initial, today, wholeWeek
                                 {d.name}
                                 <span className="sr-only">, {diet(d)}</span>
                               </span>
+                              {formatNutrition(d.nutrition) && <span className="c-caption text-muted-foreground">{formatNutrition(d.nutrition)}</span>}
+                              {d.facts?.map((line) => <span key={line} className="c-caption text-muted-foreground">{line}</span>)}
                               {d.popular && (
                                 <Pill tone="brand" size="sm" icon={<Heart aria-hidden className="size-3 fill-current" />} title="Most picked by customers in this category">
                                   Popular

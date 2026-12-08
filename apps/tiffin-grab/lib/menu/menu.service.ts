@@ -22,7 +22,8 @@ import { cutoffAtFor } from "@/lib/settings/cutoff-hour";
 import { getMealTypes } from "@/lib/menu/meal-types-settings";
 import { dishCategoriesService } from "./dish-categories.service";
 import type { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
-import type { PosterItem } from "@/lib/menu/poster";
+import { nutritionOf, type PosterItem } from "@/lib/menu/poster";
+import { dishFactLines } from "@/lib/landing/health-dishes";
 import { SessionBaseService, SessionUpdatableService } from "../services/session-service";
 import { revalidatePublicSite } from "@/lib/landing/revalidate-site";
 import { TEMPLATES } from "@/lib/catalog/templates";
@@ -89,7 +90,8 @@ async function mealMenuDay(foodCategory: string): Promise<DayOfWeek | null> {
 }
 
 const ONCE = "A dish can be listed once in this menu";
-const wrongDay = (day: DayOfWeek) => `This menu lists its dishes on ${day === "sun" ? "Sunday" : "Monday"}`;
+const startDayName = (day: DayOfWeek) => (day === "sun" ? "Sunday" : "Monday");
+const wrongDay = (day: DayOfWeek) => `This menu lists its dishes on ${startDayName(day)}`;
 
 async function draftWeekId(weekPublicId: string): Promise<bigint> {
   const [week] = await db.select({ id: menuWeeks.id, status: menuWeeks.status }).from(menuWeeks)
@@ -147,7 +149,7 @@ export const menuService = {
       .where(and(eq(menuWeeks.weekStart, input.weekStart), eq(menuWeeks.foodCategory, input.foodCategory))).limit(1);
     const { template } = await assertFoodCategory(input.foodCategory);
     if (weekStartFor(input.weekStart, template) !== input.weekStart) {
-      throw new ValidationError(TEMPLATES[template].weekStartDay === "sun" ? "Health weeks start on a Sunday" : "Indian-style weeks start on a Monday");
+      throw new ValidationError(`Weeks start on a ${startDayName(TEMPLATES[template].weekStartDay)}`);
     }
     const settings = await getAppSettings();
     const cutoffMs = cutoffAtFor(input.weekStart, settings);
@@ -722,6 +724,12 @@ export const menuService = {
           planName: plans.name,
           planLabel: plans.tagLabel,
           planColor: plans.tagColor,
+          kcal: dishes.kcalPer100g,
+          protein: dishes.proteinG,
+          carbs: dishes.carbsG,
+          fat: dishes.fatG,
+          fibre: dishes.fibreG,
+          description: dishes.description,
         })
         .from(menuItems)
         .innerJoin(dishes, eq(menuItems.dishId, dishes.id))
@@ -732,6 +740,7 @@ export const menuService = {
       const categories = await dishCategoriesService.enabledCategories();
       const template = await templateFor(foodCategory);
       const cfg = (await getMealTypes())[template];
+      const perMeal = TEMPLATES[template].ordering === "quantity";
       const items: PosterItem[] = rows.map((r) => ({
         dayOfWeek: r.dayOfWeek as DayOfWeek,
         slot: r.slot,
@@ -742,6 +751,9 @@ export const menuService = {
         planName: r.planName,
         planLabel: r.planLabel,
         planColor: r.planColor,
+        // Health values are per meal (facts); everything else is measured per 100 g (nutrition).
+        nutrition: perMeal ? null : nutritionOf(r),
+        facts: perMeal ? dishFactLines(r.description, r) : [],
       }));
       return { theme: { accent: cfg.accent, titlePrefix: cfg.titlePrefix }, weekStart: resolvedWeekStart!, ordering: TEMPLATES[template].ordering, slots: categories, items };
     });

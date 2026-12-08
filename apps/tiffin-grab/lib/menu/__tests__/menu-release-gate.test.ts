@@ -282,7 +282,7 @@ describe("release warnings on a meal week", () => {
       const week = await draftWeekOf(health.dishIds);
       const problems = await menuService.releaseProblems(week.publicId);
       expect(problems).toHaveLength(1);
-      expect(problems[0]).toMatchObject({ kind: "missing", day: "sun", planName: other.name });
+      expect(problems[0]).toMatchObject({ kind: "missing", day: "mon", planName: other.name });
       await menuService.markReady(week.publicId);
       await expect(menuService.release(week.publicId)).resolves.not.toThrow();
     } finally {

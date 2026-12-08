@@ -3,6 +3,9 @@ import type { Ordering } from "@/db/schema/enums";
 import type { FileDetail } from "@foundry/storage/model";
 import type { MealSlot } from "./meal-types";
 
+/** Per 100 g, as staff enter it on the dish. Each value is null until measured. */
+export type DishNutrition = { kcal: number | null; protein: string | null; carbs: string | null; fat: string | null; fibre: string | null };
+
 export type PosterItem = {
   dayOfWeek: DayOfWeek;
   slot: string;
@@ -15,6 +18,9 @@ export type PosterItem = {
   /** That plan's tag (plans.tag_label / tag_color), e.g. Veg in green; the customer menu marks dishes with it. */
   planLabel?: string | null;
   planColor?: string | null;
+  nutrition?: DishNutrition | null;
+  /** Per-meal calorie and allergen lines from the description (Health dishes). */
+  facts?: string[];
 };
 export type RenderedGroup = { slotLabel: string | null; dishes: { name: string }[] };
 export type RenderedColumn = { label: string; groups: RenderedGroup[] };
@@ -76,4 +82,18 @@ export function buildPosterColumns(slots: MealSlot[], items: PosterItem[], order
     label: col.label,
     groups: groupsForColumn(slots, items, col, "flat-placeholder"),
   }));
+}
+
+/** Null when no value is set, so an unmeasured dish shows nothing rather than a row of dashes. */
+export function nutritionOf(n: DishNutrition): DishNutrition | null {
+  const { kcal, protein, carbs, fat, fibre } = n;
+  return [kcal, protein, carbs, fat, fibre].some((v) => v != null) ? { kcal, protein, carbs, fat, fibre } : null;
+}
+
+/** One line for a menu: "165 kcal · 6 g protein · 20 g carbs · 7 g fat · 3 g fibre per 100 g". Unset values are left out. */
+export function formatNutrition(n: DishNutrition | null | undefined): string | null {
+  if (!n) return null;
+  const g = (v: string | null, label: string) => (v == null ? null : `${Number(v)} g ${label}`);
+  const parts = [n.kcal == null ? null : `${n.kcal} kcal`, g(n.protein, "protein"), g(n.carbs, "carbs"), g(n.fat, "fat"), g(n.fibre, "fibre")].filter(Boolean);
+  return parts.length ? `${parts.join(" · ")} per 100 g` : null;
 }

@@ -22,7 +22,7 @@ describe("useHealthForm", () => {
     act(() => result.current.set({ mealSizeId: "msz_a", frequencyKey: "sun_wed" }));
     expect(result.current.s.unitsPerDelivery).toEqual([2, 2]);
     act(() => result.current.setMealsPerWeek(7));
-    expect(result.current.s.unitsPerDelivery).toEqual([3, 4]);
+    expect(result.current.s.unitsPerDelivery).toEqual([4, 3]);
     act(() => result.current.moveMealBetween(0, 1));
     const moved = result.current.s.unitsPerDelivery;
     act(() => result.current.setMealsPerWeek(7));
@@ -154,7 +154,7 @@ describe("useHealthForm", () => {
     act(() => result.current.set({ mealSizeId: "msz_a", frequencyKey: "sun_wed" }));
     act(() => result.current.setMealsPerWeek(7));
     act(() => result.current.moveMealBetween(1, 0));
-    expect(result.current.s.unitsPerDelivery).toEqual([4, 3]);
+    expect(result.current.s.unitsPerDelivery).toEqual([5, 2]);
   });
 
   it("a dish choice does not reprice, a plan change does", async () => {

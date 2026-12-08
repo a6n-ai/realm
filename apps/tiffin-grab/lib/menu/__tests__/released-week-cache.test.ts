@@ -10,7 +10,7 @@ const { foodCategoryService } = await import("@/lib/catalog/catalog.service");
 const { foodCategories } = await import("@/db/schema");
 
 const WEEK = "2099-09-07";
-const HEALTH_WEEK = "2099-09-06";
+const HEALTH_WEEK = "2099-09-14";
 
 describe("released week cache", () => {
   afterAll(async () => {
@@ -43,8 +43,8 @@ describe("released week cache", () => {
     expect(await db.select().from(menuWeeks).where(inArray(menuWeeks.weekStart, [WEEK]))).toHaveLength(2);
   });
 
-  it("starts Health weeks on a Sunday", async () => {
-    await expect(menuService.upsertWeek({ weekStart: WEEK, foodCategory: "healthy" })).rejects.toThrow("Sunday");
+  it("starts Health weeks on a Monday", async () => {
+    await expect(menuService.upsertWeek({ weekStart: "2099-09-06", foodCategory: "healthy" })).rejects.toThrow("Weeks start on a Monday");
   });
 });
 
