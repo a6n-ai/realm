@@ -9,7 +9,7 @@ import { selectablePlans } from "@/components/wizard/plan-filter";
 import { listableMealSizes } from "@/lib/catalog/types";
 import { quickMealPicks, sizeChoice } from "@/lib/health-form/meal-form";
 import { effectivePrice } from "@/lib/pricing";
-import { Picked, plate, PRESS, SOFT } from "./look";
+import { Picked, plate, PRESS, SOFT } from "./picked";
 import { MealCount } from "./meal-count";
 import type { HealthFormProps, HealthFormState } from "./use-health-form";
 

@@ -7,7 +7,7 @@ import { cn } from "@/components/kit/cn";
 import { formatDateOnly } from "@/lib/format/datetime";
 import type { dishDeliveries } from "@/lib/health-form/meal-form";
 import { unitCount, type DraftDishPick } from "@/lib/orders/ordering";
-import { SOFT } from "./look";
+import { SOFT } from "./picked";
 
 type Offered = ReturnType<typeof dishDeliveries>;
 

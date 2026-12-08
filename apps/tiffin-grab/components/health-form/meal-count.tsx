@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { Minus, Plus } from "lucide-react";
 import { cn, FOCUS } from "@/components/kit/cn";
-import { plate, PRESS, SOFT } from "./look";
+import { plate, PRESS, SOFT } from "./picked";
 
 const SHELF_ROW = 7;
 const SHELF_MAX = 28;

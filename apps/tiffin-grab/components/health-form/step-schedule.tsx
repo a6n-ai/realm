@@ -12,7 +12,7 @@ import { DAY_NAME, WEEK_DAYS, type DayOfWeek } from "@/lib/dates/weekdays";
 import { formatDateOnly } from "@/lib/format/datetime";
 import { fitSplit, mondayFirst, unitCount, unitsByWeekday, weeklyUnitsOf } from "@/lib/orders/ordering";
 import { DeliveryList } from "./delivery-list";
-import { Picked, PRESS, SOFT } from "./look";
+import { Picked, PRESS, SOFT } from "./picked";
 import type { HealthFormProps, HealthFormState } from "./use-health-form";
 
 const Heading = ({ children }: { children: string }) => <h3 className="text-subhead font-semibold">{children}</h3>;
