@@ -14,12 +14,18 @@ import { getProfitabilityAssumptions } from "@/lib/analytics/profitability-setti
 import { getMealTypes } from "@/lib/menu/meal-types-settings";
 import { getOptimoRouteConfig, getOptimoRouteStatus } from "@/lib/optimoroute/config";
 import { getAppSettings, getDefaultCountrySetting, getPauseDefaultsSetting } from "@/lib/settings";
+import { cutoffChangesPageData } from "@/lib/settings/cutoff-changes.service";
 import { guard } from "./guarded";
 
 export const loadGeneralSettings = createServerFn({ method: "GET" }).handler(async () => {
   await guard({ settings: ["read"] });
   const [settings, rawCountry, pauseDefaults] = await Promise.all([getAppSettings(), getDefaultCountrySetting(), getPauseDefaultsSetting()]);
   return { timezone: settings.timezone, cutoffHour: settings.baseCutoffHour, currency: settings.currency, defaultCountry: rawCountry, autoCountry: settings.defaultCountry, ...pauseDefaults };
+});
+
+export const loadCutoffChanges = createServerFn({ method: "GET" }).handler(async () => {
+  await guard({ settings: ["read"] });
+  return cutoffChangesPageData();
 });
 
 export const loadMealTypes = createServerFn({ method: "GET" }).handler(async () => {

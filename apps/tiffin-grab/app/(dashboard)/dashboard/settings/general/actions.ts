@@ -3,7 +3,9 @@
 import { ValidationError } from "@foundry/commons";
 import { setAppSettings } from "@/lib/deliveries/set-app-settings";
 import type { ActionResult } from "@/lib/actions/action-result";
-import { staffAction } from "@/lib/actions/staff-action";
+import { staffAction, type StaffActionOpts } from "@/lib/actions/staff-action";
+import { currentUserId } from "@/lib/services/session-service";
+import { cancelCutoffChange, createCutoffChange, type CutoffChangeInput } from "@/lib/settings/cutoff-changes.service";
 import { CURRENCIES, PHONE_COUNTRIES } from "./options";
 
 // timezone, country and currency show on the public pages and feed the catalog snapshot
@@ -35,5 +37,21 @@ export async function saveAppSettings(input: {
       if (v !== null && (!Number.isInteger(v) || v < 0)) throw new ValidationError(`${label} must be a non-negative integer or blank`);
     }
     await setAppSettings(input as Parameters<typeof setAppSettings>[0]);
+  });
+}
+
+const CUTOFF_OPTS: StaffActionOpts = { guard: { settings: ["write"] }, revalidate: ["/dashboard/settings/general"] };
+
+export async function createCutoffChangeAction(input: CutoffChangeInput): Promise<ActionResult> {
+  return staffAction(CUTOFF_OPTS, async () => {
+    await createCutoffChange(input, await currentUserId());
+    return "Cutoff change saved. Customers are being told.";
+  });
+}
+
+export async function cancelCutoffChangeAction(publicId: string): Promise<ActionResult> {
+  return staffAction(CUTOFF_OPTS, async () => {
+    await cancelCutoffChange(publicId, await currentUserId());
+    return "Cutoff change cancelled. Customers are being told.";
   });
 }

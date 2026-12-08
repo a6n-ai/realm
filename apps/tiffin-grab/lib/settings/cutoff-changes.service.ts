@@ -27,6 +27,11 @@ export async function listCutoffChanges(): Promise<CutoffChangeView[]> {
     .orderBy(asc(cutoffChanges.fromDate), asc(cutoffChanges.createdAt));
 }
 
+export async function cutoffChangesPageData(): Promise<{ changes: CutoffChangeView[]; today: string }> {
+  const [changes, { timezone }] = await Promise.all([listCutoffChanges(), getAppSettings()]);
+  return { changes, today: appTodayIso(timezone) };
+}
+
 export async function createCutoffChange(input: CutoffChangeInput, actorId: bigint | null): Promise<{ publicId: string }> {
   const { fromDate, hour } = input;
   const untilDate = input.untilDate || null;

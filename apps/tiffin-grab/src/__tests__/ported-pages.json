@@ -130,7 +130,7 @@
   "app/(dashboard)/dashboard/settings/email-tracking/advanced/page.tsx": "6efab6d925f82de8",
   "app/(dashboard)/dashboard/settings/email-tracking/layout.tsx": "5f1e38bdaa6528b1",
   "app/(dashboard)/dashboard/settings/email-tracking/tracked/page.tsx": "c0ecd3d954db3118",
-  "app/(dashboard)/dashboard/settings/general/page.tsx": "157a80596e99a3d3",
+  "app/(dashboard)/dashboard/settings/general/page.tsx": "f3c45da379bf598c",
   "app/(dashboard)/dashboard/settings/google-analytics/page.tsx": "1e6be3d8cd2f379e",
   "app/(dashboard)/dashboard/settings/google-merchant/page.tsx": "943c3b6ca7af0ace",
   "app/(dashboard)/dashboard/settings/google-reviews/page.tsx": "275c75fd5cd94808",
