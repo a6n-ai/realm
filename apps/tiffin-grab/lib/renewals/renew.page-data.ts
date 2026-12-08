@@ -59,7 +59,6 @@ async function healthProps(userId: bigint, orgId: string | null, params: RenewPa
     quote: quoted ? { picks: initial, codes: quoteCodes(params), coins: quoteCoins(params) } : null,
     promoCodes: quoted ? [] : quoteCodes(params),
     checkout: checkout ?? undefined,
-    freeDelivery: health.freeDelivery,
     modes: modeOptions(open),
   } satisfies ComponentProps<typeof HealthForm>;
 }
