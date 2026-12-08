@@ -30,5 +30,5 @@ export function HealthWordmark({ className }: { className?: string }) {
 }
 
 export function HealthBrandLink({ href }: { href: string }) {
-  return <Link href={href} aria-label="HealthGrab home"><HealthWordmark className="text-title-3" /></Link>;
+  return <Link href={href} aria-label="HealthGrab home"><HealthWordmark className="text-title-3 max-[359px]:text-subhead" /></Link>;
 }

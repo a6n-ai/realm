@@ -46,10 +46,12 @@ interface DatePickerProps {
   max?: string;
   /** Reason a day cannot be picked, or undefined when it can. Shown when the disabled day is tapped. */
   disabledReason?: (iso: string) => string | undefined;
+  /** The trigger's own text, for a picker beside date choices of the caller's: no field label above it. */
+  triggerText?: string;
 }
 
 /** Date picker: a trigger button that opens the kit Sheet with a month grid. Never a native date input. */
-export function DatePicker({ id, label, hint, value, onChange, format, min, max, disabledReason }: DatePickerProps) {
+export function DatePicker({ id, label, hint, value, onChange, format, min, max, disabledReason, triggerText }: DatePickerProps) {
   const [open, setOpen] = useState(false);
   const [month, setMonth] = useState(monthOf(value || min));
   const [above, setAbove] = useState(false);
@@ -173,15 +175,17 @@ export function DatePicker({ id, label, hint, value, onChange, format, min, max,
   );
   return (
     <div ref={box} className={cn(FONT, "relative space-y-1.5")}>
-      <Label htmlFor={id}>
-        {label}
-        {hint ? <span className="font-normal text-muted-foreground">{hint}</span> : null}
-      </Label>
+      {triggerText ? null : (
+        <Label htmlFor={id}>
+          {label}
+          {hint ? <span className="font-normal text-muted-foreground">{hint}</span> : null}
+        </Label>
+      )}
       <Button
         id={id}
         variant="quiet"
         aria-haspopup="dialog"
-        className="c-glass-card !min-h-12 w-full justify-start !rounded-2xl !bg-transparent font-semibold tabular-nums"
+        className={cn("c-glass-card !min-h-12 w-full justify-start !rounded-2xl !bg-transparent font-semibold tabular-nums", triggerText && "!min-h-11 !w-fit !rounded-full px-4")}
         onClick={() => {
           setMonth(monthOf(value || min));
           setJump(false);
@@ -191,7 +195,7 @@ export function DatePicker({ id, label, hint, value, onChange, format, min, max,
         }}
       >
         <CalendarIcon aria-hidden className="size-4 shrink-0" />
-        {value ? format(value) : "Pick a date"}
+        {triggerText ?? (value ? format(value) : "Pick a date")}
       </Button>
       {wide ? (
         open && (

@@ -19,25 +19,22 @@ export function SubscribeView({ data }: { data: Awaited<ReturnType<typeof subscr
     );
   }
   const skip = <a href="#main" className="sr-only z-50 rounded-full bg-foreground px-4 py-3 text-sm font-semibold text-background focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to content</a>;
+  const intro = data.gift || data.coupons.length ? <>{data.gift ? <ReferralGift from={data.gift.from} figure={data.gift.figure} /> : null}<SubscribeCouponsPreview coupons={data.coupons} /></> : undefined;
   if (data.kind === "health") {
     return (
       <>
         {skip}
         <main id="main" tabIndex={-1} className="customer-app mx-auto w-full max-w-5xl px-4 outline-none">
-          <HealthForm {...data.form} />
+          <HealthForm {...data.form} intro={intro} />
         </main>
       </>
     );
   }
-  const { wizard, gift, coupons } = data;
   return (
     <>
       {skip}
       <main id="main" tabIndex={-1} className="customer-app mx-auto w-full max-w-3xl px-4 outline-none">
-        <Wizard
-          {...wizard}
-          intro={gift || coupons.length ? <>{gift ? <ReferralGift from={gift.from} figure={gift.figure} /> : null}<SubscribeCouponsPreview coupons={coupons} /></> : undefined}
-        />
+        <Wizard {...data.wizard} intro={intro} />
       </main>
     </>
   );

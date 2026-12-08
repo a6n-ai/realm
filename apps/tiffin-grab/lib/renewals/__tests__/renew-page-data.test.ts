@@ -55,6 +55,7 @@ describe("renewPageData", () => {
     const { a, b } = await asAlpha();
     const data = await renewPageData(a.user.id, null, {});
     if (data.kind !== "quick") throw new Error(data.kind);
+    expect(Array.isArray(data.modes)).toBe(true);
     expect(data.quick.sourceOrderPublicId).toBe(a.order.publicId);
     expect(JSON.parse(JSON.stringify(data))).toEqual(data);
     const sent = JSON.stringify(data);
@@ -65,6 +66,8 @@ describe("renewPageData", () => {
     const { a } = await asAlpha();
     const data = await renewPageData(a.user.id, null, { full: "1", c: "save10" });
     if (data.kind !== "wizard") throw new Error(data.kind);
+    expect(data.wizard.initialPlanType).toBe("tiffin");
+    expect(Array.isArray(data.wizard.modes)).toBe(true);
     expect(data.wizard.origin).toBe("subscribe");
     expect(data.wizard.promoCodes).toEqual(["SAVE10"]);
     expect(data.wizard.quote).toBeNull();

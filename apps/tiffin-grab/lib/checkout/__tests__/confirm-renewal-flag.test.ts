@@ -53,6 +53,11 @@ describe("confirmSubscription derives the Meta renewal flag from the picked plan
     expect(eligible()).toBe(false);
   });
 
+  it("never takes the staff-only lead owner or rep coupon from the request", async () => {
+    await confirmSubscription(input("veg", { currentOwner: 1n, repCoupon: { code: "REP", requestedAmount: 50 } }));
+    expect(createOrder.mock.calls.at(-1)![0]).toMatchObject({ currentOwner: null, repCoupon: null });
+  });
+
   it("the wizard's renew origin still marks a renewal", async () => {
     lastRunningTiffinDate.mockResolvedValue(null);
     await confirmSubscription(input("veg", { planRenewal: true }));

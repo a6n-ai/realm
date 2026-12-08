@@ -29,7 +29,7 @@ export function healthCatalog(o: { frequencies?: ReturnType<typeof freq>[]; tria
 
 export const releasedWeeks = ["2026-12-13", "2026-12-20", "2026-12-27"].map((weekStart) => ({
   weekStart,
-  dishes: [{ publicId: "d1", name: "Dish one", planKey: "healthy" }, { publicId: "d2", name: "Dish two", planKey: "healthy" }],
+  dishes: ["one", "two"].map((n, i) => ({ publicId: `d${i + 1}`, name: `Dish ${n}`, planKey: "healthy", photo: null, blurb: "" })),
 }));
 
 export function healthProps(o: Partial<HealthFormProps> = {}): HealthFormProps {

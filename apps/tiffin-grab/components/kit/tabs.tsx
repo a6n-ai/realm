@@ -1,11 +1,11 @@
 "use client";
 
-import { useRef, type KeyboardEvent } from "react";
+import { useRef, type KeyboardEvent, type ReactNode } from "react";
 import { cn, FONT, FOCUS } from "./cn";
 
 export interface TabItem {
   id: string;
-  label: string;
+  label: ReactNode;
 }
 
 interface TabsProps {

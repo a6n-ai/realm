@@ -5,6 +5,9 @@ import { Button, Sheet } from "@/components/kit";
 import { AddonsPanel } from "@/components/wizard/addons-panel";
 import { Checkout } from "@/components/checkout/checkout";
 import { RenewPlanStep } from "@/components/renew/renew-plan-step";
+import { ModeSwitch } from "@/components/customer/shell/mode-switch";
+import { wizardSession } from "@/lib/wizard/session";
+import type { PlanType } from "@/db/schema/enums";
 import { useQuickRenew } from "@/components/renew/use-quick-renew";
 import type { QuickRenewData } from "@/lib/renewals/quick-renew-types";
 import type { CheckoutProps } from "@/lib/checkout/load-props";
@@ -15,7 +18,9 @@ import type { CheckoutProps } from "@/lib/checkout/load-props";
  * re-renders from the server's picks (unsaved plan edits are lost); nothing is written to sessionStorage.
  * Checkout's own useBounceAfterPaid is the only one: a second would fight it over the SEEN stamp.
  */
-export function RenewCheckout({ data, checkout }: { data: QuickRenewData; checkout: CheckoutProps }) {
+export function RenewCheckout({ data, checkout, modes = [] }: { data: QuickRenewData; checkout: CheckoutProps; modes?: { mode: PlanType; label: string }[] }) {
+  // A server refresh hands down a new `data.initial` object; the first one is what `q.sel` started as.
+  const [initial] = useState(data.initial);
   const q = useQuickRenew({ ...data, submitLabel: "", onSubmit: async () => null });
   const [addonsOpen, setAddonsOpen] = useState(false);
 
@@ -30,6 +35,7 @@ export function RenewCheckout({ data, checkout }: { data: QuickRenewData; checko
           price: q.price.result,
           canContinue: q.canSubmit,
           pending: q.price.loading,
+          trailing: modes.length > 1 ? <ModeSwitch mode="tiffin" options={modes} ask={q.sel !== initial} onPick={() => wizardSession.clearDraft()} hrefFor={(next) => `/me/renew?mode=${next}`} /> : undefined,
         }}
       />
       <Sheet

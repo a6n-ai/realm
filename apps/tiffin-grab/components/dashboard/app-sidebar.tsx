@@ -507,7 +507,7 @@ export function AppSidebar({
                 )}
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => signOut({ fetchOptions: { onSuccess: () => { window.location.href = "/login"; } } })}>
+              <DropdownMenuItem onClick={() => signOut()}>
                 <LogOutIcon data-icon="inline-start" />
                 Sign out
               </DropdownMenuItem>

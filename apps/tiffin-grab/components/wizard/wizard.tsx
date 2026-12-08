@@ -38,6 +38,7 @@ import type { CheckoutProps } from "@/lib/checkout/load-props";
 import { IdentityGate } from "./identity-gate";
 import { PauseCircle, Star, Truck } from "lucide-react";
 import { DeliveryCheck } from "./delivery-check";
+import { ModeSwitch } from "@/components/customer/shell/mode-switch";
 
 // Three pages over the four step checks (selections.ts keeps them, and checkout routes back by them):
 // diet + meal size share page 0 (steps 0 and 1); schedule (2) and start date + length (3) keep their own.
@@ -84,9 +85,12 @@ function PlanWizard({
   signIn,
   trust = null,
   intro,
+  modes = [],
 }: {
   /** The mode (?mode=healthy or the tg_mode cookie): only that template's plans are offered, and the first one is preselected. */
   initialPlanType?: PlanType;
+  /** The templates open for sale; with two, the top bar gets the Health toggle. */
+  modes?: { mode: PlanType; label: string }[];
   /** Offers to show on the first page (coupons a visitor can use, a friend's referral gift). */
   intro?: ReactNode;
   /** Real proof shown under the steps: the Google rating, and whether delivery is free. */
@@ -146,6 +150,9 @@ function PlanWizard({
   const startBound = pickedWindow ? pickedWindow.earliestStart : minStartDate;
   const lastRunning = pickedWindow ? pickedWindow.lastTiffin : lastTiffin;
   const [result, setResult] = useState<PricingResult | null>(null);
+  // The customer's own work, which the mode toggle asks before clearing. Defaults, effects and quotes are not.
+  const [touched, setTouched] = useState(false);
+  const touch = () => setTouched(true);
   // First-order codes the signed-out price includes: checkout re-tries them signed in and says why if one drops.
   const [newOnlyCodes, setNewOnlyCodes] = useState<string[]>([]);
   const prevStep = useRef(step);
@@ -171,6 +178,7 @@ function PlanWizard({
       if (blockedAt != null && pageOf(blockedAt) < savedStep) savedStep = pageOf(blockedAt);
       /* eslint-disable react-hooks/set-state-in-effect */
       setSelections(restored);
+      setTouched(true);
       if (trial != null && catalog.mealSizes.some((m) => m.publicId === saved.mealSizeId && m.trial) && savedStep === 2) savedStep = 3;
       if (savedStep === 0 || savedStep === 2 || savedStep === 3) {
         prevStep.current = savedStep;
@@ -183,6 +191,8 @@ function PlanWizard({
   }, []);
 
   const set = (patch: Partial<WizardSelections>) => setSelections((s) => ({ ...s, ...patch }));
+  // For controls outside the step body, whose capture handlers do not see their taps.
+  const setByCustomer = (patch: Partial<WizardSelections>) => { touch(); set(patch); };
 
   useReprice(
     () => {
@@ -292,7 +302,12 @@ function PlanWizard({
   );
   const builder = (
     <div className="pb-[calc(var(--bottom-bar-h,7rem)+1rem)] sm:pb-6">
-      <SubscribeChrome closeHref={closeHref} onBack={goBack} stepTag={stepLabels[progressIndex]} />
+      <SubscribeChrome
+        closeHref={closeHref}
+        onBack={goBack}
+        stepTag={stepLabels[progressIndex]}
+        trailing={modes.length > 1 ? <ModeSwitch mode={initialPlanType ?? "tiffin"} options={modes} ask={touched} onPick={() => wizardSession.clearDraft()} hrefFor={(next) => `${window.location.pathname}?mode=${next}`} /> : undefined}
+      />
 
       <Progress steps={CHECKOUT_STEPS} current={0} planParts={stepLabels.length} planAt={progressIndex} planNames={stepLabels} />
 
@@ -322,7 +337,7 @@ function PlanWizard({
         <div className="mb-6 empty:hidden"><DeliveryCheck onlyWhenChecked /></div>
       )}
 
-      {selections.mealSizeId && !trialSelected && <BestDeal key={step} vary={step === 0 ? "bundle" : step === 2 ? "frequency" : "duration"} catalog={catalog} selections={selections} set={set} />}
+      {selections.mealSizeId && !trialSelected && <BestDeal key={step} vary={step === 0 ? "bundle" : step === 2 ? "frequency" : "duration"} catalog={catalog} selections={selections} set={setByCustomer} />}
 
       <AnimatePresence mode="popLayout" initial={false} custom={sign}>
         <m.div
@@ -332,6 +347,8 @@ function PlanWizard({
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: -slide * sign }}
           transition={spring}
+          onClickCapture={touch}
+          onChangeCapture={touch}
         >
           <h2 className="mb-6 text-large-title leading-[1.06] font-bold tracking-[-0.03em] text-balance sm:text-large-title">{questions[progressIndex]}</h2>
 
@@ -381,7 +398,7 @@ function PlanWizard({
         }
       >
         <p className="text-muted-foreground -mt-1 mb-3 text-footnote">Optional extras for your {catalog.mealSizes.find((m) => m.publicId === selections.mealSizeId)?.name ?? "meal"}, billed per tiffin.</p>
-        <AddonsPanel bare addons={offered} categoryLabels={catalog.categoryLabels} categoryIcons={catalog.categoryIcons} selections={selections} set={set} className="pb-2" />
+        <AddonsPanel bare addons={offered} categoryLabels={catalog.categoryLabels} categoryIcons={catalog.categoryIcons} selections={selections} set={setByCustomer} className="pb-2" />
       </Sheet>
 
       {trust ? <TrustLine {...trust} /> : null}

@@ -2,10 +2,11 @@ import type { ComponentProps } from "react";
 import type { HealthForm } from "@/components/health-form/health-form";
 import type { Wizard } from "@/components/wizard/wizard";
 import { siteForPlanType } from "@/lib/brand";
+import { loadCatalogSnapshot } from "@/lib/catalog/load";
 import { couponsService } from "@/lib/coupons/coupons.service";
 import { loadHealthFormInputs } from "@/lib/health-form/inputs";
 import { formKind } from "@/lib/health-form/meal-form";
-import { modeOptions, subscribeMeta } from "@/lib/health-form/page-meta";
+import { modeOptions, quoteModeQuery, subscribeMeta, wizardPlanType } from "@/lib/health-form/page-meta";
 import { deliveryIsFree } from "@/lib/landing/live-figures";
 import type { PageText } from "@/lib/landing/meta";
 import { summaryOrNull } from "@/lib/landing/reviews";
@@ -25,6 +26,13 @@ import { googleSignInEnabled } from "@foundry/auth";
 export type SubscribeParams = QuoteParams & { error?: string; ref?: string; mode?: string };
 export type SubscribeRequest = { orgId: string | null; modeCookie: string | undefined; refCookie: string | undefined };
 
+/** A quote link into another mode than the cookie's goes to the same link naming that mode, so the mode cookie gets written. */
+export async function quoteModeHref(params: SubscribeParams, orgId: string | null, modeCookie: string | undefined) {
+  if (!params.p) return null;
+  const query = quoteModeQuery(await loadCatalogSnapshot(orgId), params, parseMode(modeCookie));
+  return query ? `/subscribe${query}` : null;
+}
+
 /**
  * The signed-out builder. The caller has already sent a signed-in visitor on: they order from /me/renew,
  * with their own prefill and current-plan hints. The email is asked at "Continue to checkout".
@@ -32,7 +40,7 @@ export type SubscribeRequest = { orgId: string | null; modeCookie: string | unde
 export async function subscribePageData(params: SubscribeParams, request: SubscribeRequest) {
   // The cookie wins here, but a ?mode= on this very request may not be written yet.
   const mode = parseMode(params.mode) ?? parseMode(request.modeCookie);
-  const [coupons, inputs, reviews] = await Promise.all([couponsService.listAvailable(), loadBuilderInputs(request.orgId), summaryOrNull(siteForPlanType(mode))]);
+  const [coupons, inputs, reviews, open] = await Promise.all([couponsService.listAvailable(), loadBuilderInputs(request.orgId), summaryOrNull(siteForPlanType(mode)), openModes(request.orgId)]);
   const { catalog, client, today, holidayDates, popular, trial } = inputs;
   // A mode with nothing to sell (Health before its plans have priced sizes) must say so: the wizard
   // only checks that the mode has a plan, not that the plan has a priced size.
@@ -43,8 +51,11 @@ export async function subscribePageData(params: SubscribeParams, request: Subscr
   // ?ref= first: on a share link's first hit the cookie is set on the response, so the request does not carry it yet.
   const referralCode = parseReferralCode(params.ref) ?? (request.refCookie ?? "");
   const signIn = { googleClientId: googleSignInEnabled() ? googleClientId() : null, oauthError: params.error ?? null, referralCode };
+  // A share link's gift, said here so it never looks lost between the friend page and payment.
+  const [referrer, offer] = referralCode ? await Promise.all([findReferrerByCode(referralCode), loadReferralOffer()]) : [null, null];
+  const gift = referrer && offer?.friend ? { from: referrer.firstName, figure: offer.friend.big } : null;
   if (mode && formKind(mode) === "health") {
-    const [health, open] = await Promise.all([loadHealthFormInputs(request.orgId, mode), openModes(request.orgId)]);
+    const health = await loadHealthFormInputs(request.orgId, mode);
     if (health) {
       const quote = selectionsFromQuote(health.client, params);
       const initial = withFirstStart(health.client, quote ?? initialSelections, health.today, null, health.holidayDates);
@@ -64,19 +75,16 @@ export async function subscribePageData(params: SubscribeParams, request: Subscr
         freeDelivery: health.freeDelivery,
         modes: modeOptions(open),
       } satisfies ComponentProps<typeof HealthForm>;
-      return { kind: "health" as const, form };
+      return { kind: "health" as const, form, gift, coupons: coupons.filter((c) => !c.planTypes.length || c.planTypes.includes(health.category)) };
     }
   }
   const trust = { rating: reviews?.rating ?? 0, reviews: reviews?.total ?? 0, freeDelivery: deliveryIsFree(catalog) };
   const quoted = selectionsFromQuote(client, params);
   const initial = withFirstStart(client, quoted ?? initialSelections, today, null, holidayDates);
-  // A share link's gift, said here so it never looks lost between the friend page and payment.
-  const [referrer, offer] = referralCode ? await Promise.all([findReferrerByCode(referralCode), loadReferralOffer()]) : [null, null];
-  const gift = referrer && offer?.friend ? { from: referrer.firstName, figure: offer.friend.big } : null;
   // Checked with `satisfies`, not a return type: Wizard also takes JSX props, which never come from here.
   const wizard = {
     catalog: client,
-    initialPlanType: mode ?? undefined,
+    initialPlanType: wizardPlanType(mode),
     closeHref: "/",
     exitHref: "/",
     origin: "subscribe" as const,
@@ -88,6 +96,7 @@ export async function subscribePageData(params: SubscribeParams, request: Subscr
     trial,
     trust,
     signIn,
+    modes: modeOptions(open),
   } satisfies ComponentProps<typeof Wizard>;
   return { kind: "builder" as const, wizard, gift, coupons };
 }
