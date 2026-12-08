@@ -28,6 +28,7 @@ describe("transactional email templates", () => {
     ["holiday_declared", "Hi {{order.customerName}}, our kitchen is closed on {{order.date}}."],
     ["holiday_removed", "Hi {{order.customerName}}, we told you our kitchen would be closed on {{order.date}} for {{order.holidayName}}."],
     ["order_renewal_reminder", "Hi {{order.customerName}}, your {{order.mealSize}} plan ends {{order.lastTiffinWhen}}."],
+    ["cutoff_changed", "Hi {{cutoff.customerName}}, here is when changes close for your deliveries."],
     ["order_receipt", "Hi {{order.customerName}}, your receipt for order {{order.code}} ({{order.mealSize}}) is attached as a PDF."],
   ])("%s keeps its greeting line", async (event, line) => {
     const t = TEMPLATES.find((x) => x.event === event)!;
