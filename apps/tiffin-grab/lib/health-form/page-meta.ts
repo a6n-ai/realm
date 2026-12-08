@@ -1,4 +1,4 @@
-import { cache } from "react";
+import { cache } from "@/lib/runtime/request-cache";
 import type { Metadata } from "next";
 import { BRAND_NAME, HEALTH_BRAND_NAME } from "@/lib/brand";
 import type { PlanType } from "@/db/schema/enums";

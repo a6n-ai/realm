@@ -18,6 +18,7 @@ export default defineConfig({
     alias: {
       // Before "@", which would match it first.
       "@/lib/navigation/replace-view-url": fileURLToPath(new URL("./src/shims/replace-view-url.ts", import.meta.url)),
+      "@/lib/runtime/request-cache": fileURLToPath(new URL("./src/shims/request-cache.ts", import.meta.url)),
       "@": root,
       "@opennextjs/cloudflare": fileURLToPath(new URL("./src/shims/opennext-cloudflare.ts", import.meta.url)),
       // TanStack's marker, so import protection fails a client build that reaches a server module, as Next did.

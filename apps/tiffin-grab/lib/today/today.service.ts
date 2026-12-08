@@ -1,6 +1,6 @@
 import { orgScope, type Visible, noVisibleOrgs } from "@/lib/tenant/org-scope";
 import { paymentMethodLabel } from "@/lib/payments/method-label";
-import { cache } from "react";
+import { cache } from "@/lib/runtime/request-cache";
 import { displayName } from "@/lib/inquiries/display";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { formatMoney, tzOffsetMinutes, zonedDateIso } from "@foundry/commons";

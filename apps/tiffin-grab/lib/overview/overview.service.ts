@@ -1,7 +1,7 @@
 import { orgScope, type Visible, noVisibleOrgs } from "@/lib/tenant/org-scope";
 import { ratePct } from "@/lib/money";
 import "server-only";
-import { cache } from "react";
+import { cache } from "@/lib/runtime/request-cache";
 import { and, eq, gt, gte, isNotNull, isNull, lte, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { deliveries, orders, plans, users } from "@/db/schema";

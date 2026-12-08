@@ -1,4 +1,4 @@
-import { cache } from "react";
+import { cache } from "@/lib/runtime/request-cache";
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { zonedDateIso } from "@foundry/commons";
 import { db } from "@/db/client";

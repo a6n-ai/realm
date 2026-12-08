@@ -1,4 +1,4 @@
-import { cache } from "react";
+import { cache } from "@/lib/runtime/request-cache";
 import { walletService } from "@/lib/wallet/wallet.service";
 
 // Display-only. Money paths call walletService.balance directly.

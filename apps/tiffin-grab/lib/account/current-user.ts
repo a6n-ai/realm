@@ -1,4 +1,4 @@
-import { cache } from "react";
+import { cache } from "@/lib/runtime/request-cache";
 import { redirect } from "next/navigation";
 import { NotFoundError, type RoleValue } from "@foundry/commons";
 import { getSession } from "@/lib/auth/session";

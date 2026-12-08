@@ -1,4 +1,4 @@
-import { cache } from "react";
+import { cache } from "@/lib/runtime/request-cache";
 import { headers } from "next/headers";
 import { createGetSession } from "@foundry/auth/session";
 import { ensureActiveOrganization } from "@foundry/auth";
