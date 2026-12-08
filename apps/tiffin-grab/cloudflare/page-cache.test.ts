@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { cachedPage, isCacheablePage } from "./page-cache.js";
+import { cachedPage, edgeTtl, isCacheablePage } from "./page-cache.js";
 
 const req = (url: string, headers: Record<string, string> = {}, method = "GET") => new Request(url, { method, headers });
 
@@ -17,6 +17,24 @@ const ctx = () => {
 };
 const page = (headers: Record<string, string> = {}) =>
   new Response("<html>", { status: 200, headers: { "cache-control": "public, max-age=0, must-revalidate, s-maxage=60", ...headers } });
+
+describe("map files", () => {
+  it("are cached on every host, signed in or not", () => {
+    for (const url of ["https://tiffingrab.ca/api/map/tiles/10/286/373", "https://app.tiffingrab.ca/api/map/style", "https://health.tiffingrab.ca/api/map/sprites/sprites.png"]) {
+      expect(isCacheablePage(req(url, { cookie: "franchise=x" }))).toBe(true);
+    }
+  });
+
+  it("are not cached with a query, which would give anyone unlimited cache keys", () => {
+    expect(isCacheablePage(req("https://app.tiffingrab.ca/api/map/tiles/10/286/373?x=1"))).toBe(false);
+  });
+
+  it("keep tiles a day and the style five minutes, as their own headers promise", () => {
+    expect(edgeTtl(req("https://app.tiffingrab.ca/api/map/tiles/10/286/373"), {})).toBe(86400);
+    expect(edgeTtl(req("https://app.tiffingrab.ca/api/map/glyphs/Noto%20Sans%20Regular/0-255.pbf"), {})).toBe(86400);
+    expect(edgeTtl(req("https://app.tiffingrab.ca/api/map/style"), { CF_CACHE_PURGE_TOKEN: "t" })).toBe(300);
+  });
+});
 
 describe("isCacheablePage", () => {
   it("caches the public API and discovery docs, query included, cookies or not", () => {

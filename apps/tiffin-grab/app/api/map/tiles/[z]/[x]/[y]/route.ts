@@ -17,7 +17,8 @@ export async function GET(
     const bytes = await tile(Number(z), Number(x), Number(y));
     // Outside the area we hold: an empty tile, so the map keeps working.
     if (!bytes) return new Response(null, { status: 204, headers: MAP_HEADERS });
-    return new Response(bytes, { headers: { ...MAP_HEADERS, "content-type": "application/vnd.mapbox-vector-tile" } });
+    // x-protobuf, not the vector-tile type: Cloudflare compresses only the former.
+    return new Response(bytes, { headers: { ...MAP_HEADERS, "content-type": "application/x-protobuf" } });
   } catch (e) {
     createLogger("maps").error({ z, x, y, err: (e as Error).message }, "tile request failed");
     return new Response("Tile unavailable", { status: 502 });
