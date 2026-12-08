@@ -24,7 +24,7 @@ const OSM_FALLBACK = {
 const STYLE_HEADERS = { ...MAP_HEADERS, "cache-control": "public, max-age=300, stale-while-revalidate=3600" };
 
 export async function GET(): Promise<Response> {
-  if (!(await hasTiles())) return Response.json(OSM_FALLBACK, { headers: STYLE_HEADERS });
+  if (!(await hasTiles())) return Response.json(OSM_FALLBACK, { headers: { ...MAP_HEADERS, "cache-control": "no-store" } });
 
   // Absolute and not from request.url: MapLibre parses tile templates with `new URL()`, and behind
   // a proxy request.url can be the internal bind address.

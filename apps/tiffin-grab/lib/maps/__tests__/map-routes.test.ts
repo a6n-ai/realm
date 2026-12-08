@@ -20,7 +20,8 @@ describe("tiles", () => {
     maps.tile.mockResolvedValue(new ArrayBuffer(4));
     const res = await tileAt("10", "285", "373");
     expect(res.status).toBe(200);
-    expect(res.headers.get("content-type")).toBe("application/vnd.mapbox-vector-tile");
+    // Cloudflare compresses this type; it sends application/vnd.mapbox-vector-tile uncompressed.
+    expect(res.headers.get("content-type")).toBe("application/x-protobuf");
     expect(res.headers.get("access-control-allow-origin")).toBe("*");
     expect(maps.tile).toHaveBeenCalledWith(10, 285, 373);
   });
@@ -55,8 +56,10 @@ describe("style", () => {
 
   it("falls back to OpenStreetMap when we have no tiles", async () => {
     maps.hasTiles.mockResolvedValue(false);
-    const body = await (await style()).json();
-    expect(Object.keys(body.sources)).toEqual(["osm"]);
+    const res = await style();
+    expect(Object.keys((await res.json()).sources)).toEqual(["osm"]);
+    // Never stored: one failed read would otherwise serve the fallback to everyone from the edge.
+    expect(res.headers.get("cache-control")).toBe("no-store");
   });
 });
 

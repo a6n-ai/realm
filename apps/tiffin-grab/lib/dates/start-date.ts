@@ -27,7 +27,9 @@ export function validateStartDate(startDate: string, deliveryDays: readonly stri
     throw new ValidationError("Start date must be on or after the next available weekday");
   }
   if (!deliveryDays.includes(weekdayKey(start))) {
-    throw new ValidationError("This plan cannot start on the selected day");
+    const picked = start.toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
+    const allowed = deliveryDays.map((d) => d.charAt(0).toUpperCase() + d.slice(1)).join(", ");
+    throw new ValidationError(`This plan doesn't deliver on ${picked}s. Choose a start date on ${allowed}.`);
   }
 }
 

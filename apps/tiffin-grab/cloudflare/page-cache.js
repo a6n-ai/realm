@@ -25,16 +25,24 @@ const PUBLIC_DATA = /^\/(?:api\/public\/v1\/|\.well-known\/)/;
 // llms.txt and pricing.md render per request (they read the catalog); they already promise a five-minute edge copy.
 const AGENT_DOCS = /^\/(?:llms\.txt|pricing\.md)$/;
 const DOC_TTL_S = 300;
+// Map files from our bucket are the same for everyone on every host. Tiles, fonts and icons change only when
+// the map is rebuilt; the style changes with a deploy, so it stays short.
+const MAP_FILES = /^\/api\/map\//;
+const MAP_TTL_S = 86400;
 
 /** Seconds to keep this response. The public API keys on its query, which purge-by-URL can't list, so it stays short. */
 export function edgeTtl(request, env) {
-  if (AGENT_DOCS.test(new URL(request.url).pathname)) return DOC_TTL_S;
+  const { pathname } = new URL(request.url);
+  if (pathname === "/api/map/style" || AGENT_DOCS.test(pathname)) return DOC_TTL_S;
+  if (MAP_FILES.test(pathname)) return MAP_TTL_S;
   return env?.CF_CACHE_PURGE_TOKEN && !PUBLIC_DATA.test(new URL(request.url).pathname) ? PAGE_TTL_S : EDGE_TTL_S;
 }
 
 export function isCacheablePage(request) {
   if (request.method !== "GET") return false;
-  const { host, pathname } = new URL(request.url);
+  const { host, pathname, search } = new URL(request.url);
+  // No query: MapLibre never sends one, and each would be a new cache entry.
+  if (MAP_FILES.test(pathname)) return search === "";
   if (host === HOST && (PUBLIC_DATA.test(pathname) || AGENT_DOCS.test(pathname))) return true;
   // The key ignores headers, so an agent's markdown request (proxy.ts serves it) must not share the page's HTML.
   if (/text\/markdown/i.test(request.headers.get("accept") ?? "")) return false;
