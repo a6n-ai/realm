@@ -105,6 +105,19 @@ describe("AuthForm messages", () => {
     await waitFor(() => expect(screen.getByText(/that code has expired/i)).toBeDefined());
   });
 
+  it("loads the next page in full after sign-in, so another person's cached pages never show", async () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    vi.mocked(signIn.email).mockResolvedValue({ data: {}, error: null } as never);
+    render(<AuthForm canUsePin={false} />);
+    fireEvent.click(screen.getByRole("button", { name: /password/i }));
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "a@example.com" } });
+    fireEvent.change(document.querySelector("input[type=password]")!, { target: { value: "a-long-password" } });
+    fireEvent.click(screen.getByRole("button", { name: /^sign in$/i }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/dashboard"));
+    vi.unstubAllGlobals();
+  });
+
   it("explains a wrong password and points at reset", async () => {
     vi.mocked(signIn.email).mockResolvedValue({ error: { status: 401, message: "Invalid email or password" } } as never);
     render(<AuthForm canUsePin={false} />);

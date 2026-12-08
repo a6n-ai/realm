@@ -81,8 +81,8 @@ export function AuthForm({
 
   async function landSignedIn() {
     await clearLockSession();
-    router.push(callbackUrl ?? "/dashboard");
-    router.refresh();
+    // A full load: the router keeps page data in memory, possibly from whoever used this tab before.
+    window.location.assign(callbackUrl ?? "/dashboard");
   }
 
   const HEAD: Record<Exclude<Mode, "pin">, { title: string; tagline?: string }> = {
@@ -221,7 +221,6 @@ const passwordSchema = z.object({
 });
 
 function PasswordPanel({ canUsePin, onUsePin, onUseEmailOtp }: { canUsePin: boolean; onUsePin: () => void; onUseEmailOtp: () => void }) {
-  const router = useRouter();
   const params = useSearchParams();
   const [error, setError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
@@ -246,8 +245,7 @@ function PasswordPanel({ canUsePin, onUsePin, onUseEmailOtp }: { canUsePin: bool
     }
     // A full sign-in clears any prior lock so we don't bounce to a PIN prompt.
     await clearLockSession();
-    router.push(safeCallbackUrl(params.get("callbackUrl")) ?? "/dashboard");
-    router.refresh();
+    window.location.assign(safeCallbackUrl(params.get("callbackUrl")) ?? "/dashboard");
   }
 
   return (
@@ -325,7 +323,6 @@ function PasswordPanel({ canUsePin, onUsePin, onUseEmailOtp }: { canUsePin: bool
 }
 
 function PinPanel({ onUsePassword }: { onUsePassword: () => void }) {
-  const router = useRouter();
   const [pin, setPin] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -335,8 +332,7 @@ function PinPanel({ onUsePassword }: { onUsePassword: () => void }) {
     setError(null);
     const res = await verifyPinAction(value);
     if (res.ok) {
-      router.push("/dashboard");
-      router.refresh();
+      window.location.assign("/dashboard");
       return;
     }
     if (res.forcePassword) {
