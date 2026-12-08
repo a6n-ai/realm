@@ -1,5 +1,8 @@
+import path from "node:path";
 import type { Page } from "@playwright/test";
 import { test, expect } from "../fixtures";
+import { testPhone } from "../helpers/phone";
+import { mailedCode, throwawayDb } from "../helpers/staff";
 
 const MEAL = "4 Item Thali — Regular";
 
@@ -57,6 +60,58 @@ async function toSavePlan(page: Page) {
 }
 
 test.describe("subscribe -> checkout journey", () => {
+  test("a new customer checks out by e-Transfer, and the screenshot reaches the payment", async ({ page }) => {
+    test.setTimeout(180_000);
+    const stamp = Date.now();
+    const email = `e2e-checkout-${stamp}@example.com`;
+    // Sending a code is rate limited by caller address.
+    await page.setExtraHTTPHeaders({ "cf-connecting-ip": `10.${stamp % 250}.${Math.floor(Math.random() * 250)}.9` });
+    const sql = throwawayDb();
+    try {
+      await toSavePlan(page);
+      await page.getByLabel("Email").fill(email);
+      await page.getByRole("button", { name: /^Continue( with email)?$/ }).click();
+      await page.getByLabel("Full name").fill("E2E Checkout");
+      await page.getByRole("button", { name: "Send my code" }).click();
+      const code = page.getByLabel(/^Code sent to/);
+      await expect(code).toBeVisible();
+      // Typing the sixth digit submits by itself.
+      await code.pressSequentially(await mailedCode(email));
+
+      await page.waitForURL(/\/checkout/, { timeout: 30_000 });
+      // The checkout paints before it hydrates, so press again until the address sheet is there.
+      const sheet = page.getByRole("dialog", { name: "Delivery address" });
+      await expect(async () => {
+        await page.getByRole("button", { name: /^Add delivery address/ }).click({ timeout: 3_000 });
+        await expect(sheet).toBeVisible({ timeout: 3_000 });
+      }).toPass({ timeout: 30_000 });
+      await sheet.getByRole("combobox", { name: "Street address" }).fill("123 Test St");
+      await sheet.getByRole("textbox", { name: "City" }).fill("Toronto");
+      await sheet.getByRole("textbox", { name: "Postal code" }).fill("M5H 2N2");
+      await sheet.getByRole("button", { name: "Use this address" }).click();
+      await expect(sheet).toBeHidden();
+      await page.getByRole("textbox", { name: "Phone" }).fill(testPhone());
+      await page.getByRole("button", { name: "Continue to payment" }).click();
+      await expect(page.getByRole("radio", { name: /interac/i })).toBeChecked();
+      await page.getByRole("button", { name: "Confirm subscription" }).click();
+
+      const dialog = page.getByRole("dialog", { name: /by e-Transfer$/ });
+      await expect(dialog).toBeVisible({ timeout: 30_000 });
+      await dialog.locator('input[type="file"]').setInputFiles(path.join(__dirname, "../fixtures/payment-proof.png"));
+      await dialog.getByRole("button", { name: "I've sent the payment" }).click();
+      await expect(page.getByText("Submitted · we'll verify", { exact: false }).first()).toBeVisible({ timeout: 30_000 });
+
+      const [payment] = await sql`select p.status, p.method, p.proof from payments p join orders o on o.id = p.order_id
+        join users u on u.id = o.user_id where u.email = ${email}`;
+      expect(payment).toMatchObject({ method: "etransfer", status: "pending_verification" });
+      expect(payment!.proof).toBeTruthy();
+    } finally {
+      // Its deliveries would show up in the dispatch and label specs.
+      await sql`delete from deliveries where order_id in (select o.id from orders o join users u on u.id = o.user_id where u.email = ${email})`;
+      await sql.end();
+    }
+  });
+
   test("signed out: Continue to checkout asks for the email in place, with the plan and price above it", async ({ page }) => {
     await toSavePlan(page);
     await expect(page.getByText("Your plan", { exact: true })).toBeVisible();

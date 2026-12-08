@@ -1,7 +1,7 @@
-import { createHash } from "node:crypto";
+import path from "node:path";
 import { expect, test, type APIResponse, type PlaywrightWorkerArgs } from "@playwright/test";
 import { apiSignIn } from "../helpers/auth";
-import { adminOrganization, copyOfCustomer, throwawayDb } from "../helpers/staff";
+import { adminOrganization, copyOfCustomer, mailedCode, throwawayDb } from "../helpers/staff";
 
 // Cookies better-auth sets while a handler or a server action runs have to reach the browser.
 const BUILDS = { next: "http://localhost:8787", start: "http://localhost:8788" };
@@ -54,18 +54,6 @@ test("a refused invitation signs the visitor out on the reply, as on Next", asyn
   expect(cleared(start.cookies)).toEqual(cleared(next.cookies));
 });
 
-/** The code the app just mailed. Only its hash is stored, and six digits are quick to try. */
-async function mailedCode(email: string) {
-  const sql = throwawayDb();
-  const [row] = await sql`select value from verification where identifier = ${`sign-in-otp-${email}`} order by created_at desc limit 1`.finally(() => sql.end());
-  const stored = (row?.value as string | undefined)?.split(":")[0];
-  for (let n = 0; n < 1_000_000; n++) {
-    const code = String(n).padStart(6, "0");
-    if (createHash("sha256").update(code).digest("base64url") === stored) return code;
-  }
-  throw new Error("no six-digit code matches the stored hash");
-}
-
 // The action signs the invitee in server-side, so its session cookie travels the same way.
 for (const [build, baseURL] of Object.entries(BUILDS)) {
   test(`an invitee signs in through the invitation page and keeps the session (${build})`, async ({ browser }) => {
@@ -87,5 +75,57 @@ for (const [build, baseURL] of Object.entries(BUILDS)) {
     expect((await context.cookies()).map((c) => c.name)).toEqual(expect.arrayContaining(["tiffingrab.session_token"]));
     expect((await (await context.request.get("/api/auth/get-session")).json())?.user.email).toBe(creds.email);
     await context.close();
+  });
+}
+
+// A new hire's whole path: invited from the dashboard, no password until they choose one.
+for (const [build, baseURL] of Object.entries(BUILDS)) {
+  test(`a new person invited from the dashboard sets a password and signs in with it (${build})`, async ({ browser, playwright }) => {
+    const creds = { email: `e2e-hire-${build}-${Date.now()}@example.com`, password: `Hire-${Date.now()}-x!` };
+    const headers = { "cf-connecting-ip": `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.10` };
+    const sql = throwawayDb();
+    try {
+      const admin = await browser.newContext({ baseURL, storageState: path.join(process.cwd(), "e2e/.auth/admin.json") });
+      const desk = await admin.newPage();
+      await desk.goto("/dashboard/organization/members");
+      const dialog = desk.getByRole("dialog", { name: "Invite user" });
+      await expect(async () => {
+        await desk.getByRole("button", { name: /^Invite/ }).first().click({ timeout: 3_000 });
+        await expect(dialog).toBeVisible({ timeout: 3_000 });
+      }).toPass({ timeout: 30_000 });
+      await dialog.getByLabel("Name").fill("E2E Hire");
+      await dialog.getByLabel("Email").fill(creds.email);
+      await dialog.getByRole("button", { name: "Send invite" }).click();
+      await expect(dialog).toBeHidden({ timeout: 30_000 });
+      await admin.close();
+      const [invitation] = await sql`select id from invitation where email = ${creds.email} and status = 'pending'`;
+
+      const context = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] }, extraHTTPHeaders: headers });
+      const page = await context.newPage();
+      await page.goto(`/accept-invitation/${invitation!.id}`);
+      const code = page.getByLabel("Verification code").first();
+      await expect(async () => {
+        await page.getByLabel("Email").fill(creds.email);
+        await page.getByRole("button", { name: "Send code" }).click();
+        await expect(code).toBeVisible({ timeout: 3_000 });
+      }).toPass({ timeout: 30_000 });
+      await code.pressSequentially(await mailedCode(creds.email));
+      await page.waitForURL(/\/set-password/, { timeout: 30_000 });
+      await expect(async () => {
+        await page.getByLabel("New password", { exact: true }).fill(creds.password);
+        await page.getByLabel("Confirm password", { exact: true }).fill(creds.password);
+        await page.locator('form button[type="submit"]').click({ timeout: 3_000 });
+        await page.waitForURL((url) => !url.pathname.startsWith("/set-password"), { timeout: 10_000 });
+      }).toPass({ timeout: 40_000 });
+      await context.close();
+
+      const fresh = await playwright.request.newContext({ baseURL, extraHTTPHeaders: { ...headers, origin: baseURL } });
+      await apiSignIn(fresh, creds);
+      await fresh.dispose();
+    } finally {
+      await sql`delete from member where user_id in (select id from users where email = ${creds.email})`;
+      await sql`delete from invitation where email = ${creds.email}`;
+      await sql.end();
+    }
   });
 }
