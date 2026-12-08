@@ -101,12 +101,10 @@ export const auth = betterAuth({
   // Workers isolates share nothing, so counters go to the rate_limit table there.
   rateLimit: { storage: isWorkers() ? "database" : "memory" },
   // freshAge: the 24h default is too long for change-email / delete-user on a walked-away browser.
-  // cookieCache keeps user additionalFields (role, publicId) but not session ones; if publicId ever goes missing on a
-  // cache hit, disable it.
+  // No cookieCache: a revoked session (suspended, deleted, password reset) must stop on the next request.
   session: {
     expiresIn: SESSION_MAX_AGE_S,
     freshAge: 60 * 60,
-    cookieCache: { enabled: true, strategy: "compact", maxAge: 5 * 60 },
   },
   emailAndPassword: {
     enabled: true,

@@ -101,11 +101,15 @@ function planCell(key: PlanTableColumnKey, r: RenewalRow, today: string, trial: 
     case "last":
       return (
         <TableCell numeric key={key} className="tabular-nums">
-          <HoverHint text={humanDate(r.lastTiffin)}>
-            <span>
-              {humanDate(r.lastTiffin)} <span className="text-muted-foreground">· {whenLabel(r.lastTiffin, today)}</span>
-            </span>
-          </HoverHint>
+          {r.lastTiffin ? (
+            <HoverHint text={humanDate(r.lastTiffin)}>
+              <span>
+                {humanDate(r.lastTiffin)} <span className="text-muted-foreground">· {whenLabel(r.lastTiffin, today)}</span>
+              </span>
+            </HoverHint>
+          ) : (
+            <span className="text-muted-foreground">No tiffins</span>
+          )}
         </TableCell>
       );
     case "outcome":

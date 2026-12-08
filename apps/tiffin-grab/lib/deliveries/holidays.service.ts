@@ -125,14 +125,16 @@ async function announceDeclared(tx: Tx, order: Order, declared: Holiday[], own: 
   }
   if (many && !waiting) outcome = `Our kitchen is closed on ${date}. ${outcome}`;
   const [first, last] = [own[0]!.date, own.at(-1)!.date];
+  // The stored templates print `date` in the email subject and in-app title, so a long list is summed up there and
+  // stays in full in `outcome`. A count between two days stays true when the days are not one unbroken closure.
+  const shortDate = own.length > 3 ? `${own.length} days between ${humanDate(first)} and ${humanDate(last)}` : date;
   await enqueueNotification(tx, {
     event: "holiday_declared",
     recipientId: order.userId!,
-    // An email subject listing a month of dates is unreadable; the body keeps the full list.
-    title: `Closed ${own.length > 3 ? `${humanDate(first)} to ${humanDate(last)}` : `on ${date}`}: ${holiday.name}`,
+    title: `Closed on ${shortDate}: ${holiday.name}`,
     body: outcome,
     href: "/me/deliveries",
-    data: { order: orderTemplateVars(order.deploymentId, user?.name, { holidayName: holiday.name, date, movedTo, lastDate, outcome }) },
+    data: { order: orderTemplateVars(order.deploymentId, user?.name, { holidayName: holiday.name, date: shortDate, movedTo, lastDate, outcome }) },
     dedupeKey: many ? `holiday:${order.publicId}:${holiday.publicId}:${first}:${last}` : `holiday:${holiday.publicId}:${order.publicId}`,
   });
 }

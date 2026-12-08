@@ -42,3 +42,10 @@ regexes = ['''^(tg|tiffin|a6n)(\.[A-Za-z0-9-]+)+$''']
 description = "Old a6n test-binding secret (random-looking, test D1 only; commit 66a9bb1 under apps/a6n-crm). Current tests use readable strings like xplorers."
 targetRules = ["generic-api-key"]
 paths = ['''^apps/a6n(-crm)?/vitest\.config\.ts$''']
+
+[[allowlists]]
+description = "Made-up Gharka test binding (32 counting bytes, commit 74fcf3f60): only this value in this file"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^apps/gharka/vitest\.config\.ts$''']
+regexes = ['''^AAECAwQFBgcICQoL''']

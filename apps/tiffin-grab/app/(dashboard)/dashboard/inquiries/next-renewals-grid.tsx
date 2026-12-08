@@ -27,7 +27,8 @@ const openHref = (row: Row) => (row.customerPublicId ? `/dashboard/inquiries/ren
 function reasonBadge(row: Row, today: string) {
   if (row.reason === "overdue") return <ReasonBadge variant="destructive-light">Follow-up overdue</ReasonBadge>;
   if (row.reason === "due") return <ReasonBadge variant="warning-light">Due today</ReasonBadge>;
-  return row.lastTiffin && row.lastTiffin >= today ? (
+  if (!row.lastTiffin) return <ReasonBadge variant="secondary">No tiffins</ReasonBadge>;
+  return row.lastTiffin >= today ? (
     <ReasonBadge variant="secondary">Ends {humanDate(row.lastTiffin)}</ReasonBadge>
   ) : (
     <ReasonBadge variant="destructive-light">Lapsed {humanDate(row.lastTiffin)}</ReasonBadge>
