@@ -11,7 +11,19 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as DashboardRouteRouteImport } from './routes/dashboard/route'
 import { Route as IconDotsvgRouteImport } from './routes/icon[.]svg'
+import { Route as JoinRouteImport } from './routes/join'
+import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as ApiNotificationsRouteImport } from './routes/api/notifications'
+import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiDiscountsIndexRouteImport } from './routes/api/discounts/index'
+import { Route as ApiDiscountsIdRouteImport } from './routes/api/discounts/$id'
+import { Route as ApiDiscountsQueryRouteImport } from './routes/api/discounts/query'
+import { Route as ApiFilesSplatRouteImport } from './routes/api/files/$'
+import { Route as ApiFilesUploadRouteImport } from './routes/api/files/upload'
+import { Route as ApiRealtimeIndexRouteImport } from './routes/api/realtime/index'
+import { Route as ApiRealtimeTokenRouteImport } from './routes/api/realtime/token'
 import { Route as DashboardCatalogDiscountsRouteImport } from './routes/dashboard/catalog/discounts'
 
 const DashboardRouteRoute = DashboardRouteRouteImport.update({
@@ -24,9 +36,69 @@ const IconDotsvgRoute = IconDotsvgRouteImport.update({
   path: '/icon.svg',
   getParentRoute: () => rootRouteImport,
 } as any)
+const JoinRoute = JoinRouteImport.update({
+  id: '/join',
+  path: '/join',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
+  id: '/robots.txt',
+  path: '/robots.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiNotificationsRoute = ApiNotificationsRouteImport.update({
+  id: '/api/notifications',
+  path: '/api/notifications',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
+  id: '/api/auth/$',
+  path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDiscountsIndexRoute = ApiDiscountsIndexRouteImport.update({
+  id: '/api/discounts/',
+  path: '/api/discounts/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDiscountsIdRoute = ApiDiscountsIdRouteImport.update({
+  id: '/api/discounts/$id',
+  path: '/api/discounts/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDiscountsQueryRoute = ApiDiscountsQueryRouteImport.update({
+  id: '/api/discounts/query',
+  path: '/api/discounts/query',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiFilesSplatRoute = ApiFilesSplatRouteImport.update({
+  id: '/api/files/$',
+  path: '/api/files/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiFilesUploadRoute = ApiFilesUploadRouteImport.update({
+  id: '/api/files/upload',
+  path: '/api/files/upload',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRealtimeIndexRoute = ApiRealtimeIndexRouteImport.update({
+  id: '/api/realtime/',
+  path: '/api/realtime/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRealtimeTokenRoute = ApiRealtimeTokenRouteImport.update({
+  id: '/api/realtime/token',
+  path: '/api/realtime/token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardCatalogDiscountsRoute =
@@ -39,41 +111,131 @@ const DashboardCatalogDiscountsRoute =
 export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRouteRouteWithChildren
   '/icon.svg': typeof IconDotsvgRoute
+  '/join': typeof JoinRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/notifications': typeof ApiNotificationsRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/discounts/$id': typeof ApiDiscountsIdRoute
+  '/api/discounts/query': typeof ApiDiscountsQueryRoute
+  '/api/files/$': typeof ApiFilesSplatRoute
+  '/api/files/upload': typeof ApiFilesUploadRoute
+  '/api/realtime/token': typeof ApiRealtimeTokenRoute
   '/dashboard/catalog/discounts': typeof DashboardCatalogDiscountsRoute
+  '/api/discounts/': typeof ApiDiscountsIndexRoute
+  '/api/realtime/': typeof ApiRealtimeIndexRoute
 }
 export interface FileRoutesByTo {
   '/dashboard': typeof DashboardRouteRouteWithChildren
   '/icon.svg': typeof IconDotsvgRoute
+  '/join': typeof JoinRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/notifications': typeof ApiNotificationsRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/discounts/$id': typeof ApiDiscountsIdRoute
+  '/api/discounts/query': typeof ApiDiscountsQueryRoute
+  '/api/files/$': typeof ApiFilesSplatRoute
+  '/api/files/upload': typeof ApiFilesUploadRoute
+  '/api/realtime/token': typeof ApiRealtimeTokenRoute
   '/dashboard/catalog/discounts': typeof DashboardCatalogDiscountsRoute
+  '/api/discounts': typeof ApiDiscountsIndexRoute
+  '/api/realtime': typeof ApiRealtimeIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/dashboard': typeof DashboardRouteRouteWithChildren
   '/icon.svg': typeof IconDotsvgRoute
+  '/join': typeof JoinRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/notifications': typeof ApiNotificationsRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/discounts/$id': typeof ApiDiscountsIdRoute
+  '/api/discounts/query': typeof ApiDiscountsQueryRoute
+  '/api/files/$': typeof ApiFilesSplatRoute
+  '/api/files/upload': typeof ApiFilesUploadRoute
+  '/api/realtime/token': typeof ApiRealtimeTokenRoute
   '/dashboard/catalog/discounts': typeof DashboardCatalogDiscountsRoute
+  '/api/discounts/': typeof ApiDiscountsIndexRoute
+  '/api/realtime/': typeof ApiRealtimeIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/dashboard' | '/icon.svg' | '/api/health' | '/dashboard/catalog/discounts'
+    | '/dashboard'
+    | '/icon.svg'
+    | '/join'
+    | '/robots.txt'
+    | '/sitemap.xml'
+    | '/api/health'
+    | '/api/notifications'
+    | '/api/auth/$'
+    | '/api/discounts/$id'
+    | '/api/discounts/query'
+    | '/api/files/$'
+    | '/api/files/upload'
+    | '/api/realtime/token'
+    | '/dashboard/catalog/discounts'
+    | '/api/discounts/'
+    | '/api/realtime/'
   fileRoutesByTo: FileRoutesByTo
   to:
-    '/dashboard' | '/icon.svg' | '/api/health' | '/dashboard/catalog/discounts'
+    | '/dashboard'
+    | '/icon.svg'
+    | '/join'
+    | '/robots.txt'
+    | '/sitemap.xml'
+    | '/api/health'
+    | '/api/notifications'
+    | '/api/auth/$'
+    | '/api/discounts/$id'
+    | '/api/discounts/query'
+    | '/api/files/$'
+    | '/api/files/upload'
+    | '/api/realtime/token'
+    | '/dashboard/catalog/discounts'
+    | '/api/discounts'
+    | '/api/realtime'
   id:
     | '__root__'
     | '/dashboard'
     | '/icon.svg'
+    | '/join'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/api/health'
+    | '/api/notifications'
+    | '/api/auth/$'
+    | '/api/discounts/$id'
+    | '/api/discounts/query'
+    | '/api/files/$'
+    | '/api/files/upload'
+    | '/api/realtime/token'
     | '/dashboard/catalog/discounts'
+    | '/api/discounts/'
+    | '/api/realtime/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   DashboardRouteRoute: typeof DashboardRouteRouteWithChildren
   IconDotsvgRoute: typeof IconDotsvgRoute
+  JoinRoute: typeof JoinRoute
+  RobotsDottxtRoute: typeof RobotsDottxtRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiHealthRoute: typeof ApiHealthRoute
+  ApiNotificationsRoute: typeof ApiNotificationsRoute
+  ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiDiscountsIdRoute: typeof ApiDiscountsIdRoute
+  ApiDiscountsQueryRoute: typeof ApiDiscountsQueryRoute
+  ApiFilesSplatRoute: typeof ApiFilesSplatRoute
+  ApiFilesUploadRoute: typeof ApiFilesUploadRoute
+  ApiRealtimeTokenRoute: typeof ApiRealtimeTokenRoute
+  ApiDiscountsIndexRoute: typeof ApiDiscountsIndexRoute
+  ApiRealtimeIndexRoute: typeof ApiRealtimeIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -92,11 +254,95 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IconDotsvgRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/join': {
+      id: '/join'
+      path: '/join'
+      fullPath: '/join'
+      preLoaderRoute: typeof JoinRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/robots.txt': {
+      id: '/robots.txt'
+      path: '/robots.txt'
+      fullPath: '/robots.txt'
+      preLoaderRoute: typeof RobotsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/health': {
       id: '/api/health'
       path: '/api/health'
       fullPath: '/api/health'
       preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/notifications': {
+      id: '/api/notifications'
+      path: '/api/notifications'
+      fullPath: '/api/notifications'
+      preLoaderRoute: typeof ApiNotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/$': {
+      id: '/api/auth/$'
+      path: '/api/auth/$'
+      fullPath: '/api/auth/$'
+      preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/discounts/': {
+      id: '/api/discounts/'
+      path: '/api/discounts'
+      fullPath: '/api/discounts/'
+      preLoaderRoute: typeof ApiDiscountsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/discounts/$id': {
+      id: '/api/discounts/$id'
+      path: '/api/discounts/$id'
+      fullPath: '/api/discounts/$id'
+      preLoaderRoute: typeof ApiDiscountsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/discounts/query': {
+      id: '/api/discounts/query'
+      path: '/api/discounts/query'
+      fullPath: '/api/discounts/query'
+      preLoaderRoute: typeof ApiDiscountsQueryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/files/$': {
+      id: '/api/files/$'
+      path: '/api/files/$'
+      fullPath: '/api/files/$'
+      preLoaderRoute: typeof ApiFilesSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/files/upload': {
+      id: '/api/files/upload'
+      path: '/api/files/upload'
+      fullPath: '/api/files/upload'
+      preLoaderRoute: typeof ApiFilesUploadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/realtime/': {
+      id: '/api/realtime/'
+      path: '/api/realtime'
+      fullPath: '/api/realtime/'
+      preLoaderRoute: typeof ApiRealtimeIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/realtime/token': {
+      id: '/api/realtime/token'
+      path: '/api/realtime/token'
+      fullPath: '/api/realtime/token'
+      preLoaderRoute: typeof ApiRealtimeTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard/catalog/discounts': {
@@ -124,7 +370,19 @@ const DashboardRouteRouteWithChildren = DashboardRouteRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   DashboardRouteRoute: DashboardRouteRouteWithChildren,
   IconDotsvgRoute: IconDotsvgRoute,
+  JoinRoute: JoinRoute,
+  RobotsDottxtRoute: RobotsDottxtRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiHealthRoute: ApiHealthRoute,
+  ApiNotificationsRoute: ApiNotificationsRoute,
+  ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiDiscountsIdRoute: ApiDiscountsIdRoute,
+  ApiDiscountsQueryRoute: ApiDiscountsQueryRoute,
+  ApiFilesSplatRoute: ApiFilesSplatRoute,
+  ApiFilesUploadRoute: ApiFilesUploadRoute,
+  ApiRealtimeTokenRoute: ApiRealtimeTokenRoute,
+  ApiDiscountsIndexRoute: ApiDiscountsIndexRoute,
+  ApiRealtimeIndexRoute: ApiRealtimeIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

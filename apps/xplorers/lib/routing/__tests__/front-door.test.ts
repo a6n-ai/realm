@@ -67,6 +67,12 @@ describe("frontDoor protection", () => {
     expect(await out.json()).toEqual({ type: "about:blank", title: "Unauthorized", status: 401, detail: "Authentication required" });
   });
 
+  it("answers 401 for every private route handler with no cookie", async () => {
+    for (const p of ["/api/discounts", "/api/discounts/d_1", "/api/discounts/query", "/api/realtime", "/api/realtime/token"]) {
+      expect(((await frontDoor(req(p), { orgs })) as Response).status, p).toBe(401);
+    }
+  });
+
   it("lets public api paths through without a cookie", async () => {
     for (const p of ["/api/health", "/api/auth/get-session", "/api/files/x.png"]) {
       expect(await frontDoor(req(p), { orgs })).toBeInstanceOf(Request);
