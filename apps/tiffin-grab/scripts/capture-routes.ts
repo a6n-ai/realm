@@ -1,5 +1,5 @@
 /**
- * Visits every route of the Next app that has no hand-written smoke entry and records what a healthy page looks like
+ * Visits every page route that has no hand-written smoke entry and records what a healthy page looks like
  * (status, final path, first h1) into e2e/routes.generated.json. Dynamic routes are found by following links on the pages
  * already visited. Run against a preview with the seeded logins:
  *
@@ -10,7 +10,7 @@ import { chromium, type BrowserContext } from "@playwright/test";
 import { ALL_ADMIN_ROUTES } from "../e2e/admin/routes";
 import { CUSTOMER_ROUTES } from "../e2e/customer/routes";
 import { PUBLIC_ROUTES } from "../e2e/public/routes";
-import { listAppRoutes } from "./list-routes";
+import { listRoutes } from "./list-routes";
 
 const BASE = process.env.BASE ?? "http://localhost:8788";
 const registered = new Set([...ALL_ADMIN_ROUTES, ...CUSTOMER_ROUTES, ...PUBLIC_ROUTES].map((r) => r.path.split("?")[0]!));
@@ -29,7 +29,7 @@ async function main() {
     customer: await browser.newContext({ baseURL: BASE, storageState: "e2e/.auth/customer.json" }),
     public: await browser.newContext({ baseURL: BASE }),
   };
-  const all = listAppRoutes("app").filter((r) => !r.route.startsWith("/site/"));
+  const all = listRoutes().filter((r) => !r.route.startsWith("/site/"));
   const seen = new Map<string, Set<string>>(); // area -> hrefs seen
   // Resumable: entries that already captured cleanly are kept, the rest are visited again.
   const previous: Entry[] = existsSync("e2e/routes.generated.json") ? JSON.parse(readFileSync("e2e/routes.generated.json", "utf8")) : [];
@@ -59,7 +59,7 @@ async function main() {
 
   for (const r of all.filter((x) => !x.dynamic && !registered.has(x.route))) await visit(r.route, r.route);
   // /site/<org>/x is the public page /x after the front door's rewrite; the health pages need the health host and are excluded.
-  for (const r of listAppRoutes("app").filter((x) => x.route.startsWith("/site/[org]/") && !x.route.includes("/health") && !x.route.replace("/site/[org]", "").includes("["))) {
+  for (const r of listRoutes().filter((x) => x.route.startsWith("/site/[org]/") && !x.route.includes("/health") && !x.route.replace("/site/[org]", "").includes("["))) {
     await visit(r.route, r.route.replace("/site/[org]", "") || "/");
   }
   // Pages already in the registries still feed the link crawl.
