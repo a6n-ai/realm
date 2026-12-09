@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata } from "@/lib/web/metadata";
 import { notFound } from "@/lib/web/navigation";
 import { cache } from "react";
 import { SizePageView } from "@/components/landing/size-page-view";

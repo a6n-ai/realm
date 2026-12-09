@@ -1,4 +1,4 @@
-import type { MetadataRoute } from "next";
+import type { Sitemap } from "@/lib/web/metadata";
 import { headers } from "@/lib/web/headers";
 import { healthFaqsExist } from "@/lib/landing/faq-data";
 import { reviewsConnected } from "@/lib/landing/reviews";
@@ -12,7 +12,7 @@ import { TEMPLATES } from "@/lib/catalog/templates";
 // Per request: /reviews is listed only while Google Reviews is connected, and each host lists its own pages.
 export const dynamic = "force-dynamic";
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+export default async function sitemap(): Promise<Sitemap> {
   if (TEMPLATES[planTypeForHost((await headers()).get("host"))].hostPrefix !== null) {
     const origin = healthOrigin();
     const faqs = await healthFaqsExist();

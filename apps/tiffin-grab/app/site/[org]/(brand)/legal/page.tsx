@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata } from "@/lib/web/metadata";
 import { LegalHubView } from "@/components/landing/legal-hub-view";
 import { pageMetaOf } from "@/lib/landing/meta";
 import { BRAND_PAGES } from "@/lib/landing/page-text";

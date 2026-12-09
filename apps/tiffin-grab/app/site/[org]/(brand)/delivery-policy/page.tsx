@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata } from "@/lib/web/metadata";
 import { DeliveryPolicyPageView } from "@/components/landing/delivery-policy-page-view";
 import { legalHoursRow } from "@/components/marketing/legal";
 import { SupportHoursLine } from "@/components/marketing/support-hours-line";

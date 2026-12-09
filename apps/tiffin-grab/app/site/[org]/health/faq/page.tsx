@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata } from "@/lib/web/metadata";
 import { notFound } from "@/lib/web/navigation";
 import { HealthFaqView } from "@/components/landing/health/faq-view";
 import { loadFaqGroups } from "@/lib/landing/faq-data";

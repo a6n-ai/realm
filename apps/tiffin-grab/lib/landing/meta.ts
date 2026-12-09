@@ -1,5 +1,5 @@
 import { BRAND_NAME } from "@/lib/brand";
-import type { Metadata } from "next";
+import type { Metadata } from "@/lib/web/metadata";
 
 /** Title, description, canonical and share-card tags for one public page. The share image
  *  is app/opengraph-image.png, named here because a page's own openGraph replaces the

@@ -1,5 +1,5 @@
 import { cache } from "@/lib/runtime/request-cache";
-import type { Metadata } from "next";
+import type { Metadata } from "@/lib/web/metadata";
 import { BRAND_NAME, HEALTH_BRAND_NAME } from "@/lib/brand";
 import type { PlanType } from "@/db/schema/enums";
 import { formKind } from "@/lib/health-form/meal-form";
