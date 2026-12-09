@@ -1,6 +1,6 @@
 // TanStack alias for `@/lib/runtime/request-cache` (vite.config.mts): React's cache() does nothing in this server build.
 import { getRequest } from "@tanstack/react-start/server";
-import { getCloudflareContext } from "./opennext-cloudflare";
+import { getCloudflareContext } from "@/lib/runtime/cloudflare-context";
 
 type Node = Map<unknown, unknown>;
 const memos = new WeakMap<object, Node>();

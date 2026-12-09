@@ -7,7 +7,7 @@ const assetsFetch = vi.hoisted(() => vi.fn());
 
 // "\u002f" keeps these mock paths from matching vitest.config TOUCHES_DB: everything touching a DB is mocked here.
 vi.mock("@foundry/commons/runtime/platform", () => ({ isWorkers: () => workers.on }));
-vi.mock("@opennextjs/cloudflare", () => ({ getCloudflareContext: () => ({ env: { ASSETS: { fetch: assetsFetch } } }) }));
+vi.mock("@/lib/runtime/cloudflare-context", () => ({ getCloudflareContext: () => ({ env: { ASSETS: { fetch: assetsFetch } } }) }));
 vi.mock("@/lib/referrals\u002freferrals\u002eservice", () => ({ findReferrerByCode: async () => ({ firstName: "Asha" }) }));
 vi.mock("@/lib/settings", () => ({ getAppSettings: async () => ({ currency: "CAD" }) }));
 vi.mock("@/lib/referrals/referral-settings", () => ({ getReferralSettings: async () => ({}) }));

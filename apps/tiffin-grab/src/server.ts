@@ -2,7 +2,7 @@ import handler from "@tanstack/react-start/server-entry";
 import { cachedOrgs } from "@/lib/routing/front-door";
 import { runFrontDoor } from "@/lib/routing/front-door-web";
 import { loadOrgSnapshot } from "@/lib/routing/org-snapshot";
-import { withRequestContext } from "./shims/opennext-cloudflare";
+import { withRequestContext } from "./worker-context";
 import { cacheFor, throughEdgeCache } from "./edge-cache";
 import { beforeApp, queue } from "@/cloudflare/app-worker.js";
 import { cachedImage, resizeImage } from "@/cloudflare/image.js";

@@ -1,4 +1,4 @@
-import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { getCloudflareContext } from "@/lib/runtime/cloudflare-context";
 import type { R2BucketLike } from "@foundry/storage";
 
 export type Images = {

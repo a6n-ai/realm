@@ -4,7 +4,7 @@ import { protectThumbnail } from "./protect-thumbnail";
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.resetModules();
-  vi.doUnmock("@opennextjs/cloudflare");
+  vi.doUnmock("@/lib/runtime/cloudflare-context");
 });
 
 const bytes = new Uint8Array([1, 2, 3]);
@@ -21,7 +21,7 @@ function workers(output: () => Promise<{ response(): Response }>) {
     IMAGES: { input: () => chain },
     ASSETS: { fetch: async () => new Response(new Uint8Array([9])) },
   };
-  vi.doMock("@opennextjs/cloudflare", () => ({ getCloudflareContext: () => ({ env }) }));
+  vi.doMock("@/lib/runtime/cloudflare-context", () => ({ getCloudflareContext: () => ({ env }) }));
   return calls;
 }
 

@@ -5,7 +5,7 @@ import { getSession } from "./session";
 import { isForbiddenDenial } from "./forbidden-denial";
 import { effectivePermissions, getOrgAccess, getOrgAccessFor, rolePermissions } from "./org-access";
 import { orgRoles } from "./permissions";
-import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { getCloudflareContext } from "@/lib/runtime/cloudflare-context";
 import { AUDIT_REPEAT_WINDOW_MS, recordAudit } from "@/lib/identity/audit";
 import { shouldAuditBypass } from "./bypass-audit";
 import { userIdByPublicId } from "@/lib/identity/user-ids";

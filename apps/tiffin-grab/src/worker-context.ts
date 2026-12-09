@@ -1,10 +1,11 @@
-// TanStack alias for `@opennextjs/cloudflare` (vite.config.mts): the bindings and ExecutionContext come from
-// cloudflare:workers.
+// The Worker's getCloudflareContext (lib/runtime/cloudflare-context.ts): the bindings and ExecutionContext come from
+// cloudflare:workers. src/server.ts imports this, so it is registered before any request.
 import { AsyncLocalStorage } from "node:async_hooks";
 import { env, waitUntil } from "cloudflare:workers";
 import { getRequest } from "@tanstack/react-start/server";
+import { provideCloudflareContext, type CloudflareContext } from "@/lib/runtime/cloudflare-context";
 
-type Ctx = { waitUntil(promise: Promise<unknown>): void };
+type Ctx = CloudflareContext["ctx"];
 const outsideRequest: Ctx = { waitUntil };
 const perRequest = new WeakMap<object, Ctx>();
 const fetchKey = new AsyncLocalStorage<object>();
@@ -21,7 +22,7 @@ export function withRequestContext<T>(request: Request, fn: () => Promise<T>): P
   return fetchKey.run(request, fn);
 }
 
-export function getCloudflareContext(): { env: Record<string, unknown>; ctx: Ctx } {
+provideCloudflareContext(() => {
   let key: object | undefined = fetchKey.getStore();
   if (!key) {
     try {
@@ -31,4 +32,4 @@ export function getCloudflareContext(): { env: Record<string, unknown>; ctx: Ctx
     }
   }
   return { env, ctx: key ? ctxFor(key) : outsideRequest };
-}
+});

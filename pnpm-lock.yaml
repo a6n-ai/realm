@@ -449,9 +449,6 @@ importers:
       '@hookform/resolvers':
         specifier: ^6.0.0
         version: 6.0.0(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.90.0(@types/react@19.3.0)(react@19.3.1))(zod@4.6.7)
-      '@opennextjs/cloudflare':
-        specifier: 1.20.13
-        version: 1.20.13(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.64.1)(@types/node@26.6.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(supports-color@10.2.2)(wrangler@4.152.0(@cloudflare/workers-types@5.20261125.1)(@types/node@26.6.5))
       '@paper-design/shaders':
         specifier: 0.0.82
         version: 0.0.82
@@ -3014,14 +3011,14 @@ packages:
         optional: true
 
   '@relay/email@https://codeload.github.com/a6n-ai/relay/tar.gz/a36dc891b9d7b725352af80dda29dd9a02a92daa#path:packages/email':
-    resolution: {gitHosted: true, path: packages/email, tarball: https://codeload.github.com/a6n-ai/relay/tar.gz/a36dc891b9d7b725352af80dda29dd9a02a92daa}
+    resolution: {gitHosted: true, integrity: sha512-1D2OCIlEN6oJrnHYSfOEnVgnJLbX06MxXecIXkX7n382g/uVdY1NWl+zdqp4lLtymXMQqYxGSlDjn5Ca1v6kNQ==, path: packages/email, tarball: https://codeload.github.com/a6n-ai/relay/tar.gz/a36dc891b9d7b725352af80dda29dd9a02a92daa}
     version: 0.0.0
     peerDependencies:
       react: 19.2.4
       react-dom: 19.2.4
 
   '@relay/engine@https://codeload.github.com/a6n-ai/relay/tar.gz/a36dc891b9d7b725352af80dda29dd9a02a92daa#path:packages/engine':
-    resolution: {gitHosted: true, path: packages/engine, tarball: https://codeload.github.com/a6n-ai/relay/tar.gz/a36dc891b9d7b725352af80dda29dd9a02a92daa}
+    resolution: {gitHosted: true, integrity: sha512-1D2OCIlEN6oJrnHYSfOEnVgnJLbX06MxXecIXkX7n382g/uVdY1NWl+zdqp4lLtymXMQqYxGSlDjn5Ca1v6kNQ==, path: packages/engine, tarball: https://codeload.github.com/a6n-ai/relay/tar.gz/a36dc891b9d7b725352af80dda29dd9a02a92daa}
     version: 0.1.0
     peerDependencies:
       drizzle-orm: 0.45.4
@@ -10554,7 +10551,7 @@ snapshots:
     dependencies:
       '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/f013255dd8af97a11ced9498c9e4b947ccf3cb72#path:packages/commons
       '@foundry/ui': https://codeload.github.com/a6n-ai/foundry/tar.gz/f17fd8451ae40e7c037b08a6b6adac2760802284#path:packages/ui(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@hookform/resolvers': 6.0.0(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.90.0(@types/react@19.3.0)(react@19.3.1))(zod@4.6.7)
+      '@hookform/resolvers': 6.0.0(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.90.0(@types/react@19.3.0)(react@19.2.4))(zod@4.6.7)
       better-auth: 1.7.23(e1b80a87bec782a56326049bb78f3f98)
       lucide-react: 1.77.0(@types/react@19.3.0)(react@19.3.1)
       next: 16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.64.1)(@types/node@26.6.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
