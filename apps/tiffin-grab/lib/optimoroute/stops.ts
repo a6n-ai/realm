@@ -2,6 +2,7 @@ import { createLogger } from "@foundry/commons/logger";
 import { and, eq, inArray, isNotNull, isNull, ne } from "drizzle-orm";
 import { db } from "@/db/client";
 import { deliveries, orders } from "@/db/schema";
+import { isInstalled } from "@/lib/payments/integrations-config";
 import { deleteOrder } from "./client";
 import { pushOneDelivery } from "./push";
 
@@ -17,6 +18,7 @@ export type OptimoSyncedRow = { publicId: string; routeSyncedAt: number | null }
 export async function removeStopsBestEffort(rows: OptimoSyncedRow[]): Promise<{ removed: string[]; failed: string[] }> {
   const removed: string[] = [];
   const failed: string[] = [];
+  if (!(await isInstalled("optimoroute"))) return { removed, failed };
   for (const row of rows) {
     if (row.routeSyncedAt == null) continue;
     try {
@@ -45,6 +47,7 @@ export async function removeStopsBestEffort(rows: OptimoSyncedRow[]): Promise<{ 
  */
 export async function refreshStopBestEffort(deliveryId: bigint): Promise<void> {
   try {
+    if (!(await isInstalled("optimoroute"))) return;
     const [t] = await db.select({ publicId: deliveries.publicId, deliveryDate: deliveries.deliveryDate, routeSyncedAt: deliveries.routeSyncedAt, status: deliveries.status })
       .from(deliveries).where(eq(deliveries.id, deliveryId)).limit(1);
     if (!t || t.routeSyncedAt == null || t.status !== "scheduled") return;
@@ -62,6 +65,7 @@ export async function refreshStopBestEffort(deliveryId: bigint): Promise<void> {
  */
 export async function restoreStopsBestEffort(orderId: bigint, dates: string[], actorId: bigint | null): Promise<void> {
   try {
+    if (!(await isInstalled("optimoroute"))) return;
     const [order] = await db.select({ org: orders.organizationId }).from(orders).where(eq(orders.id, orderId)).limit(1);
     if (!order) return;
     const back = await db.select({ id: deliveries.id, publicId: deliveries.publicId, deliveryDate: deliveries.deliveryDate })

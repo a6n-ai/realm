@@ -27,7 +27,7 @@ export const loadDispatchDay = createServerFn({ method: "GET" })
     const date = parseIsoDate(data.date) ?? today;
     const visible = await resolveSessionVisibleOrgIds(await getSession());
     const closed = (await holidaysOn(date, visible)).map((h) => ({ name: h.name, organizationName: h.organizationName }));
-    if (!status.hasApiKey) return { state: "unconfigured" as const, date, today, closed };
+    if (!status.installed || !status.hasApiKey) return { state: "unconfigured" as const, date, today, closed };
     try {
       let [ledger, exportRows] = await Promise.all([buildDayLedger(date, today, visible), buildDispatchRows(date)]);
       if (!(await can({ customer: ["read"] }))) {

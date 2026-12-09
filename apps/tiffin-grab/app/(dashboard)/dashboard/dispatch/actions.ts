@@ -23,6 +23,7 @@ import {
   type DeliveryActivity,
 } from "@/lib/optimoroute/push";
 import { pullRoutes, type PullResult } from "@/lib/optimoroute/pull";
+import { assertOptimoInstalled } from "@/lib/optimoroute/config";
 import { pullCompletions, type PullCompletionsResult } from "@/lib/optimoroute/completions";
 
 const log = createLogger("dispatch.actions");
@@ -86,6 +87,7 @@ export async function pushDayAction(date: string): Promise<ActionResult<PushResu
   // The Overview's route-push tile and the header badge read the same push status.
   return staffAction({ guard: { delivery: ["write"] }, revalidate: [DISPATCH, ["/dashboard", "layout"]] }, async () => {
     requireDate(date);
+    await assertOptimoInstalled();
     return pushDay(date, await currentUserId(), await ownDeliveriesOn(date));
   });
 }
@@ -97,6 +99,7 @@ export async function pushDayAction(date: string): Promise<ActionResult<PushResu
 export async function pushUnassignedAction(date: string, orderNos: string[]): Promise<ActionResult<PushResult>> {
   return staffAction({ guard: { delivery: ["write"] }, revalidate: [DISPATCH] }, async () => {
     requireDate(date);
+    await assertOptimoInstalled();
     if (orderNos.length === 0) throw new ValidationError("No unassigned deliveries to push");
     await assertDispatchOrders(orderNos);
     const out = await pushDay(date, await currentUserId(), orderNos);
@@ -113,6 +116,7 @@ export async function pushUnassignedAction(date: string, orderNos: string[]): Pr
 export async function removeStopsAction(date: string, orderNos: string[]): Promise<ActionResult<RemoveResult>> {
   return staffAction({ guard: { delivery: ["write"] }, revalidate: [DISPATCH] }, async () => {
     requireDate(date);
+    await assertOptimoInstalled();
     if (orderNos.length === 0) throw new ValidationError("Select at least one stop to remove");
     await assertDispatchOrders(orderNos);
     return removeStops(date, orderNos, await currentUserId());
@@ -127,6 +131,7 @@ export async function pullRoutesAction(date: string): Promise<ActionResult<PullR
   // Labels print in driver-then-stop order, so they change the moment routes land.
   return staffAction({ guard: { delivery: ["write"] }, revalidate: [DISPATCH, "/dashboard/labels"] }, async () => {
     requireDate(date);
+    await assertOptimoInstalled();
     return pullRoutes(date);
   });
 }
@@ -139,6 +144,7 @@ export async function pullRoutesAction(date: string): Promise<ActionResult<PullR
 export async function pullCompletionsAction(date: string): Promise<ActionResult<PullCompletionsResult>> {
   return staffAction({ guard: { delivery: ["write"] }, revalidate: [DISPATCH, "/dashboard/orders", ["/me", "layout"]] }, async () => {
     requireDate(date);
+    await assertOptimoInstalled();
     return pullCompletions(date, await currentUserId());
   });
 }
@@ -147,6 +153,7 @@ export async function pullCompletionsAction(date: string): Promise<ActionResult<
 export async function reassignDriverAction(orderNo: string, date: string, driverSerial: string): Promise<ActionResult> {
   return staffAction({ guard: { delivery: ["write"] }, revalidate: [DISPATCH] }, async () => {
     requireDate(date);
+    await assertOptimoInstalled();
     await assertDispatchOrders([orderNo]);
     await assignDriver(orderNo, date, driverSerial, await currentUserId());
     await pullAfter(date);
@@ -156,6 +163,7 @@ export async function reassignDriverAction(orderNo: string, date: string, driver
 export async function pushDeliveryAction(orderNo: string, date: string): Promise<ActionResult> {
   return staffAction({ guard: { delivery: ["write"] }, revalidate: [DISPATCH] }, async () => {
     requireDate(date);
+    await assertOptimoInstalled();
     await assertDispatchOrders([orderNo]);
     await pushOneDelivery(orderNo, date, await currentUserId());
     await pullAfter(date);
@@ -173,6 +181,7 @@ export async function getDeliveryActivitiesAction(orderNo: string): Promise<Acti
 export async function removeDeliveryAction(orderNo: string, date: string): Promise<ActionResult> {
   return staffAction({ guard: { delivery: ["write"] }, revalidate: [DISPATCH] }, async () => {
     requireDate(date);
+    await assertOptimoInstalled();
     await assertDispatchOrders([orderNo]);
     await removeOneDelivery(orderNo, date, await currentUserId());
     await pullAfter(date);

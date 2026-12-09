@@ -9,6 +9,7 @@ import { loadDayDeliveries, type DayDeliveryRow } from "@/lib/deliveries/day-del
 import { getCompletionDetails, getEvents, OptimoRouteError, type OptimoCompletionDetail, type OptimoEvent } from "./client";
 import { applyCompletion, movedSourceIds, tiffinsMoved, type ApplyResult } from "./completions";
 import { getOptimoRouteConfig } from "./config";
+import { isInstalled } from "@/lib/payments/integrations-config";
 import { dateTimeFormat } from "@foundry/commons/util/intl-format";
 
 // OptimoRoute has no webhooks. get_events is its cursor feed of driver-app events for live
@@ -104,7 +105,8 @@ export async function handleEvents(events: OptimoEvent[], deps: HandleDeps = rea
   return { applied, ignored };
 }
 
-export async function pollOnce(): Promise<"locked" | "outside" | { applied: number; ignored: number }> {
+export async function pollOnce(): Promise<"off" | "locked" | "outside" | { applied: number; ignored: number }> {
+  if (!(await isInstalled("optimoroute"))) return "off";
   // Not released after a poll: the next tick of this process renews its own lease, others wait out the TTL.
   if (!(await acquireLease(LOCK_KEY, OWNER, LOCK_MS)) && !(await renewLease(LOCK_KEY, OWNER, LOCK_MS))) return "locked";
 

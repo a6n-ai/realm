@@ -11,7 +11,8 @@ vi.mock("@/lib/settings", () => ({ getAppSettings: async () => ({ timezone: "Ame
 vi.mock("@/lib/auth/session", () => ({ getSession: async () => null }));
 vi.mock("@/lib/auth/visible-orgs", () => ({ resolveSessionVisibleOrgIds: async () => null }));
 vi.mock("@/lib/deliveries/holidays.service", () => ({ holidaysOn: async () => [] }));
-vi.mock("@/lib/optimoroute/config", () => ({ getOptimoRouteStatus: async () => ({ hasApiKey: true }) }));
+const status = vi.hoisted(() => ({ installed: true }));
+vi.mock("@/lib/optimoroute/config", () => ({ getOptimoRouteStatus: async () => ({ installed: status.installed, hasApiKey: true }) }));
 const row = { orderNo: "dlv_1", phone: "+16475550001" };
 vi.mock("@/lib/optimoroute/drivers", () => ({ buildDispatchRows: async () => [row], listKnownDrivers: async () => [] }));
 vi.mock("@/lib/optimoroute/ledger", () => ({ buildDayLedger: async () => ({ rows: [row], counts: {}, labelsCount: 1 }) }));
@@ -19,7 +20,10 @@ vi.mock("@/lib/optimoroute/ledger", () => ({ buildDayLedger: async () => ({ rows
 const loaders = await import("../lib/dispatch.fns");
 const call = (fn: unknown) => (fn as (args: { data: { date?: string } }) => Promise<unknown>)({ data: { date: "2026-12-17" } });
 
-beforeEach(() => can.mockReset());
+beforeEach(() => {
+  can.mockReset();
+  status.installed = true;
+});
 
 describe("dispatch loaders", () => {
   it.each(["loadDispatchDay", "loadDispatchDrivers"] as const)("%s sends no phone to a viewer without customer:read", async (name) => {
@@ -32,5 +36,13 @@ describe("dispatch loaders", () => {
   it.each(["loadDispatchDay", "loadDispatchDrivers"] as const)("%s keeps phones for a viewer with customer:read", async (name) => {
     can.mockResolvedValue(true);
     expect(JSON.stringify(await call(loaders[name]))).toContain("5550001");
+  });
+});
+
+describe("dispatch loader with OptimoRoute off", () => {
+  it("is unconfigured and builds no ledger", async () => {
+    status.installed = false;
+    can.mockResolvedValue(true);
+    expect(await call(loaders.loadDispatchDay)).toMatchObject({ state: "unconfigured" });
   });
 });

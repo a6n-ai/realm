@@ -1,5 +1,6 @@
 import { ValidationError } from "@foundry/commons";
 import { createLogger } from "@foundry/commons/logger";
+import { isInstalled } from "@/lib/payments/integrations-config";
 import { optimoRouteApiKey } from "./config";
 import { withConcurrency as runLimited } from "@foundry/commons/util/concurrency";
 
@@ -107,6 +108,8 @@ function redact(url: string): string {
 
 async function request<T>(path: string, init: RequestInit & { retries?: number } = {}): Promise<T> {
   const { retries = 2, ...rest } = init;
+  // Backstop for every caller: an integration that is off gets no call.
+  if (!(await isInstalled("optimoroute"))) throw new OptimoRouteError("OptimoRoute is not installed", 0, false);
   const url = `${BASE}${path}${path.includes("?") ? "&" : "?"}key=${encodeURIComponent(requireKey())}`;
 
   let lastError: OptimoRouteError | null = null;

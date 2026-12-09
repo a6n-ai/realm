@@ -13,6 +13,7 @@ import { db } from "@/db/client";
 import { deliveries, orderActivities, orders, plans } from "@/db/schema";
 import { getAppSettings } from "@/lib/settings";
 import { pullCompletions } from "@/lib/optimoroute/completions";
+import { isInstalled } from "@/lib/payments/integrations-config";
 import { rescheduleDelivery } from "@/lib/deliveries/deliveries.service";
 import { missedWhere } from "@/lib/deliveries/missed-where";
 
@@ -75,6 +76,7 @@ export type MissedReconcileResult = { days: number; delivered: number; notDelive
  * are found too. Days are pulled one at a time; each pull reads the whole day's routes.
  */
 export async function reconcileMissedDeliveries(visible: Visible, actorId: bigint | null): Promise<MissedReconcileResult> {
+  if (!(await isInstalled("optimoroute"))) return { days: 0, delivered: 0, notDelivered: 0, stillMissed: await countMissedDeliveries(visible) };
   const missed = await listMissedDeliveries(visible);
   const ids = new Set(missed.map((r) => r.deliveryPublicId));
   const dates = [...new Set(missed.map((r) => r.deliveryDate))].sort();

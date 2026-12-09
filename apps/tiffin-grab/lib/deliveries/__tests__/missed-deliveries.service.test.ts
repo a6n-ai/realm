@@ -4,6 +4,8 @@ import { nextWeekday } from "@foundry/commons";
 
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 vi.mock("@foundry/places", async (orig) => ({ ...(await orig<object>()), resolveAndPersist: async () => null }));
+const gate = vi.hoisted(() => ({ installed: true }));
+vi.mock("@/lib/payments/integrations-config", async (orig) => ({ ...(await orig<object>()), isInstalled: async () => gate.installed }));
 // OptimoRoute is never called from tests: each pulled day answers from `optimoSays`.
 const optimoSays = new Map<string, { date: string; action: "confirmed" | "skipped" }>();
 const pulledDays: string[] = [];
@@ -93,6 +95,17 @@ describe("missed deliveries (integration)", () => {
     expect(new Set(pulledDays).size).toBe(pulledDays.length);
     expect(pulledDays).toEqual(expect.arrayContaining([iso(-10), iso(-9)]));
     expect(r).toMatchObject({ delivered: 1, notDelivered: 1, days: pulledDays.length });
+  });
+
+  it("reconcile asks OptimoRoute nothing when it is not installed", async () => {
+    pulledDays.length = 0;
+    gate.installed = false;
+    try {
+      expect(await reconcileMissedDeliveries("all", null)).toMatchObject({ days: 0, delivered: 0, notDelivered: 0 });
+      expect(pulledDays).toEqual([]);
+    } finally {
+      gate.installed = true;
+    }
   });
 
   it("drops a day once it is marked delivered, and a cancelled plan's days are void", async () => {

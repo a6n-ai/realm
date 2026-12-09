@@ -15,6 +15,7 @@ import { uploadPaymentProof } from "@/lib/payments/payment-proof";
 import { cancelOrderAndOpenPayments } from "@/lib/orders/unpaid-checkouts";
 import { adminSetDeliveryStatus, grantComplimentaryTiffin, isAdminDeliveryStatus, redeliverTrip } from "@/lib/deliveries/deliveries.service";
 import { pushOneDelivery, removeOneDelivery } from "@/lib/optimoroute/push";
+import { assertOptimoInstalled } from "@/lib/optimoroute/config";
 import { ActionResult } from "@/lib/actions/action-result";
 import { orderAction } from "@/lib/orders/order-action";
 import { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
@@ -121,6 +122,7 @@ export async function cancelAddonLinkAction(orderId: string, paymentPublicId: st
 
 export async function pushDeliveryToOptimoAction(orderId: string, deliveryPublicId: string, date: string): Promise<ActionResult> {
   return orderAction({ guard: { order: ["write"] }, delivery: deliveryPublicId, orderPage: orderId }, async () => {
+    await assertOptimoInstalled();
     await pushOneDelivery(deliveryPublicId, date, await currentUserId());
   });
 }
@@ -129,6 +131,7 @@ export async function pushDeliveryToOptimoAction(orderId: string, deliveryPublic
  *  the day-level stale check has caught up to it yet. */
 export async function removeDeliveryFromOptimoAction(orderId: string, deliveryPublicId: string, date: string): Promise<ActionResult> {
   return orderAction({ guard: { order: ["write"] }, delivery: deliveryPublicId, orderPage: orderId }, async () => {
+    await assertOptimoInstalled();
     await removeOneDelivery(deliveryPublicId, date, await currentUserId());
   });
 }

@@ -10,6 +10,7 @@ import { zonedDateIso } from "@foundry/commons";
 import { db } from "@/db/client";
 import { cronRuns, users } from "@/db/schema";
 import { getAppSettings } from "@/lib/settings";
+import { isInstalled } from "@/lib/payments/integrations-config";
 import { APP_DEFAULTS } from "@/db/schema/app-defaults";
 import type { SyncMode } from "@/lib/optimoroute/sync";
 import { CRON_JOBS, type CronJobKey } from "./jobs";
@@ -27,6 +28,10 @@ export type RunInput = { date?: string; mode?: SyncMode; days?: number };
 /** What each runnable job does. Both the cron routes and Settings → Run now go through here. */
 const RUNNERS: Partial<Record<CronJobKey, (opts: RunOptions) => Promise<Summary>>> = {
   "pull-completions": async ({ date: only, actorId }) => {
+    if (!(await isInstalled("optimoroute"))) {
+      log.info("OptimoRoute is not installed; skipping pull-completions");
+      return { skipped: "off" };
+    }
     const { pullCompletions } = await import("@/lib/optimoroute/completions");
     // Yesterday too: GitHub's schedule can fire hours late (a 22:00 run landed at 03:56), and
     // past local midnight "today" is the next, still-unrun day. Re-pulling yesterday is a no-op

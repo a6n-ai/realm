@@ -1,6 +1,7 @@
 import { z } from "zod";
+import { ValidationError } from "@foundry/commons";
 import { integrationSlice } from "@foundry/commons/plugin-kit";
-import { integrationsConfigReadStore, integrationsConfigStore } from "@/lib/payments/integrations-config";
+import { integrationsConfigReadStore, integrationsConfigStore, isInstalled } from "@/lib/payments/integrations-config";
 
 // Rides in integrations_config, which is z.loose() so this app-local key survives another plugin's save.
 const OPTIMOROUTE_KEY = "optimoroute" as const;
@@ -50,6 +51,11 @@ export const optimoRouteSlice = integrationSlice(OPTIMOROUTE_KEY, optimoRouteCon
 });
 export const getOptimoRouteConfig = optimoRouteSlice.get;
 export const updateOptimoRouteConfig = optimoRouteSlice.update;
+
+/** Entry guard for admin actions: with OptimoRoute off, say so instead of calling it. */
+export async function assertOptimoInstalled(): Promise<void> {
+  if (!(await isInstalled(OPTIMOROUTE_KEY))) throw new ValidationError("OptimoRoute is not installed. Add it in Settings > Integrations.");
+}
 
 /**
  * The API key is a server-only env var, never a column and never in the config blob — the
