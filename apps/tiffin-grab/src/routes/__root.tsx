@@ -1,6 +1,7 @@
 import { createRootRoute, HeadContent, Outlet, Scripts, useRouter } from "@tanstack/react-router";
 import { ThemeProvider, themeInitScript } from "@foundry/themes";
 import { InlineScript } from "@foundry/ui/inline-script";
+import { NavigationProvider } from "@foundry/ui/navigation";
 import { Toaster } from "@foundry/ui/toast";
 import { AreaBoundary } from "@/components/area-boundary";
 import { BrowserChrome } from "@/components/browser-chrome";
@@ -21,6 +22,7 @@ import { BRAND_NAME, SITE_DESCRIPTION } from "@/lib/brand";
 import { isAppPath } from "@/lib/routing/apex";
 import { brandGroundCss, splashInitScript } from "@/lib/splash/handoff";
 import fontsCss from "../shims/fonts.css?url";
+import { tanstackNavigation } from "../navigation";
 import { isForbiddenError } from "@/lib/web/navigation";
 
 export const Route = createRootRoute({
@@ -63,16 +65,18 @@ function Document({ children }: { children: React.ReactNode }) {
         <HeadContent />
       </head>
       <body className="flex min-h-full flex-col">
-        <ThemeProvider>
-          <AreaTransition>{children}</AreaTransition>
-          <Toaster />
-          <StaleDeployReloader />
-          <NavPending />
-          <BrowserChrome />
-          <CrossHostSplash />
-          <CookieConsent />
-          <AreaBoundary />
-        </ThemeProvider>
+        <NavigationProvider adapter={tanstackNavigation}>
+          <ThemeProvider>
+            <AreaTransition>{children}</AreaTransition>
+            <Toaster />
+            <StaleDeployReloader />
+            <NavPending />
+            <BrowserChrome />
+            <CrossHostSplash />
+            <CookieConsent />
+            <AreaBoundary />
+          </ThemeProvider>
+        </NavigationProvider>
         <MetaPageViews />
         <Scripts />
       </body>
