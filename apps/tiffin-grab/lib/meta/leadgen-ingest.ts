@@ -35,6 +35,11 @@ const CONTACT_FIELDS = new Set([
 
 const POSTAL_FIELDS = ["postal_code", "post_code", "postcode", "zip_code", "zip"];
 
+/** Foundry's leadgenConnection ignores `installed`, so an uninstalled Meta plugin would still ingest and call Graph. */
+export async function leadgenConnection() {
+  return (await metaPixel.getConfig()).installed ? metaPixel.leadgenConnection() : null;
+}
+
 /**
  * Meta leadgen webhook POST. Always safe to retry (unique meta_lead_id + event_id).
  */
@@ -42,7 +47,7 @@ export async function ingestMetaLeadgenWebhook(
   rawBody: string,
   signatureHeader: string | null,
 ): Promise<{ ok: true; ingested: number } | { ok: false; error: string; status: 400 | 401 | 503 }> {
-  const conn = await metaPixel.leadgenConnection();
+  const conn = await leadgenConnection();
   if (!conn) {
     return { ok: false, error: "Lead Ads ingest is not configured", status: 503 };
   }

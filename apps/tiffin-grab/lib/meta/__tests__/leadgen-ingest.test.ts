@@ -5,8 +5,10 @@ import { db } from "@/db/client";
 import { inquiries, inquiryActivities, leadSources, leadSubsources } from "@/db/schema";
 
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
+const h = vi.hoisted(() => ({ installed: true }));
 vi.mock("@/lib/services/meta-pixel/config", () => ({
   metaPixel: {
+    getConfig: async () => ({ installed: h.installed }),
     leadgenConnection: async () => ({
       pageAccessToken: "page-token",
       appSecret: null,
@@ -16,7 +18,7 @@ vi.mock("@/lib/services/meta-pixel/config", () => ({
   },
 }));
 
-const { ingestMetaLeadgenWebhook } = await import("../leadgen-ingest");
+const { ingestMetaLeadgenWebhook, leadgenConnection } = await import("../leadgen-ingest");
 
 const createdLeadIds: string[] = [];
 
@@ -84,6 +86,19 @@ describe("ingestMetaLeadgenWebhook", () => {
         await db.delete(inquiryActivities).where(eq(inquiryActivities.inquiryId, row.id));
         await db.delete(inquiries).where(eq(inquiries.id, row.id));
       }
+    }
+  });
+
+  it("answers 503 and calls Meta never when the Meta plugin is not installed", async () => {
+    h.installed = false;
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    try {
+      expect(await ingestMetaLeadgenWebhook(webhook(leadId()), null)).toMatchObject({ ok: false, status: 503 });
+      expect(await leadgenConnection()).toBeNull();
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      h.installed = true;
     }
   });
 

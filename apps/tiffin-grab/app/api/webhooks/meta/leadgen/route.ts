@@ -1,6 +1,5 @@
 import { verifyLeadgenChallenge } from "@foundry/meta-pixel";
-import { ingestMetaLeadgenWebhook } from "@/lib/meta/leadgen-ingest";
-import { metaPixel } from "@/lib/services/meta-pixel/config";
+import { ingestMetaLeadgenWebhook, leadgenConnection } from "@/lib/meta/leadgen-ingest";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,7 +11,7 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(req: Request) {
   const url = new URL(req.url);
-  const conn = await metaPixel.leadgenConnection();
+  const conn = await leadgenConnection();
   if (!conn) return new Response("Lead Ads ingest is not configured", { status: 503 });
   const challenge = verifyLeadgenChallenge({
     mode: url.searchParams.get("hub.mode"),
