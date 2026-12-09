@@ -107,7 +107,7 @@ export async function frontDoor(request: Request, { orgs }: FrontDoorDeps): Prom
   return forward();
 }
 
-/** frontDoor around the router: a Response is returned as is, a protected page's response is never cached. */
+/** frontDoor around the router: a Response is returned as is, a protected page's or server function's response is never cached. */
 export async function runFrontDoor(
   request: Request,
   { orgs, handler }: FrontDoorDeps & { handler: (request: Request) => Promise<Response> },
@@ -115,7 +115,9 @@ export async function runFrontDoor(
   const out = await frontDoor(request, { orgs });
   if (out instanceof Response) return out;
   const res = await handler(out);
-  if (!under(new URL(request.url).pathname, PROTECTED_PREFIXES)) return res;
+  const { pathname } = new URL(request.url);
+  // Client navigations fetch protected loader JSON through /_serverFn/*; Next's RSC fetches got no-store from proxy.
+  if (!under(pathname, PROTECTED_PREFIXES) && !pathname.startsWith("/_serverFn/")) return res;
   // A fetched response has immutable headers: copy before adding ours.
   const marked = new Response(res.body, res);
   marked.headers.set("Cache-Control", "no-store, must-revalidate");

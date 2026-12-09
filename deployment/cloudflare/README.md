@@ -170,8 +170,9 @@ Hyperdrive:Read), `CLOUDFLARE_ACCOUNT_ID`.
 
 xplorers is TanStack Start (Vite) with no Durable Object or other stateful binding, so a rollback is a pure version switch and is DB-safe (no schema migration ships with the move). Record the live version id before each risky merge: `pnpm --filter xplorers exec wrangler deployments list --name xplorers`.
 
-1. `pnpm --filter xplorers exec wrangler rollback <version-id> --name xplorers -m "xplorers rollback"`. It is instant.
-2. With the owner's yes, revert the merge commit on main. Otherwise the next push to `apps/xplorers/**` redeploys the TanStack build. While `next.config.ts`, `open-next.config.ts`, `wrangler.jsonc` and the OpenNext deps are still in the repo (until the follow-up PR that deletes them), a revert restores the OpenNext build through the old `cf:build` path.
+1. `pnpm --filter xplorers exec wrangler rollback <version-id> --name xplorers -m "xplorers rollback"`. It is instant and is the primary path.
+2. The rollback does not stick while pushes keep coming: `deploy-xplorers-workers.yml` redeploys the TanStack Worker on any push to `apps/xplorers/**`, `pnpm-lock.yaml`, `package.json` or `pnpm-workspace.yaml` (so a tiffin-grab or a6n dependency change counts). Pause pushes to main, or redeploy deliberately.
+3. To leave the TanStack build for good, with the owner's yes, revert the whole cutover PR (merge commit: `git revert -m 1`). Only a full revert is safe: it restores `db/client.ts` and the pages. A partial revert (only the workflow flip) or a hand-run `cf:build`/`cf:deploy` from HEAD ships an OpenNext Worker whose every DB call fails, because `db/client.ts` now needs the TanStack `cloudflare-context`, and it serves no pages (all `page.tsx` are deleted).
 
 Stale browser tabs request chunk names of the other build (`/_next/static/...` versus `/assets/...`), get 404s and need a reload.
 

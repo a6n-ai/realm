@@ -62,6 +62,8 @@ export async function createTicket(form: FormData): Promise<void> {
 }
 
 export async function replyTicket(ticketId: string, form: FormData): Promise<void> {
+  // Session and ticket access come first: uploads hit storage before reply() would check them.
+  await ticketsService.assertReadable(ticketId);
   const body = String(form.get("body") ?? "");
   const attachments = await uploadAttachments(
     ticketId,

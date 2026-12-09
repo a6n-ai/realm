@@ -5,17 +5,14 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { nextAliases } from "./vite/next-aliases";
+import { pinPublicEnv } from "./vite/public-env";
 import { serverActions } from "./vite/server-actions";
 import { staticImages } from "./vite/static-images";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 
-// The Next build inlined NEXT_PUBLIC_*; the browser has no process.env, so inline them here. A build without a site URL
-// would bake in the xplorers.life fallback as every canonical and og:url.
 export default defineConfig(({ command }) => {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? (command === "build" ? undefined : "http://localhost:3002");
-  if (!siteUrl) throw new Error("NEXT_PUBLIC_SITE_URL is required for vite build (deploy-worker.yml sets it from site-url)");
-  const authUrl = process.env.NEXT_PUBLIC_BETTER_AUTH_URL ?? (command === "build" ? "" : siteUrl);
+  const { siteUrl, authUrl } = pinPublicEnv(process.env, command);
   return {
   define: {
     "process.env.NEXT_PUBLIC_SITE_URL": JSON.stringify(siteUrl),

@@ -133,6 +133,11 @@ describe("runFrontDoor", () => {
     }
   });
 
+  it("marks server function responses no-store (their JSON feeds protected pages on client navigation)", async () => {
+    const res = await runFrontDoor(req("/_serverFn/abc123", { headers: { cookie: "better-auth.session_token=s" } }), { orgs, handler });
+    expect(res.headers.get("cache-control")).toBe("no-store, must-revalidate");
+  });
+
   it("leaves public pages without a cache-control it set", async () => {
     const res = await runFrontDoor(req("/whats-on"), { orgs, handler });
     expect(res.headers.get("cache-control")).toBeNull();
