@@ -31,13 +31,17 @@ export const checkStaffGate = createServerFn({ method: "GET" }).handler(async ()
 export const loadDashboardContext = createServerFn({ method: "GET" }).handler(async () => {
   const { session, user } = await staffSession();
   const role = session.user.role;
-  const hasRepAllowance = repAllowanceFor(await getDiscountPolicy(), session.user.id) != null;
-  const loadRepCoupon = async (): Promise<RepCouponToday | null> =>
-    hasRepAllowance ? couponsService.getTodayRepCoupon(session.user.id, zonedDateIso(requestNow(), (await getAppSettings()).timezone)) : null;
+  const loadRepCoupon = async (): Promise<{ hasRepAllowance: boolean; repCoupon: RepCouponToday | null }> => {
+    const hasRepAllowance = repAllowanceFor(await getDiscountPolicy(), session.user.id) != null;
+    const repCoupon = hasRepAllowance
+      ? await couponsService.getTodayRepCoupon(session.user.id, zonedDateIso(requestNow(), (await getAppSettings()).timezone))
+      : null;
+    return { hasRepAllowance, repCoupon };
+  };
   const notify = notifyChannel(session.user.id);
   const [seePayments, navHrefs] = await Promise.all([can({ finance: ["manage"] }), allowedNavHrefs()]);
   const channels = [notify, TICKETS_INBOX, ...(seePayments ? [PAYMENTS_INBOX] : [])];
-  const [{ timezone, cutoffHour, currency }, organizations, activity, repCoupon, feed, tokens, roleLabel, today, next] = await Promise.all([
+  const [{ timezone, cutoffHour, currency }, organizations, activity, { hasRepAllowance, repCoupon }, feed, tokens, roleLabel, today, next] = await Promise.all([
     getAppSettings(),
     getMemberOrganizations(session),
     newActivity(),

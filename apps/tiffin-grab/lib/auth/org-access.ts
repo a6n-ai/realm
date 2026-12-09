@@ -1,10 +1,9 @@
 import { cache } from "@/lib/runtime/request-cache";
 import { AuthError } from "@foundry/commons";
 import { resolveOrgAccess, type OrgAccess, type Permissions } from "@foundry/auth";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db/client";
-import { member, organizationRole } from "@/db/schema";
-import { userIdByPublicId } from "@/lib/identity/user-ids";
+import { member, organizationRole, users } from "@/db/schema";
 import { ac, appStatement, orgRoles } from "./permissions";
 import { getSession } from "./session";
 import { isCustomerRole } from "@/lib/roles";
@@ -14,6 +13,15 @@ export const memberRoleIn = cache(async (organizationId: string, userId: bigint)
     .select({ role: member.role })
     .from(member)
     .where(and(eq(member.organizationId, organizationId), eq(member.userId, userId)));
+  return row?.role ?? null;
+});
+
+/** memberRoleIn for a public id: one round trip instead of user id then member row. No such user reads as no member row. */
+export const memberRoleOf = cache(async (organizationId: string, publicId: string): Promise<string | null> => {
+  const [row] = await db
+    .select({ role: member.role })
+    .from(member)
+    .where(and(eq(member.organizationId, organizationId), eq(member.userId, sql`(select ${users.id} from ${users} where ${users.publicId} = ${publicId} limit 1)`)));
   return row?.role ?? null;
 });
 
@@ -34,9 +42,7 @@ export const getOrgAccessFor = cache(async (organizationId: string): Promise<Org
   // users.role stays the staff/customer marker: a customer holding a member row (the old seed wrote
   // one for everyone) must not reach staff actions through it.
   if (isCustomerRole(session.user.role)) return { kind: "none" };
-  const dbUserId = await userIdByPublicId(session.user.id);
-  if (!dbUserId) return { kind: "none" };
-  const memberRole = await memberRoleIn(organizationId, dbUserId);
+  const memberRole = await memberRoleOf(organizationId, session.user.id);
   if (memberRole == null) return { kind: "none" };
   const custom = memberRole
     .split(",")
@@ -137,9 +143,8 @@ export async function getActiveRoleLabel(): Promise<string | null> {
   if (!session) return null;
   if (session.user.platformRole === "super_admin") return "Super admin";
   const organizationId = session.session.activeOrganizationId;
-  const dbUserId = organizationId ? await userIdByPublicId(session.user.id) : null;
-  if (!organizationId || !dbUserId) return null;
-  const role = await memberRoleIn(organizationId, dbUserId);
+  if (!organizationId) return null;
+  const role = await memberRoleOf(organizationId, session.user.id);
   return role != null ? role.split(",").map((r) => r.trim().replaceAll("_", " ")).filter(Boolean).join(", ") : null;
 }
 

@@ -18,8 +18,11 @@ export async function staffSession() {
   const session = await getSession();
   if (!session?.user) redirect("/login");
   if (isCustomerRole(session.user.role)) redirect("/me");
+  // The user row is read alongside the org access, but judged after it, so /no-access still wins over a suspended account.
+  const userRow = readUserRow(session.user.id);
+  userRow.catch(() => {});
   if ((await getOrgAccess()).kind === "none") redirect("/no-access");
-  const user = await requireActiveUser(session.user.id, readUserRow);
+  const user = await requireActiveUser(session.user.id, () => userRow);
   if (!user.passwordSet) redirect("/set-password");
   if (user.pinHash && (await isLocked())) redirect("/login");
   return { session, user };

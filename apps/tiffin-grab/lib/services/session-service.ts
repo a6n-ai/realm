@@ -82,7 +82,8 @@ export class SessionUpdatableService<TTable extends PgTable> extends UpdatableSe
 
   async read(publicId: string): Promise<TTable["$inferSelect"]> {
     const row = await super.read(publicId);
-    if (this.sensitive) {
+    // Same rule as SessionBaseService.read: the session guards read the caller's own row on every request.
+    if (this.sensitive && publicId !== (await getSession())?.user?.id) {
       await recordAudit({
         entity: this.repo.tableName,
         entityPublicId: publicId,
