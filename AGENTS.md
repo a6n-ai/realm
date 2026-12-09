@@ -119,7 +119,7 @@ day and $3-4 every day after, because the cache did not survive deploys (October
 
 ## Next-app rules vs a6n
 
-The Next.js 16 notes, the `transpilePackages` rule, the `"use client"` checks and caching rules 1, 2 and 7 target the Next app (xplorers). `apps/tiffin-grab` and `apps/a6n` are TanStack Start on Workers; `apps/a6n/AGENTS.md` holds a6n's rules. In `apps/tiffin-grab`, pages live in `src/routes` and `lib/**/*.page-data.ts`; its `app/` folder holds shared views, actions and route handlers, not Next pages.
+tiffin-grab, xplorers, a6n and gharka are TanStack Start on Workers. tiffin-grab and xplorers keep `next/*` imports working through alias shims (`lib/web/*`, `vite/next-aliases.ts`) for their code and for shared packages that still import `next/*`; `apps/a6n/AGENTS.md` holds a6n's rules. The Next.js 16 notes, the `transpilePackages` rule and the `"use client"` placement checks target a Next build, which no deployed app has any more. Caching rules 1, 2 and 7 (OpenNext) no longer apply to xplorers; rules 3 to 6 still do. In `apps/tiffin-grab` and `apps/xplorers`, pages live in `src/routes` and `lib/**/*.page-data.ts`; their `app/` folder holds shared views, actions and route handlers, not Next pages.
 
 ## Migrations — strict rules
 
@@ -215,10 +215,7 @@ verify step is the deploy plan's `verify` step.
   `requireAdmin`), so it lands on `/no-access` until that audit happens.
   The `users.role` column defaults to `user` (migration `0017`) — deliberately
   fail-closed, since `user` is the role with no console permissions.
-- Xplorers (`apps/xplorers`, port 3002) is a foundation-only client: public
-  marketing (xplorers.life copy), Better Auth (`user` families at `/me` via OTP
-  or password; `admin`/`member` staff at `/dashboard` via password), and the CRM
-  shell with user invites. No Clover, cart, or orders until a later phase.
+- Xplorers (`apps/xplorers`, port 3002) is the Science Explorers Club client, TanStack Start on Cloudflare Workers (Vite, Postgres through Hyperdrive; deploy is `start:build` + `start:deploy`). Pages are file routes in `src/routes` that load through `lib/**/*.page-data.ts` and `src/lib/*.fns.ts`; `app/` holds the shared views, server actions and `route.ts` handlers, not Next pages. Areas: public marketing (xplorers.life copy, classes, What's On), Better Auth (`user` families at `/me` via OTP or password; `admin`/`member` staff at `/dashboard` via password), the CRM shell with user invites, the family portal at `/me`, and the staff dashboard (classes, sessions, customers, payments, wallet, discounts, settings, tickets). No Clover, cart or orders.
 - TiffinGrab analytics numbers come from `apps/tiffin-grab/lib/services/analytics/metrics/*` (`scope.ts`, `money.ts`, `orders.ts`); pages never write their own money or count SQL. Revenue = settled payments × (1 − tax/total) minus ledger refunds, dated by capture (refunds by ledger date), and cancelled-but-paid orders still count. Order and customer counts use `ordersListWhere`, so they equal the Orders listing. Scope franchises through `orders.organization_id`, never `ledger_entries.organization_id`. Profitability and the Products "paid by" splits reuse the same money expressions, so they reconcile with the Revenue tab.
 
 ## Admin component look (overrides "keep its look" below for admin)

@@ -15,7 +15,7 @@ pnpm install
 pnpm --filter xplorers db:migrate
 SEED_ADMIN_PASSWORD='...' pnpm --filter xplorers exec tsx db/seed-admin.ts
 pnpm --filter xplorers exec tsx db/seed-brand-org.ts
-pnpm --filter xplorers dev   # http://localhost:3002
+pnpm --filter xplorers start:dev   # http://localhost:3002 (TanStack Start, Vite)
 ```
 
 Without SES configured, OTP codes print in the server log (development).
@@ -24,3 +24,13 @@ Without SES configured, OTP codes print in the server log (development).
 |------|------|
 | `admin` / `member` | `/dashboard` (password; invited members set one on first login) |
 | `user` | `/me` (password or emailed code; `/signup` creates the account) |
+
+## Build and preview
+
+```bash
+NEXT_PUBLIC_SITE_URL=https://xplorers.a6n.ai pnpm --filter xplorers start:build
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=postgres://... pnpm --filter xplorers start:preview   # http://localhost:8789
+pnpm --filter xplorers test   # needs a seeded Postgres (DATABASE_URL); CI runs only the DB-free paths
+```
+
+Sign-in in preview needs `BETTER_AUTH_URL=http://localhost:8789` in `dist/server/.dev.vars`; see `.dev.vars.example`. Deploys run from `.github/workflows/deploy-xplorers-workers.yml` on push to main.

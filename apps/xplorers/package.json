@@ -16,7 +16,7 @@
     "cf:deploy": "opennextjs-cloudflare deploy",
     "start:dev": "vite dev --port 3002",
     "start:build": "vite build && node scripts/check-client-bundle.mjs dist/client && rm -f .wrangler/deploy/config.json",
-    "start:preview": "wrangler dev -c dist/server/wrangler.json --port 8789",
+    "start:preview": "wrangler dev -c dist/server/wrangler.json --port 8789 --local-upstream localhost:8789",
     "start:deploy": "wrangler deploy -c dist/server/wrangler.json"
   },
   "dependencies": {

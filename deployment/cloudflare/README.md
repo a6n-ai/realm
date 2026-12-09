@@ -168,10 +168,14 @@ Hyperdrive:Read), `CLOUDFLARE_ACCOUNT_ID`.
 
 ### Rollback
 
-Detach the Worker's custom domain and recreate the A record to the box's Elastic IP. Only
-possible while the box still exists. tiffin-grab: also refresh the EC2 env from SSM (the master
-password was rotated after cutover) and `docker compose start web` on Box A
-(`i-0ee52b9750c327d00`, via SSM).
+xplorers is TanStack Start (Vite) with no Durable Object or other stateful binding, so a rollback is a pure version switch and is DB-safe (no schema migration ships with the move). Record the live version id before each risky merge: `pnpm --filter xplorers exec wrangler deployments list --name xplorers`.
+
+1. `pnpm --filter xplorers exec wrangler rollback <version-id> --name xplorers -m "xplorers rollback"`. It is instant.
+2. With the owner's yes, revert the merge commit on main. Otherwise the next push to `apps/xplorers/**` redeploys the TanStack build. While `next.config.ts`, `open-next.config.ts`, `wrangler.jsonc` and the OpenNext deps are still in the repo (until the follow-up PR that deletes them), a revert restores the OpenNext build through the old `cf:build` path.
+
+Stale browser tabs request chunk names of the other build (`/_next/static/...` versus `/assets/...`), get 404s and need a reload.
+
+tiffin-grab (OpenNext era only): detach the Worker's custom domain and recreate the A record to the box's Elastic IP, refresh the EC2 env from SSM (the master password was rotated after cutover) and `docker compose start web` on Box A (`i-0ee52b9750c327d00`, via SSM). Only possible while the box still exists.
 
 ## tiffin-grab: TanStack Start on Workers
 

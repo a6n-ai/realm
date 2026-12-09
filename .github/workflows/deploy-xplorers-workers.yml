@@ -1,5 +1,7 @@
-# xplorers on Cloudflare Workers (live since the 2026-11-02 cutover). Push to main deploys
-# production; a manual run on main redeploys it. The preview Worker was removed on 2026-11-05.
+# xplorers on Cloudflare Workers: TanStack Start (Vite build, `start:build` + `start:deploy`, config
+# apps/xplorers/wrangler.production.jsonc). It replaced the OpenNext build (`cf:*`, wrangler.jsonc, still in the
+# repo for rollback). Push to main deploys production; a manual run on main redeploys it. Rollback:
+# deployment/cloudflare/README.md.
 #
 # Repo secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, XPLORERS_DIRECT_DATABASE_URL (Neon
 # production, direct).
@@ -36,6 +38,8 @@ jobs:
       wrangler-env: production
       # Neon production endpoint id (pooler and compute hosts share the prefix).
       db-host: ep-cold-salad-azc3uxye
+      build-script: start:build
+      deploy-script: start:deploy
     secrets:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
