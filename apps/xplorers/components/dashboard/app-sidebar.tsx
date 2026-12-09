@@ -118,7 +118,7 @@ export function AppSidebar({
                 return (
                   <SidebarMenuItem key={item.href}>
                     {/* No viewport prefetch (every nav item at once overloads the box);
-                        prefetch on intent instead, down to dashboard/loading.tsx. */}
+                        prefetch on intent instead, down to the dashboard loading view. */}
                     <SidebarMenuButton
                       isActive={active}
                       render={

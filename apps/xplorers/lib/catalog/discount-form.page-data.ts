@@ -1,15 +1,16 @@
-import { notFound } from "next/navigation";
-import { PageShell, SectionCard } from "@foundry/design-system";
-import { requirePermission } from "@/lib/auth/guards";
-import { toZonedLocal } from "@/lib/sessions/timezone";
+import type { DiscountFormValues } from "@/app/(dashboard)/dashboard/catalog/discounts/discount-form";
+import { EMPTY_DISCOUNT } from "@/app/(dashboard)/dashboard/catalog/discounts/discount-form";
 import { discountsService } from "@/lib/services/discounts.service";
 import { studioSessionsService } from "@/lib/services/studio-sessions.service";
-import { DiscountsHeader } from "../../../discounts/discounts-header";
-import { DiscountForm, EMPTY_DISCOUNT, type DiscountFormValues } from "../discount-form";
+import { toZonedLocal } from "@/lib/sessions/timezone";
+import { notFound } from "@/lib/web/navigation";
 
-export default async function EditDiscountPage({ params }: { params: Promise<{ id: string }> }) {
-  await requirePermission({ discount: ["update"] });
-  const { id } = await params;
+export async function newDiscountPageData() {
+  const [classes, timeZone] = await Promise.all([studioSessionsService.listClassOptions(), studioSessionsService.timezone()]);
+  return { classes, timeZone };
+}
+
+export async function editDiscountPageData(id: string) {
   const [rows, classes, timeZone] = await Promise.all([
     discountsService.listAll(),
     studioSessionsService.listClassOptions(),
@@ -32,12 +33,5 @@ export default async function EditDiscountPage({ params }: { params: Promise<{ i
     stackable: row.stackable,
     active: row.active,
   };
-  return (
-    <PageShell>
-      <DiscountsHeader />
-      <SectionCard title={row.name}>
-        <DiscountForm publicId={row.publicId} initial={initial} classes={classes} timeZone={timeZone} />
-      </SectionCard>
-    </PageShell>
-  );
+  return { title: row.name, publicId: row.publicId, initial, classes, timeZone };
 }

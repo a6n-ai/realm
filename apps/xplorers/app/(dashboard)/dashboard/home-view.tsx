@@ -2,15 +2,9 @@ import Link from "next/link";
 import { CompassIcon } from "lucide-react";
 import { PageHeader, PageShell, SectionCard } from "@foundry/design-system";
 import { Button } from "@foundry/ui/button";
-import { getSession } from "@/lib/auth/session";
-import { roleCan } from "@/lib/auth/guards";
 import { SITE_NAME } from "@/lib/brand";
 
-export default async function DashboardHomePage() {
-  const session = await getSession();
-  const canStudio = session?.user ? roleCan(session.user.role, { studioSession: ["read"] } as never) : false;
-  const canUsers = session?.user ? roleCan(session.user.role, { user: ["list"] }) : false;
-
+export function HomeView({ canStudio, canUsers }: { canStudio: boolean; canUsers: boolean }) {
   return (
     <PageShell>
       <PageHeader

@@ -1,9 +1,7 @@
 import { PageShell, SkeletonPageHeader, SkeletonStatCards, SkeletonTable } from "@foundry/design-system";
 
-// Without a loading boundary a sidebar click shows nothing until the whole
-// dynamic page renders. This is also what the hover prefetch in AppSidebar
-// fetches, so a click paints this instantly.
-export default function Loading() {
+// Shown while a dashboard page's loader runs, so a sidebar click paints at once instead of waiting for the data.
+export function LoadingView() {
   return (
     <PageShell>
       <SkeletonPageHeader action />

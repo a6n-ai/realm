@@ -4,8 +4,10 @@ import { DataTable, type Column } from "@foundry/design-system";
 import { Badge } from "@foundry/ui/badge";
 import { TableCell } from "@foundry/ui/table";
 import { formatAppWhen } from "@/lib/app-clock";
-import type { CouponRow } from "@/lib/services/discounts.service";
+import type { couponsPageData } from "@/lib/discounts/coupons.page-data";
 import { discountStatus, valueLabel } from "../../catalog/discounts/build-rows";
+
+type CouponListRow = Awaited<ReturnType<typeof couponsPageData>>["coupons"][number];
 
 type Key = "code" | "name" | "value" | "uses" | "expires" | "status" | "edit";
 
@@ -24,7 +26,7 @@ export function CouponsManager({
   timeZone,
   now,
 }: {
-  coupons: CouponRow[];
+  coupons: CouponListRow[];
   canEdit: boolean;
   timeZone: string;
   now: number;

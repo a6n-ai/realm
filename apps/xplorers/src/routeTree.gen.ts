@@ -38,6 +38,9 @@ import { Route as MarketingThePlaceRouteImport } from './routes/_marketing/the-p
 import { Route as MarketingWhatsOnRouteImport } from './routes/_marketing/whats-on'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ApiNotificationsRouteImport } from './routes/api/notifications'
+import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
+import { Route as DashboardAccountRouteImport } from './routes/dashboard/account'
+import { Route as DashboardDiscountsRouteRouteImport } from './routes/dashboard/discounts/route'
 import { Route as MeIndexRouteImport } from './routes/me/index'
 import { Route as MeAccountRouteImport } from './routes/me/account'
 import { Route as MeBookRouteImport } from './routes/me/book'
@@ -56,10 +59,18 @@ import { Route as ApiFilesSplatRouteImport } from './routes/api/files/$'
 import { Route as ApiFilesUploadRouteImport } from './routes/api/files/upload'
 import { Route as ApiRealtimeIndexRouteImport } from './routes/api/realtime/index'
 import { Route as ApiRealtimeTokenRouteImport } from './routes/api/realtime/token'
-import { Route as DashboardCatalogDiscountsRouteImport } from './routes/dashboard/catalog/discounts'
+import { Route as DashboardCatalogIndexRouteImport } from './routes/dashboard/catalog/index'
+import { Route as DashboardDiscountsIndexRouteImport } from './routes/dashboard/discounts/index'
+import { Route as DashboardDiscountsLogsRouteImport } from './routes/dashboard/discounts/logs'
 import { Route as MePayIdRouteImport } from './routes/me/pay/$id'
 import { Route as MeSupportIndexRouteImport } from './routes/me/support/index'
 import { Route as MeSupportIdRouteImport } from './routes/me/support/$id'
+import { Route as DashboardCatalogDiscountsIndexRouteImport } from './routes/dashboard/catalog/discounts/index'
+import { Route as DashboardCatalogDiscountsIdRouteImport } from './routes/dashboard/catalog/discounts/$id'
+import { Route as DashboardCatalogDiscountsNewRouteImport } from './routes/dashboard/catalog/discounts/new'
+import { Route as DashboardDiscountsCouponsIndexRouteImport } from './routes/dashboard/discounts/coupons/index'
+import { Route as DashboardDiscountsCouponsIdRouteImport } from './routes/dashboard/discounts/coupons/$id'
+import { Route as DashboardDiscountsCouponsNewRouteImport } from './routes/dashboard/discounts/coupons/new'
 
 const AuthRoute = AuthRouteImport.update({
   id: '/_auth',
@@ -204,6 +215,21 @@ const ApiNotificationsRoute = ApiNotificationsRouteImport.update({
   path: '/api/notifications',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DashboardIndexRoute = DashboardIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
+const DashboardAccountRoute = DashboardAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
+const DashboardDiscountsRouteRoute = DashboardDiscountsRouteRouteImport.update({
+  id: '/discounts',
+  path: '/discounts',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
 const MeIndexRoute = MeIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -295,12 +321,21 @@ const ApiRealtimeTokenRoute = ApiRealtimeTokenRouteImport.update({
   path: '/api/realtime/token',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DashboardCatalogDiscountsRoute =
-  DashboardCatalogDiscountsRouteImport.update({
-    id: '/catalog/discounts',
-    path: '/catalog/discounts',
-    getParentRoute: () => DashboardRouteRoute,
-  } as any)
+const DashboardCatalogIndexRoute = DashboardCatalogIndexRouteImport.update({
+  id: '/catalog/',
+  path: '/catalog/',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
+const DashboardDiscountsIndexRoute = DashboardDiscountsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DashboardDiscountsRouteRoute,
+} as any)
+const DashboardDiscountsLogsRoute = DashboardDiscountsLogsRouteImport.update({
+  id: '/logs',
+  path: '/logs',
+  getParentRoute: () => DashboardDiscountsRouteRoute,
+} as any)
 const MePayIdRoute = MePayIdRouteImport.update({
   id: '/pay/$id',
   path: '/pay/$id',
@@ -316,6 +351,42 @@ const MeSupportIdRoute = MeSupportIdRouteImport.update({
   path: '/support/$id',
   getParentRoute: () => MeRouteRoute,
 } as any)
+const DashboardCatalogDiscountsIndexRoute =
+  DashboardCatalogDiscountsIndexRouteImport.update({
+    id: '/catalog/discounts/',
+    path: '/catalog/discounts/',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
+const DashboardCatalogDiscountsIdRoute =
+  DashboardCatalogDiscountsIdRouteImport.update({
+    id: '/catalog/discounts/$id',
+    path: '/catalog/discounts/$id',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
+const DashboardCatalogDiscountsNewRoute =
+  DashboardCatalogDiscountsNewRouteImport.update({
+    id: '/catalog/discounts/new',
+    path: '/catalog/discounts/new',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
+const DashboardDiscountsCouponsIndexRoute =
+  DashboardDiscountsCouponsIndexRouteImport.update({
+    id: '/coupons/',
+    path: '/coupons/',
+    getParentRoute: () => DashboardDiscountsRouteRoute,
+  } as any)
+const DashboardDiscountsCouponsIdRoute =
+  DashboardDiscountsCouponsIdRouteImport.update({
+    id: '/coupons/$id',
+    path: '/coupons/$id',
+    getParentRoute: () => DashboardDiscountsRouteRoute,
+  } as any)
+const DashboardDiscountsCouponsNewRoute =
+  DashboardDiscountsCouponsNewRouteImport.update({
+    id: '/coupons/new',
+    path: '/coupons/new',
+    getParentRoute: () => DashboardDiscountsRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRouteRouteWithChildren
@@ -325,6 +396,7 @@ export interface FileRoutesByFullPath {
   '/join': typeof JoinRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/dashboard/discounts': typeof DashboardDiscountsRouteRouteWithChildren
   '/forgot-password': typeof AuthForgotPasswordRoute
   '/login': typeof AuthLoginRoute
   '/no-access': typeof AuthNoAccessRoute
@@ -345,12 +417,14 @@ export interface FileRoutesByFullPath {
   '/whats-on': typeof MarketingWhatsOnRoute
   '/api/health': typeof ApiHealthRoute
   '/api/notifications': typeof ApiNotificationsRoute
+  '/dashboard/account': typeof DashboardAccountRoute
   '/me/account': typeof MeAccountRoute
   '/me/book': typeof MeBookRoute
   '/me/classes': typeof MeClassesRoute
   '/me/friends': typeof MeFriendsRoute
   '/me/wallet': typeof MeWalletRoute
   '/me/welcome': typeof MeWelcomeRoute
+  '/dashboard/': typeof DashboardIndexRoute
   '/me/': typeof MeIndexRoute
   '/accept-invitation/$invitationId': typeof AuthAcceptInvitationInvitationIdRoute
   '/classes/$id': typeof MarketingClassesIdRoute
@@ -360,16 +434,23 @@ export interface FileRoutesByFullPath {
   '/api/files/$': typeof ApiFilesSplatRoute
   '/api/files/upload': typeof ApiFilesUploadRoute
   '/api/realtime/token': typeof ApiRealtimeTokenRoute
-  '/dashboard/catalog/discounts': typeof DashboardCatalogDiscountsRoute
+  '/dashboard/discounts/logs': typeof DashboardDiscountsLogsRoute
   '/me/pay/$id': typeof MePayIdRoute
   '/me/support/$id': typeof MeSupportIdRoute
   '/classes/': typeof MarketingClassesIndexRoute
   '/api/discounts/': typeof ApiDiscountsIndexRoute
   '/api/realtime/': typeof ApiRealtimeIndexRoute
+  '/dashboard/catalog/': typeof DashboardCatalogIndexRoute
+  '/dashboard/discounts/': typeof DashboardDiscountsIndexRoute
   '/me/support/': typeof MeSupportIndexRoute
+  '/dashboard/catalog/discounts/$id': typeof DashboardCatalogDiscountsIdRoute
+  '/dashboard/catalog/discounts/new': typeof DashboardCatalogDiscountsNewRoute
+  '/dashboard/discounts/coupons/$id': typeof DashboardDiscountsCouponsIdRoute
+  '/dashboard/discounts/coupons/new': typeof DashboardDiscountsCouponsNewRoute
+  '/dashboard/catalog/discounts/': typeof DashboardCatalogDiscountsIndexRoute
+  '/dashboard/discounts/coupons/': typeof DashboardDiscountsCouponsIndexRoute
 }
 export interface FileRoutesByTo {
-  '/dashboard': typeof DashboardRouteRouteWithChildren
   '/': typeof MarketingIndexRoute
   '/icon.svg': typeof IconDotsvgRoute
   '/join': typeof JoinRoute
@@ -395,12 +476,14 @@ export interface FileRoutesByTo {
   '/whats-on': typeof MarketingWhatsOnRoute
   '/api/health': typeof ApiHealthRoute
   '/api/notifications': typeof ApiNotificationsRoute
+  '/dashboard/account': typeof DashboardAccountRoute
   '/me/account': typeof MeAccountRoute
   '/me/book': typeof MeBookRoute
   '/me/classes': typeof MeClassesRoute
   '/me/friends': typeof MeFriendsRoute
   '/me/wallet': typeof MeWalletRoute
   '/me/welcome': typeof MeWelcomeRoute
+  '/dashboard': typeof DashboardIndexRoute
   '/me': typeof MeIndexRoute
   '/accept-invitation/$invitationId': typeof AuthAcceptInvitationInvitationIdRoute
   '/classes/$id': typeof MarketingClassesIdRoute
@@ -410,13 +493,21 @@ export interface FileRoutesByTo {
   '/api/files/$': typeof ApiFilesSplatRoute
   '/api/files/upload': typeof ApiFilesUploadRoute
   '/api/realtime/token': typeof ApiRealtimeTokenRoute
-  '/dashboard/catalog/discounts': typeof DashboardCatalogDiscountsRoute
+  '/dashboard/discounts/logs': typeof DashboardDiscountsLogsRoute
   '/me/pay/$id': typeof MePayIdRoute
   '/me/support/$id': typeof MeSupportIdRoute
   '/classes': typeof MarketingClassesIndexRoute
   '/api/discounts': typeof ApiDiscountsIndexRoute
   '/api/realtime': typeof ApiRealtimeIndexRoute
+  '/dashboard/catalog': typeof DashboardCatalogIndexRoute
+  '/dashboard/discounts': typeof DashboardDiscountsIndexRoute
   '/me/support': typeof MeSupportIndexRoute
+  '/dashboard/catalog/discounts/$id': typeof DashboardCatalogDiscountsIdRoute
+  '/dashboard/catalog/discounts/new': typeof DashboardCatalogDiscountsNewRoute
+  '/dashboard/discounts/coupons/$id': typeof DashboardDiscountsCouponsIdRoute
+  '/dashboard/discounts/coupons/new': typeof DashboardDiscountsCouponsNewRoute
+  '/dashboard/catalog/discounts': typeof DashboardCatalogDiscountsIndexRoute
+  '/dashboard/discounts/coupons': typeof DashboardDiscountsCouponsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -428,6 +519,7 @@ export interface FileRoutesById {
   '/join': typeof JoinRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/dashboard/discounts': typeof DashboardDiscountsRouteRouteWithChildren
   '/_auth/forgot-password': typeof AuthForgotPasswordRoute
   '/_auth/login': typeof AuthLoginRoute
   '/_auth/no-access': typeof AuthNoAccessRoute
@@ -448,6 +540,7 @@ export interface FileRoutesById {
   '/_marketing/whats-on': typeof MarketingWhatsOnRoute
   '/api/health': typeof ApiHealthRoute
   '/api/notifications': typeof ApiNotificationsRoute
+  '/dashboard/account': typeof DashboardAccountRoute
   '/me/account': typeof MeAccountRoute
   '/me/book': typeof MeBookRoute
   '/me/classes': typeof MeClassesRoute
@@ -455,6 +548,7 @@ export interface FileRoutesById {
   '/me/wallet': typeof MeWalletRoute
   '/me/welcome': typeof MeWelcomeRoute
   '/_marketing/': typeof MarketingIndexRoute
+  '/dashboard/': typeof DashboardIndexRoute
   '/me/': typeof MeIndexRoute
   '/_auth/accept-invitation/$invitationId': typeof AuthAcceptInvitationInvitationIdRoute
   '/_marketing/classes/$id': typeof MarketingClassesIdRoute
@@ -464,13 +558,21 @@ export interface FileRoutesById {
   '/api/files/$': typeof ApiFilesSplatRoute
   '/api/files/upload': typeof ApiFilesUploadRoute
   '/api/realtime/token': typeof ApiRealtimeTokenRoute
-  '/dashboard/catalog/discounts': typeof DashboardCatalogDiscountsRoute
+  '/dashboard/discounts/logs': typeof DashboardDiscountsLogsRoute
   '/me/pay/$id': typeof MePayIdRoute
   '/me/support/$id': typeof MeSupportIdRoute
   '/_marketing/classes/': typeof MarketingClassesIndexRoute
   '/api/discounts/': typeof ApiDiscountsIndexRoute
   '/api/realtime/': typeof ApiRealtimeIndexRoute
+  '/dashboard/catalog/': typeof DashboardCatalogIndexRoute
+  '/dashboard/discounts/': typeof DashboardDiscountsIndexRoute
   '/me/support/': typeof MeSupportIndexRoute
+  '/dashboard/catalog/discounts/$id': typeof DashboardCatalogDiscountsIdRoute
+  '/dashboard/catalog/discounts/new': typeof DashboardCatalogDiscountsNewRoute
+  '/dashboard/discounts/coupons/$id': typeof DashboardDiscountsCouponsIdRoute
+  '/dashboard/discounts/coupons/new': typeof DashboardDiscountsCouponsNewRoute
+  '/dashboard/catalog/discounts/': typeof DashboardCatalogDiscountsIndexRoute
+  '/dashboard/discounts/coupons/': typeof DashboardDiscountsCouponsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -482,6 +584,7 @@ export interface FileRouteTypes {
     | '/join'
     | '/robots.txt'
     | '/sitemap.xml'
+    | '/dashboard/discounts'
     | '/forgot-password'
     | '/login'
     | '/no-access'
@@ -502,12 +605,14 @@ export interface FileRouteTypes {
     | '/whats-on'
     | '/api/health'
     | '/api/notifications'
+    | '/dashboard/account'
     | '/me/account'
     | '/me/book'
     | '/me/classes'
     | '/me/friends'
     | '/me/wallet'
     | '/me/welcome'
+    | '/dashboard/'
     | '/me/'
     | '/accept-invitation/$invitationId'
     | '/classes/$id'
@@ -517,16 +622,23 @@ export interface FileRouteTypes {
     | '/api/files/$'
     | '/api/files/upload'
     | '/api/realtime/token'
-    | '/dashboard/catalog/discounts'
+    | '/dashboard/discounts/logs'
     | '/me/pay/$id'
     | '/me/support/$id'
     | '/classes/'
     | '/api/discounts/'
     | '/api/realtime/'
+    | '/dashboard/catalog/'
+    | '/dashboard/discounts/'
     | '/me/support/'
+    | '/dashboard/catalog/discounts/$id'
+    | '/dashboard/catalog/discounts/new'
+    | '/dashboard/discounts/coupons/$id'
+    | '/dashboard/discounts/coupons/new'
+    | '/dashboard/catalog/discounts/'
+    | '/dashboard/discounts/coupons/'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/dashboard'
     | '/'
     | '/icon.svg'
     | '/join'
@@ -552,12 +664,14 @@ export interface FileRouteTypes {
     | '/whats-on'
     | '/api/health'
     | '/api/notifications'
+    | '/dashboard/account'
     | '/me/account'
     | '/me/book'
     | '/me/classes'
     | '/me/friends'
     | '/me/wallet'
     | '/me/welcome'
+    | '/dashboard'
     | '/me'
     | '/accept-invitation/$invitationId'
     | '/classes/$id'
@@ -567,13 +681,21 @@ export interface FileRouteTypes {
     | '/api/files/$'
     | '/api/files/upload'
     | '/api/realtime/token'
-    | '/dashboard/catalog/discounts'
+    | '/dashboard/discounts/logs'
     | '/me/pay/$id'
     | '/me/support/$id'
     | '/classes'
     | '/api/discounts'
     | '/api/realtime'
+    | '/dashboard/catalog'
+    | '/dashboard/discounts'
     | '/me/support'
+    | '/dashboard/catalog/discounts/$id'
+    | '/dashboard/catalog/discounts/new'
+    | '/dashboard/discounts/coupons/$id'
+    | '/dashboard/discounts/coupons/new'
+    | '/dashboard/catalog/discounts'
+    | '/dashboard/discounts/coupons'
   id:
     | '__root__'
     | '/dashboard'
@@ -584,6 +706,7 @@ export interface FileRouteTypes {
     | '/join'
     | '/robots.txt'
     | '/sitemap.xml'
+    | '/dashboard/discounts'
     | '/_auth/forgot-password'
     | '/_auth/login'
     | '/_auth/no-access'
@@ -604,6 +727,7 @@ export interface FileRouteTypes {
     | '/_marketing/whats-on'
     | '/api/health'
     | '/api/notifications'
+    | '/dashboard/account'
     | '/me/account'
     | '/me/book'
     | '/me/classes'
@@ -611,6 +735,7 @@ export interface FileRouteTypes {
     | '/me/wallet'
     | '/me/welcome'
     | '/_marketing/'
+    | '/dashboard/'
     | '/me/'
     | '/_auth/accept-invitation/$invitationId'
     | '/_marketing/classes/$id'
@@ -620,13 +745,21 @@ export interface FileRouteTypes {
     | '/api/files/$'
     | '/api/files/upload'
     | '/api/realtime/token'
-    | '/dashboard/catalog/discounts'
+    | '/dashboard/discounts/logs'
     | '/me/pay/$id'
     | '/me/support/$id'
     | '/_marketing/classes/'
     | '/api/discounts/'
     | '/api/realtime/'
+    | '/dashboard/catalog/'
+    | '/dashboard/discounts/'
     | '/me/support/'
+    | '/dashboard/catalog/discounts/$id'
+    | '/dashboard/catalog/discounts/new'
+    | '/dashboard/discounts/coupons/$id'
+    | '/dashboard/discounts/coupons/new'
+    | '/dashboard/catalog/discounts/'
+    | '/dashboard/discounts/coupons/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -855,6 +988,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiNotificationsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/dashboard/': {
+      id: '/dashboard/'
+      path: '/'
+      fullPath: '/dashboard/'
+      preLoaderRoute: typeof DashboardIndexRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/account': {
+      id: '/dashboard/account'
+      path: '/account'
+      fullPath: '/dashboard/account'
+      preLoaderRoute: typeof DashboardAccountRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/discounts': {
+      id: '/dashboard/discounts'
+      path: '/discounts'
+      fullPath: '/dashboard/discounts'
+      preLoaderRoute: typeof DashboardDiscountsRouteRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
     '/me/': {
       id: '/me/'
       path: '/'
@@ -981,12 +1135,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiRealtimeTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/dashboard/catalog/discounts': {
-      id: '/dashboard/catalog/discounts'
-      path: '/catalog/discounts'
-      fullPath: '/dashboard/catalog/discounts'
-      preLoaderRoute: typeof DashboardCatalogDiscountsRouteImport
+    '/dashboard/catalog/': {
+      id: '/dashboard/catalog/'
+      path: '/catalog'
+      fullPath: '/dashboard/catalog/'
+      preLoaderRoute: typeof DashboardCatalogIndexRouteImport
       parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/discounts/': {
+      id: '/dashboard/discounts/'
+      path: '/'
+      fullPath: '/dashboard/discounts/'
+      preLoaderRoute: typeof DashboardDiscountsIndexRouteImport
+      parentRoute: typeof DashboardDiscountsRouteRoute
+    }
+    '/dashboard/discounts/logs': {
+      id: '/dashboard/discounts/logs'
+      path: '/logs'
+      fullPath: '/dashboard/discounts/logs'
+      preLoaderRoute: typeof DashboardDiscountsLogsRouteImport
+      parentRoute: typeof DashboardDiscountsRouteRoute
     }
     '/me/pay/$id': {
       id: '/me/pay/$id'
@@ -1009,15 +1177,91 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MeSupportIdRouteImport
       parentRoute: typeof MeRouteRoute
     }
+    '/dashboard/catalog/discounts/': {
+      id: '/dashboard/catalog/discounts/'
+      path: '/catalog/discounts'
+      fullPath: '/dashboard/catalog/discounts/'
+      preLoaderRoute: typeof DashboardCatalogDiscountsIndexRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/catalog/discounts/$id': {
+      id: '/dashboard/catalog/discounts/$id'
+      path: '/catalog/discounts/$id'
+      fullPath: '/dashboard/catalog/discounts/$id'
+      preLoaderRoute: typeof DashboardCatalogDiscountsIdRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/catalog/discounts/new': {
+      id: '/dashboard/catalog/discounts/new'
+      path: '/catalog/discounts/new'
+      fullPath: '/dashboard/catalog/discounts/new'
+      preLoaderRoute: typeof DashboardCatalogDiscountsNewRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/discounts/coupons/': {
+      id: '/dashboard/discounts/coupons/'
+      path: '/coupons'
+      fullPath: '/dashboard/discounts/coupons/'
+      preLoaderRoute: typeof DashboardDiscountsCouponsIndexRouteImport
+      parentRoute: typeof DashboardDiscountsRouteRoute
+    }
+    '/dashboard/discounts/coupons/$id': {
+      id: '/dashboard/discounts/coupons/$id'
+      path: '/coupons/$id'
+      fullPath: '/dashboard/discounts/coupons/$id'
+      preLoaderRoute: typeof DashboardDiscountsCouponsIdRouteImport
+      parentRoute: typeof DashboardDiscountsRouteRoute
+    }
+    '/dashboard/discounts/coupons/new': {
+      id: '/dashboard/discounts/coupons/new'
+      path: '/coupons/new'
+      fullPath: '/dashboard/discounts/coupons/new'
+      preLoaderRoute: typeof DashboardDiscountsCouponsNewRouteImport
+      parentRoute: typeof DashboardDiscountsRouteRoute
+    }
   }
 }
 
+interface DashboardDiscountsRouteRouteChildren {
+  DashboardDiscountsLogsRoute: typeof DashboardDiscountsLogsRoute
+  DashboardDiscountsIndexRoute: typeof DashboardDiscountsIndexRoute
+  DashboardDiscountsCouponsIdRoute: typeof DashboardDiscountsCouponsIdRoute
+  DashboardDiscountsCouponsNewRoute: typeof DashboardDiscountsCouponsNewRoute
+  DashboardDiscountsCouponsIndexRoute: typeof DashboardDiscountsCouponsIndexRoute
+}
+
+const DashboardDiscountsRouteRouteChildren: DashboardDiscountsRouteRouteChildren =
+  {
+    DashboardDiscountsLogsRoute: DashboardDiscountsLogsRoute,
+    DashboardDiscountsIndexRoute: DashboardDiscountsIndexRoute,
+    DashboardDiscountsCouponsIdRoute: DashboardDiscountsCouponsIdRoute,
+    DashboardDiscountsCouponsNewRoute: DashboardDiscountsCouponsNewRoute,
+    DashboardDiscountsCouponsIndexRoute: DashboardDiscountsCouponsIndexRoute,
+  }
+
+const DashboardDiscountsRouteRouteWithChildren =
+  DashboardDiscountsRouteRoute._addFileChildren(
+    DashboardDiscountsRouteRouteChildren,
+  )
+
 interface DashboardRouteRouteChildren {
-  DashboardCatalogDiscountsRoute: typeof DashboardCatalogDiscountsRoute
+  DashboardDiscountsRouteRoute: typeof DashboardDiscountsRouteRouteWithChildren
+  DashboardAccountRoute: typeof DashboardAccountRoute
+  DashboardIndexRoute: typeof DashboardIndexRoute
+  DashboardCatalogIndexRoute: typeof DashboardCatalogIndexRoute
+  DashboardCatalogDiscountsIdRoute: typeof DashboardCatalogDiscountsIdRoute
+  DashboardCatalogDiscountsNewRoute: typeof DashboardCatalogDiscountsNewRoute
+  DashboardCatalogDiscountsIndexRoute: typeof DashboardCatalogDiscountsIndexRoute
 }
 
 const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
-  DashboardCatalogDiscountsRoute: DashboardCatalogDiscountsRoute,
+  DashboardDiscountsRouteRoute: DashboardDiscountsRouteRouteWithChildren,
+  DashboardAccountRoute: DashboardAccountRoute,
+  DashboardIndexRoute: DashboardIndexRoute,
+  DashboardCatalogIndexRoute: DashboardCatalogIndexRoute,
+  DashboardCatalogDiscountsIdRoute: DashboardCatalogDiscountsIdRoute,
+  DashboardCatalogDiscountsNewRoute: DashboardCatalogDiscountsNewRoute,
+  DashboardCatalogDiscountsIndexRoute: DashboardCatalogDiscountsIndexRoute,
 }
 
 const DashboardRouteRouteWithChildren = DashboardRouteRoute._addFileChildren(

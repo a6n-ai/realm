@@ -3,7 +3,9 @@ import { formatMoney } from "@foundry/commons";
 import { DataTable, type Column } from "@foundry/design-system";
 import { TableCell } from "@foundry/ui/table";
 import { formatAppWhen } from "@/lib/app-clock";
-import type { LedgerListRow } from "@/lib/services/ledger.service";
+import type { discountLogsPageData } from "@/lib/discounts/coupons.page-data";
+
+type LogRow = Awaited<ReturnType<typeof discountLogsPageData>>["rows"][number];
 
 const COLUMNS: readonly Column<"time" | "customer" | "applied" | "amount">[] = [
   { key: "time", label: "Time" },
@@ -12,7 +14,7 @@ const COLUMNS: readonly Column<"time" | "customer" | "applied" | "amount">[] = [
   { key: "amount", label: "Amount", align: "right" },
 ];
 
-export function DiscountLogs({ rows, timeZone }: { rows: LedgerListRow[]; timeZone: string }) {
+export function DiscountLogs({ rows, timeZone }: { rows: LogRow[]; timeZone: string }) {
   return (
     <DataTable
       pagination="client"
