@@ -13,10 +13,11 @@ import { orderBrand } from "@/lib/notifications/events";
 import { getAppSettings, readCutoffSettings, settingsCache } from "@/lib/settings";
 import { cutoffAtFor, cutoffHourOn } from "./cutoff-hour";
 import { siteForPlanType } from "@/lib/brand";
+import { cutoffMessage } from "@/lib/settings/cutoff-notice";
 import { ONGOING, RUNNING } from "@/lib/orders/status";
 import { ensureCutoffTemplates } from "@/lib/notifications/cutoff-template";
 
-export type CutoffChangeInput = { fromDate: string; untilDate?: string | null; hour: number };
+export type CutoffChangeInput = { fromDate: string; untilDate?: string | null; hour: number; notify?: boolean };
 export type CutoffChangeView = { publicId: string; fromDate: string; untilDate: string | null; hour: number };
 
 type Range = { fromDate: string; untilDate: string | null };
@@ -59,22 +60,21 @@ export async function createCutoffChange(input: CutoffChangeInput, actorId: bigi
       .returning({ publicId: cutoffChanges.publicId });
     await rebaseOpenCutoffs(await readCutoffSettings(tx), { fromDate, untilDate }, tx);
 
-    const time = cutoffTime(hour);
-    const from = humanDate(fromDate);
-    const until = untilDate ? humanDate(untilDate) : "";
-    const outcome = !untilDate
-      ? `From ${from}, changes close at ${time} the day before each delivery.`
-      : untilDate === fromDate
-        ? `For deliveries on ${from}, changes close at ${time} the day before.`
-        : `For deliveries from ${from} to ${until}, changes close at ${time} the day before.`;
-    await announce(tx, { fromDate, untilDate }, current.timezone, `cutoff:${row!.publicId}`, { newTime: time, fromDate: from, untilDate: until, outcome });
+    if (input.notify !== false) {
+      await announce(tx, { fromDate, untilDate }, current.timezone, `cutoff:${row!.publicId}`, {
+        newTime: cutoffTime(hour),
+        fromDate: humanDate(fromDate),
+        untilDate: untilDate ? humanDate(untilDate) : "",
+        outcome: cutoffMessage({ hour, fromDate, untilDate }),
+      });
+    }
     return row!.publicId;
   });
   await settingsCache.evictAll();
   return { publicId };
 }
 
-export async function cancelCutoffChange(publicId: string, actorId: bigint | null): Promise<void> {
+export async function cancelCutoffChange(publicId: string, actorId: bigint | null, notify = true): Promise<void> {
   await db.transaction(async (tx) => {
     const [row] = await tx.select().from(cutoffChanges)
       .where(and(eq(cutoffChanges.publicId, publicId), isNull(cutoffChanges.cancelledAt))).limit(1).for("update");
@@ -96,6 +96,7 @@ export async function cancelCutoffChange(publicId: string, actorId: bigint | nul
 
     const range = { fromDate: row.fromDate, untilDate: row.untilDate };
     await rebaseOpenCutoffs(after, range, tx);
+    if (!notify) return;
 
     const first = row.fromDate > tomorrow ? row.fromDate : tomorrow;
     const time = cutoffTime(cutoffHourOn(first, after.baseCutoffHour, after.cutoffChanges));
