@@ -24,7 +24,8 @@ export default defineConfig({
           // Pinned, or a developer's .dev.vars test keys turn sign-up on and fail the "not available" test.
           TURNSTILE_SITE_KEY: "",
           TURNSTILE_SECRET_KEY: "",
-          INTEGRATIONS_ENCRYPTION_KEY: "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+          // A new random key each run: no key literal in the repo. Nothing may depend on its value.
+          INTEGRATIONS_ENCRYPTION_KEY: Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64"),
         },
       },
     }),

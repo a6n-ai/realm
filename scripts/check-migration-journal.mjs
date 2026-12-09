@@ -26,7 +26,9 @@ import { join } from "node:path";
 // recreated to match. The base journal now starts at the first baseline's `when`.
 // a6n squash on 2026-11-27, owner-approved before anyone used the app: 0000-0001 became one baseline with the
 // organisation tables and a required organization_id, and prod D1 was reset (tables and d1_migrations dropped) to match.
-const SQUASHED_FROM = { xplorers: 1791188313266, a6n: 1795759493347 };
+// gharka squash on 2026-12-09, owner-approved before anyone used the app: 0000-0007 became one baseline with the same 30 tables,
+// and the remote D1 is reset (tables and d1_migrations dropped) before the first pipeline deploy.
+const SQUASHED_FROM = { xplorers: 1791188313266, a6n: 1795759493347, gharka: 1796671713684 };
 
 // Apps whose migrations live elsewhere than db/migrations. D1 apps are applied by
 // `wrangler d1 migrations apply`, which tracks files by name in d1_migrations and
