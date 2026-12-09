@@ -12,3 +12,4 @@ out/
 .dev.vars
 .open-next
 .wrangler
+dist/

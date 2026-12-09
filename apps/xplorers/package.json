@@ -13,7 +13,11 @@
     "db:migrate": "drizzle-kit migrate",
     "cf:build": "opennextjs-cloudflare build",
     "cf:preview": "opennextjs-cloudflare preview",
-    "cf:deploy": "opennextjs-cloudflare deploy"
+    "cf:deploy": "opennextjs-cloudflare deploy",
+    "start:dev": "vite dev --port 3002",
+    "start:build": "vite build && node scripts/check-client-bundle.mjs dist/client && rm -f .wrangler/deploy/config.json",
+    "start:preview": "wrangler dev -c dist/server/wrangler.json --port 8789",
+    "start:deploy": "wrangler deploy -c dist/server/wrangler.json"
   },
   "dependencies": {
     "@date-fns/tz": "^1.5.0",
@@ -37,6 +41,8 @@
     "@opennextjs/cloudflare": "1.20.13",
     "@relay/email": "github:a6n-ai/relay#path:packages/email",
     "@relay/engine": "github:a6n-ai/relay#path:packages/engine",
+    "@tanstack/react-router": "^1.170.46",
+    "@tanstack/react-start": "^1.169.7",
     "better-auth": "1.7.23",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -57,17 +63,23 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "1.65.0",
     "@foundry/eslint-config": "github:a6n-ai/foundry#path:tooling/eslint-config",
     "@tailwindcss/postcss": "^4.3.3",
+    "@tailwindcss/vite": "^4.3.5",
+    "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6.3.0",
     "drizzle-kit": "^0.31.11",
     "eslint": "^10.13.0",
+    "jsdom": "^30.1.3",
     "shadcn": "^4.22.1",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
+    "vite": "^8.3.8",
     "vitest": "^5.0.5",
     "wrangler": "4.152.0"
   }
