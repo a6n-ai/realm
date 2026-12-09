@@ -1,0 +1,47 @@
+# Gharka on Cloudflare Workers + D1. Push to main deploys production; a manual run on main redeploys it.
+# Repo secrets: CLOUDFLARE_API_TOKEN (needs D1 Edit, Workers Scripts Edit and Account Secrets Store Edit for gharka's
+# bindings), CLOUDFLARE_ACCOUNT_ID. The app's own secrets live in the account Secrets Store as GHARKA_* (names in
+# apps/gharka/wrangler.jsonc), created by an owner in the dashboard before the first deploy.
+# This file is not in `paths`: adding or editing it does not deploy. Use "Run workflow" for that.
+name: deploy-gharka-workers
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "apps/gharka/**"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "package.json"
+
+concurrency:
+  group: deploy-gharka
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Check migration journals
+        run: node scripts/check-migration-journal.mjs ${{ github.event.before }}
+      # No secrets here: the suite runs on local Miniflare D1 with test bindings.
+      - name: Test gharka
+        run: pnpm --filter gharka test
+      # build, migrate (d1 migrations apply --remote), deploy, verify; stops at the first failed step.
+      - run: pnpm --filter gharka run deploy:apply
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
