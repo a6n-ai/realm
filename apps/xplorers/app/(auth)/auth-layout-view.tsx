@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { AuthNav } from "./auth-nav";
 
-export default function AuthLayout({ children }: { children: ReactNode }) {
+export function AuthLayoutView({ children }: { children: ReactNode }) {
   return (
     <div className="crm-app">
       {/* Phones: the panel fills the screen under the nav (welcome actions in

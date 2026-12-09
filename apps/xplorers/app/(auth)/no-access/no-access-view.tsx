@@ -1,15 +1,8 @@
-import { redirect } from "next/navigation";
 import { AuthPanel, AuthScreen } from "@foundry/auth-ui";
 import { AuthLogo } from "@/components/auth/auth-kit";
-import { getSession } from "@/lib/auth/session";
 import { SignOutButton } from "./sign-out-button";
 
-export const dynamic = "force-dynamic";
-
-export default async function NoAccessPage() {
-  const session = await getSession();
-  if (!session?.user) redirect("/login");
-
+export function NoAccessView({ email }: { email: string }) {
   return (
     <AuthScreen>
       <AuthPanel
@@ -20,7 +13,7 @@ export default async function NoAccessPage() {
         <div className="flex flex-1 flex-col gap-5">
           <p className="text-subhead">
             <span className="text-muted-foreground">Signed in as </span>
-            <span className="font-medium [overflow-wrap:anywhere]">{session.user.email}</span>
+            <span className="font-medium [overflow-wrap:anywhere]">{email}</span>
           </p>
           <div className="pt-1">
             <SignOutButton />

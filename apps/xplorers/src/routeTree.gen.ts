@@ -9,13 +9,20 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as DashboardRouteRouteImport } from './routes/dashboard/route'
 import { Route as IconDotsvgRouteImport } from './routes/icon[.]svg'
 import { Route as JoinRouteImport } from './routes/join'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as AuthForgotPasswordRouteImport } from './routes/_auth/forgot-password'
+import { Route as AuthLoginRouteImport } from './routes/_auth/login'
+import { Route as AuthNoAccessRouteImport } from './routes/_auth/no-access'
+import { Route as AuthSetPasswordRouteImport } from './routes/_auth/set-password'
+import { Route as AuthSignupRouteImport } from './routes/_auth/signup'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ApiNotificationsRouteImport } from './routes/api/notifications'
+import { Route as AuthAcceptInvitationInvitationIdRouteImport } from './routes/_auth/accept-invitation.$invitationId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiDiscountsIndexRouteImport } from './routes/api/discounts/index'
 import { Route as ApiDiscountsIdRouteImport } from './routes/api/discounts/$id'
@@ -26,6 +33,10 @@ import { Route as ApiRealtimeIndexRouteImport } from './routes/api/realtime/inde
 import { Route as ApiRealtimeTokenRouteImport } from './routes/api/realtime/token'
 import { Route as DashboardCatalogDiscountsRouteImport } from './routes/dashboard/catalog/discounts'
 
+const AuthRoute = AuthRouteImport.update({
+  id: '/_auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DashboardRouteRoute = DashboardRouteRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -51,6 +62,31 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthForgotPasswordRoute = AuthForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthLoginRoute = AuthLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthNoAccessRoute = AuthNoAccessRouteImport.update({
+  id: '/no-access',
+  path: '/no-access',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthSetPasswordRoute = AuthSetPasswordRouteImport.update({
+  id: '/set-password',
+  path: '/set-password',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthSignupRoute = AuthSignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
+  getParentRoute: () => AuthRoute,
+} as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
@@ -61,6 +97,12 @@ const ApiNotificationsRoute = ApiNotificationsRouteImport.update({
   path: '/api/notifications',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthAcceptInvitationInvitationIdRoute =
+  AuthAcceptInvitationInvitationIdRouteImport.update({
+    id: '/accept-invitation/$invitationId',
+    path: '/accept-invitation/$invitationId',
+    getParentRoute: () => AuthRoute,
+  } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -110,12 +152,19 @@ const DashboardCatalogDiscountsRoute =
 
 export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRouteRouteWithChildren
+  '/': typeof AuthRouteWithChildren
   '/icon.svg': typeof IconDotsvgRoute
   '/join': typeof JoinRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/forgot-password': typeof AuthForgotPasswordRoute
+  '/login': typeof AuthLoginRoute
+  '/no-access': typeof AuthNoAccessRoute
+  '/set-password': typeof AuthSetPasswordRoute
+  '/signup': typeof AuthSignupRoute
   '/api/health': typeof ApiHealthRoute
   '/api/notifications': typeof ApiNotificationsRoute
+  '/accept-invitation/$invitationId': typeof AuthAcceptInvitationInvitationIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/discounts/$id': typeof ApiDiscountsIdRoute
   '/api/discounts/query': typeof ApiDiscountsQueryRoute
@@ -128,12 +177,19 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/dashboard': typeof DashboardRouteRouteWithChildren
+  '/': typeof AuthRouteWithChildren
   '/icon.svg': typeof IconDotsvgRoute
   '/join': typeof JoinRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/forgot-password': typeof AuthForgotPasswordRoute
+  '/login': typeof AuthLoginRoute
+  '/no-access': typeof AuthNoAccessRoute
+  '/set-password': typeof AuthSetPasswordRoute
+  '/signup': typeof AuthSignupRoute
   '/api/health': typeof ApiHealthRoute
   '/api/notifications': typeof ApiNotificationsRoute
+  '/accept-invitation/$invitationId': typeof AuthAcceptInvitationInvitationIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/discounts/$id': typeof ApiDiscountsIdRoute
   '/api/discounts/query': typeof ApiDiscountsQueryRoute
@@ -147,12 +203,19 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/dashboard': typeof DashboardRouteRouteWithChildren
+  '/_auth': typeof AuthRouteWithChildren
   '/icon.svg': typeof IconDotsvgRoute
   '/join': typeof JoinRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/_auth/forgot-password': typeof AuthForgotPasswordRoute
+  '/_auth/login': typeof AuthLoginRoute
+  '/_auth/no-access': typeof AuthNoAccessRoute
+  '/_auth/set-password': typeof AuthSetPasswordRoute
+  '/_auth/signup': typeof AuthSignupRoute
   '/api/health': typeof ApiHealthRoute
   '/api/notifications': typeof ApiNotificationsRoute
+  '/_auth/accept-invitation/$invitationId': typeof AuthAcceptInvitationInvitationIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/discounts/$id': typeof ApiDiscountsIdRoute
   '/api/discounts/query': typeof ApiDiscountsQueryRoute
@@ -167,12 +230,19 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/dashboard'
+    | '/'
     | '/icon.svg'
     | '/join'
     | '/robots.txt'
     | '/sitemap.xml'
+    | '/forgot-password'
+    | '/login'
+    | '/no-access'
+    | '/set-password'
+    | '/signup'
     | '/api/health'
     | '/api/notifications'
+    | '/accept-invitation/$invitationId'
     | '/api/auth/$'
     | '/api/discounts/$id'
     | '/api/discounts/query'
@@ -185,12 +255,19 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/dashboard'
+    | '/'
     | '/icon.svg'
     | '/join'
     | '/robots.txt'
     | '/sitemap.xml'
+    | '/forgot-password'
+    | '/login'
+    | '/no-access'
+    | '/set-password'
+    | '/signup'
     | '/api/health'
     | '/api/notifications'
+    | '/accept-invitation/$invitationId'
     | '/api/auth/$'
     | '/api/discounts/$id'
     | '/api/discounts/query'
@@ -203,12 +280,19 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/dashboard'
+    | '/_auth'
     | '/icon.svg'
     | '/join'
     | '/robots.txt'
     | '/sitemap.xml'
+    | '/_auth/forgot-password'
+    | '/_auth/login'
+    | '/_auth/no-access'
+    | '/_auth/set-password'
+    | '/_auth/signup'
     | '/api/health'
     | '/api/notifications'
+    | '/_auth/accept-invitation/$invitationId'
     | '/api/auth/$'
     | '/api/discounts/$id'
     | '/api/discounts/query'
@@ -222,6 +306,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   DashboardRouteRoute: typeof DashboardRouteRouteWithChildren
+  AuthRoute: typeof AuthRouteWithChildren
   IconDotsvgRoute: typeof IconDotsvgRoute
   JoinRoute: typeof JoinRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
@@ -240,6 +325,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/_auth': {
+      id: '/_auth'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dashboard': {
       id: '/dashboard'
       path: '/dashboard'
@@ -275,6 +367,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_auth/forgot-password': {
+      id: '/_auth/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof AuthForgotPasswordRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/login': {
+      id: '/_auth/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof AuthLoginRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/no-access': {
+      id: '/_auth/no-access'
+      path: '/no-access'
+      fullPath: '/no-access'
+      preLoaderRoute: typeof AuthNoAccessRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/set-password': {
+      id: '/_auth/set-password'
+      path: '/set-password'
+      fullPath: '/set-password'
+      preLoaderRoute: typeof AuthSetPasswordRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/signup': {
+      id: '/_auth/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof AuthSignupRouteImport
+      parentRoute: typeof AuthRoute
+    }
     '/api/health': {
       id: '/api/health'
       path: '/api/health'
@@ -288,6 +415,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/notifications'
       preLoaderRoute: typeof ApiNotificationsRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_auth/accept-invitation/$invitationId': {
+      id: '/_auth/accept-invitation/$invitationId'
+      path: '/accept-invitation/$invitationId'
+      fullPath: '/accept-invitation/$invitationId'
+      preLoaderRoute: typeof AuthAcceptInvitationInvitationIdRouteImport
+      parentRoute: typeof AuthRoute
     }
     '/api/auth/$': {
       id: '/api/auth/$'
@@ -367,8 +501,29 @@ const DashboardRouteRouteWithChildren = DashboardRouteRoute._addFileChildren(
   DashboardRouteRouteChildren,
 )
 
+interface AuthRouteChildren {
+  AuthForgotPasswordRoute: typeof AuthForgotPasswordRoute
+  AuthLoginRoute: typeof AuthLoginRoute
+  AuthNoAccessRoute: typeof AuthNoAccessRoute
+  AuthSetPasswordRoute: typeof AuthSetPasswordRoute
+  AuthSignupRoute: typeof AuthSignupRoute
+  AuthAcceptInvitationInvitationIdRoute: typeof AuthAcceptInvitationInvitationIdRoute
+}
+
+const AuthRouteChildren: AuthRouteChildren = {
+  AuthForgotPasswordRoute: AuthForgotPasswordRoute,
+  AuthLoginRoute: AuthLoginRoute,
+  AuthNoAccessRoute: AuthNoAccessRoute,
+  AuthSetPasswordRoute: AuthSetPasswordRoute,
+  AuthSignupRoute: AuthSignupRoute,
+  AuthAcceptInvitationInvitationIdRoute: AuthAcceptInvitationInvitationIdRoute,
+}
+
+const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   DashboardRouteRoute: DashboardRouteRouteWithChildren,
+  AuthRoute: AuthRouteWithChildren,
   IconDotsvgRoute: IconDotsvgRoute,
   JoinRoute: JoinRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
