@@ -1,18 +1,8 @@
-import type { SessionCategory } from "@/db/schema/studio";
 import { ClassCard } from "@/components/marketing/class-card";
 import { SectionHeading } from "@/components/marketing/ui";
-import { loadPublicClasses } from "@/lib/sessions/public";
+import type { PublicClass } from "@/lib/sessions/format";
 
-export async function ClassSection({
-  eyebrow,
-  title,
-  categories,
-}: {
-  eyebrow: string;
-  title: string;
-  categories: SessionCategory[];
-}) {
-  const classes = (await loadPublicClasses()).filter((c) => categories.includes(c.category));
+export function ClassSection({ eyebrow, title, classes }: { eyebrow: string; title: string; classes: PublicClass[] }) {
   return (
     <section className="xl-wrap xl-section">
       <SectionHeading eyebrow={eyebrow} title={title} size="md" />

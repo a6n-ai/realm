@@ -9,12 +9,6 @@ import {
 import { getAppClock, getDefaultPrices } from "@/lib/services/app-settings.service";
 import { studioSessionsService } from "@/lib/services/studio-sessions.service";
 
-/** Signed out goes through login first and lands on the booking page. */
-export function bookHref(publicId: string, signedIn: boolean): string {
-  const book = `/me/book?session=${publicId}`;
-  return signedIn ? book : `/login?next=${encodeURIComponent(book)}`;
-}
-
 export async function loadPublicSessionCards(): Promise<{
   cards: PublicSessionCard[];
   groups: SessionDayGroup[];

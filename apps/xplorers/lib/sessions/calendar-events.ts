@@ -47,6 +47,13 @@ export function toCalendarSessions(rows: AdminOccurrence[]): CalendarSession[] {
   });
 }
 
+/** What the calendar draws. A public page sends only this, never capacity or spots left. */
+export type CalendarRow = Pick<CalendarSession, "publicId" | "title" | "color" | "startsAt" | "endsAt" | "cancelled">;
+
+export function toPublicCalendarRows(rows: AdminOccurrence[]): CalendarRow[] {
+  return toCalendarSessions(rows).map(({ publicId, title, color, startsAt, endsAt, cancelled }) => ({ publicId, title, color, startsAt, endsAt, cancelled }));
+}
+
 export const MAX_RANGE_DAYS = 62;
 
 export function isRealDay(v: string | undefined): v is string {

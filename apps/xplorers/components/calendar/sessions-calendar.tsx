@@ -6,7 +6,7 @@ import { EventCalendar } from "@/components/reui/event-calendar/event-calendar";
 import { EventCalendarContent } from "@/components/reui/event-calendar/event-calendar-content";
 import { EventCalendarNav } from "@/components/reui/event-calendar/event-calendar-nav";
 import type { CalendarEvent, EventCalendarRangeInfo } from "@/components/reui/event-calendar/event-calendar-types";
-import { colorVar, type CalendarSession } from "@/lib/sessions/calendar-events";
+import { colorVar, type CalendarRow } from "@/lib/sessions/calendar-events";
 import { dayKey } from "@/lib/sessions/timezone";
 
 /** Serialisable click targets, so server pages can choose one without passing a function. */
@@ -28,7 +28,7 @@ export function SessionsCalendar({
   canCreate = false,
   toolbar,
 }: {
-  sessions: CalendarSession[];
+  sessions: CalendarRow[];
   defaultView?: "month" | "week";
   /** YYYY-MM-DD the calendar opens on. */
   defaultDate: string;

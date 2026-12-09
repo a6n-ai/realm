@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthRouteImport } from './routes/_auth'
+import { Route as MarketingRouteImport } from './routes/_marketing'
 import { Route as DashboardRouteRouteImport } from './routes/dashboard/route'
 import { Route as IconDotsvgRouteImport } from './routes/icon[.]svg'
 import { Route as JoinRouteImport } from './routes/join'
@@ -20,9 +21,25 @@ import { Route as AuthLoginRouteImport } from './routes/_auth/login'
 import { Route as AuthNoAccessRouteImport } from './routes/_auth/no-access'
 import { Route as AuthSetPasswordRouteImport } from './routes/_auth/set-password'
 import { Route as AuthSignupRouteImport } from './routes/_auth/signup'
+import { Route as MarketingIndexRouteImport } from './routes/_marketing/index'
+import { Route as MarketingBirthdaysRouteImport } from './routes/_marketing/birthdays'
+import { Route as MarketingCancellationRouteImport } from './routes/_marketing/cancellation'
+import { Route as MarketingCommunityRouteImport } from './routes/_marketing/community'
+import { Route as MarketingContactRouteImport } from './routes/_marketing/contact'
+import { Route as MarketingFamiliesRouteImport } from './routes/_marketing/families'
+import { Route as MarketingFaqRouteImport } from './routes/_marketing/faq'
+import { Route as MarketingFounderRouteImport } from './routes/_marketing/founder'
+import { Route as MarketingKidsRouteImport } from './routes/_marketing/kids'
+import { Route as MarketingMembershipRouteImport } from './routes/_marketing/membership'
+import { Route as MarketingPrivacyRouteImport } from './routes/_marketing/privacy'
+import { Route as MarketingSchoolsRouteImport } from './routes/_marketing/schools'
+import { Route as MarketingThePlaceRouteImport } from './routes/_marketing/the-place'
+import { Route as MarketingWhatsOnRouteImport } from './routes/_marketing/whats-on'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ApiNotificationsRouteImport } from './routes/api/notifications'
 import { Route as AuthAcceptInvitationInvitationIdRouteImport } from './routes/_auth/accept-invitation.$invitationId'
+import { Route as MarketingClassesIndexRouteImport } from './routes/_marketing/classes/index'
+import { Route as MarketingClassesIdRouteImport } from './routes/_marketing/classes/$id'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiDiscountsIndexRouteImport } from './routes/api/discounts/index'
 import { Route as ApiDiscountsIdRouteImport } from './routes/api/discounts/$id'
@@ -35,6 +52,10 @@ import { Route as DashboardCatalogDiscountsRouteImport } from './routes/dashboar
 
 const AuthRoute = AuthRouteImport.update({
   id: '/_auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MarketingRoute = MarketingRouteImport.update({
+  id: '/_marketing',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardRouteRoute = DashboardRouteRouteImport.update({
@@ -87,6 +108,76 @@ const AuthSignupRoute = AuthSignupRouteImport.update({
   path: '/signup',
   getParentRoute: () => AuthRoute,
 } as any)
+const MarketingIndexRoute = MarketingIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => MarketingRoute,
+} as any)
+const MarketingBirthdaysRoute = MarketingBirthdaysRouteImport.update({
+  id: '/birthdays',
+  path: '/birthdays',
+  getParentRoute: () => MarketingRoute,
+} as any)
+const MarketingCancellationRoute = MarketingCancellationRouteImport.update({
+  id: '/cancellation',
+  path: '/cancellation',
+  getParentRoute: () => MarketingRoute,
+} as any)
+const MarketingCommunityRoute = MarketingCommunityRouteImport.update({
+  id: '/community',
+  path: '/community',
+  getParentRoute: () => MarketingRoute,
+} as any)
+const MarketingContactRoute = MarketingContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
+  getParentRoute: () => MarketingRoute,
+} as any)
+const MarketingFamiliesRoute = MarketingFamiliesRouteImport.update({
+  id: '/families',
+  path: '/families',
+  getParentRoute: () => MarketingRoute,
+} as any)
+const MarketingFaqRoute = MarketingFaqRouteImport.update({
+  id: '/faq',
+  path: '/faq',
+  getParentRoute: () => MarketingRoute,
+} as any)
+const MarketingFounderRoute = MarketingFounderRouteImport.update({
+  id: '/founder',
+  path: '/founder',
+  getParentRoute: () => MarketingRoute,
+} as any)
+const MarketingKidsRoute = MarketingKidsRouteImport.update({
+  id: '/kids',
+  path: '/kids',
+  getParentRoute: () => MarketingRoute,
+} as any)
+const MarketingMembershipRoute = MarketingMembershipRouteImport.update({
+  id: '/membership',
+  path: '/membership',
+  getParentRoute: () => MarketingRoute,
+} as any)
+const MarketingPrivacyRoute = MarketingPrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => MarketingRoute,
+} as any)
+const MarketingSchoolsRoute = MarketingSchoolsRouteImport.update({
+  id: '/schools',
+  path: '/schools',
+  getParentRoute: () => MarketingRoute,
+} as any)
+const MarketingThePlaceRoute = MarketingThePlaceRouteImport.update({
+  id: '/the-place',
+  path: '/the-place',
+  getParentRoute: () => MarketingRoute,
+} as any)
+const MarketingWhatsOnRoute = MarketingWhatsOnRouteImport.update({
+  id: '/whats-on',
+  path: '/whats-on',
+  getParentRoute: () => MarketingRoute,
+} as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
@@ -103,6 +194,16 @@ const AuthAcceptInvitationInvitationIdRoute =
     path: '/accept-invitation/$invitationId',
     getParentRoute: () => AuthRoute,
   } as any)
+const MarketingClassesIndexRoute = MarketingClassesIndexRouteImport.update({
+  id: '/classes/',
+  path: '/classes/',
+  getParentRoute: () => MarketingRoute,
+} as any)
+const MarketingClassesIdRoute = MarketingClassesIdRouteImport.update({
+  id: '/classes/$id',
+  path: '/classes/$id',
+  getParentRoute: () => MarketingRoute,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -152,7 +253,7 @@ const DashboardCatalogDiscountsRoute =
 
 export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRouteRouteWithChildren
-  '/': typeof AuthRouteWithChildren
+  '/': typeof MarketingIndexRoute
   '/icon.svg': typeof IconDotsvgRoute
   '/join': typeof JoinRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -162,9 +263,23 @@ export interface FileRoutesByFullPath {
   '/no-access': typeof AuthNoAccessRoute
   '/set-password': typeof AuthSetPasswordRoute
   '/signup': typeof AuthSignupRoute
+  '/birthdays': typeof MarketingBirthdaysRoute
+  '/cancellation': typeof MarketingCancellationRoute
+  '/community': typeof MarketingCommunityRoute
+  '/contact': typeof MarketingContactRoute
+  '/families': typeof MarketingFamiliesRoute
+  '/faq': typeof MarketingFaqRoute
+  '/founder': typeof MarketingFounderRoute
+  '/kids': typeof MarketingKidsRoute
+  '/membership': typeof MarketingMembershipRoute
+  '/privacy': typeof MarketingPrivacyRoute
+  '/schools': typeof MarketingSchoolsRoute
+  '/the-place': typeof MarketingThePlaceRoute
+  '/whats-on': typeof MarketingWhatsOnRoute
   '/api/health': typeof ApiHealthRoute
   '/api/notifications': typeof ApiNotificationsRoute
   '/accept-invitation/$invitationId': typeof AuthAcceptInvitationInvitationIdRoute
+  '/classes/$id': typeof MarketingClassesIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/discounts/$id': typeof ApiDiscountsIdRoute
   '/api/discounts/query': typeof ApiDiscountsQueryRoute
@@ -172,12 +287,13 @@ export interface FileRoutesByFullPath {
   '/api/files/upload': typeof ApiFilesUploadRoute
   '/api/realtime/token': typeof ApiRealtimeTokenRoute
   '/dashboard/catalog/discounts': typeof DashboardCatalogDiscountsRoute
+  '/classes/': typeof MarketingClassesIndexRoute
   '/api/discounts/': typeof ApiDiscountsIndexRoute
   '/api/realtime/': typeof ApiRealtimeIndexRoute
 }
 export interface FileRoutesByTo {
   '/dashboard': typeof DashboardRouteRouteWithChildren
-  '/': typeof AuthRouteWithChildren
+  '/': typeof MarketingIndexRoute
   '/icon.svg': typeof IconDotsvgRoute
   '/join': typeof JoinRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -187,9 +303,23 @@ export interface FileRoutesByTo {
   '/no-access': typeof AuthNoAccessRoute
   '/set-password': typeof AuthSetPasswordRoute
   '/signup': typeof AuthSignupRoute
+  '/birthdays': typeof MarketingBirthdaysRoute
+  '/cancellation': typeof MarketingCancellationRoute
+  '/community': typeof MarketingCommunityRoute
+  '/contact': typeof MarketingContactRoute
+  '/families': typeof MarketingFamiliesRoute
+  '/faq': typeof MarketingFaqRoute
+  '/founder': typeof MarketingFounderRoute
+  '/kids': typeof MarketingKidsRoute
+  '/membership': typeof MarketingMembershipRoute
+  '/privacy': typeof MarketingPrivacyRoute
+  '/schools': typeof MarketingSchoolsRoute
+  '/the-place': typeof MarketingThePlaceRoute
+  '/whats-on': typeof MarketingWhatsOnRoute
   '/api/health': typeof ApiHealthRoute
   '/api/notifications': typeof ApiNotificationsRoute
   '/accept-invitation/$invitationId': typeof AuthAcceptInvitationInvitationIdRoute
+  '/classes/$id': typeof MarketingClassesIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/discounts/$id': typeof ApiDiscountsIdRoute
   '/api/discounts/query': typeof ApiDiscountsQueryRoute
@@ -197,6 +327,7 @@ export interface FileRoutesByTo {
   '/api/files/upload': typeof ApiFilesUploadRoute
   '/api/realtime/token': typeof ApiRealtimeTokenRoute
   '/dashboard/catalog/discounts': typeof DashboardCatalogDiscountsRoute
+  '/classes': typeof MarketingClassesIndexRoute
   '/api/discounts': typeof ApiDiscountsIndexRoute
   '/api/realtime': typeof ApiRealtimeIndexRoute
 }
@@ -204,6 +335,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/dashboard': typeof DashboardRouteRouteWithChildren
   '/_auth': typeof AuthRouteWithChildren
+  '/_marketing': typeof MarketingRouteWithChildren
   '/icon.svg': typeof IconDotsvgRoute
   '/join': typeof JoinRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -213,9 +345,24 @@ export interface FileRoutesById {
   '/_auth/no-access': typeof AuthNoAccessRoute
   '/_auth/set-password': typeof AuthSetPasswordRoute
   '/_auth/signup': typeof AuthSignupRoute
+  '/_marketing/birthdays': typeof MarketingBirthdaysRoute
+  '/_marketing/cancellation': typeof MarketingCancellationRoute
+  '/_marketing/community': typeof MarketingCommunityRoute
+  '/_marketing/contact': typeof MarketingContactRoute
+  '/_marketing/families': typeof MarketingFamiliesRoute
+  '/_marketing/faq': typeof MarketingFaqRoute
+  '/_marketing/founder': typeof MarketingFounderRoute
+  '/_marketing/kids': typeof MarketingKidsRoute
+  '/_marketing/membership': typeof MarketingMembershipRoute
+  '/_marketing/privacy': typeof MarketingPrivacyRoute
+  '/_marketing/schools': typeof MarketingSchoolsRoute
+  '/_marketing/the-place': typeof MarketingThePlaceRoute
+  '/_marketing/whats-on': typeof MarketingWhatsOnRoute
   '/api/health': typeof ApiHealthRoute
   '/api/notifications': typeof ApiNotificationsRoute
+  '/_marketing/': typeof MarketingIndexRoute
   '/_auth/accept-invitation/$invitationId': typeof AuthAcceptInvitationInvitationIdRoute
+  '/_marketing/classes/$id': typeof MarketingClassesIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/discounts/$id': typeof ApiDiscountsIdRoute
   '/api/discounts/query': typeof ApiDiscountsQueryRoute
@@ -223,6 +370,7 @@ export interface FileRoutesById {
   '/api/files/upload': typeof ApiFilesUploadRoute
   '/api/realtime/token': typeof ApiRealtimeTokenRoute
   '/dashboard/catalog/discounts': typeof DashboardCatalogDiscountsRoute
+  '/_marketing/classes/': typeof MarketingClassesIndexRoute
   '/api/discounts/': typeof ApiDiscountsIndexRoute
   '/api/realtime/': typeof ApiRealtimeIndexRoute
 }
@@ -240,9 +388,23 @@ export interface FileRouteTypes {
     | '/no-access'
     | '/set-password'
     | '/signup'
+    | '/birthdays'
+    | '/cancellation'
+    | '/community'
+    | '/contact'
+    | '/families'
+    | '/faq'
+    | '/founder'
+    | '/kids'
+    | '/membership'
+    | '/privacy'
+    | '/schools'
+    | '/the-place'
+    | '/whats-on'
     | '/api/health'
     | '/api/notifications'
     | '/accept-invitation/$invitationId'
+    | '/classes/$id'
     | '/api/auth/$'
     | '/api/discounts/$id'
     | '/api/discounts/query'
@@ -250,6 +412,7 @@ export interface FileRouteTypes {
     | '/api/files/upload'
     | '/api/realtime/token'
     | '/dashboard/catalog/discounts'
+    | '/classes/'
     | '/api/discounts/'
     | '/api/realtime/'
   fileRoutesByTo: FileRoutesByTo
@@ -265,9 +428,23 @@ export interface FileRouteTypes {
     | '/no-access'
     | '/set-password'
     | '/signup'
+    | '/birthdays'
+    | '/cancellation'
+    | '/community'
+    | '/contact'
+    | '/families'
+    | '/faq'
+    | '/founder'
+    | '/kids'
+    | '/membership'
+    | '/privacy'
+    | '/schools'
+    | '/the-place'
+    | '/whats-on'
     | '/api/health'
     | '/api/notifications'
     | '/accept-invitation/$invitationId'
+    | '/classes/$id'
     | '/api/auth/$'
     | '/api/discounts/$id'
     | '/api/discounts/query'
@@ -275,12 +452,14 @@ export interface FileRouteTypes {
     | '/api/files/upload'
     | '/api/realtime/token'
     | '/dashboard/catalog/discounts'
+    | '/classes'
     | '/api/discounts'
     | '/api/realtime'
   id:
     | '__root__'
     | '/dashboard'
     | '/_auth'
+    | '/_marketing'
     | '/icon.svg'
     | '/join'
     | '/robots.txt'
@@ -290,9 +469,24 @@ export interface FileRouteTypes {
     | '/_auth/no-access'
     | '/_auth/set-password'
     | '/_auth/signup'
+    | '/_marketing/birthdays'
+    | '/_marketing/cancellation'
+    | '/_marketing/community'
+    | '/_marketing/contact'
+    | '/_marketing/families'
+    | '/_marketing/faq'
+    | '/_marketing/founder'
+    | '/_marketing/kids'
+    | '/_marketing/membership'
+    | '/_marketing/privacy'
+    | '/_marketing/schools'
+    | '/_marketing/the-place'
+    | '/_marketing/whats-on'
     | '/api/health'
     | '/api/notifications'
+    | '/_marketing/'
     | '/_auth/accept-invitation/$invitationId'
+    | '/_marketing/classes/$id'
     | '/api/auth/$'
     | '/api/discounts/$id'
     | '/api/discounts/query'
@@ -300,6 +494,7 @@ export interface FileRouteTypes {
     | '/api/files/upload'
     | '/api/realtime/token'
     | '/dashboard/catalog/discounts'
+    | '/_marketing/classes/'
     | '/api/discounts/'
     | '/api/realtime/'
   fileRoutesById: FileRoutesById
@@ -307,6 +502,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   DashboardRouteRoute: typeof DashboardRouteRouteWithChildren
   AuthRoute: typeof AuthRouteWithChildren
+  MarketingRoute: typeof MarketingRouteWithChildren
   IconDotsvgRoute: typeof IconDotsvgRoute
   JoinRoute: typeof JoinRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
@@ -330,6 +526,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_marketing': {
+      id: '/_marketing'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof MarketingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard': {
@@ -402,6 +605,104 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthSignupRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_marketing/': {
+      id: '/_marketing/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof MarketingIndexRouteImport
+      parentRoute: typeof MarketingRoute
+    }
+    '/_marketing/birthdays': {
+      id: '/_marketing/birthdays'
+      path: '/birthdays'
+      fullPath: '/birthdays'
+      preLoaderRoute: typeof MarketingBirthdaysRouteImport
+      parentRoute: typeof MarketingRoute
+    }
+    '/_marketing/cancellation': {
+      id: '/_marketing/cancellation'
+      path: '/cancellation'
+      fullPath: '/cancellation'
+      preLoaderRoute: typeof MarketingCancellationRouteImport
+      parentRoute: typeof MarketingRoute
+    }
+    '/_marketing/community': {
+      id: '/_marketing/community'
+      path: '/community'
+      fullPath: '/community'
+      preLoaderRoute: typeof MarketingCommunityRouteImport
+      parentRoute: typeof MarketingRoute
+    }
+    '/_marketing/contact': {
+      id: '/_marketing/contact'
+      path: '/contact'
+      fullPath: '/contact'
+      preLoaderRoute: typeof MarketingContactRouteImport
+      parentRoute: typeof MarketingRoute
+    }
+    '/_marketing/families': {
+      id: '/_marketing/families'
+      path: '/families'
+      fullPath: '/families'
+      preLoaderRoute: typeof MarketingFamiliesRouteImport
+      parentRoute: typeof MarketingRoute
+    }
+    '/_marketing/faq': {
+      id: '/_marketing/faq'
+      path: '/faq'
+      fullPath: '/faq'
+      preLoaderRoute: typeof MarketingFaqRouteImport
+      parentRoute: typeof MarketingRoute
+    }
+    '/_marketing/founder': {
+      id: '/_marketing/founder'
+      path: '/founder'
+      fullPath: '/founder'
+      preLoaderRoute: typeof MarketingFounderRouteImport
+      parentRoute: typeof MarketingRoute
+    }
+    '/_marketing/kids': {
+      id: '/_marketing/kids'
+      path: '/kids'
+      fullPath: '/kids'
+      preLoaderRoute: typeof MarketingKidsRouteImport
+      parentRoute: typeof MarketingRoute
+    }
+    '/_marketing/membership': {
+      id: '/_marketing/membership'
+      path: '/membership'
+      fullPath: '/membership'
+      preLoaderRoute: typeof MarketingMembershipRouteImport
+      parentRoute: typeof MarketingRoute
+    }
+    '/_marketing/privacy': {
+      id: '/_marketing/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof MarketingPrivacyRouteImport
+      parentRoute: typeof MarketingRoute
+    }
+    '/_marketing/schools': {
+      id: '/_marketing/schools'
+      path: '/schools'
+      fullPath: '/schools'
+      preLoaderRoute: typeof MarketingSchoolsRouteImport
+      parentRoute: typeof MarketingRoute
+    }
+    '/_marketing/the-place': {
+      id: '/_marketing/the-place'
+      path: '/the-place'
+      fullPath: '/the-place'
+      preLoaderRoute: typeof MarketingThePlaceRouteImport
+      parentRoute: typeof MarketingRoute
+    }
+    '/_marketing/whats-on': {
+      id: '/_marketing/whats-on'
+      path: '/whats-on'
+      fullPath: '/whats-on'
+      preLoaderRoute: typeof MarketingWhatsOnRouteImport
+      parentRoute: typeof MarketingRoute
+    }
     '/api/health': {
       id: '/api/health'
       path: '/api/health'
@@ -422,6 +723,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/accept-invitation/$invitationId'
       preLoaderRoute: typeof AuthAcceptInvitationInvitationIdRouteImport
       parentRoute: typeof AuthRoute
+    }
+    '/_marketing/classes/': {
+      id: '/_marketing/classes/'
+      path: '/classes'
+      fullPath: '/classes/'
+      preLoaderRoute: typeof MarketingClassesIndexRouteImport
+      parentRoute: typeof MarketingRoute
+    }
+    '/_marketing/classes/$id': {
+      id: '/_marketing/classes/$id'
+      path: '/classes/$id'
+      fullPath: '/classes/$id'
+      preLoaderRoute: typeof MarketingClassesIdRouteImport
+      parentRoute: typeof MarketingRoute
     }
     '/api/auth/$': {
       id: '/api/auth/$'
@@ -521,9 +836,52 @@ const AuthRouteChildren: AuthRouteChildren = {
 
 const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
 
+interface MarketingRouteChildren {
+  MarketingBirthdaysRoute: typeof MarketingBirthdaysRoute
+  MarketingCancellationRoute: typeof MarketingCancellationRoute
+  MarketingCommunityRoute: typeof MarketingCommunityRoute
+  MarketingContactRoute: typeof MarketingContactRoute
+  MarketingFamiliesRoute: typeof MarketingFamiliesRoute
+  MarketingFaqRoute: typeof MarketingFaqRoute
+  MarketingFounderRoute: typeof MarketingFounderRoute
+  MarketingKidsRoute: typeof MarketingKidsRoute
+  MarketingMembershipRoute: typeof MarketingMembershipRoute
+  MarketingPrivacyRoute: typeof MarketingPrivacyRoute
+  MarketingSchoolsRoute: typeof MarketingSchoolsRoute
+  MarketingThePlaceRoute: typeof MarketingThePlaceRoute
+  MarketingWhatsOnRoute: typeof MarketingWhatsOnRoute
+  MarketingIndexRoute: typeof MarketingIndexRoute
+  MarketingClassesIdRoute: typeof MarketingClassesIdRoute
+  MarketingClassesIndexRoute: typeof MarketingClassesIndexRoute
+}
+
+const MarketingRouteChildren: MarketingRouteChildren = {
+  MarketingBirthdaysRoute: MarketingBirthdaysRoute,
+  MarketingCancellationRoute: MarketingCancellationRoute,
+  MarketingCommunityRoute: MarketingCommunityRoute,
+  MarketingContactRoute: MarketingContactRoute,
+  MarketingFamiliesRoute: MarketingFamiliesRoute,
+  MarketingFaqRoute: MarketingFaqRoute,
+  MarketingFounderRoute: MarketingFounderRoute,
+  MarketingKidsRoute: MarketingKidsRoute,
+  MarketingMembershipRoute: MarketingMembershipRoute,
+  MarketingPrivacyRoute: MarketingPrivacyRoute,
+  MarketingSchoolsRoute: MarketingSchoolsRoute,
+  MarketingThePlaceRoute: MarketingThePlaceRoute,
+  MarketingWhatsOnRoute: MarketingWhatsOnRoute,
+  MarketingIndexRoute: MarketingIndexRoute,
+  MarketingClassesIdRoute: MarketingClassesIdRoute,
+  MarketingClassesIndexRoute: MarketingClassesIndexRoute,
+}
+
+const MarketingRouteWithChildren = MarketingRoute._addFileChildren(
+  MarketingRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   DashboardRouteRoute: DashboardRouteRouteWithChildren,
   AuthRoute: AuthRouteWithChildren,
+  MarketingRoute: MarketingRouteWithChildren,
   IconDotsvgRoute: IconDotsvgRoute,
   JoinRoute: JoinRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,

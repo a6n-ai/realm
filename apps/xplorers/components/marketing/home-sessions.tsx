@@ -1,14 +1,10 @@
 import type { CSSProperties } from "react";
-import { getSession } from "@/lib/auth/session";
-import { bookHref, loadPublicSessionCards } from "@/lib/sessions/public";
+import type { SessionDayGroup } from "@/lib/sessions/format";
+import { bookHref } from "@/lib/sessions/book-href";
 import { Button, SectionHeading } from "@/components/marketing/ui";
 import { SessionList } from "@/components/marketing/session-list";
 
-export async function HomeSessions() {
-  const [{ groups }, session] = await Promise.all([loadPublicSessionCards(), getSession()]);
-  const signedIn = Boolean(session?.user);
-  const upcoming = groups.slice(0, 2);
-
+export function HomeSessions({ groups, signedIn }: { groups: SessionDayGroup[]; signedIn: boolean }) {
   return (
     <section id="availability" className="xl-wrap xl-section" style={{ "--pt": "48px" } as CSSProperties}>
       <div className="xl-panel xl-stack">
@@ -18,12 +14,12 @@ export async function HomeSessions() {
           size="md"
           lede="Published sessions with spots left. Book a seat for each child, or ask us about a private session."
         />
-        {upcoming.length === 0 ? (
+        {groups.length === 0 ? (
           <p className="xl-body">
             New sessions are on their way. Private sessions run Monday to Saturday by arrangement, so just ask.
           </p>
         ) : (
-          upcoming.map((group) => (
+          groups.map((group) => (
             <div key={group.key}>
               <h3 className="xl-day-label">{group.tape}</h3>
               <SessionList

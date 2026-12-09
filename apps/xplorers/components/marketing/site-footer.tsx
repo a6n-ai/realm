@@ -3,7 +3,6 @@ import Link from "next/link";
 import { MapPin } from "lucide-react";
 import { CONTACT } from "@/lib/marketing/content";
 import { Button } from "@/components/marketing/ui";
-import { loadPublicClasses } from "@/lib/sessions/public";
 
 const PAGES = [
   { href: "/whats-on", label: "What's on" },
@@ -15,8 +14,7 @@ const PAGES = [
   { href: "/faq", label: "FAQ" },
 ];
 
-export async function SiteFooter() {
-  const classes = await loadPublicClasses();
+export function SiteFooter({ classes }: { classes: { publicId: string; title: string }[] }) {
   return (
     <footer id="visit" className="xl-footer">
       <div className="xl-wrap">
@@ -58,7 +56,7 @@ export async function SiteFooter() {
               Classes
             </h3>
             <ul className="xl-footer-list">
-              {classes.slice(0, 7).map((c) => (
+              {classes.map((c) => (
                 <li key={c.publicId}>
                   <Link className="xl-footer-link" href={`/classes/${c.publicId}`}>
                     {c.title}
