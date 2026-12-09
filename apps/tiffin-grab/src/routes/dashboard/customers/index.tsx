@@ -24,15 +24,14 @@ export const Route = createFileRoute("/dashboard/customers/")({
         showPayments={frame.canFinance}
         searchParams={Route.useSearch()}
         listAction={
-          frame.tab === "payments" ? (
-            <CustomersExportButton />
-          ) : (
-            invites && (
+          <div className="flex flex-wrap items-center gap-2">
+            <CustomersExportButton canFinance={frame.canFinance} />
+            {frame.tab !== "payments" && invites && (
               <Suspense fallback={null}>
                 <Await promise={invites}>{(count) => <InvitePending count={count} />}</Await>
               </Suspense>
-            )
-          )
+            )}
+          </div>
         }
         list={<CustomersTable tab={frame.tab} canFinance={frame.canFinance} list={list} />}
       />
