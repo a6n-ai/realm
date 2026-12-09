@@ -1,6 +1,5 @@
 // Also what a shared package's `next/link` resolves to (vite/next-aliases.ts).
-// A path this Worker does not serve is a plain anchor, a full load
-// that the front router sends to the Next app.
+// A path this Worker does not serve is a plain anchor, a full load.
 import { Link as TanstackLink, useRouter, useRouterState } from "@tanstack/react-router";
 import { createContext, useContext, type AnchorHTMLAttributes, type Ref } from "react";
 import { isAppPath } from "@/lib/routing/apex";
