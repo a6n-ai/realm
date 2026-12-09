@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- this shim is the img the Next component would render */
-// TanStack alias for `next/image` (vite.config.mts).
+// Also what a shared package's `next/image` resolves to (vite/next-aliases.ts).
 import type { CSSProperties, ImgHTMLAttributes } from "react";
-import { localSource, QUALITY, WIDTHS } from "../../cloudflare/image.js";
+import { localSource, QUALITY, WIDTHS } from "@/cloudflare/image.js";
 
 type Props = Omit<ImgHTMLAttributes<HTMLImageElement>, "src"> & {
   src: string | { src: string; width?: number; height?: number };

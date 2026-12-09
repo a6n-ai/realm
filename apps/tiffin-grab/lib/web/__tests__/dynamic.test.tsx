@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import dynamic from "../next-dynamic";
+import dynamic from "../dynamic";
 
 const Hello = ({ name }: { name: string }) => <p>hello {name}</p>;
 

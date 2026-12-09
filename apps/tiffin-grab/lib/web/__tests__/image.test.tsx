@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import Image from "../next-image";
+import Image from "../image";
 
 // Without globals Testing Library does not unmount between tests.
 afterEach(cleanup);

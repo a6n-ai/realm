@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const waitUntil = vi.fn();
-vi.mock("cloudflare:workers", () => ({ waitUntil, env: {} }));
+vi.mock("@/lib/runtime/cloudflare-context", () => ({ getCloudflareContext: () => ({ env: {}, ctx: { waitUntil } }) }));
 
-const { after } = await import("../next-server");
+const { after } = await import("../server");
 
 beforeEach(() => waitUntil.mockReset());
 

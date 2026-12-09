@@ -1,4 +1,5 @@
-// TanStack alias for `next/error`: only catchError. retry() reloads the route's data before re-rendering.
+// Also what a shared package's `next/error` resolves to (vite/next-aliases.ts).
+// Only catchError. retry() reloads the route's data before re-rendering.
 import { useRouter } from "@tanstack/react-router";
 import { Component, type ReactNode } from "react";
 

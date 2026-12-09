@@ -1,4 +1,4 @@
-// TanStack alias for `next/headers` (vite.config.mts).
+// Also what a shared package's `next/headers` resolves to (vite/next-aliases.ts).
 import { deleteCookie, getRequestHeaders, setCookie } from "@tanstack/react-start/server";
 
 type CookieOptions = Parameters<typeof setCookie>[2];

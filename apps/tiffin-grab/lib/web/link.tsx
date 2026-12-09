@@ -1,10 +1,11 @@
-// TanStack alias for `next/link` (vite.config.mts). A path this Worker does not serve is a plain anchor, a full load
+// Also what a shared package's `next/link` resolves to (vite/next-aliases.ts).
+// A path this Worker does not serve is a plain anchor, a full load
 // that the front router sends to the Next app.
 import { Link as TanstackLink, useRouterState } from "@tanstack/react-router";
 import { createContext, useContext, type AnchorHTMLAttributes } from "react";
 import { isAppPath } from "@/lib/routing/apex";
 import { isPortedPath } from "@/lib/routing/ported";
-import { parseSearch } from "../search";
+import { parseSearch } from "@/src/search";
 
 type Props = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
   href: string | { pathname?: string; search?: string; hash?: string };

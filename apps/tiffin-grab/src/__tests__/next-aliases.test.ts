@@ -21,7 +21,7 @@ describe("next/* imports in shared code", () => {
   // better-auth's nextCookies imports "next/headers.js": past the shim, every cookie it set was silently dropped.
   it("gives a dependency's .js spelling the same shim", () => {
     for (const [name, file] of Object.entries(aliases)) if (name.startsWith("next/") && !name.endsWith(".js")) expect(aliases[`${name}.js`], name).toBe(file);
-    expect(aliases["next/headers.js"]).toContain("src/shims/next-headers");
+    expect(aliases["next/headers.js"]).toContain("lib/web/headers");
     expect(readFileSync("vite.config.mts", "utf8")).toContain("...nextAliases(");
   });
 });

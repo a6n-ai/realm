@@ -1,4 +1,5 @@
-// TanStack alias for `next/font` (vite.config.mts). Pages only use `.variable`, whose faces are in fonts.css.
+// Also what a shared package's `next/font` resolves to (vite/next-aliases.ts).
+// Pages only use `.variable`, whose faces are in fonts.css.
 type Options = { variable?: string; [key: string]: unknown };
 
 function font({ variable }: Options) {

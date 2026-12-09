@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const invalidate = vi.fn(async () => {});
 vi.mock("@tanstack/react-router", () => ({ useRouter: () => ({ invalidate }) }));
 
-const { catchError } = await import("../next-error");
+const { catchError } = await import("../error");
 
 afterEach(cleanup);
 

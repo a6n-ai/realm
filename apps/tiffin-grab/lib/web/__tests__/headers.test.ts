@@ -8,7 +8,7 @@ vi.mock("@tanstack/react-start/server", () => ({
   deleteCookie,
 }));
 
-const { headers, cookies } = await import("../next-headers");
+const { headers, cookies } = await import("../headers");
 
 describe("next/headers shim", () => {
   it("headers() gives the request headers", async () => {

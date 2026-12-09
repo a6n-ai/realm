@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { revalidatePath, revalidateTag } from "../next-cache";
+import { revalidatePath, revalidateTag } from "../cache";
 
 describe("next/cache shim", () => {
   it("accepts the calls the app makes without doing anything yet", () => {

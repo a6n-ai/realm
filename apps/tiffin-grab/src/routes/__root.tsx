@@ -21,7 +21,7 @@ import { BRAND_NAME, SITE_DESCRIPTION } from "@/lib/brand";
 import { isAppPath } from "@/lib/routing/apex";
 import { brandGroundCss, splashInitScript } from "@/lib/splash/handoff";
 import fontsCss from "../shims/fonts.css?url";
-import { isForbiddenError } from "../shims/next-navigation";
+import { isForbiddenError } from "@/lib/web/navigation";
 
 export const Route = createRootRoute({
   head: ({ matches }) => ({

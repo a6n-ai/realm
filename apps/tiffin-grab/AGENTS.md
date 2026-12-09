@@ -1,6 +1,6 @@
 ## Stack
 
-TanStack Start on Cloudflare Workers (Vite). Dev `pnpm start:dev` (:3001), build `pnpm start:build`, production build `pnpm start:build:production`. `next/*` imports in shared code resolve to `src/shims` (see `vite/next-aliases.ts`); there is no Next runtime.
+TanStack Start on Cloudflare Workers (Vite). Dev `pnpm start:dev` (:3001), build `pnpm start:build`, production build `pnpm start:build:production`. `next/*` imports in shared code resolve to `lib/web` (see `vite/next-aliases.ts`); there is no Next runtime.
 
 Pages live in `src/routes` (file routes) and load through `lib/**/*.page-data.ts` and `src/lib/*.fns.ts`. The `app/` folder is not a Next app: it holds the shared views, server actions, `loading`/`error` screens and `route.ts` handlers that the routes import. Edit a page in its route and loader; there is no Next page to port a change from.
 

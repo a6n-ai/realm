@@ -1,11 +1,12 @@
-// TanStack alias for `next/navigation` (vite.config.mts): only the exports the app and @foundry packages import.
+// Also what a shared package's `next/navigation` resolves to (vite/next-aliases.ts).
+// Only the exports the app and @foundry packages import.
 import { isNotFound, isRedirect, notFound as tanstackNotFound, redirect as tanstackRedirect, useParams as useRouteParams, useRouter as useTanstackRouter, useRouterState } from "@tanstack/react-router";
 import { createServerOnlyFn } from "@tanstack/react-start";
 import { setResponseStatus } from "@tanstack/react-start/server";
 import { useMemo } from "react";
 import { isAppPath } from "@/lib/routing/apex";
 import { isPortedPath } from "@/lib/routing/ported";
-import { parseSearch } from "../search";
+import { parseSearch } from "@/src/search";
 
 // A path the Next app serves is not a route here: leave the page with a full load instead of a client navigation.
 const options = (url: string) => (isPortedPath(url) ? {} : { reloadDocument: true });

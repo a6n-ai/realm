@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { revalidatePath, revalidateTag } from "../../src/shims/next-cache";
+import { revalidatePath, revalidateTag } from "../../lib/web/cache";
 import { trackRevalidation } from "../../src/shims/revalidation";
 import { settle, track } from "../action-args";
 

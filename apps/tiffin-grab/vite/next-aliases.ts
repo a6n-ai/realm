@@ -1,24 +1,24 @@
 import { fileURLToPath } from "node:url";
 
 const SHIMS = {
-  "next/navigation": "next-navigation.ts",
-  "next/server": "next-server.ts",
-  "next/headers": "next-headers.ts",
-  "next/cache": "next-cache.ts",
-  "next/link": "next-link.tsx",
-  "next/image": "next-image.tsx",
-  "next/dynamic": "next-dynamic.tsx",
-  "next/error": "next-error.tsx",
-  "next/font/google": "next-font.ts",
-  "next/font/local": "next-font.ts",
+  "next/navigation": "navigation.ts",
+  "next/server": "server.ts",
+  "next/headers": "headers.ts",
+  "next/cache": "cache.ts",
+  "next/link": "link.tsx",
+  "next/image": "image.tsx",
+  "next/dynamic": "dynamic.tsx",
+  "next/error": "error.tsx",
+  "next/font/google": "font.ts",
+  "next/font/local": "font.ts",
 };
 
-/** Shims for next/*, so shared code compiles unchanged (deleted in the final phase). A dependency may spell an import
- *  with ".js" (better-auth does for next/headers), and an alias does not cover that by itself. */
+/** next/* -> lib/web, for shared packages that still import next (removed once Foundry/Relay are framework agnostic). App code imports @/lib/web/*
+ *  directly. A dependency may spell an import with ".js" (better-auth does for next/headers), and an alias does not cover that by itself. */
 export function nextAliases(root: URL): Record<string, string> {
   return Object.fromEntries(
     Object.entries(SHIMS).flatMap(([name, file]) => {
-      const path = fileURLToPath(new URL(`./src/shims/${file}`, root));
+      const path = fileURLToPath(new URL(`./lib/web/${file}`, root));
       return [[name, path], [`${name}.js`, path]];
     }),
   );

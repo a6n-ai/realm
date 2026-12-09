@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import localFont, { Bricolage_Grotesque, Caveat, Poppins, Space_Mono } from "../next-font";
+import localFont, { Bricolage_Grotesque, Caveat, Poppins, Space_Mono } from "../font";
 
 const css = readFileSync("src/shims/fonts.css", "utf8");
 

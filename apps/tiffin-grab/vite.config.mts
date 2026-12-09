@@ -12,7 +12,7 @@ import { staticImages } from "./vite/static-images";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 
-// "@/" reaches lib/, db/ and components/; src/shims stands in for next/* which shared code still imports.
+// "@/" reaches lib/, db/ and components/; lib/web backs the next/* imports of shared packages.
 export default defineConfig({
   resolve: {
     alias: {

@@ -16,7 +16,7 @@ vi.mock("@tanstack/react-router", async (orig) => ({
 const setResponseStatus = vi.fn();
 vi.mock("@tanstack/react-start/server", () => ({ setResponseStatus }));
 
-const nav = await import("../next-navigation");
+const nav = await import("../navigation");
 const caught = (fn: () => void): unknown => {
   try {
     fn();

@@ -1,6 +1,6 @@
 import { useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import type { ReactElement } from "react";
-import { isForbiddenError } from "../shims/next-navigation";
+import { isForbiddenError } from "@/lib/web/navigation";
 
 type NextError = (props: { error: Error; reset: () => void }) => ReactElement;
 

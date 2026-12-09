@@ -17,7 +17,7 @@ vi.mock("@tanstack/react-router", () => ({
   ),
 }));
 
-const { default: Link } = await import("../next-link");
+const { default: Link } = await import("../link");
 
 // Without globals Testing Library does not unmount between tests.
 afterEach(cleanup);
@@ -41,8 +41,8 @@ describe("next/link shim", () => {
     vi.doUnmock("@tanstack/react-router");
     vi.resetModules();
     const rr = await import("@tanstack/react-router");
-    const { default: RealLink } = await import("../next-link");
-    const { parseSearch, stringifySearch } = await import("../../search");
+    const { default: RealLink } = await import("../link");
+    const { parseSearch, stringifySearch } = await import("@/src/search");
     const root = rr.createRootRoute({ component: () => <RealLink href="/dashboard/notifications/analytics?from=0&to=9#top">go</RealLink> });
     const page = rr.createRoute({ getParentRoute: () => root, path: "/dashboard/notifications/analytics", validateSearch: (s: Record<string, unknown>) => s, component: () => null });
     const router = rr.createRouter({ routeTree: root.addChildren([page]), history: rr.createMemoryHistory({ initialEntries: ["/dashboard/notifications/analytics"] }), parseSearch, stringifySearch });
@@ -64,7 +64,7 @@ describe("useLinkStatus", () => {
   it("is not pending outside a link, as Next answers there", async () => {
     vi.resetModules();
     vi.doMock("@tanstack/react-router", () => ({ Link: () => null, useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ status: "pending", location: { pathname: "/x" } }) }));
-    const { useLinkStatus } = await import("../next-link");
+    const { useLinkStatus } = await import("../link");
     const Probe = () => <p>{String(useLinkStatus().pending)}</p>;
     const { container } = render(<Probe />);
     expect(container.textContent).toBe("false");
@@ -75,7 +75,7 @@ describe("useLinkStatus", () => {
       Link: ({ children }: { children?: React.ReactNode }) => <a>{children}</a>,
       useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ status: "pending", location: { pathname: "/dashboard/notifications/analytics" } }),
     }));
-    const { default: L, useLinkStatus } = await import("../next-link");
+    const { default: L, useLinkStatus } = await import("../link");
     const Probe = () => <span>{String(useLinkStatus().pending)}</span>;
     const { container } = render(
       <L href="/dashboard/notifications/analytics">

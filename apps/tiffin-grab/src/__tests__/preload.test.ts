@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { createMemoryHistory, createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
 import { describe, expect, it, vi } from "vitest";
 import { getRouter } from "../router";
-import { linkPreload } from "../shims/next-link";
+import { linkPreload } from "@/lib/web/link";
 
 vi.mock("../routeTree.gen", async () => ({ routeTree: (await import("@tanstack/react-router")).createRootRoute() }));
 

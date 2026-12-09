@@ -1,5 +1,5 @@
 import { isNotFound, isRedirect } from "@tanstack/react-router";
-import { isForbiddenError } from "./shims/next-navigation";
+import { isForbiddenError } from "@/lib/web/navigation";
 import { createCsrfMiddleware, createMiddleware, createStart } from "@tanstack/react-start";
 import { maskedError } from "./lib/mask-error";
 import { SESSION_COOKIES } from "@/lib/auth/cookie-prefix";

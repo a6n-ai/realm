@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import Image from "../shims/next-image";
+import Image from "@/lib/web/image";
 
 const html = (props: Parameters<typeof Image>[0]) => renderToStaticMarkup(<Image {...props} />).replaceAll("&amp;", "&");
 
