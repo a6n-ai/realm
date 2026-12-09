@@ -71,7 +71,8 @@ test("sign-up is open to a visitor, linked from login, and off without a Turnsti
   expect(signup).toContain("Sign-up is not available right now.");
   const login = await (await get("/login")).text();
   expect(login).toContain('href="/signup"');
-  for (const html of [signup, login]) expect(html).not.toContain('<body class="admin-ui">');
+  // Sign-in pages share the staff look (a6n, Relay); customer home and public pages do not (asserted here and below).
+  for (const html of [signup, login]) expect(html).toContain('<body class="admin-ui">');
 });
 
 test("public pages never take the admin class", async () => {
