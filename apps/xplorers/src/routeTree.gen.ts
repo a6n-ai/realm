@@ -60,8 +60,14 @@ import { Route as ApiFilesUploadRouteImport } from './routes/api/files/upload'
 import { Route as ApiRealtimeIndexRouteImport } from './routes/api/realtime/index'
 import { Route as ApiRealtimeTokenRouteImport } from './routes/api/realtime/token'
 import { Route as DashboardCatalogIndexRouteImport } from './routes/dashboard/catalog/index'
+import { Route as DashboardClassesIndexRouteImport } from './routes/dashboard/classes/index'
+import { Route as DashboardClassesIdRouteImport } from './routes/dashboard/classes/$id'
+import { Route as DashboardClassesNewRouteImport } from './routes/dashboard/classes/new'
 import { Route as DashboardDiscountsIndexRouteImport } from './routes/dashboard/discounts/index'
 import { Route as DashboardDiscountsLogsRouteImport } from './routes/dashboard/discounts/logs'
+import { Route as DashboardSessionsIndexRouteImport } from './routes/dashboard/sessions/index'
+import { Route as DashboardSessionsIdRouteImport } from './routes/dashboard/sessions/$id'
+import { Route as DashboardSessionsNewRouteImport } from './routes/dashboard/sessions/new'
 import { Route as MePayIdRouteImport } from './routes/me/pay/$id'
 import { Route as MeSupportIndexRouteImport } from './routes/me/support/index'
 import { Route as MeSupportIdRouteImport } from './routes/me/support/$id'
@@ -326,6 +332,21 @@ const DashboardCatalogIndexRoute = DashboardCatalogIndexRouteImport.update({
   path: '/catalog/',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
+const DashboardClassesIndexRoute = DashboardClassesIndexRouteImport.update({
+  id: '/classes/',
+  path: '/classes/',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
+const DashboardClassesIdRoute = DashboardClassesIdRouteImport.update({
+  id: '/classes/$id',
+  path: '/classes/$id',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
+const DashboardClassesNewRoute = DashboardClassesNewRouteImport.update({
+  id: '/classes/new',
+  path: '/classes/new',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
 const DashboardDiscountsIndexRoute = DashboardDiscountsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -335,6 +356,21 @@ const DashboardDiscountsLogsRoute = DashboardDiscountsLogsRouteImport.update({
   id: '/logs',
   path: '/logs',
   getParentRoute: () => DashboardDiscountsRouteRoute,
+} as any)
+const DashboardSessionsIndexRoute = DashboardSessionsIndexRouteImport.update({
+  id: '/sessions/',
+  path: '/sessions/',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
+const DashboardSessionsIdRoute = DashboardSessionsIdRouteImport.update({
+  id: '/sessions/$id',
+  path: '/sessions/$id',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
+const DashboardSessionsNewRoute = DashboardSessionsNewRouteImport.update({
+  id: '/sessions/new',
+  path: '/sessions/new',
+  getParentRoute: () => DashboardRouteRoute,
 } as any)
 const MePayIdRoute = MePayIdRouteImport.update({
   id: '/pay/$id',
@@ -434,14 +470,20 @@ export interface FileRoutesByFullPath {
   '/api/files/$': typeof ApiFilesSplatRoute
   '/api/files/upload': typeof ApiFilesUploadRoute
   '/api/realtime/token': typeof ApiRealtimeTokenRoute
+  '/dashboard/classes/$id': typeof DashboardClassesIdRoute
+  '/dashboard/classes/new': typeof DashboardClassesNewRoute
   '/dashboard/discounts/logs': typeof DashboardDiscountsLogsRoute
+  '/dashboard/sessions/$id': typeof DashboardSessionsIdRoute
+  '/dashboard/sessions/new': typeof DashboardSessionsNewRoute
   '/me/pay/$id': typeof MePayIdRoute
   '/me/support/$id': typeof MeSupportIdRoute
   '/classes/': typeof MarketingClassesIndexRoute
   '/api/discounts/': typeof ApiDiscountsIndexRoute
   '/api/realtime/': typeof ApiRealtimeIndexRoute
   '/dashboard/catalog/': typeof DashboardCatalogIndexRoute
+  '/dashboard/classes/': typeof DashboardClassesIndexRoute
   '/dashboard/discounts/': typeof DashboardDiscountsIndexRoute
+  '/dashboard/sessions/': typeof DashboardSessionsIndexRoute
   '/me/support/': typeof MeSupportIndexRoute
   '/dashboard/catalog/discounts/$id': typeof DashboardCatalogDiscountsIdRoute
   '/dashboard/catalog/discounts/new': typeof DashboardCatalogDiscountsNewRoute
@@ -493,14 +535,20 @@ export interface FileRoutesByTo {
   '/api/files/$': typeof ApiFilesSplatRoute
   '/api/files/upload': typeof ApiFilesUploadRoute
   '/api/realtime/token': typeof ApiRealtimeTokenRoute
+  '/dashboard/classes/$id': typeof DashboardClassesIdRoute
+  '/dashboard/classes/new': typeof DashboardClassesNewRoute
   '/dashboard/discounts/logs': typeof DashboardDiscountsLogsRoute
+  '/dashboard/sessions/$id': typeof DashboardSessionsIdRoute
+  '/dashboard/sessions/new': typeof DashboardSessionsNewRoute
   '/me/pay/$id': typeof MePayIdRoute
   '/me/support/$id': typeof MeSupportIdRoute
   '/classes': typeof MarketingClassesIndexRoute
   '/api/discounts': typeof ApiDiscountsIndexRoute
   '/api/realtime': typeof ApiRealtimeIndexRoute
   '/dashboard/catalog': typeof DashboardCatalogIndexRoute
+  '/dashboard/classes': typeof DashboardClassesIndexRoute
   '/dashboard/discounts': typeof DashboardDiscountsIndexRoute
+  '/dashboard/sessions': typeof DashboardSessionsIndexRoute
   '/me/support': typeof MeSupportIndexRoute
   '/dashboard/catalog/discounts/$id': typeof DashboardCatalogDiscountsIdRoute
   '/dashboard/catalog/discounts/new': typeof DashboardCatalogDiscountsNewRoute
@@ -558,14 +606,20 @@ export interface FileRoutesById {
   '/api/files/$': typeof ApiFilesSplatRoute
   '/api/files/upload': typeof ApiFilesUploadRoute
   '/api/realtime/token': typeof ApiRealtimeTokenRoute
+  '/dashboard/classes/$id': typeof DashboardClassesIdRoute
+  '/dashboard/classes/new': typeof DashboardClassesNewRoute
   '/dashboard/discounts/logs': typeof DashboardDiscountsLogsRoute
+  '/dashboard/sessions/$id': typeof DashboardSessionsIdRoute
+  '/dashboard/sessions/new': typeof DashboardSessionsNewRoute
   '/me/pay/$id': typeof MePayIdRoute
   '/me/support/$id': typeof MeSupportIdRoute
   '/_marketing/classes/': typeof MarketingClassesIndexRoute
   '/api/discounts/': typeof ApiDiscountsIndexRoute
   '/api/realtime/': typeof ApiRealtimeIndexRoute
   '/dashboard/catalog/': typeof DashboardCatalogIndexRoute
+  '/dashboard/classes/': typeof DashboardClassesIndexRoute
   '/dashboard/discounts/': typeof DashboardDiscountsIndexRoute
+  '/dashboard/sessions/': typeof DashboardSessionsIndexRoute
   '/me/support/': typeof MeSupportIndexRoute
   '/dashboard/catalog/discounts/$id': typeof DashboardCatalogDiscountsIdRoute
   '/dashboard/catalog/discounts/new': typeof DashboardCatalogDiscountsNewRoute
@@ -622,14 +676,20 @@ export interface FileRouteTypes {
     | '/api/files/$'
     | '/api/files/upload'
     | '/api/realtime/token'
+    | '/dashboard/classes/$id'
+    | '/dashboard/classes/new'
     | '/dashboard/discounts/logs'
+    | '/dashboard/sessions/$id'
+    | '/dashboard/sessions/new'
     | '/me/pay/$id'
     | '/me/support/$id'
     | '/classes/'
     | '/api/discounts/'
     | '/api/realtime/'
     | '/dashboard/catalog/'
+    | '/dashboard/classes/'
     | '/dashboard/discounts/'
+    | '/dashboard/sessions/'
     | '/me/support/'
     | '/dashboard/catalog/discounts/$id'
     | '/dashboard/catalog/discounts/new'
@@ -681,14 +741,20 @@ export interface FileRouteTypes {
     | '/api/files/$'
     | '/api/files/upload'
     | '/api/realtime/token'
+    | '/dashboard/classes/$id'
+    | '/dashboard/classes/new'
     | '/dashboard/discounts/logs'
+    | '/dashboard/sessions/$id'
+    | '/dashboard/sessions/new'
     | '/me/pay/$id'
     | '/me/support/$id'
     | '/classes'
     | '/api/discounts'
     | '/api/realtime'
     | '/dashboard/catalog'
+    | '/dashboard/classes'
     | '/dashboard/discounts'
+    | '/dashboard/sessions'
     | '/me/support'
     | '/dashboard/catalog/discounts/$id'
     | '/dashboard/catalog/discounts/new'
@@ -745,14 +811,20 @@ export interface FileRouteTypes {
     | '/api/files/$'
     | '/api/files/upload'
     | '/api/realtime/token'
+    | '/dashboard/classes/$id'
+    | '/dashboard/classes/new'
     | '/dashboard/discounts/logs'
+    | '/dashboard/sessions/$id'
+    | '/dashboard/sessions/new'
     | '/me/pay/$id'
     | '/me/support/$id'
     | '/_marketing/classes/'
     | '/api/discounts/'
     | '/api/realtime/'
     | '/dashboard/catalog/'
+    | '/dashboard/classes/'
     | '/dashboard/discounts/'
+    | '/dashboard/sessions/'
     | '/me/support/'
     | '/dashboard/catalog/discounts/$id'
     | '/dashboard/catalog/discounts/new'
@@ -1142,6 +1214,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardCatalogIndexRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/dashboard/classes/': {
+      id: '/dashboard/classes/'
+      path: '/classes'
+      fullPath: '/dashboard/classes/'
+      preLoaderRoute: typeof DashboardClassesIndexRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/classes/$id': {
+      id: '/dashboard/classes/$id'
+      path: '/classes/$id'
+      fullPath: '/dashboard/classes/$id'
+      preLoaderRoute: typeof DashboardClassesIdRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/classes/new': {
+      id: '/dashboard/classes/new'
+      path: '/classes/new'
+      fullPath: '/dashboard/classes/new'
+      preLoaderRoute: typeof DashboardClassesNewRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
     '/dashboard/discounts/': {
       id: '/dashboard/discounts/'
       path: '/'
@@ -1155,6 +1248,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard/discounts/logs'
       preLoaderRoute: typeof DashboardDiscountsLogsRouteImport
       parentRoute: typeof DashboardDiscountsRouteRoute
+    }
+    '/dashboard/sessions/': {
+      id: '/dashboard/sessions/'
+      path: '/sessions'
+      fullPath: '/dashboard/sessions/'
+      preLoaderRoute: typeof DashboardSessionsIndexRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/sessions/$id': {
+      id: '/dashboard/sessions/$id'
+      path: '/sessions/$id'
+      fullPath: '/dashboard/sessions/$id'
+      preLoaderRoute: typeof DashboardSessionsIdRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/sessions/new': {
+      id: '/dashboard/sessions/new'
+      path: '/sessions/new'
+      fullPath: '/dashboard/sessions/new'
+      preLoaderRoute: typeof DashboardSessionsNewRouteImport
+      parentRoute: typeof DashboardRouteRoute
     }
     '/me/pay/$id': {
       id: '/me/pay/$id'
@@ -1248,7 +1362,13 @@ interface DashboardRouteRouteChildren {
   DashboardDiscountsRouteRoute: typeof DashboardDiscountsRouteRouteWithChildren
   DashboardAccountRoute: typeof DashboardAccountRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
+  DashboardClassesIdRoute: typeof DashboardClassesIdRoute
+  DashboardClassesNewRoute: typeof DashboardClassesNewRoute
+  DashboardSessionsIdRoute: typeof DashboardSessionsIdRoute
+  DashboardSessionsNewRoute: typeof DashboardSessionsNewRoute
   DashboardCatalogIndexRoute: typeof DashboardCatalogIndexRoute
+  DashboardClassesIndexRoute: typeof DashboardClassesIndexRoute
+  DashboardSessionsIndexRoute: typeof DashboardSessionsIndexRoute
   DashboardCatalogDiscountsIdRoute: typeof DashboardCatalogDiscountsIdRoute
   DashboardCatalogDiscountsNewRoute: typeof DashboardCatalogDiscountsNewRoute
   DashboardCatalogDiscountsIndexRoute: typeof DashboardCatalogDiscountsIndexRoute
@@ -1258,7 +1378,13 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardDiscountsRouteRoute: DashboardDiscountsRouteRouteWithChildren,
   DashboardAccountRoute: DashboardAccountRoute,
   DashboardIndexRoute: DashboardIndexRoute,
+  DashboardClassesIdRoute: DashboardClassesIdRoute,
+  DashboardClassesNewRoute: DashboardClassesNewRoute,
+  DashboardSessionsIdRoute: DashboardSessionsIdRoute,
+  DashboardSessionsNewRoute: DashboardSessionsNewRoute,
   DashboardCatalogIndexRoute: DashboardCatalogIndexRoute,
+  DashboardClassesIndexRoute: DashboardClassesIndexRoute,
+  DashboardSessionsIndexRoute: DashboardSessionsIndexRoute,
   DashboardCatalogDiscountsIdRoute: DashboardCatalogDiscountsIdRoute,
   DashboardCatalogDiscountsNewRoute: DashboardCatalogDiscountsNewRoute,
   DashboardCatalogDiscountsIndexRoute: DashboardCatalogDiscountsIndexRoute,

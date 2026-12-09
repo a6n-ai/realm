@@ -100,7 +100,3 @@ export function SessionsTable({
     </div>
   );
 }
-
-export function SessionsTableSkeleton() {
-  return <DataTable.Skeleton columns={COLUMNS} hasId />;
-}

@@ -1,12 +1,9 @@
 import { ShapesIcon } from "lucide-react";
 import { PageHeader, PageShell, SectionCard } from "@foundry/design-system";
-import { requirePermission } from "@/lib/auth/guards";
-import { getDefaultPrices } from "@/lib/services/app-settings.service";
-import { ClassForm } from "../class-form";
+import type { newClassPageData } from "@/lib/studio/classes.page-data";
+import { ClassForm } from "./class-form";
 
-export default async function NewClassPage() {
-  await requirePermission({ studioSession: ["create"] } as never);
-  const defaultPrices = await getDefaultPrices();
+export function ClassNewView({ defaultPrices }: Awaited<ReturnType<typeof newClassPageData>>) {
   return (
     <PageShell>
       <PageHeader
