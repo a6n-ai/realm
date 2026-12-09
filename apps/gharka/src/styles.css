@@ -151,8 +151,8 @@
   --page: #ffffff;
 }
 
-/* Public, sign-in and customer pages: the Figma file "Ghar Ka - Website design", v1 Light.
-   .admin-ui keeps the block above, so staff pages do not change. Muted text uses text/secondary:
+/* Public and customer pages: the Figma file "Ghar Ka - Website design", v1 Light.
+   .admin-ui (staff and sign-in pages) keeps the block above. Muted text uses text/secondary:
    the design's text/muted (#8b978f) is 2.7:1 on the page colour. */
 :root {
   --app-font: "Outfit Variable", system-ui, sans-serif;
@@ -191,6 +191,53 @@
   --ui-radius-control-xs: 9999px;
   --ui-radius-card: 1rem;
 }
+/* Staff and sign-in pages: the Vercel structure and Geist, in Gharka's colours. Shape and font stay as set above. */
+.admin-ui {
+  --brand: #2b7347;
+  --brand-foreground: #f1e7d7;
+  --page: #f7f2e8;
+  --background: #f7f2e8;
+  --foreground: #182f25;
+  --strong: #182f25;
+  --card: #ffffff;
+  --card-foreground: #182f25;
+  --popover: #ffffff;
+  --popover-foreground: #182f25;
+  --primary: #182f25;
+  --primary-foreground: #f1e7d7;
+  --secondary: #f1e7d7;
+  --secondary-foreground: #182f25;
+  --muted: #f1e7d7;
+  --muted-foreground: #55655b;
+  --accent: #e4eee3;
+  --accent-foreground: #182f25;
+  --border: #e8dfce;
+  --input: #e8dfce;
+  --ring: #2b7347;
+  --link: #2b7347;
+  --info: #2b7347;
+  --ok: #2b7347;
+  --bad: #b5451f;
+  --destructive: #b5451f;
+  --accent-badge: #2b7347;
+  --accent-badge-hover: #4d8654;
+  --accent-badge-foreground: #f1e7d7;
+  --chart-1: #2b7347;
+  --chart-2: #55655b;
+  --chart-3: #9aaa9f;
+  --chart-4: #d3d9cf;
+  --chart-5: #b5451f;
+  --sidebar: #f2ecdf;
+  --sidebar-foreground: #182f25;
+  --sidebar-primary: #182f25;
+  --sidebar-primary-foreground: #f1e7d7;
+  --sidebar-accent: #e8dfce;
+  --sidebar-accent-foreground: #182f25;
+  --sidebar-border: #e8dfce;
+  --sidebar-ring: #2b7347;
+  --tag-green: #2b7347;
+  --tag-red: #b5451f;
+}
 /* Buttons are pills; fields stay white rounded rectangles. */
 body:not(.admin-ui) :is([data-slot="input"], [data-slot="input-group"], [data-slot="select-trigger"], textarea) {
   border-radius: 0.75rem;
@@ -221,62 +268,62 @@ html:has(body.admin-ui).dark {
 }
 .dark .admin-ui {
   color-scheme: dark;
-  --brand: #ededed;
-  --brand-foreground: #0a0a0a;
-  --background: #0a0a0a;
-  --foreground: #ededed;
-  --card: #111111;
-  --card-foreground: #ededed;
-  --popover: #111111;
-  --popover-foreground: #ededed;
-  --primary: #ededed;
-  --primary-foreground: #0a0a0a;
+  --brand: #5fb37f;
+  --brand-foreground: #07140d;
+  --background: #0c1611;
+  --foreground: #ecf1ec;
+  --card: #111d17;
+  --card-foreground: #ecf1ec;
+  --popover: #111d17;
+  --popover-foreground: #ecf1ec;
+  --primary: #f1e7d7;
+  --primary-foreground: #0c1611;
   --primary-hover: color-mix(in oklch, var(--primary), var(--background) 15%);
-  --secondary: #1a1a1a;
-  --secondary-foreground: #ededed;
-  --muted: #1a1a1a;
-  --muted-foreground: #a1a1a1;
-  --accent: #1a1a1a;
-  --accent-foreground: #ededed;
-  --destructive: #ff6166;
-  --border: #2e2e2e;
-  --input: #2e2e2e;
-  --ring: #52a8ff;
-  --chart-1: #ededed;
-  --chart-2: #a1a1a1;
-  --chart-3: #6b6b6b;
-  --chart-4: #3d3d3d;
-  --chart-5: #52a8ff;
-  --sidebar: #0a0a0a;
-  --sidebar-foreground: #ededed;
-  --sidebar-primary: #ededed;
-  --sidebar-primary-foreground: #0a0a0a;
-  --sidebar-accent: #1a1a1a;
-  --sidebar-accent-foreground: #ededed;
-  --sidebar-border: #2e2e2e;
-  --sidebar-ring: #52a8ff;
-  --ok: #3fb950;
+  --secondary: #172620;
+  --secondary-foreground: #ecf1ec;
+  --muted: #172620;
+  --muted-foreground: #9db0a4;
+  --accent: #172620;
+  --accent-foreground: #ecf1ec;
+  --destructive: #ff7a59;
+  --border: #26382e;
+  --input: #26382e;
+  --ring: #5fb37f;
+  --chart-1: #5fb37f;
+  --chart-2: #9db0a4;
+  --chart-3: #66786d;
+  --chart-4: #3a4d41;
+  --chart-5: #ff7a59;
+  --sidebar: #0c1611;
+  --sidebar-foreground: #ecf1ec;
+  --sidebar-primary: #f1e7d7;
+  --sidebar-primary-foreground: #0c1611;
+  --sidebar-accent: #172620;
+  --sidebar-accent-foreground: #ecf1ec;
+  --sidebar-border: #26382e;
+  --sidebar-ring: #5fb37f;
+  --ok: #5fb37f;
   --warn: #f5a524;
   --warn-hover: #f7b955;
-  --bad: #ff6166;
+  --bad: #ff7a59;
   --success: var(--ok);
   --success-foreground: #04200c;
   --warning: var(--warn);
   --warning-foreground: #2a1700;
-  --info: #52a8ff;
-  --info-foreground: #00172e;
-  --destructive-foreground: #2a0709;
-  --accent-badge: #ededed;
-  --accent-badge-hover: #d4d4d4;
-  --accent-badge-foreground: #0a0a0a;
+  --info: #5fb37f;
+  --info-foreground: #07140d;
+  --destructive-foreground: #2a0f07;
+  --accent-badge: #5fb37f;
+  --accent-badge-hover: #7cc698;
+  --accent-badge-foreground: #07140d;
   --tag-blue: #52a8ff;
-  --tag-green: #3fb950;
+  --tag-green: #5fb37f;
   --tag-orange: #f5a524;
   --tag-yellow: #f5d90a;
-  --tag-red: #ff6166;
+  --tag-red: #ff7a59;
   --strong: #ffffff;
-  --link: var(--info);
-  --page: #0a0a0a;
+  --link: #5fb37f;
+  --page: #0c1611;
 }
 
 @layer base {

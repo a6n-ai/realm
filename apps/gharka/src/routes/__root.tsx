@@ -6,10 +6,14 @@ import { createRootRoute, HeadContent, Outlet, Scripts, useRouterState } from "@
 import { themeBootScript } from "../lib/theme";
 import appCss from "../styles.css?url";
 
-// Staff pages only (customer, auth and public never). On <body> so portalled dialogs and menus get it too.
+// Staff pages and the sign-in pages (customer home and public never): sign-in looks like a6n and Relay, whoever signs in.
+// On <body> so portalled dialogs and menus get it too.
+const ADMIN_LOOK = new Set<string>(["/app/staff", "/app/login", "/app/signup", "/app/forgot-password", "/app/set-password"]);
+const hasAdminLook = (matches: { routeId: string }[]) => matches.some((m) => ADMIN_LOOK.has(m.routeId));
+
 function Document() {
   // Rendered matches, not the target location: the class must not flip before the page does.
-  const admin = useRouterState({ select: (s) => s.matches.some((m) => m.routeId === "/app/staff") });
+  const admin = useRouterState({ select: (s) => hasAdminLook(s.matches) });
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -30,7 +34,7 @@ export const Route = createRootRoute({
     meta: [{ charSet: "utf-8" }, { name: "viewport", content: "width=device-width, initial-scale=1" }, { title: "Gharka" }],
     links: [
       // Fonts need crossOrigin even from our own host, or the browser fetches them twice.
-      { rel: "preload", as: "font", type: "font/woff2", crossOrigin: "anonymous", href: matches.some((m) => (m.routeId as string) === "/app/staff") ? geistFont : outfitFont },
+      { rel: "preload", as: "font", type: "font/woff2", crossOrigin: "anonymous", href: hasAdminLook(matches) ? geistFont : outfitFont },
       { rel: "stylesheet", href: appCss },
     ],
   }),
