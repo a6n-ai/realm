@@ -1,4 +1,5 @@
-import { Suspense, cache } from "react";
+import { Suspense } from "react";
+import { cache } from "@/lib/runtime/request-cache";
 import { notFound } from "next/navigation";
 import { LifeBuoyIcon } from "lucide-react";
 import { NotFoundError } from "@foundry/commons";

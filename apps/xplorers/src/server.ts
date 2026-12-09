@@ -1,5 +1,9 @@
 import handler from "@tanstack/react-start/server-entry";
 import { withRequestContext } from "./worker-context";
+import { trackRevalidation } from "./shims/revalidation";
+
+// Bridged "use server" actions (vite/server-actions.ts) run under this, so a revalidating write refreshes the page.
+(globalThis as { __xpTrackActions?: typeof trackRevalidation }).__xpTrackActions = trackRevalidation;
 
 const worker = {
   // One context per fetch, so every getCloudflareContext() in it sees the same ctx.

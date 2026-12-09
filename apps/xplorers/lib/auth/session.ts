@@ -1,4 +1,4 @@
-import { cache } from "react";
+import { cache } from "@/lib/runtime/request-cache";
 import { headers } from "next/headers";
 import { Role, type RoleValue } from "@foundry/commons";
 import { auth } from "./index";

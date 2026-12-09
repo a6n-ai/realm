@@ -1,4 +1,5 @@
 import { isNotFound, isRedirect } from "@tanstack/react-router";
+import { isForbiddenError } from "@/lib/web/navigation";
 import { createCsrfMiddleware, createMiddleware, createStart } from "@tanstack/react-start";
 import { maskedError } from "./lib/mask-error";
 
@@ -7,7 +8,7 @@ const logFailures = createMiddleware({ type: "function" }).server(async ({ next,
   try {
     return await next();
   } catch (err) {
-    if (!isRedirect(err) && !isNotFound(err)) console.error(`server fn ${serverFnMeta.name} failed`, err);
+    if (!isRedirect(err) && !isNotFound(err) && !isForbiddenError(err)) console.error(`server fn ${serverFnMeta.name} failed`, err);
     throw maskedError(err);
   }
 });
