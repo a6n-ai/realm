@@ -14,14 +14,14 @@ const ROOTS = ["src", "lib", "components", "app"];
 const sources = ROOTS.flatMap((root) => files(root)).map((path) => ({ path, text: readFileSync(path, "utf8") }));
 const withServerFns = sources.filter((f) => /\bcreateServerFn\b/.test(f.text));
 // The handler's first statement must be the permission decision (or a layout's staff or customer session gate).
-const FIRST_STATEMENT = /^\s*\.handler\(\s*async\s*\(\s*(?:\{[^}]*\})?\s*\)\s*=>\s*\{\s*(?:await guard\(|publicAccess\(|(?:const \{[^}]*\} = )?await (?:staffSession|customerSession)\(\))/;
+const FIRST_STATEMENT = /^\s*\.handler\(\s*async\s*\(\s*(?:\{[^}]*\})?\s*\)\s*=>\s*\{\s*(?:await guard\(|await guardAdmin\(\)|publicAccess\(|(?:const \{[^}]*\} = )?await (?:staffSession|customerSession)\(\))/;
 
 describe("server functions", () => {
   it("live only in *.fns.ts files", () => {
     expect(withServerFns.map((f) => f.path).filter((p) => !p.endsWith(".fns.ts"))).toEqual([]);
   });
 
-  it.each(withServerFns.map((f) => [f.path, f.text] as const))("%s: every handler starts with guard(...), staffSession() or publicAccess(...)", (_path, text) => {
+  it.each(withServerFns.map((f) => [f.path, f.text] as const))("%s: every handler starts with guard(...), guardAdmin(), staffSession() or publicAccess(...)", (_path, text) => {
     const handlers = [...text.matchAll(/\.handler\(/g)];
     const creations = [...text.matchAll(/\bcreateServerFn\(/g)];
     expect(handlers.length).toBe(creations.length);

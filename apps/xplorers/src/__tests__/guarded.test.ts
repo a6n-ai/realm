@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const requirePermission = vi.fn(async (_perms: Record<string, string[]>) => {});
+const requireAdmin = vi.fn(async () => {});
 const getSession = vi.fn();
 const limit = vi.fn();
-vi.mock("@/lib/auth/guards", () => ({ requirePermission }));
+vi.mock("@/lib/auth/guards", () => ({ requirePermission, requireAdmin }));
 vi.mock("@/lib/auth/session", () => ({ getSession }));
 vi.mock("@/db/client", () => ({ db: { select: () => ({ from: () => ({ where: () => ({ limit }) }) }) } }));
 
-const { guard, publicAccess, staffSession, customerSession } = await import("../lib/guarded");
+const { guard, guardAdmin, publicAccess, staffSession, customerSession } = await import("../lib/guarded");
 
 const session = (role: string) => ({ user: { id: "u1", role, email: "a@b.c", name: "A", platformRole: null }, session: { activeOrganizationId: null } });
 const row = (over: Record<string, unknown> = {}) => [{ id: 7n, name: "A", status: "active", passwordSet: true, ...over }];
@@ -32,6 +33,15 @@ describe("guard", () => {
     const after = vi.fn();
     await expect((async () => { await guard({ order: ["read"] }); after(); })()).rejects.toThrow("forbidden");
     expect(after).not.toHaveBeenCalled();
+  });
+});
+
+describe("guardAdmin", () => {
+  it("asks for the admin role, and a refusal stops the caller", async () => {
+    await guardAdmin();
+    expect(requireAdmin).toHaveBeenCalledTimes(1);
+    requireAdmin.mockRejectedValueOnce(new Error("forbidden"));
+    await expect(guardAdmin()).rejects.toThrow("forbidden");
   });
 });
 

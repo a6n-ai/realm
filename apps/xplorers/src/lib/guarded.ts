@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { Role } from "@foundry/commons";
 import { db } from "@/db/client";
 import { users } from "@/db/schema";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireAdmin, requirePermission } from "@/lib/auth/guards";
 import { landingPathFor } from "@/lib/auth/landing";
 import { getSession } from "@/lib/auth/session";
 import { redirect } from "@/lib/web/navigation";
@@ -11,6 +11,11 @@ import { redirect } from "@/lib/web/navigation";
  * inside the handler, not a wrapper; src/__tests__/server-fns.test.ts enforces it. */
 export async function guard(permission: Record<string, string[]>): Promise<void> {
   await requirePermission(permission);
+}
+
+/** For the money areas whose Next layout called requireAdmin: the role, not a permission, is the rule there. */
+export async function guardAdmin(): Promise<void> {
+  await requireAdmin();
 }
 
 async function readAccount(publicId: string) {

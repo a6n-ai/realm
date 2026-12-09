@@ -9,7 +9,7 @@ import { TableCell } from "@foundry/ui/table";
 import type { SortState } from "@foundry/design-system/list-sort";
 import type { LedgerPageRow, LedgerSortColumn } from "@/lib/services/ledger.service";
 
-export type LedgerTableRow = LedgerPageRow & { whenLabel: string };
+export type LedgerTableRow = Omit<LedgerPageRow, "createdAt"> & { whenLabel: string };
 
 const COLUMNS: readonly Column<LedgerSortColumn | "type" | "family" | "memo">[] = [
   { key: "time", label: "Time", sortable: true },

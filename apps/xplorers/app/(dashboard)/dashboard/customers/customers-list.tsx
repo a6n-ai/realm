@@ -9,7 +9,7 @@ import { TableCell } from "@foundry/ui/table";
 import type { SortState } from "@foundry/design-system/list-sort";
 import type { CustomerRow, CustomerSortColumn } from "@/lib/services/customers.service";
 
-export type CustomerListRow = CustomerRow & { joinedLabel: string; lastBookingLabel: string };
+export type CustomerListRow = Omit<CustomerRow, "createdAt" | "lastBookingAt"> & { joinedLabel: string; lastBookingLabel: string };
 
 const COLUMNS: readonly Column<CustomerSortColumn | "username" | "phone" | "status">[] = [
   { key: "name", label: "Name", sortable: true },

@@ -148,8 +148,12 @@ export type Customer360 = {
 // ponytail: 200 rows per section; page these if a family ever books that much.
 const SECTION_LIMIT = 200;
 
-/** Everything staff need on one family's page. Null for unknown ids and for staff. */
-export async function getCustomer360(publicId: string): Promise<Customer360 | null> {
+/** Everything staff need on one family's page. Null for unknown ids and for staff.
+ * A section the caller may not see is not queried (it comes back empty). */
+export async function getCustomer360(
+  publicId: string,
+  include: { bookings: boolean; payments: boolean; ledger: boolean } = { bookings: true, payments: true, ledger: true },
+): Promise<Customer360 | null> {
   const [profile] = await db
     .select({
       id: users.id,
@@ -169,7 +173,7 @@ export async function getCustomer360(publicId: string): Promise<Customer360 | nu
   if (!profile) return null;
 
   const [bookingRows, paymentRows, ledgerRows] = await Promise.all([
-    db
+    !include.bookings ? [] : db
       .select({
         publicId: bookings.publicId,
         classTitle: studioSessions.title,
@@ -186,7 +190,7 @@ export async function getCustomer360(publicId: string): Promise<Customer360 | nu
       .where(eq(bookings.userId, profile.id))
       .orderBy(desc(studioSessionOccurrences.occursOn), desc(bookings.id))
       .limit(SECTION_LIMIT),
-    db
+    !include.payments ? [] : db
       .select({
         publicId: payments.publicId,
         createdAt: payments.createdAt,
@@ -202,7 +206,7 @@ export async function getCustomer360(publicId: string): Promise<Customer360 | nu
       .where(eq(payments.userId, profile.id))
       .orderBy(desc(payments.createdAt), desc(payments.id))
       .limit(SECTION_LIMIT),
-    db
+    !include.ledger ? [] : db
       .select({
         publicId: ledgerEntries.publicId,
         createdAt: ledgerEntries.createdAt,

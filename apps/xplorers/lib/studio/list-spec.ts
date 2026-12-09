@@ -1,12 +1,7 @@
+import type { PlainFacet } from "@/lib/list-search";
 import { SESSION_CATEGORIES } from "@/db/schema/studio";
 import { CATEGORY_LABELS } from "@/lib/sessions/format";
 import type { ClassSortColumn, SessionSortColumn } from "@/lib/services/studio-sessions.service";
-
-// FacetDef's options may hold an icon (a ReactNode), which a loader cannot send; these facets use none.
-type PlainFacet =
-  | { kind: "pills"; field: string; label: string; options: { value: string; label: string }[] }
-  | { kind: "dateRange"; field: string; label: string }
-  | { kind: "search"; fields: string[] };
 
 export const CLASS_SORT_COLUMNS = [
   "title",

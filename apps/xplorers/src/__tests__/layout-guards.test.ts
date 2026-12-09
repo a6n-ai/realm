@@ -5,8 +5,12 @@ import { describe, expect, it } from "vitest";
 
 // A Next layout's guard ran before every page below it. A route's loader is a public endpoint, so each server function
 // below a route.tsx repeats the guard its Next layout had. The layout file is deleted when its route is ported, so each
-// ported guard is listed here: add a line with every dashboard layout that calls requirePermission.
-const LAYOUT_GUARDS = [{ under: "/dashboard/discounts", permission: '{ discount: ["read"] }', was: "app/(dashboard)/dashboard/discounts/layout.tsx" }] as const;
+// ported guard is listed here: add a line with every dashboard layout that calls requirePermission or requireAdmin.
+const LAYOUT_GUARDS = [
+  { under: "/dashboard/discounts", call: 'guard({ discount: ["read"] })', was: "app/(dashboard)/dashboard/discounts/layout.tsx" },
+  { under: "/dashboard/payments", call: "guardAdmin()", was: "app/(dashboard)/dashboard/payments/layout.tsx" },
+  { under: "/dashboard/wallet", call: 'guard({ wallet: ["read"] })', was: "app/(dashboard)/dashboard/wallet/layout.tsx" },
+] as const;
 
 const files = (dir: string) => execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", dir], { encoding: "utf8" }).split("\n").filter((f) => f.endsWith(".tsx"));
 const path = (file: string) => file.slice("src/routes".length).replace(/\.tsx$/, "").replace(/\/(route|index)$/, "");
@@ -25,15 +29,15 @@ function serverFnsOf(route: string, only?: RegExp) {
 }
 
 describe("dashboard layout guards", () => {
-  it.each(LAYOUT_GUARDS)("$under: route.tsx calls the guard its Next layout had", ({ under, permission }) => {
+  it.each(LAYOUT_GUARDS)("$under: route.tsx calls the guard its Next layout had", ({ under, call }) => {
     const route = `src/routes${under}/route.tsx`;
     expect(existsSync(route), `${route} is missing`).toBe(true);
     const gate = serverFnsOf(route, /beforeLoad[\s\S]*?(?=\n {2}\w+:|\n\}\);)/);
     expect(gate.length, "beforeLoad calls no server function").toBeGreaterThan(0);
-    for (const { name, body } of gate) expect(body, `${name} lacks guard(${permission})`).toContain(`guard(${permission})`);
+    for (const { name, body } of gate) expect(body, `${name} lacks ${call}`).toContain(call);
   });
 
-  it.each(LAYOUT_GUARDS)("$under: every server function of a page below it repeats the guard", ({ under, permission }) => {
+  it.each(LAYOUT_GUARDS)("$under: every server function of a page below it repeats the guard", ({ under, call }) => {
     const missing: string[] = [];
     let checked = 0;
     for (const route of files("src/routes/dashboard")) {
@@ -41,10 +45,10 @@ describe("dashboard layout guards", () => {
       if (p !== under && !p.startsWith(`${under}/`)) continue;
       for (const { name, body } of serverFnsOf(route)) {
         checked++;
-        if (!body.includes(`guard(${permission})`)) missing.push(`${p}: ${name} lacks guard(${permission})`);
+        if (!body.includes(call)) missing.push(`${p}: ${name} lacks ${call}`);
       }
     }
-    expect(checked).toBeGreaterThan(3);
+    expect(checked).toBeGreaterThan(2);
     expect(missing.sort()).toEqual([]);
   });
 

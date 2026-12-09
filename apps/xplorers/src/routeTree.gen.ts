@@ -41,6 +41,8 @@ import { Route as ApiNotificationsRouteImport } from './routes/api/notifications
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
 import { Route as DashboardAccountRouteImport } from './routes/dashboard/account'
 import { Route as DashboardDiscountsRouteRouteImport } from './routes/dashboard/discounts/route'
+import { Route as DashboardPaymentsRouteRouteImport } from './routes/dashboard/payments/route'
+import { Route as DashboardWalletRouteRouteImport } from './routes/dashboard/wallet/route'
 import { Route as MeIndexRouteImport } from './routes/me/index'
 import { Route as MeAccountRouteImport } from './routes/me/account'
 import { Route as MeBookRouteImport } from './routes/me/book'
@@ -63,11 +65,26 @@ import { Route as DashboardCatalogIndexRouteImport } from './routes/dashboard/ca
 import { Route as DashboardClassesIndexRouteImport } from './routes/dashboard/classes/index'
 import { Route as DashboardClassesIdRouteImport } from './routes/dashboard/classes/$id'
 import { Route as DashboardClassesNewRouteImport } from './routes/dashboard/classes/new'
+import { Route as DashboardCustomersIndexRouteImport } from './routes/dashboard/customers/index'
+import { Route as DashboardCustomersIdRouteImport } from './routes/dashboard/customers/$id'
 import { Route as DashboardDiscountsIndexRouteImport } from './routes/dashboard/discounts/index'
 import { Route as DashboardDiscountsLogsRouteImport } from './routes/dashboard/discounts/logs'
+import { Route as DashboardFinanceIndexRouteImport } from './routes/dashboard/finance/index'
+import { Route as DashboardFinanceLedgerRouteImport } from './routes/dashboard/finance/ledger'
+import { Route as DashboardFinancePaymentsRouteImport } from './routes/dashboard/finance/payments'
+import { Route as DashboardPaymentsIndexRouteImport } from './routes/dashboard/payments/index'
+import { Route as DashboardPaymentsAllRouteImport } from './routes/dashboard/payments/all'
+import { Route as DashboardPaymentsLedgerRouteImport } from './routes/dashboard/payments/ledger'
+import { Route as DashboardPaymentsRequestsRouteImport } from './routes/dashboard/payments/requests'
 import { Route as DashboardSessionsIndexRouteImport } from './routes/dashboard/sessions/index'
 import { Route as DashboardSessionsIdRouteImport } from './routes/dashboard/sessions/$id'
 import { Route as DashboardSessionsNewRouteImport } from './routes/dashboard/sessions/new'
+import { Route as DashboardTicketsIndexRouteImport } from './routes/dashboard/tickets/index'
+import { Route as DashboardTicketsIdRouteImport } from './routes/dashboard/tickets/$id'
+import { Route as DashboardWalletIndexRouteImport } from './routes/dashboard/wallet/index'
+import { Route as DashboardWalletCoinRateRouteImport } from './routes/dashboard/wallet/coin-rate'
+import { Route as DashboardWalletLedgerRouteImport } from './routes/dashboard/wallet/ledger'
+import { Route as DashboardWalletPayoutsRouteImport } from './routes/dashboard/wallet/payouts'
 import { Route as MePayIdRouteImport } from './routes/me/pay/$id'
 import { Route as MeSupportIndexRouteImport } from './routes/me/support/index'
 import { Route as MeSupportIdRouteImport } from './routes/me/support/$id'
@@ -236,6 +253,16 @@ const DashboardDiscountsRouteRoute = DashboardDiscountsRouteRouteImport.update({
   path: '/discounts',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
+const DashboardPaymentsRouteRoute = DashboardPaymentsRouteRouteImport.update({
+  id: '/payments',
+  path: '/payments',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
+const DashboardWalletRouteRoute = DashboardWalletRouteRouteImport.update({
+  id: '/wallet',
+  path: '/wallet',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
 const MeIndexRoute = MeIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -347,6 +374,16 @@ const DashboardClassesNewRoute = DashboardClassesNewRouteImport.update({
   path: '/classes/new',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
+const DashboardCustomersIndexRoute = DashboardCustomersIndexRouteImport.update({
+  id: '/customers/',
+  path: '/customers/',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
+const DashboardCustomersIdRoute = DashboardCustomersIdRouteImport.update({
+  id: '/customers/$id',
+  path: '/customers/$id',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
 const DashboardDiscountsIndexRoute = DashboardDiscountsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -357,6 +394,43 @@ const DashboardDiscountsLogsRoute = DashboardDiscountsLogsRouteImport.update({
   path: '/logs',
   getParentRoute: () => DashboardDiscountsRouteRoute,
 } as any)
+const DashboardFinanceIndexRoute = DashboardFinanceIndexRouteImport.update({
+  id: '/finance/',
+  path: '/finance/',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
+const DashboardFinanceLedgerRoute = DashboardFinanceLedgerRouteImport.update({
+  id: '/finance/ledger',
+  path: '/finance/ledger',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
+const DashboardFinancePaymentsRoute =
+  DashboardFinancePaymentsRouteImport.update({
+    id: '/finance/payments',
+    path: '/finance/payments',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
+const DashboardPaymentsIndexRoute = DashboardPaymentsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DashboardPaymentsRouteRoute,
+} as any)
+const DashboardPaymentsAllRoute = DashboardPaymentsAllRouteImport.update({
+  id: '/all',
+  path: '/all',
+  getParentRoute: () => DashboardPaymentsRouteRoute,
+} as any)
+const DashboardPaymentsLedgerRoute = DashboardPaymentsLedgerRouteImport.update({
+  id: '/ledger',
+  path: '/ledger',
+  getParentRoute: () => DashboardPaymentsRouteRoute,
+} as any)
+const DashboardPaymentsRequestsRoute =
+  DashboardPaymentsRequestsRouteImport.update({
+    id: '/requests',
+    path: '/requests',
+    getParentRoute: () => DashboardPaymentsRouteRoute,
+  } as any)
 const DashboardSessionsIndexRoute = DashboardSessionsIndexRouteImport.update({
   id: '/sessions/',
   path: '/sessions/',
@@ -371,6 +445,36 @@ const DashboardSessionsNewRoute = DashboardSessionsNewRouteImport.update({
   id: '/sessions/new',
   path: '/sessions/new',
   getParentRoute: () => DashboardRouteRoute,
+} as any)
+const DashboardTicketsIndexRoute = DashboardTicketsIndexRouteImport.update({
+  id: '/tickets/',
+  path: '/tickets/',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
+const DashboardTicketsIdRoute = DashboardTicketsIdRouteImport.update({
+  id: '/tickets/$id',
+  path: '/tickets/$id',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
+const DashboardWalletIndexRoute = DashboardWalletIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DashboardWalletRouteRoute,
+} as any)
+const DashboardWalletCoinRateRoute = DashboardWalletCoinRateRouteImport.update({
+  id: '/coin-rate',
+  path: '/coin-rate',
+  getParentRoute: () => DashboardWalletRouteRoute,
+} as any)
+const DashboardWalletLedgerRoute = DashboardWalletLedgerRouteImport.update({
+  id: '/ledger',
+  path: '/ledger',
+  getParentRoute: () => DashboardWalletRouteRoute,
+} as any)
+const DashboardWalletPayoutsRoute = DashboardWalletPayoutsRouteImport.update({
+  id: '/payouts',
+  path: '/payouts',
+  getParentRoute: () => DashboardWalletRouteRoute,
 } as any)
 const MePayIdRoute = MePayIdRouteImport.update({
   id: '/pay/$id',
@@ -433,6 +537,8 @@ export interface FileRoutesByFullPath {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/dashboard/discounts': typeof DashboardDiscountsRouteRouteWithChildren
+  '/dashboard/payments': typeof DashboardPaymentsRouteRouteWithChildren
+  '/dashboard/wallet': typeof DashboardWalletRouteRouteWithChildren
   '/forgot-password': typeof AuthForgotPasswordRoute
   '/login': typeof AuthLoginRoute
   '/no-access': typeof AuthNoAccessRoute
@@ -472,9 +578,19 @@ export interface FileRoutesByFullPath {
   '/api/realtime/token': typeof ApiRealtimeTokenRoute
   '/dashboard/classes/$id': typeof DashboardClassesIdRoute
   '/dashboard/classes/new': typeof DashboardClassesNewRoute
+  '/dashboard/customers/$id': typeof DashboardCustomersIdRoute
   '/dashboard/discounts/logs': typeof DashboardDiscountsLogsRoute
+  '/dashboard/finance/ledger': typeof DashboardFinanceLedgerRoute
+  '/dashboard/finance/payments': typeof DashboardFinancePaymentsRoute
+  '/dashboard/payments/all': typeof DashboardPaymentsAllRoute
+  '/dashboard/payments/ledger': typeof DashboardPaymentsLedgerRoute
+  '/dashboard/payments/requests': typeof DashboardPaymentsRequestsRoute
   '/dashboard/sessions/$id': typeof DashboardSessionsIdRoute
   '/dashboard/sessions/new': typeof DashboardSessionsNewRoute
+  '/dashboard/tickets/$id': typeof DashboardTicketsIdRoute
+  '/dashboard/wallet/coin-rate': typeof DashboardWalletCoinRateRoute
+  '/dashboard/wallet/ledger': typeof DashboardWalletLedgerRoute
+  '/dashboard/wallet/payouts': typeof DashboardWalletPayoutsRoute
   '/me/pay/$id': typeof MePayIdRoute
   '/me/support/$id': typeof MeSupportIdRoute
   '/classes/': typeof MarketingClassesIndexRoute
@@ -482,8 +598,13 @@ export interface FileRoutesByFullPath {
   '/api/realtime/': typeof ApiRealtimeIndexRoute
   '/dashboard/catalog/': typeof DashboardCatalogIndexRoute
   '/dashboard/classes/': typeof DashboardClassesIndexRoute
+  '/dashboard/customers/': typeof DashboardCustomersIndexRoute
   '/dashboard/discounts/': typeof DashboardDiscountsIndexRoute
+  '/dashboard/finance/': typeof DashboardFinanceIndexRoute
+  '/dashboard/payments/': typeof DashboardPaymentsIndexRoute
   '/dashboard/sessions/': typeof DashboardSessionsIndexRoute
+  '/dashboard/tickets/': typeof DashboardTicketsIndexRoute
+  '/dashboard/wallet/': typeof DashboardWalletIndexRoute
   '/me/support/': typeof MeSupportIndexRoute
   '/dashboard/catalog/discounts/$id': typeof DashboardCatalogDiscountsIdRoute
   '/dashboard/catalog/discounts/new': typeof DashboardCatalogDiscountsNewRoute
@@ -537,9 +658,19 @@ export interface FileRoutesByTo {
   '/api/realtime/token': typeof ApiRealtimeTokenRoute
   '/dashboard/classes/$id': typeof DashboardClassesIdRoute
   '/dashboard/classes/new': typeof DashboardClassesNewRoute
+  '/dashboard/customers/$id': typeof DashboardCustomersIdRoute
   '/dashboard/discounts/logs': typeof DashboardDiscountsLogsRoute
+  '/dashboard/finance/ledger': typeof DashboardFinanceLedgerRoute
+  '/dashboard/finance/payments': typeof DashboardFinancePaymentsRoute
+  '/dashboard/payments/all': typeof DashboardPaymentsAllRoute
+  '/dashboard/payments/ledger': typeof DashboardPaymentsLedgerRoute
+  '/dashboard/payments/requests': typeof DashboardPaymentsRequestsRoute
   '/dashboard/sessions/$id': typeof DashboardSessionsIdRoute
   '/dashboard/sessions/new': typeof DashboardSessionsNewRoute
+  '/dashboard/tickets/$id': typeof DashboardTicketsIdRoute
+  '/dashboard/wallet/coin-rate': typeof DashboardWalletCoinRateRoute
+  '/dashboard/wallet/ledger': typeof DashboardWalletLedgerRoute
+  '/dashboard/wallet/payouts': typeof DashboardWalletPayoutsRoute
   '/me/pay/$id': typeof MePayIdRoute
   '/me/support/$id': typeof MeSupportIdRoute
   '/classes': typeof MarketingClassesIndexRoute
@@ -547,8 +678,13 @@ export interface FileRoutesByTo {
   '/api/realtime': typeof ApiRealtimeIndexRoute
   '/dashboard/catalog': typeof DashboardCatalogIndexRoute
   '/dashboard/classes': typeof DashboardClassesIndexRoute
+  '/dashboard/customers': typeof DashboardCustomersIndexRoute
   '/dashboard/discounts': typeof DashboardDiscountsIndexRoute
+  '/dashboard/finance': typeof DashboardFinanceIndexRoute
+  '/dashboard/payments': typeof DashboardPaymentsIndexRoute
   '/dashboard/sessions': typeof DashboardSessionsIndexRoute
+  '/dashboard/tickets': typeof DashboardTicketsIndexRoute
+  '/dashboard/wallet': typeof DashboardWalletIndexRoute
   '/me/support': typeof MeSupportIndexRoute
   '/dashboard/catalog/discounts/$id': typeof DashboardCatalogDiscountsIdRoute
   '/dashboard/catalog/discounts/new': typeof DashboardCatalogDiscountsNewRoute
@@ -568,6 +704,8 @@ export interface FileRoutesById {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/dashboard/discounts': typeof DashboardDiscountsRouteRouteWithChildren
+  '/dashboard/payments': typeof DashboardPaymentsRouteRouteWithChildren
+  '/dashboard/wallet': typeof DashboardWalletRouteRouteWithChildren
   '/_auth/forgot-password': typeof AuthForgotPasswordRoute
   '/_auth/login': typeof AuthLoginRoute
   '/_auth/no-access': typeof AuthNoAccessRoute
@@ -608,9 +746,19 @@ export interface FileRoutesById {
   '/api/realtime/token': typeof ApiRealtimeTokenRoute
   '/dashboard/classes/$id': typeof DashboardClassesIdRoute
   '/dashboard/classes/new': typeof DashboardClassesNewRoute
+  '/dashboard/customers/$id': typeof DashboardCustomersIdRoute
   '/dashboard/discounts/logs': typeof DashboardDiscountsLogsRoute
+  '/dashboard/finance/ledger': typeof DashboardFinanceLedgerRoute
+  '/dashboard/finance/payments': typeof DashboardFinancePaymentsRoute
+  '/dashboard/payments/all': typeof DashboardPaymentsAllRoute
+  '/dashboard/payments/ledger': typeof DashboardPaymentsLedgerRoute
+  '/dashboard/payments/requests': typeof DashboardPaymentsRequestsRoute
   '/dashboard/sessions/$id': typeof DashboardSessionsIdRoute
   '/dashboard/sessions/new': typeof DashboardSessionsNewRoute
+  '/dashboard/tickets/$id': typeof DashboardTicketsIdRoute
+  '/dashboard/wallet/coin-rate': typeof DashboardWalletCoinRateRoute
+  '/dashboard/wallet/ledger': typeof DashboardWalletLedgerRoute
+  '/dashboard/wallet/payouts': typeof DashboardWalletPayoutsRoute
   '/me/pay/$id': typeof MePayIdRoute
   '/me/support/$id': typeof MeSupportIdRoute
   '/_marketing/classes/': typeof MarketingClassesIndexRoute
@@ -618,8 +766,13 @@ export interface FileRoutesById {
   '/api/realtime/': typeof ApiRealtimeIndexRoute
   '/dashboard/catalog/': typeof DashboardCatalogIndexRoute
   '/dashboard/classes/': typeof DashboardClassesIndexRoute
+  '/dashboard/customers/': typeof DashboardCustomersIndexRoute
   '/dashboard/discounts/': typeof DashboardDiscountsIndexRoute
+  '/dashboard/finance/': typeof DashboardFinanceIndexRoute
+  '/dashboard/payments/': typeof DashboardPaymentsIndexRoute
   '/dashboard/sessions/': typeof DashboardSessionsIndexRoute
+  '/dashboard/tickets/': typeof DashboardTicketsIndexRoute
+  '/dashboard/wallet/': typeof DashboardWalletIndexRoute
   '/me/support/': typeof MeSupportIndexRoute
   '/dashboard/catalog/discounts/$id': typeof DashboardCatalogDiscountsIdRoute
   '/dashboard/catalog/discounts/new': typeof DashboardCatalogDiscountsNewRoute
@@ -639,6 +792,8 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/sitemap.xml'
     | '/dashboard/discounts'
+    | '/dashboard/payments'
+    | '/dashboard/wallet'
     | '/forgot-password'
     | '/login'
     | '/no-access'
@@ -678,9 +833,19 @@ export interface FileRouteTypes {
     | '/api/realtime/token'
     | '/dashboard/classes/$id'
     | '/dashboard/classes/new'
+    | '/dashboard/customers/$id'
     | '/dashboard/discounts/logs'
+    | '/dashboard/finance/ledger'
+    | '/dashboard/finance/payments'
+    | '/dashboard/payments/all'
+    | '/dashboard/payments/ledger'
+    | '/dashboard/payments/requests'
     | '/dashboard/sessions/$id'
     | '/dashboard/sessions/new'
+    | '/dashboard/tickets/$id'
+    | '/dashboard/wallet/coin-rate'
+    | '/dashboard/wallet/ledger'
+    | '/dashboard/wallet/payouts'
     | '/me/pay/$id'
     | '/me/support/$id'
     | '/classes/'
@@ -688,8 +853,13 @@ export interface FileRouteTypes {
     | '/api/realtime/'
     | '/dashboard/catalog/'
     | '/dashboard/classes/'
+    | '/dashboard/customers/'
     | '/dashboard/discounts/'
+    | '/dashboard/finance/'
+    | '/dashboard/payments/'
     | '/dashboard/sessions/'
+    | '/dashboard/tickets/'
+    | '/dashboard/wallet/'
     | '/me/support/'
     | '/dashboard/catalog/discounts/$id'
     | '/dashboard/catalog/discounts/new'
@@ -743,9 +913,19 @@ export interface FileRouteTypes {
     | '/api/realtime/token'
     | '/dashboard/classes/$id'
     | '/dashboard/classes/new'
+    | '/dashboard/customers/$id'
     | '/dashboard/discounts/logs'
+    | '/dashboard/finance/ledger'
+    | '/dashboard/finance/payments'
+    | '/dashboard/payments/all'
+    | '/dashboard/payments/ledger'
+    | '/dashboard/payments/requests'
     | '/dashboard/sessions/$id'
     | '/dashboard/sessions/new'
+    | '/dashboard/tickets/$id'
+    | '/dashboard/wallet/coin-rate'
+    | '/dashboard/wallet/ledger'
+    | '/dashboard/wallet/payouts'
     | '/me/pay/$id'
     | '/me/support/$id'
     | '/classes'
@@ -753,8 +933,13 @@ export interface FileRouteTypes {
     | '/api/realtime'
     | '/dashboard/catalog'
     | '/dashboard/classes'
+    | '/dashboard/customers'
     | '/dashboard/discounts'
+    | '/dashboard/finance'
+    | '/dashboard/payments'
     | '/dashboard/sessions'
+    | '/dashboard/tickets'
+    | '/dashboard/wallet'
     | '/me/support'
     | '/dashboard/catalog/discounts/$id'
     | '/dashboard/catalog/discounts/new'
@@ -773,6 +958,8 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/sitemap.xml'
     | '/dashboard/discounts'
+    | '/dashboard/payments'
+    | '/dashboard/wallet'
     | '/_auth/forgot-password'
     | '/_auth/login'
     | '/_auth/no-access'
@@ -813,9 +1000,19 @@ export interface FileRouteTypes {
     | '/api/realtime/token'
     | '/dashboard/classes/$id'
     | '/dashboard/classes/new'
+    | '/dashboard/customers/$id'
     | '/dashboard/discounts/logs'
+    | '/dashboard/finance/ledger'
+    | '/dashboard/finance/payments'
+    | '/dashboard/payments/all'
+    | '/dashboard/payments/ledger'
+    | '/dashboard/payments/requests'
     | '/dashboard/sessions/$id'
     | '/dashboard/sessions/new'
+    | '/dashboard/tickets/$id'
+    | '/dashboard/wallet/coin-rate'
+    | '/dashboard/wallet/ledger'
+    | '/dashboard/wallet/payouts'
     | '/me/pay/$id'
     | '/me/support/$id'
     | '/_marketing/classes/'
@@ -823,8 +1020,13 @@ export interface FileRouteTypes {
     | '/api/realtime/'
     | '/dashboard/catalog/'
     | '/dashboard/classes/'
+    | '/dashboard/customers/'
     | '/dashboard/discounts/'
+    | '/dashboard/finance/'
+    | '/dashboard/payments/'
     | '/dashboard/sessions/'
+    | '/dashboard/tickets/'
+    | '/dashboard/wallet/'
     | '/me/support/'
     | '/dashboard/catalog/discounts/$id'
     | '/dashboard/catalog/discounts/new'
@@ -1081,6 +1283,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardDiscountsRouteRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/dashboard/payments': {
+      id: '/dashboard/payments'
+      path: '/payments'
+      fullPath: '/dashboard/payments'
+      preLoaderRoute: typeof DashboardPaymentsRouteRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/wallet': {
+      id: '/dashboard/wallet'
+      path: '/wallet'
+      fullPath: '/dashboard/wallet'
+      preLoaderRoute: typeof DashboardWalletRouteRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
     '/me/': {
       id: '/me/'
       path: '/'
@@ -1235,6 +1451,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardClassesNewRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/dashboard/customers/': {
+      id: '/dashboard/customers/'
+      path: '/customers'
+      fullPath: '/dashboard/customers/'
+      preLoaderRoute: typeof DashboardCustomersIndexRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/customers/$id': {
+      id: '/dashboard/customers/$id'
+      path: '/customers/$id'
+      fullPath: '/dashboard/customers/$id'
+      preLoaderRoute: typeof DashboardCustomersIdRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
     '/dashboard/discounts/': {
       id: '/dashboard/discounts/'
       path: '/'
@@ -1248,6 +1478,55 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard/discounts/logs'
       preLoaderRoute: typeof DashboardDiscountsLogsRouteImport
       parentRoute: typeof DashboardDiscountsRouteRoute
+    }
+    '/dashboard/finance/': {
+      id: '/dashboard/finance/'
+      path: '/finance'
+      fullPath: '/dashboard/finance/'
+      preLoaderRoute: typeof DashboardFinanceIndexRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/finance/ledger': {
+      id: '/dashboard/finance/ledger'
+      path: '/finance/ledger'
+      fullPath: '/dashboard/finance/ledger'
+      preLoaderRoute: typeof DashboardFinanceLedgerRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/finance/payments': {
+      id: '/dashboard/finance/payments'
+      path: '/finance/payments'
+      fullPath: '/dashboard/finance/payments'
+      preLoaderRoute: typeof DashboardFinancePaymentsRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/payments/': {
+      id: '/dashboard/payments/'
+      path: '/'
+      fullPath: '/dashboard/payments/'
+      preLoaderRoute: typeof DashboardPaymentsIndexRouteImport
+      parentRoute: typeof DashboardPaymentsRouteRoute
+    }
+    '/dashboard/payments/all': {
+      id: '/dashboard/payments/all'
+      path: '/all'
+      fullPath: '/dashboard/payments/all'
+      preLoaderRoute: typeof DashboardPaymentsAllRouteImport
+      parentRoute: typeof DashboardPaymentsRouteRoute
+    }
+    '/dashboard/payments/ledger': {
+      id: '/dashboard/payments/ledger'
+      path: '/ledger'
+      fullPath: '/dashboard/payments/ledger'
+      preLoaderRoute: typeof DashboardPaymentsLedgerRouteImport
+      parentRoute: typeof DashboardPaymentsRouteRoute
+    }
+    '/dashboard/payments/requests': {
+      id: '/dashboard/payments/requests'
+      path: '/requests'
+      fullPath: '/dashboard/payments/requests'
+      preLoaderRoute: typeof DashboardPaymentsRequestsRouteImport
+      parentRoute: typeof DashboardPaymentsRouteRoute
     }
     '/dashboard/sessions/': {
       id: '/dashboard/sessions/'
@@ -1269,6 +1548,48 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard/sessions/new'
       preLoaderRoute: typeof DashboardSessionsNewRouteImport
       parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/tickets/': {
+      id: '/dashboard/tickets/'
+      path: '/tickets'
+      fullPath: '/dashboard/tickets/'
+      preLoaderRoute: typeof DashboardTicketsIndexRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/tickets/$id': {
+      id: '/dashboard/tickets/$id'
+      path: '/tickets/$id'
+      fullPath: '/dashboard/tickets/$id'
+      preLoaderRoute: typeof DashboardTicketsIdRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/wallet/': {
+      id: '/dashboard/wallet/'
+      path: '/'
+      fullPath: '/dashboard/wallet/'
+      preLoaderRoute: typeof DashboardWalletIndexRouteImport
+      parentRoute: typeof DashboardWalletRouteRoute
+    }
+    '/dashboard/wallet/coin-rate': {
+      id: '/dashboard/wallet/coin-rate'
+      path: '/coin-rate'
+      fullPath: '/dashboard/wallet/coin-rate'
+      preLoaderRoute: typeof DashboardWalletCoinRateRouteImport
+      parentRoute: typeof DashboardWalletRouteRoute
+    }
+    '/dashboard/wallet/ledger': {
+      id: '/dashboard/wallet/ledger'
+      path: '/ledger'
+      fullPath: '/dashboard/wallet/ledger'
+      preLoaderRoute: typeof DashboardWalletLedgerRouteImport
+      parentRoute: typeof DashboardWalletRouteRoute
+    }
+    '/dashboard/wallet/payouts': {
+      id: '/dashboard/wallet/payouts'
+      path: '/payouts'
+      fullPath: '/dashboard/wallet/payouts'
+      preLoaderRoute: typeof DashboardWalletPayoutsRouteImport
+      parentRoute: typeof DashboardWalletRouteRoute
     }
     '/me/pay/$id': {
       id: '/me/pay/$id'
@@ -1358,17 +1679,63 @@ const DashboardDiscountsRouteRouteWithChildren =
     DashboardDiscountsRouteRouteChildren,
   )
 
+interface DashboardPaymentsRouteRouteChildren {
+  DashboardPaymentsAllRoute: typeof DashboardPaymentsAllRoute
+  DashboardPaymentsLedgerRoute: typeof DashboardPaymentsLedgerRoute
+  DashboardPaymentsRequestsRoute: typeof DashboardPaymentsRequestsRoute
+  DashboardPaymentsIndexRoute: typeof DashboardPaymentsIndexRoute
+}
+
+const DashboardPaymentsRouteRouteChildren: DashboardPaymentsRouteRouteChildren =
+  {
+    DashboardPaymentsAllRoute: DashboardPaymentsAllRoute,
+    DashboardPaymentsLedgerRoute: DashboardPaymentsLedgerRoute,
+    DashboardPaymentsRequestsRoute: DashboardPaymentsRequestsRoute,
+    DashboardPaymentsIndexRoute: DashboardPaymentsIndexRoute,
+  }
+
+const DashboardPaymentsRouteRouteWithChildren =
+  DashboardPaymentsRouteRoute._addFileChildren(
+    DashboardPaymentsRouteRouteChildren,
+  )
+
+interface DashboardWalletRouteRouteChildren {
+  DashboardWalletCoinRateRoute: typeof DashboardWalletCoinRateRoute
+  DashboardWalletLedgerRoute: typeof DashboardWalletLedgerRoute
+  DashboardWalletPayoutsRoute: typeof DashboardWalletPayoutsRoute
+  DashboardWalletIndexRoute: typeof DashboardWalletIndexRoute
+}
+
+const DashboardWalletRouteRouteChildren: DashboardWalletRouteRouteChildren = {
+  DashboardWalletCoinRateRoute: DashboardWalletCoinRateRoute,
+  DashboardWalletLedgerRoute: DashboardWalletLedgerRoute,
+  DashboardWalletPayoutsRoute: DashboardWalletPayoutsRoute,
+  DashboardWalletIndexRoute: DashboardWalletIndexRoute,
+}
+
+const DashboardWalletRouteRouteWithChildren =
+  DashboardWalletRouteRoute._addFileChildren(DashboardWalletRouteRouteChildren)
+
 interface DashboardRouteRouteChildren {
   DashboardDiscountsRouteRoute: typeof DashboardDiscountsRouteRouteWithChildren
+  DashboardPaymentsRouteRoute: typeof DashboardPaymentsRouteRouteWithChildren
+  DashboardWalletRouteRoute: typeof DashboardWalletRouteRouteWithChildren
   DashboardAccountRoute: typeof DashboardAccountRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
   DashboardClassesIdRoute: typeof DashboardClassesIdRoute
   DashboardClassesNewRoute: typeof DashboardClassesNewRoute
+  DashboardCustomersIdRoute: typeof DashboardCustomersIdRoute
+  DashboardFinanceLedgerRoute: typeof DashboardFinanceLedgerRoute
+  DashboardFinancePaymentsRoute: typeof DashboardFinancePaymentsRoute
   DashboardSessionsIdRoute: typeof DashboardSessionsIdRoute
   DashboardSessionsNewRoute: typeof DashboardSessionsNewRoute
+  DashboardTicketsIdRoute: typeof DashboardTicketsIdRoute
   DashboardCatalogIndexRoute: typeof DashboardCatalogIndexRoute
   DashboardClassesIndexRoute: typeof DashboardClassesIndexRoute
+  DashboardCustomersIndexRoute: typeof DashboardCustomersIndexRoute
+  DashboardFinanceIndexRoute: typeof DashboardFinanceIndexRoute
   DashboardSessionsIndexRoute: typeof DashboardSessionsIndexRoute
+  DashboardTicketsIndexRoute: typeof DashboardTicketsIndexRoute
   DashboardCatalogDiscountsIdRoute: typeof DashboardCatalogDiscountsIdRoute
   DashboardCatalogDiscountsNewRoute: typeof DashboardCatalogDiscountsNewRoute
   DashboardCatalogDiscountsIndexRoute: typeof DashboardCatalogDiscountsIndexRoute
@@ -1376,15 +1743,24 @@ interface DashboardRouteRouteChildren {
 
 const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardDiscountsRouteRoute: DashboardDiscountsRouteRouteWithChildren,
+  DashboardPaymentsRouteRoute: DashboardPaymentsRouteRouteWithChildren,
+  DashboardWalletRouteRoute: DashboardWalletRouteRouteWithChildren,
   DashboardAccountRoute: DashboardAccountRoute,
   DashboardIndexRoute: DashboardIndexRoute,
   DashboardClassesIdRoute: DashboardClassesIdRoute,
   DashboardClassesNewRoute: DashboardClassesNewRoute,
+  DashboardCustomersIdRoute: DashboardCustomersIdRoute,
+  DashboardFinanceLedgerRoute: DashboardFinanceLedgerRoute,
+  DashboardFinancePaymentsRoute: DashboardFinancePaymentsRoute,
   DashboardSessionsIdRoute: DashboardSessionsIdRoute,
   DashboardSessionsNewRoute: DashboardSessionsNewRoute,
+  DashboardTicketsIdRoute: DashboardTicketsIdRoute,
   DashboardCatalogIndexRoute: DashboardCatalogIndexRoute,
   DashboardClassesIndexRoute: DashboardClassesIndexRoute,
+  DashboardCustomersIndexRoute: DashboardCustomersIndexRoute,
+  DashboardFinanceIndexRoute: DashboardFinanceIndexRoute,
   DashboardSessionsIndexRoute: DashboardSessionsIndexRoute,
+  DashboardTicketsIndexRoute: DashboardTicketsIndexRoute,
   DashboardCatalogDiscountsIdRoute: DashboardCatalogDiscountsIdRoute,
   DashboardCatalogDiscountsNewRoute: DashboardCatalogDiscountsNewRoute,
   DashboardCatalogDiscountsIndexRoute: DashboardCatalogDiscountsIndexRoute,

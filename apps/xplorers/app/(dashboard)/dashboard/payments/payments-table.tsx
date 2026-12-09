@@ -11,7 +11,7 @@ import { PAYMENT_STATUS_LABEL, paymentBadgeVariant } from "@/lib/payments/labels
 import type { PaymentPageRow, PaymentSortColumn } from "@/lib/services/payments.service";
 import { PaymentReviewButtons } from "../sessions/payment-review-buttons";
 
-export type PaymentTableRow = PaymentPageRow & { whenLabel: string };
+export type PaymentTableRow = Omit<PaymentPageRow, "createdAt"> & { whenLabel: string };
 
 const COLUMNS: readonly Column<PaymentSortColumn | "method" | "family" | "booking" | "reference" | "actions">[] = [
   { key: "time", label: "Time", sortable: true },
