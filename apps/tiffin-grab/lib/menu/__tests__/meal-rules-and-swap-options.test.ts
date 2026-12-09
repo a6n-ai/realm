@@ -41,7 +41,7 @@ function orderInput(mealSizeId: string, planKey: string) {
       includeSaturday: false,
       includeSunday: false,
       durationWeeks: 1,
-      startDate: nextWeekday(new Date()).toISOString().slice(0, 10),
+      startDate: nextWeekday(new Date(Date.now() + 2 * 864e5)).toISOString().slice(0, 10),
     },
     contact: {
       email: `u${Math.random().toString(36).slice(2)}@test.invalid`,

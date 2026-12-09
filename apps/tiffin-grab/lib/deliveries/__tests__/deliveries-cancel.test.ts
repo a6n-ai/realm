@@ -34,7 +34,7 @@ async function makeOrder(durationWeeks = 1, phone = "+16475550111") {
       includeSaturday: false,
       includeSunday: false,
       durationWeeks,
-      startDate: nextWeekday(new Date()).toISOString().slice(0, 10),
+      startDate: nextWeekday(new Date(Date.now() + 2 * 864e5)).toISOString().slice(0, 10),
     },
     contact: { email: `u${Math.random().toString(36).slice(2)}@test.invalid`,  fullName: "A B", phone, addressLine: "1 St", city: "Toronto", postalCode: "M5V 2T6" },
   });
@@ -55,7 +55,7 @@ async function makeWaitlistedOrder() {
       includeSaturday: false,
       includeSunday: false,
       durationWeeks: 1,
-      startDate: nextWeekday(new Date()).toISOString().slice(0, 10),
+      startDate: nextWeekday(new Date(Date.now() + 2 * 864e5)).toISOString().slice(0, 10),
     },
     contact: { email: `u${Math.random().toString(36).slice(2)}@test.invalid`,  fullName: "C D", phone: "+16135550111", addressLine: "1 St", city: "Ottawa", postalCode: "K1A 0A1" },
   });

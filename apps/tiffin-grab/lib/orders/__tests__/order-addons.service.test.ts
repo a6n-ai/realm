@@ -49,7 +49,7 @@ async function runningOrder() {
     selections: {
       mealSizeId: mealSize.publicId, frequencyKey: "5_day", persons: 1, mealSlots: ["lunch"],
       includeSaturday: false, includeSunday: false, durationWeeks: 1,
-      startDate: nextWeekday(new Date()).toISOString().slice(0, 10),
+      startDate: nextWeekday(new Date(Date.now() + 2 * 864e5)).toISOString().slice(0, 10),
     },
     contact: { email: `a${Math.random().toString(36).slice(2)}@test.invalid`, fullName: "Addy", phone: "+16475550123", addressLine: "1 St", city: "Toronto", postalCode: "M5V 2T6" },
   });
