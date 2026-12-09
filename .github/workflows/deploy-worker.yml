@@ -1,9 +1,9 @@
-# Reusable: deploy one Realm app to Cloudflare Workers (OpenNext). Each app calls
-# this from its own small workflow (see deploy-xplorers-workers.yml) and owns its
-# apps/<app>/wrangler.jsonc + open-next.config.ts. Runbook: deployment/cloudflare/README.md.
+# Reusable: deploy one Realm app to Cloudflare Workers. Each app calls this from its own small
+# workflow (see deploy-xplorers-workers.yml) and owns its apps/<app>/wrangler.jsonc (OpenNext apps: with
+# open-next.config.ts) or wrangler.production.jsonc (TanStack Start apps). Runbook: deployment/cloudflare/README.md.
 #
 # Order: conflict markers → migration journal check → drizzle migrate (direct DB
-# URL, never the pooler/Hyperdrive) → opennextjs-cloudflare build → deploy.
+# URL, never the pooler/Hyperdrive) → the app's build script → deploy.
 name: deploy-worker
 
 on:
@@ -43,7 +43,7 @@ on:
         type: boolean
         default: false
       build-script:
-        description: package script that builds the Worker (default is the OpenNext build)
+        description: package script that builds the Worker (default is the OpenNext build; TanStack apps pass their own)
         required: false
         type: string
         default: cf:build

@@ -152,7 +152,7 @@ jobs:
         env:
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
         run: |
-          if files=$(git diff --name-only "$BASE...HEAD" -- apps/tiffin-grab pnpm-lock.yaml 2>/dev/null) && [[ -z "$files" ]]; then
+          if files=$(git diff --name-only "$BASE...HEAD" -- apps/tiffin-grab pnpm-lock.yaml pnpm-workspace.yaml package.json .github/workflows/ci.yml 2>/dev/null) && [[ -z "$files" ]]; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
@@ -210,7 +210,6 @@ jobs:
           name: playwright-report
           path: |
             apps/tiffin-grab/e2e/playwright-report
-            apps/tiffin-grab/e2e/playwright-report-main
             apps/tiffin-grab/e2e/playwright-results.json
           retention-days: 7
 
