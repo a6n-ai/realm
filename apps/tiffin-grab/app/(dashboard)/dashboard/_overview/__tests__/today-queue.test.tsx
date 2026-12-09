@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { render } from "@/lib/web/test-render";
 import { TimezoneProvider } from "@foundry/design-system/timezone-provider";
 import { TODAY_KINDS, kindOptionLabel, type TodayItem } from "@/lib/today/types";
 

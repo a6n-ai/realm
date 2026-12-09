@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
+import { render } from "@/lib/web/test-render";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { TimezoneProvider } from "@foundry/design-system/timezone-provider";
 import { RenewalReminders } from "./renewal-history";

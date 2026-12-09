@@ -1,12 +1,15 @@
 // Also what a shared package's `next/navigation` resolves to (vite/next-aliases.ts).
 // Only the exports the app and @foundry packages import.
-import { isNotFound, isRedirect, notFound as tanstackNotFound, redirect as tanstackRedirect, useParams as useRouteParams, useRouter as useTanstackRouter, useRouterState } from "@tanstack/react-router";
+import { notFound as tanstackNotFound, redirect as tanstackRedirect, useParams as useRouteParams, useRouter as useTanstackRouter, useRouterState } from "@tanstack/react-router";
 import { createServerOnlyFn } from "@tanstack/react-start";
 import { setResponseStatus } from "@tanstack/react-start/server";
 import { useMemo } from "react";
 import { isAppPath } from "@/lib/routing/apex";
 import { isPortedPath } from "@/lib/routing/ported";
+import { FORBIDDEN_MESSAGE } from "@/lib/web/rethrow";
 import { parseSearch } from "@/src/search";
+
+export { isForbiddenError, unstable_rethrow } from "@/lib/web/rethrow";
 
 // A path the Next app serves is not a route here: leave the page with a full load instead of a client navigation.
 const options = (url: string) => (isPortedPath(url) ? {} : { reloadDocument: true });
@@ -23,23 +26,12 @@ export function notFound(): never {
   throw tanstackNotFound();
 }
 
-const FORBIDDEN_MESSAGE = "NEXT_FORBIDDEN";
 const setForbiddenStatus = createServerOnlyFn(() => setResponseStatus(403));
 
 /** Next's forbidden(): the response status is 403 and the root route renders the no-access page for the thrown error. */
 export function forbidden(): never {
   setForbiddenStatus();
   throw new Error(FORBIDDEN_MESSAGE);
-}
-
-/** True for the error forbidden() throws, also after a server function serialized it to a plain object. */
-export function isForbiddenError(error: unknown): boolean {
-  return typeof error === "object" && error !== null && (error as { message?: unknown }).message === FORBIDDEN_MESSAGE;
-}
-
-/** Next's unstable_rethrow: let control-flow errors through a catch block. */
-export function unstable_rethrow(error: unknown): void {
-  if (isRedirect(error) || isNotFound(error) || isForbiddenError(error)) throw error;
 }
 
 // The path this Worker can navigate to on the client, or null. A page of the other stylesheet loads in full, as

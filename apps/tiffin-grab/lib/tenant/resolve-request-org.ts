@@ -1,5 +1,5 @@
 import { headers } from "@/lib/web/headers";
-import { unstable_rethrow } from "@/lib/web/navigation";
+import { unstable_rethrow } from "@/lib/web/rethrow";
 
 // The organization id the front door resolved from the URL's client-code segment. Null on /dashboard, /api, /me and
 // auth pages (staff carry org context via `member` rows).

@@ -4,7 +4,7 @@ import { getSession } from "@/lib/auth/session";
 import { userIdByPublicId } from "@/lib/identity/user-ids";
 import { AUDIT_REPEAT_WINDOW_MS, diffChanges, recordAudit } from "@/lib/identity/audit";
 import { AUDIT_UPDATE_SKIP } from "./audit-config";
-import { unstable_rethrow } from "@/lib/web/navigation";
+import { unstable_rethrow } from "@/lib/web/rethrow";
 
 async function sessionActorId(): Promise<bigint | null> {
   try {

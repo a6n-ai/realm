@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { render as rtlRender, screen, fireEvent, cleanup } from "@testing-library/react";
+import { TestNavigation } from "@/lib/web/test-render";
 import type { ReactElement, ReactNode } from "react";
 import { AppCurrencyProvider } from "@/components/app-currency";
 import { TimezoneProvider } from "@foundry/design-system/timezone-provider";
@@ -11,9 +12,9 @@ import { ResourceEditor } from "../../[resource]/resource-editor";
 // The layouts provide TimezoneProvider in the app; row actions are icon
 // buttons with tooltips, and the list filters read the app timezone.
 const Providers = ({ children }: { children: ReactNode }) => (
-  <AppCurrencyProvider currency="CAD"><TimezoneProvider tz="America/Toronto">
+  <TestNavigation><AppCurrencyProvider currency="CAD"><TimezoneProvider tz="America/Toronto">
     {children}
-  </TimezoneProvider></AppCurrencyProvider>
+  </TimezoneProvider></AppCurrencyProvider></TestNavigation>
 );
 const render = (ui: ReactElement) => rtlRender(ui, { wrapper: Providers });
 

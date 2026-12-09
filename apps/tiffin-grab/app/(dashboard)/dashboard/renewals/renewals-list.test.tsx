@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
+import { render } from "@/lib/web/test-render";
 import { TimezoneProvider } from "@foundry/design-system/timezone-provider";
 import type { RenewalListRow } from "@/lib/renewals/renewals.page-data";
 import { RenewalsList } from "./renewals-list";

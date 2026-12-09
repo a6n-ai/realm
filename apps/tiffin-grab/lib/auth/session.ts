@@ -1,6 +1,6 @@
 import { cache } from "@/lib/runtime/request-cache";
 import { headers } from "@/lib/web/headers";
-import { unstable_rethrow } from "@/lib/web/navigation";
+import { unstable_rethrow } from "@/lib/web/rethrow";
 import { createGetSession } from "@foundry/auth/session";
 import { ensureActiveOrganization } from "@foundry/auth";
 import { isCustomerRole } from "@/lib/roles";
