@@ -1,6 +1,6 @@
 ## Stack
 
-TanStack Start on Cloudflare Workers (Vite). Dev `pnpm start:dev` (:3001), build `pnpm start:build`, production build `pnpm start:build:production`. `next/*` imports in shared code resolve to `lib/web` (see `vite/next-aliases.ts`); there is no Next runtime.
+TanStack Start on Cloudflare Workers (Vite). Dev `pnpm start:dev` (:3001), build `pnpm start:build`, production build `pnpm start:build:production`. App code imports `@/lib/web/*` (navigation, link, headers, cache, server, image, dynamic, error, font, metadata). `next/*` resolves to the same modules, in the build and in vitest, only for shared packages (`vite/next-aliases.ts`); remove that alias once Foundry/Relay are framework agnostic. There is no Next runtime.
 
 Pages live in `src/routes` (file routes) and load through `lib/**/*.page-data.ts` and `src/lib/*.fns.ts`. The `app/` folder is not a Next app: it holds the shared views, server actions, `loading`/`error` screens and `route.ts` handlers that the routes import. Edit a page in its route and loader; there is no Next page to port a change from.
 
