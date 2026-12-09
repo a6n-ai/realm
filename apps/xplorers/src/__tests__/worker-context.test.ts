@@ -12,6 +12,7 @@ vi.mock("@tanstack/react-start/server", () => ({
 
 const { withRequestContext } = await import("../worker-context");
 const { getCloudflareContext } = await import("@/lib/runtime/cloudflare-context");
+const { runInBackground } = await import("@foundry/cloud/background");
 
 describe("getCloudflareContext", () => {
   it("reads the bindings from cloudflare:workers", () => {
@@ -46,5 +47,14 @@ describe("getCloudflareContext", () => {
   it("still works outside a request", () => {
     current = null;
     expect(getCloudflareContext().ctx).toBe(getCloudflareContext().ctx);
+  });
+});
+
+describe("runInBackground", () => {
+  it("is kept alive by the Worker's waitUntil, wired when the entry loads", async () => {
+    waitUntil.mockClear();
+    runInBackground(async () => {}, "test");
+    expect(waitUntil).toHaveBeenCalledTimes(1);
+    await waitUntil.mock.calls[0]![0];
   });
 });

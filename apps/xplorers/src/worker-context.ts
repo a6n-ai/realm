@@ -3,6 +3,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { env, waitUntil } from "cloudflare:workers";
 import { getRequest } from "@tanstack/react-start/server";
+import { configureBackground } from "@foundry/cloud/background";
 import { provideCloudflareContext, type CloudflareContext } from "@/lib/runtime/cloudflare-context";
 
 type Ctx = CloudflareContext["ctx"];
@@ -21,6 +22,9 @@ const ctxFor = (key: object): Ctx => {
 export function withRequestContext<T>(request: Request, fn: () => Promise<T>): Promise<T> {
   return fetchKey.run(request, fn);
 }
+
+// runInBackground work outlives the response only through this waitUntil.
+configureBackground(waitUntil);
 
 provideCloudflareContext(() => {
   let key: object | undefined = fetchKey.getStore();
