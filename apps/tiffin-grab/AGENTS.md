@@ -2,6 +2,8 @@
 
 TanStack Start on Cloudflare Workers (Vite). Dev `pnpm start:dev` (:3001), build `pnpm start:build`, production build `pnpm start:build:production`. `next/*` imports in shared code resolve to `src/shims` (see `vite/next-aliases.ts`); there is no Next runtime.
 
+Pages live in `src/routes` (file routes) and load through `lib/**/*.page-data.ts` and `src/lib/*.fns.ts`. The `app/` folder is not a Next app: it holds the shared views, server actions, `loading`/`error` screens and `route.ts` handlers that the routes import. Edit a page in its route and loader; there is no Next page to port a change from.
+
 ## Local dev: queued emails
 
 `pnpm start:dev` has no outbox listener or Queue consumer. To send queued emails locally, call `POST /api/cron/notifications?mode=tick` with the `CRON_SECRET` bearer.
