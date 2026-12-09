@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const DIR = fileURLToPath(new URL("../../../app/(dashboard)/dashboard/settings/google/", import.meta.url));
+const ROUTES = fileURLToPath(new URL("../../../src/routes/dashboard/settings/", import.meta.url));
 
 describe("Settings → Google", () => {
   // Owner rule: new admin UI is @foundry/ui and design-system parts, not ReUI or shadcn.
@@ -12,6 +13,6 @@ describe("Settings → Google", () => {
   });
 
   it("keeps ReUI out of the Google Reviews page", () => {
-    expect(readFileSync(DIR + "../google-reviews/page.tsx", "utf8")).not.toMatch(/@\/components\/(reui|ui)\//);
+    expect(readFileSync(ROUTES + "google-reviews.tsx", "utf8")).not.toMatch(/@\/components\/(reui|ui)\//);
   });
 });

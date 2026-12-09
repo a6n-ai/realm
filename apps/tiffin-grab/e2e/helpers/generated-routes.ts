@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
-import { listAppRoutes } from "../../scripts/list-routes";
+import { listRoutes } from "../../scripts/list-routes";
 
 export type GeneratedRoute = { route: string; path: string; area: "admin" | "customer" | "public"; status: number; finalPath: string; h1: string | null };
 
@@ -14,7 +14,7 @@ export function generatedFor(area: GeneratedRoute["area"]): GeneratedRoute[] {
 
 export const headingPattern = (h1: string | null) => (h1 ? new RegExp(h1.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i") : undefined);
 
-const staticRoutes = listAppRoutes("app").filter((r) => !r.dynamic).map((r) => r.route);
+const staticRoutes = listRoutes().filter((r) => !r.dynamic).map((r) => r.route);
 
 /**
  * A route with a "[id]" segment has no fixed URL: ids come from the database and change per run. The list page one level

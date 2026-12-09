@@ -119,7 +119,7 @@ day and $3-4 every day after, because the cache did not survive deploys (October
 
 ## Next-app rules vs a6n
 
-The Next.js 16 notes, the `transpilePackages` rule, the `"use client"` checks and caching rules 1, 2 and 7 target the Next app (xplorers). `apps/tiffin-grab` and `apps/a6n` are TanStack Start on Workers; `apps/a6n/AGENTS.md` holds a6n's rules.
+The Next.js 16 notes, the `transpilePackages` rule, the `"use client"` checks and caching rules 1, 2 and 7 target the Next app (xplorers). `apps/tiffin-grab` and `apps/a6n` are TanStack Start on Workers; `apps/a6n/AGENTS.md` holds a6n's rules. In `apps/tiffin-grab`, pages live in `src/routes` and `lib/**/*.page-data.ts`; its `app/` folder holds shared views, actions and route handlers, not Next pages.
 
 ## Migrations — strict rules
 

@@ -10,9 +10,10 @@ vi.mock("@tanstack/react-start/server", () => ({
   },
 }));
 
-const { getCloudflareContext, withRequestContext } = await import("../opennext-cloudflare");
+const { withRequestContext } = await import("../worker-context");
+const { getCloudflareContext } = await import("@/lib/runtime/cloudflare-context");
 
-describe("getCloudflareContext shim", () => {
+describe("getCloudflareContext", () => {
   it("reads the bindings from cloudflare:workers", () => {
     expect(getCloudflareContext().env.X).toBe(1);
   });

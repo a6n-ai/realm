@@ -29,7 +29,7 @@ describe("config cache on Workers", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.resetModules();
-    vi.doUnmock("@opennextjs/cloudflare");
+    vi.doUnmock("@/lib/runtime/cloudflare-context");
   });
 
   it("app-settings bypasses KV on Workers", async () => {
@@ -37,7 +37,7 @@ describe("config cache on Workers", () => {
     const ctx = vi.fn(() => {
       throw new Error("KV touched");
     });
-    vi.doMock("@opennextjs/cloudflare", () => ({ getCloudflareContext: ctx }));
+    vi.doMock("@/lib/runtime/cloudflare-context", () => ({ getCloudflareContext: ctx }));
     const { configCache } = await import("./cache");
     const c = configCache("app-settings");
     let calls = 0;
@@ -52,7 +52,7 @@ describe("config cache on Workers", () => {
     const ctx = vi.fn(() => {
       throw new Error("KV touched");
     });
-    vi.doMock("@opennextjs/cloudflare", () => ({ getCloudflareContext: ctx }));
+    vi.doMock("@/lib/runtime/cloudflare-context", () => ({ getCloudflareContext: ctx }));
     vi.doMock("@/db/client", () => ({ db: {} }));
     const svc = await import("./staff/owner-pool.service");
     await svc.resetPoolCache();
@@ -63,7 +63,7 @@ describe("config cache on Workers", () => {
   it("sharedCache uses KV on Workers", async () => {
     vi.stubGlobal("navigator", { userAgent: "Cloudflare-Workers" });
     const kv = fakeKv();
-    vi.doMock("@opennextjs/cloudflare", () => ({ getCloudflareContext: () => ({ env: { CACHE: kv } }) }));
+    vi.doMock("@/lib/runtime/cloudflare-context", () => ({ getCloudflareContext: () => ({ env: { CACHE: kv } }) }));
     const { sharedCache } = await import("./cache");
     await sharedCache("x").set("k", 7);
     expect(kv.store.has("x:k")).toBe(true);

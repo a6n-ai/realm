@@ -12,7 +12,7 @@ import { staticImages } from "./vite/static-images";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 
-// "@/" reaches lib/, db/ and components/; src/shims stands in for next/* and @opennextjs/cloudflare, which shared code still imports.
+// "@/" reaches lib/, db/ and components/; src/shims stands in for next/* which shared code still imports.
 export default defineConfig({
   resolve: {
     alias: {
@@ -20,9 +20,10 @@ export default defineConfig({
       "@/lib/navigation/replace-view-url": fileURLToPath(new URL("./src/shims/replace-view-url.ts", import.meta.url)),
       "@/lib/runtime/request-cache": fileURLToPath(new URL("./src/shims/request-cache.ts", import.meta.url)),
       "@": root,
-      "@opennextjs/cloudflare": fileURLToPath(new URL("./src/shims/opennext-cloudflare.ts", import.meta.url)),
       // TanStack's marker, so import protection fails a client build that reaches a server module, as Next did.
       "server-only": "@tanstack/react-start/server-only",
+      // @foundry/cloud calls it for waitUntil; the real package throws here because nothing sets its context.
+      "@opennextjs/cloudflare": fileURLToPath(new URL("./lib/runtime/cloudflare-context.ts", import.meta.url)),
       ...nextAliases(new URL(".", import.meta.url)),
     },
   },

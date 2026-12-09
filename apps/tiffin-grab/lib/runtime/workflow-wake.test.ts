@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const env = vi.hoisted(() => ({ CAMPAIGN_WAKE: { create: vi.fn() }, SITE_REFRESH_WAKE: { create: vi.fn() }, MEAL_FILL_WAKE: { create: vi.fn() } }));
-vi.mock("@opennextjs/cloudflare", () => ({ getCloudflareContext: () => ({ env }) }));
+vi.mock("@/lib/runtime/cloudflare-context", () => ({ getCloudflareContext: () => ({ env }) }));
 
 import { scheduleCampaignWake, scheduleMealFillWake, scheduleSiteRefreshWake } from "./workflow-wake";
 

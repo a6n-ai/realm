@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const send = vi.fn();
-vi.mock("@opennextjs/cloudflare", () => ({
+vi.mock("@/lib/runtime/cloudflare-context", () => ({
   getCloudflareContext: () => ({ env: { OUTBOX: { send } }, ctx: { waitUntil: () => {} } }),
 }));
 

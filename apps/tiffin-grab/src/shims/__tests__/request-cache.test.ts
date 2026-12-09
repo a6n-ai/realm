@@ -25,7 +25,7 @@ vi.mock("@foundry/auth", () => ({ ensureActiveOrganization: ensureActive }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 
 const { cache } = await import("../request-cache");
-const { withRequestContext } = await import("../opennext-cloudflare");
+const { withRequestContext } = await import("../../worker-context");
 const { getSession } = await import("@/lib/auth/session");
 
 /** As src/server.ts and TanStack do: one context per fetch, then the request. */

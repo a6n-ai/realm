@@ -93,23 +93,6 @@ const PUBLIC_ACTIONS: Record<string, string> = {
 
 // Dashboard pages that only redirect and render no data (or re-export a page that guards itself).
 const REDIRECT_ONLY_PAGES: Record<string, string> = {
-  "app/(dashboard)/dashboard/payments/page.tsx": "redirects to a sub-page",
-  "app/(dashboard)/dashboard/customers/[id]/payments/page.tsx": "redirects to the merged Orders & payments tab (which gates payments on finance:read)",
-  "app/(dashboard)/dashboard/analytics/(index)/page.tsx": "redirects to a sub-page",
-  "app/(dashboard)/dashboard/delivery/page.tsx": "redirects to delivery/charges",
-  "app/(dashboard)/dashboard/notifications/page.tsx": "redirects to notifications/templates",
-  "app/(dashboard)/dashboard/notifications/campaigns/new/page.tsx": "redirects to the campaigns list",
-  "app/(dashboard)/dashboard/notifications/logs/suppressed/page.tsx": "redirects to notifications/unsubscribed",
-  "app/(dashboard)/dashboard/organization/page.tsx": "redirects to organization/overview",
-  "app/(dashboard)/dashboard/organization/access/page.tsx": "redirects to organization/people",
-  "app/(dashboard)/dashboard/organization/members/page.tsx": "redirects to organization/people",
-  "app/(dashboard)/dashboard/organization/invites/page.tsx": "redirects to organization/people",
-  "app/(dashboard)/dashboard/catalog/addons/page.tsx": "redirects to catalog/dishes",
-  "app/(dashboard)/dashboard/customer-groups/new/page.tsx": "redirects to customer-groups",
-  "app/(dashboard)/dashboard/inquiries/renewals/page.tsx": "redirects to inquiries",
-  "app/(dashboard)/dashboard/inquiries/renewals/[id]/page.tsx": "re-exports renewals/customers/[id]/page, which guards itself",
-  "app/(dashboard)/dashboard/settings/integrations/payments/page.tsx": "redirects to settings/payments",
-  "app/(dashboard)/dashboard/settings/integrations/plugins/page.tsx": "redirects to settings/integrations",
 };
 
 // Known gaps the scan tolerates, keyed file:export (actions) or file (pages, routes).
