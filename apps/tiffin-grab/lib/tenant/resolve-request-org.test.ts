@@ -5,6 +5,7 @@ vi.mock("@/lib/web/headers", () => ({
 }));
 
 import { headers } from "@/lib/web/headers";
+import { notFound } from "@/lib/web/navigation";
 import { resolveRequestOrg } from "./resolve-request-org";
 
 describe("resolveRequestOrg", () => {
@@ -18,8 +19,13 @@ describe("resolveRequestOrg", () => {
     expect(await resolveRequestOrg()).toBeNull();
   });
 
-  it("rethrows Next static bailout errors instead of returning brand", async () => {
-    const err = Object.assign(new Error("bailout"), { code: "NEXT_STATIC_GEN_BAILOUT" });
+  it("rethrows framework control-flow errors instead of returning brand", async () => {
+    let err: unknown;
+    try {
+      notFound();
+    } catch (e) {
+      err = e;
+    }
     vi.mocked(headers).mockRejectedValue(err);
     await expect(resolveRequestOrg()).rejects.toBe(err);
   });

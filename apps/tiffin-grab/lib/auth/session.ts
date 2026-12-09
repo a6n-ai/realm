@@ -1,12 +1,17 @@
 import { cache } from "@/lib/runtime/request-cache";
 import { headers } from "@/lib/web/headers";
+import { unstable_rethrow } from "@/lib/web/navigation";
 import { createGetSession } from "@foundry/auth/session";
 import { ensureActiveOrganization } from "@foundry/auth";
 import { isCustomerRole } from "@/lib/roles";
 import { auth } from "./index";
 
 // `auth` is read per call: lib/auth/index.ts reaches this module through a cycle, so it can still be unset at load.
-const baseSession = createGetSession({ auth: { api: { getSession: (ctx) => auth.api.getSession(ctx) } } });
+const baseSession = createGetSession({
+  auth: { api: { getSession: (ctx) => auth.api.getSession(ctx) } },
+  headers,
+  rethrow: unstable_rethrow,
+});
 
 // Staff sessions with no active org get their first membership activated. The id is merged into this request's
 // session, which was read before the activation, so every guard and visibility check in it sees the org.

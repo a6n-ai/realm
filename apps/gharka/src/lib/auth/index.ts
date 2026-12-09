@@ -2,6 +2,7 @@ import { workerAuthOptions, type WorkerAuthStore } from "@foundry/auth/tanstack"
 import { newId } from "@foundry/database";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { waitUntil } from "cloudflare:workers";
 import { desc, eq } from "drizzle-orm";
 import { getDb, type CrmDb } from "../../db/client";
@@ -101,6 +102,8 @@ export function authOptions(env: Env, secret: string | undefined) {
       teams: { enabled: true, defaultTeam: { enabled: false } },
       dynamicAccessControl: { enabled: true },
     },
+    // Last, as better-auth requires: it writes Set-Cookie through TanStack's response.
+    plugins: [tanstackStartCookies()],
   });
 }
 

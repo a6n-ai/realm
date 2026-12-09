@@ -1,5 +1,5 @@
 import { headers } from "@/lib/web/headers";
-import { rethrowNextInternal } from "@foundry/auth/next-bailout";
+import { unstable_rethrow } from "@/lib/web/navigation";
 
 // The organization id the front door resolved from the URL's client-code segment. Null on /dashboard, /api, /me and
 // auth pages (staff carry org context via `member` rows).
@@ -10,7 +10,7 @@ export async function resolveRequestOrg(): Promise<string | null> {
     const h = await headers();
     return h.get("x-realm-org-id");
   } catch (err) {
-    rethrowNextInternal(err);
+    unstable_rethrow(err);
     return null;
   }
 }

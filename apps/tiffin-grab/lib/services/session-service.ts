@@ -4,7 +4,7 @@ import { getSession } from "@/lib/auth/session";
 import { userIdByPublicId } from "@/lib/identity/user-ids";
 import { AUDIT_REPEAT_WINDOW_MS, diffChanges, recordAudit } from "@/lib/identity/audit";
 import { AUDIT_UPDATE_SKIP } from "./audit-config";
-import { rethrowNextInternal } from "@foundry/auth/next-bailout";
+import { unstable_rethrow } from "@/lib/web/navigation";
 
 async function sessionActorId(): Promise<bigint | null> {
   try {
@@ -13,7 +13,7 @@ async function sessionActorId(): Promise<bigint | null> {
     if (!publicId) return null;
     return await userIdByPublicId(publicId);
   } catch (err) {
-    rethrowNextInternal(err);
+    unstable_rethrow(err);
     // No request context (e.g. tests/scripts) → no actor to stamp.
     return null;
   }

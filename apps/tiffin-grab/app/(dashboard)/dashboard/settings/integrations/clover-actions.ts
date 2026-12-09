@@ -16,6 +16,7 @@ import {
 } from "@foundry/clover";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action";
+import { cookies } from "@/lib/web/headers";
 import { integrationsConfigStore } from "@/lib/payments/integrations-config";
 
 const OPTS = {
@@ -63,7 +64,7 @@ export async function startCloverConnectAction(): Promise<ActionResult<{ url: st
       await installCloverPlugin(integrationsConfigStore);
     }
 
-    const state = await createCloverOAuthState();
+    const state = await createCloverOAuthState(await cookies());
     return {
       url: buildCloverAuthorizeUrl({
         appId: credentials.appId,

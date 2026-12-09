@@ -4,24 +4,37 @@ import type { ReactElement } from "react";
 import { cleanup, render as rtlRender, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { toast } from "@foundry/ui/toast";
+import { NavigationProvider, type NavigationAdapter } from "@foundry/ui/navigation";
 import { TimezoneProvider } from "@foundry/design-system/timezone-provider";
 import { InvitesList } from "../invites-list";
 
-// Dates render in the app-settings zone, so the list needs the provider the dashboard layout mounts.
-const render = (ui: ReactElement) => rtlRender(<TimezoneProvider tz="America/Toronto">{ui}</TimezoneProvider>);
+// A module-level constant, as NavigationProvider requires: design-system's useListNav reads the router through it.
+const adapter: NavigationAdapter = {
+  Link: ({ href, prefetch: _p, replace: _r, scroll: _s, ...rest }) => <a href={href} {...rest} />,
+  useRouter: () => ({ replace: () => {}, push: () => {}, back: () => {}, refresh: () => {} }),
+  usePathname: () => "/x",
+  useSearchParams: () => new URLSearchParams(),
+};
+
+// Dates render in the app-settings zone, and the list reads URL state, so it needs the providers the layouts mount.
+const render = (ui: ReactElement) =>
+  rtlRender(
+    <NavigationProvider adapter={adapter}>
+      <TimezoneProvider tz="America/Toronto">{ui}</TimezoneProvider>
+    </NavigationProvider>,
+  );
 
 vi.mock("../../members/actions", () => ({
   cancelInvitation: vi.fn(async () => ({ ok: true })),
   resendInvite: vi.fn(async () => ({ ok: true, email: "e@x.com" })),
 }));
 vi.mock("@foundry/ui/toast", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-// DataTable reads "q" URL state via next/navigation hooks; stub them for jsdom.
+// The list itself reads "q" URL state via the app's navigation hooks; stub them for jsdom.
 vi.mock("@/lib/web/navigation", () => ({
   useRouter: () => ({ replace: () => {}, push: () => {} }),
   usePathname: () => "/x",
   useSearchParams: () => new URLSearchParams(),
 }));
-
 // DataTable renders both a desktop table and a mobile card in parallel, so
 // queries scope to the desktop table (.md\:block) to avoid duplicate matches.
 function desktopScope(container: HTMLElement) {

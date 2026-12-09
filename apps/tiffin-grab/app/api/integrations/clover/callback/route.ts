@@ -7,6 +7,7 @@ import {
 } from "@foundry/clover";
 import { can } from "@/lib/auth/guards";
 import { getSession } from "@/lib/auth/session";
+import { cookies } from "@/lib/web/headers";
 import { integrationsConfigStore } from "@/lib/payments/integrations-config";
 
 // A plain Response: the TanStack build serves this handler too, and has no NextResponse.
@@ -31,7 +32,7 @@ export async function GET(request: Request) {
   if (cb.error) {
     return settingsRedirect(request, { clover: "error", reason: cb.error });
   }
-  if (!(await consumeCloverOAuthState(cb.state))) {
+  if (!(await consumeCloverOAuthState(await cookies(), cb.state))) {
     return settingsRedirect(request, { clover: "error", reason: "invalid_state" });
   }
   if (!cb.code || !cb.merchantId) {
