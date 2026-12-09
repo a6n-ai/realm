@@ -19,6 +19,17 @@ export async function installedPlugins(): Promise<string[]> {
     .map(([k]) => k);
 }
 
+/** Cached read (settingsCache, 5 s per isolate on Workers): safe on hot paths, no extra query per call. */
+export async function isInstalled(key: string): Promise<boolean> {
+  const entry = (await getIntegrationsConfig())[key] as { installed?: boolean } | null | undefined;
+  return entry?.installed === true;
+}
+
+/** An integration that is off gets no call: run `fn` only when `key` is installed, else return `off`. */
+export async function whenInstalled<T>(key: string, fn: () => Promise<T>, off: T): Promise<T> {
+  return (await isInstalled(key)) ? fn() : off;
+}
+
 // Uncached: Stripe writers are read-modify-write; a stale blob would resurrect wiped keys.
 export async function getIntegrationsConfigFresh(): Promise<IntegrationsConfig> {
   const [row] = await db.select({ cfg: app.integrationsConfig }).from(app).limit(1);
