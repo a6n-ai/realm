@@ -14,6 +14,7 @@ import { Route as MarketingRouteImport } from './routes/_marketing'
 import { Route as DashboardRouteRouteImport } from './routes/dashboard/route'
 import { Route as IconDotsvgRouteImport } from './routes/icon[.]svg'
 import { Route as JoinRouteImport } from './routes/join'
+import { Route as MeRouteRouteImport } from './routes/me/route'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AuthForgotPasswordRouteImport } from './routes/_auth/forgot-password'
@@ -37,6 +38,13 @@ import { Route as MarketingThePlaceRouteImport } from './routes/_marketing/the-p
 import { Route as MarketingWhatsOnRouteImport } from './routes/_marketing/whats-on'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ApiNotificationsRouteImport } from './routes/api/notifications'
+import { Route as MeIndexRouteImport } from './routes/me/index'
+import { Route as MeAccountRouteImport } from './routes/me/account'
+import { Route as MeBookRouteImport } from './routes/me/book'
+import { Route as MeClassesRouteImport } from './routes/me/classes'
+import { Route as MeFriendsRouteImport } from './routes/me/friends'
+import { Route as MeWalletRouteImport } from './routes/me/wallet'
+import { Route as MeWelcomeRouteImport } from './routes/me/welcome'
 import { Route as AuthAcceptInvitationInvitationIdRouteImport } from './routes/_auth/accept-invitation.$invitationId'
 import { Route as MarketingClassesIndexRouteImport } from './routes/_marketing/classes/index'
 import { Route as MarketingClassesIdRouteImport } from './routes/_marketing/classes/$id'
@@ -49,6 +57,9 @@ import { Route as ApiFilesUploadRouteImport } from './routes/api/files/upload'
 import { Route as ApiRealtimeIndexRouteImport } from './routes/api/realtime/index'
 import { Route as ApiRealtimeTokenRouteImport } from './routes/api/realtime/token'
 import { Route as DashboardCatalogDiscountsRouteImport } from './routes/dashboard/catalog/discounts'
+import { Route as MePayIdRouteImport } from './routes/me/pay/$id'
+import { Route as MeSupportIndexRouteImport } from './routes/me/support/index'
+import { Route as MeSupportIdRouteImport } from './routes/me/support/$id'
 
 const AuthRoute = AuthRouteImport.update({
   id: '/_auth',
@@ -71,6 +82,11 @@ const IconDotsvgRoute = IconDotsvgRouteImport.update({
 const JoinRoute = JoinRouteImport.update({
   id: '/join',
   path: '/join',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MeRouteRoute = MeRouteRouteImport.update({
+  id: '/me',
+  path: '/me',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
@@ -188,6 +204,41 @@ const ApiNotificationsRoute = ApiNotificationsRouteImport.update({
   path: '/api/notifications',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MeIndexRoute = MeIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => MeRouteRoute,
+} as any)
+const MeAccountRoute = MeAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => MeRouteRoute,
+} as any)
+const MeBookRoute = MeBookRouteImport.update({
+  id: '/book',
+  path: '/book',
+  getParentRoute: () => MeRouteRoute,
+} as any)
+const MeClassesRoute = MeClassesRouteImport.update({
+  id: '/classes',
+  path: '/classes',
+  getParentRoute: () => MeRouteRoute,
+} as any)
+const MeFriendsRoute = MeFriendsRouteImport.update({
+  id: '/friends',
+  path: '/friends',
+  getParentRoute: () => MeRouteRoute,
+} as any)
+const MeWalletRoute = MeWalletRouteImport.update({
+  id: '/wallet',
+  path: '/wallet',
+  getParentRoute: () => MeRouteRoute,
+} as any)
+const MeWelcomeRoute = MeWelcomeRouteImport.update({
+  id: '/welcome',
+  path: '/welcome',
+  getParentRoute: () => MeRouteRoute,
+} as any)
 const AuthAcceptInvitationInvitationIdRoute =
   AuthAcceptInvitationInvitationIdRouteImport.update({
     id: '/accept-invitation/$invitationId',
@@ -250,9 +301,25 @@ const DashboardCatalogDiscountsRoute =
     path: '/catalog/discounts',
     getParentRoute: () => DashboardRouteRoute,
   } as any)
+const MePayIdRoute = MePayIdRouteImport.update({
+  id: '/pay/$id',
+  path: '/pay/$id',
+  getParentRoute: () => MeRouteRoute,
+} as any)
+const MeSupportIndexRoute = MeSupportIndexRouteImport.update({
+  id: '/support/',
+  path: '/support/',
+  getParentRoute: () => MeRouteRoute,
+} as any)
+const MeSupportIdRoute = MeSupportIdRouteImport.update({
+  id: '/support/$id',
+  path: '/support/$id',
+  getParentRoute: () => MeRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRouteRouteWithChildren
+  '/me': typeof MeRouteRouteWithChildren
   '/': typeof MarketingIndexRoute
   '/icon.svg': typeof IconDotsvgRoute
   '/join': typeof JoinRoute
@@ -278,6 +345,13 @@ export interface FileRoutesByFullPath {
   '/whats-on': typeof MarketingWhatsOnRoute
   '/api/health': typeof ApiHealthRoute
   '/api/notifications': typeof ApiNotificationsRoute
+  '/me/account': typeof MeAccountRoute
+  '/me/book': typeof MeBookRoute
+  '/me/classes': typeof MeClassesRoute
+  '/me/friends': typeof MeFriendsRoute
+  '/me/wallet': typeof MeWalletRoute
+  '/me/welcome': typeof MeWelcomeRoute
+  '/me/': typeof MeIndexRoute
   '/accept-invitation/$invitationId': typeof AuthAcceptInvitationInvitationIdRoute
   '/classes/$id': typeof MarketingClassesIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -287,9 +361,12 @@ export interface FileRoutesByFullPath {
   '/api/files/upload': typeof ApiFilesUploadRoute
   '/api/realtime/token': typeof ApiRealtimeTokenRoute
   '/dashboard/catalog/discounts': typeof DashboardCatalogDiscountsRoute
+  '/me/pay/$id': typeof MePayIdRoute
+  '/me/support/$id': typeof MeSupportIdRoute
   '/classes/': typeof MarketingClassesIndexRoute
   '/api/discounts/': typeof ApiDiscountsIndexRoute
   '/api/realtime/': typeof ApiRealtimeIndexRoute
+  '/me/support/': typeof MeSupportIndexRoute
 }
 export interface FileRoutesByTo {
   '/dashboard': typeof DashboardRouteRouteWithChildren
@@ -318,6 +395,13 @@ export interface FileRoutesByTo {
   '/whats-on': typeof MarketingWhatsOnRoute
   '/api/health': typeof ApiHealthRoute
   '/api/notifications': typeof ApiNotificationsRoute
+  '/me/account': typeof MeAccountRoute
+  '/me/book': typeof MeBookRoute
+  '/me/classes': typeof MeClassesRoute
+  '/me/friends': typeof MeFriendsRoute
+  '/me/wallet': typeof MeWalletRoute
+  '/me/welcome': typeof MeWelcomeRoute
+  '/me': typeof MeIndexRoute
   '/accept-invitation/$invitationId': typeof AuthAcceptInvitationInvitationIdRoute
   '/classes/$id': typeof MarketingClassesIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -327,13 +411,17 @@ export interface FileRoutesByTo {
   '/api/files/upload': typeof ApiFilesUploadRoute
   '/api/realtime/token': typeof ApiRealtimeTokenRoute
   '/dashboard/catalog/discounts': typeof DashboardCatalogDiscountsRoute
+  '/me/pay/$id': typeof MePayIdRoute
+  '/me/support/$id': typeof MeSupportIdRoute
   '/classes': typeof MarketingClassesIndexRoute
   '/api/discounts': typeof ApiDiscountsIndexRoute
   '/api/realtime': typeof ApiRealtimeIndexRoute
+  '/me/support': typeof MeSupportIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/dashboard': typeof DashboardRouteRouteWithChildren
+  '/me': typeof MeRouteRouteWithChildren
   '/_auth': typeof AuthRouteWithChildren
   '/_marketing': typeof MarketingRouteWithChildren
   '/icon.svg': typeof IconDotsvgRoute
@@ -360,7 +448,14 @@ export interface FileRoutesById {
   '/_marketing/whats-on': typeof MarketingWhatsOnRoute
   '/api/health': typeof ApiHealthRoute
   '/api/notifications': typeof ApiNotificationsRoute
+  '/me/account': typeof MeAccountRoute
+  '/me/book': typeof MeBookRoute
+  '/me/classes': typeof MeClassesRoute
+  '/me/friends': typeof MeFriendsRoute
+  '/me/wallet': typeof MeWalletRoute
+  '/me/welcome': typeof MeWelcomeRoute
   '/_marketing/': typeof MarketingIndexRoute
+  '/me/': typeof MeIndexRoute
   '/_auth/accept-invitation/$invitationId': typeof AuthAcceptInvitationInvitationIdRoute
   '/_marketing/classes/$id': typeof MarketingClassesIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -370,14 +465,18 @@ export interface FileRoutesById {
   '/api/files/upload': typeof ApiFilesUploadRoute
   '/api/realtime/token': typeof ApiRealtimeTokenRoute
   '/dashboard/catalog/discounts': typeof DashboardCatalogDiscountsRoute
+  '/me/pay/$id': typeof MePayIdRoute
+  '/me/support/$id': typeof MeSupportIdRoute
   '/_marketing/classes/': typeof MarketingClassesIndexRoute
   '/api/discounts/': typeof ApiDiscountsIndexRoute
   '/api/realtime/': typeof ApiRealtimeIndexRoute
+  '/me/support/': typeof MeSupportIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/dashboard'
+    | '/me'
     | '/'
     | '/icon.svg'
     | '/join'
@@ -403,6 +502,13 @@ export interface FileRouteTypes {
     | '/whats-on'
     | '/api/health'
     | '/api/notifications'
+    | '/me/account'
+    | '/me/book'
+    | '/me/classes'
+    | '/me/friends'
+    | '/me/wallet'
+    | '/me/welcome'
+    | '/me/'
     | '/accept-invitation/$invitationId'
     | '/classes/$id'
     | '/api/auth/$'
@@ -412,9 +518,12 @@ export interface FileRouteTypes {
     | '/api/files/upload'
     | '/api/realtime/token'
     | '/dashboard/catalog/discounts'
+    | '/me/pay/$id'
+    | '/me/support/$id'
     | '/classes/'
     | '/api/discounts/'
     | '/api/realtime/'
+    | '/me/support/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/dashboard'
@@ -443,6 +552,13 @@ export interface FileRouteTypes {
     | '/whats-on'
     | '/api/health'
     | '/api/notifications'
+    | '/me/account'
+    | '/me/book'
+    | '/me/classes'
+    | '/me/friends'
+    | '/me/wallet'
+    | '/me/welcome'
+    | '/me'
     | '/accept-invitation/$invitationId'
     | '/classes/$id'
     | '/api/auth/$'
@@ -452,12 +568,16 @@ export interface FileRouteTypes {
     | '/api/files/upload'
     | '/api/realtime/token'
     | '/dashboard/catalog/discounts'
+    | '/me/pay/$id'
+    | '/me/support/$id'
     | '/classes'
     | '/api/discounts'
     | '/api/realtime'
+    | '/me/support'
   id:
     | '__root__'
     | '/dashboard'
+    | '/me'
     | '/_auth'
     | '/_marketing'
     | '/icon.svg'
@@ -484,7 +604,14 @@ export interface FileRouteTypes {
     | '/_marketing/whats-on'
     | '/api/health'
     | '/api/notifications'
+    | '/me/account'
+    | '/me/book'
+    | '/me/classes'
+    | '/me/friends'
+    | '/me/wallet'
+    | '/me/welcome'
     | '/_marketing/'
+    | '/me/'
     | '/_auth/accept-invitation/$invitationId'
     | '/_marketing/classes/$id'
     | '/api/auth/$'
@@ -494,13 +621,17 @@ export interface FileRouteTypes {
     | '/api/files/upload'
     | '/api/realtime/token'
     | '/dashboard/catalog/discounts'
+    | '/me/pay/$id'
+    | '/me/support/$id'
     | '/_marketing/classes/'
     | '/api/discounts/'
     | '/api/realtime/'
+    | '/me/support/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   DashboardRouteRoute: typeof DashboardRouteRouteWithChildren
+  MeRouteRoute: typeof MeRouteRouteWithChildren
   AuthRoute: typeof AuthRouteWithChildren
   MarketingRoute: typeof MarketingRouteWithChildren
   IconDotsvgRoute: typeof IconDotsvgRoute
@@ -554,6 +685,13 @@ declare module '@tanstack/react-router' {
       path: '/join'
       fullPath: '/join'
       preLoaderRoute: typeof JoinRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/me': {
+      id: '/me'
+      path: '/me'
+      fullPath: '/me'
+      preLoaderRoute: typeof MeRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/robots.txt': {
@@ -717,6 +855,55 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiNotificationsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/me/': {
+      id: '/me/'
+      path: '/'
+      fullPath: '/me/'
+      preLoaderRoute: typeof MeIndexRouteImport
+      parentRoute: typeof MeRouteRoute
+    }
+    '/me/account': {
+      id: '/me/account'
+      path: '/account'
+      fullPath: '/me/account'
+      preLoaderRoute: typeof MeAccountRouteImport
+      parentRoute: typeof MeRouteRoute
+    }
+    '/me/book': {
+      id: '/me/book'
+      path: '/book'
+      fullPath: '/me/book'
+      preLoaderRoute: typeof MeBookRouteImport
+      parentRoute: typeof MeRouteRoute
+    }
+    '/me/classes': {
+      id: '/me/classes'
+      path: '/classes'
+      fullPath: '/me/classes'
+      preLoaderRoute: typeof MeClassesRouteImport
+      parentRoute: typeof MeRouteRoute
+    }
+    '/me/friends': {
+      id: '/me/friends'
+      path: '/friends'
+      fullPath: '/me/friends'
+      preLoaderRoute: typeof MeFriendsRouteImport
+      parentRoute: typeof MeRouteRoute
+    }
+    '/me/wallet': {
+      id: '/me/wallet'
+      path: '/wallet'
+      fullPath: '/me/wallet'
+      preLoaderRoute: typeof MeWalletRouteImport
+      parentRoute: typeof MeRouteRoute
+    }
+    '/me/welcome': {
+      id: '/me/welcome'
+      path: '/welcome'
+      fullPath: '/me/welcome'
+      preLoaderRoute: typeof MeWelcomeRouteImport
+      parentRoute: typeof MeRouteRoute
+    }
     '/_auth/accept-invitation/$invitationId': {
       id: '/_auth/accept-invitation/$invitationId'
       path: '/accept-invitation/$invitationId'
@@ -801,6 +988,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardCatalogDiscountsRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/me/pay/$id': {
+      id: '/me/pay/$id'
+      path: '/pay/$id'
+      fullPath: '/me/pay/$id'
+      preLoaderRoute: typeof MePayIdRouteImport
+      parentRoute: typeof MeRouteRoute
+    }
+    '/me/support/': {
+      id: '/me/support/'
+      path: '/support'
+      fullPath: '/me/support/'
+      preLoaderRoute: typeof MeSupportIndexRouteImport
+      parentRoute: typeof MeRouteRoute
+    }
+    '/me/support/$id': {
+      id: '/me/support/$id'
+      path: '/support/$id'
+      fullPath: '/me/support/$id'
+      preLoaderRoute: typeof MeSupportIdRouteImport
+      parentRoute: typeof MeRouteRoute
+    }
   }
 }
 
@@ -815,6 +1023,35 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
 const DashboardRouteRouteWithChildren = DashboardRouteRoute._addFileChildren(
   DashboardRouteRouteChildren,
 )
+
+interface MeRouteRouteChildren {
+  MeAccountRoute: typeof MeAccountRoute
+  MeBookRoute: typeof MeBookRoute
+  MeClassesRoute: typeof MeClassesRoute
+  MeFriendsRoute: typeof MeFriendsRoute
+  MeWalletRoute: typeof MeWalletRoute
+  MeWelcomeRoute: typeof MeWelcomeRoute
+  MeIndexRoute: typeof MeIndexRoute
+  MePayIdRoute: typeof MePayIdRoute
+  MeSupportIdRoute: typeof MeSupportIdRoute
+  MeSupportIndexRoute: typeof MeSupportIndexRoute
+}
+
+const MeRouteRouteChildren: MeRouteRouteChildren = {
+  MeAccountRoute: MeAccountRoute,
+  MeBookRoute: MeBookRoute,
+  MeClassesRoute: MeClassesRoute,
+  MeFriendsRoute: MeFriendsRoute,
+  MeWalletRoute: MeWalletRoute,
+  MeWelcomeRoute: MeWelcomeRoute,
+  MeIndexRoute: MeIndexRoute,
+  MePayIdRoute: MePayIdRoute,
+  MeSupportIdRoute: MeSupportIdRoute,
+  MeSupportIndexRoute: MeSupportIndexRoute,
+}
+
+const MeRouteRouteWithChildren =
+  MeRouteRoute._addFileChildren(MeRouteRouteChildren)
 
 interface AuthRouteChildren {
   AuthForgotPasswordRoute: typeof AuthForgotPasswordRoute
@@ -880,6 +1117,7 @@ const MarketingRouteWithChildren = MarketingRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   DashboardRouteRoute: DashboardRouteRouteWithChildren,
+  MeRouteRoute: MeRouteRouteWithChildren,
   AuthRoute: AuthRouteWithChildren,
   MarketingRoute: MarketingRouteWithChildren,
   IconDotsvgRoute: IconDotsvgRoute,

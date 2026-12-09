@@ -10,6 +10,9 @@ import type { CustomerTicketRow, TicketStatus } from "@/lib/services/tickets.ser
 import { formatSessionDay } from "@/lib/sessions/format";
 import { STATUS_LABEL, STATUS_TONE } from "./parts";
 
+/** What a row draws; the page ships only these. */
+export type TicketListItem = Pick<CustomerTicketRow, "publicId" | "subject" | "category" | "status" | "createdAt">;
+
 const ACTIVE: TicketStatus[] = ["open", "in_progress", "waiting_on_customer"];
 const HISTORY: TicketStatus[] = ["resolved", "closed"];
 
@@ -17,7 +20,7 @@ function isActive(status: string): status is TicketStatus {
   return (ACTIVE as string[]).includes(status);
 }
 
-function TicketRow({ ticket, timezone }: { ticket: CustomerTicketRow; timezone: string }) {
+function TicketRow({ ticket, timezone }: { ticket: TicketListItem; timezone: string }) {
   const status = ticket.status as TicketStatus;
   return (
     <Link
@@ -48,7 +51,7 @@ function TicketSection({
   hint: string;
   emptyIcon: typeof MessageCircleIcon;
   emptyMessage: string;
-  tickets: CustomerTicketRow[];
+  tickets: TicketListItem[];
   timezone: string;
 }) {
   return (
@@ -77,7 +80,7 @@ function TicketSection({
   );
 }
 
-export function TicketsList({ tickets, timezone }: { tickets: CustomerTicketRow[]; timezone: string }) {
+export function TicketsList({ tickets, timezone }: { tickets: TicketListItem[]; timezone: string }) {
   const current = tickets.filter((t) => isActive(t.status));
   const history = tickets.filter((t) => (HISTORY as string[]).includes(t.status));
 

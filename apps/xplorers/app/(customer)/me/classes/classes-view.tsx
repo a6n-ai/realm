@@ -2,42 +2,21 @@ import Link from "next/link";
 import { CalendarDaysIcon } from "lucide-react";
 import { EmptyState, PageHeader, PageShell, SectionCard } from "@foundry/design-system";
 import { Button } from "@foundry/ui/button";
-import { getSession } from "@/lib/auth/session";
-import { bookingsService } from "@/lib/services/bookings.service";
-import { studioSessionsService } from "@/lib/services/studio-sessions.service";
-import { ClassCard } from "@/components/marketing/class-card";
-import { loadPublicClasses } from "@/lib/sessions/public";
 import { BookingRow } from "@/components/customer/classes/booking-row";
+import { ClassCard } from "@/components/marketing/class-card";
+import type { classesPageData } from "@/lib/customer/classes.page-data";
 
-export default async function MyClassesPage({ searchParams }: { searchParams: Promise<{ booked?: string }> }) {
-  const { booked } = await searchParams;
-  const session = await getSession();
-  const [bookings, timeZone, classes] = await Promise.all([
-    session?.user ? bookingsService.listForUser(session.user.id) : Promise.resolve([]),
-    studioSessionsService.timezone(),
-    loadPublicClasses().then((all) => all.filter((c) => c.bookingType === "bookable")),
-  ]);
-
-  const now = Date.now();
-  const upcoming = bookings
-    .filter((b) => b.startsAt.getTime() >= now && (b.status === "confirmed" || b.status === "pending"))
-    .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
-  const past = bookings
-    .filter((b) => b.startsAt.getTime() < now || (b.status !== "confirmed" && b.status !== "pending"))
-    .sort((a, b) => b.startsAt.getTime() - a.startsAt.getTime());
-
+export function MyClassesView({ justBooked, upcoming, past, classes, timeZone }: Awaited<ReturnType<typeof classesPageData>>) {
   return (
     <PageShell>
       <PageHeader
         icon={CalendarDaysIcon}
         title="My classes"
         subtitle="Upcoming sessions and your class history."
-        actions={
-          <Button size="sm" render={<Link href="/me/book" />}>Book a class</Button>
-        }
+        actions={<Button size="sm" render={<Link href="/me/book" />}>Book a class</Button>}
       />
 
-      {booked ? (
+      {justBooked ? (
         <p role="status" className="bg-secondary text-secondary-foreground rounded-2xl p-4 text-sm font-medium">
           You&apos;re booked in. See you there!
         </p>
@@ -48,9 +27,7 @@ export default async function MyClassesPage({ searchParams }: { searchParams: Pr
           <EmptyState
             icon={CalendarDaysIcon}
             message="No upcoming classes. Pick one below to book."
-            action={
-              <Button render={<Link href="/me/book" />}>Book a class</Button>
-            }
+            action={<Button render={<Link href="/me/book" />}>Book a class</Button>}
           />
         ) : (
           <ul className="divide-border divide-y">
