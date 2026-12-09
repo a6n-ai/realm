@@ -1,3 +1,9 @@
 BETTER_AUTH_URL=http://localhost:3002
 BETTER_AUTH_SECRET=change-me
 NODE_ENV=development
+
+# Preview (`pnpm start:preview`, :8789) with browser sign-in: the build copies .env.local into dist/server/.dev.vars,
+# and .dev.vars beats wrangler.production.jsonc `vars`. Set BETTER_AUTH_URL=http://localhost:8789 there and run
+#   wrangler dev -c dist/server/wrangler.json --port 8789 --local-upstream localhost:8789
+# Without --local-upstream wrangler rewrites the request Origin to http://xplorers.a6n.ai (the route host), so
+# Better Auth answers 403 INVALID_ORIGIN for every browser POST. Production is not affected.
