@@ -115,7 +115,7 @@ test("meta pixel and google analytics: secrets are saved", async ({ page }) => {
   await expect(page.getByText("Google Analytics saved").first()).toBeVisible({ timeout: 30_000 });
 });
 
-test("no settings page sends a stored secret to the browser", async ({ page, baseURL }, testInfo) => {
+test("no settings page sends a stored secret to the browser", async ({ page, baseURL }) => {
   test.setTimeout(240_000);
   // Every sealed value as stored, beside the plain ones planted above.
   const stored: string[] = [];
@@ -170,7 +170,7 @@ test("no settings page sends a stored secret to the browser", async ({ page, bas
   expect(seen.some((b) => b.text.includes("e2e-project-1"))).toBe(true);
   expect(seen.some((b) => b.text.includes("E2ECLOVER"))).toBe(true);
   // The TanStack loader answers of a client navigation are read too, not only the documents.
-  if (testInfo.project.name.endsWith("-start")) expect(seen.some((b) => b.url.includes("_serverFn") && b.text.includes("acct_e2e"))).toBe(true);
+  expect(seen.some((b) => b.url.includes("_serverFn") && b.text.includes("acct_e2e"))).toBe(true);
   const secrets = [...Object.entries(planted), ...stored.map((ct, i) => [`sealed${i}`, ct] as const)];
   const leaks = secrets.flatMap(([name, value]) => seen.filter((b) => b.text.includes(value)).map((b) => `${name} in ${b.url}`));
   expect(leaks).toEqual([]);

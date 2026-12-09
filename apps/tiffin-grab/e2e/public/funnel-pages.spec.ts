@@ -12,8 +12,7 @@ test.describe("subscribe and payment pages without a session", () => {
     await expect(page.locator('meta[name="viewport"]')).toHaveAttribute("content", /viewport-fit=cover/);
     await page.getByRole("link", { name: "Indian tiffins" }).or(page.getByRole("button", { name: "Indian tiffins" })).click();
     await expect(page.getByRole("heading", { name: "Pick your tiffin." })).toBeVisible();
-    // Next keeps the layout it already drew, so only the TanStack build repaints the colours without a reload.
-    if (test.info().project.name.endsWith("-start")) await expect(page.locator("[data-mode]").first()).toHaveAttribute("data-mode", "tiffin");
+    await expect(page.locator("[data-mode]").first()).toHaveAttribute("data-mode", "tiffin");
     await expect.poll(async () => (await context.cookies()).find((c) => c.name === "tg_mode")?.value).toBe("tiffin");
     expect(errors).toEqual([]);
   });

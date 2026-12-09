@@ -9,8 +9,8 @@ function planStart(): string {
 }
 export const PLAN_START = planStart();
 
-/** The seeded week a spec may change: both builds run against one database, so each takes its own. */
-export const weekFor = (project: string) => (project.endsWith("-start") ? 1 : 0);
+/** The seeded week the specs that move a trip use: the second, so the first stays as seeded for the specs that only read it. */
+export const WEEK = 1;
 
 export function addDays(iso: string, n: number): string {
   return new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);

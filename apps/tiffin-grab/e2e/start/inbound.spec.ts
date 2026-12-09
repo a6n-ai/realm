@@ -5,7 +5,7 @@ import { assertDisposableDb } from "../../db/disposable-db";
 import { expectServedByStart } from "../helpers/served-by";
 
 // Calls other services make to us. They send no Origin header, and each guards itself.
-const BUILDS = { next: "http://localhost:8787", start: "http://localhost:8788" };
+const START = "http://localhost:8788";
 
 type Call = { name: string; path: string; method: "GET" | "POST"; headers?: Record<string, string>; data?: string; allowed: number[] };
 const CALLS: Call[] = [
@@ -29,39 +29,30 @@ async function written() {
   return row;
 }
 
-async function send(playwright: PlaywrightWorkerArgs["playwright"], baseURL: string, call: Call) {
-  const ctx = await playwright.request.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
+async function send(playwright: PlaywrightWorkerArgs["playwright"], call: Call) {
+  const ctx = await playwright.request.newContext({ baseURL: START, storageState: { cookies: [], origins: [] } });
   const res: APIResponse = await ctx.fetch(call.path, { method: call.method, headers: call.headers, data: call.data, maxRedirects: 0 });
-  if (baseURL === BUILDS.start) expectServedByStart(res as never);
-  const location = res.headers().location;
-  const answer = { status: res.status(), location: location ? new URL(location, baseURL).pathname : null, body: res.status() === 307 ? "" : await res.text() };
+  expectServedByStart(res as never);
+  const answer = { status: res.status() };
   await ctx.dispose();
   return answer;
 }
 
 for (const call of CALLS) {
-  test(`${call.name} is answered as on Next and writes nothing`, async ({ playwright }) => {
+  test(`${call.name} is refused and writes nothing`, async ({ playwright }) => {
     const before = await written();
-    const next = await send(playwright, BUILDS.next, call);
-    const start = await send(playwright, BUILDS.start, call);
-    expect(call.allowed).toContain(next.status);
-    expect(start).toEqual(next);
+    expect(call.allowed).toContain((await send(playwright, call)).status);
     expect(await written()).toEqual(before);
   });
 }
 
 // The handler returns its own redirect, and @foundry/clover drops its state cookie while it runs.
-test("a Clover callback with a stale state is turned away alike, with the same cookies", async ({ playwright }) => {
-  const answers = [];
-  for (const baseURL of Object.values(BUILDS)) {
-    const ctx = await playwright.request.newContext({ baseURL, storageState: path.join(process.cwd(), "e2e/.auth/admin.json") });
-    const res = await ctx.get("/api/integrations/clover/callback?code=x&merchant_id=m&state=stale", { maxRedirects: 0, headers: { cookie: await cookieHeader(ctx) } });
-    const to = new URL(res.headers().location ?? "/", baseURL);
-    answers.push({ status: res.status(), to: to.pathname + to.search, cookies: res.headersArray().filter((h) => h.name.toLowerCase() === "set-cookie" && /clover/i.test(h.value)).map((h) => h.value.split("=")[0]).sort() });
-    await ctx.dispose();
-  }
-  expect(answers[0]).toMatchObject({ status: 307, to: "/dashboard/settings/clover?clover=error&reason=invalid_state" });
-  expect(answers[1]).toEqual(answers[0]);
+test("a Clover callback with a stale state is turned away", async ({ playwright }) => {
+  const ctx = await playwright.request.newContext({ baseURL: START, storageState: path.join(process.cwd(), "e2e/.auth/admin.json") });
+  const res = await ctx.get("/api/integrations/clover/callback?code=x&merchant_id=m&state=stale", { maxRedirects: 0, headers: { cookie: await cookieHeader(ctx) } });
+  const to = new URL(res.headers().location ?? "/", START);
+  expect({ status: res.status(), to: to.pathname + to.search }).toEqual({ status: 307, to: "/dashboard/settings/clover?clover=error&reason=invalid_state" });
+  await ctx.dispose();
 });
 
 async function cookieHeader(ctx: APIRequestContext) {

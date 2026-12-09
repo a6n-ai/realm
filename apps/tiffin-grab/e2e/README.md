@@ -11,7 +11,7 @@ Playwright is **not** a unit-test runner. Prefer Vitest for pure logic; add a Pl
 
 ## Prerequisites
 
-1. App: `pnpm --filter tiffin-grab dev`
+1. App: `pnpm --filter tiffin-grab start:dev` (:3001)
 2. Seeded users (`scripts/reseed-e2e-users.ts`):
    - Admin: `info@foodmonks.ca` / `AdminDev123!`
    - Customer: `customer@tiffingrab.ca` / `Customer123!`
@@ -46,17 +46,18 @@ Route registries also have a Vitest check: `e2e/__tests__/routes.registry.test.t
 ```bash
 export DATABASE_URL=postgres://ci:ci@localhost:5499/tiffin_baseline   # name must end _ci or _baseline
 pnpm --filter tiffin-grab test:e2e:setup
-pnpm --filter tiffin-grab cf:build
 E2E_PREVIEW=1 pnpm --filter tiffin-grab test:e2e
 ```
 
-Needs `apps/tiffin-grab/.dev.vars` (gitignored) with `BETTER_AUTH_URL=http://localhost:8787`, `REALTIME_URL=http://localhost:9`, and random `BETTER_AUTH_SECRET`, `INTEGRATIONS_ENCRYPTION_KEY` and `FILES_URL_SIGNING_SECRET` (without the last, uploads fall back to on-disk storage, which a Worker cannot write: payment screenshots fail). Put no provider keys in it. The run refuses to start without `.dev.vars`, or when the build embedded `.env` values: build in a checkout without `.env`, `.env.local` or `.env.production*` (a worktree has none).
+`E2E_PREVIEW=1` makes Playwright run `pnpm start:build` and serve the Worker with `pnpm start:preview` on :8788 (`wrangler.start.jsonc`), against the disposable database; every project, and the `start/` specs, run against it. CI runs this only when `apps/tiffin-grab/**` or the lockfile changes, and it is a warning: a red run does not block a merge or a deploy.
+
+Needs `apps/tiffin-grab/.dev.vars` (gitignored) with `BETTER_AUTH_URL=http://localhost:8788`, `REALTIME_URL=http://localhost:9`, and random `BETTER_AUTH_SECRET`, `INTEGRATIONS_ENCRYPTION_KEY` and `FILES_URL_SIGNING_SECRET` (without the last, uploads fall back to on-disk storage, which a Worker cannot write: payment screenshots fail). Put no provider keys in it.
 
 ## Layout
 
 ```
 e2e/
-  playwright.config.ts       # projects: setup-*, public, admin, customer
+  playwright.config.ts       # projects: setup-*, public, admin, customer, and start (preview only)
   fixtures.ts                # shared test + desktop viewport
   auth.setup.admin.ts
   auth.setup.customer.ts
@@ -66,6 +67,7 @@ e2e/
   admin/                     # CRM routes + create flows
   admin/holidays.spec.ts     # (Settings → Holidays) declare/rename/remove a holiday: banners, the customer's closed day and extra day, cleanup
   customer/                  # /me/* routes + flows
+  start/                     # what only the TanStack Worker does (front door, cookies, exports, inbound webhooks); preview only
   __tests__/                 # Vitest on route registries
   .auth/                     # storage state (gitignored)
 ```
@@ -82,7 +84,7 @@ e2e/
 Stripe specs skip unless `STRIPE_E2E=1`. They need a connected Stripe test account (Card enabled) and webhook forwarding:
 
 ```bash
-stripe listen --forward-to localhost:3000/api/webhooks/stripe &
+stripe listen --forward-to localhost:3001/api/webhooks/stripe &
 STRIPE_E2E=1 pnpm --filter tiffin-grab test:e2e:customer -- e2e/customer/stripe.spec.ts
 # reconcile spec: stop `stripe listen` first, then
 STRIPE_E2E=1 STRIPE_E2E_NO_WEBHOOK=1 pnpm --filter tiffin-grab test:e2e:admin -- e2e/admin/stripe-reconcile.spec.ts
@@ -107,6 +109,6 @@ Seeded plan days that specs change (each has one owner, so specs can run in any 
 | --- | --- |
 | first Monday | `customer/move-smoke.spec.ts` (moves it to the Monday after the plan) |
 | first Tuesday | read only by `customer/edit-meal-side-swaps.spec.ts` |
-| Wednesday of week 2 (Thursday on the `-start` run) | `admin/labels-after-move.spec.ts` (moves it to the Wednesday after the plan) |
+| Thursday of week 2 | `admin/labels-after-move.spec.ts` (moves it to the Thursday after the plan) |
 
 The plan starts the Monday after next Monday, so none of these days is past its cutoff whatever weekday the suite runs on. Setup writes the start to `e2e/.auth/seed.json`, which the specs read.

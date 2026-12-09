@@ -89,7 +89,6 @@ test("a slow search keeps the page painted and the typing in the box", async ({ 
   await expect(box.first()).toBeFocused();
   await expect(page.getByText(recipient).filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
   // Another tab is another page: on TanStack its skeleton still replaces this one while the data is slow.
-  if (test.info().project.name !== "admin-start") return;
   await page.getByRole("tab", { name: "Activity" }).click();
   await expect(page.locator("[data-slot=skeleton]").filter({ visible: true }).first()).toBeVisible({ timeout: 10_000 });
 });

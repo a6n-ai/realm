@@ -3,7 +3,7 @@
  * (status, final path, first h1) into e2e/routes.generated.json. Dynamic routes are found by following links on the pages
  * already visited. Run against a preview with the seeded logins:
  *
- *   BASE=http://localhost:8787 pnpm exec tsx scripts/capture-routes.ts
+ *   BASE=http://localhost:8788 pnpm exec tsx scripts/capture-routes.ts
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { chromium, type BrowserContext } from "@playwright/test";
@@ -12,7 +12,7 @@ import { CUSTOMER_ROUTES } from "../e2e/customer/routes";
 import { PUBLIC_ROUTES } from "../e2e/public/routes";
 import { listAppRoutes } from "./list-routes";
 
-const BASE = process.env.BASE ?? "http://localhost:8787";
+const BASE = process.env.BASE ?? "http://localhost:8788";
 const registered = new Set([...ALL_ADMIN_ROUTES, ...CUSTOMER_ROUTES, ...PUBLIC_ROUTES].map((r) => r.path.split("?")[0]!));
 const areaOf = (route: string) => (route.startsWith("/dashboard") ? "admin" : route.startsWith("/me") ? "customer" : "public");
 const toRegex = (route: string) => new RegExp(`^${route.replace(/\[[^\]]+\]/g, "[^/?#]+")}$`);
