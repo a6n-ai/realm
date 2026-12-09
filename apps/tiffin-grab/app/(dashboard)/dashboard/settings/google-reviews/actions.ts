@@ -21,12 +21,14 @@ export async function saveGoogleReviewsPlaceId(placeId: string, siteKey?: string
       const store = siteConfigStore(integrationsConfigStore, site);
       if (!placeId) throw new ValidationError("Enter a Google Place ID");
 
+      const current = await getGoogleReviewsConfig(store);
+      if (!current.installed) throw new ValidationError("Google Reviews is not installed. Add it in Settings > Integrations.");
+
       const summary = await fetchPlaceSummary(placeId);
       if (!summary) {
         throw new ValidationError("Google returned nothing for that Place ID. Check the ID and the Google connection.");
       }
 
-      const current = await getGoogleReviewsConfig(store);
       await setGoogleReviewsConfig(store, { ...current, placeId });
       await storeReviewsSummary(placeId, summary);
 

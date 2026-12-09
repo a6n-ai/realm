@@ -137,6 +137,6 @@ export const loadGoogleReviews = createServerFn({ method: "GET" })
     const hasAccess = await reviewsAccess();
     const placeId = cfg.placeId ?? "";
     // Capped by the lease in lib/landing/reviews.
-    const summary = placeId && hasAccess ? await cachedReviewsSummary(placeId) : null;
+    const summary = cfg.installed && placeId && hasAccess ? await cachedReviewsSummary(placeId) : null;
     return { site: data, hasAccess, placeId, summary };
   });

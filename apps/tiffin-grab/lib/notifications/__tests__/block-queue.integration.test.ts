@@ -13,6 +13,7 @@ vi.mock("@/lib/actions/staff-action", () => ({
 const { db } = await import("@/db/client");
 const { messageSuppression, relayBlockQueue } = await import("@/db/schema");
 const { suppressEmailRecipient } = await import("@/lib/notifications/suppression");
+const { blockParity } = await import("@/lib/relay/blocks");
 const { suppressManuallyAction } = await import("@/app/(dashboard)/dashboard/notifications/unsubscribed/actions");
 
 const SES = "blockq-ses@example.test";
@@ -22,6 +23,7 @@ const local = (address: string) => db.select().from(messageSuppression).where(in
 const queued = () => db.select().from(relayBlockQueue).orderBy(asc(relayBlockQueue.id));
 
 beforeEach(async () => {
+  vi.stubEnv("EMAIL_VIA_RELAY", "1");
   signalOutbox.mockClear();
   await db.delete(relayBlockQueue);
   await db.delete(messageSuppression).where(inArray(messageSuppression.address, [SES, MANUAL]));
@@ -57,5 +59,14 @@ describe("block queue", () => {
     await expect(suppressManuallyAction("not-an-email")).rejects.toThrow("valid email");
     await expect(suppressManuallyAction("+14165550199")).rejects.toThrow("valid email");
     expect(await queued()).toEqual([]);
+  });
+});
+
+describe("Relay off", () => {
+  // The queue keeps filling with the flag off so events from before the flip still reach Relay; only the parity call is skipped.
+  it("parity asks Relay nothing", async () => {
+    vi.stubEnv("EMAIL_VIA_RELAY", "");
+    // No RELAY binding here: a call to Relay would throw.
+    expect(await blockParity()).toEqual({ checked: 0, missing: [] });
   });
 });

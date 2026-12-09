@@ -89,6 +89,7 @@ describe("pushBlocks", () => {
 });
 
 describe("blockParity", () => {
+  beforeEach(() => vi.stubEnv("EMAIL_VIA_RELAY", "1"));
   const add = async (address: string, reason: string, scope: "all" | "marketing") => {
     const [row] = await db
       .insert(messageSuppression)
