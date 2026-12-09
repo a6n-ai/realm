@@ -25,6 +25,6 @@ describe("attempt", () => {
   });
 
   it("still rethrows a redirect when a fallback is given", async () => {
-    await expect(attempt(async () => redirect("/x"), "Could not save")).rejects.toMatchObject({ digest: expect.stringMatching(/^NEXT_REDIRECT/) });
+    await expect(attempt(async () => redirect("/x"), "Could not save")).rejects.toMatchObject({ status: 307 });
   });
 });

@@ -1,4 +1,6 @@
 import handler from "@tanstack/react-start/server-entry";
+import { runFrontDoor } from "@/lib/routing/front-door";
+import { loadOrgSnapshot } from "@/lib/routing/org-snapshot";
 import { withRequestContext } from "./worker-context";
 import { trackRevalidation } from "./shims/revalidation";
 
@@ -6,9 +8,9 @@ import { trackRevalidation } from "./shims/revalidation";
 (globalThis as { __xpTrackActions?: typeof trackRevalidation }).__xpTrackActions = trackRevalidation;
 
 const worker = {
-  // One context per fetch, so every getCloudflareContext() in it sees the same ctx.
+  // One context per fetch, set up before the front door's database lookup.
   fetch: async (request: Request) => {
-    const response = await withRequestContext(request, async () => handler.fetch(request));
+    const response = await withRequestContext(request, () => runFrontDoor(request, { orgs: loadOrgSnapshot, handler: async (inner) => handler.fetch(inner) }));
     // Some responses (redirects from fetch) carry immutable headers, so mark a copy.
     const marked = new Response(response.body, response);
     marked.headers.set("x-served-by", "xplorers-start");

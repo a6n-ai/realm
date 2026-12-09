@@ -9,8 +9,14 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as IconDotsvgRouteImport } from './routes/icon[.]svg'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 
+const IconDotsvgRoute = IconDotsvgRouteImport.update({
+  id: '/icon.svg',
+  path: '/icon.svg',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
@@ -18,29 +24,40 @@ const ApiHealthRoute = ApiHealthRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
+  '/icon.svg': typeof IconDotsvgRoute
   '/api/health': typeof ApiHealthRoute
 }
 export interface FileRoutesByTo {
+  '/icon.svg': typeof IconDotsvgRoute
   '/api/health': typeof ApiHealthRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/icon.svg': typeof IconDotsvgRoute
   '/api/health': typeof ApiHealthRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/api/health'
+  fullPaths: '/icon.svg' | '/api/health'
   fileRoutesByTo: FileRoutesByTo
-  to: '/api/health'
-  id: '__root__' | '/api/health'
+  to: '/icon.svg' | '/api/health'
+  id: '__root__' | '/icon.svg' | '/api/health'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  IconDotsvgRoute: typeof IconDotsvgRoute
   ApiHealthRoute: typeof ApiHealthRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/icon.svg': {
+      id: '/icon.svg'
+      path: '/icon.svg'
+      fullPath: '/icon.svg'
+      preLoaderRoute: typeof IconDotsvgRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/health': {
       id: '/api/health'
       path: '/api/health'
@@ -52,6 +69,7 @@ declare module '@tanstack/react-router' {
 }
 
 const rootRouteChildren: RootRouteChildren = {
+  IconDotsvgRoute: IconDotsvgRoute,
   ApiHealthRoute: ApiHealthRoute,
 }
 export const routeTree = rootRouteImport

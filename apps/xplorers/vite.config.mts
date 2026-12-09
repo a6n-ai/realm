@@ -10,7 +10,17 @@ import { staticImages } from "./vite/static-images";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 
-export default defineConfig({
+// The Next build inlined NEXT_PUBLIC_*; the browser has no process.env, so inline them here. A build without a site URL
+// would bake in the xplorers.life fallback as every canonical and og:url.
+export default defineConfig(({ command }) => {
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? (command === "build" ? undefined : "http://localhost:3002");
+  if (!siteUrl) throw new Error("NEXT_PUBLIC_SITE_URL is required for vite build (deploy-worker.yml sets it from site-url)");
+  const authUrl = process.env.NEXT_PUBLIC_BETTER_AUTH_URL ?? (command === "build" ? "" : siteUrl);
+  return {
+  define: {
+    "process.env.NEXT_PUBLIC_SITE_URL": JSON.stringify(siteUrl),
+    "process.env.NEXT_PUBLIC_BETTER_AUTH_URL": JSON.stringify(authUrl),
+  },
   resolve: {
     alias: {
       // Before "@", which would match it first.
@@ -44,4 +54,5 @@ export default defineConfig({
     tanstackStart({ router: { codeSplittingOptions: { defaultBehavior: [["component"], ["pendingComponent"], ["errorComponent"], ["notFoundComponent"]] } } }),
     react(),
   ],
+};
 });

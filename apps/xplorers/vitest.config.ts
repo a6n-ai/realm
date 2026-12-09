@@ -1,9 +1,11 @@
 import { defineConfig } from "vitest/config";
 import path from "node:path";
+import { nextAliases } from "./vite/next-aliases";
 
 export default defineConfig({
   resolve: {
-    alias: { "@": path.resolve(__dirname, ".") },
+    // The build's next/* map, so tests run against lib/web like the app does.
+    alias: { "@": path.resolve(__dirname, "."), ...nextAliases(new URL(".", import.meta.url)) },
   },
   test: {
     // The integration tests share one local DB and park/restore shared rows

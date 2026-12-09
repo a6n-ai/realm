@@ -4,6 +4,11 @@ declare module "*?url" {
   export default url;
 }
 
+declare module "*?raw" {
+  const text: string;
+  export default text;
+}
+
 declare module "cloudflare:workers" {
   export const env: Record<string, unknown>;
   export function waitUntil(promise: Promise<unknown>): void;
