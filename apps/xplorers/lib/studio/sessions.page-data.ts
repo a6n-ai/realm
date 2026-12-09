@@ -1,5 +1,7 @@
+import { Role } from "@foundry/commons";
 import { parseFilterState } from "@foundry/design-system";
 import { parseSort } from "@foundry/design-system/list-sort";
+import { getSession } from "@/lib/auth/session";
 import { bookingsService } from "@/lib/services/bookings.service";
 import { paymentsService } from "@/lib/services/payments.service";
 import { studioSessionsService } from "@/lib/services/studio-sessions.service";
@@ -66,17 +68,20 @@ export async function newSessionPageData(sp: { date?: string; class?: string }) 
 
 export async function sessionDetailPageData(id: string) {
   if (id.startsWith("stn")) redirect(`/dashboard/classes/${id}`);
-  const [timeZone, canWrite, canCancel] = await Promise.all([
+  const [timeZone, canWrite, canCancel, session] = await Promise.all([
     studioSessionsService.timezone(),
     can({ studioSession: ["update"] }),
     can({ booking: ["cancel"] }),
+    getSession(),
   ]);
+  // The Payments area is admin-only, so session payments are too: not queried, not sent, for anyone else.
+  const seePayments = session?.user.role === Role.ADMIN;
   const row = await studioSessionsService.readOccurrence(id, timeZone).catch(() => null);
   if (!row || row.archived) notFound();
   // Price tables are only for someone who may edit the session.
   const [pricing, payRows, bookingRows] = await Promise.all([
     canWrite ? studioSessionsService.readPricing(row.publicId) : null,
-    paymentsService.listForOccurrence(row.publicId),
+    seePayments ? paymentsService.listForOccurrence(row.publicId) : [],
     bookingsService.listForOccurrence(row.publicId),
   ]);
   const clock = formatClassClock(row.startsAt, row.endsAt, timeZone);

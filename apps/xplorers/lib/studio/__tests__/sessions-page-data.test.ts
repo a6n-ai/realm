@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ role: "admin", occurrences: [] as unknown[], options: [] as unknown[], row: null as unknown, bookings: [] as unknown[], payments: [] as unknown[] }));
+const state = vi.hoisted(() => ({ role: "admin", occurrences: [] as unknown[], options: [] as unknown[], row: null as unknown, bookings: [] as unknown[], payments: [] as unknown[], paymentCalls: 0 }));
 
 vi.mock("@/lib/auth/session", () => ({ getSession: async () => ({ user: { id: "u1", role: state.role } }) }));
 vi.mock("@/lib/services/studio-sessions.service", () => ({
@@ -17,7 +17,7 @@ vi.mock("@/lib/services/studio-sessions.service", () => ({
   },
 }));
 vi.mock("@/lib/services/bookings.service", () => ({ bookingsService: { listForOccurrence: async () => state.bookings } }));
-vi.mock("@/lib/services/payments.service", () => ({ paymentsService: { listForOccurrence: async () => state.payments } }));
+vi.mock("@/lib/services/payments.service", () => ({ paymentsService: { listForOccurrence: async () => { state.paymentCalls++; return state.payments; } } }));
 
 const { sessionsPageData, newSessionPageData, sessionDetailPageData } = await import("../sessions.page-data");
 
@@ -45,6 +45,7 @@ beforeEach(() => {
   state.row = occurrence;
   state.bookings = [];
   state.payments = [];
+  state.paymentCalls = 0;
 });
 
 describe("sessions page data", () => {
@@ -95,13 +96,26 @@ describe("sessions page data", () => {
     const json = JSON.stringify(out, (_k, v) => (typeof v === "bigint" ? "BIGINT" : v));
     expect(json).not.toContain("BIGINT");
     expect(json).not.toContain("proofKey");
-    expect(out.payments[0]).toEqual({
-      publicId: "pay_1", currency: "SGD", amount: "40.00", method: "etransfer", status: "pending_review", bookingPublicId: "bkg_1", seats: 2, discountLabel: "XP", discountTotal: "5.00",
-    });
     expect(out.bookings[0]).toEqual({ publicId: "bkg_1", family: "Tan", children: ["Mia"], seats: 2, status: "confirmed", paymentStatus: "paid" });
     state.role = "admin";
     out = await sessionDetailPageData("occ_1");
     expect(out.canCancel).toBe(true);
+    expect(out.payments[0]).toEqual({
+      publicId: "pay_1", currency: "SGD", amount: "40.00", method: "etransfer", status: "pending_review", bookingPublicId: "bkg_1", seats: 2, discountLabel: "XP", discountTotal: "5.00",
+    });
+  });
+
+  it("detail: payments are admin-only; a member with studioSession:read gets none and the query is not run", async () => {
+    state.payments = [{ publicId: "pay_1", currency: "SGD", amount: "40.00", method: "etransfer", status: "paid", bookingPublicId: "bkg_1", seats: 2, pricing: null }];
+    state.role = "member";
+    const member = await sessionDetailPageData("occ_1");
+    expect(member.payments).toEqual([]);
+    expect(state.paymentCalls).toBe(0);
+    expect(JSON.stringify(member)).not.toContain("40.00");
+    state.role = "admin";
+    const admin = await sessionDetailPageData("occ_1");
+    expect(admin.payments).toHaveLength(1);
+    expect(state.paymentCalls).toBe(1);
   });
 
   it("detail: a class id redirects to the class page; unknown or archived is not found", async () => {
