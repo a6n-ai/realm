@@ -5,7 +5,7 @@ import { addDaysIso } from "@foundry/commons/util/dates";
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 vi.mock("@tanstack/react-start", () => {
   const chain = { validator: () => chain, handler: (fn: unknown) => fn };
-  return { createServerFn: () => chain };
+  return { createServerFn: () => chain, createServerOnlyFn: (fn: unknown) => fn };
 });
 vi.mock("../../../src/lib/guarded", () => ({ guard: async () => undefined }));
 

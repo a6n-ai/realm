@@ -89,7 +89,7 @@ describe("inquiriesService.reassign", () => {
     await inquiriesService.reassign(inquiryPublicId, caller.publicId);
     await inquiriesService.reassign(inquiryPublicId, goodOwner.publicId);
     const [row] = await db.select().from(inquiries).where(eq(inquiries.publicId, inquiryPublicId));
-    const acts = await db.select().from(inquiryActivities).where(and(eq(inquiryActivities.inquiryId, row.id), eq(inquiryActivities.type, "reassigned")));
+    const acts = await db.select().from(inquiryActivities).where(and(eq(inquiryActivities.inquiryId, row.id), eq(inquiryActivities.type, "reassigned"))).orderBy(inquiryActivities.id);
     expect(acts.at(-1)?.details).toEqual({ from: caller.publicId, to: goodOwner.publicId });
   });
 

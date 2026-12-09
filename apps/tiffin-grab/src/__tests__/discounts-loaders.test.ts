@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@tanstack/react-start", () => {
   const chain = { validator: () => chain, handler: (fn: unknown) => fn };
-  return { createServerFn: () => chain };
+  return { createServerFn: () => chain, createServerOnlyFn: (fn: unknown) => fn };
 });
 const granted = new Set<string>();
 vi.mock("@/lib/auth/guards", () => ({ can: async (perm: Record<string, string[]>) => granted.has(Object.keys(perm)[0]!) }));
