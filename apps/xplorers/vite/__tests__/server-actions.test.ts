@@ -2,10 +2,12 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { packActionArgs, unpackActionArgs } from "../action-args";
 import { bridgeActionModule, serverActions } from "../server-actions";
 
 const bridge = (path: string) => bridgeActionModule(readFileSync(path, "utf8"), resolve(path));
 const SPIKE = {
+  "app/(dashboard)/dashboard/catalog/discounts/actions.ts": ["setDiscountCapAction", "createDiscountAction", "updateDiscountAction"],
   "app/(dashboard)/dashboard/settings/general/actions.ts": ["saveAppClock"],
   "app/(dashboard)/dashboard/tickets/actions.ts": ["setStatus", "replyTicket"],
   "app/(dashboard)/dashboard/wallet/actions.ts": ["savePayoutAction", "saveCoinRateAction", "saveWalletCapAction", "adjustFamilyCoinsAction"],
@@ -26,6 +28,17 @@ describe("bridgeActionModule", () => {
     const out = bridge("app/(dashboard)/dashboard/settings/general/actions.ts")!;
     expect(out).toContain("track(() => (impl.saveAppClock");
     expect(out).toContain("return settle(saveAppClock$fn(");
+  });
+
+  it("round-trips a useActionState action, (prev, form), and returns its error state", async () => {
+    type State = { error?: string; ok?: boolean };
+    const action = async (prev: State, form: FormData): Promise<State> => (Number(form.get("maxDiscountPct")) > 100 ? { error: "Too high" } : { ...prev, ok: true });
+    const form = new FormData();
+    form.set("maxDiscountPct", "150");
+    const args = unpackActionArgs(packActionArgs([{ ok: true }, form])) as [State, FormData];
+    expect(args[0]).toEqual({ ok: true });
+    expect(args[1].get("maxDiscountPct")).toBe("150");
+    expect(await action(...args)).toEqual({ error: "Too high" });
   });
 
   it("leaves a module without the directive alone", () => {

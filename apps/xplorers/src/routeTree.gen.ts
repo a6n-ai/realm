@@ -9,9 +9,16 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as DashboardRouteRouteImport } from './routes/dashboard/route'
 import { Route as IconDotsvgRouteImport } from './routes/icon[.]svg'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as DashboardCatalogDiscountsRouteImport } from './routes/dashboard/catalog/discounts'
 
+const DashboardRouteRoute = DashboardRouteRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IconDotsvgRoute = IconDotsvgRouteImport.update({
   id: '/icon.svg',
   path: '/icon.svg',
@@ -22,35 +29,62 @@ const ApiHealthRoute = ApiHealthRouteImport.update({
   path: '/api/health',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DashboardCatalogDiscountsRoute =
+  DashboardCatalogDiscountsRouteImport.update({
+    id: '/catalog/discounts',
+    path: '/catalog/discounts',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
+  '/dashboard': typeof DashboardRouteRouteWithChildren
   '/icon.svg': typeof IconDotsvgRoute
   '/api/health': typeof ApiHealthRoute
+  '/dashboard/catalog/discounts': typeof DashboardCatalogDiscountsRoute
 }
 export interface FileRoutesByTo {
+  '/dashboard': typeof DashboardRouteRouteWithChildren
   '/icon.svg': typeof IconDotsvgRoute
   '/api/health': typeof ApiHealthRoute
+  '/dashboard/catalog/discounts': typeof DashboardCatalogDiscountsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/dashboard': typeof DashboardRouteRouteWithChildren
   '/icon.svg': typeof IconDotsvgRoute
   '/api/health': typeof ApiHealthRoute
+  '/dashboard/catalog/discounts': typeof DashboardCatalogDiscountsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/icon.svg' | '/api/health'
+  fullPaths:
+    '/dashboard' | '/icon.svg' | '/api/health' | '/dashboard/catalog/discounts'
   fileRoutesByTo: FileRoutesByTo
-  to: '/icon.svg' | '/api/health'
-  id: '__root__' | '/icon.svg' | '/api/health'
+  to:
+    '/dashboard' | '/icon.svg' | '/api/health' | '/dashboard/catalog/discounts'
+  id:
+    | '__root__'
+    | '/dashboard'
+    | '/icon.svg'
+    | '/api/health'
+    | '/dashboard/catalog/discounts'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  DashboardRouteRoute: typeof DashboardRouteRouteWithChildren
   IconDotsvgRoute: typeof IconDotsvgRoute
   ApiHealthRoute: typeof ApiHealthRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/dashboard': {
+      id: '/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof DashboardRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/icon.svg': {
       id: '/icon.svg'
       path: '/icon.svg'
@@ -65,10 +99,30 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiHealthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/dashboard/catalog/discounts': {
+      id: '/dashboard/catalog/discounts'
+      path: '/catalog/discounts'
+      fullPath: '/dashboard/catalog/discounts'
+      preLoaderRoute: typeof DashboardCatalogDiscountsRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
   }
 }
 
+interface DashboardRouteRouteChildren {
+  DashboardCatalogDiscountsRoute: typeof DashboardCatalogDiscountsRoute
+}
+
+const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
+  DashboardCatalogDiscountsRoute: DashboardCatalogDiscountsRoute,
+}
+
+const DashboardRouteRouteWithChildren = DashboardRouteRoute._addFileChildren(
+  DashboardRouteRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
+  DashboardRouteRoute: DashboardRouteRouteWithChildren,
   IconDotsvgRoute: IconDotsvgRoute,
   ApiHealthRoute: ApiHealthRoute,
 }

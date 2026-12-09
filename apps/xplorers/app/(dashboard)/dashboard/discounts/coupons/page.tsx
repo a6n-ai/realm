@@ -5,7 +5,7 @@ import { requirePermission } from "@/lib/auth/guards";
 import { Button } from "@foundry/ui/button";
 import { getAppClock } from "@/lib/services/app-settings.service";
 import { couponsService } from "@/lib/services/discounts.service";
-import { canEditDiscounts } from "../discounts-header";
+import { canEditDiscounts } from "@/lib/discounts/can-edit";
 import { CouponsManager } from "./coupons-manager";
 
 export default async function CouponsPage() {

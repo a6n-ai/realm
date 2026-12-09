@@ -1,24 +1,12 @@
-/* eslint-disable react-hooks/purity */
 import Link from "next/link";
 import { PageShell, SectionCard } from "@foundry/design-system";
 import { Button } from "@foundry/ui/button";
-import { requirePermission } from "@/lib/auth/guards";
-import { getDiscountSettings } from "@/lib/services/app-settings.service";
-import { couponsService, discountsService } from "@/lib/services/discounts.service";
-import { canEditDiscounts, DiscountsHeader } from "../../discounts/discounts-header";
+import { DiscountsHeader } from "../../discounts/discounts-header";
 import { AllDiscountsTable } from "./all-discounts-table";
-import { buildRows } from "./build-rows";
+import type { AllRow } from "./build-rows";
 import { DiscountCapForm } from "./discount-cap-form";
 
-export default async function CatalogDiscountsPage() {
-  await requirePermission({ discount: ["read"] });
-  const [{ maxDiscountPct }, canEdit, discountRows, couponRows] = await Promise.all([
-    getDiscountSettings(),
-    canEditDiscounts(),
-    discountsService.listAll(),
-    couponsService.listAll(),
-  ]);
-  const rows = buildRows({ now: Date.now(), discounts: discountRows, coupons: couponRows });
+export function DiscountsView({ maxDiscountPct, canEdit, rows }: { maxDiscountPct: number; canEdit: boolean; rows: AllRow[] }) {
   return (
     <PageShell>
       <DiscountsHeader />
