@@ -8,6 +8,7 @@ const cookieSet = vi.fn();
 const cookieDelete = vi.fn();
 const jar = { value: undefined as string | undefined };
 vi.mock("@/lib/web/headers", () => ({
+  headers: async () => new Headers(),
   cookies: async () => ({ set: cookieSet, delete: cookieDelete, get: () => (jar.value ? { value: jar.value } : undefined) }),
 }));
 

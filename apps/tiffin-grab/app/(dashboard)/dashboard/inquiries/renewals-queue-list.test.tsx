@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render as rtlRender, screen, within } from "@testing-library/react";
 import { TimezoneProvider } from "@foundry/design-system/timezone-provider";
 import type { RenewalRow } from "@/lib/renewals/renewals.service";
+import { TestNavigation } from "@/lib/web/test-render";
 import { RenewalsQueueList } from "./renewals-queue-list";
 vi.mock("../renewals/actions", () => ({
   setTrackStatusAction: vi.fn(async () => ({ ok: true })),
@@ -17,7 +18,7 @@ vi.mock("@/lib/web/navigation", () => ({
   usePathname: () => "/dashboard/inquiries",
   useSearchParams: () => new URLSearchParams(),
 }));
-const render = (ui: ReactElement) => rtlRender(<TimezoneProvider tz="America/Toronto">{ui}</TimezoneProvider>);
+const render = (ui: ReactElement) => rtlRender(<TestNavigation><TimezoneProvider tz="America/Toronto">{ui}</TimezoneProvider></TestNavigation>);
 const plan = (over: Partial<RenewalRow>): RenewalRow => ({
   orderPublicId: "ord_1", customerPublicId: "cus_1", code: "A1", customerName: "Asha", phone: "+16475550001",
   planName: "Plan", mealSize: "Regular", lastTiffin: "2026-11-20", planTotal: "100", status: "none", trial: false,
