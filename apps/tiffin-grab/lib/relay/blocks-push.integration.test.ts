@@ -89,7 +89,6 @@ describe("pushBlocks", () => {
 });
 
 describe("blockParity", () => {
-  beforeEach(() => vi.stubEnv("EMAIL_VIA_RELAY", "1"));
   const add = async (address: string, reason: string, scope: "all" | "marketing") => {
     const [row] = await db
       .insert(messageSuppression)
@@ -146,6 +145,7 @@ describe("blockParity", () => {
   });
 
   it("is served by the block-parity cron mode", async () => {
+    vi.stubEnv("EMAIL_VIA_RELAY", "1");
     const res = await runNotificationsCron(new Request("http://x/api/cron/notifications?mode=block-parity"));
     expect(await res.json()).toMatchObject({ checked: expect.any(Number), missing: expect.any(Array) });
   });

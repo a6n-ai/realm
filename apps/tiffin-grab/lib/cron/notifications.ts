@@ -1,3 +1,4 @@
+import { emailViaRelay } from "@/lib/runtime/env";
 import { runCronJob } from "./run";
 
 /**
@@ -7,6 +8,8 @@ import { runCronJob } from "./run";
 export async function runNotificationsCron(request: Request): Promise<Response> {
   const params = new URL(request.url).searchParams;
   if (params.get("mode") === "block-parity") {
+    // A "clean" answer with Relay off would read as parity; say it was not checked.
+    if (!emailViaRelay()) return Response.json({ skipped: "off" });
     const { blockParity } = await import("@/lib/relay/blocks");
     return Response.json(await blockParity());
   }

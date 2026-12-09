@@ -4,7 +4,7 @@ import { z } from "zod";
 import { createLogger } from "@foundry/commons/logger";
 import { db, type Tx } from "@/db/client";
 import { messageSuppression, relayBlockQueue } from "@/db/schema";
-import { emailViaRelay, notifyFrom } from "@/lib/runtime/env";
+import { notifyFrom } from "@/lib/runtime/env";
 import { relayRpc, type RelayBlockImportRow, type RelayBlockReason, type RelayBlockSource, type RelayStream } from "./client";
 
 const log = createLogger("relay-blocks");
@@ -59,7 +59,6 @@ export async function pushBlocks(maxBatches = 4): Promise<{ pushed: number; pend
 
 /** Local email blocks that Relay does not hold with the same reason, on every stream or on the same one. */
 export async function blockParity(): Promise<{ checked: number; missing: string[] }> {
-  if (!emailViaRelay()) return { checked: 0, missing: [] };
   const { campaignConfig } = await import("@/lib/notifications/campaign-config");
   const from = (await campaignConfig())?.sender.email ?? notifyFrom().email;
   const local = await db
