@@ -10,7 +10,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, PageHeader } from "@foundry/design-system";
-import { requireAdmin } from "@/lib/auth/guards";
 
 type SettingsSection = {
   key: string;
@@ -20,9 +19,7 @@ type SettingsSection = {
   href: string;
 };
 
-export default async function SettingsPage() {
-  await requireAdmin();
-
+export function SettingsHomeView() {
   const sections: SettingsSection[] = [
     {
       key: "general",

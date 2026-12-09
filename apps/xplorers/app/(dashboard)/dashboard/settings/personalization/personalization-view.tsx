@@ -1,13 +1,9 @@
 import { SparklesIcon } from "lucide-react";
 import { PageHeader, SectionCard } from "@foundry/design-system";
-import { requireAdmin } from "@/lib/auth/guards";
-import { personalizationService } from "@/lib/services/personalization.service";
+import type { QuestionDto } from "@/lib/services/personalization.service";
 import { QuestionBuilder } from "./question-builder";
 
-export default async function PersonalizationSettingsPage() {
-  await requireAdmin();
-  const questions = await personalizationService.listAdmin();
-
+export function PersonalizationView({ questions }: { questions: QuestionDto[] }) {
   return (
     <div className="grid gap-6">
       <PageHeader

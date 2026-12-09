@@ -9,6 +9,8 @@ import { describe, expect, it } from "vitest";
 const LAYOUT_GUARDS = [
   { under: "/dashboard/discounts", call: 'guard({ discount: ["read"] })', was: "app/(dashboard)/dashboard/discounts/layout.tsx" },
   { under: "/dashboard/payments", call: "guardAdmin()", was: "app/(dashboard)/dashboard/payments/layout.tsx" },
+  { under: "/dashboard/settings", call: "guardAdmin()", was: "app/(dashboard)/dashboard/settings/layout.tsx" },
+  { under: "/dashboard/settings/payments", call: "guardAdmin()", was: "app/(dashboard)/dashboard/settings/payments/layout.tsx" },
   { under: "/dashboard/wallet", call: 'guard({ wallet: ["read"] })', was: "app/(dashboard)/dashboard/wallet/layout.tsx" },
 ] as const;
 
