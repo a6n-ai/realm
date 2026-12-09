@@ -6,7 +6,7 @@ import { invalidateCatalogSnapshot } from "@/lib/catalog/load";
 import { homePageData } from "../home.page-data";
 import { pricingPageData } from "../pricing.page-data";
 
-vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn, revalidatePath: vi.fn(), revalidateTag: vi.fn() }));
+vi.mock("@/lib/web/cache", () => ({ unstable_cache: (fn: unknown) => fn, revalidatePath: vi.fn(), revalidateTag: vi.fn() }));
 
 const PFX = "tpagecat";
 

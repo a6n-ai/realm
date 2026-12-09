@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-import { cookies, headers } from "next/headers";
-import { notFound, redirect } from "next/navigation";
+import { cookies, headers } from "@/lib/web/headers";
+import { notFound, redirect } from "@/lib/web/navigation";
 import { z } from "zod";
 import { activatePageData } from "@/lib/account/activate.page-data";
 import { customerFunnelUserId } from "@/lib/account/funnel-entry";

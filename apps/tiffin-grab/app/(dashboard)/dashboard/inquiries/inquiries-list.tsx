@@ -5,8 +5,8 @@ import { HoverHint } from "@/components/ds/hover-hint";
 import { pageOffset } from "@foundry/design-system/filters/parse-filter-state";
 import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { cn } from "@foundry/ui/cn";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/lib/web/link";
+import { useRouter } from "@/lib/web/navigation";
 import { toast } from "@foundry/ui/toast";
 import { formatPhone } from "@foundry/commons";
 import {

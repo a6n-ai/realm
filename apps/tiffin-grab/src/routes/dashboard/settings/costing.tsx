@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { CalculatorIcon } from "lucide-react";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { AssumptionsForm } from "@/app/(dashboard)/dashboard/analytics/profitability/assumptions-form";
 import Loading from "@/app/(dashboard)/dashboard/settings/costing/loading";
 import { PageHeader } from "@/components/ds";

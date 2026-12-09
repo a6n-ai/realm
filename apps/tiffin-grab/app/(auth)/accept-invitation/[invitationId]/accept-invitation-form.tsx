@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 import { Loader2 } from "lucide-react";
 import { CodeOtp, AuthPanel, AuthScreen } from "@foundry/auth-ui";
 import { authClient } from "@/lib/auth/client";

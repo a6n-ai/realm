@@ -7,7 +7,7 @@ import { presetRange } from "@/lib/analytics/date-presets";
 const TZ = "America/Toronto";
 const h = vi.hoisted(() => ({ nav: vi.fn(), search: "" }));
 
-vi.mock("next/navigation", () => ({
+vi.mock("@/lib/web/navigation", () => ({
   usePathname: () => "/dashboard/orders",
   useSearchParams: () => new URLSearchParams(h.search),
 }));

@@ -1,5 +1,5 @@
 import { isCustomerRole } from "@/lib/roles";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { ChevronLeft, ChevronRight, LifeBuoy, Wallet } from "lucide-react";
 import type { ReactNode } from "react";
 import { type RoleValue } from "@foundry/commons";

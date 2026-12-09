@@ -7,7 +7,7 @@ vi.mock("@tanstack/react-start", () => {
 const granted = new Set<string>();
 vi.mock("@/lib/auth/guards", () => ({ can: async (perm: Record<string, string[]>) => granted.has(Object.keys(perm)[0]!) }));
 vi.mock("../lib/guarded", () => ({ guard: vi.fn() }));
-vi.mock("next/navigation", () => ({
+vi.mock("@/lib/web/navigation", () => ({
   notFound: () => {
     throw new Error("NOT_FOUND");
   },

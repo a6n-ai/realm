@@ -4,7 +4,7 @@ import { eq, inArray } from "drizzle-orm";
 // Real better-auth + DB: sendCustomerInvite -> magic link -> outbox row, then
 // the emailed link signs the customer in and lands on /me. Only the Next
 // request scope is stubbed.
-vi.mock("next/headers", () => ({
+vi.mock("@/lib/web/headers", () => ({
   headers: async () => new Headers(),
   cookies: async () => ({ get: () => undefined, getAll: () => [], set: () => {}, delete: () => {} }),
 }));

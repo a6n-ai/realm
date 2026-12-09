@@ -4,8 +4,8 @@ import { initials } from "@foundry/ui/initials";
 import { GENERIC_CLIENT_ERROR } from "@foundry/commons/util/client-error";
 import type { ComponentType } from "react";
 import { useRef, useState, useCallback } from "react";
-import { useRouter } from "next/navigation";
-import dynamic from "next/dynamic";
+import { useRouter } from "@/lib/web/navigation";
+import dynamic from "@/lib/web/dynamic";
 import type { Area, CropperProps } from "react-easy-crop";
 
 // next/dynamic's return type drops the optionality of the class component's defaultProps.

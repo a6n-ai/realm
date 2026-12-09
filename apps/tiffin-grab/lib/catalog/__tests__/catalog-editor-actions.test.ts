@@ -8,7 +8,7 @@ import { durationPackages } from "@/db/schema";
 // the editor passes a public_id (NOT the bigint id) and the service resolves it.
 const requirePermission = vi.fn(async () => undefined);
 vi.mock("@/lib/auth/guards", () => ({ requirePermission }));
-vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
+vi.mock("@/lib/web/cache", () => ({ revalidatePath: () => undefined }));
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 
 const { retireItem, reactivateItem, saveItem } = await import(

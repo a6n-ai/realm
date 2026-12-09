@@ -4,7 +4,7 @@ const set = vi.fn();
 vi.mock("@/lib/auth/guards", () => ({ requirePermission: async () => undefined }));
 vi.mock("@/lib/deliveries/set-app-settings", () => ({ setAppSettings: (...a: unknown[]) => set(...a) }));
 vi.mock("@/lib/catalog/load", () => ({ invalidateCatalogSnapshot: async () => undefined }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/web/cache", () => ({ revalidatePath: vi.fn() }));
 
 const { saveAppSettings } = await import("../actions");
 const input = { timezone: "America/Toronto", currency: "CAD", defaultCountry: null, defaultMaxPauses: null, defaultMaxPauseDaysTotal: null, defaultMaxPauseStretchDays: null };

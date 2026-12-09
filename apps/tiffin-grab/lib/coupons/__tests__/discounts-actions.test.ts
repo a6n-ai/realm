@@ -6,7 +6,7 @@ import { eq, ne } from "drizzle-orm";
 // rep_daily guard and that a public coupon round-trips by public_id.
 const requirePermission = vi.fn(async () => undefined);
 vi.mock("@/lib/auth/guards", () => ({ requirePermission }));
-vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
+vi.mock("@/lib/web/cache", () => ({ revalidatePath: () => undefined }));
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 
 const { db } = await import("@/db/client");

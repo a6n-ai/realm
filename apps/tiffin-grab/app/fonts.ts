@@ -1,4 +1,4 @@
-import localFont from "next/font/local";
+import localFont from "@/lib/web/font";
 
 // Same files as `geist/font/*`, redeclared with preload: false. The package's
 // exports preload every face (importing GeistPixelCircle pulled in all five

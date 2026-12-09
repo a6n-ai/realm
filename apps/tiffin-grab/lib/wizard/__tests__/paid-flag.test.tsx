@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WIZARD_STORAGE_KEY } from "@/lib/wizard/session";
 
 const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("@/lib/web/navigation", () => ({ useRouter: () => router }));
 
 import { PAID_KEY, markPaid, useBounceAfterPaid } from "../paid-flag";
 

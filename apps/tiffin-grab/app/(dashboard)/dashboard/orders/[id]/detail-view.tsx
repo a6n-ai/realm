@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { EyeIcon, FileDownIcon, PackageIcon } from "lucide-react";
 import { formatMoney as fmt } from "@foundry/commons";
 import { Button } from "@foundry/ui/button";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import type { ComponentProps } from "react";
 
 /** A plain link (/subscribe redirects signed-in visitors): a client useSession() cost ~480 ms Worker CPU per public view. */

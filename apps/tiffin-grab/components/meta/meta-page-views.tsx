@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/lib/web/navigation";
 import { trackMeta } from "@foundry/meta-pixel/client";
 import { pageSite, subscribeMetaPixel } from "@/lib/meta/browser";
 import { sendMetaClientEvent } from "@/lib/meta/actions";

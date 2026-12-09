@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { Button } from "@foundry/ui/button";
 
 /** Menus are per food category; staff pick which one they are working in (default Indian). */

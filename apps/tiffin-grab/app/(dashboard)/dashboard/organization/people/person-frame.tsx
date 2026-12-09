@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { ArrowLeftIcon } from "lucide-react";
 
 export function PersonFrame({ children }: { children: ReactNode }) {

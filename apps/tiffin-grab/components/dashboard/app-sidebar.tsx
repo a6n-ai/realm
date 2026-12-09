@@ -39,9 +39,9 @@ import {
 import { signOut } from "@/lib/auth/client";
 import { lockSession } from "@/lib/auth/lock-actions";
 import type { Section } from "@/lib/services/section-seen.service";
-import Link, { useLinkStatus } from "next/link";
+import Link, { useLinkStatus } from "@/lib/web/link";
 import { BrandMark, BrandWordmark } from "@/components/brand-logo";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter } from "@/lib/web/navigation";
 import { cn } from "@foundry/ui/cn";
 import {
   Sidebar,

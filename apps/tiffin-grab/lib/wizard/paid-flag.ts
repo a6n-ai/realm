@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 import { sessionStore } from "@foundry/ui/safe-storage";
 import { wizardSession } from "@/lib/wizard/session";
 

@@ -16,7 +16,7 @@ describe("next/font shim", () => {
     const files = execFileSync("git", ["ls-files", "app", "components"], { encoding: "utf8" }).split("\n").filter((f) => /\.tsx?$/.test(f));
     const variables = files.flatMap((f) => {
       const src = readFileSync(f, "utf8");
-      return /next\/font\//.test(src) ? [...src.matchAll(/variable:\s*"--([\w-]+)"/g)].map((m) => m[1]!) : [];
+      return /lib\/web\/font/.test(src) ? [...src.matchAll(/variable:\s*"--([\w-]+)"/g)].map((m) => m[1]!) : [];
     });
     expect(variables.length).toBeGreaterThanOrEqual(6);
     for (const v of new Set(variables)) expect(css, v).toMatch(new RegExp(`\\.tg-${v}\\s*\\{[^}]*--${v}:`));

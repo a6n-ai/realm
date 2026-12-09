@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 import { Button, Card, Field } from "@/components/kit";
 import { enterReferralCode } from "@/lib/referrals/customer-actions";
 

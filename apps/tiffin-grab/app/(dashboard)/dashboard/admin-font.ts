@@ -1,4 +1,4 @@
-import localFont from "next/font/local";
+import localFont from "@/lib/web/font";
 
 // Own module, not app/fonts.ts: next/font preloads per importing module, so only dashboard routes preload
 // this Geist file. Without the preload the admin shell paints in the fallback face first.

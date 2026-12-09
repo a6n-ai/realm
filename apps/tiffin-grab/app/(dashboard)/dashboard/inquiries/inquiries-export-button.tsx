@@ -1,6 +1,6 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { useSearchParams } from "@/lib/web/navigation";
 import { DownloadIcon } from "lucide-react";
 import { Button } from "@foundry/ui/button";
 

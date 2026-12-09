@@ -2,8 +2,8 @@
 "use client";
 import { initials } from "@foundry/ui/initials";
 
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import Link from "@/lib/web/link";
+import { usePathname, useRouter } from "@/lib/web/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { CalendarDays, ChevronDown, Clock, Ellipsis, Gift, LifeBuoy, Plus, RefreshCw, Wallet, User, UtensilsCrossed } from "lucide-react";
 import { useTheme } from "@foundry/themes";

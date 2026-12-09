@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { Loader2 } from "lucide-react";
 import { MotionConfig, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";

@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies } from "@/lib/web/headers";
 import { isProduction } from "@/lib/runtime/env";
 
 export const LOCK_COOKIE = "tg_locked";

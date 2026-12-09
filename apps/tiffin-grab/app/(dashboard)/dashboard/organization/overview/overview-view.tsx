@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { SectionCard } from "@/components/ds";
 import { StatCards, StatCardsSkeleton } from "@/components/dashboard/stat-cards";
 import type { Attention } from "@/lib/services/org-health";

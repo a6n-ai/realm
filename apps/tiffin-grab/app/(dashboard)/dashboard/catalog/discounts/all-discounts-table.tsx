@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/lib/web/link";
+import { useRouter } from "@/lib/web/navigation";
 import { InboxIcon, PencilIcon, PlusIcon, ExternalLinkIcon } from "lucide-react";
 import { Button } from "@foundry/ui/button";
 import { Badge } from "@foundry/ui/badge";

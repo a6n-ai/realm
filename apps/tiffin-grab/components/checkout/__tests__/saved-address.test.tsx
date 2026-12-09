@@ -16,7 +16,7 @@ vi.mock("@foundry/design-system/timezone-provider", () => ({ useTimezone: () => 
 vi.mock("@foundry/ui/toast", () => ({ toast: { error: vi.fn() } }));
 // Stable router: Checkout has an effect keyed on [router]; a new object per call re-renders forever.
 const mockRouter = { push: vi.fn(), replace: vi.fn() };
-vi.mock("next/navigation", () => ({ useRouter: () => mockRouter }));
+vi.mock("@/lib/web/navigation", () => ({ useRouter: () => mockRouter }));
 const confirmSubscription = vi.fn().mockResolvedValue({ waitlisted: false, deploymentId: "SUB-1", publicId: "ord_1" });
 vi.mock("@/lib/checkout/actions", () => ({ confirmSubscription: (...a: unknown[]) => confirmSubscription(...a) }));
 vi.mock("@/lib/wizard/actions", () => ({

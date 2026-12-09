@@ -11,7 +11,7 @@ const { revalidatePath, purgeEdgePages, evictAll, set, get, scheduleSiteRefreshW
   computeSiteNextAt: vi.fn(async () => 99_000),
 }));
 
-vi.mock("next/cache", () => ({ revalidatePath }));
+vi.mock("@/lib/web/cache", () => ({ revalidatePath }));
 vi.mock("@/lib/landing/edge-purge", () => ({ purgeEdgePages }));
 vi.mock("@/lib/cache", () => ({ sharedCache: (name: string) => ({ evictAll: () => evictAll(name), set, get }), configCache: () => ({ evictAll: async () => undefined, set, get }) }));
 vi.mock("@/db/client", () => ({ db: {} }));

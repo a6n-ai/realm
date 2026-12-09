@@ -1,7 +1,7 @@
 "use client";
 
 import { ViewTransition, type ReactNode } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/lib/web/navigation";
 
 // Navigations tagged nav-forward / nav-back (Link or router.push `transitionTypes`) slide
 // that way; every other route change (plain links, browser back) gets a short fade.

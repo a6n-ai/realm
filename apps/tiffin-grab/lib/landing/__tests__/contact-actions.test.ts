@@ -10,7 +10,7 @@ const tracked = vi.hoisted(() => ({ calls: 0 }));
 vi.mock("@/lib/services/tracking", () => ({ trackConversion: () => { tracked.calls++; } }));
 const captcha = vi.hoisted(() => ({ on: false }));
 vi.mock("@/lib/auth/captcha", () => ({ captchaPasses: async (t: string | null | undefined) => !captcha.on || t === "ok" }));
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/web/headers", () => ({ headers: async () => new Headers() }));
 
 const { createWebsiteInquiry } = await import("../contact-actions");
 

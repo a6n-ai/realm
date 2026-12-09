@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { ActivityIcon, CalendarClockIcon, CoinsIcon, CreditCardIcon, MapPinIcon, PackageIcon, RefreshCwIcon, UsersIcon, WalletIcon } from "lucide-react";
 import { formatMoney } from "@foundry/commons";
 import { Badge } from "@foundry/ui/badge";

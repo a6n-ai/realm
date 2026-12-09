@@ -16,7 +16,7 @@ vi.mock("../../members/actions", () => ({
 }));
 vi.mock("@foundry/ui/toast", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 // DataTable reads "q" URL state via next/navigation hooks; stub them for jsdom.
-vi.mock("next/navigation", () => ({
+vi.mock("@/lib/web/navigation", () => ({
   useRouter: () => ({ replace: () => {}, push: () => {} }),
   usePathname: () => "/x",
   useSearchParams: () => new URLSearchParams(),

@@ -4,8 +4,8 @@ const holders = vi.hoisted(() => ({ counts: {} as Record<string, number> }));
 const orgRoleApi = vi.hoisted(() => ({ createOrgRole: vi.fn(), updateOrgRole: vi.fn(), deleteOrgRole: vi.fn() }));
 
 vi.mock("@/lib/auth/guards", () => ({ requirePermission: vi.fn(), assertStaffSession: vi.fn() }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("next/headers", () => ({ headers: vi.fn().mockResolvedValue(new Headers()) }));
+vi.mock("@/lib/web/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/web/headers", () => ({ headers: vi.fn().mockResolvedValue(new Headers()) }));
 vi.mock("@/lib/auth/session", () => ({ getSession: vi.fn().mockResolvedValue({ user: { id: "usr_me" }, session: { activeOrganizationId: "org_1" } }) }));
 vi.mock("@/lib/identity/audit", () => ({ recordAudit: vi.fn() }));
 vi.mock("@/lib/identity/user-ids", () => ({ userIdByPublicId: vi.fn().mockResolvedValue(7n) }));

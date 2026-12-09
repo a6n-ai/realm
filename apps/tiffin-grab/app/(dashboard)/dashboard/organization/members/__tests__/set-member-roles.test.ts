@@ -23,8 +23,8 @@ vi.mock("@/lib/services/organizations.service", () => ({
   countOwners: vi.fn(),
   getMemberOrganizations: vi.fn().mockResolvedValue([]),
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("next/headers", () => ({ headers: vi.fn().mockResolvedValue(new Headers()) }));
+vi.mock("@/lib/web/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/web/headers", () => ({ headers: vi.fn().mockResolvedValue(new Headers()) }));
 vi.mock("@/db/client", () => ({ db: { select: () => ({ from: () => ({ where: () => ({ limit: async () => [] }) }) }) } }));
 vi.mock("@/lib/auth", () => ({ auth: { api: { updateMemberRole: vi.fn().mockResolvedValue({ member: {} }) } } }));
 

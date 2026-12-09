@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 import { toast } from "@foundry/ui/toast";
 import { UsersIcon } from "lucide-react";
 import { RoleChips, chipState } from "@foundry/crm";

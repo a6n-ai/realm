@@ -15,7 +15,7 @@ vi.mock("@/lib/auth/guards", () => ({
     throw new Error("forbidden");
   }),
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/web/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/settings", () => ({
   getAppSettings: vi.fn(async () => ({ currency: "CAD" })),
 }));

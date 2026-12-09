@@ -5,7 +5,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { TimezoneProvider } from "@foundry/design-system/timezone-provider";
 import { RenewalReminders } from "./renewal-history";
 
-vi.mock("next/navigation", () => ({
+vi.mock("@/lib/web/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
   usePathname: () => "/dashboard/renewals",
   useSearchParams: () => new URLSearchParams(),

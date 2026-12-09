@@ -7,7 +7,7 @@ vi.mock("@tanstack/react-start", () => {
 const order: string[] = [];
 const guard = vi.fn(async () => void order.push("guard"));
 vi.mock("../lib/guarded", () => ({ guard }));
-vi.mock("next/navigation", () => ({
+vi.mock("@/lib/web/navigation", () => ({
   notFound: () => {
     throw new Error("NOT_FOUND");
   },

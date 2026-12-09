@@ -2,7 +2,7 @@
 
 import { revalidateOrder } from "@/lib/revalidate";
 import type { DropOffValue } from "@/lib/catalog/drop-off";
-import { revalidatePath } from "next/cache";
+import { revalidatePath } from "@/lib/web/cache";
 import type { AddressInput } from "@foundry/address";
 import { NotFoundError, ValidationError } from "@foundry/commons";
 import { currentUserId } from "@/lib/services/session-service";

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { MegaphoneIcon, PlusIcon } from "lucide-react";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { SitePicker } from "@/app/(dashboard)/dashboard/settings/_components/site-picker";
 import Loading from "@/app/(dashboard)/dashboard/settings/promotions/(index)/loading";
 import { PromotionRowActions } from "@/app/(dashboard)/dashboard/settings/promotions/promotion-row-actions";

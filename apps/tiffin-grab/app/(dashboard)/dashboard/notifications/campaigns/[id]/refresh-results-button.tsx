@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 import { toast } from "@foundry/ui/toast";
 import { RefreshCwIcon } from "lucide-react";
 import { Button } from "@foundry/ui/button";

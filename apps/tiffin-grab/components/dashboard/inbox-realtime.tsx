@@ -2,7 +2,7 @@
 "use client";
 
 import { useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 import { useChannel } from "@foundry/realtime/client";
 import type { RealtimeEvent } from "@foundry/realtime";
 import type { RealtimeBootstrap } from "@/components/notifications/realtime";

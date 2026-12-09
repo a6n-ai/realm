@@ -4,7 +4,7 @@ import { nextWeekday } from "@foundry/commons";
 
 // Real better-auth + DB: the reminder's magic link must sign the customer in
 // and land on Finances → Bills. Only the Next request scope is stubbed.
-vi.mock("next/headers", () => ({
+vi.mock("@/lib/web/headers", () => ({
   headers: async () => new Headers(),
   cookies: async () => ({ get: () => undefined, getAll: () => [], set: () => {}, delete: () => {} }),
 }));

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "@/lib/web/navigation";
 import { FilterXIcon } from "lucide-react";
 import { Button } from "@foundry/ui/button";
 import { useListNav } from "@/components/ds";

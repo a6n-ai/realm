@@ -1,4 +1,4 @@
-import { revalidatePath } from "next/cache";
+import { revalidatePath } from "@/lib/web/cache";
 import type { z } from "zod";
 import { ValidationError } from "@foundry/commons";
 import { assertStaffSession, requirePermission } from "@/lib/auth/guards";

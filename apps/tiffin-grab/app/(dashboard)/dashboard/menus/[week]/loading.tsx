@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { ArrowLeft, CalendarIcon } from "lucide-react";
 import { PageHeader, PageShell, SectionCard } from "@/components/ds";
 import { MenuBuilderSkeleton } from "../menu-builder";

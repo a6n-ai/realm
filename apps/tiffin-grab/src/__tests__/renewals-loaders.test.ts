@@ -6,7 +6,7 @@ vi.mock("@tanstack/react-start", () => {
 });
 const guard = vi.fn();
 vi.mock("../lib/guarded", () => ({ guard }));
-vi.mock("next/navigation", () => ({
+vi.mock("@/lib/web/navigation", () => ({
   notFound: () => {
     throw new Error("NOT_FOUND");
   },

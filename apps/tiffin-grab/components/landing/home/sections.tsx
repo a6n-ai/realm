@@ -1,7 +1,7 @@
 import { formatMoney } from "@foundry/commons";
 import { WEEK_DAYS } from "@/lib/deliveries/schedule/delivery-days";
-import Image, { type StaticImageData } from "next/image";
-import Link from "next/link";
+import Image, { type StaticImageData } from "@/lib/web/image";
+import Link from "@/lib/web/link";
 import { FaqAccordion } from "@/components/landing/faq-accordion";
 import { BuildTiffinLink } from "@/components/landing/build-tiffin-link";
 import { ArrowRight, Calculator, CalendarDays, CalendarRange, ChevronRight, Coins, CookingPot, Salad, Share2, UtensilsCrossed, type LucideIcon } from "lucide-react";

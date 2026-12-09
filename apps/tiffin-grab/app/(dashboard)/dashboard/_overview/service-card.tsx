@@ -4,7 +4,7 @@ import { SegmentedBar } from "@/components/dashboard/analytics/charts";
 import type { serviceData } from "@/lib/overview/overview.page-data";
 import { FooterLink } from "./footer-link";
 import { Badge } from "@/components/reui/badge";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 
 const hourLabel = (h: number) => `${h % 12 || 12}:00 ${h < 12 ? "AM" : "PM"}`;
 

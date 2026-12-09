@@ -7,7 +7,7 @@ vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 const cookieSet = vi.fn();
 const cookieDelete = vi.fn();
 const jar = { value: undefined as string | undefined };
-vi.mock("next/headers", () => ({
+vi.mock("@/lib/web/headers", () => ({
   cookies: async () => ({ set: cookieSet, delete: cookieDelete, get: () => (jar.value ? { value: jar.value } : undefined) }),
 }));
 

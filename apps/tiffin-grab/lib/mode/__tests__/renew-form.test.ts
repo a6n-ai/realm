@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ cookie: undefined as string | undefined, orders: [] as string[], open: [] as string[] }));
 
-vi.mock("next/headers", () => ({
+vi.mock("@/lib/web/headers", () => ({
   headers: async () => new Headers({ host: "app.tiffingrab.ca", "x-route": "/me/renew" }),
   cookies: async () => ({ get: (n: string) => (n === "tg_mode" && state.cookie ? { value: state.cookie } : undefined) }),
 }));

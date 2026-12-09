@@ -1,8 +1,8 @@
 "use client";
 
 import { initials } from "@foundry/ui/initials";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import Link from "@/lib/web/link";
+import { usePathname } from "@/lib/web/navigation";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Calculator, ChevronLeft, ChevronRight, Gift, House, TicketPercent, UtensilsCrossed } from "lucide-react";
 import { WhatsAppDockLink } from "@/components/landing/whats-app-glyph";

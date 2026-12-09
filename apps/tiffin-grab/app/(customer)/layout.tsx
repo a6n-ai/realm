@@ -1,6 +1,6 @@
 import "@/app/styles/app.css";
 import { Suspense, type ReactNode } from "react";
-import { cookies, headers } from "next/headers";
+import { cookies, headers } from "@/lib/web/headers";
 import { CustomerLayoutView } from "@/components/customer/shell/customer-layout-view";
 import { customerGate } from "@/lib/account/customer-gate";
 import { customerShellData } from "@/lib/account/customer-shell.page-data";

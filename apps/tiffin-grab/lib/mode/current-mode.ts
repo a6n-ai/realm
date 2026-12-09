@@ -1,4 +1,4 @@
-import { cookies, headers } from "next/headers";
+import { cookies, headers } from "@/lib/web/headers";
 import type { PlanType } from "@/db/schema/enums";
 import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
 import { customerModes } from "./customer-modes";

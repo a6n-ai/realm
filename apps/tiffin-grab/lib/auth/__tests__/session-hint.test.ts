@@ -1,12 +1,17 @@
-import { NextRequest, NextResponse } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { syncSessionHint } from "../session-hint";
 
-const run = (cookie?: string) => {
-  const res = NextResponse.next();
-  const req = new NextRequest("https://tiffingrab.ca/", { headers: cookie ? { cookie } : {} });
-  syncSessionHint({ get: (n) => req.cookies.get(n)?.value, has: (n) => req.cookies.has(n) }, res.cookies);
-  return res.headers.get("set-cookie");
+type Options = { domain?: string; maxAge: number; httpOnly?: boolean };
+
+// The Set-Cookie line the jar would write, or null when nothing was set.
+const run = (cookie = "") => {
+  const sent = new Map(cookie.split("; ").filter(Boolean).map((p) => p.split("=") as [string, string]));
+  let line: string | null = null;
+  syncSessionHint(
+    { get: (n) => sent.get(n), has: (n) => sent.has(n) },
+    { set: (name, value, o) => (line = `${name}=${value}; Max-Age=${(o as Options).maxAge}${(o as Options).domain ? `; Domain=${(o as Options).domain}` : ""}${(o as Options).httpOnly ? "; HttpOnly" : ""}`) },
+  );
+  return line as string | null;
 };
 
 describe("syncSessionHint", () => {

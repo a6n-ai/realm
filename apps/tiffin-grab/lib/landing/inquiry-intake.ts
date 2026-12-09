@@ -6,7 +6,7 @@ import { appPhoneCountry } from "@/lib/services/contact";
 import { trackConversion } from "@/lib/services/tracking";
 import { siteForPlanType, type Brand } from "@/lib/brand";
 import { planTypeForHost } from "@/lib/routing/apex";
-import { headers } from "next/headers";
+import { headers } from "@/lib/web/headers";
 
 export interface ContactInput {
   fullName: string;

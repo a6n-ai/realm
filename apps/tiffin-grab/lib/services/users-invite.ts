@@ -1,4 +1,4 @@
-import { headers } from "next/headers";
+import { headers } from "@/lib/web/headers";
 import { createStaffInvite } from "@foundry/auth";
 import { ValidationError } from "@foundry/commons";
 import { auth } from "@/lib/auth";

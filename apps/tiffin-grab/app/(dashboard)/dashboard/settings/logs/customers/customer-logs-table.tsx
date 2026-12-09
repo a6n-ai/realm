@@ -1,7 +1,7 @@
 "use client";
 
 import { pageOffset } from "@foundry/design-system/filters/parse-filter-state";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { UserRoundSearchIcon } from "lucide-react";
 import { Badge } from "@foundry/ui/badge";
 import { TableCell } from "@foundry/ui/table";

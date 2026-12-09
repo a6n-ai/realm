@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MenuBuilder } from "../menu-builder";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
+vi.mock("@/lib/web/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 vi.mock("../actions", () => ({
   setDaySide: vi.fn(async () => ({ ok: true })), setSideDefault: vi.fn(async () => ({ ok: true })),
   markReady: vi.fn(), backToDraft: vi.fn(), releaseWeek: vi.fn(), saveWeek: vi.fn(), amendImpact: vi.fn(), copyWeek: vi.fn(), createDish: vi.fn(),

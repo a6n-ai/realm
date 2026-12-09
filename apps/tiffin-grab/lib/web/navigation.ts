@@ -49,6 +49,9 @@ const local = (href: string) => {
   return isPortedPath(href) && isAppPath(href.split(/[?#]/)[0]!) === isAppPath(window.location.pathname) ? href : null;
 };
 
+// transitionTypes is accepted for callers that pass it; view transitions are not wired here.
+type NavigateOptions = { scroll?: boolean; transitionTypes?: string[] };
+
 export function useRouter() {
   const router = useTanstackRouter();
   return useMemo(() => {
@@ -62,8 +65,8 @@ export function useRouter() {
       return router.navigate({ to: pathname, search: parseSearch(search), hash: hash.slice(1), replace, resetScroll: false });
     };
     return {
-      push: (href: string, options?: { scroll?: boolean }) => go(href, false, options?.scroll),
-      replace: (href: string, options?: { scroll?: boolean }) => go(href, true, options?.scroll),
+      push: (href: string, options?: NavigateOptions) => go(href, false, options?.scroll),
+      replace: (href: string, options?: NavigateOptions) => go(href, true, options?.scroll),
       back: () => router.history.back(),
       forward: () => router.history.forward(),
       refresh: () => void router.invalidate(),

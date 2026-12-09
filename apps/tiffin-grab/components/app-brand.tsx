@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { BrandMark, BrandWordmark } from "@/components/brand-logo";
 
 export function AppBrand({

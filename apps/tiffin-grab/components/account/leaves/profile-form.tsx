@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "@foundry/ui/toast";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 import { Loader2 } from "lucide-react";
 import { Button } from "@foundry/ui/button";
 import {

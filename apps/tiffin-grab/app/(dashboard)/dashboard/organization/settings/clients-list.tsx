@@ -2,8 +2,8 @@
 
 import type { ClientListRow } from "@/lib/services/organization.page-data";
 import { useMemo } from "react";
-import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import Link from "@/lib/web/link";
+import { usePathname, useSearchParams } from "@/lib/web/navigation";
 import { Building2 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@foundry/ui/select";
 import { TableCell } from "@foundry/ui/table";

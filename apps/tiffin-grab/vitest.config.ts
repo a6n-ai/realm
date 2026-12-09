@@ -3,6 +3,7 @@ import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 import { databaseUrl } from "./lib/runtime/env";
+import { nextAliases } from "./vite/next-aliases";
 
 const ROOT = fileURLToPath(new URL(".", import.meta.url));
 const SKIP_DIRS = new Set(["node_modules", ".next", "dist", "skeleton-audit", ".turbo"]);
@@ -33,11 +34,11 @@ export default defineConfig({
       "@": fileURLToPath(new URL(".", import.meta.url)),
       // The real package throws outside a Next server build.
       "server-only": fileURLToPath(new URL("./vitest.server-only-stub.ts", import.meta.url)),
+      // The build's alias map: a shared package's `next/navigation` and the app's `@/lib/web/navigation` are one module,
+      // so one vi.mock reaches both.
+      ...nextAliases(new URL(".", import.meta.url)),
     },
-    // pnpm installs two physical `next` copies (differing peer sets), so the app
-    // and @foundry/* packages import different `next/navigation` modules — a
-    // `vi.mock("next/navigation")` would only patch one. Dedupe to a single copy.
-    dedupe: ["next", "@foundry/commons"],
+    dedupe: ["@foundry/commons"],
   },
   test: {
     environment: "node",

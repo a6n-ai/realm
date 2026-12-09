@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { ArrowLeft, ImagePlus, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button, type Tone } from "@/components/kit";

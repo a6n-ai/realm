@@ -22,7 +22,7 @@ vi.mock("@foundry/auth/session", () => ({
   createGetSession: ({ auth }: { auth: { api: { getSession: (c: object) => unknown } } }) => () => auth.api.getSession({}),
 }));
 vi.mock("@foundry/auth", () => ({ ensureActiveOrganization: ensureActive }));
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/web/headers", () => ({ headers: async () => new Headers() }));
 
 const { cache } = await import("../request-cache");
 const { withRequestContext } = await import("../../worker-context");

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { PackageIcon } from "lucide-react";
 import { formatMoney as fmt } from "@foundry/commons";
 import { DataTable, SearchInput, OrderStatusBadge, type Column } from "@/components/ds";

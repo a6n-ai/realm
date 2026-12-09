@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { notFound } from "next/navigation";
+import { notFound } from "@/lib/web/navigation";
 import { z } from "zod";
 import { notificationActivityPageData } from "@/lib/notifications/activity.page-data";
 import { loadNotificationLogs, loadSuppressedAddresses, suppressionSummary } from "@/lib/notifications/logs-query";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { ArrowRightIcon } from "lucide-react";
 
 /** Card footer link, pinned to the card bottom so side-by-side cards line up. */

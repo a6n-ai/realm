@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/lib/web/navigation";
 
 // The html background follows the section at the screen edge, so overscroll and Safari's status bar strip match it.
 // Nothing is drawn: fixed 1px edge lines showed as bars on iOS 26.

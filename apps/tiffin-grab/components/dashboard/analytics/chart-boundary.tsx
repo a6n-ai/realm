@@ -1,7 +1,7 @@
 "use client";
 
-import { catchError, type ErrorInfo } from "next/error";
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { catchError, type ErrorInfo } from "@/lib/web/error";
+import { useRouter, useSearchParams, usePathname } from "@/lib/web/navigation";
 import { AlertCircleIcon, FilterXIcon, InboxIcon } from "lucide-react";
 import { Button } from "@foundry/ui/button";
 import { EmptyState } from "@/components/ds";

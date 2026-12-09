@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { ArrowLeftRightIcon, ArrowRightIcon, LayersIcon, ListChecksIcon, UtensilsCrossedIcon } from "lucide-react";
 import { Card, CardContent, CardHeader, PageHeader, PageShell } from "@/components/ds";
 import { catalogIndexEntries } from "@/lib/catalog/resource-config";

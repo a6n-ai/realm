@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import { Card } from "@foundry/ui/card";
 import { Skeleton } from "@foundry/ui/skeleton";

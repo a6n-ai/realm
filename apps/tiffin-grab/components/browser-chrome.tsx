@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/lib/web/navigation";
 import { useTheme } from "@foundry/themes";
 
 function setMeta(name: string, content: string) {

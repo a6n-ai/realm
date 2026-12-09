@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { Button, Card, Notice, Pill } from "@/components/kit";
 import { FONT } from "@/components/kit/cn";
 import type { EndedPlan, WaitlistedSubscription } from "@/lib/deliveries/customer-deliveries.service";

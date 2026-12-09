@@ -4,7 +4,7 @@ import { isCustomerRole } from "@/lib/roles";
 import { StaffInviteError } from "@foundry/auth";
 import { ForbiddenError, ValidationError } from "@foundry/commons";
 import { and, eq } from "drizzle-orm";
-import { headers } from "next/headers";
+import { headers } from "@/lib/web/headers";
 import { db } from "@/db/client";
 import { invitation, member, users } from "@/db/schema";
 import { auth } from "@/lib/auth";

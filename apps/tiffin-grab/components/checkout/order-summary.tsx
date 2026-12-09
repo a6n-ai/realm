@@ -1,7 +1,7 @@
 import { useFormatMoney } from "@/components/app-currency";
 import { WEEK_DAYS } from "@/lib/deliveries/schedule/delivery-days";
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import type { PricingResult } from "@/lib/pricing";
 import type { WizardSelections } from "@/lib/wizard/selections";
 import { Divider, Pill } from "@/components/kit";

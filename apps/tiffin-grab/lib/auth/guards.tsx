@@ -1,6 +1,6 @@
 import { AuthError, ForbiddenError } from "@foundry/commons";
 import { createOrgPermissionGuards } from "@foundry/auth";
-import { forbidden } from "next/navigation";
+import { forbidden } from "@/lib/web/navigation";
 import { getSession } from "./session";
 import { isForbiddenDenial } from "./forbidden-denial";
 import { effectivePermissions, getOrgAccess, getOrgAccessFor, rolePermissions } from "./org-access";

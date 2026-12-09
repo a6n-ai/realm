@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { cn, FONT, FOCUS } from "@/components/kit/cn";
 import { IconTile } from "@/components/kit";
 import { TOPICS } from "./topics";

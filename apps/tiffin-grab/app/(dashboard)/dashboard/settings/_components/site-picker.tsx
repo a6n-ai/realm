@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { BRAND_NAME, HEALTH_BRAND_NAME, type Brand } from "@/lib/brand";
 
 const OPTIONS: { site: Brand; label: string }[] = [

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { BanknoteIcon, CalendarClockIcon, CircleAlertIcon, CoinsIcon, CreditCardIcon, DownloadIcon, GiftIcon, TrendingDownIcon, TrendingUpIcon, TruckIcon, Undo2Icon } from "lucide-react";
 import { Button } from "@foundry/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@foundry/ui/table";

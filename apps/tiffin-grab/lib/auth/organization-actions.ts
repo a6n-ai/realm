@@ -1,6 +1,6 @@
 "use server";
 
-import { headers } from "next/headers";
+import { headers } from "@/lib/web/headers";
 import { auth } from "./index";
 
 export async function switchActiveOrganization(organizationId: string): Promise<void> {

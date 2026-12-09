@@ -1,8 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/lib/web/link";
+import { useRouter } from "@/lib/web/navigation";
 import { CalendarRangeIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { Button } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";

@@ -10,15 +10,15 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { PUBLIC_ACTIONS } from "../action-access";
 
 const session = vi.hoisted(() => ({ cookie: "" }));
-vi.mock("next/headers", () => ({
+vi.mock("@/lib/web/headers", () => ({
   headers: async () => new Headers(session.cookie ? { cookie: session.cookie, host: "localhost:3000" } : { host: "localhost:3000" }),
   cookies: async () => {
     const jar = new Map(session.cookie.split("; ").filter(Boolean).map((c) => [c.slice(0, c.indexOf("=")), c.slice(c.indexOf("=") + 1)]));
     return { get: (n: string) => (jar.has(n) ? { name: n, value: jar.get(n)! } : undefined), getAll: () => [...jar].map(([name, value]) => ({ name, value })), has: (n: string) => jar.has(n), set: () => {}, delete: () => {} };
   },
 }));
-vi.mock("next/cache", () => ({ revalidatePath: () => {}, revalidateTag: () => {}, updateTag: () => {}, refresh: () => {}, unstable_cache: <T>(fn: T) => fn, cacheTag: () => {}, cacheLife: () => {} }));
-vi.mock("next/navigation", () => {
+vi.mock("@/lib/web/cache", () => ({ revalidatePath: () => {}, revalidateTag: () => {}, updateTag: () => {}, refresh: () => {}, unstable_cache: <T>(fn: T) => fn, cacheTag: () => {}, cacheLife: () => {} }));
+vi.mock("@/lib/web/navigation", () => {
   const thrower = (name: string) => () => {
     throw new Error(name);
   };

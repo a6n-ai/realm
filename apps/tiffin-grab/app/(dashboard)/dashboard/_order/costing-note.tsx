@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/reui/badge";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@foundry/ui/card";

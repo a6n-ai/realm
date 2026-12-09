@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 let consent = true;
 const jar = new Map<string, string>();
-vi.mock("next/headers", () => ({
+vi.mock("@/lib/web/headers", () => ({
   headers: async () => new Headers({ "user-agent": "ua" }),
   cookies: async () => ({ get: (n: string) => (jar.has(n) ? { value: jar.get(n)! } : undefined) }),
 }));

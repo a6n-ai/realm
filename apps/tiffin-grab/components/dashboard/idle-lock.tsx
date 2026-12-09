@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 import { lockSession } from "@/lib/auth/lock-actions";
 
 const IDLE_MS = 15 * 60 * 1000;

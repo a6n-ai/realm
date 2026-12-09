@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/lib/web/link";
+import { useRouter } from "@/lib/web/navigation";
 import { BellIcon, CheckCheckIcon, Trash2Icon, XIcon } from "lucide-react";
 import { Button } from "@foundry/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@foundry/ui/popover";

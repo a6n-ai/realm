@@ -3,6 +3,7 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@tanstack/react-router", () => ({
+  useRouter: () => ({}),
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ status: "idle", location: { pathname: "/dashboard" } }),
   Link: ({ to, search, hash, replace, resetScroll, children, ...rest }: { to: string; search?: Record<string, string>; hash?: string; replace?: boolean; resetScroll?: boolean; children?: React.ReactNode }) => (
     <a
@@ -54,6 +55,13 @@ describe("next/link shim", () => {
     const { container } = render(<Link href="/dashboard/notifications/analytics" scroll={false}>go</Link>);
     expect(container.querySelector("a")!.dataset.keepScroll).toBe("1");
   });
+  it("is a plain anchor with no router above it", async () => {
+    vi.doUnmock("@tanstack/react-router");
+    vi.resetModules();
+    const { default: Bare } = await import("../link");
+    const { container } = render(<Bare href="/dashboard/notifications/analytics?a=1">go</Bare>);
+    expect(container.querySelector("a")!.getAttribute("href")).toBe("/dashboard/notifications/analytics?a=1");
+  });
   it("accepts a url object", () => {
     const { container } = render(<Link href={{ pathname: "/menu", search: "?a=1" }}>m</Link>);
     expect(container.querySelector("a")!.getAttribute("href")).toBe("/menu?a=1");
@@ -63,7 +71,7 @@ describe("next/link shim", () => {
 describe("useLinkStatus", () => {
   it("is not pending outside a link, as Next answers there", async () => {
     vi.resetModules();
-    vi.doMock("@tanstack/react-router", () => ({ Link: () => null, useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ status: "pending", location: { pathname: "/x" } }) }));
+    vi.doMock("@tanstack/react-router", () => ({ useRouter: () => ({}), Link: () => null, useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ status: "pending", location: { pathname: "/x" } }) }));
     const { useLinkStatus } = await import("../link");
     const Probe = () => <p>{String(useLinkStatus().pending)}</p>;
     const { container } = render(<Probe />);
@@ -72,6 +80,7 @@ describe("useLinkStatus", () => {
   it("is pending inside a ported link while the router loads that path", async () => {
     vi.resetModules();
     vi.doMock("@tanstack/react-router", () => ({
+      useRouter: () => ({}),
       Link: ({ children }: { children?: React.ReactNode }) => <a>{children}</a>,
       useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ status: "pending", location: { pathname: "/dashboard/notifications/analytics" } }),
     }));

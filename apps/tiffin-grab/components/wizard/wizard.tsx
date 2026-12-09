@@ -3,10 +3,10 @@
 import { useAppCurrency, useFormatMoney } from "@/components/app-currency";
 
 import { useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { ModeNotOpen } from "./mode-not-open";
 import type { PlanType } from "@/db/schema/enums";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import { Invoice } from "./invoice";

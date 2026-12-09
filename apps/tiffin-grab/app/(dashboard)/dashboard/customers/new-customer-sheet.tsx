@@ -7,7 +7,7 @@ import { Loader2Icon } from "lucide-react";
 import { toast } from "@foundry/ui/toast";
 import { cn } from "@foundry/ui/cn";
 import { Button } from "@foundry/ui/button";
-import dynamic from "next/dynamic";
+import dynamic from "@/lib/web/dynamic";
 import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@foundry/ui/select";

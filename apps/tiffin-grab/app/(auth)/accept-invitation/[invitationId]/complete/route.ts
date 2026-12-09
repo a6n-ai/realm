@@ -1,4 +1,4 @@
-import { headers } from "next/headers";
+import { headers } from "@/lib/web/headers";
 import { acceptInvitationOrSignOut } from "@/lib/auth/accept-invitation";
 import { appOrigin } from "@/lib/runtime/env";
 

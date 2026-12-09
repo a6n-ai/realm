@@ -1,7 +1,7 @@
 "use server";
 import { AuthError, ForbiddenError } from "@foundry/commons";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath } from "@/lib/web/cache";
 import { and, eq } from "drizzle-orm";
 import { assertHierarchyDepth } from "@foundry/auth";
 import { db, onCommit } from "@/db/client";

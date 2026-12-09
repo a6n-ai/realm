@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert";
 
 export function FranchiseUnavailable({ href }: { href: string }) {

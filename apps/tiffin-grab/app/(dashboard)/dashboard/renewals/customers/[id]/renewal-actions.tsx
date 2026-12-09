@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "@foundry/ui/toast";
 import { BellRingIcon, CoinsIcon, MailIcon, MessageCircleIcon, PhoneIcon, XCircleIcon } from "lucide-react";

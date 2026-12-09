@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/lib/web/link";
+import { useRouter } from "@/lib/web/navigation";
 import { ArrowUpRightIcon, CheckCircle2Icon } from "lucide-react";
 import { RowActionTooltipButton } from "@/components/ds/row-action-tooltip-button";
 import { DataTable, type Column } from "@foundry/design-system";

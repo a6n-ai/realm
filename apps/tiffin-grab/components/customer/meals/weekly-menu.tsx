@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { ArrowRight, Check, Clock, CookingPot, Heart, Lock, Pause, UtensilsCrossed } from "lucide-react";
 import { EmptyState, IconTile, Pill, Segmented, StatusDot, panelId, tabId, type IconTint } from "@/components/kit";

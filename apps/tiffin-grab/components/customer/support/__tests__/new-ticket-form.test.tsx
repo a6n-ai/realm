@@ -6,7 +6,7 @@ import { NewTicketForm } from "../new-ticket-form";
 import { TICKET_CATEGORIES } from "@/lib/support/ticket-taxonomy";
 import { createTicket } from "@/lib/support/customer-actions";
 
-vi.mock("next/navigation", () => ({
+vi.mock("@/lib/web/navigation", () => ({
   useRouter: () => ({ back: vi.fn(), push: vi.fn() }),
 }));
 

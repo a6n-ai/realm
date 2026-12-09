@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import Link from "@/lib/web/link";
+import { usePathname } from "@/lib/web/navigation";
 import { ActivityIcon, CoinsIcon, GiftIcon, LayoutDashboardIcon, MapPinIcon, PackageIcon, RefreshCwIcon } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@foundry/ui/tabs";
 

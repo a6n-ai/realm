@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "@/lib/web/navigation";
 import { RangeCalendarPicker } from "@/components/filters/range-calendar-picker";
 import { useListNav } from "@/components/ds";
 import { useTimezone } from "@foundry/design-system/timezone-provider";

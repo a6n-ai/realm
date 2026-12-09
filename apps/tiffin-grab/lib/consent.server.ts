@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies } from "@/lib/web/headers";
 import { CONSENT_COOKIE, parseConsent } from "./consent";
 
 /** Server: did the browser making this request accept analytics and ads? False outside a request. */

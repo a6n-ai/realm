@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { redirect } from "next/navigation";
+import { redirect } from "@/lib/web/navigation";
 import Loading from "@/app/(dashboard)/dashboard/orders/(index)/loading";
 import { NewOrderView, NextOrderView, OrderListView, ordersChromeProps, OrderStatsView, OrderViewsView, StartMigratedView } from "@/app/(dashboard)/dashboard/orders/list-views";
 import { OrdersChrome } from "@/app/(dashboard)/dashboard/orders/orders-chrome";

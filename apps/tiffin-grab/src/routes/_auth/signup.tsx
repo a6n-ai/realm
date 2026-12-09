@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { permanentRedirect } from "next/navigation";
+import { permanentRedirect } from "@/lib/web/navigation";
 import { signupTarget } from "@/lib/auth/signup-target";
 
 export const Route = createFileRoute("/_auth/signup")({

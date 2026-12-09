@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 import { Navigation } from "lucide-react";
 import { Button } from "@foundry/ui/button";
 import { writeFranchiseCookie } from "@foundry/design-system";

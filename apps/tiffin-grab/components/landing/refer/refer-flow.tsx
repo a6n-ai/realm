@@ -1,8 +1,8 @@
 import { ArrowRight, Coins, Gift, Link2, MapPin, PauseCircle, ShieldCheck, Tag, UserPlus, Users, Wallet } from "lucide-react";
-import Image from "next/image";
+import Image from "@/lib/web/image";
 // A static import, outside the /landing image allowlist.
 import tiffinImg from "@/public/refer-card/tiffin.png";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { IconTile } from "@/components/kit/icon-tile";
 import { makeCategoryLook } from "@/components/kit/category-look";
 import { FaqAccordion } from "@/components/landing/faq-accordion";

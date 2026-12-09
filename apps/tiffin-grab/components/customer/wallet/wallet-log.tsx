@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { ArrowDownLeft, ArrowUpRight, Coins } from "lucide-react";
 import { EmptyState, ListGroup, ListRow, buttonClass } from "@/components/kit";
 import { eventLabel } from "@relay/engine/ui/template-status";

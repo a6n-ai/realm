@@ -10,7 +10,7 @@ import { initialSelections, type WizardSelections } from "@/lib/wizard/selection
 import type { ClientCatalogSnapshot } from "@/lib/catalog/types";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), refresh: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("@/lib/web/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/lib/mode/actions", () => ({ setMode: vi.fn().mockResolvedValue(undefined) }));
 vi.mock("@/lib/mode/current-mode", () => ({ currentMode: vi.fn() }));
 vi.mock("@/components/app-currency", () => ({ useAppCurrency: () => "CAD", useFormatMoney: () => (n: number) => `$${n}` }));

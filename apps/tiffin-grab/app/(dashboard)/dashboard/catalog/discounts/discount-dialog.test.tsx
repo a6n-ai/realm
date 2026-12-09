@@ -19,7 +19,7 @@ beforeAll(() => {
 const saveItem = vi.fn().mockResolvedValue({ ok: true });
 vi.mock("@/app/(dashboard)/dashboard/catalog/actions", () => ({ saveItem: (...a: unknown[]) => saveItem(...a) }));
 vi.mock("@/components/app-currency", () => ({ useAppCurrency: () => "CAD" }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("@/lib/web/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@foundry/ui/use-mobile", () => ({ useIsMobile: () => false }));
 
 import { DiscountDialog } from "./discount-dialog";

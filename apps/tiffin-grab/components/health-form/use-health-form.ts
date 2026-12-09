@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 import { parseIsoDateUtc, weekdayKey } from "@foundry/commons";
 import { addDaysIso, utcIso } from "@foundry/commons/util/dates";
 import type { DayOfWeek, PlanType } from "@/db/schema/enums";

@@ -2,7 +2,7 @@ import { NotFoundError, zonedDateIso } from "@foundry/commons";
 import { resolveStatuses } from "@foundry/crm/server";
 import { getGoogleReviewsConfig } from "@foundry/google-reviews";
 import { createServerFn } from "@tanstack/react-start";
-import { notFound } from "next/navigation";
+import { notFound } from "@/lib/web/navigation";
 import { getSession } from "@/lib/auth/session";
 import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs";
 import { parseSite } from "@/lib/brand";

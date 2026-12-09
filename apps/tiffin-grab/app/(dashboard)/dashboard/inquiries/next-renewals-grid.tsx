@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { Badge } from "@/components/reui/badge";
 import { Button } from "@foundry/ui/button";
 import { humanDate } from "@/lib/deliveries/view";

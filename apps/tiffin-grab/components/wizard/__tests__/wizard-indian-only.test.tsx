@@ -8,7 +8,7 @@ import type { ClientCatalogSnapshot } from "@/lib/catalog/types";
 vi.mock("@/lib/mode/current-mode", () => ({ currentMode: vi.fn() }));
 vi.mock("@/components/app-currency", () => ({ useAppCurrency: () => "CAD", useFormatMoney: () => (n: number) => `$${n}` }));
 vi.mock("@foundry/design-system/timezone-provider", () => ({ useTimezone: () => "America/Toronto" }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }) }));
+vi.mock("@/lib/web/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }) }));
 vi.mock("@foundry/ui/toast", () => ({ toast: { error: vi.fn() } }));
 vi.mock("@/lib/checkout/actions", () => ({ confirmSubscription: vi.fn(), payCheckout: vi.fn() }));
 vi.mock("@/lib/wizard/actions", () => ({

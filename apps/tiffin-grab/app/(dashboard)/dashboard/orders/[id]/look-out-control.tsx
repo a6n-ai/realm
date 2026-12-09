@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 import { useState, useTransition, type ReactElement } from "react";
 import { EyeIcon, EyeOffIcon, PencilIcon } from "lucide-react";
 import { toast } from "@foundry/ui/toast";

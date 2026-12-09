@@ -6,7 +6,7 @@ import { HolidayDialog } from "../holiday-dialog";
 
 const createHolidayAction = vi.hoisted(() => vi.fn(async () => ({ ok: true, message: "saved" })));
 vi.mock("../actions", () => ({ createHolidayAction }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("@/lib/web/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 // Phones use the native date field, which is the one a test can type into.
 vi.mock("@foundry/ui/use-mobile", () => ({ useIsMobile: () => true }));
 

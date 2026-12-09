@@ -1,5 +1,5 @@
 "use client";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "@/lib/web/navigation";
 import { useListNav } from "@foundry/design-system";
 import { useCallback } from "react";
 

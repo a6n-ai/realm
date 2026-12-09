@@ -4,7 +4,7 @@ import "react-phone-number-input/style.css";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Send } from "lucide-react";
-import dynamic from "next/dynamic";
+import dynamic from "@/lib/web/dynamic";
 import type { Country as CountryCode } from "react-phone-number-input";
 import { useState } from "react";
 import { useForm } from "react-hook-form";

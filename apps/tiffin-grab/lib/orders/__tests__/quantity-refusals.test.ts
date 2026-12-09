@@ -6,7 +6,7 @@ const session = { user: null as { id: string; role: string } | null };
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 vi.mock("@/lib/auth/session", () => ({ getSession: async () => (session.user ? session : null) }));
 vi.mock("@/lib/auth/guards", async (orig) => ({ ...(await orig<typeof import("@/lib/auth/guards")>()), can: async () => true }));
-vi.mock("next/cache", async (orig) => ({ ...(await orig<typeof import("next/cache")>()), revalidatePath: () => {}, revalidateTag: () => {} }));
+vi.mock("@/lib/web/cache", async (orig) => ({ ...(await orig<typeof import("@/lib/web/cache")>()), revalidatePath: () => {}, revalidateTag: () => {} }));
 
 const { db } = await import("@/db/client");
 const { deliveries, deliveryDishPicks, dishes, menuWeeks, orders, users } = await import("@/db/schema");

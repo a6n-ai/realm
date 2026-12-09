@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { notFound } from "next/navigation";
+import { notFound } from "@/lib/web/navigation";
 import { z } from "zod";
 import { inquiryDetailData } from "@/lib/inquiries/inquiry-detail.page-data";
 import { inquiriesPageData, inquiryImportSources } from "@/lib/inquiries/inquiries-list.page-data";

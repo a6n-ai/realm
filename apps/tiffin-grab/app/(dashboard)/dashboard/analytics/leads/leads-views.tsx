@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { AnalyticsIntro } from "@/components/dashboard/analytics/analytics-intro";
 import { BreakdownList } from "@/components/dashboard/analytics/breakdown-list";
 import { ChartCard } from "@/components/dashboard/analytics/chart-card";

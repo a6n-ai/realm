@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import type { ReactNode } from "react";
 import { BRAND_NAME, BUSINESS_ADDRESS, CONTACT_EMAIL, CONTACT_PHONE, HEALTH_BRAND_NAME, SUPPORT_E164 } from "@/lib/brand";
 import { pageOf } from "@/lib/routing/public-pages";

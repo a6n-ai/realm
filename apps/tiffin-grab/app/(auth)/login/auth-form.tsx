@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { EyeIcon, EyeOffIcon, LockIcon } from "lucide-react";
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import Link from "@/lib/web/link";
+import { useRouter, useSearchParams } from "@/lib/web/navigation";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { emailSchema } from "@foundry/commons/util/email";

@@ -16,7 +16,7 @@ vi.mock("@/lib/deliveries/customer-actions", () => ({
   removeMyDeliverySwap: (...a: unknown[]) => remove(...a),
   loadMySwapOptions: (...a: unknown[]) => loadOptions(...a),
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push: vi.fn() }) }));
+vi.mock("@/lib/web/navigation", () => ({ useRouter: () => ({ refresh, push: vi.fn() }) }));
 
 const option = (over: Partial<SwapOption> & Pick<SwapOption, "fromCategory" | "toCategory" | "validBundles">): SwapOption => ({
   available: true,

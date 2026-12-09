@@ -15,7 +15,7 @@ const pse = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/deliveries/customer-actions", () => ({ releaseMyDays: rel, loadMyPauseDays: vi.fn(async () => ({ ok: true, days: [] })), pauseMyDays: pse }));
 const replace = vi.fn();
 const refresh = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push: vi.fn(), replace }) }));
+vi.mock("@/lib/web/navigation", () => ({ useRouter: () => ({ refresh, push: vi.fn(), replace }) }));
 afterEach(cleanup);
 
 const NOW = Date.parse("2026-09-21T12:00:00Z");

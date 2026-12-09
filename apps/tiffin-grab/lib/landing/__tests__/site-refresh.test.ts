@@ -11,7 +11,7 @@ vi.mock("@/lib/cache", () => ({
     set: async (k: string, v: number) => void store.set(k, v),
   }),
 }));
-vi.mock("next/cache", () => ({ revalidatePath: revalidate }));
+vi.mock("@/lib/web/cache", () => ({ revalidatePath: revalidate }));
 vi.mock("@foundry/cloud/background", () => ({ runInBackground: () => {} }));
 vi.mock("@/lib/landing/site-boundaries", async (orig) => ({
   ...(await orig<typeof import("@/lib/landing/site-boundaries")>()),

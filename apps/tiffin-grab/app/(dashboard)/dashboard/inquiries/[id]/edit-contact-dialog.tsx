@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactElement } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 import { toast } from "@foundry/ui/toast";
 import { Loader2Icon, PencilIcon } from "lucide-react";
 import { formatPhone } from "@foundry/commons";

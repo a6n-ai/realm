@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/lib/web/link";
+import { useRouter } from "@/lib/web/navigation";
 import { CalendarClockIcon, MessageSquarePlusIcon, RefreshCwIcon } from "lucide-react";
 import { zonedDateIso } from "@foundry/commons";
 import { useTimezone } from "@foundry/design-system/timezone-provider";

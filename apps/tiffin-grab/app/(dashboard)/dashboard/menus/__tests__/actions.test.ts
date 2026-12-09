@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ValidationError } from "@foundry/commons";
 
 vi.mock("@/lib/auth/guards", () => ({ requirePermission: vi.fn() }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/web/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/catalog/load", () => ({ invalidateCatalogSnapshot: vi.fn() }));
 
 const release = vi.fn();

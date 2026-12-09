@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "@/lib/web/navigation";
 import { XIcon } from "lucide-react";
 import { Badge } from "@/components/reui/badge";
 

@@ -1,7 +1,7 @@
 "use client";
 import { createContext, useContext, useMemo, useTransition } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/lib/web/link";
+import { useRouter } from "@/lib/web/navigation";
 import { Loader2Icon } from "lucide-react";
 import { Avatar, AvatarFallback } from "@foundry/ui/avatar";
 import { Card, CardContent } from "@foundry/ui/card";

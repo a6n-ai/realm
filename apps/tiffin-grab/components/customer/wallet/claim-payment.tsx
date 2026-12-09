@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { inStatuses, UNPAID } from "@/lib/payments/status";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 import { toast } from "@foundry/ui/toast";
 import { ClockIcon, Loader2Icon, UploadIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/kit";

@@ -10,7 +10,7 @@ vi.mock("@/components/app-currency", () => ({
 }));
 vi.mock("@foundry/design-system/timezone-provider", () => ({ useTimezone: () => "America/Toronto" }));
 
-vi.mock("next/link", () => ({ default: ({ href, children, ...r }: { href: string; children: React.ReactNode }) => <a href={href} {...r}>{children}</a> }));
+vi.mock("@/lib/web/link", () => ({ default: ({ href, children, ...r }: { href: string; children: React.ReactNode }) => <a href={href} {...r}>{children}</a> }));
 vi.mock("@foundry/themes", () => ({ useTheme: () => ({ theme: "light", setTheme: vi.fn() }) }));
 
 afterEach(cleanup);

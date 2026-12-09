@@ -19,7 +19,7 @@ vi.mock("@foundry/design-system/timezone-provider", () => ({ useTimezone: () => 
 vi.mock("@foundry/ui/toast", () => ({ toast: { error: vi.fn() } }));
 // Must be one stable object: Checkout's mount effect depends on [router], so a new one per render loops until OOM.
 const mockRouter = { push: vi.fn(), replace: vi.fn() };
-vi.mock("next/navigation", () => ({ useRouter: () => mockRouter }));
+vi.mock("@/lib/web/navigation", () => ({ useRouter: () => mockRouter }));
 vi.mock("@/lib/checkout/actions", () => ({ confirmSubscription: vi.fn() }));
 vi.mock("@/lib/wizard/actions", () => ({
   reprice: vi.fn().mockResolvedValue({

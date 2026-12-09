@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import type { AuthButtonProps, AuthFieldProps, AuthUi } from "@foundry/auth-ui";
 import { Button as KitBtn, Field } from "@/components/kit";
 import { BrandMark, BrandWordmark } from "@/components/brand-logo";

@@ -4,7 +4,7 @@ import { render, screen } from "@testing-library/react";
 import { AvatarField } from "../avatar-field";
 
 vi.mock("@/lib/account/avatar-actions", () => ({ updateMyAvatar: vi.fn(), removeMyAvatar: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("@/lib/web/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("react-easy-crop", () => ({ default: () => null }));
 
 describe("AvatarField", () => {

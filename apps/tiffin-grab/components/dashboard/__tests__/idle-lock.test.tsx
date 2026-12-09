@@ -7,7 +7,7 @@ const { lockSession, push } = vi.hoisted(() => ({
   push: vi.fn(),
 }));
 vi.mock("@/lib/auth/lock-actions", () => ({ lockSession }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("@/lib/web/navigation", () => ({ useRouter: () => ({ push }) }));
 
 import { IdleLock } from "../idle-lock";
 

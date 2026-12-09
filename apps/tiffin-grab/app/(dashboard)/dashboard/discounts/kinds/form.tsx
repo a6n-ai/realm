@@ -2,7 +2,7 @@
 
 import { unwrapAction } from "@/lib/actions/unwrap";
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 import { toast } from "@foundry/ui/toast";
 import { SlidersHorizontalIcon } from "lucide-react";
 import type { CouponKind } from "@/db/schema/coupons";

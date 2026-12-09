@@ -1,7 +1,7 @@
 "use client";
 
 import { pageOffset } from "@foundry/design-system/filters/parse-filter-state";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { ShieldOffIcon } from "lucide-react";
 import { ClearSuppressionButton } from "../unsubscribed/suppression-actions";
 import { DataTable, ListPagination, type Column, type FacetDef } from "@/components/ds";

@@ -12,7 +12,7 @@ vi.mock("@/lib/auth/guards", () => ({
 const guard = vi.fn();
 vi.mock("../lib/guarded", () => ({ guard }));
 const deferred: Array<() => unknown> = [];
-vi.mock("next/server", () => ({ after: (task: () => unknown) => void deferred.push(task) }));
+vi.mock("@/lib/web/server", () => ({ after: (task: () => unknown) => void deferred.push(task) }));
 vi.mock("@/app/(dashboard)/dashboard/payments/payments-frame", () => ({ PaymentsFrame: () => null }));
 vi.mock("@/components/dashboard/stat-cards", () => ({ StatCards: () => null, StatCardsSkeleton: () => null }));
 vi.mock("@/lib/list/facet-options", () => ({ loadOwnerOptions: async () => [] }));

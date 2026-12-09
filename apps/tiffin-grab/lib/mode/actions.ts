@@ -1,6 +1,6 @@
 "use server";
 
-import { cookies, headers } from "next/headers";
+import { cookies, headers } from "@/lib/web/headers";
 import { setModeCookie, parseMode } from "./cookie";
 
 /** Header switch: remember the chosen template. Sets the caller's own cookie and reads no data. */

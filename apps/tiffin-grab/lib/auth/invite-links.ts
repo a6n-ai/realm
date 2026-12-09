@@ -1,4 +1,4 @@
-import { headers } from "next/headers";
+import { headers } from "@/lib/web/headers";
 import { auth } from "@/lib/auth";
 import { linkCapture } from "./link-capture";
 import type { InviteLinkMetadata, PaymentReminderVars } from "./security-events";

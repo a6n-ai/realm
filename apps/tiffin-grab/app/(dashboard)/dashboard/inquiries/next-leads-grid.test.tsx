@@ -14,7 +14,7 @@ vi.mock("./actions", () => ({
   logActivity: vi.fn(async () => ({ ok: true })),
   updateStatus: vi.fn(async () => ({ ok: true })),
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+vi.mock("@/lib/web/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
 const render = (ui: ReactElement) =>
   rtlRender(

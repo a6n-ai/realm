@@ -1,7 +1,7 @@
 "use client";
 
 import { pageOffset } from "@foundry/design-system/filters/parse-filter-state";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { ScrollTextIcon } from "lucide-react";
 import { DataTable, ListPagination, type Column, type FacetDef, type SortState } from "@/components/ds";
 import { ListSearchFilters } from "@/components/filters/reui-facet-filters";

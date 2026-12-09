@@ -1,7 +1,7 @@
-import Image from "next/image";
+import Image from "@/lib/web/image";
 // A static import, outside the /landing image allowlist.
 import tiffinImg from "@/public/refer-card/tiffin.png";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { ArrowRight } from "lucide-react";
 import { BuildTiffinLink } from "@/components/landing/build-tiffin-link";
 import { referHeadline } from "@/lib/referrals/headline";

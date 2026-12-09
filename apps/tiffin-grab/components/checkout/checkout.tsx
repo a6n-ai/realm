@@ -7,7 +7,7 @@ import { sanitizeClientError } from "@foundry/commons/util/client-error";
 import { toCents } from "@/lib/money";
 import { PaymentInstructions } from "@/components/payment-instructions";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import { formatPhoneNumberIntl, type Country } from "react-phone-number-input";

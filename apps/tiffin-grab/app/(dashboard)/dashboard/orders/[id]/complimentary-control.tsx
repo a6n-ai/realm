@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@foundry/ui/button";
 import { Label } from "@foundry/ui/label";

@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { redirect } from "@/lib/web/navigation";
 import { customerGate } from "@/lib/account/customer-gate";
 import { readUserRow, requireActiveUser } from "@/lib/account/current-user";
 import { requirePagePermission } from "@/lib/auth/guards";

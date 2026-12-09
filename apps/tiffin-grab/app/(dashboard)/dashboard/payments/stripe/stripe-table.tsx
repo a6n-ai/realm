@@ -4,7 +4,7 @@ import { cardBrandLabel } from "@/lib/billing/payment-labels";
 import { pageOffset } from "@foundry/design-system/filters/parse-filter-state";
 import { inStatuses, UNPAID } from "@/lib/payments/status";
 import { useState, useTransition, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 import { CreditCardIcon, EyeIcon, MailIcon, RefreshCwIcon, Undo2Icon } from "lucide-react";
 import { toast } from "@foundry/ui/toast";
 import { formatMoney } from "@foundry/commons";

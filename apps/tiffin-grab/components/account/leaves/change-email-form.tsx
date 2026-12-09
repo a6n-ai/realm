@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 import { ChangeEmailForm as SharedChangeEmailForm, type AuthUi } from "@foundry/auth-ui";
 import { authClient } from "@/lib/auth/client";
 

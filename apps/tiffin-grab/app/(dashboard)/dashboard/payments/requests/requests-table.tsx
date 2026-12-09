@@ -3,7 +3,7 @@
 import { pageOffset } from "@foundry/design-system/filters/parse-filter-state";
 import { inStatuses, UNPAID } from "@/lib/payments/status";
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 import { CheckIcon, EyeIcon, InboxIcon, MailIcon, XIcon } from "lucide-react";
 import { toast } from "@foundry/ui/toast";
 import { formatMoney } from "@foundry/commons";

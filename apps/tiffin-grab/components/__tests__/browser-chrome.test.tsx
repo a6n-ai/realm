@@ -3,7 +3,7 @@ import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BrowserChrome } from "../browser-chrome";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/subscribe" }));
+vi.mock("@/lib/web/navigation", () => ({ usePathname: () => "/subscribe" }));
 vi.mock("@foundry/themes", () => ({ useTheme: () => ({ resolvedTheme: "dark" }) }));
 
 describe("BrowserChrome", () => {

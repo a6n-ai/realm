@@ -1,5 +1,5 @@
 import { CONTACT_PHONE, SUPPORT_E164 } from "@/lib/brand";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { hourLabel } from "@/lib/landing/live-figures";
 import { dropOffNote } from "@/lib/landing/llms-text";
 import { Callout, Clause, LegalPage, List, Mail, Sub, type KeyPoint } from "@/components/marketing/legal";

@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath } from "@/lib/web/cache";
 import { requireCustomer } from "@/lib/account/customer";
 import { revalidateAccount } from "@/lib/account/revalidate";
 import type { AddressInput, SavedAddress } from "@foundry/address";

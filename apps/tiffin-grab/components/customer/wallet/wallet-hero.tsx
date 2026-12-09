@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { ArrowDownLeft, ArrowUpRight, Coins } from "lucide-react";
 import { IconTile, StatGroup, StatTile } from "@/components/kit";
 import { AnimatedNumber } from "@/components/motion";

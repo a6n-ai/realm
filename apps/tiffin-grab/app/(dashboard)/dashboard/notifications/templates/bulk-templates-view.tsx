@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { ChevronRightIcon } from "lucide-react";
 import { Badge } from "@foundry/ui/badge";
 import { NoAccessNote } from "@/components/auth/no-access-note";

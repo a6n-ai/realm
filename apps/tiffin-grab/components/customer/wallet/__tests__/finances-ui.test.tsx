@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 
 const push = vi.hoisted(() => vi.fn());
-vi.mock("next/navigation", () => ({
+vi.mock("@/lib/web/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push }),
   usePathname: () => "/me/wallet",
   useSearchParams: () => new URLSearchParams(),

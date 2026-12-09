@@ -5,7 +5,7 @@ import { TimezoneProvider } from "@foundry/design-system/timezone-provider";
 import { TODAY_KINDS, kindOptionLabel, type TodayItem } from "@/lib/today/types";
 
 const push = vi.fn();
-vi.mock("next/navigation", () => ({
+vi.mock("@/lib/web/navigation", () => ({
   useRouter: () => ({ replace: () => {}, push, refresh: () => {} }),
   usePathname: () => "/dashboard",
   useSearchParams: () => new URLSearchParams(),

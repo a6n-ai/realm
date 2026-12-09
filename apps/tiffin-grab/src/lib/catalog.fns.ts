@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { notFound } from "next/navigation";
+import { notFound } from "@/lib/web/navigation";
 import { z } from "zod";
 import { discountsPageData, mealRulesPageData, swapRulesPageData, tiffinsPerWeekPageData } from "@/lib/catalog/catalog-rules.page-data";
 import { catalogResourcePageData, trialSettingsPageData } from "@/lib/catalog/catalog.page-data";

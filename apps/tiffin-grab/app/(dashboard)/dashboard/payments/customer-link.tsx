@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import type { PaymentRow } from "@/lib/payments/facets";
 import { HoverHint } from "@/components/ds/hover-hint";
 

@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { HoverHint } from "@/components/ds/hover-hint";
 import { useMemo } from "react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams } from "@/lib/web/navigation";
 import { CalendarOffIcon, CalendarPlusIcon, UsersIcon } from "lucide-react";
 import { TableCell } from "@foundry/ui/table";
 import { DataTable, RowActions, TonePill, type Column, type FacetDef, type Tone } from "@/components/ds";

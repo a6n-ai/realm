@@ -6,7 +6,7 @@ import { addDaysIso } from "@foundry/commons/util/dates";
 const requirePermission = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 vi.mock("@/lib/auth/guards", () => ({ requirePermission }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/web/cache", () => ({ revalidatePath: vi.fn() }));
 
 const { db } = await import("@/db/client");
 const { app, cutoffChanges, deliveries } = await import("@/db/schema");

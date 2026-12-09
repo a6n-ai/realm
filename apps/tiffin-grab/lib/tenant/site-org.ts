@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound } from "@/lib/web/navigation";
 import { db } from "@/db/client";
 import { organization } from "@/db/schema";
 import { isTest } from "@/lib/runtime/env";

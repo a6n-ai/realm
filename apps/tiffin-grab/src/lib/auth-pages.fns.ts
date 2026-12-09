@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { cookies } from "next/headers";
+import { cookies } from "@/lib/web/headers";
 import { z } from "zod";
 import { LAST_USER_COOKIE } from "@foundry/auth";
 import { noAccessGate, setPasswordGate } from "@/lib/auth/auth-gates";

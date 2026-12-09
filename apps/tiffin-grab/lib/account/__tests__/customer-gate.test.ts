@@ -5,7 +5,7 @@ const getSession = vi.fn();
 const read = vi.fn();
 vi.mock("@/lib/auth/session", () => ({ getSession: () => getSession() }));
 vi.mock("@/lib/services/users.service", () => ({ usersService: { read: (id: string) => read(id) } }));
-vi.mock("next/navigation", () => ({ redirect: (to: string) => { throw Object.assign(new Error("redirect"), { to }); } }));
+vi.mock("@/lib/web/navigation", () => ({ redirect: (to: string) => { throw Object.assign(new Error("redirect"), { to }); } }));
 
 const { customerGate } = await import("../customer-gate");
 const landsOn = async () => customerGate().then(() => null, (e: { to?: string }) => e.to);

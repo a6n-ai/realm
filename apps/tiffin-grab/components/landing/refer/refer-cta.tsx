@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { usePublicSession } from "@/lib/auth/public-session";
 
 const REFER_TAB = "/me/refer";

@@ -3,7 +3,7 @@
 import { zonedDateIso } from "@foundry/commons";
 import { dropOffSummary } from "@/lib/catalog/drop-off";
 import { ArrowDownLeft, ArrowUpRight, ChevronDown, Info, MapPin, Pencil } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "@/lib/web/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { toast } from "@foundry/ui/toast";
 import { Badge } from "@foundry/ui/badge";

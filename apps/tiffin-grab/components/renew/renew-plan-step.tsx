@@ -1,7 +1,7 @@
 "use client";
 
 import { WEEK_DAYS } from "@/lib/deliveries/schedule/delivery-days";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { PlusIcon } from "lucide-react";
 import { Button, Card, Notice, Pill } from "@/components/kit";
 import { pickedAddons } from "@/lib/wizard/selections";

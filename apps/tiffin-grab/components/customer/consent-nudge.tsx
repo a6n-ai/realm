@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/lib/web/navigation";
 import { inOrderFlow } from "@/components/consent/card-visible";
 import { BarChart3 } from "lucide-react";
 import { buttonClass } from "@/components/kit/button-class";

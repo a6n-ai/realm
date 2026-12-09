@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/lib/web/link";
+import { useRouter } from "@/lib/web/navigation";
 import { gtagEvent } from "@foundry/google-analytics/client";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";

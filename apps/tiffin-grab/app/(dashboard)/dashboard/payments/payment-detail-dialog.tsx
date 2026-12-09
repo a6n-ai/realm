@@ -2,7 +2,7 @@
 
 import { cardBrandLabel } from "@/lib/billing/payment-labels";
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { ExternalLinkIcon } from "lucide-react";
 import { formatMoney } from "@foundry/commons";
 import { ResponsiveDialog } from "@/components/ds";

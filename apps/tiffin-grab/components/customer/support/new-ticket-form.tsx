@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 import { Button, Field, Notice, Select, Skeleton, Textarea } from "@/components/kit";
 import { cn } from "@/components/kit/cn";
 import { makeImageThumbnail } from "@/components/ds";

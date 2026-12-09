@@ -1,5 +1,5 @@
 import { useFormatMoney } from "@/components/app-currency";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { Wallet } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn, FONT, FOCUS } from "./cn";

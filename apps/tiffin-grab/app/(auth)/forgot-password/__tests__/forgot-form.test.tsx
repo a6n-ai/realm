@@ -7,7 +7,7 @@ const { emailOtp } = vi.hoisted(() => ({
   emailOtp: { requestPasswordReset: vi.fn(), resetPassword: vi.fn() },
 }));
 vi.mock("@/lib/auth/client", () => ({ authClient: { emailOtp } }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+vi.mock("@/lib/web/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
 beforeEach(() => vi.clearAllMocks());
 afterEach(cleanup);

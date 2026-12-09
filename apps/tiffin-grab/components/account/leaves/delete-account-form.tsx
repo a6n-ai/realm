@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 import { DeleteAccountForm as SharedDeleteAccountForm, type AuthUi } from "@foundry/auth-ui";
 import { deleteMyAccount } from "@/lib/account/actions";
 

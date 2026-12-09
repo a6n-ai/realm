@@ -3,8 +3,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { Country as CountryCode } from "react-phone-number-input";
 import { useForm } from "react-hook-form";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
+import { useRouter } from "@/lib/web/navigation";
+import Link from "@/lib/web/link";
 import { toast } from "@foundry/ui/toast";
 import { Loader2 } from "lucide-react";
 import { Button } from "@foundry/ui/button";

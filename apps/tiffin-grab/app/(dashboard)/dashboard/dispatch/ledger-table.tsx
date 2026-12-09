@@ -1,9 +1,9 @@
 "use client";
 
 import { parsePagination } from "@foundry/design-system/filters/parse-filter-state";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { useMemo, useState, useTransition } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "@/lib/web/navigation";
 import { toast } from "@foundry/ui/toast";
 import { ListChecksIcon } from "lucide-react";
 import { Button } from "@foundry/ui/button";

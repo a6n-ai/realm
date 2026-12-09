@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 import { CreditCardIcon, Trash2Icon } from "lucide-react";
 import { Button, EmptyState, IconTile, ListGroup, IconButton, Notice, Pill, Sheet } from "@/components/kit";
 import { removeSavedCard } from "@/lib/payments/card-actions";

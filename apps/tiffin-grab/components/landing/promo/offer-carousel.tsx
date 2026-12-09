@@ -1,7 +1,7 @@
 "use client";
 
-import Image, { type StaticImageData } from "next/image";
-import Link from "next/link";
+import Image, { type StaticImageData } from "@/lib/web/image";
+import Link from "@/lib/web/link";
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { CopyCode, PromoHtml } from "@/components/landing/promo-popup";

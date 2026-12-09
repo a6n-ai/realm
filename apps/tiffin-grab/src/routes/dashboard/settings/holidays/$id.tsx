@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { CalendarCheckIcon, CalendarOffIcon, CircleSlashIcon, HourglassIcon, UsersIcon } from "lucide-react";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { ClosedDaysTable, NeedsPlacingTable } from "@/app/(dashboard)/dashboard/settings/holidays/holidays-table";
 import Loading from "@/app/(dashboard)/dashboard/settings/holidays/[id]/loading";
 import { PageHeader, SectionCard, StatGrid, TonePill } from "@/components/ds";

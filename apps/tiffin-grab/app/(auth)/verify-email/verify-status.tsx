@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import Link from "@/lib/web/link";
+import { useSearchParams } from "@/lib/web/navigation";
 import { AuthPanel, AuthScreen } from "@foundry/auth-ui";
 import { Button } from "@foundry/ui/button";
 import { AuthLogo } from "@/components/auth/auth-kit";

@@ -18,6 +18,7 @@ vi.mock('@/lib/trial/trial-settings.service', () => ({ getTrialSettings: async (
 vi.mock("@/lib/settings", () => ({ getAppSettings: async () => ({ currency: "CAD" }), getMoneyFormatter: async () => (n: number) => `$${n.toFixed(2)}` }));
 vi.mock("@/lib/google/merchant/details-store", () => ({ loadDetails: async () => ({}), loadImages: async () => ({ item5_veg: "/api/files/public/merchant/a.jpg" }) }));
 
+import { isNotFound } from "@tanstack/react-router";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AppCurrencyProvider } from "@/components/app-currency";
 import SizePage, { generateMetadata } from "../pricing/[size]/page";
@@ -40,6 +41,6 @@ describe("meal size page", () => {
   });
 
   it.each(["nope", "item5_custom"])("is a 404 for %s, which is not listed", async (key) => {
-    await expect(SizePage(params(key))).rejects.toThrow(/NEXT_HTTP_ERROR_FALLBACK;404/);
+    await expect(SizePage(params(key))).rejects.toSatisfy(isNotFound);
   });
 });

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { ArrowRight } from "lucide-react";
 import { PageIntro } from "@/components/landing/public-shell-view";
 import { FIGURE_RASTER, FIGURE_SRCSET } from "@/lib/landing/figure";

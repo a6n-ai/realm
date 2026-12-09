@@ -1,9 +1,9 @@
 "use client";
 
 import { pageOffset } from "@foundry/design-system/filters/parse-filter-state";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 import { toast } from "@foundry/ui/toast";
 import { ActivityIcon } from "lucide-react";
 import { Button } from "@foundry/ui/button";

@@ -6,7 +6,7 @@ import { TimezoneProvider } from "@foundry/design-system/timezone-provider";
 import type { RenewalListRow } from "@/lib/renewals/renewals.page-data";
 import { RenewalsList } from "./renewals-list";
 vi.mock("./actions", () => ({}));
-vi.mock("next/navigation", () => ({
+vi.mock("@/lib/web/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
   usePathname: () => "/dashboard/renewals",
   useSearchParams: () => new URLSearchParams(),

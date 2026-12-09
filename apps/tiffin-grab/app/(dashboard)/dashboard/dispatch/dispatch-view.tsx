@@ -2,8 +2,8 @@
 
 import { parsePagination } from "@foundry/design-system/filters/parse-filter-state";
 import { useMemo, useState, useTransition } from "react";
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import Link from "@/lib/web/link";
+import { useSearchParams } from "@/lib/web/navigation";
 import { TruckIcon, HistoryIcon } from "lucide-react";
 import { TableCell } from "@foundry/ui/table";
 import {

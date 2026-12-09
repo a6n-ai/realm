@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { Skeleton } from "@foundry/ui/skeleton";
 import { Badge } from "@/components/reui/badge";
 import { SectionCard, StageBadge } from "@/components/ds";

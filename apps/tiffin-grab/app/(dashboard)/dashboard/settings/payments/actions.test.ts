@@ -7,7 +7,7 @@ vi.mock("@/lib/payments/payment-config", () => ({
   setPaymentConfig: vi.fn(),
 }));
 vi.mock("@/lib/catalog/load", () => ({ invalidateCatalogSnapshot: async () => undefined }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/web/cache", () => ({ revalidatePath: vi.fn() }));
 
 import { savePaymentConfig } from "./actions";
 

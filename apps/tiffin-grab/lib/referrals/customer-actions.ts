@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath } from "@/lib/web/cache";
 import { currentUserId } from "@/lib/services/session-service";
 import { attachReferral, type AttachResult } from "@/lib/referrals/referrals.service";
 

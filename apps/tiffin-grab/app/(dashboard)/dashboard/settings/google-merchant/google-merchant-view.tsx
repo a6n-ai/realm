@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import type { ReactNode } from "react";
 import { StoreIcon } from "lucide-react";
 import { Badge } from "@foundry/ui/badge";

@@ -14,7 +14,7 @@ vi.mock("../../actions", () => ({
   logTrackActivityAction: vi.fn(async () => ({ ok: true })),
 }));
 vi.mock("@foundry/ui/toast", () => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("@/lib/web/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 const render = (ui: ReactElement) => rtlRender(<TimezoneProvider tz="America/Toronto">{ui}</TimezoneProvider>);
 const base = { orderPublicId: "ord_1", customerPublicId: "cus_1", source: null } as const;

@@ -6,7 +6,7 @@ const session: { user: { id: string; role: string } | null } = { user: null };
 // Saving an address geocodes it; tests must not call AWS.
 vi.mock("@foundry/places", async (orig) => ({ ...(await orig<object>()), resolveAndPersist: async () => null }));
 vi.mock("@/lib/auth/session", () => ({ getSession: async () => (session.user ? session : null) }));
-vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
+vi.mock("@/lib/web/cache", () => ({ revalidatePath: () => undefined }));
 
 const { db } = await import("@/db/client");
 const { deleteNonSystemUsers } = await import("@/db/test-helpers");

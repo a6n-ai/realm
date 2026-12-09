@@ -17,7 +17,7 @@ const svc = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/auth/guards", () => ({ requirePermission: async () => {}, can: async () => true }));
 vi.mock("@/lib/auth/session", () => ({ getSession: async () => ({ user: { id: "usr_staff" } }) }));
-vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
+vi.mock("@/lib/web/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("@/lib/realtime/bus", () => ({ realtimeBus: { publish: () => {} } }));
 vi.mock("@/db/client", () => ({ db: {} }));
 vi.mock("@/lib/orders/orders.service", () => svc);

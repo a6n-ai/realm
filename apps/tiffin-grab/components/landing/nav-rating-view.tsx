@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { Star } from "lucide-react";
 
 export function NavRatingView({ summary }: { summary: { rating: number; total: number } | null }) {

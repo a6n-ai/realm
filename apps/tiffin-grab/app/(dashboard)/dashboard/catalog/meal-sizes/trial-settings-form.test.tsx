@@ -14,7 +14,7 @@ beforeAll(() => {
 
 const saveTrialSettings = vi.fn().mockResolvedValue({ ok: true });
 vi.mock("./actions", () => ({ saveTrialSettings: (...a: unknown[]) => saveTrialSettings(...a) }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("@/lib/web/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 import { TrialSettingsForm } from "./trial-settings-form";
 

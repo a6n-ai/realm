@@ -1,5 +1,5 @@
 import { ChevronRight } from "lucide-react";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import type { ReactNode } from "react";
 import { cn, FONT, FOCUS } from "./cn";
 import { IconTile, type IconTint } from "./icon-tile";

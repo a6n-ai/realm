@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound } from "@/lib/web/navigation";
 import { createServerFn } from "@tanstack/react-start";
 import { parseSort } from "@foundry/design-system/list-sort";
 import { parseFilterState } from "@/components/ds";

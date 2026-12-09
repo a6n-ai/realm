@@ -1,7 +1,7 @@
 "use client";
 import { isStaffRole } from "@/lib/roles";
 import { useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/lib/web/navigation";
 import { ClipboardListIcon, LayoutDashboardIcon, MenuIcon, PackageIcon } from "lucide-react";
 import { BottomNav, type BottomNavItem } from "@foundry/design-system";
 import { MoreDrawer } from "./more-drawer";

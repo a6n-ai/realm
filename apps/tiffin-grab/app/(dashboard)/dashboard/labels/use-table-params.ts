@@ -1,6 +1,6 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { useSearchParams } from "@/lib/web/navigation";
 import { parsePagination } from "@foundry/design-system/filters/parse-filter-state";
 import { parseSort, type SortState } from "@foundry/design-system/list-sort";
 

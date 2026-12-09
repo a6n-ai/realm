@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import type { OfferFigure } from "@/lib/referrals/offer";
 import type { PromoSavings } from "@/lib/landing/promo-types";
 import { friendGiftLine, friendHeadline } from "./friend-copy";

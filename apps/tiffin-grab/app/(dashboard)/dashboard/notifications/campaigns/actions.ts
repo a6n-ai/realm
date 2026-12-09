@@ -1,6 +1,6 @@
 "use server";
 
-import { redirect } from "next/navigation";
+import { redirect } from "@/lib/web/navigation";
 import { createCampaign } from "@relay/engine";
 import { requirePermission } from "@/lib/auth/guards";
 import { campaignDeps } from "@/lib/notifications/deps";

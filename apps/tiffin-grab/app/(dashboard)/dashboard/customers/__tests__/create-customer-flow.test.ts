@@ -5,7 +5,7 @@ import { deleteNonSystemUsers, ensureSystemUser } from "@/db/test-helpers";
 import { inquiries, users } from "@/db/schema";
 import { resetInquiryData } from "@/lib/inquiries/__tests__/helpers/inquiry-fixtures";
 
-vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
+vi.mock("@/lib/web/cache", () => ({ revalidatePath: () => undefined }));
 vi.mock("@/lib/auth/guards", () => ({ requirePermission: async () => undefined, can: async () => true }));
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 vi.mock("@/lib/services/customers.service", async (orig) => ({

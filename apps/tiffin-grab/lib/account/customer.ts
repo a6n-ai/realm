@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { redirect } from "@/lib/web/navigation";
 import { and, eq } from "drizzle-orm";
 import { AuthError } from "@foundry/commons";
 import { db } from "@/db/client";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams } from "@/lib/web/navigation";
 import {
   ArrowRightIcon,
   CircleDotIcon,
@@ -30,7 +30,7 @@ import { Timeline, TimelineContent, TimelineDate, TimelineHeader, TimelineIndica
 import { formatEpoch } from "@/lib/format/datetime";
 import { describeActivity, describeActivityActor } from "@/lib/order-activity/order-activity-describe";
 import { cn } from "@foundry/ui/cn";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import type { FacetDef } from "@/components/ds";
 import { filterActivityRows, ORDER_ACTIVITY_FACETS } from "./activity-facets";
 

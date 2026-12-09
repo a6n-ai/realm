@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { Button } from "@foundry/ui/button";
 import { HealthForm } from "@/components/health-form/health-form";
 import { ModeNotOpen } from "@/components/wizard/mode-not-open";

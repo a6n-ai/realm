@@ -7,7 +7,7 @@ import { toast } from "@foundry/ui/toast";
 import { MailIcon } from "lucide-react";
 import { Button } from "@foundry/ui/button";
 import { TableCell } from "@foundry/ui/table";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "@/lib/web/navigation";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@foundry/ui/select";
 import { DataTable, useListNav, type Column } from "@/components/ds";
 import type { InviteBucket } from "../org-stats";

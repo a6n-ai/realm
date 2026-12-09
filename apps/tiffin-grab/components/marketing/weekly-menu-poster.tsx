@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { Button } from "@foundry/ui/button";
 import { WEEK_DAYS } from "@/lib/deliveries/schedule/delivery-days";
 import { buildPosterColumns, posterColumns, type PosterItem } from "@/lib/menu/poster";

@@ -18,7 +18,7 @@ const toast = vi.hoisted(() => Object.assign(vi.fn(), { error: vi.fn() }));
 vi.mock("@foundry/ui/toast", () => ({ toast }));
 const mockRouter = { push: vi.fn(), replace: vi.fn() };
 let routerNow: typeof mockRouter = mockRouter;
-vi.mock("next/navigation", () => ({ useRouter: () => routerNow }));
+vi.mock("@/lib/web/navigation", () => ({ useRouter: () => routerNow }));
 
 const payCheckout = vi.fn();
 const confirmSubscription = vi.fn();

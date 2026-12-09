@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 import type { ReactNode } from "react";
 import { ArrowLeftIcon, XIcon } from "lucide-react";
 import { Button, IconButton, ThemeToggle } from "@/components/kit";

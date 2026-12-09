@@ -8,7 +8,7 @@ import { OrderWeekHub } from "@/app/(dashboard)/dashboard/orders/[id]/order-week
 import { BOX_LABEL, boxStatus } from "@/app/(dashboard)/dashboard/orders/[id]/order-week/order-month-calendar";
 
 const replace = vi.fn();
-vi.mock("next/navigation", () => ({
+vi.mock("@/lib/web/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), replace }),
   useSearchParams: () => new URLSearchParams("tab=deliveries"),
 }));

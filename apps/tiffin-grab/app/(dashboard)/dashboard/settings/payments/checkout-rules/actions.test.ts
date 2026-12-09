@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const setProvinceTaxes = vi.fn();
 vi.mock("@/lib/auth/guards", () => ({ requirePermission: vi.fn() }));
 vi.mock("@/lib/tax/province-taxes", () => ({ setProvinceTaxes }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/web/cache", () => ({ revalidatePath: vi.fn() }));
 
 const { setProvinceTaxesAction } = await import("./actions");
 

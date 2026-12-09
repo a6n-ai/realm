@@ -7,7 +7,7 @@ import { healthCatalog, healthProps, releasedWeeks, SUN } from "./fixtures";
 
 const reprice = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/wizard/actions", () => ({ reprice, validatePostal: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), refresh: vi.fn() }) }));
+vi.mock("@/lib/web/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), refresh: vi.fn() }) }));
 
 const rig = (o: Parameters<typeof healthProps>[0] = {}) => renderHook(() => useHealthForm(healthProps(o)));
 

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("next/navigation", () => ({ redirect: (to: string) => { throw new Error(`redirect:${to}`); } }));
+vi.mock("@/lib/web/navigation", () => ({ redirect: (to: string) => { throw new Error(`redirect:${to}`); } }));
 const getSession = vi.fn(async (): Promise<unknown> => null);
 vi.mock("@/lib/auth/session", () => ({ getSession }));
 const requireActiveUser = vi.fn(async () => ({ passwordSet: false }));

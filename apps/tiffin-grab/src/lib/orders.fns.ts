@@ -1,6 +1,6 @@
 import { notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { after } from "next/server";
+import { after } from "@/lib/web/server";
 import { z } from "zod";
 import { orderDetailData } from "@/lib/orders/order-detail.page-data";
 import { orderInquiryCardData } from "@/lib/orders/order-inquiry-card.page-data";

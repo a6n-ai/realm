@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath } from "@/lib/web/cache";
 import { AuthError } from "@foundry/commons";
 import { getSession } from "@/lib/auth/session";
 import { removeSavedCard as removeCard } from "@/lib/payments/payment-stripe";

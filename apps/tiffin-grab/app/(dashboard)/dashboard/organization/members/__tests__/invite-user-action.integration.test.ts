@@ -19,11 +19,11 @@ vi.mock("@/lib/auth/security-events", () => ({
   notifyPasswordChanged: async () => {},
   notifyNewLoginIfNewDevice: async () => {},
 }));
-vi.mock("next/headers", () => ({
+vi.mock("@/lib/web/headers", () => ({
   headers: async () => requestHeaders.current,
   cookies: async () => ({ get: () => undefined, getAll: () => [], set: () => {}, delete: () => {} }),
 }));
-vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
+vi.mock("@/lib/web/cache", () => ({ revalidatePath: () => {} }));
 
 const { db } = await import("@/db/client");
 const { users, organization, member, invitation, session } = await import("@/db/schema");

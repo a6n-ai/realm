@@ -1,6 +1,6 @@
 import { formatMoney } from "@foundry/commons";
 import { MON_FRI } from "@/lib/deliveries/schedule/delivery-days";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { ArrowRight } from "lucide-react";
 import { MealParts } from "@/components/landing/meal-parts";
 import { makeCategoryLook } from "@/components/kit/category-look";

@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import Link from "@/lib/web/link";
+import { useSearchParams } from "@/lib/web/navigation";
 import { Badge } from "@foundry/ui/badge";
 import { Tabs, TabsList, TabsTrigger } from "@foundry/ui/tabs";
 

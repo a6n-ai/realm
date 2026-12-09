@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { ListIcon, UsersIcon } from "lucide-react";
 import { ResponsiveDialog, StatCard } from "@foundry/design-system";
 import { Button } from "@foundry/ui/button";

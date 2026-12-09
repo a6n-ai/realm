@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { Tag, Ticket, TicketPercent } from "lucide-react";
 import { EmptyState, IconTile, ListGroup, ListRow, StatGroup, StatTile, buttonClass } from "@/components/kit";
 import { formatEpoch } from "@/lib/format/datetime";

@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { NotFoundError } from "@foundry/commons";
 import { parseSort } from "@foundry/design-system/list-sort";
 import { eq, inArray } from "drizzle-orm";
-import { notFound } from "next/navigation";
+import { notFound } from "@/lib/web/navigation";
 import { z } from "zod";
 import { parseFilterState } from "@/components/ds";
 import { db } from "@/db/client";

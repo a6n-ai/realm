@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { notFound } from "next/navigation";
+import { notFound } from "@/lib/web/navigation";
 import { z } from "zod";
 import { customerAddresses, customerHeaderData, customerHiddenTabs, customerOverviewData, customerProfile } from "@/lib/customers/customer-record.page-data";
 import { customerActivity, customerOrdersData, customerPaymentCards, customerPaymentTable, customerReferrals, customerWalletCards, customerWalletRows } from "@/lib/customers/customer-tabs.page-data";

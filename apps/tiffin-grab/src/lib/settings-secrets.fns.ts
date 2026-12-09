@@ -4,7 +4,7 @@ import { findMethod } from "@foundry/payments";
 import { PAYMENT_PROVIDERS } from "@foundry/payments/providers";
 import { listTaxCodes, parseStripeConfig } from "@foundry/payments/stripe";
 import { createServerFn } from "@tanstack/react-start";
-import { notFound, redirect } from "next/navigation";
+import { notFound, redirect } from "@/lib/web/navigation";
 import { loadEmailTypes, loadStreams, trackingAvailable } from "@/app/(dashboard)/dashboard/settings/email-tracking/data";
 import type { StripeView } from "@/app/(dashboard)/dashboard/settings/payments/stripe/stripe-settings-form";
 import { parseSite } from "@/lib/brand";

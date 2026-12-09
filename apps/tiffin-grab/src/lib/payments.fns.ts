@@ -5,7 +5,7 @@ import { parseSort } from "@foundry/design-system/list-sort";
 import type { LucideIcon } from "lucide-react";
 import { and, asc, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { after } from "next/server";
+import { after } from "@/lib/web/server";
 import { z } from "zod";
 import type { LogRow } from "@/app/(dashboard)/dashboard/payments/logs/page";
 import { cardsFor, type PaymentsTab } from "@/app/(dashboard)/dashboard/payments/payment-kpis";

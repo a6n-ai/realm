@@ -2,7 +2,7 @@
 
 import { unwrapAction } from "@/lib/actions/unwrap";
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 import { toast } from "@foundry/ui/toast";
 import type { DiscountPolicy } from "@/db/schema/types";
 import { DataTable, RowActionTooltipButton, SectionCard, type Column, type FacetDef, type StatItem } from "@/components/ds";

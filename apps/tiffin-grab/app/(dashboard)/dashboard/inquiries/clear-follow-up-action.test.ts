@@ -7,7 +7,7 @@ const assertInquiriesVisible = vi.fn(async () => {
   if (!guard.visible) throw new NotFoundError("Inquiry not found");
 });
 
-vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
+vi.mock("@/lib/web/cache", () => ({ revalidatePath: () => undefined }));
 vi.mock("@/lib/auth/guards", () => ({
   requirePermission: async () => {
     if (!guard.staff) throw new Error("forbidden");

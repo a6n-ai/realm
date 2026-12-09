@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import Link from "@/lib/web/link";
+import { usePathname, useSearchParams } from "@/lib/web/navigation";
 import {
   BarChart3Icon,
   CoinsIcon,

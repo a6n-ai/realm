@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ChevronRightIcon, ClockIcon } from "lucide-react";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import Loading from "@/app/(dashboard)/dashboard/settings/scheduled-jobs/(index)/loading";
 import { RunStatus, scheduleLabel } from "@/app/(dashboard)/dashboard/settings/scheduled-jobs/run-parts";
 import { PageHeader } from "@/components/ds";

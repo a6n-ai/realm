@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { ClipboardListIcon, UploadIcon } from "lucide-react";
 import { Button } from "@foundry/ui/button";
 import { PageShell, PageHeader, SectionCard } from "@/components/ds";

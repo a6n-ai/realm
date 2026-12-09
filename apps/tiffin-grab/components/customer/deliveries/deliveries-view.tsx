@@ -1,7 +1,7 @@
 "use client";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 import { useCallback, useMemo, useState, useTransition } from "react";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { Button, Card, Notice, Toast } from "@/components/kit";
 import { ClaimPayment } from "@/components/customer/wallet/claim-payment";
 import { cn, FONT, FOCUS } from "@/components/kit/cn";

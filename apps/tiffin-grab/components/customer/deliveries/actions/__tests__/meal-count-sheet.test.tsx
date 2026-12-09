@@ -12,7 +12,7 @@ const save = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/deliveries/customer-actions", () => ({ saveDeliveryMeals: save }));
 vi.mock("@/lib/menu/pick-grid-actions", () => ({ loadPickGrid: () => new Promise(() => {}) }));
 vi.mock("@/lib/menu/meal-actions", () => ({ saveMyMealSelections: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }) }));
+vi.mock("@/lib/web/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }) }));
 
 beforeEach(() => save.mockReset().mockResolvedValue({ ok: true }));
 afterEach(cleanup);

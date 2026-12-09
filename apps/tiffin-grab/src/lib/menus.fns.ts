@@ -1,6 +1,6 @@
 import { addDaysIso, todayInZone } from "@foundry/commons/util/dates";
 import { createServerFn } from "@tanstack/react-start";
-import { notFound } from "next/navigation";
+import { notFound } from "@/lib/web/navigation";
 import { z } from "zod";
 import type { Slot } from "@/app/(dashboard)/dashboard/menus/menu-grid";
 import { can } from "@/lib/auth/guards";

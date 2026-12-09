@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/lib/web/navigation";
 import { leavesHost } from "@/components/cross-host-splash";
 
 // Marks the click at once while a dynamic page renders. Search-only changes are skipped: nothing would clear the mark.

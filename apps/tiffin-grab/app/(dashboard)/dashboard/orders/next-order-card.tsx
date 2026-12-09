@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { formatMoney } from "@foundry/commons";
 import { Button } from "@foundry/ui/button";
 import { OrderStatusBadge } from "@/components/ds";

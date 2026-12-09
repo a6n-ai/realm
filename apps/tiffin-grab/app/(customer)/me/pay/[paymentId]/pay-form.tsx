@@ -3,7 +3,7 @@
 import { useFormatMoney, useAppCurrency } from "@/components/app-currency";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { inStatuses, PAID, UNPAID } from "@/lib/payments/status";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { toCents } from "@/lib/money";
 import { Card, Notice, PageHeader } from "@/components/kit";
 import { cn } from "@/components/kit/cn";

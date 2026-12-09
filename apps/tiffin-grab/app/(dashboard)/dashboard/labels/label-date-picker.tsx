@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "@/lib/web/navigation";
 import { useTransition } from "react";
 import { Button } from "@foundry/ui/button";
 import { DateInput } from "@/components/dashboard/date-fields";

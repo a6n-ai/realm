@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { ClipboardListIcon } from "lucide-react";
 import { DataTable, SearchInput, StageBadge, type Column } from "@/components/ds";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@foundry/ui/select";

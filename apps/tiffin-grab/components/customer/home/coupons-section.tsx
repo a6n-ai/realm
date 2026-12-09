@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { TicketPercentIcon } from "lucide-react";
 import { toast } from "@foundry/ui/toast";
 import { Button, EmptyState, Skeleton, buttonClass } from "@/components/kit";

@@ -1,7 +1,7 @@
 "use client";
 
 import { Leaf, Utensils } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { PlanType } from "@/db/schema/enums";
 import { setMode } from "@/lib/mode/actions";

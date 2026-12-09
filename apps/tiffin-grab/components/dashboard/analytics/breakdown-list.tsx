@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { cn } from "@foundry/ui/cn";
 import { Tooltip, TooltipTrigger } from "@foundry/ui/tooltip";
 import { ListPagination } from "@/components/ds";

@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { ChevronDown, Copy, CreditCard, Percent, ReceiptText, RotateCcw, SlidersHorizontal, type LucideIcon } from "lucide-react";
 import { toast } from "@foundry/ui/toast";
 import { EmptyState, IconTile, ListGroup, buttonClass, type IconTint } from "@/components/kit";

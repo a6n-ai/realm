@@ -2,7 +2,7 @@
 
 import { unwrapAction } from "@/lib/actions/unwrap";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 import { UsersIcon } from "lucide-react";
 import { Button } from "@foundry/ui/button";
 import { Label } from "@foundry/ui/label";

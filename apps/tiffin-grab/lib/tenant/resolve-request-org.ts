@@ -1,4 +1,4 @@
-import { headers } from "next/headers";
+import { headers } from "@/lib/web/headers";
 import { rethrowNextInternal } from "@foundry/auth/next-bailout";
 
 // The organization id the front door resolved from the URL's client-code segment. Null on /dashboard, /api, /me and

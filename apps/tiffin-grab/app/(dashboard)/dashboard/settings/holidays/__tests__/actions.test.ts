@@ -9,7 +9,7 @@ const renameHoliday = vi.fn(async (..._: unknown[]) => undefined);
 const removeHoliday = vi.fn(async (..._: unknown[]) => ({ restored: 2, left: 0, failed: [] as string[], removed: true, stillOwed: 0 }));
 const placeHolidayDay = vi.fn(async (..._: unknown[]) => ["2030-01-21", "2030-01-23"]);
 vi.mock("@/lib/catalog/load", () => ({ invalidateCatalogSnapshot: async () => undefined }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/web/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/auth/guards", () => ({ requirePermission }));
 vi.mock("@/lib/auth/session", () => ({ getSession: async () => ({ user: { id: "u1" } }) }));
 vi.mock("@/lib/services/session-service", () => ({ currentUserId: async () => 7n }));

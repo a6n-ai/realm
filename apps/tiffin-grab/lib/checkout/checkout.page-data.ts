@@ -1,5 +1,5 @@
-import { cookies, headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { cookies, headers } from "@/lib/web/headers";
+import { redirect } from "@/lib/web/navigation";
 import { customerFunnelUserId } from "@/lib/account/funnel-entry";
 import { formKind } from "@/lib/health-form/meal-form";
 import { resolveMode } from "@/lib/mode/resolve";

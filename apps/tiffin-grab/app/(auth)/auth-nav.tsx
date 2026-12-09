@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { HomeIcon } from "lucide-react";
 import { Button } from "@foundry/ui/button";
 

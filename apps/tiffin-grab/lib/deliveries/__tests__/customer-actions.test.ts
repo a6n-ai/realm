@@ -14,7 +14,7 @@ vi.mock("@/lib/auth/guards", async (orig) => ({
     if (Object.keys(perms).some((k) => denied.has(k))) throw new (await import("@foundry/commons")).ForbiddenError("Forbidden");
   },
 }));
-vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
+vi.mock("@/lib/web/cache", () => ({ revalidatePath: () => undefined }));
 // Saving an address geocodes it; tests must not call AWS.
 vi.mock("@foundry/places", async (orig) => ({ ...(await orig<object>()), resolveAndPersist: async () => null }));
 

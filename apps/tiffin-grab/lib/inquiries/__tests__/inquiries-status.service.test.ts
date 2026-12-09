@@ -13,7 +13,7 @@ vi.mock("@/lib/auth/session", () => ({ getSession: async () => (session.user ? s
 vi.mock("@/lib/auth/guards", () => ({ requirePermission: async () => {} }));
 // The bulk action checks org visibility; these tests act as staff who see every organization.
 vi.mock("@/lib/auth/visible-orgs", () => ({ resolveSessionVisibleOrgIds: async () => "all" }));
-vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
+vi.mock("@/lib/web/cache", () => ({ revalidatePath: () => {} }));
 
 const { insertTestInquiry } = await import("./helpers/inquiry-fixtures");
 const { inquiriesService } = await import("../inquiries.service");

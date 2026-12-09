@@ -1,6 +1,6 @@
 import { formatMoney } from "@foundry/commons";
-import Link from "next/link";
-import Image from "next/image";
+import Link from "@/lib/web/link";
+import Image from "@/lib/web/image";
 import thaliPhoto from "@/public/landing/meals/5-items-thali.jpg";
 import { ArrowRight, Download } from "lucide-react";
 import { BuildTiffinLink } from "@/components/landing/build-tiffin-link";

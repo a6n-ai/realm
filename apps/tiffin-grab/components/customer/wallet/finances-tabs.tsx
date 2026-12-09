@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 import { Tabs } from "@/components/kit";
 import type { FinancesTab } from "./finances-tab";
 

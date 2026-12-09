@@ -1,8 +1,8 @@
 "use client";
 
 import { Fragment, createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import Link from "@/lib/web/link";
+import { usePathname, useRouter, useSearchParams } from "@/lib/web/navigation";
 import { deriveBreadcrumbs } from "@foundry/design-system";
 import {
   Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,

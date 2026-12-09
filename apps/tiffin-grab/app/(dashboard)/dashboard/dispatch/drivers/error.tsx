@@ -2,7 +2,7 @@
 import { parseIsoDate } from "@/lib/dates/iso-date";
 import { appTodayIso } from "@/lib/dates/today";
 import { useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams } from "@/lib/web/navigation";
 import { useTimezone } from "@foundry/design-system/timezone-provider";
 import { AlertTriangleIcon, TruckIcon } from "lucide-react";
 import { Button } from "@foundry/ui/button";

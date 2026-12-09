@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import Link from "@/lib/web/link";
+import { useRouter, useSearchParams } from "@/lib/web/navigation";
 import { useState, useTransition, type ReactNode } from "react";
 import {
   ArrowLeftIcon, ArrowRightIcon, MessageCircleIcon, PencilIcon, PhoneIcon, ShoppingBagIcon, StickyNoteIcon, type LucideIcon,

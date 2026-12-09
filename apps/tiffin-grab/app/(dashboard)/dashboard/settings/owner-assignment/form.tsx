@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 import { CheckIcon, CornerLeftUpIcon, Loader2Icon, MinusIcon, PercentIcon, PlusIcon, RefreshCwIcon, type LucideIcon } from "lucide-react";
 import { Avatar, AvatarFallback } from "@foundry/ui/avatar";
 import { Button } from "@foundry/ui/button";

@@ -13,8 +13,8 @@ vi.mock("@/lib/services/organizations.service", () => ({
   getMemberOrganizations: vi.fn().mockResolvedValue([]),
 }));
 vi.mock("@/lib/catalog/load", () => ({ invalidateCatalogSnapshot: async () => undefined }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("next/headers", () => ({ headers: vi.fn().mockResolvedValue(new Headers()) }));
+vi.mock("@/lib/web/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/web/headers", () => ({ headers: vi.fn().mockResolvedValue(new Headers()) }));
 vi.mock("@/db/client", () => ({
   db: {
     select: () => ({

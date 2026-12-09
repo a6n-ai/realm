@@ -1,5 +1,5 @@
 import { WEEK_DAYS } from "@/lib/deliveries/schedule/delivery-days";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { MealSizePrice } from "@/components/wizard/meal-size-price";
 import { PageIntro, dashless } from "@/components/landing/public-shell-view";
 import { ArrowRight, ChevronDown } from "lucide-react";

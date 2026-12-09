@@ -17,7 +17,7 @@ const viewport = vi.hoisted(() => ({ mobile: false }));
 vi.mock("@foundry/ui/use-mobile", () => ({ useIsMobile: () => viewport.mobile }));
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: () => {}, prefetch: () => {} }));
 const search = vi.hoisted(() => new URLSearchParams());
-vi.mock("next/navigation", () => ({
+vi.mock("@/lib/web/navigation", () => ({
   usePathname: () => nav.pathname,
   useRouter: () => router,
   useSearchParams: () => search,

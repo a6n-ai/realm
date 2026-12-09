@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { useLayoutEffect, useState, type ReactNode } from "react";
 import { preload } from "react-dom";
 

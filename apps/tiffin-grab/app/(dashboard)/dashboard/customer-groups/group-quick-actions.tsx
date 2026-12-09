@@ -2,8 +2,8 @@
 
 import { unwrapAction } from "@/lib/actions/unwrap";
 import { useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/lib/web/link";
+import { useRouter } from "@/lib/web/navigation";
 import { CoinsIcon, DownloadIcon, MailIcon, TicketPercentIcon } from "lucide-react";
 import { toast } from "@foundry/ui/toast";
 import { Button } from "@foundry/ui/button";

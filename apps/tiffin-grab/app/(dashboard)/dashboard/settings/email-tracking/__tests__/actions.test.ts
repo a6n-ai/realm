@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/catalog/load", () => ({ invalidateCatalogSnapshot: async () => undefined }));
-vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
+vi.mock("@/lib/web/cache", () => ({ revalidatePath: () => undefined }));
 const requirePermission = vi.fn(async (_: unknown) => undefined);
 vi.mock("@/lib/auth/guards", () => ({ requirePermission: (p: unknown) => requirePermission(p) }));
 const setTracked = vi.fn(async (_: string[]) => undefined);

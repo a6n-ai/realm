@@ -1,5 +1,5 @@
 // Built from invitation and member timestamps (last 30 days), not audit_log, which has no organizationId.
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { ActivityIcon, MailIcon, UserPlusIcon } from "lucide-react";
 import { Button } from "@foundry/ui/button";
 import { Skeleton } from "@foundry/ui/skeleton";

@@ -1,4 +1,4 @@
-import { revalidatePath } from "next/cache";
+import { revalidatePath } from "@/lib/web/cache";
 
 /** What an order change also stales beyond the order's own page. */
 type OrderReach = { payments?: boolean; wallet?: boolean; dashboard?: boolean; orderList?: boolean; customerApp?: boolean };

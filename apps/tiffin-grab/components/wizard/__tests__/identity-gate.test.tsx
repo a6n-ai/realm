@@ -17,7 +17,7 @@ vi.mock("@/lib/wizard/actions", () => ({
 const push = vi.fn();
 const replace = vi.fn();
 const refresh = vi.fn();
-vi.mock("next/navigation", () => ({
+vi.mock("@/lib/web/navigation", () => ({
   useRouter: () => ({ push, replace, refresh }),
 }));
 

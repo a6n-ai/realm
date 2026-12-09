@@ -1,6 +1,6 @@
 "use server";
 
-import { headers } from "next/headers";
+import { headers } from "@/lib/web/headers";
 import { auth } from "@/lib/auth";
 import { getSession } from "@/lib/auth/session";
 import { clearLock } from "@/lib/auth/lock";

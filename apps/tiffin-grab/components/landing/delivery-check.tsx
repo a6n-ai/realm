@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { BuildTiffinLink } from "@/components/landing/build-tiffin-link";
 import { RegionLegend, RegionMap, type MapDistrict, type Region } from "@foundry/region-map";
 import { parseWindow } from "@/lib/landing/areas";

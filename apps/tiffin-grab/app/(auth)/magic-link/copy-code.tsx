@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { CheckIcon, CopyIcon } from "lucide-react";
 import { OTP_TTL_MINUTES } from "@foundry/commons";
 import { AUTH_LINK, AuthPanel, AuthScreen } from "@foundry/auth-ui";

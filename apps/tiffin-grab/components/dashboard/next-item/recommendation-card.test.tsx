@@ -5,7 +5,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { RecommendationCardFrame } from "./recommendation-card";
 import type { RecommendationItem } from "./recommendation-grid";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+vi.mock("@/lib/web/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
 afterEach(cleanup);
 

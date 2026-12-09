@@ -22,7 +22,7 @@ vi.mock("@/lib/renewals/renewal-tracking.service", () => ({
   addTrackNote: m.addTrackNote,
   logTrackActivity: m.logTrackActivity,
 }));
-vi.mock("next/cache", () => ({ revalidatePath: m.revalidatePath }));
+vi.mock("@/lib/web/cache", () => ({ revalidatePath: m.revalidatePath }));
 vi.mock("@/lib/catalog/load", () => ({ invalidateCatalogSnapshot: async () => {} }));
 vi.mock("@foundry/commons/logger", () => ({ createLogger: () => ({ warn: m.warn }) }));
 

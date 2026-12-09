@@ -1,5 +1,5 @@
-import Image from "next/image";
-import Link from "next/link";
+import Image from "@/lib/web/image";
+import Link from "@/lib/web/link";
 import { HEALTH_BRAND_NAME } from "@/lib/brand";
 import { cn } from "@foundry/ui/cn";
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { pageOffset } from "@foundry/design-system/filters/parse-filter-state";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { UsersIcon } from "lucide-react";
 import { formatMoney } from "@foundry/commons";
 import { useTimezone } from "@foundry/design-system/timezone-provider";

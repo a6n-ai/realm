@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useParams } from "@/lib/web/navigation";
 import { CatalogResourceChrome } from "../catalog-resource-chrome";
 import { ResourceEditorSkeleton } from "./resource-editor";
 

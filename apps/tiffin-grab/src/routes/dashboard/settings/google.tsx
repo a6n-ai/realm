@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { CloudIcon } from "lucide-react";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { GoogleKeyForm, TestGoogleConnection } from "@/app/(dashboard)/dashboard/settings/google/google-form";
 import Loading from "@/app/(dashboard)/dashboard/settings/google/loading";
 import { PageHeader, SectionCard } from "@/components/ds";

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 import { LockIcon } from "lucide-react";
 import { toast } from "@foundry/ui/toast";
 import { lockSession } from "@/lib/auth/lock-actions";

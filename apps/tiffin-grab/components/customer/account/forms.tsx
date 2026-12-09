@@ -1,8 +1,8 @@
 "use client";
 
 import { GENERIC_CLIENT_ERROR } from "@foundry/commons/util/client-error";
-import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
+import dynamic from "@/lib/web/dynamic";
+import { useRouter } from "@/lib/web/navigation";
 import { useCallback, useRef, useState, useTransition, type ComponentType, type FormEvent, type ReactNode } from "react";
 import type { Area, CropperProps } from "react-easy-crop";
 import { BellIcon, KeyRoundIcon, LockIcon, MailIcon, Trash2Icon } from "lucide-react";

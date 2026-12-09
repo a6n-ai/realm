@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import Link from "@/lib/web/link";
+import { usePathname } from "@/lib/web/navigation";
 import type { RoleValue } from "@foundry/commons";
 import { cn } from "@foundry/ui/cn";
 import { ACCOUNT_NAV } from "@/lib/account/nav.config";

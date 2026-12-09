@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { BottomBar, buttonClass } from "@/components/kit";
 
 type Action = { label: string; href: string };

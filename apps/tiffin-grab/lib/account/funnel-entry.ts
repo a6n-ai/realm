@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { redirect } from "@/lib/web/navigation";
 import { getSession } from "@/lib/auth/session";
 import { isStaffRole } from "@/lib/roles";
 import { currentUserId } from "@/lib/services/session-service";

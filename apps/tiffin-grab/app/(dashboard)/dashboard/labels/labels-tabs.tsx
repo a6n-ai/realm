@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams } from "@/lib/web/navigation";
 import { Loader2Icon, PackageOpenIcon, TagIcon, TruckIcon, UtensilsCrossedIcon } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@foundry/ui/tabs";
 import { useListNavPending } from "@/components/ds";

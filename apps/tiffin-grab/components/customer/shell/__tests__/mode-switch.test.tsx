@@ -7,7 +7,7 @@ import { cancelWash } from "../mode-wash";
 
 const refresh = vi.fn();
 const replace = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, replace }) }));
+vi.mock("@/lib/web/navigation", () => ({ useRouter: () => ({ refresh, replace }) }));
 const setMode = vi.fn();
 vi.mock("@/lib/mode/actions", () => ({ setMode: (...a: unknown[]) => setMode(...a) }));
 

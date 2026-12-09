@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
+vi.mock("@/lib/web/cache", () => ({ revalidatePath: () => undefined }));
 vi.mock("@/lib/auth/guards", () => ({ requirePermission: async () => undefined }));
 vi.mock("@/lib/services/session-service", () => ({ currentUserId: async () => 7n }));
 // A viewer who sees every franchise, so the per-franchise check (a database lookup) is skipped.

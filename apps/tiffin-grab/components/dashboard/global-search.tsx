@@ -4,7 +4,7 @@
 import { isStaffRole } from "@/lib/roles";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 import { BoxIcon, InboxIcon, LifeBuoyIcon, PlusIcon, SearchIcon, UsersIcon, type LucideIcon } from "lucide-react";
 import {
   Command,

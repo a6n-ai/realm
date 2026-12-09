@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { inStatuses, PAID, SETTLEABLE } from "@/lib/payments/status";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { Check, Clock, Download, FileText, Mail, RotateCcw, XCircle, type LucideIcon } from "lucide-react";
 import { toast } from "@foundry/ui/toast";
 import { Button, EmptyState, IconTile, ListGroup, Pill, type IconTint, type Tone } from "@/components/kit";

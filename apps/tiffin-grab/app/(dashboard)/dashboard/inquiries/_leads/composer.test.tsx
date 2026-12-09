@@ -9,7 +9,7 @@ const actions = vi.hoisted(() => ({
   logActivity: vi.fn(async () => ({ ok: true })),
 }));
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => undefined }) }));
+vi.mock("@/lib/web/navigation", () => ({ useRouter: () => ({ refresh: () => undefined }) }));
 vi.mock("@foundry/ui/toast", () => ({ toast: { success: () => undefined, error: () => undefined } }));
 vi.mock("../actions", () => actions);
 

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { Button, Notice } from "@/components/kit";
 
 /** A second renewal would overlap the unpaid one and the customer could pay both. */

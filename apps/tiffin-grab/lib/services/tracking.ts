@@ -1,5 +1,5 @@
-import { cookies, headers } from "next/headers";
-import { after } from "next/server";
+import { cookies, headers } from "@/lib/web/headers";
+import { after } from "@/lib/web/server";
 import { clientIdFromGaCookie, sendGaEvent, type GaEvent } from "@foundry/google-analytics";
 import type { MetaCustomData } from "@foundry/meta-pixel";
 import { requestIp } from "@/lib/runtime/platform";

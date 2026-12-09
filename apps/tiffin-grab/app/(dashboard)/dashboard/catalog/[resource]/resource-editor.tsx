@@ -8,7 +8,7 @@ import { pageOffset } from "@foundry/design-system/filters/parse-filter-state";
 import { ArchiveIcon, CheckIcon, InboxIcon, Loader2Icon, PencilIcon, PlusIcon, RotateCcwIcon, TicketPercentIcon } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 
 import { Fragment, useEffect, useState } from "react";
 

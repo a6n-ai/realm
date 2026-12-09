@@ -1,4 +1,4 @@
-import { cookies, headers } from "next/headers";
+import { cookies, headers } from "@/lib/web/headers";
 import { trustedIpHeaders } from "@/lib/runtime/platform";
 import { requestHasAnalyticsConsent } from "@/lib/consent.server";
 import { fbcFromFbclid } from "@foundry/meta-pixel";

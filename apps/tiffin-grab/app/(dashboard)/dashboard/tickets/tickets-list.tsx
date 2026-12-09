@@ -1,9 +1,9 @@
 "use client";
 
 import { pageOffset } from "@foundry/design-system/filters/parse-filter-state";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { ChevronRightIcon, LifeBuoyIcon } from "lucide-react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "@/lib/web/navigation";
 import { DataTable, FilterPill, FilterSheet, ListPagination, useListNav, type Column } from "@/components/ds";
 import { TableCell } from "@foundry/ui/table";
 import { Badge } from "@foundry/ui/badge";

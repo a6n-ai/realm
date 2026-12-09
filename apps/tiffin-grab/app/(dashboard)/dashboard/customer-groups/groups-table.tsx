@@ -2,7 +2,7 @@
 
 import { ACTION_LABEL } from "@/lib/customer-groups/action-labels";
 import { pageOffset } from "@foundry/design-system/filters/parse-filter-state";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { PlusIcon, UsersIcon } from "lucide-react";
 import { DataTable, ListPagination, type Column, type FacetDef } from "@/components/ds";
 import { ListSearchFilters } from "@/components/filters/reui-facet-filters";

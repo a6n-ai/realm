@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { notFound } from "next/navigation";
+import { notFound } from "@/lib/web/navigation";
 import { z } from "zod";
 import { withDefaultMonth } from "@/lib/list/default-month";
 import { campaignButtonsData, campaignDetail, campaignListPageData, campaignRuns, campaignSesQuota, findCampaign } from "@/lib/notifications/campaigns.page-data";

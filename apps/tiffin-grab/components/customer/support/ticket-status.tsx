@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckCircle2, Clock, MessageCircleReply, Star, Wrench } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 import { useState, useTransition } from "react";
 import { Button, Card, Textarea } from "@/components/kit";
 import { cn, FONT, FOCUS } from "@/components/kit/cn";

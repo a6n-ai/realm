@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { notFound, redirect } from "next/navigation";
+import { notFound, redirect } from "@/lib/web/navigation";
 import { z } from "zod";
 import { personHref } from "@/app/(dashboard)/dashboard/organization/redirects";
 import { clientPageData, clientsPageData, memberPageHref, organizationFrame, organizationOverviewData, peoplePageData, personPageData, rolesPageData } from "@/lib/services/organization.page-data";

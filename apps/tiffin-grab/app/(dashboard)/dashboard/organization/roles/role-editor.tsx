@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/lib/web/link";
+import { useRouter } from "@/lib/web/navigation";
 import { ArrowLeftIcon, LockIcon, Trash2Icon } from "lucide-react";
 import { toast } from "@foundry/ui/toast";
 import type { PermissionMap, ResourceLabel } from "@foundry/crm";

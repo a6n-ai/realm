@@ -1,7 +1,7 @@
 "use client";
 
 import { isCustomerRole } from "@/lib/roles";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { formatPhone, type RoleValue } from "@foundry/commons";
 import { useTransition } from "react";
 import { KeyRound, SendHorizonal } from "lucide-react";

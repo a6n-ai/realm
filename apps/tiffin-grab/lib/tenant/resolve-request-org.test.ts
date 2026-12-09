@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("next/headers", () => ({
+vi.mock("@/lib/web/headers", () => ({
   headers: vi.fn(),
 }));
 
-import { headers } from "next/headers";
+import { headers } from "@/lib/web/headers";
 import { resolveRequestOrg } from "./resolve-request-org";
 
 describe("resolveRequestOrg", () => {

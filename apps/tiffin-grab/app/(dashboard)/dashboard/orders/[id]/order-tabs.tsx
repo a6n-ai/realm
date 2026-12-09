@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams } from "@/lib/web/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ds";
 
 export const ORDER_TABS = ["overview", "deliveries", "payments", "activity"] as const;

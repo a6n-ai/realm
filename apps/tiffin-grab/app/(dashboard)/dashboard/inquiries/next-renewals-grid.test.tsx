@@ -10,7 +10,7 @@ import { NextRenewalsGrid, type NextRenewalsGridProps } from "./next-renewals-gr
 vi.mock("../_order/estimate-dialog", () => ({ EstimateDialog: ({ fromOrder }: { fromOrder: string }) => <div role="dialog">Estimate {fromOrder}</div> }));
 vi.mock("../renewals/_track/track-status", () => ({ TrackStatusMenu: () => <span>Status</span> }));
 vi.mock("../renewals/_track/track-note-dialog", () => ({ TrackNoteDialog: ({ kind }: { kind: string }) => <div role="dialog">Track {kind}</div> }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+vi.mock("@/lib/web/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
 const render = (ui: ReactElement) =>
   rtlRender(

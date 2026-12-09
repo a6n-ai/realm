@@ -15,13 +15,13 @@ vi.mock("@/lib/services/users.service", () => ({
 }));
 // next/navigation's redirect() throws in the real runtime; mirror that so the
 // layout's control flow (throw → never reach the JSX below) is exercised.
-vi.mock("next/navigation", () => ({
+vi.mock("@/lib/web/navigation", () => ({
   redirect: vi.fn((url: string) => {
     throw new Error(`NEXT_REDIRECT:${url}`);
   }),
 }));
 
-vi.mock("next/headers", () => ({
+vi.mock("@/lib/web/headers", () => ({
   headers: async () => new Headers({ host: "app.tiffingrab.ca" }),
   cookies: async () => ({ get: () => undefined }),
 }));

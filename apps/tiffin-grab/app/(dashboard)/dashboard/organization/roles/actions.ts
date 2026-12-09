@@ -1,7 +1,7 @@
 "use server";
 
 import { and, eq } from "drizzle-orm";
-import { headers } from "next/headers";
+import { headers } from "@/lib/web/headers";
 import { ValidationError } from "@foundry/commons";
 import type { PermissionMap } from "@foundry/crm";
 import { db } from "@/db/client";

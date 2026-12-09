@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound } from "@/lib/web/navigation";
 import { HealthFaqView } from "@/components/landing/health/faq-view";
 import { loadFaqGroups } from "@/lib/landing/faq-data";
 import { FAQ_PAGE } from "@/lib/landing/faq-meta";

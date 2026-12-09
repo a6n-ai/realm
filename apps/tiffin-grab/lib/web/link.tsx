@@ -1,8 +1,8 @@
 // Also what a shared package's `next/link` resolves to (vite/next-aliases.ts).
 // A path this Worker does not serve is a plain anchor, a full load
 // that the front router sends to the Next app.
-import { Link as TanstackLink, useRouterState } from "@tanstack/react-router";
-import { createContext, useContext, type AnchorHTMLAttributes } from "react";
+import { Link as TanstackLink, useRouter, useRouterState } from "@tanstack/react-router";
+import { createContext, useContext, type AnchorHTMLAttributes, type Ref } from "react";
 import { isAppPath } from "@/lib/routing/apex";
 import { isPortedPath } from "@/lib/routing/ported";
 import { parseSearch } from "@/src/search";
@@ -13,6 +13,7 @@ type Props = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
   replace?: boolean;
   scroll?: boolean;
   transitionTypes?: string[];
+  ref?: Ref<HTMLAnchorElement>;
 };
 
 const LinkPath = createContext<string | null>(null);
@@ -20,7 +21,10 @@ const LinkPath = createContext<string | null>(null);
 /** Next's useLinkStatus, for the surrounding ported link. */
 export function useLinkStatus(): { pending: boolean } {
   const path = useContext(LinkPath);
-  const pending = useRouterState({ select: (s) => path !== null && s.status === "pending" && s.location.pathname === path });
+  // Only a ported link sets the path, and it has a router. Outside one there is nothing to wait for, with or without a router.
+  // The branch cannot change while this component is mounted: its link stays above it.
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  const pending = path === null ? false : useRouterState({ select: (s) => s.status === "pending" && s.location.pathname === path });
   return { pending };
 }
 
@@ -44,7 +48,9 @@ function PortedLink({ url, prefetch, replace, scroll, children, ...rest }: Porte
 
 export default function Link({ href, prefetch, transitionTypes: _transitionTypes, replace, scroll, children, ...rest }: Props) {
   const url = typeof href === "string" ? href : `${href.pathname ?? ""}${href.search ?? ""}${href.hash ?? ""}`;
-  if (url.startsWith("/") && isPortedPath(url)) {
+  // No router (a component rendered alone in a test): a plain anchor.
+  const routed = !!useRouter({ warn: false });
+  if (routed && url.startsWith("/") && isPortedPath(url)) {
     return (
       <PortedLink url={url} prefetch={prefetch} replace={replace} scroll={scroll} {...rest}>
         {children}

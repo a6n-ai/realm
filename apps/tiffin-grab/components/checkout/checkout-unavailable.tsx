@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/web/link";
 
 export function CheckoutUnavailable() {
   return (

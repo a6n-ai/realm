@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/web/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/auth/guards", () => ({ requirePermission: vi.fn() }));
 const setAppSettings = vi.fn();
 vi.mock("@/lib/deliveries/set-app-settings", () => ({ setAppSettings }));

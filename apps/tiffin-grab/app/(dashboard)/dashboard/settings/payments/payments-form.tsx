@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/lib/web/link";
+import { useRouter } from "@/lib/web/navigation";
 import { useState, useTransition } from "react";
 import { SaveIcon, Trash2Icon } from "lucide-react";
 import { Button } from "@foundry/ui/button";

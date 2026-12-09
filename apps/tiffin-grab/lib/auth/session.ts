@@ -1,5 +1,5 @@
 import { cache } from "@/lib/runtime/request-cache";
-import { headers } from "next/headers";
+import { headers } from "@/lib/web/headers";
 import { createGetSession } from "@foundry/auth/session";
 import { ensureActiveOrganization } from "@foundry/auth";
 import { isCustomerRole } from "@/lib/roles";

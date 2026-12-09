@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 import type { PlanType } from "@/db/schema/enums";
 
 /** The customer layout resolved the mode before this page did (the cookie can change between them); one refresh brings the shell's theme in line. */

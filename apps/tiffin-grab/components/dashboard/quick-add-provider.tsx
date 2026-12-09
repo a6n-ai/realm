@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 import { toast } from "@foundry/ui/toast";
-import dynamic from "next/dynamic";
+import dynamic from "@/lib/web/dynamic";
 import { loadQuickAddData, type QuickAddData } from "@/app/(dashboard)/dashboard/_leads/quick-add-data";
 
 // Lazy: these forms would otherwise ship on every dashboard page.

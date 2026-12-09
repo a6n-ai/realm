@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { nextWeekday } from "@foundry/commons";
 
 const h = vi.hoisted(() => ({ cookie: undefined as string | undefined }));
-vi.mock("next/headers", () => ({
+vi.mock("@/lib/web/headers", () => ({
   headers: async () => new Headers({ host: "app.tiffingrab.ca", "x-route": "/me/renew" }),
   cookies: async () => ({ get: (n: string) => (n === "tg_mode" && h.cookie ? { value: h.cookie } : undefined) }),
 }));

@@ -1,6 +1,6 @@
 "use server";
 
-import { headers } from "next/headers";
+import { headers } from "@/lib/web/headers";
 import { requestIp } from "@/lib/runtime/platform";
 import { listFranchiseLocations, type FranchiseLocation } from "@/lib/services/organizations.service";
 

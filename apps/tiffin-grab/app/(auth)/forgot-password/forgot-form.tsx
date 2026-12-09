@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/lib/web/link";
+import { useRouter } from "@/lib/web/navigation";
 import { AUTH_LINK, AuthPanel, AuthScreen, ForgotPasswordForm } from "@foundry/auth-ui";
 import { authClient } from "@/lib/auth/client";
 import { AuthLegal, AuthLogo, tiffinAuthUi } from "@/components/auth/auth-kit";

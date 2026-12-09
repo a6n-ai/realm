@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { InfoIcon } from "lucide-react";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import Loading from "@/app/(dashboard)/dashboard/settings/email-tracking/(index)/loading";
 import { trackedStatus } from "@/app/(dashboard)/dashboard/settings/email-tracking/event-names";
 import { SectionCard } from "@/components/ds";

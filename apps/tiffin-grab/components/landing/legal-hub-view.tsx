@@ -1,5 +1,5 @@
 import { CONTACT_EMAIL } from "@/lib/brand";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { ArrowRight, FileText, RotateCcw, ShieldCheck, Truck, type LucideIcon } from "lucide-react";
 import { Section } from "@/components/marketing/section";
 import { LEGAL_DOCS, Mail } from "@/components/marketing/legal";

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { HoverHint } from "@/components/ds/hover-hint";
 import { BellIcon, CheckIcon, ChevronDownIcon, FlaskConicalIcon, PackageIcon } from "lucide-react";
 import { formatMoney as fmt } from "@foundry/commons";

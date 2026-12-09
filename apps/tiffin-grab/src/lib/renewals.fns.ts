@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { notFound } from "next/navigation";
+import { notFound } from "@/lib/web/navigation";
 import { z } from "zod";
 import { renewalCounts, renewalCustomerPageData, renewalPlanList, renewalsFrame, renewedCustomerList } from "@/lib/renewals/renewals.page-data";
 import { guard } from "./guarded";

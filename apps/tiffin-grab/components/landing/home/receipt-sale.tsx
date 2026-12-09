@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { Caveat, Space_Mono } from "next/font/google";
+import Link from "@/lib/web/link";
+import { Caveat, Space_Mono } from "@/lib/web/font";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, CalendarClock, Printer } from "lucide-react";
 import { useFormatMoney } from "@/components/app-currency";

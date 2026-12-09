@@ -12,7 +12,7 @@ vi.mock("../renewals/actions", () => ({
   logTrackActivityAction: vi.fn(async () => ({ ok: true })),
 }));
 vi.mock("@foundry/ui/toast", () => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }));
-vi.mock("next/navigation", () => ({
+vi.mock("@/lib/web/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
   usePathname: () => "/dashboard/inquiries",
   useSearchParams: () => new URLSearchParams(),

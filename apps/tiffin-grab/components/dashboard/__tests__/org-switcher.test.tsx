@@ -6,7 +6,7 @@ import { OrgSwitcher } from "../org-switcher";
 
 const switchTo = vi.hoisted(() => vi.fn(async (_id: string) => {}));
 vi.mock("@/lib/auth/organization-actions", () => ({ switchActiveOrganization: switchTo }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("@/lib/web/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@foundry/ui/dropdown-menu", () => {
   const Pass = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
   return {

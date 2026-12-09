@@ -17,7 +17,7 @@ const Providers = ({ children }: { children: ReactNode }) => (
 );
 const render = (ui: ReactElement) => rtlRender(ui, { wrapper: Providers });
 
-vi.mock("next/navigation", () => ({
+vi.mock("@/lib/web/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
   usePathname: () => "/dashboard/catalog/dishes",
   useSearchParams: () => new URLSearchParams(),

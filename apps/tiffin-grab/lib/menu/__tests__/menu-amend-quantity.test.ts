@@ -7,7 +7,7 @@ vi.mock("@/lib/orders/order-lock", async (orig) => {
   const actual = await orig<typeof import("@/lib/orders/order-lock")>();
   return { ...actual, lockOrder: vi.fn(actual.lockOrder) };
 });
-vi.mock("next/cache", async (orig) => ({ ...(await orig<typeof import("next/cache")>()), revalidatePath: () => {}, revalidateTag: () => {} }));
+vi.mock("@/lib/web/cache", async (orig) => ({ ...(await orig<typeof import("@/lib/web/cache")>()), revalidatePath: () => {}, revalidateTag: () => {} }));
 
 const { db } = await import("@/db/client");
 const { deliveries, deliveryDishPicks, dishes, menuItems, menuWeeks } = await import("@/db/schema");

@@ -8,7 +8,7 @@ const granted = new Set<string>();
 vi.mock("@/lib/auth/guards", () => ({ can: async (perm: Record<string, string[]>) => granted.has(Object.entries(perm)[0]!.join(":")) }));
 const guard = vi.fn();
 vi.mock("../lib/guarded", () => ({ guard }));
-vi.mock("next/navigation", () => ({
+vi.mock("@/lib/web/navigation", () => ({
   notFound: () => {
     throw new Error("NOT_FOUND");
   },

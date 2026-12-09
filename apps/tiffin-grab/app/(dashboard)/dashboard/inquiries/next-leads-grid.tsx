@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { Button } from "@foundry/ui/button";
 import { displayName } from "@/lib/inquiries/display";
 import { isClosed } from "@/lib/inquiries/status";

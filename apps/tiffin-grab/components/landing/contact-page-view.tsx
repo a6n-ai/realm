@@ -1,6 +1,6 @@
 import type { contactPageData } from "@/lib/landing/contact.page-data";
 import { BreadcrumbSchema } from "@/components/landing/breadcrumb-schema";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { PageIntro } from "@/components/landing/public-shell-view";
 import { BUSINESS_ADDRESS_LINE, CONTACT_EMAIL, CONTACT_PHONE, SUPPORT_E164 } from "@/lib/brand";
 import { ContactForm } from "@/app/site/[org]/(brand)/contact/contact-form";

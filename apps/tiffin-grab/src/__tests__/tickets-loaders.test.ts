@@ -10,7 +10,7 @@ vi.mock("@/lib/auth/guards", () => ({ can: async (perm: Record<string, string[]>
 vi.mock("@/lib/auth/session", () => ({ getSession: async () => null }));
 vi.mock("@/lib/auth/visible-orgs", () => ({ resolveSessionVisibleOrgIds: async () => ["org_1"] }));
 vi.mock("../lib/guarded", () => ({ guard: vi.fn() }));
-vi.mock("next/navigation", () => ({
+vi.mock("@/lib/web/navigation", () => ({
   notFound: () => {
     throw new Error("NOT_FOUND");
   },

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { UtensilsCrossed } from "lucide-react";
 import { EmptyState, PageHeader } from "@/components/kit";
 import { buttonClass } from "@/components/kit/button-class";

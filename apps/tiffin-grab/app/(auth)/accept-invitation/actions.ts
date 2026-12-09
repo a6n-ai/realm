@@ -1,7 +1,7 @@
 "use server";
 import { auth } from "@/lib/auth";
 import { acceptInvitationOrSignOut } from "@/lib/auth/accept-invitation";
-import { headers } from "next/headers";
+import { headers } from "@/lib/web/headers";
 
 // headers() throws outside a live request (unit tests); better-auth accepts undefined headers.
 async function requestHeaders(): Promise<HeadersInit> {

@@ -14,7 +14,7 @@ const refresh = vi.hoisted(() => vi.fn());
 const replace = vi.hoisted(() => vi.fn());
 const setMode = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const reprice = vi.hoisted(() => vi.fn());
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace, back: vi.fn(), refresh }) }));
+vi.mock("@/lib/web/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace, back: vi.fn(), refresh }) }));
 vi.mock("@/lib/mode/actions", () => ({ setMode }));
 vi.mock("@/lib/wizard/actions", () => ({ reprice, validatePostal: vi.fn() }));
 vi.mock("@/components/app-currency", () => ({ useAppCurrency: () => "CAD", useFormatMoney: () => (n: number) => `$${n}` }));

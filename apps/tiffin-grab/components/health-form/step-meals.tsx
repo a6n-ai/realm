@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/lib/web/image";
 import { Check } from "lucide-react";
 import { useFormatMoney } from "@/components/app-currency";
 import { ChoiceGroup, Notice, Pill, SegmentOption } from "@/components/kit";

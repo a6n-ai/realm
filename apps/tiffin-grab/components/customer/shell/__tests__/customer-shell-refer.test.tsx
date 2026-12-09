@@ -8,7 +8,7 @@ vi.mock("@/components/app-currency", () => ({
 }));
 vi.mock("@foundry/design-system/timezone-provider", () => ({ useTimezone: () => "America/Toronto" }));
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/me/refer", useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+vi.mock("@/lib/web/navigation", () => ({ usePathname: () => "/me/refer", useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 vi.mock("@/lib/auth/client", () => ({ signOut: vi.fn() }));
 vi.mock("@foundry/themes", async (orig) => ({ ...(await orig<object>()), useTheme: () => ({ theme: "system", setTheme: vi.fn() }) }));
 vi.mock("@/components/motion/page-transition", () => ({ PageTransition: ({ children }: { children: unknown }) => children }));

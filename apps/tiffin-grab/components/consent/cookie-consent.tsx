@@ -1,8 +1,8 @@
 "use client";
 
 import { CircleCheck, CircleX, Cookie } from "lucide-react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import Link from "@/lib/web/link";
+import { usePathname } from "@/lib/web/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CONSENT_COOKIE, CONSENT_VERSION, consentCookieDomain, parseConsent, type Consent } from "@/lib/consent";
 import { UTM_COOKIE, UTM_MAX_AGE, serializeUtm, utmFromSearch } from "@/lib/utm";

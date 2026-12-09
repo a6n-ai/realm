@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import type { ReactNode } from "react";
 import { formatMoney as fmt } from "@foundry/commons";
 import { SectionCard } from "@/components/ds";

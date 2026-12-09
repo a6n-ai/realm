@@ -7,7 +7,7 @@ vi.mock("@/lib/auth/guards", () => ({ requirePermission }));
 vi.mock("@/lib/wallet/wallet.service", () => ({ walletService: { adjust } }));
 vi.mock("@/lib/services/session-service", () => ({ currentUserId: async () => 7n }));
 vi.mock("@/lib/identity/user-ids", () => ({ userIdByPublicId: async () => 42n }));
-vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
+vi.mock("@/lib/web/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("@/lib/referrals/referrals.service", () => ({ staffAttachReferral: async () => ({ result: "attached", friend: 0, referrer: 0 }) }));
 
 const { adjustCustomerCoinsAction } = await import("../wallet-actions");

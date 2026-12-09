@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { Star } from "lucide-react";
 import type { Review } from "@foundry/google-reviews";
 import type { summaryOrNull } from "@/lib/landing/reviews";

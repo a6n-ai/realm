@@ -2,7 +2,7 @@
 
 import { RUNNING, inOrderStatuses } from "@/lib/orders/status";
 import { pageOffset } from "@foundry/design-system/filters/parse-filter-state";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { UsersIcon } from "lucide-react";
 import { formatMoney, formatPhone } from "@foundry/commons";
 import { Badge } from "@/components/reui/badge";

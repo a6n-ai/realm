@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { cookies, headers } from "next/headers";
+import { cookies, headers } from "@/lib/web/headers";
 import { customerShellData } from "@/lib/account/customer-shell.page-data";
 import { reviewNudgeUrl } from "@/lib/account/review-nudge-url";
 import { customerSession } from "./guarded";

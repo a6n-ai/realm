@@ -1,4 +1,4 @@
-import { headers } from "next/headers";
+import { headers } from "@/lib/web/headers";
 import { ValidationError } from "@foundry/commons";
 import { requestIp } from "@/lib/runtime/platform";
 import { captchaPasses } from "./captcha";

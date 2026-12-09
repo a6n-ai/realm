@@ -5,7 +5,7 @@ import { MethodName } from "@/components/payments/stripe-mark";
 import { paymentMethodLabel } from "@/lib/payments/method-label";
 import type { ReactNode } from "react";
 import { inStatuses, PAID, PENDING, UNPAID } from "@/lib/payments/status";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/web/navigation";
 import { useState, useTransition } from "react";
 import { CheckIcon, CopyIcon, CreditCardIcon, ExternalLinkIcon, MailIcon, MessageCircleIcon, RefreshCwIcon, Undo2Icon } from "lucide-react";
 import { toast } from "@foundry/ui/toast";

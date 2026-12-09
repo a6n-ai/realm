@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
+import dynamic from "@/lib/web/dynamic";
+import { useRouter } from "@/lib/web/navigation";
 import type { Country as CountryCode } from "react-phone-number-input";
 import { isValidPhoneNumber as isValidPhone } from "libphonenumber-js";
 import { CheckIcon, Loader2Icon, PlusIcon, RefreshCwIcon } from "lucide-react";

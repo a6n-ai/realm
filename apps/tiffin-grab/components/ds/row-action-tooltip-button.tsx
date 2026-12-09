@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { Loader2Icon, type LucideIcon } from "lucide-react";
 import * as React from "react";
 import { cn } from "@foundry/ui/cn";

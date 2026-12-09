@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import type { LucideIcon } from "lucide-react";
 import type { RouteLine } from "@/lib/optimoroute/route-line";
 import { HoverHint } from "@/components/ds/hover-hint";

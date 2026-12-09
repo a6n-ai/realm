@@ -5,7 +5,7 @@ const { evictPublicPages, updateOrganization } = vi.hoisted(() => ({
   updateOrganization: vi.fn(),
 }));
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/web/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/landing/public-cache", () => ({ evictPublicPages }));
 vi.mock("@/lib/auth/guards", () => ({ requirePermission: vi.fn(), requirePermissionIn: vi.fn(), requireOwnerToGrant: vi.fn() }));
 vi.mock("../organizations.service", () => ({ updateOrganization }));

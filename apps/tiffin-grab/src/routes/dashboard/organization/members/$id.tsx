@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { redirect } from "next/navigation";
+import { redirect } from "@/lib/web/navigation";
 import { loadMemberPageHref } from "../../../../lib/organization.fns";
 
 export const Route = createFileRoute("/dashboard/organization/members/$id")({

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { makeCategoryLook } from "@/components/kit/category-look";
 import { MealParts } from "@/components/landing/meal-parts";

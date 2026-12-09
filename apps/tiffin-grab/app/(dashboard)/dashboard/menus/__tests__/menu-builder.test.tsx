@@ -13,7 +13,7 @@ const mockImpact = vi.fn();
 const mockRefresh = vi.fn();
 const mockPush = vi.fn();
 
-vi.mock("next/navigation", () => ({
+vi.mock("@/lib/web/navigation", () => ({
   useRouter: () => ({ refresh: mockRefresh, push: mockPush }),
 }));
 

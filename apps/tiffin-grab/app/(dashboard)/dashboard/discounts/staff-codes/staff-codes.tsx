@@ -3,8 +3,8 @@
 import { unwrapAction } from "@/lib/actions/unwrap";
 import { pageOffset } from "@foundry/design-system/filters/parse-filter-state";
 import * as React from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/lib/web/link";
+import { useRouter } from "@/lib/web/navigation";
 import { toast } from "@foundry/ui/toast";
 import { BanIcon, TicketIcon } from "lucide-react";
 import { DataTable, ListPagination, RowActionTooltipButton, SectionCard, type Column, type FacetDef, type StatItem } from "@/components/ds";

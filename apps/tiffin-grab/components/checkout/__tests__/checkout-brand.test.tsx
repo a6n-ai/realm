@@ -15,7 +15,7 @@ vi.mock("@/components/app-currency", () => ({
 vi.mock("@foundry/design-system/timezone-provider", () => ({ useTimezone: () => "America/Toronto" }));
 vi.mock("@foundry/ui/toast", () => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }));
 const mockRouter = { push: vi.fn(), replace: vi.fn() };
-vi.mock("next/navigation", () => ({ useRouter: () => mockRouter }));
+vi.mock("@/lib/web/navigation", () => ({ useRouter: () => mockRouter }));
 
 const confirmSubscription = vi.fn();
 vi.mock("@/lib/checkout/actions", () => ({ confirmSubscription: (...a: unknown[]) => confirmSubscription(...a), payCheckout: vi.fn() }));

@@ -4,7 +4,7 @@ import { db } from "@/db/client";
 import { organization } from "@/db/schema";
 
 const notFound = vi.hoisted(() => vi.fn(() => { throw new Error("NEXT_NOT_FOUND"); }));
-vi.mock("next/navigation", () => ({ notFound }));
+vi.mock("@/lib/web/navigation", () => ({ notFound }));
 
 import { siteOrgId } from "../site-org";
 

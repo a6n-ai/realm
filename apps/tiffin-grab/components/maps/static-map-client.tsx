@@ -1,7 +1,7 @@
 "use client";
 
 import "@/lib/maps/worker";
-import dynamic from "next/dynamic";
+import dynamic from "@/lib/web/dynamic";
 import type { StaticMap as StaticMapType } from "@foundry/design-system";
 
 // The design-system map imports maplibre-gl at module scope; SSR off keeps that chunk out of the Worker.

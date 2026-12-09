@@ -2,7 +2,7 @@ import { BreadcrumbSchema } from "@/components/landing/breadcrumb-schema";
 import { postalArea } from "@foundry/delivery/fsa";
 import { LocationCard } from "@/app/site/[org]/(brand)/locations/location-card";
 import { areaSlug, runsOf, sharedPrefixes } from "@/lib/landing/areas";
-import Image from "next/image";
+import Image from "@/lib/web/image";
 import spreadPhoto from "@/public/landing/stock/dish-spread.jpg";
 import type { ReactNode } from "react";
 import type { locationsPageData } from "@/lib/landing/locations.page-data";

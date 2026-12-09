@@ -11,8 +11,8 @@ vi.mock("@/lib/support/tickets.service", () => ({ ticketsService: { assertCanRep
 vi.mock("@/lib/support/ticket-attachments", () => ({ uploadAttachments }));
 vi.mock("@/lib/services/session-service", () => ({ currentUserId: vi.fn() }));
 vi.mock("@/lib/account/customer", () => ({ ownedOrderId: vi.fn() }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
+vi.mock("@/lib/web/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/web/navigation", () => ({ redirect: vi.fn() }));
 
 const { replyTicket } = await import("../customer-actions");
 

@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { headers } from "next/headers";
+import { headers } from "@/lib/web/headers";
 import { healthFaqsExist } from "@/lib/landing/faq-data";
 import { reviewsConnected } from "@/lib/landing/reviews";
 import { HEALTH_PAGES, healthOrigin, planTypeForHost, publicOrigin, sizePath } from "@/lib/routing/apex";

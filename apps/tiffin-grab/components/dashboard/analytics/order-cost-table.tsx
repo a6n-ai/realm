@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { ReceiptIcon, TriangleAlertIcon } from "lucide-react";
 import { round2 } from "@foundry/commons/util/money";
 import { DataTable, type Column } from "@/components/ds";

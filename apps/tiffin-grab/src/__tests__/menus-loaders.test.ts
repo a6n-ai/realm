@@ -12,7 +12,7 @@ vi.mock("@/lib/catalog/food-category-ref", () => ({ foodCategoryRef: async () =>
 vi.mock("@/lib/menu/meal-types-settings", () => ({ getMealTypes: async () => ({ tiffin: [] }) }));
 vi.mock("@/lib/menu/dish-categories.service", () => ({ dishCategoriesService: { enabledCategories: async () => [] } }));
 vi.mock("@/lib/menu/menu-sides.service", () => ({ menuSidesService: { sideSlots: async () => [], daySides: async () => [] } }));
-vi.mock("next/navigation", () => ({
+vi.mock("@/lib/web/navigation", () => ({
   notFound: () => {
     throw new Error("NOT_FOUND");
   },

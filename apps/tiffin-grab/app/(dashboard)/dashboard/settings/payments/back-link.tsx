@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { ArrowLeftIcon } from "lucide-react";
 
 export function PaymentsBackLink() {

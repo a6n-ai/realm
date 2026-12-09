@@ -3,10 +3,13 @@
 import type { CSSProperties, ImgHTMLAttributes } from "react";
 import { localSource, QUALITY, WIDTHS } from "@/cloudflare/image.js";
 
+export type StaticImageData = { src: string; width: number; height: number; blurDataURL?: string };
+
 type Props = Omit<ImgHTMLAttributes<HTMLImageElement>, "src"> & {
   src: string | { src: string; width?: number; height?: number };
   fill?: boolean;
   priority?: boolean;
+  preload?: boolean;
   quality?: number;
   placeholder?: string;
   blurDataURL?: string;
@@ -26,12 +29,12 @@ function sources(src: string, width: number | undefined, anyWidth: boolean, size
   return { src: resized(src, two), srcSet: `${resized(src, one)} 1x, ${resized(src, two)} 2x` };
 }
 
-export default function Image({ src, alt, fill, priority, quality: _q, placeholder: _p, blurDataURL: _b, unoptimized, loader: _l, style, sizes, ...rest }: Props) {
+export default function Image({ src, alt, fill, priority, preload, quality: _q, placeholder: _p, blurDataURL: _b, unoptimized, loader: _l, style, sizes, ...rest }: Props) {
   const fillStyle: CSSProperties = fill ? { position: "absolute", inset: 0, width: "100%", height: "100%" } : {};
   // An imported picture knows its size, so the page holds its place.
   const size = typeof src === "string" || fill || rest.width || rest.height ? {} : { width: src.width, height: src.height };
   const url = typeof src === "string" ? src : src.src;
   const shown = Number(rest.width ?? (typeof src === "string" ? 0 : src.width)) || undefined;
   const made = unoptimized ? { src: url, sizes } : sources(url, shown, !!fill, sizes);
-  return <img {...size} {...made} alt={alt ?? ""} loading={priority ? "eager" : "lazy"} style={{ ...fillStyle, ...style }} {...rest} />;
+  return <img {...size} {...made} alt={alt ?? ""} loading={priority || preload ? "eager" : "lazy"} style={{ ...fillStyle, ...style }} {...rest} />;
 }

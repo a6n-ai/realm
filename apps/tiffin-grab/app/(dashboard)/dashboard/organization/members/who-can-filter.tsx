@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "@/lib/web/navigation";
 import { WhoCanSearch, type WhoCanHit } from "@foundry/crm";
 
 /** The query lives in `?who=` so the server filters before paging. Debounced so typing does not navigate per key. */

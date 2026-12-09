@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { permanentRedirect } from "next/navigation";
+import { permanentRedirect } from "@/lib/web/navigation";
 
 // The raw query goes along: the router's parsed search keeps one value per name.
 export const Route = createFileRoute("/me/deliveries")({

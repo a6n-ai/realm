@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/lib/web/link";
 import { ClipboardListIcon, InboxIcon, ListPlusIcon, PlusIcon, TrendingUpIcon, UsersIcon, XCircleIcon } from "lucide-react";
 import { Button } from "@foundry/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@foundry/ui/tabs";
