@@ -5,7 +5,9 @@ import { useAppCurrency } from "@/components/app-currency";
 import { sanitizeClientError } from "@foundry/commons/util/client-error";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { preconnect } from "react-dom";
-import { loadStripe, type Appearance, type Stripe } from "@stripe/stripe-js";
+// /pure: the main entry injects js.stripe.com on import, so every funnel page would load it with Stripe off.
+import { loadStripe } from "@stripe/stripe-js/pure";
+import type { Appearance, Stripe } from "@stripe/stripe-js";
 import { Elements, ExpressCheckoutElement, useElements, useStripe } from "@stripe/react-stripe-js";
 import { useTheme } from "@foundry/themes";
 import { Button as BarButton } from "@/components/kit";

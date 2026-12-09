@@ -16,7 +16,7 @@ const h = vi.hoisted(() => ({
   expressReady: true,
 }));
 
-vi.mock("@stripe/stripe-js", () => ({ loadStripe: vi.fn(async () => ({})) }));
+vi.mock("@stripe/stripe-js/pure",() => ({ loadStripe: vi.fn(async () => ({})) }));
 vi.mock("@stripe/react-stripe-js", () => ({
   Elements: ({ children, options }: { children: React.ReactNode; options: unknown }) => { h.elements(options); return <>{children}</>; },
   useStripe: () => ({ createConfirmationToken: h.createToken, handleNextAction: h.handleNextAction }),
