@@ -133,3 +133,7 @@ apps/tiffin-grab/cloudflare/dist-raw
 
 # Local issue tracker and specs
 .scratch/
+
+# playwright e2e (xplorers)
+apps/xplorers/e2e/test-results/
+apps/xplorers/e2e/playwright-report/

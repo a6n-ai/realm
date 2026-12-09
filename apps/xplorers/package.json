@@ -9,6 +9,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:e2e": "playwright test -c e2e/playwright.config.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "cf:build": "opennextjs-cloudflare build",
@@ -65,6 +66,7 @@
   "devDependencies": {
     "@cloudflare/vite-plugin": "1.65.0",
     "@foundry/eslint-config": "github:a6n-ai/foundry#path:tooling/eslint-config",
+    "@playwright/test": "^1.64.1",
     "@tailwindcss/postcss": "^4.3.3",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/react": "^16.3.3",

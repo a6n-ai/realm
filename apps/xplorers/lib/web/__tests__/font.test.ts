@@ -13,7 +13,7 @@ describe("next/font shim", () => {
   });
 
   it("has a stylesheet rule for every font variable the app declares", () => {
-    const files = execFileSync("git", ["ls-files", "app", "components"], { encoding: "utf8" }).split("\n").filter((f) => /\.tsx?$/.test(f));
+    const files = execFileSync("git", ["ls-files", "app", "components", "src"], { encoding: "utf8" }).split("\n").filter((f) => /\.tsx?$/.test(f));
     const variables = files.flatMap((f) => {
       const src = readFileSync(f, "utf8");
       return /next\/font/.test(src) ? [...src.matchAll(/variable:\s*"--([\w-]+)"/g)].map((m) => m[1]!) : [];
