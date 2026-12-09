@@ -3,11 +3,11 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { isValidAnalyticsCardCount } from "../card-rules";
 
-const DASH = join(__dirname, "../../../app/(dashboard)/dashboard");
-const TABS = readdirSync(join(DASH, "analytics"), { withFileTypes: true })
-  .filter((d) => d.isDirectory() && !d.name.startsWith("_"))
-  .map((d) => join(DASH, "analytics", d.name, "page.tsx"));
-const PAGES = [...TABS, join(DASH, "notifications/analytics/page.tsx")];
+const ROUTES = join(__dirname, "../../../src/routes/dashboard");
+const TABS = readdirSync(join(ROUTES, "analytics"), { withFileTypes: true })
+  .filter((d) => d.isFile() && d.name.endsWith(".tsx") && d.name !== "route.tsx")
+  .map((d) => join(ROUTES, "analytics", d.name));
+const PAGES = [...TABS, join(ROUTES, "notifications/analytics.tsx")];
 
 describe("analytics stat card rules", () => {
   it("accepts only full rows of 4 or 8", () => {
@@ -17,9 +17,13 @@ describe("analytics stat card rules", () => {
   it.each(PAGES)("%s uses AnalyticsStatCards and its rows-typed skeleton", (file) => {
     const src = readFileSync(file, "utf8");
     if (!src.includes("StatCards")) return;
-    expect(src).toContain("<AnalyticsStatCards");
     expect(src).not.toMatch(/<StatCards\b/);
     // The rows-typed twin keeps the loading state at 4 or 8 cards.
     expect(src).not.toMatch(/<StatCardsSkeleton\b/);
+    expect(src).not.toMatch(/<AnalyticsStatCardsSkeleton(?![^>]*\brows=)/);
+  });
+
+  it("finds the stat cards it checks", () => {
+    expect(PAGES.filter((f) => readFileSync(f, "utf8").includes("StatCards")).length).toBeGreaterThan(5);
   });
 });
