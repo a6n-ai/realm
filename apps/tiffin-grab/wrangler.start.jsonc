@@ -1,6 +1,6 @@
-// The TanStack Start Worker behind the front door (see the TanStack move design, section 1). No public route: the
-// `tiffin-grab` Worker forwards ported paths here over a service binding. Bindings mirror wrangler.jsonc by name and
-// id; queue consumers, workflows and Durable Objects stay on `tiffin-grab` until the final infra phase.
+// The TanStack Start Worker for local runs and e2e (`pnpm start:dev`, `pnpm start:build`, `pnpm start:preview`); production
+// uses wrangler.production.jsonc. No public route. Bindings mirror it by name and id; queue consumers, workflows and
+// Durable Objects exist on the production Worker only.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "tiffin-grab-start",

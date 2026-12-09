@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 
-// Makes @react-pdf/renderer work on workerd in the TanStack build, as cloudflare/patch-pdf.mjs does for the Next build.
+// Makes @react-pdf/renderer work on workerd.
 const WASM = fileURLToPath(new URL("../node_modules/.cache/tiffin-yoga.wasm", import.meta.url));
 
 // yoga-layout compiles its WebAssembly from base64 at run time, which workerd forbids: hand it a precompiled module.
