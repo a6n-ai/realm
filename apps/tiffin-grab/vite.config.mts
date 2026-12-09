@@ -22,6 +22,8 @@ export default defineConfig({
       "@": root,
       // TanStack's marker, so import protection fails a client build that reaches a server module, as Next did.
       "server-only": "@tanstack/react-start/server-only",
+      // @foundry/cloud calls it for waitUntil; the real package throws here because nothing sets its context.
+      "@opennextjs/cloudflare": fileURLToPath(new URL("./lib/runtime/cloudflare-context.ts", import.meta.url)),
       ...nextAliases(new URL(".", import.meta.url)),
     },
   },

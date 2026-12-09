@@ -3,8 +3,6 @@
 @import "../../components/landing/styles/core.css";
 @import "@foundry/region-map/region-map.css";
 
-@source "../../app/layout.tsx";
-@source "../../app/not-found.tsx";
 @source "../../app/error.tsx";
 @source "../../app/site";
 @source "../../components/landing";
