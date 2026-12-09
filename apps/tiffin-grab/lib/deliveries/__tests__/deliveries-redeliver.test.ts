@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 
 let completionStatus: "failed" | "success" | "scheduled" = "failed";
+vi.mock("@/lib/payments/integrations-config", async (orig) => ({ ...(await orig<object>()), isInstalled: async () => true }));
 vi.mock("@/lib/optimoroute/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/optimoroute/client")>();
   return {

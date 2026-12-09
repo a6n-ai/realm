@@ -18,6 +18,7 @@ vi.mock("../pause-state", async (importOriginal) => {
 
 const deletedStops: string[] = [];
 let failDelete = false;
+vi.mock("@/lib/payments/integrations-config", async (orig) => ({ ...(await orig<object>()), isInstalled: async () => true }));
 vi.mock("@/lib/optimoroute/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/optimoroute/client")>();
   return { ...actual, deleteOrder: async (orderNo: string) => { if (failDelete) throw new Error("optimoroute down"); deletedStops.push(orderNo); } };

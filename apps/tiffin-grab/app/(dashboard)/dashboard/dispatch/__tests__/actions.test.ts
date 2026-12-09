@@ -10,6 +10,7 @@ vi.mock("@/lib/auth/session", () => ({ getSession: async () => ({ user: { id: "u
 const assignDriverMock = vi.fn(async () => undefined);
 const pullRoutesMock = vi.fn(async () => ({ date: "2026-01-01", matched: 0, cleared: 0, unknownOrderNos: [], stops: [] }));
 
+vi.mock("@/lib/optimoroute/config", () => ({ assertOptimoInstalled: async () => undefined }));
 vi.mock("@/lib/optimoroute/drivers", () => ({
   listKnownDrivers: async () => [],
 }));
