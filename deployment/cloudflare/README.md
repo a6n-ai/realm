@@ -78,11 +78,11 @@ Read these before porting tiffin-grab or copper-cloves.
   on xplorers Home and What's On), and a keep-warm Cron Trigger hitting a database-free
   `/api/health` every minute. **Never** ping a page that queries the database, or Neon
   never sleeps. xplorers runs no cron (pilot; warm `/api/health` by hand before demos).
-- **tiffin-grab: do not let wrangler minify the OpenNext bundle** (2026-11-03). Its minify turns the
+- **tiffin-grab, OpenNext era (the build was removed 2026-12-09; kept for xplorers): do not let wrangler minify the OpenNext bundle** (2026-11-03). Its minify turns the
   lazy wrapper of the 53 MB server handler into an arrow function, and a cold isolate then spends
   ~1 s compiling it on the first request, even for `/robots.txt` (local workerd: 0.9 s, vs 0.47 s
-  when the same unminified bundle is minified afterwards as plain text). `cloudflare/prebundle.mjs`
-  does that and wrangler ships it with `no_bundle`. A static `import` of the handler is not an
+  when the same unminified bundle is minified afterwards as plain text). tiffin-grab's
+  `cloudflare/prebundle.mjs` did that and wrangler shipped it with `no_bundle`. A static `import` of the handler is not an
   alternative: its top level builds the Next server before the request context exists.
 - Measured `/` and `/whats-on`: EC2 ~0.5-0.65 s; Worker warm ~0.6-1.2 s; cold 1.5-3 s.
 
@@ -108,13 +108,13 @@ Read these before porting tiffin-grab or copper-cloves.
   front of the app sets them, so a client could send its own. Keep rate-limit counters in Postgres on
   Workers only, so the EC2 build never depends on the `rate_limit` table.
 
-### Lessons from the tiffin-grab port (2026-11-03)
+### Lessons from the tiffin-grab port (2026-11-03; OpenNext build, removed 2026-12-09)
 
 - **Escape non-Latin1 characters in the bundle.** One character above U+00FF anywhere (here
   Cyrillic and dashes in `@react-pdf` regexes) makes V8 hold the whole 53M-char script as a
   two-byte string: 106 MB of the 128 MB isolate before any request. Heavy pages then pushed the
   isolate over and it was recycled after every request (outcome still `ok`), so every request
-  was cold. `cloudflare/prebundle.mjs` rewrites them as `\uXXXX`: idle heap 108 -> 57 MB, warm
+  was cold. `cloudflare/prebundle.mjs` rewrote them as `\uXXXX`: idle heap 108 -> 57 MB, warm
   `/menu` 77-125 ms CPU.
 - **Minify outside wrangler.** wrangler's `minify` turns esbuild's lazy wrapper around the server
   handler into an arrow function V8 compiles about twice as slowly on a cold first request.
@@ -173,11 +173,13 @@ possible while the box still exists. tiffin-grab: also refresh the EC2 env from 
 password was rotated after cutover) and `docker compose start web` on Box A
 (`i-0ee52b9750c327d00`, via SSM).
 
-## tiffin-grab: two Workers in one folder (TanStack move)
+## tiffin-grab: TanStack Start on Workers
 
-`apps/tiffin-grab` builds two Workers: `tiffin-grab` (Next through OpenNext, `wrangler.jsonc`) and `tiffin-grab-start`
-(TanStack Start, `wrangler.start.jsonc`, `pnpm start:build`). `vite build` normally leaves `.wrangler/deploy/config.json`,
-which redirects every bare `wrangler` command in that folder (`secret put`, `tail`, `deploy`, `triggers deploy`) to the
-other Worker; `start:build` deletes it. Always pass the config explicitly anyway: `wrangler -c wrangler.jsonc ...` for
-`tiffin-grab`, `wrangler -c dist/server/wrangler.json ...` for `tiffin-grab-start` after a build. `tiffin-grab-start` has no
-public route and no secrets of its own until the router phase; see the TanStack move design, section 7.
+`apps/tiffin-grab` is TanStack Start (Vite). The production Worker `tiffin-grab` is configured by
+`wrangler.production.jsonc` and built by `pnpm start:build:production` (`TG_PRODUCTION=1`, then
+`scripts/check-production-config.mjs` fails the build if the generated `dist/server/wrangler.json` dropped a key); deploy is
+`pnpm start:deploy` (`wrangler deploy -c dist/server/wrangler.json`). `wrangler.start.jsonc` configures local runs and e2e
+(`pnpm start:dev`, `pnpm start:build`, `pnpm start:preview` on :8788). Its Durable Object migrations v1 and v2 stay, so a
+`wrangler rollback` to a version from the OpenNext era is not refused. Always pass the config explicitly to wrangler
+commands (`-c dist/server/wrangler.json` after a build). `.github/workflows/deploy-worker.yml` accepts
+`apps/<app>/wrangler.production.jsonc` in place of `wrangler.jsonc`.

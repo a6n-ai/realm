@@ -12,7 +12,7 @@ import { staticImages } from "./vite/static-images";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 
-// Shares lib/, db/ and components/ with the Next build through the "@/" alias; src/shims stands in for next/* and OpenNext.
+// "@/" reaches lib/, db/ and components/; src/shims stands in for next/* and @opennextjs/cloudflare, which shared code still imports.
 export default defineConfig({
   resolve: {
     alias: {

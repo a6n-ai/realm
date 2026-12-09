@@ -1,9 +1,9 @@
-# Reusable: deploy one Realm app to Cloudflare Workers (OpenNext). Each app calls
-# this from its own small workflow (see deploy-xplorers-workers.yml) and owns its
-# apps/<app>/wrangler.jsonc + open-next.config.ts. Runbook: deployment/cloudflare/README.md.
+# Reusable: deploy one Realm app to Cloudflare Workers. Each app calls this from its own small
+# workflow (see deploy-xplorers-workers.yml) and owns its apps/<app>/wrangler.jsonc (OpenNext apps: with
+# open-next.config.ts) or wrangler.production.jsonc (TanStack Start apps). Runbook: deployment/cloudflare/README.md.
 #
 # Order: conflict markers → migration journal check → drizzle migrate (direct DB
-# URL, never the pooler/Hyperdrive) → opennextjs-cloudflare build → deploy.
+# URL, never the pooler/Hyperdrive) → the app's build script → deploy.
 name: deploy-worker
 
 on:
@@ -43,7 +43,7 @@ on:
         type: boolean
         default: false
       build-script:
-        description: package script that builds the Worker (default is the OpenNext build)
+        description: package script that builds the Worker (default is the OpenNext build; TanStack apps pass their own)
         required: false
         type: string
         default: cf:build
@@ -108,7 +108,7 @@ jobs:
           WRANGLER_ENV: ${{ inputs.wrangler-env }}
           DB_HOST: ${{ inputs.db-host }}
         run: |
-          [[ "$APP" =~ ^[a-z0-9-]+$ && -f "apps/$APP/wrangler.jsonc" ]] || { echo "bad app: $APP"; exit 1; }
+          [[ "$APP" =~ ^[a-z0-9-]+$ && ( -f "apps/$APP/wrangler.jsonc" || -f "apps/$APP/wrangler.production.jsonc" ) ]] || { echo "bad app: $APP"; exit 1; }
           [[ "$WRANGLER_ENV" =~ ^[a-z0-9-]+$ ]] || { echo "bad wrangler-env"; exit 1; }
           host=$(node -e 'try { console.log(new URL(process.env.DATABASE_URL).hostname) } catch { console.log("") }')
           [[ -n "$host" && -n "$DB_HOST" && "$host" == "$DB_HOST"* ]] || { echo "DIRECT_DATABASE_URL is missing or not on $DB_HOST*"; exit 1; }

@@ -2,7 +2,7 @@ import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { assertDisposableDb } from "../../db/disposable-db";
-import { START_URL } from "../helpers/parity";
+import { START_URL } from "../helpers/start-url";
 
 test.use({ baseURL: START_URL, storageState: path.join(process.cwd(), "e2e/.auth/admin.json") });
 

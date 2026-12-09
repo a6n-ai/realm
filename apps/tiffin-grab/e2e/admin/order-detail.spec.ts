@@ -6,7 +6,7 @@ import { slowPageData, stayedVisible } from "../helpers/slow-actions";
 // One order's record, on both apps. Read only: the dialog is opened and closed.
 const settle = (page: import("@playwright/test").Page) => page.waitForLoadState("networkidle", { timeout: 3_000 }).catch(() => {});
 
-test("order record: tabs switch without reloading the order, a dialog opens and closes, an unknown id", async ({ page }, info) => {
+test("order record: tabs switch without reloading the order, a dialog opens and closes, an unknown id", async ({ page }) => {
   const sql = postgres(assertDisposableDb(process.env.DATABASE_URL), { max: 1 });
   // No Stripe payment: viewing an order with one asks Stripe for its state.
   const [row] = await sql`select o.public_id as id, o.full_name as name from orders o
@@ -33,13 +33,11 @@ test("order record: tabs switch without reloading the order, a dialog opens and 
   }
   expect(await stayedVisible(page, title, 1_000)).toBe(true);
   await page.unroute(/\/_serverFn\/|[?&]_rsc=/);
-  if (info.project.name === "admin-start") {
-    expect(loads, "a tab switch reloads nothing").toEqual([]);
-    // The control for the line above: a week change does reload the order.
-    await page.evaluate(() => window.history.replaceState(null, "", "?tab=deliveries&week=2030-01-07"));
-    await expect.poll(() => loads.length, { timeout: 30_000 }).toBeGreaterThan(0);
-    await expect(title).toBeVisible();
-  }
+  expect(loads, "a tab switch reloads nothing").toEqual([]);
+  // The control for the line above: a week change does reload the order.
+  await page.evaluate(() => window.history.replaceState(null, "", "?tab=deliveries&week=2030-01-07"));
+  await expect.poll(() => loads.length, { timeout: 30_000 }).toBeGreaterThan(0);
+  await expect(title).toBeVisible();
 
   await page.getByRole("button", { name: "Look out for", exact: true }).filter({ visible: true }).first().click();
   await expect(page.getByRole("dialog")).toBeVisible({ timeout: 30_000 });

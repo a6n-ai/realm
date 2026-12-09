@@ -16,8 +16,7 @@ test.describe("FAQ page", () => {
     expect(errors).toEqual([]);
   });
 
-  test("loads again on the client without losing the page", async ({ page, baseURL }) => {
-    test.skip(!baseURL?.includes("8788"), "the TanStack router");
+  test("loads again on the client without losing the page", async ({ page }) => {
     await page.goto("/faq", { waitUntil: "networkidle" });
     const data = page.waitForResponse((r) => r.url().includes("/_serverFn/"));
     await page.evaluate(() => (window as unknown as { __tgRouter: { invalidate(): Promise<void> } }).__tgRouter.invalidate());
@@ -25,14 +24,13 @@ test.describe("FAQ page", () => {
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Before you order.");
   });
 
-  test("a link into the app loads in full, and Back returns", async ({ page, baseURL }) => {
+  test("a link into the app loads in full, and Back returns", async ({ page }) => {
     await page.goto("/faq", { waitUntil: "networkidle" });
     await page.evaluate(() => ((window as { __stayed?: boolean }).__stayed = true));
     await page.locator("footer").getByRole("link", { name: "Support" }).click();
     await expect(page).toHaveURL(/\/login/);
     // A full load: the public stylesheet and its window are gone.
     expect(await page.evaluate(() => (window as { __stayed?: boolean }).__stayed)).toBeUndefined();
-    if (!baseURL?.includes("8788")) await expect(page.locator("input").first()).toBeVisible();
     await page.goBack();
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Before you order.");
   });

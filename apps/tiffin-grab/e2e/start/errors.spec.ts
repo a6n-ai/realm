@@ -7,7 +7,7 @@ import { assertDisposableDb } from "../../db/disposable-db";
 const GENERIC = "Something went wrong. Please try again.";
 const LEAK = /Failed query|does not exist|e2e_gone|from "|select "|not a list of action arguments/;
 
-// This project signs in as the admin but targets the Next preview unless told otherwise.
+// This project signs in as the admin; the address is named here because the other projects default to the same preview.
 test.use({ baseURL: "http://localhost:8788", storageState: path.join(process.cwd(), "e2e/.auth/admin.json") });
 
 let restore: (() => Promise<void>) | null = null;

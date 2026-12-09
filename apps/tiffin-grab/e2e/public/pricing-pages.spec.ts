@@ -37,7 +37,6 @@ test.describe("pricing", () => {
 test.describe("HealthGrab", () => {
   for (const path of ["/", "/menu", "/pricing"]) {
     test(`health. serves its own ${path}, and hydrates cleanly`, async ({ page, baseURL }) => {
-      test.skip(!baseURL?.includes("8788"), "the Next preview pins the Host (--local-upstream), so it has no health. site");
       const errors = errorsOf(page);
       const res = await page.goto(onHealth(baseURL!, path), { waitUntil: "networkidle" });
       expect(res!.status()).toBe(200);

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The Stripe specs against a Stripe TEST account: connects the (disposable) e2e database, forwards webhooks to the
 # preview with `stripe listen`, runs customer/stripe.spec.ts. Run from apps/tiffin-grab after `pnpm test:e2e:setup` and
-# `pnpm cf:build`, with STRIPE_TEST_SECRET_KEY and STRIPE_TEST_PUBLISHABLE_KEY set. Used by CI.
+# `pnpm start:build`, with STRIPE_TEST_SECRET_KEY and STRIPE_TEST_PUBLISHABLE_KEY set. Used by CI.
 set -euo pipefail
 : "${STRIPE_TEST_SECRET_KEY:?}" "${STRIPE_TEST_PUBLISHABLE_KEY:?}" "${DATABASE_URL:?}"
 case "$STRIPE_TEST_SECRET_KEY" in sk_test_* | rk_test_*) ;; *) echo "only Stripe test keys are allowed" >&2; exit 1 ;; esac
@@ -13,7 +13,7 @@ INTEGRATIONS_ENCRYPTION_KEY="$(sed -n 's/^INTEGRATIONS_ENCRYPTION_KEY=//p' .dev.
 export STRIPE_TEST_WEBHOOK_SECRET INTEGRATIONS_ENCRYPTION_KEY
 pnpm exec tsx scripts/seed-e2e-stripe.ts
 
-cli listen --forward-to localhost:8787/api/webhooks/stripe >e2e/stripe-listen.log 2>&1 &
+cli listen --forward-to localhost:8788/api/webhooks/stripe >e2e/stripe-listen.log 2>&1 &
 listen=$!
 trap 'kill "$listen" 2>/dev/null || true' EXIT
 

@@ -1,8 +1,8 @@
 import { expect, test } from "../fixtures";
-import { PLAN_START, addDays, esc, longDay, shortDay, weekFor } from "../helpers/plan-dates";
+import { PLAN_START, addDays, esc, longDay, shortDay, WEEK } from "../helpers/plan-dates";
 
-test("moving a trip shows on the new date and not the old", async ({ page }, info) => {
-  const week = weekFor(info.project.name);
+test("moving a trip shows on the new date and not the old", async ({ page }) => {
+  const week = WEEK;
   const fromDate = addDays(PLAN_START, 7 * week); // a seeded Monday
   // The first plan weekday after the 4 seeded weeks: free until the plan is moved onto it.
   const toDate = addDays(PLAN_START, 28 + week);

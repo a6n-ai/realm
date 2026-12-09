@@ -1,5 +1,5 @@
 // The production Worker. Durable Object migrations v1 and v2 stay as they are, so a rollback to an earlier version works.
-// Bindings match wrangler.jsonc (src/__tests__/skeleton.test.ts checks). Build: `pnpm start:build:production`.
+// Bindings match wrangler.start.jsonc (src/__tests__/skeleton.test.ts checks). Build: `pnpm start:build:production`.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "main": "src/server.ts",
@@ -17,7 +17,7 @@
   "placement": { "mode": "targeted", "region": "aws:us-east-1" },
   "workers_dev": false,
   "preview_urls": false,
-  // proxy.ts splits apex (public pages) from app. (auth, console, /me).
+  // lib/routing/front-door.ts splits apex (public pages) from app. (auth, console, /me).
   "routes": [
     { "pattern": "tiffingrab.ca", "custom_domain": true },
     { "pattern": "www.tiffingrab.ca", "custom_domain": true },

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { START_URL } from "../helpers/parity";
+import { START_URL } from "../helpers/start-url";
 import { expectServedByStart } from "../helpers/served-by";
 
 test.use({ baseURL: START_URL, storageState: { cookies: [], origins: [] } });

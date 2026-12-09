@@ -2,13 +2,10 @@ import { test as base, expect, type Page } from "@playwright/test";
 import path from "node:path";
 import { expectHealthyPage, expectNoHttpFailure } from "./helpers/assert";
 import { customerCreds } from "./helpers/auth";
-import { START_MARKER } from "./helpers/served-by";
 import { NewOrderSheet } from "./pages/new-order.page";
 import { testPhone } from "./helpers/phone";
 
 type Fixtures = {
-  /** Fails the test when a page document came from the other Worker than its project targets. */
-  servedByGuard: void;
   hydratedGoto: void;
   expectHealthy: typeof expectHealthyPage;
   gotoOk: typeof expectNoHttpFailure;
@@ -17,26 +14,11 @@ type Fixtures = {
 };
 
 export const test = base.extend<Fixtures>({
-  servedByGuard: [
-    async ({ page }, use, testInfo) => {
-      const wantStart = testInfo.project.name.endsWith("-start");
-      const wrong: string[] = [];
-      page.on("response", (res) => {
-        const req = res.request();
-        if (req.resourceType() !== "document" || req.frame() !== page.mainFrame()) return;
-        if ((res.headers()["x-served-by"] === START_MARKER) !== wantStart) wrong.push(`${res.status()} ${res.url()}`);
-      });
-      await use();
-      expect(wrong, wantStart ? "a page came from the Next Worker in a -start project" : "a page came from the TanStack Worker in a Next project").toEqual([]);
-    },
-    { auto: true },
-  ],
   // The TanStack shell paints before it hydrates, and a click in that gap does nothing. A loaded runner makes the gap long,
   // so a goto to a signed-in page returns once the shell has asked for its realtime stream. Contexts a spec opens itself
   // (the customer beside the admin) need the same wait.
   hydratedGoto: [
-    async ({ page, browser }, use, testInfo) => {
-      if (!testInfo.project.name.endsWith("-start")) return use();
+    async ({ page, browser }, use) => {
       const waitForShell = (target: Page) => {
         const goto = target.goto.bind(target);
         target.goto = async (url, options) => {

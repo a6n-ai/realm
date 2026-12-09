@@ -1,7 +1,7 @@
 import path from "node:path";
 import { expect, test, type PlaywrightWorkerArgs } from "@playwright/test";
 import { apiSignIn, type Creds } from "../helpers/auth";
-import { NEXT_URL, START_URL } from "../helpers/parity";
+import { START_URL } from "../helpers/start-url";
 import { expectServedByStart } from "../helpers/served-by";
 import { plainStaff, throwawayDb } from "../helpers/staff";
 
@@ -15,19 +15,17 @@ const GUARDED: Call[] = [
 ];
 
 async function statuses(playwright: PlaywrightWorkerArgs["playwright"], who: "stranger" | "customer" | Creds, calls: Call[]) {
-  const out: Record<string, number[]> = {};
-  for (const baseURL of [NEXT_URL, START_URL]) {
-    const signedIn = who === "customer" ? auth("customer") : { cookies: [], origins: [] };
-    const ip = `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.9`;
-    const ctx = await playwright.request.newContext({ baseURL, storageState: signedIn, extraHTTPHeaders: { origin: baseURL, "cf-connecting-ip": ip } });
-    if (typeof who === "object") await apiSignIn(ctx, who);
-    for (const call of calls) {
-      const res = await ctx.fetch(call.path, { method: call.method, data: call.data, maxRedirects: 0 });
-      if (baseURL === START_URL) expectServedByStart(res as never);
-      (out[`${call.method} ${call.path}`] ??= []).push(res.status());
-    }
-    await ctx.dispose();
+  const out: Record<string, number> = {};
+  const signedIn = who === "customer" ? auth("customer") : { cookies: [], origins: [] };
+  const ip = `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.9`;
+  const ctx = await playwright.request.newContext({ baseURL: START_URL, storageState: signedIn, extraHTTPHeaders: { origin: START_URL, "cf-connecting-ip": ip } });
+  if (typeof who === "object") await apiSignIn(ctx, who);
+  for (const call of calls) {
+    const res = await ctx.fetch(call.path, { method: call.method, data: call.data, maxRedirects: 0 });
+    expectServedByStart(res as never);
+    out[`${call.method} ${call.path}`] = res.status();
   }
+  await ctx.dispose();
   return out;
 }
 
@@ -38,26 +36,22 @@ async function written() {
   return row;
 }
 
-test("a stranger, a customer and staff without the permission are refused alike, and nothing is written", async ({ playwright }) => {
+test("a stranger, a customer and staff without the permission are refused, and nothing is written", async ({ playwright }) => {
   const before = await written();
   for (const who of ["stranger", "customer", await plainStaff()] as const) {
-    for (const [call, [next, start]] of Object.entries(await statuses(playwright, who, GUARDED))) {
-      const name = `${typeof who === "string" ? who : "staff"}: ${call}`;
-      expect([401, 403], name).toContain(next);
-      expect(start, name).toBe(next);
+    for (const [call, status] of Object.entries(await statuses(playwright, who, GUARDED))) {
+      expect([401, 403], `${typeof who === "string" ? who : "staff"}: ${call}`).toContain(status);
     }
   }
   expect(await written()).toEqual(before);
 });
 
-test("the admin reads the bell feed and the campaign list on both builds", async ({ playwright }) => {
-  for (const baseURL of [NEXT_URL, START_URL]) {
-    const ctx = await playwright.request.newContext({ baseURL, storageState: auth("admin") });
-    for (const url of ["/api/notifications", "/api/notifications/campaigns", "/api/notifications/templates", "/api/notifications/contact-lists"]) {
-      expect((await ctx.get(url)).status(), `${baseURL}${url}`).toBe(200);
-    }
-    await ctx.dispose();
+test("the admin reads the bell feed and the campaign list", async ({ playwright }) => {
+  const ctx = await playwright.request.newContext({ baseURL: START_URL, storageState: auth("admin") });
+  for (const url of ["/api/notifications", "/api/notifications/campaigns", "/api/notifications/templates", "/api/notifications/contact-lists"]) {
+    expect((await ctx.get(url)).status(), url).toBe(200);
   }
+  await ctx.dispose();
 });
 
 // The page arrives with the feed already in it; a tab coming back after a minute asks the address again.

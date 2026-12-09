@@ -96,9 +96,8 @@ day and $3-4 every day after, because the cache did not survive deploys (October
    `OPEN_NEXT_BUILD_ID`, so each deploy (often 10-35 a day) starts empty. Pages (`cache`)
    and `"use cache"` (`composable`) entries must stay per build, because they reference
    build-hashed chunks and Server Action ids. `fetch()` data and tag revalidation times
-   must survive deploys. `apps/tiffin-grab/cloudflare/data-cache.ts` does this. Every
-   Workers app's `open-next.config.ts` uses `r2CacheKeepingData` and
-   `d1TagCacheKeepingData`, never the stock `r2IncrementalCache` / `d1NextTagCache`.
+   must survive deploys. tiffin-grab no longer runs OpenNext (its override, `data-cache.ts`,
+   went with it): its data cache is the `CACHE` KV namespace (`lib/cache.ts`), which survives deploys.
 2. **Never pin `OPEN_NEXT_BUILD_ID`** to a fixed value to keep the cache. Old pages
    would then load chunks and actions that no longer exist.
 3. **A metered API is never called from a page render without a hard cap.** The
@@ -115,13 +114,12 @@ day and $3-4 every day after, because the cache did not survive deploys (October
    the Place ID may be kept indefinitely. Ratings and reviews stay on a short refresh
    window (currently 24 h) and hide after 3 days without a successful refresh. Never
    store Places photos.
-7. **On any `@opennextjs/cloudflare` upgrade**, re-check that `getR2Key` and
-   `getBuildId` still exist with the same meaning, and run
-   `cloudflare/data-cache.test.ts`. Both overrides lean on internals.
+7. **On any `@opennextjs/cloudflare` upgrade** (xplorers), re-check that `getR2Key` and
+   `getBuildId` still exist with the same meaning. Overrides that key the data cache lean on internals.
 
 ## Next-app rules vs a6n
 
-The Next.js 16 notes, the `transpilePackages` rule, the `"use client"` checks and caching rules 1, 2 and 7 target the Next apps (tiffin-grab, xplorers). `apps/a6n` is TanStack Start on Workers; `apps/a6n/AGENTS.md` holds that app's rules.
+The Next.js 16 notes, the `transpilePackages` rule, the `"use client"` checks and caching rules 1, 2 and 7 target the Next app (xplorers). `apps/tiffin-grab` and `apps/a6n` are TanStack Start on Workers; `apps/a6n/AGENTS.md` holds a6n's rules.
 
 ## Migrations — strict rules
 

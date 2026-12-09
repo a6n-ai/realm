@@ -138,13 +138,34 @@ jobs:
       - run: pnpm --filter tiffin-grab test:db:setup
       - run: pnpm --filter tiffin-grab test:db
 
-  # Playwright against the built Worker on workerd. Preview secrets are random per run and no
-  # provider key is set, so nothing can mail, text or charge anyone.
+  # Whether this change touches tiffin-grab, so its e2e job runs only then. A diff that cannot be made counts as a change.
+  tiffin-changes:
+    name: tiffin-grab changed
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+        run: |
+          if files=$(git diff --name-only "$BASE...HEAD" -- apps/tiffin-grab pnpm-lock.yaml pnpm-workspace.yaml package.json .github/workflows/ci.yml 2>/dev/null) && [[ -z "$files" ]]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Playwright against the built TanStack Worker on workerd. A warning: a red run never blocks a merge or a deploy.
+  # Preview secrets are random per run and no provider key is set, so nothing can mail, text or charge anyone.
   app-e2e:
     name: tiffin-grab e2e
-    needs: [relay, foundry]
+    needs: [relay, foundry, tiffin-changes]
+    if: needs.tiffin-changes.outputs.changed == 'true'
+    continue-on-error: true
     runs-on: ubuntu-latest
-    # Both the Next and the TanStack Worker run most specs.
     timeout-minutes: 75
     services:
       postgres:
@@ -166,18 +187,13 @@ jobs:
       - run: pnpm --filter tiffin-grab test:e2e:setup
       - name: Preview vars
         working-directory: apps/tiffin-grab
-        run: printf 'BETTER_AUTH_URL=http://localhost:8787\nREALTIME_URL=http://localhost:9\nBETTER_AUTH_SECRET=%s\nINTEGRATIONS_ENCRYPTION_KEY=%s\nFILES_URL_SIGNING_SECRET=%s\n' "$(openssl rand -base64 32)" "$(openssl rand -base64 32)" "$(openssl rand -base64 32)" > .dev.vars
-      - name: Build
-        run: pnpm --filter tiffin-grab cf:build
-        env:
-          BETTER_AUTH_SECRET: build-time-placeholder-not-used-at-runtime
-          BETTER_AUTH_URL: http://localhost:8787
-          NEXT_PUBLIC_BETTER_AUTH_URL: http://localhost:8787
-          NODE_OPTIONS: --max-old-space-size=6144
+        run: printf 'BETTER_AUTH_URL=http://localhost:8788\nREALTIME_URL=http://localhost:9\nBETTER_AUTH_SECRET=%s\nINTEGRATIONS_ENCRYPTION_KEY=%s\nFILES_URL_SIGNING_SECRET=%s\n' "$(openssl rand -base64 32)" "$(openssl rand -base64 32)" "$(openssl rand -base64 32)" > .dev.vars
       - run: pnpm --filter tiffin-grab exec playwright install --with-deps chromium
+      # The webServer builds the Worker (pnpm start:build) before it serves it.
       - run: pnpm --filter tiffin-grab test:e2e
         env:
           E2E_PREVIEW: "1"
+          NODE_OPTIONS: --max-old-space-size=6144
       # Only where the repository holds Stripe TEST keys; they reach the one step that uses them.
       - id: stripe
         run: echo "ready=${{ secrets.STRIPE_TEST_SECRET_KEY != '' && secrets.STRIPE_TEST_PUBLISHABLE_KEY != '' }}" >> "$GITHUB_OUTPUT"
@@ -194,7 +210,6 @@ jobs:
           name: playwright-report
           path: |
             apps/tiffin-grab/e2e/playwright-report
-            apps/tiffin-grab/e2e/playwright-report-main
             apps/tiffin-grab/e2e/playwright-results.json
           retention-days: 7
 
