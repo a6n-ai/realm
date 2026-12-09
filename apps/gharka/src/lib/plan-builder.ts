@@ -2,8 +2,11 @@
 // To confirm with the owner: the part-day meal options, the Monday–Saturday week and the 9:00 PM
 // cut-off are carried over from Aklé as assumptions.
 
-export const TIME_ZONE = "Asia/Dubai";
-export const CUTOFF_HOUR = 21;
+import { type BusinessRules, cutoffAtFor, DEFAULT_RULES, isDeliveryDayFor } from "./rules";
+
+// The defaults until Settings says otherwise; callers that know the saved rules pass them in.
+export const TIME_ZONE = DEFAULT_RULES.timeZone;
+export const CUTOFF_HOUR = DEFAULT_RULES.cutoffHour;
 
 export const PORTIONS = [
   { id: "small", label: "Small", kcal: "1,785" },
@@ -22,9 +25,9 @@ export type MealsId = (typeof MEAL_OPTIONS)[number]["id"];
 
 export const DURATIONS = [
   { days: 3, note: "Trial" },
-  { days: 6, note: "1 week, Mon–Sat" },
-  { days: 26, note: "1 month, Mon–Sat" },
-  { days: 52, note: "2 months, Mon–Sat" },
+  { days: 6, note: "1 week" },
+  { days: 26, note: "1 month" },
+  { days: 52, note: "2 months" },
 ] as const;
 
 /**
@@ -41,31 +44,32 @@ const TIER_OF = { small: "S", medium: "M", large: "L" } as const satisfies Recor
 // Dates are UTC-midnight Date objects standing for a calendar day in Dubai.
 const DAY = 86_400_000;
 export const addDays = (d: Date, n: number) => new Date(d.getTime() + n * DAY);
-export const isDeliveryDay = (d: Date) => d.getUTCDay() !== 0;
+export const isDeliveryDay = (d: Date, rules: BusinessRules = DEFAULT_RULES) => isDeliveryDayFor(d, rules);
 export const toIso = (d: Date) => d.toISOString().slice(0, 10);
 export const fromIso = (s: string) => new Date(`${s}T00:00:00Z`);
 
-/** Today in Dubai, and the earliest first delivery for an order placed now. */
-export function startWindow(now: Date) {
+/** Today in the business timezone, and the earliest first delivery for an order placed now. */
+export function startWindow(now: Date, rules: BusinessRules = DEFAULT_RULES) {
   const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" })
+    new Intl.DateTimeFormat("en-CA", { timeZone: rules.timeZone, year: "numeric", month: "2-digit", day: "2-digit" })
       .formatToParts(now)
       .map((p) => [p.type, p.value]),
   );
   const today = fromIso(`${parts.year}-${parts.month}-${parts.day}`);
-  // Before the cut-off we can cook for tomorrow; after it, the day after.
-  let earliest = addDays(today, Number(parts.hour) < CUTOFF_HOUR ? 1 : 2);
-  while (!isDeliveryDay(earliest)) earliest = addDays(earliest, 1);
+  // Tomorrow is still open until its own cutoff (a dated change can move it); after that, the day after.
+  let earliest = addDays(today, 1);
+  if (cutoffAtFor(toIso(earliest), rules) <= now.getTime()) earliest = addDays(earliest, 1);
+  while (!isDeliveryDay(earliest, rules)) earliest = addDays(earliest, 1);
   return { today, earliest };
 }
 
-/** The date of the last of `days` deliveries, counting Monday to Saturday from `start`. */
-export function lastDelivery(start: Date, days: number): Date {
+/** The date of the last of `days` deliveries, counting delivery days from `start`. */
+export function lastDelivery(start: Date, days: number, rules: BusinessRules = DEFAULT_RULES): Date {
   let d = start;
-  let left = days - (isDeliveryDay(start) ? 1 : 0);
+  let left = days - (isDeliveryDay(start, rules) ? 1 : 0);
   while (left > 0) {
     d = addDays(d, 1);
-    if (isDeliveryDay(d)) left--;
+    if (isDeliveryDay(d, rules)) left--;
   }
   return d;
 }

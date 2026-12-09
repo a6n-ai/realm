@@ -9,6 +9,7 @@ const TABS = [
   { to: "/app/staff/kitchen", label: "Weekly menus" },
   { to: "/app/staff/kitchen/catalog", label: "Plans" },
   { to: "/app/staff/kitchen/catalog/ingredients", label: "Ingredients" },
+  { to: "/app/staff/kitchen/catalog/delivery", label: "Delivery" },
 ] as const;
 
 function KitchenLayout() {

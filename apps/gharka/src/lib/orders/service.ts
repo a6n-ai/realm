@@ -5,6 +5,7 @@ import type { Actor } from "../auth/actor";
 import { priceOrder } from "../discounts/pricing";
 import { createDiscountService } from "../discounts/service";
 import { fromIso, isDeliveryDay, startWindow, toIso } from "../plan-builder";
+import { createSettingsService } from "../settings/service";
 import { cutoffAt, deliveryDates, nextDeliveryAfter } from "./schedule";
 import type { CreateOrderInput, OrderListInput, OrderTab } from "./schemas";
 
@@ -53,7 +54,8 @@ function tabWhere(tab: OrderTab, today: string): SQL {
 }
 
 export function createOrderService(db: CrmDb, org: string, now: () => number = Date.now) {
-  const today = () => toIso(startWindow(new Date(now())).today);
+  const rulesNow = () => createSettingsService(db, org, now).rules();
+  const today = async () => toIso(startWindow(new Date(now()), await rulesNow()).today);
 
   const activity = (orderId: string, actor: Actor, type: string, data: ActivityData) =>
     sql`INSERT INTO order_activity (id, created_at, created_by, organization_id, order_id, type, data)
@@ -91,7 +93,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
 
   return {
     async list(input: OrderListInput): Promise<{ rows: OrderRow[]; hasNext: boolean }> {
-      const t = today();
+      const t = await today();
       const like = input.q ? `%${input.q.toLowerCase()}%` : null;
       const rows = await db.all<Raw>(sql`${select(t)} WHERE o.organization_id = ${org} AND ${tabWhere(input.tab, t)}
         ${input.customerId ? sql`AND o.customer_id = ${input.customerId}` : sql``}
@@ -101,7 +103,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
     },
 
     async counts(): Promise<Record<OrderTab, number>> {
-      const t = today();
+      const t = await today();
       const [r] = await db.all<Record<OrderTab, number>>(sql`SELECT
           sum(${tabWhere("active", t)}) AS active, sum(${tabWhere("upcoming", t)}) AS upcoming,
           sum(${tabWhere("ended", t)}) AS ended, sum(${tabWhere("cancelled", t)}) AS cancelled, count(*) AS "all"
@@ -110,7 +112,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
     },
 
     async get(id: string): Promise<OrderDetail | null> {
-      const [r] = await db.all<Raw>(sql`${select(today())} WHERE o.id = ${id} AND o.organization_id = ${org}`);
+      const [r] = await db.all<Raw>(sql`${select(await today())} WHERE o.id = ${id} AND o.organization_id = ${org}`);
       if (!r) return null;
       const [deliveries, activity] = await Promise.all([
         db.all<Raw>(sql`SELECT id, date, status, cutoff_at, makeup_for FROM deliveries WHERE order_id = ${id} AND organization_id = ${org} ORDER BY date`),
@@ -142,9 +144,10 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
     },
 
     async create(input: CreateOrderInput, actor: Actor): Promise<OrderResult> {
+      const rules = await rulesNow();
       const start = fromIso(input.startDate);
-      if (!isDeliveryDay(start)) return { ok: false, code: "invalid" };
-      if (start < startWindow(new Date(now())).earliest) return { ok: false, code: "start_too_soon" };
+      if (!isDeliveryDay(start, rules)) return { ok: false, code: "invalid" };
+      if (start < startWindow(new Date(now()), rules).earliest) return { ok: false, code: "start_too_soon" };
       const [customer] = await db.all<{ id: string }>(sql`SELECT id FROM customers WHERE id = ${input.customerId} AND organization_id = ${org}`);
       if (!customer) return { ok: false, code: "not_found" };
       const price = await this.quote(input.planKey, input.tier, input.days);
@@ -165,7 +168,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
         if (lead.order_status === "active") return { ok: false, code: "already_converted" };
       }
 
-      const dates = deliveryDates(input.startDate, input.days);
+      const dates = deliveryDates(input.startDate, input.days, rules);
       // One running plan per customer at a time: two would put two deliveries on the same days.
       const [clash] = await db.all<{ id: string }>(sql`SELECT d.order_id AS id FROM deliveries d JOIN orders o ON o.id = d.order_id
         WHERE o.customer_id = ${input.customerId} AND o.organization_id = ${org} AND o.status = 'active' AND d.status = 'scheduled'
@@ -181,7 +184,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
             ${input.startDate}, ${price.pricePerDay}, ${price.discountPct}, ${price.discount}, ${price.total}, 'active', 'unpaid', ${(address?.id as string) ?? null}, ${addressText}, ${input.notes ?? null}, 'staff')`,
         ...dates.map(
           (d) => sql`INSERT INTO deliveries (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, date, status, cutoff_at)
-            VALUES (${newId("dlv")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${id}, ${d}, 'scheduled', ${cutoffAt(d)})`,
+            VALUES (${newId("dlv")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${id}, ${d}, 'scheduled', ${cutoffAt(d, rules)})`,
         ),
         activity(id, actor, "created", { plan: input.planKey, tier: input.tier, days: input.days, start: input.startDate, total: price.total, discount: price.discount, inquiry: input.inquiryId ?? null }),
         ...(input.inquiryId
@@ -203,12 +206,13 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       if (!d || d.order_status !== "active" || d.status !== "scheduled") return { ok: false, code: "not_found" };
       if (now() >= (d.cutoff_at as number)) return { ok: false, code: "too_late" };
       const [last] = await db.all<{ last: string }>(sql`SELECT max(date) AS last FROM deliveries WHERE order_id = ${orderId} AND status <> 'cancelled'`);
-      const makeup = nextDeliveryAfter(last!.last);
+      const rules = await rulesNow();
+      const makeup = nextDeliveryAfter(last!.last, rules);
       const at = now();
       await atomic(db, () => [
         sql`UPDATE deliveries SET status = 'paused', updated_at = ${at}, updated_by = ${actor.userId} WHERE id = ${d.id}`,
         sql`INSERT INTO deliveries (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, date, status, cutoff_at, makeup_for)
-          VALUES (${newId("dlv")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${orderId}, ${makeup}, 'scheduled', ${cutoffAt(makeup)}, ${d.id})`,
+          VALUES (${newId("dlv")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${orderId}, ${makeup}, 'scheduled', ${cutoffAt(makeup, rules)}, ${d.id})`,
         activity(orderId, actor, "paused", { date, makeup }),
       ]);
       return { ok: true, id: orderId };

@@ -3,7 +3,7 @@ import { adminAc, defaultStatements, memberAc, ownerAc } from "better-auth/plugi
 // ---- Organisations (Better Auth organization plugin).
 
 /** The app's own resources, on top of Better Auth's default statements. */
-export const appStatement = { kitchen: ["read", "update"], customer: ["read", "create", "update"], order: ["read", "create", "update", "cancel"], inquiry: ["read", "create", "update"], payment: ["read", "create", "refund", "settings"], discount: ["read", "update"], wallet: ["read", "adjust"] } as const;
+export const appStatement = { kitchen: ["read", "update"], customer: ["read", "create", "update"], order: ["read", "create", "update", "cancel"], inquiry: ["read", "create", "update"], payment: ["read", "create", "refund", "settings"], discount: ["read", "update"], wallet: ["read", "adjust"], settings: ["read", "update"] } as const;
 
 export const orgStatement = { ...defaultStatements, ...appStatement } as const;
 export const orgAc = createAc(orgStatement);
@@ -13,7 +13,7 @@ export const orgRoles = {
   admin: orgAc.newRole({ ...adminAc.statements, ...appStatement }),
   // Members see the kitchen, take customers and orders over the phone and pause days; changing
   // prices and recipes, editing an existing customer, cancelling an order, refunds, Stripe settings, discounts and wallet adjustments are for owners and admins.
-  member: orgAc.newRole({ ...memberAc.statements, kitchen: ["read"], customer: ["read", "create"], order: ["read", "create", "update"], inquiry: ["read", "create", "update"], payment: ["read", "create"], discount: ["read"], wallet: ["read"] }),
+  member: orgAc.newRole({ ...memberAc.statements, kitchen: ["read"], customer: ["read", "create"], order: ["read", "create", "update"], inquiry: ["read", "create", "update"], payment: ["read", "create"], discount: ["read"], wallet: ["read"], settings: ["read"] }),
 };
 
 export type OrgRole = keyof typeof orgRoles;
@@ -70,6 +70,10 @@ export const PERMISSION_GROUPS: { resource: string; label: string; actions: { pe
   { resource: "discount", label: "Discounts", actions: [
     { permission: "discount:read", label: "See discounts" },
     { permission: "discount:update", label: "Add and change discounts" },
+  ] },
+  { resource: "settings", label: "Delivery settings", actions: [
+    { permission: "settings:read", label: "See delivery days, cutoff and holidays" },
+    { permission: "settings:update", label: "Change delivery days, cutoff and holidays" },
   ] },
   { resource: "wallet", label: "Wallet", actions: [
     { permission: "wallet:read", label: "See wallet balances and history" },

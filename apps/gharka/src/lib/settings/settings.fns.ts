@@ -1,0 +1,41 @@
+import { createServerFn } from "@tanstack/react-start";
+import { env } from "cloudflare:workers";
+import { depsFor } from "../deps";
+import { read, readAny, refusing, WRITE } from "../guarded.fns";
+import { validate } from "../schemas";
+import { cutoffChangeSchema, holidaySchema, idSchema, saveGeneralSchema } from "./schemas";
+import { createSettingsService } from "./service";
+
+const svc = (org: string) => createSettingsService(depsFor(env).db, org);
+
+/** What the console's clock runs on; any staff member may read it. */
+export const staffRulesFn = createServerFn({ method: "GET" }).handler(() => readAny((actor) => svc(actor.organizationId).rules()));
+
+/** Everything the Delivery page shows. */
+export const deliverySettingsFn = createServerFn({ method: "GET" }).handler(() =>
+  read("settings:read", async (actor) => {
+    const s = svc(actor.organizationId);
+    const [general, changes, holidays] = await Promise.all([s.general(), s.listCutoffChanges(), s.listHolidays()]);
+    return { general, changes, holidays, canUpdate: actor.permissions.includes("settings:update") };
+  }),
+);
+
+export const saveGeneralFn = createServerFn({ method: "POST" })
+  .validator(validate(saveGeneralSchema))
+  .handler(({ data }) => refusing(WRITE("settings:update"), async (actor) => (await svc(actor.organizationId).saveGeneral(data, actor), { ok: true as const })));
+
+export const createCutoffChangeFn = createServerFn({ method: "POST" })
+  .validator(validate(cutoffChangeSchema))
+  .handler(({ data }) => refusing(WRITE("settings:update"), (actor) => svc(actor.organizationId).createCutoffChange(data, actor)));
+
+export const cancelCutoffChangeFn = createServerFn({ method: "POST" })
+  .validator(validate(idSchema))
+  .handler(({ data }) => refusing(WRITE("settings:update"), (actor) => svc(actor.organizationId).cancelCutoffChange(data.id, actor)));
+
+export const addHolidayFn = createServerFn({ method: "POST" })
+  .validator(validate(holidaySchema))
+  .handler(({ data }) => refusing(WRITE("settings:update"), (actor) => svc(actor.organizationId).addHoliday(data, actor)));
+
+export const removeHolidayFn = createServerFn({ method: "POST" })
+  .validator(validate(idSchema))
+  .handler(({ data }) => refusing(WRITE("settings:update"), (actor) => svc(actor.organizationId).removeHoliday(data.id)));

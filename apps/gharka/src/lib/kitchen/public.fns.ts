@@ -3,6 +3,8 @@ import { env } from "cloudflare:workers";
 import { sql } from "drizzle-orm";
 import { depsFor } from "../deps";
 import { open } from "../guarded.fns";
+import { DEFAULT_RULES } from "../rules";
+import { createSettingsService } from "../settings/service";
 import { validate } from "../schemas";
 import { cycleDay, DEFAULT_CYCLE_START } from "./cycle";
 import { publicMenuSchema } from "./schemas";
@@ -17,12 +19,17 @@ async function siteKitchen() {
   if (!org) return null;
   const [settings] = await db.all<{ data: string }>(sql`SELECT data FROM kitchen_settings WHERE organization_id = ${org.id} LIMIT 1`);
   const cycleStart = (settings ? (JSON.parse(settings.data) as { cycleStart?: string }).cycleStart : undefined) ?? DEFAULT_CYCLE_START;
-  return { k: createKitchenService(db, org.id), cycleStart };
+  return { k: createKitchenService(db, org.id), cycleStart, settings: createSettingsService(db, org.id) };
 }
 
 // Plans and prices: public on the price list anyway.
 export const publicPlansFn = createServerFn({ method: "GET" }).handler(() =>
   open(async () => (await siteKitchen())?.k.plans() ?? []),
+);
+
+// Delivery days, cutoff and holidays: what the public date pickers run on.
+export const publicRulesFn = createServerFn({ method: "GET" }).handler(() =>
+  open(async () => (await siteKitchen())?.settings.rules() ?? DEFAULT_RULES),
 );
 
 // One delivery date's menu. Cost per dish is staff data, so only nutrition leaves the server.

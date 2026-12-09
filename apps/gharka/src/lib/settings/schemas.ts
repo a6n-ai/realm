@@ -1,0 +1,34 @@
+import { z } from "zod";
+
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((s) => !Number.isNaN(Date.parse(`${s}T00:00:00Z`)) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s, "Pick a real date");
+const isZone = (z0: string) => {
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: z0 });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+export const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
+
+export const saveGeneralSchema = z.object({
+  timeZone: z.string().trim().min(1).max(64).refine(isZone, "Unknown timezone"),
+  deliveryDays: z.array(z.coerce.number().int().min(0).max(6)).min(1, "Pick at least one delivery day").transform((d) => [...new Set(d)].sort()),
+  cutoffHour: z.coerce.number().int().min(0).max(23),
+});
+export type SaveGeneralInput = z.infer<typeof saveGeneralSchema>;
+
+export const cutoffChangeSchema = z.object({
+  fromDate: isoDate,
+  untilDate: isoDate.nullable().optional(),
+  hour: z.coerce.number().int().min(0).max(23),
+  // Stored with the request now; the announcement mail waits for the notification emails.
+  notify: z.boolean().default(true),
+});
+export type CutoffChangeInput = z.infer<typeof cutoffChangeSchema>;
+
+export const idSchema = z.object({ id: z.string().min(1) });
+
+export const holidaySchema = z.object({ date: isoDate, name: z.string().trim().min(1).max(80) });
+export type HolidayInput = z.infer<typeof holidaySchema>;

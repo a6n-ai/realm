@@ -57,7 +57,7 @@ function Groups({ nav }: { nav: NavGroup[] }) {
   );
 }
 
-export function AppShell({ nav, brand, find, userMenu, children }: { nav: NavGroup[]; brand: ReactNode; find: ReactNode; userMenu: ReactNode; children: ReactNode }) {
+export function AppShell({ nav, brand, find, clock, userMenu, children }: { nav: NavGroup[]; brand: ReactNode; find: ReactNode; clock?: ReactNode; userMenu: ReactNode; children: ReactNode }) {
   return (
     <>
       <a
@@ -76,7 +76,10 @@ export function AppShell({ nav, brand, find, userMenu, children }: { nav: NavGro
           <SidebarContent className="overflow-x-hidden">
             <Groups nav={nav} />
           </SidebarContent>
-          <SidebarFooter>{userMenu}</SidebarFooter>
+          <SidebarFooter>
+            {clock}
+            {userMenu}
+          </SidebarFooter>
           <SidebarRail />
         </Sidebar>
         <SidebarInset id="console-main" tabIndex={-1} className="focus:outline-none">

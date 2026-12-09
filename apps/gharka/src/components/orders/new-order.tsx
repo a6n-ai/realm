@@ -10,6 +10,7 @@ import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { errorText } from "../../lib/error-copy";
 import { createOrderFn, newOrderDataFn } from "../../lib/orders/orders.fns";
 import { DURATIONS, formatAed, formatDay, fromIso, isDeliveryDay, lastDelivery, MEAL_OPTIONS } from "../../lib/plan-builder";
+import { deliveryDaysLabel } from "../../lib/rules";
 import { pctText, priceOrder } from "../../lib/discounts/pricing";
 import { ResponsiveDialog } from "../responsive-dialog";
 
@@ -65,7 +66,7 @@ export function NewOrderDialog({
   }, []);
 
   return (
-    <ResponsiveDialog open onOpenChange={(o) => !o && onClose()} title="New order" description="Priced from the kitchen's plan prices. Deliveries run Monday to Saturday.">
+    <ResponsiveDialog open onOpenChange={(o) => !o && onClose()} title="New order" description={`Priced from the kitchen's plan prices.${data ? ` Deliveries run ${deliveryDaysLabel(data.rules)}.` : ""}`}>
       {data ? (
         <OrderForm data={data} fixedCustomer={fixedCustomer} inquiryId={inquiryId} prefill={prefill} onClose={onClose} onCreated={onCreated} />
       ) : loadError ? (
@@ -103,7 +104,7 @@ function OrderForm({
   const address = addressId || addresses.find((a) => a.isDefault)?.id || "";
   const plan = data.plans.find((p) => p.key === planKey);
   const n = Number(days);
-  const validStart = Boolean(start) && isDeliveryDay(fromIso(start)) && start >= data.earliest;
+  const validStart = Boolean(start) && isDeliveryDay(fromIso(start), data.rules) && start >= data.earliest;
   // Display only: the server prices the order again from the plans table.
   const quote = plan && n > 0 ? priceOrder(Math.round(plan.priceAed[tier] * 100), n, data.discounts) : null;
   const total = quote ? quote.total / 100 : null;
@@ -112,7 +113,7 @@ function OrderForm({
     e.preventDefault();
     setError(null);
     if (!customerId) return setError("Pick a customer.");
-    if (!validStart) return setError("Start on a Monday to Saturday, on or after the earliest date.");
+    if (!validStart) return setError("Start on a delivery day, on or after the earliest date.");
     setPending(true);
     try {
       const res = await createOrderFn({ data: { customerId, planKey, tier, meals, days: n, startDate: start, addressId: address || undefined, notes, inquiryId } });
@@ -182,7 +183,7 @@ function OrderForm({
           <Input id="ord-start" type="date" min={data.earliest} required value={start} onChange={(e) => setStart(e.target.value)} />
         </Field>
         <div className="grid content-end gap-1 text-sm">
-          <p className="text-muted-foreground">{validStart && n > 0 ? `Last delivery ${formatDay(lastDelivery(fromIso(start), n))}` : "Sundays are off"}</p>
+          <p className="text-muted-foreground">{validStart && n > 0 ? `Last delivery ${formatDay(lastDelivery(fromIso(start), n, data.rules))}` : "Pick a delivery day"}</p>
           <p className="grid justify-items-end">
             <span className="font-mono text-base tabular-nums">{total === null ? "—" : formatAed(total)}</span>
             {quote && quote.discount > 0 ? <span className="text-xs text-muted-foreground">{`${quote.discountLabel}: ${pctText(quote.discountPct)} off`}</span> : null}

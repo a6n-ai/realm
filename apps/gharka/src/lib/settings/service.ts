@@ -1,0 +1,127 @@
+import { newId } from "@foundry/database";
+import { sql } from "drizzle-orm";
+import type { CrmDb } from "../../db/client";
+import type { Actor } from "../auth/actor";
+import { addDays, fromIso, startWindow, toIso } from "../plan-builder";
+import { type BusinessRules, type CutoffChange, cutoffAtFor, DEFAULT_RULES } from "../rules";
+import type { CutoffChangeInput, HolidayInput, SaveGeneralInput } from "./schemas";
+
+export type General = Pick<BusinessRules, "timeZone" | "deliveryDays" | "cutoffHour">;
+export type CutoffChangeRow = { id: string; fromDate: string; untilDate: string | null; hour: number };
+export type HolidayRow = { id: string; date: string; name: string };
+export type ChangeResult = { ok: true; id: string } | { ok: false; code: "bad_range" | "past" | "closed" | "not_found" | "ended"; open?: string };
+export type HolidayResult = { ok: true; id: string } | { ok: false; code: "duplicate" | "not_found" };
+
+export function createSettingsService(db: CrmDb, org: string, now: () => number = Date.now) {
+  async function general(): Promise<General> {
+    const [row] = await db.all<{ time_zone: string; delivery_days: string; cutoff_hour: number }>(
+      sql`SELECT time_zone, delivery_days, cutoff_hour FROM app_settings WHERE organization_id = ${org}`,
+    );
+    if (!row) return { timeZone: DEFAULT_RULES.timeZone, deliveryDays: DEFAULT_RULES.deliveryDays, cutoffHour: DEFAULT_RULES.cutoffHour };
+    return { timeZone: row.time_zone, deliveryDays: row.delivery_days.split(",").map(Number), cutoffHour: row.cutoff_hour };
+  }
+
+  /** What the date functions run on: the saved settings, or the defaults before anyone saves. */
+  async function rules(): Promise<BusinessRules> {
+    const [g, holidays, changes] = await Promise.all([
+      general(),
+      db.all<{ date: string }>(sql`SELECT date FROM holidays WHERE organization_id = ${org} ORDER BY date`),
+      db.all<{ from_date: string; until_date: string | null; hour: number; created_at: number }>(
+        sql`SELECT from_date, until_date, hour, created_at FROM cutoff_changes WHERE organization_id = ${org} AND cancelled_at IS NULL`,
+      ),
+    ]);
+    const cutoffChanges: CutoffChange[] = changes.map((c) => ({ fromDate: c.from_date, untilDate: c.until_date, hour: c.hour, createdAt: c.created_at }));
+    return { ...g, holidays: holidays.map((h) => h.date), cutoffChanges };
+  }
+
+  /** Deliveries whose cutoff has not passed get the cutoff the new rules give them; a past day is never re-judged. */
+  async function rebase(range: { fromDate: string; untilDate: string | null }, after: BusinessRules) {
+    const open = await db.all<{ id: string; date: string }>(
+      sql`SELECT id, date FROM deliveries WHERE organization_id = ${org} AND status <> 'cancelled' AND cutoff_at > ${now()}
+        AND date >= ${range.fromDate} AND date <= ${range.untilDate ?? "9999-12-31"}`,
+    );
+    for (const d of open) {
+      const cutoff = cutoffAtFor(d.date, after);
+      // An earlier hour that is already behind us would close a day customers were told is open.
+      if (cutoff <= now()) continue;
+      await db.run(sql`UPDATE deliveries SET cutoff_at = ${cutoff}, updated_at = ${now()} WHERE id = ${d.id}`);
+    }
+  }
+
+  return {
+    general,
+    rules,
+
+    async saveGeneral(input: SaveGeneralInput, actor: Actor): Promise<void> {
+      const at = now();
+      const days = input.deliveryDays.join(",");
+      await db.run(sql`INSERT INTO app_settings (id, created_at, created_by, updated_at, updated_by, organization_id, time_zone, delivery_days, cutoff_hour)
+        VALUES (${newId("set")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${input.timeZone}, ${days}, ${input.cutoffHour})
+        ON CONFLICT (organization_id) DO UPDATE SET time_zone = excluded.time_zone, delivery_days = excluded.delivery_days,
+          cutoff_hour = excluded.cutoff_hour, updated_at = excluded.updated_at, updated_by = excluded.updated_by`);
+      await rebase({ fromDate: "0000-01-01", untilDate: null }, await rules());
+    },
+
+    /** Changes that still govern a delivery to come. */
+    async listCutoffChanges(): Promise<CutoffChangeRow[]> {
+      const today = toIso(startWindow(new Date(now()), await rules()).today);
+      const rows = await db.all<{ id: string; from_date: string; until_date: string | null; hour: number }>(
+        sql`SELECT id, from_date, until_date, hour FROM cutoff_changes WHERE organization_id = ${org} AND cancelled_at IS NULL
+          AND (until_date IS NULL OR until_date > ${today}) ORDER BY from_date, created_at`,
+      );
+      return rows.map((r) => ({ id: r.id, fromDate: r.from_date, untilDate: r.until_date, hour: r.hour }));
+    },
+
+    async createCutoffChange(input: CutoffChangeInput, actor: Actor): Promise<ChangeResult> {
+      const untilDate = input.untilDate ?? null;
+      if (untilDate && untilDate < input.fromDate) return { ok: false, code: "bad_range" };
+      const before = await rules();
+      const today = toIso(startWindow(new Date(now()), before).today);
+      if (input.fromDate < today) return { ok: false, code: "past" };
+      // A date already past either cutoff (the old hour or the new one) cannot change hands without re-judging a closed day.
+      const closed = (date: string) => cutoffAtFor(date, before) <= now() || cutoffAtFor(date, { ...before, cutoffHour: input.hour, cutoffChanges: [] }) <= now();
+      if (closed(input.fromDate)) {
+        let open = fromIso(input.fromDate);
+        while (closed(toIso(open))) open = addDays(open, 1);
+        return { ok: false, code: "closed", open: toIso(open) };
+      }
+      const id = newId("cut");
+      const at = now();
+      await db.run(sql`INSERT INTO cutoff_changes (id, created_at, created_by, updated_at, updated_by, organization_id, from_date, until_date, hour)
+        VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${input.fromDate}, ${untilDate}, ${input.hour})`);
+      await rebase({ fromDate: input.fromDate, untilDate }, await rules());
+      return { ok: true, id };
+    },
+
+    async cancelCutoffChange(id: string, actor: Actor): Promise<ChangeResult> {
+      const [row] = await db.all<{ from_date: string; until_date: string | null }>(
+        sql`SELECT from_date, until_date FROM cutoff_changes WHERE id = ${id} AND organization_id = ${org} AND cancelled_at IS NULL`,
+      );
+      if (!row) return { ok: false, code: "not_found" };
+      const today = toIso(startWindow(new Date(now()), await rules()).today);
+      if (row.until_date && row.until_date <= today) return { ok: false, code: "ended" };
+      await db.run(sql`UPDATE cutoff_changes SET cancelled_at = ${now()}, updated_at = ${now()}, updated_by = ${actor.userId} WHERE id = ${id}`);
+      await rebase({ fromDate: row.from_date, untilDate: row.until_date }, await rules());
+      return { ok: true, id };
+    },
+
+    async listHolidays(): Promise<HolidayRow[]> {
+      return db.all<HolidayRow>(sql`SELECT id, date, name FROM holidays WHERE organization_id = ${org} ORDER BY date`);
+    },
+
+    async addHoliday(input: HolidayInput, actor: Actor): Promise<HolidayResult> {
+      const [dup] = await db.all(sql`SELECT 1 FROM holidays WHERE organization_id = ${org} AND date = ${input.date}`);
+      if (dup) return { ok: false, code: "duplicate" };
+      const id = newId("hol");
+      const at = now();
+      await db.run(sql`INSERT INTO holidays (id, created_at, created_by, updated_at, updated_by, organization_id, date, name)
+        VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${input.date}, ${input.name})`);
+      return { ok: true, id };
+    },
+
+    async removeHoliday(id: string): Promise<HolidayResult> {
+      const r = await db.run(sql`DELETE FROM holidays WHERE id = ${id} AND organization_id = ${org}`);
+      return r.meta.changes ? { ok: true, id } : { ok: false, code: "not_found" };
+    },
+  };
+}

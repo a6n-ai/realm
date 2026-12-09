@@ -7,27 +7,30 @@ import { type Dish, FROM_PRICE, MEALS, MENU_DAY, PLANS, type PlanId } from "../.
 import { DateTile, DietMark, MenuDishCard, Pill, SplitTitle } from "../../components/home/parts";
 import { addDays, isDeliveryDay, startWindow, toIso } from "../../lib/plan-builder";
 import { pageHead } from "../../lib/site";
-import { publicMenuFn } from "../../lib/kitchen/public.fns";
+import { publicMenuFn, publicRulesFn } from "../../lib/kitchen/public.fns";
+import type { BusinessRules } from "../../lib/rules";
 import { getSiteUrls } from "../../lib/site.fns";
 
 // Photos exist only for the Figma dishes; every other dish shows the faded empty plate.
 const PHOTOS = new Map(MENU_DAY.flatMap((s) => s.dishes).filter((d) => !d.placeholder).map((d) => [d.name.toLowerCase(), d.plate]));
 
-function mondayOf(now: number) {
-  const { today } = startWindow(new Date(now));
+function mondayOf(now: number, rules: BusinessRules) {
+  const { today } = startWindow(new Date(now), rules);
   return addDays(today, -((today.getUTCDay() + 6) % 7));
 }
 
 const DESCRIPTION = "This week’s Ghar Ka menu: four choices at each of five meals, cooked fresh every morning.";
 
 function Menu() {
-  const { now, days } = Route.useLoaderData();
-  const { today } = startWindow(new Date(now));
-  const week = Array.from({ length: 7 }, (_, i) => addDays(mondayOf(now), i));
+  const { now, days, rules } = Route.useLoaderData();
+  const { today } = startWindow(new Date(now), rules);
+  const week = Array.from({ length: 7 }, (_, i) => addDays(mondayOf(now, rules), i));
   const todayIndex = week.findIndex((d) => toIso(d) === toIso(today));
 
   const [plan, setPlan] = useState<PlanId>("balanced");
-  const [day, setDay] = useState(isDeliveryDay(today) ? todayIndex : Math.max(0, todayIndex - 1));
+  // Today, or the delivery day before it; the first one of the week when none came yet.
+  const open = week.map((d) => isDeliveryDay(d, rules));
+  const [day, setDay] = useState(() => Math.max(open.lastIndexOf(true, todayIndex), open.indexOf(true), 0));
   const planName = PLANS.find((p) => p.id === plan)?.name;
   const menu = days[toIso(week[day])];
   // A dish shows only under the plans the kitchen offers it to (Vegetarian never gets egg or meat).
@@ -67,7 +70,7 @@ function Menu() {
       <div className="flex flex-col gap-3.5">
         <div className="-mx-5 flex gap-3 overflow-x-auto px-5 pb-1 sm:mx-0 sm:px-0" role="group" aria-label="Day">
           {week.map((d, i) => (
-            <DateTile key={toIso(d)} date={d} selected={day === i} disabled={!isDeliveryDay(d)} onClick={() => setDay(i)} />
+            <DateTile key={toIso(d)} date={d} selected={day === i} disabled={!isDeliveryDay(d, rules)} onClick={() => setDay(i)} />
           ))}
         </div>
         <p className="type-caption text-muted-foreground">
@@ -108,9 +111,10 @@ function Menu() {
 export const Route = createFileRoute("/_public/menu")({
   loader: async () => {
     const now = Date.now();
-    const dates = Array.from({ length: 7 }, (_, i) => addDays(mondayOf(now), i)).filter(isDeliveryDay).map(toIso);
+    const rules = await publicRulesFn();
+    const dates = Array.from({ length: 7 }, (_, i) => addDays(mondayOf(now, rules), i)).filter((d) => isDeliveryDay(d, rules)).map(toIso);
     const [urls, menus] = await Promise.all([getSiteUrls(), Promise.all(dates.map((date) => publicMenuFn({ data: { date } })))]);
-    return { ...urls, now, days: Object.fromEntries(dates.map((d, i) => [d, menus[i]])) };
+    return { ...urls, now, rules, days: Object.fromEntries(dates.map((d, i) => [d, menus[i]])) };
   },
   head: ({ loaderData }) =>
     loaderData ? pageHead({ title: "This week’s menu - Gharka", description: DESCRIPTION, path: "/menu", publicUrl: loaderData.publicUrl }) : {},

@@ -7,18 +7,21 @@ import { startWindow, toIso } from "../plan-builder";
 import { validate } from "../schemas";
 import { createDiscountService } from "../discounts/service";
 import { createKitchenService } from "../kitchen/service";
+import { createSettingsService } from "../settings/service";
 import { createOrderSchema, dayActionSchema, orderIdSchema, orderListSchema } from "./schemas";
 import { createOrderService } from "./service";
 
 const svc = (organizationId: string) => createOrderService(depsFor(env).db, organizationId);
+const rulesFor = (organizationId: string) => createSettingsService(depsFor(env).db, organizationId).rules();
+const todayFor = async (organizationId: string) => toIso(startWindow(new Date(), await rulesFor(organizationId)).today);
 
 export const ordersFn = createServerFn({ method: "GET" })
   .validator(validate(orderListSchema))
   .handler(({ data }) =>
     read("order:read", async (actor) => {
       const o = svc(actor.organizationId);
-      const [list, counts] = await Promise.all([o.list(data), o.counts()]);
-      return { ...list, counts, page: data.page, canCreate: actor.permissions.includes("order:create") };
+      const [list, counts, today] = await Promise.all([o.list(data), o.counts(), todayFor(actor.organizationId)]);
+      return { ...list, counts, today, page: data.page, canCreate: actor.permissions.includes("order:create") };
     }),
   );
 
@@ -28,6 +31,7 @@ export const orderFn = createServerFn({ method: "GET" })
     read("order:read", async (actor) => ({
       order: await svc(actor.organizationId).get(data.id),
       now: Date.now(),
+      today: await todayFor(actor.organizationId),
       canUpdate: actor.permissions.includes("order:update"),
       canCancel: actor.permissions.includes("order:cancel"),
     })),
@@ -37,20 +41,22 @@ export const orderFn = createServerFn({ method: "GET" })
 export const newOrderDataFn = createServerFn({ method: "GET" }).handler(() =>
   read("order:create", async (actor) => {
     const db = depsFor(env).db;
-    const [customers, addresses, plans, discounts] = await Promise.all([
+    const [customers, addresses, plans, discounts, rules] = await Promise.all([
       db.all<{ id: string; name: string; phone: string | null }>(sql`SELECT id, name, phone FROM customers WHERE organization_id = ${actor.organizationId} ORDER BY name COLLATE NOCASE`),
       db.all<{ id: string; customer_id: string; label: string; area: string; is_default: number }>(
         sql`SELECT id, customer_id, label, area, is_default FROM customer_addresses WHERE organization_id = ${actor.organizationId} ORDER BY is_default DESC, created_at`,
       ),
       createKitchenService(db, actor.organizationId).plans(),
       createDiscountService(db, actor.organizationId).active(),
+      rulesFor(actor.organizationId),
     ]);
     return {
       customers,
       addresses: addresses.map((a) => ({ id: a.id, customerId: a.customer_id, label: `${a.label} · ${a.area}`, isDefault: a.is_default === 1 })),
       plans: plans.map((p) => ({ key: p.key, name: p.name, priceAed: p.priceAed })),
       discounts,
-      earliest: toIso(startWindow(new Date()).earliest),
+      rules,
+      earliest: toIso(startWindow(new Date(), rules).earliest),
     };
   }),
 );

@@ -17,7 +17,6 @@ import { methodLabel } from "../../../../components/payments/format";
 import { orderPaymentsFn } from "../../../../lib/payments/payments.fns";
 import type { ActivityRow, DeliveryRow } from "../../../../lib/orders/service";
 import { pctText } from "../../../../lib/discounts/pricing";
-import { startWindow, toIso } from "../../../../lib/plan-builder";
 
 export const Route = createFileRoute("/app/staff/orders/$id")({
   loader: async ({ params }) => {
@@ -78,7 +77,7 @@ function OrderPage() {
   if (!data) return <DeniedState />;
   const o = data.order;
   if (!o) return <ErrorState error={new Error("not_found")} errorText={errorText} />;
-  const today = toIso(startWindow(new Date(data.now)).today);
+  const today = data.today;
   const live = o.status === "active";
 
   async function day(d: DeliveryRow) {
@@ -110,7 +109,7 @@ function OrderPage() {
       <div className="grid gap-4 px-4 pb-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <Card title={`Deliveries · ${o.remaining} of ${o.days} to go`}>
           <p className="text-xs text-muted-foreground">
-            {data.canUpdate && live ? "Pause a day before its 9 PM cut-off the evening before; it is added after the last delivery." : "Monday to Saturday."}
+            {data.canUpdate && live ? "Pause a day before its cut-off the evening before; it is added after the last delivery." : "Delivery days only."}
           </p>
           <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
             {o.deliveries.map((d) => {
@@ -181,7 +180,7 @@ function OrderPage() {
         open={cancelling}
         onOpenChange={setCancelling}
         title="Cancel this order?"
-        description="Days whose 9 PM cut-off has passed are already being cooked and stay. Every later day is cancelled."
+        description="Days whose cut-off has passed are already being cooked and stay. Every later day is cancelled."
         confirmLabel="Cancel order"
         onConfirm={() => confirmAction(() => cancelOrderFn({ data: { id: o.id } }), "Order cancelled", () => router.invalidate(), errorText)}
       />

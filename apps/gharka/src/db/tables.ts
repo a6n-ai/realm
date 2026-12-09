@@ -501,6 +501,48 @@ const discounts = defineTable(
   (t) => [index("discounts_org_idx").on(t.organizationId, t.minDays)],
 );
 
+// ---- Business settings: one row per kitchen, plus dated cutoff changes and holidays.
+// No row means the defaults in src/lib/rules.ts.
+
+const appSettings = defineTable(
+  "app_settings",
+  {
+    ...c.updatable("set"),
+    organizationId: orgRef().notNull(),
+    timeZone: c.string("time_zone", 64).notNull(),
+    // Weekdays that deliver, 0 = Sunday .. 6 = Saturday, comma separated: "1,2,3,4,5,6".
+    deliveryDays: c.string("delivery_days", 13).notNull(),
+    // Whole hour 0-23 the evening before a delivery.
+    cutoffHour: c.int("cutoff_hour").notNull(),
+  },
+  (t) => [unique("app_settings_org_uq").on(t.organizationId)],
+);
+
+// Delivery dates that close at another hour than app_settings.cutoff_hour. untilDate null = until cancelled.
+const cutoffChanges = defineTable(
+  "cutoff_changes",
+  {
+    ...c.updatable("cut"),
+    organizationId: orgRef().notNull(),
+    fromDate: c.string("from_date", 10).notNull(),
+    untilDate: c.string("until_date", 10),
+    hour: c.int("hour").notNull(),
+    cancelledAt: c.int("cancelled_at"),
+  },
+  (t) => [index("cutoff_changes_org_idx").on(t.organizationId, t.fromDate)],
+);
+
+const holidays = defineTable(
+  "holidays",
+  {
+    ...c.updatable("hol"),
+    organizationId: orgRef().notNull(),
+    date: c.string("date", 10).notNull(),
+    name: c.string("name", 80).notNull(),
+  },
+  (t) => [unique("holidays_org_date_uq").on(t.organizationId, t.date)],
+);
+
 // ---- Wallet: a customer's AED credit. Signed fils, one row per movement; the balance is the sum.
 // credit/debit are staff adjustments, payment spends on an order, refund puts a wallet payment back.
 
@@ -562,4 +604,7 @@ export const tables = {
   stripeEvents,
   discounts,
   walletEntries,
+  appSettings,
+  cutoffChanges,
+  holidays,
 };

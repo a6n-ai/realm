@@ -17,7 +17,6 @@ import { PageHeader } from "../../../../components/shell/page-header";
 import { errorText } from "../../../../lib/error-copy";
 import { ordersFn } from "../../../../lib/orders/orders.fns";
 import { ORDER_TABS, type OrderTab } from "../../../../lib/orders/schemas";
-import { startWindow, toIso } from "../../../../lib/plan-builder";
 
 type Search = { tab?: OrderTab; q?: string; page?: number };
 const TAB_LABEL: Record<OrderTab, string> = { active: "Active", upcoming: "Upcoming", ended: "Ended", cancelled: "Cancelled", all: "All" };
@@ -29,7 +28,7 @@ export const Route = createFileRoute("/app/staff/orders/")({
     page: Number(s.page) > 1 ? Math.floor(Number(s.page)) : undefined,
   }),
   loaderDeps: ({ search }) => search,
-  loader: async ({ deps }) => ({ data: await ordersFn({ data: { tab: deps.tab ?? "active", q: deps.q, page: deps.page ?? 1 } }), now: Date.now() }),
+  loader: async ({ deps }) => ({ data: await ordersFn({ data: { tab: deps.tab ?? "active", q: deps.q, page: deps.page ?? 1 } })}),
   pendingComponent: () => (
     <>
       <PageHeader title="Orders" crumbs={[{ label: "Orders" }]} />
@@ -44,13 +43,13 @@ export const Route = createFileRoute("/app/staff/orders/")({
 });
 
 function OrdersPage() {
-  const { data, now } = Route.useLoaderData();
+  const { data } = Route.useLoaderData();
   const search = Route.useSearch();
   const goTo = useNavigate();
   const [q, setQ] = useUrlFilter("q");
   const [creating, setCreating] = useState(false);
   if (!data) return <DeniedState />;
-  const today = toIso(startWindow(new Date(now)).today);
+  const today = data.today;
   const add = data.canCreate ? (
     <Button onClick={() => setCreating(true)}>
       <PlusIcon /> New order

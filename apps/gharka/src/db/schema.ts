@@ -32,4 +32,7 @@ export const {
   stripeEvents,
   discounts,
   walletEntries,
+  appSettings,
+  cutoffChanges,
+  holidays,
 } = buildTables(tables, "sqlite");

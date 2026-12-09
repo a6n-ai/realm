@@ -21,7 +21,9 @@ import {
   toIso,
 } from "../../lib/plan-builder";
 import { pageHead } from "../../lib/site";
-import { publicPlansFn } from "../../lib/kitchen/public.fns";
+import { publicPlansFn, publicRulesFn } from "../../lib/kitchen/public.fns";
+import { hourLabel } from "../../lib/clock";
+import { cutoffHourOn, deliveryDaysLabel } from "../../lib/rules";
 import { getSiteUrls } from "../../lib/site.fns";
 
 const layout = getRouteApi("/_public");
@@ -42,8 +44,8 @@ function Step({ n, title, aside, children }: { n: number; title: string; aside?:
 
 function PlanBuilder() {
   const { appUrl } = layout.useLoaderData();
-  const { now, prices } = Route.useLoaderData();
-  const { today, earliest } = startWindow(new Date(now));
+  const { now, prices, rules } = Route.useLoaderData();
+  const { today, earliest } = startWindow(new Date(now), rules);
 
   const [plan, setPlan] = useState<PlanId>("balanced");
   const [portion, setPortion] = useState<PortionId>("medium");
@@ -54,7 +56,7 @@ function PlanBuilder() {
 
   const perDay = dayPrice(prices[plan], portion, meals);
   const total = perDay * days;
-  const last = lastDelivery(start, days);
+  const last = lastDelivery(start, days, rules);
   const chosen = PLANS.find((p) => p.id === plan) ?? PLANS[0];
   const dates = Array.from({ length: moreDates ? 14 : 7 }, (_, i) => addDays(today, i));
 
@@ -127,7 +129,7 @@ function PlanBuilder() {
                   >
                     <span className="flex flex-col gap-1">
                       <span className="type-h3 font-semibold">{d.days} days</span>
-                      <span className={cn("type-caption", on ? "text-on-dark-soft" : "text-muted-foreground")}>{d.note}</span>
+                      <span className={cn("type-caption", on ? "text-on-dark-soft" : "text-muted-foreground")}>{d.days > 3 ? `${d.note}, ${deliveryDaysLabel(rules)}` : d.note}</span>
                     </span>
                     <span className="type-title font-semibold">{formatAed(perDay * d.days)}</span>
                   </button>
@@ -138,12 +140,12 @@ function PlanBuilder() {
           <Step n={5} title="First delivery" aside={`Earliest start for new orders: ${formatDay(earliest)}`}>
             <div className="flex flex-wrap items-center gap-3">
               {dates.map((d) => (
-                <DateTile key={toIso(d)} date={d} selected={toIso(d) === toIso(start)} disabled={d < earliest || !isDeliveryDay(d)} onClick={() => setStart(d)} />
+                <DateTile key={toIso(d)} date={d} selected={toIso(d) === toIso(start)} disabled={d < earliest || !isDeliveryDay(d, rules)} onClick={() => setStart(d)} />
               ))}
               {!moreDates && <Pill onClick={() => setMoreDates(true)}>More dates</Pill>}
             </div>
             <p className="type-body-s text-muted-foreground">
-              Delivered Monday to Saturday. Last delivery {formatDay(last)}. Order by 9:00 PM today for the earliest start.
+              Delivered {deliveryDaysLabel(rules)}. Last delivery {formatDay(last)}. Order by {hourLabel(cutoffHourOn(toIso(earliest), rules))} the evening before your first delivery.
             </p>
           </Step>
         </div>
@@ -161,7 +163,7 @@ function PlanBuilder() {
           </div>
           <dl className="flex flex-col gap-3.5 border-y border-border py-5 type-body-s">
             {[
-              ["Duration", `${days} days, Mon–Sat`],
+              ["Duration", `${days} days, ${deliveryDaysLabel(rules)}`],
               ["First delivery", formatDay(start)],
               ["Last delivery", formatDay(last)],
               ["Delivery", "Across the UAE"],
@@ -217,12 +219,12 @@ function PlanBuilder() {
 export const Route = createFileRoute("/_public/plan")({
   // "now" is read in the loader so the server render and the hydrated page agree on the dates.
   loader: async () => {
-    const [urls, rows] = await Promise.all([getSiteUrls(), publicPlansFn()]);
+    const [urls, rows, rules] = await Promise.all([getSiteUrls(), publicPlansFn(), publicRulesFn()]);
     // Prices come from the kitchen; the static list only covers a plan the kitchen has not imported.
     const prices = Object.fromEntries(
       PLANS.map((p) => [p.id, rows.find((r) => r.key === p.id)?.priceAed ?? { S: p.prices[0], M: p.prices[1], L: p.prices[2] }]),
     ) as Record<PlanId, Record<"S" | "M" | "L", number>>;
-    return { ...urls, now: Date.now(), prices };
+    return { ...urls, now: Date.now(), prices, rules };
   },
   head: ({ loaderData }) =>
     loaderData ? pageHead({ title: "Build your plan - Gharka", description: DESCRIPTION, path: "/plan", publicUrl: loaderData.publicUrl }) : {},
