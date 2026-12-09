@@ -5,6 +5,7 @@ import type { Actor } from "../auth/actor";
 import { priceOrder } from "../discounts/pricing";
 import { createDiscountService } from "../discounts/service";
 import { fromIso, isDeliveryDay, startWindow, toIso } from "../plan-builder";
+import { createOwnerService } from "../owners/service";
 import { createSettingsService } from "../settings/service";
 import { cutoffAt, deliveryDates, nextDeliveryAfter } from "./schedule";
 import type { CreateOrderInput, OrderListInput, OrderTab } from "./schemas";
@@ -15,6 +16,7 @@ export type OrderRow = {
   id: string;
   customerId: string;
   customerName: string;
+  ownerName: string | null;
   planKey: string;
   planName: string;
   tier: string;
@@ -66,9 +68,10 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       min(CASE WHEN date >= ${t} THEN date END) AS next_date, sum(date >= ${t}) AS remaining
     FROM deliveries WHERE organization_id = ${org} AND status = 'scheduled' GROUP BY order_id)`;
 
-  const select = (t: string) => sql`SELECT o.*, c.name AS customer_name, c.phone AS customer_phone, coalesce(p.name, o.plan_key) AS plan_name,
+  const select = (t: string) => sql`SELECT o.*, w.name AS owner_name, c.name AS customer_name, c.phone AS customer_phone, coalesce(p.name, o.plan_key) AS plan_name,
       s.first_date, s.last_date, s.next_date, coalesce(s.remaining, 0) AS remaining
     FROM orders o JOIN customers c ON c.id = o.customer_id
+    LEFT JOIN users w ON w.id = o.owner_id
     LEFT JOIN plans p ON p.organization_id = o.organization_id AND p.key = o.plan_key
     LEFT JOIN ${span(t)} s ON s.order_id = o.id`;
 
@@ -76,6 +79,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
     id: r.id as string,
     customerId: r.customer_id as string,
     customerName: r.customer_name as string,
+    ownerName: r.owner_name as string | null,
     planKey: r.plan_key as string,
     planName: r.plan_name as string,
     tier: r.tier as string,
@@ -160,12 +164,14 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
         ? [[address.building, address.street, address.area, address.emirate].filter(Boolean).join(", "), address.instructions].filter(Boolean).join(" · ")
         : null;
 
+      let leadOwner: string | null = null;
       if (input.inquiryId) {
-        const [lead] = await db.all<{ customer_id: string | null; order_status: string | null }>(sql`SELECT i.customer_id, o.status AS order_status
+        const [lead] = await db.all<{ customer_id: string | null; order_status: string | null; owner_id: string | null }>(sql`SELECT i.customer_id, i.owner_id, o.status AS order_status
           FROM inquiries i LEFT JOIN orders o ON o.id = i.order_id WHERE i.id = ${input.inquiryId} AND i.organization_id = ${org}`);
         if (!lead || lead.customer_id !== input.customerId) return { ok: false, code: "invalid" };
         // TiffinGrab's rule: a lead whose order is still running is not converted twice.
         if (lead.order_status === "active") return { ok: false, code: "already_converted" };
+        leadOwner = lead.owner_id;
       }
 
       const dates = deliveryDates(input.startDate, input.days, rules);
@@ -175,13 +181,14 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
           AND d.date BETWEEN ${dates[0]} AND ${dates.at(-1)} LIMIT 1`);
       if (clash) return { ok: false, code: "overlap" };
 
+      const ownerId = leadOwner ?? (await createOwnerService(db, org, now).assign("order", actor));
       const id = newId("ord");
       const at = now();
       await atomic(db, () => [
         sql`INSERT INTO orders (id, created_at, created_by, updated_at, updated_by, organization_id, customer_id, plan_key, tier, meals, days, start_date,
-            price_per_day, discount_pct, discount, total, status, payment_status, address_id, address_text, notes, source)
+            price_per_day, discount_pct, discount, total, status, payment_status, address_id, address_text, notes, source, owner_id)
           VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${input.customerId}, ${input.planKey}, ${input.tier}, ${input.meals}, ${input.days},
-            ${input.startDate}, ${price.pricePerDay}, ${price.discountPct}, ${price.discount}, ${price.total}, 'active', 'unpaid', ${(address?.id as string) ?? null}, ${addressText}, ${input.notes ?? null}, 'staff')`,
+            ${input.startDate}, ${price.pricePerDay}, ${price.discountPct}, ${price.discount}, ${price.total}, 'active', 'unpaid', ${(address?.id as string) ?? null}, ${addressText}, ${input.notes ?? null}, 'staff', ${ownerId})`,
         ...dates.map(
           (d) => sql`INSERT INTO deliveries (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, date, status, cutoff_at)
             VALUES (${newId("dlv")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${id}, ${d}, 'scheduled', ${cutoffAt(d, rules)})`,

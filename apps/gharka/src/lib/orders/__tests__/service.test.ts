@@ -3,6 +3,7 @@ import { beforeAll, beforeEach, expect, test } from "vitest";
 import { actorOf, orgStmt, TEST_ORG } from "../../../../test/helpers";
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
+import { createOwnerService } from "../../owners/service";
 import { createOrderService } from "../service";
 
 // Tue 8 Dec 2026, 10:00 in Dubai: the earliest start is Wed 9 Dec.
@@ -106,4 +107,15 @@ test("the best active duration discount is priced on the server and kept on the 
   expect((await svc().get(await create()))?.totalAed).toBe(540);
   const month = await svc().get(await create({ days: 26, startDate: "2026-12-21" }));
   expect(month).toMatchObject({ totalAed: 2106, discountAed: 234, discountPct: 1000 });
+});
+
+test("a new order takes the owner the rule picks, and the creator keeps it without one", async () => {
+  await env.DB.batch([
+    env.DB.prepare("delete from owner_rules"),
+    env.DB.prepare("insert into users (id, name, email, status, password_set, created_at, updated_at) values ('usr_a', 'Asif', 'a@x.io', 'active', 1, ?, ?)").bind(NOW, NOW),
+    env.DB.prepare("insert into members (id, organization_id, user_id, role, created_at) values ('mem_a', ?, 'usr_a', 'member', ?)").bind(TEST_ORG, NOW),
+  ]);
+  expect((await svc().get(await create()))?.ownerName).toBe("Olive");
+  await createOwnerService(getDb(env), TEST_ORG, () => NOW).save({ scope: "order", strategy: "round_robin", members: [{ userId: "usr_a", weight: 1 }] }, owner);
+  expect((await svc().get(await create({ startDate: "2026-12-16" })))?.ownerName).toBe("Asif");
 });

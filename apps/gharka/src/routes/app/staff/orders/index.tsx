@@ -79,6 +79,7 @@ function OrdersPage() {
           columns={[
             { header: "Customer", kind: "name", cell: (o) => o.customerName },
             { header: "Plan", cell: (o) => `${o.planName} · ${tierLabel(o.tier)}` },
+            { header: "Owner", secondary: true, cell: (o) => o.ownerName ?? "—" },
             { header: "Meals", secondary: true, cell: (o) => mealsLabel(o.meals) },
             { header: "Next", cell: (o) => (o.status === "cancelled" ? "—" : shortDate(o.nextDate)) },
             { header: "Left", numeric: true, cell: (o) => `${o.remaining}/${o.days}` },

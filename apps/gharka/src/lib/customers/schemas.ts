@@ -1,9 +1,9 @@
 import { z } from "zod";
+import { sourceKey } from "../lead-sources/schemas";
 
 const opt = (max: number) => z.string().trim().max(max).transform((v) => v || undefined).optional();
 
 export const EMIRATES = ["Dubai", "Abu Dhabi", "Sharjah", "Ajman", "Umm Al Quwain", "Ras Al Khaimah", "Fujairah"] as const;
-export const SOURCES = ["website", "instagram", "whatsapp", "referral", "walk-in", "other"] as const;
 
 export const addressSchema = z.object({
   label: z.string().trim().min(1).max(32).default("Home"),
@@ -19,7 +19,7 @@ const customerFields = {
   name: z.string().trim().min(1).max(120),
   email: z.string().trim().toLowerCase().email().max(254).optional().or(z.literal("").transform(() => undefined)),
   phone: opt(32),
-  source: z.enum(SOURCES).optional(),
+  source: sourceKey.optional(),
   notes: opt(2000),
   dietary: opt(1000),
 };

@@ -5,13 +5,13 @@ import { Textarea } from "@foundry/ui/textarea";
 import { toast } from "@foundry/ui/toast";
 import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
-import { SOURCES } from "../../lib/customers/schemas";
 import { errorText } from "../../lib/error-copy";
 import { createInquiryFn, setStageFn, updateInquiryFn } from "../../lib/inquiries/inquiries.fns";
 import { LOST_REASONS, type Stage } from "../../lib/inquiries/schemas";
 import type { InquiryDetail } from "../../lib/inquiries/service";
+import { type LeadSource, pickable } from "../../lib/lead-sources/schemas";
 import { TIERS } from "../../lib/orders/schemas";
-import { Choice, Field, sourceLabel } from "../customers/forms";
+import { Choice, Field } from "../customers/forms";
 import { ResponsiveDialog } from "../responsive-dialog";
 
 export const STAGE_LABEL: Record<Stage, string> = { new: "New", contacted: "Contacted", quoted: "Quoted", follow_up: "Follow up", converted: "Converted", lost: "Lost" };
@@ -50,12 +50,12 @@ function useSubmit(run: () => Promise<{ ok: boolean; code?: string; id?: string;
 }
 
 /** New lead, or edit one when `inquiry` is given. */
-export function InquiryDialog({ inquiry, plans, onClose, onSaved }: { inquiry?: InquiryDetail; plans: Plan[]; onClose: () => void; onSaved?: (id: string) => void }) {
+export function InquiryDialog({ inquiry, plans, sources, onClose, onSaved }: { inquiry?: InquiryDetail; plans: Plan[]; sources: LeadSource[]; onClose: () => void; onSaved?: (id: string) => void }) {
   const [f, setF] = useState({
     name: inquiry?.name ?? "",
     phone: inquiry?.phone ?? "",
     email: inquiry?.email ?? "",
-    source: (inquiry?.source ?? "") as (typeof SOURCES)[number] | "",
+    source: inquiry?.source ?? "",
     planInterest: inquiry?.planInterest ?? "",
     tierInterest: (inquiry?.tierInterest ?? "") as (typeof TIERS)[number] | "",
     daysInterest: inquiry?.daysInterest ? String(inquiry.daysInterest) : "",
@@ -93,7 +93,7 @@ export function InquiryDialog({ inquiry, plans, onClose, onSaved }: { inquiry?: 
             <Input id="inq-email" type="email" value={f.email} onChange={set("email")} />
           </Field>
           <Field id="inq-source" label="Source">
-            <Choice id="inq-source" value={f.source} options={SOURCES.map((s) => ({ value: s, label: sourceLabel(s) }))} onChange={(source) => setF({ ...f, source })} placeholder="Pick one" />
+            <Choice id="inq-source" value={f.source} options={pickable(sources, inquiry?.source)} onChange={(source) => setF({ ...f, source })} placeholder="Pick one" />
           </Field>
           <Field id="inq-plan" label="Interested in">
             <Choice id="inq-plan" value={f.planInterest} options={plans.map((p) => ({ value: p.key, label: p.name }))} onChange={(planInterest) => setF({ ...f, planInterest })} placeholder="Plan" />

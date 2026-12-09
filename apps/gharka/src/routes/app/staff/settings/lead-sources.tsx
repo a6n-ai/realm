@@ -1,0 +1,112 @@
+import { EmptyState } from "@foundry/console/empty-state";
+import { DeniedState, ErrorState } from "@foundry/console/error-state";
+import { FormError } from "@foundry/console/form-error";
+import { ListSkeleton } from "@foundry/console/list-skeleton";
+import { ResourceTable } from "@foundry/console/resource-table";
+import { Badge } from "@foundry/ui/badge";
+import { Button } from "@foundry/ui/button";
+import { Checkbox } from "@foundry/ui/checkbox";
+import { Input } from "@foundry/ui/input";
+import { Label } from "@foundry/ui/label";
+import { toast } from "@foundry/ui/toast";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { PlusIcon, SproutIcon } from "lucide-react";
+import { type FormEvent, useState } from "react";
+import { Field } from "../../../../components/customers/forms";
+import { Panel } from "../../../../components/page/panel";
+import { ResponsiveDialog } from "../../../../components/responsive-dialog";
+import { errorText } from "../../../../lib/error-copy";
+import { leadSourcesFn, saveSourceFn } from "../../../../lib/lead-sources/lead-sources.fns";
+import type { LeadSource } from "../../../../lib/lead-sources/schemas";
+
+export const Route = createFileRoute("/app/staff/settings/lead-sources")({
+  loader: () => leadSourcesFn(),
+  pendingComponent: () => <ListSkeleton />,
+  errorComponent: ({ error }) => {
+    const router = useRouter();
+    return <ErrorState error={error} errorText={errorText} onRetry={() => void router.invalidate()} />;
+  },
+  component: LeadSourcesPage,
+});
+
+function LeadSourcesPage() {
+  const data = Route.useLoaderData();
+  const [editing, setEditing] = useState<LeadSource | "new" | null>(null);
+  if (!data) return <DeniedState />;
+  const add = data.canUpdate ? (
+    <Button onClick={() => setEditing("new")}>
+      <PlusIcon /> New source
+    </Button>
+  ) : null;
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-prose text-sm text-muted-foreground">Where customers and leads come from. Switching one off hides it from forms; records that already use it keep it.</p>
+        {add}
+      </div>
+      <Panel flush>
+        <ResourceTable
+          label="Lead sources"
+          rows={data.sources}
+          offset={0}
+          rowKey={(s) => s.key}
+          rowLabel={(s) => s.name}
+          menu={(s) => [{ label: "Edit", onSelect: () => setEditing(s), hidden: !data.canUpdate }]}
+          empty={<EmptyState icon={SproutIcon} title="No sources" description="Add where your customers come from." action={add} />}
+          columns={[
+            { header: "Name", kind: "name", cell: (s) => s.name },
+            { header: "Status", cell: (s) => (s.active ? <Badge variant="secondary">Active</Badge> : <Badge variant="outline">Off</Badge>) },
+          ]}
+        />
+      </Panel>
+      {editing ? <SourceDialog source={editing === "new" ? null : editing} onClose={() => setEditing(null)} /> : null}
+    </>
+  );
+}
+
+function SourceDialog({ source, onClose }: { source: LeadSource | null; onClose: () => void }) {
+  const router = useRouter();
+  const [name, setName] = useState(source?.name ?? "");
+  const [active, setActive] = useState(source?.active ?? true);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setPending(true);
+    try {
+      const res = await saveSourceFn({ data: { key: source?.key, name, active } });
+      if (!res.ok) return setError(res.code === "duplicate" ? "A source with that name already exists." : errorText(new Error(res.code)));
+      toast.success(source ? "Source saved" : "Source added");
+      await router.invalidate();
+      onClose();
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <ResponsiveDialog open onOpenChange={(o) => !o && onClose()} title={source ? `Edit ${source.name}` : "New source"} description="Shown on lead and customer forms.">
+      <form onSubmit={submit} className="grid gap-4">
+        <Field id="src-name" label="Name">
+          <Input id="src-name" required autoFocus maxLength={60} placeholder="Food festival" value={name} onChange={(e) => setName(e.target.value)} />
+        </Field>
+        <Label className="flex items-center gap-2 text-sm font-normal">
+          <Checkbox checked={active} onCheckedChange={(v) => setActive(v === true)} /> Active
+        </Label>
+        <FormError error={error} />
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={pending}>
+            {source ? "Save" : "Add source"}
+          </Button>
+        </div>
+      </form>
+    </ResponsiveDialog>
+  );
+}

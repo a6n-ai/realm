@@ -153,6 +153,7 @@ function OrderPage() {
                 <PaymentStatus status={o.paymentStatus} />
               </Row>
               <Row label="Deliver to">{o.addressText}</Row>
+              {o.ownerName ? <Row label="Owner">{o.ownerName}</Row> : null}
               {o.notes ? <Row label="Notes">{o.notes}</Row> : null}
             </dl>
           </Card>

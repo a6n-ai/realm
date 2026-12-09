@@ -9,20 +9,12 @@ import { toast } from "@foundry/ui/toast";
 import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { addAddressFn, createCustomerFn, updateCustomerFn } from "../../lib/customers/customers.fns";
-import { EMIRATES, SOURCES } from "../../lib/customers/schemas";
+import { EMIRATES } from "../../lib/customers/schemas";
+import { type LeadSource, pickable } from "../../lib/lead-sources/schemas";
 import type { CustomerDetail } from "../../lib/customers/service";
 import { errorText } from "../../lib/error-copy";
 import { ResponsiveDialog } from "../responsive-dialog";
 
-const SOURCE_LABEL: Record<(typeof SOURCES)[number], string> = {
-  website: "Website",
-  instagram: "Instagram",
-  whatsapp: "WhatsApp",
-  referral: "Referral",
-  "walk-in": "Walk-in",
-  other: "Other",
-};
-export const sourceLabel = (s: string | null) => (s && s in SOURCE_LABEL ? SOURCE_LABEL[s as keyof typeof SOURCE_LABEL] : "—");
 
 export function Field({ id, label, children }: { id: string; label: string; children: ReactNode }) {
   return (
@@ -118,12 +110,12 @@ function Actions({ pending, onClose, label }: { pending: boolean; onClose: () =>
 }
 
 /** New customer, or edit one when `customer` is given. */
-export function CustomerDialog({ customer, onClose, onCreated }: { customer?: CustomerDetail; onClose: () => void; onCreated?: (id: string) => void }) {
+export function CustomerDialog({ customer, sources, onClose, onCreated }: { customer?: CustomerDetail; sources: LeadSource[]; onClose: () => void; onCreated?: (id: string) => void }) {
   const [form, setForm] = useState({
     name: customer?.name ?? "",
     email: customer?.email ?? "",
     phone: customer?.phone ?? "",
-    source: (customer?.source ?? "") as (typeof SOURCES)[number] | "",
+    source: customer?.source ?? "",
     dietary: customer?.dietary ?? "",
     notes: customer?.notes ?? "",
   });
@@ -158,7 +150,7 @@ export function CustomerDialog({ customer, onClose, onCreated }: { customer?: Cu
           </Field>
         </div>
         <Field id="cus-source" label="How they found us">
-          <Choice id="cus-source" value={form.source} options={SOURCES.map((s) => ({ value: s, label: SOURCE_LABEL[s] }))} onChange={(source) => setForm({ ...form, source })} placeholder="Pick one" />
+          <Choice id="cus-source" value={form.source} options={pickable(sources, customer?.source)} onChange={(source) => setForm({ ...form, source })} placeholder="Pick one" />
         </Field>
         <Field id="cus-dietary" label="Dietary needs and allergies">
           <Textarea id="cus-dietary" rows={2} value={form.dietary} onChange={set("dietary")} placeholder="No peanuts, Jain on Tuesdays" />

@@ -2,6 +2,8 @@ import { atomic, newId } from "@foundry/database";
 import { type SQL, sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
+import { createLeadSourceService } from "../lead-sources/service";
+import { createOwnerService } from "../owners/service";
 import { normalizePhone } from "../customers/phone";
 import type { CreateInquiryInput, InquiryListInput, InquiryTab, Stage, UpdateInquiryInput } from "./schemas";
 
@@ -52,6 +54,8 @@ export const followUpAt = (iso: string) => Date.parse(`${iso}T10:00:00Z`) - DUBA
 const isUnique = (e: unknown) => /UNIQUE constraint failed/i.test(String((e as { cause?: unknown })?.cause ?? e));
 
 export function createInquiryService(db: CrmDb, org: string, now: () => number = Date.now) {
+  const sources = createLeadSourceService(db, org, now);
+  const owners = createOwnerService(db, org, now);
   const activity = (inquiryId: string, actor: Actor, type: string, note: string | null, data: Record<string, string | number | null> | null = null) =>
     sql`INSERT INTO inquiry_activity (id, created_at, created_by, organization_id, inquiry_id, type, note, data)
       VALUES (${newId("iac")}, ${now()}, ${actor.userId}, ${org}, ${inquiryId}, ${type}, ${note}, ${data ? JSON.stringify(data) : null})`;
@@ -132,7 +136,7 @@ export function createInquiryService(db: CrmDb, org: string, now: () => number =
     /** New lead, or a repeat contact logged on the lead already open for that phone or email. */
     async create(input: CreateInquiryInput, actor: Actor): Promise<InquiryResult> {
       const phone = input.phone ? normalizePhone(input.phone) : undefined;
-      if (phone === null) return { ok: false, code: "invalid" };
+      if (phone === null || !(await sources.accepts(input.source))) return { ok: false, code: "invalid" };
       const existing = await match(phone, input.email);
       if (existing) {
         await atomic(db, () => [
@@ -145,12 +149,13 @@ export function createInquiryService(db: CrmDb, org: string, now: () => number =
       }
       const id = newId("inq");
       const at = now();
+      const ownerId = await owners.assign("inquiry", actor, input.source);
       try {
         await atomic(db, () => [
           sql`INSERT INTO inquiries (id, created_at, created_by, updated_at, updated_by, organization_id, name, phone, email, source, stage, owner_id,
               plan_interest, tier_interest, days_interest, preferred_start, notes)
             VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${input.name ?? null}, ${phone ?? null}, ${input.email ?? null},
-              ${input.source ?? null}, 'new', ${actor.userId}, ${input.planInterest ?? null}, ${input.tierInterest ?? null}, ${input.daysInterest ?? null},
+              ${input.source ?? null}, 'new', ${ownerId}, ${input.planInterest ?? null}, ${input.tierInterest ?? null}, ${input.daysInterest ?? null},
               ${input.preferredStart ?? null}, ${input.notes ?? null})`,
           activity(id, actor, "created", null, { source: input.source ?? null }),
         ]);
@@ -164,6 +169,8 @@ export function createInquiryService(db: CrmDb, org: string, now: () => number =
     async update(input: UpdateInquiryInput, actor: Actor): Promise<InquiryResult> {
       const phone = input.phone ? normalizePhone(input.phone) : undefined;
       if (phone === null) return { ok: false, code: "invalid" };
+      const [had] = await db.all<{ source: string | null }>(sql`SELECT source FROM inquiries WHERE id = ${input.id} AND organization_id = ${org}`);
+      if (!(await sources.accepts(input.source, had?.source))) return { ok: false, code: "invalid" };
       try {
         const [res] = await atomic(db, () => [
           sql`UPDATE inquiries SET name = ${input.name ?? null}, phone = ${phone ?? null}, email = ${input.email ?? null}, source = ${input.source ?? null},

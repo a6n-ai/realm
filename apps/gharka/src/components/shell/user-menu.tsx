@@ -83,7 +83,7 @@ function ThemeSwitch({ value, onChange }: { value: ThemePref; onChange: (next: T
   );
 }
 
-export function UserMenu({ name, email }: { name: string; email: string }) {
+export function UserMenu({ name, email, role }: { name: string; email: string; role: string | null }) {
   const navigate = useNavigate();
   const [theme, setTheme] = useThemePref();
   return (
@@ -91,7 +91,10 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
       <Avatar size="sm">
         <AvatarFallback>{initials(name)}</AvatarFallback>
       </Avatar>
-      <span className="min-w-0 flex-1 truncate text-sm text-sidebar-foreground group-data-[collapsible=icon]:hidden">{name}</span>
+      <span className="flex min-w-0 flex-1 flex-col leading-tight group-data-[collapsible=icon]:hidden">
+        <span className="truncate text-sm font-medium text-sidebar-foreground">{name}</span>
+        {role ? <span className="truncate text-xs text-muted-foreground capitalize">{role}</span> : null}
+      </span>
       <DropdownMenu>
         <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={`${name} menu`} className="group-data-[collapsible=icon]:hidden" />}>
           <EllipsisIcon />

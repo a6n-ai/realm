@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SOURCES } from "../customers/schemas";
+import { sourceKey } from "../lead-sources/schemas";
 import { TIERS } from "../orders/schemas";
 
 export const STAGES = ["new", "contacted", "quoted", "follow_up", "converted", "lost"] as const;
@@ -16,7 +16,7 @@ const fields = {
   name: opt(120),
   phone: opt(32),
   email: z.string().trim().toLowerCase().email().max(254).optional().or(z.literal("").transform(() => undefined)),
-  source: z.enum(SOURCES).optional(),
+  source: sourceKey.optional(),
   planInterest: opt(32),
   tierInterest: z.enum(TIERS).optional(),
   daysInterest: z.coerce.number().int().min(1).max(312).optional(),

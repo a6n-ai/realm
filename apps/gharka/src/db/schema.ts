@@ -35,4 +35,6 @@ export const {
   appSettings,
   cutoffChanges,
   holidays,
+  leadSources,
+  ownerRules,
 } = buildTables(tables, "sqlite");

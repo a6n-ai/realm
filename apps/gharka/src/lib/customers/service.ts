@@ -2,6 +2,7 @@ import { atomic, newId } from "@foundry/database";
 import { sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
+import { createLeadSourceService } from "../lead-sources/service";
 import { normalizePhone } from "./phone";
 import type { AddressInput, CreateCustomerInput, ListInput, UpdateCustomerInput } from "./schemas";
 
@@ -40,6 +41,7 @@ const toAddress = (r: Raw): AddressRow => ({
 const isUnique = (e: unknown) => /UNIQUE constraint failed/i.test(String((e as { cause?: unknown })?.cause ?? e));
 
 export function createCustomerService(db: CrmDb, org: string) {
+  const sources = createLeadSourceService(db, org);
   const audit = (actor: Actor, action: string, target: string, data: Record<string, unknown>) =>
     sql`INSERT INTO audit_log (id, created_at, created_by, organization_id, action, actor_id, target, data)
       SELECT ${newId("aud")}, ${Date.now()}, ${actor.userId}, ${org}, ${action}, ${actor.userId}, ${target}, ${JSON.stringify(data)}`;
@@ -79,6 +81,7 @@ export function createCustomerService(db: CrmDb, org: string) {
     },
 
     async create(input: CreateCustomerInput, actor: Actor): Promise<CustomerResult> {
+      if (!(await sources.accepts(input.source))) return { ok: false, code: "invalid" };
       const phone = phoneOf(input.phone);
       if (phone === null) return { ok: false, code: "invalid" };
       const id = newId("cus");
@@ -98,6 +101,8 @@ export function createCustomerService(db: CrmDb, org: string) {
     },
 
     async update(input: UpdateCustomerInput, actor: Actor): Promise<CustomerResult> {
+      const [had] = await db.all<{ source: string | null }>(sql`SELECT source FROM customers WHERE id = ${input.id} AND organization_id = ${org}`);
+      if (!(await sources.accepts(input.source, had?.source))) return { ok: false, code: "invalid" };
       const phone = phoneOf(input.phone);
       if (phone === null) return { ok: false, code: "invalid" };
       try {

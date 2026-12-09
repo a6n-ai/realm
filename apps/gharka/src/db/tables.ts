@@ -343,6 +343,7 @@ const orders = defineTable(
   {
     ...c.updatable("ord"),
     organizationId: orgRef().notNull(),
+    ownerId: c.ref("owner_id").references(() => users.columns.id),
     customerId: c.ref("customer_id").notNull().references(() => customers.columns.id),
     planKey: c.string("plan_key", 32).notNull(),
     tier: c.string("tier", 1).notNull(),
@@ -543,6 +544,39 @@ const holidays = defineTable(
   (t) => [unique("holidays_org_date_uq").on(t.organizationId, t.date)],
 );
 
+// ---- Lead sources and owner assignment. No lead_sources rows means the built-in six (lib/lead-sources).
+
+const leadSources = defineTable(
+  "lead_sources",
+  {
+    ...c.updatable("lds"),
+    organizationId: orgRef().notNull(),
+    // Stored on inquiries and customers, so it never changes after it is made.
+    key: c.string("key", 32).notNull(),
+    name: c.string("name", 60).notNull(),
+    active: c.bool("active").notNull().default(true),
+    sort: c.int("sort").notNull().default(0),
+  },
+  (t) => [unique("lead_sources_org_key_uq").on(t.organizationId, t.key)],
+);
+
+// Who a new inquiry or order goes to. No row means the person who created it.
+const ownerRules = defineTable(
+  "owner_rules",
+  {
+    ...c.updatable("own"),
+    organizationId: orgRef().notNull(),
+    // "inquiry", "order", or "inquiry:<source key>" which wins over "inquiry".
+    scope: c.string("scope", 48).notNull(),
+    // creator | round_robin | percentage
+    strategy: c.string("strategy", 16).notNull(),
+    members: c.json<{ userId: string; weight: number }[]>("members").notNull(),
+    // The last person round robin picked.
+    cursor: c.string("cursor"),
+  },
+  (t) => [unique("owner_rules_org_scope_uq").on(t.organizationId, t.scope)],
+);
+
 // ---- Wallet: a customer's AED credit. Signed fils, one row per movement; the balance is the sum.
 // credit/debit are staff adjustments, payment spends on an order, refund puts a wallet payment back.
 
@@ -607,4 +641,6 @@ export const tables = {
   appSettings,
   cutoffChanges,
   holidays,
+  leadSources,
+  ownerRules,
 };

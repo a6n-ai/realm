@@ -7,7 +7,7 @@ import { ConsoleLink } from "@foundry/console/router";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { BoxIcon, MapPinIcon, PencilIcon, PlusIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { AddressDialog, CustomerDialog, sourceLabel } from "../../../../components/customers/forms";
+import { AddressDialog, CustomerDialog } from "../../../../components/customers/forms";
 import { NewOrderDialog } from "../../../../components/orders/new-order";
 import { aedText, shortDate, tierLabel } from "../../../../components/orders/format";
 import { PageHeader } from "../../../../components/shell/page-header";
@@ -15,6 +15,7 @@ import { ordersFn } from "../../../../lib/orders/orders.fns";
 import { customerFn } from "../../../../lib/customers/customers.fns";
 import { errorText } from "../../../../lib/error-copy";
 import { customerWalletFn } from "../../../../lib/wallet/wallet.fns";
+import { sourceName } from "../../../../lib/lead-sources/schemas";
 import { AdjustWalletDialog } from "../../../../components/wallet/adjust-dialog";
 import { WalletHistory } from "../../../../components/wallet/history";
 
@@ -89,7 +90,7 @@ function CustomerPage() {
           <dl className="divide-y">
             <Row label="Phone">{c.phone ? <a href={`tel:${c.phone}`} className="font-mono">{c.phone}</a> : null}</Row>
             <Row label="Email">{c.email ? <a href={`mailto:${c.email}`}>{c.email}</a> : null}</Row>
-            <Row label="Found us via">{sourceLabel(c.source)}</Row>
+            <Row label="Found us via">{sourceName(data.sources, c.source)}</Row>
             <Row label="Customer since">{dateFmt.format(c.createdAt)}</Row>
             <Row label="Dietary">{c.dietary}</Row>
             <Row label="Notes">{c.notes}</Row>
@@ -179,7 +180,7 @@ function CustomerPage() {
           </Card>
         ) : null}
       </div>
-      {editing ? <CustomerDialog customer={c} onClose={() => setEditing(false)} /> : null}
+      {editing ? <CustomerDialog customer={c} sources={data.sources} onClose={() => setEditing(false)} /> : null}
       {ordering ? <NewOrderDialog customerId={c.id} onClose={() => setOrdering(false)} onCreated={(id) => void goTo({ to: "/app/staff/orders/$id", params: { id } })} /> : null}
       {adjusting && data.wallet?.wallet ? <AdjustWalletDialog customerId={c.id} customerName={c.name} balanceAed={data.wallet.wallet.balanceAed} onClose={() => setAdjusting(false)} /> : null}
       {adding ? <AddressDialog customerId={c.id} first={!c.addresses.length} onClose={() => setAdding(false)} /> : null}

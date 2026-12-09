@@ -3,19 +3,21 @@ import { env } from "cloudflare:workers";
 import { depsFor } from "../deps";
 import { read, refusing, WRITE } from "../guarded.fns";
 import { createKitchenService } from "../kitchen/service";
+import { createLeadSourceService } from "../lead-sources/service";
 import { validate } from "../schemas";
 import { createInquirySchema, inquiryIdSchema, inquiryListSchema, noteSchema, stageSchema, updateInquirySchema } from "./schemas";
 import { createInquiryService, type InquiryResult } from "./service";
 
 const svc = (organizationId: string) => createInquiryService(depsFor(env).db, organizationId);
+const sourcesFor = (organizationId: string) => createLeadSourceService(depsFor(env).db, organizationId).list();
 
 export const inquiriesFn = createServerFn({ method: "GET" })
   .validator(validate(inquiryListSchema))
   .handler(({ data }) =>
     read("inquiry:read", async (actor) => {
       const s = svc(actor.organizationId);
-      const [list, counts, plans] = await Promise.all([s.list(data), s.counts(), createKitchenService(depsFor(env).db, actor.organizationId).plans()]);
-      return { ...list, counts, page: data.page, now: Date.now(), plans: plans.map((p) => ({ key: p.key, name: p.name })), canCreate: actor.permissions.includes("inquiry:create") };
+      const [list, counts, plans, sources] = await Promise.all([s.list(data), s.counts(), createKitchenService(depsFor(env).db, actor.organizationId).plans(), sourcesFor(actor.organizationId)]);
+      return { ...list, counts, sources, page: data.page, now: Date.now(), plans: plans.map((p) => ({ key: p.key, name: p.name })), canCreate: actor.permissions.includes("inquiry:create") };
     }),
   );
 
@@ -23,9 +25,10 @@ export const inquiryFn = createServerFn({ method: "GET" })
   .validator(validate(inquiryIdSchema))
   .handler(({ data }) =>
     read("inquiry:read", async (actor) => {
-      const [inquiry, plans] = await Promise.all([svc(actor.organizationId).get(data.id), createKitchenService(depsFor(env).db, actor.organizationId).plans()]);
+      const [inquiry, plans, sources] = await Promise.all([svc(actor.organizationId).get(data.id), createKitchenService(depsFor(env).db, actor.organizationId).plans(), sourcesFor(actor.organizationId)]);
       return {
         inquiry,
+        sources,
         now: Date.now(),
         plans: plans.map((p) => ({ key: p.key, name: p.name })),
         canUpdate: actor.permissions.includes("inquiry:update"),

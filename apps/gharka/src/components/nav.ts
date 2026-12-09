@@ -5,9 +5,14 @@ import {
   BoxIcon,
   Building2Icon,
   CalendarIcon,
+  ChartLineIcon,
+  ChefHatIcon,
   CoinsIcon,
   InboxIcon,
+  LayoutDashboardIcon,
   LifeBuoyIcon,
+  type LucideIcon,
+  MegaphoneIcon,
   RefreshCwIcon,
   SettingsIcon,
   TagIcon,
@@ -16,16 +21,21 @@ import {
   UsersIcon,
   UtensilsCrossedIcon,
   WalletCardsIcon,
+  WalletIcon,
 } from "lucide-react";
 import type { Permission } from "../lib/auth/permissions";
 
 export type CreateKind = "invite";
 export type CreateItem = { kind: CreateKind; label: string };
 
+// A labelled group is a collapsible row in the sidebar, as in TiffinGrab; this is its icon.
+export const SECTION_ICONS: Record<string, LucideIcon> = { Kitchen: ChefHatIcon, Money: WalletIcon, Engage: MegaphoneIcon, Insights: ChartLineIcon };
+
 // Same sections as TiffinGrab's console; Ghar Ka keeps its own data.
 export const NAV: NavGroup[] = [
   {
     items: [
+      { label: "Overview", to: "/app/staff/overview", icon: LayoutDashboardIcon },
       { label: "Orders", to: "/app/staff/orders", icon: BoxIcon },
       { label: "Inquiries", to: "/app/staff/inquiries", icon: InboxIcon },
       { label: "Customers", to: "/app/staff/customers", icon: UsersIcon },

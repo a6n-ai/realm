@@ -8,7 +8,7 @@ import { SettingsCard } from "../../../../components/page/settings-card";
 import { errorText } from "../../../../lib/error-copy";
 import { renameOwnOrganizationFn } from "../../../../lib/organization/organization.fns";
 
-export const Route = createFileRoute("/app/staff/settings/")({ component: GeneralPage });
+export const Route = createFileRoute("/app/staff/settings/general")({ component: GeneralPage });
 
 function GeneralPage() {
   const { shell } = Route.useRouteContext();

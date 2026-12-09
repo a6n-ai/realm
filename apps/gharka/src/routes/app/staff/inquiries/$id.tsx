@@ -8,7 +8,7 @@ import { Textarea } from "@foundry/ui/textarea";
 import { toast } from "@foundry/ui/toast";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { type FormEvent, type ReactNode, useState } from "react";
-import { Choice, sourceLabel } from "../../../../components/customers/forms";
+import { Choice } from "../../../../components/customers/forms";
 import { InquiryDialog, LOST_LABEL, STAGE_LABEL, StageDialog } from "../../../../components/inquiries/forms";
 import { NewOrderDialog } from "../../../../components/orders/new-order";
 import { shortDate, tierLabel } from "../../../../components/orders/format";
@@ -17,6 +17,7 @@ import { errorText } from "../../../../lib/error-copy";
 import { addNoteFn, inquiryCustomerFn, inquiryFn } from "../../../../lib/inquiries/inquiries.fns";
 import { NOTE_TYPES } from "../../../../lib/inquiries/schemas";
 import type { InquiryActivityRow } from "../../../../lib/inquiries/service";
+import { sourceName } from "../../../../lib/lead-sources/schemas";
 
 export const Route = createFileRoute("/app/staff/inquiries/$id")({
   loader: ({ params }) => inquiryFn({ data: { id: params.id } }),
@@ -168,7 +169,7 @@ function InquiryPage() {
               <Row label="Phone">{i.phone ? <a href={`tel:${i.phone}`} className="font-mono">{i.phone}</a> : null}</Row>
               <Row label="WhatsApp">{i.phone ? <a href={`https://wa.me/${i.phone.replace(/^0/, "971").replace(/^\+/, "")}`} target="_blank" rel="noreferrer">Open chat</a> : null}</Row>
               <Row label="Email">{i.email}</Row>
-              <Row label="Source">{sourceLabel(i.source)}</Row>
+              <Row label="Source">{sourceName(data.sources, i.source)}</Row>
               <Row label="Interested in">{[i.planName, i.tierInterest ? tierLabel(i.tierInterest) : null, i.daysInterest ? `${i.daysInterest} days` : null].filter(Boolean).join(", ")}</Row>
               <Row label="Wants to start">{i.preferredStart ? shortDate(i.preferredStart) : null}</Row>
               <Row label="Follow up">{i.nextFollowUpAt ? when.format(i.nextFollowUpAt) : null}</Row>
@@ -208,7 +209,7 @@ function InquiryPage() {
           </ol>
         </Card>
       </div>
-      {editing ? <InquiryDialog inquiry={i} plans={data.plans} onClose={() => setEditing(false)} /> : null}
+      {editing ? <InquiryDialog inquiry={i} plans={data.plans} sources={data.sources} onClose={() => setEditing(false)} /> : null}
       {staging ? <StageDialog inquiry={i} onClose={() => setStaging(false)} /> : null}
       {converting ? (
         <NewOrderDialog

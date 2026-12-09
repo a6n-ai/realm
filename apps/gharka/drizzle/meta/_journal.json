@@ -15,6 +15,13 @@
       "when": 1796853898327,
       "tag": "0001_business_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796855865007,
+      "tag": "0002_lead_sources_owners",
+      "breakpoints": true
     }
   ]
 }

@@ -37,7 +37,7 @@ export function PageHeader({
       <header className="border-b">
         <div className="flex h-14 items-center justify-between gap-2 px-3">
           <div className="flex min-w-0 items-center gap-2">
-            <SidebarTrigger size="icon" className="md:hidden" />
+            <SidebarTrigger size="icon" />
             {parent?.to ? (
               <ConsoleLink
                 aria-label={`Back to ${parent.label}`}

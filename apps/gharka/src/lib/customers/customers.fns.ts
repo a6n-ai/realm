@@ -2,19 +2,21 @@ import { createServerFn } from "@tanstack/react-start";
 import { env } from "cloudflare:workers";
 import { depsFor } from "../deps";
 import { read, refusing, WRITE } from "../guarded.fns";
+import { createLeadSourceService } from "../lead-sources/service";
 import { validate } from "../schemas";
 import { addAddressSchema, createCustomerSchema, customerIdSchema, listSchema, updateCustomerSchema } from "./schemas";
 import { createCustomerService } from "./service";
 
 const svc = (organizationId: string) => createCustomerService(depsFor(env).db, organizationId);
+const sourcesFor = (organizationId: string) => createLeadSourceService(depsFor(env).db, organizationId).list();
 
 export const customersFn = createServerFn({ method: "GET" })
   .validator(validate(listSchema))
   .handler(({ data }) =>
     read("customer:read", async (actor) => {
       const c = svc(actor.organizationId);
-      const [list, stats] = await Promise.all([c.list(data), c.stats(Date.now())]);
-      return { ...list, stats, page: data.page, canCreate: actor.permissions.includes("customer:create") };
+      const [list, stats, sources] = await Promise.all([c.list(data), c.stats(Date.now()), sourcesFor(actor.organizationId)]);
+      return { ...list, stats, sources, page: data.page, canCreate: actor.permissions.includes("customer:create") };
     }),
   );
 
@@ -23,6 +25,7 @@ export const customerFn = createServerFn({ method: "GET" })
   .handler(({ data }) =>
     read("customer:read", async (actor) => ({
       customer: await svc(actor.organizationId).get(data.id),
+      sources: await sourcesFor(actor.organizationId),
       canEdit: actor.permissions.includes("customer:update"),
     })),
   );

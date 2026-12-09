@@ -11,13 +11,13 @@ import { Button } from "@foundry/ui/button";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { InboxIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
-import { sourceLabel } from "../../../../components/customers/forms";
 import { InquiryDialog, STAGE_LABEL } from "../../../../components/inquiries/forms";
 import { Panel } from "../../../../components/page/panel";
 import { PageHeader } from "../../../../components/shell/page-header";
 import { errorText } from "../../../../lib/error-copy";
 import { inquiriesFn } from "../../../../lib/inquiries/inquiries.fns";
 import { INQUIRY_TABS, type InquiryTab } from "../../../../lib/inquiries/schemas";
+import { sourceName } from "../../../../lib/lead-sources/schemas";
 
 type Search = { tab?: InquiryTab; q?: string; page?: number };
 const TAB_LABEL: Record<InquiryTab, string> = { open: "Open", due: "Follow up due", converted: "Converted", lost: "Lost", all: "All" };
@@ -81,7 +81,7 @@ function InquiriesPage() {
             { header: "Lead", kind: "name", cell: (i) => i.name ?? i.phone },
             { header: "Phone", kind: "mono", secondary: true, cell: (i) => i.phone ?? "—" },
             { header: "Interested in", secondary: true, cell: (i) => i.planName ?? "—" },
-            { header: "Source", secondary: true, cell: (i) => sourceLabel(i.source) },
+            { header: "Source", secondary: true, cell: (i) => sourceName(data.sources, i.source) },
             {
               header: "Follow up",
               cell: (i) =>
@@ -99,7 +99,7 @@ function InquiriesPage() {
       <div className="px-4 pb-8">
         <Pager page={data.page} hasNext={data.hasNext} />
       </div>
-      {creating ? <InquiryDialog plans={data.plans} onClose={() => setCreating(false)} onSaved={(id) => void goTo({ to: "/app/staff/inquiries/$id", params: { id } })} /> : null}
+      {creating ? <InquiryDialog plans={data.plans} sources={data.sources} onClose={() => setCreating(false)} onSaved={(id) => void goTo({ to: "/app/staff/inquiries/$id", params: { id } })} /> : null}
     </>
   );
 }

@@ -11,12 +11,14 @@ import { Button } from "@foundry/ui/button";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { PlusIcon, UsersIcon } from "lucide-react";
 import { useState } from "react";
-import { CustomerDialog, sourceLabel } from "../../../../components/customers/forms";
+import { Stat } from "../../../../components/page/stat";
+import { CustomerDialog } from "../../../../components/customers/forms";
 import { Panel } from "../../../../components/page/panel";
 import { PageHeader } from "../../../../components/shell/page-header";
 import { customersFn } from "../../../../lib/customers/customers.fns";
 import { SORTS } from "../../../../lib/customers/schemas";
 import { errorText } from "../../../../lib/error-copy";
+import { sourceName } from "../../../../lib/lead-sources/schemas";
 
 type Search = { q?: string; sort?: (typeof SORTS)[number]; page?: number };
 const SORT_LABEL = { newest: "Newest", oldest: "Oldest", name: "Name" } as const;
@@ -42,16 +44,6 @@ export const Route = createFileRoute("/app/staff/customers/")({
   },
   component: CustomersPage,
 });
-
-function Stat({ label, value, hint }: { label: string; value: number; hint: string }) {
-  return (
-    <div className="grid gap-1 rounded-xl border bg-card p-4">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="font-mono text-2xl tabular-nums">{value}</p>
-      <p className="text-xs text-muted-foreground">{hint}</p>
-    </div>
-  );
-}
 
 function CustomersPage() {
   const data = Route.useLoaderData();
@@ -109,7 +101,7 @@ function CustomersPage() {
             { header: "Phone", kind: "mono", cell: (c) => c.phone ?? "—" },
             { header: "Email", secondary: true, cell: (c) => c.email ?? "—" },
             { header: "Area", secondary: true, cell: (c) => c.area ?? "—" },
-            { header: "Source", secondary: true, cell: (c) => sourceLabel(c.source) },
+            { header: "Source", secondary: true, cell: (c) => sourceName(data.sources, c.source) },
             { header: "App", cell: (c) => (c.signedUp ? <Badge variant="secondary">Signed up</Badge> : null) },
             { header: "Added", kind: "time", cell: (c) => <CellWhen when={new Date(c.createdAt).toLocaleString("en-GB", { timeZone: "Asia/Dubai" })} text={dateFmt.format(c.createdAt)} /> },
           ]}
@@ -118,7 +110,7 @@ function CustomersPage() {
       <div className="px-4 pb-8">
         <Pager page={data.page} hasNext={data.hasNext} />
       </div>
-      {creating ? <CustomerDialog onClose={() => setCreating(false)} onCreated={(id) => void goTo({ to: "/app/staff/customers/$id", params: { id } })} /> : null}
+      {creating ? <CustomerDialog sources={data.sources} onClose={() => setCreating(false)} onCreated={(id) => void goTo({ to: "/app/staff/customers/$id", params: { id } })} /> : null}
     </>
   );
 }

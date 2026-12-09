@@ -6,7 +6,7 @@ import { Panel } from "../../../../../components/page/panel";
 import { errorText } from "../../../../../lib/error-copy";
 import { plansFn } from "../../../../../lib/kitchen/kitchen.fns";
 
-export const Route = createFileRoute("/app/staff/kitchen/catalog/")({
+export const Route = createFileRoute("/app/staff/kitchen/catalog/plans")({
   loader: () => plansFn(),
   pendingComponent: () => <ListSkeleton />,
   errorComponent: ({ error }) => {
