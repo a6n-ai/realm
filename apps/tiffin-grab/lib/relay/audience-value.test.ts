@@ -24,6 +24,11 @@ describe("audience value", () => {
     expect(audienceValue({ kind: "group", groupId: "" })).toBeNull();
   });
 
+  it("writes nothing for a segment with no filters, since that would mean every past customer", () => {
+    expect(audienceValue({ kind: "segment", segment: {} })).toBeNull();
+    expect(audienceValue({ kind: "segment", segment: { minOrderCount: undefined, extra: 1 } as never })).toBeNull();
+  });
+
   it("round-trips", () => {
     const v = audienceValue({ kind: "segment", segment: { minOrderCount: 2, minTotalSpend: 10, lastOrderAfter: 99 } });
     expect(parseAudienceValue(v)).toEqual({ kind: "segment", segment: { minOrderCount: 2, minTotalSpend: 10, lastOrderAfter: 99 } });

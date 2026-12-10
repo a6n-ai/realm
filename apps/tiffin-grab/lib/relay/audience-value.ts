@@ -13,7 +13,10 @@ const cleanSegment = (raw: Record<string, unknown>): Segment => {
 export function audienceValue(c: AudienceChoice): string | null {
   if (c.kind === "active") return "active_customers";
   if (c.kind === "group") return c.groupId ? `group:${c.groupId}` : null;
-  if (c.kind === "segment") return `segment:${JSON.stringify(cleanSegment(c.segment))}`;
+  if (c.kind === "segment") {
+    const segment = cleanSegment(c.segment);
+    return Object.keys(segment).length ? `segment:${JSON.stringify(segment)}` : null;
+  }
   return null;
 }
 
