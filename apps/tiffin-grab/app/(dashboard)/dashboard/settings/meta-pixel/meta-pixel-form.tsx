@@ -164,7 +164,7 @@ export function MetaPixelForm({
               autoComplete="off"
               value={values.appSecret}
               onChange={set("appSecret")}
-              placeholder={hasAppSecret ? "Saved. Paste a new one to replace it." : "Optional but recommended"}
+              placeholder={hasAppSecret ? "Saved. Paste a new one to replace it." : "Required to receive leads"}
             />
             <FieldDescription>Verifies <code className="text-xs">X-Hub-Signature-256</code> on webhook POSTs.</FieldDescription>
           </Field>
