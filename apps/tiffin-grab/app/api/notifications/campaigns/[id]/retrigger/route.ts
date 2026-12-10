@@ -9,8 +9,9 @@ const schema = z.object({ listIds: z.array(z.string()).optional() });
 export const POST = adminIdRoute(async (req, id) => {
   const parsed = schema.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) return problem(400, "Invalid request");
-  await assertCampaignOldEngineOpen(id);
-  return retriggerCampaign(campaignDeps, id, { listIds: parsed.data.listIds });
+  const { listIds } = parsed.data;
+  if (listIds?.length) await assertCampaignOldEngineOpen(id);
+  return retriggerCampaign(campaignDeps, id, { listIds });
 },
   { perm: { notification: ["send"] }, signal: () => true },
 );

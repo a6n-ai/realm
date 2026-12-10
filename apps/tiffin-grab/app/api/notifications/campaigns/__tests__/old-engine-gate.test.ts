@@ -77,6 +77,12 @@ describe("old engine with the flag on for a brand", () => {
     expect(engine.retriggerCampaign).toHaveBeenCalledTimes(1);
   });
 
+  it("still retriggers that brand's old campaign to its own audience (no listIds)", async () => {
+    expect((await retrigger(post("/c1/retrigger", {}), ctx("c1"))).status).toBe(200);
+    expect((await retrigger(post("/c1/retrigger", { listIds: [] }), ctx("c1"))).status).toBe(200);
+    expect(engine.retriggerCampaign).toHaveBeenCalledTimes(2);
+  });
+
   it("closes the re-brand hole: a TiffinGrab draft cannot be switched to the flagged brand and then sent", async () => {
     const rebrand = (brand: string | null) =>
       patch(new Request("http://x/api/notifications/campaigns/t1", { method: "PATCH", body: JSON.stringify({ brand }) }), ctx("t1"));
@@ -102,5 +108,7 @@ describe("old engine with the flag off", () => {
     expect((await create(post("", body))).status).toBe(200);
     expect((await send(post("/c1/send", { confirmedCount: 1 }), ctx("c1"))).status).toBe(200);
     expect((await duplicate(post("/c1/duplicate", {}), ctx("c1"))).status).toBe(200);
+    expect((await retrigger(post("/c1/retrigger", { listIds: ["l1"] }), ctx("c1"))).status).toBe(200);
+    expect((await retrigger(post("/c1/retrigger", {}), ctx("c1"))).status).toBe(200);
   });
 });
