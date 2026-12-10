@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { ensureSystemUser } from "@/db/test-helpers";
@@ -5,13 +6,13 @@ import { db } from "@/db/client";
 import { inquiries, inquiryActivities, leadSources, leadSubsources } from "@/db/schema";
 
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
-const h = vi.hoisted(() => ({ installed: true }));
+const h = vi.hoisted(() => ({ installed: true, appSecret: "app-secret" as string | null }));
 vi.mock("@/lib/services/meta-pixel/config", () => ({
   metaPixel: {
     getConfig: async () => ({ installed: h.installed }),
     leadgenConnection: async () => ({
       pageAccessToken: "page-token",
-      appSecret: null,
+      appSecret: h.appSecret,
       verifyToken: "verify",
     }),
     connection: async () => null,
@@ -38,6 +39,10 @@ function webhook(id: string): string {
     object: "page",
     entry: [{ changes: [{ field: "leadgen", value: { leadgen_id: id, created_time: 1_700_000_000 } }] }],
   });
+}
+
+function sign(body: string): string {
+  return `sha256=${createHmac("sha256", "app-secret").update(body).digest("hex")}`;
 }
 
 function stubLead(id: string, fieldData: { name: string; values: string[] }[]) {
@@ -102,6 +107,31 @@ describe("ingestMetaLeadgenWebhook", () => {
     }
   });
 
+  // Without the secret nothing proves a post came from Meta. 503 so Meta redelivers once it is saved.
+  it("answers 503 and calls Meta never when no app secret is saved", async () => {
+    h.appSecret = null;
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    try {
+      const body = webhook(leadId());
+      expect(await ingestMetaLeadgenWebhook(body, null)).toMatchObject({ ok: false, status: 503 });
+      expect(await ingestMetaLeadgenWebhook(body, sign(body))).toMatchObject({ ok: false, status: 503 });
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      h.appSecret = "app-secret";
+    }
+  });
+
+  it("answers 401 to an unsigned or wrongly signed post", async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    const body = webhook(leadId());
+    for (const header of [null, "sha256=00", sign(body + " ")]) {
+      expect(await ingestMetaLeadgenWebhook(body, header)).toMatchObject({ ok: false, status: 401 });
+    }
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
   it("opens an inquiry as Facebook / Instant Forms / New", async () => {
     const id = leadId();
     stubLead(id, [
@@ -111,7 +141,7 @@ describe("ingestMetaLeadgenWebhook", () => {
       { name: "meal_plan", values: ["Veg"] },
     ]);
 
-    const res = await ingestMetaLeadgenWebhook(webhook(id), null);
+    const res = await ingestMetaLeadgenWebhook(webhook(id), sign(webhook(id)));
     expect(res).toEqual({ ok: true, ingested: 1 });
 
     const row = await saved(id);

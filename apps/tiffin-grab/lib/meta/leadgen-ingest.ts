@@ -51,7 +51,12 @@ export async function ingestMetaLeadgenWebhook(
   if (!conn) {
     return { ok: false, error: "Lead Ads ingest is not configured", status: 503 };
   }
-  if (conn.appSecret && !verifyLeadgenSignature(rawBody, signatureHeader, conn.appSecret)) {
+  // Fail closed: the signature is the only proof a post came from Meta. 503 so Meta redelivers once the secret is saved.
+  if (!conn.appSecret) {
+    log.error("meta leadgen post refused: no readable app secret saved");
+    return { ok: false, error: "Lead Ads app secret is not set", status: 503 };
+  }
+  if (!verifyLeadgenSignature(rawBody, signatureHeader, conn.appSecret)) {
     return { ok: false, error: "Invalid signature", status: 401 };
   }
 
