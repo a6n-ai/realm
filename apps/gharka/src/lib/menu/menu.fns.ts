@@ -1,0 +1,43 @@
+import { createServerFn } from "@tanstack/react-start";
+import { env } from "cloudflare:workers";
+import { depsFor } from "../deps";
+import { read, refusing, WRITE } from "../guarded.fns";
+import { validate } from "../schemas";
+import { addItemSchema, categorySchema, dayListSchema, itemSchema, weekSchema, weekStartSchema } from "./schemas";
+import { createMenuService } from "./service";
+
+const svc = (organizationId: string) => createMenuService(depsFor(env).db, organizationId);
+
+export const menuWeekFn = createServerFn({ method: "GET" })
+  .validator(validate(weekSchema))
+  .handler(({ data }) =>
+    read("kitchen:read", async (actor) => ({ week: await svc(actor.organizationId).week(data.weekStart), canEdit: actor.permissions.includes("kitchen:update") })),
+  );
+
+export const menuDishesFn = createServerFn({ method: "GET" })
+  .validator(validate(categorySchema))
+  .handler(({ data }) => read("kitchen:read", async (actor) => svc(actor.organizationId).dishes(data.category)));
+
+export const dayListFn = createServerFn({ method: "GET" })
+  .validator(validate(dayListSchema))
+  .handler(({ data }) => read("kitchen:read", async (actor) => svc(actor.organizationId).dayList(data.date)));
+
+export const fillWeekFn = createServerFn({ method: "POST" })
+  .validator(validate(weekStartSchema))
+  .handler(({ data }) => refusing(WRITE("kitchen:update"), (actor) => svc(actor.organizationId).fill(data.weekStart, actor)));
+
+export const releaseWeekFn = createServerFn({ method: "POST" })
+  .validator(validate(weekStartSchema))
+  .handler(({ data }) => refusing(WRITE("kitchen:update"), (actor) => svc(actor.organizationId).release(data.weekStart, actor)));
+
+export const addMenuItemFn = createServerFn({ method: "POST" })
+  .validator(validate(addItemSchema))
+  .handler(({ data }) => refusing(WRITE("kitchen:update"), (actor) => svc(actor.organizationId).addItem(data, actor)));
+
+export const removeMenuItemFn = createServerFn({ method: "POST" })
+  .validator(validate(itemSchema))
+  .handler(({ data }) => refusing(WRITE("kitchen:update"), (actor) => svc(actor.organizationId).removeItem(data.id, actor)));
+
+export const setDefaultMenuItemFn = createServerFn({ method: "POST" })
+  .validator(validate(itemSchema))
+  .handler(({ data }) => refusing(WRITE("kitchen:update"), (actor) => svc(actor.organizationId).setDefault(data.id, actor)));

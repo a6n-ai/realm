@@ -1,108 +1,207 @@
 import { DeniedState, ErrorState } from "@foundry/console/error-state";
+import { FormError } from "@foundry/console/form-error";
 import { ListSkeleton } from "@foundry/console/list-skeleton";
 import { ResourceTable } from "@foundry/console/resource-table";
 import { ConsoleLink } from "@foundry/console/router";
+import { runAction } from "@foundry/console/run-action";
+import { Badge } from "@foundry/ui/badge";
+import { Button } from "@foundry/ui/button";
+import { toast } from "@foundry/ui/toast";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { ChefHatIcon } from "lucide-react";
-import { aed, VegMark } from "../../../../components/kitchen/format";
+import { ChefHatIcon, PlusIcon } from "lucide-react";
+import { useState } from "react";
+import { AddDishDialog, MENU_ERRORS } from "../../../../components/kitchen/add-dish-dialog";
+import { DateNav } from "../../../../components/kitchen/date-nav";
+import { VegMark } from "../../../../components/kitchen/format";
 import { TAB_LINK } from "../../../../components/link-class";
 import { EmptyState } from "../../../../components/page/empty-state";
 import { Panel } from "../../../../components/page/panel";
 import { errorText } from "../../../../lib/error-copy";
-import { kitchenDayFn } from "../../../../lib/kitchen/kitchen.fns";
 import { kitchenSearch } from "../../../../lib/kitchen/schemas";
-import type { DishRow, PlanRow } from "../../../../lib/kitchen/service";
+import { fillWeekFn, menuWeekFn, releaseWeekFn, removeMenuItemFn, setDefaultMenuItemFn } from "../../../../lib/menu/menu.fns";
+import type { Missing, Week } from "../../../../lib/menu/service";
+import { formatDay, fromIso, mondayOf } from "../../../../lib/plan-builder";
 
 export const Route = createFileRoute("/app/staff/kitchen/")({
   validateSearch: kitchenSearch,
-  loaderDeps: ({ search }) => search,
-  loader: ({ deps }) => kitchenDayFn({ data: deps }),
+  loaderDeps: ({ search }) => ({ weekStart: search.date && mondayOf(search.date) }),
+  loader: ({ deps }) => menuWeekFn({ data: deps }),
   pendingComponent: () => <ListSkeleton />,
   errorComponent: ({ error }) => {
     const router = useRouter();
     return <ErrorState error={error} errorText={errorText} onRetry={() => void router.invalidate()} />;
   },
-  component: MenuCycle,
+  component: WeekPage,
 });
 
-const DAYS = Array.from({ length: 14 }, (_, i) => i + 1);
+const TO = "/app/staff/kitchen";
+const tabDay = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", timeZone: "UTC" });
+const day = (date: string) => formatDay(fromIso(date));
 
-function MenuCycle() {
+function WeekPage() {
   const data = Route.useLoaderData();
-  const { day, tier } = Route.useSearch();
+  const { date } = Route.useSearch();
   if (!data) return <DeniedState />;
-  const empty = data.slots.every((s) => s.dishes.length === 0);
+  // Keyed by week, so a refusal or an open dialog never carries over to another one.
+  return <WeekView key={data.week.weekStart} week={data.week} canEdit={data.canEdit} date={date} />;
+}
+
+function WeekView({ week, canEdit, date }: { week: Week; canEdit: boolean; date?: string }) {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const selected = date ?? week.today;
+  const shown = week.days.find((d) => d.date === selected) ?? week.days[0];
+
+  // Fill and release keep their refusal on the page, beside the list of what is missing.
+  async function act(action: () => Promise<{ ok: true } | { ok: false; code: string }>, success: string) {
+    setError(null);
+    setPending(true);
+    try {
+      const res = await action();
+      if (res.ok) toast.success(success);
+      else setError(MENU_ERRORS[res.code] ?? errorText(new Error(res.code)));
+      await router.invalidate();
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setPending(false);
+    }
+  }
+  const itemAction = (action: () => Promise<unknown>, success: string) => void runAction(action, success, () => router.invalidate(), errorText);
+  const data = { weekStart: week.weekStart };
+  const noDishes = week.categories.length === 0;
 
   return (
-    <div className="grid gap-6 pb-8">
+    <div className="grid grid-cols-1 gap-4 pb-8">
       <div className="flex flex-wrap items-center justify-between gap-3 px-4">
-        <nav aria-label="Cycle day" className="flex gap-1 overflow-x-auto">
-          {DAYS.map((d) => (
-            <ConsoleLink key={d} to="/app/staff/kitchen" search={{ day: d, tier }} data-active={d === day} aria-current={d === day ? "page" : undefined} className={TAB_LINK}>
-              Day {d}
-            </ConsoleLink>
-          ))}
-        </nav>
-        <nav aria-label="Portion" className="flex gap-1">
-          {(["S", "M", "L"] as const).map((t) => (
-            <ConsoleLink key={t} to="/app/staff/kitchen" search={{ day, tier: t }} data-active={t === tier} aria-current={t === tier ? "page" : undefined} className={TAB_LINK}>
-              {t}
-            </ConsoleLink>
-          ))}
-        </nav>
+        <DateNav to={TO} date={shown.date} step={7} noun="week" currentLabel="This week" />
+        <div className="flex items-center gap-2">
+          <Badge variant={week.status === "released" ? "secondary" : "outline"}>{week.status === "released" ? "Released" : week.status === "draft" ? "Draft" : "Not filled"}</Badge>
+          {canEdit && week.status === "draft" ? (
+            <Button disabled={pending} onClick={() => void act(() => releaseWeekFn({ data }), "Week released")}>
+              Release week
+            </Button>
+          ) : null}
+        </div>
       </div>
-      {empty ? (
+      <p className="px-4 text-sm text-muted-foreground">
+        Week of {day(week.weekStart)} to {day(week.days[6].date)}
+      </p>
+      {/* The list of gaps is live, so its refusal goes once the last gap is filled. */}
+      {error && (week.missing.length || error !== MENU_ERRORS.incomplete) ? (
+        <div className="px-4">
+          <FormError error={error} />
+        </div>
+      ) : null}
+      {week.missing.length ? <Gaps missing={week.missing} released={week.status === "released"} /> : null}
+
+      {week.status === null ? (
         <Panel>
-          <EmptyState icon={ChefHatIcon} title="No dishes yet" description="Import the Master Meal System workbook: node scripts/import-kitchen.ts --file <workbook.xlsx>" />
+          <EmptyState
+            icon={ChefHatIcon}
+            title={noDishes ? "No dishes yet" : "This week is not filled"}
+            description={noDishes ? "Import the workbook or add dishes in the catalog first." : "Fill it from the 14-day cycle, then change dishes and release it."}
+            action={
+              canEdit && !noDishes ? (
+                <Button disabled={pending} onClick={() => void act(() => fillWeekFn({ data }), "Week filled")}>
+                  Fill week
+                </Button>
+              ) : undefined
+            }
+          />
         </Panel>
       ) : (
-        data.slots.map((slot) => (
-          <section key={slot.code} aria-labelledby={`slot-${slot.code}`} className="grid gap-2">
-            <h2 id={`slot-${slot.code}`} className="px-4 text-sm font-medium">
-              {slot.label} <span className="font-normal text-muted-foreground">· {slot.dishes.length} dishes</span>
+        <>
+          <nav aria-label="Day" className="flex gap-1 overflow-x-auto px-4">
+            {week.days.map((d) => (
+              <ConsoleLink key={d.date} to={TO} search={{ date: d.date }} data-active={d.date === shown.date} aria-current={d.date === shown.date ? "page" : undefined} className={TAB_LINK}>
+                {tabDay.format(fromIso(d.date))}
+              </ConsoleLink>
+            ))}
+          </nav>
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4">
+            <h2 className="flex items-center gap-2 text-base font-semibold">
+              {day(shown.date)}
+              {shown.delivery ? null : <Badge variant="outline">No delivery</Badge>}
             </h2>
+            {canEdit ? (
+              <Button size="sm" variant="outline" onClick={() => setAdding(true)}>
+                <PlusIcon /> Add dish
+              </Button>
+            ) : null}
+          </div>
+          {shown.items.length === 0 ? (
             <Panel>
-              <ResourceTable
-                label={slot.label}
-                rows={slot.dishes}
-                rowKey={(d) => d.id}
-                rowLabel={(d) => d.name}
-                rowHref={(d) => ({ to: "/app/staff/kitchen/dishes/$code", params: { code: d.code }, search: { day, tier } })}
-                empty="No dishes in this slot."
-                columns={[
-                  { header: "Dish", kind: "name", cell: (d) => <DishName dish={d} /> },
-                  { header: "Region", secondary: true, cell: (d) => d.region ?? "—" },
-                  ...data.plans.map((p) => ({ header: p.name, numeric: true, cell: (d: DishRow) => <PlanCell dish={d} plan={p} /> })),
-                ]}
-              />
+              <EmptyState icon={ChefHatIcon} title="No dishes on this day" />
             </Panel>
-          </section>
-        ))
+          ) : (
+            week.categories.map((c) => {
+              const items = shown.items.filter((i) => i.category === c.key);
+              if (!items.length) return null;
+              return (
+                <section key={c.key} aria-labelledby={`meal-${c.key}`} className="grid grid-cols-1 gap-2">
+                  <h3 id={`meal-${c.key}`} className="px-4 text-sm font-medium">
+                    {c.label} <span className="font-normal text-muted-foreground">· {items.length} dishes</span>
+                  </h3>
+                  <Panel>
+                    <ResourceTable
+                      label={`${c.label} on ${day(shown.date)}`}
+                      rows={items}
+                      rowKey={(i) => i.id}
+                      rowLabel={(i) => i.name}
+                      rowHref={(i) => ({ to: "/app/staff/kitchen/dishes/$code", params: { code: i.code }, search: { tier: "M", date: shown.date } })}
+                      menu={(i) => [
+                        { label: "Make default", hidden: !canEdit || i.isDefault, onSelect: () => itemAction(() => setDefaultMenuItemFn({ data: { id: i.id } }), "Default changed") },
+                        { label: "Remove from day", hidden: !canEdit, destructive: true, onSelect: () => itemAction(() => removeMenuItemFn({ data: { id: i.id } }), "Dish removed") },
+                      ]}
+                      empty="No dishes."
+                      columns={[
+                        {
+                          header: "Dish",
+                          kind: "name",
+                          cell: (i) => (
+                            <span className="flex flex-wrap items-center gap-2 whitespace-normal">
+                              <VegMark veg={i.veg} />
+                              <span>{i.name}</span>
+                              {i.isDefault ? <Badge variant="secondary">Default</Badge> : null}
+                              {i.active ? null : <Badge variant="outline">Switched off</Badge>}
+                            </span>
+                          ),
+                        },
+                        { header: "Plans", secondary: true, cell: (i) => <span className="text-muted-foreground capitalize">{i.planKeys.map((k) => k.replace(/[-_]/g, " ")).join(", ") || "—"}</span> },
+                      ]}
+                    />
+                  </Panel>
+                </section>
+              );
+            })
+          )}
+          {adding ? <AddDishDialog date={shown.date} categories={week.categories} onMenu={new Set(shown.items.map((i) => i.dishId))} onClose={() => setAdding(false)} /> : null}
+        </>
       )}
     </div>
   );
 }
 
-function DishName({ dish }: { dish: DishRow }) {
+/** One line per date and meal, naming the plans left without a dish. */
+function Gaps({ missing, released }: { missing: Missing[]; released: boolean }) {
+  const lines = new Map<string, string[]>();
+  for (const m of missing) {
+    const key = `${day(m.date)}, ${m.categoryLabel}`;
+    lines.set(key, [...(lines.get(key) ?? []), m.planName]);
+  }
   return (
-    <span className="flex items-center gap-2">
-      <VegMark veg={dish.veg} />
-      <span>{dish.name}</span>
-      <span className="font-mono text-xs text-muted-foreground">{dish.option}</span>
-    </span>
-  );
-}
-
-// A dish is offered to a plan only when it has recipe lines for it (the Vegetarian plan never gets non-veg).
-function PlanCell({ dish, plan }: { dish: DishRow; plan: PlanRow }) {
-  const t = dish.byPlan[plan.key];
-  if (!t) return <span className="text-muted-foreground">—</span>;
-  return (
-    <span className="grid">
-      <span>{Math.round(t.kcal)} kcal</span>
-      <span className="text-xs text-muted-foreground">
-        {Math.round(t.protein)} g P · {aed(t.costAed)}
-      </span>
-    </span>
+    <section aria-label="Meals without a dish" className="mx-4 grid gap-2 rounded-xl border bg-card p-4 text-sm">
+      <p className="font-medium text-warn">{released ? "These meals have no dish, so orders on them are not served." : "This week cannot be released: these meals have no dish."}</p>
+      <ul className="grid gap-1">
+        {[...lines].map(([where, plans]) => (
+          <li key={where}>
+            {where}: no dish for {plans.join(", ")}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

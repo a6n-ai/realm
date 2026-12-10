@@ -15,6 +15,13 @@ TanStack Start on Cloudflare Workers + D1. Skills to load for framework work:
 - Zod schemas live in `schemas.ts` files, not as top-level constants in route or server-function files.
 - Build the Drizzle `db` per call from `env`; never hold it in a module.
 
+## Catalogue and menus
+
+- Vegetarian rules: `src/lib/catalog/veg.ts`, run on every write that can break one; `mealFor` repeats the plan rules on read.
+- Dishes, recipes and meal sizes: `src/lib/catalog/service.ts`. Portion and gram formulas: `src/lib/kitchen/nutrition.ts`.
+- Weekly menus and the day list: `src/lib/menu/service.ts`; which dish an order gets: `src/lib/menu/meal-for.ts`.
+- The workbook import (`scripts/import-kitchen.ts`) runs once, into an empty catalogue. After that the app owns dishes, recipes and ingredients.
+
 ## Not applicable here
 
 Realm's Next rules (`proxy.ts`, `node_modules/next/dist/docs`, `transpilePackages`, `"use client"`), caching rules 1, 2 and 7, and the repo-level ReUI block do not apply: the UI uses `@foundry/console` and `@foundry/ui` (ui-sdk) only. Staff pages (`/app/staff/*`) and the sign-in pages (login, signup, forgot-password, set-password) take the `.admin-ui` class (`ADMIN_LOOK` in `src/routes/__root.tsx`), so sign-in looks like a6n and Relay; customer and public pages never do.

@@ -265,67 +265,70 @@ body:not(.admin-ui) [data-slot="input-group"] [data-slot="input"] {
 @utility type-price { font-size: 2.5rem; line-height: 2.75rem; }
 
 /* Staff dark mode. Dark is the default (src/lib/theme.ts); colour only carries meaning. */
-html:has(body.admin-ui).dark {
-  color-scheme: dark;
-}
-.dark .admin-ui {
-  color-scheme: dark;
-  --brand: #5fb37f;
-  --brand-foreground: #07140d;
-  --background: #0c1611;
-  --foreground: #ecf1ec;
-  --card: #111d17;
-  --card-foreground: #ecf1ec;
-  --popover: #111d17;
-  --popover-foreground: #ecf1ec;
-  --primary: #f1e7d7;
-  --primary-foreground: #0c1611;
-  --primary-hover: color-mix(in oklch, var(--primary), var(--background) 15%);
-  --secondary: #172620;
-  --secondary-foreground: #ecf1ec;
-  --muted: #172620;
-  --muted-foreground: #9db0a4;
-  --accent: #172620;
-  --accent-foreground: #ecf1ec;
-  --destructive: #ff7a59;
-  --border: #26382e;
-  --input: #26382e;
-  --ring: #5fb37f;
-  --chart-1: #5fb37f;
-  --chart-2: #9db0a4;
-  --chart-3: #66786d;
-  --chart-4: #3a4d41;
-  --chart-5: #ff7a59;
-  --sidebar: #0c1611;
-  --sidebar-foreground: #ecf1ec;
-  --sidebar-primary: #f1e7d7;
-  --sidebar-primary-foreground: #0c1611;
-  --sidebar-accent: #172620;
-  --sidebar-accent-foreground: #ecf1ec;
-  --sidebar-border: #26382e;
-  --sidebar-ring: #5fb37f;
-  --ok: #5fb37f;
-  --warn: #f5a524;
-  --warn-hover: #f7b955;
-  --bad: #ff7a59;
-  --success: var(--ok);
-  --success-foreground: #04200c;
-  --warning: var(--warn);
-  --warning-foreground: #2a1700;
-  --info: #5fb37f;
-  --info-foreground: #07140d;
-  --destructive-foreground: #2a0f07;
-  --accent-badge: #5fb37f;
-  --accent-badge-hover: #7cc698;
-  --accent-badge-foreground: #07140d;
-  --tag-blue: #52a8ff;
-  --tag-green: #5fb37f;
-  --tag-orange: #f5a524;
-  --tag-yellow: #f5d90a;
-  --tag-red: #ff7a59;
-  --strong: #ffffff;
-  --link: #5fb37f;
-  --page: #0c1611;
+/* Screen only: paper gets the light tokens. */
+@media screen {
+  html:has(body.admin-ui).dark {
+    color-scheme: dark;
+  }
+  .dark .admin-ui {
+    color-scheme: dark;
+    --brand: #5fb37f;
+    --brand-foreground: #07140d;
+    --background: #0c1611;
+    --foreground: #ecf1ec;
+    --card: #111d17;
+    --card-foreground: #ecf1ec;
+    --popover: #111d17;
+    --popover-foreground: #ecf1ec;
+    --primary: #f1e7d7;
+    --primary-foreground: #0c1611;
+    --primary-hover: color-mix(in oklch, var(--primary), var(--background) 15%);
+    --secondary: #172620;
+    --secondary-foreground: #ecf1ec;
+    --muted: #172620;
+    --muted-foreground: #9db0a4;
+    --accent: #172620;
+    --accent-foreground: #ecf1ec;
+    --destructive: #ff7a59;
+    --border: #26382e;
+    --input: #26382e;
+    --ring: #5fb37f;
+    --chart-1: #5fb37f;
+    --chart-2: #9db0a4;
+    --chart-3: #66786d;
+    --chart-4: #3a4d41;
+    --chart-5: #ff7a59;
+    --sidebar: #0c1611;
+    --sidebar-foreground: #ecf1ec;
+    --sidebar-primary: #f1e7d7;
+    --sidebar-primary-foreground: #0c1611;
+    --sidebar-accent: #172620;
+    --sidebar-accent-foreground: #ecf1ec;
+    --sidebar-border: #26382e;
+    --sidebar-ring: #5fb37f;
+    --ok: #5fb37f;
+    --warn: #f5a524;
+    --warn-hover: #f7b955;
+    --bad: #ff7a59;
+    --success: var(--ok);
+    --success-foreground: #04200c;
+    --warning: var(--warn);
+    --warning-foreground: #2a1700;
+    --info: #5fb37f;
+    --info-foreground: #07140d;
+    --destructive-foreground: #2a0f07;
+    --accent-badge: #5fb37f;
+    --accent-badge-hover: #7cc698;
+    --accent-badge-foreground: #07140d;
+    --tag-blue: #52a8ff;
+    --tag-green: #5fb37f;
+    --tag-orange: #f5a524;
+    --tag-yellow: #f5d90a;
+    --tag-red: #ff7a59;
+    --strong: #ffffff;
+    --link: #5fb37f;
+    --page: #0c1611;
+  }
 }
 
 @layer base {
@@ -454,4 +457,16 @@ html:active-view-transition-type(page)::view-transition-new(thali):only-child { 
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) { animation: none !important; }
+}
+
+/* The kitchen prints the day list: no sidebar or top bar, and nothing clipped to one screen. */
+@media print {
+  [data-slot="sidebar"],
+  #console-main > div > header {
+    display: none;
+  }
+  [data-slot="card-content"],
+  [data-slot="table-container"] {
+    overflow: visible;
+  }
 }

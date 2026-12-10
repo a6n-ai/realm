@@ -42,19 +42,19 @@ const ROLE: Record<RecipeRole, string> = { C: "Carb", F: "Flavour", P: "Protein"
 
 function DishPage() {
   const data = Route.useLoaderData();
-  const { day, tier, from } = Route.useSearch();
+  const { date, tier, from } = Route.useSearch();
   const [editing, setEditing] = useState<"dish" | "plans" | null>(null);
   const [recipe, setRecipe] = useState<PlanRow | null>(null);
   if (!data) return <DeniedState />;
   const dish = data.dish;
   const back =
-    from === "dishes" || (dish && !dish.cycleDay) ? (
+    from === "dishes" ? (
       <ConsoleLink to="/app/staff/kitchen/catalog/dishes" className={LINK}>
         Back to dishes
       </ConsoleLink>
     ) : (
-      <ConsoleLink to="/app/staff/kitchen" search={{ day, tier }} className={LINK}>
-        Back to day {day}
+      <ConsoleLink to="/app/staff/kitchen" search={{ date }} className={LINK}>
+        Back to weekly menus
       </ConsoleLink>
     );
   if (!dish)

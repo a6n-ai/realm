@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 export const tierSchema = z.enum(["S", "M", "L"]);
-export const daySchema = z.object({ day: z.number().int().min(1).max(14), tier: tierSchema });
 export const dishCodeSchema = z.object({ code: z.string().trim().min(1).max(32), tier: tierSchema });
 export const updateIngredientSchema = z.object({
   id: z.string().min(1).max(64),
@@ -24,10 +23,10 @@ export const ingredientSchema = z.object({
 export type IngredientInput = z.infer<typeof ingredientSchema>;
 export const editIngredientSchema = ingredientSchema.extend({ id: z.string().min(1).max(64) });
 
-// URL search params for the kitchen pages.
-export const kitchenSearch = z.object({ day: z.coerce.number().int().min(1).max(14).catch(1), tier: tierSchema.catch("M") });
+// URL search params for the week screen and the day list. No date means today.
+export const kitchenSearch = z.object({ date: z.iso.date().optional().catch(undefined) });
 
-// `from` is set by the Dishes list, so the dish page can lead back to it.
-export const dishSearch = kitchenSearch.extend({ from: z.literal("dishes").optional().catch(undefined) });
+// `from` is set by the Dishes list, `date` by the week screen, so the dish page can lead back.
+export const dishSearch = kitchenSearch.extend({ tier: tierSchema.catch("M"), from: z.literal("dishes").optional().catch(undefined) });
 
 export const publicMenuSchema = z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) });

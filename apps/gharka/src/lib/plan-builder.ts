@@ -47,6 +47,7 @@ export const addDays = (d: Date, n: number) => new Date(d.getTime() + n * DAY);
 export const isDeliveryDay = (d: Date, rules: BusinessRules = DEFAULT_RULES) => isDeliveryDayFor(d, rules);
 export const toIso = (d: Date) => d.toISOString().slice(0, 10);
 export const fromIso = (s: string) => new Date(`${s}T00:00:00Z`);
+export const mondayOf = (date: string) => toIso(addDays(fromIso(date), -((fromIso(date).getUTCDay() + 6) % 7)));
 
 /** Today in the business timezone, and the earliest first delivery for an order placed now. */
 export function startWindow(now: Date, rules: BusinessRules = DEFAULT_RULES) {

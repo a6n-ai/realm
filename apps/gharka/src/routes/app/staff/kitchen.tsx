@@ -17,7 +17,7 @@ function KitchenLayout() {
     ? [{ label: "Catalog", to: CATALOG }, { label: page }]
     : pathname.endsWith("/kitchen/catalog")
       ? [{ label: "Catalog" }]
-      : // A dish page opened from the cycle screen sits under Weekly menus.
+      : // A dish page opened from the week screen sits under Weekly menus.
         [{ label: "Kitchen" }, { label: "Weekly menus" }];
   return (
     <>

@@ -86,7 +86,7 @@ function DishesPage() {
           rows={rows}
           rowKey={(d) => d.id}
           rowLabel={(d) => d.name}
-          rowHref={(d) => ({ to: "/app/staff/kitchen/dishes/$code", params: { code: d.code }, search: { day: d.cycleDay || 1, tier: "M", from: "dishes" } })}
+          rowHref={(d) => ({ to: "/app/staff/kitchen/dishes/$code", params: { code: d.code }, search: { tier: "M", from: "dishes" } })}
           empty={data.dishes.length ? "No dish matches that search." : <EmptyState icon={UtensilsIcon} title="No dishes yet" description="Add one, or import the workbook." action={add} />}
           columns={[
             { header: "Dish", kind: "name", cell: (d) => (
@@ -103,7 +103,7 @@ function DishesPage() {
           ]}
         />
       </Panel>
-      {creating ? <DishDialog onClose={() => setCreating(false)} onCreated={(code) => void goTo({ to: "/app/staff/kitchen/dishes/$code", params: { code }, search: { day: 1, tier: "M", from: "dishes" } })} /> : null}
+      {creating ? <DishDialog onClose={() => setCreating(false)} onCreated={(code) => void goTo({ to: "/app/staff/kitchen/dishes/$code", params: { code }, search: { tier: "M", from: "dishes" } })} /> : null}
     </div>
   );
 }

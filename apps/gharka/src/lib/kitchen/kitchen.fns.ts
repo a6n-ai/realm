@@ -3,19 +3,10 @@ import { env } from "cloudflare:workers";
 import { depsFor } from "../deps";
 import { read, refusing, WRITE } from "../guarded.fns";
 import { validate } from "../schemas";
-import { daySchema, dishCodeSchema, editIngredientSchema, ingredientSchema, updateIngredientSchema } from "./schemas";
+import { dishCodeSchema, editIngredientSchema, ingredientSchema, updateIngredientSchema } from "./schemas";
 import { createKitchenService } from "./service";
 
 const svc = (organizationId: string) => createKitchenService(depsFor(env).db, organizationId);
-
-export const kitchenDayFn = createServerFn({ method: "GET" })
-  .validator(validate(daySchema))
-  .handler(({ data }) =>
-    read("kitchen:read", async (actor) => {
-      const k = svc(actor.organizationId);
-      return { plans: await k.plans(), slots: await k.day(data.day, data.tier) };
-    }),
-  );
 
 export const kitchenDishFn = createServerFn({ method: "GET" })
   .validator(validate(dishCodeSchema))

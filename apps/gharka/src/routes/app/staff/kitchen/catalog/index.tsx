@@ -15,7 +15,7 @@ function CatalogPage() {
         { label: "Meal sizes", description: "Prices and amounts for each plan, portion and meals", to: "/app/staff/kitchen/catalog/meal-sizes", icon: SoupIcon, tone: "indigo", hidden: !can("kitchen:read") },
         { label: "Dishes", description: "Dishes, their recipes and plans", to: "/app/staff/kitchen/catalog/dishes", icon: UtensilsIcon, tone: "teal", hidden: !can("kitchen:read") },
         { label: "Ingredients", description: "What dishes are made of, prices and yields", to: "/app/staff/kitchen/catalog/ingredients", icon: CarrotIcon, tone: "orange", hidden: !can("kitchen:read") },
-        { label: "Weekly menus", description: "The dishes served on each day of the cycle", to: "/app/staff/kitchen", icon: CalendarIcon, tone: "green", hidden: !can("kitchen:read") },
+        { label: "Weekly menus", description: "Fill, edit and release each week's menu", to: "/app/staff/kitchen", icon: CalendarIcon, tone: "green", hidden: !can("kitchen:read") },
       ],
     },
     {
