@@ -1,6 +1,6 @@
 import { ForbiddenError } from "@foundry/commons";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { mintEmbedSession, RelayNotConfiguredError } from "./embed-session";
+import { EmbedSessionError, mintEmbedSession } from "./embed-session";
 
 const env = { RELAY_API_KEY: "test-key-tiffin", RELAY_API_KEY_HEALTH: "test-key-health" };
 const ok = () => new Response(JSON.stringify({ data: { token: "test-token", expiresAt: 1234 } }), { status: 200 });
@@ -41,17 +41,43 @@ describe("mintEmbedSession", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("throws a typed not-configured error when the brand has no key", async () => {
+  it("throws a not_configured error when the brand has no key, without calling Relay", async () => {
     const fetch = vi.fn();
-    await expect(call(fetch, { brand: "health", env: { RELAY_API_KEY: "test-key-tiffin" } })).rejects.toBeInstanceOf(RelayNotConfiguredError);
-    await expect(call(fetch, { env: { RELAY_API_KEY: "" } })).rejects.toBeInstanceOf(RelayNotConfiguredError);
+    const missing = await call(fetch, { brand: "health", env: { RELAY_API_KEY: "test-key-tiffin" } }).catch((e) => e);
+    expect(missing).toBeInstanceOf(EmbedSessionError);
+    expect(missing.code).toBe("not_configured");
+    const empty = await call(fetch, { env: { RELAY_API_KEY: "" } }).catch((e) => e);
+    expect(empty.code).toBe("not_configured");
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("maps Relay's origin refusal to origin_not_allowed and carries nothing else", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: "origin not registered" }), { status: 400 }));
+    const err = await call(fetch).catch((e) => e);
+    expect(err).toBeInstanceOf(EmbedSessionError);
+    expect(err.code).toBe("origin_not_allowed");
+    expect(err.message).not.toContain("origin not registered");
+  });
+
+  it("maps any other Relay refusal to refused, never echoing its message, the key or the token", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: "bad key test-key-tiffin rs_test-token" }), { status: 401 }));
+    const err = await call(fetch).catch((e) => e);
+    expect(err.code).toBe("refused");
+    expect(JSON.stringify({ message: err.message, code: err.code })).not.toMatch(/test-key|rs_test/);
+  });
+
+  it("treats an unreachable Relay as refused", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const err = await call(vi.fn().mockRejectedValue(new TypeError("fetch failed"))).catch((e) => e);
+    expect(err.code).toBe("refused");
   });
 
   it("logs a Relay failure without the key or the token", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: "bad key test-key-tiffin" }), { status: 401 }));
-    await expect(call(fetch)).rejects.toThrow("Relay refused the session");
+    await expect(call(fetch)).rejects.toBeInstanceOf(EmbedSessionError);
     const logged = JSON.stringify(log.mock.calls);
     expect(logged).toContain("401");
     expect(logged).not.toContain("test-key-tiffin");

@@ -40,6 +40,8 @@ export type CfEnv = {
   RELAY_API_KEY?: string;
   /** Worker secret for HealthGrab's own Relay workspace. */
   RELAY_API_KEY_HEALTH?: string;
+  /** Plain variable: "off" (or unset), "health" or "all". Which brands build and send campaigns in Relay. */
+  CAMPAIGNS_ON_RELAY?: string;
 };
 
 export const cfEnv = (): CfEnv => getCloudflareContext().env as unknown as CfEnv;

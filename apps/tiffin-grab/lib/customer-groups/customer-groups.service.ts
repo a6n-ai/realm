@@ -26,6 +26,7 @@ import { walletService } from "../wallet/wallet.service";
 import { grantActionId, grantGroupName, grantGroupPublicId, grantSourceId, legacyGroup } from "../wallet/grant-source";
 import { balanceSql } from "../wallet/wallet-balances.service";
 import { campaignDeps } from "@/lib/notifications/deps";
+import { assertOldEngineOpen } from "@/lib/relay/old-engine-gate";
 const BATCH = 500;
 const log = createLogger("customer-groups");
 
@@ -814,6 +815,7 @@ export async function staleGroupsForCampaign(campaignPublicId: string): Promise<
 }
 
 export async function emailGroup(groupPublicId: string, actorId: bigint | null): Promise<{ campaignPublicId: string }> {
+  assertOldEngineOpen(null);
   const { contactListPublicId: listId } = await syncGroupContactList(groupPublicId);
   const group = await groupByPublicId(groupPublicId);
   const [{ n }] = await db
@@ -835,6 +837,7 @@ export async function emailAwardedMembers(
   actionPublicId: string,
   actorId: bigint | null,
 ): Promise<{ campaignPublicId: string }> {
+  assertOldEngineOpen(null);
   const { action, awarded } = await coinsAction(actionPublicId);
   const [group] = await db.select().from(customerGroups).where(eq(customerGroups.id, action.groupId));
   const people = awarded.length

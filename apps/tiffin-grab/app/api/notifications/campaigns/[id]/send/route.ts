@@ -6,12 +6,14 @@ import { staleGroupsForCampaign } from "@/lib/customer-groups/customer-groups.se
 import { adminIdRoute } from "@/lib/notifications/admin-route";
 import { footerConfigured } from "@/lib/notifications/campaign-config";
 import { campaignDeps } from "@/lib/notifications/deps";
+import { assertCampaignOldEngineOpen } from "@/lib/relay/old-engine-gate";
 const schema = z.object({ confirmedCount: z.number().int().nonnegative() });
 
 export const POST = adminIdRoute(
   async (req, id) => {
     const parsed = await readJson(req, schema);
     if (!parsed.success) return problem(400, "Confirm the recipient count before sending");
+    await assertCampaignOldEngineOpen(id);
     const stale = await staleGroupsForCampaign(id);
     if (stale.length) return problem(409, `Customer group list could not be refreshed (${stale.join(", ")}). Try again before sending.`);
     const result = await sendCampaign(campaignDeps, id, parsed.data.confirmedCount, { footerConfigured: await footerConfigured() });

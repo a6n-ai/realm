@@ -1,17 +1,23 @@
 import { ForbiddenError } from "@foundry/commons";
 import { Relay, RelayError } from "@relay/sdk";
+import type { Brand } from "@/src/lib/relay-embed.fns";
 import { grantsFor } from "./embed-grants";
 
-export type Brand = "tiffin" | "health";
+export type EmbedErrorCode = "origin_not_allowed" | "not_configured" | "refused";
 
-export class RelayNotConfiguredError extends Error {
-  constructor(brand: Brand) {
-    super(`Relay is not configured for ${brand}`);
-    this.name = "RelayNotConfiguredError";
+/** What Relay answers when the page's origin is not registered for the app; it sends no code field, the message is the code. */
+const RELAY_REFUSALS: Readonly<Record<string, EmbedErrorCode>> = { "origin not registered": "origin_not_allowed" };
+
+export class EmbedSessionError extends Error {
+  constructor(readonly code: EmbedErrorCode) {
+    super(`Relay session ${code}`);
+    this.name = "EmbedSessionError";
   }
 }
 
-type Keys = { RELAY_API_KEY?: string; RELAY_API_KEY_HEALTH?: string };
+export type Keys = { RELAY_API_KEY?: string; RELAY_API_KEY_HEALTH?: string };
+
+export const keyFor = (brand: Brand, env: Keys): string | undefined => (brand === "health" ? env.RELAY_API_KEY_HEALTH : env.RELAY_API_KEY);
 
 export async function mintEmbedSession(input: {
   brand: Brand;
@@ -23,8 +29,8 @@ export async function mintEmbedSession(input: {
 }): Promise<{ token: string; expiresAt: number }> {
   const grants = grantsFor(input.notification);
   if (!grants) throw new ForbiddenError();
-  const apiKey = input.brand === "health" ? input.env.RELAY_API_KEY_HEALTH : input.env.RELAY_API_KEY;
-  if (!apiKey) throw new RelayNotConfiguredError(input.brand);
+  const apiKey = keyFor(input.brand, input.env);
+  if (!apiKey) throw new EmbedSessionError("not_configured");
   try {
     const { token, expiresAt } = await new Relay({ apiKey, fetch: input.fetch }).sessions.create({
       subject: { id: input.subjectId },
@@ -33,10 +39,9 @@ export async function mintEmbedSession(input: {
     });
     return { token, expiresAt };
   } catch (err) {
-    // The SDK scrubs the key from its messages, but the log carries only the status and code, never the message.
+    // Only the status and an allow-listed code leave here: Relay's message can carry detail the browser must not see.
     const status = err instanceof RelayError ? err.status : 0;
-    const code = err instanceof RelayError ? err.code : undefined;
-    console.error("[relay-embed] session refused", { brand: input.brand, status, code });
-    throw new Error("Relay refused the session");
+    console.error("[relay-embed] session refused", { brand: input.brand, status });
+    throw new EmbedSessionError(err instanceof RelayError && Object.hasOwn(RELAY_REFUSALS, err.message) ? RELAY_REFUSALS[err.message]! : "refused");
   }
 }
