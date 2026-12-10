@@ -1,28 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { cellDate, kitchenSql, offeredTo, planKey, type Sheets } from "./kitchen-sql";
-
-// A two-dish slice of the workbook, with the same title rows and header rows.
-const sheets: Sheets = {
-  "READ ME": [["VEGETARIAN", "Pure lacto-vegetarian."]],
-  "Costing & Pricing": [
-    ["Tier factor – S", 0.85],
-    ["Menu cycle start date", new Date("2026-09-01T00:00:00Z")],
-    ["Plan", "Tier", "Avg raw food cost/day", "+ waste", "Packaging", "Landed", "Recommended price/day"],
-    ["VEGETARIAN", "M", 17, 1, 4.5, 23, 77],
-  ],
-  "Daily Check": [["Daily Nutrition Guardrail"], ["Plan", "Tier", "Target kcal", "Target protein"], ["VEGETARIAN", "M", 2000, 100, 1]],
-  Ingredients: [["Ingredient Master"], ["Key", "Ingredient", "Group", "Veg"], ["idli", "Idli", "carb", "Veg", 140, 4.5, 28, 0.6, 1, 6, 1, 0.6, "soft idli"]],
-  "14-Day Calendar": [["Day", "Meal", "Opt", "Dish", "Veg", "Region", "Offered to"], ["DAY 1"], [1, "Breakfast", "V1", "Idli", "VEG", "South Indian", "Vegetarian only"]],
-  "Master Meal Sheet": [["Dish ID", "Day", "Meal", "Opt", "Dish name", "Veg", "Region", "Description"], ["D01-BF-V1", 1, "Breakfast", "V1", "Idli's Plate", "VEG", "South Indian", "Three idlis"]],
-  "Recipe Lines": [["Dish ID", "Day", "Slot", "Opt", "Dish", "Veg", "Plan", "Role", "Ing key", "Ingredient", "Grams S", "Grams M", "Grams L"], ["D01-BF-V1", 1, "BF", "V1", "Idli", "VEG", "VEGETARIAN", "C", "idli", "Idli", 55, 65, 75.5]],
-};
+import { sheets } from "./kitchen-fixture";
+import { cellDate, kitchenSql, offeredTo, planKey } from "./kitchen-sql";
 
 describe("kitchenSql", () => {
   const { statements, counts } = kitchenSql(sheets, "org_1", 1000);
   const all = statements.join("\n");
 
   it("counts what it imports", () => {
-    expect(counts).toEqual({ plans: 1, ingredients: 1, dishes: 1, recipeLines: 1 });
+    expect(counts).toEqual({ plans: 2, ingredients: 2, dishes: 2, recipeLines: 3, dishPlans: 3, mealSizes: 24, mealSizeItems: 84 });
   });
 
   it("stores fixed-unit integers: x10 macros and grams, fils, yield x1000", () => {
@@ -32,18 +17,29 @@ describe("kitchenSql", () => {
     expect(all).toContain("7700"); // AED 77 a day
   });
 
-  it("escapes quotes and takes the slot from the dish code", () => {
+  it("escapes quotes and takes the slot and category from the dish code", () => {
     expect(all).toContain("'Idli''s Plate'");
-    expect(all).toContain("'D01-BF-V1', 1, 'BF', 'V1'");
+    expect(all).toContain("'D01-BF-V1', 1, 'BF', 'breakfast', 'V1'");
   });
 
-  it("keeps the cycle start as a date and upserts instead of replacing", () => {
+  it("keeps the cycle start as a date", () => {
     expect(all).toContain('"cycleStart":"2026-09-01"');
-    expect(all).toContain("ON CONFLICT(organization_id, code) DO UPDATE");
+  });
+
+  it("upserts what has ids to keep and never rewrites or deletes the app's catalogue", () => {
+    expect(all.match(/ON CONFLICT\(organization_id(, key)?\) DO UPDATE/g)).toHaveLength(1 + 2 + 2); // settings, plans, ingredients
+    expect(all).not.toContain("ON CONFLICT(organization_id, code)");
+    expect(all).not.toContain("DELETE");
+  });
+
+  it("refuses a workbook that lacks a price or a fixed cost", () => {
+    const without = (label: string) => ({ ...sheets, "Costing & Pricing": sheets["Costing & Pricing"].filter((r) => `${r[0]} ${r[1]}` !== label && r[0] !== label) });
+    expect(() => kitchenSql(without("VEGETARIAN L"), "org_1", 1000)).toThrow("no price for VEGETARIAN L");
+    expect(() => kitchenSql(without("Delivery cost / day"), "org_1", 1000)).toThrow("no deliveryPerDay");
   });
 
   it("reads who a dish is offered to from the calendar", () => {
-    expect(all).toContain(`'["vegetarian"]'`);
+    expect(all).toContain(`'["balanced","vegetarian"]'`);
     const plans = ["balanced", "vegetarian", "weight-loss", "muscle-gain"];
     expect(offeredTo("All four plans", plans)).toEqual(plans);
     expect(offeredTo("Balanced · Weight Loss · Muscle Gain", plans)).toEqual(["balanced", "weight-loss", "muscle-gain"]);

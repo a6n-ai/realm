@@ -1,0 +1,93 @@
+// Runs the generated SQL against the migrated D1, so column names, keys and links are the real ones.
+import { env } from "cloudflare:test";
+import { beforeAll, describe, expect, it } from "vitest";
+import { ensureTestOrg } from "../../test/helpers";
+import { applyMigrations } from "../../test/migrate";
+import { sheets } from "./kitchen-fixture";
+import { CATALOGUE_TABLES, kitchenSql } from "./kitchen-sql";
+
+const load = async (org: string, now: number) => {
+  const { statements } = kitchenSql(sheets, org, now);
+  await env.DB.batch(statements.map((s) => env.DB.prepare(s)));
+};
+const rows = async <T>(query: string) => (await env.DB.prepare(query).all<T>()).results;
+const count = async (table: string) => (await rows<{ n: number }>(`SELECT count(*) AS n FROM ${table}`))[0].n;
+const loaded = async () =>
+  Object.fromEntries(await Promise.all([...CATALOGUE_TABLES, "plans", "ingredients"].map(async (t) => [t, await count(t)])));
+
+const EXPECTED = {
+  food_categories: 1,
+  dish_categories: 5,
+  category_plans: 10,
+  dishes: 2,
+  dish_plans: 3,
+  recipe_lines: 3,
+  meal_sizes: 24,
+  meal_size_items: 84,
+  plans: 2,
+  ingredients: 2,
+};
+const planIds = () => rows<{ key: string; id: string }>("SELECT key, id FROM plans ORDER BY key");
+const unlinked = async () => ({
+  mealSizes: await count("meal_sizes m WHERE NOT EXISTS (SELECT 1 FROM plans p WHERE p.id = m.plan_id AND m.key LIKE p.key || '-%')"),
+  items: await count("meal_size_items i JOIN meal_sizes m ON m.id = i.meal_size_id WHERE i.plan_id <> m.plan_id"),
+  dishPlans: await count("dish_plans d WHERE NOT EXISTS (SELECT 1 FROM plans p WHERE p.id = d.plan_id)"),
+});
+
+describe("kitchen import", () => {
+  let org: string;
+  beforeAll(async () => {
+    await applyMigrations();
+    org = await ensureTestOrg();
+    await load(org, 1000);
+  });
+
+  it("loads every catalogue table, linked to the plans", async () => {
+    expect(await loaded()).toEqual(EXPECTED);
+    expect(await unlinked()).toEqual({ mealSizes: 0, items: 0, dishPlans: 0 });
+  });
+
+  it("keeps the full-day price and works out the part days", async () => {
+    const prices = await rows<{ composition_key: string; base_price: number }>(
+      "SELECT composition_key, base_price FROM meal_sizes WHERE key LIKE 'balanced-medium-%'",
+    );
+    expect(Object.fromEntries(prices.map((p) => [p.composition_key, p.base_price]))).toEqual({
+      full: 9000,
+      bld: 7200,
+      "ld-snacks": 7200,
+      ld: 5400,
+    });
+  });
+
+  it("sizes each item by tier, in hundredths of a GU", async () => {
+    const amounts = await rows<{ key: string; category: string; tu_amount: number }>(
+      `SELECT m.key, i.category, i.tu_amount FROM meal_size_items i JOIN meal_sizes m ON m.id = i.meal_size_id
+       WHERE m.composition_key = 'full' AND m.key LIKE 'balanced-%' AND i.category IN ('lunch', 'mid_morning')`,
+    );
+    expect(Object.fromEntries(amounts.map((a) => [`${a.key.split("-")[1]} ${a.category}`, a.tu_amount]))).toEqual({
+      "small lunch": 170,
+      "medium lunch": 200,
+      "large lunch": 230,
+      "small mid_morning": 85,
+      "medium mid_morning": 100,
+      "large mid_morning": 115,
+    });
+  });
+
+  it("takes calories from the plan's dishes, one serving at medium", async () => {
+    const [range] = await rows<{ kcal_min: number; kcal_max: number }>(
+      "SELECT kcal_min, kcal_max FROM meal_sizes WHERE key = 'balanced-medium-full'",
+    );
+    // 65 g idli at 140 kcal plus 100 g chicken at 165 kcal.
+    expect(range).toEqual({ kcal_min: 256, kcal_max: 256 });
+  });
+
+  it("imports again after the clear list, keeping plan ids", async () => {
+    const before = await planIds();
+    for (const table of CATALOGUE_TABLES) await env.DB.prepare(`DELETE FROM ${table}`).run();
+    await load(org, 2000);
+    expect(await planIds()).toEqual(before);
+    expect(await loaded()).toEqual(EXPECTED);
+    expect(await unlinked()).toEqual({ mealSizes: 0, items: 0, dishPlans: 0 });
+  });
+});
