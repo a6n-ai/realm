@@ -3,7 +3,8 @@
 // Settings, plans and ingredients upsert on their keys so ids are kept; the CATALOGUE_TABLES rows are
 // plain inserts that look their ids up by key.
 import { nanoid } from "nanoid";
-import { type Line, totals } from "../../src/lib/kitchen/nutrition.ts";
+import { vegCheck } from "../../src/lib/catalog/veg.ts";
+import { calorieRange, type Line, servingsOf, totals } from "../../src/lib/kitchen/nutrition.ts";
 
 type Cell = string | number | boolean | Date | null | undefined;
 
@@ -144,7 +145,7 @@ export function kitchenSql(sheets: Sheets, orgId: string, now: number): { statem
     const to = offered.get(`${num(r[1])}|${String(r[2]).trim()}|${String(r[3]).trim()}`);
     if (!to) throw new Error(`dish ${code} is not in the 14-Day Calendar`);
     // The owner's rule: a vegetarian plan is never served a non-veg dish.
-    if (!isVeg(r[5]) && to.includes("vegetarian")) throw new Error(`non-veg dish ${code} is offered to the Vegetarian plan`);
+    if (!vegCheck(to.includes("vegetarian"), isVeg(r[5])).ok) throw new Error(`non-veg dish ${code} is offered to the Vegetarian plan`);
     const category = CATEGORIES.find((c) => c.code === slot)?.key;
     if (!category) throw new Error(`dish ${code} has an unknown meal code "${slot}"`);
     out.push(`INSERT INTO dishes (id, created_at, updated_at, organization_id, code, cycle_day, slot, category, option, name, veg, region, description, offered_to)
@@ -199,21 +200,27 @@ export function kitchenSql(sheets: Sheets, orgId: string, now: number): { statem
     if (typeof settings[key] !== "number") throw new Error(`Costing & Pricing has no ${key}`);
     return sum + settings[key];
   }, 0);
-  const macros = new Map(ing.map((r) => [String(r[0]).trim(), { kcal: x10(r[4]), protein: x10(r[5]), carbs: x10(r[6]), fat: x10(r[7]), fibre: x10(r[8]), buyPerKg: Math.round(num(r[9]) * 100), yield: Math.round(num(r[10]) * 1000) }]));
+  const macros = new Map(ing.map((r) => [String(r[0]).trim(), { kcal: x10(r[4]), protein: x10(r[5]), carbs: x10(r[6]), fat: x10(r[7]), fibre: x10(r[8]), veg: isVeg(r[3]), buyPerKg: Math.round(num(r[9]) * 100), yield: Math.round(num(r[10]) * 1000) }]));
   const recipes = new Map<string, Line[]>();
   for (const r of lines) {
     const ingredient = macros.get(String(r[8]).trim());
     if (!ingredient) continue;
     const key = `${String(r[0]).trim()}|${planKey(String(r[6]))}`;
     const recipe = recipes.get(key) ?? [];
-    recipe.push({ gramsS: x10(r[10]), gramsM: x10(r[11]), gramsL: x10(r[12]), ingredient });
+    recipe.push({ gramsM: x10(r[11]), ingredient });
     recipes.set(key, recipe);
   }
-  // Lowest and highest calories of one medium serving among a plan's dishes of a category.
-  const range = (plan: string, category: Category) => {
-    const kcal = planDishes.filter((d) => d.plan === plan && d.category === category).map((d) => totals(recipes.get(`${d.code}|${plan}`) ?? [], "M").kcal);
-    return kcal.length ? [Math.min(...kcal), Math.max(...kcal)] : [0, 0];
-  };
+  for (const r of dishes) {
+    const code = String(r[0]).trim();
+    for (const plan of allPlans) {
+      const used = (recipes.get(`${code}|${plan}`) ?? []).map((l) => l.ingredient as Line["ingredient"] & { veg: boolean });
+      if (!vegCheck(false, isVeg(r[5]), used).ok) throw new Error(`vegetarian dish ${code} has a non-vegetarian ingredient`);
+    }
+  }
+
+  // Calories of one serving of each of a plan's dishes of a category.
+  const kcalOf = (plan: string, category: Category) =>
+    planDishes.filter((d) => d.plan === plan && d.category === category).map((d) => totals(recipes.get(`${d.code}|${plan}`) ?? []).kcal);
 
   const sizes: string[] = [];
   const items: string[] = [];
@@ -228,8 +235,9 @@ export function kitchenSql(sheets: Sheets, orgId: string, now: number): { statem
       for (const meals of MEALS) {
         const key = `${plan}-${tier.key}-${meals.key}`;
         const price = meals.key === "full" ? fullDay : Math.round(fixedCost + ((fullDay - fixedCost) * gu(meals.categories)) / gu(MEALS[0].categories));
-        // One serving at medium, so the tier factor is the number of servings.
-        const [kcalMin, kcalMax] = [0, 1].map((end) => Math.round(meals.categories.reduce((sum, c) => sum + range(plan, c)[end], 0) * tier.factor));
+        const [kcalMin, kcalMax] = calorieRange(
+          meals.categories.map((c) => ({ servings: servingsOf(amount(c), CATEGORIES.find((k) => k.key === c)!.unitSize), kcal: kcalOf(plan, c) })),
+        );
         sizes.push(`(${id("msz")}, ${stamp}, ${org}, ${quote(key)}, ${quote(`${title} ${tier.label}, ${meals.label}`)}, ${quote(plan)}, '${tier.key}', ${quote(JSON.stringify(meals.categories))}, ${kcalMin}, ${kcalMax}, ${Math.round(price * 100)}, '${meals.key}')`);
         meals.categories.forEach((category, i) => {
           const { label } = CATEGORIES.find((c) => c.key === category)!;

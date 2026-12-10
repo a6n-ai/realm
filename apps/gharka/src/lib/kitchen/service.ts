@@ -1,15 +1,18 @@
 import { atomic, newId } from "@foundry/database";
-import { sql } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
-import { costPer100gServed, type Line, type Tier, totals, type Totals } from "./nutrition";
+import { vegCheck, type VegReason } from "../catalog/veg";
+import { type MealsId, type PortionId, TIER_OF } from "../plan-builder";
+import { costPer100gServed, type Line, portionGrams, round, servingsOf, type Tier, totals, type Totals } from "./nutrition";
+import type { IngredientInput } from "./schemas";
 
 export const SLOTS = [
-  { code: "BF", label: "Breakfast" },
-  { code: "S1", label: "Mid-morning" },
-  { code: "LN", label: "Lunch" },
-  { code: "S2", label: "Evening snack" },
-  { code: "DN", label: "Dinner" },
+  { code: "BF", key: "breakfast", label: "Breakfast" },
+  { code: "S1", key: "mid_morning", label: "Mid-morning" },
+  { code: "LN", key: "lunch", label: "Lunch" },
+  { code: "S2", key: "evening_snack", label: "Evening snack" },
+  { code: "DN", key: "dinner", label: "Dinner" },
 ] as const;
 
 export type PlanRow = {
@@ -20,6 +23,8 @@ export type PlanRow = {
   kcal: Record<Tier, number>;
   protein: Record<Tier, number | null>;
   priceAed: Record<Tier, number>;
+  /** AED a day per tier and meal option, from the active meal sizes. */
+  mealPrices: Record<Tier, Partial<Record<MealsId, number>>>;
 };
 export type IngredientRow = {
   id: string;
@@ -31,47 +36,118 @@ export type IngredientRow = {
   buyAedPerKg: number;
   yieldPct: number;
   costPer100g: number;
+  menuWording: string | null;
   usedIn: number;
 };
 export type DishRow = { id: string; code: string; option: string; name: string; veg: boolean; region: string | null; description: string | null; byPlan: Record<string, Totals> };
 export type DishDetail = DishRow & {
   cycleDay: number;
   slot: string;
-  lines: { planKey: string; role: string; ingredient: string; gramsS: number; gramsM: number; gramsL: number }[];
+  category: string | null;
+  image: string | null;
+  active: boolean;
+  planKeys: string[];
+  lines: { planKey: string; role: string; ingredientId: string; ingredient: string; grams: number; gramsS: number; gramsM: number; gramsL: number }[];
 };
-export type KitchenResult = { ok: true } | { ok: false; code: "invalid" | "not_found" };
+export type KitchenResult = { ok: true } | { ok: false; code: "invalid" | "not_found" | VegReason };
 
-type LineRow = { dish_id: string; plan_key: string; role: string; ing_name: string; grams_s: number; grams_m: number; grams_l: number } & Record<
+type LineRow = { dish_id: string; plan_key: string; role: string; ingredient_id: string; ing_name: string; grams_m: number } & Record<
   "kcal" | "protein" | "carbs" | "fat" | "fibre" | "buy_per_kg" | "yield",
   number
 >;
 
 const asLine = (r: LineRow): Line => ({
-  gramsS: r.grams_s,
   gramsM: r.grams_m,
-  gramsL: r.grams_l,
   ingredient: { kcal: r.kcal, protein: r.protein, carbs: r.carbs, fat: r.fat, fibre: r.fibre, buyPerKg: r.buy_per_kg, yield: r.yield },
+});
+
+/** The workbook's tier factors, from kitchen_settings. */
+export async function tierFactors(db: CrmDb, org: string): Promise<Record<Tier, number>> {
+  const [row] = await db.all<{ data: string }>(sql`SELECT data FROM kitchen_settings WHERE organization_id = ${org}`);
+  const data = (row ? JSON.parse(row.data) : {}) as Record<string, unknown>;
+  const factor = (key: string, fallback: number) => (typeof data[key] === "number" ? data[key] : fallback);
+  return { S: factor("tierS", 0.85), M: 1, L: factor("tierL", 1.15) };
+}
+
+const stored = (i: IngredientInput) => ({
+  name: i.name,
+  group: i.group,
+  veg: i.veg ? 1 : 0,
+  kcal: Math.round(i.per100g.kcal * 10),
+  protein: Math.round(i.per100g.protein * 10),
+  carbs: Math.round(i.per100g.carbs * 10),
+  fat: Math.round(i.per100g.fat * 10),
+  fibre: Math.round(i.per100g.fibre * 10),
+  buyPerKg: Math.round(i.buyAedPerKg * 100),
+  yield: Math.round(i.yieldPct * 10),
+  menuWording: i.menuWording || null,
 });
 
 // The kitchen tables, bound to one organisation. Nutrition and cost are computed here from recipe lines.
 export function createKitchenService(db: CrmDb, org: string) {
   const linesFor = (where: ReturnType<typeof sql>) =>
-    db.all<LineRow>(sql`SELECT r.dish_id, r.plan_key, r.role, i.name AS ing_name, r.grams_s, r.grams_m, r.grams_l,
+    db.all<LineRow>(sql`SELECT r.dish_id, r.plan_key, r.role, r.ingredient_id, i.name AS ing_name, r.grams_m,
         i.kcal, i.protein, i.carbs, i.fat, i.fibre, i.buy_per_kg, i.yield
       FROM recipe_lines r JOIN ingredients i ON i.id = r.ingredient_id
       WHERE r.organization_id = ${org} AND ${where} ORDER BY r.plan_key, r.sort_order`);
 
+  // A tier's portions are those of its full-day meal size; without one, the workbook's tier factor.
+  const portions = async () => {
+    const [rows, factors] = await Promise.all([
+      db.all<{ tier: PortionId; plan_key: string; category: string; tu_amount: number; tu_unit_size: number }>(
+        sql`SELECT m.tier, p.key AS plan_key, i.category, i.tu_amount, c.tu_unit_size FROM meal_sizes m
+          JOIN plans p ON p.id = m.plan_id
+          JOIN meal_size_items i ON i.meal_size_id = m.id
+          JOIN dish_categories c ON c.organization_id = m.organization_id AND c.key = i.category
+          WHERE m.organization_id = ${org} AND m.composition_key = 'full'`,
+      ),
+      tierFactors(db, org),
+    ]);
+    const sized = new Map(rows.map((r) => [`${TIER_OF[r.tier]}|${r.plan_key}|${r.category}`, r]));
+    const size = (tier: Tier, plan: string, category: string | null) => sized.get(`${tier}|${plan}|${category}`);
+    return {
+      servings(tier: Tier, plan: string, category: string | null) {
+        const s = size(tier, plan, category);
+        return s ? servingsOf(s.tu_amount, s.tu_unit_size) : factors[tier];
+      },
+      grams(mediumGrams: number, tier: Tier, plan: string, category: string | null) {
+        const s = size(tier, plan, category);
+        return round(s ? portionGrams(mediumGrams, s.tu_amount, s.tu_unit_size) : mediumGrams * factors[tier], 1);
+      },
+    };
+  };
+  type Portions = Awaited<ReturnType<typeof portions>>;
+
+  // Which plans get each dish, in plan order.
+  const planLinks = async (where: SQL) => {
+    const rows = await db.all<{ dish_id: string; key: string }>(sql`SELECT l.dish_id, p.key FROM dish_plans l
+      JOIN plans p ON p.id = l.plan_id AND p.organization_id = l.organization_id
+      WHERE l.organization_id = ${org} AND ${where} ORDER BY p.sort_order`);
+    const out = new Map<string, string[]>();
+    for (const r of rows) out.set(r.dish_id, [...(out.get(r.dish_id) ?? []), r.key]);
+    return out;
+  };
+
   // Only the plans the dish is offered to: every dish carries recipe lines for all four.
-  const byPlan = (rows: LineRow[], dishId: string, tier: Tier, offered: string) => {
+  const byPlan = (rows: LineRow[], p: Portions, dish: { id: string; category: string | null }, tier: Tier, plans: string[]) => {
     const out: Record<string, Totals> = {};
-    const plans = JSON.parse(offered) as string[];
-    for (const p of plans) out[p] = totals(rows.filter((r) => r.dish_id === dishId && r.plan_key === p).map(asLine), tier);
+    for (const plan of plans) out[plan] = totals(rows.filter((r) => r.dish_id === dish.id && r.plan_key === plan).map(asLine), p.servings(tier, plan, dish.category));
     return out;
   };
 
   return {
     async plans(): Promise<PlanRow[]> {
-      const rows = await db.all<Record<string, number | string | null>>(sql`SELECT * FROM plans WHERE organization_id = ${org} AND active = 1 ORDER BY sort_order`);
+      const [rows, sizes] = await Promise.all([
+        db.all<Record<string, number | string | null>>(sql`SELECT * FROM plans WHERE organization_id = ${org} AND active = 1 ORDER BY sort_order`),
+        db.all<{ plan_id: string; tier: PortionId; meals: MealsId; base_price: number }>(
+          sql`SELECT plan_id, tier, composition_key AS meals, base_price FROM meal_sizes WHERE organization_id = ${org} AND active = 1 AND custom = 0`,
+        ),
+      ]);
+      const mealPrices = (planId: unknown) => {
+        const out: PlanRow["mealPrices"] = { S: {}, M: {}, L: {} };
+        for (const s of sizes) if (s.plan_id === planId) out[TIER_OF[s.tier]][s.meals] = s.base_price / 100;
+        return out;
+      };
       return rows.map((r) => ({
         key: String(r.key),
         name: String(r.name),
@@ -80,6 +156,7 @@ export function createKitchenService(db: CrmDb, org: string) {
         kcal: { S: Number(r.kcal_s), M: Number(r.kcal_m), L: Number(r.kcal_l) },
         protein: { S: r.protein_s as number | null, M: r.protein_m as number | null, L: r.protein_l as number | null },
         priceAed: { S: Number(r.price_s) / 100, M: Number(r.price_m) / 100, L: Number(r.price_l) / 100 },
+        mealPrices: mealPrices(r.id),
       }));
     },
 
@@ -96,43 +173,91 @@ export function createKitchenService(db: CrmDb, org: string) {
         buyAedPerKg: Number(r.buy_per_kg) / 100,
         yieldPct: Number(r.yield) / 10,
         costPer100g: costPer100gServed({ buyPerKg: Number(r.buy_per_kg), yield: Number(r.yield) }),
+        menuWording: r.menu_wording as string | null,
         usedIn: Number(r.used_in),
       }));
     },
 
     /** One day of the 14-day cycle, grouped by meal slot, with each dish's totals per plan at a tier. */
     async day(cycleDay: number, tier: Tier) {
-      const dishes = await db.all<{ id: string; code: string; slot: string; option: string; name: string; veg: number; region: string | null; description: string | null; offered_to: string }>(
-        sql`SELECT id, code, slot, option, name, veg, region, description, offered_to FROM dishes WHERE organization_id = ${org} AND cycle_day = ${cycleDay} AND active = 1 ORDER BY option`,
+      const dishes = await db.all<{ id: string; code: string; category: string | null; option: string; name: string; veg: number; region: string | null; description: string | null }>(
+        sql`SELECT id, code, category, option, name, veg, region, description FROM dishes WHERE organization_id = ${org} AND cycle_day = ${cycleDay} AND active = 1 ORDER BY option`,
       );
-      const lines = await linesFor(sql`r.dish_id IN (SELECT id FROM dishes WHERE organization_id = ${org} AND cycle_day = ${cycleDay})`);
+      const ofDay = sql`IN (SELECT id FROM dishes WHERE organization_id = ${org} AND cycle_day = ${cycleDay})`;
+      const [lines, p, links] = await Promise.all([linesFor(sql`r.dish_id ${ofDay}`), portions(), planLinks(sql`l.dish_id ${ofDay}`)]);
       return SLOTS.map((s) => ({
         ...s,
         dishes: dishes
-          .filter((d) => d.slot === s.code)
-          .map((d): DishRow => ({ id: d.id, code: d.code, option: d.option, name: d.name, veg: Boolean(d.veg), region: d.region, description: d.description, byPlan: byPlan(lines, d.id, tier, d.offered_to) })),
+          .filter((d) => d.category === s.key)
+          .map((d): DishRow => ({ id: d.id, code: d.code, option: d.option, name: d.name, veg: Boolean(d.veg), region: d.region, description: d.description, byPlan: byPlan(lines, p, d, tier, links.get(d.id) ?? []) })),
       }));
     },
 
     async dish(code: string, tier: Tier): Promise<DishDetail | null> {
-      const [d] = await db.all<{ id: string; code: string; cycle_day: number; slot: string; option: string; name: string; veg: number; region: string | null; description: string | null; offered_to: string }>(
+      const [d] = await db.all<{ id: string; code: string; cycle_day: number; slot: string; category: string | null; option: string; name: string; veg: number; region: string | null; description: string | null; image: string | null; active: number }>(
         sql`SELECT * FROM dishes WHERE organization_id = ${org} AND code = ${code}`,
       );
       if (!d) return null;
-      const lines = await linesFor(sql`r.dish_id = ${d.id}`);
+      const [lines, p, links] = await Promise.all([linesFor(sql`r.dish_id = ${d.id}`), portions(), planLinks(sql`l.dish_id = ${d.id}`)]);
+      const planKeys = links.get(d.id) ?? [];
       return {
         id: d.id,
         code: d.code,
         cycleDay: d.cycle_day,
-        slot: d.slot,
+        slot: SLOTS.find((s) => s.key === d.category)?.code ?? d.slot,
+        category: d.category,
+        image: d.image,
+        active: Boolean(d.active),
+        planKeys,
         option: d.option,
         name: d.name,
         veg: Boolean(d.veg),
         region: d.region,
         description: d.description,
-        byPlan: byPlan(lines, d.id, tier, d.offered_to),
-        lines: lines.map((l) => ({ planKey: l.plan_key, role: l.role, ingredient: l.ing_name, gramsS: l.grams_s / 10, gramsM: l.grams_m / 10, gramsL: l.grams_l / 10 })),
+        byPlan: byPlan(lines, p, d, tier, planKeys),
+        lines: lines.map((l) => {
+          const at = (t: Tier) => p.grams(l.grams_m / 10, t, l.plan_key, d.category);
+          return { planKey: l.plan_key, role: l.role, ingredientId: l.ingredient_id, ingredient: l.ing_name, grams: l.grams_m / 10, gramsS: at("S"), gramsM: at("M"), gramsL: at("L") };
+        }),
       };
+    },
+
+    async createIngredient(input: IngredientInput, actor: Actor): Promise<{ ok: true; id: string }> {
+      // The workbook's keys are lower_case_words.
+      const base = input.name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 56) || "ingredient";
+      const taken = new Set((await db.all<{ key: string }>(sql`SELECT key FROM ingredients WHERE organization_id = ${org}`)).map((r) => r.key));
+      let key = base;
+      for (let n = 2; taken.has(key); n += 1) key = `${base}_${n}`;
+      const id = newId("ing");
+      const at = Date.now();
+      const v = stored(input);
+      await atomic(db, () => [
+        sql`INSERT INTO ingredients (id, created_at, created_by, updated_at, updated_by, organization_id, key, name, "group", veg, kcal, protein, carbs, fat, fibre, buy_per_kg, yield, menu_wording)
+          VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${key}, ${v.name}, ${v.group}, ${v.veg}, ${v.kcal}, ${v.protein}, ${v.carbs}, ${v.fat}, ${v.fibre}, ${v.buyPerKg}, ${v.yield}, ${v.menuWording})`,
+        sql`INSERT INTO audit_log (id, created_at, created_by, organization_id, action, actor_id, target, data)
+          VALUES (${newId("aud")}, ${at}, ${actor.userId}, ${org}, 'ingredient.create', ${actor.userId}, ${id}, ${JSON.stringify({ key, ...v })})`,
+      ]);
+      return { ok: true, id };
+    },
+
+    async editIngredient(input: IngredientInput & { id: string }, actor: Actor): Promise<KitchenResult> {
+      const [used] = await db.all<{ x: number }>(sql`SELECT 1 AS x FROM recipe_lines r JOIN dishes d ON d.id = r.dish_id
+        WHERE r.organization_id = ${org} AND r.ingredient_id = ${input.id} AND d.veg = 1 LIMIT 1`);
+      const check = vegCheck(false, Boolean(used), [input]);
+      if (!check.ok) return { ok: false, code: check.reason };
+      const at = Date.now();
+      const v = stored(input);
+      const [upd] = await atomic(db, () => [
+        sql`UPDATE ingredients SET name = ${v.name}, "group" = ${v.group}, veg = ${v.veg}, kcal = ${v.kcal}, protein = ${v.protein}, carbs = ${v.carbs}, fat = ${v.fat},
+            fibre = ${v.fibre}, buy_per_kg = ${v.buyPerKg}, yield = ${v.yield}, menu_wording = ${v.menuWording}, updated_at = ${at}, updated_by = ${actor.userId}
+          WHERE id = ${input.id} AND organization_id = ${org}`,
+        {
+          onlyIfPreviousChanged: 1 as const,
+          query: sql`INSERT INTO audit_log (id, created_at, created_by, organization_id, action, actor_id, target, data)
+            SELECT ${newId("aud")}, ${at}, ${actor.userId}, ${org}, 'ingredient.update', ${actor.userId}, ${input.id}, ${JSON.stringify(v)}`,
+        },
+      ]);
+      return (upd as { meta?: { changes?: number } })?.meta?.changes === 1 ? { ok: true } : { ok: false, code: "not_found" };
     },
 
     async updateIngredient(input: { id: string; buyAedPerKg: number; yieldPct: number }, actor: Actor): Promise<KitchenResult> {

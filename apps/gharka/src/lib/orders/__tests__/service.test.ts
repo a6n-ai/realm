@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { beforeAll, beforeEach, expect, test } from "vitest";
-import { actorOf, orgStmt, TEST_ORG } from "../../../../test/helpers";
+import { actorOf, insertOrg, mealSizeStmts, TEST_ORG } from "../../../../test/helpers";
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
 import { createOwnerService } from "../../owners/service";
@@ -10,24 +10,18 @@ import { createOrderService } from "../service";
 const NOW = Date.parse("2026-12-08T06:00:00Z");
 const owner = actorOf("usr_o", "Olive", "owner");
 const svc = (now = NOW, org = TEST_ORG) => createOrderService(getDb(env), org, () => now);
-const base = { customerId: "cus_a", planKey: "balanced", tier: "M" as const, meals: "full", days: 6, startDate: "2026-12-09" };
+const base = { customerId: "cus_a", mealSizeId: "msz_full", days: 6, startDate: "2026-12-09" };
 
 beforeAll(applyMigrations);
 
 beforeEach(async () => {
   await env.DB.batch([
-    env.DB.prepare("delete from order_activity"),
-    env.DB.prepare("delete from deliveries"),
-    env.DB.prepare("delete from orders"),
+    ...mealSizeStmts(NOW),
     env.DB.prepare("delete from customer_addresses"),
     env.DB.prepare("delete from customers"),
-    env.DB.prepare("delete from plans"),
     env.DB.prepare("delete from discounts"),
     env.DB.prepare("delete from users"),
     env.DB.prepare("insert into users (id, name, email, status, created_at, updated_at) values ('usr_o', 'Olive', 'o@x.io', 'active', ?, ?)").bind(NOW, NOW),
-    orgStmt(),
-    env.DB.prepare(`insert into plans (id, created_at, updated_at, organization_id, key, name, kcal_s, kcal_m, kcal_l, price_s, price_m, price_l)
-      values ('pln_b', ?, ?, ?, 'balanced', 'Balanced', 1785, 2100, 2415, 7900, 9000, 10200)`).bind(NOW, NOW, TEST_ORG),
     env.DB.prepare("insert into customers (id, created_at, updated_at, organization_id, name, phone) values ('cus_a', ?, ?, ?, 'Asha', '0501234567')").bind(NOW, NOW, TEST_ORG),
     env.DB.prepare(`insert into customer_addresses (id, created_at, updated_at, organization_id, customer_id, building, area, is_default)
       values ('cad_a', ?, ?, ?, 'cus_a', 'Villa 12', 'Al Barsha', 1)`).bind(NOW, NOW, TEST_ORG),
@@ -118,4 +112,34 @@ test("a new order takes the owner the rule picks, and the creator keeps it witho
   expect((await svc().get(await create()))?.ownerName).toBe("Olive");
   await createOwnerService(getDb(env), TEST_ORG, () => NOW).save({ scope: "order", strategy: "round_robin", members: [{ userId: "usr_a", weight: 1 }] }, owner);
   expect((await svc().get(await create({ startDate: "2026-12-16" })))?.ownerName).toBe("Asif");
+});
+
+test("a part day is priced from its meal size, which fills plan, tier and meals", async () => {
+  const id = await create({ mealSizeId: "msz_ld" });
+  expect(await svc().get(id)).toMatchObject({ pricePerDayAed: 54, totalAed: 324, planKey: "balanced", tier: "M", meals: "ld" });
+  expect(await env.DB.prepare("select meal_size_id from orders where id = ?").bind(id).first()).toEqual({ meal_size_id: "msz_ld" });
+});
+
+test("an inactive, unknown or other kitchen's meal size is refused", async () => {
+  const other = await insertOrg();
+  await env.DB.batch([
+    env.DB.prepare(`insert into plans (id, created_at, updated_at, organization_id, key, name, kcal_s, kcal_m, kcal_l, price_s, price_m, price_l)
+      values ('pln_o', ?, ?, ?, 'balanced', 'Balanced', 1, 1, 1, 100, 100, 100)`).bind(NOW, NOW, other),
+    env.DB.prepare(`insert into meal_sizes (id, created_at, updated_at, organization_id, key, name, plan_id, tier, kcal_min, kcal_max, base_price, composition_key)
+      values ('msz_other', ?, ?, ?, 'x', 'X', 'pln_o', 'medium', 0, 0, 100, 'full')`).bind(NOW, NOW, other),
+  ]);
+  for (const mealSizeId of ["msz_off", "msz_other", "msz_none"]) {
+    expect(await svc().create({ ...base, mealSizeId }, owner), mealSizeId).toEqual({ ok: false, code: "invalid" });
+    expect(await svc().quote(mealSizeId, 6), mealSizeId).toBeNull();
+  }
+});
+
+test("the new-order form is offered the active meal sizes of active plans", async () => {
+  expect(await svc().mealSizes()).toEqual([
+    { id: "msz_full", planKey: "balanced", planName: "Balanced", tier: "M", meals: "full", name: "Balanced Medium, Full day", priceAed: 90 },
+    { id: "msz_ld", planKey: "balanced", planName: "Balanced", tier: "M", meals: "ld", name: "Balanced Medium, Lunch and dinner", priceAed: 54 },
+  ]);
+  await env.DB.prepare("update plans set active = 0").run();
+  expect(await svc().mealSizes()).toEqual([]);
+  expect(await svc().quote("msz_full", 6)).toBeNull();
 });

@@ -91,7 +91,7 @@ function PlanBuilder() {
                   <img src={p.tile} alt="" className="size-14 shrink-0" />
                   <span className="flex flex-col gap-0.5">
                     <span className="type-title font-semibold">{p.name}</span>
-                    <span className="type-caption text-muted-foreground">From AED {prices[p.id].S}/day</span>
+                    <span className="type-caption text-muted-foreground">From {formatAed(prices[p.id].S)}/day</span>
                   </span>
                 </button>
               ))}
@@ -186,7 +186,7 @@ function PlanBuilder() {
           <div className="flex items-end justify-between gap-4">
             <p className="flex flex-col gap-0.5">
               <span className="type-title font-semibold">Total</span>
-              <span className="type-caption text-muted-foreground">AED {perDay} a day</span>
+              <span className="type-caption text-muted-foreground">{formatAed(perDay)} a day</span>
             </p>
             <p className="type-price font-bold tracking-tight" aria-live="polite">
               {formatAed(total)}

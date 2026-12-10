@@ -62,7 +62,9 @@ import { Route as AppStaffSettingsRolesRouteImport } from './routes/app/staff/se
 import { Route as AppStaffSettingsTeamsRouteImport } from './routes/app/staff/settings/teams'
 import { Route as AppStaffKitchenCatalogIndexRouteImport } from './routes/app/staff/kitchen/catalog/index'
 import { Route as AppStaffKitchenCatalogDeliveryRouteImport } from './routes/app/staff/kitchen/catalog/delivery'
+import { Route as AppStaffKitchenCatalogDishesRouteImport } from './routes/app/staff/kitchen/catalog/dishes'
 import { Route as AppStaffKitchenCatalogIngredientsRouteImport } from './routes/app/staff/kitchen/catalog/ingredients'
+import { Route as AppStaffKitchenCatalogMealSizesRouteImport } from './routes/app/staff/kitchen/catalog/meal-sizes'
 import { Route as AppStaffKitchenCatalogPlansRouteImport } from './routes/app/staff/kitchen/catalog/plans'
 import { Route as AppStaffKitchenDishesCodeRouteImport } from './routes/app/staff/kitchen/dishes.$code'
 
@@ -335,10 +337,22 @@ const AppStaffKitchenCatalogDeliveryRoute =
     path: '/catalog/delivery',
     getParentRoute: () => AppStaffKitchenRoute,
   } as any)
+const AppStaffKitchenCatalogDishesRoute =
+  AppStaffKitchenCatalogDishesRouteImport.update({
+    id: '/catalog/dishes',
+    path: '/catalog/dishes',
+    getParentRoute: () => AppStaffKitchenRoute,
+  } as any)
 const AppStaffKitchenCatalogIngredientsRoute =
   AppStaffKitchenCatalogIngredientsRouteImport.update({
     id: '/catalog/ingredients',
     path: '/catalog/ingredients',
+    getParentRoute: () => AppStaffKitchenRoute,
+  } as any)
+const AppStaffKitchenCatalogMealSizesRoute =
+  AppStaffKitchenCatalogMealSizesRouteImport.update({
+    id: '/catalog/meal-sizes',
+    path: '/catalog/meal-sizes',
     getParentRoute: () => AppStaffKitchenRoute,
   } as any)
 const AppStaffKitchenCatalogPlansRoute =
@@ -406,7 +420,9 @@ export interface FileRoutesByFullPath {
   '/app/staff/orders/': typeof AppStaffOrdersIndexRoute
   '/app/staff/settings/': typeof AppStaffSettingsIndexRoute
   '/app/staff/kitchen/catalog/delivery': typeof AppStaffKitchenCatalogDeliveryRoute
+  '/app/staff/kitchen/catalog/dishes': typeof AppStaffKitchenCatalogDishesRoute
   '/app/staff/kitchen/catalog/ingredients': typeof AppStaffKitchenCatalogIngredientsRoute
+  '/app/staff/kitchen/catalog/meal-sizes': typeof AppStaffKitchenCatalogMealSizesRoute
   '/app/staff/kitchen/catalog/plans': typeof AppStaffKitchenCatalogPlansRoute
   '/app/staff/kitchen/dishes/$code': typeof AppStaffKitchenDishesCodeRoute
   '/app/staff/kitchen/catalog/': typeof AppStaffKitchenCatalogIndexRoute
@@ -460,7 +476,9 @@ export interface FileRoutesByTo {
   '/app/staff/orders': typeof AppStaffOrdersIndexRoute
   '/app/staff/settings': typeof AppStaffSettingsIndexRoute
   '/app/staff/kitchen/catalog/delivery': typeof AppStaffKitchenCatalogDeliveryRoute
+  '/app/staff/kitchen/catalog/dishes': typeof AppStaffKitchenCatalogDishesRoute
   '/app/staff/kitchen/catalog/ingredients': typeof AppStaffKitchenCatalogIngredientsRoute
+  '/app/staff/kitchen/catalog/meal-sizes': typeof AppStaffKitchenCatalogMealSizesRoute
   '/app/staff/kitchen/catalog/plans': typeof AppStaffKitchenCatalogPlansRoute
   '/app/staff/kitchen/dishes/$code': typeof AppStaffKitchenDishesCodeRoute
   '/app/staff/kitchen/catalog': typeof AppStaffKitchenCatalogIndexRoute
@@ -519,7 +537,9 @@ export interface FileRoutesById {
   '/app/staff/orders/': typeof AppStaffOrdersIndexRoute
   '/app/staff/settings/': typeof AppStaffSettingsIndexRoute
   '/app/staff/kitchen/catalog/delivery': typeof AppStaffKitchenCatalogDeliveryRoute
+  '/app/staff/kitchen/catalog/dishes': typeof AppStaffKitchenCatalogDishesRoute
   '/app/staff/kitchen/catalog/ingredients': typeof AppStaffKitchenCatalogIngredientsRoute
+  '/app/staff/kitchen/catalog/meal-sizes': typeof AppStaffKitchenCatalogMealSizesRoute
   '/app/staff/kitchen/catalog/plans': typeof AppStaffKitchenCatalogPlansRoute
   '/app/staff/kitchen/dishes/$code': typeof AppStaffKitchenDishesCodeRoute
   '/app/staff/kitchen/catalog/': typeof AppStaffKitchenCatalogIndexRoute
@@ -578,7 +598,9 @@ export interface FileRouteTypes {
     | '/app/staff/orders/'
     | '/app/staff/settings/'
     | '/app/staff/kitchen/catalog/delivery'
+    | '/app/staff/kitchen/catalog/dishes'
     | '/app/staff/kitchen/catalog/ingredients'
+    | '/app/staff/kitchen/catalog/meal-sizes'
     | '/app/staff/kitchen/catalog/plans'
     | '/app/staff/kitchen/dishes/$code'
     | '/app/staff/kitchen/catalog/'
@@ -632,7 +654,9 @@ export interface FileRouteTypes {
     | '/app/staff/orders'
     | '/app/staff/settings'
     | '/app/staff/kitchen/catalog/delivery'
+    | '/app/staff/kitchen/catalog/dishes'
     | '/app/staff/kitchen/catalog/ingredients'
+    | '/app/staff/kitchen/catalog/meal-sizes'
     | '/app/staff/kitchen/catalog/plans'
     | '/app/staff/kitchen/dishes/$code'
     | '/app/staff/kitchen/catalog'
@@ -690,7 +714,9 @@ export interface FileRouteTypes {
     | '/app/staff/orders/'
     | '/app/staff/settings/'
     | '/app/staff/kitchen/catalog/delivery'
+    | '/app/staff/kitchen/catalog/dishes'
     | '/app/staff/kitchen/catalog/ingredients'
+    | '/app/staff/kitchen/catalog/meal-sizes'
     | '/app/staff/kitchen/catalog/plans'
     | '/app/staff/kitchen/dishes/$code'
     | '/app/staff/kitchen/catalog/'
@@ -1085,11 +1111,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppStaffKitchenCatalogDeliveryRouteImport
       parentRoute: typeof AppStaffKitchenRoute
     }
+    '/app/staff/kitchen/catalog/dishes': {
+      id: '/app/staff/kitchen/catalog/dishes'
+      path: '/catalog/dishes'
+      fullPath: '/app/staff/kitchen/catalog/dishes'
+      preLoaderRoute: typeof AppStaffKitchenCatalogDishesRouteImport
+      parentRoute: typeof AppStaffKitchenRoute
+    }
     '/app/staff/kitchen/catalog/ingredients': {
       id: '/app/staff/kitchen/catalog/ingredients'
       path: '/catalog/ingredients'
       fullPath: '/app/staff/kitchen/catalog/ingredients'
       preLoaderRoute: typeof AppStaffKitchenCatalogIngredientsRouteImport
+      parentRoute: typeof AppStaffKitchenRoute
+    }
+    '/app/staff/kitchen/catalog/meal-sizes': {
+      id: '/app/staff/kitchen/catalog/meal-sizes'
+      path: '/catalog/meal-sizes'
+      fullPath: '/app/staff/kitchen/catalog/meal-sizes'
+      preLoaderRoute: typeof AppStaffKitchenCatalogMealSizesRouteImport
       parentRoute: typeof AppStaffKitchenRoute
     }
     '/app/staff/kitchen/catalog/plans': {
@@ -1134,7 +1174,9 @@ interface AppStaffKitchenRouteChildren {
   AppStaffKitchenLabelsRoute: typeof AppStaffKitchenLabelsRoute
   AppStaffKitchenIndexRoute: typeof AppStaffKitchenIndexRoute
   AppStaffKitchenCatalogDeliveryRoute: typeof AppStaffKitchenCatalogDeliveryRoute
+  AppStaffKitchenCatalogDishesRoute: typeof AppStaffKitchenCatalogDishesRoute
   AppStaffKitchenCatalogIngredientsRoute: typeof AppStaffKitchenCatalogIngredientsRoute
+  AppStaffKitchenCatalogMealSizesRoute: typeof AppStaffKitchenCatalogMealSizesRoute
   AppStaffKitchenCatalogPlansRoute: typeof AppStaffKitchenCatalogPlansRoute
   AppStaffKitchenDishesCodeRoute: typeof AppStaffKitchenDishesCodeRoute
   AppStaffKitchenCatalogIndexRoute: typeof AppStaffKitchenCatalogIndexRoute
@@ -1144,8 +1186,10 @@ const AppStaffKitchenRouteChildren: AppStaffKitchenRouteChildren = {
   AppStaffKitchenLabelsRoute: AppStaffKitchenLabelsRoute,
   AppStaffKitchenIndexRoute: AppStaffKitchenIndexRoute,
   AppStaffKitchenCatalogDeliveryRoute: AppStaffKitchenCatalogDeliveryRoute,
+  AppStaffKitchenCatalogDishesRoute: AppStaffKitchenCatalogDishesRoute,
   AppStaffKitchenCatalogIngredientsRoute:
     AppStaffKitchenCatalogIngredientsRoute,
+  AppStaffKitchenCatalogMealSizesRoute: AppStaffKitchenCatalogMealSizesRoute,
   AppStaffKitchenCatalogPlansRoute: AppStaffKitchenCatalogPlansRoute,
   AppStaffKitchenDishesCodeRoute: AppStaffKitchenDishesCodeRoute,
   AppStaffKitchenCatalogIndexRoute: AppStaffKitchenCatalogIndexRoute,

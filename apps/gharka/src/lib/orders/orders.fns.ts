@@ -6,7 +6,6 @@ import { read, refusing, WRITE } from "../guarded.fns";
 import { startWindow, toIso } from "../plan-builder";
 import { validate } from "../schemas";
 import { createDiscountService } from "../discounts/service";
-import { createKitchenService } from "../kitchen/service";
 import { createSettingsService } from "../settings/service";
 import { createOrderSchema, dayActionSchema, orderIdSchema, orderListSchema } from "./schemas";
 import { createOrderService } from "./service";
@@ -37,23 +36,23 @@ export const orderFn = createServerFn({ method: "GET" })
     })),
   );
 
-/** What the New order form picks from: customers, their addresses, plans with prices, and the earliest start. */
+/** What the New order form picks from: customers, their addresses, meal sizes with prices, and the earliest start. */
 export const newOrderDataFn = createServerFn({ method: "GET" }).handler(() =>
   read("order:create", async (actor) => {
     const db = depsFor(env).db;
-    const [customers, addresses, plans, discounts, rules] = await Promise.all([
+    const [customers, addresses, mealSizes, discounts, rules] = await Promise.all([
       db.all<{ id: string; name: string; phone: string | null }>(sql`SELECT id, name, phone FROM customers WHERE organization_id = ${actor.organizationId} ORDER BY name COLLATE NOCASE`),
       db.all<{ id: string; customer_id: string; label: string; area: string; is_default: number }>(
         sql`SELECT id, customer_id, label, area, is_default FROM customer_addresses WHERE organization_id = ${actor.organizationId} ORDER BY is_default DESC, created_at`,
       ),
-      createKitchenService(db, actor.organizationId).plans(),
+      svc(actor.organizationId).mealSizes(),
       createDiscountService(db, actor.organizationId).active(),
       rulesFor(actor.organizationId),
     ]);
     return {
       customers,
       addresses: addresses.map((a) => ({ id: a.id, customerId: a.customer_id, label: `${a.label} · ${a.area}`, isDefault: a.is_default === 1 })),
-      plans: plans.map((p) => ({ key: p.key, name: p.name, priceAed: p.priceAed })),
+      mealSizes,
       discounts,
       rules,
       earliest: toIso(startWindow(new Date(), rules).earliest),

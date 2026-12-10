@@ -28,7 +28,7 @@ export function Directory({ groups, search }: { groups: DirectoryGroup[]; search
     .map((g) => ({ ...g, items: g.items.filter((i) => !i.hidden && `${i.label} ${i.description}`.toLowerCase().includes(q)) }))
     .filter((g) => g.items.length);
   return (
-    <div className="grid gap-6 px-4 pb-8">
+    <div className="grid grid-cols-1 gap-6 px-4 pb-8">
       <Input type="search" aria-label={search} placeholder={search} className="max-w-sm" value={query} onChange={(e) => setQuery(e.target.value)} />
       {visible.length === 0 ? (
         <EmptyState icon={SearchXIcon} title="Nothing matches" description={`No entry matches "${query.trim()}".`} />

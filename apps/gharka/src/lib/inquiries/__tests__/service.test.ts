@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { beforeAll, beforeEach, expect, test } from "vitest";
-import { actorOf, orgStmt, TEST_ORG } from "../../../../test/helpers";
+import { actorOf, mealSizeStmts, TEST_ORG } from "../../../../test/helpers";
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
 import { createOrderService } from "../../orders/service";
@@ -16,19 +16,11 @@ beforeAll(applyMigrations);
 
 beforeEach(async () => {
   await env.DB.batch([
-    env.DB.prepare("delete from inquiry_activity"),
-    env.DB.prepare("delete from inquiries"),
-    env.DB.prepare("delete from order_activity"),
-    env.DB.prepare("delete from deliveries"),
-    env.DB.prepare("delete from orders"),
+    ...mealSizeStmts(NOW),
     env.DB.prepare("delete from customer_addresses"),
     env.DB.prepare("delete from customers"),
-    env.DB.prepare("delete from plans"),
     env.DB.prepare("delete from users"),
     env.DB.prepare("insert into users (id, name, email, status, created_at, updated_at) values ('usr_o', 'Olive', 'o@x.io', 'active', ?, ?)").bind(NOW, NOW),
-    orgStmt(),
-    env.DB.prepare(`insert into plans (id, created_at, updated_at, organization_id, key, name, kcal_s, kcal_m, kcal_l, price_s, price_m, price_l)
-      values ('pln_b', ?, ?, ?, 'balanced', 'Balanced', 1785, 2100, 2415, 7900, 9000, 10200)`).bind(NOW, NOW, TEST_ORG),
   ]);
 });
 
@@ -73,7 +65,7 @@ test("convert: customer from the lead, then the order marks it converted, once",
   const customerId = cus.ok ? cus.id : "";
   // Asking again reuses the same customer.
   expect(await svc().customerFor(id, owner)).toEqual({ ok: true, id: customerId });
-  const order = { customerId, planKey: "balanced", tier: "M" as const, meals: "full", days: 6, startDate: "2026-12-09", inquiryId: id };
+  const order = { customerId, mealSizeId: "msz_full", days: 6, startDate: "2026-12-09", inquiryId: id };
   const res = await orders().create(order, owner);
   expect(res.ok).toBe(true);
   const i = await svc().get(id);

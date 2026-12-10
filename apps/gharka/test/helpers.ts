@@ -1,5 +1,7 @@
 import { env, SELF } from "cloudflare:test";
 import { expect } from "vitest";
+import { sheets } from "../scripts/lib/kitchen-fixture";
+import { CATALOGUE_TABLES, kitchenSql } from "../scripts/lib/kitchen-sql";
 import { memoryMailer } from "../src/lib/mail/memory-mailer";
 import type { Actor } from "../src/lib/auth/actor";
 import { builtInPermissions, type OrgRole } from "../src/lib/auth/permissions";
@@ -110,3 +112,33 @@ export const userIdByEmail = async (email: string) =>
   (await env.DB.prepare("select id from users where email = ?").bind(email).first<{ id: string }>())?.id;
 export const memberRows = async (userId: string) => (await env.DB.prepare("select * from members where user_id = ?").bind(userId).all()).results;
 export const sessionRows = async (userId: string) => (await env.DB.prepare("select * from sessions where user_id = ?").bind(userId).all()).results;
+
+/**
+ * Empties orders and the meal sizes and plans they are sold from (children first, for the foreign keys), then
+ * seeds the plan "balanced" with a full-day, a lunch-and-dinner and a switched-off meal size, all Medium.
+ */
+export function mealSizeStmts(at: number): D1PreparedStatement[] {
+  const clear = ["inquiry_activity", "inquiries", "wallet_entries", "payments", "meal_selections", "deliveries", "order_activity", "orders", "meal_size_items", "meal_sizes", "plans"];
+  const size = (id: string, meals: string, name: string, fils: number, active: number) =>
+    env.DB.prepare(`insert into meal_sizes (id, created_at, updated_at, organization_id, key, name, plan_id, tier, kcal_min, kcal_max, base_price, composition_key, active)
+      values (?, ?, ?, ?, ?, ?, 'pln_b', 'medium', 0, 0, ?, ?, ?)`).bind(id, at, at, TEST_ORG, `balanced-medium-${id}`, name, fils, meals, active);
+  return [
+    ...clear.map((t) => env.DB.prepare(`delete from ${t}`)),
+    orgStmt(),
+    env.DB.prepare(`insert into plans (id, created_at, updated_at, organization_id, key, name, kcal_s, kcal_m, kcal_l, price_s, price_m, price_l)
+      values ('pln_b', ?, ?, ?, 'balanced', 'Balanced', 1785, 2100, 2415, 7900, 9000, 10200)`).bind(at, at, TEST_ORG),
+    size("msz_full", "full", "Balanced Medium, Full day", 9000, 1),
+    size("msz_ld", "ld", "Balanced Medium, Lunch and dinner", 5400, 1),
+    size("msz_off", "bld", "Balanced Medium, Breakfast, lunch and dinner", 7200, 0),
+  ];
+}
+
+/** Runs the importer's SQL for the two-dish workbook slice into one kitchen. */
+export async function importCatalogue(organizationId: string, at = Date.now()): Promise<void> {
+  const { statements } = kitchenSql(sheets, organizationId, at);
+  await env.DB.batch(statements.map((s) => env.DB.prepare(s)));
+}
+
+/** Empties what importCatalogue wrote, and the audit log, children first. */
+export const clearCatalogueStmts = (): D1PreparedStatement[] =>
+  ["audit_log", ...CATALOGUE_TABLES, "plans", "ingredients", "kitchen_settings"].map((t) => env.DB.prepare(`delete from ${t}`));

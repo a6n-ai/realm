@@ -1,0 +1,187 @@
+import { env } from "cloudflare:test";
+import { beforeAll, beforeEach, expect, test } from "vitest";
+import { actorOf, clearCatalogueStmts, importCatalogue, insertOrg, orgStmt, TEST_ORG } from "../../../../test/helpers";
+import { applyMigrations } from "../../../../test/migrate";
+import { getDb } from "../../../db/client";
+import { createCatalogService } from "../service";
+
+const owner = actorOf("usr_o", "Olive", "owner");
+const svc = (org = TEST_ORG, newCode?: () => string) => createCatalogService(getDb(env), org, newCode);
+const first = <T>(query: string) => env.DB.prepare(query).first<T>();
+const all = async (query: string) => (await env.DB.prepare(query).all()).results;
+const idOf = async (table: string, where: string) => (await first<{ id: string }>(`select id from ${table} where ${where}`))!.id;
+const idliDish = () => idOf("dishes", "code = 'D01-BF-V1'");
+const chickenDish = () => idOf("dishes", "code = 'D01-LN-N1'");
+const idli = () => idOf("ingredients", "key = 'idli'");
+const chicken = () => idOf("ingredients", "key = 'chicken'");
+const sizeNamed = async (key: string) => {
+  const id = await idOf("meal_sizes", `key = '${key}'`);
+  return (await svc().mealSizes()).find((s) => s.id === id)!;
+};
+const audits = (action: string) => first<{ n: number }>(`select count(*) as n from audit_log where action = '${action}'`).then((r) => r!.n);
+const links = (code: string) =>
+  all(`select p.key from dish_plans l join plans p on p.id = l.plan_id join dishes d on d.id = l.dish_id where d.code = '${code}' order by p.sort_order`).then((r) => r.map((x) => x.key));
+const offered = async (code: string) => JSON.parse((await first<{ offered_to: string }>(`select offered_to from dishes where code = '${code}'`))!.offered_to) as string[];
+const recipe = (code: string, plan: string) =>
+  all(`select r.grams_s, r.grams_m, r.grams_l, r.role from recipe_lines r join dishes d on d.id = r.dish_id where d.code = '${code}' and r.plan_key = '${plan}' order by r.sort_order`);
+const dish = { name: "Dal Khichdi", category: "lunch", veg: true, region: "Gujarati", description: undefined, image: undefined };
+
+beforeAll(applyMigrations);
+beforeEach(async () => {
+  await env.DB.batch([
+    ...clearCatalogueStmts(),
+    env.DB.prepare("delete from users"),
+    env.DB.prepare("insert into users (id, name, email, status, created_at, updated_at) values ('usr_o', 'Olive', 'o@x.io', 'active', 1, 1)"),
+    orgStmt(),
+  ]);
+  await importCatalogue(TEST_ORG);
+});
+
+test("meal sizes list their price, GU and a calorie range that follows the active dishes", async () => {
+  expect((await svc().mealSizes()).length).toBe(24);
+  const size = await sizeNamed("balanced-medium-ld");
+  expect(size).toMatchObject({ planKey: "balanced", tier: "M", meals: "ld", priceAed: 54, active: true, kcalMin: 165, kcalMax: 165 });
+  expect(size.items.map((i) => [i.category, i.gu])).toEqual([["lunch", 2], ["dinner", 2]]);
+  expect(await sizeNamed("balanced-medium-full")).toMatchObject({ kcalMin: 256, kcalMax: 256 });
+  await env.DB.prepare("update dishes set active = 0 where code = 'D01-LN-N1'").run();
+  expect(await sizeNamed("balanced-medium-full")).toMatchObject({ kcalMin: 91, kcalMax: 91 });
+  expect(await svc("org_other").mealSizes()).toEqual([]);
+});
+
+test("a full-day price save writes the meal size, the plan's price column, the amounts and the audit row", async () => {
+  const size = await sizeNamed("balanced-large-full");
+  const res = await svc().updateMealSize({ id: size.id, priceAed: 111.5, active: false, items: [{ id: size.items[0].id, gu: 2.5 }] }, owner);
+  expect(res).toEqual({ ok: true });
+  expect(await sizeNamed("balanced-large-full")).toMatchObject({ priceAed: 111.5, active: false });
+  expect((await sizeNamed("balanced-large-full")).items[0].gu).toBe(2.5);
+  expect(await first("select price_s, price_m, price_l from plans where key = 'balanced'")).toEqual({ price_s: 8000, price_m: 9000, price_l: 11150 });
+  expect(await first("select price_l from plans where key = 'vegetarian'")).toEqual({ price_l: 8700 });
+  expect(await audits("meal_size.update")).toBe(1);
+});
+
+test("a part-day price save leaves the plan's price column alone", async () => {
+  const size = await sizeNamed("balanced-medium-ld");
+  expect(await svc().updateMealSize({ id: size.id, priceAed: 60, active: true, items: [] }, owner)).toEqual({ ok: true });
+  expect(await first("select price_m from plans where key = 'balanced'")).toEqual({ price_m: 9000 });
+});
+
+test("a meal size save refuses another size's item and another kitchen, writing nothing", async () => {
+  const size = await sizeNamed("balanced-medium-full");
+  const foreign = (await sizeNamed("vegetarian-medium-full")).items[0].id;
+  const save = { id: size.id, priceAed: 1, active: true, items: [{ id: foreign, gu: 9 }] };
+  expect(await svc().updateMealSize(save, owner)).toEqual({ ok: false, code: "invalid" });
+  expect(await svc(await insertOrg()).updateMealSize({ ...save, items: [] }, owner)).toEqual({ ok: false, code: "not_found" });
+  expect((await sizeNamed("balanced-medium-full")).priceAed).toBe(90);
+  expect(await audits("meal_size.update")).toBe(0);
+});
+
+test("a new dish is outside the cycle, with an APP code and no plans", async () => {
+  const res = await svc().createDish(dish, owner);
+  expect(res.ok).toBe(true);
+  const code = res.ok ? res.code : "";
+  expect(code).toMatch(/^APP-[A-Z0-9]{6}$/);
+  expect(await first(`select cycle_day, slot, category, option, veg, offered_to, active from dishes where code = '${code}'`)).toEqual({
+    cycle_day: 0,
+    slot: "LN",
+    category: "lunch",
+    option: "",
+    veg: 1,
+    offered_to: "[]",
+    active: 1,
+  });
+  expect((await svc().dishes()).find((d) => d.code === code)).toMatchObject({ planKeys: [], cycleDay: 0 });
+  expect(await audits("dish.create")).toBe(1);
+  expect(await svc().createDish({ ...dish, category: "brunch" }, owner)).toEqual({ ok: false, code: "invalid" });
+});
+
+test("a taken dish code is tried again", async () => {
+  const codes = ["APP-AAAAAA", "APP-AAAAAA", "APP-BBBBBB"];
+  const next = () => codes.shift()!;
+  await svc(TEST_ORG, next).createDish(dish, owner);
+  expect(await svc(TEST_ORG, next).createDish(dish, owner)).toMatchObject({ ok: true, code: "APP-BBBBBB" });
+  expect(await audits("dish.create")).toBe(2);
+});
+
+test("a dish gets a plan only once that plan has recipe lines, and offeredTo follows", async () => {
+  const res = await svc().createDish(dish, owner);
+  const { id, code } = res.ok ? res : { id: "", code: "" };
+  expect(await svc().setDishPlans({ dishId: id, planKeys: ["balanced"] }, owner)).toEqual({ ok: false, code: "no_recipe" });
+  await svc().saveRecipe({ dishId: id, planKey: "balanced", lines: [{ ingredientId: await idli(), role: "C", grams: 100 }] }, owner);
+  expect(await links(code)).toEqual([]);
+  expect(await svc().setDishPlans({ dishId: id, planKeys: ["balanced"] }, owner)).toEqual({ ok: true });
+  expect(await links(code)).toEqual(["balanced"]);
+  expect(await offered(code)).toEqual(["balanced"]);
+  expect(await svc().setDishPlans({ dishId: id, planKeys: ["keto"] }, owner)).toEqual({ ok: false, code: "invalid" });
+  expect(await svc().setDishPlans({ dishId: id, planKeys: [] }, owner)).toEqual({ ok: true });
+  expect(await offered(code)).toEqual([]);
+});
+
+test("a recipe save replaces one plan's lines and fills Small and Large from the tier factors", async () => {
+  const ingredientId = await idli();
+  const lines = [
+    { ingredientId, role: "C" as const, grams: 100 },
+    { ingredientId, role: "F" as const, grams: 12.5 },
+  ];
+  expect(await svc().saveRecipe({ dishId: await idliDish(), planKey: "balanced", lines }, owner)).toEqual({ ok: true });
+  expect(await recipe("D01-BF-V1", "balanced")).toEqual([
+    { grams_s: 850, grams_m: 1000, grams_l: 1150, role: "C" },
+    { grams_s: 106, grams_m: 125, grams_l: 144, role: "F" },
+  ]);
+  expect(await recipe("D01-BF-V1", "vegetarian")).toEqual([{ grams_s: 550, grams_m: 650, grams_l: 755, role: "C" }]);
+  expect(await audits("recipe.update")).toBe(1);
+});
+
+test("saving no lines for a plan takes the dish off that plan", async () => {
+  await svc().saveRecipe({ dishId: await idliDish(), planKey: "vegetarian", lines: [] }, owner);
+  expect(await recipe("D01-BF-V1", "vegetarian")).toEqual([]);
+  expect(await links("D01-BF-V1")).toEqual(["balanced"]);
+  expect(await offered("D01-BF-V1")).toEqual(["balanced"]);
+});
+
+test("a vegetarian dish refuses meat in its recipe and keeps its lines", async () => {
+  const lines = [{ ingredientId: await chicken(), role: "P" as const, grams: 50 }];
+  expect(await svc().saveRecipe({ dishId: await idliDish(), planKey: "balanced", lines }, owner)).toEqual({ ok: false, code: "veg_dish" });
+  expect(await recipe("D01-BF-V1", "balanced")).toEqual([{ grams_s: 550, grams_m: 650, grams_l: 755, role: "C" }]);
+});
+
+test("a recipe save refuses an unknown plan or another kitchen's ingredient", async () => {
+  const other = await insertOrg();
+  await env.DB.prepare(`insert into ingredients (id, created_at, updated_at, organization_id, key, name, "group", veg, kcal, protein, carbs, fat, fibre, buy_per_kg, yield)
+    values ('ing_other', 1, 1, ?, 'x', 'X', 'veg', 1, 1, 1, 1, 1, 1, 1, 1000)`).bind(other).run();
+  const line = { ingredientId: "ing_other", role: "C" as const, grams: 1 };
+  expect(await svc().saveRecipe({ dishId: await idliDish(), planKey: "balanced", lines: [line] }, owner)).toEqual({ ok: false, code: "invalid" });
+  expect(await svc().saveRecipe({ dishId: await idliDish(), planKey: "keto", lines: [] }, owner)).toEqual({ ok: false, code: "invalid" });
+});
+
+test("a vegetarian plan is never given a non-vegetarian dish", async () => {
+  const id = await chickenDish();
+  await svc().saveRecipe({ dishId: id, planKey: "vegetarian", lines: [{ ingredientId: await idli(), role: "C", grams: 10 }] }, owner);
+  expect(await svc().setDishPlans({ dishId: id, planKeys: ["balanced", "vegetarian"] }, owner)).toEqual({ ok: false, code: "veg_plan" });
+  expect(await links("D01-LN-N1")).toEqual(["balanced"]);
+});
+
+test("a dish's veg flag cannot be changed into a broken rule", async () => {
+  const edit = { ...dish, active: true };
+  expect(await svc().updateDish({ ...edit, id: await idliDish(), veg: false }, owner)).toEqual({ ok: false, code: "veg_plan" });
+  expect(await svc().updateDish({ ...edit, id: await chickenDish(), veg: true }, owner)).toEqual({ ok: false, code: "veg_dish" });
+  expect(await audits("dish.update")).toBe(0);
+});
+
+test("a dish is edited and switched off, and its old slot column follows its category", async () => {
+  const id = await chickenDish();
+  const edit = { ...dish, id, name: "Chicken Curry", category: "dinner", veg: false, active: false, image: "https://x.io/a.webp" };
+  expect(await svc().updateDish(edit, owner)).toEqual({ ok: true });
+  expect(await first(`select slot, category, active, image from dishes where id = '${id}'`)).toEqual({ slot: "DN", category: "dinner", active: 0, image: "https://x.io/a.webp" });
+  expect(await audits("dish.update")).toBe(1);
+});
+
+test("dish writes never cross kitchens", async () => {
+  const other = svc(await insertOrg());
+  const dishId = await idliDish();
+  const missing = { ok: false, code: "not_found" };
+  expect(await other.updateDish({ ...dish, id: dishId, active: false }, owner)).toEqual(missing);
+  expect(await other.setDishPlans({ dishId, planKeys: [] }, owner)).toEqual(missing);
+  expect(await other.saveRecipe({ dishId, planKey: "balanced", lines: [] }, owner)).toEqual(missing);
+  expect(await other.dishes()).toEqual([]);
+  expect(await links("D01-BF-V1")).toEqual(["balanced", "vegetarian"]);
+});

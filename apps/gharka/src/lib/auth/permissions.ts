@@ -92,7 +92,7 @@ export const PERMISSION_GROUPS: { resource: string; label: string; actions: { pe
   ] },
   { resource: "kitchen", label: "Kitchen", actions: [
     { permission: "kitchen:read", label: "See dishes, recipes and ingredients" },
-    { permission: "kitchen:update", label: "Change ingredient prices and yields" },
+    { permission: "kitchen:update", label: "Change dishes, recipes, ingredients, menus and meal sizes" },
   ] },
   { resource: "member", label: "Members", actions: [
     { permission: "invitation:create", label: "Invite people" },

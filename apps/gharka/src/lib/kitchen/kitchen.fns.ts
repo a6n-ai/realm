@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 import { depsFor } from "../deps";
 import { read, refusing, WRITE } from "../guarded.fns";
 import { validate } from "../schemas";
-import { daySchema, dishCodeSchema, updateIngredientSchema } from "./schemas";
+import { daySchema, dishCodeSchema, editIngredientSchema, ingredientSchema, updateIngredientSchema } from "./schemas";
 import { createKitchenService } from "./service";
 
 const svc = (organizationId: string) => createKitchenService(depsFor(env).db, organizationId);
@@ -22,7 +22,7 @@ export const kitchenDishFn = createServerFn({ method: "GET" })
   .handler(({ data }) =>
     read("kitchen:read", async (actor) => {
       const k = svc(actor.organizationId);
-      return { plans: await k.plans(), dish: await k.dish(data.code, data.tier) };
+      return { plans: await k.plans(), dish: await k.dish(data.code, data.tier), canEdit: actor.permissions.includes("kitchen:update") };
     }),
   );
 
@@ -38,3 +38,11 @@ export const plansFn = createServerFn({ method: "GET" }).handler(() => read("kit
 export const updateIngredientFn = createServerFn({ method: "POST" })
   .validator(validate(updateIngredientSchema))
   .handler(({ data }) => refusing(WRITE("kitchen:update"), (actor) => svc(actor.organizationId).updateIngredient(data, actor)));
+
+export const createIngredientFn = createServerFn({ method: "POST" })
+  .validator(validate(ingredientSchema))
+  .handler(({ data }) => refusing(WRITE("kitchen:update"), (actor) => svc(actor.organizationId).createIngredient(data, actor)));
+
+export const editIngredientFn = createServerFn({ method: "POST" })
+  .validator(validate(editIngredientSchema))
+  .handler(({ data }) => refusing(WRITE("kitchen:update"), (actor) => svc(actor.organizationId).editIngredient(data, actor)));

@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { MEAL_OPTIONS } from "../plan-builder";
 
 export const TIERS = ["S", "M", "L"] as const;
 export const ORDER_TABS = ["active", "upcoming", "ended", "cancelled", "all"] as const;
@@ -9,9 +8,8 @@ const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 export const createOrderSchema = z.object({
   customerId: z.string().min(1),
-  planKey: z.string().min(1).max(32),
-  tier: z.enum(TIERS),
-  meals: z.enum(MEAL_OPTIONS.map((m) => m.id) as [string, ...string[]]),
+  // Plan, portion, meals and price all come from the meal size on the server.
+  mealSizeId: z.string().min(1).max(64),
   // A trial is 3; two months is 52. Staff may sell any length in between.
   days: z.coerce.number().int().min(1).max(312),
   startDate: isoDate,

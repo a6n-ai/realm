@@ -54,3 +54,8 @@ describe("kitchenSql", () => {
 it("keeps a sheet date as the calendar day it shows", () => {
   expect(cellDate(new Date(2026, 8, 1))).toBe("2026-09-01");
 });
+
+it("refuses a vegetarian dish with a non-vegetarian ingredient", () => {
+  const lines = [...sheets["Recipe Lines"], ["D01-BF-V1", 1, "BF", "V1", "Idli", "VEG", "BALANCED", "P", "chicken", "Chicken", 10, 12, 14]];
+  expect(() => kitchenSql({ ...sheets, "Recipe Lines": lines }, "org_1", 1000)).toThrow("D01-BF-V1");
+});

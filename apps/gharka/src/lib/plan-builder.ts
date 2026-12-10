@@ -39,7 +39,7 @@ export function dayPrice(prices: Record<"S" | "M" | "L", number>, portion: Porti
   return prices[TIER_OF[portion]];
 }
 
-const TIER_OF = { small: "S", medium: "M", large: "L" } as const satisfies Record<PortionId, "S" | "M" | "L">;
+export const TIER_OF = { small: "S", medium: "M", large: "L" } as const satisfies Record<PortionId, "S" | "M" | "L">;
 
 // Dates are UTC-midnight Date objects standing for a calendar day in Dubai.
 const DAY = 86_400_000;
@@ -75,4 +75,7 @@ export function lastDelivery(start: Date, days: number, rules: BusinessRules = D
 }
 
 export const formatDay = (d: Date) => new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(d);
-export const formatAed = (n: number) => `AED ${n.toLocaleString("en-US")}`;
+export const formatAed = (n: number) => {
+  const digits = Math.round(n * 100) % 100 ? 2 : 0;
+  return `AED ${n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
+};

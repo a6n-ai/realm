@@ -1,22 +1,23 @@
 import { useConsoleRouter } from "@foundry/console/router";
-import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useSearch } from "@tanstack/react-router";
 import { PageHeader } from "../../../components/shell/page-header";
 
 export const Route = createFileRoute("/app/staff/kitchen")({ component: KitchenLayout });
 
 const CATALOG = "/app/staff/kitchen/catalog";
-const CATALOG_PAGES: Record<string, string> = { plans: "Plans", ingredients: "Ingredients", delivery: "Delivery settings" };
+const CATALOG_PAGES: Record<string, string> = { plans: "Plans", dishes: "Dishes", "meal-sizes": "Meal sizes", ingredients: "Ingredients", delivery: "Delivery settings" };
 
 function KitchenLayout() {
   const pathname = useConsoleRouter().usePathname().replace(/\/$/, "");
+  const { from } = useSearch({ strict: false });
   // Daily labels draws its own header.
   if (pathname.endsWith("/kitchen/labels")) return <Outlet />;
-  const page = CATALOG_PAGES[pathname.split("/kitchen/catalog/")[1] ?? ""];
+  const page = CATALOG_PAGES[from === "dishes" ? "dishes" : (pathname.split("/kitchen/catalog/")[1] ?? "")];
   const crumbs = page
     ? [{ label: "Catalog", to: CATALOG }, { label: page }]
     : pathname.endsWith("/kitchen/catalog")
       ? [{ label: "Catalog" }]
-      : // A dish page sits under Weekly menus.
+      : // A dish page opened from the cycle screen sits under Weekly menus.
         [{ label: "Kitchen" }, { label: "Weekly menus" }];
   return (
     <>

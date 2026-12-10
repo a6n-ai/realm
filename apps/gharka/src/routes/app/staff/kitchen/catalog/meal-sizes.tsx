@@ -1,0 +1,89 @@
+import { DeniedState, ErrorState } from "@foundry/console/error-state";
+import { ListSkeleton } from "@foundry/console/list-skeleton";
+import { ResourceTable } from "@foundry/console/resource-table";
+import { SearchInput, Toolbar } from "@foundry/console/toolbar";
+import { Badge } from "@foundry/ui/badge";
+import { Checkbox } from "@foundry/ui/checkbox";
+import { Input } from "@foundry/ui/input";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { useState } from "react";
+import { Field } from "../../../../../components/customers/forms";
+import { aed } from "../../../../../components/kitchen/format";
+import { FormDialog } from "../../../../../components/page/form-dialog";
+import { Panel } from "../../../../../components/page/panel";
+import { mealSizesFn, updateMealSizeFn } from "../../../../../lib/catalog/catalog.fns";
+import type { MealSizeRow } from "../../../../../lib/catalog/service";
+import { errorText } from "../../../../../lib/error-copy";
+
+export const Route = createFileRoute("/app/staff/kitchen/catalog/meal-sizes")({
+  loader: () => mealSizesFn(),
+  pendingComponent: () => <ListSkeleton />,
+  errorComponent: ({ error }) => {
+    const router = useRouter();
+    return <ErrorState error={error} errorText={errorText} onRetry={() => void router.invalidate()} />;
+  },
+  component: MealSizesPage,
+});
+
+function MealSizesPage() {
+  const data = Route.useLoaderData();
+  const [q, setQ] = useState("");
+  const [editing, setEditing] = useState<MealSizeRow | null>(null);
+  if (!data) return <DeniedState />;
+  const needle = q.trim().toLowerCase();
+  const rows = needle ? data.mealSizes.filter((m) => m.name.toLowerCase().includes(needle)) : data.mealSizes;
+
+  return (
+    <div className="grid gap-2 pb-8">
+      <Toolbar search={<SearchInput value={q} onChange={setQ} placeholder="Search meal sizes" />} />
+      <Panel>
+        <ResourceTable
+          label="Meal sizes"
+          rows={rows}
+          rowKey={(m) => m.id}
+          rowLabel={(m) => m.name}
+          menu={data.canEdit ? (m) => [{ label: "Edit", onSelect: () => setEditing(m) }] : undefined}
+          empty={needle ? "No meal size matches that search." : "No meal sizes yet. Import the workbook to add them."}
+          columns={[
+            { header: "Meal size", kind: "name", cell: (m) => m.name },
+            { header: "GU per meal", secondary: true, cell: (m) => <span className="block min-w-64 whitespace-normal">{m.items.map((i) => `${i.label} ${i.gu}`).join(" · ")}</span> },
+            { header: "kcal a day", numeric: true, secondary: true, cell: (m) => `${m.kcalMin} to ${m.kcalMax}` },
+            { header: "Price a day", numeric: true, cell: (m) => aed(m.priceAed) },
+            { header: "Status", cell: (m) => (m.active ? <Badge variant="secondary">On sale</Badge> : <Badge variant="outline">Off</Badge>) },
+          ]}
+        />
+      </Panel>
+      {editing ? <MealSizeDialog key={editing.id} size={editing} onClose={() => setEditing(null)} /> : null}
+    </div>
+  );
+}
+
+function MealSizeDialog({ size, onClose }: { size: MealSizeRow; onClose: () => void }) {
+  const [price, setPrice] = useState(String(size.priceAed));
+  const [active, setActive] = useState(size.active);
+  const [gu, setGu] = useState(() => Object.fromEntries(size.items.map((i) => [i.id, String(i.gu)])));
+  return (
+    <FormDialog
+      title={`Edit ${size.name}`}
+      description={`${size.meals === "full" ? "New orders use this price, and so does the public plan page." : "New orders use this price."} Changing the amounts also changes the portions and calories shown, including on the public menu.`}
+      run={() => updateMealSizeFn({ data: { id: size.id, priceAed: Number(price), active, items: size.items.map((i) => ({ id: i.id, gu: Number(gu[i.id]) })) } })}
+      success="Meal size saved"
+      onClose={onClose}
+    >
+      <Field id="ms-price" label="Price, AED a day">
+        <Input id="ms-price" type="number" inputMode="decimal" step="0.01" min="0.01" max={10000} required value={price} onChange={(e) => setPrice(e.target.value)} />
+      </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {size.items.map((i) => (
+          <Field key={i.id} id={`ms-${i.id}`} label={`${i.label}, GU`}>
+            <Input id={`ms-${i.id}`} type="number" inputMode="decimal" step="0.01" min="0.01" max={100} required value={gu[i.id]} onChange={(e) => setGu({ ...gu, [i.id]: e.target.value })} />
+          </Field>
+        ))}
+      </div>
+      <label className="flex items-center gap-2 text-sm">
+        <Checkbox checked={active} onCheckedChange={(v) => setActive(v === true)} />
+        On sale
+      </label>
+    </FormDialog>
+  );
+}

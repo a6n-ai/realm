@@ -4,7 +4,7 @@ import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
 import { priceOrder } from "../discounts/pricing";
 import { createDiscountService } from "../discounts/service";
-import { fromIso, isDeliveryDay, startWindow, toIso } from "../plan-builder";
+import { fromIso, isDeliveryDay, type MealsId, type PortionId, startWindow, TIER_OF, toIso } from "../plan-builder";
 import { createOwnerService } from "../owners/service";
 import { createSettingsService } from "../settings/service";
 import { cutoffAt, deliveryDates, nextDeliveryAfter } from "./schedule";
@@ -31,6 +31,7 @@ export type OrderRow = {
   paymentStatus: string;
   createdAt: number;
 };
+export type SellableMealSize = { id: string; planKey: string; planName: string; tier: "S" | "M" | "L"; meals: MealsId; name: string; priceAed: number };
 export type DeliveryRow = { id: string; date: string; status: string; cutoffAt: number; makeupFor: string | null };
 export type ActivityData = Record<string, string | number | null>;
 export type ActivityRow = { id: string; type: string; createdAt: number; actorName: string | null; data: ActivityData | null };
@@ -67,6 +68,15 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
   const span = (t: string) => sql`(SELECT order_id, min(date) AS first_date, max(date) AS last_date,
       min(CASE WHEN date >= ${t} THEN date END) AS next_date, sum(date >= ${t}) AS remaining
     FROM deliveries WHERE organization_id = ${org} AND status = 'scheduled' GROUP BY order_id)`;
+
+  // What can be sold: an active meal size of an active plan in this kitchen.
+  const sellable = (where: SQL = sql`1 = 1`) =>
+    db.all<{ id: string; plan_key: string; plan_name: string; tier: PortionId; meals: MealsId; name: string; base_price: number }>(
+      sql`SELECT m.id, p.key AS plan_key, p.name AS plan_name, m.tier, m.composition_key AS meals, m.name, m.base_price
+        FROM meal_sizes m JOIN plans p ON p.id = m.plan_id AND p.organization_id = m.organization_id
+        WHERE m.organization_id = ${org} AND m.active = 1 AND p.active = 1 AND m.composition_key IS NOT NULL AND ${where}
+        ORDER BY p.sort_order, CASE m.tier WHEN 'small' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END, m.rowid`,
+    );
 
   const select = (t: string) => sql`SELECT o.*, w.name AS owner_name, c.name AS customer_name, c.phone AS customer_phone, coalesce(p.name, o.plan_key) AS plan_name,
       s.first_date, s.last_date, s.next_date, coalesce(s.remaining, 0) AS remaining
@@ -136,15 +146,15 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       };
     },
 
-    /** Price a plan on the server: the client never sends money. */
-    async quote(planKey: string, tier: string, days: number) {
-      const [[p], rules] = await Promise.all([
-        db.all<Raw>(sql`SELECT price_s, price_m, price_l FROM plans WHERE organization_id = ${org} AND key = ${planKey} AND active = 1`),
-        createDiscountService(db, org).active(),
-      ]);
-      if (!p) return null;
-      const perDay = p[`price_${tier.toLowerCase()}`] as number;
-      return { pricePerDay: perDay, ...priceOrder(perDay, days, rules) };
+    async mealSizes(): Promise<SellableMealSize[]> {
+      return (await sellable()).map((m) => ({ id: m.id, planKey: m.plan_key, planName: m.plan_name, tier: TIER_OF[m.tier], meals: m.meals, name: m.name, priceAed: m.base_price / 100 }));
+    },
+
+    /** Price a meal size on the server: the client never sends money. Null when it cannot be sold. */
+    async quote(mealSizeId: string, days: number) {
+      const [[m], rules] = await Promise.all([sellable(sql`m.id = ${mealSizeId}`), createDiscountService(db, org).active()]);
+      if (!m) return null;
+      return { planKey: m.plan_key, tier: TIER_OF[m.tier], meals: m.meals, pricePerDay: m.base_price, ...priceOrder(m.base_price, days, rules) };
     },
 
     async create(input: CreateOrderInput, actor: Actor): Promise<OrderResult> {
@@ -154,7 +164,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       if (start < startWindow(new Date(now()), rules).earliest) return { ok: false, code: "start_too_soon" };
       const [customer] = await db.all<{ id: string }>(sql`SELECT id FROM customers WHERE id = ${input.customerId} AND organization_id = ${org}`);
       if (!customer) return { ok: false, code: "not_found" };
-      const price = await this.quote(input.planKey, input.tier, input.days);
+      const price = await this.quote(input.mealSizeId, input.days);
       if (!price) return { ok: false, code: "invalid" };
 
       const [address] = await db.all<Raw>(sql`SELECT id, building, street, area, emirate, instructions FROM customer_addresses
@@ -186,14 +196,14 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       const at = now();
       await atomic(db, () => [
         sql`INSERT INTO orders (id, created_at, created_by, updated_at, updated_by, organization_id, customer_id, plan_key, tier, meals, days, start_date,
-            price_per_day, discount_pct, discount, total, status, payment_status, address_id, address_text, notes, source, owner_id)
-          VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${input.customerId}, ${input.planKey}, ${input.tier}, ${input.meals}, ${input.days},
-            ${input.startDate}, ${price.pricePerDay}, ${price.discountPct}, ${price.discount}, ${price.total}, 'active', 'unpaid', ${(address?.id as string) ?? null}, ${addressText}, ${input.notes ?? null}, 'staff', ${ownerId})`,
+            price_per_day, discount_pct, discount, total, status, payment_status, address_id, address_text, notes, source, owner_id, meal_size_id)
+          VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${input.customerId}, ${price.planKey}, ${price.tier}, ${price.meals}, ${input.days},
+            ${input.startDate}, ${price.pricePerDay}, ${price.discountPct}, ${price.discount}, ${price.total}, 'active', 'unpaid', ${(address?.id as string) ?? null}, ${addressText}, ${input.notes ?? null}, 'staff', ${ownerId}, ${input.mealSizeId})`,
         ...dates.map(
           (d) => sql`INSERT INTO deliveries (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, date, status, cutoff_at)
             VALUES (${newId("dlv")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${id}, ${d}, 'scheduled', ${cutoffAt(d, rules)})`,
         ),
-        activity(id, actor, "created", { plan: input.planKey, tier: input.tier, days: input.days, start: input.startDate, total: price.total, discount: price.discount, inquiry: input.inquiryId ?? null }),
+        activity(id, actor, "created", { plan: price.planKey, tier: price.tier, meals: price.meals, days: input.days, start: input.startDate, total: price.total, discount: price.discount, inquiry: input.inquiryId ?? null }),
         ...(input.inquiryId
           ? [
               sql`UPDATE inquiries SET stage = 'converted', order_id = ${id}, next_follow_up_at = NULL, updated_at = ${at}, updated_by = ${actor.userId}

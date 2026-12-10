@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayPrice, fromIso, lastDelivery, startWindow, toIso } from "./plan-builder";
+import { dayPrice, formatAed, fromIso, lastDelivery, startWindow, toIso } from "./plan-builder";
 
 describe("plan builder", () => {
   it("matches the Figma example: 26 days from Wed 9 Dec ends Thu 7 Jan", () => {
@@ -14,5 +14,9 @@ describe("plan builder", () => {
 
   it("prices Balanced Medium at AED 90 a day", () => {
     expect(dayPrice({ S: 79, M: 90, L: 102 }, "medium", "full") * 26).toBe(2340);
+  });
+
+  it("shows two decimals only when there are fils", () => {
+    expect([93.5, 280.5, 2431, 93.1 * 10].map(formatAed)).toEqual(["AED 93.50", "AED 280.50", "AED 2,431", "AED 931"]);
   });
 });

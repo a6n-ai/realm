@@ -1,56 +1,15 @@
 import { FormError } from "@foundry/console/form-error";
-import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
 import { Textarea } from "@foundry/ui/textarea";
-import { toast } from "@foundry/ui/toast";
-import { useRouter } from "@tanstack/react-router";
-import { type FormEvent, useState } from "react";
-import { errorText } from "../../lib/error-copy";
+import { useState } from "react";
 import { recordPaymentFn, refundPaymentFn } from "../../lib/payments/payments.fns";
 import { MANUAL_METHODS } from "../../lib/payments/schemas";
 import { payFromWalletFn } from "../../lib/wallet/wallet.fns";
 import { Choice, Field } from "../customers/forms";
+import { Actions, useSubmit } from "../page/form-dialog";
 import { aedText } from "../orders/format";
 import { ResponsiveDialog } from "../responsive-dialog";
 import { methodLabel } from "./format";
-
-type Refusal = { ok: false; code: string; message?: string };
-
-function useSubmit(run: () => Promise<{ ok: true } | Refusal>, success: string, onClose: () => void) {
-  const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setPending(true);
-    try {
-      const res = await run();
-      if (!res.ok) return setError(res.message ?? errorText(new Error(res.code)));
-      toast.success(success);
-      await router.invalidate();
-      onClose();
-    } catch (err) {
-      setError(errorText(err));
-    } finally {
-      setPending(false);
-    }
-  }
-  return { submit, error, pending };
-}
-
-function Actions({ onClose, pending, label }: { onClose: () => void; pending: boolean; label: string }) {
-  return (
-    <div className="flex justify-end gap-2">
-      <Button type="button" variant="outline" onClick={onClose}>
-        Cancel
-      </Button>
-      <Button type="submit" disabled={pending}>
-        {label}
-      </Button>
-    </div>
-  );
-}
 
 export function RecordPaymentDialog({ orderId, outstandingAed, onClose }: { orderId: string; outstandingAed: number; onClose: () => void }) {
   const [method, setMethod] = useState<(typeof MANUAL_METHODS)[number]>("cash");

@@ -1,17 +1,16 @@
 import { FormError } from "@foundry/console/form-error";
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
-import { Label } from "@foundry/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@foundry/ui/select";
 import { Textarea } from "@foundry/ui/textarea";
 import { toast } from "@foundry/ui/toast";
 import { useRouter } from "@tanstack/react-router";
-import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { errorText } from "../../lib/error-copy";
 import { createOrderFn, newOrderDataFn } from "../../lib/orders/orders.fns";
 import { DURATIONS, formatAed, formatDay, fromIso, isDeliveryDay, lastDelivery, MEAL_OPTIONS } from "../../lib/plan-builder";
 import { deliveryDaysLabel } from "../../lib/rules";
 import { pctText, priceOrder } from "../../lib/discounts/pricing";
+import { Choice, Field } from "../customers/forms";
 import { ResponsiveDialog } from "../responsive-dialog";
 
 type Data = NonNullable<Awaited<ReturnType<typeof newOrderDataFn>>>;
@@ -20,32 +19,6 @@ const TIERS = [
   { value: "M", label: "Medium" },
   { value: "L", label: "Large" },
 ] as const;
-
-function Field({ id, label, children }: { id: string; label: string; children: ReactNode }) {
-  return (
-    <div className="grid gap-2">
-      <Label htmlFor={id}>{label}</Label>
-      {children}
-    </div>
-  );
-}
-
-function Pick({ id, value, options, onChange, placeholder }: { id: string; value: string; options: { value: string; label: string }[]; onChange: (v: string) => void; placeholder: string }) {
-  return (
-    <Select value={value} onValueChange={(v) => v && onChange(v as string)}>
-      <SelectTrigger id={id} className="w-full">
-        <SelectValue placeholder={placeholder}>{options.find((o) => o.value === value)?.label ?? placeholder}</SelectValue>
-      </SelectTrigger>
-      <SelectContent>
-        {options.map((o) => (
-          <SelectItem key={o.value} value={o.value}>
-            {o.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-}
 
 export type OrderPrefill = { planKey?: string | null; tier?: string | null; days?: number | null; start?: string | null; notes?: string | null };
 
@@ -66,7 +39,7 @@ export function NewOrderDialog({
   }, []);
 
   return (
-    <ResponsiveDialog open onOpenChange={(o) => !o && onClose()} title="New order" description={`Priced from the kitchen's plan prices.${data ? ` Deliveries run ${deliveryDaysLabel(data.rules)}.` : ""}`}>
+    <ResponsiveDialog open onOpenChange={(o) => !o && onClose()} title="New order" description={`Priced from the kitchen's meal sizes.${data ? ` Deliveries run ${deliveryDaysLabel(data.rules)}.` : ""}`}>
       {data ? (
         <OrderForm data={data} fixedCustomer={fixedCustomer} inquiryId={inquiryId} prefill={prefill} onClose={onClose} onCreated={onCreated} />
       ) : loadError ? (
@@ -90,7 +63,7 @@ function OrderForm({
   const [customerId, setCustomerId] = useState(fixedCustomer ?? "");
   const addresses = data.addresses.filter((a) => a.customerId === customerId);
   const [addressId, setAddressId] = useState("");
-  const [planKey, setPlanKey] = useState(data.plans.find((p) => p.key === prefill.planKey)?.key ?? data.plans[0]?.key ?? "");
+  const [planKey, setPlanKey] = useState(prefill.planKey ?? "");
   const [tier, setTier] = useState<"S" | "M" | "L">(prefill.tier === "S" || prefill.tier === "L" ? prefill.tier : "M");
   const [meals, setMeals] = useState<string>("full");
   const [days, setDays] = useState(String(prefill.days ?? 26));
@@ -102,11 +75,16 @@ function OrderForm({
 
   // The customer's default address unless staff pick another.
   const address = addressId || addresses.find((a) => a.isDefault)?.id || "";
-  const plan = data.plans.find((p) => p.key === planKey);
+  // Only what is on sale is offered: a choice that is not falls back to Medium, the full day.
+  const plans = [...new Map(data.mealSizes.map((m) => [m.planKey, m.planName]))].map(([value, label]) => ({ value, label }));
+  const ofPlan = data.mealSizes.filter((m) => m.planKey === planKey);
+  const planSizes = ofPlan.length ? ofPlan : data.mealSizes.filter((m) => m.planKey === plans[0]?.value);
+  const ofTier = planSizes.filter((m) => m.tier === (planSizes.some((x) => x.tier === tier) ? tier : planSizes.some((x) => x.tier === "M") ? "M" : planSizes[0]?.tier));
+  const size = ofTier.find((m) => m.meals === meals) ?? ofTier.find((m) => m.meals === "full") ?? ofTier[0];
   const n = Number(days);
   const validStart = Boolean(start) && isDeliveryDay(fromIso(start), data.rules) && start >= data.earliest;
-  // Display only: the server prices the order again from the plans table.
-  const quote = plan && n > 0 ? priceOrder(Math.round(plan.priceAed[tier] * 100), n, data.discounts) : null;
+  // Display only: the server prices the order again from the meal size.
+  const quote = size && n > 0 ? priceOrder(Math.round(size.priceAed * 100), n, data.discounts) : null;
   const total = quote ? quote.total / 100 : null;
 
   async function submit(e: FormEvent) {
@@ -114,9 +92,10 @@ function OrderForm({
     setError(null);
     if (!customerId) return setError("Pick a customer.");
     if (!validStart) return setError("Start on a delivery day, on or after the earliest date.");
+    if (!size) return setError("Pick a meal size.");
     setPending(true);
     try {
-      const res = await createOrderFn({ data: { customerId, planKey, tier, meals, days: n, startDate: start, addressId: address || undefined, notes, inquiryId } });
+      const res = await createOrderFn({ data: { customerId, mealSizeId: size.id, days: n, startDate: start, addressId: address || undefined, notes, inquiryId } });
       if (!res.ok) return setError(errorText(new Error(res.code)));
       toast.success("Order created");
       await router.invalidate();
@@ -129,14 +108,14 @@ function OrderForm({
     }
   }
 
-  if (!data.plans.length) return <FormError error="No plans yet. Import the kitchen workbook first." />;
+  if (!size) return <FormError error="No meal sizes on sale. Set them in Catalog, Meal sizes." />;
   if (!data.customers.length && !fixedCustomer) return <FormError error="Add a customer first." />;
 
   return (
     <form onSubmit={submit} className="grid gap-4">
       {fixedCustomer ? null : (
         <Field id="ord-customer" label="Customer">
-          <Pick
+          <Choice
             id="ord-customer"
             value={customerId}
             onChange={(v) => {
@@ -151,7 +130,7 @@ function OrderForm({
       {customerId ? (
         <Field id="ord-address" label="Deliver to">
           {addresses.length ? (
-            <Pick id="ord-address" value={address} onChange={setAddressId} placeholder="Pick an address" options={addresses.map((a) => ({ value: a.id, label: a.label }))} />
+            <Choice id="ord-address" value={address} onChange={setAddressId} placeholder="Pick an address" options={addresses.map((a) => ({ value: a.id, label: a.label }))} />
           ) : (
             <p className="text-sm text-muted-foreground">No address on file. Add one on the customer's page before the first delivery.</p>
           )}
@@ -159,13 +138,13 @@ function OrderForm({
       ) : null}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id="ord-plan" label="Plan">
-          <Pick id="ord-plan" value={planKey} onChange={setPlanKey} placeholder="Plan" options={data.plans.map((p) => ({ value: p.key, label: p.name }))} />
+          <Choice id="ord-plan" value={size.planKey} onChange={setPlanKey} placeholder="Plan" options={plans} />
         </Field>
         <Field id="ord-tier" label="Portion">
-          <Pick id="ord-tier" value={tier} onChange={(v) => setTier(v as typeof tier)} placeholder="Portion" options={[...TIERS]} />
+          <Choice id="ord-tier" value={size.tier} onChange={setTier} placeholder="Portion" options={TIERS.filter((t) => planSizes.some((m) => m.tier === t.value))} />
         </Field>
         <Field id="ord-meals" label="Meals">
-          <Pick id="ord-meals" value={meals} onChange={setMeals} placeholder="Meals" options={MEAL_OPTIONS.map((m) => ({ value: m.id, label: m.label }))} />
+          <Choice id="ord-meals" value={size.meals} onChange={setMeals} placeholder="Meals" options={MEAL_OPTIONS.filter((o) => ofTier.some((m) => m.meals === o.id)).map((o) => ({ value: o.id, label: o.label }))} />
         </Field>
         <Field id="ord-days" label="Delivery days">
           <div className="flex gap-2">

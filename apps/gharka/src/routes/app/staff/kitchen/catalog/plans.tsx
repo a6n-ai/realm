@@ -1,7 +1,9 @@
 import { DeniedState, ErrorState } from "@foundry/console/error-state";
 import { ListSkeleton } from "@foundry/console/list-skeleton";
 import { ResourceTable } from "@foundry/console/resource-table";
+import { ConsoleLink } from "@foundry/console/router";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { LINK } from "../../../../../components/link-class";
 import { Panel } from "../../../../../components/page/panel";
 import { errorText } from "../../../../../lib/error-copy";
 import { plansFn } from "../../../../../lib/kitchen/kitchen.fns";
@@ -23,7 +25,13 @@ function PlansPage() {
   if (!plans) return <DeniedState />;
   return (
     <div className="grid gap-2 pb-8">
-      <p className="px-4 text-sm text-muted-foreground">Daily targets and recommended prices for the Small / Medium / Large portions.</p>
+      <p className="px-4 text-sm text-muted-foreground">
+        Daily targets for the Small / Medium / Large portions. Prices are set on{" "}
+        <ConsoleLink to="/app/staff/kitchen/catalog/meal-sizes" className={LINK}>
+          Meal sizes
+        </ConsoleLink>
+        .
+      </p>
       <Panel>
         <ResourceTable
           label="Plans"
@@ -39,7 +47,6 @@ function PlansPage() {
             ) },
             { header: "kcal S / M / L", numeric: true, cell: (p) => `${n(p.kcal.S)} / ${n(p.kcal.M)} / ${n(p.kcal.L)}` },
             { header: "Protein S / M / L", numeric: true, secondary: true, cell: (p) => `${n(p.protein.S)} / ${n(p.protein.M)} / ${n(p.protein.L)} g` },
-            { header: "AED a day S / M / L", numeric: true, cell: (p) => `${p.priceAed.S} / ${p.priceAed.M} / ${p.priceAed.L}` },
           ]}
         />
       </Panel>
