@@ -5,7 +5,7 @@ import { brandOfSite, campaignsOnRelay, embedMode } from "./embed-flag";
 
 export class OldEngineClosedError extends AppError {
   constructor() {
-    super("Campaigns for this brand are created and sent in Relay now. Open the Campaigns page to use the new screens.", 409);
+    super("Campaigns for this brand now go through Relay. If the Relay screens do not show, ask an admin to finish the setup.", 409);
   }
 }
 

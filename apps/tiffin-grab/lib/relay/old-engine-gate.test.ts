@@ -35,6 +35,12 @@ describe("assertOldEngineOpen", () => {
     expect(() => assertOldEngineOpen("tiffingrab")).not.toThrow();
   });
 
+  it("does not send the operator back to the page they are already on", () => {
+    mode = "all";
+    expect(() => assertOldEngineOpen(null)).toThrow(/Campaigns for this brand now go through Relay\. If the Relay screens do not show, ask an admin to finish the setup\./);
+    expect(() => assertOldEngineOpen(null)).not.toThrow(/Open the Campaigns page/);
+  });
+
   it("closes both brands when the flag is all", () => {
     mode = "all";
     expect(() => assertOldEngineOpen(null)).toThrow(OldEngineClosedError);

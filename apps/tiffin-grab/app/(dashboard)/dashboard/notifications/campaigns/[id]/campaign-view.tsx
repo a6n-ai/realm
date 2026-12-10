@@ -12,6 +12,7 @@ import { parseStep } from "@relay/engine/ui/campaign-flow/steps";
 import { CampaignRetriggerButton } from "@relay/engine/ui/campaign-retrigger-button";
 import { CampaignRetryFailedButton } from "@relay/engine/ui/campaign-retry-failed-button";
 import { formatConsentDate } from "@relay/engine/ui/date";
+import { RelayNotSetUpNotice } from "@/components/campaigns/relay-notices";
 import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert";
 import { BRANDS, SITES } from "@/lib/brand";
 import type { CampaignDetail } from "@/lib/notifications/campaigns.page-data";
@@ -24,10 +25,12 @@ const SENDERS = SITES.filter((b) => b !== "tiffingrab").map((b) => ({ value: b, 
 // Oldest notification_outbox row in prod: earlier per-recipient send rows were lost.
 const OUTBOX_KEPT_SINCE = Date.UTC(2026, 8, 28, 11);
 
-export function CampaignView({ detail: row, step, bulkRuns, logs }: { detail: CampaignDetail; step: string | undefined; bulkRuns: ReactNode; logs: ReactNode }) {
+/** `closed`: the brand's campaigns go through Relay but Relay is not set up, so nothing here may create, send or copy a campaign. */
+export function CampaignView({ detail: row, step, bulkRuns, logs, closed = false }: { detail: CampaignDetail; step: string | undefined; bulkRuns: ReactNode; logs: ReactNode; closed?: boolean }) {
   const { isSystem, sendable, failedCount, staleGroupNames, content, previewContent, lists, timeZone, from, footer, unsubscribes, counts } = row;
   const retriggerable =
     !isSystem &&
+    !closed &&
     (row.status === "sent" || row.status === "completed" || row.status === "paused" || row.status === "cancelled");
   const staleAlert = staleGroupNames.length ? (
     <Alert variant="warning">
@@ -38,7 +41,7 @@ export function CampaignView({ detail: row, step, bulkRuns, logs }: { detail: Ca
     </Alert>
   ) : null;
 
-  if (sendable) {
+  if (sendable && !closed) {
     const channel = row.channels[0] ?? "email";
     // data-campaign-editor hides the section chrome and floating buttons (app.css).
     return (
@@ -72,6 +75,7 @@ export function CampaignView({ detail: row, step, bulkRuns, logs }: { detail: Ca
 
   return (
     <div className="space-y-6">
+      {closed ? <RelayNotSetUpNotice /> : null}
       <BackButton
         href={isSystem ? "/dashboard/notifications/templates" : "/dashboard/notifications/campaigns"}
         label={isSystem ? "Templates" : "All campaigns"}
@@ -86,7 +90,7 @@ export function CampaignView({ detail: row, step, bulkRuns, logs }: { detail: Ca
           </p>
         </div>
         <div className="flex gap-2">
-          {!isSystem && (
+          {!isSystem && !closed && (
             <CampaignDuplicateButton campaignPublicId={row.publicId} campaignName={row.name} lists={lists} timeZone={timeZone} />
           )}
           {!isSystem && row.sentAt != null && <RefreshResultsButton campaignPublicId={row.publicId} />}

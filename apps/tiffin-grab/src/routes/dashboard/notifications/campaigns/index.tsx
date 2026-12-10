@@ -4,6 +4,7 @@ import { CampaignsTable } from "@/app/(dashboard)/dashboard/notifications/campai
 import { NewCampaignButtons } from "@/app/(dashboard)/dashboard/notifications/campaigns/new-campaign-buttons";
 import { SesQuotaCards } from "@/app/(dashboard)/dashboard/notifications/campaigns/ses-quota-cards";
 import { SitePicker } from "@/app/(dashboard)/dashboard/settings/_components/site-picker";
+import { EmailGroupNotice, RelayNotSetUpNotice } from "@/components/campaigns/relay-notices";
 import { RelayCampaignsScreen } from "@/components/campaigns/relay-campaigns-screen";
 import { SectionCard } from "@/components/ds";
 import { SectionDateRange } from "@/components/filters/section-date-range";
@@ -25,10 +26,20 @@ export const Route = createFileRoute("/dashboard/notifications/campaigns/")({
   pendingComponent: Loading,
   component: function CampaignsPage() {
     const data = Route.useLoaderData();
-    if (data.relay) return <RelayCampaignsScreen brand={data.mode.brand} screen={{ kind: "list" }} />;
+    const { emailGroup } = Route.useSearch();
+    if (data.relay) {
+      return (
+        <div className="space-y-6">
+          {emailGroup ? <EmailGroupNotice /> : null}
+          <RelayCampaignsScreen brand={data.mode.brand} screen={{ kind: "list" }} />
+        </div>
+      );
+    }
     const { mode, quota, table, buttons } = data;
+    const closed = mode.gated && !mode.onRelay;
     return (
       <div className="space-y-6">
+        {closed ? <RelayNotSetUpNotice /> : null}
         {mode.anyOn ? <SitePicker site={siteOfBrand(mode.brand)} href="/dashboard/notifications/campaigns" /> : null}
         <SectionDateRange />
         <Await promise={quota} fallback={null}>
@@ -37,7 +48,7 @@ export const Route = createFileRoute("/dashboard/notifications/campaigns/")({
         <SectionCard
           title="Campaigns"
           subtitle="Marketing sends. Every message carries an unsubscribe link and the sender's postal address."
-          action={<NewCampaignButtons {...buttons} />}
+          action={closed ? undefined : <NewCampaignButtons {...buttons} />}
         >
           <CampaignsTable spec={CAMPAIGNS_SPEC} {...table} />
         </SectionCard>

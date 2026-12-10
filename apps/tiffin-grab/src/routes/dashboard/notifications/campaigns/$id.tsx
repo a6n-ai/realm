@@ -16,18 +16,19 @@ export const Route = createFileRoute("/dashboard/notifications/campaigns/$id")({
     const mode = await loadCampaignsMode({ data: { site: deps.query.site } });
     // A TiffinGrab id keeps its old page; a Relay campaign has a Relay id, so the two never meet.
     if (mode.onRelay && !(await isOldCampaign({ data: params.id }))) return { relay: true as const, mode, id: params.id };
-    return { relay: false as const, ...(await loadCampaign({ data: { id: params.id, query: deps.query } })) };
+    return { relay: false as const, closed: mode.gated && !mode.onRelay, ...(await loadCampaign({ data: { id: params.id, query: deps.query } })) };
   },
   pendingComponent: Loading,
   component: function CampaignPage() {
     const data = Route.useLoaderData();
     if (data.relay) return <RelayCampaignsScreen key={data.id} brand={data.mode.brand} screen={{ kind: "view", id: data.id }} />;
-    const { detail, runs, logs } = data;
+    const { detail, runs, logs, closed } = data;
     return (
       <CampaignView
         key={detail.publicId}
         detail={detail}
         step={Route.useSearch().step}
+        closed={closed}
         bulkRuns={<BulkRunsList runs={runs} timeZone={detail.timeZone} />}
         logs={logs && <LogsTable spec={LOGS_SPEC} {...logs} />}
       />
