@@ -26,4 +26,6 @@ export const relayOutbox = pgTable("relay_outbox", {
   index("relay_outbox_due_idx").on(t.nextAttemptAt).where(sql`${t.status} = 'pending'`),
   index("relay_outbox_key_prefix_idx").on(t.idempotencyKey.op("text_pattern_ops")),
   index("relay_outbox_recipient_idx").on(t.recipientId, t.createdAt),
+  // Latest send of an event to an address (invite and reminder state on the Customers and Payments lists), once per row.
+  index("relay_outbox_recipient_event_idx").on(t.recipientEmail, t.event, t.createdAt.desc()),
 ]);
