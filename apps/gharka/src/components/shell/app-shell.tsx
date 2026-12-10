@@ -11,16 +11,13 @@ import {
   SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
   SidebarProvider,
   SidebarRail,
-  SidebarSeparator,
   useSidebar,
 } from "@foundry/ui/sidebar";
-import { ChevronRightIcon, type LucideIcon } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import { Fragment, type ReactNode, useEffect, useState } from "react";
+import { SECTION_ICONS } from "../nav";
 
 // Off canvas the sidebar is only moved out of view, so take it out of the tab order too.
 function Panel({ children }: { children: ReactNode }) {
@@ -53,47 +50,80 @@ function Row({ item, current }: { item: NavItem; current: boolean }) {
   );
 }
 
-// A labelled group is one row that opens onto its pages, TiffinGrab's way. It follows the current page
-// until the user opens or closes it; moving into it drops that choice.
-function Section({ group, icon: Icon, active }: { group: NavGroup; icon?: LucideIcon; active?: NavItem }) {
-  const holds = group.items.some((i) => i === active);
-  const [chosen, setChosen] = useState<boolean | null>(null);
-  const [held, setHeld] = useState(holds);
-  if (held !== holds) {
-    setHeld(holds);
-    if (holds) setChosen(null);
+// Vercel's way: the sidebar is one flat list. A group is a row that swaps the list for its own pages, with a
+// row back. It follows the current page until the user moves in or out; changing page drops that choice.
+function Nav({ groups, active }: { groups: NavGroup[]; active?: NavItem }) {
+  const pathname = useConsoleRouter().usePathname();
+  const [chosen, setChosen] = useState<string | null | undefined>(undefined);
+  // The group last left, so focus returns to its row.
+  const [left, setLeft] = useState<string>();
+  const [seen, setSeen] = useState(pathname);
+  if (seen !== pathname) {
+    setSeen(pathname);
+    setChosen(undefined);
+    setLeft(undefined);
   }
-  const open = chosen ?? holds;
+  const drills = (g: NavGroup) => Boolean(g.label) && g.items.length > 1;
+  const holding = groups.find((g) => drills(g) && g.items.some((i) => i === active))?.label ?? null;
+  const open = groups.find((g) => g.label === (chosen === undefined ? holding : chosen));
+  const row = (item: NavItem) => <Row key={item.to} item={item} current={item === active} />;
   return (
-    <SidebarMenuItem>
-      <SidebarMenuButton type="button" isActive={holds} aria-expanded={open} onClick={() => setChosen(!open)} className={ROW}>
-        {Icon ? <Icon strokeWidth={1.5} /> : null}
-        <span>{group.label}</span>
-        <ChevronRightIcon aria-hidden strokeWidth={1.5} className={`ml-auto transition-transform duration-150 motion-reduce:transition-none ${open ? "rotate-90" : ""}`} />
-      </SidebarMenuButton>
-      {open ? (
-        <SidebarMenuSub className="mt-0.5">
-          {group.items.map((item) => (
-            <SidebarMenuSubItem key={item.to}>
-              <SidebarMenuSubButton
-                isActive={item === active}
-                className="h-8 text-muted-foreground hover:text-foreground data-active:text-foreground [&>svg]:text-current"
-                render={<ConsoleLink to={item.to} aria-current={item === active ? "page" : undefined} />}
-              >
-                {item.icon ? <item.icon strokeWidth={1.5} /> : null}
-                <span>{item.label}</span>
-              </SidebarMenuSubButton>
-            </SidebarMenuSubItem>
-          ))}
-        </SidebarMenuSub>
-      ) : null}
-    </SidebarMenuItem>
+    <nav aria-label="Primary">
+      <SidebarGroup>
+        <SidebarMenu>
+          {open ? (
+            <>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  type="button"
+                  autoFocus={chosen !== undefined}
+                  aria-label={`Back from ${open.label}`}
+                  onClick={() => {
+                    setLeft(open.label);
+                    setChosen(null);
+                  }}
+                  className="h-9 text-sm font-medium"
+                >
+                  <ChevronLeftIcon aria-hidden strokeWidth={1.5} />
+                  <span>{open.label}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              {open.items.map(row)}
+            </>
+          ) : (
+            groups.map((g) =>
+              drills(g) ? (
+                <SidebarMenuItem key={g.label}>
+                  <SidebarMenuButton
+                    type="button"
+                    autoFocus={left === g.label}
+                    isActive={g.items.some((i) => i === active)}
+                    onClick={() => setChosen(g.label)}
+                    className={ROW}
+                  >
+                    <SectionIcon label={g.label!} />
+                    <span>{g.label}</span>
+                    <ChevronRightIcon aria-hidden strokeWidth={1.5} className="ml-auto" />
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ) : (
+                <Fragment key={g.label ?? "main"}>{g.items.map(row)}</Fragment>
+              ),
+            )
+          )}
+        </SidebarMenu>
+      </SidebarGroup>
+    </nav>
   );
+}
+
+function SectionIcon({ label }: { label: string }) {
+  const Icon = SECTION_ICONS[label];
+  return Icon ? <Icon strokeWidth={1.5} /> : null;
 }
 
 export function AppShell({
   nav,
-  sectionIcons,
   brand,
   find,
   clock,
@@ -101,7 +131,6 @@ export function AppShell({
   children,
 }: {
   nav: NavGroup[];
-  sectionIcons: Record<string, LucideIcon>;
   brand: ReactNode;
   find: ReactNode;
   clock?: ReactNode;
@@ -112,7 +141,6 @@ export function AppShell({
   // The last unlabelled group (Settings, Organization) sits at the foot of the sidebar, under the clock.
   const bottom = nav.length > 1 && !nav.at(-1)?.label ? nav.at(-1) : undefined;
   const main = bottom ? nav.slice(0, -1) : nav;
-  const sections = main.filter((g) => g.label);
   const rows = (items: NavItem[]) => items.map((item) => <Row key={item.to} item={item} current={item === active} />);
   return (
     <>
@@ -130,25 +158,7 @@ export function AppShell({
             {find}
           </SidebarHeader>
           <SidebarContent className="overflow-x-hidden">
-            <nav aria-label="Primary">
-              {main
-                .filter((g) => !g.label)
-                .map((g, i) => (
-                  <SidebarGroup key={i}>
-                    <SidebarMenu>{rows(g.items)}</SidebarMenu>
-                  </SidebarGroup>
-                ))}
-              {sections.length ? (
-                <SidebarGroup>
-                  <SidebarSeparator />
-                  <SidebarMenu>
-                    {sections.map((g) => (
-                      <Section key={g.label} group={g} icon={sectionIcons[g.label!]} active={active} />
-                    ))}
-                  </SidebarMenu>
-                </SidebarGroup>
-              ) : null}
-            </nav>
+            <Nav groups={main} active={active} />
           </SidebarContent>
           <SidebarFooter>
             {clock}

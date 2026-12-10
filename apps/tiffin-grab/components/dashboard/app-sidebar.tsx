@@ -12,6 +12,7 @@ import {
   CheckIcon,
   ChefHatIcon,
   ChartLineIcon,
+  ChevronLeftIcon,
   ChevronRightIcon,
   BoxIcon,
   CoinsIcon,
@@ -54,13 +55,8 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
-  SidebarSeparator,
   useSidebar,
 } from "@foundry/ui/sidebar";
-import { Collapsible, CollapsibleContent } from "@foundry/ui/collapsible";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -340,76 +336,48 @@ export function AppSidebar({
     );
   };
 
-  const [sectionOpen, setSectionOpen] = React.useState<Record<string, boolean>>({});
-  // Navigating within a section drops the user's close, so the active section reopens.
+  // Vercel's way: a section is one row that swaps the list for its own pages, with a row back. It follows
+  // the current page until the user moves in or out; changing page drops that choice.
+  const [chosen, setChosen] = React.useState<string | null | undefined>(undefined);
+  // The section last left, so focus returns to its row.
+  const [left, setLeft] = React.useState<string>();
   const [seenPath, setSeenPath] = React.useState(pathname);
   if (seenPath !== pathname) {
     setSeenPath(pathname);
-    const holdsPage = (title: string) =>
-      (SECTIONS.flatMap((s) => s.items).find((i) => i.title === title)?.children ?? []).some((c) => isNavActive(pathname, c.href));
-    setSectionOpen((prev) => Object.fromEntries(Object.entries(prev).filter(([title]) => !holdsPage(title))));
+    setChosen(undefined);
+    setLeft(undefined);
   }
+  const listed = SECTIONS.filter((s) => s.variant === "primary" || s.variant === "section").flatMap((s) => s.items);
+  // A section the user may see only one page of is that page, not a section.
+  const drills = (item: NavItem) => allowedChildren(item).length > 1;
+  const holding = listed.find((i) => drills(i) && allowedChildren(i).some((c) => isNavActive(pathname, c.href)))?.title ?? null;
+  const openItem = listed.find((i) => drills(i) && i.title === (chosen === undefined ? holding : chosen));
 
   const renderSection = (item: NavItem) => {
     const children = allowedChildren(item);
-    const active = children.some((child) => isNavActive(pathname, child.href));
-    const open = sectionOpen[item.title] ?? active;
+    if (!drills(item)) return renderItem(children[0]!);
     const dot = children.some((child) => unread(child.href));
-    const panelId = `tg-nav-${item.title.toLowerCase().replace(/\s+/g, "-")}`;
     return (
       <SidebarMenuItem key={item.title}>
         <SidebarMenuButton
           type="button"
-          isActive={active}
+          autoFocus={left === item.title}
+          isActive={children.some((child) => isNavActive(pathname, child.href))}
           tooltip={item.title}
-          aria-expanded={open}
-          aria-controls={panelId}
-          onClick={() => setSectionOpen((prev) => ({ ...prev, [item.title]: !open }))}
+          onClick={() => setChosen(item.title)}
           className={ROW}
         >
           <item.icon className="size-4" strokeWidth={1.5} />
           <span>{item.title}</span>
           {dot ? <span aria-label="New activity" className="bg-primary ml-auto size-2 shrink-0 rounded-full" /> : null}
-          <ChevronRightIcon
-            aria-hidden
-            strokeWidth={1.5}
-            className={cn(
-              "text-muted-foreground size-4 transition-transform duration-150 motion-reduce:transition-none",
-              open && "rotate-90",
-              !dot && "ml-auto",
-            )}
-          />
+          <ChevronRightIcon aria-hidden strokeWidth={1.5} className={cn("text-muted-foreground size-4", !dot && "ml-auto")} />
         </SidebarMenuButton>
-        <Collapsible open={open}>
-          <CollapsibleContent id={panelId}>
-            <SidebarMenuSub className="mt-0.5">
-              {children.map((child) => (
-                <SidebarMenuSubItem key={child.href}>
-                  <SidebarMenuSubButton
-                    isActive={isNavActive(pathname, child.href)}
-                    className="text-muted-foreground hover:text-foreground data-active:text-foreground h-8 text-footnote transition-colors [&>svg]:text-current"
-                    render={
-                      <Link
-                        href={child.href}
-                        prefetch={false}
-                        aria-current={isNavActive(pathname, child.href) ? "page" : undefined}
-                        onMouseEnter={() => router.prefetch(child.href)}
-                        onFocus={() => router.prefetch(child.href)}
-                      />
-                    }
-                  >
-                    <NavIcon icon={child.icon} />
-                    <span>{child.title}</span>
-                  </SidebarMenuSubButton>
-                </SidebarMenuSubItem>
-              ))}
-            </SidebarMenuSub>
-          </CollapsibleContent>
-        </Collapsible>
       </SidebarMenuItem>
     );
   };
 
+  const primaryItems = SECTIONS.filter((s) => s.variant === "primary").flatMap((s) => allowedItems(s.items));
+  const sectionRows = SECTIONS.filter((s) => s.variant === "section").flatMap((s) => s.items).filter((i) => allowedChildren(i).length > 0);
   const bottomItems = SECTIONS.filter((s) => s.variant === "bottom").flatMap((s) => allowedItems(s.items));
 
   return (
@@ -426,29 +394,35 @@ export function AppSidebar({
       </SidebarHeader>
 
       <SidebarContent>
-        {SECTIONS.map((section) => {
-          if (section.variant === "primary") {
-            const items = allowedItems(section.items);
-            if (items.length === 0) return null;
-            return (
-              <SidebarGroup key={section.label}>
-                <SidebarMenu>{items.map(renderItem)}</SidebarMenu>
-              </SidebarGroup>
-            );
-          }
-          if (section.variant === "section") {
-            const rows = section.items.flatMap((item) => (allowedChildren(item).length > 0 ? [renderSection(item)] : []));
-            if (rows.length === 0) return null;
-            return (
-              <SidebarGroup key={section.label}>
-                <SidebarSeparator />
-                <SidebarMenu>{rows}</SidebarMenu>
-              </SidebarGroup>
-            );
-          }
-          return null;
-        })}
-
+        <SidebarGroup>
+          <SidebarMenu>
+            {openItem ? (
+              <>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    type="button"
+                    autoFocus={chosen !== undefined}
+                    aria-label={`Back from ${openItem.title}`}
+                    onClick={() => {
+                      setLeft(openItem.title);
+                      setChosen(null);
+                    }}
+                    className={cn(ROW, "text-foreground font-medium")}
+                  >
+                    <ChevronLeftIcon aria-hidden className="size-4" strokeWidth={1.5} />
+                    <span>{openItem.title}</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                {allowedChildren(openItem).map(renderItem)}
+              </>
+            ) : (
+              <>
+                {primaryItems.map(renderItem)}
+                {sectionRows.map(renderSection)}
+              </>
+            )}
+          </SidebarMenu>
+        </SidebarGroup>
       </SidebarContent>
 
       {repCoupon && <RepCouponCard coupon={repCoupon} />}

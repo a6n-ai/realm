@@ -1,6 +1,5 @@
 import { ConsoleLink, type ConsoleSearch } from "@foundry/console/router";
 import { SidebarTrigger } from "@foundry/ui/sidebar";
-import { ChevronLeftIcon } from "lucide-react";
 import { Fragment, type ReactNode, useEffect } from "react";
 import { CreateNewMenu } from "./add-new";
 
@@ -26,7 +25,6 @@ export function PageHeader({
 }) {
   const last = crumbs.length - 1;
   const title = titleOverride ?? crumbs[last]?.label;
-  const parent = titleOverride ? undefined : crumbs[last - 1];
 
   useEffect(() => {
     if (title) document.title = `${title} · Gharka`;
@@ -38,28 +36,26 @@ export function PageHeader({
         <div className="flex h-14 items-center justify-between gap-2 px-3">
           <div className="flex min-w-0 items-center gap-2">
             <SidebarTrigger size="icon" />
-            {parent?.to ? (
-              <ConsoleLink
-                aria-label={`Back to ${parent.label}`}
-                to={parent.to}
-                search={parent.search}
-                className="inline-flex h-9 items-center gap-1 rounded-md pr-3 pl-1.5 text-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <ChevronLeftIcon aria-hidden className="size-4" />
-                {parent.label}
-              </ConsoleLink>
-            ) : (
-              <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 px-2 text-sm text-muted-foreground">
-                {crumbs.map((c, i) => (
-                  <Fragment key={c.label}>
-                    {i > 0 ? <span aria-hidden>/</span> : null}
-                    <span className={i === last && last > 0 ? "truncate font-medium text-foreground" : undefined} aria-current={i === last ? "page" : undefined}>
+            <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 px-2 text-sm text-muted-foreground">
+              {crumbs.map((c, i) => (
+                <Fragment key={c.label}>
+                  {i > 0 ? (
+                    <span aria-hidden className="text-border">
+                      /
+                    </span>
+                  ) : null}
+                  {c.to && i < last ? (
+                    <ConsoleLink to={c.to} search={c.search} className="shrink-0 rounded-sm outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+                      {c.label}
+                    </ConsoleLink>
+                  ) : (
+                    <span className={i === last ? "truncate font-medium text-foreground" : "truncate"} aria-current={i === last ? "page" : undefined}>
                       {c.label}
                     </span>
-                  </Fragment>
-                ))}
-              </nav>
-            )}
+                  )}
+                </Fragment>
+              ))}
+            </nav>
           </div>
           <div className="flex shrink-0 justify-end">
             <CreateNewMenu />

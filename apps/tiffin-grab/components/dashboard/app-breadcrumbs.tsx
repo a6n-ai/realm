@@ -73,7 +73,7 @@ export function AppBreadcrumbs() {
                 <BreadcrumbPage>{c.label}</BreadcrumbPage>
               )}
             </BreadcrumbItem>
-            {i < crumbs.length - 1 && <BreadcrumbSeparator />}
+            {i < crumbs.length - 1 && <BreadcrumbSeparator>/</BreadcrumbSeparator>}
           </Fragment>
         ))}
       </BreadcrumbList>

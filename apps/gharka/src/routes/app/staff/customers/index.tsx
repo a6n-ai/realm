@@ -11,7 +11,7 @@ import { Button } from "@foundry/ui/button";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { PlusIcon, UsersIcon } from "lucide-react";
 import { useState } from "react";
-import { Stat } from "../../../../components/page/stat";
+import { StatCards } from "../../../../components/page/stat";
 import { CustomerDialog } from "../../../../components/customers/forms";
 import { Panel } from "../../../../components/page/panel";
 import { PageHeader } from "../../../../components/shell/page-header";
@@ -64,10 +64,14 @@ function CustomersPage() {
   return (
     <>
       <PageHeader title="Customers" crumbs={[{ label: "Customers" }]} actions={add} />
-      <div className="grid gap-3 px-4 pb-4 sm:grid-cols-3">
-        <Stat label="Total customers" value={data.stats.total} hint="all time" />
-        <Stat label="New this week" value={data.stats.week} hint="added in the last 7 days" />
-        <Stat label="Signed up" value={data.stats.signedUp} hint="can log in to the app" />
+      <div className="px-4 pb-4">
+        <StatCards
+          items={[
+            { label: "Total customers", value: data.stats.total, hint: "all time" },
+            { label: "New this week", value: data.stats.week, hint: "added in the last 7 days" },
+            { label: "Signed up", value: data.stats.signedUp, hint: "can log in to the app" },
+          ]}
+        />
       </div>
       <Toolbar
         search={<SearchInput value={q} onChange={setQ} placeholder="Search name, email or phone" />}

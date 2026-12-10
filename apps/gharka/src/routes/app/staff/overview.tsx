@@ -1,8 +1,10 @@
 import { DeniedState, ErrorState } from "@foundry/console/error-state";
 import { ListSkeleton } from "@foundry/console/list-skeleton";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { CreditCardIcon, PhoneCallIcon, RefreshCwIcon } from "lucide-react";
 import { aedText, shortDate } from "../../../components/orders/format";
-import { Stat } from "../../../components/page/stat";
+import { ListCard, type ListRow } from "../../../components/page/list-card";
+import { type Stat, StatCards } from "../../../components/page/stat";
 import { PageHeader } from "../../../components/shell/page-header";
 import { errorText } from "../../../lib/error-copy";
 import { overviewFn } from "../../../lib/overview/overview.fns";
@@ -30,27 +32,28 @@ function OverviewPage() {
   if (!data) return <DeniedState />;
   const first = shell.user.name.split(" ")[0];
   const { orders, leads, collectedThisMonthAed: collected } = data;
+  const stats: Stat[] = [];
+  const todo: ListRow[] = [];
+  if (orders) {
+    stats.push({ label: "Deliveries today", value: orders.deliveriesToday, hint: "Days still scheduled", to: "/app/staff/orders" });
+    stats.push({ label: "Active plans", value: orders.activePlans, hint: "Running today", to: "/app/staff/orders" });
+  }
+  if (leads) {
+    stats.push({ label: "Open leads", value: leads.open, hint: "Not converted or lost", to: "/app/staff/inquiries" });
+    todo.push({ label: "Follow-ups due", sub: "Leads to call back", count: leads.due, to: "/app/staff/inquiries", icon: PhoneCallIcon });
+  }
+  if (collected !== null) stats.push({ label: "Collected", value: aedText(collected), hint: "Paid this month, less their refunds", to: "/app/staff/payments" });
+  if (orders) {
+    todo.push({ label: "Plans ending", sub: "3 days or fewer left, not renewed", count: orders.endingSoon, to: "/app/staff/orders", icon: RefreshCwIcon });
+    todo.push({ label: "Unpaid orders", sub: "Nothing or part paid", count: orders.unpaid, to: "/app/staff/orders", icon: CreditCardIcon });
+  }
   return (
     <>
       <PageHeader title={first ? `Hi ${first}` : "Overview"} crumbs={CRUMBS} />
       <div className="grid content-start gap-6 px-4 pb-8">
         <p className="text-sm text-muted-foreground">{shortDate(data.today)}</p>
-        <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="At a glance">
-          {orders ? <Stat label="Deliveries today" value={orders.deliveriesToday} hint="days still scheduled" to="/app/staff/orders" /> : null}
-          {orders ? <Stat label="Active plans" value={orders.activePlans} hint="running today" to="/app/staff/orders" /> : null}
-          {leads ? <Stat label="Open leads" value={leads.open} hint="not converted or lost" to="/app/staff/inquiries" /> : null}
-          {collected === null ? null : <Stat label="Collected" value={aedText(collected)} hint="paid this month, less their refunds" to="/app/staff/payments" />}
-        </section>
-        {orders || leads ? (
-          <section className="grid gap-3">
-            <h2 className="text-sm font-medium">Needs action</h2>
-            <div className="grid gap-3 sm:grid-cols-3">
-              {leads ? <Stat label="Follow-ups due" value={leads.due} hint="leads to call back" to="/app/staff/inquiries" /> : null}
-              {orders ? <Stat label="Plans ending" value={orders.endingSoon} hint="3 days or fewer left, not renewed" to="/app/staff/orders" /> : null}
-              {orders ? <Stat label="Unpaid orders" value={orders.unpaid} hint="nothing or part paid" to="/app/staff/orders" /> : null}
-            </div>
-          </section>
-        ) : null}
+        <StatCards items={stats} />
+        <ListCard title="Needs action" rows={todo} />
       </div>
     </>
   );

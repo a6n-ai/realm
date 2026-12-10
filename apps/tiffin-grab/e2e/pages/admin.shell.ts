@@ -31,8 +31,8 @@ export class AdminShell {
   }
 
   async expectNav() {
-    await expect(this.link("Overview")).toBeVisible();
-    await expect(this.link("Inquiries")).toBeVisible();
+    // Inside a section the sidebar lists only its pages, under a Back row.
+    await expect(this.link("Overview").or(this.sidebar().getByRole("button", { name: /^Back from / }))).toBeVisible();
     await expect(this.link("Settings")).toBeVisible();
   }
 

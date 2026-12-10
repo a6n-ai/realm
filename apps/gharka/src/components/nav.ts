@@ -28,7 +28,7 @@ import type { Permission } from "../lib/auth/permissions";
 export type CreateKind = "invite";
 export type CreateItem = { kind: CreateKind; label: string };
 
-// A labelled group is a collapsible row in the sidebar, as in TiffinGrab; this is its icon.
+// A labelled group with several pages is one sidebar row that opens its own list; this is its icon.
 export const SECTION_ICONS: Record<string, LucideIcon> = { Kitchen: ChefHatIcon, Money: WalletIcon, Engage: MegaphoneIcon, Insights: ChartLineIcon };
 
 // Same sections as TiffinGrab's console; Ghar Ka keeps its own data.

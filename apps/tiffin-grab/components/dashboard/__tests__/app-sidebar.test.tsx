@@ -197,68 +197,41 @@ describe("AppSidebar list", () => {
     expect(screen.queryByText("Operations")).toBeNull();
   });
 
-  it("renders section items as buttons with no href, collapsed by default", () => {
+  it("lists a section with several pages as one button, and a one-page section as that page", () => {
     renderSidebar();
-    for (const label of ["Kitchen", "Money", "Engage", "Insights"]) {
-      const button = screen.getByRole("button", { name: label });
-      expect(button).not.toHaveAttribute("href");
-      expect(button).toHaveAttribute("aria-expanded", "false");
+    for (const label of ["Kitchen", "Money", "Engage"]) {
+      expect(screen.getByRole("button", { name: label })).not.toHaveAttribute("href");
     }
+    expect(screen.queryByRole("button", { name: "Insights" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Analytics" })).toHaveAttribute("href", "/dashboard/analytics");
     expect(screen.queryByRole("link", { name: "Daily labels" })).toBeNull();
   });
 
-  it("toggles a section's child links and aria-expanded when clicked", () => {
-    renderSidebar();
-    const kitchen = screen.getByRole("button", { name: "Kitchen" });
-    fireEvent.click(kitchen);
-    expect(kitchen).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("link", { name: "Daily labels" })).toHaveAttribute("href", "/dashboard/labels");
-    expect(screen.getByRole("link", { name: "Weekly Menus" })).toHaveAttribute("href", "/dashboard/menus");
-    fireEvent.click(kitchen);
-    expect(kitchen).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByRole("link", { name: "Daily labels" })).toBeNull();
-  });
-
-  it("controls the child list it opens", () => {
-    renderSidebar();
-    const kitchen = screen.getByRole("button", { name: "Kitchen" });
-    fireEvent.click(kitchen);
-    const panel = document.getElementById(kitchen.getAttribute("aria-controls") ?? "");
-    expect(panel).not.toBeNull();
-    expect(within(panel as HTMLElement).getByRole("link", { name: "Catalog" })).toBeInTheDocument();
-  });
-
-  it("renders child rows as sub-buttons with their icon", () => {
+  it("opens a section in place of the list, and goes back to it", () => {
     renderSidebar();
     fireEvent.click(screen.getByRole("button", { name: "Kitchen" }));
-    const child = screen.getByRole("link", { name: "Weekly Menus" });
-    expect(child).toHaveAttribute("data-slot", "sidebar-menu-sub-button");
-    expect(child).toHaveClass("text-footnote", "h-8");
-    expect(child.querySelector("svg")).not.toBeNull();
+    expect(screen.getByRole("link", { name: "Daily labels" })).toHaveAttribute("href", "/dashboard/labels");
+    expect(screen.getByRole("link", { name: "Weekly Menus" })).toHaveAttribute("href", "/dashboard/menus");
+    expect(screen.queryByRole("link", { name: "Orders" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Back from Kitchen" }));
+    expect(screen.getByRole("link", { name: "Orders" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Daily labels" })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Kitchen" }));
   });
 
-  it("rotates the chevron down while a section is open", () => {
-    renderSidebar();
-    const kitchen = screen.getByRole("button", { name: "Kitchen" });
-    const chevron = () => kitchen.querySelectorAll("svg")[kitchen.querySelectorAll("svg").length - 1];
-    expect(chevron()).not.toHaveClass("rotate-90");
-    fireEvent.click(kitchen);
-    expect(chevron()).toHaveClass("rotate-90");
+  it("starts inside the section that holds the active page, with that page marked", () => {
+    renderSidebar({ pathname: "/dashboard/wallet" });
+    expect(screen.getByRole("button", { name: "Back from Money" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Wallet" })).toHaveAttribute("data-active", "true");
   });
 
-  it("starts a section open when one of its pages is active, with that child marked", () => {
-    renderSidebar({ pathname: "/dashboard/analytics" });
-    expect(screen.getByRole("button", { name: "Insights" })).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("button", { name: "Kitchen" })).toHaveAttribute("aria-expanded", "false");
-    expect(screen.getByRole("link", { name: "Analytics" })).toHaveAttribute("data-active", "true");
-    expect(screen.getByRole("link", { name: "Analytics" })).toHaveAttribute("aria-current", "page");
-  });
-
-  it("lets the user close an open section that holds the active page", () => {
-    renderSidebar({ pathname: "/dashboard/analytics" });
-    fireEvent.click(screen.getByRole("button", { name: "Insights" }));
-    expect(screen.getByRole("button", { name: "Insights" })).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByRole("link", { name: "Analytics" })).toBeNull();
+  it("returns to the section when the user moves to another page in it", () => {
+    const view = renderSidebar({ pathname: "/dashboard/payments" });
+    fireEvent.click(screen.getByRole("button", { name: "Back from Money" }));
+    expect(screen.getByRole("button", { name: "Money" })).toHaveAttribute("data-active", "true");
+    expect(screen.getByRole("button", { name: "Kitchen" })).toHaveAttribute("data-active", "false");
+    view.rerender(tree({ pathname: "/dashboard/wallet" }));
+    expect(screen.getByRole("button", { name: "Back from Money" })).toBeInTheDocument();
   });
 
   it("hides child pages the caller is not allowed to open", () => {
@@ -275,31 +248,11 @@ describe("AppSidebar list", () => {
     expect(screen.queryByRole("button", { name: "Kitchen" })).toBeNull();
   });
 
-  it("reopens a section the user closed when they move to another page in it", () => {
-    const view = renderSidebar({ pathname: "/dashboard/payments" });
-    fireEvent.click(screen.getByRole("button", { name: "Money" }));
-    expect(screen.getByRole("button", { name: "Money" })).toHaveAttribute("aria-expanded", "false");
-    view.rerender(tree({ pathname: "/dashboard/wallet" }));
-    expect(screen.getByRole("button", { name: "Money" })).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("link", { name: "Wallet" })).toHaveAttribute("aria-current", "page");
-  });
-
   it("puts the clock card in the footer above Settings", () => {
     renderSidebar({ clock: <span>Clock card</span> });
     const clock = within(footer()).getByText("Clock card");
     const settings = within(footer()).getByRole("link", { name: "Settings" });
     expect(clock.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-
-  it("sets a 1px divider between the primary list and the sections", () => {
-    renderSidebar();
-    expect(document.querySelector('[data-sidebar="separator"]')).toBeInTheDocument();
-  });
-
-  it("marks a section item active when one of its pages is open", () => {
-    renderSidebar({ pathname: "/dashboard/analytics" });
-    expect(screen.getByRole("button", { name: "Insights" })).toHaveAttribute("data-active", "true");
-    expect(screen.getByRole("button", { name: "Kitchen" })).toHaveAttribute("data-active", "false");
   });
 
   it("does not render a section whose pages are all disallowed", () => {
@@ -340,13 +293,17 @@ describe("AppSidebar list", () => {
 
   it("draws every sidebar icon at 16px with a 1.5 stroke", () => {
     renderSidebar();
+    const check = (count: number) => {
+      const icons = document.querySelectorAll('[data-slot="sidebar-content"] svg, [data-slot="sidebar-footer"] [data-slot="sidebar-menu"] svg');
+      expect(icons).toHaveLength(count);
+      for (const icon of icons) {
+        expect(icon).toHaveClass("size-4");
+        expect(icon).toHaveAttribute("stroke-width", "1.5");
+      }
+    };
+    check(16);
     fireEvent.click(screen.getByRole("button", { name: "Kitchen" }));
-    const icons = document.querySelectorAll('[data-slot="sidebar-content"] svg, [data-slot="sidebar-footer"] [data-slot="sidebar-menu"] svg');
-    expect(icons).toHaveLength(20);
-    for (const icon of icons) {
-      expect(icon).toHaveClass("size-4");
-      expect(icon).toHaveAttribute("stroke-width", "1.5");
-    }
+    check(6);
   });
 });
 
