@@ -5,7 +5,7 @@ import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
 import { createSettingsService } from "../../settings/service";
 import { addItemSchema, dayListSchema, weekSchema, weekStartSchema } from "../schemas";
-import { createMenuService } from "../service";
+import { createMenuService, type DayList, withoutNames } from "../service";
 
 // Monday 7 December 2026 in Dubai; Tuesday the 8th is day 1 of the cycle.
 const MONDAY = "2026-12-07";
@@ -311,4 +311,19 @@ test("menus and the day list never cross kitchens", async () => {
   expect(await other.release(MONDAY, owner)).toEqual(missing);
   expect(await other.dishes("lunch")).toEqual([]);
   expect(await other.dayList(TUESDAY)).toMatchObject({ rows: [], warnings: [] });
+});
+
+test("without the names permission the day list keeps meals and grams but names no customer", () => {
+  const who = { orderId: "o1", customerId: "c1", customerName: "Vera", planKey: "veg", planName: "Veg", tier: "M", meals: "ld" };
+  const list: DayList = {
+    date: TUESDAY,
+    released: true,
+    rows: [{ ...who, category: "lunch", categoryLabel: "Lunch", dishId: "d1", code: "D1", dishName: "Dal", grams: 200 }],
+    warnings: [{ ...who, reason: "no_dish", category: "dinner", categoryLabel: "Dinner" }],
+    totals: [],
+  };
+  const hidden = withoutNames(list);
+  expect(JSON.stringify(hidden)).not.toMatch(/Vera|c1/);
+  expect(hidden.rows[0]).toMatchObject({ customerName: null, customerId: null, orderId: "o1", dishName: "Dal", grams: 200 });
+  expect(hidden.warnings[0]).toMatchObject({ customerName: null, reason: "no_dish" });
 });

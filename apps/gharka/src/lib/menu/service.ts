@@ -30,7 +30,8 @@ export type Week = {
   missing: Missing[];
 };
 export type CategoryDish = { id: string; code: string; name: string; veg: boolean; option: string; cycleDay: number; planKeys: string[] };
-type Customer = { orderId: string; customerId: string; customerName: string; planKey: string; planName: string; tier: string; meals: string };
+/** The names are null for someone without `kitchen:labels`. */
+type Customer = { orderId: string; customerId: string | null; customerName: string | null; planKey: string; planName: string; tier: string; meals: string };
 export type DayRow = Customer & { category: string; categoryLabel: string; dishId: string; code: string; dishName: string; grams: number };
 export type DayWarning = Customer & { reason: "no_meal_size" | "not_released" | "no_dish"; category: string | null; categoryLabel: string | null };
 export type DishTotal = { dishId: string; code: string; name: string; category: string; portions: number; grams: number };
@@ -44,6 +45,11 @@ export type ItemResult = { ok: true } | Refused<"not_found" | "invalid" | "dupli
 type WeekRow = { id: string; status: "draft" | "released"; released_at: number | null };
 type DayItem = MenuItemRow & MenuDish & { day: WeekDay };
 type SizeItem = MealItem & { mealSizeId: string; label: string };
+
+export function withoutNames(list: DayList): DayList {
+  const hide = <T extends Customer>(r: T): T => ({ ...r, customerId: null, customerName: null });
+  return { ...list, rows: list.rows.map(hide), warnings: list.warnings.map(hide) };
+}
 
 const changed = (r: unknown) => (r as { meta?: { changes?: number } })?.meta?.changes === 1;
 const notFound = { ok: false, code: "not_found" } as const;

@@ -90,7 +90,7 @@ function DayList() {
           <ul className="grid gap-1">
             {list.warnings.map((w) => (
               <li key={`${w.orderId}-${w.category}`}>
-                {w.customerName} ({sizeOf(w)}): {WARNING[w.reason](w.categoryLabel)}
+                {w.customerName ?? "Name hidden"} ({sizeOf(w)}): {WARNING[w.reason](w.categoryLabel)}
               </li>
             ))}
           </ul>
@@ -128,7 +128,7 @@ function DayList() {
                 rowKey={(r) => String(r.i)}
                 empty="Nothing to pack."
                 columns={[
-                  { header: "Customer", cell: (r) => <Two top={r.customerName} sub={sizeOf(r)} /> },
+                  { header: "Customer", cell: (r) => <Two top={r.customerName ?? "Name hidden"} sub={sizeOf(r)} /> },
                   { header: "Dish", cell: (r) => <Two top={r.dishName} sub={r.categoryLabel} /> },
                   { header: "Grams", numeric: true, cell: (r) => `${r.grams} g` },
                 ]}

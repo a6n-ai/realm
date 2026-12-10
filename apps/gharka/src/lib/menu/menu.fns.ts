@@ -4,7 +4,7 @@ import { depsFor } from "../deps";
 import { read, refusing, WRITE } from "../guarded.fns";
 import { validate } from "../schemas";
 import { addItemSchema, categorySchema, dayListSchema, itemSchema, weekSchema, weekStartSchema } from "./schemas";
-import { createMenuService } from "./service";
+import { createMenuService, withoutNames } from "./service";
 
 const svc = (organizationId: string) => createMenuService(depsFor(env).db, organizationId);
 
@@ -20,7 +20,12 @@ export const menuDishesFn = createServerFn({ method: "GET" })
 
 export const dayListFn = createServerFn({ method: "GET" })
   .validator(validate(dayListSchema))
-  .handler(({ data }) => read("kitchen:read", async (actor) => svc(actor.organizationId).dayList(data.date)));
+  .handler(({ data }) =>
+    read("kitchen:read", async (actor) => {
+      const list = await svc(actor.organizationId).dayList(data.date);
+      return actor.permissions.includes("kitchen:labels") ? list : withoutNames(list);
+    }),
+  );
 
 export const fillWeekFn = createServerFn({ method: "POST" })
   .validator(validate(weekStartSchema))
