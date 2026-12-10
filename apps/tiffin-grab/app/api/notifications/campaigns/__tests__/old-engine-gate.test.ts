@@ -18,6 +18,7 @@ const engine = vi.hoisted(() => ({
   scheduleCampaign: vi.fn(async () => ({ scheduledAt: null })),
   duplicateCampaign: vi.fn(async () => ({ publicId: "copy" })),
   setCampaignBrand: vi.fn(async () => ({ ok: true })),
+  retriggerCampaign: vi.fn(async () => ({ publicId: "again" })),
 }));
 vi.mock("@relay/engine", async (orig) => ({ ...(await orig<typeof import("@relay/engine")>()), ...engine, renameCampaign: vi.fn(), deleteCampaign: vi.fn() }));
 
@@ -25,6 +26,7 @@ import { POST as create } from "../route";
 import { PATCH as patch } from "../[id]/route";
 import { POST as duplicate } from "../[id]/duplicate/route";
 import { POST as schedule } from "../[id]/schedule/route";
+import { POST as retrigger } from "../[id]/retrigger/route";
 import { POST as send } from "../[id]/send/route";
 
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) }) as never;
@@ -66,6 +68,13 @@ describe("old engine with the flag on for a brand", () => {
     expect((await duplicate(post("/c1/duplicate", {}), ctx("c1"))).status).toBe(409);
     untouched();
     expect((await duplicate(post("/t1/duplicate", {}), ctx("t1"))).status).toBe(200);
+  });
+
+  it("refuses to retrigger that brand's campaign to other lists, but retriggers the other brand's", async () => {
+    expect((await retrigger(post("/c1/retrigger", { listIds: ["l1"] }), ctx("c1"))).status).toBe(409);
+    untouched();
+    expect((await retrigger(post("/t1/retrigger", { listIds: ["l1"] }), ctx("t1"))).status).toBe(200);
+    expect(engine.retriggerCampaign).toHaveBeenCalledTimes(1);
   });
 
   it("closes the re-brand hole: a TiffinGrab draft cannot be switched to the flagged brand and then sent", async () => {

@@ -10,14 +10,14 @@ const walk = (dir: string): string[] =>
   });
 
 // A brand with its flag on must reach the old engine through none of these. A new caller has to call the gate too.
-const CREATES_OR_SENDS = /\b(createCampaign|sendCampaign|scheduleCampaign|duplicateCampaign|setCampaignBrand)\(/;
+const CREATES_OR_SENDS = /\b(createCampaign|sendCampaign|scheduleCampaign|duplicateCampaign|retriggerCampaign|setCampaignBrand)\(/;
 const GATED = /\bassert(Campaign)?OldEngineOpen\(/;
 
 describe("old engine callers", () => {
   const callers = ["app", "lib", "src"].flatMap(walk).map((path) => ({ path, text: readFileSync(path, "utf8") })).filter((f) => CREATES_OR_SENDS.test(f.text));
 
   it("finds the known callers", () => {
-    expect(callers.length).toBeGreaterThanOrEqual(7);
+    expect(callers.length).toBeGreaterThanOrEqual(8);
   });
 
   it.each(callers.map((f) => [f.path, f.text] as const))("%s asks the gate first", (_path, text) => {
