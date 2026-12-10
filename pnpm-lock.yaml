@@ -23,6 +23,8 @@ overrides:
   '@foundry/ui': github:a6n-ai/foundry#path:packages/ui
   '@relay/email': github:a6n-ai/relay#path:packages/email
   '@relay/engine': github:a6n-ai/relay#path:packages/engine
+  '@relay/sdk': github:a6n-ai/relay#path:packages/sdk
+  '@relay/ui': github:a6n-ai/relay#path:packages/ui
   postcss@<8.5.23: '>=8.5.26'
   sonner: 2.0.8
   esbuild@<0.25.0: '>=0.25.0'
@@ -113,6 +115,12 @@ importers:
       '@relay/engine':
         specifier: github:a6n-ai/relay#path:packages/engine
         version: https://codeload.github.com/a6n-ai/relay/tar.gz/df8a0d974147eccf87c8e7da972b8330312d4832#path:packages/engine(@types/react@19.3.0)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261125.1)(@opentelemetry/api@1.9.1)(knex@2.4.2(mysql2@3.24.6(@types/node@26.6.5))(pg@8.11.6)(supports-color@10.2.2))(kysely@0.29.2)(mysql2@3.24.6(@types/node@26.6.5))(pg@8.11.6)(postgres@3.4.9))(mysql2@3.24.6(@types/node@26.6.5))(postgres@3.4.9)(react-dom@19.2.4(react@19.2.4))(react-is@17.0.2)(react@19.2.4)(supports-color@10.2.2)
+      '@relay/sdk':
+        specifier: github:a6n-ai/relay#path:packages/sdk
+        version: https://codeload.github.com/a6n-ai/relay/tar.gz/853c5ecfdf925b7404a633fa09eb390930180983#path:packages/sdk
+      '@relay/ui':
+        specifier: github:a6n-ai/relay#path:packages/ui
+        version: https://codeload.github.com/a6n-ai/relay/tar.gz/853c5ecfdf925b7404a633fa09eb390930180983#path:packages/ui(@types/react@19.3.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
     devDependencies:
       '@foundry/realtime-worker':
         specifier: github:a6n-ai/foundry#path:services/realtime
@@ -470,6 +478,12 @@ importers:
       '@relay/engine':
         specifier: github:a6n-ai/relay#path:packages/engine
         version: https://codeload.github.com/a6n-ai/relay/tar.gz/df8a0d974147eccf87c8e7da972b8330312d4832#path:packages/engine(@types/react@19.3.0)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261125.1)(@opentelemetry/api@1.9.1)(knex@2.4.2(mysql2@3.24.6(@types/node@26.6.5))(pg@8.11.6)(supports-color@10.2.2))(kysely@0.29.2)(mysql2@3.24.6(@types/node@26.6.5))(pg@8.11.6)(postgres@3.4.9))(mysql2@3.24.6(@types/node@26.6.5))(postgres@3.4.9)(react-dom@19.3.1(react@19.3.1))(react-is@17.0.2)(react@19.3.1)(redux@5.0.1)(supports-color@10.2.2)
+      '@relay/sdk':
+        specifier: github:a6n-ai/relay#path:packages/sdk
+        version: https://codeload.github.com/a6n-ai/relay/tar.gz/853c5ecfdf925b7404a633fa09eb390930180983#path:packages/sdk
+      '@relay/ui':
+        specifier: github:a6n-ai/relay#path:packages/ui
+        version: https://codeload.github.com/a6n-ai/relay/tar.gz/853c5ecfdf925b7404a633fa09eb390930180983#path:packages/ui(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@stripe/react-stripe-js':
         specifier: 7.0.0
         version: 7.0.0(@stripe/stripe-js@10.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -2876,6 +2890,17 @@ packages:
     peerDependencies:
       drizzle-orm: 0.45.4
       react: ^19
+
+  '@relay/sdk@https://codeload.github.com/a6n-ai/relay/tar.gz/853c5ecfdf925b7404a633fa09eb390930180983#path:packages/sdk':
+    resolution: {gitHosted: true, integrity: sha512-Bbnzl6xlYl7c4h9q8j/XwuJ/yA65wZU1cWgyVVIdLoE4hMbiaMMRdUGc5WXq/DGZhlMRgB+XLrFXkpVn/QPkKA==, path: packages/sdk, tarball: https://codeload.github.com/a6n-ai/relay/tar.gz/853c5ecfdf925b7404a633fa09eb390930180983}
+    version: 0.0.0
+
+  '@relay/ui@https://codeload.github.com/a6n-ai/relay/tar.gz/853c5ecfdf925b7404a633fa09eb390930180983#path:packages/ui':
+    resolution: {gitHosted: true, integrity: sha512-Bbnzl6xlYl7c4h9q8j/XwuJ/yA65wZU1cWgyVVIdLoE4hMbiaMMRdUGc5WXq/DGZhlMRgB+XLrFXkpVn/QPkKA==, path: packages/ui, tarball: https://codeload.github.com/a6n-ai/relay/tar.gz/853c5ecfdf925b7404a633fa09eb390930180983}
+    version: 0.0.0
+    peerDependencies:
+      react: ^19
+      react-dom: ^19
 
   '@resvg/resvg-wasm@2.4.1':
     resolution: {integrity: sha512-yi6R0HyHtsoWTRA06Col4WoDs7SvlXU3DLMNP2bdAgs7HK18dTEVl1weXgxRzi8gwLteGUbIg29zulxIB3GSdg==}
@@ -11702,6 +11727,26 @@ snapshots:
       - redux
       - supports-color
       - utf-8-validate
+
+  '@relay/sdk@https://codeload.github.com/a6n-ai/relay/tar.gz/853c5ecfdf925b7404a633fa09eb390930180983#path:packages/sdk': {}
+
+  '@relay/ui@https://codeload.github.com/a6n-ai/relay/tar.gz/853c5ecfdf925b7404a633fa09eb390930180983#path:packages/ui(@types/react@19.3.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
+    dependencies:
+      '@foundry/ui': https://codeload.github.com/a6n-ai/foundry/tar.gz/5b7ddf473dfb9f67f9314b5913908ee001ea565a#path:packages/ui(@types/react@19.3.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@relay/sdk': https://codeload.github.com/a6n-ai/relay/tar.gz/853c5ecfdf925b7404a633fa09eb390930180983#path:packages/sdk
+      react: 19.2.4
+      react-dom: 19.2.4(react@19.2.4)
+    transitivePeerDependencies:
+      - '@types/react'
+
+  '@relay/ui@https://codeload.github.com/a6n-ai/relay/tar.gz/853c5ecfdf925b7404a633fa09eb390930180983#path:packages/ui(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      '@foundry/ui': https://codeload.github.com/a6n-ai/foundry/tar.gz/5b7ddf473dfb9f67f9314b5913908ee001ea565a#path:packages/ui(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@relay/sdk': https://codeload.github.com/a6n-ai/relay/tar.gz/853c5ecfdf925b7404a633fa09eb390930180983#path:packages/sdk
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+    transitivePeerDependencies:
+      - '@types/react'
 
   '@resvg/resvg-wasm@2.4.1': {}
 

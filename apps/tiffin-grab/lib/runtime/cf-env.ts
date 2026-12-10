@@ -38,6 +38,8 @@ export type CfEnv = {
   RELAY?: Record<string, (...args: unknown[]) => Promise<unknown>>;
   /** Worker secret, not a wrangler binding. */
   RELAY_API_KEY?: string;
+  /** Worker secret for HealthGrab's own Relay workspace. */
+  RELAY_API_KEY_HEALTH?: string;
 };
 
 export const cfEnv = (): CfEnv => getCloudflareContext().env as unknown as CfEnv;

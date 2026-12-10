@@ -33,7 +33,9 @@
     "@foundry/ui": "github:a6n-ai/foundry#path:packages/ui",
     "@foundry/wallet": "github:a6n-ai/foundry#path:packages/wallet",
     "@relay/email": "github:a6n-ai/relay#path:packages/email",
-    "@relay/engine": "github:a6n-ai/relay#path:packages/engine"
+    "@relay/engine": "github:a6n-ai/relay#path:packages/engine",
+    "@relay/sdk": "github:a6n-ai/relay#path:packages/sdk",
+    "@relay/ui": "github:a6n-ai/relay#path:packages/ui"
   },
   "devDependencies": {
     "@foundry/realtime-worker": "github:a6n-ai/foundry#path:services/realtime",
