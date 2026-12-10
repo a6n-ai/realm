@@ -3,22 +3,22 @@ import { cn } from "@foundry/ui/cn";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { DISHES, FROM_PRICE, HERO_CHIP, KITCHEN, LEDE, MEALS, PLANS, STATS, STEPS } from "../../components/home/content";
+import { Chillies, Coriander, CurryLeaf, CurrySprig, Steam } from "../../components/home/garnish";
 import { CARD, DishCard, PAGE, Plate, PlanCard, SplitTitle } from "../../components/home/parts";
 import { useScrollReveals } from "../../components/home/reveals";
-import chillies from "../../assets/home/chillies.webp";
-import coriander from "../../assets/home/coriander.webp";
-import curryLeaf from "../../assets/home/curry-leaf.webp";
-import currySprig from "../../assets/home/curry-sprig.webp";
 import heroThali from "../../assets/home/hero-thali.webp";
+import heroThaliPhone from "../../assets/home/hero-thali-640.webp";
 import heroThaliSmall from "../../assets/home/hero-thali-720.webp";
 import kitchenTadka from "../../assets/home/kitchen-tadka.webp";
 import kitchenTadkaSmall from "../../assets/home/kitchen-tadka-720.webp";
 import motifArch from "../../assets/home/motif-arch.svg";
 import motifWindow from "../../assets/home/motif-window.svg";
 import plateCta from "../../assets/home/plate-cta.webp";
-import steam from "../../assets/home/steam.svg";
 import { pageHead } from "../../lib/site";
 import { getSiteUrls } from "../../lib/site.fns";
+
+const HERO_SIZES = "(min-width: 1024px) 520px, min(80vw, 360px)";
+const HERO_SRCSET = `${heroThaliPhone} 640w, ${heroThaliSmall} 720w, ${heroThali} 1056w`;
 
 function Home() {
   const main = useScrollReveals();
@@ -41,12 +41,12 @@ function Home() {
         {/* Positions are Figma's 600x620 hero art, as percentages. */}
         <div className="relative mt-8 aspect-[600/620] w-full max-w-md justify-self-center lg:max-w-150 lg:col-start-2 lg:row-span-4 lg:row-start-1 lg:mt-0 lg:self-center">
           <div aria-hidden className="absolute top-[1.6%] left-[13.3%] h-[96.8%] w-[73.3%] rounded-t-[14rem] rounded-b-[2rem] bg-cream" />
-          <img src={steam} alt="" aria-hidden data-steam className="absolute top-[3.5%] left-[46%] w-[8.1%]" />
-          <Plate eager src={heroThali} srcSet={`${heroThaliSmall} 720w, ${heroThali} 1056w`} sizes="(min-width: 1024px) 520px, 85vw" className="absolute top-[21.9%] left-[10%] w-4/5" />
-          <img src={currySprig} alt="" aria-hidden data-garnish fetchPriority="low" style={{ animationDelay: "0ms" }} width={192} height={290} className="absolute top-[14.2%] left-[76.6%] w-[16%] h-auto rotate-28" />
-          <img src={coriander} alt="" aria-hidden data-garnish fetchPriority="low" style={{ animationDelay: "60ms" }} width={240} height={278} className="absolute top-[71.6%] left-[3.8%] w-[20%] h-auto -rotate-18" />
-          <img src={curryLeaf} alt="" aria-hidden data-garnish fetchPriority="low" style={{ animationDelay: "120ms" }} width={150} height={157} className="absolute top-[18.9%] left-[9.2%] w-[12.3%] h-auto -rotate-40" />
-          <img src={chillies} alt="" aria-hidden data-garnish fetchPriority="low" style={{ animationDelay: "180ms" }} width={200} height={201} className="absolute top-[71.6%] left-[81.3%] w-[16%] h-auto rotate-12" />
+          <Steam className="absolute top-[3.5%] left-[46%] w-[8.1%] h-auto aspect-[48.75/120]" />
+          <Plate eager src={heroThali} srcSet={HERO_SRCSET} sizes={HERO_SIZES} className="absolute top-[21.9%] left-[10%] w-4/5 before:absolute before:inset-[1.5%] before:rounded-full before:bg-brass" />
+          <CurrySprig style={{ animationDelay: "0ms" }} className="absolute top-[14.2%] left-[76.6%] w-[16%] h-auto rotate-28" />
+          <Coriander style={{ animationDelay: "60ms" }} className="absolute top-[71.6%] left-[3.8%] w-[20%] h-auto -rotate-18" />
+          <CurryLeaf style={{ animationDelay: "120ms" }} className="absolute top-[18.9%] left-[9.2%] w-[12.3%] h-auto -rotate-40" />
+          <Chillies style={{ animationDelay: "180ms" }} className="absolute top-[62%] left-[82%] w-[16%] h-auto rotate-12" />
           <p data-garnish style={{ animationDelay: "340ms" }} className={cn(CARD, "absolute right-[6%] bottom-[2%] rounded-2xl px-4 py-3")}>
             <span className="block type-label font-semibold">{HERO_CHIP.title}</span>
             <span className="type-caption text-muted-foreground">{HERO_CHIP.note}</span>
@@ -68,7 +68,7 @@ function Home() {
 
       <section id="plans" className="scroll-mt-6 pt-14 lg:pt-22">
         <SplitTitle lead="Four plans." rest="One kitchen." />
-        <ul data-reveal="plates" className="mt-2 grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ul data-reveal="plates" className="mt-6 grid sm:mt-2 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
           {PLANS.map((plan) => (
             <PlanCard key={plan.name} plan={plan} />
           ))}
@@ -103,7 +103,7 @@ function Home() {
             Full menu <ArrowRight aria-hidden className="size-4" />
           </Link>
         </div>
-        <ul className="mt-4 grid gap-3 lg:mt-2 lg:grid-cols-4 lg:gap-6">
+        <ul data-reveal="dishes" className="mt-4 grid gap-3 lg:mt-2 lg:grid-cols-4 lg:gap-6">
           {DISHES.map((dish) => (
             <DishCard key={dish.name} dish={dish} />
           ))}
@@ -139,14 +139,16 @@ function Home() {
 export const Route = createFileRoute("/_public/")({
   loader: () => getSiteUrls(),
   staleTime: Infinity,
-  head: ({ loaderData }) =>
-    loaderData
-      ? pageHead({
+  head: ({ loaderData }) => {
+    if (!loaderData) return {};
+    const head = pageHead({
           title: "Gharka - ghar ka khana, delivered daily",
           description: LEDE,
           path: "/",
           publicUrl: loaderData.publicUrl,
-        })
-      : {},
+        });
+    // The thali is the largest thing on the first screen: fetch it alongside the stylesheet, not after it.
+    return { ...head, links: [...head.links, { rel: "preload", as: "image", href: heroThali, imageSrcSet: HERO_SRCSET, imageSizes: HERO_SIZES, fetchPriority: "high" as const }] };
+  },
   component: Home,
 });

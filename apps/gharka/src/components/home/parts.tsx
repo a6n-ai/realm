@@ -20,22 +20,31 @@ export function Plate({ src, className, faded, eager, srcSet, sizes }: { src: st
   );
 }
 
+/** Marks the plate that travels to the plan page. One at a time: two would make the browser drop the transition. */
+export function carryPlate(plate: Element | null | undefined) {
+  document.querySelector("[data-carry]")?.removeAttribute("data-carry");
+  plate?.setAttribute("data-carry", "");
+}
+
+// Card plates are 130-224px wide with their shadow; only dense screens need the full file.
+const PLATE_SIZES = "(min-width: 640px) 224px, 136px";
+
 export function DietMark({ veg }: { veg: boolean }) {
   return <img src={veg ? dietVeg : dietNonVeg} alt={veg ? "Vegetarian" : "Non-vegetarian"} className="size-4 shrink-0" />;
 }
 
-export function SplitTitle({ as: Tag = "h2", lead, rest, stacked, className = "type-h2 sm:type-h1" }: { as?: "h1" | "h2"; lead: string; rest: string; stacked?: boolean; className?: string }) {
+export function SplitTitle({ as: Tag = "h2", lead, rest, stacked, inline, className = "type-h2 sm:type-h1" }: { as?: "h1" | "h2"; lead: string; rest: string; stacked?: boolean; inline?: boolean; className?: string }) {
   return (
     <Tag className={cn("text-balance", className)}>
-      <span className="font-bold">{lead}</span> <span className={cn("block font-light", !stacked && "sm:inline")}>{rest}</span>
+      <span className="font-bold">{lead}</span> <span className={cn("font-light", !inline && "block", !inline && !stacked && "sm:inline")}>{rest}</span>
     </Tag>
   );
 }
 
 export function PlanCard({ plan }: { plan: (typeof PLANS)[number] }) {
   return (
-    <li data-card className={cn(CARD, "relative mt-18 flex flex-col gap-3 px-6 pb-6")}>
-      <Plate src={plan.plate} className="-mt-16 mb-2.5 w-44 self-center" />
+    <li data-card className={cn(CARD, "relative grid grid-cols-[5.5rem_minmax(0,1fr)] content-start gap-x-4 gap-y-1.5 p-4 sm:mt-18 sm:flex sm:flex-col sm:gap-3 sm:px-6 sm:pt-0 sm:pb-6")}>
+      <Plate src={plan.plate} srcSet={`${plan.small} 240w, ${plan.plate} 448w`} sizes={PLATE_SIZES} className="row-span-3 w-22 self-center sm:-mt-16 sm:mb-2.5 sm:w-44" />
       <h3 className="type-h3 font-semibold">{plan.name}</h3>
       <p className="type-body-s text-muted-foreground">{plan.blurb}</p>
       <div className="mt-auto flex items-end justify-between gap-3 pt-2">
@@ -48,7 +57,7 @@ export function PlanCard({ plan }: { plan: (typeof PLANS)[number] }) {
         </span>
       </div>
       {/* One link over the whole card, so what lifts on hover is also what you press. */}
-      <Link to="/plan" aria-label={`Choose ${plan.name}`} className="absolute inset-0 rounded-[1.75rem] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" />
+      <Link to="/plan" search={{ plan: plan.id }} onClick={(e) => !(e.metaKey || e.ctrlKey || e.shiftKey) && carryPlate(e.currentTarget.closest("li")?.querySelector("[data-plate]"))} aria-label={`Choose ${plan.name}`} className="absolute inset-0 rounded-[1.75rem] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" />
     </li>
   );
 }
@@ -57,7 +66,7 @@ export function PlanCard({ plan }: { plan: (typeof PLANS)[number] }) {
 export function DishCard({ dish }: { dish: (typeof DISHES)[number] }) {
   return (
     <li className={cn(CARD, "flex items-center gap-4 p-3 lg:mt-15 lg:flex-col lg:gap-0 lg:px-5 lg:pt-0 lg:pb-6 lg:text-center")}>
-      <Plate src={dish.plate} className="w-20 lg:-mt-15 lg:w-37" />
+      <Plate src={dish.plate} srcSet={`${dish.small} 240w, ${dish.plate} 392w`} sizes="(min-width: 1024px) 196px, 128px" className="w-20 lg:-mt-15 lg:w-37" />
       <div className="lg:mt-10">
         <p className="flex items-center gap-2 type-overline font-semibold text-muted-foreground lg:justify-center">
           <DietMark veg={dish.veg} />

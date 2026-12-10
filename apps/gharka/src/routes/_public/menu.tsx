@@ -49,7 +49,7 @@ function Menu() {
 
   return (
     <main data-page="public-menu" className="mx-auto flex w-full max-w-[90rem] flex-col gap-9 px-5 pt-6 pb-16 sm:px-8 xl:px-20">
-      <SplitTitle as="h1" lead="This week’s" rest="menu" />
+      <SplitTitle as="h1" inline lead="This week’s" rest="menu" />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap gap-3" role="group" aria-label="Plan">
           {PLANS.map((p) => (

@@ -26,6 +26,8 @@
   --color-terracotta: #d75227;
   --color-terracotta-tint: #fbe8df;
   --color-on-dark-soft: #dcecdf;
+  /* Holds the hero thali's place while the photo downloads; the plate covers it completely. */
+  --color-brass: #d9bc86;
   --color-veg: #2b7347;
   --color-nonveg: #b5451f;
   --shadow-card: 0 12px 32px rgb(24 47 37 / 0.07);
@@ -259,7 +261,7 @@ body:not(.admin-ui) [data-slot="input-group"] [data-slot="input"] {
 @utility type-body-s { font-size: 0.875rem; line-height: 1.375rem; }
 @utility type-label { font-size: 0.875rem; line-height: 1.25rem; }
 @utility type-caption { font-size: 0.75rem; line-height: 1rem; }
-@utility type-overline { font-size: 0.6875rem; line-height: 0.875rem; letter-spacing: 0.08em; text-transform: uppercase; }
+@utility type-overline { font-size: 0.75rem; line-height: 1rem; letter-spacing: 0.08em; text-transform: uppercase; }
 @utility type-price { font-size: 2.5rem; line-height: 2.75rem; }
 
 /* Staff dark mode. Dark is the default (src/lib/theme.ts); colour only carries meaning. */
@@ -378,10 +380,10 @@ body:has(.admin-ui) {
 
 /* Public site motion. Scoped to [data-public]: the same buttons serve the staff console.
    Only translate, scale, rotate, transform and opacity move. */
-[data-public] [data-garnish] { animation: settle 600ms var(--ease-soft) both; }
+[data-public] [data-garnish] { animation: settle 700ms var(--ease-soft) both; }
 /* Three passes, under 5 s in all, so no pause control is owed. */
 [data-public] [data-steam] { animation: steam 1.5s ease-in-out 3; }
-@keyframes settle { from { opacity: 0; translate: 0 -14px; scale: 0.9; } }
+@keyframes settle { from { opacity: 0; translate: 0 -10px; } }
 @keyframes steam {
   0%, 100% { opacity: 1; translate: 0 0; }
   50% { opacity: 0.45; translate: 0 -10px; }
@@ -400,7 +402,10 @@ body:has(.admin-ui) {
   transition: transform 220ms var(--ease-soft);
 }
 [data-public] :is([data-cta], [data-card]) { transition: translate 180ms var(--ease-soft), scale 120ms ease-out, box-shadow 180ms var(--ease-soft); }
-[data-public] [data-cta]:active { scale: 0.97; }
+/* Touch has no hover, so everything tappable answers the press. */
+[data-public] button { transition: scale 120ms ease-out, color 150ms, background-color 150ms, border-color 150ms; }
+[data-public] :is([data-cta], [data-card], [data-arrow], button:not(:disabled)):active { scale: 0.97; }
+[data-public] [data-nav] a[data-status="active"]::after { transform: scaleX(1); }
 [data-public] [data-card] [data-plate] { transition: rotate 320ms var(--ease-soft); }
 [data-public] :is([data-arrow], [data-cta], [data-card]) svg { transition: translate 180ms var(--ease-soft); }
 
@@ -413,16 +418,39 @@ body:has(.admin-ui) {
   [data-public] :is([data-arrow], [data-card]):hover svg { translate: 3px 0; }
 }
 
-/* Page to page on the public site (types set in router.tsx). */
-html:active-view-transition-type(page)::view-transition-old(root) { animation-duration: 120ms; }
-html:active-view-transition-type(page)::view-transition-new(root) { animation-duration: 220ms; }
+/* Page to page on the public site (types set in router.tsx): the old page fades, the new one rises.
+   The root snapshot is only what is on screen, so a scrolled page never swoops back to the top. */
+html:active-view-transition-type(page)::view-transition-old(root) { animation: page-out 140ms ease-in both; }
+html:active-view-transition-type(page)::view-transition-new(root) { animation: page-in 360ms var(--ease-soft) 120ms both; }
+/* The header is the same on both pages, so it holds still. */
+html:active-view-transition-type(page) [data-public] > header { view-transition-name: site-header; }
+html:active-view-transition-type(page)::view-transition-group(site-header),
+html:active-view-transition-type(page)::view-transition-new(site-header) { animation: none; }
+html:active-view-transition-type(page)::view-transition-old(site-header) { display: none; }
+/* Things that travel: the nav underline slides to the new page, and the chosen plate moves into the plan:
+   into the summary beside the builder on wide screens, into the chosen option on a phone, where the summary is far below. */
+html:active-view-transition-type(page) [data-public] [data-nav] a[data-status="active"]::after { view-transition-name: nav-mark; }
+html:active-view-transition-type(page) [data-carry] img { view-transition-name: thali; }
+@media (min-width: 1024px) {
+  html:active-view-transition-type(page) [data-carry-summary] img { view-transition-name: thali; }
+}
+@media (max-width: 1023px) {
+  html:active-view-transition-type(page) [data-carry-option] img { view-transition-name: thali; }
+}
+html:active-view-transition-type(page)::view-transition-group(thali),
+html:active-view-transition-type(page)::view-transition-group(nav-mark) { animation-duration: 480ms; animation-timing-function: var(--ease-soft); }
+/* A thali with no partner on the other page leaves or arrives with that page, not on its own clock. */
+html:active-view-transition-type(page)::view-transition-old(thali):only-child { animation: page-out 140ms ease-in both; }
+html:active-view-transition-type(page)::view-transition-new(thali):only-child { animation: page-in 360ms var(--ease-soft) 120ms both; }
+@keyframes page-out { to { opacity: 0; } }
+@keyframes page-in { from { opacity: 0; translate: 0 28px; } }
 
 @media (prefers-reduced-motion: reduce) {
   /* Only the motion added above: a spinner must keep spinning. */
   [data-public] :is([data-garnish], [data-steam]) { animation: none !important; }
   [data-public] :is([data-cta], [data-card], [data-card] [data-plate], [data-arrow] svg, [data-card] svg, [data-nav] a)::after,
-  [data-public] :is([data-cta], [data-card], [data-card] [data-plate], [data-arrow] svg, [data-card] svg) { transition: none !important; }
-  [data-public] :is([data-cta], [data-card], [data-card] [data-plate], [data-arrow] svg, [data-card] svg) { translate: none !important; rotate: none !important; scale: none !important; }
+  [data-public] :is(button, [data-cta], [data-card], [data-card] [data-plate], [data-arrow] svg, [data-card] svg) { transition: none !important; }
+  [data-public] :is(button, [data-cta], [data-card], [data-arrow], [data-card] [data-plate], [data-arrow] svg, [data-card] svg) { translate: none !important; rotate: none !important; scale: none !important; }
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) { animation: none !important; }

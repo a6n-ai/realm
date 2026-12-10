@@ -46,7 +46,7 @@ export const Route = createRootRoute({
       <h1 className="text-xl font-semibold">Page not found</h1>
       <p className="text-muted-foreground">It does not exist or has moved.</p>
       {/* A full load: both hosts share the route tree, and <Link to="/"> would show the public home on the app host. */}
-      <a href="/" className="underline underline-offset-4">
+      <a href="/" className="mx-auto inline-flex min-h-11 items-center underline underline-offset-4">
         Back to the start
       </a>
     </main>

@@ -9,11 +9,11 @@ import wordmarkFooter from "../assets/icons/wordmark-footer.svg";
 import { getSiteUrls } from "../lib/site.fns";
 
 const NAV_LINK =
-  "inline-flex h-9 items-center rounded-md px-2.5 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring data-[status=active]:text-foreground";
+  "inline-flex h-11 md:h-9 items-center rounded-md px-2.5 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring data-[status=active]:text-foreground";
 
 function Wordmark({ small }: { small?: boolean }) {
   return (
-    <Link to="/" className="inline-block rounded-sm focus-visible:outline-2 focus-visible:outline-ring">
+    <Link to="/" className="inline-flex min-h-11 items-center rounded-sm focus-visible:outline-2 focus-visible:outline-ring">
       <img src={small ? wordmarkFooter : wordmark} alt="Ghar Ka" width={small ? 116 : 150} height={small ? 34 : 44} />
     </Link>
   );

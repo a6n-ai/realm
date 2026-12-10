@@ -47,7 +47,9 @@ function PlanBuilder() {
   const { now, prices, rules } = Route.useLoaderData();
   const { today, earliest } = startWindow(new Date(now), rules);
 
-  const [plan, setPlan] = useState<PlanId>("balanced");
+  // A plan card on the home page arrives with its plan chosen.
+  // shortcut: ?plan= only sets the start; a later pick does not rewrite the URL, so a refresh returns to the card's plan.
+  const [plan, setPlan] = useState<PlanId>(Route.useSearch().plan ?? "balanced");
   const [portion, setPortion] = useState<PortionId>("medium");
   const [meals, setMeals] = useState<MealsId>("full");
   const [days, setDays] = useState<number>(26);
@@ -68,7 +70,7 @@ function PlanBuilder() {
     <main data-page="public-plan" className="mx-auto grid w-full max-w-[90rem] gap-10 px-5 pt-6 pb-36 sm:px-8 lg:grid-cols-[minmax(0,1fr)_25rem] lg:pb-24 xl:px-20">
       <div className="flex flex-col gap-7">
         <div className="flex flex-col gap-2.5">
-          <SplitTitle as="h1" lead="Build" rest="your plan" />
+          <SplitTitle as="h1" inline lead="Build" rest="your plan" />
           <p className="type-body text-muted-foreground">{DESCRIPTION}</p>
         </div>
         <div className={cn(CARD, "flex flex-col gap-8 p-5 sm:p-10")}>
@@ -78,6 +80,7 @@ function PlanBuilder() {
                 <button
                   key={p.id}
                   type="button"
+                  data-carry-option={plan === p.id ? "" : undefined}
                   aria-pressed={plan === p.id}
                   onClick={() => setPlan(p.id)}
                   className={cn(
@@ -138,11 +141,15 @@ function PlanBuilder() {
             </div>
           </Step>
           <Step n={5} title="First delivery" aside={`Earliest start for new orders: ${formatDay(earliest)}`}>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="grid grid-cols-4 items-center gap-3 max-sm:[&>button]:w-full sm:flex sm:flex-wrap">
               {dates.map((d) => (
                 <DateTile key={toIso(d)} date={d} selected={toIso(d) === toIso(start)} disabled={d < earliest || !isDeliveryDay(d, rules)} onClick={() => setStart(d)} />
               ))}
-              {!moreDates && <Pill onClick={() => setMoreDates(true)}>More dates</Pill>}
+              {!moreDates && (
+                <div className="max-sm:col-span-4 max-sm:*:w-full">
+                  <Pill onClick={() => setMoreDates(true)}>More dates</Pill>
+                </div>
+              )}
             </div>
             <p className="type-body-s text-muted-foreground">
               Delivered {deliveryDaysLabel(rules)}. Last delivery {formatDay(last)}. Order by {hourLabel(cutoffHourOn(toIso(earliest), rules))} the evening before your first delivery.
@@ -154,7 +161,9 @@ function PlanBuilder() {
       <aside aria-label="Your plan" className="lg:pt-14">
         <div className={cn(CARD, "mt-14 flex flex-col gap-5 px-6 pb-8 sm:px-8 lg:sticky lg:top-20")}>
           {/* shortcut: Figma has a summary photo for Balanced only; the other plans reuse their card plate. */}
-          <Plate eager src={plan === "balanced" ? summaryPlate : chosen.plate} className="-mt-14 w-55 self-center" />
+          <div data-carry-summary className="self-center">
+            <Plate eager src={plan === "balanced" ? summaryPlate : chosen.plate} className="-mt-14 w-55" />
+          </div>
           <div className="mt-8 flex flex-col items-center gap-1 text-center">
             <p className="type-h2 font-bold">{chosen.name}</p>
             <p className="type-body-s text-muted-foreground">
@@ -217,6 +226,7 @@ function PlanBuilder() {
 }
 
 export const Route = createFileRoute("/_public/plan")({
+  validateSearch: (search: Record<string, unknown>): { plan?: PlanId } => ({ plan: PLANS.find((p) => p.id === search.plan)?.id }),
   // "now" is read in the loader so the server render and the hydrated page agree on the dates.
   loader: async () => {
     const [urls, rows, rules] = await Promise.all([getSiteUrls(), publicPlansFn(), publicRulesFn()]);
