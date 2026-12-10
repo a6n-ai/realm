@@ -1,4 +1,4 @@
-import { ImageResponse } from "next/og";
+import { ImageResponse } from "@cf-wasm/og";
 import { referCardAssets } from "@/lib/referrals/card-assets";
 import { parseReferralCode } from "@/lib/referrals/cookie";
 import { friendOfferParts } from "@/lib/referrals/share";
@@ -121,7 +121,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ code: st
     <img src={dataUrl(tiffin)} width={L.art} height={artHeight} style={{ position: "absolute", right: og ? -10 : -36, bottom: og ? -6 : -56 }} alt="" />
   );
 
-  return new ImageResponse(
+  return ImageResponse.async(
     (
       <div
         style={{

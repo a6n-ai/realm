@@ -5,7 +5,6 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { nextAliases } from "./vite/next-aliases";
-import { ogWorkerd } from "./vite/og-workerd";
 import { pdfWorkerd } from "./vite/pdf-workerd";
 import { serverActions } from "./vite/server-actions";
 import { staticImages } from "./vite/static-images";
@@ -46,7 +45,7 @@ export default defineConfig({
       },
     },
   },
-  plugins: [serverActions(), staticImages(), pdfWorkerd(), ogWorkerd(), tailwindcss(), cloudflare({ viteEnvironment: { name: "ssr" }, configPath: process.env.TG_PRODUCTION ? "./wrangler.production.jsonc" : "./wrangler.start.jsonc" }), tanstackStart({
+  plugins: [serverActions(), staticImages(), pdfWorkerd(), tailwindcss(), cloudflare({ viteEnvironment: { name: "ssr" }, configPath: process.env.TG_PRODUCTION ? "./wrangler.production.jsonc" : "./wrangler.start.jsonc" }), tanstackStart({
     // pendingComponent is split too: unsplit, every page's skeleton and all it imports travelled with the first script.
     router: { codeSplittingOptions: { defaultBehavior: [["component"], ["pendingComponent"], ["errorComponent"], ["notFoundComponent"]] } },
   }), react()],

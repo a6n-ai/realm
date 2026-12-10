@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { cachedImage, resizeImage } from "./image.js";
+import { cachedCard, cachedImage, resizeImage } from "./image.js";
 
 const ask = (query: string, accept = "image/webp") => new Request(`https://tiffingrab.ca/_next/image?${query}`, { headers: { accept } });
 const photo = () => new Response("bytes", { headers: { "content-type": "image/jpeg" } });
@@ -84,5 +84,55 @@ describe("the image cache", () => {
     const res = await cachedImage(ask("url=%2Flanding%2Fa.gif&w=640&q=75"), ctx(), async () => new Response("gif", { headers: { "content-type": "image/gif", "set-cookie": "a=b" } }), cache);
     expect(res.status).toBe(200);
     expect(kept.size).toBe(0);
+  });
+});
+
+describe("the refer card cache", () => {
+  const store = () => {
+    const kept = new Map<string, Response>();
+    return { kept, cache: { match: async (r: Request) => kept.get(r.url)?.clone(), put: async (r: Request, res: Response) => void kept.set(r.url, res) } as unknown as Cache };
+  };
+  const ctx = () => ({ waitUntil: (p: Promise<unknown>) => void p });
+  const card = (query: string) => new Request(`https://app.tiffingrab.ca/api/refer-card/abcd2345?${query}`);
+  const png = () => new Response("png", { headers: { "content-type": "image/png", "cache-control": "public, max-age=3600" } });
+
+  it("does not render again for the same code, size and theme, whatever else is in the query", async () => {
+    const { kept, cache } = store();
+    const render = vi.fn(async () => png());
+    await cachedCard(card("size=og&theme=dark"), ctx(), render, cache);
+    const hit = await cachedCard(card("utm=wa&theme=dark&size=og"), ctx(), render, cache);
+    expect(render).toHaveBeenCalledTimes(1);
+    expect(await hit.text()).toBe("png");
+    expect(kept.size).toBe(1);
+  });
+
+  it("keeps a copy per size and per theme", async () => {
+    const { kept, cache } = store();
+    const render = vi.fn(async () => png());
+    for (const q of ["", "size=og", "theme=dark", "size=og&theme=dark"]) await cachedCard(card(q), ctx(), render, cache);
+    expect(render).toHaveBeenCalledTimes(4);
+    expect(kept.size).toBe(4);
+  });
+
+  it("treats an unknown size or theme as the default", async () => {
+    const { cache } = store();
+    const render = vi.fn(async () => png());
+    await cachedCard(card(""), ctx(), render, cache);
+    await cachedCard(card("size=huge&theme=neon"), ctx(), render, cache);
+    expect(render).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps only a 200, so a 404 for a retired code is asked again", async () => {
+    const { kept, cache } = store();
+    const res = await cachedCard(card(""), ctx(), async () => new Response("Not found", { status: 404 }), cache);
+    expect(res.status).toBe(404);
+    expect(kept.size).toBe(0);
+  });
+
+  it("keeps the route's own one hour lifetime", async () => {
+    const { kept, cache } = store();
+    const res = await cachedCard(card(""), ctx(), async () => png(), cache);
+    expect(res.headers.get("cache-control")).toBe("public, max-age=3600");
+    expect([...kept.values()][0].headers.get("cache-control")).toBe("public, max-age=3600");
   });
 });

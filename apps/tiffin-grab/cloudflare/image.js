@@ -51,3 +51,18 @@ export async function cachedImage(request, ctx, render, cache = caches.default) 
   out.headers.set("vary", "accept");
   return out;
 }
+
+// /api/refer-card/<code>: the image holds the live offer and the referrer's first name, so a copy lives as long as the route's
+// own max-age (an hour) and is not immutable. Only code, size and theme pick the picture, so only they make the key.
+export async function cachedCard(request, ctx, render, cache = caches.default) {
+  const asked = new URL(request.url);
+  const card = new URLSearchParams([["size", asked.searchParams.get("size") === "og" ? "og" : "phone"], ["theme", asked.searchParams.get("theme") === "dark" ? "dark" : "light"]]);
+  // Codes are upper case, so a lower-case link shares the copy.
+  const key = new Request(`${asked.origin}${asked.pathname.toUpperCase()}?${card}`, { method: "GET" });
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  const res = await render();
+  if (res.status !== 200 || res.headers.has("set-cookie")) return res;
+  ctx.waitUntil(cache.put(key, res.clone()));
+  return res;
+}

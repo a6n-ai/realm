@@ -5,7 +5,7 @@ import { loadOrgSnapshot } from "@/lib/routing/org-snapshot";
 import { withRequestContext } from "./worker-context";
 import { cacheFor, throughEdgeCache } from "./edge-cache";
 import { beforeApp, queue } from "@/cloudflare/app-worker.js";
-import { cachedImage, resizeImage } from "@/cloudflare/image.js";
+import { cachedCard, cachedImage, resizeImage } from "@/cloudflare/image.js";
 import { trackRevalidation } from "./shims/revalidation";
 
 // What the Worker holds besides pages (see cloudflare/app-worker.js); the names are the classes wrangler.production.jsonc binds.
@@ -22,8 +22,14 @@ const worker = {
     const early = beforeApp(request, env, ctx);
     if (early) return early;
     const app = (r: Request) => withRequestContext(r, () => runFrontDoor(r, { orgs, handler: async (inner) => handler.fetch(inner) }));
-    const picture = request.method === "GET" && new URL(request.url).pathname === "/_next/image";
-    const response = picture ? await cachedImage(request, ctx, () => resizeImage(request, env, app), cacheFor(env) as Parameters<typeof cachedImage>[3]) : await throughEdgeCache(request, env, ctx, app);
+    const path = new URL(request.url).pathname;
+    const picture = request.method === "GET" && path === "/_next/image";
+    const card = request.method === "GET" && path.startsWith("/api/refer-card/");
+    const response = picture
+      ? await cachedImage(request, ctx, () => resizeImage(request, env, app), cacheFor(env) as Parameters<typeof cachedImage>[3])
+      : card
+        ? await cachedCard(request, ctx, () => app(request), cacheFor(env) as Parameters<typeof cachedCard>[3])
+        : await throughEdgeCache(request, env, ctx, app);
     // Some responses (redirects from fetch) carry immutable headers, so mark a copy.
     const marked = new Response(response.body, response);
     marked.headers.set("x-served-by", "tiffin-grab-start");

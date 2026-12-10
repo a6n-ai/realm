@@ -1,13 +1,9 @@
-import { createRequire } from "node:module";
+import { parse } from "@babel/parser";
 import { mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-
-const { parse } = createRequire(import.meta.url)("next/dist/compiled/babel/parser") as {
-  parse: (code: string, options: { sourceType: "module"; plugins: string[] }) => { program: unknown };
-};
 
 const APPS = fileURLToPath(new URL("../../..", import.meta.url));
 const SWEPT = [
