@@ -113,9 +113,48 @@ jobs:
       # `unit` + `unit-mocked` never reach Postgres (vitest.config sorts files by what they import).
       - run: pnpm --filter tiffin-grab exec vitest run --project unit --project unit-mocked --shard=${{ matrix.shard }}/3
 
+  # The db tests need ~10 min of Postgres. They only exercise apps/tiffin-grab and the pinned Foundry/Relay, so a run
+  # that touches none of those skips them. A push is compared with the last green ci run on main, not with the previous
+  # commit: cancel-in-progress kills runs, and a cancelled run's changes must still reach the db tests. Any doubt
+  # (no green run, base not in history, diff failure) runs them.
+  db-changes:
+    name: tiffin-grab db tests needed?
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          changed=true
+          if [ "$EVENT" = pull_request ]; then
+            base="origin/$BASE_REF"
+          else
+            base=$(gh run list --workflow ci --branch main --status success --limit 1 --json headSha --jq '.[0].headSha // empty' || true)
+          fi
+          if [ -n "$base" ] && git cat-file -e "$base^{commit}" 2>/dev/null && files=$(git diff --name-only "$base" HEAD) ; then
+            if echo "$files" | grep -qE '^(apps/tiffin-grab/|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|package\.json$|\.github/workflows/ci\.yml$)'; then
+              changed=true
+            else
+              changed=false
+            fi
+          fi
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          echo "base=${base:-none} db tests needed: $changed"
+
   app-db-tests:
     name: tiffin-grab db tests
-    needs: [relay, foundry]
+    needs: [relay, foundry, db-changes]
+    if: needs.db-changes.outputs.changed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     services:
