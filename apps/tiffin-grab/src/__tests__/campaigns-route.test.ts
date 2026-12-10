@@ -1,19 +1,51 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const loadCampaigns = vi.fn(async () => ({ table: "rows" }));
 vi.mock("../lib/campaigns.fns", () => ({
   loadSesQuota: async () => {
     throw new Error("request failed");
   },
-  loadCampaigns: async () => ({ table: "rows" }),
+  loadCampaigns: (...a: unknown[]) => (loadCampaigns as (...x: unknown[]) => unknown)(...a),
 }));
+let mode = { brand: "tiffin", onRelay: false, anyOn: false };
+const loadCampaignsMode = vi.fn(async (_: unknown) => mode);
+vi.mock("../lib/relay-embed.fns", () => ({ loadCampaignsMode: (a: unknown) => loadCampaignsMode(a) }));
 
 const { Route } = await import("../routes/dashboard/notifications/campaigns/index");
 
+type Loaded = { relay: boolean; mode: unknown; quota: Promise<unknown>; table: string };
+const load = (query: object = {}) => (Route.options.loader as (args: { deps: { query: object } }) => Promise<Loaded>)({ deps: { query } });
+
+beforeEach(() => {
+  mode = { brand: "tiffin", onRelay: false, anyOn: false };
+  loadCampaigns.mockClear();
+});
+
 describe("campaigns list route", () => {
   it("keeps the list when the quota request fails", async () => {
-    const loader = Route.options.loader as (args: { deps: { query: object } }) => Promise<{ quota: Promise<unknown>; table: string }>;
-    const data = await loader({ deps: { query: {} } });
+    const data = await load();
     expect(data.table).toBe("rows");
     await expect(data.quota).resolves.toBeNull();
+  });
+
+  it("with the flag off, loads today's list and marks it as the old screen", async () => {
+    const data = await load({ site: "healthgrab" });
+    expect(data.relay).toBe(false);
+    expect(loadCampaignsMode).toHaveBeenLastCalledWith({ data: { site: "healthgrab" } });
+    expect(loadCampaigns).toHaveBeenCalledWith({ data: { site: "healthgrab" } });
+  });
+
+  it("with the flag on for the brand, loads nothing from the old engine", async () => {
+    mode = { brand: "health", onRelay: true, anyOn: true };
+    const data = await load({ site: "healthgrab" });
+    expect(data.relay).toBe(true);
+    expect(loadCampaigns).not.toHaveBeenCalled();
+  });
+
+  it("keeps the earlier campaigns reachable with ?legacy", async () => {
+    mode = { brand: "health", onRelay: true, anyOn: true };
+    const data = await load({ site: "healthgrab", legacy: "1" });
+    expect(data.relay).toBe(false);
+    expect(data.table).toBe("rows");
   });
 });

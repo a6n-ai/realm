@@ -3,21 +3,33 @@ import Loading from "@/app/(dashboard)/dashboard/notifications/campaigns/(index)
 import { CampaignsTable } from "@/app/(dashboard)/dashboard/notifications/campaigns/campaigns-table";
 import { NewCampaignButtons } from "@/app/(dashboard)/dashboard/notifications/campaigns/new-campaign-buttons";
 import { SesQuotaCards } from "@/app/(dashboard)/dashboard/notifications/campaigns/ses-quota-cards";
+import { SitePicker } from "@/app/(dashboard)/dashboard/settings/_components/site-picker";
+import { RelayCampaignsScreen } from "@/components/campaigns/relay-campaigns-screen";
 import { SectionCard } from "@/components/ds";
 import { SectionDateRange } from "@/components/filters/section-date-range";
+import { siteOfBrand } from "@/lib/relay/embed-flag";
 import { CAMPAIGNS_SPEC } from "@/lib/notifications/list-specs";
 import { loadCampaigns, loadSesQuota } from "../../../../lib/campaigns.fns";
+import { loadCampaignsMode } from "../../../../lib/relay-embed.fns";
 
 export const Route = createFileRoute("/dashboard/notifications/campaigns/")({
   validateSearch: (search: Record<string, unknown>): Record<string, string> => search as Record<string, string>,
   loaderDeps: ({ search }) => ({ query: search }),
-  // The quota is not awaited: SES must not hold up the list.
-  loader: async ({ deps }) => ({ quota: loadSesQuota().catch(() => null), ...(await loadCampaigns({ data: deps.query })) }),
+  loader: async ({ deps }) => {
+    const mode = await loadCampaignsMode({ data: { site: deps.query.site } });
+    // `legacy` is the way to campaigns made before the move, so a brand on Relay can still read them.
+    if (mode.onRelay && !deps.query.legacy) return { mode, relay: true as const };
+    // The quota is not awaited: SES must not hold up the list.
+    return { mode, relay: false as const, quota: loadSesQuota().catch(() => null), ...(await loadCampaigns({ data: deps.query })) };
+  },
   pendingComponent: Loading,
   component: function CampaignsPage() {
-    const { quota, table, buttons } = Route.useLoaderData();
+    const data = Route.useLoaderData();
+    if (data.relay) return <RelayCampaignsScreen brand={data.mode.brand} screen={{ kind: "list" }} />;
+    const { mode, quota, table, buttons } = data;
     return (
       <div className="space-y-6">
+        {mode.anyOn ? <SitePicker site={siteOfBrand(mode.brand)} href="/dashboard/notifications/campaigns" /> : null}
         <SectionDateRange />
         <Await promise={quota} fallback={null}>
           {(q) => <SesQuotaCards quota={q} />}

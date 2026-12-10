@@ -3,17 +3,26 @@ import Loading from "@/app/(dashboard)/dashboard/notifications/campaigns/[id]/lo
 import { BulkRunsList } from "@/app/(dashboard)/dashboard/notifications/campaigns/[id]/bulk-runs-list";
 import { CampaignView } from "@/app/(dashboard)/dashboard/notifications/campaigns/[id]/campaign-view";
 import { LogsTable } from "@/app/(dashboard)/dashboard/notifications/logs/logs-table";
+import { RelayCampaignsScreen } from "@/components/campaigns/relay-campaigns-screen";
 import { LOGS_SPEC } from "@/lib/notifications/list-specs";
 import { loadCampaign } from "../../../../lib/campaigns.fns";
+import { isOldCampaign, loadCampaignsMode } from "../../../../lib/relay-embed.fns";
 
 export const Route = createFileRoute("/dashboard/notifications/campaigns/$id")({
   validateSearch: (search: Record<string, unknown>): Record<string, string> => search as Record<string, string>,
   loaderDeps: ({ search }) => ({ query: search }),
   preload: false,
-  loader: ({ params, deps }) => loadCampaign({ data: { id: params.id, query: deps.query } }),
+  loader: async ({ params, deps }) => {
+    const mode = await loadCampaignsMode({ data: { site: deps.query.site } });
+    // A TiffinGrab id keeps its old page; a Relay campaign has a Relay id, so the two never meet.
+    if (mode.onRelay && !(await isOldCampaign({ data: params.id }))) return { relay: true as const, mode, id: params.id };
+    return { relay: false as const, ...(await loadCampaign({ data: { id: params.id, query: deps.query } })) };
+  },
   pendingComponent: Loading,
   component: function CampaignPage() {
-    const { detail, runs, logs } = Route.useLoaderData();
+    const data = Route.useLoaderData();
+    if (data.relay) return <RelayCampaignsScreen key={data.id} brand={data.mode.brand} screen={{ kind: "view", id: data.id }} />;
+    const { detail, runs, logs } = data;
     return (
       <CampaignView
         key={detail.publicId}
