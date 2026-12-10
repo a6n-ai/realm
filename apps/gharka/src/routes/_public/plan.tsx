@@ -2,7 +2,7 @@ import { buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
 import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
-import summaryPlate from "../../assets/plates/summary-balanced.png";
+import summaryPlate from "../../assets/plates/summary-balanced.webp";
 import { PLANS, type PlanId } from "../../components/home/content";
 import { CARD, DateTile, Pill, Plate, SplitTitle } from "../../components/home/parts";
 import {

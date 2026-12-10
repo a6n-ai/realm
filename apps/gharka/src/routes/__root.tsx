@@ -4,6 +4,7 @@ import { InlineScript } from "@foundry/ui/inline-script";
 import { Toaster } from "@foundry/ui/toast";
 import { createRootRoute, HeadContent, Outlet, Scripts, useRouterState } from "@tanstack/react-router";
 import { themeBootScript } from "../lib/theme";
+import favicon from "../assets/icons/favicon.svg";
 import appCss from "../styles.css?url";
 
 // Staff pages and the sign-in pages (customer home and public never): sign-in looks like a6n and Relay, whoever signs in.
@@ -36,6 +37,7 @@ export const Route = createRootRoute({
       // Fonts need crossOrigin even from our own host, or the browser fetches them twice.
       { rel: "preload", as: "font", type: "font/woff2", crossOrigin: "anonymous", href: hasAdminLook(matches) ? geistFont : outfitFont },
       { rel: "stylesheet", href: appCss },
+      { rel: "icon", type: "image/svg+xml", href: favicon },
     ],
   }),
   component: Document,

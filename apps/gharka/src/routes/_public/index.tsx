@@ -2,34 +2,38 @@ import { buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
-import { DISHES, FROM_PRICE, KITCHEN, LEDE, MEALS, PLANS, STATS, STEPS } from "../../components/home/content";
+import { DISHES, FROM_PRICE, HERO_CHIP, KITCHEN, LEDE, MEALS, PLANS, STATS, STEPS } from "../../components/home/content";
 import { CARD, DishCard, PAGE, Plate, PlanCard, SplitTitle } from "../../components/home/parts";
-import chillies from "../../assets/home/chillies.png";
-import coriander from "../../assets/home/coriander.png";
-import curryLeaf from "../../assets/home/curry-leaf.png";
-import currySprig from "../../assets/home/curry-sprig.png";
-import heroThali from "../../assets/home/hero-thali.png";
-import kitchenTadka from "../../assets/home/kitchen-tadka.png";
+import { useScrollReveals } from "../../components/home/reveals";
+import chillies from "../../assets/home/chillies.webp";
+import coriander from "../../assets/home/coriander.webp";
+import curryLeaf from "../../assets/home/curry-leaf.webp";
+import currySprig from "../../assets/home/curry-sprig.webp";
+import heroThali from "../../assets/home/hero-thali.webp";
+import heroThaliSmall from "../../assets/home/hero-thali-720.webp";
+import kitchenTadka from "../../assets/home/kitchen-tadka.webp";
+import kitchenTadkaSmall from "../../assets/home/kitchen-tadka-720.webp";
 import motifArch from "../../assets/home/motif-arch.svg";
 import motifWindow from "../../assets/home/motif-window.svg";
-import plateCta from "../../assets/home/plate-cta.png";
+import plateCta from "../../assets/home/plate-cta.webp";
 import steam from "../../assets/home/steam.svg";
 import { pageHead } from "../../lib/site";
 import { getSiteUrls } from "../../lib/site.fns";
 
 function Home() {
+  const main = useScrollReveals();
   return (
-    <main data-page="public-home" className={cn(PAGE, "flex flex-col pb-4")}>
+    <main ref={main} data-page="public-home" className={cn(PAGE, "flex flex-col pb-4")}>
       {/* Mobile order is copy, art, caption; from lg the art takes the second column. */}
       <section className="grid pt-6 pb-10 lg:grid-cols-2 lg:grid-rows-[1fr_auto_auto_1fr] lg:gap-x-8 lg:pb-14 xl:gap-x-20">
         <div className="flex flex-col items-start gap-7 lg:row-start-2">
           <SplitTitle as="h1" stacked lead="Ghar ka khana," rest="delivered daily." className="type-display-m sm:type-display" />
           <p className="max-w-md type-body text-muted-foreground">{LEDE}</p>
           <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
-            <Link to="/plan" className={cn(buttonVariants({ size: "lg" }), "h-12 rounded-full px-6")}>
+            <Link to="/plan" data-cta className={cn(buttonVariants({ size: "lg" }), "h-12 rounded-full px-6")}>
               Build your plan
             </Link>
-            <Link to="/menu" className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "h-12 px-4 max-sm:hidden")}>
+            <Link to="/menu" data-arrow className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "h-12 px-4 max-sm:hidden")}>
               See this week’s menu <ArrowRight aria-hidden />
             </Link>
           </div>
@@ -37,15 +41,15 @@ function Home() {
         {/* Positions are Figma's 600x620 hero art, as percentages. */}
         <div className="relative mt-8 aspect-[600/620] w-full max-w-md justify-self-center lg:max-w-150 lg:col-start-2 lg:row-span-4 lg:row-start-1 lg:mt-0 lg:self-center">
           <div aria-hidden className="absolute top-[1.6%] left-[13.3%] h-[96.8%] w-[73.3%] rounded-t-[14rem] rounded-b-[2rem] bg-cream" />
-          <img src={steam} alt="" aria-hidden className="absolute top-[3.5%] left-[46%] w-[8.1%]" />
-          <Plate eager src={heroThali} className="absolute top-[21.9%] left-[10%] w-4/5" />
-          <img src={currySprig} alt="" aria-hidden className="absolute top-[14.2%] left-[76.6%] w-[16%] rotate-28" />
-          <img src={coriander} alt="" aria-hidden className="absolute top-[71.6%] left-[3.8%] w-[20%] -rotate-18" />
-          <img src={curryLeaf} alt="" aria-hidden className="absolute top-[18.9%] left-[9.2%] w-[12.3%] -rotate-40" />
-          <img src={chillies} alt="" aria-hidden className="absolute top-[71.6%] left-[81.3%] w-[16%] rotate-12" />
-          <p className={cn(CARD, "absolute right-[6%] bottom-[2%] rounded-2xl px-4 py-3")}>
-            <span className="block type-label font-semibold">Balanced plan</span>
-            <span className="type-caption text-muted-foreground">From AED {PLANS[0].price} a day</span>
+          <img src={steam} alt="" aria-hidden data-steam className="absolute top-[3.5%] left-[46%] w-[8.1%]" />
+          <Plate eager src={heroThali} srcSet={`${heroThaliSmall} 720w, ${heroThali} 1056w`} sizes="(min-width: 1024px) 520px, 85vw" className="absolute top-[21.9%] left-[10%] w-4/5" />
+          <img src={currySprig} alt="" aria-hidden data-garnish fetchPriority="low" style={{ animationDelay: "0ms" }} width={192} height={290} className="absolute top-[14.2%] left-[76.6%] w-[16%] h-auto rotate-28" />
+          <img src={coriander} alt="" aria-hidden data-garnish fetchPriority="low" style={{ animationDelay: "60ms" }} width={240} height={278} className="absolute top-[71.6%] left-[3.8%] w-[20%] h-auto -rotate-18" />
+          <img src={curryLeaf} alt="" aria-hidden data-garnish fetchPriority="low" style={{ animationDelay: "120ms" }} width={150} height={157} className="absolute top-[18.9%] left-[9.2%] w-[12.3%] h-auto -rotate-40" />
+          <img src={chillies} alt="" aria-hidden data-garnish fetchPriority="low" style={{ animationDelay: "180ms" }} width={200} height={201} className="absolute top-[71.6%] left-[81.3%] w-[16%] h-auto rotate-12" />
+          <p data-garnish style={{ animationDelay: "340ms" }} className={cn(CARD, "absolute right-[6%] bottom-[2%] rounded-2xl px-4 py-3")}>
+            <span className="block type-label font-semibold">{HERO_CHIP.title}</span>
+            <span className="type-caption text-muted-foreground">{HERO_CHIP.note}</span>
           </p>
         </div>
         <p className="mt-5 type-caption text-muted-foreground lg:row-start-3 lg:mt-7">
@@ -64,12 +68,12 @@ function Home() {
 
       <section id="plans" className="scroll-mt-6 pt-14 lg:pt-22">
         <SplitTitle lead="Four plans." rest="One kitchen." />
-        <ul className="mt-2 grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ul data-reveal="plates" className="mt-2 grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
           {PLANS.map((plan) => (
-            <PlanCard key={plan.name} plan={plan} href="/plan" />
+            <PlanCard key={plan.name} plan={plan} />
           ))}
         </ul>
-        <ol className={cn(CARD, "mt-14 grid gap-6 p-6 md:grid-cols-3 lg:gap-10 lg:p-10")}>
+        <ol data-reveal="steps" className={cn(CARD, "mt-14 grid gap-6 p-6 md:grid-cols-3 lg:gap-10 lg:p-10")}>
           {STEPS.map((step, i) => (
             <li key={step.title}>
               <span aria-hidden className="type-overline font-semibold text-brand">0{i + 1}</span>
@@ -81,12 +85,12 @@ function Home() {
       </section>
 
       <section className="grid items-center gap-6 pt-14 lg:grid-cols-2 lg:gap-18 lg:pt-24">
-        <img src={kitchenTadka} alt="A pot of dal being tempered on the stove" loading="lazy" className="aspect-[620/416] w-full rounded-[1.75rem] object-cover" />
+        <img src={kitchenTadka} srcSet={`${kitchenTadkaSmall} 720w, ${kitchenTadka} 1408w`} sizes="(min-width: 768px) 620px, 90vw" alt="A pot of dal being tempered on the stove" loading="lazy" className="aspect-[620/416] w-full rounded-[1.75rem] object-cover" />
         <div>
           <p className="type-overline font-semibold text-nonveg">From our kitchen</p>
           <SplitTitle stacked lead="Cooked the way" rest="it’s cooked at home." className="mt-3 type-h2 sm:type-h1" />
           <p className="mt-5 max-w-lg type-body text-muted-foreground">{KITCHEN}</p>
-          <Link to="/about" className="mt-5 inline-flex min-h-11 items-center gap-2 type-label font-medium hover:text-brand">
+          <Link to="/about" data-arrow className="mt-5 inline-flex min-h-11 items-center gap-2 type-label font-medium hover:text-brand">
             Our story <ArrowRight aria-hidden className="size-4" />
           </Link>
         </div>
@@ -95,7 +99,7 @@ function Home() {
       <section id="menu" className="scroll-mt-6 pt-14 lg:pt-24">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <SplitTitle lead="On the menu" rest="this week" />
-          <Link to="/menu" className="inline-flex min-h-11 items-center gap-2 type-label font-medium hover:text-brand">
+          <Link to="/menu" data-arrow className="inline-flex min-h-11 items-center gap-2 type-label font-medium hover:text-brand">
             Full menu <ArrowRight aria-hidden className="size-4" />
           </Link>
         </div>
@@ -120,11 +124,13 @@ function Home() {
           <p className="mt-3 type-body">
             {MEALS}, from AED {FROM_PRICE}.
           </p>
-          <Link to="/plan" className={cn(buttonVariants({ size: "lg" }), "mt-6 h-12 rounded-full bg-cream px-6 text-ink hover:bg-cream/90")}>
+          <Link to="/plan" data-cta className={cn(buttonVariants({ size: "lg" }), "mt-6 h-12 rounded-full bg-cream px-6 text-ink hover:bg-cream/90")}>
             Build your plan
           </Link>
         </div>
-        <Plate src={plateCta} className="relative hidden w-75 md:block" />
+        <div data-reveal="turn" className="relative hidden md:block">
+          <Plate src={plateCta} className="w-75" />
+        </div>
       </section>
     </main>
   );

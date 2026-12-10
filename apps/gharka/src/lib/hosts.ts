@@ -7,6 +7,15 @@ export function isAppHost(hostname: string): boolean {
   return hostname.startsWith("app.");
 }
 
+/**
+ * The cross-fade between public pages; off on the app host. Decided per host, not per navigation:
+ * a browser without view-transition types never calls `types` and would fade the staff console too.
+ */
+export function pageTransition(hostname: string | undefined) {
+  if (!hostname || isAppHost(hostname)) return false;
+  return { types: ({ pathChanged }: { pathChanged: boolean }) => (pathChanged ? ["page"] : false) };
+}
+
 const under = (pathname: string, prefix: string) => pathname === prefix || pathname.startsWith(`${prefix}/`);
 
 function withPath(url: URL, pathname: string): URL {

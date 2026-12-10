@@ -1,27 +1,27 @@
 // Every business claim on the public pages, copied from the Figma design (v1 - Light).
 // The owner confirmed the prices and claims (2026-12-08).
 // shortcut: prices and dishes are hard-coded, read them from the admin plan list and menu once they exist.
-import alooParatha from "../../assets/plates/aloo-paratha.png";
-import balanced from "../../assets/plates/balanced.png";
-import chickenCurry from "../../assets/plates/chicken-curry.png";
-import chickenTikka from "../../assets/plates/chicken-tikka.png";
-import dalTadka from "../../assets/plates/dal-tadka.png";
-import eggCurry from "../../assets/plates/egg-curry.png";
-import emptyPlate from "../../assets/plates/empty.png";
-import fishCurry from "../../assets/plates/fish-curry.png";
-import idli from "../../assets/plates/idli.png";
-import masalaOats from "../../assets/plates/masala-oats.png";
-import moongDal from "../../assets/plates/moong-dal.png";
-import muscleGain from "../../assets/plates/muscle-gain.png";
-import palakPaneer from "../../assets/plates/palak-paneer.png";
-import paneerButterMasala from "../../assets/plates/paneer-butter-masala.png";
-import poha from "../../assets/plates/poha.png";
-import tileBalanced from "../../assets/plates/tile-balanced.png";
-import tileMuscleGain from "../../assets/plates/tile-muscle-gain.png";
-import tileVegetarian from "../../assets/plates/tile-vegetarian.png";
-import tileWeightLoss from "../../assets/plates/tile-weight-loss.png";
-import vegetarian from "../../assets/plates/vegetarian.png";
-import weightLoss from "../../assets/plates/weight-loss.png";
+import alooParatha from "../../assets/plates/aloo-paratha.webp";
+import balanced from "../../assets/plates/balanced.webp";
+import chickenCurry from "../../assets/plates/chicken-curry.webp";
+import chickenTikka from "../../assets/plates/chicken-tikka.webp";
+import dalTadka from "../../assets/plates/dal-tadka.webp";
+import eggCurry from "../../assets/plates/egg-curry.webp";
+import emptyPlate from "../../assets/plates/empty.webp";
+import fishCurry from "../../assets/plates/fish-curry.webp";
+import idli from "../../assets/plates/idli.webp";
+import masalaOats from "../../assets/plates/masala-oats.webp";
+import moongDal from "../../assets/plates/moong-dal.webp";
+import muscleGain from "../../assets/plates/muscle-gain.webp";
+import palakPaneer from "../../assets/plates/palak-paneer.webp";
+import paneerButterMasala from "../../assets/plates/paneer-butter-masala.webp";
+import poha from "../../assets/plates/poha.webp";
+import tileBalanced from "../../assets/plates/tile-balanced.webp";
+import tileMuscleGain from "../../assets/plates/tile-muscle-gain.webp";
+import tileVegetarian from "../../assets/plates/tile-vegetarian.webp";
+import tileWeightLoss from "../../assets/plates/tile-weight-loss.webp";
+import vegetarian from "../../assets/plates/vegetarian.webp";
+import weightLoss from "../../assets/plates/weight-loss.webp";
 
 export const FROM_PRICE = 68;
 export const MEALS = "Five meals a day";
@@ -43,6 +43,9 @@ export const PLANS = [
   { id: "weight-loss", name: "Weight Loss", blurb: "A real deficit that still eats like Indian food. 1,500 kcal a day.", price: 71, prices: [71, 82, 91], plate: weightLoss, tile: tileWeightLoss },
   { id: "muscle-gain", name: "Muscle Gain", blurb: "Carb-forward and protein-heavy. 2,800 kcal a day.", price: 104, prices: [104, 119, 135], plate: muscleGain, tile: tileMuscleGain },
 ] as const;
+
+// The label on the hero thali, which is a vegetarian plate. Keep the kcal in step with the Vegetarian blurb above.
+export const HERO_CHIP = { title: "Vegetarian plan", note: "2,000 kcal a day" };
 
 export type PlanId = (typeof PLANS)[number]["id"];
 

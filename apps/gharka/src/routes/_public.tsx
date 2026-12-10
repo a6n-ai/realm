@@ -57,27 +57,30 @@ function PublicLayout() {
   // Plain anchor: log-in lives on the app host.
   const login = new URL("/login", appUrl).href;
   return (
-    <div className="flex min-h-svh flex-col">
+    <div data-public className="flex min-h-svh flex-col">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:shadow-card">
+        Skip to content
+      </a>
       <header>
         <div className={cn(PAGE, "flex h-20 items-center justify-between gap-2 md:grid md:grid-cols-[1fr_auto_1fr] lg:h-26")}>
           <div>
             <Wordmark />
           </div>
-          <nav aria-label="Main" className="flex gap-1 max-md:hidden lg:gap-4">
+          <nav aria-label="Main" data-nav className="flex gap-1 max-md:hidden lg:gap-4">
             <SectionLinks />
           </nav>
           <div className="flex items-center gap-4 justify-self-end max-md:hidden">
             <a href={login} className={NAV_LINK}>
               Log in
             </a>
-            <Link to="/plan" className={cn(buttonVariants({ size: "lg" }), "h-12 rounded-full px-6")}>
+            <Link to="/plan" data-cta className={cn(buttonVariants({ size: "lg" }), "h-12 rounded-full px-6")}>
               Start today
             </Link>
           </div>
           <MobileMenu login={login} />
         </div>
       </header>
-      <div className="flex flex-1 flex-col">
+      <div id="main" tabIndex={-1} className="flex flex-1 flex-col focus:outline-none">
         <Outlet />
       </div>
       <footer>

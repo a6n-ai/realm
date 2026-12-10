@@ -2,7 +2,7 @@ import { buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import emptyPlate from "../../assets/plates/empty.png";
+import emptyPlate from "../../assets/plates/empty.webp";
 import { type Dish, FROM_PRICE, MEALS, MENU_DAY, PLANS, type PlanId } from "../../components/home/content";
 import { DateTile, DietMark, MenuDishCard, Pill, SplitTitle } from "../../components/home/parts";
 import { addDays, isDeliveryDay, startWindow, toIso } from "../../lib/plan-builder";

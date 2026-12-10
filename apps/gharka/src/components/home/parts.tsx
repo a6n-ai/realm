@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
 import { ArrowRight } from "lucide-react";
@@ -11,10 +12,10 @@ export const PAGE = "mx-auto w-full max-w-[90rem] px-5 sm:px-8 xl:px-20";
 
 /* Figma exports each plate with its drop shadow baked in: 10px above, 24px each side
    and 38px below the plate itself, at every size. The box is the plate; the image overhangs it. */
-export function Plate({ src, className, faded, eager }: { src: string; className?: string; faded?: boolean; eager?: boolean }) {
+export function Plate({ src, className, faded, eager, srcSet, sizes }: { src: string; className?: string; faded?: boolean; eager?: boolean; srcSet?: string; sizes?: string }) {
   return (
-    <div aria-hidden className={cn("relative aspect-square shrink-0", faded && "opacity-55", className)}>
-      <img src={src} alt="" loading={eager ? "eager" : "lazy"} className="absolute -top-2.5 -right-6 -bottom-[38px] -left-6 h-[calc(100%+48px)] max-w-none w-[calc(100%+48px)]" />
+    <div aria-hidden data-plate className={cn("relative aspect-square shrink-0", faded && "opacity-55", className)}>
+      <img src={src} srcSet={srcSet} sizes={sizes} alt="" loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} className="absolute -top-2.5 -right-6 -bottom-[38px] -left-6 h-[calc(100%+48px)] max-w-none w-[calc(100%+48px)]" />
     </div>
   );
 }
@@ -31,9 +32,9 @@ export function SplitTitle({ as: Tag = "h2", lead, rest, stacked, className = "t
   );
 }
 
-export function PlanCard({ plan, href }: { plan: (typeof PLANS)[number]; href: string }) {
+export function PlanCard({ plan }: { plan: (typeof PLANS)[number] }) {
   return (
-    <li className={cn(CARD, "mt-18 flex flex-col gap-3 px-6 pb-6")}>
+    <li data-card className={cn(CARD, "relative mt-18 flex flex-col gap-3 px-6 pb-6")}>
       <Plate src={plan.plate} className="-mt-16 mb-2.5 w-44 self-center" />
       <h3 className="type-h3 font-semibold">{plan.name}</h3>
       <p className="type-body-s text-muted-foreground">{plan.blurb}</p>
@@ -42,10 +43,12 @@ export function PlanCard({ plan, href }: { plan: (typeof PLANS)[number]; href: s
           <span className="block type-overline font-semibold text-muted-foreground">From</span>
           <span className="type-title font-semibold">AED {plan.price} a day</span>
         </p>
-        <a href={href} aria-label={`Choose ${plan.name}`} className={cn(buttonVariants({ size: "lg" }), "size-11 p-0")}>
-          <ArrowRight aria-hidden />
-        </a>
+        <span aria-hidden className={cn(buttonVariants({ size: "lg" }), "size-11 p-0")}>
+          <ArrowRight />
+        </span>
       </div>
+      {/* One link over the whole card, so what lifts on hover is also what you press. */}
+      <Link to="/plan" aria-label={`Choose ${plan.name}`} className="absolute inset-0 rounded-[1.75rem] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" />
     </li>
   );
 }

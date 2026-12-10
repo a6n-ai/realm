@@ -1,6 +1,6 @@
 import { createRouter, ErrorComponent, type ErrorComponentProps } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { toInternal, toPublic } from "./lib/hosts";
+import { pageTransition, toInternal, toPublic } from "./lib/hosts";
 import { isStaleBuildError, promptReload } from "./lib/stale-build";
 import { routeTree } from "./routeTree.gen";
 
@@ -19,6 +19,7 @@ export function getRouter() {
     routeTree,
     rewrite: { input: ({ url }) => toInternal(url), output: ({ url }) => toPublic(url) },
     scrollRestoration: true,
+    defaultViewTransition: pageTransition(typeof window === "undefined" ? undefined : window.location.hostname),
     defaultErrorComponent: RouteError,
     defaultPendingMs: 300,
     defaultPendingMinMs: 400,

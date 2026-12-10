@@ -1,5 +1,6 @@
 import { SELF } from "cloudflare:test";
 import { expect, test } from "vitest";
+import { pageTransition } from "../src/lib/hosts";
 
 test("each host serves its own home", async () => {
   expect(await (await SELF.fetch("http://localhost/")).text()).toContain('data-page="public-home"');
@@ -33,4 +34,12 @@ test("no other spelling renders the app on the public host", async () => {
     expect(res.headers.get("location") ?? "", path).not.toContain("login");
     expect(await res.text(), path).not.toContain('data-page="app-');
   }
+});
+
+test("the page cross-fade never runs on the app host", () => {
+  expect(pageTransition("app.gharka.test")).toBe(false);
+  expect(pageTransition(undefined)).toBe(false);
+  const fade = pageTransition("gharka.test");
+  expect(fade && fade.types({ pathChanged: true })).toEqual(["page"]);
+  expect(fade && fade.types({ pathChanged: false })).toBe(false);
 });
