@@ -182,3 +182,19 @@ test("an order sold before frequencies still pauses onto the kitchen's own days"
   expect((await svc().get(id))?.deliveries.filter((d) => d.status === "scheduled").map((d) => d.date).slice(-2)).toEqual(["2026-12-16", "2026-12-17"]);
   await env.DB.prepare("delete from delivery_frequencies").run();
 });
+
+test("a make-up day skips the days the customer's next order already delivers", async () => {
+  const first = await create();
+  await create({ startDate: "2026-12-16", days: 3 });
+  expect(await svc().pauseDay(first, "2026-12-10", owner)).toEqual({ ok: true, id: first });
+  const o = await svc().get(first);
+  // The next order runs Wed 16 to Fri 18 Dec.
+  expect(o?.deliveries.filter((d) => d.status === "scheduled").map((d) => d.date).at(-1)).toBe("2026-12-19");
+});
+
+test("a paused day another order has since taken cannot be resumed", async () => {
+  const first = await create({ days: 3 });
+  await svc().pauseDay(first, "2026-12-09", owner);
+  await create({ days: 1 });
+  expect(await svc().resumeDay(first, "2026-12-09", owner)).toEqual({ ok: false, code: "overlap" });
+});

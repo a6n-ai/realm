@@ -72,6 +72,14 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       min(CASE WHEN date >= ${t} THEN date END) AS next_date, sum(date >= ${t}) AS remaining
     FROM deliveries WHERE organization_id = ${org} AND status = 'scheduled' GROUP BY order_id)`;
 
+  // The days the customer's other running orders already deliver: no day gets two plans.
+  const takenDays = async (orderId: string, from: string) => {
+    const rows = await db.all<{ date: string }>(sql`SELECT d.date FROM deliveries d JOIN orders o ON o.id = d.order_id
+      WHERE o.customer_id = (SELECT customer_id FROM orders WHERE id = ${orderId} AND organization_id = ${org}) AND o.id <> ${orderId}
+        AND o.organization_id = ${org} AND o.status = 'active' AND d.status = 'scheduled' AND d.date >= ${from}`);
+    return new Set(rows.map((r) => r.date));
+  };
+
   // What can be sold: an active meal size of an active plan in this kitchen.
   const sellable = (where: SQL = sql`1 = 1`) =>
     db.all<{ id: string; plan_key: string; plan_name: string; tier: PortionId; meals: MealsId; name: string; base_price: number }>(
@@ -233,7 +241,9 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       if (now() >= (d.cutoff_at as number)) return { ok: false, code: "too_late" };
       const [last] = await db.all<{ last: string }>(sql`SELECT max(date) AS last FROM deliveries WHERE order_id = ${orderId} AND status <> 'cancelled'`);
       const rules = orderRules(await rulesNow(), weekdaysOf(d!.delivery_weekdays));
-      const makeup = nextDeliveryAfter(last!.last, rules);
+      const taken = await takenDays(orderId, last!.last);
+      let makeup = nextDeliveryAfter(last!.last, rules);
+      while (taken.has(makeup)) makeup = nextDeliveryAfter(makeup, rules);
       const at = now();
       await atomic(db, () => [
         sql`UPDATE deliveries SET status = 'paused', updated_at = ${at}, updated_by = ${actor.userId} WHERE id = ${d.id}`,
@@ -249,6 +259,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       const [d] = await db.all<Raw>(sql`SELECT id, status, cutoff_at FROM deliveries WHERE order_id = ${orderId} AND date = ${date} AND organization_id = ${org}`);
       if (!d || d.status !== "paused") return { ok: false, code: "not_found" };
       if (now() >= (d.cutoff_at as number)) return { ok: false, code: "too_late" };
+      if ((await takenDays(orderId, date)).has(date)) return { ok: false, code: "overlap" };
       await atomic(db, () => [
         sql`UPDATE deliveries SET status = 'scheduled', updated_at = ${now()}, updated_by = ${actor.userId} WHERE id = ${d.id}`,
         sql`DELETE FROM deliveries WHERE makeup_for = ${d.id} AND organization_id = ${org}`,

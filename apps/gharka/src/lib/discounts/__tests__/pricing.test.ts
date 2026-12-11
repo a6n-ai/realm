@@ -49,3 +49,13 @@ test("the longest tier reached wins, even when a shorter one gives more", () => 
   const tiers = [{ label: "Month", minDays: 26, pct: 1000 }, { label: "Two months", minDays: 52, pct: 800 }];
   expect(priceOrder(9000, 52, tiers)).toMatchObject({ discountPct: 800, discountLabel: "Two months" });
 });
+
+test("of one type only the bigger applies: every target or this one", () => {
+  const every = { label: "Every", kind: "meal_size" as const, targetId: null, minDays: 0, pct: 500 };
+  const large = { label: "Large", kind: "meal_size" as const, targetId: "msz_l", minDays: 0, pct: 1000 };
+  expect(priceOrder(9000, 6, [every, large], { mealSizeId: "msz_l" })).toMatchObject({ discount: 5400, discountLabel: "Large" });
+  // 5% of 54000 is 2700; AED 5 a day is 3000.
+  expect(priceOrder(9000, 6, [every, flat], { mealSizeId: "msz_l" })).toMatchObject({ discount: 3000, discountLabel: "Large off" });
+  const all = { label: "All", kind: "delivery" as const, targetId: null, minDays: 0, pct: 800 };
+  expect(priceOrder(9000, 6, [all, mwf], { frequencyId: "frq_mwf" })).toMatchObject({ discount: 4320, discountLabel: "All" });
+});

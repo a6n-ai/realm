@@ -10,10 +10,10 @@ export type PriceContext = {
   maxPct?: number | null;
 };
 
-/** Fils in, fils out. As in TiffinGrab: the highest tier of each kind and target applies, those add up, the cap limits the total. */
+/** Fils in, fils out. One discount of each kind applies (the highest tier reached, then the biggest), the kinds add up, the cap limits the total. */
 export function priceOrder(pricePerDay: number, days: number, rules: readonly DiscountRule[], ctx: PriceContext = {}) {
   const gross = pricePerDay * days;
-  const met = applicableRules(
+  const matched = applicableRules(
     // An order with no frequency has none to reward.
     rules.filter((r) => r.kind !== "delivery" || ctx.frequencyId).map((r, i) => ({
       key: String(i),
@@ -26,6 +26,11 @@ export function priceOrder(pricePerDay: number, days: number, rules: readonly Di
     })),
     { targets: { delivery: ctx.frequencyId, meal_size: ctx.mealSizeId }, weeks: 0, eatingDays: 0, tiffins: days },
   );
+  // A rule for every target and one for this target are the same kind: the customer gets the bigger.
+  const worth = (r: (typeof matched)[number]) => (gross * r.percent) / 10_000 + Math.min(r.amount ?? 0, pricePerDay) * days;
+  const best = new Map<string, (typeof matched)[number]>();
+  for (const r of matched) if (!best.has(r.kind) || worth(r) > worth(best.get(r.kind)!)) best.set(r.kind, r);
+  const met = [...best.values()];
   const cap = ctx.maxPct ?? 10_000;
   // Percents stay x100 and are summed before the one rounding, so no float drift.
   const percents = Math.round((gross * met.reduce((sum, r) => sum + r.percent, 0)) / 10_000);
