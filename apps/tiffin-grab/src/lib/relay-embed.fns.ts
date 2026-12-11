@@ -5,6 +5,7 @@ import { campaignPage } from "@/lib/relay/campaign-page";
 import { relayFailure } from "@/lib/relay/campaign-errors";
 import { campaignFilter } from "@/lib/relay/campaign-list";
 import { relayRpc } from "@/lib/relay/client";
+import { RUN_PERMISSION } from "@/lib/relay/run-permission";
 import { campaignsMode } from "@/lib/relay/embed-mode";
 import { cfEnv } from "@/lib/runtime/cf-env";
 import { guard } from "./guarded";
@@ -116,7 +117,7 @@ export const runRelayCampaign = createServerFn({ method: "POST" })
       .parse(raw),
   )
   .handler(async ({ data }) => {
-    await guard({ notification: ["write"] });
+    await guard({ notification: [...RUN_PERMISSION.notification] });
     const mode = campaignsMode(data.site, cfEnv());
     if (!mode.onRelay) return refused(new Error("not found"));
     const relay = relayRpc(mode.brand);
