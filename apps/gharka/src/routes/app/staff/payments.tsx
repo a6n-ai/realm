@@ -8,7 +8,6 @@ import { SearchInput, Toolbar } from "@foundry/console/toolbar";
 import { useUrlFilter } from "@foundry/console/use-url-filter";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { WalletCardsIcon } from "lucide-react";
-import { aedText } from "../../../components/orders/format";
 import { Panel } from "../../../components/page/panel";
 import { dateTime, methodLabel, PaymentBadge } from "../../../components/payments/format";
 import { PageHeader } from "../../../components/shell/page-header";
@@ -16,6 +15,7 @@ import { errorText } from "../../../lib/error-copy";
 import { paymentsFn } from "../../../lib/payments/payments.fns";
 import { PAYMENT_PAGE } from "../../../lib/payments/service";
 import { PAYMENT_TABS, type PaymentTab } from "../../../lib/payments/schemas";
+import { formatAed } from "../../../lib/plan-builder";
 
 type Search = { tab?: PaymentTab; q?: string; page?: number };
 const TAB_LABEL: Record<PaymentTab, string> = { all: "All", pending: "Links out", paid: "Paid", refunded: "Refunded" };
@@ -57,7 +57,7 @@ function PaymentsPage() {
           rows={data.rows}
           offset={(data.page - 1) * PAYMENT_PAGE}
           rowKey={(p) => p.id}
-          rowLabel={(p) => `${p.customerName}, ${aedText(p.amountAed)}`}
+          rowLabel={(p) => `${p.customerName}, ${formatAed(p.amountAed)}`}
           rowHref={(p) => ({ to: `/app/staff/orders/${p.orderId}` })}
           empty={
             search.q ? (
@@ -69,8 +69,8 @@ function PaymentsPage() {
           columns={[
             { header: "Customer", kind: "name", cell: (p) => p.customerName },
             { header: "Method", cell: (p) => methodLabel(p.method) },
-            { header: "Amount", numeric: true, cell: (p) => aedText(p.amountAed) },
-            { header: "Refunded", numeric: true, secondary: true, cell: (p) => (p.refundedAed > 0 ? aedText(p.refundedAed) : "—") },
+            { header: "Amount", numeric: true, cell: (p) => formatAed(p.amountAed) },
+            { header: "Refunded", numeric: true, secondary: true, cell: (p) => (p.refundedAed > 0 ? formatAed(p.refundedAed) : "—") },
             { header: "Reference", secondary: true, cell: (p) => p.reference ?? "—" },
             { header: "When", secondary: true, cell: (p) => dateTime.format(p.paidAt ?? p.createdAt) },
             { header: "Status", cell: (p) => <PaymentBadge status={p.status} refundedAed={p.refundedAed} amountAed={p.amountAed} /> },

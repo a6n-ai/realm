@@ -8,12 +8,12 @@ import { useUrlFilter } from "@foundry/console/use-url-filter";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { CoinsIcon } from "lucide-react";
 import { useState } from "react";
-import { aedText } from "../../../components/orders/format";
 import { Panel } from "../../../components/page/panel";
 import { dateTime } from "../../../components/payments/format";
 import { PageHeader } from "../../../components/shell/page-header";
 import { AdjustWalletDialog } from "../../../components/wallet/adjust-dialog";
 import { errorText } from "../../../lib/error-copy";
+import { formatAed } from "../../../lib/plan-builder";
 import { WALLET_PAGE, type WalletBalanceRow } from "../../../lib/wallet/service";
 import { walletsFn } from "../../../lib/wallet/wallet.fns";
 
@@ -49,7 +49,7 @@ function WalletPage() {
     <>
       <PageHeader title="Wallet" crumbs={[{ label: "Wallet" }]} />
       <p className="px-4 pb-3 text-sm text-muted-foreground">
-        Customers' AED credit: <span className="font-mono tabular-nums text-foreground">{aedText(data.totalAed)}</span> held in total. Give a first credit from the customer's page.
+        Customers' AED credit: <span className="font-mono tabular-nums text-foreground">{formatAed(data.totalAed)}</span> held in total. Give a first credit from the customer's page.
       </p>
       <Toolbar search={<SearchInput value={q} onChange={setQ} placeholder="Search customer or phone" />} />
       <Panel>
@@ -65,7 +65,7 @@ function WalletPage() {
           columns={[
             { header: "Customer", kind: "name", cell: (w) => w.customerName },
             { header: "Phone", secondary: true, cell: (w) => w.phone ?? "—" },
-            { header: "Balance", numeric: true, cell: (w) => aedText(w.balanceAed) },
+            { header: "Balance", numeric: true, cell: (w) => formatAed(w.balanceAed) },
             { header: "Last change", secondary: true, cell: (w) => dateTime.format(w.lastAt) },
           ]}
         />

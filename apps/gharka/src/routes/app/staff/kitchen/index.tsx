@@ -1,9 +1,10 @@
+import { ConfirmDialog } from "@foundry/console/confirm-dialog";
 import { DeniedState, ErrorState } from "@foundry/console/error-state";
 import { FormError } from "@foundry/console/form-error";
 import { ListSkeleton } from "@foundry/console/list-skeleton";
 import { ResourceTable } from "@foundry/console/resource-table";
 import { ConsoleLink } from "@foundry/console/router";
-import { runAction } from "@foundry/console/run-action";
+import { confirmAction, runAction } from "@foundry/console/run-action";
 import { Badge } from "@foundry/ui/badge";
 import { Button } from "@foundry/ui/button";
 import { toast } from "@foundry/ui/toast";
@@ -19,7 +20,7 @@ import { Panel } from "../../../../components/page/panel";
 import { errorText } from "../../../../lib/error-copy";
 import { kitchenSearch } from "../../../../lib/kitchen/schemas";
 import { fillWeekFn, menuWeekFn, releaseWeekFn, removeMenuItemFn, setDefaultMenuItemFn } from "../../../../lib/menu/menu.fns";
-import type { Missing, Week } from "../../../../lib/menu/service";
+import type { MenuItemRow, Missing, Week } from "../../../../lib/menu/service";
 import { formatDay, fromIso, mondayOf } from "../../../../lib/plan-builder";
 
 export const Route = createFileRoute("/app/staff/kitchen/")({
@@ -51,6 +52,8 @@ function WeekView({ week, canEdit, date }: { week: Week; canEdit: boolean; date?
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [releasing, setReleasing] = useState(false);
+  const [removing, setRemoving] = useState<MenuItemRow | null>(null);
   const selected = date ?? week.today;
   const shown = week.days.find((d) => d.date === selected) ?? week.days[0];
 
@@ -72,6 +75,7 @@ function WeekView({ week, canEdit, date }: { week: Week; canEdit: boolean; date?
   const itemAction = (action: () => Promise<unknown>, success: string) => void runAction(action, success, () => router.invalidate(), errorText);
   const data = { weekStart: week.weekStart };
   const noDishes = week.categories.length === 0;
+  const remove = (id: string) => () => removeMenuItemFn({ data: { id } });
 
   return (
     <div className="grid grid-cols-1 gap-4 pb-8">
@@ -80,7 +84,7 @@ function WeekView({ week, canEdit, date }: { week: Week; canEdit: boolean; date?
         <div className="flex items-center gap-2">
           <Badge variant={week.status === "released" ? "secondary" : "outline"}>{week.status === "released" ? "Released" : week.status === "draft" ? "Draft" : "Not filled"}</Badge>
           {canEdit && week.status === "draft" ? (
-            <Button disabled={pending} onClick={() => void act(() => releaseWeekFn({ data }), "Week released")}>
+            <Button disabled={pending} onClick={() => setReleasing(true)}>
               Release week
             </Button>
           ) : null}
@@ -154,7 +158,7 @@ function WeekView({ week, canEdit, date }: { week: Week; canEdit: boolean; date?
                       rowHref={(i) => ({ to: "/app/staff/kitchen/dishes/$code", params: { code: i.code }, search: { tier: "M", date: shown.date } })}
                       menu={(i) => [
                         { label: "Make default", hidden: !canEdit || i.isDefault, onSelect: () => itemAction(() => setDefaultMenuItemFn({ data: { id: i.id } }), "Default changed") },
-                        { label: "Remove from day", hidden: !canEdit, destructive: true, onSelect: () => itemAction(() => removeMenuItemFn({ data: { id: i.id } }), "Dish removed") },
+                        { label: "Remove from day", hidden: !canEdit, destructive: true, onSelect: () => (week.status === "released" ? setRemoving(i) : itemAction(remove(i.id), "Dish removed")) },
                       ]}
                       empty="No dishes."
                       columns={[
@@ -181,6 +185,28 @@ function WeekView({ week, canEdit, date }: { week: Week; canEdit: boolean; date?
           {adding ? <AddDishDialog date={shown.date} categories={week.categories} onMenu={new Set(shown.items.map((i) => i.dishId))} onClose={() => setAdding(false)} /> : null}
         </>
       )}
+      {releasing ? (
+        <ConfirmDialog
+          open
+          onOpenChange={setReleasing}
+          title="Release this week?"
+          description="A released week cannot be taken back to draft. The kitchen cooks from it."
+          confirmLabel="Release week"
+          destructive={false}
+          // `act` keeps a refusal on the page, beside the list of what is missing.
+          onConfirm={() => act(() => releaseWeekFn({ data }), "Week released")}
+        />
+      ) : null}
+      {removing ? (
+        <ConfirmDialog
+          open
+          onOpenChange={(open) => !open && setRemoving(null)}
+          title={`Remove ${removing.name} from ${day(shown.date)}?`}
+          description="This week is released, so the day list changes at once."
+          confirmLabel="Remove dish"
+          onConfirm={() => confirmAction(remove(removing.id), "Dish removed", () => router.invalidate(), errorText)}
+        />
+      ) : null}
     </div>
   );
 }

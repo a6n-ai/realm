@@ -11,12 +11,13 @@ import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router"
 import { BoxIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { NewOrderDialog } from "../../../../components/orders/new-order";
-import { aedText, mealsLabel, OrderStatus, PaymentStatus, shortDate, tierLabel } from "../../../../components/orders/format";
+import { mealsLabel, OrderStatus, PaymentStatus, shortDate, tierLabel } from "../../../../components/orders/format";
 import { Panel } from "../../../../components/page/panel";
 import { PageHeader } from "../../../../components/shell/page-header";
 import { errorText } from "../../../../lib/error-copy";
 import { ordersFn } from "../../../../lib/orders/orders.fns";
 import { ORDER_TABS, type OrderTab } from "../../../../lib/orders/schemas";
+import { formatAed } from "../../../../lib/plan-builder";
 
 type Search = { tab?: OrderTab; q?: string; page?: number };
 const TAB_LABEL: Record<OrderTab, string> = { active: "Active", upcoming: "Upcoming", ended: "Ended", cancelled: "Cancelled", all: "All" };
@@ -83,7 +84,7 @@ function OrdersPage() {
             { header: "Meals", secondary: true, cell: (o) => mealsLabel(o.meals) },
             { header: "Next", cell: (o) => (o.status === "cancelled" ? "—" : shortDate(o.nextDate)) },
             { header: "Left", numeric: true, cell: (o) => `${o.remaining}/${o.days}` },
-            { header: "Total", numeric: true, secondary: true, cell: (o) => aedText(o.totalAed) },
+            { header: "Total", numeric: true, secondary: true, cell: (o) => formatAed(o.totalAed) },
             { header: "Payment", secondary: true, cell: (o) => <PaymentStatus status={o.paymentStatus} /> },
             { header: "Status", cell: (o) => <OrderStatus status={o.status} startDate={o.startDate} lastDate={o.lastDate} today={today} /> },
           ]}

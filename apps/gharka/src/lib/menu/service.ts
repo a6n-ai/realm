@@ -258,7 +258,7 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
       return changed(updated) ? { ok: true } : { ok: false, code: "released" };
     },
 
-    /** The dishes that can be added to a category. */
+    /** The dishes that can be added to a category: switched on, and on at least one plan. */
     async dishes(category: string): Promise<CategoryDish[]> {
       const [rows, links] = await Promise.all([
         db.all<{ id: string; code: string; name: string; veg: number; option: string; cycle_day: number }>(
@@ -266,7 +266,10 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
         ),
         planLinks(sql`SELECT id FROM dishes WHERE organization_id = ${org} AND category = ${category}`),
       ]);
-      return rows.map((r) => ({ id: r.id, code: r.code, name: r.name, veg: Boolean(r.veg), option: r.option, cycleDay: r.cycle_day, planKeys: (links.get(r.id) ?? []).map((p) => p.key) }));
+      return rows.flatMap((r) => {
+        const on = links.get(r.id);
+        return on ? [{ id: r.id, code: r.code, name: r.name, veg: Boolean(r.veg), option: r.option, cycleDay: r.cycle_day, planKeys: on.map((p) => p.key) }] : [];
+      });
     },
 
     /** What the kitchen cooks on a date: every scheduled delivery's meals, and a warning for any it cannot serve. */

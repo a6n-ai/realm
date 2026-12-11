@@ -9,11 +9,12 @@ import { BoxIcon, MapPinIcon, PencilIcon, PlusIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { AddressDialog, CustomerDialog } from "../../../../components/customers/forms";
 import { NewOrderDialog } from "../../../../components/orders/new-order";
-import { aedText, shortDate, tierLabel } from "../../../../components/orders/format";
+import { shortDate, tierLabel } from "../../../../components/orders/format";
 import { PageHeader } from "../../../../components/shell/page-header";
 import { ordersFn } from "../../../../lib/orders/orders.fns";
 import { customerFn } from "../../../../lib/customers/customers.fns";
 import { errorText } from "../../../../lib/error-copy";
+import { formatAed } from "../../../../lib/plan-builder";
 import { customerWalletFn } from "../../../../lib/wallet/wallet.fns";
 import { sourceName } from "../../../../lib/lead-sources/schemas";
 import { AdjustWalletDialog } from "../../../../components/wallet/adjust-dialog";
@@ -146,7 +147,7 @@ function CustomerPage() {
                     <ConsoleLink to={`/app/staff/orders/${o.id}`} className="grid gap-0.5 py-2 text-sm hover:bg-muted/50">
                       <span className="flex items-center justify-between gap-2 font-medium">
                         {o.planName}, {tierLabel(o.tier)}
-                        <span className="font-mono text-xs tabular-nums">{aedText(o.totalAed)}</span>
+                        <span className="font-mono text-xs tabular-nums">{formatAed(o.totalAed)}</span>
                       </span>
                       <span className="text-xs text-muted-foreground">
                         {o.status === "cancelled" ? "Cancelled · " : ""}
@@ -167,7 +168,7 @@ function CustomerPage() {
         ) : null}
         {data.wallet?.wallet ? (
           <Card
-            title={`Wallet · ${aedText(data.wallet.wallet.balanceAed)}`}
+            title={`Wallet · ${formatAed(data.wallet.wallet.balanceAed)}`}
             action={
               data.wallet.canAdjust ? (
                 <Button size="sm" variant="ghost" onClick={() => setAdjusting(true)}>

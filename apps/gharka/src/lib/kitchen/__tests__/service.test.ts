@@ -77,6 +77,14 @@ test("a new ingredient takes a key from its name, numbered when taken, and is au
   expect(await first("select count(*) as n from audit_log where action = 'ingredient.create'")).toEqual({ n: 2 });
 });
 
+test("two creates of one name at once both succeed, the second numbered", async () => {
+  const made = await Promise.all([svc().createIngredient(paneer, owner), svc().createIngredient(paneer, owner)]);
+  expect(made.map((r) => r.ok)).toEqual([true, true]);
+  const rows = (await env.DB.prepare("select key from ingredients where name = 'Paneer, fresh' order by key").all()).results;
+  expect(rows).toEqual([{ key: "paneer_fresh" }, { key: "paneer_fresh_2" }]);
+  expect(await first("select count(*) as n from audit_log where action = 'ingredient.create'")).toEqual({ n: 2 });
+});
+
 test("a full edit rewrites the ingredient and is audited, in its own kitchen only", async () => {
   const id = await ingredientId("idli");
   expect(await svc("org_other").editIngredient({ ...paneer, id }, owner)).toEqual({ ok: false, code: "not_found" });

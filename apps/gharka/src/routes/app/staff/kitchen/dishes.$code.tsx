@@ -12,7 +12,8 @@ import { useState } from "react";
 import { Choice, Field } from "../../../../components/customers/forms";
 import { DishDialog } from "../../../../components/kitchen/dish-dialog";
 import { aed, VegMark } from "../../../../components/kitchen/format";
-import { LINK } from "../../../../components/link-class";
+import { LINK, TAB_LINK } from "../../../../components/link-class";
+import { tierLabel } from "../../../../components/orders/format";
 import { EmptyState } from "../../../../components/page/empty-state";
 import { FormDialog } from "../../../../components/page/form-dialog";
 import { Panel } from "../../../../components/page/panel";
@@ -20,7 +21,7 @@ import { saveRecipeFn, setDishPlansFn } from "../../../../lib/catalog/catalog.fn
 import { RECIPE_ROLES, type RecipeRole } from "../../../../lib/catalog/schemas";
 import { errorText } from "../../../../lib/error-copy";
 import { ingredientsFn, kitchenDishFn } from "../../../../lib/kitchen/kitchen.fns";
-import { dishSearch } from "../../../../lib/kitchen/schemas";
+import { dishSearch, tierSchema } from "../../../../lib/kitchen/schemas";
 import { type DishDetail, type IngredientRow, type PlanRow, SLOTS } from "../../../../lib/kitchen/service";
 
 export const Route = createFileRoute("/app/staff/kitchen/dishes/$code")({
@@ -88,10 +89,17 @@ function DishPage() {
           ) : null}
         </div>
         <p className="text-sm text-muted-foreground">
-          <span className="font-mono text-xs">{dish.code}</span> · {dish.cycleDay ? `Day ${dish.cycleDay}` : "Added in app"} · {SLOTS.find((s) => s.code === dish.slot)?.label} · {dish.region ?? "—"} · {tier} portion
+          <span className="font-mono text-xs">{dish.code}</span> · {dish.cycleDay ? `Day ${dish.cycleDay}` : "Added in app"} · {SLOTS.find((s) => s.code === dish.slot)?.label} · {dish.region ?? "—"}
         </p>
         <p className="text-sm text-muted-foreground">{offered.length ? `Plans: ${offered.map((p) => p.name).join(", ")}` : "Not on any plan yet."}</p>
         {dish.description ? <p className="max-w-2xl text-sm">{dish.description}</p> : null}
+        <nav aria-label="Portion" className="flex gap-1">
+          {tierSchema.options.map((t) => (
+            <ConsoleLink key={t} to={`/app/staff/kitchen/dishes/${dish.code}`} search={{ date, from, tier: t }} data-active={t === tier} aria-current={t === tier ? "page" : undefined} className={TAB_LINK}>
+              {tierLabel(t)}
+            </ConsoleLink>
+          ))}
+        </nav>
       </div>
 
       <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

@@ -2,12 +2,13 @@ import { DeniedState, ErrorState } from "@foundry/console/error-state";
 import { ListSkeleton } from "@foundry/console/list-skeleton";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { CreditCardIcon, PhoneCallIcon, RefreshCwIcon } from "lucide-react";
-import { aedText, shortDate } from "../../../components/orders/format";
+import { shortDate } from "../../../components/orders/format";
 import { ListCard, type ListRow } from "../../../components/page/list-card";
 import { type Stat, StatCards } from "../../../components/page/stat";
 import { PageHeader } from "../../../components/shell/page-header";
 import { errorText } from "../../../lib/error-copy";
 import { overviewFn } from "../../../lib/overview/overview.fns";
+import { formatAed } from "../../../lib/plan-builder";
 
 const CRUMBS = [{ label: "Overview" }];
 
@@ -42,7 +43,7 @@ function OverviewPage() {
     stats.push({ label: "Open leads", value: leads.open, hint: "Not converted or lost", to: "/app/staff/inquiries" });
     todo.push({ label: "Follow-ups due", sub: "Leads to call back", count: leads.due, to: "/app/staff/inquiries", icon: PhoneCallIcon });
   }
-  if (collected !== null) stats.push({ label: "Collected", value: aedText(collected), hint: "Paid this month, less their refunds", to: "/app/staff/payments" });
+  if (collected !== null) stats.push({ label: "Collected", value: formatAed(collected), hint: "Paid this month, less their refunds", to: "/app/staff/payments" });
   if (orders) {
     todo.push({ label: "Plans ending", sub: "3 days or fewer left, not renewed", count: orders.endingSoon, to: "/app/staff/orders", icon: RefreshCwIcon });
     todo.push({ label: "Unpaid orders", sub: "Nothing or part paid", count: orders.unpaid, to: "/app/staff/orders", icon: CreditCardIcon });

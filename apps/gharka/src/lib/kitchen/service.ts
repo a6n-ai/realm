@@ -225,19 +225,27 @@ export function createKitchenService(db: CrmDb, org: string) {
     async createIngredient(input: IngredientInput, actor: Actor): Promise<{ ok: true; id: string }> {
       // The workbook's keys are lower_case_words.
       const base = input.name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 56) || "ingredient";
-      const taken = new Set((await db.all<{ key: string }>(sql`SELECT key FROM ingredients WHERE organization_id = ${org}`)).map((r) => r.key));
-      let key = base;
-      for (let n = 2; taken.has(key); n += 1) key = `${base}_${n}`;
-      const id = newId("ing");
-      const at = Date.now();
       const v = stored(input);
-      await atomic(db, () => [
-        sql`INSERT INTO ingredients (id, created_at, created_by, updated_at, updated_by, organization_id, key, name, "group", veg, kcal, protein, carbs, fat, fibre, buy_per_kg, yield, menu_wording)
-          VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${key}, ${v.name}, ${v.group}, ${v.veg}, ${v.kcal}, ${v.protein}, ${v.carbs}, ${v.fat}, ${v.fibre}, ${v.buyPerKg}, ${v.yield}, ${v.menuWording})`,
-        sql`INSERT INTO audit_log (id, created_at, created_by, organization_id, action, actor_id, target, data)
-          VALUES (${newId("aud")}, ${at}, ${actor.userId}, ${org}, 'ingredient.create', ${actor.userId}, ${id}, ${JSON.stringify({ key, ...v })})`,
-      ]);
-      return { ok: true, id };
+      // Two creates at once can pick the same key: the loser reads again and takes the next number.
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        const taken = new Set((await db.all<{ key: string }>(sql`SELECT key FROM ingredients WHERE organization_id = ${org}`)).map((r) => r.key));
+        let key = base;
+        for (let n = 2; taken.has(key); n += 1) key = `${base}_${n}`;
+        const id = newId("ing");
+        const at = Date.now();
+        const [inserted] = await atomic(db, () => [
+          sql`INSERT INTO ingredients (id, created_at, created_by, updated_at, updated_by, organization_id, key, name, "group", veg, kcal, protein, carbs, fat, fibre, buy_per_kg, yield, menu_wording)
+            VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${key}, ${v.name}, ${v.group}, ${v.veg}, ${v.kcal}, ${v.protein}, ${v.carbs}, ${v.fat}, ${v.fibre}, ${v.buyPerKg}, ${v.yield}, ${v.menuWording})
+            ON CONFLICT(organization_id, key) DO NOTHING`,
+          {
+            onlyIfPreviousChanged: 1 as const,
+            query: sql`INSERT INTO audit_log (id, created_at, created_by, organization_id, action, actor_id, target, data)
+              SELECT ${newId("aud")}, ${at}, ${actor.userId}, ${org}, 'ingredient.create', ${actor.userId}, ${id}, ${JSON.stringify({ key, ...v })}`,
+          },
+        ]);
+        if ((inserted as { meta?: { changes?: number } })?.meta?.changes === 1) return { ok: true, id };
+      }
+      throw new Error("no free ingredient key");
     },
 
     async editIngredient(input: IngredientInput & { id: string }, actor: Actor): Promise<KitchenResult> {

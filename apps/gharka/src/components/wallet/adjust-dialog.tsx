@@ -6,9 +6,9 @@ import { toast } from "@foundry/ui/toast";
 import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { errorText } from "../../lib/error-copy";
+import { formatAed } from "../../lib/plan-builder";
 import { adjustWalletFn } from "../../lib/wallet/wallet.fns";
 import { Choice, Field } from "../customers/forms";
-import { aedText } from "../orders/format";
 import { ResponsiveDialog } from "../responsive-dialog";
 
 const DIRECTIONS = [
@@ -31,7 +31,7 @@ export function AdjustWalletDialog({ customerId, customerName, balanceAed, onClo
     try {
       const res = await adjustWalletFn({ data: { customerId, direction, amountAed: Number(amount), note } });
       if (!res.ok) return setError(errorText(new Error(res.code)));
-      toast.success(direction === "credit" ? "Credit added" : "Credit taken off", { description: `${customerName} · ${aedText(Number(amount))}` });
+      toast.success(direction === "credit" ? "Credit added" : "Credit taken off", { description: `${customerName} · ${formatAed(Number(amount))}` });
       await router.invalidate();
       onClose();
     } catch (err) {
@@ -42,7 +42,7 @@ export function AdjustWalletDialog({ customerId, customerName, balanceAed, onClo
   }
 
   return (
-    <ResponsiveDialog open onOpenChange={(o) => !o && onClose()} title={`${customerName}'s wallet`} description={`Balance ${aedText(balanceAed)}. Credit can pay for orders.`}>
+    <ResponsiveDialog open onOpenChange={(o) => !o && onClose()} title={`${customerName}'s wallet`} description={`Balance ${formatAed(balanceAed)}. Credit can pay for orders.`}>
       <form onSubmit={submit} className="grid gap-4">
         <Field id="wal-dir" label="Change">
           <Choice id="wal-dir" value={direction} onChange={setDirection} placeholder="Change" options={DIRECTIONS} />

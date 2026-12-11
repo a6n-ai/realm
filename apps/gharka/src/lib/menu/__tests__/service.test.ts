@@ -248,9 +248,10 @@ test("add refuses a switched-off dish and a week that was never filled", async (
   expect(await count("audit_log", "action = 'menu_item.add'")).toBe(0);
 });
 
-test("the dishes of a category are the switched-on ones, with the plans that get them", async () => {
+test("the dishes of a category are the switched-on ones on some plan, with the plans that get them", async () => {
   await seedDayOne();
   await run("update dishes set active = 0 where code = 'D01-DN-V1'");
+  await seedDish("D01-DN-V2", 1, "dinner", "V2", true, []);
   expect(await svc().dishes("dinner")).toMatchObject([{ code: "D01-DN-N1", veg: false, planKeys: ["balanced"] }]);
 });
 

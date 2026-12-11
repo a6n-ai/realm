@@ -6,7 +6,7 @@ import { useState } from "react";
 import { errorText } from "../../lib/error-copy";
 import { cancelPaymentFn, stripeLinkFn } from "../../lib/payments/payments.fns";
 import type { OrderMoney, PaymentRow } from "../../lib/payments/service";
-import { aedText } from "../orders/format";
+import { formatAed } from "../../lib/plan-builder";
 import { PayFromWalletDialog, RecordPaymentDialog, RefundDialog } from "./dialogs";
 import { dateTime, methodLabel, PaymentBadge } from "./format";
 
@@ -69,7 +69,7 @@ export function OrderPayments({ orderId, live, money, stripe, canCreate, canRefu
         ].map(([label, n]) => (
           <div key={label} className="grid gap-0.5">
             <dt className="text-xs text-muted-foreground">{label}</dt>
-            <dd className="font-mono tabular-nums">{aedText(n as number)}</dd>
+            <dd className="font-mono tabular-nums">{formatAed(n as number)}</dd>
           </div>
         ))}
       </dl>
@@ -82,7 +82,7 @@ export function OrderPayments({ orderId, live, money, stripe, canCreate, canRefu
           ) : null}
           {money.walletAed > 0 && live ? (
             <Button size="sm" variant="outline" onClick={() => setWalletPaying(true)}>
-              {`Pay from wallet (${aedText(money.walletAed)})`}
+              {`Pay from wallet (${formatAed(money.walletAed)})`}
             </Button>
           ) : null}
           <Button size="sm" variant="outline" onClick={() => setRecording(true)}>
@@ -101,14 +101,14 @@ export function OrderPayments({ orderId, live, money, stripe, canCreate, canRefu
               <li key={p.id} className="grid gap-1 py-2 text-sm">
                 <span className="flex items-center justify-between gap-2">
                   <span>
-                    {methodLabel(p.method)} · <span className="font-mono tabular-nums">{aedText(p.amountAed)}</span>
+                    {methodLabel(p.method)} · <span className="font-mono tabular-nums">{formatAed(p.amountAed)}</span>
                   </span>
                   <PaymentBadge status={p.status} refundedAed={p.refundedAed} amountAed={p.amountAed} />
                 </span>
                 <span className="text-xs text-muted-foreground">
                   {dateTime.format(p.paidAt ?? p.createdAt)}
                   {p.reference ? ` · ${p.reference}` : ""}
-                  {p.refundedAed > 0 ? ` · ${aedText(p.refundedAed)} refunded` : ""}
+                  {p.refundedAed > 0 ? ` · ${formatAed(p.refundedAed)} refunded` : ""}
                 </span>
                 {p.status === "pending" && canCreate ? (
                   <span className="flex gap-1">
