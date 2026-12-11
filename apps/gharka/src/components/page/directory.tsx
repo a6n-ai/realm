@@ -39,7 +39,7 @@ export function Directory({ groups, search }: { groups: DirectoryGroup[]; search
               <h2 className="px-1 text-xs font-medium text-muted-foreground">{g.title}</h2>
               <ul className="divide-y overflow-hidden rounded-xl border bg-card">
                 {g.items.map((i) => (
-                  <li key={i.to}>
+                  <li key={i.label}>
                     <ConsoleLink to={i.to} className="flex items-center gap-3 px-4 py-3 outline-none transition-colors hover:bg-muted focus-visible:bg-muted">
                       <span aria-hidden className={`grid size-8 shrink-0 place-items-center rounded-lg text-white ${TONES[i.tone]}`}>
                         <i.icon className="size-4" />
