@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AlarmClockIcon, CalendarOffIcon, PuzzleIcon, SettingsIcon, ShieldIcon, UserIcon, UsersIcon, UsersRoundIcon, WebhookIcon } from "lucide-react";
+import { AlarmClockIcon, CalendarOffIcon, PuzzleIcon, SettingsIcon, ShieldIcon, UploadIcon, UserIcon, UsersIcon, UsersRoundIcon, WebhookIcon } from "lucide-react";
 import { Directory, type DirectoryGroup } from "../../../../components/page/directory";
 import { canManageMembers } from "../../../../lib/auth/permissions";
 
@@ -21,6 +21,11 @@ function SettingsDirectory() {
     {
       title: "Integrations",
       items: [{ label: "Integrations", description: "Connect payments", to: "/app/staff/settings/integrations", icon: PuzzleIcon, tone: "indigo", hidden: !can("payment:settings") }],
+    },
+    {
+      // Temporary, owners only (organization:delete): remove with lib/import once production has its catalogue.
+      title: "Setup",
+      items: [{ label: "Import workbook", description: "Load dishes, recipes and meal sizes once", to: "/app/staff/settings/import", icon: UploadIcon, tone: "gray", hidden: !can("organization:delete") }],
     },
     {
       title: "Growth",
