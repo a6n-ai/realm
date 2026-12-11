@@ -6,6 +6,8 @@ import { CreateNewMenu } from "./add-new";
 
 export type Crumb = { label: string; to?: string; search?: ConsoleSearch };
 
+const HOME = "/app/staff/overview";
+
 // Last filters per path, so a crumb returns to the list as it was left.
 const key = (path: string) => `crumb:${path.replace(/\/$/, "")}`;
 
@@ -27,10 +29,15 @@ export function PageHeader({
   actions?: ReactNode;
   description?: string;
 }) {
-  const last = crumbs.length - 1;
-  const title = titleOverride ?? crumbs[last]?.label;
   const router = useConsoleRouter();
   const pathname = router.usePathname().replace(/\/$/, "");
+  // Every page but the dashboard itself starts with a way back to it.
+  const trail: Crumb[] = pathname === HOME ? crumbs : [{ label: "Dashboard", to: HOME }, ...crumbs];
+  const last = trail.length - 1;
+  const title = titleOverride ?? trail[last]?.label;
+  // A phone has room for two. Drop the current page (the big title says it), or Dashboard when the last crumb goes somewhere.
+  const end = trail[last]?.to;
+  const gone = trail.length < 2 ? -1 : end && end !== pathname ? 0 : last;
   const search = JSON.stringify(router.useSearch());
   const navigate = router.useNavigate();
 
@@ -58,19 +65,19 @@ export function PageHeader({
           <div className="flex min-w-0 items-center gap-2">
             <SidebarTrigger size="icon" />
             <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 px-2 text-sm text-muted-foreground">
-              {crumbs.map((c, i) => (
+              {trail.map((c, i) => (
                 <Fragment key={c.label}>
                   {i > 0 ? (
-                    <span aria-hidden className="text-border">
+                    <span aria-hidden className={i === gone || (gone === 0 && i === 1) ? "text-border max-sm:hidden" : "text-border"}>
                       /
                     </span>
                   ) : null}
                   {c.to && c.to !== pathname ? (
-                    <ConsoleLink to={c.to} search={c.search} onClick={c.search ? undefined : restore(c.to)} className={`${i === last ? "truncate font-medium text-foreground" : "shrink-0"} rounded-sm outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring`}>
+                    <ConsoleLink to={c.to} search={c.search} onClick={c.search ? undefined : restore(c.to)} className={`${i === last ? "truncate font-medium text-foreground" : "shrink-0"} ${i === gone ? "max-sm:hidden" : ""} rounded-sm outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring`}>
                       {c.label}
                     </ConsoleLink>
                   ) : (
-                    <span className={i === last ? "truncate font-medium text-foreground" : "truncate"} aria-current={i === last ? "page" : undefined}>
+                    <span className={`${i === last ? "truncate font-medium text-foreground" : "truncate"} ${i === gone ? "max-sm:hidden" : ""}`} aria-current={i === last ? "page" : undefined}>
                       {c.label}
                     </span>
                   )}

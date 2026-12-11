@@ -21,11 +21,13 @@ import { pctText } from "../../../lib/discounts/pricing";
 import type { DiscountRow } from "../../../lib/discounts/service";
 import { errorText } from "../../../lib/error-copy";
 
+const CRUMBS = [{ label: "Catalog", to: "/app/staff/kitchen/catalog" }, { label: "Discounts" }];
+
 export const Route = createFileRoute("/app/staff/discounts")({
   loader: () => discountsFn(),
   pendingComponent: () => (
     <>
-      <PageHeader title="Discounts" crumbs={[{ label: "Discounts" }]} />
+      <PageHeader title="Discounts" crumbs={CRUMBS} />
       <ListSkeleton />
     </>
   ),
@@ -52,7 +54,7 @@ function DiscountsPage() {
   ) : null;
   return (
     <>
-      <PageHeader title="Discounts" crumbs={[{ label: "Discounts" }]} actions={add} />
+      <PageHeader title="Discounts" crumbs={CRUMBS} actions={add} />
       <p className="px-4 pb-3 text-sm text-muted-foreground">
         A percent off plans bought for at least a number of delivery days. The best one an order reaches applies; they never add up. Changing a discount does not reprice existing orders.
       </p>
