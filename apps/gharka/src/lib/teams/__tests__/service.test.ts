@@ -42,6 +42,8 @@ describe("teams", () => {
     await svc().addMember(id, "usr_m", owner);
     expect(await svc().remove(id, owner)).toEqual({ ok: true });
     expect(await svc().list()).toEqual([]);
+    const logged = await env.DB.prepare("select count(*) as n from audit_log where action = 'team.delete'").first<{ n: number }>();
+    expect(logged?.n).toBe(1);
   });
   test("create, rename and delete; names unique per organisation", async () => {
     expect(await svc().create("North", owner)).toMatchObject({ ok: true });
