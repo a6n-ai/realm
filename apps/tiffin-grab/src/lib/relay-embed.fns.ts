@@ -48,21 +48,24 @@ export const loadRelayCampaignPage = createServerFn({ method: "GET" })
     return campaignPage(data.id, mode, { relay: () => relayRpc(mode.brand), isOld: async (id) => (await campaignBrand(id)) !== null });
   });
 
-/** The editor's data: a new campaign needs nothing, an edit needs the campaign. */
+/** The editor's data: the brand's lists for the audience, and the campaign when editing one. */
 export const loadRelayCampaignEditor = createServerFn({ method: "GET" })
   .validator((raw: unknown) => z.object({ site: z.string().optional(), id: z.string().optional() }).parse(raw ?? {}))
   .handler(async ({ data }) => {
     await guard({ notification: ["read"] });
     const mode = campaignsMode(data.site, cfEnv());
-    if (!mode.onRelay) return { mode, campaign: null };
-    if (!data.id) return { mode, campaign: null };
-    const campaign = await relayRpc(mode.brand)
-      .getCampaign(data.id)
-      .catch((e: unknown) => {
-        if (e instanceof Error && e.message === "not found") return null;
-        throw e;
-      });
-    return { mode, campaign, missing: campaign === null };
+    if (!mode.onRelay) return { mode, campaign: null, lists: [], missing: false };
+    const relay = relayRpc(mode.brand);
+    const [lists, campaign] = await Promise.all([
+      relay.listLists(),
+      data.id
+        ? relay.getCampaign(data.id).catch((e: unknown) => {
+            if (e instanceof Error && e.message === "not found") return null;
+            throw e;
+          })
+        : null,
+    ]);
+    return { mode, campaign, lists, missing: Boolean(data.id) && campaign === null };
   });
 
 /** A refusal is a value: a thrown error loses its message crossing the server function boundary. */

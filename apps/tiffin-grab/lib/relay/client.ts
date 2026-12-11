@@ -1,4 +1,4 @@
-import type { Campaign, CampaignPatch, CampaignStats } from "@relay/sdk";
+import type { Campaign, CampaignPatch, CampaignStats, ListSummary } from "@relay/sdk";
 import { cfEnv, type CfEnv } from "@/lib/runtime/cf-env";
 
 // Shapes copied by hand from relay-v2 (src/rpc/relay-rpc.ts, src/core/send-input.ts, src/do/templates.ts).
@@ -113,6 +113,7 @@ export interface RelayClient {
   getMessage(id: string): Promise<unknown>;
   /** One page of the app's campaigns, newest first; `nextCursor` is null on the last page. */
   listCampaigns(cursor?: string, filter?: RelayCampaignFilter): Promise<{ rows: RelayCampaignRow[]; nextCursor: string | null }>;
+  listLists(): Promise<ListSummary[]>;
   getCampaign(id: string): Promise<RelayCampaign>;
   campaignStats(id: string): Promise<RelayCampaignStats>;
   /** A draft with a name; the rest goes in through updateCampaign. */
@@ -178,6 +179,7 @@ export function relayRpc(brand: "tiffin" | "health" = "tiffin"): RelayClient {
     isSuppressed: (email, stream, from) => call("isSuppressed", email, stream, from),
     getMessage: (id) => call("getMessage", id),
     listCampaigns: (cursor, filter) => call("listCampaigns", cursor, filter),
+    listLists: () => call("listLists"),
     getCampaign: (id) => call("getCampaign", id),
     campaignStats: (id) => call("campaignStats", id),
     createCampaign: (input) => call("createCampaign", input),

@@ -1,5 +1,6 @@
 "use client";
 
+import type { ListSummary } from "@relay/sdk";
 import { CampaignEditor } from "@relay/ui";
 import type { RelayCampaign } from "@/lib/relay/client";
 import { siteOfBrand } from "@/lib/relay/embed-flag";
@@ -9,13 +10,13 @@ import { createRelayCampaign, updateRelayCampaign, type Brand } from "@/src/lib/
 import { audienceSlot } from "./audience-fields";
 
 /** Relay's campaign form, saving through the server: a new campaign is created, then the rest is sent as one update. */
-export function RelayCampaignEditor({ brand, campaign }: { brand: Brand; campaign?: RelayCampaign }) {
+export function RelayCampaignEditor({ brand, campaign, lists }: { brand: Brand; campaign?: RelayCampaign; lists: ListSummary[] }) {
   const router = useRouter();
   const site = siteOfBrand(brand);
   return (
     <CampaignEditor
       {...(campaign ? { campaign } : {})}
-      lists={[]}
+      lists={lists}
       audience={audienceSlot}
       onDone={(id) => router.push(relayPath(brand, { kind: "view", id }))}
       writes={{

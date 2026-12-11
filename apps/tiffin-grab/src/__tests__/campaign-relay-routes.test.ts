@@ -44,7 +44,7 @@ describe("campaign page route", () => {
 
 describe("new campaign route", () => {
   it("sends a brand not on Relay to the list", async () => {
-    loadRelayCampaignEditor.mockResolvedValue({ mode: { ...mode, onRelay: false }, campaign: null });
+    loadRelayCampaignEditor.mockResolvedValue({ mode: { ...mode, onRelay: false }, campaign: null, lists: [], missing: false });
     await expect(loadForm({})).rejects.toMatchObject({ options: { to: "/dashboard/notifications/campaigns" } });
   });
 
@@ -54,8 +54,8 @@ describe("new campaign route", () => {
   });
 
   it("loads the campaign being edited", async () => {
-    loadRelayCampaignEditor.mockResolvedValue({ mode, campaign: { id: "c1" }, missing: false });
-    expect(await loadForm({ site: "healthgrab", edit: "c1" })).toMatchObject({ campaign: { id: "c1" } });
+    loadRelayCampaignEditor.mockResolvedValue({ mode, campaign: { id: "c1" }, lists: [{ id: "l1" }], missing: false });
+    expect(await loadForm({ site: "healthgrab", edit: "c1" })).toMatchObject({ campaign: { id: "c1" }, lists: [{ id: "l1" }] });
     expect(loadRelayCampaignEditor).toHaveBeenCalledWith({ data: { site: "healthgrab", id: "c1" } });
   });
 });

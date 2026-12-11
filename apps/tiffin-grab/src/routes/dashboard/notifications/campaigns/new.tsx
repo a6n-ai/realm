@@ -10,14 +10,14 @@ export const Route = createFileRoute("/dashboard/notifications/campaigns/new")({
   loaderDeps: ({ search }) => ({ site: search.site, edit: search.edit }),
   loader: async ({ deps }) => {
     const data = await loadRelayCampaignEditor({ data: { site: deps.site, id: deps.edit } });
-    if (!data.mode.onRelay || ("missing" in data && data.missing)) throw redirect({ to: "/dashboard/notifications/campaigns", statusCode: 307 });
+    if (!data.mode.onRelay || data.missing) throw redirect({ to: "/dashboard/notifications/campaigns", statusCode: 307 });
     return data;
   },
   component: function NewCampaignPage() {
-    const { mode, campaign } = Route.useLoaderData();
+    const { mode, campaign, lists } = Route.useLoaderData();
     return (
       <RelayCampaignFrame brand={mode.brand} title={campaign ? "Edit campaign" : "New campaign"}>
-        <RelayCampaignEditor key={campaign?.id ?? "new"} brand={mode.brand} {...(campaign ? { campaign } : {})} />
+        <RelayCampaignEditor key={campaign?.id ?? "new"} brand={mode.brand} lists={lists} {...(campaign ? { campaign } : {})} />
       </RelayCampaignFrame>
     );
   },

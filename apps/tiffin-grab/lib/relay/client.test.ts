@@ -30,9 +30,10 @@ describe("relayRpc", () => {
   });
 
   it("passes a campaign's reads and actions through with the brand's key first", async () => {
-    const stub = Object.fromEntries(["getCampaign", "campaignStats", "createCampaign", "updateCampaign", "scheduleCampaign", "pauseCampaign", "resumeCampaign", "cancelCampaign"].map((m) => [m, vi.fn().mockResolvedValue({})]));
+    const stub = Object.fromEntries(["listLists", "getCampaign", "campaignStats", "createCampaign", "updateCampaign", "scheduleCampaign", "pauseCampaign", "resumeCampaign", "cancelCampaign"].map((m) => [m, vi.fn().mockResolvedValue({})]));
     env.current = { RELAY: stub, RELAY_API_KEY: "k", RELAY_API_KEY_HEALTH: "kh" };
     const relay = relayRpc("health");
+    await relay.listLists();
     await relay.getCampaign("c1");
     await relay.campaignStats("c1");
     await relay.createCampaign({ name: "Spring" });
@@ -41,6 +42,7 @@ describe("relayRpc", () => {
     await relay.pauseCampaign("c1");
     await relay.resumeCampaign("c1");
     await relay.cancelCampaign("c1");
+    expect(stub.listLists).toHaveBeenCalledWith("kh");
     expect(stub.getCampaign).toHaveBeenCalledWith("kh", "c1");
     expect(stub.campaignStats).toHaveBeenCalledWith("kh", "c1");
     expect(stub.createCampaign).toHaveBeenCalledWith("kh", { name: "Spring" });
