@@ -142,7 +142,8 @@ function Home() {
 
 export const Route = createFileRoute("/_public/")({
   loader: async () => {
-    const [urls, rows] = await Promise.all([getSiteUrls(), publicPlansFn()]);
+    // An unreadable plan list must not take the home page down: offeredPlans([]) keeps the written-in plans.
+    const [urls, rows] = await Promise.all([getSiteUrls(), publicPlansFn().catch(() => [])]);
     return { ...urls, planKeys: rows.map((r) => r.key) };
   },
   staleTime: Infinity,
