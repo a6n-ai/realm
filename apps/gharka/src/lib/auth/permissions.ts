@@ -3,7 +3,7 @@ import { adminAc, defaultStatements, memberAc, ownerAc } from "better-auth/plugi
 // ---- Organisations (Better Auth organization plugin).
 
 /** The app's own resources, on top of Better Auth's default statements. */
-export const appStatement = { kitchen: ["read", "update", "labels"], customer: ["read", "create", "update"], order: ["read", "create", "update", "cancel"], inquiry: ["read", "create", "update"], payment: ["read", "create", "refund", "settings"], discount: ["read", "update"], wallet: ["read", "adjust"], settings: ["read", "update"], notification: ["read"] } as const;
+export const appStatement = { kitchen: ["read", "update", "labels"], customer: ["read", "create", "update"], order: ["read", "create", "update", "cancel"], inquiry: ["read", "create", "update"], payment: ["read", "create", "refund", "settings"], discount: ["read", "update"], wallet: ["read", "adjust"], settings: ["read", "update"], notification: ["read"], ticket: ["read", "create", "update"] } as const;
 
 export const orgStatement = { ...defaultStatements, ...appStatement } as const;
 export const orgAc = createAc(orgStatement);
@@ -13,7 +13,7 @@ export const orgRoles = {
   admin: orgAc.newRole({ ...adminAc.statements, ...appStatement }),
   // Members see the kitchen, take customers and orders over the phone and pause days; changing
   // prices and recipes, editing an existing customer, cancelling an order, refunds, Stripe settings, discounts and wallet adjustments are for owners and admins.
-  member: orgAc.newRole({ ...memberAc.statements, kitchen: ["read", "labels"], customer: ["read", "create"], order: ["read", "create", "update"], inquiry: ["read", "create", "update"], payment: ["read", "create"], discount: ["read"], wallet: ["read"], settings: ["read"], notification: ["read"] }),
+  member: orgAc.newRole({ ...memberAc.statements, kitchen: ["read", "labels"], customer: ["read", "create"], order: ["read", "create", "update"], inquiry: ["read", "create", "update"], payment: ["read", "create"], discount: ["read"], wallet: ["read"], settings: ["read"], notification: ["read"], ticket: ["read", "create", "update"] }),
 };
 
 export type OrgRole = keyof typeof orgRoles;
@@ -77,6 +77,11 @@ export const PERMISSION_GROUPS: { resource: string; label: string; actions: { pe
   ] },
   { resource: "notification", label: "Notifications", actions: [
     { permission: "notification:read", label: "See emails sent to customers" },
+  ] },
+  { resource: "ticket", label: "Support tickets", actions: [
+    { permission: "ticket:read", label: "See support tickets" },
+    { permission: "ticket:create", label: "Log tickets" },
+    { permission: "ticket:update", label: "Reply, add notes and change status" },
   ] },
   { resource: "wallet", label: "Wallet", actions: [
     { permission: "wallet:read", label: "See wallet balances and history" },

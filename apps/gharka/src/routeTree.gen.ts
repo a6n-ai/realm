@@ -41,7 +41,6 @@ import { Route as AppStaffOverviewRouteImport } from './routes/app/staff/overvie
 import { Route as AppStaffPaymentsRouteImport } from './routes/app/staff/payments'
 import { Route as AppStaffRenewalsRouteImport } from './routes/app/staff/renewals'
 import { Route as AppStaffSettingsRouteImport } from './routes/app/staff/settings'
-import { Route as AppStaffTicketsRouteImport } from './routes/app/staff/tickets'
 import { Route as AppStaffWalletRouteImport } from './routes/app/staff/wallet'
 import { Route as AppStaffCustomersIndexRouteImport } from './routes/app/staff/customers/index'
 import { Route as AppStaffCustomersIdRouteImport } from './routes/app/staff/customers/$id'
@@ -66,6 +65,8 @@ import { Route as AppStaffSettingsMembersRouteImport } from './routes/app/staff/
 import { Route as AppStaffSettingsOwnerAssignmentRouteImport } from './routes/app/staff/settings/owner-assignment'
 import { Route as AppStaffSettingsRolesRouteImport } from './routes/app/staff/settings/roles'
 import { Route as AppStaffSettingsTeamsRouteImport } from './routes/app/staff/settings/teams'
+import { Route as AppStaffTicketsIndexRouteImport } from './routes/app/staff/tickets/index'
+import { Route as AppStaffTicketsIdRouteImport } from './routes/app/staff/tickets/$id'
 import { Route as AppStaffKitchenCatalogIndexRouteImport } from './routes/app/staff/kitchen/catalog/index'
 import { Route as AppStaffKitchenCatalogDeliveryRouteImport } from './routes/app/staff/kitchen/catalog/delivery'
 import { Route as AppStaffKitchenCatalogDishesRouteImport } from './routes/app/staff/kitchen/catalog/dishes'
@@ -234,11 +235,6 @@ const AppStaffSettingsRoute = AppStaffSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AppStaffRoute,
 } as any)
-const AppStaffTicketsRoute = AppStaffTicketsRouteImport.update({
-  id: '/tickets',
-  path: '/tickets',
-  getParentRoute: () => AppStaffRoute,
-} as any)
 const AppStaffWalletRoute = AppStaffWalletRouteImport.update({
   id: '/wallet',
   path: '/wallet',
@@ -367,6 +363,16 @@ const AppStaffSettingsTeamsRoute = AppStaffSettingsTeamsRouteImport.update({
   path: '/teams',
   getParentRoute: () => AppStaffSettingsRoute,
 } as any)
+const AppStaffTicketsIndexRoute = AppStaffTicketsIndexRouteImport.update({
+  id: '/tickets/',
+  path: '/tickets/',
+  getParentRoute: () => AppStaffRoute,
+} as any)
+const AppStaffTicketsIdRoute = AppStaffTicketsIdRouteImport.update({
+  id: '/tickets/$id',
+  path: '/tickets/$id',
+  getParentRoute: () => AppStaffRoute,
+} as any)
 const AppStaffKitchenCatalogIndexRoute =
   AppStaffKitchenCatalogIndexRouteImport.update({
     id: '/catalog/',
@@ -441,7 +447,6 @@ export interface FileRoutesByFullPath {
   '/app/staff/payments': typeof AppStaffPaymentsRoute
   '/app/staff/renewals': typeof AppStaffRenewalsRoute
   '/app/staff/settings': typeof AppStaffSettingsRouteWithChildren
-  '/app/staff/tickets': typeof AppStaffTicketsRoute
   '/app/staff/wallet': typeof AppStaffWalletRoute
   '/app/staff/': typeof AppStaffIndexRoute
   '/app/staff/customers/$id': typeof AppStaffCustomersIdRoute
@@ -461,12 +466,14 @@ export interface FileRoutesByFullPath {
   '/app/staff/settings/owner-assignment': typeof AppStaffSettingsOwnerAssignmentRoute
   '/app/staff/settings/roles': typeof AppStaffSettingsRolesRoute
   '/app/staff/settings/teams': typeof AppStaffSettingsTeamsRoute
+  '/app/staff/tickets/$id': typeof AppStaffTicketsIdRoute
   '/app/staff/customers/': typeof AppStaffCustomersIndexRoute
   '/app/staff/inquiries/': typeof AppStaffInquiriesIndexRoute
   '/app/staff/kitchen/': typeof AppStaffKitchenIndexRoute
   '/app/staff/orders/': typeof AppStaffOrdersIndexRoute
   '/app/staff/organization/': typeof AppStaffOrganizationIndexRoute
   '/app/staff/settings/': typeof AppStaffSettingsIndexRoute
+  '/app/staff/tickets/': typeof AppStaffTicketsIndexRoute
   '/app/staff/kitchen/catalog/delivery': typeof AppStaffKitchenCatalogDeliveryRoute
   '/app/staff/kitchen/catalog/dishes': typeof AppStaffKitchenCatalogDishesRoute
   '/app/staff/kitchen/catalog/ingredients': typeof AppStaffKitchenCatalogIngredientsRoute
@@ -502,7 +509,6 @@ export interface FileRoutesByTo {
   '/app/staff/overview': typeof AppStaffOverviewRoute
   '/app/staff/payments': typeof AppStaffPaymentsRoute
   '/app/staff/renewals': typeof AppStaffRenewalsRoute
-  '/app/staff/tickets': typeof AppStaffTicketsRoute
   '/app/staff/wallet': typeof AppStaffWalletRoute
   '/app/staff': typeof AppStaffIndexRoute
   '/app/staff/customers/$id': typeof AppStaffCustomersIdRoute
@@ -522,12 +528,14 @@ export interface FileRoutesByTo {
   '/app/staff/settings/owner-assignment': typeof AppStaffSettingsOwnerAssignmentRoute
   '/app/staff/settings/roles': typeof AppStaffSettingsRolesRoute
   '/app/staff/settings/teams': typeof AppStaffSettingsTeamsRoute
+  '/app/staff/tickets/$id': typeof AppStaffTicketsIdRoute
   '/app/staff/customers': typeof AppStaffCustomersIndexRoute
   '/app/staff/inquiries': typeof AppStaffInquiriesIndexRoute
   '/app/staff/kitchen': typeof AppStaffKitchenIndexRoute
   '/app/staff/orders': typeof AppStaffOrdersIndexRoute
   '/app/staff/organization': typeof AppStaffOrganizationIndexRoute
   '/app/staff/settings': typeof AppStaffSettingsIndexRoute
+  '/app/staff/tickets': typeof AppStaffTicketsIndexRoute
   '/app/staff/kitchen/catalog/delivery': typeof AppStaffKitchenCatalogDeliveryRoute
   '/app/staff/kitchen/catalog/dishes': typeof AppStaffKitchenCatalogDishesRoute
   '/app/staff/kitchen/catalog/ingredients': typeof AppStaffKitchenCatalogIngredientsRoute
@@ -569,7 +577,6 @@ export interface FileRoutesById {
   '/app/staff/payments': typeof AppStaffPaymentsRoute
   '/app/staff/renewals': typeof AppStaffRenewalsRoute
   '/app/staff/settings': typeof AppStaffSettingsRouteWithChildren
-  '/app/staff/tickets': typeof AppStaffTicketsRoute
   '/app/staff/wallet': typeof AppStaffWalletRoute
   '/app/staff/': typeof AppStaffIndexRoute
   '/app/staff/customers/$id': typeof AppStaffCustomersIdRoute
@@ -589,12 +596,14 @@ export interface FileRoutesById {
   '/app/staff/settings/owner-assignment': typeof AppStaffSettingsOwnerAssignmentRoute
   '/app/staff/settings/roles': typeof AppStaffSettingsRolesRoute
   '/app/staff/settings/teams': typeof AppStaffSettingsTeamsRoute
+  '/app/staff/tickets/$id': typeof AppStaffTicketsIdRoute
   '/app/staff/customers/': typeof AppStaffCustomersIndexRoute
   '/app/staff/inquiries/': typeof AppStaffInquiriesIndexRoute
   '/app/staff/kitchen/': typeof AppStaffKitchenIndexRoute
   '/app/staff/orders/': typeof AppStaffOrdersIndexRoute
   '/app/staff/organization/': typeof AppStaffOrganizationIndexRoute
   '/app/staff/settings/': typeof AppStaffSettingsIndexRoute
+  '/app/staff/tickets/': typeof AppStaffTicketsIndexRoute
   '/app/staff/kitchen/catalog/delivery': typeof AppStaffKitchenCatalogDeliveryRoute
   '/app/staff/kitchen/catalog/dishes': typeof AppStaffKitchenCatalogDishesRoute
   '/app/staff/kitchen/catalog/ingredients': typeof AppStaffKitchenCatalogIngredientsRoute
@@ -636,7 +645,6 @@ export interface FileRouteTypes {
     | '/app/staff/payments'
     | '/app/staff/renewals'
     | '/app/staff/settings'
-    | '/app/staff/tickets'
     | '/app/staff/wallet'
     | '/app/staff/'
     | '/app/staff/customers/$id'
@@ -656,12 +664,14 @@ export interface FileRouteTypes {
     | '/app/staff/settings/owner-assignment'
     | '/app/staff/settings/roles'
     | '/app/staff/settings/teams'
+    | '/app/staff/tickets/$id'
     | '/app/staff/customers/'
     | '/app/staff/inquiries/'
     | '/app/staff/kitchen/'
     | '/app/staff/orders/'
     | '/app/staff/organization/'
     | '/app/staff/settings/'
+    | '/app/staff/tickets/'
     | '/app/staff/kitchen/catalog/delivery'
     | '/app/staff/kitchen/catalog/dishes'
     | '/app/staff/kitchen/catalog/ingredients'
@@ -697,7 +707,6 @@ export interface FileRouteTypes {
     | '/app/staff/overview'
     | '/app/staff/payments'
     | '/app/staff/renewals'
-    | '/app/staff/tickets'
     | '/app/staff/wallet'
     | '/app/staff'
     | '/app/staff/customers/$id'
@@ -717,12 +726,14 @@ export interface FileRouteTypes {
     | '/app/staff/settings/owner-assignment'
     | '/app/staff/settings/roles'
     | '/app/staff/settings/teams'
+    | '/app/staff/tickets/$id'
     | '/app/staff/customers'
     | '/app/staff/inquiries'
     | '/app/staff/kitchen'
     | '/app/staff/orders'
     | '/app/staff/organization'
     | '/app/staff/settings'
+    | '/app/staff/tickets'
     | '/app/staff/kitchen/catalog/delivery'
     | '/app/staff/kitchen/catalog/dishes'
     | '/app/staff/kitchen/catalog/ingredients'
@@ -763,7 +774,6 @@ export interface FileRouteTypes {
     | '/app/staff/payments'
     | '/app/staff/renewals'
     | '/app/staff/settings'
-    | '/app/staff/tickets'
     | '/app/staff/wallet'
     | '/app/staff/'
     | '/app/staff/customers/$id'
@@ -783,12 +793,14 @@ export interface FileRouteTypes {
     | '/app/staff/settings/owner-assignment'
     | '/app/staff/settings/roles'
     | '/app/staff/settings/teams'
+    | '/app/staff/tickets/$id'
     | '/app/staff/customers/'
     | '/app/staff/inquiries/'
     | '/app/staff/kitchen/'
     | '/app/staff/orders/'
     | '/app/staff/organization/'
     | '/app/staff/settings/'
+    | '/app/staff/tickets/'
     | '/app/staff/kitchen/catalog/delivery'
     | '/app/staff/kitchen/catalog/dishes'
     | '/app/staff/kitchen/catalog/ingredients'
@@ -1040,13 +1052,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppStaffSettingsRouteImport
       parentRoute: typeof AppStaffRoute
     }
-    '/app/staff/tickets': {
-      id: '/app/staff/tickets'
-      path: '/tickets'
-      fullPath: '/app/staff/tickets'
-      preLoaderRoute: typeof AppStaffTicketsRouteImport
-      parentRoute: typeof AppStaffRoute
-    }
     '/app/staff/wallet': {
       id: '/app/staff/wallet'
       path: '/wallet'
@@ -1215,6 +1220,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppStaffSettingsTeamsRouteImport
       parentRoute: typeof AppStaffSettingsRoute
     }
+    '/app/staff/tickets/': {
+      id: '/app/staff/tickets/'
+      path: '/tickets'
+      fullPath: '/app/staff/tickets/'
+      preLoaderRoute: typeof AppStaffTicketsIndexRouteImport
+      parentRoute: typeof AppStaffRoute
+    }
+    '/app/staff/tickets/$id': {
+      id: '/app/staff/tickets/$id'
+      path: '/tickets/$id'
+      fullPath: '/app/staff/tickets/$id'
+      preLoaderRoute: typeof AppStaffTicketsIdRouteImport
+      parentRoute: typeof AppStaffRoute
+    }
     '/app/staff/kitchen/catalog/': {
       id: '/app/staff/kitchen/catalog/'
       path: '/catalog'
@@ -1381,15 +1400,16 @@ interface AppStaffRouteChildren {
   AppStaffPaymentsRoute: typeof AppStaffPaymentsRoute
   AppStaffRenewalsRoute: typeof AppStaffRenewalsRoute
   AppStaffSettingsRoute: typeof AppStaffSettingsRouteWithChildren
-  AppStaffTicketsRoute: typeof AppStaffTicketsRoute
   AppStaffWalletRoute: typeof AppStaffWalletRoute
   AppStaffIndexRoute: typeof AppStaffIndexRoute
   AppStaffCustomersIdRoute: typeof AppStaffCustomersIdRoute
   AppStaffInquiriesIdRoute: typeof AppStaffInquiriesIdRoute
   AppStaffOrdersIdRoute: typeof AppStaffOrdersIdRoute
+  AppStaffTicketsIdRoute: typeof AppStaffTicketsIdRoute
   AppStaffCustomersIndexRoute: typeof AppStaffCustomersIndexRoute
   AppStaffInquiriesIndexRoute: typeof AppStaffInquiriesIndexRoute
   AppStaffOrdersIndexRoute: typeof AppStaffOrdersIndexRoute
+  AppStaffTicketsIndexRoute: typeof AppStaffTicketsIndexRoute
 }
 
 const AppStaffRouteChildren: AppStaffRouteChildren = {
@@ -1405,15 +1425,16 @@ const AppStaffRouteChildren: AppStaffRouteChildren = {
   AppStaffPaymentsRoute: AppStaffPaymentsRoute,
   AppStaffRenewalsRoute: AppStaffRenewalsRoute,
   AppStaffSettingsRoute: AppStaffSettingsRouteWithChildren,
-  AppStaffTicketsRoute: AppStaffTicketsRoute,
   AppStaffWalletRoute: AppStaffWalletRoute,
   AppStaffIndexRoute: AppStaffIndexRoute,
   AppStaffCustomersIdRoute: AppStaffCustomersIdRoute,
   AppStaffInquiriesIdRoute: AppStaffInquiriesIdRoute,
   AppStaffOrdersIdRoute: AppStaffOrdersIdRoute,
+  AppStaffTicketsIdRoute: AppStaffTicketsIdRoute,
   AppStaffCustomersIndexRoute: AppStaffCustomersIndexRoute,
   AppStaffInquiriesIndexRoute: AppStaffInquiriesIndexRoute,
   AppStaffOrdersIndexRoute: AppStaffOrdersIndexRoute,
+  AppStaffTicketsIndexRoute: AppStaffTicketsIndexRoute,
 }
 
 const AppStaffRouteWithChildren = AppStaffRoute._addFileChildren(

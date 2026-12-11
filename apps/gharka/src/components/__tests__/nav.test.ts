@@ -10,7 +10,8 @@ test("the sidebar has TiffinGrab's sections", () => {
   expect(NAV.map((g) => g.label)).toEqual([undefined, "Kitchen", "Money", "Engage", "Insights", undefined]);
 });
 
-test("only someone who may invite gets the invite action", () => {
-  expect(createItems(builtInPermissions("member"))).toEqual([]);
-  expect(createItems(builtInPermissions("admin")).map((c) => c.kind)).toEqual(["invite"]);
+test("members may log a ticket, and only those who may invite get the invite action", () => {
+  expect(createItems(builtInPermissions("member")).map((c) => c.kind)).toEqual(["ticket"]);
+  expect(createItems(builtInPermissions("admin")).map((c) => c.kind)).toEqual(["ticket", "invite"]);
+  expect(createItems([])).toEqual([]);
 });

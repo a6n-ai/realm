@@ -7,7 +7,10 @@ const day = (iso: unknown) =>
   new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${String(iso)}T00:00:00Z`));
 const dayList = (v: unknown) => (Array.isArray(v) ? v.map(day).join(", ") : day(v));
 
-type Copy = (v: NotifyVars, kitchen: string) => { subject: string; lines: string[] };
+// Gharka's address only sends, so a ticket mail says how to answer.
+const answer = (phone: string) => `To answer, call or message us${phone ? ` on ${phone}` : ""}. Replies to this email are not read.`;
+
+type Copy = (v: NotifyVars, kitchen: string, phone: string) => { subject: string; lines: string[] };
 
 const COPY: Record<NotifyEvent, Copy> = {
   order_created: (v, kitchen) => ({
@@ -38,17 +41,29 @@ const COPY: Record<NotifyEvent, Copy> = {
     subject: `${kitchen} is open on ${dayList(v.dates)}`,
     lines: [`Our kitchen is open on ${dayList(v.dates)} after all. Your delivery is back on that day.`],
   }),
+  ticket_created: (v, _kitchen, phone) => ({
+    subject: `We have your request: ${v.subject}`,
+    lines: [`We logged your request "${v.subject}" and are looking into it.`, answer(phone)],
+  }),
+  ticket_reply: (v, kitchen, phone) => ({
+    subject: `${kitchen} replied: ${v.subject}`,
+    lines: [String(v.reply), answer(phone)],
+  }),
+  ticket_resolved: (v, _kitchen, phone) => ({
+    subject: `Resolved: ${v.subject}`,
+    lines: [`Your request "${v.subject}" is resolved.`, answer(phone)],
+  }),
 };
 
 export function eventMail(event: NotifyEvent, vars: NotifyVars, to: { name: string; kitchen: Details }) {
   const { kitchen } = to;
   const name = kitchen.name || "Gharka";
-  const { subject, lines } = COPY[event](vars, name);
+  const { subject, lines } = COPY[event](vars, name, kitchen.phone ?? "");
   const footer = [name, kitchen.phone, [kitchen.address, kitchen.city].filter(Boolean).join(", ")].filter(Boolean);
   const body = [`Hi ${to.name},`, ...lines];
   return {
     subject,
-    html: `${body.map((l) => `<p>${esc(l)}</p>`).join("")}<p style="color:#666;font-size:13px">${footer.map(esc).join("<br>")}</p>`,
+    html: `${body.map((l) => `<p>${esc(l).replace(/\n/g, "<br>")}</p>`).join("")}<p style="color:#666;font-size:13px">${footer.map(esc).join("<br>")}</p>`,
     text: `${body.join("\n\n")}\n\n${footer.join("\n")}\n`,
   };
 }

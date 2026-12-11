@@ -15,6 +15,8 @@ export const { errorText, reasonText } = createErrorText({
   already_removed: "That person is already removed.",
   self: "You cannot remove yourself.",
   last_owner: "An organisation needs at least one owner.",
+  ticket_closed: "This ticket is closed. Change its status to reply.",
+  ticket_changed: "Someone else changed this ticket. Reload and try again.",
   role_not_grantable: "You cannot give or take away a role with access you do not have.",
   unknown_role: "That role does not exist.",
   builtin_role: "Built-in roles cannot be changed.",

@@ -841,6 +841,49 @@ const inquiryActivity = defineTable(
   (t) => [index("inquiry_activity_inquiry_idx").on(t.inquiryId, t.createdAt)],
 );
 
+// ---- Support tickets, TiffinGrab's shape. A customer's request, logged and answered by staff.
+
+const tickets = defineTable(
+  "tickets",
+  {
+    ...c.updatable("tkt"),
+    organizationId: orgRef().notNull(),
+    customerId: c.ref("customer_id").notNull().references(() => customers.columns.id),
+    orderId: c.ref("order_id").references(() => orders.columns.id),
+    subject: c.string("subject", 160).notNull(),
+    category: c.string("category", 32).notNull(),
+    subcategory: c.string("subcategory", 40),
+    // open | in_progress | waiting_on_customer | resolved | closed
+    status: c.string("status", 24).notNull().default("open"),
+    // low | normal | high | urgent
+    priority: c.string("priority", 8).notNull().default("normal"),
+    ownerId: c.ref("owner_id").references(() => users.columns.id),
+    lastMessageAt: c.int("last_message_at").notNull(),
+    closedAt: c.int("closed_at"),
+  },
+  (t) => [
+    index("tickets_org_status_idx").on(t.organizationId, t.status, t.lastMessageAt),
+    index("tickets_customer_idx").on(t.customerId),
+  ],
+);
+
+const ticketMessages = defineTable(
+  "ticket_messages",
+  {
+    ...c.base("tms"),
+    organizationId: orgRef().notNull(),
+    ticketId: c.ref("ticket_id").notNull().references(() => tickets.columns.id),
+    // customer | staff | system
+    authorType: c.string("author_type", 8).notNull(),
+    // The staff member who wrote it, or who typed in what the customer said.
+    authorId: c.ref("author_id").references(() => users.columns.id),
+    // Staff only: never emailed, and customer screens must leave it out.
+    internal: c.bool("internal").notNull().default(false),
+    body: c.text("body").notNull(),
+  },
+  (t) => [index("ticket_messages_ticket_idx").on(t.ticketId, t.createdAt)],
+);
+
 // ---- Payments. Money in fils. A Stripe payment is a Checkout link sent to the customer; cash,
 // bank transfer and card-terminal payments are recorded by staff as already paid.
 
@@ -1055,6 +1098,8 @@ export const tables = {
   relayOutbox,
   inquiries,
   inquiryActivity,
+  tickets,
+  ticketMessages,
   integrationsConfig,
   payments,
   stripeEvents,

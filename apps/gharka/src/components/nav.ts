@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import type { Permission } from "../lib/auth/permissions";
 
-export type CreateKind = "invite";
+export type CreateKind = "ticket" | "invite";
 export type CreateItem = { kind: CreateKind; label: string };
 
 // A labelled group with several pages is one sidebar row that opens its own list; this is its icon.
@@ -77,5 +77,9 @@ export const NAV: NavGroup[] = [
 ];
 
 export function createItems(permissions: readonly Permission[]): CreateItem[] {
-  return permissions.includes("invitation:create") ? [{ kind: "invite", label: "Invite member" }] : [];
+  const items: [Permission, CreateItem][] = [
+    ["ticket:create", { kind: "ticket", label: "New ticket" }],
+    ["invitation:create", { kind: "invite", label: "Invite member" }],
+  ];
+  return items.filter(([permission]) => permissions.includes(permission)).map(([, item]) => item);
 }

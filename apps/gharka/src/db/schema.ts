@@ -46,6 +46,8 @@ export const {
   relayOutbox,
   inquiries,
   inquiryActivity,
+  tickets,
+  ticketMessages,
   integrationsConfig,
   payments,
   stripeEvents,

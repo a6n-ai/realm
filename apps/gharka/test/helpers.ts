@@ -118,7 +118,7 @@ export const sessionRows = async (userId: string) => (await env.DB.prepare("sele
  * seeds the plan "balanced" with a full-day, a lunch-and-dinner and a switched-off meal size, all Medium.
  */
 export function mealSizeStmts(at: number): D1PreparedStatement[] {
-  const clear = ["inquiry_activity", "inquiries", "wallet_entries", "payments", "meal_selections", "deliveries", "order_activity", "orders", "meal_size_items", "meal_sizes", "plans"];
+  const clear = ["ticket_messages", "tickets", "inquiry_activity", "inquiries", "wallet_entries", "payments", "meal_selections", "deliveries", "order_activity", "orders", "meal_size_items", "meal_sizes", "plans"];
   const size = (id: string, meals: string, name: string, fils: number, active: number) =>
     env.DB.prepare(`insert into meal_sizes (id, created_at, updated_at, organization_id, key, name, plan_id, tier, kcal_min, kcal_max, base_price, composition_key, active)
       values (?, ?, ?, ?, ?, ?, 'pln_b', 'medium', 0, 0, ?, ?, ?)`).bind(id, at, at, TEST_ORG, `balanced-medium-${id}`, name, fils, meals, active);

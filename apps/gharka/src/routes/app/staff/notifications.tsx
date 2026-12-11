@@ -24,6 +24,9 @@ const EVENT_LABEL: Record<string, string> = {
   wallet_credited: "Wallet credit",
   holiday_declared: "Kitchen closed",
   holiday_removed: "Kitchen open again",
+  ticket_created: "Support request",
+  ticket_reply: "Support reply",
+  ticket_resolved: "Request resolved",
 };
 const STATUS_LABEL: Record<string, string> = { pending: "Waiting", sent: "Sent", suppressed: "Not sent (unsubscribed)", failed: "Failed" };
 const crumbs = [{ label: "Notifications" }];
@@ -68,7 +71,7 @@ function NotificationsPage() {
             search.q ? (
               "No email matches that search."
             ) : (
-              <EmptyState icon={MailIcon} title="No emails yet" description="Order, payment, wallet and holiday emails to customers show up here." />
+              <EmptyState icon={MailIcon} title="No emails yet" description="Order, payment, wallet, holiday and support emails to customers show up here." />
             )
           }
           columns={[

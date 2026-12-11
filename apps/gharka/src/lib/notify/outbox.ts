@@ -8,7 +8,10 @@ export type NotifyEvent =
   | "refund_issued"
   | "wallet_credited"
   | "holiday_declared"
-  | "holiday_removed";
+  | "holiday_removed"
+  | "ticket_created"
+  | "ticket_reply"
+  | "ticket_resolved";
 
 export type NotifyVars = Record<string, string | number | boolean | string[]>;
 
