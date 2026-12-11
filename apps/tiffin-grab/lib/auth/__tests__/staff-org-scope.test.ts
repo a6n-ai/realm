@@ -31,6 +31,14 @@ const zone = async (organizationId: string | null, name: string) => {
 };
 const isActive = async (id: bigint) => (await db.select({ active: deliveryZones.active }).from(deliveryZones).where(eq(deliveryZones.id, id)))[0]!.active;
 
+/** The database may already hold a default client; unflags it so the test's own is the only one. Returns the undo. */
+async function clearDefaultClient() {
+  const had = await db.update(organization).set({ isDefaultLocation: false }).where(eq(organization.isDefaultLocation, true)).returning({ id: organization.id });
+  return async () => {
+    if (had.length) await db.update(organization).set({ isDefaultLocation: true }).where(inArray(organization.id, had.map((o) => o.id)));
+  };
+}
+
 describe("staff requests act on the active organization, not the cookie's", () => {
   beforeAll(async () => {
     [{ id: mine }] = await db.insert(organization).values({ name: "Mine", clientCode: `${mark}-a` }).returning({ id: organization.id });
@@ -89,6 +97,7 @@ describe("staff requests act on the active organization, not the cookie's", () =
   });
 
   it("saves the default client's settings to the shared row the public site reads", async () => {
+    const restoreDefault = await clearDefaultClient();
     const [{ id: main }] = await db.insert(organization).values({ name: "Main", clientCode: `${mark}-main`, isDefaultLocation: true }).returning({ id: organization.id });
     await db.insert(member).values({ organizationId: main, userId, role: "admin" });
     const before = ctx.session as { user: object };
@@ -104,6 +113,7 @@ describe("staff requests act on the active organization, not the cookie's", () =
       await db.delete(deliveryChargeConfigs).where(saved);
       await db.delete(member).where(eq(member.organizationId, main));
       await db.delete(organization).where(eq(organization.id, main));
+      await restoreDefault();
     }
   });
 });

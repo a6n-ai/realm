@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq, inArray } from "drizzle-orm";
 import { db } from "@/db/client";
 import { organization } from "@/db/schema";
@@ -36,8 +36,23 @@ describe("createClient (integration)", () => {
   });
 });
 
+/** The database may already hold a default client; unflags it so the test's own is the only one. Returns the undo. */
+async function clearDefaultClient() {
+  const had = await db.update(organization).set({ isDefaultLocation: false }).where(eq(organization.isDefaultLocation, true)).returning({ id: organization.id });
+  return async () => {
+    if (had.length) await db.update(organization).set({ isDefaultLocation: true }).where(inArray(organization.id, had.map((o) => o.id)));
+  };
+}
+
 describe("getDefaultOrgId (integration)", () => {
-  afterEach(reset);
+  let restoreDefault = async () => {};
+  beforeEach(async () => {
+    restoreDefault = await clearDefaultClient();
+  });
+  afterEach(async () => {
+    await reset();
+    await restoreDefault();
+  });
 
   it("is the client flagged as default, over the brand client code", async () => {
     const [flagged] = await db
