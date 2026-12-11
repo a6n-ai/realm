@@ -1,9 +1,9 @@
 import { cache } from "@/lib/runtime/request-cache";
-import { AuthError } from "@foundry/commons";
+import { AuthError, ForbiddenError } from "@foundry/commons";
 import { resolveOrgAccess, type OrgAccess, type Permissions } from "@foundry/auth";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db/client";
-import { member, organizationRole, users } from "@/db/schema";
+import { member, organization, organizationRole, users } from "@/db/schema";
 import { ac, appStatement, orgRoles } from "./permissions";
 import { getSession } from "./session";
 import { isCustomerRole } from "@/lib/roles";
@@ -136,6 +136,25 @@ export const getOrgAccess = cache(async (): Promise<OrgAccess> => {
     });
   }
   return getOrgAccessFor(organizationId);
+});
+
+/**
+ * Where a staff request reads and writes settings: the organization the permission guard checked. Never use
+ * `resolveRequestOrg` for staff work; it follows the `franchise` cookie, which the browser sets.
+ * null = the shared rows, which belong to the default client and are what public pages read.
+ */
+export const requireStaffOrg = cache(async (): Promise<string | null> => {
+  const session = await getSession();
+  const organizationId = session?.session.activeOrganizationId;
+  if (!organizationId) {
+    if (session?.user.platformRole === "super_admin") return null;
+    throw new ForbiddenError("Pick an organization first.");
+  }
+  const [org] = await db
+    .select({ isDefault: organization.isDefaultLocation })
+    .from(organization)
+    .where(eq(organization.id, organizationId));
+  return org?.isDefault ? null : organizationId;
 });
 
 export async function getActiveRoleLabel(): Promise<string | null> {

@@ -30,7 +30,7 @@ import { priceWithTax } from "@/lib/tax/checkout-taxes";
 import { getTrialSettings } from "@/lib/trial/trial-settings.service";
 import { earliestNewPlanStart, runningPlans, type RunningPlan } from "@/lib/orders/order-window";
 import { matchCustomerAccounts } from "@/lib/services/customers.service";
-import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
+import { requireStaffOrg } from "@/lib/auth/org-access";
 import { loadCatalogSnapshot } from "@/lib/catalog/load";
 import { toClientCatalog } from "@/lib/catalog/types";
 import type { DropOffValue } from "@/lib/catalog/drop-off";
@@ -109,7 +109,7 @@ export async function repCouponInfo(): Promise<RepCouponInfo> {
 
 export async function trialFormSettings(foodCategory = "tiffin") {
   await requirePermission({ order: ["read"] });
-  return getTrialSettings(await resolveRequestOrg(), foodCategory);
+  return getTrialSettings(await requireStaffOrg(), foodCategory);
 }
 
 export type CustomerOrderContext = {
@@ -152,7 +152,7 @@ export async function customerOrderContext(email: string, phone = "", foodCatego
   const [renewFrom, plans, saved] = await Promise.all([
     earliestNewPlanStart(db, userId, foodCategory),
     runningPlans(db, userId, foodCategory),
-    addressService.list({ userId, orgId: await resolveRequestOrg() }),
+    addressService.list({ userId, orgId: await requireStaffOrg() }),
   ]);
   const dropOffs = await dropOffsFor(saved.map((a) => a.publicId));
   return {

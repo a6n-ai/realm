@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ requirePermission: vi.fn(), getTrialSettings: vi.fn(), resolveRequestOrg: vi.fn() }));
+const mocks = vi.hoisted(() => ({ requirePermission: vi.fn(), getTrialSettings: vi.fn(), requireStaffOrg: vi.fn() }));
 vi.mock("@/lib/auth/guards", () => ({ requirePermission: mocks.requirePermission }));
-vi.mock("@/lib/tenant/resolve-request-org", () => ({ resolveRequestOrg: mocks.resolveRequestOrg }));
+vi.mock("@/lib/auth/org-access", () => ({ requireStaffOrg: mocks.requireStaffOrg }));
 vi.mock("@/lib/trial/trial-settings.service", () => ({ getTrialSettings: mocks.getTrialSettings }));
 
 const { trialFormSettings } = await import("../actions");
@@ -10,7 +10,7 @@ const { trialFormSettings } = await import("../actions");
 describe("trialFormSettings", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.resolveRequestOrg.mockResolvedValue("org-1");
+    mocks.requireStaffOrg.mockResolvedValue("org-1");
     mocks.getTrialSettings.mockResolvedValue({});
   });
 

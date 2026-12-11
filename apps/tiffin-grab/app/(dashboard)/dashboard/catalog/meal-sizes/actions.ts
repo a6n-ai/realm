@@ -4,7 +4,7 @@ import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action";
 import { assertFoodCategory } from "@/lib/catalog/food-category-ref";
 import { setTrialSettings } from "@/lib/trial/trial-settings.service";
-import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
+import { requireStaffOrg } from "@/lib/auth/org-access";
 
 export async function saveTrialSettings(
   foodCategory: string,
@@ -12,6 +12,6 @@ export async function saveTrialSettings(
 ): Promise<ActionResult> {
   return staffAction({ guard: { catalog: ["write"] }, revalidate: ["/dashboard/catalog/meal-sizes"] }, async () => {
     await assertFoodCategory(foodCategory);
-    await setTrialSettings(input, await resolveRequestOrg(), foodCategory);
+    await setTrialSettings(input, await requireStaffOrg(), foodCategory);
   });
 }

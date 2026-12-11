@@ -14,7 +14,7 @@ import { RESOURCES, STATUS_SORT_KEY, WEEKDAY_LABELS, sortableColumns, type Resou
 import type { DiscountCtx } from "@/app/(dashboard)/dashboard/catalog/[resource]/resource-editor";
 import { loadDiscountData } from "@/app/(dashboard)/dashboard/catalog/discounts/load";
 import { orderDeliveryDays, type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
-import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
+import { requireStaffOrg } from "@/lib/auth/org-access";
 import { getTrialSettings } from "@/lib/trial/trial-settings.service";
 import { catalogFacets } from "./catalog-facets";
 import { scopedTo } from "./load";
@@ -145,7 +145,7 @@ export async function catalogResourcePageData(resource: string, sp: Record<strin
 }
 
 export async function trialSettingsPageData() {
-  const orgId = await resolveRequestOrg();
+  const orgId = await requireStaffOrg();
   // Inactive categories included, and their delivery options straight from the table: staff set Health up before it is live.
   const [categories, app, options] = await Promise.all([
     foodCategoryRef({ fresh: true }),
