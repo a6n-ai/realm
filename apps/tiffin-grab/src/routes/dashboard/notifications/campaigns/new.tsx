@@ -1,7 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { RelayCampaignEditor } from "@/components/campaigns/relay-campaign-editor";
 import { RelayCampaignFrame } from "@/components/campaigns/relay-campaign-frame";
-import { RelayCampaignEditorSkeleton } from "@/components/campaigns/relay-campaign-skeleton";
+import { RelayCampaignEditorSkeleton } from "@/components/campaigns/relay-campaign-editor-skeleton";
 import { relayPath } from "@/lib/relay/embed-paths";
 import { loadRelayCampaignEditor } from "../../../../lib/relay-embed.fns";
 
