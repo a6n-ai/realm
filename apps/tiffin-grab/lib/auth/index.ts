@@ -25,7 +25,7 @@ import {
 import { isWorkers } from "@foundry/commons/runtime/platform";
 import { trustedIpHeaders } from "@/lib/runtime/platform";
 import { recordAudit } from "@/lib/identity/audit";
-import { invalidateAssignableStaff } from "@/lib/staff/assignable-staff";
+import { invalidateAssignableStaff } from "@/lib/staff/staff-cache";
 
 import { AUTH_COOKIE_PREFIX } from "./cookie-prefix";
 import { authBaseUrl, authSecret, cookieDomain, e2eBaseUrl, isProduction } from "@/lib/runtime/env";

@@ -190,6 +190,15 @@ export async function resendInvite(userId: string, organizationId: string): Prom
       .limit(1);
     const role = m?.role ?? "member";
     await requirePermissionIn(organizationId, INVITE_PERMS);
+    // The reply carries the account's email, so the organization must already know this person.
+    const [known] = m
+      ? [m]
+      : await db
+          .select({ role: invitation.role })
+          .from(invitation)
+          .where(and(eq(invitation.organizationId, organizationId), eq(invitation.email, u.email.toLowerCase())))
+          .limit(1);
+    if (!known) throw new ValidationError("This person hasn't been invited to this organization.");
     await requireCanAssignRole(organizationId, role);
     // BA re-issues a pending invitation with its own role, so check that role before it runs.
     const [pending] = await db

@@ -5,7 +5,7 @@ import { categoryPlans, dishCategories, dishes, notificationOutbox, plans, relay
 import { databaseUrl } from "../lib/runtime/env";
 import { invalidateDishCategories } from "../lib/menu/dish-category-ref";
 import { invalidateMealSizeFacts } from "../lib/menu/meal-size-facts";
-import { invalidateAssignableStaff } from "../lib/staff/assignable-staff";
+import { invalidateAssignableStaff } from "../lib/staff/staff-cache";
 import { invalidatePausePackages } from "../lib/deliveries/pause-package-cache";
 import { invalidateFilterOptions } from "../lib/list/filter-options-cache";
 

@@ -15,16 +15,9 @@ vi.mock("@/lib/services/organizations.service", () => ({
 vi.mock("@/lib/catalog/load", () => ({ invalidateCatalogSnapshot: async () => undefined }));
 vi.mock("@/lib/web/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/web/headers", () => ({ headers: vi.fn().mockResolvedValue(new Headers()) }));
+const rows = vi.hoisted(() => vi.fn(async (): Promise<Record<string, unknown>[]> => [{ email: "invitee@example.test", role: "member" }]));
 vi.mock("@/db/client", () => ({
-  db: {
-    select: () => ({
-      from: () => ({
-        where: () => ({
-          limit: async () => [{ email: "invitee@example.test", role: "member" }],
-        }),
-      }),
-    }),
-  },
+  db: { select: () => ({ from: () => ({ where: () => ({ limit: rows }) }) }) },
 }));
 vi.mock("@/lib/auth", () => ({
   auth: {
@@ -38,6 +31,17 @@ vi.mock("@/lib/auth", () => ({
 }));
 
 describe("resendInvite", () => {
+  it("refuses an account this organization has neither added nor invited, without revealing its email", async () => {
+    const { auth } = await import("@/lib/auth");
+    const { resendInvite } = await import("../actions");
+    // The account exists; it has no member row and no invitation here.
+    rows.mockResolvedValueOnce([{ email: "stranger@example.test" }]).mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+    const result = await resendInvite("user_pub_stranger", "org_1");
+    expect(result).toHaveProperty("error");
+    expect(JSON.stringify(result)).not.toContain("stranger@example.test");
+    expect(auth.api.createInvitation).not.toHaveBeenCalled();
+  });
+
   it("calls createInvitation with resend:true for the given user/org", async () => {
     const { auth } = await import("@/lib/auth");
     const { resendInvite } = await import("../actions");

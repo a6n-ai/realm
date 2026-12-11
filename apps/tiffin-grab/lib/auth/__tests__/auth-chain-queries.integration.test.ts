@@ -30,6 +30,7 @@ const { db } = await import("@/db/client");
 const { auditLog, member, organization, users } = await import("@/db/schema");
 const { memberRoleOf, getOrgAccessFor } = await import("../org-access");
 const { usersService } = await import("@/lib/services/users.service");
+const { getDefaultOrgId } = await import("@/lib/services/organizations.service");
 const { guard, staffSession, customerSession } = await import("../../../src/lib/guarded");
 const { checkStaffGate, loadDashboardContext } = await import("../../../src/lib/dashboard-layout.fns");
 
@@ -112,10 +113,9 @@ describe("auth chain queries per GET server function", () => {
   const publicIds: string[] = [];
 
   beforeAll(async () => {
-    const [org] = await db.select({ id: organization.id }).from(organization).limit(1);
     const staff = await createUser(STAFF, "member");
     publicIds.push(staff.publicId, (await createUser(CUSTOMER, "user")).publicId);
-    await db.insert(member).values({ organizationId: org!.id, userId: staff.id, role: "admin" });
+    await db.insert(member).values({ organizationId: (await getDefaultOrgId())!, userId: staff.id, role: "admin" });
     browser.cookie = await signIn(STAFF, PASSWORD);
     await request(() => staffSession()); // the first request may activate an org
   });
@@ -168,8 +168,7 @@ describe("staff refusals", () => {
     const row = await createUser(EMAIL, "member");
     publicId = row.publicId;
     userId = row.id;
-    const [org] = await db.select({ id: organization.id }).from(organization).limit(1);
-    orgId = org!.id;
+    orgId = (await getDefaultOrgId())!;
     await db.insert(member).values({ organizationId: orgId, userId, role: "admin" });
     browser.cookie = await signIn(EMAIL, PASSWORD);
     await request(() => staffSession());

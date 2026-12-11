@@ -2,11 +2,13 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 
 vi.mock("@/lib/auth", () => ({ auth: async () => null }));
+vi.mock("@/lib/auth/org-access", () => ({ requireStaffOrg: async () => null }));
 
 const { db } = await import("@/db/client");
 const { users } = await import("@/db/schema");
 const { usersService } = await import("@/lib/services/users.service");
-const { listAssignableStaff, invalidateAssignableStaff } = await import("../assignable-staff");
+const { listAssignableStaff } = await import("../assignable-staff");
+const { invalidateAssignableStaff } = await import("../staff-cache");
 
 const EMAIL = "assignable-cache-test@example.invalid";
 
