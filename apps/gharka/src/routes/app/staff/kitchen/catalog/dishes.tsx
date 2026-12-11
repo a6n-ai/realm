@@ -127,13 +127,13 @@ function DishList({ data }: { data: Data }) {
           empty={data.dishes.length ? "No dish matches that search." : <EmptyState icon={UtensilsIcon} title="No dishes yet" description="Add one, or import the workbook." action={add} />}
           columns={[
             { header: "Dish", kind: "name", cell: (d) => (
-              <span className="flex items-center gap-2">
+              <span className="flex items-center gap-2 whitespace-normal">
                 <VegMark veg={d.veg} />
                 {d.name}
               </span>
             ) },
             { header: "Code", kind: "mono", secondary: true, cell: (d) => d.code },
-            { header: "Category", cell: (d) => data.options.find((c) => c.key === d.category)?.label ?? "—" },
+            { header: "Category", secondary: true, cell: (d) => data.options.find((c) => c.key === d.category)?.label ?? "—" },
             { header: "Plans", secondary: true, cell: (d) => d.planKeys.map((k) => data.plans.find((p) => p.key === k)?.name ?? k).join(", ") || "—" },
             { header: "Cycle day", numeric: true, secondary: true, cell: (d) => d.cycleDay || "—" },
             { header: "Status", cell: (d) => <StatusBadge active={d.active} /> },
@@ -163,10 +163,10 @@ function CategoryList({ data }: { data: Data }) {
           rowKey={(c) => c.id}
           empty="No categories yet. Import the workbook to add them."
           columns={[
-            { header: "Category", kind: "name", cell: (c) => c.label },
+            { header: "Category", kind: "name", cell: (c) => <span className="whitespace-normal">{c.label}</span> },
             { header: "Key", kind: "mono", secondary: true, cell: (c) => c.key },
             { header: "Plans", secondary: true, cell: (c) => <span className="block min-w-48 whitespace-normal">{c.plans.join(", ") || "—"}</span> },
-            { header: "Dishes", numeric: true, cell: (c) => c.dishes },
+            { header: "Dishes", numeric: true, secondary: true, cell: (c) => c.dishes },
             { header: "Servings per GU", numeric: true, secondary: true, cell: (c) => c.servingsPerGu },
             { header: "Status", cell: (c) => <StatusBadge active={c.active} /> },
             ...(data.canEdit

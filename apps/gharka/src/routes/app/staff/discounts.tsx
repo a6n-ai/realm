@@ -64,8 +64,8 @@ function DiscountsPage() {
           rowKey={(d) => d.id}
           empty={<EmptyState icon={TicketPercentIcon} title="No discounts yet" description="Reward longer plans, e.g. 10% off 26 days or more." action={add} />}
           columns={[
-            { header: "Name", kind: "name", cell: (d) => d.label },
-            { header: "From", numeric: true, cell: (d) => `${d.minDays} days` },
+            { header: "Name", kind: "name", cell: (d) => <span className="whitespace-normal">{d.label}</span> },
+            { header: "From", numeric: true, secondary: true, cell: (d) => `${d.minDays} days` },
             { header: "Off", numeric: true, cell: (d) => pctText(d.pct) },
             { header: "Status", cell: (d) => <StatusBadge active={d.active} /> },
             ...(data.canUpdate

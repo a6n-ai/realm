@@ -47,10 +47,10 @@ function MealSizesPage() {
           rowKey={(m) => m.id}
           empty={needle ? "No meal size matches that search." : "No meal sizes yet. Import the workbook to add them."}
           columns={[
-            { header: "Meal size", kind: "name", cell: (m) => m.name },
+            { header: "Meal size", kind: "name", cell: (m) => <span className="whitespace-normal">{m.name}</span> },
             { header: "GU per meal", secondary: true, cell: (m) => <span className="block min-w-64 whitespace-normal">{m.items.map((i) => `${i.label} ${i.gu}`).join(" · ")}</span> },
             { header: "kcal a day", numeric: true, secondary: true, cell: (m) => `${m.kcalMin} to ${m.kcalMax}` },
-            { header: "Price a day", numeric: true, cell: (m) => aed(m.priceAed) },
+            { header: "Price a day", numeric: true, secondary: true, cell: (m) => aed(m.priceAed) },
             { header: "Status", cell: (m) => <StatusBadge active={m.active} /> },
             ...(data.canEdit
               ? [{ header: "Actions", cell: (m: MealSizeRow) => <RowActions noun="meal size" active={m.active} onEdit={() => setEditing(m)} setActive={(active) => setActiveFn({ data: { kind: "meal_size", id: m.id, active } })} /> }]

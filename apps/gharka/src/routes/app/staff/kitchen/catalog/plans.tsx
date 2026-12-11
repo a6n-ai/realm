@@ -52,12 +52,12 @@ function PlansPage() {
           empty="No plans yet. Import the workbook to add them."
           columns={[
             { header: "Plan", kind: "name", cell: (p) => (
-              <span className="grid">
+              <span className="grid whitespace-normal">
                 <span>{p.name}</span>
-                <span className="max-w-md truncate text-xs font-normal text-muted-foreground">{p.description}</span>
+                <span className="hidden max-w-md truncate text-xs font-normal text-muted-foreground sm:block">{p.description}</span>
               </span>
             ) },
-            { header: "kcal S / M / L", numeric: true, cell: (p) => `${n(p.kcal.S)} / ${n(p.kcal.M)} / ${n(p.kcal.L)}` },
+            { header: "kcal S / M / L", numeric: true, secondary: true, cell: (p) => `${n(p.kcal.S)} / ${n(p.kcal.M)} / ${n(p.kcal.L)}` },
             { header: "Protein S / M / L", numeric: true, secondary: true, cell: (p) => `${n(p.protein.S)} / ${n(p.protein.M)} / ${n(p.protein.L)} g` },
             { header: "Status", cell: (p) => <StatusBadge active={p.active} /> },
             ...(data.canEdit

@@ -60,17 +60,17 @@ function IngredientsPage() {
           empty={needle ? "No ingredient matches that search." : "No ingredients yet. Add one, or import the workbook."}
           columns={[
             { header: "Ingredient", kind: "name", cell: (i) => (
-              <span className="flex items-center gap-2">
+              <span className="flex items-center gap-2 whitespace-normal">
                 <VegMark veg={i.veg} />
                 {i.name}
               </span>
             ) },
             { header: "Group", secondary: true, cell: (i) => i.group },
-            { header: "kcal /100 g", numeric: true, cell: (i) => i.per100g.kcal },
+            { header: "kcal /100 g", numeric: true, secondary: true, cell: (i) => i.per100g.kcal },
             { header: "P / C / F", numeric: true, secondary: true, cell: (i) => `${i.per100g.protein} / ${i.per100g.carbs} / ${i.per100g.fat}` },
-            { header: "Buy /kg", numeric: true, cell: (i) => aed(i.buyAedPerKg) },
+            { header: "Buy /kg", numeric: true, secondary: true, cell: (i) => aed(i.buyAedPerKg) },
             { header: "Yield", numeric: true, secondary: true, cell: (i) => `${i.yieldPct}%` },
-            { header: "Cost /100 g served", numeric: true, cell: (i) => aed(i.costPer100g) },
+            { header: "Cost /100 g served", numeric: true, secondary: true, cell: (i) => aed(i.costPer100g) },
             { header: "Dishes", numeric: true, secondary: true, cell: (i) => i.usedIn },
             { header: "Status", cell: (i) => <StatusBadge active={i.active} /> },
             ...(data.canEdit
