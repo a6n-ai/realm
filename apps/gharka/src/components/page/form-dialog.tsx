@@ -4,7 +4,7 @@ import { toast } from "@foundry/ui/toast";
 import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { errorText } from "../../lib/error-copy";
-import { ResponsiveDialog } from "../responsive-dialog";
+import { ResponsiveDialog } from "@foundry/console/responsive-dialog";
 
 type Refusal = { ok: false; code: string; message?: string };
 

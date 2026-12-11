@@ -13,7 +13,7 @@ import { EMIRATES } from "../../lib/customers/schemas";
 import { type LeadSource, pickable } from "../../lib/lead-sources/schemas";
 import type { CustomerDetail } from "../../lib/customers/service";
 import { errorText } from "../../lib/error-copy";
-import { ResponsiveDialog } from "../responsive-dialog";
+import { ResponsiveDialog } from "@foundry/console/responsive-dialog";
 
 
 export function Field({ id, label, children }: { id: string; label: string; children: ReactNode }) {

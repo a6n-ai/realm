@@ -14,7 +14,7 @@ import { type FormEvent, useState } from "react";
 import { Field } from "../../../../../components/customers/forms";
 import { SettingsCard } from "../../../../../components/page/settings-card";
 import { Panel } from "../../../../../components/page/panel";
-import { ResponsiveDialog } from "../../../../../components/responsive-dialog";
+import { ResponsiveDialog } from "@foundry/console/responsive-dialog";
 import { hourLabel } from "../../../../../lib/clock";
 import { errorText } from "../../../../../lib/error-copy";
 import { formatDay, fromIso } from "../../../../../lib/plan-builder";
