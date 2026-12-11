@@ -8,7 +8,7 @@ import { BackToCampaigns } from "@/components/campaigns/back-to-campaigns";
 import { EmailGroupNotice } from "@/components/campaigns/email-group-notice";
 import { RelayNotSetUpNotice } from "@/components/campaigns/relay-not-set-up-notice";
 import { RelayCampaignList } from "@/components/campaigns/relay-campaign-list";
-import { EarlierCampaignsLink } from "@/components/campaigns/relay-campaigns-screen";
+import { EarlierCampaignsLink } from "@/components/campaigns/relay-campaign-frame";
 import { SectionCard } from "@/components/ds";
 import { SectionDateRange } from "@/components/filters/section-date-range";
 import { relayPath } from "@/lib/relay/embed-paths";

@@ -15,7 +15,7 @@ vi.mock("@/app/(dashboard)/dashboard/notifications/campaigns/new-campaign-button
 vi.mock("@/app/(dashboard)/dashboard/notifications/campaigns/ses-quota-cards", () => ({ SesQuotaCards: () => null }));
 vi.mock("@/app/(dashboard)/dashboard/settings/_components/site-picker", () => ({ SitePicker: () => null }));
 vi.mock("@/components/filters/section-date-range", () => ({ SectionDateRange: () => null }));
-vi.mock("@/components/campaigns/relay-campaigns-screen", () => ({ EarlierCampaignsLink: () => <a href="/earlier">View earlier campaigns</a> }));
+vi.mock("@/components/campaigns/relay-campaign-frame", () => ({ EarlierCampaignsLink: () => <a href="/earlier">View earlier campaigns</a> }));
 vi.mock("@/components/campaigns/relay-campaign-list", () => ({ RelayCampaignList: () => <div>Relay list</div> }));
 
 const { Route } = await import("../routes/dashboard/notifications/campaigns/index");

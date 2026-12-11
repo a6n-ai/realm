@@ -4,7 +4,7 @@ import { BulkRunsList } from "@/app/(dashboard)/dashboard/notifications/campaign
 import { CampaignView } from "@/app/(dashboard)/dashboard/notifications/campaigns/[id]/campaign-view";
 import { LogsTable } from "@/app/(dashboard)/dashboard/notifications/logs/logs-table";
 import { RelayCampaignDetail } from "@/components/campaigns/relay-campaign-detail";
-import { RelayCampaignFrame } from "@/components/campaigns/relay-campaigns-screen";
+import { RelayCampaignFrame } from "@/components/campaigns/relay-campaign-frame";
 import { RelayCampaignGone } from "@/components/campaigns/relay-campaign-gone";
 import { LOGS_SPEC } from "@/lib/notifications/list-specs";
 import { loadCampaign } from "../../../../lib/campaigns.fns";
