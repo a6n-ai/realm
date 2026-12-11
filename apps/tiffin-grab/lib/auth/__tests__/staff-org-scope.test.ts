@@ -16,7 +16,7 @@ const { users, organization, member, deliveryZones, deliveryChargeConfigs } = aw
 const { deliveryService } = await import("@/lib/services/delivery.service");
 const { retireZoneAction, saveStoreOriginAction } = await import("@/app/(dashboard)/dashboard/delivery/charges/actions");
 const { deliveryZonesPageData } = await import("@/lib/services/delivery.page-data");
-const { createClient } = await import("@/lib/services/organizations-actions");
+const { createClient, searchUsersByEmailAction } = await import("@/lib/services/organizations-actions");
 
 const mark = `staff-org-${Date.now()}`;
 let mine = "";
@@ -129,6 +129,13 @@ describe("staff requests act on the active organization, not the cookie's", () =
       }
       await db.delete(organization).where(eq(organization.id, main));
     }
+  });
+
+  it("does not let another client's admin search every account by email", async () => {
+    await expect(searchUsersByEmailAction(mark)).rejects.toThrow();
+    await asDefaultClient(async () => {
+      expect((await searchUsersByEmailAction(mark)).map((u) => u.email)).toContain(`${mark}@x.test`);
+    });
   });
 
   it("saves the default client's settings to the shared row the public site reads", async () => {

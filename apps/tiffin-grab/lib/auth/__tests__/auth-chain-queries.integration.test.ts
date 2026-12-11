@@ -30,6 +30,7 @@ const { db } = await import("@/db/client");
 const { auditLog, member, organization, users } = await import("@/db/schema");
 const { memberRoleOf, getOrgAccessFor } = await import("../org-access");
 const { usersService } = await import("@/lib/services/users.service");
+const { getDefaultOrgId } = await import("@/lib/services/organizations.service");
 const { guard, staffSession, customerSession } = await import("../../../src/lib/guarded");
 const { checkStaffGate, loadDashboardContext } = await import("../../../src/lib/dashboard-layout.fns");
 
@@ -112,10 +113,9 @@ describe("auth chain queries per GET server function", () => {
   const publicIds: string[] = [];
 
   beforeAll(async () => {
-    const [org] = await db.select({ id: organization.id }).from(organization).limit(1);
     const staff = await createUser(STAFF, "member");
     publicIds.push(staff.publicId, (await createUser(CUSTOMER, "user")).publicId);
-    await db.insert(member).values({ organizationId: org!.id, userId: staff.id, role: "admin" });
+    await db.insert(member).values({ organizationId: (await getDefaultOrgId())!, userId: staff.id, role: "admin" });
     browser.cookie = await signIn(STAFF, PASSWORD);
     await request(() => staffSession()); // the first request may activate an org
   });
@@ -139,14 +139,17 @@ describe("auth chain queries per GET server function", () => {
     });
     await measure("loadDashboardContext", asFn(loadDashboardContext));
     // The layout's own branches vary with the rows other db tests leave (settings, feed); before: 17 queries, 8 rounds.
-    const { loadDashboardContext: layout, ...auth } = out;
+    const { loadDashboardContext: layout, guard: guarded, "guard+staffSession": both, ...auth } = out;
     expect(layout!.rounds).toBeLessThanOrEqual(6);
     expect(layout!.queries).toBeLessThanOrEqual(18);
+    // guard() also asks which client is the default, beside the other lookups: one more query, and no more rounds.
+    // Which answers first varies, so its rounds are a ceiling.
+    expect([guarded!.queries, both!.queries]).toEqual([4, 5]);
+    expect(guarded!.rounds).toBeLessThanOrEqual(3);
+    expect(both!.rounds).toBeLessThanOrEqual(4);
     expect(auth).toEqual({
-      guard: { queries: 3, rounds: 3 },
       staffSession: { queries: 4, rounds: 3 },
       checkStaffGate: { queries: 4, rounds: 3 },
-      "guard+staffSession": { queries: 4, rounds: 4 },
     });
   });
 
@@ -168,8 +171,7 @@ describe("staff refusals", () => {
     const row = await createUser(EMAIL, "member");
     publicId = row.publicId;
     userId = row.id;
-    const [org] = await db.select({ id: organization.id }).from(organization).limit(1);
-    orgId = org!.id;
+    orgId = (await getDefaultOrgId())!;
     await db.insert(member).values({ organizationId: orgId, userId, role: "admin" });
     browser.cookie = await signIn(EMAIL, PASSWORD);
     await request(() => staffSession());

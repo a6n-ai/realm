@@ -10,6 +10,7 @@ vi.mock("@/db/client", () => ({
 }));
 vi.mock("@/lib/identity/audit", () => ({ recordAudit: vi.fn(), AUDIT_REPEAT_WINDOW_MS: 600_000 }));
 vi.mock("@/lib/identity/user-ids", () => ({ userIdByPublicId: vi.fn(async () => 7n) }));
+vi.mock("@/lib/services/organizations.service", () => ({ getDefaultOrgId: async () => "o1" }));
 
 const { getSession } = await import("@/lib/auth/session");
 const { recordAudit } = await import("@/lib/identity/audit");

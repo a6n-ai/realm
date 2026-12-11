@@ -6,7 +6,7 @@ import { and, eq } from "drizzle-orm";
 import { db, onCommit } from "@/db/client";
 import { member, organization } from "@/db/schema";
 import { systemUserId, userIdByPublicId } from "@/lib/identity/user-ids";
-import { requireCanActOnRoles, requireCanAssignRole, requireOwnerToGrant, requirePermission, requirePermissionIn } from "@/lib/auth/guards";
+import { requireCanActOnRoles, requireCanAssignRole, requireOwnerToGrant, requirePermissionIn } from "@/lib/auth/guards";
 import { getRoleOptions } from "@/lib/auth/role-options";
 import { getSession } from "@/lib/auth/session";
 import { recordAudit } from "@/lib/identity/audit";
@@ -175,7 +175,10 @@ async function removeMemberChecked(
   return { ok: true };
 }
 
+// Searches every account, customers included, so it takes the default client's staff.
 export async function searchUsersByEmailAction(query: string): Promise<UserSearchRow[]> {
-  await requirePermission({ member: ["update"] });
+  const defaultId = await getDefaultOrgId();
+  if (!defaultId) throw new ForbiddenError();
+  await requirePermissionIn(defaultId, { member: ["update"] });
   return searchUsersByEmail(query);
 }

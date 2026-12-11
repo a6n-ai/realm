@@ -1,7 +1,10 @@
 import { AuthError, ForbiddenError } from "@foundry/commons";
-import { createOrgPermissionGuards } from "@foundry/auth";
+import { createOrgPermissionGuards, type OrgAccess } from "@foundry/auth";
 import { forbidden } from "@/lib/web/navigation";
 import { getSession } from "./session";
+import { isPerClient } from "./client-permissions";
+import { cache } from "@/lib/runtime/request-cache";
+import { getDefaultOrgId } from "@/lib/services/organizations.service";
 import { isForbiddenDenial } from "./forbidden-denial";
 import { effectivePermissions, getOrgAccess, getOrgAccessFor, rolePermissions } from "./org-access";
 import { orgRoles } from "./permissions";
@@ -37,7 +40,24 @@ const onPlatformBypass = async (userId: string, perms: Record<string, string[]>)
   }, { skipRepeatWithinMs: AUDIT_REPEAT_WINDOW_MS });
 };
 
-export const { can, requirePermission } = createOrgPermissionGuards({ getAccess: getOrgAccess, onPlatformBypass });
+const defaultOrgId = cache(() => getDefaultOrgId());
+
+/** Roles say what the caller was given; the client says what exists for it. */
+function clientGuards(getAccess: () => Promise<OrgAccess>) {
+  /** The role guards, over no access at all when the permission does not exist for the caller's client. */
+  async function guardsOver(perms: Record<string, string[]>) {
+    const perClient = isPerClient(perms);
+    const [access, main] = await Promise.all([getAccess(), perClient ? null : defaultOrgId()]);
+    const outside = !perClient && access.kind === "member" && access.organizationId !== main;
+    return createOrgPermissionGuards({ getAccess: async () => (outside ? { kind: "none" } : access), onPlatformBypass });
+  }
+  return {
+    can: async (perms: Record<string, string[]>) => (await guardsOver(perms)).can(perms),
+    requirePermission: async (perms: Record<string, string[]>) => (await guardsOver(perms)).requirePermission(perms),
+  };
+}
+
+export const { can, requirePermission } = clientGuards(getOrgAccess);
 
 /**
  * For page and layout renders: a denial shows the no-access page. Server actions and route handlers keep
@@ -52,8 +72,7 @@ export async function requirePagePermission(perms: Record<string, string[]>): Pr
   }
 }
 
-const guardsFor = (organizationId: string) =>
-  createOrgPermissionGuards({ getAccess: () => getOrgAccessFor(organizationId), onPlatformBypass });
+const guardsFor = (organizationId: string) => clientGuards(() => getOrgAccessFor(organizationId));
 
 export const canIn = (organizationId: string, perms: Record<string, string[]>) => guardsFor(organizationId).can(perms);
 
