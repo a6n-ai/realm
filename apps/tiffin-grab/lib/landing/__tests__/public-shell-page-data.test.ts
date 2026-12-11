@@ -15,7 +15,7 @@ describe("publicShellData", () => {
       const data = await publicShellData(site);
       expect(JSON.parse(JSON.stringify(data))).toEqual(data);
       expect(data.site).toBe(site);
-      expect(Object.keys(data.chrome).sort()).toEqual(["bar", "dock", "faq", "pillLabel", "refer", "referLine"]);
+      expect(Object.keys(data.chrome).sort()).toEqual(["bar", "dock", "faq", "healthHref", "pillLabel", "refer", "referLine"]);
     }
   });
 
