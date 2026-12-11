@@ -51,13 +51,18 @@ export function businessJsonLd(catalog: CatalogSnapshot, origin: string, { curre
   };
 }
 
-export const breadcrumbJsonLd = (origin: string, name: string, path: string) => ({
+type Crumb = { name: string; path: string };
+
+/** Home > ...parents > this page. Size pages pass Pricing as the parent so the trail matches the site. */
+export const breadcrumbJsonLd = (origin: string, name: string, path: string, parents: Crumb[] = []) => ({
   "@context": "https://schema.org",
   "@type": "BreadcrumbList",
-  itemListElement: [
-    { "@type": "ListItem", position: 1, name: "Home", item: `${origin}/` },
-    { "@type": "ListItem", position: 2, name, item: `${origin}${path}` },
-  ],
+  itemListElement: [{ name: "Home", path: "/" }, ...parents, { name, path }].map((c, i) => ({
+    "@type": "ListItem",
+    position: i + 1,
+    name: c.name,
+    item: c.path === "/" ? `${origin}/` : `${origin}${c.path}`,
+  })),
 });
 
 // Food is perishable: the refund policy page says no returns, and the Merchant Center return policy sent from

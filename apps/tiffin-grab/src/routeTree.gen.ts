@@ -14,6 +14,7 @@ import { Route as FunnelRouteImport } from './routes/_funnel'
 import { Route as SiteRouteImport } from './routes/_site'
 import { Route as AgentsMdRouteImport } from './routes/agents-md'
 import { Route as DashboardRouteRouteImport } from './routes/dashboard/route'
+import { Route as LlmsFullDottxtRouteImport } from './routes/llms-full[.]txt'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as MeRouteRouteImport } from './routes/me/route'
 import { Route as PricingDotmdRouteImport } from './routes/pricing[.]md'
@@ -325,6 +326,11 @@ const AgentsMdRoute = AgentsMdRouteImport.update({
 const DashboardRouteRoute = DashboardRouteRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LlmsFullDottxtRoute = LlmsFullDottxtRouteImport.update({
+  id: '/llms-full.txt',
+  path: '/llms-full.txt',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
@@ -1923,6 +1929,7 @@ export interface FileRoutesByFullPath {
   '/me': typeof MeRouteRouteWithChildren
   '/': typeof SiteIndexRoute
   '/agents-md': typeof AgentsMdRoute
+  '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/pricing.md': typeof PricingDotmdRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -2215,6 +2222,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof SiteIndexRoute
   '/agents-md': typeof AgentsMdRoute
+  '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/pricing.md': typeof PricingDotmdRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -2497,6 +2505,7 @@ export interface FileRoutesById {
   '/_funnel': typeof FunnelRouteWithChildren
   '/_site': typeof SiteRouteWithChildren
   '/agents-md': typeof AgentsMdRoute
+  '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/pricing.md': typeof PricingDotmdRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -2794,6 +2803,7 @@ export interface FileRouteTypes {
     | '/me'
     | '/'
     | '/agents-md'
+    | '/llms-full.txt'
     | '/llms.txt'
     | '/pricing.md'
     | '/robots.txt'
@@ -3086,6 +3096,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/agents-md'
+    | '/llms-full.txt'
     | '/llms.txt'
     | '/pricing.md'
     | '/robots.txt'
@@ -3367,6 +3378,7 @@ export interface FileRouteTypes {
     | '/_funnel'
     | '/_site'
     | '/agents-md'
+    | '/llms-full.txt'
     | '/llms.txt'
     | '/pricing.md'
     | '/robots.txt'
@@ -3665,6 +3677,7 @@ export interface RootRouteChildren {
   FunnelRoute: typeof FunnelRouteWithChildren
   SiteRoute: typeof SiteRouteWithChildren
   AgentsMdRoute: typeof AgentsMdRoute
+  LlmsFullDottxtRoute: typeof LlmsFullDottxtRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
   PricingDotmdRoute: typeof PricingDotmdRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
@@ -3796,6 +3809,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof DashboardRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/llms-full.txt': {
+      id: '/llms-full.txt'
+      path: '/llms-full.txt'
+      fullPath: '/llms-full.txt'
+      preLoaderRoute: typeof LlmsFullDottxtRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/llms.txt': {
@@ -6486,6 +6506,7 @@ const rootRouteChildren: RootRouteChildren = {
   FunnelRoute: FunnelRouteWithChildren,
   SiteRoute: SiteRouteWithChildren,
   AgentsMdRoute: AgentsMdRoute,
+  LlmsFullDottxtRoute: LlmsFullDottxtRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
   PricingDotmdRoute: PricingDotmdRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,

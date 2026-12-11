@@ -50,6 +50,7 @@ export function llmsTxt(f: SiteFacts, origin: string, opts: { reviews: boolean }
     "",
     pageLine("/pricing"),
     `- [Pricing as Markdown](${u("/pricing.md")}): the same price list as plain text`,
+    `- [Full text for AI assistants](${u("/llms-full.txt")}): this file plus every FAQ answer and the full price list`,
     ...["/menu", "/locations", "/faq", "/about"].map(pageLine),
   );
   if (opts.reviews) lines.push(pageLine("/reviews"));
@@ -63,6 +64,17 @@ export function llmsTxt(f: SiteFacts, origin: string, opts: { reviews: boolean }
     "Ordering, account and checkout pages need sign-in and are not meant for crawling.",
     "",
   );
+  return lines.join("\n");
+}
+
+/** /llms-full.txt: llms.txt plus each FAQ answer and the price list, so an assistant can quote an answer without crawling. */
+export function llmsFullTxt(f: SiteFacts, origin: string, opts: { reviews: boolean; faq: { heading: string; items: { q: string; a: string }[] }[] }): string {
+  const lines = [llmsTxt(f, origin, opts).trimEnd(), "", "## Frequently asked questions", ""];
+  for (const g of opts.faq) {
+    if (g.heading) lines.push(`### ${g.heading}`, "");
+    for (const { q, a } of g.items) lines.push(`**${q}**`, "", a, "");
+  }
+  lines.push(pricingMd(f, origin).replace(/^# /, "## ").replace(/\n## /g, "\n### "));
   return lines.join("\n");
 }
 

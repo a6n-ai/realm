@@ -34,6 +34,8 @@ export function SubscribeView({ data }: { data: Awaited<ReturnType<typeof subscr
     <>
       {skip}
       <main id="main" tabIndex={-1} className="customer-app mx-auto w-full max-w-3xl px-4 outline-none">
+        {/* The wizard's steps are h3s; the page still needs one h1 for crawlers and screen readers. */}
+        <h1 className="sr-only">Build your tiffin plan</h1>
         <Wizard {...data.wizard} intro={intro} />
       </main>
     </>

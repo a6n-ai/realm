@@ -27,6 +27,6 @@ export async function sizePageData(key: string) {
     dropOff: paidDropOff(catalog),
     delivery: Number(item.shippingMicros) / 1e6,
     text: { title: `${item.title} | ${BRAND_NAME}`, description: item.description.slice(0, 160), path },
-    schemas: [breadcrumbJsonLd(origin, item.title, path), productJsonLd(item, origin, path)].map((d) => jsonLdScript(d)),
+    schemas: [breadcrumbJsonLd(origin, item.title, path, [{ name: "Plans and pricing", path: "/pricing" }]), productJsonLd(item, origin, path)].map((d) => jsonLdScript(d)),
   };
 }

@@ -1,5 +1,6 @@
 import { BRAND_NAME, SITE_DESCRIPTION } from "@/lib/brand";
 import { IMAGE, type PageText } from "@/lib/landing/meta";
+import { breadcrumbJsonLd, jsonLdScript } from "@/lib/landing/business-jsonld";
 
 export function pageHead({ title, description, path }: PageText, origin: string, share: { title: string; description: string; image: typeof IMAGE } = { title, description, image: IMAGE }) {
   // Next writes the front page's address without the slash; kept the same.
@@ -32,6 +33,11 @@ export function pageHead({ title, description, path }: PageText, origin: string,
 
 export function withSheets<H extends { links: { rel: string; href: string }[] }>(head: H, ...sheets: string[]) {
   return { ...head, links: [...head.links, ...sheets.map((href) => ({ rel: "stylesheet", href }))] };
+}
+
+/** Adds a BreadcrumbList to a page's head, for pages whose view renders no schema of its own (the policies). */
+export function withBreadcrumb<H extends object>(head: H, origin: string, name: string, path: string) {
+  return { ...head, scripts: [{ type: "application/ld+json", children: jsonLdScript(breadcrumbJsonLd(origin, name, path)) }] };
 }
 
 export function notFoundHead(origin: string) {

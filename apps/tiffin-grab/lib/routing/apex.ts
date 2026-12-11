@@ -9,7 +9,7 @@ const APEX_PUBLIC_EXACT = new Set([
   ...publicPages,
   "/plans", "/terms-and-conditions", "/terms-and-conditions/", "/privacy-policy",
   "/privacy-policy/", "/refund-policy/", "/delivery-policy/", "/legal/", "/favicon.ico", "/opengraph-image.png",
-  "/twitter-image.png", "/robots.txt", "/sitemap.xml", "/llms.txt", "/pricing.md", "/.well-known/api-catalog",
+  "/twitter-image.png", "/robots.txt", "/sitemap.xml", "/llms.txt", "/llms-full.txt", "/pricing.md", "/.well-known/api-catalog",
   "/.well-known/mcp/server-card.json", "/.well-known/ai-catalog.json", "/.well-known/poppy.json",
   // Answered on the apex: the landing header asks on every view, and the session cookie spans both hosts
   // (AUTH_COOKIE_DOMAIN).
