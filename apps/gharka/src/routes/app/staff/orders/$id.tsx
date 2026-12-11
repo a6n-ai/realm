@@ -62,6 +62,8 @@ const ACTIVITY: Record<string, (a: ActivityRow) => string> = {
   paused: (a) => `Paused ${shortDate(String(a.data?.date ?? ""))}, added ${shortDate(String(a.data?.makeup ?? ""))}`,
   resumed: (a) => `Resumed ${shortDate(String(a.data?.date ?? ""))}`,
   cancelled: () => "Order cancelled",
+  holiday: (a) => `Kitchen closed ${shortDate(String(a.data?.date ?? ""))}, added ${shortDate(String(a.data?.makeup ?? ""))}`,
+  holiday_removed: (a) => `Holiday removed, ${shortDate(String(a.data?.date ?? ""))} is back on`,
   payment: (a) => `${methodLabel(String(a.data?.method ?? ""))} payment of ${formatAed(Number(a.data?.amount ?? 0) / 100)}`,
   payment_link: (a) => `Stripe link sent for ${formatAed(Number(a.data?.amount ?? 0) / 100)}`,
   payment_cancelled: () => "Payment link cancelled",
@@ -116,14 +118,14 @@ function OrderPage() {
           <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
             {o.deliveries.map((d) => {
               const open = data.now < d.cutoffAt;
-              const canToggle = data.canUpdate && live && open && (d.status === "scheduled" || d.status === "paused");
+              const canToggle = data.canUpdate && live && open && !d.holidayId && (d.status === "scheduled" || d.status === "paused");
               return (
                 <li key={d.id} className={cn("grid gap-1 rounded-lg border p-2.5 text-sm", DAY_STATE[d.status as keyof typeof DAY_STATE])}>
                   <span className="flex items-center justify-between gap-1">
                     <span className="font-medium">{shortDate(d.date)}</span>
                     {d.makeupFor ? <Badge variant="outline">Added</Badge> : null}
                   </span>
-                  <span className="text-xs capitalize text-muted-foreground">{d.date === today ? "Today" : !open && d.status === "scheduled" ? (d.date < today ? "Delivered" : "Cooking") : d.status}</span>
+                  <span className="text-xs capitalize text-muted-foreground">{d.holidayId ? "Kitchen closed" : d.date === today ? "Today" : !open && d.status === "scheduled" ? (d.date < today ? "Delivered" : "Cooking") : d.status}</span>
                   {canToggle ? (
                     <Button size="sm" variant="ghost" className="justify-start px-0" disabled={busy === d.id} onClick={() => void day(d)}>
                       {d.status === "paused" ? "Resume" : "Pause"}

@@ -1,5 +1,5 @@
 import type { OtpType } from "@foundry/auth/tanstack";
-import { type InviteStatus, MailUnavailableError, type Mailer } from "./mailer";
+import { type EventMail, type InviteStatus, MailUnavailableError, type Mailer } from "./mailer";
 import { readSecret, type SecretValue } from "../secrets";
 import { inviteMail, signInCodeMail } from "./templates";
 
@@ -12,6 +12,7 @@ type RelaySendInput = {
   html: string;
   text: string;
   idempotencyKey?: string;
+  event?: string;
 };
 type RelaySendResult = { messageId: string; status: RelayStatus; duplicate: boolean };
 type RelayMessageByKey = {
@@ -66,6 +67,11 @@ export class RelayMailer implements Mailer {
     } catch (e) {
       return { ok: false, error: e instanceof Error ? e.message : String(e) };
     }
+  }
+
+  async sendEvent(mail: EventMail) {
+    const r = await this.rpc.send(await this.apiKey(), { stream: "transactional", ...mail });
+    return { status: r.status, messageId: r.messageId };
   }
 
   async statusByKeys(keys: string[]): Promise<Record<string, InviteStatus>> {

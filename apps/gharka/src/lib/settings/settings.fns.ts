@@ -6,10 +6,13 @@ import { read, readAny, refusing, WRITE } from "../guarded.fns";
 import { validate } from "../schemas";
 import { cutoffChangeSchema, holidaySchema, idSchema, saveGeneralSchema } from "./schemas";
 import { createSettingsService } from "./service";
+import { createOrderService } from "../orders/service";
 
 const svc = (org: string) => createSettingsService(depsFor(env).db, org);
 
 /** What the console's clock runs on; any staff member may read it. */
+const orders = (organizationId: string) => createOrderService(depsFor(env).db, organizationId);
+
 export const staffRulesFn = createServerFn({ method: "GET" }).handler(() => readAny((actor) => svc(actor.organizationId).rules()));
 
 /** Everything the Cutoff and Holidays pages show. */
@@ -37,8 +40,8 @@ export const cancelCutoffChangeFn = createServerFn({ method: "POST" })
 
 export const addHolidayFn = createServerFn({ method: "POST" })
   .validator(validate(holidaySchema))
-  .handler(({ data }) => refusing(WRITE("settings:update"), (actor) => svc(actor.organizationId).addHoliday(data, actor)));
+  .handler(({ data }) => refusing(WRITE("settings:update"), (actor) => svc(actor.organizationId).addHoliday(data, actor, (id) => orders(actor.organizationId).closeDay(data.date, id, actor))));
 
 export const removeHolidayFn = createServerFn({ method: "POST" })
   .validator(validate(idSchema))
-  .handler(({ data }) => refusing(WRITE("settings:update"), (actor) => svc(actor.organizationId).removeHoliday(data.id)));
+  .handler(({ data }) => refusing(WRITE("settings:update"), (actor) => svc(actor.organizationId).removeHoliday(data.id, () => orders(actor.organizationId).reopenDay(data.id, actor))));

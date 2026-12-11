@@ -3,7 +3,7 @@ import { ALL_PERMISSIONS, appStatement, PERMISSION_GROUPS, staticAllows } from "
 
 describe("organisation roles", () => {
   test("app resources: members read the kitchen and add customers; admins also change both", () => {
-    expect(appStatement).toEqual({ kitchen: ["read", "update", "labels"], customer: ["read", "create", "update"], order: ["read", "create", "update", "cancel"], inquiry: ["read", "create", "update"], payment: ["read", "create", "refund", "settings"], discount: ["read", "update"], wallet: ["read", "adjust"], settings: ["read", "update"] });
+    expect(appStatement).toEqual({ kitchen: ["read", "update", "labels"], customer: ["read", "create", "update"], order: ["read", "create", "update", "cancel"], inquiry: ["read", "create", "update"], payment: ["read", "create", "refund", "settings"], discount: ["read", "update"], wallet: ["read", "adjust"], settings: ["read", "update"], notification: ["read"] });
     expect(staticAllows("member", "inquiry:update")).toBe(true);
     expect(staticAllows("member", "order:update")).toBe(true);
     expect(staticAllows("member", "order:cancel")).toBe(false);

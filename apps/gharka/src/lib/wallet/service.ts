@@ -4,6 +4,7 @@ import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
 import { recomputePaymentStatus } from "../payments/service";
 import type { AdjustWalletInput, WalletListInput } from "./schemas";
+import { emailStmt } from "../notify/outbox";
 
 export const WALLET_PAGE = 25;
 
@@ -58,9 +59,16 @@ export function createWalletService(db: CrmDb, org: string, now: () => number = 
       const id = newId("wal");
       const signed = input.direction === "credit" ? amount : -amount;
       // The balance check sits inside the INSERT so two debits at once cannot both pass it.
-      await db.run(sql`INSERT INTO wallet_entries (id, created_at, created_by, organization_id, customer_id, amount, type, note)
-        SELECT ${id}, ${now()}, ${actor.userId}, ${org}, ${input.customerId}, ${signed}, ${input.direction}, ${input.note}
-        WHERE ${balanceOf(input.customerId)} + ${signed} >= 0`);
+      const at = now();
+      await atomic(db, () => [
+        sql`INSERT INTO wallet_entries (id, created_at, created_by, organization_id, customer_id, amount, type, note)
+          SELECT ${id}, ${at}, ${actor.userId}, ${org}, ${input.customerId}, ${signed}, ${input.direction}, ${input.note}
+          WHERE ${balanceOf(input.customerId)} + ${signed} >= 0`,
+        ...(input.direction === "credit"
+          ? [emailStmt({ org, event: "wallet_credited", key: `wallet_credited:${id}`, customerId: input.customerId, at, vars: { amount },
+              guard: sql`EXISTS (SELECT 1 FROM wallet_entries WHERE id = ${id})` })]
+          : []),
+      ]);
       const [made] = await db.all(sql`SELECT 1 FROM wallet_entries WHERE id = ${id}`);
       return made ? { ok: true, id } : { ok: false, code: "insufficient" };
     },

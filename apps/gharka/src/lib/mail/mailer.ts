@@ -7,7 +7,11 @@ import { RelayMailer } from "./relay-mailer";
 // "unknown": Relay returned no status for the key, or the status lookup failed.
 export type InviteStatus = "queued" | "sent" | "delivered" | "bounced" | "failed" | "suppressed" | "unknown";
 
+export type EventMail = { to: string; event: string; subject: string; html: string; text: string; idempotencyKey: string };
+
 export interface Mailer {
+  /** Throws when Relay did not take the message; the outbox retries it. */
+  sendEvent(mail: EventMail): Promise<{ status: "queued" | "sent" | "failed" | "suppressed"; messageId: string }>;
   sendSignInCode(to: string, code: string, type?: OtpType): Promise<void>;
   sendInvite(
     to: string,

@@ -43,6 +43,7 @@ export const {
   orders,
   deliveries,
   orderActivity,
+  relayOutbox,
   inquiries,
   inquiryActivity,
   integrationsConfig,

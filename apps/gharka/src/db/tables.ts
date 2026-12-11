@@ -751,6 +751,8 @@ const deliveries = defineTable(
     cutoffAt: c.int("cutoff_at").notNull(),
     // Set on the day added to the end of the plan to make up for a paused one.
     makeupFor: c.ref("makeup_for"),
+    // Set while the day is paused because the kitchen is closed; removing the holiday undoes it.
+    holidayId: c.ref("holiday_id"),
   },
   (t) => [unique("deliveries_order_date_uq").on(t.orderId, t.date), index("deliveries_org_date_idx").on(t.organizationId, t.date)],
 );
@@ -765,6 +767,33 @@ const orderActivity = defineTable(
     data: c.json<Record<string, unknown>>("data"),
   },
   (t) => [index("order_activity_order_idx").on(t.orderId, t.createdAt)],
+);
+
+// Customer emails waiting for Relay. A row is written in the same batch as the change it tells about.
+const relayOutbox = defineTable(
+  "relay_outbox",
+  {
+    ...c.base("rob"),
+    organizationId: orgRef().notNull(),
+    event: c.string("event", 32).notNull(),
+    idempotencyKey: c.string("idempotency_key", 160).notNull(),
+    recipientId: c.ref("recipient_id").notNull(),
+    recipientEmail: c.string("recipient_email", 254).notNull(),
+    payload: c.json<Record<string, unknown>>("payload"),
+    // pending | sent | suppressed | failed
+    status: c.string("status", 16).notNull().default("pending"),
+    attempts: c.int("attempts").notNull().default(0),
+    nextAttemptAt: c.int("next_attempt_at").notNull(),
+    leaseUntil: c.int("lease_until"),
+    lastError: c.text("last_error"),
+    relayMessageId: c.string("relay_message_id", 64),
+    sentAt: c.int("sent_at"),
+  },
+  (t) => [
+    unique("relay_outbox_key_uq").on(t.idempotencyKey),
+    index("relay_outbox_due_idx").on(t.status, t.nextAttemptAt),
+    index("relay_outbox_org_idx").on(t.organizationId, t.createdAt),
+  ],
 );
 
 // ---- Inquiries: leads before they buy. One row per person in a kitchen; a repeat contact
@@ -1023,6 +1052,7 @@ export const tables = {
   orders,
   deliveries,
   orderActivity,
+  relayOutbox,
   inquiries,
   inquiryActivity,
   integrationsConfig,

@@ -1,5 +1,5 @@
-import { newId } from "@foundry/database";
-import { sql } from "drizzle-orm";
+import { atomic, newId } from "@foundry/database";
+import { type SQL, sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
 import { addDays, fromIso, startWindow, toIso } from "../plan-builder";
@@ -112,19 +112,26 @@ export function createSettingsService(db: CrmDb, org: string, now: () => number 
       return db.all<HolidayRow>(sql`SELECT id, date, name FROM holidays WHERE organization_id = ${org} ORDER BY date`);
     },
 
-    async addHoliday(input: HolidayInput, actor: Actor): Promise<HolidayResult> {
+    async addHoliday(input: HolidayInput, actor: Actor, moves?: (id: string) => Promise<SQL[]>): Promise<HolidayResult> {
       const [dup] = await db.all(sql`SELECT 1 FROM holidays WHERE organization_id = ${org} AND date = ${input.date}`);
       if (dup) return { ok: false, code: "duplicate" };
       const id = newId("hol");
       const at = now();
-      await db.run(sql`INSERT INTO holidays (id, created_at, created_by, updated_at, updated_by, organization_id, date, name)
-        VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${input.date}, ${input.name})`);
+      const extra = moves ? await moves(id) : [];
+      await atomic(db, () => [
+        sql`INSERT INTO holidays (id, created_at, created_by, updated_at, updated_by, organization_id, date, name)
+          VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${input.date}, ${input.name})`,
+        ...extra,
+      ]);
       return { ok: true, id };
     },
 
-    async removeHoliday(id: string): Promise<HolidayResult> {
-      const r = await db.run(sql`DELETE FROM holidays WHERE id = ${id} AND organization_id = ${org}`);
-      return r.meta.changes ? { ok: true, id } : { ok: false, code: "not_found" };
+    async removeHoliday(id: string, moves?: () => Promise<SQL[]>): Promise<HolidayResult> {
+      const [row] = await db.all(sql`SELECT 1 FROM holidays WHERE id = ${id} AND organization_id = ${org}`);
+      if (!row) return { ok: false, code: "not_found" };
+      const extra = moves ? await moves() : [];
+      await atomic(db, () => [...extra, sql`DELETE FROM holidays WHERE id = ${id} AND organization_id = ${org}`]);
+      return { ok: true, id };
     },
   };
 }

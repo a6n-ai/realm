@@ -108,3 +108,12 @@ describe("RelayMailer", () => {
     expect(r).toEqual({ ok: false, error: "relay down" });
   });
 });
+
+describe("RelayMailer.sendEvent", () => {
+  it("sends the queued mail on the transactional stream with its event and key", async () => {
+    const { rpc, calls } = fakeRelay();
+    const mail = { to: "asha@x.io", event: "order_created", subject: "s", html: "<p>h</p>", text: "t", idempotencyKey: "order_created:ord_1" };
+    expect(await new RelayMailer(rpc, "k").sendEvent(mail)).toEqual({ status: "queued", messageId: "msg_1" });
+    expect(calls).toEqual([["k", { stream: "transactional", ...mail }]]);
+  });
+});

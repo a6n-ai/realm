@@ -60,7 +60,7 @@ function HolidaysPage() {
       </Panel>
     </section>
 
-      {adding ? <HolidayDialog onClose={() => setAdding(false)} /> : null}
+      {adding ? <HolidayDialog today={new Intl.DateTimeFormat("en-CA", { timeZone: data.general.timeZone }).format(new Date())} onClose={() => setAdding(false)} /> : null}
     </>
   );
 }
@@ -76,7 +76,7 @@ async function removeHoliday(id: string) {
   else toast.error("Holiday not found.");
 }
 
-function HolidayDialog({ onClose }: { onClose: () => void }) {
+function HolidayDialog({ today, onClose }: { today: string; onClose: () => void }) {
   const refresh = useRefresh();
   const [date, setDate] = useState("");
   const [name, setName] = useState("");
@@ -101,7 +101,7 @@ function HolidayDialog({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <ResponsiveDialog open onOpenChange={(o) => !o && onClose()} title="Add holiday" description="No deliveries on this date.">
+    <ResponsiveDialog open onOpenChange={(o) => !o && onClose()} title="Add holiday" description="No deliveries on this date. Booked deliveries move to the end of their order, and those customers are emailed.">
       <form onSubmit={submit} className="grid gap-4">
         <Field id="hol-date" label="Date">
           <Input id="hol-date" type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
@@ -109,6 +109,11 @@ function HolidayDialog({ onClose }: { onClose: () => void }) {
         <Field id="hol-name" label="Name">
           <Input id="hol-name" required maxLength={80} placeholder="National Day" value={name} onChange={(e) => setName(e.target.value)} />
         </Field>
+        {date === today ? (
+          <p role="alert" className="text-sm text-destructive">
+            This is today. Today&apos;s meals move to the end of each order, so do not add it if they are already delivered.
+          </p>
+        ) : null}
         <FormError error={error} />
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={onClose}>

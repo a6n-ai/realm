@@ -4,6 +4,7 @@ import { type SQL, sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
 import type { PaymentListInput, PaymentTab, RecordPaymentInput, RefundInput } from "./schemas";
+import { emailStmt } from "../notify/outbox";
 
 export const PAYMENT_PAGE = 25;
 
@@ -142,6 +143,7 @@ export function createPaymentService(db: CrmDb, org: string, now: () => number =
           VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${o.id}, ${o.customer_id}, ${input.method}, 'paid', ${amount}, ${at}, ${input.reference ?? null}, ${input.note ?? null})`,
         activity(o.id, actor.userId, "payment", { method: input.method, amount }),
         recompute(o.id),
+        emailStmt({ org, event: "payment_received", key: `payment_received:${id}`, customerId: o.customer_id, at, vars: { amount, planName: o.plan_name } }),
       ]);
       return { ok: true, id };
     },
@@ -194,6 +196,7 @@ export function createPaymentService(db: CrmDb, org: string, now: () => number =
         sql`UPDATE payments SET refunded = refunded + ${amount}, updated_at = ${now()}, updated_by = ${actor.userId} WHERE id = ${p.id}`,
         activity(p.order_id as string, actor.userId, "refund", { amount, method: p.method as string, note: input.note ?? null }),
         recompute(p.order_id as string),
+        emailStmt({ org, event: "refund_issued", key: `refund_issued:${p.id}:${(p.refunded as number) + amount}`, customerId: p.customer_id as string, at: now(), vars: { amount, toWallet: p.method === "wallet" } }),
         // A wallet payment is refunded back into the wallet it came from.
         ...(p.method === "wallet"
           ? [sql`INSERT INTO wallet_entries (id, created_at, created_by, organization_id, customer_id, amount, type, order_id, payment_id, note)
@@ -211,7 +214,9 @@ export function createPaymentService(db: CrmDb, org: string, now: () => number =
       const mark = sql`INSERT INTO stripe_events (id, created_at, organization_id, event_id, type) VALUES (${newId("sev")}, ${at}, ${org}, ${e.eventId}, ${e.kind})`;
 
       if (e.kind === "paid" && e.paymentRef) {
-        const [p] = await db.all<Raw>(sql`SELECT id, order_id, status FROM payments WHERE id = ${e.paymentRef} AND organization_id = ${org} AND method = 'stripe'`);
+        const [p] = await db.all<Raw>(sql`SELECT p.id, p.order_id, p.customer_id, coalesce(pl.name, o.plan_key) AS plan_name FROM payments p JOIN orders o ON o.id = p.order_id
+          LEFT JOIN plans pl ON pl.organization_id = o.organization_id AND pl.key = o.plan_key
+          WHERE p.id = ${e.paymentRef} AND p.organization_id = ${org} AND p.method = 'stripe'`);
         if (!p) return "ignored";
         // A cancelled or expired link can still be paid if the customer had it open; the money is real, so it counts.
         await atomic(db, () => [
@@ -219,11 +224,12 @@ export function createPaymentService(db: CrmDb, org: string, now: () => number =
           sql`UPDATE payments SET status = 'paid', amount = ${e.amountCents}, paid_at = ${at}, intent_id = ${e.piId}, updated_at = ${at} WHERE id = ${p.id}`,
           activity(p.order_id as string, null, "payment", { method: "stripe", amount: e.amountCents }),
           recompute(p.order_id as string),
+          emailStmt({ org, event: "payment_received", key: `payment_received:${p.id}`, customerId: p.customer_id as string, at, vars: { amount: e.amountCents, planName: p.plan_name as string } }),
         ]);
         return "applied";
       }
       if (e.kind === "refunded" || e.kind === "disputed") {
-        const [p] = await db.all<Raw>(sql`SELECT id, order_id FROM payments WHERE intent_id = ${e.piId} AND organization_id = ${org}`);
+        const [p] = await db.all<Raw>(sql`SELECT id, order_id, customer_id, refunded FROM payments WHERE intent_id = ${e.piId} AND organization_id = ${org}`);
         if (!p) return "ignored";
         await atomic(db, () => [
           mark,
@@ -232,6 +238,10 @@ export function createPaymentService(db: CrmDb, org: string, now: () => number =
                 sql`UPDATE payments SET refunded = ${e.amountRefundedCents}, updated_at = ${at} WHERE id = ${p.id}`,
                 activity(p.order_id as string, null, "stripe_refund", { refunded: e.amountRefundedCents }),
                 recompute(p.order_id as string),
+                // A refund staff made here was already told; this one is whatever Stripe has on top.
+                ...(e.amountRefundedCents > (p.refunded as number)
+                  ? [emailStmt({ org, event: "refund_issued", key: `refund_issued:${p.id}:${e.amountRefundedCents}`, customerId: p.customer_id as string, at, vars: { amount: e.amountRefundedCents - (p.refunded as number), toWallet: false } })]
+                  : []),
               ]
             : [activity(p.order_id as string, null, "dispute", { amount: e.amountCents, reason: e.reason })]),
         ]);
