@@ -14,7 +14,7 @@ import { relayPath } from "@/lib/relay/embed-paths";
 import { siteOfBrand } from "@/lib/relay/embed-flag";
 import { CAMPAIGNS_SPEC } from "@/lib/notifications/list-specs";
 import { loadCampaigns, loadSesQuota } from "../../../../lib/campaigns.fns";
-import { loadCampaignsMode } from "../../../../lib/relay-embed.fns";
+import { loadCampaignsMode, mintRelayToken } from "../../../../lib/relay-embed.fns";
 
 export const Route = createFileRoute("/dashboard/notifications/campaigns/")({
   validateSearch: (search: Record<string, unknown>): Record<string, string> => search as Record<string, string>,
@@ -22,7 +22,7 @@ export const Route = createFileRoute("/dashboard/notifications/campaigns/")({
   loader: async ({ deps }) => {
     const mode = await loadCampaignsMode({ data: { site: deps.query.site } });
     // `legacy` is the way to campaigns made before the move, so a brand on Relay can still read them.
-    if (mode.onRelay && !deps.query.legacy) return { mode, relay: true as const };
+    if (mode.onRelay && !deps.query.legacy) return { mode, relay: true as const, initial: await mintRelayToken({ data: { brand: mode.brand } }) };
     // The quota is not awaited: SES must not hold up the list.
     return { mode, relay: false as const, quota: loadSesQuota().catch(() => null), ...(await loadCampaigns({ data: deps.query })) };
   },
@@ -34,7 +34,7 @@ export const Route = createFileRoute("/dashboard/notifications/campaigns/")({
       return (
         <div className="space-y-6">
           {emailGroup ? <EmailGroupNotice /> : null}
-          <RelayCampaignsScreen brand={data.mode.brand} screen={{ kind: "list" }} />
+          <RelayCampaignsScreen brand={data.mode.brand} initial={data.initial} screen={{ kind: "list" }} />
         </div>
       );
     }

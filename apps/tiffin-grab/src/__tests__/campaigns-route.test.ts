@@ -9,11 +9,12 @@ vi.mock("../lib/campaigns.fns", () => ({
 }));
 let mode = { brand: "tiffin", onRelay: false, anyOn: false };
 const loadCampaignsMode = vi.fn(async (_: unknown) => mode);
-vi.mock("../lib/relay-embed.fns", () => ({ loadCampaignsMode: (a: unknown) => loadCampaignsMode(a) }));
+const mintRelayToken = vi.fn(async (_: unknown) => ({ ok: true, token: "rs_t", expiresAt: 1 }));
+vi.mock("../lib/relay-embed.fns", () => ({ loadCampaignsMode: (a: unknown) => loadCampaignsMode(a), mintRelayToken: (a: unknown) => mintRelayToken(a) }));
 
 const { Route } = await import("../routes/dashboard/notifications/campaigns/index");
 
-type Loaded = { relay: boolean; mode: unknown; quota: Promise<unknown>; table: string };
+type Loaded = { relay: boolean; mode: unknown; initial?: unknown; quota: Promise<unknown>; table: string };
 const load = (query: object = {}) => (Route.options.loader as (args: { deps: { query: object } }) => Promise<Loaded>)({ deps: { query } });
 
 beforeEach(() => {
@@ -40,6 +41,13 @@ describe("campaigns list route", () => {
     const data = await load({ site: "healthgrab" });
     expect(data.relay).toBe(true);
     expect(loadCampaigns).not.toHaveBeenCalled();
+  });
+
+  it("mints the Relay token in the loader, for the brand in the URL, so the screen needs no extra round trip", async () => {
+    mode = { brand: "health", onRelay: true, anyOn: true };
+    const data = await load({ site: "healthgrab" });
+    expect(mintRelayToken).toHaveBeenLastCalledWith({ data: { brand: "health" } });
+    expect(data.initial).toEqual({ ok: true, token: "rs_t", expiresAt: 1 });
   });
 
   it("keeps the earlier campaigns reachable with ?legacy", async () => {

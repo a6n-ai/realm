@@ -18,6 +18,8 @@ type Props = {
   mint: (brand: Brand) => Promise<MintResult>;
   /** Router navigation stays TiffinGrab's: the screens only say where to go. */
   onNavigate: (to: RelayScreen) => void;
+  /** A token the route already minted on the server, so the first paint needs no extra round trip. */
+  initial?: MintResult;
   fetch?: typeof fetch;
 };
 
@@ -30,35 +32,43 @@ const NOTICES: Record<EmbedErrorCode, { title: string; body: string }> = {
 };
 
 /** One client per brand per mount: the provider's value must stay put or every screen would refetch. */
-function useRelayClient(brand: Brand, mint: Props["mint"], fetchImpl: Props["fetch"]): [State, () => void] {
-  const [state, setState] = useState<State>({ status: "loading" });
-  const [attempt, setAttempt] = useState(0);
+function useRelayClient(brand: Brand, mint: Props["mint"], fetchImpl: Props["fetch"], initial: MintResult | undefined): [State, () => void] {
   const mintRef = useRef(mint);
   mintRef.current = mint;
+  const build = (first: string) => {
+    // The first call uses the token already minted; a later one (a token that ended) mints a new one.
+    let pending: string | null = first;
+    return createRelayClient({
+      fetch: fetchImpl,
+      getToken: async () => {
+        if (pending) {
+          const t = pending;
+          pending = null;
+          return t;
+        }
+        const next = await mintRef.current(brand);
+        if (!next.ok) throw new Error("Relay session refused");
+        return next.token;
+      },
+    });
+  };
+  const [state, setState] = useState<State>(() => (initial ? (initial.ok ? { status: "ready", client: build(initial.token) } : { status: "error", code: initial.code }) : { status: "loading" }));
+  const [attempt, setAttempt] = useState(0);
+  // The route already minted a token on the server, so the first run has nothing to fetch.
+  const seeded = useRef(initial !== undefined);
 
   useEffect(() => {
+    if (seeded.current && attempt === 0) {
+      seeded.current = false;
+      return;
+    }
     let live = true;
     setState({ status: "loading" });
     const fail = (code: EmbedErrorCode) => live && setState({ status: "error", code });
     mintRef.current(brand).then((first) => {
       if (!live) return;
       if (!first.ok) return fail(first.code);
-      // The first call uses the token already minted; a later one (a token that ended) mints a new one.
-      let pending: string | null = first.token;
-      const client = createRelayClient({
-        fetch: fetchImpl,
-        getToken: async () => {
-          if (pending) {
-            const t = pending;
-            pending = null;
-            return t;
-          }
-          const next = await mintRef.current(brand);
-          if (!next.ok) throw new Error("Relay session refused");
-          return next.token;
-        },
-      });
-      setState({ status: "ready", client });
+      setState({ status: "ready", client: build(first.token) });
     }, () => fail("refused"));
     return () => {
       live = false;
@@ -68,8 +78,8 @@ function useRelayClient(brand: Brand, mint: Props["mint"], fetchImpl: Props["fet
   return [state, () => setAttempt((n) => n + 1)];
 }
 
-export function RelayCampaigns({ brand, screen, mint, onNavigate, fetch: fetchImpl }: Props) {
-  const [state, retry] = useRelayClient(brand, mint, fetchImpl);
+export function RelayCampaigns({ brand, screen, mint, onNavigate, initial, fetch: fetchImpl }: Props) {
+  const [state, retry] = useRelayClient(brand, mint, fetchImpl, initial);
   if (state.status === "loading")
     return (
       <p role="status" className="text-sm text-muted-foreground">

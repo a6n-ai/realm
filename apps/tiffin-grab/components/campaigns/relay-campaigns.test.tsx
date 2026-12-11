@@ -27,6 +27,24 @@ const setup = (mint: (brand: "tiffin" | "health") => Promise<MintResult>, fetch 
   return { onNavigate, fetch };
 };
 
+describe("RelayCampaigns with a token from the route", () => {
+  it("uses that token for the first call and never asks the server to mint", async () => {
+    const mint = vi.fn(async () => ok("minted-later"));
+    const fetch = fakeFetch();
+    render(<RelayCampaigns brand="health" screen={{ kind: "list" }} mint={mint} initial={ok("route-token")} onNavigate={vi.fn()} fetch={fetch as unknown as typeof globalThis.fetch} />);
+    expect(await screen.findByText("Spring sale")).toBeInTheDocument();
+    expect(mint).not.toHaveBeenCalled();
+    expect((fetch.mock.calls[0]![1] as { headers: Record<string, string> }).headers.authorization).toBe("Bearer route-token");
+  });
+
+  it("shows the refusal the route saw without asking again", async () => {
+    const mint = vi.fn(async () => ok());
+    render(<RelayCampaigns brand="health" screen={{ kind: "list" }} mint={mint} initial={{ ok: false, code: "origin_not_allowed" }} onNavigate={vi.fn()} />);
+    expect(await screen.findByText("This site is not allowed to use Relay yet.")).toBeInTheDocument();
+    expect(mint).not.toHaveBeenCalled();
+  });
+});
+
 describe("RelayCampaigns", () => {
   it("renders the campaigns for the brand once the token is minted, and sends that token", async () => {
     const mint = vi.fn(async () => ok("test-token-health"));
