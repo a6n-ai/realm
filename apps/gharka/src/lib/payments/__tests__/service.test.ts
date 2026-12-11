@@ -17,6 +17,8 @@ beforeEach(async () => {
   checkout.mockClear();
   await env.DB.batch([
     env.DB.prepare("delete from stripe_events"),
+    env.DB.prepare("delete from relay_outbox"),
+    env.DB.prepare("delete from wallet_entries"),
     env.DB.prepare("delete from payments"),
     env.DB.prepare("delete from order_activity"),
     env.DB.prepare("delete from orders"),
@@ -75,4 +77,75 @@ test("an expired link reads as expired and does not count as open", async () => 
   expect((await later.forOrder("ord_a"))?.payments[0]?.status).toBe("expired");
   expect(await later.hasOpenStripe()).toBe(false);
   expect(await svc().hasOpenStripe()).toBe(true);
+});
+
+const paidFor = async (id: string) => (await svc().forOrder("ord_a"))?.payments.find((p) => p.id === id);
+const count = async (query: string) => (await env.DB.prepare(query).first<{ n: number }>())!.n;
+const emails = () => count("select count(*) as n from relay_outbox where event = 'refund_issued'");
+
+async function stripePaid() {
+  const link = (await svc().stripeLink("ord_a", owner, checkout)) as { id: string };
+  await svc().applyStripe({ kind: "paid", eventId: "evt_1", piId: "pi_1", paymentRef: link.id, amountCents: 54000, currency: "aed" });
+  return link.id;
+}
+
+test("two refunds of the same cash at once: one is refused and nothing is refunded twice", async () => {
+  const pay = (await svc().record({ orderId: "ord_a", method: "cash", amountAed: 540 }, owner)) as { id: string };
+  const results = await Promise.all([svc().refund({ id: pay.id, amountAed: 540 }, owner), svc().refund({ id: pay.id, amountAed: 540 }, owner)]);
+  expect(results.filter((r) => r.ok)).toHaveLength(1);
+  expect(results.find((r) => !r.ok)).toEqual({ ok: false, code: "payment_changed" });
+  expect((await paidFor(pay.id))?.refundedAed).toBe(540);
+  expect(await emails()).toBe(1);
+});
+
+test("two wallet refunds at once put the money back once", async () => {
+  await env.DB.prepare(`insert into payments (id, created_at, updated_at, organization_id, order_id, customer_id, method, status, amount, paid_at)
+    values ('pay_w', ?, ?, ?, 'ord_a', 'cus_a', 'wallet', 'paid', 54000, ?)`).bind(NOW, NOW, TEST_ORG, NOW).run();
+  await Promise.all([svc().refund({ id: "pay_w", amountAed: 540 }, owner), svc().refund({ id: "pay_w", amountAed: 540 }, owner)]);
+  expect(await count("select count(*) as n from wallet_entries where type = 'refund'")).toBe(1);
+});
+
+test("a webhook that beats the staff refund is not counted a second time", async () => {
+  const id = await stripePaid();
+  const fastWebhook = async () => {
+    await svc().applyStripe({ kind: "refunded", eventId: "evt_2", piId: "pi_1", amountRefundedCents: 9000, fullyRefunded: false });
+  };
+  expect(await svc().refund({ id, amountAed: 90 }, owner, fastWebhook)).toMatchObject({ ok: true });
+  expect((await paidFor(id))?.refundedAed).toBe(90);
+  expect(await emails()).toBe(1);
+});
+
+test("an older refund event arriving late does not lower the total", async () => {
+  const id = await stripePaid();
+  await svc().applyStripe({ kind: "refunded", eventId: "evt_3", piId: "pi_1", amountRefundedCents: 20000, fullyRefunded: false });
+  await svc().applyStripe({ kind: "refunded", eventId: "evt_2", piId: "pi_1", amountRefundedCents: 9000, fullyRefunded: false });
+  expect((await paidFor(id))?.refundedAed).toBe(200);
+});
+
+test("two cash payments at once never take more than is owed", async () => {
+  const input = { orderId: "ord_a", method: "cash" as const, amountAed: 540 };
+  const results = await Promise.all([svc().record(input, owner), svc().record(input, owner)]);
+  expect(results.filter((r) => r.ok)).toHaveLength(1);
+  expect(await count("select coalesce(sum(amount), 0) as n from payments where status = 'paid'")).toBe(54000);
+});
+
+const refundLogs = () => count("select count(*) as n from order_activity where type = 'refund'");
+
+test("a double-clicked Stripe refund is logged once and both clicks succeed", async () => {
+  const id = await stripePaid();
+  const stripe = async () => 9000;
+  const results = await Promise.all([svc().refund({ id, amountAed: 90 }, owner, stripe), svc().refund({ id, amountAed: 90 }, owner, stripe)]);
+  expect(results.map((r) => r.ok)).toEqual([true, true]);
+  expect(await refundLogs()).toBe(1);
+});
+
+test("two different Stripe refunds at once record what Stripe has refunded in total", async () => {
+  const id = await stripePaid();
+  let charged = 0;
+  const stripe = async (_intent: string, amount: number) => (charged += amount);
+  await Promise.all([svc().refund({ id, amountAed: 90 }, owner, stripe), svc().refund({ id, amountAed: 100 }, owner, stripe)]);
+  expect((await paidFor(id))?.refundedAed).toBe(190);
+  await svc().applyStripe({ kind: "refunded", eventId: "evt_2", piId: "pi_1", amountRefundedCents: 19000, fullyRefunded: false });
+  expect(await refundLogs()).toBe(2);
+  expect(await emails()).toBe(2);
 });

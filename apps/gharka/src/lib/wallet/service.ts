@@ -2,7 +2,7 @@ import { atomic, newId } from "@foundry/database";
 import { sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
-import { recomputePaymentStatus } from "../payments/service";
+import { owedOf, recomputePaymentStatus } from "../payments/service";
 import type { AdjustWalletInput, WalletListInput } from "./schemas";
 import { emailStmt } from "../notify/outbox";
 
@@ -88,7 +88,7 @@ export function createWalletService(db: CrmDb, org: string, now: () => number = 
       await atomic(db, () => [
         sql`INSERT INTO wallet_entries (id, created_at, created_by, organization_id, customer_id, amount, type, order_id, payment_id)
           SELECT ${walId}, ${at}, ${actor.userId}, ${org}, ${o.customer_id}, ${-amount}, 'payment', ${orderId}, NULL
-          WHERE ${balanceOf(o.customer_id)} >= ${amount}`,
+          WHERE ${balanceOf(o.customer_id)} >= ${amount} AND ${owedOf(orderId)} >= ${amount}`,
         sql`INSERT INTO payments (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, customer_id, method, status, amount, paid_at)
           SELECT ${payId}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${orderId}, ${o.customer_id}, 'wallet', 'paid', ${amount}, ${at}
           WHERE EXISTS (SELECT 1 FROM wallet_entries WHERE id = ${walId})`,
@@ -99,7 +99,9 @@ export function createWalletService(db: CrmDb, org: string, now: () => number = 
         recomputePaymentStatus(org, orderId, at),
       ]);
       const [made] = await db.all(sql`SELECT 1 FROM payments WHERE id = ${payId}`);
-      return made ? { ok: true, id: payId } : { ok: false, code: "insufficient" };
+      if (made) return { ok: true, id: payId };
+      const [left] = await db.all<{ n: number }>(sql`SELECT ${owedOf(orderId)} AS n`);
+      return { ok: false, code: left!.n < amount ? "overpay" : "insufficient" };
     },
   };
 }

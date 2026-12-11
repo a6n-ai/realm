@@ -119,7 +119,7 @@ function TicketPage() {
   const change = (patch: Omit<UpdateTicketInput, "id">) =>
     void runAction(() => updateTicketFn({ data: { id: t.id, ...patch } }), "Ticket updated", () => router.invalidate(), errorText);
   const sub = t.subcategory ? SUBCATEGORIES[t.category as Category]?.[t.subcategory] : null;
-  const owners = data.staff.map((s) => ({ value: s.id, label: s.name }));
+  const owners = [{ value: "none", label: "No owner" }, ...data.staff.map((s) => ({ value: s.id, label: s.name }))];
   // An owner who has since left still shows by name.
   if (t.ownerId && !owners.some((o) => o.value === t.ownerId)) owners.push({ value: t.ownerId, label: t.ownerName ?? "Former staff" });
 
@@ -137,7 +137,7 @@ function TicketPage() {
               {data.canUpdate ? <Choice id="tkt-priority" value={t.priority} onChange={(priority) => change({ priority })} placeholder="Priority" options={PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABEL[p] }))} /> : PRIORITY_LABEL[t.priority]}
             </Row>
             <Row label="Owner">
-              {data.canUpdate ? <Choice id="tkt-owner" value={t.ownerId ?? ""} onChange={(ownerId) => change({ ownerId })} placeholder="No owner" options={owners} /> : t.ownerName}
+              {data.canUpdate ? <Choice id="tkt-owner" value={t.ownerId ?? "none"} onChange={(owner) => change({ ownerId: owner === "none" ? null : owner })} placeholder="No owner" options={owners} /> : t.ownerName}
             </Row>
             <Row label="Category">{[CATEGORY_LABEL[t.category as Category] ?? t.category, sub].filter(Boolean).join(", ")}</Row>
             <Row label="Customer">

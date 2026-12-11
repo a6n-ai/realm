@@ -280,22 +280,33 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
      * The kitchen closes on `date`: every delivery booked on it is paused and added back at the end
      * of its order. Returns the statements for the holiday's own batch, so both happen or neither.
      */
-    // shortcut: two reads and four statements per booking, so about 150 bookings on one date reach D1's
-    // per-request query limit (the add then fails whole). Move to set statements over json_each before that.
+    // shortcut: four statements per booking, so about 240 bookings on one date reach D1's per-request
+    // query limit (the add then fails whole). Move to set statements over json_each before that.
     async closeDay(date: string, holidayId: string, actor: Actor): Promise<SQL[]> {
       const rules = await rulesNow();
       if (date < toIso(startWindow(new Date(now()), rules).today)) return [];
       const closed = { ...rules, holidays: [...rules.holidays, date] };
-      const booked = await db.all<{ id: string; order_id: string; customer_id: string; delivery_weekdays: string | null }>(sql`
-        SELECT d.id, d.order_id, o.customer_id, o.delivery_weekdays FROM deliveries d JOIN orders o ON o.id = d.order_id
-        WHERE d.organization_id = ${org} AND d.date = ${date} AND d.status = 'scheduled' AND o.status = 'active'`);
+      const hit = sql`d.organization_id = ${org} AND d.date = ${date} AND d.status = 'scheduled' AND o.status = 'active'`;
+      // Read for the whole day at once: a read per booking would use up the query limit.
+      const [booked, lasts, others] = await Promise.all([
+        db.all<{ id: string; order_id: string; customer_id: string; delivery_weekdays: string | null }>(sql`
+          SELECT d.id, d.order_id, o.customer_id, o.delivery_weekdays FROM deliveries d JOIN orders o ON o.id = d.order_id WHERE ${hit}`),
+        db.all<{ order_id: string; last: string }>(sql`SELECT order_id, max(date) AS last FROM deliveries
+          WHERE status <> 'cancelled' AND order_id IN (SELECT d.order_id FROM deliveries d JOIN orders o ON o.id = d.order_id WHERE ${hit})
+          GROUP BY order_id`),
+        // Days the same customer's other plans already hold.
+        db.all<{ order_id: string; date: string }>(sql`SELECT d.order_id, x.date FROM deliveries d JOIN orders o ON o.id = d.order_id
+          JOIN orders p ON p.customer_id = o.customer_id AND p.id <> o.id AND p.organization_id = o.organization_id AND p.status = 'active'
+          JOIN deliveries x ON x.order_id = p.id AND x.status = 'scheduled' AND x.date > d.date
+          WHERE ${hit}`),
+      ]);
       const out: SQL[] = [];
       const at = now();
       for (const d of booked) {
-        const [last] = await db.all<{ last: string }>(sql`SELECT max(date) AS last FROM deliveries WHERE order_id = ${d.order_id} AND status <> 'cancelled'`);
+        const last = lasts.find((l) => l.order_id === d.order_id)!.last;
         const days = orderRules(closed, weekdaysOf(d.delivery_weekdays));
-        const taken = await takenDays(d.order_id, last!.last);
-        let makeup = nextDeliveryAfter(last!.last, days);
+        const taken = new Set(others.filter((x) => x.order_id === d.order_id).map((x) => x.date));
+        let makeup = nextDeliveryAfter(last, days);
         while (taken.has(makeup)) makeup = nextDeliveryAfter(makeup, days);
         // The day may have been paused or cancelled since it was read: everything after the first write follows it.
         const moved = sql`EXISTS (SELECT 1 FROM deliveries WHERE id = ${d.id} AND holiday_id = ${holidayId})`;

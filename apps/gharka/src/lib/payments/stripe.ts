@@ -1,4 +1,4 @@
-import { type ConnectDeps, getStripe, readStripeConfig, refundIntent, type StripeDeps } from "@foundry/payments/stripe";
+import { type ConnectDeps, getStripe, readStripeConfig, type StripeDeps } from "@foundry/payments/stripe";
 import type { CrmDb } from "../../db/client";
 import type { Env } from "../../env";
 import { readSecret } from "../secrets";
@@ -65,5 +65,7 @@ export const sessionExpirer = (deps: StripeDeps) => async (sessionId: string) =>
 
 export const refunder = (deps: StripeDeps): StripeRefunder => async (intentId, amount, key) => {
   const { stripe } = await getStripe(deps);
-  await refundIntent(stripe, intentId, amount, key);
+  // Not refundIntent: it returns only the refund id, and the charge's running total is needed.
+  const { charge } = await stripe.refunds.create({ payment_intent: intentId, amount, expand: ["charge"] }, { idempotencyKey: key });
+  return typeof charge === "object" ? charge?.amount_refunded : undefined;
 };

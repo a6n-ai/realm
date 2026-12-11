@@ -113,17 +113,24 @@ export function createSettingsService(db: CrmDb, org: string, now: () => number 
     },
 
     async addHoliday(input: HolidayInput, actor: Actor, moves?: (id: string) => Promise<SQL[]>): Promise<HolidayResult> {
-      const [dup] = await db.all(sql`SELECT 1 FROM holidays WHERE organization_id = ${org} AND date = ${input.date}`);
-      if (dup) return { ok: false, code: "duplicate" };
-      const id = newId("hol");
-      const at = now();
-      const extra = moves ? await moves(id) : [];
-      await atomic(db, () => [
-        sql`INSERT INTO holidays (id, created_at, created_by, updated_at, updated_by, organization_id, date, name)
-          VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${input.date}, ${input.name})`,
-        ...extra,
-      ]);
-      return { ok: true, id };
+      for (let attempt = 1; ; attempt++) {
+        const [dup] = await db.all(sql`SELECT 1 FROM holidays WHERE organization_id = ${org} AND date = ${input.date}`);
+        if (dup) return { ok: false, code: "duplicate" };
+        const id = newId("hol");
+        const at = now();
+        const extra = moves ? await moves(id) : [];
+        try {
+          await atomic(db, () => [
+            sql`INSERT INTO holidays (id, created_at, created_by, updated_at, updated_by, organization_id, date, name)
+              VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${input.date}, ${input.name})`,
+            ...extra,
+          ]);
+          return { ok: true, id };
+        } catch (err) {
+          // Another closed day landed since the read and took the same date: read again.
+          if (attempt === 3 || !/UNIQUE constraint failed: (holidays|deliveries)\./.test(String(err))) throw err;
+        }
+      }
     },
 
     async removeHoliday(id: string, moves?: () => Promise<SQL[]>): Promise<HolidayResult> {

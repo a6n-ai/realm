@@ -78,5 +78,5 @@ export type CreateTicketInput = z.output<typeof createTicketSchema>;
 export const messageSchema = z.object({ id, kind: z.enum(MESSAGE_KINDS), body });
 export type MessageInput = z.output<typeof messageSchema>;
 
-export const updateTicketSchema = z.object({ id, status: z.enum(STATUSES).optional(), priority: z.enum(PRIORITIES).optional(), ownerId: id.optional() });
+export const updateTicketSchema = z.object({ id, status: z.enum(STATUSES).optional(), priority: z.enum(PRIORITIES).optional(), ownerId: id.nullable().optional() });
 export type UpdateTicketInput = z.output<typeof updateTicketSchema>;

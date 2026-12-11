@@ -28,11 +28,12 @@ export type PaymentRow = {
 export type OrderMoney = { totalAed: number; paidAed: number; outstandingAed: number; walletAed: number; payments: PaymentRow[] };
 export type PaymentResult =
   | { ok: true; id: string; url?: string }
-  | { ok: false; code: "invalid" | "not_found" | "overpay" | "nothing_owed" | "order_cancelled" | "too_much_refund" };
+  | { ok: false; code: "invalid" | "not_found" | "overpay" | "nothing_owed" | "order_cancelled" | "too_much_refund" | "payment_changed" };
 
 /** What the server needs from Stripe, injected so the service runs without the network in tests. */
 export type CheckoutMaker = (p: { paymentId: string; amount: number; description: string; email: string | null }) => Promise<{ sessionId: string; url: string; expiresAt: number }>;
-export type StripeRefunder = (intentId: string, amount: number, idempotencyKey: string) => Promise<void>;
+/** Resolves to everything Stripe has now refunded on the charge, when it says. */
+export type StripeRefunder = (intentId: string, amount: number, idempotencyKey: string) => Promise<number | void>;
 
 type Raw = Record<string, string | number | null>;
 const fils = (aed: number) => Math.round(aed * 100);
@@ -60,6 +61,10 @@ export const recomputePaymentStatus = (org: string, orderId: string, at: number)
     FROM payments p WHERE p.order_id = orders.id AND p.status = 'paid'), updated_at = ${at}
   WHERE id = ${orderId} AND organization_id = ${org}`;
 
+/** What an order still owes, in fils, as SQL, so a write can check it at the moment it lands. */
+export const owedOf = (orderId: string) => sql`(SELECT o.total - (SELECT coalesce(sum(amount - refunded), 0) FROM payments WHERE order_id = o.id AND status = 'paid')
+  FROM orders o WHERE o.id = ${orderId})`;
+
 export function createPaymentService(db: CrmDb, org: string, now: () => number = Date.now) {
   const toRow = (r: Raw, at: number): PaymentRow => ({
     id: r.id as string,
@@ -85,6 +90,7 @@ export function createPaymentService(db: CrmDb, org: string, now: () => number =
       VALUES (${newId("oac")}, ${now()}, ${userId}, ${org}, ${orderId}, ${type}, ${JSON.stringify(data)})`;
 
   const recompute = (orderId: string) => recomputePaymentStatus(org, orderId, now());
+  const exists = async (query: SQL) => (await db.all(query)).length > 0;
 
   async function order(orderId: string) {
     const [o] = await db.all<{ id: string; customer_id: string; total: number; status: string; plan_name: string; email: string | null; paid: number }>(sql`
@@ -138,14 +144,19 @@ export function createPaymentService(db: CrmDb, org: string, now: () => number =
       if (amount > o.total - o.paid) return { ok: false, code: "overpay" };
       const id = newId("pay");
       const at = now();
+      // The owed check sits inside the INSERT so two payments at once cannot both pass it.
+      const made = sql`EXISTS (SELECT 1 FROM payments WHERE id = ${id})`;
       await atomic(db, () => [
         sql`INSERT INTO payments (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, customer_id, method, status, amount, paid_at, reference, note)
-          VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${o.id}, ${o.customer_id}, ${input.method}, 'paid', ${amount}, ${at}, ${input.reference ?? null}, ${input.note ?? null})`,
-        activity(o.id, actor.userId, "payment", { method: input.method, amount }),
+          SELECT ${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${o.id}, ${o.customer_id}, ${input.method}, 'paid', ${amount}, ${at}, ${input.reference ?? null}, ${input.note ?? null}
+          WHERE ${owedOf(o.id)} >= ${amount}`,
+        sql`INSERT INTO order_activity (id, created_at, created_by, organization_id, order_id, type, data)
+          SELECT ${newId("oac")}, ${at}, ${actor.userId}, ${org}, ${o.id}, 'payment', ${JSON.stringify({ method: input.method, amount })}
+          WHERE ${made}`,
         recompute(o.id),
-        emailStmt({ org, event: "payment_received", key: `payment_received:${id}`, customerId: o.customer_id, at, vars: { amount, planName: o.plan_name } }),
+        emailStmt({ org, event: "payment_received", key: `payment_received:${id}`, customerId: o.customer_id, at, vars: { amount, planName: o.plan_name }, guard: made }),
       ]);
-      return { ok: true, id };
+      return (await exists(sql`SELECT 1 FROM payments WHERE id = ${id}`)) ? { ok: true, id } : { ok: false, code: "overpay" };
     },
 
     /** A Stripe Checkout link for what is still owed. An open link is reused rather than doubled. */
@@ -186,24 +197,39 @@ export function createPaymentService(db: CrmDb, org: string, now: () => number =
       const [p] = await db.all<Raw>(sql`SELECT id, order_id, customer_id, method, amount, refunded, intent_id FROM payments WHERE id = ${input.id} AND organization_id = ${org} AND status = 'paid'`);
       if (!p) return { ok: false, code: "not_found" };
       const amount = fils(input.amountAed);
-      if (amount > (p.amount as number) - (p.refunded as number)) return { ok: false, code: "too_much_refund" };
-      if (p.method === "stripe") {
+      const done = p.refunded as number;
+      let total = done + amount;
+      if (total > (p.amount as number)) return { ok: false, code: "too_much_refund" };
+      const stripe = p.method === "stripe";
+      if (stripe) {
         if (!p.intent_id || !stripeRefund) return { ok: false, code: "invalid" };
         // Same payment + same running total = same refund, so a double-click is not refunded twice.
-        await stripeRefund(p.intent_id as string, amount, `refund:${p.id}:${(p.refunded as number) + amount}`);
+        // Another refund may have landed since the read, so Stripe's own total counts when it is higher.
+        const charged = await stripeRefund(p.intent_id as string, amount, `refund:${p.id}:${total}`);
+        total = Math.max(charged ?? 0, total);
       }
+      const at = now();
+      // A double-clicked Stripe refund is one refund at Stripe, so it gets one id and is logged once.
+      const logId = stripe ? `oac_refund_${p.id}_${total}` : newId("oac");
+      // Cash, transfer, card and wallet money moves on this write, so it only lands if nothing was refunded since the read.
+      // Stripe has already moved it, so it is always recorded; its webhook may have got here first, hence max().
+      const unchanged = stripe ? sql`1 = 1` : sql`EXISTS (SELECT 1 FROM payments WHERE id = ${p.id} AND refunded = ${done})`;
       await atomic(db, () => [
-        sql`UPDATE payments SET refunded = refunded + ${amount}, updated_at = ${now()}, updated_by = ${actor.userId} WHERE id = ${p.id}`,
-        activity(p.order_id as string, actor.userId, "refund", { amount, method: p.method as string, note: input.note ?? null }),
-        recompute(p.order_id as string),
-        emailStmt({ org, event: "refund_issued", key: `refund_issued:${p.id}:${(p.refunded as number) + amount}`, customerId: p.customer_id as string, at: now(), vars: { amount, toWallet: p.method === "wallet" } }),
+        sql`INSERT INTO order_activity (id, created_at, created_by, organization_id, order_id, type, data)
+          SELECT ${logId}, ${at}, ${actor.userId}, ${org}, ${p.order_id}, 'refund', ${JSON.stringify({ amount, method: p.method, note: input.note ?? null })}
+          WHERE ${unchanged} ON CONFLICT (id) DO NOTHING`,
+        emailStmt({ org, event: "refund_issued", key: `refund_issued:${p.id}:${total}`, customerId: p.customer_id as string, at, vars: { amount, toWallet: p.method === "wallet" }, guard: unchanged }),
         // A wallet payment is refunded back into the wallet it came from.
         ...(p.method === "wallet"
           ? [sql`INSERT INTO wallet_entries (id, created_at, created_by, organization_id, customer_id, amount, type, order_id, payment_id, note)
-              VALUES (${newId("wal")}, ${now()}, ${actor.userId}, ${org}, ${p.customer_id}, ${amount}, 'refund', ${p.order_id}, ${p.id}, ${input.note ?? null})`]
+              SELECT ${newId("wal")}, ${at}, ${actor.userId}, ${org}, ${p.customer_id}, ${amount}, 'refund', ${p.order_id}, ${p.id}, ${input.note ?? null}
+              WHERE ${unchanged}`]
           : []),
+        // Last, so the statements above still see the figure that was read.
+        sql`UPDATE payments SET refunded = max(refunded, ${total}), updated_at = ${at}, updated_by = ${actor.userId} WHERE id = ${p.id} AND ${stripe ? sql`1 = 1` : sql`refunded = ${done}`}`,
+        recompute(p.order_id as string),
       ]);
-      return { ok: true, id: p.id as string };
+      return (await exists(sql`SELECT 1 FROM order_activity WHERE id = ${logId}`)) ? { ok: true, id: p.id as string } : { ok: false, code: "payment_changed" };
     },
 
     /** Applies one verified Stripe event. Returns "duplicate" for an event already applied. */
@@ -235,7 +261,8 @@ export function createPaymentService(db: CrmDb, org: string, now: () => number =
           mark,
           ...(e.kind === "refunded"
             ? [
-                sql`UPDATE payments SET refunded = ${e.amountRefundedCents}, updated_at = ${at} WHERE id = ${p.id}`,
+                // max(): events can arrive late or out of order, and the figure is a running total.
+                sql`UPDATE payments SET refunded = max(refunded, ${e.amountRefundedCents}), updated_at = ${at} WHERE id = ${p.id}`,
                 activity(p.order_id as string, null, "stripe_refund", { refunded: e.amountRefundedCents }),
                 recompute(p.order_id as string),
                 // A refund staff made here was already told; this one is whatever Stripe has on top.

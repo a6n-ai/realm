@@ -145,3 +145,28 @@ test("a make-up paused while the holiday is being removed is left alone", async 
   expect((await days(id)).filter(([d]) => d === "2026-12-10" || d === "2026-12-16")).toEqual([["2026-12-10", "paused"], ["2026-12-16", "paused"]]);
   expect(await events()).not.toContain("holiday_removed");
 });
+
+test("two closed days added at once both move their deliveries", async () => {
+  const id = await create();
+  expect((await Promise.all([close("2026-12-10"), close("2026-12-11")])).map((r) => r.ok)).toEqual([true, true]);
+  const booked = (await days(id)).filter(([, status]) => status === "scheduled").map(([d]) => d);
+  expect(new Set(booked).size).toBe(6);
+});
+
+test("the same closed day added twice at once is a duplicate, not a crash", async () => {
+  await create();
+  const results = await Promise.all([close("2026-12-10"), close("2026-12-10")]);
+  expect(results.filter((r) => r.ok)).toHaveLength(1);
+  expect(results.find((r) => !r.ok)).toEqual({ ok: false, code: "duplicate" });
+});
+
+test("a make-up day skips the days of the customer's next plan", async () => {
+  const first = await create();
+  const last = (await days(first)).at(-1)![0]!;
+  const next = await create({ startDate: "2026-12-17" });
+  const theirs = (await days(next)).map(([d]) => d);
+  await close("2026-12-10");
+  const makeup = (await days(first)).at(-1)![0]!;
+  expect(makeup > last).toBe(true);
+  expect(theirs).not.toContain(makeup);
+});

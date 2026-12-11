@@ -169,8 +169,9 @@ export function createTicketService(db: CrmDb, org: string, now: () => number = 
       const mine = sql`id = ${input.id} AND organization_id = ${org}`;
       const touched = sql`updated_at = ${at}, updated_by = ${actor.userId}`;
       const rest = async (): Promise<TicketResult> => {
-        if (input.priority || input.ownerId) {
-          await db.run(sql`UPDATE tickets SET ${touched}${input.priority ? sql`, priority = ${input.priority}` : sql``}${input.ownerId ? sql`, owner_id = ${input.ownerId}` : sql``} WHERE ${mine}`);
+        // null clears the owner; undefined leaves it alone.
+        if (input.priority || input.ownerId !== undefined) {
+          await db.run(sql`UPDATE tickets SET ${touched}${input.priority ? sql`, priority = ${input.priority}` : sql``}${input.ownerId !== undefined ? sql`, owner_id = ${input.ownerId}` : sql``} WHERE ${mine}`);
         }
         return { ok: true, id: input.id };
       };

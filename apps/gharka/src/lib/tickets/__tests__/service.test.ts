@@ -149,3 +149,9 @@ test("ticket emails ask the customer to call, with or without a kitchen phone", 
   expect(mail.text).toContain("call or message us on +97150000000");
   expect(eventMail("ticket_created", { subject: "Late lunch" }, { name: "Asha", kitchen: { name: "Gharka" } as never }).text).toContain("call or message us.");
 });
+
+test("the owner can be cleared again", async () => {
+  const id = await create();
+  expect(await tickets().update({ id, ownerId: null }, owner)).toEqual({ ok: true, id });
+  expect((await get(id)).ownerId).toBeNull();
+});
