@@ -1,6 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { RelayCampaignEditor } from "@/components/campaigns/relay-campaign-editor";
 import { RelayCampaignFrame } from "@/components/campaigns/relay-campaign-frame";
+import { RelayCampaignEditorSkeleton } from "@/components/campaigns/relay-campaign-skeleton";
 import { relayPath } from "@/lib/relay/embed-paths";
 import { loadRelayCampaignEditor } from "../../../../lib/relay-embed.fns";
 
@@ -13,6 +14,7 @@ export const Route = createFileRoute("/dashboard/notifications/campaigns/new")({
     if (!data.mode.onRelay || data.missing) throw redirect({ to: "/dashboard/notifications/campaigns", statusCode: 307 });
     return data;
   },
+  pendingComponent: RelayCampaignEditorSkeleton,
   component: function NewCampaignPage() {
     const { mode, campaign, lists } = Route.useLoaderData();
     return (
