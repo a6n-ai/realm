@@ -15,6 +15,7 @@ import {
   lastDelivery,
   MEAL_OPTIONS,
   type MealsId,
+  offeredPlans,
   PORTIONS,
   type PortionId,
   startWindow,
@@ -44,12 +45,16 @@ function Step({ n, title, aside, children }: { n: number; title: string; aside?:
 
 function PlanBuilder() {
   const { appUrl } = layout.useLoaderData();
-  const { now, prices, rules } = Route.useLoaderData();
+  const { now, planKeys, prices, rules } = Route.useLoaderData();
+  const offered = offeredPlans(PLANS, planKeys);
   const { today, earliest } = startWindow(new Date(now), rules);
 
   // A plan card on the home page arrives with its plan chosen.
   // shortcut: ?plan= only sets the start; a later pick does not rewrite the URL, so a refresh returns to the card's plan.
-  const [plan, setPlan] = useState<PlanId>(Route.useSearch().plan ?? "balanced");
+  const [picked, setPlan] = useState<PlanId>(Route.useSearch().plan ?? "balanced");
+  // A link to a retired plan lands on the first one still offered.
+  const chosen = offered.find((p) => p.id === picked) ?? offered[0];
+  const plan = chosen.id;
   const [portion, setPortion] = useState<PortionId>("medium");
   const [meals, setMeals] = useState<MealsId>("full");
   const [days, setDays] = useState<number>(26);
@@ -59,7 +64,6 @@ function PlanBuilder() {
   const perDay = dayPrice(prices[plan], portion, meals);
   const total = perDay * days;
   const last = lastDelivery(start, days, rules);
-  const chosen = PLANS.find((p) => p.id === plan) ?? PLANS[0];
   const dates = Array.from({ length: moreDates ? 14 : 7 }, (_, i) => addDays(today, i));
 
   // shortcut: Ghar Ka has no NutriBot store yet, so checkout hands the choices to sign-up.
@@ -76,7 +80,7 @@ function PlanBuilder() {
         <div className={cn(CARD, "flex flex-col gap-8 p-5 sm:p-10")}>
           <Step n={1} title="Plan">
             <div className="grid gap-4 sm:grid-cols-2">
-              {PLANS.map((p) => (
+              {offered.map((p) => (
                 <button
                   key={p.id}
                   type="button"
@@ -234,7 +238,7 @@ export const Route = createFileRoute("/_public/plan")({
     const prices = Object.fromEntries(
       PLANS.map((p) => [p.id, rows.find((r) => r.key === p.id)?.priceAed ?? { S: p.prices[0], M: p.prices[1], L: p.prices[2] }]),
     ) as Record<PlanId, Record<"S" | "M" | "L", number>>;
-    return { ...urls, now: Date.now(), prices, rules };
+    return { ...urls, now: Date.now(), planKeys: rows.map((r) => r.key), prices, rules };
   },
   head: ({ loaderData }) =>
     loaderData ? pageHead({ title: "Build your plan - Gharka", description: DESCRIPTION, path: "/plan", publicUrl: loaderData.publicUrl }) : {},

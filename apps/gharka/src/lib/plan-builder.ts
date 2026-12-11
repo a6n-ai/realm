@@ -30,6 +30,12 @@ export const DURATIONS = [
   { days: 52, note: "2 months" },
 ] as const;
 
+/** The written-in plans the kitchen still returns; all of them when it returns none of theirs. */
+export function offeredPlans<P extends { id: string }>(plans: readonly P[], keys: readonly string[]): readonly P[] {
+  const on = plans.filter((p) => keys.includes(p.id));
+  return on.length ? on : plans;
+}
+
 /**
  * AED per day. The workbook only prices the full day (5 meals) per portion.
  * TODO(owner): price the part-day options. Until then they cost the same as a full day.

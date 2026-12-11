@@ -14,14 +14,18 @@ import kitchenTadkaSmall from "../../assets/home/kitchen-tadka-720.webp";
 import motifArch from "../../assets/home/motif-arch.svg";
 import motifWindow from "../../assets/home/motif-window.svg";
 import plateCta from "../../assets/home/plate-cta.webp";
+import { publicPlansFn } from "../../lib/kitchen/public.fns";
+import { offeredPlans } from "../../lib/plan-builder";
 import { pageHead } from "../../lib/site";
 import { getSiteUrls } from "../../lib/site.fns";
 
+const PLAN_COUNT = ["One plan.", "Two plans.", "Three plans.", "Four plans."];
 const HERO_SIZES = "(min-width: 1024px) 520px, min(80vw, 360px)";
 const HERO_SRCSET = `${heroThaliPhone} 640w, ${heroThaliSmall} 720w, ${heroThali} 1056w`;
 
 function Home() {
   const main = useScrollReveals();
+  const plans = offeredPlans(PLANS, Route.useLoaderData().planKeys);
   return (
     <main ref={main} data-page="public-home" className={cn(PAGE, "flex flex-col pb-4")}>
       {/* Mobile order is copy, art, caption; from lg the art takes the second column. */}
@@ -67,9 +71,9 @@ function Home() {
       </dl>
 
       <section id="plans" className="scroll-mt-6 pt-14 lg:pt-22">
-        <SplitTitle lead="Four plans." rest="One kitchen." />
+        <SplitTitle lead={PLAN_COUNT[plans.length - 1]} rest="One kitchen." />
         <ul data-reveal="plates" className="mt-6 grid sm:mt-2 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
-          {PLANS.map((plan) => (
+          {plans.map((plan) => (
             <PlanCard key={plan.name} plan={plan} />
           ))}
         </ul>
@@ -137,7 +141,10 @@ function Home() {
 }
 
 export const Route = createFileRoute("/_public/")({
-  loader: () => getSiteUrls(),
+  loader: async () => {
+    const [urls, rows] = await Promise.all([getSiteUrls(), publicPlansFn()]);
+    return { ...urls, planKeys: rows.map((r) => r.key) };
+  },
   staleTime: Infinity,
   head: ({ loaderData }) => {
     if (!loaderData) return {};

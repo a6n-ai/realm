@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayPrice, formatAed, fromIso, lastDelivery, startWindow, toIso } from "./plan-builder";
+import { dayPrice, formatAed, fromIso, lastDelivery, offeredPlans, startWindow, toIso } from "./plan-builder";
 
 describe("plan builder", () => {
   it("matches the Figma example: 26 days from Wed 9 Dec ends Thu 7 Jan", () => {
@@ -14,6 +14,14 @@ describe("plan builder", () => {
 
   it("prices Balanced Medium at AED 90 a day", () => {
     expect(dayPrice({ S: 79, M: 90, L: 102 }, "medium", "full") * 26).toBe(2340);
+  });
+
+  it("offers only the plans the kitchen returns, and the written-in list when it returns none", () => {
+    const written = [{ id: "balanced" }, { id: "vegetarian" }];
+    expect(offeredPlans(written, ["vegetarian"])).toEqual([{ id: "vegetarian" }]);
+    expect(offeredPlans(written, [])).toEqual(written);
+    // Keys that match no written-in plan must not leave the page with nothing to sell.
+    expect(offeredPlans(written, ["keto"])).toEqual(written);
   });
 
   it("shows two decimals only when there are fils", () => {

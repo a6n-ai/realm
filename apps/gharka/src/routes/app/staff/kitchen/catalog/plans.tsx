@@ -88,7 +88,7 @@ function PlanDialog({ plan, onClose }: { plan: StaffPlanRow; onClose: () => void
   return (
     <FormDialog
       title={`Edit ${plan.name}`}
-      description="Shown to customers on the plan page."
+      description="Public pages use fixed names and text. Edits here show on staff screens."
       run={() =>
         updatePlanFn({
           data: {

@@ -57,4 +57,7 @@ test("the plan page shows prices and the menu shows dishes, before and after the
   const menu = await get("http://localhost/menu");
   expect(menu).toContain("Chicken Curry");
   expect(menu).not.toContain("menu is not out yet");
+
+  await env.DB.prepare("update plans set active = 0 where key = 'muscle-gain'").run();
+  for (const path of ["/", "/plan"]) expect(await get(`http://localhost${path}`), path).not.toContain("Muscle Gain");
 });
