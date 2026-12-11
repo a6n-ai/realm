@@ -39,6 +39,23 @@ async function clearDefaultClient() {
   };
 }
 
+/** Runs `body` signed in as an admin of a default client made for the test. */
+async function asDefaultClient(body: (main: string) => Promise<void>) {
+  const restoreDefault = await clearDefaultClient();
+  const [{ id: main }] = await db.insert(organization).values({ name: "Main", clientCode: `${mark}-main`, isDefaultLocation: true }).returning({ id: organization.id });
+  await db.insert(member).values({ organizationId: main, userId, role: "admin" });
+  const before = ctx.session as { user: object };
+  ctx.session = { user: before.user, session: { activeOrganizationId: main } };
+  try {
+    await body(main);
+  } finally {
+    ctx.session = before;
+    await db.delete(member).where(eq(member.organizationId, main));
+    await db.delete(organization).where(eq(organization.id, main));
+    await restoreDefault();
+  }
+}
+
 describe("staff requests act on the active organization, not the cookie's", () => {
   beforeAll(async () => {
     [{ id: mine }] = await db.insert(organization).values({ name: "Mine", clientCode: `${mark}-a` }).returning({ id: organization.id });
@@ -63,12 +80,30 @@ describe("staff requests act on the active organization, not the cookie's", () =
     expect(await isActive(z.id)).toBe(true);
   });
 
-  it("ignores the cookie when retiring its own or a shared zone", async () => {
+  it("ignores the cookie when retiring its own zone", async () => {
     ctx.cookieOrg = other;
-    for (const z of [await zone(mine, "own"), await zone(null, "shared")]) {
-      expect(await retireZoneAction(z.publicId)).toHaveProperty("ok");
-      expect(await isActive(z.id)).toBe(false);
-    }
+    const z = await zone(mine, "own");
+    expect(await retireZoneAction(z.publicId)).toHaveProperty("ok");
+    expect(await isActive(z.id)).toBe(false);
+  });
+
+  it("refuses to retire a shared zone, which belongs to the default client", async () => {
+    const z = await zone(null, "shared");
+    expect(await retireZoneAction(z.publicId)).toHaveProperty("error");
+    expect(await isActive(z.id)).toBe(true);
+  });
+
+  it("keeps the default client out of another client's zones", async () => {
+    const theirs = await zone(other, "not-ours");
+    const shared = await zone(null, "ours");
+    await asDefaultClient(async () => {
+      const ids = (await deliveryZonesPageData()).zones.map((z) => z.publicId);
+      expect(ids).toContain(shared.publicId);
+      expect(ids).not.toContain(theirs.publicId);
+      expect(await retireZoneAction(theirs.publicId)).toHaveProperty("error");
+      expect(await isActive(theirs.id)).toBe(true);
+      expect(await retireZoneAction(shared.publicId)).toHaveProperty("ok");
+    });
   });
 
   it("does not list another organization's zones", async () => {
@@ -97,23 +132,16 @@ describe("staff requests act on the active organization, not the cookie's", () =
   });
 
   it("saves the default client's settings to the shared row the public site reads", async () => {
-    const restoreDefault = await clearDefaultClient();
-    const [{ id: main }] = await db.insert(organization).values({ name: "Main", clientCode: `${mark}-main`, isDefaultLocation: true }).returning({ id: organization.id });
-    await db.insert(member).values({ organizationId: main, userId, role: "admin" });
-    const before = ctx.session as { user: object };
-    ctx.session = { user: before.user, session: { activeOrganizationId: main } };
     const saved = eq(deliveryChargeConfigs.storeLat, "43.123456");
-    try {
-      expect(await saveStoreOriginAction(43.123456, -79.654321)).toHaveProperty("ok");
-      expect(await db.select({ org: deliveryChargeConfigs.organizationId }).from(deliveryChargeConfigs).where(saved)).toEqual([{ org: null }]);
-      // The public site asks with the client's own id and must still find it.
-      expect(await deliveryService.getStoreOrigin(main)).toEqual({ lat: 43.123456, lng: -79.654321 });
-    } finally {
-      ctx.session = before;
-      await db.delete(deliveryChargeConfigs).where(saved);
-      await db.delete(member).where(eq(member.organizationId, main));
-      await db.delete(organization).where(eq(organization.id, main));
-      await restoreDefault();
-    }
+    await asDefaultClient(async (main) => {
+      try {
+        expect(await saveStoreOriginAction(43.123456, -79.654321)).toHaveProperty("ok");
+        expect(await db.select({ org: deliveryChargeConfigs.organizationId }).from(deliveryChargeConfigs).where(saved)).toEqual([{ org: null }]);
+        // The public site asks with the client's own id and must still find it.
+        expect(await deliveryService.getStoreOrigin(main)).toEqual({ lat: 43.123456, lng: -79.654321 });
+      } finally {
+        await db.delete(deliveryChargeConfigs).where(saved);
+      }
+    });
   });
 });
