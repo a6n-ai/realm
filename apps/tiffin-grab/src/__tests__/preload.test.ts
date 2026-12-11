@@ -40,7 +40,7 @@ const READ_ONLY = `
   dashboard/customers/$id/wallet dashboard/customers/index dashboard/delivery/charges dashboard/design/index dashboard/design/stats
   dashboard/discounts/coupons dashboard/discounts/kinds dashboard/discounts/logs dashboard/discounts/rep-allowance dashboard/discounts/staff-codes
   dashboard/go/$id dashboard/inquiries/$id dashboard/inquiries/import dashboard/inquiries/index dashboard/inquiries/renewals/$id dashboard/menus/$week
-  dashboard/menus/index dashboard/notifications/analytics dashboard/notifications/campaigns/index dashboard/notifications/contact-lists/$id
+  dashboard/menus/index dashboard/notifications/analytics dashboard/notifications/campaigns/index dashboard/notifications/campaigns/new dashboard/notifications/contact-lists/$id
   dashboard/notifications/contact-lists/import dashboard/notifications/contact-lists/index dashboard/notifications/logs/activity
   dashboard/notifications/logs/index dashboard/notifications/templates/$event dashboard/notifications/unsubscribed dashboard/organization/overview
   dashboard/organization/people/$id dashboard/organization/people/index dashboard/organization/roles dashboard/organization/route
