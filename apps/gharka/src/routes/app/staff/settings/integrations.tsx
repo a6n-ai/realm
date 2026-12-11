@@ -9,7 +9,7 @@ import { toast } from "@foundry/ui/toast";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useId, useState } from "react";
 import { Field } from "../../../../components/customers/forms";
-import { SettingsCard } from "../../../../components/page/settings-card";
+import { SettingsCard } from "@foundry/console/settings-card";
 import { dateTime } from "../../../../components/payments/format";
 import { errorText } from "../../../../lib/error-copy";
 import { connectStripeFn, disconnectStripeFn, stripeSettingsFn } from "../../../../lib/payments/payments.fns";

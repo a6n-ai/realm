@@ -13,7 +13,7 @@ import { PlusIcon, UsersIcon } from "lucide-react";
 import { useState } from "react";
 import { StatCards } from "../../../../components/page/stat";
 import { CustomerDialog } from "../../../../components/customers/forms";
-import { Panel } from "../../../../components/page/panel";
+import { Panel } from "@foundry/console/panel";
 import { PageHeader } from "../../../../components/shell/page-header";
 import { customersFn } from "../../../../lib/customers/customers.fns";
 import { SORTS } from "../../../../lib/customers/schemas";

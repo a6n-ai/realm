@@ -17,7 +17,7 @@ import { DishDialog } from "../../../../../components/kitchen/dish-dialog";
 import { VegMark } from "../../../../../components/kitchen/format";
 import { EmptyState } from "../../../../../components/page/empty-state";
 import { FormDialog } from "../../../../../components/page/form-dialog";
-import { Panel } from "../../../../../components/page/panel";
+import { Panel } from "@foundry/console/panel";
 import { usePaged } from "../../../../../components/page/paging";
 import { RowActions, StatusBadge } from "../../../../../components/page/row-actions";
 import { catalogDishesFn, catalogPlansFn, setActiveFn, updateCategoryFn } from "../../../../../lib/catalog/catalog.fns";

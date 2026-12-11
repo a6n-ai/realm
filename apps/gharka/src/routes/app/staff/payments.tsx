@@ -8,7 +8,7 @@ import { SearchInput, Toolbar } from "@foundry/console/toolbar";
 import { useUrlFilter } from "@foundry/console/use-url-filter";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { WalletCardsIcon } from "lucide-react";
-import { Panel } from "../../../components/page/panel";
+import { Panel } from "@foundry/console/panel";
 import { dateTime, methodLabel, PaymentBadge } from "../../../components/payments/format";
 import { PageHeader } from "../../../components/shell/page-header";
 import { errorText } from "../../../lib/error-copy";

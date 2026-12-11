@@ -13,7 +13,7 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { PlusIcon, SproutIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Field } from "../../../../components/customers/forms";
-import { Panel } from "../../../../components/page/panel";
+import { Panel } from "@foundry/console/panel";
 import { ResponsiveDialog } from "@foundry/console/responsive-dialog";
 import { errorText } from "../../../../lib/error-copy";
 import { leadSourcesFn, saveSourceFn } from "../../../../lib/lead-sources/lead-sources.fns";

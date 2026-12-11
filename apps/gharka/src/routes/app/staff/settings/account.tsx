@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ChangePasswordForm } from "../../../../components/auth/change-password-form";
-import { SettingsCard } from "../../../../components/page/settings-card";
+import { SettingsCard } from "@foundry/console/settings-card";
 
 export const Route = createFileRoute("/app/staff/settings/account")({ component: AccountPage });
 

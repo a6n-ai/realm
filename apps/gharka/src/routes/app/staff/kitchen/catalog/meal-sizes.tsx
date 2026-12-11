@@ -11,7 +11,7 @@ import { useState } from "react";
 import { Field } from "../../../../../components/customers/forms";
 import { aed } from "../../../../../components/kitchen/format";
 import { FormDialog } from "../../../../../components/page/form-dialog";
-import { Panel } from "../../../../../components/page/panel";
+import { Panel } from "@foundry/console/panel";
 import { usePaged } from "../../../../../components/page/paging";
 import { RowActions, StatusBadge } from "../../../../../components/page/row-actions";
 import { mealSizesFn, setActiveFn, updateMealSizeFn } from "../../../../../lib/catalog/catalog.fns";

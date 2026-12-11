@@ -13,7 +13,7 @@ import { useState } from "react";
 import { Choice, Field } from "../../../../../components/customers/forms";
 import { aed, VegMark } from "../../../../../components/kitchen/format";
 import { FormDialog } from "../../../../../components/page/form-dialog";
-import { Panel } from "../../../../../components/page/panel";
+import { Panel } from "@foundry/console/panel";
 import { usePaged } from "../../../../../components/page/paging";
 import { RowActions, StatusBadge } from "../../../../../components/page/row-actions";
 import { setActiveFn } from "../../../../../lib/catalog/catalog.fns";

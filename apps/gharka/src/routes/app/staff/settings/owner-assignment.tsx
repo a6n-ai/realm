@@ -10,7 +10,7 @@ import { toast } from "@foundry/ui/toast";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { Choice, Field } from "../../../../components/customers/forms";
-import { Panel } from "../../../../components/page/panel";
+import { Panel } from "@foundry/console/panel";
 import { ResponsiveDialog } from "@foundry/console/responsive-dialog";
 import { errorText } from "../../../../lib/error-copy";
 import type { Strategy } from "../../../../lib/owners/assign";

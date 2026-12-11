@@ -16,7 +16,7 @@ import { DateNav } from "../../../../components/kitchen/date-nav";
 import { VegMark } from "../../../../components/kitchen/format";
 import { TAB_LINK } from "../../../../components/link-class";
 import { EmptyState } from "../../../../components/page/empty-state";
-import { Panel } from "../../../../components/page/panel";
+import { Panel } from "@foundry/console/panel";
 import { errorText } from "../../../../lib/error-copy";
 import { kitchenSearch } from "../../../../lib/kitchen/schemas";
 import { fillWeekFn, menuWeekFn, releaseWeekFn, removeMenuItemFn, setDefaultMenuItemFn } from "../../../../lib/menu/menu.fns";

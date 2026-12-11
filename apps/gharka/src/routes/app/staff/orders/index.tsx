@@ -12,7 +12,7 @@ import { BoxIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { NewOrderDialog } from "../../../../components/orders/new-order";
 import { mealsLabel, OrderStatus, PaymentStatus, shortDate, tierLabel } from "../../../../components/orders/format";
-import { Panel } from "../../../../components/page/panel";
+import { Panel } from "@foundry/console/panel";
 import { PageHeader } from "../../../../components/shell/page-header";
 import { errorText } from "../../../../lib/error-copy";
 import { ordersFn } from "../../../../lib/orders/orders.fns";

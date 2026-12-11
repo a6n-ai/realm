@@ -12,7 +12,7 @@ import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router"
 import { InboxIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { InquiryDialog, STAGE_LABEL } from "../../../../components/inquiries/forms";
-import { Panel } from "../../../../components/page/panel";
+import { Panel } from "@foundry/console/panel";
 import { PageHeader } from "../../../../components/shell/page-header";
 import { errorText } from "../../../../lib/error-copy";
 import { inquiriesFn } from "../../../../lib/inquiries/inquiries.fns";

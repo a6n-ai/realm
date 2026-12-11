@@ -12,7 +12,7 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { PlusIcon, TicketPercentIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Field } from "../../../components/customers/forms";
-import { Panel } from "../../../components/page/panel";
+import { Panel } from "@foundry/console/panel";
 import { RowActions, StatusBadge } from "../../../components/page/row-actions";
 import { ResponsiveDialog } from "@foundry/console/responsive-dialog";
 import { PageHeader } from "../../../components/shell/page-header";
