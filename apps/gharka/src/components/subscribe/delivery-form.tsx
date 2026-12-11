@@ -73,22 +73,24 @@ export function DeliveryForm({ profile, onSaved }: { profile: Profile; onSaved: 
       />
       <Field label="Building or villa" name="building" autoComplete="address-line1" value={v.building} onChange={set("building")} onBlur={() => check("building")} error={errors.building} />
       <Field label="Street (optional)" autoComplete="address-line2" value={v.street} onChange={set("street")} />
-      <Field label="Area" name="area" autoComplete="address-level2" value={v.area} onChange={set("area")} onBlur={() => check("area")} error={errors.area} />
-      <label className="flex flex-col gap-1.5 type-label font-medium">
-        Emirate
-        <select value={v.emirate} onChange={set("emirate")} className="h-11 rounded-xl border border-input bg-card px-3 type-body focus-visible:outline-2 focus-visible:outline-ring">
-          {EMIRATES.map((e) => (
-            <option key={e}>{e}</option>
-          ))}
-        </select>
-      </label>
+      <div className="grid grid-cols-2 items-start gap-3">
+        <Field label="Area" name="area" autoComplete="address-level2" value={v.area} onChange={set("area")} onBlur={() => check("area")} error={errors.area} />
+        <label className="flex flex-col gap-1.5 type-label font-medium">
+          Emirate
+          <select value={v.emirate} onChange={set("emirate")} className="h-11 rounded-xl border border-input bg-card px-3 type-body focus-visible:outline-2 focus-visible:outline-ring">
+            {EMIRATES.map((e) => (
+              <option key={e}>{e}</option>
+            ))}
+          </select>
+        </label>
+      </div>
       <label className="flex flex-col gap-1.5 type-label font-medium">
         Note for the driver (optional)
-        <Textarea value={v.instructions} maxLength={500} onChange={set("instructions")} className="rounded-xl bg-card" />
+        <Textarea value={v.instructions} maxLength={500} onChange={set("instructions")} rows={2} className="min-h-16 rounded-xl bg-card" />
       </label>
       <label className="flex flex-col gap-1.5 type-label font-medium">
         Allergies or food you avoid (optional)
-        <Textarea value={v.dietary} maxLength={1000} readOnly={Boolean(profile.dietary)} onChange={set("dietary")} className="rounded-xl bg-card" />
+        <Textarea value={v.dietary} maxLength={1000} readOnly={Boolean(profile.dietary)} onChange={set("dietary")} rows={2} className="min-h-16 rounded-xl bg-card" />
       </label>
       {error ? (
         <p role="alert" className="type-caption text-destructive">

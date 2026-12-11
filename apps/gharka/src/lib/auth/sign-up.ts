@@ -4,7 +4,7 @@ import { getDb, type CrmDb } from "../../db/client";
 import { rateLimits, users } from "../../db/schema";
 import type { Env } from "../../env";
 import { requestIp } from "../runtime/platform";
-import { checkOrigin } from "./actor";
+import { checkCustomerOrigin } from "./actor";
 import { createAuth } from "./index";
 import { signUpSchema, type SignUpInput } from "./schemas";
 import { verifyTurnstile } from "./turnstile";
@@ -60,7 +60,7 @@ export async function signUpFromRequest(
   input: SignUpInput,
   verify?: (token: string, ip: string) => Promise<boolean>,
 ): Promise<SignUpResult> {
-  checkOrigin(env, headers);
+  checkCustomerOrigin(env, headers);
   // Requests without the edge header share one bucket rather than going unlimited.
   return signUpCustomer(env, input, requestIp(headers) ?? "unknown", verify);
 }

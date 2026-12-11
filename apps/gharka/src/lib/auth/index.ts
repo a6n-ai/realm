@@ -85,7 +85,7 @@ function authStore(db: CrmDb): WorkerAuthStore {
 // The one options source: createAuth builds from it and the schema test reads its plugins.
 export function authOptions(env: Env, secret: string | undefined) {
   const db = getDb(env);
-  return workerAuthOptions({
+  const options = workerAuthOptions({
     appName: "Gharka",
     secret,
     baseURL: env.BETTER_AUTH_URL,
@@ -105,6 +105,14 @@ export function authOptions(env: Env, secret: string | undefined) {
     // Last, as better-auth requires: it writes Set-Cookie through TanStack's response.
     plugins: [tanstackStartCookies()],
   });
+  // Customers sign in on the public site and see their plan on the app host: one cookie for both. A bare
+  // hostname (local dev) has no parent domain to share.
+  const site = new URL(env.PUBLIC_URL).hostname;
+  return {
+    ...options,
+    trustedOrigins: [...(options.trustedOrigins ?? []), new URL(env.PUBLIC_URL).origin],
+    advanced: { ...options.advanced, ...(site.includes(".") ? { crossSubDomainCookies: { enabled: true, domain: site } } : {}) },
+  };
 }
 
 export async function createAuth(env: Env) {

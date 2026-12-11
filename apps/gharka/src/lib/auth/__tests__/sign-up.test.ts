@@ -92,7 +92,7 @@ describe("signUpCustomer", () => {
   });
 
   test("a request from another origin is refused and writes nothing", async () => {
-    const headers = new Headers({ origin: "http://localhost", "cf-connecting-ip": "5.5.5.5" });
+    const headers = new Headers({ origin: "https://evil.example", "cf-connecting-ip": "5.5.5.5" });
     await expect(signUpFromRequest(env, headers, input("cross@example.com"), yes)).rejects.toMatchObject({ status: 403, message: "bad_origin" });
     expect(await userIdByEmail("cross@example.com")).toBeUndefined();
   });

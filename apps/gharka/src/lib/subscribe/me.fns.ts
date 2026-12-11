@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 import { env } from "cloudflare:workers";
-import { checkOrigin } from "../auth/actor";
+import { checkCustomerOrigin } from "../auth/actor";
 import { getSession } from "../auth/session";
 import { depsFor } from "../deps";
 import { createDeliveryOptionsService } from "../delivery-options/service";
@@ -32,7 +32,7 @@ async function current() {
 // POST because the first visit links the account to its record.
 export const meFn = createServerFn({ method: "POST" }).handler(() =>
   open(async (): Promise<Me> => {
-    checkOrigin(env, getRequestHeaders());
+    checkCustomerOrigin(env, getRequestHeaders());
     const me = await current();
     if (!me || (!me.link.ok && me.link.code === "unverified")) return { state: "signed_out" };
     if (!me.link.ok) return { state: "conflict" };
@@ -46,7 +46,7 @@ export const saveDeliveryFn = createServerFn({ method: "POST" })
   .validator(validate(deliverySchema))
   .handler(({ data }) =>
     open(async () => {
-      checkOrigin(env, getRequestHeaders());
+      checkCustomerOrigin(env, getRequestHeaders());
       const me = await current();
       if (!me?.link.ok) return { ok: false as const, code: "signed_out" as const };
       return saveDelivery(me.db, me.org, me.link.customerId, me.user.id, data);

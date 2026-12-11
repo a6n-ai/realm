@@ -41,6 +41,7 @@ export function TurnstileWidget({ siteKey, onToken, onError }: { siteKey: string
       id = window.turnstile!.render(box.current, {
         sitekey: siteKey,
         size: "flexible",
+        appearance: "interaction-only",
         callback: onToken,
         "expired-callback": () => onToken(""),
         "error-callback": onError,
@@ -52,5 +53,5 @@ export function TurnstileWidget({ siteKey, onToken, onError }: { siteKey: string
     };
   }, [siteKey, onToken, onError]);
 
-  return <div ref={box} className="min-h-16" />;
+  return <div ref={box} />;
 }

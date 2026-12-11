@@ -85,7 +85,6 @@ test("the app root and customer home send each visitor to their own place", asyn
   await insertCustomer("home-customer@example.com");
   const customer = await signIn("home-customer@example.com");
   expect((await redirectOf("/", customer)).pathname).toBe("/home");
-  expect((await redirectOf("/signup", customer)).pathname).toBe("/home");
   const home = await (await get("/home", customer)).text();
   expect(home).toContain('data-page="app-home"');
   expect(home).toContain("home-customer@example.com");
@@ -98,14 +97,23 @@ test("the app root and customer home send each visitor to their own place", asyn
   expect((await redirectOf("/home", staff)).pathname).toBe("/staff");
 });
 
-test("sign-up is open to a visitor, linked from login, and off without a Turnstile site key", async () => {
-  const signup = await (await get("/signup")).text();
-  expect(signup).toContain('data-page="app-signup"');
-  expect(signup).toContain("Sign-up is not available right now.");
+test("there is no sign-up page: an account is made inside the plan flow", async () => {
+  const to = await redirectOf("/signup");
+  expect(to.pathname).toBe("/plan");
+  expect(to.host).toBe("localhost");
   const login = await (await get("/login")).text();
-  expect(login).toContain('href="/signup"');
+  expect(login).not.toContain('href="/signup"');
+  expect(login).toContain('href="http://localhost/plan"');
   // Sign-in pages share the staff look (a6n, Relay); customer home and public pages do not (asserted here and below).
-  for (const html of [signup, login]) expect(html).toContain('<body class="admin-ui">');
+  expect(login).toContain('<body class="admin-ui">');
+});
+
+test("the old subscribe link carries the choices to the public stepper's account step", async () => {
+  const to = await redirectOf("/subscribe?plan=balanced&portion=medium&meals=full&days=6&start=2026-12-14");
+  expect(to.host).toBe("localhost");
+  expect(to.pathname).toBe("/plan");
+  expect(to.searchParams.get("step")).toBe("4");
+  expect(to.searchParams.get("days")).toBe("6");
 });
 
 test("public pages never take the admin class", async () => {

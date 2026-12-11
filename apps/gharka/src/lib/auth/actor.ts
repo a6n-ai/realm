@@ -28,6 +28,12 @@ export async function requireActor(
   return { userId: user.id, name: user.name, organizationId: m.organizationId, role: m.role, permissions: m.permissions };
 }
 
+/** Customer calls come from the public stepper or the app host; staff calls only from the app host. */
+export function checkCustomerOrigin(env: Env, headers: Headers): void {
+  const origin = headers.get("origin");
+  if (origin !== null && origin !== new URL(env.BETTER_AUTH_URL).origin && origin !== new URL(env.PUBLIC_URL).origin) throw new ConsoleError(403, "bad_origin");
+}
+
 export function checkOrigin(env: Env, headers: Headers): void {
   const origin = headers.get("origin");
   if (origin !== null && origin !== new URL(env.BETTER_AUTH_URL).origin) throw new ConsoleError(403, "bad_origin");

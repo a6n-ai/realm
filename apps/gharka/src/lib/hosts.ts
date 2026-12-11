@@ -35,6 +35,9 @@ export function toPublic(url: URL): URL {
   return withPath(url, url.pathname.slice(APP_PREFIX.length) || "/");
 }
 
+// What a customer needs to sign in from the stepper. Staff password sign-in and everything else stays on the app host.
+const PUBLIC_AUTH = ["/api/auth/email-otp/send-verification-otp", "/api/auth/sign-in/email-otp"];
+
 export function refusedOnPublicHost(url: URL): boolean {
   if (isAppHost(url.hostname)) return false;
   // The router matches the decoded path without case, so compare the same way.
@@ -42,5 +45,5 @@ export function refusedOnPublicHost(url: URL): boolean {
     .replace(/%([0-9a-f]{2})/gi, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)))
     .replace(/\/{2,}/g, "/")
     .toLowerCase();
-  return under(pathname, APP_PREFIX) || under(pathname, "/api/auth");
+  return under(pathname, APP_PREFIX) || (under(pathname, "/api/auth") && !PUBLIC_AUTH.includes(pathname));
 }

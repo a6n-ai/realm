@@ -1,0 +1,52 @@
+import { useCallback, useEffect, useState } from "react";
+import type { ChoiceSearch } from "../../lib/subscribe/choices";
+import { type Me, meFn } from "../../lib/subscribe/me.fns";
+import { DeliveryForm } from "./delivery-form";
+import { Review } from "./review";
+import { SignIn } from "./sign-in";
+
+export const FINISH_TITLES = { 4: "Sign in", 5: "Where should we deliver?", 6: "Check your plan" } as const;
+
+/** Steps 4 to 6 on the public page: which one the customer is on follows from who they are, not from the URL. */
+export function useAccount(enabled: boolean) {
+  const [me, setMe] = useState<Me>();
+  const [editing, setEditing] = useState(false);
+  const reload = useCallback(() => meFn().then(setMe, () => setMe({ state: "signed_out" })), []);
+  useEffect(() => {
+    if (enabled && !me) void reload();
+  }, [enabled, me, reload]);
+  const needsDetails = me?.state === "ok" && (!me.profile.phone || !me.profile.address);
+  const shown: 4 | 5 | 6 = me?.state === "ok" ? (needsDetails || editing ? 5 : 6) : 4;
+  return { me, shown, reload, setEditing };
+}
+
+export function Finish({ account, siteKey, homeUrl, c, onPickDate }: { account: ReturnType<typeof useAccount>; siteKey: string; homeUrl: string; c: ChoiceSearch; onPickDate: () => void }) {
+  const { me, shown, reload, setEditing } = account;
+  if (!me) {
+    return (
+      <p role="status" className="type-body text-muted-foreground">
+        One moment.
+      </p>
+    );
+  }
+  if (me.state === "conflict") {
+    return (
+      <p role="alert" className="type-body">
+        We could not set up this account. Please contact us.
+      </p>
+    );
+  }
+  if (me.state === "signed_out") return <SignIn siteKey={siteKey} onDone={reload} />;
+  if (shown === 5) {
+    return (
+      <DeliveryForm
+        profile={me.profile}
+        onSaved={async () => {
+          await reload();
+          setEditing(false);
+        }}
+      />
+    );
+  }
+  return <Review profile={me.profile} days={c.days!} start={c.start!} freq={c.freq} homeUrl={homeUrl} onPickDate={onPickDate} onEdit={() => setEditing(true)} />;
+}

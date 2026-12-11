@@ -31,7 +31,7 @@ export const totalText = (quote: Quote | null | undefined) => (quote ? formatAed
 
 export function PlanSummary({ planName, line, rows, quote, art }: { planName: string; line: string; rows: [string, string][]; quote: Quote | null | undefined; art?: ReactNode }) {
   return (
-    <aside aria-label="Your plan" className="lg:pt-14">
+    <aside aria-label="Your plan" className="max-lg:hidden lg:pt-14">
       <div className={cn(CARD, "flex flex-col gap-5 px-6 pb-8 sm:px-8 lg:sticky lg:top-20", art ? "mt-14" : "pt-8")}>
         {art}
         <div className={cn("flex flex-col items-center gap-1 text-center", art && "mt-8")}>

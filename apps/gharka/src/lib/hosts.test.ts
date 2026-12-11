@@ -35,6 +35,12 @@ test("the public host refuses the app and auth", () => {
   expect(refusedOnPublicHost(u("http://localhost/app/login"))).toBe(true);
   expect(refusedOnPublicHost(u("http://localhost/api/auth/sign-in/email"))).toBe(true);
   expect(refusedOnPublicHost(u("http://localhost/api/health"))).toBe(false);
+  // A customer signs in from the stepper with the emailed code; nothing else of auth.
+  expect(refusedOnPublicHost(u("http://localhost/api/auth/email-otp/send-verification-otp"))).toBe(false);
+  expect(refusedOnPublicHost(u("http://localhost/api/auth/sign-in/email-otp"))).toBe(false);
+  expect(refusedOnPublicHost(u("http://localhost/api/auth/sign-in/email-otp/x"))).toBe(true);
+  expect(refusedOnPublicHost(u("http://localhost/api/auth/sign-out"))).toBe(true);
+  expect(refusedOnPublicHost(u("http://localhost/api/auth/organization/list"))).toBe(true);
   expect(refusedOnPublicHost(u("http://localhost/apples"))).toBe(false);
   expect(refusedOnPublicHost(u("http://app.localhost/api/auth/get-session"))).toBe(false);
 });

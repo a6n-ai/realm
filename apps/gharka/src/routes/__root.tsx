@@ -9,7 +9,7 @@ import appCss from "../styles.css?url";
 
 // Staff pages and the sign-in pages (customer home and public never): sign-in looks like a6n and Relay, whoever signs in.
 // On <body> so portalled dialogs and menus get it too.
-const ADMIN_LOOK = new Set<string>(["/app/staff", "/app/login", "/app/signup", "/app/forgot-password", "/app/set-password"]);
+const ADMIN_LOOK = new Set<string>(["/app/staff", "/app/login", "/app/forgot-password", "/app/set-password"]);
 const hasAdminLook = (matches: { routeId: string }[]) => matches.some((m) => ADMIN_LOOK.has(m.routeId));
 
 function Document() {

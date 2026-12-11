@@ -5,6 +5,7 @@ import { AUTH_QUIET_LINK, AuthCard, appAuthUi } from "../../components/auth/auth
 import { authClient } from "../../lib/auth/client";
 import { safeRedirect } from "../../lib/auth/redirect";
 import { getShell } from "../../lib/auth/shell.fns";
+import { getSiteUrls } from "../../lib/site.fns";
 
 type LoginSearch = { email?: string; invited?: boolean; sent?: boolean; redirect?: string };
 
@@ -22,6 +23,7 @@ export const Route = createFileRoute("/app/login")({
     const needsPassword = shell.organization && !shell.user.passwordSet;
     throw redirect({ to: (needsPassword ? "/app/set-password" : safeRedirect(search.redirect)) as never });
   },
+  loader: () => getSiteUrls(),
   component: LoginPage,
 });
 
@@ -66,6 +68,7 @@ function PasswordForm({ onDone, defaultEmail }: { onDone: () => Promise<void>; d
 }
 
 function LoginPage() {
+  const { publicUrl } = Route.useLoaderData();
   const search = Route.useSearch();
   const router = useRouter();
   const [tab, setTab] = useState(search.invited || search.sent ? "code" : "password");
@@ -111,9 +114,9 @@ function LoginPage() {
         <button type="button" className={AUTH_QUIET_LINK} onClick={() => setTab(tab === "password" ? "code" : "password")}>
           {tab === "password" ? "Use an email code instead" : "Sign in with password"}
         </button>
-        <Link to="/app/signup" className={AUTH_QUIET_LINK}>
-          Create an account
-        </Link>
+        <a href={new URL("/plan", publicUrl).href} className={AUTH_QUIET_LINK}>
+          New here? Build your plan
+        </a>
       </div>
     </AuthCard>
   );

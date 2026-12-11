@@ -1,6 +1,9 @@
 import { SELF } from "cloudflare:test";
-import { expect, test } from "vitest";
+import { beforeAll, expect, test } from "vitest";
 import { pageTransition } from "../src/lib/hosts";
+import { applyMigrations } from "./migrate";
+
+beforeAll(applyMigrations);
 
 test("each host serves its own home", async () => {
   expect(await (await SELF.fetch("http://localhost/")).text()).toContain('data-page="public-home"');
@@ -13,6 +16,21 @@ test("the public host does not serve the app", async () => {
     const res = await SELF.fetch(`http://localhost${path}`, { redirect: "manual" });
     expect(res.status, path).toBe(404);
   }
+});
+
+test("a customer can ask for a sign-in code on the public host, and staff sign-in cannot be reached there", async () => {
+  const code = await SELF.fetch("http://localhost/api/auth/email-otp/send-verification-otp", {
+    method: "POST",
+    headers: { "content-type": "application/json", origin: "http://localhost" },
+    body: JSON.stringify({ email: "nobody@example.com", type: "sign-in" }),
+  });
+  expect(code.status).toBe(200);
+  const staff = await SELF.fetch("http://localhost/api/auth/sign-in/email", {
+    method: "POST",
+    headers: { "content-type": "application/json", origin: "http://localhost" },
+    body: JSON.stringify({ email: "a@example.com", password: "x" }),
+  });
+  expect(staff.status).toBe(404);
 });
 
 test("server routes are not rewritten", async () => {
