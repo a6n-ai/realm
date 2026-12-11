@@ -1,11 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import Loading from "@/app/(dashboard)/dashboard/notifications/campaigns/[id]/loading";
 import { BulkRunsList } from "@/app/(dashboard)/dashboard/notifications/campaigns/[id]/bulk-runs-list";
 import { CampaignView } from "@/app/(dashboard)/dashboard/notifications/campaigns/[id]/campaign-view";
 import { LogsTable } from "@/app/(dashboard)/dashboard/notifications/logs/logs-table";
 import { RelayCampaignDetail } from "@/components/campaigns/relay-campaign-detail";
 import { RelayCampaignFrame } from "@/components/campaigns/relay-campaign-frame";
 import { RelayCampaignGone } from "@/components/campaigns/relay-campaign-gone";
+import { RelayCampaignDetailSkeleton } from "@/components/campaigns/relay-campaign-skeleton";
 import { LOGS_SPEC } from "@/lib/notifications/list-specs";
 import { loadCampaign } from "../../../../lib/campaigns.fns";
 import { loadRelayCampaignPage } from "../../../../lib/relay-embed.fns";
@@ -21,7 +21,7 @@ export const Route = createFileRoute("/dashboard/notifications/campaigns/$id")({
     if (page.state === "missing") return { relay: true as const, mode: page.mode, id: params.id, page: null };
     return { relay: false as const, closed: page.mode.gated && !page.mode.onRelay, ...(await loadCampaign({ data: { id: params.id, query: deps.query } })) };
   },
-  pendingComponent: Loading,
+  pendingComponent: RelayCampaignDetailSkeleton,
   component: function CampaignPage() {
     const data = Route.useLoaderData();
     if (data.relay) {
