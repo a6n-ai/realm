@@ -9,7 +9,7 @@ import { errorText } from "../../lib/error-copy";
 import { formatAed } from "../../lib/plan-builder";
 import { adjustWalletFn } from "../../lib/wallet/wallet.fns";
 import { Choice, Field } from "../customers/forms";
-import { ResponsiveDialog } from "../responsive-dialog";
+import { ResponsiveDialog } from "@foundry/console/responsive-dialog";
 
 const DIRECTIONS = [
   { value: "credit", label: "Add credit" },

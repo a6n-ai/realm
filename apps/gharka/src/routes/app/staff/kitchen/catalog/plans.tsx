@@ -10,7 +10,7 @@ import { useState } from "react";
 import { Field } from "../../../../../components/customers/forms";
 import { LINK } from "../../../../../components/link-class";
 import { FormDialog } from "../../../../../components/page/form-dialog";
-import { Panel } from "../../../../../components/page/panel";
+import { Panel } from "@foundry/console/panel";
 import { usePaged } from "../../../../../components/page/paging";
 import { RowActions, StatusBadge } from "../../../../../components/page/row-actions";
 import { catalogPlansFn, setActiveFn, updatePlanFn } from "../../../../../lib/catalog/catalog.fns";

@@ -35,6 +35,16 @@ beforeEach(async () => {
 const teamId = async (name: string) => (await svc().list()).find((t) => t.name === name)!.id;
 
 describe("teams", () => {
+  test("deleting a team that has members reports success", async () => {
+    await svc().create("Crew", owner);
+    const id = await teamId("Crew");
+    await svc().addMember(id, "usr_o", owner);
+    await svc().addMember(id, "usr_m", owner);
+    expect(await svc().remove(id, owner)).toEqual({ ok: true });
+    expect(await svc().list()).toEqual([]);
+    const logged = await env.DB.prepare("select count(*) as n from audit_log where action = 'team.delete'").first<{ n: number }>();
+    expect(logged?.n).toBe(1);
+  });
   test("create, rename and delete; names unique per organisation", async () => {
     expect(await svc().create("North", owner)).toMatchObject({ ok: true });
     expect(await svc().create("north", owner)).toEqual({ ok: false, code: "name_taken" });

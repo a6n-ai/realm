@@ -7,7 +7,7 @@ import type { InquiryDetail as Detail } from "../../lib/inquiries/queries";
 import type { LostReason } from "../../lib/inquiries/stages";
 import { formatPhone, phoneFlag, telHref } from "../../lib/phone";
 import { LINK } from "../link-class";
-import { LocalTime } from "../local-time";
+import { LocalTime } from "@foundry/console/local-time";
 import { MeetingDocsSection } from "../meeting-docs/meeting-docs-section";
 import { PageHeader } from "../shell/page-header";
 import { ActivityComposer } from "./activity-composer";

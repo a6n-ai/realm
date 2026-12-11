@@ -12,7 +12,7 @@ import { DEFAULT_COUNTRY } from "../../lib/phone";
 import { errorText } from "../../lib/error-copy";
 import { createInquiryFn } from "../../lib/inquiries/inquiries.fns";
 import type { SourceRow, SubsourceRow } from "../../lib/inquiries/sources";
-import { ResponsiveDialog } from "../responsive-dialog";
+import { ResponsiveDialog } from "@foundry/console/responsive-dialog";
 import { CompanyCombobox } from "./company-combobox";
 import { SourcePills } from "./source-pills";
 

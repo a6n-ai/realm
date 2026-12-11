@@ -8,7 +8,7 @@ import { useUrlFilter } from "@foundry/console/use-url-filter";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { CoinsIcon } from "lucide-react";
 import { useState } from "react";
-import { Panel } from "../../../components/page/panel";
+import { Panel } from "@foundry/console/panel";
 import { dateTime } from "../../../components/payments/format";
 import { PageHeader } from "../../../components/shell/page-header";
 import { AdjustWalletDialog } from "../../../components/wallet/adjust-dialog";

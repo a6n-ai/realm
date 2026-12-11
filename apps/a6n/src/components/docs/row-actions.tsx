@@ -20,7 +20,7 @@ import { deleteDocFn, duplicateDocFn, renameDocFn, restoreDocFn, setDocKindFn, t
 import type { LibraryItem } from "../../lib/docs/library";
 import type { DocKind } from "../../lib/docs/meta";
 import { errorText } from "../../lib/error-copy";
-import { ResponsiveDialog } from "../responsive-dialog";
+import { ResponsiveDialog } from "@foundry/console/responsive-dialog";
 import { KIND_LABEL, KIND_ORDER } from "./kinds";
 
 function RenameForm({ doc, onDone }: { doc: LibraryItem; onDone: () => void }) {

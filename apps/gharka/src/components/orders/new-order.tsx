@@ -11,7 +11,7 @@ import { DURATIONS, formatAed, formatDay, fromIso, isDeliveryDay, lastDelivery, 
 import { deliveryDaysLabel } from "../../lib/rules";
 import { pctText, priceOrder } from "../../lib/discounts/pricing";
 import { Choice, Field } from "../customers/forms";
-import { ResponsiveDialog } from "../responsive-dialog";
+import { ResponsiveDialog } from "@foundry/console/responsive-dialog";
 
 type Data = NonNullable<Awaited<ReturnType<typeof newOrderDataFn>>>;
 const TIERS = [

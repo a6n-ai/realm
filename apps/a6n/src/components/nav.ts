@@ -1,5 +1,5 @@
 import type { NavGroup, NavItem } from "@foundry/console/nav";
-import { BuildingIcon, FileTextIcon, InboxIcon, SettingsIcon, TagIcon, UserRoundXIcon } from "lucide-react";
+import { Building2Icon, BuildingIcon, FileTextIcon, InboxIcon, SettingsIcon, TagIcon, UserRoundXIcon } from "lucide-react";
 import type { Permission } from "../lib/auth/permissions";
 
 export type CreateKind = "inquiry" | "invite" | "source";
@@ -16,7 +16,7 @@ export function visibleNav(permissions: readonly Permission[], unassigned: { tot
         { label: "Docs", to: "/docs", icon: FileTextIcon },
       ],
     },
-    { items: [...admin, { label: "Settings", to: "/settings", icon: SettingsIcon }] },
+    { items: [...admin, { label: "Settings", to: "/settings", icon: SettingsIcon }, { label: "Organization", to: "/organization", icon: Building2Icon }] },
     ...(platformAdmin ? [{ items: [{ label: "Organisations", to: "/admin", icon: BuildingIcon }] }] : []),
   ];
 }

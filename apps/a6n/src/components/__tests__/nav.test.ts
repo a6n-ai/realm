@@ -7,11 +7,11 @@ const labels = (role: "admin" | "sales") => visibleNav(p(role), { total: 3, over
 
 describe("visibleNav", () => {
   test("a sales user has no Sources item", () => {
-    expect(labels("sales")).toEqual(["Inquiries", "Unassigned", "Docs", "Settings"]);
+    expect(labels("sales")).toEqual(["Inquiries", "Unassigned", "Docs", "Settings", "Organization"]);
   });
 
   test("an admin has Sources and Settings but no Team item", () => {
-    expect(labels("admin")).toEqual(["Inquiries", "Unassigned", "Docs", "Sources", "Settings"]);
+    expect(labels("admin")).toEqual(["Inquiries", "Unassigned", "Docs", "Sources", "Settings", "Organization"]);
   });
 
   test("the Unassigned badge is the plain total, overdue or not", () => {

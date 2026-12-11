@@ -17,6 +17,7 @@ import { Route as SetPasswordRouteImport } from './routes/set-password'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAccountRouteImport } from './routes/_app/account'
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
+import { Route as AppOrganizationRouteRouteImport } from './routes/_app/organization/route'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppSourcesRouteImport } from './routes/_app/sources'
 import { Route as AppTeamRouteImport } from './routes/_app/team'
@@ -26,6 +27,11 @@ import { Route as AppDocsIndexRouteImport } from './routes/_app/docs/index'
 import { Route as AppDocsDocIdRouteImport } from './routes/_app/docs/$docId'
 import { Route as AppInquiriesIndexRouteImport } from './routes/_app/inquiries/index'
 import { Route as AppInquiriesIdRouteImport } from './routes/_app/inquiries/$id'
+import { Route as AppOrganizationIndexRouteImport } from './routes/_app/organization/index'
+import { Route as AppOrganizationMembersRouteImport } from './routes/_app/organization/members'
+import { Route as AppOrganizationOrgChartRouteImport } from './routes/_app/organization/org-chart'
+import { Route as AppOrganizationRolesRouteImport } from './routes/_app/organization/roles'
+import { Route as AppOrganizationTeamsRouteImport } from './routes/_app/organization/teams'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
 import { Route as AppSettingsAccountRouteImport } from './routes/_app/settings/account'
 import { Route as AppSettingsMembersRouteImport } from './routes/_app/settings/members'
@@ -74,6 +80,11 @@ const AppAdminRoute = AppAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AppRoute,
 } as any)
+const AppOrganizationRouteRoute = AppOrganizationRouteRouteImport.update({
+  id: '/organization',
+  path: '/organization',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -118,6 +129,31 @@ const AppInquiriesIdRoute = AppInquiriesIdRouteImport.update({
   id: '/inquiries/$id',
   path: '/inquiries/$id',
   getParentRoute: () => AppRoute,
+} as any)
+const AppOrganizationIndexRoute = AppOrganizationIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppOrganizationRouteRoute,
+} as any)
+const AppOrganizationMembersRoute = AppOrganizationMembersRouteImport.update({
+  id: '/members',
+  path: '/members',
+  getParentRoute: () => AppOrganizationRouteRoute,
+} as any)
+const AppOrganizationOrgChartRoute = AppOrganizationOrgChartRouteImport.update({
+  id: '/org-chart',
+  path: '/org-chart',
+  getParentRoute: () => AppOrganizationRouteRoute,
+} as any)
+const AppOrganizationRolesRoute = AppOrganizationRolesRouteImport.update({
+  id: '/roles',
+  path: '/roles',
+  getParentRoute: () => AppOrganizationRouteRoute,
+} as any)
+const AppOrganizationTeamsRoute = AppOrganizationTeamsRouteImport.update({
+  id: '/teams',
+  path: '/teams',
+  getParentRoute: () => AppOrganizationRouteRoute,
 } as any)
 const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
   id: '/',
@@ -166,6 +202,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/no-organization': typeof NoOrganizationRoute
   '/set-password': typeof SetPasswordRoute
+  '/organization': typeof AppOrganizationRouteRouteWithChildren
   '/account': typeof AppAccountRoute
   '/admin': typeof AppAdminRoute
   '/settings': typeof AppSettingsRouteWithChildren
@@ -175,6 +212,10 @@ export interface FileRoutesByFullPath {
   '/m/$token': typeof MTokenRoute
   '/docs/$docId': typeof AppDocsDocIdRoute
   '/inquiries/$id': typeof AppInquiriesIdRoute
+  '/organization/members': typeof AppOrganizationMembersRoute
+  '/organization/org-chart': typeof AppOrganizationOrgChartRoute
+  '/organization/roles': typeof AppOrganizationRolesRoute
+  '/organization/teams': typeof AppOrganizationTeamsRoute
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/members': typeof AppSettingsMembersRoute
   '/settings/org-chart': typeof AppSettingsOrgChartRoute
@@ -183,6 +224,7 @@ export interface FileRoutesByFullPath {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/docs/': typeof AppDocsIndexRoute
   '/inquiries/': typeof AppInquiriesIndexRoute
+  '/organization/': typeof AppOrganizationIndexRoute
   '/settings/': typeof AppSettingsIndexRoute
   '/inquiries/$id/docs/$docId': typeof AppInquiriesIdDocsDocIdRoute
 }
@@ -200,6 +242,10 @@ export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
   '/docs/$docId': typeof AppDocsDocIdRoute
   '/inquiries/$id': typeof AppInquiriesIdRoute
+  '/organization/members': typeof AppOrganizationMembersRoute
+  '/organization/org-chart': typeof AppOrganizationOrgChartRoute
+  '/organization/roles': typeof AppOrganizationRolesRoute
+  '/organization/teams': typeof AppOrganizationTeamsRoute
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/members': typeof AppSettingsMembersRoute
   '/settings/org-chart': typeof AppSettingsOrgChartRoute
@@ -208,6 +254,7 @@ export interface FileRoutesByTo {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/docs': typeof AppDocsIndexRoute
   '/inquiries': typeof AppInquiriesIndexRoute
+  '/organization': typeof AppOrganizationIndexRoute
   '/settings': typeof AppSettingsIndexRoute
   '/inquiries/$id/docs/$docId': typeof AppInquiriesIdDocsDocIdRoute
 }
@@ -218,6 +265,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/no-organization': typeof NoOrganizationRoute
   '/set-password': typeof SetPasswordRoute
+  '/_app/organization': typeof AppOrganizationRouteRouteWithChildren
   '/_app/account': typeof AppAccountRoute
   '/_app/admin': typeof AppAdminRoute
   '/_app/settings': typeof AppSettingsRouteWithChildren
@@ -228,6 +276,10 @@ export interface FileRoutesById {
   '/_app/': typeof AppIndexRoute
   '/_app/docs/$docId': typeof AppDocsDocIdRoute
   '/_app/inquiries/$id': typeof AppInquiriesIdRoute
+  '/_app/organization/members': typeof AppOrganizationMembersRoute
+  '/_app/organization/org-chart': typeof AppOrganizationOrgChartRoute
+  '/_app/organization/roles': typeof AppOrganizationRolesRoute
+  '/_app/organization/teams': typeof AppOrganizationTeamsRoute
   '/_app/settings/account': typeof AppSettingsAccountRoute
   '/_app/settings/members': typeof AppSettingsMembersRoute
   '/_app/settings/org-chart': typeof AppSettingsOrgChartRoute
@@ -236,6 +288,7 @@ export interface FileRoutesById {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/_app/docs/': typeof AppDocsIndexRoute
   '/_app/inquiries/': typeof AppInquiriesIndexRoute
+  '/_app/organization/': typeof AppOrganizationIndexRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
   '/_app/inquiries/$id_/docs/$docId': typeof AppInquiriesIdDocsDocIdRoute
 }
@@ -247,6 +300,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/no-organization'
     | '/set-password'
+    | '/organization'
     | '/account'
     | '/admin'
     | '/settings'
@@ -256,6 +310,10 @@ export interface FileRouteTypes {
     | '/m/$token'
     | '/docs/$docId'
     | '/inquiries/$id'
+    | '/organization/members'
+    | '/organization/org-chart'
+    | '/organization/roles'
+    | '/organization/teams'
     | '/settings/account'
     | '/settings/members'
     | '/settings/org-chart'
@@ -264,6 +322,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/docs/'
     | '/inquiries/'
+    | '/organization/'
     | '/settings/'
     | '/inquiries/$id/docs/$docId'
   fileRoutesByTo: FileRoutesByTo
@@ -281,6 +340,10 @@ export interface FileRouteTypes {
     | '/'
     | '/docs/$docId'
     | '/inquiries/$id'
+    | '/organization/members'
+    | '/organization/org-chart'
+    | '/organization/roles'
+    | '/organization/teams'
     | '/settings/account'
     | '/settings/members'
     | '/settings/org-chart'
@@ -289,6 +352,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/docs'
     | '/inquiries'
+    | '/organization'
     | '/settings'
     | '/inquiries/$id/docs/$docId'
   id:
@@ -298,6 +362,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/no-organization'
     | '/set-password'
+    | '/_app/organization'
     | '/_app/account'
     | '/_app/admin'
     | '/_app/settings'
@@ -308,6 +373,10 @@ export interface FileRouteTypes {
     | '/_app/'
     | '/_app/docs/$docId'
     | '/_app/inquiries/$id'
+    | '/_app/organization/members'
+    | '/_app/organization/org-chart'
+    | '/_app/organization/roles'
+    | '/_app/organization/teams'
     | '/_app/settings/account'
     | '/_app/settings/members'
     | '/_app/settings/org-chart'
@@ -316,6 +385,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/_app/docs/'
     | '/_app/inquiries/'
+    | '/_app/organization/'
     | '/_app/settings/'
     | '/_app/inquiries/$id_/docs/$docId'
   fileRoutesById: FileRoutesById
@@ -389,6 +459,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/organization': {
+      id: '/_app/organization'
+      path: '/organization'
+      fullPath: '/organization'
+      preLoaderRoute: typeof AppOrganizationRouteRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings': {
       id: '/_app/settings'
       path: '/settings'
@@ -452,6 +529,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppInquiriesIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/organization/': {
+      id: '/_app/organization/'
+      path: '/'
+      fullPath: '/organization/'
+      preLoaderRoute: typeof AppOrganizationIndexRouteImport
+      parentRoute: typeof AppOrganizationRouteRoute
+    }
+    '/_app/organization/members': {
+      id: '/_app/organization/members'
+      path: '/members'
+      fullPath: '/organization/members'
+      preLoaderRoute: typeof AppOrganizationMembersRouteImport
+      parentRoute: typeof AppOrganizationRouteRoute
+    }
+    '/_app/organization/org-chart': {
+      id: '/_app/organization/org-chart'
+      path: '/org-chart'
+      fullPath: '/organization/org-chart'
+      preLoaderRoute: typeof AppOrganizationOrgChartRouteImport
+      parentRoute: typeof AppOrganizationRouteRoute
+    }
+    '/_app/organization/roles': {
+      id: '/_app/organization/roles'
+      path: '/roles'
+      fullPath: '/organization/roles'
+      preLoaderRoute: typeof AppOrganizationRolesRouteImport
+      parentRoute: typeof AppOrganizationRouteRoute
+    }
+    '/_app/organization/teams': {
+      id: '/_app/organization/teams'
+      path: '/teams'
+      fullPath: '/organization/teams'
+      preLoaderRoute: typeof AppOrganizationTeamsRouteImport
+      parentRoute: typeof AppOrganizationRouteRoute
+    }
     '/_app/settings/': {
       id: '/_app/settings/'
       path: '/'
@@ -511,6 +623,25 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppOrganizationRouteRouteChildren {
+  AppOrganizationMembersRoute: typeof AppOrganizationMembersRoute
+  AppOrganizationOrgChartRoute: typeof AppOrganizationOrgChartRoute
+  AppOrganizationRolesRoute: typeof AppOrganizationRolesRoute
+  AppOrganizationTeamsRoute: typeof AppOrganizationTeamsRoute
+  AppOrganizationIndexRoute: typeof AppOrganizationIndexRoute
+}
+
+const AppOrganizationRouteRouteChildren: AppOrganizationRouteRouteChildren = {
+  AppOrganizationMembersRoute: AppOrganizationMembersRoute,
+  AppOrganizationOrgChartRoute: AppOrganizationOrgChartRoute,
+  AppOrganizationRolesRoute: AppOrganizationRolesRoute,
+  AppOrganizationTeamsRoute: AppOrganizationTeamsRoute,
+  AppOrganizationIndexRoute: AppOrganizationIndexRoute,
+}
+
+const AppOrganizationRouteRouteWithChildren =
+  AppOrganizationRouteRoute._addFileChildren(AppOrganizationRouteRouteChildren)
+
 interface AppSettingsRouteChildren {
   AppSettingsAccountRoute: typeof AppSettingsAccountRoute
   AppSettingsMembersRoute: typeof AppSettingsMembersRoute
@@ -534,6 +665,7 @@ const AppSettingsRouteWithChildren = AppSettingsRoute._addFileChildren(
 )
 
 interface AppRouteChildren {
+  AppOrganizationRouteRoute: typeof AppOrganizationRouteRouteWithChildren
   AppAccountRoute: typeof AppAccountRoute
   AppAdminRoute: typeof AppAdminRoute
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
@@ -548,6 +680,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppOrganizationRouteRoute: AppOrganizationRouteRouteWithChildren,
   AppAccountRoute: AppAccountRoute,
   AppAdminRoute: AppAdminRoute,
   AppSettingsRoute: AppSettingsRouteWithChildren,

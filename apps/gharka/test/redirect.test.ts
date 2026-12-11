@@ -34,15 +34,43 @@ test("staff set a password before any staff page, then the page renders in the a
   expect((await redirectOf("/staff/settings/members", cookie)).pathname).toBe("/set-password");
 
   await env.DB.prepare("update users set password_set = 1 where id = ?").bind(id).run();
-  for (const [page, text] of [["members", "guard-owner@example.com"], ["roles", "Create role"], ["teams", "Create team"], ["account", "Change password"], ["general", "Organisation name"], ["lead-sources", "New source"], ["owner-assignment", "New leads"], ["", "Search settings"]]) {
-    const res = await get(`/staff/settings${page ? `/${page}` : ""}`, cookie);
+  for (const [path, text] of [
+    ["/staff/organization", "Business details"],
+    ["/staff/organization/members", "guard-owner@example.com"],
+    ["/staff/organization/roles", "Create role"],
+    ["/staff/organization/teams", "Create team"],
+    ["/staff/settings/account", "Change password"],
+    ["/staff/settings/lead-sources", "New source"],
+    ["/staff/settings/owner-assignment", "New leads"],
+    ["/staff/settings", "Search settings"],
+  ]) {
+    const res = await get(path, cookie);
     expect(res.status).toBe(200);
     const html = await res.text();
     expect(html).toContain(text);
     expect(html).toContain('<body class="admin-ui">');
-    expect(html).toContain('href="/staff/settings"');
+    expect(html).toContain(`href="/staff/${path.split("/")[2]}"`);
+  }
+  // The page title is the current tab.
+  for (const [path, title] of [["", "Details"], ["/members", "Members"], ["/roles", "Roles"], ["/teams", "Teams"]]) {
+    expect(await (await get(`/staff/organization${path}`, cookie)).text()).toContain(`>${title}</h1>`);
   }
   expect((await redirectOf("/staff", cookie)).pathname).toBe("/staff/overview");
+});
+
+test("each old organisation URL redirects to its new one with the search kept", async () => {
+  await insertUser("moved-owner@example.com", "owner");
+  const cookie = await signIn("moved-owner@example.com");
+  for (const [from, to] of [
+    ["general", "/staff/organization"],
+    ["members", "/staff/organization/members"],
+    ["roles", "/staff/organization/roles"],
+    ["teams", "/staff/organization/teams"],
+  ]) {
+    const url = await redirectOf(`/staff/settings/${from}?q=ann&role=member`, cookie);
+    expect(url.pathname).toBe(to);
+    expect(url.search).toBe("?q=ann&role=member");
+  }
 });
 
 test("the app root and customer home send each visitor to their own place", async () => {

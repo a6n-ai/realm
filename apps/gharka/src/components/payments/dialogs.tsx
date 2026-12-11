@@ -8,7 +8,7 @@ import { formatAed } from "../../lib/plan-builder";
 import { payFromWalletFn } from "../../lib/wallet/wallet.fns";
 import { Choice, Field } from "../customers/forms";
 import { Actions, useSubmit } from "../page/form-dialog";
-import { ResponsiveDialog } from "../responsive-dialog";
+import { ResponsiveDialog } from "@foundry/console/responsive-dialog";
 import { methodLabel } from "./format";
 
 export function RecordPaymentDialog({ orderId, outstandingAed, onClose }: { orderId: string; outstandingAed: number; onClose: () => void }) {

@@ -16,7 +16,7 @@ import { LINK, TAB_LINK } from "../../../../components/link-class";
 import { tierLabel } from "../../../../components/orders/format";
 import { EmptyState } from "../../../../components/page/empty-state";
 import { FormDialog } from "../../../../components/page/form-dialog";
-import { Panel } from "../../../../components/page/panel";
+import { Panel } from "@foundry/console/panel";
 import { saveRecipeFn, setDishPlansFn } from "../../../../lib/catalog/catalog.fns";
 import { RECIPE_ROLES, type RecipeRole } from "../../../../lib/catalog/schemas";
 import { errorText } from "../../../../lib/error-copy";

@@ -5,7 +5,7 @@ import { PageHeader } from "../../../components/shell/page-header";
 export const Route = createFileRoute("/app/staff/settings")({ component: SettingsLayout });
 
 const SETTINGS = "/app/staff/settings";
-const PAGES: Record<string, string> = { general: "General", members: "Members", roles: "Roles", teams: "Teams", "lead-sources": "Lead sources", "owner-assignment": "Owner assignment", integrations: "Integrations", account: "Account" };
+const PAGES: Record<string, string> = { "lead-sources": "Lead sources", "owner-assignment": "Owner assignment", integrations: "Integrations", account: "Account" };
 
 function SettingsLayout() {
   const pathname = useConsoleRouter().usePathname().replace(/\/$/, "");

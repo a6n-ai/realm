@@ -8,7 +8,7 @@ import { PrinterIcon, TruckIcon } from "lucide-react";
 import { DateNav } from "../../../../components/kitchen/date-nav";
 import { LINK } from "../../../../components/link-class";
 import { EmptyState } from "../../../../components/page/empty-state";
-import { Panel } from "../../../../components/page/panel";
+import { Panel } from "@foundry/console/panel";
 import { PageHeader } from "../../../../components/shell/page-header";
 import { errorText } from "../../../../lib/error-copy";
 import { kitchenSearch } from "../../../../lib/kitchen/schemas";
