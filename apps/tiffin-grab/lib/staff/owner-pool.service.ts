@@ -1,5 +1,6 @@
 import { db } from "@/db/client";
 import { configCache } from "@/lib/cache";
+import { inDefaultClient } from "@/lib/staff/client-staff";
 import { ownerPool, leadSources, users } from "@/db/schema";
 import { and, eq, isNull } from "drizzle-orm";
 import type { OwnerEntity, PoolMember } from "./assignment";
@@ -16,7 +17,7 @@ export async function poolFor(entity: OwnerEntity, sourceId: bigint | null = nul
       .select({ id: users.id, publicId: users.publicId, weight: ownerPool.weight })
       .from(ownerPool)
       .innerJoin(users, eq(ownerPool.userId, users.id))
-      .where(and(eq(ownerPool.entity, entity), sourceId == null ? isNull(ownerPool.sourceId) : eq(ownerPool.sourceId, sourceId))),
+      .where(and(eq(ownerPool.entity, entity), sourceId == null ? isNull(ownerPool.sourceId) : eq(ownerPool.sourceId, sourceId), await inDefaultClient())),
   );
 }
 

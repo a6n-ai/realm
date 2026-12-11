@@ -1,4 +1,5 @@
 import { activeStaffWhere } from "@/lib/staff/staff-roster";
+import { inDefaultClient } from "@/lib/staff/client-staff";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { users } from "@/db/schema";
@@ -13,8 +14,8 @@ export async function isActiveStaff(userId: bigint): Promise<boolean> {
   return !!u;
 }
 
-export const activeStaffPool = () =>
-  db.select({ id: users.id, publicId: users.publicId, weight: sql<number>`1` }).from(users).where(staffWhere);
+export const activeStaffPool = async () =>
+  db.select({ id: users.id, publicId: users.publicId, weight: sql<number>`1` }).from(users).where(and(staffWhere, await inDefaultClient()));
 
 const CURSOR_KEY = { order: "orders", ticket: "tickets" } as const;
 

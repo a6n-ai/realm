@@ -8,6 +8,8 @@ const ctx = vi.hoisted(() => ({ session: null as unknown, main: "" }));
 vi.mock("@/lib/auth/session", () => ({ getSession: async () => ctx.session }));
 vi.mock("@/lib/tenant/resolve-request-org", () => ({ resolveRequestOrg: async () => ctx.main }));
 vi.mock("@/lib/web/cache", () => ({ revalidatePath: () => {} }));
+// The seeded catalog has no cost data; the kitchen's cost is the default client's business either way.
+vi.mock("@/lib/pricing/meal-cost", async (orig) => ({ ...(await orig<object>()), loadOrderCosting: async () => ({ cost: 4000, floor: 4000, targetMarginPct: 30, minMarginPct: 10 }) }));
 vi.mock("@foundry/places", async (orig) => ({ ...(await orig<object>()), resolveAndPersist: async () => null }));
 
 const { db } = await import("@/db/client");
@@ -23,7 +25,13 @@ const { GET: exportRenewals } = await import("@/app/api/renewals/export/route");
 const { overviewPageData } = await import("@/lib/overview/overview.page-data");
 const { globalSearch } = await import("@/app/(dashboard)/dashboard/search-actions");
 const { loadActivation } = await import("@/lib/account/order-access");
-const { customerOrderContext } = await import("@/app/(dashboard)/dashboard/_order/actions");
+const { customerOrderContext, previewPrice } = await import("@/app/(dashboard)/dashboard/_order/actions");
+const { invitation, ownerPool } = await import("@/db/schema");
+const { activeStaffPool } = await import("@/lib/staff/default-owner");
+const { poolFor, resetPoolCache } = await import("@/lib/staff/owner-pool.service");
+const { resolveAssignableOwner } = await import("@/lib/staff/reassign");
+const { listAssignableStaff } = await import("@/lib/staff/assignable-staff");
+const { invalidateAssignableStaff } = await import("@/lib/staff/staff-cache");
 const { estimatePrefill, renewPrefill } = await import("@/app/(dashboard)/dashboard/_order/estimate-actions");
 const { quoteOrderAddonsAction } = await import("@/app/(dashboard)/dashboard/orders/[id]/actions");
 const mine = await import("@/lib/deliveries/customer-actions");
@@ -39,6 +47,7 @@ let other = "";
 let customerPublicId = "";
 let order: typeof orders.$inferSelect;
 let ownOrder: typeof orders.$inferSelect;
+let extra: typeof orders.$inferSelect | undefined;
 let delivery: { id: bigint; publicId: string; deliveryDate: string; status: string };
 const sessions: Record<"main" | "other", unknown> = { main: null, other: null };
 const staffIds: bigint[] = [];
@@ -88,7 +97,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  const placed = [order.id, ownOrder.id];
+  const placed = [order.id, ownOrder.id, ...(extra ? [extra.id] : [])];
   await db.delete(subscriptionPauses).where(inArray(subscriptionPauses.orderId, placed));
   await db.delete(deliveries).where(inArray(deliveries.orderId, placed));
   await db.delete(ledgerEntries).where(inArray(ledgerEntries.orderId, placed));
@@ -96,7 +105,7 @@ afterAll(async () => {
   await db.delete(payments).where(inArray(payments.orderId, placed));
   await db.delete(orders).where(inArray(orders.id, placed));
   await db.delete(member).where(inArray(member.userId, staffIds));
-  await db.delete(users).where(inArray(users.id, [...staffIds, order.userId!, ownOrder.userId!]));
+  await db.delete(users).where(inArray(users.id, [...staffIds, order.userId!, ownOrder.userId!, ...(extra ? [extra.userId!] : [])]));
   await db.delete(organization).where(eq(organization.id, other));
 });
 
@@ -153,6 +162,79 @@ describe("another client's admin cannot read the default client's order", () => 
     as("main");
     expect(leaks(await ordersPageData({ q: "Zzcross" }))).not.toEqual([]);
     expect(leaks(await orderDetailData(order.publicId, {}))).not.toEqual([]);
+  });
+});
+
+describe("what another client's admin must not learn", () => {
+  it("not the kitchen's cost or margin", async () => {
+    const snap = await loadCatalogSnapshot();
+    const quote = () => previewPrice({
+      planKey: snap.plans[0].key,
+      selections: { mealSizeId: snap.mealSizes[0].publicId, frequencyKey: "5_day", persons: 1, mealSlots: ["lunch"], includeSaturday: false, includeSunday: false, durationWeeks: 1, startDate: delivery.deliveryDate },
+      contact: { email: "", fullName: "", phone: "", addressLine: "1 St", city: "Toronto", postalCode: "M5V 2T6" },
+    });
+    as("other");
+    expect(await quote()).toMatchObject({ costing: null, costFloor: null, maxStaffDiscount: null });
+    as("main");
+    expect(await quote()).toMatchObject({ costFloor: 4000 });
+  });
+
+  it("not how many orders the default client takes", async () => {
+    const figures = async () => {
+      as("other");
+      const page = await ordersPageData({});
+      const overview = await overviewPageData(ctx.session as never, {});
+      return { stats: page.stats, counts: page.counts, glance: overview.state === "ok" ? await overview.sections.glance : null };
+    };
+    const before = await figures();
+    extra = await placeOrder(main, "second@test.invalid", "+16475550879", "Second Customer");
+    expect(await figures()).toEqual(before);
+  });
+});
+
+describe("who may be handed the default client's work", () => {
+  let invitee = 0n;
+  const publicId = async (id: bigint) => (await db.select({ publicId: users.publicId }).from(users).where(eq(users.id, id)))[0]!.publicId;
+
+  beforeAll(async () => {
+    // Invited to the other client and not yet accepted: no member row anywhere.
+    const email = `invitee-${mark.toLowerCase()}@staff.invalid`;
+    const [u] = await db.insert(users).values({ email, name: "Invitee", role: "admin", createdAt: Date.now() }).returning();
+    invitee = u!.id;
+    await db.insert(invitation).values({ organizationId: other, email, role: "admin", status: "pending", inviterId: staffIds[0]!, expiresAt: new Date(Date.now() + 864e5) });
+    await db.insert(ownerPool).values([...staffIds, invitee].map((userId) => ({ entity: "order" as const, userId, weight: 1 })));
+    await resetPoolCache();
+    await invalidateAssignableStaff();
+  });
+
+  afterAll(async () => {
+    await db.delete(ownerPool).where(inArray(ownerPool.userId, [...staffIds, invitee]));
+    await db.delete(invitation).where(eq(invitation.organizationId, other));
+    await db.delete(users).where(eq(users.id, invitee));
+    await resetPoolCache();
+    await invalidateAssignableStaff();
+  });
+
+  it.each([
+    ["the configured pool", () => poolFor("order")],
+    ["the all-staff fallback", () => activeStaffPool()],
+  ])("%s holds its own staff only", async (_name, pool) => {
+    as("main");
+    const ids = (await pool()).map((m) => m.id);
+    expect(ids).toContain(staffIds[0]);
+    expect(ids).not.toContain(staffIds[1]);
+    expect(ids).not.toContain(invitee);
+  });
+
+  it("the picker and a hand-over refuse the others", async () => {
+    as("main");
+    const [mainStaff, otherStaff] = [await publicId(staffIds[0]!), await publicId(staffIds[1]!)];
+    const listed = (await listAssignableStaff()).map((s) => s.publicId);
+    expect(listed).toContain(mainStaff);
+    expect(listed).not.toContain(otherStaff);
+    expect(listed).not.toContain(await publicId(invitee));
+    await expect(resolveAssignableOwner(otherStaff)).rejects.toThrow();
+    await expect(resolveAssignableOwner(mainStaff)).resolves.toMatchObject({ id: staffIds[0] });
   });
 });
 

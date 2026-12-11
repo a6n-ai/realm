@@ -1,4 +1,5 @@
 import { activeStaffWhere } from "@/lib/staff/staff-roster";
+import { inDefaultClient } from "@/lib/staff/client-staff";
 import { can } from "@/lib/auth/guards";
 import { and, eq } from "drizzle-orm";
 import { ForbiddenError, ValidationError } from "@foundry/commons";
@@ -25,7 +26,7 @@ export async function resolveAssignableOwner(
     .select({ id: users.id, name: users.name })
     .from(users)
     .where(
-      and(eq(users.publicId, ownerPublicId), activeStaffWhere()),
+      and(eq(users.publicId, ownerPublicId), activeStaffWhere(), await inDefaultClient()),
     )
     .limit(1);
   if (!owner) throw new ValidationError("Unknown or ineligible owner");

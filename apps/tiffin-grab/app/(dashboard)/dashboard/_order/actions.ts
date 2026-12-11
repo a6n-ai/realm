@@ -7,6 +7,7 @@ import { requirePermission } from "@/lib/auth/guards";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action";
 import { getSession } from "@/lib/auth/session";
+import { getDefaultOrgId } from "@/lib/services/organizations.service";
 import { db } from "@/db/client";
 import { coupons, orders } from "@/db/schema";
 import { assertInquiriesVisible, inquiriesService } from "@/lib/inquiries/inquiries.service";
@@ -246,7 +247,9 @@ async function quotePrice(
     (await priceWithTax({ selections, catalog, adjustments, address, methodTaxes, reference: "admin-preview", cache: true })).pricing;
   const base = await quote([]);
   const plan = snap.plans.find((p) => p.key === input.planKey);
-  const costing = await loadOrderCosting(input.selections.mealSizeId, base.tiffinCount);
+  // What the kitchen pays is the default client's business, not another client's staff's.
+  const activeClient = (await getSession())?.session.activeOrganizationId;
+  const costing = !activeClient || activeClient === (await getDefaultOrgId()) ? await loadOrderCosting(input.selections.mealSizeId, base.tiffinCount) : null;
   const costFloor = costing?.floor ?? null;
 
   // Customer coupons, then the rep discount on top: the lane createOrder prices through, against
