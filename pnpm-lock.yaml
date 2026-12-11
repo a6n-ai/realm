@@ -2895,11 +2895,11 @@ packages:
       react: ^19
 
   '@relay/sdk@https://codeload.github.com/a6n-ai/relay/tar.gz/a6dac9258d6b69d0e53dd4c8c7ea4c8e3a7a6d3d#path:packages/sdk':
-    resolution: {gitHosted: true, integrity: sha512-Bbnzl6xlYl7c4h9q8j/XwuJ/yA65wZU1cWgyVVIdLoE4hMbiaMMRdUGc5WXq/DGZhlMRgB+XLrFXkpVn/QPkKA==, path: packages/sdk, tarball: https://codeload.github.com/a6n-ai/relay/tar.gz/a6dac9258d6b69d0e53dd4c8c7ea4c8e3a7a6d3d}
+    resolution: {gitHosted: true, path: packages/sdk, tarball: https://codeload.github.com/a6n-ai/relay/tar.gz/a6dac9258d6b69d0e53dd4c8c7ea4c8e3a7a6d3d}
     version: 0.0.0
 
   '@relay/ui@https://codeload.github.com/a6n-ai/relay/tar.gz/a6dac9258d6b69d0e53dd4c8c7ea4c8e3a7a6d3d#path:packages/ui':
-    resolution: {gitHosted: true, integrity: sha512-Bbnzl6xlYl7c4h9q8j/XwuJ/yA65wZU1cWgyVVIdLoE4hMbiaMMRdUGc5WXq/DGZhlMRgB+XLrFXkpVn/QPkKA==, path: packages/ui, tarball: https://codeload.github.com/a6n-ai/relay/tar.gz/a6dac9258d6b69d0e53dd4c8c7ea4c8e3a7a6d3d}
+    resolution: {gitHosted: true, path: packages/ui, tarball: https://codeload.github.com/a6n-ai/relay/tar.gz/a6dac9258d6b69d0e53dd4c8c7ea4c8e3a7a6d3d}
     version: 0.0.0
     peerDependencies:
       react: ^19
