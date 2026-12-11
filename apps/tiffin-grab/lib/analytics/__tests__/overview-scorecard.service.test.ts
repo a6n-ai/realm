@@ -7,7 +7,7 @@ vi.mock("@/lib/auth/session", () => ({ getSession: async () => null }));
 const { db } = await import("@/db/client");
 const { deliveries, deliveryFrequencies, mealSizes, orders, organization, payments, plans, tickets, users } = await import("@/db/schema");
 const { buildAnalyticsScope } = await import("../metrics/scope");
-const { isoDateInZone } = await import("@foundry/commons/util/dates");
+const { eachDate, isoDateInZone } = await import("@foundry/commons/util/dates");
 const { getDailyScorecard, SCORECARD_MAX_DAYS } = await import("../overview.service");
 const { getRevenueReport } = await import("../revenue.service");
 const { getProfitabilityReport } = await import("../profitability.service");
@@ -158,6 +158,10 @@ describe("daily scorecard (integration)", () => {
     const capped = (days: number) =>
       buildAnalyticsScope({ from: String(now - (days - 1) * DAY), to: String(now) }, [], TZ, now);
     expect(await getDailyScorecard(capped(SCORECARD_MAX_DAYS + 2))).toBeNull();
-    expect((await getDailyScorecard(capped(SCORECARD_MAX_DAYS - 1)))!.length).toBeGreaterThanOrEqual(SCORECARD_MAX_DAYS - 1);
+    // Count calendar days, not 24h steps: the window crosses a DST change, so it can span one day fewer at some hours.
+    const atCap = capped(SCORECARD_MAX_DAYS - 1);
+    const span = eachDate(isoDateInZone(atCap.fromMs, TZ), isoDateInZone(atCap.toMs, TZ)).length;
+    expect(span).toBeLessThanOrEqual(SCORECARD_MAX_DAYS);
+    expect((await getDailyScorecard(atCap))!.length).toBeGreaterThanOrEqual(span);
   });
 });
