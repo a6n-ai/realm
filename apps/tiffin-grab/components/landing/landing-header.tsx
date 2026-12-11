@@ -129,7 +129,7 @@ export function LandingHeader({ rating, refer = false, site = "tiffin", faq = tr
           // Plain <a>: HealthGrab is its own host. The separate-kitchen line is a promise, so it stays visible, not in a tooltip.
           <a href={healthHref} className="tg-launch">
             <span className="tg-launch__tag">New</span>
-            <span className="tg-launch__text"><strong>Healthy meals just dropped 🥗</strong> <span className="tg-launch__note">Cooked in a separate kitchen, not ours.</span></span>
+            <span className="tg-launch__text"><strong>We launched healthy meals 🥗</strong> <span className="tg-launch__note">PS: Tiffins and healthy meals are cooked in separate kitchens.</span></span>
             <span className="tg-launch__go">Check it out<ArrowRight aria-hidden className="size-4" strokeWidth={2.25} /></span>
           </a>
         ) : null}
