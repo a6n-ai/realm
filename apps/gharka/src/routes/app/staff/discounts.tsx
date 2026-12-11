@@ -3,7 +3,6 @@ import { DeniedState, ErrorState } from "@foundry/console/error-state";
 import { FormError } from "@foundry/console/form-error";
 import { ListSkeleton } from "@foundry/console/list-skeleton";
 import { ResourceTable } from "@foundry/console/resource-table";
-import { Badge } from "@foundry/ui/badge";
 import { Button } from "@foundry/ui/button";
 import { Checkbox } from "@foundry/ui/checkbox";
 import { Input } from "@foundry/ui/input";
@@ -14,6 +13,7 @@ import { PlusIcon, TicketPercentIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Field } from "../../../components/customers/forms";
 import { Panel } from "../../../components/page/panel";
+import { RowActions, StatusBadge } from "../../../components/page/row-actions";
 import { ResponsiveDialog } from "../../../components/responsive-dialog";
 import { PageHeader } from "../../../components/shell/page-header";
 import { saveDiscountFn, discountsFn } from "../../../lib/discounts/discounts.fns";
@@ -36,6 +36,11 @@ export const Route = createFileRoute("/app/staff/discounts")({
   component: DiscountsPage,
 });
 
+const DUPLICATE = "Another active discount already starts at that many days.";
+const discountError = (err: unknown) => (err instanceof Error && err.message === "duplicate" ? DUPLICATE : errorText(err));
+// The whole row goes back through the save, so a restore meets the duplicate days check.
+const setActive = (d: DiscountRow, active: boolean) => saveDiscountFn({ data: { id: d.id, label: d.label, minDays: d.minDays, percent: d.pct / 100, active } });
+
 function DiscountsPage() {
   const data = Route.useLoaderData();
   const [editing, setEditing] = useState<DiscountRow | "new" | null>(null);
@@ -57,14 +62,15 @@ function DiscountsPage() {
           rows={data.rows}
           offset={0}
           rowKey={(d) => d.id}
-          rowLabel={(d) => d.label}
-          menu={(d) => [{ label: "Edit", onSelect: () => setEditing(d), hidden: !data.canUpdate }]}
           empty={<EmptyState icon={TicketPercentIcon} title="No discounts yet" description="Reward longer plans, e.g. 10% off 26 days or more." action={add} />}
           columns={[
             { header: "Name", kind: "name", cell: (d) => d.label },
             { header: "From", numeric: true, cell: (d) => `${d.minDays} days` },
             { header: "Off", numeric: true, cell: (d) => pctText(d.pct) },
-            { header: "Status", cell: (d) => (d.active ? <Badge variant="secondary">Active</Badge> : <Badge variant="outline">Off</Badge>) },
+            { header: "Status", cell: (d) => <StatusBadge active={d.active} /> },
+            ...(data.canUpdate
+              ? [{ header: "Actions", cell: (d: DiscountRow) => <RowActions noun="discount" active={d.active} onEdit={() => setEditing(d)} setActive={(active) => setActive(d, active)} errorText={discountError} /> }]
+              : []),
           ]}
         />
       </Panel>
@@ -88,7 +94,7 @@ function DiscountDialog({ discount, onClose }: { discount: DiscountRow | null; o
     setPending(true);
     try {
       const res = await saveDiscountFn({ data: { id: discount?.id, label, minDays: Number(minDays), percent: Number(percent), active } });
-      if (!res.ok) return setError(res.code === "duplicate" ? "Another active discount already starts at that many days." : errorText(new Error(res.code)));
+      if (!res.ok) return setError(discountError(new Error(res.code)));
       toast.success(discount ? "Discount saved" : "Discount added");
       await router.invalidate();
       onClose();
