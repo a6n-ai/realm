@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { desc, eq } from "drizzle-orm";
 import { nextWeekday } from "@foundry/commons";
 
-const session: { user: { id: string; role: string } | null } = { user: null };
+const session: { user: { id: string; role: string } | null; session?: { activeOrganizationId: string } } = { user: null };
 vi.mock("@/lib/auth/session", () => ({ getSession: async () => (session.user ? session : null) }));
 // Staff access to a customer's order is an org permission (order:read); org roles are covered in lib/auth tests.
 // Resources this staff caller is refused, so a test can tell which permission an action asks for.
@@ -20,9 +20,10 @@ vi.mock("@foundry/places", async (orig) => ({ ...(await orig<object>()), resolve
 
 const { db } = await import("@/db/client");
 const { deleteNonSystemUsers } = await import("@/db/test-helpers");
-const { customerAddresses, deliveries, ledgerEntries, orderActivities, orders, payments, subscriptionPauses, users } = await import("@/db/schema");
+const { customerAddresses, deliveries, ledgerEntries, member, orderActivities, orders, payments, subscriptionPauses, users } = await import("@/db/schema");
 const { pauseDays } = await import("@/lib/deliveries/pause-days.service");
 const { addressService } = await import("@/lib/services/addresses.service");
+const { getDefaultOrgId } = await import("@/lib/services/organizations.service");
 const { loadCatalogSnapshot } = await import("@/lib/catalog/load");
 const { createOrder } = await import("@/lib/orders/create-order");
 const {
@@ -73,6 +74,14 @@ async function makeOrder(phone: string, fullName: string) {
 async function firstDeliveryOf(order: { id: bigint }) {
   const [row] = await db.select().from(deliveries).where(eq(deliveries.orderId, order.id));
   return row;
+}
+
+/** Signs in as an admin of the default client, where createOrder puts every order. */
+async function actAsStaff(admin: { id: bigint; publicId: string }) {
+  const organizationId = (await getDefaultOrgId())!;
+  await db.insert(member).values({ organizationId, userId: admin.id, role: "admin" }).onConflictDoNothing();
+  session.user = { id: admin.publicId, role: "admin" };
+  session.session = { activeOrganizationId: organizationId };
 }
 
 function actAs(publicId: string) {
@@ -165,7 +174,7 @@ describe("(customer)/me/deliveries actions (integration)", () => {
     const day = await realDay(bOrder);
     const [admin] = await db.insert(users).values({ email: `admin${Math.random().toString(36).slice(2)}@test.invalid`, phone: "+16475550499", role: "admin" }).returning();
 
-    session.user = { id: admin.publicId, role: "admin" };
+    await actAsStaff(admin);
     await expect(pauseMyDays(bOrder.publicId, [day.deliveryDate])).resolves.not.toHaveProperty("error");
     expect(await statusOf(day.id)).toBe("paused");
     await expect(releaseMyDays(bOrder.publicId, "all")).resolves.not.toHaveProperty("error");
@@ -286,13 +295,13 @@ describe("saveDeliveryMeals", () => {
     actAs(owner.publicId);
     await expect(save()).resolves.toMatchObject({ error: expect.stringContaining("confirm your payment") });
     expect(await saved()).toEqual([]);
-    session.user = { id: admin.publicId, role: "admin" };
+    await actAsStaff(admin);
     await expect(save()).resolves.toMatchObject({ ok: true });
   });
 
   it("asks staff for subscription write before the cutoff and order write after it", async () => {
     const { delivery, admin, save } = await setup();
-    session.user = { id: admin.publicId, role: "admin" };
+    await actAsStaff(admin);
     denied.add("subscription");
     await expect(save()).resolves.toMatchObject({ error: expect.stringContaining("permission") });
     await db.update(deliveries).set({ cutoffAt: Date.now() - 1000 }).where(eq(deliveries.id, delivery.id));

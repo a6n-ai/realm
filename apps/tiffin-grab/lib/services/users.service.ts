@@ -11,7 +11,7 @@ import { SessionUpdatableService } from "./session-service";
 import { requireUserId } from "@/lib/identity/user-ids";
 import { recordAudit } from "@/lib/identity/audit";
 import { pickUserWritable } from "./users-writable";
-import { invalidateAssignableStaff } from "@/lib/staff/assignable-staff";
+import { invalidateAssignableStaff } from "@/lib/staff/staff-cache";
 import { createLogger } from "@foundry/commons/logger";
 
 // Never let credential hashes reach the audit trail (brute-forceable), and drop

@@ -139,17 +139,14 @@ describe("auth chain queries per GET server function", () => {
     });
     await measure("loadDashboardContext", asFn(loadDashboardContext));
     // The layout's own branches vary with the rows other db tests leave (settings, feed); before: 17 queries, 8 rounds.
-    const { loadDashboardContext: layout, guard: guarded, "guard+staffSession": both, ...auth } = out;
+    const { loadDashboardContext: layout, ...auth } = out;
     expect(layout!.rounds).toBeLessThanOrEqual(6);
     expect(layout!.queries).toBeLessThanOrEqual(18);
-    // guard() also asks which client is the default, beside the other lookups: one more query, and no more rounds.
-    // Which answers first varies, so its rounds are a ceiling.
-    expect([guarded!.queries, both!.queries]).toEqual([4, 5]);
-    expect(guarded!.rounds).toBeLessThanOrEqual(3);
-    expect(both!.rounds).toBeLessThanOrEqual(4);
     expect(auth).toEqual({
+      guard: { queries: 3, rounds: 3 },
       staffSession: { queries: 4, rounds: 3 },
       checkStaffGate: { queries: 4, rounds: 3 },
+      "guard+staffSession": { queries: 4, rounds: 4 },
     });
   });
 

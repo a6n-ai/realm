@@ -1,25 +1,22 @@
 import { activeStaffWhere } from "@/lib/staff/staff-roster";
-import { asc } from "drizzle-orm";
+import { and, asc, eq, inArray, type SQL } from "drizzle-orm";
 import { db } from "@/db/client";
-import { users } from "@/db/schema";
-import { configCache } from "@/lib/cache";
+import { member, users } from "@/db/schema";
+import { requireStaffOrg } from "@/lib/auth/org-access";
+import { staffCache } from "@/lib/staff/staff-cache";
 
-// Owner pickers read the roster on every inquiry and order page. Every users write that can change
-// role, status, name or system flag evicts it (see users.service and the Better Auth user hooks).
-const staffCache = configCache("assignable-staff");
+// Owner pickers read the roster on every inquiry and order page, so it is cached.
 
-export async function invalidateAssignableStaff(): Promise<void> {
-  await staffCache.evictAll();
+async function roster(where: SQL | undefined) {
+  const rows = await db.select({ publicId: users.publicId, name: users.name }).from(users).where(where).orderBy(asc(users.name));
+  return rows.map((r) => ({ publicId: r.publicId, name: r.name ?? "Staff" }));
 }
 
-export function listAssignableStaff(): Promise<{ publicId: string; name: string }[]> {
-  return staffCache.getOrSet("all", async () => {
-    const rows = await db
-      .select({ publicId: users.publicId, name: users.name })
-      .from(users)
-      .where(activeStaffWhere())
-      .orderBy(asc(users.name));
-
-    return rows.map((r) => ({ publicId: r.publicId, name: r.name ?? "Staff" }));
-  });
+/** Everyone for the default client; another client's staff see only their own team. */
+export async function listAssignableStaff(): Promise<{ publicId: string; name: string }[]> {
+  const ownClient = await requireStaffOrg();
+  if (ownClient == null) return staffCache.getOrSet("all", () => roster(activeStaffWhere()));
+  // Not cached: member writes do not evict this cache.
+  const team = db.select({ id: member.userId }).from(member).where(eq(member.organizationId, ownClient));
+  return roster(and(activeStaffWhere(), inArray(users.id, team)));
 }

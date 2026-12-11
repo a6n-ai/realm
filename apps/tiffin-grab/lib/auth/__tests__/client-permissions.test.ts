@@ -31,9 +31,10 @@ const APP_WIDE: Record<string, string[]>[] = [
   { wallet: ["give"] },
   { customer: ["read"] },
   { notification: ["send"] },
-  { order: ["read"] },
+  { order: ["write"] },
+  { order: ["cancel"] },
 ];
-const PER_CLIENT: Record<string, string[]>[] = [{ delivery: ["manage"] }, { member: ["update"] }, { invitation: ["create"], staff: ["invite"] }];
+const PER_CLIENT: Record<string, string[]>[] = [{ order: ["read"] }, { delivery: ["manage"] }, { member: ["update"] }, { invitation: ["create"], staff: ["invite"] }];
 
 beforeEach(() => {
   ctx.active = "main";

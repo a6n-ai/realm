@@ -170,7 +170,7 @@ export async function saveDeliveryMeals(deliveryPublicId: string, picks: MealPic
     if (typeof deliveryPublicId !== "string" || !isPickList(picks)) throw new ValidationError("Send a list of dishes and meal counts");
     await assertCanManageDelivery(deliveryPublicId);
     let staffAfterCutoff = false;
-    if (await callerIsStaff()) {
+    if (await callerIsStaff({ delivery: deliveryPublicId })) {
       const [row] = await db.select({ cutoffAt: deliveries.cutoffAt }).from(deliveries).where(eq(deliveries.publicId, deliveryPublicId)).limit(1);
       staffAfterCutoff = !!row && isCutoffPassed(row.cutoffAt, Date.now());
       await requirePermission(staffAfterCutoff ? { order: ["write"] } : { subscription: ["write"] });

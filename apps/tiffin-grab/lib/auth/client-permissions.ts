@@ -12,6 +12,7 @@ const PER_CLIENT: Record<string, readonly string[]> = {
   ac: statement.ac,
   staff: statement.staff,
   delivery: ["manage"],
+  order: ["read"],
 };
 
 export function isPerClient(perms: Record<string, string[]>): boolean {

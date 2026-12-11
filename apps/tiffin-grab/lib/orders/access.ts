@@ -6,28 +6,45 @@ import { db } from "@/db/client";
 import { deliveries, orders, payments } from "@/db/schema";
 import { getSession } from "@/lib/auth/session";
 import { can } from "@/lib/auth/guards";
+import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs";
+import { getDefaultOrgId } from "@/lib/services/organizations.service";
+import { sees } from "@/lib/tenant/org-scope";
 import { isStaffRole } from "@/lib/roles";
 import { REJECTED } from "@/lib/payments/status";
 import { currentUserId } from "@/lib/services/session-service";
 import { isPaymentReviewStatus } from "./display-status";
 
-// Staff (admin or member) with order:read may manage ANY customer order/delivery; a plain customer only their own.
-export async function callerIsStaff(): Promise<boolean> {
+export type StaffTarget = { order: string } | { delivery: string };
+
+/**
+ * Staff with order:read may manage any order or delivery of their active client. Another client's staff only view
+ * theirs until order:write is opened to them.
+ */
+export async function callerIsStaff(target: StaffTarget): Promise<boolean> {
   const session = await getSession();
-  return session != null && isStaffRole(session.user.role) && (await can({ order: ["read"] }));
+  if (session == null || !isStaffRole(session.user.role) || !(await can({ order: ["read"] }))) return false;
+  const visible = await resolveSessionVisibleOrgIds(session);
+  if (visible === "all") return true;
+  const query = db.select({ organizationId: orders.organizationId }).from(orders);
+  const [row] =
+    "order" in target
+      ? await query.where(eq(orders.publicId, target.order)).limit(1)
+      : await query.innerJoin(deliveries, eq(deliveries.orderId, orders.id)).where(eq(deliveries.publicId, target.delivery)).limit(1);
+  if (!row?.organizationId || !sees(visible, row.organizationId)) return false;
+  return row.organizationId === (await getDefaultOrgId()) || can({ order: ["write"] });
 }
 
 // Passes if the caller is staff, or owns the order. Not-owned and not-existent both throw the same
 // NotFoundError — no existence oracle for another customer's data.
 export async function assertCanManageOrder(orderPublicId: string): Promise<void> {
-  if (await callerIsStaff()) return;
+  if (await callerIsStaff({ order: orderPublicId })) return;
   const userId = await currentUserId();
   if (userId == null) throw new NotFoundError("Subscription not found");
   await assertOwnsOrder(userId, orderPublicId);
 }
 
 export async function assertCanManageDelivery(deliveryPublicId: string): Promise<void> {
-  if (await callerIsStaff()) return;
+  if (await callerIsStaff({ delivery: deliveryPublicId })) return;
   const userId = await currentUserId();
   if (userId == null) throw new NotFoundError("Delivery not found");
   await assertOwnsDelivery(userId, deliveryPublicId);
@@ -46,7 +63,7 @@ export async function orderPaymentLocked(orderPublicId: string): Promise<boolean
 
 // A customer's plan is read-only until payment is confirmed (meal picks included); staff can always act.
 export async function assertOrderUnlocked(orderPublicId: string): Promise<void> {
-  if (await callerIsStaff()) return;
+  if (await callerIsStaff({ order: orderPublicId })) return;
   if (await orderPaymentLocked(orderPublicId)) {
     throw new ValidationError("You can edit your plan once we confirm your payment.");
   }
