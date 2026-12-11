@@ -6,7 +6,17 @@ import { ArchiveIcon, PencilIcon, RotateCcwIcon } from "lucide-react";
 import { useState } from "react";
 import { errorText } from "../../lib/error-copy";
 
-export const StatusBadge = ({ active }: { active: boolean }) => (active ? <Badge variant="secondary">Active</Badge> : <Badge variant="outline">Retired</Badge>);
+export const StatusBadge = ({ active }: { active: boolean }) =>
+  active ? (
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ok">
+      <span aria-hidden className="size-1.5 rounded-full bg-ok" />
+      Active
+    </span>
+  ) : (
+    <Badge variant="outline" className="font-normal [--ui-badge-tone:var(--muted-foreground)]">
+      Retired
+    </Badge>
+  );
 
 /** Edit and Retire or Restore, shown in the row. Render it only for someone who may change the list. */
 export function RowActions({
