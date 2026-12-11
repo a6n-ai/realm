@@ -25,6 +25,22 @@ export type CreateDishInput = z.infer<typeof createDishSchema>;
 export const updateDishSchema = createDishSchema.extend({ id, active: z.boolean() });
 export type UpdateDishInput = z.infer<typeof updateDishSchema>;
 
+export const setActiveSchema = z.object({ kind: z.enum(["plan", "meal_size", "dish", "category", "ingredient"]), id, active: z.boolean() });
+export type SetActiveInput = z.infer<typeof setActiveSchema>;
+
+const tiers = <T extends z.ZodType>(value: T) => z.object({ S: value, M: value, L: value });
+export const updatePlanSchema = z.object({
+  id,
+  name: z.string().trim().min(1).max(64),
+  description: z.string().trim().max(500).optional(),
+  kcal: tiers(z.number().int().positive()),
+  protein: tiers(z.number().int().min(0).nullable()),
+});
+export type UpdatePlanInput = z.infer<typeof updatePlanSchema>;
+
+export const updateCategorySchema = z.object({ id, label: z.string().trim().min(1).max(64), sortOrder: z.number().int().min(0).max(1000) });
+export type UpdateCategoryInput = z.infer<typeof updateCategorySchema>;
+
 export const dishPlansSchema = z.object({ dishId: id, planKeys: z.array(planKey).max(20) });
 export type DishPlansInput = z.infer<typeof dishPlansSchema>;
 

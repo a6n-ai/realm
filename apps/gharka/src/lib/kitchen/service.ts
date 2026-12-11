@@ -15,6 +15,25 @@ export const SLOTS = [
   { code: "DN", key: "dinner", label: "Dinner" },
 ] as const;
 
+export type CategoryOption = { key: string; code: string; label: string; active: boolean };
+
+/** The five meals under their dish_categories label, in the kitchen's order. A meal with no row yet keeps the SLOTS label. */
+export async function categoryOptions(db: CrmDb, org: string): Promise<CategoryOption[]> {
+  const rows = await db.all<{ key: string; label: string; enabled: number; sort_order: number }>(
+    sql`SELECT key, label, enabled, sort_order FROM dish_categories WHERE organization_id = ${org}`,
+  );
+  return SLOTS.map((s, i) => {
+    const row = rows.find((r) => r.key === s.key);
+    return { at: row?.sort_order ?? i, option: { key: s.key, code: s.code, label: row?.label ?? s.label, active: row ? Boolean(row.enabled) : true } };
+  })
+    .sort((a, b) => a.at - b.at)
+    .map((c) => c.option);
+}
+
+/** What a recipe line may use: ingredients in use, and retired ones the recipe already has. */
+export const pickableIngredients = <T extends { id: string; active: boolean }>(all: T[], inRecipe: string[]) =>
+  all.filter((i) => i.active || inRecipe.includes(i.id));
+
 export type PlanRow = {
   key: string;
   name: string;
@@ -38,6 +57,7 @@ export type IngredientRow = {
   costPer100g: number;
   menuWording: string | null;
   usedIn: number;
+  active: boolean;
 };
 export type DishRow = { id: string; code: string; option: string; name: string; veg: boolean; region: string | null; description: string | null; byPlan: Record<string, Totals> };
 export type DishDetail = DishRow & {
@@ -175,6 +195,7 @@ export function createKitchenService(db: CrmDb, org: string) {
         costPer100g: costPer100gServed({ buyPerKg: Number(r.buy_per_kg), yield: Number(r.yield) }),
         menuWording: r.menu_wording as string | null,
         usedIn: Number(r.used_in),
+        active: Boolean(r.active),
       }));
     },
 
@@ -184,9 +205,10 @@ export function createKitchenService(db: CrmDb, org: string) {
         sql`SELECT id, code, category, option, name, veg, region, description FROM dishes WHERE organization_id = ${org} AND cycle_day = ${cycleDay} AND active = 1 ORDER BY option`,
       );
       const ofDay = sql`IN (SELECT id FROM dishes WHERE organization_id = ${org} AND cycle_day = ${cycleDay})`;
-      const [lines, p, links] = await Promise.all([linesFor(sql`r.dish_id ${ofDay}`), portions(), planLinks(sql`l.dish_id ${ofDay}`)]);
+      const [lines, p, links, categories] = await Promise.all([linesFor(sql`r.dish_id ${ofDay}`), portions(), planLinks(sql`l.dish_id ${ofDay}`), categoryOptions(db, org)]);
       return SLOTS.map((s) => ({
         ...s,
+        label: categories.find((c) => c.key === s.key)?.label ?? s.label,
         dishes: dishes
           .filter((d) => d.category === s.key)
           .map((d): DishRow => ({ id: d.id, code: d.code, option: d.option, name: d.name, veg: Boolean(d.veg), region: d.region, description: d.description, byPlan: byPlan(lines, p, d, tier, links.get(d.id) ?? []) })),

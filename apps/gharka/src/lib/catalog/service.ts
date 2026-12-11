@@ -3,10 +3,19 @@ import { sql } from "drizzle-orm";
 import { customAlphabet } from "nanoid";
 import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
-import { calorieRange, type Line, servingsOf, totals } from "../kitchen/nutrition";
-import { SLOTS, tierFactors } from "../kitchen/service";
+import { calorieRange, type Line, servingsOf, type Tier, totals } from "../kitchen/nutrition";
+import { categoryOptions, SLOTS, tierFactors } from "../kitchen/service";
 import { type MealsId, type PortionId, TIER_OF } from "../plan-builder";
-import type { CreateDishInput, DishPlansInput, RecipeInput, UpdateDishInput, UpdateMealSizeInput } from "./schemas";
+import type {
+  CreateDishInput,
+  DishPlansInput,
+  RecipeInput,
+  SetActiveInput,
+  UpdateCategoryInput,
+  UpdateDishInput,
+  UpdateMealSizeInput,
+  UpdatePlanInput,
+} from "./schemas";
 import { vegCheck, type VegReason } from "./veg";
 
 export type MealSizeRow = {
@@ -22,7 +31,30 @@ export type MealSizeRow = {
   kcalMax: number;
   items: { id: string; category: string; label: string; gu: number }[];
 };
-export type CatalogDishRow = { id: string; code: string; name: string; category: string | null; veg: boolean; cycleDay: number; active: boolean; planKeys: string[] };
+export type CatalogDishRow = {
+  id: string;
+  code: string;
+  name: string;
+  category: string | null;
+  slot: string;
+  veg: boolean;
+  region: string | null;
+  description: string | null;
+  image: string | null;
+  cycleDay: number;
+  active: boolean;
+  planKeys: string[];
+};
+export type StaffPlanRow = {
+  id: string;
+  key: string;
+  name: string;
+  description: string | null;
+  kcal: Record<Tier, number>;
+  protein: Record<Tier, number | null>;
+  active: boolean;
+};
+export type CategoryRow = { id: string; key: string; label: string; sortOrder: number; servingsPerGu: number; active: boolean; dishes: number; plans: string[] };
 type Refusal = { ok: false; code: "invalid" | "not_found" | "no_recipe" | VegReason };
 export type CatalogResult = { ok: true } | Refusal;
 
@@ -30,6 +62,14 @@ const invalid = { ok: false, code: "invalid" } as const;
 const notFound = { ok: false, code: "not_found" } as const;
 const suffix = customAlphabet("ABCDEFGHJKLMNPQRSTUVWXYZ23456789", 6);
 const appCode = () => `APP-${suffix()}`;
+// The flag each kind retires by: fixed names, never from input.
+const FLAGS = {
+  plan: { table: "plans", column: "active" },
+  meal_size: { table: "meal_sizes", column: "active" },
+  dish: { table: "dishes", column: "active" },
+  category: { table: "dish_categories", column: "enabled" },
+  ingredient: { table: "ingredients", column: "active" },
+} as const;
 const changed = (r: unknown) => (r as { meta?: { changes?: number } })?.meta?.changes === 1;
 
 // Dishes, recipes and meal sizes, bound to one organisation. Every write is audited in its own batch.
@@ -39,7 +79,9 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
     return sql`INSERT INTO audit_log (id, created_at, created_by, organization_id, action, actor_id, target, data)
       SELECT ${newId("aud")}, ${at}, ${actor.userId}, ${org}, ${action}, ${actor.userId}, ${target}, ${JSON.stringify(data)}`;
   };
-  const dishOf = async (id: string) => (await db.all<{ veg: number }>(sql`SELECT veg FROM dishes WHERE id = ${id} AND organization_id = ${org}`))[0];
+  const dishOf = async (id: string) =>
+    (await db.all<{ veg: number; category: string | null }>(sql`SELECT veg, category FROM dishes WHERE id = ${id} AND organization_id = ${org}`))[0];
+  const retiredCategory = async (key: string) => (await categoryOptions(db, org)).some((c) => c.key === key && !c.active);
   const plans = () => db.all<{ id: string; key: string; veg_only: number }>(sql`SELECT id, key, veg_only FROM plans WHERE organization_id = ${org}`);
   // The old offeredTo column says what dish_plans says.
   const syncOfferedTo = (dishId: string, actor: Actor) =>
@@ -71,6 +113,75 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
   };
 
   return {
+    /** Every plan, retired ones too, for staff. Customers see createKitchenService().plans(). */
+    async staffPlans(): Promise<StaffPlanRow[]> {
+      const rows = await db.all<{ id: string; key: string; name: string; description: string | null; active: number; kcal_s: number; kcal_m: number; kcal_l: number; protein_s: number | null; protein_m: number | null; protein_l: number | null }>(
+        sql`SELECT id, key, name, description, active, kcal_s, kcal_m, kcal_l, protein_s, protein_m, protein_l FROM plans WHERE organization_id = ${org} ORDER BY sort_order`,
+      );
+      return rows.map((r) => ({
+        id: r.id,
+        key: r.key,
+        name: r.name,
+        description: r.description,
+        kcal: { S: r.kcal_s, M: r.kcal_m, L: r.kcal_l },
+        protein: { S: r.protein_s, M: r.protein_m, L: r.protein_l },
+        active: Boolean(r.active),
+      }));
+    },
+
+    async updatePlan(input: UpdatePlanInput, actor: Actor): Promise<CatalogResult> {
+      const [upd] = await atomic(db, () => [
+        sql`UPDATE plans SET name = ${input.name}, description = ${input.description || null}, kcal_s = ${input.kcal.S}, kcal_m = ${input.kcal.M}, kcal_l = ${input.kcal.L},
+            protein_s = ${input.protein.S}, protein_m = ${input.protein.M}, protein_l = ${input.protein.L}, updated_at = ${Date.now()}, updated_by = ${actor.userId}
+          WHERE id = ${input.id} AND organization_id = ${org}`,
+        { onlyIfPreviousChanged: 1 as const, query: audit(actor, "plan.update", input.id, input) },
+      ]);
+      return changed(upd) ? { ok: true } : notFound;
+    },
+
+    async categories(): Promise<CategoryRow[]> {
+      const [rows, links] = await Promise.all([
+        db.all<{ id: string; key: string; label: string; enabled: number; sort_order: number; tu_unit_size: number; dishes: number }>(
+          sql`SELECT c.id, c.key, c.label, c.enabled, c.sort_order, c.tu_unit_size,
+              (SELECT count(*) FROM dishes d WHERE d.organization_id = c.organization_id AND d.category = c.key) AS dishes
+            FROM dish_categories c WHERE c.organization_id = ${org} ORDER BY c.sort_order, c.rowid`,
+        ),
+        db.all<{ category_id: string; name: string }>(
+          sql`SELECT l.category_id, p.name FROM category_plans l JOIN plans p ON p.id = l.plan_id WHERE l.organization_id = ${org} ORDER BY p.sort_order`,
+        ),
+      ]);
+      return rows.map((r) => ({
+        id: r.id,
+        key: r.key,
+        label: r.label,
+        sortOrder: r.sort_order,
+        servingsPerGu: r.tu_unit_size / 100,
+        active: Boolean(r.enabled),
+        dishes: r.dishes,
+        plans: links.filter((l) => l.category_id === r.id).map((l) => l.name),
+      }));
+    },
+
+    async updateCategory(input: UpdateCategoryInput, actor: Actor): Promise<CatalogResult> {
+      const [upd] = await atomic(db, () => [
+        sql`UPDATE dish_categories SET label = ${input.label}, sort_order = ${input.sortOrder}, updated_at = ${Date.now()}, updated_by = ${actor.userId}
+          WHERE id = ${input.id} AND organization_id = ${org}`,
+        { onlyIfPreviousChanged: 1 as const, query: audit(actor, "category.update", input.id, input) },
+      ]);
+      return changed(upd) ? { ok: true } : notFound;
+    },
+
+    /** Retire or restore: the flag only, so nothing else on the row can be lost. */
+    async setActive({ kind, id, active }: SetActiveInput, actor: Actor): Promise<CatalogResult> {
+      const { table, column } = FLAGS[kind];
+      const [upd] = await atomic(db, () => [
+        sql`UPDATE ${sql.identifier(table)} SET ${sql.identifier(column)} = ${active ? 1 : 0}, updated_at = ${Date.now()}, updated_by = ${actor.userId}
+          WHERE id = ${id} AND organization_id = ${org}`,
+        { onlyIfPreviousChanged: 1 as const, query: audit(actor, `${kind}.update`, id, { active }) },
+      ]);
+      return changed(upd) ? { ok: true } : notFound;
+    },
+
     async mealSizes(): Promise<MealSizeRow[]> {
       const [sizes, items, kcal] = await Promise.all([
         db.all<{ id: string; plan_id: string; plan_key: string; plan_name: string; tier: PortionId; meals: MealsId; name: string; base_price: number; active: number }>(
@@ -136,8 +247,8 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
 
     async dishes(): Promise<CatalogDishRow[]> {
       const [rows, links] = await Promise.all([
-        db.all<{ id: string; code: string; name: string; category: string | null; veg: number; cycle_day: number; active: number }>(
-          sql`SELECT id, code, name, category, veg, cycle_day, active FROM dishes WHERE organization_id = ${org} ORDER BY cycle_day, code`,
+        db.all<{ id: string; code: string; name: string; category: string | null; slot: string; veg: number; region: string | null; description: string | null; image: string | null; cycle_day: number; active: number }>(
+          sql`SELECT id, code, name, category, slot, veg, region, description, image, cycle_day, active FROM dishes WHERE organization_id = ${org} ORDER BY cycle_day, code`,
         ),
         db.all<{ dish_id: string; key: string }>(
           sql`SELECT l.dish_id, p.key FROM dish_plans l JOIN plans p ON p.id = l.plan_id WHERE l.organization_id = ${org} ORDER BY p.sort_order`,
@@ -145,13 +256,13 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
       ]);
       const keys = new Map<string, string[]>();
       for (const l of links) keys.set(l.dish_id, [...(keys.get(l.dish_id) ?? []), l.key]);
-      return rows.map((r) => ({ id: r.id, code: r.code, name: r.name, category: r.category, veg: Boolean(r.veg), cycleDay: r.cycle_day, active: Boolean(r.active), planKeys: keys.get(r.id) ?? [] }));
+      return rows.map(({ cycle_day, ...r }) => ({ ...r, veg: Boolean(r.veg), cycleDay: cycle_day, active: Boolean(r.active), planKeys: keys.get(r.id) ?? [] }));
     },
 
     /** A dish made in the app: outside the 14-day cycle, and on no plan until it has a recipe. */
     async createDish(input: CreateDishInput, actor: Actor): Promise<{ ok: true; id: string; code: string } | Refusal> {
       const slot = SLOTS.find((s) => s.key === input.category)?.code;
-      if (!slot) return invalid;
+      if (!slot || (await retiredCategory(input.category))) return invalid;
       for (let attempt = 0; attempt < 5; attempt += 1) {
         const id = newId("dsh");
         const code = newCode();
@@ -169,9 +280,11 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
     },
 
     async updateDish(input: UpdateDishInput, actor: Actor): Promise<CatalogResult> {
-      if (!(await dishOf(input.id))) return notFound;
+      const dish = await dishOf(input.id);
+      if (!dish) return notFound;
       const slot = SLOTS.find((s) => s.key === input.category)?.code;
-      if (!slot) return invalid;
+      // A dish already in a retired meal keeps it; none moves into one.
+      if (!slot || (input.category !== dish.category && (await retiredCategory(input.category)))) return invalid;
       const [used, vegPlans] = await Promise.all([
         db.all<{ veg: number }>(sql`SELECT DISTINCT i.veg FROM recipe_lines r JOIN ingredients i ON i.id = r.ingredient_id
           WHERE r.dish_id = ${input.id} AND r.organization_id = ${org}`),

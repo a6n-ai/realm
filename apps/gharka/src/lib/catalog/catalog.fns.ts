@@ -2,8 +2,18 @@ import { createServerFn } from "@tanstack/react-start";
 import { env } from "cloudflare:workers";
 import { depsFor } from "../deps";
 import { read, refusing, WRITE } from "../guarded.fns";
+import { categoryOptions } from "../kitchen/service";
 import { validate } from "../schemas";
-import { createDishSchema, dishPlansSchema, recipeSchema, updateDishSchema, updateMealSizeSchema } from "./schemas";
+import {
+  createDishSchema,
+  dishPlansSchema,
+  recipeSchema,
+  setActiveSchema,
+  updateCategorySchema,
+  updateDishSchema,
+  updateMealSizeSchema,
+  updatePlanSchema,
+} from "./schemas";
 import { createCatalogService } from "./service";
 
 const svc = (organizationId: string) => createCatalogService(depsFor(env).db, organizationId);
@@ -13,8 +23,32 @@ export const mealSizesFn = createServerFn({ method: "GET" }).handler(() =>
 );
 
 export const catalogDishesFn = createServerFn({ method: "GET" }).handler(() =>
-  read("kitchen:read", async (actor) => ({ dishes: await svc(actor.organizationId).dishes(), canEdit: actor.permissions.includes("kitchen:update") })),
+  read("kitchen:read", async (actor) => {
+    const s = svc(actor.organizationId);
+    return {
+      dishes: await s.dishes(),
+      categories: await s.categories(),
+      options: await categoryOptions(depsFor(env).db, actor.organizationId),
+      canEdit: actor.permissions.includes("kitchen:update"),
+    };
+  }),
 );
+
+export const catalogPlansFn = createServerFn({ method: "GET" }).handler(() =>
+  read("kitchen:read", async (actor) => ({ plans: await svc(actor.organizationId).staffPlans(), canEdit: actor.permissions.includes("kitchen:update") })),
+);
+
+export const setActiveFn = createServerFn({ method: "POST" })
+  .validator(validate(setActiveSchema))
+  .handler(({ data }) => refusing(WRITE("kitchen:update"), (actor) => svc(actor.organizationId).setActive(data, actor)));
+
+export const updatePlanFn = createServerFn({ method: "POST" })
+  .validator(validate(updatePlanSchema))
+  .handler(({ data }) => refusing(WRITE("kitchen:update"), (actor) => svc(actor.organizationId).updatePlan(data, actor)));
+
+export const updateCategoryFn = createServerFn({ method: "POST" })
+  .validator(validate(updateCategorySchema))
+  .handler(({ data }) => refusing(WRITE("kitchen:update"), (actor) => svc(actor.organizationId).updateCategory(data, actor)));
 
 export const updateMealSizeFn = createServerFn({ method: "POST" })
   .validator(validate(updateMealSizeSchema))

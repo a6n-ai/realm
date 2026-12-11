@@ -3,10 +3,12 @@ import { beforeAll, beforeEach, expect, test } from "vitest";
 import { actorOf, clearCatalogueStmts, importCatalogue, insertOrg, orgStmt, TEST_ORG } from "../../../../test/helpers";
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
+import { createKitchenService, pickableIngredients } from "../../kitchen/service";
 import { createCatalogService } from "../service";
 
 const owner = actorOf("usr_o", "Olive", "owner");
 const svc = (org = TEST_ORG, newCode?: () => string) => createCatalogService(getDb(env), org, newCode);
+const kitchen = () => createKitchenService(getDb(env), TEST_ORG);
 const first = <T>(query: string) => env.DB.prepare(query).first<T>();
 const all = async (query: string) => (await env.DB.prepare(query).all()).results;
 const idOf = async (table: string, where: string) => (await first<{ id: string }>(`select id from ${table} where ${where}`))!.id;
@@ -184,4 +186,90 @@ test("dish writes never cross kitchens", async () => {
   expect(await other.saveRecipe({ dishId, planKey: "balanced", lines: [] }, owner)).toEqual(missing);
   expect(await other.dishes()).toEqual([]);
   expect(await links("D01-BF-V1")).toEqual(["balanced", "vegetarian"]);
+});
+
+const lunchCategory = () => idOf("dish_categories", "key = 'lunch'");
+const balancedPlan = () => idOf("plans", "key = 'balanced'");
+
+test("retiring a dish keeps region, description and image", async () => {
+  const id = await chickenDish();
+  await env.DB.prepare("update dishes set region = 'Punjabi', description = 'Slow cooked', image = 'https://x.io/a.webp' where id = ?").bind(id).run();
+  expect(await svc().setActive({ kind: "dish", id, active: false }, owner)).toEqual({ ok: true });
+  expect(await first(`select region, description, image, active from dishes where id = '${id}'`)).toEqual({ region: "Punjabi", description: "Slow cooked", image: "https://x.io/a.webp", active: 0 });
+  expect((await svc().dishes()).find((d) => d.id === id)).toMatchObject({ active: false, region: "Punjabi", description: "Slow cooked", image: "https://x.io/a.webp" });
+  expect(await audits("dish.update")).toBe(1);
+});
+
+test("a retired plan stays in the staff list, leaves the public one, and can be restored", async () => {
+  const id = await balancedPlan();
+  const publicKeys = async () => (await kitchen().plans()).map((p) => p.key);
+  expect(await svc().setActive({ kind: "plan", id, active: false }, owner)).toEqual({ ok: true });
+  expect((await svc().staffPlans()).find((p) => p.id === id)).toMatchObject({ key: "balanced", active: false });
+  expect(await publicKeys()).not.toContain("balanced");
+  expect(await svc().setActive({ kind: "plan", id, active: true }, owner)).toEqual({ ok: true });
+  expect(await publicKeys()).toContain("balanced");
+  expect(await audits("plan.update")).toBe(2);
+});
+
+test("saving a dish's plans keeps its link to a retired plan", async () => {
+  await svc().setActive({ kind: "plan", id: await balancedPlan(), active: false }, owner);
+  expect(await svc().setDishPlans({ dishId: await idliDish(), planKeys: ["balanced", "vegetarian"] }, owner)).toEqual({ ok: true });
+  expect(await links("D01-BF-V1")).toEqual(["balanced", "vegetarian"]);
+});
+
+test("setting a flag on another kitchen's row is not found, for every kind", async () => {
+  const other = svc(await insertOrg());
+  const size = await sizeNamed("balanced-medium-full");
+  const rows = [
+    ["plan", await balancedPlan(), "plans", "active"],
+    ["meal_size", size.id, "meal_sizes", "active"],
+    ["dish", await idliDish(), "dishes", "active"],
+    ["category", await lunchCategory(), "dish_categories", "enabled"],
+    ["ingredient", await idli(), "ingredients", "active"],
+  ] as const;
+  for (const [kind, id, table, column] of rows) {
+    expect(await other.setActive({ kind, id, active: false }, owner)).toEqual({ ok: false, code: "not_found" });
+    expect(await first(`select ${column} as flag from ${table} where id = '${id}'`)).toEqual({ flag: 1 });
+    expect(await svc().setActive({ kind, id, active: false }, owner)).toEqual({ ok: true });
+    expect(await first(`select ${column} as flag from ${table} where id = '${id}'`)).toEqual({ flag: 0 });
+    expect(await audits(`${kind}.update`)).toBe(1);
+  }
+});
+
+test("a plan edit saves its name, description and targets, is audited, and stays in its kitchen", async () => {
+  const id = await balancedPlan();
+  const edit = { id, name: "Everyday", description: undefined, kcal: { S: 1500, M: 1800, L: 2100 }, protein: { S: 60, M: null, L: 0 } };
+  expect(await svc(await insertOrg()).updatePlan(edit, owner)).toEqual({ ok: false, code: "not_found" });
+  expect(await audits("plan.update")).toBe(0);
+  expect(await svc().updatePlan(edit, owner)).toEqual({ ok: true });
+  expect((await svc().staffPlans()).find((p) => p.id === id)).toMatchObject({ name: "Everyday", description: null, kcal: edit.kcal, protein: edit.protein });
+  expect(await audits("plan.update")).toBe(1);
+});
+
+test("a retired ingredient leaves the recipe picker, and a recipe already using it still saves", async () => {
+  const id = await idli();
+  await svc().setActive({ kind: "ingredient", id, active: false }, owner);
+  const all = await kitchen().ingredients();
+  expect(pickableIngredients(all, []).map((i) => i.id)).not.toContain(id);
+  expect(pickableIngredients(all, [id]).map((i) => i.id)).toContain(id);
+  expect(await svc().saveRecipe({ dishId: await idliDish(), planKey: "balanced", lines: [{ ingredientId: id, role: "C", grams: 90 }] }, owner)).toEqual({ ok: true });
+});
+
+test("a retired category takes no new dish, and a dish already in it can still be saved", async () => {
+  const id = await chickenDish();
+  await svc().setActive({ kind: "category", id: await lunchCategory(), active: false }, owner);
+  expect(await svc().createDish(dish, owner)).toEqual({ ok: false, code: "invalid" });
+  expect(await svc().updateDish({ ...dish, id, name: "Chicken Curry", veg: false, active: true }, owner)).toEqual({ ok: true });
+  expect(await svc().updateDish({ ...dish, id: await idliDish(), active: true }, owner)).toEqual({ ok: false, code: "invalid" });
+});
+
+test("categories list their plans, dishes and servings, and take a new label and order", async () => {
+  const lunch = (await svc().categories()).find((c) => c.key === "lunch")!;
+  expect(lunch).toMatchObject({ label: "Lunch", active: true, dishes: 1 });
+  expect(lunch.plans.length).toBe((await svc().staffPlans()).length);
+  expect(lunch.servingsPerGu).toBeGreaterThan(0);
+  expect(await svc(await insertOrg()).updateCategory({ id: lunch.id, label: "Tiffin", sortOrder: 9 }, owner)).toEqual({ ok: false, code: "not_found" });
+  expect(await svc().updateCategory({ id: lunch.id, label: "Tiffin", sortOrder: 9 }, owner)).toEqual({ ok: true });
+  expect((await svc().categories()).at(-1)).toMatchObject({ key: "lunch", label: "Tiffin", sortOrder: 9 });
+  expect(await audits("category.update")).toBe(1);
 });

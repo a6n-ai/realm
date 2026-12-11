@@ -3,7 +3,7 @@ import { beforeAll, beforeEach, expect, test } from "vitest";
 import { actorOf, clearCatalogueStmts, importCatalogue, orgStmt, TEST_ORG } from "../../../../test/helpers";
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
-import { createKitchenService } from "../service";
+import { categoryOptions, createKitchenService } from "../service";
 
 const owner = actorOf("usr_o", "Olive", "owner");
 const svc = (org = TEST_ORG) => createKitchenService(getDb(env), org);
@@ -101,4 +101,14 @@ test("a vegetarian ingredient cannot turn non-vegetarian while a vegetarian dish
   const created = await svc().createIngredient(paneer, owner);
   const unused = created.ok ? created.id : "";
   expect(await svc().editIngredient({ ...paneer, id: unused, veg: false }, owner)).toEqual({ ok: true });
+});
+
+test("a renamed category shows its new label on the day and in the pickers, and keeps its slot code", async () => {
+  await run("update dish_categories set label = 'Nashta' where key = 'breakfast'");
+  expect((await svc().day(1, "M")).find((s) => s.code === "BF")).toMatchObject({ key: "breakfast", label: "Nashta" });
+  expect((await categoryOptions(getDb(env), TEST_ORG)).find((c) => c.key === "breakfast")).toEqual({ key: "breakfast", code: "BF", label: "Nashta", active: true });
+});
+
+test("a kitchen with no category rows still offers the five meals", async () => {
+  expect((await categoryOptions(getDb(env), "org_other")).map((c) => c.label)).toEqual(["Breakfast", "Mid-morning", "Lunch", "Evening snack", "Dinner"]);
 });
