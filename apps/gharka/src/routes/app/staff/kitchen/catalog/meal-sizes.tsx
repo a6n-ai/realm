@@ -1,3 +1,5 @@
+import { Button } from "@foundry/ui/button";
+import { ConsoleLink } from "@foundry/console/router";
 import { DeniedState, ErrorState } from "@foundry/console/error-state";
 import { ListSkeleton } from "@foundry/console/list-skeleton";
 import { Pager } from "@foundry/console/pager";
@@ -13,6 +15,7 @@ import { aed } from "../../../../../components/kitchen/format";
 import { FormDialog } from "../../../../../components/page/form-dialog";
 import { Panel } from "@foundry/console/panel";
 import { usePaged } from "../../../../../components/page/paging";
+import { TicketPercentIcon } from "lucide-react";
 import { RowActions, StatusBadge } from "../../../../../components/page/row-actions";
 import { mealSizesFn, setActiveFn, updateMealSizeFn } from "../../../../../lib/catalog/catalog.fns";
 import type { MealSizeRow } from "../../../../../lib/catalog/service";
@@ -30,6 +33,7 @@ export const Route = createFileRoute("/app/staff/kitchen/catalog/meal-sizes")({
 
 function MealSizesPage() {
   const data = Route.useLoaderData();
+  const canDiscount = Route.useRouteContext().shell.permissions.includes("discount:update");
   const [q, setQ] = useUrlFilter("q", { reset: ["page"] });
   const [editing, setEditing] = useState<MealSizeRow | null>(null);
   const needle = q.trim().toLowerCase();
@@ -53,7 +57,16 @@ function MealSizesPage() {
             { header: "Price a day", numeric: true, secondary: true, cell: (m) => aed(m.priceAed) },
             { header: "Status", cell: (m) => <StatusBadge active={m.active} /> },
             ...(data.canEdit
-              ? [{ header: "Actions", cell: (m: MealSizeRow) => <RowActions noun="meal size" active={m.active} onEdit={() => setEditing(m)} setActive={(active) => setActiveFn({ data: { kind: "meal_size", id: m.id, active } })} /> }]
+              ? [{ header: "Actions", cell: (m: MealSizeRow) => (
+                  <span className="flex items-center justify-end gap-1">
+                    {canDiscount ? (
+                      <Button variant="ghost" size="icon" aria-label={`Add discount for ${m.name}`} title="Add discount" render={<ConsoleLink to="/app/staff/discounts" search={{ add: "meal_size", target: m.id }} />}>
+                        <TicketPercentIcon />
+                      </Button>
+                    ) : null}
+                    <RowActions noun="meal size" active={m.active} onEdit={() => setEditing(m)} setActive={(active) => setActiveFn({ data: { kind: "meal_size", id: m.id, active } })} />
+                  </span>
+                ) }]
               : []),
           ]}
         />

@@ -7,8 +7,8 @@ import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useState } from "react";
 import { errorText } from "../../lib/error-copy";
 import { createOrderFn, newOrderDataFn } from "../../lib/orders/orders.fns";
-import { DURATIONS, formatAed, formatDay, fromIso, isDeliveryDay, lastDelivery, MEAL_OPTIONS } from "../../lib/plan-builder";
-import { deliveryDaysLabel } from "../../lib/rules";
+import { DURATIONS, firstDeliveryFrom, formatAed, formatDay, fromIso, isDeliveryDay, lastDelivery, MEAL_OPTIONS, toIso } from "../../lib/plan-builder";
+import { deliveryDaysLabel, orderRules } from "../../lib/rules";
 import { pctText, priceOrder } from "../../lib/discounts/pricing";
 import { Choice, Field } from "../customers/forms";
 import { ResponsiveDialog } from "@foundry/console/responsive-dialog";
@@ -68,7 +68,13 @@ function OrderForm({
   const [meals, setMeals] = useState<string>("full");
   const [days, setDays] = useState(String(prefill.days ?? 26));
   // A lead's preferred start only if it is still possible.
-  const [start, setStart] = useState(prefill.start && prefill.start >= data.earliest ? prefill.start : data.earliest);
+  const [pickedStart, setStart] = useState(prefill.start && prefill.start >= data.earliest ? prefill.start : "");
+  const [frequencyId, setFrequencyId] = useState(data.frequencies[0]?.id ?? "");
+  const frequency = data.frequencies.find((f) => f.id === frequencyId);
+  const rules = orderRules(data.rules, frequency?.weekdays);
+  // Until staff pick one: the first day this frequency can deliver.
+  const start = pickedStart || toIso(firstDeliveryFrom(fromIso(data.earliest), rules));
+  const lengths = data.durations.length ? data.durations : DURATIONS.map((d) => d.days);
   const [notes, setNotes] = useState(prefill.notes ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -82,9 +88,9 @@ function OrderForm({
   const ofTier = planSizes.filter((m) => m.tier === (planSizes.some((x) => x.tier === tier) ? tier : planSizes.some((x) => x.tier === "M") ? "M" : planSizes[0]?.tier));
   const size = ofTier.find((m) => m.meals === meals) ?? ofTier.find((m) => m.meals === "full") ?? ofTier[0];
   const n = Number(days);
-  const validStart = Boolean(start) && isDeliveryDay(fromIso(start), data.rules) && start >= data.earliest;
+  const validStart = Boolean(start) && isDeliveryDay(fromIso(start), rules) && start >= data.earliest;
   // Display only: the server prices the order again from the meal size.
-  const quote = size && n > 0 ? priceOrder(Math.round(size.priceAed * 100), n, data.discounts) : null;
+  const quote = size && n > 0 ? priceOrder(Math.round(size.priceAed * 100), n, data.discounts, { frequencyId: frequency?.id, mealSizeId: size.id, maxPct: data.maxDiscountPct }) : null;
   const total = quote ? quote.total / 100 : null;
 
   async function submit(e: FormEvent) {
@@ -95,7 +101,7 @@ function OrderForm({
     if (!size) return setError("Pick a meal size.");
     setPending(true);
     try {
-      const res = await createOrderFn({ data: { customerId, mealSizeId: size.id, days: n, startDate: start, addressId: address || undefined, notes, inquiryId } });
+      const res = await createOrderFn({ data: { customerId, mealSizeId: size.id, days: n, frequencyId: frequency?.id, startDate: start, addressId: address || undefined, notes, inquiryId } });
       if (!res.ok) return setError(errorText(new Error(res.code)));
       toast.success("Order created");
       await router.invalidate();
@@ -146,13 +152,27 @@ function OrderForm({
         <Field id="ord-meals" label="Meals">
           <Choice id="ord-meals" value={size.meals} onChange={setMeals} placeholder="Meals" options={MEAL_OPTIONS.filter((o) => ofTier.some((m) => m.meals === o.id)).map((o) => ({ value: o.id, label: o.label }))} />
         </Field>
+        {data.frequencies.length ? (
+          <Field id="ord-frequency" label="Frequency">
+            <Choice
+              id="ord-frequency"
+              value={frequencyId}
+              onChange={(v) => {
+                setFrequencyId(v);
+                setStart("");
+              }}
+              placeholder="Frequency"
+              options={data.frequencies.map((f) => ({ value: f.id, label: f.name }))}
+            />
+          </Field>
+        ) : null}
         <Field id="ord-days" label="Delivery days">
           <div className="flex gap-2">
             <Input id="ord-days" type="number" inputMode="numeric" min={1} max={312} required value={days} onChange={(e) => setDays(e.target.value)} className="w-24" />
             <div className="flex flex-wrap gap-1">
-              {DURATIONS.map((d) => (
-                <Button key={d.days} type="button" size="sm" variant={n === d.days ? "secondary" : "ghost"} onClick={() => setDays(String(d.days))}>
-                  {d.days}
+              {lengths.map((d) => (
+                <Button key={d} type="button" size="sm" variant={n === d ? "secondary" : "ghost"} onClick={() => setDays(String(d))}>
+                  {d}
                 </Button>
               ))}
             </div>
@@ -162,7 +182,7 @@ function OrderForm({
           <Input id="ord-start" type="date" min={data.earliest} required value={start} onChange={(e) => setStart(e.target.value)} />
         </Field>
         <div className="grid content-end gap-1 text-sm">
-          <p className="text-muted-foreground">{validStart && n > 0 ? `Last delivery ${formatDay(lastDelivery(fromIso(start), n, data.rules))}` : "Pick a delivery day"}</p>
+          <p className="text-muted-foreground">{validStart && n > 0 ? `Last delivery ${formatDay(lastDelivery(fromIso(start), n, rules))}` : "Pick a delivery day"}</p>
           <p className="grid justify-items-end">
             <span className="font-mono text-base tabular-nums">{total === null ? "—" : formatAed(total)}</span>
             {quote && quote.discount > 0 ? <span className="text-xs text-muted-foreground">{`${quote.discountLabel}: ${pctText(quote.discountPct)} off`}</span> : null}

@@ -2,15 +2,18 @@ import { atomic, newId } from "@foundry/database";
 import { type SQL, sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
+import { createDeliveryOptionsService } from "../delivery-options/service";
 import { priceOrder } from "../discounts/pricing";
 import { createDiscountService } from "../discounts/service";
 import { fromIso, isDeliveryDay, type MealsId, type PortionId, startWindow, TIER_OF, toIso } from "../plan-builder";
 import { createOwnerService } from "../owners/service";
+import { orderRules } from "../rules";
 import { createSettingsService } from "../settings/service";
 import { cutoffAt, deliveryDates, nextDeliveryAfter } from "./schedule";
 import type { CreateOrderInput, OrderListInput, OrderTab } from "./schemas";
 
 export const ORDER_PAGE = 25;
+const weekdaysOf = (v: unknown) => (typeof v === "string" ? (JSON.parse(v) as string[]) : null);
 
 export type OrderRow = {
   id: string;
@@ -35,7 +38,7 @@ export type SellableMealSize = { id: string; planKey: string; planName: string; 
 export type DeliveryRow = { id: string; date: string; status: string; cutoffAt: number; makeupFor: string | null };
 export type ActivityData = Record<string, string | number | null>;
 export type ActivityRow = { id: string; type: string; createdAt: number; actorName: string | null; data: ActivityData | null };
-export type OrderDetail = OrderRow & { pricePerDayAed: number; discountAed: number; discountPct: number; addressText: string | null; notes: string | null; customerPhone: string | null; deliveries: DeliveryRow[]; activity: ActivityRow[] };
+export type OrderDetail = OrderRow & { deliveryWeekdays: string[] | null; pricePerDayAed: number; discountAed: number; discountPct: number; addressText: string | null; notes: string | null; customerPhone: string | null; deliveries: DeliveryRow[]; activity: ActivityRow[] };
 export type OrderResult = { ok: true; id: string } | { ok: false; code: "invalid" | "not_found" | "overlap" | "too_late" | "start_too_soon" | "already_converted" };
 
 type Raw = Record<string, string | number | null>;
@@ -139,6 +142,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
         discountAed: (r.discount as number) / 100,
         discountPct: r.discount_pct as number,
         addressText: r.address_text as string | null,
+        deliveryWeekdays: weekdaysOf(r.delivery_weekdays),
         notes: r.notes as string | null,
         customerPhone: r.customer_phone as string | null,
         deliveries: deliveries.map((d) => ({ id: d.id as string, date: d.date as string, status: d.status as string, cutoffAt: d.cutoff_at as number, makeupFor: d.makeup_for as string | null })),
@@ -151,20 +155,25 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
     },
 
     /** Price a meal size on the server: the client never sends money. Null when it cannot be sold. */
-    async quote(mealSizeId: string, days: number) {
-      const [[m], rules] = await Promise.all([sellable(sql`m.id = ${mealSizeId}`), createDiscountService(db, org).active()]);
+    async quote(mealSizeId: string, days: number, frequencyId?: string) {
+      const discounts = createDiscountService(db, org);
+      const [[m], rules, maxPct] = await Promise.all([sellable(sql`m.id = ${mealSizeId}`), discounts.active(await today()), discounts.cap()]);
       if (!m) return null;
-      return { planKey: m.plan_key, tier: TIER_OF[m.tier], meals: m.meals, pricePerDay: m.base_price, ...priceOrder(m.base_price, days, rules) };
+      return { planKey: m.plan_key, tier: TIER_OF[m.tier], meals: m.meals, pricePerDay: m.base_price, ...priceOrder(m.base_price, days, rules, { frequencyId, mealSizeId, maxPct }) };
     },
 
     async create(input: CreateOrderInput, actor: Actor): Promise<OrderResult> {
-      const rules = await rulesNow();
+      const { frequencies } = await createDeliveryOptionsService(db, org).list();
+      const onSale = frequencies.filter((f) => f.active);
+      const frequency = onSale.find((f) => f.id === input.frequencyId);
+      if ((onSale.length || input.frequencyId) && !frequency) return { ok: false, code: "invalid" };
+      const rules = orderRules(await rulesNow(), frequency?.weekdays);
       const start = fromIso(input.startDate);
       if (!isDeliveryDay(start, rules)) return { ok: false, code: "invalid" };
       if (start < startWindow(new Date(now()), rules).earliest) return { ok: false, code: "start_too_soon" };
       const [customer] = await db.all<{ id: string }>(sql`SELECT id FROM customers WHERE id = ${input.customerId} AND organization_id = ${org}`);
       if (!customer) return { ok: false, code: "not_found" };
-      const price = await this.quote(input.mealSizeId, input.days);
+      const price = await this.quote(input.mealSizeId, input.days, frequency?.id);
       if (!price) return { ok: false, code: "invalid" };
 
       const [address] = await db.all<Raw>(sql`SELECT id, building, street, area, emirate, instructions FROM customer_addresses
@@ -195,9 +204,9 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       const id = newId("ord");
       const at = now();
       await atomic(db, () => [
-        sql`INSERT INTO orders (id, created_at, created_by, updated_at, updated_by, organization_id, customer_id, plan_key, tier, meals, days, start_date,
+        sql`INSERT INTO orders (id, created_at, created_by, updated_at, updated_by, organization_id, customer_id, plan_key, tier, meals, days, delivery_weekdays, start_date,
             price_per_day, discount_pct, discount, total, status, payment_status, address_id, address_text, notes, source, owner_id, meal_size_id)
-          VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${input.customerId}, ${price.planKey}, ${price.tier}, ${price.meals}, ${input.days},
+          VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${input.customerId}, ${price.planKey}, ${price.tier}, ${price.meals}, ${input.days}, ${frequency ? JSON.stringify(frequency.weekdays) : null},
             ${input.startDate}, ${price.pricePerDay}, ${price.discountPct}, ${price.discount}, ${price.total}, 'active', 'unpaid', ${(address?.id as string) ?? null}, ${addressText}, ${input.notes ?? null}, 'staff', ${ownerId}, ${input.mealSizeId})`,
         ...dates.map(
           (d) => sql`INSERT INTO deliveries (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, date, status, cutoff_at)
@@ -218,12 +227,12 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
 
     /** Pause one day before its cut-off; the day is added back after the last delivery. */
     async pauseDay(orderId: string, date: string, actor: Actor): Promise<OrderResult> {
-      const [d] = await db.all<Raw>(sql`SELECT d.id, d.status, d.cutoff_at, o.status AS order_status FROM deliveries d JOIN orders o ON o.id = d.order_id
+      const [d] = await db.all<Raw>(sql`SELECT d.id, d.status, d.cutoff_at, o.status AS order_status, o.delivery_weekdays FROM deliveries d JOIN orders o ON o.id = d.order_id
         WHERE d.order_id = ${orderId} AND d.date = ${date} AND d.organization_id = ${org}`);
       if (!d || d.order_status !== "active" || d.status !== "scheduled") return { ok: false, code: "not_found" };
       if (now() >= (d.cutoff_at as number)) return { ok: false, code: "too_late" };
       const [last] = await db.all<{ last: string }>(sql`SELECT max(date) AS last FROM deliveries WHERE order_id = ${orderId} AND status <> 'cancelled'`);
-      const rules = await rulesNow();
+      const rules = orderRules(await rulesNow(), weekdaysOf(d!.delivery_weekdays));
       const makeup = nextDeliveryAfter(last!.last, rules);
       const at = now();
       await atomic(db, () => [

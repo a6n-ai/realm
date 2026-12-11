@@ -1,0 +1,124 @@
+import { EmptyState } from "@foundry/console/empty-state";
+import { DeniedState, ErrorState } from "@foundry/console/error-state";
+import { FormError } from "@foundry/console/form-error";
+import { ListSkeleton } from "@foundry/console/list-skeleton";
+import { Panel } from "@foundry/console/panel";
+import { ResourceTable } from "@foundry/console/resource-table";
+import { ResponsiveDialog } from "@foundry/console/responsive-dialog";
+import { Button } from "@foundry/ui/button";
+import { Input } from "@foundry/ui/input";
+import { toast } from "@foundry/ui/toast";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { CalendarOffIcon, PlusIcon } from "lucide-react";
+import { type FormEvent, useState } from "react";
+import { Field } from "../../../../components/customers/forms";
+import { errorText } from "../../../../lib/error-copy";
+import { formatDay, fromIso } from "../../../../lib/plan-builder";
+import { addHolidayFn, deliverySettingsFn, removeHolidayFn } from "../../../../lib/settings/settings.fns";
+
+export const Route = createFileRoute("/app/staff/settings/holidays")({
+  loader: () => deliverySettingsFn(),
+  pendingComponent: () => <ListSkeleton />,
+  errorComponent: ({ error }) => {
+    const router = useRouter();
+    return <ErrorState error={error} errorText={errorText} onRetry={() => void router.invalidate()} />;
+  },
+  component: HolidaysPage,
+});
+
+const day = (iso: string) => formatDay(fromIso(iso));
+
+function HolidaysPage() {
+  const data = Route.useLoaderData();
+  const refresh = useRefresh();
+  const [adding, setAdding] = useState(false);
+  if (!data) return <DeniedState />;
+  return (
+    <>
+    <section aria-label="Holidays" className="grid gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">Days with no delivery, on top of the weekdays that never deliver.</p>
+        {data.canUpdate ? (
+          <Button variant="outline" onClick={() => setAdding(true)}>
+            <PlusIcon /> Add holiday
+          </Button>
+        ) : null}
+      </div>
+      <Panel flush>
+        <ResourceTable
+          label="Holidays"
+          rows={data.holidays}
+          rowKey={(h) => h.id}
+          rowLabel={(h) => h.name}
+          menu={(h) => [{ label: "Remove", onSelect: () => void removeHoliday(h.id).then(refresh), hidden: !data.canUpdate }]}
+          empty={<EmptyState icon={CalendarOffIcon} title="No holidays" description="Add the days the kitchen is closed." />}
+          columns={[
+            { header: "Date", cell: (h) => day(h.date) },
+            { header: "Name", kind: "name", cell: (h) => h.name },
+          ]}
+        />
+      </Panel>
+    </section>
+
+      {adding ? <HolidayDialog onClose={() => setAdding(false)} /> : null}
+    </>
+  );
+}
+
+function useRefresh() {
+  const router = useRouter();
+  return () => router.invalidate();
+}
+
+async function removeHoliday(id: string) {
+  const res = await removeHolidayFn({ data: { id } });
+  if (res.ok) toast.success("Holiday removed");
+  else toast.error("Holiday not found.");
+}
+
+function HolidayDialog({ onClose }: { onClose: () => void }) {
+  const refresh = useRefresh();
+  const [date, setDate] = useState("");
+  const [name, setName] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setPending(true);
+    try {
+      const res = await addHolidayFn({ data: { date, name } });
+      if (!res.ok) return setError(res.code === "duplicate" ? "That date is already a holiday." : "Holiday not found.");
+      toast.success("Holiday added");
+      await refresh();
+      onClose();
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <ResponsiveDialog open onOpenChange={(o) => !o && onClose()} title="Add holiday" description="No deliveries on this date.">
+      <form onSubmit={submit} className="grid gap-4">
+        <Field id="hol-date" label="Date">
+          <Input id="hol-date" type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
+        </Field>
+        <Field id="hol-name" label="Name">
+          <Input id="hol-name" required maxLength={80} placeholder="National Day" value={name} onChange={(e) => setName(e.target.value)} />
+        </Field>
+        <FormError error={error} />
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={pending}>
+            Add holiday
+          </Button>
+        </div>
+      </form>
+    </ResponsiveDialog>
+  );
+}

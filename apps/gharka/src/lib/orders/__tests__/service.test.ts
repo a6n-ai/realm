@@ -143,3 +143,42 @@ test("the new-order form is offered the active meal sizes of active plans", asyn
   expect(await svc().mealSizes()).toEqual([]);
   expect(await svc().quote("msz_full", 6)).toBeNull();
 });
+
+const frequency = (id: string, days: string[]) =>
+  env.DB.prepare("insert into delivery_frequencies (id, created_at, updated_at, organization_id, key, name, days_per_week, weekdays) values (?, 0, 0, ?, ?, ?, ?, ?)")
+    .bind(id, TEST_ORG, id, id, days.length, JSON.stringify(days))
+    .run();
+
+test("with a frequency, deliveries and the make-up day follow its weekdays", async () => {
+  await env.DB.prepare("delete from delivery_frequencies").run();
+  await frequency("frq_mwf", ["mon", "wed", "fri"]);
+  const id = await create({ frequencyId: "frq_mwf", days: 3 });
+  let o = await svc().get(id);
+  expect(o?.deliveryWeekdays).toEqual(["mon", "wed", "fri"]);
+  expect(o?.deliveries.map((d) => d.date)).toEqual(["2026-12-09", "2026-12-11", "2026-12-14"]);
+  await svc().pauseDay(id, "2026-12-11", owner);
+  o = await svc().get(id);
+  expect(o?.deliveries.filter((d) => d.status === "scheduled").map((d) => d.date).at(-1)).toBe("2026-12-16");
+  await env.DB.prepare("delete from delivery_frequencies").run();
+});
+
+test("a frequency is required once one is active, and the start must be one of its days", async () => {
+  await env.DB.prepare("delete from delivery_frequencies").run();
+  await frequency("frq_tts", ["tue", "thu", "sat"]);
+  expect(await svc().create(base, owner)).toEqual({ ok: false, code: "invalid" });
+  // 9 Dec is a Wednesday.
+  expect(await svc().create({ ...base, frequencyId: "frq_tts" }, owner)).toEqual({ ok: false, code: "invalid" });
+  expect((await svc().create({ ...base, frequencyId: "frq_tts", startDate: "2026-12-10" }, owner)).ok).toBe(true);
+  await env.DB.prepare("delete from delivery_frequencies").run();
+});
+
+test("an order sold before frequencies still pauses onto the kitchen's own days", async () => {
+  await env.DB.prepare("delete from delivery_frequencies").run();
+  const id = await create();
+  await frequency("frq_mwf", ["mon", "wed", "fri"]);
+  await svc().pauseDay(id, "2026-12-10", owner);
+  // Last of the six was Tue 15th; Mon-Sat gives Wed 16th, then pausing again gives Thu 17th (not Fri).
+  await svc().pauseDay(id, "2026-12-11", owner);
+  expect((await svc().get(id))?.deliveries.filter((d) => d.status === "scheduled").map((d) => d.date).slice(-2)).toEqual(["2026-12-16", "2026-12-17"]);
+  await env.DB.prepare("delete from delivery_frequencies").run();
+});

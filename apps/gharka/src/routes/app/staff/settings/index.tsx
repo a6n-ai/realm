@@ -11,8 +11,8 @@ function SettingsDirectory() {
     {
       title: "Business",
       items: [
-        { label: "Cutoff", description: "When orders lock, and temporary changes to it", to: "/app/staff/kitchen/catalog/delivery", icon: AlarmClockIcon, tone: "orange", hidden: !can("settings:read") },
-        { label: "Holidays", description: "Days the kitchen is closed", to: "/app/staff/kitchen/catalog/delivery", icon: CalendarOffIcon, tone: "red", hidden: !can("settings:read") },
+        { label: "Cutoff", description: "When orders lock, and temporary changes to it", to: "/app/staff/settings/cutoff", icon: AlarmClockIcon, tone: "orange", hidden: !can("settings:read") },
+        { label: "Holidays", description: "Days the kitchen is closed", to: "/app/staff/settings/holidays", icon: CalendarOffIcon, tone: "red", hidden: !can("settings:read") },
         { label: "Owner assignment", description: "Who owns new inquiries and orders", to: "/app/staff/settings/owner-assignment", icon: UsersIcon, tone: "blue", hidden: !can("settings:read") },
       ],
     },

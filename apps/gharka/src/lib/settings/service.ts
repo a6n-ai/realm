@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
 import { addDays, fromIso, startWindow, toIso } from "../plan-builder";
-import { type BusinessRules, type CutoffChange, cutoffAtFor, DEFAULT_RULES } from "../rules";
+import { type BusinessRules, type CutoffChange, cutoffAtFor, dayNumbers, DEFAULT_RULES } from "../rules";
 import type { CutoffChangeInput, HolidayInput, SaveGeneralInput } from "./schemas";
 
 export type General = Pick<BusinessRules, "timeZone" | "deliveryDays" | "cutoffHour">;
@@ -23,15 +23,18 @@ export function createSettingsService(db: CrmDb, org: string, now: () => number 
 
   /** What the date functions run on: the saved settings, or the defaults before anyone saves. */
   async function rules(): Promise<BusinessRules> {
-    const [g, holidays, changes] = await Promise.all([
+    const [g, holidays, changes, frequencies] = await Promise.all([
       general(),
       db.all<{ date: string }>(sql`SELECT date FROM holidays WHERE organization_id = ${org} ORDER BY date`),
       db.all<{ from_date: string; until_date: string | null; hour: number; created_at: number }>(
         sql`SELECT from_date, until_date, hour, created_at FROM cutoff_changes WHERE organization_id = ${org} AND cancelled_at IS NULL`,
       ),
+      db.all<{ weekdays: string | null }>(sql`SELECT weekdays FROM delivery_frequencies WHERE organization_id = ${org} AND active = 1`),
     ]);
     const cutoffChanges: CutoffChange[] = changes.map((c) => ({ fromDate: c.from_date, untilDate: c.until_date, hour: c.hour, createdAt: c.created_at }));
-    return { ...g, holidays: holidays.map((h) => h.date), cutoffChanges };
+    const days = dayNumbers(frequencies.flatMap((f) => JSON.parse(f.weekdays ?? "[]") as string[]));
+    const delivery = days.length ? { deliveryDays: days, kitchenDays: g.deliveryDays } : {};
+    return { ...g, ...delivery, holidays: holidays.map((h) => h.date), cutoffChanges };
   }
 
   /** Deliveries whose cutoff has not passed get the cutoff the new rules give them; a past day is never re-judged. */

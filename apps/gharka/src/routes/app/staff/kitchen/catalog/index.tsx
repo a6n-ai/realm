@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AlarmClockIcon, CarrotIcon, LayersIcon, PackageIcon, SoupIcon, TicketPercentIcon } from "lucide-react";
+import { CarrotIcon, LayersIcon, PackageIcon, SoupIcon, TicketPercentIcon, TruckIcon } from "lucide-react";
 import { SettingsDirectory as Directory, type DirectoryGroup } from "@foundry/console/settings-directory";
 
 export const Route = createFileRoute("/app/staff/kitchen/catalog/")({ component: CatalogPage });
@@ -26,7 +26,7 @@ function CatalogPage() {
     {
       title: "Delivery and pricing",
       items: [
-        { label: "Delivery settings", description: "Delivery days, cutoff and holidays", to: "/app/staff/kitchen/catalog/delivery", icon: AlarmClockIcon, tone: "sky", hidden: !can("settings:read") },
+        { label: "Delivery settings", description: "Frequencies and duration packages", to: "/app/staff/kitchen/catalog/delivery", icon: TruckIcon, tone: "sky", hidden: !can("settings:read") },
         { label: "Discounts", description: "Money off by plan length", to: "/app/staff/discounts", icon: TicketPercentIcon, tone: "pink", hidden: !can("discount:read") },
       ],
     },

@@ -2,9 +2,12 @@ import { EmptyState } from "@foundry/console/empty-state";
 import { DeniedState, ErrorState } from "@foundry/console/error-state";
 import { FormError } from "@foundry/console/form-error";
 import { ListSkeleton } from "@foundry/console/list-skeleton";
+import { SearchTabs } from "@foundry/console/search-tabs";
+import { SettingsCard } from "@foundry/console/settings-card";
 import { ResourceTable } from "@foundry/console/resource-table";
 import { Button } from "@foundry/ui/button";
 import { Checkbox } from "@foundry/ui/checkbox";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@foundry/ui/dropdown-menu";
 import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
 import { toast } from "@foundry/ui/toast";
@@ -16,14 +19,22 @@ import { Panel } from "@foundry/console/panel";
 import { RowActions, StatusBadge } from "../../../components/page/row-actions";
 import { ResponsiveDialog } from "@foundry/console/responsive-dialog";
 import { PageHeader } from "../../../components/shell/page-header";
-import { saveDiscountFn, discountsFn } from "../../../lib/discounts/discounts.fns";
+import { Choice } from "../../../components/customers/forms";
+import { discountsFn, saveCapFn, saveDiscountFn } from "../../../lib/discounts/discounts.fns";
 import { pctText } from "../../../lib/discounts/pricing";
+import { DISCOUNT_KINDS, type DiscountKind } from "../../../lib/discounts/schemas";
 import type { DiscountRow } from "../../../lib/discounts/service";
 import { errorText } from "../../../lib/error-copy";
+import { formatAed, formatDay, fromIso } from "../../../lib/plan-builder";
 
 const CRUMBS = [{ label: "Catalog", to: "/app/staff/kitchen/catalog" }, { label: "Discounts" }];
 
+type Search = { type?: DiscountKind; add?: DiscountKind; target?: string };
+const kindOf = (v: unknown) => DISCOUNT_KINDS.find((k) => k === v);
+
 export const Route = createFileRoute("/app/staff/discounts")({
+  // `add` opens the form for that type, so a meal size row can link straight to it.
+  validateSearch: (s: Record<string, unknown>): Search => ({ type: kindOf(s.type), add: kindOf(s.add), target: typeof s.target === "string" ? s.target : undefined }),
   loader: () => discountsFn(),
   pendingComponent: () => (
     <>
@@ -38,64 +49,168 @@ export const Route = createFileRoute("/app/staff/discounts")({
   component: DiscountsPage,
 });
 
-const DUPLICATE = "Another active discount already starts at that many days.";
+const KINDS: Record<DiscountKind, { label: string; anyTarget: string }> = {
+  delivery: { label: "Delivery frequency", anyTarget: "Every frequency" },
+  duration: { label: "Plan length", anyTarget: "" },
+  meal_size: { label: "Meal size", anyTarget: "Every meal size" },
+};
+const DUPLICATE = "Another active discount already covers that.";
 const discountError = (err: unknown) => (err instanceof Error && err.message === "duplicate" ? DUPLICATE : errorText(err));
-// The whole row goes back through the save, so a restore meets the duplicate days check.
-const setActive = (d: DiscountRow, active: boolean) => saveDiscountFn({ data: { id: d.id, label: d.label, minDays: d.minDays, percent: d.pct / 100, active } });
+const day = (iso: string) => formatDay(fromIso(iso));
+const offText = (d: DiscountRow) => (d.amount ? `${formatAed(d.amount / 100)} a day` : pctText(d.pct));
+const datesText = (d: DiscountRow) =>
+  d.startsOn && d.endsOn ? `${day(d.startsOn)} – ${day(d.endsOn)}` : d.startsOn ? `From ${day(d.startsOn)}` : d.endsOn ? `Until ${day(d.endsOn)}` : "Always";
+const toInput = (d: DiscountRow, active: boolean) => ({
+  id: d.id,
+  kind: d.kind,
+  targetId: d.targetId ?? undefined,
+  label: d.label,
+  minDays: d.kind === "duration" ? d.minDays : undefined,
+  percent: d.amount ? undefined : d.pct / 100,
+  amountAed: d.amount ? d.amount / 100 : undefined,
+  startsOn: d.startsOn ?? undefined,
+  endsOn: d.endsOn ?? undefined,
+  active,
+});
+
+type Data = NonNullable<ReturnType<typeof Route.useLoaderData>>;
+type Editing = { kind: DiscountKind; discount?: DiscountRow; targetId?: string };
 
 function DiscountsPage() {
   const data = Route.useLoaderData();
-  const [editing, setEditing] = useState<DiscountRow | "new" | null>(null);
+  const { type, add, target } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const [editing, setEditing] = useState<Editing | null>(add ? { kind: add, targetId: target } : null);
   if (!data) return <DeniedState />;
-  const add = data.canUpdate ? (
-    <Button onClick={() => setEditing("new")}>
-      <PlusIcon /> New discount
-    </Button>
+  const close = () => {
+    setEditing(null);
+    if (add) void navigate({ search: { type }, replace: true });
+  };
+  const addButton = data.canUpdate ? (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button />}>
+        <PlusIcon /> Add discount
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {DISCOUNT_KINDS.map((kind) => (
+          <DropdownMenuItem key={kind} onClick={() => setEditing({ kind })}>
+            {KINDS[kind].label}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   ) : null;
+  const appliesTo = (d: DiscountRow) => {
+    if (d.kind === "duration") return `${d.minDays} days or more`;
+    const list = d.kind === "delivery" ? data.frequencies : data.mealSizes;
+    return d.targetId ? (list.find((t) => t.id === d.targetId)?.name ?? "Removed") : KINDS[d.kind].anyTarget;
+  };
+  const rows = type ? data.rows.filter((d) => d.kind === type) : data.rows;
   return (
     <>
-      <PageHeader title="Discounts" crumbs={CRUMBS} actions={add} />
-      <p className="px-4 pb-3 text-sm text-muted-foreground">
-        A percent off plans bought for at least a number of delivery days. The best one an order reaches applies; they never add up. Changing a discount does not reprice existing orders.
-      </p>
-      <Panel>
-        <ResourceTable
-          label="Discounts"
-          rows={data.rows}
-          offset={0}
-          rowKey={(d) => d.id}
-          empty={<EmptyState icon={TicketPercentIcon} title="No discounts yet" description="Reward longer plans, e.g. 10% off 26 days or more." action={add} />}
-          columns={[
-            { header: "Name", kind: "name", cell: (d) => <span className="whitespace-normal">{d.label}</span> },
-            { header: "From", numeric: true, secondary: true, cell: (d) => `${d.minDays} days` },
-            { header: "Off", numeric: true, cell: (d) => pctText(d.pct) },
-            { header: "Status", cell: (d) => <StatusBadge active={d.active} /> },
-            ...(data.canUpdate
-              ? [{ header: "Actions", cell: (d: DiscountRow) => <RowActions noun="discount" active={d.active} onEdit={() => setEditing(d)} setActive={(active) => setActive(d, active)} errorText={discountError} /> }]
-              : []),
-          ]}
-        />
-      </Panel>
-      {editing ? <DiscountDialog discount={editing === "new" ? null : editing} onClose={() => setEditing(null)} /> : null}
+      <PageHeader title="Discounts" crumbs={CRUMBS} actions={addButton} />
+      <div className="grid gap-4 pb-8">
+        <p className="px-4 text-sm text-muted-foreground">
+          The best discount of each type applies and the types add up, up to the cap. Changing one does not reprice existing orders.
+        </p>
+        <CapCard cap={data.cap} canUpdate={data.canUpdate} />
+        <SearchTabs param="type" tabs={[{ value: "all", label: "All" }, ...DISCOUNT_KINDS.map((k) => ({ value: k, label: KINDS[k].label }))]} />
+        <Panel>
+          <ResourceTable
+            label="Discounts"
+            rows={rows}
+            offset={0}
+            rowKey={(d) => d.id}
+            rowLabel={(d) => d.label}
+            empty={<EmptyState icon={TicketPercentIcon} title="No discounts yet" description="Reward longer plans, e.g. 10% off 26 days or more." action={addButton} />}
+            columns={[
+              { header: "Name", kind: "name", cell: (d) => <span className="whitespace-normal">{d.label}</span> },
+              { header: "Type", secondary: true, cell: (d) => KINDS[d.kind].label },
+              { header: "Applies to", secondary: true, cell: (d) => <span className="whitespace-normal">{appliesTo(d)}</span> },
+              { header: "Off", numeric: true, cell: offText },
+              { header: "When", secondary: true, cell: datesText },
+              { header: "Status", cell: (d) => <StatusBadge active={d.active} /> },
+              ...(data.canUpdate
+                ? [{ header: "Actions", cell: (d: DiscountRow) => <RowActions noun="discount" active={d.active} onEdit={() => setEditing({ kind: d.kind, discount: d })} setActive={(active) => saveDiscountFn({ data: toInput(d, active) })} errorText={discountError} /> }]
+                : []),
+            ]}
+          />
+        </Panel>
+      </div>
+      {editing ? <DiscountDialog {...editing} data={data} onClose={close} /> : null}
     </>
   );
 }
 
-function DiscountDialog({ discount, onClose }: { discount: DiscountRow | null; onClose: () => void }) {
+function CapCard({ cap, canUpdate }: { cap: number | null; canUpdate: boolean }) {
+  const router = useRouter();
+  const [value, setValue] = useState(cap === null ? "" : String(cap / 100));
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setPending(true);
+    try {
+      await saveCapFn({ data: { maxPercent: value === "" ? null : Number(value) } });
+      toast.success("Discount cap saved");
+      await router.invalidate();
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <form onSubmit={save} className="px-4">
+      <SettingsCard
+        title="Discount cap"
+        description="The most all discounts together can take off an order. Leave empty for no cap."
+        footer={<FormError error={error} />}
+        action={canUpdate ? <Button type="submit" disabled={pending}>Save</Button> : undefined}
+      >
+        <Input aria-label="Cap, percent" type="number" inputMode="decimal" step="0.01" min="1" max="100" placeholder="No cap" disabled={!canUpdate} value={value} onChange={(e) => setValue(e.target.value)} className="max-w-40" />
+      </SettingsCard>
+    </form>
+  );
+}
+
+function DiscountDialog({ kind, discount, targetId, data, onClose }: Editing & { data: Data; onClose: () => void }) {
   const router = useRouter();
   const [label, setLabel] = useState(discount?.label ?? "");
-  const [minDays, setMinDays] = useState(String(discount?.minDays ?? 26));
-  const [percent, setPercent] = useState(String(discount ? discount.pct / 100 : 10));
+  const [target, setTarget] = useState(discount?.targetId ?? targetId ?? "any");
+  const [minDays, setMinDays] = useState(String(discount?.minDays || 26));
+  const [unit, setUnit] = useState<"percent" | "aed">(discount?.amount ? "aed" : "percent");
+  const [value, setValue] = useState(String(discount ? (discount.amount || discount.pct) / 100 : 10));
+  const [startsOn, setStartsOn] = useState(discount?.startsOn ?? "");
+  const [endsOn, setEndsOn] = useState(discount?.endsOn ?? "");
   const [active, setActive] = useState(discount?.active ?? true);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const targets: { id: string; name: string }[] = kind === "delivery" ? data.frequencies : data.mealSizes;
+  const money = kind === "meal_size" && unit === "aed";
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
     setPending(true);
     try {
-      const res = await saveDiscountFn({ data: { id: discount?.id, label, minDays: Number(minDays), percent: Number(percent), active } });
+      const res = await saveDiscountFn({
+        data: {
+          id: discount?.id,
+          kind,
+          targetId: kind === "duration" || target === "any" ? undefined : target,
+          label,
+          minDays: kind === "duration" ? Number(minDays) : undefined,
+          percent: money ? undefined : Number(value),
+          amountAed: money ? Number(value) : undefined,
+          startsOn: startsOn || undefined,
+          endsOn: endsOn || undefined,
+          active,
+        },
+      });
       if (!res.ok) return setError(discountError(new Error(res.code)));
       toast.success(discount ? "Discount saved" : "Discount added");
       await router.invalidate();
@@ -108,17 +223,36 @@ function DiscountDialog({ discount, onClose }: { discount: DiscountRow | null; o
   }
 
   return (
-    <ResponsiveDialog open onOpenChange={(o) => !o && onClose()} title={discount ? `Edit ${discount.label}` : "New discount"} description="Applies to new orders only.">
+    <ResponsiveDialog open onOpenChange={(o) => !o && onClose()} title={discount ? `Edit ${discount.label}` : `New ${KINDS[kind].label.toLowerCase()} discount`} description="Applies to new orders only.">
       <form onSubmit={submit} className="grid gap-4">
         <Field id="dsc-label" label="Name">
           <Input id="dsc-label" required maxLength={80} placeholder="Monthly plan" value={label} onChange={(e) => setLabel(e.target.value)} />
         </Field>
-        <div className="grid grid-cols-2 gap-4">
+        {kind === "duration" ? (
           <Field id="dsc-days" label="From delivery days">
             <Input id="dsc-days" type="number" inputMode="numeric" min={2} max={312} required value={minDays} onChange={(e) => setMinDays(e.target.value)} />
           </Field>
-          <Field id="dsc-pct" label="Percent off">
-            <Input id="dsc-pct" type="number" inputMode="decimal" step="0.01" min="0.01" max="50" required value={percent} onChange={(e) => setPercent(e.target.value)} />
+        ) : (
+          <Field id="dsc-target" label={KINDS[kind].label}>
+            <Choice id="dsc-target" value={target} onChange={setTarget} placeholder={KINDS[kind].anyTarget} options={[{ value: "any", label: KINDS[kind].anyTarget }, ...targets.map((t) => ({ value: t.id, label: t.name }))]} />
+          </Field>
+        )}
+        <div className="grid grid-cols-2 gap-4">
+          {kind === "meal_size" ? (
+            <Field id="dsc-unit" label="Take off">
+              <Choice id="dsc-unit" value={unit} onChange={setUnit} placeholder="Percent" options={[{ value: "percent", label: "Percent" }, { value: "aed", label: "AED a day" }]} />
+            </Field>
+          ) : null}
+          <Field id="dsc-value" label={money ? "AED off each day" : "Percent off"}>
+            <Input id="dsc-value" type="number" inputMode="decimal" step="0.01" min="0.01" max={money ? 1000 : 50} required value={value} onChange={(e) => setValue(e.target.value)} />
+          </Field>
+        </div>
+        <div className="grid grid-cols-2 gap-4">
+          <Field id="dsc-from" label="Starts (optional)">
+            <Input id="dsc-from" type="date" value={startsOn} onChange={(e) => setStartsOn(e.target.value)} />
+          </Field>
+          <Field id="dsc-until" label="Ends (optional)">
+            <Input id="dsc-until" type="date" min={startsOn || undefined} value={endsOn} onChange={(e) => setEndsOn(e.target.value)} />
           </Field>
         </div>
         <Label className="flex items-center gap-2 text-sm font-normal">

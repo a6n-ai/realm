@@ -22,6 +22,7 @@
     "@foundry/commons": "github:a6n-ai/foundry#path:packages/commons",
     "@foundry/console": "github:a6n-ai/foundry#path:packages/console",
     "@foundry/database": "github:a6n-ai/foundry#path:packages/database",
+    "@foundry/discounts": "github:a6n-ai/foundry#path:packages/discounts",
     "@foundry/payments": "github:a6n-ai/foundry#path:packages/payments",
     "@foundry/themes": "github:a6n-ai/foundry#path:packages/themes",
     "@foundry/ui": "github:a6n-ai/foundry#path:packages/ui",

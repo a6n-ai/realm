@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { env } from "cloudflare:workers";
 import { depsFor } from "../deps";
+import { deliveryDaysLabel } from "../rules";
 import { read, readAny, refusing, WRITE } from "../guarded.fns";
 import { validate } from "../schemas";
 import { cutoffChangeSchema, holidaySchema, idSchema, saveGeneralSchema } from "./schemas";
@@ -11,12 +12,14 @@ const svc = (org: string) => createSettingsService(depsFor(env).db, org);
 /** What the console's clock runs on; any staff member may read it. */
 export const staffRulesFn = createServerFn({ method: "GET" }).handler(() => readAny((actor) => svc(actor.organizationId).rules()));
 
-/** Everything the Delivery page shows. */
+/** Everything the Cutoff and Holidays pages show. */
 export const deliverySettingsFn = createServerFn({ method: "GET" }).handler(() =>
   read("settings:read", async (actor) => {
     const s = svc(actor.organizationId);
-    const [general, changes, holidays] = await Promise.all([s.general(), s.listCutoffChanges(), s.listHolidays()]);
-    return { general, changes, holidays, canUpdate: actor.permissions.includes("settings:update") };
+    const [general, rules, changes, holidays] = await Promise.all([s.general(), s.rules(), s.listCutoffChanges(), s.listHolidays()]);
+    // Set once frequencies name the delivery days; the stored days are then only for older orders.
+    const frequencyDays = rules.kitchenDays ? deliveryDaysLabel(rules) : null;
+    return { general, frequencyDays, changes, holidays, canUpdate: actor.permissions.includes("settings:update") };
   }),
 );
 

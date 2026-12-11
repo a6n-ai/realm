@@ -8,6 +8,8 @@ export type BusinessRules = {
   timeZone: string;
   /** Weekdays that deliver, 0 = Sunday .. 6 = Saturday. */
   deliveryDays: readonly number[];
+  /** The stored kitchen days, set only when frequencies replace them: orders sold before frequencies still run on these. */
+  kitchenDays?: readonly number[];
   /** Whole hour 0-23: orders for a date close at this hour the evening before. */
   cutoffHour: number;
   /** ISO dates with no delivery. */
@@ -17,6 +19,19 @@ export type BusinessRules = {
 
 // Until the owner edits Settings: Dubai, Monday to Saturday, 9 PM (the Aklé/Figma assumptions in plan-builder.ts).
 export const DEFAULT_RULES: BusinessRules = { timeZone: "Asia/Dubai", deliveryDays: [1, 2, 3, 4, 5, 6], cutoffHour: 21, holidays: [], cutoffChanges: [] };
+
+/** How a frequency stores its days, as TiffinGrab does; the index is the weekday number. */
+export const WEEKDAY_CODES = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
+export type WeekdayCode = (typeof WEEKDAY_CODES)[number];
+export const dayNumbers = (codes: readonly string[]): number[] => WEEKDAY_CODES.flatMap((c, i) => (codes.includes(c) ? [i] : []));
+/** Monday first, once each. */
+export const sortedWeekdays = (codes: readonly string[]): WeekdayCode[] => [...WEEKDAY_CODES.slice(1), WEEKDAY_CODES[0]].filter((c) => codes.includes(c));
+
+/** The rules one order runs on: its own weekdays, else the kitchen's stored days. */
+export const orderRules = (rules: BusinessRules, weekdays: readonly string[] | null | undefined): BusinessRules => ({
+  ...rules,
+  deliveryDays: weekdays?.length ? dayNumbers(weekdays) : (rules.kitchenDays ?? rules.deliveryDays),
+});
 
 /** The cutoff hour for a delivery date: the newest change covering it, else the base hour. */
 export function cutoffHourOn(date: string, rules: BusinessRules): number {

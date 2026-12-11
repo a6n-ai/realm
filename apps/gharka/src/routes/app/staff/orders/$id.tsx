@@ -18,6 +18,7 @@ import { orderPaymentsFn } from "../../../../lib/payments/payments.fns";
 import type { ActivityRow, DeliveryRow } from "../../../../lib/orders/service";
 import { pctText } from "../../../../lib/discounts/pricing";
 import { formatAed } from "../../../../lib/plan-builder";
+import { dayNumbers, DEFAULT_RULES, deliveryDaysLabel } from "../../../../lib/rules";
 
 export const Route = createFileRoute("/app/staff/orders/$id")({
   loader: async ({ params }) => {
@@ -144,6 +145,7 @@ function OrderPage() {
               </Row>
               <Row label="Plan">{`${o.planName}, ${tierLabel(o.tier)}`}</Row>
               <Row label="Meals">{mealsLabel(o.meals)}</Row>
+              {o.deliveryWeekdays ? <Row label="Delivers">{deliveryDaysLabel({ ...DEFAULT_RULES, deliveryDays: dayNumbers(o.deliveryWeekdays) })}</Row> : null}
               <Row label="Dates">{`${shortDate(o.startDate)} – ${shortDate(o.lastDate)}`}</Row>
               <Row label="Price">{`${formatAed(o.pricePerDayAed)} a day × ${o.days}`}</Row>
               {o.discountAed > 0 ? <Row label="Discount">{`${pctText(o.discountPct)} · −${formatAed(o.discountAed)}`}</Row> : null}

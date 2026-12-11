@@ -1,3 +1,4 @@
+import { discountColumns } from "@foundry/discounts/columns";
 import { c, check, defineTable, index, unique } from "@foundry/database/factory";
 import { sql } from "drizzle-orm";
 
@@ -534,13 +535,14 @@ const durationPackages = defineTable(
   {
     ...c.updatable("dur"),
     organizationId: orgRef().notNull(),
-    weeks: c.int("weeks").notNull(),
+    // Delivery days in the plan: a month is 26, not four weeks.
+    days: c.int("days").notNull().default(1),
     maxPauses: c.int("max_pauses"),
     maxPauseDaysTotal: c.int("max_pause_days_total"),
     maxPauseStretchDays: c.int("max_pause_stretch_days"),
     active: c.bool("active").notNull().default(true),
   },
-  (t) => [unique("duration_packages_org_weeks_uq").on(t.organizationId, t.weeks)],
+  (t) => [unique("duration_packages_org_days_uq").on(t.organizationId, t.days)],
 );
 
 const categorySwapPairs = defineTable(
@@ -715,6 +717,8 @@ const orders = defineTable(
     tier: c.string("tier", 1).notNull(),
     meals: c.string("meals", 16).notNull().default("full"),
     days: c.int("days").notNull(),
+    // The frequency's weekdays at order time ("mon".."sun"); null on orders that run on the kitchen's days.
+    deliveryWeekdays: c.json<string[]>("delivery_weekdays"),
     startDate: c.string("start_date", 10).notNull(),
     pricePerDay: c.int("price_per_day").notNull(),
     // Duration discount snapshotted at order time: percent x100 (1000 = 10%) and the fils taken off.
@@ -860,13 +864,14 @@ const discounts = defineTable(
   {
     ...c.updatable("dsc"),
     organizationId: orgRef().notNull(),
-    label: c.string("label", 80).notNull(),
-    minDays: c.int("min_days").notNull(),
-    // Percent x100: 1000 = 10%.
-    pct: c.int("pct").notNull(),
-    active: c.bool("active").notNull().default(true),
+    // TiffinGrab's rule columns, keeping the names Gharka already ships.
+    ...discountColumns(),
+    name: c.string("label", 80).notNull(),
+    minTiffins: c.int("min_days").notNull(),
+    // Percent x100: 1000 = 10%. Amounts are fils.
+    percent: c.int("pct").notNull(),
   },
-  (t) => [index("discounts_org_idx").on(t.organizationId, t.minDays)],
+  (t) => [index("discounts_org_idx").on(t.organizationId, t.minTiffins)],
 );
 
 // ---- Business settings: one row per kitchen, plus dated cutoff changes and holidays.
@@ -877,6 +882,8 @@ const appSettings = defineTable(
   {
     ...c.updatable("set"),
     organizationId: orgRef().notNull(),
+    // Percent x100; null means discounts are not capped.
+    maxDiscountPct: c.int("max_discount_pct"),
     timeZone: c.string("time_zone", 64).notNull(),
     // Weekdays that deliver, 0 = Sunday .. 6 = Saturday, comma separated: "1,2,3,4,5,6".
     deliveryDays: c.string("delivery_days", 13).notNull(),

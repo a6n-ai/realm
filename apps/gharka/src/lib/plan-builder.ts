@@ -70,6 +70,12 @@ export function startWindow(now: Date, rules: BusinessRules = DEFAULT_RULES) {
   return { today, earliest };
 }
 
+export function firstDeliveryFrom(from: Date, rules: BusinessRules = DEFAULT_RULES): Date {
+  let d = from;
+  while (!isDeliveryDay(d, rules)) d = addDays(d, 1);
+  return d;
+}
+
 /** The date of the last of `days` deliveries, counting delivery days from `start`. */
 export function lastDelivery(start: Date, days: number, rules: BusinessRules = DEFAULT_RULES): Date {
   let d = start;
