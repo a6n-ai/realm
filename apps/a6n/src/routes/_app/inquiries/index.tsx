@@ -14,7 +14,7 @@ import { InquiryBoard } from "../../../components/inquiries/inquiry-board";
 import { STAGE_LABEL } from "../../../components/inquiries/labels";
 import { FilterBar } from "../../../components/page/filter-bar";
 import { EmptyState } from "../../../components/page/empty-state";
-import { Panel } from "../../../components/page/panel";
+import { Panel } from "@foundry/console/panel";
 import { useCreate } from "../../../components/shell/create-dialogs";
 import { PageHeader } from "../../../components/shell/page-header";
 import { errorText } from "../../../lib/error-copy";

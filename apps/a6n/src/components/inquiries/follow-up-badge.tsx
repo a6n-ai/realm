@@ -1,5 +1,5 @@
 import { Badge } from "@foundry/ui/badge";
-import { LocalTime } from "../local-time";
+import { LocalTime } from "@foundry/console/local-time";
 
 export function FollowUpBadge({ at, overdue }: { at: number | null; overdue: boolean }) {
   if (at === null) return <span className="text-muted-foreground">None</span>;

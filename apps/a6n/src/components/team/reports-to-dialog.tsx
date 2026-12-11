@@ -7,7 +7,7 @@ import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { errorText } from "../../lib/error-copy";
 import { setManagerFn } from "../../lib/team/team.fns";
-import { ResponsiveDialog } from "../responsive-dialog";
+import { ResponsiveDialog } from "@foundry/console/responsive-dialog";
 
 const NONE = "none";
 

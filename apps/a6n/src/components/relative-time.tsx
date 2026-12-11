@@ -1,6 +1,6 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from "@foundry/ui/tooltip";
 import { useEffect, useState } from "react";
-import { LocalTime } from "./local-time";
+import { LocalTime } from "@foundry/console/local-time";
 
 const UNITS: [number, string][] = [
   [60_000, "m"],

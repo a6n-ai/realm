@@ -10,7 +10,7 @@ import { errorText } from "../../lib/error-copy";
 import { setSourceActiveFn, setSubsourceActiveFn } from "../../lib/inquiries/sources.fns";
 import type { SourceRow, SubsourceRow } from "../../lib/inquiries/sources";
 import { EmptyState } from "../page/empty-state";
-import { Panel } from "../page/panel";
+import { Panel } from "@foundry/console/panel";
 import { useCreate } from "../shell/create-dialogs";
 import { SourceDialog, type SourceDialogMode } from "./source-dialog";
 

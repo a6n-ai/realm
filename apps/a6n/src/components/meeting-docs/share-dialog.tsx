@@ -12,8 +12,8 @@ import { useState, type ReactNode } from "react";
 import { errorText } from "../../lib/error-copy";
 import type { ActionResult } from "../../lib/inquiries/actions-core";
 import type { ShareRow } from "../../lib/meeting-docs/service";
-import { LocalTime } from "../local-time";
-import { ResponsiveDialog } from "../responsive-dialog";
+import { LocalTime } from "@foundry/console/local-time";
+import { ResponsiveDialog } from "@foundry/console/responsive-dialog";
 import { expiryFrom, type ExpiryChoice } from "./expiry";
 import { ExpirySelect } from "./expiry-select";
 

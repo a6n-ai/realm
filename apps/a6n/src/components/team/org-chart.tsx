@@ -1,3 +1,4 @@
+import { roleLabel } from "@foundry/console/org/members";
 import { Avatar, AvatarFallback } from "@foundry/ui/avatar";
 import { Badge } from "@foundry/ui/badge";
 import { initials } from "@foundry/ui/initials";
@@ -5,7 +6,7 @@ import { UsersIcon } from "lucide-react";
 import type { OrgChartPerson } from "../../lib/team/service";
 import { EmptyState } from "../page/empty-state";
 import { buildOrgTree, type OrgNode } from "./org-tree";
-import { roleLabel } from "./role-select";
+
 
 function PersonCard({ person }: { person: OrgChartPerson }) {
   return (

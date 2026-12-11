@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { errorText } from "../../lib/error-copy";
 import { changeStageFn } from "../../lib/inquiries/inquiries.fns";
 import type { Stage } from "../../lib/inquiries/stages";
-import { ResponsiveDialog } from "../responsive-dialog";
+import { ResponsiveDialog } from "@foundry/console/responsive-dialog";
 import { LostForm } from "./lost-form";
 import { ReopenForm } from "./reopen-form";
 
