@@ -71,6 +71,7 @@
     "NOTIFY_FROM_NAME": "TiffinGrab",
     "BETTER_AUTH_URL": "https://app.tiffingrab.ca",
     "REALTIME_URL": "https://rt.tiffingrab.ca",
-    "OPTIMO_EVENTS": "off"
+    "OPTIMO_EVENTS": "off",
+    "CAMPAIGNS_ON_RELAY": "all"
   }
 }
