@@ -7,7 +7,7 @@ import { Button } from "@foundry/ui/button";
 import { AdminNotice } from "@/components/ds/admin-notice";
 import type { EmbedErrorCode } from "@/lib/relay/embed-session";
 import type { Brand, MintResult } from "@/src/lib/relay-embed.fns";
-import { audienceSlot } from "./audience-slot";
+import { audienceSlot } from "./audience-fields";
 
 export type RelayScreen = { kind: "list" } | { kind: "view"; id: string } | { kind: "form"; id?: string };
 

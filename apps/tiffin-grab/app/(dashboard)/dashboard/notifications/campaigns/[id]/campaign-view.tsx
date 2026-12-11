@@ -12,7 +12,7 @@ import { parseStep } from "@relay/engine/ui/campaign-flow/steps";
 import { CampaignRetriggerButton } from "@relay/engine/ui/campaign-retrigger-button";
 import { CampaignRetryFailedButton } from "@relay/engine/ui/campaign-retry-failed-button";
 import { formatConsentDate } from "@relay/engine/ui/date";
-import { RelayNotSetUpNotice } from "@/components/campaigns/relay-notices";
+import { RelayNotSetUpNotice } from "@/components/campaigns/relay-not-set-up-notice";
 import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert";
 import { BRANDS, SITES } from "@/lib/brand";
 import type { CampaignDetail } from "@/lib/notifications/campaigns.page-data";

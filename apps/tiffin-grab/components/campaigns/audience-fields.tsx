@@ -23,7 +23,7 @@ function Choice({ id, label, checked, disabled, onSelect }: { id: string; label:
   );
 }
 
-function Fields({ value, onChange, readOnly }: AudienceSlot) {
+export function AudienceFields({ value, onChange, readOnly }: AudienceSlot) {
   const initial = parseAudienceValue(value);
   const [kind, setKind] = useState<Kind>(initial.kind);
   const [group, setGroup] = useState<PickedGroup | null>(initial.kind === "group" ? { publicId: initial.groupId, name: "Saved group", memberCount: 0 } : null);
@@ -84,4 +84,4 @@ function Fields({ value, onChange, readOnly }: AudienceSlot) {
 }
 
 /** TiffinGrab's audiences as Relay's audience slot: the picked audience is the string the audience hook reads. */
-export const audienceSlot: AudienceProp = { render: (slot) => <Fields {...slot} /> };
+export const audienceSlot: AudienceProp = { render: (slot) => <AudienceFields {...slot} /> };

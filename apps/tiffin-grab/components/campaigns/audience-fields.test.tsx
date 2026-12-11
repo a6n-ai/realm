@@ -11,7 +11,7 @@ vi.mock("@/app/(dashboard)/dashboard/customer-groups/group-picker", () => ({
   ),
 }));
 
-import { audienceSlot } from "./audience-slot";
+import { audienceSlot } from "./audience-fields";
 
 afterEach(cleanup);
 

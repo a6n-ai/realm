@@ -4,7 +4,8 @@ import { CampaignsTable } from "@/app/(dashboard)/dashboard/notifications/campai
 import { NewCampaignButtons } from "@/app/(dashboard)/dashboard/notifications/campaigns/new-campaign-buttons";
 import { SesQuotaCards } from "@/app/(dashboard)/dashboard/notifications/campaigns/ses-quota-cards";
 import { SitePicker } from "@/app/(dashboard)/dashboard/settings/_components/site-picker";
-import { EmailGroupNotice, RelayNotSetUpNotice } from "@/components/campaigns/relay-notices";
+import { EmailGroupNotice } from "@/components/campaigns/email-group-notice";
+import { RelayNotSetUpNotice } from "@/components/campaigns/relay-not-set-up-notice";
 import { RelayCampaignsScreen } from "@/components/campaigns/relay-campaigns-screen";
 import { SectionCard } from "@/components/ds";
 import { SectionDateRange } from "@/components/filters/section-date-range";
