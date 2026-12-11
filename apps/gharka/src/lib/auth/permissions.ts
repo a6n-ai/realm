@@ -3,7 +3,7 @@ import { adminAc, defaultStatements, memberAc, ownerAc } from "better-auth/plugi
 // ---- Organisations (Better Auth organization plugin).
 
 /** The app's own resources, on top of Better Auth's default statements. */
-export const appStatement = { kitchen: ["read", "update", "labels"], customer: ["read", "create", "update"], order: ["read", "create", "update", "cancel"], inquiry: ["read", "create", "update"], payment: ["read", "create", "refund", "settings"], discount: ["read", "update"], wallet: ["read", "adjust"], settings: ["read", "update"], notification: ["read"], ticket: ["read", "create", "update"] } as const;
+export const appStatement = { kitchen: ["read", "update", "labels"], customer: ["read", "create", "update"], order: ["read", "create", "update", "cancel"], inquiry: ["read", "create", "update"], payment: ["read", "create", "refund", "settings"], discount: ["read", "update"], wallet: ["read", "adjust"], settings: ["read", "update"], notification: ["read", "write", "send"], ticket: ["read", "create", "update"] } as const;
 
 export const orgStatement = { ...defaultStatements, ...appStatement } as const;
 export const orgAc = createAc(orgStatement);
@@ -76,7 +76,9 @@ export const PERMISSION_GROUPS: { resource: string; label: string; actions: { pe
     { permission: "settings:update", label: "Change delivery days, cutoff and holidays" },
   ] },
   { resource: "notification", label: "Notifications", actions: [
-    { permission: "notification:read", label: "See emails sent to customers" },
+    { permission: "notification:read", label: "See emails sent to customers and campaigns" },
+    { permission: "notification:write", label: "Write campaign drafts" },
+    { permission: "notification:send", label: "Schedule, pause, resume and cancel campaigns" },
   ] },
   { resource: "ticket", label: "Support tickets", actions: [
     { permission: "ticket:read", label: "See support tickets" },

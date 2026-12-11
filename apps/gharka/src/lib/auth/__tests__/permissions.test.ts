@@ -3,7 +3,7 @@ import { ALL_PERMISSIONS, appStatement, PERMISSION_GROUPS, staticAllows } from "
 
 describe("organisation roles", () => {
   test("app resources: members read the kitchen and add customers; admins also change both", () => {
-    expect(appStatement).toEqual({ kitchen: ["read", "update", "labels"], customer: ["read", "create", "update"], order: ["read", "create", "update", "cancel"], inquiry: ["read", "create", "update"], payment: ["read", "create", "refund", "settings"], discount: ["read", "update"], wallet: ["read", "adjust"], settings: ["read", "update"], notification: ["read"], ticket: ["read", "create", "update"] });
+    expect(appStatement).toEqual({ kitchen: ["read", "update", "labels"], customer: ["read", "create", "update"], order: ["read", "create", "update", "cancel"], inquiry: ["read", "create", "update"], payment: ["read", "create", "refund", "settings"], discount: ["read", "update"], wallet: ["read", "adjust"], settings: ["read", "update"], notification: ["read", "write", "send"], ticket: ["read", "create", "update"] });
     expect(staticAllows("member", "inquiry:update")).toBe(true);
     expect(staticAllows("member", "order:update")).toBe(true);
     expect(staticAllows("member", "order:cancel")).toBe(false);
@@ -23,6 +23,11 @@ describe("organisation roles", () => {
     expect(staticAllows("member", "discount:update")).toBe(false);
     expect(staticAllows("member", "wallet:adjust")).toBe(false);
     expect(staticAllows("admin", "wallet:adjust")).toBe(true);
+    // Campaigns: members see them; drafting is for owners and admins, and so is sending to customers.
+    expect(staticAllows("member", "notification:read")).toBe(true);
+    expect(staticAllows("member", "notification:write")).toBe(false);
+    expect(staticAllows("member", "notification:send")).toBe(false);
+    expect(staticAllows("admin", "notification:send")).toBe(true);
   });
 
   test("member cannot manage people, teams or roles", () => {
