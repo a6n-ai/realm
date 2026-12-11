@@ -5,7 +5,7 @@ import { LogsTable } from "@/app/(dashboard)/dashboard/notifications/logs/logs-t
 import { RelayCampaignDetail } from "@/components/campaigns/relay-campaign-detail";
 import { RelayCampaignFrame } from "@/components/campaigns/relay-campaign-frame";
 import { RelayCampaignGone } from "@/components/campaigns/relay-campaign-gone";
-import { RelayCampaignDetailSkeleton } from "@/components/campaigns/relay-campaign-skeleton";
+import { RelayCampaignDetailSkeleton } from "@/components/campaigns/relay-campaign-detail-skeleton";
 import { LOGS_SPEC } from "@/lib/notifications/list-specs";
 import { loadCampaign } from "../../../../lib/campaigns.fns";
 import { loadRelayCampaignPage } from "../../../../lib/relay-embed.fns";

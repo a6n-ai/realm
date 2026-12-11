@@ -63,6 +63,7 @@ export const NAV: NavGroup[] = [
   {
     label: "Engage",
     items: [
+      { label: "Campaigns", to: "/app/staff/campaigns", icon: MegaphoneIcon },
       { label: "Notifications", to: "/app/staff/notifications", icon: BellIcon },
       { label: "Customer groups", to: "/app/staff/customer-groups", icon: UsersIcon },
     ],

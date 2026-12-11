@@ -303,6 +303,12 @@ importers:
       '@foundry/ui':
         specifier: github:a6n-ai/foundry#path:packages/ui
         version: https://codeload.github.com/a6n-ai/foundry/tar.gz/a85acad227e7982e62922bd482e25ebd5f4d5fc6#path:packages/ui(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@relay/sdk':
+        specifier: github:a6n-ai/relay#path:packages/sdk
+        version: https://codeload.github.com/a6n-ai/relay/tar.gz/57fe48d62169d8a821dca434e5a007dda9c83336#path:packages/sdk
+      '@relay/ui':
+        specifier: github:a6n-ai/relay#path:packages/ui
+        version: https://codeload.github.com/a6n-ai/relay/tar.gz/57fe48d62169d8a821dca434e5a007dda9c83336#path:packages/ui(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-router':
         specifier: ^1.170.46
         version: 1.170.46(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
