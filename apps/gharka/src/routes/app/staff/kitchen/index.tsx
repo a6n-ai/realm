@@ -170,7 +170,7 @@ function WeekView({ week, canEdit, date }: { week: Week; canEdit: boolean; date?
                               <VegMark veg={i.veg} />
                               <span>{i.name}</span>
                               {i.isDefault ? <Badge variant="secondary">Default</Badge> : null}
-                              {i.active ? null : <Badge variant="outline">Switched off</Badge>}
+                              {i.active ? null : <Badge variant="outline">Retired</Badge>}
                             </span>
                           ),
                         },

@@ -1,7 +1,9 @@
 import { DeniedState, ErrorState } from "@foundry/console/error-state";
 import { ListSkeleton } from "@foundry/console/list-skeleton";
+import { Pager } from "@foundry/console/pager";
 import { ResourceTable } from "@foundry/console/resource-table";
 import { SearchInput, Toolbar } from "@foundry/console/toolbar";
+import { useUrlFilter } from "@foundry/console/use-url-filter";
 import { Button } from "@foundry/ui/button";
 import { Checkbox } from "@foundry/ui/checkbox";
 import { Input } from "@foundry/ui/input";
@@ -12,6 +14,9 @@ import { Choice, Field } from "../../../../../components/customers/forms";
 import { aed, VegMark } from "../../../../../components/kitchen/format";
 import { FormDialog } from "../../../../../components/page/form-dialog";
 import { Panel } from "../../../../../components/page/panel";
+import { usePaged } from "../../../../../components/page/paging";
+import { RowActions, StatusBadge } from "../../../../../components/page/row-actions";
+import { setActiveFn } from "../../../../../lib/catalog/catalog.fns";
 import { errorText } from "../../../../../lib/error-copy";
 import { createIngredientFn, editIngredientFn, ingredientsFn } from "../../../../../lib/kitchen/kitchen.fns";
 import { costPer100gServed } from "../../../../../lib/kitchen/nutrition";
@@ -30,12 +35,12 @@ export const Route = createFileRoute("/app/staff/kitchen/catalog/ingredients")({
 
 function IngredientsPage() {
   const data = Route.useLoaderData();
-  const [q, setQ] = useState("");
+  const [q, setQ] = useUrlFilter("q", { reset: ["page"] });
   // null: closed; "new": adding.
   const [editing, setEditing] = useState<IngredientRow | "new" | null>(null);
-  if (!data) return <DeniedState />;
   const needle = q.trim().toLowerCase();
-  const rows = needle ? data.ingredients.filter((i) => `${i.name} ${i.key} ${i.group}`.toLowerCase().includes(needle)) : data.ingredients;
+  const paged = usePaged((data?.ingredients ?? []).filter((i) => !needle || `${i.name} ${i.key} ${i.group}`.toLowerCase().includes(needle)));
+  if (!data) return <DeniedState />;
 
   return (
     <div className="grid gap-2 pb-8">
@@ -49,10 +54,9 @@ function IngredientsPage() {
       <Panel>
         <ResourceTable
           label="Ingredients"
-          rows={rows}
+          rows={paged.rows}
+          offset={paged.offset}
           rowKey={(i) => i.id}
-          rowLabel={(i) => i.name}
-          menu={data.canEdit ? (i) => [{ label: "Edit", onSelect: () => setEditing(i) }] : undefined}
           empty={needle ? "No ingredient matches that search." : "No ingredients yet. Add one, or import the workbook."}
           columns={[
             { header: "Ingredient", kind: "name", cell: (i) => (
@@ -68,9 +72,14 @@ function IngredientsPage() {
             { header: "Yield", numeric: true, secondary: true, cell: (i) => `${i.yieldPct}%` },
             { header: "Cost /100 g served", numeric: true, cell: (i) => aed(i.costPer100g) },
             { header: "Dishes", numeric: true, secondary: true, cell: (i) => i.usedIn },
+            { header: "Status", cell: (i) => <StatusBadge active={i.active} /> },
+            ...(data.canEdit
+              ? [{ header: "Actions", cell: (i: IngredientRow) => <RowActions noun="ingredient" active={i.active} onEdit={() => setEditing(i)} setActive={(active) => setActiveFn({ data: { kind: "ingredient", id: i.id, active } })} /> }]
+              : []),
           ]}
         />
       </Panel>
+      <Pager page={paged.page} hasNext={paged.hasNext} />
       {editing ? <IngredientDialog ingredient={editing === "new" ? undefined : editing} onClose={() => setEditing(null)} /> : null}
     </div>
   );

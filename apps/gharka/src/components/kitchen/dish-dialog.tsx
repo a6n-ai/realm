@@ -3,17 +3,20 @@ import { Input } from "@foundry/ui/input";
 import { Textarea } from "@foundry/ui/textarea";
 import { useState } from "react";
 import { createDishFn, updateDishFn } from "../../lib/catalog/catalog.fns";
-import { SLOTS } from "../../lib/kitchen/service";
+import type { CategoryOption } from "../../lib/kitchen/service";
 import { Choice, Field } from "../customers/forms";
 import { FormDialog } from "../page/form-dialog";
 
 type Dish = { id: string; name: string; category: string | null; slot: string; veg: boolean; region: string | null; description: string | null; image: string | null; active: boolean };
 
 /** New dish, or edit one when `dish` is given. */
-export function DishDialog({ dish, onClose, onCreated }: { dish?: Dish; onClose: () => void; onCreated?: (code: string) => void }) {
+export function DishDialog({ dish, categories, onClose, onCreated }: { dish?: Dish; categories: CategoryOption[]; onClose: () => void; onCreated?: (code: string) => void }) {
+  const current = dish?.category ?? categories.find((c) => c.code === dish?.slot)?.key;
+  // A retired meal is not offered, except to the dish already in it.
+  const offered = categories.filter((c) => c.active || c.key === current);
   const [form, setForm] = useState({
     name: dish?.name ?? "",
-    category: dish?.category ?? SLOTS.find((s) => s.code === dish?.slot)?.key ?? SLOTS[0].key,
+    category: current ?? offered[0]?.key ?? "",
     veg: dish?.veg ?? false,
     region: dish?.region ?? "",
     description: dish?.description ?? "",
@@ -47,7 +50,7 @@ export function DishDialog({ dish, onClose, onCreated }: { dish?: Dish; onClose:
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id="dsh-category" label="Category">
-          <Choice id="dsh-category" value={form.category} onChange={(category) => setForm({ ...form, category })} placeholder="Category" options={SLOTS.map((s) => ({ value: s.key, label: s.label }))} />
+          <Choice id="dsh-category" value={form.category} onChange={(category) => setForm({ ...form, category })} placeholder="Category" options={offered.map((c) => ({ value: c.key, label: c.label }))} />
         </Field>
         <Field id="dsh-region" label="Region (optional)">
           <Input id="dsh-region" maxLength={32} value={form.region} onChange={set("region")} />
@@ -66,7 +69,7 @@ export function DishDialog({ dish, onClose, onCreated }: { dish?: Dish; onClose:
       {dish ? (
         <label className="flex items-center gap-2 text-sm">
           <Checkbox checked={form.active} onCheckedChange={(v) => setForm({ ...form, active: v === true })} />
-          Active (switched-off dishes are left off menus)
+          Active (retired dishes are left off menus)
         </label>
       ) : null}
     </FormDialog>

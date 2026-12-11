@@ -1,15 +1,24 @@
 import { DeniedState, ErrorState } from "@foundry/console/error-state";
 import { ListSkeleton } from "@foundry/console/list-skeleton";
+import { Pager } from "@foundry/console/pager";
 import { ResourceTable } from "@foundry/console/resource-table";
 import { ConsoleLink } from "@foundry/console/router";
+import { Input } from "@foundry/ui/input";
+import { Textarea } from "@foundry/ui/textarea";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { useState } from "react";
+import { Field } from "../../../../../components/customers/forms";
 import { LINK } from "../../../../../components/link-class";
+import { FormDialog } from "../../../../../components/page/form-dialog";
 import { Panel } from "../../../../../components/page/panel";
+import { usePaged } from "../../../../../components/page/paging";
+import { RowActions, StatusBadge } from "../../../../../components/page/row-actions";
+import { catalogPlansFn, setActiveFn, updatePlanFn } from "../../../../../lib/catalog/catalog.fns";
+import type { StaffPlanRow } from "../../../../../lib/catalog/service";
 import { errorText } from "../../../../../lib/error-copy";
-import { plansFn } from "../../../../../lib/kitchen/kitchen.fns";
 
 export const Route = createFileRoute("/app/staff/kitchen/catalog/plans")({
-  loader: () => plansFn(),
+  loader: () => catalogPlansFn(),
   pendingComponent: () => <ListSkeleton />,
   errorComponent: ({ error }) => {
     const router = useRouter();
@@ -21,8 +30,10 @@ export const Route = createFileRoute("/app/staff/kitchen/catalog/plans")({
 const n = (v: number | null) => (v === null ? "—" : v.toLocaleString("en-US"));
 
 function PlansPage() {
-  const plans = Route.useLoaderData();
-  if (!plans) return <DeniedState />;
+  const data = Route.useLoaderData();
+  const [editing, setEditing] = useState<StaffPlanRow | null>(null);
+  const paged = usePaged(data?.plans ?? []);
+  if (!data) return <DeniedState />;
   return (
     <div className="grid gap-2 pb-8">
       <p className="px-4 text-sm text-muted-foreground">
@@ -35,8 +46,9 @@ function PlansPage() {
       <Panel>
         <ResourceTable
           label="Plans"
-          rows={plans}
-          rowKey={(p) => p.key}
+          rows={paged.rows}
+          offset={paged.offset}
+          rowKey={(p) => p.id}
           empty="No plans yet. Import the workbook to add them."
           columns={[
             { header: "Plan", kind: "name", cell: (p) => (
@@ -47,9 +59,68 @@ function PlansPage() {
             ) },
             { header: "kcal S / M / L", numeric: true, cell: (p) => `${n(p.kcal.S)} / ${n(p.kcal.M)} / ${n(p.kcal.L)}` },
             { header: "Protein S / M / L", numeric: true, secondary: true, cell: (p) => `${n(p.protein.S)} / ${n(p.protein.M)} / ${n(p.protein.L)} g` },
+            { header: "Status", cell: (p) => <StatusBadge active={p.active} /> },
+            ...(data.canEdit
+              ? [{ header: "Actions", cell: (p: StaffPlanRow) => <RowActions noun="plan" active={p.active} onEdit={() => setEditing(p)} setActive={(active) => setActiveFn({ data: { kind: "plan", id: p.id, active } })} /> }]
+              : []),
           ]}
         />
       </Panel>
+      <Pager page={paged.page} hasNext={paged.hasNext} />
+      {editing ? <PlanDialog key={editing.id} plan={editing} onClose={() => setEditing(null)} /> : null}
     </div>
+  );
+}
+
+const TIERS = [
+  ["S", "Small"],
+  ["M", "Medium"],
+  ["L", "Large"],
+] as const;
+
+function PlanDialog({ plan, onClose }: { plan: StaffPlanRow; onClose: () => void }) {
+  const [name, setName] = useState(plan.name);
+  const [description, setDescription] = useState(plan.description ?? "");
+  const [kcal, setKcal] = useState({ S: String(plan.kcal.S), M: String(plan.kcal.M), L: String(plan.kcal.L) });
+  const [protein, setProtein] = useState({ S: String(plan.protein.S ?? ""), M: String(plan.protein.M ?? ""), L: String(plan.protein.L ?? "") });
+  // An empty protein box is "not set", never 0.
+  const grams = (v: string) => (v === "" ? null : Number(v));
+  return (
+    <FormDialog
+      title={`Edit ${plan.name}`}
+      description="Shown to customers on the plan page."
+      run={() =>
+        updatePlanFn({
+          data: {
+            id: plan.id,
+            name,
+            description: description || undefined,
+            kcal: { S: Number(kcal.S), M: Number(kcal.M), L: Number(kcal.L) },
+            protein: { S: grams(protein.S), M: grams(protein.M), L: grams(protein.L) },
+          },
+        })
+      }
+      success="Plan saved"
+      onClose={onClose}
+    >
+      <Field id="pln-name" label="Name">
+        <Input id="pln-name" required maxLength={64} value={name} onChange={(e) => setName(e.target.value)} />
+      </Field>
+      <Field id="pln-description" label="Description (optional)">
+        <Textarea id="pln-description" rows={3} maxLength={500} value={description} onChange={(e) => setDescription(e.target.value)} />
+      </Field>
+      <div className="grid grid-cols-3 gap-4">
+        {TIERS.map(([t, label]) => (
+          <Field key={t} id={`pln-kcal-${t}`} label={`${label} kcal`}>
+            <Input id={`pln-kcal-${t}`} type="number" inputMode="numeric" min={1} step={1} required value={kcal[t]} onChange={(e) => setKcal({ ...kcal, [t]: e.target.value })} />
+          </Field>
+        ))}
+        {TIERS.map(([t, label]) => (
+          <Field key={t} id={`pln-protein-${t}`} label={`${label} protein, g`}>
+            <Input id={`pln-protein-${t}`} type="number" inputMode="numeric" min={0} step={1} value={protein[t]} onChange={(e) => setProtein({ ...protein, [t]: e.target.value })} />
+          </Field>
+        ))}
+      </div>
+    </FormDialog>
   );
 }

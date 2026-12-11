@@ -1,8 +1,9 @@
 import { DeniedState, ErrorState } from "@foundry/console/error-state";
 import { ListSkeleton } from "@foundry/console/list-skeleton";
+import { Pager } from "@foundry/console/pager";
 import { ResourceTable } from "@foundry/console/resource-table";
 import { SearchInput, Toolbar } from "@foundry/console/toolbar";
-import { Badge } from "@foundry/ui/badge";
+import { useUrlFilter } from "@foundry/console/use-url-filter";
 import { Checkbox } from "@foundry/ui/checkbox";
 import { Input } from "@foundry/ui/input";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
@@ -11,7 +12,9 @@ import { Field } from "../../../../../components/customers/forms";
 import { aed } from "../../../../../components/kitchen/format";
 import { FormDialog } from "../../../../../components/page/form-dialog";
 import { Panel } from "../../../../../components/page/panel";
-import { mealSizesFn, updateMealSizeFn } from "../../../../../lib/catalog/catalog.fns";
+import { usePaged } from "../../../../../components/page/paging";
+import { RowActions, StatusBadge } from "../../../../../components/page/row-actions";
+import { mealSizesFn, setActiveFn, updateMealSizeFn } from "../../../../../lib/catalog/catalog.fns";
 import type { MealSizeRow } from "../../../../../lib/catalog/service";
 import { errorText } from "../../../../../lib/error-copy";
 
@@ -27,11 +30,11 @@ export const Route = createFileRoute("/app/staff/kitchen/catalog/meal-sizes")({
 
 function MealSizesPage() {
   const data = Route.useLoaderData();
-  const [q, setQ] = useState("");
+  const [q, setQ] = useUrlFilter("q", { reset: ["page"] });
   const [editing, setEditing] = useState<MealSizeRow | null>(null);
-  if (!data) return <DeniedState />;
   const needle = q.trim().toLowerCase();
-  const rows = needle ? data.mealSizes.filter((m) => m.name.toLowerCase().includes(needle)) : data.mealSizes;
+  const paged = usePaged((data?.mealSizes ?? []).filter((m) => !needle || m.name.toLowerCase().includes(needle)));
+  if (!data) return <DeniedState />;
 
   return (
     <div className="grid gap-2 pb-8">
@@ -39,20 +42,23 @@ function MealSizesPage() {
       <Panel>
         <ResourceTable
           label="Meal sizes"
-          rows={rows}
+          rows={paged.rows}
+          offset={paged.offset}
           rowKey={(m) => m.id}
-          rowLabel={(m) => m.name}
-          menu={data.canEdit ? (m) => [{ label: "Edit", onSelect: () => setEditing(m) }] : undefined}
           empty={needle ? "No meal size matches that search." : "No meal sizes yet. Import the workbook to add them."}
           columns={[
             { header: "Meal size", kind: "name", cell: (m) => m.name },
             { header: "GU per meal", secondary: true, cell: (m) => <span className="block min-w-64 whitespace-normal">{m.items.map((i) => `${i.label} ${i.gu}`).join(" · ")}</span> },
             { header: "kcal a day", numeric: true, secondary: true, cell: (m) => `${m.kcalMin} to ${m.kcalMax}` },
             { header: "Price a day", numeric: true, cell: (m) => aed(m.priceAed) },
-            { header: "Status", cell: (m) => (m.active ? <Badge variant="secondary">On sale</Badge> : <Badge variant="outline">Off</Badge>) },
+            { header: "Status", cell: (m) => <StatusBadge active={m.active} /> },
+            ...(data.canEdit
+              ? [{ header: "Actions", cell: (m: MealSizeRow) => <RowActions noun="meal size" active={m.active} onEdit={() => setEditing(m)} setActive={(active) => setActiveFn({ data: { kind: "meal_size", id: m.id, active } })} /> }]
+              : []),
           ]}
         />
       </Panel>
+      <Pager page={paged.page} hasNext={paged.hasNext} />
       {editing ? <MealSizeDialog key={editing.id} size={editing} onClose={() => setEditing(null)} /> : null}
     </div>
   );
@@ -82,7 +88,7 @@ function MealSizeDialog({ size, onClose }: { size: MealSizeRow; onClose: () => v
       </div>
       <label className="flex items-center gap-2 text-sm">
         <Checkbox checked={active} onCheckedChange={(v) => setActive(v === true)} />
-        On sale
+        Active
       </label>
     </FormDialog>
   );

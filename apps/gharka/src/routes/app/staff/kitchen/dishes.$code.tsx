@@ -22,7 +22,7 @@ import { RECIPE_ROLES, type RecipeRole } from "../../../../lib/catalog/schemas";
 import { errorText } from "../../../../lib/error-copy";
 import { ingredientsFn, kitchenDishFn } from "../../../../lib/kitchen/kitchen.fns";
 import { dishSearch, tierSchema } from "../../../../lib/kitchen/schemas";
-import { type DishDetail, type IngredientRow, type PlanRow, SLOTS } from "../../../../lib/kitchen/service";
+import { type DishDetail, type IngredientRow, pickableIngredients, type PlanRow } from "../../../../lib/kitchen/service";
 
 export const Route = createFileRoute("/app/staff/kitchen/dishes/$code")({
   validateSearch: dishSearch,
@@ -75,7 +75,7 @@ function DishPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-xl font-semibold">
             <VegMark veg={dish.veg} /> {dish.name}
-            {dish.active ? null : <Badge variant="secondary">Switched off</Badge>}
+            {dish.active ? null : <Badge variant="outline">Retired</Badge>}
           </h2>
           {data.canEdit ? (
             <div className="flex gap-2">
@@ -89,7 +89,7 @@ function DishPage() {
           ) : null}
         </div>
         <p className="text-sm text-muted-foreground">
-          <span className="font-mono text-xs">{dish.code}</span> · {dish.cycleDay ? `Day ${dish.cycleDay}` : "Added in app"} · {SLOTS.find((s) => s.code === dish.slot)?.label} · {dish.region ?? "—"}
+          <span className="font-mono text-xs">{dish.code}</span> · {dish.cycleDay ? `Day ${dish.cycleDay}` : "Added in app"} · {data.categories.find((c) => c.code === dish.slot)?.label} · {dish.region ?? "—"}
         </p>
         <p className="text-sm text-muted-foreground">{offered.length ? `Plans: ${offered.map((p) => p.name).join(", ")}` : "Not on any plan yet."}</p>
         {dish.description ? <p className="max-w-2xl text-sm">{dish.description}</p> : null}
@@ -153,7 +153,7 @@ function DishPage() {
         </section>
       ))}
 
-      {editing === "dish" ? <DishDialog dish={dish} onClose={() => setEditing(null)} /> : null}
+      {editing === "dish" ? <DishDialog dish={dish} categories={data.categories} onClose={() => setEditing(null)} /> : null}
       {editing === "plans" ? <PlansDialog dish={dish} plans={data.plans} onClose={() => setEditing(null)} /> : null}
       {recipe ? <RecipeDialog key={recipe.key} dish={dish} plan={recipe} ingredients={data.ingredients} onClose={() => setRecipe(null)} /> : null}
     </div>
@@ -188,7 +188,10 @@ function RecipeDialog({ dish, plan, ingredients, onClose }: { dish: DishDetail; 
   const [lines, setLines] = useState(() => dish.lines.filter((l) => l.planKey === plan.key).map((l, key) => ({ key, ingredientId: l.ingredientId, role: l.role, grams: String(l.grams) })));
   type Draft = (typeof lines)[number];
   const change = (key: number, patch: Partial<Draft>) => setLines(lines.map((l) => (l.key === key ? { ...l, ...patch } : l)));
-  const options = ingredients.map((i) => ({ value: i.id, label: i.name })).sort((a, b) => a.label.localeCompare(b.label));
+  const inRecipe = dish.lines.filter((l) => l.planKey === plan.key).map((l) => l.ingredientId);
+  const options = pickableIngredients(ingredients, inRecipe)
+    .map((i) => ({ value: i.id, label: i.name }))
+    .sort((a, b) => a.label.localeCompare(b.label));
   const roles = RECIPE_ROLES.map((r) => ({ value: r, label: ROLE[r] }));
 
   return (

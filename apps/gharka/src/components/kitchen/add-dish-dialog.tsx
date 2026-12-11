@@ -13,7 +13,7 @@ export const MENU_ERRORS: Record<string, string> = {
   released: "This week is already released.",
   incomplete: "Not released. Some meals have no dish; they are listed below.",
   duplicate: "That dish is already on this day.",
-  invalid: "That dish is switched off.",
+  invalid: "That dish is retired.",
 };
 
 export function AddDishDialog({ date, categories, onMenu, onClose }: { date: string; categories: { key: string; label: string }[]; onMenu: Set<string>; onClose: () => void }) {

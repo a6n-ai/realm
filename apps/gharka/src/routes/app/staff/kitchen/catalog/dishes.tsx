@@ -1,32 +1,46 @@
 import { DeniedState, ErrorState } from "@foundry/console/error-state";
 import { FilterMenu } from "@foundry/console/filter-menu";
 import { ListSkeleton } from "@foundry/console/list-skeleton";
+import { Pager } from "@foundry/console/pager";
 import { ResourceTable } from "@foundry/console/resource-table";
 import { useConsoleRouter } from "@foundry/console/router";
+import { SearchTabs } from "@foundry/console/search-tabs";
 import { SearchInput, Toolbar } from "@foundry/console/toolbar";
 import { useUrlFilter } from "@foundry/console/use-url-filter";
-import { Badge } from "@foundry/ui/badge";
 import { Button } from "@foundry/ui/button";
+import { Input } from "@foundry/ui/input";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { PlusIcon, UtensilsIcon } from "lucide-react";
 import { useState } from "react";
+import { Field } from "../../../../../components/customers/forms";
 import { DishDialog } from "../../../../../components/kitchen/dish-dialog";
 import { VegMark } from "../../../../../components/kitchen/format";
 import { EmptyState } from "../../../../../components/page/empty-state";
+import { FormDialog } from "../../../../../components/page/form-dialog";
 import { Panel } from "../../../../../components/page/panel";
-import { catalogDishesFn } from "../../../../../lib/catalog/catalog.fns";
+import { usePaged } from "../../../../../components/page/paging";
+import { RowActions, StatusBadge } from "../../../../../components/page/row-actions";
+import { catalogDishesFn, catalogPlansFn, setActiveFn, updateCategoryFn } from "../../../../../lib/catalog/catalog.fns";
+import type { CatalogDishRow, CategoryRow, StaffPlanRow } from "../../../../../lib/catalog/service";
 import { errorText } from "../../../../../lib/error-copy";
-import { plansFn } from "../../../../../lib/kitchen/kitchen.fns";
-import { SLOTS } from "../../../../../lib/kitchen/service";
 
-type Search = { q?: string; category?: string; plan?: string; veg?: string; day?: string };
+type Search = { tab?: "categories"; page?: number; q?: string; category?: string; plan?: string; veg?: string; day?: string };
 const text = (v: unknown) => ((typeof v === "string" && v) || typeof v === "number" ? String(v).slice(0, 100) : undefined);
 
 export const Route = createFileRoute("/app/staff/kitchen/catalog/dishes")({
-  validateSearch: (s: Record<string, unknown>): Search => ({ q: text(s.q), category: text(s.category), plan: text(s.plan), veg: text(s.veg), day: text(s.day) }),
+  validateSearch: (s: Record<string, unknown>): Search => ({
+    tab: s.tab === "categories" ? "categories" : undefined,
+    page: Number(s.page) > 1 ? Math.floor(Number(s.page)) : undefined,
+    q: text(s.q),
+    category: text(s.category),
+    plan: text(s.plan),
+    veg: text(s.veg),
+    day: text(s.day),
+  }),
   loader: async () => {
-    const [catalog, plans] = await Promise.all([catalogDishesFn(), plansFn()]);
-    return catalog && plans && { ...catalog, plans };
+    // The staff list, so a retired plan still shows by name.
+    const [catalog, staff] = await Promise.all([catalogDishesFn(), catalogPlansFn()]);
+    return catalog && staff && { ...catalog, plans: staff.plans };
   },
   pendingComponent: () => <ListSkeleton />,
   errorComponent: ({ error }) => {
@@ -38,14 +52,35 @@ export const Route = createFileRoute("/app/staff/kitchen/catalog/dishes")({
 
 const DAY_OPTIONS = [{ value: "0", label: "Added in app" }, ...Array.from({ length: 14 }, (_, i) => ({ value: String(i + 1), label: `Day ${i + 1}` }))];
 
+// Named from the fns: reading it off Route would make the route type refer to itself.
+type Data = NonNullable<Awaited<ReturnType<typeof catalogDishesFn>>> & { plans: StaffPlanRow[] };
+
 function DishesPage() {
   const data = Route.useLoaderData();
+  const { tab } = Route.useSearch();
+  if (!data) return <DeniedState />;
+  return (
+    <div className="grid gap-2 pb-8">
+      <SearchTabs
+        param="tab"
+        reset={["page"]}
+        tabs={[
+          { value: "dishes", label: "Dishes" },
+          { value: "categories", label: "Categories" },
+        ]}
+      />
+      {tab === "categories" ? <CategoryList data={data} /> : <DishList data={data} />}
+    </div>
+  );
+}
+
+function DishList({ data }: { data: Data }) {
   const search = Route.useSearch();
   const navigate = useConsoleRouter().useNavigate();
   const goTo = useNavigate();
-  const [q, setQ] = useUrlFilter("q");
+  const [q, setQ] = useUrlFilter("q", { reset: ["page"] });
   const [creating, setCreating] = useState(false);
-  if (!data) return <DeniedState />;
+  const [editing, setEditing] = useState<CatalogDishRow | null>(null);
   const needle = q.trim().toLowerCase();
   const rows = data.dishes.filter(
     (d) =>
@@ -55,6 +90,7 @@ function DishesPage() {
       (!search.day || String(d.cycleDay) === search.day) &&
       (!needle || `${d.name} ${d.code}`.toLowerCase().includes(needle)),
   );
+  const paged = usePaged(rows);
   const add = data.canEdit ? (
     <Button onClick={() => setCreating(true)}>
       <PlusIcon /> New dish
@@ -62,7 +98,7 @@ function DishesPage() {
   ) : null;
 
   return (
-    <div className="grid gap-2 pb-8">
+    <>
       <Toolbar
         search={<SearchInput value={q} onChange={setQ} placeholder="Search dishes" />}
         filters={
@@ -70,7 +106,7 @@ function DishesPage() {
             value={search}
             onChange={(next) => navigate({ search: next, replace: true })}
             facets={[
-              { key: "category", label: "Category", options: SLOTS.map((s) => ({ value: s.key, label: s.label })) },
+              { key: "category", label: "Category", options: data.options.map((c) => ({ value: c.key, label: c.label })) },
               { key: "plan", label: "Plan", options: data.plans.map((p) => ({ value: p.key, label: p.name })) },
               { key: "veg", label: "Diet", options: [{ value: "veg", label: "Vegetarian" }, { value: "nonveg", label: "Non-vegetarian" }] },
               { key: "day", label: "Cycle day", options: DAY_OPTIONS },
@@ -83,7 +119,8 @@ function DishesPage() {
       <Panel>
         <ResourceTable
           label="Dishes"
-          rows={rows}
+          rows={paged.rows}
+          offset={paged.offset}
           rowKey={(d) => d.id}
           rowLabel={(d) => d.name}
           rowHref={(d) => ({ to: "/app/staff/kitchen/dishes/$code", params: { code: d.code }, search: { tier: "M", from: "dishes" } })}
@@ -93,17 +130,68 @@ function DishesPage() {
               <span className="flex items-center gap-2">
                 <VegMark veg={d.veg} />
                 {d.name}
-                {d.active ? null : <Badge variant="secondary">Off</Badge>}
               </span>
             ) },
             { header: "Code", kind: "mono", secondary: true, cell: (d) => d.code },
-            { header: "Category", cell: (d) => SLOTS.find((s) => s.key === d.category)?.label ?? "—" },
+            { header: "Category", cell: (d) => data.options.find((c) => c.key === d.category)?.label ?? "—" },
             { header: "Plans", secondary: true, cell: (d) => d.planKeys.map((k) => data.plans.find((p) => p.key === k)?.name ?? k).join(", ") || "—" },
             { header: "Cycle day", numeric: true, secondary: true, cell: (d) => d.cycleDay || "—" },
+            { header: "Status", cell: (d) => <StatusBadge active={d.active} /> },
+            ...(data.canEdit
+              ? [{ header: "Actions", cell: (d: CatalogDishRow) => <RowActions noun="dish" active={d.active} onEdit={() => setEditing(d)} setActive={(active) => setActiveFn({ data: { kind: "dish", id: d.id, active } })} /> }]
+              : []),
           ]}
         />
       </Panel>
-      {creating ? <DishDialog onClose={() => setCreating(false)} onCreated={(code) => void goTo({ to: "/app/staff/kitchen/dishes/$code", params: { code }, search: { tier: "M", from: "dishes" } })} /> : null}
-    </div>
+      <Pager page={paged.page} hasNext={paged.hasNext} />
+      {editing ? <DishDialog key={editing.id} dish={editing} categories={data.options} onClose={() => setEditing(null)} /> : null}
+      {creating ? <DishDialog categories={data.options} onClose={() => setCreating(false)} onCreated={(code) => void goTo({ to: "/app/staff/kitchen/dishes/$code", params: { code }, search: { tier: "M", from: "dishes" } })} /> : null}
+    </>
+  );
+}
+
+function CategoryList({ data }: { data: Data }) {
+  const [editing, setEditing] = useState<CategoryRow | null>(null);
+  const paged = usePaged(data.categories);
+  return (
+    <>
+      <Panel>
+        <ResourceTable
+          label="Categories"
+          rows={paged.rows}
+          offset={paged.offset}
+          rowKey={(c) => c.id}
+          empty="No categories yet. Import the workbook to add them."
+          columns={[
+            { header: "Category", kind: "name", cell: (c) => c.label },
+            { header: "Key", kind: "mono", secondary: true, cell: (c) => c.key },
+            { header: "Plans", secondary: true, cell: (c) => <span className="block min-w-48 whitespace-normal">{c.plans.join(", ") || "—"}</span> },
+            { header: "Dishes", numeric: true, cell: (c) => c.dishes },
+            { header: "Servings per GU", numeric: true, secondary: true, cell: (c) => c.servingsPerGu },
+            { header: "Status", cell: (c) => <StatusBadge active={c.active} /> },
+            ...(data.canEdit
+              ? [{ header: "Actions", cell: (c: CategoryRow) => <RowActions noun="category" active={c.active} onEdit={() => setEditing(c)} setActive={(active) => setActiveFn({ data: { kind: "category", id: c.id, active } })} /> }]
+              : []),
+          ]}
+        />
+      </Panel>
+      <Pager page={paged.page} hasNext={paged.hasNext} />
+      {editing ? <CategoryDialog key={editing.id} category={editing} onClose={() => setEditing(null)} /> : null}
+    </>
+  );
+}
+
+function CategoryDialog({ category, onClose }: { category: CategoryRow; onClose: () => void }) {
+  const [label, setLabel] = useState(category.label);
+  const [sortOrder, setSortOrder] = useState(String(category.sortOrder));
+  return (
+    <FormDialog title={`Edit ${category.label}`} run={() => updateCategoryFn({ data: { id: category.id, label, sortOrder: Number(sortOrder) } })} success="Category saved" onClose={onClose}>
+      <Field id="cat-label" label="Name">
+        <Input id="cat-label" required maxLength={64} value={label} onChange={(e) => setLabel(e.target.value)} />
+      </Field>
+      <Field id="cat-sort" label="Sort order">
+        <Input id="cat-sort" type="number" inputMode="numeric" min={0} max={1000} step={1} required value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} />
+      </Field>
+    </FormDialog>
   );
 }
