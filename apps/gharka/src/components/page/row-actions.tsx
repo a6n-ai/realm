@@ -43,7 +43,7 @@ export function RowActions({
   const verb = active ? "Retire" : "Restore";
   return (
     <div className="flex justify-end gap-1">
-      <Button variant="ghost" size="icon" aria-label={`Edit ${noun}`} title={`Edit ${noun}`} onClick={onEdit}>
+      <Button variant="ghost" size="icon" aria-label={`Edit ${noun}`} title={`Edit ${noun}`} disabled={pending} onClick={onEdit}>
         <PencilIcon />
       </Button>
       <Button variant="ghost" size="icon" aria-label={`${verb} ${noun}`} title={`${verb} ${noun}`} disabled={pending} onClick={() => void toggle()}>
