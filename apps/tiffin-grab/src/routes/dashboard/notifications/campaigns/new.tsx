@@ -1,19 +1,24 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { RelayCampaignsScreen } from "@/components/campaigns/relay-campaigns-screen";
-import { loadCampaignsMode, mintRelayToken } from "../../../../lib/relay-embed.fns";
+import { RelayCampaignEditor } from "@/components/campaigns/relay-campaign-editor";
+import { RelayCampaignFrame } from "@/components/campaigns/relay-campaigns-screen";
+import { relayPath } from "@/lib/relay/embed-paths";
+import { loadRelayCampaignEditor } from "../../../../lib/relay-embed.fns";
 
 // A brand on Relay builds campaigns here. Anywhere else drafts are created by a form post, and old bookmarks land on the list.
 export const Route = createFileRoute("/dashboard/notifications/campaigns/new")({
   validateSearch: (search: Record<string, unknown>): Record<string, string> => search as Record<string, string>,
-  loaderDeps: ({ search }) => ({ site: search.site }),
+  loaderDeps: ({ search }) => ({ site: search.site, edit: search.edit }),
   loader: async ({ deps }) => {
-    const mode = await loadCampaignsMode({ data: { site: deps.site } });
-    if (!mode.onRelay) throw redirect({ to: "/dashboard/notifications/campaigns", statusCode: 307 });
-    return { mode, initial: await mintRelayToken({ data: { brand: mode.brand } }) };
+    const data = await loadRelayCampaignEditor({ data: { site: deps.site, id: deps.edit } });
+    if (!data.mode.onRelay || ("missing" in data && data.missing)) throw redirect({ to: "/dashboard/notifications/campaigns", statusCode: 307 });
+    return data;
   },
   component: function NewCampaignPage() {
-    const { mode, initial } = Route.useLoaderData();
-    const edit = Route.useSearch().edit;
-    return <RelayCampaignsScreen key={edit ?? "new"} brand={mode.brand} initial={initial} screen={{ kind: "form", ...(edit ? { id: edit } : {}) }} />;
+    const { mode, campaign } = Route.useLoaderData();
+    return (
+      <RelayCampaignFrame brand={mode.brand} title={campaign ? "Edit campaign" : "New campaign"}>
+        <RelayCampaignEditor key={campaign?.id ?? "new"} brand={mode.brand} {...(campaign ? { campaign } : {})} />
+      </RelayCampaignFrame>
+    );
   },
 });

@@ -1,51 +1,15 @@
-import { AuthError } from "@foundry/commons";
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
-import { effectivePermissions, getOrgAccess } from "@/lib/auth/org-access";
-import { getSession } from "@/lib/auth/session";
 import { campaignBrand } from "@/lib/relay/campaign-brand";
+import { campaignPage } from "@/lib/relay/campaign-page";
+import { relayFailure } from "@/lib/relay/campaign-errors";
 import { campaignFilter } from "@/lib/relay/campaign-list";
 import { relayRpc } from "@/lib/relay/client";
 import { campaignsMode } from "@/lib/relay/embed-mode";
-import { EmbedSessionError, mintEmbedSession, type EmbedErrorCode } from "@/lib/relay/embed-session";
 import { cfEnv } from "@/lib/runtime/cf-env";
 import { guard } from "./guarded";
 
 export type Brand = "tiffin" | "health";
-
-/** A refusal is a value, not a throw: a thrown error loses its class, and its message, crossing the server function boundary. */
-export type MintResult = { ok: true; token: string; expiresAt: number } | { ok: false; code: EmbedErrorCode };
-
-/** The browser gets a short-lived rs_ token limited to the caller's own notification verbs; the rk_ key stays here. */
-export const mintRelayToken = createServerFn({ method: "POST" })
-  .validator((raw: unknown) => z.object({ brand: z.enum(["tiffin", "health"]) }).parse(raw))
-  .handler(async ({ data }) => {
-    await guard({ notification: ["read"] });
-    const session = await getSession();
-    if (!session?.user) throw new AuthError();
-    try {
-      const minted = await mintEmbedSession({
-        brand: data.brand,
-        notification: effectivePermissions(await getOrgAccess()).notification ?? [],
-        subjectId: session.user.id,
-        origin: new URL(getRequest().url).origin,
-        env: cfEnv(),
-      });
-      return { ok: true, ...minted } satisfies MintResult;
-    } catch (e) {
-      if (e instanceof EmbedSessionError) return { ok: false, code: e.code } satisfies MintResult;
-      throw e;
-    }
-  });
-
-/** Which campaigns UI the brand in `?site=` gets, from CAMPAIGNS_ON_RELAY. */
-export const loadCampaignsMode = createServerFn({ method: "GET" })
-  .validator((raw: unknown) => z.object({ site: z.string().optional() }).parse(raw ?? {}))
-  .handler(async ({ data }) => {
-    await guard({ notification: ["read"] });
-    return campaignsMode(data.site, cfEnv());
-  });
 
 /**
  * One page of the brand's Relay campaigns, read through the RELAY service binding: no token, no browser call to Relay.
@@ -62,10 +26,108 @@ export const loadRelayCampaigns = createServerFn({ method: "GET" })
     return relayRpc(mode.brand).listCampaigns(data.cursor, campaignFilter(data));
   });
 
-/** A campaign TiffinGrab made before the cut-over keeps its old detail page; a Relay campaign has a Relay id and never matches. */
-export const isOldCampaign = createServerFn({ method: "GET" })
-  .validator((raw: unknown) => z.string().parse(raw))
+/** The list route's one call: permission, brand and the first page together, so opening it is one round trip, not three. */
+export const loadRelayCampaignsPage = createServerFn({ method: "GET" })
+  .validator((raw: unknown) =>
+    z.object({ site: z.string().optional(), q: z.string().optional(), status: z.string().optional(), legacy: z.boolean().optional() }).parse(raw ?? {}),
+  )
   .handler(async ({ data }) => {
     await guard({ notification: ["read"] });
-    return (await campaignBrand(data)) !== null;
+    const mode = campaignsMode(data.site, cfEnv());
+    if (!mode.onRelay || data.legacy) return { mode, list: null };
+    return { mode, list: await relayRpc(mode.brand).listCampaigns(undefined, campaignFilter(data)) };
+  });
+
+/** One campaign's page in one call: the old-engine check, Relay's campaign and its counters run together. */
+export const loadRelayCampaignPage = createServerFn({ method: "GET" })
+  .validator((raw: unknown) => z.object({ site: z.string().optional(), id: z.string().min(1) }).parse(raw))
+  .handler(async ({ data }) => {
+    await guard({ notification: ["read"] });
+    const mode = campaignsMode(data.site, cfEnv());
+    return campaignPage(data.id, mode, { relay: () => relayRpc(mode.brand), isOld: async (id) => (await campaignBrand(id)) !== null });
+  });
+
+/** The editor's data: a new campaign needs nothing, an edit needs the campaign. */
+export const loadRelayCampaignEditor = createServerFn({ method: "GET" })
+  .validator((raw: unknown) => z.object({ site: z.string().optional(), id: z.string().optional() }).parse(raw ?? {}))
+  .handler(async ({ data }) => {
+    await guard({ notification: ["read"] });
+    const mode = campaignsMode(data.site, cfEnv());
+    if (!mode.onRelay) return { mode, campaign: null };
+    if (!data.id) return { mode, campaign: null };
+    const campaign = await relayRpc(mode.brand)
+      .getCampaign(data.id)
+      .catch((e: unknown) => {
+        if (e instanceof Error && e.message === "not found") return null;
+        throw e;
+      });
+    return { mode, campaign, missing: campaign === null };
+  });
+
+/** A refusal is a value: a thrown error loses its message crossing the server function boundary. */
+const refused = (e: unknown) => ({ ok: false as const, message: relayFailure(e) });
+
+const draftFields = {
+  name: z.string().trim().min(1).max(200).optional(),
+  fromEmail: z.string().trim().max(320).nullable().optional(),
+  subject: z.string().max(1000).optional(),
+  html: z.string().max(2_000_000).optional(),
+  text: z.string().max(2_000_000).optional(),
+  audienceKind: z.enum(["lists", "hook"]).optional(),
+  audienceQuery: z.string().max(1000).nullable().optional(),
+};
+
+export const createRelayCampaign = createServerFn({ method: "POST" })
+  .validator((raw: unknown) => z.object({ site: z.string().optional(), name: z.string().trim().min(1).max(200) }).parse(raw))
+  .handler(async ({ data }) => {
+    await guard({ notification: ["write"] });
+    const mode = campaignsMode(data.site, cfEnv());
+    if (!mode.onRelay) return refused(new Error("not found"));
+    try {
+      return { ok: true as const, id: (await relayRpc(mode.brand).createCampaign({ name: data.name })).id };
+    } catch (e) {
+      return refused(e);
+    }
+  });
+
+export const updateRelayCampaign = createServerFn({ method: "POST" })
+  .validator((raw: unknown) => z.object({ site: z.string().optional(), id: z.string().min(1), patch: z.object(draftFields) }).parse(raw))
+  .handler(async ({ data }) => {
+    await guard({ notification: ["write"] });
+    const mode = campaignsMode(data.site, cfEnv());
+    if (!mode.onRelay) return refused(new Error("not found"));
+    try {
+      await relayRpc(mode.brand).updateCampaign(data.id, data.patch);
+      return { ok: true as const };
+    } catch (e) {
+      return refused(e);
+    }
+  });
+
+/** Schedule, pause, resume or cancel: Relay checks the campaign's state and answers a stale button with its own refusal. */
+export const runRelayCampaign = createServerFn({ method: "POST" })
+  .validator((raw: unknown) =>
+    z
+      .object({
+        site: z.string().optional(),
+        id: z.string().min(1),
+        run: z.discriminatedUnion("kind", [z.object({ kind: z.literal("schedule"), at: z.number().int() }), z.object({ kind: z.literal("pause") }), z.object({ kind: z.literal("resume") }), z.object({ kind: z.literal("cancel") })]),
+      })
+      .parse(raw),
+  )
+  .handler(async ({ data }) => {
+    await guard({ notification: ["write"] });
+    const mode = campaignsMode(data.site, cfEnv());
+    if (!mode.onRelay) return refused(new Error("not found"));
+    const relay = relayRpc(mode.brand);
+    try {
+      const { run, id } = data;
+      if (run.kind === "schedule") await relay.scheduleCampaign(id, run.at);
+      else if (run.kind === "pause") await relay.pauseCampaign(id);
+      else if (run.kind === "resume") await relay.resumeCampaign(id);
+      else await relay.cancelCampaign(id);
+      return { ok: true as const };
+    } catch (e) {
+      return refused(e);
+    }
   });

@@ -1,3 +1,4 @@
+import type { Campaign, CampaignPatch, CampaignStats } from "@relay/sdk";
 import { cfEnv, type CfEnv } from "@/lib/runtime/cf-env";
 
 // Shapes copied by hand from relay-v2 (src/rpc/relay-rpc.ts, src/core/send-input.ts, src/do/templates.ts).
@@ -112,10 +113,25 @@ export interface RelayClient {
   getMessage(id: string): Promise<unknown>;
   /** One page of the app's campaigns, newest first; `nextCursor` is null on the last page. */
   listCampaigns(cursor?: string, filter?: RelayCampaignFilter): Promise<{ rows: RelayCampaignRow[]; nextCursor: string | null }>;
+  getCampaign(id: string): Promise<RelayCampaign>;
+  campaignStats(id: string): Promise<RelayCampaignStats>;
+  /** A draft with a name; the rest goes in through updateCampaign. */
+  createCampaign(input: { name: string }): Promise<{ id: string }>;
+  /** Drafts only: Relay refuses a campaign that is scheduled or sent. */
+  updateCampaign(id: string, patch: RelayCampaignPatch): Promise<RelayCampaign>;
+  /** `at` is epoch ms, within the next year. */
+  scheduleCampaign(id: string, at: number): Promise<{ runSeq: number }>;
+  pauseCampaign(id: string): Promise<unknown>;
+  resumeCampaign(id: string): Promise<unknown>;
+  cancelCampaign(id: string): Promise<unknown>;
 }
 
 export type RelayCampaignFilter = { q?: string; status?: RelayCampaignStatus };
 export type RelayCampaignStatus = "draft" | "scheduled" | "sending" | "paused" | "sent" | "cancelled";
+// What the screens in @relay/ui take, so a field Relay adds reaches them without a copy here.
+export type RelayCampaign = Campaign;
+export type RelayCampaignStats = CampaignStats;
+export type RelayCampaignPatch = CampaignPatch;
 export type RelayCampaignRow = {
   id: string;
   name: string;
@@ -162,5 +178,13 @@ export function relayRpc(brand: "tiffin" | "health" = "tiffin"): RelayClient {
     isSuppressed: (email, stream, from) => call("isSuppressed", email, stream, from),
     getMessage: (id) => call("getMessage", id),
     listCampaigns: (cursor, filter) => call("listCampaigns", cursor, filter),
+    getCampaign: (id) => call("getCampaign", id),
+    campaignStats: (id) => call("campaignStats", id),
+    createCampaign: (input) => call("createCampaign", input),
+    updateCampaign: (id, patch) => call("updateCampaign", id, patch),
+    scheduleCampaign: (id, at) => call("scheduleCampaign", id, at),
+    pauseCampaign: (id) => call("pauseCampaign", id),
+    resumeCampaign: (id) => call("resumeCampaign", id),
+    cancelCampaign: (id) => call("cancelCampaign", id),
   };
 }

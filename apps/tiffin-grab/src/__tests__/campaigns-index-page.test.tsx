@@ -8,7 +8,7 @@ vi.mock("@tanstack/react-router", async (orig) => ({
   Await: ({ children }: { children: (v: null) => unknown }) => children(null),
 }));
 vi.mock("../lib/campaigns.fns", () => ({ loadCampaigns: vi.fn(), loadSesQuota: vi.fn() }));
-vi.mock("../lib/relay-embed.fns", () => ({ loadCampaignsMode: vi.fn() }));
+vi.mock("../lib/relay-embed.fns", () => ({ loadRelayCampaignsPage: vi.fn() }));
 vi.mock("@/app/(dashboard)/dashboard/notifications/campaigns/(index)/loading", () => ({ default: () => null }));
 vi.mock("@/app/(dashboard)/dashboard/notifications/campaigns/campaigns-table", () => ({ CampaignsTable: () => <div>Old table</div> }));
 vi.mock("@/app/(dashboard)/dashboard/notifications/campaigns/new-campaign-buttons", () => ({ NewCampaignButtons: () => <button type="button">New campaign</button> }));

@@ -1,33 +1,19 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { SectionCard } from "@/components/ds";
-import { BackToCampaigns } from "./back-to-campaigns";
-import { SitePicker } from "@/app/(dashboard)/dashboard/settings/_components/site-picker";
 import { relayPath } from "@/lib/relay/embed-paths";
 import { siteOfBrand } from "@/lib/relay/embed-flag";
-import { useRouter } from "@/lib/web/navigation";
 import Link from "@/lib/web/link";
-import { mintRelayToken, type Brand, type MintResult } from "@/src/lib/relay-embed.fns";
-import { RelayCampaigns, type RelayScreen } from "./relay-campaigns";
+import type { Brand } from "@/src/lib/relay-embed.fns";
+import { BackToCampaigns } from "./back-to-campaigns";
 
-const mint = (brand: Brand) => mintRelayToken({ data: { brand } });
-
-const TITLES = { list: "Campaigns", view: "Campaign", form: "Campaign" } as const;
-
-/** The campaigns routes' Relay branch: brand picker, the Relay screen, and the way back to campaigns made before the move. */
-export function RelayCampaignsScreen({ brand, screen, initial }: { brand: Brand; screen: RelayScreen; initial?: MintResult }) {
-  const router = useRouter();
-  const list = screen.kind === "list";
+/** A campaign's own page: the way back to the list above a card holding the screen. */
+export function RelayCampaignFrame({ brand, title, children }: { brand: Brand; title: string; children: ReactNode }) {
   return (
     <div className="space-y-6">
-      {list ? <SitePicker site={siteOfBrand(brand)} href="/dashboard/notifications/campaigns" /> : <BackToCampaigns href={relayPath(brand, { kind: "list" })} />}
-      <SectionCard
-        title={screen.kind === "form" ? (screen.id ? "Edit campaign" : "New campaign") : TITLES[screen.kind]}
-        subtitle={list ? "Marketing sends. Every message carries an unsubscribe link and the sender's postal address." : undefined}
-      >
-        <RelayCampaigns brand={brand} screen={screen} mint={mint} initial={initial} onNavigate={(to) => router.push(relayPath(brand, to))} />
-      </SectionCard>
-      {list ? <EarlierCampaignsLink brand={brand} /> : null}
+      <BackToCampaigns href={relayPath(brand, { kind: "list" })} />
+      <SectionCard title={title}>{children}</SectionCard>
     </div>
   );
 }

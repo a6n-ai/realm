@@ -8,10 +8,10 @@ vi.mock("../lib/campaigns.fns", () => ({
   loadCampaigns: (...a: unknown[]) => (loadCampaigns as (...x: unknown[]) => unknown)(...a),
 }));
 let mode = { brand: "tiffin", onRelay: false, anyOn: false };
-const loadCampaignsMode = vi.fn(async (_: unknown) => mode);
 const page = { rows: [{ id: "c1" }], nextCursor: null };
-const loadRelayCampaigns = vi.fn(async (_: unknown) => page);
-vi.mock("../lib/relay-embed.fns", () => ({ loadCampaignsMode: (a: unknown) => loadCampaignsMode(a), loadRelayCampaigns: (a: unknown) => loadRelayCampaigns(a) }));
+// What the one server call answers: the brand's mode, and the first page only when the brand is on Relay and not reading the old list.
+const loadRelayCampaignsPage = vi.fn(async (_: { data: { legacy?: boolean } }) => ({ mode, list: mode.onRelay && !_.data.legacy ? page : null }));
+vi.mock("../lib/relay-embed.fns", () => ({ loadRelayCampaignsPage: (a: { data: { legacy?: boolean } }) => loadRelayCampaignsPage(a) }));
 
 const { Route } = await import("../routes/dashboard/notifications/campaigns/index");
 
@@ -33,7 +33,7 @@ describe("campaigns list route", () => {
   it("with the flag off, loads today's list and marks it as the old screen", async () => {
     const data = await load({ site: "healthgrab" });
     expect(data.relay).toBe(false);
-    expect(loadCampaignsMode).toHaveBeenLastCalledWith({ data: { site: "healthgrab" } });
+    expect(loadRelayCampaignsPage).toHaveBeenLastCalledWith({ data: { site: "healthgrab", legacy: false } });
     expect(loadCampaigns).toHaveBeenCalledWith({ data: { site: "healthgrab" } });
   });
 
@@ -47,7 +47,7 @@ describe("campaigns list route", () => {
   it("loads the first page of Relay campaigns in the loader, with the URL's search and status", async () => {
     mode = { brand: "health", onRelay: true, anyOn: true };
     const data = await load({ site: "healthgrab", q: "launch", status: "sent", page: "2" });
-    expect(loadRelayCampaigns).toHaveBeenLastCalledWith({ data: { site: "healthgrab", q: "launch", status: "sent" } });
+    expect(loadRelayCampaignsPage).toHaveBeenLastCalledWith({ data: { site: "healthgrab", q: "launch", status: "sent", legacy: false } });
     expect(data.list).toBe(page);
   });
 

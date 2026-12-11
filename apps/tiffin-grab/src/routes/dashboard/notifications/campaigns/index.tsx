@@ -15,18 +15,16 @@ import { relayPath } from "@/lib/relay/embed-paths";
 import { siteOfBrand } from "@/lib/relay/embed-flag";
 import { CAMPAIGNS_SPEC } from "@/lib/notifications/list-specs";
 import { loadCampaigns, loadSesQuota } from "../../../../lib/campaigns.fns";
-import { loadCampaignsMode, loadRelayCampaigns } from "../../../../lib/relay-embed.fns";
+import { loadRelayCampaignsPage } from "../../../../lib/relay-embed.fns";
 
 export const Route = createFileRoute("/dashboard/notifications/campaigns/")({
   validateSearch: (search: Record<string, unknown>): Record<string, string> => search as Record<string, string>,
   loaderDeps: ({ search }) => ({ query: search }),
   loader: async ({ deps }) => {
-    const mode = await loadCampaignsMode({ data: { site: deps.query.site } });
-    // `legacy` is the way to campaigns made before the move, so a brand on Relay can still read them.
-    if (mode.onRelay && !deps.query.legacy) {
-      const { q, status, site } = deps.query;
-      return { mode, relay: true as const, list: await loadRelayCampaigns({ data: { site, q, status } }) };
-    }
+    // One call settles the brand and, on Relay, fetches the first page. `legacy` is the way to campaigns made before the move.
+    const { q, status, site, legacy } = deps.query;
+    const { mode, list } = await loadRelayCampaignsPage({ data: { site, q, status, legacy: Boolean(legacy) } });
+    if (list) return { mode, relay: true as const, list };
     // The quota is not awaited: SES must not hold up the list.
     return { mode, relay: false as const, quota: loadSesQuota().catch(() => null), ...(await loadCampaigns({ data: deps.query })) };
   },

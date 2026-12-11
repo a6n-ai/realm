@@ -1,6 +1,9 @@
 import type { Brand } from "@/src/lib/relay-embed.fns";
 import { brandOfSite, campaignsOnRelay, embedMode } from "./embed-flag";
-import { keyFor, type Keys } from "./embed-session";
+
+export type Keys = { RELAY_API_KEY?: string; RELAY_API_KEY_HEALTH?: string };
+
+const keyFor = (brand: Brand, env: Keys): string | undefined => (brand === "health" ? env.RELAY_API_KEY_HEALTH : env.RELAY_API_KEY);
 
 export type CampaignsMode = { brand: Brand; onRelay: boolean; anyOn: boolean; gated: boolean };
 

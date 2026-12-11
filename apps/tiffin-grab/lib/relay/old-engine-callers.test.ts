@@ -16,8 +16,15 @@ const GATED = /\bassert(Campaign)?OldEngineOpen\(/;
 const RETRIGGER_ROUTE = /retrigger[\\/]route\.ts$/;
 const GATED_WHEN_LIST_IDS = /\blistIds\?\.length\b[^]*?\bassertCampaignOldEngineOpen\(/;
 
+// These call Relay over the RELAY binding, not the old engine; they share verbs with it by name only.
+const RELAY_SIDE = /lib[\\/]relay[\\/]client\.ts$|src[\\/]lib[\\/]relay-embed\.fns\.ts$/;
+
 describe("old engine callers", () => {
-  const callers = ["app", "lib", "src"].flatMap(walk).map((path) => ({ path, text: readFileSync(path, "utf8") })).filter((f) => CREATES_OR_SENDS.test(f.text));
+  const callers = ["app", "lib", "src"]
+    .flatMap(walk)
+    .filter((path) => !RELAY_SIDE.test(path))
+    .map((path) => ({ path, text: readFileSync(path, "utf8") }))
+    .filter((f) => CREATES_OR_SENDS.test(f.text));
 
   it("finds the known callers", () => {
     expect(callers.length).toBeGreaterThanOrEqual(8);
