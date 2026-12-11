@@ -54,7 +54,6 @@ import { Route as AppStaffOrdersIdRouteImport } from './routes/app/staff/orders/
 import { Route as AppStaffSettingsIndexRouteImport } from './routes/app/staff/settings/index'
 import { Route as AppStaffSettingsAccountRouteImport } from './routes/app/staff/settings/account'
 import { Route as AppStaffSettingsGeneralRouteImport } from './routes/app/staff/settings/general'
-import { Route as AppStaffSettingsImportRouteImport } from './routes/app/staff/settings/import'
 import { Route as AppStaffSettingsIntegrationsRouteImport } from './routes/app/staff/settings/integrations'
 import { Route as AppStaffSettingsLeadSourcesRouteImport } from './routes/app/staff/settings/lead-sources'
 import { Route as AppStaffSettingsMembersRouteImport } from './routes/app/staff/settings/members'
@@ -293,11 +292,6 @@ const AppStaffSettingsGeneralRoute = AppStaffSettingsGeneralRouteImport.update({
   path: '/general',
   getParentRoute: () => AppStaffSettingsRoute,
 } as any)
-const AppStaffSettingsImportRoute = AppStaffSettingsImportRouteImport.update({
-  id: '/import',
-  path: '/import',
-  getParentRoute: () => AppStaffSettingsRoute,
-} as any)
 const AppStaffSettingsIntegrationsRoute =
   AppStaffSettingsIntegrationsRouteImport.update({
     id: '/integrations',
@@ -414,7 +408,6 @@ export interface FileRoutesByFullPath {
   '/app/staff/orders/$id': typeof AppStaffOrdersIdRoute
   '/app/staff/settings/account': typeof AppStaffSettingsAccountRoute
   '/app/staff/settings/general': typeof AppStaffSettingsGeneralRoute
-  '/app/staff/settings/import': typeof AppStaffSettingsImportRoute
   '/app/staff/settings/integrations': typeof AppStaffSettingsIntegrationsRoute
   '/app/staff/settings/lead-sources': typeof AppStaffSettingsLeadSourcesRoute
   '/app/staff/settings/members': typeof AppStaffSettingsMembersRoute
@@ -471,7 +464,6 @@ export interface FileRoutesByTo {
   '/app/staff/orders/$id': typeof AppStaffOrdersIdRoute
   '/app/staff/settings/account': typeof AppStaffSettingsAccountRoute
   '/app/staff/settings/general': typeof AppStaffSettingsGeneralRoute
-  '/app/staff/settings/import': typeof AppStaffSettingsImportRoute
   '/app/staff/settings/integrations': typeof AppStaffSettingsIntegrationsRoute
   '/app/staff/settings/lead-sources': typeof AppStaffSettingsLeadSourcesRoute
   '/app/staff/settings/members': typeof AppStaffSettingsMembersRoute
@@ -533,7 +525,6 @@ export interface FileRoutesById {
   '/app/staff/orders/$id': typeof AppStaffOrdersIdRoute
   '/app/staff/settings/account': typeof AppStaffSettingsAccountRoute
   '/app/staff/settings/general': typeof AppStaffSettingsGeneralRoute
-  '/app/staff/settings/import': typeof AppStaffSettingsImportRoute
   '/app/staff/settings/integrations': typeof AppStaffSettingsIntegrationsRoute
   '/app/staff/settings/lead-sources': typeof AppStaffSettingsLeadSourcesRoute
   '/app/staff/settings/members': typeof AppStaffSettingsMembersRoute
@@ -595,7 +586,6 @@ export interface FileRouteTypes {
     | '/app/staff/orders/$id'
     | '/app/staff/settings/account'
     | '/app/staff/settings/general'
-    | '/app/staff/settings/import'
     | '/app/staff/settings/integrations'
     | '/app/staff/settings/lead-sources'
     | '/app/staff/settings/members'
@@ -652,7 +642,6 @@ export interface FileRouteTypes {
     | '/app/staff/orders/$id'
     | '/app/staff/settings/account'
     | '/app/staff/settings/general'
-    | '/app/staff/settings/import'
     | '/app/staff/settings/integrations'
     | '/app/staff/settings/lead-sources'
     | '/app/staff/settings/members'
@@ -713,7 +702,6 @@ export interface FileRouteTypes {
     | '/app/staff/orders/$id'
     | '/app/staff/settings/account'
     | '/app/staff/settings/general'
-    | '/app/staff/settings/import'
     | '/app/staff/settings/integrations'
     | '/app/staff/settings/lead-sources'
     | '/app/staff/settings/members'
@@ -1067,13 +1055,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppStaffSettingsGeneralRouteImport
       parentRoute: typeof AppStaffSettingsRoute
     }
-    '/app/staff/settings/import': {
-      id: '/app/staff/settings/import'
-      path: '/import'
-      fullPath: '/app/staff/settings/import'
-      preLoaderRoute: typeof AppStaffSettingsImportRouteImport
-      parentRoute: typeof AppStaffSettingsRoute
-    }
     '/app/staff/settings/integrations': {
       id: '/app/staff/settings/integrations'
       path: '/integrations'
@@ -1221,7 +1202,6 @@ const AppStaffKitchenRouteWithChildren = AppStaffKitchenRoute._addFileChildren(
 interface AppStaffSettingsRouteChildren {
   AppStaffSettingsAccountRoute: typeof AppStaffSettingsAccountRoute
   AppStaffSettingsGeneralRoute: typeof AppStaffSettingsGeneralRoute
-  AppStaffSettingsImportRoute: typeof AppStaffSettingsImportRoute
   AppStaffSettingsIntegrationsRoute: typeof AppStaffSettingsIntegrationsRoute
   AppStaffSettingsLeadSourcesRoute: typeof AppStaffSettingsLeadSourcesRoute
   AppStaffSettingsMembersRoute: typeof AppStaffSettingsMembersRoute
@@ -1234,7 +1214,6 @@ interface AppStaffSettingsRouteChildren {
 const AppStaffSettingsRouteChildren: AppStaffSettingsRouteChildren = {
   AppStaffSettingsAccountRoute: AppStaffSettingsAccountRoute,
   AppStaffSettingsGeneralRoute: AppStaffSettingsGeneralRoute,
-  AppStaffSettingsImportRoute: AppStaffSettingsImportRoute,
   AppStaffSettingsIntegrationsRoute: AppStaffSettingsIntegrationsRoute,
   AppStaffSettingsLeadSourcesRoute: AppStaffSettingsLeadSourcesRoute,
   AppStaffSettingsMembersRoute: AppStaffSettingsMembersRoute,
