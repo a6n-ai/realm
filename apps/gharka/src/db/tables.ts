@@ -255,6 +255,8 @@ const ingredients = defineTable(
     buyPerKg: c.int("buy_per_kg").notNull(),
     yield: c.int("yield").notNull(),
     menuWording: c.string("menu_wording", 128),
+    // A retired ingredient is not offered for new recipe lines.
+    active: c.bool("active").notNull().default(true),
   },
   (t) => [unique("ingredients_org_key_uq").on(t.organizationId, t.key)],
 );
