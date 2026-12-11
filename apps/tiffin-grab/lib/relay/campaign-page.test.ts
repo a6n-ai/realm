@@ -6,10 +6,11 @@ const mode = { brand: "health" as const, onRelay: true, anyOn: true, gated: true
 const campaign = { id: "c1", name: "Spring" } as never;
 const stats = { total: 1 } as never;
 
-const deps = (over: { old?: boolean; get?: () => Promise<unknown>; stats?: () => Promise<unknown> } = {}) => {
+const deps = (over: { old?: boolean; get?: () => Promise<unknown>; stats?: () => Promise<unknown>; lists?: () => Promise<unknown> } = {}) => {
   const relay = {
     getCampaign: vi.fn(over.get ?? (async () => campaign)),
     campaignStats: vi.fn(over.stats ?? (async () => stats)),
+    listLists: vi.fn(over.lists ?? (async () => [{ id: "l1" }])),
   } as unknown as RelayClient;
   return { relay: () => relay, isOld: vi.fn(async () => over.old ?? false), client: relay };
 };
@@ -22,7 +23,7 @@ describe("campaignPage", () => {
   });
 
   it("returns the campaign and its counters", async () => {
-    expect(await campaignPage("c1", mode, deps())).toEqual({ state: "ready", mode, campaign, stats });
+    expect(await campaignPage("c1", mode, deps())).toEqual({ state: "ready", mode, campaign, stats, lists: [{ id: "l1" }] });
   });
 
   it("an id the old engine owns is old, even though Relay says not found", async () => {
@@ -37,6 +38,11 @@ describe("campaignPage", () => {
       throw new Error("not found");
     };
     expect((await campaignPage("c1", mode, deps({ get: notFound, stats: notFound }))).state).toBe("missing");
+  });
+
+  it("still returns the campaign when the lists cannot be read", async () => {
+    const page = await campaignPage("c1", mode, deps({ lists: async () => { throw new Error("nope"); } }));
+    expect(page).toMatchObject({ state: "ready", lists: undefined });
   });
 
   it("lets any other Relay failure through, so the route shows its error", async () => {

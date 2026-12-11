@@ -21,7 +21,7 @@ beforeEach(() => vi.clearAllMocks());
 
 describe("campaign page route", () => {
   it("shows a Relay campaign from the one server call", async () => {
-    const ready = { state: "ready", mode, campaign: { id: "c1" }, stats: { total: 1 } };
+    const ready = { state: "ready", mode, campaign: { id: "c1" }, stats: { total: 1 }, lists: [] };
     loadRelayCampaignPage.mockResolvedValue(ready);
     const data = await loadView({ site: "healthgrab" });
     expect(loadRelayCampaignPage).toHaveBeenCalledWith({ data: { site: "healthgrab", id: "c1" } });

@@ -28,7 +28,7 @@ export const Route = createFileRoute("/dashboard/notifications/campaigns/$id")({
       const { mode, page } = data;
       return (
         <RelayCampaignFrame brand={mode.brand} title="Campaign">
-          {page ? <RelayCampaignDetail key={page.campaign.id} brand={mode.brand} campaign={page.campaign} stats={page.stats} /> : <RelayCampaignGone />}
+          {page ? <RelayCampaignDetail key={page.campaign.id} brand={mode.brand} campaign={page.campaign} stats={page.stats} lists={page.lists} /> : <RelayCampaignGone />}
         </RelayCampaignFrame>
       );
     }

@@ -1,3 +1,4 @@
+import type { ListSummary } from "@relay/sdk";
 import type { CampaignsMode } from "./embed-mode";
 import type { RelayCampaign, RelayCampaignStats, RelayClient } from "./client";
 
@@ -6,7 +7,7 @@ export type CampaignPage =
   /** A campaign TiffinGrab made before the move: it keeps its old page. */
   | { state: "old"; mode: CampaignsMode }
   | { state: "missing"; mode: CampaignsMode }
-  | { state: "ready"; mode: CampaignsMode; campaign: RelayCampaign; stats: RelayCampaignStats };
+  | { state: "ready"; mode: CampaignsMode; campaign: RelayCampaign; stats: RelayCampaignStats; lists: ListSummary[] | undefined };
 
 const notFound = (e: unknown) => e instanceof Error && e.message === "not found";
 const orNull = <T>(p: Promise<T>): Promise<T | null> =>
@@ -18,6 +19,7 @@ const orNull = <T>(p: Promise<T>): Promise<T | null> =>
 /**
  * One campaign for its page: the old-engine check, Relay's campaign and its counters go out together, because a Relay id and
  * an old id look alike and only the answers tell them apart. The counters of a campaign Relay does not know are never used.
+ * The lists only name the audience, so a failed read costs the names, not the page.
  */
 export async function campaignPage(
   id: string,
@@ -26,8 +28,13 @@ export async function campaignPage(
 ): Promise<CampaignPage> {
   if (!mode.onRelay) return { state: "off", mode };
   const relay = deps.relay();
-  const [old, campaign, stats] = await Promise.all([deps.isOld(id), orNull(relay.getCampaign(id)), orNull(relay.campaignStats(id))]);
+  const [old, campaign, stats, lists] = await Promise.all([
+    deps.isOld(id),
+    orNull(relay.getCampaign(id)),
+    orNull(relay.campaignStats(id)),
+    relay.listLists().catch(() => undefined),
+  ]);
   if (old) return { state: "old", mode };
   if (!campaign || !stats) return { state: "missing", mode };
-  return { state: "ready", mode, campaign, stats };
+  return { state: "ready", mode, campaign, stats, lists };
 }
