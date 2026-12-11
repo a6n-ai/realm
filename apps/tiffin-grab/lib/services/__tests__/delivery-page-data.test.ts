@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/tenant/resolve-request-org", () => ({ resolveRequestOrg: async () => "org_1" }));
+vi.mock("@/lib/auth/org-access", () => ({ requireStaffOrg: async () => "org_1" }));
 const type = { id: 7n, publicId: "dty_1", key: "std", label: "Standard", description: undefined, requiresAddress: true, requiresSchedule: false, minSubtotal: 0, discountPct: 0, sortOrder: 1, active: true };
 const listZones = vi.fn(async () => [{ id: 5n, publicId: "zon_1", name: "Core", radiusKm: 10, postalPrefixes: [], slotWindow: null, active: true, types: [type] }]);
 const listTypes = vi.fn(async () => [type]);
@@ -9,7 +9,7 @@ vi.mock("@/lib/services/delivery.service", () => ({ deliveryService: { listZones
 const { deliveryTypesPageData, deliveryZonesPageData } = await import("../delivery.page-data");
 
 describe("delivery settings tabs", () => {
-  it("zones: public ids only, plain JSON, read for the request's organization", async () => {
+  it("zones: public ids only, plain JSON, read for the staff member's organization", async () => {
     const out = await deliveryZonesPageData();
     expect(JSON.parse(JSON.stringify(out))).toEqual(out);
     expect(out.zones).toEqual([{ publicId: "zon_1", name: "Core", radiusKm: 10, postalPrefixes: [], slotWindow: null, active: true, typePublicIds: ["dty_1"] }]);

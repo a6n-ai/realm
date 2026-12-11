@@ -1,9 +1,9 @@
 import { deliveryService } from "@/lib/services/delivery.service";
-import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
+import { requireStaffOrg } from "@/lib/auth/org-access";
 
 /** The charges editor's data, for the Delivery page and the catalog's Delivery charges tab. The page guard stays in each app. */
 export async function deliveryChargesPageData() {
-  const orgId = await resolveRequestOrg();
+  const orgId = await requireStaffOrg();
   const [baseCharge, deliveryStrategies, strategyGroups] = await Promise.all([
     deliveryService.getBaseDeliveryCharge(orgId),
     deliveryService.listDeliveryStrategies({ includeInactive: true, orgId }),
@@ -14,7 +14,7 @@ export async function deliveryChargesPageData() {
 
 /** The Zones tab: the zone editor's props. */
 export async function deliveryZonesPageData() {
-  const orgId = await resolveRequestOrg();
+  const orgId = await requireStaffOrg();
   const [zones, types, origin] = await Promise.all([
     deliveryService.listZones({ includeInactive: true, orgId }),
     deliveryService.listTypes({ includeInactive: true, orgId }),
@@ -39,7 +39,7 @@ export async function deliveryZonesPageData() {
 
 /** The Delivery types tab. */
 export async function deliveryTypesPageData() {
-  const types = await deliveryService.listTypes({ includeInactive: true, orgId: await resolveRequestOrg() });
+  const types = await deliveryService.listTypes({ includeInactive: true, orgId: await requireStaffOrg() });
   return {
     types: types.map((t) => ({
       publicId: t.publicId!,

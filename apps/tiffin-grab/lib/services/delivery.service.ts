@@ -11,8 +11,7 @@ export type { DeliveryChargeRuleDto, DeliveryChargeRuleInput, DeliveryStrategyGr
 
 const referenced = async (checks: Promise<unknown[]>[]) => (await Promise.all(checks)).some((rows) => rows.length > 0);
 
-/** The shared @foundry/delivery service: zones, types, charges and store origin, org-scoped per call. */
-export const deliveryService = createDeliveryService({
+const base = createDeliveryService({
   db,
   tables: {
     deliveryZones,
@@ -54,3 +53,10 @@ export const deliveryService = createDeliveryService({
   currentUserId,
   audit: async (e) => recordAudit({ ...e, createdBy: await currentUserId() }),
 });
+
+/** The shared @foundry/delivery service: zones, types, charges and store origin, org-scoped per call. */
+export const deliveryService = {
+  ...base,
+  // The package matches the config row exactly; a client with no store point of its own uses the shared one.
+  getStoreOrigin: async (orgId?: string | null) => (await base.getStoreOrigin(orgId)) ?? (orgId ? base.getStoreOrigin(null) : null),
+};

@@ -11,7 +11,7 @@ import {
 } from "@/lib/services/delivery.service";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action";
-import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
+import { requireStaffOrg } from "@/lib/auth/org-access";
 import { evictPublicPages } from "@/lib/landing/public-cache";
 
 const DELIVERY = { guard: { delivery: ["manage"] }, catalog: true } as const;
@@ -20,7 +20,7 @@ const DELIVERY = { guard: { delivery: ["manage"] }, catalog: true } as const;
 
 export async function updateBaseChargeAction(amount: number) {
   return staffAction(DELIVERY, async () => {
-    const value = await deliveryService.updateBaseDeliveryCharge(amount, await resolveRequestOrg());
+    const value = await deliveryService.updateBaseDeliveryCharge(amount, await requireStaffOrg());
     revalidateDelivery();
     return { value };
   });
@@ -28,7 +28,7 @@ export async function updateBaseChargeAction(amount: number) {
 
 export async function saveDeliveryStrategyAction(input: DeliveryChargeRuleInput) {
   return staffAction(DELIVERY, async () => {
-    const value = await deliveryService.saveDeliveryStrategy(input, await resolveRequestOrg());
+    const value = await deliveryService.saveDeliveryStrategy(input, await requireStaffOrg());
     revalidateDelivery();
     return { value };
   });
@@ -36,7 +36,7 @@ export async function saveDeliveryStrategyAction(input: DeliveryChargeRuleInput)
 
 export async function deleteDeliveryStrategyAction(id: string) {
   return staffAction(DELIVERY, async () => {
-    const value = await deliveryService.deleteDeliveryStrategy(id, await resolveRequestOrg());
+    const value = await deliveryService.deleteDeliveryStrategy(id, await requireStaffOrg());
     revalidateDelivery();
     return { value };
   });
@@ -44,7 +44,7 @@ export async function deleteDeliveryStrategyAction(id: string) {
 
 export async function saveDeliveryStrategyGroupAction(input: DeliveryStrategyGroupInput) {
   return staffAction(DELIVERY, async () => {
-    const value = await deliveryService.saveDeliveryStrategyGroup(input, await resolveRequestOrg());
+    const value = await deliveryService.saveDeliveryStrategyGroup(input, await requireStaffOrg());
     revalidateDelivery();
     return { value };
   });
@@ -52,7 +52,7 @@ export async function saveDeliveryStrategyGroupAction(input: DeliveryStrategyGro
 
 export async function deleteDeliveryStrategyGroupAction(id: string) {
   return staffAction(DELIVERY, async () => {
-    const value = await deliveryService.deleteDeliveryStrategyGroup(id, await resolveRequestOrg());
+    const value = await deliveryService.deleteDeliveryStrategyGroup(id, await requireStaffOrg());
     revalidateDelivery();
     return { value };
   });
@@ -60,7 +60,7 @@ export async function deleteDeliveryStrategyGroupAction(id: string) {
 
 export async function connectDeliveryStrategyAction(id: string, connectedTo: string[]) {
   return staffAction(DELIVERY, async () => {
-    const value = await deliveryService.connectDeliveryStrategy(id, connectedTo, await resolveRequestOrg());
+    const value = await deliveryService.connectDeliveryStrategy(id, connectedTo, await requireStaffOrg());
     revalidateDelivery({ frequencies: false });
     return { value };
   });
@@ -68,7 +68,7 @@ export async function connectDeliveryStrategyAction(id: string, connectedTo: str
 
 export async function saveAddressTagAction(input: DeliveryChargeRuleInput) {
   return staffAction(DELIVERY, async () => {
-    const value = await deliveryService.saveAddressTag(input, await resolveRequestOrg());
+    const value = await deliveryService.saveAddressTag(input, await requireStaffOrg());
     revalidateDelivery();
     return { value };
   });
@@ -76,7 +76,7 @@ export async function saveAddressTagAction(input: DeliveryChargeRuleInput) {
 
 export async function deleteAddressTagAction(id: string) {
   return staffAction(DELIVERY, async () => {
-    const value = await deliveryService.deleteAddressTag(id, await resolveRequestOrg());
+    const value = await deliveryService.deleteAddressTag(id, await requireStaffOrg());
     revalidateDelivery();
     return { value };
   });
@@ -84,7 +84,7 @@ export async function deleteAddressTagAction(id: string) {
 
 export async function saveZoneAction(input: ZoneInput) {
   return staffAction(DELIVERY, async () => {
-    const zone = await deliveryService.saveZone(input, await resolveRequestOrg());
+    const zone = await deliveryService.saveZone(input, await requireStaffOrg());
     revalidateDelivery({ charges: false });
     return { radiusKm: zone.radiusKm, publicId: zone.publicId };
   });
@@ -92,21 +92,21 @@ export async function saveZoneAction(input: ZoneInput) {
 
 export async function retireZoneAction(publicId: string): Promise<ActionResult> {
   return staffAction(DELIVERY, async () => {
-    await deliveryService.retireZone(publicId, await resolveRequestOrg());
+    await deliveryService.retireZone(publicId, await requireStaffOrg());
     revalidateDelivery({ charges: false });
   });
 }
 
 export async function setZoneTypesAction(zonePublicId: string, typePublicIds: string[]): Promise<ActionResult> {
   return staffAction(DELIVERY, async () => {
-    await deliveryService.setZoneTypes(zonePublicId, typePublicIds, await resolveRequestOrg());
+    await deliveryService.setZoneTypes(zonePublicId, typePublicIds, await requireStaffOrg());
     revalidateDelivery({ charges: false });
   });
 }
 
 export async function saveStoreOriginAction(lat: number, lng: number): Promise<ActionResult> {
   return staffAction(DELIVERY, async () => {
-    await deliveryService.saveStoreOrigin(lat, lng, await resolveRequestOrg());
+    await deliveryService.saveStoreOrigin(lat, lng, await requireStaffOrg());
     await evictPublicPages();
     revalidateDelivery({ charges: false });
   });
@@ -115,7 +115,7 @@ export async function saveStoreOriginAction(lat: number, lng: number): Promise<A
 /** Geocoded here, never in the browser, so the client can't assert its own coordinates. */
 export async function saveStoreOriginFromAddressAction(input: { placeId?: string; address: string }) {
   return staffAction(DELIVERY, async () => {
-    const orgId = await resolveRequestOrg();
+    const orgId = await requireStaffOrg();
     const address = input.address.trim();
     if (!address && !input.placeId) throw new ValidationError("Enter an address first.");
     // resolveAndPersist: these coordinates are stored, so AWS only (see @foundry/places).
@@ -130,14 +130,14 @@ export async function saveStoreOriginFromAddressAction(input: { placeId?: string
 
 export async function saveDeliveryTypeAction(input: DeliveryTypeInput): Promise<ActionResult> {
   return staffAction(DELIVERY, async () => {
-    await deliveryService.saveType(input, await resolveRequestOrg());
+    await deliveryService.saveType(input, await requireStaffOrg());
     revalidateDelivery({ charges: false });
   });
 }
 
 export async function retireDeliveryTypeAction(publicId: string): Promise<ActionResult> {
   return staffAction(DELIVERY, async () => {
-    await deliveryService.retireType(publicId, await resolveRequestOrg());
+    await deliveryService.retireType(publicId, await requireStaffOrg());
     revalidateDelivery({ charges: false });
   });
 }
