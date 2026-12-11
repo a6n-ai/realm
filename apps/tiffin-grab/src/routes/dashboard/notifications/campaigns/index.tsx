@@ -4,11 +4,13 @@ import { CampaignsTable } from "@/app/(dashboard)/dashboard/notifications/campai
 import { NewCampaignButtons } from "@/app/(dashboard)/dashboard/notifications/campaigns/new-campaign-buttons";
 import { SesQuotaCards } from "@/app/(dashboard)/dashboard/notifications/campaigns/ses-quota-cards";
 import { SitePicker } from "@/app/(dashboard)/dashboard/settings/_components/site-picker";
+import { BackToCampaigns } from "@/components/campaigns/back-to-campaigns";
 import { EmailGroupNotice } from "@/components/campaigns/email-group-notice";
 import { RelayNotSetUpNotice } from "@/components/campaigns/relay-not-set-up-notice";
 import { RelayCampaignsScreen } from "@/components/campaigns/relay-campaigns-screen";
 import { SectionCard } from "@/components/ds";
 import { SectionDateRange } from "@/components/filters/section-date-range";
+import { relayPath } from "@/lib/relay/embed-paths";
 import { siteOfBrand } from "@/lib/relay/embed-flag";
 import { CAMPAIGNS_SPEC } from "@/lib/notifications/list-specs";
 import { loadCampaigns, loadSesQuota } from "../../../../lib/campaigns.fns";
@@ -41,6 +43,7 @@ export const Route = createFileRoute("/dashboard/notifications/campaigns/")({
     return (
       <div className="space-y-6">
         {closed ? <RelayNotSetUpNotice /> : null}
+        {mode.onRelay ? <BackToCampaigns href={relayPath(mode.brand, { kind: "list" })} /> : null}
         {mode.anyOn ? <SitePicker site={siteOfBrand(mode.brand)} href="/dashboard/notifications/campaigns" /> : null}
         <SectionDateRange />
         <Await promise={quota} fallback={null}>
@@ -49,7 +52,7 @@ export const Route = createFileRoute("/dashboard/notifications/campaigns/")({
         <SectionCard
           title="Campaigns"
           subtitle="Marketing sends. Every message carries an unsubscribe link and the sender's postal address."
-          action={closed ? undefined : <NewCampaignButtons {...buttons} />}
+          action={closed || mode.onRelay ? undefined : <NewCampaignButtons {...buttons} />}
         >
           <CampaignsTable spec={CAMPAIGNS_SPEC} {...table} />
         </SectionCard>

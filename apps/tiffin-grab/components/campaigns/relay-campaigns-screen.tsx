@@ -1,6 +1,7 @@
 "use client";
 
 import { SectionCard } from "@/components/ds";
+import { BackToCampaigns } from "./back-to-campaigns";
 import { SitePicker } from "@/app/(dashboard)/dashboard/settings/_components/site-picker";
 import { relayPath } from "@/lib/relay/embed-paths";
 import { siteOfBrand } from "@/lib/relay/embed-flag";
@@ -20,7 +21,7 @@ export function RelayCampaignsScreen({ brand, screen }: { brand: Brand; screen: 
   const earlier = `/dashboard/notifications/campaigns?legacy=1${brand === "health" ? `&site=${siteOfBrand(brand)}` : ""}`;
   return (
     <div className="space-y-6">
-      {list ? <SitePicker site={siteOfBrand(brand)} href="/dashboard/notifications/campaigns" /> : null}
+      {list ? <SitePicker site={siteOfBrand(brand)} href="/dashboard/notifications/campaigns" /> : <BackToCampaigns href={relayPath(brand, { kind: "list" })} />}
       <SectionCard
         title={screen.kind === "form" ? (screen.id ? "Edit campaign" : "New campaign") : TITLES[screen.kind]}
         subtitle={list ? "Marketing sends. Every message carries an unsubscribe link and the sender's postal address." : undefined}
