@@ -15,7 +15,6 @@ export const Route = createFileRoute("/_app/organization/")({
   component: DetailsPage,
 });
 
-const TITLE = "Organisation name";
 const DESCRIPTION = "The name people see in the sidebar and in invites.";
 
 const FIELDS: DetailField[] = [
@@ -29,7 +28,7 @@ const FIELDS: DetailField[] = [
 function DetailsSkeleton() {
   return (
     <div className="px-4 pb-8">
-      <SettingsCardSkeleton title={TITLE} description={DESCRIPTION}>
+      <SettingsCardSkeleton title="Business details" description={DESCRIPTION}>
         <div className="grid max-w-sm gap-4">
           {FIELDS.map((f) => (
             <FieldSkeleton key={f.key} />
@@ -52,11 +51,6 @@ function DetailsPage() {
       values={details}
       description={DESCRIPTION}
       hint="Up to 80 characters."
-      title={TITLE}
-      saveLabel="Save name"
-      savedMessage="Organisation renamed"
-      savedDescription={(v) => v.name!.trim()}
-      readOnlyHint="Only owners and admins can rename the organisation."
       canEdit={shell.permissions.includes("organization:update")}
       onSave={(v) => saveDetailsFn({ data: { name: v.name!, phone: v.phone!, email: v.email!, address: v.address!, city: v.city! } })}
       errorText={errorText}

@@ -34,7 +34,7 @@ test("each old organisation URL redirects to its new one with the search kept", 
 test("the organisation pages and the settings directory render with a6n's own copy", async () => {
   const cookie = await owner("pages-owner@example.com");
   for (const [path, title, texts] of [
-    ["/organization", "Details", ["Organisation name", "Save name", "Up to 80 characters.", "The name people see in the sidebar and in invites."]],
+    ["/organization", "Details", ["Business details", ">Save</button>", "Up to 80 characters.", "The name people see in the sidebar and in invites."]],
     ["/organization/members", "Members", ["pages-owner@example.com", "Open inquiries", "Invite Team Members"]],
     ["/organization/roles", "Roles", ["Create role", " permissions"]],
     ["/organization/teams", "Teams", ["Create team"]],

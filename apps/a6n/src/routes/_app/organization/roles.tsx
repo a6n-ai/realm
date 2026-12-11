@@ -28,7 +28,6 @@ function RolesPage() {
       canCreate={data.canCreate}
       canUpdate={data.canUpdate}
       canDelete={data.canDelete}
-      permissionCount={(n) => `${n} permissions`}
       actions={{
         create: (input) => createRoleFn({ data: input }),
         update: (input) => updateRoleFn({ data: input }),

@@ -64,7 +64,8 @@ export function createTeamsService(db: CrmDb, org: string) {
         sql`DELETE FROM teams WHERE id = ${id} AND organization_id = ${org}`,
         audit("team.delete", actor, id, {}),
       ]);
-      return changed(del) === 1 ? { ok: true } : { ok: false, code: "not_found" };
+      // D1 counts the cascaded team_members rows in changes, so a deleted team can report more than 1.
+      return changed(del) > 0 ? { ok: true } : { ok: false, code: "not_found" };
     },
 
     async addMember(teamId: string, userId: string, actor: Actor): Promise<TeamResult> {
