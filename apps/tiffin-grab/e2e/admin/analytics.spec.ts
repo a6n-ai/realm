@@ -80,8 +80,8 @@ for (const [tab, labels] of [
   });
 }
 
-test("a hidden franchise shows the way back and no figures", async ({ page }) => {
+test("a hidden client shows the way back and no figures", async ({ page }) => {
   await page.goto("/dashboard/analytics/revenue?org=org_nobody");
-  await expect(page.getByText("Franchise not available").filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Client not available").filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("Tax held", { exact: true }).filter({ visible: true })).toHaveCount(0);
 });

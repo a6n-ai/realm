@@ -33,20 +33,17 @@ export const organization = pgTable(
     logo: text("logo"),
     metadata: text("metadata"),
     clientCode: text("client_code").notNull(),
-    // null = brand-level org (one per app, seeded once). Non-null = franchise/shop,
-    // points at its brand. Depth beyond 2 levels is rejected in the
-    // organization.create hook (apps/tiffin-grab/lib/auth/index.ts), not here — see
-    // packages/auth/src/organization.ts assertHierarchyDepth.
+    // Unused: every organization is an equal client. New rows leave it null.
     parentOrganizationId: text("parent_organization_id").references((): AnyPgColumn => organization.id),
     region: text("region"),
-    // Structured location for public-site franchise selection (IP-geolocation
-    // default + manual override) and for showing the franchise on a map.
+    // Structured location for public-site client selection (IP-geolocation
+    // default + manual override) and for showing the client on a map.
     // Distinct from `region`, which is freeform.
     city: text("city"),
     address: text("address"),
     latitude: doublePrecision("latitude"),
     longitude: doublePrecision("longitude"),
-    // App-settings columns per org. db/seed-brand-org.ts fills the brand's; a franchise's are left null.
+    // App-settings columns per org. db/seed-brand-org.ts fills the default client's; others are left null.
     timezone: text("timezone"),
     cutoffHour: integer("cutoff_hour"),
     defaultMaxPauses: integer("default_max_pauses"),

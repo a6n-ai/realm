@@ -5,7 +5,7 @@ import { PageHeader, PageShell, RoutedTabNav } from "@/components/ds";
 export function OrganizationFrame({ canReadRoles, children }: { canReadRoles: boolean; children: ReactNode }) {
   return (
     <PageShell>
-      <PageHeader icon={Building2Icon} title="Organization" subtitle="Your brand, its franchises and the staff who run them." />
+      <PageHeader icon={Building2Icon} title="Organization" subtitle="Your clients and the staff who run them." />
       {/* "Clients" keeps its /settings URL so existing links and bookmarks still land. */}
       <RoutedTabNav
         ariaLabel="Organization sections"

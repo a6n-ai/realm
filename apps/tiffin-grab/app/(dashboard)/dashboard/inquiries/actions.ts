@@ -23,7 +23,7 @@ const listOpts = { guard: INQUIRY_WRITE, revalidate: [LIST] } as const;
 
 const leadOpts = (id: string) => ({ guard: INQUIRY_WRITE, revalidate: [LIST, `${LIST}/${id}`] }) as const;
 
-/** Every lead touched must be in one of the viewer's organizations (franchise staff never reach another franchise's leads). */
+/** Every lead touched must be in one of the viewer's organizations (client staff never reach another client's leads). */
 async function guardInquiries(...ids: string[]): Promise<void> {
   await assertInquiriesVisible(ids, await resolveSessionVisibleOrgIds(await getSession()));
 }

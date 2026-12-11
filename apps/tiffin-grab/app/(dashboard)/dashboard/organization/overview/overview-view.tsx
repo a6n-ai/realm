@@ -17,7 +17,7 @@ const CLIENTS = "/dashboard/organization/settings";
 export function OverviewSkeleton() {
   return (
     <>
-      <StatCardsSkeleton count={5} />
+      <StatCardsSkeleton count={4} />
       <SectionCard title={ACTIVITY_TITLE} subtitle={ACTIVITY_SUBTITLE}>
         <RecentActivitySkeleton />
       </SectionCard>
@@ -50,7 +50,7 @@ function NeedsAttention({ attention }: { attention: Attention }) {
   if (attention.noRoleMemberships > 0) {
     items.push({ href: MEMBERS, text: `${countText(attention.noRoleMemberships, "person", "people")} with no role, so no access` });
   }
-  for (const f of attention.ownerlessFranchises) {
+  for (const f of attention.ownerlessClients) {
     items.push({ href: `${CLIENTS}/${f.id}`, text: `${f.name} has no owner` });
   }
   if (items.length === 0) return <p className="text-sm text-muted-foreground">Nothing needs attention.</p>;

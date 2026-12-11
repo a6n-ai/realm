@@ -164,7 +164,7 @@ async function route(input: FrontDoorInput, headers: Headers): Promise<Route> {
   if (!skipsOrgResolution(pathname)) {
     const segment = pathname.split("/")[1] || null;
     const { byCode, defaultId } = await input.orgs();
-    // A visitor-picked franchise is a plain `franchise` cookie holding clientCode, readable and settable from the
+    // A visitor-picked client is a plain `franchise` cookie holding clientCode, readable and settable from the
     // client, unlike x-realm-org-id.
     const pickedCode = input.cookies.get("franchise") ?? null;
     resolvedOrgId = (segment ? byCode.get(segment) : undefined) ?? (pickedCode ? byCode.get(pickedCode) : undefined) ?? defaultId ?? undefined;

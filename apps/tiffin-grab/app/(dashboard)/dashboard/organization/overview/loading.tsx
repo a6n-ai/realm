@@ -6,7 +6,7 @@ import { RecentActivitySkeleton } from "./recent-activity";
 export default function Loading() {
   return (
     <div aria-busy="true" className="contents">
-      <StatCardsSkeleton count={5} />
+      <StatCardsSkeleton count={4} />
       <SectionCard title="Needs attention" subtitle="Things to fix before they block someone.">
         <div className="grid gap-2">
           <Skeleton className="h-5 w-64" />

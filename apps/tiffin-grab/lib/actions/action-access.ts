@@ -51,7 +51,7 @@ export const PUBLIC_ACTIONS: Record<string, string> = {
   "lib/auth/lock-actions.ts#clearLockSession": "deletes the caller's own screen-lock cookie; the sign-in form calls it before a session exists",
   "lib/meta/actions.ts#sendMetaClientEvent": "analytics event from a visitor: allowed event names only, and only with consent",
   "lib/mode/actions.ts#setMode": "sets the caller's own display-mode cookie",
-  "lib/tenant/detect-location.ts#detectFranchiseByIp": "public list of locations, matched to the visitor's city",
+  "lib/tenant/detect-location.ts#detectClientByIp": "public list of locations, matched to the visitor's city",
   "lib/tenant/detect-location.ts#listLocationsAction": "public list of locations",
   "lib/wizard/actions.ts#listCheckoutPaymentMethods": "public checkout options",
   "lib/wizard/actions.ts#reprice": "public price quote computed on the server",

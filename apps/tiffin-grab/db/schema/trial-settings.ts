@@ -3,7 +3,7 @@ import { bigint, integer, pgTable, text, unique } from "drizzle-orm/pg-core";
 import { deliveryFrequencies } from "./catalog";
 import { organization } from "./organizations";
 
-// Trial meal rules, one row per franchise (organization_id null = the app-wide row),
+// Trial meal rules, one row per client (organization_id null = the app-wide row),
 // like @foundry/delivery's per-org config. A trial rides one delivery frequency: its
 // days are the send days, and staff or the customer pick 1..maxDays of them as eating
 // days, one tiffin each, so a trial fits inside one week. One row per food category:

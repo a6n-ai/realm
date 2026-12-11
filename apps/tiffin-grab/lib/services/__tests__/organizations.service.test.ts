@@ -79,27 +79,26 @@ describe("listOrganizations (integration)", () => {
   afterAll(reset);
 
   it("returns every org with its member count", async () => {
-    const [brand] = await db
+    const [first] = await db
       .insert(organization)
-      .values({ name: "Brand X", clientCode: "test-svc-brand-x" })
+      .values({ name: "Client X", clientCode: "test-svc-client-x" })
       .returning({ id: organization.id });
-    const [franchise] = await db
+    const [second] = await db
       .insert(organization)
-      .values({ name: "Franchise X1", clientCode: "test-svc-franchise-x1", parentOrganizationId: brand.id })
+      .values({ name: "Client X1", clientCode: "test-svc-client-x1" })
       .returning({ id: organization.id });
     const [user] = await db
       .insert(users)
       .values({ name: "Member", email: `member-${Math.random().toString(36).slice(2)}@test.invalid`, role: "admin" })
       .returning({ id: users.id });
-    await db.insert(member).values({ organizationId: brand.id, userId: user.id, role: "admin" });
+    await db.insert(member).values({ organizationId: first.id, userId: user.id, role: "admin" });
 
     const result = await listOrganizations();
-    const brandRow = result.find((r) => r.id === brand.id);
-    const franchiseRow = result.find((r) => r.id === franchise.id);
+    const firstRow = result.find((r) => r.id === first.id);
+    const secondRow = result.find((r) => r.id === second.id);
 
-    expect(brandRow?.memberCount).toBe(1);
-    expect(franchiseRow?.memberCount).toBe(0);
-    expect(franchiseRow?.parentOrganizationId).toBe(brand.id);
+    expect(firstRow?.memberCount).toBe(1);
+    expect(secondRow?.memberCount).toBe(0);
   });
 });
 

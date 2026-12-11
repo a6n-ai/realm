@@ -23,7 +23,7 @@ export const goToOrder = createServerFn({ method: "GET" })
   .validator((raw: unknown) => String(raw).trim())
   .handler(async ({ data: id }) => {
     await guard({ order: ["read"] });
-    // Same org scope as the order page, so another franchise's id doesn't resolve.
+    // Same org scope as the order page, so another client's id doesn't resolve.
     const inScope = orgScope(orders.organizationId, await resolveSessionVisibleOrgIds(await getSession()));
     const match = id.startsWith("dlv_") ? eq(deliveries.publicId, id) : id.startsWith("ord_") ? eq(orders.publicId, id) : eq(orders.deploymentId, id);
     const [row] = id.startsWith("dlv_")

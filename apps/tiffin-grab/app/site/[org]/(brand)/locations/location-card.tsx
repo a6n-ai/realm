@@ -5,21 +5,21 @@ import { Navigation } from "lucide-react";
 import { Button } from "@foundry/ui/button";
 import { writeFranchiseCookie } from "@foundry/design-system";
 import { StaticMapClient } from "@/components/maps/static-map-client";
-import type { FranchiseLocation } from "@/lib/services/organizations.service";
+import type { ClientLocation } from "@/lib/services/organizations.service";
 
 // Turn-by-turn directions link, key-free.
-function directionsHref(loc: FranchiseLocation): string {
+function directionsHref(loc: ClientLocation): string {
   if (loc.latitude != null && loc.longitude != null) {
     return `https://www.google.com/maps/dir/?api=1&destination=${loc.latitude},${loc.longitude}`;
   }
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(loc.address ?? loc.city ?? loc.name)}`;
 }
 
-export function LocationCard({ location }: { location: FranchiseLocation }) {
+export function LocationCard({ location }: { location: ClientLocation }) {
   const router = useRouter();
   const hasCoords = location.latitude != null && location.longitude != null;
 
-  // Explicitly overrides any franchise already picked — someone ordering for
+  // Explicitly overrides any client already picked — someone ordering for
   // a friend in another city should be able to switch right from this list,
   // not just on first visit.
   function startOrdering() {

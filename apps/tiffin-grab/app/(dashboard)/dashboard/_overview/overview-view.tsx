@@ -29,15 +29,15 @@ const QUEUE_SKELETON_COLUMNS = [
 
 export function OverviewView({ page, wait }: { page: Awaited<ReturnType<typeof overviewPageData>>; wait: WaitFor }) {
   const header = <PageHeader icon={LayoutDashboardIcon} title={page.title} subtitle={page.subtitle} />;
-  if (page.state === "no-franchise") {
+  if (page.state === "no-client") {
     return (
       <PageShell>
         {header}
         <Alert variant="destructive">
-          <AlertTitle>No franchise access</AlertTitle>
+          <AlertTitle>No client access</AlertTitle>
           <AlertDescription>
-            Your account isn&apos;t linked to any franchise, so there is nothing to show. Ask an admin to add you to a
-            franchise.
+            Your account isn&apos;t linked to any client, so there is nothing to show. Ask an admin to add you to a
+            client.
           </AlertDescription>
         </Alert>
       </PageShell>

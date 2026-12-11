@@ -6,7 +6,7 @@ import { ticketOrgWhere } from "@/lib/support/complaint-filters";
 import { noOrgs } from "./metrics/scope";
 import type { AnalyticsFilterOptions } from "./shared-filter-params";
 
-/** `visibleOrgIds` limits the franchise list (the session's visible set). */
+/** `visibleOrgIds` limits the client list (the session's visible set). */
 export async function getAnalyticsFilterOptions(
   visibleOrgIds: Visible,
   { tickets: withTickets = true }: { tickets?: boolean } = {},

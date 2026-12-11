@@ -53,7 +53,7 @@ export async function foodPerTiffinByMealSize(where: { ids?: bigint[]; publicIds
       out.set(size.id, { publicId: size.publicId, food: null });
       continue;
     }
-    // shortcut: global rates and no add-ons; quotes happen before an org or add-on cost is known, upgrade if franchises get own rates.
+    // shortcut: global rates and no add-ons; quotes happen before an org or add-on cost is known, upgrade if clients get own rates.
     // shortcut: a quote prices every tiffin as a weekday one; upgrade if weekend tiffins are priced apart.
     const picks = picksForDay(deliveryPicks({ items: own, swaps: [], addons: [], orderPlanId: size.planId, categoriesByKey: new Map() }), weekendCategories, false);
     out.set(size.id, { publicId: size.publicId, food: tiffinFoodCost(picks, rates, null).cost });

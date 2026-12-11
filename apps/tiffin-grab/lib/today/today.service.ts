@@ -24,9 +24,9 @@ import { formatDateOnly } from "@/lib/format/datetime";
 const empty = noVisibleOrgs;
 
 /**
- * True when the user sees every franchise that exists. Day deliveries and the route push are not
- * scoped by franchise, so only these users get them. A member of the only franchise counts: "all"
- * alone is reserved for platform admins, which would hide the push card from every franchise admin.
+ * True when the user sees every client that exists. Day deliveries and the route push are not
+ * scoped by client, so only these users get them. A member of the only client counts: "all"
+ * alone is reserved for platform admins, which would hide the push card from every client admin.
  */
 export async function coversAllOrgs(visible: Visible): Promise<boolean> {
   if (visible === "all") return true;

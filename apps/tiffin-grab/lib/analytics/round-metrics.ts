@@ -23,14 +23,14 @@ export function inquiryFacetsWhere(f: Facets): SQL | undefined {
   return parts.length ? and(...parts) : undefined;
 }
 
-// Franchise: the activity's own organization_id, else its inquiry's (activities do not get one on insert).
+// Client: the activity's own organization_id, else its inquiry's (activities do not get one on insert).
 function activityOrgWhere(orgIds: AnalyticsScope["orgIds"]): SQL | undefined {
   if (orgIds === "all") return undefined;
   if (orgIds.length === 0) return sql`false`;
   return inArray(sql`coalesce(${inquiryActivities.organizationId}, ${inquiries.organizationId})`, orgIds);
 }
 
-/** Activities in range (their own created_at) for the franchise and the inquiry's facets. Needs `inquiries` joined. */
+/** Activities in range (their own created_at) for the client and the inquiry's facets. Needs `inquiries` joined. */
 export function activityScopeWhere(scope: AnalyticsScope): SQL | undefined {
   const parts = [dateWhere(inquiryActivities.createdAt, scope), activityOrgWhere(scope.orgIds), inquiryFacetsWhere(scope)];
   const defined = parts.filter((p): p is SQL => p != null);

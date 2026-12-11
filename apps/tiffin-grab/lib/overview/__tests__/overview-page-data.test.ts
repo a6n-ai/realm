@@ -121,7 +121,7 @@ describe("overview data", () => {
 
   it("a viewer with no franchise or no permission gets the notice and no section", async () => {
     visible = [];
-    expect((await load()).out.state).toBe("no-franchise");
+    expect((await load()).out.state).toBe("no-client");
     visible = "all";
     grants.clear();
     expect((await load()).out.state).toBe("empty");

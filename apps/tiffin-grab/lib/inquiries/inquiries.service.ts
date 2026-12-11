@@ -25,7 +25,7 @@ import { FILLABLE_FIELDS, addActivity, fillEmpty, findMatch, findOpenMatch, next
 
 export type FoldOutcome = "created" | "folded" | "reopened";
 import { assertOnePerson, createOrder, type CreateOrderInput } from "../orders/create-order";
-import { getBrandOrgId } from "../services/organizations.service";
+import { getDefaultOrgId } from "../services/organizations.service";
 import { assertReassignAllowed, resolveAssignableOwner } from "../staff/reassign";
 import type { SortState } from "@foundry/design-system/list-sort";
 import { generatedLeadName, isQuickAdd, looksGeneratedName } from "@/lib/inquiries/quick-add";
@@ -123,7 +123,7 @@ const newWhere = (visible: Visible) =>
 /**
  * Every inquiry in `publicIds` must sit in one of the viewer's organizations, the same rule as
  * assertOrderVisible: a row with no organization counts only for "all". One miss fails the whole call,
- * and a hidden lead reads as not found so ids from another franchise are not confirmed to exist.
+ * and a hidden lead reads as not found so ids from another client are not confirmed to exist.
  */
 export async function assertInquiriesVisible(publicIds: readonly string[], visible: Visible): Promise<void> {
   const ids = [...new Set(publicIds)];
@@ -380,8 +380,8 @@ class InquiriesService extends SessionUpdatableService<typeof inquiries> {
     const { sourceId, subSourceId } = await resolveSource(sourceKey, subSourceKey);
     const currentOwner = await resolveOwner(sourceId, sourceKey, await this.currentUserId());
     const zoneId = await zoneIdP;
-    // Stamped like orders (getBrandOrgId): left null, the lead drops out of every org-scoped analytics view.
-    const organizationId = await getBrandOrgId(db);
+    // Stamped like orders (getDefaultOrgId): left null, the lead drops out of every org-scoped analytics view.
+    const organizationId = await getDefaultOrgId(db);
     let leadNumber: number | null = null;
     if (!fullName) {
       leadNumber = await nextLeadNumber(organizationId);

@@ -95,18 +95,13 @@ describe("org stats", () => {
     expect(hrefs(inviteStats(rows, now)).Canceled).toBe("/dashboard/organization/people?invite=canceled");
   });
 
-  it("counts clients by type and staffing", () => {
-    const clients = [
-      { isBrand: true, memberCount: 3 },
-      { isBrand: false, memberCount: 2 },
-      { isBrand: false, memberCount: 0 },
-    ];
-    expect(values(clientStats(clients))).toEqual({ Clients: 3, Brands: 1, Franchises: 2, "Staff seats": 5, "No staff": 1 });
+  it("counts clients and their staffing", () => {
+    const clients = [{ memberCount: 3 }, { memberCount: 2 }, { memberCount: 0 }];
+    expect(values(clientStats(clients))).toEqual({ Clients: 3, "Staff seats": 5, "No staff": 1 });
     expect(hrefs(clientStats(clients))["Staff seats"]).toBeUndefined();
     expect(hrefs(clientStats(clients))["No staff"]).toBe("/dashboard/organization/settings?staff=none");
-    expect(hrefs(clientStats(clients)).Franchises).toBe("/dashboard/organization/settings?type=franchise");
     expect(values(overviewStats(clients, [member("a", { role: "admin" })], 4))).toMatchObject({
-      Franchises: 2,
+      Clients: 3,
       Staff: 1,
       Admins: 1,
       "Pending invites": 4,
@@ -114,7 +109,7 @@ describe("org stats", () => {
   });
 
   it("overview counts a multi-role member as an admin, like People does", () => {
-    const clients = [{ memberCount: 1, isBrand: true }];
+    const clients = [{ memberCount: 1 }];
     const multi = member("a", { role: "owner,admin" as MemberRow["role"] });
     expect(values(overviewStats(clients, [multi], 0)).Admins).toBe(1);
   });

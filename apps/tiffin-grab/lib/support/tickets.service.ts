@@ -20,7 +20,7 @@ import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs";
 import { assertReassignAllowed, resolveAssignableOwner } from "@/lib/staff/reassign";
 import { publishTicketsInbox } from "@/lib/realtime/publish-inbox";
 import { defaultOwner } from "../staff/default-owner";
-import { getBrandOrgId } from "../services/organizations.service";
+import { getDefaultOrgId } from "../services/organizations.service";
 import { clearTicketLookOut, lookOutForTicket } from "@/lib/orders/look-out";
 import { SessionBaseService, SessionUpdatableService } from "../services/session-service";
 import type { SortState } from "@foundry/design-system/list-sort";
@@ -75,13 +75,13 @@ export function computeOverdue(status: string, lastMessageAt: number | null, now
 // Same rule as assertOrderVisible: a ticket with no organization counts only for "all".
 const visibleWhere = (visible: Visible): SQL | undefined => orgScope(tickets.organizationId, visible);
 
-// A ticket belongs to its order's franchise; one with no order belongs to the brand org (as inquiries do).
+// A ticket belongs to its order's client; one with no order belongs to the default client (as inquiries do).
 async function ticketOrgId(orderId: bigint | undefined): Promise<string | null> {
   if (orderId != null) {
     const [o] = await db.select({ organizationId: orders.organizationId }).from(orders).where(eq(orders.id, orderId)).limit(1);
     if (o?.organizationId) return o.organizationId;
   }
-  return getBrandOrgId();
+  return getDefaultOrgId();
 }
 
 /** Staff see a ticket only inside their organizations; a hidden one reads as not found. */
@@ -140,7 +140,7 @@ class TicketsService extends SessionUpdatableService<typeof tickets> {
     return (await this.staffTicket(publicId)).ticket;
   }
 
-  /** The customer's recent chats, for the ticket page's side list: only in the franchises the viewer sees. */
+  /** The customer's recent chats, for the ticket page's side list: only in the clients the viewer sees. */
   async customerChats(raisedBy: bigint, visible: Visible) {
     return db
       .select({ publicId: tickets.publicId, subject: tickets.subject, status: tickets.status, updatedAt: tickets.updatedAt })

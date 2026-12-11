@@ -22,7 +22,7 @@ const { ordersService } = await import("../../orders/orders.service");
 const { createOrder } = await import("../../orders/create-order");
 const { menuService } = await import("../../menu/menu.service");
 const { ticketsService } = await import("../../support/tickets.service");
-const { getBrandOrgId } = await import("../../services/organizations.service");
+const { getDefaultOrgId } = await import("../../services/organizations.service");
 const { inquiriesService } = await import("../../inquiries/inquiries.service");
 const { refundOrder } = await import("@/lib/payments/verification");
 const { recordStripeRefund } = await import("../../payments/payment-stripe");
@@ -197,7 +197,7 @@ describe("ticket sends", () => {
     const customer = await seedUser("Cust", "user");
     const staff = await seedUser("Staff", "admin");
     // Staff are notified only through a member row in the ticket's organization; earlier files delete the seeded admin who had one.
-    await db.insert(member).values({ organizationId: (await getBrandOrgId())!, userId: staff.id, role: "admin" });
+    await db.insert(member).values({ organizationId: (await getDefaultOrgId())!, userId: staff.id, role: "admin" });
     await evictTestCaches();
     session.user = { id: customer.publicId, role: "user" };
     const ticket = await ticketsService.create({ subject: "Late", category: "order", subcategory: "order_missing", body: "Where is it?" });

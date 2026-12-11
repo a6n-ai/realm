@@ -15,7 +15,7 @@ export function CustomersFrame({ unit, stats, signups, calendar, mix, cities }: 
       {stats}
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 xl:gap-5">
-        <ChartCard title={`Signups by ${unit}`} subtitle="New customer accounts created" info={`${unit === "day" ? "Line is the 7-day average. " : ""}With a franchise or filter selected, only accounts with an order in scope are counted.`}>
+        <ChartCard title={`Signups by ${unit}`} subtitle="New customer accounts created" info={`${unit === "day" ? "Line is the 7-day average. " : ""}With a client or filter selected, only accounts with an order in scope are counted.`}>
           {signups}
         </ChartCard>
         <ChartCard title="Signups calendar" subtitle="New accounts per day" info="Each day is the join time in Toronto — the same clock the customers list shows. Darker is more.">

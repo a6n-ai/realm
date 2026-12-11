@@ -18,7 +18,7 @@ export function trialSendDays(weekdays: readonly string[], servesWeekends: boole
 }
 
 /**
- * A franchise's trial rules: the delivery frequency a trial rides (its days are the
+ * A client's trial rules: the delivery frequency a trial rides (its days are the
  * send days) and up to how many of those days a trial takes. maxDays null = trials off.
  * For a quantity category `maxDays` holds the most meals a trial may take and `minUnits` the fewest.
  */

@@ -30,7 +30,7 @@ export async function getTrialSettings(orgId?: string | null, foodCategory = "ti
     .select({ maxDays: trialSettings.maxDays, minUnits: trialSettings.minUnits, key: deliveryFrequencies.key, weekdays: deliveryFrequencies.weekdays, active: deliveryFrequencies.active })
     .from(trialSettings)
     .leftJoin(deliveryFrequencies, eq(deliveryFrequencies.id, trialSettings.deliveryFrequencyId))
-    // A franchise's own row wins; otherwise the app-wide row. Admin saves from
+    // A client's own row wins; otherwise the app-wide row. Admin saves from
     // /dashboard, where no org resolves, so the app-wide row is usually the only one.
     .where(and(eq(trialSettings.foodCategory, foodCategory), orgId ? or(eq(trialSettings.organizationId, orgId), isNull(trialSettings.organizationId)) : isNull(trialSettings.organizationId)))
     .orderBy(asc(sql`${trialSettings.organizationId} is null`))

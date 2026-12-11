@@ -6,7 +6,7 @@ vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 const { db } = await import("@/db/client");
 const { deleteNonSystemUsers } = await import("@/db/test-helpers");
 const { member, organization, users } = await import("@/db/schema");
-const { getBrandOrgId } = await import("@/lib/services/organizations.service");
+const { getDefaultOrgId } = await import("@/lib/services/organizations.service");
 const { reconcileOrgRoles } = await import("../reconcile-org-roles");
 
 let brand: string;
@@ -29,7 +29,7 @@ async function reset() {
 
 beforeEach(async () => {
   await reset();
-  brand = (await getBrandOrgId())!;
+  brand = (await getDefaultOrgId())!;
   [{ id: franchise }] = await db.insert(organization).values({ name: "Reconcile FR", clientCode: "RECONCILE-FR", slug: "reconcile-fr", parentOrganizationId: brand }).returning({ id: organization.id });
 });
 afterAll(reset);

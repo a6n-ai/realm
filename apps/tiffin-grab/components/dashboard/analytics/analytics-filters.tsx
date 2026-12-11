@@ -9,12 +9,12 @@ import type { FacetDef } from "@/components/ds";
 import { SectionDateRange } from "@/components/filters/section-date-range";
 import { ReuiFacetFilters } from "@/components/filters/reui-facet-filters";
 import { pruneSubcategories } from "./subcategory-prune";
-import { franchiseFacets } from "./franchise-facet";
+import { clientFacets } from "./client-facet";
 import type { AnalyticsFilterOptions } from "@/lib/analytics/shared-filter-params";
 
 const KEEP = new Set(["from", "to", "range", "month", "view"]);
 
-/** Franchise shows with 2+ visible; Sub-category only once a Category is picked. */
+/** Client shows with 2+ visible; Sub-category only once a Category is picked. */
 export function AnalyticsFilters({
   options,
   revenueFacets = [],
@@ -61,7 +61,7 @@ export function AnalyticsFilters({
         options: options.mealSizes,
       },
       { kind: "multi", field: "zone", label: "Zone", options: options.zones },
-      ...franchiseFacets(options.orgs),
+      ...clientFacets(options.orgs),
     ];
     const extras = pathname.startsWith("/dashboard/analytics/revenue")
       ? revenueFacets

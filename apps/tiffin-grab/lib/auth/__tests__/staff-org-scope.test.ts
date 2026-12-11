@@ -16,6 +16,7 @@ const { users, organization, member, deliveryZones, deliveryChargeConfigs } = aw
 const { deliveryService } = await import("@/lib/services/delivery.service");
 const { retireZoneAction, saveStoreOriginAction } = await import("@/app/(dashboard)/dashboard/delivery/charges/actions");
 const { deliveryZonesPageData } = await import("@/lib/services/delivery.page-data");
+const { createClient } = await import("@/lib/services/organizations-actions");
 
 const mark = `staff-org-${Date.now()}`;
 let mine = "";
@@ -69,6 +70,22 @@ describe("staff requests act on the active organization, not the cookie's", () =
     const ids = (await deliveryZonesPageData()).zones.map((z) => z.publicId);
     expect(ids).toContain(own.publicId);
     expect(ids).not.toContain(theirs.publicId);
+  });
+
+  it("does not let another client's admin add a client", async () => {
+    const [{ id: main }] = await db.insert(organization).values({ name: "Gate", clientCode: `${mark}-gate`, isDefaultLocation: true }).returning({ id: organization.id });
+    const code = `${mark}-refused`;
+    try {
+      await expect(createClient("Refused", code)).rejects.toThrow();
+      expect(await db.select().from(organization).where(eq(organization.clientCode, code))).toEqual([]);
+    } finally {
+      const made = await db.select({ id: organization.id }).from(organization).where(eq(organization.clientCode, code));
+      for (const { id } of made) {
+        await db.delete(member).where(eq(member.organizationId, id));
+        await db.delete(organization).where(eq(organization.id, id));
+      }
+      await db.delete(organization).where(eq(organization.id, main));
+    }
   });
 
   it("saves the default client's settings to the shared row the public site reads", async () => {

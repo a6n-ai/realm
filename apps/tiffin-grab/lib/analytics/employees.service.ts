@@ -31,14 +31,14 @@ export type EmployeeRollup = { rows: EmployeeRow[]; unassignedRevenue: number };
 
 const leadWhere = (scope: AnalyticsScope) => and(isNotNull(inquiries.currentOwner), scopedLeadWhere(scope));
 
-// A ticket's franchise and plan / size / zone come from the order it is about, so a ticket with no
-// order matches only when no franchise or facet narrows the view.
+// A ticket's client and plan / size / zone come from the order it is about, so a ticket with no
+// order matches only when no client or facet narrows the view.
 function ticketScope(scope: AnalyticsScope): SQL | undefined {
   const orderScope = ordersScope(scope);
   return orderScope ? sql`${tickets.orderId} in (select ${orders.id} from ${orders} where ${orderScope})` : undefined;
 }
 
-// Coupons have their own nullable organization_id (null = shared, so only All franchises counts it) and
+// Coupons have their own nullable organization_id (null = shared, so only All clients counts it) and
 // no plan / size / zone, so a facet keeps the coupons redeemed on an in-scope order.
 function couponScope(scope: AnalyticsScope): SQL | undefined {
   const parts: SQL[] = [];

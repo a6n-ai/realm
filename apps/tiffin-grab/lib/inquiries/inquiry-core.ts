@@ -204,7 +204,7 @@ export async function nextLeadNumber(organizationId: string | null): Promise<num
 
 export type InquiryEvent = "inquiry_created" | "inquiry_follow_up" | "inquiry_converted" | "inquiry_reinquiry";
 
-/** In-app note to the lead's owner, or to the franchise's staff when nobody owns it. Keyed so a retry adds nothing. */
+/** In-app note to the lead's owner, or to the client's staff when nobody owns it. Keyed so a retry adds nothing. */
 export function notifyOwner(tx: Tx, inq: InquiryRow, n: { event: InquiryEvent; title: string; body: string; data?: Record<string, unknown>; dedupeKey: string }) {
   const note = { ...n, channels: ["in_app" as const], href: `/dashboard/inquiries/${inq.publicId}` };
   return inq.currentOwner != null ? enqueueNotification(tx, { ...note, recipientId: inq.currentOwner }) : enqueueStaffNotification(tx, { ...note, organizationId: inq.organizationId });

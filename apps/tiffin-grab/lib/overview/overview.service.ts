@@ -115,7 +115,7 @@ export async function getKitchenWeek(visible: Visible, monday: string): Promise<
 
 /**
  * The kitchen's counts for each day of the week, from the same label sheet the Daily labels page
- * prints (countBy). Days whose menu week is not released have no counts. Not franchise-scoped (the
+ * prints (countBy). Days whose menu week is not released have no counts. Not client-scoped (the
  * label sheet is not), so the page shows it to all-scope users only.
  */
 export async function getKitchenWeekDishes(monday: string): Promise<{ date: string; counts: KitchenCount[] }[]> {

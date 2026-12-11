@@ -100,7 +100,7 @@ export const orders = pgTable("orders", {
   // Resolved via @foundry/places resolveAndPersist (AWS only). Nullable: an order must save when resolution fails.
   latitude: doublePrecision("latitude"),
   longitude: doublePrecision("longitude"),
-  // Which brand/franchise the order belongs to. Stamped server-side from the checkout context, never from client
+  // Which client the order belongs to. Stamped server-side from the checkout context, never from client
   // input (money-path rule).
   organizationId: text("organization_id").references(() => organization.id),
   // "Look out for": any staff member flags an order the whole team should watch, with why.

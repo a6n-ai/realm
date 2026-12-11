@@ -1,7 +1,7 @@
 /**
  * One-off, idempotent seed: creates tiffin-grab's single brand-level organization
  * and backfills every existing orders row to it. Run once, after the organization
- * migrations are applied, before any franchise-level org is created. Mirrors
+ * migrations are applied, before any other client is created. Mirrors
  * db/seed-admin.ts's shape.
  *
  * Run:

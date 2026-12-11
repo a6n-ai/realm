@@ -82,8 +82,8 @@ export function scopeToComplaintFilters(scope: AnalyticsScope): ComplaintFilters
 }
 
 /**
- * Franchise scope for tickets, through the linked order's own organization_id. A ticket with no
- * order has no franchise, so it counts only when the viewer sees every franchise.
+ * Client scope for tickets, through the linked order's own organization_id. A ticket with no
+ * order has no client, so it counts only when the viewer sees every client.
  */
 export const ticketOrgWhere = (orgIds: AnalyticsScope["orgIds"]) => orgScope(orders.organizationId, orgIds);
 

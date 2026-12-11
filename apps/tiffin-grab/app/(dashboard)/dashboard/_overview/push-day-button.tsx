@@ -44,7 +44,7 @@ export function PushDayButton({ date, dayLabel, stops, label = "Push to OptimoRo
               Send {stops} stop{stops === 1 ? "" : "s"} for {dayLabel}?
             </DialogTitle>
             <DialogDescription>
-              This sends every franchise&apos;s stops for the day to OptimoRoute, the same as Dispatch. Sending again is
+              This sends every client&apos;s stops for the day to OptimoRoute, the same as Dispatch. Sending again is
               harmless: stops that already match are left alone.
             </DialogDescription>
           </DialogHeader>

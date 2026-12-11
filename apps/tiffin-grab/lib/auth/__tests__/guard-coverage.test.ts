@@ -82,7 +82,7 @@ const PUBLIC_ACTIONS: Record<string, string> = {
   "lib/auth/lock-actions.ts:clearLockSession": "clears the caller's own lock cookie",
   "lib/auth/organization-actions.ts:switchActiveOrganization": "Better Auth validates the session and membership",
   "lib/menu/pick-grid-actions.ts:loadPickGrid": "guarded by assertCanManageOrder (staff or order owner)",
-  "lib/tenant/detect-location.ts:detectFranchiseByIp": "public location detection, read-only",
+  "lib/tenant/detect-location.ts:detectClientByIp": "public location detection, read-only",
   "lib/tenant/detect-location.ts:listLocationsAction": "public location list, read-only",
   "lib/wizard/actions.ts:listCheckoutPaymentMethods": "public checkout quote, read-only",
   "lib/wizard/actions.ts:reprice": "public checkout quote, read-only, server-side pricing",
