@@ -4,6 +4,7 @@ import { PageHeader } from "../../../components/shell/page-header";
 
 export const Route = createFileRoute("/app/staff/kitchen")({ component: KitchenLayout });
 
+const KITCHEN = "/app/staff/kitchen";
 const CATALOG = "/app/staff/kitchen/catalog";
 const CATALOG_PAGES: Record<string, string> = { plans: "Plans", dishes: "Dishes & Categories", "meal-sizes": "Meal sizes", ingredients: "Ingredients", delivery: "Delivery settings" };
 
@@ -14,11 +15,12 @@ function KitchenLayout() {
   if (pathname.endsWith("/kitchen/labels")) return <Outlet />;
   const page = CATALOG_PAGES[from === "dishes" ? "dishes" : (pathname.split("/kitchen/catalog/")[1] ?? "")];
   const crumbs = page
-    ? [{ label: "Catalog", to: CATALOG }, { label: page }]
+    ? // A dish page opened from the list links back to it.
+      [{ label: "Catalog", to: CATALOG }, { label: page, to: from === "dishes" ? `${CATALOG}/dishes` : undefined }]
     : pathname.endsWith("/kitchen/catalog")
       ? [{ label: "Catalog" }]
       : // A dish page opened from the week screen sits under Weekly menus.
-        [{ label: "Kitchen" }, { label: "Weekly menus" }];
+        [{ label: "Kitchen", to: KITCHEN }, { label: "Weekly menus", to: KITCHEN }];
   return (
     <>
       <PageHeader crumbs={crumbs} />

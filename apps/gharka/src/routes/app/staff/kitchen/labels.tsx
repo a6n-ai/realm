@@ -52,7 +52,7 @@ function DayListPage() {
   return (
     <>
       <PageHeader
-        crumbs={[{ label: "Kitchen" }, { label: "Daily labels" }]}
+        crumbs={[{ label: "Kitchen", to: "/app/staff/kitchen" }, { label: "Daily labels" }]}
         actions={
           list ? (
             <Button variant="outline" className="print:hidden" onClick={() => window.print()}>
