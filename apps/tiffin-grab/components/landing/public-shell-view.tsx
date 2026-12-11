@@ -22,7 +22,7 @@ export function PublicShellView({ site, chrome, rating, footer, children }: { si
     <div className="tg-land customer-app">
       <WebMcpTools />
       {chrome.bar ? <PromoBar promo={chrome.bar} /> : null}
-      <LandingHeader site={site} faq={chrome.faq || health} refer={chrome.refer} rating={rating} />
+      <LandingHeader site={site} faq={chrome.faq || health} refer={chrome.refer} rating={rating} healthHref={health ? undefined : chrome.healthHref} />
       {/* Keyed by path: an unkeyed transition also ran on every Suspense reveal, flashing the page and swallowing taps. */}
       <main id="main"><PageTransition fade="tg-page">{children}</PageTransition></main>
       {footer}

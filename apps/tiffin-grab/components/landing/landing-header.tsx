@@ -3,7 +3,7 @@
 import Link from "@/lib/web/link";
 import { usePathname } from "@/lib/web/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { BrandMark, BrandWordmark, HealthWordmark } from "@/components/brand-logo";
 import { usePublicSession } from "@/lib/auth/public-session";
 import { roleLanding } from "@/lib/auth/landing";
@@ -28,7 +28,7 @@ function Roll({ children, className }: { children: string; className?: string })
 
 /** `rating` is a server-rendered slot. */
 /** Build my tiffin lives in ActionPill, not here. */
-export function LandingHeader({ rating, refer = false, site = "tiffin", faq = true }: { rating?: ReactNode; refer?: boolean; site?: "tiffin" | "health"; faq?: boolean }) {
+export function LandingHeader({ rating, refer = false, site = "tiffin", faq = true, healthHref }: { rating?: ReactNode; refer?: boolean; site?: "tiffin" | "health"; faq?: boolean; healthHref?: string }) {
   const health = site === "health";
   const { data: session, refetch } = usePublicSession();
   // A bfcache restore from app. keeps the pre-sign-in session, so ask again.
@@ -125,6 +125,14 @@ export function LandingHeader({ rating, refer = false, site = "tiffin", faq = tr
             </button>
           </div>
         </div>
+        {healthHref ? (
+          // Plain <a>: HealthGrab is its own host. The separate-kitchen line is a promise, so it stays visible, not in a tooltip.
+          <a href={healthHref} className="tg-launch">
+            <span className="tg-launch__tag">New</span>
+            <span className="tg-launch__text"><strong>Healthy meals just dropped 🥗</strong> <span className="tg-launch__note">Cooked in a separate kitchen, not ours.</span></span>
+            <span className="tg-launch__go">Check it out<ArrowRight aria-hidden className="size-4" strokeWidth={2.25} /></span>
+          </a>
+        ) : null}
         <div id="tg-sheet" className="tg-sheet" inert={!open}>
           <nav aria-label="Menu" className="tg-sheet__links">
             {sheetLinks.map((l, i) => (

@@ -1047,3 +1047,21 @@ html[data-dock] { scroll-padding-bottom: 112px; }
 .lp-from span { white-space: nowrap; font-size: var(--text-sm); color: color-mix(in srgb, var(--foreground) 72%, transparent); }
 .lp-from--lg strong { font-size: var(--text-display-m); }
 .tg-board__facts { display: block; margin-top: 2px; font-size: var(--text-caption); font-weight: 400; color: var(--muted-foreground); }
+
+/* HealthGrab launch banner: hangs under the bar, out of flow so the hero does not move. */
+.tg-launch { position: absolute; top: calc(100% + 8px); left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 16px); padding: 6px 8px 6px 6px; border-radius: 999px; font-size: 14px; line-height: 1.25; color: #fff; text-decoration: none; background: linear-gradient(100deg, #185936, #2f8a57); box-shadow: 0 8px 24px rgb(24 89 54 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.25); white-space: nowrap; transition: translate 200ms var(--ease-soft), box-shadow 200ms var(--ease-soft); }
+.tg-launch:hover { translate: -50% -1px; box-shadow: 0 12px 30px rgb(24 89 54 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.25); }
+.tg-launch:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.tg-launch__tag { padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #185936; background: #d9f99d; animation: tg-launch-pulse 2.4s ease-in-out infinite; }
+.tg-launch__text { overflow: hidden; text-overflow: ellipsis; }
+.tg-launch__note { opacity: 0.82; }
+.tg-launch__go { display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px; border-radius: 999px; font-weight: 700; color: #185936; background: #fff; }
+.tg-launch:hover .tg-launch__go svg { translate: 3px 0; }
+.tg-launch__go svg { transition: translate 200ms var(--ease-soft); }
+.tg-bar[data-open="true"] .tg-launch { display: none; }
+@keyframes tg-launch-pulse { 50% { box-shadow: 0 0 0 5px rgb(217 249 157 / 0.35); } }
+@media (max-width: 640px) {
+  .tg-launch { flex-wrap: wrap; justify-content: center; white-space: normal; text-align: center; border-radius: 20px; width: calc(100% - 16px); padding: 8px 10px; font-size: 13px; }
+  .tg-launch__note { display: block; }
+}
+@media (prefers-reduced-motion: reduce) { .tg-launch, .tg-launch__go svg { transition: none; } .tg-launch__tag { animation: none; } }

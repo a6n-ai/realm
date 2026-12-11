@@ -1,3 +1,4 @@
+import { healthOrigin } from "@/lib/routing/apex";
 import type { Brand } from "@/lib/brand";
 import { loadCatalogSnapshot } from "@/lib/catalog/load";
 import { healthFaqsExist } from "@/lib/landing/faq-data";
@@ -22,6 +23,7 @@ export async function publicChromeData(site: PublicSite) {
     refer: offer?.on ?? false,
     referLine: offer?.on ? referHeadline(offer).replace(/\.$/, "") : null,
     pillLabel: offer?.pillLabel ?? null,
+    healthHref: healthOrigin(),
     faq,
   };
 }
