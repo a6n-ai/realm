@@ -1,5 +1,6 @@
 import { Button, buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
+import { ChevronLeft } from "lucide-react";
 import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import summaryPlate from "../../assets/plates/summary-balanced.webp";
@@ -78,7 +79,7 @@ function PlanStepper() {
   const { today, earliest } = startWindow(new Date(offer.now), rules);
   const start = fromIso(c.start!);
   const days = c.days!;
-  const dates = Array.from({ length: moreDates ? 14 : 7 }, (_, i) => addDays(today, i));
+  const dates = Array.from({ length: moreDates ? 14 : 7 }, (_, i) => addDays(earliest, i));
   const planSizes = offer.sizes.filter((s) => s.planKey === c.plan);
   const planKeys = [...new Set(offer.sizes.map((s) => s.planKey))];
   const written = PLANS.find((p) => p.id === c.plan);
@@ -100,26 +101,26 @@ function PlanStepper() {
   return (
     <main
       data-page="public-plan"
-      className={cn("mx-auto grid w-full max-w-[90rem] gap-6 px-5 pt-3 sm:gap-10 sm:px-8 sm:pt-6 lg:grid-cols-[minmax(0,1fr)_25rem] lg:pb-24 xl:px-20", choosing ? "pb-28" : "pb-12")}
+      className={cn("mx-auto grid w-full max-w-[90rem] gap-6 px-5 pt-3 sm:gap-10 sm:px-8 sm:pt-6 lg:grid-cols-[minmax(0,1fr)_25rem] lg:pb-24 xl:px-20", "pb-28")}
     >
       <div className="flex min-w-0 flex-col gap-5 sm:gap-7">
+        {/* Phones and tablets: Back stays at the top on every step, the long forms push the in-card one far down. */}
+        {step > 1 ? (
+          <Button variant="ghost" className="-ml-2 -mb-2 h-11 gap-1 self-start rounded-full px-2 lg:hidden" onClick={() => go(choosing ? step - 1 : 3)}>
+            <ChevronLeft aria-hidden />
+            Back
+          </Button>
+        ) : (
+          <Link to="/" className={cn(buttonVariants({ variant: "ghost" }), "-ml-2 -mb-2 h-11 gap-1 self-start rounded-full px-2 lg:hidden")}>
+            <ChevronLeft aria-hidden />
+            Back
+          </Link>
+        )}
         <div className="flex flex-col gap-2.5">
           <SplitTitle as="h1" inline lead="Build" rest="your plan" />
           <p className="type-body text-muted-foreground max-sm:hidden">{DESCRIPTION}</p>
         </div>
         <StepProgress step={step} names={STEP_NAMES} />
-
-        {!choosing && (
-          <div className="flex items-center justify-between gap-4 rounded-[1.25rem] border border-border bg-card px-4 py-3 lg:hidden">
-            <p className="flex flex-col">
-              <span className="type-label font-semibold">{size.planName}</span>
-              <span className="type-caption text-muted-foreground">
-                {days} days from {formatDay(start)}
-              </span>
-            </p>
-            <p className="type-h3 font-semibold">{totalText(quote)}</p>
-          </div>
-        )}
 
         <div key={step} className={cn(CARD, "flex flex-col gap-6 p-4 transition-opacity duration-200 sm:gap-8 sm:p-10 motion-reduce:transition-none starting:opacity-0")}>
           <h2 ref={heading} tabIndex={-1} className="type-h2 font-bold outline-none max-sm:type-h3">
@@ -139,14 +140,14 @@ function PlanStepper() {
                     aria-pressed={c.plan === key}
                     onClick={() => pick({ plan: key })}
                     className={cn(
-                      "flex min-h-21 flex-col items-start gap-2 rounded-[1.25rem] bg-card p-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:flex-row sm:items-center sm:gap-3.5 sm:py-3.5 sm:pr-4.5",
-                      c.plan === key ? "border-2 border-ink" : "border border-border hover:border-ink/40",
+                      "flex min-h-21 flex-col items-start gap-2 rounded-[1.25rem] border p-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:flex-row sm:items-center sm:gap-3.5 sm:py-3.5 sm:pr-4.5",
+                      c.plan === key ? "border-ink bg-ink text-cream" : "border-border bg-card hover:border-ink/40",
                     )}
                   >
                     {tile ? <img src={tile} alt="" width={56} height={56} className="size-12 shrink-0 sm:size-14" /> : null}
                     <span className="flex flex-col gap-0.5">
                       <span className="type-title font-semibold">{sizes[0].planName}</span>
-                      <span className="type-caption text-muted-foreground">From {formatAed(Math.min(...sizes.map((s) => s.priceAed)))} a day</span>
+                      <span className={cn("type-caption", c.plan === key ? "text-on-dark-soft" : "text-muted-foreground")}>From {formatAed(Math.min(...sizes.map((s) => s.priceAed)))} a day</span>
                     </span>
                   </button>
                 );
@@ -213,7 +214,7 @@ function PlanStepper() {
                 {/* A phone scrolls the dates sideways instead of stacking them. */}
                 <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 [&>*]:shrink-0 sm:mx-0 sm:flex-wrap sm:gap-3 sm:overflow-visible sm:px-0 sm:pb-0">
                   {dates.map((d) => (
-                    <DateTile key={toIso(d)} date={d} selected={toIso(d) === c.start} disabled={d < earliest || !isDeliveryDay(d, rules)} onClick={() => pick({ start: toIso(d) })} />
+                    <DateTile key={toIso(d)} date={d} selected={toIso(d) === c.start} disabled={!isDeliveryDay(d, rules)} onClick={() => pick({ start: toIso(d) })} />
                   ))}
                   {!moreDates && (
                     <Pill onClick={() => setMoreDates(true)}>More dates</Pill>
@@ -228,7 +229,7 @@ function PlanStepper() {
 
           {!choosing && <Finish account={account} siteKey={siteKey} homeUrl={new URL("/home", appUrl).href} c={c} onPickDate={() => go(3)} />}
 
-          <div className={cn("flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5", choosing && "max-lg:hidden")}>
+          <div className={"flex flex-wrap items-center justify-between gap-3 border-t border-border bg-card pt-5 max-lg:hidden lg:sticky lg:bottom-0 lg:pb-4"}>
             {step > 1 ? (
               <Button variant="outline" size="lg" className="h-12 rounded-full px-6.5" onClick={() => go(choosing ? step - 1 : 3)}>
                 Back
@@ -256,25 +257,16 @@ function PlanStepper() {
         }
       />
 
-      {/* Phones and tablets while choosing, where the summary card is far below the choices. */}
-      {choosing && (
-        <div className="fixed inset-x-0 bottom-0 z-10 flex h-20 items-center justify-between gap-3 border-t border-border bg-card px-4 pb-[env(safe-area-inset-bottom)] shadow-card lg:hidden">
-          <p className="flex min-w-0 flex-col gap-0.5">
-            <span className="truncate type-caption text-muted-foreground">
-              {size.planName}, {days} days
-            </span>
-            <span className="type-h3 font-semibold">{totalText(quote)}</span>
-          </p>
-          <div className="flex shrink-0 items-center gap-2">
-            {step > 1 && (
-              <Button variant="outline" size="lg" className="h-12 rounded-full px-5" onClick={() => go(step - 1)}>
-                Back
-              </Button>
-            )}
-            {next("px-6")}
-          </div>
-        </div>
-      )}
+      {/* Phones and tablets, where the summary card is far below: the price stays in view on every step. */}
+      <div className="fixed inset-x-0 bottom-0 z-10 flex h-20 items-center justify-between gap-3 border-t border-border bg-card px-4 pb-[env(safe-area-inset-bottom)] shadow-card lg:hidden">
+        <p className="flex min-w-0 flex-col gap-0.5">
+          <span className="truncate type-caption text-muted-foreground">
+            {size.planName}, {days} days{choosing ? "" : ` from ${formatDay(start)}`}
+          </span>
+          <span className="type-h3 font-semibold">{totalText(quote)}</span>
+        </p>
+        {choosing && <div className="flex shrink-0 items-center gap-2">{next("px-8")}</div>}
+      </div>
     </main>
   );
 }

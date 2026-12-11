@@ -1,9 +1,7 @@
-import { buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@foundry/ui/dropdown-menu";
-import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
-import { Menu } from "lucide-react";
+import { createFileRoute, Link, Outlet, useLocation } from "@tanstack/react-router";
 import { PAGE } from "../components/home/parts";
+import { SiteHeader } from "../components/site/site-header";
 import wordmark from "../assets/icons/wordmark.svg";
 import wordmarkFooter from "../assets/icons/wordmark-footer.svg";
 import { getSiteUrls } from "../lib/site.fns";
@@ -35,25 +33,9 @@ function SectionLinks() {
   );
 }
 
-function MobileMenu({ login }: { login: string }) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={<button type="button" aria-label="Menu" className="grid size-11 place-items-center rounded-full md:hidden" />}>
-        <Menu aria-hidden />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-48 [&_[role=menuitem]]:min-h-11">
-        <DropdownMenuItem render={<Link to="/" hash="plans" />}>Meal plans</DropdownMenuItem>
-        <DropdownMenuItem render={<Link to="/menu" />}>Menu</DropdownMenuItem>
-        <DropdownMenuItem render={<Link to="/about" />}>About</DropdownMenuItem>
-        <DropdownMenuItem render={<a href={login} />}>Log in</DropdownMenuItem>
-        <DropdownMenuItem render={<Link to="/plan" />}>Start today</DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
 function PublicLayout() {
   const { appUrl } = Route.useLoaderData();
+  const onPlan = useLocation().pathname === "/plan";
   // Plain anchor: log-in lives on the app host.
   const login = new URL("/login", appUrl).href;
   return (
@@ -61,29 +43,19 @@ function PublicLayout() {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:shadow-card">
         Skip to content
       </a>
-      <header>
-        <div className={cn(PAGE, "flex h-20 items-center justify-between gap-2 md:grid md:grid-cols-[1fr_auto_1fr] lg:h-26")}>
-          <div>
-            <Wordmark />
-          </div>
-          <nav aria-label="Main" data-nav className="flex gap-1 max-md:hidden lg:gap-4">
-            <SectionLinks />
-          </nav>
-          <div className="flex items-center gap-4 justify-self-end max-md:hidden">
-            <a href={login} className={NAV_LINK}>
-              Log in
-            </a>
-            <Link to="/plan" data-cta className={cn(buttonVariants({ size: "lg" }), "h-12 rounded-full px-6")}>
-              Start today
-            </Link>
-          </div>
-          <MobileMenu login={login} />
-        </div>
-      </header>
+      <SiteHeader
+        login={login}
+        link={({ to, hash, className, children, onClick, ...rest }) => (
+          <Link to={to} hash={hash} activeOptions={{ includeHash: true }} className={className} onClick={onClick} {...rest}>
+            {children}
+          </Link>
+        )}
+      />
       <div id="main" tabIndex={-1} className="flex flex-1 flex-col focus:outline-none">
         <Outlet />
       </div>
-      <footer>
+      {/* The plan flow has its own bottom bar on a phone; the footer waits until the visitor is out of it. */}
+      <footer className={cn(onPlan && "max-lg:hidden")}>
         <div className={cn(PAGE, "flex flex-col gap-3 py-8 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:items-center")}>
           <div>
             <Wordmark small />

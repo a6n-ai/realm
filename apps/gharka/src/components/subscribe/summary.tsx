@@ -31,14 +31,14 @@ export const totalText = (quote: Quote | null | undefined) => (quote ? formatAed
 
 export function PlanSummary({ planName, line, rows, quote, art }: { planName: string; line: string; rows: [string, string][]; quote: Quote | null | undefined; art?: ReactNode }) {
   return (
-    <aside aria-label="Your plan" className="max-lg:hidden lg:pt-14">
-      <div className={cn(CARD, "flex flex-col gap-5 px-6 pb-8 sm:px-8 lg:sticky lg:top-20", art ? "mt-14" : "pt-8")}>
+    <aside aria-label="Your plan" className="max-lg:hidden lg:pt-10">
+      <div className={cn(CARD, "flex flex-col gap-4 px-6 pb-6 sm:px-8 lg:sticky lg:top-4", art ? "mt-14" : "pt-8")}>
         {art}
-        <div className={cn("flex flex-col items-center gap-1 text-center", art && "mt-8")}>
+        <div className={cn("flex flex-col items-center gap-1 text-center", art && "mt-4")}>
           <p className="type-h2 font-bold">{planName}</p>
           <p className="type-body-s text-muted-foreground">{line}</p>
         </div>
-        <dl className="flex flex-col gap-3.5 border-y border-border py-5 type-body-s">
+        <dl className="flex flex-col gap-2.5 border-y border-border py-4 type-body-s">
           {rows.map(([k, v]) => (
             <div key={k} className="flex justify-between gap-4">
               <dt className="text-muted-foreground">{k}</dt>

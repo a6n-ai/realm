@@ -18,14 +18,14 @@ export const Route = createFileRoute("/app/home")({
   },
   loader: async () => {
     const [me, urls, config] = await Promise.all([meFn(), getSiteUrls(), getSignUpConfigFn()]);
-    return { me, publicUrl: urls.publicUrl, siteKey: config.siteKey };
+    return { me, ...urls, siteKey: config.siteKey };
   },
   head: () => ({ meta: [{ title: "My plan - Gharka" }, { name: "robots", content: "noindex" }] }),
   component: HomePage,
 });
 
 function HomePage() {
-  const { me, publicUrl, siteKey } = Route.useLoaderData();
+  const { me, publicUrl, appUrl, siteKey } = Route.useLoaderData();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -47,7 +47,7 @@ function HomePage() {
 
   return (
     <>
-      <PageHeader publicUrl={publicUrl} />
+      <PageHeader publicUrl={publicUrl} appUrl={appUrl} />
       <main data-page="app-home" className={`${PAGE} pt-2 pb-16`}>
         {me.state === "signed_out" ? (
           <section className={`${CARD} mx-auto flex w-full max-w-lg flex-col gap-6 p-5 transition-opacity duration-200 sm:p-10 motion-reduce:transition-none starting:opacity-0`}>

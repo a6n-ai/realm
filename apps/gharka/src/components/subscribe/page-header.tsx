@@ -1,13 +1,15 @@
-import wordmark from "../../assets/icons/wordmark.svg";
-import { PAGE } from "../home/parts";
+import { SiteHeader } from "../site/site-header";
 
-/** The app host has no public layout: the wordmark is a plain link back to the site. */
-export function PageHeader({ publicUrl }: { publicUrl: string }) {
+/** The app host has no public routes: the same bar, with plain links back to the site. */
+export function PageHeader({ publicUrl, appUrl }: { publicUrl: string; appUrl: string }) {
   return (
-    <header className={`${PAGE} flex items-center py-4`}>
-      <a href={publicUrl} className="inline-flex min-h-11 items-center rounded-sm focus-visible:outline-2 focus-visible:outline-ring">
-        <img src={wordmark} alt="Ghar Ka" width={150} height={44} />
-      </a>
-    </header>
+    <SiteHeader
+      login={new URL("/login", appUrl).href}
+      link={({ to, hash, children, className, onClick, ...rest }) => (
+        <a href={new URL(to, publicUrl).href + (hash ? `#${hash}` : "")} className={className} onClick={onClick} {...rest}>
+          {children}
+        </a>
+      )}
+    />
   );
 }

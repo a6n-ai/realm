@@ -120,10 +120,10 @@ export function DateTile({ date, selected, disabled, onClick }: { date: Date; se
       disabled={disabled}
       onClick={onClick}
       aria-label={part({ weekday: "long", day: "numeric", month: "long" })}
-      className={cn(CHOICE, "flex h-21.5 w-18 shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl", selected ? ON : disabled ? "border-border bg-background text-muted-foreground" : OFF)}
+      className={cn(CHOICE, "flex h-21.5 w-18 shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl", selected ? ON : disabled ? "border-dashed border-border bg-transparent text-muted-foreground opacity-50" : OFF)}
     >
       <span className={cn("type-overline font-semibold", selected ? "text-on-dark-soft" : "text-muted-foreground")}>{part({ weekday: "short" })}</span>
-      <span className={cn("type-h3 font-semibold", disabled && "text-muted-foreground")}>{part({ day: "numeric" })}</span>
+      <span className={cn("type-h3 font-semibold", disabled && "text-muted-foreground line-through")}>{part({ day: "numeric" })}</span>
       <span className={cn("type-caption", selected ? "text-on-dark-soft" : "text-muted-foreground")}>{part({ month: "short" })}</span>
     </button>
   );
