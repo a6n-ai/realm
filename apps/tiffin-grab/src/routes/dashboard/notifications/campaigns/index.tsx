@@ -7,14 +7,15 @@ import { SitePicker } from "@/app/(dashboard)/dashboard/settings/_components/sit
 import { BackToCampaigns } from "@/components/campaigns/back-to-campaigns";
 import { EmailGroupNotice } from "@/components/campaigns/email-group-notice";
 import { RelayNotSetUpNotice } from "@/components/campaigns/relay-not-set-up-notice";
-import { RelayCampaignsScreen } from "@/components/campaigns/relay-campaigns-screen";
+import { RelayCampaignList } from "@/components/campaigns/relay-campaign-list";
+import { EarlierCampaignsLink } from "@/components/campaigns/relay-campaigns-screen";
 import { SectionCard } from "@/components/ds";
 import { SectionDateRange } from "@/components/filters/section-date-range";
 import { relayPath } from "@/lib/relay/embed-paths";
 import { siteOfBrand } from "@/lib/relay/embed-flag";
 import { CAMPAIGNS_SPEC } from "@/lib/notifications/list-specs";
 import { loadCampaigns, loadSesQuota } from "../../../../lib/campaigns.fns";
-import { loadCampaignsMode, mintRelayToken } from "../../../../lib/relay-embed.fns";
+import { loadCampaignsMode, loadRelayCampaigns } from "../../../../lib/relay-embed.fns";
 
 export const Route = createFileRoute("/dashboard/notifications/campaigns/")({
   validateSearch: (search: Record<string, unknown>): Record<string, string> => search as Record<string, string>,
@@ -22,19 +23,27 @@ export const Route = createFileRoute("/dashboard/notifications/campaigns/")({
   loader: async ({ deps }) => {
     const mode = await loadCampaignsMode({ data: { site: deps.query.site } });
     // `legacy` is the way to campaigns made before the move, so a brand on Relay can still read them.
-    if (mode.onRelay && !deps.query.legacy) return { mode, relay: true as const, initial: await mintRelayToken({ data: { brand: mode.brand } }) };
+    if (mode.onRelay && !deps.query.legacy) {
+      const { q, status, site } = deps.query;
+      return { mode, relay: true as const, list: await loadRelayCampaigns({ data: { site, q, status } }) };
+    }
     // The quota is not awaited: SES must not hold up the list.
     return { mode, relay: false as const, quota: loadSesQuota().catch(() => null), ...(await loadCampaigns({ data: deps.query })) };
   },
   pendingComponent: Loading,
   component: function CampaignsPage() {
     const data = Route.useLoaderData();
-    const { emailGroup } = Route.useSearch();
+    const search = Route.useSearch();
+    const { emailGroup } = search;
     if (data.relay) {
       return (
         <div className="space-y-6">
           {emailGroup ? <EmailGroupNotice /> : null}
-          <RelayCampaignsScreen brand={data.mode.brand} initial={data.initial} screen={{ kind: "list" }} />
+          <SitePicker site={siteOfBrand(data.mode.brand)} href="/dashboard/notifications/campaigns" />
+          <SectionCard title="Campaigns" subtitle="Marketing sends. Every message carries an unsubscribe link and the sender's postal address.">
+            <RelayCampaignList key={`${search.q}|${search.status}`} brand={data.mode.brand} initial={data.list} query={search} />
+          </SectionCard>
+          <EarlierCampaignsLink brand={data.mode.brand} />
         </div>
       );
     }

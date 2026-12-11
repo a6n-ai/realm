@@ -20,6 +20,15 @@ describe("relayRpc", () => {
     expect(send).toHaveBeenCalledWith("k", input);
   });
 
+  it("lists a brand's campaigns with that brand's key", async () => {
+    const listCampaigns = vi.fn().mockResolvedValue({ rows: [], nextCursor: null });
+    env.current = { RELAY: { listCampaigns }, RELAY_API_KEY: "k", RELAY_API_KEY_HEALTH: "kh" };
+    await relayRpc("health").listCampaigns("c1", { q: "x", status: "sent" });
+    expect(listCampaigns).toHaveBeenCalledWith("kh", "c1", { q: "x", status: "sent" });
+    await relayRpc("tiffin").listCampaigns();
+    expect(listCampaigns).toHaveBeenLastCalledWith("k", undefined, undefined);
+  });
+
   it("throws when there is no binding and no test client", () => {
     expect(() => relayRpc()).toThrow("relay binding missing");
   });

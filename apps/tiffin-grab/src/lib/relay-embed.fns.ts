@@ -5,6 +5,8 @@ import { z } from "zod";
 import { effectivePermissions, getOrgAccess } from "@/lib/auth/org-access";
 import { getSession } from "@/lib/auth/session";
 import { campaignBrand } from "@/lib/relay/campaign-brand";
+import { campaignFilter } from "@/lib/relay/campaign-list";
+import { relayRpc } from "@/lib/relay/client";
 import { campaignsMode } from "@/lib/relay/embed-mode";
 import { EmbedSessionError, mintEmbedSession, type EmbedErrorCode } from "@/lib/relay/embed-session";
 import { cfEnv } from "@/lib/runtime/cf-env";
@@ -43,6 +45,21 @@ export const loadCampaignsMode = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     await guard({ notification: ["read"] });
     return campaignsMode(data.site, cfEnv());
+  });
+
+/**
+ * One page of the brand's Relay campaigns, read through the RELAY service binding: no token, no browser call to Relay.
+ * `q` and `status` are the list's query string; a bad value is dropped, not refused.
+ */
+export const loadRelayCampaigns = createServerFn({ method: "GET" })
+  .validator((raw: unknown) =>
+    z.object({ site: z.string().optional(), q: z.string().optional(), status: z.string().optional(), cursor: z.string().optional() }).parse(raw ?? {}),
+  )
+  .handler(async ({ data }) => {
+    await guard({ notification: ["read"] });
+    const mode = campaignsMode(data.site, cfEnv());
+    if (!mode.onRelay) throw new Error("campaigns are not on Relay for this brand");
+    return relayRpc(mode.brand).listCampaigns(data.cursor, campaignFilter(data));
   });
 
 /** A campaign TiffinGrab made before the cut-over keeps its old detail page; a Relay campaign has a Relay id and never matches. */

@@ -9,12 +9,13 @@ vi.mock("../lib/campaigns.fns", () => ({
 }));
 let mode = { brand: "tiffin", onRelay: false, anyOn: false };
 const loadCampaignsMode = vi.fn(async (_: unknown) => mode);
-const mintRelayToken = vi.fn(async (_: unknown) => ({ ok: true, token: "rs_t", expiresAt: 1 }));
-vi.mock("../lib/relay-embed.fns", () => ({ loadCampaignsMode: (a: unknown) => loadCampaignsMode(a), mintRelayToken: (a: unknown) => mintRelayToken(a) }));
+const page = { rows: [{ id: "c1" }], nextCursor: null };
+const loadRelayCampaigns = vi.fn(async (_: unknown) => page);
+vi.mock("../lib/relay-embed.fns", () => ({ loadCampaignsMode: (a: unknown) => loadCampaignsMode(a), loadRelayCampaigns: (a: unknown) => loadRelayCampaigns(a) }));
 
 const { Route } = await import("../routes/dashboard/notifications/campaigns/index");
 
-type Loaded = { relay: boolean; mode: unknown; initial?: unknown; quota: Promise<unknown>; table: string };
+type Loaded = { relay: boolean; mode: unknown; list?: unknown; quota: Promise<unknown>; table: string };
 const load = (query: object = {}) => (Route.options.loader as (args: { deps: { query: object } }) => Promise<Loaded>)({ deps: { query } });
 
 beforeEach(() => {
@@ -43,11 +44,11 @@ describe("campaigns list route", () => {
     expect(loadCampaigns).not.toHaveBeenCalled();
   });
 
-  it("mints the Relay token in the loader, for the brand in the URL, so the screen needs no extra round trip", async () => {
+  it("loads the first page of Relay campaigns in the loader, with the URL's search and status", async () => {
     mode = { brand: "health", onRelay: true, anyOn: true };
-    const data = await load({ site: "healthgrab" });
-    expect(mintRelayToken).toHaveBeenLastCalledWith({ data: { brand: "health" } });
-    expect(data.initial).toEqual({ ok: true, token: "rs_t", expiresAt: 1 });
+    const data = await load({ site: "healthgrab", q: "launch", status: "sent", page: "2" });
+    expect(loadRelayCampaigns).toHaveBeenLastCalledWith({ data: { site: "healthgrab", q: "launch", status: "sent" } });
+    expect(data.list).toBe(page);
   });
 
   it("keeps the earlier campaigns reachable with ?legacy", async () => {

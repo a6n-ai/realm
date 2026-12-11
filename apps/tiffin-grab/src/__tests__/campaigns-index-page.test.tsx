@@ -15,9 +15,8 @@ vi.mock("@/app/(dashboard)/dashboard/notifications/campaigns/new-campaign-button
 vi.mock("@/app/(dashboard)/dashboard/notifications/campaigns/ses-quota-cards", () => ({ SesQuotaCards: () => null }));
 vi.mock("@/app/(dashboard)/dashboard/settings/_components/site-picker", () => ({ SitePicker: () => null }));
 vi.mock("@/components/filters/section-date-range", () => ({ SectionDateRange: () => null }));
-vi.mock("@/components/campaigns/relay-campaigns-screen", () => ({
-  RelayCampaignsScreen: () => <div>Relay list</div>,
-}));
+vi.mock("@/components/campaigns/relay-campaigns-screen", () => ({ EarlierCampaignsLink: () => <a href="/earlier">View earlier campaigns</a> }));
+vi.mock("@/components/campaigns/relay-campaign-list", () => ({ RelayCampaignList: () => <div>Relay list</div> }));
 
 const { Route } = await import("../routes/dashboard/notifications/campaigns/index");
 
@@ -52,13 +51,14 @@ describe("campaigns list page", () => {
   });
 
   it("tells the operator what to do when the email-group link lands on the Relay list", () => {
-    show({ relay: true, mode: { brand: "tiffin", onRelay: true, anyOn: true, gated: true } }, { emailGroup: "grp_1" });
+    show({ relay: true, list: { rows: [], nextCursor: null }, mode: { brand: "tiffin", onRelay: true, anyOn: true, gated: true } }, { emailGroup: "grp_1" });
     expect(screen.getByText("Relay list")).toBeInTheDocument();
     expect(screen.getByText("Email this group: choose New campaign, then pick this customer group as the audience.")).toBeInTheDocument();
   });
 
   it("shows no group notice on the Relay list without the link", () => {
-    show({ relay: true, mode: { brand: "tiffin", onRelay: true, anyOn: true, gated: true } });
+    show({ relay: true, list: { rows: [], nextCursor: null }, mode: { brand: "tiffin", onRelay: true, anyOn: true, gated: true } });
     expect(screen.queryByText(/Email this group/)).not.toBeInTheDocument();
+    expect(screen.getByText("View earlier campaigns")).toBeInTheDocument();
   });
 });

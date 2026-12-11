@@ -110,7 +110,21 @@ export interface RelayClient {
   isSuppressed(email: string, stream: "marketing", from?: string): Promise<boolean>;
   /** Relay's MessageView, not copied: no caller reads it yet. */
   getMessage(id: string): Promise<unknown>;
+  /** One page of the app's campaigns, newest first; `nextCursor` is null on the last page. */
+  listCampaigns(cursor?: string, filter?: RelayCampaignFilter): Promise<{ rows: RelayCampaignRow[]; nextCursor: string | null }>;
 }
+
+export type RelayCampaignFilter = { q?: string; status?: RelayCampaignStatus };
+export type RelayCampaignStatus = "draft" | "scheduled" | "sending" | "paused" | "sent" | "cancelled";
+export type RelayCampaignRow = {
+  id: string;
+  name: string;
+  status: RelayCampaignStatus;
+  recipients: number;
+  scheduledAt: number | null;
+  createdAt: number;
+  updatedAt: number;
+};
 
 let testClient: RelayClient | null = null;
 export function setRelayClientForTests(client: RelayClient | null): void {
@@ -126,12 +140,13 @@ function bindings(): Partial<CfEnv> {
   }
 }
 
-export function relayRpc(): RelayClient {
+/** HealthGrab is its own Relay app with its own key; every other caller is TiffinGrab. */
+export function relayRpc(brand: "tiffin" | "health" = "tiffin"): RelayClient {
   if (testClient) return testClient;
   const env = bindings();
   const rpc = env.RELAY;
   if (!rpc) throw new Error("relay binding missing");
-  const apiKey = env.RELAY_API_KEY ?? "";
+  const apiKey = (brand === "health" ? env.RELAY_API_KEY_HEALTH : env.RELAY_API_KEY) ?? "";
   const call = <T>(method: string, ...args: unknown[]) => rpc[method]!(apiKey, ...args) as Promise<T>;
   return {
     send: (input) => call("send", input),
@@ -146,5 +161,6 @@ export function relayRpc(): RelayClient {
     suppress: (input) => call("suppress", input),
     isSuppressed: (email, stream, from) => call("isSuppressed", email, stream, from),
     getMessage: (id) => call("getMessage", id),
+    listCampaigns: (cursor, filter) => call("listCampaigns", cursor, filter),
   };
 }

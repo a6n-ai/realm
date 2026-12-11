@@ -18,7 +18,6 @@ const TITLES = { list: "Campaigns", view: "Campaign", form: "Campaign" } as cons
 export function RelayCampaignsScreen({ brand, screen, initial }: { brand: Brand; screen: RelayScreen; initial?: MintResult }) {
   const router = useRouter();
   const list = screen.kind === "list";
-  const earlier = `/dashboard/notifications/campaigns?legacy=1${brand === "health" ? `&site=${siteOfBrand(brand)}` : ""}`;
   return (
     <div className="space-y-6">
       {list ? <SitePicker site={siteOfBrand(brand)} href="/dashboard/notifications/campaigns" /> : <BackToCampaigns href={relayPath(brand, { kind: "list" })} />}
@@ -28,14 +27,19 @@ export function RelayCampaignsScreen({ brand, screen, initial }: { brand: Brand;
       >
         <RelayCampaigns brand={brand} screen={screen} mint={mint} initial={initial} onNavigate={(to) => router.push(relayPath(brand, to))} />
       </SectionCard>
-      {list ? (
-        <p className="text-sm text-muted-foreground">
-          Campaigns sent before the move to Relay stay readable.{" "}
-          <Link href={earlier} className="font-medium text-foreground underline-offset-4 hover:underline">
-            View earlier campaigns
-          </Link>
-        </p>
-      ) : null}
+      {list ? <EarlierCampaignsLink brand={brand} /> : null}
     </div>
+  );
+}
+
+export function EarlierCampaignsLink({ brand }: { brand: Brand }) {
+  const earlier = `/dashboard/notifications/campaigns?legacy=1${brand === "health" ? `&site=${siteOfBrand(brand)}` : ""}`;
+  return (
+    <p className="text-sm text-muted-foreground">
+      Campaigns sent before the move to Relay stay readable.{" "}
+      <Link href={earlier} className="font-medium text-foreground underline-offset-4 hover:underline">
+        View earlier campaigns
+      </Link>
+    </p>
   );
 }
