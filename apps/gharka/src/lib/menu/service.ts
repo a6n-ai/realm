@@ -105,16 +105,19 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
     }));
   };
 
-  /** Each date with delivery (by the settings or already scheduled), meal and plan on sale with no dish to serve. */
+  /** Each date with delivery (by the settings or already scheduled), meal and plan on sale or still owed that week, with no dish to serve. */
   async function missingMeals(weekStart: string, items: DayItem[], rules: BusinessRules): Promise<Missing[]> {
+    const dates = datesOf(weekStart);
     const sold = await db.all<{ plan_id: string; plan_key: string; plan_name: string; veg_only: number; category: string; label: string }>(
       sql`SELECT DISTINCT p.id AS plan_id, p.key AS plan_key, p.name AS plan_name, p.veg_only, c.key AS category, c.label FROM meal_sizes m
-        JOIN plans p ON p.id = m.plan_id AND p.organization_id = m.organization_id AND p.active = 1
+        JOIN plans p ON p.id = m.plan_id AND p.organization_id = m.organization_id
         JOIN meal_size_items i ON i.meal_size_id = m.id AND i.organization_id = m.organization_id
         JOIN dish_categories c ON c.organization_id = i.organization_id AND c.key = i.category
-        WHERE m.organization_id = ${org} AND m.active = 1 ORDER BY c.sort_order, p.sort_order`,
+        WHERE m.organization_id = ${org} AND ((m.active = 1 AND p.active = 1) OR m.id IN (
+          SELECT o.meal_size_id FROM deliveries dl JOIN orders o ON o.id = dl.order_id AND o.organization_id = dl.organization_id
+          WHERE dl.organization_id = ${org} AND dl.status = 'scheduled' AND dl.date BETWEEN ${dates[0]} AND ${dates[6]}))
+        ORDER BY c.sort_order, p.sort_order`,
     );
-    const dates = datesOf(weekStart);
     // A delivery scheduled before the settings changed is still cooked.
     const due = await db.all<{ date: string }>(
       sql`SELECT DISTINCT date FROM deliveries WHERE organization_id = ${org} AND status = 'scheduled' AND date BETWEEN ${dates[0]} AND ${dates[6]}`,

@@ -190,6 +190,24 @@ test("release also checks a date with a scheduled delivery that is no longer a d
   expect([...new Set(!refused.ok && refused.code === "incomplete" ? refused.missing.map((m) => m.date) : [])]).toEqual(["2026-12-09"]);
 });
 
+test.each([
+  ["plan", "update plans set active = 0 where key = 'vegetarian'"],
+  ["meal size", "update meal_sizes set active = 0 where key = 'vegetarian-medium-ld'"],
+])("release still checks a retired %s while a delivery is scheduled on it", async (_what, retire) => {
+  await deliverOn(2);
+  await seedDayOne();
+  await run("update dishes set active = 0 where code like 'D01-LN-V%'");
+  await svc().fill(MONDAY, owner);
+  // Every other vegetarian size is off, so only this one can ask for a vegetarian meal.
+  await run("update meal_sizes set active = 0 where key like 'vegetarian-%' and key <> 'vegetarian-medium-ld'");
+  await seedOrder("ord_v", "Vera", "vegetarian-medium-ld");
+  await run(retire);
+
+  expect(await svc().release(MONDAY, owner)).toMatchObject({ ok: false, code: "incomplete", missing: [{ date: TUESDAY, category: "lunch", planKey: "vegetarian" }] });
+  await run("update deliveries set status = 'paused'");
+  expect(await svc().release(MONDAY, owner)).toEqual({ ok: true });
+});
+
 test("a dish with no recipe lines for a plan is not served to it", async () => {
   await deliverOn(2);
   await seedDayOne();
