@@ -32,12 +32,16 @@ export function DishDialog({ dish, categories, onClose, onCreated }: { dish?: Di
     description: form.description || undefined,
     image: form.image.trim() || undefined,
   };
+  const noCategory = offered.length ? null : "No category is active. Restore one in the Categories tab.";
   return (
     <FormDialog<{ ok: true; code?: string }>
       title={dish ? `Edit ${dish.name}` : "New dish"}
-      description={dish ? undefined : "Next, save a recipe for each plan that gets it, then add the plans."}
+      description={noCategory ?? (dish ? undefined : "Next, save a recipe for each plan that gets it, then add the plans.")}
       label={dish ? "Save" : "Add dish"}
-      run={() => (dish ? updateDishFn({ data: { id: dish.id, ...fields, active: form.active } }) : createDishFn({ data: fields }))}
+      run={async () => {
+        if (noCategory) return { ok: false, code: "invalid", message: noCategory };
+        return dish ? updateDishFn({ data: { id: dish.id, ...fields, active: form.active } }) : createDishFn({ data: fields });
+      }}
       success={dish ? "Dish saved" : "Dish added"}
       done={(res) => {
         onClose();
