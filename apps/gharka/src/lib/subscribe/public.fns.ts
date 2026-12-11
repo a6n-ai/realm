@@ -1,0 +1,29 @@
+import { createServerFn } from "@tanstack/react-start";
+import { env } from "cloudflare:workers";
+import { depsFor } from "../deps";
+import { open } from "../guarded.fns";
+import { DEFAULT_RULES } from "../rules";
+import { validate } from "../schemas";
+import { siteOrgId } from "../site-org";
+import type { Offer } from "./choices";
+import { publicOffer, publicQuote } from "./public";
+import { quoteSchema } from "./schemas";
+
+// No sign-in: prices and delivery days are what the public price list shows.
+export const offerFn = createServerFn({ method: "GET" }).handler(() =>
+  open(async (): Promise<Offer> => {
+    const db = depsFor(env).db;
+    const org = await siteOrgId(db);
+    return org ? publicOffer(db, org) : { sizes: [], frequencies: [], durations: [], rules: DEFAULT_RULES, now: Date.now() };
+  }),
+);
+
+export const quoteFn = createServerFn({ method: "GET" })
+  .validator(validate(quoteSchema))
+  .handler(({ data }) =>
+    open(async () => {
+      const db = depsFor(env).db;
+      const org = await siteOrgId(db);
+      return org ? publicQuote(db, org, data) : null;
+    }),
+  );

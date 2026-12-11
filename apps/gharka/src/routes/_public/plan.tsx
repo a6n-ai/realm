@@ -1,40 +1,30 @@
-import { buttonVariants } from "@foundry/ui/button";
+import { Button, buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
-import { createFileRoute, getRouteApi } from "@tanstack/react-router";
-import { type ReactNode, useState } from "react";
+import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import summaryPlate from "../../assets/plates/summary-balanced.webp";
-import { PLANS, type PlanId } from "../../components/home/content";
+import { PLANS } from "../../components/home/content";
 import { CARD, DateTile, Pill, Plate, SplitTitle } from "../../components/home/parts";
-import {
-  addDays,
-  dayPrice,
-  DURATIONS,
-  formatAed,
-  formatDay,
-  isDeliveryDay,
-  lastDelivery,
-  MEAL_OPTIONS,
-  type MealsId,
-  offeredPlans,
-  PORTIONS,
-  type PortionId,
-  startWindow,
-  toIso,
-} from "../../lib/plan-builder";
-import { pageHead } from "../../lib/site";
-import { publicPlansFn, publicRulesFn } from "../../lib/kitchen/public.fns";
+import { StepProgress } from "../../components/subscribe/step-progress";
+import { PlanSummary, quoteKey, totalText, useQuote } from "../../components/subscribe/summary";
 import { hourLabel } from "../../lib/clock";
+import { addDays, DURATIONS, formatAed, formatDay, fromIso, isDeliveryDay, lastDelivery, MEAL_OPTIONS, PORTIONS, startWindow, TIER_OF, toIso } from "../../lib/plan-builder";
 import { cutoffHourOn, deliveryDaysLabel } from "../../lib/rules";
+import { pageHead } from "../../lib/site";
 import { getSiteUrls } from "../../lib/site.fns";
+import { type ChoiceSearch, mealsText, type Offer, parseChoices, rulesFor, sizeFor, withDefaults } from "../../lib/subscribe/choices";
+import { offerFn, quoteFn } from "../../lib/subscribe/public.fns";
+import { STEP_NAMES } from "../../lib/subscribe/steps";
 
 const layout = getRouteApi("/_public");
-const DESCRIPTION = "Five quick choices, about a minute. You pay on the next page.";
+const DESCRIPTION = "Pick your plan, meals and start date. The price updates as you go.";
 
-function Step({ n, title, aside, children }: { n: number; title: string; aside?: string; children: ReactNode }) {
+type Search = ChoiceSearch & { step?: number };
+
+function Group({ title, aside, children }: { title: string; aside?: string; children: ReactNode }) {
   return (
-    <fieldset className="flex flex-col gap-4 border-b border-border pb-8 last:border-0 last:pb-0 sm:gap-5">
-      <legend className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 sm:mb-5">
-        <span aria-hidden className="grid size-6.5 place-items-center rounded-full bg-tint type-caption text-brand">{n}</span>
+    <fieldset className="flex flex-col gap-4">
+      <legend className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="type-title font-semibold">{title}</span>
         {aside && <span className="type-body-s text-muted-foreground">{aside}</span>}
       </legend>
@@ -43,204 +33,241 @@ function Step({ n, title, aside, children }: { n: number; title: string; aside?:
   );
 }
 
-function PlanBuilder() {
+function PlanStepper() {
   const { appUrl } = layout.useLoaderData();
-  const { now, planKeys, prices, rules } = Route.useLoaderData();
-  const offered = offeredPlans(PLANS, planKeys);
-  const { today, earliest } = startWindow(new Date(now), rules);
-
-  // A plan card on the home page arrives with its plan chosen.
-  // shortcut: ?plan= only sets the start; a later pick does not rewrite the URL, so a refresh returns to the card's plan.
-  const [picked, setPlan] = useState<PlanId>(Route.useSearch().plan ?? "balanced");
-  // A link to a retired plan lands on the first one still offered.
-  const chosen = offered.find((p) => p.id === picked) ?? offered[0];
-  const plan = chosen.id;
-  const [portion, setPortion] = useState<PortionId>("medium");
-  const [meals, setMeals] = useState<MealsId>("full");
-  const [days, setDays] = useState<number>(26);
-  const [start, setStart] = useState(earliest);
+  const { offer, initial } = Route.useLoaderData();
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const step = Math.min(Math.max(search.step ?? 1, 1), 3);
+  const c = withDefaults(search, offer);
+  const size = sizeFor(offer.sizes, c);
+  const quote = useQuote(size?.id, c.days, c.freq, initial);
   const [moreDates, setMoreDates] = useState(false);
 
-  const perDay = dayPrice(prices[plan], portion, meals);
-  const total = perDay * days;
-  const last = lastDelivery(start, days, rules);
-  const dates = Array.from({ length: moreDates ? 14 : 7 }, (_, i) => addDays(today, i));
+  const heading = useRef<HTMLHeadingElement>(null);
+  const shown = useRef(step);
+  useEffect(() => {
+    if (shown.current === step) return;
+    shown.current = step;
+    heading.current?.focus();
+  }, [step]);
 
-  // shortcut: Ghar Ka has no NutriBot store yet, so checkout hands the choices to sign-up.
-  const checkout = new URL("/signup", appUrl);
-  for (const [k, v] of Object.entries({ plan, portion, meals, days: String(days), start: toIso(start) })) checkout.searchParams.set(k, v);
+  if (!size) {
+    return (
+      <main data-page="public-plan" className="mx-auto flex w-full max-w-xl flex-col gap-4 px-5 py-16">
+        <SplitTitle as="h1" inline lead="Build" rest="your plan" />
+        <p className="type-body text-muted-foreground">Plans are not open yet.</p>
+        <Link to="/menu" className={cn(buttonVariants({ size: "lg" }), "h-12 self-start rounded-full px-6.5")}>
+          See the menu
+        </Link>
+      </main>
+    );
+  }
+
+  // A pick replaces the history entry, so Back goes to the previous step rather than the previous tap.
+  const pick = (patch: ChoiceSearch) => void navigate({ search: { ...withDefaults({ ...c, ...patch }, offer), step }, replace: true, resetScroll: false });
+  const go = (next: number) => void navigate({ search: { ...c, step: next } });
+
+  const rules = rulesFor(offer, c.freq);
+  const { today, earliest } = startWindow(new Date(offer.now), rules);
+  const start = fromIso(c.start!);
+  const days = c.days!;
+  const dates = Array.from({ length: moreDates ? 14 : 7 }, (_, i) => addDays(today, i));
+  const planSizes = offer.sizes.filter((s) => s.planKey === c.plan);
+  const planKeys = [...new Set(offer.sizes.map((s) => s.planKey))];
+  const written = PLANS.find((p) => p.id === c.plan);
+  const line = `${mealsText(c.meals!)}, ${PORTIONS.find((p) => p.id === c.portion)!.label} portion`;
+  const rows: [string, string][] = [
+    ["Duration", `${days} days, ${deliveryDaysLabel(rules)}`],
+    ["First delivery", formatDay(start)],
+    ["Last delivery", formatDay(lastDelivery(start, days, rules))],
+    ["Delivery", "Across the UAE"],
+  ];
+
+  const signIn = new URL("/subscribe", appUrl);
+  for (const [k, v] of Object.entries(c)) if (v !== undefined) signIn.searchParams.set(k, String(v));
+  const next = (extra: string) =>
+    step < 3 ? (
+      <Button size="lg" className={cn("h-12 rounded-full", extra)} onClick={() => go(step + 1)}>
+        Continue
+      </Button>
+    ) : (
+      <a href={signIn.href} className={cn(buttonVariants({ size: "lg" }), "h-12 rounded-full", extra)}>
+        Continue
+      </a>
+    );
 
   return (
     <main data-page="public-plan" className="mx-auto grid w-full max-w-[90rem] gap-10 px-5 pt-6 pb-36 sm:px-8 lg:grid-cols-[minmax(0,1fr)_25rem] lg:pb-24 xl:px-20">
-      <div className="flex flex-col gap-7">
+      <div className="flex min-w-0 flex-col gap-7">
         <div className="flex flex-col gap-2.5">
           <SplitTitle as="h1" inline lead="Build" rest="your plan" />
           <p className="type-body text-muted-foreground">{DESCRIPTION}</p>
         </div>
-        <div className={cn(CARD, "flex flex-col gap-8 p-5 sm:p-10")}>
-          <Step n={1} title="Plan">
+        <StepProgress step={step} names={STEP_NAMES} />
+        <div key={step} className={cn(CARD, "flex flex-col gap-8 p-5 transition-opacity duration-200 sm:p-10 motion-reduce:transition-none starting:opacity-0")}>
+          <h2 ref={heading} tabIndex={-1} className="type-h2 font-bold outline-none">
+            {["Choose your plan", "Choose your meals", "Choose your schedule"][step - 1]}
+          </h2>
+
+          {step === 1 && (
             <div className="grid gap-4 sm:grid-cols-2">
-              {offered.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  data-carry-option={plan === p.id ? "" : undefined}
-                  aria-pressed={plan === p.id}
-                  onClick={() => setPlan(p.id)}
-                  className={cn(
-                    "flex items-center gap-3.5 rounded-[1.25rem] bg-card py-3.5 pr-4.5 pl-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                    plan === p.id ? "border-2 border-ink" : "border border-border hover:border-ink/40",
-                  )}
-                >
-                  <img src={p.tile} alt="" className="size-14 shrink-0" />
-                  <span className="flex flex-col gap-0.5">
-                    <span className="type-title font-semibold">{p.name}</span>
-                    <span className="type-caption text-muted-foreground">From {formatAed(prices[p.id].S)}/day</span>
-                  </span>
-                </button>
-              ))}
-            </div>
-          </Step>
-          <Step n={2} title="Portion">
-            <div className="flex flex-wrap gap-3">
-              {PORTIONS.map((p) => (
-                <Pill key={p.id} selected={portion === p.id} onClick={() => setPortion(p.id)}>
-                  {p.label} · {p.kcal} kcal
-                </Pill>
-              ))}
-            </div>
-          </Step>
-          <Step n={3} title="Meals per day">
-            <div className="flex flex-wrap gap-3">
-              {MEAL_OPTIONS.map((m) => (
-                <Pill key={m.id} selected={meals === m.id} onClick={() => setMeals(m.id)}>
-                  {m.label}
-                </Pill>
-              ))}
-            </div>
-          </Step>
-          <Step n={4} title="Duration">
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-              {DURATIONS.map((d) => {
-                const on = days === d.days;
+              {planKeys.map((key) => {
+                const sizes = offer.sizes.filter((s) => s.planKey === key);
+                const tile = PLANS.find((p) => p.id === key)?.tile;
                 return (
                   <button
-                    key={d.days}
+                    key={key}
                     type="button"
-                    aria-pressed={on}
-                    onClick={() => setDays(d.days)}
+                    data-carry-option={c.plan === key ? "" : undefined}
+                    aria-pressed={c.plan === key}
+                    onClick={() => pick({ plan: key })}
                     className={cn(
-                      "flex h-32 flex-col justify-between rounded-[1.25rem] border p-5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                      on ? "border-ink bg-ink text-cream" : "border-border bg-card hover:border-ink/40",
+                      "flex min-h-21 items-center gap-3.5 rounded-[1.25rem] bg-card py-3.5 pr-4.5 pl-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                      c.plan === key ? "border-2 border-ink" : "border border-border hover:border-ink/40",
                     )}
                   >
-                    <span className="flex flex-col gap-1">
-                      <span className="type-h3 font-semibold">{d.days} days</span>
-                      <span className={cn("type-caption", on ? "text-on-dark-soft" : "text-muted-foreground")}>{d.days > 3 ? `${d.note}, ${deliveryDaysLabel(rules)}` : d.note}</span>
+                    {tile ? <img src={tile} alt="" width={56} height={56} className="size-14 shrink-0" /> : null}
+                    <span className="flex flex-col gap-0.5">
+                      <span className="type-title font-semibold">{sizes[0].planName}</span>
+                      <span className="type-caption text-muted-foreground">From {formatAed(Math.min(...sizes.map((s) => s.priceAed)))} a day</span>
                     </span>
-                    <span className="type-title font-semibold">{formatAed(perDay * d.days)}</span>
                   </button>
                 );
               })}
             </div>
-          </Step>
-          <Step n={5} title="First delivery" aside={`Earliest start for new orders: ${formatDay(earliest)}`}>
-            <div className="grid grid-cols-4 items-center gap-3 max-sm:[&>button]:w-full sm:flex sm:flex-wrap">
-              {dates.map((d) => (
-                <DateTile key={toIso(d)} date={d} selected={toIso(d) === toIso(start)} disabled={d < earliest || !isDeliveryDay(d, rules)} onClick={() => setStart(d)} />
-              ))}
-              {!moreDates && (
-                <div className="max-sm:col-span-4 max-sm:*:w-full">
-                  <Pill onClick={() => setMoreDates(true)}>More dates</Pill>
+          )}
+
+          {step === 2 && (
+            <>
+              <Group title="Portion">
+                <div className="flex flex-wrap gap-3">
+                  {PORTIONS.map((p) => (
+                    <Pill key={p.id} selected={c.portion === p.id} disabled={!planSizes.some((s) => s.tier === TIER_OF[p.id])} onClick={() => pick({ portion: p.id })}>
+                      {p.label}, {p.kcal} kcal
+                    </Pill>
+                  ))}
                 </div>
+              </Group>
+              <Group title="Meals per day">
+                <div className="flex flex-wrap gap-3">
+                  {MEAL_OPTIONS.map((m) => (
+                    <Pill key={m.id} selected={c.meals === m.id} disabled={!sizeFor(offer.sizes, { ...c, meals: m.id })} onClick={() => pick({ meals: m.id })}>
+                      {mealsText(m.id)}
+                    </Pill>
+                  ))}
+                </div>
+              </Group>
+            </>
+          )}
+
+          {step === 3 && (
+            <>
+              {offer.frequencies.length > 0 && (
+                <Group title="Delivery days">
+                  <div className="flex flex-wrap gap-3">
+                    {offer.frequencies.map((f) => (
+                      <Pill key={f.id} selected={c.freq === f.id} onClick={() => pick({ freq: f.id })}>
+                        {f.name}
+                      </Pill>
+                    ))}
+                  </div>
+                </Group>
               )}
-            </div>
-            <p className="type-body-s text-muted-foreground">
-              Delivered {deliveryDaysLabel(rules)}. Last delivery {formatDay(last)}. Order by {hourLabel(cutoffHourOn(toIso(earliest), rules))} the evening before your first delivery.
-            </p>
-          </Step>
+              <Group title="Duration">
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                  {offer.durations.map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      aria-pressed={days === d}
+                      onClick={() => pick({ days: d })}
+                      className={cn(
+                        "flex h-24 flex-col justify-between rounded-[1.25rem] border p-5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                        days === d ? "border-ink bg-ink text-cream" : "border-border bg-card hover:border-ink/40",
+                      )}
+                    >
+                      <span className="type-h3 font-semibold">{d} days</span>
+                      <span className={cn("type-caption", days === d ? "text-on-dark-soft" : "text-muted-foreground")}>{DURATIONS.find((x) => x.days === d)?.note}</span>
+                    </button>
+                  ))}
+                </div>
+              </Group>
+              <Group title="First delivery" aside={`Earliest start for new orders: ${formatDay(earliest)}`}>
+                <div className="grid grid-cols-4 items-center gap-3 max-sm:[&>button]:w-full sm:flex sm:flex-wrap">
+                  {dates.map((d) => (
+                    <DateTile key={toIso(d)} date={d} selected={toIso(d) === c.start} disabled={d < earliest || !isDeliveryDay(d, rules)} onClick={() => pick({ start: toIso(d) })} />
+                  ))}
+                  {!moreDates && (
+                    <div className="max-sm:col-span-4 max-sm:*:w-full">
+                      <Pill onClick={() => setMoreDates(true)}>More dates</Pill>
+                    </div>
+                  )}
+                </div>
+                <p className="type-body-s text-muted-foreground">
+                  Delivered {deliveryDaysLabel(rules)}. Order by {hourLabel(cutoffHourOn(toIso(earliest), rules))} the evening before your first delivery.
+                </p>
+              </Group>
+            </>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6">
+            {step > 1 ? (
+              <Button variant="outline" size="lg" className="h-12 rounded-full px-6.5" onClick={() => go(step - 1)}>
+                Back
+              </Button>
+            ) : (
+              <span />
+            )}
+            {next("px-8 max-lg:hidden")}
+          </div>
         </div>
       </div>
 
-      <aside aria-label="Your plan" className="lg:pt-14">
-        <div className={cn(CARD, "mt-14 flex flex-col gap-5 px-6 pb-8 sm:px-8 lg:sticky lg:top-20")}>
-          {/* shortcut: Figma has a summary photo for Balanced only; the other plans reuse their card plate. */}
-          <div data-carry-summary className="self-center">
-            <Plate eager src={plan === "balanced" ? summaryPlate : chosen.plate} className="-mt-14 w-55" />
-          </div>
-          <div className="mt-8 flex flex-col items-center gap-1 text-center">
-            <p className="type-h2 font-bold">{chosen.name}</p>
-            <p className="type-body-s text-muted-foreground">
-              {MEAL_OPTIONS.find((m) => m.id === meals)?.short} · {PORTIONS.find((p) => p.id === portion)?.label} portion
-            </p>
-          </div>
-          <dl className="flex flex-col gap-3.5 border-y border-border py-5 type-body-s">
-            {[
-              ["Duration", `${days} days, ${deliveryDaysLabel(rules)}`],
-              ["First delivery", formatDay(start)],
-              ["Last delivery", formatDay(last)],
-              ["Delivery", "Across the UAE"],
-            ].map(([k, v]) => (
-              <div key={k} className="flex justify-between gap-4">
-                <dt className="text-muted-foreground">{k}</dt>
-                <dd className="type-label font-medium">{v}</dd>
-              </div>
-            ))}
-          </dl>
-          <div className="flex items-end justify-between gap-4">
-            <p className="flex flex-col gap-0.5">
-              <span className="type-title font-semibold">Total</span>
-              <span className="type-caption text-muted-foreground">{formatAed(perDay)} a day</span>
-            </p>
-            <p className="type-price font-bold tracking-tight" aria-live="polite">
-              {formatAed(total)}
-            </p>
-          </div>
-          <a href={checkout.href} className={cn(buttonVariants({ size: "lg" }), "h-12 w-full rounded-full")}>
-            Continue to checkout
-          </a>
-          <div className="flex flex-col gap-2.5 rounded-[1.25rem] bg-tint p-5">
-            <p className="type-overline font-semibold text-muted-foreground">What happens next</p>
-            <ol className="flex flex-col gap-2.5 type-body-s">
-              {["Choose your dishes, or skip and choose later", "Add your delivery address", "Pay securely by card"].map((s, i) => (
-                <li key={s} className="flex gap-3">
-                  <span>{i + 1}</span>
-                  {s}
-                </li>
-              ))}
-            </ol>
-          </div>
-        </div>
-      </aside>
+      <PlanSummary
+        planName={size.planName}
+        line={line}
+        rows={rows}
+        quote={quote}
+        art={
+          written ? (
+            <div data-carry-summary className="self-center">
+              {/* shortcut: Figma has a summary photo for Balanced only; the other plans reuse their card plate. */}
+              <Plate eager src={written.id === "balanced" ? summaryPlate : written.plate} className="-mt-14 w-55" />
+            </div>
+          ) : undefined
+        }
+      />
 
-      {/* Figma "Sticky total bar": mobile and tablet only, where the summary card is far below the choices. */}
+      {/* Phones and tablets only, where the summary card is far below the choices. */}
       <div className="fixed inset-x-0 bottom-0 z-10 flex h-21 items-center justify-between gap-4 border-t border-border bg-card px-5 pb-[env(safe-area-inset-bottom)] shadow-card lg:hidden">
         <p className="flex flex-col gap-0.5">
           <span className="type-caption text-muted-foreground">
-            {chosen.name} · {days} days
+            {size.planName}, {days} days
           </span>
-          <span className="type-h3 font-semibold">{formatAed(total)}</span>
+          <span className="type-h3 font-semibold">{totalText(quote)}</span>
         </p>
-        <a href={checkout.href} className={cn(buttonVariants({ size: "lg" }), "h-12 rounded-full px-6.5")}>
-          Continue
-        </a>
+        {next("px-6.5")}
       </div>
     </main>
   );
 }
 
 export const Route = createFileRoute("/_public/plan")({
-  validateSearch: (search: Record<string, unknown>): { plan?: PlanId } => ({ plan: PLANS.find((p) => p.id === search.plan)?.id }),
-  // "now" is read in the loader so the server render and the hydrated page agree on the dates.
-  loader: async () => {
-    const [urls, rows, rules] = await Promise.all([getSiteUrls(), publicPlansFn(), publicRulesFn()]);
-    // Prices come from the kitchen; the static list only covers a plan the kitchen has not imported.
-    const prices = Object.fromEntries(
-      PLANS.map((p) => [p.id, rows.find((r) => r.key === p.id)?.priceAed ?? { S: p.prices[0], M: p.prices[1], L: p.prices[2] }]),
-    ) as Record<PlanId, Record<"S" | "M" | "L", number>>;
-    return { ...urls, now: Date.now(), planKeys: rows.map((r) => r.key), prices, rules };
+  validateSearch: (search: Record<string, unknown>): Search => {
+    const step = Number(search.step);
+    return { ...parseChoices(search), ...(Number.isInteger(step) && step > 1 && step <= 3 ? { step } : {}) };
   },
+  // The first price is rendered on the server; later picks ask for their own, so a tap never waits on a navigation.
+  loader: async ({ location }) => {
+    const [urls, offer] = await Promise.all([getSiteUrls(), offerFn()]);
+    const c = withDefaults(parseChoices(location.search as Record<string, unknown>), offer as Offer);
+    const size = sizeFor(offer.sizes, c);
+    const initial = size ? { key: quoteKey(size.id, c.days, c.freq), quote: await quoteFn({ data: { mealSizeId: size.id, days: c.days!, freq: c.freq } }) } : undefined;
+    return { ...urls, offer, initial };
+  },
+  staleTime: 30_000,
   head: ({ loaderData }) =>
     loaderData ? pageHead({ title: "Build your plan - Gharka", description: DESCRIPTION, path: "/plan", publicUrl: loaderData.publicUrl }) : {},
-  component: PlanBuilder,
+  component: PlanStepper,
 });

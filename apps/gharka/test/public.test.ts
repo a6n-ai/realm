@@ -43,13 +43,13 @@ test("the sitemap lists the public pages, on the public host only", async () => 
 
 test("the plan page shows prices and the menu shows dishes, before and after the import", async () => {
   await env.DB.prepare("insert into organizations (id, name, slug, created_at) values ('org_site', 'Gharka', 'gharka', 1)").run();
-  // Nothing imported: the written-in price (AED 90 a day for 26 days) and an empty menu.
-  expect(await get("http://localhost/plan")).toContain("AED 2,340");
+  // Nothing imported: no price is made up, and an empty menu.
+  expect(await get("http://localhost/plan")).toContain("Plans are not open yet");
   expect(await get("http://localhost/menu")).toContain("menu is not out yet");
 
   await importCatalogue("org_site");
-  // A price the written-in list does not have, so the page can only have read it from the kitchen.
-  await env.DB.prepare("update plans set price_m = 9300 where key = 'balanced'").run();
+  // A price the written-in list does not have, so the page can only have read it from the meal sizes.
+  await env.DB.prepare("update meal_sizes set base_price = 9300 where tier = 'medium' and composition_key = 'full' and plan_id = (select id from plans where key = 'balanced')").run();
   expect(await get("http://localhost/plan")).toContain("AED 2,418");
   // The page opens on today's cycle day, so move the two dishes onto it.
   const day = /Day (?:<!-- -->)?(\d+)/.exec(await get("http://localhost/menu"))?.[1];

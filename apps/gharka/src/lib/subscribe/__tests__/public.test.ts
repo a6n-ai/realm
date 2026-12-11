@@ -1,0 +1,50 @@
+import { env } from "cloudflare:test";
+import { beforeAll, beforeEach, expect, test } from "vitest";
+import { mealSizeStmts, TEST_ORG } from "../../../../test/helpers";
+import { applyMigrations } from "../../../../test/migrate";
+import { getDb } from "../../../db/client";
+import { createOrderService } from "../../orders/service";
+import { publicOffer, publicQuote } from "../public";
+
+// Tue 8 Dec 2026, 10:00 in Dubai.
+const NOW = Date.parse("2026-12-08T06:00:00Z");
+const clock = () => NOW;
+const db = () => getDb(env);
+
+beforeAll(applyMigrations);
+
+beforeEach(async () => {
+  await env.DB.batch([
+    ...mealSizeStmts(NOW),
+    env.DB.prepare("delete from discounts"),
+    env.DB.prepare("delete from delivery_frequencies"),
+    env.DB.prepare("delete from duration_packages"),
+    env.DB.prepare("insert into discounts (id, created_at, updated_at, organization_id, label, min_days, pct) values ('dsc_w', ?, ?, ?, 'Week', 6, 1000)").bind(NOW, NOW, TEST_ORG),
+  ]);
+});
+
+test("the public price is the staff price", async () => {
+  const staff = await createOrderService(db(), TEST_ORG, clock).quote("msz_full", 6);
+  const shown = await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_full", days: 6 }, clock);
+  expect(shown?.totalAed).toBe(staff!.total / 100);
+  expect(shown).toEqual({ pricePerDayAed: 90, discountAed: 54, discountLabel: "Week", totalAed: 486 });
+});
+
+test("a switched-off meal size is neither offered nor priced", async () => {
+  const offer = await publicOffer(db(), TEST_ORG, clock);
+  expect(offer.sizes.map((s) => s.id).sort()).toEqual(["msz_full", "msz_ld"]);
+  expect(await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_off", days: 6 }, clock)).toBeNull();
+});
+
+test("the usual lengths are offered until the kitchen sets its own", async () => {
+  expect((await publicOffer(db(), TEST_ORG, clock)).durations).toEqual([3, 6, 26, 52]);
+});
+
+test("a frequency is required once one is on sale, and an unknown one is refused", async () => {
+  expect(await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_full", days: 6, freq: "frq_x" }, clock)).toBeNull();
+  await env.DB.prepare("insert into delivery_frequencies (id, created_at, updated_at, organization_id, key, name, days_per_week, weekdays) values ('frq_a', 0, 0, ?, 'a', 'A', 2, ?)")
+    .bind(TEST_ORG, JSON.stringify(["mon", "tue"]))
+    .run();
+  expect(await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_full", days: 6 }, clock)).toBeNull();
+  expect(await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_full", days: 6, freq: "frq_a" }, clock)).not.toBeNull();
+});

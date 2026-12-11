@@ -103,9 +103,9 @@ const CHOICE = "border transition-colors focus-visible:outline-2 focus-visible:o
 const ON = "border-ink bg-ink text-cream";
 const OFF = "border-border bg-card text-foreground hover:border-ink/40";
 
-export function Pill({ selected, onClick, children }: { selected?: boolean; onClick?: () => void; children: ReactNode }) {
+export function Pill({ selected, disabled, onClick, children }: { selected?: boolean; disabled?: boolean; onClick?: () => void; children: ReactNode }) {
   return (
-    <button type="button" aria-pressed={selected} onClick={onClick} className={cn(CHOICE, "min-h-11 rounded-full px-4.5 py-2.5 type-label font-medium whitespace-nowrap", selected ? ON : OFF)}>
+    <button type="button" aria-pressed={selected} disabled={disabled} onClick={onClick} className={cn(CHOICE, "min-h-11 rounded-full px-4.5 py-2.5 type-label font-medium whitespace-nowrap disabled:opacity-45", selected ? ON : OFF)}>
       {children}
     </button>
   );

@@ -1,0 +1,147 @@
+import { env } from "cloudflare:test";
+import { beforeAll, beforeEach, expect, test } from "vitest";
+import { actorOf, mealSizeStmts, TEST_ORG } from "../../../../test/helpers";
+import { applyMigrations } from "../../../../test/migrate";
+import { getDb } from "../../../db/client";
+import { createAuth } from "../../auth";
+import { getSession } from "../../auth/session";
+import { signUpCustomer } from "../../auth/sign-up";
+import { memoryMailer } from "../../mail/memory-mailer";
+import { createOrderService } from "../../orders/service";
+import { linkCustomer, myPlans, overlaps, profileOf, saveDelivery } from "../customer";
+import { overlapSchema } from "../schemas";
+
+// Tue 8 Dec 2026, 10:00 in Dubai.
+const NOW = Date.parse("2026-12-08T06:00:00Z");
+const db = () => getDb(env);
+const asha = { id: "usr_a", email: "asha@x.io", name: "Asha", emailVerified: true };
+const bela = { id: "usr_b", email: "bela@x.io", name: "Bela", emailVerified: true };
+const address = { label: "Home", building: "Villa 12", area: "Al Barsha", emirate: "Dubai" as const };
+const count = async (table: string) => (await env.DB.prepare(`select count(*) as n from ${table}`).first<{ n: number }>())!.n;
+const record = (id: string, over: { email?: string; phone?: string; userId?: string }) =>
+  env.DB.prepare("insert into customers (id, created_at, updated_at, organization_id, name, email, phone, user_id) values (?, ?, ?, ?, 'Staff typed', ?, ?, ?)")
+    .bind(id, NOW, NOW, TEST_ORG, over.email ?? null, over.phone ?? null, over.userId ?? null)
+    .run();
+const linked = async (user = asha) => {
+  const res = await linkCustomer(db(), TEST_ORG, user);
+  if (!res.ok) throw new Error(res.code);
+  return res.customerId;
+};
+
+beforeAll(applyMigrations);
+
+beforeEach(async () => {
+  await env.DB.batch([
+    ...mealSizeStmts(NOW),
+    env.DB.prepare("delete from customer_addresses"),
+    env.DB.prepare("delete from customers"),
+    env.DB.prepare("delete from audit_log"),
+    env.DB.prepare("delete from users"),
+    ...[asha, bela].map((u) =>
+      env.DB.prepare("insert into users (id, name, email, email_verified, status, created_at, updated_at) values (?, ?, ?, 1, 'active', ?, ?)").bind(u.id, u.name, u.email, NOW, NOW),
+    ),
+  ]);
+});
+
+test("an unverified address links and creates nothing", async () => {
+  await record("cus_1", { email: asha.email });
+  expect(await linkCustomer(db(), TEST_ORG, { ...asha, emailVerified: false })).toEqual({ ok: false, code: "unverified" });
+  expect(await env.DB.prepare("select user_id from customers where id = 'cus_1'").first()).toEqual({ user_id: null });
+  expect(await count("customers")).toBe(1);
+});
+
+test("the unclaimed record with the same address is linked", async () => {
+  await record("cus_1", { email: asha.email });
+  expect(await linked()).toBe("cus_1");
+  expect(await count("customers")).toBe(1);
+});
+
+test("a record another account owns is not taken over", async () => {
+  await record("cus_1", { email: asha.email, userId: bela.id });
+  expect(await linkCustomer(db(), TEST_ORG, asha)).toEqual({ ok: false, code: "conflict" });
+  expect(await env.DB.prepare("select user_id from customers where id = 'cus_1'").first()).toEqual({ user_id: bela.id });
+});
+
+test("two tabs signing in at once leave one record", async () => {
+  const [a, b] = await Promise.all([linkCustomer(db(), TEST_ORG, asha), linkCustomer(db(), TEST_ORG, asha)]);
+  expect(a).toEqual(b);
+  expect(await count("customers")).toBe(1);
+});
+
+test("a phone written another way still belongs to its record", async () => {
+  await record("cus_1", { phone: "0501234567" });
+  const id = await linked();
+  expect(await saveDelivery(db(), TEST_ORG, id, asha.id, { phone: "050-123-4567", address })).toEqual({ ok: false, code: "phone_taken" });
+  expect((await profileOf(db(), TEST_ORG, id)).address).toBeNull();
+});
+
+test("what staff typed is kept and the address becomes the default", async () => {
+  await record("cus_1", { email: asha.email, phone: "0509999999" });
+  const id = await linked();
+  expect(await saveDelivery(db(), TEST_ORG, id, asha.id, { phone: "0501111111", address })).toEqual({ ok: true });
+  await saveDelivery(db(), TEST_ORG, id, asha.id, { phone: "0501111111", address });
+  expect(await profileOf(db(), TEST_ORG, id)).toMatchObject({ name: "Staff typed", phone: "0509999999", address: { building: "Villa 12" } });
+  expect(await count("customer_addresses")).toBe(1);
+});
+
+test("a customer sees only their own plans, without staff fields", async () => {
+  const mine = await linked(asha);
+  const theirs = await linked(bela);
+  const made = await createOrderService(db(), TEST_ORG, () => NOW).create(
+    { customerId: mine, mealSizeId: "msz_full", days: 6, startDate: "2026-12-09", notes: "staff only" },
+    actorOf(asha.id, "Asha", "owner"),
+  );
+  expect(made.ok).toBe(true);
+  const [plan] = await myPlans(db(), TEST_ORG, mine, () => NOW);
+  expect(plan).toMatchObject({ planName: "Balanced", startDate: "2026-12-09", lastDate: "2026-12-15", remaining: 6, totalAed: 540 });
+  expect(plan).not.toHaveProperty("notes");
+  expect(await myPlans(db(), TEST_ORG, theirs, () => NOW)).toEqual([]);
+});
+
+test("linking and saving details never write an order or a payment", async () => {
+  const id = await linked();
+  await saveDelivery(db(), TEST_ORG, id, asha.id, { phone: "0501111111", address });
+  expect([await count("orders"), await count("payments")]).toEqual([0, 0]);
+});
+
+// The rule above depends on better-auth setting the flag; if it did not, no customer could ever be linked.
+test("signing in with the emailed code verifies the address", async () => {
+  const email = "new@x.io";
+  await signUpCustomer(env, { email, name: "New", turnstileToken: "t" }, "9.9.9.9", async () => true);
+  await expect.poll(() => memoryMailer.lastCode(email)).toBeDefined();
+  const auth = await createAuth(env);
+  const res = await auth.api.signInEmailOTP({ body: { email, otp: memoryMailer.lastCode(email)! }, returnHeaders: true });
+  const cookie = res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+  const user = await getSession(env, new Headers({ cookie }));
+  expect(user?.emailVerified).toBe(true);
+  expect((await linkCustomer(db(), TEST_ORG, user!)).ok).toBe(true);
+});
+
+test("a customer can correct the name on a record they made, never one staff typed", async () => {
+  const own = await linked(asha);
+  await saveDelivery(db(), TEST_ORG, own, asha.id, { name: "Asha K", phone: "0501111111", address });
+  expect(await profileOf(db(), TEST_ORG, own)).toMatchObject({ name: "Asha K", ownName: true });
+
+  await record("cus_s", { email: bela.email });
+  const staffs = await linked(bela);
+  await saveDelivery(db(), TEST_ORG, staffs, bela.id, { name: "Other", phone: "0502222222", address });
+  expect(await profileOf(db(), TEST_ORG, staffs)).toMatchObject({ name: "Staff typed", ownName: false });
+});
+
+// The date walk in deliveryDates never ends on a date that is not on the calendar.
+test("a date that does not exist is refused before any date walk", () => {
+  for (const start of ["2026-00-00", "2026-02-30", "2026-13-01"]) expect(overlapSchema.safeParse({ days: 6, start }).success).toBe(false);
+  expect(overlapSchema.safeParse({ days: 6, start: "2026-12-09" }).success).toBe(true);
+});
+
+test("overlaps sees a running plan's delivery window, and nobody else's", async () => {
+  const mine = await linked(asha);
+  const theirs = await linked(bela);
+  await createOrderService(db(), TEST_ORG, () => NOW).create(
+    { customerId: mine, mealSizeId: "msz_full", days: 6, startDate: "2026-12-09" },
+    actorOf(asha.id, "Asha", "owner"),
+  );
+  expect(await overlaps(db(), TEST_ORG, mine, ["2026-12-12", "2026-12-20"])).toBe(true);
+  expect(await overlaps(db(), TEST_ORG, mine, ["2026-12-16", "2026-12-22"])).toBe(false);
+  expect(await overlaps(db(), TEST_ORG, theirs, ["2026-12-12", "2026-12-20"])).toBe(false);
+});

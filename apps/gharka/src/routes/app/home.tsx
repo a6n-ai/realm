@@ -1,49 +1,96 @@
+import { Button } from "@foundry/ui/button";
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
-import { AuthCard, appAuthUi } from "../../components/auth/auth-kit";
+import { CARD, PAGE } from "../../components/home/parts";
+import { MyPlans } from "../../components/subscribe/my-plans";
+import { PageHeader } from "../../components/subscribe/page-header";
+import { SignIn } from "../../components/subscribe/sign-in";
 import { authClient } from "../../lib/auth/client";
 import { getShell } from "../../lib/auth/shell.fns";
+import { getSignUpConfigFn } from "../../lib/auth/sign-up.fns";
+import { getSiteUrls } from "../../lib/site.fns";
+import { meFn } from "../../lib/subscribe/me.fns";
 
 export const Route = createFileRoute("/app/home")({
   beforeLoad: async () => {
     const shell = await getShell();
-    if (!shell) throw redirect({ to: "/app/login" });
-    if (shell.organization) throw redirect({ to: "/app/staff" });
-    return { user: shell.user };
+    if (shell?.organization) throw redirect({ to: "/app/staff" });
   },
+  loader: async () => {
+    const [me, urls, config] = await Promise.all([meFn(), getSiteUrls(), getSignUpConfigFn()]);
+    return { me, publicUrl: urls.publicUrl, siteKey: config.siteKey };
+  },
+  head: () => ({ meta: [{ title: "My plan - Gharka" }, { name: "robots", content: "noindex" }] }),
   component: HomePage,
 });
 
 function HomePage() {
-  const { user } = Route.useRouteContext();
+  const { me, publicUrl, siteKey } = Route.useLoaderData();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const Button = appAuthUi.Button!;
 
   async function signOut() {
     setError(null);
     setPending(true);
-    const res = await authClient.signOut().catch(() => ({ error: true }));
-    if (res.error) {
+    try {
+      const res = await authClient.signOut().catch(() => ({ error: true }));
+      if (res.error) {
+        setError("Could not sign out. Try again.");
+        return;
+      }
+      await router.invalidate();
+    } finally {
       setPending(false);
-      return setError("Could not sign out. Try again.");
     }
-    await router.navigate({ to: "/app/login" });
   }
 
   return (
-    <AuthCard title={user.name} text="Placeholder page. There is nothing here yet.">
-      <div data-page="app-home" className="flex flex-col gap-3">
-        {error ? (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        ) : null}
-        <Button variant="outline" pending={pending} onClick={signOut}>
-          Sign out
-        </Button>
-      </div>
-    </AuthCard>
+    <>
+      <PageHeader publicUrl={publicUrl} />
+      <main data-page="app-home" className={`${PAGE} pt-2 pb-16`}>
+        {me.state === "signed_out" ? (
+          <section className={`${CARD} mx-auto flex w-full max-w-lg flex-col gap-6 p-5 transition-opacity duration-200 sm:p-10 motion-reduce:transition-none starting:opacity-0`}>
+            <h1 className="type-h2 font-bold">Sign in to see your plan</h1>
+            <SignIn siteKey={siteKey} onDone={() => router.invalidate()} />
+          </section>
+        ) : me.state === "conflict" ? (
+          <section className={`${CARD} mx-auto flex w-full max-w-lg flex-col gap-5 p-5 transition-opacity duration-200 sm:p-10 motion-reduce:transition-none starting:opacity-0`}>
+            <h1 className="type-h2 font-bold">My plan</h1>
+            <p role="alert" className="type-body">
+              We could not set up this account. Please contact us.
+            </p>
+            {error ? (
+              <p role="alert" className="type-caption text-destructive">
+                {error}
+              </p>
+            ) : null}
+            <Button type="button" variant="outline" className="min-h-11 self-start rounded-full px-6" disabled={pending} onClick={signOut}>
+              {pending ? "Signing out" : "Sign out"}
+            </Button>
+          </section>
+        ) : (
+          <div className="flex flex-col gap-8">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex flex-col gap-1">
+                <h1 className="type-h2 font-bold">My plan</h1>
+                <p className="type-body-s text-muted-foreground">{me.profile.name || me.email}</p>
+              </div>
+              <div className="flex flex-col items-end gap-2">
+                <Button type="button" variant="outline" className="min-h-11 rounded-full px-6" disabled={pending} onClick={signOut}>
+                  {pending ? "Signing out" : "Sign out"}
+                </Button>
+                {error ? (
+                  <p role="alert" className="type-caption text-destructive">
+                    {error}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+            <MyPlans plans={me.plans} planUrl={publicUrl} />
+          </div>
+        )}
+      </main>
+    </>
   );
 }

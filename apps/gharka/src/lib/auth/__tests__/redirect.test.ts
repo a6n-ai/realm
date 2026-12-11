@@ -28,7 +28,7 @@ test.each([
 
 test("staff land in the staff area, everyone else at home", () => {
   const shell: Shell = {
-    user: { id: "usr_1", name: "A", email: "a@gharka.test", passwordSet: true, activeOrganizationId: "org_1" },
+    user: { id: "usr_1", name: "A", email: "a@gharka.test", emailVerified: true, passwordSet: true, activeOrganizationId: "org_1" },
     organization: { id: "org_1", name: "Org" },
     role: "owner",
     permissions: [],

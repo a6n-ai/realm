@@ -26,6 +26,7 @@ import { Route as AppLoginRouteImport } from './routes/app/login'
 import { Route as AppSetPasswordRouteImport } from './routes/app/set-password'
 import { Route as AppSignupRouteImport } from './routes/app/signup'
 import { Route as AppStaffRouteImport } from './routes/app/staff'
+import { Route as AppSubscribeRouteImport } from './routes/app/subscribe'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiStripeOrgRouteImport } from './routes/api/stripe/$org'
 import { Route as AppStaffIndexRouteImport } from './routes/app/staff/index'
@@ -157,6 +158,11 @@ const AppSignupRoute = AppSignupRouteImport.update({
 const AppStaffRoute = AppStaffRouteImport.update({
   id: '/app/staff',
   path: '/app/staff',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppSubscribeRoute = AppSubscribeRouteImport.update({
+  id: '/app/subscribe',
+  path: '/app/subscribe',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
@@ -432,6 +438,7 @@ export interface FileRoutesByFullPath {
   '/app/set-password': typeof AppSetPasswordRoute
   '/app/signup': typeof AppSignupRoute
   '/app/staff': typeof AppStaffRouteWithChildren
+  '/app/subscribe': typeof AppSubscribeRoute
   '/app/': typeof AppIndexRoute
   '/app/staff/organization': typeof AppStaffOrganizationRouteRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -496,6 +503,7 @@ export interface FileRoutesByTo {
   '/app/login': typeof AppLoginRoute
   '/app/set-password': typeof AppSetPasswordRoute
   '/app/signup': typeof AppSignupRoute
+  '/app/subscribe': typeof AppSubscribeRoute
   '/': typeof PublicIndexRoute
   '/app': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -561,6 +569,7 @@ export interface FileRoutesById {
   '/app/set-password': typeof AppSetPasswordRoute
   '/app/signup': typeof AppSignupRoute
   '/app/staff': typeof AppStaffRouteWithChildren
+  '/app/subscribe': typeof AppSubscribeRoute
   '/_public/': typeof PublicIndexRoute
   '/app/': typeof AppIndexRoute
   '/app/staff/organization': typeof AppStaffOrganizationRouteRouteWithChildren
@@ -630,6 +639,7 @@ export interface FileRouteTypes {
     | '/app/set-password'
     | '/app/signup'
     | '/app/staff'
+    | '/app/subscribe'
     | '/app/'
     | '/app/staff/organization'
     | '/api/auth/$'
@@ -694,6 +704,7 @@ export interface FileRouteTypes {
     | '/app/login'
     | '/app/set-password'
     | '/app/signup'
+    | '/app/subscribe'
     | '/'
     | '/app'
     | '/api/auth/$'
@@ -758,6 +769,7 @@ export interface FileRouteTypes {
     | '/app/set-password'
     | '/app/signup'
     | '/app/staff'
+    | '/app/subscribe'
     | '/_public/'
     | '/app/'
     | '/app/staff/organization'
@@ -821,6 +833,7 @@ export interface RootRouteChildren {
   AppSetPasswordRoute: typeof AppSetPasswordRoute
   AppSignupRoute: typeof AppSignupRoute
   AppStaffRoute: typeof AppStaffRouteWithChildren
+  AppSubscribeRoute: typeof AppSubscribeRoute
   AppIndexRoute: typeof AppIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiStripeOrgRoute: typeof ApiStripeOrgRoute
@@ -945,6 +958,13 @@ declare module '@tanstack/react-router' {
       path: '/app/staff'
       fullPath: '/app/staff'
       preLoaderRoute: typeof AppStaffRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/subscribe': {
+      id: '/app/subscribe'
+      path: '/app/subscribe'
+      fullPath: '/app/subscribe'
+      preLoaderRoute: typeof AppSubscribeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/auth/$': {
@@ -1452,6 +1472,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppSetPasswordRoute: AppSetPasswordRoute,
   AppSignupRoute: AppSignupRoute,
   AppStaffRoute: AppStaffRouteWithChildren,
+  AppSubscribeRoute: AppSubscribeRoute,
   AppIndexRoute: AppIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiStripeOrgRoute: ApiStripeOrgRoute,

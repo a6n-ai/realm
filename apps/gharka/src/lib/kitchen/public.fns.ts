@@ -6,20 +6,18 @@ import { open } from "../guarded.fns";
 import { DEFAULT_RULES } from "../rules";
 import { createSettingsService } from "../settings/service";
 import { validate } from "../schemas";
+import { siteOrgId } from "../site-org";
 import { cycleDay, DEFAULT_CYCLE_START } from "./cycle";
 import { publicMenuSchema } from "./schemas";
 import { createKitchenService } from "./service";
 
-// The public site serves one kitchen.
-const SITE_ORG = "gharka";
-
 async function siteKitchen() {
   const db = depsFor(env).db;
-  const [org] = await db.all<{ id: string }>(sql`SELECT id FROM organizations WHERE slug = ${SITE_ORG} LIMIT 1`);
+  const org = await siteOrgId(db);
   if (!org) return null;
-  const [settings] = await db.all<{ data: string }>(sql`SELECT data FROM kitchen_settings WHERE organization_id = ${org.id} LIMIT 1`);
+  const [settings] = await db.all<{ data: string }>(sql`SELECT data FROM kitchen_settings WHERE organization_id = ${org} LIMIT 1`);
   const cycleStart = (settings ? (JSON.parse(settings.data) as { cycleStart?: string }).cycleStart : undefined) ?? DEFAULT_CYCLE_START;
-  return { k: createKitchenService(db, org.id), cycleStart, settings: createSettingsService(db, org.id) };
+  return { k: createKitchenService(db, org), cycleStart, settings: createSettingsService(db, org) };
 }
 
 // Plans and prices: public on the price list anyway.

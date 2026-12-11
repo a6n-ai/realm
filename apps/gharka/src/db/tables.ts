@@ -681,6 +681,7 @@ const customers = defineTable(
   (t) => [
     unique("customers_org_email_uq").on(t.organizationId, t.email),
     unique("customers_org_phone_uq").on(t.organizationId, t.phone),
+    unique("customers_org_user_uq").on(t.organizationId, t.userId),
     index("customers_org_created_idx").on(t.organizationId, t.createdAt),
   ],
 );

@@ -1,0 +1,86 @@
+import { describe, expect, test } from "vitest";
+import { DEFAULT_RULES } from "../../rules";
+import { missingStep, type Offer, parseChoices, rulesFor, sizeFor, withDefaults } from "../choices";
+
+// Tue 8 Dec 2026, 10:00 in Dubai: the earliest start is Wed 9 Dec.
+const offer: Offer = {
+  sizes: [
+    { id: "msz_full", planKey: "balanced", planName: "Balanced", tier: "M", meals: "full", name: "Full day", priceAed: 90 },
+    { id: "msz_ld", planKey: "balanced", planName: "Balanced", tier: "M", meals: "ld", name: "Lunch + dinner", priceAed: 75 },
+  ],
+  frequencies: [],
+  durations: [3, 6, 26, 52],
+  rules: DEFAULT_RULES,
+  now: Date.parse("2026-12-08T06:00:00Z"),
+};
+
+describe("subscribe choices", () => {
+  test("malformed values are dropped", () =>
+    expect(parseChoices({ plan: "balanced", portion: "huge", days: "x", start: "9/12" })).toEqual({ plan: "balanced" }));
+
+  test("the URL string form of days is read", () => expect(parseChoices({ days: "26" }).days).toBe(26));
+
+  test("invalid calendar dates, non-positive days and empty strings are dropped", () => {
+    expect(parseChoices({ plan: " ", freq: "", meals: "snack", days: "0", start: "2026-02-30" })).toEqual({});
+    expect(parseChoices({ days: "-6" })).toEqual({});
+    expect(parseChoices({ days: "26.5" })).toEqual({});
+    expect(parseChoices({ freq: "mon-fri", meals: "ld-snacks", start: "2026-12-09" })).toEqual({
+      freq: "mon-fri",
+      meals: "ld-snacks",
+      start: "2026-12-09",
+    });
+  });
+
+  test("sizeFor maps portion to tier", () => {
+    expect(sizeFor(offer.sizes, { plan: "balanced", portion: "medium", meals: "ld" })?.id).toBe("msz_ld");
+    expect(sizeFor(offer.sizes, { plan: "balanced", portion: "large", meals: "full" })).toBeUndefined();
+    expect(sizeFor(offer.sizes, { plan: "balanced", portion: "medium" })).toBeUndefined();
+  });
+
+  test("each missing or stale choice names its step", () => {
+    const ok = { plan: "balanced", portion: "medium", meals: "full", days: 6, start: "2026-12-09" } as const;
+    expect(missingStep(ok, offer)).toBeNull();
+    expect(missingStep({}, offer)).toBe(1);
+    expect(missingStep({ ...ok, portion: "large" }, offer)).toBe(2);
+    expect(missingStep({ ...ok, start: "2026-12-08" }, offer)).toBe(3); // cutoff passed
+    expect(missingStep({ ...ok, start: "2026-12-13" }, offer)).toBe(3); // Sunday
+    expect(missingStep({ ...ok, days: 7 }, offer)).toBe(3);
+  });
+
+  test("frequencies narrow delivery days and require a valid id when offered", () => {
+    const withFreq: Offer = {
+      ...offer,
+      frequencies: [
+        { id: "frq_5", name: "Mon-Fri", weekdays: ["mon", "tue", "wed", "thu", "fri"] },
+        { id: "frq_6", name: "Mon-Sat", weekdays: ["mon", "tue", "wed", "thu", "fri", "sat"] },
+      ],
+    };
+    const ok = { plan: "balanced", portion: "medium", meals: "full", days: 6, freq: "frq_5", start: "2026-12-09" } as const;
+    expect(rulesFor(withFreq, "frq_5").deliveryDays).toEqual([1, 2, 3, 4, 5]);
+    expect(missingStep(ok, withFreq)).toBeNull();
+    expect(missingStep({ ...ok, freq: undefined }, withFreq)).toBe(3);
+    expect(missingStep({ ...ok, freq: "frq_old" }, withFreq)).toBe(3);
+    expect(missingStep({ ...ok, start: "2026-12-12" }, withFreq)).toBe(3); // Saturday is off on Mon-Fri
+    expect(withDefaults({}, withFreq)).toMatchObject({ freq: "frq_5", days: 26, start: "2026-12-09" });
+  });
+
+  test("defaults keep valid picks", () =>
+    expect(withDefaults({ meals: "ld" }, offer)).toMatchObject({
+      plan: "balanced",
+      portion: "medium",
+      meals: "ld",
+      days: 26,
+      start: "2026-12-09",
+    }));
+
+  test("a combination no longer sold falls back to one that is", () =>
+    expect(withDefaults({ plan: "balanced", portion: "large" }, offer)).toMatchObject({ portion: "medium" }));
+
+  test("defaults fall back to the first duration when 26 is not offered and replace a stale start", () =>
+    expect(withDefaults({ start: "2026-12-08" }, { ...offer, durations: [6, 12] })).toMatchObject({
+      days: 6,
+      start: "2026-12-09",
+    }));
+
+  test("an empty catalogue offers nothing", () => expect(missingStep({}, { ...offer, sizes: [] })).toBe(1));
+});

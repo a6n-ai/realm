@@ -1,6 +1,6 @@
 import { env, SELF } from "cloudflare:test";
 import { beforeAll, expect, test } from "vitest";
-import { insertCustomer, insertUser, signIn } from "./helpers";
+import { insertCustomer, insertOrg, insertUser, signIn } from "./helpers";
 import { applyMigrations } from "./migrate";
 
 beforeAll(applyMigrations);
@@ -75,8 +75,13 @@ test("each old organisation URL redirects to its new one with the search kept", 
 
 test("the app root and customer home send each visitor to their own place", async () => {
   expect((await redirectOf("/")).pathname).toBe("/login");
-  expect((await redirectOf("/home")).pathname).toBe("/login");
+  // A signed-out customer signs in on the page itself, in the public look.
+  const signedOut = await (await get("/home")).text();
+  expect(signedOut).toContain("Sign in to see your plan");
+  expect(signedOut).not.toContain("admin-ui");
 
+  // The kitchen the customer app serves.
+  await insertOrg("gharka");
   await insertCustomer("home-customer@example.com");
   const customer = await signIn("home-customer@example.com");
   expect((await redirectOf("/", customer)).pathname).toBe("/home");

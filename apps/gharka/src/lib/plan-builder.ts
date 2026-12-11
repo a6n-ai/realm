@@ -36,15 +36,6 @@ export function offeredPlans<P extends { id: string }>(plans: readonly P[], keys
   return on.length ? on : plans;
 }
 
-/**
- * AED per day. The workbook only prices the full day (5 meals) per portion.
- * TODO(owner): price the part-day options. Until then they cost the same as a full day.
- */
-export function dayPrice(prices: Record<"S" | "M" | "L", number>, portion: PortionId, meals: MealsId): number {
-  void meals;
-  return prices[TIER_OF[portion]];
-}
-
 export const TIER_OF = { small: "S", medium: "M", large: "L" } as const satisfies Record<PortionId, "S" | "M" | "L">;
 
 // Dates are UTC-midnight Date objects standing for a calendar day in Dubai.

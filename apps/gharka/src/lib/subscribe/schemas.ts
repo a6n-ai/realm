@@ -1,0 +1,26 @@
+import { z } from "zod";
+import { addressSchema } from "../customers/schemas";
+import { isoDate } from "../settings/schemas";
+
+export const quoteSchema = z.object({
+  mealSizeId: z.string().min(1).max(64),
+  days: z.coerce.number().int().min(1).max(312),
+  freq: z.string().min(1).max(64).optional(),
+});
+export type QuoteInput = z.infer<typeof quoteSchema>;
+
+export const deliverySchema = z.object({
+  // Taken only for a record the customer made; staff-typed names stay.
+  name: z.string().trim().min(1).max(80).optional(),
+  phone: z.string().trim().min(1).max(32),
+  dietary: z.string().trim().max(1000).optional(),
+  address: addressSchema,
+});
+export type DeliveryInput = z.infer<typeof deliverySchema>;
+
+export const overlapSchema = z.object({
+  days: z.coerce.number().int().min(1).max(312),
+  // A date off the calendar would never count as a delivery day, so the date walk would not end.
+  start: isoDate,
+  freq: z.string().min(1).max(64).optional(),
+});
