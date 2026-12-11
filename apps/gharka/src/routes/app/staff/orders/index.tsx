@@ -33,6 +33,7 @@ export const Route = createFileRoute("/app/staff/orders/")({
   pendingComponent: () => (
     <>
       <PageHeader title="Orders" crumbs={[{ label: "Orders" }]} />
+      <OrdersHead />
       <ListSkeleton />
     </>
   ),
@@ -43,11 +44,21 @@ export const Route = createFileRoute("/app/staff/orders/")({
   component: OrdersPage,
 });
 
+// Also what shows while the list loads, so tabs and search never leave the page.
+function OrdersHead({ counts }: { counts?: Record<OrderTab, number> }) {
+  const [q, setQ] = useUrlFilter("q");
+  return (
+    <>
+      <SearchTabs param="tab" reset={["page"]} tabs={ORDER_TABS.map((t) => ({ value: t, label: TAB_LABEL[t], count: counts?.[t] }))} />
+      <Toolbar search={<SearchInput value={q} onChange={setQ} placeholder="Search customer, phone or order id" />} />
+    </>
+  );
+}
+
 function OrdersPage() {
   const { data } = Route.useLoaderData();
   const search = Route.useSearch();
   const goTo = useNavigate();
-  const [q, setQ] = useUrlFilter("q");
   const [creating, setCreating] = useState(false);
   if (!data) return <DeniedState />;
   const today = data.today;
@@ -60,8 +71,7 @@ function OrdersPage() {
   return (
     <>
       <PageHeader title="Orders" crumbs={[{ label: "Orders" }]} actions={add} />
-      <SearchTabs param="tab" reset={["page"]} tabs={ORDER_TABS.map((t) => ({ value: t, label: TAB_LABEL[t], count: data.counts[t] }))} />
-      <Toolbar search={<SearchInput value={q} onChange={setQ} placeholder="Search customer, phone or order id" />} />
+      <OrdersHead counts={data.counts} />
       <Panel>
         <ResourceTable
           label="Orders"

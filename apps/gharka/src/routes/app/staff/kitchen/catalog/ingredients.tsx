@@ -9,7 +9,7 @@ import { Checkbox } from "@foundry/ui/checkbox";
 import { Input } from "@foundry/ui/input";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { PlusIcon } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Choice, Field } from "../../../../../components/customers/forms";
 import { aed, VegMark } from "../../../../../components/kitchen/format";
 import { FormDialog } from "../../../../../components/page/form-dialog";
@@ -25,13 +25,27 @@ import type { IngredientRow } from "../../../../../lib/kitchen/service";
 
 export const Route = createFileRoute("/app/staff/kitchen/catalog/ingredients")({
   loader: () => ingredientsFn(),
-  pendingComponent: () => <ListSkeleton />,
+  pendingComponent: IngredientsLoading,
   errorComponent: ({ error }) => {
     const router = useRouter();
     return <ErrorState error={error} errorText={errorText} onRetry={() => void router.invalidate()} />;
   },
   component: IngredientsPage,
 });
+
+function IngredientsHead({ q, setQ, children }: { q: string; setQ: (v: string) => void; children?: ReactNode }) {
+  return <Toolbar search={<SearchInput value={q} onChange={setQ} placeholder="Search ingredients" />}>{children}</Toolbar>;
+}
+
+function IngredientsLoading() {
+  const [q, setQ] = useUrlFilter("q", { reset: ["page"] });
+  return (
+    <div className="grid gap-2">
+      <IngredientsHead q={q} setQ={setQ} />
+      <ListSkeleton />
+    </div>
+  );
+}
 
 function IngredientsPage() {
   const data = Route.useLoaderData();
@@ -44,13 +58,13 @@ function IngredientsPage() {
 
   return (
     <div className="grid gap-2 pb-8">
-      <Toolbar search={<SearchInput value={q} onChange={setQ} placeholder="Search ingredients" />}>
+      <IngredientsHead q={q} setQ={setQ}>
         {data.canEdit ? (
           <Button onClick={() => setEditing("new")}>
             <PlusIcon /> New ingredient
           </Button>
         ) : null}
-      </Toolbar>
+      </IngredientsHead>
       <Panel>
         <ResourceTable
           label="Ingredients"

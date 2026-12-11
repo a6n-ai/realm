@@ -39,6 +39,7 @@ export const Route = createFileRoute("/app/staff/discounts")({
   pendingComponent: () => (
     <>
       <PageHeader title="Discounts" crumbs={CRUMBS} />
+      <DiscountsHead />
       <ListSkeleton />
     </>
   ),
@@ -75,6 +76,10 @@ const toInput = (d: DiscountRow, active: boolean) => ({
 
 type Data = NonNullable<ReturnType<typeof Route.useLoaderData>>;
 type Editing = { kind: DiscountKind; discount?: DiscountRow; targetId?: string };
+
+function DiscountsHead() {
+  return <SearchTabs param="type" tabs={[{ value: "all", label: "All" }, ...DISCOUNT_KINDS.map((k) => ({ value: k, label: KINDS[k].label }))]} />;
+}
 
 function DiscountsPage() {
   const data = Route.useLoaderData();
@@ -114,7 +119,7 @@ function DiscountsPage() {
           The best discount of each type applies and the types add up, up to the cap. Changing one does not reprice existing orders.
         </p>
         <CapCard cap={data.cap} canUpdate={data.canUpdate} />
-        <SearchTabs param="type" tabs={[{ value: "all", label: "All" }, ...DISCOUNT_KINDS.map((k) => ({ value: k, label: KINDS[k].label }))]} />
+        <DiscountsHead />
         <Panel>
           <ResourceTable
             label="Discounts"

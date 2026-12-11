@@ -41,6 +41,7 @@ export const Route = createFileRoute("/app/staff/notifications")({
   pendingComponent: () => (
     <>
       <PageHeader title="Notifications" crumbs={crumbs} />
+      <NotificationsHead />
       <ListSkeleton />
     </>
   ),
@@ -51,15 +52,24 @@ export const Route = createFileRoute("/app/staff/notifications")({
   component: NotificationsPage,
 });
 
+// Also what shows while the list loads, so tabs and search never leave the page.
+function NotificationsHead() {
+  const [q, setQ] = useUrlFilter("q");
+  return (
+    <>
+      <Toolbar search={<SearchInput value={q} onChange={setQ} placeholder="Search customer or email" />} />
+    </>
+  );
+}
+
 function NotificationsPage() {
   const data = Route.useLoaderData();
   const search = Route.useSearch();
-  const [q, setQ] = useUrlFilter("q");
   if (!data) return <DeniedState />;
   return (
     <>
       <PageHeader title="Notifications" crumbs={crumbs} />
-      <Toolbar search={<SearchInput value={q} onChange={setQ} placeholder="Search customer or email" />} />
+      <NotificationsHead />
       <Panel>
         <ResourceTable
           label="Emails to customers"

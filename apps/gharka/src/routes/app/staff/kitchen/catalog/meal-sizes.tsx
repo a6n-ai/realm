@@ -9,7 +9,7 @@ import { useUrlFilter } from "@foundry/console/use-url-filter";
 import { Checkbox } from "@foundry/ui/checkbox";
 import { Input } from "@foundry/ui/input";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Field } from "../../../../../components/customers/forms";
 import { aed } from "../../../../../components/kitchen/format";
 import { FormDialog } from "../../../../../components/page/form-dialog";
@@ -23,13 +23,27 @@ import { errorText } from "../../../../../lib/error-copy";
 
 export const Route = createFileRoute("/app/staff/kitchen/catalog/meal-sizes")({
   loader: () => mealSizesFn(),
-  pendingComponent: () => <ListSkeleton />,
+  pendingComponent: MealSizesLoading,
   errorComponent: ({ error }) => {
     const router = useRouter();
     return <ErrorState error={error} errorText={errorText} onRetry={() => void router.invalidate()} />;
   },
   component: MealSizesPage,
 });
+
+function MealSizesHead({ q, setQ, children }: { q: string; setQ: (v: string) => void; children?: ReactNode }) {
+  return <Toolbar search={<SearchInput value={q} onChange={setQ} placeholder="Search meal sizes" />}>{children}</Toolbar>;
+}
+
+function MealSizesLoading() {
+  const [q, setQ] = useUrlFilter("q", { reset: ["page"] });
+  return (
+    <div className="grid gap-2">
+      <MealSizesHead q={q} setQ={setQ} />
+      <ListSkeleton />
+    </div>
+  );
+}
 
 function MealSizesPage() {
   const data = Route.useLoaderData();
@@ -42,7 +56,7 @@ function MealSizesPage() {
 
   return (
     <div className="grid gap-2 pb-8">
-      <Toolbar search={<SearchInput value={q} onChange={setQ} placeholder="Search meal sizes" />} />
+      <MealSizesHead q={q} setQ={setQ} />
       <Panel>
         <ResourceTable
           label="Meal sizes"

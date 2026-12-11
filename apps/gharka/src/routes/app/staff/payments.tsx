@@ -31,6 +31,7 @@ export const Route = createFileRoute("/app/staff/payments")({
   pendingComponent: () => (
     <>
       <PageHeader title="Payments" crumbs={[{ label: "Payments" }]} />
+      <PaymentsHead />
       <ListSkeleton />
     </>
   ),
@@ -41,16 +42,25 @@ export const Route = createFileRoute("/app/staff/payments")({
   component: PaymentsPage,
 });
 
+// Also what shows while the list loads, so tabs and search never leave the page.
+function PaymentsHead() {
+  const [q, setQ] = useUrlFilter("q");
+  return (
+    <>
+      <SearchTabs param="tab" reset={["page"]} tabs={PAYMENT_TABS.map((t) => ({ value: t, label: TAB_LABEL[t] }))} />
+      <Toolbar search={<SearchInput value={q} onChange={setQ} placeholder="Search customer, order id or reference" />} />
+    </>
+  );
+}
+
 function PaymentsPage() {
   const data = Route.useLoaderData();
   const search = Route.useSearch();
-  const [q, setQ] = useUrlFilter("q");
   if (!data) return <DeniedState />;
   return (
     <>
       <PageHeader title="Payments" crumbs={[{ label: "Payments" }]} />
-      <SearchTabs param="tab" reset={["page"]} tabs={PAYMENT_TABS.map((t) => ({ value: t, label: TAB_LABEL[t] }))} />
-      <Toolbar search={<SearchInput value={q} onChange={setQ} placeholder="Search customer, order id or reference" />} />
+      <PaymentsHead />
       <Panel>
         <ResourceTable
           label="Payments"

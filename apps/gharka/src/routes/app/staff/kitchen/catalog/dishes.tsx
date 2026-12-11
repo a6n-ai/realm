@@ -10,8 +10,8 @@ import { useUrlFilter } from "@foundry/console/use-url-filter";
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
-import { PlusIcon, UtensilsIcon } from "lucide-react";
-import { useState } from "react";
+import { ListFilterIcon, PlusIcon, UtensilsIcon } from "lucide-react";
+import { type ReactNode, useState } from "react";
 import { Field } from "../../../../../components/customers/forms";
 import { DishDialog } from "../../../../../components/kitchen/dish-dialog";
 import { VegMark } from "../../../../../components/kitchen/format";
@@ -24,7 +24,7 @@ import { catalogDishesFn, catalogPlansFn, setActiveFn, updateCategoryFn } from "
 import type { CatalogDishRow, CategoryRow, StaffPlanRow } from "../../../../../lib/catalog/service";
 import { errorText } from "../../../../../lib/error-copy";
 
-type Search = { tab?: "categories"; page?: number; q?: string; category?: string; plan?: string; veg?: string; day?: string };
+type Search = { tab?: "categories"; page?: number; q?: string; category?: string; plan?: string; veg?: string; day?: string; status?: string };
 const text = (v: unknown) => ((typeof v === "string" && v) || typeof v === "number" ? String(v).slice(0, 100) : undefined);
 
 export const Route = createFileRoute("/app/staff/kitchen/catalog/dishes")({
@@ -36,13 +36,14 @@ export const Route = createFileRoute("/app/staff/kitchen/catalog/dishes")({
     plan: text(s.plan),
     veg: text(s.veg),
     day: text(s.day),
+    status: text(s.status),
   }),
   loader: async () => {
     // The staff list, so a retired plan still shows by name.
     const [catalog, staff] = await Promise.all([catalogDishesFn(), catalogPlansFn()]);
     return catalog && staff && { ...catalog, plans: staff.plans };
   },
-  pendingComponent: () => <ListSkeleton />,
+  pendingComponent: DishesLoading,
   errorComponent: ({ error }) => {
     const router = useRouter();
     return <ErrorState error={error} errorText={errorText} onRetry={() => void router.invalidate()} />;
@@ -55,20 +56,57 @@ const DAY_OPTIONS = [{ value: "0", label: "Added in app" }, ...Array.from({ leng
 // Named from the fns: reading it off Route would make the route type refer to itself.
 type Data = NonNullable<Awaited<ReturnType<typeof catalogDishesFn>>> & { plans: StaffPlanRow[] };
 
+// Each tab filters on its own, so switching starts clean.
+function DishesTabs() {
+  return (
+    <SearchTabs
+      param="tab"
+      reset={["page", "q", "category", "plan", "veg", "day", "status"]}
+      tabs={[
+        { value: "dishes", label: "Dishes" },
+        { value: "categories", label: "Categories" },
+      ]}
+    />
+  );
+}
+
+function ListHead({ q, setQ, placeholder, filters, children }: { q: string; setQ: (v: string) => void; placeholder: string; filters: ReactNode; children?: ReactNode }) {
+  return (
+    <Toolbar search={<SearchInput value={q} onChange={setQ} placeholder={placeholder} />} filters={filters}>
+      {children}
+    </Toolbar>
+  );
+}
+
+// The filter's choices come with the data, so it waits disabled in its place.
+function DishesLoading() {
+  const { tab } = Route.useSearch();
+  const [q, setQ] = useUrlFilter("q", { reset: ["page"] });
+  return (
+    <div className="grid gap-2">
+      <DishesTabs />
+      <ListHead
+        q={q}
+        setQ={setQ}
+        placeholder={tab === "categories" ? "Search categories" : "Search dishes"}
+        filters={
+          <Button variant="outline" disabled>
+            <ListFilterIcon /> Filter
+          </Button>
+        }
+      />
+      <ListSkeleton />
+    </div>
+  );
+}
+
 function DishesPage() {
   const data = Route.useLoaderData();
   const { tab } = Route.useSearch();
   if (!data) return <DeniedState />;
   return (
     <div className="grid gap-2 pb-8">
-      <SearchTabs
-        param="tab"
-        reset={["page"]}
-        tabs={[
-          { value: "dishes", label: "Dishes" },
-          { value: "categories", label: "Categories" },
-        ]}
-      />
+      <DishesTabs />
       {tab === "categories" ? <CategoryList data={data} /> : <DishList data={data} />}
     </div>
   );
@@ -99,8 +137,10 @@ function DishList({ data }: { data: Data }) {
 
   return (
     <>
-      <Toolbar
-        search={<SearchInput value={q} onChange={setQ} placeholder="Search dishes" />}
+      <ListHead
+        q={q}
+        setQ={setQ}
+        placeholder="Search dishes"
         filters={
           <FilterMenu
             value={search}
@@ -115,7 +155,7 @@ function DishList({ data }: { data: Data }) {
         }
       >
         {add}
-      </Toolbar>
+      </ListHead>
       <Panel>
         <ResourceTable
           label="Dishes"
@@ -151,17 +191,43 @@ function DishList({ data }: { data: Data }) {
 }
 
 function CategoryList({ data }: { data: Data }) {
+  const search = Route.useSearch();
+  const navigate = useConsoleRouter().useNavigate();
+  const [q, setQ] = useUrlFilter("q", { reset: ["page"] });
   const [editing, setEditing] = useState<CategoryRow | null>(null);
-  const paged = usePaged(data.categories);
+  const needle = q.trim().toLowerCase();
+  const paged = usePaged(
+    data.categories.filter(
+      (c) =>
+        (!search.plan || c.plans.includes(search.plan)) &&
+        (!search.status || c.active === (search.status === "active")) &&
+        (!needle || `${c.label} ${c.key}`.toLowerCase().includes(needle)),
+    ),
+  );
   return (
     <>
+      <ListHead
+        q={q}
+        setQ={setQ}
+        placeholder="Search categories"
+        filters={
+          <FilterMenu
+            value={search}
+            onChange={(next) => navigate({ search: next, replace: true })}
+            facets={[
+              { key: "plan", label: "Plan", options: data.plans.map((p) => ({ value: p.name, label: p.name })) },
+              { key: "status", label: "Status", options: [{ value: "active", label: "Active" }, { value: "retired", label: "Retired" }] },
+            ]}
+          />
+        }
+      />
       <Panel>
         <ResourceTable
           label="Categories"
           rows={paged.rows}
           offset={paged.offset}
           rowKey={(c) => c.id}
-          empty="No categories yet. Import the workbook to add them."
+          empty={data.categories.length ? "No category matches that search." : "No categories yet. Import the workbook to add them."}
           columns={[
             { header: "Category", kind: "name", cell: (c) => <span className="whitespace-normal">{c.label}</span> },
             { header: "Key", kind: "mono", secondary: true, cell: (c) => c.key },

@@ -29,6 +29,7 @@ export const Route = createFileRoute("/app/staff/wallet")({
   pendingComponent: () => (
     <>
       <PageHeader title="Wallet" crumbs={[{ label: "Wallet" }]} />
+      <WalletHead />
       <ListSkeleton />
     </>
   ),
@@ -39,10 +40,19 @@ export const Route = createFileRoute("/app/staff/wallet")({
   component: WalletPage,
 });
 
+// Also what shows while the list loads, so tabs and search never leave the page.
+function WalletHead() {
+  const [q, setQ] = useUrlFilter("q");
+  return (
+    <>
+      <Toolbar search={<SearchInput value={q} onChange={setQ} placeholder="Search customer or phone" />} />
+    </>
+  );
+}
+
 function WalletPage() {
   const data = Route.useLoaderData();
   const search = Route.useSearch();
-  const [q, setQ] = useUrlFilter("q");
   const [adjusting, setAdjusting] = useState<WalletBalanceRow | null>(null);
   if (!data) return <DeniedState />;
   return (
@@ -51,7 +61,7 @@ function WalletPage() {
       <p className="px-4 pb-3 text-sm text-muted-foreground">
         Customers' AED credit: <span className="font-mono tabular-nums text-foreground">{formatAed(data.totalAed)}</span> held in total. Give a first credit from the customer's page.
       </p>
-      <Toolbar search={<SearchInput value={q} onChange={setQ} placeholder="Search customer or phone" />} />
+      <WalletHead />
       <Panel>
         <ResourceTable
           label="Wallets"

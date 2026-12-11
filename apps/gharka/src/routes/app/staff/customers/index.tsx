@@ -35,6 +35,7 @@ export const Route = createFileRoute("/app/staff/customers/")({
   pendingComponent: () => (
     <>
       <PageHeader title="Customers" crumbs={[{ label: "Customers" }]} />
+      <CustomersHead />
       <ListSkeleton />
     </>
   ),
@@ -45,31 +46,20 @@ export const Route = createFileRoute("/app/staff/customers/")({
   component: CustomersPage,
 });
 
-function CustomersPage() {
-  const data = Route.useLoaderData();
+// Also what shows while the list loads, so the figures, search and sort never leave the page.
+function CustomersHead({ stats }: { stats?: { total: number; week: number; signedUp: number } }) {
   const search = Route.useSearch();
-  const router = useConsoleRouter();
-  const navigate = router.useNavigate();
+  const navigate = useConsoleRouter().useNavigate();
   const [q, setQ] = useUrlFilter("q");
-  const goTo = useNavigate();
-  const [creating, setCreating] = useState(false);
-  if (!data) return <DeniedState />;
   const sort = search.sort ?? "newest";
-  const add = data.canCreate ? (
-    <Button onClick={() => setCreating(true)}>
-      <PlusIcon /> New customer
-    </Button>
-  ) : null;
-
   return (
     <>
-      <PageHeader title="Customers" crumbs={[{ label: "Customers" }]} actions={add} />
       <div className="px-4 pb-4">
         <StatCards
           items={[
-            { label: "Total customers", value: data.stats.total, hint: "all time" },
-            { label: "New this week", value: data.stats.week, hint: "added in the last 7 days" },
-            { label: "Signed up", value: data.stats.signedUp, hint: "can log in to the app" },
+            { label: "Total customers", value: stats?.total ?? "—", hint: "all time" },
+            { label: "New this week", value: stats?.week ?? "—", hint: "added in the last 7 days" },
+            { label: "Signed up", value: stats?.signedUp ?? "—", hint: "can log in to the app" },
           ]}
         />
       </div>
@@ -85,6 +75,26 @@ function CustomersPage() {
           </div>
         }
       />
+    </>
+  );
+}
+
+function CustomersPage() {
+  const data = Route.useLoaderData();
+  const search = Route.useSearch();
+  const goTo = useNavigate();
+  const [creating, setCreating] = useState(false);
+  if (!data) return <DeniedState />;
+  const add = data.canCreate ? (
+    <Button onClick={() => setCreating(true)}>
+      <PlusIcon /> New customer
+    </Button>
+  ) : null;
+
+  return (
+    <>
+      <PageHeader title="Customers" crumbs={[{ label: "Customers" }]} actions={add} />
+      <CustomersHead stats={data.stats} />
       <Panel>
         <ResourceTable
           label="Customers"

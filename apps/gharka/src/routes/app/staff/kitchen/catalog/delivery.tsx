@@ -24,7 +24,12 @@ import { WEEKDAYS } from "../../../../../lib/settings/schemas";
 export const Route = createFileRoute("/app/staff/kitchen/catalog/delivery")({
   validateSearch: (s: Record<string, unknown>): { tab?: "durations" } => ({ tab: s.tab === "durations" ? "durations" : undefined }),
   loader: () => deliveryOptionsFn(),
-  pendingComponent: () => <ListSkeleton />,
+  pendingComponent: () => (
+    <div className="grid gap-2">
+      <DeliveryHead />
+      <ListSkeleton />
+    </div>
+  ),
   errorComponent: ({ error }) => {
     const router = useRouter();
     return <ErrorState error={error} errorText={errorText} onRetry={() => void router.invalidate()} />;
@@ -36,19 +41,25 @@ const duplicateText = (what: string) => (res: { ok: true; id: string } | { ok: f
   res.ok || res.code !== "duplicate" ? res : { ...res, message: `That ${what} is already in the list.` };
 const daysText = (codes: readonly string[]) => deliveryDaysLabel({ ...DEFAULT_RULES, deliveryDays: dayNumbers(codes) });
 
+function DeliveryHead() {
+  return (
+    <SearchTabs
+      param="tab"
+      tabs={[
+        { value: "frequencies", label: "Frequencies" },
+        { value: "durations", label: "Duration packages" },
+      ]}
+    />
+  );
+}
+
 function DeliveryPage() {
   const data = Route.useLoaderData();
   const { tab } = Route.useSearch();
   if (!data) return <DeniedState />;
   return (
     <div className="grid gap-2 pb-8">
-      <SearchTabs
-        param="tab"
-        tabs={[
-          { value: "frequencies", label: "Frequencies" },
-          { value: "durations", label: "Duration packages" },
-        ]}
-      />
+      <DeliveryHead />
       {tab === "durations" ? <Durations rows={data.durations} canUpdate={data.canUpdate} /> : <Frequencies rows={data.frequencies} canUpdate={data.canUpdate} />}
     </div>
   );
