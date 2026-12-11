@@ -24,7 +24,7 @@ import { requestNow } from "@/lib/dates/request-now";
 import { summarizeAttention } from "@/lib/services/org-health";
 import { getOrgAccessMatrix } from "@/lib/services/org-access-matrix";
 import { loadOrgHealthRows } from "@/lib/services/org-health-query";
-import { getMemberOrganizations, getOrganization, getRoleHolderCounts, listCustomRoles, listFranchiseCities, listMembers, listOrganizations } from "@/lib/services/organizations.service";
+import { getDefaultOrgId, getMemberOrganizations, getOrganization, getRoleHolderCounts, listCustomRoles, listClientCities, listMembers, listOrganizations } from "@/lib/services/organizations.service";
 
 // The Organization pages' data, shared by both apps. The page guard (member:update) stays in each app.
 export async function organizationFrame() {
@@ -37,8 +37,10 @@ export async function organizationOverviewData() {
   const allOrgs = await listOrganizations();
   const orgIds = visible === "all" ? allOrgs.map((o) => o.id) : visible;
 
-  const franchises = allOrgs
-    .filter((o) => o.parentOrganizationId && orgIds.includes(o.id))
+  // The default client is ours to run, so only the others are flagged for having no owner.
+  const defaultId = await getDefaultOrgId();
+  const others = allOrgs
+    .filter((o) => o.id !== defaultId && orgIds.includes(o.id))
     .map((o) => ({ id: o.id, name: o.name }));
   const [members, pendingInviteCount, recentInvites, recentMembers, health, allInvites, manageableFlags] = await Promise.all([
     getMembersForOrgs(orgIds),
@@ -62,7 +64,7 @@ export async function organizationOverviewData() {
           .limit(10),
     loadOrgHealthRows(orgIds),
     getInvitationsForOrgs(orgIds),
-    Promise.all(franchises.map((f) => canIn(f.id, { member: ["update"] }))),
+    Promise.all(others.map((o) => canIn(o.id, { member: ["update"] }))),
   ]);
 
   const attention = summarizeAttention({
@@ -71,8 +73,8 @@ export async function organizationOverviewData() {
     members: health.members,
     customRoles: health.customRoles,
     builtIns: Object.keys(orgRoles),
-    franchises,
-    manageable: new Set(franchises.filter((_, i) => manageableFlags[i]).map((f) => f.id)),
+    clients: others,
+    manageable: new Set(others.filter((_, i) => manageableFlags[i]).map((o) => o.id)),
   });
 
   const activity: ActivityItem[] = [
@@ -82,13 +84,13 @@ export async function organizationOverviewData() {
 
   const clients = allOrgs
     .filter((o) => orgIds.includes(o.id))
-    .map((o) => ({ isBrand: !o.parentOrganizationId, memberCount: o.memberCount }));
+    .map((o) => ({ memberCount: o.memberCount }));
 
   // Ids and roles are all the figures need; names and contacts stay here.
   return { clients, staff: members.map((m) => ({ id: m.id, role: m.role })), pendingInvites: pendingInviteCount, attention, activity };
 }
 
-export type ClientListRow = { id: string; name: string; clientCode: string; parentName: string | null; memberCount: number; isBrand: boolean };
+export type ClientListRow = { id: string; name: string; clientCode: string; memberCount: number; isDefault: boolean };
 
 export async function clientsPageData(search: { sort?: string; dir?: string }) {
   const sort = parseSort(search, ["name", "clientCode", "memberCount"], {
@@ -96,19 +98,17 @@ export async function clientsPageData(search: { sort?: string; dir?: string }) {
     dir: "asc",
   });
 
-  const all = await listOrganizations();
-  // Only clients where the caller may manage members; a franchise admin must not read the brand's roster.
+  const [all, defaultId] = await Promise.all([listOrganizations(), getDefaultOrgId()]);
+  // Only clients where the caller may manage members; one client's admin must not read another's roster.
   const allowed = await Promise.all(all.map((o) => canIn(o.id, { member: ["update"] })));
   const orgs = all.filter((_, i) => allowed[i]);
-  const nameById = new Map(orgs.map((o) => [o.id, o.name]));
 
   const rows: ClientListRow[] = orgs.map((o) => ({
     id: o.id,
     name: o.name,
     clientCode: o.clientCode,
-    parentName: o.parentOrganizationId ? (nameById.get(o.parentOrganizationId) ?? null) : null,
     memberCount: o.memberCount,
-    isBrand: !o.parentOrganizationId,
+    isDefault: o.id === defaultId,
   }));
 
   const dir = sort.dir === "asc" ? 1 : -1;
@@ -127,10 +127,10 @@ export async function clientPageData(id: string) {
   if (!(await canIn(id, { member: ["update"] }))) return null;
   const org = await getOrganization(id);
   if (!org) return null;
-  const [members, cities, parent, roleOptions, session] = await Promise.all([
+  const [members, cities, defaultId, roleOptions, session] = await Promise.all([
     listMembers(id),
-    listFranchiseCities(),
-    org.parentOrganizationId ? getOrganization(org.parentOrganizationId) : null,
+    listClientCities(),
+    getDefaultOrgId(),
     getRoleChoicesFor(id),
     getSession(),
   ]);
@@ -138,8 +138,7 @@ export async function clientPageData(id: string) {
   return {
     id,
     organization: { name, clientCode, region, city, address, latitude, longitude },
-    isBrand: !org.parentOrganizationId,
-    parentName: parent?.name ?? null,
+    isDefault: id === defaultId,
     cities,
     staff: members.map((m) => ({
       memberId: m.memberId,

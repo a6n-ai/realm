@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { vi } from "vitest";
 import { DATE_PRESETS, presetRange } from "@/lib/analytics/date-presets";
 import { PgDialect } from "drizzle-orm/pg-core";
-import { NoFranchiseAccessError, resolveAnalyticsScope, buildAnalyticsScope, intersectOrgs, ordersScope } from "../scope";
+import { NoClientAccessError, resolveAnalyticsScope, buildAnalyticsScope, intersectOrgs, ordersScope } from "../scope";
 import { isoDateInZone } from "@foundry/commons/util/dates";
 
 const toSql = (q: ReturnType<typeof ordersScope>) => new PgDialect().sqlToQuery(q!).sql;
@@ -97,7 +97,7 @@ describe("resolveAnalyticsScope", () => {
   it("throws org_not_visible when the URL org is outside the visible set", async () => {
     visibleMock.mockResolvedValue(["A"]);
     const err = await resolveAnalyticsScope({ org: "B" }, session).catch((e) => e);
-    expect(err).toBeInstanceOf(NoFranchiseAccessError);
+    expect(err).toBeInstanceOf(NoClientAccessError);
     expect(err.reason).toBe("org_not_visible");
   });
   it("resolves normally otherwise", async () => {

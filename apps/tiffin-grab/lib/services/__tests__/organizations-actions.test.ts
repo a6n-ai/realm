@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq, inArray } from "drizzle-orm";
 import { db } from "@/db/client";
 import { organization } from "@/db/schema";
@@ -9,7 +9,8 @@ import { organization } from "@/db/schema";
 vi.mock("@/lib/auth/guards", () => ({ requirePermission: async () => undefined, requirePermissionIn: async () => undefined, requireOwnerToGrant: async () => undefined }));
 vi.mock("@/lib/web/cache", () => ({ revalidatePath: () => undefined }));
 
-const { createFranchise, updateOrganizationAction } = await import("../organizations-actions");
+const { createClient, updateOrganizationAction } = await import("../organizations-actions");
+const { getDefaultOrgId } = await import("../organizations.service");
 
 let createdOrgIds: string[] = [];
 
@@ -18,41 +19,49 @@ async function reset() {
   createdOrgIds = [];
 }
 
-describe("createFranchise (integration)", () => {
+describe("createClient (integration)", () => {
   afterEach(reset);
 
-  it("creates a franchise parented to the given brand", async () => {
-    const [brand] = await db
-      .insert(organization)
-      .values({ name: "Brand Y", clientCode: "test-brand-y" })
-      .returning({ id: organization.id });
-    createdOrgIds = [brand.id];
-
-    const result = await createFranchise(brand.id, "Franchise Y1", "test-franchise-y1");
+  it("creates a client with no parent", async () => {
+    const result = await createClient("Client Y", "test-client-y");
 
     expect(result.ok).toBe(true);
     if (result.ok) {
       createdOrgIds.push(result.id);
       const [row] = await db.select().from(organization).where(eq(organization.id, result.id)).limit(1);
-      expect(row.parentOrganizationId).toBe(brand.id);
-      expect(row.clientCode).toBe("test-franchise-y1");
+      expect(row.parentOrganizationId).toBeNull();
+      expect(row.clientCode).toBe("test-client-y");
+      expect(row.isDefaultLocation).toBe(false);
     }
   });
+});
 
-  it("rejects a third level (franchise parented to a franchise)", async () => {
-    const [brand] = await db
+/** The database may already hold a default client; unflags it so the test's own is the only one. Returns the undo. */
+async function clearDefaultClient() {
+  const had = await db.update(organization).set({ isDefaultLocation: false }).where(eq(organization.isDefaultLocation, true)).returning({ id: organization.id });
+  return async () => {
+    if (had.length) await db.update(organization).set({ isDefaultLocation: true }).where(inArray(organization.id, had.map((o) => o.id)));
+  };
+}
+
+describe("getDefaultOrgId (integration)", () => {
+  let restoreDefault = async () => {};
+  beforeEach(async () => {
+    restoreDefault = await clearDefaultClient();
+  });
+  afterEach(async () => {
+    await reset();
+    await restoreDefault();
+  });
+
+  it("is the client flagged as default, over the brand client code", async () => {
+    const [flagged] = await db
       .insert(organization)
-      .values({ name: "Brand Z", clientCode: "test-brand-z" })
+      .values({ name: "Flagged", clientCode: "test-flagged-default", isDefaultLocation: true })
       .returning({ id: organization.id });
-    const [franchise] = await db
-      .insert(organization)
-      .values({ name: "Franchise Z1", clientCode: "test-franchise-z1", parentOrganizationId: brand.id })
-      .returning({ id: organization.id });
-    createdOrgIds = [brand.id, franchise.id];
+    createdOrgIds = [flagged.id];
 
-    const result = await createFranchise(franchise.id, "Illegal Sub-Franchise", "test-illegal");
-
-    expect(result.ok).toBe(false);
+    expect(await getDefaultOrgId()).toBe(flagged.id);
   });
 });
 

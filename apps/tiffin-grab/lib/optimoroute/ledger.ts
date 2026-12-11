@@ -209,8 +209,8 @@ export function assembleLedger(input: {
 }
 
 /**
- * `visible` limits the board to the viewer's franchises: their deliveries, and OptimoRoute stops that
- * name one of them. Stops naming no delivery of ours ("Not ours") show only to a viewer who sees every franchise.
+ * `visible` limits the board to the viewer's clients: their deliveries, and OptimoRoute stops that
+ * name one of them. Stops naming no delivery of ours ("Not ours") show only to a viewer who sees every client.
  */
 export async function buildDayLedger(date: string, today: string, visible: Visible): Promise<DayLedger> {
   const sees = (org: string | null) => org != null && seesOrg(visible, org);

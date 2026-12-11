@@ -198,7 +198,7 @@ async function paymentsData(order: OrderDetail, { currency, timezone, checkoutMe
   };
 }
 
-/** Null for an unknown order or one outside the viewer's franchises. */
+/** Null for an unknown order or one outside the viewer's clients. */
 export async function orderDetailData(id: string, { week, free }: { week?: string; free?: string }) {
   const settingsP = getAppSettings();
   const session = await getSession();

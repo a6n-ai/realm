@@ -19,7 +19,7 @@ import {
 
 export type LeadStats = { total: number; converted: number; direct: number; lost: number; conversionRatePct: number };
 
-/** Inquiries have their own nullable organization_id: unstamped ones appear under All franchises only. */
+/** Inquiries have their own nullable organization_id: unstamped ones appear under All clients only. */
 export function leadWhere(scope: AnalyticsScope): SQL | undefined {
   const parts: (SQL | undefined)[] = [
     dateWhere(inquiries.createdAt, { fromMs: scope.fromMs, toMs: scope.toMs }),

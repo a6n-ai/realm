@@ -28,7 +28,7 @@ export const merchantDeps: SyncDeps = {
   merchant: googleMerchant,
   token: () => googleConnection.accessToken(["https://www.googleapis.com/auth/content"]),
   async load() {
-    // App-wide trial settings: this runs from the wake workflow, with no request to resolve a franchise from.
+    // App-wide trial settings: this runs from the wake workflow, with no request to resolve a client from.
     const [catalog, trial, { currency }, details, images] = await Promise.all([loadCatalogSnapshot(), getTrialSettings(), getAppSettings(), loadDetails(), loadImages()]);
     return { catalog, trial, currency, origin: publicOrigin(), details, images };
   },

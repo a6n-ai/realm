@@ -20,13 +20,13 @@ let visible: string[] | "all" = "all";
 vi.mock("@/lib/auth/visible-orgs", () => ({ resolveSessionVisibleOrgIds: async () => visible }));
 const filterOptions = vi.fn(async (_: unknown, o: { tickets: boolean }) => ({ plans: [], mealSizes: [], zones: [], orgs: [], tickets: o.tickets ? [{ category: "delivery" }] : [] }));
 vi.mock("@/lib/analytics/shared-filters", () => ({ getAnalyticsFilterOptions: filterOptions }));
-class NoFranchiseAccessError extends Error {
+class NoClientAccessError extends Error {
   constructor(public reason: string) {
     super(reason);
   }
 }
 const resolveAnalyticsScope = vi.fn();
-vi.mock("@/lib/analytics/metrics/scope", async (original) => ({ ...(await original<object>()), NoFranchiseAccessError, resolveAnalyticsScope }));
+vi.mock("@/lib/analytics/metrics/scope", async (original) => ({ ...(await original<object>()), NoClientAccessError, resolveAnalyticsScope }));
 const getRevenueReport = vi.fn(() => new Promise(() => {}));
 vi.mock("@/lib/analytics/revenue.service", () => ({ REVENUE_METHODS: ["stripe"], getRevenueReport, getRevenueCohortMix: vi.fn(() => new Promise(() => {})) }));
 
@@ -85,7 +85,7 @@ describe("analytics loaders", () => {
   });
 
   it.each(tabs)("%s answers a hidden franchise with the way back and no figures", async (name) => {
-    resolveAnalyticsScope.mockRejectedValue(new NoFranchiseAccessError("org_not_visible"));
+    resolveAnalyticsScope.mockRejectedValue(new NoClientAccessError("org_not_visible"));
     const out = await run(fns[name], { org: "org_other", range: "7d" });
     expect(out).toEqual({ state: "unavailable", href: expect.stringContaining("?range=7d") });
     expect(getRevenueReport).not.toHaveBeenCalled();

@@ -111,7 +111,7 @@ async function quote(
   orgId?: string | null,
 ): Promise<RepriceResult> {
   // Must match the snapshot the wizard page rendered from (same orgId), or a
-  // franchise-scoped meal size/coupon the client priced against could resolve
+  // client-scoped meal size/coupon the browser priced against could resolve
   // to a different (or missing) row here and disagree on the total.
   const snapshot = await loadCatalogSnapshot(orgId !== undefined ? orgId : await resolveRequestOrg());
   const { catalog, pricedSelections, base, postCatalog } = await priceCart(snapshot, selections);

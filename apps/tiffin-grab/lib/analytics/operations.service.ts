@@ -12,7 +12,7 @@ export type OperationsStats = {
   skipRatePct: number;
 };
 
-/** Deliveries by delivery date, for orders in the franchise / facet scope (the order's own organization_id). */
+/** Deliveries by delivery date, for orders in the client / facet scope (the order's own organization_id). */
 export function deliveryWhere(scope: AnalyticsScope) {
   const orderScope = ordersScope(scope);
   return and(

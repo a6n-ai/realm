@@ -3,7 +3,8 @@ import { AuthError, ForbiddenError } from "@foundry/commons";
 import { resolveOrgAccess, type OrgAccess, type Permissions } from "@foundry/auth";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db/client";
-import { member, organization, organizationRole, users } from "@/db/schema";
+import { member, organizationRole, users } from "@/db/schema";
+import { getDefaultOrgId } from "@/lib/services/organizations.service";
 import { ac, appStatement, orgRoles } from "./permissions";
 import { getSession } from "./session";
 import { isCustomerRole } from "@/lib/roles";
@@ -150,11 +151,7 @@ export const requireStaffOrg = cache(async (): Promise<string | null> => {
     if (session?.user.platformRole === "super_admin") return null;
     throw new ForbiddenError("Pick an organization first.");
   }
-  const [org] = await db
-    .select({ isDefault: organization.isDefaultLocation })
-    .from(organization)
-    .where(eq(organization.id, organizationId));
-  return org?.isDefault ? null : organizationId;
+  return organizationId === (await getDefaultOrgId()) ? null : organizationId;
 });
 
 export async function getActiveRoleLabel(): Promise<string | null> {

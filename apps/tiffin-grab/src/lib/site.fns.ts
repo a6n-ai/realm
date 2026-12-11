@@ -24,7 +24,7 @@ import { healthOrigin, planTypeForHost, publicOrigin } from "@/lib/routing/apex"
 import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
 import { publicAccess } from "./guarded";
 
-// Site and franchise come from the Host and a front-door header, never from input.
+// Site and client come from the Host and a front-door header, never from input.
 const requestSite = (): PublicSite => {
   const request = getRequest();
   return TEMPLATES[planTypeForHost(request.headers.get("host") ?? new URL(request.url).host)].site === "healthgrab" ? "health" : "tiffin";

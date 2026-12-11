@@ -5,12 +5,12 @@
  *
  *   DATABASE_URL="$DIRECT_DATABASE_URL" tsx apps/tiffin-grab/scripts/reconcile-org-roles.ts [--dry-run] [owner@example.com ...]
  *
- * Brand org only; franchise rows are never touched. Runs in one transaction.
+ * Default client only; other clients' rows are never touched. Runs in one transaction.
  */
 import { sql } from "drizzle-orm";
-import { getBrandOrgId } from "../lib/services/organizations.service";
+import { getDefaultOrgId } from "../lib/services/organizations.service";
 
-type Tx = Parameters<typeof getBrandOrgId>[0] & { execute: (q: ReturnType<typeof sql>) => PromiseLike<unknown> };
+type Tx = Parameters<typeof getDefaultOrgId>[0] & { execute: (q: ReturnType<typeof sql>) => PromiseLike<unknown> };
 type Handle = { transaction: <T>(fn: (tx: any) => Promise<T>) => Promise<T> };
 
 export type ReconcileResult = { updated: number; inserted: number; owners: number; customersWithRows: number };
@@ -27,7 +27,7 @@ export async function reconcileOrgRoles(
   let result!: ReconcileResult;
   try {
     await db.transaction(async (tx: Tx) => {
-      const brand = await getBrandOrgId(tx);
+      const brand = await getDefaultOrgId(tx);
       if (!brand) throw new Error("No brand organization found");
 
       if (emails.length) {

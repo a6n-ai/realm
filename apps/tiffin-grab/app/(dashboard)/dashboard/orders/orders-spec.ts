@@ -29,7 +29,7 @@ export function buildOrdersSpec(o: { planOptions: Option[]; sizeOptions: Option[
     { kind: "multi", field: field("plan"), label: "Plan", options: o.planOptions },
     { kind: "multi", field: field("mealSize"), label: "Meal size", options: o.sizeOptions },
     { kind: "multi", field: field("zone"), label: "Zone", options: o.zoneOptions },
-    ...(o.orgOptions.length > 1 ? [{ kind: "multi" as const, field: field("org"), label: "Franchise", options: o.orgOptions }] : []),
+    ...(o.orgOptions.length > 1 ? [{ kind: "multi" as const, field: field("org"), label: "Client", options: o.orgOptions }] : []),
     {
       kind: "select",
       field: field("tier"),

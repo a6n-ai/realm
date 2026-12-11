@@ -9,7 +9,7 @@ export type AttentionInput = {
   members: { organizationId: string; role: string }[];
   customRoles: { organizationId: string; role: string }[];
   builtIns: readonly string[];
-  franchises: { id: string; name: string }[];
+  clients: { id: string; name: string }[];
   /** Orgs where the viewer passes member:update. Owner gaps are shown only for these. */
   manageable: ReadonlySet<string>;
 };
@@ -19,13 +19,13 @@ export type Attention = {
   expiredInvites: number;
   /** Member rows whose roles resolve to nothing: empty, or only roles that no longer exist. */
   noRoleMemberships: number;
-  ownerlessFranchises: { id: string; name: string }[];
+  ownerlessClients: { id: string; name: string }[];
 };
 
 const roleNames = (role: string) => role.split(",").map((r) => r.trim()).filter(Boolean);
 
 export function summarizeAttention(input: AttentionInput): Attention {
-  const { now, invites, members, customRoles, builtIns, franchises, manageable } = input;
+  const { now, invites, members, customRoles, builtIns, clients, manageable } = input;
 
   const customByOrg = new Map<string, Set<string>>();
   for (const r of customRoles) {
@@ -51,6 +51,6 @@ export function summarizeAttention(input: AttentionInput): Attention {
     expiringInvites,
     expiredInvites,
     noRoleMemberships: members.filter((m) => !roleNames(m.role).some((n) => resolves(m.organizationId, n))).length,
-    ownerlessFranchises: franchises.filter((f) => manageable.has(f.id) && !owned.has(f.id)),
+    ownerlessClients: clients.filter((c) => manageable.has(c.id) && !owned.has(c.id)),
   };
 }

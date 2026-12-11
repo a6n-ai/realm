@@ -496,7 +496,7 @@ export async function getCustomerRenewal(visible: Visible, customerPublicId: str
       ? { reason: relayReason === "complaint" ? "complaint" : relayReason === "bounce" ? "bounce" : "other", since: null }
       : null;
   // Key shape: renewal:<orderPublicId>:<lastTiffin>:<daysLeft | staff-<date>>:<channel>.
-  // Only reminders for plans this staff member can see: another franchise's plans stay hidden.
+  // Only reminders for plans this staff member can see: another client's plans stay hidden.
   const visiblePlans = new Set(rows.map((r) => r.orderPublicId));
   const reminders = reminderRows
     .map((r) => {

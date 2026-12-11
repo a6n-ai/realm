@@ -9,10 +9,10 @@ export function AnalyticsFrame({ noAccess, tabs, filters, children }: { noAccess
       <PageHeader icon={BarChart3Icon} title="Analytics" subtitle="Business performance across the app." />
       {noAccess ? (
         <Alert variant="destructive">
-          <AlertTitle>No franchise access</AlertTitle>
+          <AlertTitle>No client access</AlertTitle>
           <AlertDescription>
-            Your account isn&apos;t linked to any franchise, so there is no analytics to show. Ask an admin to add
-            you to a franchise.
+            Your account isn&apos;t linked to any client, so there is no analytics to show. Ask an admin to add
+            you to a client.
           </AlertDescription>
         </Alert>
       ) : (

@@ -1,5 +1,5 @@
 import { TAB_PERMS } from "@/app/(dashboard)/dashboard/analytics/tab-perms";
-import { NoFranchiseAccessError, resolveAnalyticsScope, type ScopeSearchParams } from "@/lib/analytics/metrics/scope";
+import { NoClientAccessError, resolveAnalyticsScope, type ScopeSearchParams } from "@/lib/analytics/metrics/scope";
 import { REVENUE_METHODS } from "@/lib/analytics/revenue.service";
 import type { AnalyticsScope } from "@/lib/analytics/scope-types";
 import { getAnalyticsFilterOptions } from "@/lib/analytics/shared-filters";
@@ -27,7 +27,7 @@ const REVENUE_FACETS: FacetDef[] = [
 ];
 
 
-/** Only categories and sub-categories that have tickets in the viewer's franchises. */
+/** Only categories and sub-categories that have tickets in the viewer's clients. */
 function complaintFacets(tickets: AnalyticsFilterOptions["tickets"]): FacetDef[] {
   const cats = new Set(tickets.map((t) => t.category));
   const pairs = new Set(tickets.flatMap((t) => (t.subcategory ? [`${t.category}/${t.subcategory}`] : [])));
@@ -57,7 +57,7 @@ export async function analyticsScopeData(path: string, sp: ScopeSearchParams): P
   try {
     return { scope: await resolveAnalyticsScope(sp, await getSession()) };
   } catch (e) {
-    if (!(e instanceof NoFranchiseAccessError) || e.reason !== "org_not_visible") throw e;
+    if (!(e instanceof NoClientAccessError) || e.reason !== "org_not_visible") throw e;
     const qs = new URLSearchParams();
     for (const [k, v] of Object.entries(sp)) if (k !== "org" && v) qs.set(k, v);
     const s = qs.toString();
@@ -86,7 +86,7 @@ export async function analyticsShellData() {
   return { noAccess: false as const, allowedTabs, filters: await analyticsFilterData(visible, { finance, ticket }) };
 }
 
-/** What a tab may read: nothing for a viewer with no franchise or without the tab's permissions. */
+/** What a tab may read: nothing for a viewer with no client or without the tab's permissions. */
 export async function analyticsTabScope(path: string, sp: ScopeSearchParams) {
   if (noVisibleOrgs(await resolveSessionVisibleOrgIds(await getSession()))) return { state: "denied" as const };
   const resolved = await analyticsScopeData(path, sp);

@@ -18,7 +18,7 @@ async function orgIds(fresh = false): Promise<Set<string>> {
 
 export async function siteOrgId(param: string): Promise<string | null> {
   if (param === "brand") return null;
-  // Unknown id: re-read once so a just-created franchise is not served (and cached) as a 404.
+  // Unknown id: re-read once so a just-created client is not served (and cached) as a 404.
   if ((await orgIds()).has(param) || (await orgIds(true)).has(param)) return param;
   notFound();
 }

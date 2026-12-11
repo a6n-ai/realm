@@ -1,7 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { Await } from "@tanstack/react-router";
 import { NoAccessNote } from "@/components/auth/no-access-note";
-import { FranchiseUnavailable } from "@/components/dashboard/analytics/franchise-alert";
+import { ClientUnavailable } from "@/components/dashboard/analytics/client-alert";
 
 export function slot<T>(promise: Promise<T>, fallback: ReactNode, view: (value: T) => ReactNode) {
   return (
@@ -12,5 +12,5 @@ export function slot<T>(promise: Promise<T>, fallback: ReactNode, view: (value: 
 }
 
 export function TabBlocked({ tab }: { tab: { state: "denied" } | { state: "unavailable"; href: string } }) {
-  return tab.state === "unavailable" ? <FranchiseUnavailable href={tab.href} /> : <NoAccessNote />;
+  return tab.state === "unavailable" ? <ClientUnavailable href={tab.href} /> : <NoAccessNote />;
 }

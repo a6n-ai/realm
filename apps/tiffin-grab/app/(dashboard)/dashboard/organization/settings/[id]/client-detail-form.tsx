@@ -30,12 +30,12 @@ export function ClientDetailForm({
   organizationId,
   organization,
   cities,
-  isBrand,
+  isDefault,
 }: {
   organizationId: string;
   organization: { name: string; clientCode: string; region: string | null } & OrgLocation;
   cities: string[];
-  isBrand: boolean;
+  isDefault: boolean;
 }) {
   const router = useRouter();
   const [name, setName] = useState(organization.name);
@@ -100,9 +100,9 @@ export function ClientDetailForm({
         <SectionCard
           title="Location"
           subtitle={
-            isBrand
+            isDefault
               ? "Printed as the postal address in the footer of every campaign email."
-              : "Where this franchise operates from; shown on the map when customers pick a location."
+              : "Where this client operates from; shown on the map when customers pick a location."
           }
         >
           <div className="flex flex-col gap-4">

@@ -15,7 +15,7 @@ vi.mock("@/lib/services/users.service", () => ({
   usersService: { setStatus, updateContact: vi.fn() },
   ContactTakenError: class extends Error {},
 }));
-vi.mock("@/lib/services/organizations.service", () => ({ getBrandOrgId: vi.fn(), getMemberOrganizations: vi.fn() }));
+vi.mock("@/lib/services/organizations.service", () => ({ getDefaultOrgId: vi.fn(), getMemberOrganizations: vi.fn() }));
 vi.mock("@/lib/services/users-invite", () => ({ inviteUser: vi.fn() }));
 vi.mock("@/lib/auth/invite-links", () => ({}));
 const rows = vi.fn();

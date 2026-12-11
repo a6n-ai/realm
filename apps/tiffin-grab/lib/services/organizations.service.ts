@@ -1,5 +1,5 @@
 import { isUniqueViolation } from "@/lib/db/errors";
-import { and, asc, eq, ilike, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, sql } from "drizzle-orm";
 import type { OrgLocation } from "@foundry/commons";
 import { db } from "@/db/client";
 import { member, organization, organizationRole, users } from "@/db/schema";
@@ -26,9 +26,9 @@ export async function getMemberOrganizations(session: { user: { id: string } } |
 }
 
 export async function getBrandOrganizationAddress(): Promise<string | null> {
-  const brandId = await getBrandOrgId();
-  if (!brandId) return null;
-  const [row] = await db.select({ address: organization.address }).from(organization).where(eq(organization.id, brandId)).limit(1);
+  const defaultId = await getDefaultOrgId();
+  if (!defaultId) return null;
+  const [row] = await db.select({ address: organization.address }).from(organization).where(eq(organization.id, defaultId)).limit(1);
   return row?.address ?? null;
 }
 
@@ -36,7 +36,6 @@ export type OrganizationListRow = {
   id: string;
   name: string;
   clientCode: string;
-  parentOrganizationId: string | null;
   memberCount: number;
 };
 
@@ -46,7 +45,6 @@ export async function listOrganizations(): Promise<OrganizationListRow[]> {
       id: organization.id,
       name: organization.name,
       clientCode: organization.clientCode,
-      parentOrganizationId: organization.parentOrganizationId,
       memberCount: sql<number>`count(${member.id})::int`,
     })
     .from(organization)
@@ -54,12 +52,11 @@ export async function listOrganizations(): Promise<OrganizationListRow[]> {
     .groupBy(organization.id);
 }
 
-export type FranchiseLocation = OrgLocation & { id: string; name: string; clientCode: string };
+export type ClientLocation = OrgLocation & { id: string; name: string; clientCode: string };
 
-// Public-safe location listing (no member counts, no parent/brand rows without
-// a city set) — used by the public location popup/picker and the /locations
+// Public-safe location listing (no member counts, only clients with a city set) — used by the public location popup/picker and the /locations
 // map. Not gated behind a permission check; nothing here is sensitive.
-export async function listFranchiseLocations(): Promise<FranchiseLocation[]> {
+export async function listClientLocations(): Promise<ClientLocation[]> {
   return db
     .select({
       id: organization.id,
@@ -76,7 +73,7 @@ export async function listFranchiseLocations(): Promise<FranchiseLocation[]> {
 
 // Distinct cities already set on an org, for the admin location dropdown and
 // (later) the public location picker — no hardcoded city list to keep in sync.
-export async function listFranchiseCities(): Promise<string[]> {
+export async function listClientCities(): Promise<string[]> {
   const rows = await db
     .selectDistinct({ city: organization.city })
     .from(organization)
@@ -165,13 +162,12 @@ export async function removeMember(organizationId: string, userPublicId: string)
 export const BRAND_CLIENT_CODE = "TG";
 
 /**
- * The org new orders, leads, holidays and staff memberships belong to: the top-level org with the
- * brand client code, else the oldest top-level org (test DBs have several; a bare limit(1) would
- * return whichever row Postgres reads first).
+ * The default client: new orders, leads, holidays and staff memberships belong to it, and it owns the shared settings.
+ * Without a flagged default (tests, a fresh seed): the brand client code, else the oldest client.
  */
-export async function getBrandOrgId(tx: { select: typeof db.select } = db): Promise<string | null> {
-  const [row] = await tx.select({ id: organization.id }).from(organization).where(isNull(organization.parentOrganizationId))
-    .orderBy(sql`${organization.clientCode} is distinct from ${BRAND_CLIENT_CODE}`, asc(organization.createdAt)).limit(1);
+export async function getDefaultOrgId(tx: { select: typeof db.select } = db): Promise<string | null> {
+  const [row] = await tx.select({ id: organization.id }).from(organization)
+    .orderBy(desc(organization.isDefaultLocation), sql`${organization.clientCode} is distinct from ${BRAND_CLIENT_CODE}`, asc(organization.createdAt)).limit(1);
   return row?.id ?? null;
 }
 

@@ -62,7 +62,7 @@ export async function getCustomerStats(scope: AnalyticsScope, now = Date.now()):
   return { customers, activeCustomers, pausedToday, cancelledOrders };
 }
 
-/** Accounts created per local day (sparse). With franchise or facet filters, only accounts holding an order in scope. */
+/** Accounts created per local day (sparse). With client or facet filters, only accounts holding an order in scope. */
 export async function getSignupDaily(scope: AnalyticsScope): Promise<{ iso: string; n: number }[]> {
   if (noOrgs(scope)) return [];
   const scoped = ordersScope(scope);

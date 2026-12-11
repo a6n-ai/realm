@@ -31,7 +31,7 @@ const { db } = await import("@/db/client");
 const { deliveries, holidays, orders, organization, users } = await import("@/db/schema");
 const { notificationTables } = await import("@/lib/notifications/tables");
 const { getAppSettings } = await import("@/lib/settings");
-const { getBrandOrgId } = await import("../../services/organizations.service");
+const { getDefaultOrgId } = await import("../../services/organizations.service");
 const {
   checkoutHolidayDates, createHoliday, dismissHolidayDay, getHolidayDetail, holidayNamesForUser, holidayOutcome, holidaysOn, listDeclarableOrganizations, listHolidays, listNeedsPlacing, placeHolidayDay,
   previewHoliday, reapplyHoliday, removeHoliday, renameHoliday,
@@ -396,7 +396,7 @@ describe("holidays.service", () => {
     expect(res.created).toBe(true);
     // Checkout closes only the org new orders are stamped to, not every top-level org.
     expect(await checkoutHolidayDates("2030-01-01")).not.toContain("2030-01-09");
-    const brand = (await getBrandOrgId())!;
+    const brand = (await getDefaultOrgId())!;
     await declare(brand, { name: `${PFX} Brand`, date: "2031-03-03" });
     expect(await checkoutHolidayDates("2030-01-01")).toContain("2031-03-03");
   });

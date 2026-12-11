@@ -8,14 +8,15 @@ vi.mock("@/lib/auth/session", () => ({ getSession: async () => ({ user: { id: "u
 vi.mock("@/lib/auth/visible-orgs", () => ({ resolveSessionVisibleOrgIds: async () => ["org_brand"] }));
 vi.mock("@/lib/auth/role-options", () => ({ getRoleChoicesFor: async () => [{ value: "admin", label: "admin" }] }));
 const listOrganizations = vi.fn(async () => [
-  { id: "org_brand", name: "Brand", clientCode: "BR", parentOrganizationId: null, memberCount: 2 },
-  { id: "org_other", name: "Other", clientCode: "OT", parentOrganizationId: "org_brand", memberCount: 5 },
+  { id: "org_brand", name: "Brand", clientCode: "BR", memberCount: 2 },
+  { id: "org_other", name: "Other", clientCode: "OT", memberCount: 5 },
 ]);
-const getOrganization = vi.fn(async () => ({ id: "org_brand", name: "Brand", clientCode: "BR", region: null, city: "Toronto", address: null, latitude: null, longitude: null, parentOrganizationId: null, metadata: "meta-canary" }));
+const getOrganization = vi.fn(async () => ({ id: "org_brand", name: "Brand", clientCode: "BR", region: null, city: "Toronto", address: null, latitude: null, longitude: null, metadata: "meta-canary" }));
 vi.mock("@/lib/services/organizations.service", () => ({
   listOrganizations,
   getOrganization,
-  listFranchiseCities: async () => ["Toronto"],
+  getDefaultOrgId: async () => "org_brand",
+  listClientCities: async () => ["Toronto"],
   listCustomRoles: async () => [{ id: "orl_1", role: "packer", permission: { order: ["read"] } }],
   getRoleHolderCounts: async () => ({ packer: 1 }),
   listMembers: async () => [{ memberId: "mem_1", userId: "usr_1", email: "a@test.invalid", role: "owner, admin" }],
@@ -57,7 +58,7 @@ describe("organization data", () => {
   it("sends the named client fields and each member's roles", async () => {
     const out = await data.clientPageData("org_brand");
     expect(JSON.stringify(out)).not.toMatch(/canary/);
-    expect(out).toMatchObject({ isBrand: true, selfUserId: "usr_me", staff: [{ memberId: "mem_1", roles: ["owner", "admin"] }] });
+    expect(out).toMatchObject({ isDefault: true, selfUserId: "usr_me", staff: [{ memberId: "mem_1", roles: ["owner", "admin"] }] });
   });
 
   it("sends an old member link to the membership page, or to People", async () => {

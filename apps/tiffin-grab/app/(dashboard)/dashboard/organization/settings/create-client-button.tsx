@@ -15,16 +15,9 @@ import {
   DialogTrigger,
 } from "@foundry/ui/dialog";
 import { RowActionTooltipButton } from "@/components/ds";
-import { createFranchise } from "@/lib/services/organizations-actions";
+import { createClient } from "@/lib/services/organizations-actions";
 
-export function CreateFranchiseButton({
-  brandOrganizationId,
-  variant = "button",
-}: {
-  brandOrganizationId: string;
-  /** "button": labeled outline button (brand detail page). "icon": tooltip icon button for a table row action. */
-  variant?: "button" | "icon";
-}) {
+export function CreateClientButton() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
@@ -33,15 +26,10 @@ export function CreateFranchiseButton({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        render={variant === "icon" ? <RowActionTooltipButton icon={Plus} label="Add franchise" /> : <Button variant="outline" size="sm" />}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {variant === "icon" ? null : "Add franchise"}
-      </DialogTrigger>
+      <DialogTrigger render={<RowActionTooltipButton icon={Plus} label="Add client" />} onClick={(e) => e.stopPropagation()} />
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>New franchise</DialogTitle>
+          <DialogTitle>New client</DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
           <Input placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
@@ -52,7 +40,7 @@ export function CreateFranchiseButton({
             disabled={pending || !name || !clientCode}
             onClick={() => {
               startTransition(async () => {
-                const result = await createFranchise(brandOrganizationId, name, clientCode);
+                const result = await createClient(name, clientCode);
                 if (!result.ok) {
                   toast.error(result.error);
                   return;

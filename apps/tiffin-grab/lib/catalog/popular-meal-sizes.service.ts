@@ -5,7 +5,7 @@ import { mealSizes, orders, plans } from "@/db/schema";
 import { sharedCache } from "@/lib/cache";
 
 const WINDOW_MS = 90 * DAY_MS;
-// Rankings move over days, not minutes: an hour per franchise keeps the two count queries off every page view.
+// Rankings move over days, not minutes: an hour per client keeps the two count queries off every page view.
 const popularCache = sharedCache("popular-meal-sizes", 60 * 60_000);
 
 /** Meal size ids per plan key, most ordered first (cancelled orders, trials and custom meals left out). */
@@ -30,7 +30,7 @@ async function ranked(orgId: string | null, since: number | null): Promise<Recor
 }
 
 /**
- * The plan builder's "Most popular" row: per plan, the meal sizes most ordered in this franchise over the
+ * The plan builder's "Most popular" row: per plan, the meal sizes most ordered in this client over the
  * last 90 days, topped up from all-time orders when 90 days has fewer than `limit`. The Bundle step fills
  * any remaining gap from the catalog, so a plan always shows `limit` cards.
  */

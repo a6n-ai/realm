@@ -20,7 +20,7 @@ import { orderTemplateVars } from "@/lib/notifications/events";
 import { notificationTables } from "@/lib/notifications/tables";
 import { getAppSettings } from "@/lib/settings";
 import { cutoffAtFor } from "@/lib/settings/cutoff-hour";
-import { getBrandOrgId } from "../services/organizations.service";
+import { getDefaultOrgId } from "../services/organizations.service";
 import { removeStopsBestEffort, type OptimoSyncedRow } from "../optimoroute/stops";
 import { applyHolidaysToOrder, placeHolidayExtras, undoHolidayForOrder, type HolidayApplied, type HolidayUndone } from "./holiday-apply";
 import { HOLIDAY_DISMISSED, HOLIDAY_DISMISSED_NOTE } from "./pause-state";
@@ -484,12 +484,12 @@ export async function listNeedsPlacing(visible: Visible): Promise<NeedsPlacingRo
   return rows.map(({ status, trialLength, ...r }) => ({ ...r, trial: trialLength != null, held: status === "skipped" }));
 }
 
-/** Exactly the organizations createHoliday accepts for this caller; the brand organization first. */
+/** Exactly the organizations createHoliday accepts for this caller; the default client first. */
 export async function listDeclarableOrganizations(visible: Visible): Promise<{ id: string; name: string }[]> {
   if (!sees(visible)) return [];
   return db.select({ id: organization.id, name: organization.name }).from(organization)
     .where(orgScope(organization.id, visible))
-    .orderBy(sql`${organization.parentOrganizationId} is not null`, asc(organization.name));
+    .orderBy(desc(organization.isDefaultLocation), asc(organization.name));
 }
 
 /** Banner data for the Labels and Dispatch day pages. Past holidays count: the day was closed. */
@@ -508,11 +508,11 @@ export async function holidayNamesForUser(userId: bigint, from: string): Promise
   return Object.fromEntries(rows.map((r) => [r.date, r.name]));
 }
 
-/** Dates a new checkout cannot start on. New orders are stamped with the brand organization. */
+/** Dates a new checkout cannot start on. New orders are stamped with the default client. */
 export async function checkoutHolidayDates(from: string): Promise<string[]> {
-  const brandId = await getBrandOrgId();
-  if (!brandId) return [];
+  const defaultId = await getDefaultOrgId();
+  if (!defaultId) return [];
   const rows = await db.select({ date: holidays.date }).from(holidays)
-    .where(and(eq(holidays.organizationId, brandId), gte(holidays.date, from)));
+    .where(and(eq(holidays.organizationId, defaultId), gte(holidays.date, from)));
   return rows.map((r) => r.date);
 }

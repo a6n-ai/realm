@@ -10,7 +10,7 @@ import { recordPurchase } from "@/lib/inquiries/inquiry-links.service";
 import { eq } from "drizzle-orm";
 import { db, type Tx } from "@/db/client";
 import { defaultOwner } from "../staff/default-owner";
-import { getBrandOrgId } from "../services/organizations.service";
+import { getDefaultOrgId } from "../services/organizations.service";
 import { priceWithTax } from "@/lib/tax/checkout-taxes";
 import {
   coupons,
@@ -174,9 +174,9 @@ export interface CreateOrderOptions {
   // account regardless of the phone typed. Omitted for anonymous checkout and
   // agent orders, which resolve/provision the customer by phone.
   ownerUserId?: string | null;
-  // Franchise the checkout resolved to (resolveRequestOrg), so the priced
+  // Client the checkout resolved to (resolveRequestOrg), so the priced
   // catalog snapshot matches the one the customer's wizard/checkout priced
-  // against. NOT the org the order is stamped to — see getBrandOrgId.
+  // against. NOT the org the order is stamped to — see getDefaultOrgId.
   orgId?: string | null;
   // Staff-only (set by dashboard server actions, never from client input): may
   // order a hidden custom meal size for any customer.
@@ -438,7 +438,7 @@ export async function createOrder(
       if (movedPostal) zoneRow = await findZone(snapshot.zones, input.contact, orgId);
     }
 
-    const organizationId = await getBrandOrgId(tx);
+    const organizationId = await getDefaultOrgId(tx);
 
     // Reject a new order whose delivery window overlaps a subscription this
     // customer already has running: "active"/"paused" orders reserve real

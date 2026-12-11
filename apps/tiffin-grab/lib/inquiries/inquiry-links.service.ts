@@ -7,7 +7,7 @@ import { stageFor } from "@/lib/inquiries/status";
 import { roundLabel } from "@/lib/inquiries/display";
 import { laterOrderSql } from "@/lib/orders/queries";
 import { addActivity, fillEmpty, findMatch, inquiryRows, resolveOwner, resolveSource, type InquiryRow } from "./inquiry-core";
-import { getBrandOrgId } from "@/lib/services/organizations.service";
+import { getDefaultOrgId } from "@/lib/services/organizations.service";
 
 export type PurchaseInput = {
   orderId: bigint;
@@ -40,7 +40,7 @@ async function createForBuyer(p: PurchaseInput): Promise<InquiryRow> {
     sourceId,
     currentOwner,
     stage: stageFor(null),
-    organizationId: await getBrandOrgId(db),
+    organizationId: await getDefaultOrgId(db),
   });
   await addActivity({ inquiryId: inq.id, type: "created", toStage: inq.stage, orderId: null, details: { origin: "purchase", source: p.source } });
   return inq;

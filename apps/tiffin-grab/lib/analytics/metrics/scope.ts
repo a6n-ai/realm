@@ -51,10 +51,10 @@ export function buildAnalyticsScope(
   };
 }
 
-export class NoFranchiseAccessError extends Error {
+export class NoClientAccessError extends Error {
   constructor(readonly reason: "no_visible_orgs" | "org_not_visible") {
-    super(reason === "no_visible_orgs" ? "No franchise access" : "Franchise not visible to this user");
-    this.name = "NoFranchiseAccessError";
+    super(reason === "no_visible_orgs" ? "No client access" : "Client not visible to this user");
+    this.name = "NoClientAccessError";
   }
 }
 
@@ -64,9 +64,9 @@ export async function resolveAnalyticsScope(
   session: Parameters<typeof resolveSessionVisibleOrgIds>[0],
 ): Promise<AnalyticsScope> {
   const [{ timezone }, visible] = await Promise.all([getAppSettings(), resolveSessionVisibleOrgIds(session)]);
-  if (noVisibleOrgs(visible)) throw new NoFranchiseAccessError("no_visible_orgs");
+  if (noVisibleOrgs(visible)) throw new NoClientAccessError("no_visible_orgs");
   const scope = buildAnalyticsScope(sp, visible, timezone);
-  if (Array.isArray(scope.orgIds) && scope.orgIds.length === 0) throw new NoFranchiseAccessError("org_not_visible");
+  if (Array.isArray(scope.orgIds) && scope.orgIds.length === 0) throw new NoClientAccessError("org_not_visible");
   return scope;
 }
 

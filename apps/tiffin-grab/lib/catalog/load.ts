@@ -50,7 +50,7 @@ export async function invalidateCatalogSnapshot(): Promise<void> {
   revalidatePublicSite();
 }
 
-// orgId scopes to that franchise's rows plus shared (null organizationId) rows. Omit it to see every row.
+// orgId scopes to that client's rows plus shared (null organizationId) rows. Omit it to see every row.
 export async function loadCatalogSnapshot(orgId?: string | null): Promise<CatalogSnapshot> {
   const key = `snapshot:${orgId ?? "global"}`;
   let snapshot = await catalogCache.getOrSet(key, () => fetchCatalogSnapshot(orgId));

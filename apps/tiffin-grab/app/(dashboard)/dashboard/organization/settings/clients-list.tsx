@@ -10,16 +10,15 @@ import { TableCell } from "@foundry/ui/table";
 import { Badge } from "@/components/reui/badge";
 import { DataTable, RowActions, UserAvatar, useListNav, type Column } from "@/components/ds";
 import type { SortState } from "@foundry/design-system/list-sort";
-import { CreateFranchiseButton } from "./create-franchise-button";
+import { CreateClientButton } from "./create-client-button";
 import { TableRowsSkeleton } from "@/components/dashboard/table-rows-skeleton";
 
 const ALL = "all";
 
 
-const COLUMNS: readonly Column<"name" | "clientCode" | "parentName" | "memberCount" | "actions">[] = [
+const COLUMNS: readonly Column<"name" | "clientCode" | "memberCount" | "actions">[] = [
   { key: "name", label: "Name", sortable: true },
   { key: "clientCode", label: "Client code", sortable: true },
-  { key: "parentName", label: "Type" },
   { key: "memberCount", label: "Members", sortable: true, align: "right" },
   { key: "actions", label: "" },
 ];
@@ -34,29 +33,20 @@ export function ClientsList({
   const nav = useListNav();
   const pathname = usePathname();
   const params = useSearchParams();
-  const typeParam = params.get("type");
-  const typeFilter = typeParam === "brand" || typeParam === "franchise" ? typeParam : ALL;
   const staffFilter = params.get("staff") === "none" ? "none" : ALL;
-  const write = (key: "type" | "staff", value: string) => {
+  const write = (value: string) => {
     const sp = new URLSearchParams(params.toString());
-    if (value === ALL) sp.delete(key);
-    else sp.set(key, value);
+    if (value === ALL) sp.delete("staff");
+    else sp.set("staff", value);
     const qs = sp.toString();
     nav(qs ? `${pathname}?${qs}` : pathname);
   };
 
-  // Small dataset (brands + their franchises) — filter client-side rather than
-  // round-tripping to the server, same call as the users list. The URL is the
-  // filter so a KPI card can land on the same rows.
+  // Small dataset, so filter client-side rather than round-tripping to the server, same call as the users
+  // list. The URL is the filter so a KPI card can land on the same rows.
   const filteredRows = useMemo(
-    () =>
-      rows.filter((r) => {
-        if (typeFilter === "brand" && !r.isBrand) return false;
-        if (typeFilter === "franchise" && r.isBrand) return false;
-        if (staffFilter === "none" && r.memberCount !== 0) return false;
-        return true;
-      }),
-    [rows, typeFilter, staffFilter],
+    () => rows.filter((r) => staffFilter !== "none" || r.memberCount === 0),
+    [rows, staffFilter],
   );
 
   return (
@@ -70,23 +60,13 @@ export function ClientsList({
       idHref={(r) => `/dashboard/organization/settings/${r.id}`}
       search={{ placeholder: "Search clients…", shortPlaceholder: "Search…", keys: ["name", "clientCode"] }}
       filters={
-        <>
-          <Select value={typeFilter} onValueChange={(v) => write("type", v)}>
-            <SelectTrigger size="sm" className="w-32"><SelectValue placeholder="Type" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL}>All types</SelectItem>
-              <SelectItem value="brand">Brand</SelectItem>
-              <SelectItem value="franchise">Franchise</SelectItem>
-            </SelectContent>
-          </Select>
-          <Select value={staffFilter} onValueChange={(v) => write("staff", v)}>
+          <Select value={staffFilter} onValueChange={write}>
             <SelectTrigger size="sm" className="w-32"><SelectValue placeholder="Staff" /></SelectTrigger>
             <SelectContent>
               <SelectItem value={ALL}>Any staff</SelectItem>
               <SelectItem value="none">No staff</SelectItem>
             </SelectContent>
           </Select>
-        </>
       }
       emptyIcon={Building2}
       emptyMessage="No clients yet."
@@ -97,24 +77,15 @@ export function ClientsList({
             <Link href={`/dashboard/organization/settings/${r.id}`} className="flex items-center gap-3 hover:underline">
               <UserAvatar name={r.name} size="sm" />
               {r.name}
+              {r.isDefault && <Badge variant="primary-light">Default</Badge>}
             </Link>
           </TableCell>
           <TableCell mono className="font-mono text-sm">{r.clientCode}</TableCell>
-          <TableCell>
-            {r.isBrand ? (
-              <Badge variant="primary-light">Brand</Badge>
-            ) : (
-              <span className="flex items-center gap-2 text-sm">
-                <Badge variant="secondary">Franchise</Badge>
-                <span className="text-muted-foreground truncate">of {r.parentName ?? "—"}</span>
-              </span>
-            )}
-          </TableCell>
           <TableCell numeric className="text-right tabular-nums">{r.memberCount}</TableCell>
           <TableCell>
-            {r.isBrand && (
+            {r.isDefault && (
               <RowActions>
-                <CreateFranchiseButton brandOrganizationId={r.id} variant="icon" />
+                <CreateClientButton />
               </RowActions>
             )}
           </TableCell>

@@ -35,8 +35,8 @@ function requireDate(date: string): void {
 }
 
 /**
- * OptimoRoute orderNos are delivery public ids. Each must be a delivery in the caller's franchises;
- * a stop naming none of our deliveries can only be touched by a viewer who sees every franchise.
+ * OptimoRoute orderNos are delivery public ids. Each must be a delivery in the caller's clients;
+ * a stop naming none of our deliveries can only be touched by a viewer who sees every client.
  */
 async function assertDispatchOrders(orderNos: readonly string[]): Promise<void> {
   const visible = await resolveSessionVisibleOrgIds(await getSession());
@@ -53,7 +53,7 @@ async function assertDispatchOrders(orderNos: readonly string[]): Promise<void> 
   }
 }
 
-/** The caller's own deliveries on `date`, or undefined when they see every franchise. */
+/** The caller's own deliveries on `date`, or undefined when they see every client. */
 async function ownDeliveriesOn(date: string): Promise<string[] | undefined> {
   const visible = await resolveSessionVisibleOrgIds(await getSession());
   if (visible === "all") return undefined;

@@ -6,7 +6,7 @@ import { ClientsList, ClientsListSkeleton } from "./clients-list";
 
 function ClientsCard({ children }: { children: React.ReactNode }) {
   return (
-    <SectionCard title="Clients" subtitle="Your brand and its franchises. Open one to edit its details, address and members.">
+    <SectionCard title="Clients" subtitle="The businesses you run. Open one to edit its details, address and members.">
       {children}
     </SectionCard>
   );
@@ -15,7 +15,7 @@ function ClientsCard({ children }: { children: React.ReactNode }) {
 export function ClientsSkeleton() {
   return (
     <>
-      <StatCardsSkeleton count={5} />
+      <StatCardsSkeleton count={3} />
       <ClientsCard>
         <ClientsListSkeleton />
       </ClientsCard>

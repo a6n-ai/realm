@@ -18,7 +18,7 @@ export async function copyOfCustomer(sql: postgres.Sql, tag: string): Promise<{ 
   return { id: String(user!.id), creds };
 }
 
-/** The seed admin's franchise. */
+/** The seed admin's client. */
 export async function adminOrganization(sql: postgres.Sql) {
   const [row] = await sql`select m.organization_id, m.user_id from member m join users u on u.id = m.user_id
     where u.email = 'info@foodmonks.ca' order by m.organization_id limit 1`;

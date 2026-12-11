@@ -2,7 +2,7 @@
 
 import { headers } from "@/lib/web/headers";
 import { requestIp } from "@/lib/runtime/platform";
-import { listFranchiseLocations, type FranchiseLocation } from "@/lib/services/organizations.service";
+import { listClientLocations, type ClientLocation } from "@/lib/services/organizations.service";
 
 // Only the edge-set header: x-forwarded-for is spoofable.
 async function clientIp(): Promise<string | null> {
@@ -25,14 +25,14 @@ async function lookupCity(ip: string): Promise<string | null> {
   }
 }
 
-export async function detectFranchiseByIp(): Promise<FranchiseLocation | null> {
+export async function detectClientByIp(): Promise<ClientLocation | null> {
   const ip = await clientIp();
   if (!ip) return null;
-  const [city, locations] = await Promise.all([lookupCity(ip), listFranchiseLocations()]);
+  const [city, locations] = await Promise.all([lookupCity(ip), listClientLocations()]);
   if (!city) return null;
   return locations.find((l) => l.city?.toLowerCase() === city.toLowerCase()) ?? null;
 }
 
-export async function listLocationsAction(): Promise<FranchiseLocation[]> {
-  return listFranchiseLocations();
+export async function listLocationsAction(): Promise<ClientLocation[]> {
+  return listClientLocations();
 }

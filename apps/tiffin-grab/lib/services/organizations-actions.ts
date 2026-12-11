@@ -3,7 +3,6 @@ import { AuthError, ForbiddenError } from "@foundry/commons";
 
 import { revalidatePath } from "@/lib/web/cache";
 import { and, eq } from "drizzle-orm";
-import { assertHierarchyDepth } from "@foundry/auth";
 import { db, onCommit } from "@/db/client";
 import { member, organization } from "@/db/schema";
 import { systemUserId, userIdByPublicId } from "@/lib/identity/user-ids";
@@ -14,6 +13,7 @@ import { recordAudit } from "@/lib/identity/audit";
 import {
   addMember,
   countOwners,
+  getDefaultOrgId,
   removeMember,
   searchUsersByEmail,
   updateOrganization,
@@ -36,7 +36,7 @@ async function currentMemberRole(organizationId: string, userPublicId: string): 
   return row?.role ?? null;
 }
 
-export type CreateFranchiseResult = { ok: true; id: string } | { ok: false; error: string };
+export type CreateClientResult = { ok: true; id: string } | { ok: false; error: string };
 
 // Better-auth's user id is the stringified users.id bigint, never the publicId getSession() exposes.
 // Falls back to the seeded system user outside a request (scripts, tests).
@@ -49,29 +49,20 @@ async function resolveActingUserId(): Promise<bigint | null> {
   return systemUserId();
 }
 
-// Writes the organization and owner member rows directly: `parentOrganizationId` is `input: false` on the org
-// plugin, so auth.api.createOrganization strips it from the body. The depth guard is re-run here.
-export async function createFranchise(
-  brandOrganizationId: string,
-  name: string,
-  clientCode: string,
-): Promise<CreateFranchiseResult> {
-  await requirePermissionIn(brandOrganizationId, { organization: ["update"] });
+// Writes the organization and owner member rows directly: the org plugin has `allowUserToCreateOrganization: false`.
+// Who may add a client: staff who can update the default one.
+export async function createClient(name: string, clientCode: string): Promise<CreateClientResult> {
+  const defaultId = await getDefaultOrgId();
+  if (!defaultId) return { ok: false, error: "No default client is set up." };
+  await requirePermissionIn(defaultId, { organization: ["update"] });
   try {
     const actingUserId = await resolveActingUserId();
     if (!actingUserId) return { ok: false, error: "No user available to create this organization." };
 
     const createdId = await db.transaction(async (tx) => {
-      const [parent] = await tx
-        .select({ id: organization.id, parentOrganizationId: organization.parentOrganizationId })
-        .from(organization)
-        .where(eq(organization.id, brandOrganizationId))
-        .limit(1);
-      assertHierarchyDepth(parent ?? null);
-
       const [created] = await tx
         .insert(organization)
-        .values({ name, slug: clientCode, clientCode, parentOrganizationId: brandOrganizationId })
+        .values({ name, slug: clientCode, clientCode })
         .returning({ id: organization.id });
       if (!created) throw new Error("Organization creation failed.");
 

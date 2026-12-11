@@ -11,7 +11,7 @@ function input(over: Partial<AttentionInput> = {}): AttentionInput {
     members: [],
     customRoles: [],
     builtIns: ["owner", "admin", "member"],
-    franchises: [],
+    clients: [],
     manageable: new Set(),
     ...over,
   };
@@ -59,10 +59,10 @@ describe("summarizeAttention", () => {
     expect(r.noRoleMemberships).toBe(1);
   });
 
-  it("flags owner-less franchises only where the viewer can manage members", () => {
+  it("flags owner-less clients only where the viewer can manage members", () => {
     const r = summarizeAttention(
       input({
-        franchises: [
+        clients: [
           { id: "f1", name: "Permitted" },
           { id: "f2", name: "Not permitted" },
           { id: "f3", name: "Has owner" },
@@ -75,6 +75,6 @@ describe("summarizeAttention", () => {
         manageable: new Set(["f1", "f3"]),
       }),
     );
-    expect(r.ownerlessFranchises).toEqual([{ id: "f1", name: "Permitted" }]);
+    expect(r.ownerlessClients).toEqual([{ id: "f1", name: "Permitted" }]);
   });
 });

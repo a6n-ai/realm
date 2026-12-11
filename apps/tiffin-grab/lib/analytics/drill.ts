@@ -33,7 +33,7 @@ const withQuery = (path: string, qs: URLSearchParams) => {
   return s ? `${path}?${s}` : path;
 };
 
-/** Money tiles carry the scope's dates and franchise; the payments list is not guaranteed to match their totals. */
+/** Money tiles carry the scope's dates and client; the payments list is not guaranteed to match their totals. */
 export function paymentsHref(
   scope: AnalyticsScope,
   opts: {
@@ -81,7 +81,7 @@ export function discountLogsHref(scope: AnalyticsScope): string {
   return `/dashboard/discounts/logs?${qs}`;
 }
 
-/** Carries date and franchise only; the inquiries list is not guaranteed to match lead tiles. */
+/** Carries date and client only; the inquiries list is not guaranteed to match lead tiles. */
 export function inquiriesHref(
   scope: AnalyticsScope,
   params: { stage?: string; source?: string; owner?: string } = {},

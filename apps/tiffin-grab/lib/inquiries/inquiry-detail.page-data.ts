@@ -28,7 +28,7 @@ function renewalChange(details: unknown): TimelineActivity["details"] {
 }
 
 /**
- * Null when missing or another franchise's. The caller gates inquiry:read; the linked order needs order:read. Internal
+ * Null when missing or another client's. The caller gates inquiry:read; the linked order needs order:read. Internal
  * ids stay here.
  */
 export async function inquiryDetailData(id: string) {

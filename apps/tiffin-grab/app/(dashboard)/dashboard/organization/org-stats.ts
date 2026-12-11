@@ -1,7 +1,6 @@
 import type { AccessRow } from "@foundry/crm";
 import {
   Building2Icon,
-  CheckCircle2Icon,
   ClockIcon,
   CrownIcon,
   KeyRoundIcon,
@@ -9,7 +8,6 @@ import {
   MailCheckIcon,
   MailXIcon,
   ShieldIcon,
-  StoreIcon,
   UserCheckIcon,
   UserIcon,
   UsersIcon,
@@ -19,7 +17,7 @@ import type { StatCardItem } from "@/components/dashboard/stat-cards";
 import type { MemberRow } from "./members/members-query";
 import { isInviteExpired, type InviteRow } from "./invites/invite-status";
 
-type Client = { memberCount: number; isBrand: boolean };
+type Client = { memberCount: number };
 
 // One person can sit in several orgs; count people, not memberships.
 function people<T extends { id: string }>(rows: T[]) {
@@ -35,8 +33,7 @@ const CLIENTS = "/dashboard/organization/settings";
 export function overviewStats(clients: Client[], members: Pick<MemberRow, "id" | "role">[], pendingInvites: number): StatCardItem[] {
   const staff = people(members);
   return [
-    { label: "Clients", value: clients.length, icon: Building2Icon, hint: "brand and franchises", href: CLIENTS },
-    { label: "Franchises", value: count(clients, (c) => !c.isBrand), icon: StoreIcon, hint: "shops under the brand", href: `${CLIENTS}?type=franchise` },
+    { label: "Clients", value: clients.length, icon: Building2Icon, hint: "businesses you run", href: CLIENTS },
     { label: "Staff", value: staff.length, icon: UsersIcon, hint: "people with console access", href: PEOPLE },
     { label: "Admins", value: count(staff, (m) => m.role.split(",").some((r) => r.trim() === "admin")), icon: ShieldIcon, hint: "full access", href: `${PEOPLE}?role=admin` },
     { label: "Pending invites", value: pendingInvites, icon: MailIcon, hint: "waiting to be accepted", href: `${INVITES}?invite=pending` },
@@ -90,9 +87,7 @@ export function inviteStats(rows: InviteRow[], now: number): StatCardItem[] {
 
 export function clientStats(clients: Client[]): StatCardItem[] {
   return [
-    { label: "Clients", value: clients.length, icon: Building2Icon, hint: "brand and franchises", href: CLIENTS },
-    { label: "Brands", value: count(clients, (c) => c.isBrand), icon: CheckCircle2Icon, hint: "top-level clients", href: `${CLIENTS}?type=brand` },
-    { label: "Franchises", value: count(clients, (c) => !c.isBrand), icon: StoreIcon, hint: "shops under a brand", href: `${CLIENTS}?type=franchise` },
+    { label: "Clients", value: clients.length, icon: Building2Icon, hint: "businesses you run", href: CLIENTS },
     { label: "Staff seats", value: clients.reduce((n, c) => n + c.memberCount, 0), icon: UsersIcon, hint: "memberships across clients" },
     { label: "No staff", value: count(clients, (c) => c.memberCount === 0), icon: UserXIcon, hint: "clients nobody runs yet", href: `${CLIENTS}?staff=none` },
   ];

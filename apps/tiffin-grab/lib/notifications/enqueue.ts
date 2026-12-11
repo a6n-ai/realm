@@ -31,13 +31,13 @@ export async function enqueueNotifications(tx: Tx, inputs: (EnqueueInput & { eve
 
 type StaffInput = Omit<EnqueueInput, "recipientId" | "recipientEmail" | "recipientPhone" | "event"> & {
   event?: Event;
-  /** The record's franchise: only its members (and platform super-admins) are told. null = all staff. */
+  /** The record's client: only its members (and platform super-admins) are told. null = all staff. */
   organizationId: string | null;
 };
 
 /**
  * Staff-facing fan-out: one row per active admin/member who may see the record, the same rule
- * as resolveSessionVisibleOrgIds, so a franchise never reads another franchise's tickets or leads.
+ * as resolveSessionVisibleOrgIds, so a client never reads another client's tickets or leads.
  */
 export async function enqueueStaffNotification(tx: Tx, input: StaffInput): Promise<void> {
   const { organizationId, ...rest } = input;

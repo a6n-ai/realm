@@ -225,7 +225,7 @@ export async function overviewPageData(session: Session, search: { type?: string
   const title = firstName ? `Hi ${firstName}` : "Overview";
   const todayLabel = formatDateOnly(today, { mode: "fullDate" });
   const waiting = `${todayLabel} · What is waiting on us today.`;
-  if (noVisibleOrgs(visible)) return { state: "no-franchise" as const, title, subtitle: waiting };
+  if (noVisibleOrgs(visible)) return { state: "no-client" as const, title, subtitle: waiting };
   if (!seesMenus && !seesOrders && !seesDelivery && !seesPayments && !seesTickets) return { state: "empty" as const, title, subtitle: todayLabel };
 
   const perms: OverviewPerms = { orders: seesOrders, delivery: seesDelivery, payments: seesPayments, tickets: seesTickets, menus: seesMenus, editMenus };
