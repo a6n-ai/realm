@@ -56,9 +56,9 @@ async function seedDayOne() {
   await seedDish("D01-DN-N1", 1, "dinner", "N1", false);
 }
 
-async function seedOrder(id: string, name: string, mealSize: string | null, date = TUESDAY, status = "scheduled") {
+async function seedOrder(id: string, name: string, mealSize: string | null, date = TUESDAY, status = "scheduled", meals = "lunch,dinner") {
   const size = mealSize ? await idOf("meal_sizes", `key = '${mealSize}'`) : null;
-  const [plan, tier = "medium", meals = "ld"] = (mealSize ?? "balanced").split(/-(small|medium|large)-/);
+  const [plan, tier = "medium"] = (mealSize ?? "balanced").split(/-(small|medium|large)-/);
   await run(`insert into customers (id, created_at, updated_at, organization_id, name) values (?, 1, 1, ?, ?)`, `cus_${id}`, TEST_ORG, name);
   await run(
     `insert into orders (id, created_at, updated_at, organization_id, customer_id, plan_key, tier, meals, days, start_date, price_per_day, total, meal_size_id)
@@ -182,8 +182,8 @@ test("release also checks a date with a scheduled delivery that is no longer a d
   await deliverOn(2);
   await seedDayOne();
   await svc().fill(MONDAY, owner);
-  await seedOrder("ord_w", "Wen", "balanced-medium-ld", "2026-12-09");
-  await seedOrder("ord_p", "Paused", "balanced-medium-ld", "2026-12-10", "paused");
+  await seedOrder("ord_w", "Wen", "balanced-medium-full", "2026-12-09");
+  await seedOrder("ord_p", "Paused", "balanced-medium-full", "2026-12-10", "paused");
 
   const refused = await svc().release(MONDAY, owner);
   expect(refused).toMatchObject({ ok: false, code: "incomplete" });
@@ -192,15 +192,15 @@ test("release also checks a date with a scheduled delivery that is no longer a d
 
 test.each([
   ["plan", "update plans set active = 0 where key = 'vegetarian'"],
-  ["meal size", "update meal_sizes set active = 0 where key = 'vegetarian-medium-ld'"],
+  ["meal size", "update meal_sizes set active = 0 where key = 'vegetarian-medium-full'"],
 ])("release still checks a retired %s while a delivery is scheduled on it", async (_what, retire) => {
   await deliverOn(2);
   await seedDayOne();
   await run("update dishes set active = 0 where code like 'D01-LN-V%'");
   await svc().fill(MONDAY, owner);
   // Every other vegetarian size is off, so only this one can ask for a vegetarian meal.
-  await run("update meal_sizes set active = 0 where key like 'vegetarian-%' and key <> 'vegetarian-medium-ld'");
-  await seedOrder("ord_v", "Vera", "vegetarian-medium-ld");
+  await run("update meal_sizes set active = 0 where key like 'vegetarian-%' and key <> 'vegetarian-medium-full'");
+  await seedOrder("ord_v", "Vera", "vegetarian-medium-full");
   await run(retire);
 
   expect(await svc().release(MONDAY, owner)).toMatchObject({ ok: false, code: "incomplete", missing: [{ date: TUESDAY, category: "lunch", planKey: "vegetarian" }] });
@@ -212,7 +212,7 @@ test("a dish with no recipe lines for a plan is not served to it", async () => {
   await deliverOn(2);
   await seedDayOne();
   await svc().fill(MONDAY, owner);
-  await seedOrder("ord_v", "Vera", "vegetarian-medium-ld");
+  await seedOrder("ord_v", "Vera", "vegetarian-medium-full");
   await run("delete from recipe_lines where dish_id like 'dsh_D01-DN-%' and plan_key = 'vegetarian'");
 
   const missing = [{ date: TUESDAY, category: "dinner", categoryLabel: "Dinner", planKey: "vegetarian", planName: "Vegetarian" }];
@@ -311,10 +311,10 @@ test("the day list gives each order its dish and grams, and a vegetarian order n
   // A link no screen allows: the vegetarian rule still holds when the meal is worked out.
   await link(await dishId("D01-LN-N1"), "vegetarian");
   await svc().fill(MONDAY, owner);
-  await seedOrder("ord_v", "Vera", "vegetarian-medium-ld");
-  await seedOrder("ord_b", "Bilal", "balanced-large-ld");
+  await seedOrder("ord_v", "Vera", "vegetarian-medium-full");
+  await seedOrder("ord_b", "Bilal", "balanced-large-full");
   await seedOrder("ord_x", "Xan", null);
-  await seedOrder("ord_p", "Paused", "balanced-medium-ld", TUESDAY, "paused");
+  await seedOrder("ord_p", "Paused", "balanced-medium-full", TUESDAY, "paused");
 
   const draft = await svc().dayList(TUESDAY);
   expect(draft).toMatchObject({ date: TUESDAY, released: false, rows: [], totals: [] });
@@ -347,11 +347,43 @@ test("the day list gives each order its dish and grams, and a vegetarian order n
   expect(later.rows.filter((r) => r.customerName === "Vera").map((r) => r.category)).toEqual(["lunch"]);
 });
 
+test("the day list cooks only the picked meal times", async () => {
+  await deliverOn(2);
+  await seedDayOne();
+  await svc().fill(MONDAY, owner);
+  await seedOrder("ord_a", "Asha", "balanced-medium-full");
+  await seedOrder("ord_b", "Bilal", "balanced-medium-full", TUESDAY, "scheduled", "breakfast,mid_morning,lunch,evening_snack,dinner");
+  expect(await svc().release(MONDAY, owner)).toEqual({ ok: true });
+  const categoriesOf = (list: DayList, name: string) => list.rows.filter((r) => r.customerName === name).map((r) => r.category);
+
+  const list = await svc().dayList(TUESDAY);
+  expect(categoriesOf(list, "Asha")).toEqual(["lunch", "dinner"]);
+  expect(categoriesOf(list, "Bilal")).toEqual(["breakfast", "mid_morning", "lunch", "evening_snack", "dinner"]);
+  expect(list.warnings).toEqual([]);
+
+  await run("update dishes set active = 0 where category = 'breakfast'");
+  expect((await svc().dayList(TUESDAY)).warnings.map((w) => [w.customerName, w.reason, w.category])).toEqual([["Bilal", "no_dish", "breakfast"]]);
+});
+
+test("a picked meal time the size has no item for is warned about, and the rest is cooked", async () => {
+  await deliverOn(2);
+  await seedDayOne();
+  await svc().fill(MONDAY, owner);
+  await seedOrder("ord_b", "Bilal", "balanced-medium-full", TUESDAY, "scheduled", "breakfast,lunch,dinner");
+  expect(await svc().release(MONDAY, owner)).toEqual({ ok: true });
+  await run("delete from meal_size_items where category = 'breakfast' and meal_size_id in (select id from meal_sizes where key = 'balanced-medium-full')");
+
+  const list = await svc().dayList(TUESDAY);
+  expect(list.warnings).toMatchObject([{ customerName: "Bilal", reason: "no_item", category: "breakfast", categoryLabel: "Breakfast" }]);
+  expect(list.warnings).toHaveLength(1);
+  expect(list.rows.map((r) => r.category)).toEqual(["lunch", "dinner"]);
+});
+
 test("menus and the day list never cross kitchens", async () => {
   await deliverOn(2);
   await seedDayOne();
   await svc().fill(MONDAY, owner);
-  await seedOrder("ord_b", "Bilal", "balanced-medium-ld");
+  await seedOrder("ord_b", "Bilal", "balanced-medium-full");
   const other = svc(await insertOrg());
   const { id } = await itemOf(TUESDAY, "D01-LN-V1");
   const missing = { ok: false, code: "not_found" };

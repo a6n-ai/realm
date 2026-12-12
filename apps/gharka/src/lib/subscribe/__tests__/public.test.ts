@@ -32,7 +32,7 @@ test("the public price is the staff price", async () => {
 
 test("a switched-off meal size is neither offered nor priced", async () => {
   const offer = await publicOffer(db(), TEST_ORG, clock);
-  expect(offer.sizes.map((s) => s.id).sort()).toEqual(["msz_full", "msz_ld"]);
+  expect(offer.sizes.map((s) => s.id).sort()).toEqual(["msz_full"]);
   expect(await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_off", days: 6 }, clock)).toBeNull();
 });
 

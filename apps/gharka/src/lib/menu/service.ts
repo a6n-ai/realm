@@ -33,7 +33,7 @@ export type CategoryDish = { id: string; code: string; name: string; veg: boolea
 /** The names are null for someone without `kitchen:labels`. */
 type Customer = { orderId: string; customerId: string | null; customerName: string | null; planKey: string; planName: string; tier: string; meals: string };
 export type DayRow = Customer & { category: string; categoryLabel: string; dishId: string; code: string; dishName: string; grams: number };
-export type DayWarning = Customer & { reason: "no_meal_size" | "not_released" | "no_dish"; category: string | null; categoryLabel: string | null };
+export type DayWarning = Customer & { reason: "no_meal_size" | "not_released" | "no_item" | "no_dish"; category: string | null; categoryLabel: string | null };
 export type DishTotal = { dishId: string; code: string; name: string; category: string; portions: number; grams: number };
 export type DayList = { date: string; released: boolean; rows: DayRow[]; warnings: DayWarning[]; totals: DishTotal[] };
 
@@ -44,7 +44,7 @@ export type ItemResult = { ok: true } | Refused<"not_found" | "invalid" | "dupli
 
 type WeekRow = { id: string; status: "draft" | "released"; released_at: number | null };
 type DayItem = MenuItemRow & MenuDish & { day: WeekDay };
-type SizeItem = MealItem & { mealSizeId: string; label: string };
+type SizeItem = MealItem & { mealSizeId: string; label: string; time: string };
 
 export function withoutNames(list: DayList): DayList {
   const hide = <T extends Customer>(r: T): T => ({ ...r, customerId: null, customerName: null });
@@ -308,7 +308,7 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
       const released = week?.status === "released";
       const due = sql`FROM deliveries dl JOIN orders o ON o.id = dl.order_id AND o.organization_id = dl.organization_id
         WHERE dl.organization_id = ${org} AND dl.date = ${day} AND dl.status = 'scheduled'`;
-      const [orders, sizeItems, menu, grams] = await Promise.all([
+      const [orders, sizeItems, times, menu, grams] = await Promise.all([
         db.all<Customer & { mealSizeId: string | null; mealPlanId: string | null; mealPlanKey: string | null; vegOnly: number | null }>(
           sql`SELECT o.id AS orderId, c.id AS customerId, c.name AS customerName, o.plan_key AS planKey, coalesce(p.name, o.plan_key) AS planName, o.tier, o.meals,
               m.id AS mealSizeId, mp.id AS mealPlanId, mp.key AS mealPlanKey, mp.veg_only AS vegOnly
@@ -320,9 +320,11 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
             WHERE dl.organization_id = ${org} AND dl.date = ${day} AND dl.status = 'scheduled'
             ORDER BY c.name COLLATE NOCASE, o.id`,
         ),
-        db.all<SizeItem>(sql`SELECT i.meal_size_id AS mealSizeId, i.category, c.label, i.tu_amount AS tuAmount, c.tu_unit_size AS tuUnitSize FROM meal_size_items i
+        db.all<SizeItem>(sql`SELECT i.meal_size_id AS mealSizeId, i.category, c.label, i.tu_amount AS tuAmount, c.tu_unit_size AS tuUnitSize, t.key AS time FROM meal_size_items i
           JOIN dish_categories c ON c.organization_id = i.organization_id AND c.key = i.category
+          JOIN meal_times t ON t.id = i.meal_time_id AND t.organization_id = i.organization_id
           WHERE i.organization_id = ${org} AND i.meal_size_id IN (SELECT o.meal_size_id ${due}) ORDER BY i.sort_order`),
+        db.all<{ key: string; label: string }>(sql`SELECT key, label FROM meal_times WHERE organization_id = ${org}`),
         released ? weekItems(week.id).then((all) => all.filter((i) => i.day === dayKey(day))) : [],
         released
           ? db.all<{ dish_id: string; plan_key: string; grams: number }>(sql`SELECT dish_id, plan_key, sum(grams_m) AS grams FROM recipe_lines
@@ -336,7 +338,7 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
       const warnings: DayWarning[] = [];
       const totals = new Map<string, DishTotal>();
       for (const { mealSizeId, mealPlanId, mealPlanKey, vegOnly, ...order } of orders) {
-        const warn = (reason: DayWarning["reason"], item?: SizeItem) =>
+        const warn = (reason: DayWarning["reason"], item?: { category: string; label: string }) =>
           warnings.push({ ...order, reason, category: item?.category ?? null, categoryLabel: item?.label ?? null });
         const items = sizeItems.filter((i) => i.mealSizeId === mealSizeId);
         if (!mealPlanId || !items.length) {
@@ -348,7 +350,12 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
           continue;
         }
         const plan = { id: mealPlanId, vegOnly: Boolean(vegOnly) };
-        for (const meal of mealFor(plan, items, menu, (dishId) => medium.get(`${dishId}|${mealPlanKey}`) ?? 0)) {
+        const picked = order.meals.split(",");
+        for (const key of picked) {
+          if (!items.some((i) => i.time === key)) warn("no_item", { category: key, label: times.find((t) => t.key === key)?.label ?? key });
+        }
+        const cooked = items.filter((i) => picked.includes(i.time));
+        for (const meal of mealFor(plan, cooked, menu,(dishId) => medium.get(`${dishId}|${mealPlanKey}`) ?? 0)) {
           const { item, dish } = meal;
           if (!dish) {
             warn("no_dish", item);

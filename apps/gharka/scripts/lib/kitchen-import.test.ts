@@ -22,8 +22,8 @@ const EXPECTED = {
   dishes: 2,
   dish_plans: 3,
   recipe_lines: 3,
-  meal_sizes: 24,
-  meal_size_items: 84,
+  meal_sizes: 6,
+  meal_size_items: 30,
   plans: 2,
   ingredients: 2,
   meal_times: 5,
@@ -50,16 +50,11 @@ describe("kitchen import", () => {
     expect(await unlinked()).toEqual({ mealSizes: 0, items: 0, dishPlans: 0, mealTimes: 0 });
   });
 
-  it("keeps the full-day price and works out the part days", async () => {
-    const prices = await rows<{ composition_key: string; base_price: number }>(
-      "SELECT composition_key, base_price FROM meal_sizes WHERE key LIKE 'balanced-medium-%'",
+  it("makes one size per plan and portion, at the workbook price", async () => {
+    const prices = await rows<{ key: string; name: string; composition_key: string; base_price: number }>(
+      "SELECT key, name, composition_key, base_price FROM meal_sizes WHERE key LIKE 'balanced-medium-%'",
     );
-    expect(Object.fromEntries(prices.map((p) => [p.composition_key, p.base_price]))).toEqual({
-      full: 9000,
-      bld: 7200,
-      "ld-snacks": 7200,
-      ld: 5400,
-    });
+    expect(prices).toEqual([{ key: "balanced-medium-full", name: "Balanced Medium", composition_key: "full", base_price: 9000 }]);
   });
 
   it("sizes each item by tier, in hundredths of a GU", async () => {

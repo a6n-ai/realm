@@ -40,11 +40,10 @@ beforeEach(async () => {
 });
 
 test("meal sizes list their price, GU and a calorie range that follows the active dishes", async () => {
-  expect((await svc().mealSizes()).length).toBe(24);
-  const size = await sizeNamed("balanced-medium-ld");
-  expect(size).toMatchObject({ planKey: "balanced", tier: "M", meals: "ld", priceAed: 54, active: true, kcalMin: 165, kcalMax: 165 });
-  expect(size.items.map((i) => [i.category, i.gu])).toEqual([["lunch", 2], ["dinner", 2]]);
-  expect(await sizeNamed("balanced-medium-full")).toMatchObject({ kcalMin: 256, kcalMax: 256 });
+  expect((await svc().mealSizes()).length).toBe(6);
+  const size = await sizeNamed("balanced-medium-full");
+  expect(size).toMatchObject({ planKey: "balanced", tier: "M", meals: "full", priceAed: 90, active: true, kcalMin: 256, kcalMax: 256 });
+  expect(size.items.map((i) => [i.category, i.gu])).toEqual([["breakfast", 2], ["mid_morning", 1], ["lunch", 2], ["evening_snack", 1], ["dinner", 2]]);
   await env.DB.prepare("update dishes set active = 0 where code = 'D01-LN-N1'").run();
   expect(await sizeNamed("balanced-medium-full")).toMatchObject({ kcalMin: 91, kcalMax: 91 });
   expect(await svc("org_other").mealSizes()).toEqual([]);
@@ -61,8 +60,9 @@ test("a full-day price save writes the meal size, the plan's price column, the a
   expect(await audits("meal_size.update")).toBe(1);
 });
 
-test("a part-day price save leaves the plan's price column alone", async () => {
-  const size = await sizeNamed("balanced-medium-ld");
+test("a price save on a size that is not the full day leaves the plan's price column alone", async () => {
+  const size = await sizeNamed("balanced-medium-full");
+  await env.DB.prepare("update meal_sizes set composition_key = null where id = ?").bind(size.id).run();
   expect(await svc().updateMealSize({ id: size.id, priceAed: 60, active: true, items: [] }, owner)).toEqual({ ok: true });
   expect(await first("select price_m from plans where key = 'balanced'")).toEqual({ price_m: 9000 });
 });

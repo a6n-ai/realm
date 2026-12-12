@@ -65,13 +65,6 @@ const TIERS = [
   { code: "M", key: "medium", label: "Medium", factor: 1 },
   { code: "L", key: "large", label: "Large", factor: 1.15 },
 ] as const;
-const MEALS: { key: string; label: string; categories: Category[] }[] = [
-  { key: "full", label: "Full day", categories: ["breakfast", "mid_morning", "lunch", "evening_snack", "dinner"] },
-  { key: "bld", label: "Breakfast, lunch and dinner", categories: ["breakfast", "lunch", "dinner"] },
-  { key: "ld-snacks", label: "Lunch, dinner and two snacks", categories: ["mid_morning", "lunch", "evening_snack", "dinner"] },
-  { key: "ld", label: "Lunch and dinner", categories: ["lunch", "dinner"] },
-];
-
 const SETTINGS: Record<string, string> = {
   "Tier factor – S": "tierS",
   "Tier factor – M": "tierM",
@@ -208,12 +201,11 @@ export function kitchenSql(sheets: Sheets, orgId: string, now: number): { statem
       JOIN plans p ON p.organization_id = v.column4 AND p.key = v.column6`,
   );
 
-  // Meal sizes: every plan x tier x meal option. A full day takes the workbook's price; a part day keeps
-  // the fixed daily costs and scales the rest by GU, to the nearest dirham.
-  const fixedCost = (["packagingPerDay", "deliveryPerDay", "labourPerDay"] as const).reduce((sum, key) => {
+  // Meal sizes: one per plan x tier, holding all five meal times at the workbook's price.
+  // A part-day pick is priced at order time from the fixed daily costs, so the workbook must have them.
+  for (const key of ["packagingPerDay", "deliveryPerDay", "labourPerDay"]) {
     if (typeof settings[key] !== "number") throw new Error(`Costing & Pricing has no ${key}`);
-    return sum + settings[key];
-  }, 0);
+  }
   const macros = new Map(ing.map((r) => [String(r[0]).trim(), { kcal: x10(r[4]), protein: x10(r[5]), carbs: x10(r[6]), fat: x10(r[7]), fibre: x10(r[8]), veg: isVeg(r[3]), buyPerKg: Math.round(num(r[9]) * 100), yield: Math.round(num(r[10]) * 1000) }]));
   const recipes = new Map<string, Line[]>();
   for (const r of lines) {
@@ -242,22 +234,17 @@ export function kitchenSql(sheets: Sheets, orgId: string, now: number): { statem
     const plan = planKey(name);
     const title = name.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
     for (const tier of TIERS) {
-      const fullDay = prices.get(`${name}|${tier.code}`);
-      if (!fullDay) throw new Error(`Costing & Pricing has no price for ${name} ${tier.code}`);
-      const amount = (category: Category) => Math.round(CATEGORIES.find((c) => c.key === category)!.gu * tier.factor);
-      const gu = (categories: Category[]) => categories.reduce((sum, c) => sum + amount(c), 0);
-      for (const meals of MEALS) {
-        const key = `${plan}-${tier.key}-${meals.key}`;
-        const price = meals.key === "full" ? fullDay : Math.round(fixedCost + ((fullDay - fixedCost) * gu(meals.categories)) / gu(MEALS[0].categories));
-        const [kcalMin, kcalMax] = calorieRange(
-          meals.categories.map((c) => ({ servings: servingsOf(amount(c), CATEGORIES.find((k) => k.key === c)!.unitSize), kcal: kcalOf(plan, c) })),
-        );
-        sizes.push(`(${id("msz")}, ${stamp}, ${org}, ${quote(key)}, ${quote(`${title} ${tier.label}, ${meals.label}`)}, ${quote(plan)}, '${tier.key}', ${quote(JSON.stringify(meals.categories))}, ${kcalMin}, ${kcalMax}, ${Math.round(price * 100)}, '${meals.key}')`);
-        meals.categories.forEach((category, i) => {
-          const { label } = CATEGORIES.find((c) => c.key === category)!;
-          items.push(`(${id("msi")}, ${stamp}, ${org}, ${quote(key)}, '${label}', '${category}', ${amount(category)}, ${i})`);
-        });
-      }
+      const price = prices.get(`${name}|${tier.code}`);
+      if (!price) throw new Error(`Costing & Pricing has no price for ${name} ${tier.code}`);
+      const amount = (gu: number) => Math.round(gu * tier.factor);
+      const key = `${plan}-${tier.key}-full`;
+      const [kcalMin, kcalMax] = calorieRange(
+        CATEGORIES.map((c) => ({ servings: servingsOf(amount(c.gu), c.unitSize), kcal: kcalOf(plan, c.key) })),
+      );
+      sizes.push(`(${id("msz")}, ${stamp}, ${org}, ${quote(key)}, ${quote(`${title} ${tier.label}`)}, ${quote(plan)}, '${tier.key}', ${quote(JSON.stringify(CATEGORIES.map((c) => c.key)))}, ${kcalMin}, ${kcalMax}, ${Math.round(price * 100)}, 'full')`);
+      CATEGORIES.forEach((c, i) => {
+        items.push(`(${id("msi")}, ${stamp}, ${org}, ${quote(key)}, '${c.label}', '${c.key}', ${amount(c.gu)}, ${i})`);
+      });
     }
   }
   batched(

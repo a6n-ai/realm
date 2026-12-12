@@ -115,7 +115,7 @@ export const sessionRows = async (userId: string) => (await env.DB.prepare("sele
 
 /**
  * Empties orders and the meal sizes and plans they are sold from (children first, for the foreign keys), then
- * seeds the plan "balanced" with a full-day, a lunch-and-dinner and a switched-off meal size, all Medium.
+ * seeds the plan "balanced" with an active full-day and a switched-off meal size, both Medium.
  */
 export function mealSizeStmts(at: number): D1PreparedStatement[] {
   const clear = ["ticket_messages", "tickets", "inquiry_activity", "inquiries", "wallet_entries", "payments", "meal_selections", "deliveries", "order_activity", "orders", "meal_size_items", "meal_sizes", "meal_times", "plans"];
@@ -134,13 +134,11 @@ export function mealSizeStmts(at: number): D1PreparedStatement[] {
     env.DB.prepare(`insert into plans (id, created_at, updated_at, organization_id, key, name, kcal_s, kcal_m, kcal_l, price_s, price_m, price_l)
       values ('pln_b', ?, ?, ?, 'balanced', 'Balanced', 1785, 2100, 2415, 7900, 9000, 10200)`).bind(at, at, TEST_ORG),
     size("msz_full", "full", "Balanced Medium, Full day", 9000, 1),
-    size("msz_ld", "ld", "Balanced Medium, Lunch and dinner", 5400, 1),
     size("msz_off", "bld", "Balanced Medium, Breakfast, lunch and dinner", 7200, 0),
     ...times.map(([key, label, , main], i) =>
       env.DB.prepare(`insert into meal_times (id, created_at, updated_at, organization_id, key, label, sort_order, main) values (?, ?, ?, ?, ?, ?, ?, ?)`)
         .bind(`mtm_${key}`, at, at, TEST_ORG, key, label, i, main)),
     ...items("msz_full", times.map(([key]) => key)),
-    ...items("msz_ld", ["lunch", "dinner"]),
     ...items("msz_off", ["breakfast", "lunch", "dinner"]),
   ];
 }

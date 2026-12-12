@@ -57,11 +57,9 @@ test("Small and Large grams follow that tier's full-day meal size", async () => 
   expect((await at("L")).byPlan.balanced.kcal).toBeCloseTo(1.5 * 91);
 });
 
-test("a plan carries a price per tier and meal option, active sizes only, beside the full-day price", async () => {
-  await run("update meal_sizes set active = 0 where key = 'balanced-medium-bld'");
+test("a plan carries its full-day price per tier, in its own kitchen only", async () => {
   const balanced = (await svc().plans()).find((p) => p.key === "balanced")!;
   expect(balanced.priceAed).toEqual({ S: 80, M: 90, L: 100 });
-  expect(balanced.mealPrices.M).toEqual({ full: 90, "ld-snacks": 72, ld: 54 });
   expect(await svc("org_other").plans()).toEqual([]);
 });
 

@@ -34,6 +34,7 @@ const sizeOf = (o: { planName: string; tier: string }) => `${o.planName} · ${ti
 const WARNING: Record<DayWarning["reason"], (meal: string | null) => string> = {
   no_meal_size: () => "the order has no meal size",
   not_released: () => "the week is not released",
+  no_item: (meal) => `the meal size has no item for ${meal}`,
   no_dish: (meal) => `no dish for ${meal}`,
 };
 
@@ -89,7 +90,7 @@ function DayList() {
           <p className="font-medium text-warn">Check these orders before packing</p>
           <ul className="grid gap-1">
             {list.warnings.map((w) => (
-              <li key={`${w.orderId}-${w.category}`}>
+              <li key={`${w.orderId}-${w.reason}-${w.category}`}>
                 {w.customerName ?? "Name hidden"} ({sizeOf(w)}): {WARNING[w.reason](w.categoryLabel)}
               </li>
             ))}

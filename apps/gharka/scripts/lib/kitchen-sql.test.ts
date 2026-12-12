@@ -7,7 +7,7 @@ describe("kitchenSql", () => {
   const all = statements.join("\n");
 
   it("counts what it imports", () => {
-    expect(counts).toEqual({ plans: 2, ingredients: 2, dishes: 2, recipeLines: 3, dishPlans: 3, mealSizes: 24, mealSizeItems: 84 });
+    expect(counts).toEqual({ plans: 2, ingredients: 2, dishes: 2, recipeLines: 3, dishPlans: 3, mealSizes: 6, mealSizeItems: 30 });
   });
 
   it("stores fixed-unit integers: x10 macros and grams, fils, yield x1000", () => {

@@ -3,7 +3,7 @@ import { type SQL, sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
 import { vegCheck, type VegReason } from "../catalog/veg";
-import { type MealsId, type PortionId, TIER_OF } from "../plan-builder";
+import { type PortionId, TIER_OF } from "../plan-builder";
 import { costPer100gServed, type Line, portionGrams, round, servingsOf, type Tier, totals, type Totals } from "./nutrition";
 import type { IngredientInput } from "./schemas";
 
@@ -42,8 +42,6 @@ export type PlanRow = {
   kcal: Record<Tier, number>;
   protein: Record<Tier, number | null>;
   priceAed: Record<Tier, number>;
-  /** AED a day per tier and meal option, from the active meal sizes. */
-  mealPrices: Record<Tier, Partial<Record<MealsId, number>>>;
 };
 export type IngredientRow = {
   id: string;
@@ -157,17 +155,7 @@ export function createKitchenService(db: CrmDb, org: string) {
 
   return {
     async plans(): Promise<PlanRow[]> {
-      const [rows, sizes] = await Promise.all([
-        db.all<Record<string, number | string | null>>(sql`SELECT * FROM plans WHERE organization_id = ${org} AND active = 1 ORDER BY sort_order`),
-        db.all<{ plan_id: string; tier: PortionId; meals: MealsId; base_price: number }>(
-          sql`SELECT plan_id, tier, composition_key AS meals, base_price FROM meal_sizes WHERE organization_id = ${org} AND active = 1 AND custom = 0`,
-        ),
-      ]);
-      const mealPrices = (planId: unknown) => {
-        const out: PlanRow["mealPrices"] = { S: {}, M: {}, L: {} };
-        for (const s of sizes) if (s.plan_id === planId) out[TIER_OF[s.tier]][s.meals] = s.base_price / 100;
-        return out;
-      };
+      const rows = await db.all<Record<string, number | string | null>>(sql`SELECT * FROM plans WHERE organization_id = ${org} AND active = 1 ORDER BY sort_order`);
       return rows.map((r) => ({
         key: String(r.key),
         name: String(r.name),
@@ -176,7 +164,6 @@ export function createKitchenService(db: CrmDb, org: string) {
         kcal: { S: Number(r.kcal_s), M: Number(r.kcal_m), L: Number(r.kcal_l) },
         protein: { S: r.protein_s as number | null, M: r.protein_m as number | null, L: r.protein_l as number | null },
         priceAed: { S: Number(r.price_s) / 100, M: Number(r.price_m) / 100, L: Number(r.price_l) / 100 },
-        mealPrices: mealPrices(r.id),
       }));
     },
 

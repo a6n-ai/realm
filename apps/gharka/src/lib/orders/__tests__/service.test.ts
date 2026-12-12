@@ -115,10 +115,10 @@ test("a new order takes the owner the rule picks, and the creator keeps it witho
   expect((await svc().get(await create({ startDate: "2026-12-16" })))?.ownerName).toBe("Asif");
 });
 
-test("a part day is priced from its meal size, which fills plan, tier and meals", async () => {
-  const id = await create({ mealSizeId: "msz_ld" });
-  expect(await svc().get(id)).toMatchObject({ pricePerDayAed: 54, totalAed: 324, planKey: "balanced", tier: "M", meals: "lunch,dinner" });
-  expect(await env.DB.prepare("select meal_size_id from orders where id = ?").bind(id).first()).toEqual({ meal_size_id: "msz_ld" });
+test("an order takes plan and tier from its meal size, and keeps the size", async () => {
+  const id = await create();
+  expect(await svc().get(id)).toMatchObject({ pricePerDayAed: 90, totalAed: 540, planKey: "balanced", tier: "M" });
+  expect(await env.DB.prepare("select meal_size_id from orders where id = ?").bind(id).first()).toEqual({ meal_size_id: "msz_full" });
 });
 
 test("an inactive, unknown or other kitchen's meal size is refused", async () => {
@@ -138,7 +138,6 @@ test("an inactive, unknown or other kitchen's meal size is refused", async () =>
 test("the new-order form is offered the active meal sizes of active plans", async () => {
   expect(await svc().mealSizes()).toMatchObject([
     { id: "msz_full", planKey: "balanced", planName: "Balanced", tier: "M", meals: "full", name: "Balanced Medium, Full day", priceAed: 90 },
-    { id: "msz_ld", planKey: "balanced", planName: "Balanced", tier: "M", meals: "ld", name: "Balanced Medium, Lunch and dinner", priceAed: 54 },
   ]);
   await env.DB.prepare("update plans set active = 0").run();
   expect(await svc().mealSizes()).toEqual([]);
