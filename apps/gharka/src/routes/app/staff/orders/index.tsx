@@ -20,7 +20,7 @@ import { ORDER_TABS, type OrderTab } from "../../../../lib/orders/schemas";
 import { formatAed } from "../../../../lib/plan-builder";
 
 type Search = { tab?: OrderTab; q?: string; page?: number };
-const TAB_LABEL: Record<OrderTab, string> = { active: "Active", upcoming: "Upcoming", ended: "Ended", cancelled: "Cancelled", all: "All" };
+const TAB_LABEL: Record<OrderTab, string> = { active: "Active", pending: "To approve", upcoming: "Upcoming", ended: "Ended", cancelled: "Cancelled", all: "All" };
 
 export const Route = createFileRoute("/app/staff/orders/")({
   validateSearch: (s: Record<string, unknown>): Search => ({

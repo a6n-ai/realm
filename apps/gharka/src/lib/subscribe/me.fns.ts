@@ -6,6 +6,7 @@ import { getSession } from "../auth/session";
 import { depsFor } from "../deps";
 import { createDeliveryOptionsService } from "../delivery-options/service";
 import { open } from "../guarded.fns";
+import { codEnabled } from "../payments/cod";
 import { deliveryDates } from "../orders/schedule";
 import { orderRules } from "../rules";
 import { validate } from "../schemas";
@@ -13,13 +14,13 @@ import { createSettingsService } from "../settings/service";
 import { siteOrgId } from "../site-org";
 import { myTicket, myTickets, openTicket, replyToMine } from "../tickets/customer";
 import { customerReplySchema, openTicketSchema, ticketIdSchema } from "../tickets/schemas";
-import { changeMyDay, linkCustomer, linkedId, myDeliveries, myPlans, type MyPlan, overlaps, type Profile, profileOf, saveDelivery } from "./customer";
-import { changeDaySchema, deliverySchema, ordersDeliveriesSchema, overlapSchema } from "./schemas";
+import { changeMyDay, linkCustomer, linkedId, myDeliveries, myPlans, type MyPlan, overlaps, placeOrder, type Profile, profileOf, saveDelivery } from "./customer";
+import { changeDaySchema, deliverySchema, ordersDeliveriesSchema, overlapSchema, placeOrderSchema } from "./schemas";
 
 export type Me =
   | { state: "signed_out" }
   | { state: "conflict" }
-  | { state: "ok"; email: string; profile: Profile; plans: MyPlan[] };
+  | { state: "ok"; email: string; profile: Profile; plans: MyPlan[]; cod: boolean };
 
 // Who is asking comes from the session cookie only; no input names a customer.
 async function current() {
@@ -39,8 +40,8 @@ export const meFn = createServerFn({ method: "POST" }).handler(() =>
     if (!me || (!me.link.ok && me.link.code === "unverified")) return { state: "signed_out" };
     if (!me.link.ok) return { state: "conflict" };
     const { db, org, user } = me;
-    const [profile, plans] = await Promise.all([profileOf(db, org, me.link.customerId), myPlans(db, org, me.link.customerId)]);
-    return { state: "ok", email: user.email, profile, plans };
+    const [profile, plans, cod] = await Promise.all([profileOf(db, org, me.link.customerId), myPlans(db, org, me.link.customerId), codEnabled(db, org)]);
+    return { state: "ok", email: user.email, profile, plans, cod };
   }),
 );
 
@@ -52,6 +53,17 @@ export const saveDeliveryFn = createServerFn({ method: "POST" })
       const me = await current();
       if (!me?.link.ok) return { ok: false as const, code: "signed_out" as const };
       return saveDelivery(me.db, me.org, me.link.customerId, me.user.id, data);
+    }),
+  );
+
+export const placeOrderFn = createServerFn({ method: "POST" })
+  .validator(validate(placeOrderSchema))
+  .handler(({ data }) =>
+    open(async () => {
+      checkCustomerOrigin(env, getRequestHeaders());
+      const me = await current();
+      if (!me?.link.ok) return { ok: false as const, code: "signed_out" as const };
+      return placeOrder(me.db, me.org, me.link.customerId, me.user, data);
     }),
   );
 

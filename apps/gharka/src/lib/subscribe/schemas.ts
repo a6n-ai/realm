@@ -21,6 +21,15 @@ export type DeliveryInput = z.infer<typeof deliverySchema>;
 export const ordersDeliveriesSchema = z.object({ orderId: z.string().min(1).max(64) });
 export const changeDaySchema = z.object({ orderId: z.string().min(1).max(64), date: isoDate, action: z.enum(["pause", "resume"]) });
 
+// No customer and no money: the session says who, the server says how much.
+export const placeOrderSchema = z.object({
+  mealSizeId: z.string().min(1).max(64),
+  days: z.coerce.number().int().min(1).max(312),
+  start: isoDate,
+  freq: z.string().min(1).max(64).optional(),
+});
+export type PlaceOrderInput = z.infer<typeof placeOrderSchema>;
+
 export const overlapSchema = z.object({
   days: z.coerce.number().int().min(1).max(312),
   // A date off the calendar would never count as a delivery day, so the date walk would not end.

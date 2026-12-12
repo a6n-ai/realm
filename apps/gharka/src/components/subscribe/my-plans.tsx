@@ -6,7 +6,7 @@ import type { MyPlan } from "../../lib/subscribe/customer";
 import { CARD } from "../home/parts";
 
 // The stored words, said plainly.
-const asWords = (value: string) => (value === "partial" ? "Partly paid" : value.charAt(0).toUpperCase() + value.slice(1));
+const asWords = (value: string) => (value === "partial" ? "Partly paid" : value === "pending" ? "Waiting for approval" : value.charAt(0).toUpperCase() + value.slice(1));
 
 export function MyPlans({ plans, planUrl }: { plans: MyPlan[]; planUrl: string }) {
   if (plans.length === 0) {
@@ -39,20 +39,24 @@ export function MyPlans({ plans, planUrl }: { plans: MyPlan[]; planUrl: string }
               <dt className="type-caption text-muted-foreground">Start date</dt>
               <dd className="mt-1 type-body-s font-medium">{plan.startDate ? formatDay(fromIso(plan.startDate)) : "None"}</dd>
             </div>
-            <div className="min-w-0">
-              <dt className="type-caption text-muted-foreground">Last date</dt>
-              <dd className="mt-1 type-body-s font-medium">{plan.lastDate ? formatDay(fromIso(plan.lastDate)) : "None"}</dd>
-            </div>
-            <div className="min-w-0">
-              <dt className="type-caption text-muted-foreground">Next delivery</dt>
-              <dd className="mt-1 type-body-s font-medium">{plan.nextDate ? formatDay(fromIso(plan.nextDate)) : "None"}</dd>
-            </div>
-            <div className="min-w-0">
-              <dt className="type-caption text-muted-foreground">Days left</dt>
-              <dd className="mt-1 type-body-s font-medium">
-                {plan.remaining} {plan.remaining === 1 ? "day" : "days"}
-              </dd>
-            </div>
+            {plan.status === "pending" ? null : (
+              <>
+              <div className="min-w-0">
+                <dt className="type-caption text-muted-foreground">Last date</dt>
+                <dd className="mt-1 type-body-s font-medium">{plan.lastDate ? formatDay(fromIso(plan.lastDate)) : "None"}</dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="type-caption text-muted-foreground">Next delivery</dt>
+                <dd className="mt-1 type-body-s font-medium">{plan.nextDate ? formatDay(fromIso(plan.nextDate)) : "None"}</dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="type-caption text-muted-foreground">Days left</dt>
+                <dd className="mt-1 type-body-s font-medium">
+                  {plan.remaining} {plan.remaining === 1 ? "day" : "days"}
+                </dd>
+              </div>
+              </>
+            )}
             <div className="min-w-0">
               <dt className="type-caption text-muted-foreground">Total</dt>
               <dd className="mt-1 type-body-s font-medium">{formatAed(plan.totalAed)}</dd>

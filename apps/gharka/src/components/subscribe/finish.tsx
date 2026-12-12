@@ -20,7 +20,7 @@ export function useAccount(enabled: boolean) {
   return { me, shown, reload, setEditing };
 }
 
-export function Finish({ account, siteKey, homeUrl, c, onPickDate }: { account: ReturnType<typeof useAccount>; siteKey: string; homeUrl: string; c: ChoiceSearch; onPickDate: () => void }) {
+export function Finish({ account, siteKey, homeUrl, mealSizeId, c, onPickDate }: { account: ReturnType<typeof useAccount>; siteKey: string; homeUrl: string; mealSizeId?: string; c: ChoiceSearch; onPickDate: () => void }) {
   const { me, shown, reload, setEditing } = account;
   if (!me) {
     return (
@@ -48,5 +48,5 @@ export function Finish({ account, siteKey, homeUrl, c, onPickDate }: { account: 
       />
     );
   }
-  return <Review profile={me.profile} days={c.days!} start={c.start!} freq={c.freq} homeUrl={homeUrl} onPickDate={onPickDate} onEdit={() => setEditing(true)} />;
+  return <Review profile={me.profile} cod={me.cod} mealSizeId={mealSizeId} days={c.days!} start={c.start!} freq={c.freq} homeUrl={homeUrl} onPickDate={onPickDate} onEdit={() => setEditing(true)} />;
 }

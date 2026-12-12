@@ -150,7 +150,7 @@ function CustomerPage() {
                         <span className="font-mono text-xs tabular-nums">{formatAed(o.totalAed)}</span>
                       </span>
                       <span className="text-xs text-muted-foreground">
-                        {o.status === "cancelled" ? "Cancelled · " : ""}
+                        {o.status === "cancelled" ? "Cancelled · " : o.status === "pending" ? "To approve · " : ""}
                         {shortDate(o.startDate)} – {shortDate(o.lastDate)} · {o.remaining} of {o.days} days left
                       </span>
                     </ConsoleLink>

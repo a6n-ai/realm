@@ -71,6 +71,10 @@ export const createOrderFn = createServerFn({ method: "POST" })
   .validator(validate(createOrderSchema))
   .handler(({ data }) => refusing(WRITE("order:create"), (actor) => svc(actor.organizationId).create(data, actor)));
 
+export const startOrderFn = createServerFn({ method: "POST" })
+  .validator(validate(orderIdSchema))
+  .handler(({ data }) => refusing(WRITE("order:update"), (actor) => svc(actor.organizationId).start(data.id, actor)));
+
 export const pauseDayFn = createServerFn({ method: "POST" })
   .validator(validate(dayActionSchema))
   .handler(({ data }) => refusing(WRITE("order:update"), (actor) => svc(actor.organizationId).pauseDay(data.orderId, data.date, actor)));

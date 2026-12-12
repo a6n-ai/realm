@@ -199,7 +199,7 @@ function PlanStepper() {
             </>
           )}
 
-          {!choosing && <Finish account={account} siteKey={siteKey} homeUrl={new URL("/home", appUrl).href} c={c} onPickDate={() => go(3)} />}
+          {!choosing && <Finish account={account} siteKey={siteKey} homeUrl={new URL("/home", appUrl).href} mealSizeId={size?.id} c={c} onPickDate={() => go(3)} />}
 
           <div className={"flex flex-wrap items-center justify-between gap-3 border-t border-border bg-card pt-5 max-lg:hidden lg:sticky lg:bottom-0 lg:pb-4"}>
             {step > 1 ? (

@@ -12,7 +12,8 @@ import { Field } from "../../../../components/customers/forms";
 import { SettingsCard } from "@foundry/ui/admin/settings-card";
 import { dateTime } from "../../../../components/payments/format";
 import { errorText } from "../../../../lib/error-copy";
-import { connectStripeFn, disconnectStripeFn, stripeSettingsFn } from "../../../../lib/payments/payments.fns";
+import { runAction } from "@foundry/ui/admin/run-action";
+import { connectStripeFn, disconnectStripeFn, setCodFn, stripeSettingsFn } from "../../../../lib/payments/payments.fns";
 
 export const Route = createFileRoute("/app/staff/settings/integrations")({
   loader: () => stripeSettingsFn(),
@@ -57,6 +58,17 @@ function IntegrationsPage() {
 
   return (
     <>
+      <SettingsCard
+        title="Cash on delivery"
+        description="Customers can order on the website and pay in cash. Each order waits under Orders → To approve."
+        action={
+          <Button variant="outline" onClick={() => void runAction(() => setCodFn({ data: { enabled: !s.cod } }), s.cod ? "Cash on delivery is off" : "Cash on delivery is on", () => router.invalidate(), errorText)}>
+            {s.cod ? "Turn off" : "Turn on"}
+          </Button>
+        }
+      >
+        <div className="flex items-center gap-2 text-sm">{s.cod ? <Badge variant="secondary">On</Badge> : <Badge variant="outline">Off</Badge>}</div>
+      </SettingsCard>
       <SettingsCard
         title="Stripe"
         description="Card payments in AED. Staff send a Stripe payment link from an order, and the order is marked paid when Stripe confirms."

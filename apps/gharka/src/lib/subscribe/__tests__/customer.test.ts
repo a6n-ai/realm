@@ -8,7 +8,8 @@ import { getSession } from "../../auth/session";
 import { signUpCustomer } from "../../auth/sign-up";
 import { memoryMailer } from "../../mail/memory-mailer";
 import { createOrderService } from "../../orders/service";
-import { changeMyDay, linkCustomer, myDeliveries, myPlans, overlaps, profileOf, saveDelivery } from "../customer";
+import { setCod } from "../../payments/cod";
+import { changeMyDay, linkCustomer, myDeliveries, myPlans, overlaps, placeOrder, profileOf, saveDelivery } from "../customer";
 import { overlapSchema } from "../schemas";
 
 // Tue 8 Dec 2026, 10:00 in Dubai.
@@ -36,6 +37,7 @@ beforeEach(async () => {
     env.DB.prepare("delete from customer_addresses"),
     env.DB.prepare("delete from customers"),
     env.DB.prepare("delete from audit_log"),
+    env.DB.prepare("delete from integrations_config"),
     env.DB.prepare("delete from users"),
     ...[asha, bela].map((u) =>
       env.DB.prepare("insert into users (id, name, email, email_verified, status, created_at, updated_at) values (?, ?, ?, 1, 'active', ?, ?)").bind(u.id, u.name, u.email, NOW, NOW),
@@ -189,4 +191,68 @@ test("overlaps sees a running plan's delivery window, and nobody else's", async 
   expect(await overlaps(db(), TEST_ORG, mine, ["2026-12-12", "2026-12-20"])).toBe(true);
   expect(await overlaps(db(), TEST_ORG, mine, ["2026-12-16", "2026-12-22"])).toBe(false);
   expect(await overlaps(db(), TEST_ORG, theirs, ["2026-12-12", "2026-12-20"])).toBe(false);
+});
+
+const pick = { mealSizeId: "msz_full", days: 6, start: "2026-12-14" };
+const staff = actorOf(bela.id, "Bela", "owner");
+const ready = async () => {
+  const id = await linked();
+  await saveDelivery(db(), TEST_ORG, id, asha.id, { phone: "0501234567", address });
+  await setCod(db(), TEST_ORG, true);
+  return id;
+};
+const place = (id: string, over: Partial<typeof pick> = {}) => placeOrder(db(), TEST_ORG, id, asha, { ...pick, ...over }, () => NOW);
+const orderRow = () => env.DB.prepare("select status, payment_status, source, owner_id, start_date, total from orders").first();
+
+test("a cash order waits, unowned and priced by the server, with nothing to cook", async () => {
+  const id = await ready();
+  expect(await place(id)).toEqual({ ok: true, id: expect.any(String) });
+  expect(await orderRow()).toEqual({ status: "pending", payment_status: "unpaid", source: "website", owner_id: null, start_date: "2026-12-14", total: 9000 * 6 });
+  expect(await count("deliveries")).toBe(0);
+  expect((await myPlans(db(), TEST_ORG, id, () => NOW))[0]).toMatchObject({ status: "pending", lastDate: null, remaining: 0 });
+});
+
+test("two taps make one waiting order", async () => {
+  const id = await ready();
+  const results = await Promise.all([place(id), place(id)]);
+  expect(results.map((r) => (r.ok ? "ok" : r.code)).sort()).toEqual(["already_waiting", "ok"]);
+  expect(await count("orders")).toBe(1);
+  expect(await count("order_activity")).toBe(1);
+});
+
+test("no order without an address, with a length not on sale, or with cash on delivery not switched on", async () => {
+  const invalid = { ok: false, code: "invalid" };
+  expect(await place(await linked())).toEqual(invalid);
+  const id = await ready();
+  expect(await place(id, { days: 7 })).toEqual(invalid);
+  await env.DB.prepare("delete from integrations_config").run();
+  expect(await place(id)).toEqual(invalid);
+  await setCod(db(), TEST_ORG, false);
+  expect(await place(id)).toEqual(invalid);
+  await setCod(db(), TEST_ORG, true);
+  expect((await place(id)).ok).toBe(true);
+});
+
+test("approval books the days once, from the earliest still open", async () => {
+  const id = await ready();
+  const made = await place(id);
+  if (!made.ok) throw new Error(made.code);
+  // Approved a week after the day asked for.
+  const late = createOrderService(db(), TEST_ORG, () => Date.parse("2026-12-21T06:00:00Z"));
+  const results = await Promise.all([late.start(made.id, staff), late.start(made.id, staff)]);
+  expect(results.filter((r) => r.ok)).toHaveLength(1);
+  expect(await count("deliveries")).toBe(6);
+  expect(await orderRow()).toMatchObject({ status: "active", total: 9000 * 6 });
+  const first = await env.DB.prepare("select min(date) as d from deliveries").first<{ d: string }>();
+  expect(first!.d > "2026-12-21").toBe(true);
+  expect(await orderRow()).toMatchObject({ start_date: first!.d });
+  expect(await late.start(made.id, staff)).toEqual({ ok: false, code: "not_found" });
+});
+
+test("a waiting order can be cancelled", async () => {
+  const id = await ready();
+  const made = await place(id);
+  if (!made.ok) throw new Error(made.code);
+  expect(await createOrderService(db(), TEST_ORG, () => NOW).cancel(made.id, staff)).toEqual(made);
+  expect(await orderRow()).toMatchObject({ status: "cancelled" });
 });

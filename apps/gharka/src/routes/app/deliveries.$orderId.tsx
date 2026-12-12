@@ -57,14 +57,14 @@ function DeliveriesPage() {
             <h1 className="type-h2 font-bold">{plan ? plan.planName : "Deliveries"}</h1>
             {plan ? (
               <p className="type-body-s text-muted-foreground">
-                Pause a day before its cut-off and it moves to the end of your plan.{" "}
+                {plan.status === "pending" ? "We have your order. Your delivery days appear here once we approve it." : "Pause a day before its cut-off and it moves to the end of your plan."}{" "}
                 <Link to="/app/support" search={{ order: plan.id }} className="underline underline-offset-4">
                   Need help with this plan?
                 </Link>
               </p>
             ) : null}
           </div>
-          {plan ? (
+          {plan?.status === "pending" ? null : plan ? (
             <div className={cn(CARD, "flex flex-col gap-4 p-5 sm:p-8")}>
               {error ? (
                 <p role="alert" className="type-body-s text-destructive">

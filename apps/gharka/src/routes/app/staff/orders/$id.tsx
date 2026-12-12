@@ -11,7 +11,7 @@ import { type ReactNode, useState } from "react";
 import { mealsLabel, OrderStatus, PaymentStatus, shortDate, tierLabel } from "../../../../components/orders/format";
 import { PageHeader } from "../../../../components/shell/page-header";
 import { errorText } from "../../../../lib/error-copy";
-import { cancelOrderFn, orderFn, pauseDayFn, resumeDayFn } from "../../../../lib/orders/orders.fns";
+import { cancelOrderFn, orderFn, pauseDayFn, resumeDayFn, startOrderFn } from "../../../../lib/orders/orders.fns";
 import { OrderPayments } from "../../../../components/payments/order-payments";
 import { methodLabel } from "../../../../components/payments/format";
 import { orderPaymentsFn } from "../../../../lib/payments/payments.fns";
@@ -59,6 +59,7 @@ const DAY_STATE = {
 
 const ACTIVITY: Record<string, (a: ActivityRow) => string> = {
   created: (a) => `Order created: ${a.data?.days} days from ${shortDate(String(a.data?.start ?? ""))}`,
+  started: (a) => `Order approved: first delivery ${shortDate(String(a.data?.start ?? ""))}`,
   paused: (a) => `Paused ${shortDate(String(a.data?.date ?? ""))}, added ${shortDate(String(a.data?.makeup ?? ""))}`,
   resumed: (a) => `Resumed ${shortDate(String(a.data?.date ?? ""))}`,
   cancelled: () => "Order cancelled",
@@ -83,6 +84,13 @@ function OrderPage() {
   if (!o) return <ErrorState error={new Error("not_found")} errorText={errorText} />;
   const today = data.today;
   const live = o.status === "active";
+  const waiting = o.status === "pending";
+
+  async function start() {
+    setBusy("start");
+    await runAction(() => startOrderFn({ data: { id: o!.id } }), "Order approved", () => router.invalidate(), errorText);
+    setBusy(null);
+  }
 
   async function day(d: DeliveryRow) {
     setBusy(d.id);
@@ -103,17 +111,24 @@ function OrderPage() {
         crumbs={[{ label: "Orders", to: "/app/staff/orders" }, { label: o.customerName }]}
         badge={<OrderStatus status={o.status} startDate={o.startDate} lastDate={o.lastDate} today={today} />}
         actions={
-          live && data.canCancel ? (
-            <Button variant="outline" onClick={() => setCancelling(true)}>
-              Cancel order
-            </Button>
-          ) : null
+          <>
+            {waiting && data.canUpdate ? (
+              <Button disabled={busy !== null} onClick={() => void start()}>
+                Approve order
+              </Button>
+            ) : null}
+            {(live || waiting) && data.canCancel ? (
+              <Button variant="outline" onClick={() => setCancelling(true)}>
+                Cancel order
+              </Button>
+            ) : null}
+          </>
         }
       />
       <div className="grid gap-4 px-4 pb-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <Card title={`Deliveries · ${o.remaining} of ${o.days} to go`}>
+        <Card title={waiting ? `Deliveries · ${o.days} days, not approved` : `Deliveries · ${o.remaining} of ${o.days} to go`}>
           <p className="text-xs text-muted-foreground">
-            {data.canUpdate && live ? "Pause a day before its cut-off the evening before; it is added after the last delivery." : "Delivery days only."}
+            {waiting ? "The customer chose cash on delivery. Approving books the delivery days; record the cash under payments when you get it." : data.canUpdate && live ? "Pause a day before its cut-off the evening before; it is added after the last delivery." : "Delivery days only."}
           </p>
           <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
             {o.deliveries.map((d) => {

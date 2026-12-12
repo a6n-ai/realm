@@ -1,11 +1,37 @@
-import { Button } from "@foundry/ui/button";
+import { Button, buttonVariants } from "@foundry/ui/button";
+import { cn } from "@foundry/ui/cn";
 import { useEffect, useState } from "react";
 import type { Profile } from "../../lib/subscribe/customer";
-import { overlapFn } from "../../lib/subscribe/me.fns";
+import { overlapFn, placeOrderFn } from "../../lib/subscribe/me.fns";
 
-/** Step 6. Payment stays locked until Stripe is connected and tested: nothing here creates an order. */
-export function Review({ profile, days, start, freq, homeUrl, onPickDate, onEdit }: { profile: Profile; days: number; start: string; freq?: string; homeUrl: string; onPickDate: () => void; onEdit: () => void }) {
+const REFUSED: Record<string, string> = {
+  already_waiting: "You already have an order waiting for our approval.",
+  overlap: "These dates overlap your current plan. Pick a later start date.",
+  start_too_soon: "That start date is now too soon. Pick a later one.",
+  signed_out: "Sign in again to place your order.",
+};
+
+/** Step 6. Cash on delivery places an order that staff then approve; card stays locked until Stripe is connected and tested. */
+export function Review({ profile, cod, mealSizeId, days, start, freq, homeUrl, onPickDate, onEdit }: { profile: Profile; cod: boolean; mealSizeId?: string; days: number; start: string; freq?: string; homeUrl: string; onPickDate: () => void; onEdit: () => void }) {
   const [clash, setClash] = useState(false);
+  const [placing, setPlacing] = useState(false);
+  const [placed, setPlaced] = useState(false);
+  const [refused, setRefused] = useState<string | null>(null);
+
+  async function place() {
+    if (!mealSizeId) return;
+    setPlacing(true);
+    setRefused(null);
+    try {
+      const res = await placeOrderFn({ data: { mealSizeId, days, start, freq } });
+      if (res.ok) setPlaced(true);
+      else setRefused(REFUSED[res.code] ?? "We could not place the order. Check your plan and try again.");
+    } catch {
+      setRefused("We could not place the order. Try again.");
+    } finally {
+      setPlacing(false);
+    }
+  }
   useEffect(() => {
     let gone = false;
     overlapFn({ data: { days, start, freq } }).then(
@@ -17,6 +43,18 @@ export function Review({ profile, days, start, freq, homeUrl, onPickDate, onEdit
     };
   }, [days, start, freq]);
   const a = profile.address!;
+
+  if (placed) {
+    return (
+      <div role="status" className="flex flex-col gap-4">
+        <p className="type-title font-semibold">Order placed</p>
+        <p className="type-body text-muted-foreground">We will approve it and book your deliveries. Pay in cash when your food arrives.</p>
+        <a href={homeUrl} className={cn(buttonVariants({ size: "lg" }), "h-12 w-full rounded-full")}>
+          Go to my plan
+        </a>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -38,7 +76,17 @@ export function Review({ profile, days, start, freq, homeUrl, onPickDate, onEdit
         </p>
       ) : null}
       <div className="flex flex-col gap-3 border-t border-border pt-6">
-        <Button size="lg" className="h-12 w-full rounded-full" disabled aria-describedby="pay-locked">
+        {cod ? (
+          <Button size="lg" className="h-12 w-full rounded-full" disabled={placing || clash || !mealSizeId} onClick={() => void place()}>
+            {placing ? "Placing your order" : "Order, pay cash on delivery"}
+          </Button>
+        ) : null}
+        {refused ? (
+          <p role="alert" className="type-body-s text-destructive">
+            {refused}
+          </p>
+        ) : null}
+        <Button size="lg" variant="outline" className="h-12 w-full rounded-full" disabled aria-describedby="pay-locked">
           Pay by card
         </Button>
         <p id="pay-locked" className="type-body-s text-muted-foreground">

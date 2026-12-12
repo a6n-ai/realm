@@ -40,13 +40,15 @@ export type DeliveryRow = { id: string; date: string; status: string; cutoffAt: 
 export type ActivityData = Record<string, string | number | null>;
 export type ActivityRow = { id: string; type: string; createdAt: number; actorName: string | null; data: ActivityData | null };
 export type OrderDetail = OrderRow & { deliveryWeekdays: string[] | null; pricePerDayAed: number; discountAed: number; discountPct: number; addressText: string | null; notes: string | null; customerPhone: string | null; deliveries: DeliveryRow[]; activity: ActivityRow[] };
-export type OrderResult = { ok: true; id: string } | { ok: false; code: "invalid" | "not_found" | "overlap" | "too_late" | "start_too_soon" | "already_converted" };
+export type OrderResult = { ok: true; id: string } | { ok: false; code: "invalid" | "not_found" | "overlap" | "too_late" | "start_too_soon" | "already_converted" | "already_waiting" };
 
 type Raw = Record<string, string | number | null>;
 
 // What a tab means, given today in Dubai. "Ended" is an active order whose last day has passed.
 function tabWhere(tab: OrderTab, today: string): SQL {
   switch (tab) {
+    case "pending":
+      return sql`o.status = 'pending'`;
     case "active":
       return sql`o.status = 'active' AND s.first_date <= ${today} AND s.last_date >= ${today}`;
     case "upcoming":
@@ -133,10 +135,10 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
     async counts(): Promise<Record<OrderTab, number>> {
       const t = await today();
       const [r] = await db.all<Record<OrderTab, number>>(sql`SELECT
-          sum(${tabWhere("active", t)}) AS active, sum(${tabWhere("upcoming", t)}) AS upcoming,
+          sum(${tabWhere("pending", t)}) AS pending, sum(${tabWhere("active", t)}) AS active, sum(${tabWhere("upcoming", t)}) AS upcoming,
           sum(${tabWhere("ended", t)}) AS ended, sum(${tabWhere("cancelled", t)}) AS cancelled, count(*) AS "all"
         FROM orders o LEFT JOIN ${span(t)} s ON s.order_id = o.id WHERE o.organization_id = ${org}`);
-      return { active: r?.active ?? 0, upcoming: r?.upcoming ?? 0, ended: r?.ended ?? 0, cancelled: r?.cancelled ?? 0, all: r?.all ?? 0 };
+      return { pending: r?.pending ?? 0, active: r?.active ?? 0, upcoming: r?.upcoming ?? 0, ended: r?.ended ?? 0, cancelled: r?.cancelled ?? 0, all: r?.all ?? 0 };
     },
 
     async get(id: string): Promise<OrderDetail | null> {
@@ -173,7 +175,8 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       return { planKey: m.plan_key, planName: m.plan_name, tier: TIER_OF[m.tier], meals: m.meals, pricePerDay: m.base_price, ...priceOrder(m.base_price, days, rules, { frequencyId, mealSizeId, maxPct }) };
     },
 
-    async create(input: CreateOrderInput, actor: Actor): Promise<OrderResult> {
+    /** `waiting`: a customer's own order. It has no delivery days, so nothing is cooked until staff start it. */
+    async create(input: CreateOrderInput, actor: Actor, { waiting = false } = {}): Promise<OrderResult> {
       const { frequencies } = await createDeliveryOptionsService(db, org).list();
       const onSale = frequencies.filter((f) => f.active);
       const frequency = onSale.find((f) => f.id === input.frequencyId);
@@ -211,20 +214,31 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
           AND d.date BETWEEN ${dates[0]} AND ${dates.at(-1)} LIMIT 1`);
       if (clash) return { ok: false, code: "overlap" };
 
-      const ownerId = leadOwner ?? (await createOwnerService(db, org, now).assign("order", actor));
+      const picked = leadOwner ?? (await createOwnerService(db, org, now).assign("order", actor));
+      // With no owner rule the actor is picked, and a customer never owns their own order.
+      const ownerId = waiting && picked === actor.userId ? null : picked;
       const id = newId("ord");
       const at = now();
-      await atomic(db, () => [
-        sql`INSERT INTO orders (id, created_at, created_by, updated_at, updated_by, organization_id, customer_id, plan_key, tier, meals, days, delivery_weekdays, start_date,
+      // One waiting order each, checked in the write so two taps make one.
+      const free = waiting ? sql`NOT EXISTS (SELECT 1 FROM orders WHERE organization_id = ${org} AND customer_id = ${input.customerId} AND status = 'pending')` : sql`1 = 1`;
+      const insert = sql`INSERT INTO orders (id, created_at, created_by, updated_at, updated_by, organization_id, customer_id, plan_key, tier, meals, days, delivery_weekdays, start_date,
             price_per_day, discount_pct, discount, total, status, payment_status, address_id, address_text, notes, source, owner_id, meal_size_id)
-          VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${input.customerId}, ${price.planKey}, ${price.tier}, ${price.meals}, ${input.days}, ${frequency ? JSON.stringify(frequency.weekdays) : null},
-            ${input.startDate}, ${price.pricePerDay}, ${price.discountPct}, ${price.discount}, ${price.total}, 'active', 'unpaid', ${(address?.id as string) ?? null}, ${addressText}, ${input.notes ?? null}, 'staff', ${ownerId}, ${input.mealSizeId})`,
+          SELECT ${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${input.customerId}, ${price.planKey}, ${price.tier}, ${price.meals}, ${input.days}, ${frequency ? JSON.stringify(frequency.weekdays) : null},
+            ${input.startDate}, ${price.pricePerDay}, ${price.discountPct}, ${price.discount}, ${price.total}, ${waiting ? "pending" : "active"}, 'unpaid', ${(address?.id as string) ?? null}, ${addressText}, ${input.notes ?? null}, ${waiting ? "website" : "staff"}, ${ownerId}, ${input.mealSizeId}
+          WHERE ${free}`;
+      const created = activity(id, actor, "created", { plan: price.planKey, tier: price.tier, meals: price.meals, days: input.days, start: input.startDate, total: price.total, discount: price.discount, inquiry: input.inquiryId ?? null });
+      if (waiting) {
+        const [made] = await atomic(db, () => [insert, { onlyIfPreviousChanged: 1 as const, query: created }]);
+        return changedRows(made) ? { ok: true, id } : { ok: false, code: "already_waiting" };
+      }
+      await atomic(db, () => [
+        insert,
         ...dates.map(
           (d) => sql`INSERT INTO deliveries (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, date, status, cutoff_at)
             VALUES (${newId("dlv")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${id}, ${d}, 'scheduled', ${cutoffAt(d, rules)})`,
         ),
         emailStmt({ org, event: "order_created", key: `order_created:${id}`, customerId: input.customerId, at, vars: { planName: price.planName, days: input.days, startDate: input.startDate, total: price.total } }),
-        activity(id, actor, "created", { plan: price.planKey, tier: price.tier, meals: price.meals, days: input.days, start: input.startDate, total: price.total, discount: price.discount, inquiry: input.inquiryId ?? null }),
+        created,
         ...(input.inquiryId
           ? [
               sql`UPDATE inquiries SET stage = 'converted', order_id = ${id}, next_follow_up_at = NULL, updated_at = ${at}, updated_by = ${actor.userId}
@@ -235,6 +249,37 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
           : []),
       ]);
       return { ok: true, id };
+    },
+
+    /** Books the delivery days of a waiting order, from the day asked for or the earliest still open. */
+    async start(orderId: string, actor: Actor): Promise<OrderResult> {
+      const [o] = await db.all<Raw>(sql`SELECT o.status, o.customer_id, o.days, o.start_date, o.total, o.delivery_weekdays, coalesce(p.name, o.plan_key) AS plan_name
+        FROM orders o LEFT JOIN plans p ON p.organization_id = o.organization_id AND p.key = o.plan_key
+        WHERE o.id = ${orderId} AND o.organization_id = ${org}`);
+      if (!o || o.status !== "pending") return { ok: false, code: "not_found" };
+      const rules = orderRules(await rulesNow(), weekdaysOf(o.delivery_weekdays));
+      const earliest = toIso(startWindow(new Date(now()), rules).earliest);
+      const asked = o.start_date as string;
+      const dates = deliveryDates(asked > earliest ? asked : earliest, o.days as number, rules);
+      const [clash] = await db.all(sql`SELECT 1 FROM deliveries d JOIN orders x ON x.id = d.order_id
+        WHERE x.customer_id = ${o.customer_id} AND x.organization_id = ${org} AND x.status = 'active' AND d.status = 'scheduled'
+          AND d.date BETWEEN ${dates[0]} AND ${dates.at(-1)} LIMIT 1`);
+      if (clash) return { ok: false, code: "overlap" };
+
+      const at = now();
+      // Every row is written only while the order still waits, and the last statement ends the wait.
+      const waiting = sql`EXISTS (SELECT 1 FROM orders WHERE id = ${orderId} AND organization_id = ${org} AND status = 'pending')`;
+      const results = await atomic(db, () => [
+        ...dates.map(
+          (d) => sql`INSERT INTO deliveries (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, date, status, cutoff_at)
+            SELECT ${newId("dlv")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${orderId}, ${d}, 'scheduled', ${cutoffAt(d, rules)} WHERE ${waiting}`,
+        ),
+        emailStmt({ org, event: "order_created", key: `order_created:${orderId}`, customerId: o.customer_id as string, at, vars: { planName: o.plan_name as string, days: o.days as number, startDate: dates[0], total: o.total as number }, guard: waiting }),
+        sql`${activity(orderId, actor, "started", { start: dates[0] })} WHERE ${waiting}`,
+        sql`UPDATE orders SET status = 'active', start_date = ${dates[0]}, updated_at = ${at}, updated_by = ${actor.userId}
+          WHERE id = ${orderId} AND organization_id = ${org} AND status = 'pending'`,
+      ]);
+      return changedRows(results.at(-1)) ? { ok: true, id: orderId } : { ok: false, code: "not_found" };
     },
 
     /** Pause one day before its cut-off; the day is added back after the last delivery. */
@@ -361,14 +406,14 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       const [o] = await db.all<{ status: string; customer_id: string; plan_name: string }>(sql`SELECT o.status, o.customer_id, coalesce(p.name, o.plan_key) AS plan_name
         FROM orders o LEFT JOIN plans p ON p.organization_id = o.organization_id AND p.key = o.plan_key
         WHERE o.id = ${orderId} AND o.organization_id = ${org}`);
-      if (!o || o.status !== "active") return { ok: false, code: "not_found" };
+      if (!o || (o.status !== "active" && o.status !== "pending")) return { ok: false, code: "not_found" };
       const at = now();
       await atomic(db, () => [
         sql`UPDATE orders SET status = 'cancelled', updated_at = ${at}, updated_by = ${actor.userId} WHERE id = ${orderId} AND organization_id = ${org}`,
         sql`UPDATE deliveries SET status = 'cancelled', updated_at = ${at}, updated_by = ${actor.userId}
           WHERE order_id = ${orderId} AND organization_id = ${org} AND status <> 'cancelled' AND cutoff_at > ${at}`,
         activity(orderId, actor, "cancelled", {}),
-        emailStmt({ org, event: "order_cancelled", key: `order_cancelled:${orderId}`, customerId: o.customer_id, at, vars: { planName: o.plan_name } }),
+        emailStmt({ org, event: "order_cancelled", key: `order_cancelled:${orderId}`, customerId: o.customer_id, at, vars: { planName: o.plan_name, waiting: o.status === "pending" } }),
       ]);
       return { ok: true, id: orderId };
     },

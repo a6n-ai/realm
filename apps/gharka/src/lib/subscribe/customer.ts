@@ -2,11 +2,13 @@ import { atomic, newId } from "@foundry/database";
 import { sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import { normalizePhone } from "../customers/phone";
+import { createDeliveryOptionsService } from "../delivery-options/service";
 import { createOrderService, type OrderResult } from "../orders/service";
+import { codEnabled } from "../payments/cod";
 import type { AddressInput } from "../customers/schemas";
-import { toIso, startWindow } from "../plan-builder";
+import { DURATIONS, toIso, startWindow } from "../plan-builder";
 import { createSettingsService } from "../settings/service";
-import type { DeliveryInput } from "./schemas";
+import type { DeliveryInput, PlaceOrderInput } from "./schemas";
 
 export type LinkResult = { ok: true; customerId: string } | { ok: false; code: "unverified" | "conflict" };
 export type Profile = { name: string; ownName: boolean; phone: string | null; dietary: string | null; address: AddressInput | null };
@@ -155,6 +157,18 @@ const ownedOrder = async (db: CrmDb, org: string, customerId: string, orderId: s
     WHERE o.id = ${orderId} AND o.customer_id = ${customerId} AND o.organization_id = ${org}`);
   return o;
 };
+
+/**
+ * A cash on delivery order from the public stepper. It waits for staff to start it; price, plan and
+ * address come from the server, and only a length on sale is taken.
+ */
+export async function placeOrder(db: CrmDb, org: string, customerId: string, user: LinkUser, input: PlaceOrderInput, now: () => number = Date.now): Promise<OrderResult> {
+  const [cod, profile, { durations }] = await Promise.all([codEnabled(db, org), profileOf(db, org, customerId), createDeliveryOptionsService(db, org).list()]);
+  const on = durations.filter((d) => d.active).map((d) => d.days);
+  if (!cod || !profile.phone || !profile.address || !(on.length ? on : DURATIONS.map((d) => d.days)).includes(input.days)) return { ok: false, code: "invalid" };
+  const actor = { userId: user.id, name: user.name, organizationId: org, role: "customer", permissions: [] };
+  return createOrderService(db, org, now).create({ customerId, mealSizeId: input.mealSizeId, days: input.days, startDate: input.start, frequencyId: input.freq }, actor, { waiting: true });
+}
 
 /** One of this customer's own orders with every delivery day; null for anyone else's. Cut-offs and staff ids stay on the server. */
 export async function myDeliveries(db: CrmDb, org: string, customerId: string, orderId: string, now: () => number = Date.now): Promise<MyDeliveries | null> {

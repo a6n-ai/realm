@@ -19,7 +19,7 @@ const COPY: Record<NotifyEvent, Copy> = {
   }),
   order_cancelled: (v, kitchen) => ({
     subject: `Your ${kitchen} order is cancelled`,
-    lines: [`Your ${v.planName} order is cancelled. Meals that were already past their cutoff are still delivered.`],
+    lines: [`Your ${v.planName} order is cancelled. ${v.waiting ? "No deliveries were booked." : "Meals that were already past their cutoff are still delivered."}`],
   }),
   payment_received: (v) => ({
     subject: `We received ${aed(v.amount)}`,
