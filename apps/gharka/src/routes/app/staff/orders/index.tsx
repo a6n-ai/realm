@@ -11,7 +11,7 @@ import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router"
 import { BoxIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { NewOrderDialog } from "../../../../components/orders/new-order";
-import { mealsLabel, OrderStatus, PaymentStatus, shortDate, tierLabel } from "../../../../components/orders/format";
+import { OrderStatus, PaymentStatus, shortDate, tierLabel } from "../../../../components/orders/format";
 import { Panel } from "@foundry/ui/admin/panel";
 import { PageHeader } from "../../../../components/shell/page-header";
 import { errorText } from "../../../../lib/error-copy";
@@ -91,7 +91,7 @@ function OrdersPage() {
             { header: "Customer", kind: "name", cell: (o) => o.customerName },
             { header: "Plan", cell: (o) => `${o.planName} · ${tierLabel(o.tier)}` },
             { header: "Owner", secondary: true, cell: (o) => o.ownerName ?? "—" },
-            { header: "Meals", secondary: true, cell: (o) => mealsLabel(o.meals) },
+            { header: "Meals", secondary: true, cell: (o) => o.mealsLabel },
             { header: "Next", cell: (o) => (o.status === "cancelled" ? "—" : shortDate(o.nextDate)) },
             { header: "Left", numeric: true, cell: (o) => `${o.remaining}/${o.days}` },
             { header: "Total", numeric: true, secondary: true, cell: (o) => formatAed(o.totalAed) },

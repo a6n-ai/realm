@@ -5,8 +5,8 @@ import { missingStep, type Offer, parseChoices, rulesFor, sizeFor, withDefaults 
 // Tue 8 Dec 2026, 10:00 in Dubai: the earliest start is Wed 9 Dec.
 const offer: Offer = {
   sizes: [
-    { id: "msz_full", planKey: "balanced", planName: "Balanced", tier: "M", meals: "full", name: "Full day", priceAed: 90 },
-    { id: "msz_ld", planKey: "balanced", planName: "Balanced", tier: "M", meals: "ld", name: "Lunch + dinner", priceAed: 75 },
+    { id: "msz_full", planKey: "balanced", planName: "Balanced", tier: "M", meals: "full", name: "Full day", priceAed: 90, times: [], prices: {} },
+    { id: "msz_ld", planKey: "balanced", planName: "Balanced", tier: "M", meals: "ld", name: "Lunch + dinner", priceAed: 75, times: [], prices: {} },
   ],
   plans: [],
   frequencies: [],

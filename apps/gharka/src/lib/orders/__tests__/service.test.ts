@@ -20,6 +20,7 @@ beforeEach(async () => {
     env.DB.prepare("delete from customer_addresses"),
     env.DB.prepare("delete from customers"),
     env.DB.prepare("delete from discounts"),
+    env.DB.prepare("delete from kitchen_settings"),
     env.DB.prepare("delete from users"),
     env.DB.prepare("insert into users (id, name, email, status, created_at, updated_at) values ('usr_o', 'Olive', 'o@x.io', 'active', ?, ?)").bind(NOW, NOW),
     env.DB.prepare("insert into customers (id, created_at, updated_at, organization_id, name, phone) values ('cus_a', ?, ?, ?, 'Asha', '0501234567')").bind(NOW, NOW, TEST_ORG),
@@ -116,7 +117,7 @@ test("a new order takes the owner the rule picks, and the creator keeps it witho
 
 test("a part day is priced from its meal size, which fills plan, tier and meals", async () => {
   const id = await create({ mealSizeId: "msz_ld" });
-  expect(await svc().get(id)).toMatchObject({ pricePerDayAed: 54, totalAed: 324, planKey: "balanced", tier: "M", meals: "ld" });
+  expect(await svc().get(id)).toMatchObject({ pricePerDayAed: 54, totalAed: 324, planKey: "balanced", tier: "M", meals: "lunch,dinner" });
   expect(await env.DB.prepare("select meal_size_id from orders where id = ?").bind(id).first()).toEqual({ meal_size_id: "msz_ld" });
 });
 
@@ -135,7 +136,7 @@ test("an inactive, unknown or other kitchen's meal size is refused", async () =>
 });
 
 test("the new-order form is offered the active meal sizes of active plans", async () => {
-  expect(await svc().mealSizes()).toEqual([
+  expect(await svc().mealSizes()).toMatchObject([
     { id: "msz_full", planKey: "balanced", planName: "Balanced", tier: "M", meals: "full", name: "Balanced Medium, Full day", priceAed: 90 },
     { id: "msz_ld", planKey: "balanced", planName: "Balanced", tier: "M", meals: "ld", name: "Balanced Medium, Lunch and dinner", priceAed: 54 },
   ]);
@@ -197,4 +198,52 @@ test("a paused day another order has since taken cannot be resumed", async () =>
   await svc().pauseDay(first, "2026-12-09", owner);
   await create({ days: 1 });
   expect(await svc().resumeDay(first, "2026-12-09", owner)).toEqual({ ok: false, code: "overlap" });
+});
+
+test("a size sells every valid pick of its meal times, priced by share", async () => {
+  const [size] = await svc().mealSizes();
+  expect(size.times.map((t) => t.key)).toEqual(["breakfast", "mid_morning", "lunch", "evening_snack", "dinner"]);
+  expect(size.priceAed).toBe(90);
+  expect(size.prices["lunch,dinner"]).toBe(45);
+  expect(size.prices["breakfast,lunch,dinner"]).toBe(68);
+  expect(size.prices["breakfast,mid_morning"]).toBeUndefined();
+});
+
+test("an order stores the picked meal times in their own order and costs the pick", async () => {
+  const id = await create({ meals: ["dinner", "lunch"] });
+  expect(await svc().get(id)).toMatchObject({ meals: "lunch,dinner", mealsLabel: "Lunch, Dinner", pricePerDayAed: 45, totalAed: 270 });
+  expect((await svc().list({ tab: "all", page: 1 })).rows[0].mealsLabel).toBe("Lunch, Dinner");
+});
+
+test("without a pick the order takes all the size's meal times", async () => {
+  expect(await svc().get(await create())).toMatchObject({
+    meals: "breakfast,mid_morning,lunch,evening_snack,dinner",
+    mealsLabel: "Breakfast, Mid-morning, Lunch, Evening snack, Dinner",
+    pricePerDayAed: 90,
+  });
+});
+
+test("an order from before picks still reads by its old meal name", async () => {
+  const id = await create();
+  await env.DB.prepare("update orders set meals = 'ld' where id = ?").bind(id).run();
+  expect((await svc().get(id))?.mealsLabel).toBe("Lunch + dinner");
+});
+
+test("a pick the size cannot sell is refused", async () => {
+  expect(await svc().create({ ...base, meals: ["lunch"] }, owner)).toEqual({ ok: false, code: "invalid" });
+  expect(await svc().create({ ...base, meals: ["lunch", "lunch"] }, owner)).toEqual({ ok: false, code: "invalid" });
+  expect(await svc().create({ ...base, meals: [] }, owner)).toEqual({ ok: false, code: "invalid" });
+  await env.DB.prepare("update meal_times set active = 0 where key = 'lunch'").run();
+  expect(await svc().create({ ...base, meals: ["lunch", "dinner"] }, owner)).toEqual({ ok: false, code: "invalid" });
+});
+
+test("a size whose items have no meal time is not sold", async () => {
+  await env.DB.prepare("update meal_size_items set meal_time_id = null").run();
+  expect(await svc().mealSizes()).toEqual([]);
+});
+
+test("the fixed daily cost does not scale with the pick", async () => {
+  await env.DB.prepare("insert into kitchen_settings (id, created_at, updated_at, organization_id, data) values ('kst_1', ?, ?, ?, ?)")
+    .bind(NOW, NOW, TEST_ORG, JSON.stringify({ packagingPerDay: 5, deliveryPerDay: 10, labourPerDay: 5 })).run();
+  expect((await svc().mealSizes())[0].prices).toMatchObject({ "lunch,dinner": 55, "breakfast,lunch,dinner": 73 });
 });

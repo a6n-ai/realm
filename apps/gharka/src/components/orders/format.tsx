@@ -1,9 +1,8 @@
 import { Badge } from "@foundry/ui/admin/badge";
-import { fromIso, MEAL_OPTIONS } from "../../lib/plan-builder";
+import { fromIso } from "../../lib/plan-builder";
 
 const TIER = { S: "Small", M: "Medium", L: "Large" } as const;
 export const tierLabel = (t: string) => TIER[t as keyof typeof TIER] ?? t;
-export const mealsLabel = (m: string) => MEAL_OPTIONS.find((o) => o.id === m)?.short ?? m;
 export const shortDate = (iso: string | null) =>
   iso ? new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(fromIso(iso)) : "—";
 

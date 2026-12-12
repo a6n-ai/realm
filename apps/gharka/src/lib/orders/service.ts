@@ -5,11 +5,13 @@ import type { Actor } from "../auth/actor";
 import { createDeliveryOptionsService } from "../delivery-options/service";
 import { priceOrder } from "../discounts/pricing";
 import { createDiscountService } from "../discounts/service";
-import { fromIso, isDeliveryDay, type MealsId, type PortionId, startWindow, TIER_OF, toIso } from "../plan-builder";
+import { fromIso, isDeliveryDay, MEAL_OPTIONS, type MealsId, type PortionId, startWindow, TIER_OF, toIso } from "../plan-builder";
+import { createMealTimeService } from "../meal-times/service";
 import { emailStmt } from "../notify/outbox";
 import { createOwnerService } from "../owners/service";
 import { orderRules } from "../rules";
 import { createSettingsService } from "../settings/service";
+import { isValidPick, type MealTime, type PickItem, pickKey, pickLabel, pickPrice, validPicks } from "./meal-pick";
 import { cutoffAt, deliveryDates, nextDeliveryAfter } from "./schedule";
 import type { CreateOrderInput, OrderListInput, OrderTab } from "./schemas";
 
@@ -25,6 +27,7 @@ export type OrderRow = {
   planName: string;
   tier: string;
   meals: string;
+  mealsLabel: string;
   days: number;
   startDate: string;
   lastDate: string | null;
@@ -35,7 +38,7 @@ export type OrderRow = {
   paymentStatus: string;
   createdAt: number;
 };
-export type SellableMealSize = { id: string; planKey: string; planName: string; tier: "S" | "M" | "L"; meals: MealsId; name: string; priceAed: number };
+export type SellableMealSize = { id: string; planKey: string; planName: string; tier: "S" | "M" | "L"; meals: MealsId; name: string; priceAed: number; times: MealTime[]; prices: Record<string, number> };
 export type DeliveryRow = { id: string; date: string; status: string; cutoffAt: number; makeupFor: string | null; holidayId: string | null };
 export type ActivityData = Record<string, string | number | null>;
 export type ActivityRow = { id: string; type: string; createdAt: number; actorName: string | null; data: ActivityData | null };
@@ -85,14 +88,37 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
     return new Set(rows.map((r) => r.date));
   };
 
-  // What can be sold: an active meal size of an active plan in this kitchen.
-  const sellable = (where: SQL = sql`1 = 1`) =>
-    db.all<{ id: string; plan_key: string; plan_name: string; tier: PortionId; meals: MealsId; name: string; base_price: number }>(
-      sql`SELECT m.id, p.key AS plan_key, p.name AS plan_name, m.tier, m.composition_key AS meals, m.name, m.base_price
-        FROM meal_sizes m JOIN plans p ON p.id = m.plan_id AND p.organization_id = m.organization_id
-        WHERE m.organization_id = ${org} AND m.active = 1 AND p.active = 1 AND m.composition_key IS NOT NULL AND ${where}
-        ORDER BY p.sort_order, CASE m.tier WHEN 'small' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END, m.rowid`,
-    );
+  const mealTimes = createMealTimeService(db, org);
+
+  // What can be sold: an active meal size of an active plan in this kitchen with at least one valid pick. `prices` are fils per pickKey.
+  const sellable = async (where: SQL = sql`1 = 1`) => {
+    const from = sql`FROM meal_sizes m JOIN plans p ON p.id = m.plan_id AND p.organization_id = m.organization_id
+      WHERE m.organization_id = ${org} AND m.active = 1 AND p.active = 1 AND m.composition_key IS NOT NULL AND ${where}`;
+    const [sizes, items, times, fixed] = await Promise.all([
+      db.all<{ id: string; plan_key: string; plan_name: string; tier: PortionId; meals: MealsId; name: string; base_price: number }>(
+        sql`SELECT m.id, p.key AS plan_key, p.name AS plan_name, m.tier, m.composition_key AS meals, m.name, m.base_price ${from}
+          ORDER BY p.sort_order, CASE m.tier WHEN 'small' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END, m.rowid`,
+      ),
+      // An item with no time, or a switched-off one, still counts towards the size's whole share.
+      db.all<PickItem & { mealSizeId: string }>(sql`SELECT i.meal_size_id AS mealSizeId, coalesce(t.key, '') AS time, i.tu_amount AS tuAmount, coalesce(t.price_multiplier, 100) AS multiplier
+        FROM meal_size_items i LEFT JOIN meal_times t ON t.id = i.meal_time_id AND t.organization_id = i.organization_id
+        WHERE i.organization_id = ${org} AND i.meal_size_id IN (SELECT m.id ${from})`),
+      mealTimes.list(),
+      mealTimes.fixedFils(),
+    ]);
+    return sizes.flatMap((m) => {
+      const own = items.filter((i) => i.mealSizeId === m.id);
+      const offered: MealTime[] = times.filter((t) => t.active && own.some((i) => i.time === t.key)).map(({ key, label, icon, main }) => ({ key, label, icon, main }));
+      const prices: Record<string, number> = Object.fromEntries(validPicks(offered).map((key) => [key, pickPrice(m.base_price, fixed, own, key.split(","))]));
+      return Object.keys(prices).length ? [{ ...m, times: offered, prices }] : [];
+    });
+  };
+
+  const allTimes = (times: MealTime[]) => times.map((t) => t.key);
+
+  // Orders from before picks hold a composition key, so those names stay readable.
+  const timeLabels = async () =>
+    new Map<string, string>([...MEAL_OPTIONS.map((o) => [o.id, o.short] as const), ...(await mealTimes.list()).map((t) => [t.key, t.label] as const)]);
 
   const select = (t: string) => sql`SELECT o.*, w.name AS owner_name, c.name AS customer_name, c.phone AS customer_phone, coalesce(p.name, o.plan_key) AS plan_name,
       s.first_date, s.last_date, s.next_date, coalesce(s.remaining, 0) AS remaining
@@ -101,7 +127,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
     LEFT JOIN plans p ON p.organization_id = o.organization_id AND p.key = o.plan_key
     LEFT JOIN ${span(t)} s ON s.order_id = o.id`;
 
-  const toRow = (r: Raw): OrderRow => ({
+  const toRow = (r: Raw, labels: Map<string, string>): OrderRow => ({
     id: r.id as string,
     customerId: r.customer_id as string,
     customerName: r.customer_name as string,
@@ -110,6 +136,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
     planName: r.plan_name as string,
     tier: r.tier as string,
     meals: r.meals as string,
+    mealsLabel: pickLabel(labels, r.meals as string),
     days: r.days as number,
     startDate: r.start_date as string,
     lastDate: r.last_date as string | null,
@@ -129,7 +156,8 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
         ${input.customerId ? sql`AND o.customer_id = ${input.customerId}` : sql``}
         ${like ? sql`AND (lower(c.name) LIKE ${like} OR c.phone LIKE ${like} OR o.id LIKE ${like})` : sql``}
         ORDER BY o.created_at DESC LIMIT ${ORDER_PAGE + 1} OFFSET ${(input.page - 1) * ORDER_PAGE}`);
-      return { rows: rows.slice(0, ORDER_PAGE).map(toRow), hasNext: rows.length > ORDER_PAGE };
+      const labels = await timeLabels();
+      return { rows: rows.slice(0, ORDER_PAGE).map((r) => toRow(r, labels)), hasNext: rows.length > ORDER_PAGE };
     },
 
     async counts(): Promise<Record<OrderTab, number>> {
@@ -144,13 +172,14 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
     async get(id: string): Promise<OrderDetail | null> {
       const [r] = await db.all<Raw>(sql`${select(await today())} WHERE o.id = ${id} AND o.organization_id = ${org}`);
       if (!r) return null;
-      const [deliveries, activity] = await Promise.all([
+      const [labels, deliveries, activity] = await Promise.all([
+        timeLabels(),
         db.all<Raw>(sql`SELECT id, date, status, cutoff_at, makeup_for, holiday_id FROM deliveries WHERE order_id = ${id} AND organization_id = ${org} ORDER BY date`),
         db.all<Raw>(sql`SELECT a.id, a.type, a.created_at, a.data, u.name AS actor_name FROM order_activity a LEFT JOIN users u ON u.id = a.created_by
           WHERE a.order_id = ${id} AND a.organization_id = ${org} ORDER BY a.created_at DESC, a.rowid DESC LIMIT 50`),
       ]);
       return {
-        ...toRow(r),
+        ...toRow(r, labels),
         pricePerDayAed: (r.price_per_day as number) / 100,
         discountAed: (r.discount as number) / 100,
         discountPct: r.discount_pct as number,
@@ -164,15 +193,29 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
     },
 
     async mealSizes(): Promise<SellableMealSize[]> {
-      return (await sellable()).map((m) => ({ id: m.id, planKey: m.plan_key, planName: m.plan_name, tier: TIER_OF[m.tier], meals: m.meals, name: m.name, priceAed: m.base_price / 100 }));
+      return (await sellable()).map((m) => ({
+        id: m.id,
+        planKey: m.plan_key,
+        planName: m.plan_name,
+        tier: TIER_OF[m.tier],
+        meals: m.meals,
+        name: m.name,
+        times: m.times,
+        priceAed: m.prices[pickKey(m.times, allTimes(m.times))] / 100,
+        prices: Object.fromEntries(Object.entries(m.prices).map(([key, fils]) => [key, fils / 100])),
+      }));
     },
 
-    /** Price a meal size on the server: the client never sends money. Null when it cannot be sold. */
-    async quote(mealSizeId: string, days: number, frequencyId?: string) {
+    /** Price a meal size on the server: the client never sends money. Null when it or the pick cannot be sold. */
+    async quote(mealSizeId: string, days: number, frequencyId?: string, meals?: string[]) {
       const discounts = createDiscountService(db, org);
       const [[m], rules, maxPct] = await Promise.all([sellable(sql`m.id = ${mealSizeId}`), discounts.active(await today()), discounts.cap()]);
       if (!m) return null;
-      return { planKey: m.plan_key, planName: m.plan_name, tier: TIER_OF[m.tier], meals: m.meals, pricePerDay: m.base_price, ...priceOrder(m.base_price, days, rules, { frequencyId, mealSizeId, maxPct }) };
+      const picked = meals ?? allTimes(m.times);
+      if (!isValidPick(m.times, picked)) return null;
+      const key = pickKey(m.times, picked);
+      const pricePerDay = m.prices[key];
+      return { planKey: m.plan_key, planName: m.plan_name, tier: TIER_OF[m.tier], meals: key, pricePerDay, ...priceOrder(pricePerDay, days, rules, { frequencyId, mealSizeId, maxPct }) };
     },
 
     /** `waiting`: a customer's own order. It has no delivery days, so nothing is cooked until staff start it. */
@@ -187,7 +230,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       if (start < startWindow(new Date(now()), rules).earliest) return { ok: false, code: "start_too_soon" };
       const [customer] = await db.all<{ id: string }>(sql`SELECT id FROM customers WHERE id = ${input.customerId} AND organization_id = ${org}`);
       if (!customer) return { ok: false, code: "not_found" };
-      const price = await this.quote(input.mealSizeId, input.days, frequency?.id);
+      const price = await this.quote(input.mealSizeId, input.days, frequency?.id, input.meals);
       if (!price) return { ok: false, code: "invalid" };
 
       const [address] = await db.all<Raw>(sql`SELECT id, building, street, area, emirate, instructions FROM customer_addresses
