@@ -23,8 +23,11 @@ type Due = {
   attempts: number;
 };
 
-/** Sends what is due. Claiming is one statement, so the request and the cron never send the same row. */
-export async function forwardOutbox(db: CrmDb, mailer: Mailer, now: () => number = Date.now): Promise<void> {
+/**
+ * Sends what is due. Claiming is one statement, so the request, the cron and the queue never send the same row.
+ * Returns when the earliest row still waiting is due (null when nothing waits), so the caller can wake itself then.
+ */
+export async function forwardOutbox(db: CrmDb, mailer: Mailer, now: () => number = Date.now): Promise<number | null> {
   const at = now();
   const due = await db.all<Due>(sql`UPDATE relay_outbox SET lease_until = ${at + LEASE_MS} WHERE id IN (
       SELECT id FROM relay_outbox WHERE status = 'pending' AND next_attempt_at <= ${at} AND (lease_until IS NULL OR lease_until <= ${at})
@@ -54,4 +57,6 @@ export async function forwardOutbox(db: CrmDb, mailer: Mailer, now: () => number
         next_attempt_at = ${at + 60_000 * 4 ** (attempts - 1)}, lease_until = NULL, last_error = ${error.slice(0, 500)} WHERE id = ${row.id}`);
     }
   }
+  const [next] = await db.all<{ at: number | null }>(sql`SELECT min(next_attempt_at) AS at FROM relay_outbox WHERE status = 'pending'`);
+  return next?.at ?? null;
 }

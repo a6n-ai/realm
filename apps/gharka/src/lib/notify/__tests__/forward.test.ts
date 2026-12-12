@@ -65,3 +65,12 @@ test("a failed send waits and retries, and gives up after six tries", async () =
   }
   expect((await rows())[0]).toMatchObject({ status: "failed", attempts: 6 });
 });
+
+test("it reports when the next pending row is due, and null when nothing waits", async () => {
+  await queue("k1");
+  const mailer = createMemoryMailer();
+  mailer.failEvents(true);
+  expect(await forwardOutbox(db(), mailer, () => NOW)).toBe(NOW + 60_000);
+  mailer.failEvents(false);
+  expect(await forwardOutbox(db(), mailer, () => NOW + 60_000)).toBeNull();
+});

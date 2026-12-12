@@ -1,4 +1,5 @@
 import type { RelayRpcLike } from "./lib/mail/mailer";
+import type { OutboxMessage } from "./lib/notify/flush";
 import type { SecretValue } from "./lib/secrets";
 
 declare global {
@@ -7,6 +8,8 @@ declare global {
       DB: D1Database;
       RELAY: Fetcher & RelayRpcLike;
       ASSETS: Fetcher;
+      // Wakes the outbox sender for retries. Unbound in dev and tests: the cron alone sends there.
+      OUTBOX?: Queue<OutboxMessage>;
       BETTER_AUTH_URL: string;
       PUBLIC_URL: string;
       BETTER_AUTH_SECRET: SecretValue;
