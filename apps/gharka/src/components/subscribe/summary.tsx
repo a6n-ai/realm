@@ -1,5 +1,5 @@
 import { cn } from "@foundry/ui/cn";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { formatAed } from "../../lib/plan-builder";
 import type { Quote } from "../../lib/subscribe/public";
 import { quoteFn } from "../../lib/subscribe/public.fns";
@@ -25,6 +25,53 @@ export function useQuote(size: string | undefined, days: number | undefined, fre
     // `key` is these three values.
   }, [key]);
   return state?.key === key ? state.quote : undefined;
+}
+
+/** Counts from what is shown to the new total, so a pick that adds or drops a meal visibly moves the price. */
+function useTween(target: number | null) {
+  const [shown, setShown] = useState(target ?? 0);
+  const from = useRef(shown);
+  useEffect(() => {
+    if (target === null) return;
+    if (target === from.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      from.current = target;
+      setShown(target);
+      return;
+    }
+    const start = from.current;
+    const t0 = performance.now();
+    let frame = 0;
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - t0) / 550);
+      const eased = 1 - (1 - p) ** 4;
+      from.current = p === 1 ? target : start + (target - start) * eased;
+      setShown(from.current);
+      if (p < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [target]);
+  return shown;
+}
+
+/** The total, animated. The price a screen reader hears is the final one, not every frame. */
+export function AnimatedTotal({ quote }: { quote: Quote | null | undefined }) {
+  const last = useRef<number | null>(null);
+  if (quote) last.current = quote.totalAed;
+  const target = quote === null ? null : quote ? quote.totalAed : last.current;
+  const shown = useTween(target);
+  if (target === null) return <>{totalText(quote)}</>;
+  const cents = Math.round(target * 100) % 100 !== 0;
+  return (
+    <>
+      <span aria-hidden className="tabular-nums">
+        {formatAed(cents ? Math.round(shown * 100) / 100 : Math.round(shown))}
+      </span>
+      <span className="sr-only" aria-live="polite">
+        {quote ? formatAed(target) : "Updating"}
+      </span>
+    </>
+  );
 }
 
 export const totalText = (quote: Quote | null | undefined) => (quote ? formatAed(quote.totalAed) : quote === null ? "Not available" : "Pricing");
@@ -57,8 +104,8 @@ export function PlanSummary({ planName, line, rows, quote, art }: { planName: st
             <span className="type-title font-semibold">Total</span>
             {quote ? <span className="type-caption text-muted-foreground">{formatAed(quote.pricePerDayAed)} a day</span> : null}
           </p>
-          <p className="type-price font-bold tracking-tight" aria-live="polite">
-            {totalText(quote)}
+          <p className="type-price font-bold tracking-tight">
+            <AnimatedTotal quote={quote} />
           </p>
         </div>
       </div>

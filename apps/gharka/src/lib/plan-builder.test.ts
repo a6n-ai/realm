@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatAed, fromIso, lastDelivery, offeredPlans, startWindow, toIso } from "./plan-builder";
+import { formatAed, fromIso, lastDelivery, offeredPlans, portionKcal, startWindow, toIso } from "./plan-builder";
 
 describe("plan builder", () => {
   it("matches the Figma example: 26 days from Wed 9 Dec ends Thu 7 Jan", () => {
@@ -22,5 +22,10 @@ describe("plan builder", () => {
 
   it("shows two decimals only when there are fils", () => {
     expect([93.5, 280.5, 2431, 93.1 * 10].map(formatAed)).toEqual(["AED 93.50", "AED 280.50", "AED 2,431", "AED 931"]);
+  });
+
+  it("scales a plan's Medium kcal for the other portions", () => {
+    expect(["small", "medium", "large"].map((p) => portionKcal(2100, p as "small"))).toEqual(["1,785", "2,100", "2,415"]);
+    expect(["small", "medium", "large"].map((p) => portionKcal(2800, p as "small"))).toEqual(["2,380", "2,800", "3,220"]);
   });
 });

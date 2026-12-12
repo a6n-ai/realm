@@ -3,7 +3,8 @@ import { type BusinessRules, orderRules } from "../rules";
 import type { SellableMealSize } from "../orders/service";
 
 export type Offer = {
-  sizes: SellableMealSize[];
+  sizes: (SellableMealSize & { kcalMin?: number; kcalMax?: number })[];
+  plans: { key: string; image: string | null }[];
   frequencies: { id: string; name: string; weekdays: string[] }[];
   durations: number[];
   rules: BusinessRules;
@@ -49,7 +50,7 @@ export function parseChoices(search: Record<string, unknown>): ChoiceSearch {
 // The model-facing label has a middle dot; screens say it in words.
 export const mealsText = (id: MealsId) => (id === "full" ? "Full day, 5 meals" : MEAL_OPTIONS.find((m) => m.id === id)!.short);
 
-export function sizeFor(sizes: SellableMealSize[], c: ChoiceSearch): SellableMealSize | undefined {
+export function sizeFor<T extends SellableMealSize>(sizes: T[], c: ChoiceSearch): T | undefined {
   if (!c.plan || !c.portion || !c.meals) return undefined;
   return sizes.find((s) => s.planKey === c.plan && s.tier === TIER_OF[c.portion!] && s.meals === c.meals);
 }
@@ -127,4 +128,12 @@ export function withDefaults(c: ChoiceSearch, offer: Offer): ChoiceSearch {
   out.start = start && start >= earliest && isDeliveryDay(start, rules) ? toIso(start) : toIso(earliest);
 
   return out;
+}
+
+/** "2,100" or "1,950 to 2,150": what a size's recipes add up to in a day. Null while the catalogue has no calories for it. */
+export function kcalText(size: { kcalMin?: number; kcalMax?: number } | undefined): string | null {
+  if (!size?.kcalMax || size.kcalMax <= 0) return null;
+  const n = (v: number) => Math.round(v).toLocaleString("en-US");
+  const min = size.kcalMin ?? size.kcalMax;
+  return n(min) === n(size.kcalMax) ? n(size.kcalMax) : `${n(min)} to ${n(size.kcalMax)}`;
 }

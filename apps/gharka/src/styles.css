@@ -470,3 +470,15 @@ html:active-view-transition-type(page)::view-transition-new(thali):only-child { 
     overflow: visible;
   }
 }
+
+/* Step 2: the chosen plate settles in. Transform only; reduced motion keeps the final state. */
+@keyframes plate-settle { 0% { scale: 0.85; rotate: -14deg; } 60% { scale: 1.06; } 100% { scale: 1; rotate: 0deg; } }
+[data-public] [data-portion][aria-checked="true"] img { animation: plate-settle 450ms var(--ease-soft) both; }
+@media (prefers-reduced-motion: reduce) {
+  [data-public] [data-portion][aria-checked="true"] img { animation: none; }
+}
+
+@keyframes step-pop { from { scale: 0.6; opacity: 0.4; } 60% { scale: 1.18; } to { scale: 1; opacity: 1; } }
+[data-public] [data-step="now"] > span:first-child > svg,
+[data-public] [data-step="done"] > span:first-child > svg { animation: step-pop 450ms var(--ease-soft) both; }
+@media (prefers-reduced-motion: reduce) { [data-public] [data-step] > span:first-child > svg { animation: none; } }

@@ -33,6 +33,7 @@ export const updatePlanSchema = z.object({
   id,
   name: z.string().trim().min(1).max(64),
   description: z.string().trim().max(500).optional(),
+  image: z.union([z.literal(""), z.url({ protocol: /^https$/ }).max(2000)]).optional(),
   kcal: tiers(z.number().int().positive()),
   protein: tiers(z.number().int().min(0).nullable()),
 });

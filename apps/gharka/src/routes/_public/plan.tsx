@@ -1,21 +1,23 @@
 import { Button, buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
-import { ChevronLeft } from "lucide-react";
 import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import summaryPlate from "../../assets/plates/summary-balanced.webp";
 import { PLANS } from "../../components/home/content";
-import { CARD, DateTile, Pill, Plate, SplitTitle } from "../../components/home/parts";
+import { CARD, Pill, Plate, SplitTitle } from "../../components/home/parts";
 import { Finish, FINISH_TITLES, useAccount } from "../../components/subscribe/finish";
+import { DatePicker } from "../../components/subscribe/date-picker";
+import { DurationPicker } from "../../components/subscribe/duration-picker";
+import { DayDial, PortionPlates } from "../../components/subscribe/meal-picker";
 import { StepProgress } from "../../components/subscribe/step-progress";
-import { PlanSummary, quoteKey, totalText, useQuote } from "../../components/subscribe/summary";
+import { AnimatedTotal, PlanSummary, quoteKey, useQuote } from "../../components/subscribe/summary";
 import { getSignUpConfigFn } from "../../lib/auth/sign-up.fns";
 import { hourLabel } from "../../lib/clock";
-import { addDays, DURATIONS, formatAed, formatDay, fromIso, isDeliveryDay, lastDelivery, MEAL_OPTIONS, PORTIONS, startWindow, TIER_OF, toIso } from "../../lib/plan-builder";
+import { addDays, DURATIONS, formatAed, formatDay, fromIso, isDeliveryDay, lastDelivery, MEAL_OPTIONS, PORTIONS, portionKcal, startWindow, TIER_OF, toIso } from "../../lib/plan-builder";
 import { cutoffHourOn, deliveryDaysLabel } from "../../lib/rules";
 import { pageHead } from "../../lib/site";
 import { getSiteUrls } from "../../lib/site.fns";
-import { type ChoiceSearch, mealsText, type Offer, parseChoices, rulesFor, sizeFor, withDefaults } from "../../lib/subscribe/choices";
+import { type ChoiceSearch, kcalText, mealsText, type Offer, parseChoices, rulesFor, sizeFor, withDefaults } from "../../lib/subscribe/choices";
 import { offerFn, quoteFn } from "../../lib/subscribe/public.fns";
 import { STEP_NAMES } from "../../lib/subscribe/steps";
 
@@ -38,6 +40,15 @@ function Group({ title, aside, children }: { title: string; aside?: string; chil
   );
 }
 
+/** A picture set on the plan in the catalogue wins over the bundled plate. */
+const pictureOf = (offer: Offer, key: string) => offer.plans.find((p) => p.key === key)?.image ?? undefined;
+
+/** The plan's Medium full day from the catalogue; the written blurb only while the catalogue has no calories. */
+function planKcal(sizes: Offer["sizes"], blurb: string | undefined) {
+  const medium = sizes.find((x) => x.tier === "M" && x.meals === "full") ?? sizes[0];
+  return kcalText(medium) ?? blurb?.match(/([\d,]+) kcal a day/)?.[1] ?? "";
+}
+
 function PlanStepper() {
   const { appUrl } = layout.useLoaderData();
   const { offer, initial, siteKey } = Route.useLoaderData();
@@ -49,7 +60,6 @@ function PlanStepper() {
   const c = withDefaults(search, offer);
   const size = sizeFor(offer.sizes, c);
   const quote = useQuote(size?.id, c.days, c.freq, initial);
-  const [moreDates, setMoreDates] = useState(false);
 
   const heading = useRef<HTMLHeadingElement>(null);
   const shown = useRef(step);
@@ -79,10 +89,13 @@ function PlanStepper() {
   const { today, earliest } = startWindow(new Date(offer.now), rules);
   const start = fromIso(c.start!);
   const days = c.days!;
-  const dates = Array.from({ length: moreDates ? 14 : 7 }, (_, i) => addDays(earliest, i));
+  const openDays = Array.from({ length: 60 }, (_, i) => addDays(earliest, i)).filter((d) => isDeliveryDay(d, rules));
+  // A date typed into the date field may be a day we do not deliver: take the next one that we do.
+  const nextOpen = (iso: string) => toIso(openDays.find((d) => toIso(d) >= iso) ?? openDays[0]);
   const planSizes = offer.sizes.filter((s) => s.planKey === c.plan);
   const planKeys = [...new Set(offer.sizes.map((s) => s.planKey))];
   const written = PLANS.find((p) => p.id === c.plan);
+  const mediumKcal = Number(written?.blurb.match(/([\d,]+) kcal a day/)?.[1].replace(",", "") ?? 2100);
   const line = `${mealsText(c.meals!)}, ${PORTIONS.find((p) => p.id === c.portion)!.label} portion`;
   const rows: [string, string][] = [
     ["Duration", `${days} days, ${deliveryDaysLabel(rules)}`],
@@ -92,6 +105,7 @@ function PlanStepper() {
   ];
 
   const choosing = step <= 3;
+  const back = () => (step > 1 ? go(choosing ? step - 1 : 3) : void navigate({ to: "/" }));
   const next = (extra: string) => (
     <Button size="lg" className={cn("h-12 rounded-full", extra)} onClick={() => go(step === 3 ? 4 : step + 1)}>
       Continue
@@ -101,54 +115,43 @@ function PlanStepper() {
   return (
     <main
       data-page="public-plan"
-      className={cn("mx-auto grid w-full max-w-[90rem] gap-6 px-5 pt-3 sm:gap-10 sm:px-8 sm:pt-6 lg:grid-cols-[minmax(0,1fr)_25rem] lg:pb-24 xl:px-20", "pb-28")}
+      className={cn("mx-auto grid w-full max-w-[90rem] gap-6 px-5 pt-3 sm:gap-10 sm:px-8 sm:pt-6 lg:grid-cols-[minmax(0,1fr)_25rem] lg:pb-24 xl:px-20", "pb-32")}
     >
       <div className="flex min-w-0 flex-col gap-5 sm:gap-7">
-        {/* Phones and tablets: Back stays at the top on every step, the long forms push the in-card one far down. */}
-        {step > 1 ? (
-          <Button variant="ghost" className="-ml-2 -mb-2 h-11 gap-1 self-start rounded-full px-2 lg:hidden" onClick={() => go(choosing ? step - 1 : 3)}>
-            <ChevronLeft aria-hidden />
-            Back
-          </Button>
-        ) : (
-          <Link to="/" className={cn(buttonVariants({ variant: "ghost" }), "-ml-2 -mb-2 h-11 gap-1 self-start rounded-full px-2 lg:hidden")}>
-            <ChevronLeft aria-hidden />
-            Back
-          </Link>
-        )}
         <div className="flex flex-col gap-2.5">
           <SplitTitle as="h1" inline lead="Build" rest="your plan" />
           <p className="type-body text-muted-foreground max-sm:hidden">{DESCRIPTION}</p>
         </div>
         <StepProgress step={step} names={STEP_NAMES} />
 
-        <div key={step} className={cn(CARD, "flex flex-col gap-6 p-4 transition-opacity duration-200 sm:gap-8 sm:p-10 motion-reduce:transition-none starting:opacity-0")}>
-          <h2 ref={heading} tabIndex={-1} className="type-h2 font-bold outline-none max-sm:type-h3">
+        <div key={step} className={cn(CARD, "flex flex-col gap-5 p-4 transition-opacity duration-200 sm:gap-8 sm:p-10 motion-reduce:transition-none starting:opacity-0")}>
+          <h2 ref={heading} tabIndex={-1} className={cn("type-h2 font-bold outline-none max-sm:type-h3", choosing && "max-sm:sr-only")}>
             {choosing ? TITLES[step - 1] : account.me ? FINISH_TITLES[step as 4 | 5 | 6] : "One moment"}
           </h2>
 
           {step === 1 && (
-            <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            <div role="radiogroup" aria-label="Plan" className="grid grid-cols-2 gap-3 sm:gap-4">
               {planKeys.map((key) => {
-                const sizes = offer.sizes.filter((s) => s.planKey === key);
-                const tile = PLANS.find((p) => p.id === key)?.tile;
+                const sizes = offer.sizes.filter((x) => x.planKey === key);
+                const written = PLANS.find((p) => p.id === key);
+                const on = c.plan === key;
                 return (
                   <button
                     key={key}
                     type="button"
-                    data-carry-option={c.plan === key ? "" : undefined}
-                    aria-pressed={c.plan === key}
+                    role="radio"
+                    aria-checked={on}
+                    data-carry-option={on ? "" : undefined}
                     onClick={() => pick({ plan: key })}
                     className={cn(
-                      "flex min-h-21 flex-col items-start gap-2 rounded-[1.25rem] border p-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:flex-row sm:items-center sm:gap-3.5 sm:py-3.5 sm:pr-4.5",
-                      c.plan === key ? "border-ink bg-ink text-cream" : "border-border bg-card hover:border-ink/40",
+                      "flex min-h-52 flex-col items-center justify-center gap-1.5 rounded-[1.25rem] border p-3 text-center transition-[background-color,border-color,color,scale] duration-300 ease-(--ease-soft) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none sm:min-h-60",
+                      on ? "border-ink bg-ink text-cream" : "border-border bg-card hover:border-ink/40",
                     )}
                   >
-                    {tile ? <img src={tile} alt="" width={56} height={56} className="size-12 shrink-0 sm:size-14" /> : null}
-                    <span className="flex flex-col gap-0.5">
-                      <span className="type-title font-semibold">{sizes[0].planName}</span>
-                      <span className={cn("type-caption", c.plan === key ? "text-on-dark-soft" : "text-muted-foreground")}>From {formatAed(Math.min(...sizes.map((s) => s.priceAed)))} a day</span>
-                    </span>
+                    {written ? <img src={pictureOf(offer, key) ?? written.small} alt="" width={120} height={120} className={cn("size-28 transition-[scale] duration-300 ease-(--ease-soft) motion-reduce:transition-none sm:size-32", on && "scale-105")} /> : null}
+                    <span className="type-title font-semibold">{sizes[0].planName}</span>
+                    <span className={cn("type-caption", on ? "text-on-dark-soft" : "text-muted-foreground")}>{planKcal(sizes, written?.blurb)} kcal a day</span>
+                    <span className={cn("type-label font-medium", on ? "text-cream" : "text-foreground")}>From {formatAed(Math.min(...sizes.map((x) => x.priceAed)))} a day</span>
                   </button>
                 );
               })}
@@ -157,23 +160,16 @@ function PlanStepper() {
 
           {step === 2 && (
             <>
-              <Group title="Portion">
-                <div className="flex flex-wrap gap-2 sm:gap-3">
-                  {PORTIONS.map((p) => (
-                    <Pill key={p.id} selected={c.portion === p.id} disabled={!planSizes.some((s) => s.tier === TIER_OF[p.id])} onClick={() => pick({ portion: p.id })}>
-                      {p.label}, {p.kcal} kcal
-                    </Pill>
-                  ))}
-                </div>
+              <Group title="How big a plate?">
+                <PortionPlates
+                  value={c.portion!}
+                  tile={PLANS.find((p) => p.id === c.plan)?.tile}
+                  options={PORTIONS.map((p) => ({ ...p, kcal: kcalText(sizeFor(offer.sizes, { ...c, portion: p.id })) ?? portionKcal(mediumKcal, p.id), available: planSizes.some((x) => x.tier === TIER_OF[p.id]) }))}
+                  onChange={(portion) => pick({ portion })}
+                />
               </Group>
-              <Group title="Meals per day">
-                <div className="flex flex-wrap gap-2 sm:gap-3">
-                  {MEAL_OPTIONS.map((m) => (
-                    <Pill key={m.id} selected={c.meals === m.id} disabled={!sizeFor(offer.sizes, { ...c, meals: m.id })} onClick={() => pick({ meals: m.id })}>
-                      {mealsText(m.id)}
-                    </Pill>
-                  ))}
-                </div>
+              <Group title="How much of your day?">
+                <DayDial value={c.meals!} options={MEAL_OPTIONS.map((m) => ({ id: m.id, available: Boolean(sizeFor(offer.sizes, { ...c, meals: m.id })) }))} onChange={(meals) => pick({ meals })} />
               </Group>
             </>
           )}
@@ -191,35 +187,11 @@ function PlanStepper() {
                   </div>
                 </Group>
               )}
-              <Group title="Duration">
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                  {offer.durations.map((d) => (
-                    <button
-                      key={d}
-                      type="button"
-                      aria-pressed={days === d}
-                      onClick={() => pick({ days: d })}
-                      className={cn(
-                        "flex h-20 flex-col justify-between rounded-[1.25rem] border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:h-24 sm:p-5",
-                        days === d ? "border-ink bg-ink text-cream" : "border-border bg-card hover:border-ink/40",
-                      )}
-                    >
-                      <span className="type-h3 font-semibold">{d} days</span>
-                      <span className={cn("type-caption", days === d ? "text-on-dark-soft" : "text-muted-foreground")}>{DURATIONS.find((x) => x.days === d)?.note}</span>
-                    </button>
-                  ))}
-                </div>
+              <Group title="Duration, in days">
+                <DurationPicker value={days} onChange={(d) => pick({ days: d })} items={offer.durations.map((d) => ({ days: d, note: DURATIONS.find((x) => x.days === d)?.note }))} />
               </Group>
-              <Group title="First delivery" aside={`Earliest start for new orders: ${formatDay(earliest)}`}>
-                {/* A phone scrolls the dates sideways instead of stacking them. */}
-                <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 [&>*]:shrink-0 sm:mx-0 sm:flex-wrap sm:gap-3 sm:overflow-visible sm:px-0 sm:pb-0">
-                  {dates.map((d) => (
-                    <DateTile key={toIso(d)} date={d} selected={toIso(d) === c.start} disabled={!isDeliveryDay(d, rules)} onClick={() => pick({ start: toIso(d) })} />
-                  ))}
-                  {!moreDates && (
-                    <Pill onClick={() => setMoreDates(true)}>More dates</Pill>
-                  )}
-                </div>
+              <Group title="First delivery">
+                <DatePicker days={openDays} today={today} value={c.start} min={toIso(earliest)} isOpenIso={(iso) => isDeliveryDay(fromIso(iso), rules)} toIso={toIso} onPick={(start) => pick({ start: nextOpen(start) })} />
                 <p className="type-body-s text-muted-foreground">
                   Delivered {deliveryDaysLabel(rules)}. Order by {hourLabel(cutoffHourOn(toIso(earliest), rules))} the evening before your first delivery.
                 </p>
@@ -231,7 +203,7 @@ function PlanStepper() {
 
           <div className={"flex flex-wrap items-center justify-between gap-3 border-t border-border bg-card pt-5 max-lg:hidden lg:sticky lg:bottom-0 lg:pb-4"}>
             {step > 1 ? (
-              <Button variant="outline" size="lg" className="h-12 rounded-full px-6.5" onClick={() => go(choosing ? step - 1 : 3)}>
+              <Button variant="outline" size="lg" className="h-12 rounded-full px-6.5" onClick={back}>
                 Back
               </Button>
             ) : (
@@ -251,21 +223,28 @@ function PlanStepper() {
           written ? (
             <div data-carry-summary className="self-center">
               {/* shortcut: Figma has a summary photo for Balanced only; the other plans reuse their card plate. */}
-              <Plate eager src={written.id === "balanced" ? summaryPlate : written.plate} className="-mt-14 w-55" />
+              <Plate eager src={pictureOf(offer, written.id) ?? (written.id === "balanced" ? summaryPlate : written.plate)} className="-mt-14 w-55" />
             </div>
           ) : undefined
         }
       />
 
-      {/* Phones and tablets, where the summary card is far below: the price stays in view on every step. */}
-      <div className="fixed inset-x-0 bottom-0 z-10 flex h-20 items-center justify-between gap-3 border-t border-border bg-card px-4 pb-[env(safe-area-inset-bottom)] shadow-card lg:hidden">
-        <p className="flex min-w-0 flex-col gap-0.5">
-          <span className="truncate type-caption text-muted-foreground">
-            {size.planName}, {days} days{choosing ? "" : ` from ${formatDay(start)}`}
-          </span>
-          <span className="type-h3 font-semibold">{totalText(quote)}</span>
+      {/* Phones and tablets, where the summary card is far below: what you chose, the price and the way on stay in view. */}
+      <div className="fixed inset-x-0 bottom-0 z-10 flex flex-col gap-2 border-t border-border bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-card lg:hidden">
+        <p className="truncate type-caption text-muted-foreground">
+          <span className="font-semibold text-foreground">{size.planName}</span>, {PORTIONS.find((p) => p.id === c.portion)!.label}, {mealsText(c.meals!)}, {days} days from {formatDay(start)}
         </p>
-        {choosing && <div className="flex shrink-0 items-center gap-2">{next("px-8")}</div>}
+        <div className="flex items-center justify-between gap-3">
+          <span className="type-h3 font-semibold">
+            <AnimatedTotal quote={quote} />
+          </span>
+          <div className="flex shrink-0 items-center gap-2">
+            <Button variant="ghost" size="lg" className="h-12 rounded-full px-4" onClick={back}>
+              Back
+            </Button>
+            {choosing && next("px-6")}
+          </div>
+        </div>
       </div>
     </main>
   );

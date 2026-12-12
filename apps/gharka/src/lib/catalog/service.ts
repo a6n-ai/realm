@@ -50,6 +50,7 @@ export type StaffPlanRow = {
   key: string;
   name: string;
   description: string | null;
+  image: string | null;
   kcal: Record<Tier, number>;
   protein: Record<Tier, number | null>;
   active: boolean;
@@ -115,14 +116,15 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
   return {
     /** Every plan, retired ones too, for staff. Customers see createKitchenService().plans(). */
     async staffPlans(): Promise<StaffPlanRow[]> {
-      const rows = await db.all<{ id: string; key: string; name: string; description: string | null; active: number; kcal_s: number; kcal_m: number; kcal_l: number; protein_s: number | null; protein_m: number | null; protein_l: number | null }>(
-        sql`SELECT id, key, name, description, active, kcal_s, kcal_m, kcal_l, protein_s, protein_m, protein_l FROM plans WHERE organization_id = ${org} ORDER BY sort_order`,
+      const rows = await db.all<{ id: string; key: string; name: string; description: string | null; image: string | null; active: number; kcal_s: number; kcal_m: number; kcal_l: number; protein_s: number | null; protein_m: number | null; protein_l: number | null }>(
+        sql`SELECT id, key, name, description, image, active, kcal_s, kcal_m, kcal_l, protein_s, protein_m, protein_l FROM plans WHERE organization_id = ${org} ORDER BY sort_order`,
       );
       return rows.map((r) => ({
         id: r.id,
         key: r.key,
         name: r.name,
         description: r.description,
+        image: r.image,
         kcal: { S: r.kcal_s, M: r.kcal_m, L: r.kcal_l },
         protein: { S: r.protein_s, M: r.protein_m, L: r.protein_l },
         active: Boolean(r.active),
@@ -131,7 +133,7 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
 
     async updatePlan(input: UpdatePlanInput, actor: Actor): Promise<CatalogResult> {
       const [upd] = await atomic(db, () => [
-        sql`UPDATE plans SET name = ${input.name}, description = ${input.description || null}, kcal_s = ${input.kcal.S}, kcal_m = ${input.kcal.M}, kcal_l = ${input.kcal.L},
+        sql`UPDATE plans SET name = ${input.name}, description = ${input.description || null}, image = ${input.image || null}, kcal_s = ${input.kcal.S}, kcal_m = ${input.kcal.M}, kcal_l = ${input.kcal.L},
             protein_s = ${input.protein.S}, protein_m = ${input.protein.M}, protein_l = ${input.protein.L}, updated_at = ${Date.now()}, updated_by = ${actor.userId}
           WHERE id = ${input.id} AND organization_id = ${org}`,
         { onlyIfPreviousChanged: 1 as const, query: audit(actor, "plan.update", input.id, input) },

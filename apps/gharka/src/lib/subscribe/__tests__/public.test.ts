@@ -48,3 +48,10 @@ test("a frequency is required once one is on sale, and an unknown one is refused
   expect(await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_full", days: 6 }, clock)).toBeNull();
   expect(await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_full", days: 6, freq: "frq_a" }, clock)).not.toBeNull();
 });
+
+test("a full day shows the plan's own calories and picture from the catalogue", async () => {
+  await env.DB.prepare("update plans set kcal_m = 2222, image = 'https://example.com/b.jpg' where organization_id = ? and key = 'balanced'").bind(TEST_ORG).run();
+  const offer = await publicOffer(db(), TEST_ORG, clock);
+  expect(offer.sizes.find((s) => s.id === "msz_full")).toMatchObject({ kcalMin: 2222, kcalMax: 2222 });
+  expect(offer.plans).toContainEqual({ key: "balanced", image: "https://example.com/b.jpg" });
+});

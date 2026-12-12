@@ -81,6 +81,7 @@ const TIERS = [
 function PlanDialog({ plan, onClose }: { plan: StaffPlanRow; onClose: () => void }) {
   const [name, setName] = useState(plan.name);
   const [description, setDescription] = useState(plan.description ?? "");
+  const [image, setImage] = useState(plan.image ?? "");
   const [kcal, setKcal] = useState({ S: String(plan.kcal.S), M: String(plan.kcal.M), L: String(plan.kcal.L) });
   const [protein, setProtein] = useState({ S: String(plan.protein.S ?? ""), M: String(plan.protein.M ?? ""), L: String(plan.protein.L ?? "") });
   // An empty protein box is "not set", never 0.
@@ -88,13 +89,14 @@ function PlanDialog({ plan, onClose }: { plan: StaffPlanRow; onClose: () => void
   return (
     <FormDialog
       title={`Edit ${plan.name}`}
-      description="Public pages use fixed names and text. Edits here show on staff screens."
+      description="Name, picture and calories show on the public plan builder. Plan text on the home page is fixed."
       run={() =>
         updatePlanFn({
           data: {
             id: plan.id,
             name,
             description: description || undefined,
+            image: image.trim(),
             kcal: { S: Number(kcal.S), M: Number(kcal.M), L: Number(kcal.L) },
             protein: { S: grams(protein.S), M: grams(protein.M), L: grams(protein.L) },
           },
@@ -108,6 +110,9 @@ function PlanDialog({ plan, onClose }: { plan: StaffPlanRow; onClose: () => void
       </Field>
       <Field id="pln-description" label="Description (optional)">
         <Textarea id="pln-description" rows={3} maxLength={500} value={description} onChange={(e) => setDescription(e.target.value)} />
+      </Field>
+      <Field id="pln-image" label="Picture link (optional, https)">
+        <Input id="pln-image" type="url" inputMode="url" maxLength={2000} placeholder="https://" value={image} onChange={(e) => setImage(e.target.value)} />
       </Field>
       <div className="grid grid-cols-3 gap-4">
         {TIERS.map(([t, label]) => (

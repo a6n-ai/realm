@@ -9,10 +9,16 @@ export const TIME_ZONE = DEFAULT_RULES.timeZone;
 export const CUTOFF_HOUR = DEFAULT_RULES.cutoffHour;
 
 export const PORTIONS = [
-  { id: "small", label: "Small", kcal: "1,785" },
-  { id: "medium", label: "Medium", kcal: "2,100" },
-  { id: "large", label: "Large", kcal: "2,415" },
+  { id: "small", label: "Small", scale: 0.85 },
+  { id: "medium", label: "Medium", scale: 1 },
+  { id: "large", label: "Large", scale: 1.15 },
 ] as const;
+
+/** The plan's written kcal is its Medium day; Small and Large are 15% under and over it. */
+export function portionKcal(mediumKcal: number, portion: PortionId): string {
+  const scale = PORTIONS.find((p) => p.id === portion)!.scale;
+  return Math.round(mediumKcal * scale).toLocaleString("en-US");
+}
 export type PortionId = (typeof PORTIONS)[number]["id"];
 
 export const MEAL_OPTIONS = [

@@ -213,6 +213,8 @@ const plans = defineTable(
     key: c.string("key", 32).notNull(),
     name: c.string("name", 64).notNull(),
     description: c.text("description"),
+    // https link to the plan's picture, shown on the public plan builder in place of the bundled plate.
+    image: c.text("image"),
     vegOnly: c.bool("veg_only").notNull().default(false),
     // Target kcal and protein (g) a day per tier, and the recommended price a day in fils.
     kcalS: c.int("kcal_s").notNull(),

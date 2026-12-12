@@ -8,6 +8,7 @@ const offer: Offer = {
     { id: "msz_full", planKey: "balanced", planName: "Balanced", tier: "M", meals: "full", name: "Full day", priceAed: 90 },
     { id: "msz_ld", planKey: "balanced", planName: "Balanced", tier: "M", meals: "ld", name: "Lunch + dinner", priceAed: 75 },
   ],
+  plans: [],
   frequencies: [],
   durations: [3, 6, 26, 52],
   rules: DEFAULT_RULES,

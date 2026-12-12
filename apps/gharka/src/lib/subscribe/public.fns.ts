@@ -14,7 +14,7 @@ export const offerFn = createServerFn({ method: "GET" }).handler(() =>
   open(async (): Promise<Offer> => {
     const db = depsFor(env).db;
     const org = await siteOrgId(db);
-    return org ? publicOffer(db, org) : { sizes: [], frequencies: [], durations: [], rules: DEFAULT_RULES, now: Date.now() };
+    return org ? publicOffer(db, org) : { sizes: [], plans: [], frequencies: [], durations: [], rules: DEFAULT_RULES, now: Date.now() };
   }),
 );
 
