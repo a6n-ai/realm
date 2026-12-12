@@ -20,7 +20,9 @@ TanStack Start on Cloudflare Workers + D1. Skills to load for framework work:
 - Vegetarian rules: `src/lib/catalog/veg.ts`, run on every write that can break one; `mealFor` repeats the plan rules on read.
 - Dishes, recipes and meal sizes: `src/lib/catalog/service.ts`. Portion and gram formulas: `src/lib/kitchen/nutrition.ts`.
 - Weekly menus and the day list: `src/lib/menu/service.ts`; which dish an order gets: `src/lib/menu/meal-for.ts`.
-- The workbook import (`scripts/import-kitchen.ts`) runs once, into an empty catalogue; after that the app owns dishes, recipes and ingredients. Settings > Import workbook (`src/lib/import/service.ts`, owners only) replaces the catalogue and deletes orders and menus, and is refused once money has been received.
+- Meal times: customers and staff pick them per order. Which picks are valid and what they cost: `src/lib/orders/meal-pick.ts` (only the price above the daily fixed costs scales with the picked share). Catalog > Meal times holds labels, order, active, main and price multiplier; Settings > Kitchen holds the daily fixed costs and the menu cycle.
+- Workbook: `scripts/import-kitchen.ts` loads an empty catalogue only. Settings > Import workbook (`src/lib/import/service.ts`, owners only, type REIMPORT) can be run again: all or nothing, it replaces the catalogue and everything made from it in the app, meal times included, and deletes orders, their payment records and menus. It is refused once money has been received or while a card link could still be paid.
+- A catalogue imported before meal times sells no meal size and its orders cook nothing: an owner reimports straight after the deploy (money received or an open card link blocks it).
 
 ## Notifications
 
