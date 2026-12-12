@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { errorText } from "../../lib/error-copy";
-import { addMenuItemFn, menuDishesFn } from "../../lib/menu/menu.fns";
-import type { CategoryDish } from "../../lib/menu/service";
+import { addMenuItemFn, menuDishesFn, replaceMenuItemFn } from "../../lib/menu/menu.fns";
+import type { CategoryDish, MenuItemRow } from "../../lib/menu/service";
 import { formatDay, fromIso } from "../../lib/plan-builder";
 import { Choice, Field } from "../customers/forms";
 import { FormDialog } from "../page/form-dialog";
@@ -16,12 +16,45 @@ export const MENU_ERRORS: Record<string, string> = {
   invalid: "That dish is retired.",
 };
 
-export function AddDishDialog({ date, categories, onMenu, onClose }: { date: string; categories: { key: string; label: string }[]; onMenu: Set<string>; onClose: () => void }) {
+export function AddDishDialog({
+  date,
+  categories,
+  onMenu,
+  replacing,
+  description,
+  onClose,
+}: {
+  date: string;
+  categories: { key: string; label: string }[];
+  onMenu: Set<string>;
+  replacing?: MenuItemRow;
+  description?: string;
+  onClose: () => void;
+}) {
   const [category, setCategory] = useState("");
   const [dishId, setDishId] = useState("");
   // Kept with its category, so a slow answer for the previous one is never shown.
   const [loaded, setLoaded] = useState<{ category: string; dishes: CategoryDish[]; error?: string } | null>(null);
-  const current = loaded?.category === category ? loaded : null;
+  const activeCategory = replacing?.category ?? category;
+  const current = loaded?.category === activeCategory ? loaded : null;
+
+  useEffect(() => {
+    if (!replacing) return;
+    let cancelled = false;
+    setDishId("");
+    setLoaded(null);
+    menuDishesFn({ data: { category: replacing.category } }).then(
+      (dishes) => {
+        if (!cancelled) setLoaded({ category: replacing.category, dishes: dishes ?? [] });
+      },
+      (err) => {
+        if (!cancelled) setLoaded({ category: replacing.category, dishes: [], error: errorText(err) });
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [replacing?.id, replacing?.category]);
 
   async function pick(key: string) {
     setCategory(key);
@@ -34,27 +67,33 @@ export function AddDishDialog({ date, categories, onMenu, onClose }: { date: str
     }
   }
 
+  const day = formatDay(fromIso(date));
   const options = (current?.dishes ?? [])
     .filter((d) => !onMenu.has(d.id))
     .map((d) => ({ value: d.id, label: `${d.name} · ${d.veg ? "Veg" : "Non-veg"} · ${d.code}` }));
 
   return (
     <FormDialog
-      title={`Add a dish to ${formatDay(fromIso(date))}`}
-      label="Add"
-      success="Dish added"
+      title={replacing ? `Change ${replacing.name} on ${day}` : `Add a dish to ${day}`}
+      description={description}
+      label={replacing ? "Change" : "Add"}
+      success={replacing ? "Dish changed" : "Dish added"}
       onClose={onClose}
       run={async () => {
         if (!dishId) return { ok: false as const, code: "invalid", message: "Pick a dish." };
-        const res = await addMenuItemFn({ data: { date, dishId } });
+        const res = replacing
+          ? await replaceMenuItemFn({ data: { id: replacing.id, dishId } })
+          : await addMenuItemFn({ data: { date, dishId } });
         return res.ok ? { ok: true as const } : { ok: false as const, code: res.code, message: MENU_ERRORS[res.code] };
       }}
     >
-      <Field id="mnu-category" label="Meal">
-        <Choice id="mnu-category" value={category} onChange={pick} placeholder="Pick a meal" options={categories.map((c) => ({ value: c.key, label: c.label }))} />
-      </Field>
+      {replacing ? null : (
+        <Field id="mnu-category" label="Meal">
+          <Choice id="mnu-category" value={category} onChange={pick} placeholder="Pick a meal" options={categories.map((c) => ({ value: c.key, label: c.label }))} />
+        </Field>
+      )}
       <Field id="mnu-dish" label="Dish">
-        <Choice id="mnu-dish" value={dishId} onChange={setDishId} placeholder={!category ? "Pick a meal first" : !current ? "Loading…" : options.length ? "Pick a dish" : "No other dish for this meal"} options={options} />
+        <Choice id="mnu-dish" value={dishId} onChange={setDishId} placeholder={!activeCategory ? "Pick a meal first" : !current ? "Loading…" : options.length ? "Pick a dish" : "No other dish for this meal"} options={options} />
       </Field>
       {current?.error ? (
         <p role="alert" className="text-sm text-destructive">

@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 import { depsFor } from "../deps";
 import { read, refusing, WRITE } from "../guarded.fns";
 import { validate } from "../schemas";
-import { addItemSchema, categorySchema, dayListSchema, itemSchema, weekSchema, weekStartSchema } from "./schemas";
+import { addItemSchema, categorySchema, dayListSchema, itemSchema, replaceItemSchema, weekSchema, weekStartSchema } from "./schemas";
 import { createMenuService, withoutNames } from "./service";
 
 const svc = (organizationId: string) => createMenuService(depsFor(env).db, organizationId);
@@ -42,6 +42,10 @@ export const addMenuItemFn = createServerFn({ method: "POST" })
 export const removeMenuItemFn = createServerFn({ method: "POST" })
   .validator(validate(itemSchema))
   .handler(({ data }) => refusing(WRITE("kitchen:update"), (actor) => svc(actor.organizationId).removeItem(data.id, actor)));
+
+export const replaceMenuItemFn = createServerFn({ method: "POST" })
+  .validator(validate(replaceItemSchema))
+  .handler(({ data }) => refusing(WRITE("kitchen:update"), (actor) => svc(actor.organizationId).replaceItem(data.id, data.dishId, actor)));
 
 export const setDefaultMenuItemFn = createServerFn({ method: "POST" })
   .validator(validate(itemSchema))

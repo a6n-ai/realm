@@ -142,6 +142,13 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
       )
     )[0];
 
+  const dishOf = async (dishId: string) =>
+    (
+      await db.all<{ category_id: string; active: number }>(sql`SELECT c.id AS category_id, d.active FROM dishes d
+        JOIN dish_categories c ON c.organization_id = d.organization_id AND c.key = d.category
+        WHERE d.id = ${dishId} AND d.organization_id = ${org}`)
+    )[0];
+
   return {
     async week(weekStart?: string): Promise<Week> {
       const rules = await rulesNow();
@@ -202,9 +209,7 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
     async addItem(input: AddItemInput, actor: Actor): Promise<ItemResult> {
       const row = await weekRow(mondayOf(input.date));
       if (!row) return notFound;
-      const [dish] = await db.all<{ category_id: string; active: number }>(sql`SELECT c.id AS category_id, d.active FROM dishes d
-        JOIN dish_categories c ON c.organization_id = d.organization_id AND c.key = d.category
-        WHERE d.id = ${input.dishId} AND d.organization_id = ${org}`);
+      const dish = await dishOf(input.dishId);
       if (!dish?.active) return { ok: false, code: "invalid" };
       const id = newId("mni");
       const day = dayKey(input.date);
@@ -229,6 +234,27 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
         { onlyIfPreviousChanged: 1 as const, query: audit(actor, "menu_item.remove", id, { weekStart: item.week_start, day: item.day_of_week, dishId: item.dish_id }) },
       ]);
       return changed(removed) ? { ok: true } : notFound;
+    },
+
+    async replaceItem(id: string, dishId: string, actor: Actor): Promise<ItemResult> {
+      const item = await itemOf(id);
+      if (!item) return notFound;
+      const dish = await dishOf(dishId);
+      if (!dish?.active || dish.category_id !== item.category_id) return { ok: false, code: "invalid" };
+      const at = now();
+      const [updated] = await atomic(db, () => [
+        sql`UPDATE menu_items SET dish_id = ${dishId}, updated_at = ${at}, updated_by = ${actor.userId}
+          WHERE id = ${id} AND organization_id = ${org}
+            AND NOT EXISTS (
+              SELECT 1 FROM menu_items
+              WHERE menu_week_id = ${item.week_id} AND day_of_week = ${item.day_of_week} AND category_id = ${item.category_id} AND dish_id = ${dishId} AND organization_id = ${org}
+            )`,
+        {
+          onlyIfPreviousChanged: 1 as const,
+          query: audit(actor, "menu_item.replace", id, { weekStart: item.week_start, day: item.day_of_week, from: item.dish_id, to: dishId }),
+        },
+      ]);
+      return changed(updated) ? { ok: true } : { ok: false, code: "duplicate" };
     },
 
     /** One default per day and category. */

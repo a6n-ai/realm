@@ -52,6 +52,7 @@ function WeekView({ week, canEdit, date }: { week: Week; canEdit: boolean; date?
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [replacing, setReplacing] = useState<MenuItemRow | null>(null);
   const [releasing, setReleasing] = useState(false);
   const [removing, setRemoving] = useState<MenuItemRow | null>(null);
   const selected = date ?? week.today;
@@ -158,6 +159,7 @@ function WeekView({ week, canEdit, date }: { week: Week; canEdit: boolean; date?
                       rowHref={(i) => ({ to: "/app/staff/kitchen/dishes/$code", params: { code: i.code }, search: { tier: "M", date: shown.date } })}
                       menu={(i) => [
                         { label: "Make default", hidden: !canEdit || i.isDefault, onSelect: () => itemAction(() => setDefaultMenuItemFn({ data: { id: i.id } }), "Default changed") },
+                        { label: "Change dish", hidden: !canEdit, onSelect: () => setReplacing(i) },
                         { label: "Remove from day", hidden: !canEdit, destructive: true, onSelect: () => (week.status === "released" ? setRemoving(i) : itemAction(remove(i.id), "Dish removed")) },
                       ]}
                       empty="No dishes."
@@ -182,7 +184,20 @@ function WeekView({ week, canEdit, date }: { week: Week; canEdit: boolean; date?
               );
             })
           )}
-          {adding ? <AddDishDialog date={shown.date} categories={week.categories} onMenu={new Set(shown.items.map((i) => i.dishId))} onClose={() => setAdding(false)} /> : null}
+          {adding || replacing ? (
+            <AddDishDialog
+              key={replacing?.id ?? "add"}
+              date={shown.date}
+              categories={week.categories}
+              onMenu={new Set(shown.items.map((i) => i.dishId))}
+              replacing={replacing ?? undefined}
+              description={replacing && week.status === "released" ? "This week is released, so the day list changes at once." : undefined}
+              onClose={() => {
+                setAdding(false);
+                setReplacing(null);
+              }}
+            />
+          ) : null}
         </>
       )}
       {releasing ? (

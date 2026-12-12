@@ -11,4 +11,5 @@ export const weekStartSchema = z.object({ weekStart: monday });
 export const addItemSchema = z.object({ date, dishId: id });
 export type AddItemInput = z.infer<typeof addItemSchema>;
 export const itemSchema = z.object({ id });
+export const replaceItemSchema = z.object({ id, dishId: id });
 export const categorySchema = z.object({ category: z.string().min(1).max(32) });

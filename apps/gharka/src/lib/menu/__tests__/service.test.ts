@@ -4,7 +4,7 @@ import { actorOf, clearCatalogueStmts, importCatalogue, insertOrg, orgStmt, TEST
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
 import { createSettingsService } from "../../settings/service";
-import { addItemSchema, dayListSchema, weekSchema, weekStartSchema } from "../schemas";
+import { addItemSchema, dayListSchema, replaceItemSchema, weekSchema, weekStartSchema } from "../schemas";
 import { createMenuService, type DayList, withoutNames } from "../service";
 
 // Monday 7 December 2026 in Dubai; Tuesday the 8th is day 1 of the cycle.
@@ -266,6 +266,38 @@ test("add refuses a switched-off dish and a week that was never filled", async (
   expect(await count("audit_log", "action = 'menu_item.add'")).toBe(0);
 });
 
+test("replace swaps the dish while keeping position and default", async () => {
+  await deliverOn(2);
+  await seedDayOne();
+  await seedDish("APP-SWAP01", 0, "lunch", "", false);
+  await svc().fill(MONDAY, owner);
+  const current = await itemOf(TUESDAY, "D01-LN-N1");
+  const swap = await dishId("APP-SWAP01");
+
+  expect(replaceItemSchema.parse({ id: current.id, dishId: swap })).toEqual({ id: current.id, dishId: swap });
+  expect(await svc().replaceItem(current.id, swap, owner)).toEqual({ ok: true });
+  expect(await itemOf(TUESDAY, "D01-LN-N1")).toBeUndefined();
+  expect(await itemOf(TUESDAY, "APP-SWAP01")).toMatchObject({ id: current.id, category: "lunch", position: current.position, isDefault: true });
+  const audit = await first<{ data: string }>("select data from audit_log where action = 'menu_item.replace'");
+  expect(JSON.parse(audit!.data)).toEqual({ weekStart: MONDAY, day: "tue", from: current.dishId, to: swap });
+});
+
+test("replace refuses another category, a retired dish, a dish already on that day, or an unknown item", async () => {
+  await deliverOn(2);
+  await seedDayOne();
+  await seedDish("APP-RETIRED", 0, "lunch", "", true);
+  await run("update dishes set active = 0 where code = 'APP-RETIRED'");
+  await svc().fill(MONDAY, owner);
+  const current = await itemOf(TUESDAY, "D01-LN-V1");
+
+  expect(await svc().replaceItem(current.id, await dishId("D01-DN-N1"), owner)).toEqual({ ok: false, code: "invalid" });
+  expect(await svc().replaceItem(current.id, await dishId("APP-RETIRED"), owner)).toEqual({ ok: false, code: "invalid" });
+  expect(await svc().replaceItem(current.id, "dsh_missing", owner)).toEqual({ ok: false, code: "invalid" });
+  expect(await svc().replaceItem(current.id, await dishId("D01-LN-V2"), owner)).toEqual({ ok: false, code: "duplicate" });
+  expect(await svc().replaceItem("mni_missing", await dishId("D01-LN-V2"), owner)).toEqual({ ok: false, code: "not_found" });
+  expect(await count("audit_log", "action = 'menu_item.replace'")).toBe(0);
+});
+
 test("the dishes of a category are the switched-on ones on some plan, with the plans that get them", async () => {
   await seedDayOne();
   await run("update dishes set active = 0 where code = 'D01-DN-V1'");
@@ -326,6 +358,7 @@ test("menus and the day list never cross kitchens", async () => {
   expect(await other.week(MONDAY)).toMatchObject({ status: null });
   expect(await other.addItem({ date: TUESDAY, dishId: await dishId("D01-LN-V1") }, owner)).toEqual(missing);
   expect(await other.removeItem(id, owner)).toEqual(missing);
+  expect(await other.replaceItem(id, await dishId("D01-LN-V2"), owner)).toEqual(missing);
   expect(await other.setDefault(id, owner)).toEqual(missing);
   expect(await other.release(MONDAY, owner)).toEqual(missing);
   expect(await other.dishes("lunch")).toEqual([]);
