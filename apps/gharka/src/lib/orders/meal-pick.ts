@@ -6,7 +6,7 @@ export const MIN_PICKS = 2;
 
 export function isValidPick(times: readonly MealTime[], picked: readonly string[]): boolean {
   const found = times.filter((t) => picked.includes(t.key));
-  return found.length >= MIN_PICKS && found.some((t) => t.main) && picked.every((key) => found.some((t) => t.key === key));
+  return new Set(picked).size === picked.length && found.length >= MIN_PICKS && found.some((t) => t.main) && picked.every((key) => found.some((t) => t.key === key));
 }
 
 export function pickKey(times: readonly MealTime[], picked: readonly string[]): string {
@@ -30,7 +30,8 @@ export function pickPrice(baseFils: number, fixedFils: number, items: readonly P
   }
   if (chosen === all * 100) return baseFils;
   const food = Math.max(0, baseFils - fixedFils);
-  return Math.round((baseFils - food + (food * chosen) / (all * 100)) / 100) * 100;
+  const price = Math.round((baseFils - food + (food * chosen) / (all * 100)) / 100) * 100;
+  return chosen < all * 100 ? Math.min(baseFils, price) : price;
 }
 
 export function pickLabel(labels: ReadonlyMap<string, string>, key: string): string {

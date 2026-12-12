@@ -12,12 +12,14 @@ describe("meal pick", () => {
     expect(pickPrice(9000, 2000, items, ["lunch", "dinner"])).toBe(5500);
     expect(pickPrice(9000, 2000, items.map((i) => (i.time === "lunch" ? { ...i, multiplier: 120 } : i)), A)).toBe(9400);
     expect(pickPrice(1500, 2000, items, ["lunch", "dinner"])).toBe(1500);
+    expect(pickPrice(1550, 2000, items, ["lunch", "dinner"])).toBe(1550);
   });
 
   it("needs two distinct known times and a main one", () => {
     expect(isValidPick(times, ["lunch"])).toBe(false);
     expect(isValidPick(times, ["breakfast", "mid_morning"])).toBe(false);
     expect(isValidPick(times, ["lunch", "lunch"])).toBe(false);
+    expect(isValidPick(times, ["lunch", "lunch", "dinner"])).toBe(false);
     expect(isValidPick(times, ["lunch", "brunch"])).toBe(false);
     expect(isValidPick(times, ["lunch", "dinner", "brunch"])).toBe(false);
     expect(isValidPick(times, ["dinner", "breakfast"])).toBe(true);
