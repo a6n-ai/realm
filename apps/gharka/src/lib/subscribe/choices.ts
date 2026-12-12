@@ -9,6 +9,8 @@ export type Offer = {
   plans: { key: string; image: string | null }[];
   frequencies: { id: string; name: string; weekdays: string[] }[];
   durations: number[];
+  /** Names the kitchen gave lengths, by days; a length without one has no entry. */
+  durationLabels: Record<number, string>;
   rules: BusinessRules;
   now: number;
 };

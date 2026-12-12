@@ -36,12 +36,15 @@ export async function publicOffer(db: CrmDb, org: string, now: () => number = Da
     return { ...s, kcal };
   });
   const plans = planRows.filter((p) => p.active).map((p) => ({ key: p.key, image: p.image }));
-  const durations = options.durations.filter((d) => d.active).map((d) => d.days);
+  const active = options.durations.filter((d) => d.active);
+  const durations = active.map((d) => d.days);
+  const durationLabels = Object.fromEntries(active.flatMap((d) => (d.label ? [[d.days, d.label]] : [])));
   return {
     sizes,
     plans,
     frequencies: options.frequencies.filter((f) => f.active).map(({ id, name, weekdays }) => ({ id, name, weekdays })),
     durations: durations.length ? durations : DURATIONS.map((d) => d.days),
+    durationLabels,
     rules,
     now: now(),
   };

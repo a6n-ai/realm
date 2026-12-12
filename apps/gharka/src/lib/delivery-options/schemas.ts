@@ -11,7 +11,7 @@ export const saveFrequencySchema = z.object({
 });
 export type SaveFrequencyInput = z.infer<typeof saveFrequencySchema>;
 
-export const saveDurationSchema = z.object({ id: id.optional(), days: z.coerce.number().int().min(1).max(312) });
+export const saveDurationSchema = z.object({ id: id.optional(), days: z.coerce.number().int().min(1).max(312), label: z.string().trim().max(40).optional() });
 export type SaveDurationInput = z.infer<typeof saveDurationSchema>;
 
 export const setOptionActiveSchema = z.object({ kind: z.enum(["frequency", "duration"]), id, active: z.boolean() });

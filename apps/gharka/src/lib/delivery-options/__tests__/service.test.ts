@@ -43,6 +43,13 @@ test("durations list shortest first and a length is added once", async () => {
   expect(await svc().saveDuration({ id: three, days: 6 }, owner)).toEqual({ ok: true, id: three });
 });
 
+test("a duration can be named, and a blank name is no name", async () => {
+  const id = await added(svc().saveDuration({ days: 12, label: "2 weeks" }, owner));
+  expect((await svc().list()).durations).toEqual([{ id, days: 12, label: "2 weeks", active: true }]);
+  await svc().saveDuration({ id, days: 12, label: "" }, owner);
+  expect((await svc().list()).durations[0]?.label).toBeNull();
+});
+
 test("saving an unknown row says not found", async () => {
   expect(await svc().saveDuration({ id: "dur_none", days: 9 }, owner)).toEqual({ ok: false, code: "not_found" });
   expect(await svc().setActive({ kind: "frequency", id: "frq_none", active: false }, owner)).toEqual({ ok: false, code: "not_found" });

@@ -17,6 +17,7 @@ const offer: Offer = {
   plans: [],
   frequencies: [],
   durations: [3, 6, 26, 52],
+  durationLabels: {},
   rules: DEFAULT_RULES,
   now: Date.parse("2026-12-08T06:00:00Z"),
 };

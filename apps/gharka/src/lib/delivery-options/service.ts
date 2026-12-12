@@ -6,7 +6,7 @@ import { sortedWeekdays } from "../rules";
 import type { SaveDurationInput, SaveFrequencyInput, SetOptionActiveInput } from "./schemas";
 
 export type Frequency = { id: string; name: string; weekdays: string[]; active: boolean };
-export type Duration = { id: string; days: number; active: boolean };
+export type Duration = { id: string; days: number; label: string | null; active: boolean };
 export type OptionResult = { ok: true; id: string } | { ok: false; code: "duplicate" | "not_found" };
 
 const TABLES = { frequency: "delivery_frequencies", duration: "duration_packages" } as const;
@@ -36,11 +36,11 @@ export function createDeliveryOptionsService(db: CrmDb, org: string) {
         db.all<{ id: string; name: string; weekdays: string | null; active: number }>(
           sql`SELECT id, name, weekdays, active FROM delivery_frequencies WHERE organization_id = ${org} ORDER BY days_per_week DESC, name`,
         ),
-        db.all<{ id: string; days: number; active: number }>(sql`SELECT id, days, active FROM duration_packages WHERE organization_id = ${org} ORDER BY days`),
+        db.all<{ id: string; days: number; label: string | null; active: number }>(sql`SELECT id, days, label, active FROM duration_packages WHERE organization_id = ${org} ORDER BY days`),
       ]);
       return {
         frequencies: frequencies.map((f) => ({ id: f.id, name: f.name, weekdays: JSON.parse(f.weekdays ?? "[]") as string[], active: Boolean(f.active) })),
-        durations: durations.map((d) => ({ id: d.id, days: d.days, active: Boolean(d.active) })),
+        durations: durations.map((d) => ({ id: d.id, days: d.days, label: d.label, active: Boolean(d.active) })),
       };
     },
 
@@ -62,10 +62,11 @@ export function createDeliveryOptionsService(db: CrmDb, org: string) {
       if (await taken("duration_packages", sql`days = ${input.days}`, input.id)) return duplicate;
       const at = Date.now();
       const id = input.id ?? newId("dur");
-      return write(actor, input.id ? "duration.update" : "duration.create", id, { days: input.days }, input.id
-        ? sql`UPDATE duration_packages SET days = ${input.days}, updated_at = ${at}, updated_by = ${actor.userId} WHERE id = ${id} AND organization_id = ${org}`
-        : sql`INSERT INTO duration_packages (id, created_at, created_by, updated_at, updated_by, organization_id, days)
-            VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${input.days})`);
+      const label = input.label || null;
+      return write(actor, input.id ? "duration.update" : "duration.create", id, { days: input.days, label }, input.id
+        ? sql`UPDATE duration_packages SET days = ${input.days}, label = ${label}, updated_at = ${at}, updated_by = ${actor.userId} WHERE id = ${id} AND organization_id = ${org}`
+        : sql`INSERT INTO duration_packages (id, created_at, created_by, updated_at, updated_by, organization_id, days, label)
+            VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${input.days}, ${label})`);
     },
 
     setActive({ kind, id, active }: SetOptionActiveInput, actor: Actor): Promise<OptionResult> {

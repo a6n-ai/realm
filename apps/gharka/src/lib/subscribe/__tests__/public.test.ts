@@ -1,11 +1,14 @@
 import { env } from "cloudflare:test";
 import { beforeAll, beforeEach, expect, test } from "vitest";
-import { importCatalogue, insertOrg, mealSizeStmts, TEST_ORG } from "../../../../test/helpers";
+import { actorOf, importCatalogue, insertOrg, mealSizeStmts, TEST_ORG } from "../../../../test/helpers";
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
 import { createCatalogService } from "../../catalog/service";
+import { createDeliveryOptionsService } from "../../delivery-options/service";
 import { createOrderService } from "../../orders/service";
 import { publicOffer, publicQuote } from "../public";
+
+const owner = actorOf("usr_o", "Olive", "owner");
 
 // Tue 8 Dec 2026, 10:00 in Dubai.
 const NOW = Date.parse("2026-12-08T06:00:00Z");
@@ -22,6 +25,7 @@ beforeEach(async () => {
     env.DB.prepare("delete from discounts"),
     env.DB.prepare("delete from delivery_frequencies"),
     env.DB.prepare("delete from duration_packages"),
+    env.DB.prepare("insert or ignore into users (id, name, email, status, created_at, updated_at) values ('usr_o', 'Olive', 'o@x.io', 'active', 0, 0)"),
     env.DB.prepare("insert into discounts (id, created_at, updated_at, organization_id, label, min_days, pct) values ('dsc_w', ?, ?, ?, 'Week', 6, 1000)").bind(NOW, NOW, TEST_ORG),
   ]);
 });
@@ -41,6 +45,11 @@ test("a switched-off meal size is neither offered nor priced", async () => {
 
 test("the usual lengths are offered until the kitchen sets its own", async () => {
   expect((await publicOffer(db(), TEST_ORG, clock)).durations).toEqual([3, 6, 26, 52]);
+});
+
+test("a named duration is offered under its name", async () => {
+  await createDeliveryOptionsService(db(), TEST_ORG).saveDuration({ days: 12, label: "2 weeks" }, owner);
+  expect((await publicOffer(db(), TEST_ORG, clock)).durationLabels[12]).toBe("2 weeks");
 });
 
 test("a frequency is required once one is on sale, and an unknown one is refused", async () => {

@@ -191,7 +191,7 @@ function PlanStepper() {
                 </Group>
               )}
               <Group title="Duration, in days">
-                <DurationPicker value={days} onChange={(d) => pick({ days: d })} items={offer.durations.map((d) => ({ days: d, note: DURATIONS.find((x) => x.days === d)?.note }))} />
+                <DurationPicker value={days} onChange={(d) => pick({ days: d })} items={offer.durations.map((d) => ({ days: d, note: offer.durationLabels[d] ?? DURATIONS.find((x) => x.days === d)?.note }))} />
               </Group>
               <Group title="First delivery">
                 <DatePicker days={openDays} today={today} value={c.start} min={toIso(earliest)} isOpenIso={(iso) => isDeliveryDay(fromIso(iso), rules)} toIso={toIso} onPick={(start) => pick({ start: nextOpen(start) })} />

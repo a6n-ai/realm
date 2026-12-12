@@ -164,13 +164,17 @@ function Durations({ rows, canUpdate }: { rows: Duration[]; canUpdate: boolean }
 
 function DurationDialog({ duration, onClose }: { duration: Duration | null; onClose: () => void }) {
   const [days, setDays] = useState(String(duration?.days ?? 26));
+  const [name, setName] = useState(duration?.label ?? "");
   return (
     <FormDialog
       title={duration ? "Edit duration" : "Add duration"}
-      run={async () => duplicateText("length")(await saveDurationFn({ data: { id: duration?.id, days: Number(days) } }))}
+      run={async () => duplicateText("length")(await saveDurationFn({ data: { id: duration?.id, days: Number(days), label: name } }))}
       success="Duration saved"
       onClose={onClose}
     >
+      <Field id="dur-name" label="Name">
+        <Input id="dur-name" maxLength={40} placeholder="2 weeks" value={name} onChange={(e) => setName(e.target.value)} />
+      </Field>
       <Field id="dur-days" label="Delivery days">
         <Input id="dur-days" type="number" inputMode="numeric" min={1} max={312} step={1} required value={days} onChange={(e) => setDays(e.target.value)} />
       </Field>
