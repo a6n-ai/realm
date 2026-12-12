@@ -69,14 +69,21 @@ export function DatePicker({ days, today, value, min, isOpenIso, toIso, onPick }
             </PopoverContent>
           </Popover>
         ) : (
-          <input
-            type="date"
-            aria-label="Another date"
-            min={min}
-            value=""
-            onChange={(e) => e.target.value && onPick(e.target.value)}
-            className="h-11 rounded-full border border-border bg-card px-4 type-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          />
+          // Our own text over a see-through native input: iOS draws an empty date field blank or white, and its picker opens on the chosen day only when the field holds one.
+          <div className="relative">
+            <span className="pointer-events-none flex h-11 items-center gap-2 rounded-full border border-border bg-card px-4 type-body text-ink tabular-nums">
+              <CalendarIcon aria-hidden className="size-4 text-muted-foreground" />
+              {later ? fmt(later, { weekday: "short", day: "numeric", month: "short" }) : "Pick a date"}
+            </span>
+            <input
+              type="date"
+              aria-label="Another date"
+              min={min}
+              value={value ?? min}
+              onChange={(e) => e.target.value && onPick(e.target.value)}
+              className="absolute inset-0 size-full cursor-pointer rounded-full opacity-0 [color-scheme:light] text-base"
+            />
+          </div>
         )}
       </div>
     </div>
