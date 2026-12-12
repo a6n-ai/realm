@@ -9,7 +9,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import { errorText } from "../../lib/error-copy";
 import { createOrderFn, newOrderDataFn } from "../../lib/orders/orders.fns";
 import { DURATIONS, firstDeliveryFrom, formatAed, formatDay, fromIso, isDeliveryDay, lastDelivery, toIso } from "../../lib/plan-builder";
-import { pickKey } from "../../lib/orders/meal-pick";
+import { pickHint, pickKey } from "../../lib/orders/meal-pick";
 import { deliveryDaysLabel, orderRules } from "../../lib/rules";
 import { pctText, priceOrder } from "../../lib/discounts/pricing";
 import { Choice, Field } from "../customers/forms";
@@ -182,7 +182,7 @@ function OrderForm({
             ))}
           </div>
           <p id="ord-meals-hint" className="text-xs text-muted-foreground">
-            Pick at least 2 meals, with lunch or dinner
+            {pickHint(size.times)}
           </p>
         </fieldset>
         {data.frequencies.length ? (

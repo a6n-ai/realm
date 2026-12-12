@@ -18,6 +18,7 @@ import { TAB_LINK } from "../../../../components/link-class";
 import { EmptyState } from "../../../../components/page/empty-state";
 import { Panel } from "@foundry/ui/admin/panel";
 import { errorText } from "../../../../lib/error-copy";
+import { kitchenSettingsFn } from "../../../../lib/meal-times/meal-times.fns";
 import { kitchenSearch } from "../../../../lib/kitchen/schemas";
 import { fillWeekFn, menuWeekFn, releaseWeekFn, removeMenuItemFn, setDefaultMenuItemFn } from "../../../../lib/menu/menu.fns";
 import type { MenuItemRow, Missing, Week } from "../../../../lib/menu/service";
@@ -26,7 +27,10 @@ import { formatDay, fromIso, mondayOf } from "../../../../lib/plan-builder";
 export const Route = createFileRoute("/app/staff/kitchen/")({
   validateSearch: kitchenSearch,
   loaderDeps: ({ search }) => ({ weekStart: search.date && mondayOf(search.date) }),
-  loader: ({ deps }) => menuWeekFn({ data: deps }),
+  loader: async ({ deps }) => {
+    const [menu, kitchen] = await Promise.all([menuWeekFn({ data: deps }), kitchenSettingsFn()]);
+    return menu && kitchen && { ...menu, cycleDays: kitchen.settings.menuCycleDays };
+  },
   pendingComponent: () => <ListSkeleton />,
   errorComponent: ({ error }) => {
     const router = useRouter();
@@ -44,10 +48,10 @@ function WeekPage() {
   const { date } = Route.useSearch();
   if (!data) return <DeniedState />;
   // Keyed by week, so a refusal or an open dialog never carries over to another one.
-  return <WeekView key={data.week.weekStart} week={data.week} canEdit={data.canEdit} date={date} />;
+  return <WeekView key={data.week.weekStart} week={data.week} canEdit={data.canEdit} cycleDays={data.cycleDays} date={date} />;
 }
 
-function WeekView({ week, canEdit, date }: { week: Week; canEdit: boolean; date?: string }) {
+function WeekView({ week, canEdit, cycleDays, date }: { week: Week; canEdit: boolean; cycleDays: number; date?: string }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -107,7 +111,7 @@ function WeekView({ week, canEdit, date }: { week: Week; canEdit: boolean; date?
           <EmptyState
             icon={ChefHatIcon}
             title={noDishes ? "No dishes yet" : "This week is not filled"}
-            description={noDishes ? "Import the workbook or add dishes in the catalog first." : "Fill it from the 14-day cycle, then change dishes and release it."}
+            description={noDishes ? "Import the workbook or add dishes in the catalog first." : `Fill it from the ${cycleDays}-day cycle, then change dishes and release it.`}
             action={
               canEdit && !noDishes ? (
                 <Button disabled={pending} onClick={() => void act(() => fillWeekFn({ data }), "Week filled")}>

@@ -9,6 +9,12 @@ export function isValidPick(times: readonly MealTime[], picked: readonly string[
   return new Set(picked).size === picked.length && found.length >= MIN_PICKS && found.some((t) => t.main) && picked.every((key) => found.some((t) => t.key === key));
 }
 
+const either = new Intl.ListFormat("en-GB", { type: "disjunction" });
+
+export function pickHint(times: readonly MealTime[]): string {
+  return `Pick at least ${MIN_PICKS} meals, with ${either.format(times.filter((t) => t.main).map((t) => t.label.toLowerCase()))}`;
+}
+
 export function pickKey(times: readonly MealTime[], picked: readonly string[]): string {
   return times.filter((t) => picked.includes(t.key)).map((t) => t.key).join(",");
 }

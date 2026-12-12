@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isValidPick, pickKey, pickLabel, pickPrice, validPicks, type MealTime, type PickItem } from "../meal-pick";
+import { isValidPick, pickHint, pickKey, pickLabel, pickPrice, validPicks, type MealTime, type PickItem } from "../meal-pick";
 
 const A = ["breakfast", "mid_morning", "lunch", "evening_snack", "dinner"];
 const times: MealTime[] = A.map((key) => ({ key, label: key, icon: null, main: key === "lunch" || key === "dinner" }));
@@ -13,6 +13,13 @@ describe("meal pick", () => {
     expect(pickPrice(9000, 2000, items.map((i) => (i.time === "lunch" ? { ...i, multiplier: 120 } : i)), A)).toBe(9400);
     expect(pickPrice(1500, 2000, items, ["lunch", "dinner"])).toBe(1500);
     expect(pickPrice(1550, 2000, items, ["lunch", "dinner"])).toBe(1550);
+  });
+
+  it("names the main times in the hint", () => {
+    const labelled = (...main: string[]) => ["Breakfast", "Lunch", "Dinner"].map((label) => ({ key: label, label, icon: null, main: main.includes(label) }));
+    expect(pickHint(labelled("Lunch", "Dinner"))).toBe("Pick at least 2 meals, with lunch or dinner");
+    expect(pickHint(labelled("Lunch"))).toBe("Pick at least 2 meals, with lunch");
+    expect(pickHint(labelled("Breakfast", "Lunch", "Dinner"))).toBe("Pick at least 2 meals, with breakfast, lunch or dinner");
   });
 
   it("needs two distinct known times and a main one", () => {

@@ -1,7 +1,7 @@
 import { cn } from "@foundry/ui/cn";
 import { Cookie, Moon, Sun, Sunrise, Utensils } from "lucide-react";
 import { useId } from "react";
-import { isValidPick, type MealTime, pickKey } from "../../lib/orders/meal-pick";
+import { isValidPick, type MealTime, pickHint, pickKey } from "../../lib/orders/meal-pick";
 import type { PortionId } from "../../lib/plan-builder";
 
 const ICONS: Record<string, typeof Sun> = { sunrise: Sunrise, cookie: Cookie, sun: Sun, moon: Moon };
@@ -43,7 +43,7 @@ export function MealToggles({ times, value, onChange }: { times: MealTime[]; val
         })}
       </div>
       <p id={hint} className="text-center type-body-s text-muted-foreground">
-        Pick at least 2 meals, with lunch or dinner
+        {pickHint(times)}
       </p>
     </div>
   );

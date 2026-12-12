@@ -74,7 +74,7 @@ function Menu() {
           ))}
         </div>
         <p className="type-caption text-muted-foreground">
-          Day {menu?.cycleDay} of the 14-day cycle · {planName}, Medium portion
+          Day {menu?.cycleDay} of the {menu?.cycleDays}-day cycle · {planName}, Medium portion
         </p>
       </div>
       {sections.length === 0 && <p className="type-body text-muted-foreground">This day’s menu is not out yet. Check back soon.</p>}

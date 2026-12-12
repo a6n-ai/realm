@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { CarrotIcon, LayersIcon, PackageIcon, SoupIcon, TicketPercentIcon, TruckIcon } from "lucide-react";
+import { CarrotIcon, Clock3Icon, LayersIcon, PackageIcon, SoupIcon, TicketPercentIcon, TruckIcon } from "lucide-react";
 import { SettingsDirectory as Directory, type DirectoryGroup } from "@foundry/ui/admin/settings-directory";
 
 export const Route = createFileRoute("/app/staff/kitchen/catalog/")({ component: CatalogPage });
@@ -21,6 +21,7 @@ function CatalogPage() {
       items: [
         { label: "Plans", description: "The plans a customer picks from", to: "/app/staff/kitchen/catalog/plans", icon: LayersIcon, tone: "blue", hidden: !can("kitchen:read") },
         { label: "Meal sizes", description: "What the customer starts with", to: "/app/staff/kitchen/catalog/meal-sizes", icon: PackageIcon, tone: "indigo", hidden: !can("kitchen:read") },
+        { label: "Meal times", description: "The meals of a day and what each one costs", to: "/app/staff/kitchen/catalog/meal-times", icon: Clock3Icon, tone: "teal", hidden: !can("kitchen:read") },
       ],
     },
     {
