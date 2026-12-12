@@ -6,7 +6,7 @@ import type { Actor } from "../auth/actor";
 import { calorieRange, type Line, servingsOf, type Tier, totals } from "../kitchen/nutrition";
 import { categoryOptions, SLOTS, tierFactors } from "../kitchen/service";
 import { createMealTimeService } from "../meal-times/service";
-import { pickPrice } from "../orders/meal-pick";
+import { pickPrice, saleHint, validPicks } from "../orders/meal-pick";
 import { type PortionId, TIER_OF } from "../plan-builder";
 import type {
   CreateDishInput,
@@ -65,7 +65,7 @@ export type StaffPlanRow = {
   active: boolean;
 };
 export type CategoryRow = { id: string; key: string; label: string; sortOrder: number; servingsPerGu: number; active: boolean; dishes: number; plans: string[] };
-type Refusal = { ok: false; code: "invalid" | "not_found" | "no_recipe" | VegReason };
+type Refusal = { ok: false; code: "invalid" | "not_found" | "no_recipe" | "no_pick" | VegReason; message?: string };
 export type CatalogResult = { ok: true } | Refusal;
 
 const invalid = { ok: false, code: "invalid" } as const;
@@ -270,6 +270,10 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
       const categories = input.items.map((i) => i.category);
       if (!categories.length || new Set(categories).size !== categories.length) return invalid;
       if (input.items.some((i) => !labels.has(i.category) || !times.some((t) => t.id === i.mealTimeId))) return invalid;
+      // The same rule New order and the public page sell by: a size with no valid pick is not shown at all.
+      const onSale = times.filter((t) => t.active);
+      const offered = onSale.filter((t) => input.items.some((i) => i.mealTimeId === t.id));
+      if (input.active && !validPicks(offered).length) return { ok: false, code: "no_pick", message: saleHint(onSale) };
       const fils = Math.round(input.priceAed * 100);
       const at = Date.now();
       const column = sql.identifier(`price_${TIER_OF[size.tier].toLowerCase()}`);

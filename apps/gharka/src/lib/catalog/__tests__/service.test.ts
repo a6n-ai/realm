@@ -74,7 +74,7 @@ test("a meal size save replaces its items and components", async () => {
   const [lunch, dinner] = ["lunch", "dinner"].map((key) => lines(size).find((i) => i.category === key)!);
   const save = { id: size.id, priceAed: 90, active: true };
   expect(await svc().updateMealSize({ ...save, items: [lunch, lunch] }, owner)).toEqual({ ok: false, code: "invalid" });
-  expect(await svc().updateMealSize({ ...save, items: [lunch, { ...dinner, mealTimeId: lunch.mealTimeId }] }, owner)).toEqual({ ok: true });
+  expect(await svc().updateMealSize({ ...save, active: false, items: [lunch, { ...dinner, mealTimeId: lunch.mealTimeId }] }, owner)).toEqual({ ok: true });
   expect(await svc().updateMealSize({ ...save, items: [lunch, dinner] }, owner)).toEqual({ ok: true });
   expect((await sizeNamed("balanced-medium-full")).items.map((i) => [i.category, i.time])).toEqual([["lunch", "lunch"], ["dinner", "dinner"]]);
   expect(await first(`select components from meal_sizes where id = '${size.id}'`)).toEqual({ components: '["lunch","dinner"]' });
@@ -82,6 +82,22 @@ test("a meal size save replaces its items and components", async () => {
     { name: "Lunch", label: "Lunch", sort_order: 0 },
     { name: "Dinner", label: "Dinner", sort_order: 1 },
   ]);
+});
+
+test("a size on sale needs a valid meal pick, while a retired one saves as it is", async () => {
+  const size = await sizeNamed("balanced-medium-full");
+  const [breakfast, midMorning, lunch, dinner] = ["breakfast", "mid_morning", "lunch", "dinner"].map((key) => lines(size).find((i) => i.category === key)!);
+  const save = { id: size.id, priceAed: 90, active: true };
+  const refused = { ok: false, code: "no_pick", message: "A size on sale needs at least 2 meals, with lunch or dinner" };
+  // One meal time, then two with no main one.
+  expect(await svc().updateMealSize({ ...save, items: [lunch] }, owner)).toEqual(refused);
+  expect(await svc().updateMealSize({ ...save, items: [breakfast, midMorning] }, owner)).toEqual(refused);
+  // A switched-off meal time does not count.
+  await env.DB.prepare("update meal_times set active = 0 where key = 'dinner'").run();
+  expect(await svc().updateMealSize({ ...save, items: [lunch, dinner] }, owner)).toEqual({ ...refused, message: "A size on sale needs at least 2 meals, with lunch" });
+  expect(await audits("meal_size.update")).toBe(0);
+  expect((await sizeNamed("balanced-medium-full")).items.length).toBe(5);
+  expect(await svc().updateMealSize({ ...save, active: false, items: [lunch] }, owner)).toEqual({ ok: true });
 });
 
 test("a meal size save refuses an unlinked category, an unknown meal time and another kitchen, writing nothing", async () => {

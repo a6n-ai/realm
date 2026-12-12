@@ -68,7 +68,7 @@ function MealSizesPage() {
             { header: "Meal size", kind: "name", cell: (m) => <span className="whitespace-normal">{m.name}</span> },
             { header: "GU per meal", secondary: true, cell: (m) => <span className="block min-w-64 whitespace-normal">{m.items.map((i) => `${i.label} ${i.gu}`).join(" · ")}</span> },
             { header: "kcal a day", numeric: true, secondary: true, cell: (m) => `${m.kcalMin} to ${m.kcalMax}` },
-            { header: "Price a day", numeric: true, secondary: true, cell: (m) => aed(m.priceAed) },
+            { header: "Base price", numeric: true, secondary: true, cell: (m) => aed(m.priceAed) },
             { header: "Status", cell: (m) => <StatusBadge active={m.active} /> },
             ...(data.canEdit
               ? [{ header: "Actions", cell: (m: MealSizeRow) => (
