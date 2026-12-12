@@ -13,7 +13,7 @@ const load = async (org: string, now: number) => {
 const rows = async <T>(query: string) => (await env.DB.prepare(query).all<T>()).results;
 const count = async (table: string) => (await rows<{ n: number }>(`SELECT count(*) AS n FROM ${table}`))[0].n;
 const loaded = async () =>
-  Object.fromEntries(await Promise.all([...CATALOGUE_TABLES, "plans", "ingredients"].map(async (t) => [t, await count(t)])));
+  Object.fromEntries(await Promise.all([...CATALOGUE_TABLES, "plans", "ingredients", "duration_packages"].map(async (t) => [t, await count(t)])));
 
 const EXPECTED = {
   food_categories: 1,
@@ -26,12 +26,15 @@ const EXPECTED = {
   meal_size_items: 84,
   plans: 2,
   ingredients: 2,
+  meal_times: 5,
+  duration_packages: 4,
 };
 const planIds = () => rows<{ key: string; id: string }>("SELECT key, id FROM plans ORDER BY key");
 const unlinked = async () => ({
   mealSizes: await count("meal_sizes m WHERE NOT EXISTS (SELECT 1 FROM plans p WHERE p.id = m.plan_id AND m.key LIKE p.key || '-%')"),
   items: await count("meal_size_items i JOIN meal_sizes m ON m.id = i.meal_size_id WHERE i.plan_id <> m.plan_id"),
   dishPlans: await count("dish_plans d WHERE NOT EXISTS (SELECT 1 FROM plans p WHERE p.id = d.plan_id)"),
+  mealTimes: await count("meal_size_items i WHERE NOT EXISTS (SELECT 1 FROM meal_times t WHERE t.id = i.meal_time_id AND t.key = i.category)"),
 });
 
 describe("kitchen import", () => {
@@ -44,7 +47,7 @@ describe("kitchen import", () => {
 
   it("loads every catalogue table, linked to the plans", async () => {
     expect(await loaded()).toEqual(EXPECTED);
-    expect(await unlinked()).toEqual({ mealSizes: 0, items: 0, dishPlans: 0 });
+    expect(await unlinked()).toEqual({ mealSizes: 0, items: 0, dishPlans: 0, mealTimes: 0 });
   });
 
   it("keeps the full-day price and works out the part days", async () => {
@@ -88,6 +91,6 @@ describe("kitchen import", () => {
     await load(org, 2000);
     expect(await planIds()).toEqual(before);
     expect(await loaded()).toEqual(EXPECTED);
-    expect(await unlinked()).toEqual({ mealSizes: 0, items: 0, dishPlans: 0 });
+    expect(await unlinked()).toEqual({ mealSizes: 0, items: 0, dishPlans: 0, mealTimes: 0 });
   });
 });

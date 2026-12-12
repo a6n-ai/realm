@@ -118,10 +118,16 @@ export const sessionRows = async (userId: string) => (await env.DB.prepare("sele
  * seeds the plan "balanced" with a full-day, a lunch-and-dinner and a switched-off meal size, all Medium.
  */
 export function mealSizeStmts(at: number): D1PreparedStatement[] {
-  const clear = ["ticket_messages", "tickets", "inquiry_activity", "inquiries", "wallet_entries", "payments", "meal_selections", "deliveries", "order_activity", "orders", "meal_size_items", "meal_sizes", "plans"];
+  const clear = ["ticket_messages", "tickets", "inquiry_activity", "inquiries", "wallet_entries", "payments", "meal_selections", "deliveries", "order_activity", "orders", "meal_size_items", "meal_sizes", "meal_times", "plans"];
   const size = (id: string, meals: string, name: string, fils: number, active: number) =>
     env.DB.prepare(`insert into meal_sizes (id, created_at, updated_at, organization_id, key, name, plan_id, tier, kcal_min, kcal_max, base_price, composition_key, active)
       values (?, ?, ?, ?, ?, ?, 'pln_b', 'medium', 0, 0, ?, ?, ?)`).bind(id, at, at, TEST_ORG, `balanced-medium-${id}`, name, fils, meals, active);
+  // [key, label, GU x100, main]
+  const times = [["breakfast", "Breakfast", 200, 0], ["mid_morning", "Mid-morning", 100, 0], ["lunch", "Lunch", 200, 1], ["evening_snack", "Evening snack", 100, 0], ["dinner", "Dinner", 200, 1]] as const;
+  const items = (sizeId: string, keys: string[]) =>
+    times.filter(([key]) => keys.includes(key)).map(([key, label, tu], i) =>
+      env.DB.prepare(`insert into meal_size_items (id, created_at, updated_at, organization_id, meal_size_id, name, label, category, plan_id, tu_amount, sort_order, meal_time_id)
+        values (?, ?, ?, ?, ?, ?, ?, ?, 'pln_b', ?, ?, ?)`).bind(`msi_${sizeId}_${key}`, at, at, TEST_ORG, sizeId, label, label, key, tu, i, `mtm_${key}`));
   return [
     ...clear.map((t) => env.DB.prepare(`delete from ${t}`)),
     orgStmt(),
@@ -130,6 +136,12 @@ export function mealSizeStmts(at: number): D1PreparedStatement[] {
     size("msz_full", "full", "Balanced Medium, Full day", 9000, 1),
     size("msz_ld", "ld", "Balanced Medium, Lunch and dinner", 5400, 1),
     size("msz_off", "bld", "Balanced Medium, Breakfast, lunch and dinner", 7200, 0),
+    ...times.map(([key, label, , main], i) =>
+      env.DB.prepare(`insert into meal_times (id, created_at, updated_at, organization_id, key, label, sort_order, main) values (?, ?, ?, ?, ?, ?, ?, ?)`)
+        .bind(`mtm_${key}`, at, at, TEST_ORG, key, label, i, main)),
+    ...items("msz_full", times.map(([key]) => key)),
+    ...items("msz_ld", ["lunch", "dinner"]),
+    ...items("msz_off", ["breakfast", "lunch", "dinner"]),
   ];
 }
 
@@ -141,4 +153,4 @@ export async function importCatalogue(organizationId: string, at = Date.now()): 
 
 /** Empties what importCatalogue wrote, and the audit log, children first. */
 export const clearCatalogueStmts = (): D1PreparedStatement[] =>
-  ["audit_log", ...CATALOGUE_TABLES, "plans", "ingredients", "kitchen_settings"].map((t) => env.DB.prepare(`delete from ${t}`));
+  ["audit_log", ...CATALOGUE_TABLES, "duration_packages", "plans", "ingredients", "kitchen_settings"].map((t) => env.DB.prepare(`delete from ${t}`));

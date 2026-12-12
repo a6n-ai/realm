@@ -422,6 +422,24 @@ const mealSizes = defineTable(
   ],
 );
 
+// Gharka only: the times of day a customer picks from. `key` matches the dish category key; `main` marks a full meal.
+const mealTimes = defineTable(
+  "meal_times",
+  {
+    ...c.updatable("mtm"),
+    organizationId: orgRef().notNull(),
+    key: c.string("key", 32).notNull(),
+    label: c.string("label", 64).notNull(),
+    icon: c.string("icon", 32),
+    sortOrder: c.int("sort_order").notNull().default(0),
+    active: c.bool("active").notNull().default(true),
+    main: c.bool("main").notNull().default(false),
+    // Percent of the meal's price.
+    priceMultiplier: c.int("price_multiplier").notNull().default(100),
+  },
+  (t) => [unique("meal_times_org_key_uq").on(t.organizationId, t.key)],
+);
+
 // One row is one dish the customer receives.
 const mealSizeItems = defineTable(
   "meal_size_items",
@@ -438,6 +456,7 @@ const mealSizeItems = defineTable(
     maxTuAmount: c.int("max_tu_amount"),
     sortOrder: c.int("sort_order").notNull().default(0),
     role: c.string("role", 8).notNull().default("main"),
+    mealTimeId: c.ref("meal_time_id").references(() => mealTimes.columns.id),
   },
   (t) => [index("meal_size_items_meal_size_idx").on(t.mealSizeId), index("meal_size_items_plan_idx").on(t.planId)],
 );
@@ -539,6 +558,7 @@ const durationPackages = defineTable(
     organizationId: orgRef().notNull(),
     // Delivery days in the plan: a month is 26, not four weeks.
     days: c.int("days").notNull().default(1),
+    label: c.string("label", 40),
     maxPauses: c.int("max_pauses"),
     maxPauseDaysTotal: c.int("max_pause_days_total"),
     maxPauseStretchDays: c.int("max_pause_stretch_days"),
@@ -1108,6 +1128,7 @@ export const tables = {
   categoryPlans,
   dishPlans,
   mealSizes,
+  mealTimes,
   mealSizeItems,
   menuWeeks,
   menuItems,

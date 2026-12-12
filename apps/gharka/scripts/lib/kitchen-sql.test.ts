@@ -29,6 +29,7 @@ describe("kitchenSql", () => {
   it("upserts what has ids to keep and never rewrites or deletes the app's catalogue", () => {
     expect(all.match(/ON CONFLICT\(organization_id(, key)?\) DO UPDATE/g)).toHaveLength(1 + 2 + 2); // settings, plans, ingredients
     expect(all).not.toContain("ON CONFLICT(organization_id, code)");
+    expect(all).toContain("ON CONFLICT(organization_id, days) DO UPDATE SET label = excluded.label");
     expect(all).not.toContain("DELETE");
   });
 

@@ -1,6 +1,6 @@
 // Pure: turns the owner's workbook (sheet name -> rows of cells) into D1 statements.
 // For an empty catalogue only: after the first import the app owns dishes, recipes and meal sizes.
-// Settings, plans and ingredients upsert on their keys so ids are kept; the CATALOGUE_TABLES rows are
+// Settings, plans, ingredients and plan lengths upsert on their keys so ids are kept; the CATALOGUE_TABLES rows are
 // plain inserts that look their ids up by key.
 import { nanoid } from "nanoid";
 import { vegCheck } from "../../src/lib/catalog/veg.ts";
@@ -42,16 +42,23 @@ function table(sheets: Sheets, sheet: string, firstHeader: string) {
 }
 
 /** What a failed or repeated import has to clear, in an order the foreign keys allow. */
-export const CATALOGUE_TABLES = ["meal_size_items", "meal_sizes", "dish_plans", "recipe_lines", "dishes", "category_plans", "dish_categories", "food_categories"] as const;
+export const CATALOGUE_TABLES = ["meal_size_items", "meal_sizes", "dish_plans", "recipe_lines", "dishes", "category_plans", "dish_categories", "food_categories", "meal_times"] as const;
 
 // Keys follow the workbook's meal codes. unitSize is servings in one GU and gu a medium meal's size, both x100.
 const CATEGORIES = [
-  { code: "BF", key: "breakfast", label: "Breakfast", unitSize: 50, gu: 200 },
-  { code: "S1", key: "mid_morning", label: "Mid-morning", unitSize: 100, gu: 100 },
-  { code: "LN", key: "lunch", label: "Lunch", unitSize: 50, gu: 200 },
-  { code: "S2", key: "evening_snack", label: "Evening snack", unitSize: 100, gu: 100 },
-  { code: "DN", key: "dinner", label: "Dinner", unitSize: 50, gu: 200 },
+  { code: "BF", key: "breakfast", label: "Breakfast", unitSize: 50, gu: 200, icon: "sunrise", main: 0 },
+  { code: "S1", key: "mid_morning", label: "Mid-morning", unitSize: 100, gu: 100, icon: "cookie", main: 0 },
+  { code: "LN", key: "lunch", label: "Lunch", unitSize: 50, gu: 200, icon: "sun", main: 1 },
+  { code: "S2", key: "evening_snack", label: "Evening snack", unitSize: 100, gu: 100, icon: "cookie", main: 0 },
+  { code: "DN", key: "dinner", label: "Dinner", unitSize: 50, gu: 200, icon: "moon", main: 1 },
 ] as const;
+// Plan lengths in delivery days.
+const DURATIONS = [
+  { days: 3, label: "Trial" },
+  { days: 6, label: "1 week" },
+  { days: 26, label: "1 month" },
+  { days: 52, label: "2 months" },
+];
 type Category = (typeof CATEGORIES)[number]["key"];
 const TIERS = [
   { code: "S", key: "small", label: "Small", factor: 0.85 },
@@ -178,7 +185,14 @@ export function kitchenSql(sheets: Sheets, orgId: string, now: number): { statem
   CATEGORIES.forEach((c, i) => {
     out.push(`INSERT INTO dish_categories (id, created_at, updated_at, organization_id, key, label, enabled, selectable, sort_order, tu_unit_type, tu_unit_size, tu_unit_label)
       VALUES (${id("slt")}, ${stamp}, ${org}, '${c.key}', '${c.label}', 1, 1, ${i}, 'count', ${c.unitSize}, 'serving')`);
+    out.push(`INSERT INTO meal_times (id, created_at, updated_at, organization_id, key, label, icon, sort_order, main)
+      VALUES (${id("mtm")}, ${stamp}, ${org}, '${c.key}', '${c.label}', '${c.icon}', ${i}, ${c.main})`);
   });
+  for (const d of DURATIONS) {
+    out.push(`INSERT INTO duration_packages (id, created_at, updated_at, organization_id, days, label)
+      VALUES (${id("dur")}, ${stamp}, ${org}, ${d.days}, '${d.label}')
+      ON CONFLICT(organization_id, days) DO UPDATE SET label = excluded.label, updated_at = excluded.updated_at`);
+  }
   batched(
     allPlans.flatMap((plan) => CATEGORIES.map((c) => `(${id("cpl")}, ${stamp}, ${org}, '${c.key}', ${quote(plan)})`)),
     (values) => `INSERT INTO category_plans (id, created_at, updated_at, organization_id, category_id, plan_id)
@@ -254,9 +268,10 @@ export function kitchenSql(sheets: Sheets, orgId: string, now: number): { statem
   );
   batched(
     items,
-    (values) => `INSERT INTO meal_size_items (id, created_at, updated_at, organization_id, meal_size_id, name, label, category, plan_id, tu_amount, sort_order)
-      SELECT v.column1, v.column2, v.column3, v.column4, m.id, v.column6, v.column6, v.column7, m.plan_id, v.column8, v.column9
-      FROM (VALUES ${values}) v JOIN meal_sizes m ON m.organization_id = v.column4 AND m.key = v.column5`,
+    (values) => `INSERT INTO meal_size_items (id, created_at, updated_at, organization_id, meal_size_id, name, label, category, plan_id, tu_amount, sort_order, meal_time_id)
+      SELECT v.column1, v.column2, v.column3, v.column4, m.id, v.column6, v.column6, v.column7, m.plan_id, v.column8, v.column9, t.id
+      FROM (VALUES ${values}) v JOIN meal_sizes m ON m.organization_id = v.column4 AND m.key = v.column5
+      JOIN meal_times t ON t.organization_id = v.column4 AND t.key = v.column7`,
   );
 
   return {
