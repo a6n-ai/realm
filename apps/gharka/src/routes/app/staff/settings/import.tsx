@@ -25,7 +25,7 @@ export const Route = createFileRoute("/app/staff/settings/import")({
 
 const REFUSALS: Record<string, string> = {
   has_paid_orders: "Money has been received for an order, so the workbook cannot be reimported.",
-  open_payment_link: "A Stripe payment link is still open. Cancel it on its order, then try again.",
+  open_payment_link: "A card payment link was made recently, and Stripe may still report a payment for it. Try again 4 days after the last card link was made. Cancelling the link does not shorten the wait.",
   not_owner: "Only an owner can import.",
   not_confirmed: "Type REIMPORT to confirm.",
 };

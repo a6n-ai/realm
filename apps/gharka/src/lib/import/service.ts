@@ -7,6 +7,8 @@ import type { Actor } from "../auth/actor";
 
 export const CONFIRM_WORD = "REIMPORT";
 const MAX_BYTES = 5_000_000;
+// Stripe retries a webhook for up to 3 days.
+const WEBHOOK_RETRY_MS = 3 * 24 * 60 * 60 * 1000;
 
 export type ImportPreview = { dishes: number; mealSizes: number; orders: number; paidOrders: number; menuWeeks: number; openLinks: number };
 export type ImportResult =
@@ -20,9 +22,11 @@ const isOwner = (actor: Actor) => actor.role.split(",").some((r) => r.trim() ===
 // Money received is never deleted: a refunded payment still counts, and any order status but unpaid does.
 const paidPayment = (org: string) => sql`SELECT 1 FROM payments WHERE organization_id = ${org} AND status = 'paid'`;
 const moneyTaken = (org: string) => sql`(EXISTS (${paidPayment(org)}) OR EXISTS (SELECT 1 FROM orders WHERE organization_id = ${org} AND payment_status <> 'unpaid'))`;
-// A customer can still pay an open link, and the webhook ignores a payment whose row is gone.
+// The webhook ignores a payment whose row is gone, and it can arrive days late. A cancelled row counts too:
+// cancel() cannot expire a session the customer has already completed.
 const openLinks = (org: string, now: number) => sql`SELECT count(*) FROM payments
-  WHERE organization_id = ${org} AND method = 'stripe' AND status = 'pending' AND (expires_at IS NULL OR expires_at > ${now})`;
+  WHERE organization_id = ${org} AND method = 'stripe' AND session_id IS NOT NULL AND status <> 'paid'
+    AND (expires_at IS NULL OR expires_at > ${now - WEBHOOK_RETRY_MS})`;
 
 async function blocker(db: CrmDb, org: string, now: number): Promise<ImportResult | null> {
   const [r] = await db.all<{ paid: number; open: number }>(sql`SELECT ${moneyTaken(org)} AS paid, (${openLinks(org, now)}) AS open`);

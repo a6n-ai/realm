@@ -84,11 +84,11 @@ async function inUse(org = TEST_ORG, tag = "a") {
   await run(`INSERT INTO discounts (${base}, label, kind, min_days, pct) VALUES (?, 1, 1, ?, 'Month off', 'duration', 26, 500)`, `dsc_d${tag}`, org);
 }
 
-const pay = (org: string, tag: string, status: string, { refunded = 0, expires = null as number | null, method = "stripe" } = {}) =>
+const pay = (org: string, tag: string, status: string, { refunded = 0, expires = null as number | null, method = "stripe", session = null as string | null } = {}) =>
   run(
-    `INSERT INTO payments (id, created_at, updated_at, organization_id, order_id, customer_id, method, status, amount, refunded, expires_at)
-     VALUES (?, 1, 1, ?, ?, ?, ?, ?, 1000, ?, ?)`,
-    `pay_${status}_${tag}`, org, `ord_${tag}`, `cus_${tag}`, method, status, refunded, expires,
+    `INSERT INTO payments (id, created_at, updated_at, organization_id, order_id, customer_id, method, status, amount, refunded, expires_at, session_id)
+     VALUES (?, 1, 1, ?, ?, ?, ?, ?, 1000, ?, ?, ?)`,
+    `pay_${status}_${tag}`, org, `ord_${tag}`, `cus_${tag}`, method, status, refunded, expires, session,
   );
 
 describe("empty kitchen", () => {
@@ -177,12 +177,58 @@ describe("replace", () => {
     expect(await load(GOOD, true)).toEqual({ ok: false, code: "has_paid_orders" });
   });
 
-  test("waits for an open Stripe link, and not for an expired one", async () => {
+  const hour = 3_600_000;
+  const link = (status: string, expiresIn: number | null, session: string | null = "cs_a") =>
+    pay(TEST_ORG, "a", status, { session, expires: expiresIn === null ? null : Date.now() + expiresIn });
+
+  test.each([
+    ["open", "pending", hour],
+    ["expired an hour ago", "pending", -hour],
+    ["cancelled, which Stripe may already have been paid through", "cancelled", hour],
+    ["expired just under three days ago", "cancelled", -72 * hour + 60_000],
+    ["of unknown expiry", "cancelled", null],
+  ])("waits for a card link that is %s", async (_, status, expiresIn) => {
     await inUse();
-    await pay(TEST_ORG, "a", "pending", { expires: Date.now() + 60_000 });
+    await run("DELETE FROM payments");
+    await link(status, expiresIn);
+    const before = await counts();
     expect(await load(GOOD, true)).toEqual({ ok: false, code: "open_payment_link" });
-    await run("UPDATE payments SET expires_at = 1 WHERE status = 'pending'");
+    expect(await counts()).toEqual(before);
+    expect((await importPreview(getDb(env), owner))!.openLinks).toBe(1);
+  });
+
+  test.each([
+    ["expired over three days ago", -72 * hour - 60_000, "cs_a"],
+    ["a row that never reached Stripe", hour, null],
+  ])("does not wait for a card link %s", async (_, expiresIn, session) => {
+    await inUse();
+    await run("DELETE FROM payments");
+    await link("pending", expiresIn, session);
     expect(await load(GOOD, true)).toMatchObject({ ok: true });
+  });
+
+  test("another kitchen's money and card links do not block", async () => {
+    await inUse();
+    const other = await insertOrg();
+    await inUse(other, "b");
+    await pay(other, "b", "paid", { session: "cs_paid_b" });
+    await pay(other, "b", "pending", { session: "cs_open_b", expires: Date.now() + hour });
+    await run("UPDATE orders SET payment_status = 'paid' WHERE organization_id = ?", other);
+    expect(await load(GOOD, true)).toMatchObject({ ok: true });
+  });
+
+  test("a card link that turns up during the upload stops the delete", async () => {
+    await inUse();
+    await run("DELETE FROM payments");
+    const batch = env.DB.batch.bind(env.DB);
+    const spy = vi.spyOn(env.DB, "batch").mockImplementationOnce(async (statements) => {
+      await link("cancelled", -hour);
+      return batch(statements);
+    });
+    expect(await load(GOOD, true)).toEqual({ ok: false, code: "open_payment_link" });
+    expect(spy).toHaveBeenCalledOnce();
+    spy.mockRestore();
+    expect(await counts()).toMatchObject({ orders: 1, payments: 1, dishes: 2 });
   });
 
   test("a payment that lands during the upload stops the delete", async () => {
