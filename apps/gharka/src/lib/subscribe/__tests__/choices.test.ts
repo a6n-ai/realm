@@ -2,11 +2,17 @@ import { describe, expect, test } from "vitest";
 import { DEFAULT_RULES } from "../../rules";
 import { missingStep, type Offer, parseChoices, rulesFor, sizeFor, withDefaults } from "../choices";
 
+const ALL = "breakfast,mid_morning,lunch,evening_snack,dinner";
+const times = ALL.split(",").map((key) => ({ key, label: key, icon: null, main: key === "lunch" || key === "dinner" }));
+
 // Tue 8 Dec 2026, 10:00 in Dubai: the earliest start is Wed 9 Dec.
 const offer: Offer = {
   sizes: [
-    { id: "msz_full", planKey: "balanced", planName: "Balanced", tier: "M", meals: "full", name: "Full day", priceAed: 90, times: [], prices: {} },
-    { id: "msz_ld", planKey: "balanced", planName: "Balanced", tier: "M", meals: "ld", name: "Lunch + dinner", priceAed: 75, times: [], prices: {} },
+    {
+      id: "msz_full", planKey: "balanced", planName: "Balanced", tier: "M", meals: "full", name: "Balanced Medium", priceAed: 90, times,
+      prices: { [ALL]: 90, "lunch,dinner": 45 },
+      kcal: { [ALL]: [2100, 2100], "lunch,dinner": [900, 1000] },
+    },
   ],
   plans: [],
   frequencies: [],
@@ -22,24 +28,30 @@ describe("subscribe choices", () => {
   test("the URL string form of days is read", () => expect(parseChoices({ days: "26" }).days).toBe(26));
 
   test("invalid calendar dates, non-positive days and empty strings are dropped", () => {
-    expect(parseChoices({ plan: " ", freq: "", meals: "snack", days: "0", start: "2026-02-30" })).toEqual({});
+    expect(parseChoices({ plan: " ", freq: "", meals: "Lunch;dinner", days: "0", start: "2026-02-30" })).toEqual({});
     expect(parseChoices({ days: "-6" })).toEqual({});
     expect(parseChoices({ days: "26.5" })).toEqual({});
-    expect(parseChoices({ freq: "mon-fri", meals: "ld-snacks", start: "2026-12-09" })).toEqual({
+    expect(parseChoices({ freq: "mon-fri", meals: "lunch,dinner", start: "2026-12-09" })).toEqual({
       freq: "mon-fri",
-      meals: "ld-snacks",
+      meals: "lunch,dinner",
       start: "2026-12-09",
     });
   });
 
-  test("sizeFor maps portion to tier", () => {
-    expect(sizeFor(offer.sizes, { plan: "balanced", portion: "medium", meals: "ld" })?.id).toBe("msz_ld");
-    expect(sizeFor(offer.sizes, { plan: "balanced", portion: "large", meals: "full" })).toBeUndefined();
+  test("sizeFor prices the pick on the portion's size, and nothing for a pick that is not sold", () => {
+    expect(sizeFor(offer.sizes, { plan: "balanced", portion: "medium", meals: "lunch,dinner" })).toMatchObject({ id: "msz_full", priceAed: 45, kcalMin: 900, kcalMax: 1000 });
+    expect(sizeFor(offer.sizes, { plan: "balanced", portion: "medium", meals: "lunch" })).toBeUndefined();
+    expect(sizeFor(offer.sizes, { plan: "balanced", portion: "large", meals: ALL })).toBeUndefined();
     expect(sizeFor(offer.sizes, { plan: "balanced", portion: "medium" })).toBeUndefined();
   });
 
+  test("a valid pick is kept in day order, anything else becomes all the size's times", () => {
+    expect(withDefaults({ meals: "dinner,lunch" }, offer).meals).toBe("lunch,dinner");
+    for (const meals of ["lunch,brunch", "lunch,dinner,brunch", "lunch", "lunch,lunch", undefined]) expect(withDefaults({ meals }, offer).meals).toBe(ALL);
+  });
+
   test("each missing or stale choice names its step", () => {
-    const ok = { plan: "balanced", portion: "medium", meals: "full", days: 6, start: "2026-12-09" } as const;
+    const ok = { plan: "balanced", portion: "medium", meals: ALL, days: 6, start: "2026-12-09" } as const;
     expect(missingStep(ok, offer)).toBeNull();
     expect(missingStep({}, offer)).toBe(1);
     expect(missingStep({ ...ok, portion: "large" }, offer)).toBe(2);
@@ -56,7 +68,7 @@ describe("subscribe choices", () => {
         { id: "frq_6", name: "Mon-Sat", weekdays: ["mon", "tue", "wed", "thu", "fri", "sat"] },
       ],
     };
-    const ok = { plan: "balanced", portion: "medium", meals: "full", days: 6, freq: "frq_5", start: "2026-12-09" } as const;
+    const ok = { plan: "balanced", portion: "medium", meals: ALL, days: 6, freq: "frq_5", start: "2026-12-09" } as const;
     expect(rulesFor(withFreq, "frq_5").deliveryDays).toEqual([1, 2, 3, 4, 5]);
     expect(missingStep(ok, withFreq)).toBeNull();
     expect(missingStep({ ...ok, freq: undefined }, withFreq)).toBe(3);
@@ -66,10 +78,10 @@ describe("subscribe choices", () => {
   });
 
   test("defaults keep valid picks", () =>
-    expect(withDefaults({ meals: "ld" }, offer)).toMatchObject({
+    expect(withDefaults({ meals: "lunch,dinner" }, offer)).toMatchObject({
       plan: "balanced",
       portion: "medium",
-      meals: "ld",
+      meals: "lunch,dinner",
       days: 26,
       start: "2026-12-09",
     }));

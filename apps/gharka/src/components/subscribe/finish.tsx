@@ -48,5 +48,5 @@ export function Finish({ account, siteKey, homeUrl, mealSizeId, c, onPickDate }:
       />
     );
   }
-  return <Review profile={me.profile} cod={me.cod} mealSizeId={mealSizeId} days={c.days!} start={c.start!} freq={c.freq} homeUrl={homeUrl} onPickDate={onPickDate} onEdit={() => setEditing(true)} />;
+  return <Review profile={me.profile} cod={me.cod} mealSizeId={mealSizeId} meals={c.meals!} days={c.days!} start={c.start!} freq={c.freq} homeUrl={homeUrl} onPickDate={onPickDate} onEdit={() => setEditing(true)} />;
 }

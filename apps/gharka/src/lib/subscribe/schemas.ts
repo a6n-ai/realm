@@ -2,10 +2,13 @@ import { z } from "zod";
 import { addressSchema } from "../customers/schemas";
 import { isoDate } from "../settings/schemas";
 
+const meals = z.array(z.string().min(1).max(64)).min(1).max(20);
+
 export const quoteSchema = z.object({
   mealSizeId: z.string().min(1).max(64),
   days: z.coerce.number().int().min(1).max(312),
   freq: z.string().min(1).max(64).optional(),
+  meals,
 });
 export type QuoteInput = z.infer<typeof quoteSchema>;
 
@@ -27,6 +30,7 @@ export const placeOrderSchema = z.object({
   days: z.coerce.number().int().min(1).max(312),
   start: isoDate,
   freq: z.string().min(1).max(64).optional(),
+  meals,
 });
 export type PlaceOrderInput = z.infer<typeof placeOrderSchema>;
 

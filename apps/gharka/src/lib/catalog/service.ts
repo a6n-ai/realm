@@ -29,7 +29,8 @@ export type MealSizeRow = {
   active: boolean;
   kcalMin: number;
   kcalMax: number;
-  items: { id: string; category: string; label: string; gu: number }[];
+  /** `time` is the meal time key ("" when none is set); `kcal` is this item's [min, max]. */
+  items: { id: string; category: string; label: string; gu: number; time: string; kcal: [number, number] }[];
 };
 export type CatalogDishRow = {
   id: string;
@@ -192,16 +193,18 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
             WHERE m.organization_id = ${org} AND m.custom = 0
             ORDER BY p.sort_order, CASE m.tier WHEN 'small' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END, m.rowid`,
         ),
-        db.all<{ id: string; meal_size_id: string; category: string; name: string; label: string | null; tu_amount: number; tu_unit_size: number }>(
-          sql`SELECT i.id, i.meal_size_id, i.category, i.name, i.label, i.tu_amount, c.tu_unit_size FROM meal_size_items i
+        db.all<{ id: string; meal_size_id: string; category: string; name: string; label: string | null; tu_amount: number; tu_unit_size: number; time: string }>(
+          sql`SELECT i.id, i.meal_size_id, i.category, i.name, i.label, i.tu_amount, c.tu_unit_size, coalesce(t.key, '') AS time FROM meal_size_items i
             JOIN dish_categories c ON c.organization_id = i.organization_id AND c.key = i.category
+            LEFT JOIN meal_times t ON t.id = i.meal_time_id AND t.organization_id = i.organization_id
             WHERE i.organization_id = ${org} ORDER BY i.sort_order`,
         ),
         dishKcal(),
       ]);
       return sizes.map((s) => {
         const own = items.filter((i) => i.meal_size_id === s.id);
-        const [kcalMin, kcalMax] = calorieRange(own.map((i) => ({ servings: servingsOf(i.tu_amount, i.tu_unit_size), kcal: kcal.get(`${s.plan_id}|${i.category}`) ?? [] })));
+        const portions = own.map((i) => ({ servings: servingsOf(i.tu_amount, i.tu_unit_size), kcal: kcal.get(`${s.plan_id}|${i.category}`) ?? [] }));
+        const [kcalMin, kcalMax] = calorieRange(portions);
         return {
           id: s.id,
           planKey: s.plan_key,
@@ -213,7 +216,7 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
           active: Boolean(s.active),
           kcalMin,
           kcalMax,
-          items: own.map((i) => ({ id: i.id, category: i.category, label: i.label ?? i.name, gu: i.tu_amount / 100 })),
+          items: own.map((i, n) => ({ id: i.id, category: i.category, label: i.label ?? i.name, gu: i.tu_amount / 100, time: i.time, kcal: calorieRange([portions[n]]) })),
         };
       });
     },

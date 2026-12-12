@@ -12,7 +12,7 @@ const REFUSED: Record<string, string> = {
 };
 
 /** Step 6. Cash on delivery places an order that staff then approve; card stays locked until Stripe is connected and tested. */
-export function Review({ profile, cod, mealSizeId, days, start, freq, homeUrl, onPickDate, onEdit }: { profile: Profile; cod: boolean; mealSizeId?: string; days: number; start: string; freq?: string; homeUrl: string; onPickDate: () => void; onEdit: () => void }) {
+export function Review({ profile, cod, mealSizeId, meals, days, start, freq, homeUrl, onPickDate, onEdit }: { profile: Profile; cod: boolean; mealSizeId?: string; meals: string; days: number; start: string; freq?: string; homeUrl: string; onPickDate: () => void; onEdit: () => void }) {
   const [clash, setClash] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [placed, setPlaced] = useState(false);
@@ -23,7 +23,7 @@ export function Review({ profile, cod, mealSizeId, days, start, freq, homeUrl, o
     setPlacing(true);
     setRefused(null);
     try {
-      const res = await placeOrderFn({ data: { mealSizeId, days, start, freq } });
+      const res = await placeOrderFn({ data: { mealSizeId, days, start, freq, meals: meals.split(",") } });
       if (res.ok) setPlaced(true);
       else setRefused(REFUSED[res.code] ?? "We could not place the order. Check your plan and try again.");
     } catch {

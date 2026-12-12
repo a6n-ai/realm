@@ -193,7 +193,7 @@ test("overlaps sees a running plan's delivery window, and nobody else's", async 
   expect(await overlaps(db(), TEST_ORG, theirs, ["2026-12-12", "2026-12-20"])).toBe(false);
 });
 
-const pick = { mealSizeId: "msz_full", days: 6, start: "2026-12-14" };
+const pick = { mealSizeId: "msz_full", days: 6, start: "2026-12-14", meals: ["breakfast", "mid_morning", "lunch", "evening_snack", "dinner"] };
 const staff = actorOf(bela.id, "Bela", "owner");
 const ready = async () => {
   const id = await linked();
@@ -210,6 +210,12 @@ test("a cash order waits, unowned and priced by the server, with nothing to cook
   expect(await orderRow()).toEqual({ status: "pending", payment_status: "unpaid", source: "website", owner_id: null, start_date: "2026-12-14", total: 9000 * 6 });
   expect(await count("deliveries")).toBe(0);
   expect((await myPlans(db(), TEST_ORG, id, () => NOW))[0]).toMatchObject({ status: "pending", lastDate: null, remaining: 0 });
+});
+
+test("the picked meals are stored and priced by the server", async () => {
+  const id = await ready();
+  expect(await place(id, { meals: ["dinner", "lunch"] })).toMatchObject({ ok: true });
+  expect(await env.DB.prepare("select meals, total from orders").first()).toEqual({ meals: "lunch,dinner", total: 4500 * 6 });
 });
 
 test("two taps make one waiting order", async () => {

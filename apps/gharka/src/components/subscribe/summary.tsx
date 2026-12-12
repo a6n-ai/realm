@@ -6,23 +6,23 @@ import { quoteFn } from "../../lib/subscribe/public.fns";
 import { CARD } from "../home/parts";
 
 export type QuoteState = { key: string; quote: Quote | null };
-export const quoteKey = (size?: string, days?: number, freq?: string) => (size && days ? `${size}:${days}:${freq ?? ""}` : "");
+export const quoteKey = (size?: string, days?: number, freq?: string, meals?: string) => (size && days && meals ? `${size}:${days}:${freq ?? ""}:${meals}` : "");
 
 /** The server's price for the current choices: undefined while it is on the way, null when it cannot be sold. */
-export function useQuote(size: string | undefined, days: number | undefined, freq: string | undefined, initial?: QuoteState): Quote | null | undefined {
-  const key = quoteKey(size, days, freq);
+export function useQuote(size: string | undefined, days: number | undefined, freq: string | undefined, meals: string | undefined, initial?: QuoteState): Quote | null | undefined {
+  const key = quoteKey(size, days, freq, meals);
   const [state, setState] = useState(initial);
   useEffect(() => {
     if (!key) return;
     let gone = false;
-    quoteFn({ data: { mealSizeId: size!, days: days!, freq } }).then(
+    quoteFn({ data: { mealSizeId: size!, days: days!, freq, meals: meals!.split(",") } }).then(
       (quote) => gone || setState({ key, quote }),
       () => gone || setState({ key, quote: null }),
     );
     return () => {
       gone = true;
     };
-    // `key` is these three values.
+    // `key` is these four values.
   }, [key]);
   return state?.key === key ? state.quote : undefined;
 }

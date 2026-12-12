@@ -1,8 +1,9 @@
 import { env } from "cloudflare:test";
 import { beforeAll, beforeEach, expect, test } from "vitest";
-import { mealSizeStmts, TEST_ORG } from "../../../../test/helpers";
+import { importCatalogue, insertOrg, mealSizeStmts, TEST_ORG } from "../../../../test/helpers";
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
+import { createCatalogService } from "../../catalog/service";
 import { createOrderService } from "../../orders/service";
 import { publicOffer, publicQuote } from "../public";
 
@@ -10,6 +11,8 @@ import { publicOffer, publicQuote } from "../public";
 const NOW = Date.parse("2026-12-08T06:00:00Z");
 const clock = () => NOW;
 const db = () => getDb(env);
+const meals = ["breakfast", "mid_morning", "lunch", "evening_snack", "dinner"];
+const ALL = meals.join(",");
 
 beforeAll(applyMigrations);
 
@@ -25,7 +28,7 @@ beforeEach(async () => {
 
 test("the public price is the staff price", async () => {
   const staff = await createOrderService(db(), TEST_ORG, clock).quote("msz_full", 6);
-  const shown = await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_full", days: 6 }, clock);
+  const shown = await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_full", days: 6, meals }, clock);
   expect(shown?.totalAed).toBe(staff!.total / 100);
   expect(shown).toEqual({ pricePerDayAed: 90, discountAed: 54, discountLabel: "Week", totalAed: 486 });
 });
@@ -33,7 +36,7 @@ test("the public price is the staff price", async () => {
 test("a switched-off meal size is neither offered nor priced", async () => {
   const offer = await publicOffer(db(), TEST_ORG, clock);
   expect(offer.sizes.map((s) => s.id).sort()).toEqual(["msz_full"]);
-  expect(await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_off", days: 6 }, clock)).toBeNull();
+  expect(await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_off", days: 6, meals }, clock)).toBeNull();
 });
 
 test("the usual lengths are offered until the kitchen sets its own", async () => {
@@ -41,17 +44,40 @@ test("the usual lengths are offered until the kitchen sets its own", async () =>
 });
 
 test("a frequency is required once one is on sale, and an unknown one is refused", async () => {
-  expect(await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_full", days: 6, freq: "frq_x" }, clock)).toBeNull();
+  expect(await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_full", days: 6, freq: "frq_x", meals }, clock)).toBeNull();
   await env.DB.prepare("insert into delivery_frequencies (id, created_at, updated_at, organization_id, key, name, days_per_week, weekdays) values ('frq_a', 0, 0, ?, 'a', 'A', 2, ?)")
     .bind(TEST_ORG, JSON.stringify(["mon", "tue"]))
     .run();
-  expect(await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_full", days: 6 }, clock)).toBeNull();
-  expect(await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_full", days: 6, freq: "frq_a" }, clock)).not.toBeNull();
+  expect(await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_full", days: 6, meals }, clock)).toBeNull();
+  expect(await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_full", days: 6, freq: "frq_a", meals }, clock)).not.toBeNull();
 });
 
 test("a full day shows the plan's own calories and picture from the catalogue", async () => {
   await env.DB.prepare("update plans set kcal_m = 2222, image = 'https://example.com/b.jpg' where organization_id = ? and key = 'balanced'").bind(TEST_ORG).run();
   const offer = await publicOffer(db(), TEST_ORG, clock);
-  expect(offer.sizes.find((s) => s.id === "msz_full")).toMatchObject({ kcalMin: 2222, kcalMax: 2222 });
+  expect(offer.sizes.find((s) => s.id === "msz_full")).toMatchObject({ kcal: { [ALL]: [2222, 2222] } });
   expect(offer.plans).toContainEqual({ key: "balanced", image: "https://example.com/b.jpg" });
+});
+
+test("fewer meals cost less, and a part day adds up its own recipes, not the plan's target", async () => {
+  expect((await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_full", days: 6, meals: ["lunch", "dinner"] }, clock))?.pricePerDayAed).toBe(45);
+  expect(await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_full", days: 6, meals: ["lunch"] }, clock)).toBeNull();
+  const [size] = (await publicOffer(db(), TEST_ORG, clock)).sizes;
+  expect(size.prices["lunch,dinner"]).toBe(45);
+  // The fixture has no recipes, so a part day adds up to nothing while the full day keeps the plan's target.
+  expect(size.kcal["lunch,dinner"]).toEqual([0, 0]);
+  expect(size.kcal[ALL]).toEqual([2100, 2100]);
+});
+
+// Last in the file: the imported catalogue is left behind, under its own kitchen.
+test("a part day's calories are those of the picked meals only", async () => {
+  const org = await insertOrg();
+  await importCatalogue(org);
+  const [size] = (await publicOffer(db(), org, clock)).sizes;
+  const { items } = (await createCatalogService(db(), org).mealSizes()).find((m) => m.id === size.id)!;
+  const sum = (times: string[], end: 0 | 1) => items.filter((i) => times.includes(i.time)).reduce((t, i) => t + i.kcal[end], 0);
+  const picked = ["lunch", "dinner"];
+  expect(size.kcal[picked.join(",")]).toEqual([sum(picked, 0), sum(picked, 1)]);
+  expect(sum(picked, 1)).toBeGreaterThan(0);
+  expect(sum(picked, 1)).toBeLessThan(sum(meals, 1));
 });

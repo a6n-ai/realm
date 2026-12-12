@@ -8,16 +8,17 @@ import { CARD, Pill, Plate, SplitTitle } from "../../components/home/parts";
 import { Finish, FINISH_TITLES, useAccount } from "../../components/subscribe/finish";
 import { DatePicker } from "../../components/subscribe/date-picker";
 import { DurationPicker } from "../../components/subscribe/duration-picker";
-import { DayDial, PortionPlates } from "../../components/subscribe/meal-picker";
+import { MealToggles, PortionPlates } from "../../components/subscribe/meal-picker";
 import { StepProgress } from "../../components/subscribe/step-progress";
 import { AnimatedTotal, PlanSummary, quoteKey, useQuote } from "../../components/subscribe/summary";
 import { getSignUpConfigFn } from "../../lib/auth/sign-up.fns";
 import { hourLabel } from "../../lib/clock";
-import { addDays, DURATIONS, formatAed, formatDay, fromIso, isDeliveryDay, lastDelivery, MEAL_OPTIONS, PORTIONS, portionKcal, startWindow, TIER_OF, toIso } from "../../lib/plan-builder";
+import { pickLabel } from "../../lib/orders/meal-pick";
+import { addDays, DURATIONS, formatAed, formatDay, fromIso, isDeliveryDay, lastDelivery, PORTIONS, portionKcal, startWindow, TIER_OF, toIso } from "../../lib/plan-builder";
 import { cutoffHourOn, deliveryDaysLabel } from "../../lib/rules";
 import { pageHead } from "../../lib/site";
 import { getSiteUrls } from "../../lib/site.fns";
-import { type ChoiceSearch, kcalText, mealsText, type Offer, parseChoices, rulesFor, sizeFor, withDefaults } from "../../lib/subscribe/choices";
+import { allMeals, type ChoiceSearch, kcalText, type Offer, parseChoices, rulesFor, sizeFor, withDefaults } from "../../lib/subscribe/choices";
 import { offerFn, quoteFn } from "../../lib/subscribe/public.fns";
 import { STEP_NAMES } from "../../lib/subscribe/steps";
 
@@ -43,10 +44,11 @@ function Group({ title, aside, children }: { title: string; aside?: string; chil
 /** A picture set on the plan in the catalogue wins over the bundled plate. */
 const pictureOf = (offer: Offer, key: string) => offer.plans.find((p) => p.key === key)?.image ?? undefined;
 
-/** The plan's Medium full day from the catalogue; the written blurb only while the catalogue has no calories. */
+/** The plan's Medium with every meal, from the catalogue; the written blurb only while the catalogue has no calories. */
 function planKcal(sizes: Offer["sizes"], blurb: string | undefined) {
-  const medium = sizes.find((x) => x.tier === "M" && x.meals === "full") ?? sizes[0];
-  return kcalText(medium) ?? blurb?.match(/([\d,]+) kcal a day/)?.[1] ?? "";
+  const medium = sizes.find((x) => x.tier === "M") ?? sizes[0];
+  const [kcalMin, kcalMax] = medium.kcal[allMeals(medium)] ?? [0, 0];
+  return kcalText({ kcalMin, kcalMax }) ?? blurb?.match(/([\d,]+) kcal a day/)?.[1] ?? "";
 }
 
 function PlanStepper() {
@@ -59,7 +61,7 @@ function PlanStepper() {
   const step = urlStep === 4 ? account.shown : urlStep;
   const c = withDefaults(search, offer);
   const size = sizeFor(offer.sizes, c);
-  const quote = useQuote(size?.id, c.days, c.freq, initial);
+  const quote = useQuote(size?.id, c.days, c.freq, c.meals, initial);
 
   const heading = useRef<HTMLHeadingElement>(null);
   const shown = useRef(step);
@@ -96,7 +98,8 @@ function PlanStepper() {
   const planKeys = [...new Set(offer.sizes.map((s) => s.planKey))];
   const written = PLANS.find((p) => p.id === c.plan);
   const mediumKcal = Number(written?.blurb.match(/([\d,]+) kcal a day/)?.[1].replace(",", "") ?? 2100);
-  const line = `${mealsText(c.meals!)}, ${PORTIONS.find((p) => p.id === c.portion)!.label} portion`;
+  const mealNames = pickLabel(new Map(size.times.map((t) => [t.key, t.label])), c.meals!);
+  const line = `${mealNames}, ${PORTIONS.find((p) => p.id === c.portion)!.label} portion`;
   const rows: [string, string][] = [
     ["Duration", `${days} days, ${deliveryDaysLabel(rules)}`],
     ["First delivery", formatDay(start)],
@@ -151,7 +154,7 @@ function PlanStepper() {
                     {written ? <img src={pictureOf(offer, key) ?? written.small} alt="" width={120} height={120} className={cn("size-28 transition-[scale] duration-300 ease-(--ease-soft) motion-reduce:transition-none sm:size-32", on && "scale-105")} /> : null}
                     <span className="type-title font-semibold">{sizes[0].planName}</span>
                     <span className={cn("type-caption", on ? "text-on-dark-soft" : "text-muted-foreground")}>{planKcal(sizes, written?.blurb)} kcal a day</span>
-                    <span className={cn("type-label font-medium", on ? "text-cream" : "text-foreground")}>From {formatAed(Math.min(...sizes.map((x) => x.priceAed)))} a day</span>
+                    <span className={cn("type-label font-medium", on ? "text-cream" : "text-foreground")}>From {formatAed(Math.min(...sizes.flatMap((x) => Object.values(x.prices))))} a day</span>
                   </button>
                 );
               })}
@@ -169,7 +172,7 @@ function PlanStepper() {
                 />
               </Group>
               <Group title="How much of your day?">
-                <DayDial value={c.meals!} options={MEAL_OPTIONS.map((m) => ({ id: m.id, available: Boolean(sizeFor(offer.sizes, { ...c, meals: m.id })) }))} onChange={(meals) => pick({ meals })} />
+                <MealToggles times={size.times} value={c.meals!} onChange={(meals) => pick({ meals })} />
               </Group>
             </>
           )}
@@ -232,7 +235,7 @@ function PlanStepper() {
       {/* Phones and tablets, where the summary card is far below: what you chose, the price and the way on stay in view. */}
       <div className="fixed inset-x-0 bottom-0 z-10 flex flex-col gap-2 border-t border-border bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-card lg:hidden">
         <p className="truncate type-caption text-muted-foreground">
-          <span className="font-semibold text-foreground">{size.planName}</span>, {PORTIONS.find((p) => p.id === c.portion)!.label}, {mealsText(c.meals!)}, {days} days from {formatDay(start)}
+          <span className="font-semibold text-foreground">{size.planName}</span>, {PORTIONS.find((p) => p.id === c.portion)!.label}, {c.meals!.split(",").length} meals a day, {days} days from {formatDay(start)}
         </p>
         <div className="flex items-center justify-between gap-3">
           <span className="type-h3 font-semibold">
@@ -260,7 +263,7 @@ export const Route = createFileRoute("/_public/plan")({
     const [urls, offer, config] = await Promise.all([getSiteUrls(), offerFn(), getSignUpConfigFn()]);
     const c = withDefaults(parseChoices(location.search as Record<string, unknown>), offer as Offer);
     const size = sizeFor(offer.sizes, c);
-    const initial = size ? { key: quoteKey(size.id, c.days, c.freq), quote: await quoteFn({ data: { mealSizeId: size.id, days: c.days!, freq: c.freq } }) } : undefined;
+    const initial = size ? { key: quoteKey(size.id, c.days, c.freq, c.meals), quote: await quoteFn({ data: { mealSizeId: size.id, days: c.days!, freq: c.freq, meals: c.meals!.split(",") } }) } : undefined;
     return { ...urls, offer, initial, siteKey: config.siteKey };
   },
   staleTime: 30_000,
