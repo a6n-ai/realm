@@ -99,7 +99,7 @@ function MealSizeDialog({ size, onClose }: { size: MealSizeRow; onClose: () => v
     <FormDialog
       title={`Edit ${size.name}`}
       description={`${size.meals === "full" ? "New orders use this price, and so does the public plan page." : "New orders use this price."} Changing the amounts also changes the portions and calories shown, including on the public menu.`}
-      run={() => updateMealSizeFn({ data: { id: size.id, priceAed: Number(price), active, items: size.items.map((i) => ({ id: i.id, gu: Number(gu[i.id]) })) } })}
+      run={() => updateMealSizeFn({ data: { id: size.id, priceAed: Number(price), active, items: size.items.map((i) => ({ category: i.category, mealTimeId: i.mealTimeId, gu: Number(gu[i.id]) })) } })}
       success="Meal size saved"
       onClose={onClose}
     >

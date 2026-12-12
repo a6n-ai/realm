@@ -2,7 +2,8 @@ import { atomic, newId } from "@foundry/database";
 import { type SQL, sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
-import { cycleDay, DEFAULT_CYCLE_START } from "../kitchen/cycle";
+import { cycleDay } from "../kitchen/cycle";
+import { menuCycle } from "../kitchen/settings";
 import { round } from "../kitchen/nutrition";
 import { cutoffAt } from "../orders/schedule";
 import { addDays, fromIso, isDeliveryDay, mondayOf, startWindow, toIso } from "../plan-builder";
@@ -175,12 +176,11 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
       };
     },
 
-    /** A draft from the 14-day cycle, on delivery days only. */
+    /** A draft from the menu cycle, on delivery days only. */
     async fill(weekStart: string, actor: Actor): Promise<FillResult> {
-      const [rules, [settings]] = await Promise.all([rulesNow(), db.all<{ data: string }>(sql`SELECT data FROM kitchen_settings WHERE organization_id = ${org}`)]);
+      const [rules, { cycleStart, menuCycleDays }] = await Promise.all([rulesNow(), menuCycle(db, org)]);
       const dates = datesOf(weekStart).filter((date) => isDeliveryDay(fromIso(date), rules));
       if (!dates.length) return { ok: false, code: "no_delivery_days" };
-      const cycleStart = (settings ? (JSON.parse(settings.data) as { cycleStart?: string }).cycleStart : undefined) ?? DEFAULT_CYCLE_START;
       const weekId = newId("mnw");
       const at = now();
       // One statement a day, a dozen bound values each: far under D1's limits however many dishes a day has.
@@ -197,7 +197,7 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
                 ELSE d.option = 'V1' END,
               row_number() OVER (PARTITION BY c.id ORDER BY d.option NOT LIKE 'V%', d.option, d.code) - 1
             FROM menu_weeks w
-            JOIN dishes d ON d.organization_id = w.organization_id AND d.active = 1 AND d.cycle_day = ${cycleDay(date, cycleStart)}
+            JOIN dishes d ON d.organization_id = w.organization_id AND d.active = 1 AND d.cycle_day = ${cycleDay(date, cycleStart, menuCycleDays)}
             JOIN dish_categories c ON c.organization_id = d.organization_id AND c.key = d.category
             WHERE w.id = ${weekId} AND w.organization_id = ${org}`,
         ),

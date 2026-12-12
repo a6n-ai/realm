@@ -7,6 +7,7 @@ import { createOrderService } from "../orders/service";
 import { type PortionId, TIER_OF } from "../plan-builder";
 import { costPer100gServed, type Line, portionGrams, round, servingsOf, type Tier, totals, type Totals } from "./nutrition";
 import type { IngredientInput } from "./schemas";
+import { kitchenData } from "./settings";
 
 export const SLOTS = [
   { code: "BF", key: "breakfast", label: "Breakfast" },
@@ -82,8 +83,7 @@ const asLine = (r: LineRow): Line => ({
 
 /** The workbook's tier factors, from kitchen_settings. */
 export async function tierFactors(db: CrmDb, org: string): Promise<Record<Tier, number>> {
-  const [row] = await db.all<{ data: string }>(sql`SELECT data FROM kitchen_settings WHERE organization_id = ${org}`);
-  const data = (row ? JSON.parse(row.data) : {}) as Record<string, unknown>;
+  const data = await kitchenData(db, org);
   const factor = (key: string, fallback: number) => (typeof data[key] === "number" ? data[key] : fallback);
   return { S: factor("tierS", 0.85), M: 1, L: factor("tierL", 1.15) };
 }
@@ -193,7 +193,7 @@ export function createKitchenService(db: CrmDb, org: string) {
       }));
     },
 
-    /** One day of the 14-day cycle, grouped by meal slot, with each dish's totals per plan at a tier. */
+    /** One day of the menu cycle, grouped by meal slot, with each dish's totals per plan at a tier. */
     async day(cycleDay: number, tier: Tier) {
       const dishes = await db.all<{ id: string; code: string; category: string | null; option: string; name: string; veg: number; region: string | null; description: string | null }>(
         sql`SELECT id, code, category, option, name, veg, region, description FROM dishes WHERE organization_id = ${org} AND cycle_day = ${cycleDay} AND active = 1 ORDER BY option`,

@@ -20,6 +20,7 @@ const sizeNamed = async (key: string) => {
   const id = await idOf("meal_sizes", `key = '${key}'`);
   return (await svc().mealSizes()).find((s) => s.id === id)!;
 };
+const lines = (size: { items: { category: string; mealTimeId: string; gu: number }[] }) => size.items.map(({ category, mealTimeId, gu }) => ({ category, mealTimeId, gu }));
 const audits = (action: string) => first<{ n: number }>(`select count(*) as n from audit_log where action = '${action}'`).then((r) => r!.n);
 const links = (code: string) =>
   all(`select p.key from dish_plans l join plans p on p.id = l.plan_id join dishes d on d.id = l.dish_id where d.code = '${code}' order by p.sort_order`).then((r) => r.map((x) => x.key));
@@ -51,7 +52,7 @@ test("meal sizes list their price, GU and a calorie range that follows the activ
 
 test("a full-day price save writes the meal size, the plan's price column, the amounts and the audit row", async () => {
   const size = await sizeNamed("balanced-large-full");
-  const res = await svc().updateMealSize({ id: size.id, priceAed: 111.5, active: false, items: [{ id: size.items[0].id, gu: 2.5 }] }, owner);
+  const res = await svc().updateMealSize({ id: size.id, priceAed: 111.5, active: false, items: [{ ...lines(size)[0], gu: 2.5 }, ...lines(size).slice(1)] }, owner);
   expect(res).toEqual({ ok: true });
   expect(await sizeNamed("balanced-large-full")).toMatchObject({ priceAed: 111.5, active: false });
   expect((await sizeNamed("balanced-large-full")).items[0].gu).toBe(2.5);
@@ -63,18 +64,52 @@ test("a full-day price save writes the meal size, the plan's price column, the a
 test("a price save on a size that is not the full day leaves the plan's price column alone", async () => {
   const size = await sizeNamed("balanced-medium-full");
   await env.DB.prepare("update meal_sizes set composition_key = null where id = ?").bind(size.id).run();
-  expect(await svc().updateMealSize({ id: size.id, priceAed: 60, active: true, items: [] }, owner)).toEqual({ ok: true });
+  expect(await svc().updateMealSize({ id: size.id, priceAed: 60, active: true, items: lines(size) }, owner)).toEqual({ ok: true });
   expect(await first("select price_m from plans where key = 'balanced'")).toEqual({ price_m: 9000 });
 });
 
-test("a meal size save refuses another size's item and another kitchen, writing nothing", async () => {
+test("a meal size save replaces its items and components", async () => {
   const size = await sizeNamed("balanced-medium-full");
-  const foreign = (await sizeNamed("vegetarian-medium-full")).items[0].id;
-  const save = { id: size.id, priceAed: 1, active: true, items: [{ id: foreign, gu: 9 }] };
+  const [lunch, dinner] = ["lunch", "dinner"].map((key) => lines(size).find((i) => i.category === key)!);
+  const save = { id: size.id, priceAed: 90, active: true };
+  expect(await svc().updateMealSize({ ...save, items: [lunch, lunch] }, owner)).toEqual({ ok: false, code: "invalid" });
+  expect(await svc().updateMealSize({ ...save, items: [lunch, { ...dinner, mealTimeId: lunch.mealTimeId }] }, owner)).toEqual({ ok: true });
+  expect(await svc().updateMealSize({ ...save, items: [lunch, dinner] }, owner)).toEqual({ ok: true });
+  expect((await sizeNamed("balanced-medium-full")).items.map((i) => [i.category, i.time])).toEqual([["lunch", "lunch"], ["dinner", "dinner"]]);
+  expect(await first(`select components from meal_sizes where id = '${size.id}'`)).toEqual({ components: '["lunch","dinner"]' });
+  expect(await all(`select name, label, sort_order from meal_size_items where meal_size_id = '${size.id}' order by sort_order`)).toEqual([
+    { name: "Lunch", label: "Lunch", sort_order: 0 },
+    { name: "Dinner", label: "Dinner", sort_order: 1 },
+  ]);
+});
+
+test("a meal size save refuses an unlinked category, an unknown meal time and another kitchen, writing nothing", async () => {
+  const size = await sizeNamed("balanced-medium-full");
+  const [item] = lines(size);
+  const save = { id: size.id, priceAed: 1, active: true, items: [item] };
+  for (const items of [[], [{ ...item, category: "nothing" }], [{ ...item, mealTimeId: "mtm_nothing" }]]) {
+    expect(await svc().updateMealSize({ ...save, items }, owner)).toEqual({ ok: false, code: "invalid" });
+  }
+  await env.DB.prepare("delete from category_plans where category_id = (select id from dish_categories where key = ?)").bind(item.category).run();
   expect(await svc().updateMealSize(save, owner)).toEqual({ ok: false, code: "invalid" });
-  expect(await svc(await insertOrg()).updateMealSize({ ...save, items: [] }, owner)).toEqual({ ok: false, code: "not_found" });
+  expect(await svc(await insertOrg()).updateMealSize(save, owner)).toEqual({ ok: false, code: "not_found" });
   expect((await sizeNamed("balanced-medium-full")).priceAed).toBe(90);
+  expect((await sizeNamed("balanced-medium-full")).items.length).toBe(5);
   expect(await audits("meal_size.update")).toBe(0);
+});
+
+test("the full-day price adds the meal time multipliers to the food part", async () => {
+  expect((await sizeNamed("balanced-medium-full")).fullDayAed).toBe(90);
+  await env.DB.prepare("update meal_times set price_multiplier = 200").run();
+  await env.DB.prepare("delete from kitchen_settings").run();
+  expect((await sizeNamed("balanced-medium-full")).fullDayAed).toBe(180);
+});
+
+test("the meal size editor gets each category's plans and the meal times", async () => {
+  const { categories, mealTimes } = await svc().mealSizeOptions();
+  expect(categories.find((c) => c.key === "lunch")).toEqual({ key: "lunch", label: "Lunch", planKeys: ["balanced", "vegetarian"] });
+  expect(mealTimes[0]).toEqual({ id: expect.any(String), label: "Breakfast" });
+  expect(mealTimes).toHaveLength(5);
 });
 
 test("a new dish is outside the cycle, with an APP code and no plans", async () => {

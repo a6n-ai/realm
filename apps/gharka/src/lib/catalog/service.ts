@@ -5,6 +5,8 @@ import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
 import { calorieRange, type Line, servingsOf, type Tier, totals } from "../kitchen/nutrition";
 import { categoryOptions, SLOTS, tierFactors } from "../kitchen/service";
+import { createMealTimeService } from "../meal-times/service";
+import { pickPrice } from "../orders/meal-pick";
 import { type PortionId, TIER_OF } from "../plan-builder";
 import type {
   CreateDishInput,
@@ -26,11 +28,17 @@ export type MealSizeRow = {
   meals: string;
   name: string;
   priceAed: number;
+  /** What a day with every meal time costs, multipliers included. */
+  fullDayAed: number;
   active: boolean;
   kcalMin: number;
   kcalMax: number;
-  /** `time` is the meal time key ("" when none is set); `kcal` is this item's [min, max]. */
-  items: { id: string; category: string; label: string; gu: number; time: string; kcal: [number, number] }[];
+  /** `time` is the meal time key and `mealTimeId` its id ("" when none is set); `kcal` is this item's [min, max]. */
+  items: { id: string; category: string; label: string; gu: number; time: string; mealTimeId: string; kcal: [number, number] }[];
+};
+export type MealSizeOptions = {
+  categories: { key: string; label: string; planKeys: string[] }[];
+  mealTimes: { id: string; label: string }[];
 };
 export type CatalogDishRow = {
   id: string;
@@ -76,6 +84,7 @@ const changed = (r: unknown) => (r as { meta?: { changes?: number } })?.meta?.ch
 
 // Dishes, recipes and meal sizes, bound to one organisation. Every write is audited in its own batch.
 export function createCatalogService(db: CrmDb, org: string, newCode: () => string = appCode) {
+  const mealTimes = createMealTimeService(db, org);
   const audit = (actor: Actor, action: string, target: string, data: object) => {
     const at = Date.now();
     return sql`INSERT INTO audit_log (id, created_at, created_by, organization_id, action, actor_id, target, data)
@@ -186,20 +195,22 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
     },
 
     async mealSizes(): Promise<MealSizeRow[]> {
-      const [sizes, items, kcal] = await Promise.all([
+      const [sizes, items, kcal, fixed] = await Promise.all([
         db.all<{ id: string; plan_id: string; plan_key: string; plan_name: string; tier: PortionId; meals: string; name: string; base_price: number; active: number }>(
           sql`SELECT m.id, m.plan_id, p.key AS plan_key, p.name AS plan_name, m.tier, m.composition_key AS meals, m.name, m.base_price, m.active
             FROM meal_sizes m JOIN plans p ON p.id = m.plan_id
             WHERE m.organization_id = ${org} AND m.custom = 0
             ORDER BY p.sort_order, CASE m.tier WHEN 'small' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END, m.rowid`,
         ),
-        db.all<{ id: string; meal_size_id: string; category: string; name: string; label: string | null; tu_amount: number; tu_unit_size: number; time: string }>(
-          sql`SELECT i.id, i.meal_size_id, i.category, i.name, i.label, i.tu_amount, c.tu_unit_size, coalesce(t.key, '') AS time FROM meal_size_items i
+        db.all<{ id: string; meal_size_id: string; category: string; name: string; label: string | null; tu_amount: number; tu_unit_size: number; time: string; time_id: string; time_on: number; multiplier: number }>(
+          sql`SELECT i.id, i.meal_size_id, i.category, i.name, i.label, i.tu_amount, c.tu_unit_size, coalesce(t.key, '') AS time,
+              coalesce(t.id, '') AS time_id, coalesce(t.active, 0) AS time_on, coalesce(t.price_multiplier, 100) AS multiplier FROM meal_size_items i
             JOIN dish_categories c ON c.organization_id = i.organization_id AND c.key = i.category
             LEFT JOIN meal_times t ON t.id = i.meal_time_id AND t.organization_id = i.organization_id
             WHERE i.organization_id = ${org} ORDER BY i.sort_order`,
         ),
         dishKcal(),
+        mealTimes.fixedFils(),
       ]);
       return sizes.map((s) => {
         const own = items.filter((i) => i.meal_size_id === s.id);
@@ -213,37 +224,70 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
           meals: s.meals,
           name: s.name,
           priceAed: s.base_price / 100,
+          // The same sum an order of every active meal time is priced by.
+          fullDayAed: pickPrice(s.base_price, fixed, own.map((i) => ({ time: i.time, tuAmount: i.tu_amount, multiplier: i.multiplier })), own.filter((i) => i.time_on).map((i) => i.time)) / 100,
           active: Boolean(s.active),
           kcalMin,
           kcalMax,
-          items: own.map((i, n) => ({ id: i.id, category: i.category, label: i.label ?? i.name, gu: i.tu_amount / 100, time: i.time, kcal: calorieRange([portions[n]]) })),
+          items: own.map((i, n) => ({ id: i.id, category: i.category, label: i.label ?? i.name, gu: i.tu_amount / 100, time: i.time, mealTimeId: i.time_id, kcal: calorieRange([portions[n]]) })),
         };
       });
     },
 
+    /** What a meal size item can be: any category with the plans it is offered to, and the meal times. */
+    async mealSizeOptions(): Promise<MealSizeOptions> {
+      const [rows, times] = await Promise.all([
+        db.all<{ key: string; label: string; plan_key: string | null }>(
+          sql`SELECT c.key, c.label, p.key AS plan_key FROM dish_categories c
+            LEFT JOIN category_plans l ON l.category_id = c.id AND l.organization_id = c.organization_id
+            LEFT JOIN plans p ON p.id = l.plan_id
+            WHERE c.organization_id = ${org} ORDER BY c.sort_order, c.rowid, p.sort_order`,
+        ),
+        mealTimes.list(),
+      ]);
+      const categories = new Map<string, MealSizeOptions["categories"][number]>();
+      for (const r of rows) {
+        const category = categories.get(r.key) ?? { key: r.key, label: r.label, planKeys: [] };
+        if (r.plan_key) category.planKeys.push(r.plan_key);
+        categories.set(r.key, category);
+      }
+      return { categories: [...categories.values()], mealTimes: times.map(({ id, label }) => ({ id, label })) };
+    },
+
     async updateMealSize(input: UpdateMealSizeInput, actor: Actor): Promise<CatalogResult> {
-      const [size] = await db.all<{ tier: PortionId; meals: string | null }>(
-        sql`SELECT tier, composition_key AS meals FROM meal_sizes WHERE id = ${input.id} AND organization_id = ${org}`,
+      const [size] = await db.all<{ tier: PortionId; meals: string | null; plan_id: string }>(
+        sql`SELECT tier, composition_key AS meals, plan_id FROM meal_sizes WHERE id = ${input.id} AND organization_id = ${org}`,
       );
       if (!size) return notFound;
-      const own = await db.all<{ id: string }>(sql`SELECT id FROM meal_size_items WHERE meal_size_id = ${input.id} AND organization_id = ${org}`);
-      if (input.items.some((i) => !own.some((o) => o.id === i.id))) return invalid;
+      const [linked, times] = await Promise.all([
+        db.all<{ key: string; label: string }>(
+          sql`SELECT c.key, c.label FROM category_plans l JOIN dish_categories c ON c.id = l.category_id AND c.organization_id = l.organization_id
+            WHERE l.organization_id = ${org} AND l.plan_id = ${size.plan_id}`,
+        ),
+        mealTimes.list(),
+      ]);
+      const labels = new Map(linked.map((c) => [c.key, c.label]));
+      const categories = input.items.map((i) => i.category);
+      if (!categories.length || new Set(categories).size !== categories.length) return invalid;
+      if (input.items.some((i) => !labels.has(i.category) || !times.some((t) => t.id === i.mealTimeId))) return invalid;
       const fils = Math.round(input.priceAed * 100);
       const at = Date.now();
       const column = sql.identifier(`price_${TIER_OF[size.tier].toLowerCase()}`);
       const [upd] = await atomic(db, () => [
-        sql`UPDATE meal_sizes SET base_price = ${fils}, active = ${input.active ? 1 : 0}, updated_at = ${at}, updated_by = ${actor.userId}
+        sql`UPDATE meal_sizes SET base_price = ${fils}, active = ${input.active ? 1 : 0}, components = ${JSON.stringify(categories)}, updated_at = ${at}, updated_by = ${actor.userId}
           WHERE id = ${input.id} AND organization_id = ${org}`,
         { onlyIfPreviousChanged: 1 as const, query: audit(actor, "meal_size.update", input.id, { basePrice: fils, active: input.active, items: input.items }) },
+        // Nothing points at an item's id, so the list is written afresh.
+        sql`DELETE FROM meal_size_items WHERE meal_size_id = ${input.id} AND organization_id = ${org}`,
         ...input.items.map(
-          (i) => sql`UPDATE meal_size_items SET tu_amount = ${Math.round(i.gu * 100)}, updated_at = ${at}, updated_by = ${actor.userId}
-            WHERE id = ${i.id} AND meal_size_id = ${input.id} AND organization_id = ${org}`,
+          (i, n) => sql`INSERT INTO meal_size_items (id, created_at, created_by, updated_at, updated_by, organization_id, meal_size_id, name, label, category, plan_id, tu_amount, sort_order, meal_time_id)
+            VALUES (${newId("msi")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${input.id}, ${labels.get(i.category)}, ${labels.get(i.category)}, ${i.category}, ${size.plan_id}, ${Math.round(i.gu * 100)}, ${n}, ${i.mealTimeId})`,
         ),
         // The public pages still read the plan's price column, which is the full day.
         ...(size.meals === "full"
           ? [
               sql`UPDATE plans SET ${column} = ${fils}, updated_at = ${at}, updated_by = ${actor.userId}
-                WHERE organization_id = ${org} AND id = (SELECT plan_id FROM meal_sizes WHERE id = ${input.id} AND organization_id = ${org})`,
+                WHERE organization_id = ${org} AND id = ${size.plan_id}`,
             ]
           : []),
       ]);

@@ -125,6 +125,14 @@ test("fill copies the cycle day, vegetarian options first, with N1 or V1 as the 
   expect(await count("audit_log", "action = 'menu_week.fill'")).toBe(1);
 });
 
+test("fill follows the cycle length staff set", async () => {
+  await seedDish("D07-LN-V1", 7, "lunch", "V1", true);
+  await run("update kitchen_settings set data = json_set(data, '$.menuCycleDays', 7)");
+  await svc().fill(MONDAY, owner);
+  // With a 7-day cycle Monday the 7th is day 7, not day 14.
+  expect((await dayOf(MONDAY)).items.map((i) => i.code)).toEqual(["D07-LN-V1"]);
+});
+
 test("a switched-off N1 passes the default to the next non-vegetarian dish", async () => {
   await seedDayOne();
   await seedDish("D01-DN-N2", 1, "dinner", "N2", false);

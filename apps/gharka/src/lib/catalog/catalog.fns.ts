@@ -19,7 +19,10 @@ import { createCatalogService } from "./service";
 const svc = (organizationId: string) => createCatalogService(depsFor(env).db, organizationId);
 
 export const mealSizesFn = createServerFn({ method: "GET" }).handler(() =>
-  read("kitchen:read", async (actor) => ({ mealSizes: await svc(actor.organizationId).mealSizes(), canEdit: actor.permissions.includes("kitchen:update") })),
+  read("kitchen:read", async (actor) => {
+    const s = svc(actor.organizationId);
+    return { mealSizes: await s.mealSizes(), ...(await s.mealSizeOptions()), canEdit: actor.permissions.includes("kitchen:update") };
+  }),
 );
 
 export const catalogDishesFn = createServerFn({ method: "GET" }).handler(() =>

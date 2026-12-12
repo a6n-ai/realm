@@ -7,8 +7,8 @@ export const updateMealSizeSchema = z.object({
   id,
   priceAed: z.number().min(0.01).max(10_000),
   active: z.boolean(),
-  // GU per item; items left out keep their amount.
-  items: z.array(z.object({ id, gu: z.number().min(0.01).max(100) })).max(20),
+  // The size's whole item list: it replaces what is there.
+  items: z.array(z.object({ category: z.string().min(1).max(32), mealTimeId: id, gu: z.number().min(0.01).max(100) })).min(1).max(20),
 });
 export type UpdateMealSizeInput = z.infer<typeof updateMealSizeSchema>;
 
