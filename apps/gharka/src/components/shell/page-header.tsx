@@ -1,4 +1,4 @@
-import { ConsoleLink, type ConsoleSearch, useConsoleRouter } from "@foundry/console/router";
+import { ConsoleLink, type ConsoleSearch, useConsoleRouter } from "@foundry/ui/admin/router";
 import { sessionStore } from "@foundry/ui/safe-storage";
 import { SidebarTrigger } from "@foundry/ui/sidebar";
 import { Fragment, type MouseEvent, type ReactNode, useEffect } from "react";

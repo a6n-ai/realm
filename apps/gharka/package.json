@@ -20,7 +20,6 @@
     "@foundry/auth": "github:a6n-ai/foundry#path:packages/auth",
     "@foundry/auth-ui": "github:a6n-ai/foundry#path:packages/auth-ui",
     "@foundry/commons": "github:a6n-ai/foundry#path:packages/commons",
-    "@foundry/console": "github:a6n-ai/foundry#path:packages/console",
     "@foundry/database": "github:a6n-ai/foundry#path:packages/database",
     "@foundry/discounts": "github:a6n-ai/foundry#path:packages/discounts",
     "@foundry/payments": "github:a6n-ai/foundry#path:packages/payments",

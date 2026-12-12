@@ -1,4 +1,4 @@
-import { ConsoleLink } from "@foundry/console/router";
+import { ConsoleLink } from "@foundry/ui/admin/router";
 
 export type Stat = { label: string; value: number | string; hint: string; to?: string };
 

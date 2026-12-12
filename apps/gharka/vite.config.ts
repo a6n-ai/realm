@@ -4,8 +4,8 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
-// Console is a linked source package: optimizing its subpaths separately duplicates the router context.
-const optimizeDeps = { exclude: ["@foundry/console"] };
+// The admin kit is linked source inside @foundry/ui: optimizing its subpaths separately duplicates the router context.
+const optimizeDeps = { exclude: ["@foundry/ui"] };
 
 export default defineConfig({
   optimizeDeps,

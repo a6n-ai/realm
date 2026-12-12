@@ -1,4 +1,4 @@
-import { useConsoleRouter } from "@foundry/console/router";
+import { useConsoleRouter } from "@foundry/ui/admin/router";
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { PageHeader } from "../../../components/shell/page-header";
 

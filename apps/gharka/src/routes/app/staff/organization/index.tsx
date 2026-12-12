@@ -1,6 +1,6 @@
-import { DeniedState, ErrorState } from "@foundry/console/error-state";
-import { type DetailField, DetailsScreen } from "@foundry/console/org/details";
-import { FieldSkeleton, Loading, SettingsCardSkeleton } from "@foundry/console/org/skeletons";
+import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
+import { type DetailField, DetailsScreen } from "@foundry/ui/admin/org/details";
+import { FieldSkeleton, Loading, SettingsCardSkeleton } from "@foundry/ui/admin/org/skeletons";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { errorText } from "../../../../lib/error-copy";
 import { readDetailsFn, saveDetailsFn } from "../../../../lib/organization/organization.fns";

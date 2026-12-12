@@ -1,5 +1,5 @@
-import { ConsoleLink, useConsoleRouter } from "@foundry/console/router";
-import { tabClassName } from "@foundry/console/search-tabs";
+import { ConsoleLink, useConsoleRouter } from "@foundry/ui/admin/router";
+import { tabClassName } from "@foundry/ui/admin/search-tabs";
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { PageHeader } from "../../../../components/shell/page-header";
 import { canManageMembers } from "../../../../lib/auth/permissions";

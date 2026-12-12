@@ -1,5 +1,5 @@
-import { FormError } from "@foundry/console/form-error";
-import { ResponsiveDialog } from "@foundry/console/responsive-dialog";
+import { FormError } from "@foundry/ui/admin/form-error";
+import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
 import { Input } from "@foundry/ui/input";
 import { Textarea } from "@foundry/ui/textarea";
 import { useEffect, useState } from "react";

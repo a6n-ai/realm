@@ -1,10 +1,10 @@
-import { EmptyState } from "@foundry/console/empty-state";
-import { DeniedState, ErrorState } from "@foundry/console/error-state";
-import { FormError } from "@foundry/console/form-error";
-import { ListSkeleton } from "@foundry/console/list-skeleton";
-import { Panel } from "@foundry/console/panel";
-import { ResourceTable } from "@foundry/console/resource-table";
-import { ResponsiveDialog } from "@foundry/console/responsive-dialog";
+import { EmptyState } from "@foundry/ui/admin/empty-state";
+import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
+import { FormError } from "@foundry/ui/admin/form-error";
+import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { Panel } from "@foundry/ui/admin/panel";
+import { ResourceTable } from "@foundry/ui/admin/resource-table";
+import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
 import { toast } from "@foundry/ui/toast";

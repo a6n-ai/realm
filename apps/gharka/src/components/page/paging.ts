@@ -1,4 +1,4 @@
-import { useConsoleRouter } from "@foundry/console/router";
+import { useConsoleRouter } from "@foundry/ui/admin/router";
 
 /** One page of a list already in the browser. A page past the end (after a filter or search) shows the last one. */
 export function pageOf<T>(rows: T[], page: unknown, size = 25) {

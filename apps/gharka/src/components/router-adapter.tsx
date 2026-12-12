@@ -1,4 +1,4 @@
-import type { ConsoleRouter } from "@foundry/console/router";
+import type { ConsoleRouter } from "@foundry/ui/admin/router";
 import { Link, useLocation, useNavigate, useSearch } from "@tanstack/react-router";
 
 // Paths here are the internal route paths (/app/...); the router rewrite turns them into the app host's URLs.

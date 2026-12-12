@@ -1,9 +1,9 @@
-import { EmptyState } from "@foundry/console/empty-state";
-import { DeniedState, ErrorState } from "@foundry/console/error-state";
-import { ListSkeleton } from "@foundry/console/list-skeleton";
-import { Panel } from "@foundry/console/panel";
-import { ResourceTable } from "@foundry/console/resource-table";
-import { SearchTabs } from "@foundry/console/search-tabs";
+import { EmptyState } from "@foundry/ui/admin/empty-state";
+import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
+import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { Panel } from "@foundry/ui/admin/panel";
+import { ResourceTable } from "@foundry/ui/admin/resource-table";
+import { SearchTabs } from "@foundry/ui/admin/search-tabs";
 import { Button } from "@foundry/ui/button";
 import { Checkbox } from "@foundry/ui/checkbox";
 import { Input } from "@foundry/ui/input";

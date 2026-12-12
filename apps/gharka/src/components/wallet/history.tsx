@@ -1,5 +1,5 @@
 import { cn } from "@foundry/ui/cn";
-import { ConsoleLink } from "@foundry/console/router";
+import { ConsoleLink } from "@foundry/ui/admin/router";
 import { formatAed } from "../../lib/plan-builder";
 import type { WalletEntryRow } from "../../lib/wallet/service";
 import { dateTime } from "../payments/format";

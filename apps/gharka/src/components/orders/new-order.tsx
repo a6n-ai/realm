@@ -1,4 +1,4 @@
-import { FormError } from "@foundry/console/form-error";
+import { FormError } from "@foundry/ui/admin/form-error";
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
 import { Textarea } from "@foundry/ui/textarea";
@@ -11,7 +11,7 @@ import { DURATIONS, firstDeliveryFrom, formatAed, formatDay, fromIso, isDelivery
 import { deliveryDaysLabel, orderRules } from "../../lib/rules";
 import { pctText, priceOrder } from "../../lib/discounts/pricing";
 import { Choice, Field } from "../customers/forms";
-import { ResponsiveDialog } from "@foundry/console/responsive-dialog";
+import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
 
 type Data = NonNullable<Awaited<ReturnType<typeof newOrderDataFn>>>;
 const TIERS = [

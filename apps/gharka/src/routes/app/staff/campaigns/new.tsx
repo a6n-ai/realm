@@ -1,5 +1,5 @@
-import { DeniedState, ErrorState } from "@foundry/console/error-state";
-import { Panel } from "@foundry/console/panel";
+import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
+import { Panel } from "@foundry/ui/admin/panel";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { CampaignEditor } from "../../../../components/campaigns/campaign-editor";
 import { NotSetUp } from "../../../../components/campaigns/not-set-up";

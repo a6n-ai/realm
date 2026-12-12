@@ -1,7 +1,7 @@
-import { DeniedState, ErrorState } from "@foundry/console/error-state";
-import { ListSkeleton } from "@foundry/console/list-skeleton";
-import { ConsoleLink } from "@foundry/console/router";
-import { runAction } from "@foundry/console/run-action";
+import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
+import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { ConsoleLink } from "@foundry/ui/admin/router";
+import { runAction } from "@foundry/ui/admin/run-action";
 import { Badge } from "@foundry/ui/badge";
 import { Button } from "@foundry/ui/button";
 import { Textarea } from "@foundry/ui/textarea";

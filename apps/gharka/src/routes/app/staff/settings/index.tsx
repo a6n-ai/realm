@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AlarmClockIcon, CalendarOffIcon, PuzzleIcon, UserIcon, UsersIcon, WebhookIcon } from "lucide-react";
-import { SettingsDirectory as Directory, type DirectoryGroup } from "@foundry/console/settings-directory";
+import { SettingsDirectory as Directory, type DirectoryGroup } from "@foundry/ui/admin/settings-directory";
 
 export const Route = createFileRoute("/app/staff/settings/")({ component: SettingsDirectory });
 

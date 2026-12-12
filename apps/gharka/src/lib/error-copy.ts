@@ -1,4 +1,4 @@
-import { createErrorText } from "@foundry/console/error-text";
+import { createErrorText } from "@foundry/ui/admin/error-text";
 
 export const { errorText, reasonText } = createErrorText({
   forbidden: "You do not have access to do that.",

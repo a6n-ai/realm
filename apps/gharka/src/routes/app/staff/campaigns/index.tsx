@@ -1,8 +1,8 @@
-import { DeniedState, ErrorState } from "@foundry/console/error-state";
-import { ListSkeleton } from "@foundry/console/list-skeleton";
-import { SearchTabs } from "@foundry/console/search-tabs";
-import { SearchInput, Toolbar } from "@foundry/console/toolbar";
-import { useUrlFilter } from "@foundry/console/use-url-filter";
+import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
+import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { SearchTabs } from "@foundry/ui/admin/search-tabs";
+import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
+import { useUrlFilter } from "@foundry/ui/admin/use-url-filter";
 import { Button } from "@foundry/ui/button";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { PlusIcon } from "lucide-react";

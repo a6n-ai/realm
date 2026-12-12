@@ -1,6 +1,6 @@
-import { DeniedState, ErrorState } from "@foundry/console/error-state";
-import { TeamsSkeleton } from "@foundry/console/org/skeletons";
-import { TeamsScreen } from "@foundry/console/org/teams";
+import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
+import { TeamsSkeleton } from "@foundry/ui/admin/org/skeletons";
+import { TeamsScreen } from "@foundry/ui/admin/org/teams";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { errorText } from "../../../../lib/error-copy";
 import { addTeamMemberFn, createTeamFn, deleteTeamFn, listTeamsFn, removeTeamMemberFn, renameTeamFn } from "../../../../lib/teams/teams.fns";

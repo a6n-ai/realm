@@ -1,5 +1,5 @@
-import { activeItem, type NavGroup, type NavItem } from "@foundry/console/nav";
-import { ConsoleLink, useConsoleRouter } from "@foundry/console/router";
+import { activeItem, type NavGroup, type NavItem } from "@foundry/ui/admin/nav";
+import { ConsoleLink, useConsoleRouter } from "@foundry/ui/admin/router";
 import {
   Sidebar,
   SidebarContent,

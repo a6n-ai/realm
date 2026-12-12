@@ -1,4 +1,4 @@
-import { ConsoleLink } from "@foundry/console/router";
+import { ConsoleLink } from "@foundry/ui/admin/router";
 import { Badge } from "@foundry/ui/badge";
 import { ChevronRightIcon, type LucideIcon } from "lucide-react";
 

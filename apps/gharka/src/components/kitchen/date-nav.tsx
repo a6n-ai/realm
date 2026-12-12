@@ -1,4 +1,4 @@
-import { ConsoleLink, useConsoleRouter } from "@foundry/console/router";
+import { ConsoleLink, useConsoleRouter } from "@foundry/ui/admin/router";
 import { Input } from "@foundry/ui/input";
 import { addDays, fromIso, toIso } from "../../lib/plan-builder";
 import { TAB_LINK } from "../link-class";

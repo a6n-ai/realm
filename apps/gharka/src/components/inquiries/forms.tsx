@@ -1,4 +1,4 @@
-import { FormError } from "@foundry/console/form-error";
+import { FormError } from "@foundry/ui/admin/form-error";
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
 import { Textarea } from "@foundry/ui/textarea";
@@ -12,7 +12,7 @@ import type { InquiryDetail } from "../../lib/inquiries/service";
 import { type LeadSource, pickable } from "../../lib/lead-sources/schemas";
 import { TIERS } from "../../lib/orders/schemas";
 import { Choice, Field } from "../customers/forms";
-import { ResponsiveDialog } from "@foundry/console/responsive-dialog";
+import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
 
 export const STAGE_LABEL: Record<Stage, string> = { new: "New", contacted: "Contacted", quoted: "Quoted", follow_up: "Follow up", converted: "Converted", lost: "Lost" };
 export const LOST_LABEL: Record<(typeof LOST_REASONS)[number], string> = {

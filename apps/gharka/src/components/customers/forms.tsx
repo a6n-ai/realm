@@ -1,4 +1,4 @@
-import { FormError } from "@foundry/console/form-error";
+import { FormError } from "@foundry/ui/admin/form-error";
 import { Button } from "@foundry/ui/button";
 import { Checkbox } from "@foundry/ui/checkbox";
 import { Input } from "@foundry/ui/input";
@@ -13,7 +13,7 @@ import { EMIRATES } from "../../lib/customers/schemas";
 import { type LeadSource, pickable } from "../../lib/lead-sources/schemas";
 import type { CustomerDetail } from "../../lib/customers/service";
 import { errorText } from "../../lib/error-copy";
-import { ResponsiveDialog } from "@foundry/console/responsive-dialog";
+import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
 
 
 export function Field({ id, label, children }: { id: string; label: string; children: ReactNode }) {

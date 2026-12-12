@@ -1,7 +1,7 @@
-import { DeniedState, ErrorState } from "@foundry/console/error-state";
-import { MembersScreen, type MemberSearch, STATUS_FACET } from "@foundry/console/org/members";
-import { MembersSkeleton } from "@foundry/console/org/skeletons";
-import { useConsoleRouter } from "@foundry/console/router";
+import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
+import { MembersScreen, type MemberSearch, STATUS_FACET } from "@foundry/ui/admin/org/members";
+import { MembersSkeleton } from "@foundry/ui/admin/org/skeletons";
+import { useConsoleRouter } from "@foundry/ui/admin/router";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { errorText } from "../../../../lib/error-copy";
 import { changeRoleFn, inviteFn, listTeamFn, removeFn, resendInviteFn } from "../../../../lib/team/team.fns";

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { CarrotIcon, LayersIcon, PackageIcon, SoupIcon, TicketPercentIcon, TruckIcon } from "lucide-react";
-import { SettingsDirectory as Directory, type DirectoryGroup } from "@foundry/console/settings-directory";
+import { SettingsDirectory as Directory, type DirectoryGroup } from "@foundry/ui/admin/settings-directory";
 
 export const Route = createFileRoute("/app/staff/kitchen/catalog/")({ component: CatalogPage });
 

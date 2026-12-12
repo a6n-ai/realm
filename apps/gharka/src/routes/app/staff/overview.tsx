@@ -1,5 +1,5 @@
-import { DeniedState, ErrorState } from "@foundry/console/error-state";
-import { ListSkeleton } from "@foundry/console/list-skeleton";
+import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
+import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { CreditCardIcon, PhoneCallIcon, RefreshCwIcon } from "lucide-react";
 import { shortDate } from "../../../components/orders/format";

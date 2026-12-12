@@ -1,8 +1,8 @@
-import { ConfirmDialog } from "@foundry/console/confirm-dialog";
-import { DeniedState, ErrorState } from "@foundry/console/error-state";
-import { ListSkeleton } from "@foundry/console/list-skeleton";
-import { ConsoleLink } from "@foundry/console/router";
-import { confirmAction, runAction } from "@foundry/console/run-action";
+import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
+import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
+import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { ConsoleLink } from "@foundry/ui/admin/router";
+import { confirmAction, runAction } from "@foundry/ui/admin/run-action";
 import { Badge } from "@foundry/ui/badge";
 import { Button } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";

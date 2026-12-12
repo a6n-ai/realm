@@ -1,4 +1,4 @@
-import { InviteDialog } from "@foundry/console/org/members";
+import { InviteDialog } from "@foundry/ui/admin/org/members";
 import { useNavigate, useRouteContext, useRouter } from "@tanstack/react-router";
 import { createContext, type ReactNode, useContext, useState } from "react";
 import { errorText } from "../../lib/error-copy";

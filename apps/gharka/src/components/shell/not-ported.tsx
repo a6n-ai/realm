@@ -1,4 +1,4 @@
-import { EmptyState } from "@foundry/console/empty-state";
+import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { ConstructionIcon } from "lucide-react";
 import { PageHeader } from "./page-header";
 

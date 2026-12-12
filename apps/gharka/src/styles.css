@@ -5,7 +5,6 @@
 @import "tailwindcss";
 @import "@foundry/themes/tokens.css";
 @source "../node_modules/@foundry/ui/src";
-@source "../node_modules/@foundry/console/src";
 @source "../node_modules/@foundry/auth-ui/src";
 @source "../node_modules/@relay/ui/src";
 

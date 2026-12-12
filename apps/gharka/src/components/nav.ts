@@ -1,4 +1,4 @@
-import type { NavGroup } from "@foundry/console/nav";
+import type { NavGroup } from "@foundry/ui/admin/nav";
 import {
   BarChart3Icon,
   BellIcon,

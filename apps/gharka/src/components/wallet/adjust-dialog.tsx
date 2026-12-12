@@ -1,4 +1,4 @@
-import { FormError } from "@foundry/console/form-error";
+import { FormError } from "@foundry/ui/admin/form-error";
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
 import { Textarea } from "@foundry/ui/textarea";
@@ -9,7 +9,7 @@ import { errorText } from "../../lib/error-copy";
 import { formatAed } from "../../lib/plan-builder";
 import { adjustWalletFn } from "../../lib/wallet/wallet.fns";
 import { Choice, Field } from "../customers/forms";
-import { ResponsiveDialog } from "@foundry/console/responsive-dialog";
+import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
 
 const DIRECTIONS = [
   { value: "credit", label: "Add credit" },

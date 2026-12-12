@@ -1,6 +1,6 @@
-import { DeniedState, ErrorState } from "@foundry/console/error-state";
-import { RolesScreen } from "@foundry/console/org/roles";
-import { RolesSkeleton } from "@foundry/console/org/skeletons";
+import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
+import { RolesScreen } from "@foundry/ui/admin/org/roles";
+import { RolesSkeleton } from "@foundry/ui/admin/org/skeletons";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { PERMISSION_GROUPS } from "../../../../lib/auth/permissions";
 import { errorText } from "../../../../lib/error-copy";

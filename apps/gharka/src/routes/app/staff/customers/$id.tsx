@@ -1,9 +1,9 @@
-import { DeniedState, ErrorState } from "@foundry/console/error-state";
-import { EmptyState } from "@foundry/console/empty-state";
-import { ListSkeleton } from "@foundry/console/list-skeleton";
+import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
+import { EmptyState } from "@foundry/ui/admin/empty-state";
+import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
 import { Badge } from "@foundry/ui/badge";
 import { Button } from "@foundry/ui/button";
-import { ConsoleLink } from "@foundry/console/router";
+import { ConsoleLink } from "@foundry/ui/admin/router";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { BoxIcon, MapPinIcon, PencilIcon, PlusIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
