@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AlarmClockIcon, CalendarOffIcon, ChefHatIcon, PuzzleIcon, UserIcon, UsersIcon, WebhookIcon } from "lucide-react";
+import { AlarmClockIcon, CalendarOffIcon, ChefHatIcon, PuzzleIcon, UploadIcon, UserIcon, UsersIcon, WebhookIcon } from "lucide-react";
 import { SettingsDirectory as Directory, type DirectoryGroup } from "@foundry/ui/admin/settings-directory";
 
 export const Route = createFileRoute("/app/staff/settings/")({ component: SettingsDirectory });
@@ -20,6 +20,11 @@ function SettingsDirectory() {
     {
       title: "Integrations",
       items: [{ label: "Integrations", description: "Connect payments", to: "/app/staff/settings/integrations", icon: PuzzleIcon, tone: "indigo", hidden: !can("payment:settings") }],
+    },
+    {
+      title: "Setup",
+      // organization:delete is the owner-only permission; the server checks the role again.
+      items: [{ label: "Import workbook", description: "Replace the kitchen with the workbook", to: "/app/staff/settings/import", icon: UploadIcon, tone: "gray", hidden: !can("organization:delete") }],
     },
     {
       title: "Growth",

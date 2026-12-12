@@ -20,7 +20,7 @@ TanStack Start on Cloudflare Workers + D1. Skills to load for framework work:
 - Vegetarian rules: `src/lib/catalog/veg.ts`, run on every write that can break one; `mealFor` repeats the plan rules on read.
 - Dishes, recipes and meal sizes: `src/lib/catalog/service.ts`. Portion and gram formulas: `src/lib/kitchen/nutrition.ts`.
 - Weekly menus and the day list: `src/lib/menu/service.ts`; which dish an order gets: `src/lib/menu/meal-for.ts`.
-- The workbook import (`scripts/import-kitchen.ts`) runs once, into an empty catalogue. After that the app owns dishes, recipes and ingredients.
+- The workbook import (`scripts/import-kitchen.ts`) runs once, into an empty catalogue; after that the app owns dishes, recipes and ingredients. Settings > Import workbook (`src/lib/import/service.ts`, owners only) replaces the catalogue and deletes orders and menus, and is refused once money has been received.
 
 ## Notifications
 
