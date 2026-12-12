@@ -1,6 +1,6 @@
 import { runAction } from "@foundry/ui/admin/run-action";
-import { Badge } from "@foundry/ui/badge";
-import { Button } from "@foundry/ui/button";
+import { Badge } from "@foundry/ui/admin/badge";
+import { Button } from "@foundry/ui/admin/button";
 import { useRouter } from "@tanstack/react-router";
 import { ArchiveIcon, PencilIcon, RotateCcwIcon } from "lucide-react";
 import { useState } from "react";

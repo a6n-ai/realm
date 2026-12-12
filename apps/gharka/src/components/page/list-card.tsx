@@ -1,5 +1,5 @@
 import { ConsoleLink } from "@foundry/ui/admin/router";
-import { Badge } from "@foundry/ui/badge";
+import { Badge } from "@foundry/ui/admin/badge";
 import { ChevronRightIcon, type LucideIcon } from "lucide-react";
 
 export type ListRow = { label: string; sub: string; count: number; to: string; icon: LucideIcon };

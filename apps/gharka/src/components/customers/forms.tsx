@@ -1,11 +1,11 @@
 import { FormError } from "@foundry/ui/admin/form-error";
-import { Button } from "@foundry/ui/button";
-import { Checkbox } from "@foundry/ui/checkbox";
-import { Input } from "@foundry/ui/input";
-import { Label } from "@foundry/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@foundry/ui/select";
-import { Textarea } from "@foundry/ui/textarea";
-import { toast } from "@foundry/ui/toast";
+import { Button } from "@foundry/ui/admin/button";
+import { Checkbox } from "@foundry/ui/admin/checkbox";
+import { Input } from "@foundry/ui/admin/input";
+import { Label } from "@foundry/ui/admin/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@foundry/ui/admin/select";
+import { Textarea } from "@foundry/ui/admin/textarea";
+import { toast } from "@foundry/ui/admin/toast";
 import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { addAddressFn, createCustomerFn, updateCustomerFn } from "../../lib/customers/customers.fns";

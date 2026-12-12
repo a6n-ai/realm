@@ -7,8 +7,8 @@ import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { SearchTabs } from "@foundry/ui/admin/search-tabs";
 import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
 import { useUrlFilter } from "@foundry/ui/admin/use-url-filter";
-import { Badge } from "@foundry/ui/badge";
-import { Button } from "@foundry/ui/button";
+import { Badge } from "@foundry/ui/admin/badge";
+import { Button } from "@foundry/ui/admin/button";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { LifeBuoyIcon, PlusIcon } from "lucide-react";
 import { useCreate } from "../../../../components/shell/create-dialogs";
@@ -61,8 +61,8 @@ function TicketsPage() {
   const create = useCreate();
   if (!data) return <DeniedState />;
   const add = data.canCreate ? (
-    <Button onClick={() => create("ticket")}>
-      <PlusIcon /> New ticket
+    <Button onClick={() => create("ticket")} prefix={<PlusIcon />}>
+      New ticket
     </Button>
   ) : null;
 

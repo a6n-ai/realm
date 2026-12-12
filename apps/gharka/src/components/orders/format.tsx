@@ -1,4 +1,4 @@
-import { Badge } from "@foundry/ui/badge";
+import { Badge } from "@foundry/ui/admin/badge";
 import { fromIso, MEAL_OPTIONS } from "../../lib/plan-builder";
 
 const TIER = { S: "Small", M: "Medium", L: "Large" } as const;

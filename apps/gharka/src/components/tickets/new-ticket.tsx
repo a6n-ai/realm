@@ -1,7 +1,7 @@
 import { FormError } from "@foundry/ui/admin/form-error";
 import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
-import { Input } from "@foundry/ui/input";
-import { Textarea } from "@foundry/ui/textarea";
+import { Input } from "@foundry/ui/admin/input";
+import { Textarea } from "@foundry/ui/admin/textarea";
 import { useEffect, useState } from "react";
 import { errorText } from "../../lib/error-copy";
 import { CATEGORIES, CATEGORY_LABEL, type Category, PRIORITIES, PRIORITY_LABEL, type Priority, SUBCATEGORIES } from "../../lib/tickets/schemas";

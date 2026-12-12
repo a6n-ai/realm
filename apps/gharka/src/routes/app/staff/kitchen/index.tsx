@@ -5,9 +5,9 @@ import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { ConsoleLink } from "@foundry/ui/admin/router";
 import { confirmAction, runAction } from "@foundry/ui/admin/run-action";
-import { Badge } from "@foundry/ui/badge";
-import { Button } from "@foundry/ui/button";
-import { toast } from "@foundry/ui/toast";
+import { Badge } from "@foundry/ui/admin/badge";
+import { Button } from "@foundry/ui/admin/button";
+import { toast } from "@foundry/ui/admin/toast";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { ChefHatIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
@@ -131,8 +131,8 @@ function WeekView({ week, canEdit, date }: { week: Week; canEdit: boolean; date?
               {shown.delivery ? null : <Badge variant="outline">No delivery</Badge>}
             </h2>
             {canEdit ? (
-              <Button size="sm" variant="outline" onClick={() => setAdding(true)}>
-                <PlusIcon /> Add dish
+              <Button size="sm" variant="outline" onClick={() => setAdding(true)} prefix={<PlusIcon />}>
+                Add dish
               </Button>
             ) : null}
           </div>

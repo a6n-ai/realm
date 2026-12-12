@@ -1,4 +1,4 @@
-import { Badge } from "@foundry/ui/badge";
+import { Badge } from "@foundry/ui/admin/badge";
 
 const METHOD = { stripe: "Stripe", wallet: "Wallet", cash: "Cash", bank_transfer: "Bank transfer", card_terminal: "Card terminal" } as const;
 export const methodLabel = (m: string) => METHOD[m as keyof typeof METHOD] ?? m;

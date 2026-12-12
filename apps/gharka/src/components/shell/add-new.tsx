@@ -1,5 +1,4 @@
-import { Button } from "@foundry/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@foundry/ui/dropdown-menu";
+import { Menu, MenuButton, MenuContainer, MenuItem } from "@foundry/ui/admin/menu";
 import { useRouteContext } from "@tanstack/react-router";
 import { PlusIcon } from "lucide-react";
 import { createItems } from "../nav";
@@ -11,19 +10,18 @@ export function CreateNewMenu() {
   const items = createItems(shell.permissions);
   if (items.length === 0) return null;
   return (
-    <DropdownMenu>
+    <MenuContainer>
       {/* Vercel's top-bar Create New: a quiet ghost button, plus icon and label, no chevron. */}
-      <DropdownMenuTrigger render={<Button variant="ghost" className="gap-1.5 px-2.5 font-medium" />}>
-        <PlusIcon aria-hidden className="size-4" />
+      <MenuButton variant="ghost" prefix={<PlusIcon className="size-4" />} className="gap-1.5 px-2.5 font-medium">
         Create New
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-44">
+      </MenuButton>
+      <Menu align="end" className="min-w-44">
         {items.map((c) => (
-          <DropdownMenuItem key={c.kind} onClick={() => create(c.kind)}>
+          <MenuItem key={c.kind} onClick={() => create(c.kind)}>
             {c.label}
-          </DropdownMenuItem>
+          </MenuItem>
         ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </Menu>
+    </MenuContainer>
   );
 }

@@ -1,8 +1,8 @@
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { Panel } from "@foundry/ui/admin/panel";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
-import { Badge } from "@foundry/ui/badge";
-import { Button } from "@foundry/ui/button";
+import { Badge } from "@foundry/ui/admin/badge";
+import { Button } from "@foundry/ui/admin/button";
 import type { CampaignSummary } from "@relay/sdk";
 import { MegaphoneIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";

@@ -5,12 +5,12 @@ import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
 import { SearchTabs } from "@foundry/ui/admin/search-tabs";
 import { SettingsCard } from "@foundry/ui/admin/settings-card";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
-import { Button } from "@foundry/ui/button";
-import { Checkbox } from "@foundry/ui/checkbox";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@foundry/ui/dropdown-menu";
-import { Input } from "@foundry/ui/input";
-import { Label } from "@foundry/ui/label";
-import { toast } from "@foundry/ui/toast";
+import { Button } from "@foundry/ui/admin/button";
+import { Checkbox } from "@foundry/ui/admin/checkbox";
+import { Menu, MenuButton, MenuContainer, MenuItem } from "@foundry/ui/admin/menu";
+import { Input } from "@foundry/ui/admin/input";
+import { Label } from "@foundry/ui/admin/label";
+import { toast } from "@foundry/ui/admin/toast";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { PlusIcon, TicketPercentIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
@@ -92,18 +92,16 @@ function DiscountsPage() {
     if (add) void navigate({ search: { type }, replace: true });
   };
   const addButton = data.canUpdate ? (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={<Button />}>
-        <PlusIcon /> Add discount
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+    <MenuContainer>
+      <MenuButton prefix={<PlusIcon />}>Add discount</MenuButton>
+      <Menu align="end">
         {DISCOUNT_KINDS.map((kind) => (
-          <DropdownMenuItem key={kind} onClick={() => setEditing({ kind })}>
+          <MenuItem key={kind} onClick={() => setEditing({ kind })}>
             {KINDS[kind].label}
-          </DropdownMenuItem>
+          </MenuItem>
         ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </Menu>
+    </MenuContainer>
   ) : null;
   const appliesTo = (d: DiscountRow) => {
     if (d.kind === "duration") return `${d.minDays} days or more`;

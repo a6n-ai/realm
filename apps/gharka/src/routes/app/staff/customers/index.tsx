@@ -6,8 +6,8 @@ import { CellWhen, ResourceTable } from "@foundry/ui/admin/resource-table";
 import { useConsoleRouter } from "@foundry/ui/admin/router";
 import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
 import { useUrlFilter } from "@foundry/ui/admin/use-url-filter";
-import { Badge } from "@foundry/ui/badge";
-import { Button } from "@foundry/ui/button";
+import { Badge } from "@foundry/ui/admin/badge";
+import { Button } from "@foundry/ui/admin/button";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { PlusIcon, UsersIcon } from "lucide-react";
 import { useState } from "react";
@@ -86,8 +86,8 @@ function CustomersPage() {
   const [creating, setCreating] = useState(false);
   if (!data) return <DeniedState />;
   const add = data.canCreate ? (
-    <Button onClick={() => setCreating(true)}>
-      <PlusIcon /> New customer
+    <Button onClick={() => setCreating(true)} prefix={<PlusIcon />}>
+      New customer
     </Button>
   ) : null;
 

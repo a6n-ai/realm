@@ -7,8 +7,8 @@ import { useConsoleRouter } from "@foundry/ui/admin/router";
 import { SearchTabs } from "@foundry/ui/admin/search-tabs";
 import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
 import { useUrlFilter } from "@foundry/ui/admin/use-url-filter";
-import { Button } from "@foundry/ui/button";
-import { Input } from "@foundry/ui/input";
+import { Button } from "@foundry/ui/admin/button";
+import { Input } from "@foundry/ui/admin/input";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { ListFilterIcon, PlusIcon, UtensilsIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -90,8 +90,8 @@ function DishesLoading() {
         setQ={setQ}
         placeholder={tab === "categories" ? "Search categories" : "Search dishes"}
         filters={
-          <Button variant="outline" disabled>
-            <ListFilterIcon /> Filter
+          <Button variant="outline" prefix={<ListFilterIcon />} disabled>
+            Filter
           </Button>
         }
       />
@@ -130,8 +130,8 @@ function DishList({ data }: { data: Data }) {
   );
   const paged = usePaged(rows);
   const add = data.canEdit ? (
-    <Button onClick={() => setCreating(true)}>
-      <PlusIcon /> New dish
+    <Button onClick={() => setCreating(true)} prefix={<PlusIcon />}>
+      New dish
     </Button>
   ) : null;
 

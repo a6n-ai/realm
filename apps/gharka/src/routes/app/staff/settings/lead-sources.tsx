@@ -3,12 +3,12 @@ import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { FormError } from "@foundry/ui/admin/form-error";
 import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
-import { Badge } from "@foundry/ui/badge";
-import { Button } from "@foundry/ui/button";
-import { Checkbox } from "@foundry/ui/checkbox";
-import { Input } from "@foundry/ui/input";
-import { Label } from "@foundry/ui/label";
-import { toast } from "@foundry/ui/toast";
+import { Badge } from "@foundry/ui/admin/badge";
+import { Button } from "@foundry/ui/admin/button";
+import { Checkbox } from "@foundry/ui/admin/checkbox";
+import { Input } from "@foundry/ui/admin/input";
+import { Label } from "@foundry/ui/admin/label";
+import { toast } from "@foundry/ui/admin/toast";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { PlusIcon, SproutIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
@@ -34,8 +34,8 @@ function LeadSourcesPage() {
   const [editing, setEditing] = useState<LeadSource | "new" | null>(null);
   if (!data) return <DeniedState />;
   const add = data.canUpdate ? (
-    <Button onClick={() => setEditing("new")}>
-      <PlusIcon /> New source
+    <Button onClick={() => setEditing("new")} prefix={<PlusIcon />}>
+      New source
     </Button>
   ) : null;
   return (

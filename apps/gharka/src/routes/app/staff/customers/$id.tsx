@@ -1,8 +1,8 @@
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
-import { Badge } from "@foundry/ui/badge";
-import { Button } from "@foundry/ui/button";
+import { Badge } from "@foundry/ui/admin/badge";
+import { Button } from "@foundry/ui/admin/button";
 import { ConsoleLink } from "@foundry/ui/admin/router";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { BoxIcon, MapPinIcon, PencilIcon, PlusIcon } from "lucide-react";
@@ -80,8 +80,8 @@ function CustomerPage() {
         badge={c.signedUp ? <Badge variant="secondary">Signed up</Badge> : null}
         actions={
           data.canEdit ? (
-            <Button variant="outline" onClick={() => setEditing(true)}>
-              <PencilIcon /> Edit
+            <Button variant="outline" onClick={() => setEditing(true)} prefix={<PencilIcon />}>
+              Edit
             </Button>
           ) : null
         }
@@ -101,8 +101,8 @@ function CustomerPage() {
           title="Addresses"
           action={
             data.canEdit && c.addresses.length ? (
-              <Button size="sm" variant="ghost" onClick={() => setAdding(true)}>
-                <PlusIcon /> Add
+              <Button size="sm" variant="ghost" onClick={() => setAdding(true)} prefix={<PlusIcon />}>
+                Add
               </Button>
             ) : null
           }
@@ -134,8 +134,8 @@ function CustomerPage() {
             title="Orders"
             action={
               data.orders.canCreate && data.orders.rows.length ? (
-                <Button size="sm" variant="ghost" onClick={() => setOrdering(true)}>
-                  <PlusIcon /> New order
+                <Button size="sm" variant="ghost" onClick={() => setOrdering(true)} prefix={<PlusIcon />}>
+                  New order
                 </Button>
               ) : null
             }

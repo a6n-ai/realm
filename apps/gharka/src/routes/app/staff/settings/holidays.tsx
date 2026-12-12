@@ -5,9 +5,9 @@ import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
 import { Panel } from "@foundry/ui/admin/panel";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
-import { Button } from "@foundry/ui/button";
-import { Input } from "@foundry/ui/input";
-import { toast } from "@foundry/ui/toast";
+import { Button } from "@foundry/ui/admin/button";
+import { Input } from "@foundry/ui/admin/input";
+import { toast } from "@foundry/ui/admin/toast";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { CalendarOffIcon, PlusIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
@@ -39,8 +39,8 @@ function HolidaysPage() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">Days with no delivery, on top of the weekdays that never deliver.</p>
         {data.canUpdate ? (
-          <Button variant="outline" onClick={() => setAdding(true)}>
-            <PlusIcon /> Add holiday
+          <Button variant="outline" onClick={() => setAdding(true)} prefix={<PlusIcon />}>
+            Add holiday
           </Button>
         ) : null}
       </div>

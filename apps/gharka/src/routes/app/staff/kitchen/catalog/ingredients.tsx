@@ -4,9 +4,9 @@ import { Pager } from "@foundry/ui/admin/pager";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
 import { useUrlFilter } from "@foundry/ui/admin/use-url-filter";
-import { Button } from "@foundry/ui/button";
-import { Checkbox } from "@foundry/ui/checkbox";
-import { Input } from "@foundry/ui/input";
+import { Button } from "@foundry/ui/admin/button";
+import { Checkbox } from "@foundry/ui/admin/checkbox";
+import { Input } from "@foundry/ui/admin/input";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { PlusIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -60,8 +60,8 @@ function IngredientsPage() {
     <div className="grid gap-2 pb-8">
       <IngredientsHead q={q} setQ={setQ}>
         {data.canEdit ? (
-          <Button onClick={() => setEditing("new")}>
-            <PlusIcon /> New ingredient
+          <Button onClick={() => setEditing("new")} prefix={<PlusIcon />}>
+            New ingredient
           </Button>
         ) : null}
       </IngredientsHead>

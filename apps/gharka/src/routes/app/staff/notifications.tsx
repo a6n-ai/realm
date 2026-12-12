@@ -6,7 +6,7 @@ import { Panel } from "@foundry/ui/admin/panel";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
 import { useUrlFilter } from "@foundry/ui/admin/use-url-filter";
-import { Badge } from "@foundry/ui/badge";
+import { Badge } from "@foundry/ui/admin/badge";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { MailIcon } from "lucide-react";
 import { dateTime } from "../../../components/payments/format";

@@ -1,6 +1,6 @@
-import { Checkbox } from "@foundry/ui/checkbox";
-import { Input } from "@foundry/ui/input";
-import { Textarea } from "@foundry/ui/textarea";
+import { Checkbox } from "@foundry/ui/admin/checkbox";
+import { Input } from "@foundry/ui/admin/input";
+import { Textarea } from "@foundry/ui/admin/textarea";
 import { useState } from "react";
 import { createDishFn, updateDishFn } from "../../lib/catalog/catalog.fns";
 import type { CategoryOption } from "../../lib/kitchen/service";

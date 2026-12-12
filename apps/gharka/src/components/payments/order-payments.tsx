@@ -1,5 +1,5 @@
-import { Button } from "@foundry/ui/button";
-import { toast } from "@foundry/ui/toast";
+import { Button } from "@foundry/ui/admin/button";
+import { toast } from "@foundry/ui/admin/toast";
 import { useRouter } from "@tanstack/react-router";
 import { CopyIcon } from "lucide-react";
 import { useState } from "react";
@@ -113,8 +113,8 @@ export function OrderPayments({ orderId, live, money, stripe, canCreate, canRefu
                 {p.status === "pending" && canCreate ? (
                   <span className="flex gap-1">
                     {p.checkoutUrl ? (
-                      <Button size="sm" variant="ghost" className="px-1" onClick={() => void copy(p.checkoutUrl!)}>
-                        <CopyIcon /> Copy link
+                      <Button size="sm" variant="ghost" className="px-1" onClick={() => void copy(p.checkoutUrl!)} prefix={<CopyIcon />}>
+                        Copy link
                       </Button>
                     ) : null}
                     <Button size="sm" variant="ghost" className="px-1" disabled={busy === p.id} onClick={() => void cancel(p.id)}>

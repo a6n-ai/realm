@@ -7,11 +7,11 @@ import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
 import { ConsoleLink } from "@foundry/ui/admin/router";
 import { SettingsCard } from "@foundry/ui/admin/settings-card";
-import { Button } from "@foundry/ui/button";
-import { Checkbox } from "@foundry/ui/checkbox";
-import { Input } from "@foundry/ui/input";
-import { Label } from "@foundry/ui/label";
-import { toast } from "@foundry/ui/toast";
+import { Button } from "@foundry/ui/admin/button";
+import { Checkbox } from "@foundry/ui/admin/checkbox";
+import { Input } from "@foundry/ui/admin/input";
+import { Label } from "@foundry/ui/admin/label";
+import { toast } from "@foundry/ui/admin/toast";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { PlusIcon, TimerResetIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
@@ -49,8 +49,8 @@ function CutoffPage() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">Close certain delivery dates at another hour than the base cutoff.</p>
         {data.canUpdate ? (
-          <Button variant="outline" onClick={() => setAdding(true)}>
-            <PlusIcon /> New cutoff change
+          <Button variant="outline" onClick={() => setAdding(true)} prefix={<PlusIcon />}>
+            New cutoff change
           </Button>
         ) : null}
       </div>

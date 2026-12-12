@@ -2,7 +2,7 @@ import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { ConsoleLink } from "@foundry/ui/admin/router";
-import { Button } from "@foundry/ui/button";
+import { Button } from "@foundry/ui/admin/button";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { PrinterIcon, TruckIcon } from "lucide-react";
 import { DateNav } from "../../../../components/kitchen/date-nav";
@@ -55,8 +55,8 @@ function DayListPage() {
         crumbs={[{ label: "Kitchen", to: "/app/staff/kitchen" }, { label: "Daily labels" }]}
         actions={
           list ? (
-            <Button variant="outline" className="print:hidden" onClick={() => window.print()}>
-              <PrinterIcon /> Print
+            <Button variant="outline" className="print:hidden" onClick={() => window.print()} prefix={<PrinterIcon />}>
+              Print
             </Button>
           ) : undefined
         }

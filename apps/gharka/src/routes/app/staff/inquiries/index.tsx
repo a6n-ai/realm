@@ -6,8 +6,8 @@ import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { SearchTabs } from "@foundry/ui/admin/search-tabs";
 import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
 import { useUrlFilter } from "@foundry/ui/admin/use-url-filter";
-import { Badge } from "@foundry/ui/badge";
-import { Button } from "@foundry/ui/button";
+import { Badge } from "@foundry/ui/admin/badge";
+import { Button } from "@foundry/ui/admin/button";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { InboxIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
@@ -63,8 +63,8 @@ function InquiriesPage() {
   const [creating, setCreating] = useState(false);
   if (!data) return <DeniedState />;
   const add = data.canCreate ? (
-    <Button onClick={() => setCreating(true)}>
-      <PlusIcon /> New inquiry
+    <Button onClick={() => setCreating(true)} prefix={<PlusIcon />}>
+      New inquiry
     </Button>
   ) : null;
 

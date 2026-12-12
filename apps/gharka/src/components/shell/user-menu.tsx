@@ -1,6 +1,5 @@
-import { Avatar, AvatarFallback } from "@foundry/ui/avatar";
-import { Button } from "@foundry/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@foundry/ui/dropdown-menu";
+import { Avatar, AvatarFallback } from "@foundry/ui/admin/avatar";
+import { Menu, MenuButton, MenuContainer, MenuDivider, MenuItem } from "@foundry/ui/admin/menu";
 import { initials } from "@foundry/ui/initials";
 import { localStore } from "@foundry/ui/safe-storage";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -95,42 +94,40 @@ export function UserMenu({ name, email, role }: { name: string; email: string; r
         <span className="truncate text-sm font-medium text-sidebar-foreground">{name}</span>
         {role ? <span className="truncate text-xs text-muted-foreground capitalize">{role}</span> : null}
       </span>
-      <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={`${name} menu`} className="group-data-[collapsible=icon]:hidden" />}>
+      <MenuContainer>
+        <MenuButton variant="ghost" size="icon" aria-label={`${name} menu`} className="group-data-[collapsible=icon]:hidden">
           <EllipsisIcon />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" side="top" className="w-64">
+        </MenuButton>
+        <Menu align="end" side="top" className="w-64">
           <div className="flex items-center gap-2 px-2 py-1.5">
             <div className="grid min-w-0 flex-1">
               <span className="truncate text-sm font-medium">{name}</span>
               <span className="truncate text-sm text-muted-foreground">{email}</span>
             </div>
-            <DropdownMenuItem render={<Link to="/app/staff/settings/account" aria-label="Account settings" />} className="size-8 shrink-0 justify-center p-0">
+            <MenuItem render={<Link to="/app/staff/settings/account" aria-label="Account settings" />} className="size-8 shrink-0 justify-center p-0">
               <SettingsIcon />
-            </DropdownMenuItem>
+            </MenuItem>
           </div>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem render={<Link to="/app/staff/settings/account" />} className="justify-between">
+          <MenuDivider />
+          <MenuItem render={<Link to="/app/staff/settings/account" />} suffix={<UserRoundIcon />}>
             Account settings
-            <UserRoundIcon />
-          </DropdownMenuItem>
+          </MenuItem>
           <div className="flex items-center justify-between gap-2 px-2 py-1 text-sm">
             Theme
             <ThemeSwitch value={theme} onChange={setTheme} />
           </div>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            className="justify-between"
+          <MenuDivider />
+          <MenuItem
+            suffix={<LogOutIcon />}
             onClick={async () => {
               await authClient.signOut();
               await navigate({ to: "/app/login" });
             }}
           >
             Log Out
-            <LogOutIcon />
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+          </MenuItem>
+        </Menu>
+      </MenuContainer>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { FormError } from "@foundry/ui/admin/form-error";
-import { Input } from "@foundry/ui/input";
-import { Textarea } from "@foundry/ui/textarea";
+import { Input } from "@foundry/ui/admin/input";
+import { Textarea } from "@foundry/ui/admin/textarea";
 import { useState } from "react";
 import { recordPaymentFn, refundPaymentFn } from "../../lib/payments/payments.fns";
 import { MANUAL_METHODS } from "../../lib/payments/schemas";

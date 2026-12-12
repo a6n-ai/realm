@@ -4,10 +4,10 @@ import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
 import { Panel } from "@foundry/ui/admin/panel";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { SearchTabs } from "@foundry/ui/admin/search-tabs";
-import { Button } from "@foundry/ui/button";
-import { Checkbox } from "@foundry/ui/checkbox";
-import { Input } from "@foundry/ui/input";
-import { Label } from "@foundry/ui/label";
+import { Button } from "@foundry/ui/admin/button";
+import { Checkbox } from "@foundry/ui/admin/checkbox";
+import { Input } from "@foundry/ui/admin/input";
+import { Label } from "@foundry/ui/admin/label";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { CalendarDaysIcon, PlusIcon, TruckIcon } from "lucide-react";
 import { useState } from "react";
@@ -70,8 +70,8 @@ function Head({ text, add, onAdd }: { text: string; add: string | null; onAdd: (
     <div className="flex flex-wrap items-center justify-between gap-2 px-4">
       <p className="text-sm text-muted-foreground">{text}</p>
       {add ? (
-        <Button variant="outline" onClick={onAdd}>
-          <PlusIcon /> {add}
+        <Button variant="outline" prefix={<PlusIcon />} onClick={onAdd}>
+          {add}
         </Button>
       ) : null}
     </div>

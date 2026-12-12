@@ -1,5 +1,5 @@
-import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@foundry/ui/command";
-import { Kbd } from "@foundry/ui/kbd";
+import { CommandMenu, CommandMenuEmpty, CommandMenuGroup, CommandMenuInput, CommandMenuItem, CommandMenuList } from "@foundry/ui/admin/command-menu";
+import { Kbd } from "@foundry/ui/admin/keyboard-input";
 import { useNavigate } from "@tanstack/react-router";
 import { SearchIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -47,26 +47,24 @@ export function FindPalette({ permissions }: { permissions: Permission[] }) {
         <span className="flex-1 text-left">Find</span>
         <Kbd>F</Kbd>
       </button>
-      <CommandDialog open={open} onOpenChange={setOpen} title="Find" description="Jump to a page or action" className="duration-0">
-        <Command>
-          <CommandInput placeholder="Find…" />
-          <CommandList>
-            <CommandEmpty className="empty:hidden">No results.</CommandEmpty>
+      <CommandMenu open={open} onOpenChange={setOpen} title="Find" description="Jump to a page or action" shortcut={false} className="duration-0">
+        <CommandMenuInput placeholder="Find…" />
+        <CommandMenuList>
+            <CommandMenuEmpty className="empty:hidden">No results.</CommandMenuEmpty>
             {GROUPS.map((group) => {
               const items = entries.filter((e) => e.group === group);
               return items.length === 0 ? null : (
-                <CommandGroup key={group} heading={group}>
+                <CommandMenuGroup key={group} heading={group}>
                   {items.map((e) => (
-                    <CommandItem key={e.id} value={`${e.label} ${e.id}`} onSelect={() => pick(e)}>
+                    <CommandMenuItem key={e.id} value={`${e.label} ${e.id}`} onSelect={() => pick(e)}>
                       {e.label}
-                    </CommandItem>
+                    </CommandMenuItem>
                   ))}
-                </CommandGroup>
+                </CommandMenuGroup>
               );
             })}
-          </CommandList>
-        </Command>
-      </CommandDialog>
+        </CommandMenuList>
+      </CommandMenu>
     </>
   );
 }

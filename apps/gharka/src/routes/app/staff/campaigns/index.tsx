@@ -3,7 +3,7 @@ import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
 import { SearchTabs } from "@foundry/ui/admin/search-tabs";
 import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
 import { useUrlFilter } from "@foundry/ui/admin/use-url-filter";
-import { Button } from "@foundry/ui/button";
+import { Button } from "@foundry/ui/admin/button";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { PlusIcon } from "lucide-react";
 import { CampaignList } from "../../../../components/campaigns/campaign-list";
@@ -61,8 +61,8 @@ function CampaignsPage() {
       </>
     );
   const add = data.canWrite ? (
-    <Button render={<Link to="/app/staff/campaigns/new" />}>
-      <PlusIcon /> New campaign
+    <Button render={<Link to="/app/staff/campaigns/new" />} prefix={<PlusIcon />}>
+      New campaign
     </Button>
   ) : null;
   return (

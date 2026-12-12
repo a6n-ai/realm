@@ -1,6 +1,6 @@
 import { FormError } from "@foundry/ui/admin/form-error";
-import { Button } from "@foundry/ui/button";
-import { toast } from "@foundry/ui/toast";
+import { Button } from "@foundry/ui/admin/button";
+import { toast } from "@foundry/ui/admin/toast";
 import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { errorText } from "../../lib/error-copy";

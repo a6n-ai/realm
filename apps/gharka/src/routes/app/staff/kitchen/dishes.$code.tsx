@@ -2,10 +2,10 @@ import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { ConsoleLink } from "@foundry/ui/admin/router";
-import { Badge } from "@foundry/ui/badge";
-import { Button } from "@foundry/ui/button";
-import { Checkbox } from "@foundry/ui/checkbox";
-import { Input } from "@foundry/ui/input";
+import { Badge } from "@foundry/ui/admin/badge";
+import { Button } from "@foundry/ui/admin/button";
+import { Checkbox } from "@foundry/ui/admin/checkbox";
+import { Input } from "@foundry/ui/admin/input";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { ChefHatIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
@@ -223,8 +223,8 @@ function RecipeDialog({ dish, plan, ingredients, onClose }: { dish: DishDetail; 
           </Button>
         </div>
       ))}
-      <Button type="button" variant="outline" className="justify-self-start" onClick={() => setLines([...lines, { key: Math.max(-1, ...lines.map((l) => l.key)) + 1, ingredientId: "", role: "", grams: "" }])}>
-        <PlusIcon /> Add ingredient
+      <Button type="button" variant="outline" className="justify-self-start" onClick={() => setLines([...lines, { key: Math.max(-1, ...lines.map((l) => l.key)) + 1, ingredientId: "", role: "", grams: "" }])} prefix={<PlusIcon />}>
+        Add ingredient
       </Button>
     </FormDialog>
   );
