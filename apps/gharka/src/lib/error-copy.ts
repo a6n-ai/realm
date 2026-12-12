@@ -25,6 +25,7 @@ export const { errorText, reasonText } = createErrorText({
   already_converted: "This lead already has a running order.",
   veg_plan: "The Vegetarian plan cannot be given a non-vegetarian dish.",
   veg_dish: "A vegetarian dish cannot contain a non-vegetarian ingredient.",
+  no_pick: "That size does not offer enough meals to be sold. Edit its meal times first.",
   no_recipe: "Add the recipe for that plan before giving it the dish.",
   insufficient: "The wallet does not have enough credit.",
   overpay: "That is more than the order still owes.",

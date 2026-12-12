@@ -100,6 +100,18 @@ test("a size on sale needs a valid meal pick, while a retired one saves as it is
   expect(await svc().updateMealSize({ ...save, active: false, items: [lunch] }, owner)).toEqual({ ok: true });
 });
 
+test("a restore refuses a meal size with no valid meal pick and leaves it retired", async () => {
+  const size = await sizeNamed("balanced-medium-full");
+  const lunch = lines(size).find((i) => i.category === "lunch")!;
+  const restore = { kind: "meal_size" as const, id: size.id, active: true };
+  await svc().updateMealSize({ id: size.id, priceAed: 90, active: false, items: [lunch] }, owner);
+  expect(await svc().setActive(restore, owner)).toEqual({ ok: false, code: "no_pick", message: "A size on sale needs at least 2 meals, with lunch or dinner" });
+  expect((await sizeNamed("balanced-medium-full")).active).toBe(false);
+  await svc().updateMealSize({ id: size.id, priceAed: 90, active: false, items: lines(size) }, owner);
+  expect(await svc().setActive(restore, owner)).toEqual({ ok: true });
+  expect((await sizeNamed("balanced-medium-full")).active).toBe(true);
+});
+
 test("a meal size save refuses an unlinked category, an unknown meal time and another kitchen, writing nothing", async () => {
   const size = await sizeNamed("balanced-medium-full");
   const [item] = lines(size);

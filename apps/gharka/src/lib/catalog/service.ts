@@ -185,6 +185,19 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
 
     /** Retire or restore: the flag only, so nothing else on the row can be lost. */
     async setActive({ kind, id, active }: SetActiveInput, actor: Actor): Promise<CatalogResult> {
+      // A restore puts a size back on sale, so it passes the same check as a save.
+      if (kind === "meal_size" && active) {
+        const [own, times] = await Promise.all([
+          db.all<{ time: string | null }>(
+            sql`SELECT i.meal_time_id AS time FROM meal_sizes m LEFT JOIN meal_size_items i ON i.meal_size_id = m.id AND i.organization_id = m.organization_id
+              WHERE m.id = ${id} AND m.organization_id = ${org}`,
+          ),
+          mealTimes.list(),
+        ]);
+        if (!own.length) return notFound;
+        const onSale = times.filter((t) => t.active);
+        if (!validPicks(onSale.filter((t) => own.some((i) => i.time === t.id))).length) return { ok: false, code: "no_pick", message: saleHint(onSale) };
+      }
       const { table, column } = FLAGS[kind];
       const [upd] = await atomic(db, () => [
         sql`UPDATE ${sql.identifier(table)} SET ${sql.identifier(column)} = ${active ? 1 : 0}, updated_at = ${Date.now()}, updated_by = ${actor.userId}
