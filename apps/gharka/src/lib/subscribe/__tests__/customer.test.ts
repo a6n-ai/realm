@@ -116,6 +116,16 @@ test("a customer pauses and resumes a day of their own plan before its cut-off",
   expect((await myDeliveries(db(), TEST_ORG, mine, orderId, () => NOW))?.deliveries.map((d) => d.date).at(-1)).toBe("2026-12-15");
 });
 
+test("two pauses of one day at once make one add-back day and one log line", async () => {
+  const mine = await linked(asha);
+  const orderId = await orderFor(mine);
+  const go = () => changeMyDay(db(), TEST_ORG, mine, asha, { orderId, date: "2026-12-09", action: "pause" }, () => NOW);
+  const results = await Promise.all([go(), go()]);
+  expect(results.filter((r) => r.ok)).toHaveLength(1);
+  expect(await count("deliveries")).toBe(7);
+  expect((await env.DB.prepare("select count(*) as n from order_activity where type = 'paused'").first<{ n: number }>())!.n).toBe(1);
+});
+
 test("after the cut-off a day can neither be paused nor offered for pausing", async () => {
   const mine = await linked(asha);
   const orderId = await orderFor(mine);

@@ -60,6 +60,8 @@ function tabWhere(tab: OrderTab, today: string): SQL {
   }
 }
 
+const changedRows = (r: unknown) => (r as { meta?: { changes?: number } })?.meta?.changes === 1;
+
 export function createOrderService(db: CrmDb, org: string, now: () => number = Date.now) {
   const rulesNow = () => createSettingsService(db, org, now).rules();
   const today = async () => toIso(startWindow(new Date(now()), await rulesNow()).today);
@@ -247,13 +249,17 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       let makeup = nextDeliveryAfter(last!.last, rules);
       while (taken.has(makeup)) makeup = nextDeliveryAfter(makeup, rules);
       const at = now();
-      await atomic(db, () => [
-        sql`UPDATE deliveries SET status = 'paused', updated_at = ${at}, updated_by = ${actor.userId} WHERE id = ${d.id}`,
-        sql`INSERT INTO deliveries (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, date, status, cutoff_at, makeup_for)
-          VALUES (${newId("dlv")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${orderId}, ${makeup}, 'scheduled', ${cutoffAt(makeup, rules)}, ${d.id})`,
-        activity(orderId, actor, "paused", { date, makeup }),
+      // The checks above were read a moment ago: the write repeats them, and the make-up day and the log line follow only if it changed the day.
+      const [upd] = await atomic(db, () => [
+        sql`UPDATE deliveries SET status = 'paused', updated_at = ${at}, updated_by = ${actor.userId} WHERE id = ${d.id} AND status = 'scheduled' AND cutoff_at > ${at}`,
+        {
+          onlyIfPreviousChanged: 1 as const,
+          query: sql`INSERT INTO deliveries (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, date, status, cutoff_at, makeup_for)
+            SELECT ${newId("dlv")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${orderId}, ${makeup}, 'scheduled', ${cutoffAt(makeup, rules)}, ${d.id}`,
+        },
+        { onlyIfPreviousChanged: 1 as const, query: activity(orderId, actor, "paused", { date, makeup }) },
       ]);
-      return { ok: true, id: orderId };
+      return changedRows(upd) ? { ok: true, id: orderId } : { ok: false, code: "not_found" };
     },
 
     /** Undo a pause before the day's cut-off; its make-up day is taken off the end again. */
@@ -263,17 +269,18 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       if (d.holiday_id) return { ok: false, code: "invalid" };
       if (now() >= (d.cutoff_at as number)) return { ok: false, code: "too_late" };
       if ((await takenDays(orderId, date)).has(date)) return { ok: false, code: "overlap" };
-      await atomic(db, () => [
-        sql`UPDATE deliveries SET status = 'scheduled', updated_at = ${now()}, updated_by = ${actor.userId} WHERE id = ${d.id}`,
-        // A make-up day that was itself paused has its own make-up: they all came from this day.
-        sql`DELETE FROM deliveries WHERE organization_id = ${org} AND id IN (
+      const at = now();
+      const [upd] = await atomic(db, () => [
+        sql`UPDATE deliveries SET status = 'scheduled', updated_at = ${at}, updated_by = ${actor.userId} WHERE id = ${d.id} AND status = 'paused' AND cutoff_at > ${at}`,
+        { onlyIfPreviousChanged: 1 as const, query: activity(orderId, actor, "resumed", { date }) },
+        // A make-up day that was itself paused has its own make-up: they all came from this day. Only after the update above changed the day.
+        sql`DELETE FROM deliveries WHERE organization_id = ${org} AND changes() = 1 AND id IN (
           WITH RECURSIVE chain(id) AS (
             SELECT id FROM deliveries WHERE makeup_for = ${d.id}
             UNION ALL SELECT x.id FROM deliveries x JOIN chain ON x.makeup_for = chain.id
           ) SELECT id FROM chain)`,
-        activity(orderId, actor, "resumed", { date }),
       ]);
-      return { ok: true, id: orderId };
+      return changedRows(upd) ? { ok: true, id: orderId } : { ok: false, code: "not_found" };
     },
 
     /**
