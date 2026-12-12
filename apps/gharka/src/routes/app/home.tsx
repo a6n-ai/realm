@@ -78,6 +78,9 @@ function HomePage() {
                 <p className="type-body-s text-muted-foreground">{me.profile.name || me.email}</p>
               </div>
               <div className="flex flex-col items-end gap-2">
+                <Link to="/app/support" search={{ order: undefined }} className={cn(buttonVariants({ variant: "ghost" }), "min-h-11 rounded-full px-6")}>
+                  Support
+                </Link>
                 <Link to="/app/account" className={cn(buttonVariants({ variant: "ghost" }), "min-h-11 rounded-full px-6")}>
                   Account
                 </Link>

@@ -45,6 +45,8 @@ import { Route as AppStaffPaymentsRouteImport } from './routes/app/staff/payment
 import { Route as AppStaffRenewalsRouteImport } from './routes/app/staff/renewals'
 import { Route as AppStaffSettingsRouteImport } from './routes/app/staff/settings'
 import { Route as AppStaffWalletRouteImport } from './routes/app/staff/wallet'
+import { Route as AppSupportIndexRouteImport } from './routes/app/support.index'
+import { Route as AppSupportTicketIdRouteImport } from './routes/app/support.$ticketId'
 import { Route as AppStaffCampaignsIndexRouteImport } from './routes/app/staff/campaigns/index'
 import { Route as AppStaffCampaignsIdRouteImport } from './routes/app/staff/campaigns/$id'
 import { Route as AppStaffCampaignsNewRouteImport } from './routes/app/staff/campaigns/new'
@@ -260,6 +262,16 @@ const AppStaffWalletRoute = AppStaffWalletRouteImport.update({
   id: '/wallet',
   path: '/wallet',
   getParentRoute: () => AppStaffRoute,
+} as any)
+const AppSupportIndexRoute = AppSupportIndexRouteImport.update({
+  id: '/app/support/',
+  path: '/app/support/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppSupportTicketIdRoute = AppSupportTicketIdRouteImport.update({
+  id: '/app/support/$ticketId',
+  path: '/app/support/$ticketId',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AppStaffCampaignsIndexRoute = AppStaffCampaignsIndexRouteImport.update({
   id: '/campaigns/',
@@ -487,7 +499,9 @@ export interface FileRoutesByFullPath {
   '/app/staff/renewals': typeof AppStaffRenewalsRoute
   '/app/staff/settings': typeof AppStaffSettingsRouteWithChildren
   '/app/staff/wallet': typeof AppStaffWalletRoute
+  '/app/support/$ticketId': typeof AppSupportTicketIdRoute
   '/app/staff/': typeof AppStaffIndexRoute
+  '/app/support/': typeof AppSupportIndexRoute
   '/app/staff/campaigns/$id': typeof AppStaffCampaignsIdRoute
   '/app/staff/campaigns/new': typeof AppStaffCampaignsNewRoute
   '/app/staff/customers/$id': typeof AppStaffCustomersIdRoute
@@ -555,7 +569,9 @@ export interface FileRoutesByTo {
   '/app/staff/payments': typeof AppStaffPaymentsRoute
   '/app/staff/renewals': typeof AppStaffRenewalsRoute
   '/app/staff/wallet': typeof AppStaffWalletRoute
+  '/app/support/$ticketId': typeof AppSupportTicketIdRoute
   '/app/staff': typeof AppStaffIndexRoute
+  '/app/support': typeof AppSupportIndexRoute
   '/app/staff/campaigns/$id': typeof AppStaffCampaignsIdRoute
   '/app/staff/campaigns/new': typeof AppStaffCampaignsNewRoute
   '/app/staff/customers/$id': typeof AppStaffCustomersIdRoute
@@ -629,7 +645,9 @@ export interface FileRoutesById {
   '/app/staff/renewals': typeof AppStaffRenewalsRoute
   '/app/staff/settings': typeof AppStaffSettingsRouteWithChildren
   '/app/staff/wallet': typeof AppStaffWalletRoute
+  '/app/support/$ticketId': typeof AppSupportTicketIdRoute
   '/app/staff/': typeof AppStaffIndexRoute
+  '/app/support/': typeof AppSupportIndexRoute
   '/app/staff/campaigns/$id': typeof AppStaffCampaignsIdRoute
   '/app/staff/campaigns/new': typeof AppStaffCampaignsNewRoute
   '/app/staff/customers/$id': typeof AppStaffCustomersIdRoute
@@ -703,7 +721,9 @@ export interface FileRouteTypes {
     | '/app/staff/renewals'
     | '/app/staff/settings'
     | '/app/staff/wallet'
+    | '/app/support/$ticketId'
     | '/app/staff/'
+    | '/app/support/'
     | '/app/staff/campaigns/$id'
     | '/app/staff/campaigns/new'
     | '/app/staff/customers/$id'
@@ -771,7 +791,9 @@ export interface FileRouteTypes {
     | '/app/staff/payments'
     | '/app/staff/renewals'
     | '/app/staff/wallet'
+    | '/app/support/$ticketId'
     | '/app/staff'
+    | '/app/support'
     | '/app/staff/campaigns/$id'
     | '/app/staff/campaigns/new'
     | '/app/staff/customers/$id'
@@ -844,7 +866,9 @@ export interface FileRouteTypes {
     | '/app/staff/renewals'
     | '/app/staff/settings'
     | '/app/staff/wallet'
+    | '/app/support/$ticketId'
     | '/app/staff/'
+    | '/app/support/'
     | '/app/staff/campaigns/$id'
     | '/app/staff/campaigns/new'
     | '/app/staff/customers/$id'
@@ -899,6 +923,8 @@ export interface RootRouteChildren {
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiStripeOrgRoute: typeof ApiStripeOrgRoute
   AppDeliveriesOrderIdRoute: typeof AppDeliveriesOrderIdRoute
+  AppSupportTicketIdRoute: typeof AppSupportTicketIdRoute
+  AppSupportIndexRoute: typeof AppSupportIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1154,6 +1180,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/app/staff/wallet'
       preLoaderRoute: typeof AppStaffWalletRouteImport
       parentRoute: typeof AppStaffRoute
+    }
+    '/app/support/': {
+      id: '/app/support/'
+      path: '/app/support'
+      fullPath: '/app/support/'
+      preLoaderRoute: typeof AppSupportIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/support/$ticketId': {
+      id: '/app/support/$ticketId'
+      path: '/app/support/$ticketId'
+      fullPath: '/app/support/$ticketId'
+      preLoaderRoute: typeof AppSupportTicketIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/app/staff/campaigns/': {
       id: '/app/staff/campaigns/'
@@ -1581,6 +1621,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiStripeOrgRoute: ApiStripeOrgRoute,
   AppDeliveriesOrderIdRoute: AppDeliveriesOrderIdRoute,
+  AppSupportTicketIdRoute: AppSupportTicketIdRoute,
+  AppSupportIndexRoute: AppSupportIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
