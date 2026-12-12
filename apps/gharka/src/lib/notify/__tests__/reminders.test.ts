@@ -92,6 +92,16 @@ test("a customer with a later plan is not asked to renew", async () => {
   expect(await queueReminders(db(), lastAt - 2 * DAY)).toBe(0);
 });
 
+test("reminders wait for daytime in the kitchen's own clock", async () => {
+  await reminders().save({ paymentDays: 1, renewalDays: null }, owner);
+  await book();
+  await db().run(sql`DELETE FROM relay_outbox`);
+  // 22:00 and 03:00 in Dubai.
+  expect(await queueReminders(db(), NOW + 2 * DAY + 12 * 3_600_000)).toBe(0);
+  expect(await queueReminders(db(), NOW + 2 * DAY - 7 * 3_600_000)).toBe(0);
+  expect(await queueReminders(db(), NOW + 2 * DAY)).toBe(1);
+});
+
 test("a kitchen that turned everything off is skipped, others are not", async () => {
   await reminders().save({ paymentDays: 1, renewalDays: null }, owner);
   await book();
