@@ -108,6 +108,8 @@ export async function importWorkbook(db: CrmDb, actor: Actor, bytes: Uint8Array,
           json_object('imported', json(${JSON.stringify(built.counts)}), 'removed', ${removed}))`,
       ...(replace ? removeStmts(org) : []),
       ...built.statements.map((s) => sql.raw(s)),
+      // The menu cycle is as long as the workbook's calendar, its last day with a dish.
+      sql`UPDATE kitchen_settings SET data = json_set(data, '$.menuCycleDays', (SELECT max(cycle_day) FROM dishes WHERE organization_id = ${org})) WHERE organization_id = ${org}`,
       // A line naming an unknown dish or ingredient drops out of its join without an error.
       sql`SELECT CASE WHEN ${count("recipe_lines")} <> ${built.counts.recipeLines} THEN json('missing') END`,
     ]);

@@ -147,8 +147,8 @@ describe("replace", () => {
       expect(await one(`SELECT order_id FROM ${table} WHERE organization_id = '${TEST_ORG}'`)).toEqual({ order_id: null });
     expect((await planIds()).results).toEqual(plans);
     const settings = JSON.parse((await one<{ data: string }>(`SELECT data FROM kitchen_settings WHERE organization_id = '${TEST_ORG}'`)).data);
-    expect(settings).toMatchObject({ packagingPerDay: 4.5, cycleStart: expect.any(String) });
-    expect(settings).not.toHaveProperty("menuCycleDays");
+    // The fixture calendar is one day long.
+    expect(settings).toMatchObject({ packagingPerDay: 4.5, cycleStart: expect.any(String), menuCycleDays: 1 });
     expect(await one("SELECT label FROM meal_times WHERE organization_id = 'org_test' AND key = 'breakfast'")).toEqual({ label: "Breakfast" });
     const mail = await env.DB.prepare("SELECT event, status FROM relay_outbox WHERE organization_id = ? ORDER BY event").bind(TEST_ORG).all();
     expect(mail.results).toEqual([{ event: "order_cancelled", status: "pending" }, { event: "order_created", status: "suppressed" }]);

@@ -107,7 +107,7 @@ function ImportCard({ preview }: { preview: ImportPreview }) {
             <li>Dishes, recipes, meal sizes and ingredients, including changes made in the app.</li>
           </ul>
           <p className="text-muted-foreground">
-            Daily costs and the cycle start go back to the workbook's values and the cycle length to 14 days. Plan names, descriptions, calories, prices and the names
+            Daily costs, the cycle start and the cycle length go back to the workbook's values. Plan names, descriptions, calories, prices and the names
             of the standard plan lengths also come from the workbook. Customers, inquiries, tickets and wallet credit stay.
           </p>
         </div>
