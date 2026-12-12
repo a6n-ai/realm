@@ -5,7 +5,8 @@ import type { Mailer } from "../mail/mailer";
 import type { Details } from "../organization/schemas";
 import { readDetails } from "../organization/service";
 import type { NotifyEvent, NotifyVars } from "./outbox";
-import { eventMail } from "./templates";
+import { loadTemplates } from "./template-service";
+import { eventMail, type Template } from "./templates";
 
 const log = createLogger("outbox");
 const LEASE_MS = 120_000;
@@ -33,17 +34,17 @@ export async function forwardOutbox(db: CrmDb, mailer: Mailer, now: () => number
       SELECT id FROM relay_outbox WHERE status = 'pending' AND next_attempt_at <= ${at} AND (lease_until IS NULL OR lease_until <= ${at})
       ORDER BY next_attempt_at LIMIT ${BATCH}
     ) RETURNING id, organization_id, event, idempotency_key, recipient_id, recipient_email, payload, attempts`);
-  const kitchens = new Map<string, Details>();
+  const kitchens = new Map<string, { details: Details; own: Map<string, Template> }>();
 
   for (const row of due) {
     try {
       let kitchen = kitchens.get(row.organization_id);
       if (!kitchen) {
-        kitchen = await readDetails(db, row.organization_id);
+        kitchen = { details: await readDetails(db, row.organization_id), own: await loadTemplates(db, row.organization_id) };
         kitchens.set(row.organization_id, kitchen);
       }
       const [c] = await db.all<{ name: string }>(sql`SELECT name FROM customers WHERE id = ${row.recipient_id}`);
-      const mail = eventMail(row.event as NotifyEvent, JSON.parse(row.payload) as NotifyVars, { name: c?.name ?? "there", kitchen });
+      const mail = eventMail(row.event as NotifyEvent, JSON.parse(row.payload) as NotifyVars, { name: c?.name ?? "there", kitchen: kitchen.details }, kitchen.own.get(row.event));
       const sent = await mailer.sendEvent({ to: row.recipient_email, event: row.event, idempotencyKey: row.idempotency_key, ...mail });
       if (sent.status === "failed") throw new Error("Relay could not send it");
       const status = sent.status === "suppressed" ? "suppressed" : "sent";

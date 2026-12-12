@@ -1,21 +1,11 @@
-import { getDb } from "../../db/client";
 import type { Env } from "../../env";
-import { readSecret } from "../secrets";
-import { soleOrganization } from "./audience";
+import { relayCall } from "../notify/relay";
 import type { CampaignClient } from "./service";
 
-type Rpc = Record<string, (apiKey: string, ...args: unknown[]) => Promise<unknown>>;
-
-/**
- * Gharka's Relay app through the RELAY service binding, its key bound. Null when there is no key (local dev, or a store
- * without the secret), or when more than one organisation exists, so a screen says "not set up" instead of showing one kitchen's campaigns to another.
- */
+/** Gharka's Relay app as a campaign client; null when Relay is not set up for this kitchen (see relayCall). */
 export async function campaignClient(env: Env): Promise<CampaignClient | null> {
-  if (!env.RELAY) return null;
-  const apiKey = await readSecret(env.RELAY_API_KEY).catch(() => undefined);
-  if (!apiKey || !(await soleOrganization(getDb(env)))) return null;
-  const rpc = env.RELAY as unknown as Rpc;
-  const call = <T>(method: string, ...args: unknown[]) => rpc[method]!(apiKey, ...args) as Promise<T>;
+  const call = await relayCall(env);
+  if (!call) return null;
   return {
     listCampaigns: (cursor, filter) => call("listCampaigns", cursor, filter),
     listLists: () => call("listLists"),
@@ -29,3 +19,5 @@ export async function campaignClient(env: Env): Promise<CampaignClient | null> {
     cancelCampaign: (id) => call("cancelCampaign", id),
   };
 }
+
+export type { RelayCall } from "../notify/relay";

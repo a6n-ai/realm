@@ -2,9 +2,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 import { depsFor } from "../deps";
-import { read } from "../guarded.fns";
+import { read, refusing, WRITE } from "../guarded.fns";
 import { validate } from "../schemas";
 import { listEmails } from "./log";
+import { addBlockSchema, removeBlockSchema, saveTemplateSchema, templateEventSchema, unsubscribedSchema } from "./schemas";
+import { createTemplateService } from "./template-service";
+import { createSuppressionService, suppressionClient } from "./suppressions";
 
 const emailListSchema = z.object({ q: z.string().max(100).optional(), page: z.number().int().min(1).max(1000) });
 
@@ -12,4 +15,62 @@ export const emailsFn = createServerFn({ method: "GET" })
   .validator(validate(emailListSchema))
   .handler(({ data }) =>
     read("notification:read", async (actor) => ({ ...(await listEmails(depsFor(env).db, actor.organizationId, data)), page: data.page })),
+  );
+
+const NOT_SET_UP = { ok: false as const, message: "Email through Relay is not set up for this kitchen yet." };
+
+export const unsubscribedFn = createServerFn({ method: "GET" })
+  .validator(validate(unsubscribedSchema))
+  .handler(({ data }) =>
+    read("notification:read", async (actor) => {
+      const client = await suppressionClient(env);
+      if (!client) return { setUp: false as const };
+      return { setUp: true as const, canWrite: actor.permissions.includes("notification:write"), ...(await createSuppressionService(client).list(data)) };
+    }),
+  );
+
+export const removeBlockFn = createServerFn({ method: "POST" })
+  .validator(validate(removeBlockSchema))
+  .handler(({ data }) =>
+    refusing(WRITE("notification:write"), async () => {
+      const client = await suppressionClient(env);
+      return client ? createSuppressionService(client).remove(data.email, data.reason) : NOT_SET_UP;
+    }),
+  );
+
+export const addBlockFn = createServerFn({ method: "POST" })
+  .validator(validate(addBlockSchema))
+  .handler(({ data }) =>
+    refusing(WRITE("notification:write"), async () => {
+      const client = await suppressionClient(env);
+      return client ? createSuppressionService(client).add(data.email) : NOT_SET_UP;
+    }),
+  );
+
+export const templatesFn = createServerFn({ method: "GET" }).handler(() =>
+  read("notification:read", async (actor) => ({ rows: await createTemplateService(depsFor(env).db, actor.organizationId).list(), canWrite: actor.permissions.includes("notification:write") })),
+);
+
+export const templateFn = createServerFn({ method: "GET" })
+  .validator(validate(templateEventSchema))
+  .handler(({ data }) =>
+    read("notification:read", async (actor) => ({
+      template: await createTemplateService(depsFor(env).db, actor.organizationId).get(data.event),
+      canWrite: actor.permissions.includes("notification:write"),
+    })),
+  );
+
+export const saveTemplateFn = createServerFn({ method: "POST" })
+  .validator(validate(saveTemplateSchema))
+  .handler(({ data }) =>
+    refusing(WRITE("notification:write"), (actor) => createTemplateService(depsFor(env).db, actor.organizationId).save(data.event, data, actor)),
+  );
+
+export const resetTemplateFn = createServerFn({ method: "POST" })
+  .validator(validate(templateEventSchema))
+  .handler(({ data }) =>
+    refusing(WRITE("notification:write"), async (actor) => {
+      await createTemplateService(depsFor(env).db, actor.organizationId).reset(data.event);
+      return { ok: true as const };
+    }),
   );

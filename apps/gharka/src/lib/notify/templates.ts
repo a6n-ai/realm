@@ -7,62 +7,122 @@ const day = (iso: unknown) =>
   new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${String(iso)}T00:00:00Z`));
 const dayList = (v: unknown) => (Array.isArray(v) ? v.map(day).join(", ") : day(v));
 
-// Gharka's address only sends, so a ticket mail says how to answer.
-const answer = (phone: string) => `To answer, call or message us${phone ? ` on ${phone}` : ""}. Replies to this email are not read.`;
+export type Template = { subject: string; body: string };
+type Ctx = { name: string; kitchen: string; phone: string };
+type Var = { key: string; label: string; sample: string; value: (v: NotifyVars, c: Ctx) => string };
 
-type Copy = (v: NotifyVars, kitchen: string, phone: string) => { subject: string; lines: string[] };
-
-const COPY: Record<NotifyEvent, Copy> = {
-  order_created: (v, kitchen) => ({
-    subject: `Your ${kitchen} order is booked`,
-    lines: [`${v.planName}, ${v.days} days, starting ${day(v.startDate)}.`, `Order total: ${aed(v.total)}.`],
-  }),
-  order_cancelled: (v, kitchen) => ({
-    subject: `Your ${kitchen} order is cancelled`,
-    lines: [`Your ${v.planName} order is cancelled. ${v.waiting ? "No deliveries were booked." : "Meals that were already past their cutoff are still delivered."}`],
-  }),
-  payment_received: (v) => ({
-    subject: `We received ${aed(v.amount)}`,
-    lines: [`Thank you. We received ${aed(v.amount)} for your ${v.planName} order.`],
-  }),
-  refund_issued: (v) => ({
-    subject: `Your refund of ${aed(v.amount)}`,
-    lines: [v.toWallet ? `We put ${aed(v.amount)} back into your wallet.` : `We refunded ${aed(v.amount)}. It can take a few days to reach you.`],
-  }),
-  wallet_credited: (v) => ({
-    subject: `${aed(v.amount)} added to your wallet`,
-    lines: [`${aed(v.amount)} was added to your wallet. We can use it for your next order.`],
-  }),
-  holiday_declared: (v, kitchen) => ({
-    subject: `${kitchen} is closed on ${dayList(v.dates)}`,
-    lines: [`Our kitchen is closed on ${dayList(v.dates)}.`, `Your meals for that day are now delivered on ${dayList(v.movedTo)}, at the end of your order.`],
-  }),
-  holiday_removed: (v, kitchen) => ({
-    subject: `${kitchen} is open on ${dayList(v.dates)}`,
-    lines: [`Our kitchen is open on ${dayList(v.dates)} after all. Your delivery is back on that day.`],
-  }),
-  ticket_created: (v, _kitchen, phone) => ({
-    subject: `We have your request: ${v.subject}`,
-    lines: [`We logged your request "${v.subject}" and are looking into it.`, answer(phone)],
-  }),
-  ticket_reply: (v, kitchen, phone) => ({
-    subject: `${kitchen} replied: ${v.subject}`,
-    lines: [String(v.reply), answer(phone)],
-  }),
-  ticket_resolved: (v, _kitchen, phone) => ({
-    subject: `Resolved: ${v.subject}`,
-    lines: [`Your request "${v.subject}" is resolved.`, answer(phone)],
-  }),
+export type EventCategory = "Orders" | "Payments" | "Wallet" | "Schedule" | "Support";
+export const EVENT_INFO: Record<NotifyEvent, { label: string; category: EventCategory }> = {
+  order_created: { label: "Order booked", category: "Orders" },
+  order_cancelled: { label: "Order cancelled", category: "Orders" },
+  payment_received: { label: "Payment received", category: "Payments" },
+  refund_issued: { label: "Refund", category: "Payments" },
+  wallet_credited: { label: "Wallet credit", category: "Wallet" },
+  holiday_declared: { label: "Kitchen closed", category: "Schedule" },
+  holiday_removed: { label: "Kitchen open again", category: "Schedule" },
+  ticket_created: { label: "Support request", category: "Support" },
+  ticket_reply: { label: "Support reply", category: "Support" },
+  ticket_resolved: { label: "Request resolved", category: "Support" },
 };
 
-export function eventMail(event: NotifyEvent, vars: NotifyVars, to: { name: string; kitchen: Details }) {
+const NAME: Var = { key: "name", label: "Customer name", sample: "Asha", value: (_v, c) => c.name };
+const KITCHEN: Var = { key: "kitchen", label: "Kitchen name", sample: "Gharka", value: (_v, c) => c.kitchen };
+const PHONE: Var = { key: "phone", label: "Kitchen phone", sample: "+971 4 000 0000", value: (_v, c) => c.phone };
+const fromPayload = (key: string, label: string, sample: string, format: (x: unknown) => string = String): Var => ({
+  key,
+  label,
+  sample,
+  value: (v) => format(v[key]),
+});
+// Gharka's address only sends, so a ticket mail says how to answer.
+const HOW_TO_REPLY: Var = {
+  key: "howToReply",
+  label: "How to answer us",
+  sample: "To answer, call or message us on +971 4 000 0000. Replies to this email are not read.",
+  value: (_v, c) => `To answer, call or message us${c.phone ? ` on ${c.phone}` : ""}. Replies to this email are not read.`,
+};
+const PLAN = fromPayload("planName", "Plan name", "Full Meal");
+const AMOUNT = fromPayload("amount", "Amount", "AED 100.00", aed);
+const SUBJECT = fromPayload("subject", "Request subject", "Late meal");
+
+const COMMON = [NAME, KITCHEN, PHONE];
+const CANCEL_NOTE: Var = {
+  key: "cancelNote",
+  label: "What happens to deliveries",
+  sample: "Meals that were already past their cutoff are still delivered.",
+  value: (v) => (v.waiting ? "No deliveries were booked." : "Meals that were already past their cutoff are still delivered."),
+};
+const REFUND_NOTE: Var = {
+  key: "refundNote",
+  label: "Where the refund went",
+  sample: "We put AED 100.00 back into your wallet.",
+  value: (v) => (v.toWallet ? `We put ${aed(v.amount)} back into your wallet.` : `We refunded ${aed(v.amount)}. It can take a few days to reach you.`),
+};
+
+export const TEMPLATE_VARS: Record<NotifyEvent, Var[]> = {
+  order_created: [...COMMON, PLAN, fromPayload("days", "Days", "6"), fromPayload("startDate", "Start date", "Wed 9 Dec", day), fromPayload("total", "Order total", "AED 540.00", aed)],
+  order_cancelled: [...COMMON, PLAN, CANCEL_NOTE],
+  payment_received: [...COMMON, AMOUNT, PLAN],
+  refund_issued: [...COMMON, AMOUNT, REFUND_NOTE],
+  wallet_credited: [...COMMON, AMOUNT],
+  holiday_declared: [...COMMON, fromPayload("dates", "Closed days", "Fri 25 Dec", dayList), fromPayload("movedTo", "New delivery days", "Sat 2 Jan", dayList)],
+  holiday_removed: [...COMMON, fromPayload("dates", "Open days", "Fri 25 Dec", dayList)],
+  ticket_created: [...COMMON, SUBJECT, HOW_TO_REPLY],
+  ticket_reply: [...COMMON, SUBJECT, fromPayload("reply", "Our reply", "We are sending a fresh meal today."), HOW_TO_REPLY],
+  ticket_resolved: [...COMMON, SUBJECT, HOW_TO_REPLY],
+};
+
+export const DEFAULT_TEMPLATES: Record<NotifyEvent, Template> = {
+  order_created: { subject: "Your {{kitchen}} order is booked", body: "{{planName}}, {{days}} days, starting {{startDate}}.\n\nOrder total: {{total}}." },
+  order_cancelled: { subject: "Your {{kitchen}} order is cancelled", body: "Your {{planName}} order is cancelled. {{cancelNote}}" },
+  payment_received: { subject: "We received {{amount}}", body: "Thank you. We received {{amount}} for your {{planName}} order." },
+  refund_issued: { subject: "Your refund of {{amount}}", body: "{{refundNote}}" },
+  wallet_credited: { subject: "{{amount}} added to your wallet", body: "{{amount}} was added to your wallet. We can use it for your next order." },
+  holiday_declared: {
+    subject: "{{kitchen}} is closed on {{dates}}",
+    body: "Our kitchen is closed on {{dates}}.\n\nYour meals for that day are now delivered on {{movedTo}}, at the end of your order.",
+  },
+  holiday_removed: { subject: "{{kitchen}} is open on {{dates}}", body: "Our kitchen is open on {{dates}} after all. Your delivery is back on that day." },
+  ticket_created: { subject: "We have your request: {{subject}}", body: 'We logged your request "{{subject}}" and are looking into it.\n\n{{howToReply}}' },
+  ticket_reply: { subject: "{{kitchen}} replied: {{subject}}", body: "{{reply}}\n\n{{howToReply}}" },
+  ticket_resolved: { subject: "Resolved: {{subject}}", body: 'Your request "{{subject}}" is resolved.\n\n{{howToReply}}' },
+};
+
+const VAR = /\{\{\s*(\w+)\s*\}\}/g;
+
+/** What a template names that the event cannot fill, or "subject" / "body" when one is empty. Empty means it can be saved. */
+export function templateProblems(event: NotifyEvent, t: Template): string[] {
+  const empty = (["subject", "body"] as const).filter((k) => !t[k].trim());
+  if (empty.length) return empty;
+  const known = new Set(TEMPLATE_VARS[event].map((v) => v.key));
+  const unknown = [...(t.subject + "\n" + t.body).matchAll(VAR)].map((m) => m[1]!).filter((k) => !known.has(k));
+  return [...new Set(unknown)];
+}
+
+/** Shown in the editor preview. Real mail fills the same keys from the order. */
+export const sampleValues = (event: NotifyEvent): Record<string, string> => Object.fromEntries(TEMPLATE_VARS[event].map((v) => [v.key, v.sample]));
+
+// A variable that no longer exists renders as nothing, never as braces.
+const fill = (text: string, values: Record<string, string>) => text.replace(VAR, (_m, k: string) => values[k] ?? "");
+
+const paragraphs = (text: string) => text.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
+
+/** The editor's preview: the same filling as a real mail, with each variable's sample. */
+export function previewTemplate(event: NotifyEvent, t: Template) {
+  const values = sampleValues(event);
+  return { subject: fill(t.subject, values).trim(), paragraphs: [`Hi ${values.name},`, ...paragraphs(fill(t.body, values))] };
+}
+
+export function eventMail(event: NotifyEvent, vars: NotifyVars, to: { name: string; kitchen: Details }, own?: Template) {
   const { kitchen } = to;
   const name = kitchen.name || "Gharka";
-  const { subject, lines } = COPY[event](vars, name, kitchen.phone ?? "");
+  const ctx: Ctx = { name: to.name, kitchen: name, phone: kitchen.phone ?? "" };
+  const values = Object.fromEntries(TEMPLATE_VARS[event].map((v) => [v.key, v.value(vars, ctx)]));
+  const t = own ?? DEFAULT_TEMPLATES[event];
   const footer = [name, kitchen.phone, [kitchen.address, kitchen.city].filter(Boolean).join(", ")].filter(Boolean);
-  const body = [`Hi ${to.name},`, ...lines];
+  const body = [`Hi ${to.name},`, ...paragraphs(fill(t.body, values))];
   return {
-    subject,
+    subject: fill(t.subject, values).trim(),
     html: `${body.map((l) => `<p>${esc(l).replace(/\n/g, "<br>")}</p>`).join("")}<p style="color:#666;font-size:13px">${footer.map(esc).join("<br>")}</p>`,
     text: `${body.join("\n\n")}\n\n${footer.join("\n")}\n`,
   };

@@ -1,0 +1,67 @@
+import { describe, expect, test } from "vitest";
+import type { Details } from "../../organization/schemas";
+import type { NotifyEvent } from "../outbox";
+import { DEFAULT_TEMPLATES, eventMail, EVENT_INFO, sampleValues, templateProblems, TEMPLATE_VARS } from "../templates";
+
+const kitchen = { name: "Gharka", phone: "+971 4 000 0000", address: "Al Quoz", city: "Dubai" } as Details;
+const to = { name: "Asha <b>", kitchen };
+const EVENTS = Object.keys(EVENT_INFO) as NotifyEvent[];
+
+describe("built-in emails", () => {
+  test("an order mail reads as before: formatted money and day, customer text escaped", () => {
+    const m = eventMail("order_created", { planName: "Full Meal", days: 6, startDate: "2026-12-09", total: 54000 }, to);
+    expect(m.subject).toBe("Your Gharka order is booked");
+    expect(m.text).toContain("Hi Asha <b>,\n\nFull Meal, 6 days, starting Wed 9 Dec.\n\nOrder total: AED 540.00.");
+    expect(m.html).toContain("<p>Hi Asha &lt;b&gt;,</p>");
+    expect(m.text).toMatch(/Gharka\n\+971 4 000 0000\nAl Quoz, Dubai\n$/);
+  });
+
+  test("a refund says where the money went", () => {
+    expect(eventMail("refund_issued", { amount: 500, toWallet: true }, to).text).toContain("We put AED 5.00 back into your wallet.");
+    expect(eventMail("refund_issued", { amount: 500, toWallet: false }, to).text).toContain("It can take a few days to reach you.");
+  });
+
+  test("a cancelled order that never had deliveries says so", () => {
+    expect(eventMail("order_cancelled", { planName: "Full Meal", waiting: true }, to).text).toContain("No deliveries were booked.");
+    expect(eventMail("order_cancelled", { planName: "Full Meal" }, to).text).toContain("still delivered.");
+  });
+
+  test("a ticket mail tells the customer how to answer", () => {
+    expect(eventMail("ticket_created", { subject: "Late meal" }, to).text).toContain("To answer, call or message us on +971 4 000 0000.");
+  });
+
+  test("every event has a default whose variables the event offers, and a sample for each", () => {
+    for (const e of EVENTS) {
+      const d = DEFAULT_TEMPLATES[e];
+      expect(templateProblems(e, d)).toEqual([]);
+      const keys = TEMPLATE_VARS[e].map((v) => v.key);
+      expect(Object.keys(sampleValues(e)).sort()).toEqual([...keys].sort());
+    }
+  });
+});
+
+describe("a kitchen's own wording", () => {
+  const own = { subject: "{{name}}, thanks for {{amount}}", body: "Got {{amount}} on {{planName}}.\n\nSee you soon" };
+
+  test("it replaces the built-in text and keeps the greeting and footer", () => {
+    const m = eventMail("payment_received", { amount: 10000, planName: "Full Meal" }, to, own);
+    expect(m.subject).toBe("Asha <b>, thanks for AED 100.00");
+    expect(m.text).toBe("Hi Asha <b>,\n\nGot AED 100.00 on Full Meal.\n\nSee you soon\n\nGharka\n+971 4 000 0000\nAl Quoz, Dubai\n");
+    expect(m.html).toContain("<p>Got AED 100.00 on Full Meal.</p><p>See you soon</p>");
+  });
+
+  test("a variable the event does not have is reported, with its name, on save", () => {
+    expect(templateProblems("wallet_credited", { subject: "Hi {{name}}", body: "{{amount}} and {{planName}} and {{nope}}" })).toEqual(["planName", "nope"]);
+  });
+
+  test("an empty subject or body is a problem too", () => {
+    expect(templateProblems("wallet_credited", { subject: " ", body: "x" })).toEqual(["subject"]);
+    expect(templateProblems("wallet_credited", { subject: "x", body: "  " })).toEqual(["body"]);
+  });
+
+  test("a variable that vanished after the template was saved renders as nothing, not as braces", () => {
+    const m = eventMail("wallet_credited", { amount: 100 }, to, { subject: "x {{gone}}", body: "y {{gone}}z" });
+    expect(m.subject).toBe("x");
+    expect(m.text).toContain("y z");
+  });
+});

@@ -799,6 +799,34 @@ const relayOutbox = defineTable(
   ],
 );
 
+// A kitchen's own wording for one automatic email. No row means the built-in text in src/lib/notify/templates.ts.
+const notificationTemplates = defineTable(
+  "notification_templates",
+  {
+    ...c.updatable("ntp"),
+    organizationId: orgRef().notNull(),
+    event: c.string("event", 32).notNull(),
+    subject: c.string("subject", 200).notNull(),
+    // Plain text, paragraphs split by a blank line, {{variables}} from the event's list.
+    body: c.text("body").notNull(),
+  },
+  (t) => [unique("notification_templates_event_uq").on(t.organizationId, t.event)],
+);
+
+// Reminder timing per kitchen. A null day count means that reminder is off.
+const notificationSettings = defineTable(
+  "notification_settings",
+  {
+    ...c.updatable("nst"),
+    organizationId: orgRef().notNull(),
+    // Days after an order is booked, while it is still unpaid.
+    paymentReminderDays: c.int("payment_reminder_days"),
+    // Days before a plan ends, when the customer has no later plan.
+    renewalReminderDays: c.int("renewal_reminder_days"),
+  },
+  (t) => [unique("notification_settings_org_uq").on(t.organizationId)],
+);
+
 // ---- Inquiries: leads before they buy. One row per person in a kitchen; a repeat contact
 // is a "reinquiry" activity on the same row. Converting links the customer and the order.
 
@@ -1099,6 +1127,8 @@ export const tables = {
   deliveries,
   orderActivity,
   relayOutbox,
+  notificationTemplates,
+  notificationSettings,
   inquiries,
   inquiryActivity,
   tickets,
