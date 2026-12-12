@@ -3,6 +3,7 @@ import type { Env } from "../../env";
 import { depsFor } from "../deps";
 import type { Mailer } from "../mail/mailer";
 import { forwardOutbox } from "./forward";
+import { queueReminders } from "./reminders";
 
 const log = createLogger("outbox");
 
@@ -19,10 +20,12 @@ export const retryDelaySeconds = (dueAt: number, now: number) => Math.min(MAX_RE
  * wake-up on the queue; the cron is the backstop if that message is lost. Returns false when the tick itself broke
  * (the rows stay queued).
  */
-export async function flushOutbox(env: Env, opts: { mailer?: Mailer; now?: () => number } = {}): Promise<boolean> {
+export async function flushOutbox(env: Env, opts: { mailer?: Mailer; now?: () => number; reminders?: boolean } = {}): Promise<boolean> {
   const now = opts.now ?? Date.now;
   try {
     const { db, mailer } = depsFor(env);
+    // Reminders are looked for on the cron only; a request that queued mail does not rescan every order.
+    if (opts.reminders) await queueReminders(db, now());
     const dueAt = await forwardOutbox(db, opts.mailer ?? mailer(), now);
     if (dueAt !== null) await env.OUTBOX?.send({ at: now() }, { delaySeconds: retryDelaySeconds(dueAt, now()) });
     return true;

@@ -11,7 +11,7 @@ export type Template = { subject: string; body: string };
 type Ctx = { name: string; kitchen: string; phone: string };
 type Var = { key: string; label: string; sample: string; value: (v: NotifyVars, c: Ctx) => string };
 
-export type EventCategory = "Orders" | "Payments" | "Wallet" | "Schedule" | "Support";
+export type EventCategory = "Orders" | "Payments" | "Wallet" | "Schedule" | "Support" | "Reminders";
 export const EVENT_INFO: Record<NotifyEvent, { label: string; category: EventCategory }> = {
   order_created: { label: "Order booked", category: "Orders" },
   order_cancelled: { label: "Order cancelled", category: "Orders" },
@@ -23,6 +23,8 @@ export const EVENT_INFO: Record<NotifyEvent, { label: string; category: EventCat
   ticket_created: { label: "Support request", category: "Support" },
   ticket_reply: { label: "Support reply", category: "Support" },
   ticket_resolved: { label: "Request resolved", category: "Support" },
+  payment_reminder: { label: "Payment reminder", category: "Reminders" },
+  renewal_reminder: { label: "Renewal reminder", category: "Reminders" },
 };
 
 const NAME: Var = { key: "name", label: "Customer name", sample: "Asha", value: (_v, c) => c.name };
@@ -70,6 +72,8 @@ export const TEMPLATE_VARS: Record<NotifyEvent, Var[]> = {
   ticket_created: [...COMMON, SUBJECT, HOW_TO_REPLY],
   ticket_reply: [...COMMON, SUBJECT, fromPayload("reply", "Our reply", "We are sending a fresh meal today."), HOW_TO_REPLY],
   ticket_resolved: [...COMMON, SUBJECT, HOW_TO_REPLY],
+  payment_reminder: [...COMMON, PLAN, fromPayload("total", "Order total", "AED 540.00", aed)],
+  renewal_reminder: [...COMMON, PLAN, fromPayload("endDate", "Last delivery", "Tue 15 Dec", day)],
 };
 
 export const DEFAULT_TEMPLATES: Record<NotifyEvent, Template> = {
@@ -86,6 +90,14 @@ export const DEFAULT_TEMPLATES: Record<NotifyEvent, Template> = {
   ticket_created: { subject: "We have your request: {{subject}}", body: 'We logged your request "{{subject}}" and are looking into it.\n\n{{howToReply}}' },
   ticket_reply: { subject: "{{kitchen}} replied: {{subject}}", body: "{{reply}}\n\n{{howToReply}}" },
   ticket_resolved: { subject: "Resolved: {{subject}}", body: 'Your request "{{subject}}" is resolved.\n\n{{howToReply}}' },
+  payment_reminder: {
+    subject: "Your {{kitchen}} order is waiting for payment",
+    body: "We have not received payment for your {{planName}} order ({{total}}) yet.\n\nIf you have already paid, thank you, and please ignore this note.",
+  },
+  renewal_reminder: {
+    subject: "Your {{kitchen}} plan ends on {{endDate}}",
+    body: "Your {{planName}} plan has its last delivery on {{endDate}}.\n\nCall or message us if you would like to keep your meals coming.",
+  },
 };
 
 const VAR = /\{\{\s*(\w+)\s*\}\}/g;

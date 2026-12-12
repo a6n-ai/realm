@@ -11,7 +11,9 @@ export type NotifyEvent =
   | "holiday_removed"
   | "ticket_created"
   | "ticket_reply"
-  | "ticket_resolved";
+  | "ticket_resolved"
+  | "payment_reminder"
+  | "renewal_reminder";
 
 export type NotifyVars = Record<string, string | number | boolean | string[]>;
 

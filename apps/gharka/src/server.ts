@@ -25,6 +25,6 @@ export default {
     await consumeOutbox(batch, env);
   },
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil(flushOutbox(env));
+    ctx.waitUntil(flushOutbox(env, { reminders: true }));
   },
 };

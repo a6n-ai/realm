@@ -57,7 +57,9 @@ import { Route as AppStaffInquiriesIdRouteImport } from './routes/app/staff/inqu
 import { Route as AppStaffKitchenIndexRouteImport } from './routes/app/staff/kitchen/index'
 import { Route as AppStaffKitchenLabelsRouteImport } from './routes/app/staff/kitchen/labels'
 import { Route as AppStaffNotificationsIndexRouteImport } from './routes/app/staff/notifications/index'
+import { Route as AppStaffNotificationsAnalyticsRouteImport } from './routes/app/staff/notifications/analytics'
 import { Route as AppStaffNotificationsLogRouteImport } from './routes/app/staff/notifications/log'
+import { Route as AppStaffNotificationsRemindersRouteImport } from './routes/app/staff/notifications/reminders'
 import { Route as AppStaffNotificationsUnsubscribedRouteImport } from './routes/app/staff/notifications/unsubscribed'
 import { Route as AppStaffOrdersIndexRouteImport } from './routes/app/staff/orders/index'
 import { Route as AppStaffOrdersIdRouteImport } from './routes/app/staff/orders/$id'
@@ -329,10 +331,22 @@ const AppStaffNotificationsIndexRoute =
     path: '/',
     getParentRoute: () => AppStaffNotificationsRoute,
   } as any)
+const AppStaffNotificationsAnalyticsRoute =
+  AppStaffNotificationsAnalyticsRouteImport.update({
+    id: '/analytics',
+    path: '/analytics',
+    getParentRoute: () => AppStaffNotificationsRoute,
+  } as any)
 const AppStaffNotificationsLogRoute =
   AppStaffNotificationsLogRouteImport.update({
     id: '/log',
     path: '/log',
+    getParentRoute: () => AppStaffNotificationsRoute,
+  } as any)
+const AppStaffNotificationsRemindersRoute =
+  AppStaffNotificationsRemindersRouteImport.update({
+    id: '/reminders',
+    path: '/reminders',
     getParentRoute: () => AppStaffNotificationsRoute,
   } as any)
 const AppStaffNotificationsUnsubscribedRoute =
@@ -542,7 +556,9 @@ export interface FileRoutesByFullPath {
   '/app/staff/customers/$id': typeof AppStaffCustomersIdRoute
   '/app/staff/inquiries/$id': typeof AppStaffInquiriesIdRoute
   '/app/staff/kitchen/labels': typeof AppStaffKitchenLabelsRoute
+  '/app/staff/notifications/analytics': typeof AppStaffNotificationsAnalyticsRoute
   '/app/staff/notifications/log': typeof AppStaffNotificationsLogRoute
+  '/app/staff/notifications/reminders': typeof AppStaffNotificationsRemindersRoute
   '/app/staff/notifications/unsubscribed': typeof AppStaffNotificationsUnsubscribedRoute
   '/app/staff/orders/$id': typeof AppStaffOrdersIdRoute
   '/app/staff/organization/members': typeof AppStaffOrganizationMembersRoute
@@ -616,7 +632,9 @@ export interface FileRoutesByTo {
   '/app/staff/customers/$id': typeof AppStaffCustomersIdRoute
   '/app/staff/inquiries/$id': typeof AppStaffInquiriesIdRoute
   '/app/staff/kitchen/labels': typeof AppStaffKitchenLabelsRoute
+  '/app/staff/notifications/analytics': typeof AppStaffNotificationsAnalyticsRoute
   '/app/staff/notifications/log': typeof AppStaffNotificationsLogRoute
+  '/app/staff/notifications/reminders': typeof AppStaffNotificationsRemindersRoute
   '/app/staff/notifications/unsubscribed': typeof AppStaffNotificationsUnsubscribedRoute
   '/app/staff/orders/$id': typeof AppStaffOrdersIdRoute
   '/app/staff/organization/members': typeof AppStaffOrganizationMembersRoute
@@ -697,7 +715,9 @@ export interface FileRoutesById {
   '/app/staff/customers/$id': typeof AppStaffCustomersIdRoute
   '/app/staff/inquiries/$id': typeof AppStaffInquiriesIdRoute
   '/app/staff/kitchen/labels': typeof AppStaffKitchenLabelsRoute
+  '/app/staff/notifications/analytics': typeof AppStaffNotificationsAnalyticsRoute
   '/app/staff/notifications/log': typeof AppStaffNotificationsLogRoute
+  '/app/staff/notifications/reminders': typeof AppStaffNotificationsRemindersRoute
   '/app/staff/notifications/unsubscribed': typeof AppStaffNotificationsUnsubscribedRoute
   '/app/staff/orders/$id': typeof AppStaffOrdersIdRoute
   '/app/staff/organization/members': typeof AppStaffOrganizationMembersRoute
@@ -778,7 +798,9 @@ export interface FileRouteTypes {
     | '/app/staff/customers/$id'
     | '/app/staff/inquiries/$id'
     | '/app/staff/kitchen/labels'
+    | '/app/staff/notifications/analytics'
     | '/app/staff/notifications/log'
+    | '/app/staff/notifications/reminders'
     | '/app/staff/notifications/unsubscribed'
     | '/app/staff/orders/$id'
     | '/app/staff/organization/members'
@@ -852,7 +874,9 @@ export interface FileRouteTypes {
     | '/app/staff/customers/$id'
     | '/app/staff/inquiries/$id'
     | '/app/staff/kitchen/labels'
+    | '/app/staff/notifications/analytics'
     | '/app/staff/notifications/log'
+    | '/app/staff/notifications/reminders'
     | '/app/staff/notifications/unsubscribed'
     | '/app/staff/orders/$id'
     | '/app/staff/organization/members'
@@ -932,7 +956,9 @@ export interface FileRouteTypes {
     | '/app/staff/customers/$id'
     | '/app/staff/inquiries/$id'
     | '/app/staff/kitchen/labels'
+    | '/app/staff/notifications/analytics'
     | '/app/staff/notifications/log'
+    | '/app/staff/notifications/reminders'
     | '/app/staff/notifications/unsubscribed'
     | '/app/staff/orders/$id'
     | '/app/staff/organization/members'
@@ -1328,11 +1354,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppStaffNotificationsIndexRouteImport
       parentRoute: typeof AppStaffNotificationsRoute
     }
+    '/app/staff/notifications/analytics': {
+      id: '/app/staff/notifications/analytics'
+      path: '/analytics'
+      fullPath: '/app/staff/notifications/analytics'
+      preLoaderRoute: typeof AppStaffNotificationsAnalyticsRouteImport
+      parentRoute: typeof AppStaffNotificationsRoute
+    }
     '/app/staff/notifications/log': {
       id: '/app/staff/notifications/log'
       path: '/log'
       fullPath: '/app/staff/notifications/log'
       preLoaderRoute: typeof AppStaffNotificationsLogRouteImport
+      parentRoute: typeof AppStaffNotificationsRoute
+    }
+    '/app/staff/notifications/reminders': {
+      id: '/app/staff/notifications/reminders'
+      path: '/reminders'
+      fullPath: '/app/staff/notifications/reminders'
+      preLoaderRoute: typeof AppStaffNotificationsRemindersRouteImport
       parentRoute: typeof AppStaffNotificationsRoute
     }
     '/app/staff/notifications/unsubscribed': {
@@ -1612,7 +1652,9 @@ const AppStaffKitchenRouteWithChildren = AppStaffKitchenRoute._addFileChildren(
 )
 
 interface AppStaffNotificationsRouteChildren {
+  AppStaffNotificationsAnalyticsRoute: typeof AppStaffNotificationsAnalyticsRoute
   AppStaffNotificationsLogRoute: typeof AppStaffNotificationsLogRoute
+  AppStaffNotificationsRemindersRoute: typeof AppStaffNotificationsRemindersRoute
   AppStaffNotificationsUnsubscribedRoute: typeof AppStaffNotificationsUnsubscribedRoute
   AppStaffNotificationsIndexRoute: typeof AppStaffNotificationsIndexRoute
   AppStaffNotificationsTemplatesEventRoute: typeof AppStaffNotificationsTemplatesEventRoute
@@ -1620,7 +1662,9 @@ interface AppStaffNotificationsRouteChildren {
 }
 
 const AppStaffNotificationsRouteChildren: AppStaffNotificationsRouteChildren = {
+  AppStaffNotificationsAnalyticsRoute: AppStaffNotificationsAnalyticsRoute,
   AppStaffNotificationsLogRoute: AppStaffNotificationsLogRoute,
+  AppStaffNotificationsRemindersRoute: AppStaffNotificationsRemindersRoute,
   AppStaffNotificationsUnsubscribedRoute:
     AppStaffNotificationsUnsubscribedRoute,
   AppStaffNotificationsIndexRoute: AppStaffNotificationsIndexRoute,

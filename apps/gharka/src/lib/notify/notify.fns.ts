@@ -5,7 +5,9 @@ import { depsFor } from "../deps";
 import { read, refusing, WRITE } from "../guarded.fns";
 import { validate } from "../schemas";
 import { listEmails } from "./log";
-import { addBlockSchema, removeBlockSchema, saveTemplateSchema, templateEventSchema, unsubscribedSchema } from "./schemas";
+import { emailAnalytics } from "./analytics";
+import { createReminderService } from "./reminders";
+import { addBlockSchema, remindersSchema, removeBlockSchema, saveTemplateSchema, templateEventSchema, unsubscribedSchema } from "./schemas";
 import { createTemplateService } from "./template-service";
 import { createSuppressionService, suppressionClient } from "./suppressions";
 
@@ -74,3 +76,23 @@ export const resetTemplateFn = createServerFn({ method: "POST" })
       return { ok: true as const };
     }),
   );
+
+export const remindersFn = createServerFn({ method: "GET" }).handler(() =>
+  read("notification:read", async (actor) => ({
+    settings: await createReminderService(depsFor(env).db, actor.organizationId).get(),
+    canWrite: actor.permissions.includes("notification:write"),
+  })),
+);
+
+export const saveRemindersFn = createServerFn({ method: "POST" })
+  .validator(validate(remindersSchema))
+  .handler(({ data }) =>
+    refusing(WRITE("notification:write"), async (actor) => {
+      await createReminderService(depsFor(env).db, actor.organizationId).save(data, actor);
+      return { ok: true as const };
+    }),
+  );
+
+export const emailAnalyticsFn = createServerFn({ method: "GET" }).handler(() =>
+  read("notification:read", (actor) => emailAnalytics(depsFor(env).db, actor.organizationId, Date.now())),
+);

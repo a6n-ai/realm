@@ -10,3 +10,9 @@ export const addBlockSchema = z.object({ email: z.string().trim().email().max(25
 
 export const templateEventSchema = z.object({ event: z.string().max(32) });
 export const saveTemplateSchema = z.object({ event: z.string().max(32), subject: z.string().max(200), body: z.string().max(5000) });
+
+export const remindersSchema = z.object({
+  paymentDays: z.number().int().min(1).max(60).nullable(),
+  renewalDays: z.number().int().min(1).max(30).nullable(),
+});
+export type RemindersInput = z.infer<typeof remindersSchema>;

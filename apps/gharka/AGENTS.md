@@ -22,6 +22,10 @@ TanStack Start on Cloudflare Workers + D1. Skills to load for framework work:
 - Weekly menus and the day list: `src/lib/menu/service.ts`; which dish an order gets: `src/lib/menu/meal-for.ts`.
 - The workbook import (`scripts/import-kitchen.ts`) runs once, into an empty catalogue. After that the app owns dishes, recipes and ingredients.
 
+## Notifications
+
+Customer email goes through `relay_outbox`; `emailStmt` writes the row in the caller's batch. Queue `gharka-outbox` is only a wake-up signal (a send after each POST, delayed retries, DLQ `gharka-outbox-dlq`); the claim statement in `forwardOutbox` keeps delivery exactly once, and the cron is the sweeper. Both queues must exist in the account before a deploy. Wording lives in `notification_templates` (built-in text and variable lists in `src/lib/notify/templates.ts`); reminders run from the cron (`queueReminders`) and are off until staff set days.
+
 ## Not applicable here
 
 Realm's Next rules (`proxy.ts`, `node_modules/next/dist/docs`, `transpilePackages`, `"use client"`), caching rules 1, 2 and 7, and the repo-level ReUI block do not apply: the UI uses `@foundry/ui` (ui-sdk) only; staff pages take the admin kit from `@foundry/ui/admin/*`. Staff pages (`/app/staff/*`) and the sign-in pages (login, signup, forgot-password, set-password) take the `.admin-ui` class (`ADMIN_LOOK` in `src/routes/__root.tsx`), so sign-in looks like a6n and Relay; customer and public pages never do.

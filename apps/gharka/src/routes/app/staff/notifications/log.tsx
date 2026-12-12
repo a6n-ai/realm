@@ -10,24 +10,14 @@ import { Badge } from "@foundry/ui/admin/badge";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { MailIcon } from "lucide-react";
 import { dateTime } from "../../../../components/payments/format";
+import { EVENT_INFO } from "../../../../lib/notify/templates";
 import { PageHeader } from "../../../../components/shell/page-header";
 import { errorText } from "../../../../lib/error-copy";
 import { EMAIL_PAGE } from "../../../../lib/notify/log";
 import { emailsFn } from "../../../../lib/notify/notify.fns";
 
 type Search = { q?: string; page?: number };
-const EVENT_LABEL: Record<string, string> = {
-  order_created: "Order booked",
-  order_cancelled: "Order cancelled",
-  payment_received: "Payment received",
-  refund_issued: "Refund",
-  wallet_credited: "Wallet credit",
-  holiday_declared: "Kitchen closed",
-  holiday_removed: "Kitchen open again",
-  ticket_created: "Support request",
-  ticket_reply: "Support reply",
-  ticket_resolved: "Request resolved",
-};
+const EVENT_LABEL: Record<string, string> = Object.fromEntries(Object.entries(EVENT_INFO).map(([event, { label }]) => [event, label]));
 const STATUS_LABEL: Record<string, string> = { pending: "Waiting", sent: "Sent", suppressed: "Not sent (unsubscribed)", failed: "Failed" };
 const crumbs = [{ label: "Notifications", to: "/app/staff/notifications" }, { label: "Email log" }];
 

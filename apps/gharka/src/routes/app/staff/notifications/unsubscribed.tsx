@@ -95,7 +95,7 @@ function UnsubscribedPage() {
     return (
       <>
         <PageHeader title="Unsubscribed" crumbs={crumbs} />
-        <NotSetUp />
+        <NotSetUp title="The unsubscribe list is not set up" />
       </>
     );
 
