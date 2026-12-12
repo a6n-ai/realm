@@ -1,5 +1,6 @@
-import { Button } from "@foundry/ui/button";
-import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
+import { Button, buttonVariants } from "@foundry/ui/button";
+import { cn } from "@foundry/ui/cn";
+import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { CARD, PAGE } from "../../components/home/parts";
 import { MyPlans } from "../../components/subscribe/my-plans";
@@ -77,6 +78,9 @@ function HomePage() {
                 <p className="type-body-s text-muted-foreground">{me.profile.name || me.email}</p>
               </div>
               <div className="flex flex-col items-end gap-2">
+                <Link to="/app/account" className={cn(buttonVariants({ variant: "ghost" }), "min-h-11 rounded-full px-6")}>
+                  Account
+                </Link>
                 <Button type="button" variant="outline" className="min-h-11 rounded-full px-6" disabled={pending} onClick={signOut}>
                   {pending ? "Signing out" : "Sign out"}
                 </Button>

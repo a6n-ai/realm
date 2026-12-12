@@ -11,8 +11,8 @@ import { orderRules } from "../rules";
 import { validate } from "../schemas";
 import { createSettingsService } from "../settings/service";
 import { siteOrgId } from "../site-org";
-import { linkCustomer, linkedId, myPlans, type MyPlan, overlaps, type Profile, profileOf, saveDelivery } from "./customer";
-import { deliverySchema, overlapSchema } from "./schemas";
+import { changeMyDay, linkCustomer, linkedId, myDeliveries, myPlans, type MyPlan, overlaps, type Profile, profileOf, saveDelivery } from "./customer";
+import { changeDaySchema, deliverySchema, ordersDeliveriesSchema, overlapSchema } from "./schemas";
 
 export type Me =
   | { state: "signed_out" }
@@ -66,5 +66,30 @@ export const overlapFn = createServerFn({ method: "GET" })
       const [rules, { frequencies }] = await Promise.all([createSettingsService(db, org).rules(), createDeliveryOptionsService(db, org).list()]);
       const weekdays = frequencies.find((f) => f.id === data.freq)?.weekdays;
       return overlaps(db, org, customerId, deliveryDates(data.start, data.days, orderRules(rules, weekdays)));
+    }),
+  );
+
+// A GET reads the link and never makes one; an order that is not the caller's answers null, same as one that does not exist.
+export const myDeliveriesFn = createServerFn({ method: "GET" })
+  .validator(validate(ordersDeliveriesSchema))
+  .handler(({ data }) =>
+    open(async () => {
+      const user = await getSession(env, getRequestHeaders());
+      const db = depsFor(env).db;
+      const org = user && (await siteOrgId(db));
+      const customerId = org && (await linkedId(db, org, user.id));
+      if (!org || !customerId) return null;
+      return myDeliveries(db, org, customerId, data.orderId);
+    }),
+  );
+
+export const changeMyDayFn = createServerFn({ method: "POST" })
+  .validator(validate(changeDaySchema))
+  .handler(({ data }) =>
+    open(async () => {
+      checkCustomerOrigin(env, getRequestHeaders());
+      const me = await current();
+      if (!me?.link.ok) return { ok: false as const, code: "signed_out" as const };
+      return changeMyDay(me.db, me.org, me.link.customerId, me.user, data);
     }),
   );

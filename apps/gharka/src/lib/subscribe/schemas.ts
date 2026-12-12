@@ -18,6 +18,9 @@ export const deliverySchema = z.object({
 });
 export type DeliveryInput = z.infer<typeof deliverySchema>;
 
+export const ordersDeliveriesSchema = z.object({ orderId: z.string().min(1).max(64) });
+export const changeDaySchema = z.object({ orderId: z.string().min(1).max(64), date: isoDate, action: z.enum(["pause", "resume"]) });
+
 export const overlapSchema = z.object({
   days: z.coerce.number().int().min(1).max(312),
   // A date off the calendar would never count as a delivery day, so the date walk would not end.

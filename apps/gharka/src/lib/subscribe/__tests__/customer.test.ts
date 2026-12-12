@@ -8,7 +8,7 @@ import { getSession } from "../../auth/session";
 import { signUpCustomer } from "../../auth/sign-up";
 import { memoryMailer } from "../../mail/memory-mailer";
 import { createOrderService } from "../../orders/service";
-import { linkCustomer, myPlans, overlaps, profileOf, saveDelivery } from "../customer";
+import { changeMyDay, linkCustomer, myDeliveries, myPlans, overlaps, profileOf, saveDelivery } from "../customer";
 import { overlapSchema } from "../schemas";
 
 // Tue 8 Dec 2026, 10:00 in Dubai.
@@ -96,6 +96,41 @@ test("a customer sees only their own plans, without staff fields", async () => {
   expect(plan).toMatchObject({ planName: "Balanced", startDate: "2026-12-09", lastDate: "2026-12-15", remaining: 6, totalAed: 540 });
   expect(plan).not.toHaveProperty("notes");
   expect(await myPlans(db(), TEST_ORG, theirs, () => NOW)).toEqual([]);
+});
+
+const orderFor = async (customerId: string) => {
+  const made = await createOrderService(db(), TEST_ORG, () => NOW).create({ customerId, mealSizeId: "msz_full", days: 6, startDate: "2026-12-09" }, actorOf(asha.id, "Asha", "owner"));
+  if (!made.ok) throw new Error(made.code);
+  return made.id;
+};
+
+test("a customer pauses and resumes a day of their own plan before its cut-off", async () => {
+  const mine = await linked(asha);
+  const orderId = await orderFor(mine);
+  const paused = await changeMyDay(db(), TEST_ORG, mine, asha, { orderId, date: "2026-12-09", action: "pause" }, () => NOW);
+  expect(paused).toEqual({ ok: true, id: orderId });
+  const after = await myDeliveries(db(), TEST_ORG, mine, orderId, () => NOW);
+  expect(after?.deliveries.find((d) => d.date === "2026-12-09")).toMatchObject({ status: "paused", canResume: true, canPause: false });
+  expect(after?.deliveries.at(-1)).toMatchObject({ date: "2026-12-16", status: "scheduled", makeup: true });
+  expect(await changeMyDay(db(), TEST_ORG, mine, asha, { orderId, date: "2026-12-09", action: "resume" }, () => NOW)).toEqual({ ok: true, id: orderId });
+  expect((await myDeliveries(db(), TEST_ORG, mine, orderId, () => NOW))?.deliveries.map((d) => d.date).at(-1)).toBe("2026-12-15");
+});
+
+test("after the cut-off a day can neither be paused nor offered for pausing", async () => {
+  const mine = await linked(asha);
+  const orderId = await orderFor(mine);
+  const late = () => Date.parse("2026-12-08T18:00:00Z");
+  expect(await changeMyDay(db(), TEST_ORG, mine, asha, { orderId, date: "2026-12-09", action: "pause" }, late)).toEqual({ ok: false, code: "too_late" });
+  expect((await myDeliveries(db(), TEST_ORG, mine, orderId, late))?.deliveries[0]).toMatchObject({ canPause: false, canResume: false });
+});
+
+test("a customer can neither read nor change another customer's plan", async () => {
+  const mine = await linked(asha);
+  const theirs = await linked(bela);
+  const orderId = await orderFor(mine);
+  expect(await myDeliveries(db(), TEST_ORG, theirs, orderId, () => NOW)).toBeNull();
+  expect(await changeMyDay(db(), TEST_ORG, theirs, bela, { orderId, date: "2026-12-09", action: "pause" }, () => NOW)).toEqual({ ok: false, code: "not_found" });
+  expect((await myDeliveries(db(), TEST_ORG, mine, orderId, () => NOW))?.deliveries[0]).toMatchObject({ status: "scheduled" });
 });
 
 test("linking and saving details never write an order or a payment", async () => {

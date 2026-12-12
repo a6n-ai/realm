@@ -20,6 +20,7 @@ import { Route as PublicPrivacyRouteImport } from './routes/_public/privacy'
 import { Route as PublicTermsRouteImport } from './routes/_public/terms'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as AppIndexRouteImport } from './routes/app/index'
+import { Route as AppAccountRouteImport } from './routes/app/account'
 import { Route as AppForgotPasswordRouteImport } from './routes/app/forgot-password'
 import { Route as AppHomeRouteImport } from './routes/app/home'
 import { Route as AppLoginRouteImport } from './routes/app/login'
@@ -29,6 +30,7 @@ import { Route as AppStaffRouteImport } from './routes/app/staff'
 import { Route as AppSubscribeRouteImport } from './routes/app/subscribe'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiStripeOrgRouteImport } from './routes/api/stripe/$org'
+import { Route as AppDeliveriesOrderIdRouteImport } from './routes/app/deliveries.$orderId'
 import { Route as AppStaffIndexRouteImport } from './routes/app/staff/index'
 import { Route as AppStaffAccountRouteImport } from './routes/app/staff/account'
 import { Route as AppStaffAnalyticsRouteImport } from './routes/app/staff/analytics'
@@ -133,6 +135,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/app/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppAccountRoute = AppAccountRouteImport.update({
+  id: '/app/account',
+  path: '/app/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppForgotPasswordRoute = AppForgotPasswordRouteImport.update({
   id: '/app/forgot-password',
   path: '/app/forgot-password',
@@ -176,6 +183,11 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
 const ApiStripeOrgRoute = ApiStripeOrgRouteImport.update({
   id: '/api/stripe/$org',
   path: '/api/stripe/$org',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppDeliveriesOrderIdRoute = AppDeliveriesOrderIdRouteImport.update({
+  id: '/app/deliveries/$orderId',
+  path: '/app/deliveries/$orderId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppStaffIndexRoute = AppStaffIndexRouteImport.update({
@@ -450,6 +462,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PublicPrivacyRoute
   '/terms': typeof PublicTermsRoute
   '/api/health': typeof ApiHealthRoute
+  '/app/account': typeof AppAccountRoute
   '/app/forgot-password': typeof AppForgotPasswordRoute
   '/app/home': typeof AppHomeRoute
   '/app/login': typeof AppLoginRoute
@@ -461,6 +474,7 @@ export interface FileRoutesByFullPath {
   '/app/staff/organization': typeof AppStaffOrganizationRouteRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/stripe/$org': typeof ApiStripeOrgRoute
+  '/app/deliveries/$orderId': typeof AppDeliveriesOrderIdRoute
   '/app/staff/account': typeof AppStaffAccountRoute
   '/app/staff/analytics': typeof AppStaffAnalyticsRoute
   '/app/staff/customer-groups': typeof AppStaffCustomerGroupsRoute
@@ -519,6 +533,7 @@ export interface FileRoutesByTo {
   '/privacy': typeof PublicPrivacyRoute
   '/terms': typeof PublicTermsRoute
   '/api/health': typeof ApiHealthRoute
+  '/app/account': typeof AppAccountRoute
   '/app/forgot-password': typeof AppForgotPasswordRoute
   '/app/home': typeof AppHomeRoute
   '/app/login': typeof AppLoginRoute
@@ -529,6 +544,7 @@ export interface FileRoutesByTo {
   '/app': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/stripe/$org': typeof ApiStripeOrgRoute
+  '/app/deliveries/$orderId': typeof AppDeliveriesOrderIdRoute
   '/app/staff/account': typeof AppStaffAccountRoute
   '/app/staff/analytics': typeof AppStaffAnalyticsRoute
   '/app/staff/customer-groups': typeof AppStaffCustomerGroupsRoute
@@ -587,6 +603,7 @@ export interface FileRoutesById {
   '/_public/privacy': typeof PublicPrivacyRoute
   '/_public/terms': typeof PublicTermsRoute
   '/api/health': typeof ApiHealthRoute
+  '/app/account': typeof AppAccountRoute
   '/app/forgot-password': typeof AppForgotPasswordRoute
   '/app/home': typeof AppHomeRoute
   '/app/login': typeof AppLoginRoute
@@ -599,6 +616,7 @@ export interface FileRoutesById {
   '/app/staff/organization': typeof AppStaffOrganizationRouteRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/stripe/$org': typeof ApiStripeOrgRoute
+  '/app/deliveries/$orderId': typeof AppDeliveriesOrderIdRoute
   '/app/staff/account': typeof AppStaffAccountRoute
   '/app/staff/analytics': typeof AppStaffAnalyticsRoute
   '/app/staff/customer-groups': typeof AppStaffCustomerGroupsRoute
@@ -660,6 +678,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/terms'
     | '/api/health'
+    | '/app/account'
     | '/app/forgot-password'
     | '/app/home'
     | '/app/login'
@@ -671,6 +690,7 @@ export interface FileRouteTypes {
     | '/app/staff/organization'
     | '/api/auth/$'
     | '/api/stripe/$org'
+    | '/app/deliveries/$orderId'
     | '/app/staff/account'
     | '/app/staff/analytics'
     | '/app/staff/customer-groups'
@@ -729,6 +749,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/terms'
     | '/api/health'
+    | '/app/account'
     | '/app/forgot-password'
     | '/app/home'
     | '/app/login'
@@ -739,6 +760,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/api/auth/$'
     | '/api/stripe/$org'
+    | '/app/deliveries/$orderId'
     | '/app/staff/account'
     | '/app/staff/analytics'
     | '/app/staff/customer-groups'
@@ -796,6 +818,7 @@ export interface FileRouteTypes {
     | '/_public/privacy'
     | '/_public/terms'
     | '/api/health'
+    | '/app/account'
     | '/app/forgot-password'
     | '/app/home'
     | '/app/login'
@@ -808,6 +831,7 @@ export interface FileRouteTypes {
     | '/app/staff/organization'
     | '/api/auth/$'
     | '/api/stripe/$org'
+    | '/app/deliveries/$orderId'
     | '/app/staff/account'
     | '/app/staff/analytics'
     | '/app/staff/customer-groups'
@@ -863,6 +887,7 @@ export interface RootRouteChildren {
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiHealthRoute: typeof ApiHealthRoute
+  AppAccountRoute: typeof AppAccountRoute
   AppForgotPasswordRoute: typeof AppForgotPasswordRoute
   AppHomeRoute: typeof AppHomeRoute
   AppLoginRoute: typeof AppLoginRoute
@@ -873,6 +898,7 @@ export interface RootRouteChildren {
   AppIndexRoute: typeof AppIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiStripeOrgRoute: typeof ApiStripeOrgRoute
+  AppDeliveriesOrderIdRoute: typeof AppDeliveriesOrderIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -954,6 +980,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/app/account': {
+      id: '/app/account'
+      path: '/app/account'
+      fullPath: '/app/account'
+      preLoaderRoute: typeof AppAccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app/forgot-password': {
       id: '/app/forgot-password'
       path: '/app/forgot-password'
@@ -1015,6 +1048,13 @@ declare module '@tanstack/react-router' {
       path: '/api/stripe/$org'
       fullPath: '/api/stripe/$org'
       preLoaderRoute: typeof ApiStripeOrgRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/deliveries/$orderId': {
+      id: '/app/deliveries/$orderId'
+      path: '/app/deliveries/$orderId'
+      fullPath: '/app/deliveries/$orderId'
+      preLoaderRoute: typeof AppDeliveriesOrderIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/staff/': {
@@ -1529,6 +1569,7 @@ const rootRouteChildren: RootRouteChildren = {
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiHealthRoute: ApiHealthRoute,
+  AppAccountRoute: AppAccountRoute,
   AppForgotPasswordRoute: AppForgotPasswordRoute,
   AppHomeRoute: AppHomeRoute,
   AppLoginRoute: AppLoginRoute,
@@ -1539,6 +1580,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppIndexRoute: AppIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiStripeOrgRoute: ApiStripeOrgRoute,
+  AppDeliveriesOrderIdRoute: AppDeliveriesOrderIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -15,7 +15,7 @@ const ERRORS = {
 const REQUIRED = { phone: "Enter a phone number we can call.", building: "Enter the building or villa.", area: "Enter the area." };
 const LOCKED = "To change this, contact us.";
 
-export function DeliveryForm({ profile, onSaved }: { profile: Profile; onSaved: () => void | Promise<void> }) {
+export function DeliveryForm({ profile, onSaved, submitLabel = "Save and continue" }: { profile: Profile; onSaved: () => void | Promise<void>; submitLabel?: string }) {
   const [v, setV] = useState({
     name: profile.name,
     phone: profile.phone ?? "",
@@ -98,7 +98,7 @@ export function DeliveryForm({ profile, onSaved }: { profile: Profile; onSaved: 
         </p>
       ) : null}
       <Button type="submit" size="lg" className="h-12 w-full rounded-full" disabled={pending}>
-        {pending ? "Saving" : "Save and continue"}
+        {pending ? "Saving" : submitLabel}
       </Button>
     </form>
   );

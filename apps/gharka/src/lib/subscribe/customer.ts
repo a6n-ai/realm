@@ -2,6 +2,7 @@ import { atomic, newId } from "@foundry/database";
 import { sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import { normalizePhone } from "../customers/phone";
+import { createOrderService, type OrderResult } from "../orders/service";
 import type { AddressInput } from "../customers/schemas";
 import { toIso, startWindow } from "../plan-builder";
 import { createSettingsService } from "../settings/service";
@@ -143,4 +144,53 @@ export async function overlaps(db: CrmDb, org: string, customerId: string, dates
     WHERE o.customer_id = ${customerId} AND o.organization_id = ${org} AND o.status = 'active' AND d.status = 'scheduled'
       AND d.date BETWEEN ${dates[0]} AND ${dates.at(-1)} LIMIT 1`);
   return Boolean(clash);
+}
+
+export type MyDelivery = { date: string; status: string; canPause: boolean; canResume: boolean; closed: boolean; makeup: boolean };
+export type MyDeliveries = { id: string; planName: string; status: string; deliveries: MyDelivery[] };
+
+const ownedOrder = async (db: CrmDb, org: string, customerId: string, orderId: string) => {
+  const [o] = await db.all<{ id: string; planName: string; status: string }>(sql`SELECT o.id, coalesce(p.name, o.plan_key) AS planName, o.status
+    FROM orders o LEFT JOIN plans p ON p.key = o.plan_key AND p.organization_id = o.organization_id
+    WHERE o.id = ${orderId} AND o.customer_id = ${customerId} AND o.organization_id = ${org}`);
+  return o;
+};
+
+/** One of this customer's own orders with every delivery day; null for anyone else's. Cut-offs and staff ids stay on the server. */
+export async function myDeliveries(db: CrmDb, org: string, customerId: string, orderId: string, now: () => number = Date.now): Promise<MyDeliveries | null> {
+  const o = await ownedOrder(db, org, customerId, orderId);
+  if (!o) return null;
+  const rows = await db.all<{ date: string; status: string; cutoff_at: number; makeup_for: string | null; holiday_id: string | null }>(
+    sql`SELECT date, status, cutoff_at, makeup_for, holiday_id FROM deliveries WHERE order_id = ${orderId} AND organization_id = ${org} AND status <> 'cancelled' ORDER BY date`,
+  );
+  const at = now();
+  return {
+    ...o,
+    deliveries: rows.map((d) => {
+      const open = o.status === "active" && at < d.cutoff_at;
+      return {
+        date: d.date,
+        status: d.status,
+        canPause: open && d.status === "scheduled",
+        canResume: open && d.status === "paused" && !d.holiday_id,
+        closed: Boolean(d.holiday_id),
+        makeup: Boolean(d.makeup_for),
+      };
+    }),
+  };
+}
+
+/** Pause or resume one day of the customer's own order, by the same rules staff get. */
+export async function changeMyDay(
+  db: CrmDb,
+  org: string,
+  customerId: string,
+  user: LinkUser,
+  input: { orderId: string; date: string; action: "pause" | "resume" },
+  now: () => number = Date.now,
+): Promise<OrderResult> {
+  if (!(await ownedOrder(db, org, customerId, input.orderId))) return { ok: false, code: "not_found" };
+  const orders = createOrderService(db, org, now);
+  const actor = { userId: user.id, name: user.name, organizationId: org, role: "customer", permissions: [] };
+  return input.action === "pause" ? orders.pauseDay(input.orderId, input.date, actor) : orders.resumeDay(input.orderId, input.date, actor);
 }
