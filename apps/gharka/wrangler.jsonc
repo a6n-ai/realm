@@ -6,7 +6,9 @@
   "compatibility_date": "2026-11-23",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "main": "src/server.ts",
-  "observability": { "enabled": true },
+  // Logs and traces for every request while traffic is small; lower head_sampling_rate after launch
+  // (logs + traces share the Observability allowance).
+  "observability": { "enabled": true, "traces": { "enabled": true, "head_sampling_rate": 1 } },
   // The Vite plugin supplies the directory (dist/client).
   "assets": { "binding": "ASSETS" },
   "workers_dev": false,
