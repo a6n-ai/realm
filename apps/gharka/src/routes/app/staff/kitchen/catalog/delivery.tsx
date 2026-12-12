@@ -150,6 +150,7 @@ function Durations({ rows, canUpdate }: { rows: Duration[]; canUpdate: boolean }
           empty={<EmptyState icon={CalendarDaysIcon} title="No duration packages" description="New order offers the standard lengths." />}
           columns={[
             { header: "Delivery days", kind: "name", cell: (d) => d.days },
+            { header: "Name", cell: (d) => d.label ?? "-" },
             { header: "Status", cell: (d) => <StatusBadge active={d.active} /> },
             ...(canUpdate
               ? [{ header: "Actions", cell: (d: Duration) => <RowActions noun="duration" active={d.active} onEdit={() => setEditing(d)} setActive={(active) => setOptionActiveFn({ data: { kind: "duration", id: d.id, active } })} /> }]

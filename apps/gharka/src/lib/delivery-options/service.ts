@@ -63,8 +63,10 @@ export function createDeliveryOptionsService(db: CrmDb, org: string) {
       const at = Date.now();
       const id = input.id ?? newId("dur");
       const label = input.label || null;
+      // An omitted label keeps the stored name; only an explicit "" clears it.
+      const labelSet = input.label === undefined ? sql`` : sql`label = ${label}, `;
       return write(actor, input.id ? "duration.update" : "duration.create", id, { days: input.days, label }, input.id
-        ? sql`UPDATE duration_packages SET days = ${input.days}, label = ${label}, updated_at = ${at}, updated_by = ${actor.userId} WHERE id = ${id} AND organization_id = ${org}`
+        ? sql`UPDATE duration_packages SET days = ${input.days}, ${labelSet}updated_at = ${at}, updated_by = ${actor.userId} WHERE id = ${id} AND organization_id = ${org}`
         : sql`INSERT INTO duration_packages (id, created_at, created_by, updated_at, updated_by, organization_id, days, label)
             VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${input.days}, ${label})`);
     },
