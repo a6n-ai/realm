@@ -10,8 +10,8 @@ export const createOrderSchema = z.object({
   customerId: z.string().min(1),
   // Plan, portion, meals and price all come from the meal size on the server.
   mealSizeId: z.string().min(1).max(64),
-  // Meal time keys; omitted means all the size offers.
-  meals: z.array(z.string().min(1).max(32)).max(12).optional(),
+  // Meal time keys.
+  meals: z.array(z.string().min(1).max(32)).max(12),
   // Which weekdays it delivers; required once the kitchen has an active frequency.
   frequencyId: z.string().min(1).max(64).optional(),
   // A trial is 3; two months is 52. Staff may sell any length in between.

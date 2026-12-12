@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { sql } from "drizzle-orm";
 import { beforeAll, beforeEach, expect, test } from "vitest";
-import { actorOf, mealSizeStmts, TEST_ORG } from "../../../../test/helpers";
+import { actorOf, ALL_MEALS, mealSizeStmts, TEST_ORG } from "../../../../test/helpers";
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
 import { createOrderService } from "../../orders/service";
@@ -14,7 +14,7 @@ const owner = actorOf("usr_o", "Olive", "owner");
 const db = () => getDb(env);
 const orders = (at = NOW) => createOrderService(db(), TEST_ORG, () => at);
 const reminders = () => createReminderService(db(), TEST_ORG, () => NOW);
-const base = { customerId: "cus_a", mealSizeId: "msz_full", days: 6, startDate: "2026-12-09" };
+const base = { customerId: "cus_a", mealSizeId: "msz_full", meals: ALL_MEALS, days: 6, startDate: "2026-12-09" };
 
 const queued = async () => (await db().all<{ event: string; key: string }>(sql`SELECT event, idempotency_key AS key FROM relay_outbox ORDER BY rowid`)).map((r) => r.event);
 const book = async (over = {}) => {

@@ -1,6 +1,6 @@
 // Plan builder rules, from the Figma "Developer note — checkout handoff".
-// To confirm with the owner: the part-day meal options, the Monday–Saturday week and the 9:00 PM
-// cut-off are carried over from Aklé as assumptions.
+// To confirm with the owner: the Monday–Saturday week and the 9:00 PM cut-off are carried over
+// from Aklé as assumptions.
 
 import { type BusinessRules, cutoffAtFor, DEFAULT_RULES, isDeliveryDayFor } from "./rules";
 
@@ -20,14 +20,6 @@ export function portionKcal(mediumKcal: number, portion: PortionId): string {
   return Math.round(mediumKcal * scale).toLocaleString("en-US");
 }
 export type PortionId = (typeof PORTIONS)[number]["id"];
-
-export const MEAL_OPTIONS = [
-  { id: "full", label: "Full day · 5 meals", short: "Full day" },
-  { id: "bld", label: "Breakfast, lunch + dinner", short: "Breakfast, lunch + dinner" },
-  { id: "ld-snacks", label: "Lunch, dinner + 2 snacks", short: "Lunch, dinner + 2 snacks" },
-  { id: "ld", label: "Lunch + dinner", short: "Lunch + dinner" },
-] as const;
-export type MealsId = (typeof MEAL_OPTIONS)[number]["id"];
 
 export const DURATIONS = [
   { days: 3, note: "Trial" },

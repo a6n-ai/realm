@@ -3,6 +3,8 @@ import { beforeAll, beforeEach, expect, test } from "vitest";
 import { actorOf, clearCatalogueStmts, importCatalogue, orgStmt, TEST_ORG } from "../../../../test/helpers";
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
+import { createMealTimeService } from "../../meal-times/service";
+import { type PickItem, pickPrice } from "../../orders/meal-pick";
 import { categoryOptions, createKitchenService } from "../service";
 
 const owner = actorOf("usr_o", "Olive", "owner");
@@ -61,6 +63,21 @@ test("a plan carries its full-day price per tier, in its own kitchen only", asyn
   const balanced = (await svc().plans()).find((p) => p.key === "balanced")!;
   expect(balanced.priceAed).toEqual({ S: 80, M: 90, L: 100 });
   expect(await svc("org_other").plans()).toEqual([]);
+});
+
+test("a plan's price is what all the meals of its full-day size cost, or its own column without one", async () => {
+  await run("update meal_times set price_multiplier = 120 where key = 'lunch'");
+  const sizeId = (await first<{ id: string }>("select id from meal_sizes where key = 'balanced-medium-full'"))!.id;
+  const { base_price } = (await first<{ base_price: number }>(`select base_price from meal_sizes where id = '${sizeId}'`))!;
+  const items = (await env.DB.prepare(`select t.key as time, i.tu_amount as tuAmount, t.price_multiplier as multiplier
+    from meal_size_items i join meal_times t on t.id = i.meal_time_id where i.meal_size_id = '${sizeId}'`).all<PickItem>()).results;
+  const fixed = await createMealTimeService(getDb(env), TEST_ORG).fixedFils();
+  const all = pickPrice(base_price, fixed, items, items.map((i) => i.time)) / 100;
+  const medium = async () => (await svc().plans()).find((p) => p.key === "balanced")!.priceAed.M;
+  expect(await medium()).toBe(all);
+  expect(all).toBeGreaterThan((await first<{ price_m: number }>("select price_m from plans where key = 'balanced'"))!.price_m / 100);
+  await run(`update meal_sizes set active = 0 where id = '${sizeId}'`);
+  expect(await medium()).toBe(90);
 });
 
 test("a new ingredient takes a key from its name, numbered when taken, and is audited", async () => {

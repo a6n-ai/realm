@@ -1,5 +1,6 @@
 import { FormError } from "@foundry/ui/admin/form-error";
 import { Button } from "@foundry/ui/admin/button";
+import { Checkbox } from "@foundry/ui/admin/checkbox";
 import { Input } from "@foundry/ui/admin/input";
 import { Textarea } from "@foundry/ui/admin/textarea";
 import { toast } from "@foundry/ui/admin/toast";
@@ -7,7 +8,8 @@ import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useState } from "react";
 import { errorText } from "../../lib/error-copy";
 import { createOrderFn, newOrderDataFn } from "../../lib/orders/orders.fns";
-import { DURATIONS, firstDeliveryFrom, formatAed, formatDay, fromIso, isDeliveryDay, lastDelivery, MEAL_OPTIONS, toIso } from "../../lib/plan-builder";
+import { DURATIONS, firstDeliveryFrom, formatAed, formatDay, fromIso, isDeliveryDay, lastDelivery, toIso } from "../../lib/plan-builder";
+import { pickKey } from "../../lib/orders/meal-pick";
 import { deliveryDaysLabel, orderRules } from "../../lib/rules";
 import { pctText, priceOrder } from "../../lib/discounts/pricing";
 import { Choice, Field } from "../customers/forms";
@@ -65,7 +67,8 @@ function OrderForm({
   const [addressId, setAddressId] = useState("");
   const [planKey, setPlanKey] = useState(prefill.planKey ?? "");
   const [tier, setTier] = useState<"S" | "M" | "L">(prefill.tier === "S" || prefill.tier === "L" ? prefill.tier : "M");
-  const [meals, setMeals] = useState<string>("full");
+  // Every meal time starts on; a new plan or portion turns them all on again.
+  const [off, setOff] = useState<string[]>([]);
   const [days, setDays] = useState(String(prefill.days ?? 26));
   // A lead's preferred start only if it is still possible.
   const [pickedStart, setStart] = useState(prefill.start && prefill.start >= data.earliest ? prefill.start : "");
@@ -81,16 +84,18 @@ function OrderForm({
 
   // The customer's default address unless staff pick another.
   const address = addressId || addresses.find((a) => a.isDefault)?.id || "";
-  // Only what is on sale is offered: a choice that is not falls back to Medium, the full day.
+  // Only what is on sale is offered: a choice that is not falls back to Medium.
   const plans = [...new Map(data.mealSizes.map((m) => [m.planKey, m.planName]))].map(([value, label]) => ({ value, label }));
   const ofPlan = data.mealSizes.filter((m) => m.planKey === planKey);
   const planSizes = ofPlan.length ? ofPlan : data.mealSizes.filter((m) => m.planKey === plans[0]?.value);
-  const ofTier = planSizes.filter((m) => m.tier === (planSizes.some((x) => x.tier === tier) ? tier : planSizes.some((x) => x.tier === "M") ? "M" : planSizes[0]?.tier));
-  const size = ofTier.find((m) => m.meals === meals) ?? ofTier.find((m) => m.meals === "full") ?? ofTier[0];
+  const size = planSizes.find((m) => m.tier === tier) ?? planSizes.find((m) => m.tier === "M") ?? planSizes[0];
+  const picked = size?.times.map((t) => t.key).filter((key) => !off.includes(key)) ?? [];
+  // AED a day for the pick; undefined when the pick cannot be sold.
+  const dayPrice = size?.prices[pickKey(size.times, picked)];
   const n = Number(days);
   const validStart = Boolean(start) && isDeliveryDay(fromIso(start), rules) && start >= data.earliest;
   // Display only: the server prices the order again from the meal size.
-  const quote = size && n > 0 ? priceOrder(Math.round(size.priceAed * 100), n, data.discounts, { frequencyId: frequency?.id, mealSizeId: size.id, maxPct: data.maxDiscountPct }) : null;
+  const quote = size && dayPrice !== undefined && n > 0 ? priceOrder(Math.round(dayPrice * 100), n, data.discounts, { frequencyId: frequency?.id, mealSizeId: size.id, maxPct: data.maxDiscountPct }) : null;
   const total = quote ? quote.total / 100 : null;
 
   async function submit(e: FormEvent) {
@@ -101,7 +106,7 @@ function OrderForm({
     if (!size) return setError("Pick a meal size.");
     setPending(true);
     try {
-      const res = await createOrderFn({ data: { customerId, mealSizeId: size.id, days: n, frequencyId: frequency?.id, startDate: start, addressId: address || undefined, notes, inquiryId } });
+      const res = await createOrderFn({ data: { customerId, mealSizeId: size.id, meals: picked, days: n, frequencyId: frequency?.id, startDate: start, addressId: address || undefined, notes, inquiryId } });
       if (!res.ok) return setError(errorText(new Error(res.code)));
       toast.success("Order created");
       await router.invalidate();
@@ -144,14 +149,42 @@ function OrderForm({
       ) : null}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id="ord-plan" label="Plan">
-          <Choice id="ord-plan" value={size.planKey} onChange={setPlanKey} placeholder="Plan" options={plans} />
+          <Choice
+            id="ord-plan"
+            value={size.planKey}
+            onChange={(v) => {
+              setPlanKey(v);
+              setOff([]);
+            }}
+            placeholder="Plan"
+            options={plans}
+          />
         </Field>
         <Field id="ord-tier" label="Portion">
-          <Choice id="ord-tier" value={size.tier} onChange={setTier} placeholder="Portion" options={TIERS.filter((t) => planSizes.some((m) => m.tier === t.value))} />
+          <Choice
+            id="ord-tier"
+            value={size.tier}
+            onChange={(v) => {
+              setTier(v);
+              setOff([]);
+            }}
+            placeholder="Portion"
+            options={TIERS.filter((t) => planSizes.some((m) => m.tier === t.value))}
+          />
         </Field>
-        <Field id="ord-meals" label="Meals">
-          <Choice id="ord-meals" value={size.meals} onChange={setMeals} placeholder="Meals" options={MEAL_OPTIONS.filter((o) => ofTier.some((m) => m.meals === o.id)).map((o) => ({ value: o.id, label: o.label }))} />
-        </Field>
+        <fieldset className="grid gap-2 sm:col-span-2" aria-describedby="ord-meals-hint">
+          <legend className="mb-2 text-sm font-medium">Meals</legend>
+          <div className="flex flex-wrap gap-x-4 gap-y-2">
+            {size.times.map((t) => (
+              <Checkbox key={t.key} checked={picked.includes(t.key)} onChange={(on) => setOff(on ? off.filter((k) => k !== t.key) : [...off, t.key])}>
+                {t.label}
+              </Checkbox>
+            ))}
+          </div>
+          <p id="ord-meals-hint" className="text-xs text-muted-foreground">
+            Pick at least 2 meals, with lunch or dinner
+          </p>
+        </fieldset>
         {data.frequencies.length ? (
           <Field id="ord-frequency" label="Frequency">
             <Choice
@@ -197,7 +230,7 @@ function OrderForm({
         <Button type="button" variant="outline" onClick={onClose}>
           Cancel
         </Button>
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" disabled={pending || dayPrice === undefined}>
           {pending ? "Creating…" : "Create order"}
         </Button>
       </div>

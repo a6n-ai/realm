@@ -5,7 +5,7 @@ import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
 import { calorieRange, type Line, servingsOf, type Tier, totals } from "../kitchen/nutrition";
 import { categoryOptions, SLOTS, tierFactors } from "../kitchen/service";
-import { type MealsId, type PortionId, TIER_OF } from "../plan-builder";
+import { type PortionId, TIER_OF } from "../plan-builder";
 import type {
   CreateDishInput,
   DishPlansInput,
@@ -23,7 +23,7 @@ export type MealSizeRow = {
   planKey: string;
   planName: string;
   tier: "S" | "M" | "L";
-  meals: MealsId;
+  meals: string;
   name: string;
   priceAed: number;
   active: boolean;
@@ -187,7 +187,7 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
 
     async mealSizes(): Promise<MealSizeRow[]> {
       const [sizes, items, kcal] = await Promise.all([
-        db.all<{ id: string; plan_id: string; plan_key: string; plan_name: string; tier: PortionId; meals: MealsId; name: string; base_price: number; active: number }>(
+        db.all<{ id: string; plan_id: string; plan_key: string; plan_name: string; tier: PortionId; meals: string; name: string; base_price: number; active: number }>(
           sql`SELECT m.id, m.plan_id, p.key AS plan_key, p.name AS plan_name, m.tier, m.composition_key AS meals, m.name, m.base_price, m.active
             FROM meal_sizes m JOIN plans p ON p.id = m.plan_id
             WHERE m.organization_id = ${org} AND m.custom = 0

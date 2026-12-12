@@ -113,6 +113,9 @@ export const userIdByEmail = async (email: string) =>
 export const memberRows = async (userId: string) => (await env.DB.prepare("select * from members where user_id = ?").bind(userId).all()).results;
 export const sessionRows = async (userId: string) => (await env.DB.prepare("select * from sessions where user_id = ?").bind(userId).all()).results;
 
+/** Every meal time `mealSizeStmts` seeds: the full day's pick. */
+export const ALL_MEALS = ["breakfast", "mid_morning", "lunch", "evening_snack", "dinner"];
+
 /**
  * Empties orders and the meal sizes and plans they are sold from (children first, for the foreign keys), then
  * seeds the plan "balanced" with an active full-day and a switched-off meal size, both Medium.

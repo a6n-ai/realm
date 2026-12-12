@@ -27,7 +27,7 @@ beforeEach(async () => {
 });
 
 test("the public price is the staff price", async () => {
-  const staff = await createOrderService(db(), TEST_ORG, clock).quote("msz_full", 6);
+  const staff = await createOrderService(db(), TEST_ORG, clock).quote("msz_full", 6, undefined, meals);
   const shown = await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_full", days: 6, meals }, clock);
   expect(shown?.totalAed).toBe(staff!.total / 100);
   expect(shown).toEqual({ pricePerDayAed: 90, discountAed: 54, discountLabel: "Week", totalAed: 486 });

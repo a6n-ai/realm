@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { beforeAll, beforeEach, expect, test } from "vitest";
-import { actorOf, mealSizeStmts, TEST_ORG } from "../../../../test/helpers";
+import { actorOf, ALL_MEALS, mealSizeStmts, TEST_ORG } from "../../../../test/helpers";
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
 import { createAuth } from "../../auth";
@@ -90,7 +90,7 @@ test("a customer sees only their own plans, without staff fields", async () => {
   const mine = await linked(asha);
   const theirs = await linked(bela);
   const made = await createOrderService(db(), TEST_ORG, () => NOW).create(
-    { customerId: mine, mealSizeId: "msz_full", days: 6, startDate: "2026-12-09", notes: "staff only" },
+    { customerId: mine, mealSizeId: "msz_full", meals: ALL_MEALS, days: 6, startDate: "2026-12-09", notes: "staff only" },
     actorOf(asha.id, "Asha", "owner"),
   );
   expect(made.ok).toBe(true);
@@ -101,7 +101,7 @@ test("a customer sees only their own plans, without staff fields", async () => {
 });
 
 const orderFor = async (customerId: string) => {
-  const made = await createOrderService(db(), TEST_ORG, () => NOW).create({ customerId, mealSizeId: "msz_full", days: 6, startDate: "2026-12-09" }, actorOf(asha.id, "Asha", "owner"));
+  const made = await createOrderService(db(), TEST_ORG, () => NOW).create({ customerId, mealSizeId: "msz_full", meals: ALL_MEALS, days: 6, startDate: "2026-12-09" }, actorOf(asha.id, "Asha", "owner"));
   if (!made.ok) throw new Error(made.code);
   return made.id;
 };
@@ -185,7 +185,7 @@ test("overlaps sees a running plan's delivery window, and nobody else's", async 
   const mine = await linked(asha);
   const theirs = await linked(bela);
   await createOrderService(db(), TEST_ORG, () => NOW).create(
-    { customerId: mine, mealSizeId: "msz_full", days: 6, startDate: "2026-12-09" },
+    { customerId: mine, mealSizeId: "msz_full", meals: ALL_MEALS, days: 6, startDate: "2026-12-09" },
     actorOf(asha.id, "Asha", "owner"),
   );
   expect(await overlaps(db(), TEST_ORG, mine, ["2026-12-12", "2026-12-20"])).toBe(true);

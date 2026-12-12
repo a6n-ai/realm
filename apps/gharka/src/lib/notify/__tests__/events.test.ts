@@ -2,7 +2,7 @@ import { env } from "cloudflare:test";
 import { atomic } from "@foundry/database";
 import { sql } from "drizzle-orm";
 import { beforeAll, beforeEach, expect, test } from "vitest";
-import { actorOf, mealSizeStmts, TEST_ORG } from "../../../../test/helpers";
+import { actorOf, ALL_MEALS, mealSizeStmts, TEST_ORG } from "../../../../test/helpers";
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
 import { createOrderService } from "../../orders/service";
@@ -19,7 +19,7 @@ const orders = () => createOrderService(db(), TEST_ORG, () => NOW);
 const payments = () => createPaymentService(db(), TEST_ORG, () => NOW);
 const wallet = () => createWalletService(db(), TEST_ORG, () => NOW);
 const settings = () => createSettingsService(db(), TEST_ORG, () => NOW);
-const base = { customerId: "cus_a", mealSizeId: "msz_full", days: 6, startDate: "2026-12-09" };
+const base = { customerId: "cus_a", mealSizeId: "msz_full", meals: ALL_MEALS, days: 6, startDate: "2026-12-09" };
 
 const queued = async () =>
   (await db().all<{ event: string; payload: string }>(sql`SELECT event, payload FROM relay_outbox ORDER BY rowid`)).map((r) => ({

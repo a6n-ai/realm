@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { beforeAll, beforeEach, expect, test } from "vitest";
-import { actorOf, insertOrg, mealSizeStmts, TEST_ORG } from "../../../../test/helpers";
+import { actorOf, ALL_MEALS, insertOrg, mealSizeStmts, TEST_ORG } from "../../../../test/helpers";
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
 import { createOwnerService } from "../../owners/service";
@@ -10,7 +10,7 @@ import { createOrderService } from "../service";
 const NOW = Date.parse("2026-12-08T06:00:00Z");
 const owner = actorOf("usr_o", "Olive", "owner");
 const svc = (now = NOW, org = TEST_ORG) => createOrderService(getDb(env), org, () => now);
-const base = { customerId: "cus_a", mealSizeId: "msz_full", days: 6, startDate: "2026-12-09" };
+const base = { customerId: "cus_a", mealSizeId: "msz_full", meals: ALL_MEALS, days: 6, startDate: "2026-12-09" };
 
 beforeAll(applyMigrations);
 
@@ -131,7 +131,7 @@ test("an inactive, unknown or other kitchen's meal size is refused", async () =>
   ]);
   for (const mealSizeId of ["msz_off", "msz_other", "msz_none"]) {
     expect(await svc().create({ ...base, mealSizeId }, owner), mealSizeId).toEqual({ ok: false, code: "invalid" });
-    expect(await svc().quote(mealSizeId, 6), mealSizeId).toBeNull();
+    expect(await svc().quote(mealSizeId, 6, undefined, ALL_MEALS), mealSizeId).toBeNull();
   }
 });
 
@@ -141,7 +141,7 @@ test("the new-order form is offered the active meal sizes of active plans", asyn
   ]);
   await env.DB.prepare("update plans set active = 0").run();
   expect(await svc().mealSizes()).toEqual([]);
-  expect(await svc().quote("msz_full", 6)).toBeNull();
+  expect(await svc().quote("msz_full", 6, undefined, ALL_MEALS)).toBeNull();
 });
 
 const frequency = (id: string, days: string[]) =>
@@ -214,7 +214,7 @@ test("an order stores the picked meal times in their own order and costs the pic
   expect((await svc().list({ tab: "all", page: 1 })).rows[0].mealsLabel).toBe("Lunch, Dinner");
 });
 
-test("without a pick the order takes all the size's meal times", async () => {
+test("a pick of every meal time costs the size's own price", async () => {
   expect(await svc().get(await create())).toMatchObject({
     meals: "breakfast,mid_morning,lunch,evening_snack,dinner",
     mealsLabel: "Breakfast, Mid-morning, Lunch, Evening snack, Dinner",
@@ -222,10 +222,10 @@ test("without a pick the order takes all the size's meal times", async () => {
   });
 });
 
-test("an order from before picks still reads by its old meal name", async () => {
+test("a meal time the kitchen no longer has reads as its stored key", async () => {
   const id = await create();
   await env.DB.prepare("update orders set meals = 'ld' where id = ?").bind(id).run();
-  expect((await svc().get(id))?.mealsLabel).toBe("Lunch + dinner");
+  expect((await svc().get(id))?.mealsLabel).toBe("ld");
 });
 
 test("a pick the size cannot sell is refused", async () => {
