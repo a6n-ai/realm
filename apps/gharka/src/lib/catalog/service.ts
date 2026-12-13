@@ -18,6 +18,7 @@ import type {
   UpdateDishInput,
   UpdateMealSizeInput,
   UpdatePlanInput,
+  CreatePlanInput,
 } from "./schemas";
 import { vegCheck, type VegReason } from "./veg";
 
@@ -70,7 +71,7 @@ export type StaffPlanRow = {
   active: boolean;
 };
 export type CategoryRow = { id: string; key: string; label: string; sortOrder: number; servingsPerGu: number; active: boolean; dishes: number; plans: string[] };
-type Refusal = { ok: false; code: "invalid" | "not_found" | "no_recipe" | "no_pick" | "slot_taken" | "has_orders" | VegReason; message?: string };
+type Refusal = { ok: false; code: "invalid" | "not_found" | "no_recipe" | "no_pick" | "slot_taken" | "has_orders" | "name_taken" | VegReason; message?: string };
 export type CatalogResult = { ok: true } | Refusal;
 
 const invalid = { ok: false, code: "invalid" } as const;
@@ -189,6 +190,49 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
         { onlyIfPreviousChanged: 1 as const, query: audit(actor, "plan.update", input.id, input) },
       ]);
       return changed(upd) ? { ok: true } : notFound;
+    },
+
+    /** A plan made in the app. It takes another plan's dishes and recipes, so the kitchen has something to cook for it. */
+    async createPlan(input: CreatePlanInput, actor: Actor): Promise<CatalogResult> {
+      const rows = await db.all<{ id: string; key: string; name: string; sort_order: number }>(sql`SELECT id, key, name, sort_order FROM plans WHERE organization_id = ${org}`);
+      if (rows.some((p) => p.name.toLowerCase() === input.name.toLowerCase())) return { ok: false, code: "name_taken" };
+      const source = input.copyFromPlanId ? rows.find((p) => p.id === input.copyFromPlanId) : null;
+      if (source === undefined) return invalid;
+      // Recipes point at a plan by this key, so it is letters, digits and underscores, and fixed from here on.
+      const base = input.name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 28) || "plan";
+      let key = base;
+      for (let n = 2; rows.some((p) => p.key === key); n++) key = `${base}_${n}`;
+      const planId = newId("pln");
+      const at = Date.now();
+      const stamp = sql`${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}`;
+      const rowId = (prefix: string) => sql`${prefix} || lower(hex(randomblob(10)))`;
+      // A vegetarian plan takes only what has nothing but vegetarian ingredients.
+      const vegLinks = sql`AND EXISTS (SELECT 1 FROM dishes d WHERE d.id = l.dish_id AND d.veg = 1)
+        AND NOT EXISTS (SELECT 1 FROM recipe_lines r JOIN ingredients i ON i.id = r.ingredient_id WHERE r.dish_id = l.dish_id AND r.plan_key = ${source?.key ?? ""} AND i.veg = 0)`;
+      await atomic(db, () => [
+        // Prices are set on Meal sizes; nothing sells the plan before that.
+        sql`INSERT INTO plans (id, created_at, created_by, updated_at, updated_by, organization_id, key, name, description, image, veg_only, kcal_s, kcal_m, kcal_l, protein_s, protein_m, protein_l, price_s, price_m, price_l, sort_order)
+          VALUES (${planId}, ${stamp}, ${key}, ${input.name}, ${input.description || null}, ${input.image || null}, ${input.vegOnly ? 1 : 0},
+            ${input.kcal.S}, ${input.kcal.M}, ${input.kcal.L}, ${input.protein.S}, ${input.protein.M}, ${input.protein.L}, 0, 0, 0, ${Math.max(0, ...rows.map((p) => p.sort_order)) + 1})`,
+        source
+          ? sql`INSERT INTO category_plans (id, created_at, created_by, updated_at, updated_by, organization_id, category_id, plan_id)
+              SELECT ${rowId("cpl_")}, ${stamp}, category_id, ${planId} FROM category_plans WHERE organization_id = ${org} AND plan_id = ${source.id}`
+          : sql`INSERT INTO category_plans (id, created_at, created_by, updated_at, updated_by, organization_id, category_id, plan_id)
+              SELECT ${rowId("cpl_")}, ${stamp}, id, ${planId} FROM dish_categories WHERE organization_id = ${org}`,
+        ...(source
+          ? [
+              sql`INSERT INTO dish_plans (id, created_at, created_by, updated_at, updated_by, organization_id, dish_id, plan_id)
+                SELECT ${rowId("dpl_")}, ${stamp}, l.dish_id, ${planId} FROM dish_plans l WHERE l.organization_id = ${org} AND l.plan_id = ${source.id} ${input.vegOnly ? vegLinks : sql``}`,
+              sql`INSERT INTO recipe_lines (id, created_at, created_by, updated_at, updated_by, organization_id, dish_id, plan_key, role, ingredient_id, grams_s, grams_m, grams_l, sort_order)
+                SELECT ${rowId("rcl_")}, ${stamp}, dish_id, ${key}, role, ingredient_id, grams_s, grams_m, grams_l, sort_order FROM recipe_lines
+                WHERE organization_id = ${org} AND plan_key = ${source.key} AND dish_id IN (SELECT dish_id FROM dish_plans WHERE plan_id = ${planId})`,
+              sql`UPDATE dishes SET offered_to = (SELECT json_group_array(p.key) FROM dish_plans l JOIN plans p ON p.id = l.plan_id WHERE l.dish_id = dishes.id)
+                WHERE organization_id = ${org} AND id IN (SELECT dish_id FROM dish_plans WHERE plan_id = ${planId})`,
+            ]
+          : []),
+        audit(actor, "plan.create", planId, { key, ...input }),
+      ]);
+      return { ok: true };
     },
 
     async categories(): Promise<CategoryRow[]> {

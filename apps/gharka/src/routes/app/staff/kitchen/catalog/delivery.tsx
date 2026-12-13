@@ -81,7 +81,7 @@ function DeliveryPage() {
 
 function AddButton({ label, onAdd }: { label: string; onAdd: () => void }) {
   return (
-    <Button variant="outline" prefix={<PlusIcon />} onClick={onAdd}>
+    <Button prefix={<PlusIcon />} onClick={onAdd}>
       {label}
     </Button>
   );

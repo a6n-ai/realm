@@ -14,6 +14,7 @@ import {
   updateDishSchema,
   updateMealSizeSchema,
   updatePlanSchema,
+  createPlanSchema,
 } from "./schemas";
 import { createCatalogService } from "./service";
 
@@ -49,6 +50,10 @@ export const setActiveFn = createServerFn({ method: "POST" })
 export const updatePlanFn = createServerFn({ method: "POST" })
   .validator(validate(updatePlanSchema))
   .handler(({ data }) => refusing(WRITE("kitchen:update"), (actor) => svc(actor.organizationId).updatePlan(data, actor)));
+
+export const createPlanFn = createServerFn({ method: "POST" })
+  .validator(validate(createPlanSchema))
+  .handler(({ data }) => refusing(WRITE("kitchen:update"), (actor) => svc(actor.organizationId).createPlan(data, actor)));
 
 export const updateCategoryFn = createServerFn({ method: "POST" })
   .validator(validate(updateCategorySchema))

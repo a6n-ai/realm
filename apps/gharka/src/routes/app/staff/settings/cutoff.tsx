@@ -68,7 +68,7 @@ function CutoffPage() {
       <div className="-mx-4">
         <ListToolbar placeholder="Search cutoff changes" facets={[{ key: "end", label: "End", options: [{ value: "dated", label: "Has an end date" }, { value: "open", label: "Until cancelled" }] }]}>
           {data.canUpdate ? (
-            <Button variant="outline" onClick={() => setAdding(true)} prefix={<PlusIcon />}>
+            <Button onClick={() => setAdding(true)} prefix={<PlusIcon />}>
               New cutoff change
             </Button>
           ) : null}

@@ -97,6 +97,7 @@ function PlanStepper() {
   const planSizes = offer.sizes.filter((s) => s.planKey === c.plan);
   const planKeys = [...new Set(offer.sizes.map((s) => s.planKey))];
   const written = PLANS.find((p) => p.id === c.plan);
+  const art = pictureOf(offer, c.plan ?? "") ?? (written?.id === "balanced" ? summaryPlate : written?.plate);
   const mediumKcal = Number(written?.blurb.match(/([\d,]+) kcal a day/)?.[1].replace(",", "") ?? 2100);
   const mealNames = pickLabel(new Map(size.times.map((t) => [t.key, t.label])), c.meals!);
   const line = `${mealNames}, ${PORTIONS.find((p) => p.id === c.portion)!.label} portion`;
@@ -151,7 +152,7 @@ function PlanStepper() {
                       on ? "border-ink bg-ink text-cream" : "border-border bg-card hover:border-ink/40",
                     )}
                   >
-                    {written ? <img src={pictureOf(offer, key) ?? written.small} alt="" width={120} height={120} className={cn("size-28 transition-[scale] duration-300 ease-(--ease-soft) motion-reduce:transition-none sm:size-32", on && "scale-105")} /> : null}
+                    {pictureOf(offer, key) ?? written?.small ? <img src={pictureOf(offer, key) ?? written?.small} alt="" width={120} height={120} className={cn("size-28 transition-[scale] duration-300 ease-(--ease-soft) motion-reduce:transition-none sm:size-32", on && "scale-105")} /> : null}
                     <span className="type-title font-semibold">{sizes[0].planName}</span>
                     <span className={cn("type-caption", on ? "text-on-dark-soft" : "text-muted-foreground")}>{planKcal(sizes, written?.blurb)} kcal a day</span>
                     <span className={cn("type-label font-medium", on ? "text-cream" : "text-foreground")}>From {formatAed(Math.min(...sizes.flatMap((x) => Object.values(x.prices))))} a day</span>
@@ -166,7 +167,7 @@ function PlanStepper() {
               <Group title="How big a plate?">
                 <PortionPlates
                   value={c.portion!}
-                  tile={PLANS.find((p) => p.id === c.plan)?.tile}
+                  tile={written?.tile ?? pictureOf(offer, c.plan!)}
                   options={PORTIONS.map((p) => ({ ...p, kcal: kcalText(sizeFor(offer.sizes, { ...c, portion: p.id })) ?? portionKcal(mediumKcal, p.id), available: planSizes.some((x) => x.tier === TIER_OF[p.id]) }))}
                   onChange={(portion) => pick({ portion })}
                 />
@@ -224,10 +225,10 @@ function PlanStepper() {
         rows={rows}
         quote={quote}
         art={
-          written ? (
+          art ? (
             <div data-carry-summary className="self-center">
               {/* shortcut: Figma has a summary photo for Balanced only; the other plans reuse their card plate. */}
-              <Plate eager src={pictureOf(offer, written.id) ?? (written.id === "balanced" ? summaryPlate : written.plate)} className="-mt-14 w-55" />
+              <Plate eager src={art} className="-mt-14 w-55" />
             </div>
           ) : undefined
         }

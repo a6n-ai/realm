@@ -402,3 +402,35 @@ test("categories list their plans, dishes and servings, and take a new label and
   expect((await svc().categories()).at(-1)).toMatchObject({ key: "lunch", label: "Tiffin", sortOrder: 9 });
   expect(await audits("category.update")).toBe(1);
 });
+
+const newPlan = { name: "High Protein", description: undefined, image: undefined, kcal: { S: 1800, M: 2200, L: 2600 }, protein: { S: 120, M: null, L: 180 }, vegOnly: false };
+const planId = (key: string) => idOf("plans", `key = '${key}'`);
+const dishesOn = (key: string) =>
+  all(`select d.code from dish_plans l join dishes d on d.id = l.dish_id join plans p on p.id = l.plan_id where p.key = '${key}' order by d.code`).then((r) => r.map((x) => x.code));
+
+test("a new plan copies another plan's dishes and recipes, takes every category and can sell a size", async () => {
+  expect(await svc().createPlan({ ...newPlan, copyFromPlanId: await planId("balanced") }, owner)).toEqual({ ok: true });
+  const made = (await svc().staffPlans()).find((p) => p.name === "High Protein")!;
+  expect(made).toMatchObject({ key: "high_protein", active: true, kcal: newPlan.kcal, protein: newPlan.protein });
+  expect(await dishesOn("high_protein")).toEqual(await dishesOn("balanced"));
+  expect(await recipe("D01-LN-N1", "high_protein")).toEqual(await recipe("D01-LN-N1", "balanced"));
+  expect(await offered("D01-LN-N1")).toContain("high_protein");
+  const size = await sizeNamed("balanced-medium-full");
+  expect(await svc().createMealSize({ name: "High Protein Medium", description: undefined, planId: made.id, tier: "M", priceAed: 100, active: true, items: lines(size) }, owner)).toEqual({ ok: true });
+  expect(await audits("plan.create")).toBe(1);
+});
+
+test("a vegetarian new plan leaves out what has meat, and a plan can start with no dishes", async () => {
+  expect(await svc().createPlan({ ...newPlan, vegOnly: true, copyFromPlanId: await planId("balanced") }, owner)).toEqual({ ok: true });
+  expect(await dishesOn("high_protein")).toContain("D01-BF-V1");
+  expect(await dishesOn("high_protein")).not.toContain("D01-LN-N1");
+  expect(await recipe("D01-LN-N1", "high_protein")).toEqual([]);
+  expect(await svc().createPlan({ ...newPlan, name: "Keto" }, owner)).toEqual({ ok: true });
+  expect(await dishesOn("keto")).toEqual([]);
+});
+
+test("a plan name is used once, and a plan is copied only from the same kitchen", async () => {
+  expect(await svc().createPlan({ ...newPlan, name: "balanced" }, owner)).toEqual({ ok: false, code: "name_taken" });
+  expect(await svc("org_other").createPlan({ ...newPlan, copyFromPlanId: await planId("balanced") }, owner)).toEqual({ ok: false, code: "invalid" });
+  expect((await svc().staffPlans()).filter((p) => p.name === "High Protein")).toEqual([]);
+});

@@ -3,9 +3,13 @@ import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
 import { Pager } from "@foundry/ui/admin/pager";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { ConsoleLink } from "@foundry/ui/admin/router";
+import { Button } from "@foundry/ui/admin/button";
+import { Checkbox } from "@foundry/ui/admin/checkbox";
+import { Choice } from "../../../../../components/customers/forms";
 import { Input } from "@foundry/ui/admin/input";
 import { Textarea } from "@foundry/ui/admin/textarea";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { Field } from "../../../../../components/customers/forms";
 import { LINK } from "../../../../../components/link-class";
@@ -14,7 +18,7 @@ import { Panel } from "@foundry/ui/admin/panel";
 import { ListToolbar } from "../../../../../components/page/list-toolbar";
 import { filterRows, listSearch, usePaged } from "../../../../../components/page/paging";
 import { RowActions, StatusBadge } from "../../../../../components/page/row-actions";
-import { catalogPlansFn, setActiveFn, updatePlanFn } from "../../../../../lib/catalog/catalog.fns";
+import { catalogPlansFn, createPlanFn, setActiveFn, updatePlanFn } from "../../../../../lib/catalog/catalog.fns";
 import type { StaffPlanRow } from "../../../../../lib/catalog/service";
 import { errorText } from "../../../../../lib/error-copy";
 
@@ -39,7 +43,7 @@ const n = (v: number | null) => (v === null ? "—" : v.toLocaleString("en-US"))
 function PlansPage() {
   const data = Route.useLoaderData();
   const search = Route.useSearch();
-  const [editing, setEditing] = useState<StaffPlanRow | null>(null);
+  const [editing, setEditing] = useState<StaffPlanRow | "new" | null>(null);
   const paged = usePaged(filterRows(data?.plans ?? [], search, (p) => [p.name, p.description], { status: (p, v) => p.active === (v === "active") }));
   if (!data) return <DeniedState />;
   return (
@@ -51,14 +55,20 @@ function PlansPage() {
         </ConsoleLink>
         .
       </p>
-      <ListToolbar placeholder="Search plans" facets={[{ key: "status", label: "Status", options: [{ value: "active", label: "Active" }, { value: "retired", label: "Retired" }] }]} />
+      <ListToolbar placeholder="Search plans" facets={[{ key: "status", label: "Status", options: [{ value: "active", label: "Active" }, { value: "retired", label: "Retired" }] }]}>
+        {data.canEdit ? (
+          <Button prefix={<PlusIcon />} onClick={() => setEditing("new")}>
+            New plan
+          </Button>
+        ) : null}
+      </ListToolbar>
       <Panel>
         <ResourceTable
           label="Plans"
           rows={paged.rows}
           offset={paged.offset}
           rowKey={(p) => p.id}
-          empty={data.plans.length ? "No plan matches that search." : "No plans yet. Import the workbook to add them."}
+          empty={data.plans.length ? "No plan matches that search." : "No plans yet."}
           columns={[
             { header: "Plan", kind: "name", cell: (p) => (
               <span className="grid whitespace-normal">
@@ -76,7 +86,7 @@ function PlansPage() {
         />
       </Panel>
       <Pager page={paged.page} pages={paged.pages} />
-      {editing ? <PlanDialog key={editing.id} plan={editing} onClose={() => setEditing(null)} /> : null}
+      {editing ? <PlanDialog key={editing === "new" ? "new" : editing.id} plan={editing === "new" ? null : editing} plans={data.plans} onClose={() => setEditing(null)} /> : null}
     </div>
   );
 }
@@ -87,31 +97,32 @@ const TIERS = [
   ["L", "Large"],
 ] as const;
 
-function PlanDialog({ plan, onClose }: { plan: StaffPlanRow; onClose: () => void }) {
-  const [name, setName] = useState(plan.name);
-  const [description, setDescription] = useState(plan.description ?? "");
-  const [image, setImage] = useState(plan.image ?? "");
-  const [kcal, setKcal] = useState({ S: String(plan.kcal.S), M: String(plan.kcal.M), L: String(plan.kcal.L) });
-  const [protein, setProtein] = useState({ S: String(plan.protein.S ?? ""), M: String(plan.protein.M ?? ""), L: String(plan.protein.L ?? "") });
+// `plan` is null for a new one.
+function PlanDialog({ plan, plans, onClose }: { plan: StaffPlanRow | null; plans: StaffPlanRow[]; onClose: () => void }) {
+  const [name, setName] = useState(plan?.name ?? "");
+  const [description, setDescription] = useState(plan?.description ?? "");
+  const [image, setImage] = useState(plan?.image ?? "");
+  const [kcal, setKcal] = useState({ S: String(plan?.kcal.S ?? ""), M: String(plan?.kcal.M ?? ""), L: String(plan?.kcal.L ?? "") });
+  const [protein, setProtein] = useState({ S: String(plan?.protein.S ?? ""), M: String(plan?.protein.M ?? ""), L: String(plan?.protein.L ?? "") });
+  const [vegOnly, setVegOnly] = useState(false);
+  const [copyFrom, setCopyFrom] = useState(plans.find((p) => p.active)?.id ?? "none");
   // An empty protein box is "not set", never 0.
   const grams = (v: string) => (v === "" ? null : Number(v));
   return (
     <FormDialog
-      title={`Edit ${plan.name}`}
-      description="Name, picture and calories show on the public plan builder. Plan text on the home page is fixed."
-      run={() =>
-        updatePlanFn({
-          data: {
-            id: plan.id,
-            name,
-            description: description || undefined,
-            image: image.trim(),
-            kcal: { S: Number(kcal.S), M: Number(kcal.M), L: Number(kcal.L) },
-            protein: { S: grams(protein.S), M: grams(protein.M), L: grams(protein.L) },
-          },
-        })
-      }
-      success="Plan saved"
+      title={plan ? `Edit ${plan.name}` : "New plan"}
+      description={plan ? "Name, picture and calories show on the public plan builder. Plan text on the home page is fixed." : "It goes on sale once it has a meal size. The home and menu pages keep their four written plans."}
+      run={() => {
+        const fields = {
+          name,
+          description: description || undefined,
+          image: image.trim(),
+          kcal: { S: Number(kcal.S), M: Number(kcal.M), L: Number(kcal.L) },
+          protein: { S: grams(protein.S), M: grams(protein.M), L: grams(protein.L) },
+        };
+        return plan ? updatePlanFn({ data: { id: plan.id, ...fields } }) : createPlanFn({ data: { ...fields, vegOnly, copyFromPlanId: copyFrom === "none" ? undefined : copyFrom } });
+      }}
+      success={plan ? "Plan saved" : "Plan added"}
       onClose={onClose}
     >
       <Field id="pln-name" label="Name">
@@ -135,6 +146,17 @@ function PlanDialog({ plan, onClose }: { plan: StaffPlanRow; onClose: () => void
           </Field>
         ))}
       </div>
+      {plan ? null : (
+        <>
+          <Field id="pln-copy" label="Start with the dishes and recipes of">
+            <Choice id="pln-copy" placeholder="Pick a plan" value={copyFrom} onChange={setCopyFrom} options={[...plans.map((p) => ({ value: p.id, label: p.name })), { value: "none", label: "No dishes yet" }]} />
+          </Field>
+          <label className="flex items-center gap-2 text-sm">
+            <Checkbox checked={vegOnly} onCheckedChange={(v) => setVegOnly(v === true)} />
+            Vegetarian only
+          </label>
+        </>
+      )}
     </FormDialog>
   );
 }

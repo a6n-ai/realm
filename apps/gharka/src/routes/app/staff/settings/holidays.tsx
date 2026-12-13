@@ -55,7 +55,7 @@ function HolidaysPage() {
       <div className="-mx-4">
         <ListToolbar placeholder="Search holidays" facets={[{ key: "when", label: "Date", options: [{ value: "upcoming", label: "Upcoming" }, { value: "past", label: "Past" }] }]}>
           {data.canUpdate ? (
-            <Button variant="outline" onClick={() => setAdding(true)} prefix={<PlusIcon />}>
+            <Button onClick={() => setAdding(true)} prefix={<PlusIcon />}>
               Add holiday
             </Button>
           ) : null}
