@@ -5,7 +5,7 @@ import { normalizePhone } from "../../lib/customers/phone";
 import { EMIRATES } from "../../lib/customers/schemas";
 import type { Profile } from "../../lib/subscribe/customer";
 import { saveDeliveryFn } from "../../lib/subscribe/me.fns";
-import { Field } from "./field";
+import { Field, PhoneField } from "./field";
 
 const ERRORS = {
   phone_taken: "We could not save this number. Please contact us.",
@@ -59,18 +59,11 @@ export function DeliveryForm({ profile, onSaved, submitLabel = "Save and continu
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       <Field label="Name" autoComplete="name" maxLength={80} value={v.name} readOnly={!profile.ownName} hint={profile.ownName ? undefined : LOCKED} onChange={set("name")} />
-      <Field
-        label="Phone"
-        name="phone"
-        type="tel"
-        autoComplete="tel"
-        value={v.phone}
-        readOnly={Boolean(profile.phone)}
-        hint={profile.phone ? LOCKED : undefined}
-        onChange={set("phone")}
-        onBlur={() => check("phone")}
-        error={errors.phone}
-      />
+      {profile.phone ? (
+        <Field label="Phone" name="phone" type="tel" value={v.phone} readOnly hint={LOCKED} />
+      ) : (
+        <PhoneField label="Phone" value={v.phone} onChange={(phone) => setV((now) => ({ ...now, phone }))} onBlur={() => check("phone")} error={errors.phone} />
+      )}
       <Field label="Building or villa" name="building" autoComplete="address-line1" value={v.building} onChange={set("building")} onBlur={() => check("building")} error={errors.building} />
       <Field label="Street (optional)" autoComplete="address-line2" value={v.street} onChange={set("street")} />
       <div className="grid grid-cols-2 items-start gap-3">

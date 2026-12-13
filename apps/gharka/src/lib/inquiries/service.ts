@@ -4,7 +4,7 @@ import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
 import { createLeadSourceService } from "../lead-sources/service";
 import { createOwnerService } from "../owners/service";
-import { normalizePhone } from "../customers/phone";
+import { normalizePhone, phoneNeedle } from "../customers/phone";
 import { pageAt } from "../paging";
 import type { CreateInquiryInput, InquiryListInput, InquiryTab, Stage, UpdateInquiryInput } from "./schemas";
 
@@ -94,7 +94,7 @@ export function createInquiryService(db: CrmDb, org: string, now: () => number =
 
   return {
     async list(input: InquiryListInput): Promise<{ rows: InquiryRow[]; page: number; pages: number }> {
-      const like = input.q ? `%${input.q.toLowerCase()}%` : null;
+      const like = input.q ? `%${phoneNeedle(input.q.toLowerCase())}%` : null;
       // Due first by follow-up date; everything else newest first.
       const order = input.tab === "due" ? sql`i.next_follow_up_at ASC` : sql`i.created_at DESC`;
       const where = sql`WHERE i.organization_id = ${org} AND ${tabWhere(input.tab, now())}

@@ -3,6 +3,7 @@ import { type SQL, sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
 import { coinSpend, coinSync, createCoinService } from "../coins/service";
+import { phoneNeedle } from "../customers/phone";
 import { createDeliveryOptionsService } from "../delivery-options/service";
 import { priceOrder } from "../discounts/pricing";
 import { createDiscountService } from "../discounts/service";
@@ -169,7 +170,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
   return {
     async list(input: OrderListInput): Promise<{ rows: OrderRow[]; page: number; pages: number }> {
       const t = await today();
-      const like = input.q ? `%${input.q.toLowerCase()}%` : null;
+      const like = input.q ? `%${phoneNeedle(input.q.toLowerCase())}%` : null;
       const where = sql`WHERE o.organization_id = ${org} AND ${tabWhere(input.tab, t)}
         ${input.customerId ? sql`AND o.customer_id = ${input.customerId}` : sql``}
         ${input.plan ? sql`AND o.plan_key = ${input.plan}` : sql``}

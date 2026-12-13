@@ -71,7 +71,7 @@ test("two tabs signing in at once leave one record", async () => {
 });
 
 test("a phone written another way still belongs to its record", async () => {
-  await record("cus_1", { phone: "0501234567" });
+  await record("cus_1", { phone: "+971501234567" });
   const id = await linked();
   expect(await saveDelivery(db(), TEST_ORG, id, asha.id, { phone: "050-123-4567", address })).toEqual({ ok: false, code: "phone_taken" });
   expect((await profileOf(db(), TEST_ORG, id)).address).toBeNull();

@@ -34,7 +34,7 @@ test("create stores the first address as default and audits", async () => {
   const res = await svc().create({ name: "Asha", phone: "050 123 4567", address: home }, owner);
   expect(res.ok).toBe(true);
   const c = await svc().get(res.ok ? res.id : "");
-  expect(c?.phone).toBe("0501234567");
+  expect(c?.phone).toBe("+971501234567");
   expect(c?.area).toBe("Al Barsha");
   expect(c?.addresses.map((a) => a.isDefault)).toEqual([true]);
   const { results } = await env.DB.prepare("select action from audit_log").all();

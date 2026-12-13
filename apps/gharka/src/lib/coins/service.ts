@@ -3,6 +3,7 @@ import { makeCode, normalizeCode } from "@foundry/shortlinks/code";
 import { type SQL, sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
+import { phoneNeedle } from "../customers/phone";
 import { pageAt } from "../paging";
 import { DEFAULT_RULES } from "../rules";
 import type { CoinListInput, CoinSettings, GiveCoinsInput } from "./schemas";
@@ -131,7 +132,7 @@ export function createCoinService(db: CrmDb, org: string, now: () => number = Da
   }
 
   const search = (q: string | undefined, ...columns: SQL[]) =>
-    q ? sql`AND (${sql.join(columns.map((c) => sql`lower(${c}) LIKE ${`%${q.toLowerCase()}%`}`), sql` OR `)})` : sql``;
+    q ? sql`AND (${sql.join(columns.map((c) => sql`lower(${c}) LIKE ${`%${phoneNeedle(q.toLowerCase())}%`}`), sql` OR `)})` : sql``;
 
   // Matching on a hidden phone number would confirm it.
   const phoneColumn = (may: readonly string[]) => (may.includes("customer:read") ? [sql`c.phone`] : []);

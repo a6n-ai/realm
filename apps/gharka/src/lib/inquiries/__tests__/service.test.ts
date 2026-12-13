@@ -75,7 +75,7 @@ test("convert: customer from the lead, then the order marks it converted, once",
 });
 
 test("convert reuses a customer with the same phone", async () => {
-  await env.DB.prepare("insert into customers (id, created_at, updated_at, organization_id, name, phone) values ('cus_x', ?, ?, ?, 'Ravi S', '0507654321')").bind(NOW, NOW, TEST_ORG).run();
+  await env.DB.prepare("insert into customers (id, created_at, updated_at, organization_id, name, phone) values ('cus_x', ?, ?, ?, 'Ravi S', '+971507654321')").bind(NOW, NOW, TEST_ORG).run();
   expect(await svc().customerFor(await lead(), owner)).toEqual({ ok: true, id: "cus_x" });
 });
 

@@ -2,6 +2,7 @@ import { atomic, newId } from "@foundry/database";
 import { sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
+import { phoneNeedle } from "../customers/phone";
 import { pageAt } from "../paging";
 import { owedOf, recomputePaymentStatus } from "../payments/service";
 import type { AdjustWalletInput, WalletListInput } from "./schemas";
@@ -21,7 +22,7 @@ export function createWalletService(db: CrmDb, org: string, now: () => number = 
   return {
     /** Customers who have ever had a wallet movement, largest balance first. */
     async list(input: WalletListInput): Promise<{ rows: WalletBalanceRow[]; page: number; pages: number; totalAed: number }> {
-      const like = input.q ? `%${input.q.toLowerCase()}%` : null;
+      const like = input.q ? `%${phoneNeedle(input.q.toLowerCase())}%` : null;
       const grouped = sql`FROM wallet_entries w JOIN customers c ON c.id = w.customer_id
         WHERE w.organization_id = ${org} ${like ? sql`AND (lower(c.name) LIKE ${like} OR c.phone LIKE ${like})` : sql``}
         GROUP BY w.customer_id

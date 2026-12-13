@@ -4,7 +4,7 @@ import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
 import { createLeadSourceService } from "../lead-sources/service";
 import { pageAt } from "../paging";
-import { normalizePhone } from "./phone";
+import { normalizePhone, phoneNeedle } from "./phone";
 import type { AddressInput, CreateCustomerInput, ListInput, UpdateCustomerInput } from "./schemas";
 
 export const PAGE_SIZE = 25;
@@ -56,7 +56,7 @@ export function createCustomerService(db: CrmDb, org: string) {
 
   return {
     async list(input: ListInput): Promise<{ rows: CustomerRow[]; page: number; pages: number }> {
-      const like = input.q ? `%${input.q.toLowerCase()}%` : null;
+      const like = input.q ? `%${phoneNeedle(input.q.toLowerCase())}%` : null;
       const from = sql`FROM customers c
         LEFT JOIN customer_addresses a ON a.customer_id = c.id AND a.is_default = 1
         WHERE c.organization_id = ${org}

@@ -8,6 +8,7 @@ import { toast } from "@foundry/ui/admin/toast";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { Field } from "../../../../components/customers/forms";
+import { PHONE_COUNTRY } from "../../../../lib/customers/phone";
 import { errorText } from "../../../../lib/error-copy";
 import type { PauseLimits } from "../../../../lib/orders/pause-limits";
 import { deliverySettingsFn, saveGeneralFn, savePauseLimitsFn } from "../../../../lib/settings/settings.fns";
@@ -133,7 +134,7 @@ function TimeAndRegionCard({ general, canUpdate }: { general: { timeZone: string
             <p id="currency-hint" className="text-xs text-muted-foreground">All amounts are in UAE dirhams.</p>
           </Field>
           <Field id="phone-country" label="Phone country">
-            <Input id="phone-country" readOnly value="United Arab Emirates (+971)" />
+            <Input id="phone-country" readOnly value={PHONE_COUNTRY.label} />
           </Field>
         </div>
       </SettingsCard>
