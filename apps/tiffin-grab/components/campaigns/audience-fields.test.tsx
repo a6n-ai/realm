@@ -57,10 +57,22 @@ describe("audienceSlot", () => {
     tick("FoodMonksMailPart1");
     fireEvent.change(screen.getByRole("searchbox", { name: "Search lists and groups" }), { target: { value: "nov" } });
     expect(screen.queryByRole("checkbox", { name: "FoodMonksMailPart1" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Select all lists" }));
+    tick("Select all lists");
     expect(last().lists).toEqual(["ctl_monks", "ctl_nov"]);
-    fireEvent.click(screen.getByRole("button", { name: "Clear lists" }));
+    tick("Select all lists");
     expect(last().lists).toEqual(["ctl_monks"]);
+  });
+
+  it("shows the newest eight lists and any ticked one until asked for the rest", () => {
+    const lists = Array.from({ length: 11 }, (_, i) => ({ id: `ctl_${i}`, name: `List ${i}`, size: i, createdAt: 0 }));
+    setup({ value: 'mix:{"l":["ctl_10"]}', options: { lists, groups: [] } });
+    expect(screen.getByRole("checkbox", { name: "List 7" })).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "List 8" })).not.toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "List 10" })).toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "Show all 11 lists" }));
+    expect(screen.getByRole("checkbox", { name: "List 8" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Show fewer" }));
+    expect(screen.queryByRole("checkbox", { name: "List 8" })).not.toBeInTheDocument();
   });
 
   it("builds a segment from its fields", () => {

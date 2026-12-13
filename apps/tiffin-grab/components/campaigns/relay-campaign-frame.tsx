@@ -11,7 +11,7 @@ import { BackToCampaigns } from "./back-to-campaigns";
 /** A campaign's own page: the way back to the list above a card holding the screen. */
 export function RelayCampaignFrame({ brand, title, children }: { brand: Brand; title: string; children: ReactNode }) {
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-24">
       <BackToCampaigns href={relayPath(brand, { kind: "list" })} />
       <SectionCard title={title}>{children}</SectionCard>
     </div>

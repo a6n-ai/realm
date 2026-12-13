@@ -1,7 +1,10 @@
 "use client";
 
 import { Button } from "@foundry/ui/button";
-import { Checkbox } from "@foundry/ui/checkbox";
+import { Checkbox } from "@foundry/ui/admin/checkbox";
+import { SearchInput } from "@foundry/ui/admin/search-input";
+import { ShowMore } from "@foundry/ui/admin/show-more";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@foundry/ui/admin/table";
 import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
 import { Skeleton } from "@foundry/ui/skeleton";
@@ -21,18 +24,6 @@ const num = (raw: string): number | undefined => {
 const day = (at: number) => new Date(at).toLocaleDateString("en-CA", { month: "short", day: "numeric" });
 
 const toggle = (ids: string[], id: string) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
-
-function Row({ id, label, meta, checked, disabled, onToggle }: { id: string; label: string; meta?: ReactNode; checked: boolean; disabled: boolean; onToggle: () => void }) {
-  return (
-    <div className="flex items-center gap-2 text-sm">
-      <Checkbox id={id} checked={checked} disabled={disabled} onCheckedChange={onToggle} />
-      <label htmlFor={id} className="min-w-0 flex-1 truncate">
-        {label}
-      </label>
-      {meta}
-    </div>
-  );
-}
 
 /** How many people the choice reaches, asked again a moment after it stops changing. */
 function Reach({ value, count }: { value: string | null; count: CountAudience }) {
@@ -74,9 +65,54 @@ function Reach({ value, count }: { value: string | null; count: CountAudience })
     );
   }
   return (
-    <p role="status" className="text-sm font-medium">
+    <p role="status" className="text-2xl font-semibold tracking-tight tabular-nums">
       About {result.n.toLocaleString("en-CA")} people
     </p>
+  );
+}
+
+/** How many lists show before "Show all": the newest ones are the ones picked most. */
+const FIRST_LISTS = 8;
+
+/** A framed table of things to tick, one per row. */
+function Picks({ label, head, children }: { label: string; head: ReactNode; children: ReactNode }) {
+  return (
+    <section aria-label={label} className="overflow-hidden rounded-xl border bg-card">
+      <Table>
+        <TableHeader>
+          <TableRow className="bg-muted/40">{head}</TableRow>
+        </TableHeader>
+        <TableBody interactive>{children}</TableBody>
+      </Table>
+    </section>
+  );
+}
+
+const Note = ({ children }: { children: ReactNode }) => (
+  <TableRow>
+    <TableCell colSpan={3} className="text-muted-foreground">
+      {children}
+    </TableCell>
+  </TableRow>
+);
+
+function Pick({ id, label, meta, checked, disabled, onToggle }: { id: string; label: string; meta: ReactNode[]; checked: boolean; disabled: boolean; onToggle: () => void }) {
+  return (
+    <TableRow>
+      <TableCell className="w-full max-w-0">
+        <div className="flex items-center gap-3">
+          <Checkbox id={id} checked={checked} disabled={disabled} onChange={onToggle} />
+          <label htmlFor={id} className="min-w-0 flex-1 cursor-pointer truncate">
+            {label}
+          </label>
+        </div>
+      </TableCell>
+      {meta.map((m, i) => (
+        <TableCell key={i} className="text-right whitespace-nowrap text-muted-foreground tabular-nums">
+          {m}
+        </TableCell>
+      ))}
+    </TableRow>
   );
 }
 
@@ -85,6 +121,7 @@ export function AudienceFields({ value, onChange, readOnly, options, count }: Au
   const [segmentOn, setSegmentOn] = useState(() => Object.keys(selection.segment).length > 0);
   const [since, setSince] = useState(() => (selection.segment.lastOrderAfter ? new Date(selection.segment.lastOrderAfter).toISOString().slice(0, 10) : ""));
   const [search, setSearch] = useState("");
+  const [all, setAll] = useState(false);
 
   const change = (patch: Partial<Selection>) => {
     const next = { ...selection, ...patch };
@@ -97,20 +134,28 @@ export function AudienceFields({ value, onChange, readOnly, options, count }: Au
   const matches = <T extends { name: string }>(rows: T[]) => rows.filter((r) => r.name.toLowerCase().includes(needle));
   const lists = matches(options.lists);
   const groups = matches(options.groups);
-  const shownIds = lists.map((l) => l.id);
+  // A search shows everything it finds; otherwise a ticked list is never hidden.
+  const shown = all || needle ? lists : lists.filter((l, i) => i < FIRST_LISTS || selection.lists.includes(l.id));
+  const found = lists.map((l) => l.id);
+  const ticked = found.filter((id) => selection.lists.includes(id)).length;
 
   return (
-    <div className="grid gap-6">
-      <div className="flex min-h-7 items-center justify-between gap-3">
-        <Reach value={audienceValue(selection)} count={count} />
+    <div className="grid w-full max-w-3xl gap-4">
+      <div className="grid gap-1">
+        <div className="flex min-h-8 items-center">
+          <Reach value={audienceValue(selection)} count={count} />
+        </div>
         <p className="text-xs text-muted-foreground">Each person is mailed once. Unsubscribed people are skipped.</p>
       </div>
 
-      <div className="grid gap-3">
-        <Row id="aud-active" label="Active customers" checked={selection.active} disabled={readOnly} onToggle={() => change({ active: !selection.active })} />
-        <Row
+      <SearchInput aria-label="Search lists and groups" placeholder="Search lists and groups" value={search} onValueChange={setSearch} />
+
+      <Picks label="Customers" head={<TableHead colSpan={3}>Customers</TableHead>}>
+        <Pick id="aud-active" label="Active customers" meta={[]} checked={selection.active} disabled={readOnly} onToggle={() => change({ active: !selection.active })} />
+        <Pick
           id="aud-segment"
           label="A segment of customers"
+          meta={[]}
           checked={segmentOn}
           disabled={readOnly}
           onToggle={() => {
@@ -122,104 +167,116 @@ export function AudienceFields({ value, onChange, readOnly, options, count }: Au
           }}
         />
         {segmentOn ? (
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="grid gap-1.5">
-              <Label htmlFor="aud-min-orders">Minimum orders</Label>
-              <Input id="aud-min-orders" inputMode="numeric" placeholder="any" disabled={readOnly} defaultValue={selection.segment.minOrderCount ?? ""} onChange={(e) => edit({ minOrderCount: num(e.target.value) })} />
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="aud-min-spend">Minimum total spend</Label>
-              <Input id="aud-min-spend" inputMode="decimal" placeholder="any" disabled={readOnly} defaultValue={selection.segment.minTotalSpend ?? ""} onChange={(e) => edit({ minTotalSpend: num(e.target.value) })} />
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="aud-since">Ordered since</Label>
-              <Input
-                id="aud-since"
-                type="date"
-                disabled={readOnly}
-                value={since}
-                onChange={(e) => {
-                  setSince(e.target.value);
-                  edit({ lastOrderAfter: e.target.value ? new Date(e.target.value).getTime() : undefined });
-                }}
-              />
-            </div>
-          </div>
+          <TableRow>
+            <TableCell colSpan={3}>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="grid gap-1.5">
+                  <Label htmlFor="aud-min-orders">Minimum orders</Label>
+                  <Input id="aud-min-orders" inputMode="numeric" placeholder="any" disabled={readOnly} defaultValue={selection.segment.minOrderCount ?? ""} onChange={(e) => edit({ minOrderCount: num(e.target.value) })} />
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="aud-min-spend">Minimum total spend</Label>
+                  <Input id="aud-min-spend" inputMode="decimal" placeholder="any" disabled={readOnly} defaultValue={selection.segment.minTotalSpend ?? ""} onChange={(e) => edit({ minTotalSpend: num(e.target.value) })} />
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="aud-since">Ordered since</Label>
+                  <Input
+                    id="aud-since"
+                    type="date"
+                    disabled={readOnly}
+                    value={since}
+                    onChange={(e) => {
+                      setSince(e.target.value);
+                      edit({ lastOrderAfter: e.target.value ? new Date(e.target.value).getTime() : undefined });
+                    }}
+                  />
+                </div>
+              </div>
+            </TableCell>
+          </TableRow>
         ) : null}
-      </div>
+      </Picks>
 
-      <Input type="search" aria-label="Search lists and groups" placeholder="Search lists and groups" value={search} onChange={(e) => setSearch(e.target.value)} />
-
-      <section className="grid gap-3" aria-label="Saved lists">
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="text-sm font-medium">Saved lists</h3>
-          {readOnly || lists.length === 0 ? null : (
-            <div className="flex gap-1">
-              <Button type="button" variant="ghost" onClick={() => change({ lists: [...new Set([...selection.lists, ...shownIds])] })}>
-                Select all lists
-              </Button>
-              <Button type="button" variant="ghost" onClick={() => change({ lists: selection.lists.filter((id) => !shownIds.includes(id)) })}>
-                Clear lists
-              </Button>
-            </div>
-          )}
-        </div>
+      <Picks
+        label="Saved lists"
+        head={
+          <>
+            <TableHead className="w-full">
+              <div className="flex items-center gap-3">
+                <Checkbox
+                  aria-label="Select all lists"
+                  checked={found.length > 0 && ticked === found.length}
+                  indeterminate={ticked > 0 && ticked < found.length}
+                  disabled={readOnly || found.length === 0}
+                  onChange={() => change({ lists: ticked === found.length ? selection.lists.filter((id) => !found.includes(id)) : [...new Set([...selection.lists, ...found])] })}
+                />
+                Saved lists
+              </div>
+            </TableHead>
+            <TableHead className="text-right">People</TableHead>
+            <TableHead className="text-right">Saved</TableHead>
+          </>
+        }
+      >
         {options.lists.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <Note>
             No saved lists yet.{" "}
             <Link href="/dashboard/notifications/contact-lists/import" className="underline underline-offset-4">
               Import a list
             </Link>
-          </p>
+          </Note>
         ) : lists.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No list matches the search.</p>
+          <Note>No list matches the search.</Note>
         ) : (
-          <div className="grid max-h-72 gap-3 overflow-y-auto pr-2">
-            {lists.map((l) => (
-              <Row
-                key={l.id}
-                id={`aud-list-${l.id}`}
-                label={l.name}
-                checked={selection.lists.includes(l.id)}
-                disabled={readOnly}
-                onToggle={() => change({ lists: toggle(selection.lists, l.id) })}
-                meta={
-                  <span className="flex gap-3 text-xs text-muted-foreground tabular-nums">
-                    <span>{l.size.toLocaleString("en-CA")}</span>
-                    <span className="w-14 text-right">{day(l.createdAt)}</span>
-                  </span>
-                }
-              />
-            ))}
-          </div>
+          shown.map((l) => (
+            <Pick
+              key={l.id}
+              id={`aud-list-${l.id}`}
+              label={l.name}
+              meta={[l.size.toLocaleString("en-CA"), day(l.createdAt)]}
+              checked={selection.lists.includes(l.id)}
+              disabled={readOnly}
+              onToggle={() => change({ lists: toggle(selection.lists, l.id) })}
+            />
+          ))
         )}
-      </section>
+      </Picks>
+      {!needle && lists.length > FIRST_LISTS ? (
+        <ShowMore type="button" expanded={all} showMoreLabel={`Show all ${lists.length} lists`} showLessLabel="Show fewer" onClick={() => setAll(!all)} />
+      ) : null}
 
-      <section className="grid gap-3" aria-label="Customer groups">
-        <h3 className="text-sm font-medium">Customer groups</h3>
+      <Picks
+        label="Customer groups"
+        head={
+          <>
+            <TableHead className="w-full">Customer groups</TableHead>
+            <TableHead className="text-right">People</TableHead>
+          </>
+        }
+      >
         {options.groups.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <Note>
             No customer groups yet.{" "}
             <Link href="/dashboard/customer-groups" className="underline underline-offset-4">
               Create a group
             </Link>
-          </p>
+          </Note>
         ) : groups.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No group matches the search.</p>
+          <Note>No group matches the search.</Note>
         ) : (
           groups.map((g) => (
-            <Row
+            <Pick
               key={g.id}
               id={`aud-group-${g.id}`}
               label={g.name}
+              meta={[g.size.toLocaleString("en-CA")]}
               checked={selection.groups.includes(g.id)}
               disabled={readOnly}
               onToggle={() => change({ groups: toggle(selection.groups, g.id) })}
-              meta={<span className="text-xs text-muted-foreground tabular-nums">{g.size.toLocaleString("en-CA")}</span>}
             />
           ))
         )}
-      </section>
+      </Picks>
     </div>
   );
 }
