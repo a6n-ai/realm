@@ -81,6 +81,11 @@ function HomePage() {
                 <Link to="/app/support" search={{ order: undefined }} className={cn(buttonVariants({ variant: "ghost" }), "min-h-11 rounded-full px-6")}>
                   Support
                 </Link>
+                {me.coins !== 0 || me.referrals ? (
+                  <Link to="/app/coins" className={cn(buttonVariants({ variant: "ghost" }), "min-h-11 rounded-full px-6")}>
+                    Coins
+                  </Link>
+                ) : null}
                 <Link to="/app/account" className={cn(buttonVariants({ variant: "ghost" }), "min-h-11 rounded-full px-6")}>
                   Account
                 </Link>

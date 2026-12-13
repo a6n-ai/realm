@@ -1,18 +1,21 @@
 import { Button, buttonVariants } from "@foundry/ui/button";
+import { Checkbox } from "@foundry/ui/checkbox";
 import { cn } from "@foundry/ui/cn";
 import { useEffect, useState } from "react";
 import type { Profile } from "../../lib/subscribe/customer";
 import { overlapFn, placeOrderFn } from "../../lib/subscribe/me.fns";
+import { spendLabel, type useUsableCoins } from "../coins/use-coins";
 
 const REFUSED: Record<string, string> = {
   already_waiting: "You already have an order waiting for our approval.",
   overlap: "These dates overlap your current plan. Pick a later start date.",
   start_too_soon: "That start date is now too soon. Pick a later one.",
   signed_out: "Sign in again to place your order.",
+  coins_changed: "Your coin balance just changed. Check the total and try again.",
 };
 
 /** Step 6. Cash on delivery places an order that staff then approve; card stays locked until Stripe is connected and tested. */
-export function Review({ profile, cod, mealSizeId, meals, days, start, freq, homeUrl, onPickDate, onEdit }: { profile: Profile; cod: boolean; mealSizeId?: string; meals: string; days: number; start: string; freq?: string; homeUrl: string; onPickDate: () => void; onEdit: () => void }) {
+export function Review({ profile, cod, mealSizeId, meals, days, start, freq, homeUrl, coins, onPickDate, onEdit }: { profile: Profile; cod: boolean; mealSizeId?: string; meals: string; days: number; start: string; freq?: string; homeUrl: string; coins: ReturnType<typeof useUsableCoins>; onPickDate: () => void; onEdit: () => void }) {
   const [clash, setClash] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [placed, setPlaced] = useState(false);
@@ -23,9 +26,10 @@ export function Review({ profile, cod, mealSizeId, meals, days, start, freq, hom
     setPlacing(true);
     setRefused(null);
     try {
-      const res = await placeOrderFn({ data: { mealSizeId, days, start, freq, meals: meals.split(",") } });
-      if (res.ok) setPlaced(true);
-      else setRefused(REFUSED[res.code] ?? "We could not place the order. Check your plan and try again.");
+      const res = await placeOrderFn({ data: { mealSizeId, days, start, freq, meals: meals.split(","), useCoins: coins.on } });
+      if (res.ok) return setPlaced(true);
+      if (res.code === "coins_changed") coins.reload();
+      setRefused(REFUSED[res.code] ?? "We could not place the order. Check your plan and try again.");
     } catch {
       setRefused("We could not place the order. Try again.");
     } finally {
@@ -76,6 +80,12 @@ export function Review({ profile, cod, mealSizeId, meals, days, start, freq, hom
         </p>
       ) : null}
       <div className="flex flex-col gap-3 border-t border-border pt-6">
+        {cod && coins.usable ? (
+          <label className="flex min-h-11 items-center gap-3 type-body">
+            <Checkbox checked={coins.on} onCheckedChange={(on) => coins.setTicked(on === true)} />
+            {spendLabel(coins.usable)}
+          </label>
+        ) : null}
         {cod ? (
           <Button size="lg" className="h-12 w-full rounded-full" disabled={placing || clash || !mealSizeId} onClick={() => void place()}>
             {placing ? "Placing your order" : "Order, pay cash on delivery"}

@@ -6,12 +6,14 @@ import { Textarea } from "@foundry/ui/admin/textarea";
 import { toast } from "@foundry/ui/admin/toast";
 import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useState } from "react";
+import { customerCoinsFn } from "../../lib/coins/coins.fns";
 import { errorText } from "../../lib/error-copy";
 import { createOrderFn, newOrderDataFn } from "../../lib/orders/orders.fns";
 import { DURATIONS, firstDeliveryFrom, formatAed, formatDay, fromIso, isDeliveryDay, lastDelivery, toIso } from "../../lib/plan-builder";
 import { pickHint, pickKey } from "../../lib/orders/meal-pick";
 import { deliveryDaysLabel, orderRules } from "../../lib/rules";
 import { pctText, priceOrder } from "../../lib/discounts/pricing";
+import { spendLabel, useUsableCoins } from "../coins/use-coins";
 import { Choice, Field } from "../customers/forms";
 import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
 
@@ -97,6 +99,7 @@ function OrderForm({
   // Display only: the server prices the order again from the meal size.
   const quote = size && dayPrice !== undefined && n > 0 ? priceOrder(Math.round(dayPrice * 100), n, data.discounts, { frequencyId: frequency?.id, mealSizeId: size.id, maxPct: data.maxDiscountPct }) : null;
   const total = quote ? quote.total / 100 : null;
+  const coins = useUsableCoins(customerId && total !== null ? `${customerId}:${total}` : null, () => customerCoinsFn({ data: { customerId, subtotalAed: total! } }));
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -106,8 +109,11 @@ function OrderForm({
     if (!size) return setError("Pick a meal size.");
     setPending(true);
     try {
-      const res = await createOrderFn({ data: { customerId, mealSizeId: size.id, meals: picked, days: n, frequencyId: frequency?.id, startDate: start, addressId: address || undefined, notes, inquiryId } });
-      if (!res.ok) return setError(errorText(new Error(res.code)));
+      const res = await createOrderFn({ data: { customerId, mealSizeId: size.id, meals: picked, days: n, frequencyId: frequency?.id, startDate: start, addressId: address || undefined, notes, inquiryId, useCoins: coins.on } });
+      if (!res.ok) {
+        if (res.code === "coins_changed") coins.reload();
+        return setError(errorText(new Error(res.code)));
+      }
       toast.success("Order created");
       await router.invalidate();
       onClose();
@@ -132,6 +138,7 @@ function OrderForm({
             onChange={(v) => {
               setCustomerId(v);
               setAddressId("");
+              coins.setTicked(false);
             }}
             placeholder="Pick a customer"
             options={data.customers.map((c) => ({ value: c.id, label: c.phone ? `${c.name} · ${c.phone}` : c.name }))}
@@ -217,11 +224,16 @@ function OrderForm({
         <div className="grid content-end gap-1 text-sm">
           <p className="text-muted-foreground">{validStart && n > 0 ? `Last delivery ${formatDay(lastDelivery(fromIso(start), n, rules))}` : "Pick a delivery day"}</p>
           <p className="grid justify-items-end">
-            <span className="font-mono text-base tabular-nums">{total === null ? "—" : formatAed(total)}</span>
+            <span className="font-mono text-base tabular-nums">{total === null ? "—" : formatAed(Math.round((total - coins.offAed) * 100) / 100)}</span>
             {quote && quote.discount > 0 ? <span className="text-xs text-muted-foreground">{`${quote.discountLabel}: ${pctText(quote.discountPct)} off`}</span> : null}
           </p>
         </div>
       </div>
+      {coins.usable ? (
+        <Checkbox checked={coins.on} onChange={coins.setTicked}>
+          {spendLabel(coins.usable)}
+        </Checkbox>
+      ) : null}
       <Field id="ord-notes" label="Notes (optional)">
         <Textarea id="ord-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
       </Field>

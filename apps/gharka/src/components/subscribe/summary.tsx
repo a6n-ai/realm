@@ -78,7 +78,7 @@ export const totalText = (quote: Quote | null | undefined) => (quote ? formatAed
 
 export type SummaryRow = [label: string, value: string, note?: ReactNode];
 
-export function PlanSummary({ planName, line, rows, quote, art }: { planName: string; line: string; rows: SummaryRow[]; quote: Quote | null | undefined; art?: ReactNode }) {
+export function PlanSummary({ planName, line, rows, quote, art }: { planName: string; line: string; rows: SummaryRow[]; quote: (Quote & { coinsAed?: number }) | null | undefined; art?: ReactNode }) {
   return (
     <aside aria-label="Your plan" className="max-lg:hidden lg:pt-10">
       <div className={cn(CARD, "flex flex-col gap-4 px-6 pb-6 sm:px-8 lg:sticky lg:top-4", art ? "mt-14" : "pt-8")}>
@@ -101,6 +101,12 @@ export function PlanSummary({ planName, line, rows, quote, art }: { planName: st
             <div className="flex justify-between gap-4">
               <dt className="text-muted-foreground">{quote.discountLabel}</dt>
               <dd className="type-label font-medium text-brand">-{formatAed(quote.discountAed)}</dd>
+            </div>
+          ) : null}
+          {quote?.coinsAed ? (
+            <div className="flex justify-between gap-4">
+              <dt className="text-muted-foreground">Coins</dt>
+              <dd className="type-label font-medium text-brand">-{formatAed(quote.coinsAed)}</dd>
             </div>
           ) : null}
         </dl>

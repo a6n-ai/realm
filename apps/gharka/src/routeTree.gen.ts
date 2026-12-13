@@ -21,6 +21,7 @@ import { Route as PublicTermsRouteImport } from './routes/_public/terms'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as AppIndexRouteImport } from './routes/app/index'
 import { Route as AppAccountRouteImport } from './routes/app/account'
+import { Route as AppCoinsRouteImport } from './routes/app/coins'
 import { Route as AppForgotPasswordRouteImport } from './routes/app/forgot-password'
 import { Route as AppHomeRouteImport } from './routes/app/home'
 import { Route as AppLoginRouteImport } from './routes/app/login'
@@ -29,10 +30,13 @@ import { Route as AppSignupRouteImport } from './routes/app/signup'
 import { Route as AppStaffRouteImport } from './routes/app/staff'
 import { Route as AppSubscribeRouteImport } from './routes/app/subscribe'
 import { Route as QCodeRouteImport } from './routes/q.$code'
+import { Route as RCodeRouteImport } from './routes/r.$code'
 import { Route as PublicDishesIndexRouteImport } from './routes/_public/dishes.index'
 import { Route as PublicDishesSlugRouteImport } from './routes/_public/dishes.$slug'
 import { Route as PublicPlansIndexRouteImport } from './routes/_public/plans.index'
 import { Route as PublicPlansPlanRouteImport } from './routes/_public/plans.$plan'
+import { Route as PublicReferIndexRouteImport } from './routes/_public/refer.index'
+import { Route as PublicReferCodeRouteImport } from './routes/_public/refer.$code'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiStripeOrgRouteImport } from './routes/api/stripe/$org'
 import { Route as AppDeliveriesOrderIdRouteImport } from './routes/app/deliveries.$orderId'
@@ -157,6 +161,11 @@ const AppAccountRoute = AppAccountRouteImport.update({
   path: '/app/account',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppCoinsRoute = AppCoinsRouteImport.update({
+  id: '/app/coins',
+  path: '/app/coins',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppForgotPasswordRoute = AppForgotPasswordRouteImport.update({
   id: '/app/forgot-password',
   path: '/app/forgot-password',
@@ -197,6 +206,11 @@ const QCodeRoute = QCodeRouteImport.update({
   path: '/q/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RCodeRoute = RCodeRouteImport.update({
+  id: '/r/$code',
+  path: '/r/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PublicDishesIndexRoute = PublicDishesIndexRouteImport.update({
   id: '/dishes/',
   path: '/dishes/',
@@ -215,6 +229,16 @@ const PublicPlansIndexRoute = PublicPlansIndexRouteImport.update({
 const PublicPlansPlanRoute = PublicPlansPlanRouteImport.update({
   id: '/plans/$plan',
   path: '/plans/$plan',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicReferIndexRoute = PublicReferIndexRouteImport.update({
+  id: '/refer/',
+  path: '/refer/',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicReferCodeRoute = PublicReferCodeRouteImport.update({
+  id: '/refer/$code',
+  path: '/refer/$code',
   getParentRoute: () => PublicRoute,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
@@ -573,6 +597,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof PublicTermsRoute
   '/api/health': typeof ApiHealthRoute
   '/app/account': typeof AppAccountRoute
+  '/app/coins': typeof AppCoinsRoute
   '/app/forgot-password': typeof AppForgotPasswordRoute
   '/app/home': typeof AppHomeRoute
   '/app/login': typeof AppLoginRoute
@@ -581,10 +606,12 @@ export interface FileRoutesByFullPath {
   '/app/staff': typeof AppStaffRouteWithChildren
   '/app/subscribe': typeof AppSubscribeRoute
   '/q/$code': typeof QCodeRoute
+  '/r/$code': typeof RCodeRoute
   '/app/': typeof AppIndexRoute
   '/app/staff/organization': typeof AppStaffOrganizationRouteRouteWithChildren
   '/dishes/$slug': typeof PublicDishesSlugRoute
   '/plans/$plan': typeof PublicPlansPlanRoute
+  '/refer/$code': typeof PublicReferCodeRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/stripe/$org': typeof ApiStripeOrgRoute
   '/app/deliveries/$orderId': typeof AppDeliveriesOrderIdRoute
@@ -603,6 +630,7 @@ export interface FileRoutesByFullPath {
   '/app/support/$ticketId': typeof AppSupportTicketIdRoute
   '/dishes/': typeof PublicDishesIndexRoute
   '/plans/': typeof PublicPlansIndexRoute
+  '/refer/': typeof PublicReferIndexRoute
   '/app/staff/': typeof AppStaffIndexRoute
   '/app/support/': typeof AppSupportIndexRoute
   '/app/staff/campaigns/$id': typeof AppStaffCampaignsIdRoute
@@ -661,6 +689,7 @@ export interface FileRoutesByTo {
   '/terms': typeof PublicTermsRoute
   '/api/health': typeof ApiHealthRoute
   '/app/account': typeof AppAccountRoute
+  '/app/coins': typeof AppCoinsRoute
   '/app/forgot-password': typeof AppForgotPasswordRoute
   '/app/home': typeof AppHomeRoute
   '/app/login': typeof AppLoginRoute
@@ -668,10 +697,12 @@ export interface FileRoutesByTo {
   '/app/signup': typeof AppSignupRoute
   '/app/subscribe': typeof AppSubscribeRoute
   '/q/$code': typeof QCodeRoute
+  '/r/$code': typeof RCodeRoute
   '/': typeof PublicIndexRoute
   '/app': typeof AppIndexRoute
   '/dishes/$slug': typeof PublicDishesSlugRoute
   '/plans/$plan': typeof PublicPlansPlanRoute
+  '/refer/$code': typeof PublicReferCodeRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/stripe/$org': typeof ApiStripeOrgRoute
   '/app/deliveries/$orderId': typeof AppDeliveriesOrderIdRoute
@@ -687,6 +718,7 @@ export interface FileRoutesByTo {
   '/app/support/$ticketId': typeof AppSupportTicketIdRoute
   '/dishes': typeof PublicDishesIndexRoute
   '/plans': typeof PublicPlansIndexRoute
+  '/refer': typeof PublicReferIndexRoute
   '/app/staff': typeof AppStaffIndexRoute
   '/app/support': typeof AppSupportIndexRoute
   '/app/staff/campaigns/$id': typeof AppStaffCampaignsIdRoute
@@ -747,6 +779,7 @@ export interface FileRoutesById {
   '/_public/terms': typeof PublicTermsRoute
   '/api/health': typeof ApiHealthRoute
   '/app/account': typeof AppAccountRoute
+  '/app/coins': typeof AppCoinsRoute
   '/app/forgot-password': typeof AppForgotPasswordRoute
   '/app/home': typeof AppHomeRoute
   '/app/login': typeof AppLoginRoute
@@ -755,11 +788,13 @@ export interface FileRoutesById {
   '/app/staff': typeof AppStaffRouteWithChildren
   '/app/subscribe': typeof AppSubscribeRoute
   '/q/$code': typeof QCodeRoute
+  '/r/$code': typeof RCodeRoute
   '/_public/': typeof PublicIndexRoute
   '/app/': typeof AppIndexRoute
   '/app/staff/organization': typeof AppStaffOrganizationRouteRouteWithChildren
   '/_public/dishes/$slug': typeof PublicDishesSlugRoute
   '/_public/plans/$plan': typeof PublicPlansPlanRoute
+  '/_public/refer/$code': typeof PublicReferCodeRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/stripe/$org': typeof ApiStripeOrgRoute
   '/app/deliveries/$orderId': typeof AppDeliveriesOrderIdRoute
@@ -778,6 +813,7 @@ export interface FileRoutesById {
   '/app/support/$ticketId': typeof AppSupportTicketIdRoute
   '/_public/dishes/': typeof PublicDishesIndexRoute
   '/_public/plans/': typeof PublicPlansIndexRoute
+  '/_public/refer/': typeof PublicReferIndexRoute
   '/app/staff/': typeof AppStaffIndexRoute
   '/app/support/': typeof AppSupportIndexRoute
   '/app/staff/campaigns/$id': typeof AppStaffCampaignsIdRoute
@@ -839,6 +875,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/api/health'
     | '/app/account'
+    | '/app/coins'
     | '/app/forgot-password'
     | '/app/home'
     | '/app/login'
@@ -847,10 +884,12 @@ export interface FileRouteTypes {
     | '/app/staff'
     | '/app/subscribe'
     | '/q/$code'
+    | '/r/$code'
     | '/app/'
     | '/app/staff/organization'
     | '/dishes/$slug'
     | '/plans/$plan'
+    | '/refer/$code'
     | '/api/auth/$'
     | '/api/stripe/$org'
     | '/app/deliveries/$orderId'
@@ -869,6 +908,7 @@ export interface FileRouteTypes {
     | '/app/support/$ticketId'
     | '/dishes/'
     | '/plans/'
+    | '/refer/'
     | '/app/staff/'
     | '/app/support/'
     | '/app/staff/campaigns/$id'
@@ -927,6 +967,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/api/health'
     | '/app/account'
+    | '/app/coins'
     | '/app/forgot-password'
     | '/app/home'
     | '/app/login'
@@ -934,10 +975,12 @@ export interface FileRouteTypes {
     | '/app/signup'
     | '/app/subscribe'
     | '/q/$code'
+    | '/r/$code'
     | '/'
     | '/app'
     | '/dishes/$slug'
     | '/plans/$plan'
+    | '/refer/$code'
     | '/api/auth/$'
     | '/api/stripe/$org'
     | '/app/deliveries/$orderId'
@@ -953,6 +996,7 @@ export interface FileRouteTypes {
     | '/app/support/$ticketId'
     | '/dishes'
     | '/plans'
+    | '/refer'
     | '/app/staff'
     | '/app/support'
     | '/app/staff/campaigns/$id'
@@ -1012,6 +1056,7 @@ export interface FileRouteTypes {
     | '/_public/terms'
     | '/api/health'
     | '/app/account'
+    | '/app/coins'
     | '/app/forgot-password'
     | '/app/home'
     | '/app/login'
@@ -1020,11 +1065,13 @@ export interface FileRouteTypes {
     | '/app/staff'
     | '/app/subscribe'
     | '/q/$code'
+    | '/r/$code'
     | '/_public/'
     | '/app/'
     | '/app/staff/organization'
     | '/_public/dishes/$slug'
     | '/_public/plans/$plan'
+    | '/_public/refer/$code'
     | '/api/auth/$'
     | '/api/stripe/$org'
     | '/app/deliveries/$orderId'
@@ -1043,6 +1090,7 @@ export interface FileRouteTypes {
     | '/app/support/$ticketId'
     | '/_public/dishes/'
     | '/_public/plans/'
+    | '/_public/refer/'
     | '/app/staff/'
     | '/app/support/'
     | '/app/staff/campaigns/$id'
@@ -1098,6 +1146,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiHealthRoute: typeof ApiHealthRoute
   AppAccountRoute: typeof AppAccountRoute
+  AppCoinsRoute: typeof AppCoinsRoute
   AppForgotPasswordRoute: typeof AppForgotPasswordRoute
   AppHomeRoute: typeof AppHomeRoute
   AppLoginRoute: typeof AppLoginRoute
@@ -1106,6 +1155,7 @@ export interface RootRouteChildren {
   AppStaffRoute: typeof AppStaffRouteWithChildren
   AppSubscribeRoute: typeof AppSubscribeRoute
   QCodeRoute: typeof QCodeRoute
+  RCodeRoute: typeof RCodeRoute
   AppIndexRoute: typeof AppIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiStripeOrgRoute: typeof ApiStripeOrgRoute
@@ -1200,6 +1250,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAccountRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/app/coins': {
+      id: '/app/coins'
+      path: '/app/coins'
+      fullPath: '/app/coins'
+      preLoaderRoute: typeof AppCoinsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app/forgot-password': {
       id: '/app/forgot-password'
       path: '/app/forgot-password'
@@ -1256,6 +1313,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof QCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/r/$code': {
+      id: '/r/$code'
+      path: '/r/$code'
+      fullPath: '/r/$code'
+      preLoaderRoute: typeof RCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_public/dishes/': {
       id: '/_public/dishes/'
       path: '/dishes'
@@ -1282,6 +1346,20 @@ declare module '@tanstack/react-router' {
       path: '/plans/$plan'
       fullPath: '/plans/$plan'
       preLoaderRoute: typeof PublicPlansPlanRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/refer/': {
+      id: '/_public/refer/'
+      path: '/refer'
+      fullPath: '/refer/'
+      preLoaderRoute: typeof PublicReferIndexRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/refer/$code': {
+      id: '/_public/refer/$code'
+      path: '/refer/$code'
+      fullPath: '/refer/$code'
+      preLoaderRoute: typeof PublicReferCodeRouteImport
       parentRoute: typeof PublicRoute
     }
     '/api/auth/$': {
@@ -1744,8 +1822,10 @@ interface PublicRouteChildren {
   PublicIndexRoute: typeof PublicIndexRoute
   PublicDishesSlugRoute: typeof PublicDishesSlugRoute
   PublicPlansPlanRoute: typeof PublicPlansPlanRoute
+  PublicReferCodeRoute: typeof PublicReferCodeRoute
   PublicDishesIndexRoute: typeof PublicDishesIndexRoute
   PublicPlansIndexRoute: typeof PublicPlansIndexRoute
+  PublicReferIndexRoute: typeof PublicReferIndexRoute
 }
 
 const PublicRouteChildren: PublicRouteChildren = {
@@ -1757,8 +1837,10 @@ const PublicRouteChildren: PublicRouteChildren = {
   PublicIndexRoute: PublicIndexRoute,
   PublicDishesSlugRoute: PublicDishesSlugRoute,
   PublicPlansPlanRoute: PublicPlansPlanRoute,
+  PublicReferCodeRoute: PublicReferCodeRoute,
   PublicDishesIndexRoute: PublicDishesIndexRoute,
   PublicPlansIndexRoute: PublicPlansIndexRoute,
+  PublicReferIndexRoute: PublicReferIndexRoute,
 }
 
 const PublicRouteWithChildren =
@@ -1944,6 +2026,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiHealthRoute: ApiHealthRoute,
   AppAccountRoute: AppAccountRoute,
+  AppCoinsRoute: AppCoinsRoute,
   AppForgotPasswordRoute: AppForgotPasswordRoute,
   AppHomeRoute: AppHomeRoute,
   AppLoginRoute: AppLoginRoute,
@@ -1952,6 +2035,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppStaffRoute: AppStaffRouteWithChildren,
   AppSubscribeRoute: AppSubscribeRoute,
   QCodeRoute: QCodeRoute,
+  RCodeRoute: RCodeRoute,
   AppIndexRoute: AppIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiStripeOrgRoute: ApiStripeOrgRoute,

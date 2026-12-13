@@ -3,6 +3,7 @@ import { getRequestHeaders } from "@tanstack/react-start/server";
 import { env } from "cloudflare:workers";
 import { checkCustomerOrigin } from "../auth/actor";
 import { getSession } from "../auth/session";
+import { createCoinService } from "../coins/service";
 import { depsFor } from "../deps";
 import { createDeliveryOptionsService } from "../delivery-options/service";
 import { open } from "../guarded.fns";
@@ -21,7 +22,7 @@ import { changeDaySchema, deliverySchema, ordersDeliveriesSchema, overlapSchema,
 export type Me =
   | { state: "signed_out" }
   | { state: "conflict" }
-  | { state: "ok"; email: string; profile: Profile; plans: MyPlan[]; cod: boolean };
+  | { state: "ok"; email: string; profile: Profile; plans: MyPlan[]; cod: boolean; coins: number; referrals: boolean };
 
 const current = () => currentCustomer(env, getRequestHeaders());
 
@@ -33,8 +34,9 @@ export const meFn = createServerFn({ method: "POST" }).handler(() =>
     if (!me || (!me.link.ok && me.link.code === "unverified")) return { state: "signed_out" };
     if (!me.link.ok) return { state: "conflict" };
     const { db, org, user } = me;
-    const [profile, plans, cod] = await Promise.all([profileOf(db, org, me.link.customerId), myPlans(db, org, me.link.customerId), codEnabled(db, org)]);
-    return { state: "ok", email: user.email, profile, plans, cod };
+    const coinSvc = createCoinService(db, org);
+    const [profile, plans, cod, coins, s] = await Promise.all([profileOf(db, org, me.link.customerId), myPlans(db, org, me.link.customerId), codEnabled(db, org), coinSvc.balance(me.link.customerId), coinSvc.settings()]);
+    return { state: "ok", email: user.email, profile, plans, cod, coins, referrals: s.referrerCoins > 0 || s.friendCoins > 0 };
   }),
 );
 

@@ -166,6 +166,7 @@ function OrderPage() {
               <Row label="Dates">{`${shortDate(o.startDate)} – ${shortDate(o.lastDate)}`}</Row>
               <Row label="Price">{`${formatAed(o.pricePerDayAed)} a day × ${o.days}`}</Row>
               {o.discountAed > 0 ? <Row label="Discount">{`${pctText(o.discountPct)} · −${formatAed(o.discountAed)}`}</Row> : null}
+              {o.coinDiscountAed > 0 ? <Row label="Coins">{`${o.coinsUsed} used · −${formatAed(o.coinDiscountAed)}`}</Row> : null}
               <Row label="Total">
                 <span className="font-mono tabular-nums">{formatAed(o.totalAed)}</span>
               </Row>

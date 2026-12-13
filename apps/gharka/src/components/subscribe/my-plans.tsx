@@ -60,6 +60,7 @@ export function MyPlans({ plans, planUrl }: { plans: MyPlan[]; planUrl: string }
             <div className="min-w-0">
               <dt className="type-caption text-muted-foreground">Total</dt>
               <dd className="mt-1 type-body-s font-medium">{formatAed(plan.totalAed)}</dd>
+              {plan.coinDiscountAed > 0 ? <dd className="type-caption text-muted-foreground">After {formatAed(plan.coinDiscountAed)} in coins</dd> : null}
             </div>
             <div className="min-w-0">
               <dt className="type-caption text-muted-foreground">Payment</dt>

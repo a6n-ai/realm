@@ -1,5 +1,7 @@
+import { deleteCookie, getCookie } from "@tanstack/react-start/server";
 import type { Env } from "../../env";
 import { getSession } from "../auth/session";
+import { claimReferral, REF_COOKIE, refScope } from "../coins/referral-cookie";
 import { depsFor } from "../deps";
 import { siteOrgId } from "../site-org";
 import { linkCustomer } from "./customer";
@@ -11,5 +13,7 @@ export async function currentCustomer(env: Env, headers: Headers) {
   const org = user && (await siteOrgId(db));
   if (!user || !org) return null;
   const link = await linkCustomer(db, org, user);
+  const code = getCookie(REF_COOKIE);
+  if (link.ok && code && (await claimReferral(db, org, link.customerId, code))) deleteCookie(REF_COOKIE, refScope(env.PUBLIC_URL));
   return { user, db, org, link };
 }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { ChoiceSearch } from "../../lib/subscribe/choices";
 import { type Me, meFn } from "../../lib/subscribe/me.fns";
+import type { useUsableCoins } from "../coins/use-coins";
 import { DeliveryForm } from "./delivery-form";
 import { Review } from "./review";
 import { SignIn } from "./sign-in";
@@ -20,7 +21,7 @@ export function useAccount(enabled: boolean) {
   return { me, shown, reload, setEditing };
 }
 
-export function Finish({ account, siteKey, homeUrl, mealSizeId, c, onPickDate }: { account: ReturnType<typeof useAccount>; siteKey: string; homeUrl: string; mealSizeId?: string; c: ChoiceSearch; onPickDate: () => void }) {
+export function Finish({ account, siteKey, homeUrl, mealSizeId, c, coins, onPickDate }: { account: ReturnType<typeof useAccount>; siteKey: string; homeUrl: string; mealSizeId?: string; c: ChoiceSearch; coins: ReturnType<typeof useUsableCoins>; onPickDate: () => void }) {
   const { me, shown, reload, setEditing } = account;
   if (!me) {
     return (
@@ -48,5 +49,5 @@ export function Finish({ account, siteKey, homeUrl, mealSizeId, c, onPickDate }:
       />
     );
   }
-  return <Review profile={me.profile} cod={me.cod} mealSizeId={mealSizeId} meals={c.meals!} days={c.days!} start={c.start!} freq={c.freq} homeUrl={homeUrl} onPickDate={onPickDate} onEdit={() => setEditing(true)} />;
+  return <Review profile={me.profile} cod={me.cod} mealSizeId={mealSizeId} meals={c.meals!} days={c.days!} start={c.start!} freq={c.freq} homeUrl={homeUrl} coins={coins} onPickDate={onPickDate} onEdit={() => setEditing(true)} />;
 }

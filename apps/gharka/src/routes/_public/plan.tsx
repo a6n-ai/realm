@@ -10,7 +10,9 @@ import { DatePicker } from "../../components/subscribe/date-picker";
 import { DurationPicker } from "../../components/subscribe/duration-picker";
 import { MealToggles, PortionPlates } from "../../components/subscribe/meal-picker";
 import { StepProgress } from "../../components/subscribe/step-progress";
+import { useUsableCoins } from "../../components/coins/use-coins";
 import { AnimatedTotal, PlanSummary, quoteKey, type SummaryRow, useQuote } from "../../components/subscribe/summary";
+import { myUsableCoinsFn } from "../../lib/coins/coins.fns";
 import { getSignUpConfigFn } from "../../lib/auth/sign-up.fns";
 import { hourLabel } from "../../lib/clock";
 import { pickLabel } from "../../lib/orders/meal-pick";
@@ -64,6 +66,10 @@ function PlanStepper() {
   const [swapped] = useState(() => changedPicks(parseChoices(search), offer));
   const size = sizeFor(offer.sizes, c);
   const quote = useQuote(size?.id, c.days, c.freq, c.meals, initial);
+  // Only where an order can be placed: the review step, with cash on delivery on.
+  const coinSubtotal = step === 6 && account.me?.state === "ok" && account.me.cod && quote ? quote.totalAed : null;
+  const coins = useUsableCoins(coinSubtotal === null ? null : String(coinSubtotal), () => myUsableCoinsFn({ data: { subtotalAed: coinSubtotal! } }));
+  const priced = quote && coins.offAed ? { ...quote, totalAed: Math.round((quote.totalAed - coins.offAed) * 100) / 100, coinsAed: coins.offAed } : quote;
 
   const heading = useRef<HTMLHeadingElement>(null);
   const shown = useRef(step);
@@ -216,7 +222,7 @@ function PlanStepper() {
             </>
           )}
 
-          {!choosing && <Finish account={account} siteKey={siteKey} homeUrl={new URL("/home", appUrl).href} mealSizeId={size?.id} c={c} onPickDate={() => go(3)} />}
+          {!choosing && <Finish account={account} siteKey={siteKey} homeUrl={new URL("/home", appUrl).href} mealSizeId={size?.id} c={c} coins={coins} onPickDate={() => go(3)} />}
 
           <div className={"flex flex-wrap items-center justify-between gap-3 border-t border-border bg-card pt-5 max-lg:hidden lg:sticky lg:bottom-0 lg:pb-4"}>
             {step > 1 ? (
@@ -235,7 +241,7 @@ function PlanStepper() {
         planName={size.planName}
         line={line}
         rows={rows}
-        quote={quote}
+        quote={priced}
         art={
           art ? (
             <div data-carry-summary className="self-center">
@@ -253,7 +259,7 @@ function PlanStepper() {
         </p>
         <div className="flex items-center justify-between gap-3">
           <span className="type-h3 font-semibold">
-            <AnimatedTotal quote={quote} />
+            <AnimatedTotal quote={priced} />
           </span>
           <div className="flex shrink-0 items-center gap-2">
             <Button variant="ghost" size="lg" className="h-12 rounded-full px-4" onClick={back}>
