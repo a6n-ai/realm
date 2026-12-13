@@ -1,4 +1,5 @@
 import { discountColumns } from "@foundry/discounts/columns";
+import { shortLinkColumns } from "@foundry/shortlinks/columns";
 import { c, check, defineTable, index, unique } from "@foundry/database/factory";
 import { sql } from "drizzle-orm";
 
@@ -1106,6 +1107,13 @@ const stripeEvents = defineTable(
   (t) => [unique("stripe_events_event_uq").on(t.eventId)],
 );
 
+// Links staff send to customers. `target` is built by the server (src/lib/estimate/link.ts).
+const shortLinks = defineTable(
+  "short_links",
+  { ...c.base("lnk"), organizationId: orgRef().notNull(), ...shortLinkColumns() },
+  (t) => [unique("short_links_code_uq").on(t.code)],
+);
+
 export const tables = {
   users,
   organizations,
@@ -1166,4 +1174,5 @@ export const tables = {
   holidays,
   leadSources,
   ownerRules,
+  shortLinks,
 };

@@ -8,6 +8,7 @@ import { Button } from "@foundry/ui/admin/button";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { BoxIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
+import { EstimateButton } from "../../../../components/estimate/estimate-dialog";
 import { NewOrderDialog } from "../../../../components/orders/new-order";
 import { OrderStatus, PaymentStatus, shortDate, tierLabel } from "../../../../components/orders/format";
 import { Panel } from "@foundry/ui/admin/panel";
@@ -72,7 +73,16 @@ function OrdersPage() {
 
   return (
     <>
-      <PageHeader title="Orders" crumbs={[{ label: "Orders" }]} actions={add} />
+      <PageHeader
+        title="Orders"
+        crumbs={[{ label: "Orders" }]}
+        actions={
+          <>
+            <EstimateButton />
+            {add}
+          </>
+        }
+      />
       <OrdersHead counts={data.counts} plans={data.plans} />
       <Panel>
         <ResourceTable

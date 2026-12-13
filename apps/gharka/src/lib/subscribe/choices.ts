@@ -118,6 +118,14 @@ export function withDefaults(c: ChoiceSearch, offer: Offer): ChoiceSearch {
   return out;
 }
 
+/** True when a pick the link gave is no longer on sale, so withDefaults would swap it. The start date moves by itself. */
+export function changedPicks(search: ChoiceSearch, offer: Offer): boolean {
+  const now = withDefaults(search, offer);
+  const times = (meals: string | undefined) => meals?.split(",").sort().join(",");
+  if (search.meals !== undefined && times(search.meals) !== times(now.meals)) return true;
+  return (["plan", "portion", "freq", "days"] as const).some((k) => search[k] !== undefined && search[k] !== now[k]);
+}
+
 /** "2,100" or "1,950 to 2,150": what a size's recipes add up to in a day. Null while the catalogue has no calories for it. */
 export function kcalText(size: { kcalMin?: number; kcalMax?: number } | undefined): string | null {
   if (!size?.kcalMax || size.kcalMax <= 0) return null;

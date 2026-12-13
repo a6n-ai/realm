@@ -3,6 +3,7 @@ import { Link, Outlet } from "@tanstack/react-router";
 import type { Shell } from "../lib/auth/shell";
 import type { BusinessRules } from "../lib/rules";
 import { AppMark } from "./auth/auth-kit";
+import { EstimateFab } from "./estimate/estimate-fab";
 import { NAV } from "./nav";
 import { tanstackConsoleRouter } from "./router-adapter";
 import { AppShell } from "./shell/app-shell";
@@ -23,6 +24,7 @@ export default function ConsoleLayout({ shell, rules }: { shell: Shell; rules: B
       <CreateProvider>
         <AppShell nav={NAV} brand={brand} find={<FindPalette permissions={shell.permissions} />} clock={<DubaiClock rules={rules} />} userMenu={<UserMenu name={shell.user.name} email={shell.user.email} role={shell.role} />}>
           <Outlet />
+          {shell.permissions.includes("order:create") ? <EstimateFab /> : null}
         </AppShell>
       </CreateProvider>
     </ConsoleRouterProvider>

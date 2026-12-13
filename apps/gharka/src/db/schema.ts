@@ -61,4 +61,5 @@ export const {
   holidays,
   leadSources,
   ownerRules,
+  shortLinks,
 } = buildTables(tables, "sqlite");

@@ -1,7 +1,7 @@
 import { Button, buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
 import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import summaryPlate from "../../assets/plates/summary-balanced.webp";
 import { PLANS } from "../../components/home/content";
 import { CARD, Pill, Plate, SplitTitle } from "../../components/home/parts";
@@ -18,7 +18,7 @@ import { addDays, DURATIONS, formatAed, formatDay, fromIso, isDeliveryDay, lastD
 import { cutoffHourOn, deliveryDaysLabel } from "../../lib/rules";
 import { pageHead } from "../../lib/site";
 import { getSiteUrls } from "../../lib/site.fns";
-import { allMeals, type ChoiceSearch, kcalText, type Offer, parseChoices, rulesFor, sizeFor, withDefaults } from "../../lib/subscribe/choices";
+import { allMeals, changedPicks, type ChoiceSearch, kcalText, type Offer, parseChoices, rulesFor, sizeFor, withDefaults } from "../../lib/subscribe/choices";
 import { offerFn, quoteFn } from "../../lib/subscribe/public.fns";
 import { STEP_NAMES } from "../../lib/subscribe/steps";
 
@@ -60,6 +60,8 @@ function PlanStepper() {
   const account = useAccount(urlStep === 4);
   const step = urlStep === 4 ? account.shown : urlStep;
   const c = withDefaults(search, offer);
+  // Read once, from the URL as it arrived: the first pick writes the defaults back into it.
+  const [swapped] = useState(() => changedPicks(parseChoices(search), offer));
   const size = sizeFor(offer.sizes, c);
   const quote = useQuote(size?.id, c.days, c.freq, c.meals, initial);
 
@@ -131,6 +133,11 @@ function PlanStepper() {
           <SplitTitle as="h1" inline lead="Build" rest="your plan" />
           <p className="type-body text-muted-foreground max-sm:hidden">{DESCRIPTION}</p>
         </div>
+        {swapped && (
+          <p role="status" className="type-body-s text-muted-foreground">
+            Some choices in this link are no longer on sale. Check your picks.
+          </p>
+        )}
         <StepProgress step={step} names={STEP_NAMES} />
 
         <div key={step} className={cn(CARD, "flex flex-col gap-5 p-4 transition-opacity duration-200 sm:gap-8 sm:p-10 motion-reduce:transition-none starting:opacity-0")}>

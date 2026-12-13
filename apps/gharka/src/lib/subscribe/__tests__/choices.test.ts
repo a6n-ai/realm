@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { DEFAULT_RULES } from "../../rules";
-import { missingStep, type Offer, parseChoices, rulesFor, sizeFor, withDefaults } from "../choices";
+import { changedPicks, missingStep, type Offer, parseChoices, rulesFor, sizeFor, withDefaults } from "../choices";
 
 const ALL = "breakfast,mid_morning,lunch,evening_snack,dinner";
 const times = ALL.split(",").map((key) => ({ key, label: key, icon: null, main: key === "lunch" || key === "dinner" }));
@@ -97,4 +97,21 @@ describe("subscribe choices", () => {
     }));
 
   test("an empty catalogue offers nothing", () => expect(missingStep({}, { ...offer, sizes: [] })).toBe(1));
+});
+
+describe("changedPicks", () => {
+  const same = { plan: "balanced", portion: "medium", meals: "lunch,dinner", days: 26 } as const;
+
+  test("nothing changed: picks on sale, in any meal order, or not given at all", () => {
+    expect(changedPicks({}, offer)).toBe(false);
+    expect(changedPicks(same, offer)).toBe(false);
+    expect(changedPicks({ ...same, meals: "dinner,lunch" }, offer)).toBe(false);
+  });
+
+  test("a given plan, portion, meals, freq or days that is no longer on sale", () => {
+    for (const patch of [{ plan: "keto" }, { portion: "large" }, { meals: "lunch" }, { freq: "frq_gone" }, { days: 30 }] as const)
+      expect(changedPicks({ ...same, ...patch }, offer)).toBe(true);
+  });
+
+  test("the start date is ignored", () => expect(changedPicks({ ...same, start: "2020-01-01" }, offer)).toBe(false));
 });

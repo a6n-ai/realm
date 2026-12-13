@@ -10,6 +10,7 @@ import { type ReactNode, useState } from "react";
 import { AddressDialog, CustomerDialog } from "../../../../components/customers/forms";
 import { NewOrderDialog } from "../../../../components/orders/new-order";
 import { shortDate, tierLabel } from "../../../../components/orders/format";
+import { EstimateButton } from "../../../../components/estimate/estimate-dialog";
 import { PageHeader } from "../../../../components/shell/page-header";
 import { ordersFn } from "../../../../lib/orders/orders.fns";
 import { customerFn } from "../../../../lib/customers/customers.fns";
@@ -79,11 +80,14 @@ function CustomerPage() {
         crumbs={[{ label: "Customers", to: "/app/staff/customers" }, { label: c.name }]}
         badge={c.signedUp ? <Badge variant="secondary">Signed up</Badge> : null}
         actions={
-          data.canEdit ? (
-            <Button variant="outline" onClick={() => setEditing(true)} prefix={<PencilIcon />}>
-              Edit
-            </Button>
-          ) : null
+          <>
+            <EstimateButton name={c.name} />
+            {data.canEdit ? (
+              <Button variant="outline" onClick={() => setEditing(true)} prefix={<PencilIcon />}>
+                Edit
+              </Button>
+            ) : null}
+          </>
         }
       />
       <div className="grid gap-4 px-4 pb-8 lg:grid-cols-2">

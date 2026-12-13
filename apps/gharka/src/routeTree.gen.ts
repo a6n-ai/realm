@@ -28,6 +28,7 @@ import { Route as AppSetPasswordRouteImport } from './routes/app/set-password'
 import { Route as AppSignupRouteImport } from './routes/app/signup'
 import { Route as AppStaffRouteImport } from './routes/app/staff'
 import { Route as AppSubscribeRouteImport } from './routes/app/subscribe'
+import { Route as QCodeRouteImport } from './routes/q.$code'
 import { Route as PublicDishesIndexRouteImport } from './routes/_public/dishes.index'
 import { Route as PublicDishesSlugRouteImport } from './routes/_public/dishes.$slug'
 import { Route as PublicPlansIndexRouteImport } from './routes/_public/plans.index'
@@ -189,6 +190,11 @@ const AppStaffRoute = AppStaffRouteImport.update({
 const AppSubscribeRoute = AppSubscribeRouteImport.update({
   id: '/app/subscribe',
   path: '/app/subscribe',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QCodeRoute = QCodeRouteImport.update({
+  id: '/q/$code',
+  path: '/q/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PublicDishesIndexRoute = PublicDishesIndexRouteImport.update({
@@ -574,6 +580,7 @@ export interface FileRoutesByFullPath {
   '/app/signup': typeof AppSignupRoute
   '/app/staff': typeof AppStaffRouteWithChildren
   '/app/subscribe': typeof AppSubscribeRoute
+  '/q/$code': typeof QCodeRoute
   '/app/': typeof AppIndexRoute
   '/app/staff/organization': typeof AppStaffOrganizationRouteRouteWithChildren
   '/dishes/$slug': typeof PublicDishesSlugRoute
@@ -660,6 +667,7 @@ export interface FileRoutesByTo {
   '/app/set-password': typeof AppSetPasswordRoute
   '/app/signup': typeof AppSignupRoute
   '/app/subscribe': typeof AppSubscribeRoute
+  '/q/$code': typeof QCodeRoute
   '/': typeof PublicIndexRoute
   '/app': typeof AppIndexRoute
   '/dishes/$slug': typeof PublicDishesSlugRoute
@@ -746,6 +754,7 @@ export interface FileRoutesById {
   '/app/signup': typeof AppSignupRoute
   '/app/staff': typeof AppStaffRouteWithChildren
   '/app/subscribe': typeof AppSubscribeRoute
+  '/q/$code': typeof QCodeRoute
   '/_public/': typeof PublicIndexRoute
   '/app/': typeof AppIndexRoute
   '/app/staff/organization': typeof AppStaffOrganizationRouteRouteWithChildren
@@ -837,6 +846,7 @@ export interface FileRouteTypes {
     | '/app/signup'
     | '/app/staff'
     | '/app/subscribe'
+    | '/q/$code'
     | '/app/'
     | '/app/staff/organization'
     | '/dishes/$slug'
@@ -923,6 +933,7 @@ export interface FileRouteTypes {
     | '/app/set-password'
     | '/app/signup'
     | '/app/subscribe'
+    | '/q/$code'
     | '/'
     | '/app'
     | '/dishes/$slug'
@@ -1008,6 +1019,7 @@ export interface FileRouteTypes {
     | '/app/signup'
     | '/app/staff'
     | '/app/subscribe'
+    | '/q/$code'
     | '/_public/'
     | '/app/'
     | '/app/staff/organization'
@@ -1093,6 +1105,7 @@ export interface RootRouteChildren {
   AppSignupRoute: typeof AppSignupRoute
   AppStaffRoute: typeof AppStaffRouteWithChildren
   AppSubscribeRoute: typeof AppSubscribeRoute
+  QCodeRoute: typeof QCodeRoute
   AppIndexRoute: typeof AppIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiStripeOrgRoute: typeof ApiStripeOrgRoute
@@ -1234,6 +1247,13 @@ declare module '@tanstack/react-router' {
       path: '/app/subscribe'
       fullPath: '/app/subscribe'
       preLoaderRoute: typeof AppSubscribeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/q/$code': {
+      id: '/q/$code'
+      path: '/q/$code'
+      fullPath: '/q/$code'
+      preLoaderRoute: typeof QCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_public/dishes/': {
@@ -1931,6 +1951,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppSignupRoute: AppSignupRoute,
   AppStaffRoute: AppStaffRouteWithChildren,
   AppSubscribeRoute: AppSubscribeRoute,
+  QCodeRoute: QCodeRoute,
   AppIndexRoute: AppIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiStripeOrgRoute: ApiStripeOrgRoute,

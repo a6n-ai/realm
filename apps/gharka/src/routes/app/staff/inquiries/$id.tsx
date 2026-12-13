@@ -12,6 +12,8 @@ import { Choice } from "../../../../components/customers/forms";
 import { InquiryDialog, LOST_LABEL, STAGE_LABEL, StageDialog } from "../../../../components/inquiries/forms";
 import { NewOrderDialog } from "../../../../components/orders/new-order";
 import { shortDate, tierLabel } from "../../../../components/orders/format";
+import { EstimateButton } from "../../../../components/estimate/estimate-dialog";
+import { PORTION_OF } from "../../../../lib/plan-builder";
 import { PageHeader } from "../../../../components/shell/page-header";
 import { errorText } from "../../../../lib/error-copy";
 import { addNoteFn, inquiryCustomerFn, inquiryFn } from "../../../../lib/inquiries/inquiries.fns";
@@ -137,20 +139,19 @@ function InquiryPage() {
         crumbs={[{ label: "Inquiries", to: "/app/staff/inquiries" }, { label: title }]}
         badge={<Badge variant={i.stage === "lost" ? "outline" : "secondary"}>{STAGE_LABEL[i.stage]}</Badge>}
         actions={
-          data.canUpdate ? (
-            <div className="flex gap-2">
-              {closed ? null : (
-                <Button variant="outline" onClick={() => setStaging(true)}>
-                  Change stage
-                </Button>
-              )}
-              {data.canConvert && !closed ? (
-                <Button disabled={busy} onClick={() => void convert()}>
-                  Convert to order
-                </Button>
-              ) : null}
-            </div>
-          ) : null
+          <div className="flex flex-wrap gap-2">
+            <EstimateButton name={i.name} initial={{ plan: i.planInterest ?? undefined, portion: PORTION_OF[i.tierInterest as keyof typeof PORTION_OF], days: i.daysInterest ?? undefined }} />
+            {data.canUpdate && !closed ? (
+              <Button variant="outline" onClick={() => setStaging(true)}>
+                Change stage
+              </Button>
+            ) : null}
+            {data.canUpdate && data.canConvert && !closed ? (
+              <Button disabled={busy} onClick={() => void convert()}>
+                Convert to order
+              </Button>
+            ) : null}
+          </div>
         }
       />
       <div className="grid gap-4 px-4 pb-8 lg:grid-cols-[22rem_minmax(0,1fr)]">
