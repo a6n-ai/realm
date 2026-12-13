@@ -12,6 +12,7 @@ import { listCategoryCutoffs, setCategoryCutoff } from "../category-cutoff.servi
 describe("setCategoryCutoff", () => {
   it("saves a weekly cutoff, exposes it to settings, and clears it again", async () => {
     const [first] = await listCategoryCutoffs();
+    expect((await listCategoryCutoffs()).map((c) => c.key)).not.toContain("tiffin");
     try {
       await setCategoryCutoff({ key: first!.key, weekday: "thu", hour: 18 }, null);
       expect((await getAppSettings()).weeklyCutoffs[first!.key]).toEqual({ weekday: "thu", hour: 18 });
