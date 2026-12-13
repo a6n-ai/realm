@@ -30,7 +30,7 @@ const MISSING: Readonly<Record<string, string>> = {
   audience_hook_missing: "Ask an admin to connect the audience in Relay",
   data_fields_need_hook: "{{data.*}} fields need a customer audience",
   unsubscribe_missing: "Add {{unsubscribe_url}} to the email as the unsubscribe link",
-  postal_address_missing: "Add {{postal_address}} to the email",
+  postal_address_missing: "Add your postal address in Relay settings",
 };
 
 function notReady(message: string): string | undefined {

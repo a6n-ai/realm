@@ -11,7 +11,7 @@ describe("relayFailure", () => {
 
   it("says what a campaign that is not ready is missing", () => {
     expect(relayFailure(new Error("campaign not ready: unsubscribe_missing, postal_address_missing"))).toBe(
-      "This campaign is not ready to send. Add {{unsubscribe_url}} to the email as the unsubscribe link. Add {{postal_address}} to the email.",
+      "This campaign is not ready to send. Add {{unsubscribe_url}} to the email as the unsubscribe link. Add your postal address in Relay settings.",
     );
     expect(relayFailure(new Error("campaign not ready: something_new"))).toBe("This campaign is not ready to send. Check the sender, subject, message and audience.");
   });
