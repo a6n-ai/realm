@@ -3,6 +3,9 @@ import emptyPlate from "../../assets/plates/empty.webp";
 import { PHOTOS, PLANS } from "../home/content";
 import { Plate } from "../home/parts";
 
+/** Whether there is a picture of this dish itself, ours or one staff linked. */
+export const hasPicture = ({ name, image }: { name: string; image: string | null }) => Boolean(image) || PHOTOS.has(name.toLowerCase());
+
 /** The staff's picture, else the plate we have a photo of, else the faded empty plate: never another dish's food. */
 export function DishPicture({ name, image, className }: { name: string; image: string | null; className?: string }) {
   if (image) return <img src={image} alt={name} loading="lazy" width={400} height={400} className={cn("aspect-square shrink-0 rounded-full object-cover shadow-plate", className)} />;
@@ -13,5 +16,7 @@ export function DishPicture({ name, image, className }: { name: string; image: s
 /** A picture set on the plan in the catalogue wins over the bundled plate, as in the plan stepper. */
 export function PlanPicture({ plan, className, eager }: { plan: { key: string; name: string; image: string | null }; className?: string; eager?: boolean }) {
   if (plan.image) return <img src={plan.image} alt={`${plan.name} meal plan`} loading={eager ? "eager" : "lazy"} width={448} height={448} className={cn("aspect-square shrink-0 rounded-full object-cover shadow-plate", className)} />;
-  return <Plate src={PLANS.find((p) => p.id === plan.key)?.plate ?? emptyPlate} eager={eager} className={className} />;
+  const own = PLANS.find((p) => p.id === plan.key);
+  // A phone shows these small; only a wide screen draws one large enough to need the full file.
+  return <Plate src={own?.plate ?? emptyPlate} srcSet={own && `${own.small} 240w, ${own.plate} 448w`} sizes="(min-width: 1024px) 336px, 136px" eager={eager} className={className} />;
 }

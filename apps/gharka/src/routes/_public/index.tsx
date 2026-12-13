@@ -85,7 +85,7 @@ function Home() {
             Sizes and prices <ArrowRight aria-hidden className="size-4" />
           </Link>
         </div>
-        <ul data-reveal="plates" className="mt-6 grid sm:mt-2 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ul data-reveal="plates" className="mt-2 grid grid-cols-2 gap-x-3 gap-y-3 sm:gap-x-6 sm:gap-y-4 lg:grid-cols-4">
           {plans.map((plan) => (
             <PlanCard key={plan.name} plan={plan} />
           ))}
@@ -125,7 +125,7 @@ function Home() {
             </Link>
           </div>
         </div>
-        <ul data-reveal="dishes" className="mt-4 grid gap-3 lg:mt-2 lg:grid-cols-4 lg:gap-6">
+        <ul data-reveal="dishes" className="mt-2 grid grid-cols-2 gap-x-3 gap-y-3 lg:grid-cols-4 lg:gap-6">
           {DISHES.map((dish) => (
             <DishCard key={dish.name} dish={dish} />
           ))}

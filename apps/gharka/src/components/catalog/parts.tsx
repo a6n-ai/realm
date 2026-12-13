@@ -1,10 +1,12 @@
 import { cn } from "@foundry/ui/cn";
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
 import type { DishRow } from "../../lib/catalog/public.fns";
-import { ingredientsFor, nutritionText } from "../../lib/catalog/dish-search";
+import { ingredientsFor, nutritionText, type Section, sectionText } from "../../lib/catalog/dish-search";
 import type { PublicPlan, PublicSize } from "../../lib/catalog/public";
+import type { DishSearch } from "../../lib/catalog/schemas";
 import { CARD, DietMark } from "../home/parts";
-import { DishPicture } from "./pictures";
+import { DishPicture, hasPicture } from "./pictures";
 
 export const TEXT_LINK = "inline-flex min-h-11 items-center rounded-sm type-label font-medium hover:text-brand focus-visible:outline-2 focus-visible:outline-ring";
 
@@ -28,43 +30,35 @@ export function Crumbs({ trail, current }: { trail: { label: string; to: "/plans
   );
 }
 
-export function byCategory(dishes: DishRow[]) {
-  const groups = new Map<string, { key: string; label: string; dishes: DishRow[] }>();
-  for (const d of dishes) {
-    const g = groups.get(d.category) ?? { key: d.category, label: d.categoryLabel, dishes: [] };
-    g.dishes.push(d);
-    groups.set(d.category, g);
-  }
-  return [...groups.values()];
-}
-
-/** Every dish is a plain link with its ingredients in the text, so a search engine reads what a customer reads. */
 /**
- * Dish cards: a row on a phone, a tall card from `sm`. Ingredients are real text, so a search engine reads
- * what a customer reads. `plan` lists that plan's recipe; without it a card names everything in any of them.
+ * Dish cards, two to a row on a phone. Ingredients are real text, so a search engine reads what a
+ * customer reads. `plan` lists that plan's recipe; without it a card names everything in any of them.
  */
 export function DishList({ dishes, plan }: { dishes: DishRow[]; plan?: string }) {
   return (
-    <ul className="grid gap-3 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4">
+    <ul className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
       {dishes.map((d) => (
-        <li key={d.slug} data-card className={cn(CARD, "relative flex gap-4 p-4 [contain-intrinsic-size:auto_18rem] [content-visibility:auto] sm:flex-col sm:gap-0 sm:overflow-hidden sm:p-0")}>
-          <div className="flex shrink-0 items-start justify-center sm:bg-secondary sm:py-7">
-            <DishPicture name={d.name} image={d.image} className="w-20 sm:w-36" />
-          </div>
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:p-5">
-            <p className="flex items-center gap-2 type-caption text-muted-foreground">
+        <li key={d.slug} data-card className={cn(CARD, "relative flex min-w-0 flex-col overflow-hidden rounded-2xl sm:rounded-[1.75rem]")}>
+          {/* A dish with no photo is a text card: a row of empty plates says nothing and pushes the food down. */}
+          {hasPicture(d) && (
+            <div className="flex justify-center bg-secondary py-4 sm:py-6">
+              <DishPicture name={d.name} image={d.image} className="w-24 sm:w-32" />
+            </div>
+          )}
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-3 sm:p-4">
+            <p className="flex items-center gap-1.5 type-caption text-muted-foreground">
               <DietMark veg={d.veg} />
-              {[d.categoryLabel, d.region].filter(Boolean).join(", ")}
+              {d.region}
             </p>
-            <h3 className="type-title font-semibold text-balance">
-              <Link to="/dishes/$slug" params={{ slug: d.slug }} className="after:absolute after:inset-0 after:rounded-[1.75rem] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring">
+            <h3 className="type-label font-semibold break-words text-balance sm:type-title">
+              <Link to="/dishes/$slug" params={{ slug: d.slug }} className="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring sm:after:rounded-[1.75rem]">
                 {d.name}
               </Link>
             </h3>
-            <p className="type-body-s text-muted-foreground">{ingredientsFor(d, plan).join(", ")}</p>
-            <p className="mt-auto flex flex-wrap gap-x-3 pt-1 type-caption font-semibold tabular-nums">
-              <span>{nutritionText(d, plan)}</span>
-              {!plan && d.planIngredients && <span className="font-normal text-muted-foreground">Varies by plan</span>}
+            <p className="line-clamp-3 type-caption text-muted-foreground">{ingredientsFor(d, plan).join(", ")}</p>
+            <p className="mt-auto pt-1 type-caption font-semibold tabular-nums">
+              {nutritionText(d, plan)}
+              {!plan && d.planIngredients && <span className="block font-normal text-muted-foreground">Recipe varies by plan</span>}
             </p>
           </div>
         </li>
@@ -73,39 +67,116 @@ export function DishList({ dishes, plan }: { dishes: DishRow[]; plan?: string })
   );
 }
 
+/** One block per meal: a rule, the meal and what is in it, then its dishes. `see` links on to the whole meal. */
+export function DishSections({ sections, plan, veg, title, see }: { sections: Section<DishRow>[]; plan?: string; veg?: boolean; title: (label: string) => string; see?: boolean }) {
+  return sections.map((s) => (
+    <section key={s.key} aria-label={s.label} className="mt-10 border-t border-ink/15 pt-6">
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-1 pb-5">
+        <div className="min-w-0">
+          <h2 className="type-h2 font-bold">{title(s.label)}</h2>
+          <p className="mt-1 max-w-2xl type-body-s text-muted-foreground tabular-nums">{sectionText(s)}</p>
+        </div>
+        {see && s.total > s.dishes.length && (
+          <Link to="/dishes" search={{ plan, veg: veg || undefined, meal: s.key }} className={cn(TEXT_LINK, "underline underline-offset-4")}>
+            See all {s.total} {s.label.toLowerCase()} dishes
+          </Link>
+        )}
+      </div>
+      <DishList dishes={s.dishes} plan={plan} />
+    </section>
+  ));
+}
+
+/** Numbered pages as real links, so each page has an address a search engine can follow. */
+export function Pages({ search, page, pages }: { search: DishSearch; page: number; pages: number }) {
+  if (pages < 2) return null;
+  const item = "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-border bg-card px-3 type-label font-medium tabular-nums hover:border-ink/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  const to = (n: number) => ({ ...search, page: n > 1 ? n : undefined });
+  return (
+    <nav aria-label="Pages" className="flex flex-wrap justify-center gap-2 pt-10">
+      {page > 1 && (
+        <Link to="/dishes" search={to(page - 1)} hash="results" className={item}>
+          Previous
+        </Link>
+      )}
+      {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
+        <Link key={n} to="/dishes" search={to(n)} hash="results" aria-label={`Page ${n}`} aria-current={n === page ? "page" : undefined} className={cn(item, n === page && "border-ink bg-ink text-cream")}>
+          {n}
+        </Link>
+      ))}
+      {page < pages && (
+        <Link to="/dishes" search={to(page + 1)} hash="results" className={item}>
+          Next
+        </Link>
+      )}
+    </nav>
+  );
+}
+
 const TIER_NAME = { S: "Small", M: "Medium", L: "Large" } as const;
 const kcalText = ([min, max]: PublicSize["kcal"]) => (min === max ? min.toLocaleString("en-GB") : `${min.toLocaleString("en-GB")} to ${max.toLocaleString("en-GB")}`);
 
-export function SizeTable({ plan, caption }: { plan: PublicPlan; caption: string }) {
-  if (!plan.sizes.length) return <p className="type-body text-muted-foreground">This plan is not on sale yet.</p>;
-  const shared = new Set(plan.sizes.map((s) => s.tier)).size < plan.sizes.length;
-  const cell = "border-t border-border py-3 pr-3 align-top last:pr-0 last:text-right";
-  const head = "pb-2 pr-3 type-caption font-normal text-muted-foreground last:pr-0 last:text-right";
+/**
+ * A plan's sizes: pick Small, Medium or Large, then read its calories and the price of each meal pick.
+ * Every size stays in the page, hidden until picked, so a search engine still reads all the prices.
+ */
+export function PlanSizes({ plan }: { plan: PublicPlan }) {
+  const tiers = (["S", "M", "L"] as const).filter((t) => plan.sizes.some((s) => s.tier === t));
+  const [picked, setPicked] = useState<(typeof tiers)[number]>("M");
+  const open = tiers.includes(picked) ? picked : tiers[0];
+  if (!open) return <p className="type-body text-muted-foreground">This plan is not on sale yet.</p>;
+  const meals = Math.max(...plan.sizes.map((s) => s.meals.length));
   return (
-    <table className="w-full border-collapse text-left tabular-nums">
-      <caption className="sr-only">{caption}</caption>
-      <thead>
-        <tr>
-          <th scope="col" className={head}>Size</th>
-          <th scope="col" className={head}>Calories a day</th>
-          <th scope="col" className={cn(head, "max-sm:hidden")}>Protein</th>
-          <th scope="col" className={head}>Price a day</th>
-        </tr>
-      </thead>
-      <tbody>
-        {plan.sizes.map((s) => (
-          <tr key={s.id}>
-            <th scope="row" className={cn(cell, "type-label font-semibold")}>{shared ? s.name : TIER_NAME[s.tier]}</th>
-            <td className={cn(cell, "type-body-s")}>{kcalText(s.kcal)}</td>
-            <td className={cn(cell, "type-body-s max-sm:hidden")}>{plan.protein[s.tier] ? `${plan.protein[s.tier]} g` : ""}</td>
-            <td className={cn(cell, "type-body-s")}>
-              <span className="block type-label font-semibold">AED {s.priceAed}</span>
-              {s.fromAed < s.priceAed && <span className="block type-caption text-muted-foreground">fewer meals from AED {s.fromAed}</span>}
-            </td>
-          </tr>
+    <div>
+      <fieldset className="flex rounded-full bg-secondary p-1">
+        <legend className="sr-only">{plan.name} size</legend>
+        {tiers.map((t) => (
+          <label key={t} className="flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-full type-label font-medium has-checked:bg-ink has-checked:text-cream has-focus-visible:outline-2 has-focus-visible:outline-ring">
+            <input type="radio" name={`size-${plan.key}`} value={t} checked={t === open} onChange={() => setPicked(t)} className="sr-only" />
+            {TIER_NAME[t]}
+          </label>
         ))}
-      </tbody>
-    </table>
+      </fieldset>
+      {tiers.map((t) => {
+        const sizes = plan.sizes.filter((s) => s.tier === t);
+        const kcal = new Set(sizes.map((s) => kcalText(s.kcal)));
+        return (
+          <div key={t} hidden={t !== open}>
+            <h3 className="sr-only">
+              {plan.name}, {TIER_NAME[t]}
+            </h3>
+            <dl className="flex gap-10 pt-5 pb-4 tabular-nums">
+              {kcal.size === 1 && (
+                <div className="flex flex-col-reverse">
+                  <dt className="type-caption text-muted-foreground">calories a day</dt>
+                  <dd className="type-h2 font-bold">{[...kcal][0]}</dd>
+                </div>
+              )}
+              {plan.protein[t] ? (
+                <div className="flex flex-col-reverse">
+                  <dt className="type-caption text-muted-foreground">protein</dt>
+                  <dd className="type-h2 font-bold">{plan.protein[t]} g</dd>
+                </div>
+              ) : null}
+            </dl>
+            <ul>
+              {sizes.map((s) => (
+                <li key={s.id} className="flex items-start justify-between gap-4 border-t border-border py-3">
+                  <div className="min-w-0">
+                    <p className="type-label font-medium">{s.meals.length === meals ? `All ${meals} meals` : s.meals.join(", ")}</p>
+                    {kcal.size > 1 && <p className="type-caption text-muted-foreground tabular-nums">{kcalText(s.kcal)} kcal</p>}
+                  </div>
+                  <p className="shrink-0 text-right tabular-nums">
+                    <span className="block type-label font-semibold">AED {s.priceAed} a day</span>
+                    {s.fromAed < s.priceAed && <span className="block type-caption text-muted-foreground">fewer meals from AED {s.fromAed}</span>}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+    </div>
   );
 }
 

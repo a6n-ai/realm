@@ -18,10 +18,10 @@ export function Explore({ className, here }: { className?: string; here?: (typeo
       <ul className="mt-5 grid gap-4 sm:grid-cols-2 sm:gap-6">
         {WAYS.filter((w) => w.to !== here).map((w) => (
           <li key={w.to} data-card className={cn(CARD, "relative flex items-center gap-4 p-4 sm:p-6")}>
-            <Plate src={w.plate} className="w-24 sm:w-36" />
+            <Plate src={w.plate} className="w-16 sm:w-36" />
             <div className="min-w-0 flex-1">
-              <h3 className="type-h3 font-semibold">{w.title}</h3>
-              <p className="mt-1 type-body-s text-muted-foreground">{w.body}</p>
+              <h3 className="type-title font-semibold sm:type-h3">{w.title}</h3>
+              <p className="mt-1 type-body-s text-pretty text-muted-foreground">{w.body}</p>
             </div>
             <ArrowRight aria-hidden className="size-5 shrink-0" />
             <Link to={w.to} aria-label={w.title} className="absolute inset-0 rounded-[1.75rem] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" />

@@ -2,7 +2,7 @@ import { buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Explore } from "../../components/catalog/explore";
-import { byCategory, Crumbs, DishList, Missing, SizeTable, TEXT_LINK } from "../../components/catalog/parts";
+import { Crumbs, DishSections, Missing, PlanSizes, TEXT_LINK } from "../../components/catalog/parts";
 import { PlanPicture } from "../../components/catalog/pictures";
 import { CARD, PAGE } from "../../components/home/parts";
 import { planPageFn } from "../../lib/catalog/public.fns";
@@ -18,11 +18,11 @@ export const Route = createFileRoute("/_public/plans/$plan")({
   staleTime: 60_000,
   head: ({ loaderData }) => {
     if (!loaderData) return {};
-    const { plan, publicUrl, dishes } = loaderData;
-    const price = plan.fromAed === null ? "" : ` From AED ${plan.fromAed} a day.`;
+    const { plan, publicUrl, total } = loaderData;
+    const price = plan.fromAed === null ? "" : ` Fewer meals from AED ${plan.fromAed} a day.`;
     const head = pageHead({
       title: `${plan.name} meal plan in Dubai - Gharka`,
-      description: `${plan.name} Indian meal plan delivered daily in Dubai: ${dishes.length} dishes, small, medium and large.${price}`,
+      description: `${plan.name} Indian meal plan delivered daily in Dubai: ${total} dishes, small, medium and large.${price}`,
       path: `/plans/${plan.key}`,
       publicUrl,
     });
@@ -50,9 +50,8 @@ export const Route = createFileRoute("/_public/plans/$plan")({
 });
 
 function Plan() {
-  const { plan, others, dishes } = Route.useLoaderData();
+  const { plan, others, sections } = Route.useLoaderData();
   const meals = [...new Set(plan.sizes.flatMap((s) => s.meals))];
-  const groups = byCategory(dishes);
   return (
     <main className={cn(PAGE, "pb-16")}>
       <Crumbs trail={[{ label: "Meal plans", to: "/plans" }]} current={plan.name} />
@@ -62,24 +61,19 @@ function Plan() {
           <h1 className="type-h2 font-bold text-balance sm:type-h1">{plan.name} meal plan</h1>
           {plan.description && <p className="mt-4 type-body">{plan.description}</p>}
           {meals.length > 0 && <p className="mt-4 type-body text-muted-foreground">Pick your meals: {meals.join(", ").toLowerCase()}.</p>}
-          <Link to="/plan" search={{ plan: plan.key }} className={cn(buttonVariants({ size: "lg" }), "mt-6 h-12 rounded-full px-6.5")}>
+          <Link data-cta to="/plan" search={{ plan: plan.key }} className={cn(buttonVariants({ size: "lg" }), "mt-6 h-12 rounded-full px-6.5")}>
             Build your plan
           </Link>
         </header>
         <section className={cn(CARD, "p-5 sm:p-7")}>
           <h2 className="pb-4 type-title font-semibold">Sizes and prices</h2>
-          <SizeTable plan={plan} caption={`${plan.name} sizes and prices`} />
+          <PlanSizes plan={plan} />
         </section>
       </div>
 
-      {groups.map((g) => (
-        <section key={g.key} aria-label={g.label} className="pt-14">
-          <h2 className="pb-3 type-h2 font-bold">
-            {plan.name} {g.label.toLowerCase()}
-          </h2>
-          <DishList dishes={g.dishes} plan={plan.key} />
-        </section>
-      ))}
+      <div className="pt-6">
+        <DishSections sections={sections} plan={plan.key} title={(label) => `${plan.name} ${label.toLowerCase()}`} see />
+      </div>
 
       {others.length > 0 && (
         <nav aria-label="Other plans" className="flex flex-wrap gap-x-6 pt-14">

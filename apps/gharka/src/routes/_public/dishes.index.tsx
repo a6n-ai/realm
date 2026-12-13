@@ -1,54 +1,58 @@
 import { cn } from "@foundry/ui/cn";
 import { Input } from "@foundry/ui/input";
 import { createFileRoute } from "@tanstack/react-router";
-import { useRef, useState } from "react";
-import { byCategory, DishList } from "../../components/catalog/parts";
+import { useEffect, useRef, useState } from "react";
+import { DishSections, Pages } from "../../components/catalog/parts";
 import { PAGE, Pill, SplitTitle } from "../../components/home/parts";
-import { matchesDish } from "../../lib/catalog/dish-search";
 import { dishListFn } from "../../lib/catalog/public.fns";
 import { type DishSearch, dishSearchSchema } from "../../lib/catalog/schemas";
 import { breadcrumbs, pageHead } from "../../lib/site";
 import { getSiteUrls } from "../../lib/site.fns";
 
-const TITLE = "All dishes and their ingredients - Gharka";
-
 export const Route = createFileRoute("/_public/dishes/")({
   validateSearch: (search): DishSearch => dishSearchSchema.parse(search),
-  loader: async () => {
-    const [urls, list] = await Promise.all([getSiteUrls(), dishListFn()]);
-    return { ...urls, ...list };
+  loaderDeps: ({ search }) => search,
+  loader: async ({ deps }) => {
+    const [urls, list] = await Promise.all([getSiteUrls(), dishListFn({ data: deps })]);
+    // A meal's pages are pages of their own. A search, a plan or "veg only" is a view of them.
+    const meal = deps.q || deps.plan || deps.veg ? undefined : list.meals.find((m) => m.key === deps.meal);
+    return { ...urls, ...list, canonicalMeal: meal };
   },
   staleTime: 60_000,
   head: ({ loaderData }) => {
     if (!loaderData) return {};
+    const { canonicalMeal: meal, page, all, publicUrl } = loaderData;
+    const onPage = meal && page > 1 ? `, page ${page}` : "";
     const head = pageHead({
-      title: TITLE,
-      description: `${loaderData.dishes.length} home-style Indian dishes we cook in Dubai, each with its full ingredient list and nutrition.`,
-      path: "/dishes",
-      publicUrl: loaderData.publicUrl,
+      title: meal ? `${meal.label} dishes and their ingredients${onPage} - Gharka` : "All dishes and their ingredients - Gharka",
+      description: meal
+        ? `Home-style Indian ${meal.label.toLowerCase()} dishes we cook in Dubai, each with its full ingredient list and nutrition${onPage}.`
+        : `${all} home-style Indian dishes we cook in Dubai, each with its full ingredient list and nutrition.`,
+      path: meal ? `/dishes?meal=${meal.key}${page > 1 ? `&page=${page}` : ""}` : "/dishes",
+      publicUrl,
     });
-    return { ...head, scripts: [breadcrumbs(loaderData.publicUrl, [["Home", "/"], ["Dishes", "/dishes"]])] };
+    return { ...head, scripts: [breadcrumbs(publicUrl, [["Home", "/"], ["Dishes", "/dishes"]])] };
   },
   component: Dishes,
 });
 
 function Dishes() {
-  const { dishes, plans } = Route.useLoaderData();
-  const { q = "", plan, meal, veg } = Route.useSearch();
+  const { plans, meals, all, total, page, pages, overview, sections } = Route.useLoaderData();
+  const search = Route.useSearch();
+  const { q = "", plan, meal, veg } = search;
   const navigate = Route.useNavigate();
-  // While the box is in use it holds its own text, so typing never waits for the address bar;
+  // While the box is in use it holds its own text, so typing never waits for the server;
   // otherwise it shows the address, which a nav link or Back can change.
   const [typed, setTyped] = useState<string>();
-  const text = typed ?? q;
   const results = useRef<HTMLDivElement>(null);
+  const wait = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(wait.current), []);
   const set = (next: Partial<DishSearch>) => {
     // A shorter list must not leave the reader looking at the footer.
     if (results.current && results.current.getBoundingClientRect().top < 0) results.current.scrollIntoView();
-    void navigate({ search: (s) => ({ ...s, ...next }), replace: true, resetScroll: false });
+    // Changing a filter starts again at the first page.
+    void navigate({ search: (s) => ({ ...s, page: undefined, ...next }), replace: true, resetScroll: false });
   };
-
-  const shown = dishes.filter((d) => matchesDish(d, { q: text, plan, meal, veg }));
-  const groups = byCategory(shown);
 
   return (
     <main className={cn(PAGE, "pb-16")}>
@@ -63,13 +67,15 @@ function Dishes() {
             type="search"
             aria-label="Search dishes or ingredients"
             placeholder="Paneer, ragi, dal"
-            value={text}
+            value={typed ?? q}
             maxLength={60}
             onFocus={() => setTyped(q)}
             onBlur={() => setTyped(undefined)}
             onChange={(e) => {
-              setTyped(e.target.value);
-              set({ q: e.target.value || undefined });
+              const next = e.target.value;
+              setTyped(next);
+              clearTimeout(wait.current);
+              wait.current = setTimeout(() => set({ q: next || undefined }), 250);
             }}
             className="h-11 max-w-md min-w-0 flex-1 bg-card"
           />
@@ -95,7 +101,7 @@ function Dishes() {
             <Pill selected={!meal} onClick={() => set({ meal: undefined })}>
               All meals
             </Pill>
-            {byCategory(dishes).map((g) => (
+            {meals.map((g) => (
               <Pill key={g.key} selected={meal === g.key} onClick={() => set({ meal: g.key })}>
                 {g.label}
               </Pill>
@@ -104,22 +110,19 @@ function Dishes() {
         </div>
       </div>
 
-      <div ref={results}>
-        <p aria-live="polite" className="pt-4 type-caption text-muted-foreground">
-          {shown.length} of {dishes.length} dishes
+      <div ref={results} id="results" className="scroll-mt-36">
+        <p aria-live="polite" className="pt-4 type-caption text-muted-foreground tabular-nums">
+          {total} of {all} dishes{pages > 1 && `, page ${page} of ${pages}`}
         </p>
-        {groups.map((g) => (
-          <section key={g.key} aria-label={g.label} className="pt-8">
-            <h2 className="pb-4 type-h2 font-bold">{g.label}</h2>
-            <DishList dishes={g.dishes} plan={plan} />
-          </section>
-        ))}
-        {!shown.length && (
+        <DishSections sections={sections} plan={plan} veg={veg} title={(label) => label} see={overview} />
+        <Pages search={search} page={page} pages={pages} />
+        {!total && (
           <div className="py-16 text-center">
             <p className="type-body">No dish matches.</p>
             <div className="mt-3">
               <Pill
                 onClick={() => {
+                  clearTimeout(wait.current);
                   setTyped(undefined);
                   set({ q: undefined, plan: undefined, meal: undefined, veg: undefined });
                 }}

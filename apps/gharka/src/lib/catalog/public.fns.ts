@@ -5,8 +5,9 @@ import { depsFor } from "../deps";
 import { open } from "../guarded.fns";
 import { validate } from "../schemas";
 import { siteOrgId } from "../site-org";
+import { browseDishes, byCategory, type Section } from "./dish-search";
 import { publicDish, publicDishes, publicPlans, type PublicDish, type PublicPlan } from "./public";
-import { publicSlugSchema } from "./schemas";
+import { dishSearchSchema, publicSlugSchema } from "./schemas";
 
 // No sign-in: the catalogue pages are public. `public.ts` picks every field that leaves.
 const forSite = <T>(empty: T, fn: (db: CrmDb, org: string) => Promise<T>) =>
@@ -20,12 +21,22 @@ export type DishRow = Omit<PublicDish, "description">;
 // The list never shows descriptions, so they stay off the wire.
 const rows = (dishes: PublicDish[]): DishRow[] => dishes.map(({ description: _, ...d }) => d);
 
-export const dishListFn = createServerFn({ method: "GET" }).handler(() =>
-  forSite<{ plans: { key: string; name: string }[]; dishes: DishRow[] }>({ plans: [], dishes: [] }, async (db, org) => {
-    const [plans, dishes] = await Promise.all([publicPlans(db, org), publicDishes(db, org)]);
-    return { plans: plans.map(({ key, name }) => ({ key, name })), dishes: rows(dishes) };
-  }),
-);
+type Named = { key: string; label: string };
+export type DishPage = { plans: { key: string; name: string }[]; meals: Named[]; all: number; total: number; page: number; pages: number; overview: boolean; sections: Section<DishRow>[] };
+
+export const dishListFn = createServerFn({ method: "GET" })
+  .validator(validate(dishSearchSchema))
+  .handler(({ data }) =>
+    forSite<DishPage>({ plans: [], meals: [], all: 0, total: 0, page: 1, pages: 1, overview: true, sections: [] }, async (db, org) => {
+      const [plans, dishes] = await Promise.all([publicPlans(db, org), publicDishes(db, org)]);
+      return {
+        plans: plans.map(({ key, name }) => ({ key, name })),
+        meals: byCategory(dishes).map(({ key, label }) => ({ key, label })),
+        all: dishes.length,
+        ...browseDishes(rows(dishes), data),
+      };
+    }),
+  );
 
 export const dishPageFn = createServerFn({ method: "GET" })
   .validator(validate(publicSlugSchema))
@@ -36,11 +47,12 @@ export const planListFn = createServerFn({ method: "GET" }).handler(() => forSit
 export const planPageFn = createServerFn({ method: "GET" })
   .validator(validate(publicSlugSchema))
   .handler(({ data }) =>
-    forSite<{ plan: PublicPlan; others: { key: string; name: string }[]; dishes: DishRow[] } | null>(null, async (db, org) => {
+    forSite<{ plan: PublicPlan; others: { key: string; name: string }[]; total: number; sections: Section<DishRow>[] } | null>(null, async (db, org) => {
       const [plans, dishes] = await Promise.all([publicPlans(db, org), publicDishes(db, org)]);
       const plan = plans.find((p) => p.key === data.slug);
       if (!plan) return null;
       const others = plans.filter((p) => p.key !== plan.key).map(({ key, name }) => ({ key, name }));
-      return { plan, others, dishes: rows(dishes.filter((d) => d.planKeys.includes(plan.key))) };
+      const { total, sections } = browseDishes(rows(dishes), { plan: plan.key });
+      return { plan, others, total, sections };
     }),
   );

@@ -43,16 +43,16 @@ export function SplitTitle({ as: Tag = "h2", lead, rest, stacked, inline, classN
 
 export function PlanCard({ plan }: { plan: (typeof PLANS)[number] }) {
   return (
-    <li data-card className={cn(CARD, "relative grid grid-cols-[5.5rem_minmax(0,1fr)] content-start gap-x-4 gap-y-1.5 p-4 sm:mt-18 sm:flex sm:flex-col sm:gap-3 sm:px-6 sm:pt-0 sm:pb-6")}>
-      <Plate src={plan.plate} srcSet={`${plan.small} 240w, ${plan.plate} 448w`} sizes={PLATE_SIZES} className="row-span-3 w-22 self-center sm:-mt-16 sm:mb-2.5 sm:w-44" />
-      <h3 className="type-h3 font-semibold">{plan.name}</h3>
-      <p className="type-body-s text-muted-foreground">{plan.blurb}</p>
+    <li data-card className={cn(CARD, "relative mt-10 flex min-w-0 flex-col gap-2 rounded-2xl px-3 pb-4 sm:mt-18 sm:gap-3 sm:rounded-[1.75rem] sm:px-6 sm:pb-6")}>
+      <Plate src={plan.plate} srcSet={`${plan.small} 240w, ${plan.plate} 448w`} sizes={PLATE_SIZES} className="-mt-10 w-28 self-center sm:-mt-16 sm:mb-2.5 sm:w-44" />
+      <h3 className="type-title font-semibold sm:type-h3">{plan.name}</h3>
+      <p className="type-body-s text-muted-foreground max-sm:hidden">{plan.blurb}</p>
       <div className="mt-auto flex items-end justify-between gap-3 pt-2">
         <p>
-          <span className="block type-overline font-semibold text-muted-foreground">From</span>
-          <span className="type-title font-semibold">AED {plan.price} a day</span>
+          <span className="block type-caption text-muted-foreground">From</span>
+          <span className="type-label font-semibold sm:type-title">AED {plan.price} a day</span>
         </p>
-        <span aria-hidden className={cn(buttonVariants({ size: "lg" }), "size-11 p-0")}>
+        <span aria-hidden className={cn(buttonVariants({ size: "lg" }), "size-11 p-0 max-sm:hidden")}>
           <ArrowRight />
         </span>
       </div>
@@ -62,37 +62,36 @@ export function PlanCard({ plan }: { plan: (typeof PLANS)[number] }) {
   );
 }
 
-/** Home "On the menu" card: a row on mobile, the Figma PlateCard from lg. */
+/** Home "On the menu" card: the Figma PlateCard, two to a row on a phone. */
 export function DishCard({ dish }: { dish: (typeof DISHES)[number] }) {
   return (
-    <li className={cn(CARD, "flex items-center gap-4 p-3 lg:mt-15 lg:flex-col lg:gap-0 lg:px-5 lg:pt-0 lg:pb-6 lg:text-center")}>
-      <Plate src={dish.plate} srcSet={`${dish.small} 240w, ${dish.plate} 392w`} sizes="(min-width: 1024px) 196px, 128px" className="w-20 lg:-mt-15 lg:w-37" />
-      <div className="lg:mt-10">
-        <p className="flex items-center gap-2 type-overline font-semibold text-muted-foreground lg:justify-center">
-          <DietMark veg={dish.veg} />
-          {dish.meal}
-        </p>
-        <h3 className="mt-2 type-title font-semibold">{dish.name}</h3>
-        <p className="mt-2 type-caption text-muted-foreground">
-          {dish.kcal} kcal · {dish.protein} g protein
-        </p>
-      </div>
+    <li className={cn(CARD, "mt-10 flex min-w-0 flex-col items-center rounded-2xl px-3 pb-4 text-center lg:mt-15 lg:rounded-[1.75rem] lg:px-5 lg:pb-6")}>
+      <Plate src={dish.plate} srcSet={`${dish.small} 240w, ${dish.plate} 392w`} sizes="(min-width: 1024px) 196px, 128px" className="-mt-10 w-28 lg:-mt-15 lg:w-37" />
+      <p className="mt-8 flex items-center justify-center gap-1.5 type-caption text-muted-foreground lg:mt-10">
+        <DietMark veg={dish.veg} />
+        {dish.meal.split(" · ")[0]}
+      </p>
+      <h3 className="mt-2 type-label font-semibold text-balance lg:type-title">{dish.name}</h3>
+      <p className="mt-2 type-caption text-muted-foreground">
+        {dish.kcal} kcal, {dish.protein} g protein
+      </p>
     </li>
   );
 }
 
-/** Menu page PlateCard. */
+/** Menu page PlateCard. A dish with no photo yet is a text card, not an empty plate. */
 export function MenuDishCard({ dish }: { dish: Dish }) {
+  const photo = !dish.placeholder;
   return (
-    <li className={cn(CARD, "mt-15 flex flex-col items-center gap-2 px-5 pb-6 text-center")}>
-      <Plate src={dish.plate} faded={dish.placeholder} className="-mt-15 mb-8 w-37" />
-      <p className="flex items-center gap-2 type-overline font-semibold text-muted-foreground">
+    <li className={cn(CARD, "flex min-w-0 flex-col items-center justify-center gap-2 rounded-2xl px-3 pb-4 text-center sm:rounded-[1.75rem] sm:px-5 sm:pb-6", photo ? "mt-10 sm:mt-15" : "mt-3 pt-4 sm:pt-6")}>
+      {photo && <Plate src={dish.plate} className="-mt-10 mb-6 w-28 sm:-mt-15 sm:w-37" />}
+      <p className="flex items-center gap-1.5 type-caption text-muted-foreground">
         <DietMark veg={dish.veg} />
         {dish.cuisine}
       </p>
-      <h3 className="type-title font-semibold text-balance">{dish.name}</h3>
+      <h3 className="type-label font-semibold break-words text-balance sm:type-title">{dish.name}</h3>
       <p className="type-caption text-muted-foreground">
-        {dish.kcal} kcal · {dish.protein} g protein
+        {dish.kcal} kcal, {dish.protein} g protein
       </p>
     </li>
   );

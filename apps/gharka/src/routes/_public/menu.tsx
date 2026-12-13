@@ -41,7 +41,7 @@ function Menu() {
           const t = d.byPlan[plan];
           return { name: d.name, cuisine: d.region ?? "", veg: d.veg, kcal: Math.round(t.kcal), protein: Math.round(t.protein), plate: photo ?? emptyPlate, placeholder: !photo };
         });
-      return { meal: s.label, dishes, photosToCome: dishes.every((d) => d.placeholder) };
+      return { meal: s.label, dishes };
     })
     .filter((s) => s.dishes.length);
 
@@ -49,7 +49,7 @@ function Menu() {
     <main data-page="public-menu" className="mx-auto flex w-full max-w-[90rem] flex-col gap-9 px-5 pt-6 pb-16 sm:px-8 xl:px-20">
       <SplitTitle as="h1" inline lead="This week’s" rest="menu" />
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap gap-3" role="group" aria-label="Plan">
+        <div className="flex max-w-full gap-3 overflow-x-auto p-0.5" role="group" aria-label="Plan">
           {PLANS.map((p) => (
             <Pill key={p.id} selected={plan === p.id} onClick={() => setPlan(p.id)}>
               {p.name}
@@ -81,10 +81,10 @@ function Menu() {
           <h2 className="flex flex-wrap items-end gap-x-3">
             <span className="type-h2 font-bold">{s.meal}</span>
             <span className="type-body-s text-muted-foreground">
-              {s.dishes.length} options{s.photosToCome && " · photos to come"}
+              {s.dishes.length} options
             </span>
           </h2>
-          <ul className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-4">
+          <ul className="grid grid-cols-2 gap-x-3 sm:gap-x-6 lg:grid-cols-4">
             {s.dishes.map((d) => (
               <MenuDishCard key={d.name} dish={d} />
             ))}

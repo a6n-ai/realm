@@ -80,5 +80,7 @@ export const dishSearchSchema = z.object({
     .transform(() => true as const)
     .optional()
     .catch(undefined),
+  // Page 1 is the address without a page, so it has one URL.
+  page: z.coerce.number().int().min(2).max(1000).optional().catch(undefined),
 });
 export type DishSearch = z.infer<typeof dishSearchSchema>;

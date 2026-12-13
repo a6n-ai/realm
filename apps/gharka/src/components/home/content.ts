@@ -70,7 +70,7 @@ const dish = (name: string, cuisine: string, veg: boolean, kcal: number, protein
 const snack = (name: string, cuisine: string, kcal: number): Dish => ({ name, cuisine, veg: true, kcal, protein: 13, plate: emptyPlate, placeholder: true });
 
 // Day 1 of the 14-day cycle, Balanced, Medium portion.
-export const MENU_DAY: { meal: string; dishes: Dish[]; photosToCome?: boolean }[] = [
+export const MENU_DAY: { meal: string; dishes: Dish[] }[] = [
   {
     meal: "Breakfast",
     dishes: [
@@ -82,8 +82,7 @@ export const MENU_DAY: { meal: string; dishes: Dish[]; photosToCome?: boolean }[
   },
   {
     meal: "Mid-morning",
-    photosToCome: true,
-    dishes: [snack("Mango Lassi", "North Indian", 230), snack("Roasted Makhana with Nuts", "North Indian", 232), snack("Sprouts Chaat", "North Indian", 233), snack("Banana Date Shake", "Pan-Indian", 225)],
+      dishes: [snack("Mango Lassi", "North Indian", 230), snack("Roasted Makhana with Nuts", "North Indian", 232), snack("Sprouts Chaat", "North Indian", 233), snack("Banana Date Shake", "Pan-Indian", 225)],
   },
   {
     meal: "Lunch",
@@ -96,8 +95,7 @@ export const MENU_DAY: { meal: string; dishes: Dish[]; photosToCome?: boolean }[
   },
   {
     meal: "Evening snack",
-    photosToCome: true,
-    dishes: [snack("Khaman Dhokla with Chutney", "North Indian", 227), snack("Paneer Tikka Skewers", "North Indian", 234), snack("Masala Corn Cup", "Pan-Indian", 230), snack("Bhel Puri", "North Indian", 229)],
+      dishes: [snack("Khaman Dhokla with Chutney", "North Indian", 227), snack("Paneer Tikka Skewers", "North Indian", 234), snack("Masala Corn Cup", "Pan-Indian", 230), snack("Bhel Puri", "North Indian", 229)],
   },
   {
     meal: "Dinner",
