@@ -3,6 +3,7 @@ import { z } from "zod";
 export const TIERS = ["S", "M", "L"] as const;
 export const ORDER_TABS = ["active", "pending", "upcoming", "ended", "cancelled", "all"] as const;
 export type OrderTab = (typeof ORDER_TABS)[number];
+export const PAYMENT_STATUSES = ["unpaid", "partial", "paid", "refunded"] as const;
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
@@ -29,6 +30,8 @@ export const orderListSchema = z.object({
   q: z.string().trim().max(100).optional(),
   page: z.coerce.number().int().min(1).default(1),
   customerId: z.string().optional(),
+  plan: z.string().max(64).optional().catch(undefined),
+  payment: z.enum(PAYMENT_STATUSES).optional().catch(undefined),
 });
 export type OrderListInput = z.infer<typeof orderListSchema>;
 

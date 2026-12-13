@@ -42,6 +42,8 @@ export const SORTS = ["newest", "oldest", "name"] as const;
 export const listSchema = z.object({
   q: z.string().trim().max(100).optional(),
   sort: z.enum(SORTS).default("newest"),
+  app: z.enum(["yes", "no"]).optional().catch(undefined),
+  emirate: z.enum(EMIRATES).optional().catch(undefined),
   page: z.coerce.number().int().min(1).default(1),
 });
 export type ListInput = z.infer<typeof listSchema>;

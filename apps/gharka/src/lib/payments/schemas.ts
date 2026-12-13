@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const MANUAL_METHODS = ["cash", "bank_transfer", "card_terminal"] as const;
+export const PAYMENT_METHODS = ["stripe", "wallet", ...MANUAL_METHODS] as const;
 export const PAYMENT_TABS = ["all", "pending", "paid", "refunded"] as const;
 export type PaymentTab = (typeof PAYMENT_TABS)[number];
 
@@ -26,6 +27,7 @@ export type RefundInput = z.infer<typeof refundSchema>;
 export const paymentListSchema = z.object({
   tab: z.enum(PAYMENT_TABS).default("all"),
   q: z.string().trim().max(100).optional(),
+  method: z.enum(PAYMENT_METHODS).optional().catch(undefined),
   page: z.coerce.number().int().min(1).default(1),
 });
 export type PaymentListInput = z.infer<typeof paymentListSchema>;

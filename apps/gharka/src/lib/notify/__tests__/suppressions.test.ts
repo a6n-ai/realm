@@ -15,7 +15,7 @@ function fake(over: Partial<SuppressionClient> = {}) {
 
 describe("suppression service", () => {
   test("a page asks Relay for one page of the search and reason, newest first", async () => {
-    const client = fake();
+    const client = fake({ listSuppressions: vi.fn(async () => ({ rows: [], total: 3 * BLOCK_PAGE })) });
     await createSuppressionService(client).list({ q: "  asha@x.io ", reason: "bounce", page: 3 });
     expect(client.listSuppressions).toHaveBeenCalledWith({
       search: "asha@x.io",
@@ -23,17 +23,21 @@ describe("suppression service", () => {
       sort: "time",
       dir: "desc",
       offset: 2 * BLOCK_PAGE,
-      limit: BLOCK_PAGE + 1,
+      limit: BLOCK_PAGE,
     });
   });
 
-  test("an unknown reason is no filter, and the extra row only says there is a next page", async () => {
-    const rows = Array.from({ length: BLOCK_PAGE + 1 }, (_, i) => ({ email: `a${i}@x.io` })) as never;
-    const client = fake({ listSuppressions: vi.fn(async () => ({ rows, total: 99 })) });
+  test("an unknown reason is no filter, and the total gives the page count", async () => {
+    const client = fake({ listSuppressions: vi.fn(async () => ({ rows: [], total: 99 })) });
     const page = await createSuppressionService(client).list({ reason: "nonsense", page: 1 });
     expect(client.listSuppressions).toHaveBeenCalledWith(expect.not.objectContaining({ reasons: expect.anything() }));
-    expect(page.rows).toHaveLength(BLOCK_PAGE);
-    expect(page).toMatchObject({ hasNext: true, total: 99, summary });
+    expect(page).toMatchObject({ page: 1, pages: 4, total: 99, summary });
+  });
+
+  test("a page past the end asks again for the last one", async () => {
+    const client = fake({ listSuppressions: vi.fn(async () => ({ rows: [], total: BLOCK_PAGE + 1 })) });
+    expect(await createSuppressionService(client).list({ page: 9 })).toMatchObject({ page: 2, pages: 2 });
+    expect(client.listSuppressions).toHaveBeenLastCalledWith(expect.objectContaining({ offset: BLOCK_PAGE }));
   });
 
   test("only a bounce or a manual block can be lifted by staff", async () => {

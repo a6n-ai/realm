@@ -55,6 +55,8 @@ const body = z.string().trim().min(1).max(4000);
 export const ticketListSchema = z.object({
   tab: z.enum(TICKET_TABS).default("open"),
   q: z.string().trim().max(100).optional(),
+  priority: z.enum(PRIORITIES).optional().catch(undefined),
+  category: z.enum(CATEGORIES).optional().catch(undefined),
   page: z.coerce.number().int().min(1).default(1),
 });
 export type TicketListInput = z.output<typeof ticketListSchema>;

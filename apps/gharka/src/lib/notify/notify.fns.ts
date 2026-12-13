@@ -1,22 +1,19 @@
 import { createServerFn } from "@tanstack/react-start";
 import { env } from "cloudflare:workers";
-import { z } from "zod";
 import { depsFor } from "../deps";
 import { read, refusing, WRITE } from "../guarded.fns";
 import { validate } from "../schemas";
 import { listEmails } from "./log";
 import { emailAnalytics } from "./analytics";
 import { createReminderService } from "./reminders";
-import { addBlockSchema, remindersSchema, removeBlockSchema, saveTemplateSchema, templateEventSchema, unsubscribedSchema } from "./schemas";
+import { addBlockSchema, emailListSchema, remindersSchema, removeBlockSchema, saveTemplateSchema, templateEventSchema, unsubscribedSchema } from "./schemas";
 import { createTemplateService } from "./template-service";
 import { createSuppressionService, suppressionClient } from "./suppressions";
-
-const emailListSchema = z.object({ q: z.string().max(100).optional(), page: z.number().int().min(1).max(1000) });
 
 export const emailsFn = createServerFn({ method: "GET" })
   .validator(validate(emailListSchema))
   .handler(({ data }) =>
-    read("notification:read", async (actor) => ({ ...(await listEmails(depsFor(env).db, actor.organizationId, data)), page: data.page })),
+    read("notification:read", (actor) => listEmails(depsFor(env).db, actor.organizationId, data)),
   );
 
 const NOT_SET_UP = { ok: false as const, message: "Email through Relay is not set up for this kitchen yet." };

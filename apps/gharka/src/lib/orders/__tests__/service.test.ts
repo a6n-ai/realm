@@ -246,3 +246,22 @@ test("the fixed daily cost does not scale with the pick", async () => {
     .bind(NOW, NOW, TEST_ORG, JSON.stringify({ packagingPerDay: 5, deliveryPerDay: 10, labourPerDay: 5 })).run();
   expect((await svc().mealSizes())[0].prices).toMatchObject({ "lunch,dinner": 55, "breakfast,lunch,dinner": 73 });
 });
+
+test("plan and payment filters narrow rows and pages, and a page past the end shows the last", async () => {
+  const seed = (org: string, customer: string, count: number) =>
+    env.DB.prepare(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${count})
+      INSERT INTO orders (id, created_at, updated_at, organization_id, customer_id, plan_key, tier, days, start_date, price_per_day, total)
+      SELECT '${customer}_' || i, i, i, '${org}', '${customer}', 'balanced', 'M', 6, '2026-12-09', 9000, 54000 FROM n`);
+  await env.DB.batch([
+    env.DB.prepare("insert or ignore into organizations (id, name, slug, created_at) values ('org_c2', 'C2', 'c2', ?)").bind(NOW),
+    env.DB.prepare("insert into customers (id, created_at, updated_at, organization_id, name) values ('cus_c2', 1, 1, 'org_c2', 'Other')"),
+    seed(TEST_ORG, "cus_a", 26),
+    seed("org_c2", "cus_c2", 30),
+    env.DB.prepare("update orders set plan_key = 'old' where id = 'cus_a_3'"),
+    env.DB.prepare("update orders set payment_status = 'paid' where id = 'cus_a_4'"),
+  ]);
+  expect(await svc().list({ tab: "all", page: 9 })).toMatchObject({ page: 2, pages: 2, rows: [{ id: "cus_a_1" }] });
+  expect(await svc().list({ tab: "all", plan: "old", page: 9 })).toMatchObject({ page: 1, pages: 1, rows: [{ id: "cus_a_3" }] });
+  expect(await svc().list({ tab: "all", payment: "paid", page: 1 })).toMatchObject({ pages: 1, rows: [{ id: "cus_a_4" }] });
+  expect((await svc().planOptions()).map((p) => p.key)).toEqual(["balanced"]);
+});

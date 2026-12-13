@@ -13,6 +13,7 @@ export const tanstackConsoleRouter: ConsoleRouter = {
   usePathname: () => useLocation().pathname,
   useNavigate: () => {
     const navigate = useNavigate();
-    return ({ to, search, replace }) => void navigate({ to: to ?? ".", search: search as never, replace });
+    // A replace is a search or filter change: keep the scroll, or typing in a list below a card jumps to the top.
+    return ({ to, search, replace }) => void navigate({ to: to ?? ".", search: search as never, replace, resetScroll: !replace });
   },
 };

@@ -32,10 +32,27 @@ describe("campaignFilter", () => {
 });
 
 describe("campaign service", () => {
-  test("the list passes the filter and the cursor to Relay", async () => {
-    const client = fake();
-    await createCampaignService(client).list({ q: "eid", status: "draft" }, "c1");
-    expect(client.listCampaigns).toHaveBeenCalledWith("c1", { q: "eid", status: "draft" });
+  test("the list passes the filter to Relay and follows its cursor to the end", async () => {
+    const listCampaigns = vi.fn(async (cursor?: string) => (cursor ? { rows: [{ id: "b" }] as never, nextCursor: null } : { rows: [{ id: "a" }] as never, nextCursor: "c1" }));
+    const client = fake({ listCampaigns });
+    expect(await createCampaignService(client).list({ q: "eid", status: "draft" })).toEqual({ rows: [{ id: "a" }, { id: "b" }], more: false });
+    expect(listCampaigns).toHaveBeenLastCalledWith("c1", { q: "eid", status: "draft" });
+  });
+
+  test("a cursor that never ends stops at the cap and says there is more", async () => {
+    const listCampaigns = vi.fn(async () => ({ rows: [], nextCursor: "again" }));
+    expect(await createCampaignService(fake({ listCampaigns })).list({})).toMatchObject({ more: true });
+    expect(listCampaigns).toHaveBeenCalledTimes(20);
+  });
+
+  test("a later Relay page failing keeps what was read and says there is more; the first failing is an error", async () => {
+    const listCampaigns = vi.fn(async (cursor?: string) => {
+      if (cursor) throw new Error("boom");
+      return { rows: [{ id: "a" }] as never, nextCursor: "c1" };
+    });
+    expect(await createCampaignService(fake({ listCampaigns })).list({})).toEqual({ rows: [{ id: "a" }], more: true });
+    const down = fake({ listCampaigns: vi.fn(async () => { throw new Error("boom"); }) });
+    await expect(createCampaignService(down).list({})).rejects.toThrow("boom");
   });
 
   test("a page holds the campaign, its counters and the lists; a campaign Relay does not know is missing", async () => {

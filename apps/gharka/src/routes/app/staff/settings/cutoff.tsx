@@ -2,6 +2,7 @@ import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { FormError } from "@foundry/ui/admin/form-error";
 import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { Pager } from "@foundry/ui/admin/pager";
 import { Panel } from "@foundry/ui/admin/panel";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
@@ -17,6 +18,8 @@ import { PlusIcon, TimerResetIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Field } from "../../../../components/customers/forms";
 import { LINK } from "../../../../components/link-class";
+import { ListToolbar } from "../../../../components/page/list-toolbar";
+import { filterRows, listSearch, usePaged } from "../../../../components/page/paging";
 import { hourLabel } from "../../../../lib/clock";
 import { errorText } from "../../../../lib/error-copy";
 import { formatDay, fromIso } from "../../../../lib/plan-builder";
@@ -24,8 +27,17 @@ import { WEEKDAYS } from "../../../../lib/settings/schemas";
 import { cancelCutoffChangeFn, createCutoffChangeFn, deliverySettingsFn, saveGeneralFn } from "../../../../lib/settings/settings.fns";
 
 export const Route = createFileRoute("/app/staff/settings/cutoff")({
+  validateSearch: (s: Record<string, unknown>) => listSearch(s, "end"),
   loader: () => deliverySettingsFn(),
-  pendingComponent: () => <ListSkeleton />,
+  pendingComponent: () => (
+    <div className="grid gap-2">
+      {/* The settings page already pads its content; the toolbar pads itself too. */}
+      <div className="-mx-4">
+        <ListToolbar placeholder="Search cutoff changes" />
+      </div>
+      <ListSkeleton />
+    </div>
+  ),
   errorComponent: ({ error }) => {
     const router = useRouter();
     return <ErrorState error={error} errorText={errorText} onRetry={() => void router.invalidate()} />;
@@ -40,28 +52,37 @@ function CutoffPage() {
   const data = Route.useLoaderData();
   const refresh = useRefresh();
   const [adding, setAdding] = useState(false);
+  const search = Route.useSearch();
+  const paged = usePaged(
+    filterRows(data?.changes ?? [], search, (c) => [day(c.fromDate), c.untilDate ? day(c.untilDate) : "Until cancelled", hourLabel(c.hour)], {
+      end: (c, v) => Boolean(c.untilDate) === (v === "dated"),
+    }),
+  );
   if (!data) return <DeniedState />;
   return (
     <>
       <GeneralCard general={data.general} frequencyDays={data.frequencyDays} canUpdate={data.canUpdate} />
 
     <section aria-label="Cutoff changes" className="grid gap-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">Close certain delivery dates at another hour than the base cutoff.</p>
-        {data.canUpdate ? (
-          <Button variant="outline" onClick={() => setAdding(true)} prefix={<PlusIcon />}>
-            New cutoff change
-          </Button>
-        ) : null}
+      <p className="text-sm text-muted-foreground">Close certain delivery dates at another hour than the base cutoff.</p>
+      <div className="-mx-4">
+        <ListToolbar placeholder="Search cutoff changes" facets={[{ key: "end", label: "End", options: [{ value: "dated", label: "Has an end date" }, { value: "open", label: "Until cancelled" }] }]}>
+          {data.canUpdate ? (
+            <Button variant="outline" onClick={() => setAdding(true)} prefix={<PlusIcon />}>
+              New cutoff change
+            </Button>
+          ) : null}
+        </ListToolbar>
       </div>
       <Panel flush>
         <ResourceTable
           label="Cutoff changes"
-          rows={data.changes}
+          rows={paged.rows}
+          offset={paged.offset}
           rowKey={(c) => c.id}
           rowLabel={(c) => `${day(c.fromDate)}`}
           menu={(c) => [{ label: "Cancel change", onSelect: () => void cancelChange(c.id).then(refresh), hidden: !data.canUpdate }]}
-          empty={<EmptyState icon={TimerResetIcon} title="No cutoff changes" description="Every delivery date closes at the base cutoff." />}
+          empty={data.changes.length ? "No cutoff change matches that search." : <EmptyState icon={TimerResetIcon} title="No cutoff changes" description="Every delivery date closes at the base cutoff." />}
           columns={[
             { header: "From", cell: (c) => day(c.fromDate) },
             { header: "Until", cell: (c) => (c.untilDate ? day(c.untilDate) : "Until cancelled") },
@@ -69,6 +90,9 @@ function CutoffPage() {
           ]}
         />
       </Panel>
+      <div className="-mx-4 empty:hidden">
+        <Pager page={paged.page} pages={paged.pages} />
+      </div>
     </section>
 
       {adding ? <ChangeDialog onClose={() => setAdding(false)} /> : null}

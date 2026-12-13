@@ -17,7 +17,7 @@ export const inquiriesFn = createServerFn({ method: "GET" })
     read("inquiry:read", async (actor) => {
       const s = svc(actor.organizationId);
       const [list, counts, plans, sources] = await Promise.all([s.list(data), s.counts(), createKitchenService(depsFor(env).db, actor.organizationId).plans(), sourcesFor(actor.organizationId)]);
-      return { ...list, counts, sources, page: data.page, now: Date.now(), plans: plans.map((p) => ({ key: p.key, name: p.name })), canCreate: actor.permissions.includes("inquiry:create") };
+      return { ...list, counts, sources, now: Date.now(), plans: plans.map((p) => ({ key: p.key, name: p.name })), canCreate: actor.permissions.includes("inquiry:create") };
     }),
   );
 

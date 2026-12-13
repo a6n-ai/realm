@@ -149,3 +149,21 @@ test("two different Stripe refunds at once record what Stripe has refunded in to
   expect(await refundLogs()).toBe(2);
   expect(await emails()).toBe(2);
 });
+
+test("the method filter narrows rows and pages, and a page past the end shows the last", async () => {
+  const seed = (org: string, customer: string, order: string, count: number) =>
+    env.DB.prepare(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${count})
+      INSERT INTO payments (id, created_at, updated_at, organization_id, order_id, customer_id, method, status, amount)
+      SELECT '${org}_' || i, i, i, '${org}', '${order}', '${customer}', 'cash', 'paid', 100 FROM n`);
+  await env.DB.batch([
+    env.DB.prepare("insert or ignore into organizations (id, name, slug, created_at) values ('org_c2', 'C2', 'c2', ?)").bind(NOW),
+    env.DB.prepare("insert into customers (id, created_at, updated_at, organization_id, name) values ('cus_c2', 1, 1, 'org_c2', 'Other')"),
+    env.DB.prepare(`insert into orders (id, created_at, updated_at, organization_id, customer_id, plan_key, tier, days, start_date, price_per_day, total)
+      values ('ord_c2', 1, 1, 'org_c2', 'cus_c2', 'balanced', 'M', 6, '2026-12-09', 9000, 54000)`),
+    seed(TEST_ORG, "cus_a", "ord_a", 26),
+    seed("org_c2", "cus_c2", "ord_c2", 30),
+    env.DB.prepare("update payments set method = 'bank_transfer' where id = ?").bind(`${TEST_ORG}_3`),
+  ]);
+  expect(await svc().list({ tab: "all", page: 9 })).toMatchObject({ page: 2, pages: 2, rows: [{ id: `${TEST_ORG}_1` }] });
+  expect(await svc().list({ tab: "all", method: "bank_transfer", page: 9 })).toMatchObject({ page: 1, pages: 1, rows: [{ id: `${TEST_ORG}_3` }] });
+});

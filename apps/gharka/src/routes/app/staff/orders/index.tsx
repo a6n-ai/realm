@@ -4,8 +4,6 @@ import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
 import { Pager } from "@foundry/ui/admin/pager";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { SearchTabs } from "@foundry/ui/admin/search-tabs";
-import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
-import { useUrlFilter } from "@foundry/ui/admin/use-url-filter";
 import { Button } from "@foundry/ui/admin/button";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { BoxIcon, PlusIcon } from "lucide-react";
@@ -16,20 +14,21 @@ import { Panel } from "@foundry/ui/admin/panel";
 import { PageHeader } from "../../../../components/shell/page-header";
 import { errorText } from "../../../../lib/error-copy";
 import { ordersFn } from "../../../../lib/orders/orders.fns";
-import { ORDER_TABS, type OrderTab } from "../../../../lib/orders/schemas";
+import { ORDER_TABS, type OrderTab, PAYMENT_STATUSES } from "../../../../lib/orders/schemas";
+import { ORDER_PAGE } from "../../../../lib/orders/service";
 import { formatAed } from "../../../../lib/plan-builder";
+import { ListToolbar, type Facet } from "../../../../components/page/list-toolbar";
+import { listSearch } from "../../../../components/page/paging";
 
-type Search = { tab?: OrderTab; q?: string; page?: number };
+type Search = { tab?: OrderTab; q?: string; plan?: string; payment?: string; page?: number };
+type PaymentFilter = (typeof PAYMENT_STATUSES)[number] | undefined;
+const PAYMENT_LABEL = { unpaid: "Unpaid", partial: "Part paid", paid: "Paid", refunded: "Refunded" } as const;
 const TAB_LABEL: Record<OrderTab, string> = { active: "Active", pending: "To approve", upcoming: "Upcoming", ended: "Ended", cancelled: "Cancelled", all: "All" };
 
 export const Route = createFileRoute("/app/staff/orders/")({
-  validateSearch: (s: Record<string, unknown>): Search => ({
-    tab: ORDER_TABS.find((t) => t === s.tab),
-    q: typeof s.q === "string" && s.q ? s.q.slice(0, 100) : undefined,
-    page: Number(s.page) > 1 ? Math.floor(Number(s.page)) : undefined,
-  }),
+  validateSearch: (s: Record<string, unknown>): Search => ({ ...listSearch(s, "plan", "payment"), tab: ORDER_TABS.find((t) => t === s.tab) }),
   loaderDeps: ({ search }) => search,
-  loader: async ({ deps }) => ({ data: await ordersFn({ data: { tab: deps.tab ?? "active", q: deps.q, page: deps.page ?? 1 } })}),
+  loader: async ({ deps }) => ({ data: await ordersFn({ data: { tab: deps.tab ?? "active", q: deps.q, plan: deps.plan, payment: deps.payment as PaymentFilter, page: deps.page ?? 1 } }) }),
   pendingComponent: () => (
     <>
       <PageHeader title="Orders" crumbs={[{ label: "Orders" }]} />
@@ -44,13 +43,16 @@ export const Route = createFileRoute("/app/staff/orders/")({
   component: OrdersPage,
 });
 
-// Also what shows while the list loads, so tabs and search never leave the page.
-function OrdersHead({ counts }: { counts?: Record<OrderTab, number> }) {
-  const [q, setQ] = useUrlFilter("q");
+// Also what shows while the list loads, so tabs, search and filter never leave the page.
+function OrdersHead({ counts, plans }: { counts?: Record<OrderTab, number>; plans?: { key: string; name: string }[] }) {
+  const facets: Facet[] | undefined = plans && [
+    { key: "plan", label: "Plan", options: plans.map((p) => ({ value: p.key, label: p.name })) },
+    { key: "payment", label: "Payment", options: PAYMENT_STATUSES.map((s) => ({ value: s, label: PAYMENT_LABEL[s] })) },
+  ];
   return (
     <>
       <SearchTabs param="tab" reset={["page"]} tabs={ORDER_TABS.map((t) => ({ value: t, label: TAB_LABEL[t], count: counts?.[t] }))} />
-      <Toolbar search={<SearchInput value={q} onChange={setQ} placeholder="Search customer, phone or order id" />} />
+      <ListToolbar placeholder="Search customer, phone or order id" facets={facets} />
     </>
   );
 }
@@ -71,17 +73,17 @@ function OrdersPage() {
   return (
     <>
       <PageHeader title="Orders" crumbs={[{ label: "Orders" }]} actions={add} />
-      <OrdersHead counts={data.counts} />
+      <OrdersHead counts={data.counts} plans={data.plans} />
       <Panel>
         <ResourceTable
           label="Orders"
           rows={data.rows}
-          offset={(data.page - 1) * 25}
+          offset={(data.page - 1) * ORDER_PAGE}
           rowKey={(o) => o.id}
           rowLabel={(o) => `${o.customerName}, ${o.planName}`}
           rowHref={(o) => ({ to: `/app/staff/orders/${o.id}` })}
           empty={
-            search.q ? (
+            search.q || search.plan || search.payment ? (
               "No order matches that search."
             ) : (
               <EmptyState icon={BoxIcon} title={`No ${TAB_LABEL[search.tab ?? "active"].toLowerCase()} orders`} description="Orders appear here once a plan is bought." action={add} />
@@ -101,7 +103,7 @@ function OrdersPage() {
         />
       </Panel>
       <div className="px-4 pb-8">
-        <Pager page={data.page} hasNext={data.hasNext} />
+        <Pager page={data.page} pages={data.pages} />
       </div>
       {creating ? <NewOrderDialog onClose={() => setCreating(false)} onCreated={(id) => void goTo({ to: "/app/staff/orders/$id", params: { id } })} /> : null}
     </>

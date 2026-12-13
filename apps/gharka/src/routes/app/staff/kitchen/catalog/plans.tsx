@@ -11,15 +11,22 @@ import { Field } from "../../../../../components/customers/forms";
 import { LINK } from "../../../../../components/link-class";
 import { FormDialog } from "../../../../../components/page/form-dialog";
 import { Panel } from "@foundry/ui/admin/panel";
-import { usePaged } from "../../../../../components/page/paging";
+import { ListToolbar } from "../../../../../components/page/list-toolbar";
+import { filterRows, listSearch, usePaged } from "../../../../../components/page/paging";
 import { RowActions, StatusBadge } from "../../../../../components/page/row-actions";
 import { catalogPlansFn, setActiveFn, updatePlanFn } from "../../../../../lib/catalog/catalog.fns";
 import type { StaffPlanRow } from "../../../../../lib/catalog/service";
 import { errorText } from "../../../../../lib/error-copy";
 
 export const Route = createFileRoute("/app/staff/kitchen/catalog/plans")({
+  validateSearch: (s: Record<string, unknown>) => listSearch(s, "status"),
   loader: () => catalogPlansFn(),
-  pendingComponent: () => <ListSkeleton />,
+  pendingComponent: () => (
+    <div className="grid gap-2">
+      <ListToolbar placeholder="Search plans" />
+      <ListSkeleton />
+    </div>
+  ),
   errorComponent: ({ error }) => {
     const router = useRouter();
     return <ErrorState error={error} errorText={errorText} onRetry={() => void router.invalidate()} />;
@@ -31,8 +38,9 @@ const n = (v: number | null) => (v === null ? "—" : v.toLocaleString("en-US"))
 
 function PlansPage() {
   const data = Route.useLoaderData();
+  const search = Route.useSearch();
   const [editing, setEditing] = useState<StaffPlanRow | null>(null);
-  const paged = usePaged(data?.plans ?? []);
+  const paged = usePaged(filterRows(data?.plans ?? [], search, (p) => [p.name, p.description], { status: (p, v) => p.active === (v === "active") }));
   if (!data) return <DeniedState />;
   return (
     <div className="grid gap-2 pb-8">
@@ -43,13 +51,14 @@ function PlansPage() {
         </ConsoleLink>
         .
       </p>
+      <ListToolbar placeholder="Search plans" facets={[{ key: "status", label: "Status", options: [{ value: "active", label: "Active" }, { value: "retired", label: "Retired" }] }]} />
       <Panel>
         <ResourceTable
           label="Plans"
           rows={paged.rows}
           offset={paged.offset}
           rowKey={(p) => p.id}
-          empty="No plans yet. Import the workbook to add them."
+          empty={data.plans.length ? "No plan matches that search." : "No plans yet. Import the workbook to add them."}
           columns={[
             { header: "Plan", kind: "name", cell: (p) => (
               <span className="grid whitespace-normal">
@@ -61,12 +70,12 @@ function PlansPage() {
             { header: "Protein S / M / L", numeric: true, secondary: true, cell: (p) => `${n(p.protein.S)} / ${n(p.protein.M)} / ${n(p.protein.L)} g` },
             { header: "Status", cell: (p) => <StatusBadge active={p.active} /> },
             ...(data.canEdit
-              ? [{ header: "Actions", cell: (p: StaffPlanRow) => <RowActions noun="plan" active={p.active} onEdit={() => setEditing(p)} setActive={(active) => setActiveFn({ data: { kind: "plan", id: p.id, active } })} /> }]
+              ? [{ header: "Actions", numeric: true, cell: (p: StaffPlanRow) => <RowActions noun="plan" active={p.active} onEdit={() => setEditing(p)} setActive={(active) => setActiveFn({ data: { kind: "plan", id: p.id, active } })} /> }]
               : []),
           ]}
         />
       </Panel>
-      <Pager page={paged.page} hasNext={paged.hasNext} />
+      <Pager page={paged.page} pages={paged.pages} />
       {editing ? <PlanDialog key={editing.id} plan={editing} onClose={() => setEditing(null)} /> : null}
     </div>
   );

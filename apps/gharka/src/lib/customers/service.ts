@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
 import { createLeadSourceService } from "../lead-sources/service";
+import { pageAt } from "../paging";
 import { normalizePhone } from "./phone";
 import type { AddressInput, CreateCustomerInput, ListInput, UpdateCustomerInput } from "./schemas";
 
@@ -54,14 +55,18 @@ export function createCustomerService(db: CrmDb, org: string) {
   const phoneOf = (raw: string | undefined) => (raw ? normalizePhone(raw) : undefined);
 
   return {
-    async list(input: ListInput): Promise<{ rows: CustomerRow[]; hasNext: boolean }> {
+    async list(input: ListInput): Promise<{ rows: CustomerRow[]; page: number; pages: number }> {
       const like = input.q ? `%${input.q.toLowerCase()}%` : null;
-      const rows = await db.all<Raw>(sql`SELECT c.*, a.area FROM customers c
+      const from = sql`FROM customers c
         LEFT JOIN customer_addresses a ON a.customer_id = c.id AND a.is_default = 1
         WHERE c.organization_id = ${org}
-          ${like ? sql`AND (lower(c.name) LIKE ${like} OR c.email LIKE ${like} OR c.phone LIKE ${like})` : sql``}
-        ORDER BY ${ORDER[input.sort]} LIMIT ${PAGE_SIZE + 1} OFFSET ${(input.page - 1) * PAGE_SIZE}`);
-      return { rows: rows.slice(0, PAGE_SIZE).map(toRow), hasNext: rows.length > PAGE_SIZE };
+          ${input.app === "yes" ? sql`AND c.user_id IS NOT NULL` : input.app === "no" ? sql`AND c.user_id IS NULL` : sql``}
+          ${input.emirate ? sql`AND a.emirate = ${input.emirate}` : sql``}
+          ${like ? sql`AND (lower(c.name) LIKE ${like} OR c.email LIKE ${like} OR c.phone LIKE ${like})` : sql``}`;
+      const [n] = await db.all<{ n: number }>(sql`SELECT count(*) AS n ${from}`);
+      const { page, pages, offset } = pageAt(n!.n, input.page, PAGE_SIZE);
+      const rows = await db.all<Raw>(sql`SELECT c.*, a.area ${from} ORDER BY ${ORDER[input.sort]} LIMIT ${PAGE_SIZE} OFFSET ${offset}`);
+      return { rows: rows.map(toRow), page, pages };
     },
 
     async stats(now: number) {

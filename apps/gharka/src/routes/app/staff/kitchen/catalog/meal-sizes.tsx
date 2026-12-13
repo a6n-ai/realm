@@ -4,39 +4,30 @@ import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
 import { Pager } from "@foundry/ui/admin/pager";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
-import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
-import { useUrlFilter } from "@foundry/ui/admin/use-url-filter";
 import { Checkbox } from "@foundry/ui/admin/checkbox";
 import { Input } from "@foundry/ui/admin/input";
-import { FilterMenu } from "@foundry/ui/admin/filter-menu";
-import { useConsoleRouter } from "@foundry/ui/admin/router";
 import { Textarea } from "@foundry/ui/admin/textarea";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { Choice, Field } from "../../../../../components/customers/forms";
 import { aed } from "../../../../../components/kitchen/format";
 import { FormDialog } from "../../../../../components/page/form-dialog";
 import { Panel } from "@foundry/ui/admin/panel";
-import { usePaged } from "../../../../../components/page/paging";
-import { ListFilterIcon, PlusIcon, TicketPercentIcon, Trash2Icon } from "lucide-react";
-import { RowActions, StatusBadge } from "../../../../../components/page/row-actions";
+import { ListToolbar } from "../../../../../components/page/list-toolbar";
+import { filterRows, listSearch, usePaged } from "../../../../../components/page/paging";
+import { PlusIcon, TicketPercentIcon, Trash2Icon } from "lucide-react";
+import { ActionButton, RowActions, StatusBadge } from "../../../../../components/page/row-actions";
 import { createMealSizeFn, mealSizesFn, setActiveFn, updateMealSizeFn } from "../../../../../lib/catalog/catalog.fns";
 import type { MealSizeOptions, MealSizeRow } from "../../../../../lib/catalog/service";
 import { errorText } from "../../../../../lib/error-copy";
 import { PORTION_OF, PORTIONS } from "../../../../../lib/plan-builder";
 
-type Search = { page?: number; q?: string; plan?: string; portion?: string; status?: string };
-const text = (v: unknown) => (typeof v === "string" && v ? v : undefined);
+// Plan, portion and price sit in the same columns as category, meal time and GU under them.
+const FORM_COLUMNS = "grid grid-cols-2 items-end gap-2 sm:grid-cols-[1fr_1fr_5rem_2.25rem]";
 const portionLabel = (tier: MealSizeRow["tier"]) => PORTIONS.find((p) => p.id === PORTION_OF[tier])!.label;
 
 export const Route = createFileRoute("/app/staff/kitchen/catalog/meal-sizes")({
-  validateSearch: (s: Record<string, unknown>): Search => ({
-    page: Number(s.page) > 1 ? Math.floor(Number(s.page)) : undefined,
-    q: text(s.q),
-    plan: text(s.plan),
-    portion: text(s.portion),
-    status: text(s.status),
-  }),
+  validateSearch: (s: Record<string, unknown>) => listSearch(s, "plan", "portion", "status"),
   loader: () => mealSizesFn(),
   pendingComponent: MealSizesLoading,
   errorComponent: ({ error }) => {
@@ -46,20 +37,10 @@ export const Route = createFileRoute("/app/staff/kitchen/catalog/meal-sizes")({
   component: MealSizesPage,
 });
 
-function MealSizesHead({ q, setQ, filters, children }: { q: string; setQ: (v: string) => void; filters: ReactNode; children?: ReactNode }) {
-  return (
-    <Toolbar search={<SearchInput value={q} onChange={setQ} placeholder="Search meal sizes" />} filters={filters}>
-      {children}
-    </Toolbar>
-  );
-}
-
-// The filter's choices come with the data, so it waits disabled in its place.
 function MealSizesLoading() {
-  const [q, setQ] = useUrlFilter("q", { reset: ["page"] });
   return (
     <div className="grid gap-2">
-      <MealSizesHead q={q} setQ={setQ} filters={<Button variant="outline" prefix={<ListFilterIcon />} disabled>Filter</Button>} />
+      <ListToolbar placeholder="Search meal sizes" />
       <ListSkeleton />
     </div>
   );
@@ -68,46 +49,34 @@ function MealSizesLoading() {
 function MealSizesPage() {
   const data = Route.useLoaderData();
   const search = Route.useSearch();
-  const navigate = useConsoleRouter().useNavigate();
   const canDiscount = Route.useRouteContext().shell.permissions.includes("discount:update");
-  const [q, setQ] = useUrlFilter("q", { reset: ["page"] });
   const [editing, setEditing] = useState<MealSizeRow | null>(null);
   const [creating, setCreating] = useState(false);
-  const needle = q.trim().toLowerCase();
   const paged = usePaged(
-    (data?.mealSizes ?? []).filter(
-      (m) =>
-        (!needle || m.name.toLowerCase().includes(needle)) &&
-        (!search.plan || m.planKey === search.plan) &&
-        (!search.portion || m.tier === search.portion) &&
-        (!search.status || m.active === (search.status === "active")),
-    ),
+    filterRows(data?.mealSizes ?? [], search, (m) => [m.name], {
+      plan: (m, v) => m.planKey === v,
+      portion: (m, v) => m.tier === v,
+      status: (m, v) => m.active === (v === "active"),
+    }),
   );
   if (!data) return <DeniedState />;
 
   return (
     <div className="grid gap-2 pb-8">
-      <MealSizesHead
-        q={q}
-        setQ={setQ}
-        filters={
-          <FilterMenu
-            value={search}
-            onChange={(next) => navigate({ search: next, replace: true })}
-            facets={[
-              { key: "plan", label: "Plan", options: data.plans.map((p) => ({ value: p.key, label: p.name })) },
-              { key: "portion", label: "Portion", options: (["S", "M", "L"] as const).map((t) => ({ value: t, label: portionLabel(t) })) },
-              { key: "status", label: "Status", options: [{ value: "active", label: "Active" }, { value: "retired", label: "Retired" }] },
-            ]}
-          />
-        }
+      <ListToolbar
+        placeholder="Search meal sizes"
+        facets={[
+          { key: "plan", label: "Plan", options: data.plans.map((p) => ({ value: p.key, label: p.name })) },
+          { key: "portion", label: "Portion", options: (["S", "M", "L"] as const).map((t) => ({ value: t, label: portionLabel(t) })) },
+          { key: "status", label: "Status", options: [{ value: "active", label: "Active" }, { value: "retired", label: "Retired" }] },
+        ]}
       >
         {data.canEdit ? (
           <Button prefix={<PlusIcon />} onClick={() => setCreating(true)}>
             New meal size
           </Button>
         ) : null}
-      </MealSizesHead>
+      </ListToolbar>
       <Panel>
         <ResourceTable
           label="Meal sizes"
@@ -128,12 +97,12 @@ function MealSizesPage() {
             { header: "Base price", numeric: true, secondary: true, cell: (m) => aed(m.priceAed) },
             { header: "Status", cell: (m) => <StatusBadge active={m.active} /> },
             ...(data.canEdit
-              ? [{ header: "Actions", cell: (m: MealSizeRow) => (
+              ? [{ header: "Actions", numeric: true, cell: (m: MealSizeRow) => (
                   <span className="flex items-center justify-end gap-1">
                     {canDiscount ? (
-                      <Button variant="ghost" size="icon" aria-label={`Add discount for ${m.name}`} title="Add discount" render={<ConsoleLink to="/app/staff/discounts" search={{ add: "meal_size", target: m.id }} />}>
+                      <ActionButton tip="Add discount" aria-label={`Add discount for ${m.name}`} render={<ConsoleLink to="/app/staff/discounts" search={{ add: "meal_size", target: m.id }} />}>
                         <TicketPercentIcon />
-                      </Button>
+                      </ActionButton>
                     ) : null}
                     <RowActions noun="meal size" active={m.active} onEdit={() => setEditing(m)} setActive={(active) => setActiveFn({ data: { kind: "meal_size", id: m.id, active } })} />
                   </span>
@@ -142,7 +111,7 @@ function MealSizesPage() {
           ]}
         />
       </Panel>
-      <Pager page={paged.page} hasNext={paged.hasNext} />
+      <Pager page={paged.page} pages={paged.pages} />
       {creating ? <MealSizeDialog size={null} options={data} onClose={() => setCreating(false)} /> : null}
       {editing ? <MealSizeDialog key={editing.id} size={editing} options={data} onClose={() => setEditing(null)} /> : null}
     </div>
@@ -202,20 +171,22 @@ function MealSizeDialog({ size, options, onClose }: { size: MealSizeRow | null; 
       <Field id="ms-description" label="Description">
         <Textarea id="ms-description" maxLength={500} value={description} onChange={(e) => setDescription(e.target.value)} />
       </Field>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className={FORM_COLUMNS}>
         <Field id="ms-plan" label="Plan">
           <Choice id="ms-plan" value={planId} placeholder="Plan" onChange={pickPlan} options={options.plans.filter((p) => p.active || p.id === size?.planId).map((p) => ({ value: p.id, label: p.name }))} />
         </Field>
         <Field id="ms-portion" label="Portion">
           <Choice id="ms-portion" value={tier} placeholder="Portion" onChange={setTier} options={(["S", "M", "L"] as const).map((t) => ({ value: t, label: portionLabel(t) }))} />
         </Field>
-        <Field id="ms-price" label="Price, AED a day">
-          <Input id="ms-price" type="number" inputMode="decimal" step="0.01" min="0.01" max={10000} required value={price} onChange={(e) => setPrice(e.target.value)} />
-        </Field>
+        <div className="col-span-2">
+          <Field id="ms-price" label="Price, AED a day">
+            <Input id="ms-price" type="number" inputMode="decimal" step="0.01" min="0.01" max={10000} required value={price} onChange={(e) => setPrice(e.target.value)} />
+          </Field>
+        </div>
       </div>
       <div className="grid gap-3">
         {items.map((i, n) => (
-          <div key={i.key} role="group" aria-label={`Item ${n + 1}`} className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[1fr_1fr_5rem_auto]">
+          <div key={i.key} role="group" aria-label={`Item ${n + 1}`} className={FORM_COLUMNS}>
             <Field id={`ms-category-${i.key}`} label="Category">
               <Choice id={`ms-category-${i.key}`} value={i.category} placeholder="Category" onChange={(category) => set(i.key, { category })}
                 options={linked.filter((c) => c.key === i.category || unused.includes(c)).map((c) => ({ value: c.key, label: c.label }))} />
@@ -227,9 +198,9 @@ function MealSizeDialog({ size, options, onClose }: { size: MealSizeRow | null; 
             <Field id={`ms-gu-${i.key}`} label="GU">
               <Input id={`ms-gu-${i.key}`} type="number" inputMode="decimal" step="0.01" min="0.01" max={100} required value={i.gu} onChange={(e) => set(i.key, { gu: e.target.value })} />
             </Field>
-            <Button type="button" variant="ghost" size="icon" className="justify-self-end" aria-label={`Remove item ${n + 1}`} title="Remove item" disabled={items.length === 1} onClick={() => setItems(items.filter((r) => r.key !== i.key))}>
+            <ActionButton type="button" tip="Remove item" className="justify-self-end" aria-label={`Remove item ${n + 1}`} disabled={items.length === 1} onClick={() => setItems(items.filter((r) => r.key !== i.key))}>
               <Trash2Icon />
-            </Button>
+            </ActionButton>
           </div>
         ))}
         <Button type="button" variant="outline" className="justify-self-start" prefix={<PlusIcon />} disabled={!unused.length || items.length >= 20}

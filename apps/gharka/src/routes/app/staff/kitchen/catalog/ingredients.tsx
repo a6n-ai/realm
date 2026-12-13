@@ -2,19 +2,18 @@ import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
 import { Pager } from "@foundry/ui/admin/pager";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
-import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
-import { useUrlFilter } from "@foundry/ui/admin/use-url-filter";
 import { Button } from "@foundry/ui/admin/button";
 import { Checkbox } from "@foundry/ui/admin/checkbox";
 import { Input } from "@foundry/ui/admin/input";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { PlusIcon } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { Choice, Field } from "../../../../../components/customers/forms";
 import { aed, VegMark } from "../../../../../components/kitchen/format";
 import { FormDialog } from "../../../../../components/page/form-dialog";
 import { Panel } from "@foundry/ui/admin/panel";
-import { usePaged } from "../../../../../components/page/paging";
+import { ListToolbar } from "../../../../../components/page/list-toolbar";
+import { filterRows, listSearch, usePaged } from "../../../../../components/page/paging";
 import { RowActions, StatusBadge } from "../../../../../components/page/row-actions";
 import { setActiveFn } from "../../../../../lib/catalog/catalog.fns";
 import { errorText } from "../../../../../lib/error-copy";
@@ -24,6 +23,7 @@ import { INGREDIENT_GROUPS } from "../../../../../lib/kitchen/schemas";
 import type { IngredientRow } from "../../../../../lib/kitchen/service";
 
 export const Route = createFileRoute("/app/staff/kitchen/catalog/ingredients")({
+  validateSearch: (s: Record<string, unknown>) => listSearch(s, "group", "veg", "status"),
   loader: () => ingredientsFn(),
   pendingComponent: IngredientsLoading,
   errorComponent: ({ error }) => {
@@ -33,15 +33,10 @@ export const Route = createFileRoute("/app/staff/kitchen/catalog/ingredients")({
   component: IngredientsPage,
 });
 
-function IngredientsHead({ q, setQ, children }: { q: string; setQ: (v: string) => void; children?: ReactNode }) {
-  return <Toolbar search={<SearchInput value={q} onChange={setQ} placeholder="Search ingredients" />}>{children}</Toolbar>;
-}
-
 function IngredientsLoading() {
-  const [q, setQ] = useUrlFilter("q", { reset: ["page"] });
   return (
     <div className="grid gap-2">
-      <IngredientsHead q={q} setQ={setQ} />
+      <ListToolbar placeholder="Search ingredients" />
       <ListSkeleton />
     </div>
   );
@@ -49,29 +44,41 @@ function IngredientsLoading() {
 
 function IngredientsPage() {
   const data = Route.useLoaderData();
-  const [q, setQ] = useUrlFilter("q", { reset: ["page"] });
+  const search = Route.useSearch();
   // null: closed; "new": adding.
   const [editing, setEditing] = useState<IngredientRow | "new" | null>(null);
-  const needle = q.trim().toLowerCase();
-  const paged = usePaged((data?.ingredients ?? []).filter((i) => !needle || `${i.name} ${i.key} ${i.group}`.toLowerCase().includes(needle)));
+  const paged = usePaged(
+    filterRows(data?.ingredients ?? [], search, (i) => [`${i.name} ${i.key} ${i.group}`], {
+      group: (i, v) => i.group === v,
+      veg: (i, v) => i.veg === (v === "veg"),
+      status: (i, v) => i.active === (v === "active"),
+    }),
+  );
   if (!data) return <DeniedState />;
 
   return (
     <div className="grid gap-2 pb-8">
-      <IngredientsHead q={q} setQ={setQ}>
+      <ListToolbar
+        placeholder="Search ingredients"
+        facets={[
+          { key: "group", label: "Group", options: INGREDIENT_GROUPS.map((g) => ({ value: g, label: g })) },
+          { key: "veg", label: "Diet", options: [{ value: "veg", label: "Vegetarian" }, { value: "nonveg", label: "Non-vegetarian" }] },
+          { key: "status", label: "Status", options: [{ value: "active", label: "Active" }, { value: "retired", label: "Retired" }] },
+        ]}
+      >
         {data.canEdit ? (
           <Button onClick={() => setEditing("new")} prefix={<PlusIcon />}>
             New ingredient
           </Button>
         ) : null}
-      </IngredientsHead>
+      </ListToolbar>
       <Panel>
         <ResourceTable
           label="Ingredients"
           rows={paged.rows}
           offset={paged.offset}
           rowKey={(i) => i.id}
-          empty={needle ? "No ingredient matches that search." : "No ingredients yet. Add one, or import the workbook."}
+          empty={data.ingredients.length ? "No ingredient matches that search." : "No ingredients yet. Add one, or import the workbook."}
           columns={[
             { header: "Ingredient", kind: "name", cell: (i) => (
               <span className="flex items-center gap-2 whitespace-normal">
@@ -88,12 +95,12 @@ function IngredientsPage() {
             { header: "Dishes", numeric: true, secondary: true, cell: (i) => i.usedIn },
             { header: "Status", cell: (i) => <StatusBadge active={i.active} /> },
             ...(data.canEdit
-              ? [{ header: "Actions", cell: (i: IngredientRow) => <RowActions noun="ingredient" active={i.active} onEdit={() => setEditing(i)} setActive={(active) => setActiveFn({ data: { kind: "ingredient", id: i.id, active } })} /> }]
+              ? [{ header: "Actions", numeric: true, cell: (i: IngredientRow) => <RowActions noun="ingredient" active={i.active} onEdit={() => setEditing(i)} setActive={(active) => setActiveFn({ data: { kind: "ingredient", id: i.id, active } })} /> }]
               : []),
           ]}
         />
       </Panel>
-      <Pager page={paged.page} hasNext={paged.hasNext} />
+      <Pager page={paged.page} pages={paged.pages} />
       {editing ? <IngredientDialog ingredient={editing === "new" ? undefined : editing} onClose={() => setEditing(null)} /> : null}
     </div>
   );

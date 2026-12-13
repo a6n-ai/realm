@@ -29,7 +29,7 @@ async function stripeCall<T>(fn: () => Promise<T>): Promise<T | { ok: false; cod
 
 export const paymentsFn = createServerFn({ method: "GET" })
   .validator(validate(paymentListSchema))
-  .handler(({ data }) => read("payment:read", async (actor) => ({ ...(await svc(actor.organizationId).list(data)), page: data.page })));
+  .handler(({ data }) => read("payment:read", (actor) => svc(actor.organizationId).list(data)));
 
 export const orderPaymentsFn = createServerFn({ method: "GET" })
   .validator(validate(stripeLinkSchema))

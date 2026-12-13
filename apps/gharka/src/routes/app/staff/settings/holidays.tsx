@@ -2,6 +2,7 @@ import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { FormError } from "@foundry/ui/admin/form-error";
 import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { Pager } from "@foundry/ui/admin/pager";
 import { Panel } from "@foundry/ui/admin/panel";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
@@ -12,13 +13,24 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { CalendarOffIcon, PlusIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Field } from "../../../../components/customers/forms";
+import { ListToolbar } from "../../../../components/page/list-toolbar";
+import { filterRows, listSearch, usePaged } from "../../../../components/page/paging";
 import { errorText } from "../../../../lib/error-copy";
 import { formatDay, fromIso } from "../../../../lib/plan-builder";
 import { addHolidayFn, deliverySettingsFn, removeHolidayFn } from "../../../../lib/settings/settings.fns";
 
 export const Route = createFileRoute("/app/staff/settings/holidays")({
+  validateSearch: (s: Record<string, unknown>) => listSearch(s, "when"),
   loader: () => deliverySettingsFn(),
-  pendingComponent: () => <ListSkeleton />,
+  pendingComponent: () => (
+    <div className="grid gap-2">
+      {/* The settings page already pads its content; the toolbar pads itself too. */}
+      <div className="-mx-4">
+        <ListToolbar placeholder="Search holidays" />
+      </div>
+      <ListSkeleton />
+    </div>
+  ),
   errorComponent: ({ error }) => {
     const router = useRouter();
     return <ErrorState error={error} errorText={errorText} onRetry={() => void router.invalidate()} />;
@@ -32,35 +44,44 @@ function HolidaysPage() {
   const data = Route.useLoaderData();
   const refresh = useRefresh();
   const [adding, setAdding] = useState(false);
+  const search = Route.useSearch();
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: data?.general.timeZone }).format(new Date());
+  const paged = usePaged(filterRows(data?.holidays ?? [], search, (h) => [h.name, day(h.date)], { when: (h, v) => (h.date >= today) === (v === "upcoming") }));
   if (!data) return <DeniedState />;
   return (
     <>
     <section aria-label="Holidays" className="grid gap-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">Days with no delivery, on top of the weekdays that never deliver.</p>
-        {data.canUpdate ? (
-          <Button variant="outline" onClick={() => setAdding(true)} prefix={<PlusIcon />}>
-            Add holiday
-          </Button>
-        ) : null}
+      <p className="text-sm text-muted-foreground">Days with no delivery, on top of the weekdays that never deliver.</p>
+      <div className="-mx-4">
+        <ListToolbar placeholder="Search holidays" facets={[{ key: "when", label: "Date", options: [{ value: "upcoming", label: "Upcoming" }, { value: "past", label: "Past" }] }]}>
+          {data.canUpdate ? (
+            <Button variant="outline" onClick={() => setAdding(true)} prefix={<PlusIcon />}>
+              Add holiday
+            </Button>
+          ) : null}
+        </ListToolbar>
       </div>
       <Panel flush>
         <ResourceTable
           label="Holidays"
-          rows={data.holidays}
+          rows={paged.rows}
+          offset={paged.offset}
           rowKey={(h) => h.id}
           rowLabel={(h) => h.name}
           menu={(h) => [{ label: "Remove", onSelect: () => void removeHoliday(h.id).then(refresh), hidden: !data.canUpdate }]}
-          empty={<EmptyState icon={CalendarOffIcon} title="No holidays" description="Add the days the kitchen is closed." />}
+          empty={data.holidays.length ? "No holiday matches that search." : <EmptyState icon={CalendarOffIcon} title="No holidays" description="Add the days the kitchen is closed." />}
           columns={[
             { header: "Date", cell: (h) => day(h.date) },
             { header: "Name", kind: "name", cell: (h) => h.name },
           ]}
         />
       </Panel>
+      <div className="-mx-4 empty:hidden">
+        <Pager page={paged.page} pages={paged.pages} />
+      </div>
     </section>
 
-      {adding ? <HolidayDialog today={new Intl.DateTimeFormat("en-CA", { timeZone: data.general.timeZone }).format(new Date())} onClose={() => setAdding(false)} /> : null}
+      {adding ? <HolidayDialog today={today} onClose={() => setAdding(false)} /> : null}
     </>
   );
 }

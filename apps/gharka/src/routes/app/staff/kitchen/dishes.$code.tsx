@@ -4,6 +4,7 @@ import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { ConsoleLink } from "@foundry/ui/admin/router";
 import { Badge } from "@foundry/ui/admin/badge";
 import { Button } from "@foundry/ui/admin/button";
+import { ActionButton } from "../../../../components/page/row-actions";
 import { Checkbox } from "@foundry/ui/admin/checkbox";
 import { Input } from "@foundry/ui/admin/input";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
@@ -218,9 +219,9 @@ function RecipeDialog({ dish, plan, ingredients, onClose }: { dish: DishDetail; 
           <Field id={`rc-g-${l.key}`} label="Grams">
             <Input id={`rc-g-${l.key}`} type="number" inputMode="decimal" step="0.1" min="0.1" max={5000} required value={l.grams} onChange={(e) => change(l.key, { grams: e.target.value })} />
           </Field>
-          <Button type="button" variant="ghost" size="icon" aria-label="Remove line" onClick={() => setLines(lines.filter((x) => x.key !== l.key))}>
+          <ActionButton type="button" tip="Remove line" aria-label="Remove line" onClick={() => setLines(lines.filter((x) => x.key !== l.key))}>
             <Trash2Icon />
-          </Button>
+          </ActionButton>
         </div>
       ))}
       <Button type="button" variant="outline" className="justify-self-start" onClick={() => setLines([...lines, { key: Math.max(-1, ...lines.map((l) => l.key)) + 1, ingredientId: "", role: "", grams: "" }])} prefix={<PlusIcon />}>

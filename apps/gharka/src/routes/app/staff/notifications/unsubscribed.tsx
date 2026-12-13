@@ -1,5 +1,6 @@
 import { Badge } from "@foundry/ui/admin/badge";
 import { Button } from "@foundry/ui/admin/button";
+import { Tooltip } from "@foundry/ui/admin/tooltip";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { Input } from "@foundry/ui/admin/input";
@@ -54,7 +55,7 @@ export const Route = createFileRoute("/app/staff/notifications/unsubscribed")({
 
 // Also what shows while the list loads, so tabs and search never leave the page.
 function UnsubscribedHead({ counts }: { counts?: Record<string, number> }) {
-  const [q, setQ] = useUrlFilter("q");
+  const [q, setQ] = useUrlFilter("q", { reset: ["page"] });
   return (
     <>
       <SearchTabs param="reason" reset={["page"]} tabs={TABS.map((t) => ({ ...t, count: counts?.[t.value] }))} />
@@ -140,18 +141,21 @@ function UnsubscribedPage() {
             { header: "When", kind: "time", cell: (b) => when.format(b.createdAt) },
             {
               header: "Actions",
+              numeric: true,
               cell: (b) =>
                 data.canWrite && (b.reason === "bounce" || b.reason === "manual") ? (
-                  <Button variant="ghost" size="sm" onClick={() => void lift(b)}>
-                    Allow again
-                  </Button>
+                  <Tooltip text="Send email to this address again">
+                    <Button variant="ghost" size="sm" onClick={() => void lift(b)}>
+                      Allow again
+                    </Button>
+                  </Tooltip>
                 ) : null,
             },
           ]}
         />
       </Panel>
       <div className="px-4 pb-8">
-        <Pager page={data.page} hasNext={data.hasNext} />
+        <Pager page={data.page} pages={data.pages} />
       </div>
       {blocking ? <BlockDialog onClose={() => setBlocking(false)} /> : null}
     </>

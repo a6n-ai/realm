@@ -1,6 +1,7 @@
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { FormError } from "@foundry/ui/admin/form-error";
 import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { Pager } from "@foundry/ui/admin/pager";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { Button } from "@foundry/ui/admin/button";
 import { Checkbox } from "@foundry/ui/admin/checkbox";
@@ -15,11 +16,22 @@ import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
 import { errorText } from "../../../../lib/error-copy";
 import type { Strategy } from "../../../../lib/owners/assign";
 import { ownerRulesFn, removeRuleFn, saveRuleFn } from "../../../../lib/owners/owners.fns";
+import { ListToolbar } from "../../../../components/page/list-toolbar";
+import { filterRows, listSearch, usePaged } from "../../../../components/page/paging";
 import type { Rule, Staff } from "../../../../lib/owners/service";
 
 export const Route = createFileRoute("/app/staff/settings/owner-assignment")({
+  validateSearch: (s: Record<string, unknown>) => listSearch(s, "how"),
   loader: () => ownerRulesFn(),
-  pendingComponent: () => <ListSkeleton />,
+  pendingComponent: () => (
+    <div className="grid gap-2">
+      {/* The settings page already pads its content; the toolbar pads itself too. */}
+      <div className="-mx-4">
+        <ListToolbar placeholder="Search owner rules" />
+      </div>
+      <ListSkeleton />
+    </div>
+  ),
   errorComponent: ({ error }) => {
     const router = useRouter();
     return <ErrorState error={error} errorText={errorText} onRetry={() => void router.invalidate()} />;
@@ -35,12 +47,12 @@ function OwnerAssignmentPage() {
   const data = Route.useLoaderData();
   const router = useRouter();
   const [editing, setEditing] = useState<Scope | null>(null);
-  if (!data) return <DeniedState />;
-  const rules = new Map(data.rules.map((r) => [r.scope, r]));
-  const names = new Map(data.staff.map((s) => [s.id, s.name]));
+  const search = Route.useSearch();
+  const rules = new Map(data?.rules.map((r) => [r.scope, r]));
+  const names = new Map(data?.staff.map((s) => [s.id, s.name]));
   const scopes: Scope[] = [
     { scope: "inquiry", label: "New leads", fallback: STRATEGY_LABEL.creator },
-    ...data.sources.filter((s) => s.active || rules.has(`inquiry:${s.key}`)).map((s) => ({ scope: `inquiry:${s.key}`, label: `Leads from ${s.name}`, fallback: "Same as new leads" })),
+    ...(data?.sources ?? []).filter((s) => s.active || rules.has(`inquiry:${s.key}`)).map((s) => ({ scope: `inquiry:${s.key}`, label: `Leads from ${s.name}`, fallback: "Same as new leads" })),
     { scope: "order", label: "New orders", fallback: STRATEGY_LABEL.creator },
   ];
   const people = (rule?: Rule) => {
@@ -50,6 +62,12 @@ function OwnerAssignmentPage() {
       .map((m) => `${names.get(m.userId) ?? "Removed member"}${rule.strategy === "percentage" ? ` ${Math.round((m.weight / total) * 100)}%` : ""}`)
       .join(", ");
   };
+  const paged = usePaged(
+    filterRows(scopes, search, (s) => [s.label, rules.get(s.scope) ? STRATEGY_LABEL[rules.get(s.scope)!.strategy] : s.fallback, people(rules.get(s.scope))], {
+      how: (s, v) => (rules.get(s.scope)?.strategy ?? "none") === v,
+    }),
+  );
+  if (!data) return <DeniedState />;
   const remove = async (scope: string) => {
     try {
       await removeRuleFn({ data: { scope } });
@@ -61,21 +79,28 @@ function OwnerAssignmentPage() {
   };
   return (
     <>
+    <section aria-label="Owner assignment" className="grid gap-2">
       <p className="max-w-prose text-sm text-muted-foreground">
         Who a new lead or order belongs to. A rule for one source wins over the rule for all leads. An order made from a lead keeps the lead's owner.
       </p>
+      <div className="-mx-4">
+        <ListToolbar
+          placeholder="Search owner rules"
+          facets={[{ key: "how", label: "How", options: [...(Object.keys(STRATEGY_LABEL) as Strategy[]).map((s) => ({ value: s, label: STRATEGY_LABEL[s] })), { value: "none", label: "No rule of its own" }] }]}
+        />
+      </div>
       <Panel flush>
         <ResourceTable
           label="Owner assignment"
-          rows={scopes}
-          offset={0}
+          rows={paged.rows}
+          offset={paged.offset}
           rowKey={(s) => s.scope}
           rowLabel={(s) => s.label}
           menu={(s) => [
             { label: "Edit", onSelect: () => setEditing(s), hidden: !data.canUpdate },
             { label: "Remove rule", onSelect: () => void remove(s.scope), hidden: !data.canUpdate || !rules.has(s.scope) },
           ]}
-          empty={null}
+          empty="No rule matches that search."
           columns={[
             { header: "Applies to", kind: "name", cell: (s) => s.label },
             { header: "How", cell: (s) => (rules.get(s.scope) ? STRATEGY_LABEL[rules.get(s.scope)!.strategy] : <span className="text-muted-foreground">{s.fallback}</span>) },
@@ -83,6 +108,10 @@ function OwnerAssignmentPage() {
           ]}
         />
       </Panel>
+      <div className="-mx-4 empty:hidden">
+        <Pager page={paged.page} pages={paged.pages} />
+      </div>
+    </section>
       {editing ? <RuleDialog scope={editing} rule={rules.get(editing.scope)} staff={data.staff} onClose={() => setEditing(null)} /> : null}
     </>
   );

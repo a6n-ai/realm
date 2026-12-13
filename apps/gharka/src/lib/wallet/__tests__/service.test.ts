@@ -54,3 +54,21 @@ test("paying from the wallet spends the credit and pays the order; too little cr
   await payments().refund({ id: (paid as { id: string }).id, amountAed: 40 }, owner);
   expect(await balance()).toBe(40);
 });
+
+test("the balance filter narrows rows and pages, and a page past the end shows the last", async () => {
+  const seed = (org: string, prefix: string, count: number) => [
+    env.DB.prepare(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${count})
+      INSERT INTO customers (id, created_at, updated_at, organization_id, name) SELECT '${prefix}' || i, i, i, '${org}', 'N' || i FROM n`),
+    env.DB.prepare(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${count})
+      INSERT INTO wallet_entries (id, created_at, organization_id, customer_id, amount, type) SELECT '${prefix}c' || i, i, '${org}', '${prefix}' || i, i * 100, 'credit' FROM n`),
+  ];
+  await env.DB.batch([
+    env.DB.prepare("insert or ignore into organizations (id, name, slug, created_at) values ('org_c2', 'C2', 'c2', ?)").bind(NOW),
+    ...seed(TEST_ORG, "cus_own", 26),
+    ...seed("org_c2", "cus_other", 30),
+    env.DB.prepare("insert into wallet_entries (id, created_at, organization_id, customer_id, amount, type) values ('spent', 99, ?, 'cus_own5', -500, 'debit')").bind(TEST_ORG),
+  ]);
+  expect(await wallet().list({ page: 9 })).toMatchObject({ page: 2, pages: 2, rows: [{ customerId: "cus_own5" }] });
+  expect(await wallet().list({ balance: "credit", page: 9 })).toMatchObject({ page: 1, pages: 1 });
+  expect(await wallet().list({ balance: "zero", page: 9 })).toMatchObject({ page: 1, pages: 1, rows: [{ customerId: "cus_own5" }] });
+});

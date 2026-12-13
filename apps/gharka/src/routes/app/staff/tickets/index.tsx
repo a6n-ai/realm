@@ -5,8 +5,6 @@ import { Pager } from "@foundry/ui/admin/pager";
 import { Panel } from "@foundry/ui/admin/panel";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { SearchTabs } from "@foundry/ui/admin/search-tabs";
-import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
-import { useUrlFilter } from "@foundry/ui/admin/use-url-filter";
 import { Badge } from "@foundry/ui/admin/badge";
 import { Button } from "@foundry/ui/admin/button";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
@@ -14,22 +12,25 @@ import { LifeBuoyIcon, PlusIcon } from "lucide-react";
 import { useCreate } from "../../../../components/shell/create-dialogs";
 import { PageHeader } from "../../../../components/shell/page-header";
 import { errorText } from "../../../../lib/error-copy";
-import { CATEGORY_LABEL, type Category, PRIORITY_LABEL, STATUS_LABEL, TICKET_TABS, type TicketTab } from "../../../../lib/tickets/schemas";
+import { TICKET_PAGE } from "../../../../lib/tickets/service";
+import { CATEGORIES, CATEGORY_LABEL, type Category, PRIORITIES, PRIORITY_LABEL, type Priority, STATUS_LABEL, TICKET_TABS, type TicketTab } from "../../../../lib/tickets/schemas";
 import { ticketsFn } from "../../../../lib/tickets/tickets.fns";
+import { ListToolbar, type Facet } from "../../../../components/page/list-toolbar";
+import { listSearch } from "../../../../components/page/paging";
 
-type Search = { tab?: TicketTab; q?: string; page?: number };
+type Search = { tab?: TicketTab; q?: string; priority?: string; category?: string; page?: number };
 const TAB_LABEL: Record<TicketTab, string> = { open: "Open", waiting: "Waiting on customer", resolved: "Resolved", all: "All" };
+const FACETS: Facet[] = [
+  { key: "priority", label: "Priority", options: PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABEL[p] })) },
+  { key: "category", label: "Category", options: CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABEL[c] })) },
+];
 const when = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Dubai" });
 const crumbs = [{ label: "Tickets" }];
 
 export const Route = createFileRoute("/app/staff/tickets/")({
-  validateSearch: (s: Record<string, unknown>): Search => ({
-    tab: TICKET_TABS.find((t) => t === s.tab),
-    q: typeof s.q === "string" && s.q ? s.q.slice(0, 100) : undefined,
-    page: Number(s.page) > 1 ? Math.floor(Number(s.page)) : undefined,
-  }),
+  validateSearch: (s: Record<string, unknown>): Search => ({ ...listSearch(s, "priority", "category"), tab: TICKET_TABS.find((t) => t === s.tab) }),
   loaderDeps: ({ search }) => search,
-  loader: ({ deps }) => ticketsFn({ data: { tab: deps.tab ?? "open", q: deps.q, page: deps.page ?? 1 } }),
+  loader: ({ deps }) => ticketsFn({ data: { tab: deps.tab ?? "open", q: deps.q, priority: deps.priority as Priority | undefined, category: deps.category as Category | undefined, page: deps.page ?? 1 } }),
   pendingComponent: () => (
     <>
       <PageHeader title="Tickets" crumbs={crumbs} />
@@ -44,13 +45,12 @@ export const Route = createFileRoute("/app/staff/tickets/")({
   component: TicketsPage,
 });
 
-// Also what shows while the list loads, so tabs and search never leave the page.
-function TicketsHead({ counts }: { counts?: Record<TicketTab, number> }) {
-  const [q, setQ] = useUrlFilter("q");
+// Also what shows while the list loads, so tabs, search and filter never leave the page.
+function TicketsHead({ counts, facets }: { counts?: Record<TicketTab, number>; facets?: Facet[] }) {
   return (
     <>
       <SearchTabs param="tab" reset={["page"]} tabs={TICKET_TABS.map((t) => ({ value: t, label: TAB_LABEL[t], count: counts?.[t] }))} />
-      <Toolbar search={<SearchInput value={q} onChange={setQ} placeholder="Search subject or customer" />} />
+      <ListToolbar placeholder="Search subject or customer" facets={facets} />
     </>
   );
 }
@@ -69,17 +69,17 @@ function TicketsPage() {
   return (
     <>
       <PageHeader title="Tickets" crumbs={crumbs} actions={add} />
-      <TicketsHead counts={data.counts} />
+      <TicketsHead counts={data.counts} facets={FACETS} />
       <Panel>
         <ResourceTable
           label="Tickets"
           rows={data.rows}
-          offset={(data.page - 1) * 25}
+          offset={(data.page - 1) * TICKET_PAGE}
           rowKey={(t) => t.id}
           rowLabel={(t) => t.subject}
           rowHref={(t) => ({ to: `/app/staff/tickets/${t.id}` })}
           empty={
-            search.q ? (
+            search.q || search.priority || search.category ? (
               "No ticket matches that search."
             ) : (
               <EmptyState icon={LifeBuoyIcon} title="No tickets here" description="Log what a customer asked for by phone or WhatsApp." action={add} />
@@ -97,7 +97,7 @@ function TicketsPage() {
         />
       </Panel>
       <div className="px-4 pb-8">
-        <Pager page={data.page} hasNext={data.hasNext} />
+        <Pager page={data.page} pages={data.pages} />
       </div>
     </>
   );

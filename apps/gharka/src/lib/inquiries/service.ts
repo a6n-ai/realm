@@ -5,6 +5,7 @@ import type { Actor } from "../auth/actor";
 import { createLeadSourceService } from "../lead-sources/service";
 import { createOwnerService } from "../owners/service";
 import { normalizePhone } from "../customers/phone";
+import { pageAt } from "../paging";
 import type { CreateInquiryInput, InquiryListInput, InquiryTab, Stage, UpdateInquiryInput } from "./schemas";
 
 export const INQUIRY_PAGE = 25;
@@ -92,14 +93,17 @@ export function createInquiryService(db: CrmDb, org: string, now: () => number =
   };
 
   return {
-    async list(input: InquiryListInput): Promise<{ rows: InquiryRow[]; hasNext: boolean }> {
+    async list(input: InquiryListInput): Promise<{ rows: InquiryRow[]; page: number; pages: number }> {
       const like = input.q ? `%${input.q.toLowerCase()}%` : null;
       // Due first by follow-up date; everything else newest first.
       const order = input.tab === "due" ? sql`i.next_follow_up_at ASC` : sql`i.created_at DESC`;
-      const rows = await db.all<Raw>(sql`${select} WHERE i.organization_id = ${org} AND ${tabWhere(input.tab, now())}
-        ${like ? sql`AND (lower(coalesce(i.name, '')) LIKE ${like} OR i.phone LIKE ${like} OR i.email LIKE ${like})` : sql``}
-        ORDER BY ${order} LIMIT ${INQUIRY_PAGE + 1} OFFSET ${(input.page - 1) * INQUIRY_PAGE}`);
-      return { rows: rows.slice(0, INQUIRY_PAGE).map(toRow), hasNext: rows.length > INQUIRY_PAGE };
+      const where = sql`WHERE i.organization_id = ${org} AND ${tabWhere(input.tab, now())}
+        ${input.source ? sql`AND i.source = ${input.source}` : sql``}
+        ${like ? sql`AND (lower(coalesce(i.name, '')) LIKE ${like} OR i.phone LIKE ${like} OR i.email LIKE ${like})` : sql``}`;
+      const [n] = await db.all<{ n: number }>(sql`SELECT count(*) AS n FROM inquiries i ${where}`);
+      const { page, pages, offset } = pageAt(n!.n, input.page, INQUIRY_PAGE);
+      const rows = await db.all<Raw>(sql`${select} ${where} ORDER BY ${order} LIMIT ${INQUIRY_PAGE} OFFSET ${offset}`);
+      return { rows: rows.map(toRow), page, pages };
     },
 
     async counts(): Promise<Record<InquiryTab, number>> {

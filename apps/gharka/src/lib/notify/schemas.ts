@@ -1,5 +1,14 @@
 import { z } from "zod";
 
+export const EMAIL_STATUSES = ["pending", "sent", "suppressed", "failed"] as const;
+export const emailListSchema = z.object({
+  q: z.string().max(100).optional(),
+  status: z.enum(EMAIL_STATUSES).optional().catch(undefined),
+  event: z.string().max(32).optional().catch(undefined),
+  page: z.number().int().min(1).max(1000).catch(1),
+});
+export type EmailListInput = z.infer<typeof emailListSchema>;
+
 export const unsubscribedSchema = z.object({
   q: z.string().max(100).optional(),
   reason: z.string().max(20).optional(),

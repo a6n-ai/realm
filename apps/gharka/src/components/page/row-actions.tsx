@@ -1,9 +1,10 @@
 import { runAction } from "@foundry/ui/admin/run-action";
 import { Badge } from "@foundry/ui/admin/badge";
 import { Button } from "@foundry/ui/admin/button";
+import { Tooltip } from "@foundry/ui/admin/tooltip";
 import { useRouter } from "@tanstack/react-router";
 import { ArchiveIcon, PencilIcon, RotateCcwIcon } from "lucide-react";
-import { useState } from "react";
+import { type ComponentProps, useState } from "react";
 import { errorText } from "../../lib/error-copy";
 
 export const StatusBadge = ({ active }: { active: boolean }) =>
@@ -17,6 +18,15 @@ export const StatusBadge = ({ active }: { active: boolean }) =>
       Retired
     </Badge>
   );
+
+/** An icon action with a tooltip saying what it does. Its hover motion is in styles.css. */
+export function ActionButton({ tip, ...props }: ComponentProps<typeof Button> & { tip: string }) {
+  return (
+    <Tooltip text={tip}>
+      <Button variant="ghost" size="icon" {...props} />
+    </Tooltip>
+  );
+}
 
 /** Edit and Retire or Restore, shown in the row. Render it only for someone who may change the list. */
 export function RowActions({
@@ -43,12 +53,12 @@ export function RowActions({
   const verb = active ? "Retire" : "Restore";
   return (
     <div className="flex justify-end gap-1">
-      <Button variant="ghost" size="icon" aria-label={`Edit ${noun}`} title={`Edit ${noun}`} disabled={pending} onClick={onEdit}>
+      <ActionButton tip={`Edit ${noun}`} aria-label={`Edit ${noun}`} disabled={pending} onClick={onEdit}>
         <PencilIcon />
-      </Button>
-      <Button variant="ghost" size="icon" aria-label={`${verb} ${noun}`} title={`${verb} ${noun}`} disabled={pending} onClick={() => void toggle()}>
+      </ActionButton>
+      <ActionButton tip={`${verb} ${noun}`} aria-label={`${verb} ${noun}`} disabled={pending} onClick={() => void toggle()}>
         {active ? <ArchiveIcon /> : <RotateCcwIcon />}
-      </Button>
+      </ActionButton>
     </div>
   );
 }

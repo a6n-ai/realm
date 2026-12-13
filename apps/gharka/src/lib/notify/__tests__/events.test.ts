@@ -170,3 +170,21 @@ test("a make-up day skips the days of the customer's next plan", async () => {
   expect(makeup > last).toBe(true);
   expect(theirs).not.toContain(makeup);
 });
+
+test("the log's filters narrow rows and pages, and a page past the end shows the last", async () => {
+  const seed = (org: string, count: number) =>
+    env.DB.prepare(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${count})
+      INSERT INTO relay_outbox (id, created_at, organization_id, event, idempotency_key, recipient_id, recipient_email, next_attempt_at)
+      SELECT '${org}_' || i, i, '${org}', 'order_created', '${org}_' || i, 'cus_a', 'm' || i || '@x.io', i FROM n`);
+  await env.DB.batch([
+    env.DB.prepare("insert or ignore into organizations (id, name, slug, created_at) values ('org_c2', 'C2', 'c2', ?)").bind(NOW),
+    env.DB.prepare("delete from relay_outbox"),
+    seed(TEST_ORG, 26),
+    seed("org_c2", 30),
+    env.DB.prepare("update relay_outbox set status = 'failed' where id = ?").bind(`${TEST_ORG}_3`),
+    env.DB.prepare("update relay_outbox set event = 'refund_issued' where id = ?").bind(`${TEST_ORG}_4`),
+  ]);
+  expect(await listEmails(db(), TEST_ORG, { page: 9 })).toMatchObject({ page: 2, pages: 2, rows: [{ email: "m1@x.io" }] });
+  expect(await listEmails(db(), TEST_ORG, { status: "failed", page: 9 })).toMatchObject({ page: 1, pages: 1, rows: [{ email: "m3@x.io" }] });
+  expect(await listEmails(db(), TEST_ORG, { event: "refund_issued", page: 1 })).toMatchObject({ pages: 1, rows: [{ email: "m4@x.io" }] });
+});

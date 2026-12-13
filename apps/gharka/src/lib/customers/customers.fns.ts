@@ -16,7 +16,7 @@ export const customersFn = createServerFn({ method: "GET" })
     read("customer:read", async (actor) => {
       const c = svc(actor.organizationId);
       const [list, stats, sources] = await Promise.all([c.list(data), c.stats(Date.now()), sourcesFor(actor.organizationId)]);
-      return { ...list, stats, sources, page: data.page, canCreate: actor.permissions.includes("customer:create") };
+      return { ...list, stats, sources, canCreate: actor.permissions.includes("customer:create") };
     }),
   );
 

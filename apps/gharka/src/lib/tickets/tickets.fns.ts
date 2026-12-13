@@ -14,7 +14,7 @@ export const ticketsFn = createServerFn({ method: "GET" })
     read("ticket:read", async (actor) => {
       const s = svc(actor.organizationId);
       const [list, counts] = await Promise.all([s.list(data), s.counts()]);
-      return { ...list, counts, page: data.page, canCreate: actor.permissions.includes("ticket:create") };
+      return { ...list, counts, canCreate: actor.permissions.includes("ticket:create") };
     }),
   );
 

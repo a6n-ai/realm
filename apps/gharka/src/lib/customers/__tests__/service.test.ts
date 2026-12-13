@@ -75,3 +75,21 @@ test("update and address writes stay inside the kitchen", async () => {
   expect(await svc("org_c2").addAddress({ ...home, customerId: id, isDefault: false }, owner)).toEqual({ ok: false, code: "not_found" });
   expect(await svc().update({ id, name: "Asha K", phone: "0501234567" }, owner)).toEqual({ ok: true, id });
 });
+
+test("filters narrow rows and pages, a page past the end shows the last, and other kitchens are not counted", async () => {
+  const seed = (org: string, prefix: string, count: number) =>
+    env.DB.prepare(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${count})
+      INSERT INTO customers (id, created_at, updated_at, organization_id, name) SELECT '${prefix}' || i, i, i, '${org}', 'N' || i FROM n`);
+  await env.DB.batch([
+    seed(TEST_ORG, "cus_own", 26),
+    seed("org_c2", "cus_other", 30),
+    env.DB.prepare("update customers set user_id = 'usr_o' where id = 'cus_own1'"),
+    env.DB.prepare(`insert into customer_addresses (id, created_at, updated_at, organization_id, customer_id, building, area, emirate, is_default)
+      values ('cad_1', 1, 1, ?, 'cus_own2', 'Villa 1', 'Al Majaz', 'Sharjah', 1)`).bind(TEST_ORG),
+  ]);
+  const list = (over: Partial<Parameters<ReturnType<typeof svc>["list"]>[0]> = {}) => svc().list({ sort: "newest", page: 1, ...over });
+  expect(await list({ page: 9 })).toMatchObject({ page: 2, pages: 2, rows: [{ id: "cus_own1" }] });
+  expect(await list({ app: "yes", page: 9 })).toMatchObject({ page: 1, pages: 1, rows: [{ id: "cus_own1" }] });
+  expect((await list({ app: "no" })).pages).toBe(1);
+  expect(await list({ emirate: "Sharjah" })).toMatchObject({ pages: 1, rows: [{ id: "cus_own2" }] });
+});

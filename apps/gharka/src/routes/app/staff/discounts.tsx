@@ -2,6 +2,7 @@ import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { FormError } from "@foundry/ui/admin/form-error";
 import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { Pager } from "@foundry/ui/admin/pager";
 import { SearchTabs } from "@foundry/ui/admin/search-tabs";
 import { SettingsCard } from "@foundry/ui/admin/settings-card";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
@@ -16,6 +17,8 @@ import { PlusIcon, TicketPercentIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Field } from "../../../components/customers/forms";
 import { Panel } from "@foundry/ui/admin/panel";
+import { ListToolbar } from "../../../components/page/list-toolbar";
+import { filterRows, listSearch, usePaged } from "../../../components/page/paging";
 import { RowActions, StatusBadge } from "../../../components/page/row-actions";
 import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
 import { PageHeader } from "../../../components/shell/page-header";
@@ -29,17 +32,22 @@ import { formatAed, formatDay, fromIso } from "../../../lib/plan-builder";
 
 const CRUMBS = [{ label: "Catalog", to: "/app/staff/kitchen/catalog" }, { label: "Discounts" }];
 
-type Search = { type?: DiscountKind; add?: DiscountKind; target?: string };
 const kindOf = (v: unknown) => DISCOUNT_KINDS.find((k) => k === v);
 
 export const Route = createFileRoute("/app/staff/discounts")({
   // `add` opens the form for that type, so a meal size row can link straight to it.
-  validateSearch: (s: Record<string, unknown>): Search => ({ type: kindOf(s.type), add: kindOf(s.add), target: typeof s.target === "string" ? s.target : undefined }),
+  validateSearch: (s: Record<string, unknown>) => ({
+    ...listSearch(s, "status"),
+    type: kindOf(s.type),
+    add: kindOf(s.add),
+    target: typeof s.target === "string" ? s.target : undefined,
+  }),
   loader: () => discountsFn(),
   pendingComponent: () => (
     <>
       <PageHeader title="Discounts" crumbs={CRUMBS} />
       <DiscountsHead />
+      <ListToolbar placeholder="Search discounts" />
       <ListSkeleton />
     </>
   ),
@@ -78,18 +86,26 @@ type Data = NonNullable<ReturnType<typeof Route.useLoaderData>>;
 type Editing = { kind: DiscountKind; discount?: DiscountRow; targetId?: string };
 
 function DiscountsHead() {
-  return <SearchTabs param="type" tabs={[{ value: "all", label: "All" }, ...DISCOUNT_KINDS.map((k) => ({ value: k, label: KINDS[k].label }))]} />;
+  return <SearchTabs param="type" reset={["page", "q", "status"]} tabs={[{ value: "all", label: "All" }, ...DISCOUNT_KINDS.map((k) => ({ value: k, label: KINDS[k].label }))]} />;
 }
 
 function DiscountsPage() {
   const data = Route.useLoaderData();
-  const { type, add, target } = Route.useSearch();
+  const search = Route.useSearch();
+  const { type, add, target } = search;
   const navigate = Route.useNavigate();
   const [editing, setEditing] = useState<Editing | null>(add ? { kind: add, targetId: target } : null);
+  const appliesTo = (d: DiscountRow) => {
+    if (d.kind === "duration") return `${d.minDays} days or more`;
+    const list = d.kind === "delivery" ? data?.frequencies : data?.mealSizes;
+    return d.targetId ? (list?.find((t) => t.id === d.targetId)?.name ?? "Removed") : KINDS[d.kind].anyTarget;
+  };
+  const ofType = (data?.rows ?? []).filter((d) => !type || d.kind === type);
+  const paged = usePaged(filterRows(ofType, search, (d) => [d.label, appliesTo(d)], { status: (d, v) => d.active === (v === "active") }));
   if (!data) return <DeniedState />;
   const close = () => {
     setEditing(null);
-    if (add) void navigate({ search: { type }, replace: true });
+    if (add) void navigate({ search: (prev) => ({ ...prev, add: undefined, target: undefined }), replace: true });
   };
   const addButton = data.canUpdate ? (
     <MenuContainer>
@@ -103,12 +119,6 @@ function DiscountsPage() {
       </Menu>
     </MenuContainer>
   ) : null;
-  const appliesTo = (d: DiscountRow) => {
-    if (d.kind === "duration") return `${d.minDays} days or more`;
-    const list = d.kind === "delivery" ? data.frequencies : data.mealSizes;
-    return d.targetId ? (list.find((t) => t.id === d.targetId)?.name ?? "Removed") : KINDS[d.kind].anyTarget;
-  };
-  const rows = type ? data.rows.filter((d) => d.kind === type) : data.rows;
   return (
     <>
       <PageHeader title="Discounts" crumbs={CRUMBS} actions={addButton} />
@@ -117,28 +127,32 @@ function DiscountsPage() {
           The best discount of each type applies and the types add up, up to the cap. Changing one does not reprice existing orders.
         </p>
         <CapCard cap={data.cap} canUpdate={data.canUpdate} />
-        <DiscountsHead />
-        <Panel>
-          <ResourceTable
-            label="Discounts"
-            rows={rows}
-            offset={0}
-            rowKey={(d) => d.id}
-            rowLabel={(d) => d.label}
-            empty={<EmptyState icon={TicketPercentIcon} title="No discounts yet" description="Reward longer plans, e.g. 10% off 26 days or more." action={addButton} />}
-            columns={[
-              { header: "Name", kind: "name", cell: (d) => <span className="whitespace-normal">{d.label}</span> },
-              { header: "Type", secondary: true, cell: (d) => KINDS[d.kind].label },
-              { header: "Applies to", secondary: true, cell: (d) => <span className="whitespace-normal">{appliesTo(d)}</span> },
-              { header: "Off", numeric: true, cell: offText },
-              { header: "When", secondary: true, cell: datesText },
-              { header: "Status", cell: (d) => <StatusBadge active={d.active} /> },
-              ...(data.canUpdate
-                ? [{ header: "Actions", cell: (d: DiscountRow) => <RowActions noun="discount" active={d.active} onEdit={() => setEditing({ kind: d.kind, discount: d })} setActive={(active) => saveDiscountFn({ data: toInput(d, active) })} errorText={discountError} /> }]
-                : []),
-            ]}
-          />
-        </Panel>
+        <div>
+          <DiscountsHead />
+          <ListToolbar placeholder="Search discounts" facets={[{ key: "status", label: "Status", options: [{ value: "active", label: "Active" }, { value: "retired", label: "Retired" }] }]} />
+          <Panel>
+            <ResourceTable
+              label="Discounts"
+              rows={paged.rows}
+              offset={paged.offset}
+              rowKey={(d) => d.id}
+              rowLabel={(d) => d.label}
+              empty={ofType.length ? "No discount matches that search." : <EmptyState icon={TicketPercentIcon} title="No discounts yet" description="Reward longer plans, e.g. 10% off 26 days or more." action={addButton} />}
+              columns={[
+                { header: "Name", kind: "name", cell: (d) => <span className="whitespace-normal">{d.label}</span> },
+                { header: "Type", secondary: true, cell: (d) => KINDS[d.kind].label },
+                { header: "Applies to", secondary: true, cell: (d) => <span className="whitespace-normal">{appliesTo(d)}</span> },
+                { header: "Off", numeric: true, cell: offText },
+                { header: "When", secondary: true, cell: datesText },
+                { header: "Status", cell: (d) => <StatusBadge active={d.active} /> },
+                ...(data.canUpdate
+                  ? [{ header: "Actions", numeric: true, cell: (d: DiscountRow) => <RowActions noun="discount" active={d.active} onEdit={() => setEditing({ kind: d.kind, discount: d })} setActive={(active) => saveDiscountFn({ data: toInput(d, active) })} errorText={discountError} /> }]
+                  : []),
+              ]}
+            />
+          </Panel>
+          <Pager page={paged.page} pages={paged.pages} />
+        </div>
       </div>
       {editing ? <DiscountDialog {...editing} data={data} onClose={close} /> : null}
     </>

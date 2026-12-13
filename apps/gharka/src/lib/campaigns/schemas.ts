@@ -2,7 +2,7 @@ import { z } from "zod";
 
 const id = z.string().min(1).max(100);
 
-export const campaignListSchema = z.object({ q: z.string().max(200).optional(), status: z.string().max(20).optional(), cursor: z.string().max(500).optional() });
+export const campaignListSchema = z.object({ q: z.string().max(200).optional(), status: z.string().max(20).optional() });
 export const campaignIdSchema = z.object({ id });
 export const campaignEditorSchema = z.object({ id: id.optional() });
 export const createCampaignSchema = z.object({ name: z.string().trim().min(1).max(200) });

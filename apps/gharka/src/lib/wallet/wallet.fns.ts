@@ -11,7 +11,7 @@ const svc = (org: string) => createWalletService(depsFor(env).db, org);
 export const walletsFn = createServerFn({ method: "GET" })
   .validator(validate(walletListSchema))
   .handler(({ data }) =>
-    read("wallet:read", async (actor) => ({ ...(await svc(actor.organizationId).list(data)), page: data.page, canAdjust: actor.permissions.includes("wallet:adjust") })),
+    read("wallet:read", async (actor) => ({ ...(await svc(actor.organizationId).list(data)), canAdjust: actor.permissions.includes("wallet:adjust") })),
   );
 
 export const customerWalletFn = createServerFn({ method: "GET" })

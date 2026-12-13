@@ -4,8 +4,6 @@ import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
 import { Pager } from "@foundry/ui/admin/pager";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { SearchTabs } from "@foundry/ui/admin/search-tabs";
-import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
-import { useUrlFilter } from "@foundry/ui/admin/use-url-filter";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { WalletCardsIcon } from "lucide-react";
 import { Panel } from "@foundry/ui/admin/panel";
@@ -14,20 +12,20 @@ import { PageHeader } from "../../../components/shell/page-header";
 import { errorText } from "../../../lib/error-copy";
 import { paymentsFn } from "../../../lib/payments/payments.fns";
 import { PAYMENT_PAGE } from "../../../lib/payments/service";
-import { PAYMENT_TABS, type PaymentTab } from "../../../lib/payments/schemas";
+import { PAYMENT_METHODS, PAYMENT_TABS, type PaymentTab } from "../../../lib/payments/schemas";
 import { formatAed } from "../../../lib/plan-builder";
+import { ListToolbar, type Facet } from "../../../components/page/list-toolbar";
+import { listSearch } from "../../../components/page/paging";
 
-type Search = { tab?: PaymentTab; q?: string; page?: number };
+type Search = { tab?: PaymentTab; q?: string; method?: string; page?: number };
+type Method = (typeof PAYMENT_METHODS)[number];
+const FACETS: Facet[] = [{ key: "method", label: "Method", options: PAYMENT_METHODS.map((m) => ({ value: m, label: methodLabel(m) })) }];
 const TAB_LABEL: Record<PaymentTab, string> = { all: "All", pending: "Links out", paid: "Paid", refunded: "Refunded" };
 
 export const Route = createFileRoute("/app/staff/payments")({
-  validateSearch: (s: Record<string, unknown>): Search => ({
-    tab: PAYMENT_TABS.find((t) => t === s.tab),
-    q: typeof s.q === "string" && s.q ? s.q.slice(0, 100) : undefined,
-    page: Number(s.page) > 1 ? Math.floor(Number(s.page)) : undefined,
-  }),
+  validateSearch: (s: Record<string, unknown>): Search => ({ ...listSearch(s, "method"), tab: PAYMENT_TABS.find((t) => t === s.tab) }),
   loaderDeps: ({ search }) => search,
-  loader: ({ deps }) => paymentsFn({ data: { tab: deps.tab ?? "all", q: deps.q, page: deps.page ?? 1 } }),
+  loader: ({ deps }) => paymentsFn({ data: { tab: deps.tab ?? "all", q: deps.q, method: deps.method as Method | undefined, page: deps.page ?? 1 } }),
   pendingComponent: () => (
     <>
       <PageHeader title="Payments" crumbs={[{ label: "Payments" }]} />
@@ -42,13 +40,12 @@ export const Route = createFileRoute("/app/staff/payments")({
   component: PaymentsPage,
 });
 
-// Also what shows while the list loads, so tabs and search never leave the page.
-function PaymentsHead() {
-  const [q, setQ] = useUrlFilter("q");
+// Also what shows while the list loads, so tabs, search and filter never leave the page.
+function PaymentsHead({ facets }: { facets?: Facet[] }) {
   return (
     <>
       <SearchTabs param="tab" reset={["page"]} tabs={PAYMENT_TABS.map((t) => ({ value: t, label: TAB_LABEL[t] }))} />
-      <Toolbar search={<SearchInput value={q} onChange={setQ} placeholder="Search customer, order id or reference" />} />
+      <ListToolbar placeholder="Search customer, order id or reference" facets={facets} />
     </>
   );
 }
@@ -60,7 +57,7 @@ function PaymentsPage() {
   return (
     <>
       <PageHeader title="Payments" crumbs={[{ label: "Payments" }]} />
-      <PaymentsHead />
+      <PaymentsHead facets={FACETS} />
       <Panel>
         <ResourceTable
           label="Payments"
@@ -70,7 +67,7 @@ function PaymentsPage() {
           rowLabel={(p) => `${p.customerName}, ${formatAed(p.amountAed)}`}
           rowHref={(p) => ({ to: `/app/staff/orders/${p.orderId}` })}
           empty={
-            search.q ? (
+            search.q || search.method ? (
               "No payment matches that search."
             ) : (
               <EmptyState icon={WalletCardsIcon} title="No payments here" description="Record a payment or send a Stripe link from an order's Payment card." />
@@ -88,7 +85,7 @@ function PaymentsPage() {
         />
       </Panel>
       <div className="px-4 pb-8">
-        <Pager page={data.page} hasNext={data.hasNext} />
+        <Pager page={data.page} pages={data.pages} />
       </div>
     </>
   );

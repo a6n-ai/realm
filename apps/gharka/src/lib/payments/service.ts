@@ -3,6 +3,7 @@ import type { StripeNormalized } from "@foundry/payments/stripe";
 import { type SQL, sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
+import { pageAt } from "../paging";
 import type { PaymentListInput, PaymentTab, RecordPaymentInput, RefundInput } from "./schemas";
 import { emailStmt } from "../notify/outbox";
 
@@ -103,13 +104,16 @@ export function createPaymentService(db: CrmDb, org: string, now: () => number =
   }
 
   return {
-    async list(input: PaymentListInput): Promise<{ rows: PaymentRow[]; hasNext: boolean }> {
+    async list(input: PaymentListInput): Promise<{ rows: PaymentRow[]; page: number; pages: number }> {
       const at = now();
       const like = input.q ? `%${input.q.toLowerCase()}%` : null;
-      const rows = await db.all<Raw>(sql`${select} WHERE p.organization_id = ${org} AND ${tabWhere(input.tab, at)}
-        ${like ? sql`AND (lower(c.name) LIKE ${like} OR p.order_id LIKE ${like} OR lower(p.reference) LIKE ${like})` : sql``}
-        ORDER BY p.created_at DESC LIMIT ${PAYMENT_PAGE + 1} OFFSET ${(input.page - 1) * PAYMENT_PAGE}`);
-      return { rows: rows.slice(0, PAYMENT_PAGE).map((r) => toRow(r, at)), hasNext: rows.length > PAYMENT_PAGE };
+      const where = sql`WHERE p.organization_id = ${org} AND ${tabWhere(input.tab, at)}
+        ${input.method ? sql`AND p.method = ${input.method}` : sql``}
+        ${like ? sql`AND (lower(c.name) LIKE ${like} OR p.order_id LIKE ${like} OR lower(p.reference) LIKE ${like})` : sql``}`;
+      const [n] = await db.all<{ n: number }>(sql`SELECT count(*) AS n FROM payments p JOIN customers c ON c.id = p.customer_id ${where}`);
+      const { page, pages, offset } = pageAt(n!.n, input.page, PAYMENT_PAGE);
+      const rows = await db.all<Raw>(sql`${select} ${where} ORDER BY p.created_at DESC LIMIT ${PAYMENT_PAGE} OFFSET ${offset}`);
+      return { rows: rows.map((r) => toRow(r, at)), page, pages };
     },
 
     async forOrder(orderId: string): Promise<OrderMoney | null> {

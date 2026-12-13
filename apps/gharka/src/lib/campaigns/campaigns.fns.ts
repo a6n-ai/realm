@@ -28,7 +28,7 @@ export const campaignsFn = createServerFn({ method: "GET" })
   .validator(validate(campaignListSchema))
   .handler(({ data }) =>
     reading("notification:read", async (svc, actor) => ({
-      ...(await svc.list(data, data.cursor)),
+      ...(await svc.list(data)),
       canWrite: actor.permissions.includes("notification:write"),
     })),
   );

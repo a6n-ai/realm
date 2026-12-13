@@ -85,3 +85,17 @@ test("leads never cross kitchens", async () => {
   expect(await svc("org_other").customerFor(id, owner)).toEqual({ ok: false, code: "not_found" });
   expect((await svc("org_other").counts()).all).toBe(0);
 });
+
+test("the source filter narrows rows and pages, and a page past the end shows the last", async () => {
+  const seed = (org: string, count: number) =>
+    env.DB.prepare(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${count})
+      INSERT INTO inquiries (id, created_at, updated_at, organization_id, name, source) SELECT '${org}_' || i, i, i, '${org}', 'L' || i, 'instagram' FROM n`);
+  await env.DB.batch([
+    env.DB.prepare("insert or ignore into organizations (id, name, slug, created_at) values ('org_c2', 'C2', 'c2', ?)").bind(NOW),
+    seed(TEST_ORG, 26),
+    seed("org_c2", 30),
+    env.DB.prepare("update inquiries set source = 'whatsapp' where id = ?").bind(`${TEST_ORG}_3`),
+  ]);
+  expect(await svc().list({ tab: "open", page: 9 })).toMatchObject({ page: 2, pages: 2, rows: [{ name: "L1" }] });
+  expect(await svc().list({ tab: "open", source: "whatsapp", page: 9 })).toMatchObject({ page: 1, pages: 1, rows: [{ name: "L3" }] });
+});

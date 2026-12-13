@@ -21,6 +21,9 @@ export type CampaignClient = {
 export type CampaignRun = { kind: "schedule"; at: number } | { kind: "pause" } | { kind: "resume" } | { kind: "cancel" };
 export type Refusal = { ok: false; message: string };
 
+// shortcut: Relay pages by cursor only, so numbered pages need every match here; past this many Relay pages the screen says to search, page on the server once Relay can count.
+const MAX_RELAY_PAGES = 20;
+
 const orNull = <T>(p: Promise<T>): Promise<T | null> =>
   p.catch((e) => {
     if (isNotFound(e)) return null;
@@ -38,7 +41,23 @@ export function createCampaignService(client: CampaignClient) {
   };
 
   return {
-    list: (query: { q?: string | undefined; status?: string | undefined }, cursor?: string) => client.listCampaigns(cursor, campaignFilter(query)),
+    async list(query: { q?: string | undefined; status?: string | undefined }) {
+      const filter = campaignFilter(query);
+      const rows: CampaignSummary[] = [];
+      let cursor: string | undefined;
+      for (let i = 0; i < MAX_RELAY_PAGES; i++) {
+        // Past the first page a failed read costs the older matches, not the screen.
+        const page = await client.listCampaigns(cursor, filter).catch((e) => {
+          if (i === 0) throw e;
+          return null;
+        });
+        if (!page) break;
+        rows.push(...page.rows);
+        cursor = page.nextCursor ?? undefined;
+        if (!cursor) break;
+      }
+      return { rows, more: Boolean(cursor) };
+    },
 
     /** One campaign's page: the campaign and its counters go out together; the lists only name the audience, so a failed read costs the names, not the page. */
     async page(id: string) {

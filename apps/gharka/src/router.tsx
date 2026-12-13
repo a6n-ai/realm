@@ -15,7 +15,7 @@ function RouteError(props: ErrorComponentProps) {
 export function getRouter() {
   // Vite fires this when a lazy route chunk from an older build 404s.
   if (typeof window !== "undefined") window.addEventListener("vite:preloadError", promptReload);
-  return createRouter({
+  const router = createRouter({
     routeTree,
     rewrite: { input: ({ url }) => toInternal(url), output: ({ url }) => toPublic(url) },
     scrollRestoration: true,
@@ -24,4 +24,9 @@ export function getRouter() {
     defaultPendingMs: 300,
     defaultPendingMinMs: 400,
   });
+  // Keep the page painted while a search or filter loads: a skeleton would drop the search box's focus.
+  router.subscribe("onBeforeNavigate", ({ pathChanged }) => {
+    router.options.defaultPendingMs = pathChanged ? 300 : Infinity;
+  });
+  return router;
 }

@@ -2,6 +2,7 @@ import { atomic, newId } from "@foundry/database";
 import { sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
+import { pageAt } from "../paging";
 import { owedOf, recomputePaymentStatus } from "../payments/service";
 import type { AdjustWalletInput, WalletListInput } from "./schemas";
 import { emailStmt } from "../notify/outbox";
@@ -19,20 +20,24 @@ export function createWalletService(db: CrmDb, org: string, now: () => number = 
 
   return {
     /** Customers who have ever had a wallet movement, largest balance first. */
-    async list(input: WalletListInput): Promise<{ rows: WalletBalanceRow[]; hasNext: boolean; totalAed: number }> {
+    async list(input: WalletListInput): Promise<{ rows: WalletBalanceRow[]; page: number; pages: number; totalAed: number }> {
       const like = input.q ? `%${input.q.toLowerCase()}%` : null;
-      const [rows, [t]] = await Promise.all([
-        db.all<{ customer_id: string; name: string; phone: string | null; balance: number; last_at: number }>(sql`
-          SELECT w.customer_id, c.name, c.phone, sum(w.amount) AS balance, max(w.created_at) AS last_at
-          FROM wallet_entries w JOIN customers c ON c.id = w.customer_id
-          WHERE w.organization_id = ${org} ${like ? sql`AND (lower(c.name) LIKE ${like} OR c.phone LIKE ${like})` : sql``}
-          GROUP BY w.customer_id ORDER BY balance DESC, last_at DESC
-          LIMIT ${WALLET_PAGE + 1} OFFSET ${(input.page - 1) * WALLET_PAGE}`),
+      const grouped = sql`FROM wallet_entries w JOIN customers c ON c.id = w.customer_id
+        WHERE w.organization_id = ${org} ${like ? sql`AND (lower(c.name) LIKE ${like} OR c.phone LIKE ${like})` : sql``}
+        GROUP BY w.customer_id
+        ${input.balance === "credit" ? sql`HAVING sum(w.amount) > 0` : input.balance === "zero" ? sql`HAVING sum(w.amount) = 0` : sql``}`;
+      const [[n], [t]] = await Promise.all([
+        db.all<{ n: number }>(sql`SELECT count(*) AS n FROM (SELECT w.customer_id ${grouped})`),
         db.all<{ total: number }>(sql`SELECT coalesce(sum(amount), 0) AS total FROM wallet_entries WHERE organization_id = ${org}`),
       ]);
+      const { page, pages, offset } = pageAt(n!.n, input.page, WALLET_PAGE);
+      const rows = await db.all<{ customer_id: string; name: string; phone: string | null; balance: number; last_at: number }>(sql`
+        SELECT w.customer_id, c.name, c.phone, sum(w.amount) AS balance, max(w.created_at) AS last_at ${grouped}
+        ORDER BY balance DESC, last_at DESC LIMIT ${WALLET_PAGE} OFFSET ${offset}`);
       return {
-        rows: rows.slice(0, WALLET_PAGE).map((r) => ({ customerId: r.customer_id, customerName: r.name, phone: r.phone, balanceAed: r.balance / 100, lastAt: r.last_at })),
-        hasNext: rows.length > WALLET_PAGE,
+        rows: rows.map((r) => ({ customerId: r.customer_id, customerName: r.name, phone: r.phone, balanceAed: r.balance / 100, lastAt: r.last_at })),
+        page,
+        pages,
         totalAed: (t?.total ?? 0) / 100,
       };
     },

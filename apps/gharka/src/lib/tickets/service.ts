@@ -5,6 +5,7 @@ import type { Actor } from "../auth/actor";
 import type { Permission } from "../auth/permissions";
 import { emailStmt, type NotifyEvent } from "../notify/outbox";
 import { createOwnerService } from "../owners/service";
+import { pageAt } from "../paging";
 import { type CreateTicketInput, isDone, type MessageInput, type Priority, type Status, STATUS_LABEL, type TicketListInput, type TicketTab, type UpdateTicketInput } from "./schemas";
 
 export const TICKET_PAGE = 25;
@@ -80,12 +81,16 @@ export function createTicketService(db: CrmDb, org: string, now: () => number = 
     emailStmt({ org, event, key, customerId, vars, at, guard });
 
   return {
-    async list(input: TicketListInput): Promise<{ rows: TicketRow[]; hasNext: boolean }> {
+    async list(input: TicketListInput): Promise<{ rows: TicketRow[]; page: number; pages: number }> {
       const like = input.q ? `%${input.q.toLowerCase()}%` : null;
-      const rows = await db.all<Raw>(sql`${select} WHERE t.organization_id = ${org} AND ${TAB_WHERE[input.tab]}
-        ${like ? sql`AND (lower(t.subject) LIKE ${like} OR lower(c.name) LIKE ${like})` : sql``}
-        ORDER BY t.last_message_at DESC, t.rowid DESC LIMIT ${TICKET_PAGE + 1} OFFSET ${(input.page - 1) * TICKET_PAGE}`);
-      return { rows: rows.slice(0, TICKET_PAGE).map(toRow), hasNext: rows.length > TICKET_PAGE };
+      const where = sql`WHERE t.organization_id = ${org} AND ${TAB_WHERE[input.tab]}
+        ${input.priority ? sql`AND t.priority = ${input.priority}` : sql``}
+        ${input.category ? sql`AND t.category = ${input.category}` : sql``}
+        ${like ? sql`AND (lower(t.subject) LIKE ${like} OR lower(c.name) LIKE ${like})` : sql``}`;
+      const [n] = await db.all<{ n: number }>(sql`SELECT count(*) AS n FROM tickets t JOIN customers c ON c.id = t.customer_id ${where}`);
+      const { page, pages, offset } = pageAt(n!.n, input.page, TICKET_PAGE);
+      const rows = await db.all<Raw>(sql`${select} ${where} ORDER BY t.last_message_at DESC, t.rowid DESC LIMIT ${TICKET_PAGE} OFFSET ${offset}`);
+      return { rows: rows.map(toRow), page, pages };
     },
 
     async counts(): Promise<Record<TicketTab, number>> {

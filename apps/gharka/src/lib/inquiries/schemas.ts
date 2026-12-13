@@ -38,6 +38,11 @@ export const stageSchema = z.object({
   followUpOn: isoDate.optional(),
 });
 export const noteSchema = z.object({ id: z.string().min(1), type: z.enum(NOTE_TYPES), note: z.string().trim().min(1).max(2000) });
-export const inquiryListSchema = z.object({ tab: z.enum(INQUIRY_TABS).default("open"), q: z.string().trim().max(100).optional(), page: z.coerce.number().int().min(1).default(1) });
+export const inquiryListSchema = z.object({
+  tab: z.enum(INQUIRY_TABS).default("open"),
+  q: z.string().trim().max(100).optional(),
+  source: z.string().max(32).optional().catch(undefined),
+  page: z.coerce.number().int().min(1).default(1),
+});
 export type InquiryListInput = z.infer<typeof inquiryListSchema>;
 export const inquiryIdSchema = z.object({ id: z.string().min(1) });

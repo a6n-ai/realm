@@ -20,8 +20,8 @@ export const ordersFn = createServerFn({ method: "GET" })
   .handler(({ data }) =>
     read("order:read", async (actor) => {
       const o = svc(actor.organizationId);
-      const [list, counts, today] = await Promise.all([o.list(data), o.counts(), todayFor(actor.organizationId)]);
-      return { ...list, counts, today, page: data.page, canCreate: actor.permissions.includes("order:create") };
+      const [list, counts, today, plans] = await Promise.all([o.list(data), o.counts(), todayFor(actor.organizationId), o.planOptions()]);
+      return { ...list, counts, today, plans, canCreate: actor.permissions.includes("order:create") };
     }),
   );
 

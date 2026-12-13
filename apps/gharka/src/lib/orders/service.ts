@@ -13,6 +13,7 @@ import { orderRules } from "../rules";
 import { createSettingsService } from "../settings/service";
 import { isValidPick, type MealTime, type PickItem, pickKey, pickLabel, pickPrice, validPicks } from "./meal-pick";
 import { cutoffAt, deliveryDates, nextDeliveryAfter } from "./schedule";
+import { pageAt } from "../paging";
 import type { CreateOrderInput, OrderListInput, OrderTab } from "./schemas";
 
 export const ORDER_PAGE = 25;
@@ -147,16 +148,25 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
   });
 
   return {
-    async list(input: OrderListInput): Promise<{ rows: OrderRow[]; hasNext: boolean }> {
+    async list(input: OrderListInput): Promise<{ rows: OrderRow[]; page: number; pages: number }> {
       const t = await today();
       const like = input.q ? `%${input.q.toLowerCase()}%` : null;
-      const rows = await db.all<Raw>(sql`${select(t)} WHERE o.organization_id = ${org} AND ${tabWhere(input.tab, t)}
+      const where = sql`WHERE o.organization_id = ${org} AND ${tabWhere(input.tab, t)}
         ${input.customerId ? sql`AND o.customer_id = ${input.customerId}` : sql``}
-        ${like ? sql`AND (lower(c.name) LIKE ${like} OR c.phone LIKE ${like} OR o.id LIKE ${like})` : sql``}
-        ORDER BY o.created_at DESC LIMIT ${ORDER_PAGE + 1} OFFSET ${(input.page - 1) * ORDER_PAGE}`);
+        ${input.plan ? sql`AND o.plan_key = ${input.plan}` : sql``}
+        ${input.payment ? sql`AND o.payment_status = ${input.payment}` : sql``}
+        ${like ? sql`AND (lower(c.name) LIKE ${like} OR c.phone LIKE ${like} OR o.id LIKE ${like})` : sql``}`;
+      // The tab condition reads the span join, so the count needs it too.
+      const [n] = await db.all<{ n: number }>(sql`SELECT count(*) AS n FROM orders o JOIN customers c ON c.id = o.customer_id
+        LEFT JOIN ${span(t)} s ON s.order_id = o.id ${where}`);
+      const { page, pages, offset } = pageAt(n!.n, input.page, ORDER_PAGE);
+      const rows = await db.all<Raw>(sql`${select(t)} ${where} ORDER BY o.created_at DESC LIMIT ${ORDER_PAGE} OFFSET ${offset}`);
       const labels = await timeLabels();
-      return { rows: rows.slice(0, ORDER_PAGE).map((r) => toRow(r, labels)), hasNext: rows.length > ORDER_PAGE };
+      return { rows: rows.map((r) => toRow(r, labels)), page, pages };
     },
+
+    /** Every plan an order may be on, switched-off ones included. */
+    planOptions: () => db.all<{ key: string; name: string }>(sql`SELECT key, name FROM plans WHERE organization_id = ${org} ORDER BY sort_order`),
 
     async counts(): Promise<Record<OrderTab, number>> {
       const t = await today();

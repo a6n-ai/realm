@@ -1,5 +1,6 @@
 import type { Env } from "../../env";
 import { relayFailure } from "../campaigns/errors";
+import { pageAt } from "../paging";
 import { relayCall } from "./relay";
 
 export const BLOCK_PAGE = 25;
@@ -44,19 +45,20 @@ export function createSuppressionService(client: SuppressionClient) {
   return {
     async list(input: { q?: string | undefined; reason?: string | undefined; page: number }) {
       const search = input.q?.trim();
-      const [found, summary] = await Promise.all([
+      const at = (page: number) =>
         client.listSuppressions({
           ...(search ? { search } : {}),
           ...(isReason(input.reason) ? { reasons: [input.reason] } : {}),
           sort: "time",
           dir: "desc",
-          offset: (input.page - 1) * BLOCK_PAGE,
-          // One extra row says whether another page exists.
-          limit: BLOCK_PAGE + 1,
-        }),
-        client.suppressionSummary(),
-      ]);
-      return { rows: found.rows.slice(0, BLOCK_PAGE), hasNext: found.rows.length > BLOCK_PAGE, total: found.total, summary, page: input.page };
+          offset: (page - 1) * BLOCK_PAGE,
+          limit: BLOCK_PAGE,
+        });
+      let [found, summary] = await Promise.all([at(input.page), client.suppressionSummary()]);
+      const { page, pages } = pageAt(found.total, input.page, BLOCK_PAGE);
+      // Relay only says how many there are once asked, so a page past the end takes a second call.
+      if (page !== input.page) found = await at(page);
+      return { rows: found.rows, page, pages, total: found.total, summary };
     },
 
     /** Relay refuses to lift an unsubscribe or a complaint: only the person can, from the link in a mail. */

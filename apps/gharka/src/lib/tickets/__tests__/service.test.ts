@@ -155,3 +155,21 @@ test("the owner can be cleared again", async () => {
   expect(await tickets().update({ id, ownerId: null }, owner)).toEqual({ ok: true, id });
   expect((await get(id)).ownerId).toBeNull();
 });
+
+test("priority and category filters narrow rows and pages, and a page past the end shows the last", async () => {
+  const seed = (org: string, customer: string, count: number) =>
+    env.DB.prepare(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${count})
+      INSERT INTO tickets (id, created_at, updated_at, organization_id, customer_id, subject, category, last_message_at)
+      SELECT '${org}_' || i, i, i, '${org}', '${customer}', 'T' || i, 'delivery', i FROM n`);
+  await env.DB.batch([
+    env.DB.prepare("insert or ignore into organizations (id, name, slug, created_at) values ('org_c2', 'C2', 'c2', ?)").bind(NOW),
+    env.DB.prepare("insert into customers (id, created_at, updated_at, organization_id, name) values ('cus_c2', 1, 1, 'org_c2', 'Other')"),
+    seed(TEST_ORG, "cus_a", 26),
+    seed("org_c2", "cus_c2", 30),
+    env.DB.prepare("update tickets set priority = 'urgent' where id = ?").bind(`${TEST_ORG}_3`),
+    env.DB.prepare("update tickets set category = 'billing' where id = ?").bind(`${TEST_ORG}_4`),
+  ]);
+  expect(await tickets().list({ tab: "all", page: 9 })).toMatchObject({ page: 2, pages: 2, rows: [{ subject: "T1" }] });
+  expect(await tickets().list({ tab: "all", priority: "urgent", page: 9 })).toMatchObject({ page: 1, pages: 1, rows: [{ subject: "T3" }] });
+  expect(await tickets().list({ tab: "all", category: "billing", page: 1 })).toMatchObject({ pages: 1, rows: [{ subject: "T4" }] });
+});

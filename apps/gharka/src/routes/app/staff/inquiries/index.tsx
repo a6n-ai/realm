@@ -4,8 +4,6 @@ import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
 import { Pager } from "@foundry/ui/admin/pager";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { SearchTabs } from "@foundry/ui/admin/search-tabs";
-import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
-import { useUrlFilter } from "@foundry/ui/admin/use-url-filter";
 import { Badge } from "@foundry/ui/admin/badge";
 import { Button } from "@foundry/ui/admin/button";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
@@ -16,21 +14,20 @@ import { Panel } from "@foundry/ui/admin/panel";
 import { PageHeader } from "../../../../components/shell/page-header";
 import { errorText } from "../../../../lib/error-copy";
 import { inquiriesFn } from "../../../../lib/inquiries/inquiries.fns";
+import { INQUIRY_PAGE } from "../../../../lib/inquiries/service";
 import { INQUIRY_TABS, type InquiryTab } from "../../../../lib/inquiries/schemas";
-import { sourceName } from "../../../../lib/lead-sources/schemas";
+import { type LeadSource, sourceName } from "../../../../lib/lead-sources/schemas";
+import { ListToolbar } from "../../../../components/page/list-toolbar";
+import { listSearch } from "../../../../components/page/paging";
 
-type Search = { tab?: InquiryTab; q?: string; page?: number };
+type Search = { tab?: InquiryTab; q?: string; source?: string; page?: number };
 const TAB_LABEL: Record<InquiryTab, string> = { open: "Open", due: "Follow up due", converted: "Converted", lost: "Lost", all: "All" };
 const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Dubai" });
 
 export const Route = createFileRoute("/app/staff/inquiries/")({
-  validateSearch: (s: Record<string, unknown>): Search => ({
-    tab: INQUIRY_TABS.find((t) => t === s.tab),
-    q: typeof s.q === "string" && s.q ? s.q.slice(0, 100) : undefined,
-    page: Number(s.page) > 1 ? Math.floor(Number(s.page)) : undefined,
-  }),
+  validateSearch: (s: Record<string, unknown>): Search => ({ ...listSearch(s, "source"), tab: INQUIRY_TABS.find((t) => t === s.tab) }),
   loaderDeps: ({ search }) => search,
-  loader: ({ deps }) => inquiriesFn({ data: { tab: deps.tab ?? "open", q: deps.q, page: deps.page ?? 1 } }),
+  loader: ({ deps }) => inquiriesFn({ data: { tab: deps.tab ?? "open", q: deps.q, source: deps.source, page: deps.page ?? 1 } }),
   pendingComponent: () => (
     <>
       <PageHeader title="Inquiries" crumbs={[{ label: "Inquiries" }]} />
@@ -45,13 +42,12 @@ export const Route = createFileRoute("/app/staff/inquiries/")({
   component: InquiriesPage,
 });
 
-// Also what shows while the list loads, so tabs and search never leave the page.
-function InquiriesHead({ counts }: { counts?: Record<InquiryTab, number> }) {
-  const [q, setQ] = useUrlFilter("q");
+// Also what shows while the list loads, so tabs, search and filter never leave the page.
+function InquiriesHead({ counts, sources }: { counts?: Record<InquiryTab, number>; sources?: readonly LeadSource[] }) {
   return (
     <>
       <SearchTabs param="tab" reset={["page"]} tabs={INQUIRY_TABS.map((t) => ({ value: t, label: TAB_LABEL[t], count: counts?.[t] }))} />
-      <Toolbar search={<SearchInput value={q} onChange={setQ} placeholder="Search name, phone or email" />} />
+      <ListToolbar placeholder="Search name, phone or email" facets={sources && [{ key: "source", label: "Source", options: sources.map((s) => ({ value: s.key, label: s.name })) }]} />
     </>
   );
 }
@@ -71,17 +67,17 @@ function InquiriesPage() {
   return (
     <>
       <PageHeader title="Inquiries" crumbs={[{ label: "Inquiries" }]} actions={add} />
-      <InquiriesHead counts={data.counts} />
+      <InquiriesHead counts={data.counts} sources={data.sources} />
       <Panel>
         <ResourceTable
           label="Inquiries"
           rows={data.rows}
-          offset={(data.page - 1) * 25}
+          offset={(data.page - 1) * INQUIRY_PAGE}
           rowKey={(i) => i.id}
           rowLabel={(i) => i.name ?? i.phone ?? "Lead"}
           rowHref={(i) => ({ to: `/app/staff/inquiries/${i.id}` })}
           empty={
-            search.q ? (
+            search.q || search.source ? (
               "No lead matches that search."
             ) : (
               <EmptyState icon={InboxIcon} title={`No ${TAB_LABEL[search.tab ?? "open"].toLowerCase()} leads`} description="Log a call, a WhatsApp or a form enquiry here." action={add} />
@@ -107,7 +103,7 @@ function InquiriesPage() {
         />
       </Panel>
       <div className="px-4 pb-8">
-        <Pager page={data.page} hasNext={data.hasNext} />
+        <Pager page={data.page} pages={data.pages} />
       </div>
       {creating ? <InquiryDialog plans={data.plans} sources={data.sources} onClose={() => setCreating(false)} onSaved={(id) => void goTo({ to: "/app/staff/inquiries/$id", params: { id } })} /> : null}
     </>

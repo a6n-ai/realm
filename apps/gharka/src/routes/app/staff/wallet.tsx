@@ -3,8 +3,6 @@ import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
 import { Pager } from "@foundry/ui/admin/pager";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
-import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
-import { useUrlFilter } from "@foundry/ui/admin/use-url-filter";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { CoinsIcon } from "lucide-react";
 import { useState } from "react";
@@ -15,17 +13,20 @@ import { AdjustWalletDialog } from "../../../components/wallet/adjust-dialog";
 import { errorText } from "../../../lib/error-copy";
 import { formatAed } from "../../../lib/plan-builder";
 import { WALLET_PAGE, type WalletBalanceRow } from "../../../lib/wallet/service";
+import type { WALLET_BALANCES } from "../../../lib/wallet/schemas";
 import { walletsFn } from "../../../lib/wallet/wallet.fns";
+import { ListToolbar, type Facet } from "../../../components/page/list-toolbar";
+import { listSearch } from "../../../components/page/paging";
 
-type Search = { q?: string; page?: number };
+type Search = { q?: string; balance?: string; page?: number };
+
+type Balance = (typeof WALLET_BALANCES)[number];
+const FACETS: Facet[] = [{ key: "balance", label: "Balance", options: [{ value: "credit", label: "In credit" }, { value: "zero", label: "Zero balance" }] }];
 
 export const Route = createFileRoute("/app/staff/wallet")({
-  validateSearch: (s: Record<string, unknown>): Search => ({
-    q: typeof s.q === "string" && s.q ? s.q.slice(0, 100) : undefined,
-    page: Number(s.page) > 1 ? Math.floor(Number(s.page)) : undefined,
-  }),
+  validateSearch: (s: Record<string, unknown>): Search => listSearch(s, "balance"),
   loaderDeps: ({ search }) => search,
-  loader: ({ deps }) => walletsFn({ data: { q: deps.q, page: deps.page ?? 1 } }),
+  loader: ({ deps }) => walletsFn({ data: { q: deps.q, balance: deps.balance as Balance | undefined, page: deps.page ?? 1 } }),
   pendingComponent: () => (
     <>
       <PageHeader title="Wallet" crumbs={[{ label: "Wallet" }]} />
@@ -40,14 +41,9 @@ export const Route = createFileRoute("/app/staff/wallet")({
   component: WalletPage,
 });
 
-// Also what shows while the list loads, so tabs and search never leave the page.
-function WalletHead() {
-  const [q, setQ] = useUrlFilter("q");
-  return (
-    <>
-      <Toolbar search={<SearchInput value={q} onChange={setQ} placeholder="Search customer or phone" />} />
-    </>
-  );
+// Also what shows while the list loads, so search and filter never leave the page.
+function WalletHead({ facets }: { facets?: Facet[] }) {
+  return <ListToolbar placeholder="Search customer or phone" facets={facets} />;
 }
 
 function WalletPage() {
@@ -61,7 +57,7 @@ function WalletPage() {
       <p className="px-4 pb-3 text-sm text-muted-foreground">
         Customers' AED credit: <span className="font-mono tabular-nums text-foreground">{formatAed(data.totalAed)}</span> held in total. Give a first credit from the customer's page.
       </p>
-      <WalletHead />
+      <WalletHead facets={FACETS} />
       <Panel>
         <ResourceTable
           label="Wallets"
@@ -71,7 +67,7 @@ function WalletPage() {
           rowLabel={(w) => w.customerName}
           rowHref={(w) => ({ to: `/app/staff/customers/${w.customerId}` })}
           menu={(w) => [{ label: "Credit or debit", onSelect: () => setAdjusting(w), hidden: !data.canAdjust }]}
-          empty={search.q ? "No wallet matches that search." : <EmptyState icon={CoinsIcon} title="No wallet credit yet" description="Open a customer and use Credit or debit on their Wallet card." />}
+          empty={search.q || search.balance ? "No wallet matches that search." : <EmptyState icon={CoinsIcon} title="No wallet credit yet" description="Open a customer and use Credit or debit on their Wallet card." />}
           columns={[
             { header: "Customer", kind: "name", cell: (w) => w.customerName },
             { header: "Phone", secondary: true, cell: (w) => w.phone ?? "—" },
@@ -81,7 +77,7 @@ function WalletPage() {
         />
       </Panel>
       <div className="px-4 pb-8">
-        <Pager page={data.page} hasNext={data.hasNext} />
+        <Pager page={data.page} pages={data.pages} />
       </div>
       {adjusting ? <AdjustWalletDialog customerId={adjusting.customerId} customerName={adjusting.customerName} balanceAed={adjusting.balanceAed} onClose={() => setAdjusting(null)} /> : null}
     </>
