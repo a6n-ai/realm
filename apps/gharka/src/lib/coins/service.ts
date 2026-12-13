@@ -91,6 +91,7 @@ export function coinSpend(org: string, customerId: string, orderId: string, coin
 /**
  * Links a new customer to whoever's code they came with. Refused for their own code, a second referrer,
  * someone who has already paid for an order, or a referrer they themselves referred.
+ * Refused too while neither side gets coins, so nothing is banked to pay out once rewards are switched on.
  */
 export async function attachReferral(db: CrmDb, org: string, friendCustomerId: string, code: string, now: () => number = Date.now): Promise<boolean> {
   const clean = normalizeCode(code);
@@ -99,6 +100,7 @@ export async function attachReferral(db: CrmDb, org: string, friendCustomerId: s
   await db.run(sql`INSERT INTO referrals (id, created_at, organization_id, referrer_customer_id, friend_customer_id)
     SELECT ${id}, ${now()}, ${org}, r.id, f.id FROM customers r JOIN customers f ON f.id = ${friendCustomerId} AND f.organization_id = r.organization_id
     WHERE r.referral_code = ${clean} AND r.organization_id = ${org} AND r.id <> f.id
+      AND EXISTS (SELECT 1 FROM app_settings WHERE organization_id = ${org} AND (referrer_coins > 0 OR friend_coins > 0))
       AND NOT EXISTS (SELECT 1 FROM payments WHERE customer_id = f.id AND status = 'paid')
       AND NOT EXISTS (SELECT 1 FROM orders WHERE customer_id = f.id AND status <> 'cancelled')
       AND NOT EXISTS (SELECT 1 FROM referrals WHERE referrer_customer_id = f.id AND friend_customer_id = r.id)

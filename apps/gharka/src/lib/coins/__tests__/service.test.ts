@@ -64,11 +64,16 @@ const bal = (id: string) => coins().balance(id);
 const rows = async <T = Record<string, unknown>>(q: string) => (await env.DB.prepare(q).all<T>()).results;
 const referral = async (friend = "cus_a") => (await rows(`select status, referrer_coins, friend_coins, order_id from referrals where friend_customer_id = '${friend}'`))[0];
 
+test("a code does nothing while referral rewards are off", async () => {
+  await settings({ coinEarnPct: 2.5 });
+  expect(await attach("cus_a", CODE.b)).toBe(false);
+  await settings({ friendCoins: 100 });
+  expect(await rows("select * from referrals")).toEqual([]);
+});
+
 test("the defaults award nothing", async () => {
-  expect(await attach("cus_a", CODE.b)).toBe(true);
   await pay(await create());
   expect(await rows("select * from coin_entries")).toEqual([]);
-  expect(await referral()).toMatchObject({ status: "rewarded", referrer_coins: 0, friend_coins: 0 });
 });
 
 test("an order earns once it is fully paid, and syncing again writes nothing more", async () => {
@@ -110,6 +115,7 @@ test("a referrer at the limit earns no more, the friend still does", async () =>
 });
 
 test("self, circular, second and late referrals are refused", async () => {
+  await settings({ friendCoins: 50 });
   expect(await attach("cus_a", CODE.a)).toBe(false);
   expect(await attach("cus_a", "NOSUCH")).toBe(false);
   expect(await attach("cus_a", CODE.b.toLowerCase())).toBe(true);
@@ -177,6 +183,7 @@ test("a cancelled order whose coins came back takes no more money", async () => 
 });
 
 test("a customer with a running order cannot be referred, one whose order was cancelled can", async () => {
+  await settings({ friendCoins: 50 });
   const id = await create("cus_b", 0);
   const code = (await coins().mine("cus_a"))!.code;
   expect(await attach("cus_b", code)).toBe(false);
@@ -271,6 +278,8 @@ test("one kitchen cannot read, move or refer another's coins", async () => {
   expect((await coins(other).balances({ page: 1 }, ["customer:read"])).rows).toEqual([]);
   expect(await coins(other).forSubtotal("cus_a", 540)).toEqual({ balance: 0, usable: 0, discountAed: 0 });
   expect(await coins(other).mine("cus_a")).toBeNull();
+  await settings({ friendCoins: 50 });
+  await coins(other).saveSettings({ ...OFF, friendCoins: 50 }, owner);
   expect(await attach("cus_x", CODE.a, other)).toBe(false);
   expect(await attach("cus_a", "XXXXXXXX")).toBe(false);
   expect(await attach("cus_a", CODE.b, other)).toBe(false);
@@ -299,6 +308,7 @@ test("the customer's page makes one code; the public offer shows a first name on
 });
 
 test("the staff lists name who holds and who referred", async () => {
+  await settings({ friendCoins: 50 });
   await attach("cus_a", CODE.b);
   await give("cus_a", 30);
   await give("cus_b", 70);
