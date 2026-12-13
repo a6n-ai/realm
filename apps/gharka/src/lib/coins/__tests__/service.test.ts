@@ -268,7 +268,7 @@ test("one kitchen cannot read, move or refer another's coins", async () => {
   expect(await coins(other).balance("cus_a")).toBe(0);
   expect(await coins(other).give({ customerId: "cus_a", coins: 1, direction: "take", note: "x" }, owner)).toEqual({ ok: false, code: "not_found" });
   expect((await coins(other).ledger({ page: 1 })).rows).toEqual([]);
-  expect((await coins(other).balances({ page: 1 })).rows).toEqual([]);
+  expect((await coins(other).balances({ page: 1 }, ["customer:read"])).rows).toEqual([]);
   expect(await coins(other).forSubtotal("cus_a", 540)).toEqual({ balance: 0, usable: 0, discountAed: 0 });
   expect(await coins(other).mine("cus_a")).toBeNull();
   expect(await attach("cus_x", CODE.a, other)).toBe(false);
@@ -302,7 +302,12 @@ test("the staff lists name who holds and who referred", async () => {
   await attach("cus_a", CODE.b);
   await give("cus_a", 30);
   await give("cus_b", 70);
-  expect((await coins().balances({ page: 1 })).rows.map((r) => [r.customerName, r.balance])).toEqual([["Bilal Khan", 70], ["Asha Rao", 30]]);
+  expect((await coins().balances({ page: 1 }, ["customer:read"])).rows.map((r) => [r.customerName, r.balance])).toEqual([["Bilal Khan", 70], ["Asha Rao", 30]]);
   expect((await coins().ledger({ page: 1, customerId: "cus_a" })).rows).toEqual([expect.objectContaining({ coins: 30, kind: "give", note: "Goodwill", actorName: "Olive" })]);
   expect((await coins().referrals({ page: 1 })).rows).toEqual([expect.objectContaining({ referrerName: "Bilal Khan", friendName: "Asha Rao", status: "joined" })]);
+});
+
+test("balances show phone numbers only with customer:read", async () => {
+  await give("cus_a", 10);
+  expect((await coins().balances({ page: 1 }, ["wallet:read"])).rows.map((r) => r.phone)).toEqual([null]);
 });

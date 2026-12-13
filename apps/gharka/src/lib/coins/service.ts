@@ -178,7 +178,7 @@ export function createCoinService(db: CrmDb, org: string, now: () => number = Da
     },
 
     /** Customers who have ever had a coin movement, largest balance first. */
-    async balances(input: CoinListInput): Promise<{ rows: CoinBalanceRow[]; page: number; pages: number; totalCoins: number }> {
+    async balances(input: CoinListInput, may: readonly string[]): Promise<{ rows: CoinBalanceRow[]; page: number; pages: number; totalCoins: number }> {
       const grouped = sql`FROM coin_entries e JOIN customers c ON c.id = e.customer_id
         WHERE e.organization_id = ${org} ${search(input.q, sql`c.name`, sql`c.phone`)} GROUP BY e.customer_id`;
       const [[n], [t]] = await Promise.all([
@@ -186,7 +186,7 @@ export function createCoinService(db: CrmDb, org: string, now: () => number = Da
         db.all<{ total: number }>(sql`SELECT coalesce(sum(coins), 0) AS total FROM coin_entries WHERE organization_id = ${org}`),
       ]);
       const { page, pages, offset } = pageAt(n!.n, input.page, COIN_PAGE);
-      const rows = await db.all<CoinBalanceRow>(sql`SELECT e.customer_id AS customerId, c.name AS customerName, c.phone, sum(e.coins) AS balance,
+      const rows = await db.all<CoinBalanceRow>(sql`SELECT e.customer_id AS customerId, c.name AS customerName, ${may.includes("customer:read") ? sql`c.phone` : sql`NULL`} AS phone, sum(e.coins) AS balance,
         max(e.created_at) AS lastAt ${grouped} ORDER BY balance DESC, lastAt DESC LIMIT ${COIN_PAGE} OFFSET ${offset}`);
       return { rows, page, pages, totalCoins: t!.total };
     },

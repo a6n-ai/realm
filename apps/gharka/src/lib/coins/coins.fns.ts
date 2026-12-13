@@ -20,7 +20,7 @@ export const coinLedgerFn = createServerFn({ method: "GET" })
 
 export const coinBalancesFn = createServerFn({ method: "GET" })
   .validator(validate(coinListSchema))
-  .handler(({ data }) => read("wallet:read", (actor) => svc(actor.organizationId).balances(data)));
+  .handler(({ data }) => read("wallet:read", (actor) => svc(actor.organizationId).balances(data, actor.permissions)));
 
 export const referralListFn = createServerFn({ method: "GET" })
   .validator(validate(coinListSchema))
