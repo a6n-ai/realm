@@ -195,7 +195,7 @@ export async function myDeliveries(db: CrmDb, org: string, customerId: string, o
   };
 }
 
-/** Pause or resume one day of the customer's own order, by the same rules staff get. */
+/** Pause or resume one day of the customer's own order, by the rules staff get plus the kitchen's pause limits. */
 export async function changeMyDay(
   db: CrmDb,
   org: string,
@@ -207,5 +207,5 @@ export async function changeMyDay(
   if (!(await ownedOrder(db, org, customerId, input.orderId))) return { ok: false, code: "not_found" };
   const orders = createOrderService(db, org, now);
   const actor = { userId: user.id, name: user.name, organizationId: org, role: "customer", permissions: [] };
-  return input.action === "pause" ? orders.pauseDay(input.orderId, input.date, actor) : orders.resumeDay(input.orderId, input.date, actor);
+  return input.action === "pause" ? orders.pauseDay(input.orderId, input.date, actor, { limited: true }) : orders.resumeDay(input.orderId, input.date, actor);
 }

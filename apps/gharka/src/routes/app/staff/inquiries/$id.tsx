@@ -15,6 +15,7 @@ import { shortDate, tierLabel } from "../../../../components/orders/format";
 import { EstimateButton } from "../../../../components/estimate/estimate-dialog";
 import { PORTION_OF } from "../../../../lib/plan-builder";
 import { PageHeader } from "../../../../components/shell/page-header";
+import { whatsAppUrl } from "../../../../lib/customers/phone";
 import { errorText } from "../../../../lib/error-copy";
 import { addNoteFn, inquiryCustomerFn, inquiryFn } from "../../../../lib/inquiries/inquiries.fns";
 import { NOTE_TYPES } from "../../../../lib/inquiries/schemas";
@@ -168,7 +169,7 @@ function InquiryPage() {
           >
             <dl>
               <Row label="Phone">{i.phone ? <a href={`tel:${i.phone}`} className="font-mono">{i.phone}</a> : null}</Row>
-              <Row label="WhatsApp">{i.phone ? <a href={`https://wa.me/${i.phone.replace(/^0/, "971").replace(/^\+/, "")}`} target="_blank" rel="noreferrer">Open chat</a> : null}</Row>
+              <Row label="WhatsApp">{i.phone ? <a href={whatsAppUrl(i.phone)} target="_blank" rel="noreferrer">Open chat</a> : null}</Row>
               <Row label="Email">{i.email}</Row>
               <Row label="Source">{sourceName(data.sources, i.source)}</Row>
               <Row label="Interested in">{[i.planName, i.tierInterest ? tierLabel(i.tierInterest) : null, i.daysInterest ? `${i.daysInterest} days` : null].filter(Boolean).join(", ")}</Row>

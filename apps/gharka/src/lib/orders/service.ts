@@ -12,6 +12,7 @@ import { emailStmt } from "../notify/outbox";
 import { createOwnerService } from "../owners/service";
 import { orderRules } from "../rules";
 import { createSettingsService } from "../settings/service";
+import { overPauseLimit } from "./pause-limits";
 import { isValidPick, type MealTime, type PickItem, pickKey, pickLabel, pickPrice, validPicks } from "./meal-pick";
 import { cutoffAt, deliveryDates, nextDeliveryAfter } from "./schedule";
 import { pageAt } from "../paging";
@@ -47,7 +48,7 @@ export type DeliveryRow = { id: string; date: string; status: string; cutoffAt: 
 export type ActivityData = Record<string, string | number | null>;
 export type ActivityRow = { id: string; type: string; createdAt: number; actorName: string | null; data: ActivityData | null };
 export type OrderDetail = OrderRow & { deliveryWeekdays: string[] | null; pricePerDayAed: number; discountAed: number; discountPct: number; addressText: string | null; notes: string | null; customerPhone: string | null; deliveries: DeliveryRow[]; activity: ActivityRow[] };
-export type OrderResult = { ok: true; id: string } | { ok: false; code: "invalid" | "not_found" | "overlap" | "too_late" | "start_too_soon" | "already_converted" | "already_waiting" | "coins_changed" };
+export type OrderResult = { ok: true; id: string } | { ok: false; code: "invalid" | "not_found" | "overlap" | "too_late" | "start_too_soon" | "already_converted" | "already_waiting" | "coins_changed" | "pause_limit" };
 
 type Raw = Record<string, string | number | null>;
 
@@ -230,6 +231,20 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       return { planKey: m.plan_key, planName: m.plan_name, tier: TIER_OF[m.tier], meals: key, pricePerDay, ...priceOrder(pricePerDay, days, rules, { frequencyId, mealSizeId, maxPct }) };
     },
 
+    /** Today's total in AED for several picks, read once; null where that pick is not sold. */
+    async prices(picks: { plan: string; portion: string; meals: string; freq: string | null; days: number }[]): Promise<(number | null)[]> {
+      const discounts = createDiscountService(db, org);
+      const [sizes, rules, maxPct, { frequencies }] = await Promise.all([sellable(), discounts.active(await today()), discounts.cap(), createDeliveryOptionsService(db, org).list()]);
+      const onSale = frequencies.filter((f) => f.active);
+      return picks.map((p) => {
+        const m = sizes.find((s) => s.plan_key === p.plan && s.tier === p.portion);
+        const meals = p.meals.split(",");
+        const frequency = onSale.find((f) => f.id === p.freq);
+        if (!m || !isValidPick(m.times, meals) || ((onSale.length || p.freq) && !frequency)) return null;
+        return priceOrder(m.prices[pickKey(m.times, meals)], p.days, rules, { frequencyId: frequency?.id, mealSizeId: m.id, maxPct }).total / 100;
+      });
+    },
+
     /** `waiting`: a customer's own order. It has no delivery days, so nothing is cooked until staff start it. */
     async create(input: CreateOrderInput, actor: Actor, { waiting = false } = {}): Promise<OrderResult> {
       const { frequencies } = await createDeliveryOptionsService(db, org).list();
@@ -295,8 +310,10 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
           throw e;
         }
       };
+      // They ordered: nothing is left to follow up. Only when this order was written.
+      const dropDraft = sql`DELETE FROM checkout_drafts WHERE organization_id = ${org} AND customer_id = ${input.customerId} AND EXISTS (SELECT 1 FROM orders WHERE id = ${id})`;
       if (waiting) {
-        const made = await write(() => [insert, { onlyIfPreviousChanged: 1 as const, query: created }]);
+        const made = await write(() => [insert, { onlyIfPreviousChanged: 1 as const, query: created }, dropDraft]);
         if (!made) return { ok: false, code: "coins_changed" };
         return changedRows(made[coins ? 1 : 0]) ? { ok: true, id } : { ok: false, code: "already_waiting" };
       }
@@ -308,6 +325,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
         ),
         emailStmt({ org, event: "order_created", key: `order_created:${id}`, customerId: input.customerId, at, vars: { planName: price.planName, days: input.days, startDate: input.startDate, total } }),
         created,
+        dropDraft,
         ...(input.inquiryId
           ? [
               sql`UPDATE inquiries SET stage = 'converted', order_id = ${id}, next_follow_up_at = NULL, updated_at = ${at}, updated_by = ${actor.userId}
@@ -351,12 +369,28 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       return changedRows(results.at(-1)) ? { ok: true, id: orderId } : { ok: false, code: "not_found" };
     },
 
-    /** Pause one day before its cut-off; the day is added back after the last delivery. */
-    async pauseDay(orderId: string, date: string, actor: Actor): Promise<OrderResult> {
+    /**
+     * Pause one day before its cut-off; the day is added back after the last delivery. `limited` holds a
+     * customer to the kitchen's pause limits.
+     * shortcut: resume is not limited, so resuming the middle of a run can leave more runs than allowed.
+     */
+    async pauseDay(orderId: string, date: string, actor: Actor, { limited = false, retry = true } = {}): Promise<OrderResult> {
       const [d] = await db.all<Raw>(sql`SELECT d.id, d.status, d.cutoff_at, o.status AS order_status, o.delivery_weekdays FROM deliveries d JOIN orders o ON o.id = d.order_id
         WHERE d.order_id = ${orderId} AND d.date = ${date} AND d.organization_id = ${org}`);
       if (!d || d.order_status !== "active" || d.status !== "scheduled") return { ok: false, code: "not_found" };
       if (now() >= (d.cutoff_at as number)) return { ok: false, code: "too_late" };
+      // The write below repeats this: it goes through only while the paused days are the ones judged here.
+      let unchanged = sql`1 = 1`;
+      if (limited) {
+        const [limits, rows] = await Promise.all([
+          createSettingsService(db, org, now).pauseLimits(),
+          db.all<{ id: string; status: string; holidayId: string | null }>(sql`SELECT id, status, holiday_id AS holidayId FROM deliveries
+            WHERE order_id = ${orderId} AND organization_id = ${org} AND status <> 'cancelled' ORDER BY date`),
+        ]);
+        if (overPauseLimit(rows, d.id as string, limits)) return { ok: false, code: "pause_limit" };
+        const paused = JSON.stringify(rows.filter((r) => r.status === "paused").map((r) => r.id).sort());
+        unchanged = sql`(SELECT json_group_array(id) FROM (SELECT id FROM deliveries WHERE order_id = ${orderId} AND status = 'paused' ORDER BY id)) = ${paused}`;
+      }
       const [last] = await db.all<{ last: string }>(sql`SELECT max(date) AS last FROM deliveries WHERE order_id = ${orderId} AND status <> 'cancelled'`);
       const rules = orderRules(await rulesNow(), weekdaysOf(d!.delivery_weekdays));
       const taken = await takenDays(orderId, last!.last);
@@ -365,7 +399,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       const at = now();
       // The checks above were read a moment ago: the write repeats them, and the make-up day and the log line follow only if it changed the day.
       const [upd] = await atomic(db, () => [
-        sql`UPDATE deliveries SET status = 'paused', updated_at = ${at}, updated_by = ${actor.userId} WHERE id = ${d.id} AND status = 'scheduled' AND cutoff_at > ${at}`,
+        sql`UPDATE deliveries SET status = 'paused', updated_at = ${at}, updated_by = ${actor.userId} WHERE id = ${d.id} AND status = 'scheduled' AND cutoff_at > ${at} AND ${unchanged}`,
         {
           onlyIfPreviousChanged: 1 as const,
           query: sql`INSERT INTO deliveries (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, date, status, cutoff_at, makeup_for)
@@ -373,7 +407,9 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
         },
         { onlyIfPreviousChanged: 1 as const, query: activity(orderId, actor, "paused", { date, makeup }) },
       ]);
-      return changedRows(upd) ? { ok: true, id: orderId } : { ok: false, code: "not_found" };
+      if (changedRows(upd)) return { ok: true, id: orderId };
+      // Another request paused a day in between: judge again against what it left.
+      return limited && retry ? this.pauseDay(orderId, date, actor, { limited, retry: false }) : { ok: false, code: "not_found" };
     },
 
     /** Undo a pause before the day's cut-off; its make-up day is taken off the end again. */

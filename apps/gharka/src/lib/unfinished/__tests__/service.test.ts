@@ -1,0 +1,81 @@
+import { env } from "cloudflare:test";
+import { beforeAll, beforeEach, expect, test } from "vitest";
+import { actorOf, ALL_MEALS, mealSizeStmts, TEST_ORG } from "../../../../test/helpers";
+import { applyMigrations } from "../../../../test/migrate";
+import { getDb } from "../../../db/client";
+import { createOrderService } from "../../orders/service";
+import { createDraftService } from "../service";
+
+// Tue 8 Dec 2026, 10:00 in Dubai.
+const NOW = Date.parse("2026-12-08T06:00:00Z");
+const MIN = 60_000;
+const DAY = 24 * 60 * MIN;
+const owner = actorOf("usr_o", "Olive", "owner");
+const picks = { plan: "balanced", portion: "medium" as const, meals: ALL_MEALS.join(","), days: 6 };
+const drafts = (now = NOW) => createDraftService(getDb(env), TEST_ORG, () => now);
+const later = () => drafts(NOW + 31 * MIN).list({ page: 1 });
+const count = async () => (await env.DB.prepare("select count(*) as n from checkout_drafts").first<{ n: number }>())!.n;
+const order = (waiting: boolean, customerId = "cus_a") =>
+  createOrderService(getDb(env), TEST_ORG, () => NOW).create({ customerId, mealSizeId: "msz_full", meals: ALL_MEALS, days: 6, startDate: "2026-12-09" }, owner, { waiting });
+
+beforeAll(applyMigrations);
+
+beforeEach(async () => {
+  await env.DB.batch([
+    ...mealSizeStmts(NOW),
+    env.DB.prepare("delete from checkout_drafts"),
+    env.DB.prepare("delete from customers"),
+    env.DB.prepare("delete from users"),
+    env.DB.prepare("insert into users (id, name, email, status, created_at, updated_at) values ('usr_o', 'Olive', 'o@x.io', 'active', ?, ?)").bind(NOW, NOW),
+    ...["cus_a", "cus_b"].map((id) =>
+      env.DB.prepare("insert into customers (id, created_at, updated_at, organization_id, name, phone) values (?, ?, ?, ?, ?, ?)").bind(id, NOW, NOW, TEST_ORG, id, id === "cus_a" ? "0501234567" : null),
+    ),
+  ]);
+});
+
+test("one draft per customer, listed with its price once it has sat for half an hour and for 30 days", async () => {
+  await drafts().save("cus_a", { ...picks, days: 26 });
+  await drafts().save("cus_a", picks);
+  expect(await count()).toBe(1);
+  expect((await drafts(NOW + 29 * MIN).list({ page: 1 })).total).toBe(0);
+  expect((await drafts(NOW + 30 * DAY + MIN).list({ page: 1 })).total).toBe(0);
+  const [row] = (await later()).rows;
+  expect(row).toMatchObject({ customerId: "cus_a", customerName: "cus_a", phone: "0501234567", days: 6, totalAed: 540 });
+});
+
+test("a pick that is no longer sold has no price", async () => {
+  await drafts().save("cus_a", { ...picks, plan: "gone" });
+  expect((await later()).rows[0].totalAed).toBeNull();
+});
+
+test("newest first, and a dismissed draft comes back when it is saved again", async () => {
+  await drafts().save("cus_a", picks);
+  await drafts(NOW + MIN).save("cus_b", picks);
+  const list = await drafts(NOW + 32 * MIN).list({ page: 1 });
+  expect(list.rows.map((r) => r.customerId)).toEqual(["cus_b", "cus_a"]);
+  expect(await drafts().dismiss(list.rows[1].id)).toBe(true);
+  expect((await later()).rows).toHaveLength(0);
+  await drafts().save("cus_a", picks);
+  expect((await later()).rows.map((r) => r.customerId)).toEqual(["cus_a"]);
+});
+
+test.each([
+  ["a customer's own order", true],
+  ["a staff order", false],
+])("%s takes the draft with it", async (_, waiting) => {
+  await drafts().save("cus_a", picks);
+  await drafts().save("cus_b", picks);
+  expect((await order(waiting)).ok).toBe(true);
+  expect((await later()).rows.map((r) => r.customerId)).toEqual(["cus_b"]);
+});
+
+test("no draft while an order waits for staff, and a refused order keeps the draft", async () => {
+  await order(true);
+  await drafts().save("cus_a", picks);
+  expect(await count()).toBe(0);
+  await drafts().save("cus_b", picks);
+  expect(await order(false, "cus_b")).toMatchObject({ ok: true });
+  await drafts().save("cus_b", picks);
+  expect(await order(false, "cus_b")).toMatchObject({ ok: false });
+  expect(await count()).toBe(1);
+});

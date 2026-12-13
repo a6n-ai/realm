@@ -57,6 +57,7 @@ export const {
   discounts,
   walletEntries, coinEntries, referrals,
   appSettings,
+  checkoutDrafts,
   cutoffChanges,
   holidays,
   leadSources,

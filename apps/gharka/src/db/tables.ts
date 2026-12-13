@@ -1006,6 +1006,25 @@ const discounts = defineTable(
   (t) => [index("discounts_org_idx").on(t.organizationId, t.minTiffins)],
 );
 
+// The picks of a signed-in customer who has not ordered: one each, for staff to follow up.
+const checkoutDrafts = defineTable(
+  "checkout_drafts",
+  {
+    id: c.id("drf"),
+    organizationId: orgRef().notNull(),
+    customerId: c.ref("customer_id").notNull().references(() => customers.columns.id, { onDelete: "cascade" }),
+    plan: c.string("plan", 64).notNull(),
+    portion: c.string("portion", 16).notNull(),
+    meals: c.string("meals", 200).notNull(),
+    freq: c.string("freq", 64),
+    days: c.int("days").notNull(),
+    createdAt: c.time("created_at").notNull(),
+    updatedAt: c.time("updated_at").notNull(),
+    dismissedAt: c.time("dismissed_at"),
+  },
+  (t) => [unique("checkout_drafts_customer_uq").on(t.organizationId, t.customerId), index("checkout_drafts_updated_idx").on(t.organizationId, t.updatedAt)],
+);
+
 // ---- Business settings: one row per kitchen, plus dated cutoff changes and holidays.
 // No row means the defaults in src/lib/rules.ts.
 
@@ -1029,6 +1048,10 @@ const appSettings = defineTable(
     friendCoins: c.int("friend_coins").notNull().default(0),
     // Null means no limit.
     referralMaxPerReferrer: c.int("referral_max_per_referrer"),
+    // What a customer may pause on one order (src/lib/orders/pause-limits.ts). Null means no limit.
+    maxPauses: c.int("max_pauses"),
+    maxPauseDays: c.int("max_pause_days"),
+    maxPauseStretch: c.int("max_pause_stretch"),
   },
   (t) => [unique("app_settings_org_uq").on(t.organizationId)],
 );
@@ -1227,6 +1250,7 @@ export const tables = {
   walletEntries,
   coinEntries,
   referrals,
+  checkoutDrafts,
   appSettings,
   cutoffChanges,
   holidays,

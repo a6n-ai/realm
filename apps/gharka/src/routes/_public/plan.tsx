@@ -21,6 +21,7 @@ import { cutoffHourOn, deliveryDaysLabel } from "../../lib/rules";
 import { pageHead } from "../../lib/site";
 import { getSiteUrls } from "../../lib/site.fns";
 import { allMeals, changedPicks, type ChoiceSearch, kcalText, type Offer, parseChoices, rulesFor, sizeFor, withDefaults } from "../../lib/subscribe/choices";
+import { saveDraftFn } from "../../lib/subscribe/me.fns";
 import { offerFn, quoteFn } from "../../lib/subscribe/public.fns";
 import { STEP_NAMES } from "../../lib/subscribe/steps";
 
@@ -78,6 +79,12 @@ function PlanStepper() {
     shown.current = step;
     heading.current?.focus();
   }, [step]);
+
+  // Kept so staff can follow up a checkout that never became an order; a failed save must not touch this one.
+  const keep = urlStep === 4 && account.me?.state === "ok" && Boolean(size);
+  useEffect(() => {
+    if (keep) void saveDraftFn({ data: { plan: c.plan!, portion: c.portion!, meals: c.meals!, freq: c.freq, days: c.days! } }).catch(() => {});
+  }, [keep, c.plan, c.portion, c.meals, c.freq, c.days]);
 
   if (!size) {
     return (

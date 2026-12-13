@@ -15,6 +15,7 @@ import {
   MegaphoneIcon,
   RefreshCwIcon,
   SettingsIcon,
+  ShoppingCartIcon,
   TagIcon,
   TicketPercentIcon,
   TruckIcon,
@@ -37,6 +38,7 @@ export const NAV: NavGroup[] = [
     items: [
       { label: "Overview", to: "/app/staff/overview", icon: LayoutDashboardIcon },
       { label: "Orders", to: "/app/staff/orders", icon: BoxIcon },
+      { label: "Unfinished checkouts", to: "/app/staff/unfinished", icon: ShoppingCartIcon },
       { label: "Inquiries", to: "/app/staff/inquiries", icon: InboxIcon },
       { label: "Customers", to: "/app/staff/customers", icon: UsersIcon },
       { label: "Renewals", to: "/app/staff/renewals", icon: RefreshCwIcon },

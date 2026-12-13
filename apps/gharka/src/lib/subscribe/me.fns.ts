@@ -6,6 +6,7 @@ import { getSession } from "../auth/session";
 import { createCoinService } from "../coins/service";
 import { depsFor } from "../deps";
 import { createDeliveryOptionsService } from "../delivery-options/service";
+import { estimateLinkSchema } from "../estimate/schemas";
 import { open } from "../guarded.fns";
 import { codEnabled } from "../payments/cod";
 import { deliveryDates } from "../orders/schedule";
@@ -15,6 +16,7 @@ import { createSettingsService } from "../settings/service";
 import { siteOrgId } from "../site-org";
 import { myTicket, myTickets, openTicket, replyToMine } from "../tickets/customer";
 import { customerReplySchema, openTicketSchema, ticketIdSchema } from "../tickets/schemas";
+import { createDraftService } from "../unfinished/service";
 import { currentCustomer } from "./current";
 import { changeMyDay, linkedId, myDeliveries, myPlans, type MyPlan, overlaps, placeOrder, type Profile, profileOf, saveDelivery } from "./customer";
 import { changeDaySchema, deliverySchema, ordersDeliveriesSchema, overlapSchema, placeOrderSchema } from "./schemas";
@@ -48,6 +50,17 @@ export const saveDeliveryFn = createServerFn({ method: "POST" })
       const me = await current();
       if (!me?.link.ok) return { ok: false as const, code: "signed_out" as const };
       return saveDelivery(me.db, me.org, me.link.customerId, me.user.id, data);
+    }),
+  );
+
+// The picks only: who they belong to comes from the session link.
+export const saveDraftFn = createServerFn({ method: "POST" })
+  .validator(validate(estimateLinkSchema))
+  .handler(({ data }) =>
+    open(async () => {
+      checkCustomerOrigin(env, getRequestHeaders());
+      const me = await current();
+      if (me?.link.ok) await createDraftService(me.db, me.org).save(me.link.customerId, data);
     }),
   );
 

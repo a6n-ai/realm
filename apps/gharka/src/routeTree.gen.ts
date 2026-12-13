@@ -54,6 +54,7 @@ import { Route as AppStaffOverviewRouteImport } from './routes/app/staff/overvie
 import { Route as AppStaffPaymentsRouteImport } from './routes/app/staff/payments'
 import { Route as AppStaffRenewalsRouteImport } from './routes/app/staff/renewals'
 import { Route as AppStaffSettingsRouteImport } from './routes/app/staff/settings'
+import { Route as AppStaffUnfinishedRouteImport } from './routes/app/staff/unfinished'
 import { Route as AppStaffWalletRouteImport } from './routes/app/staff/wallet'
 import { Route as AppSupportIndexRouteImport } from './routes/app/support.index'
 import { Route as AppSupportTicketIdRouteImport } from './routes/app/support.$ticketId'
@@ -326,6 +327,11 @@ const AppStaffRenewalsRoute = AppStaffRenewalsRouteImport.update({
 const AppStaffSettingsRoute = AppStaffSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => AppStaffRoute,
+} as any)
+const AppStaffUnfinishedRoute = AppStaffUnfinishedRouteImport.update({
+  id: '/unfinished',
+  path: '/unfinished',
   getParentRoute: () => AppStaffRoute,
 } as any)
 const AppStaffWalletRoute = AppStaffWalletRouteImport.update({
@@ -633,6 +639,7 @@ export interface FileRoutesByFullPath {
   '/app/staff/payments': typeof AppStaffPaymentsRoute
   '/app/staff/renewals': typeof AppStaffRenewalsRoute
   '/app/staff/settings': typeof AppStaffSettingsRouteWithChildren
+  '/app/staff/unfinished': typeof AppStaffUnfinishedRoute
   '/app/staff/wallet': typeof AppStaffWalletRoute
   '/app/support/$ticketId': typeof AppSupportTicketIdRoute
   '/dishes/': typeof PublicDishesIndexRoute
@@ -722,6 +729,7 @@ export interface FileRoutesByTo {
   '/app/staff/overview': typeof AppStaffOverviewRoute
   '/app/staff/payments': typeof AppStaffPaymentsRoute
   '/app/staff/renewals': typeof AppStaffRenewalsRoute
+  '/app/staff/unfinished': typeof AppStaffUnfinishedRoute
   '/app/staff/wallet': typeof AppStaffWalletRoute
   '/app/support/$ticketId': typeof AppSupportTicketIdRoute
   '/dishes': typeof PublicDishesIndexRoute
@@ -818,6 +826,7 @@ export interface FileRoutesById {
   '/app/staff/payments': typeof AppStaffPaymentsRoute
   '/app/staff/renewals': typeof AppStaffRenewalsRoute
   '/app/staff/settings': typeof AppStaffSettingsRouteWithChildren
+  '/app/staff/unfinished': typeof AppStaffUnfinishedRoute
   '/app/staff/wallet': typeof AppStaffWalletRoute
   '/app/support/$ticketId': typeof AppSupportTicketIdRoute
   '/_public/dishes/': typeof PublicDishesIndexRoute
@@ -914,6 +923,7 @@ export interface FileRouteTypes {
     | '/app/staff/payments'
     | '/app/staff/renewals'
     | '/app/staff/settings'
+    | '/app/staff/unfinished'
     | '/app/staff/wallet'
     | '/app/support/$ticketId'
     | '/dishes/'
@@ -1003,6 +1013,7 @@ export interface FileRouteTypes {
     | '/app/staff/overview'
     | '/app/staff/payments'
     | '/app/staff/renewals'
+    | '/app/staff/unfinished'
     | '/app/staff/wallet'
     | '/app/support/$ticketId'
     | '/dishes'
@@ -1098,6 +1109,7 @@ export interface FileRouteTypes {
     | '/app/staff/payments'
     | '/app/staff/renewals'
     | '/app/staff/settings'
+    | '/app/staff/unfinished'
     | '/app/staff/wallet'
     | '/app/support/$ticketId'
     | '/_public/dishes/'
@@ -1491,6 +1503,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/app/staff/settings'
       preLoaderRoute: typeof AppStaffSettingsRouteImport
+      parentRoute: typeof AppStaffRoute
+    }
+    '/app/staff/unfinished': {
+      id: '/app/staff/unfinished'
+      path: '/unfinished'
+      fullPath: '/app/staff/unfinished'
+      preLoaderRoute: typeof AppStaffUnfinishedRouteImport
       parentRoute: typeof AppStaffRoute
     }
     '/app/staff/wallet': {
@@ -1993,6 +2012,7 @@ interface AppStaffRouteChildren {
   AppStaffPaymentsRoute: typeof AppStaffPaymentsRoute
   AppStaffRenewalsRoute: typeof AppStaffRenewalsRoute
   AppStaffSettingsRoute: typeof AppStaffSettingsRouteWithChildren
+  AppStaffUnfinishedRoute: typeof AppStaffUnfinishedRoute
   AppStaffWalletRoute: typeof AppStaffWalletRoute
   AppStaffIndexRoute: typeof AppStaffIndexRoute
   AppStaffCampaignsIdRoute: typeof AppStaffCampaignsIdRoute
@@ -2022,6 +2042,7 @@ const AppStaffRouteChildren: AppStaffRouteChildren = {
   AppStaffPaymentsRoute: AppStaffPaymentsRoute,
   AppStaffRenewalsRoute: AppStaffRenewalsRoute,
   AppStaffSettingsRoute: AppStaffSettingsRouteWithChildren,
+  AppStaffUnfinishedRoute: AppStaffUnfinishedRoute,
   AppStaffWalletRoute: AppStaffWalletRoute,
   AppStaffIndexRoute: AppStaffIndexRoute,
   AppStaffCampaignsIdRoute: AppStaffCampaignsIdRoute,

@@ -2,6 +2,7 @@ import { atomic, newId } from "@foundry/database";
 import { type SQL, sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
+import type { PauseLimits } from "../orders/pause-limits";
 import { addDays, fromIso, startWindow, toIso } from "../plan-builder";
 import { type BusinessRules, type CutoffChange, cutoffAtFor, dayNumbers, DEFAULT_RULES } from "../rules";
 import type { CutoffChangeInput, HolidayInput, SaveGeneralInput } from "./schemas";
@@ -51,9 +52,25 @@ export function createSettingsService(db: CrmDb, org: string, now: () => number 
     }
   }
 
+  async function pauseLimits(): Promise<PauseLimits> {
+    const [row] = await db.all<PauseLimits>(sql`SELECT max_pauses AS maxPauses, max_pause_days AS maxPauseDays, max_pause_stretch AS maxPauseStretch
+      FROM app_settings WHERE organization_id = ${org}`);
+    return row ?? { maxPauses: null, maxPauseDays: null, maxPauseStretch: null };
+  }
+
   return {
     general,
     rules,
+    pauseLimits,
+
+    async savePauseLimits({ maxPauses, maxPauseDays, maxPauseStretch }: PauseLimits, actor: Actor): Promise<void> {
+      const at = now();
+      // The first save of any setting makes the row, so the rest of it starts on the defaults.
+      await db.run(sql`INSERT INTO app_settings (id, created_at, created_by, updated_at, updated_by, organization_id, time_zone, delivery_days, cutoff_hour, max_pauses, max_pause_days, max_pause_stretch)
+        VALUES (${newId("set")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${DEFAULT_RULES.timeZone}, ${DEFAULT_RULES.deliveryDays.join(",")}, ${DEFAULT_RULES.cutoffHour}, ${maxPauses}, ${maxPauseDays}, ${maxPauseStretch})
+        ON CONFLICT (organization_id) DO UPDATE SET max_pauses = excluded.max_pauses, max_pause_days = excluded.max_pause_days,
+          max_pause_stretch = excluded.max_pause_stretch, updated_at = excluded.updated_at, updated_by = excluded.updated_by`);
+    },
 
     async saveGeneral(input: SaveGeneralInput, actor: Actor): Promise<void> {
       const at = now();

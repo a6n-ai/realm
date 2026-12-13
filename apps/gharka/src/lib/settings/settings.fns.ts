@@ -4,7 +4,7 @@ import { depsFor } from "../deps";
 import { deliveryDaysLabel } from "../rules";
 import { read, readAny, refusing, WRITE } from "../guarded.fns";
 import { validate } from "../schemas";
-import { cutoffChangeSchema, holidaySchema, idSchema, saveGeneralSchema } from "./schemas";
+import { cutoffChangeSchema, holidaySchema, idSchema, pauseLimitsSchema, saveGeneralSchema } from "./schemas";
 import { createSettingsService } from "./service";
 import { createOrderService } from "../orders/service";
 
@@ -19,16 +19,20 @@ export const staffRulesFn = createServerFn({ method: "GET" }).handler(() => read
 export const deliverySettingsFn = createServerFn({ method: "GET" }).handler(() =>
   read("settings:read", async (actor) => {
     const s = svc(actor.organizationId);
-    const [general, rules, changes, holidays] = await Promise.all([s.general(), s.rules(), s.listCutoffChanges(), s.listHolidays()]);
+    const [general, rules, changes, holidays, pauseLimits] = await Promise.all([s.general(), s.rules(), s.listCutoffChanges(), s.listHolidays(), s.pauseLimits()]);
     // Set once frequencies name the delivery days; the stored days are then only for older orders.
     const frequencyDays = rules.kitchenDays ? deliveryDaysLabel(rules) : null;
-    return { general, frequencyDays, changes, holidays, canUpdate: actor.permissions.includes("settings:update") };
+    return { general, frequencyDays, changes, holidays, pauseLimits, canUpdate: actor.permissions.includes("settings:update") };
   }),
 );
 
 export const saveGeneralFn = createServerFn({ method: "POST" })
   .validator(validate(saveGeneralSchema))
   .handler(({ data }) => refusing(WRITE("settings:update"), async (actor) => (await svc(actor.organizationId).saveGeneral(data, actor), { ok: true as const })));
+
+export const savePauseLimitsFn = createServerFn({ method: "POST" })
+  .validator(validate(pauseLimitsSchema))
+  .handler(({ data }) => refusing(WRITE("settings:update"), async (actor) => (await svc(actor.organizationId).savePauseLimits(data, actor), { ok: true as const })));
 
 export const createCutoffChangeFn = createServerFn({ method: "POST" })
   .validator(validate(cutoffChangeSchema))

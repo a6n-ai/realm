@@ -9,7 +9,8 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { Field } from "../../../../components/customers/forms";
 import { errorText } from "../../../../lib/error-copy";
-import { deliverySettingsFn, saveGeneralFn } from "../../../../lib/settings/settings.fns";
+import type { PauseLimits } from "../../../../lib/orders/pause-limits";
+import { deliverySettingsFn, saveGeneralFn, savePauseLimitsFn } from "../../../../lib/settings/settings.fns";
 
 export const Route = createFileRoute("/app/staff/settings/general")({
   loader: () => deliverySettingsFn(),
@@ -26,7 +27,61 @@ const ZONES = typeof Intl.supportedValuesOf === "function" ? Intl.supportedValue
 function GeneralSettingsPage() {
   const data = Route.useLoaderData();
   if (!data) return <DeniedState />;
-  return <TimeAndRegionCard general={data.general} canUpdate={data.canUpdate} />;
+  return (
+    <div className="grid gap-4">
+      <TimeAndRegionCard general={data.general} canUpdate={data.canUpdate} />
+      <PauseLimitsCard limits={data.pauseLimits} canUpdate={data.canUpdate} />
+    </div>
+  );
+}
+
+const LIMITS = [
+  { key: "maxPauses", label: "Pauses per order", hint: "Separate runs of paused days." },
+  { key: "maxPauseDays", label: "Paused days per order", hint: "All paused days together." },
+  { key: "maxPauseStretch", label: "Longest pause", hint: "Delivery days in a row." },
+] as const;
+
+function PauseLimitsCard({ limits, canUpdate }: { limits: PauseLimits; canUpdate: boolean }) {
+  const router = useRouter();
+  const [values, setValues] = useState(() => Object.fromEntries(LIMITS.map(({ key }) => [key, limits[key]?.toString() ?? ""])));
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setPending(true);
+    const limit = (key: keyof PauseLimits) => (values[key] ? Number(values[key]) : null);
+    try {
+      await savePauseLimitsFn({ data: { maxPauses: limit("maxPauses"), maxPauseDays: limit("maxPauseDays"), maxPauseStretch: limit("maxPauseStretch") } });
+      toast.success("Pause limits saved");
+      await router.invalidate();
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <form onSubmit={save}>
+      <SettingsCard
+        title="Pause limits"
+        description="How much a customer may pause on one order. Leave a field empty for no limit. Staff are not limited."
+        footer={<FormError error={error} />}
+        action={canUpdate ? <Button type="submit" disabled={pending}>Save</Button> : undefined}
+      >
+        <div className="grid items-start gap-4 sm:grid-cols-3">
+          {LIMITS.map(({ key, label, hint }) => (
+            <Field key={key} id={key} label={label}>
+              <Input id={key} type="number" min={1} max={999} step={1} placeholder="No limit" disabled={!canUpdate} value={values[key]} onChange={(e) => setValues({ ...values, [key]: e.target.value })} aria-describedby={`${key}-hint`} />
+              <p id={`${key}-hint`} className="text-xs text-muted-foreground">{hint}</p>
+            </Field>
+          ))}
+        </div>
+      </SettingsCard>
+    </form>
+  );
 }
 
 function TimeAndRegionCard({ general, canUpdate }: { general: { timeZone: string; deliveryDays: readonly number[]; cutoffHour: number }; canUpdate: boolean }) {
@@ -76,6 +131,9 @@ function TimeAndRegionCard({ general, canUpdate }: { general: { timeZone: string
           <Field id="currency" label="Currency">
             <Input id="currency" readOnly value="AED" aria-describedby="currency-hint" />
             <p id="currency-hint" className="text-xs text-muted-foreground">All amounts are in UAE dirhams.</p>
+          </Field>
+          <Field id="phone-country" label="Phone country">
+            <Input id="phone-country" readOnly value="United Arab Emirates (+971)" />
           </Field>
         </div>
       </SettingsCard>

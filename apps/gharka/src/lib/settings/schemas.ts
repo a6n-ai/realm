@@ -19,6 +19,9 @@ export const saveGeneralSchema = z.object({
 });
 export type SaveGeneralInput = z.infer<typeof saveGeneralSchema>;
 
+const pauseLimit = z.number().int().min(1, "Use 1 or more, or leave it empty").max(999).nullable();
+export const pauseLimitsSchema = z.object({ maxPauses: pauseLimit, maxPauseDays: pauseLimit, maxPauseStretch: pauseLimit });
+
 export const cutoffChangeSchema = z.object({
   fromDate: isoDate,
   untilDate: isoDate.nullable().optional(),
