@@ -120,6 +120,8 @@ export interface RelayClient {
   createCampaign(input: { name: string }): Promise<{ id: string }>;
   /** Drafts only: Relay refuses a campaign that is scheduled or sent. */
   updateCampaign(id: string, patch: RelayCampaignPatch): Promise<RelayCampaign>;
+  /** The app's verified senders, its marketing default first. */
+  campaignSenders(): Promise<string[]>;
   /** `at` is epoch ms, within the next year. */
   scheduleCampaign(id: string, at: number): Promise<{ runSeq: number }>;
   pauseCampaign(id: string): Promise<unknown>;
@@ -180,6 +182,7 @@ export function relayRpc(brand: "tiffin" | "health" = "tiffin"): RelayClient {
     getMessage: (id) => call("getMessage", id),
     listCampaigns: (cursor, filter) => call("listCampaigns", cursor, filter),
     listLists: () => call("listLists"),
+    campaignSenders: () => call("campaignSenders"),
     getCampaign: (id) => call("getCampaign", id),
     campaignStats: (id) => call("campaignStats", id),
     createCampaign: (input) => call("createCampaign", input),

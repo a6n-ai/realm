@@ -13,13 +13,14 @@ import { audienceSlot } from "./audience-fields";
 const count = (value: string) => countRelayAudience({ data: { value } });
 
 /** Relay's campaign flow, saving and sending through the server: a new campaign is created, then the rest is sent as one update. */
-export function RelayCampaignEditor({ brand, campaign, lists, audiences }: { brand: Brand; campaign?: RelayCampaign; lists: ListSummary[]; audiences: AudienceOptions }) {
+export function RelayCampaignEditor({ brand, campaign, lists, audiences, senders }: { brand: Brand; campaign?: RelayCampaign; lists: ListSummary[]; audiences: AudienceOptions; senders: string[] }) {
   const router = useRouter();
   const site = siteOfBrand(brand);
   return (
     <CampaignEditor
       {...(campaign ? { campaign } : {})}
       lists={lists}
+      senders={senders}
       audience={audienceSlot(audiences, count)}
       onDone={(id) => router.push(relayPath(brand, { kind: "view", id }))}
       run={async (what, id) => {
