@@ -24,7 +24,7 @@ export function WeeksSlider({ weeks, value, savings, perWeek, onChange }: { week
           return s > 0 ? (
             <span
               key={w}
-              className={cn("absolute bottom-0 font-bold leading-none tabular-nums whitespace-nowrap text-[var(--s-delivered,#10b981)] transition-[font-size] duration-200", i === at ? "opacity-100" : "opacity-70", i === 0 ? "" : i === stops.length - 1 ? "-translate-x-full" : "-translate-x-1/2")}
+              className={cn("absolute bottom-0 font-bold leading-none tabular-nums whitespace-nowrap text-[var(--s-delivered,#10b981)] transition-[font-size] duration-200", i === at ? "opacity-100" : "opacity-70", i === 0 ? "" : "-translate-x-1/2")}
               style={{ left: pos(i), fontSize: toScale(saveSize(s, best)) }}
             >
               −{s}%
@@ -46,7 +46,7 @@ export function WeeksSlider({ weeks, value, savings, perWeek, onChange }: { week
       />
       <div aria-hidden className="relative mx-3.5 h-4">
         {stops.map((w, i) => (
-          <span key={w} className={cn("absolute top-0 text-xs font-semibold whitespace-nowrap tabular-nums", i === 0 ? "" : i === stops.length - 1 ? "-translate-x-full" : "-translate-x-1/2", i === at ? "text-foreground" : "text-muted-foreground")} style={{ left: pos(i) }}>
+          <span key={w} className={cn("absolute top-0 text-xs font-semibold whitespace-nowrap tabular-nums", i === 0 ? "" : "-translate-x-1/2", i === at ? "text-foreground" : "text-muted-foreground")} style={{ left: pos(i) }}>
             {w} wk
           </span>
         ))}
