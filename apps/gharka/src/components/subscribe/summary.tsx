@@ -76,7 +76,9 @@ export function AnimatedTotal({ quote }: { quote: Quote | null | undefined }) {
 
 export const totalText = (quote: Quote | null | undefined) => (quote ? formatAed(quote.totalAed) : quote === null ? "Not available" : "Pricing");
 
-export function PlanSummary({ planName, line, rows, quote, art }: { planName: string; line: string; rows: [string, string][]; quote: Quote | null | undefined; art?: ReactNode }) {
+export type SummaryRow = [label: string, value: string, note?: ReactNode];
+
+export function PlanSummary({ planName, line, rows, quote, art }: { planName: string; line: string; rows: SummaryRow[]; quote: Quote | null | undefined; art?: ReactNode }) {
   return (
     <aside aria-label="Your plan" className="max-lg:hidden lg:pt-10">
       <div className={cn(CARD, "flex flex-col gap-4 px-6 pb-6 sm:px-8 lg:sticky lg:top-4", art ? "mt-14" : "pt-8")}>
@@ -86,10 +88,13 @@ export function PlanSummary({ planName, line, rows, quote, art }: { planName: st
           <p className="type-body-s text-muted-foreground">{line}</p>
         </div>
         <dl className="flex flex-col gap-2.5 border-y border-border py-4 type-body-s">
-          {rows.map(([k, v]) => (
-            <div key={k} className="flex justify-between gap-4">
-              <dt className="text-muted-foreground">{k}</dt>
-              <dd className="text-right type-label font-medium">{v}</dd>
+          {rows.map(([k, v, note]) => (
+            <div key={k} className="flex flex-col gap-0.5">
+              <div className="flex justify-between gap-4">
+                <dt className="text-muted-foreground">{k}</dt>
+                <dd className="text-right type-label font-medium">{v}</dd>
+              </div>
+              {note ? <dd className="type-caption text-brand">{note}</dd> : null}
             </div>
           ))}
           {quote && quote.discountAed > 0 ? (

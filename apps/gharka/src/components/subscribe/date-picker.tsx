@@ -47,7 +47,10 @@ export function DatePicker({ days, today, value, min, isOpenIso, toIso, onPick }
         })}
       </div>
       <div className="flex items-center justify-between gap-3">
-        <span className="type-label font-medium">Another date</span>
+        <span className="flex flex-col gap-0.5">
+          <span className="type-label font-medium">Another date</span>
+          <span className="type-caption text-muted-foreground">Choose any other start date</span>
+        </span>
         {isMobile === false ? (
           <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger render={<Button type="button" variant="outline" className="h-11 gap-2 rounded-full px-4 font-normal tabular-nums" />}>

@@ -10,7 +10,7 @@ import { DatePicker } from "../../components/subscribe/date-picker";
 import { DurationPicker } from "../../components/subscribe/duration-picker";
 import { MealToggles, PortionPlates } from "../../components/subscribe/meal-picker";
 import { StepProgress } from "../../components/subscribe/step-progress";
-import { AnimatedTotal, PlanSummary, quoteKey, useQuote } from "../../components/subscribe/summary";
+import { AnimatedTotal, PlanSummary, quoteKey, type SummaryRow, useQuote } from "../../components/subscribe/summary";
 import { getSignUpConfigFn } from "../../lib/auth/sign-up.fns";
 import { hourLabel } from "../../lib/clock";
 import { pickLabel } from "../../lib/orders/meal-pick";
@@ -101,10 +101,15 @@ function PlanStepper() {
   const mediumKcal = Number(written?.blurb.match(/([\d,]+) kcal a day/)?.[1].replace(",", "") ?? 2100);
   const mealNames = pickLabel(new Map(size.times.map((t) => [t.key, t.label])), c.meals!);
   const line = `${mealNames}, ${PORTIONS.find((p) => p.id === c.portion)!.label} portion`;
-  const rows: [string, string][] = [
+  const changeDate = step === 3 ? "Change your date above, in Schedule" : (
+    <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => go(3)}>
+      Change your date in Schedule
+    </button>
+  );
+  const rows: SummaryRow[] = [
     ["Duration", `${days} days, ${deliveryDaysLabel(rules)}`],
-    ["First delivery", formatDay(start)],
-    ["Last delivery", formatDay(lastDelivery(start, days, rules))],
+    ["First delivery", formatDay(start), changeDate],
+    ["Last delivery", formatDay(lastDelivery(start, days, rules)), changeDate],
     ["Delivery", "Across the UAE"],
   ];
 
