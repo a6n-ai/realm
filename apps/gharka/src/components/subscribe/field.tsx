@@ -41,7 +41,8 @@ export function PhoneField({ label, value, onChange, onBlur, error }: { label: s
         onBlur={onBlur}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${id}-note` : undefined}
-        className="[&_button]:h-11 [&_button]:rounded-s-xl [&_button]:bg-card [&_input]:h-11 [&_input]:rounded-e-xl [&_input]:bg-card"
+        // Important: styles.css sizes and rounds bare inputs outside any layer.
+        className="[&_button]:h-11 [&_button]:rounded-s-xl [&_button]:bg-card [&_input]:h-11! [&_input]:rounded-s-none! [&_input]:rounded-e-xl!"
       />
       {error ? (
         <p id={`${id}-note`} role="alert" className="type-caption text-destructive">
