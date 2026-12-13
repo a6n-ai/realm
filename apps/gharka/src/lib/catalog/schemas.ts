@@ -3,14 +3,22 @@ import { z } from "zod";
 const id = z.string().min(1).max(64);
 const planKey = z.string().min(1).max(32);
 
+// name, description, planId and tier keep their stored value when left out; an empty description clears it.
 export const updateMealSizeSchema = z.object({
   id,
+  name: z.string().trim().min(1).max(128).optional(),
+  description: z.string().trim().max(500).optional(),
+  planId: id.optional(),
+  tier: z.enum(["S", "M", "L"]).optional(),
   priceAed: z.number().min(0.01).max(10_000),
   active: z.boolean(),
   // The size's whole item list: it replaces what is there.
   items: z.array(z.object({ category: z.string().min(1).max(32), mealTimeId: id, gu: z.number().min(0.01).max(100) })).min(1).max(20),
 });
 export type UpdateMealSizeInput = z.infer<typeof updateMealSizeSchema>;
+
+export const createMealSizeSchema = updateMealSizeSchema.omit({ id: true }).required({ name: true, planId: true, tier: true });
+export type CreateMealSizeInput = z.infer<typeof createMealSizeSchema>;
 
 export const createDishSchema = z.object({
   name: z.string().trim().min(1).max(128),

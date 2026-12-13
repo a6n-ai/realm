@@ -9,7 +9,7 @@ const times = ALL.split(",").map((key) => ({ key, label: key, icon: null, main: 
 const offer: Offer = {
   sizes: [
     {
-      id: "msz_full", planKey: "balanced", planName: "Balanced", tier: "M", meals: "full", name: "Balanced Medium", priceAed: 90, times,
+      id: "msz_full", planKey: "balanced", planName: "Balanced", tier: "M", meals: "full", name: "Balanced Medium", description: null, priceAed: 90, times,
       prices: { [ALL]: 90, "lunch,dinner": 45 },
       kcal: { [ALL]: [2100, 2100], "lunch,dinner": [900, 1000] },
     },

@@ -5,6 +5,8 @@ import type { Actor } from "../auth/actor";
 import { kitchenData, menuCycle } from "../kitchen/settings";
 import type { MealTime } from "../orders/meal-pick";
 import {
+  type CreateMealTimeInput,
+  createMealTimeSchema,
   type SaveCostsInput,
   saveCostsSchema,
   type SaveMenuCycleInput,
@@ -19,6 +21,8 @@ export type MealTimeResult = { ok: true } | { ok: false; code: "invalid" | "not_
 
 const DAILY_COSTS = ["packagingPerDay", "deliveryPerDay", "labourPerDay"] as const;
 const invalid = { ok: false, code: "invalid" } as const;
+// Every valid pick of a meal size is priced, and the picks double with each meal time.
+const MAX_TIMES = 8;
 
 export function createMealTimeService(db: CrmDb, org: string) {
   const audit = (actor: Actor, action: string, target: string, data: object) => {
@@ -49,6 +53,26 @@ export function createMealTimeService(db: CrmDb, org: string) {
       const rows = await db.all<MealTimeRow>(sql`SELECT id, key, label, icon, main, sort_order AS sortOrder, active, price_multiplier AS multiplier
         FROM meal_times WHERE organization_id = ${org} ORDER BY sort_order, rowid`);
       return rows.map((r) => ({ ...r, main: Boolean(r.main), active: Boolean(r.active) }));
+    },
+
+    async create(input: CreateMealTimeInput, actor: Actor): Promise<MealTimeResult> {
+      const parsed = createMealTimeSchema.safeParse(input);
+      if (!parsed.success) return invalid;
+      const { label, icon, sortOrder, active, main, multiplier } = parsed.data;
+      const taken = new Set((await db.all<{ key: string }>(sql`SELECT key FROM meal_times WHERE organization_id = ${org}`)).map((t) => t.key));
+      if (taken.size >= MAX_TIMES) return invalid;
+      // Picks are stored as keys joined by commas, so a key is letters, digits and underscores.
+      const base = label.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "meal";
+      let key = base;
+      for (let n = 2; taken.has(key); n++) key = `${base}_${n}`;
+      const id = newId("mtm");
+      const at = Date.now();
+      await atomic(db, () => [
+        sql`INSERT INTO meal_times (id, created_at, created_by, updated_at, updated_by, organization_id, key, label, icon, sort_order, active, main, price_multiplier)
+          VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${key}, ${label}, ${icon || null}, ${sortOrder}, ${active ? 1 : 0}, ${main ? 1 : 0}, ${Math.round(multiplier * 100)})`,
+        audit(actor, "meal_time.create", id, { key, ...parsed.data }),
+      ]);
+      return { ok: true };
     },
 
     async update(input: UpdateMealTimeInput, actor: Actor): Promise<MealTimeResult> {

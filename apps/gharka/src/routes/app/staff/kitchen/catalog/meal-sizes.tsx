@@ -8,6 +8,9 @@ import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
 import { useUrlFilter } from "@foundry/ui/admin/use-url-filter";
 import { Checkbox } from "@foundry/ui/admin/checkbox";
 import { Input } from "@foundry/ui/admin/input";
+import { FilterMenu } from "@foundry/ui/admin/filter-menu";
+import { useConsoleRouter } from "@foundry/ui/admin/router";
+import { Textarea } from "@foundry/ui/admin/textarea";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { Choice, Field } from "../../../../../components/customers/forms";
@@ -15,13 +18,25 @@ import { aed } from "../../../../../components/kitchen/format";
 import { FormDialog } from "../../../../../components/page/form-dialog";
 import { Panel } from "@foundry/ui/admin/panel";
 import { usePaged } from "../../../../../components/page/paging";
-import { PlusIcon, TicketPercentIcon, Trash2Icon } from "lucide-react";
+import { ListFilterIcon, PlusIcon, TicketPercentIcon, Trash2Icon } from "lucide-react";
 import { RowActions, StatusBadge } from "../../../../../components/page/row-actions";
-import { mealSizesFn, setActiveFn, updateMealSizeFn } from "../../../../../lib/catalog/catalog.fns";
+import { createMealSizeFn, mealSizesFn, setActiveFn, updateMealSizeFn } from "../../../../../lib/catalog/catalog.fns";
 import type { MealSizeOptions, MealSizeRow } from "../../../../../lib/catalog/service";
 import { errorText } from "../../../../../lib/error-copy";
+import { PORTION_OF, PORTIONS } from "../../../../../lib/plan-builder";
+
+type Search = { page?: number; q?: string; plan?: string; portion?: string; status?: string };
+const text = (v: unknown) => (typeof v === "string" && v ? v : undefined);
+const portionLabel = (tier: MealSizeRow["tier"]) => PORTIONS.find((p) => p.id === PORTION_OF[tier])!.label;
 
 export const Route = createFileRoute("/app/staff/kitchen/catalog/meal-sizes")({
+  validateSearch: (s: Record<string, unknown>): Search => ({
+    page: Number(s.page) > 1 ? Math.floor(Number(s.page)) : undefined,
+    q: text(s.q),
+    plan: text(s.plan),
+    portion: text(s.portion),
+    status: text(s.status),
+  }),
   loader: () => mealSizesFn(),
   pendingComponent: MealSizesLoading,
   errorComponent: ({ error }) => {
@@ -31,15 +46,20 @@ export const Route = createFileRoute("/app/staff/kitchen/catalog/meal-sizes")({
   component: MealSizesPage,
 });
 
-function MealSizesHead({ q, setQ, children }: { q: string; setQ: (v: string) => void; children?: ReactNode }) {
-  return <Toolbar search={<SearchInput value={q} onChange={setQ} placeholder="Search meal sizes" />}>{children}</Toolbar>;
+function MealSizesHead({ q, setQ, filters, children }: { q: string; setQ: (v: string) => void; filters: ReactNode; children?: ReactNode }) {
+  return (
+    <Toolbar search={<SearchInput value={q} onChange={setQ} placeholder="Search meal sizes" />} filters={filters}>
+      {children}
+    </Toolbar>
+  );
 }
 
+// The filter's choices come with the data, so it waits disabled in its place.
 function MealSizesLoading() {
   const [q, setQ] = useUrlFilter("q", { reset: ["page"] });
   return (
     <div className="grid gap-2">
-      <MealSizesHead q={q} setQ={setQ} />
+      <MealSizesHead q={q} setQ={setQ} filters={<Button variant="outline" prefix={<ListFilterIcon />} disabled>Filter</Button>} />
       <ListSkeleton />
     </div>
   );
@@ -47,26 +67,63 @@ function MealSizesLoading() {
 
 function MealSizesPage() {
   const data = Route.useLoaderData();
+  const search = Route.useSearch();
+  const navigate = useConsoleRouter().useNavigate();
   const canDiscount = Route.useRouteContext().shell.permissions.includes("discount:update");
   const [q, setQ] = useUrlFilter("q", { reset: ["page"] });
   const [editing, setEditing] = useState<MealSizeRow | null>(null);
+  const [creating, setCreating] = useState(false);
   const needle = q.trim().toLowerCase();
-  const paged = usePaged((data?.mealSizes ?? []).filter((m) => !needle || m.name.toLowerCase().includes(needle)));
+  const paged = usePaged(
+    (data?.mealSizes ?? []).filter(
+      (m) =>
+        (!needle || m.name.toLowerCase().includes(needle)) &&
+        (!search.plan || m.planKey === search.plan) &&
+        (!search.portion || m.tier === search.portion) &&
+        (!search.status || m.active === (search.status === "active")),
+    ),
+  );
   if (!data) return <DeniedState />;
 
   return (
     <div className="grid gap-2 pb-8">
-      <MealSizesHead q={q} setQ={setQ} />
+      <MealSizesHead
+        q={q}
+        setQ={setQ}
+        filters={
+          <FilterMenu
+            value={search}
+            onChange={(next) => navigate({ search: next, replace: true })}
+            facets={[
+              { key: "plan", label: "Plan", options: data.plans.map((p) => ({ value: p.key, label: p.name })) },
+              { key: "portion", label: "Portion", options: (["S", "M", "L"] as const).map((t) => ({ value: t, label: portionLabel(t) })) },
+              { key: "status", label: "Status", options: [{ value: "active", label: "Active" }, { value: "retired", label: "Retired" }] },
+            ]}
+          />
+        }
+      >
+        {data.canEdit ? (
+          <Button prefix={<PlusIcon />} onClick={() => setCreating(true)}>
+            New meal size
+          </Button>
+        ) : null}
+      </MealSizesHead>
       <Panel>
         <ResourceTable
           label="Meal sizes"
           rows={paged.rows}
           offset={paged.offset}
           rowKey={(m) => m.id}
-          empty={needle ? "No meal size matches that search." : "No meal sizes yet. Import the workbook to add them."}
+          empty={data.mealSizes.length ? "No meal size matches that search." : "No meal sizes yet. Add one, or import the workbook."}
           columns={[
-            { header: "Meal size", kind: "name", cell: (m) => <span className="whitespace-normal">{m.name}</span> },
-            { header: "GU per meal", secondary: true, cell: (m) => <span className="block min-w-64 whitespace-normal">{m.items.map((i) => `${i.label} ${i.gu}`).join(" · ")}</span> },
+            { header: "Meal size", kind: "name", cell: (m) => (
+              <span className="grid whitespace-normal">
+                {m.name}
+                {m.description ? <span className="text-xs font-normal text-muted-foreground">{m.description}</span> : null}
+              </span>
+            ) },
+            { header: "Plan", cell: (m) => `${m.planName} · ${portionLabel(m.tier)}` },
+            { header: "GU per meal", secondary: true, cell: (m) => <span className="block min-w-48 whitespace-normal">{m.items.map((i) => `${i.label} ${i.gu}`).join(" · ")}</span> },
             { header: "kcal a day", numeric: true, secondary: true, cell: (m) => `${m.kcalMin} to ${m.kcalMax}` },
             { header: "Base price", numeric: true, secondary: true, cell: (m) => aed(m.priceAed) },
             { header: "Status", cell: (m) => <StatusBadge active={m.active} /> },
@@ -86,35 +143,76 @@ function MealSizesPage() {
         />
       </Panel>
       <Pager page={paged.page} hasNext={paged.hasNext} />
+      {creating ? <MealSizeDialog size={null} options={data} onClose={() => setCreating(false)} /> : null}
       {editing ? <MealSizeDialog key={editing.id} size={editing} options={data} onClose={() => setEditing(null)} /> : null}
     </div>
   );
 }
 
-function MealSizeDialog({ size, options, onClose }: { size: MealSizeRow; options: MealSizeOptions; onClose: () => void }) {
-  const [price, setPrice] = useState(String(size.priceAed));
-  const [active, setActive] = useState(size.active);
-  const [items, setItems] = useState(() => size.items.map((i, key) => ({ key, category: i.category, mealTimeId: i.mealTimeId, gu: String(i.gu) })));
-  const linked = options.categories.filter((c) => c.planKeys.includes(size.planKey));
+/** `size` null makes a new one. */
+function MealSizeDialog({ size, options, onClose }: { size: MealSizeRow | null; options: MealSizeOptions; onClose: () => void }) {
+  const [name, setName] = useState(size?.name ?? "");
+  const [description, setDescription] = useState(size?.description ?? "");
+  const [planId, setPlanId] = useState(size?.planId ?? "");
+  const [tier, setTier] = useState<MealSizeRow["tier"] | "">(size?.tier ?? "");
+  const [price, setPrice] = useState(size ? String(size.priceAed) : "");
+  const [active, setActive] = useState(size?.active ?? true);
+  const [items, setItems] = useState(() =>
+    size ? size.items.map((i, key) => ({ key, category: i.category, mealTimeId: i.mealTimeId, gu: String(i.gu) })) : [{ key: 0, category: "", mealTimeId: "", gu: "" }],
+  );
+  const categoriesOf = (id: string) => {
+    const planKey = options.plans.find((p) => p.id === id)?.key;
+    return options.categories.filter((c) => c.planKeys.includes(planKey ?? ""));
+  };
+  const linked = categoriesOf(planId);
   const unused = linked.filter((c) => !items.some((i) => i.category === c.key));
   const set = (key: number, patch: Partial<(typeof items)[number]>) => setItems((rows) => rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  const pickPlan = (id: string) => {
+    setPlanId(id);
+    const keys = categoriesOf(id).map((c) => c.key);
+    setItems((rows) => rows.map((r) => (keys.includes(r.category) ? r : { ...r, category: "" })));
+  };
   const save = async () => {
-    const refused = { ok: false as const, code: "invalid", message: "Give every item its own category from this plan and a meal time." };
-    if (items.some((i) => !i.category || !i.mealTimeId)) return refused;
-    const res = await updateMealSizeFn({ data: { id: size.id, priceAed: Number(price), active, items: items.map(({ category, mealTimeId, gu }) => ({ category, mealTimeId, gu: Number(gu) })) } });
+    const refused = { ok: false as const, code: "invalid", message: "Pick a plan and portion, and give every item its own category from that plan and a meal time." };
+    if (!planId || !tier || items.some((i) => !i.category || !i.mealTimeId)) return refused;
+    const data = { name, description, planId, tier, priceAed: Number(price), active, items: items.map(({ category, mealTimeId, gu }) => ({ category, mealTimeId, gu: Number(gu) })) };
+    const res = size ? await updateMealSizeFn({ data: { id: size.id, ...data } }) : await createMealSizeFn({ data });
     return !res.ok && res.code === "invalid" ? refused : res;
   };
   return (
     <FormDialog
-      title={`Edit ${size.name}`}
-      description={`As saved, a day with every meal time costs ${aed(size.fullDayAed)} after each time's price multiplier. Changing the items also changes the portions and calories shown, including on the public menu.`}
+      title={size ? `Edit ${size.name}` : "New meal size"}
+      description={
+        size
+          ? `As saved, a day with every meal time costs ${aed(size.fullDayAed)} after each time's price multiplier. Changing the items also changes the portions and calories shown, including on the public menu.`
+          : "One meal size can be on sale for each plan and portion."
+      }
       run={save}
-      success="Meal size saved"
+      success={size ? "Meal size saved" : "Meal size added"}
       onClose={onClose}
     >
-      <Field id="ms-price" label="Price, AED a day">
-        <Input id="ms-price" type="number" inputMode="decimal" step="0.01" min="0.01" max={10000} required value={price} onChange={(e) => setPrice(e.target.value)} />
+      {size ? (
+        <Field id="ms-key" label="Key">
+          <Input id="ms-key" value={size.key} disabled />
+        </Field>
+      ) : null}
+      <Field id="ms-name" label="Name">
+        <Input id="ms-name" required maxLength={128} value={name} onChange={(e) => setName(e.target.value)} />
       </Field>
+      <Field id="ms-description" label="Description">
+        <Textarea id="ms-description" maxLength={500} value={description} onChange={(e) => setDescription(e.target.value)} />
+      </Field>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field id="ms-plan" label="Plan">
+          <Choice id="ms-plan" value={planId} placeholder="Plan" onChange={pickPlan} options={options.plans.filter((p) => p.active || p.id === size?.planId).map((p) => ({ value: p.id, label: p.name }))} />
+        </Field>
+        <Field id="ms-portion" label="Portion">
+          <Choice id="ms-portion" value={tier} placeholder="Portion" onChange={setTier} options={(["S", "M", "L"] as const).map((t) => ({ value: t, label: portionLabel(t) }))} />
+        </Field>
+        <Field id="ms-price" label="Price, AED a day">
+          <Input id="ms-price" type="number" inputMode="decimal" step="0.01" min="0.01" max={10000} required value={price} onChange={(e) => setPrice(e.target.value)} />
+        </Field>
+      </div>
       <div className="grid gap-3">
         {items.map((i, n) => (
           <div key={i.key} role="group" aria-label={`Item ${n + 1}`} className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[1fr_1fr_5rem_auto]">

@@ -1,5 +1,5 @@
 import { isValidPick, pickKey } from "../orders/meal-pick";
-import { fromIso, isDeliveryDay, PORTIONS, type PortionId, startWindow, TIER_OF, toIso } from "../plan-builder";
+import { fromIso, isDeliveryDay, PORTION_OF, type PortionId, PORTIONS, startWindow, TIER_OF, toIso } from "../plan-builder";
 import { type BusinessRules, orderRules } from "../rules";
 import type { SellableMealSize } from "../orders/service";
 
@@ -27,7 +27,6 @@ export type Choices = {
 
 export type ChoiceSearch = Partial<Choices>;
 
-const PORTION_OF: Record<"S" | "M" | "L", PortionId> = { S: "small", M: "medium", L: "large" };
 
 function parseIso(raw: unknown): Date | null {
   if (typeof raw !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return null;

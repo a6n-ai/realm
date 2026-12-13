@@ -170,6 +170,7 @@ function PlanStepper() {
                   options={PORTIONS.map((p) => ({ ...p, kcal: kcalText(sizeFor(offer.sizes, { ...c, portion: p.id })) ?? portionKcal(mediumKcal, p.id), available: planSizes.some((x) => x.tier === TIER_OF[p.id]) }))}
                   onChange={(portion) => pick({ portion })}
                 />
+                {size.description && <p className="type-caption text-muted-foreground text-center">{size.description}</p>}
               </Group>
               <Group title="How much of your day?">
                 <MealToggles times={size.times} value={c.meals!} onChange={(meals) => pick({ meals })} />

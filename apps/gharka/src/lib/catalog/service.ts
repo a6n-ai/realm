@@ -7,9 +7,10 @@ import { calorieRange, type Line, servingsOf, type Tier, totals } from "../kitch
 import { categoryOptions, SLOTS, tierFactors } from "../kitchen/service";
 import { createMealTimeService } from "../meal-times/service";
 import { pickPrice, saleHint, validPicks } from "../orders/meal-pick";
-import { type PortionId, TIER_OF } from "../plan-builder";
+import { PORTION_OF, type PortionId, TIER_OF } from "../plan-builder";
 import type {
   CreateDishInput,
+  CreateMealSizeInput,
   DishPlansInput,
   RecipeInput,
   SetActiveInput,
@@ -22,6 +23,9 @@ import { vegCheck, type VegReason } from "./veg";
 
 export type MealSizeRow = {
   id: string;
+  key: string;
+  description: string | null;
+  planId: string;
   planKey: string;
   planName: string;
   tier: "S" | "M" | "L";
@@ -39,6 +43,7 @@ export type MealSizeRow = {
 export type MealSizeOptions = {
   categories: { key: string; label: string; planKeys: string[] }[];
   mealTimes: { id: string; label: string }[];
+  plans: { id: string; key: string; name: string; active: boolean }[];
 };
 export type CatalogDishRow = {
   id: string;
@@ -65,7 +70,7 @@ export type StaffPlanRow = {
   active: boolean;
 };
 export type CategoryRow = { id: string; key: string; label: string; sortOrder: number; servingsPerGu: number; active: boolean; dishes: number; plans: string[] };
-type Refusal = { ok: false; code: "invalid" | "not_found" | "no_recipe" | "no_pick" | VegReason; message?: string };
+type Refusal = { ok: false; code: "invalid" | "not_found" | "no_recipe" | "no_pick" | "slot_taken" | "has_orders" | VegReason; message?: string };
 export type CatalogResult = { ok: true } | Refusal;
 
 const invalid = { ok: false, code: "invalid" } as const;
@@ -122,6 +127,41 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
     for (const d of dishes.values()) out.set(d.slot, [...(out.get(d.slot) ?? []), totals(d.lines).kcal]);
     return out;
   };
+
+  /** The public page shows one size for a plan and portion, so only one may be on sale. */
+  const slotTaken = async (planId: string, tier: PortionId, except = "") =>
+    (await db.all(sql`SELECT 1 AS x FROM meal_sizes WHERE organization_id = ${org} AND plan_id = ${planId} AND tier = ${tier} AND active = 1 AND custom = 0 AND id <> ${except}`)).length > 0;
+
+  /** What a save and a new size share: the plan's own categories, known meal times and a pick to be sold by. */
+  const checkItems = async (planId: string, items: CreateMealSizeInput["items"], active: boolean): Promise<Refusal | { ok: true; labels: Map<string, string> }> => {
+    const [linked, times] = await Promise.all([
+      db.all<{ key: string; label: string }>(
+        sql`SELECT c.key, c.label FROM category_plans l JOIN dish_categories c ON c.id = l.category_id AND c.organization_id = l.organization_id
+          WHERE l.organization_id = ${org} AND l.plan_id = ${planId}`,
+      ),
+      mealTimes.list(),
+    ]);
+    const labels = new Map(linked.map((c) => [c.key, c.label]));
+    const categories = items.map((i) => i.category);
+    if (!categories.length || new Set(categories).size !== categories.length) return invalid;
+    if (items.some((i) => !labels.has(i.category) || !times.some((t) => t.id === i.mealTimeId))) return invalid;
+    // The same rule New order and the public page sell by: a size with no valid pick is not shown at all.
+    const onSale = times.filter((t) => t.active);
+    const offered = onSale.filter((t) => items.some((i) => i.mealTimeId === t.id));
+    if (active && !validPicks(offered).length) return { ok: false, code: "no_pick", message: saleHint(onSale) };
+    return { ok: true, labels };
+  };
+
+  const itemRows = (sizeId: string, planId: string, items: CreateMealSizeInput["items"], labels: Map<string, string>, actor: Actor, at: number) =>
+    items.map(
+      (i, n) => sql`INSERT INTO meal_size_items (id, created_at, created_by, updated_at, updated_by, organization_id, meal_size_id, name, label, category, plan_id, tu_amount, sort_order, meal_time_id)
+        VALUES (${newId("msi")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${sizeId}, ${labels.get(i.category)}, ${labels.get(i.category)}, ${i.category}, ${planId}, ${Math.round(i.gu * 100)}, ${n}, ${i.mealTimeId})`,
+    );
+
+  // The public pages still read the plan's price column, which is the full day.
+  const planPrice = (planId: string, tier: PortionId, fils: number, actor: Actor, at: number) =>
+    sql`UPDATE plans SET ${sql.identifier(`price_${TIER_OF[tier].toLowerCase()}`)} = ${fils}, updated_at = ${at}, updated_by = ${actor.userId}
+      WHERE organization_id = ${org} AND id = ${planId}`;
 
   return {
     /** Every plan, retired ones too, for staff. Customers see createKitchenService().plans(). */
@@ -188,8 +228,8 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
       // A restore puts a size back on sale, so it passes the same check as a save.
       if (kind === "meal_size" && active) {
         const [own, times] = await Promise.all([
-          db.all<{ time: string | null }>(
-            sql`SELECT i.meal_time_id AS time FROM meal_sizes m LEFT JOIN meal_size_items i ON i.meal_size_id = m.id AND i.organization_id = m.organization_id
+          db.all<{ time: string | null; plan_id: string; tier: PortionId }>(
+            sql`SELECT i.meal_time_id AS time, m.plan_id, m.tier FROM meal_sizes m LEFT JOIN meal_size_items i ON i.meal_size_id = m.id AND i.organization_id = m.organization_id
               WHERE m.id = ${id} AND m.organization_id = ${org}`,
           ),
           mealTimes.list(),
@@ -197,6 +237,7 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
         if (!own.length) return notFound;
         const onSale = times.filter((t) => t.active);
         if (!validPicks(onSale.filter((t) => own.some((i) => i.time === t.id))).length) return { ok: false, code: "no_pick", message: saleHint(onSale) };
+        if (await slotTaken(own[0].plan_id, own[0].tier, id)) return { ok: false, code: "slot_taken" };
       }
       const { table, column } = FLAGS[kind];
       const [upd] = await atomic(db, () => [
@@ -209,8 +250,8 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
 
     async mealSizes(): Promise<MealSizeRow[]> {
       const [sizes, items, kcal, fixed] = await Promise.all([
-        db.all<{ id: string; plan_id: string; plan_key: string; plan_name: string; tier: PortionId; meals: string; name: string; base_price: number; active: number }>(
-          sql`SELECT m.id, m.plan_id, p.key AS plan_key, p.name AS plan_name, m.tier, m.composition_key AS meals, m.name, m.base_price, m.active
+        db.all<{ id: string; key: string; description: string | null; plan_id: string; plan_key: string; plan_name: string; tier: PortionId; meals: string; name: string; base_price: number; active: number }>(
+          sql`SELECT m.id, m.key, m.description, m.plan_id, p.key AS plan_key, p.name AS plan_name, m.tier, m.composition_key AS meals, m.name, m.base_price, m.active
             FROM meal_sizes m JOIN plans p ON p.id = m.plan_id
             WHERE m.organization_id = ${org} AND m.custom = 0
             ORDER BY p.sort_order, CASE m.tier WHEN 'small' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END, m.rowid`,
@@ -231,6 +272,9 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
         const [kcalMin, kcalMax] = calorieRange(portions);
         return {
           id: s.id,
+          key: s.key,
+          description: s.description,
+          planId: s.plan_id,
           planKey: s.plan_key,
           planName: s.plan_name,
           tier: TIER_OF[s.tier],
@@ -249,7 +293,7 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
 
     /** What a meal size item can be: any category with the plans it is offered to, and the meal times. */
     async mealSizeOptions(): Promise<MealSizeOptions> {
-      const [rows, times] = await Promise.all([
+      const [rows, times, planRows] = await Promise.all([
         db.all<{ key: string; label: string; plan_key: string | null }>(
           sql`SELECT c.key, c.label, p.key AS plan_key FROM dish_categories c
             LEFT JOIN category_plans l ON l.category_id = c.id AND l.organization_id = c.organization_id
@@ -257,6 +301,7 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
             WHERE c.organization_id = ${org} ORDER BY c.sort_order, c.rowid, p.sort_order`,
         ),
         mealTimes.list(),
+        db.all<{ id: string; key: string; name: string; active: number }>(sql`SELECT id, key, name, active FROM plans WHERE organization_id = ${org} ORDER BY sort_order`),
       ]);
       const categories = new Map<string, MealSizeOptions["categories"][number]>();
       for (const r of rows) {
@@ -264,51 +309,66 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
         if (r.plan_key) category.planKeys.push(r.plan_key);
         categories.set(r.key, category);
       }
-      return { categories: [...categories.values()], mealTimes: times.map(({ id, label }) => ({ id, label })) };
+      return { categories: [...categories.values()], mealTimes: times.map(({ id, label }) => ({ id, label })), plans: planRows.map((r) => ({ ...r, active: Boolean(r.active) })) };
     },
 
     async updateMealSize(input: UpdateMealSizeInput, actor: Actor): Promise<CatalogResult> {
-      const [size] = await db.all<{ tier: PortionId; meals: string | null; plan_id: string }>(
-        sql`SELECT tier, composition_key AS meals, plan_id FROM meal_sizes WHERE id = ${input.id} AND organization_id = ${org}`,
+      const [size] = await db.all<{ name: string; description: string | null; tier: PortionId; meals: string | null; plan_id: string; active: number }>(
+        sql`SELECT name, description, tier, composition_key AS meals, plan_id, active FROM meal_sizes WHERE id = ${input.id} AND organization_id = ${org}`,
       );
       if (!size) return notFound;
-      const [linked, times] = await Promise.all([
-        db.all<{ key: string; label: string }>(
-          sql`SELECT c.key, c.label FROM category_plans l JOIN dish_categories c ON c.id = l.category_id AND c.organization_id = l.organization_id
-            WHERE l.organization_id = ${org} AND l.plan_id = ${size.plan_id}`,
-        ),
-        mealTimes.list(),
-      ]);
-      const labels = new Map(linked.map((c) => [c.key, c.label]));
-      const categories = input.items.map((i) => i.category);
-      if (!categories.length || new Set(categories).size !== categories.length) return invalid;
-      if (input.items.some((i) => !labels.has(i.category) || !times.some((t) => t.id === i.mealTimeId))) return invalid;
-      // The same rule New order and the public page sell by: a size with no valid pick is not shown at all.
-      const onSale = times.filter((t) => t.active);
-      const offered = onSale.filter((t) => input.items.some((i) => i.mealTimeId === t.id));
-      if (input.active && !validPicks(offered).length) return { ok: false, code: "no_pick", message: saleHint(onSale) };
+      const planId = input.planId ?? size.plan_id;
+      const tier = input.tier ? PORTION_OF[input.tier] : size.tier;
+      const moved = planId !== size.plan_id || tier !== size.tier;
+      const checked = await checkItems(planId, input.items, input.active);
+      if (!checked.ok) return checked;
+      // An order cooks from its size's items, by the plan it was sold on.
+      if (moved && (await db.all(sql`SELECT 1 AS x FROM orders WHERE organization_id = ${org} AND meal_size_id = ${input.id} LIMIT 1`)).length) {
+        return { ok: false, code: "has_orders" };
+      }
+      // Only a save that takes a slot is checked, so sizes that already share one can still be edited.
+      if (input.active && (moved || !size.active) && (await slotTaken(planId, tier, input.id))) return { ok: false, code: "slot_taken" };
+      const name = input.name ?? size.name;
+      const description = input.description === undefined ? size.description : input.description || null;
       const fils = Math.round(input.priceAed * 100);
       const at = Date.now();
-      const column = sql.identifier(`price_${TIER_OF[size.tier].toLowerCase()}`);
       const [upd] = await atomic(db, () => [
-        sql`UPDATE meal_sizes SET base_price = ${fils}, active = ${input.active ? 1 : 0}, components = ${JSON.stringify(categories)}, updated_at = ${at}, updated_by = ${actor.userId}
+        sql`UPDATE meal_sizes SET name = ${name}, description = ${description}, plan_id = ${planId}, tier = ${tier}, base_price = ${fils}, active = ${input.active ? 1 : 0},
+            components = ${JSON.stringify(input.items.map((i) => i.category))}, updated_at = ${at}, updated_by = ${actor.userId}
           WHERE id = ${input.id} AND organization_id = ${org}`,
-        { onlyIfPreviousChanged: 1 as const, query: audit(actor, "meal_size.update", input.id, { basePrice: fils, active: input.active, items: input.items }) },
+        { onlyIfPreviousChanged: 1 as const, query: audit(actor, "meal_size.update", input.id, { name, planId, tier, basePrice: fils, active: input.active, items: input.items }) },
         // Nothing points at an item's id, so the list is written afresh.
         sql`DELETE FROM meal_size_items WHERE meal_size_id = ${input.id} AND organization_id = ${org}`,
-        ...input.items.map(
-          (i, n) => sql`INSERT INTO meal_size_items (id, created_at, created_by, updated_at, updated_by, organization_id, meal_size_id, name, label, category, plan_id, tu_amount, sort_order, meal_time_id)
-            VALUES (${newId("msi")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${input.id}, ${labels.get(i.category)}, ${labels.get(i.category)}, ${i.category}, ${size.plan_id}, ${Math.round(i.gu * 100)}, ${n}, ${i.mealTimeId})`,
-        ),
-        // The public pages still read the plan's price column, which is the full day.
-        ...(size.meals === "full"
-          ? [
-              sql`UPDATE plans SET ${column} = ${fils}, updated_at = ${at}, updated_by = ${actor.userId}
-                WHERE organization_id = ${org} AND id = ${size.plan_id}`,
-            ]
-          : []),
+        ...itemRows(input.id, planId, input.items, checked.labels, actor, at),
+        ...(size.meals === "full" ? [planPrice(planId, tier, fils, actor, at)] : []),
       ]);
       return changed(upd) ? { ok: true } : notFound;
+    },
+
+    async createMealSize(input: CreateMealSizeInput, actor: Actor): Promise<CatalogResult> {
+      const [plan] = await db.all<{ key: string }>(sql`SELECT key FROM plans WHERE id = ${input.planId} AND organization_id = ${org}`);
+      if (!plan) return invalid;
+      const tier = PORTION_OF[input.tier];
+      const checked = await checkItems(input.planId, input.items, input.active);
+      if (!checked.ok) return checked;
+      if (input.active && (await slotTaken(input.planId, tier))) return { ok: false, code: "slot_taken" };
+      // The key is fixed from here on. A retired size keeps its own, so the next one gets a suffix.
+      const base = `${plan.key}-${tier}-full`;
+      const [used] = await db.all(sql`SELECT 1 AS x FROM meal_sizes WHERE organization_id = ${org} AND key = ${base}`);
+      const key = used ? `${base}-${suffix().toLowerCase()}` : base;
+      const id = newId("msz");
+      const fils = Math.round(input.priceAed * 100);
+      const at = Date.now();
+      await atomic(db, () => [
+        // The kcal columns are not read: the screens work them out from the dishes.
+        sql`INSERT INTO meal_sizes (id, created_at, created_by, updated_at, updated_by, organization_id, key, name, description, plan_id, tier, components, kcal_min, kcal_max, base_price, active, composition_key)
+          VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${key}, ${input.name}, ${input.description || null}, ${input.planId}, ${tier},
+            ${JSON.stringify(input.items.map((i) => i.category))}, 0, 0, ${fils}, ${input.active ? 1 : 0}, 'full')`,
+        audit(actor, "meal_size.create", id, { key, ...input }),
+        ...itemRows(id, input.planId, input.items, checked.labels, actor, at),
+        ...(input.active ? [planPrice(input.planId, tier, fils, actor, at)] : []),
+      ]);
+      return { ok: true };
     },
 
     async dishes(): Promise<CatalogDishRow[]> {

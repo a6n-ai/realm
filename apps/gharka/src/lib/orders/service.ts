@@ -38,7 +38,7 @@ export type OrderRow = {
   paymentStatus: string;
   createdAt: number;
 };
-export type SellableMealSize = { id: string; planKey: string; planName: string; tier: "S" | "M" | "L"; meals: string; name: string; priceAed: number; times: MealTime[]; prices: Record<string, number> };
+export type SellableMealSize = { id: string; planKey: string; planName: string; tier: "S" | "M" | "L"; meals: string; name: string; description: string | null; priceAed: number; times: MealTime[]; prices: Record<string, number> };
 export type DeliveryRow = { id: string; date: string; status: string; cutoffAt: number; makeupFor: string | null; holidayId: string | null };
 export type ActivityData = Record<string, string | number | null>;
 export type ActivityRow = { id: string; type: string; createdAt: number; actorName: string | null; data: ActivityData | null };
@@ -95,8 +95,8 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
     const from = sql`FROM meal_sizes m JOIN plans p ON p.id = m.plan_id AND p.organization_id = m.organization_id
       WHERE m.organization_id = ${org} AND m.active = 1 AND p.active = 1 AND m.composition_key IS NOT NULL AND ${where}`;
     const [sizes, items, times, fixed] = await Promise.all([
-      db.all<{ id: string; plan_key: string; plan_name: string; tier: PortionId; meals: string; name: string; base_price: number }>(
-        sql`SELECT m.id, p.key AS plan_key, p.name AS plan_name, m.tier, m.composition_key AS meals, m.name, m.base_price ${from}
+      db.all<{ id: string; plan_key: string; plan_name: string; tier: PortionId; meals: string; name: string; description: string | null; base_price: number }>(
+        sql`SELECT m.id, p.key AS plan_key, p.name AS plan_name, m.tier, m.composition_key AS meals, m.name, m.description, m.base_price ${from}
           ORDER BY p.sort_order, CASE m.tier WHEN 'small' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END, m.rowid`,
       ),
       // An item with no time, or a switched-off one, still counts towards the size's whole share.
@@ -198,6 +198,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
         tier: TIER_OF[m.tier],
         meals: m.meals,
         name: m.name,
+        description: m.description,
         times: m.times,
         priceAed: m.prices[pickKey(m.times, allTimes(m.times))] / 100,
         prices: Object.fromEntries(Object.entries(m.prices).map(([key, fils]) => [key, fils / 100])),

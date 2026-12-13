@@ -58,6 +58,18 @@ test("a meal time save refuses a bad multiplier and another kitchen's row", asyn
   expect(await audits("meal_time.update")).toBe(0);
 });
 
+test("a new meal time gets its own key from the name, and eight is the most", async () => {
+  const input = { label: "Late night", icon: null, sortOrder: 5, active: true, main: false, multiplier: 1.5 };
+  expect(await svc().create(input, owner)).toEqual({ ok: true });
+  expect(await row("late_night")).toMatchObject({ label: "Late night", multiplier: 150, sortOrder: 5, main: false });
+  expect(await svc().create(input, owner)).toEqual({ ok: true });
+  expect(await row("late_night_2")).toMatchObject({ label: "Late night" });
+  expect(await svc().create(input, owner)).toEqual({ ok: true });
+  expect(await svc().create(input, owner)).toEqual({ ok: false, code: "invalid" });
+  expect(await svc().list()).toHaveLength(8);
+  expect(await audits("meal_time.create")).toBe(3);
+});
+
 test("saving the daily costs keeps the other settings and creates a missing row", async () => {
   const costs = { packagingPerDay: 1.5, deliveryPerDay: 2, labourPerDay: 0 };
   expect(await svc().saveCosts(costs, owner)).toEqual({ ok: true });

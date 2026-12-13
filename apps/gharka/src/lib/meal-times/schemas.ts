@@ -12,6 +12,9 @@ export const updateMealTimeSchema = z.object({
 });
 export type UpdateMealTimeInput = z.infer<typeof updateMealTimeSchema>;
 
+export const createMealTimeSchema = updateMealTimeSchema.omit({ id: true });
+export type CreateMealTimeInput = z.infer<typeof createMealTimeSchema>;
+
 const aed = z.number().min(0).max(1000);
 export const saveCostsSchema = z.object({ packagingPerDay: aed, deliveryPerDay: aed, labourPerDay: aed });
 export type SaveCostsInput = z.infer<typeof saveCostsSchema>;

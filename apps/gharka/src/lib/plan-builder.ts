@@ -35,6 +35,7 @@ export function offeredPlans<P extends { id: string }>(plans: readonly P[], keys
 }
 
 export const TIER_OF = { small: "S", medium: "M", large: "L" } as const satisfies Record<PortionId, "S" | "M" | "L">;
+export const PORTION_OF: Record<"S" | "M" | "L", PortionId> = { S: "small", M: "medium", L: "large" };
 
 // Dates are UTC-midnight Date objects standing for a calendar day in Dubai.
 const DAY = 86_400_000;

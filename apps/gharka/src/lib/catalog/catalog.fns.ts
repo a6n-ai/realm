@@ -6,6 +6,7 @@ import { categoryOptions } from "../kitchen/service";
 import { validate } from "../schemas";
 import {
   createDishSchema,
+  createMealSizeSchema,
   dishPlansSchema,
   recipeSchema,
   setActiveSchema,
@@ -52,6 +53,10 @@ export const updatePlanFn = createServerFn({ method: "POST" })
 export const updateCategoryFn = createServerFn({ method: "POST" })
   .validator(validate(updateCategorySchema))
   .handler(({ data }) => refusing(WRITE("kitchen:update"), (actor) => svc(actor.organizationId).updateCategory(data, actor)));
+
+export const createMealSizeFn = createServerFn({ method: "POST" })
+  .validator(validate(createMealSizeSchema))
+  .handler(({ data }) => refusing(WRITE("kitchen:update"), (actor) => svc(actor.organizationId).createMealSize(data, actor)));
 
 export const updateMealSizeFn = createServerFn({ method: "POST" })
   .validator(validate(updateMealSizeSchema))
