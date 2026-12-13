@@ -19,7 +19,7 @@ import { useBounceAfterPaid } from "@/lib/wizard/paid-flag";
 import { BottomBar, Button, Sheet, buttonClass } from "@/components/kit";
 import { AddonsPanel } from "./addons-panel";
 import { trialSendDays } from "@/lib/trial/schedule";
-import { firstBlockedStep, initialSelections, mealNote, nextBlockedReason, offeredAddons, pickedAddons, mealAllowedDays, selectionIsTrial, servesWeekends, reconcileSelections, type WizardOrigin, type WizardSelections } from "@/lib/wizard/selections";
+import { firstBlockedStep, initialSelections, mealNote, planTotalNote, nextBlockedReason, offeredAddons, pickedAddons, mealAllowedDays, selectionIsTrial, servesWeekends, reconcileSelections, type WizardOrigin, type WizardSelections } from "@/lib/wizard/selections";
 import { wizardSession } from "@/lib/wizard/session";
 import { trackAddToCart } from "@/lib/wizard/track-add-to-cart";
 import { StepBaseline } from "./steps/step-baseline";
@@ -393,8 +393,14 @@ function PlanWizard({
       </Sheet>
 
       {trust ? <TrustLine {...trust} /> : null}
+      <p className="mt-3 text-footnote text-muted-foreground">
+        {/* A new tab keeps the plan being built. */}
+        {([["Terms", "/terms"], ["Privacy", "/privacy"], ["Refunds", "/refund-policy"]] as const).map(([label, href]) => (
+          <a key={href} href={href} target="_blank" rel="noopener" className="mr-4 inline-flex min-h-6 items-center underline underline-offset-4">{label}</a>
+        ))}
+      </p>
 
-      <BottomBar note={blocked ?? pickedNote} className="sm:sticky sm:mt-6 sm:px-0">
+      <BottomBar note={blocked ?? (result && pickedNote ? `${pickedNote} · ${planTotalNote(catalog, selections, result, money)}` : pickedNote)} className="sm:sticky sm:mt-6 sm:px-0">
         <Button variant="quiet" size="lg" className="w-28 shrink-0" onClick={goBack}>Back</Button>
         {step < 3 ? (
           <Button variant="primary" size="lg" className="flex-1" disabled={!canNext} onClick={goNext}>Next</Button>

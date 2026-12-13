@@ -250,6 +250,19 @@ export function quoteQuery(params: QuoteParams | URLSearchParams): string {
 }
 
 /** "5 Item Thali — Regular · $11.00/tiffin": the bottom bar's note from the bundle step until payment, so the pick stays in view. */
+/** What the whole plan costs. It sits beside the listed per-unit price, which Google Merchant matches against. */
+export function planTotalNote(
+  catalog: ClientCatalogSnapshot,
+  s: Pick<WizardSelections, "mealSizeId" | "durationWeeks">,
+  result: { total: number; taxTotal: number; tiffinCount: number },
+  money: (n: number) => string,
+): string {
+  const m = catalog.mealSizes.find((x) => x.publicId === s.mealSizeId);
+  const unit = categoryRules(catalog, catalog.plans.find((p) => p.key === m?.planKey)?.foodCategory ?? "tiffin").unit;
+  const weeks = m?.trial ? "" : `, ${s.durationWeeks} week${s.durationWeeks === 1 ? "" : "s"}`;
+  return `${result.tiffinCount} ${unit}${result.tiffinCount === 1 ? "" : "s"}${weeks}: ${money(result.total)}${result.taxTotal > 0 ? " with tax" : " before tax"}`;
+}
+
 export function mealNote(catalog: ClientCatalogSnapshot | null | undefined, s: Pick<WizardSelections, "mealSizeId">): string | undefined {
   const m = catalog?.mealSizes.find((x) => x.publicId === s.mealSizeId);
   if (!m) return undefined;

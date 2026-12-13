@@ -49,7 +49,7 @@ const picks: WizardSelections = {
 };
 const catalog = {
   plans: [{ key: "veg", planType: "tiffin", foodCategory: "tiffin", offeredSlots: [] }],
-  mealSizes: [{ publicId: "msz_small_thali", key: "small_thali", name: "Small thali", planKey: "veg", trial: false }],
+  mealSizes: [{ publicId: "msz_small_thali", key: "small_thali", name: "Small thali", planKey: "veg", trial: false, basePrice: 10, discountType: "none" }],
   frequencies: [],
   durations: [],
 } as unknown as ClientCatalogSnapshot;
@@ -80,5 +80,15 @@ describe("Wizard add-to-cart events", () => {
       currency: "CAD",
       items: [{ item_id: "veg", quantity: 1 }, { item_id: "small_thali", quantity: 1 }],
     });
+  });
+
+  // Google Merchant lands shoppers here: the first screen states the plan total and the terms.
+  it("shows the plan total and the terms links on the screen a filled link opens", async () => {
+    render(<Wizard catalog={catalog} closeHref="/me" initial={picks} quote={{ picks, codes: [] }} />);
+    await screen.findByText("total 50");
+    // Both: the listed per-tiffin price and the plan total.
+    expect(await screen.findByText(/\/tiffin · 5 tiffins, 1 week: \$50 before tax$/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Terms" }).getAttribute("href")).toBe("/terms");
+    expect(screen.getByRole("link", { name: "Privacy" }).getAttribute("href")).toBe("/privacy");
   });
 });
