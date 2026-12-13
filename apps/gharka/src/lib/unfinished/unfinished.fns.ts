@@ -12,7 +12,7 @@ export const unfinishedFn = createServerFn({ method: "GET" })
   .validator(validate(draftListSchema))
   .handler(({ data }) =>
     read("order:read", async (actor) => ({
-      ...(await svc(actor.organizationId).list(data)),
+      ...(await svc(actor.organizationId).list(data, actor.permissions)),
       canEstimate: actor.permissions.includes("order:create"),
       canDismiss: actor.permissions.includes("order:update"),
     })),

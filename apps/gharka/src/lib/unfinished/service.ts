@@ -37,13 +37,13 @@ export function createDraftService(db: CrmDb, org: string, now: () => number = D
           freq = excluded.freq, days = excluded.days, updated_at = excluded.updated_at, dismissed_at = NULL`);
     },
 
-    async list({ page }: { page: number }): Promise<{ rows: UnfinishedRow[]; total: number; page: number; pages: number }> {
+    async list({ page }: { page: number }, may: readonly string[]): Promise<{ rows: UnfinishedRow[]; total: number; page: number; pages: number }> {
       const at = now();
       const where = sql`d.organization_id = ${org} AND d.dismissed_at IS NULL AND d.updated_at < ${at - QUIET_MS} AND d.updated_at > ${at - KEPT_MS}`;
       const [count] = await db.all<{ total: number }>(sql`SELECT count(*) AS total FROM checkout_drafts d WHERE ${where}`);
       const { offset, ...paged } = pageAt(count!.total, page, UNFINISHED_PAGE);
       const found = await db.all<Omit<UnfinishedRow, "picked" | "totalAed" | "freq"> & { freq: string | null; planName: string }>(sql`
-        SELECT d.id, d.customer_id AS customerId, c.name AS customerName, c.phone, d.plan, d.portion, d.meals, d.freq, d.days, d.updated_at AS updatedAt, coalesce(p.name, d.plan) AS planName
+        SELECT d.id, d.customer_id AS customerId, c.name AS customerName, ${may.includes("customer:read") ? sql`c.phone` : sql`NULL`} AS phone, d.plan, d.portion, d.meals, d.freq, d.days, d.updated_at AS updatedAt, coalesce(p.name, d.plan) AS planName
         FROM checkout_drafts d JOIN customers c ON c.id = d.customer_id LEFT JOIN plans p ON p.organization_id = d.organization_id AND p.key = d.plan
         WHERE ${where} ORDER BY d.updated_at DESC, d.id LIMIT ${UNFINISHED_PAGE} OFFSET ${offset}`);
       const [prices, times, { frequencies }] = await Promise.all([

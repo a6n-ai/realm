@@ -13,7 +13,7 @@ const DAY = 24 * 60 * MIN;
 const owner = actorOf("usr_o", "Olive", "owner");
 const picks = { plan: "balanced", portion: "medium" as const, meals: ALL_MEALS.join(","), days: 6 };
 const drafts = (now = NOW) => createDraftService(getDb(env), TEST_ORG, () => now);
-const later = () => drafts(NOW + 31 * MIN).list({ page: 1 });
+const later = () => drafts(NOW + 31 * MIN).list({ page: 1 }, ["customer:read"]);
 const count = async () => (await env.DB.prepare("select count(*) as n from checkout_drafts").first<{ n: number }>())!.n;
 const order = (waiting: boolean, customerId = "cus_a") =>
   createOrderService(getDb(env), TEST_ORG, () => NOW).create({ customerId, mealSizeId: "msz_full", meals: ALL_MEALS, days: 6, startDate: "2026-12-09" }, owner, { waiting });
@@ -37,8 +37,8 @@ test("one draft per customer, listed with its price once it has sat for half an 
   await drafts().save("cus_a", { ...picks, days: 26 });
   await drafts().save("cus_a", picks);
   expect(await count()).toBe(1);
-  expect((await drafts(NOW + 29 * MIN).list({ page: 1 })).total).toBe(0);
-  expect((await drafts(NOW + 30 * DAY + MIN).list({ page: 1 })).total).toBe(0);
+  expect((await drafts(NOW + 29 * MIN).list({ page: 1 }, ["customer:read"])).total).toBe(0);
+  expect((await drafts(NOW + 30 * DAY + MIN).list({ page: 1 }, ["customer:read"])).total).toBe(0);
   const [row] = (await later()).rows;
   expect(row).toMatchObject({ customerId: "cus_a", customerName: "cus_a", phone: "0501234567", days: 6, totalAed: 540 });
 });
@@ -51,7 +51,7 @@ test("a pick that is no longer sold has no price", async () => {
 test("newest first, and a dismissed draft comes back when it is saved again", async () => {
   await drafts().save("cus_a", picks);
   await drafts(NOW + MIN).save("cus_b", picks);
-  const list = await drafts(NOW + 32 * MIN).list({ page: 1 });
+  const list = await drafts(NOW + 32 * MIN).list({ page: 1 }, ["customer:read"]);
   expect(list.rows.map((r) => r.customerId)).toEqual(["cus_b", "cus_a"]);
   expect(await drafts().dismiss(list.rows[1].id)).toBe(true);
   expect((await later()).rows).toHaveLength(0);
@@ -78,4 +78,10 @@ test("no draft while an order waits for staff, and a refused order keeps the dra
   await drafts().save("cus_b", picks);
   expect(await order(false, "cus_b")).toMatchObject({ ok: false });
   expect(await count()).toBe(1);
+});
+
+test("the phone number needs customer:read", async () => {
+  await drafts().save("cus_a", picks);
+  const [row] = (await drafts(NOW + 31 * MIN).list({ page: 1 }, ["order:read"])).rows;
+  expect(row).toMatchObject({ customerId: "cus_a", phone: null });
 });
