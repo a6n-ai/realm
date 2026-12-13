@@ -1,8 +1,10 @@
 import { cn } from "@foundry/ui/cn";
 import { Link } from "@tanstack/react-router";
 import type { DishRow } from "../../lib/catalog/public.fns";
-import { ingredientsFor, type PublicPlan, type PublicSize } from "../../lib/catalog/public";
-import { DietMark } from "../home/parts";
+import { ingredientsFor, nutritionText } from "../../lib/catalog/dish-search";
+import type { PublicPlan, PublicSize } from "../../lib/catalog/public";
+import { CARD, DietMark } from "../home/parts";
+import { DishPicture } from "./pictures";
 
 export const TEXT_LINK = "inline-flex min-h-11 items-center rounded-sm type-label font-medium hover:text-brand focus-visible:outline-2 focus-visible:outline-ring";
 
@@ -37,22 +39,34 @@ export function byCategory(dishes: DishRow[]) {
 }
 
 /** Every dish is a plain link with its ingredients in the text, so a search engine reads what a customer reads. */
-/** `plan` lists that plan's recipe; without it a row names everything in any of them, and says so. */
+/**
+ * Dish cards: a row on a phone, a tall card from `sm`. Ingredients are real text, so a search engine reads
+ * what a customer reads. `plan` lists that plan's recipe; without it a card names everything in any of them.
+ */
 export function DishList({ dishes, plan }: { dishes: DishRow[]; plan?: string }) {
   return (
-    <ul className="grid sm:grid-cols-2 sm:gap-x-8 lg:grid-cols-3">
+    <ul className="grid gap-3 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4">
       {dishes.map((d) => (
-        <li key={d.slug} className="border-t border-border">
-          <Link to="/dishes/$slug" params={{ slug: d.slug }} className="group flex h-full flex-col gap-1.5 rounded-sm py-4 focus-visible:outline-2 focus-visible:outline-ring active:opacity-70">
-            <span className="flex items-start gap-2">
-              <span className="mt-1.5">
-                <DietMark veg={d.veg} />
-              </span>
-              <h3 className="type-title font-semibold text-balance group-hover:text-brand">{d.name}</h3>
-            </span>
-            <p className="pl-6 type-body-s text-muted-foreground">{ingredientsFor(d, plan).join(", ")}</p>
-            {!plan && d.planIngredients && <p className="pl-6 type-caption text-muted-foreground">Varies by plan</p>}
-          </Link>
+        <li key={d.slug} data-card className={cn(CARD, "relative flex gap-4 p-4 [contain-intrinsic-size:auto_18rem] [content-visibility:auto] sm:flex-col sm:gap-0 sm:overflow-hidden sm:p-0")}>
+          <div className="flex shrink-0 items-start justify-center sm:bg-secondary sm:py-7">
+            <DishPicture name={d.name} image={d.image} className="w-20 sm:w-36" />
+          </div>
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:p-5">
+            <p className="flex items-center gap-2 type-caption text-muted-foreground">
+              <DietMark veg={d.veg} />
+              {[d.categoryLabel, d.region].filter(Boolean).join(", ")}
+            </p>
+            <h3 className="type-title font-semibold text-balance">
+              <Link to="/dishes/$slug" params={{ slug: d.slug }} className="after:absolute after:inset-0 after:rounded-[1.75rem] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring">
+                {d.name}
+              </Link>
+            </h3>
+            <p className="type-body-s text-muted-foreground">{ingredientsFor(d, plan).join(", ")}</p>
+            <p className="mt-auto flex flex-wrap gap-x-3 pt-1 type-caption font-semibold tabular-nums">
+              <span>{nutritionText(d, plan)}</span>
+              {!plan && d.planIngredients && <span className="font-normal text-muted-foreground">Varies by plan</span>}
+            </p>
+          </div>
         </li>
       ))}
     </ul>

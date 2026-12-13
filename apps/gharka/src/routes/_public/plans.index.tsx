@@ -1,7 +1,9 @@
 import { buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Explore } from "../../components/catalog/explore";
 import { SizeTable, TEXT_LINK } from "../../components/catalog/parts";
+import { PlanPicture } from "../../components/catalog/pictures";
 import { CARD, PAGE, SplitTitle } from "../../components/home/parts";
 import { planListFn } from "../../lib/catalog/public.fns";
 import { breadcrumbs, pageHead } from "../../lib/site";
@@ -38,7 +40,10 @@ function Plans() {
       {!plans.length && <p className="pt-10 type-body">Plans are not open yet.</p>}
       <ul className="mt-8 grid gap-6 xl:grid-cols-2">
         {plans.map((p) => (
-          <li key={p.key} className={cn(CARD, "flex flex-col gap-4 p-5 sm:p-7")}>
+          <li key={p.key} className={cn(CARD, "flex flex-col gap-4 overflow-hidden p-5 sm:p-7")}>
+            <div className="-mx-5 -mt-5 flex justify-center bg-secondary py-7 sm:-mx-7 sm:-mt-7">
+              <PlanPicture plan={p} className="w-44 sm:w-52" />
+            </div>
             <div>
               <h2 className="type-h2 font-bold">{p.name}</h2>
               {p.description && <p className="mt-2 type-body-s text-muted-foreground">{p.description}</p>}
@@ -55,9 +60,7 @@ function Plans() {
           </li>
         ))}
       </ul>
-      <Link to="/dishes" className={cn(TEXT_LINK, "mt-8")}>
-        Every dish and its ingredients
-      </Link>
+      <Explore here="/plans" className="pt-14" />
     </main>
   );
 }

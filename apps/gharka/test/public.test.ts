@@ -1,5 +1,8 @@
 import { env, SELF } from "cloudflare:test";
 import { beforeAll, expect, test } from "vitest";
+import { getDb } from "../src/db/client";
+import { publicDish, publicDishes } from "../src/lib/catalog/public";
+import { siteOrgId } from "../src/lib/site-org";
 import { importCatalogue } from "./helpers";
 import { applyMigrations } from "./migrate";
 
@@ -85,6 +88,13 @@ test("plan and dish pages show ingredients and prices, and nothing the kitchen k
   expect(plan).toContain(`href="/dishes/${slug}"`);
   expect((await get("http://localhost/plans"))).toContain('href="/plans/balanced"');
   expect(await get("http://localhost/sitemap.xml")).toContain(`<loc>http://localhost/dishes/${slug}</loc>`);
+
+  // A card and the dish's own page add the figures up separately, so hold them to each other.
+  const db = getDb(env);
+  const org = (await siteOrgId(db))!;
+  const card = (await publicDishes(db, org)).find((d) => d.slug === slug)!;
+  const own = (await publicDish(db, org, slug))!;
+  expect(card.nutrition).toEqual(Object.fromEntries(own.recipes.map((r) => [r.planKey, [r.kcal, r.protein]])));
 
   // A plan's page names only what is in that plan's recipe.
   await env.DB.prepare("update ingredients set menu_wording = 'vegetarian-only spice' where key = 'idli'").run();

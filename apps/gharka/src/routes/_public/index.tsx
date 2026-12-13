@@ -1,3 +1,4 @@
+import { Explore } from "../../components/catalog/explore";
 import { buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -123,6 +124,8 @@ function Home() {
           ))}
         </ul>
       </section>
+
+      <Explore className="pt-14 lg:pt-24" />
 
       <figure className="py-14 text-center lg:py-26">
         <blockquote className="type-h2 font-light text-balance sm:type-h1">“Food from home, wherever home is now.”</blockquote>

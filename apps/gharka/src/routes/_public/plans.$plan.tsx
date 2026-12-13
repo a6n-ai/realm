@@ -1,7 +1,9 @@
 import { buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { Explore } from "../../components/catalog/explore";
 import { byCategory, Crumbs, DishList, Missing, SizeTable, TEXT_LINK } from "../../components/catalog/parts";
+import { PlanPicture } from "../../components/catalog/pictures";
 import { CARD, PAGE } from "../../components/home/parts";
 import { planPageFn } from "../../lib/catalog/public.fns";
 import { breadcrumbs, pageHead, structuredData } from "../../lib/site";
@@ -56,6 +58,7 @@ function Plan() {
       <Crumbs trail={[{ label: "Meal plans", to: "/plans" }]} current={plan.name} />
       <div className="grid gap-8 pt-4 lg:grid-cols-2 lg:items-start lg:gap-16 lg:pt-8">
         <header>
+          <PlanPicture plan={plan} eager className="mb-8 w-44 lg:w-56" />
           <h1 className="type-h2 font-bold text-balance sm:type-h1">{plan.name} meal plan</h1>
           {plan.description && <p className="mt-4 type-body">{plan.description}</p>}
           {meals.length > 0 && <p className="mt-4 type-body text-muted-foreground">Pick your meals: {meals.join(", ").toLowerCase()}.</p>}
@@ -87,6 +90,7 @@ function Plan() {
           ))}
         </nav>
       )}
+      <Explore className="pt-14" />
     </main>
   );
 }

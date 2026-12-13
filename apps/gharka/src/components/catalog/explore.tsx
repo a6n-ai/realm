@@ -1,0 +1,33 @@
+import { cn } from "@foundry/ui/cn";
+import { Link } from "@tanstack/react-router";
+import { ArrowRight } from "lucide-react";
+import dalPlate from "../../assets/plates/dal-tadka.webp";
+import planPlate from "../../assets/plates/balanced.webp";
+import { CARD, Plate, SplitTitle } from "../home/parts";
+
+const WAYS = [
+  { to: "/plans", title: "All meal plans", body: "Sizes, calories and the price for a day.", plate: planPlate },
+  { to: "/dishes", title: "Every dish", body: "What we cook and what goes in it.", plate: dalPlate },
+] as const;
+
+/** The way into the catalogue from any public page. `here` drops the card for the page already open. */
+export function Explore({ className, here }: { className?: string; here?: (typeof WAYS)[number]["to"] }) {
+  return (
+    <section aria-label="Plans and dishes" className={className}>
+      <SplitTitle lead="Plans and dishes," rest="all in one place" />
+      <ul className="mt-5 grid gap-4 sm:grid-cols-2 sm:gap-6">
+        {WAYS.filter((w) => w.to !== here).map((w) => (
+          <li key={w.to} data-card className={cn(CARD, "relative flex items-center gap-4 p-4 sm:p-6")}>
+            <Plate src={w.plate} className="w-24 sm:w-36" />
+            <div className="min-w-0 flex-1">
+              <h3 className="type-h3 font-semibold">{w.title}</h3>
+              <p className="mt-1 type-body-s text-muted-foreground">{w.body}</p>
+            </div>
+            <ArrowRight aria-hidden className="size-5 shrink-0" />
+            <Link to={w.to} aria-label={w.title} className="absolute inset-0 rounded-[1.75rem] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

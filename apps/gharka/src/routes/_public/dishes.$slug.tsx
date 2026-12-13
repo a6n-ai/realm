@@ -2,7 +2,10 @@ import { buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useState } from "react";
+import { Explore } from "../../components/catalog/explore";
 import { Crumbs, DishList, Missing } from "../../components/catalog/parts";
+import { DishPicture } from "../../components/catalog/pictures";
+import { PHOTOS } from "../../components/home/content";
 import { CARD, DietMark, PAGE, Pill } from "../../components/home/parts";
 import type { PublicDishDetail } from "../../lib/catalog/public";
 import { dishPageFn } from "../../lib/catalog/public.fns";
@@ -58,6 +61,7 @@ function Dish() {
     <main className={cn(PAGE, "pb-16")}>
       <Crumbs trail={[{ label: "Dishes", to: "/dishes" }]} current={dish.name} />
       <header className="max-w-3xl pt-4 lg:pt-8">
+        {(dish.image || PHOTOS.has(dish.name.toLowerCase())) && <DishPicture name={dish.name} image={dish.image} className="mb-8 w-44 lg:w-56" />}
         <h1 className="type-h2 font-bold text-balance sm:type-h1">{dish.name}</h1>
         <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 type-label text-muted-foreground">
           <span className="flex items-center gap-2">
@@ -129,6 +133,7 @@ function Dish() {
           <DishList dishes={dish.related} />
         </section>
       )}
+      <Explore className="pt-14" />
     </main>
   );
 }

@@ -110,6 +110,9 @@ export const MENU_DAY: { meal: string; dishes: Dish[]; photosToCome?: boolean }[
   },
 ];
 
+// Photos exist only for the Figma dishes; every other dish shows the faded empty plate.
+export const PHOTOS = new Map(MENU_DAY.flatMap((s) => s.dishes).filter((d) => !d.placeholder).map((d) => [d.name.toLowerCase(), d.plate]));
+
 // The home page's "On the menu this week" picks.
 export const DISHES = [
   { ...MENU_DAY[0].dishes[0], meal: "Breakfast · South Indian", small: idliSmall },

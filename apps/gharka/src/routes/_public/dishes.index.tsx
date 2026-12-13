@@ -1,10 +1,10 @@
 import { cn } from "@foundry/ui/cn";
 import { Input } from "@foundry/ui/input";
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { byCategory, DishList } from "../../components/catalog/parts";
 import { PAGE, Pill, SplitTitle } from "../../components/home/parts";
-import { ingredientsFor } from "../../lib/catalog/public";
+import { matchesDish } from "../../lib/catalog/dish-search";
 import { dishListFn } from "../../lib/catalog/public.fns";
 import { type DishSearch, dishSearchSchema } from "../../lib/catalog/schemas";
 import { breadcrumbs, pageHead } from "../../lib/site";
@@ -34,40 +34,30 @@ export const Route = createFileRoute("/_public/dishes/")({
 
 function Dishes() {
   const { dishes, plans } = Route.useLoaderData();
-  const { q = "", plan, veg } = Route.useSearch();
+  const { q = "", plan, meal, veg } = Route.useSearch();
   const navigate = Route.useNavigate();
-  // The box keeps its own value so typing never waits for the address bar.
-  const [text, setText] = useState(q);
-  const set = (next: Partial<DishSearch>) => void navigate({ search: (s) => ({ ...s, ...next }), replace: true, resetScroll: false });
+  // While the box is in use it holds its own text, so typing never waits for the address bar;
+  // otherwise it shows the address, which a nav link or Back can change.
+  const [typed, setTyped] = useState<string>();
+  const text = typed ?? q;
+  const results = useRef<HTMLDivElement>(null);
+  const set = (next: Partial<DishSearch>) => {
+    // A shorter list must not leave the reader looking at the footer.
+    if (results.current && results.current.getBoundingClientRect().top < 0) results.current.scrollIntoView();
+    void navigate({ search: (s) => ({ ...s, ...next }), replace: true, resetScroll: false });
+  };
 
-  const needle = text.trim().toLowerCase();
-  const shown = dishes.filter(
-    (d) =>
-      (!plan || d.planKeys.includes(plan)) &&
-      (!veg || d.veg) &&
-      (!needle || d.name.toLowerCase().includes(needle) || ingredientsFor(d, plan).some((i) => i.toLowerCase().includes(needle))),
-  );
+  const shown = dishes.filter((d) => matchesDish(d, { q: text, plan, meal, veg }));
   const groups = byCategory(shown);
 
   return (
     <main className={cn(PAGE, "pb-16")}>
-      <header className="max-w-3xl pt-6 lg:pt-12">
+      <header className="max-w-3xl pt-6 pb-3 lg:pt-12">
         <SplitTitle as="h1" lead="Every dish" rest="and what goes in it" />
         <p className="mt-3 type-body text-muted-foreground">Search by dish or by ingredient. Open a dish for its nutrition on each plan.</p>
       </header>
 
-      <div role="group" aria-label="Plan" className="mt-6 flex gap-2 overflow-x-auto pb-1">
-        <Pill selected={!plan} onClick={() => set({ plan: undefined })}>
-          All plans
-        </Pill>
-        {plans.map((p) => (
-          <Pill key={p.key} selected={plan === p.key} onClick={() => set({ plan: p.key })}>
-            {p.name}
-          </Pill>
-        ))}
-      </div>
-
-      <div className="sticky top-0 z-10 -mx-5 mt-3 flex flex-col gap-2 border-b border-border bg-background/85 px-5 py-3 backdrop-blur-xl sm:-mx-8 sm:px-8 xl:-mx-20 xl:px-20 [@media(prefers-reduced-transparency:reduce)]:bg-background">
+      <div className="sticky top-0 z-20 -mx-5 flex flex-col gap-2 border-b border-border bg-background/90 px-5 py-3 backdrop-blur-xl sm:-mx-8 sm:px-8 xl:-mx-20 xl:px-20 [@media(prefers-reduced-transparency:reduce)]:bg-background">
         <div className="flex gap-2">
           <Input
             type="search"
@@ -75,49 +65,71 @@ function Dishes() {
             placeholder="Paneer, ragi, dal"
             value={text}
             maxLength={60}
+            onFocus={() => setTyped(q)}
+            onBlur={() => setTyped(undefined)}
             onChange={(e) => {
-              setText(e.target.value);
+              setTyped(e.target.value);
               set({ q: e.target.value || undefined });
             }}
-            className="h-11 max-w-md bg-card"
+            className="h-11 max-w-md min-w-0 flex-1 bg-card"
           />
           <Pill selected={Boolean(veg)} onClick={() => set({ veg: veg ? undefined : true })}>
             Veg only
           </Pill>
         </div>
-        <nav aria-label="Meals" className="flex gap-4 overflow-x-auto">
-          {groups.map((g) => (
-            <a key={g.key} href={`#${g.key}`} className="inline-flex min-h-9 shrink-0 items-center rounded-sm type-label text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
-              {g.label}
-            </a>
-          ))}
-        </nav>
-      </div>
-
-      <p aria-live="polite" className="pt-4 type-caption text-muted-foreground">
-        {shown.length} of {dishes.length} dishes
-      </p>
-      {groups.map((g) => (
-        <section key={g.key} id={g.key} aria-label={g.label} className="scroll-mt-32 pt-8">
-          <h2 className="pb-3 type-h2 font-bold">{g.label}</h2>
-          <DishList dishes={g.dishes} plan={plan} />
-        </section>
-      ))}
-      {!shown.length && (
-        <div className="py-16 text-center">
-          <p className="type-body">No dish matches.</p>
-          <div className="mt-3">
-            <Pill
-              onClick={() => {
-                setText("");
-                set({ q: undefined, plan: undefined, veg: undefined });
-              }}
-            >
-              Show all dishes
+        <div className="flex gap-2 overflow-x-auto p-0.5">
+          <select
+            aria-label="Plan"
+            value={plan ?? ""}
+            onChange={(e) => set({ plan: e.target.value || undefined })}
+            className={cn("min-h-11 shrink-0 rounded-full border px-4 type-label font-medium focus-visible:outline-2 focus-visible:outline-ring", plan ? "border-ink bg-ink text-cream" : "border-border bg-card")}
+          >
+            <option value="">All plans</option>
+            {plans.map((p) => (
+              <option key={p.key} value={p.key}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+          <div role="group" aria-label="Meal" className="flex gap-2">
+            <Pill selected={!meal} onClick={() => set({ meal: undefined })}>
+              All meals
             </Pill>
+            {byCategory(dishes).map((g) => (
+              <Pill key={g.key} selected={meal === g.key} onClick={() => set({ meal: g.key })}>
+                {g.label}
+              </Pill>
+            ))}
           </div>
         </div>
-      )}
+      </div>
+
+      <div ref={results}>
+        <p aria-live="polite" className="pt-4 type-caption text-muted-foreground">
+          {shown.length} of {dishes.length} dishes
+        </p>
+        {groups.map((g) => (
+          <section key={g.key} aria-label={g.label} className="pt-8">
+            <h2 className="pb-4 type-h2 font-bold">{g.label}</h2>
+            <DishList dishes={g.dishes} plan={plan} />
+          </section>
+        ))}
+        {!shown.length && (
+          <div className="py-16 text-center">
+            <p className="type-body">No dish matches.</p>
+            <div className="mt-3">
+              <Pill
+                onClick={() => {
+                  setTyped(undefined);
+                  set({ q: undefined, plan: undefined, meal: undefined, veg: undefined });
+                }}
+              >
+                Show all dishes
+              </Pill>
+            </div>
+          </div>
+        )}
+      </div>
     </main>
   );
 }

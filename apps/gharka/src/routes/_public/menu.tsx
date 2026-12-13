@@ -3,16 +3,14 @@ import { cn } from "@foundry/ui/cn";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import emptyPlate from "../../assets/plates/empty.webp";
-import { type Dish, FROM_PRICE, MEALS, MENU_DAY, PLANS, type PlanId } from "../../components/home/content";
+import { Explore } from "../../components/catalog/explore";
+import { type Dish, FROM_PRICE, MEALS, PHOTOS, PLANS, type PlanId } from "../../components/home/content";
 import { DateTile, DietMark, MenuDishCard, Pill, SplitTitle } from "../../components/home/parts";
 import { addDays, isDeliveryDay, startWindow, toIso } from "../../lib/plan-builder";
 import { pageHead } from "../../lib/site";
 import { publicMenuFn, publicRulesFn } from "../../lib/kitchen/public.fns";
 import type { BusinessRules } from "../../lib/rules";
 import { getSiteUrls } from "../../lib/site.fns";
-
-// Photos exist only for the Figma dishes; every other dish shows the faded empty plate.
-const PHOTOS = new Map(MENU_DAY.flatMap((s) => s.dishes).filter((d) => !d.placeholder).map((d) => [d.name.toLowerCase(), d.plate]));
 
 function mondayOf(now: number, rules: BusinessRules) {
   const { today } = startWindow(new Date(now), rules);
@@ -93,6 +91,7 @@ function Menu() {
           </ul>
         </section>
       ))}
+      <Explore />
       <section className="flex flex-col items-start justify-between gap-5 rounded-[1.75rem] bg-brand px-6 py-8 sm:flex-row sm:items-center sm:px-10">
         <div className="flex flex-col gap-1">
           <h2 className="type-h3 font-semibold text-cream">Hungry yet?</h2>

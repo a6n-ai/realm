@@ -70,9 +70,15 @@ export type RecipeInput = z.infer<typeof recipeSchema>;
 
 // The last part of a public address: a dish's slug or a plan's key.
 export const publicSlugSchema = z.object({ slug: z.string().min(1).max(160) });
+// The address bar is read as JSON, so `?q=5` and `?veg=1` arrive as numbers.
 export const dishSearchSchema = z.object({
-  q: z.string().max(60).optional().catch(undefined),
+  q: z.coerce.string().max(60).optional().catch(undefined),
   plan: z.string().max(32).optional().catch(undefined),
-  veg: z.literal(true).optional().catch(undefined),
+  meal: z.string().max(32).optional().catch(undefined),
+  veg: z
+    .union([z.literal(true), z.literal(1), z.literal("1")])
+    .transform(() => true as const)
+    .optional()
+    .catch(undefined),
 });
 export type DishSearch = z.infer<typeof dishSearchSchema>;
