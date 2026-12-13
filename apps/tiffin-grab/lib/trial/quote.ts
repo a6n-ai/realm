@@ -6,10 +6,10 @@ import { effectivePrice } from "@/lib/pricing/meal-size-discount";
 import { assertPersons, buildDeliveryChargeConfig, catalogWaivers, planFoodCategory } from "@/lib/pricing/build-catalog";
 import type { PricingCatalog, PricingSelections } from "@/lib/pricing/types";
 import { getTrialSettings } from "@/lib/trial/trial-settings.service";
-import { appToday } from "@/lib/dates/start-date";
 import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
 import { categoryRules } from "@/lib/catalog/category-rules";
 import { assertTrialStart, durationWeeksCovering, orderedTrialWeekdays, resolveTrialDays, resolveTrialMeals, trialDeliveryDates, trialSendDays } from "./schedule";
+import { orderToday } from "@/lib/dates/order-today";
 
 export type TrialQuote = {
   dates: string[];
@@ -31,13 +31,14 @@ export async function quoteTrial(
   snapshot: CatalogSnapshot,
   selections: PricingSelections,
   /** The day start rules count from. */
-  startBase: Date = appToday(snapshot.timezone, snapshot.cutoffHour),
+  startBase?: Date,
 ): Promise<TrialQuote> {
   const meal = snapshot.mealSizes.find((m) => m.publicId === selections.mealSizeId);
   if (!meal?.trial) throw new ValidationError("This meal isn't a trial");
   if (meal.custom) throw new ValidationError("A custom meal can't be a trial");
 
   const foodCategory = planFoodCategory(snapshot, meal.planKey);
+  const from = startBase ?? orderToday(snapshot, foodCategory);
   const settings = await getTrialSettings(await resolveRequestOrg(), foodCategory);
   const weekdays = trialSendDays(settings.weekdays, meal.servesWeekends, meal.allowedDays);
   if (settings.maxDays == null || settings.maxDays < 1 || weekdays.length === 0) {
@@ -56,12 +57,12 @@ export async function quoteTrial(
     meals = resolveTrialMeals(settings, selections.trialDays);
     sendDays = weekdays;
     length = 1;
-    assertTrialStart(selections.startDate, sendDays, startBase);
+    assertTrialStart(selections.startDate, sendDays, from);
     dates = [selections.startDate];
   } else {
     if (selections.unitsPerDelivery !== undefined) throw new ValidationError("A plan by eating days has no meal split");
     ({ sendDays, length } = resolveTrialDays(weekdays, settings.maxDays, selections.eatingDays, selections.trialDays, settings.minUnits ?? 1));
-    assertTrialStart(selections.startDate, sendDays, startBase);
+    assertTrialStart(selections.startDate, sendDays, from);
     dates = trialDeliveryDates(selections.startDate, length, sendDays);
   }
 

@@ -28,6 +28,8 @@ import { cancelOpenIntent } from "../payments/stripe-expiry";
 import { openTiffinCount } from "../deliveries/tiffin-counts";
 import { lockOrder } from "./order-lock";
 import { isQuantityOrder } from "./ordering";
+import { cutoffSettingsFor } from "@/lib/settings/cutoff-hour";
+import { planFoodCategory } from "./order-window";
 
 const log = createLogger("order-addons.service");
 
@@ -224,7 +226,7 @@ export async function addonLinkShare(paymentPublicId: string): Promise<AddonLink
 // The awaiting payment that carries a priced request until the next cutoff (see addOrderAddons).
 async function insertAddonLink(tx: Tx, p: Priced, actorId: bigint | null): Promise<string> {
   const { order, pricing } = p;
-  const settings = await getAppSettings();
+  const settings = cutoffSettingsFor(await getAppSettings(), await planFoodCategory(tx, order.planId));
   const now = Date.now();
   const addonRequest: AddonRequest = {
     selections: p.addons.map((a) => ({ key: a.key, qty: a.qty, pricePerTiffin: a.pricePerTiffin })),

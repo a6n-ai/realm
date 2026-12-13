@@ -1,3 +1,4 @@
+import type { WeeklyCutoff } from "@/lib/settings/cutoff-hour";
 import type { Ordering, PlanType } from "@/db/schema/enums";
 import type { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 
@@ -133,6 +134,7 @@ export interface CatalogSnapshot {
   timezone?: string;
   // App-settings cutoff hour: after it, tomorrow is no longer a start date.
   cutoffHour?: number;
+  weeklyCutoffs?: Readonly<Record<string, WeeklyCutoff>>;
   // The hour without temporary changes: for the public website.
   standingCutoffHour?: number;
   maxTiffinsPerWeek?: number;
@@ -192,6 +194,7 @@ export interface ClientCatalogSnapshot {
   timezone?: string;
   // App-settings cutoff hour: after it, tomorrow is no longer a start date.
   cutoffHour?: number;
+  weeklyCutoffs?: Readonly<Record<string, WeeklyCutoff>>;
   maxTiffinsPerWeek?: number;
   discounts?: CatalogDiscount[];
   waivers?: CatalogWaiver[];
@@ -259,6 +262,7 @@ export function toClientCatalog(snapshot: CatalogSnapshot): ClientCatalogSnapsho
     minTiffinsPerWeek: snapshot.minTiffinsPerWeek,
     timezone: snapshot.timezone,
     cutoffHour: snapshot.cutoffHour,
+    weeklyCutoffs: snapshot.weeklyCutoffs,
     maxTiffinsPerWeek: snapshot.maxTiffinsPerWeek,
     discounts: snapshot.discounts,
     waivers: snapshot.waivers,

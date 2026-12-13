@@ -45,6 +45,8 @@ import { getAppSettings } from "@/lib/settings";
 import { listAssignableStaff } from "@/lib/staff/assignable-staff";
 import { canReassign } from "@/lib/staff/reassign";
 import { earliestTrialIso } from "@/lib/trial/schedule";
+import { orderToday } from "@/lib/dates/order-today";
+import { planFoodCategory } from "@/lib/orders/order-window";
 
 // The record for one order, shared by both apps. The page guard (order:read) stays in each app. Payments and
 // owed money need finance:read, complimentary tiffins and delivery status changes order:manage. Each app queues
@@ -331,7 +333,7 @@ export async function orderDetailData(id: string, { week, free }: { week?: strin
 
   const notStarted = startBlocker == null;
   const startDays = order.trialLength != null ? (order.trialWeekdays ?? []) : (counts?.deliveryWeekdays ?? []);
-  const startToday = appToday(settings.timezone, settings.cutoffHour);
+  const startToday = orderToday(settings, await planFoodCategory(db, order.planId));
   const calendarToday = appToday(settings.timezone);
   const startDate = {
     blockedReason: startBlocker,

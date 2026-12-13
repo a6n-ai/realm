@@ -9,7 +9,7 @@ import { db, type Tx } from "@/db/client";
 import { deliveries, deliveryCategorySwaps, deliveryExtraTiffins, deliveryFrequencies, deliveryMoves, deliveryZones, orderActivities, orders, plans, users } from "@/db/schema";
 import { mealSizeAllowedDays, mealSizeServesWeekends } from "./weekend-dish";
 import { getAppSettings } from "@/lib/settings";
-import { cutoffAtFor } from "@/lib/settings/cutoff-hour";
+import { cutoffAtFor, cutoffSettingsFor } from "@/lib/settings/cutoff-hour";
 import { allowedDaysError, orderDeliveryDays, planDaysError, planDeliveryDays, planWeek, type DayOfWeek, type TrialDays } from "@/lib/deliveries/schedule/delivery-days";
 import { subscriptionDeliveryDates } from "@/lib/deliveries/schedule/delivery-dates";
 import { trialDeliveryDates } from "@/lib/trial/schedule";
@@ -170,7 +170,7 @@ export async function materializeDeliveries(tx: Tx, order: Order): Promise<numbe
     }
   }
 
-  const settings = await getAppSettings();
+  const settings = cutoffSettingsFor(await getAppSettings(), await planFoodCategory(tx, order.planId));
   const created = await tx.insert(deliveries).values(rows.map((r) => ({
     orderId: order.id,
     deliveryDate: r.deliveryDate,
@@ -754,7 +754,7 @@ export async function shiftMissedDeliveries(
   const [order] = await tx.select().from(orders).where(eq(orders.id, orderId)).limit(1);
   if (!order) return [];
 
-  const settings = await getAppSettings();
+  const settings = cutoffSettingsFor(await getAppSettings(), await planFoodCategory(tx, order.planId));
   const { timezone } = settings;
   const today = appTodayIso(timezone);
 
@@ -855,8 +855,8 @@ export async function rescheduleDelivery(
     if (row.status === "scheduled") {
       assertMutable(row);
     }
-    const settings = await getAppSettings();
-    const { timezone } = settings;
+    const rules = await getAppSettings();
+    const { timezone } = rules;
     const lapsed = (await lapsedPauseDates(tx, [orderId])).get(orderId);
     const awaitingReconcile = row.status === "skipped" && holdAwaitingReconcile(
       { cutoffAt: row.cutoffAt, date: row.deliveryDate, optimoCompletionStatus: row.optimoCompletionStatus, lapsedPause: isLapsedPause(row, lapsed) },
@@ -868,6 +868,7 @@ export async function rescheduleDelivery(
     }
 
     const order = await assertPlanEditable(tx, orderId, "This subscription can no longer be rescheduled");
+    const settings = cutoffSettingsFor(rules, await planFoodCategory(tx, order.planId));
 
     const [freq] = await tx.select({ key: deliveryFrequencies.key, weekdays: deliveryFrequencies.weekdays }).from(deliveryFrequencies)
       .where(eq(deliveryFrequencies.id, order.frequencyId)).limit(1);
@@ -1055,7 +1056,7 @@ export async function redeliverTrip(
     if (row.status !== "scheduled") throw new ValidationError(`Cannot re-deliver a ${row.status} delivery`);
 
     const order = await assertPlanEditable(tx, orderId, "This subscription can no longer be re-delivered");
-    const settings = await getAppSettings();
+    const settings = cutoffSettingsFor(await getAppSettings(), await planFoodCategory(tx, order.planId));
     const { timezone } = settings;
     const today = appTodayIso(timezone);
 
@@ -1126,7 +1127,7 @@ export async function grantComplimentaryTiffin(
     const blocked = complimentaryBlocker(order.status, (await orderPaymentStatuses(tx, [order.id])).get(order.id) ?? []);
     if (blocked) throw new ValidationError(blocked);
 
-    const settings = await getAppSettings();
+    const settings = cutoffSettingsFor(await getAppSettings(), await planFoodCategory(tx, order.planId));
     const { timezone } = settings;
     const day = weekdayKey(parseIsoDateUtc(input.date));
     const allowedErr = allowedDaysError([day as DayOfWeek], await mealSizeAllowedDays(order.mealSizeId, tx));

@@ -19,7 +19,7 @@ import { enqueueNotification } from "@/lib/notifications/enqueue";
 import { orderTemplateVars } from "@/lib/notifications/events";
 import { notificationTables } from "@/lib/notifications/tables";
 import { getAppSettings } from "@/lib/settings";
-import { cutoffAtFor } from "@/lib/settings/cutoff-hour";
+import { cutoffAtFor, cutoffSettingsFor } from "@/lib/settings/cutoff-hour";
 import { getDefaultOrgId } from "../services/organizations.service";
 import { removeStopsBestEffort, type OptimoSyncedRow } from "../optimoroute/stops";
 import { applyHolidaysToOrder, placeHolidayExtras, undoHolidayForOrder, type HolidayApplied, type HolidayUndone } from "./holiday-apply";
@@ -297,7 +297,7 @@ export async function removeHoliday(publicId: string, actorId: bigint | null, vi
   if (holiday.date <= (await today())) throw new ValidationError("Only a future holiday can be removed");
   // A day whose cutoff has passed cannot be put back on the schedule, so removal would strand its tiffin.
   const settings = await getAppSettings();
-  if (isCutoffPassed(cutoffAtFor(holiday.date, settings), Date.now())) {
+  if (isCutoffPassed(cutoffAtFor(holiday.date, cutoffSettingsFor(settings, null)), Date.now())) {
     throw new ValidationError(`This holiday can no longer be removed: the cutoff for ${humanDate(holiday.date)} has passed.`);
   }
 

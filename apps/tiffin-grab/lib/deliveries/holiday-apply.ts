@@ -9,7 +9,7 @@ import { deliveries, deliveryCategorySwaps, deliveryDishPicks, deliveryExtraTiff
 import { openPlanDays } from "@/lib/deliveries/next-open-day";
 import { humanDate } from "@/lib/deliveries/view";
 import { getAppSettings } from "@/lib/settings";
-import { cutoffAtFor, type CutoffSettings } from "@/lib/settings/cutoff-hour";
+import { cutoffAtFor, cutoffSettingsFor, type CutoffSettings } from "@/lib/settings/cutoff-hour";
 import type { Tx } from "@/db/client";
 import { loadPlanDays, materializeDeliveries } from "./deliveries.service";
 import type { OptimoSyncedRow } from "../optimoroute/stops";
@@ -84,7 +84,7 @@ async function insertExtras(tx: Tx, order: Order, source: { id: bigint; tiffinUn
  */
 export async function applyHolidaysToOrder(tx: Tx, order: Order, actorId: bigint | null): Promise<HolidayApplied[]> {
   if (!order.organizationId || isPlanClosed(order)) return [];
-  const cut = await getAppSettings();
+  const cut = cutoffSettingsFor(await getAppSettings(), await planFoodCategory(tx, order.planId));
   const now = Date.now();
   const holidays = await upcomingHolidays(tx, order.organizationId, zonedDateIso(now, cut.timezone));
   if (holidays.size === 0) return [];
@@ -215,7 +215,7 @@ export async function undoHolidayForOrder(tx: Tx, orderId: bigint, holidayId: bi
  * fact, as long as its tiffins are still on it: the normal Move refuses a trial, so this is staff's only tool.
  */
 export async function placeHolidayExtras(tx: Tx, order: Order, sourceId: bigint, fromDate: string, actorId: bigint | null): Promise<string[]> {
-  const cut = await getAppSettings();
+  const cut = cutoffSettingsFor(await getAppSettings(), await planFoodCategory(tx, order.planId));
   const today = appTodayIso(cut.timezone);
   if (!isRealDate(fromDate)) throw new ValidationError("Pick a valid date");
   if (fromDate < today) throw new ValidationError("Pick today or a later date");

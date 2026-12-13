@@ -42,7 +42,7 @@ import { scheduleWrite } from "../deliveries/holiday-apply";
 import { ledgerService } from "../payments/ledger.service";
 import { assertStartable } from "./order-window";
 import { matchCustomerAccounts, provisionCustomerByPhone, STAFF_ACCOUNT_MESSAGE } from "../services/customers.service";
-import { appToday, frequencyStartDays, validateStartDate } from "@/lib/dates/start-date";
+import { frequencyStartDays, validateStartDate } from "@/lib/dates/start-date";
 import {
   lockAndQuoteCoinRedemption,
   balanceInTx,
@@ -63,6 +63,7 @@ import { isProduction } from "@/lib/runtime/env";
 import type { Utm } from "@/lib/utm";
 import { lockUser } from "@/lib/identity/lock-user";
 import { lockOrder } from "./order-lock";
+import { orderToday } from "@/lib/dates/order-today";
 
 const log = createLogger("orders.service");
 
@@ -229,12 +230,12 @@ export async function createOrder(
   } = opts;
   const snapshot = await loadCatalogSnapshot(orgId);
   // Staff included: a day past its cutoff has already been routed and cooked without this plan.
-  const startBase = appToday(snapshot.timezone, snapshot.cutoffHour);
 
   const plan = snapshot.plans.find((p) => p.key === input.planKey);
   if (!plan) throw new ValidationError("Invalid plan");
   const mealSize = snapshot.mealSizes.find((m) => m.publicId === input.selections.mealSizeId);
   if (!mealSize) throw new ValidationError("Invalid meal size");
+  const startBase = orderToday(snapshot, plan.foodCategory);
   if (snapshot.plans.find((p) => p.key === mealSize.planKey)?.foodCategory !== plan.foodCategory) {
     throw new ValidationError("This meal size isn't part of that plan");
   }

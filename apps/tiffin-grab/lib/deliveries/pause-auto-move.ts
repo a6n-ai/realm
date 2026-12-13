@@ -16,6 +16,7 @@ import { holidayForOrderDate } from "./holiday-dates";
 import { isWeeklyOrder, loadPlanDays, rescheduleDelivery } from "./deliveries.service";
 import { otherPlanDays, planFoodCategory } from "../orders/order-window";
 import { isLapsedPause, lapsedPauseDates, type Reader } from "./pause-state";
+import { cutoffSettingsFor } from "@/lib/settings/cutoff-hour";
 
 const log = createLogger("pause-auto-move");
 
@@ -54,7 +55,7 @@ const eatDates = (rows: { deliveryDate: string; coversDates: string[] | null }[]
 async function endOfPlanDate(orderId: bigint): Promise<string | null> {
   const [order] = await db.select().from(orders).where(eq(orders.id, orderId)).limit(1);
   if (!order) return null;
-  const settings = await getAppSettings();
+  const settings = cutoffSettingsFor(await getAppSettings(), await planFoodCategory(db, order.planId));
   const { timezone } = settings;
   const now = Date.now();
   const today = zonedDateIso(now, timezone);

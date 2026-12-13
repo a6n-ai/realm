@@ -12,6 +12,7 @@ export function orderFormCatalog(catalog: Awaited<ReturnType<typeof loadCatalogS
     minTiffinsPerWeek: catalog.minTiffinsPerWeek,
     timezone: catalog.timezone,
     cutoffHour: catalog.cutoffHour,
+    weeklyCutoffs: catalog.weeklyCutoffs,
     maxTiffinsPerWeek: catalog.maxTiffinsPerWeek,
     durations: catalog.durations.map((d) => ({
       weeks: d.weeks,

@@ -26,6 +26,9 @@ export const foodCategories = pgTable("food_categories", {
   minUnitsPerWeek: integer("min_units_per_week"),
   maxUnitsPerWeek: integer("max_units_per_week"),
   baseDeliveryCharge: numeric("base_delivery_charge", { precision: 10, scale: 2 }),
+  // Both set: the category closes its Monday delivery week on that weekday of the week before. Empty: the day before each delivery.
+  cutoffWeekday: text("cutoff_weekday").$type<"mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun">(),
+  cutoffHour: integer("cutoff_hour"),
   organizationId: text("organization_id").references(() => organization.id),
 }, (t) => [
   check("food_categories_min_units_positive", sql`${t.minUnitsPerWeek} >= 1`),

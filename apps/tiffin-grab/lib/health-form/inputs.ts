@@ -6,6 +6,7 @@ import { healthTrial, type HealthTrial, type ReleasedMealWeek } from "@/lib/heal
 import { releasedMealWeeks } from "@/lib/menu/released-meal-weeks";
 import { getTrialSettings } from "@/lib/trial/trial-settings.service";
 import { loadBuilderInputs } from "@/lib/wizard/builder-inputs";
+import { todayFor } from "@/lib/dates/order-today";
 
 export type HealthFormInputs = {
   client: ClientCatalogSnapshot;
@@ -30,7 +31,7 @@ export async function loadHealthFormInputs(orgId: string | null, mode: PlanType)
     rules: categoryRules(catalog, category),
     trial: healthTrial(trialSettings),
     weeks,
-    today,
+    today: todayFor(today, catalog, category),
     // Temporary: Mon Dec 14 2026 is not offered until the weekly cutoff setting ships.
     holidayDates: [...holidayDates, "2026-12-14"],
   };

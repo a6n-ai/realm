@@ -58,10 +58,11 @@ import { assertReassignAllowed, resolveAssignableOwner } from "../staff/reassign
 import { eatingDaysError, orderDeliveryDays, planDaysError, planDeliveryDays, planWeek, type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { mealSizeAllowedDays, mealSizeServesWeekends } from "../deliveries/weekend-dish";
 import { getAppSettings } from "@/lib/settings";
-import { cutoffAtFor } from "@/lib/settings/cutoff-hour";
+import { cutoffAtFor, cutoffSettingsFor } from "@/lib/settings/cutoff-hour";
 import { lockOrder, withOrderLock } from "./order-lock";
 import { enqueueOrderNotice } from "@/lib/notifications/order-notice";
 import { isQuantityOrder } from "./ordering";
+import { orderToday } from "@/lib/dates/order-today";
 
 export const START_PAST_CUTOFF = "This plan has started: its first delivery is past the cutoff";
 export const START_PUSHED_TO_OPTIMO = "Deliveries are already pushed to OptimoRoute, so the start can't move";
@@ -464,12 +465,13 @@ class OrdersService extends SessionUpdatableService<typeof orders> {
       const [freq] = await tx.select({ key: deliveryFrequencies.key }).from(deliveryFrequencies)
         .where(eq(deliveryFrequencies.id, order.frequencyId)).limit(1);
       if (!freq) throw new ValidationError("Delivery frequency not found");
+      const cut = cutoffSettingsFor(settings, await planFoodCategory(tx, order.planId));
       const rows = buildBoundedDeliveryRows({
         startDate,
         trips: tripsFor(freq.key, (order.eatingDays ?? []) as DayOfWeek[]),
         persons: order.persons,
         targetTiffinCount: order.tiffinCount,
-      }).map((r) => ({ ...r, cutoffAt: cutoffAtFor(r.deliveryDate, settings) }));
+      }).map((r) => ({ ...r, cutoffAt: cutoffAtFor(r.deliveryDate, cut) }));
       if (!rows.length) throw new ValidationError("This plan has no tiffins left to schedule");
       assertFirstDeliveryOpen(rows[0]);
       // Bounded rows can run past durationWeeks; cover the span they actually occupy.
@@ -549,8 +551,9 @@ class OrdersService extends SessionUpdatableService<typeof orders> {
       .innerJoin(deliveryFrequencies, eq(deliveryFrequencies.id, orders.frequencyId))
       .where(eq(orders.publicId, publicId)).limit(1);
     if (!order) return null;
-    const { timezone, cutoffHour } = await getAppSettings();
-    const today = appToday(timezone, cutoffHour);
+    const settings = await getAppSettings();
+    const { timezone } = settings;
+    const today = orderToday(settings, order.foodCategory);
     const trial = order.trialLength != null;
     const allowedDays = trial ? (order.trialWeekdays ?? []) : frequencyStartDays({ key: order.frequencyKey, weekdays: order.frequencyWeekdays });
     const tomorrow = trial ? earliestTrialIso(today, allowedDays) : addDaysIso(utcIso(today), 1);
@@ -610,7 +613,9 @@ class OrdersService extends SessionUpdatableService<typeof orders> {
       if (blocker) throw new ValidationError(blocker);
       if (startDate === order.startDate) return;
       if (reset) await tx.delete(mealSelections).where(eq(mealSelections.orderId, order.id));
-      const today = force ? appToday(timezone) : appToday(timezone, cutoffHour);
+      const category = await planFoodCategory(tx, order.planId);
+      const cut = cutoffSettingsFor(settings, category);
+      const today = force ? appToday(timezone) : orderToday(settings, category);
       if (order.trialLength != null) {
         assertTrialStart(startDate, order.trialWeekdays ?? [], today);
       } else {
@@ -644,7 +649,7 @@ class OrdersService extends SessionUpdatableService<typeof orders> {
             ...r,
             orderId: order.id,
             status: "scheduled" as const,
-            cutoffAt: cutoffAtFor(r.deliveryDate, settings),
+            cutoffAt: cutoffAtFor(r.deliveryDate, cut),
             organizationId: order.organizationId,
           })));
         }
@@ -687,6 +692,7 @@ class OrdersService extends SessionUpdatableService<typeof orders> {
       }
       if (order.trialLength != null) throw new ValidationError("A trial's days come from its trial schedule");
       if (isQuantityOrder(order)) throw new ValidationError("A meal plan has no eating days to change");
+      const cut = cutoffSettingsFor(settings, await planFoodCategory(tx, order.planId));
 
       // WordPress plans all ride the 5-day route; one imported as MWF moves onto it here.
       const [freq] = await tx.select({ id: deliveryFrequencies.id, key: deliveryFrequencies.key, weekdays: deliveryFrequencies.weekdays }).from(deliveryFrequencies)
@@ -749,7 +755,7 @@ class OrdersService extends SessionUpdatableService<typeof orders> {
             deliveryDate: c.deliveryDate,
             tiffinUnits,
             coversDates: c.coversDates.slice(0, Math.ceil(tiffinUnits / order.persons)),
-            cutoffAt: cutoffAtFor(c.deliveryDate, settings),
+            cutoffAt: cutoffAtFor(c.deliveryDate, cut),
           });
           left -= tiffinUnits;
         }
@@ -766,7 +772,7 @@ class OrdersService extends SessionUpdatableService<typeof orders> {
         for (const [i, r] of tail.entries()) {
           const to = free[i];
           if (!to || to >= r.deliveryDate) break;
-          await tx.update(deliveries).set({ deliveryDate: to, coversDates: r.coversDates && [to], cutoffAt: cutoffAtFor(to, settings) })
+          await tx.update(deliveries).set({ deliveryDate: to, coversDates: r.coversDates && [to], cutoffAt: cutoffAtFor(to, cut) })
             .where(eq(deliveries.id, r.id));
           await tx.update(deliveryMoves).set({ toEatDate: to })
             .where(and(eq(deliveryMoves.toDeliveryId, r.id), eq(deliveryMoves.toEatDate, r.deliveryDate)));

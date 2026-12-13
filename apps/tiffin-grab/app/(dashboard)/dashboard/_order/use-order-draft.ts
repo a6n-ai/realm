@@ -20,7 +20,6 @@ import type { AdminOrderCreated } from "./admin-order-created-dialog";
 import { eatingDaysError, frequencyFits, type DayOfWeek, WEEK_DAYS } from "@/lib/deliveries/schedule/delivery-days";
 import { DEFAULT_EATING_DAYS, tiffinBounds } from "@/lib/wizard/selections";
 import { orderFormSchema, type OrderFormInput, type OrderFormValues } from "./order-schema";
-import { appToday } from "@/lib/dates/start-date";
 import { earliestTrialIso, nextTrialStart, trialSendDays, type TrialSettings } from "@/lib/trial/schedule";
 import { convertInquiry, customerOrderContext, orderFormDeliveryOptions, previewPrice, repCouponInfo, trialFormSettings, type CustomerOrderContext, type RepCouponInfo, type StaffCoinPreview, type StaffPricePreview, type StaffCouponPreview } from "./actions";
 import { plannedSchedule } from "@/components/wizard/schedule-card";
@@ -35,6 +34,7 @@ import { formatMoney } from "@foundry/commons";
 import { HEALTH_BRAND_NAME } from "@/lib/brand";
 import { useAppCurrency } from "@/components/app-currency";
 import { toast } from "@foundry/ui/toast";
+import { orderToday } from "@/lib/dates/order-today";
 
 export type EnabledSlot = { key: string; label: string };
 
@@ -268,8 +268,8 @@ export function useOrderDraft({
   const trialWeekdays = trialSettings ? trialSendDays(trialSettings.weekdays, selectedSize?.servesWeekends ?? true, selectedSize?.allowedDays) : [];
   const trialOpen = isTrial && trialSettings?.maxDays != null && trialSettings.maxDays >= 1 && trialWeekdays.length > 0;
   const baseMinStart = isTrial && trialSettings
-    ? earliestTrialIso(appToday(catalog.timezone, catalog.cutoffHour), trialWeekdays)
-    : addDaysIso(utcIso(appToday(catalog.timezone, catalog.cutoffHour)), 1);
+    ? earliestTrialIso(orderToday(catalog, planFoodCategory), trialWeekdays)
+    : addDaysIso(utcIso(orderToday(catalog, planFoodCategory)), 1);
   const renewalBound = renewFrom != null && renewFrom > baseMinStart;
   const minStart = renewalBound ? renewFrom : baseMinStart;
   // The renewal date itself may fall on a non-start day; offer the first one on/after it.

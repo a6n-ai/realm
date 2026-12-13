@@ -5,8 +5,8 @@ import { asc, isNull } from "drizzle-orm";
 import type { Country as CountryCode } from "react-phone-number-input";
 import { configCache } from "@/lib/cache";
 import { db, type Tx } from "@/db/client";
-import { APP_DEFAULTS, app, cutoffChanges } from "@/db/schema";
-import { cutoffHourOn, type CutoffChange, type CutoffSettings } from "./cutoff-hour";
+import { APP_DEFAULTS, app, cutoffChanges, foodCategories } from "@/db/schema";
+import { cutoffHourOn, type CutoffChange, type CutoffRules, type WeeklyCutoff } from "./cutoff-hour";
 import { SessionUpdatableService } from "@/lib/services/session-service";
 
 // app_settings is a single global row read on hot paths (cutoff calc, every
@@ -45,17 +45,23 @@ const liveCutoffChanges = (tx: Tx | typeof db = db): Promise<CutoffChange[]> =>
   tx.select({ fromDate: cutoffChanges.fromDate, untilDate: cutoffChanges.untilDate, hour: cutoffChanges.hour, createdAt: cutoffChanges.createdAt })
     .from(cutoffChanges).where(isNull(cutoffChanges.cancelledAt)).orderBy(asc(cutoffChanges.createdAt), asc(cutoffChanges.id));
 
+async function weeklyCutoffs(tx: Tx | typeof db = db): Promise<Record<string, WeeklyCutoff>> {
+  const rows = await tx.select({ key: foodCategories.key, weekday: foodCategories.cutoffWeekday, hour: foodCategories.cutoffHour }).from(foodCategories);
+  return Object.fromEntries(rows.flatMap((r) => (r.weekday && r.hour != null ? [[r.key, { weekday: r.weekday, hour: r.hour }]] : [])));
+}
+
 /** Uncached, for writes that re-stamp delivery rows: another isolate's cached copy may be behind. */
-export async function readCutoffSettings(tx: Tx | typeof db = db): Promise<CutoffSettings> {
+export async function readCutoffSettings(tx: Tx | typeof db = db): Promise<CutoffRules> {
   const [row] = await tx.select({ timezone: app.timezone, cutoffHour: app.cutoffHour }).from(app).limit(1);
   return {
     timezone: row?.timezone ?? APP_DEFAULTS.timezone,
     baseCutoffHour: row?.cutoffHour ?? APP_DEFAULTS.cutoffHour,
     cutoffChanges: await liveCutoffChanges(tx),
+    weeklyCutoffs: await weeklyCutoffs(tx),
   };
 }
 
-type AppSettings = CutoffSettings & {
+type AppSettings = CutoffRules & {
   /** The hour that applies to tomorrow's delivery. Never write it back: the stored value is baseCutoffHour. */
   cutoffHour: number;
   /** The same without temporary changes: what the website and listings state. */
@@ -70,18 +76,20 @@ type AppSettings = CutoffSettings & {
 export async function getAppSettings(): Promise<AppSettings> {
   const stored = await settingsCache.getOrSet("settings", async () => {
     // Only the columns returned below: this is the cache-miss read of every isolate.
-    const [[row], changes] = await Promise.all([
+    const [[row], changes, weekly] = await Promise.all([
       db
         .select({ timezone: app.timezone, cutoffHour: app.cutoffHour, currency: app.currency, minTiffinsPerWeek: app.minTiffinsPerWeek, maxTiffinsPerWeek: app.maxTiffinsPerWeek, maxDiscountPct: app.maxDiscountPct, defaultCountry: app.defaultCountry })
         .from(app)
         .limit(1),
       liveCutoffChanges(),
+      weeklyCutoffs(),
     ]);
     const timezone = row?.timezone ?? APP_DEFAULTS.timezone;
     return {
       timezone,
       baseCutoffHour: row?.cutoffHour ?? APP_DEFAULTS.cutoffHour,
       cutoffChanges: changes,
+      weeklyCutoffs: weekly,
       currency: row?.currency ?? APP_DEFAULTS.currency,
       minTiffinsPerWeek: row?.minTiffinsPerWeek ?? APP_DEFAULTS.minTiffinsPerWeek,
       maxTiffinsPerWeek: row?.maxTiffinsPerWeek ?? APP_DEFAULTS.maxTiffinsPerWeek,

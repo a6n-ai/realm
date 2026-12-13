@@ -5,6 +5,7 @@ import { popularMealSizesByPlan } from "@/lib/catalog/popular-meal-sizes.service
 import { appToday, earliestPlanStart, frequencyStartDays, planStartDays } from "@/lib/dates/start-date";
 import { getTrialSettings } from "@/lib/trial/trial-settings.service";
 import type { WizardSelections } from "@/lib/wizard/selections";
+import { todayFor } from "@/lib/dates/order-today";
 
 // What every plan-builder surface needs that is the same for any visitor: /subscribe, /me/renew and
 // quick renew (lib/renewals/quick-renew.service.ts) all build their catalog, today, holidays, popular sizes and trial from this.
@@ -22,5 +23,6 @@ export function withFirstStart(client: ClientCatalogSnapshot, base: WizardSelect
   const plan = client.plans.find((p) => p.key === base.planKey);
   if (!plan) return base;
   const freq = client.frequencies.find((f) => f.key === base.frequencyKey);
-  return { ...base, startDate: earliestPlanStart(today, freq ? frequencyStartDays(freq) : planStartDays(plan.allowedStartDays), earliestStart, new Set(holidayDates)) };
+  const from = todayFor(today, client, plan.foodCategory);
+  return { ...base, startDate: earliestPlanStart(from, freq ? frequencyStartDays(freq) : planStartDays(plan.allowedStartDays), earliestStart, new Set(holidayDates)) };
 }

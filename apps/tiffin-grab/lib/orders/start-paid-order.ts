@@ -12,6 +12,7 @@ import { paidStartDate } from "@/lib/orders/paid-start";
 import { appToday, frequencyStartDays } from "@/lib/dates/start-date";
 import { ENDED, inOrderStatuses } from "@/lib/orders/status";
 import { getAppSettings } from "@/lib/settings";
+import { orderToday } from "@/lib/dates/order-today";
 
 /** Staff alert for money taken on an order that cannot start; one alert per order. */
 export function notifyPaidNotStarted(tx: Tx, order: { organizationId: string | null; publicId: string; deploymentId: string }, note: string) {
@@ -42,8 +43,8 @@ export async function startPaidStripeOrder(tx: Tx, order: typeof orders.$inferSe
   }
   if (current?.status !== "pending") return { started: false, reason: `order is ${current?.status ?? "missing"}` };
 
-  const { timezone, cutoffHour } = await getAppSettings();
-  const todayBase = appToday(timezone, cutoffHour);
+  const settings = await getAppSettings();
+  const todayBase = orderToday(settings, await planFoodCategory(tx, order.planId));
   const closed = new Set((await upcomingHolidays(tx, order.organizationId, utcIso(todayBase))).keys());
   const [freq] = await tx.select({ key: deliveryFrequencies.key, weekdays: deliveryFrequencies.weekdays }).from(deliveryFrequencies).where(eq(deliveryFrequencies.id, order.frequencyId)).limit(1);
   const startDate = paidStartDate({

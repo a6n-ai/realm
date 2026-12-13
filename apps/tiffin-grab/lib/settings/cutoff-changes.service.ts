@@ -1,6 +1,6 @@
 import { NotFoundError, ValidationError, cutoffMsFor } from "@foundry/commons";
 import { addDaysIso, isRealDate } from "@foundry/commons/util/dates";
-import { and, asc, between, eq, exists, gt, gte, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, asc, between, eq, exists, gt, gte, inArray, isNull, notInArray, or, sql } from "drizzle-orm";
 import { db, type Tx } from "@/db/client";
 import { cutoffChanges, deliveries, orders, plans, users } from "@/db/schema";
 import { isCutoffPassed } from "@/lib/dates/cutoff";
@@ -11,11 +11,12 @@ import { cutoffTime } from "@/lib/deliveries/view/cutoff";
 import { enqueueNotifications } from "@/lib/notifications/enqueue";
 import { orderBrand } from "@/lib/notifications/events";
 import { getAppSettings, readCutoffSettings, settingsCache } from "@/lib/settings";
-import { cutoffAtFor, cutoffHourOn } from "./cutoff-hour";
+import { cutoffAtFor, cutoffHourOn, cutoffSettingsFor } from "./cutoff-hour";
 import { siteForPlanType } from "@/lib/brand";
 import { cutoffMessage } from "@/lib/settings/cutoff-notice";
 import { ONGOING, RUNNING } from "@/lib/orders/status";
 import { ensureCutoffTemplates } from "@/lib/notifications/cutoff-template";
+import type { CutoffRules } from "./cutoff-hour";
 
 export type CutoffChangeInput = { fromDate: string; untilDate?: string | null; hour: number; notify?: boolean };
 export type CutoffChangeView = { publicId: string; fromDate: string; untilDate: string | null; hour: number };
@@ -48,7 +49,7 @@ export async function createCutoffChange(input: CutoffChangeInput, actorId: bigi
     if (fromDate < appTodayIso(current.timezone)) throw new ValidationError("The first date cannot be in the past");
     const now = Date.now();
     const closed = (date: string) =>
-      isCutoffPassed(cutoffAtFor(date, current), now) || isCutoffPassed(cutoffMsFor(date, hour, current.timezone), now);
+      isCutoffPassed(cutoffAtFor(date, cutoffSettingsFor(current, null)), now) || isCutoffPassed(cutoffMsFor(date, hour, current.timezone), now);
     if (closed(fromDate)) {
       let open = fromDate;
       while (closed(open)) open = addDaysIso(open, 1);
@@ -61,7 +62,7 @@ export async function createCutoffChange(input: CutoffChangeInput, actorId: bigi
     await rebaseOpenCutoffs(await readCutoffSettings(tx), { fromDate, untilDate }, tx);
 
     if (input.notify !== false) {
-      await announce(tx, { fromDate, untilDate }, current.timezone, `cutoff:${row!.publicId}`, {
+      await announce(tx, { fromDate, untilDate }, current, `cutoff:${row!.publicId}`, {
         newTime: cutoffTime(hour),
         fromDate: humanDate(fromDate),
         untilDate: untilDate ? humanDate(untilDate) : "",
@@ -89,7 +90,7 @@ export async function cancelCutoffChange(publicId: string, actorId: bigint | nul
     // Same rule as a new change: only tomorrow's cutoff can be past under one hour and ahead under the other.
     const tomorrow = addDaysIso(today, 1);
     const now = Date.now();
-    const [was, will] = [cutoffAtFor(tomorrow, before), cutoffAtFor(tomorrow, after)];
+    const [was, will] = [cutoffAtFor(tomorrow, cutoffSettingsFor(before, null)), cutoffAtFor(tomorrow, cutoffSettingsFor(after, null))];
     if (was !== will && (isCutoffPassed(was, now) || isCutoffPassed(will, now))) {
       throw new ValidationError("Tomorrow's deliveries are past a cutoff. Cancel this change after midnight.");
     }
@@ -100,7 +101,7 @@ export async function cancelCutoffChange(publicId: string, actorId: bigint | nul
 
     const first = row.fromDate > tomorrow ? row.fromDate : tomorrow;
     const time = cutoffTime(cutoffHourOn(first, after.baseCutoffHour, after.cutoffChanges));
-    await announce(tx, range, after.timezone, `cutoff_cancelled:${publicId}`, {
+    await announce(tx, range, after, `cutoff_cancelled:${publicId}`, {
       newTime: time,
       fromDate: humanDate(first),
       untilDate: row.untilDate ? humanDate(row.untilDate) : "",
@@ -117,7 +118,7 @@ export async function cancelCutoffChange(publicId: string, actorId: bigint | nul
 async function announce(
   tx: Tx,
   range: Range,
-  timezone: string,
+  { timezone, weeklyCutoffs }: CutoffRules,
   dedupe: string,
   vars: { newTime: string; fromDate: string; untilDate: string; outcome: string },
 ): Promise<void> {
@@ -125,21 +126,23 @@ async function announce(
   // Pending orders are unconfirmed payments: their deliveries follow the new time too. One with no delivery coming is
   // an unfinished checkout, so it takes a delivery to count.
   const ongoing = inArray(orders.status, [...ONGOING]);
+  const weekly = Object.keys(weeklyCutoffs);
+  const daily = weekly.length ? notInArray(plans.foodCategory, weekly) : undefined;
   const tomorrow = addDaysIso(appTodayIso(timezone), 1);
   const rows = range.untilDate
     ? await tx.selectDistinct(columns).from(deliveries)
       .innerJoin(orders, eq(orders.id, deliveries.orderId))
       .innerJoin(users, eq(users.id, orders.userId))
       .innerJoin(plans, eq(plans.id, orders.planId))
-      .where(and(ongoing, eq(deliveries.status, "scheduled"), gte(deliveries.deliveryDate, tomorrow), between(deliveries.deliveryDate, range.fromDate, range.untilDate)))
+      .where(and(daily, ongoing, eq(deliveries.status, "scheduled"), gte(deliveries.deliveryDate, tomorrow), between(deliveries.deliveryDate, range.fromDate, range.untilDate)))
     : await tx.selectDistinct(columns).from(orders)
       .innerJoin(users, eq(users.id, orders.userId))
       .innerJoin(plans, eq(plans.id, orders.planId))
-      .where(or(
+      .where(and(daily, or(
         inArray(orders.status, [...RUNNING]),
         and(ongoing, exists(tx.select({ one: sql`1` }).from(deliveries)
           .where(and(eq(deliveries.orderId, orders.id), eq(deliveries.status, "scheduled"), gte(deliveries.deliveryDate, tomorrow))))),
-      ));
+      )));
 
   const customers = new Map<bigint, { name: string | null; planType: string }>();
   // Brand of the mail: HealthGrab only when every plan of theirs is a health plan.

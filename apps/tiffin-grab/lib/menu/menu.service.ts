@@ -18,7 +18,7 @@ import { assertFoodCategory, templateFor } from "@/lib/catalog/food-category-ref
 import { dishCategories, dishes, mealSelections, mealSizeItems, mealSizes, menuItems, menuWeeks, organization, plans, deliveries, deliveryDishPicks, orders } from "@/db/schema";
 import { requireCategoryIds } from "@/lib/menu/category-ids";
 import { getAppSettings } from "@/lib/settings";
-import { cutoffAtFor } from "@/lib/settings/cutoff-hour";
+import { cutoffAtFor, cutoffSettingsFor } from "@/lib/settings/cutoff-hour";
 import { getMealTypes } from "@/lib/menu/meal-types-settings";
 import { dishCategoriesService } from "./dish-categories.service";
 import type { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
@@ -152,7 +152,7 @@ export const menuService = {
       throw new ValidationError(`Weeks start on a ${startDayName(TEMPLATES[template].weekStartDay)}`);
     }
     const settings = await getAppSettings();
-    const cutoffMs = cutoffAtFor(input.weekStart, settings);
+    const cutoffMs = cutoffAtFor(input.weekStart, cutoffSettingsFor(settings, input.foodCategory));
     if (existing) return menuWeeksEntity.update(existing.publicId, { orderCutoff: cutoffMs });
     return menuWeeksEntity.create({ weekStart: input.weekStart, foodCategory: input.foodCategory, orderCutoff: cutoffMs });
   },
