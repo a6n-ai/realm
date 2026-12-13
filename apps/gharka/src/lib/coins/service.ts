@@ -66,7 +66,8 @@ export function coinSync(org: string, orderId: string, at: number): SQL[] {
       FROM coin_entries e JOIN orders o ON o.id = e.order_id AND o.organization_id = e.organization_id
       WHERE e.order_id = ${orderId} AND e.organization_id = ${org} AND (
         (e.kind IN ('earn', 'ref_referrer', 'ref_friend') AND ${gone})
-        OR (e.kind = 'spend' AND o.status = 'cancelled' AND o.payment_status IN ('unpaid', 'refunded')))
+        OR (e.kind = 'spend' AND o.status = 'cancelled' AND o.payment_status IN ('unpaid', 'refunded')
+          AND NOT EXISTS (SELECT 1 FROM deliveries d WHERE d.order_id = o.id AND d.status <> 'cancelled')))
       ON CONFLICT DO NOTHING`,
     sql`UPDATE referrals SET status = 'reversed' WHERE order_id = ${orderId} AND organization_id = ${org} AND status = 'rewarded'
       AND EXISTS (SELECT 1 FROM orders o WHERE o.id = ${orderId} AND o.organization_id = ${org} AND ${gone})`,
@@ -99,6 +100,7 @@ export async function attachReferral(db: CrmDb, org: string, friendCustomerId: s
     SELECT ${id}, ${now()}, ${org}, r.id, f.id FROM customers r JOIN customers f ON f.id = ${friendCustomerId} AND f.organization_id = r.organization_id
     WHERE r.referral_code = ${clean} AND r.organization_id = ${org} AND r.id <> f.id
       AND NOT EXISTS (SELECT 1 FROM payments WHERE customer_id = f.id AND status = 'paid')
+      AND NOT EXISTS (SELECT 1 FROM orders WHERE customer_id = f.id AND status <> 'cancelled')
       AND NOT EXISTS (SELECT 1 FROM referrals WHERE referrer_customer_id = f.id AND friend_customer_id = r.id)
     ON CONFLICT DO NOTHING`);
   return (await db.all(sql`SELECT 1 FROM referrals WHERE id = ${id}`)).length > 0;

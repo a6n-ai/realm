@@ -146,6 +146,8 @@ export function createPaymentService(db: CrmDb, org: string, now: () => number =
     async record(input: RecordPaymentInput, actor: Actor): Promise<PaymentResult> {
       const o = await order(input.orderId);
       if (!o) return { ok: false, code: "not_found" };
+      // Coins that came back took the discount with them, so money at the discounted total would give both.
+      if (await exists(sql`SELECT 1 FROM coin_entries WHERE order_id = ${o.id} AND kind = 'spend_back'`)) return { ok: false, code: "order_cancelled" };
       const amount = fils(input.amountAed);
       if (amount > o.total - o.paid) return { ok: false, code: "overpay" };
       const id = newId("pay");

@@ -115,11 +115,10 @@ test("self, circular, second and late referrals are refused", async () => {
   expect(await attach("cus_a", CODE.b.toLowerCase())).toBe(true);
   expect(await attach("cus_b", CODE.a)).toBe(false);
   expect(await attach("cus_a", CODE.c)).toBe(false);
-  const unpaid = await create("cus_c");
-  expect(await attach("cus_c", CODE.b)).toBe(true);
-  await env.DB.prepare("delete from referrals where friend_customer_id = 'cus_c'").run();
-  // Even a part payment makes them an existing customer.
-  await pay(unpaid, 100);
+  const paidFor = await create("cus_c");
+  // Even a part payment makes them an existing customer, cancelled order or not.
+  await pay(paidFor, 100);
+  await orders().cancel(paidFor, owner);
   expect(await attach("cus_c", CODE.b)).toBe(false);
 });
 
@@ -157,6 +156,32 @@ test("spent coins stay spent through a refund, and return only when the order is
   expect(await bal("cus_a")).toBe(0);
   await orders().cancel(id, owner);
   expect(await bal("cus_a")).toBe(1000);
+});
+
+test("cancelling after a day was delivered keeps the spent coins", async () => {
+  await give("cus_a", 1000);
+  const id = await create("cus_a", 0, true);
+  await env.DB.prepare("update deliveries set cutoff_at = 0 where id = (select id from deliveries where order_id = ? order by date limit 1)").bind(id).run();
+  await orders().cancel(id, owner);
+  expect(await bal("cus_a")).toBe(0);
+  // Staff can still take the money for what was delivered.
+  expect((await payments().record({ orderId: id, amountAed: 40, method: "cash" }, owner)).ok).toBe(true);
+});
+
+test("a cancelled order whose coins came back takes no more money", async () => {
+  await give("cus_a", 1000);
+  const id = await create("cus_a", 0, true);
+  await orders().cancel(id, owner);
+  expect(await bal("cus_a")).toBe(1000);
+  expect(await payments().record({ orderId: id, amountAed: 440, method: "cash" }, owner)).toEqual({ ok: false, code: "order_cancelled" });
+});
+
+test("a customer with a running order cannot be referred, one whose order was cancelled can", async () => {
+  const id = await create("cus_b", 0);
+  const code = (await coins().mine("cus_a"))!.code;
+  expect(await attach("cus_b", code)).toBe(false);
+  await orders().cancel(id, owner);
+  expect(await attach("cus_b", code)).toBe(true);
 });
 
 test("using coins lowers the total and the balance", async () => {

@@ -49,7 +49,13 @@ export const saveCoinSettingsFn = createServerFn({ method: "POST" })
 
 export const customerCoinsFn = createServerFn({ method: "GET" })
   .validator(validate(customerCoinsSchema))
-  .handler(({ data }) => read("order:create", (actor) => svc(actor.organizationId).forSubtotal(data.customerId, data.subtotalAed)));
+  .handler(({ data }) =>
+    read("order:create", async (actor) => {
+      const found = await svc(actor.organizationId).forSubtotal(data.customerId, data.subtotalAed);
+      // The full balance needs wallet:read; placing an order only needs what it may use.
+      return actor.permissions.includes("wallet:read") ? found : { ...found, balance: found.usable };
+    }),
+  );
 
 // POST because it makes the share code, and links the account on a first visit.
 export const myCoinsFn = createServerFn({ method: "POST" }).handler(() =>
