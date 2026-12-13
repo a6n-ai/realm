@@ -1025,6 +1025,33 @@ const checkoutDrafts = defineTable(
   (t) => [unique("checkout_drafts_customer_uq").on(t.organizationId, t.customerId), index("checkout_drafts_updated_idx").on(t.organizationId, t.updatedAt)],
 );
 
+// ---- Promotions: marketing offers staff place on the public site (bar, popup, hero sticker,
+// offer cards). Live while active and today is inside starts_on..ends_on (business timezone).
+
+const promotions = defineTable(
+  "promotions",
+  {
+    ...c.updatable("prm"),
+    organizationId: orgRef().notNull(),
+    title: c.string("title", 120).notNull(),
+    blurb: c.string("blurb", 160),
+    // Short headline for the hero sticker and the card ("15% off"); null falls back to the title.
+    badge: c.string("badge", 24),
+    imageUrl: c.string("image_url", 500),
+    // Shown with a copy button; Ghar Ka has no coupon checkout yet, so it is text only.
+    code: c.string("code", 64),
+    ctaLabel: c.string("cta_label", 40).notNull(),
+    ctaHref: c.string("cta_href", 500),
+    // Comma separated PROMO_PLACEMENTS: "bar,popup".
+    placements: c.string("placements", 64).notNull(),
+    startsOn: c.string("starts_on", 10),
+    endsOn: c.string("ends_on", 10),
+    active: c.bool("active").notNull().default(true),
+    priority: c.int("priority").notNull().default(0),
+  },
+  (t) => [index("promotions_org_idx").on(t.organizationId, t.active, t.priority)],
+);
+
 // ---- Business settings: one row per kitchen, plus dated cutoff changes and holidays.
 // No row means the defaults in src/lib/rules.ts.
 
@@ -1247,6 +1274,7 @@ export const tables = {
   payments,
   stripeEvents,
   discounts,
+  promotions,
   walletEntries,
   coinEntries,
   referrals,

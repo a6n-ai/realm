@@ -1,7 +1,8 @@
 import { Explore } from "../../components/catalog/explore";
 import { buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
+import { OfferCards, PromoSticker } from "../../components/site/promos";
 import { ArrowRight } from "lucide-react";
 import { DISHES, FROM_PRICE, HERO_CHIP, KITCHEN, LEDE, MEALS, PLANS, STATS, STEPS } from "../../components/home/content";
 import { Chillies, Coriander, CurryLeaf, CurrySprig, Steam } from "../../components/home/garnish";
@@ -24,7 +25,10 @@ const PLAN_COUNT = ["One plan.", "Two plans.", "Three plans.", "Four plans."];
 const HERO_SIZES = "(min-width: 1024px) 520px, min(80vw, 360px)";
 const HERO_SRCSET = `${heroThaliPhone} 640w, ${heroThaliSmall} 720w, ${heroThali} 1056w`;
 
+const publicRoute = getRouteApi("/_public");
+
 function Home() {
+  const { promos } = publicRoute.useLoaderData();
   const main = useScrollReveals();
   const plans = offeredPlans(PLANS, Route.useLoaderData().planKeys);
   return (
@@ -52,6 +56,7 @@ function Home() {
           <Coriander style={{ animationDelay: "60ms" }} className="absolute top-[71.6%] left-[3.8%] w-[20%] h-auto -rotate-18" />
           <CurryLeaf style={{ animationDelay: "120ms" }} className="absolute top-[18.9%] left-[9.2%] w-[12.3%] h-auto -rotate-40" />
           <Chillies style={{ animationDelay: "180ms" }} className="absolute top-[62%] left-[82%] w-[16%] h-auto rotate-12" />
+          {promos.sticker ? <PromoSticker promo={promos.sticker} className="absolute top-[4%] right-[2%] z-10" /> : null}
           <p data-garnish style={{ animationDelay: "340ms" }} className={cn(CARD, "absolute right-[6%] bottom-[2%] rounded-2xl px-4 py-3")}>
             <span className="block type-label font-semibold">{HERO_CHIP.title}</span>
             <span className="type-caption text-muted-foreground">{HERO_CHIP.note}</span>
@@ -70,6 +75,8 @@ function Home() {
           </div>
         ))}
       </dl>
+
+      <OfferCards promos={promos.sections} />
 
       <section id="plans" className="scroll-mt-6 pt-14 lg:pt-22">
         <div className="flex flex-wrap items-end justify-between gap-2">

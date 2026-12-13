@@ -5,6 +5,9 @@ import { SiteHeader } from "../components/site/site-header";
 import wordmark from "../assets/icons/wordmark.svg";
 import wordmarkFooter from "../assets/icons/wordmark-footer.svg";
 import { getSiteUrls } from "../lib/site.fns";
+import { publicPromosFn } from "../lib/promotions/promotions.fns";
+import { PROMOS_NONE } from "../lib/promotions/public";
+import { PromoBar, PromoPopup } from "../components/site/promos";
 
 const NAV_LINK =
   "inline-flex h-11 md:h-9 items-center rounded-md px-2.5 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring data-[status=active]:text-foreground";
@@ -37,7 +40,7 @@ function SectionLinks() {
 }
 
 function PublicLayout() {
-  const { appUrl } = Route.useLoaderData();
+  const { appUrl, promos } = Route.useLoaderData();
   const onPlan = useLocation().pathname === "/plan";
   // Plain anchor: log-in lives on the app host.
   const login = new URL("/login", appUrl).href;
@@ -46,6 +49,7 @@ function PublicLayout() {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:shadow-card">
         Skip to content
       </a>
+      {promos.bar ? <PromoBar promo={promos.bar} /> : null}
       <SiteHeader
         login={login}
         link={({ to, hash, className, children, onClick, ...rest }) => (
@@ -75,12 +79,17 @@ function PublicLayout() {
           <p className="type-caption text-muted-foreground lg:text-right">© Ghar Ka Meal Plan 2026</p>
         </div>
       </footer>
+      {promos.popup ? <PromoPopup promo={promos.popup} /> : null}
     </div>
   );
 }
 
 export const Route = createFileRoute("/_public")({
-  loader: () => getSiteUrls(),
-  staleTime: Infinity,
+  loader: async () => {
+    const [urls, promos] = await Promise.all([getSiteUrls(), publicPromosFn().catch(() => PROMOS_NONE)]);
+    return { ...urls, promos };
+  },
+  // Promotions change from the staff page: re-read them at most once a minute per visit.
+  staleTime: 60_000,
   component: PublicLayout,
 });

@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AlarmClockIcon, CalendarOffIcon, ChefHatIcon, GlobeIcon, PuzzleIcon, UploadIcon, UserIcon, UsersIcon, WebhookIcon } from "lucide-react";
+import { AlarmClockIcon, CalendarOffIcon, ChefHatIcon, GlobeIcon, MegaphoneIcon, PuzzleIcon, UploadIcon, UserIcon, UsersIcon, WebhookIcon } from "lucide-react";
 import { SettingsDirectory as Directory, type DirectoryGroup } from "@foundry/ui/admin/settings-directory";
 
 export const Route = createFileRoute("/app/staff/settings/")({ component: SettingsDirectory });
@@ -29,7 +29,10 @@ function SettingsDirectory() {
     },
     {
       title: "Growth",
-      items: [{ label: "Lead sources", description: "Where inquiries come from", to: "/app/staff/settings/lead-sources", icon: WebhookIcon, tone: "teal", hidden: !can("settings:read") }],
+      items: [
+        { label: "Promotions", description: "Home page sticker, popup and offers", to: "/app/staff/settings/promotions", icon: MegaphoneIcon, tone: "pink", hidden: !can("settings:read") },
+        { label: "Lead sources", description: "Where inquiries come from", to: "/app/staff/settings/lead-sources", icon: WebhookIcon, tone: "teal", hidden: !can("settings:read") },
+      ],
     },
     {
       title: "You",
