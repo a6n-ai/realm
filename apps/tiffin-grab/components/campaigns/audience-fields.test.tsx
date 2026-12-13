@@ -101,6 +101,16 @@ describe("audienceSlot", () => {
     expect(screen.getByRole("link", { name: "Import a list" })).toHaveAttribute("href", "/dashboard/notifications/contact-lists/import");
   });
 
+  it("points to customer groups when there are none", () => {
+    setup({ options: { lists: OPTIONS.lists, groups: [] } });
+    expect(screen.getByRole("link", { name: "Create a group" })).toHaveAttribute("href", "/dashboard/customer-groups");
+  });
+
+  it("announces that it is counting", () => {
+    setup({ value: "active_customers", count: vi.fn<CountAudience>(() => new Promise(() => {})) });
+    expect(screen.getByRole("status", { name: "Counting people" })).toBeInTheDocument();
+  });
+
   it("changes nothing when the campaign can no longer be edited", () => {
     setup({ value: "active_customers", readOnly: true });
     expect(screen.getByRole("checkbox", { name: "Active customers" })).toHaveAttribute("aria-disabled", "true");

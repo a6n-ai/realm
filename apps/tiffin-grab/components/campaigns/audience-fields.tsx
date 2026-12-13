@@ -56,7 +56,13 @@ function Reach({ value, count }: { value: string | null; count: CountAudience })
   }, [key, value, count]);
 
   if (key === null) return <p className="text-sm text-muted-foreground">Nobody chosen yet</p>;
-  if (result?.for !== key) return <Skeleton className="h-5 w-32" />;
+  if (result?.for !== key) {
+    return (
+      <div role="status" aria-label="Counting people">
+        <Skeleton className="h-5 w-32" />
+      </div>
+    );
+  }
   if (result.n === null) {
     return (
       <p role="alert" className="flex items-center gap-2 text-sm text-destructive">
@@ -189,11 +195,19 @@ export function AudienceFields({ value, onChange, readOnly, options, count }: Au
         )}
       </section>
 
-      {options.groups.length === 0 ? null : (
-        <section className="grid gap-3" aria-label="Customer groups">
-          <h3 className="text-sm font-medium">Customer groups</h3>
-          {groups.length === 0 ? <p className="text-sm text-muted-foreground">No group matches the search.</p> : null}
-          {groups.map((g) => (
+      <section className="grid gap-3" aria-label="Customer groups">
+        <h3 className="text-sm font-medium">Customer groups</h3>
+        {options.groups.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            No customer groups yet.{" "}
+            <Link href="/dashboard/customer-groups" className="underline underline-offset-4">
+              Create a group
+            </Link>
+          </p>
+        ) : groups.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No group matches the search.</p>
+        ) : (
+          groups.map((g) => (
             <Row
               key={g.id}
               id={`aud-group-${g.id}`}
@@ -203,9 +217,9 @@ export function AudienceFields({ value, onChange, readOnly, options, count }: Au
               onToggle={() => change({ groups: toggle(selection.groups, g.id) })}
               meta={<span className="text-xs text-muted-foreground tabular-nums">{g.size.toLocaleString("en-CA")}</span>}
             />
-          ))}
-        </section>
-      )}
+          ))
+        )}
+      </section>
     </div>
   );
 }
