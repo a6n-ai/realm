@@ -31,6 +31,7 @@ export async function loadHealthFormInputs(orgId: string | null, mode: PlanType)
     trial: healthTrial(trialSettings),
     weeks,
     today,
-    holidayDates,
+    // Temporary: Mon Dec 14 2026 is not offered until the weekly cutoff setting ships.
+    holidayDates: [...holidayDates, "2026-12-14"],
   };
 }
