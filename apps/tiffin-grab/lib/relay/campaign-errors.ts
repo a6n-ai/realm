@@ -19,11 +19,31 @@ const COPY: Readonly<Record<string, string>> = {
   "rate limited": "Too many requests. Wait a moment and try again.",
 };
 
+// "campaign not ready" arrives with what is missing after it: "campaign not ready: from_missing, subject_missing".
+const NOT_READY = "campaign not ready: ";
+const MISSING: Readonly<Record<string, string>> = {
+  from_missing: "Choose a From address",
+  subject_missing: "Add a subject",
+  html_missing: "Add the email body",
+  text_missing: "Add the plain text body",
+  audience_empty: "Choose who receives it",
+  audience_hook_missing: "Ask an admin to connect the audience in Relay",
+  data_fields_need_hook: "{{data.*}} fields need a customer audience",
+  unsubscribe_missing: "Add {{unsubscribe_url}} to the email as the unsubscribe link",
+  postal_address_missing: "Add {{postal_address}} to the email",
+};
+
+function notReady(message: string): string | undefined {
+  if (!message.startsWith(NOT_READY)) return undefined;
+  const missing = message.slice(NOT_READY.length).split(", ").flatMap((code) => MISSING[code] ?? []);
+  return missing.length > 0 ? `This campaign is not ready to send. ${missing.join(". ")}.` : COPY["campaign not ready"];
+}
+
 export const RELAY_BUSY = "Relay could not do that. Try again in a moment.";
 
 export function relayFailure(error: unknown): string {
   const message = error instanceof Error ? error.message : "";
-  const copy = COPY[message];
+  const copy = COPY[message] ?? notReady(message);
   if (!copy) console.error("[relay-campaigns] unexpected failure", message || error);
   return copy ?? RELAY_BUSY;
 }
