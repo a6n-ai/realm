@@ -101,7 +101,7 @@ export function createWalletService(db: CrmDb, org: string, now: () => number = 
         sql`INSERT INTO order_activity (id, created_at, created_by, organization_id, order_id, type, data)
           SELECT ${newId("oac")}, ${at}, ${actor.userId}, ${org}, ${orderId}, 'payment', ${JSON.stringify({ method: "wallet", amount })}
           WHERE EXISTS (SELECT 1 FROM wallet_entries WHERE id = ${walId})`,
-        recomputePaymentStatus(org, orderId, at),
+        ...recomputePaymentStatus(org, orderId, at),
       ]);
       const [made] = await db.all(sql`SELECT 1 FROM payments WHERE id = ${payId}`);
       if (made) return { ok: true, id: payId };

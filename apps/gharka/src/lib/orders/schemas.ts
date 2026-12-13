@@ -22,6 +22,8 @@ export const createOrderSchema = z.object({
   // Set when the order converts a lead; the lead is marked converted with it.
   inquiryId: z.string().min(1).optional(),
   notes: z.string().trim().max(2000).transform((v) => v || undefined).optional(),
+  // Spend as many of the customer's coins as the kitchen allows; absent means no.
+  useCoins: z.boolean().optional(),
 });
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
 

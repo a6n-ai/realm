@@ -1,0 +1,283 @@
+import { env } from "cloudflare:test";
+import { beforeAll, beforeEach, expect, test } from "vitest";
+import { actorOf, ALL_MEALS, insertOrg, mealSizeStmts, TEST_ORG } from "../../../../test/helpers";
+import { applyMigrations } from "../../../../test/migrate";
+import { getDb } from "../../../db/client";
+import { createOrderService } from "../../orders/service";
+import { createPaymentService } from "../../payments/service";
+import { createSettingsService } from "../../settings/service";
+import { createWalletService } from "../../wallet/service";
+import { attachReferral, coinSync, createCoinService } from "../service";
+
+// Tue 8 Dec 2026, 10:00 in Dubai: the earliest start is Wed 9 Dec.
+const NOW = Date.parse("2026-12-08T06:00:00Z");
+const owner = actorOf("usr_o", "Olive", "owner");
+const coins = (org = TEST_ORG) => createCoinService(getDb(env), org, () => NOW);
+const orders = (org = TEST_ORG) => createOrderService(getDb(env), org, () => NOW);
+const payments = () => createPaymentService(getDb(env), TEST_ORG, () => NOW);
+const attach = (friend: string, code: string, org = TEST_ORG) => attachReferral(getDb(env), org, friend, code, () => NOW);
+
+const OFF = { coinValueFils: 10, coinEarnPct: 0, coinMaxPct: 50, referrerCoins: 0, friendCoins: 0, maxPerReferrer: null };
+const settings = (over: Partial<Parameters<ReturnType<typeof coins>["saveSettings"]>[0]> = {}) => coins().saveSettings({ ...OFF, ...over }, owner);
+
+beforeAll(applyMigrations);
+
+const customer = (id: string, name: string, phone: string, org = TEST_ORG) =>
+  env.DB.prepare("insert into customers (id, created_at, updated_at, organization_id, name, phone, referral_code) values (?, ?, ?, ?, ?, ?, ?)").bind(id, NOW, NOW, org, name, phone, id.at(-1)!.toUpperCase().repeat(8));
+const CODE = { a: "AAAAAAAA", b: "BBBBBBBB", c: "CCCCCCCC" };
+
+beforeEach(async () => {
+  await env.DB.batch([
+    env.DB.prepare("delete from coin_entries"),
+    env.DB.prepare("delete from referrals"),
+    env.DB.prepare("delete from stripe_events"),
+    ...mealSizeStmts(NOW),
+    env.DB.prepare("delete from customer_addresses"),
+    env.DB.prepare("delete from customers"),
+    env.DB.prepare("delete from app_settings"),
+    env.DB.prepare("delete from discounts"),
+    env.DB.prepare("delete from kitchen_settings"),
+    env.DB.prepare("delete from users"),
+    env.DB.prepare("insert into users (id, name, email, status, created_at, updated_at) values ('usr_o', 'Olive', 'o@x.io', 'active', ?, ?)").bind(NOW, NOW),
+    customer("cus_a", "Asha Rao", "0501111111"),
+    customer("cus_b", "Bilal Khan", "0502222222"),
+    customer("cus_c", "Chen Li", "0503333333"),
+  ]);
+});
+
+// 6 days of msz_full = AED 540. Each `week` is its own window, so one customer can hold several.
+const STARTS = ["2026-12-09", "2026-12-16", "2026-12-23", "2026-12-30"];
+const input = (customerId: string, week = 0, useCoins = false) => ({ customerId, mealSizeId: "msz_full", meals: ALL_MEALS, days: 6, startDate: STARTS[week]!, useCoins });
+const create = async (customerId = "cus_a", week = 0, useCoins = false) => {
+  const res = await orders().create(input(customerId, week, useCoins), owner);
+  if (!res.ok) throw new Error(res.code);
+  return res.id;
+};
+const pay = async (orderId: string, amountAed = 540) => {
+  const res = await payments().record({ orderId, amountAed, method: "cash" }, owner);
+  if (!res.ok) throw new Error(res.code);
+  return res.id;
+};
+const refund = (id: string, amountAed = 540) => payments().refund({ id, amountAed }, owner);
+const give = (customerId: string, n: number) => coins().give({ customerId, coins: n, direction: "give", note: "Goodwill" }, owner);
+const bal = (id: string) => coins().balance(id);
+const rows = async <T = Record<string, unknown>>(q: string) => (await env.DB.prepare(q).all<T>()).results;
+const referral = async (friend = "cus_a") => (await rows(`select status, referrer_coins, friend_coins, order_id from referrals where friend_customer_id = '${friend}'`))[0];
+
+test("the defaults award nothing", async () => {
+  expect(await attach("cus_a", CODE.b)).toBe(true);
+  await pay(await create());
+  expect(await rows("select * from coin_entries")).toEqual([]);
+  expect(await referral()).toMatchObject({ status: "rewarded", referrer_coins: 0, friend_coins: 0 });
+});
+
+test("an order earns once it is fully paid, and syncing again writes nothing more", async () => {
+  await settings({ coinEarnPct: 2.5 });
+  const id = await create();
+  const first = await pay(id, 200);
+  expect(await bal("cus_a")).toBe(0);
+  await pay(id, 340);
+  // 2.5% of 54000 fils at 10 fils a coin.
+  expect(await bal("cus_a")).toBe(135);
+  const db = getDb(env);
+  for (const q of coinSync(TEST_ORG, id, NOW)) await db.run(q);
+  for (const q of coinSync(TEST_ORG, id, NOW)) await db.run(q);
+  expect((await rows("select kind, coins from coin_entries"))).toEqual([{ kind: "earn", coins: 135 }]);
+  // A partial refund changes nothing.
+  await refund(first, 100);
+  expect(await bal("cus_a")).toBe(135);
+  expect(await rows("select * from coin_entries")).toHaveLength(1);
+});
+
+test("a referral pays both once, on the friend's first paid order only", async () => {
+  await settings({ referrerCoins: 100, friendCoins: 50 });
+  await attach("cus_a", CODE.b);
+  const first = await create("cus_a", 0);
+  await pay(first);
+  await pay(await create("cus_a", 1));
+  expect([await bal("cus_a"), await bal("cus_b")]).toEqual([50, 100]);
+  expect(await referral()).toMatchObject({ status: "rewarded", referrer_coins: 100, friend_coins: 50, order_id: first });
+});
+
+test("a referrer at the limit earns no more, the friend still does", async () => {
+  await settings({ referrerCoins: 100, friendCoins: 50, maxPerReferrer: 1 });
+  await attach("cus_a", CODE.b);
+  await attach("cus_c", CODE.b);
+  await pay(await create("cus_a"));
+  await pay(await create("cus_c"));
+  expect([await bal("cus_b"), await bal("cus_c")]).toEqual([100, 50]);
+  expect(await referral("cus_c")).toMatchObject({ status: "rewarded", referrer_coins: 0, friend_coins: 50 });
+});
+
+test("self, circular, second and late referrals are refused", async () => {
+  expect(await attach("cus_a", CODE.a)).toBe(false);
+  expect(await attach("cus_a", "NOSUCH")).toBe(false);
+  expect(await attach("cus_a", CODE.b.toLowerCase())).toBe(true);
+  expect(await attach("cus_b", CODE.a)).toBe(false);
+  expect(await attach("cus_a", CODE.c)).toBe(false);
+  const unpaid = await create("cus_c");
+  expect(await attach("cus_c", CODE.b)).toBe(true);
+  await env.DB.prepare("delete from referrals where friend_customer_id = 'cus_c'").run();
+  // Even a part payment makes them an existing customer.
+  await pay(unpaid, 100);
+  expect(await attach("cus_c", CODE.b)).toBe(false);
+});
+
+test("cancelling reverses what the order gave, and the referral never pays again", async () => {
+  await settings({ coinEarnPct: 2.5, referrerCoins: 100, friendCoins: 50 });
+  await attach("cus_a", CODE.b);
+  const id = await create();
+  await pay(id);
+  await orders().cancel(id, owner);
+  expect([await bal("cus_a"), await bal("cus_b")]).toEqual([0, 0]);
+  expect(await referral()).toMatchObject({ status: "reversed" });
+  await pay(await create("cus_a", 1));
+  expect([await bal("cus_a"), await bal("cus_b")]).toEqual([135, 0]);
+});
+
+test("a full refund reverses, and spent coins can leave a balance below zero", async () => {
+  await settings({ coinEarnPct: 2.5 });
+  const id = await create();
+  const payment = await pay(id);
+  await coins().give({ customerId: "cus_a", coins: 100, direction: "take", note: "Used elsewhere" }, owner);
+  await refund(payment);
+  expect(await bal("cus_a")).toBe(-100);
+  expect((await rows("select kind from coin_entries order by kind")).map((r) => r.kind)).toEqual(["earn", "earn_back", "take"]);
+  // Staff can still give while the balance is below zero.
+  expect((await give("cus_a", 10)).ok).toBe(true);
+  expect(await bal("cus_a")).toBe(-90);
+});
+
+test("spent coins stay spent through a refund, and return only when the order is cancelled", async () => {
+  await give("cus_a", 1000);
+  const id = await create("cus_a", 0, true);
+  const payment = await pay(id, 440);
+  await refund(payment, 440);
+  // The order still carries its coin discount, so the coins still paid for it.
+  expect(await bal("cus_a")).toBe(0);
+  await orders().cancel(id, owner);
+  expect(await bal("cus_a")).toBe(1000);
+});
+
+test("using coins lowers the total and the balance", async () => {
+  await give("cus_a", 1000);
+  expect(await coins().forSubtotal("cus_a", 540)).toEqual({ balance: 1000, usable: 1000, discountAed: 100 });
+  const o = await orders().get(await create("cus_a", 0, true));
+  expect(o).toMatchObject({ totalAed: 440, coinsUsed: 1000, coinDiscountAed: 100 });
+  expect(await bal("cus_a")).toBe(0);
+});
+
+test("coins never pay more than the maximum percent, and are not used unless asked", async () => {
+  await give("cus_a", 100_000);
+  expect((await orders().get(await create("cus_a", 1)))?.totalAed).toBe(540);
+  // Half of AED 540 at AED 0.10 a coin.
+  expect(await coins().forSubtotal("cus_a", 540)).toEqual({ balance: 100_000, usable: 2700, discountAed: 270 });
+  expect(await orders().get(await create("cus_a", 0, true))).toMatchObject({ totalAed: 270, coinsUsed: 2700 });
+  expect(await bal("cus_a")).toBe(97_300);
+});
+
+test("two orders at once cannot spend the same coins", async () => {
+  await give("cus_a", 1000);
+  const made = await Promise.all([orders().create(input("cus_a", 0, true), owner), orders().create(input("cus_a", 1, true), owner)]);
+  expect(await bal("cus_a")).toBe(0);
+  expect(await rows("select sum(coins_used) as n from orders")).toEqual([{ n: 1000 }]);
+  expect(made.filter((r) => !r.ok)).toEqual([{ ok: false, code: "coins_changed" }]);
+  // The refused one wrote no order and no delivery days.
+  expect(await rows("select count(*) as n from deliveries")).toEqual([{ n: 6 }]);
+});
+
+test("a waiting order spends once, even tapped twice", async () => {
+  await give("cus_a", 1000);
+  const tap = () => orders().create(input("cus_a", 0, true), owner, { waiting: true });
+  const made = await Promise.all([tap(), tap()]);
+  expect(made.map((r) => (r.ok ? "ok" : r.code)).sort()).toEqual(["already_waiting", "ok"]);
+  expect(await bal("cus_a")).toBe(0);
+  expect(await rows("select coins from coin_entries where kind = 'spend'")).toEqual([{ coins: -1000 }]);
+});
+
+test("spent coins return when an unpaid order is cancelled", async () => {
+  await give("cus_a", 1000);
+  const id = await create("cus_a", 0, true);
+  await orders().cancel(id, owner);
+  expect(await bal("cus_a")).toBe(1000);
+});
+
+test("a cancelled order that holds money keeps the coins until it is refunded", async () => {
+  await give("cus_a", 1000);
+  const id = await create("cus_a", 0, true);
+  const payment = await pay(id, 440);
+  await orders().cancel(id, owner);
+  expect(await bal("cus_a")).toBe(0);
+  await refund(payment, 40);
+  expect(await bal("cus_a")).toBe(0);
+  await refund(payment, 400);
+  expect(await bal("cus_a")).toBe(1000);
+});
+
+test("paying from the wallet and through Stripe award too, and a Stripe refund reverses", async () => {
+  await settings({ coinEarnPct: 2.5 });
+  const wallet = createWalletService(getDb(env), TEST_ORG, () => NOW);
+  await wallet.adjust({ customerId: "cus_a", direction: "credit", amountAed: 540, note: "Credit" }, owner);
+  await wallet.pay(await create("cus_a", 0), 540, owner);
+  expect(await bal("cus_a")).toBe(135);
+
+  const id = await create("cus_a", 1);
+  const link = await payments().stripeLink(id, owner, async () => ({ sessionId: "cs_1", url: "https://x.test", expiresAt: NOW + 3_600_000 }));
+  if (!link.ok) throw new Error(link.code);
+  await payments().applyStripe({ kind: "paid", eventId: "evt_1", piId: "pi_1", paymentRef: link.id, amountCents: 54000, currency: "aed" });
+  expect(await bal("cus_a")).toBe(270);
+  await payments().applyStripe({ kind: "refunded", eventId: "evt_2", piId: "pi_1", amountRefundedCents: 54000, fullyRefunded: true });
+  expect(await bal("cus_a")).toBe(135);
+});
+
+test("a take cannot go below zero", async () => {
+  await give("cus_a", 10);
+  expect(await coins().give({ customerId: "cus_a", coins: 11, direction: "take", note: "x" }, owner)).toEqual({ ok: false, code: "insufficient" });
+  expect(await bal("cus_a")).toBe(10);
+});
+
+test("one kitchen cannot read, move or refer another's coins", async () => {
+  const other = await insertOrg();
+  await customer("cus_x", "Xia", "0509999999", other).run();
+  await give("cus_a", 100);
+  expect(await coins(other).balance("cus_a")).toBe(0);
+  expect(await coins(other).give({ customerId: "cus_a", coins: 1, direction: "take", note: "x" }, owner)).toEqual({ ok: false, code: "not_found" });
+  expect((await coins(other).ledger({ page: 1 })).rows).toEqual([]);
+  expect((await coins(other).balances({ page: 1 })).rows).toEqual([]);
+  expect(await coins(other).forSubtotal("cus_a", 540)).toEqual({ balance: 0, usable: 0, discountAed: 0 });
+  expect(await coins(other).mine("cus_a")).toBeNull();
+  expect(await attach("cus_x", CODE.a, other)).toBe(false);
+  expect(await attach("cus_a", "XXXXXXXX")).toBe(false);
+  expect(await attach("cus_a", CODE.b, other)).toBe(false);
+});
+
+test("settings keep the percent as typed and leave the business hours alone", async () => {
+  await createSettingsService(getDb(env), TEST_ORG, () => NOW).saveGeneral({ timeZone: "Asia/Kolkata", deliveryDays: [1, 2], cutoffHour: 20 }, owner);
+  const saved = { coinValueFils: 25, coinEarnPct: 2.57, coinMaxPct: 30, referrerCoins: 5, friendCoins: 6, maxPerReferrer: 3 };
+  await settings(saved);
+  expect(await coins().settings()).toEqual(saved);
+  expect(await rows("select time_zone, cutoff_hour, coin_earn_bps from app_settings")).toEqual([{ time_zone: "Asia/Kolkata", cutoff_hour: 20, coin_earn_bps: 257 }]);
+});
+
+test("the customer's page makes one code; the public offer shows a first name only, and nothing when off", async () => {
+  await env.DB.prepare("update customers set referral_code = null where id = 'cus_a'").run();
+  const first = await coins().mine("cus_a");
+  expect(first?.code).toMatch(/^[2-9A-Z]{8}$/);
+  expect((await coins().mine("cus_a"))?.code).toBe(first?.code);
+  expect(await coins().offer(first!.code)).toBeNull();
+  await settings({ friendCoins: 50 });
+  expect(await coins().offer(first!.code)).toEqual({ referrerCoins: 0, friendCoins: 50, coinValueFils: 10, firstName: "Asha" });
+  expect(await coins().offer("WRONG")).toEqual({ referrerCoins: 0, friendCoins: 50, coinValueFils: 10 });
+  // An account that signed up by code is named after its email.
+  await env.DB.prepare("update customers set name = 'asha@x.test' where id = 'cus_a'").run();
+  expect(await coins().offer(first!.code)).not.toHaveProperty("firstName");
+});
+
+test("the staff lists name who holds and who referred", async () => {
+  await attach("cus_a", CODE.b);
+  await give("cus_a", 30);
+  await give("cus_b", 70);
+  expect((await coins().balances({ page: 1 })).rows.map((r) => [r.customerName, r.balance])).toEqual([["Bilal Khan", 70], ["Asha Rao", 30]]);
+  expect((await coins().ledger({ page: 1, customerId: "cus_a" })).rows).toEqual([expect.objectContaining({ coins: 30, kind: "give", note: "Goodwill", actorName: "Olive" })]);
+  expect((await coins().referrals({ page: 1 })).rows).toEqual([expect.objectContaining({ referrerName: "Bilal Khan", friendName: "Asha Rao", status: "joined" })]);
+});

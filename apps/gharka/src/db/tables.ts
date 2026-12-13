@@ -700,11 +700,14 @@ const customers = defineTable(
     notes: c.text("notes"),
     // Dietary needs and allergies, as the customer wrote them.
     dietary: c.text("dietary"),
+    // Made the first time the customer is shown it.
+    referralCode: c.string("referral_code", 16),
   },
   (t) => [
     unique("customers_org_email_uq").on(t.organizationId, t.email),
     unique("customers_org_phone_uq").on(t.organizationId, t.phone),
     unique("customers_org_user_uq").on(t.organizationId, t.userId),
+    unique("customers_referral_code_uq").on(t.referralCode),
     index("customers_org_created_idx").on(t.organizationId, t.createdAt),
   ],
 );
@@ -749,6 +752,9 @@ const orders = defineTable(
     discountPct: c.int("discount_pct").notNull().default(0),
     discount: c.int("discount").notNull().default(0),
     total: c.int("total").notNull(),
+    // Coins spent on the order and their value in fils; `total` is already after it.
+    coinsUsed: c.int("coins_used").notNull().default(0),
+    coinDiscount: c.int("coin_discount").notNull().default(0),
     // pending (not started) | active | cancelled | completed. Paid-ness lives on payment_status.
     status: c.string("status", 16).notNull().default("active"),
     paymentStatus: c.string("payment_status", 16).notNull().default("unpaid"),
@@ -1015,6 +1021,14 @@ const appSettings = defineTable(
     deliveryDays: c.string("delivery_days", 13).notNull(),
     // Whole hour 0-23 the evening before a delivery.
     cutoffHour: c.int("cutoff_hour").notNull(),
+    // Coins (src/lib/coins). The defaults award nothing.
+    coinValueFils: c.int("coin_value_fils").notNull().default(10),
+    coinEarnBps: c.int("coin_earn_bps").notNull().default(0),
+    coinMaxPct: c.int("coin_max_pct").notNull().default(50),
+    referrerCoins: c.int("referrer_coins").notNull().default(0),
+    friendCoins: c.int("friend_coins").notNull().default(0),
+    // Null means no limit.
+    referralMaxPerReferrer: c.int("referral_max_per_referrer"),
   },
   (t) => [unique("app_settings_org_uq").on(t.organizationId)],
 );
@@ -1095,6 +1109,48 @@ const walletEntries = defineTable(
   (t) => [index("wallet_entries_customer_idx").on(t.customerId, t.createdAt), index("wallet_entries_org_idx").on(t.organizationId, t.createdAt)],
 );
 
+// ---- Coins: reward points, never money. Signed, one row per movement; the balance is the sum.
+// The unique key writes each reward or return of an order at most once (NULL order ids never collide).
+
+const coinEntries = defineTable(
+  "coin_entries",
+  {
+    ...c.base("coi"),
+    organizationId: orgRef().notNull(),
+    customerId: c.ref("customer_id").notNull().references(() => customers.columns.id),
+    coins: c.int("coins").notNull(),
+    kind: c.string("kind", 24).notNull(),
+    // No foreign key: a re-import removes orders.
+    orderId: c.ref("order_id"),
+    note: c.text("note"),
+  },
+  (t) => [
+    unique("coin_entries_order_uq").on(t.orderId, t.customerId, t.kind),
+    index("coin_entries_customer_idx").on(t.customerId, t.createdAt),
+    index("coin_entries_org_idx").on(t.organizationId, t.createdAt),
+  ],
+);
+
+const referrals = defineTable(
+  "referrals",
+  {
+    ...c.base("ref"),
+    organizationId: orgRef().notNull(),
+    referrerCustomerId: c.ref("referrer_customer_id").notNull().references(() => customers.columns.id),
+    friendCustomerId: c.ref("friend_customer_id").notNull().references(() => customers.columns.id),
+    // joined | rewarded | reversed
+    status: c.string("status", 16).notNull().default("joined"),
+    orderId: c.ref("order_id"),
+    referrerCoins: c.int("referrer_coins").notNull().default(0),
+    friendCoins: c.int("friend_coins").notNull().default(0),
+  },
+  (t) => [
+    unique("referrals_friend_uq").on(t.friendCustomerId),
+    index("referrals_referrer_idx").on(t.referrerCustomerId),
+    index("referrals_org_idx").on(t.organizationId, t.createdAt),
+  ],
+);
+
 // Stripe retries and replays webhooks; an event id is applied once.
 const stripeEvents = defineTable(
   "stripe_events",
@@ -1169,6 +1225,8 @@ export const tables = {
   stripeEvents,
   discounts,
   walletEntries,
+  coinEntries,
+  referrals,
   appSettings,
   cutoffChanges,
   holidays,

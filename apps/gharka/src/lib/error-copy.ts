@@ -30,6 +30,7 @@ export const { errorText, reasonText } = createErrorText({
   no_pick: "That size does not offer enough meals to be sold. Edit its meal times first.",
   no_recipe: "Add the recipe for that plan before giving it the dish.",
   insufficient: "The wallet does not have enough credit.",
+  coins_changed: "The coin balance just changed. Try again.",
   overpay: "That is more than the order still owes.",
   nothing_owed: "This order is already paid in full.",
   order_cancelled: "This order is cancelled.",

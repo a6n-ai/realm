@@ -14,7 +14,8 @@ import { createSettingsService } from "../settings/service";
 import { siteOrgId } from "../site-org";
 import { myTicket, myTickets, openTicket, replyToMine } from "../tickets/customer";
 import { customerReplySchema, openTicketSchema, ticketIdSchema } from "../tickets/schemas";
-import { changeMyDay, linkCustomer, linkedId, myDeliveries, myPlans, type MyPlan, overlaps, placeOrder, type Profile, profileOf, saveDelivery } from "./customer";
+import { currentCustomer } from "./current";
+import { changeMyDay, linkedId, myDeliveries, myPlans, type MyPlan, overlaps, placeOrder, type Profile, profileOf, saveDelivery } from "./customer";
 import { changeDaySchema, deliverySchema, ordersDeliveriesSchema, overlapSchema, placeOrderSchema } from "./schemas";
 
 export type Me =
@@ -22,15 +23,7 @@ export type Me =
   | { state: "conflict" }
   | { state: "ok"; email: string; profile: Profile; plans: MyPlan[]; cod: boolean };
 
-// Who is asking comes from the session cookie only; no input names a customer.
-async function current() {
-  const user = await getSession(env, getRequestHeaders());
-  const db = depsFor(env).db;
-  const org = user && (await siteOrgId(db));
-  if (!user || !org) return null;
-  const link = await linkCustomer(db, org, user);
-  return { user, db, org, link };
-}
+const current = () => currentCustomer(env, getRequestHeaders());
 
 // POST because the first visit links the account to its record.
 export const meFn = createServerFn({ method: "POST" }).handler(() =>

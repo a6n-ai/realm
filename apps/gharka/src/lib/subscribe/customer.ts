@@ -167,7 +167,7 @@ export async function placeOrder(db: CrmDb, org: string, customerId: string, use
   const on = durations.filter((d) => d.active).map((d) => d.days);
   if (!cod || !profile.phone || !profile.address || !(on.length ? on : DURATIONS.map((d) => d.days)).includes(input.days)) return { ok: false, code: "invalid" };
   const actor = { userId: user.id, name: user.name, organizationId: org, role: "customer", permissions: [] };
-  return createOrderService(db, org, now).create({ customerId, mealSizeId: input.mealSizeId, days: input.days, startDate: input.start, frequencyId: input.freq, meals: input.meals }, actor, { waiting: true });
+  return createOrderService(db, org, now).create({ customerId, mealSizeId: input.mealSizeId, days: input.days, startDate: input.start, frequencyId: input.freq, meals: input.meals, useCoins: input.useCoins }, actor, { waiting: true });
 }
 
 /** One of this customer's own orders with every delivery day; null for anyone else's. Cut-offs and staff ids stay on the server. */

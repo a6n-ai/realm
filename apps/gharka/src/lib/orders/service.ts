@@ -2,6 +2,7 @@ import { atomic, newId } from "@foundry/database";
 import { type SQL, sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
+import { coinSpend, coinSync, createCoinService } from "../coins/service";
 import { createDeliveryOptionsService } from "../delivery-options/service";
 import { priceOrder } from "../discounts/pricing";
 import { createDiscountService } from "../discounts/service";
@@ -35,6 +36,8 @@ export type OrderRow = {
   nextDate: string | null;
   remaining: number;
   totalAed: number;
+  coinsUsed: number;
+  coinDiscountAed: number;
   status: string;
   paymentStatus: string;
   createdAt: number;
@@ -44,7 +47,7 @@ export type DeliveryRow = { id: string; date: string; status: string; cutoffAt: 
 export type ActivityData = Record<string, string | number | null>;
 export type ActivityRow = { id: string; type: string; createdAt: number; actorName: string | null; data: ActivityData | null };
 export type OrderDetail = OrderRow & { deliveryWeekdays: string[] | null; pricePerDayAed: number; discountAed: number; discountPct: number; addressText: string | null; notes: string | null; customerPhone: string | null; deliveries: DeliveryRow[]; activity: ActivityRow[] };
-export type OrderResult = { ok: true; id: string } | { ok: false; code: "invalid" | "not_found" | "overlap" | "too_late" | "start_too_soon" | "already_converted" | "already_waiting" };
+export type OrderResult = { ok: true; id: string } | { ok: false; code: "invalid" | "not_found" | "overlap" | "too_late" | "start_too_soon" | "already_converted" | "already_waiting" | "coins_changed" };
 
 type Raw = Record<string, string | number | null>;
 
@@ -142,6 +145,8 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
     nextDate: r.next_date as string | null,
     remaining: Number(r.remaining ?? 0),
     totalAed: (r.total as number) / 100,
+    coinsUsed: r.coins_used as number,
+    coinDiscountAed: (r.coin_discount as number) / 100,
     status: r.status as string,
     paymentStatus: r.payment_status as string,
     createdAt: r.created_at as number,
@@ -269,36 +274,50 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       const ownerId = waiting && picked === actor.userId ? null : picked;
       const id = newId("ord");
       const at = now();
+      // Coins come off last, after every discount; the server picks how many.
+      const spend = input.useCoins ? await createCoinService(db, org, now).usable(input.customerId, price.total) : { coins: 0, discount: 0 };
+      const total = price.total - spend.discount;
       // One waiting order each, checked in the write so two taps make one.
       const free = waiting ? sql`NOT EXISTS (SELECT 1 FROM orders WHERE organization_id = ${org} AND customer_id = ${input.customerId} AND status = 'pending')` : sql`1 = 1`;
       const insert = sql`INSERT INTO orders (id, created_at, created_by, updated_at, updated_by, organization_id, customer_id, plan_key, tier, meals, days, delivery_weekdays, start_date,
-            price_per_day, discount_pct, discount, total, status, payment_status, address_id, address_text, notes, source, owner_id, meal_size_id)
+            price_per_day, discount_pct, discount, total, coins_used, coin_discount, status, payment_status, address_id, address_text, notes, source, owner_id, meal_size_id)
           SELECT ${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${input.customerId}, ${price.planKey}, ${price.tier}, ${price.meals}, ${input.days}, ${frequency ? JSON.stringify(frequency.weekdays) : null},
-            ${input.startDate}, ${price.pricePerDay}, ${price.discountPct}, ${price.discount}, ${price.total}, ${waiting ? "pending" : "active"}, 'unpaid', ${(address?.id as string) ?? null}, ${addressText}, ${input.notes ?? null}, ${waiting ? "website" : "staff"}, ${ownerId}, ${input.mealSizeId}
+            ${input.startDate}, ${price.pricePerDay}, ${price.discountPct}, ${price.discount}, ${total}, ${spend.coins}, ${spend.discount}, ${waiting ? "pending" : "active"}, 'unpaid', ${(address?.id as string) ?? null}, ${addressText}, ${input.notes ?? null}, ${waiting ? "website" : "staff"}, ${ownerId}, ${input.mealSizeId}
           WHERE ${free}`;
-      const created = activity(id, actor, "created", { plan: price.planKey, tier: price.tier, meals: price.meals, days: input.days, start: input.startDate, total: price.total, discount: price.discount, inquiry: input.inquiryId ?? null });
+      const created = activity(id, actor, "created", { plan: price.planKey, tier: price.tier, meals: price.meals, days: input.days, start: input.startDate, total, discount: price.discount, coins: spend.coins, inquiry: input.inquiryId ?? null });
+      const coins = spend.coins ? coinSpend(org, input.customerId, id, spend.coins, { userId: actor.userId, at, when: free }) : null;
+      // The guard fails the whole batch when another order took the coins since they were read.
+      const write = async (statements: Parameters<typeof atomic>[1]) => {
+        try {
+          return await atomic(db, (q) => [...(coins ? [coins.guard] : []), ...statements(q), ...(coins ? [coins.entry] : [])]);
+        } catch (e) {
+          for (let x = e as { message?: string; cause?: unknown } | undefined; x; x = x.cause as typeof x) if (coins && /malformed JSON/i.test(x.message ?? "")) return null;
+          throw e;
+        }
+      };
       if (waiting) {
-        const [made] = await atomic(db, () => [insert, { onlyIfPreviousChanged: 1 as const, query: created }]);
-        return changedRows(made) ? { ok: true, id } : { ok: false, code: "already_waiting" };
+        const made = await write(() => [insert, { onlyIfPreviousChanged: 1 as const, query: created }]);
+        if (!made) return { ok: false, code: "coins_changed" };
+        return changedRows(made[coins ? 1 : 0]) ? { ok: true, id } : { ok: false, code: "already_waiting" };
       }
-      await atomic(db, () => [
+      const made = await write(() => [
         insert,
         ...dates.map(
           (d) => sql`INSERT INTO deliveries (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, date, status, cutoff_at)
             VALUES (${newId("dlv")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${id}, ${d}, 'scheduled', ${cutoffAt(d, rules)})`,
         ),
-        emailStmt({ org, event: "order_created", key: `order_created:${id}`, customerId: input.customerId, at, vars: { planName: price.planName, days: input.days, startDate: input.startDate, total: price.total } }),
+        emailStmt({ org, event: "order_created", key: `order_created:${id}`, customerId: input.customerId, at, vars: { planName: price.planName, days: input.days, startDate: input.startDate, total } }),
         created,
         ...(input.inquiryId
           ? [
               sql`UPDATE inquiries SET stage = 'converted', order_id = ${id}, next_follow_up_at = NULL, updated_at = ${at}, updated_by = ${actor.userId}
                 WHERE id = ${input.inquiryId} AND organization_id = ${org}`,
               sql`INSERT INTO inquiry_activity (id, created_at, created_by, organization_id, inquiry_id, type, data)
-                VALUES (${newId("iac")}, ${at}, ${actor.userId}, ${org}, ${input.inquiryId}, 'converted', ${JSON.stringify({ orderId: id, total: price.total })})`,
+                VALUES (${newId("iac")}, ${at}, ${actor.userId}, ${org}, ${input.inquiryId}, 'converted', ${JSON.stringify({ orderId: id, total })})`,
             ]
           : []),
       ]);
-      return { ok: true, id };
+      return made ? { ok: true, id } : { ok: false, code: "coins_changed" };
     },
 
     /** Books the delivery days of a waiting order, from the day asked for or the earliest still open. */
@@ -463,6 +482,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
         sql`UPDATE deliveries SET status = 'cancelled', updated_at = ${at}, updated_by = ${actor.userId}
           WHERE order_id = ${orderId} AND organization_id = ${org} AND status <> 'cancelled' AND cutoff_at > ${at}`,
         activity(orderId, actor, "cancelled", {}),
+        ...coinSync(org, orderId, at),
         emailStmt({ org, event: "order_cancelled", key: `order_cancelled:${orderId}`, customerId: o.customer_id, at, vars: { planName: o.plan_name, waiting: o.status === "pending" } }),
       ]);
       return { ok: true, id: orderId };

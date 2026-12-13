@@ -6,6 +6,7 @@ import type { Actor } from "../auth/actor";
 import { pageAt } from "../paging";
 import type { PaymentListInput, PaymentTab, RecordPaymentInput, RefundInput } from "./schemas";
 import { emailStmt } from "../notify/outbox";
+import { coinSync } from "../coins/service";
 
 export const PAYMENT_PAGE = 25;
 
@@ -53,14 +54,15 @@ function tabWhere(tab: PaymentTab, now: number): SQL {
 }
 
 // The order's payment_status always follows its settled payments, so it is recomputed, never set by hand.
-export const recomputePaymentStatus = (org: string, orderId: string, at: number) => sql`UPDATE orders SET payment_status = (
+// Coins follow the status in the same batch.
+export const recomputePaymentStatus = (org: string, orderId: string, at: number) => [sql`UPDATE orders SET payment_status = (
     SELECT CASE
       WHEN coalesce(sum(p.amount - p.refunded), 0) >= orders.total AND orders.total > 0 THEN 'paid'
       WHEN coalesce(sum(p.amount - p.refunded), 0) > 0 THEN 'partial'
       WHEN coalesce(sum(p.refunded), 0) > 0 THEN 'refunded'
       ELSE 'unpaid' END
     FROM payments p WHERE p.order_id = orders.id AND p.status = 'paid'), updated_at = ${at}
-  WHERE id = ${orderId} AND organization_id = ${org}`;
+  WHERE id = ${orderId} AND organization_id = ${org}`, ...coinSync(org, orderId, at)];
 
 /** What an order still owes, in fils, as SQL, so a write can check it at the moment it lands. */
 export const owedOf = (orderId: string) => sql`(SELECT o.total - (SELECT coalesce(sum(amount - refunded), 0) FROM payments WHERE order_id = o.id AND status = 'paid')
@@ -157,7 +159,7 @@ export function createPaymentService(db: CrmDb, org: string, now: () => number =
         sql`INSERT INTO order_activity (id, created_at, created_by, organization_id, order_id, type, data)
           SELECT ${newId("oac")}, ${at}, ${actor.userId}, ${org}, ${o.id}, 'payment', ${JSON.stringify({ method: input.method, amount })}
           WHERE ${made}`,
-        recompute(o.id),
+        ...recompute(o.id),
         emailStmt({ org, event: "payment_received", key: `payment_received:${id}`, customerId: o.customer_id, at, vars: { amount, planName: o.plan_name }, guard: made }),
       ]);
       return (await exists(sql`SELECT 1 FROM payments WHERE id = ${id}`)) ? { ok: true, id } : { ok: false, code: "overpay" };
@@ -231,7 +233,7 @@ export function createPaymentService(db: CrmDb, org: string, now: () => number =
           : []),
         // Last, so the statements above still see the figure that was read.
         sql`UPDATE payments SET refunded = max(refunded, ${total}), updated_at = ${at}, updated_by = ${actor.userId} WHERE id = ${p.id} AND ${stripe ? sql`1 = 1` : sql`refunded = ${done}`}`,
-        recompute(p.order_id as string),
+        ...recompute(p.order_id as string),
       ]);
       return (await exists(sql`SELECT 1 FROM order_activity WHERE id = ${logId}`)) ? { ok: true, id: p.id as string } : { ok: false, code: "payment_changed" };
     },
@@ -253,7 +255,7 @@ export function createPaymentService(db: CrmDb, org: string, now: () => number =
           mark,
           sql`UPDATE payments SET status = 'paid', amount = ${e.amountCents}, paid_at = ${at}, intent_id = ${e.piId}, updated_at = ${at} WHERE id = ${p.id}`,
           activity(p.order_id as string, null, "payment", { method: "stripe", amount: e.amountCents }),
-          recompute(p.order_id as string),
+          ...recompute(p.order_id as string),
           emailStmt({ org, event: "payment_received", key: `payment_received:${p.id}`, customerId: p.customer_id as string, at, vars: { amount: e.amountCents, planName: p.plan_name as string } }),
         ]);
         return "applied";
@@ -268,7 +270,7 @@ export function createPaymentService(db: CrmDb, org: string, now: () => number =
                 // max(): events can arrive late or out of order, and the figure is a running total.
                 sql`UPDATE payments SET refunded = max(refunded, ${e.amountRefundedCents}), updated_at = ${at} WHERE id = ${p.id}`,
                 activity(p.order_id as string, null, "stripe_refund", { refunded: e.amountRefundedCents }),
-                recompute(p.order_id as string),
+                ...recompute(p.order_id as string),
                 // A refund staff made here was already told; this one is whatever Stripe has on top.
                 ...(e.amountRefundedCents > (p.refunded as number)
                   ? [emailStmt({ org, event: "refund_issued", key: `refund_issued:${p.id}:${e.amountRefundedCents}`, customerId: p.customer_id as string, at, vars: { amount: e.amountRefundedCents - (p.refunded as number), toWallet: false } })]

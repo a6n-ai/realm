@@ -63,6 +63,9 @@ function removeStmts(org: string): SQL[] {
     sql`UPDATE wallet_entries SET order_id = NULL, payment_id = NULL WHERE organization_id = ${org}`,
     sql`UPDATE inquiries SET order_id = NULL WHERE organization_id = ${org}`,
     sql`UPDATE tickets SET order_id = NULL WHERE organization_id = ${org}`,
+    // What an order gave or took goes with it; staff gives and takes stay.
+    sql`DELETE FROM coin_entries WHERE organization_id = ${org} AND order_id IS NOT NULL`,
+    sql`UPDATE referrals SET order_id = NULL WHERE organization_id = ${org}`,
     ...["payments", "deliveries", "order_activity", "orders", "menu_weeks"].map(all),
     sql`DELETE FROM discounts WHERE organization_id = ${org} AND kind = 'meal_size'`,
     ...[...CATALOGUE_TABLES, "ingredients"].map(all),

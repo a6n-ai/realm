@@ -55,7 +55,7 @@ export const {
   payments,
   stripeEvents,
   discounts,
-  walletEntries,
+  walletEntries, coinEntries, referrals,
   appSettings,
   cutoffChanges,
   holidays,

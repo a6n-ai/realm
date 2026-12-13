@@ -18,7 +18,7 @@ const GOOD = workbook(sheets);
 
 // Every table a reimport touches.
 const TABLES = [
-  "orders", "payments", "deliveries", "order_activity", "meal_selections", "menu_weeks", "menu_items", "inquiries", "tickets", "wallet_entries",
+  "orders", "payments", "deliveries", "order_activity", "meal_selections", "menu_weeks", "menu_items", "inquiries", "tickets", "wallet_entries", "coin_entries", "referrals",
   "relay_outbox", "discounts", "meal_size_items", "meal_sizes", "dish_plans", "recipe_lines", "dishes", "category_plans", "dish_categories",
   "food_categories", "meal_times", "ingredients", "plans", "kitchen_settings", "duration_packages", "customers", "audit_log",
 ];
@@ -38,7 +38,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   // Children first.
   const wipe = [
-    "meal_selections", "wallet_entries", "inquiries", "tickets", "payments", "deliveries", "order_activity", "orders", "menu_weeks", "relay_outbox",
+    "meal_selections", "coin_entries", "referrals", "wallet_entries", "inquiries", "tickets", "payments", "deliveries", "order_activity", "orders", "menu_weeks", "relay_outbox",
     "discounts", "meal_size_items", "meal_sizes", "dish_plans", "recipe_lines", "dishes", "category_plans", "dish_categories", "food_categories",
     "meal_times", "ingredients", "plans", "kitchen_settings", "duration_packages", "customers", "audit_log",
   ];
@@ -74,6 +74,10 @@ async function inUse(org = TEST_ORG, tag = "a") {
     `tkt_${tag}`, org, `cus_${tag}`, `ord_${tag}`,
   );
   await run("INSERT INTO wallet_entries (id, created_at, organization_id, customer_id, amount, type, order_id) VALUES (?, 1, ?, ?, 500, 'credit', ?)", `wal_${tag}`, org, `cus_${tag}`, `ord_${tag}`);
+  await run("INSERT INTO coin_entries (id, created_at, organization_id, customer_id, coins, kind, order_id) VALUES (?, 1, ?, ?, -20, 'spend', ?)", `coi_s${tag}`, org, `cus_${tag}`, `ord_${tag}`);
+  await run("INSERT INTO coin_entries (id, created_at, organization_id, customer_id, coins, kind) VALUES (?, 1, ?, ?, 50, 'give')", `coi_g${tag}`, org, `cus_${tag}`);
+  await run(`INSERT INTO customers (${base}, name) VALUES (?, 1, 1, ?, 'Ref')`, `cus_r${tag}`, org);
+  await run("INSERT INTO referrals (id, created_at, organization_id, referrer_customer_id, friend_customer_id, status, order_id) VALUES (?, 1, ?, ?, ?, 'rewarded', ?)", `ref_${tag}`, org, `cus_r${tag}`, `cus_${tag}`, `ord_${tag}`);
   for (const [key, event] of [["order_created", "order_created"], ["order_cancelled", "order_cancelled"]])
     await run(
       `INSERT INTO relay_outbox (id, created_at, organization_id, event, idempotency_key, recipient_id, recipient_email, status, attempts, next_attempt_at)
@@ -139,11 +143,11 @@ describe("replace", () => {
 
     expect(await counts()).toMatchObject({
       orders: 0, payments: 0, deliveries: 0, order_activity: 0, meal_selections: 0, menu_weeks: 0, menu_items: 0,
-      inquiries: 1, tickets: 1, wallet_entries: 1, customers: 1, discounts: 1,
+      inquiries: 1, tickets: 1, wallet_entries: 1, coin_entries: 1, referrals: 1, customers: 2, discounts: 1,
       dishes: 2, recipe_lines: 3, meal_sizes: 6, meal_size_items: 30, meal_times: 5, dish_categories: 5, ingredients: 2, plans: 2, duration_packages: 4,
     });
     expect(await counts(other)).toEqual(otherBefore);
-    for (const table of ["inquiries", "tickets", "wallet_entries"])
+    for (const table of ["inquiries", "tickets", "wallet_entries", "referrals"])
       expect(await one(`SELECT order_id FROM ${table} WHERE organization_id = '${TEST_ORG}'`)).toEqual({ order_id: null });
     expect((await planIds()).results).toEqual(plans);
     const settings = JSON.parse((await one<{ data: string }>(`SELECT data FROM kitchen_settings WHERE organization_id = '${TEST_ORG}'`)).data);
