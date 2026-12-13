@@ -122,6 +122,8 @@ export interface RelayClient {
   updateCampaign(id: string, patch: RelayCampaignPatch): Promise<RelayCampaign>;
   /** The app's verified senders, its marketing default first. */
   campaignSenders(): Promise<string[]>;
+  /** What the footer Relay adds will say. */
+  campaignFooter(): Promise<RelayCampaignFooter>;
   /** `at` is epoch ms, within the next year. */
   scheduleCampaign(id: string, at: number): Promise<{ runSeq: number }>;
   pauseCampaign(id: string): Promise<unknown>;
@@ -132,6 +134,7 @@ export interface RelayClient {
 export type RelayCampaignFilter = { q?: string; status?: RelayCampaignStatus };
 export type RelayCampaignStatus = "draft" | "scheduled" | "sending" | "paused" | "sent" | "cancelled";
 // What the screens in @relay/ui take, so a field Relay adds reaches them without a copy here.
+export type RelayCampaignFooter = { address: string | null; names: Record<string, string> };
 export type RelayCampaign = Campaign;
 export type RelayCampaignStats = CampaignStats;
 export type RelayCampaignPatch = CampaignPatch;
@@ -183,6 +186,7 @@ export function relayRpc(brand: "tiffin" | "health" = "tiffin"): RelayClient {
     listCampaigns: (cursor, filter) => call("listCampaigns", cursor, filter),
     listLists: () => call("listLists"),
     campaignSenders: () => call("campaignSenders"),
+    campaignFooter: () => call("campaignFooter"),
     getCampaign: (id) => call("getCampaign", id),
     campaignStats: (id) => call("campaignStats", id),
     createCampaign: (input) => call("createCampaign", input),

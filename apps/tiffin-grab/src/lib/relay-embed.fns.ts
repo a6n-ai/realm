@@ -56,13 +56,14 @@ export const loadRelayCampaignEditor = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     await guard({ notification: ["read"] });
     const mode = campaignsMode(data.site, cfEnv());
-    if (!mode.onRelay) return { mode, campaign: null, lists: [], audiences: { lists: [], groups: [] }, senders: [], missing: false };
+    if (!mode.onRelay) return { mode, campaign: null, lists: [], audiences: { lists: [], groups: [] }, senders: [], footer: undefined, missing: false };
     const relay = relayRpc(mode.brand);
-    const [lists, audiences, senders, campaign] = await Promise.all([
+    const [lists, audiences, senders, footer, campaign] = await Promise.all([
       relay.listLists(),
       audienceOptions(),
       // Without them the editor asks for the address, which still works.
       relay.campaignSenders().catch(() => [] as string[]),
+      relay.campaignFooter().catch(() => undefined),
       data.id
         ? relay.getCampaign(data.id).catch((e: unknown) => {
             if (e instanceof Error && e.message === "not found") return null;
@@ -70,7 +71,7 @@ export const loadRelayCampaignEditor = createServerFn({ method: "GET" })
           })
         : null,
     ]);
-    return { mode, campaign, lists, audiences, senders, missing: Boolean(data.id) && campaign === null };
+    return { mode, campaign, lists, audiences, senders, footer, missing: Boolean(data.id) && campaign === null };
   });
 
 /** How many people the audience step's choice reaches. */

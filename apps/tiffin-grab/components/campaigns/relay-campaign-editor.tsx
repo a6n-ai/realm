@@ -2,7 +2,7 @@
 
 import type { ListSummary } from "@relay/sdk";
 import { CampaignEditor } from "@relay/ui";
-import type { RelayCampaign } from "@/lib/relay/client";
+import type { RelayCampaign, RelayCampaignFooter } from "@/lib/relay/client";
 import { siteOfBrand } from "@/lib/relay/embed-flag";
 import type { AudienceOptions } from "@/lib/relay/audience-options";
 import { relayPath } from "@/lib/relay/embed-paths";
@@ -13,7 +13,7 @@ import { audienceSlot } from "./audience-fields";
 const count = (value: string) => countRelayAudience({ data: { value } });
 
 /** Relay's campaign flow, saving and sending through the server: a new campaign is created, then the rest is sent as one update. */
-export function RelayCampaignEditor({ brand, campaign, lists, audiences, senders }: { brand: Brand; campaign?: RelayCampaign; lists: ListSummary[]; audiences: AudienceOptions; senders: string[] }) {
+export function RelayCampaignEditor({ brand, campaign, lists, audiences, senders, footer }: { brand: Brand; campaign?: RelayCampaign; lists: ListSummary[]; audiences: AudienceOptions; senders: string[]; footer?: RelayCampaignFooter }) {
   const router = useRouter();
   const site = siteOfBrand(brand);
   return (
@@ -21,6 +21,7 @@ export function RelayCampaignEditor({ brand, campaign, lists, audiences, senders
       {...(campaign ? { campaign } : {})}
       lists={lists}
       senders={senders}
+      footer={footer}
       audience={audienceSlot(audiences, count)}
       onDone={(id) => router.push(relayPath(brand, { kind: "view", id }))}
       run={async (what, id) => {
