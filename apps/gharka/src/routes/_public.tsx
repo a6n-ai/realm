@@ -4,6 +4,7 @@ import { PAGE } from "../components/home/parts";
 import { SiteHeader } from "../components/site/site-header";
 import wordmark from "../assets/icons/wordmark.svg";
 import wordmarkFooter from "../assets/icons/wordmark-footer.svg";
+import { referralOfferFn } from "../lib/coins/coins.fns";
 import { getSiteUrls } from "../lib/site.fns";
 import { publicPromosFn } from "../lib/promotions/promotions.fns";
 import { PROMOS_NONE } from "../lib/promotions/public";
@@ -20,7 +21,7 @@ function Wordmark({ small }: { small?: boolean }) {
   );
 }
 
-function SectionLinks() {
+function SectionLinks({ refer }: { refer: boolean }) {
   return (
     <>
       <Link to="/plans" className={NAV_LINK}>
@@ -35,12 +36,17 @@ function SectionLinks() {
       <Link to="/about" className={NAV_LINK}>
         About
       </Link>
+      {refer && (
+        <Link to="/refer" className={NAV_LINK}>
+          Refer a friend
+        </Link>
+      )}
     </>
   );
 }
 
 function PublicLayout() {
-  const { appUrl, promos } = Route.useLoaderData();
+  const { appUrl, offer, promos } = Route.useLoaderData();
   const onPlan = useLocation().pathname === "/plan";
   // Plain anchor: log-in lives on the app host.
   const login = new URL("/login", appUrl).href;
@@ -52,6 +58,7 @@ function PublicLayout() {
       {promos.bar ? <PromoBar promo={promos.bar} /> : null}
       <SiteHeader
         login={login}
+        refer={Boolean(offer)}
         link={({ to, hash, className, children, onClick, ...rest }) => (
           <Link to={to} hash={hash} activeOptions={{ includeHash: true }} className={className} onClick={onClick} {...rest}>
             {children}
@@ -68,7 +75,7 @@ function PublicLayout() {
             <Wordmark small />
           </div>
           <nav aria-label="Footer" className="-mx-2.5 flex flex-wrap">
-            <SectionLinks />
+            <SectionLinks refer={Boolean(offer)} />
             <Link to="/privacy" className={NAV_LINK}>
               Privacy
             </Link>
@@ -85,11 +92,12 @@ function PublicLayout() {
 }
 
 export const Route = createFileRoute("/_public")({
+  // The referral entry shows only while the program is on; promotions change from the staff page.
+  // Failing to read either must not take the site down.
   loader: async () => {
-    const [urls, promos] = await Promise.all([getSiteUrls(), publicPromosFn().catch(() => PROMOS_NONE)]);
-    return { ...urls, promos };
+    const [urls, promos, offer] = await Promise.all([getSiteUrls(), publicPromosFn().catch(() => PROMOS_NONE), referralOfferFn({ data: {} }).catch(() => null)]);
+    return { ...urls, promos, offer };
   },
-  // Promotions change from the staff page: re-read them at most once a minute per visit.
   staleTime: 60_000,
   component: PublicLayout,
 });

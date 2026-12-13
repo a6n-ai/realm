@@ -8,6 +8,7 @@ import { DISHES, FROM_PRICE, HERO_CHIP, KITCHEN, LEDE, MEALS, PLANS, STATS, STEP
 import { Chillies, Coriander, CurryLeaf, CurrySprig, Steam } from "../../components/home/garnish";
 import { CARD, DishCard, PAGE, Plate, PlanCard, SplitTitle } from "../../components/home/parts";
 import { useScrollReveals } from "../../components/home/reveals";
+import { ReferBand } from "../../components/refer/parts";
 import heroThali from "../../assets/home/hero-thali.webp";
 import heroThaliPhone from "../../assets/home/hero-thali-640.webp";
 import heroThaliSmall from "../../assets/home/hero-thali-720.webp";
@@ -133,6 +134,8 @@ function Home() {
       </section>
 
       <Explore className="pt-14 lg:pt-24" />
+
+      <ReferBand />
 
       <figure className="py-14 text-center lg:py-26">
         <blockquote className="type-h2 font-light text-balance sm:type-h1">“Food from home, wherever home is now.”</blockquote>

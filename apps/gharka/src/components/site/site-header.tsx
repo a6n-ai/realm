@@ -6,7 +6,7 @@ import { Fragment, type ReactNode, useState } from "react";
 import wordmark from "../../assets/icons/wordmark.svg";
 import { PAGE } from "../home/parts";
 
-export type SiteTo = "/" | "/plans" | "/dishes" | "/menu" | "/about" | "/plan";
+export type SiteTo = "/" | "/plans" | "/dishes" | "/menu" | "/about" | "/plan" | "/refer";
 export type LinkProps = { to: SiteTo; hash?: string; className: string; children: ReactNode; onClick?: () => void; "data-cta"?: string };
 /** The public site renders router links; the app host has no public routes, so it renders plain anchors. */
 export type RenderLink = (props: LinkProps) => ReactNode;
@@ -23,8 +23,9 @@ const MENU_LINK = "flex min-h-14 items-center border-b border-border type-title 
 const BUTTON = "h-12 w-full rounded-full";
 
 /** One top bar for every page a customer sees, on either host. */
-export function SiteHeader({ link, login }: { link: RenderLink; login: string }) {
+export function SiteHeader({ link, login, refer }: { link: RenderLink; login: string; refer?: boolean }) {
   const [open, setOpen] = useState(false);
+  const sections = refer ? [...SECTIONS, { label: "Refer", to: "/refer" as const }] : SECTIONS;
   const close = () => setOpen(false);
   return (
     <header>
@@ -37,7 +38,7 @@ export function SiteHeader({ link, login }: { link: RenderLink; login: string })
           })}
         </div>
         <nav aria-label="Main" data-nav className="flex gap-1 max-md:hidden lg:gap-4">
-          {SECTIONS.map((s) => (
+          {sections.map((s) => (
             <Fragment key={s.label}>{link({ ...s, className: NAV_LINK, children: s.label })}</Fragment>
           ))}
         </nav>
@@ -54,7 +55,7 @@ export function SiteHeader({ link, login }: { link: RenderLink; login: string })
           <SheetContent className="w-4/5 max-w-sm md:hidden">
             <SheetTitle className="sr-only">Menu</SheetTitle>
             <nav aria-label="Menu" className="flex flex-col px-5 pt-16">
-              {SECTIONS.map((s) => (
+              {sections.map((s) => (
                 <Fragment key={s.label}>{link({ ...s, className: MENU_LINK, children: s.label, onClick: close })}</Fragment>
               ))}
             </nav>

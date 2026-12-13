@@ -300,8 +300,8 @@ test("the customer's page makes one code; the public offer shows a first name on
   expect((await coins().mine("cus_a"))?.code).toBe(first?.code);
   expect(await coins().offer(first!.code)).toBeNull();
   await settings({ friendCoins: 50 });
-  expect(await coins().offer(first!.code)).toEqual({ referrerCoins: 0, friendCoins: 50, coinValueFils: 10, firstName: "Asha" });
-  expect(await coins().offer("WRONG")).toEqual({ referrerCoins: 0, friendCoins: 50, coinValueFils: 10 });
+  expect(await coins().offer(first!.code)).toEqual({ referrerCoins: 0, friendCoins: 50, coinValueFils: 10, coinMaxPct: 50, maxPerReferrer: null, firstName: "Asha" });
+  expect(await coins().offer("WRONG")).toEqual({ referrerCoins: 0, friendCoins: 50, coinValueFils: 10, coinMaxPct: 50, maxPerReferrer: null });
   // An account that signed up by code is named after its email.
   await env.DB.prepare("update customers set name = 'asha@x.test' where id = 'cus_a'").run();
   expect(await coins().offer(first!.code)).not.toHaveProperty("firstName");

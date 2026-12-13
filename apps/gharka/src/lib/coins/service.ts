@@ -28,7 +28,7 @@ export type MyCoins = {
   referrerCoins: number;
   friendCoins: number;
 };
-export type ReferralOffer = { referrerCoins: number; friendCoins: number; coinValueFils: number; firstName?: string };
+export type ReferralOffer = { referrerCoins: number; friendCoins: number; coinValueFils: number; coinMaxPct: number; maxPerReferrer: number | null; firstName?: string };
 export type GiveCoinsResult = { ok: true; id: string } | { ok: false; code: "not_found" | "insufficient" };
 
 const balanceOf = (org: string, customerId: string) => sql`(SELECT coalesce(sum(coins), 0) FROM coin_entries WHERE customer_id = ${customerId} AND organization_id = ${org})`;
@@ -225,13 +225,13 @@ export function createCoinService(db: CrmDb, org: string, now: () => number = Da
 
     /** Public: the offer, with the referrer's first name and nothing else about them. Null while referrals are off. */
     async offer(code?: string): Promise<ReferralOffer | null> {
-      const { referrerCoins, friendCoins, coinValueFils } = await settings();
+      const { referrerCoins, friendCoins, coinValueFils, coinMaxPct, maxPerReferrer } = await settings();
       if (!referrerCoins && !friendCoins) return null;
       const clean = code ? normalizeCode(code) : null;
       const [c] = clean ? await db.all<{ name: string }>(sql`SELECT name FROM customers WHERE referral_code = ${clean} AND organization_id = ${org}`) : [];
       const first = c?.name.trim().split(/\s+/)[0];
       // An account made by sign-in code is named after its email address.
-      return { referrerCoins, friendCoins, coinValueFils, ...(first && !/[@\d]/.test(first) ? { firstName: first } : {}) };
+      return { referrerCoins, friendCoins, coinValueFils, coinMaxPct, maxPerReferrer, ...(first && !/[@\d]/.test(first) ? { firstName: first } : {}) };
     },
   };
 }
