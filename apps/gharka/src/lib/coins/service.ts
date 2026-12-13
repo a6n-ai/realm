@@ -131,6 +131,9 @@ export function createCoinService(db: CrmDb, org: string, now: () => number = Da
   const search = (q: string | undefined, ...columns: SQL[]) =>
     q ? sql`AND (${sql.join(columns.map((c) => sql`lower(${c}) LIKE ${`%${q.toLowerCase()}%`}`), sql` OR `)})` : sql``;
 
+  // Matching on a hidden phone number would confirm it.
+  const phoneColumn = (may: readonly string[]) => (may.includes("customer:read") ? [sql`c.phone`] : []);
+
   return {
     settings,
     balance,
@@ -166,10 +169,10 @@ export function createCoinService(db: CrmDb, org: string, now: () => number = Da
       return made ? { ok: true, id } : { ok: false, code: "insufficient" };
     },
 
-    async ledger(input: CoinListInput): Promise<{ rows: CoinEntryRow[]; page: number; pages: number }> {
+    async ledger(input: CoinListInput, may: readonly string[]): Promise<{ rows: CoinEntryRow[]; page: number; pages: number }> {
       const from = sql`FROM coin_entries e JOIN customers c ON c.id = e.customer_id LEFT JOIN users u ON u.id = e.created_by
         WHERE e.organization_id = ${org} ${input.customerId ? sql`AND e.customer_id = ${input.customerId}` : sql``}
-        ${search(input.q, sql`c.name`, sql`c.phone`, sql`e.order_id`)}`;
+        ${search(input.q, sql`c.name`, sql`e.order_id`, ...phoneColumn(may))}`;
       const [n] = await db.all<{ n: number }>(sql`SELECT count(*) AS n ${from}`);
       const { page, pages, offset } = pageAt(n!.n, input.page, COIN_PAGE);
       const rows = await db.all<CoinEntryRow>(sql`SELECT e.id, e.customer_id AS customerId, c.name AS customerName, e.coins, e.kind, e.order_id AS orderId, e.note,
@@ -180,7 +183,7 @@ export function createCoinService(db: CrmDb, org: string, now: () => number = Da
     /** Customers who have ever had a coin movement, largest balance first. */
     async balances(input: CoinListInput, may: readonly string[]): Promise<{ rows: CoinBalanceRow[]; page: number; pages: number; totalCoins: number }> {
       const grouped = sql`FROM coin_entries e JOIN customers c ON c.id = e.customer_id
-        WHERE e.organization_id = ${org} ${search(input.q, sql`c.name`, sql`c.phone`)} GROUP BY e.customer_id`;
+        WHERE e.organization_id = ${org} ${search(input.q, sql`c.name`, ...phoneColumn(may))} GROUP BY e.customer_id`;
       const [[n], [t]] = await Promise.all([
         db.all<{ n: number }>(sql`SELECT count(*) AS n FROM (SELECT e.customer_id ${grouped})`),
         db.all<{ total: number }>(sql`SELECT coalesce(sum(coins), 0) AS total FROM coin_entries WHERE organization_id = ${org}`),

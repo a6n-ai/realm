@@ -16,7 +16,7 @@ const svc = (org: string) => createCoinService(depsFor(env).db, org);
 
 export const coinLedgerFn = createServerFn({ method: "GET" })
   .validator(validate(coinListSchema))
-  .handler(({ data }) => read("wallet:read", (actor) => svc(actor.organizationId).ledger(data)));
+  .handler(({ data }) => read("wallet:read", (actor) => svc(actor.organizationId).ledger(data, actor.permissions)));
 
 export const coinBalancesFn = createServerFn({ method: "GET" })
   .validator(validate(coinListSchema))

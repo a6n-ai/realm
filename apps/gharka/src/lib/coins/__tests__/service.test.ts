@@ -267,7 +267,7 @@ test("one kitchen cannot read, move or refer another's coins", async () => {
   await give("cus_a", 100);
   expect(await coins(other).balance("cus_a")).toBe(0);
   expect(await coins(other).give({ customerId: "cus_a", coins: 1, direction: "take", note: "x" }, owner)).toEqual({ ok: false, code: "not_found" });
-  expect((await coins(other).ledger({ page: 1 })).rows).toEqual([]);
+  expect((await coins(other).ledger({ page: 1 }, ["customer:read"])).rows).toEqual([]);
   expect((await coins(other).balances({ page: 1 }, ["customer:read"])).rows).toEqual([]);
   expect(await coins(other).forSubtotal("cus_a", 540)).toEqual({ balance: 0, usable: 0, discountAed: 0 });
   expect(await coins(other).mine("cus_a")).toBeNull();
@@ -303,11 +303,21 @@ test("the staff lists name who holds and who referred", async () => {
   await give("cus_a", 30);
   await give("cus_b", 70);
   expect((await coins().balances({ page: 1 }, ["customer:read"])).rows.map((r) => [r.customerName, r.balance])).toEqual([["Bilal Khan", 70], ["Asha Rao", 30]]);
-  expect((await coins().ledger({ page: 1, customerId: "cus_a" })).rows).toEqual([expect.objectContaining({ coins: 30, kind: "give", note: "Goodwill", actorName: "Olive" })]);
+  expect((await coins().ledger({ page: 1, customerId: "cus_a" }, ["customer:read"])).rows).toEqual([expect.objectContaining({ coins: 30, kind: "give", note: "Goodwill", actorName: "Olive" })]);
   expect((await coins().referrals({ page: 1 })).rows).toEqual([expect.objectContaining({ referrerName: "Bilal Khan", friendName: "Asha Rao", status: "joined" })]);
 });
 
 test("balances show phone numbers only with customer:read", async () => {
   await give("cus_a", 10);
   expect((await coins().balances({ page: 1 }, ["wallet:read"])).rows.map((r) => r.phone)).toEqual([null]);
+});
+
+test("a phone search finds nothing without customer:read", async () => {
+  await env.DB.prepare("update customers set phone = '0509998877' where id = 'cus_a'").run();
+  await give("cus_a", 10);
+  const q = { page: 1, q: "0509998877" };
+  expect((await coins().balances(q, ["wallet:read"])).rows).toEqual([]);
+  expect((await coins().ledger(q, ["wallet:read"])).rows).toEqual([]);
+  expect((await coins().balances(q, ["customer:read"])).rows).toHaveLength(1);
+  expect((await coins().ledger(q, ["customer:read"])).rows).toHaveLength(1);
 });
