@@ -1,6 +1,6 @@
 import { cn } from "@foundry/ui/cn";
 import { Check, Cookie, Moon, Sun, Sunrise, Utensils } from "lucide-react";
-import { type CSSProperties, useId } from "react";
+import { type CSSProperties, useId, useRef } from "react";
 import { isValidPick, type MealTime, pickHint, pickKey } from "../../lib/orders/meal-pick";
 import type { PortionId } from "../../lib/plan-builder";
 import { type Sky, skyOf } from "../../lib/subscribe/sky";
@@ -18,8 +18,19 @@ const SKIES: Record<Sky, { top: string; bottom: string; at: string; orb: string 
 const STARS = "bg-[radial-gradient(circle_at_18%_12%,#fff_1px,transparent_1.6px),radial-gradient(circle_at_70%_8%,#fff_0.8px,transparent_1.4px),radial-gradient(circle_at_84%_30%,#fff_1px,transparent_1.6px),radial-gradient(circle_at_30%_34%,#fff_0.8px,transparent_1.4px),radial-gradient(circle_at_56%_44%,#fff_1px,transparent_1.6px)]";
 
 /** One card for the whole day: the sky behind is built from the meal times, and a picked one brings out its sun or moon. */
+// A meal that cannot come off says so: the chip turns red and shakes, the rule under the card turns red, the phone buzzes.
+function refuse(chip: Element | null, hint: Element | null) {
+  navigator.vibrate?.([40, 60, 40]); // iOS Safari has no vibrate
+  const red = { backgroundColor: "var(--destructive)", borderColor: "var(--destructive)", color: "var(--destructive-foreground)" };
+  chip?.animate([{ ...red, offset: 0.15 }, { ...red, offset: 0.7 }], 700);
+  hint?.animate([{ color: "var(--destructive)", offset: 0.15 }, { color: "var(--destructive)", offset: 0.7 }], 1200);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  chip?.animate({ translate: ["0", "-6px", "6px", "-4px", "4px", "0"] }, 400);
+}
+
 export function MealToggles({ times, value, onChange }: { times: MealTime[]; value: string; onChange: (meals: string) => void }) {
   const hint = useId();
+  const hintRef = useRef<HTMLParagraphElement>(null);
   const picked = value.split(",");
   const skies = times.map((_, i) => skyOf(times, i));
   const across = (edge: "top" | "bottom") => `linear-gradient(to right, ${skies.map((sky, i) => `${SKIES[sky][edge]} ${((i + 0.5) / skies.length) * 100}%`).join(", ")})`;
@@ -46,7 +57,7 @@ export function MealToggles({ times, value, onChange }: { times: MealTime[]; val
                 aria-pressed={on}
                 aria-disabled={locked || undefined}
                 aria-describedby={locked ? hint : undefined}
-                onClick={() => !locked && onChange(pickKey(times, next))}
+                onClick={(e) => (locked ? refuse(e.currentTarget.querySelector("[data-meal-chip]"), hintRef.current) : onChange(pickKey(times, next)))}
                 style={{ "--i": i } as CSSProperties}
                 className="group relative flex h-48 min-w-14 flex-1 flex-col items-center gap-1.5 px-0.5 pt-24 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-cream aria-disabled:cursor-not-allowed"
               >
@@ -69,7 +80,7 @@ export function MealToggles({ times, value, onChange }: { times: MealTime[]; val
           })}
         </div>
       </div>
-      <p id={hint} className="text-center type-body-s text-muted-foreground">
+      <p id={hint} ref={hintRef} className="text-center type-body-s text-muted-foreground">
         {pickHint(times)}
       </p>
     </div>
