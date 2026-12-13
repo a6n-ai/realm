@@ -18,7 +18,7 @@ export const removeBlockSchema = z.object({ email: z.string().email().max(254), 
 export const addBlockSchema = z.object({ email: z.string().trim().email().max(254) });
 
 export const templateEventSchema = z.object({ event: z.string().max(32) });
-export const saveTemplateSchema = z.object({ event: z.string().max(32), subject: z.string().max(200), body: z.string().max(5000) });
+export const saveTemplateSchema = z.object({ event: z.string().max(32), subject: z.string().max(200), body: z.string().max(5000), details: z.string().max(2000).optional() });
 
 export const remindersSchema = z.object({
   paymentDays: z.number().int().min(1).max(60).nullable(),

@@ -12,8 +12,10 @@ const isEvent = (e: string): e is NotifyEvent => e in EVENT_INFO;
 
 /** What one kitchen's own wording overrides; no row means the built-in text. */
 export async function loadTemplates(db: CrmDb, org: string): Promise<Map<string, Template>> {
-  const rows = await db.all<{ event: string; subject: string; body: string }>(sql`SELECT event, subject, body FROM notification_templates WHERE organization_id = ${org}`);
-  return new Map(rows.map((r) => [r.event, { subject: r.subject, body: r.body }]));
+  const rows = await db.all<{ event: string; subject: string; body: string; details: string | null }>(
+    sql`SELECT event, subject, body, details FROM notification_templates WHERE organization_id = ${org}`,
+  );
+  return new Map(rows.map((r) => [r.event, { subject: r.subject, body: r.body, ...(r.details === null ? {} : { details: r.details }) }]));
 }
 
 export function createTemplateService(db: CrmDb, org: string, now: () => number = Date.now) {
@@ -30,7 +32,7 @@ export function createTemplateService(db: CrmDb, org: string, now: () => number 
         event,
         ...EVENT_INFO[event],
         customised: Boolean(own),
-        template: own ?? DEFAULT_TEMPLATES[event],
+        template: { ...DEFAULT_TEMPLATES[event], ...own, details: own?.details ?? DEFAULT_TEMPLATES[event].details ?? "" },
         defaults: DEFAULT_TEMPLATES[event],
         variables: TEMPLATE_VARS[event].map(({ key, label, sample }) => ({ key, label, sample })),
         sample: sampleValues(event),
@@ -39,13 +41,13 @@ export function createTemplateService(db: CrmDb, org: string, now: () => number 
 
     async save(event: string, input: Template, actor: Actor): Promise<SaveResult> {
       if (!isEvent(event)) return { ok: false, code: "not_found" };
-      const t = { subject: input.subject.trim(), body: input.body.trim() };
+      const t = { subject: input.subject.trim(), body: input.body.trim(), details: (input.details ?? "").trim() };
       const problems = templateProblems(event, t);
       if (problems.length) return { ok: false, code: problems.every((p) => p === "subject" || p === "body") ? "empty" : "unknown_variable", unknown: problems };
       const at = now();
-      await db.run(sql`INSERT INTO notification_templates (id, created_at, created_by, updated_at, updated_by, organization_id, event, subject, body)
-        VALUES (${newId("ntp")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${event}, ${t.subject}, ${t.body})
-        ON CONFLICT (organization_id, event) DO UPDATE SET subject = excluded.subject, body = excluded.body,
+      await db.run(sql`INSERT INTO notification_templates (id, created_at, created_by, updated_at, updated_by, organization_id, event, subject, body, details)
+        VALUES (${newId("ntp")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${event}, ${t.subject}, ${t.body}, ${t.details})
+        ON CONFLICT (organization_id, event) DO UPDATE SET subject = excluded.subject, body = excluded.body, details = excluded.details,
           updated_at = excluded.updated_at, updated_by = excluded.updated_by`);
       return { ok: true };
     },

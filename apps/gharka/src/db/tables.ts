@@ -829,6 +829,8 @@ const notificationTemplates = defineTable(
     subject: c.string("subject", 200).notNull(),
     // Plain text, paragraphs split by a blank line, {{variables}} from the event's list.
     body: c.text("body").notNull(),
+    // The summary card, one "Label: {{variable}}" row per line. Null means the built-in card; empty means none.
+    details: c.text("details"),
   },
   (t) => [unique("notification_templates_event_uq").on(t.organizationId, t.event)],
 );

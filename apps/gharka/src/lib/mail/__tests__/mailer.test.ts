@@ -58,24 +58,24 @@ describe("RelayMailer", () => {
     expect(calls[0]![1]).toEqual({
       stream: "transactional",
       to: "a@b.co",
-      subject: "Sam invited you to Gharka",
+      subject: "Sam invited you to Ghar Ka",
       html: expect.stringContaining("https://x/invite/t"),
       text: expect.stringContaining("https://x/invite/t"),
       idempotencyKey: "invite:usr_x:1",
     });
   });
 
-  it("the sign-in code mail names Gharka", async () => {
+  it("the sign-in code mail names Ghar Ka", async () => {
     const { rpc, calls } = fakeRelay();
     await new RelayMailer(rpc, "k").sendSignInCode("a@b.co", "123456");
-    expect(calls[0]![1]).toMatchObject({ subject: "Your Gharka sign-in code: 123456" });
+    expect(calls[0]![1]).toMatchObject({ subject: "Your Ghar Ka sign-in code: 123456" });
   });
 
   it("the reset mail says reset-password code, not sign-in code", async () => {
     const { rpc, calls } = fakeRelay();
     await new RelayMailer(rpc, "k").sendSignInCode("a@b.co", "123456", "forget-password");
     const mail = calls[0]![1] as { subject: string; html: string; text: string };
-    expect(mail.subject).toBe("Your Gharka reset-password code: 123456");
+    expect(mail.subject).toBe("Your Ghar Ka reset-password code: 123456");
     for (const body of [mail.html, mail.text]) {
       expect(body).toContain("reset-password code");
       expect(body).not.toContain("sign-in code");

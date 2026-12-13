@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { Details } from "../../organization/schemas";
 import type { NotifyEvent } from "../outbox";
-import { DEFAULT_TEMPLATES, eventMail, EVENT_INFO, sampleValues, templateProblems, TEMPLATE_VARS } from "../templates";
+import { DEFAULT_TEMPLATES, detailRows, eventMail, EVENT_INFO, sampleValues, templateProblems, TEMPLATE_VARS } from "../templates";
 
 const kitchen = { name: "Gharka", phone: "+971 4 000 0000", address: "Al Quoz", city: "Dubai" } as Details;
 const to = { name: "Asha <b>", kitchen };
@@ -11,8 +11,8 @@ describe("built-in emails", () => {
   test("an order mail reads as before: formatted money and day, customer text escaped", () => {
     const m = eventMail("order_created", { planName: "Full Meal", days: 6, startDate: "2026-12-09", total: 54000 }, to);
     expect(m.subject).toBe("Your Gharka order is booked");
-    expect(m.text).toContain("Hi Asha <b>,\n\nFull Meal, 6 days, starting Wed 9 Dec.\n\nOrder total: AED 540.00.");
-    expect(m.html).toContain("<p>Hi Asha &lt;b&gt;,</p>");
+    expect(m.text).toContain("Hi Asha <b>,\n\nPlan: Full Meal\nDays: 6\nStarts: Wed 9 Dec\nTotal: AED 540.00\n\nThank you for ordering with Gharka.");
+    expect(m.html).toMatch(/<p [^>]*>Hi Asha &lt;b&gt;,<\/p>/);
     expect(m.text).toMatch(/Gharka\n\+971 4 000 0000\nAl Quoz, Dubai\n$/);
   });
 
@@ -46,8 +46,8 @@ describe("a kitchen's own wording", () => {
   test("it replaces the built-in text and keeps the greeting and footer", () => {
     const m = eventMail("payment_received", { amount: 10000, planName: "Full Meal" }, to, own);
     expect(m.subject).toBe("Asha <b>, thanks for AED 100.00");
-    expect(m.text).toBe("Hi Asha <b>,\n\nGot AED 100.00 on Full Meal.\n\nSee you soon\n\nGharka\n+971 4 000 0000\nAl Quoz, Dubai\n");
-    expect(m.html).toContain("<p>Got AED 100.00 on Full Meal.</p><p>See you soon</p>");
+    expect(m.text).toBe("Hi Asha <b>,\n\nAmount: AED 100.00\nPlan: Full Meal\n\nGot AED 100.00 on Full Meal.\n\nSee you soon\n\nGharka\n+971 4 000 0000\nAl Quoz, Dubai\n");
+    expect(m.html).toMatch(/>Got AED 100\.00 on Full Meal\.<\/p><p [^>]*>See you soon<\/p>/);
   });
 
   test("a variable the event does not have is reported, with its name, on save", () => {
@@ -63,5 +63,29 @@ describe("a kitchen's own wording", () => {
     const m = eventMail("wallet_credited", { amount: 100 }, to, { subject: "x {{gone}}", body: "y {{gone}}z" });
     expect(m.subject).toBe("x");
     expect(m.text).toContain("y z");
+  });
+});
+
+describe("the summary card", () => {
+  const base = { subject: "s", body: "b" };
+
+  test("a kitchen's own rows replace the built-in card, in their order", () => {
+    const m = eventMail("order_created", { planName: "Full Meal", days: 6, startDate: "2026-12-09", total: 54000 }, to, { ...base, details: "Total due: {{total}}\nMeals: {{planName}}" });
+    expect(m.text).toContain("Total due: AED 540.00\nMeals: Full Meal");
+    expect(m.html).toContain(">Total due</td>");
+  });
+
+  test("an empty card shows no card", () => {
+    const m = eventMail("order_created", { planName: "Full Meal", days: 6, startDate: "2026-12-09", total: 54000 }, to, { ...base, details: "" });
+    expect(m.text).toBe("Hi Asha <b>,\n\nb\n\nGharka\n+971 4 000 0000\nAl Quoz, Dubai\n");
+    expect(m.html).not.toContain("white-space:nowrap");
+  });
+
+  test("lines without a label, and rows that fill to nothing, are left out", () => {
+    expect(detailRows("Plan: {{planName}}\nno label here\nGone: {{gone}}\n: {{planName}}", { planName: "Full Meal" })).toEqual([["Plan", "Full Meal"]]);
+  });
+
+  test("a variable the event does not have is reported from the card too", () => {
+    expect(templateProblems("wallet_credited", { ...base, details: "Plan: {{planName}}" })).toEqual(["planName"]);
   });
 });

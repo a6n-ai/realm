@@ -44,9 +44,10 @@ function Editor({ t, canWrite }: { t: Loaded; canWrite: boolean }) {
   const router = useRouter();
   const [subject, setSubject] = useState(t.template.subject);
   const [body, setBody] = useState(t.template.body);
+  const [details, setDetails] = useState(t.template.details ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const preview = previewTemplate(t.event as NotifyEvent, { subject, body });
+  const preview = previewTemplate(t.event as NotifyEvent, { subject, body, details });
   const crumbs = [{ label: "Notifications", to: "/app/staff/notifications" }, { label: "Templates", to: "/app/staff/notifications/templates" }, { label: t.label }];
 
   async function run(fn: () => Promise<{ ok: boolean } | undefined>, done: string) {
@@ -64,7 +65,7 @@ function Editor({ t, canWrite }: { t: Loaded; canWrite: boolean }) {
     }
   }
 
-  const save = () => run(() => saveTemplateFn({ data: { event: t.event, subject, body } }), "Wording saved");
+  const save = () => run(() => saveTemplateFn({ data: { event: t.event, subject, body, details } }), "Wording saved");
   const reset = () => run(() => resetTemplateFn({ data: { event: t.event } }), "Back to the built-in wording");
 
   return (
@@ -86,6 +87,11 @@ function Editor({ t, canWrite }: { t: Loaded; canWrite: boolean }) {
             <Label htmlFor="tpl-body">Message</Label>
             <Textarea id="tpl-body" rows={10} value={body} maxLength={5000} disabled={!canWrite} onChange={(e) => setBody(e.target.value)} />
             <p className="text-xs text-muted-foreground">Leave a blank line between paragraphs.</p>
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="tpl-details">Summary card</Label>
+            <Textarea id="tpl-details" rows={4} value={details} maxLength={2000} disabled={!canWrite} placeholder={"Plan: {{planName}}\nTotal: {{total}}"} onChange={(e) => setDetails(e.target.value)} />
+            <p className="text-xs text-muted-foreground">One row per line, as Label: detail. Leave it empty for no card.</p>
           </div>
           <div className="grid gap-1.5">
             <p className="text-sm font-medium">Details you can add</p>
@@ -115,11 +121,22 @@ function Editor({ t, canWrite }: { t: Loaded; canWrite: boolean }) {
           <div className="grid gap-3 p-4 text-sm">
             <p className="text-xs text-muted-foreground">Preview, with example details</p>
             <p className="font-medium">{preview.subject || "(no subject)"}</p>
-            {preview.paragraphs.map((p, i) => (
+            {/* Same order as the email: greeting, card, then the message. */}
+            {preview.paragraphs.flatMap((p, i) => [
               <p key={i} className="whitespace-pre-line">
                 {p}
-              </p>
-            ))}
+              </p>,
+              i === 0 && preview.rows.length ? (
+                <dl key="card" className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-lg bg-muted p-3">
+                  {preview.rows.map(([k, v]) => (
+                    <div key={k} className="contents">
+                      <dt className="text-muted-foreground">{k}</dt>
+                      <dd className="text-right font-medium tabular-nums">{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : null,
+            ])}
           </div>
         </Panel>
       </div>

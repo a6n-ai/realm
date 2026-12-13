@@ -1,13 +1,13 @@
 import type { Details } from "../organization/schemas";
 import type { NotifyEvent, NotifyVars } from "./outbox";
-
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+import { details, eyebrow, layout, p, title } from "../mail/layout";
 const aed = (fils: unknown) => `AED ${(Number(fils) / 100).toFixed(2)}`;
 const day = (iso: unknown) =>
   new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${String(iso)}T00:00:00Z`));
 const dayList = (v: unknown) => (Array.isArray(v) ? v.map(day).join(", ") : day(v));
 
-export type Template = { subject: string; body: string };
+/** `details` is the summary card: one "Label: {{variable}}" row per line. Missing means the built-in card; empty means none. */
+export type Template = { subject: string; body: string; details?: string };
 type Ctx = { name: string; kitchen: string; phone: string };
 type Var = { key: string; label: string; sample: string; value: (v: NotifyVars, c: Ctx) => string };
 
@@ -28,7 +28,7 @@ export const EVENT_INFO: Record<NotifyEvent, { label: string; category: EventCat
 };
 
 const NAME: Var = { key: "name", label: "Customer name", sample: "Asha", value: (_v, c) => c.name };
-const KITCHEN: Var = { key: "kitchen", label: "Kitchen name", sample: "Gharka", value: (_v, c) => c.kitchen };
+const KITCHEN: Var = { key: "kitchen", label: "Kitchen name", sample: "Ghar Ka", value: (_v, c) => c.kitchen };
 const PHONE: Var = { key: "phone", label: "Kitchen phone", sample: "+971 4 000 0000", value: (_v, c) => c.phone };
 const fromPayload = (key: string, label: string, sample: string, format: (x: unknown) => string = String): Var => ({
   key,
@@ -77,11 +77,19 @@ export const TEMPLATE_VARS: Record<NotifyEvent, Var[]> = {
 };
 
 export const DEFAULT_TEMPLATES: Record<NotifyEvent, Template> = {
-  order_created: { subject: "Your {{kitchen}} order is booked", body: "{{planName}}, {{days}} days, starting {{startDate}}.\n\nOrder total: {{total}}." },
-  order_cancelled: { subject: "Your {{kitchen}} order is cancelled", body: "Your {{planName}} order is cancelled. {{cancelNote}}" },
-  payment_received: { subject: "We received {{amount}}", body: "Thank you. We received {{amount}} for your {{planName}} order." },
-  refund_issued: { subject: "Your refund of {{amount}}", body: "{{refundNote}}" },
-  wallet_credited: { subject: "{{amount}} added to your wallet", body: "{{amount}} was added to your wallet. We can use it for your next order." },
+  order_created: {
+    subject: "Your {{kitchen}} order is booked",
+    body: "Thank you for ordering with {{kitchen}}. Here is your order.",
+    details: "Plan: {{planName}}\nDays: {{days}}\nStarts: {{startDate}}\nTotal: {{total}}",
+  },
+  order_cancelled: { subject: "Your {{kitchen}} order is cancelled", body: "Your {{planName}} order is cancelled. {{cancelNote}}", details: "Plan: {{planName}}" },
+  payment_received: {
+    subject: "We received {{amount}}",
+    body: "Thank you. We received your payment.",
+    details: "Amount: {{amount}}\nPlan: {{planName}}",
+  },
+  refund_issued: { subject: "Your refund of {{amount}}", body: "{{refundNote}}", details: "Refund: {{amount}}" },
+  wallet_credited: { subject: "{{amount}} added to your wallet", body: "{{amount}} was added to your wallet. We can use it for your next order.", details: "Added: {{amount}}" },
   holiday_declared: {
     subject: "{{kitchen}} is closed on {{dates}}",
     body: "Our kitchen is closed on {{dates}}.\n\nYour meals for that day are now delivered on {{movedTo}}, at the end of your order.",
@@ -92,11 +100,13 @@ export const DEFAULT_TEMPLATES: Record<NotifyEvent, Template> = {
   ticket_resolved: { subject: "Resolved: {{subject}}", body: 'Your request "{{subject}}" is resolved.\n\n{{howToReply}}' },
   payment_reminder: {
     subject: "Your {{kitchen}} order is waiting for payment",
-    body: "We have not received payment for your {{planName}} order ({{total}}) yet.\n\nIf you have already paid, thank you, and please ignore this note.",
+    body: "We have not received payment for your {{planName}} order yet.\n\nIf you have already paid, thank you, and please ignore this note.",
+    details: "Plan: {{planName}}\nTotal: {{total}}",
   },
   renewal_reminder: {
     subject: "Your {{kitchen}} plan ends on {{endDate}}",
     body: "Your {{planName}} plan has its last delivery on {{endDate}}.\n\nCall or message us if you would like to keep your meals coming.",
+    details: "Plan: {{planName}}\nLast delivery: {{endDate}}",
   },
 };
 
@@ -107,7 +117,7 @@ export function templateProblems(event: NotifyEvent, t: Template): string[] {
   const empty = (["subject", "body"] as const).filter((k) => !t[k].trim());
   if (empty.length) return empty;
   const known = new Set(TEMPLATE_VARS[event].map((v) => v.key));
-  const unknown = [...(t.subject + "\n" + t.body).matchAll(VAR)].map((m) => m[1]!).filter((k) => !known.has(k));
+  const unknown = [...(t.subject + "\n" + t.body + "\n" + (t.details ?? "")).matchAll(VAR)].map((m) => m[1]!).filter((k) => !known.has(k));
   return [...new Set(unknown)];
 }
 
@@ -117,25 +127,65 @@ export const sampleValues = (event: NotifyEvent): Record<string, string> => Obje
 // A variable that no longer exists renders as nothing, never as braces.
 const fill = (text: string, values: Record<string, string>) => text.replace(VAR, (_m, k: string) => values[k] ?? "");
 
+const detailsOf = (event: NotifyEvent, t: Template) => t.details ?? DEFAULT_TEMPLATES[event].details ?? "";
+
+/** The card's rows. A line without "Label:" is skipped; a row whose value fills to nothing is left out. */
+export function detailRows(text: string, values: Record<string, string>): [string, string][] {
+  return text.split("\n").flatMap((line) => {
+    const at = line.indexOf(":");
+    if (at < 1) return [];
+    const label = line.slice(0, at).trim();
+    const value = fill(line.slice(at + 1), values).trim();
+    return label && value ? [[label, value] as [string, string]] : [];
+  });
+}
+
 const paragraphs = (text: string) => text.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
 
 /** The editor's preview: the same filling as a real mail, with each variable's sample. */
 export function previewTemplate(event: NotifyEvent, t: Template) {
   const values = sampleValues(event);
-  return { subject: fill(t.subject, values).trim(), paragraphs: [`Hi ${values.name},`, ...paragraphs(fill(t.body, values))] };
+  return {
+    subject: fill(t.subject, values).trim(),
+    paragraphs: [`Hi ${values.name},`, ...paragraphs(fill(t.body, values))],
+    rows: detailRows(detailsOf(event, t), values),
+  };
 }
+
+// The heading above the staff-editable body: [eyebrow, title, accented last word].
+const HEADING: Record<NotifyEvent, [string, string, string]> = {
+  order_created: ["Order booked", "Your meals", "are booked."],
+  order_cancelled: ["Order cancelled", "Your order", "is cancelled."],
+  payment_received: ["Payment received", "Thank you,", "we got your payment."],
+  refund_issued: ["Refund", "Your refund", "is on its way."],
+  wallet_credited: ["Wallet", "Money added", "to your wallet."],
+  holiday_declared: ["Kitchen closed", "Our kitchen", "takes a day off."],
+  holiday_removed: ["Kitchen open", "We're cooking", "after all."],
+  ticket_created: ["Support", "We have", "your request."],
+  ticket_reply: ["Support", "We", "replied."],
+  ticket_resolved: ["Support", "Your request", "is resolved."],
+  payment_reminder: ["Payment pending", "Your payment", "is still pending."],
+  renewal_reminder: ["Renewal", "Your plan", "ends soon."],
+};
 
 export function eventMail(event: NotifyEvent, vars: NotifyVars, to: { name: string; kitchen: Details }, own?: Template) {
   const { kitchen } = to;
-  const name = kitchen.name || "Gharka";
+  const name = kitchen.name || "Ghar Ka";
   const ctx: Ctx = { name: to.name, kitchen: name, phone: kitchen.phone ?? "" };
   const values = Object.fromEntries(TEMPLATE_VARS[event].map((v) => [v.key, v.value(vars, ctx)]));
   const t = own ?? DEFAULT_TEMPLATES[event];
   const footer = [name, kitchen.phone, [kitchen.address, kitchen.city].filter(Boolean).join(", ")].filter(Boolean);
   const body = [`Hi ${to.name},`, ...paragraphs(fill(t.body, values))];
+  const [eb, lead, accent] = HEADING[event];
+  const rows = detailRows(detailsOf(event, t), values);
   return {
     subject: fill(t.subject, values).trim(),
-    html: `${body.map((l) => `<p>${esc(l).replace(/\n/g, "<br>")}</p>`).join("")}<p style="color:#666;font-size:13px">${footer.map(esc).join("<br>")}</p>`,
-    text: `${body.join("\n\n")}\n\n${footer.join("\n")}\n`,
+    html: layout({
+      preview: body[1] ?? body[0]!,
+      brand: name,
+      body: eyebrow(eb) + title(lead, accent) + p(body[0]!) + (rows.length ? details(rows) : "") + body.slice(1).map(p).join(""),
+      footer: { name, lines: footer.slice(1) as string[], reason: `You're receiving this because you have an account with ${name}.` },
+    }),
+    text: `${[body[0], rows.map(([k, v]) => `${k}: ${v}`).join("\n"), ...body.slice(1)].filter(Boolean).join("\n\n")}\n\n${footer.join("\n")}\n`,
   };
 }
