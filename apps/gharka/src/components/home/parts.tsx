@@ -5,6 +5,7 @@ import { ArrowRight } from "lucide-react";
 import type { ReactNode } from "react";
 import dietNonVeg from "../../assets/icons/diet-nonveg.svg";
 import dietVeg from "../../assets/icons/diet-veg.svg";
+import { Photo } from "../photo";
 import type { DISHES, Dish, PLANS } from "./content";
 
 export const CARD = "rounded-[1.75rem] bg-card shadow-card";
@@ -15,7 +16,7 @@ export const PAGE = "mx-auto w-full max-w-[90rem] px-5 sm:px-8 xl:px-20";
 export function Plate({ src, className, faded, eager, srcSet, sizes }: { src: string; className?: string; faded?: boolean; eager?: boolean; srcSet?: string; sizes?: string }) {
   return (
     <div aria-hidden data-plate className={cn("relative aspect-square shrink-0", faded && "opacity-55", className)}>
-      <img src={src} srcSet={srcSet} sizes={sizes} alt="" loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} className="absolute -top-2.5 -right-6 -bottom-[38px] -left-6 h-[calc(100%+48px)] max-w-none w-[calc(100%+48px)]" />
+      <Photo src={src} srcSet={srcSet} sizes={sizes} alt="" loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} className="absolute -top-2.5 -right-6 -bottom-[38px] -left-6 h-[calc(100%+48px)] max-w-none w-[calc(100%+48px)]" />
     </div>
   );
 }
@@ -118,7 +119,6 @@ export function DateTile({ date, selected, disabled, onClick }: { date: Date; se
       aria-pressed={selected}
       disabled={disabled}
       onClick={onClick}
-      aria-label={part({ weekday: "long", day: "numeric", month: "long" })}
       className={cn(CHOICE, "flex h-21.5 w-18 shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl", selected ? ON : disabled ? "border-dashed border-border bg-transparent text-muted-foreground opacity-50" : OFF)}
     >
       <span className={cn("type-overline font-semibold", selected ? "text-on-dark-soft" : "text-muted-foreground")}>{part({ weekday: "short" })}</span>

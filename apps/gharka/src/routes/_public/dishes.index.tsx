@@ -61,7 +61,8 @@ function Dishes() {
         <p className="mt-3 type-body text-muted-foreground">Search by dish or by ingredient. Open a dish for its nutrition on each plan.</p>
       </header>
 
-      <div className="sticky top-0 z-20 -mx-5 flex flex-col gap-2 border-b border-border bg-background/90 px-5 py-3 backdrop-blur-xl sm:-mx-8 sm:px-8 xl:-mx-20 xl:px-20 [@media(prefers-reduced-transparency:reduce)]:bg-background">
+      {/* On a phone the search row scrolls away, so only the plan and meal chips stay on screen. */}
+      <div className="sticky top-0 z-20 max-sm:-top-14 -mx-5 flex flex-col gap-2 border-b border-border bg-background/90 px-5 py-3 backdrop-blur-xl sm:-mx-8 sm:px-8 xl:-mx-20 xl:px-20 [@media(prefers-reduced-transparency:reduce)]:bg-background">
         <div className="flex gap-2">
           <Input
             type="search"

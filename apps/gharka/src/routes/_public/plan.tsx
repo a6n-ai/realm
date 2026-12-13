@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import summaryPlate from "../../assets/plates/summary-balanced.webp";
 import { PLANS } from "../../components/home/content";
 import { CARD, Pill, Plate, SplitTitle } from "../../components/home/parts";
+import { Photo } from "../../components/photo";
 import { Finish, FINISH_TITLES, useAccount } from "../../components/subscribe/finish";
 import { DatePicker } from "../../components/subscribe/date-picker";
 import { DurationPicker } from "../../components/subscribe/duration-picker";
@@ -177,7 +178,7 @@ function PlanStepper() {
                       on ? "border-ink bg-ink text-cream" : "border-border bg-card hover:border-ink/40",
                     )}
                   >
-                    {pictureOf(offer, key) ?? written?.small ? <img src={pictureOf(offer, key) ?? written?.small} alt="" width={120} height={120} className={cn("size-28 transition-[scale] duration-300 ease-(--ease-soft) motion-reduce:transition-none sm:size-32", on && "scale-105")} /> : null}
+                    {pictureOf(offer, key) ?? written?.small ? <Photo src={pictureOf(offer, key) ?? written?.small} alt="" width={120} height={120} className={cn("size-28 transition-[scale] duration-300 ease-(--ease-soft) motion-reduce:transition-none sm:size-32", on && "scale-105")} /> : null}
                     <span className="type-title font-semibold">{sizes[0].planName}</span>
                     <span className={cn("type-caption", on ? "text-on-dark-soft" : "text-muted-foreground")}>{planKcal(sizes, written?.blurb)} kcal a day</span>
                     <span className={cn("type-label font-medium", on ? "text-cream" : "text-foreground")}>From {formatAed(Math.min(...sizes.flatMap((x) => Object.values(x.prices))))} a day</span>

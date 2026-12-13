@@ -11,11 +11,11 @@ import { PROMOS_NONE } from "../lib/promotions/public";
 import { PromoBar, PromoPopup } from "../components/site/promos";
 
 const NAV_LINK =
-  "inline-flex h-11 md:h-9 items-center rounded-md px-2.5 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring data-[status=active]:text-foreground";
+  "inline-flex h-11 md:h-9 items-center rounded-md px-2.5 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring data-[status=active]:text-foreground";
 
 function Wordmark({ small }: { small?: boolean }) {
   return (
-    <Link to="/" className="inline-flex min-h-11 items-center rounded-sm focus-visible:outline-2 focus-visible:outline-ring">
+    <Link to="/" className="inline-flex min-h-11 items-center rounded-sm transition-opacity hover:opacity-70 focus-visible:outline-2 focus-visible:outline-ring">
       <img src={small ? wordmarkFooter : wordmark} alt="Ghar Ka" width={small ? 116 : 150} height={small ? 34 : 44} />
     </Link>
   );

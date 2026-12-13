@@ -13,6 +13,7 @@ import { Route as PublicRouteImport } from './routes/_public'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as PublicIndexRouteImport } from './routes/_public/index'
+import { Route as PublicSplatRouteImport } from './routes/_public/$'
 import { Route as PublicAboutRouteImport } from './routes/_public/about'
 import { Route as PublicMenuRouteImport } from './routes/_public/menu'
 import { Route as PublicPlanRouteImport } from './routes/_public/plan'
@@ -122,6 +123,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
 const PublicIndexRoute = PublicIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicSplatRoute = PublicSplatRouteImport.update({
+  id: '/$',
+  path: '/$',
   getParentRoute: () => PublicRoute,
 } as any)
 const PublicAboutRoute = PublicAboutRouteImport.update({
@@ -609,6 +615,7 @@ export interface FileRoutesByFullPath {
   '/': typeof PublicIndexRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/$': typeof PublicSplatRoute
   '/about': typeof PublicAboutRoute
   '/menu': typeof PublicMenuRoute
   '/plan': typeof PublicPlanRoute
@@ -704,6 +711,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/$': typeof PublicSplatRoute
   '/about': typeof PublicAboutRoute
   '/menu': typeof PublicMenuRoute
   '/plan': typeof PublicPlanRoute
@@ -797,6 +805,7 @@ export interface FileRoutesById {
   '/_public': typeof PublicRouteWithChildren
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/_public/$': typeof PublicSplatRoute
   '/_public/about': typeof PublicAboutRoute
   '/_public/menu': typeof PublicMenuRoute
   '/_public/plan': typeof PublicPlanRoute
@@ -896,6 +905,7 @@ export interface FileRouteTypes {
     | '/'
     | '/robots.txt'
     | '/sitemap.xml'
+    | '/$'
     | '/about'
     | '/menu'
     | '/plan'
@@ -991,6 +1001,7 @@ export interface FileRouteTypes {
   to:
     | '/robots.txt'
     | '/sitemap.xml'
+    | '/$'
     | '/about'
     | '/menu'
     | '/plan'
@@ -1083,6 +1094,7 @@ export interface FileRouteTypes {
     | '/_public'
     | '/robots.txt'
     | '/sitemap.xml'
+    | '/_public/$'
     | '/_public/about'
     | '/_public/menu'
     | '/_public/plan'
@@ -1229,6 +1241,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof PublicIndexRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/$': {
+      id: '/_public/$'
+      path: '/$'
+      fullPath: '/$'
+      preLoaderRoute: typeof PublicSplatRouteImport
       parentRoute: typeof PublicRoute
     }
     '/_public/about': {
@@ -1872,6 +1891,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface PublicRouteChildren {
+  PublicSplatRoute: typeof PublicSplatRoute
   PublicAboutRoute: typeof PublicAboutRoute
   PublicMenuRoute: typeof PublicMenuRoute
   PublicPlanRoute: typeof PublicPlanRoute
@@ -1887,6 +1907,7 @@ interface PublicRouteChildren {
 }
 
 const PublicRouteChildren: PublicRouteChildren = {
+  PublicSplatRoute: PublicSplatRoute,
   PublicAboutRoute: PublicAboutRoute,
   PublicMenuRoute: PublicMenuRoute,
   PublicPlanRoute: PublicPlanRoute,

@@ -8,6 +8,7 @@ import { DISHES, FROM_PRICE, HERO_CHIP, KITCHEN, LEDE, MEALS, PLANS, STATS, STEP
 import { Chillies, Coriander, CurryLeaf, CurrySprig, Steam } from "../../components/home/garnish";
 import { CARD, DishCard, PAGE, Plate, PlanCard, SplitTitle } from "../../components/home/parts";
 import { useScrollReveals } from "../../components/home/reveals";
+import { avifOf, Photo } from "../../components/photo";
 import { ReferBand } from "../../components/refer/parts";
 import heroThali from "../../assets/home/hero-thali.webp";
 import heroThaliPhone from "../../assets/home/hero-thali-640.webp";
@@ -25,6 +26,11 @@ import { getSiteUrls } from "../../lib/site.fns";
 const PLAN_COUNT = ["One plan.", "Two plans.", "Three plans.", "Four plans."];
 const HERO_SIZES = "(min-width: 1024px) 520px, min(80vw, 360px)";
 const HERO_SRCSET = `${heroThaliPhone} 640w, ${heroThaliSmall} 720w, ${heroThali} 1056w`;
+// Preload what <Photo> will pick: the AVIF set, or the WebP one if a twin file is ever missing.
+const HERO_AVIF = avifOf(HERO_SRCSET);
+const HERO_PRELOAD = HERO_AVIF
+  ? { type: "image/avif", href: avifOf(heroThali), imageSrcSet: HERO_AVIF }
+  : { href: heroThali, imageSrcSet: HERO_SRCSET };
 
 const publicRoute = getRouteApi("/_public");
 
@@ -103,7 +109,7 @@ function Home() {
       </section>
 
       <section className="grid items-center gap-6 pt-14 lg:grid-cols-2 lg:gap-18 lg:pt-24">
-        <img src={kitchenTadka} srcSet={`${kitchenTadkaSmall} 720w, ${kitchenTadka} 1408w`} sizes="(min-width: 768px) 620px, 90vw" alt="A pot of dal being tempered on the stove" loading="lazy" className="aspect-[620/416] w-full rounded-[1.75rem] object-cover" />
+        <Photo src={kitchenTadka} srcSet={`${kitchenTadkaSmall} 720w, ${kitchenTadka} 1408w`} sizes="(min-width: 768px) 620px, 90vw" alt="A pot of dal being tempered on the stove" loading="lazy" className="aspect-[620/416] w-full rounded-[1.75rem] object-cover" />
         <div>
           <p className="type-overline font-semibold text-nonveg">From our kitchen</p>
           <SplitTitle stacked lead="Cooked the way" rest="it’s cooked at home." className="mt-3 type-h2 sm:type-h1" />
@@ -179,7 +185,7 @@ export const Route = createFileRoute("/_public/")({
           publicUrl: loaderData.publicUrl,
         });
     // The thali is the largest thing on the first screen: fetch it alongside the stylesheet, not after it.
-    return { ...head, links: [...head.links, { rel: "preload", as: "image", href: heroThali, imageSrcSet: HERO_SRCSET, imageSizes: HERO_SIZES, fetchPriority: "high" as const }] };
+    return { ...head, links: [...head.links, { rel: "preload", as: "image", ...HERO_PRELOAD, imageSizes: HERO_SIZES, fetchPriority: "high" as const }] };
   },
   component: Home,
 });

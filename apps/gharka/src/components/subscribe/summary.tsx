@@ -89,12 +89,10 @@ export function PlanSummary({ planName, line, rows, quote, art }: { planName: st
         </div>
         <dl className="flex flex-col gap-2.5 border-y border-border py-4 type-body-s">
           {rows.map(([k, v, note]) => (
-            <div key={k} className="flex flex-col gap-0.5">
-              <div className="flex justify-between gap-4">
-                <dt className="text-muted-foreground">{k}</dt>
-                <dd className="text-right type-label font-medium">{v}</dd>
-              </div>
-              {note ? <dd className="type-caption text-brand">{note}</dd> : null}
+            <div key={k} className="flex flex-wrap justify-between gap-x-4 gap-y-0.5">
+              <dt className="text-muted-foreground">{k}</dt>
+              <dd className="min-w-0 flex-1 text-right type-label font-medium">{v}</dd>
+              {note ? <dd className="basis-full type-caption text-brand">{note}</dd> : null}
             </div>
           ))}
           {quote && quote.discountAed > 0 ? (

@@ -33,7 +33,7 @@ export function SiteHeader({ link, login, refer }: { link: RenderLink; login: st
         <div>
           {link({
             to: "/",
-            className: "inline-flex min-h-11 items-center rounded-sm focus-visible:outline-2 focus-visible:outline-ring",
+            className: "inline-flex min-h-11 items-center rounded-sm transition-opacity hover:opacity-70 focus-visible:outline-2 focus-visible:outline-ring",
             children: <img src={wordmark} alt="Ghar Ka" width={150} height={44} />,
           })}
         </div>
