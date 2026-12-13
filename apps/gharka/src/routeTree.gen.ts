@@ -43,6 +43,7 @@ import { Route as AppDeliveriesOrderIdRouteImport } from './routes/app/deliverie
 import { Route as AppStaffIndexRouteImport } from './routes/app/staff/index'
 import { Route as AppStaffAccountRouteImport } from './routes/app/staff/account'
 import { Route as AppStaffAnalyticsRouteImport } from './routes/app/staff/analytics'
+import { Route as AppStaffCoinsRouteImport } from './routes/app/staff/coins'
 import { Route as AppStaffCustomerGroupsRouteImport } from './routes/app/staff/customer-groups'
 import { Route as AppStaffDiscountsRouteImport } from './routes/app/staff/discounts'
 import { Route as AppStaffDispatchRouteImport } from './routes/app/staff/dispatch'
@@ -269,6 +270,11 @@ const AppStaffAccountRoute = AppStaffAccountRouteImport.update({
 const AppStaffAnalyticsRoute = AppStaffAnalyticsRouteImport.update({
   id: '/analytics',
   path: '/analytics',
+  getParentRoute: () => AppStaffRoute,
+} as any)
+const AppStaffCoinsRoute = AppStaffCoinsRouteImport.update({
+  id: '/coins',
+  path: '/coins',
   getParentRoute: () => AppStaffRoute,
 } as any)
 const AppStaffCustomerGroupsRoute = AppStaffCustomerGroupsRouteImport.update({
@@ -617,6 +623,7 @@ export interface FileRoutesByFullPath {
   '/app/deliveries/$orderId': typeof AppDeliveriesOrderIdRoute
   '/app/staff/account': typeof AppStaffAccountRoute
   '/app/staff/analytics': typeof AppStaffAnalyticsRoute
+  '/app/staff/coins': typeof AppStaffCoinsRoute
   '/app/staff/customer-groups': typeof AppStaffCustomerGroupsRoute
   '/app/staff/discounts': typeof AppStaffDiscountsRoute
   '/app/staff/dispatch': typeof AppStaffDispatchRoute
@@ -708,6 +715,7 @@ export interface FileRoutesByTo {
   '/app/deliveries/$orderId': typeof AppDeliveriesOrderIdRoute
   '/app/staff/account': typeof AppStaffAccountRoute
   '/app/staff/analytics': typeof AppStaffAnalyticsRoute
+  '/app/staff/coins': typeof AppStaffCoinsRoute
   '/app/staff/customer-groups': typeof AppStaffCustomerGroupsRoute
   '/app/staff/discounts': typeof AppStaffDiscountsRoute
   '/app/staff/dispatch': typeof AppStaffDispatchRoute
@@ -800,6 +808,7 @@ export interface FileRoutesById {
   '/app/deliveries/$orderId': typeof AppDeliveriesOrderIdRoute
   '/app/staff/account': typeof AppStaffAccountRoute
   '/app/staff/analytics': typeof AppStaffAnalyticsRoute
+  '/app/staff/coins': typeof AppStaffCoinsRoute
   '/app/staff/customer-groups': typeof AppStaffCustomerGroupsRoute
   '/app/staff/discounts': typeof AppStaffDiscountsRoute
   '/app/staff/dispatch': typeof AppStaffDispatchRoute
@@ -895,6 +904,7 @@ export interface FileRouteTypes {
     | '/app/deliveries/$orderId'
     | '/app/staff/account'
     | '/app/staff/analytics'
+    | '/app/staff/coins'
     | '/app/staff/customer-groups'
     | '/app/staff/discounts'
     | '/app/staff/dispatch'
@@ -986,6 +996,7 @@ export interface FileRouteTypes {
     | '/app/deliveries/$orderId'
     | '/app/staff/account'
     | '/app/staff/analytics'
+    | '/app/staff/coins'
     | '/app/staff/customer-groups'
     | '/app/staff/discounts'
     | '/app/staff/dispatch'
@@ -1077,6 +1088,7 @@ export interface FileRouteTypes {
     | '/app/deliveries/$orderId'
     | '/app/staff/account'
     | '/app/staff/analytics'
+    | '/app/staff/coins'
     | '/app/staff/customer-groups'
     | '/app/staff/discounts'
     | '/app/staff/dispatch'
@@ -1402,6 +1414,13 @@ declare module '@tanstack/react-router' {
       path: '/analytics'
       fullPath: '/app/staff/analytics'
       preLoaderRoute: typeof AppStaffAnalyticsRouteImport
+      parentRoute: typeof AppStaffRoute
+    }
+    '/app/staff/coins': {
+      id: '/app/staff/coins'
+      path: '/coins'
+      fullPath: '/app/staff/coins'
+      preLoaderRoute: typeof AppStaffCoinsRouteImport
       parentRoute: typeof AppStaffRoute
     }
     '/app/staff/customer-groups': {
@@ -1964,6 +1983,7 @@ interface AppStaffRouteChildren {
   AppStaffOrganizationRouteRoute: typeof AppStaffOrganizationRouteRouteWithChildren
   AppStaffAccountRoute: typeof AppStaffAccountRoute
   AppStaffAnalyticsRoute: typeof AppStaffAnalyticsRoute
+  AppStaffCoinsRoute: typeof AppStaffCoinsRoute
   AppStaffCustomerGroupsRoute: typeof AppStaffCustomerGroupsRoute
   AppStaffDiscountsRoute: typeof AppStaffDiscountsRoute
   AppStaffDispatchRoute: typeof AppStaffDispatchRoute
@@ -1992,6 +2012,7 @@ const AppStaffRouteChildren: AppStaffRouteChildren = {
   AppStaffOrganizationRouteRoute: AppStaffOrganizationRouteRouteWithChildren,
   AppStaffAccountRoute: AppStaffAccountRoute,
   AppStaffAnalyticsRoute: AppStaffAnalyticsRoute,
+  AppStaffCoinsRoute: AppStaffCoinsRoute,
   AppStaffCustomerGroupsRoute: AppStaffCustomerGroupsRoute,
   AppStaffDiscountsRoute: AppStaffDiscountsRoute,
   AppStaffDispatchRoute: AppStaffDispatchRoute,

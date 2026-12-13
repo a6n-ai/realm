@@ -57,6 +57,7 @@ export const NAV: NavGroup[] = [
     items: [
       { label: "Payments", to: "/app/staff/payments", icon: WalletCardsIcon },
       { label: "Wallet", to: "/app/staff/wallet", icon: CoinsIcon },
+      { label: "Coins", to: "/app/staff/coins", icon: CoinsIcon },
       { label: "Discounts", to: "/app/staff/discounts", icon: TicketPercentIcon },
     ],
   },
