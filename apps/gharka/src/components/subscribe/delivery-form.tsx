@@ -62,7 +62,7 @@ export function DeliveryForm({ profile, onSaved, submitLabel = "Save and continu
       {profile.phone ? (
         <Field label="Phone" name="phone" type="tel" value={v.phone} readOnly hint={LOCKED} />
       ) : (
-        <PhoneField label="Phone" value={v.phone} onChange={(phone) => setV((now) => ({ ...now, phone }))} onBlur={() => check("phone")} error={errors.phone} />
+        <PhoneField label="Phone" value={v.phone} onChange={(phone) => setV((now) => ({ ...now, phone }))} onBlur={() => v.phone && check("phone")} error={errors.phone} />
       )}
       <Field label="Building or villa" name="building" autoComplete="address-line1" value={v.building} onChange={set("building")} onBlur={() => check("building")} error={errors.building} />
       <Field label="Street (optional)" autoComplete="address-line2" value={v.street} onChange={set("street")} />

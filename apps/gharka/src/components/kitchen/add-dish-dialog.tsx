@@ -1,3 +1,4 @@
+import { Combobox, ComboboxInput, ComboboxList, ComboboxOption } from "@foundry/ui/admin/combobox";
 import { useEffect, useState } from "react";
 import { errorText } from "../../lib/error-copy";
 import { addMenuItemFn, menuDishesFn, replaceMenuItemFn } from "../../lib/menu/menu.fns";
@@ -68,9 +69,8 @@ export function AddDishDialog({
   }
 
   const day = formatDay(fromIso(date));
-  const options = (current?.dishes ?? [])
-    .filter((d) => !onMenu.has(d.id))
-    .map((d) => ({ value: d.id, label: `${d.name} · ${d.veg ? "Veg" : "Non-veg"} · ${d.code}` }));
+  const options = (current?.dishes ?? []).filter((d) => !onMenu.has(d.id));
+  const hint = !activeCategory ? "Pick a meal first" : !current ? "Loading…" : options.length ? "Search by name or code" : "No other dish for this meal";
 
   return (
     <FormDialog
@@ -93,7 +93,18 @@ export function AddDishDialog({
         </Field>
       )}
       <Field id="mnu-dish" label="Dish">
-        <Choice id="mnu-dish" value={dishId} onChange={setDishId} placeholder={!activeCategory ? "Pick a meal first" : !current ? "Loading…" : options.length ? "Pick a dish" : "No other dish for this meal"} options={options} />
+        {/* Remounted per meal, so the box never keeps the name of the last meal's dish. */}
+        <Combobox key={activeCategory} id="mnu-dish" placeholder={hint} disabled={!options.length} value={options.find((d) => d.id === dishId)?.code ?? null} onChange={(code) => setDishId(options.find((d) => d.code === code)?.id ?? "")}>
+          <ComboboxInput />
+          {/* In the flow: the dialog clips a floating list. */}
+          <ComboboxList className="static max-h-52" emptyMessage="No dish matches.">
+            {options.map((d) => (
+              <ComboboxOption key={d.id} value={d.code}>
+                {d.name} · {d.veg ? "Veg" : "Non-veg"} · {d.code}
+              </ComboboxOption>
+            ))}
+          </ComboboxList>
+        </Combobox>
       </Field>
       {current?.error ? (
         <p role="alert" className="text-sm text-destructive">
