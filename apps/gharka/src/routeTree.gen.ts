@@ -28,6 +28,10 @@ import { Route as AppSetPasswordRouteImport } from './routes/app/set-password'
 import { Route as AppSignupRouteImport } from './routes/app/signup'
 import { Route as AppStaffRouteImport } from './routes/app/staff'
 import { Route as AppSubscribeRouteImport } from './routes/app/subscribe'
+import { Route as PublicDishesIndexRouteImport } from './routes/_public/dishes.index'
+import { Route as PublicDishesSlugRouteImport } from './routes/_public/dishes.$slug'
+import { Route as PublicPlansIndexRouteImport } from './routes/_public/plans.index'
+import { Route as PublicPlansPlanRouteImport } from './routes/_public/plans.$plan'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiStripeOrgRouteImport } from './routes/api/stripe/$org'
 import { Route as AppDeliveriesOrderIdRouteImport } from './routes/app/deliveries.$orderId'
@@ -186,6 +190,26 @@ const AppSubscribeRoute = AppSubscribeRouteImport.update({
   id: '/app/subscribe',
   path: '/app/subscribe',
   getParentRoute: () => rootRouteImport,
+} as any)
+const PublicDishesIndexRoute = PublicDishesIndexRouteImport.update({
+  id: '/dishes/',
+  path: '/dishes/',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicDishesSlugRoute = PublicDishesSlugRouteImport.update({
+  id: '/dishes/$slug',
+  path: '/dishes/$slug',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicPlansIndexRoute = PublicPlansIndexRouteImport.update({
+  id: '/plans/',
+  path: '/plans/',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicPlansPlanRoute = PublicPlansPlanRouteImport.update({
+  id: '/plans/$plan',
+  path: '/plans/$plan',
+  getParentRoute: () => PublicRoute,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
@@ -552,6 +576,8 @@ export interface FileRoutesByFullPath {
   '/app/subscribe': typeof AppSubscribeRoute
   '/app/': typeof AppIndexRoute
   '/app/staff/organization': typeof AppStaffOrganizationRouteRouteWithChildren
+  '/dishes/$slug': typeof PublicDishesSlugRoute
+  '/plans/$plan': typeof PublicPlansPlanRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/stripe/$org': typeof ApiStripeOrgRoute
   '/app/deliveries/$orderId': typeof AppDeliveriesOrderIdRoute
@@ -568,6 +594,8 @@ export interface FileRoutesByFullPath {
   '/app/staff/settings': typeof AppStaffSettingsRouteWithChildren
   '/app/staff/wallet': typeof AppStaffWalletRoute
   '/app/support/$ticketId': typeof AppSupportTicketIdRoute
+  '/dishes/': typeof PublicDishesIndexRoute
+  '/plans/': typeof PublicPlansIndexRoute
   '/app/staff/': typeof AppStaffIndexRoute
   '/app/support/': typeof AppSupportIndexRoute
   '/app/staff/campaigns/$id': typeof AppStaffCampaignsIdRoute
@@ -634,6 +662,8 @@ export interface FileRoutesByTo {
   '/app/subscribe': typeof AppSubscribeRoute
   '/': typeof PublicIndexRoute
   '/app': typeof AppIndexRoute
+  '/dishes/$slug': typeof PublicDishesSlugRoute
+  '/plans/$plan': typeof PublicPlansPlanRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/stripe/$org': typeof ApiStripeOrgRoute
   '/app/deliveries/$orderId': typeof AppDeliveriesOrderIdRoute
@@ -647,6 +677,8 @@ export interface FileRoutesByTo {
   '/app/staff/renewals': typeof AppStaffRenewalsRoute
   '/app/staff/wallet': typeof AppStaffWalletRoute
   '/app/support/$ticketId': typeof AppSupportTicketIdRoute
+  '/dishes': typeof PublicDishesIndexRoute
+  '/plans': typeof PublicPlansIndexRoute
   '/app/staff': typeof AppStaffIndexRoute
   '/app/support': typeof AppSupportIndexRoute
   '/app/staff/campaigns/$id': typeof AppStaffCampaignsIdRoute
@@ -717,6 +749,8 @@ export interface FileRoutesById {
   '/_public/': typeof PublicIndexRoute
   '/app/': typeof AppIndexRoute
   '/app/staff/organization': typeof AppStaffOrganizationRouteRouteWithChildren
+  '/_public/dishes/$slug': typeof PublicDishesSlugRoute
+  '/_public/plans/$plan': typeof PublicPlansPlanRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/stripe/$org': typeof ApiStripeOrgRoute
   '/app/deliveries/$orderId': typeof AppDeliveriesOrderIdRoute
@@ -733,6 +767,8 @@ export interface FileRoutesById {
   '/app/staff/settings': typeof AppStaffSettingsRouteWithChildren
   '/app/staff/wallet': typeof AppStaffWalletRoute
   '/app/support/$ticketId': typeof AppSupportTicketIdRoute
+  '/_public/dishes/': typeof PublicDishesIndexRoute
+  '/_public/plans/': typeof PublicPlansIndexRoute
   '/app/staff/': typeof AppStaffIndexRoute
   '/app/support/': typeof AppSupportIndexRoute
   '/app/staff/campaigns/$id': typeof AppStaffCampaignsIdRoute
@@ -803,6 +839,8 @@ export interface FileRouteTypes {
     | '/app/subscribe'
     | '/app/'
     | '/app/staff/organization'
+    | '/dishes/$slug'
+    | '/plans/$plan'
     | '/api/auth/$'
     | '/api/stripe/$org'
     | '/app/deliveries/$orderId'
@@ -819,6 +857,8 @@ export interface FileRouteTypes {
     | '/app/staff/settings'
     | '/app/staff/wallet'
     | '/app/support/$ticketId'
+    | '/dishes/'
+    | '/plans/'
     | '/app/staff/'
     | '/app/support/'
     | '/app/staff/campaigns/$id'
@@ -885,6 +925,8 @@ export interface FileRouteTypes {
     | '/app/subscribe'
     | '/'
     | '/app'
+    | '/dishes/$slug'
+    | '/plans/$plan'
     | '/api/auth/$'
     | '/api/stripe/$org'
     | '/app/deliveries/$orderId'
@@ -898,6 +940,8 @@ export interface FileRouteTypes {
     | '/app/staff/renewals'
     | '/app/staff/wallet'
     | '/app/support/$ticketId'
+    | '/dishes'
+    | '/plans'
     | '/app/staff'
     | '/app/support'
     | '/app/staff/campaigns/$id'
@@ -967,6 +1011,8 @@ export interface FileRouteTypes {
     | '/_public/'
     | '/app/'
     | '/app/staff/organization'
+    | '/_public/dishes/$slug'
+    | '/_public/plans/$plan'
     | '/api/auth/$'
     | '/api/stripe/$org'
     | '/app/deliveries/$orderId'
@@ -983,6 +1029,8 @@ export interface FileRouteTypes {
     | '/app/staff/settings'
     | '/app/staff/wallet'
     | '/app/support/$ticketId'
+    | '/_public/dishes/'
+    | '/_public/plans/'
     | '/app/staff/'
     | '/app/support/'
     | '/app/staff/campaigns/$id'
@@ -1187,6 +1235,34 @@ declare module '@tanstack/react-router' {
       fullPath: '/app/subscribe'
       preLoaderRoute: typeof AppSubscribeRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_public/dishes/': {
+      id: '/_public/dishes/'
+      path: '/dishes'
+      fullPath: '/dishes/'
+      preLoaderRoute: typeof PublicDishesIndexRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/dishes/$slug': {
+      id: '/_public/dishes/$slug'
+      path: '/dishes/$slug'
+      fullPath: '/dishes/$slug'
+      preLoaderRoute: typeof PublicDishesSlugRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/plans/': {
+      id: '/_public/plans/'
+      path: '/plans'
+      fullPath: '/plans/'
+      preLoaderRoute: typeof PublicPlansIndexRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/plans/$plan': {
+      id: '/_public/plans/$plan'
+      path: '/plans/$plan'
+      fullPath: '/plans/$plan'
+      preLoaderRoute: typeof PublicPlansPlanRouteImport
+      parentRoute: typeof PublicRoute
     }
     '/api/auth/$': {
       id: '/api/auth/$'
@@ -1646,6 +1722,10 @@ interface PublicRouteChildren {
   PublicPrivacyRoute: typeof PublicPrivacyRoute
   PublicTermsRoute: typeof PublicTermsRoute
   PublicIndexRoute: typeof PublicIndexRoute
+  PublicDishesSlugRoute: typeof PublicDishesSlugRoute
+  PublicPlansPlanRoute: typeof PublicPlansPlanRoute
+  PublicDishesIndexRoute: typeof PublicDishesIndexRoute
+  PublicPlansIndexRoute: typeof PublicPlansIndexRoute
 }
 
 const PublicRouteChildren: PublicRouteChildren = {
@@ -1655,6 +1735,10 @@ const PublicRouteChildren: PublicRouteChildren = {
   PublicPrivacyRoute: PublicPrivacyRoute,
   PublicTermsRoute: PublicTermsRoute,
   PublicIndexRoute: PublicIndexRoute,
+  PublicDishesSlugRoute: PublicDishesSlugRoute,
+  PublicPlansPlanRoute: PublicPlansPlanRoute,
+  PublicDishesIndexRoute: PublicDishesIndexRoute,
+  PublicPlansIndexRoute: PublicPlansIndexRoute,
 }
 
 const PublicRouteWithChildren =

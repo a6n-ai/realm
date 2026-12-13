@@ -6,14 +6,15 @@ import { Fragment, type ReactNode, useState } from "react";
 import wordmark from "../../assets/icons/wordmark.svg";
 import { PAGE } from "../home/parts";
 
-export type SiteTo = "/" | "/menu" | "/about" | "/plan";
+export type SiteTo = "/" | "/plans" | "/dishes" | "/menu" | "/about" | "/plan";
 export type LinkProps = { to: SiteTo; hash?: string; className: string; children: ReactNode; onClick?: () => void; "data-cta"?: string };
 /** The public site renders router links; the app host has no public routes, so it renders plain anchors. */
 export type RenderLink = (props: LinkProps) => ReactNode;
 
 const SECTIONS: { label: string; to: SiteTo; hash?: string }[] = [
-  { label: "Meal plans", to: "/", hash: "plans" },
+  { label: "Meal plans", to: "/plans" },
   { label: "Menu", to: "/menu" },
+  { label: "Dishes", to: "/dishes" },
   { label: "About", to: "/about" },
 ];
 const NAV_LINK =

@@ -9,7 +9,7 @@ beforeAll(applyMigrations);
 const get = async (url: string) => (await SELF.fetch(url)).text();
 
 test("public pages render with a canonical link and set no cookie", async () => {
-  for (const path of ["/", "/plan", "/menu", "/about", "/privacy", "/terms"]) {
+  for (const path of ["/", "/plans", "/plan", "/dishes", "/menu", "/about", "/privacy", "/terms"]) {
     const res = await SELF.fetch(`http://localhost${path}`);
     const html = await res.text();
     expect(res.status, path).toBe(200);
@@ -37,7 +37,7 @@ test("robots.txt opens the public host and closes the app host", async () => {
 
 test("the sitemap lists the public pages, on the public host only", async () => {
   const xml = await get("http://localhost/sitemap.xml");
-  for (const path of ["/", "/plan", "/menu", "/about", "/privacy", "/terms"]) expect(xml).toContain(`<loc>http://localhost${path}</loc>`);
+  for (const path of ["/", "/plans", "/plan", "/dishes", "/menu", "/about", "/privacy", "/terms"]) expect(xml).toContain(`<loc>http://localhost${path}</loc>`);
   expect((await SELF.fetch("http://app.localhost/sitemap.xml")).status).toBe(404);
 });
 
@@ -60,4 +60,46 @@ test("the plan page shows prices and the menu shows dishes, before and after the
 
   await env.DB.prepare("update plans set active = 0 where key = 'muscle-gain'").run();
   for (const path of ["/", "/plan"]) expect(await get(`http://localhost${path}`), path).not.toContain("Muscle Gain");
+});
+
+// Follows the test above: the catalogue is imported, Balanced Medium costs 93 and Muscle Gain is retired.
+test("plan and dish pages show ingredients and prices, and nothing the kitchen keeps to itself", async () => {
+  const names = async (where: string) => (await env.DB.prepare(`select name from dishes where ${where}`).first<{ name: string }>())!.name;
+  const chicken = await names("code = 'D01-LN-N1'");
+  await env.DB.prepare("update ingredients set menu_wording = 'bone-in chicken' where key = 'chicken'").run();
+
+  const list = await get("http://localhost/dishes");
+  expect(list).toContain(chicken);
+  expect(list).toContain("bone-in chicken");
+  const slug = /href="\/dishes\/(chicken[a-z0-9-]*)"/.exec(list)![1];
+
+  const res = await SELF.fetch(`http://localhost/dishes/${slug}`);
+  const dish = await res.text();
+  expect(res.status).toBe(200);
+  expect(dish).toContain("Ingredients in the");
+  expect(dish).toContain("bone-in chicken");
+  expect(dish).toContain('"@type":"MenuItem"');
+
+  const plan = await get("http://localhost/plans/balanced");
+  expect(plan).toContain("AED <!-- -->93");
+  expect(plan).toContain(`href="/dishes/${slug}"`);
+  expect((await get("http://localhost/plans"))).toContain('href="/plans/balanced"');
+  expect(await get("http://localhost/sitemap.xml")).toContain(`<loc>http://localhost/dishes/${slug}</loc>`);
+
+  // A plan's page names only what is in that plan's recipe.
+  await env.DB.prepare("update ingredients set menu_wording = 'vegetarian-only spice' where key = 'idli'").run();
+  await env.DB.prepare("delete from recipe_lines where plan_key = 'balanced' and ingredient_id = (select id from ingredients where key = 'idli')").run();
+  expect(await get("http://localhost/plans/vegetarian")).toContain("vegetarian-only spice");
+  const balanced = (await get("http://localhost/plans/balanced")).replaceAll("<!-- -->", "");
+  const breakfasts = balanced.split("Balanced breakfast</h2>")[1].split("</ul>")[0];
+  expect(breakfasts).toContain("/dishes/");
+  expect(breakfasts).not.toContain("vegetarian-only spice");
+
+  for (const html of [list, dish, plan]) expect(html).not.toMatch(/buyPerKg|buy_per_kg|costAed|cost_price|gramsM|grams_m|"yield"/);
+
+  // A retired plan, an unknown dish and a dish on no plan are all real 404s.
+  expect((await SELF.fetch("http://localhost/plans/muscle-gain")).status).toBe(404);
+  expect((await SELF.fetch("http://localhost/dishes/nope")).status).toBe(404);
+  await env.DB.prepare("delete from dish_plans where dish_id = (select id from dishes where code = 'D01-LN-N1')").run();
+  expect((await SELF.fetch(`http://localhost/dishes/${slug}`)).status).toBe(404);
 });

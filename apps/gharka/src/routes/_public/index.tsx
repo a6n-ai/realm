@@ -71,7 +71,12 @@ function Home() {
       </dl>
 
       <section id="plans" className="scroll-mt-6 pt-14 lg:pt-22">
-        <SplitTitle lead={PLAN_COUNT[plans.length - 1]} rest="One kitchen." />
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <SplitTitle lead={PLAN_COUNT[plans.length - 1]} rest="One kitchen." />
+          <Link to="/plans" data-arrow className="inline-flex min-h-11 items-center gap-2 type-label font-medium hover:text-brand">
+            Sizes and prices <ArrowRight aria-hidden className="size-4" />
+          </Link>
+        </div>
         <ul data-reveal="plates" className="mt-6 grid sm:mt-2 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
           {plans.map((plan) => (
             <PlanCard key={plan.name} plan={plan} />
@@ -103,9 +108,14 @@ function Home() {
       <section id="menu" className="scroll-mt-6 pt-14 lg:pt-24">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <SplitTitle lead="On the menu" rest="this week" />
-          <Link to="/menu" data-arrow className="inline-flex min-h-11 items-center gap-2 type-label font-medium hover:text-brand">
-            Full menu <ArrowRight aria-hidden className="size-4" />
-          </Link>
+          <div className="ml-auto flex gap-6">
+            <Link to="/dishes" data-arrow className="inline-flex min-h-11 items-center gap-2 type-label font-medium hover:text-brand">
+              Every dish <ArrowRight aria-hidden className="size-4" />
+            </Link>
+            <Link to="/menu" data-arrow className="inline-flex min-h-11 items-center gap-2 type-label font-medium hover:text-brand">
+              Full menu <ArrowRight aria-hidden className="size-4" />
+            </Link>
+          </div>
         </div>
         <ul data-reveal="dishes" className="mt-4 grid gap-3 lg:mt-2 lg:grid-cols-4 lg:gap-6">
           {DISHES.map((dish) => (

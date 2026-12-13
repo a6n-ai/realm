@@ -67,3 +67,12 @@ export const recipeSchema = z.object({
   lines: z.array(z.object({ ingredientId: id, role: z.enum(RECIPE_ROLES), grams: z.number().min(0.1).max(5000) })).max(60),
 });
 export type RecipeInput = z.infer<typeof recipeSchema>;
+
+// The last part of a public address: a dish's slug or a plan's key.
+export const publicSlugSchema = z.object({ slug: z.string().min(1).max(160) });
+export const dishSearchSchema = z.object({
+  q: z.string().max(60).optional().catch(undefined),
+  plan: z.string().max(32).optional().catch(undefined),
+  veg: z.literal(true).optional().catch(undefined),
+});
+export type DishSearch = z.infer<typeof dishSearchSchema>;

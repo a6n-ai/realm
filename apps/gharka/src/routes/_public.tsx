@@ -20,11 +20,14 @@ function Wordmark({ small }: { small?: boolean }) {
 function SectionLinks() {
   return (
     <>
-      <Link to="/" hash="plans" activeOptions={{ includeHash: true }} className={NAV_LINK}>
+      <Link to="/plans" className={NAV_LINK}>
         Meal plans
       </Link>
       <Link to="/menu" className={NAV_LINK}>
         Menu
+      </Link>
+      <Link to="/dishes" className={NAV_LINK}>
+        Dishes
       </Link>
       <Link to="/about" className={NAV_LINK}>
         About
