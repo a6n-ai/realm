@@ -2,63 +2,107 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-
-vi.mock("@/app/(dashboard)/dashboard/customer-groups/group-picker", () => ({
-  GroupPicker: ({ value, onChange }: { value: { name: string } | null; onChange: (g: { publicId: string; name: string; memberCount: number }) => void }) => (
-    <button type="button" onClick={() => onChange({ publicId: "grp_9", name: "Regulars", memberCount: 12 })}>
-      {value ? value.name : "Pick a group"}
-    </button>
-  ),
-}));
-
-import { audienceSlot } from "./audience-fields";
+import type { AudienceOptions } from "@/lib/relay/audience-options";
+import { parseAudienceValue } from "@/lib/relay/audience-value";
+import { audienceSlot, type CountAudience } from "./audience-fields";
 
 afterEach(cleanup);
 
-const setup = (value: string | null, readOnly = false) => {
-  const onChange = vi.fn();
-  render(<>{audienceSlot.render({ value, onChange, readOnly })}</>);
-  return onChange;
+const OPTIONS: AudienceOptions = {
+  lists: [
+    { id: "ctl_nov", name: "Customer List - 27th Nov", size: 470, createdAt: Date.UTC(2026, 10, 27) },
+    { id: "ctl_monks", name: "FoodMonksMailPart1", size: 1000, createdAt: Date.UTC(2026, 8, 15) },
+  ],
+  groups: [{ id: "cgg_coins", name: "Coins 2026-11-01", size: 71 }],
 };
 
+const setup = ({ value = null as string | null, readOnly = false, options = OPTIONS, count = vi.fn<CountAudience>(async () => 906) } = {}) => {
+  const onChange = vi.fn();
+  render(<>{audienceSlot(options, count).render({ value, onChange, readOnly })}</>);
+  const last = () => parseAudienceValue(onChange.mock.lastCall![0] as string | null);
+  return { onChange, last, count };
+};
+
+const tick = (name: string) => fireEvent.click(screen.getByRole("checkbox", { name }));
+
 describe("audienceSlot", () => {
-  it("offers three audiences and none chosen yet", () => {
-    setup(null);
-    expect(screen.getByLabelText("Active customers")).not.toBeChecked();
-    expect(screen.getByLabelText("A customer group")).not.toBeChecked();
-    expect(screen.getByLabelText("A segment of customers")).not.toBeChecked();
+  it("lists every source with nothing chosen", () => {
+    setup();
+    for (const name of ["Active customers", "A segment of customers", "Customer List - 27th Nov", "FoodMonksMailPart1", "Coins 2026-11-01"]) {
+      expect(screen.getByRole("checkbox", { name })).not.toBeChecked();
+    }
+    expect(screen.getByText("470")).toBeInTheDocument();
   });
 
-  it("returns active_customers", () => {
-    const onChange = setup(null);
-    fireEvent.click(screen.getByLabelText("Active customers"));
-    expect(onChange).toHaveBeenCalledWith("active_customers");
+  it("holds several sources at once", () => {
+    const { last } = setup();
+    tick("Customer List - 27th Nov");
+    tick("FoodMonksMailPart1");
+    tick("Coins 2026-11-01");
+    tick("Active customers");
+    expect(last()).toMatchObject({ active: true, lists: ["ctl_nov", "ctl_monks"], groups: ["cgg_coins"] });
+    tick("FoodMonksMailPart1");
+    expect(last().lists).toEqual(["ctl_nov"]);
   });
 
-  it("returns group:<publicId> once a group is picked, and nothing before", () => {
-    const onChange = setup(null);
-    fireEvent.click(screen.getByLabelText("A customer group"));
+  it("returns null once the last source is unticked", () => {
+    const { onChange } = setup();
+    tick("Active customers");
+    tick("Active customers");
     expect(onChange).toHaveBeenLastCalledWith(null);
-    fireEvent.click(screen.getByRole("button", { name: "Pick a group" }));
-    expect(onChange).toHaveBeenLastCalledWith("group:grp_9");
   });
 
-  it("shows a saved group and a saved segment when editing", () => {
-    setup("segment:{\"minOrderCount\":3}");
-    expect(screen.getByLabelText("A segment of customers")).toBeChecked();
-    expect(screen.getByLabelText("Minimum orders")).toHaveValue("3");
+  it("selects every list the search shows, keeping ones already ticked", () => {
+    const { last } = setup();
+    tick("FoodMonksMailPart1");
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search lists and groups" }), { target: { value: "nov" } });
+    expect(screen.queryByRole("checkbox", { name: "FoodMonksMailPart1" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Select all lists" }));
+    expect(last().lists).toEqual(["ctl_monks", "ctl_nov"]);
+    fireEvent.click(screen.getByRole("button", { name: "Clear lists" }));
+    expect(last().lists).toEqual(["ctl_monks"]);
   });
 
-  it("returns segment:<json> from the segment fields", () => {
-    const onChange = setup("segment:{}");
+  it("builds a segment from its fields", () => {
+    const { last } = setup();
+    tick("A segment of customers");
     fireEvent.change(screen.getByLabelText("Minimum orders"), { target: { value: "2" } });
-    expect(onChange).toHaveBeenLastCalledWith('segment:{"minOrderCount":2}');
     fireEvent.change(screen.getByLabelText("Minimum total spend"), { target: { value: "40" } });
-    expect(onChange).toHaveBeenLastCalledWith('segment:{"minOrderCount":2,"minTotalSpend":40}');
+    expect(last().segment).toEqual({ minOrderCount: 2, minTotalSpend: 40 });
+    tick("A segment of customers");
+    expect(screen.queryByLabelText("Minimum orders")).not.toBeInTheDocument();
+  });
+
+  it("shows what a campaign saved earlier holds", () => {
+    setup({ value: 'mix:{"l":["ctl_nov"],"s":{"minOrderCount":3}}' });
+    expect(screen.getByRole("checkbox", { name: "Customer List - 27th Nov" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "A segment of customers" })).toBeChecked();
+    expect(screen.getByLabelText("Minimum orders")).toHaveValue("3");
+    cleanup();
+    setup({ value: "group:cgg_coins" });
+    expect(screen.getByRole("checkbox", { name: "Coins 2026-11-01" })).toBeChecked();
+  });
+
+  it("says how many people the choice reaches", async () => {
+    const { count } = setup({ value: "active_customers" });
+    expect(await screen.findByText("About 906 people")).toBeInTheDocument();
+    expect(count).toHaveBeenCalledWith('mix:{"a":1}');
+  });
+
+  it("offers another try when the count fails", async () => {
+    const count = vi.fn<CountAudience>().mockRejectedValueOnce(new Error("down")).mockResolvedValue(5);
+    setup({ value: "active_customers", count });
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("About 5 people")).toBeInTheDocument();
+  });
+
+  it("points to the import page when there are no saved lists", () => {
+    setup({ options: { lists: [], groups: [] } });
+    expect(screen.getByRole("link", { name: "Import a list" })).toHaveAttribute("href", "/dashboard/notifications/contact-lists/import");
   });
 
   it("changes nothing when the campaign can no longer be edited", () => {
-    setup("active_customers", true);
-    expect(screen.getByLabelText("Active customers")).toBeDisabled();
+    setup({ value: "active_customers", readOnly: true });
+    expect(screen.getByRole("checkbox", { name: "Active customers" })).toHaveAttribute("aria-disabled", "true");
   });
 });

@@ -1,5 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { countAudience } from "@/lib/relay/audience";
+import { audienceOptions } from "@/lib/relay/audience-options";
 import { campaignBrand } from "@/lib/relay/campaign-brand";
 import { campaignPage } from "@/lib/relay/campaign-page";
 import { relayFailure } from "@/lib/relay/campaign-errors";
@@ -48,16 +50,17 @@ export const loadRelayCampaignPage = createServerFn({ method: "GET" })
     return campaignPage(data.id, mode, { relay: () => relayRpc(mode.brand), isOld: async (id) => (await campaignBrand(id)) !== null });
   });
 
-/** The editor's data: the brand's lists for the audience, and the campaign when editing one. */
+/** The editor's data: the brand's Relay lists, TiffinGrab's own audiences, and the campaign when editing one. */
 export const loadRelayCampaignEditor = createServerFn({ method: "GET" })
   .validator((raw: unknown) => z.object({ site: z.string().optional(), id: z.string().optional() }).parse(raw ?? {}))
   .handler(async ({ data }) => {
     await guard({ notification: ["read"] });
     const mode = campaignsMode(data.site, cfEnv());
-    if (!mode.onRelay) return { mode, campaign: null, lists: [], missing: false };
+    if (!mode.onRelay) return { mode, campaign: null, lists: [], audiences: { lists: [], groups: [] }, missing: false };
     const relay = relayRpc(mode.brand);
-    const [lists, campaign] = await Promise.all([
+    const [lists, audiences, campaign] = await Promise.all([
       relay.listLists(),
+      audienceOptions(),
       data.id
         ? relay.getCampaign(data.id).catch((e: unknown) => {
             if (e instanceof Error && e.message === "not found") return null;
@@ -65,7 +68,15 @@ export const loadRelayCampaignEditor = createServerFn({ method: "GET" })
           })
         : null,
     ]);
-    return { mode, campaign, lists, missing: Boolean(data.id) && campaign === null };
+    return { mode, campaign, lists, audiences, missing: Boolean(data.id) && campaign === null };
+  });
+
+/** How many people the audience step's choice reaches. */
+export const countRelayAudience = createServerFn({ method: "POST" })
+  .validator((raw: unknown) => z.object({ value: z.string().max(1000) }).parse(raw))
+  .handler(async ({ data }) => {
+    await guard({ notification: ["read"] });
+    return countAudience(data.value);
   });
 
 /** A refusal is a value: a thrown error loses its message crossing the server function boundary. */

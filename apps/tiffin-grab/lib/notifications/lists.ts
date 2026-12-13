@@ -6,7 +6,7 @@ import { epochBoundsWhere } from "@/lib/list/default-month";
 
 // Group-backed lists are rewritten from the group on every sync, so edits here would be lost.
 // A function, not a constant: reading `db` while the module loads crashes a Worker isolate.
-const notGroupBacked = () =>
+export const notGroupBacked = () =>
   notInArray(
     contactList.publicId,
     db.select({ id: customerGroups.contactListPublicId }).from(customerGroups).where(isNotNull(customerGroups.contactListPublicId)),

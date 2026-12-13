@@ -1,36 +1,50 @@
 import { describe, expect, it } from "vitest";
-import { audienceValue, parseAudienceValue } from "./audience-value";
+import { audienceValue, emptySelection, parseAudienceValue } from "./audience-value";
 
-describe("audience value", () => {
-  it("reads the three kinds the audience hook understands", () => {
-    expect(parseAudienceValue("active_customers")).toEqual({ kind: "active" });
-    expect(parseAudienceValue("group:grp_1")).toEqual({ kind: "group", groupId: "grp_1" });
-    expect(parseAudienceValue('segment:{"minOrderCount":3}')).toEqual({ kind: "segment", segment: { minOrderCount: 3 } });
+const sel = (over: Partial<ReturnType<typeof emptySelection>>) => ({ ...emptySelection(), ...over });
+
+describe("parseAudienceValue", () => {
+  it("reads the three single-source forms saved by earlier campaigns", () => {
+    expect(parseAudienceValue("active_customers")).toEqual(sel({ active: true }));
+    expect(parseAudienceValue("group:grp_1")).toEqual(sel({ groups: ["grp_1"] }));
+    expect(parseAudienceValue('segment:{"minOrderCount":3}')).toEqual(sel({ segment: { minOrderCount: 3 } }));
   });
 
-  it("treats empty, unknown and broken values as nothing chosen", () => {
-    for (const v of [null, "", "everyone", "segment:{not json", "segment:[1]", "group:"]) expect(parseAudienceValue(v)).toEqual({ kind: "none" });
+  it("reads anything else as nothing chosen", () => {
+    for (const v of [null, "", "everyone", "segment:{not json", "segment:[1]", "group:", "mix:{broken", "mix:[1]", "mix:null"]) {
+      expect(parseAudienceValue(v)).toEqual(emptySelection());
+    }
   });
 
-  it("writes the value back the way the hook reads it", () => {
-    expect(audienceValue({ kind: "none" })).toBeNull();
-    expect(audienceValue({ kind: "active" })).toBe("active_customers");
-    expect(audienceValue({ kind: "group", groupId: "grp_1" })).toBe("group:grp_1");
-    expect(audienceValue({ kind: "segment", segment: { minOrderCount: 3, lastOrderAfter: 5 } })).toBe('segment:{"minOrderCount":3,"lastOrderAfter":5}');
+  it("drops ids that are not strings", () => {
+    expect(parseAudienceValue('mix:{"l":["ctl_a",3,null],"g":"nope"}')).toEqual(sel({ lists: ["ctl_a"] }));
+  });
+});
+
+describe("audienceValue", () => {
+  it("is null when nothing is chosen", () => {
+    expect(audienceValue(emptySelection())).toBeNull();
+    expect(audienceValue(sel({ segment: {} }))).toBeNull();
+    expect(audienceValue(sel({ segment: { minOrderCount: undefined, extra: 1 } as never }))).toBeNull();
   });
 
-  it("keeps only the segment fields the resolver knows and drops blanks", () => {
-    expect(audienceValue({ kind: "segment", segment: { minOrderCount: undefined, minTotalSpend: 40, extra: 1 } as never })).toBe('segment:{"minTotalSpend":40}');
-    expect(audienceValue({ kind: "group", groupId: "" })).toBeNull();
+  it("holds several sources at once and reads them back", () => {
+    const chosen = sel({ active: true, lists: ["ctl_a", "ctl_b"], groups: ["grp_1"], segment: { minOrderCount: 2, lastOrderAfter: 99 } });
+    const value = audienceValue(chosen)!;
+    expect(value.startsWith("mix:")).toBe(true);
+    expect(parseAudienceValue(value)).toEqual(chosen);
   });
 
-  it("writes nothing for a segment with no filters, since that would mean every past customer", () => {
-    expect(audienceValue({ kind: "segment", segment: {} })).toBeNull();
-    expect(audienceValue({ kind: "segment", segment: { minOrderCount: undefined, extra: 1 } as never })).toBeNull();
-  });
-
-  it("round-trips", () => {
-    const v = audienceValue({ kind: "segment", segment: { minOrderCount: 2, minTotalSpend: 10, lastOrderAfter: 99 } });
-    expect(parseAudienceValue(v)).toEqual({ kind: "segment", segment: { minOrderCount: 2, minTotalSpend: 10, lastOrderAfter: 99 } });
+  it("fits Relay's 1000 characters with 30 lists, 10 groups and a full segment", () => {
+    const id = (p: string, i: number) => `${p}_${String(i).padStart(12, "x")}`;
+    const value = audienceValue(
+      sel({
+        active: true,
+        lists: Array.from({ length: 30 }, (_, i) => id("ctl", i)),
+        groups: Array.from({ length: 10 }, (_, i) => id("cgg", i)),
+        segment: { minOrderCount: 100, minTotalSpend: 100000, lastOrderAfter: 1_800_000_000_000 },
+      }),
+    )!;
+    expect(value.length).toBeLessThanOrEqual(1000);
   });
 });
