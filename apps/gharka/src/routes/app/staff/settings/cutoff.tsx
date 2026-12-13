@@ -46,7 +46,6 @@ export const Route = createFileRoute("/app/staff/settings/cutoff")({
 });
 
 const day = (iso: string) => formatDay(fromIso(iso));
-const ZONES = typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone") : ["Asia/Dubai"];
 
 function CutoffPage() {
   const data = Route.useLoaderData();
@@ -109,7 +108,6 @@ function GeneralCard({ general, frequencyDays, canUpdate }: { general: { timeZon
   const refresh = useRefresh();
   const [days, setDays] = useState<number[]>([...general.deliveryDays]);
   const [hour, setHour] = useState(String(general.cutoffHour));
-  const [timeZone, setTimeZone] = useState(general.timeZone);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -118,7 +116,7 @@ function GeneralCard({ general, frequencyDays, canUpdate }: { general: { timeZon
     setError(null);
     setPending(true);
     try {
-      await saveGeneralFn({ data: { timeZone, deliveryDays: days, cutoffHour: Number(hour) } });
+      await saveGeneralFn({ data: { timeZone: general.timeZone, deliveryDays: days, cutoffHour: Number(hour) } });
       toast.success("Delivery settings saved");
       await refresh();
     } catch (err) {
@@ -165,14 +163,6 @@ function GeneralCard({ general, frequencyDays, canUpdate }: { general: { timeZon
           <div className="grid gap-4 sm:grid-cols-2">
             <Field id="cutoff-hour" label="Base cutoff hour (0-23)">
               <Input id="cutoff-hour" type="number" inputMode="numeric" min={0} max={23} step={1} required disabled={!canUpdate} value={hour} onChange={(e) => setHour(e.target.value)} />
-            </Field>
-            <Field id="timezone" label="Timezone">
-              <Input id="timezone" list="timezones" required disabled={!canUpdate} value={timeZone} onChange={(e) => setTimeZone(e.target.value)} />
-              <datalist id="timezones">
-                {ZONES.map((z) => (
-                  <option key={z} value={z} />
-                ))}
-              </datalist>
             </Field>
           </div>
         </div>

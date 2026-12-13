@@ -62,7 +62,6 @@ test("each old organisation URL redirects to its new one with the search kept", 
   await insertUser("moved-owner@example.com", "owner");
   const cookie = await signIn("moved-owner@example.com");
   for (const [from, to] of [
-    ["general", "/staff/organization"],
     ["members", "/staff/organization/members"],
     ["roles", "/staff/organization/roles"],
     ["teams", "/staff/organization/teams"],
@@ -71,6 +70,7 @@ test("each old organisation URL redirects to its new one with the search kept", 
     expect(url.pathname).toBe(to);
     expect(url.search).toBe("?q=ann&role=member");
   }
+  expect(await (await get("/staff/settings/general", cookie)).text()).toContain(">General</h1>");
 });
 
 test("the app root and customer home send each visitor to their own place", async () => {

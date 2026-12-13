@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AlarmClockIcon, CalendarOffIcon, ChefHatIcon, PuzzleIcon, UploadIcon, UserIcon, UsersIcon, WebhookIcon } from "lucide-react";
+import { AlarmClockIcon, CalendarOffIcon, ChefHatIcon, GlobeIcon, PuzzleIcon, UploadIcon, UserIcon, UsersIcon, WebhookIcon } from "lucide-react";
 import { SettingsDirectory as Directory, type DirectoryGroup } from "@foundry/ui/admin/settings-directory";
 
 export const Route = createFileRoute("/app/staff/settings/")({ component: SettingsDirectory });
@@ -11,6 +11,7 @@ function SettingsDirectory() {
     {
       title: "Business",
       items: [
+        { label: "General", description: "Timezone and currency", to: "/app/staff/settings/general", icon: GlobeIcon, tone: "blue", hidden: !can("settings:read") },
         { label: "Cutoff", description: "When orders lock, and temporary changes to it", to: "/app/staff/settings/cutoff", icon: AlarmClockIcon, tone: "orange", hidden: !can("settings:read") },
         { label: "Holidays", description: "Days the kitchen is closed", to: "/app/staff/settings/holidays", icon: CalendarOffIcon, tone: "red", hidden: !can("settings:read") },
         { label: "Kitchen", description: "Daily fixed costs and the menu cycle", to: "/app/staff/settings/kitchen", icon: ChefHatIcon, tone: "green", hidden: !can("kitchen:read") },
