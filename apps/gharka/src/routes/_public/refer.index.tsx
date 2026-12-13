@@ -2,7 +2,7 @@ import { buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { PAGE } from "../../components/home/parts";
-import { SharedPlates, tag } from "../../components/refer/parts";
+import { SharedPlates, Steps, tag } from "../../components/refer/parts";
 import { referralOfferFn } from "../../lib/coins/coins.fns";
 import { coinsAed, coinsText, referHeadline } from "../../lib/coins/offer-text";
 import type { ReferralOffer } from "../../lib/coins/service";
@@ -30,10 +30,8 @@ const STEPS = [
 ];
 
 /** Each line is a rule the coins code keeps (lib/coins/service.ts). */
-function rules({ referrerCoins, friendCoins, coinValueFils, coinMaxPct, maxPerReferrer }: ReferralOffer) {
-  const coins = referrerCoins || friendCoins;
+function rules({ referrerCoins, coinMaxPct, maxPerReferrer }: ReferralOffer) {
   return [
-    ["What coins are worth", `${coinsText(coins)} take ${coinsAed(coins, coinValueFils)} off a meal plan.`],
     ["How much they can pay", `Up to ${coinMaxPct}% of a plan.`],
     ["Who counts as a friend", "Someone new, with no paid or running order yet."],
     ["If their order is cancelled", "The coins it earned are taken back."],
@@ -45,6 +43,7 @@ function rules({ referrerCoins, friendCoins, coinValueFils, coinMaxPct, maxPerRe
 function Refer() {
   const { offer, appUrl } = Route.useLoaderData();
   const link = new URL("/coins", appUrl).href;
+  const coins = offer.referrerCoins || offer.friendCoins;
   return (
     <main data-page="public-refer" className={cn(PAGE, "pb-16")}>
       <section className="grid items-center gap-8 overflow-hidden rounded-[2rem] bg-brand px-6 py-8 text-cream lg:grid-cols-2 lg:gap-12 lg:px-16 lg:py-14">
@@ -52,30 +51,22 @@ function Refer() {
           <h1 className="type-display-m font-bold text-balance break-words text-cream sm:type-display">{referHeadline(offer)}</h1>
           <p className="type-body">Coins off meal plans, once your friend's first order is paid.</p>
           {/* A plain anchor: sign-in and the link live on the app host. */}
-          <a href={link} className={cn(buttonVariants({ size: "lg" }), "h-12 rounded-full bg-cream px-6 text-ink hover:bg-cream/90")}>
+          <a href={link} data-cta className={cn(buttonVariants({ size: "lg" }), "h-12 rounded-full bg-cream px-6 text-ink hover:bg-cream/90")}>
             Get your link
           </a>
         </div>
-        <SharedPlates first={tag(offer.referrerCoins, offer.coinValueFils, "for you")} second={tag(offer.friendCoins, offer.coinValueFils, "for them")} />
+        <SharedPlates eager first={tag(offer.referrerCoins, offer.coinValueFils, "for you")} second={tag(offer.friendCoins, offer.coinValueFils, "for them")} />
       </section>
 
-      <section aria-labelledby="refer-how" className="pt-14 lg:pt-24">
-        <h2 id="refer-how" className="type-h2 font-bold">How it works</h2>
-        <ol className="mt-6 grid gap-5 md:grid-cols-3 md:gap-10">
-          {STEPS.map((s, i) => (
-            <li key={s.title} className="flex gap-5 border-t border-border pt-5 md:flex-col md:gap-3">
-              <span aria-hidden className="w-8 type-display-m font-light text-brand tabular-nums">{i + 1}</span>
-              <div>
-                <h3 className="type-title font-semibold">{s.title}</h3>
-                <p className="mt-1 type-body-s text-muted-foreground">{s.body}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
+      <Steps id="refer-how" steps={STEPS} />
 
       <section aria-labelledby="refer-rules" className="pt-14 lg:grid lg:grid-cols-[1fr_2fr] lg:gap-12 lg:pt-24">
-        <h2 id="refer-rules" className="type-h2 font-bold">Good to know</h2>
+        <div>
+          <h2 id="refer-rules" className="type-h2 font-bold">Good to know</h2>
+          <p className="mt-4 type-h2 font-light text-brand tabular-nums">
+            {coinsText(coins)} = {coinsAed(coins, offer.coinValueFils)}
+          </p>
+        </div>
         <dl className="mt-5 border-t border-border lg:mt-0">
           {rules(offer).map(([term, rule]) => (
             <div key={term} className="grid gap-1 border-b border-border py-4 sm:grid-cols-[14rem_minmax(0,1fr)] sm:gap-6">

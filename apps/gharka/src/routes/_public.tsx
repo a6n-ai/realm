@@ -37,7 +37,7 @@ function SectionLinks({ refer }: { refer: boolean }) {
         About
       </Link>
       {refer && (
-        <Link to="/refer" className={NAV_LINK}>
+        <Link to="/refer" activeOptions={{ exact: true }} className={NAV_LINK}>
           Refer a friend
         </Link>
       )}
@@ -60,7 +60,7 @@ function PublicLayout() {
         login={login}
         refer={Boolean(offer)}
         link={({ to, hash, className, children, onClick, ...rest }) => (
-          <Link to={to} hash={hash} activeOptions={{ includeHash: true }} className={className} onClick={onClick} {...rest}>
+          <Link to={to} hash={hash} activeOptions={{ includeHash: true, exact: to === "/refer" }} className={className} onClick={onClick} {...rest}>
             {children}
           </Link>
         )}

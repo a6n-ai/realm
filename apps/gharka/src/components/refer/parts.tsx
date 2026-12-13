@@ -13,15 +13,15 @@ const SLIDE = "motion-safe:transition-[translate,rotate] motion-safe:duration-70
 export const tag = (coins: number, coinValueFils: number, who: string): Tag => (coins > 0 ? { amount: coinsAed(coins, coinValueFils), who } : null);
 
 /** Two plates pulled up to one table, each tagged with what its side gets. */
-export function SharedPlates({ first, second, className }: { first: Tag; second: Tag; className?: string }) {
+export function SharedPlates({ first, second, eager, className }: { first: Tag; second: Tag; eager?: boolean; className?: string }) {
   return (
-    <div className={cn("relative mx-auto aspect-[5/4] w-full max-w-md", className)}>
+    <div className={cn("relative mx-auto aspect-[5/4] w-full max-w-72 sm:max-w-md", className)}>
       <div className={cn("absolute top-0 left-0 w-[62%] motion-safe:starting:-translate-x-8 motion-safe:starting:-rotate-12", SLIDE)}>
-        <Plate src={dalTadka} eager className="w-full" />
+        <Plate src={dalTadka} eager={eager} className="w-full" />
         <CoinTag tag={first} className="top-0 left-0" />
       </div>
       <div className={cn("absolute right-0 bottom-0 w-[62%] motion-safe:starting:translate-x-8 motion-safe:starting:rotate-12", SLIDE)}>
-        <Plate src={palakPaneer} eager className="w-full" />
+        <Plate src={palakPaneer} eager={eager} className="w-full" />
         <CoinTag tag={second} className="right-0 bottom-0" />
       </div>
     </div>
@@ -38,6 +38,25 @@ function CoinTag({ tag, className }: { tag: Tag; className: string }) {
   );
 }
 
+export function Steps({ id, steps }: { id: string; steps: { title: string; body: string }[] }) {
+  return (
+    <section aria-labelledby={id} className="pt-14 lg:pt-24">
+      <h2 id={id} className="type-h2 font-bold">How it works</h2>
+      <ol className="mt-6 grid gap-5 md:grid-cols-3 md:gap-10">
+        {steps.map((s, i) => (
+          <li key={s.title} className="flex gap-5 border-t border-border pt-5 md:flex-col md:gap-3">
+            <span aria-hidden className="w-8 type-display-m font-light text-brand tabular-nums">{i + 1}</span>
+            <div>
+              <h3 className="type-title font-semibold">{s.title}</h3>
+              <p className="mt-1 type-body-s text-muted-foreground">{s.body}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 /** The home page's way in to /refer. Nothing while the program is off. */
 export function ReferBand() {
   const { offer } = getRouteApi("/_public").useLoaderData();
@@ -48,11 +67,11 @@ export function ReferBand() {
         <div className="flex flex-col items-start gap-3">
           <h2 id="home-refer" className="type-h2 font-bold text-balance sm:type-h1">{referHeadline(offer)}</h2>
           <p className="type-body text-muted-foreground">Invite a friend to home-style food.</p>
-          <Link to="/refer" className={cn(buttonVariants({ size: "lg" }), "mt-2 h-12 rounded-full px-6")}>
+          <Link to="/refer" data-cta className={cn(buttonVariants({ size: "lg" }), "mt-2 h-12 rounded-full px-6")}>
             Refer a friend
           </Link>
         </div>
-        <SharedPlates first={tag(offer.referrerCoins, offer.coinValueFils, "for you")} second={tag(offer.friendCoins, offer.coinValueFils, "for them")} className="max-w-sm" />
+        <SharedPlates first={tag(offer.referrerCoins, offer.coinValueFils, "for you")} second={tag(offer.friendCoins, offer.coinValueFils, "for them")} className="sm:max-w-sm" />
       </div>
     </section>
   );
