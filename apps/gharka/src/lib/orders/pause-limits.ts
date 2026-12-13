@@ -25,3 +25,10 @@ export function overPauseLimit(days: Day[], targetId: string, { maxPauses, maxPa
   if (maxPauseDays !== null && after.flat().length > maxPauseDays) return true;
   return maxPauseStretch !== null && (after.find((r) => r.some((d) => d.id === targetId))?.length ?? 0) > maxPauseStretch;
 }
+
+/** Whether resuming `targetId` splits a run into more runs than allowed. */
+export function splitsOverLimit(days: Day[], targetId: string, { maxPauses }: PauseLimits): boolean {
+  if (maxPauses === null) return false;
+  const after = runs(days.map((d) => (d.id === targetId ? { ...d, status: "scheduled" } : d))).length;
+  return after > maxPauses && after > runs(days).length;
+}

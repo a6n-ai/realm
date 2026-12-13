@@ -207,5 +207,5 @@ export async function changeMyDay(
   if (!(await ownedOrder(db, org, customerId, input.orderId))) return { ok: false, code: "not_found" };
   const orders = createOrderService(db, org, now);
   const actor = { userId: user.id, name: user.name, organizationId: org, role: "customer", permissions: [] };
-  return input.action === "pause" ? orders.pauseDay(input.orderId, input.date, actor, { limited: true }) : orders.resumeDay(input.orderId, input.date, actor);
+  return input.action === "pause" ? orders.pauseDay(input.orderId, input.date, actor, { limited: true }) : orders.resumeDay(input.orderId, input.date, actor, { limited: true });
 }

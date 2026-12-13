@@ -12,7 +12,7 @@ import { emailStmt } from "../notify/outbox";
 import { createOwnerService } from "../owners/service";
 import { orderRules } from "../rules";
 import { createSettingsService } from "../settings/service";
-import { overPauseLimit } from "./pause-limits";
+import { overPauseLimit, splitsOverLimit } from "./pause-limits";
 import { isValidPick, type MealTime, type PickItem, pickKey, pickLabel, pickPrice, validPicks } from "./meal-pick";
 import { cutoffAt, deliveryDates, nextDeliveryAfter } from "./schedule";
 import { pageAt } from "../paging";
@@ -91,6 +91,19 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       WHERE o.customer_id = (SELECT customer_id FROM orders WHERE id = ${orderId} AND organization_id = ${org}) AND o.id <> ${orderId}
         AND o.organization_id = ${org} AND o.status = 'active' AND d.status = 'scheduled' AND d.date >= ${from}`);
     return new Set(rows.map((r) => r.date));
+  };
+
+  // What a pause limit is judged on, and a condition that holds only while the paused days are still these.
+  const judgedPauses = async (orderId: string) => {
+    const [limits, rows] = await Promise.all([
+      createSettingsService(db, org, now).pauseLimits(),
+      db.all<{ id: string; status: string; holidayId: string | null }>(sql`SELECT id, status, holiday_id AS holidayId FROM deliveries
+        WHERE order_id = ${orderId} AND organization_id = ${org} AND status <> 'cancelled' ORDER BY date`),
+    ]);
+    const paused = rows.filter((r) => r.status === "paused").map((r) => r.id);
+    const stillPaused = sql`FROM deliveries WHERE order_id = ${orderId} AND status = 'paused'`;
+    const unchanged = sql`(SELECT count(*) ${stillPaused}) = ${paused.length} AND NOT EXISTS (SELECT 1 ${stillPaused} AND id NOT IN (SELECT value FROM json_each(${JSON.stringify(paused)})))`;
+    return { limits, rows, unchanged };
   };
 
   const mealTimes = createMealTimeService(db, org);
@@ -372,7 +385,6 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
     /**
      * Pause one day before its cut-off; the day is added back after the last delivery. `limited` holds a
      * customer to the kitchen's pause limits.
-     * shortcut: resume is not limited, so resuming the middle of a run can leave more runs than allowed.
      */
     async pauseDay(orderId: string, date: string, actor: Actor, { limited = false, retry = true } = {}): Promise<OrderResult> {
       const [d] = await db.all<Raw>(sql`SELECT d.id, d.status, d.cutoff_at, o.status AS order_status, o.delivery_weekdays FROM deliveries d JOIN orders o ON o.id = d.order_id
@@ -382,14 +394,9 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       // The write below repeats this: it goes through only while the paused days are the ones judged here.
       let unchanged = sql`1 = 1`;
       if (limited) {
-        const [limits, rows] = await Promise.all([
-          createSettingsService(db, org, now).pauseLimits(),
-          db.all<{ id: string; status: string; holidayId: string | null }>(sql`SELECT id, status, holiday_id AS holidayId FROM deliveries
-            WHERE order_id = ${orderId} AND organization_id = ${org} AND status <> 'cancelled' ORDER BY date`),
-        ]);
-        if (overPauseLimit(rows, d.id as string, limits)) return { ok: false, code: "pause_limit" };
-        const paused = JSON.stringify(rows.filter((r) => r.status === "paused").map((r) => r.id).sort());
-        unchanged = sql`(SELECT json_group_array(id) FROM (SELECT id FROM deliveries WHERE order_id = ${orderId} AND status = 'paused' ORDER BY id)) = ${paused}`;
+        const judged = await judgedPauses(orderId);
+        if (overPauseLimit(judged.rows, d.id as string, judged.limits)) return { ok: false, code: "pause_limit" };
+        unchanged = judged.unchanged;
       }
       const [last] = await db.all<{ last: string }>(sql`SELECT max(date) AS last FROM deliveries WHERE order_id = ${orderId} AND status <> 'cancelled'`);
       const rules = orderRules(await rulesNow(), weekdaysOf(d!.delivery_weekdays));
@@ -413,15 +420,21 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
     },
 
     /** Undo a pause before the day's cut-off; its make-up day is taken off the end again. */
-    async resumeDay(orderId: string, date: string, actor: Actor): Promise<OrderResult> {
+    async resumeDay(orderId: string, date: string, actor: Actor, { limited = false } = {}): Promise<OrderResult> {
       const [d] = await db.all<Raw>(sql`SELECT id, status, cutoff_at, holiday_id FROM deliveries WHERE order_id = ${orderId} AND date = ${date} AND organization_id = ${org}`);
       if (!d || d.status !== "paused") return { ok: false, code: "not_found" };
       if (d.holiday_id) return { ok: false, code: "invalid" };
       if (now() >= (d.cutoff_at as number)) return { ok: false, code: "too_late" };
       if ((await takenDays(orderId, date)).has(date)) return { ok: false, code: "overlap" };
+      let unchanged = sql`1 = 1`;
+      if (limited) {
+        const judged = await judgedPauses(orderId);
+        if (splitsOverLimit(judged.rows, d.id as string, judged.limits)) return { ok: false, code: "pause_limit" };
+        unchanged = judged.unchanged;
+      }
       const at = now();
       const [upd] = await atomic(db, () => [
-        sql`UPDATE deliveries SET status = 'scheduled', updated_at = ${at}, updated_by = ${actor.userId} WHERE id = ${d.id} AND status = 'paused' AND cutoff_at > ${at}`,
+        sql`UPDATE deliveries SET status = 'scheduled', updated_at = ${at}, updated_by = ${actor.userId} WHERE id = ${d.id} AND status = 'paused' AND cutoff_at > ${at} AND ${unchanged}`,
         { onlyIfPreviousChanged: 1 as const, query: activity(orderId, actor, "resumed", { date }) },
         // A make-up day that was itself paused has its own make-up: they all came from this day. Only after the update above changed the day.
         sql`DELETE FROM deliveries WHERE organization_id = ${org} AND changes() = 1 AND id IN (

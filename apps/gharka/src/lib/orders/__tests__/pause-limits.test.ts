@@ -98,3 +98,15 @@ test("limits can be saved before any other setting, and cleared again", async ()
   await limit({});
   expect(await settings.pauseLimits()).toEqual(NONE);
 });
+
+test("a customer cannot resume the middle of a run into more pauses than allowed", async () => {
+  await limit({ maxPauses: 1 });
+  for (const date of ["2026-12-10", "2026-12-11", "2026-12-12"]) expect((await mine(date)).ok).toBe(true);
+  const resume = (date: string) => changeMyDay(getDb(env), TEST_ORG, "cus_a", asha, { orderId, date, action: "resume" }, () => NOW);
+  expect(await resume("2026-12-11")).toEqual({ ok: false, code: "pause_limit" });
+  expect((await resume("2026-12-12")).ok).toBe(true);
+  expect(await paused()).toEqual(["2026-12-10", "2026-12-11"]);
+  // Staff are not limited.
+  await svc().pauseDay(orderId, "2026-12-12", owner);
+  expect((await svc().resumeDay(orderId, "2026-12-11", owner)).ok).toBe(true);
+});
