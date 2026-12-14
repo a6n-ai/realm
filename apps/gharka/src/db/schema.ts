@@ -62,6 +62,7 @@ export const {
   cutoffChanges,
   holidays,
   leadSources,
+  ticketCategories,
   ownerRules,
   shortLinks,
 } = buildTables(tables, "sqlite");

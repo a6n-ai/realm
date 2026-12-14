@@ -1,3 +1,4 @@
+import { createTicketCategoryService } from "./categories";
 import { atomic, newId } from "@foundry/database";
 import { type SQL, sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
@@ -127,6 +128,7 @@ export function createTicketService(db: CrmDb, org: string, now: () => number = 
     async create(input: CreateTicketInput, actor: Actor): Promise<TicketResult> {
       const [customer] = await db.all(sql`SELECT id FROM customers WHERE id = ${input.customerId} AND organization_id = ${org}`);
       if (!customer) return { ok: false, code: "invalid" };
+      if (!(await createTicketCategoryService(db, org).accepts(input.category, input.subcategory || null))) return { ok: false, code: "invalid" };
       if (input.orderId) {
         const [order] = await db.all(sql`SELECT id FROM orders WHERE id = ${input.orderId} AND organization_id = ${org} AND customer_id = ${input.customerId}`);
         if (!order) return { ok: false, code: "invalid" };
@@ -135,7 +137,7 @@ export function createTicketService(db: CrmDb, org: string, now: () => number = 
       const at = now();
       await atomic(db, () => [
         db.run(sql`INSERT INTO tickets (id, created_at, created_by, updated_at, updated_by, organization_id, customer_id, order_id, subject, category, subcategory, status, priority, owner_id, last_message_at)
-          VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${input.customerId}, ${input.orderId ?? null}, ${input.subject}, ${input.category}, ${input.subcategory}, 'open', ${input.priority}, ${actor.userId}, ${at})`),
+          VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${input.customerId}, ${input.orderId ?? null}, ${input.subject}, ${input.category}, ${input.subcategory || null}, 'open', ${input.priority}, ${actor.userId}, ${at})`),
         db.run(message(newId("tms"), id, "customer", actor, input.body, false, at, sql`1 = 1`)),
         db.run(email("ticket_created", `ticket_created:${id}`, input.customerId, { subject: input.subject }, at)),
       ]);

@@ -2,7 +2,8 @@ import { atomic, newId } from "@foundry/database";
 import { sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
-import { CATEGORY_LABEL, isDone, type OpenTicketInput, type Status, SUBCATEGORIES } from "./schemas";
+import { categoryLabels, createTicketCategoryService, type TicketCategory } from "./categories";
+import { isDone, type OpenTicketInput, type Status } from "./schemas";
 import { createTicketService, type TicketResult } from "./service";
 
 export const MAX_OPEN = 10;
@@ -15,13 +16,13 @@ export type OpenResult = { ok: true; id: string } | { ok: false; code: "invalid"
 const statusFor = (s: Status): MyTicket["status"] => (isDone(s) ? "resolved" : s === "waiting_on_customer" ? "answered" : "open");
 
 type Row = { id: string; subject: string; category: string; subcategory: string | null; status: Status; last_message_at: number };
-const toTicket = (r: Row): MyTicket => ({ id: r.id, subject: r.subject, topic: r.category, category: CATEGORY_LABEL[r.category as keyof typeof CATEGORY_LABEL] ?? "Other", subcategory: SUBCATEGORIES[r.category as keyof typeof SUBCATEGORIES]?.[r.subcategory ?? ""] ?? null, status: statusFor(r.status), lastMessageAt: r.last_message_at });
+const toTicket = (list: readonly TicketCategory[]) => (r: Row): MyTicket => ({ id: r.id, subject: r.subject, topic: r.category, ...categoryLabels(list, r.category, r.subcategory), status: statusFor(r.status), lastMessageAt: r.last_message_at });
 
 /** Only this customer's tickets, and only the columns they need: owner, priority and notes stay with staff. */
 export async function myTickets(db: CrmDb, org: string, customerId: string): Promise<MyTicket[]> {
   const rows = await db.all<Row>(sql`SELECT id, subject, category, subcategory, status, last_message_at FROM tickets
     WHERE customer_id = ${customerId} AND organization_id = ${org} ORDER BY last_message_at DESC, rowid DESC LIMIT 100`);
-  return rows.map(toTicket);
+  return rows.map(toTicket(await createTicketCategoryService(db, org).list()));
 }
 
 export async function myTicket(db: CrmDb, org: string, customerId: string, ticketId: string): Promise<MyTicketDetail | null> {
@@ -31,13 +32,14 @@ export async function myTicket(db: CrmDb, org: string, customerId: string, ticke
   const messages = await db.all<{ id: string; author_type: string; body: string; created_at: number }>(sql`SELECT id, author_type, body, created_at FROM ticket_messages
     WHERE ticket_id = ${ticketId} AND organization_id = ${org} AND internal = 0 AND author_type IN ('customer', 'staff') ORDER BY created_at, rowid`);
   return {
-    ...toTicket(r),
+    ...toTicket(await createTicketCategoryService(db, org).list())(r),
     canReply: !isDone(r.status),
     messages: messages.map((m) => ({ id: m.id, mine: m.author_type === "customer", body: m.body, createdAt: m.created_at })),
   };
 }
 
 export async function openTicket(db: CrmDb, org: string, customerId: string, userId: string, input: OpenTicketInput, now: () => number = Date.now): Promise<OpenResult> {
+  if (!(await createTicketCategoryService(db, org, now).accepts(input.category, input.subcategory, true))) return { ok: false, code: "invalid" };
   if (input.orderId) {
     const [order] = await db.all(sql`SELECT id FROM orders WHERE id = ${input.orderId} AND customer_id = ${customerId} AND organization_id = ${org}`);
     if (!order) return { ok: false, code: "invalid" };

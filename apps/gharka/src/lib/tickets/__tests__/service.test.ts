@@ -137,8 +137,8 @@ test("the list splits by status and searches subject and customer", async () => 
   expect(await tickets().counts()).toEqual({ open: 0, waiting: 1, resolved: 1, all: 2 });
 });
 
-test("the form refuses a subcategory from another category and keeps the subject on one line", () => {
-  expect(createTicketSchema.safeParse({ ...input, subcategory: "leaking" }).success).toBe(false);
+test("a subcategory from another category is refused, and the subject stays on one line", async () => {
+  expect(await tickets().create(createTicketSchema.parse({ ...input, subcategory: "leaking" }), owner)).toEqual({ ok: false, code: "invalid" });
   expect(createTicketSchema.parse({ ...input, subject: " Late\n lunch " }).subject).toBe("Late lunch");
 });
 

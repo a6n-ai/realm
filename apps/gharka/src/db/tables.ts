@@ -1014,7 +1014,10 @@ const checkoutDrafts = defineTable(
   {
     id: c.id("drf"),
     organizationId: orgRef().notNull(),
-    customerId: c.ref("customer_id").notNull().references(() => customers.columns.id, { onDelete: "cascade" }),
+    // Null for a visitor who asked for a sign-in code and never entered it: email and name are all we have.
+    customerId: c.ref("customer_id").references(() => customers.columns.id, { onDelete: "cascade" }),
+    email: c.string("email", 254),
+    name: c.string("name", 80),
     plan: c.string("plan", 64).notNull(),
     portion: c.string("portion", 16).notNull(),
     meals: c.string("meals", 200).notNull(),
@@ -1024,7 +1027,7 @@ const checkoutDrafts = defineTable(
     updatedAt: c.time("updated_at").notNull(),
     dismissedAt: c.time("dismissed_at"),
   },
-  (t) => [unique("checkout_drafts_customer_uq").on(t.organizationId, t.customerId), index("checkout_drafts_updated_idx").on(t.organizationId, t.updatedAt)],
+  (t) => [unique("checkout_drafts_customer_uq").on(t.organizationId, t.customerId), unique("checkout_drafts_email_uq").on(t.organizationId, t.email), index("checkout_drafts_updated_idx").on(t.organizationId, t.updatedAt)],
 );
 
 // ---- Promotions: marketing offers staff place on the public site (bar, popup, hero sticker,
@@ -1126,6 +1129,23 @@ const leadSources = defineTable(
     sort: c.int("sort").notNull().default(0),
   },
   (t) => [unique("lead_sources_org_key_uq").on(t.organizationId, t.key)],
+);
+
+// Support ticket categories and their subcategories (parent_key not ""). No rows means the built-in list (lib/tickets/categories).
+const ticketCategories = defineTable(
+  "ticket_categories",
+  {
+    ...c.updatable("tkc"),
+    organizationId: orgRef().notNull(),
+    // Stored on tickets, so it never changes after it is made. Unique within its parent.
+    key: c.string("key", 40).notNull(),
+    // "" for a category, so the unique index also covers top-level keys (SQLite treats NULLs as distinct).
+    parentKey: c.string("parent_key", 40).notNull().default(""),
+    name: c.string("name", 60).notNull(),
+    active: c.bool("active").notNull().default(true),
+    sort: c.int("sort").notNull().default(0),
+  },
+  (t) => [unique("ticket_categories_org_parent_key_uq").on(t.organizationId, t.parentKey, t.key)],
 );
 
 // Who a new inquiry or order goes to. No row means the person who created it.
@@ -1287,6 +1307,7 @@ export const tables = {
   cutoffChanges,
   holidays,
   leadSources,
+  ticketCategories,
   ownerRules,
   shortLinks,
 };

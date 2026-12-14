@@ -43,7 +43,10 @@ export function Finish({ account, siteKey, homeUrl, mealSizeId, c, quote, coins,
       </p>
     );
   }
-  if (me.state === "signed_out") return <SignIn siteKey={siteKey} onDone={reload} />;
+  if (me.state === "signed_out") {
+    const draft = mealSizeId && c.plan && c.portion && c.meals && c.days ? { plan: c.plan, portion: c.portion, meals: c.meals, freq: c.freq, days: c.days } : undefined;
+    return <SignIn siteKey={siteKey} draft={draft} onDone={reload} />;
+  }
   if (shown === 5) {
     return (
       <DeliveryForm

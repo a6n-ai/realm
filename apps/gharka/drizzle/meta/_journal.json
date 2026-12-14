@@ -127,6 +127,20 @@
       "when": 1797182543617,
       "tag": "0017_curved_sheva_callister",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1797269040517,
+      "tag": "0018_next_night_thrasher",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1797273996703,
+      "tag": "0019_loose_redwing",
+      "breakpoints": true
     }
   ]
 }

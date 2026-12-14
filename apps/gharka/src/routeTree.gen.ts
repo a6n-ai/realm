@@ -93,6 +93,7 @@ import { Route as AppStaffSettingsMembersRouteImport } from './routes/app/staff/
 import { Route as AppStaffSettingsOwnerAssignmentRouteImport } from './routes/app/staff/settings/owner-assignment'
 import { Route as AppStaffSettingsPromotionsRouteImport } from './routes/app/staff/settings/promotions'
 import { Route as AppStaffSettingsRolesRouteImport } from './routes/app/staff/settings/roles'
+import { Route as AppStaffSettingsSupportRouteImport } from './routes/app/staff/settings/support'
 import { Route as AppStaffSettingsTeamsRouteImport } from './routes/app/staff/settings/teams'
 import { Route as AppStaffTicketsIndexRouteImport } from './routes/app/staff/tickets/index'
 import { Route as AppStaffTicketsIdRouteImport } from './routes/app/staff/tickets/$id'
@@ -542,6 +543,11 @@ const AppStaffSettingsRolesRoute = AppStaffSettingsRolesRouteImport.update({
   path: '/roles',
   getParentRoute: () => AppStaffSettingsRoute,
 } as any)
+const AppStaffSettingsSupportRoute = AppStaffSettingsSupportRouteImport.update({
+  id: '/support',
+  path: '/support',
+  getParentRoute: () => AppStaffSettingsRoute,
+} as any)
 const AppStaffSettingsTeamsRoute = AppStaffSettingsTeamsRouteImport.update({
   id: '/teams',
   path: '/teams',
@@ -700,6 +706,7 @@ export interface FileRoutesByFullPath {
   '/app/staff/settings/owner-assignment': typeof AppStaffSettingsOwnerAssignmentRoute
   '/app/staff/settings/promotions': typeof AppStaffSettingsPromotionsRoute
   '/app/staff/settings/roles': typeof AppStaffSettingsRolesRoute
+  '/app/staff/settings/support': typeof AppStaffSettingsSupportRoute
   '/app/staff/settings/teams': typeof AppStaffSettingsTeamsRoute
   '/app/staff/tickets/$id': typeof AppStaffTicketsIdRoute
   '/app/staff/campaigns/': typeof AppStaffCampaignsIndexRoute
@@ -794,6 +801,7 @@ export interface FileRoutesByTo {
   '/app/staff/settings/owner-assignment': typeof AppStaffSettingsOwnerAssignmentRoute
   '/app/staff/settings/promotions': typeof AppStaffSettingsPromotionsRoute
   '/app/staff/settings/roles': typeof AppStaffSettingsRolesRoute
+  '/app/staff/settings/support': typeof AppStaffSettingsSupportRoute
   '/app/staff/settings/teams': typeof AppStaffSettingsTeamsRoute
   '/app/staff/tickets/$id': typeof AppStaffTicketsIdRoute
   '/app/staff/campaigns': typeof AppStaffCampaignsIndexRoute
@@ -895,6 +903,7 @@ export interface FileRoutesById {
   '/app/staff/settings/owner-assignment': typeof AppStaffSettingsOwnerAssignmentRoute
   '/app/staff/settings/promotions': typeof AppStaffSettingsPromotionsRoute
   '/app/staff/settings/roles': typeof AppStaffSettingsRolesRoute
+  '/app/staff/settings/support': typeof AppStaffSettingsSupportRoute
   '/app/staff/settings/teams': typeof AppStaffSettingsTeamsRoute
   '/app/staff/tickets/$id': typeof AppStaffTicketsIdRoute
   '/app/staff/campaigns/': typeof AppStaffCampaignsIndexRoute
@@ -996,6 +1005,7 @@ export interface FileRouteTypes {
     | '/app/staff/settings/owner-assignment'
     | '/app/staff/settings/promotions'
     | '/app/staff/settings/roles'
+    | '/app/staff/settings/support'
     | '/app/staff/settings/teams'
     | '/app/staff/tickets/$id'
     | '/app/staff/campaigns/'
@@ -1090,6 +1100,7 @@ export interface FileRouteTypes {
     | '/app/staff/settings/owner-assignment'
     | '/app/staff/settings/promotions'
     | '/app/staff/settings/roles'
+    | '/app/staff/settings/support'
     | '/app/staff/settings/teams'
     | '/app/staff/tickets/$id'
     | '/app/staff/campaigns'
@@ -1190,6 +1201,7 @@ export interface FileRouteTypes {
     | '/app/staff/settings/owner-assignment'
     | '/app/staff/settings/promotions'
     | '/app/staff/settings/roles'
+    | '/app/staff/settings/support'
     | '/app/staff/settings/teams'
     | '/app/staff/tickets/$id'
     | '/app/staff/campaigns/'
@@ -1830,6 +1842,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppStaffSettingsRolesRouteImport
       parentRoute: typeof AppStaffSettingsRoute
     }
+    '/app/staff/settings/support': {
+      id: '/app/staff/settings/support'
+      path: '/support'
+      fullPath: '/app/staff/settings/support'
+      preLoaderRoute: typeof AppStaffSettingsSupportRouteImport
+      parentRoute: typeof AppStaffSettingsRoute
+    }
     '/app/staff/settings/teams': {
       id: '/app/staff/settings/teams'
       path: '/teams'
@@ -2060,6 +2079,7 @@ interface AppStaffSettingsRouteChildren {
   AppStaffSettingsOwnerAssignmentRoute: typeof AppStaffSettingsOwnerAssignmentRoute
   AppStaffSettingsPromotionsRoute: typeof AppStaffSettingsPromotionsRoute
   AppStaffSettingsRolesRoute: typeof AppStaffSettingsRolesRoute
+  AppStaffSettingsSupportRoute: typeof AppStaffSettingsSupportRoute
   AppStaffSettingsTeamsRoute: typeof AppStaffSettingsTeamsRoute
   AppStaffSettingsIndexRoute: typeof AppStaffSettingsIndexRoute
 }
@@ -2077,6 +2097,7 @@ const AppStaffSettingsRouteChildren: AppStaffSettingsRouteChildren = {
   AppStaffSettingsOwnerAssignmentRoute: AppStaffSettingsOwnerAssignmentRoute,
   AppStaffSettingsPromotionsRoute: AppStaffSettingsPromotionsRoute,
   AppStaffSettingsRolesRoute: AppStaffSettingsRolesRoute,
+  AppStaffSettingsSupportRoute: AppStaffSettingsSupportRoute,
   AppStaffSettingsTeamsRoute: AppStaffSettingsTeamsRoute,
   AppStaffSettingsIndexRoute: AppStaffSettingsIndexRoute,
 }

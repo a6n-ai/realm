@@ -17,6 +17,7 @@ import { createSettingsService } from "../settings/service";
 import { siteOrgId } from "../site-org";
 import { myTicket, myTickets, openTicket, replyToMine } from "../tickets/customer";
 import { customerReplySchema, openTicketSchema, ticketIdSchema } from "../tickets/schemas";
+import { createTicketCategoryService, offered } from "../tickets/categories";
 import { createDraftService } from "../unfinished/service";
 import { currentCustomer } from "./current";
 import { changeMyDay, changeMyDays, chooseMyDish, myDayMeals, linkedId, myDeliveries, myPlans, type MyPlan, overlaps, placeOrder, type Profile, profileOf, saveDelivery } from "./customer";
@@ -62,7 +63,7 @@ export const saveDraftFn = createServerFn({ method: "POST" })
     open(async () => {
       checkCustomerOrigin(env, getRequestHeaders());
       const me = await current();
-      if (me?.link.ok) await createDraftService(me.db, me.org).save(me.link.customerId, data);
+      if (me?.link.ok) await createDraftService(me.db, me.org).save(me.link.customerId, data, me.user.email);
     }),
   );
 
@@ -165,6 +166,15 @@ const linkedOnly = async () => {
   const customerId = org && (await linkedId(db, org, user.id));
   return org && customerId ? { db, org, customerId, user } : null;
 };
+
+/** What a customer may file a request under: the site's active categories, nothing staff-only. */
+export const supportCategoriesFn = createServerFn({ method: "GET" }).handler(() =>
+  open(async () => {
+    const db = depsFor(env).db;
+    const org = await siteOrgId(db);
+    return org ? offered(await createTicketCategoryService(db, org).list()).map((c) => ({ key: c.key, name: c.name, subcategories: c.subcategories.map((s) => ({ key: s.key, name: s.name })) })) : [];
+  }),
+);
 
 export const myTicketsFn = createServerFn({ method: "GET" }).handler(() =>
   open(async () => {
