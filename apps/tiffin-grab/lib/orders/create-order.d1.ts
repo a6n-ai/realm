@@ -37,9 +37,11 @@ import { createAddressServiceD1, type AddressDeps } from "@/lib/services/address
 import { matchCustomerAccounts, provisionCustomerByPhone } from "@/lib/services/customers.d1";
 import { STAFF_ACCOUNT_MESSAGE } from "@/lib/services/customer-messages";
 import type { quoteTrial } from "@/lib/trial/quote";
-import { balance, coinSpendAssert, coinSpendSql, COIN_HOLD_TTL_MS, quoteCoinRedemption, reverseCoinRedemption } from "@/lib/wallet/wallet.d1";
+import { balance, coinBalanceAtLeast, coinSpendAssert, coinSpendSql, COIN_HOLD_TTL_MS, quoteCoinRedemption, reverseCoinRedemption } from "@/lib/wallet/wallet.d1";
 import { priceWithTaxUsing, type TaxDeps } from "@/lib/tax/checkout-taxes-core";
 import { coinQuote, type CoinConfig } from "./coin-quote";
+import { CAPTURED } from "@/lib/payments/status";
+import { WP_PREFIX } from "./wordpress-import";
 import { assertStartable } from "./order-window.d1";
 import { withLease } from "./order-lock.d1";
 import type { CreateOrderInput, CreateOrderOptions } from "./create-order";
@@ -271,19 +273,23 @@ export async function createOrderD1(
   adjustments.push(...lane.lines);
   for (const r of lane.applied) redemptions.push({ coupon: r.coupon, amount: r.amount, redeemedBy: actorId });
   if (lane.rep && input.repCoupon) {
-    const [rc] = await db.select().from(s.coupons).where(eq(s.coupons.code, input.repCoupon.code.trim().toUpperCase())).limit(1);
-    if (rc) redemptions.push({ coupon: rc, amount: lane.rep.amount, redeemedBy: actorId });
+    // The same predicate validateRepCoupon looked the code up with, and no row is a refusal: a discount never goes unrecorded.
+    const [rc] = await db.select().from(s.coupons).where(drizzleSql`upper(${s.coupons.code}) = ${input.repCoupon.code.trim().toUpperCase()}`).limit(1);
+    if (!rc) throw new ValidationError("That rep coupon is no longer valid");
+    redemptions.push({ coupon: rc, amount: lane.rep.amount, redeemedBy: actorId });
   }
 
   // Coins are a discount like any other, resolved server-side against the remaining subtotal and capped against the PRE-TAX
   // subtotal (the total is not known yet, and a discount should not erase tax). The balance is read now and guarded again inside the
   // order batch, so two orders can never spend the same coins.
   let coinRedemption: { coinsSpent: number; currencyValue: number } | null = null;
+  let quotedBalance = 0;
   if (input.coins && input.coins > 0) {
     const remaining = Math.max(0, round2(postCatalog - adjustments.reduce((sum, a) => sum + a.amount, 0)));
     if (remaining > 0) {
       const cfg = await deps.coinConfig(settings.currency);
       const walletBalance = await balance(db, userId, now);
+      quotedBalance = walletBalance;
       const { rate, maxRedeemPctOfBalance: maxRedeemPct, pctCap, walletPctCap, cap: quote } = coinQuote(cfg, { balance: walletBalance, postCatalog, remaining });
       // Refuse only when the share-of-balance limit is what binds; a count over it that the order would not use anyway still clamps below.
       if (input.coins > quote.maxCoins && quote.limitedBy === "wallet_pct") {
@@ -416,8 +422,9 @@ export async function createOrderD1(
     if (coins) {
       // A real method HOLDS the coins now, so the same coins cannot fund a second order while this one waits. verifyPayment settles the
       // hold; if payment never lands it lapses and the coins return on their own. The guard aborts the batch when the wallet cannot cover it.
-      stmts.push(...coinSpendSql({ userId, coins: coins.coinsSpent, currencyValue: coins.currencyValue, orderId, reservedUntil: deferSettlement ? now + COIN_HOLD_TTL_MS : null, now }), coinSpendAssert(orderId));
+      stmts.push(coinBalanceAtLeast(userId, quotedBalance, now), ...coinSpendSql({ userId, coins: coins.coinsSpent, currencyValue: coins.currencyValue, orderId, reservedUntil: deferSettlement ? now + COIN_HOLD_TTL_MS : null, now }), coinSpendAssert(orderId));
     }
+    if (redemptions.some((r) => r.coupon.kind === "first_order")) stmts.push(firstOrderStillFree(userId, orderId));
     stmts.push(db.insert(s.orderActivities).values({ orderId, type: "created", toStatus: status, createdBy: actorId, organizationId } as never));
 
     // Cash is collected on delivery, so the customer gets a confirmation that says payment is still due.
@@ -444,7 +451,9 @@ export async function createOrderD1(
     try {
       await commit(db, stmts);
     } catch (e) {
-      if (coins && isOverflow(e)) throw new ValidationError("Your coin balance changed while the order was being placed. Check the price again.");
+      if (isOverflow(e) && (coins || redemptions.some((r) => r.coupon.kind === "first_order"))) {
+        throw new ValidationError("Your coins or first-order offer changed while the order was being placed. Check the price again.");
+      }
       throw e;
     }
     return { orderId, paymentId };
@@ -481,6 +490,25 @@ export async function createOrderD1(
     deps.log.error({ err: e, orderId }, "inquiry link failed");
   }
   return { deploymentId, publicId: orderId, paymentPublicId: recorded.paymentId };
+}
+
+/**
+ * Last word on "first order only": the check at pricing time reads before the lease, and the lease is per food category, so two
+ * checkouts in different categories could both take the offer. Inside the batch the single writer settles it: abort when another
+ * order of this customer was ever paid (or imported) or already holds a first-order coupon.
+ */
+function firstOrderStillFree(userId: string, orderId: string): Sql {
+  const captured = CAPTURED.map(() => "?").join(", ");
+  return {
+    sql: `SELECT CASE WHEN NOT EXISTS (
+      SELECT 1 FROM orders o LEFT JOIN payments p ON p.order_id = o.id
+      WHERE o.user_id = ? AND o.id <> ? AND (
+        p.status IN (${captured}) OR o.deployment_id LIKE ?
+        OR (o.status <> 'cancelled' AND EXISTS (SELECT 1 FROM json_each(coalesce(json_extract(o.pricing_snapshot, '$.pendingRedemptions'), '[]')) r
+            JOIN coupons c ON c.id = json_extract(r.value, '$.couponPublicId') WHERE c.kind = 'first_order'))
+      )) THEN 1 ELSE abs(-9223372036854775808) END`,
+    params: [userId, orderId, ...CAPTURED, `${WP_PREFIX}%`],
+  };
 }
 
 async function voidOrder(db: Db, a: { orderId: string; userId: string; hadCoins: boolean; actorId: string | null; organizationId: string | null; reason: string }): Promise<void> {

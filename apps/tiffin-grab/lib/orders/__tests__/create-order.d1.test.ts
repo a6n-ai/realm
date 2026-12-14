@@ -166,9 +166,23 @@ describe("createOrderD1", () => {
       await h.db.run((await import("drizzle-orm")).sql`INSERT INTO wallet_ledger (id, created_at, user_id, direction, source_type, source_id, coins) VALUES (${`wl${n}x`}, ${NOW}, ${userId}, 'debit', 'adjust', ${`drain${n}`}, 100)`);
       return null;
     } } };
-    await expect(createOrderD1(h.db, drain, { ...place({ startDate: "2029-12-31" }, c), paymentMethodId: "etransfer", coins: 100 })).rejects.toThrow(/coin balance changed/);
+    await expect(createOrderD1(h.db, drain, { ...place({ startDate: "2029-12-31" }, c), paymentMethodId: "etransfer", coins: 100 })).rejects.toThrow(/coins or first-order offer changed/);
     expect(await count(`select count(*) n from orders`)).toBe(before);
     expect(await count(`select count(*) n from wallet_ledger where user_id = '${userId}' and source_type = 'redemption'`)).toBe(0);
+  });
+
+  it("a first-order coupon taken by a parallel checkout between pricing and commit aborts the batch: no order, no payment", async () => {
+    const c = who();
+    const mails = deps({ methods: [{ id: "etransfer" }] });
+    const first = await createOrderD1(h.db, mails, { ...place({ startDate: "2029-12-17" }, c), paymentMethodId: "etransfer" });
+    const [cp] = await h.db.insert(s.coupons).values({ code: `F${n}${Math.random().toString(36).slice(2, 6)}`.toUpperCase(), kind: "first_order", name: "First", valueAmount: "5.00" } as never).returning();
+    const before = await count(`select count(*) n from orders`);
+    const race = { ...mails, tax: { provinceTaxes: async () => ({}), stripeTax: async () => {
+      await h.d1.prepare(`update orders set pricing_snapshot = json_set(pricing_snapshot, '$.pendingRedemptions', json(?)) where id = ?`).bind(JSON.stringify([{ couponPublicId: cp!.id, code: cp!.code, amount: 5 }]), first.publicId).run();
+      return null;
+    } } };
+    await expect(createOrderD1(h.db, race, { ...place({ startDate: "2029-12-31" }, c), paymentMethodId: "etransfer", couponCode: cp!.code })).rejects.toThrow(/first-order offer changed/);
+    expect(await count(`select count(*) n from orders`)).toBe(before);
   });
 
   it("a staff account never owns an order; a phone and an email on two accounts are refused", async () => {

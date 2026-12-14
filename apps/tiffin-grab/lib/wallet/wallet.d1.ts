@@ -76,6 +76,12 @@ export const coinSpendAssert = (orderId: string): Sql => ({
   params: [orderId],
 });
 
+/** Aborts the batch when the spendable balance fell below what the coin quote was sized on; run before coinSpendSql so the debit itself is not counted. */
+export const coinBalanceAtLeast = (userId: string, quoted: number, now: number): Sql => ({
+  sql: `SELECT CASE WHEN (SELECT cast(coalesce(sum(CASE WHEN direction = 'credit' THEN coins ELSE -coins END), 0) AS integer) FROM wallet_ledger WHERE user_id = ?1 AND (reserved_until IS NULL OR reserved_until > ?2)) >= ?3 THEN 1 ELSE abs(-9223372036854775808) END`,
+  params: [userId, now, quoted],
+});
+
 async function spend(db: Db, a: Spend): Promise<void> {
   const d1 = d1Of(db);
   const [debit] = await d1.batch(coinSpendSql(a).map((q) => d1.prepare(q.sql).bind(...q.params)));
