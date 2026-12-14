@@ -227,3 +227,14 @@ test("a change of days moves a custom first day on, and does not start the plan 
   const c = withDefaults({ ...ok, period: "dur_custom", set: "mon,tue,wed,thu,fri", start: "2026-12-12", end: "2026-12-25" }, { ...offer, periods: [...offer.periods, custom], now: Date.parse("2026-12-11T06:00:00Z") });
   expect(c).toMatchObject({ period: "dur_custom", start: "2026-12-14", end: "2026-12-25" });
 });
+
+test("passed dates are dropped even when Custom is the first period", () => {
+  const custom = period("dur_custom", { unit: "custom", days: 6, maxCount: 1, sortOrder: -1 });
+  const first: Offer = { ...offer, periods: [...offer.periods, custom] };
+  const old = { ...ok, period: "dur_custom", start: "2026-12-01", end: "2026-12-20" };
+  const c = withDefaults(old, first);
+  expect(c.period).toBe("dur_custom");
+  expect(c.start).toBeUndefined();
+  expect(c.end).toBeUndefined();
+  expect(changedPicks(old, first)).toBe(true);
+});

@@ -104,10 +104,14 @@ export function withDefaults(c: ChoiceSearch, offer: Offer): ChoiceSearch {
     out.meals = isValidPick(size.times, picked) ? pickKey(size.times, picked) : allMeals(size);
   }
 
-  const start = parseIso(c.start);
+  let start = parseIso(c.start);
   let period: PeriodPick | null = defaultPick(offer.periods, c);
   // Custom dates that have passed cannot be moved without changing the price, so the plan starts over. Passed is past the cutoff, whatever days deliver.
-  if (isCustom(offer.periods, period?.period) && start && start < startWindow(new Date(offer.now), { ...offer.rules, deliveryDays: [0, 1, 2, 3, 4, 5, 6], holidays: [] }).earliest) period = defaultPick(offer.periods, {});
+  if (isCustom(offer.periods, period?.period) && start && start < startWindow(new Date(offer.now), { ...offer.rules, deliveryDays: [0, 1, 2, 3, 4, 5, 6], holidays: [] }).earliest) {
+    period = defaultPick(offer.periods, {});
+    // The first period may be Custom itself: the old dates go either way.
+    start = null;
+  }
   Object.assign(out, period);
 
   const rules = rulesFor(offer, period?.set);
