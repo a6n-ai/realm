@@ -10,16 +10,18 @@ import { Textarea } from "@foundry/ui/admin/textarea";
 import { toast } from "@foundry/ui/admin/toast";
 import { cn } from "@foundry/ui/cn";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { Paperclip } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Choice } from "../../../../components/customers/forms";
 import { PageHeader } from "../../../../components/shell/page-header";
 import { time } from "../../../../components/subscribe/support/parts";
-import { composerAction, withDayChips } from "../../../../components/tickets/chat";
+import { BubbleAttachments, FilePickerInput, PickedFiles } from "../../../../components/tickets/attachments";
+import { composerAction, toAttachments, withDayChips } from "../../../../components/tickets/chat";
 import { stopTyping, useRefreshOn } from "../../../../components/tickets/live";
 import { errorText } from "../../../../lib/error-copy";
 import { CATEGORY_LABEL, type Category, isDone, type MessageKind, PRIORITIES, PRIORITY_LABEL, STATUS_LABEL, STATUSES, SUBCATEGORIES, type UpdateTicketInput } from "../../../../lib/tickets/schemas";
 import type { TicketDetail, TicketMessageRow } from "../../../../lib/tickets/service";
-import { addMessageFn, ticketFn, updateTicketFn } from "../../../../lib/tickets/tickets.fns";
+import { addMessageFormFn, ticketFn, updateTicketFn } from "../../../../lib/tickets/tickets.fns";
 
 export const Route = createFileRoute("/app/staff/tickets/$id")({
   loader: ({ params }) => ticketFn({ data: { id: params.id } }),
@@ -38,7 +40,7 @@ const KINDS: { kind: MessageKind; label: string; submit: string; placeholder: st
   { kind: "customer", label: "Customer said", submit: "Save", placeholder: "What they told you by phone or WhatsApp…" },
 ];
 
-const WHY = Object.fromEntries(["not_found", "ticket_closed", "invalid", "too_many", "too_big", "bad_type", "forbidden", "unauthorized", "bad_origin", "password_required", "no_organization"].map((code) => [code, errorText(new Error(code))]));
+const WHY = Object.fromEntries(["not_found", "ticket_closed", "invalid", "too_many_files", "too_big", "bad_type", "forbidden", "unauthorized", "bad_origin", "password_required", "no_organization", "Request too large", "Length required"].map((code) => [code, errorText(new Error(code))]));
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -63,7 +65,8 @@ function Bubble({ message, mine }: { message: ChatMessage; mine: boolean }) {
           m.internal ? "border border-dashed border-muted-foreground bg-card" : mine ? "bg-primary text-primary-foreground" : "bg-muted text-foreground",
         )}
       >
-        <p className="whitespace-pre-wrap break-words">{m.body}</p>
+        {m.body ? <p className="whitespace-pre-wrap break-words">{m.body}</p> : null}
+        <BubbleAttachments attachments={m.attachments} spaced={Boolean(m.body)} />
       </div>
       <span className="text-xs text-muted-foreground">{m.meta}</span>
     </div>
@@ -76,7 +79,14 @@ function toChat(m: TicketMessageRow, customer: string): StaffChatMessage {
   if (m.authorType === "system") return { id: m.id, kind: "system", body: m.body, meta: [m.authorName, time(m.createdAt)].filter(Boolean).join(" · ") };
   const theirs = m.authorType === "customer";
   const who = theirs ? customer : (m.authorName ?? "Staff");
-  return { id: m.id, kind: theirs ? "theirs" : "mine", body: m.body, internal: m.internal, meta: `${who}${m.internal ? " · Internal note" : ""} · ${time(m.createdAt)}` };
+  return {
+    id: m.id,
+    kind: theirs ? "theirs" : "mine",
+    body: m.body,
+    internal: m.internal,
+    meta: `${who}${m.internal ? " · Internal note" : ""} · ${time(m.createdAt)}`,
+    attachments: toAttachments(m.id, m.attachments),
+  };
 }
 
 // Keyed by ticket, so a draft or a typing state never follows to another ticket.
@@ -115,7 +125,9 @@ function ReplyForm({ ticket, channel, typing }: { ticket: TicketDetail; channel:
     // Only a reply may ping: a note or "customer said" must never show the customer "typing...".
     typing: kind === "reply" && !done ? typing : undefined,
     action: composerAction(async (form) => {
-      const res = await addMessageFn({ data: { id: ticket.id, kind, body: String(form.get("body")) } });
+      form.set("id", ticket.id);
+      form.set("kind", kind);
+      const res = await addMessageFormFn({ data: form });
       if (res.ok) toast.success(kind === "reply" && !unsent ? "Reply sent" : "Saved");
       return res;
     }, WHY),
@@ -143,14 +155,21 @@ function ReplyForm({ ticket, channel, typing }: { ticket: TicketDetail; channel:
         ))}
       </div>
       <Textarea aria-label={current.label} rows={3} maxLength={4000} value={composer.body} onChange={(e) => composer.onBodyChange(e.target.value)} placeholder={current.placeholder} />
+      <FilePickerInput inputRef={composer.inputRef} onPick={composer.addFiles} />
+      <PickedFiles files={composer.files} pending={composer.pending} onRemove={composer.removeFile} tone="staff" />
       {composer.error ? (
         <p role="alert" className="text-xs text-destructive">
           {composer.error}
         </p>
       ) : null}
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground">{unsent ? `${ticket.customerName} has no email address, so this reply is saved but not sent.` : ""}</p>
-        <Button type="submit" size="sm" disabled={composer.pending || blocked || !composer.body.trim()}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <Button type="button" variant="secondary" size="sm" svgOnly disabled={composer.pending || blocked} aria-label="Attach images" onClick={() => composer.inputRef.current?.click()}>
+            <Paperclip aria-hidden className="size-4" />
+          </Button>
+          <p className="text-xs text-muted-foreground">{unsent ? `${ticket.customerName} has no email address, so this reply is saved but not sent.` : ""}</p>
+        </div>
+        <Button type="submit" size="sm" disabled={composer.pending || blocked || (!composer.body.trim() && composer.files.length === 0)}>
           {unsent ? "Save reply" : current.submit}
         </Button>
       </div>

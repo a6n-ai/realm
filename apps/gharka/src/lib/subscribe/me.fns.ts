@@ -17,9 +17,9 @@ import { validate } from "../schemas";
 import { createSettingsService } from "../settings/service";
 import { siteOrgId } from "../site-org";
 import { writeWithUploads } from "../tickets/attachments";
-import { myTicket, myTickets, openTicket, replyToMine, replyToMineWithFiles } from "../tickets/customer";
+import { myTicket, myTickets, openTicket, replyToMineWithFiles } from "../tickets/customer";
 import { publishIf } from "../tickets/publish";
-import { customerReplySchema, openTicketFormSchema, openTicketSchema, ticketFormSchema, ticketIdSchema } from "../tickets/schemas";
+import { openTicketFormSchema, ticketFormSchema, ticketIdSchema } from "../tickets/schemas";
 import { createDraftService } from "../unfinished/service";
 import { currentCustomer, linkedCustomer } from "./current";
 import { changeMyDay, changeMyDays, chooseMyDish, myDayMeals, linkedId, myDeliveries, myPlans, type MyPlan, overlaps, placeOrder, type Profile, profileOf, saveDelivery } from "./customer";
@@ -173,28 +173,6 @@ export const myTicketFn = createServerFn({ method: "GET" })
     open(async () => {
       const me = await linkedCustomer(env, getRequestHeaders());
       return me ? myTicket(me.db, me.org, me.customerId, data.id) : null;
-    }),
-  );
-
-export const openTicketFn = createServerFn({ method: "POST" })
-  .validator(validate(openTicketSchema))
-  .handler(({ data }) =>
-    open(async () => {
-      checkCustomerOrigin(env, getRequestHeaders());
-      const me = await linkedCustomer(env, getRequestHeaders());
-      if (!me) return { ok: false as const, code: "signed_out" as const };
-      return publishIf(env, me.db, waitUntil, await openTicket(me.db, me.org, me.customerId, me.user.id, data), "customer_message", null);
-    }),
-  );
-
-export const replyTicketFn = createServerFn({ method: "POST" })
-  .validator(validate(customerReplySchema))
-  .handler(({ data }) =>
-    open(async () => {
-      checkCustomerOrigin(env, getRequestHeaders());
-      const me = await linkedCustomer(env, getRequestHeaders());
-      if (!me) return { ok: false as const, code: "signed_out" as const };
-      return publishIf(env, me.db, waitUntil, await replyToMine(me.db, me.org, me.customerId, me.user, data), "customer_message", data.id);
     }),
   );
 

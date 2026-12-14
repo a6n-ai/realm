@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { composerAction, withDayChips } from "../chat";
+import { composerAction, toAttachments, TOO_LARGE, withDayChips } from "../chat";
 
 describe("chat", () => {
   test("one chip per calendar day, before that day's first message", () => {
@@ -16,5 +16,23 @@ describe("chat", () => {
   test("composerAction never shows a server's raw error or an empty one", async () => {
     await expect(composerAction(async () => ({ ok: false, code: "new_code" }), {})(new FormData())).rejects.toThrow("Something went wrong. Try again.");
     await expect(composerAction(async () => Promise.reject(new Error("D1_ERROR: boom")), {})(new FormData())).rejects.toThrow("Something went wrong. Try again.");
+  });
+
+  test("composerAction shows a clear message when refused for size (413 / 411)", async () => {
+    for (const msg of ["Request too large", "Length required", "<html>413 Request Entity Too Large</html>"]) {
+      await expect(composerAction(async () => Promise.reject(new Error(msg)), {})(new FormData())).rejects.toThrow(TOO_LARGE);
+    }
+  });
+
+  test("toAttachments builds file and thumbnail URLs by index", () => {
+    expect(
+      toAttachments("tms_1", [
+        { key: "k0", thumbKey: "k0.thumb", name: "a.png", type: "image/png", size: 10 },
+        { key: "k1", thumbKey: "k1.thumb", name: "b.jpg", type: "image/jpeg", size: 20 },
+      ]),
+    ).toEqual([
+      { thumbUrl: "/api/tickets/files/tms_1/0?thumb=1", href: "/api/tickets/files/tms_1/0", name: "a.png" },
+      { thumbUrl: "/api/tickets/files/tms_1/1?thumb=1", href: "/api/tickets/files/tms_1/1", name: "b.jpg" },
+    ]);
   });
 });

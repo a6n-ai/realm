@@ -1,19 +1,26 @@
+import { COMPOSER_LIMITS, useMessageComposer } from "@foundry/design-system";
 import { Button } from "@foundry/ui/button";
 import { Textarea } from "@foundry/ui/textarea";
 import { useNavigate } from "@tanstack/react-router";
+import { Paperclip } from "lucide-react";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { formatDay, fromIso } from "../../../lib/plan-builder";
 import type { MyPlan } from "../../../lib/subscribe/customer";
-import { openTicketFn } from "../../../lib/subscribe/me.fns";
+import { openTicketFormFn } from "../../../lib/subscribe/me.fns";
 import { CATEGORIES, CATEGORY_LABEL, type Category, SUBCATEGORIES } from "../../../lib/tickets/schemas";
+import { FilePickerInput, PickedFiles } from "../../tickets/attachments";
+import { composerAction, TOO_LARGE } from "../../tickets/chat";
 import { Field } from "../field";
 
 const ERRORS = {
   too_many: "You have 10 open requests. Wait for a reply or add to one of them.",
+  too_many_files: "Attach up to 4 images",
   invalid: "We could not attach that plan. Remove it and try again.",
   signed_out: "Your session ended. Reload the page and sign in again.",
   too_big: "Each image must be 5 MB or smaller",
   bad_type: "Only PNG, JPEG, WebP or GIF images are allowed",
+  "Request too large": TOO_LARGE,
+  "Length required": TOO_LARGE,
 };
 
 function Select({ label, value, onChange, children }: { label: string; value: string; onChange: (value: string) => void; children: ReactNode }) {
@@ -34,34 +41,36 @@ export function NewTicketForm({ plans, defaultOrderId, defaultCategory }: { plan
     category: (defaultCategory ?? "") as Category | "",
     subcategory: "",
     orderId: plans.some((p) => p.id === defaultOrderId) ? defaultOrderId! : "",
-    body: "",
   });
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
   const set = (patch: Partial<typeof v>) => {
-    setError(null);
+    setFormError(null);
     setV((now) => ({ ...now, ...patch }));
   };
 
-  async function submit(e: FormEvent) {
+  const composer = useMessageComposer({
+    action: composerAction(async (form) => {
+      form.set("subject", v.subject);
+      form.set("category", v.category);
+      form.set("subcategory", v.subcategory);
+      if (v.orderId) form.set("orderId", v.orderId);
+      const res = await openTicketFormFn({ data: form });
+      if (res.ok) await navigate({ to: "/app/support/$ticketId", params: { ticketId: res.id } });
+      return res;
+    }, ERRORS),
+  });
+
+  function submit(e: FormEvent) {
     e.preventDefault();
-    const { category, subcategory, orderId } = v;
-    if (!v.subject.trim()) return setError("Add a short title.");
-    if (!category) return setError("Choose what it is about.");
-    if (!subcategory) return setError("Choose a sub-category.");
-    if (!v.body.trim()) return setError("Tell us what happened.");
-    setError(null);
-    setPending(true);
-    try {
-      const res = await openTicketFn({ data: { subject: v.subject, body: v.body, category, subcategory, orderId: orderId || undefined } });
-      if (res.ok) return await navigate({ to: "/app/support/$ticketId", params: { ticketId: res.id } });
-      setError(ERRORS[res.code]);
-    } catch {
-      setError("Something went wrong. Try again.");
-    } finally {
-      setPending(false);
-    }
+    if (!v.subject.trim()) return setFormError("Add a short title.");
+    if (!v.category) return setFormError("Choose what it is about.");
+    if (!v.subcategory) return setFormError("Choose a sub-category.");
+    if (!composer.body.trim() && composer.files.length === 0) return setFormError("Tell us what happened.");
+    setFormError(null);
+    composer.submit();
   }
+
+  const error = formError ?? composer.error;
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
@@ -100,15 +109,48 @@ export function NewTicketForm({ plans, defaultOrderId, defaultCategory }: { plan
       ) : null}
       <label className="flex flex-col gap-1.5 type-label font-medium">
         What happened
-        <Textarea value={v.body} maxLength={4000} rows={4} onChange={(e) => set({ body: e.target.value })} className="rounded-xl bg-card" />
+        <Textarea
+          value={composer.body}
+          maxLength={4000}
+          rows={4}
+          onChange={(e) => {
+            setFormError(null);
+            composer.onBodyChange(e.target.value);
+          }}
+          className="rounded-xl bg-card"
+        />
       </label>
+      <div className="flex flex-col gap-2">
+        <FilePickerInput
+          inputRef={composer.inputRef}
+          onPick={(files) => {
+            setFormError(null);
+            composer.addFiles(files);
+          }}
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" variant="outline" className="h-11 rounded-full bg-card px-4" disabled={composer.pending} onClick={() => composer.inputRef.current?.click()}>
+            <Paperclip aria-hidden className="size-4" />
+            Attach images
+          </Button>
+          <span className="type-caption text-muted-foreground">Up to {COMPOSER_LIMITS.maxFiles}, 5 MB each</span>
+        </div>
+        <PickedFiles
+          files={composer.files}
+          pending={composer.pending}
+          onRemove={(i) => {
+            setFormError(null);
+            composer.removeFile(i);
+          }}
+        />
+      </div>
       {error ? (
         <p role="alert" className="type-caption text-destructive">
           {error}
         </p>
       ) : null}
-      <Button type="submit" size="lg" className="h-12 w-full rounded-full" disabled={pending}>
-        {pending ? "Sending" : "Send"}
+      <Button type="submit" size="lg" className="h-12 w-full rounded-full" disabled={composer.pending}>
+        {composer.pending ? "Sending" : "Send"}
       </Button>
     </form>
   );

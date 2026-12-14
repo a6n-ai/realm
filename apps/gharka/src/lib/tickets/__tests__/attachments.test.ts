@@ -53,7 +53,7 @@ beforeEach(async () => {
 });
 
 test("five files are refused before anything is stored", async () => {
-  expect(await checkUploads(formWith(5))).toEqual({ ok: false, code: "too_many" });
+  expect(await checkUploads(formWith(5))).toEqual({ ok: false, code: "too_many_files" });
   expect(await checkUploads(formWith(4))).toMatchObject({ ok: true });
 });
 

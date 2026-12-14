@@ -4,16 +4,17 @@ import { Button, buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
 import { Textarea } from "@foundry/ui/textarea";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { ChevronLeft, SendHorizontal } from "lucide-react";
+import { ChevronLeft, Paperclip, SendHorizontal } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { CARD, PAGE } from "../../components/home/parts";
 import { CustomerShell } from "../../components/subscribe/customer-shell";
 import { IconTile } from "../../components/subscribe/icon-tile";
 import { StatusPill, time, topicFor } from "../../components/subscribe/support/parts";
-import { composerAction, withDayChips } from "../../components/tickets/chat";
+import { BubbleAttachments, FilePickerInput, PickedFiles } from "../../components/tickets/attachments";
+import { composerAction, toAttachments, TOO_LARGE, withDayChips } from "../../components/tickets/chat";
 import { useRefreshOn } from "../../components/tickets/live";
 import { getSiteUrls } from "../../lib/site.fns";
-import { meFn, myTicketFn, replyTicketFn } from "../../lib/subscribe/me.fns";
+import { meFn, myTicketFn, replyTicketFormFn } from "../../lib/subscribe/me.fns";
 import type { MyTicketDetail } from "../../lib/tickets/customer";
 
 export const Route = createFileRoute("/app/support/$ticketId")({
@@ -25,7 +26,18 @@ export const Route = createFileRoute("/app/support/$ticketId")({
   component: TicketPage,
 });
 
-const WHY = { ticket_closed: "This request is resolved. Start a new one.", not_found: "We could not find this request.", invalid: "Write a message first.", ticket_changed: "It just changed. Try again.", signed_out: "Sign in again to reply.", too_many: "Attach up to 4 images", too_big: "Each image must be 5 MB or smaller", bad_type: "Only PNG, JPEG, WebP or GIF images are allowed" };
+const WHY = {
+  ticket_closed: "This request is resolved. Start a new one.",
+  not_found: "We could not find this request.",
+  invalid: "Write a message or attach an image first.",
+  ticket_changed: "It just changed. Try again.",
+  signed_out: "Sign in again to reply.",
+  too_many_files: "Attach up to 4 images",
+  too_big: "Each image must be 5 MB or smaller",
+  bad_type: "Only PNG, JPEG, WebP or GIF images are allowed",
+  "Request too large": TOO_LARGE,
+  "Length required": TOO_LARGE,
+};
 const BANNER = {
   open: "We have your message and will reply here.",
   answered: "We replied. Write back if you need more.",
@@ -35,10 +47,9 @@ const BANNER = {
 function Bubble({ message: m, mine }: { message: ChatMessage; mine: boolean }) {
   return (
     <div className={cn("flex max-w-[85%] flex-col gap-1 rounded-3xl px-4 py-2.5 sm:max-w-[70%]", mine ? "self-end rounded-br-md bg-brand text-brand-foreground" : "self-start rounded-bl-md bg-card shadow-card")}>
-      <p className="type-body whitespace-pre-wrap break-words">
-        <span className="sr-only">{mine ? "You: " : "Gharka: "}</span>
-        {m.body}
-      </p>
+      <span className="sr-only">{mine ? "You: " : "Gharka: "}</span>
+      {m.body ? <p className="type-body whitespace-pre-wrap break-words">{m.body}</p> : null}
+      <BubbleAttachments attachments={m.attachments} spaced={Boolean(m.body)} linkClassName="rounded-xl" imgClassName={cn("rounded-xl", mine ? "border-brand-foreground/25" : "border-border")} />
       <span className={cn("self-end type-caption", mine ? "text-brand-foreground/80" : "text-muted-foreground")}>{m.meta}</span>
     </div>
   );
@@ -59,7 +70,8 @@ function Thread({ ticket }: { ticket: MyTicketDetail }) {
   const composer = useMessageComposer({
     typing,
     action: composerAction(async (form) => {
-      const res = await replyTicketFn({ data: { id: ticket.id, body: String(form.get("body")) } });
+      form.set("id", ticket.id);
+      const res = await replyTicketFormFn({ data: form });
       // A refusal means the ticket moved on; show where it stands now.
       if (!res.ok) void router.invalidate();
       return res;
@@ -79,7 +91,13 @@ function Thread({ ticket }: { ticket: MyTicketDetail }) {
         <ChatMessageList
           className="flex flex-col gap-2 space-y-0"
           ui={UI}
-          messages={withDayChips(ticket.messages, (m) => ({ id: m.id, kind: m.mine ? "mine" : "theirs", body: m.body, meta: time(m.createdAt) }))}
+          messages={withDayChips(ticket.messages, (m) => ({
+            id: m.id,
+            kind: m.mine ? "mine" : "theirs",
+            body: m.body,
+            meta: time(m.createdAt),
+            attachments: toAttachments(m.id, m.attachments),
+          }))}
         />
       </div>
       {composer.peerTyping ? (
@@ -96,9 +114,14 @@ function Thread({ ticket }: { ticket: MyTicketDetail }) {
           }}
           className="flex flex-col gap-2"
         >
+          <FilePickerInput inputRef={composer.inputRef} onPick={composer.addFiles} />
+          <PickedFiles files={composer.files} pending={composer.pending} onRemove={composer.removeFile} />
           <div className="flex items-end gap-2">
+            <Button type="button" variant="outline" className="size-12 shrink-0 rounded-full bg-card p-0" disabled={composer.pending} aria-label="Attach images" onClick={() => composer.inputRef.current?.click()}>
+              <Paperclip aria-hidden className="size-5" />
+            </Button>
             <Textarea aria-label="Your reply" placeholder="Write a message" value={composer.body} maxLength={4000} rows={1} onChange={(e) => composer.onBodyChange(e.target.value)} className="min-h-12 min-w-0 flex-1 rounded-3xl bg-card px-4" />
-            <Button type="submit" className="size-12 shrink-0 rounded-full p-0" disabled={composer.pending || !composer.body.trim()} aria-label={composer.pending ? "Sending" : "Send"}>
+            <Button type="submit" className="size-12 shrink-0 rounded-full p-0" disabled={composer.pending || (!composer.body.trim() && composer.files.length === 0)} aria-label={composer.pending ? "Sending" : "Send"}>
               <SendHorizontal aria-hidden className="size-5" />
             </Button>
           </div>

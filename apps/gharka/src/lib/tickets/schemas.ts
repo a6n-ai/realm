@@ -93,7 +93,6 @@ export const openTicketSchema = z.object({
 })
   .refine((v) => !v.subcategory || Object.hasOwn(SUBCATEGORIES[v.category], v.subcategory), { path: ["subcategory"], message: "Pick a subcategory" });
 export type OpenTicketInput = z.output<typeof openTicketSchema>;
-export const customerReplySchema = z.object({ id, body });
 
 // What the composer posts as FormData. The body may be empty when images carry the message.
 // Multipart sends line breaks as CRLF.

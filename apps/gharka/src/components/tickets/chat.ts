@@ -1,7 +1,20 @@
 import type { ChatMessage } from "@foundry/design-system";
+import type { StoredAttachment } from "../../lib/tickets/types";
 import { day } from "../subscribe/support/parts";
 
 const FAILED = "Something went wrong. Try again.";
+export const TOO_LARGE = "Those photos are too large. Attach fewer or smaller ones.";
+const SIZE_ERROR = /\b(?:411|413)\b|request too large|entity too large|payload too large|length required/i;
+
+export type ChatAttachment = NonNullable<ChatMessage["attachments"]>[number];
+
+export function toAttachments(messageId: string, attachments: StoredAttachment[]): ChatAttachment[] {
+  return attachments.map((a, n) => ({
+    thumbUrl: `/api/tickets/files/${messageId}/${n}?thumb=1`,
+    href: `/api/tickets/files/${messageId}/${n}`,
+    name: a.name,
+  }));
+}
 
 /** A "system" chip with the Dubai date before the first message of each day. */
 export function withDayChips<M extends { id: string; createdAt: number }>(messages: M[], toChat: (m: M) => ChatMessage): ChatMessage[] {
@@ -18,7 +31,8 @@ export function withDayChips<M extends { id: string; createdAt: number }>(messag
 export function composerAction(send: (form: FormData) => Promise<{ ok: true } | { ok: false; code: string }>, why: Record<string, string>) {
   return async (form: FormData): Promise<void> => {
     const res = await send(form).catch((err: unknown) => {
-      throw new Error((err instanceof Error && why[err.message]) || FAILED, { cause: err });
+      const msg = err instanceof Error ? err.message : "";
+      throw new Error(why[msg] ?? (SIZE_ERROR.test(msg) ? TOO_LARGE : FAILED), { cause: err });
     });
     if (!res.ok) throw new Error(why[res.code] ?? FAILED);
   };

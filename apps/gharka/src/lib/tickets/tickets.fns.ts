@@ -4,7 +4,7 @@ import { depsFor } from "../deps";
 import { read, refusing, WRITE } from "../guarded.fns";
 import { validate } from "../schemas";
 import { MESSAGE_CHANGE, publishIf } from "./publish";
-import { createTicketSchema, messageSchema, ticketFormSchema, ticketIdSchema, ticketListSchema, updateTicketSchema } from "./schemas";
+import { createTicketSchema, ticketFormSchema, ticketIdSchema, ticketListSchema, updateTicketSchema } from "./schemas";
 import { createTicketService } from "./service";
 
 const svc = (organizationId: string, db = depsFor(env).db) => createTicketService(db, organizationId);
@@ -37,15 +37,6 @@ export const createTicketFn = createServerFn({ method: "POST" })
     refusing(WRITE("ticket:create"), async (actor) => {
       const { db } = depsFor(env);
       return publishIf(env, db, waitUntil, await svc(actor.organizationId, db).create(data, actor), "customer_said", null);
-    }),
-  );
-
-export const addMessageFn = createServerFn({ method: "POST" })
-  .validator(validate(messageSchema))
-  .handler(({ data }) =>
-    refusing(WRITE("ticket:update"), async (actor) => {
-      const { db } = depsFor(env);
-      return publishIf(env, db, waitUntil, await svc(actor.organizationId, db).addMessage(data, actor), MESSAGE_CHANGE[data.kind], data.id);
     }),
   );
 

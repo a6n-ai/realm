@@ -11,7 +11,7 @@ export const MAX_FILE_BYTES = 5 * 1024 * 1024;
 export const MAX_THUMB_BYTES = 512 * 1024;
 
 export type CheckedUpload = { bytes: ArrayBuffer; thumb: ArrayBuffer; name: string; type: UploadImageType };
-export type UploadCode = "too_many" | "too_big" | "bad_type";
+export type UploadCode = "too_many_files" | "too_big" | "bad_type";
 
 const no = <C extends string>(code: C) => ({ ok: false as const, code });
 // From the bytes only: a browser's File.type just repeats the file name.
@@ -27,7 +27,7 @@ const displayName = (raw: string, type: UploadImageType, n: number) => {
 export async function checkUploads(form: FormData): Promise<{ ok: true; files: CheckedUpload[] } | { ok: false; code: UploadCode }> {
   const originals = form.getAll("attachment") as (File | string)[];
   const thumbs = form.getAll("attachment_thumb") as (File | string)[];
-  if (originals.length > MAX_FILES) return no("too_many");
+  if (originals.length > MAX_FILES) return no("too_many_files");
   const all = [...originals, ...thumbs];
   if (thumbs.length !== originals.length || !all.every((f) => f instanceof File)) return no("bad_type");
   if (originals.some((f) => (f as File).size > MAX_FILE_BYTES) || thumbs.some((f) => (f as File).size > MAX_THUMB_BYTES)) return no("too_big");
