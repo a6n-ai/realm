@@ -4,7 +4,7 @@ import * as schema from "../schema/index";
 let n = 0;
 const tag = () => `${Date.now().toString(36)}${(n += 1)}`;
 
-export async function seedOrder(db: Db, status: "pending" | "active" | "cancelled" = "pending") {
+export async function seedOrder(db: Db, status: "pending" | "active" | "cancelled" | "completed" = "pending") {
   const k = tag();
   const [org] = await db.insert(schema.organization).values({ name: `Org ${k}`, clientCode: `c${k}` } as never).returning();
   const [user] = await db.insert(schema.users).values({ email: `u${k}@example.com`, bauthCreatedAt: new Date(), bauthUpdatedAt: new Date() } as never).returning();
