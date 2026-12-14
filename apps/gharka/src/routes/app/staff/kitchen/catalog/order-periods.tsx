@@ -190,14 +190,24 @@ function PeriodDialog({ period, onClose }: { period: OrderPeriod | null; onClose
       <Field id="op-name" label="Name">
         <Input id="op-name" required maxLength={40} placeholder="Monthly" value={label} onChange={(e) => setLabel(e.target.value)} />
       </Field>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className={dated ? "grid gap-4 sm:grid-cols-2" : "grid gap-4 sm:grid-cols-3"}>
         <Field id="op-length" label={dated ? "Fewest delivery days" : "Length"}>
           <Input id="op-length" type="number" inputMode="numeric" step={1} min={1} max={dated ? MAX_PLAN_DAYS : 52} required value={days} onChange={(e) => setDays(e.target.value)} />
         </Field>
         <Field id="op-unit" label="Unit">
           <Choice id="op-unit" value={unit} options={UNITS} onChange={changeUnit} placeholder="Unit" />
         </Field>
+        {dated ? null : (
+          <Field id="op-max" label="Most per order">
+            <Input id="op-max" type="number" inputMode="numeric" step={1} min={1} max={12} required value={maxCount} onChange={(e) => setMaxCount(e.target.value)} />
+          </Field>
+        )}
       </div>
+      {dated ? null : (
+        <p className="-mt-2 text-xs text-muted-foreground">
+          {Number(maxCount) > 1 ? `Customers pick 1 to ${maxCount}, so up to ${Number(days) * Number(maxCount)} ${unit} in one order.` : `Customers get ${days} ${unit}, with no quantity to pick.`}
+        </p>
+      )}
       <div role="group" aria-labelledby="op-days" className="grid gap-2">
         <Label id="op-days">Delivery days a customer can pick</Label>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -237,14 +247,6 @@ function PeriodDialog({ period, onClose }: { period: OrderPeriod | null; onClose
           </Button>
         )}
       </div>
-      {dated ? null : (
-        <Field id="op-max" label="Most a customer can order at once">
-          <Input id="op-max" type="number" inputMode="numeric" step={1} min={1} max={12} required value={maxCount} onChange={(e) => setMaxCount(e.target.value)} />
-          <p className="text-xs text-muted-foreground">
-            {Number(maxCount) > 1 ? `Customers pick 1 to ${maxCount}, so up to ${Number(days) * Number(maxCount)} ${unit} in one order.` : `Customers get ${days} ${unit}, with no quantity to pick.`}
-          </p>
-        </Field>
-      )}
     </FormDialog>
   );
 }
