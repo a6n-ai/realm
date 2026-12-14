@@ -45,6 +45,11 @@ function normalizeCodes(...lists: (readonly (string | null | undefined)[] | null
 export function createCouponPricing(db: Db, deps: { discountPolicy: () => Promise<DiscountPolicy>; now?: () => number }): CouponLane<string, D1Coupon, BestCouponsResult> & {
   validatePublicCode(code: string, ctx: PublicCtx): Promise<PricingLine>;
   repUsesToday(ownerUserId: string, istDate: string): Promise<number>;
+  /** Shared with the coupon browse list and lookups. */
+  loadByCode(code: string): Promise<D1Coupon>;
+  windowError(c: D1Coupon): string | null;
+  groupAccessError(c: D1Coupon, userId: string | null | undefined): Promise<boolean>;
+  userEligibilityError(c: D1Coupon, userId: string): Promise<string | null>;
 } {
   const now = () => deps.now?.() ?? Date.now();
 
@@ -237,5 +242,5 @@ export function createCouponPricing(db: Db, deps: { discountPolicy: () => Promis
     return resolveDiscount(coupon, ctx);
   }
 
-  return { validatePublicCode, resolveBestCoupons, validateRepCoupon, repUsesToday };
+  return { validatePublicCode, resolveBestCoupons, validateRepCoupon, repUsesToday, loadByCode, windowError, groupAccessError, userEligibilityError };
 }
