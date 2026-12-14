@@ -1,5 +1,4 @@
 import { Button } from "@foundry/ui/admin/button";
-import { Checkbox } from "@foundry/ui/admin/checkbox";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { Input } from "@foundry/ui/admin/input";
 import { Label } from "@foundry/ui/admin/label";
@@ -9,7 +8,7 @@ import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { runAction } from "@foundry/ui/admin/run-action";
 import { Toggle } from "@foundry/ui/admin/toggle";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { ArrowDownIcon, ArrowUpIcon, PencilIcon, PlusIcon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon, CheckIcon, PencilIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { Choice, Field } from "../../../../components/customers/forms";
 import { FormDialog } from "../../../../components/page/form-dialog";
@@ -122,6 +121,7 @@ function PeriodDialog({ period, onClose }: { period: OrderPeriod | null; onClose
   const [sets, setSets] = useState<string[]>(() => period?.daySets.map(setKey) ?? [setKey(DAY_SET_PRESETS[0].codes)]);
   const [maxCount, setMaxCount] = useState(String(period?.maxCount ?? 1));
   const [custom, setCustom] = useState<string[]>([]);
+  const [picking, setPicking] = useState(false);
 
   const presets = DAY_SET_PRESETS.map((p) => setKey(p.codes));
   const offered = [...presets, ...sets.filter((s) => !presets.includes(s))];
@@ -130,6 +130,7 @@ function PeriodDialog({ period, onClose }: { period: OrderPeriod | null; onClose
     const key = setKey(custom);
     setSets((all) => (all.includes(key) ? all : [...all, key]));
     setCustom([]);
+    setPicking(false);
   };
 
   const save = async () => {
@@ -157,31 +158,42 @@ function PeriodDialog({ period, onClose }: { period: OrderPeriod | null; onClose
           <Choice id="op-unit" value={unit} options={UNITS} onChange={setUnit} placeholder="Unit" />
         </Field>
       </div>
-      <fieldset className="grid gap-2">
-        <legend className="text-sm font-medium">Delivery days a customer can pick</legend>
-        <div className="flex flex-wrap gap-x-4 gap-y-2">
-          {offered.map((key) => (
-            <Label key={key} className="flex items-center gap-2 text-sm font-normal">
-              <Checkbox className="mr-2" checked={sets.includes(key)} onCheckedChange={(v) => toggle(key, v === true)} />
-              {daySetLabel(key.split(","))}
-            </Label>
-          ))}
+      <div role="group" aria-labelledby="op-days" className="grid gap-2">
+        <Label id="op-days">Delivery days a customer can pick</Label>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {offered.map((key) => {
+            const on = sets.includes(key);
+            return (
+              <Button key={key} type="button" variant={on ? "default" : "outline"} aria-pressed={on} onClick={() => toggle(key, !on)} prefix={on ? <CheckIcon /> : undefined}>
+                {daySetLabel(key.split(","))}
+              </Button>
+            );
+          })}
         </div>
-      </fieldset>
-      <fieldset className="grid gap-2">
-        <legend className="text-sm font-medium">Other days</legend>
-        <div className="flex flex-wrap gap-x-4 gap-y-2">
-          {sortedWeekdays(WEEKDAY_CODES).map((code: WeekdayCode) => (
-            <Label key={code} className="flex items-center gap-2 text-sm font-normal">
-              <Checkbox className="mr-2" checked={custom.includes(code)} onCheckedChange={(v) => setCustom((d) => (v === true ? [...d, code] : d.filter((x) => x !== code)))} />
-              {WEEKDAYS[WEEKDAY_CODES.indexOf(code)]}
-            </Label>
-          ))}
-        </div>
-        <Button type="button" variant="outline" className="justify-self-start" disabled={!custom.length} onClick={addCustom}>
-          Add these days
-        </Button>
-      </fieldset>
+        {picking ? (
+          <div className="grid gap-3 rounded-lg border border-border p-3">
+            <div className="grid grid-cols-7 gap-1">
+              {sortedWeekdays(WEEKDAY_CODES).map((code: WeekdayCode) => {
+                const on = custom.includes(code);
+                const name = WEEKDAYS[WEEKDAY_CODES.indexOf(code)];
+                return (
+                  <Button key={code} type="button" variant={on ? "default" : "outline"} className="min-w-0 px-0" aria-label={name} aria-pressed={on} onClick={() => setCustom((d) => (on ? d.filter((x) => x !== code) : [...d, code]))}>
+                    {name.slice(0, 3)}
+                  </Button>
+                );
+              })}
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" onClick={() => { setCustom([]); setPicking(false); }}>Close</Button>
+              <Button type="button" variant="outline" disabled={!custom.length} onClick={addCustom}>Add these days</Button>
+            </div>
+          </div>
+        ) : (
+          <Button type="button" variant="ghost" className="justify-self-start" onClick={() => setPicking(true)} prefix={<PlusIcon />}>
+            Custom days
+          </Button>
+        )}
+      </div>
       <Field id="op-max" label="Customer can take up to">
         <Input id="op-max" type="number" inputMode="numeric" step={1} min={1} max={12} required value={maxCount} onChange={(e) => setMaxCount(e.target.value)} />
       </Field>
