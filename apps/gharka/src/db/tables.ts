@@ -2,6 +2,7 @@ import { discountColumns } from "@foundry/discounts/columns";
 import { shortLinkColumns } from "@foundry/shortlinks/columns";
 import { c, check, defineTable, index, unique } from "@foundry/database/factory";
 import { sql } from "drizzle-orm";
+import type { StoredAttachment, SupportHours } from "../lib/tickets/types";
 
 const users = defineTable(
   "users",
@@ -922,6 +923,9 @@ const tickets = defineTable(
     ownerId: c.ref("owner_id").references(() => users.columns.id),
     lastMessageAt: c.int("last_message_at").notNull(),
     closedAt: c.int("closed_at"),
+    rating: c.int("rating"),
+    ratingNote: c.string("rating_note", 500),
+    ratedAt: c.int("rated_at"),
   },
   (t) => [
     index("tickets_org_status_idx").on(t.organizationId, t.status, t.lastMessageAt),
@@ -942,6 +946,7 @@ const ticketMessages = defineTable(
     // Staff only: never emailed, and customer screens must leave it out.
     internal: c.bool("internal").notNull().default(false),
     body: c.text("body").notNull(),
+    attachments: c.json<StoredAttachment[]>("attachments"),
   },
   (t) => [index("ticket_messages_ticket_idx").on(t.ticketId, t.createdAt)],
 );
@@ -1083,6 +1088,8 @@ const appSettings = defineTable(
     maxPauseStretch: c.int("max_pause_stretch"),
     // VAT already inside every price, percent x100 (500 = 5%). 0 = not shown.
     vatBps: c.int("vat_bps").notNull().default(0),
+    // Null means unset.
+    supportHours: c.json<SupportHours>("support_hours"),
   },
   (t) => [unique("app_settings_org_uq").on(t.organizationId)],
 );
