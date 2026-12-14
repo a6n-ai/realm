@@ -185,6 +185,9 @@ function MealSizeDialog({ size, options, onClose }: { size: MealSizeRow | null; 
         </div>
       </div>
       <div className="grid gap-3">
+        <p className="text-xs text-muted-foreground">
+          GU (Gharka unit) is how much of an item the meal has: 1 GU is one snack-sized portion. It sets the cooked grams and calories, not the price.
+        </p>
         {items.map((i, n) => (
           <div key={i.key} role="group" aria-label={`Item ${n + 1}`} className={FORM_COLUMNS}>
             <Field id={`ms-category-${i.key}`} label="Category">
@@ -201,6 +204,12 @@ function MealSizeDialog({ size, options, onClose }: { size: MealSizeRow | null; 
             <ActionButton type="button" tip="Remove item" className="justify-self-end" aria-label={`Remove item ${n + 1}`} disabled={items.length === 1} onClick={() => setItems(items.filter((r) => r.key !== i.key))}>
               <Trash2Icon />
             </ActionButton>
+            {(() => {
+              const category = options.categories.find((c) => c.key === i.category);
+              if (!category || !(Number(i.gu) > 0)) return null;
+              const servings = Math.round(Number(i.gu) * category.servingsPerGu * 100) / 100;
+              return <p className="col-span-full text-xs text-muted-foreground">{`${i.gu} GU of ${category.label} = ${servings} ${servings === 1 ? "serving" : "servings"}`}</p>;
+            })()}
           </div>
         ))}
         <Button type="button" variant="outline" className="justify-self-start" prefix={<PlusIcon />} disabled={!unused.length || items.length >= 20}

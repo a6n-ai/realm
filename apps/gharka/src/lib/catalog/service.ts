@@ -45,7 +45,7 @@ export type MealSizeRow = {
   items: { id: string; category: string; label: string; gu: number; time: string; mealTimeId: string; kcal: [number, number] }[];
 };
 export type MealSizeOptions = {
-  categories: { key: string; label: string; planKeys: string[] }[];
+  categories: { key: string; label: string; servingsPerGu: number; planKeys: string[] }[];
   mealTimes: { id: string; label: string }[];
   /** `sizes` are the ones the plan ticks that are switched on. */
   plans: { id: string; key: string; name: string; active: boolean; sizes: { key: string; name: string }[] }[];
@@ -426,8 +426,8 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
     /** What a meal size item can be: any category with the plans it is offered to, and the meal times. */
     async mealSizeOptions(): Promise<MealSizeOptions> {
       const [rows, times, planRows, offered] = await Promise.all([
-        db.all<{ key: string; label: string; plan_key: string | null }>(
-          sql`SELECT c.key, c.label, p.key AS plan_key FROM dish_categories c
+        db.all<{ key: string; label: string; tu_unit_size: number; plan_key: string | null }>(
+          sql`SELECT c.key, c.label, c.tu_unit_size, p.key AS plan_key FROM dish_categories c
             LEFT JOIN category_plans l ON l.category_id = c.id AND l.organization_id = c.organization_id
             LEFT JOIN plans p ON p.id = l.plan_id
             WHERE c.organization_id = ${org} ORDER BY c.sort_order, c.rowid, p.sort_order`,
@@ -441,7 +441,7 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
       ]);
       const categories = new Map<string, MealSizeOptions["categories"][number]>();
       for (const r of rows) {
-        const category = categories.get(r.key) ?? { key: r.key, label: r.label, planKeys: [] };
+        const category = categories.get(r.key) ?? { key: r.key, label: r.label, servingsPerGu: r.tu_unit_size / 100, planKeys: [] };
         if (r.plan_key) category.planKeys.push(r.plan_key);
         categories.set(r.key, category);
       }
