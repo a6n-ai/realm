@@ -428,12 +428,11 @@ export async function amendImpact(db: Db, input: { menuWeekId: string; items: Dr
 }
 
 /** One guarded status step. The guard sits inside the write, so two staff moving the same week cannot both win. */
-async function moveWeek(db: Db, id: string, from: string, to: string, message: string, extra: Record<string, unknown>, fx: MenuEffects, more: Stmt[] = []): Promise<void> {
+async function moveWeek(db: Db, id: string, from: string, to: string, message: string, extra: Record<string, unknown>, fx: MenuEffects): Promise<void> {
   try {
     await commit(db, [
       guard(WEEK_IS(from), [id]),
       db.update(s.menuWeeks).set({ status: to, updatedBy: fx.actorId ?? null, ...extra } as never).where(eq(s.menuWeeks.id, id)),
-      ...more,
     ], lost);
   } catch (e) {
     if (e instanceof GuardLost) throw new ValidationError(message);
@@ -462,33 +461,44 @@ export async function backToDraft(db: Db, weekId: string, fx: MenuEffects = {}):
   await fx.evictReleased?.();
 }
 
-/** Customers with a running plan in one category: the people who have meals to pick. */
+/** Customers with a running plan in one category: the people who have meals to pick. Read once, with what a notice needs, so a bulk send does no per-customer read. */
 async function activeCustomers(db: Db, foodCategory: string) {
-  return db.selectDistinct({ userId: s.users.id, name: s.users.name }).from(s.users)
+  return db.selectDistinct({ id: s.users.id, email: s.users.email, phone: s.users.phone, notifyEmail: s.users.notifyEmail, locale: s.users.locale }).from(s.users)
     .innerJoin(s.orders, eq(s.orders.userId, s.users.id))
     .innerJoin(s.plans, eq(s.plans.id, s.orders.planId))
     .where(and(inArray(s.orders.status, [...RUNNING]), eq(s.users.status, "active"), eq(s.plans.foodCategory, foodCategory)));
 }
 
-/** Marketing mail: the engine drops it for anyone unsubscribed or suppressed. A dedupe key per (week, customer) makes a repeat a no-op. */
-async function announceStatements(db: Db, weekId: string, weekStart: string, foodCategory: string, at: number): Promise<Stmt[]> {
-  const weekLabel = formatDateOnly(weekStart, { mode: "long" });
+const ANNOUNCE_CHUNK = 50;
+
+/**
+ * Marketing mail for a released week: the engine drops it for anyone unsubscribed or suppressed. One outbox row per active customer, in
+ * batches of 50. Safe to repeat: a dedupe key per (week, customer) plus the unique idempotency key make a second run a no-op, so a caller
+ * whose release call failed after the week went live just runs this again.
+ */
+export async function announceRelease(db: Db, weekId: string, fx: Pick<MenuEffects, "now"> = {}): Promise<{ customers: number }> {
+  const week = await weekFor(db, weekId);
+  if (week.status !== "released") throw new ValidationError("Only a released menu can be announced");
+  const at = now(fx);
+  const weekLabel = formatDateOnly(week.weekStart, { mode: "long" });
+  const customers = await activeCustomers(db, week.foodCategory);
   const stmts: Stmt[] = [];
-  for (const c of await activeCustomers(db, foodCategory)) {
+  for (const c of customers) {
     stmts.push(...(await noticeStatementsD1(db, {
-      event: "menu_released", kind: "marketing", recipientId: c.userId,
+      event: "menu_released", kind: "marketing", recipientId: c.id,
       title: "This week's menu is out",
       body: `The menu for the week of ${weekLabel} is live. Pick your meals before the cutoff.`,
       href: "/me/deliveries", data: { menuWeek: { weekStartIso: weekLabel } },
-      dedupeKey: `menu_released:${weekId}:${c.userId}`,
-    }, { now: at })));
+      dedupeKey: `menu_released:${week.id}:${c.id}`,
+    }, { now: at, user: c })));
   }
-  return stmts;
+  for (const c of chunks(stmts, ANNOUNCE_CHUNK)) await commit(db, c, lost);
+  return { customers: customers.length };
 }
 
 /**
- * Ready to released, with the announcement in the same batch: a release never goes live without its mail, or the mail without the release.
- * (Postgres flipped the status first and mailed in a second transaction, so a failure between them lost the mail for good.)
+ * Ready to released: one guarded step, then the announcement. The flip never waits on the mail (a big list cannot fit one batch), so if
+ * the announcement throws the week is already live and the caller runs announceRelease again.
  */
 export async function release(db: Db, weekId: string, fx: MenuEffects = {}): Promise<void> {
   const week = await weekFor(db, weekId);
@@ -496,9 +506,9 @@ export async function release(db: Db, weekId: string, fx: MenuEffects = {}): Pro
   // Release is the second step: staff mark the week ready (reviewed and frozen) first, so a half-built draft can never go live in one click.
   if (week.status !== "ready") throw new ValidationError("Mark the menu ready before releasing it");
   // Gaps (missing categories / surplus on a fixed slot) stay as builder warnings via releaseProblems; they do not block going live.
-  const at = now(fx);
-  await moveWeek(db, week.id, "ready", "released", "This menu is already released, or is no longer marked ready", { releasedAt: at }, fx, await announceStatements(db, week.id, week.weekStart, week.foodCategory, at));
+  await moveWeek(db, week.id, "ready", "released", "This menu is already released, or is no longer marked ready", { releasedAt: now(fx) }, fx);
   await fx.evictPublished?.();
+  await announceRelease(db, week.id, fx);
 }
 
 export async function listWeeks(db: Db, foodCategory: string) {

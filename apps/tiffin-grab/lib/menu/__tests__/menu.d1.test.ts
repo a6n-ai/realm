@@ -292,7 +292,7 @@ describe("copy, problems, status", () => {
 });
 
 describe("release announcement", () => {
-  it("mails every active customer of the category on the marketing stream, in the release batch, once", async () => {
+  it("mails every active customer of the category on the marketing stream, once", async () => {
     const w = await world();
     const week = await draftWeek(w);
     // Two running customers of this category, one cancelled, one on another category.
@@ -317,6 +317,29 @@ describe("release announcement", () => {
     expect(rows.map((r) => r.recipientId)).not.toContain(other);
     await expect(menu.release(h.db, week.id)).rejects.toThrow(/already released/);
     expect(await h.db.select().from(s.relayOutbox).where(like(s.relayOutbox.idempotencyKey, `menu_released:${week.id}:%`))).toHaveLength(rows.length);
+  });
+
+  it("announces to 150 customers in chunks; running it again changes nothing, and it picks up where a failed run stopped", async () => {
+    const w = await world();
+    const week = await draftWeek(w);
+    for (let i = 0; i < 150; i += 10) {
+      await Promise.all(Array.from({ length: 10 }, async () => {
+        const { order } = await seedOrder(h.db, "active");
+        await h.db.update(s.orders).set({ planId: w.veg.id }).where(eq(s.orders.id, order.id));
+      }));
+    }
+    await expect(menu.announceRelease(h.db, week.id)).rejects.toThrow(/Only a released menu/);
+    await menu.markReady(h.db, week.id);
+    await menu.release(h.db, week.id);
+    const mine = () => h.db.select().from(s.relayOutbox).where(like(s.relayOutbox.idempotencyKey, `menu_released:${week.id}:%`));
+    const rows = await mine();
+    expect(rows.length).toBeGreaterThanOrEqual(150);
+    expect(rows.map((r) => r.recipientId).sort()).toEqual(await runningCustomers("tiffin"));
+    expect(rows.every((r) => r.stream === "marketing")).toBe(true);
+    // A crash after some chunks: drop a few rows, run again, the gap is filled and nothing doubles.
+    for (const r of rows.slice(0, 60)) await h.db.delete(s.relayOutbox).where(eq(s.relayOutbox.id, r.id));
+    expect(await menu.announceRelease(h.db, week.id)).toEqual({ customers: rows.length });
+    expect(await mine()).toHaveLength(rows.length);
   });
 
   it("two simultaneous releases flip the week once and queue one mail per customer", async () => {

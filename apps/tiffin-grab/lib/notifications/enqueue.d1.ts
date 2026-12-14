@@ -21,10 +21,10 @@ const newOutboxId = makePublicId("rob");
 export async function noticeStatementsD1(
   db: Db,
   n: NoticeInput,
-  o: { now?: number; streamFor?: StreamFor } = {},
+  o: { now?: number; streamFor?: StreamFor; /** The recipient, when the caller already read it (a bulk send), so no per-notice read. */ user?: { id: string; email: string | null; phone: string | null; notifyEmail: boolean | null; locale: string | null } } = {},
 ): Promise<Stmt[]> {
   const [user] = n.recipientId
-    ? await db.select({ id: s.users.id, email: s.users.email, phone: s.users.phone, notifyEmail: s.users.notifyEmail, locale: s.users.locale }).from(s.users).where(eq(s.users.id, n.recipientId)).limit(1)
+    ? o.user ? [o.user] : await db.select({ id: s.users.id, email: s.users.email, phone: s.users.phone, notifyEmail: s.users.notifyEmail, locale: s.users.locale }).from(s.users).where(eq(s.users.id, n.recipientId)).limit(1)
     : [];
   if (n.recipientId ? !user : !n.recipientEmail) return [];
   const now = o.now ?? Date.now();
