@@ -50,6 +50,11 @@ export function firstDeliveryFrom(from: Date, rules: BusinessRules = DEFAULT_RUL
   return d;
 }
 
+/** The first delivery day on or after the first Monday past `earliest`. */
+export function nextMondayStart(earliest: Date, rules: BusinessRules = DEFAULT_RULES): Date {
+  return firstDeliveryFrom(addDays(earliest, 7 - ((earliest.getUTCDay() + 6) % 7)), rules);
+}
+
 /** The date of the last of `days` deliveries, counting delivery days from `start`. */
 export function lastDelivery(start: Date, days: number, rules: BusinessRules = DEFAULT_RULES): Date {
   let d = start;

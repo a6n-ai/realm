@@ -6,7 +6,7 @@ import { getDb } from "../../../db/client";
 import { createCatalogService } from "../../catalog/service";
 import { createOrderService } from "../../orders/service";
 import { createPortionSizeService } from "../../portion-sizes/service";
-import { publicOffer, publicQuote } from "../public";
+import { publicOffer, publicPeriodPrices, publicQuote } from "../public";
 import { quoteSchema } from "../schemas";
 
 const owner = actorOf("usr_o", "Olive", "owner");
@@ -38,6 +38,16 @@ test("the public price is the staff price", async () => {
   const shown = await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_full", ...dayPick(6), meals }, clock);
   expect(shown?.totalAed).toBe(staff!.total / 100);
   expect(shown).toEqual({ pricePerDayAed: 90, discountAed: 54, discountLabel: "Week", totalAed: 486, vatBps: 0 });
+});
+
+test("each period card is priced per delivery day from the server's total", async () => {
+  const pick = dayPick(6);
+  const { sizes, periods } = await publicOffer(db(), TEST_ORG, clock);
+  const { planKey: plan, tier: portion } = sizes.find((x) => x.id === "msz_full")!;
+  // A card is priced at one of its period, so the 6-day discount is not in it.
+  const quoted = await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_full", ...pick, count: 1, meals }, clock);
+  const prices = await publicPeriodPrices(db(), TEST_ORG, { plan, portion, meals: ALL, set: pick.set }, clock);
+  expect(prices).toEqual({ [periods[0].id]: quoted!.totalAed });
 });
 
 test("a switched-off meal size is neither offered nor priced", async () => {

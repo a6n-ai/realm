@@ -18,6 +18,14 @@ export const quoteSchema = z.object({
 });
 export type QuoteInput = z.infer<typeof quoteSchema>;
 
+export const periodPricesSchema = z.object({
+  plan: z.string().min(1).max(64),
+  portion: z.string().min(1).max(64),
+  meals: z.string().min(1).max(200),
+  set: period.set,
+});
+export type PeriodPricesInput = z.infer<typeof periodPricesSchema>;
+
 export const deliverySchema = z.object({
   // Taken only for a record the customer made; staff-typed names stay.
   name: z.string().trim().min(1).max(80).optional(),

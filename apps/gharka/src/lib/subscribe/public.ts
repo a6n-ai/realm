@@ -1,10 +1,11 @@
 import type { CrmDb } from "../../db/client";
 import { createCatalogService } from "../catalog/service";
 import { createOrderPeriodsService } from "../delivery-options/service";
+import { defaultPick, resolvePick } from "../order-periods/period";
 import { createOrderService } from "../orders/service";
 import { createSettingsService } from "../settings/service";
 import { allMeals, type Offer } from "./choices";
-import type { QuoteInput } from "./schemas";
+import type { PeriodPricesInput, QuoteInput } from "./schemas";
 
 export type Quote = { pricePerDayAed: number; discountAed: number; discountLabel: string | null; totalAed: number; vatBps: number };
 
@@ -50,4 +51,16 @@ export async function publicQuote(db: CrmDb, org: string, input: QuoteInput, now
   const price = await createOrderService(db, org, now).quote(mealSizeId, { period, set, count }, meals);
   if (!price) return null;
   return { pricePerDayAed: price.pricePerDay / 100, discountAed: price.discount / 100, discountLabel: price.discountLabel, totalAed: price.total / 100, vatBps: await createSettingsService(db, org, now).vatBps() };
+}
+
+/** AED per delivery day of each period on sale, once each, on the day set a tap on its card would pick. */
+export async function publicPeriodPrices(db: CrmDb, org: string, { set, ...size }: PeriodPricesInput, now: () => number = Date.now): Promise<Record<string, number | null>> {
+  const periods = (await createOrderPeriodsService(db, org).list()).filter((p) => p.active && p.daySets.length > 0);
+  const picks = periods.map((p) => defaultPick([p], { period: p.id, set })!);
+  const totals = await createOrderService(db, org, now).prices(picks.map((pick) => ({ ...size, ...pick })));
+  return Object.fromEntries(periods.map((p, i) => {
+    const sold = resolvePick(periods, picks[i]);
+    const total = totals[i];
+    return [p.id, sold && total !== null ? Math.round((total / sold.days) * 100) / 100 : null];
+  }));
 }

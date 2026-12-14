@@ -7,9 +7,9 @@ import { PLANS } from "../../components/home/content";
 import { CARD, Pill, Plate, SplitTitle } from "../../components/home/parts";
 import { Photo } from "../../components/photo";
 import { Finish, FINISH_TITLES, useAccount } from "../../components/subscribe/finish";
-import { DatePicker } from "../../components/subscribe/date-picker";
+import { StartDate } from "../../components/subscribe/date-picker";
+import { PeriodPicker, Section } from "../../components/subscribe/period-picker";
 import { MealToggles, PortionPlates } from "../../components/subscribe/meal-picker";
-import { Input } from "@foundry/ui/input";
 import { StepProgress } from "../../components/subscribe/step-progress";
 import { useUsableCoins } from "../../components/coins/use-coins";
 import { AnimatedTotal, PlanSummary, quoteKey, type SummaryRow, useQuote } from "../../components/subscribe/summary";
@@ -17,16 +17,16 @@ import { myUsableCoinsFn } from "../../lib/coins/coins.fns";
 import { getShell } from "../../lib/auth/shell.fns";
 import { getSignUpConfigFn } from "../../lib/auth/sign-up.fns";
 import { hourLabel } from "../../lib/clock";
-import { daySetLabel, lengthLabel, resolvePick, setKey } from "../../lib/order-periods/period";
+import { type OrderPeriod, resolvePick } from "../../lib/order-periods/period";
 import { pickLabel } from "../../lib/orders/meal-pick";
-import { addDays, formatAed, formatDay, fromIso, isDeliveryDay, lastDelivery, startWindow, toIso } from "../../lib/plan-builder";
+import { formatAed, formatDay, fromIso, lastDelivery, startWindow, toIso } from "../../lib/plan-builder";
 import { cutoffHourOn, deliveryDaysLabel } from "../../lib/rules";
 import { pageHead } from "../../lib/site";
 import { getSiteUrls } from "../../lib/site.fns";
 import { defaultSize } from "../../lib/portion-sizes/pick";
 import { allMeals, changedPicks, type ChoiceSearch, kcalText, type Offer, parseChoices, rulesFor, sizeFor, withDefaults } from "../../lib/subscribe/choices";
 import { saveDraftFn } from "../../lib/subscribe/me.fns";
-import { offerFn, quoteFn } from "../../lib/subscribe/public.fns";
+import { offerFn, periodPricesFn, quoteFn } from "../../lib/subscribe/public.fns";
 import { vatText } from "../../lib/vat";
 import { STEP_NAMES } from "../../lib/subscribe/steps";
 
@@ -37,18 +37,6 @@ const TITLES = ["Choose your plan", "Choose your meals", "Choose your schedule"]
 // Step 4 in the URL covers the account steps: signing in, delivery details and the review.
 type Search = ChoiceSearch & { step?: number };
 
-function Group({ title, aside, children }: { title: string; aside?: string; children: ReactNode }) {
-  return (
-    <fieldset className="flex min-w-0 flex-col gap-4">
-      <legend className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="type-title font-semibold">{title}</span>
-        {aside && <span className="type-body-s text-muted-foreground">{aside}</span>}
-      </legend>
-      {children}
-    </fieldset>
-  );
-}
-
 /** A picture set on the plan in the catalogue wins over the bundled plate. */
 const pictureOf = (offer: Offer, key: string) => offer.plans.find((p) => p.key === key)?.image ?? undefined;
 
@@ -57,6 +45,25 @@ function planKcal(sizes: Offer["sizes"], blurb: string | undefined) {
   const size = defaultSize(sizes)!;
   const [kcalMin, kcalMax] = size.kcal[allMeals(size)] ?? [0, 0];
   return kcalText({ kcalMin, kcalMax }) ?? blurb?.match(/([\d,]+) kcal a day/)?.[1] ?? "";
+}
+
+/** Price per delivery day of each period's card, from the server; empty until it answers. */
+function usePeriodPrices(input: { plan: string; portion: string; meals: string; set: string } | null) {
+  const key = input ? Object.values(input).join(":") : "";
+  const [state, setState] = useState<{ key: string; prices: Record<string, number | null> }>({ key: "", prices: {} });
+  useEffect(() => {
+    if (!input) return;
+    let gone = false;
+    periodPricesFn({ data: input }).then(
+      (prices) => gone || setState({ key, prices }),
+      () => {},
+    );
+    return () => {
+      gone = true;
+    };
+    // `key` is these values.
+  }, [key]);
+  return state.key === key ? state.prices : {};
 }
 
 function PlanStepper() {
@@ -77,6 +84,8 @@ function PlanStepper() {
   const coinSubtotal = step === 6 && account.me?.state === "ok" && quote ? quote.totalAed : null;
   const coins = useUsableCoins(coinSubtotal === null ? null : String(coinSubtotal), () => myUsableCoinsFn({ data: { subtotalAed: coinSubtotal! } }));
   const priced = quote && coins.offAed ? { ...quote, totalAed: Math.round((quote.totalAed - coins.offAed) * 100) / 100, coinsAed: coins.offAed } : quote;
+
+  const cardPrices = usePeriodPrices(step === 3 && c.meals ? { plan: c.plan!, portion: c.portion!, meals: c.meals, set: c.set! } : null);
 
   const heading = useRef<HTMLHeadingElement>(null);
   const shown = useRef(step);
@@ -109,12 +118,9 @@ function PlanStepper() {
   const go = (next: number) => void navigate({ search: { ...c, step: next } });
 
   const rules = rulesFor(offer, c.set);
-  const { today, earliest } = startWindow(new Date(offer.now), rules);
+  const { earliest } = startWindow(new Date(offer.now), rules);
   const start = fromIso(c.start!);
   const { days, period } = sold;
-  const openDays = Array.from({ length: 60 }, (_, i) => addDays(earliest, i)).filter((d) => isDeliveryDay(d, rules));
-  // A date typed into the date field may be a day we do not deliver: take the next one that we do.
-  const nextOpen = (iso: string) => toIso(openDays.find((d) => toIso(d) >= iso) ?? openDays[0]);
   const planSizes = offer.sizes.filter((s) => s.planKey === c.plan);
   const planKeys = [...new Set(offer.sizes.map((s) => s.planKey))];
   const written = PLANS.find((p) => p.id === c.plan);
@@ -194,7 +200,7 @@ function PlanStepper() {
 
           {step === 2 && (
             <>
-              <Group title="How big a plate?">
+              <Section title="How big a plate?">
                 <PortionPlates
                   value={c.portion!}
                   tile={written?.tile ?? pictureOf(offer, c.plan!)}
@@ -202,44 +208,27 @@ function PlanStepper() {
                   onChange={(portion) => pick({ portion })}
                 />
                 {size.description && <p className="type-caption text-muted-foreground text-center">{size.description}</p>}
-              </Group>
-              <Group title="How much of your day?">
+              </Section>
+              <Section title="How much of your day?">
                 <MealToggles times={size.times} value={c.meals!} onChange={(meals) => pick({ meals })} />
-              </Group>
+              </Section>
             </>
           )}
 
           {step === 3 && (
             <>
-              <Group title="How long?">
-                <div className="flex flex-wrap gap-2 sm:gap-3">
-                  {offer.periods.map((p) => (
-                    <Pill key={p.id} selected={c.period === p.id} onClick={() => pick({ period: p.id })}>
-                      {p.label}, {lengthLabel(p)}
-                    </Pill>
-                  ))}
-                </div>
-              </Group>
-              <Group title="Which days?">
-                <div className="flex flex-wrap gap-2 sm:gap-3">
-                  {period.daySets.map((s) => (
-                    <Pill key={setKey(s)} selected={c.set === setKey(s)} onClick={() => pick({ set: setKey(s) })}>
-                      {daySetLabel(s)}
-                    </Pill>
-                  ))}
-                </div>
-              </Group>
-              {period.maxCount > 1 && (
-                <Group title="How many?" aside={`${days} delivery days`}>
-                  <Input type="number" inputMode="numeric" min={1} max={period.maxCount} value={sold.count} onFocus={(e) => e.currentTarget.select()} onChange={(e) => pick({ count: Number(e.target.value) })} className="h-12 w-28" aria-label="How many" />
-                </Group>
-              )}
-              <Group title="First delivery">
-                <DatePicker days={openDays} today={today} value={c.start} min={toIso(earliest)} isOpenIso={(iso) => isDeliveryDay(fromIso(iso), rules)} toIso={toIso} onPick={(start) => pick({ start: nextOpen(start) })} />
+              <PeriodPicker
+                periods={offer.periods}
+                value={{ period: c.period!, set: c.set!, count: c.count! }}
+                onChange={pick}
+                pricePerDay={(p: OrderPeriod) => (p.id === c.period ? (quote ? quote.totalAed / days : null) : (cardPrices[p.id] ?? null))}
+              />
+              <Section title="When do we start?">
+                <StartDate value={c.start!} days={days} rules={rules} earliest={earliest} onPick={(start) => pick({ start })} />
                 <p className="type-body-s text-muted-foreground">
                   Delivered {deliveryDaysLabel(rules)}. Order by {hourLabel(cutoffHourOn(toIso(earliest), rules))} the evening before your first delivery.
                 </p>
-              </Group>
+              </Section>
             </>
           )}
 
@@ -280,6 +269,7 @@ function PlanStepper() {
         </p>
         <div className="flex items-center justify-between gap-3">
           <span className="type-h3 font-semibold">
+            {step === 3 && quote ? <span className="block type-caption font-normal text-muted-foreground">{formatAed(Math.round((quote.totalAed / days) * 100) / 100)} a day</span> : null}
             <AnimatedTotal quote={priced} />
             {priced?.vatBps ? <span className="block type-caption font-normal text-muted-foreground">{vatText(priced.totalAed, priced.vatBps)}</span> : null}
           </span>
