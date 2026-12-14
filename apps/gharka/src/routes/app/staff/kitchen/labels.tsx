@@ -2,14 +2,16 @@ import { Badge } from "@foundry/ui/admin/badge";
 import { Button } from "@foundry/ui/admin/button";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { MultiSelectContent, MultiSelectRoot, MultiSelectRow, MultiSelectTrigger } from "@foundry/ui/admin/multi-select";
 import { Panel } from "@foundry/ui/admin/panel";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { ConsoleLink } from "@foundry/ui/admin/router";
 import { SearchTabs } from "@foundry/ui/admin/search-tabs";
 import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { PrinterIcon, TagIcon, TruckIcon, UtensilsCrossedIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Columns3Icon, TagIcon, TruckIcon, UtensilsCrossedIcon } from "lucide-react";
+import { type ReactNode, useMemo, useState } from "react";
+import { ExportMenu, PrintLabelsMenu, type Sheet } from "../../../../components/kitchen/label-print";
 import { DateNav } from "../../../../components/kitchen/date-nav";
 import { LINK } from "../../../../components/link-class";
 import { EmptyState } from "../../../../components/page/empty-state";
@@ -48,17 +50,32 @@ const WARNING: Record<DayWarning["reason"], (meal: string | null) => string> = {
 };
 
 /** One order's day: who, where, and its meals in menu order. One label each. */
-type Pack = Omit<DayRow, "category" | "categoryLabel" | "dishId" | "code" | "dishName" | "grams"> & { items: { category: string; label: string; dish: string; grams: number }[] };
+type Pack = Omit<DayRow, "category" | "categoryLabel" | "dishId" | "code" | "dishName" | "grams"> & { items: { category: string; label: string; code: string; dish: string; grams: number }[] };
 
 function packsOf(rows: DayRow[]): Pack[] {
   const byOrder = new Map<string, Pack>();
-  for (const { category, categoryLabel, dishId: _d, code: _c, dishName, grams, ...who } of rows) {
+  for (const { category, categoryLabel, dishId: _d, code, dishName, grams, ...who } of rows) {
     const pack = byOrder.get(who.orderId) ?? { ...who, items: [] };
-    pack.items.push({ category, label: categoryLabel, dish: dishName, grams });
+    pack.items.push({ category, label: categoryLabel, code, dish: dishName, grams });
     byOrder.set(who.orderId, pack);
   }
-  // Packed and loaded by place, so a driver's bags sit together.
-  return [...byOrder.values()].sort((a, b) => placeOf(a).localeCompare(placeOf(b)) || (a.customerName ?? "").localeCompare(b.customerName ?? ""));
+  // Packed and loaded by slot, then place, so each run's bags sit together. No slot goes last.
+  const slotOf = (p: Pack) => p.deliverySlot ?? "~";
+  return [...byOrder.values()].sort((a, b) => slotOf(a).localeCompare(slotOf(b)) || placeOf(a).localeCompare(placeOf(b)) || (a.customerName ?? "").localeCompare(b.customerName ?? ""));
+}
+
+// Every view as its own sheet; names and addresses only when the server sent them.
+function sheetsOf(list: DayList, packs: Pack[], named: boolean): Sheet[] {
+  const kitchen: Sheet = { name: "Kitchen counts", rows: list.rows.map((r) => ({ Meal: r.categoryLabel, Code: r.code, Dish: r.dishName, Size: sizeOf(r), Grams: r.grams })) };
+  if (!named) return [kitchen];
+  return [
+    kitchen,
+    {
+      name: "Packing sheet",
+      rows: packs.map((p, i) => ({ "#": i + 1, Customer: p.customerName ?? "", Phone: p.phone ?? "", Address: [p.address, placeOf(p)].filter(Boolean).join(", "), Plan: p.planName, Size: p.sizeName, Meals: p.items.map((m) => `${m.label}: ${m.dish} (${m.grams} g)`).join("; "), Count: p.items.length, Exclusions: p.dietary ?? "", Notes: p.notes ?? "" })),
+    },
+    { name: "Deliveries", rows: packs.map((p) => ({ Customer: p.customerName ?? "", Phone: p.phone ?? "", Area: placeOf(p), Address: p.address ?? "", Meals: p.items.length, Notes: p.notes ?? "" })) },
+  ];
 }
 
 // A dish or customer with the detail under it, so three columns carry everything on a phone and on paper.
@@ -73,15 +90,18 @@ function Two({ top, sub }: { top: string; sub: string }) {
 
 function DayListPage() {
   const list = Route.useLoaderData();
+  const packs = useMemo(() => (list ? packsOf(list.rows) : []), [list]);
+  const named = !!list?.rows.some((r) => r.customerName !== null);
   return (
     <>
       <PageHeader
         crumbs={[{ label: "Kitchen", to: "/app/staff/kitchen" }, { label: "Daily labels" }]}
         actions={
           list ? (
-            <Button variant="outline" className="print:hidden" onClick={() => window.print()} prefix={<PrinterIcon />}>
-              Print
-            </Button>
+            <div className="flex gap-2 print:hidden">
+              {named ? <PrintLabelsMenu packs={packs} date={list.date} /> : null}
+              <ExportMenu date={list.date} sheets={() => sheetsOf(list, packs, named)} />
+            </div>
           ) : undefined
         }
       />
@@ -202,32 +222,93 @@ function KitchenCounts({ list }: { list: DayList }) {
   );
 }
 
-/** What goes in each bag: one row per order, one column per meal. */
+/** What goes in each bag: one row per order, with the columns the packer picks. */
+type PackColumn = { id: string; header: string; cell: (p: Pack, n: number) => ReactNode };
+
+const muted = (text: string) => <span className="text-muted-foreground">{text}</span>;
+const PACK_COLUMNS: PackColumn[] = [
+  { id: "n", header: "#", cell: (_p, n) => <span className="tabular-nums text-muted-foreground">{n}</span> },
+  { id: "customer", header: "Customer", cell: (p) => <span className="font-medium">{p.customerName ?? "Name hidden"}</span> },
+  { id: "phone", header: "Phone", cell: (p) => p.phone ?? muted("None") },
+  { id: "slot", header: "Delivery time", cell: (p) => (p.deliverySlot ? <span className="tabular-nums">{p.deliverySlot.replace("-", " – ")}</span> : muted("No slot")) },
+  { id: "address", header: "Address", cell: (p) => <span className="whitespace-normal">{[p.address, placeOf(p)].filter(Boolean).join(", ")}</span> },
+  { id: "plan", header: "Meal plan", cell: (p) => p.planName || muted("None") },
+  { id: "size", header: "Meal size", cell: (p) => p.sizeName || muted("None") },
+  { id: "types", header: "Meal types", cell: (p) => <span className="whitespace-normal">{p.items.map((i) => i.label).join(", ")}</span> },
+  {
+    id: "meals",
+    header: "Meals",
+    cell: (p) => (
+      <span className="grid gap-1 whitespace-normal">
+        {p.items.map((i) => (
+          <span key={i.category}>
+            <span className="font-medium">{i.label}:</span> {i.dish} <span className="text-xs text-muted-foreground tabular-nums">{i.grams} g</span>
+          </span>
+        ))}
+      </span>
+    ),
+  },
+  { id: "count", header: "Count", cell: (p) => <span className="font-semibold tabular-nums">{p.items.length}</span> },
+  { id: "dietary", header: "Exclusions", cell: (p) => (p.dietary ? <span className="whitespace-normal">{p.dietary}</span> : muted("None")) },
+  { id: "notes", header: "Notes", cell: (p) => (p.notes ? <span className="whitespace-normal">{p.notes}</span> : muted("None")) },
+];
+const DEFAULT_COLUMNS = ["n", "customer", "slot", "address", "plan", "size", "types", "meals", "count", "dietary"];
+const COLUMNS_KEY = "gharka.packing.columns";
+
+// The choice is per device: each packing station keeps the columns it prints.
+function useColumns() {
+  const [shown, setShown] = useState<string[]>(() => {
+    if (typeof window === "undefined") return DEFAULT_COLUMNS;
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(COLUMNS_KEY) ?? "null");
+      return Array.isArray(saved) ? saved.filter((id) => PACK_COLUMNS.some((c) => c.id === id)) : DEFAULT_COLUMNS;
+    } catch {
+      return DEFAULT_COLUMNS;
+    }
+  });
+  const save = (next: string[]) => {
+    setShown(next);
+    window.localStorage.setItem(COLUMNS_KEY, JSON.stringify(next));
+  };
+  const toggle = (id: string) => save(shown.includes(id) ? shown.filter((x) => x !== id) : [...shown, id]);
+  return { shown, toggle, only: (id: string) => save([id]), all: () => save(PACK_COLUMNS.map((c) => c.id)) };
+}
+
 function PackingSheet({ packs }: { packs: Pack[] }) {
-  const meals = useMemo(() => {
-    const seen = new Map<string, string>();
-    for (const p of packs) for (const i of p.items) if (!seen.has(i.category)) seen.set(i.category, i.label);
-    return [...seen.entries()];
-  }, [packs]);
+  const { shown, toggle, only, all } = useColumns();
+  const index = useMemo(() => new Map(packs.map((p, i) => [p.orderId, i + 1])), [packs]);
+  const columns = PACK_COLUMNS.filter((c) => shown.includes(c.id)).map((c) => ({ header: c.header, cell: (p: Pack) => c.cell(p, index.get(p.orderId) ?? 0) }));
   return (
-    <Panel>
-      <ResourceTable
-        label="Packing sheet"
-        rows={packs}
-        rowKey={(p) => p.orderId}
-        empty="Nothing to pack."
-        columns={[
-          { header: "Customer", cell: (p) => <Two top={p.customerName ?? "Name hidden"} sub={sizeOf(p)} /> },
-          ...meals.map(([category, label]) => ({
-            header: label,
-            cell: (p: Pack) => {
-              const item = p.items.find((i) => i.category === category);
-              return item ? <Two top={item.dish} sub={`${item.grams} g`} /> : <span className="text-muted-foreground">None</span>;
-            },
-          })),
-        ]}
-      />
-    </Panel>
+    <div className="grid gap-3">
+      <div className="flex justify-end print:hidden">
+        <MultiSelectRoot>
+          <MultiSelectTrigger>
+            <Columns3Icon className="inline size-4" /> Columns {shown.length}/{PACK_COLUMNS.length}
+          </MultiSelectTrigger>
+          <MultiSelectContent align="end">
+            {PACK_COLUMNS.map((c) => (
+              <MultiSelectRow
+                key={c.id}
+                name={c.header === "#" ? "Number" : c.header}
+                checked={shown.includes(c.id)}
+                onChange={() => toggle(c.id)}
+                onSelectOnly={() => only(c.id)}
+                onSelectAll={all}
+                selectedCount={shown.length}
+                totalCount={PACK_COLUMNS.length}
+              />
+            ))}
+          </MultiSelectContent>
+        </MultiSelectRoot>
+      </div>
+      <Panel>
+        {columns.length ? (
+          <ResourceTable label="Packing sheet" rows={packs} rowKey={(p) => p.orderId} empty="Nothing to pack." columns={columns} />
+        ) : (
+          <EmptyState icon={Columns3Icon} title="No columns shown" action={<Button variant="outline" onClick={all}>Show all columns</Button>} />
+        )}
+      </Panel>
+    </div>
   );
 }
 
