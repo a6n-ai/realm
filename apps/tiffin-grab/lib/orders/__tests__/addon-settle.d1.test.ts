@@ -1,10 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { sql } from "drizzle-orm";
 import * as schema from "@/db/d1/schema";
 import { bindDbForTests } from "@/db/d1/client";
 import { openD1 } from "@/db/d1/spike/harness";
 import { seedOrder } from "@/db/d1/spike/seed";
 import { applyOnce } from "@/lib/payments/settle.d1";
-import { settleAddonPayment, type AddonDecision, type AddonDeps } from "../addon-settle.d1";
+import { addonPaymentsToResume, settleAddonPayment, type AddonDecision, type AddonDeps } from "../addon-settle.d1";
 
 let h: Awaited<ReturnType<typeof openD1>>;
 beforeAll(async () => { h = await openD1(); bindDbForTests(h.db); });
@@ -100,5 +101,45 @@ describe("settleAddonPayment", () => {
     await settleAddonPayment(h.db, pay.id, d, { providerEventId: null });
     expect(d.refund).toHaveBeenCalledTimes(1);
     expect(await n(`select count(*) n from order_addons where order_id = '${order.id}'`)).toBe(0);
+  });
+
+  // A decision made from the order as it was read: the guard aborts the whole batch (marker claim included) if the order moved since.
+  const guarded = (orderId: string, total: number): AddonDecision => ({
+    kind: "apply", refundCents: 0, note: null,
+    writes: (marker) => [
+      { sql: `SELECT CASE WHEN EXISTS (SELECT 1 FROM orders WHERE id = ? AND total = ?) THEN 1 ELSE abs(-9223372036854775808) END`, params: [orderId, total] },
+      { sql: `UPDATE orders SET total = total + 3000 WHERE id = ?1 AND EXISTS (SELECT 1 FROM payment_effects WHERE id = ?2)`, params: [orderId, marker] },
+    ],
+  });
+  const drift = (orderId: string) => h.db.run(sql`UPDATE orders SET total = total + 1 WHERE id = ${orderId}`);
+
+  it("an order that moved after it was read is decided again, and applied once", async () => {
+    const { order, pay } = await seedAddon();
+    let calls = 0;
+    const d = deps(async () => {
+      calls++;
+      const total = await n(`select total n from orders where id = '${order.id}'`);
+      if (calls === 1) await drift(order.id);
+      return guarded(order.id, total);
+    });
+    expect(await settleAddonPayment(h.db, pay.id, d, { providerEventId: null })).toBe("applied");
+    expect(d.decide).toHaveBeenCalledTimes(2);
+    expect(await n(`select count(*) n from payment_effects where payment_id = '${pay.id}' and step like 'decision:%'`)).toBe(1);
+  });
+
+  it("an order that keeps moving leaves the step undone, tells staff, and the resume sweep finishes it", async () => {
+    const { order, pay } = await seedAddon();
+    const stale = deps(async () => {
+      const total = await n(`select total n from orders where id = '${order.id}'`);
+      await drift(order.id);
+      return guarded(order.id, total);
+    });
+    await expect(settleAddonPayment(h.db, pay.id, stale, { providerEventId: null })).rejects.toThrow(/overflow/i);
+    expect(stale.decide).toHaveBeenCalledTimes(3);
+    expect(stale.flag).toHaveBeenCalledWith(expect.anything(), order.id, expect.any(String), `addon_decide_stuck:${pay.id}`);
+    expect(await addonPaymentsToResume(h.db, -1)).toContain(pay.id);
+    const calm = deps(async () => guarded(order.id, await n(`select total n from orders where id = '${order.id}'`)));
+    await settleAddonPayment(h.db, pay.id, calm, { providerEventId: null });
+    expect(await addonPaymentsToResume(h.db, -1)).not.toContain(pay.id);
   });
 });

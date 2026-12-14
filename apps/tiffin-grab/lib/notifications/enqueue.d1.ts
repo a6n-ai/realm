@@ -5,7 +5,7 @@ import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import { appEvent } from "@/db/d1/schema/wallet";
 
-export type NoticeInput = { event: string; recipientId: string; title: string; body: string; href?: string; data?: Record<string, unknown>; dedupeKey: string };
+export type NoticeInput = { event: string; /** Either an account, or a literal address for someone with none (sign-in codes, invitations). */ recipientId?: string; recipientEmail?: string; title: string; body: string; href?: string; data?: Record<string, unknown>; dedupeKey?: string };
 type Stmt = { toSQL(): { sql: string; params: unknown[] } };
 
 export type StreamFor = (event: string) => "transactional" | "tracked" | Promise<"transactional" | "tracked">;
@@ -23,12 +23,14 @@ export async function noticeStatementsD1(
   n: NoticeInput,
   o: { now?: number; streamFor?: StreamFor } = {},
 ): Promise<Stmt[]> {
-  const [user] = await db.select({ id: s.users.id, email: s.users.email, phone: s.users.phone, notifyEmail: s.users.notifyEmail, locale: s.users.locale }).from(s.users).where(eq(s.users.id, n.recipientId)).limit(1);
-  if (!user) return [];
+  const [user] = n.recipientId
+    ? await db.select({ id: s.users.id, email: s.users.email, phone: s.users.phone, notifyEmail: s.users.notifyEmail, locale: s.users.locale }).from(s.users).where(eq(s.users.id, n.recipientId)).limit(1)
+    : [];
+  if (n.recipientId ? !user : !n.recipientEmail) return [];
   const now = o.now ?? Date.now();
-  const planned = planOutboxRows([{ event: n.event, recipientId: n.recipientId, title: n.title, body: n.body, href: n.href, data: n.data, dedupeKey: n.dedupeKey, channels: ["email"] } as unknown as EnqueueInput], {
+  const planned = planOutboxRows([{ event: n.event, ...(n.recipientId ? { recipientId: n.recipientId } : {}), ...(n.recipientEmail ? { recipientEmail: n.recipientEmail } : {}), title: n.title, body: n.body, href: n.href, data: n.data, dedupeKey: n.dedupeKey, channels: ["email"] } as unknown as EnqueueInput], {
     prefsByUser: new Map(),
-    userById: new Map([[String(user.id), user as never]]),
+    userById: new Map(user ? [[String(user.id), user as never]] : []),
     suppressions: [],
   });
   const stmts: Stmt[] = [];
@@ -41,10 +43,10 @@ export async function noticeStatementsD1(
         // The engine adds the channel suffix; a row with no key is keyed by its own id.
         idempotencyKey: p.dedupeKey ?? id,
         event: ((appEvent.enumValues as readonly string[]).includes(n.event) ? n.event : null) as never,
-        recipientId: n.recipientId,
+        recipientId: n.recipientId ?? null,
         recipientEmail: p.recipientEmail,
         stream: p.kind === "marketing" ? "marketing" : await (o.streamFor?.(n.event) ?? "transactional"),
-        payload: { ...p.payload, event: n.event, locale: user.locale ?? "en" },
+        payload: { ...p.payload, event: n.event, locale: user?.locale ?? "en" },
         status: "pending",
         nextAttemptAt: now,
         updatedAt: now,

@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { NotFoundError } from "@foundry/commons";
 import type { Db } from "@/db/d1/client";
-import { withOrderLock } from "./order-lock.d1";
+import { OrderBusyError, withOrderLock } from "./order-lock.d1";
 import { applyOnce, capturePayment, readMarker, runSettleSteps, type GatedWrite } from "@/lib/payments/settle.d1";
 
 export type AddonDecision =
@@ -22,6 +22,8 @@ export type AddonDeps = {
 };
 
 const VOID_EXPIRY = 0;
+const DECIDE_ATTEMPTS = 3;
+const isOverflow = (e: unknown) => /overflow/i.test(String((e as Error)?.message ?? e)) || /overflow/i.test(String((e as { cause?: { message?: string } })?.cause?.message ?? ""));
 
 /**
  * Stripe confirmed an add-on payment. Capture is atomic (one winner). Then, once per payment: decide, apply atomically with the
@@ -38,30 +40,44 @@ export async function settleAddonPayment(db: Db, paymentId: string, deps: AddonD
     if (now?.status !== "paid") return "already_paid";
   }
 
+  const decideAndApply = () => withOrderLock(pay.order_id, async () => {
+    if (await readMarker(db, paymentId, "decision")) return;
+    const payment = { id: pay.id, orderId: pay.order_id, expiresAt: pay.expires_at, addonRequest: JSON.parse(pay.addon_request!) };
+    const d = pay.expires_at === VOID_EXPIRY ? ({ kind: "not_applied", why: "cancelled link" } as AddonDecision) : await deps.decide(db, payment);
+    if (d.kind === "apply") {
+      await applyOnce(db, paymentId, `decision:applied:${d.refundCents}`, (marker) => [
+        ...d.writes(marker).map((w) => ({ sql: w.sql, params: w.params })),
+        ...(d.note ? [{ sql: `INSERT INTO order_activities (id, created_at, order_id, type, note) SELECT ?1, ?2, ?3, 'note', ?4 WHERE EXISTS (SELECT 1 FROM payment_effects WHERE id = ?5)`, params: [`oac_${crypto.randomUUID().slice(0, 12)}`, Date.now(), pay.order_id, d.note, marker] }] : []),
+      ], "decision:");
+    } else {
+      const text = d.kind === "refund_all" ? `Add-ons not applied (${d.why}); refunding the card` : `Add-ons paid but not applied (${d.why}) — refund needed`;
+      const cents = d.kind === "refund_all" ? d.cents : 0;
+      await applyOnce(db, paymentId, `decision:${d.kind}:${cents}`, (marker) => [
+        { sql: `INSERT INTO order_activities (id, created_at, order_id, type, note) SELECT ?1, ?2, ?3, 'note', ?4 WHERE EXISTS (SELECT 1 FROM payment_effects WHERE id = ?5)`, params: [`oac_${crypto.randomUUID().slice(0, 12)}`, Date.now(), pay.order_id, text, marker] },
+      ], "decision:");
+    }
+  });
+
   const finished = await runSettleSteps(db, paymentId, [
     {
       name: "addon_decide",
       run: async () => {
         if (await readMarker(db, paymentId, "decision")) return;
         // Decide and apply under the order's lease, the one every other writer of the order's money takes: the decision is made from the
-        // state it is written against.
-        await withOrderLock(pay.order_id, async () => {
-          if (await readMarker(db, paymentId, "decision")) return;
-          const payment = { id: pay.id, orderId: pay.order_id, expiresAt: pay.expires_at, addonRequest: JSON.parse(pay.addon_request!) };
-          const d = pay.expires_at === VOID_EXPIRY ? ({ kind: "not_applied", why: "cancelled link" } as AddonDecision) : await deps.decide(db, payment);
-          if (d.kind === "apply") {
-            await applyOnce(db, paymentId, `decision:applied:${d.refundCents}`, (marker) => [
-              ...d.writes(marker).map((w) => ({ sql: w.sql, params: w.params })),
-              ...(d.note ? [{ sql: `INSERT INTO order_activities (id, created_at, order_id, type, note) SELECT ?1, ?2, ?3, 'note', ?4 WHERE EXISTS (SELECT 1 FROM payment_effects WHERE id = ?5)`, params: [`oac_${crypto.randomUUID().slice(0, 12)}`, Date.now(), pay.order_id, d.note, marker] }] : []),
-            ], "decision:");
-          } else {
-            const text = d.kind === "refund_all" ? `Add-ons not applied (${d.why}); refunding the card` : `Add-ons paid but not applied (${d.why}) — refund needed`;
-            const cents = d.kind === "refund_all" ? d.cents : 0;
-            await applyOnce(db, paymentId, `decision:${d.kind}:${cents}`, (marker) => [
-              { sql: `INSERT INTO order_activities (id, created_at, order_id, type, note) SELECT ?1, ?2, ?3, 'note', ?4 WHERE EXISTS (SELECT 1 FROM payment_effects WHERE id = ?5)`, params: [`oac_${crypto.randomUUID().slice(0, 12)}`, Date.now(), pay.order_id, text, marker] },
-            ], "decision:");
+        // state it is written against. A busy lease or a state-guard abort (the order moved after it was read) just decides again; if it
+        // keeps failing the step stays undone for the repair sweep (addonPaymentsToResume) and staff are told the money is waiting.
+        for (let attempt = 1; ; attempt++) {
+          try {
+            await decideAndApply();
+            return;
+          } catch (e) {
+            if (!(e instanceof OrderBusyError || isOverflow(e))) throw e;
+            if (attempt >= DECIDE_ATTEMPTS) {
+              await deps.flag(db, pay.order_id, "Add-on payment received but not applied yet; it will retry, check it if it stays this way", `addon_decide_stuck:${paymentId}`).catch(() => {});
+              throw e;
+            }
           }
-        });
+        }
       },
     },
     {
@@ -84,4 +100,18 @@ export async function settleAddonPayment(db: Db, paymentId: string, deps: AddonD
   const decision = (await readMarker(db, paymentId, "decision")) ?? "";
   if (!cap.won && finished && decision) return "already_paid";
   return decision.startsWith("applied") ? "applied" : "not_applied";
+}
+
+/**
+ * Captured add-on payments whose steps are not all done (the worker died, or the order stayed busy): the repair sweep calls
+ * settleAddonPayment again for each, and its markers make that safe. The ordinary sweep skips add-on payments on purpose.
+ */
+export async function addonPaymentsToResume(db: Db, olderThanMs = 60_000): Promise<string[]> {
+  const cut = Date.now() - olderThanMs;
+  const rows = await db.all<{ id: string }>(sql`
+    SELECT p.id FROM payments p
+    WHERE p.status = 'paid' AND p.captured_at IS NOT NULL AND p.captured_at < ${cut} AND p.addon_request IS NOT NULL AND p.method = 'stripe'
+      AND (SELECT count(*) FROM payment_effects e WHERE e.payment_id = p.id AND e.step IN ('addon_decide', 'addon_flag', 'addon_refund')) < 3
+    LIMIT 200`);
+  return rows.map((r) => r.id);
 }
