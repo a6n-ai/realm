@@ -43,11 +43,11 @@ export function StartDate({ value, days, rules, earliest, onPick }: { value: str
   return (
     <div className="flex flex-col gap-4 rounded-2xl border border-border p-3.5 sm:p-5">
       <div className="flex items-center gap-3">
-        <End label="First meal" date={start} />
+        <End label="First delivery" date={start} />
         <p className="flex min-w-0 flex-1 items-center gap-2 type-caption font-semibold before:flex-1 before:border-t-2 before:border-dashed before:border-border after:flex-1 after:border-t-2 after:border-dashed after:border-border">
           {days} days
         </p>
-        <End label="Last meal" date={last} className="items-end" />
+        <End label="Last delivery" date={last} className="items-end" />
       </div>
       <div className="flex gap-2">
         <Quick on={value === toIso(earliest)} onClick={() => pick(earliest)}>
@@ -60,7 +60,7 @@ export function StartDate({ value, days, rules, earliest, onPick }: { value: str
         )}
       </div>
       <div className="flex flex-col gap-2">
-        <p className="type-caption text-muted-foreground">Or tap any date below to start on that day.</p>
+        <p className="type-caption text-muted-foreground">Or tap a date to choose the start day. Filled dates get a delivery. Faded dates cannot be picked.</p>
         <div className="flex items-center justify-between">
           <button type="button" aria-label="Previous month" disabled={view <= earliest} onClick={() => setView(addMonths(view, -1))} className={ARROW}>
             <ChevronLeft aria-hidden className="size-4" />

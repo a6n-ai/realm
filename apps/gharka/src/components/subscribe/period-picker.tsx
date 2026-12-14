@@ -40,8 +40,8 @@ export function PeriodPicker({ periods, value, onChange, pricePerDay }: { period
   const more = value.count < period.maxCount && deliveryDayCount(period, codes, value.count + 1) <= MAX_PLAN_DAYS;
   return (
     <div className="flex min-w-0 flex-col gap-6">
-      <Section title="How long?">
-        <div role="radiogroup" aria-label="How long" className="grid grid-cols-3 gap-2 sm:gap-3">
+      <Section title="How long is the plan?">
+        <div role="radiogroup" aria-label="Plan length" className="grid grid-cols-3 gap-2 sm:gap-3">
           {periods.map((p) => {
             const on = p.id === value.period;
             const price = pricePerDay?.(p);
@@ -82,9 +82,9 @@ export function PeriodPicker({ periods, value, onChange, pricePerDay }: { period
       </Section>
 
       {period.daySets.length > 1 && (
-        <Section title="Which days?">
+        <Section title="Which days should we deliver?">
           {/* A single toggle group reports "" when the pressed item is pressed again: that keeps the set. */}
-          <ToggleGroup type="single" aria-label="Which days" value={value.set} onValueChange={(set) => set && onChange({ ...value, set })} className="w-full rounded-full bg-muted p-1">
+          <ToggleGroup type="single" aria-label="Delivery days" value={value.set} onValueChange={(set) => set && onChange({ ...value, set })} className="w-full rounded-full bg-muted p-1">
             {period.daySets.map((s) => (
               <ToggleGroupItem key={setKey(s)} value={setKey(s)} className="h-10 flex-1 rounded-full! type-label data-pressed:bg-card data-pressed:font-semibold data-pressed:shadow-sm">
                 {daySetLabel(s)}

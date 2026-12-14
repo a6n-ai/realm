@@ -31,8 +31,8 @@ import { vatText } from "../../lib/vat";
 import { STEP_NAMES } from "../../lib/subscribe/steps";
 
 const layout = getRouteApi("/_public");
-const DESCRIPTION = "Pick your plan, meals and start date. The price updates as you go.";
-const TITLES = ["Choose your plan", "Choose your meals", "Choose your schedule"];
+const DESCRIPTION = "Choose your plan, meals and start date. You see the price as you choose.";
+const TITLES = ["Choose your plan", "Choose your portion and meals", "Choose your days and start date"];
 
 // Step 4 in the URL covers the account steps: signing in, delivery details and the review.
 type Search = ChoiceSearch & { step?: number };
@@ -127,13 +127,13 @@ function PlanStepper() {
   const art = pictureOf(offer, c.plan ?? "") ?? (written?.id === "balanced" ? summaryPlate : written?.plate);
   const mealNames = pickLabel(new Map(size.times.map((t) => [t.key, t.label])), c.meals!);
   const line = `${mealNames}, ${size.sizeName} portion`;
-  const changeDate = step === 3 ? "Change your date above, in Schedule" : (
+  const changeDate = step === 3 ? "Tap the calendar to change your start date" : (
     <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => go(3)}>
-      Change your date in Schedule
+      Change your start date
     </button>
   );
   const rows: SummaryRow[] = [
-    ["Duration", `${days} days, ${deliveryDaysLabel(rules)}`],
+    ["Plan length", `${days} delivery days, ${deliveryDaysLabel(rules)}`],
     ["First delivery", formatDay(start), changeDate],
     ["Last delivery", formatDay(lastDelivery(start, days, rules)), changeDate],
     ["Delivery", "Across the UAE"],
@@ -159,7 +159,7 @@ function PlanStepper() {
         </div>
         {swapped && (
           <p role="status" className="type-body-s text-muted-foreground">
-            Some choices in this link are no longer on sale. Check your picks.
+            Some choices in this link are not available now. Please check your choices.
           </p>
         )}
         <StepProgress step={step} names={STEP_NAMES} />
@@ -200,7 +200,7 @@ function PlanStepper() {
 
           {step === 2 && (
             <>
-              <Section title="How big a plate?">
+              <Section title="How big should each meal be?">
                 <PortionPlates
                   value={c.portion!}
                   tile={written?.tile ?? pictureOf(offer, c.plan!)}
@@ -209,7 +209,7 @@ function PlanStepper() {
                 />
                 {size.description && <p className="type-caption text-muted-foreground text-center">{size.description}</p>}
               </Section>
-              <Section title="How much of your day?">
+              <Section title="Which meals do you want each day?">
                 <MealToggles times={size.times} value={c.meals!} onChange={(meals) => pick({ meals })} />
               </Section>
             </>
@@ -223,10 +223,10 @@ function PlanStepper() {
                 onChange={pick}
                 pricePerDay={(p: OrderPeriod) => (p.id === c.period ? (quote ? quote.totalAed / days : null) : (cardPrices[p.id] ?? null))}
               />
-              <Section title="When do we start?">
+              <Section title="Choose your start date">
                 <StartDate value={c.start!} days={days} rules={rules} earliest={earliest} onPick={(start) => pick({ start })} />
                 <p className="type-body-s text-muted-foreground">
-                  Delivered {deliveryDaysLabel(rules)}. Order by {hourLabel(cutoffHourOn(toIso(earliest), rules))} the evening before your first delivery.
+                  We deliver {deliveryDaysLabel(rules)}. Order by {hourLabel(cutoffHourOn(toIso(earliest), rules))} the day before your first delivery.
                 </p>
               </Section>
             </>
@@ -265,7 +265,7 @@ function PlanStepper() {
       {/* Phones and tablets, where the summary card is far below: what you chose, the price and the way on stay in view. */}
       <div className="fixed inset-x-0 bottom-0 z-10 flex flex-col gap-2 border-t border-border bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-card lg:hidden">
         <p className="truncate type-caption text-muted-foreground">
-          <span className="font-semibold text-foreground">{size.planName}</span>, {size.sizeName}, {c.meals!.split(",").length} meals a day, {days} days from {formatDay(start)}
+          <span className="font-semibold text-foreground">{size.planName}</span>, {size.sizeName}, {c.meals!.split(",").length} meals a day, {days} days, starts {formatDay(start)}
         </p>
         <div className="flex items-center justify-between gap-3">
           <span className="type-h3 font-semibold">

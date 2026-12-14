@@ -13,9 +13,9 @@ const period = (id: string, over: Partial<OrderPeriod> = {}): OrderPeriod => ({
 const html = (p: OrderPeriod) => renderToStaticMarkup(<PeriodPicker periods={[p]} value={{ period: p.id, set: "mon,tue,wed,thu,fri", count: 1 }} onChange={() => {}} />);
 
 test("hides the Which days section when a period has one set", () => {
-  expect(html(period("a"))).toContain("Which days?");
+  expect(html(period("a"))).toContain("Which days should we deliver?");
   const one = html(period("a", { daySets: [["mon", "tue", "wed", "thu", "fri"]] }));
-  expect(one).not.toContain("Which days?");
+  expect(one).not.toContain("Which days should we deliver?");
   expect(one).not.toContain(">Sat<");
 });
 

@@ -77,7 +77,7 @@ export function AnimatedTotal({ quote }: { quote: Quote | null | undefined }) {
   );
 }
 
-export const totalText = (quote: Quote | null | undefined) => (quote ? formatAed(quote.totalAed) : quote === null ? "Not available" : "Pricing");
+export const totalText = (quote: Quote | null | undefined) => (quote ? formatAed(quote.totalAed) : quote === null ? "Not available" : "Loading");
 
 export type SummaryRow = [label: string, value: string, note?: ReactNode];
 

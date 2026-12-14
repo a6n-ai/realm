@@ -7,7 +7,7 @@ import { DeliveryForm } from "./delivery-form";
 import { Review } from "./review";
 import { SignIn } from "./sign-in";
 
-export const FINISH_TITLES = { 4: "Sign in", 5: "Where should we deliver?", 6: "Check your plan" } as const;
+export const FINISH_TITLES = { 4: "Sign in or create an account", 5: "Where should we deliver?", 6: "Check your plan" } as const;
 
 /** Steps 4 to 6 on the public page: which one the customer is on follows from who they are, not from the URL. */
 export function useAccount(enabled: boolean) {
