@@ -108,3 +108,12 @@ test("a lead with a staff email does not turn into a customer", async () => {
   const id = await lead({ email: "o@x.io" });
   expect(await svc().customerFor(id, owner)).toEqual({ ok: false, code: "staff_email" });
 });
+
+test("an inquiry takes a size key and shows its name, and a legacy letter shows blank", async () => {
+  const id = await lead({ tierInterest: "small" });
+  expect((await svc().get(id))?.tierInterestName).toBe("Small");
+  await env.DB.prepare("update inquiries set tier_interest = 'M' where id = ?").bind(id).run();
+  expect((await svc().get(id))?.tierInterestName).toBeNull();
+  expect(await svc().create({ name: "Jo", phone: "0501112222", tierInterest: "jumbo" }, owner)).toEqual({ ok: false, code: "invalid" });
+  expect(await svc().update({ id, name: "Ravi", tierInterest: "jumbo" }, owner)).toEqual({ ok: false, code: "invalid" });
+});

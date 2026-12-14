@@ -11,9 +11,8 @@ import { type FormEvent, type ReactNode, useState } from "react";
 import { Choice } from "../../../../components/customers/forms";
 import { InquiryDialog, LOST_LABEL, STAGE_LABEL, StageDialog } from "../../../../components/inquiries/forms";
 import { NewOrderDialog } from "../../../../components/orders/new-order";
-import { shortDate, tierLabel } from "../../../../components/orders/format";
+import { shortDate } from "../../../../components/orders/format";
 import { EstimateButton } from "../../../../components/estimate/estimate-dialog";
-import { PORTION_OF } from "../../../../lib/plan-builder";
 import { PageHeader } from "../../../../components/shell/page-header";
 import { whatsAppUrl } from "../../../../lib/customers/phone";
 import { errorText } from "../../../../lib/error-copy";
@@ -141,7 +140,7 @@ function InquiryPage() {
         badge={<Badge variant={i.stage === "lost" ? "outline" : "secondary"}>{STAGE_LABEL[i.stage]}</Badge>}
         actions={
           <div className="flex flex-wrap gap-2">
-            <EstimateButton name={i.name} initial={{ plan: i.planInterest ?? undefined, portion: PORTION_OF[i.tierInterest as keyof typeof PORTION_OF], days: i.daysInterest ?? undefined }} />
+            <EstimateButton name={i.name} initial={{ plan: i.planInterest ?? undefined, portion: i.tierInterest ?? undefined, days: i.daysInterest ?? undefined }} />
             {data.canUpdate && !closed ? (
               <Button variant="outline" onClick={() => setStaging(true)}>
                 Change stage
@@ -172,7 +171,7 @@ function InquiryPage() {
               <Row label="WhatsApp">{i.phone ? <a href={whatsAppUrl(i.phone)} target="_blank" rel="noreferrer">Open chat</a> : null}</Row>
               <Row label="Email">{i.email}</Row>
               <Row label="Source">{sourceName(data.sources, i.source)}</Row>
-              <Row label="Interested in">{[i.planName, i.tierInterest ? tierLabel(i.tierInterest) : null, i.daysInterest ? `${i.daysInterest} days` : null].filter(Boolean).join(", ")}</Row>
+              <Row label="Interested in">{[i.planName, i.tierInterestName, i.daysInterest ? `${i.daysInterest} days` : null].filter(Boolean).join(", ")}</Row>
               <Row label="Wants to start">{i.preferredStart ? shortDate(i.preferredStart) : null}</Row>
               <Row label="Follow up">{i.nextFollowUpAt ? when.format(i.nextFollowUpAt) : null}</Row>
               {i.lostReason ? <Row label="Lost because">{LOST_LABEL[i.lostReason as keyof typeof LOST_LABEL] ?? i.lostReason}</Row> : null}

@@ -277,3 +277,10 @@ test("an order keeps the VAT rate it was sold at, and VAT never changes its tota
   const after = (await svc().get(await create()))!;
   expect(after).toMatchObject({ vatBps: 500, totalAed: plain.totalAed });
 });
+
+test("an order shows its size's current name", async () => {
+  const id = await create();
+  await env.DB.prepare("update portion_sizes set name = 'Regular' where key = 'medium'").run();
+  expect((await svc().get(id))?.sizeName).toBe("Regular");
+  expect((await svc().list({ tab: "all", page: 1 })).rows[0]?.sizeName).toBe("Regular");
+});

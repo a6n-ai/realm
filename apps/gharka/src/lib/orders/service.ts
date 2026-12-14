@@ -30,6 +30,8 @@ export type OrderRow = {
   planKey: string;
   planName: string;
   tier: string;
+  /** "" when the size has left the list. */
+  sizeName: string;
   meals: string;
   mealsLabel: string;
   days: number;
@@ -141,11 +143,12 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
 
   const timeLabels = async () => new Map((await mealTimes.list()).map((t) => [t.key, t.label]));
 
-  const select = (t: string) => sql`SELECT o.*, w.name AS owner_name, c.name AS customer_name, c.phone AS customer_phone, coalesce(p.name, o.plan_key) AS plan_name,
+  const select = (t: string) => sql`SELECT o.*, w.name AS owner_name, c.name AS customer_name, c.phone AS customer_phone, coalesce(p.name, o.plan_key) AS plan_name, coalesce(z.name, '') AS size_name,
       s.first_date, s.last_date, s.next_date, coalesce(s.remaining, 0) AS remaining
     FROM orders o JOIN customers c ON c.id = o.customer_id
     LEFT JOIN users w ON w.id = o.owner_id
     LEFT JOIN plans p ON p.organization_id = o.organization_id AND p.key = o.plan_key
+    LEFT JOIN portion_sizes z ON z.organization_id = o.organization_id AND z.key = o.tier
     LEFT JOIN ${span(t)} s ON s.order_id = o.id`;
 
   const toRow = (r: Raw, labels: Map<string, string>): OrderRow => ({
@@ -156,6 +159,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
     planKey: r.plan_key as string,
     planName: r.plan_name as string,
     tier: r.tier as string,
+    sizeName: r.size_name as string,
     meals: r.meals as string,
     mealsLabel: pickLabel(labels, r.meals as string),
     days: r.days as number,

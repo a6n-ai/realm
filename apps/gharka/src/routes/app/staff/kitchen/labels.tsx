@@ -14,7 +14,7 @@ import { errorText } from "../../../../lib/error-copy";
 import { kitchenSearch } from "../../../../lib/kitchen/schemas";
 import { dayListFn } from "../../../../lib/menu/menu.fns";
 import type { DayWarning } from "../../../../lib/menu/service";
-import { fromIso, PORTIONS, TIER_OF } from "../../../../lib/plan-builder";
+import { fromIso } from "../../../../lib/plan-builder";
 
 export const Route = createFileRoute("/app/staff/kitchen/labels")({
   validateSearch: kitchenSearch,
@@ -29,8 +29,7 @@ export const Route = createFileRoute("/app/staff/kitchen/labels")({
 });
 
 const fullDay = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-const tierLabel = (tier: string) => PORTIONS.find((p) => TIER_OF[p.id] === tier)?.label ?? tier;
-const sizeOf = (o: { planName: string; tier: string }) => `${o.planName} · ${tierLabel(o.tier)}`;
+const sizeOf = (o: { planName: string; sizeName: string }) => [o.planName, o.sizeName].filter(Boolean).join(" · ");
 const WARNING: Record<DayWarning["reason"], (meal: string | null) => string> = {
   no_meal_size: () => "the order has no meal size",
   not_released: () => "the week is not released",

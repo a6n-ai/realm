@@ -63,7 +63,7 @@ async function seedOrder(id: string, name: string, mealSize: string | null, date
   await run(
     `insert into orders (id, created_at, updated_at, organization_id, customer_id, plan_key, tier, meals, days, start_date, price_per_day, total, meal_size_id)
      values (?, 1, 1, ?, ?, ?, ?, ?, 1, ?, 1, 1, ?)`,
-    id, TEST_ORG, `cus_${id}`, plan, tier[0].toUpperCase(), meals, date, size,
+    id, TEST_ORG, `cus_${id}`, plan, tier, meals, date, size,
   );
   await run(
     `insert into deliveries (id, created_at, updated_at, organization_id, order_id, date, status, cutoff_at) values (?, 1, 1, ?, ?, ?, ?, 1)`,
@@ -373,11 +373,11 @@ test("the day list gives each order its dish and grams, and a vegetarian order n
   expect(await svc().release(MONDAY, owner)).toEqual({ ok: true });
   const list = await svc().dayList(TUESDAY);
   expect(list.released).toBe(true);
-  expect(list.rows.map((r) => [r.customerName, r.planKey, r.tier, r.category, r.code, r.grams])).toEqual([
-    ["Bilal", "balanced", "L", "lunch", "D01-LN-N1", 115],
-    ["Bilal", "balanced", "L", "dinner", "D01-DN-N1", 115],
-    ["Vera", "vegetarian", "M", "lunch", "D01-LN-V1", 100],
-    ["Vera", "vegetarian", "M", "dinner", "D01-DN-V1", 100],
+  expect(list.rows.map((r) => [r.customerName, r.planKey, r.tier, r.sizeName, r.category, r.code, r.grams])).toEqual([
+    ["Bilal", "balanced", "large", "Large", "lunch", "D01-LN-N1", 115],
+    ["Bilal", "balanced", "large", "Large", "dinner", "D01-DN-N1", 115],
+    ["Vera", "vegetarian", "medium", "Medium", "lunch", "D01-LN-V1", 100],
+    ["Vera", "vegetarian", "medium", "Medium", "dinner", "D01-DN-V1", 100],
   ]);
   expect(list.warnings.map((w) => [w.customerName, w.reason])).toEqual([["Xan", "no_meal_size"]]);
   expect(list.totals.map((t) => [t.code, t.portions, t.grams])).toEqual([
@@ -444,7 +444,7 @@ test("menus and the day list never cross kitchens", async () => {
 });
 
 test("without the names permission the day list keeps meals and grams but names no customer", () => {
-  const who = { orderId: "o1", customerId: "c1", customerName: "Vera", planKey: "veg", planName: "Veg", tier: "M", meals: "ld" };
+  const who = { orderId: "o1", customerId: "c1", customerName: "Vera", planKey: "veg", planName: "Veg", tier: "medium", sizeName: "Medium", meals: "ld" };
   const list: DayList = {
     date: TUESDAY,
     released: true,

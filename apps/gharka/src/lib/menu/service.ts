@@ -32,7 +32,7 @@ export type Week = {
 };
 export type CategoryDish = { id: string; code: string; name: string; veg: boolean; option: string; cycleDay: number; planKeys: string[] };
 /** The names are null for someone without `kitchen:labels`. */
-type Customer = { orderId: string; customerId: string | null; customerName: string | null; planKey: string; planName: string; tier: string; meals: string };
+type Customer = { orderId: string; customerId: string | null; customerName: string | null; planKey: string; planName: string; tier: string; sizeName: string; meals: string };
 export type DayRow = Customer & { category: string; categoryLabel: string; dishId: string; code: string; dishName: string; grams: number };
 export type DayWarning = Customer & { reason: "no_meal_size" | "not_released" | "no_item" | "no_dish"; category: string | null; categoryLabel: string | null };
 export type DishTotal = { dishId: string; code: string; name: string; category: string; portions: number; grams: number };
@@ -401,11 +401,12 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
         WHERE dl.organization_id = ${org} AND dl.date = ${day} AND dl.status = 'scheduled'`;
       const [orders, sizeItems, times, menu, grams, choices] = await Promise.all([
         db.all<Customer & { mealSizeId: string | null; mealPlanId: string | null; mealPlanKey: string | null; vegOnly: number | null }>(
-          sql`SELECT o.id AS orderId, c.id AS customerId, c.name AS customerName, o.plan_key AS planKey, coalesce(p.name, o.plan_key) AS planName, o.tier, o.meals,
+          sql`SELECT o.id AS orderId, c.id AS customerId, c.name AS customerName, o.plan_key AS planKey, coalesce(p.name, o.plan_key) AS planName, o.tier, coalesce(z.name, '') AS sizeName, o.meals,
               m.id AS mealSizeId, mp.id AS mealPlanId, mp.key AS mealPlanKey, mp.veg_only AS vegOnly
             FROM deliveries dl JOIN orders o ON o.id = dl.order_id AND o.organization_id = dl.organization_id
             JOIN customers c ON c.id = o.customer_id AND c.organization_id = o.organization_id
             LEFT JOIN plans p ON p.organization_id = o.organization_id AND p.key = o.plan_key
+            LEFT JOIN portion_sizes z ON z.organization_id = o.organization_id AND z.key = o.tier
             LEFT JOIN meal_sizes m ON m.id = o.meal_size_id AND m.organization_id = o.organization_id
             LEFT JOIN plans mp ON mp.id = m.plan_id AND mp.organization_id = m.organization_id
             WHERE dl.organization_id = ${org} AND dl.date = ${day} AND dl.status = 'scheduled'

@@ -9,7 +9,7 @@ import { BoxIcon, MapPinIcon, PencilIcon, PlusIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { AddressDialog, CustomerDialog } from "../../../../components/customers/forms";
 import { NewOrderDialog } from "../../../../components/orders/new-order";
-import { shortDate, tierLabel } from "../../../../components/orders/format";
+import { shortDate } from "../../../../components/orders/format";
 import { EstimateButton } from "../../../../components/estimate/estimate-dialog";
 import { PageHeader } from "../../../../components/shell/page-header";
 import { ordersFn } from "../../../../lib/orders/orders.fns";
@@ -150,7 +150,7 @@ function CustomerPage() {
                   <li key={o.id}>
                     <ConsoleLink to={`/app/staff/orders/${o.id}`} className="grid gap-0.5 py-2 text-sm hover:bg-muted/50">
                       <span className="flex items-center justify-between gap-2 font-medium">
-                        {o.planName}, {tierLabel(o.tier)}
+                        {[o.planName, o.sizeName].filter(Boolean).join(", ")}
                         <span className="font-mono text-xs tabular-nums">{formatAed(o.totalAed)}</span>
                       </span>
                       <span className="text-xs text-muted-foreground">

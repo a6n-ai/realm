@@ -8,7 +8,7 @@ import { Button } from "@foundry/ui/admin/button";
 import { cn } from "@foundry/ui/cn";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
-import { OrderStatus, PaymentStatus, shortDate, tierLabel } from "../../../../components/orders/format";
+import { OrderStatus, PaymentStatus, shortDate } from "../../../../components/orders/format";
 import { PageHeader } from "../../../../components/shell/page-header";
 import { errorText } from "../../../../lib/error-copy";
 import { cancelOrderFn, orderFn, pauseDayFn, resumeDayFn, startOrderFn } from "../../../../lib/orders/orders.fns";
@@ -161,7 +161,7 @@ function OrderPage() {
                 </ConsoleLink>
                 {o.customerPhone ? <span className="block font-mono text-xs text-muted-foreground">{o.customerPhone}</span> : null}
               </Row>
-              <Row label="Plan">{`${o.planName}, ${tierLabel(o.tier)}`}</Row>
+              <Row label="Plan">{[o.planName, o.sizeName].filter(Boolean).join(", ")}</Row>
               <Row label="Meals">{o.mealsLabel}</Row>
               {o.deliveryWeekdays ? <Row label="Delivers">{deliveryDaysLabel({ ...DEFAULT_RULES, deliveryDays: dayNumbers(o.deliveryWeekdays) })}</Row> : null}
               <Row label="Dates">{`${shortDate(o.startDate)} – ${shortDate(o.lastDate)}`}</Row>
