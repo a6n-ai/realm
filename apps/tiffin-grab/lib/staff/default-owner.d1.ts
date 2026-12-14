@@ -1,3 +1,4 @@
+import { ValidationError } from "@foundry/commons";
 import { and, asc, desc, eq, inArray, isNull, ne, notExists, notInArray, or, sql, type SQL } from "drizzle-orm";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
@@ -106,4 +107,11 @@ export async function inquiryOwnerD1(db: Db, sourceId: string, sourceKey: string
     await saveCursor(db, cfg, sourceKey, cursorPublicId);
   }
   return (chosen?.id as unknown as string | undefined) ?? null;
+}
+
+/** The new-owner candidate for a reassignment: a real, active, non-system staff member of the default client. Anything else is refused (a customer or system account is never an owner). */
+export async function assignableOwnerD1(db: Db, ownerId: string): Promise<{ id: string; name: string }> {
+  const [owner] = await db.select({ id: s.users.id, name: s.users.name }).from(s.users).where(and(eq(s.users.id, ownerId), activeStaff(), await inDefaultClient(db))).limit(1);
+  if (!owner) throw new ValidationError("Unknown or ineligible owner");
+  return { id: owner.id, name: owner.name ?? "Staff" };
 }
