@@ -249,4 +249,6 @@ test("a file is read only through a message row the caller may see", async () =>
   for (const n of [-1, 2, 0.5, Number.NaN]) expect(await at(staff, reply.id, n)).toBeNull();
   expect(await at(asha, reply.id, 1)).toMatchObject({ key: `tickets/${id}/${reply.id}/1` });
   expect(await at(staff, note.id)).toMatchObject({ key: `tickets/${id}/${note.id}/0` });
+  await db().run(sql`UPDATE ticket_messages SET author_type = 'system' WHERE id = ${reply.id}`);
+  expect(await at(asha, reply.id)).toBeNull();
 });

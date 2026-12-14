@@ -90,7 +90,7 @@ export const readAttachments = (column: unknown): StoredAttachment[] => (typeof 
 
 /** Authorised through the message row, so a key is never built from the request. Null hides whether the file exists. */
 export async function fileAccess(db: CrmDb, who: Who, messageId: string, index: number): Promise<StoredAttachment | null> {
-  const own = who.kind === "customer" ? sql` AND t.customer_id = ${who.customerId} AND m.internal = 0` : sql``;
+  const own = who.kind === "customer" ? sql` AND t.customer_id = ${who.customerId} AND m.internal = 0 AND m.author_type IN ('customer', 'staff')` : sql``;
   const [row] = await db.all<{ attachments: string | null }>(sql`SELECT m.attachments FROM ticket_messages m JOIN tickets t ON t.id = m.ticket_id
     WHERE m.id = ${messageId} AND m.organization_id = ${who.organizationId} AND t.organization_id = ${who.organizationId}${own}`);
   return readAttachments(row?.attachments)[index] ?? null;
