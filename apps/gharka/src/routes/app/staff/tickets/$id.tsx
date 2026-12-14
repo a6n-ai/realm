@@ -16,7 +16,7 @@ import { Choice } from "../../../../components/customers/forms";
 import { PageHeader } from "../../../../components/shell/page-header";
 import { time } from "../../../../components/subscribe/support/parts";
 import { BubbleAttachments, FilePickerInput, PickedFiles } from "../../../../components/tickets/attachments";
-import { composerAction, toAttachments, withDayChips } from "../../../../components/tickets/chat";
+import { composerAction, dropPicksAcrossNote, toAttachments, withDayChips } from "../../../../components/tickets/chat";
 import { stopTyping, useRefreshOn } from "../../../../components/tickets/live";
 import { Stars } from "../../../../components/tickets/stars";
 import { errorText } from "../../../../lib/error-copy";
@@ -137,6 +137,7 @@ function ReplyForm({ ticket, channel, typing }: { ticket: TicketDetail; channel:
 
   function pick(next: MessageKind) {
     if (kind === "reply" && next !== "reply") stopTyping(channel);
+    dropPicksAcrossNote(composer, kind, next);
     setKind(next);
   }
 

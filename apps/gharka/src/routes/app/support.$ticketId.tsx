@@ -270,7 +270,7 @@ function Thread({ ticket }: { ticket: MyTicketDetail }) {
           Gharka is typing...
         </p>
       ) : null}
-      <div ref={end} className="scroll-mb-32" />
+      {ticket.canReply ? null : <div ref={end} className="scroll-mb-32" />}
       {ticket.canReply ? (
         <form
           onSubmit={(e) => {
@@ -295,6 +295,8 @@ function Thread({ ticket }: { ticket: MyTicketDetail }) {
               {composer.error}
             </p>
           ) : null}
+          {/* Under the composer, so the load scroll keeps all of it above the phone tab bar. */}
+          <div ref={end} className="-mt-2 scroll-mb-[calc(var(--tabbar-h,4rem)+1.5rem+env(safe-area-inset-bottom))] md:scroll-mb-16" />
         </form>
       ) : (
         <div className="flex flex-col gap-4">

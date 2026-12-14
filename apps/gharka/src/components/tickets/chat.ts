@@ -1,4 +1,5 @@
 import type { ChatMessage } from "@foundry/design-system";
+import type { MessageKind } from "../../lib/tickets/schemas";
 import type { StoredAttachment } from "../../lib/tickets/types";
 import { day } from "../subscribe/support/parts";
 
@@ -36,4 +37,16 @@ export function composerAction(send: (form: FormData) => Promise<{ ok: true } | 
     });
     if (!res.ok) throw new Error(why[res.code] ?? FAILED);
   };
+}
+
+/** A photo picked for an internal note must never go out to the customer, or the other way round. */
+export function dropPicksAcrossNote(
+  composer: { files: File[]; addFiles: (picked: FileList | null) => void; removeFile: (i: number) => void },
+  from: MessageKind,
+  to: MessageKind,
+) {
+  if ((from === "note") === (to === "note")) return;
+  // An empty pick is the hook's only way to clear its error. It re-sets the old files, so it goes before the removes.
+  composer.addFiles([] as unknown as FileList);
+  composer.files.forEach(() => composer.removeFile(0));
 }

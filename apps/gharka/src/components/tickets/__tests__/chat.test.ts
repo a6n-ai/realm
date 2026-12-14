@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { composerAction, toAttachments, TOO_LARGE, withDayChips } from "../chat";
+import { composerAction, dropPicksAcrossNote, toAttachments, TOO_LARGE, withDayChips } from "../chat";
 
 describe("chat", () => {
   test("one chip per calendar day, before that day's first message", () => {
@@ -34,5 +34,18 @@ describe("chat", () => {
       { thumbUrl: "/api/tickets/files/tms_1/0?thumb=1", href: "/api/tickets/files/tms_1/0", name: "a.png" },
       { thumbUrl: "/api/tickets/files/tms_1/1?thumb=1", href: "/api/tickets/files/tms_1/1", name: "b.jpg" },
     ]);
+  });
+
+  test("picked files and their error are dropped when the kind crosses the internal note boundary, only then", () => {
+    const run = (from: "reply" | "note" | "customer", to: "reply" | "note" | "customer") => {
+      let files = [new File([], "a.png"), new File([], "b.png")];
+      let error: string | null = "Each image must be 5 MB or smaller";
+      const snapshot = files;
+      // Like the hook: addFiles re-sets the render-time list, removeFile updates the latest one.
+      dropPicksAcrossNote({ files: snapshot, addFiles: () => { error = null; files = [...snapshot]; }, removeFile: (i) => { files = files.filter((_, j) => j !== i); } }, from, to);
+      return { left: files.length, error };
+    };
+    for (const [from, to] of [["note", "reply"], ["note", "customer"], ["reply", "note"], ["customer", "note"]] as const) expect(run(from, to)).toEqual({ left: 0, error: null });
+    for (const [from, to] of [["reply", "customer"], ["customer", "reply"], ["note", "note"]] as const) expect(run(from, to).left).toBe(2);
   });
 });
