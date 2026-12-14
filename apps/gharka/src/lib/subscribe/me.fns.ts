@@ -18,7 +18,7 @@ import { siteOrgId } from "../site-org";
 import { myTicket, myTickets, openTicket, replyToMine } from "../tickets/customer";
 import { customerReplySchema, openTicketSchema, ticketIdSchema } from "../tickets/schemas";
 import { createDraftService } from "../unfinished/service";
-import { currentCustomer } from "./current";
+import { currentCustomer, linkedCustomer } from "./current";
 import { changeMyDay, changeMyDays, chooseMyDish, myDayMeals, linkedId, myDeliveries, myPlans, type MyPlan, overlaps, placeOrder, type Profile, profileOf, saveDelivery } from "./customer";
 import { changeDaySchema, changeDaysSchema, chooseDishSchema, myDaySchema, deliverySchema, ordersDeliveriesSchema, overlapSchema, placeOrderSchema } from "./schemas";
 
@@ -157,18 +157,9 @@ export const changeMyDayFn = createServerFn({ method: "POST" })
     }),
   );
 
-// Support: the customer id always comes from the session link, and a ticket that is not theirs answers as if it did not exist.
-const linkedOnly = async () => {
-  const user = await getSession(env, getRequestHeaders());
-  const db = depsFor(env).db;
-  const org = user && (await siteOrgId(db));
-  const customerId = org && (await linkedId(db, org, user.id));
-  return org && customerId ? { db, org, customerId, user } : null;
-};
-
 export const myTicketsFn = createServerFn({ method: "GET" }).handler(() =>
   open(async () => {
-    const me = await linkedOnly();
+    const me = await linkedCustomer(env, getRequestHeaders());
     return me ? myTickets(me.db, me.org, me.customerId) : [];
   }),
 );
@@ -177,7 +168,7 @@ export const myTicketFn = createServerFn({ method: "GET" })
   .validator(validate(ticketIdSchema))
   .handler(({ data }) =>
     open(async () => {
-      const me = await linkedOnly();
+      const me = await linkedCustomer(env, getRequestHeaders());
       return me ? myTicket(me.db, me.org, me.customerId, data.id) : null;
     }),
   );
@@ -187,7 +178,7 @@ export const openTicketFn = createServerFn({ method: "POST" })
   .handler(({ data }) =>
     open(async () => {
       checkCustomerOrigin(env, getRequestHeaders());
-      const me = await linkedOnly();
+      const me = await linkedCustomer(env, getRequestHeaders());
       if (!me) return { ok: false as const, code: "signed_out" as const };
       return openTicket(me.db, me.org, me.customerId, me.user.id, data);
     }),
@@ -198,7 +189,7 @@ export const replyTicketFn = createServerFn({ method: "POST" })
   .handler(({ data }) =>
     open(async () => {
       checkCustomerOrigin(env, getRequestHeaders());
-      const me = await linkedOnly();
+      const me = await linkedCustomer(env, getRequestHeaders());
       if (!me) return { ok: false as const, code: "signed_out" as const };
       return replyToMine(me.db, me.org, me.customerId, me.user, data);
     }),
