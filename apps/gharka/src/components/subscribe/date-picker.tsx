@@ -60,6 +60,7 @@ export function StartDate({ value, days, rules, earliest, onPick }: { value: str
         )}
       </div>
       <div className="flex flex-col gap-2">
+        <p className="type-caption text-muted-foreground">Or tap any date below to start on that day.</p>
         <div className="flex items-center justify-between">
           <button type="button" aria-label="Previous month" disabled={view <= earliest} onClick={() => setView(addMonths(view, -1))} className={ARROW}>
             <ChevronLeft aria-hidden className="size-4" />
@@ -97,7 +98,7 @@ export function StartDate({ value, days, rules, earliest, onPick }: { value: str
                 className={cn(
                   "flex size-9 items-center justify-center rounded-full type-label tabular-nums transition-colors sm:size-10",
                   RING,
-                  eats ? "bg-brand font-semibold text-brand-foreground" : "enabled:hover:bg-muted disabled:text-muted-foreground disabled:opacity-40",
+                  eats ? "bg-brand font-semibold text-brand-foreground" : "enabled:border enabled:border-border enabled:hover:bg-muted disabled:text-muted-foreground disabled:opacity-40",
                   first && "font-bold ring-2 ring-brand ring-offset-2 ring-offset-card",
                 )}
               >
