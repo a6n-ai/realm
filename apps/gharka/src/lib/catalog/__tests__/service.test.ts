@@ -268,7 +268,7 @@ test("a dish gets a plan only once that plan has recipe lines, and offeredTo fol
   expect(await offered(code)).toEqual([]);
 });
 
-test("a recipe save replaces one plan's lines and fills Small and Large from the tier factors", async () => {
+test("a recipe save replaces one plan's lines and keeps Small and Large equal to Medium", async () => {
   const ingredientId = await idli();
   const lines = [
     { ingredientId, role: "C" as const, grams: 100 },
@@ -276,8 +276,8 @@ test("a recipe save replaces one plan's lines and fills Small and Large from the
   ];
   expect(await svc().saveRecipe({ dishId: await idliDish(), planKey: "balanced", lines }, owner)).toEqual({ ok: true });
   expect(await recipe("D01-BF-V1", "balanced")).toEqual([
-    { grams_s: 850, grams_m: 1000, grams_l: 1150, role: "C" },
-    { grams_s: 106, grams_m: 125, grams_l: 144, role: "F" },
+    { grams_s: 1000, grams_m: 1000, grams_l: 1000, role: "C" },
+    { grams_s: 125, grams_m: 125, grams_l: 125, role: "F" },
   ]);
   expect(await recipe("D01-BF-V1", "vegetarian")).toEqual([{ grams_s: 550, grams_m: 650, grams_l: 755, role: "C" }]);
   expect(await audits("recipe.update")).toBe(1);

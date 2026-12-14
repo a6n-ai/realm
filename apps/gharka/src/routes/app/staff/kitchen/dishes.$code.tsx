@@ -14,7 +14,6 @@ import { Choice, Field } from "../../../../components/customers/forms";
 import { DishDialog } from "../../../../components/kitchen/dish-dialog";
 import { aed, VegMark } from "../../../../components/kitchen/format";
 import { LINK, TAB_LINK } from "../../../../components/link-class";
-import { tierLabel } from "../../../../components/orders/format";
 import { EmptyState } from "../../../../components/page/empty-state";
 import { FormDialog } from "../../../../components/page/form-dialog";
 import { Panel } from "@foundry/ui/admin/panel";
@@ -22,7 +21,7 @@ import { saveRecipeFn, setDishPlansFn } from "../../../../lib/catalog/catalog.fn
 import { RECIPE_ROLES, type RecipeRole } from "../../../../lib/catalog/schemas";
 import { errorText } from "../../../../lib/error-copy";
 import { ingredientsFn, kitchenDishFn } from "../../../../lib/kitchen/kitchen.fns";
-import { dishSearch, tierSchema } from "../../../../lib/kitchen/schemas";
+import { dishSearch } from "../../../../lib/kitchen/schemas";
 import { type DishDetail, type IngredientRow, pickableIngredients, type PlanRow } from "../../../../lib/kitchen/service";
 
 export const Route = createFileRoute("/app/staff/kitchen/dishes/$code")({
@@ -44,7 +43,7 @@ const ROLE: Record<RecipeRole, string> = { C: "Carb", F: "Flavour", P: "Protein"
 
 function DishPage() {
   const data = Route.useLoaderData();
-  const { date, tier, from } = Route.useSearch();
+  const { date, from } = Route.useSearch();
   const [editing, setEditing] = useState<"dish" | "plans" | null>(null);
   const [recipe, setRecipe] = useState<PlanRow | null>(null);
   if (!data) return <DeniedState />;
@@ -95,9 +94,9 @@ function DishPage() {
         <p className="text-sm text-muted-foreground">{offered.length ? `Plans: ${offered.map((p) => p.name).join(", ")}` : "Not on any plan yet."}</p>
         {dish.description ? <p className="max-w-2xl text-sm">{dish.description}</p> : null}
         <nav aria-label="Portion" className="flex gap-1">
-          {tierSchema.options.map((t) => (
-            <ConsoleLink key={t} to={`/app/staff/kitchen/dishes/${dish.code}`} search={{ date, from, tier: t }} data-active={t === tier} aria-current={t === tier ? "page" : undefined} className={TAB_LINK}>
-              {tierLabel(t)}
+          {data.sizes.map((s) => (
+            <ConsoleLink key={s.key} to={`/app/staff/kitchen/dishes/${dish.code}`} search={{ date, from, tier: s.key }} data-active={s.key === data.tier} aria-current={s.key === data.tier ? "page" : undefined} className={TAB_LINK}>
+              {s.name}
             </ConsoleLink>
           ))}
         </nav>
@@ -144,9 +143,7 @@ function DishPage() {
                 columns={[
                   { header: "Ingredient", kind: "name", cell: (l) => l.ingredient },
                   { header: "Role", cell: (l) => ROLE[l.role as RecipeRole] ?? l.role },
-                  { header: "S", numeric: true, cell: (l) => `${l.gramsS} g` },
-                  { header: "M", numeric: true, cell: (l) => `${l.gramsM} g` },
-                  { header: "L", numeric: true, cell: (l) => `${l.gramsL} g` },
+                  ...data.sizes.map((s) => ({ header: s.name, numeric: true, cell: (l: DishDetail["lines"][number]) => `${l.grams[s.key]} g` })),
                 ]}
               />
             </Panel>
@@ -186,7 +183,7 @@ function PlansDialog({ dish, plans, onClose }: { dish: DishDetail; plans: PlanRo
 }
 
 function RecipeDialog({ dish, plan, ingredients, onClose }: { dish: DishDetail; plan: PlanRow; ingredients: IngredientRow[]; onClose: () => void }) {
-  const [lines, setLines] = useState(() => dish.lines.filter((l) => l.planKey === plan.key).map((l, key) => ({ key, ingredientId: l.ingredientId, role: l.role, grams: String(l.grams) })));
+  const [lines, setLines] = useState(() => dish.lines.filter((l) => l.planKey === plan.key).map((l, key) => ({ key, ingredientId: l.ingredientId, role: l.role, grams: String(l.base) })));
   type Draft = (typeof lines)[number];
   const change = (key: number, patch: Partial<Draft>) => setLines(lines.map((l) => (l.key === key ? { ...l, ...patch } : l)));
   const inRecipe = dish.lines.filter((l) => l.planKey === plan.key).map((l) => l.ingredientId);
@@ -198,7 +195,7 @@ function RecipeDialog({ dish, plan, ingredients, onClose }: { dish: DishDetail; 
   return (
     <FormDialog
       title={`${plan.name} recipe`}
-      description="Grams in one serving, the Medium recipe. Saving with no lines takes the dish off this plan."
+      description="Grams in one serving, at scale 1.00. Saving with no lines takes the dish off this plan."
       run={async () => {
         if (lines.some((l) => !l.role)) return { ok: false as const, code: "invalid", message: "Pick a role for every ingredient." };
         return saveRecipeFn({ data: { dishId: dish.id, planKey: plan.key, lines: lines.map((l) => ({ ingredientId: l.ingredientId, role: l.role as RecipeRole, grams: Number(l.grams) })) } });

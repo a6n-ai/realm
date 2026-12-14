@@ -4,7 +4,7 @@ import { customAlphabet } from "nanoid";
 import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
 import { calorieRange, type Line, servingsOf, totals } from "../kitchen/nutrition";
-import { categoryOptions, SLOTS, tierFactors } from "../kitchen/service";
+import { categoryOptions, SLOTS } from "../kitchen/service";
 import { createMealTimeService } from "../meal-times/service";
 import { pickPrice, saleHint, validPicks } from "../orders/meal-pick";
 import { activeMealSizesUsing, createPortionSizeService } from "../portion-sizes/service";
@@ -556,10 +556,9 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
     async saveRecipe(input: RecipeInput, actor: Actor): Promise<CatalogResult> {
       const dish = await dishOf(input.dishId);
       if (!dish) return notFound;
-      const [all, ingredients, factors] = await Promise.all([
+      const [all, ingredients] = await Promise.all([
         plans(),
         db.all<{ id: string; veg: number }>(sql`SELECT id, veg FROM ingredients WHERE organization_id = ${org}`),
-        tierFactors(db, org),
       ]);
       const plan = all.find((p) => p.key === input.planKey);
       const veg = new Map(ingredients.map((i) => [i.id, Boolean(i.veg)]));
@@ -572,10 +571,10 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
         sql`DELETE FROM recipe_lines WHERE dish_id = ${input.dishId} AND plan_key = ${plan.key} AND organization_id = ${org}`,
         ...input.lines.map((l, i) => {
           const grams = Math.round(l.grams * 10);
-          // Small and Large are stored for the record only; portions are worked out from the Medium grams.
+          // grams_s and grams_l are unused: every portion size is worked out from grams_m.
           return sql`INSERT INTO recipe_lines (id, created_at, created_by, updated_at, updated_by, organization_id, dish_id, plan_key, role, ingredient_id, grams_s, grams_m, grams_l, sort_order)
             VALUES (${newId("rcl")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${input.dishId}, ${plan.key}, ${l.role}, ${l.ingredientId},
-              ${Math.round(grams * factors.S)}, ${grams}, ${Math.round(grams * factors.L)}, ${i + 1})`;
+              ${grams}, ${grams}, ${grams}, ${i + 1})`;
         }),
         ...(input.lines.length
           ? []

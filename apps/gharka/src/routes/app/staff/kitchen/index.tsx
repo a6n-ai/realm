@@ -160,7 +160,7 @@ function WeekView({ week, canEdit, cycleDays, date }: { week: Week; canEdit: boo
                       rows={items}
                       rowKey={(i) => i.id}
                       rowLabel={(i) => i.name}
-                      rowHref={(i) => ({ to: "/app/staff/kitchen/dishes/$code", params: { code: i.code }, search: { tier: "M", date: shown.date } })}
+                      rowHref={(i) => ({ to: "/app/staff/kitchen/dishes/$code", params: { code: i.code }, search: { date: shown.date } })}
                       menu={(i) => [
                         { label: "Make default", hidden: !canEdit || i.isDefault, onSelect: () => itemAction(() => setDefaultMenuItemFn({ data: { id: i.id } }), "Default changed") },
                         { label: "Change dish", hidden: !canEdit, onSelect: () => setReplacing(i) },

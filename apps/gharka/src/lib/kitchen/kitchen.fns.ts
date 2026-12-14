@@ -2,9 +2,10 @@ import { createServerFn } from "@tanstack/react-start";
 import { env } from "cloudflare:workers";
 import { depsFor } from "../deps";
 import { read, refusing, WRITE } from "../guarded.fns";
+import { createPortionSizeService } from "../portion-sizes/service";
 import { validate } from "../schemas";
 import { dishCodeSchema, editIngredientSchema, ingredientSchema, updateIngredientSchema } from "./schemas";
-import { categoryOptions, createKitchenService } from "./service";
+import { categoryOptions, createKitchenService, resolveSize } from "./service";
 
 const svc = (organizationId: string) => createKitchenService(depsFor(env).db, organizationId);
 
@@ -13,9 +14,13 @@ export const kitchenDishFn = createServerFn({ method: "GET" })
   .handler(({ data }) =>
     read("kitchen:read", async (actor) => {
       const k = svc(actor.organizationId);
+      const sizes = (await createPortionSizeService(depsFor(env).db, actor.organizationId).list()).filter((s) => s.active);
+      const tier = resolveSize(sizes, data.tier);
       return {
+        sizes,
+        tier,
         plans: await k.plans(),
-        dish: await k.dish(data.code, data.tier),
+        dish: await k.dish(data.code, tier),
         categories: await categoryOptions(depsFor(env).db, actor.organizationId),
         canEdit: actor.permissions.includes("kitchen:update"),
       };
