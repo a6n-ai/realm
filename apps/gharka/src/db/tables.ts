@@ -577,15 +577,19 @@ const durationPackages = defineTable(
   {
     ...c.updatable("dur"),
     organizationId: orgRef().notNull(),
-    // Delivery days in the plan: a month is 26, not four weeks.
+    // The length number, counted in `unit`; delivery days are derived (lib/order-periods).
     days: c.int("days").notNull().default(1),
     label: c.string("label", 40),
+    unit: c.string("unit", 8).notNull().default("days"),
+    daySets: c.json<string[][]>("day_sets").notNull().default([["mon", "tue", "wed", "thu", "fri", "sat"]]),
+    maxCount: c.int("max_count").notNull().default(1),
+    sortOrder: c.int("sort_order").notNull().default(0),
     maxPauses: c.int("max_pauses"),
     maxPauseDaysTotal: c.int("max_pause_days_total"),
     maxPauseStretchDays: c.int("max_pause_stretch_days"),
     active: c.bool("active").notNull().default(true),
   },
-  (t) => [unique("duration_packages_org_days_uq").on(t.organizationId, t.days)],
+  (t) => [unique("duration_packages_org_label_uq").on(t.organizationId, t.label)],
 );
 
 const categorySwapPairs = defineTable(
@@ -1040,6 +1044,9 @@ const checkoutDrafts = defineTable(
     meals: c.string("meals", 200).notNull(),
     freq: c.string("freq", 64),
     days: c.int("days").notNull(),
+    periodId: c.string("period_id", 64),
+    periodCount: c.int("period_count"),
+    weekdays: c.string("weekdays", 40),
     createdAt: c.time("created_at").notNull(),
     updatedAt: c.time("updated_at").notNull(),
     dismissedAt: c.time("dismissed_at"),
