@@ -26,6 +26,11 @@ export const editIngredientSchema = ingredientSchema.extend({ id: z.string().min
 // URL search params for the week screen and the day list. No date means today.
 export const kitchenSearch = z.object({ date: z.iso.date().optional().catch(undefined) });
 
+// The day list's tabs; no view means kitchen counts.
+export const LABEL_VIEWS = ["kitchen", "packing", "deliveries", "labels"] as const;
+export type LabelView = (typeof LABEL_VIEWS)[number];
+export const labelsSearch = kitchenSearch.extend({ view: z.enum(LABEL_VIEWS).optional().catch(undefined) });
+
 // `from` is set by the Dishes list, `date` by the week screen, so the dish page can lead back.
 export const dishSearch = kitchenSearch.extend({ tier: sizeKeySchema.optional().catch(undefined), from: z.literal("dishes").optional().catch(undefined) });
 

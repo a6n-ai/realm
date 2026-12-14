@@ -74,7 +74,7 @@ async function seedOrder(id: string, name: string, mealSize: string | null, date
 beforeAll(applyMigrations);
 beforeEach(async () => {
   await env.DB.batch([
-    ...["meal_selections", "menu_items", "menu_weeks", "deliveries", "order_activity", "orders", "customers", "app_settings", "holidays"].map((t) => env.DB.prepare(`delete from ${t}`)),
+    ...["meal_selections", "menu_items", "menu_weeks", "deliveries", "order_activity", "orders", "customer_addresses", "customers", "app_settings", "holidays"].map((t) => env.DB.prepare(`delete from ${t}`)),
     ...clearCatalogueStmts(),
     env.DB.prepare("delete from users"),
     env.DB.prepare("insert into users (id, name, email, status, created_at, updated_at) values ('usr_o', 'Olive', 'o@x.io', 'active', 1, 1)"),
@@ -413,6 +413,27 @@ test("the day list cooks only the picked meal times", async () => {
   expect((await svc().dayList(TUESDAY)).warnings.map((w) => [w.customerName, w.reason, w.category])).toEqual([["Bilal", "no_dish", "breakfast"]]);
 });
 
+test("each row carries the label: phone, saved address or typed address, notes and dietary needs", async () => {
+  await deliverOn(2);
+  await seedDayOne();
+  await svc().fill(MONDAY, owner);
+  await seedOrder("ord_a", "Asha", "balanced-medium-full");
+  await seedOrder("ord_b", "Bilal", "balanced-medium-full");
+  await run("update customers set phone = '0501112233', dietary = 'No nuts' where id = 'cus_ord_a'");
+  await run(
+    `insert into customer_addresses (id, created_at, updated_at, organization_id, customer_id, building, street, area, emirate, instructions) values ('cad_a', 1, 1, ?, 'cus_ord_a', 'Villa 9', 'Palm St', 'Jumeirah', 'Dubai', 'Blue gate')`,
+    TEST_ORG,
+  );
+  await run("update orders set address_id = 'cad_a', notes = 'Ring twice' where id = 'ord_a'");
+  await run("update orders set address_text = 'Flat 2, Marina' where id = 'ord_b'");
+  await svc().release(MONDAY, owner);
+  const list = await svc().dayList(TUESDAY);
+  expect(list.rows.find((r) => r.orderId === "ord_a")).toMatchObject({
+    phone: "0501112233", address: "Villa 9, Palm St (Blue gate)", area: "Jumeirah", emirate: "Dubai", notes: "Ring twice", dietary: "No nuts",
+  });
+  expect(list.rows.find((r) => r.orderId === "ord_b")).toMatchObject({ phone: null, address: "Flat 2, Marina", area: null, emirate: null });
+});
+
 test("a picked meal time the size has no item for is warned about, and the rest is cooked", async () => {
   await deliverOn(2);
   await seedDayOne();
@@ -445,8 +466,11 @@ test("menus and the day list never cross kitchens", async () => {
   expect(await other.dayList(TUESDAY)).toMatchObject({ rows: [], warnings: [] });
 });
 
-test("without the names permission the day list keeps meals and grams but names no customer", () => {
-  const who = { orderId: "o1", customerId: "c1", customerName: "Vera", planKey: "veg", planName: "Veg", tier: "medium", sizeName: "Medium", meals: "ld" };
+test("without the names permission the day list keeps meals and grams but names no customer and gives no address", () => {
+  const who = {
+    orderId: "o1", customerId: "c1", customerName: "Vera", phone: "0501112233", address: "Villa 9, Palm St", area: "Jumeirah", emirate: "Dubai",
+    notes: "Leave at gate", dietary: "No nuts", planKey: "veg", planName: "Veg", tier: "medium", sizeName: "Medium", meals: "ld",
+  };
   const list: DayList = {
     date: TUESDAY,
     released: true,
@@ -455,7 +479,7 @@ test("without the names permission the day list keeps meals and grams but names 
     totals: [],
   };
   const hidden = withoutNames(list);
-  expect(JSON.stringify(hidden)).not.toMatch(/Vera|c1/);
+  expect(JSON.stringify(hidden)).not.toMatch(/Vera|c1|0501112233|Villa|Jumeirah|Dubai|gate|nuts/);
   expect(hidden.rows[0]).toMatchObject({ customerName: null, customerId: null, orderId: "o1", dishName: "Dal", grams: 200 });
   expect(hidden.warnings[0]).toMatchObject({ customerName: null, reason: "no_dish" });
 });
