@@ -15,7 +15,7 @@ import { ONGOING } from "@/lib/orders/status";
 import { isStaffRole } from "@/lib/roles";
 import { STAFF_TURN_STATUSES, STATUS_LABEL } from "@/lib/support/ticket-status";
 import { categoryLabel, isValidPair, subcategoryLabel, type TicketCategoryValue } from "@/lib/support/ticket-taxonomy";
-import { orgScope, sees, type Visible } from "@/lib/tenant/org-scope";
+import { orgScope, sees, type Visible } from "@/lib/tenant/org-scope.d1";
 
 export type TicketRow = typeof s.tickets.$inferSelect;
 export type TicketStatus = TicketRow["status"];

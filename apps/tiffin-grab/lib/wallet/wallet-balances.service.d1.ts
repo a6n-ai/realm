@@ -1,7 +1,7 @@
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import { customerVisible } from "@/lib/tenant/customer-scope.d1";
-import { noVisibleOrgs, type Visible } from "@/lib/tenant/org-scope";
+import { noVisibleOrgs, type Visible } from "@/lib/tenant/org-scope.d1";
 import { pageOrder } from "@foundry/database";
 import { pageOffset } from "@foundry/design-system/filters/parse-filter-state";
 import { and, desc, eq, gt, gte, lte, ne, or, sql, type SQL } from "drizzle-orm";

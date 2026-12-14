@@ -7,7 +7,7 @@ import * as s from "@/db/d1/schema";
 import { APP_DEFAULTS } from "@/db/schema/app-defaults";
 import { appTodayIso } from "@/lib/dates/today";
 import { RUNNING_OR_DONE } from "@/lib/orders/status";
-import { orgScope, noVisibleOrgs, sees, type Visible } from "@/lib/tenant/org-scope";
+import { orgScope, noVisibleOrgs, sees, type Visible } from "@/lib/tenant/org-scope.d1";
 import { withOrderLock } from "@/lib/orders/order-lock.d1";
 import { rescheduleDelivery } from "./calendar/reschedule";
 import type { CalendarDeps, SyncedStop } from "./calendar/deps";

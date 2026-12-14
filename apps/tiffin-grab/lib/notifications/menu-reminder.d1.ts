@@ -16,7 +16,7 @@ import { commit } from "@/lib/menu/batch.d1";
 import { sentKeysWithPrefix } from "@/lib/notifications/dedupe-prefix.d1";
 import { noticeStatementsD1 } from "@/lib/notifications/enqueue.d1";
 import { assertCustomerVisible } from "@/lib/tenant/customer-scope.d1";
-import { noVisibleOrgs, type Visible } from "@/lib/tenant/org-scope";
+import { noVisibleOrgs, type Visible } from "@/lib/tenant/org-scope.d1";
 
 export const MENU_REMINDER_KEY = "menu_reminder";
 const SLICE = 50;

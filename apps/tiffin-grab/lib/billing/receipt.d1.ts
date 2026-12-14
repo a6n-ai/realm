@@ -9,7 +9,7 @@ import { isWordpressImport } from "@/lib/orders/wordpress-import";
 import { CAPTURED, inStatuses, PAID, UNPAID } from "@/lib/payments/status";
 import { getBrandOrganizationAddress } from "@/lib/services/organizations.service.d1";
 import { getAppSettingsD1 } from "@/lib/settings/settings.d1";
-import { noVisibleOrgs, orgScope, type Visible } from "@/lib/tenant/org-scope";
+import { noVisibleOrgs, orgScope, type Visible } from "@/lib/tenant/org-scope.d1";
 import { round2 } from "@foundry/commons/util/money";
 import { and, asc, eq, sql } from "drizzle-orm";
 

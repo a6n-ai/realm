@@ -12,7 +12,7 @@ import type { CalendarDeps } from "@/lib/deliveries/calendar/deps";
 import { fillDelivery, saveMeals as saveMealsOnCalendar, type MealPickInput } from "@/lib/deliveries/calendar/picks";
 import { chunks } from "@/lib/menu/batch.d1";
 import { splitMeals, type MealCount } from "@/lib/menu/split-meals";
-import { orgScope, type Visible } from "@/lib/tenant/org-scope";
+import { orgScope, type Visible } from "@/lib/tenant/org-scope.d1";
 
 export { clearRemovedDishes, fillDelivery, type FillResult, type MealPickInput } from "@/lib/deliveries/calendar/picks";
 

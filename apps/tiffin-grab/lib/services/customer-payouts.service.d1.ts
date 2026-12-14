@@ -11,7 +11,7 @@ import { DEFAULT_GRANT_REASON, walletCreditedDefaults } from "@/lib/notification
 import { grantCreditStmts, grantedUserIds } from "@/lib/wallet/wallet.d1";
 import { appTodayIso } from "@/lib/dates/today";
 import { customerVisible } from "@/lib/tenant/customer-scope.d1";
-import { noVisibleOrgs, type Visible } from "@/lib/tenant/org-scope";
+import { noVisibleOrgs, type Visible } from "@/lib/tenant/org-scope.d1";
 
 export const MAX_REVIEW_ROWS = 2000;
 export type RevenueOp = ">" | "<" | "=";

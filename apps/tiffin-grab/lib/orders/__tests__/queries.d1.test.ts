@@ -170,7 +170,7 @@ describe("queries.d1 badge counters and ordersListWhere", () => {
       inList("mealSize", [size!.key]),
       inList("zone", ["NorthZoneQ"]),
       inList("org", [m1.org.id]),
-      condOr({ field: "email", operator: "ilike", value: "%alice.filter%" } as never, { field: "fullName", operator: "contains", value: "alice" } as never),
+      condOr({ field: "email", operator: "ilike", value: "%alice.filter%" } as never, { field: "fullName", operator: "like", value: "%alice%" } as never),
     );
     expect((await find(rich, [m1.org.id])).map((r) => r.id)).toEqual([m1.order.id]);
     expect(await find(rich, [m2.org.id])).toEqual([]);

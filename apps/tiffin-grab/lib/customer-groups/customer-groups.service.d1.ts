@@ -10,7 +10,7 @@ import { csvCell } from "@/lib/csv-cell";
 import { formatEpoch } from "@/lib/format/datetime";
 import { chunks, commit, type Stmt } from "@/lib/menu/batch.d1";
 import { customerVisible } from "@/lib/tenant/customer-scope.d1";
-import type { Visible } from "@/lib/tenant/org-scope";
+import type { Visible } from "@/lib/tenant/org-scope.d1";
 import { grantCreditStmts, grantedUserIds } from "@/lib/wallet/wallet.d1";
 
 /**

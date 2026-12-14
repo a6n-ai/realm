@@ -1,4 +1,4 @@
-import { inArray, sql, type Column, type SQL } from "drizzle-orm";
+import { sql, type Column, type SQL } from "drizzle-orm";
 import { noVisibleOrgs, sees, type Visible } from "./org-scope";
 
 export { noVisibleOrgs, sees, type Visible };
@@ -10,6 +10,4 @@ export const orgScope = (column: Column, visible: Visible): SQL | undefined =>
     ? undefined
     : visible.length === 0
       ? sql`1 = 0`
-      : visible.length <= 90
-        ? inArray(column, visible)
-        : sql`${column} in (select value from json_each(${JSON.stringify(visible)}))`;
+      : sql`${column} in (select value from json_each(${JSON.stringify(visible)}))`;

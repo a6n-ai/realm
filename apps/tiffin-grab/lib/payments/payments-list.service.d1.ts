@@ -16,7 +16,7 @@ import {
 } from "@/lib/payments/facets";
 import { NOTE_AMOUNT_MISMATCH, NOTE_CANCELLED_ORDER, NOTE_CC_NO_SURCHARGE, NOTE_DUPLICATE_CHARGE, NOTE_PI_OTHER_PAYMENT } from "@/lib/payments/stripe-notes";
 import type { DeliveryState } from "@/lib/relay/delivery-state";
-import { noVisibleOrgs, orgScope, type Visible } from "@/lib/tenant/org-scope";
+import { noVisibleOrgs, orgScope, type Visible } from "@/lib/tenant/org-scope.d1";
 import { customerVisible } from "@/lib/tenant/customer-scope.d1";
 import { round2 } from "@foundry/commons/util/money";
 import { DAY_MS } from "@foundry/commons/util/dates";
@@ -114,7 +114,6 @@ function epochRange(sp: Dated, now: number): { from: number; to: number } {
 function scopeOrgs(col: AnyColumn, visible: Visible): SQL | undefined {
   if (visible === "all") return undefined;
   if (visible.length === 0) return sql`1 = 0`;
-  if (visible.length > 90) return sql`${col} in (select value from json_each(${JSON.stringify(visible)}))`;
   return orgScope(col, visible);
 }
 
@@ -260,7 +259,7 @@ export async function getLedgerKpis(
     ? undefined
     : or(
         scopeOrgs(s.orders.organizationId, visible),
-        and(isNull(s.ledgerEntries.orderId), or(scopeOrgs(s.ledgerEntries.organizationId, visible), customerVisible(sql`${s.ledgerEntries.userId}`, visible))),
+        and(isNull(s.ledgerEntries.orderId), or(scopeOrgs(s.ledgerEntries.organizationId, visible), and(isNull(s.ledgerEntries.organizationId), customerVisible(sql`${s.ledgerEntries.userId}`, visible)))),
       );
 
   const rows = await db

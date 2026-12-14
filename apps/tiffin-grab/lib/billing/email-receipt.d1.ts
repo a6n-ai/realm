@@ -8,7 +8,7 @@ import { BRANDS, siteForPlanType } from "@/lib/brand";
 import { commit } from "@/lib/menu/batch.d1";
 import { noticeStatementsD1, type StreamFor } from "@/lib/notifications/enqueue.d1";
 import { orderBrand, orderTemplateVars } from "@/lib/notifications/events";
-import { noVisibleOrgs, orgScope, type Visible } from "@/lib/tenant/org-scope";
+import { noVisibleOrgs, orgScope, type Visible } from "@/lib/tenant/org-scope.d1";
 
 /** The order's own customer, or staff who see its organization. Both come from the session, never from input. */
 export type ReceiptActor = { kind: "customer"; userId: string } | { kind: "staff"; userId: string; visible: Visible };

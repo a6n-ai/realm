@@ -10,7 +10,7 @@ import { orderTemplateVars } from "@/lib/notifications/events";
 import { noticeStatementsD1 } from "@/lib/notifications/enqueue.d1";
 import { humanDate } from "@/lib/deliveries/view";
 import { defaultOrgIdD1 } from "@/lib/staff/default-owner.d1";
-import { orgScope, type Visible } from "@/lib/tenant/org-scope";
+import { orgScope, type Visible } from "@/lib/tenant/org-scope.d1";
 import type { Calendar } from "./calendar/calendar";
 import type { HolidayApplied, HolidayUndone } from "./calendar/holiday-apply";
 import { HOLIDAY_DISMISSED_NOTE, type HolidayHooks, type HolidayRecord } from "./calendar/holidays-admin";

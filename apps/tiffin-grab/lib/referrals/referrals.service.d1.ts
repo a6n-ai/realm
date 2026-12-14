@@ -17,7 +17,7 @@ import { normalizeReferralCode, readReferralCookie } from "@/lib/referrals/cooki
 import type { ReferralSettings } from "@/lib/referrals/referral-settings";
 import { isCustomerRole } from "@/lib/roles";
 import { assertCustomerVisible, customerVisible } from "@/lib/tenant/customer-scope.d1";
-import { noVisibleOrgs, type Visible } from "@/lib/tenant/org-scope";
+import { noVisibleOrgs, type Visible } from "@/lib/tenant/org-scope.d1";
 import type { AwardableOrder } from "@/lib/wallet/wallet.d1";
 
 export type AttachResult = "attached" | "unknown_code" | "self" | "not_eligible" | "already";

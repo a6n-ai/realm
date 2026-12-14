@@ -7,7 +7,7 @@ import { isCustomerRole } from "@/lib/roles";
 import { chunks } from "@/lib/menu/batch.d1";
 import { parseCustomerContact, requireEmail } from "@/lib/services/contact";
 import { customerVisible } from "@/lib/tenant/customer-scope.d1";
-import { noVisibleOrgs, type Visible } from "@/lib/tenant/org-scope";
+import { noVisibleOrgs, type Visible } from "@/lib/tenant/org-scope.d1";
 import { STAFF_ACCOUNT_MESSAGE } from "./customer-messages";
 
 /**

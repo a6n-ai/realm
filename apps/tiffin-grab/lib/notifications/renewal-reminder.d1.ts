@@ -13,7 +13,7 @@ import { noticeStatementsD1 } from "@/lib/notifications/enqueue.d1";
 import { sentKeysWithPrefix } from "@/lib/notifications/dedupe-prefix.d1";
 import { orderBrand, orderTemplateVars } from "@/lib/notifications/events";
 import { laterOrderD1, lastTiffinD1 } from "@/lib/orders/queries.d1";
-import { noVisibleOrgs, type Visible } from "@/lib/tenant/org-scope";
+import { noVisibleOrgs, type Visible } from "@/lib/tenant/org-scope.d1";
 
 export const RENEWAL_REMINDER_DAYS = [5, 1] as const;
 /** Days ahead of a plan's last tiffin that its inquiry's renewal round opens (trials included). */

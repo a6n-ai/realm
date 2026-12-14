@@ -150,7 +150,7 @@ function ordersListResolver(db: Db) {
     createdAt: s.orders.createdAt,
     startDate: s.orders.startDate,
   } as const;
-  const base = columnResolver(cols);
+  const base = columnResolver(cols, "sqlite");
   return (f: FilterCondition) => {
     if (f.field === "owner") {
       const vals = filterValues(f);

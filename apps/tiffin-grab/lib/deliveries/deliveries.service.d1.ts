@@ -12,7 +12,7 @@ import { isCutoffPassed } from "@/lib/dates/cutoff";
 import { dateCounts } from "@/lib/deliveries/schedule/coverage";
 import type { TrialDays } from "@/lib/deliveries/schedule/delivery-days";
 import { isWeeklyOption } from "@/lib/schedule/weekly";
-import { sees, type Visible } from "@/lib/tenant/org-scope";
+import { sees, type Visible } from "@/lib/tenant/org-scope.d1";
 import { Calendar, type DeliveryRow, type OrderRow } from "./calendar/calendar";
 import { adminSetDeliveryStatus as setStatusOnCalendar, type AdminDeliveryStatus } from "./calendar/status";
 import { d1CalendarDeps } from "./calendar/deps.d1";

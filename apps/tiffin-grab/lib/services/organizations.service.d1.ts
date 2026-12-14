@@ -6,7 +6,7 @@ import { and, asc, desc, eq, sql } from "drizzle-orm";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import { customerVisible } from "@/lib/tenant/customer-scope.d1";
-import { noVisibleOrgs, orgScope, sees, type Visible } from "@/lib/tenant/org-scope";
+import { noVisibleOrgs, orgScope, sees, type Visible } from "@/lib/tenant/org-scope.d1";
 
 export type MemberOrganization = { id: string; name: string; clientCode: string };
 

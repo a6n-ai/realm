@@ -7,7 +7,7 @@ import { makePublicId } from "@foundry/database";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import { commit, guard } from "@/lib/menu/batch.d1";
-import { sees, type Visible } from "@/lib/tenant/org-scope";
+import { sees, type Visible } from "@/lib/tenant/org-scope.d1";
 import { addMember, getDefaultOrgId, searchUsersByEmail, updateOrganization, type MemberRole, type UpdateOrganizationInput, type UpdateOrganizationResult, type UserSearchRow } from "./organizations.service.d1";
 
 export type OrgActor = { userId: string; visible: Visible };

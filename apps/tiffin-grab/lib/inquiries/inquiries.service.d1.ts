@@ -29,7 +29,7 @@ import { orderBrand, orderTemplateVars } from "@/lib/notifications/events";
 import { LIVE } from "@/lib/orders/status";
 import { parseEmail, parsePhone } from "@/lib/services/contact";
 import { assignableOwnerD1, defaultOrgIdD1, inquiryOwnerD1 } from "@/lib/staff/default-owner.d1";
-import { noVisibleOrgs, orgScope, type Visible } from "@/lib/tenant/org-scope";
+import { noVisibleOrgs, orgScope, type Visible } from "@/lib/tenant/org-scope.d1";
 
 export type InquiryRow = typeof s.inquiries.$inferSelect;
 export type InquiryStage = InquiryRow["stage"];
@@ -682,7 +682,7 @@ export function computeOverdue(stage: string, nextFollowUpAt: number | null, now
 
 // FK facets carry public ids / keys in the URL, resolved by scalar subquery so no internal id leaks into a link.
 function inquiriesResolver(db: Db) {
-  const base = columnResolver({ stage: s.inquiries.stage, lostReason: s.inquiries.lostReason, createdAt: s.inquiries.createdAt, fullName: s.inquiries.fullName, phone: s.inquiries.phone, email: s.inquiries.email });
+  const base = columnResolver({ stage: s.inquiries.stage, lostReason: s.inquiries.lostReason, createdAt: s.inquiries.createdAt, fullName: s.inquiries.fullName, phone: s.inquiries.phone, email: s.inquiries.email }, "sqlite");
   const valuesOf = (f: FilterCondition) => (f.operator === "in" ? (f.value as string[]) : [f.value as string]);
   return (f: FilterCondition) => {
     if (f.field === "subStatus") {

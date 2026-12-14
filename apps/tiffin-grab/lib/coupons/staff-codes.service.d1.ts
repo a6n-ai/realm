@@ -44,18 +44,13 @@ function epochBoundsWhere(col: AnyColumn, sp: { from?: string; to?: string }): S
 function memberVisible(userId: SQL, visible: Visible): SQL | undefined {
   if (visible === "all") return undefined;
   if (visible.length === 0) return sql`1 = 0`;
-  if (visible.length > 90) return sql`exists (select 1 from member vm where vm.user_id = ${userId} and vm.organization_id in (select value from json_each(${JSON.stringify(visible)})))`;
-  const orgs = sql.join(visible.map((o) => sql`${o}`), sql`, `);
-  return sql`exists (select 1 from member vm where vm.user_id = ${userId} and vm.organization_id in (${orgs}))`;
+  return sql`exists (select 1 from member vm where vm.user_id = ${userId} and vm.organization_id in (select value from json_each(${JSON.stringify(visible)})))`;
 }
 
 function couponScope(visible: Visible): SQL | undefined {
   if (visible === "all") return undefined;
   if (visible.length === 0) return sql`1 = 0`;
-  const byOrg = visible.length > 90
-    ? sql`${s.coupons.organizationId} in (select value from json_each(${JSON.stringify(visible)}))`
-    : orgScope(s.coupons.organizationId, visible);
-  return or(byOrg, and(isNull(s.coupons.organizationId), memberVisible(sql`${s.users.id}`, visible)));
+  return or(orgScope(s.coupons.organizationId, visible), and(isNull(s.coupons.organizationId), memberVisible(sql`${s.users.id}`, visible)));
 }
 
 export async function listCodeIssuers(db: Db, visible: Visible) {

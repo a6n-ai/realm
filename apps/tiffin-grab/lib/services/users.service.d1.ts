@@ -14,7 +14,7 @@ import { isCustomerRole, isStaffRole } from "@/lib/roles";
 import { parseEmail, parsePhone } from "@/lib/services/contact";
 import { pickUserWritable } from "@/lib/services/users-writable";
 import { customerVisible } from "@/lib/tenant/customer-scope.d1";
-import { noVisibleOrgs, type Visible } from "@/lib/tenant/org-scope";
+import { noVisibleOrgs, type Visible } from "@/lib/tenant/org-scope.d1";
 
 export type StaffActor = { userId: string; visible: Visible };
 export type UserDeps = {

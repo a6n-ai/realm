@@ -13,7 +13,7 @@ import { commit, guard } from "@/lib/menu/batch.d1";
 import { noticeStatementsD1, type StreamFor } from "@/lib/notifications/enqueue.d1";
 import { paymentMethodLabel } from "@/lib/payments/method-label";
 import { UNPAID } from "@/lib/payments/status";
-import { noVisibleOrgs, orgScope, type Visible } from "@/lib/tenant/org-scope";
+import { noVisibleOrgs, orgScope, type Visible } from "@/lib/tenant/org-scope.d1";
 
 /** The signed-in customer (owns the order) or a staff member (sees its organization). Neither id nor scope comes from input. */
 export type PayActor = { kind: "customer"; userId: string } | { kind: "staff"; userId: string; visible: Visible };

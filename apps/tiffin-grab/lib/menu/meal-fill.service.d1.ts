@@ -8,7 +8,7 @@ import type { CalendarDeps } from "@/lib/deliveries/calendar/deps";
 import { fillDelivery } from "@/lib/deliveries/calendar/picks";
 import { chunks } from "@/lib/menu/batch.d1";
 import { eligibleDishes, openQuantityDeliveryWhere } from "@/lib/menu/meal-picks.service.d1";
-import { noVisibleOrgs, orgScope, type Visible } from "@/lib/tenant/org-scope";
+import { noVisibleOrgs, orgScope, type Visible } from "@/lib/tenant/org-scope.d1";
 
 export type MealFillSummary = { checked: number; filled: number; valid: number; skipped: number; unfixable: number; failed: number };
 export type UnfixableDelivery = { deliveryId: string; orderPublicId: string; deliveryDate: string; state: "no-menu" | "over" };

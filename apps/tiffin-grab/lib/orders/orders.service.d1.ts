@@ -35,7 +35,7 @@ import { isWordpressImport, WP_PREFIX } from "@/lib/orders/wordpress-import";
 import { inStatuses, PAID } from "@/lib/payments/status";
 import { acquireLease, releaseLease } from "@/lib/runtime/lease.d1";
 import { cutoffAtFor, type WeeklyCutoff } from "@/lib/settings/cutoff-hour";
-import { noVisibleOrgs, orgScope, type Visible } from "@/lib/tenant/org-scope";
+import { noVisibleOrgs, orgScope, type Visible } from "@/lib/tenant/org-scope.d1";
 import { assertTrialStart, earliestTrialIso } from "@/lib/trial/schedule";
 
 export const START_PAST_CUTOFF = "This plan has started: its first delivery is past the cutoff";

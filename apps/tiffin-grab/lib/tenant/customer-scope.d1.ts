@@ -7,7 +7,7 @@ import { noVisibleOrgs, type Visible } from "./org-scope";
 export function customerVisible(userId: SQL | string, visible: Visible): SQL {
   if (visible === "all") return sql`1 = 1`;
   if (noVisibleOrgs(visible)) return sql`1 = 0`;
-  const orgs = sql.join(visible.map((o) => sql`${o}`), sql`, `);
+  const orgs = sql`select value from json_each(${JSON.stringify(visible)})`;
   return sql`(exists (select 1 from orders vo where vo.user_id = ${userId} and vo.organization_id in (${orgs})) or exists (select 1 from member vm where vm.user_id = ${userId} and vm.organization_id in (${orgs})))`;
 }
 

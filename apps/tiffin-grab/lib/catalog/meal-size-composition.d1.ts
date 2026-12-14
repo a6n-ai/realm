@@ -9,7 +9,7 @@ import * as s from "@/db/d1/schema";
 import { chunks, commit, guard } from "@/lib/menu/batch.d1";
 import { categoryCountsFromItems } from "@/lib/menu/pick-size";
 import { ONGOING } from "@/lib/orders/status";
-import type { Visible } from "@/lib/tenant/org-scope";
+import type { Visible } from "@/lib/tenant/org-scope.d1";
 
 export type CompositionRow = Omit<typeof s.mealSizeItems.$inferInsert, "mealSizeId" | "id">;
 
