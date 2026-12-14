@@ -10,7 +10,7 @@ import { validate } from "../../schemas";
 import { siteOrgId } from "../../site-org";
 import { currentCustomer } from "../current";
 import { linkedId } from "../customer";
-import { lastMarketingOff, marketingState, recordMarketingOff, setMarketing } from "./marketing";
+import { logMail, marketingState, setMarketing } from "./marketing";
 import { addressIdSchema, marketingSchema, profileSchema, saveAddressSchema } from "./schemas";
 import { listAddresses, removeAddress, saveAddress, saveProfile, setDefaultAddress } from "./service";
 
@@ -84,7 +84,7 @@ export const myMarketingFn = createServerFn({ method: "GET" }).handler(() =>
   open(async () => {
     try {
       const me = await mailbox();
-      return me ? await marketingState(me.client, me.email, await lastMarketingOff(me.db, me.org, me.email)) : null;
+      return me ? await marketingState(me.client, me.email) : null;
     } catch (e) {
       console.error("marketing preference unavailable", e);
       return null;
@@ -98,10 +98,6 @@ export const setMarketingFn = createServerFn({ method: "POST" })
     open(async () => {
       checkCustomerOrigin(env, getRequestHeaders());
       const me = await mailbox();
-      if (!me) return null;
-      return setMarketing(me.client, me.email, data.on, {
-        at: await lastMarketingOff(me.db, me.org, me.email),
-        record: () => recordMarketingOff(me.db, me.org, me.userId, me.email),
-      });
+      return me ? setMarketing(me.client, me.email, data.on, (action) => logMail(me.db, me.org, me.userId, me.email, action)) : null;
     }),
   );

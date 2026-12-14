@@ -4,7 +4,7 @@ import { actorOf, ALL_MEALS, mealSizeStmts, TEST_ORG, days as bought } from "../
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
 import { createSettingsService } from "../../settings/service";
-import { changeMyDay } from "../../subscribe/customer";
+import { changeMyDay, myDeliveries } from "../../subscribe/customer";
 import { overPauseLimit, type PauseLimits } from "../pause-limits";
 import { createOrderService } from "../service";
 
@@ -128,4 +128,21 @@ test("a double tap on move ends with one add-back day", async () => {
   expect(results.some((r) => r.ok)).toBe(true);
   const made = await env.DB.prepare("select m.date from deliveries m join deliveries d on d.id = m.makeup_for where d.order_id = ? and d.date = '2026-12-10'").bind(orderId).all();
   expect(made.results).toEqual([{ date: "2026-12-22" }]);
+});
+
+test("moving one paused day again cannot creep past 30 days after the plan's other days", async () => {
+  expect((await mine("2026-12-10")).ok).toBe(true);
+  const move = (to: string) => changeMyDay(getDb(env), TEST_ORG, "cus_a", asha, { orderId, date: "2026-12-10", action: "move", to }, () => NOW);
+  expect((await move("2027-01-13")).ok).toBe(true);
+  expect(await move("2027-02-10")).toEqual({ ok: false, code: "bad_day" });
+});
+
+test("a paused day's move list offers only dates the move accepts", async () => {
+  expect((await mine("2026-12-10")).ok).toBe(true);
+  await changeMyDay(getDb(env), TEST_ORG, "cus_a", asha, { orderId, date: "2026-12-10", action: "move", to: "2027-01-13" }, () => NOW);
+  const detail = (await myDeliveries(getDb(env), TEST_ORG, "cus_a", orderId, () => NOW))!;
+  const day = detail.deliveries.find((d) => d.date === "2026-12-10")!;
+  expect(detail.moveTo).toContain("2027-02-10");
+  expect(day.moveTo).not.toContain("2027-02-10");
+  expect(day.moveTo).toContain("2027-01-13");
 });

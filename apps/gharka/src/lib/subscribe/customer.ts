@@ -176,7 +176,7 @@ export async function overlaps(db: CrmDb, org: string, customerId: string, dates
   return Boolean(clash);
 }
 
-export type MyDelivery = { date: string; status: string; canPause: boolean; canResume: boolean; closed: boolean; makeup: boolean; movedTo: string | null; cutoffAt: number };
+export type MyDelivery = { date: string; status: string; canPause: boolean; canResume: boolean; closed: boolean; makeup: boolean; movedTo: string | null; cutoffAt: number; moveTo?: string[] };
 export type MyDeliveries = { id: string; planName: string; status: string; deliveries: MyDelivery[]; moveTo: string[]; today: string; timeZone: string; limits: PauseLimits };
 
 const ownedOrder = async (db: CrmDb, org: string, customerId: string, orderId: string) => {
@@ -206,7 +206,11 @@ export async function myDeliveries(db: CrmDb, org: string, customerId: string, o
     sql`SELECT id, date, status, cutoff_at, makeup_for, holiday_id FROM deliveries WHERE order_id = ${orderId} AND organization_id = ${org} AND status <> 'cancelled' ORDER BY date`,
   );
   const at = now();
-  const moveTo = o.status === "active" ? await createOrderService(db, org, now).moveTargets(orderId) : [];
+  const orders = createOrderService(db, org, now);
+  const moveTo = o.status === "active" ? await orders.moveTargets(orderId) : [];
+  // A paused day moved again has its own choices: its present add-back day does not count towards them.
+  const paused = o.status === "active" ? rows.filter((d) => d.status === "paused" && !d.holiday_id && at < d.cutoff_at) : [];
+  const again = new Map(await Promise.all(paused.map(async (d) => [d.id, await orders.moveTargets(orderId, d.id)] as const)));
   const today = toIso(startWindow(new Date(at), await createSettingsService(db, org, now).rules()).today);
   return {
     ...o,
@@ -217,6 +221,7 @@ export async function myDeliveries(db: CrmDb, org: string, customerId: string, o
     deliveries: rows.map((d) => {
       const open = o.status === "active" && at < d.cutoff_at;
       return {
+        moveTo: again.get(d.id),
         date: d.date,
         status: d.status,
         canPause: open && d.status === "scheduled",

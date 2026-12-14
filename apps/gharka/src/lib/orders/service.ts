@@ -100,6 +100,13 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
   };
 
   // What a pause limit is judged on, and a condition that holds only while the paused days are still these.
+  /** A paused day's add-back day, that day's own add-back, and so on. */
+  const makeupsOf = (deliveryId: string | null) => sql`(
+    WITH RECURSIVE chain(id) AS (
+      SELECT id FROM deliveries WHERE makeup_for = ${deliveryId}
+      UNION ALL SELECT x.id FROM deliveries x JOIN chain ON x.makeup_for = chain.id
+    ) SELECT id FROM chain)`;
+
   const judgedPauses = async (orderId: string) => {
     const [limits, rows] = await Promise.all([
       createSettingsService(db, org, now).pauseLimits(),
@@ -403,10 +410,11 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
     /**
      * Where a day may be moved: any kitchen delivery day, not only the plan's weekdays, that is still open,
      * has no delivery of this customer yet, and is at most 30 days past the plan's last one.
+     * `replacing` is a paused day being moved again: its present add-back day is left out of all of that.
      */
-    async moveTargets(orderId: string): Promise<string[]> {
+    async moveTargets(orderId: string, replacing: string | null = null): Promise<string[]> {
       const rules = await rulesNow();
-      const rows = await db.all<{ date: string; status: string }>(sql`SELECT date, status FROM deliveries WHERE order_id = ${orderId} AND organization_id = ${org}`);
+      const rows = await db.all<{ date: string; status: string }>(sql`SELECT date, status FROM deliveries WHERE order_id = ${orderId} AND organization_id = ${org} AND id NOT IN ${makeupsOf(replacing)}`);
       const last = rows.filter((r) => r.status !== "cancelled").map((r) => r.date).sort().at(-1);
       if (!last) return [];
       const first = await today();
@@ -469,18 +477,14 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       if (!d || d.order_status !== "active" || d.status !== "paused") return { ok: false, code: "not_found" };
       if (d.holiday_id) return { ok: false, code: "invalid" };
       if (now() >= (d.cutoff_at as number)) return { ok: false, code: "too_late" };
-      if (to <= date || !(await this.moveTargets(orderId)).includes(to)) return { ok: false, code: "bad_day" };
+      if (to <= date || !(await this.moveTargets(orderId, d.id as string)).includes(to)) return { ok: false, code: "bad_day" };
       const rules = orderRules(await rulesNow(), weekdaysOf(d.delivery_weekdays));
       const at = now();
       const still = sql`EXISTS (SELECT 1 FROM deliveries WHERE id = ${d.id} AND status = 'paused' AND cutoff_at > ${at})`;
       const [upd] = await atomic(db, () => [
         sql`UPDATE deliveries SET updated_at = ${at}, updated_by = ${actor.userId} WHERE id = ${d.id} AND status = 'paused' AND cutoff_at > ${at}`,
         // The old make-up day, with any make-up of its own. First, so the same date can be taken again.
-        sql`DELETE FROM deliveries WHERE organization_id = ${org} AND ${still} AND id IN (
-          WITH RECURSIVE chain(id) AS (
-            SELECT id FROM deliveries WHERE makeup_for = ${d.id}
-            UNION ALL SELECT x.id FROM deliveries x JOIN chain ON x.makeup_for = chain.id
-          ) SELECT id FROM chain)`,
+        sql`DELETE FROM deliveries WHERE organization_id = ${org} AND ${still} AND id IN ${makeupsOf(d.id as string)}`,
         sql`INSERT INTO deliveries (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, date, status, cutoff_at, makeup_for)
           SELECT ${newId("dlv")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${orderId}, ${to}, 'scheduled', ${cutoffAt(to, rules)}, ${d.id} WHERE ${still}`,
         sql`${activity(orderId, actor, "paused", { date, makeup: to })} WHERE ${still}`,
@@ -506,11 +510,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
         sql`UPDATE deliveries SET status = 'scheduled', updated_at = ${at}, updated_by = ${actor.userId} WHERE id = ${d.id} AND status = 'paused' AND cutoff_at > ${at} AND ${unchanged}`,
         { onlyIfPreviousChanged: 1 as const, query: activity(orderId, actor, "resumed", { date }) },
         // A make-up day that was itself paused has its own make-up: they all came from this day. Only after the update above changed the day.
-        sql`DELETE FROM deliveries WHERE organization_id = ${org} AND changes() = 1 AND id IN (
-          WITH RECURSIVE chain(id) AS (
-            SELECT id FROM deliveries WHERE makeup_for = ${d.id}
-            UNION ALL SELECT x.id FROM deliveries x JOIN chain ON x.makeup_for = chain.id
-          ) SELECT id FROM chain)`,
+        sql`DELETE FROM deliveries WHERE organization_id = ${org} AND changes() = 1 AND id IN ${makeupsOf(d.id as string)}`,
       ]);
       return changedRows(upd) ? { ok: true, id: orderId } : { ok: false, code: "not_found" };
     },

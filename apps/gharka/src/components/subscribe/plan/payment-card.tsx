@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { formatAed, formatDay, fromIso } from "../../../lib/plan-builder";
+import { showsPayment } from "../../../lib/subscribe/finances/due";
 import { myFinancesFn } from "../../../lib/subscribe/finances/finances.fns";
 import type { Bill, Finances, Transaction } from "../../../lib/subscribe/finances/service";
 import { CARD } from "../../home/parts";
@@ -10,7 +11,7 @@ import { FOCUS } from "./day-strip";
 
 const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dubai" });
 
-/** What the order costs and what has been received, while it waits for approval. */
+/** What the order costs and what has been received, while it waits for approval or money is still due. */
 export function PaymentCard({ orderId }: { orderId: string }) {
   const [money, setMoney] = useState<Finances | null>(null);
   useEffect(() => {
@@ -24,7 +25,7 @@ export function PaymentCard({ orderId }: { orderId: string }) {
     };
   }, [orderId]);
   const bill = money?.bills.find((b) => b.id === orderId);
-  if (!bill) return null;
+  if (!bill || !showsPayment(bill, money!.transactions)) return null;
   const due = Math.max(bill.totalAed - bill.paidAed, 0);
 
   return (

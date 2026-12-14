@@ -25,6 +25,7 @@ export type SuppressionClient = {
   suppressionSummary(): Promise<BlockSummary>;
   removeSuppression(input: { email: string; reason: BlockReason }): Promise<{ removed: true }>;
   suppress(input: { email: string; reason: "manual"; stream: "marketing" }): Promise<{ created: boolean }>;
+  importSuppressions(rows: { email: string; reason: "manual"; stream: "marketing"; source: "admin"; createdAt: number }[]): Promise<{ accepted: number; rejected: number[] }>;
 };
 
 const REASONS: readonly BlockReason[] = ["unsubscribe", "bounce", "complaint", "manual"];
@@ -67,7 +68,12 @@ export function createSuppressionService(client: SuppressionClient) {
         ? { ok: false, message: "Only the person can resubscribe, from the link in an email. Ask them to do it." }
         : attempt(() => client.removeSuppression({ email, reason })),
 
-    add: (email: string) => attempt(() => client.suppress({ email: email.trim().toLowerCase(), reason: "manual", stream: "marketing" })),
+    // Imported, not suppressed: only an import can mark the block as staff's, also over one the customer set.
+    add: (email: string) =>
+      attempt(async () => {
+        const { rejected } = await client.importSuppressions([{ email: email.trim().toLowerCase(), reason: "manual", stream: "marketing", source: "admin", createdAt: Date.now() }]);
+        if (rejected.length) throw new Error("Relay rejected the address");
+      }),
   };
 }
 
@@ -80,5 +86,6 @@ export async function suppressionClient(env: Env): Promise<SuppressionClient | n
     suppressionSummary: () => call("suppressionSummary"),
     removeSuppression: (input) => call("removeSuppression", input),
     suppress: (input) => call("suppress", input),
+    importSuppressions: (rows) => call("importSuppressions", rows),
   };
 }

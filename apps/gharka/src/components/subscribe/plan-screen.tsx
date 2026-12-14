@@ -109,7 +109,7 @@ export function PlanScreen({ name, plans, plan, detail }: { name: string; plans:
         </Link>
       </section>
 
-      {plan.status === "pending" ? <PaymentCard key={`payment-${plan.id}`} orderId={plan.id} /> : null}
+      <PaymentCard key={`payment-${plan.id}`} orderId={plan.id} />
 
       {detail.deliveries.length ? (
         <Week key={`week-${plan.id}`} detail={detail} />
@@ -177,7 +177,7 @@ function Week({ detail }: { detail: MyDeliveries }) {
         day={byDate.get(selected)}
         today={today}
         isNext={selected === next}
-        moveTo={detail.moveTo.filter((d) => d > selected)}
+        moveTo={(byDate.get(selected)?.moveTo ?? detail.moveTo).filter((d) => d > selected)}
         lastDate={lastDate}
         timeZone={detail.timeZone}
         onGo={setSelected}
