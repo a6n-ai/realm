@@ -489,6 +489,66 @@ test("a plan name is used once, and a plan is copied only from the same kitchen"
   expect((await svc().staffPlans()).filter((p) => p.name === "High Protein")).toEqual([]);
 });
 
+const categoriesOf = async (key: string) => (await svc().staffPlans()).find((p) => p.key === key)!.categories;
+const planCounts = (key: string) =>
+  first<{ links: number; recipes: number }>(
+    `select (select count(*) from dish_plans l join plans p on p.id = l.plan_id where p.key = '${key}') as links, (select count(*) from recipe_lines where plan_key = '${key}') as recipes`,
+  );
+
+test("a new plan takes only the ticked categories, with their dishes and recipes", async () => {
+  expect(await svc().createPlan({ ...newPlan, categoryKeys: ["lunch"], copyFromPlanId: await planId("balanced") }, owner)).toEqual({ ok: true });
+  expect(await categoriesOf("high_protein")).toEqual(["lunch"]);
+  expect(await dishesOn("high_protein")).toContain("D01-LN-N1");
+  expect(await dishesOn("high_protein")).not.toContain("D01-BF-V1");
+  expect(await recipe("D01-BF-V1", "high_protein")).toEqual([]);
+  expect(await svc().createPlan({ ...newPlan, name: "Keto", categoryKeys: ["supper"] }, owner)).toEqual({ ok: false, code: "invalid" });
+});
+
+test("a category leaves a plan only when no meal size of that plan uses it", async () => {
+  const all = await categoriesOf("balanced");
+  const without = all.filter((k) => k !== "lunch");
+  const edit = await planEdit([offer("small", 1700, 85), offer("medium", 2000, 100), offer("large", 2300, 115)], "Renamed");
+  expect(await svc().updatePlan({ ...edit, categoryKeys: without }, owner)).toMatchObject({ ok: false, code: "category_in_use" });
+  expect(await categoriesOf("balanced")).toEqual(all);
+  expect((await svc().staffPlans()).find((p) => p.key === "balanced")!.name).toBe("Balanced");
+
+  await svc().createPlan({ ...newPlan, categoryKeys: ["breakfast", "lunch"] }, owner);
+  const made = { ...newPlan, id: await planId("high_protein") };
+  expect(await svc().updatePlan({ ...made, categoryKeys: ["dinner"] }, owner)).toEqual({ ok: true });
+  expect(await categoriesOf("high_protein")).toEqual(["dinner"]);
+});
+
+test("a plan that nothing uses is deleted, and its name starts clean", async () => {
+  await svc().createPlan({ ...newPlan, copyFromPlanId: await planId("balanced") }, owner);
+  const id = await planId("high_protein");
+  expect((await planCounts("high_protein"))!.recipes).toBeGreaterThan(0);
+  expect(await svc("org_other").deletePlan(id, owner)).toEqual({ ok: false, code: "not_found" });
+  expect(await svc().deletePlan(id, owner)).toEqual({ ok: true });
+  expect((await svc().staffPlans()).map((p) => p.key)).not.toContain("high_protein");
+  expect(await planCounts("high_protein")).toEqual({ links: 0, recipes: 0 });
+  expect(await offered("D01-LN-N1")).not.toContain("high_protein");
+  expect(await audits("plan.delete")).toBe(1);
+  await svc().createPlan(newPlan, owner);
+  expect(await planCounts("high_protein")).toEqual({ links: 0, recipes: 0 });
+});
+
+test("a plan with a meal size or an order stays, with everything it has", async () => {
+  const before = await planCounts("balanced");
+  expect(await svc().deletePlan(await balancedPlan(), owner)).toEqual({ ok: false, code: "plan_in_use" });
+  expect(await planCounts("balanced")).toEqual(before);
+
+  await svc().createPlan({ ...newPlan, copyFromPlanId: await planId("balanced") }, owner);
+  const made = await planCounts("high_protein");
+  await env.DB.batch([
+    env.DB.prepare("insert into customers (id, created_at, updated_at, organization_id, name) values ('cus_1', 0, 0, ?, 'C')").bind(TEST_ORG),
+    env.DB.prepare(`insert into orders (id, created_at, updated_at, organization_id, customer_id, plan_key, tier, days, start_date, price_per_day, total)
+      values ('ord_1', 0, 0, ?, 'cus_1', 'high_protein', 'small', 6, '2026-12-14', 1, 6)`).bind(TEST_ORG),
+  ]);
+  expect(await svc().deletePlan(await planId("high_protein"), owner)).toEqual({ ok: false, code: "plan_in_use" });
+  expect(await planCounts("high_protein")).toEqual(made);
+  expect(await audits("plan.delete")).toBe(0);
+});
+
 const retiredCopy = async () => {
   await svc().createPlan({ ...newPlan, copyFromPlanId: await planId("balanced") }, owner);
   const id = await planId("high_protein");
@@ -512,42 +572,26 @@ test("deleting a retired plan nothing uses takes its sizes, dishes, recipes and 
   expect(await audits("plan.delete")).toBe(1);
 });
 
-test("a plan on sale, or with a meal size, is not deleted", async () => {
-  const id = await balancedPlan();
-  expect(await svc().deletePlan(id, owner)).toMatchObject({ ok: false, message: expect.stringContaining("Retire") });
-  await svc().setActive({ kind: "plan", id, active: false }, owner);
-  expect(await svc().deletePlan(id, owner)).toMatchObject({ ok: false, code: "in_use", message: expect.stringContaining("meal size") });
-  expect((await svc().staffPlans()).some((p) => p.id === id)).toBe(true);
-  expect(await audits("plan.delete")).toBe(0);
-});
-
-test("an order, inquiry or unfinished checkout keeps a plan", async () => {
+test("an order, inquiry, unfinished checkout or meal rule keeps a plan", async () => {
   const id = await retiredCopy();
   const before = await rowsOfPlan(id);
   const run = (query: string) => env.DB.prepare(query).run();
   await run(`insert into customers (id, created_at, updated_at, organization_id, name) values ('cus_t', 1, 1, '${TEST_ORG}', 'Asha')`);
   const uses = [
-    ["orders", "1 order", `insert into orders (id, created_at, updated_at, organization_id, customer_id, plan_key, tier, days, start_date, price_per_day, total) values ('ord_t', 1, 1, '${TEST_ORG}', 'cus_t', 'high_protein', 'small', 5, '2026-01-05', 1, 5)`],
-    ["inquiries", "1 inquiry", `insert into inquiries (id, created_at, updated_at, organization_id, plan_interest) values ('inq_t', 1, 1, '${TEST_ORG}', 'high_protein')`],
-    ["checkout_drafts", "1 unfinished checkout", `insert into checkout_drafts (id, created_at, updated_at, organization_id, email, plan, portion, meals, days) values ('drf_t', 1, ${Date.now()}, '${TEST_ORG}', 'a@x.io', 'high_protein', 'small', 'full', 5)`],
-    ["meal_rules", "1 meal rule", `insert into meal_rules (id, created_at, updated_at, organization_id, plan_id) values ('mlr_t', 1, 1, '${TEST_ORG}', '${id}')`],
+    ["orders", `insert into orders (id, created_at, updated_at, organization_id, customer_id, plan_key, tier, days, start_date, price_per_day, total) values ('ord_t', 1, 1, '${TEST_ORG}', 'cus_t', 'high_protein', 'small', 5, '2026-01-05', 1, 5)`],
+    ["inquiries", `insert into inquiries (id, created_at, updated_at, organization_id, plan_interest) values ('inq_t', 1, 1, '${TEST_ORG}', 'high_protein')`],
+    ["checkout_drafts", `insert into checkout_drafts (id, created_at, updated_at, organization_id, email, plan, portion, meals, days) values ('drf_t', 1, ${Date.now()}, '${TEST_ORG}', 'a@x.io', 'high_protein', 'small', 'full', 5)`],
+    ["meal_rules", `insert into meal_rules (id, created_at, updated_at, organization_id, plan_id) values ('mlr_t', 1, 1, '${TEST_ORG}', '${id}')`],
   ];
-  for (const [table, words, insert] of uses) {
+  for (const [table, insert] of uses) {
     await run(insert);
-    expect(await svc().deletePlan(id, owner)).toMatchObject({ ok: false, code: "in_use", message: expect.stringContaining(words) });
+    expect(await svc().deletePlan(id, owner)).toEqual({ ok: false, code: "plan_in_use" });
     expect(await rowsOfPlan(id)).toBe(before);
     await run(`delete from ${table}`);
   }
   // A dismissed checkout is off the staff list, so it no longer keeps the plan.
-  await run(uses[2][2]);
+  await run(uses[2][1]);
   await run("update checkout_drafts set dismissed_at = 1");
   expect(await svc().deletePlan(id, owner)).toEqual({ ok: true });
   await run("delete from checkout_drafts");
-});
-
-test("another kitchen cannot delete a plan", async () => {
-  const id = await retiredCopy();
-  const before = await rowsOfPlan(id);
-  expect(await svc(await insertOrg()).deletePlan(id, owner)).toEqual({ ok: false, code: "not_found" });
-  expect(await rowsOfPlan(id)).toBe(before);
 });

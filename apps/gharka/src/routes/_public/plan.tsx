@@ -26,6 +26,7 @@ import { getSiteUrls } from "../../lib/site.fns";
 import { defaultSize } from "../../lib/portion-sizes/pick";
 import { allMeals, changedPicks, type ChoiceSearch, isCustom, kcalText, type Offer, parseChoices, rulesFor, sizeFor, withDefaults } from "../../lib/subscribe/choices";
 import { saveDraftFn } from "../../lib/subscribe/me.fns";
+import type { PeriodPrice } from "../../lib/subscribe/public";
 import { offerFn, periodPricesFn, quoteFn } from "../../lib/subscribe/public.fns";
 import { vatText } from "../../lib/vat";
 import { STEP_NAMES } from "../../lib/subscribe/steps";
@@ -47,10 +48,10 @@ function planKcal(sizes: Offer["sizes"], blurb: string | undefined) {
   return kcalText({ kcalMin, kcalMax }) ?? blurb?.match(/([\d,]+) kcal a day/)?.[1] ?? "";
 }
 
-/** Price per delivery day of each period's card, from the server; empty until it answers. */
+/** Price per delivery day and saving of each period's card, from the server; empty until it answers. */
 function usePeriodPrices(input: { plan: string; portion: string; meals: string; set: string } | null) {
   const key = input ? Object.values(input).join(":") : "";
-  const [state, setState] = useState<{ key: string; prices: Record<string, number | null> }>({ key: "", prices: {} });
+  const [state, setState] = useState<{ key: string; prices: Record<string, PeriodPrice | null> }>({ key: "", prices: {} });
   useEffect(() => {
     if (!input) return;
     let gone = false;
@@ -227,7 +228,8 @@ function PlanStepper() {
                 value={{ period: c.period!, set: c.set!, count: c.count! }}
                 // Custom dates start empty: the customer picks both days.
                 onChange={(terms) => pick(terms.period !== c.period && isCustom(offer.periods, terms.period) ? { ...terms, start: undefined, end: undefined } : terms)}
-                pricePerDay={(p: OrderPeriod) => (p.id === c.period && quote ? quote.totalAed / days : p.id !== c.period || custom ? (cardPrices[p.id] ?? null) : null)}
+                pricePerDay={(p: OrderPeriod) => (p.id === c.period && quote ? quote.totalAed / days : p.id !== c.period || custom ? (cardPrices[p.id]?.perDayAed ?? null) : null)}
+                savePct={(p: OrderPeriod) => (p.id === c.period ? quote?.discountPct : cardPrices[p.id]?.savePct)}
               />
               <Section title={custom ? "Choose your first and last day" : "Choose your start date"}>
                 <StartDate value={c.start} end={c.end} range={custom} days={days} rules={rules} earliest={earliest} onPick={(start, end) => pick({ start, end })} />

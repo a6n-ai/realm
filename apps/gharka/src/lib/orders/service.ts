@@ -277,8 +277,8 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       return sold && !passed(sold, pick.start, kitchen) ? priceFor(mealSizeId, sold, meals) : null;
     },
 
-    /** Today's total in AED for several picks, read once; null where that pick is not sold. */
-    async prices(picks: { plan: string; portion: string; meals: string; period?: string | null; set?: string | null; count?: number | null; start?: string | null; end?: string | null }[]): Promise<(number | null)[]> {
+    /** Today's total in AED and saving (percent x100) for several picks, read once; null where that pick is not sold. */
+    async prices(picks: { plan: string; portion: string; meals: string; period?: string | null; set?: string | null; count?: number | null; start?: string | null; end?: string | null }[]): Promise<({ totalAed: number; savePct: number } | null)[]> {
       const discounts = createDiscountService(db, org);
       const [sizes, rules, maxPct, onSale, kitchen] = await Promise.all([sellable(), discounts.active(await today()), discounts.cap(), periods(), rulesNow()]);
       return picks.map((p) => {
@@ -286,7 +286,8 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
         const meals = p.meals.split(",");
         const sold = resolvePick(onSale, { period: p.period ?? undefined, set: p.set ?? undefined, count: p.count ?? undefined, start: p.start ?? undefined, end: p.end ?? undefined }, kitchen);
         if (!m || !sold || passed(sold, p.start ?? undefined, kitchen) || !isValidPick(m.times, meals)) return null;
-        return priceOrder(m.prices[pickKey(m.times, meals)], sold.days, rules, { periodId: sold.period.id, mealSizeId: m.id, maxPct }).total / 100;
+        const price = priceOrder(m.prices[pickKey(m.times, meals)], sold.days, rules, { periodId: sold.period.id, mealSizeId: m.id, maxPct });
+        return { totalAed: price.total / 100, savePct: price.discountPct };
       });
     },
 

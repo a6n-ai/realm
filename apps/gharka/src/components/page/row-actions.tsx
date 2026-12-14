@@ -3,7 +3,7 @@ import { Badge } from "@foundry/ui/admin/badge";
 import { Button } from "@foundry/ui/admin/button";
 import { Tooltip } from "@foundry/ui/admin/tooltip";
 import { useRouter } from "@tanstack/react-router";
-import { ArchiveIcon, PencilIcon, RotateCcwIcon } from "lucide-react";
+import { ArchiveIcon, PencilIcon, RotateCcwIcon, Trash2Icon } from "lucide-react";
 import { type ComponentProps, useState } from "react";
 import { errorText } from "../../lib/error-copy";
 
@@ -28,18 +28,20 @@ export function ActionButton({ tip, ...props }: ComponentProps<typeof Button> & 
   );
 }
 
-/** Edit and Retire or Restore, shown in the row. Render it only for someone who may change the list. */
+/** Edit, Retire or Restore and, where given, Delete, shown in the row. Render it only for someone who may change the list. */
 export function RowActions({
   noun,
   active,
   onEdit,
   setActive,
+  onDelete,
   errorText: text = errorText,
 }: {
   noun: string;
   active: boolean;
   onEdit: () => void;
   setActive: (active: boolean) => Promise<unknown>;
+  onDelete?: () => void;
   errorText?: (err: unknown) => string;
 }) {
   const router = useRouter();
@@ -59,6 +61,11 @@ export function RowActions({
       <ActionButton tip={`${verb} ${noun}`} aria-label={`${verb} ${noun}`} disabled={pending} onClick={() => void toggle()}>
         {active ? <ArchiveIcon /> : <RotateCcwIcon />}
       </ActionButton>
+      {onDelete ? (
+        <ActionButton tip={`Delete ${noun}`} aria-label={`Delete ${noun}`} disabled={pending} onClick={onDelete}>
+          <Trash2Icon />
+        </ActionButton>
+      ) : null}
     </div>
   );
 }
