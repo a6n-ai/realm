@@ -135,15 +135,18 @@ const attachStmt = (db: Db, userId: string, referrerId: string, now: number): St
 const referralStmt = (_db: Db, referrerId: string, userId: string, now: number): Stmt =>
   ({ sql: "INSERT INTO referrals (id, created_at, updated_at, referrer_user_id, referred_user_id) VALUES (?, ?, ?, ?, ?) ON CONFLICT (referred_user_id) DO NOTHING", params: [newReferralId(), now, now, referrerId, userId] });
 
-type Paid = { orderId: string; deploymentId: string; userId: string; total: string; pricingSnapshot: string | null; payStatus: string | null; createdAt: number };
+type Paid = { paymentId: string | null; orderId: string; deploymentId: string; userId: string; total: string; pricingSnapshot: string | null; payStatus: string | null; createdAt: number };
 
 async function paidHistory(db: Db, userId: string): Promise<Paid[]> {
   return db.all<Paid>(sql`
-    select o.id as orderId, o.deployment_id as deploymentId, o.user_id as userId, o.total as total, o.pricing_snapshot as pricingSnapshot, p.status as payStatus, o.created_at as createdAt
+    select p.id as paymentId, o.id as orderId, o.deployment_id as deploymentId, o.user_id as userId, o.total as total, o.pricing_snapshot as pricingSnapshot, p.status as payStatus, o.created_at as createdAt
     from orders o left join payments p on p.order_id = o.id
     where o.user_id = ${userId} and (p.status in (${capturedList}) or o.deployment_id like ${WP_PREFIX + "%"})
     order by o.created_at`);
 }
+
+/** A real card capture is re-checked inside the credit, so a refund between the read and the write pays nothing. */
+const requirePaidOf = (p: Paid) => (p.paymentId && p.payStatus === "paid" ? p.paymentId : undefined);
 
 const asAwardable = (p: Paid): AwardableOrder => ({ id: p.orderId, deploymentId: p.deploymentId, userId: p.userId, total: p.total, pricingSnapshot: p.pricingSnapshot ? (JSON.parse(p.pricingSnapshot) as { taxTotal?: number }) : null });
 
@@ -170,7 +173,7 @@ export async function staffAttachReferral(
       // Linked already: only a link to this very referrer whose payout never landed is finished here.
       if (referrer && me.referredBy === referrer.id && first) {
         const [ref] = await db.all<{ status: string }>(sql`select status from referrals where referred_user_id = ${customerId}`);
-        if (ref?.status === "joined" && history.length === 1) return { result: "attached", ...(await awardReferral(db, asAwardable(first), first.payStatus, await fx.config())) };
+        if (ref?.status === "joined" && history.length === 1) return { result: "attached", ...(await awardReferral(db, asAwardable(first), first.payStatus, await fx.config(), requirePaidOf(first))) };
       }
       return { result: "already" };
     }
@@ -205,7 +208,7 @@ export async function staffAttachReferral(
     }
     // No paid order yet: the normal payment path pays both when it lands.
     if (!first) return { result: "attached", friend: 0, referrer: 0 };
-    return { result: "attached", ...(await awardReferral(db, asAwardable(first), first.payStatus, await fx.config())) };
+    return { result: "attached", ...(await awardReferral(db, asAwardable(first), first.payStatus, await fx.config(), requirePaidOf(first))) };
   }
   return { result: "not_eligible" };
 }
@@ -264,11 +267,11 @@ export async function listReferrals(db: Db, visible: Visible, opts: { status?: R
   const like = `%${q}%`;
   const where = sql`${customerVisible(sql`f.id`, visible)}
     ${opts.status ? sql`and r.status = ${opts.status}` : sql``}
-    ${q ? sql`and (u.name like ${like} or u.email like ${like} or u.phone like ${like} or f.name like ${like} or f.email like ${like} or f.phone like ${like})` : sql``}`;
+    ${q ? sql`and ((${customerVisible(sql`u.id`, visible)} and (u.name like ${like} or u.email like ${like} or u.phone like ${like})) or f.name like ${like} or f.email like ${like} or f.phone like ${like})` : sql``}`;
   const from = sql`from referrals r join users u on u.id = r.referrer_user_id join users f on f.id = r.referred_user_id left join orders o on o.id = r.qualifying_order_id`;
   const [rows, [counted]] = await Promise.all([
-    db.all<{ id: string; rId: string; rName: string | null; rEmail: string; fId: string; fName: string | null; fEmail: string; status: ReferralFriendStatus; referrerCoins: number; friendCoins: number; skipReason: string | null; orderId: string | null; createdAt: number }>(sql`
-      select r.id, u.id as rId, u.name as rName, u.email as rEmail, f.id as fId, f.name as fName, f.email as fEmail, r.status, r.referrer_coins as referrerCoins,
+    db.all<{ id: string; rId: string; rName: string | null; rEmail: string; rSeen: number; fId: string; fName: string | null; fEmail: string; status: ReferralFriendStatus; referrerCoins: number; friendCoins: number; skipReason: string | null; orderId: string | null; createdAt: number }>(sql`
+      select r.id, u.id as rId, u.name as rName, u.email as rEmail, (${customerVisible(sql`u.id`, visible)}) as rSeen, f.id as fId, f.name as fName, f.email as fEmail, r.status, r.referrer_coins as referrerCoins,
         r.friend_coins as friendCoins, r.skip_reason as skipReason, o.id as orderId, r.created_at as createdAt
       ${from} where ${where} order by r.created_at desc, r.id desc limit ${opts.pageSize} offset ${opts.page * opts.pageSize}`),
     db.all<{ total: number }>(sql`select count(*) as total ${from} where ${where}`),
@@ -277,7 +280,8 @@ export async function listReferrals(db: Db, visible: Visible, opts: { status?: R
     total: Number(counted?.total ?? 0),
     rows: rows.map((r) => ({
       publicId: r.id,
-      referrer: { publicId: r.rId, name: r.rName, email: r.rEmail },
+      // A referrer outside the viewer's clients shows as a short name only: no email, and the search never matched on them.
+      referrer: r.rSeen ? { publicId: r.rId, name: r.rName, email: r.rEmail } : { publicId: r.rId, name: shortName(r.rName), email: "" },
       friend: { publicId: r.fId, name: r.fName, email: r.fEmail },
       status: r.status,
       referrerCoins: r.referrerCoins,
@@ -300,11 +304,11 @@ export async function getReferralInfo(db: Db, visible: Visible, userId: string):
 }> {
   await assertCustomerVisible(db, userId, visible);
   const [[by], [own], rows] = await Promise.all([
-    db.all<{ publicId: string; name: string | null }>(sql`select r.id as publicId, r.name from users u join users r on r.id = u.referred_by_user_id where u.id = ${userId}`),
+    db.all<{ publicId: string; name: string | null }>(sql`select r.id as publicId, r.name from users u join users r on r.id = u.referred_by_user_id where u.id = ${userId} and ${customerVisible(sql`r.id`, visible)}`),
     db.all<{ code: string | null }>(sql`select referral_code as code from users where id = ${userId}`),
     db.all<ReferralFriendRow>(sql`
       select u.id as publicId, u.name, r.status, r.referrer_coins as referrerCoins, r.friend_coins as friendCoins, r.created_at as joinedAt
-      from referrals r join users u on u.id = r.referred_user_id where r.referrer_user_id = ${userId} order by r.created_at desc`),
+      from referrals r join users u on u.id = r.referred_user_id where r.referrer_user_id = ${userId} and ${customerVisible(sql`u.id`, visible)} order by r.created_at desc`),
   ]);
   const friends = rows.map((r) => ({ ...r, joinedAt: Number(r.joinedAt) }));
   return { referredBy: by ?? null, referredCount: friends.length, code: own?.code ?? null, friends };

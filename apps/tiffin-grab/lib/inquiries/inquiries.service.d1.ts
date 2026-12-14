@@ -330,7 +330,8 @@ async function fold(db: Db, actor: InquiryActor, existing: InquiryRow, conflictW
   if (conflictWith || skipped.length) {
     stmts.push(activityStmt(db, existing, {
       type: "match_conflict", note: "This contact also matches another inquiry. Check whether they are the same person.",
-      details: { ...(conflictWith ? { conflictWith: conflictWith.id } : {}), ...(skipped.length ? { skipped } : {}) },
+      // The log is read by staff of this row's client: a twin in a client the actor cannot see is flagged, never named.
+      details: { ...(conflictWith ? (sees(actor.visible, conflictWith.organizationId) ? { conflictWith: conflictWith.id } : { conflictHidden: true }) : {}), ...(skipped.length ? { skipped } : {}) },
     }, next(), actor.id));
   }
   const [src] = await db.select({ label: s.leadSources.label }).from(s.leadSources).where(eq(s.leadSources.key, v.sourceKey)).limit(1);

@@ -73,6 +73,15 @@ describe("attachReferral", () => {
 });
 
 describe("staffAttachReferral", () => {
+  it("a payment refunded between the read and the payout pays no coins", async () => {
+    const r = await referrer();
+    const f = await friend(true);
+    const refunding = { config: async () => { await h.d1.exec(`update payments set status = 'refunded' where order_id = '${f.order.id}'`); return cfg; } };
+    const out = await svc.staffAttachReferral(h.db, { id: null, visible: "all" }, f.user.id, r.code, refunding);
+    expect(await n(`select count(*) n from wallet_ledger where source_type = 'referral' and user_id in ('${r.user.id}', '${f.user.id}')`)).toBe(0);
+    expect(out).not.toMatchObject({ referrer: 60 });
+  });
+
   it("pays both on a first paid order, notes it on the order, and a replay changes nothing", async () => {
     const r = await referrer();
     const f = await friend(true);
@@ -150,8 +159,14 @@ describe("readers", () => {
     expect((await svc.listReferrals(h.db, "all", { page: 0, pageSize: 5, search: f.user.email! })).total).toBe(1);
     expect(await svc.listReferrals(h.db, [], { page: 0, pageSize: 20 })).toEqual({ rows: [], total: 0 });
 
+    // The referrer belongs to another client: the friend's staff see the friend, not who referred them, and never the referrer's email.
     const info = await svc.getReferralInfo(h.db, [f.org.id], f.user.id);
-    expect(info.referredBy?.publicId).toBe(r.user.id);
+    expect(info.referredBy).toBeNull();
+    expect(mine.rows[0]!.referrer.email).toBe("");
+    expect((await svc.listReferrals(h.db, [f.org.id], { page: 0, pageSize: 5, search: r.user.email! })).total).toBe(0);
+    expect((await svc.getReferralInfo(h.db, "all", f.user.id)).referredBy?.publicId).toBe(r.user.id);
+    expect((await svc.listReferrals(h.db, "all", { page: 0, pageSize: 5 })).rows.find((x) => x.friend.publicId === f.user.id)!.referrer.email).toBe(r.user.email);
+    expect((await svc.getReferralInfo(h.db, [f.org.id], r.user.id).catch(() => "hidden"))).toBe("hidden");
     expect(await svc.referralStats(h.db, [f.org.id])).toEqual({ total: 1, rewarded: 1, waiting: 0, referrerCoins: 60, friendCoins: 40 });
     expect(await svc.referralStats(h.db, [])).toEqual({ total: 0, rewarded: 0, waiting: 0, referrerCoins: 0, friendCoins: 0 });
   });
