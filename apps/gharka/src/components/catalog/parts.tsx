@@ -5,6 +5,7 @@ import type { DishRow } from "../../lib/catalog/public.fns";
 import { ingredientsFor, nutritionText, type Section, sectionText } from "../../lib/catalog/dish-search";
 import type { PublicPlan, PublicSize } from "../../lib/catalog/public";
 import type { DishSearch } from "../../lib/catalog/schemas";
+import { PORTION_OF } from "../../lib/plan-builder";
 import { CARD, DietMark } from "../home/parts";
 import { DishPicture, hasPicture } from "./pictures";
 
@@ -152,10 +153,10 @@ export function PlanSizes({ plan }: { plan: PublicPlan }) {
                   <dd className="type-h2 font-bold">{[...kcal][0]}</dd>
                 </div>
               )}
-              {plan.protein[t] ? (
+              {plan.protein[PORTION_OF[t]] ? (
                 <div className="flex flex-col-reverse">
                   <dt className="type-caption text-muted-foreground">protein</dt>
-                  <dd className="type-h2 font-bold">{plan.protein[t]} g</dd>
+                  <dd className="type-h2 font-bold">{plan.protein[PORTION_OF[t]]} g</dd>
                 </div>
               ) : null}
             </dl>

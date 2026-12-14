@@ -3,10 +3,11 @@ import { sql } from "drizzle-orm";
 import { customAlphabet } from "nanoid";
 import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
-import { calorieRange, type Line, servingsOf, type Tier, totals } from "../kitchen/nutrition";
+import { calorieRange, type Line, servingsOf, totals } from "../kitchen/nutrition";
 import { categoryOptions, SLOTS, tierFactors } from "../kitchen/service";
 import { createMealTimeService } from "../meal-times/service";
 import { pickPrice, saleHint, validPicks } from "../orders/meal-pick";
+import { activeMealSizesUsing, createPortionSizeService } from "../portion-sizes/service";
 import { PORTION_OF, type PortionId, TIER_OF } from "../plan-builder";
 import type {
   CreateDishInput,
@@ -66,12 +67,12 @@ export type StaffPlanRow = {
   name: string;
   description: string | null;
   image: string | null;
-  kcal: Record<Tier, number>;
-  protein: Record<Tier, number | null>;
+  /** The sizes the plan ticks, in list order. A switched-off one stays here so staff can untick it. */
+  sizes: { key: string; name: string; active: boolean; kcal: number; protein: number | null }[];
   active: boolean;
 };
 export type CategoryRow = { id: string; key: string; label: string; sortOrder: number; servingsPerGu: number; active: boolean; dishes: number; plans: string[] };
-type Refusal = { ok: false; code: "invalid" | "not_found" | "no_recipe" | "no_pick" | "slot_taken" | "has_orders" | "name_taken" | VegReason; message?: string };
+type Refusal = { ok: false; code: "invalid" | "not_found" | "no_recipe" | "no_pick" | "slot_taken" | "has_orders" | "name_taken" | "size_in_use" | VegReason; message?: string };
 export type CatalogResult = { ok: true } | Refusal;
 
 const invalid = { ok: false, code: "invalid" } as const;
@@ -159,6 +160,18 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
         VALUES (${newId("msi")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${sizeId}, ${labels.get(i.category)}, ${labels.get(i.category)}, ${i.category}, ${planId}, ${Math.round(i.gu * 100)}, ${n}, ${i.mealTimeId})`,
     );
 
+  /** Whether every key is a size of this kitchen that is switched on. */
+  const onOffer = async (keys: string[]) => {
+    const on = new Set((await createPortionSizeService(db, org).list()).filter((s) => s.active).map((s) => s.key));
+    return keys.every((k) => on.has(k));
+  };
+
+  const planSizeRows = (planId: string, sizes: UpdatePlanInput["sizes"], actor: Actor, at: number) =>
+    sizes.map(
+      (s) => sql`INSERT INTO plan_sizes (id, created_at, created_by, updated_at, updated_by, organization_id, plan_id, size_key, kcal, protein)
+        VALUES (${newId("pls")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${planId}, ${s.key}, ${s.kcal}, ${s.protein})`,
+    );
+
   // The public pages still read the plan's price column, which is the full day.
   const planPrice = (planId: string, tier: PortionId, fils: number, actor: Actor, at: number) =>
     sql`UPDATE plans SET ${sql.identifier(`price_${TIER_OF[tier].toLowerCase()}`)} = ${fils}, updated_at = ${at}, updated_by = ${actor.userId}
@@ -167,27 +180,44 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
   return {
     /** Every plan, retired ones too, for staff. Customers see createKitchenService().plans(). */
     async staffPlans(): Promise<StaffPlanRow[]> {
-      const rows = await db.all<{ id: string; key: string; name: string; description: string | null; image: string | null; active: number; kcal_s: number; kcal_m: number; kcal_l: number; protein_s: number | null; protein_m: number | null; protein_l: number | null }>(
-        sql`SELECT id, key, name, description, image, active, kcal_s, kcal_m, kcal_l, protein_s, protein_m, protein_l FROM plans WHERE organization_id = ${org} ORDER BY sort_order`,
-      );
+      const [rows, sizes] = await Promise.all([
+        db.all<{ id: string; key: string; name: string; description: string | null; image: string | null; active: number }>(
+          sql`SELECT id, key, name, description, image, active FROM plans WHERE organization_id = ${org} ORDER BY sort_order`,
+        ),
+        db.all<{ plan_id: string; key: string; name: string; active: number; kcal: number; protein: number | null }>(
+          sql`SELECT s.plan_id, s.size_key AS key, z.name, z.active, s.kcal, s.protein FROM plan_sizes s
+            JOIN portion_sizes z ON z.organization_id = s.organization_id AND z.key = s.size_key
+            WHERE s.organization_id = ${org} ORDER BY z.sort_order, z.rowid`,
+        ),
+      ]);
       return rows.map((r) => ({
-        id: r.id,
-        key: r.key,
-        name: r.name,
-        description: r.description,
-        image: r.image,
-        kcal: { S: r.kcal_s, M: r.kcal_m, L: r.kcal_l },
-        protein: { S: r.protein_s, M: r.protein_m, L: r.protein_l },
+        ...r,
         active: Boolean(r.active),
+        sizes: sizes.filter((s) => s.plan_id === r.id).map(({ plan_id, active, ...s }) => ({ ...s, active: Boolean(active) })),
       }));
     },
 
     async updatePlan(input: UpdatePlanInput, actor: Actor): Promise<CatalogResult> {
+      const [[plan], ticked] = await Promise.all([
+        db.all(sql`SELECT 1 AS x FROM plans WHERE id = ${input.id} AND organization_id = ${org}`),
+        db.all<{ key: string }>(sql`SELECT size_key AS key FROM plan_sizes WHERE plan_id = ${input.id} AND organization_id = ${org}`),
+      ]);
+      if (!plan) return notFound;
+      const before = new Set(ticked.map((s) => s.key));
+      const after = new Set(input.sizes.map((s) => s.key));
+      if (!(await onOffer([...after].filter((k) => !before.has(k))))) return invalid;
+      for (const key of before) {
+        if (after.has(key)) continue;
+        const names = await activeMealSizesUsing(db, org, key, input.id);
+        if (names.length) return { ok: false, code: "size_in_use", message: `Used by ${names.join(", ")}. Switch those meal sizes off first.` };
+      }
+      const at = Date.now();
       const [upd] = await atomic(db, () => [
-        sql`UPDATE plans SET name = ${input.name}, description = ${input.description || null}, image = ${input.image || null}, kcal_s = ${input.kcal.S}, kcal_m = ${input.kcal.M}, kcal_l = ${input.kcal.L},
-            protein_s = ${input.protein.S}, protein_m = ${input.protein.M}, protein_l = ${input.protein.L}, updated_at = ${Date.now()}, updated_by = ${actor.userId}
+        sql`UPDATE plans SET name = ${input.name}, description = ${input.description || null}, image = ${input.image || null}, updated_at = ${at}, updated_by = ${actor.userId}
           WHERE id = ${input.id} AND organization_id = ${org}`,
         { onlyIfPreviousChanged: 1 as const, query: audit(actor, "plan.update", input.id, input) },
+        sql`DELETE FROM plan_sizes WHERE plan_id = ${input.id} AND organization_id = ${org}`,
+        ...planSizeRows(input.id, input.sizes, actor, at),
       ]);
       return changed(upd) ? { ok: true } : notFound;
     },
@@ -197,7 +227,7 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
       const rows = await db.all<{ id: string; key: string; name: string; sort_order: number }>(sql`SELECT id, key, name, sort_order FROM plans WHERE organization_id = ${org}`);
       if (rows.some((p) => p.name.toLowerCase() === input.name.toLowerCase())) return { ok: false, code: "name_taken" };
       const source = input.copyFromPlanId ? rows.find((p) => p.id === input.copyFromPlanId) : null;
-      if (source === undefined) return invalid;
+      if (source === undefined || !(await onOffer(input.sizes.map((s) => s.key)))) return invalid;
       // Recipes point at a plan by this key, so it is letters, digits and underscores, and fixed from here on.
       const base = input.name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 28) || "plan";
       let key = base;
@@ -213,7 +243,8 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
         // Prices are set on Meal sizes; nothing sells the plan before that.
         sql`INSERT INTO plans (id, created_at, created_by, updated_at, updated_by, organization_id, key, name, description, image, veg_only, kcal_s, kcal_m, kcal_l, protein_s, protein_m, protein_l, price_s, price_m, price_l, sort_order)
           VALUES (${planId}, ${stamp}, ${key}, ${input.name}, ${input.description || null}, ${input.image || null}, ${input.vegOnly ? 1 : 0},
-            ${input.kcal.S}, ${input.kcal.M}, ${input.kcal.L}, ${input.protein.S}, ${input.protein.M}, ${input.protein.L}, 0, 0, 0, ${Math.max(0, ...rows.map((p) => p.sort_order)) + 1})`,
+            0, 0, 0, NULL, NULL, NULL, 0, 0, 0, ${Math.max(0, ...rows.map((p) => p.sort_order)) + 1})`,
+        ...planSizeRows(planId, input.sizes, actor, at),
         source
           ? sql`INSERT INTO category_plans (id, created_at, created_by, updated_at, updated_by, organization_id, category_id, plan_id)
               SELECT ${rowId("cpl_")}, ${stamp}, category_id, ${planId} FROM category_plans WHERE organization_id = ${org} AND plan_id = ${source.id}`

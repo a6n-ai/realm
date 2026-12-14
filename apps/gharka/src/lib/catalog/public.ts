@@ -163,8 +163,9 @@ export type PublicPlan = {
   name: string;
   description: string | null;
   image: string | null;
-  kcal: Record<Tier, number>;
-  protein: Record<Tier, number | null>;
+  /** Daily targets by portion size key. */
+  kcal: Record<string, number>;
+  protein: Record<string, number | null>;
   fromAed: number | null;
   sizes: PublicSize[];
 };
@@ -174,7 +175,7 @@ export async function publicPlans(db: CrmDb, org: string, now: () => number = Da
   const [offer, rows] = await Promise.all([publicOffer(db, org, now), createCatalogService(db, org).staffPlans()]);
   return rows
     .filter((p) => p.active)
-    .map(({ key, name, description, image, kcal, protein }) => {
+    .map(({ key, name, description, image, sizes: targets }) => {
       const sizes = offer.sizes
         .filter((s) => s.planKey === key)
         .map((s) => ({
@@ -187,6 +188,8 @@ export async function publicPlans(db: CrmDb, org: string, now: () => number = Da
           kcal: s.kcal[allMeals(s)] ?? [0, 0],
         }))
         .sort((a, b) => "SML".indexOf(a.tier) - "SML".indexOf(b.tier));
+      const kcal = Object.fromEntries(targets.map((t) => [t.key, t.kcal]));
+      const protein = Object.fromEntries(targets.map((t) => [t.key, t.protein]));
       return { key, name, description, image, kcal, protein, sizes, fromAed: sizes.length ? Math.min(...sizes.map((s) => s.fromAed)) : null };
     });
 }

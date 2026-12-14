@@ -36,6 +36,7 @@ beforeEach(async () => {
     env.DB.prepare("delete from orders"),
     env.DB.prepare("delete from customers"),
     ...clearCatalogueStmts(),
+    env.DB.prepare("delete from portion_sizes"),
     env.DB.prepare("delete from users"),
     env.DB.prepare("insert into users (id, name, email, status, created_at, updated_at) values ('usr_o', 'Olive', 'o@x.io', 'active', 1, 1)"),
     orgStmt(),
@@ -365,14 +366,49 @@ test("setting a flag on another kitchen's row is not found, for every kind", asy
   }
 });
 
+const offer = (key: string, kcal: number, protein: number | null = null) => ({ key, kcal, protein });
+const planEdit = async (sizes: ReturnType<typeof offer>[]) => ({ id: await balancedPlan(), name: "Balanced", description: undefined, sizes });
+const targets = () =>
+  all("select s.size_key, s.kcal, s.protein from plan_sizes s join plans p on p.id = s.plan_id where p.key = 'balanced' order by s.kcal");
+const balancedSizes = async () => (await svc().staffPlans()).find((p) => p.key === "balanced")!.sizes;
+
 test("a plan edit saves its name, description and targets, is audited, and stays in its kitchen", async () => {
   const id = await balancedPlan();
-  const edit = { id, name: "Everyday", description: undefined, kcal: { S: 1500, M: 1800, L: 2100 }, protein: { S: 60, M: null, L: 0 } };
+  const edit = { id, name: "Everyday", description: undefined, sizes: [offer("small", 1500, 60), offer("medium", 1800), offer("large", 2100, 0)] };
   expect(await svc(await insertOrg()).updatePlan(edit, owner)).toEqual({ ok: false, code: "not_found" });
   expect(await audits("plan.update")).toBe(0);
   expect(await svc().updatePlan(edit, owner)).toEqual({ ok: true });
-  expect((await svc().staffPlans()).find((p) => p.id === id)).toMatchObject({ name: "Everyday", description: null, kcal: edit.kcal, protein: edit.protein });
+  expect((await svc().staffPlans()).find((p) => p.id === id)).toMatchObject({ name: "Everyday", description: null, sizes: edit.sizes });
   expect(await audits("plan.update")).toBe(1);
+});
+
+test("a plan saves the sizes it ticks with their targets", async () => {
+  await svc().setActive({ kind: "meal_size", id: (await sizeNamed("balanced-large-full")).id, active: false }, owner);
+  expect(await svc().updatePlan(await planEdit([offer("medium", 2000, 100), offer("small", 1500)]), owner)).toEqual({ ok: true });
+  expect(await balancedSizes()).toEqual([
+    { key: "small", name: "Small", active: true, kcal: 1500, protein: null },
+    { key: "medium", name: "Medium", active: true, kcal: 2000, protein: 100 },
+  ]);
+});
+
+test("unticking a size an active meal size uses is refused and names it", async () => {
+  const before = await targets();
+  const res = await svc().updatePlan(await planEdit([offer("medium", 2000, 100), offer("large", 2300, 115)]), owner);
+  expect(res).toMatchObject({ ok: false, code: "size_in_use", message: expect.stringContaining("Balanced Small") });
+  expect(await targets()).toEqual(before);
+  expect(await audits("plan.update")).toBe(0);
+});
+
+test("a plan cannot add a switched-off or unknown size, but keeps one it already ticks", async () => {
+  await env.DB.prepare("insert into portion_sizes (id, created_at, updated_at, organization_id, key, name, scale, active) values ('psz_xl', 1, 1, ?, 'xl', 'XL', 130, 0)").bind(TEST_ORG).run();
+  const current = [offer("small", 1700, 85), offer("medium", 2000, 100), offer("large", 2300, 115)];
+  for (const key of ["xl", "jumbo"]) {
+    expect(await svc().updatePlan(await planEdit([...current, offer(key, 2600)]), owner)).toEqual({ ok: false, code: "invalid" });
+    expect(await svc().createPlan({ ...newPlan, sizes: [offer(key, 2600)] }, owner)).toEqual({ ok: false, code: "invalid" });
+  }
+  await env.DB.prepare("update portion_sizes set active = 0 where key = 'small'").run();
+  expect(await svc().updatePlan(await planEdit(current), owner)).toEqual({ ok: true });
+  expect((await balancedSizes())[0]).toMatchObject({ key: "small", active: false });
 });
 
 test("a retired ingredient leaves the recipe picker, and a recipe already using it still saves", async () => {
@@ -403,7 +439,7 @@ test("categories list their plans, dishes and servings, and take a new label and
   expect(await audits("category.update")).toBe(1);
 });
 
-const newPlan = { name: "High Protein", description: undefined, image: undefined, kcal: { S: 1800, M: 2200, L: 2600 }, protein: { S: 120, M: null, L: 180 }, vegOnly: false };
+const newPlan = { name: "High Protein", description: undefined, image: undefined, sizes: [{ key: "small", kcal: 1800, protein: 120 }, { key: "medium", kcal: 2200, protein: null }], vegOnly: false };
 const planId = (key: string) => idOf("plans", `key = '${key}'`);
 const dishesOn = (key: string) =>
   all(`select d.code from dish_plans l join dishes d on d.id = l.dish_id join plans p on p.id = l.plan_id where p.key = '${key}' order by d.code`).then((r) => r.map((x) => x.code));
@@ -411,7 +447,8 @@ const dishesOn = (key: string) =>
 test("a new plan copies another plan's dishes and recipes, takes every category and can sell a size", async () => {
   expect(await svc().createPlan({ ...newPlan, copyFromPlanId: await planId("balanced") }, owner)).toEqual({ ok: true });
   const made = (await svc().staffPlans()).find((p) => p.name === "High Protein")!;
-  expect(made).toMatchObject({ key: "high_protein", active: true, kcal: newPlan.kcal, protein: newPlan.protein });
+  expect(made).toMatchObject({ key: "high_protein", active: true, sizes: newPlan.sizes });
+  expect(await first(`select kcal_s, kcal_m, protein_s, price_m from plans where id = '${made.id}'`)).toEqual({ kcal_s: 0, kcal_m: 0, protein_s: null, price_m: 0 });
   expect(await dishesOn("high_protein")).toEqual(await dishesOn("balanced"));
   expect(await recipe("D01-LN-N1", "high_protein")).toEqual(await recipe("D01-LN-N1", "balanced"));
   expect(await offered("D01-LN-N1")).toContain("high_protein");

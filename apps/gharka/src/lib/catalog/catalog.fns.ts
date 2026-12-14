@@ -3,6 +3,7 @@ import { env } from "cloudflare:workers";
 import { depsFor } from "../deps";
 import { read, refusing, WRITE } from "../guarded.fns";
 import { categoryOptions } from "../kitchen/service";
+import { createPortionSizeService } from "../portion-sizes/service";
 import { validate } from "../schemas";
 import {
   createDishSchema,
@@ -40,7 +41,7 @@ export const catalogDishesFn = createServerFn({ method: "GET" }).handler(() =>
 );
 
 export const catalogPlansFn = createServerFn({ method: "GET" }).handler(() =>
-  read("kitchen:read", async (actor) => ({ plans: await svc(actor.organizationId).staffPlans(), canEdit: actor.permissions.includes("kitchen:update") })),
+  read("kitchen:read", async (actor) => ({ plans: await svc(actor.organizationId).staffPlans(), sizes: await createPortionSizeService(depsFor(env).db, actor.organizationId).list(), canEdit: actor.permissions.includes("kitchen:update") })),
 );
 
 export const setActiveFn = createServerFn({ method: "POST" })

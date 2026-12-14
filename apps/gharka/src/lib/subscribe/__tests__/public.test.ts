@@ -25,6 +25,10 @@ beforeEach(async () => {
     env.DB.prepare("delete from discounts"),
     env.DB.prepare("delete from delivery_frequencies"),
     env.DB.prepare("delete from duration_packages"),
+    ...([["small", "Small", 85, 1785], ["medium", "Medium", 100, 2100], ["large", "Large", 115, 2415]] as const).flatMap(([key, name, scale, kcal], i) => [
+      env.DB.prepare("insert or ignore into portion_sizes (id, created_at, updated_at, organization_id, key, name, scale, sort_order) values (?, 0, 0, ?, ?, ?, ?, ?)").bind(`psz_${key}`, TEST_ORG, key, name, scale, i),
+      env.DB.prepare("insert or ignore into plan_sizes (id, created_at, updated_at, organization_id, plan_id, size_key, kcal) values (?, 0, 0, ?, 'pln_b', ?, ?)").bind(`pls_${key}`, TEST_ORG, key, kcal),
+    ]),
     env.DB.prepare("insert or ignore into users (id, name, email, status, created_at, updated_at) values ('usr_o', 'Olive', 'o@x.io', 'active', 0, 0)"),
     env.DB.prepare("insert into discounts (id, created_at, updated_at, organization_id, label, min_days, pct) values ('dsc_w', ?, ?, ?, 'Week', 6, 1000)").bind(NOW, NOW, TEST_ORG),
   ]);
@@ -62,7 +66,8 @@ test("a frequency is required once one is on sale, and an unknown one is refused
 });
 
 test("a full day shows the plan's own calories and picture from the catalogue", async () => {
-  await env.DB.prepare("update plans set kcal_m = 2222, image = 'https://example.com/b.jpg' where organization_id = ? and key = 'balanced'").bind(TEST_ORG).run();
+  await env.DB.prepare("update plans set image = 'https://example.com/b.jpg' where organization_id = ? and key = 'balanced'").bind(TEST_ORG).run();
+  await env.DB.prepare("update plan_sizes set kcal = 2222 where plan_id = 'pln_b' and size_key = 'medium'").run();
   const offer = await publicOffer(db(), TEST_ORG, clock);
   expect(offer.sizes.find((s) => s.id === "msz_full")).toMatchObject({ kcal: { [ALL]: [2222, 2222] } });
   expect(offer.plans).toContainEqual({ key: "balanced", image: "https://example.com/b.jpg" });
