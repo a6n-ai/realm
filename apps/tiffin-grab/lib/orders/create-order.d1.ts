@@ -101,7 +101,7 @@ export type CreatedOrder = { deploymentId: string; publicId: string; paymentPubl
  * address are idempotent small commits. Then, under the customer's plan lease (the one starting a paid card order takes), the
  * overlap check and ONE atomic batch: order, add-ons, payment, ledger credit, the coin debit (guarded: an overdrawn wallet aborts the
  * whole batch) and the activity. Deliveries are written after, from the committed order; a crash between leaves an active order
- * with no deliveries, which the ordersMissingDeliveries sweep repairs.
+ * with no deliveries, which repairMissingSchedules (lib/deliveries/calendar/repair) repairs.
  */
 export async function createOrderD1(
   db: Db,

@@ -66,7 +66,7 @@ export async function startPaidStripeOrder(db: Db, order: Order, actorId: string
     await db.run(sql`
       INSERT INTO order_activities (id, created_at, order_id, type, from_status, to_status, note, created_by, organization_id)
       VALUES (${newActivityId()}, ${Date.now()}, ${order.id}, 'activated', 'pending', 'active', ${startDate === order.startDate ? null : `Start moved to ${startDate}`}, ${actorId}, ${order.organizationId})`);
-    // A crash between the flip and here leaves an active order with no deliveries: the repair sweep (ordersMissingDeliveries) finds it.
+    // A crash between the flip and here leaves an active order with no deliveries: repairMissingSchedules finds it.
     await deps.scheduleDeliveries(db, order, startDate);
     return { started: true };
   } finally {
