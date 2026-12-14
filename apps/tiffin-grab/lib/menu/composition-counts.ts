@@ -14,3 +14,10 @@ export function countsWithoutAddons(counts: Record<string, number>, addons: { ca
   for (const a of addons) if (out[a.category] != null) out[a.category] = Math.max(0, out[a.category]! - 1);
   return out;
 }
+
+/** The meal size's category counts plus one per add-on qty — what order.categoryCounts stores. */
+export function countsWithAddons(base: Record<string, number>, addons: { category: string; qty: number }[]): Record<string, number> {
+  const out = { ...base };
+  for (const a of addons) out[a.category] = (out[a.category] ?? 0) + a.qty;
+  return out;
+}

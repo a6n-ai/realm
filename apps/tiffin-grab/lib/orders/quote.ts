@@ -1,12 +1,10 @@
 import { ValidationError } from "@foundry/commons";
 import { deliveryOptionFits } from "@/lib/catalog/plan-type";
 import { DeliveryOptionCategoryError } from "@/lib/errors";
-import { capRedemption } from "@foundry/wallet";
 import { planDaysError, type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import type { CatalogSnapshot } from "@/lib/catalog/types";
 import { buildPricingCatalog } from "@/lib/pricing/build-catalog";
 import { postCatalogSubtotal } from "@/lib/pricing/discounts";
-import { coinLimits, quoteCoinCap } from "@/lib/pricing/coin-cap";
 import { priceSubscription, type PricingSelections } from "@/lib/pricing";
 import { quoteTrial } from "@/lib/trial/quote";
 import { categoryRules } from "@/lib/catalog/category-rules";
@@ -47,19 +45,11 @@ export async function priceCart(snapshot: CatalogSnapshot, selections: PricingSe
   return { mealSize, trial, catalog, pricedSelections, base, postCatalog };
 }
 
-export type CoinConfig = { rate: number; maxPct: number | null; maxRedeemPctOfBalance: number | null };
+export { coinQuote, type CoinConfig } from "./coin-quote";
+import type { CoinConfig } from "./coin-quote";
 
 export async function loadCoinConfig(currency?: string): Promise<CoinConfig> {
   const cur = currency ?? (await getAppSettings()).currency;
   const [rate, maxPct, maxRedeemPctOfBalance] = await Promise.all([walletService.activeRate(cur), getMaxCoinPctOfSubtotal(), getMaxCoinRedeemPctOfBalance()]);
   return { rate, maxPct, maxRedeemPctOfBalance };
-}
-
-/** The cap and clamp every coin path shares; callers keep their own refuse/clamp policy. */
-export function coinQuote(cfg: CoinConfig, args: { balance: number; postCatalog: number; remaining: number }) {
-  const { balance, postCatalog, remaining } = args;
-  const { rate, maxPct, maxRedeemPctOfBalance } = cfg;
-  const cap = quoteCoinCap({ subtotal: postCatalog, remaining, balance, rate, maxPct, maxRedeemPctOfBalance });
-  const { pctCap, walletPctCap } = coinLimits({ subtotal: postCatalog, balance, maxPct, maxRedeemPctOfBalance });
-  return { ...cfg, cap, pctCap, walletPctCap, redeem: (want: number) => capRedemption(want, rate, Math.min(remaining, pctCap)) };
 }

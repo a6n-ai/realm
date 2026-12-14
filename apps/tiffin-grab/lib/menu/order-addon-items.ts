@@ -89,14 +89,7 @@ export async function addonItemsForOrder(orderId: bigint): Promise<AddonItemRow[
   return (await addonItemsByOrder([orderId])).get(orderId) ?? [];
 }
 
-/** The meal size's category counts plus one per add-on qty — what order.categoryCounts stores. */
-export function countsWithAddons(base: Record<string, number>, addons: { category: string; qty: number }[]): Record<string, number> {
-  const out = { ...base };
-  for (const a of addons) out[a.category] = (out[a.category] ?? 0) + a.qty;
-  return out;
-}
-
-export { countsWithoutAddons } from "./composition-counts";
+export { countsWithAddons, countsWithoutAddons } from "./composition-counts";
 
 /** order_addons rows for a priced order: the snapshot of what each tiffin carries and costs. */
 export function orderAddonValues(

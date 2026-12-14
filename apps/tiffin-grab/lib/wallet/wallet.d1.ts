@@ -39,28 +39,46 @@ export async function quoteCoinRedemption(db: Db, args: { userId: string; coins:
   return capRedemption(args.coins, args.rate, args.cap);
 }
 
-type Spend = { userId: string; coins: number; currencyValue: number; orderId: string; memo?: string; reservedUntil: number | null; now: number };
+export type Spend = { userId: string; coins: number; currencyValue: number; orderId: string; memo?: string; reservedUntil: number | null; now: number };
+type Sql = { sql: string; params: unknown[] };
 
-// The debit and the discount row go in one atomic batch. Both are guarded: no existing redemption for the order, and (debit only)
-// the balance covers it. The discount row follows the debit row it belongs to.
-async function spend(db: Db, a: Spend): Promise<void> {
-  const d1 = d1Of(db);
+/**
+ * The debit and its discount row, as plain statements so a caller can put them in its own atomic batch (createOrder does, after the
+ * order insert, with `coinSpendAssert`). Both are guarded: no existing redemption for the order, and (debit only) the balance covers it.
+ * The discount row follows the debit row it belongs to. A guard that fails inserts nothing and raises nothing.
+ */
+export function coinSpendSql(a: Spend): [Sql, Sql] {
   const amount = Math.round(a.currencyValue * 100);
-  const [debit] = await d1.batch([
-    d1.prepare(`
+  return [
+    {
+      sql: `
       INSERT INTO wallet_ledger (id, created_at, user_id, direction, source_type, source_id, coins, order_id, memo, reserved_until)
       SELECT ?1, ?2, ?3, 'debit', 'redemption', ?4, ?5, ?4, ?6, ?7
       WHERE NOT EXISTS (SELECT 1 FROM wallet_ledger WHERE source_type = 'redemption' AND source_id = ?4)
         AND (SELECT cast(coalesce(sum(CASE WHEN direction = 'credit' THEN coins ELSE -coins END), 0) AS integer) FROM wallet_ledger WHERE user_id = ?3 AND ${SPENDABLE_SQL.replace("?", "?2")}) >= ?5
-      RETURNING id`)
-      .bind(newId(), a.now, a.userId, a.orderId, a.coins, a.memo ?? (a.reservedUntil ? "checkout redemption (reserved)" : "checkout redemption"), a.reservedUntil),
-    d1.prepare(`
+      RETURNING id`,
+      params: [newId(), a.now, a.userId, a.orderId, a.coins, a.memo ?? (a.reservedUntil ? "checkout redemption (reserved)" : "checkout redemption"), a.reservedUntil],
+    },
+    {
+      sql: `
       INSERT INTO ledger_entries (id, created_at, user_id, order_id, direction, type, amount, memo)
       SELECT ?1, ?2, ?3, ?4, 'debit', 'discount', ?5, 'coin redemption'
       WHERE EXISTS (SELECT 1 FROM wallet_ledger WHERE source_type = 'redemption' AND source_id = ?4 AND user_id = ?3)
-        AND NOT EXISTS (SELECT 1 FROM ledger_entries WHERE order_id = ?4 AND type = 'discount' AND memo = 'coin redemption')`)
-      .bind(newLedgerId(), a.now, a.userId, a.orderId, amount),
-  ]);
+        AND NOT EXISTS (SELECT 1 FROM ledger_entries WHERE order_id = ?4 AND type = 'discount' AND memo = 'coin redemption')`,
+      params: [newLedgerId(), a.now, a.userId, a.orderId, amount],
+    },
+  ];
+}
+
+/** Last statement of a batch that carries coinSpendSql: SQLite raises "integer overflow" when the debit did not land, which aborts the whole batch. */
+export const coinSpendAssert = (orderId: string): Sql => ({
+  sql: `SELECT CASE WHEN EXISTS (SELECT 1 FROM wallet_ledger WHERE source_type = 'redemption' AND source_id = ?1) THEN 1 ELSE abs(-9223372036854775808) END`,
+  params: [orderId],
+});
+
+async function spend(db: Db, a: Spend): Promise<void> {
+  const d1 = d1Of(db);
+  const [debit] = await d1.batch(coinSpendSql(a).map((q) => d1.prepare(q.sql).bind(...q.params)));
   if ((debit!.results as unknown[]).length > 0) return;
   const [dup] = await db.all<{ id: string }>(sql`SELECT id FROM wallet_ledger WHERE source_type = 'redemption' AND source_id = ${a.orderId} LIMIT 1`);
   if (dup) throw new ValidationError("coins already redeemed for this order");
