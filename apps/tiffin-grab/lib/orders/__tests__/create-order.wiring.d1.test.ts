@@ -29,7 +29,7 @@ afterAll(async () => { bindDbForTests(null); await h.close(); });
 
 const outside = () => ({
   production: false,
-  tax: { provinceTaxes: async () => ({}), stripeTax: async () => null },
+  stripeRuntime: async () => null,
   defaultOwner: async () => null,
   organizationId: async () => (globalThis as { __org?: string }).__org ?? null,
   notices: () => [],

@@ -7,11 +7,15 @@ import { getAppSettingsD1, getDiscountPolicyD1, getPaymentConfigD1, loadCoinConf
 import type { AddressDeps } from "@/lib/services/addresses.d1";
 import { quoteTrialWith } from "@/lib/trial/quote-core";
 import { getTrialSettingsD1 } from "@/lib/trial/trial-settings.d1";
+import { taxDepsD1 } from "@/lib/tax/tax-deps.d1";
 import type { CreateOrderDeps } from "./create-order.d1";
 
 /** What stays outside the database: the things that call another service, send mail, or read the request. */
-export type CreateOrderOutside = Pick<CreateOrderDeps, "production" | "tax" | "defaultOwner" | "organizationId" | "notices" | "awards" | "replaceOlderUnpaid" | "recordPurchase" | "metaPurchase" | "log" | "now"> & {
+export type CreateOrderOutside = Pick<CreateOrderDeps, "production" | "defaultOwner" | "organizationId" | "notices" | "awards" | "replaceOlderUnpaid" | "recordPurchase" | "metaPurchase" | "log" | "now"> & {
   /** Address to point; used for a circle zone and for saved-address coordinates. Null when it cannot. */
+  /** The Stripe client and config for Stripe Tax; null when Stripe is not usable. */
+  stripeRuntime: Parameters<typeof taxDepsD1>[1]["runtime"];
+  taxCache?: Parameters<typeof taxDepsD1>[1]["cache"];
   geocode(address: string): Promise<{ lat: number; lng: number } | null>;
   audit?: AddressDeps["audit"];
   actor?: AddressDeps["actor"];
@@ -28,7 +32,7 @@ export function zoneEnvD1(db: Db, geocode: ZoneEnv["geocode"]): ZoneEnv {
  */
 export function createOrderDepsD1(db: Db, out: CreateOrderOutside): CreateOrderDeps {
   const env = zoneEnvD1(db, out.geocode);
-  const { geocode, audit, actor, ...rest } = out;
+  const { geocode, audit, actor, stripeRuntime, taxCache, ...rest } = out;
   const calendar = d1CalendarDeps(db);
   return {
     ...rest,
@@ -46,6 +50,7 @@ export function createOrderDepsD1(db: Db, out: CreateOrderOutside): CreateOrderD
       const orgId = await out.organizationId();
       return quoteTrialWith((foodCategory) => getTrialSettingsD1(db, orgId, foodCategory), snapshot, selections, startBase);
     },
+    tax: taxDepsD1(db, { runtime: stripeRuntime, cache: taxCache, now: out.now }),
     calendar,
     addresses: {
       geocode,
