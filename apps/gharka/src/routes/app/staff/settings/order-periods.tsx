@@ -58,7 +58,7 @@ function OrderPeriodsPage() {
           </Button>
         </div>
       ) : null}
-      <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="grid min-w-0 items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_24rem]">
         <Panel>
           <ResourceTable
             label="Order periods"
@@ -162,7 +162,7 @@ function PeriodDialog({ period, onClose }: { period: OrderPeriod | null; onClose
         <div className="flex flex-wrap gap-x-4 gap-y-2">
           {offered.map((key) => (
             <Label key={key} className="flex items-center gap-2 text-sm font-normal">
-              <Checkbox checked={sets.includes(key)} onCheckedChange={(v) => toggle(key, v === true)} />
+              <Checkbox className="mr-2" checked={sets.includes(key)} onCheckedChange={(v) => toggle(key, v === true)} />
               {daySetLabel(key.split(","))}
             </Label>
           ))}
@@ -173,7 +173,7 @@ function PeriodDialog({ period, onClose }: { period: OrderPeriod | null; onClose
         <div className="flex flex-wrap gap-x-4 gap-y-2">
           {sortedWeekdays(WEEKDAY_CODES).map((code: WeekdayCode) => (
             <Label key={code} className="flex items-center gap-2 text-sm font-normal">
-              <Checkbox checked={custom.includes(code)} onCheckedChange={(v) => setCustom((d) => (v === true ? [...d, code] : d.filter((x) => x !== code)))} />
+              <Checkbox className="mr-2" checked={custom.includes(code)} onCheckedChange={(v) => setCustom((d) => (v === true ? [...d, code] : d.filter((x) => x !== code)))} />
               {WEEKDAYS[WEEKDAY_CODES.indexOf(code)]}
             </Label>
           ))}

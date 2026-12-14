@@ -22,7 +22,7 @@ function End({ label, date, className }: { label: string; date: Date; className?
 
 function Quick({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <button type="button" aria-pressed={on} onClick={onClick} className={cn("min-h-11 flex-1 rounded-full border px-3 type-label transition-colors", RING, on ? "border-brand font-semibold text-brand" : "border-border bg-card hover:border-brand/40")}>
+    <button type="button" aria-pressed={on} onClick={onClick} className={cn("min-h-11 flex-auto rounded-full border px-3 type-label transition-colors", RING, on ? "border-brand font-semibold text-brand" : "border-border bg-card hover:border-brand/40")}>
       {children}
     </button>
   );
