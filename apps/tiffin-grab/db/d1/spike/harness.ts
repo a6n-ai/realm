@@ -1,4 +1,3 @@
-import type { D1Database } from "@cloudflare/workers-types";
 // A real local D1 (workerd through wrangler's platform proxy) with the generated baseline applied.
 import { generateSQLiteDrizzleJson, generateSQLiteMigration } from "drizzle-kit/api";
 import { drizzle } from "drizzle-orm/d1";
@@ -7,7 +6,7 @@ import { getPlatformProxy } from "wrangler";
 import * as schema from "../schema/index";
 
 export async function openD1() {
-  const proxy = await getPlatformProxy<{ DB: D1Database }>({
+  const proxy = await getPlatformProxy<{ DB: Parameters<typeof drizzle>[0] & { batch(s: unknown[]): Promise<unknown>; prepare(s: string): unknown; exec(s: string): Promise<unknown> } }>({
     configPath: fileURLToPath(new URL("./wrangler.jsonc", import.meta.url)),
     persist: false,
   });
