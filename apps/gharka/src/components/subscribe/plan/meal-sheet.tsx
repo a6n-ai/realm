@@ -7,13 +7,15 @@ import { formatDay, fromIso } from "../../../lib/plan-builder";
 import { chooseMyDishFn, type myDayMealsFn } from "../../../lib/subscribe/me.fns";
 import { DishThumb } from "../../catalog/pictures";
 import { DietMark } from "../../home/parts";
+import { useSheetSide } from "../use-sheet";
 
 export type DayMeals = NonNullable<Awaited<ReturnType<typeof myDayMealsFn>>>;
 
 const WHY: Record<string, string> = { too_late: "The cut-off for this day has passed.", not_offered: "That dish is no longer on the menu." };
 
 /** One group per meal; a tap saves the choice. A meal with a single dish has nothing to choose. */
-export function MealSheet({ orderId, date, meals, open, onClose, onChanged }: { orderId: string; date: string; meals: DayMeals; open: boolean; onClose: () => void; onChanged: () => Promise<unknown> }) {
+export function MealSheet({ orderId, date, meals, open, onClose, onChanged }: { orderId: string; date: string; meals: DayMeals | null; open: boolean; onClose: () => void; onChanged: () => Promise<unknown> }) {
+  const side = useSheetSide();
   const [saving, setSaving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -31,8 +33,20 @@ export function MealSheet({ orderId, date, meals, open, onClose, onChanged }: { 
     }
   }
 
+  if (!meals)
+    return (
+      <Sheet side={side} open={open} onOpenChange={(next) => !next && onClose()}>
+        <SheetContent>
+          <SheetTitle className="px-5 pt-5 type-h4 font-semibold">Menu not released yet</SheetTitle>
+          <p className="px-5 pt-1 pb-[calc(1.5rem+env(safe-area-inset-bottom))] type-body text-muted-foreground">
+            You can pick your dishes for {formatDay(fromIso(date))} once the kitchen releases that week's menu.
+          </p>
+        </SheetContent>
+      </Sheet>
+    );
+
   return (
-    <Sheet side="bottom" open={open} onOpenChange={(next) => !next && onClose()}>
+    <Sheet side={side} open={open} onOpenChange={(next) => !next && onClose()}>
       <SheetContent>
         <SheetTitle className="px-5 pt-5 type-h4 font-semibold">Edit meal</SheetTitle>
         <p className="px-5 pt-1 pb-3 type-body-s text-muted-foreground">{formatDay(fromIso(date))}. Pick a dish for each meal.</p>

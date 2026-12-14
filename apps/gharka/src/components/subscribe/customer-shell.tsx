@@ -1,5 +1,6 @@
 import { Button } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
+import { initials } from "@foundry/ui/initials";
 import { Sheet, SheetContent, SheetTitle } from "@foundry/ui/sheet";
 import { Link, useRouter } from "@tanstack/react-router";
 import { CalendarDays, ChevronRight, Coins, Ellipsis, Gift, LifeBuoy, type LucideIcon, Monitor, Moon, Plus, RefreshCw, Sun, User, UtensilsCrossed, Wallet } from "lucide-react";
@@ -11,6 +12,7 @@ import { APP_THEME_KEY, applyAppTheme, isThemePref, type ThemePref } from "../..
 import { PAGE } from "../home/parts";
 import { IconTile, type Tint } from "./icon-tile";
 import { customerTabs, type Tab } from "./tabs";
+import { useSheetSide } from "./use-sheet";
 
 const TABS = {
   deliveries: { label: "Deliveries", to: "/app/home", Icon: CalendarDays },
@@ -54,6 +56,7 @@ function useScrollState() {
 
 /** The signed-in app's bars. The public website keeps its own header. */
 export function CustomerShell({ me, publicUrl, tab, children }: { me: Me; publicUrl: string; tab?: Tab | "menu"; children: ReactNode }) {
+  const side = useSheetSide();
   const [more, setMore] = useState(false);
   const [tapped, setTapped] = useState<Tab | null>(null);
   const { scrolled, compact } = useScrollState();
@@ -114,7 +117,7 @@ export function CustomerShell({ me, publicUrl, tab, children }: { me: Me; public
                   </Link>
                 ) : null}
                 <Link to="/app/account" aria-label="Account" className={cn(FOCUS, "grid size-11 place-items-center rounded-full bg-brand type-body font-semibold uppercase text-brand-foreground")}>
-                  {me.state === "ok" ? (me.profile.name || me.email).charAt(0) : null}
+                  {me.state === "ok" ? initials(me.profile.name || me.email) : null}
                 </Link>
               </div>
             </>
@@ -150,7 +153,7 @@ export function CustomerShell({ me, publicUrl, tab, children }: { me: Me; public
         </>
       ) : null}
 
-      <Sheet side="bottom" open={more} onOpenChange={setMore}>
+      <Sheet side={side} open={more} onOpenChange={setMore}>
       <SheetContent>
         <SheetTitle className="px-5 pt-5 type-h4 font-semibold">More</SheetTitle>
         <div className="flex flex-col gap-4 px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">

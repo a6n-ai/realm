@@ -1,13 +1,12 @@
 import type { AuthButtonProps, AuthFieldProps, AuthUi } from "@foundry/auth-ui";
-import { Button } from "@foundry/ui/button";
+import { AuthPanel, AuthScreen } from "@foundry/auth-ui";
+import { Button, buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
 import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
-import { Link } from "@tanstack/react-router";
-import { EyeIcon, EyeOffIcon, Loader2 } from "lucide-react";
+import { EyeIcon, EyeOffIcon, HomeIcon, Loader2 } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import wordmark from "../../assets/icons/wordmark.svg";
-import { CARD, PAGE } from "../home/parts";
 
 const VARIANT = { primary: "default", outline: "outline", quiet: "ghost", danger: "destructive" } as const;
 
@@ -100,33 +99,44 @@ export function AppMark({ className = "size-7" }: { className?: string }) {
   );
 }
 
-export function AuthLogo() {
+const AUTH_WEB_LINK = "underline underline-offset-4 decoration-current/40 hover:text-foreground";
+
+/** The website's wordmark. A plain anchor: the public site is another host. */
+export function AuthLogo({ href }: { href: string }) {
   return (
-    <Link to="/app" aria-label="Gharka home" className="flex items-center gap-2 font-semibold text-(--strong)">
-      <AppMark />
-      Gharka
-    </Link>
+    <a href={href} aria-label="Gharka website" className="inline-flex min-h-11 items-center rounded-sm focus-visible:outline-2 focus-visible:outline-ring">
+      <img src={wordmark} alt="" width={150} height={44} />
+    </a>
   );
 }
 
 export const AUTH_QUIET_LINK = "text-center text-sm text-muted-foreground transition-colors hover:text-foreground";
 
-// The sign-in pages wear the public website's look: wordmark, one card, pill buttons.
-export function AuthCard({ title, text, footer, children }: { title: ReactNode; text?: ReactNode; footer?: ReactNode; children: ReactNode }) {
+// TiffinGrab's sign-in layout in the website's look: bare on phones, a card from `sm`, a way back to the website.
+export function AuthCard({ home, title, text, below, children }: { home: string; title: ReactNode; text?: ReactNode; below?: ReactNode; children: ReactNode }) {
+  const site = (path: string) => new URL(path, home).href;
   return (
-    <div className="flex min-h-dvh flex-col bg-background text-foreground">
-      <header className={cn(PAGE, "flex h-16 items-center md:h-20")}>
-        <Link to="/app" className="inline-flex min-h-11 items-center rounded-sm focus-visible:outline-2 focus-visible:outline-ring">
-          <img src={wordmark} alt="Ghar Ka" width={150} height={44} />
-        </Link>
-      </header>
-      <main className="mx-auto flex w-full max-w-md flex-col gap-5 px-5 pt-4 pb-12 md:pt-12">
-        <div className="flex flex-col gap-2">
-          <h1 className="type-h2 text-balance font-bold">{title}</h1>
-          {text ? <p className="type-body text-pretty text-muted-foreground">{text}</p> : null}
-        </div>
-        <div className={cn(CARD, "flex flex-col gap-3 p-5 sm:p-8 [&_[data-slot=button]]:h-12 [&_[data-slot=button]]:rounded-full [&_[data-slot=input]]:h-12 [&_[data-slot=input]]:rounded-2xl")}>{children}</div>
-        {footer ? <p className="type-body-s text-center text-muted-foreground">{footer}</p> : null}
+    <div className="relative flex min-h-svh flex-col items-center justify-center bg-background px-6 pt-20 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-foreground md:p-10">
+      <nav className="absolute inset-x-0 top-0 flex justify-end p-4 md:p-6">
+        <a href={site("/")} className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "min-h-11 gap-1.5 rounded-full px-4")}>
+          <HomeIcon aria-hidden className="size-4" />
+          Home
+        </a>
+      </nav>
+      <main className="flex w-full flex-1 flex-col justify-center sm:flex-none">
+        <AuthScreen
+          className="sm:flex-none [&_[data-slot=button]]:h-12 [&_[data-slot=button]]:rounded-full [&_[data-slot=input]]:h-12 [&_[data-slot=input]]:rounded-2xl"
+          footer={
+            <>
+              By continuing, you agree to our <a href={site("/terms")} className={AUTH_WEB_LINK}>Terms of Service</a> and <a href={site("/privacy")} className={AUTH_WEB_LINK}>Privacy Policy</a>.
+            </>
+          }
+        >
+          <AuthPanel art={<AuthLogo href={site("/")} />} title={title} tagline={text}>
+            <div className="flex flex-col gap-3">{children}</div>
+          </AuthPanel>
+        </AuthScreen>
+        {below ? <p className="mt-6 text-center text-sm text-pretty text-muted-foreground">{below}</p> : null}
       </main>
     </div>
   );

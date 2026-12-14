@@ -108,6 +108,8 @@ test("there is no sign-up page: an account is made inside the plan flow", async 
   const login = await (await get("/login")).text();
   expect(login).not.toContain('href="/signup"');
   expect(login).toContain('href="http://localhost/plan"');
+  // The way back to the website: wordmark and Home, plus the legal pages. All on the public host.
+  for (const path of ["/", "/terms", "/privacy"]) expect(login, path).toContain(`href="http://localhost${path}"`);
   // Sign-in pages wear the public website's look, so neither the staff nor the customer-app class.
   expect(login).toContain("<body>");
 });

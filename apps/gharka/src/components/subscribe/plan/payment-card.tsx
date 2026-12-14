@@ -10,7 +10,7 @@ import { FOCUS } from "./day-strip";
 
 const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dubai" });
 
-/** What the order costs and what has been received, while there is still something to settle or approve. */
+/** What the order costs and what has been received, while it waits for approval. */
 export function PaymentCard({ orderId }: { orderId: string }) {
   const [money, setMoney] = useState<Finances | null>(null);
   useEffect(() => {

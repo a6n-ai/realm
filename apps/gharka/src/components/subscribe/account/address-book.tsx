@@ -9,7 +9,7 @@ import type { SavedAddress } from "../../../lib/subscribe/account/service";
 import { CARD } from "../../home/parts";
 import { type AddressValues, AddressFields } from "../delivery-form";
 import { Field } from "../field";
-import { useSheet } from "../use-sheet";
+import { useSheet, useSheetSide } from "../use-sheet";
 
 const ERRORS = {
   too_many: "You can save 10 addresses. Delete one first.",
@@ -20,6 +20,7 @@ const FAILED = "Something went wrong. Try again.";
 const ACTION = "min-h-11 rounded-full";
 
 export function AddressBook({ addresses }: { addresses: SavedAddress[] }) {
+  const side = useSheetSide();
   const router = useRouter();
   const sheet = useSheet<SavedAddress | "new">();
   const editing = sheet.value;
@@ -85,7 +86,7 @@ export function AddressBook({ addresses }: { addresses: SavedAddress[] }) {
         Add address
       </Button>
 
-      <Sheet side="bottom" open={sheet.open} onOpenChange={(open) => !open && sheet.hide()}>
+      <Sheet side={side} open={sheet.open} onOpenChange={(open) => !open && sheet.hide()}>
         <SheetContent className="max-h-[90dvh] overflow-y-auto">
           <div className="mx-auto flex w-full max-w-lg flex-col gap-4 p-5">
             <SheetTitle>{editing === "new" ? "Add address" : "Edit address"}</SheetTitle>

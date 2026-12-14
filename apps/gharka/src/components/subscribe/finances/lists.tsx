@@ -1,6 +1,5 @@
 import { buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
-import { Link } from "@tanstack/react-router";
 import { ArrowDownLeft, CreditCard, FileText } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatAed, formatDay, fromIso } from "../../../lib/plan-builder";
@@ -50,7 +49,7 @@ export function Bills({ bills, publicUrl }: { bills: Bill[]; publicUrl: string }
     <Months rows={bills} at={(b) => b.createdAt} aside={([first]) => `Paid ${formatAed(first!.monthPaidAed)}`}>
       {(b) => (
         <li key={b.id}>
-          <Link to="/app/deliveries/$orderId" params={{ orderId: b.id }} className="flex gap-3 p-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring active:bg-muted">
+          <div className="flex gap-3 p-4">
             <IconTile Icon={FileText} tint="green" />
             <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
               <span className="flex w-full justify-between gap-3 type-body font-semibold">
@@ -70,7 +69,7 @@ export function Bills({ bills, publicUrl }: { bills: Bill[]; publicUrl: string }
                 <span className={cn(CHIP, b.paymentStatus === "paid" && "bg-tint text-brand")}>{asWords(b.paymentStatus)}</span>
               </span>
             </span>
-          </Link>
+          </div>
         </li>
       )}
     </Months>

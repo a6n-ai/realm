@@ -1,3 +1,4 @@
+import { initials } from "@foundry/ui/initials";
 import { cn } from "@foundry/ui/cn";
 import { Link } from "@tanstack/react-router";
 import { Bell, CalendarDays, ChevronLeft, ChevronRight, LifeBuoy, type LucideIcon, MapPin, Phone, ShieldCheck, SunMoon, Wallet } from "lucide-react";
@@ -57,11 +58,6 @@ type Props = { me: Extract<Me, { state: "ok" }>; addresses: SavedAddress[]; mark
 export function AccountView({ me, addresses, marketing, passwordSet, section }: Props) {
   const shown = !section || (section === "notifications" && !marketing) ? "profile" : section;
   const name = me.profile.name || "Your account";
-  const initials = (me.profile.name || me.email)
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => word.charAt(0))
-    .join("");
   const row = (to: Section, Icon: LucideIcon, tint: Tint, hint: string) => (
     <Link to="/app/account" search={{ section: to }} aria-current={shown === to ? "page" : undefined} className={cn(ROW, "lg:aria-[current=page]:bg-tint")}>
       <RowBody Icon={Icon} tint={tint} label={TITLE[to]} hint={hint} />
@@ -80,7 +76,7 @@ export function AccountView({ me, addresses, marketing, passwordSet, section }: 
         <nav aria-label="Account sections" className={cn("flex flex-col gap-5", section && "max-lg:hidden")}>
           <Link to="/app/account" search={{ section: "profile" }} aria-current={shown === "profile" ? "page" : undefined} className={cn(CARD, ROW, "py-4 lg:aria-[current=page]:bg-tint")}>
             <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-full bg-brand type-h4 font-semibold uppercase text-brand-foreground">
-              {initials}
+              {initials(me.profile.name || me.email)}
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate type-body font-semibold">{name}</span>

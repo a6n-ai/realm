@@ -10,6 +10,7 @@ import { changeMyDaysFn } from "../../../lib/subscribe/me.fns";
 import { DAYS_PER_CALL } from "../../../lib/subscribe/schemas";
 import { monthCells, part, shiftMonth } from "./dates";
 import { FOCUS } from "./day-strip";
+import { useSheetSide } from "../use-sheet";
 
 /** How many pause days and separate pauses the plan has used. Kitchen closures are not the customer's pauses. */
 function budget(detail: MyDeliveries) {
@@ -32,6 +33,7 @@ function budget(detail: MyDeliveries) {
 
 /** Pause or resume many days at once: a holiday away is one visit here. */
 export function PauseSheet({ detail, open, onClose }: { detail: MyDeliveries; open: boolean; onClose: () => void }) {
+  const side = useSheetSide();
   const router = useRouter();
   const pausable = detail.deliveries.filter((d) => d.canPause).map((d) => d.date);
   const resumable = detail.deliveries.filter((d) => d.canResume).map((d) => d.date);
@@ -77,7 +79,7 @@ export function PauseSheet({ detail, open, onClose }: { detail: MyDeliveries; op
   }
 
   return (
-    <Sheet side="bottom" open={open} onOpenChange={(next) => !next && onClose()}>
+    <Sheet side={side} open={open} onOpenChange={(next) => !next && onClose()}>
       <SheetContent>
         <SheetTitle className="px-5 pt-5 type-h4 font-semibold">Pause deliveries</SheetTitle>
         <div className="flex max-h-[75dvh] flex-col gap-4 overflow-y-auto px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">

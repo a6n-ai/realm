@@ -109,10 +109,10 @@ export function PlanScreen({ name, plans, plan, detail }: { name: string; plans:
         </Link>
       </section>
 
-      {plan.status === "pending" || plan.paymentStatus !== "paid" ? <PaymentCard key={plan.id} orderId={plan.id} /> : null}
+      {plan.status === "pending" ? <PaymentCard key={`payment-${plan.id}`} orderId={plan.id} /> : null}
 
       {detail.deliveries.length ? (
-        <Week key={plan.id} detail={detail} />
+        <Week key={`week-${plan.id}`} detail={detail} />
       ) : (
         <p className={cn(CARD, "px-5 py-6 type-body text-muted-foreground")}>
           {plan.status === "pending" ? "We have your order. Your delivery days appear here once we approve it." : "There are no delivery days on this plan."}
@@ -187,11 +187,12 @@ function Week({ detail }: { detail: MyDeliveries }) {
   );
 }
 
-/** The customer's own dishes, once the kitchen has released that week. Before that there is no food to show or change. */
+/** The customer's own dishes for one day: undefined while loading, null until the kitchen releases that week. */
 function useDayMeals(orderId: string, date: string) {
-  const [meals, setMeals] = useState<DayMeals | null>(null);
-  const load = useCallback(() => myDayMealsFn({ data: { orderId, date } }).then(setMeals, () => setMeals(null)), [orderId, date]);
+  const [meals, setMeals] = useState<DayMeals | null>();
+  const load = useCallback(() => myDayMealsFn({ data: { orderId, date } }).then(setMeals, () => setMeals(undefined)), [orderId, date]);
   useEffect(() => {
+    setMeals(undefined);
     void load();
   }, [load]);
   return { meals, reload: load };
@@ -228,7 +229,8 @@ function DayPanel({ detail, date, day, today, isNext, moveTo, lastDate, timeZone
   const canChange = Boolean(day && (day.canPause || day.canResume));
   const editing = useSheet();
   const { meals, reload } = useDayMeals(detail.id, date);
-  const canEdit = Boolean(day?.canPause && meals?.some((m) => m.options.length > 1));
+  // Offered before the menu is out too, so the sheet can say so.
+  const canEdit = Boolean(day?.canPause && (meals === null || meals?.some((m) => m.options.length > 1)));
 
   async function change(action: "pause" | "resume" | "move", to?: string) {
     setError(null);
@@ -300,7 +302,7 @@ function DayPanel({ detail, date, day, today, isNext, moveTo, lastDate, timeZone
         </div>
       ) : null}
 
-      {editing.turn && meals ? <MealSheet key={editing.turn} orderId={detail.id} date={date} meals={meals} open={editing.open} onClose={editing.hide} onChanged={reload} /> : null}
+      {editing.turn && meals !== undefined ? <MealSheet key={editing.turn} orderId={detail.id} date={date} meals={meals} open={editing.open} onClose={editing.hide} onChanged={reload} /> : null}
 
       {moving.turn ? (
         <MoveSheet key={moving.turn} open={moving.open} date={date} today={today} targets={moveTo} lastDate={lastDate} busy={busy !== null} error={error} onClose={moving.hide} onMove={(to) => change("move", to)} />

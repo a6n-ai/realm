@@ -1,6 +1,8 @@
+import { encodeLastUser, LAST_USER_COOKIE, lastUserCookieOptions } from "@foundry/auth/last-user";
 import { workerAuthOptions, type WorkerAuthStore } from "@foundry/auth/tanstack";
 import { newId } from "@foundry/database";
 import { betterAuth } from "better-auth";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { waitUntil } from "cloudflare:workers";
@@ -110,6 +112,16 @@ export function authOptions(env: Env, secret: string | undefined) {
   const site = new URL(env.PUBLIC_URL).hostname;
   return {
     ...options,
+    hooks: {
+      ...options.hooks,
+      // "Welcome back" on the next visit to /login; see @foundry/auth last-user.
+      after: createAuthMiddleware(async (ctx) => {
+        const fresh = ctx.context.newSession;
+        if (!fresh || ctx.context.returned instanceof APIError) return;
+        const value = encodeLastUser(ctx.path, fresh.user);
+        if (value) ctx.setCookie(LAST_USER_COOKIE, value, lastUserCookieOptions(env.BETTER_AUTH_URL.startsWith("https://")));
+      }),
+    },
     trustedOrigins: [...(options.trustedOrigins ?? []), new URL(env.PUBLIC_URL).origin],
     advanced: { ...options.advanced, ...(site.includes(".") ? { crossSubDomainCookies: { enabled: true, domain: site } } : {}) },
   };

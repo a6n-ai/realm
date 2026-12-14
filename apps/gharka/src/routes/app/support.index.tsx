@@ -12,6 +12,7 @@ import { getSiteUrls } from "../../lib/site.fns";
 import { meFn, myTicketsFn } from "../../lib/subscribe/me.fns";
 import type { MyTicket } from "../../lib/tickets/customer";
 import { CATEGORIES, type Category } from "../../lib/tickets/schemas";
+import { useSheetSide } from "../../components/subscribe/use-sheet";
 
 export const Route = createFileRoute("/app/support/")({
   validateSearch: (s: Record<string, unknown>): { order: string | undefined; ticket?: "new"; category?: Category } => ({
@@ -34,6 +35,7 @@ const STEPS = [
 ] as const;
 
 function SupportPage() {
+  const side = useSheetSide();
   const { me, tickets, publicUrl } = Route.useLoaderData();
   const { order, ticket, category } = Route.useSearch();
   const navigate = useNavigate();
@@ -98,7 +100,7 @@ function SupportPage() {
         </div>
       </main>
 
-      <Sheet side="bottom" open={open} onOpenChange={(next) => !next && navigate({ to: "/app/support", search: { order: undefined }, replace: true, resetScroll: false })}>
+      <Sheet side={side} open={open} onOpenChange={(next) => !next && navigate({ to: "/app/support", search: { order: undefined }, replace: true, resetScroll: false })}>
         <SheetContent className="max-h-[90dvh] overflow-y-auto">
           <div className="mx-auto flex w-full max-w-lg flex-col gap-4 p-5">
             <SheetTitle>{order ? "Ask about this plan" : "New ticket"}</SheetTitle>

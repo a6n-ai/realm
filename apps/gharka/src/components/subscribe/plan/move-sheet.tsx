@@ -6,6 +6,7 @@ import { useState } from "react";
 import { formatDay, fromIso } from "../../../lib/plan-builder";
 import { mondayOf } from "./dates";
 import { DayStrip, FOCUS } from "./day-strip";
+import { useSheetSide } from "../use-sheet";
 
 /** Pick where a day goes: the end of the plan, or a free day on the week strip. */
 export function MoveSheet({ date, today, targets, lastDate, busy, error, open, onClose, onMove }: {
@@ -19,6 +20,7 @@ export function MoveSheet({ date, today, targets, lastDate, busy, error, open, o
   onClose: () => void;
   onMove: (to: string) => void;
 }) {
+  const side = useSheetSide();
   const free = new Set(targets);
   const [picked, setPicked] = useState<string | null>(null);
   const [week, setWeek] = useState(mondayOf(targets[0] ?? date));
@@ -26,7 +28,7 @@ export function MoveSheet({ date, today, targets, lastDate, busy, error, open, o
   const day = (iso: string) => formatDay(fromIso(iso));
 
   return (
-    <Sheet side="bottom" open={open} onOpenChange={(next) => !next && onClose()}>
+    <Sheet side={side} open={open} onOpenChange={(next) => !next && onClose()}>
       <SheetContent>
         <SheetTitle className="px-5 pt-5 type-h4 font-semibold">Move {day(date)}</SheetTitle>
         <div className="flex max-h-[75dvh] flex-col gap-4 overflow-y-auto px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
