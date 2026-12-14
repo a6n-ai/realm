@@ -99,7 +99,7 @@ describe("createOrFold", () => {
 
   it("three simultaneous submissions of one contact make one row and two re-inquiries", async () => {
     const p = "+16475559004";
-    const all = await Promise.all([1, 2, 3].map(() => svc.createOrFold(h.db, { id: null }, { phone: p, fullName: "Race", sourceKey: "website" }, {}, fx({ systemUserId: async () => staff.id }))));
+    const all = await Promise.all([1, 2, 3].map(() => svc.createOrFold(h.db, { id: null, visible: "all" }, { phone: p, fullName: "Race", sourceKey: "website" }, {}, fx({ systemUserId: async () => staff.id }))));
     expect(new Set(all.map((r) => r.inquiry.id)).size).toBe(1);
     expect(all.filter((r) => r.outcome === "created")).toHaveLength(1);
     expect((await acts(all[0]!.inquiry.id)).filter((t) => t === "reinquiry")).toHaveLength(2);
@@ -122,6 +122,18 @@ describe("edits", () => {
     expect(await svc.updateContact(h.db, actor, a.id, { fullName: "Asha Rao" }, fx())).toMatchObject({ fullName: "Asha Rao" });
     await h.db.update(s.inquiries).set({ stage: "converted" } as never).where(eq(s.inquiries.id, a.id));
     await expect(svc.updateContact(h.db, actor, a.id, { fullName: "x" }, fx())).rejects.toThrow(/converted/);
+  });
+
+  it("a contact held by a client the actor cannot see is never named, changed or folded into", async () => {
+    const a = await mk();
+    const [theirs] = await h.db.insert(s.inquiries).values({ fullName: "Hidden", phone: "+16475557701", email: "hidden@x.com", stage: "new", sourceId: a.sourceId, organizationId: otherOrgId, createdAt: 1, updatedAt: 1 } as never).returning();
+    const before = (await h.db.select().from(s.inquiryActivities).where(eq(s.inquiryActivities.inquiryId, theirs!.id))).length;
+    const refused = (p: Promise<unknown>) => expect(p).rejects.toThrow("This contact can't be used");
+    await refused(svc.updateContact(h.db, actor, a.id, { phone: theirs!.phone }, fx()));
+    await refused(svc.createOrFold(h.db, actor, { phone: theirs!.phone, sourceKey: "website" }, {}, fx()));
+    await refused(svc.updateContact(h.db, actor, a.id, { email: "hidden@x.com" }, fx()));
+    expect((await h.db.select().from(s.inquiryActivities).where(eq(s.inquiryActivities.inquiryId, theirs!.id))).length).toBe(before);
+    expect((await svc.createOrFold(h.db, { id: null, visible: "all" }, { phone: theirs!.phone, sourceKey: "website" }, {}, fx())).folded).toBe(true);
   });
 
   it("notes, activities and follow-ups: the follow-up moves with its activity, a closed lead refuses one, clearing logs it", async () => {

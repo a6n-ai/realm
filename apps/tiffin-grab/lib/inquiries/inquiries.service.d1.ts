@@ -40,6 +40,7 @@ export type { LostReason };
 /** The signed-in staff member and the organizations they may see: there is no way to act on a row without them. */
 export type InquiryActor = { id: string | null; visible: Visible };
 
+
 export type InquiryEffects = {
   now?: number;
   /** The app's default phone country (a setting, so the caller reads it). */
@@ -67,6 +68,14 @@ const nowOf = (fx: { now?: number }) => fx.now ?? Date.now();
 const clean = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
 const isEmpty = (v: unknown) => v == null || (typeof v === "string" && !v.trim()) || (Array.isArray(v) && v.length === 0);
 const sees = (visible: Visible, organizationId: string | null) => visible === "all" || (organizationId != null && visible.includes(organizationId));
+
+/**
+ * One row per person across the whole table, so a contact may match a row in a client the actor cannot see. Such a row is never named, read or
+ * changed: the actor gets the same generic refusal whatever the row is, which also keeps it from probing other clients' contacts.
+ */
+const hiddenContact = () => new ValidationError("This contact can't be used");
+const contactTaken = (actor: InquiryActor, other: { id: string; organizationId: string | null }, message: (id: string) => string) =>
+  sees(actor.visible, other.organizationId) ? new ValidationError(message(other.id)) : hiddenContact();
 
 /** Fields a create form may set beyond the contact: anything else a client sends (owner, customer, order, renewal state...) is dropped. */
 const CREATE_FIELDS = ["planInterest", "mealSizeInterest", "personsInterest", "frequencyKeyInterest", "eatingDaysInterest", "postalCode", "preferredStart", "quotedPrice", "notes"] as const;
@@ -205,7 +214,7 @@ const safely = (fn: () => void) => { try { fn(); } catch { /* a CRM event must n
  */
 export async function createOrFold(
   db: Db,
-  actor: { id: string | null },
+  actor: InquiryActor,
   values: Record<string, unknown>,
   opts: { createdAt?: number; details?: Record<string, unknown> } = {},
   fx: InquiryEffects,
@@ -236,6 +245,7 @@ export async function createOrFold(
     const at = nowOf(fx);
     const { match, conflictWith } = await findMatch(db, phone, email, undefined, whatsappPhone);
     if (match) {
+      if (!sees(actor.visible, match.organizationId)) throw hiddenContact();
       const done = await fold(db, actor, match, conflictWith, { fullName, phone, whatsappPhone, email, sourceKey, subSourceKey, notes: values.notes, metaLeadId, sourceDetails, form }, fx, at);
       if (done) return done;
       continue;
@@ -292,7 +302,7 @@ type FoldIn = {
 };
 
 /** One batch: the optional reopen, the filled-in fields, and the re-inquiry log. Returns null when another writer changed the row first (the caller retries). */
-async function fold(db: Db, actor: { id: string | null }, existing: InquiryRow, conflictWith: InquiryRow | null, v: FoldIn, fx: InquiryEffects, now: number) {
+async function fold(db: Db, actor: InquiryActor, existing: InquiryRow, conflictWith: InquiryRow | null, v: FoldIn, fx: InquiryEffects, now: number) {
   // Reopening needs the row's identifiers free among open rows; a pre-merge open twin keeps the lead and this contact is flagged for staff.
   const openTwin = existing.stage === "lost" ? await findOpenMatch(db, existing.phone, existing.email, existing.id, existing.whatsappPhone) : null;
   if (openTwin) conflictWith = conflictWith ?? openTwin;
@@ -342,7 +352,7 @@ async function fold(db: Db, actor: { id: string | null }, existing: InquiryRow, 
   return { inquiry: inq!, folded: true, outcome: (reopen ? "reopened" : "folded") as FoldOutcome };
 }
 
-export async function create(db: Db, actor: { id: string | null }, values: Record<string, unknown>, fx: InquiryEffects): Promise<InquiryRow> {
+export async function create(db: Db, actor: InquiryActor, values: Record<string, unknown>, fx: InquiryEffects): Promise<InquiryRow> {
   return (await createOrFold(db, actor, values, {}, fx)).inquiry;
 }
 
@@ -391,7 +401,7 @@ export async function updateContact(
 
   // One row per person, any stage: a changed contact may not belong to another inquiry.
   const contactChanged = phone !== inq.phone || whatsappPhone !== inq.whatsappPhone || email !== inq.email;
-  const collision = (o: { id: string }) => new ValidationError(`Contact belongs to inquiry ${o.id}`);
+  const collision = (o: { id: string; organizationId: string | null }) => contactTaken(actor, o, (id) => `Contact belongs to inquiry ${id}`);
   const other = contactChanged ? (await findMatch(db, phone, email, inq.id, whatsappPhone)).match : null;
   if (other) throw collision(other);
 
@@ -876,7 +886,7 @@ export async function resolveForSource(
     const whatsapp = input.whatsappPhone?.trim() ? parsePhone(input.whatsappPhone.trim(), fx.country) : null;
     const email = input.contact.email?.trim() ? parseEmail(input.contact.email.trim()) : null;
     const { match } = await findMatch(db, phone, email, picked.id, whatsapp);
-    if (match) throw new ValidationError(`This contact belongs to ${match.id}. Open that inquiry instead.`);
+    if (match) throw contactTaken(actor, match, (id) => `This contact belongs to ${id}. Open that inquiry instead.`);
     return picked.id;
   }
   // create() folds into the person's inquiry (phone or email match).
