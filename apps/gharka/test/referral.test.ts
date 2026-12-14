@@ -37,6 +37,9 @@ test("on the real site the cookie reaches the app host too", () => {
 });
 
 test("the offer pages and their sitemap entry exist only while referrals pay", async () => {
+  // Load the public page modules first: a redirect that ends mid-import leaves later renders hung in the test runtime.
+  await (await get("http://localhost/")).text();
+
   for (const path of ["/refer", "/refer/ASHAASHA"]) {
     const res = await get(`http://localhost${path}`);
     expect([res.status >= 300 && res.status < 400, res.headers.get("location")]).toEqual([true, "/"]);
