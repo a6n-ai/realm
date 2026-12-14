@@ -29,6 +29,8 @@ describe("walletLedgerStats & walletLedgerRows", () => {
       { userId: a.user.id, orderId: a.order.id, direction: "debit", sourceType: "redemption", sourceId: uid("live"), coins: 5, reservedUntil: NOW + 60_000, memo: "Live hold", createdAt: NOW - 2000 },
       // Lapsed hold: excluded from stats and rows
       { userId: a.user.id, orderId: a.order.id, direction: "debit", sourceType: "redemption", sourceId: uid("lapsed"), coins: 99, reservedUntil: NOW - 100, memo: "Lapsed hold", createdAt: NOW - 1000 },
+      // The same customer's entry on another client's order stays hidden.
+      { userId: a.user.id, orderId: b.order.id, direction: "credit", sourceType: "order", sourceId: uid("cross"), coins: 300, memo: "Other client", createdAt: NOW - 500 },
       // Hidden org b
       { userId: b.user.id, orderId: b.order.id, direction: "credit", eventType: "order_activated", sourceType: "order", sourceId: b.order.id, coins: 200, memo: "Hidden", createdAt: NOW - 1000 },
     ] as never);

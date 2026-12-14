@@ -74,6 +74,8 @@ describe("listStaffCodes", () => {
     await h.db.insert(s.couponRedemptions).values([
       { couponId: cUsed!.id, userId: a.user.id, orderId: a.order.id, amountApplied: "15.00" },
       { couponId: cOpen!.id, userId: a.user.id, orderId: a.order.id, amountApplied: "7.50" },
+      // Another client's redemption of the same code: counts as a use, but shows no money, customer or order.
+      { couponId: cOpen!.id, userId: b.user.id, orderId: b.order.id, amountApplied: "9.00" },
     ] as never);
 
     const base = { now: NOW, dates: { from: String(NOW - 10_000), to: String(NOW) }, sort: { column: "created" as const, dir: "asc" as const }, size: 20, offset: 0, canCustomer: true };
@@ -81,7 +83,8 @@ describe("listStaffCodes", () => {
     expect(all.total).toBe(4);
     expect(all.agg).toEqual({ issued: 4, used: 1, open: 1, given: "22.50" });
     expect(all.rows[0]).toMatchObject({ code: "TG-USED1", amount: "15.00", uses: 1, applied: "15.00", customerName: "Priya Cust", orderPublicId: a.order.id });
-    expect(all.rows[1]).toMatchObject({ code: "REP-OPEN1", uses: 1, applied: "7.50" });
+    expect(all.rows[1]).toMatchObject({ code: "REP-OPEN1", uses: 2, applied: "7.50", customerName: "Priya Cust", orderPublicId: a.order.id });
+    expect((await listStaffCodes(h.db, [a.org.id], { ...base, q: b.order.id })).total).toBe(0);
 
     // Status filter narrows table & total, while agg keeps all-status totals in range
     const expired = await listStaffCodes(h.db, [a.org.id], { ...base, status: "expired" });

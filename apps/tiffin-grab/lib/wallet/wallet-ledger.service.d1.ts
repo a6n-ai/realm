@@ -1,11 +1,11 @@
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import { customerVisible } from "@/lib/tenant/customer-scope.d1";
-import { noVisibleOrgs, type Visible } from "@/lib/tenant/org-scope";
+import { noVisibleOrgs, orgScope, type Visible } from "@/lib/tenant/org-scope.d1";
 import { pageOrder } from "@foundry/database";
 import { pageOffset } from "@foundry/design-system/filters/parse-filter-state";
 import type { SortState } from "@foundry/design-system/list-sort";
-import { and, eq, gte, like, lte, or, sql, type SQL } from "drizzle-orm";
+import { and, eq, gte, isNotNull, isNull, like, lte, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 
 const SORT_COL = {
@@ -32,6 +32,15 @@ const grantGroupName = sql<string | null>`coalesce(${s.customerGroups.name}, ${l
 const grantGroupPublicId = sql<string | null>`coalesce(${s.customerGroups.id}, ${legacyGroup.id})`;
 const actor = alias(s.users, "actor");
 
+// An entry tied to an order belongs to that order's client; only entries with no order follow the customer's membership.
+const entryVisible = (visible: Visible) =>
+  visible === "all"
+    ? undefined
+    : or(
+        and(isNotNull(s.walletLedger.orderId), orgScope(s.orders.organizationId, visible)),
+        and(isNull(s.walletLedger.orderId), customerVisible(sql`${s.walletLedger.userId}`, visible)),
+      );
+
 export async function walletLedgerStats(
   db: Db,
   visible: Visible,
@@ -47,9 +56,10 @@ export async function walletLedgerStats(
       wallets: sql<number>`count(distinct ${s.walletLedger.userId})`,
     })
     .from(s.walletLedger)
+    .leftJoin(s.orders, eq(s.orders.id, s.walletLedger.orderId))
     .where(and(
       unexpiredSql(now),
-      customerVisible(sql`${s.walletLedger.userId}`, visible),
+      entryVisible(visible),
       gte(s.walletLedger.createdAt, range.from),
       lte(s.walletLedger.createdAt, range.to),
     ));
@@ -84,7 +94,7 @@ export async function walletLedgerRows(
 
   const where = and(
     unexpiredSql(now),
-    customerVisible(sql`${s.walletLedger.userId}`, visible),
+    entryVisible(visible),
     search,
     userId ? eq(s.walletLedger.userId, userId) : undefined,
     sourceType ? eq(s.walletLedger.sourceType, sourceType) : undefined,

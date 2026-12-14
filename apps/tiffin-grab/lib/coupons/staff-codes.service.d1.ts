@@ -1,7 +1,7 @@
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import { STAFF_ROLES } from "@/lib/roles";
-import { noVisibleOrgs, orgScope, type Visible } from "@/lib/tenant/org-scope";
+import { noVisibleOrgs, orgScope, type Visible } from "@/lib/tenant/org-scope.d1";
 import { pageOrder } from "@foundry/database";
 import type { SortState } from "@foundry/design-system/list-sort";
 import { and, eq, exists, gte, inArray, isNull, lt, lte, or, sql, type AnyColumn, type SQL } from "drizzle-orm";
@@ -94,15 +94,18 @@ export async function listStaffCodes(
   }
   const { now, sort } = opts;
 
+  // Every redemption counts toward used/unused, but money, customer and order come only from this staff member's clients.
+  const mine = (value: AnyColumn) => (visible === "all" ? sql`${value}` : sql`case when ${orgScope(s.orders.organizationId, visible)} then ${value} end`);
   const uses = db
     .select({
       couponId: s.couponRedemptions.couponId,
       count: sql<number>`cast(count(*) as integer)`.as("use_count"),
-      applied: sql<number | null>`sum(${s.couponRedemptions.amountApplied})`.as("applied"),
-      firstUserId: sql<string | null>`min(${s.couponRedemptions.userId})`.as("first_user_id"),
-      firstOrderId: sql<string | null>`min(${s.couponRedemptions.orderId})`.as("first_order_id"),
+      applied: sql<number | null>`sum(${mine(s.couponRedemptions.amountApplied)})`.as("applied"),
+      firstUserId: sql<string | null>`min(${mine(s.couponRedemptions.userId)})`.as("first_user_id"),
+      firstOrderId: sql<string | null>`min(${mine(s.couponRedemptions.orderId)})`.as("first_order_id"),
     })
     .from(s.couponRedemptions)
+    .leftJoin(s.orders, eq(s.orders.id, s.couponRedemptions.orderId))
     .groupBy(s.couponRedemptions.couponId)
     .as("uses");
 
@@ -136,6 +139,7 @@ export async function listStaffCodes(
               .innerJoin(searchOrder, eq(searchOrder.id, s.couponRedemptions.orderId))
               .where(and(
                 eq(s.couponRedemptions.couponId, s.coupons.id),
+                orgScope(searchOrder.organizationId, visible),
                 or(
                   opts.canCustomer ? sql`lower(${searchUser.name}) like lower(${pattern})` : undefined,
                   opts.canCustomer ? sql`lower(${searchUser.email}) like lower(${pattern})` : undefined,
