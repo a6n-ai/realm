@@ -4,7 +4,7 @@ import { and, eq, ne, sql } from "drizzle-orm";
 import type { Db } from "@/db/d1/client";
 import { payments } from "@/db/d1/schema";
 import { fromCents } from "@/lib/money";
-import { sideEffects } from "./d1-seams";
+import { sideEffects, type RefundSideEffects } from "./d1-seams";
 import { acquireLease, releaseLease } from "@/lib/runtime/lease.d1";
 
 const newLedgerId = makePublicId("led");
@@ -40,6 +40,7 @@ const newActivityId = makePublicId("oac");
 export async function completeRefund(
   db: Db,
   i: { paymentId: string; orderId: string; userId: string | null; note: string; refundedCents: number },
+  fx?: Pick<RefundSideEffects, "orderNotice" | "reverseRewards">,
 ): Promise<boolean> {
   const [pay] = await db.select({ status: payments.status, addon: payments.addonRequest }).from(payments).where(eq(payments.id, i.paymentId)).limit(1);
   if (!pay || pay.status === "refunded") return false;
@@ -48,20 +49,22 @@ export async function completeRefund(
   const holder = crypto.randomUUID();
   if (!(await acquireLease(key, holder, 120_000))) throw new Error(`settle in progress for ${i.paymentId}; refund will retry`);
   try {
-    return await finish(db, i, pay);
+    return await finish(db, i, pay, fx ?? sideEffects());
   } finally {
     await releaseLease(key, holder).catch(() => {});
   }
 }
 
-async function finish(db: Db, i: { paymentId: string; orderId: string; userId: string | null; note: string; refundedCents: number }, pay: { addon: unknown }): Promise<boolean> {
+type Fx = Pick<RefundSideEffects, "orderNotice" | "reverseRewards">;
+
+async function finish(db: Db, i: { paymentId: string; orderId: string; userId: string | null; note: string; refundedCents: number }, pay: { addon: unknown }, fx: Fx): Promise<boolean> {
 
   await db.run(sql`
     INSERT INTO order_activities (id, created_at, order_id, type, note)
     SELECT ${newActivityId()}, ${Date.now()}, ${i.orderId}, 'payment_refunded', ${i.note}
     WHERE NOT EXISTS (SELECT 1 FROM order_activities WHERE order_id = ${i.orderId} AND type = 'payment_refunded' AND note = ${i.note})`);
   const refunded = formatMoney(Number(fromCents(i.refundedCents)));
-  await sideEffects().orderNotice(db, i.orderId, {
+  await fx.orderNotice(db, i.orderId, {
     event: "refund_issued",
     title: "Your refund was issued",
     body: `We refunded ${refunded} for order {code}.`,
@@ -71,7 +74,7 @@ async function finish(db: Db, i: { paymentId: string; orderId: string; userId: s
   });
   // An add-on payment refund leaves the plan payment paid: the order's rewards stay.
   const addon = pay.addon != null;
-  if (!addon && i.userId) await sideEffects().reverseRewards(db, { orderId: i.orderId, userId: i.userId, paymentId: i.paymentId, addon });
+  if (!addon && i.userId) await fx.reverseRewards(db, { orderId: i.orderId, userId: i.userId, paymentId: i.paymentId, addon });
 
   const won = await db
     .update(payments)
