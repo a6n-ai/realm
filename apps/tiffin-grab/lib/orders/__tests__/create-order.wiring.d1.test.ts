@@ -32,8 +32,7 @@ const outside = () => ({
   stripeRuntime: async () => null,
   defaultOwner: async () => null,
   organizationId: async () => (globalThis as { __org?: string }).__org ?? null,
-  awards: async () => {},
-  replaceOlderUnpaid: async () => {},
+  unpaid: { cancelOrder: async () => {}, cancelOpenIntent: async () => "none" as const },
   recordPurchase: async () => {},
   metaPurchase: () => {},
   log: { error: () => {} },
@@ -94,5 +93,20 @@ describe("createOrderD1 on the real D1 wiring", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ event: "order_created", recipientEmail: `d${k}@example.com`, stream: "transactional", status: "pending" });
     expect(rows[0]!.payload).toMatchObject({ title: "Order received", event: "order_created", locale: "en" });
+  });
+
+  it("a no-rail order earns its coins on creation from the settings and coin rate in the database", async () => {
+    await h.db.update(s.app).set({ coinEarnPct: 10 } as never);
+    await h.db.insert(s.coinRate).values({ currency: "CAD", valuePerCoin: "0.0200" } as never);
+    const [size] = await h.db.select().from(s.mealSizes).where(eq(s.mealSizes.key, `s${k}`));
+    const r = await createOrderD1(h.db, createOrderDepsD1(h.db, outside()), {
+      planKey: `p${k}`,
+      selections: { mealSizeId: size!.id, frequencyKey: "5_day", persons: 1, mealSlots: ["lunch"], includeSaturday: false, includeSunday: false, durationWeeks: 1, startDate: "2029-12-24" },
+      contact: { fullName: "Eli Park", phone: "+14035550202", email: `e${k}@example.com`, addressLine: "4 Main St", city: "Calgary", postalCode: "T2T 2T2" },
+    } as never);
+    const rows = await h.db.select().from(s.walletLedger).where(eq(s.walletLedger.orderId, r.publicId));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ eventType: "order_activated" });
+    expect(rows[0]!.coins).toBeGreaterThan(0);
   });
 });

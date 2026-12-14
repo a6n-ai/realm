@@ -9,6 +9,8 @@ import { couponKind } from "@/db/d1/schema/coupons";
 import { APP_DEFAULTS } from "@/db/schema/app-defaults";
 import type { DiscountPolicy } from "@/db/schema/types";
 import type { CoinConfig } from "@/lib/orders/coin-quote";
+import type { ReferralConfig } from "@/lib/referrals/referrals.d1";
+import type { AwardConfig } from "@/lib/wallet/wallet.d1";
 import { cutoffHourOn, type CutoffChange, type WeeklyCutoff } from "./cutoff-hour";
 
 // Every kind honored; the rep daily allowance is off until an admin opts in.
@@ -80,4 +82,19 @@ export async function loadCoinConfigD1(db: Db, currency?: string): Promise<CoinC
   ]);
   if (!rate) throw new ValidationError(`No coin rate for ${cur}`);
   return { rate: Number(rate.v), maxPct: caps?.maxPct ?? null, maxRedeemPctOfBalance: caps?.maxRedeemPctOfBalance ?? null };
+}
+
+/** What a paid order earns: the earn-back coin percent and the referral reward, both with the coin value in force (null when none is set). */
+export async function loadAwardConfigsD1(db: Db): Promise<{ coins: AwardConfig; referral: ReferralConfig }> {
+  const [{ currency }, [row]] = await Promise.all([
+    getAppSettingsD1(db),
+    db.select({ pct: s.app.coinEarnPct, cap: s.app.maxWalletBalance, mode: s.app.referralMode, referrerValue: s.app.referralReferrerValue, friendValue: s.app.referralFriendValue, maxPerReferrer: s.app.referralMaxPerReferrer }).from(s.app).limit(1),
+  ]);
+  const [rateRow] = await db.select({ v: s.coinRate.valuePerCoin }).from(s.coinRate).where(eq(s.coinRate.currency, currency)).orderBy(desc(s.coinRate.createdAt)).limit(1);
+  const rate = rateRow ? Number(rateRow.v) : null;
+  const cap = row?.cap ?? null;
+  return {
+    coins: { pct: row?.pct ?? 0, cap, rate, currency },
+    referral: { mode: row?.mode ?? "flat", referrerValue: row?.referrerValue ?? 0, friendValue: row?.friendValue ?? 0, maxPerReferrer: row?.maxPerReferrer ?? null, rate, walletCap: cap },
+  };
 }
