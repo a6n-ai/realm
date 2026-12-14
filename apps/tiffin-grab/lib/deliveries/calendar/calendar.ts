@@ -1,4 +1,5 @@
-import { and, asc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, inArray, isNotNull, sql } from "drizzle-orm";
+import { isCutoffPassed } from "@/lib/dates/cutoff";
 import { makePublicId } from "@foundry/database";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
@@ -49,6 +50,8 @@ export class Calendar {
   readonly moves: MoveRow[] = [];
   private readonly holidays = new Map<string, Holiday>();
   private readonly ops: Op[] = [];
+  /** Dates paused through the day-set pause and never put back: a hold on one is a lapsed pause. */
+  readonly lapsedPause = new Set<string>();
   private fp = { n: 0, max: 0, sum: 0 };
 
   private constructor(readonly db: Db, readonly order: OrderRow, readonly now: number) {}
@@ -61,14 +64,20 @@ export class Calendar {
     if (!order) return null;
     const cal = new Calendar(db, order, now);
     const mine = db.select({ id: s.deliveries.id }).from(s.deliveries).where(eq(s.deliveries.orderId, orderId));
-    const [rows, extras, swaps, picks, moves, holidays] = await Promise.all([
+    const [rows, extras, swaps, picks, moves, holidays, pauses] = await Promise.all([
       db.select().from(s.deliveries).where(eq(s.deliveries.orderId, orderId)),
       db.select().from(s.deliveryExtraTiffins).where(inArray(s.deliveryExtraTiffins.deliveryId, mine)),
       db.select().from(s.deliveryCategorySwaps).where(inArray(s.deliveryCategorySwaps.deliveryId, mine)).orderBy(asc(s.deliveryCategorySwaps.createdAt), sql`rowid`),
       db.select().from(s.deliveryDishPicks).where(inArray(s.deliveryDishPicks.deliveryId, mine)).orderBy(asc(s.deliveryDishPicks.createdAt), sql`rowid`),
       db.select().from(s.deliveryMoves).where(eq(s.deliveryMoves.orderId, orderId)).orderBy(asc(s.deliveryMoves.createdAt), sql`rowid`),
       order.organizationId ? db.select().from(s.holidays).where(eq(s.holidays.organizationId, order.organizationId)) : Promise.resolve([]),
+      db.select({ deliveryDates: s.subscriptionPauses.deliveryDates, releasedDates: s.subscriptionPauses.releasedDates }).from(s.subscriptionPauses)
+        .where(and(eq(s.subscriptionPauses.orderId, orderId), isNotNull(s.subscriptionPauses.deliveryDates))),
     ]);
+    for (const log of pauses) {
+      const released = new Set(log.releasedDates ?? []);
+      for (const d of log.deliveryDates ?? []) if (!released.has(d)) cal.lapsedPause.add(d);
+    }
     for (const r of rows) cal.deliveries.set(r.id, r);
     for (const e of extras) cal.extras.set(e.deliveryId!, [...(cal.extras.get(e.deliveryId!) ?? []), e.eatDate]);
     for (const w of swaps) cal.swaps.set(w.deliveryId!, [...(cal.swaps.get(w.deliveryId!) ?? []), w]);
@@ -96,6 +105,11 @@ export class Calendar {
   /** Another row still points at this one (a make-up, a merge target, a holiday extra). */
   pointedAt(id: string): boolean {
     return [...this.deliveries.values()].some((r) => r.makeupForDeliveryId === id || r.mergedIntoDeliveryId === id || r.holidayExtraForDeliveryId === id);
+  }
+  /** The row's tiffin already left: merged into another trip, replaced by a make-up, or stood in for by a holiday's extra day. */
+  movedAway(id: string): boolean {
+    const r = this.deliveries.get(id);
+    return !!r && (r.mergedIntoDeliveryId != null || [...this.deliveries.values()].some((c) => c.makeupForDeliveryId === id || c.holidayExtraForDeliveryId === id));
   }
   hasMove(id: string): boolean { return this.moves.some((m) => m.fromDeliveryId === id || m.toDeliveryId === id); }
   movesFrom(id: string): MoveRow[] { return this.moves.filter((m) => m.fromDeliveryId === id); }
@@ -198,8 +212,26 @@ export class Calendar {
     this.ops.push(this.db.delete(s.deliveryDishPicks).where(and(eq(s.deliveryDishPicks.deliveryId, deliveryId), inArray(s.deliveryDishPicks.id, [...gone]))));
   }
 
-  activity(a: { deliveryId?: string | null; type: (typeof s.orderActivities.$inferInsert)["type"]; note?: string | null; createdBy?: string | null }): void {
-    this.ops.push(this.db.insert(s.orderActivities).values({ id: newActivityId(), createdAt: this.now, orderId: this.orderId, organizationId: this.order.organizationId, deliveryId: a.deliveryId ?? null, type: a.type, note: a.note ?? null, createdBy: a.createdBy ?? null } as typeof s.orderActivities.$inferInsert));
+  activity(a: { deliveryId?: string | null; type: (typeof s.orderActivities.$inferInsert)["type"]; note?: string | null; createdBy?: string | null; fromStatus?: string; toStatus?: string }): void {
+    this.ops.push(this.db.insert(s.orderActivities).values({ id: newActivityId(), createdAt: this.now, orderId: this.orderId, organizationId: this.order.organizationId, deliveryId: a.deliveryId ?? null, type: a.type, note: a.note ?? null, createdBy: a.createdBy ?? null, fromStatus: a.fromStatus ?? null, toStatus: a.toStatus ?? null } as typeof s.orderActivities.$inferInsert));
+  }
+
+  /**
+   * A paused row whose cutoff passed did not go out: it becomes a hold (skipped), with the activity a hold gets (none for a row whose
+   * tiffin already left). Route fields stay: a stop still on OptimoRoute is what keeps the hold from being movable early.
+   * The plan-level 'paused' order status is retired first (days are paused one by one now).
+   */
+  lapsePaused(now = this.now): number {
+    if (this.order.status === "paused") {
+      this.order.status = "active";
+      this.ops.push(this.db.update(s.orders).set({ status: "active" }).where(and(eq(s.orders.id, this.orderId), eq(s.orders.status, "paused"))));
+      this.activity({ type: "status_change", fromStatus: "paused", toStatus: "active", note: "The plan-level pause was retired; days are paused one by one now" });
+    }
+    const lapsed = [...this.deliveries.values()].filter((r) => r.status === "paused" && r.holidayId == null && isCutoffPassed(r.cutoffAt, now));
+    const held = lapsed.filter((r) => !this.movedAway(r.id));
+    for (const r of lapsed) this.update(r.id, { status: "skipped" });
+    for (const r of held) this.activity({ deliveryId: r.id, type: "skipped", note: `Pause reached cutoff on ${r.deliveryDate}` });
+    return lapsed.length;
   }
 
   /** One atomic batch. `still` is the lock's lease check: a lost lease aborts before anything is sent. */

@@ -5,7 +5,7 @@ import { seedOrder } from "@/db/d1/spike/seed";
 import { bindDbForTests } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import { Calendar } from "../calendar/calendar";
-import type { CalendarDeps } from "../calendar/deps";
+import { testDeps } from "./calendar-fixture";
 import { shiftMissedDeliveries } from "../calendar/shift-missed";
 
 let h: Awaited<ReturnType<typeof openD1>>;
@@ -13,12 +13,7 @@ beforeAll(async () => { h = await openD1(); bindDbForTests(h.db); });
 afterAll(async () => { bindDbForTests(null); await h.close(); });
 
 const NOW = Date.UTC(2026, 11, 24, 12); // Thu 2026-12-24
-const deps = (o: { weekly?: boolean } = {}): CalendarDeps => ({
-  settings: async () => ({ baseCutoffHour: 17, cutoffChanges: [], timezone: "UTC", weekly: null }),
-  planDays: async () => new Set(["mon", "tue", "wed", "thu", "fri"]),
-  isWeekly: async () => o.weekly ?? false,
-  moveEnv: async () => ({ maxWeeksPerDelivery: null, listedDishes: async () => null }),
-});
+const deps = (o: { weekly?: boolean } = {}) => testDeps(o);
 
 async function seed(rows: { date: string; covers?: string[] | null; status?: "scheduled" | "skipped" | "cancelled"; units?: number }[]) {
   const { order, org } = await seedOrder(h.db, "active");

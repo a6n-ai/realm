@@ -1,5 +1,5 @@
 import type { CutoffSettings } from "@/lib/settings/cutoff-hour";
-import type { TrialDays } from "@/lib/deliveries/schedule/delivery-days";
+import type { DayOfWeek, TrialDays } from "@/lib/deliveries/schedule/delivery-days";
 import type { OrderRow } from "./calendar";
 import type { MoveEnv } from "./moves";
 
@@ -10,6 +10,11 @@ export type CalendarDeps = {
   /** Weekday keys this order can be delivered on (loadPlanDays). */
   planDays(order: OrderRow, o?: { trial?: TrialDays; weekdaysOnly?: boolean }): Promise<Set<string>>;
   isWeekly(order: OrderRow): Promise<boolean>;
+  freq(order: OrderRow): Promise<{ key: string; weekdays: DayOfWeek[] | null }>;
+  /** The meal size's own limits: null allowedDays = every day. */
+  mealSize(order: OrderRow): Promise<{ allowedDays: DayOfWeek[] | null; servesWeekends: boolean }>;
+  /** Days the customer's other live plans of this food category deliver on. */
+  otherPlans(order: OrderRow): Promise<{ onTrip(date: string): string | null }>;
   moveEnv(order: OrderRow): Promise<MoveEnv>;
 };
 
