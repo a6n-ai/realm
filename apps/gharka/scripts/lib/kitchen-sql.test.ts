@@ -13,7 +13,7 @@ describe("kitchenSql", () => {
   it("stores fixed-unit integers: x10 macros and grams, fils, yield x1000", () => {
     expect(all).toContain("'idli', 'Idli', 'carb', 1, 1400, 45, 280, 6, 10,\n        600, 1000");
     expect(all).toContain("550, 650, 755");
-    expect(all).toContain("0, 2000, 0, NULL, 100, NULL"); // only M is in this slice
+    expect(all).toContain("1700, 2000, 2300, 85, 100, 115"); // S, M, L targets
     expect(all).toContain("7700"); // AED 77 a day
   });
 
