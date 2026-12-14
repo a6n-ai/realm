@@ -372,7 +372,7 @@ const CAPPED_IDS_MAX_MEMBERS = IDS_PER_STMT;
 export async function giveGroupCoins(
   db: Db,
   groupId: string,
-  input: { coins: number; memo?: string },
+  input: { coins: number; memo?: string; /** A client-made id for this press: a retry or double submit returns the first outcome and pays nobody twice. */ requestId?: string },
   actorId: string | null,
   visible: Visible,
   fx: GroupEffects = {},
@@ -388,7 +388,19 @@ export async function giveGroupCoins(
 
   const at = fx.now ?? Date.now();
   const cap = (await fx.walletCap?.()) ?? null;
-  const actionId = newActionId();
+  if (input.requestId !== undefined && !/^[A-Za-z0-9_-]{8,64}$/.test(input.requestId)) throw new ValidationError("Invalid request id");
+  const actionId = input.requestId ? `cga_${input.requestId}` : newActionId();
+  const prior = async () => {
+    const [a] = await db.select({ result: s.customerGroupActions.result, groupId: s.customerGroupActions.groupId }).from(s.customerGroupActions).where(eq(s.customerGroupActions.id, actionId));
+    if (!a) return null;
+    if (a.groupId !== g.id) throw new ValidationError("Invalid request id");
+    const r = a.result as { awarded: number; capped: number };
+    return { actionPublicId: actionId, awarded: r.awarded, capped: r.capped };
+  };
+  if (input.requestId) {
+    const done = await prior();
+    if (done) return done;
+  }
   const prefix = grantSourceId(actionId, "");
   const landed = `source_type = 'manual_broadcast' AND source_id >= ?8 AND source_id < ?9`;
   const stmts: Stmt[] = [
@@ -402,7 +414,14 @@ export async function giveGroupCoins(
       params: [actionId, at, actorId, g.id, JSON.stringify({ coins: input.coins, memo }), userIds.length, JSON.stringify(userIds.length <= CAPPED_IDS_MAX_MEMBERS ? userIds : []), prefix, `${prefix.slice(0, -1)};`],
     },
   ];
-  await commit(db, stmts, () => new ValidationError("Coins could not be given"));
+  try {
+    await commit(db, stmts, () => new ValidationError("Coins could not be given"));
+  } catch (e) {
+    // Two presses with one request id raced: the loser's batch rolled back whole on the action's primary key, so the winner's outcome is the answer.
+    const done = input.requestId ? await prior() : null;
+    if (done) return done;
+    throw e;
+  }
   const [a] = await db.select({ result: s.customerGroupActions.result }).from(s.customerGroupActions).where(eq(s.customerGroupActions.id, actionId));
   const r = a!.result as { awarded: number; capped: number };
   return { actionPublicId: actionId, awarded: r.awarded, capped: r.capped };

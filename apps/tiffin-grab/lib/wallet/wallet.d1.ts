@@ -216,15 +216,16 @@ const prefixEnd = (prefix: string) => prefix.slice(0, -1) + String.fromCharCode(
  * Staff grants of one coin amount to many customers (`manual_broadcast`, source id `<prefix><userId>`). One statement per 500 customers, each fed
  * by a single JSON parameter (the 100-parameter cap would allow 90 rows). The wallet cap sits inside the statement, per row, the way
  * creditCoins does it: a balance that moves between a read and the commit can never push a wallet past `cap`. A customer over the cap
- * simply gets no row; count what landed with `grantedUserIds`. Not idempotent: a second call with the same prefix would pay again.
+ * simply gets no row; count what landed with `grantedUserIds`. Replay-safe per prefix: a customer who already has a row under the prefix is skipped, so a retried request with the same prefix pays nobody twice.
  */
 export function grantCreditStmts(a: { userIds: string[]; coins: number; memo: string; actorId: string | null; at: number; cap: number | null; prefix: string }): Stmt[] {
   return Array.from({ length: Math.ceil(a.userIds.length / GRANT_IDS_PER_STMT) }, (_, i) => a.userIds.slice(i * GRANT_IDS_PER_STMT, (i + 1) * GRANT_IDS_PER_STMT)).map((slice) => ({
     sql: `INSERT INTO wallet_ledger (id, created_at, created_by, user_id, direction, source_type, source_id, coins, memo)
       SELECT j.lid, ?1, ?2, j.uid, 'credit', 'manual_broadcast', ?3 || j.uid, ?4, ?5
       FROM (SELECT json_extract(value, '$[0]') AS lid, json_extract(value, '$[1]') AS uid FROM json_each(?6)) j
-      WHERE ?7 IS NULL OR (SELECT cast(coalesce(sum(CASE WHEN w.direction = 'credit' THEN w.coins ELSE -w.coins END), 0) AS integer) FROM wallet_ledger w
-        WHERE w.user_id = j.uid AND (w.reserved_until IS NULL OR w.reserved_until > ?1)) + ?4 <= ?7`,
+      WHERE NOT EXISTS (SELECT 1 FROM wallet_ledger x WHERE x.source_type = 'manual_broadcast' AND x.source_id = ?3 || j.uid)
+        AND (?7 IS NULL OR (SELECT cast(coalesce(sum(CASE WHEN w.direction = 'credit' THEN w.coins ELSE -w.coins END), 0) AS integer) FROM wallet_ledger w
+        WHERE w.user_id = j.uid AND (w.reserved_until IS NULL OR w.reserved_until > ?1)) + ?4 <= ?7)`,
     params: [a.at, a.actorId, a.prefix, a.coins, a.memo, JSON.stringify(slice.map((u) => [newId(), u])), a.cap],
   }));
 }

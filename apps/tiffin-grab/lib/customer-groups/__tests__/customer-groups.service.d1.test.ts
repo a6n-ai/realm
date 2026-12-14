@@ -94,6 +94,22 @@ describe("giving coins", () => {
     expect(await g.getCoinsActionMembers(h.db, r.actionPublicId, "all")).toEqual(expect.arrayContaining([expect.objectContaining({ publicId: rich!.id, status: "capped" }), expect.objectContaining({ publicId: poor!.id, status: "awarded" })]));
   });
 
+  it("one request id grants once, repeated or doubled, and belongs to one group", async () => {
+    const [a, b] = await users(2);
+    const make = (name: string) => g.createCustomerGroup(h.db, { name, filters: {}, userIds: [a!.id, b!.id] }, null, "all");
+    const { publicId } = await make("Once");
+    const give = (group: string, requestId: string) => g.giveGroupCoins(h.db, group, { coins: 3, requestId }, null, "all");
+
+    const first = await give(publicId, "group-repeat-1");
+    expect(await give(publicId, "group-repeat-1")).toEqual(first);
+    const [x, y] = await Promise.all([give(publicId, "group-double-1"), give(publicId, "group-double-1")]);
+    expect(x).toEqual(y);
+    expect(x.awarded).toBe(2);
+    expect(await ledger(a!.id)).toHaveLength(2);
+    await expect(give((await make("Other")).publicId, "group-repeat-1")).rejects.toThrow("Invalid request id");
+    await expect(give(publicId, "short")).rejects.toThrow("Invalid request id");
+  });
+
   it("refuses zero coins, an empty group, an unknown group and a non-coins action", async () => {
     const { publicId } = await g.createCustomerGroup(h.db, { name: "E", filters: {}, userIds: [(await user()).id] }, null, "all");
     await h.db.delete(s.customerGroupMembers).where(eq(s.customerGroupMembers.groupId, publicId));

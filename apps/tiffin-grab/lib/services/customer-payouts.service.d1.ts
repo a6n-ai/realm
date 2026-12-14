@@ -113,7 +113,7 @@ export async function awardCustomerBroadcast(
   coins: number,
   memo: string | undefined,
   actorId: string | null,
-  fx: { now?: number; /** The wallet ceiling (Coin Rate page); null is unlimited. */ walletCap?: () => Promise<number | null> } = {},
+  fx: { now?: number; /** A client-made id for this press: a retry or double submit with the same id pays nobody twice and reports the first outcome. */ requestId?: string; /** The wallet ceiling (Coin Rate page); null is unlimited. */ walletCap?: () => Promise<number | null> } = {},
 ): Promise<{ awarded: number; coinsPerCustomer: number; capped: number }> {
   if (coins <= 0 || userIds.length === 0) return { awarded: 0, coinsPerCustomer: coins, capped: 0 };
   if (!Number.isInteger(coins)) throw new ValidationError("Coins must be a whole number");
@@ -128,7 +128,8 @@ export async function awardCustomerBroadcast(
 
   const at = fx.now ?? Date.now();
   const cap = (await fx.walletCap?.()) ?? null;
-  const run = crypto.randomUUID();
+  if (fx.requestId !== undefined && !/^[A-Za-z0-9_-]{8,64}$/.test(fx.requestId)) throw new ValidationError("Invalid request id");
+  const run = fx.requestId ?? crypto.randomUUID();
   const prefix = `broadcast:${run}:`;
   const reason = memo?.trim() || DEFAULT_GRANT_REASON;
   const copy = walletCreditedDefaults(coins, reason);

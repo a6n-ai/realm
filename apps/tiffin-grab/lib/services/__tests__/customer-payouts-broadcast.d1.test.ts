@@ -63,4 +63,20 @@ describe("awardCustomerBroadcast", () => {
     expect(await awardCustomerBroadcast(h.db, "all", [a.user.id], 1000, undefined, null)).toMatchObject({ awarded: 1, capped: 0 });
     await expect(awardCustomerBroadcast(h.db, "all", [a.user.id], 1.5, undefined, null)).rejects.toThrow("whole number");
   });
+
+  it("one request id pays and notifies once, whether the press is repeated or doubled", async () => {
+    const a = await seedOrder(h.db, "active");
+    const b = await seedOrder(h.db, "active");
+    const before = await outbox();
+    const send = (requestId: string) => awardCustomerBroadcast(h.db, "all", [a.user.id, b.user.id], 7, undefined, null, { requestId });
+
+    const first = await send("press-repeat-1");
+    expect(await send("press-repeat-1")).toEqual(first);
+    expect(first).toEqual({ awarded: 2, coinsPerCustomer: 7, capped: 0 });
+    const [x, y] = await Promise.all([send("press-double-1"), send("press-double-1")]);
+    expect(x).toEqual(y);
+    expect(await ledger(a.user.id)).toHaveLength(2);
+    expect(await outbox() - before).toBe(4);
+    await expect(send("no spaces here")).rejects.toThrow("Invalid request id");
+  });
 });
