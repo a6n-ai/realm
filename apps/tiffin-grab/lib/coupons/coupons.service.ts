@@ -9,11 +9,12 @@ import { UpdatableRepository } from "@foundry/database";
 import { and, eq, inArray, ne, notInArray, sql } from "drizzle-orm";
 import { db, onCommit, type Tx } from "@/db/client";
 import { couponRedemptions, coupons, customerGroupMembers, orders, payments, users } from "@/db/schema";
-import type { CouponConfig, CouponKind } from "@/db/schema/coupons";
+import type { CouponKind } from "@/db/schema/coupons";
 import type { PricingLine } from "@/lib/pricing";
 import { getDiscountPolicy } from "@/lib/coupons/discount-policy-settings";
 import { ledgerService } from "../payments/ledger.service";
 import { repAllowanceFor } from "./rep-allowance";
+import { resolveDiscount } from "./resolve-discount";
 import { SessionUpdatableService } from "../services/session-service";
 
 type Coupon = typeof coupons.$inferSelect;
@@ -59,14 +60,8 @@ const GROUP_ONLY_ERROR = "This code isn't available for your account";
 
 // Rejected typed codes carry their reason in manualErrors (manualError is the first). A valid code that lost to a
 // better combination lands in notApplied.
-/** Stable identity of an error a UI branches on; the message is for display only. */
-export type CouponErrorCode = "invalid_code" | "payment_method";
-
-export class CouponError extends ValidationError {
-  constructor(message: string, readonly errorCode?: CouponErrorCode) {
-    super(message);
-  }
-}
+export { CouponError, type CouponErrorCode } from "./coupon-error";
+import { CouponError, type CouponErrorCode } from "./coupon-error";
 
 type Rejection = { message: string; errorCode?: CouponErrorCode };
 
@@ -171,43 +166,7 @@ class CouponsService extends SessionUpdatableService<typeof coupons> {
   }
 
   resolveDiscount(coupon: Coupon, ctx: ResolveContext): PricingLine {
-    const { subtotal } = ctx;
-    let magnitude = 0;
-    switch (coupon.kind) {
-      case "percentage":
-        magnitude = round2((subtotal * num(coupon.valuePct)) / 100);
-        break;
-      case "fixed":
-        magnitude = Math.min(num(coupon.valueAmount), subtotal);
-        break;
-      case "first_order": {
-        const mode = couponMode(coupon.config);
-        magnitude = mode === "percentage"
-          ? round2((subtotal * num(coupon.valuePct)) / 100)
-          : Math.min(num(coupon.valueAmount), subtotal);
-        break;
-      }
-      case "free_delivery":
-        // Placeholder: resolves to $0 until a discrete delivery line exists.
-        magnitude = 0;
-        break;
-      case "rep_daily": {
-        const ceilings: number[] = [];
-        if (ctx.requestedAmount != null) ceilings.push(ctx.requestedAmount);
-        if (coupon.capPct != null) ceilings.push(round2((subtotal * num(coupon.capPct)) / 100));
-        if (coupon.capAmount != null) ceilings.push(num(coupon.capAmount));
-        magnitude = ceilings.length ? Math.min(...ceilings) : 0;
-        break;
-      }
-      case "rep_code": {
-        // The amount was fixed at issue; the percent ceiling can only be judged against the cart.
-        const pctCeiling = coupon.capPct != null ? round2((subtotal * num(coupon.capPct)) / 100) : Infinity;
-        magnitude = Math.min(num(coupon.valueAmount), pctCeiling);
-        break;
-      }
-    }
-    const amount = Math.max(0, Math.min(round2(magnitude), subtotal));
-    return { label: `${coupon.name} (${coupon.code})`, amount };
+    return resolveDiscount(coupon, ctx);
   }
 
   async validatePublicCode(code: string, ctx: PublicCodeContext): Promise<PricingLine> {
@@ -709,10 +668,6 @@ class CouponsService extends SessionUpdatableService<typeof coupons> {
       ));
     return n;
   }
-}
-
-function couponMode(config: CouponConfig | null): "percentage" | "fixed" {
-  return config?.kind === "first_order" ? config.mode : "fixed";
 }
 
 export const couponsService = new CouponsService(
