@@ -104,6 +104,7 @@ export function ReferView({ coins, publicUrl }: { coins: MyCoins; publicUrl: str
                 {copied === "code" ? <Check aria-hidden className="pop" /> : <Copy aria-hidden />}
                 {copied === "code" ? "Code copied" : "Copy code"}
               </Button>
+              <p className="type-caption break-all text-muted-foreground select-all">{link}</p>
             </div>
             <a href={`https://wa.me/?text=${enc(text)}`} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants(), "h-12 rounded-full")}>
               <MessageCircle aria-hidden />
@@ -117,7 +118,7 @@ export function ReferView({ coins, publicUrl }: { coins: MyCoins; publicUrl: str
               {canShare ? <Target Icon={Share2} tint="plum" label="More" onClick={() => void navigator.share({ text }).catch(() => {})} /> : null}
             </div>
             <p role="status" className="type-caption text-muted-foreground empty:hidden">
-              {copied === "failed" ? `Could not copy. Your link is ${link}` : ""}
+              {copied === "failed" ? "Could not copy. Select the code or link above." : ""}
             </p>
           </Rise>
 
