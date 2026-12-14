@@ -50,6 +50,12 @@ describe("kitchen import", () => {
     expect(await unlinked()).toEqual({ mealSizes: 0, items: 0, dishPlans: 0, mealTimes: 0 });
   });
 
+  it("settings no longer carry tier factors", () => {
+    const settings = kitchenSql(sheets, org, 1).statements.find((s) => s.startsWith("INSERT INTO kitchen_settings"));
+    expect(settings).toContain("packagingPerDay");
+    expect(settings).not.toMatch(/tier[SML]/);
+  });
+
   it("makes one size per plan and portion, at the workbook price", async () => {
     const prices = await rows<{ key: string; name: string; composition_key: string; base_price: number }>(
       "SELECT key, name, composition_key, base_price FROM meal_sizes WHERE key LIKE 'balanced-medium-%'",
