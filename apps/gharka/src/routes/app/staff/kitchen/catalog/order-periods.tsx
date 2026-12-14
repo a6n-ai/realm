@@ -9,7 +9,7 @@ import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { runAction } from "@foundry/ui/admin/run-action";
 import { Toggle } from "@foundry/ui/admin/toggle";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { ArrowDownIcon, ArrowUpIcon, CheckIcon, PencilIcon, PlusIcon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon, CheckIcon, PencilIcon, PlusIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { Choice, Field } from "../../../../../components/customers/forms";
 import { FormDialog } from "../../../../../components/page/form-dialog";
@@ -195,9 +195,12 @@ function PeriodDialog({ period, onClose }: { period: OrderPeriod | null; onClose
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {offered.map((key) => {
             const on = sets.includes(key);
+            const name = daySetLabel(key.split(","));
+            // A group the owner added is removed outright; a preset is only switched off.
+            const added = !presets.includes(key);
             return (
-              <Button key={key} type="button" variant={on ? "default" : "outline"} aria-pressed={on} onClick={() => toggle(key, !on)} prefix={on ? <CheckIcon /> : undefined}>
-                {daySetLabel(key.split(","))}
+              <Button key={key} type="button" variant={on ? "default" : "outline"} aria-pressed={added ? undefined : on} aria-label={added ? `Remove ${name}` : undefined} onClick={() => toggle(key, !on)} prefix={on && !added ? <CheckIcon /> : undefined} suffix={added ? <XIcon /> : undefined}>
+                {name}
               </Button>
             );
           })}
@@ -217,17 +220,20 @@ function PeriodDialog({ period, onClose }: { period: OrderPeriod | null; onClose
             </div>
             <div className="flex justify-end gap-2">
               <Button type="button" variant="ghost" onClick={() => { setCustom([]); setPicking(false); }}>Close</Button>
-              <Button type="button" variant="outline" disabled={!custom.length} onClick={addCustom}>Add these days</Button>
+              <Button type="button" variant="outline" disabled={!custom.length} onClick={addCustom}>Add group</Button>
             </div>
           </div>
         ) : (
           <Button type="button" variant="ghost" className="justify-self-start" onClick={() => setPicking(true)} prefix={<PlusIcon />}>
-            Custom days
+            Add day group
           </Button>
         )}
       </div>
-      <Field id="op-max" label="Customer can take up to">
+      <Field id="op-max" label="Most a customer can order at once">
         <Input id="op-max" type="number" inputMode="numeric" step={1} min={1} max={12} required value={maxCount} onChange={(e) => setMaxCount(e.target.value)} />
+        <p className="text-xs text-muted-foreground">
+          {Number(maxCount) > 1 ? `Customers pick 1 to ${maxCount}, so up to ${Number(days) * Number(maxCount)} ${unit} in one order.` : `Customers get ${days} ${unit}, with no quantity to pick.`}
+        </p>
       </Field>
     </FormDialog>
   );
