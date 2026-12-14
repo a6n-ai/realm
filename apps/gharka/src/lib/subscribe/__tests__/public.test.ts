@@ -37,7 +37,7 @@ test("the public price is the staff price", async () => {
   const staff = await createOrderService(db(), TEST_ORG, clock).quote("msz_full", dayPick(6), meals);
   const shown = await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_full", ...dayPick(6), meals }, clock);
   expect(shown?.totalAed).toBe(staff!.total / 100);
-  expect(shown).toEqual({ pricePerDayAed: 90, discountAed: 54, discountLabel: "Week", totalAed: 486, vatBps: 0 });
+  expect(shown).toEqual({ pricePerDayAed: 90, discountAed: 54, discountLabel: "Week", discountPct: 1000, totalAed: 486, vatBps: 0 });
 });
 
 test("each period card is priced per delivery day from the server's total", async () => {
@@ -47,7 +47,15 @@ test("each period card is priced per delivery day from the server's total", asyn
   // A card is priced at one of its period, so the 6-day discount is not in it.
   const quoted = await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_full", ...pick, count: 1, meals }, clock);
   const prices = await publicPeriodPrices(db(), TEST_ORG, { plan, portion, meals: ALL, set: pick.set }, clock);
-  expect(prices).toEqual({ [periods[0].id]: quoted!.totalAed });
+  expect(prices).toEqual({ [periods[0].id]: { perDayAed: quoted!.totalAed, savePct: 0 } });
+});
+
+test("a period card carries what picking that period saves", async () => {
+  await env.DB.prepare("insert into discounts (id, created_at, updated_at, organization_id, label, kind, target_id, min_days, pct) values ('dsc_p', ?, ?, ?, 'Daily', 'delivery', 'dur_day', 0, 500)").bind(NOW, NOW, TEST_ORG).run();
+  const { sizes } = await publicOffer(db(), TEST_ORG, clock);
+  const { planKey: plan, tier: portion } = sizes.find((x) => x.id === "msz_full")!;
+  const prices = await publicPeriodPrices(db(), TEST_ORG, { plan, portion, meals: ALL, set: dayPick(1).set }, clock);
+  expect(prices.dur_day).toEqual({ perDayAed: 85.5, savePct: 500 });
 });
 
 test("a switched-off meal size is neither offered nor priced", async () => {

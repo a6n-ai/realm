@@ -488,3 +488,63 @@ test("a plan name is used once, and a plan is copied only from the same kitchen"
   expect(await svc("org_other").createPlan({ ...newPlan, copyFromPlanId: await planId("balanced") }, owner)).toEqual({ ok: false, code: "invalid" });
   expect((await svc().staffPlans()).filter((p) => p.name === "High Protein")).toEqual([]);
 });
+
+const categoriesOf = async (key: string) => (await svc().staffPlans()).find((p) => p.key === key)!.categories;
+const planCounts = (key: string) =>
+  first<{ links: number; recipes: number }>(
+    `select (select count(*) from dish_plans l join plans p on p.id = l.plan_id where p.key = '${key}') as links, (select count(*) from recipe_lines where plan_key = '${key}') as recipes`,
+  );
+
+test("a new plan takes only the ticked categories, with their dishes and recipes", async () => {
+  expect(await svc().createPlan({ ...newPlan, categoryKeys: ["lunch"], copyFromPlanId: await planId("balanced") }, owner)).toEqual({ ok: true });
+  expect(await categoriesOf("high_protein")).toEqual(["lunch"]);
+  expect(await dishesOn("high_protein")).toContain("D01-LN-N1");
+  expect(await dishesOn("high_protein")).not.toContain("D01-BF-V1");
+  expect(await recipe("D01-BF-V1", "high_protein")).toEqual([]);
+  expect(await svc().createPlan({ ...newPlan, name: "Keto", categoryKeys: ["supper"] }, owner)).toEqual({ ok: false, code: "invalid" });
+});
+
+test("a category leaves a plan only when no meal size of that plan uses it", async () => {
+  const all = await categoriesOf("balanced");
+  const without = all.filter((k) => k !== "lunch");
+  const edit = await planEdit([offer("small", 1700, 85), offer("medium", 2000, 100), offer("large", 2300, 115)], "Renamed");
+  expect(await svc().updatePlan({ ...edit, categoryKeys: without }, owner)).toMatchObject({ ok: false, code: "category_in_use" });
+  expect(await categoriesOf("balanced")).toEqual(all);
+  expect((await svc().staffPlans()).find((p) => p.key === "balanced")!.name).toBe("Balanced");
+
+  await svc().createPlan({ ...newPlan, categoryKeys: ["breakfast", "lunch"] }, owner);
+  const made = { ...newPlan, id: await planId("high_protein") };
+  expect(await svc().updatePlan({ ...made, categoryKeys: ["dinner"] }, owner)).toEqual({ ok: true });
+  expect(await categoriesOf("high_protein")).toEqual(["dinner"]);
+});
+
+test("a plan that nothing uses is deleted, and its name starts clean", async () => {
+  await svc().createPlan({ ...newPlan, copyFromPlanId: await planId("balanced") }, owner);
+  const id = await planId("high_protein");
+  expect((await planCounts("high_protein"))!.recipes).toBeGreaterThan(0);
+  expect(await svc("org_other").deletePlan(id, owner)).toEqual({ ok: false, code: "not_found" });
+  expect(await svc().deletePlan(id, owner)).toEqual({ ok: true });
+  expect((await svc().staffPlans()).map((p) => p.key)).not.toContain("high_protein");
+  expect(await planCounts("high_protein")).toEqual({ links: 0, recipes: 0 });
+  expect(await offered("D01-LN-N1")).not.toContain("high_protein");
+  expect(await audits("plan.delete")).toBe(1);
+  await svc().createPlan(newPlan, owner);
+  expect(await planCounts("high_protein")).toEqual({ links: 0, recipes: 0 });
+});
+
+test("a plan with a meal size or an order stays, with everything it has", async () => {
+  const before = await planCounts("balanced");
+  expect(await svc().deletePlan(await balancedPlan(), owner)).toEqual({ ok: false, code: "plan_in_use" });
+  expect(await planCounts("balanced")).toEqual(before);
+
+  await svc().createPlan({ ...newPlan, copyFromPlanId: await planId("balanced") }, owner);
+  const made = await planCounts("high_protein");
+  await env.DB.batch([
+    env.DB.prepare("insert into customers (id, created_at, updated_at, organization_id, name) values ('cus_1', 0, 0, ?, 'C')").bind(TEST_ORG),
+    env.DB.prepare(`insert into orders (id, created_at, updated_at, organization_id, customer_id, plan_key, tier, days, start_date, price_per_day, total)
+      values ('ord_1', 0, 0, ?, 'cus_1', 'high_protein', 'small', 6, '2026-12-14', 1, 6)`).bind(TEST_ORG),
+  ]);
+  expect(await svc().deletePlan(await planId("high_protein"), owner)).toEqual({ ok: false, code: "plan_in_use" });
+  expect(await planCounts("high_protein")).toEqual(made);
+  expect(await audits("plan.delete")).toBe(0);
+});

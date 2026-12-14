@@ -26,6 +26,7 @@ import { getSiteUrls } from "../../lib/site.fns";
 import { defaultSize } from "../../lib/portion-sizes/pick";
 import { allMeals, changedPicks, type ChoiceSearch, kcalText, type Offer, parseChoices, rulesFor, sizeFor, withDefaults } from "../../lib/subscribe/choices";
 import { saveDraftFn } from "../../lib/subscribe/me.fns";
+import type { PeriodPrice } from "../../lib/subscribe/public";
 import { offerFn, periodPricesFn, quoteFn } from "../../lib/subscribe/public.fns";
 import { vatText } from "../../lib/vat";
 import { STEP_NAMES } from "../../lib/subscribe/steps";
@@ -47,10 +48,10 @@ function planKcal(sizes: Offer["sizes"], blurb: string | undefined) {
   return kcalText({ kcalMin, kcalMax }) ?? blurb?.match(/([\d,]+) kcal a day/)?.[1] ?? "";
 }
 
-/** Price per delivery day of each period's card, from the server; empty until it answers. */
+/** Price per delivery day and saving of each period's card, from the server; empty until it answers. */
 function usePeriodPrices(input: { plan: string; portion: string; meals: string; set: string } | null) {
   const key = input ? Object.values(input).join(":") : "";
-  const [state, setState] = useState<{ key: string; prices: Record<string, number | null> }>({ key: "", prices: {} });
+  const [state, setState] = useState<{ key: string; prices: Record<string, PeriodPrice | null> }>({ key: "", prices: {} });
   useEffect(() => {
     if (!input) return;
     let gone = false;
@@ -221,7 +222,8 @@ function PlanStepper() {
                 periods={offer.periods}
                 value={{ period: c.period!, set: c.set!, count: c.count! }}
                 onChange={pick}
-                pricePerDay={(p: OrderPeriod) => (p.id === c.period ? (quote ? quote.totalAed / days : null) : (cardPrices[p.id] ?? null))}
+                pricePerDay={(p: OrderPeriod) => (p.id === c.period ? (quote ? quote.totalAed / days : null) : (cardPrices[p.id]?.perDayAed ?? null))}
+                savePct={(p: OrderPeriod) => (p.id === c.period ? quote?.discountPct : cardPrices[p.id]?.savePct)}
               />
               <Section title="When do we start?">
                 <StartDate value={c.start!} days={days} rules={rules} earliest={earliest} onPick={(start) => pick({ start })} />

@@ -16,6 +16,7 @@ import {
   updateMealSizeSchema,
   updatePlanSchema,
   createPlanSchema,
+  deletePlanSchema,
 } from "./schemas";
 import { createCatalogService } from "./service";
 
@@ -41,12 +42,16 @@ export const catalogDishesFn = createServerFn({ method: "GET" }).handler(() =>
 );
 
 export const catalogPlansFn = createServerFn({ method: "GET" }).handler(() =>
-  read("kitchen:read", async (actor) => ({ plans: await svc(actor.organizationId).staffPlans(), sizes: await createPortionSizeService(depsFor(env).db, actor.organizationId).list(), canEdit: actor.permissions.includes("kitchen:update") })),
+  read("kitchen:read", async (actor) => ({ plans: await svc(actor.organizationId).staffPlans(), categories: await svc(actor.organizationId).categories(), sizes: await createPortionSizeService(depsFor(env).db, actor.organizationId).list(), canEdit: actor.permissions.includes("kitchen:update") })),
 );
 
 export const setActiveFn = createServerFn({ method: "POST" })
   .validator(validate(setActiveSchema))
   .handler(({ data }) => refusing(WRITE("kitchen:update"), (actor) => svc(actor.organizationId).setActive(data, actor)));
+
+export const deletePlanFn = createServerFn({ method: "POST" })
+  .validator(validate(deletePlanSchema))
+  .handler(({ data }) => refusing(WRITE("kitchen:update"), (actor) => svc(actor.organizationId).deletePlan(data.id, actor)));
 
 export const updatePlanFn = createServerFn({ method: "POST" })
   .validator(validate(updatePlanSchema))

@@ -48,8 +48,12 @@ export const updatePlanSchema = z.object({
   description: z.string().trim().max(500).optional(),
   image: z.union([z.literal(""), z.url({ protocol: /^https$/ }).max(2000)]).optional(),
   sizes: planSizesSchema,
+  // Left out: a new plan takes every category, a saved one keeps its own.
+  categoryKeys: z.array(z.string().min(1).max(32)).min(1).max(20).optional(),
 });
 export type UpdatePlanInput = z.infer<typeof updatePlanSchema>;
+
+export const deletePlanSchema = z.object({ id });
 
 export const createPlanSchema = updatePlanSchema.omit({ id: true }).extend({ vegOnly: z.boolean(), copyFromPlanId: id.optional() });
 export type CreatePlanInput = z.infer<typeof createPlanSchema>;

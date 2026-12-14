@@ -5,6 +5,8 @@ import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { ConsoleLink } from "@foundry/ui/admin/router";
 import { Button } from "@foundry/ui/admin/button";
 import { Checkbox } from "@foundry/ui/admin/checkbox";
+import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
+import { confirmAction } from "@foundry/ui/admin/run-action";
 import { Choice } from "../../../../../components/customers/forms";
 import { Input } from "@foundry/ui/admin/input";
 import { Textarea } from "@foundry/ui/admin/textarea";
@@ -18,8 +20,8 @@ import { Panel } from "@foundry/ui/admin/panel";
 import { ListToolbar } from "../../../../../components/page/list-toolbar";
 import { filterRows, listSearch, usePaged } from "../../../../../components/page/paging";
 import { RowActions, StatusBadge } from "../../../../../components/page/row-actions";
-import { catalogPlansFn, createPlanFn, setActiveFn, updatePlanFn } from "../../../../../lib/catalog/catalog.fns";
-import type { StaffPlanRow } from "../../../../../lib/catalog/service";
+import { catalogPlansFn, createPlanFn, deletePlanFn, setActiveFn, updatePlanFn } from "../../../../../lib/catalog/catalog.fns";
+import type { CategoryRow, StaffPlanRow } from "../../../../../lib/catalog/service";
 import type { PortionSize } from "../../../../../lib/portion-sizes/service";
 import { errorText } from "../../../../../lib/error-copy";
 
@@ -43,12 +45,14 @@ function PlansPage() {
   const data = Route.useLoaderData();
   const search = Route.useSearch();
   const [editing, setEditing] = useState<StaffPlanRow | "new" | null>(null);
+  const [deleting, setDeleting] = useState<StaffPlanRow | null>(null);
+  const router = useRouter();
   const paged = usePaged(filterRows(data?.plans ?? [], search, (p) => [p.name, p.description], { status: (p, v) => p.active === (v === "active") }));
   if (!data) return <DeniedState />;
   return (
     <div className="grid gap-2 pb-8">
       <p className="px-4 text-sm text-muted-foreground">
-        Each plan's portion sizes and their daily targets. Prices are set on{" "}
+        Each plan's categories, portion sizes and daily targets. Prices are set on{" "}
         <ConsoleLink to="/app/staff/kitchen/catalog/meal-sizes" className={LINK}>
           Meal sizes
         </ConsoleLink>
@@ -78,19 +82,29 @@ function PlansPage() {
             { header: "Sizes", secondary: true, cell: (p) => p.sizes.map((s) => s.name).join(", ") || "—" },
             { header: "Status", cell: (p) => <StatusBadge active={p.active} /> },
             ...(data.canEdit
-              ? [{ header: "Actions", numeric: true, cell: (p: StaffPlanRow) => <RowActions noun="plan" active={p.active} onEdit={() => setEditing(p)} setActive={(active) => setActiveFn({ data: { kind: "plan", id: p.id, active } })} /> }]
+              ? [{ header: "Actions", numeric: true, cell: (p: StaffPlanRow) => <RowActions noun="plan" active={p.active} onEdit={() => setEditing(p)} onDelete={() => setDeleting(p)} setActive={(active) => setActiveFn({ data: { kind: "plan", id: p.id, active } })} /> }]
               : []),
           ]}
         />
       </Panel>
       <Pager page={paged.page} pages={paged.pages} />
-      {editing ? <PlanDialog key={editing === "new" ? "new" : editing.id} plan={editing === "new" ? null : editing} plans={data.plans} sizes={data.sizes} onClose={() => setEditing(null)} /> : null}
+      {editing ? <PlanDialog key={editing === "new" ? "new" : editing.id} plan={editing === "new" ? null : editing} plans={data.plans} sizes={data.sizes} categories={data.categories} onClose={() => setEditing(null)} /> : null}
+      {deleting ? (
+        <ConfirmDialog
+          open
+          onOpenChange={(open) => !open && setDeleting(null)}
+          title={`Delete ${deleting.name}?`}
+          description="Its dish links and recipes are deleted too. A plan with meal sizes or orders cannot be deleted, only retired."
+          confirmLabel="Delete plan"
+          onConfirm={() => confirmAction(() => deletePlanFn({ data: { id: deleting.id } }), "Plan deleted", () => router.invalidate(), errorText)}
+        />
+      ) : null}
     </div>
   );
 }
 
 // `plan` is null for a new one.
-function PlanDialog({ plan, plans, sizes, onClose }: { plan: StaffPlanRow | null; plans: StaffPlanRow[]; sizes: PortionSize[]; onClose: () => void }) {
+function PlanDialog({ plan, plans, sizes, categories, onClose }: { plan: StaffPlanRow | null; plans: StaffPlanRow[]; sizes: PortionSize[]; categories: CategoryRow[]; onClose: () => void }) {
   const [name, setName] = useState(plan?.name ?? "");
   const [description, setDescription] = useState(plan?.description ?? "");
   const [image, setImage] = useState(plan?.image ?? "");
@@ -108,6 +122,10 @@ function PlanDialog({ plan, plans, sizes, onClose }: { plan: StaffPlanRow | null
   const set = (key: string, patch: Partial<(typeof targets)[string]>) => setTargets({ ...targets, [key]: { ...targets[key], ...patch } });
   const [vegOnly, setVegOnly] = useState(false);
   const [copyFrom, setCopyFrom] = useState(plans.find((p) => p.active)?.id ?? "none");
+  // Null until touched: a new plan then follows the plan it copies.
+  const [picked, setPicked] = useState<string[] | null>(null);
+  const ticked = picked ?? (plan ?? plans.find((p) => p.id === copyFrom))?.categories ?? categories.map((c) => c.key);
+  const categoryChoices = categories.filter((c) => c.active || plan?.categories.includes(c.key));
   // An empty protein box is "not set", never 0.
   const grams = (v: string) => (v === "" ? null : Number(v));
   return (
@@ -120,7 +138,9 @@ function PlanDialog({ plan, plans, sizes, onClose }: { plan: StaffPlanRow | null
           description: description || undefined,
           image: image.trim(),
           sizes: options.filter((s) => targets[s.key].on).map((s) => ({ key: s.key, kcal: Number(targets[s.key].kcal), protein: grams(targets[s.key].protein) })),
+          categoryKeys: categories.length ? ticked : undefined,
         };
+        if (fields.categoryKeys && !fields.categoryKeys.length) return Promise.resolve({ ok: false as const, code: "invalid", message: "Tick at least one category." });
         if (!fields.sizes.length) return Promise.resolve({ ok: false as const, code: "invalid", message: "Tick at least one size." });
         return plan ? updatePlanFn({ data: { id: plan.id, ...fields } }) : createPlanFn({ data: { ...fields, vegOnly, copyFromPlanId: copyFrom === "none" ? undefined : copyFrom } });
       }}
@@ -136,6 +156,19 @@ function PlanDialog({ plan, plans, sizes, onClose }: { plan: StaffPlanRow | null
       <Field id="pln-image" label="Picture link (optional, https)">
         <Input id="pln-image" type="url" inputMode="url" maxLength={2000} placeholder="https://" value={image} onChange={(e) => setImage(e.target.value)} />
       </Field>
+      {categoryChoices.length ? (
+        <fieldset>
+          <legend className="mb-2 text-sm font-medium">Categories</legend>
+          <div className="flex flex-wrap gap-x-4 gap-y-2">
+            {categoryChoices.map((c) => (
+              <label key={c.key} className="flex items-center gap-2 text-sm">
+                <Checkbox checked={ticked.includes(c.key)} onCheckedChange={(v) => setPicked(v === true ? [...ticked, c.key] : ticked.filter((k) => k !== c.key))} />
+                {c.label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
       <fieldset className="grid gap-3">
         <legend className="mb-2 text-sm font-medium">Portion sizes</legend>
         {options.map((s) => (
