@@ -95,7 +95,7 @@ export function createDraftService(db: CrmDb, org: string, now: () => number = D
           set: set ?? undefined,
           count: count ?? undefined,
           picked: [planName, sizeName, pickLabel(labels, d.meals), bought].filter(Boolean).join(", "),
-          totalAed: prices[i]!,
+          totalAed: prices[i]?.totalAed ?? null,
         };
       });
       return { rows, total: count!.total, plans, ...paged };

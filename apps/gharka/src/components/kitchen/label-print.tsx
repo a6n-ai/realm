@@ -6,6 +6,7 @@ import { Modal, ModalActions, ModalBody, ModalHeader, ModalTitle } from "@foundr
 import { DownloadIcon, PrinterIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { renderSVG } from "uqr";
 
 /** One order's day, as the labels page builds it. */
 export type LabelPack = {
@@ -42,8 +43,10 @@ const FORMATS: Record<Target, Format[]> = {
 
 const TARGET_LABEL: Record<Target, string> = { box: "Labels on box", bag: "Labels on bag", menu: "Menu" };
 
-type Field = "customer" | "plan" | "area" | "address" | "phone" | "dishes" | "grams" | "dietary" | "notes" | "date";
+export type LabelField = Field;
+type Field = "qr" | "customer" | "plan" | "area" | "address" | "phone" | "dishes" | "grams" | "dietary" | "notes" | "date";
 const FIELD_LABEL: Record<Field, string> = {
+  qr: "QR code (opens the customer's order)",
   customer: "Customer name",
   plan: "Meal plan and size",
   area: "Area",
@@ -56,16 +59,16 @@ const FIELD_LABEL: Record<Field, string> = {
   date: "Date",
 };
 const FIELDS: Record<Target, Field[]> = {
-  box: ["customer", "plan", "dishes", "grams", "dietary", "date"],
-  bag: ["customer", "plan", "area", "address", "phone", "dishes", "dietary", "notes", "date"],
-  menu: ["customer", "plan", "dishes", "grams", "dietary", "date"],
+  box: ["qr", "customer", "plan", "dishes", "grams", "dietary", "date"],
+  bag: ["qr", "customer", "plan", "area", "address", "phone", "dishes", "dietary", "notes", "date"],
+  menu: ["qr", "customer", "plan", "dishes", "grams", "dietary", "date"],
 };
 const DEFAULT_FIELDS: Record<Target, Field[]> = {
-  box: ["customer", "dishes", "grams", "dietary", "date"],
-  bag: ["customer", "plan", "area", "address", "phone", "dishes", "dietary", "notes", "date"],
-  menu: ["customer", "plan", "dishes", "dietary", "date"],
+  box: ["qr", "customer", "dishes", "grams", "dietary", "date"],
+  bag: ["qr", "customer", "plan", "area", "address", "phone", "dishes", "dietary", "notes", "date"],
+  menu: ["qr", "customer", "plan", "dishes", "dietary", "date"],
 };
-const fieldsKey = (t: Target) => `gharka.labels.${t}.fields`;
+const fieldsKey = (t: Target) => `gharka.labels.${t}.fields.v2`;
 
 // Per device, like the packing columns: each station's printer keeps its own label layout.
 function readFields(t: Target): Field[] {
@@ -78,6 +81,23 @@ function readFields(t: Target): Field[] {
   }
 }
 
+const FIELDS_CHANGED = "gharka:label-fields";
+
+/** The saved fields for a target; re-reads when Configure labels saves on this device. */
+export function useLabelFields(t: Target): Field[] {
+  const [fields, setFields] = useState<Field[]>(() => readFields(t));
+  useEffect(() => {
+    const sync = () => setFields(readFields(t));
+    window.addEventListener(FIELDS_CHANGED, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(FIELDS_CHANGED, sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, [t]);
+  return fields;
+}
+
 /** "Breakfast, Lunch, 2x Snack": repeats counted, first-seen order kept. */
 function counted(values: string[]) {
   const n = new Map<string, number>();
@@ -85,6 +105,12 @@ function counted(values: string[]) {
   return [...n].map(([v, c]) => (c > 1 ? `${c}x ${v}` : v)).join(", ");
 }
 const shortId = (id: string) => id.slice(-8).toUpperCase();
+
+// The customer's own plan page on this (app) host; it shows the order only to the account that placed it.
+const orderUrl = (orderId: string) => `${window.location.origin}/deliveries/${encodeURIComponent(orderId)}`;
+function Qr({ orderId, size }: { orderId: string; size: string }) {
+  return <div aria-label="Order QR code" className="shrink-0 [&>svg]:size-full" style={{ width: size, height: size }} dangerouslySetInnerHTML={{ __html: renderSVG(orderUrl(orderId), { border: 1 }) }} />;
+}
 
 const sizeOf = (p: LabelPack) => [p.planName, p.sizeName].filter(Boolean).join(" · ");
 const placeOf = (p: LabelPack) => [p.area, p.emirate].filter(Boolean).join(", ");
@@ -117,6 +143,22 @@ export async function downloadXlsx(file: string, sheets: Sheet[]) {
   const book = XLSX.utils.book_new();
   for (const s of sheets) XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(s.rows), s.name.slice(0, 31));
   XLSX.writeFile(book, file);
+}
+
+export function downloadCsv(file: string, rows: Record<string, string | number>[]) {
+  const cols = [...new Set(rows.flatMap((r) => Object.keys(r)))];
+  const esc = (v: unknown) => {
+    // Names and notes come from customers: a leading = + - @ would run as a formula in Excel.
+    const raw = String(v ?? "");
+    const t = typeof v === "string" && /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+    return /[",\r\n]/.test(t) ? `"${t.replaceAll('"', '""')}"` : t;
+  };
+  const text = [cols.map(esc).join(","), ...rows.map((r) => cols.map((c) => esc(r[c])).join(","))].join("\n");
+  // BOM so Excel reads Arabic and other non-Latin names correctly.
+  const url = URL.createObjectURL(new Blob(["\uFEFF", text], { type: "text/csv;charset=utf-8" }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: file });
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 type Job = { target: Target; format: Format };
@@ -160,6 +202,7 @@ function ConfigureLabels({ target, onClose }: { target: Target; onClose: () => v
   const toggle = (f: Field) => setFields((cur) => (cur.includes(f) ? cur.filter((x) => x !== f) : [...cur, f]));
   const save = () => {
     window.localStorage.setItem(fieldsKey(target), JSON.stringify(fields));
+    window.dispatchEvent(new Event(FIELDS_CHANGED));
     onClose();
   };
   return (
@@ -226,7 +269,10 @@ function PrintJob({ job, packs, date, onDone }: { job: Job; packs: LabelPack[]; 
         {has("customer") ? <p className="truncate font-semibold">{p.customerName}</p> : null}
         {has("plan") ? <p className="truncate">{sizeOf(p)}</p> : null}
       </div>
-      {has("area") && placeOf(p) ? <p className="shrink-0 font-medium">{placeOf(p)}</p> : null}
+      <div className="flex shrink-0 items-start gap-2">
+        {has("area") && placeOf(p) ? <p className="font-medium">{placeOf(p)}</p> : null}
+        {has("qr") ? <Qr orderId={p.orderId} size="16mm" /> : null}
+      </div>
     </div>
   );
 
@@ -252,7 +298,10 @@ function PrintJob({ job, packs, date, onDone }: { job: Job; packs: LabelPack[]; 
             // Laid out for the packer and driver: plan as the title, bold dish codes to check boxes against, address last.
             <article key={p.orderId} className="label">
               <div className="flex gap-3">
-                <p className="w-[22mm] shrink-0 text-muted-foreground">ID: {shortId(p.orderId)}</p>
+                <div className="grid w-[22mm] shrink-0 content-start gap-1">
+                  {has("qr") ? <Qr orderId={p.orderId} size="20mm" /> : null}
+                  <p>ID: {shortId(p.orderId)}</p>
+                </div>
                 <div className="grid min-w-0 gap-0.5">
                   {has("plan") ? <p className="text-base font-bold leading-tight">{sizeOf(p)}</p> : null}
                   {has("customer") ? <p>{p.customerName}</p> : null}
@@ -310,14 +359,22 @@ function PrintJob({ job, packs, date, onDone }: { job: Job; packs: LabelPack[]; 
   );
 }
 
-export function ExportMenu({ sheets, date }: { sheets: () => Sheet[]; date: string }) {
+export type ExportOption = { label: string; run: () => void };
+
+/** Each option says what it exports; the caller builds them from what is on screen. */
+export function ExportMenu({ options }: { options: ExportOption[] }) {
   return (
     <MenuContainer position="bottom-end">
       <MenuButton variant="outline" className="print:hidden" prefix={<DownloadIcon />} showChevron>
         Export
       </MenuButton>
-      <Menu width={200}>
-        <MenuItem onClick={() => void downloadXlsx(`daily-labels-${date}.xlsx`, sheets())}>Export to XLS</MenuItem>
+      <Menu width={240}>
+        {options.map((o) => (
+          <MenuItem key={o.label} onClick={o.run}>
+            {o.label}
+          </MenuItem>
+        ))}
+        <MenuDivider />
         <MenuItem onClick={() => window.print()}>Print this view</MenuItem>
       </Menu>
     </MenuContainer>

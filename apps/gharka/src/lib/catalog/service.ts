@@ -64,6 +64,7 @@ export type CatalogDishRow = {
   planKeys: string[];
 };
 export type StaffPlanRow = {
+  categories: string[];
   id: string;
   key: string;
   name: string;
@@ -74,7 +75,7 @@ export type StaffPlanRow = {
   active: boolean;
 };
 export type CategoryRow = { id: string; key: string; label: string; sortOrder: number; servingsPerGu: number; active: boolean; dishes: number; plans: string[] };
-type Refusal = { ok: false; code: "invalid" | "not_found" | "no_recipe" | "no_pick" | "slot_taken" | "has_orders" | "name_taken" | "size_in_use" | "size_not_offered" | VegReason; message?: string };
+type Refusal = { ok: false; code: "invalid" | "not_found" | "no_recipe" | "no_pick" | "slot_taken" | "has_orders" | "name_taken" | "size_in_use" | "size_not_offered" | "category_in_use" | "plan_in_use" | VegReason; message?: string };
 export type CatalogResult = { ok: true } | Refusal;
 
 const invalid = { ok: false, code: "invalid" } as const;
@@ -103,6 +104,9 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
     (await db.all<{ veg: number; category: string | null }>(sql`SELECT veg, category FROM dishes WHERE id = ${id} AND organization_id = ${org}`))[0];
   const retiredCategory = async (key: string) => (await categoryOptions(db, org)).some((c) => c.key === key && !c.active);
   const plans = () => db.all<{ id: string; key: string; veg_only: number }>(sql`SELECT id, key, veg_only FROM plans WHERE organization_id = ${org}`);
+  const list = (values: string[]) => sql`(${sql.join(values.map((v) => sql`${v}`), sql`, `)})`;
+  const categoryKeys = async () =>
+    new Set((await db.all<{ key: string }>(sql`SELECT key FROM dish_categories WHERE organization_id = ${org}`)).map((c) => c.key));
   // The old offeredTo column says what dish_plans says.
   const syncOfferedTo = (dishId: string, actor: Actor) =>
     sql`UPDATE dishes SET offered_to = (SELECT json_group_array(p.key) FROM dish_plans l JOIN plans p ON p.id = l.plan_id WHERE l.dish_id = ${dishId} AND l.organization_id = ${org}),
@@ -187,7 +191,7 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
   return {
     /** Every plan, retired ones too, for staff. Customers see createKitchenService().plans(). */
     async staffPlans(): Promise<StaffPlanRow[]> {
-      const [rows, sizes] = await Promise.all([
+      const [rows, sizes, cats] = await Promise.all([
         db.all<{ id: string; key: string; name: string; description: string | null; image: string | null; active: number }>(
           sql`SELECT id, key, name, description, image, active FROM plans WHERE organization_id = ${org} ORDER BY sort_order`,
         ),
@@ -196,29 +200,49 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
             JOIN portion_sizes z ON z.organization_id = s.organization_id AND z.key = s.size_key
             WHERE s.organization_id = ${org} ORDER BY z.sort_order, z.rowid`,
         ),
+        db.all<{ plan_id: string; key: string }>(
+          sql`SELECT l.plan_id, c.key FROM category_plans l JOIN dish_categories c ON c.id = l.category_id AND c.organization_id = l.organization_id
+            WHERE l.organization_id = ${org} ORDER BY c.sort_order, c.rowid`,
+        ),
       ]);
       return rows.map((r) => ({
         ...r,
         active: Boolean(r.active),
         sizes: sizes.filter((s) => s.plan_id === r.id).map(({ plan_id, active, ...s }) => ({ ...s, active: Boolean(active) })),
+        categories: cats.filter((c) => c.plan_id === r.id).map((c) => c.key),
       }));
     },
 
     async updatePlan(input: UpdatePlanInput, actor: Actor): Promise<CatalogResult> {
-      const [[plan], ticked] = await Promise.all([
+      const [[plan], ticked, linked, known] = await Promise.all([
         db.all(sql`SELECT 1 AS x FROM plans WHERE id = ${input.id} AND organization_id = ${org}`),
         db.all<{ key: string }>(sql`SELECT size_key AS key FROM plan_sizes WHERE plan_id = ${input.id} AND organization_id = ${org}`),
+        db.all<{ key: string }>(sql`SELECT c.key FROM category_plans l JOIN dish_categories c ON c.id = l.category_id AND c.organization_id = l.organization_id
+          WHERE l.plan_id = ${input.id} AND l.organization_id = ${org}`),
+        categoryKeys(),
       ]);
       if (!plan) return notFound;
       const before = new Set(ticked.map((s) => s.key));
       const after = new Set(input.sizes.map((s) => s.key));
       if (!(await onOffer([...after].filter((k) => !before.has(k))))) return invalid;
       const removed = [...before].filter((k) => !after.has(k));
-      // The guard is in every write, so a meal size switched on since the page loaded still blocks the untick.
-      const free = removed.length
-        ? sql`NOT EXISTS (SELECT 1 FROM meal_sizes m WHERE m.organization_id = ${org} AND m.plan_id = ${input.id} AND m.active = 1 AND m.custom = 0
-            AND m.tier IN (${sql.join(removed.map((k) => sql`${k}`), sql`, `)}))`
-        : sql`1`;
+      const had = new Set(linked.map((c) => c.key));
+      const want = input.categoryKeys ? new Set(input.categoryKeys) : had;
+      const added = [...want].filter((k) => !had.has(k));
+      if (added.some((k) => !known.has(k))) return invalid;
+      const dropped = [...had].filter((k) => !want.has(k));
+      const usesDropped = sql`FROM meal_size_items i JOIN meal_sizes m ON m.id = i.meal_size_id AND m.organization_id = i.organization_id
+        WHERE m.organization_id = ${org} AND m.plan_id = ${input.id} AND m.active = 1 AND m.custom = 0 AND i.category IN ${list(dropped)}`;
+      // The guards are in every write, so a meal size switched on since the page loaded still blocks the untick.
+      const free = sql.join(
+        [
+          removed.length
+            ? sql`NOT EXISTS (SELECT 1 FROM meal_sizes m WHERE m.organization_id = ${org} AND m.plan_id = ${input.id} AND m.active = 1 AND m.custom = 0 AND m.tier IN ${list(removed)})`
+            : sql`1`,
+          dropped.length ? sql`NOT EXISTS (SELECT 1 ${usesDropped})` : sql`1`,
+        ],
+        sql` AND `,
+      );
       const at = Date.now();
       const [upd] = await atomic(db, () => [
         sql`UPDATE plans SET name = ${input.name}, description = ${input.description || null}, image = ${input.image || null}, updated_at = ${at}, updated_by = ${actor.userId}
@@ -226,11 +250,24 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
         { onlyIfPreviousChanged: 1 as const, query: audit(actor, "plan.update", input.id, input) },
         sql`DELETE FROM plan_sizes WHERE plan_id = ${input.id} AND organization_id = ${org} AND ${free}`,
         ...planSizeRows(input.id, input.sizes, actor, at, free),
+        ...(dropped.length
+          ? [sql`DELETE FROM category_plans WHERE plan_id = ${input.id} AND organization_id = ${org} AND ${free}
+              AND category_id IN (SELECT id FROM dish_categories WHERE organization_id = ${org} AND key IN ${list(dropped)})`]
+          : []),
+        ...(added.length
+          ? [sql`INSERT INTO category_plans (id, created_at, created_by, updated_at, updated_by, organization_id, category_id, plan_id)
+              SELECT 'cpl_' || lower(hex(randomblob(10))), ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, id, ${input.id} FROM dish_categories
+              WHERE organization_id = ${org} AND key IN ${list(added)} AND ${free}`]
+          : []),
       ]);
       if (changed(upd)) return { ok: true };
       for (const key of removed) {
         const names = await activeMealSizesUsing(db, org, key, input.id);
         if (names.length) return { ok: false, code: "size_in_use", message: `Used by ${names.join(", ")}. Switch those meal sizes off first.` };
+      }
+      if (dropped.length) {
+        const names = (await db.all<{ name: string }>(sql`SELECT DISTINCT m.name ${usesDropped}`)).map((m) => m.name);
+        if (names.length) return { ok: false, code: "category_in_use", message: `Used by ${names.join(", ")}. Switch those meal sizes off first.` };
       }
       return notFound;
     },
@@ -241,6 +278,11 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
       if (rows.some((p) => p.name.toLowerCase() === input.name.toLowerCase())) return { ok: false, code: "name_taken" };
       const source = input.copyFromPlanId ? rows.find((p) => p.id === input.copyFromPlanId) : null;
       if (source === undefined || !(await onOffer(input.sizes.map((s) => s.key)))) return invalid;
+      if (input.categoryKeys) {
+        const known = await categoryKeys();
+        if (input.categoryKeys.some((k) => !known.has(k))) return invalid;
+      }
+      const picked = input.categoryKeys && list(input.categoryKeys);
       // Recipes point at a plan by this key, so it is letters, digits and underscores, and fixed from here on.
       const base = input.name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 28) || "plan";
       let key = base;
@@ -257,15 +299,16 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
         sql`INSERT INTO plans (id, created_at, created_by, updated_at, updated_by, organization_id, key, name, description, image, veg_only, sort_order)
           VALUES (${planId}, ${stamp}, ${key}, ${input.name}, ${input.description || null}, ${input.image || null}, ${input.vegOnly ? 1 : 0}, ${Math.max(0, ...rows.map((p) => p.sort_order)) + 1})`,
         ...planSizeRows(planId, input.sizes, actor, at),
-        source
+        source && !picked
           ? sql`INSERT INTO category_plans (id, created_at, created_by, updated_at, updated_by, organization_id, category_id, plan_id)
               SELECT ${rowId("cpl_")}, ${stamp}, category_id, ${planId} FROM category_plans WHERE organization_id = ${org} AND plan_id = ${source.id}`
           : sql`INSERT INTO category_plans (id, created_at, created_by, updated_at, updated_by, organization_id, category_id, plan_id)
-              SELECT ${rowId("cpl_")}, ${stamp}, id, ${planId} FROM dish_categories WHERE organization_id = ${org}`,
+              SELECT ${rowId("cpl_")}, ${stamp}, id, ${planId} FROM dish_categories WHERE organization_id = ${org} ${picked ? sql`AND key IN ${picked}` : sql``}`,
         ...(source
           ? [
               sql`INSERT INTO dish_plans (id, created_at, created_by, updated_at, updated_by, organization_id, dish_id, plan_id)
-                SELECT ${rowId("dpl_")}, ${stamp}, l.dish_id, ${planId} FROM dish_plans l WHERE l.organization_id = ${org} AND l.plan_id = ${source.id} ${input.vegOnly ? vegLinks : sql``}`,
+                SELECT ${rowId("dpl_")}, ${stamp}, l.dish_id, ${planId} FROM dish_plans l WHERE l.organization_id = ${org} AND l.plan_id = ${source.id} ${input.vegOnly ? vegLinks : sql``}
+                ${picked ? sql`AND EXISTS (SELECT 1 FROM dishes d WHERE d.id = l.dish_id AND d.category IN ${picked})` : sql``}`,
               sql`INSERT INTO recipe_lines (id, created_at, created_by, updated_at, updated_by, organization_id, dish_id, plan_key, role, ingredient_id, grams_s, grams_m, grams_l, sort_order)
                 SELECT ${rowId("rcl_")}, ${stamp}, dish_id, ${key}, role, ingredient_id, grams_s, grams_m, grams_l, sort_order FROM recipe_lines
                 WHERE organization_id = ${org} AND plan_key = ${source.key} AND dish_id IN (SELECT dish_id FROM dish_plans WHERE plan_id = ${planId})`,
@@ -276,6 +319,29 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
         audit(actor, "plan.create", planId, { key, ...input }),
       ]);
       return { ok: true };
+    },
+
+    /** Only a plan that nothing sells or has sold. Its dish links, categories, sizes and recipes go with it. */
+    async deletePlan(id: string, actor: Actor): Promise<CatalogResult> {
+      const [plan] = await db.all<{ key: string; name: string }>(sql`SELECT key, name FROM plans WHERE id = ${id} AND organization_id = ${org}`);
+      if (!plan) return notFound;
+      // Orders and recipe lines name a plan by its key, so no foreign key guards those.
+      const unused = sql`NOT EXISTS (SELECT 1 FROM orders WHERE organization_id = ${org} AND plan_key = ${plan.key})
+        AND NOT EXISTS (SELECT 1 FROM meal_sizes WHERE organization_id = ${org} AND plan_id = ${id})
+        AND NOT EXISTS (SELECT 1 FROM meal_size_items WHERE organization_id = ${org} AND plan_id = ${id})
+        AND NOT EXISTS (SELECT 1 FROM dishes WHERE organization_id = ${org} AND plan_id = ${id})
+        AND NOT EXISTS (SELECT 1 FROM addons WHERE organization_id = ${org}
+          AND (plan_id = ${id} OR EXISTS (SELECT 1 FROM json_each(fallback_plan_ids) WHERE value = ${id})))`;
+      const [, , gone] = await atomic(db, () => [
+        sql`UPDATE dishes SET offered_to = (SELECT json_group_array(p.key) FROM dish_plans l JOIN plans p ON p.id = l.plan_id WHERE l.dish_id = dishes.id AND l.plan_id != ${id}),
+            updated_at = ${Date.now()}, updated_by = ${actor.userId}
+          WHERE organization_id = ${org} AND id IN (SELECT dish_id FROM dish_plans WHERE plan_id = ${id}) AND ${unused}`,
+        sql`DELETE FROM recipe_lines WHERE organization_id = ${org} AND plan_key = ${plan.key} AND ${unused}`,
+        sql`DELETE FROM plans WHERE id = ${id} AND organization_id = ${org} AND ${unused}`,
+        { onlyIfPreviousChanged: 1 as const, query: audit(actor, "plan.delete", id, plan) },
+      ]);
+      // Cascaded rows may be counted too, so any change means the plan went.
+      return (gone as { meta?: { changes?: number } }).meta?.changes ? { ok: true } : { ok: false, code: "plan_in_use" };
     },
 
     async categories(): Promise<CategoryRow[]> {

@@ -1,4 +1,3 @@
-import { Badge } from "@foundry/ui/admin/badge";
 import { Button } from "@foundry/ui/admin/button";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
@@ -7,28 +6,28 @@ import { Panel } from "@foundry/ui/admin/panel";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { ConsoleLink } from "@foundry/ui/admin/router";
 import { SearchTabs } from "@foundry/ui/admin/search-tabs";
+import { Select } from "@foundry/ui/admin/select";
 import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { Columns3Icon, TagIcon, TruckIcon, UtensilsCrossedIcon } from "lucide-react";
+import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
+import { Columns3Icon, SearchXIcon, TruckIcon } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
-import { ExportMenu, PrintLabelsMenu, type Sheet } from "../../../../components/kitchen/label-print";
 import { DateNav } from "../../../../components/kitchen/date-nav";
+import { downloadCsv, downloadXlsx, ExportMenu, PrintLabelsMenu, type Sheet } from "../../../../components/kitchen/label-print";
 import { LINK } from "../../../../components/link-class";
 import { EmptyState } from "../../../../components/page/empty-state";
 import { PageHeader } from "../../../../components/shell/page-header";
 import { errorText } from "../../../../lib/error-copy";
-import { LABEL_VIEWS, type LabelView, labelsSearch } from "../../../../lib/kitchen/schemas";
+import { LABEL_SORTS, LABEL_VIEWS, type LabelSort, type LabelView, labelsSearch } from "../../../../lib/kitchen/schemas";
 import { dayListFn } from "../../../../lib/menu/menu.fns";
 import type { DayList, DayRow, DayWarning } from "../../../../lib/menu/service";
 import { fromIso } from "../../../../lib/plan-builder";
 
-const VIEWS = LABEL_VIEWS;
-type View = LabelView;
-const VIEW_LABEL: Record<View, string> = { kitchen: "Kitchen counts", packing: "Packing sheet", deliveries: "Deliveries", labels: "Labels" };
+const VIEW_LABEL: Record<LabelView, string> = { orders: "Ordered meal plans", kitchen: "Kitchen counts" };
+const SORT_LABEL: Record<LabelSort, string> = { slot: "Delivery time", customer: "Customer", area: "Area", plan: "Meal plan" };
 
 export const Route = createFileRoute("/app/staff/kitchen/labels")({
   validateSearch: labelsSearch,
-  // The tab is not a dependency: every tab reads the same day list, so switching tabs does not reload it.
+  // Only the date loads data: tabs, search and sorting work on the day list already in hand.
   loaderDeps: ({ search }) => ({ date: search.date }),
   loader: ({ deps }) => dayListFn({ data: deps }),
   pendingComponent: () => <ListSkeleton />,
@@ -49,7 +48,7 @@ const WARNING: Record<DayWarning["reason"], (meal: string | null) => string> = {
   no_dish: (meal) => `no dish for ${meal}`,
 };
 
-/** One order's day: who, where, and its meals in menu order. One label each. */
+/** One order's day: who, where, and its meals in menu order. One bag each. */
 type Pack = Omit<DayRow, "category" | "categoryLabel" | "dishId" | "code" | "dishName" | "grams"> & { items: { category: string; label: string; code: string; dish: string; grams: number }[] };
 
 function packsOf(rows: DayRow[]): Pack[] {
@@ -59,39 +58,117 @@ function packsOf(rows: DayRow[]): Pack[] {
     pack.items.push({ category, label: categoryLabel, code, dish: dishName, grams });
     byOrder.set(who.orderId, pack);
   }
-  // Packed and loaded by slot, then place, so each run's bags sit together. No slot goes last.
-  const slotOf = (p: Pack) => p.deliverySlot ?? "~";
-  return [...byOrder.values()].sort((a, b) => slotOf(a).localeCompare(slotOf(b)) || placeOf(a).localeCompare(placeOf(b)) || (a.customerName ?? "").localeCompare(b.customerName ?? ""));
+  return [...byOrder.values()];
 }
 
-// Every view as its own sheet; names and addresses only when the server sent them.
-function sheetsOf(list: DayList, packs: Pack[], named: boolean): Sheet[] {
-  const kitchen: Sheet = { name: "Kitchen counts", rows: list.rows.map((r) => ({ Meal: r.categoryLabel, Code: r.code, Dish: r.dishName, Size: sizeOf(r), Grams: r.grams })) };
-  if (!named) return [kitchen];
-  return [
-    kitchen,
-    {
-      name: "Packing sheet",
-      rows: packs.map((p, i) => ({ "#": i + 1, Customer: p.customerName ?? "", Phone: p.phone ?? "", Address: [p.address, placeOf(p)].filter(Boolean).join(", "), Plan: p.planName, Size: p.sizeName, Meals: p.items.map((m) => `${m.label}: ${m.dish} (${m.grams} g)`).join("; "), Count: p.items.length, Exclusions: p.dietary ?? "", Notes: p.notes ?? "" })),
-    },
-    { name: "Deliveries", rows: packs.map((p) => ({ Customer: p.customerName ?? "", Phone: p.phone ?? "", Area: placeOf(p), Address: p.address ?? "", Meals: p.items.length, Notes: p.notes ?? "" })) },
-  ];
+/** "Breakfast, Lunch, 2x Snack": repeats counted, first-seen order kept. */
+function counted(values: string[]) {
+  const n = new Map<string, number>();
+  for (const v of values) n.set(v, (n.get(v) ?? 0) + 1);
+  return [...n].map(([v, c]) => (c > 1 ? `${c}x ${v}` : v)).join(", ");
 }
 
-// A dish or customer with the detail under it, so three columns carry everything on a phone and on paper.
-function Two({ top, sub }: { top: string; sub: string }) {
-  return (
-    <span className="grid whitespace-normal">
-      <span className="font-medium">{top}</span>
-      <span className="text-xs text-muted-foreground">{sub}</span>
-    </span>
-  );
+// No slot, no name: those go last whatever the sort.
+const byText = (f: (p: Pack) => string | null | undefined) => (a: Pack, b: Pack) => (f(a) ?? "~").localeCompare(f(b) ?? "~");
+const SORTERS: Record<LabelSort, (a: Pack, b: Pack) => number> = {
+  slot: (a, b) => byText((p) => p.deliverySlot)(a, b) || byText(placeOf)(a, b) || byText((p) => p.customerName)(a, b),
+  customer: (a, b) => byText((p) => p.customerName)(a, b),
+  area: (a, b) => byText(placeOf)(a, b) || byText((p) => p.deliverySlot)(a, b) || byText((p) => p.customerName)(a, b),
+  plan: (a, b) => byText(sizeOf)(a, b) || byText((p) => p.customerName)(a, b),
+};
+
+/** A column on screen and in the export: `text` is the plain value the sheet gets. */
+type PackColumn = { id: string; header: string; text: (p: Pack, n: number) => string | number; cell?: (p: Pack, n: number) => ReactNode };
+
+const muted = (text: string) => <span className="text-muted-foreground">{text}</span>;
+const PACK_COLUMNS: PackColumn[] = [
+  { id: "n", header: "#", text: (_p, n) => n, cell: (_p, n) => <span className="tabular-nums text-muted-foreground">{n}</span> },
+  { id: "id", header: "Order ID", text: (p) => p.orderId.slice(-8).toUpperCase(), cell: (p) => <span className="font-mono text-xs">{p.orderId.slice(-8).toUpperCase()}</span> },
+  { id: "customer", header: "Customer", text: (p) => p.customerName ?? "", cell: (p) => <span className="font-medium">{p.customerName ?? "Name hidden"}</span> },
+  { id: "phone", header: "Phone", text: (p) => p.phone ?? "", cell: (p) => p.phone ?? muted("None") },
+  { id: "address", header: "Address", text: (p) => [p.address, placeOf(p)].filter(Boolean).join(", "), cell: (p) => <span className="whitespace-normal">{[p.address, placeOf(p)].filter(Boolean).join(", ")}</span> },
+  { id: "area", header: "Area", text: placeOf },
+  { id: "slot", header: "Delivery time", text: (p) => p.deliverySlot?.replace("-", " – ") ?? "", cell: (p) => (p.deliverySlot ? <span className="tabular-nums">{p.deliverySlot.replace("-", " – ")}</span> : muted("No slot")) },
+  { id: "plan", header: "Meal plan", text: (p) => p.planName, cell: (p) => p.planName || muted("None") },
+  { id: "size", header: "Meal size", text: (p) => p.sizeName, cell: (p) => p.sizeName || muted("None") },
+  { id: "types", header: "Meal types", text: (p) => counted(p.items.map((i) => i.label)), cell: (p) => <span className="whitespace-normal">{counted(p.items.map((i) => i.label))}</span> },
+  {
+    id: "meals",
+    header: "Meals",
+    text: (p) => p.items.map((i) => `${i.label}: ${i.code} ${i.dish} (${i.grams} g)`).join("; "),
+    cell: (p) => (
+      <span className="grid gap-1 whitespace-normal">
+        {p.items.map((i, k) => (
+          <span key={`${i.category}-${k}`}>
+            <span className="font-medium">{i.label}:</span> <span className="font-semibold">{i.code}</span> {i.dish} <span className="text-xs text-muted-foreground tabular-nums">{i.grams} g</span>
+          </span>
+        ))}
+      </span>
+    ),
+  },
+  { id: "codes", header: "Dish codes", text: (p) => counted(p.items.map((i) => i.code)), cell: (p) => <span className="font-semibold">{counted(p.items.map((i) => i.code))}</span> },
+  { id: "count", header: "Count", text: (p) => p.items.length, cell: (p) => <span className="font-semibold tabular-nums">{p.items.length}</span> },
+  { id: "dietary", header: "Exclusions", text: (p) => p.dietary ?? "", cell: (p) => (p.dietary ? <span className="whitespace-normal">{p.dietary}</span> : muted("None")) },
+  { id: "notes", header: "Notes", text: (p) => p.notes ?? "", cell: (p) => (p.notes ? <span className="whitespace-normal">{p.notes}</span> : muted("None")) },
+];
+const DEFAULT_COLUMNS = ["customer", "address", "slot", "plan", "size", "types", "meals", "dietary", "count"];
+const COLUMNS_KEY = "gharka.packing.columns.v2";
+
+// The choice is per device: each packing station keeps the columns it prints.
+function useColumns() {
+  const [shown, setShown] = useState<string[]>(() => {
+    if (typeof window === "undefined") return DEFAULT_COLUMNS;
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(COLUMNS_KEY) ?? "null");
+      return Array.isArray(saved) ? saved.filter((id) => PACK_COLUMNS.some((c) => c.id === id)) : DEFAULT_COLUMNS;
+    } catch {
+      return DEFAULT_COLUMNS;
+    }
+  });
+  const save = (next: string[]) => {
+    setShown(next);
+    window.localStorage.setItem(COLUMNS_KEY, JSON.stringify(next));
+  };
+  const toggle = (id: string) => save(shown.includes(id) ? shown.filter((x) => x !== id) : [...shown, id]);
+  return { shown, toggle, only: (id: string) => save([id]), all: () => save(PACK_COLUMNS.map((c) => c.id)) };
 }
+
+const rowsOf = (packs: Pack[], columns: PackColumn[]) => packs.map((p, i) => Object.fromEntries(columns.map((c) => [c.header, c.text(p, i + 1)])));
+const kitchenSheet = (list: DayList): Sheet => ({ name: "Kitchen counts", rows: list.rows.map((r) => ({ Meal: r.categoryLabel, Code: r.code, Dish: r.dishName, Size: sizeOf(r), Grams: r.grams })) });
 
 function DayListPage() {
   const list = Route.useLoaderData();
-  const packs = useMemo(() => (list ? packsOf(list.rows) : []), [list]);
+  const search = Route.useSearch();
+  const navigate = useNavigate({ from: Route.fullPath });
+  const view: LabelView = search.view ?? "orders";
+  const q = search.q ?? "";
+  const sort: LabelSort = search.sort ?? "slot";
+  const cols = useColumns();
+  // Without kitchen:labels the server sends no names or addresses, so only kitchen counts make sense.
   const named = !!list?.rows.some((r) => r.customerName !== null);
+  const all = useMemo(() => (list ? packsOf(list.rows) : []), [list]);
+  // Search and sort drive the table, the labels and the export alike: what you see is what you print.
+  const packs = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    const hit = needle ? all.filter((p) => [p.orderId, p.customerName, p.phone, p.area, p.emirate, p.address, p.planName, p.sizeName].some((v) => v?.toLowerCase().includes(needle))) : all;
+    return [...hit].sort(SORTERS[sort]);
+  }, [all, q, sort]);
+  const position = useMemo(() => new Map(packs.map((p, i) => [p.orderId, i + 1])), [packs]);
+  const visible = PACK_COLUMNS.filter((c) => cols.shown.includes(c.id));
+  const setSearch = (patch: { q?: string; sort?: LabelSort }) => void navigate({ search: (s) => ({ ...s, ...patch }), replace: true });
+
+  const exports = list
+    ? named
+      ? [
+          { label: "Shown columns to XLS", run: () => void downloadXlsx(`meal-plans-${list.date}.xlsx`, [{ name: "Ordered meal plans", rows: rowsOf(packs, visible) }]) },
+          { label: "Shown columns to CSV", run: () => downloadCsv(`meal-plans-${list.date}.csv`, rowsOf(packs, visible)) },
+          { label: "All columns to XLS", run: () => void downloadXlsx(`meal-plans-all-${list.date}.xlsx`, [{ name: "Ordered meal plans", rows: rowsOf(packs, PACK_COLUMNS) }]) },
+          { label: "Kitchen counts to XLS", run: () => void downloadXlsx(`kitchen-counts-${list.date}.xlsx`, [kitchenSheet(list)]) },
+          { label: "Whole day to XLS (all sheets)", run: () => void downloadXlsx(`daily-labels-${list.date}.xlsx`, [{ name: "Ordered meal plans", rows: rowsOf(packs, PACK_COLUMNS) }, kitchenSheet(list)]) },
+        ]
+      : [{ label: "Kitchen counts to XLS", run: () => void downloadXlsx(`kitchen-counts-${list.date}.xlsx`, [kitchenSheet(list)]) }]
+    : [];
+
   return (
     <>
       <PageHeader
@@ -100,70 +177,105 @@ function DayListPage() {
           list ? (
             <div className="flex gap-2 print:hidden">
               {named ? <PrintLabelsMenu packs={packs} date={list.date} /> : null}
-              <ExportMenu date={list.date} sheets={() => sheetsOf(list, packs, named)} />
+              <ExportMenu options={exports} />
             </div>
           ) : undefined
         }
       />
-      {list ? <DayView list={list} /> : <DeniedState />}
-    </>
-  );
-}
-
-function DayView({ list }: { list: DayList }) {
-  const view: View = Route.useSearch().view ?? "kitchen";
-  const packs = useMemo(() => packsOf(list.rows), [list.rows]);
-  // Without kitchen:labels the server sends no names or addresses, so there is nothing to put on a label.
-  const named = list.rows.some((r) => r.customerName !== null);
-  const counts: Record<View, number> = { kitchen: list.totals.length, packing: packs.length, deliveries: packs.length, labels: packs.length };
-  return (
-    <div className="grid grid-cols-1 gap-4 pb-8">
-      <div className="grid gap-2 px-4 print:hidden">
-        <DateNav to="/app/staff/kitchen/labels" date={list.date} step={1} noun="day" currentLabel="Today" />
-        <h2 className="text-base font-semibold">{fullDay.format(fromIso(list.date))}</h2>
-        {list.released ? null : (
-          <p role="status" className="text-sm text-warn">
-            This week is not released, so no dishes are listed.{" "}
-            <ConsoleLink to="/app/staff/kitchen" search={{ date: list.date }} className={LINK}>
-              Open the week
-            </ConsoleLink>
-          </p>
-        )}
-      </div>
-
-      {list.warnings.length ? (
-        <section aria-label="Orders with no meal" className="mx-4 grid gap-2 rounded-xl border bg-card p-4 text-sm print:hidden">
-          <p className="font-medium text-warn">Check these orders before packing</p>
-          <ul className="grid gap-1">
-            {list.warnings.map((w) => (
-              <li key={`${w.orderId}-${w.reason}-${w.category}`}>
-                {w.customerName ?? "Name hidden"} ({sizeOf(w)}): {WARNING[w.reason](w.categoryLabel)}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      <div className="print:hidden">
-        <SearchTabs param="view" tabs={VIEWS.filter((v) => named || v === "kitchen").map((v) => ({ value: v, label: VIEW_LABEL[v], count: counts[v] }))} />
-      </div>
-
-      {!list.rows.length ? (
-        list.warnings.length ? null : (
-          <Panel>
-            <EmptyState icon={TruckIcon} title="No deliveries on this day" />
-          </Panel>
-        )
-      ) : view === "kitchen" || !named ? (
-        <KitchenCounts list={list} />
-      ) : view === "packing" ? (
-        <PackingSheet packs={packs} />
-      ) : view === "deliveries" ? (
-        <Deliveries packs={packs} />
+      {!list ? (
+        <DeniedState />
       ) : (
-        <Labels packs={packs} date={list.date} />
+        <div className="grid grid-cols-1 gap-4 pb-8">
+          <div className="grid gap-2 px-4 print:hidden">
+            <DateNav to="/app/staff/kitchen/labels" date={list.date} step={1} noun="day" currentLabel="Today" />
+            <h2 className="text-base font-semibold">{fullDay.format(fromIso(list.date))}</h2>
+            {list.released ? null : (
+              <p role="status" className="text-sm text-warn">
+                This week is not released, so no dishes are listed.{" "}
+                <ConsoleLink to="/app/staff/kitchen" search={{ date: list.date }} className={LINK}>
+                  Open the week
+                </ConsoleLink>
+              </p>
+            )}
+          </div>
+
+          {list.warnings.length ? (
+            <section aria-label="Orders with no meal" className="mx-4 grid gap-2 rounded-xl border bg-card p-4 text-sm print:hidden">
+              <p className="font-medium text-warn">Check these orders before packing</p>
+              <ul className="grid gap-1">
+                {list.warnings.map((w) => (
+                  <li key={`${w.orderId}-${w.reason}-${w.category}`}>
+                    {w.customerName ?? "Name hidden"} ({sizeOf(w)}): {WARNING[w.reason](w.categoryLabel)}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          <div className="print:hidden">
+            <SearchTabs param="view" tabs={LABEL_VIEWS.filter((v) => named || v === "kitchen").map((v) => ({ value: v, label: VIEW_LABEL[v], count: v === "orders" ? all.length : list.totals.length }))} />
+          </div>
+
+          {!list.rows.length ? (
+            list.warnings.length ? null : (
+              <Panel>
+                <EmptyState icon={TruckIcon} title="No deliveries on this day" />
+              </Panel>
+            )
+          ) : view === "kitchen" || !named ? (
+            <KitchenCounts list={list} />
+          ) : (
+            <div className="grid gap-3">
+              <div className="print:hidden">
+                <Toolbar search={<SearchInput value={q} onChange={(v) => setSearch({ q: v || undefined })} placeholder="Order ID, customer, phone, area" />}>
+                  <Select aria-label="Sort by" value={sort} onChange={(v) => setSearch({ sort: v as LabelSort })}>
+                    {LABEL_SORTS.map((s) => (
+                      <option key={s} value={s}>
+                        Sort: {SORT_LABEL[s]}
+                      </option>
+                    ))}
+                  </Select>
+                  <MultiSelectRoot>
+                    <MultiSelectTrigger>
+                      <Columns3Icon className="inline size-4" /> Columns {cols.shown.length}/{PACK_COLUMNS.length}
+                    </MultiSelectTrigger>
+                    <MultiSelectContent align="end">
+                      {PACK_COLUMNS.map((c) => (
+                        <MultiSelectRow
+                          key={c.id}
+                          name={c.header === "#" ? "Number" : c.header}
+                          checked={cols.shown.includes(c.id)}
+                          onChange={() => cols.toggle(c.id)}
+                          onSelectOnly={() => cols.only(c.id)}
+                          onSelectAll={cols.all}
+                          selectedCount={cols.shown.length}
+                          totalCount={PACK_COLUMNS.length}
+                        />
+                      ))}
+                    </MultiSelectContent>
+                  </MultiSelectRoot>
+                </Toolbar>
+              </div>
+              <Panel>
+                {!visible.length ? (
+                  <EmptyState icon={Columns3Icon} title="No columns shown" action={<Button variant="outline" onClick={cols.all}>Show all columns</Button>} />
+                ) : packs.length ? (
+                  <ResourceTable
+                    label="Ordered meal plans"
+                    rows={packs}
+                    rowKey={(p) => p.orderId}
+                    empty="Nothing to pack."
+                    columns={visible.map((c) => ({ header: c.header, cell: (p: Pack) => (c.cell ?? c.text)(p, position.get(p.orderId) ?? 0) }))}
+                  />
+                ) : (
+                  <EmptyState icon={SearchXIcon} title="No orders match that search" action={<Button variant="outline" onClick={() => setSearch({ q: undefined })}>Clear search</Button>} />
+                )}
+              </Panel>
+            </div>
+          )}
+        </div>
       )}
-    </div>
+    </>
   );
 }
 
@@ -218,182 +330,6 @@ function KitchenCounts({ list }: { list: DayList }) {
           </section>
         );
       })}
-    </div>
-  );
-}
-
-/** What goes in each bag: one row per order, with the columns the packer picks. */
-type PackColumn = { id: string; header: string; cell: (p: Pack, n: number) => ReactNode };
-
-const muted = (text: string) => <span className="text-muted-foreground">{text}</span>;
-const PACK_COLUMNS: PackColumn[] = [
-  { id: "n", header: "#", cell: (_p, n) => <span className="tabular-nums text-muted-foreground">{n}</span> },
-  { id: "customer", header: "Customer", cell: (p) => <span className="font-medium">{p.customerName ?? "Name hidden"}</span> },
-  { id: "phone", header: "Phone", cell: (p) => p.phone ?? muted("None") },
-  { id: "slot", header: "Delivery time", cell: (p) => (p.deliverySlot ? <span className="tabular-nums">{p.deliverySlot.replace("-", " – ")}</span> : muted("No slot")) },
-  { id: "address", header: "Address", cell: (p) => <span className="whitespace-normal">{[p.address, placeOf(p)].filter(Boolean).join(", ")}</span> },
-  { id: "plan", header: "Meal plan", cell: (p) => p.planName || muted("None") },
-  { id: "size", header: "Meal size", cell: (p) => p.sizeName || muted("None") },
-  { id: "types", header: "Meal types", cell: (p) => <span className="whitespace-normal">{p.items.map((i) => i.label).join(", ")}</span> },
-  {
-    id: "meals",
-    header: "Meals",
-    cell: (p) => (
-      <span className="grid gap-1 whitespace-normal">
-        {p.items.map((i) => (
-          <span key={i.category}>
-            <span className="font-medium">{i.label}:</span> {i.dish} <span className="text-xs text-muted-foreground tabular-nums">{i.grams} g</span>
-          </span>
-        ))}
-      </span>
-    ),
-  },
-  { id: "count", header: "Count", cell: (p) => <span className="font-semibold tabular-nums">{p.items.length}</span> },
-  { id: "dietary", header: "Exclusions", cell: (p) => (p.dietary ? <span className="whitespace-normal">{p.dietary}</span> : muted("None")) },
-  { id: "notes", header: "Notes", cell: (p) => (p.notes ? <span className="whitespace-normal">{p.notes}</span> : muted("None")) },
-];
-const DEFAULT_COLUMNS = ["n", "customer", "slot", "address", "plan", "size", "types", "meals", "count", "dietary"];
-const COLUMNS_KEY = "gharka.packing.columns";
-
-// The choice is per device: each packing station keeps the columns it prints.
-function useColumns() {
-  const [shown, setShown] = useState<string[]>(() => {
-    if (typeof window === "undefined") return DEFAULT_COLUMNS;
-    try {
-      const saved = JSON.parse(window.localStorage.getItem(COLUMNS_KEY) ?? "null");
-      return Array.isArray(saved) ? saved.filter((id) => PACK_COLUMNS.some((c) => c.id === id)) : DEFAULT_COLUMNS;
-    } catch {
-      return DEFAULT_COLUMNS;
-    }
-  });
-  const save = (next: string[]) => {
-    setShown(next);
-    window.localStorage.setItem(COLUMNS_KEY, JSON.stringify(next));
-  };
-  const toggle = (id: string) => save(shown.includes(id) ? shown.filter((x) => x !== id) : [...shown, id]);
-  return { shown, toggle, only: (id: string) => save([id]), all: () => save(PACK_COLUMNS.map((c) => c.id)) };
-}
-
-function PackingSheet({ packs }: { packs: Pack[] }) {
-  const { shown, toggle, only, all } = useColumns();
-  const index = useMemo(() => new Map(packs.map((p, i) => [p.orderId, i + 1])), [packs]);
-  const columns = PACK_COLUMNS.filter((c) => shown.includes(c.id)).map((c) => ({ header: c.header, cell: (p: Pack) => c.cell(p, index.get(p.orderId) ?? 0) }));
-  return (
-    <div className="grid gap-3">
-      <div className="flex justify-end print:hidden">
-        <MultiSelectRoot>
-          <MultiSelectTrigger>
-            <Columns3Icon className="inline size-4" /> Columns {shown.length}/{PACK_COLUMNS.length}
-          </MultiSelectTrigger>
-          <MultiSelectContent align="end">
-            {PACK_COLUMNS.map((c) => (
-              <MultiSelectRow
-                key={c.id}
-                name={c.header === "#" ? "Number" : c.header}
-                checked={shown.includes(c.id)}
-                onChange={() => toggle(c.id)}
-                onSelectOnly={() => only(c.id)}
-                onSelectAll={all}
-                selectedCount={shown.length}
-                totalCount={PACK_COLUMNS.length}
-              />
-            ))}
-          </MultiSelectContent>
-        </MultiSelectRoot>
-      </div>
-      <Panel>
-        {columns.length ? (
-          <ResourceTable label="Packing sheet" rows={packs} rowKey={(p) => p.orderId} empty="Nothing to pack." columns={columns} />
-        ) : (
-          <EmptyState icon={Columns3Icon} title="No columns shown" action={<Button variant="outline" onClick={all}>Show all columns</Button>} />
-        )}
-      </Panel>
-    </div>
-  );
-}
-
-/** Where the bags go, grouped by place so they can be loaded together. */
-function Deliveries({ packs }: { packs: Pack[] }) {
-  const places = useMemo(() => {
-    const out = new Map<string, number>();
-    for (const p of packs) out.set(placeOf(p), (out.get(placeOf(p)) ?? 0) + 1);
-    return [...out.entries()].sort((a, b) => b[1] - a[1]);
-  }, [packs]);
-  return (
-    <div className="grid gap-3">
-      <div className="grid gap-2 px-4">
-        <p className="text-sm font-medium">Bags per area</p>
-        <div className="flex flex-wrap gap-2">
-          {places.map(([place, n]) => (
-            <Badge key={place} variant="gray">
-              {place} <span className="font-semibold tabular-nums">{n}</span>
-            </Badge>
-          ))}
-        </div>
-      </div>
-      <Panel>
-        <ResourceTable
-          label="Deliveries"
-          rows={packs}
-          rowKey={(p) => p.orderId}
-          empty="Nothing to deliver."
-          columns={[
-            { header: "Customer", cell: (p) => <Two top={p.customerName ?? "Name hidden"} sub={p.phone ?? "No phone"} /> },
-            { header: "Area", cell: (p) => placeOf(p) },
-            { header: "Address", secondary: true, cell: (p) => <span className="whitespace-normal">{p.address ?? "No address"}</span> },
-            { header: "Meals", numeric: true, cell: (p) => p.items.length },
-            { header: "Notes", secondary: true, cell: (p) => <span className="whitespace-normal">{p.notes ?? ""}</span> },
-          ]}
-        />
-      </Panel>
-    </div>
-  );
-}
-
-/** One label per bag. On paper: two across, five down, on A4. */
-function Labels({ packs, date }: { packs: Pack[]; date: string }) {
-  const [q, setQ] = useState("");
-  const needle = q.trim().toLowerCase();
-  const shown = needle ? packs.filter((p) => [p.customerName, p.phone, p.area, p.emirate, p.address, p.planName].some((v) => v?.toLowerCase().includes(needle))) : packs;
-  return (
-    <div className="grid gap-3">
-      <div className="print:hidden">
-        <Toolbar search={<SearchInput value={q} onChange={setQ} placeholder="Search customer, phone, area" />} />
-      </div>
-      {shown.length ? (
-        <div className="grid gap-3 px-4 sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-2 print:gap-0 print:px-0">
-          {shown.map((p) => (
-            <article key={p.orderId} className="grid content-start gap-2 rounded-xl border bg-card p-3 print:h-[55mm] print:break-inside-avoid print:overflow-hidden print:rounded-none print:border-dashed">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold">{p.customerName}</p>
-                  <p className="truncate text-xs text-muted-foreground">{sizeOf(p)}</p>
-                </div>
-                <Badge variant="gray" size="sm">
-                  {placeOf(p)}
-                </Badge>
-              </div>
-              <ul className="grid gap-0.5 text-xs">
-                {p.items.map((i) => (
-                  <li key={i.category}>
-                    <span className="text-muted-foreground">{i.label}:</span> {i.dish}
-                  </li>
-                ))}
-              </ul>
-              {p.dietary ? <p className="text-xs font-medium">Dietary: {p.dietary}</p> : null}
-              {p.notes ? <p className="text-xs">Note: {p.notes}</p> : null}
-              <p className="mt-auto text-xs text-muted-foreground">
-                {date} · {p.address ?? "No address"}
-                {p.phone ? ` · ${p.phone}` : ""}
-              </p>
-            </article>
-          ))}
-        </div>
-      ) : (
-        <Panel>
-          <EmptyState icon={needle ? TagIcon : UtensilsCrossedIcon} title={needle ? "No labels match that search" : "No labels for this day"} />
-        </Panel>
-      )}
     </div>
   );
 }

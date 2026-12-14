@@ -133,7 +133,6 @@ function DishList({ data }: { data: Data }) {
             ) },
             { header: "Code", kind: "mono", secondary: true, cell: (d) => d.code },
             { header: "Category", secondary: true, cell: (d) => data.options.find((c) => c.key === d.category)?.label ?? "—" },
-            { header: "Plans", secondary: true, cell: (d) => d.planKeys.map((k) => data.plans.find((p) => p.key === k)?.name ?? k).join(", ") || "—" },
             { header: "Cycle day", numeric: true, secondary: true, cell: (d) => d.cycleDay || "—" },
             { header: "Status", cell: (d) => <StatusBadge active={d.active} /> },
             ...(data.canEdit

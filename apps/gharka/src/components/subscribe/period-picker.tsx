@@ -2,6 +2,7 @@ import { cn } from "@foundry/ui/cn";
 import { ToggleGroup, ToggleGroupItem } from "@foundry/ui/toggle-group";
 import { Minus, Plus } from "lucide-react";
 import type { ReactNode } from "react";
+import { pctText } from "../../lib/discounts/pricing";
 import { daySetLabel, defaultPick, deliveryDayCount, lengthLabel, MAX_PLAN_DAYS, type OrderPeriod, type PeriodPick, setKey } from "../../lib/order-periods/period";
 import { formatAed } from "../../lib/plan-builder";
 import { WEEKDAY_CODES } from "../../lib/rules";
@@ -33,7 +34,7 @@ export function Section({ title, aside, children }: { title: string; aside?: str
 const STEP = "flex size-11 items-center justify-center rounded-full border border-border bg-card transition-colors hover:border-brand/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-45";
 
 /** Length, count and weekdays. No data of its own, so Settings can show it as a preview. */
-export function PeriodPicker({ periods, value, onChange, pricePerDay }: { periods: readonly OrderPeriod[]; value: PeriodPick; onChange: (pick: PeriodPick) => void; pricePerDay?: (p: OrderPeriod) => number | null }) {
+export function PeriodPicker({ periods, value, onChange, pricePerDay, savePct }: { periods: readonly OrderPeriod[]; value: PeriodPick; onChange: (pick: PeriodPick) => void; pricePerDay?: (p: OrderPeriod) => number | null; savePct?: (p: OrderPeriod) => number | undefined }) {
   const period = periods.find((p) => p.id === value.period);
   if (!period) return null;
   const codes = period.daySets.find((s) => setKey(s) === value.set) ?? period.daySets[0] ?? [];
@@ -45,6 +46,7 @@ export function PeriodPicker({ periods, value, onChange, pricePerDay }: { period
           {periods.map((p) => {
             const on = p.id === value.period;
             const price = pricePerDay?.(p);
+            const saved = savePct?.(p);
             const soft = on ? "text-brand-foreground/80" : "text-muted-foreground";
             return (
               <button
@@ -61,6 +63,7 @@ export function PeriodPicker({ periods, value, onChange, pricePerDay }: { period
                 <span className="type-label font-semibold">{p.label}</span>
                 <span className={cn("type-caption", soft)}>{lengthLabel(p)}</span>
                 {pricePerDay && <span className={cn("type-caption tabular-nums", soft)}>{price == null ? " " : `${formatAed(price)}/day`}</span>}
+                {saved ? <span className={cn("type-caption font-semibold tabular-nums", !on && "text-brand")}>Save {pctText(saved)}</span> : null}
               </button>
             );
           })}
