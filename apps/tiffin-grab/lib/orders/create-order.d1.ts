@@ -71,7 +71,7 @@ export type CreateOrderDeps = {
   calendar: CalendarDeps;
   addresses: AddressDeps;
   /** Customer notices ride the order's own batch, so an order never lands without its notice or the reverse. */
-  notices(n: Notice): Stmt[];
+  notices(n: Notice): Stmt[] | Promise<Stmt[]>;
   /** First-order referral and earn-back coins, for an order that is paid on creation (the no-rail path). */
   awards(db: Db, order: typeof s.orders.$inferSelect): Promise<void>;
   replaceOlderUnpaid(userId: string, orderId: string): Promise<void>;
@@ -434,22 +434,22 @@ export async function createOrderD1(
 
     // Cash is collected on delivery, so the customer gets a confirmation that says payment is still due.
     if (paymentMethodId === "cash") {
-      stmts.push(...deps.notices({
+      stmts.push(...(await deps.notices({
         event: "order_created", recipientId: userId, title: "Order received",
         body: `We've got order ${deploymentId}. Payment of ${formatMoney(pricing.total)} is due in cash on delivery.`,
         href: "/me/deliveries",
         data: { ...orderBrand(plan.planType), order: orderTemplateVars(deploymentId, contact.fullName, { paymentNote: `Payment of ${formatMoney(pricing.total)} is due in cash on delivery.` }) },
         dedupeKey: `order_created:${orderId}`,
-      }));
+      })));
     }
     if (coins) {
-      stmts.push(...deps.notices({
+      stmts.push(...(await deps.notices({
         event: "wallet_redeemed", recipientId: userId, title: "Coins applied to your order",
         body: `${coins.coinsSpent} coins (${formatMoney(coins.currencyValue)}) were applied to order ${deploymentId}.`,
         href: "/me/wallet",
         data: { ...orderBrand(plan.planType), wallet: { coins: String(coins.coinsSpent), value: formatMoney(coins.currencyValue), orderCode: deploymentId, customerName: contact.fullName || "there" } },
         dedupeKey: `wallet_redeemed:${orderId}`,
-      }));
+      })));
     }
 
     if (!(await still())) throw new ValidationError("Your order took too long to place. Please try again.");

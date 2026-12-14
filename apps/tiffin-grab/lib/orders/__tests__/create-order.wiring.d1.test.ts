@@ -32,7 +32,6 @@ const outside = () => ({
   stripeRuntime: async () => null,
   defaultOwner: async () => null,
   organizationId: async () => (globalThis as { __org?: string }).__org ?? null,
-  notices: () => [],
   awards: async () => {},
   replaceOlderUnpaid: async () => {},
   recordPurchase: async () => {},
@@ -80,5 +79,20 @@ describe("createOrderD1 on the real D1 wiring", () => {
     const [o] = await h.db.select().from(s.orders).where(eq(s.orders.id, r.publicId));
     expect(o).toMatchObject({ status: "active", tiffinCount: 2 });
     expect((await h.db.select().from(s.deliveries).where(eq(s.deliveries.orderId, o!.id))).map((d) => d.deliveryDate).sort()).toEqual(["2029-12-10", "2029-12-11"]);
+  });
+
+  it("a cash order queues its confirmation mail in the same batch, once", async () => {
+    await h.db.update(s.app).set({ paymentConfig: { methods: [{ id: "cash", kind: "manual", enabled: true, label: "Cash", taxes: [] }] } } as never);
+    const [size] = await h.db.select().from(s.mealSizes).where(eq(s.mealSizes.key, `s${k}`));
+    const r = await createOrderD1(h.db, createOrderDepsD1(h.db, outside()), {
+      planKey: `p${k}`, paymentMethodId: "cash",
+      selections: { mealSizeId: size!.id, frequencyKey: "5_day", persons: 1, mealSlots: ["lunch"], includeSaturday: false, includeSunday: false, durationWeeks: 1, startDate: "2029-12-17" },
+      contact: { fullName: "Di Fox", phone: "+14035550101", email: `d${k}@example.com`, addressLine: "3 Main St", city: "Calgary", postalCode: "T2T 2T2" },
+    } as never);
+    await h.db.update(s.app).set({ paymentConfig: null } as never);
+    const rows = await h.db.select().from(s.relayOutbox).where(eq(s.relayOutbox.idempotencyKey, `order_created:${r.publicId}:email`));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ event: "order_created", recipientEmail: `d${k}@example.com`, stream: "transactional", status: "pending" });
+    expect(rows[0]!.payload).toMatchObject({ title: "Order received", event: "order_created", locale: "en" });
   });
 });
