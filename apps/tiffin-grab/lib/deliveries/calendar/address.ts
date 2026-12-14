@@ -1,6 +1,6 @@
 import { ValidationError } from "@foundry/commons";
 import { makePublicId } from "@foundry/database";
-import type { AddressInput } from "@foundry/address";
+import { normalizeAddressInput, type AddressInput } from "@foundry/address";
 import { sql } from "drizzle-orm";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
@@ -43,14 +43,23 @@ export async function setDeliveryAddress(
     if (row.status !== "scheduled") throw new ValidationError(`Cannot re-address a ${row.status} delivery`);
 
     const dropOff = pick.dropOff ? await resolveDropOff(db, pick.dropOff) : undefined;
-    const address = pick.addressId
-      ? await book.getRow(scope, pick.addressId)
-      : pick.newAddress
-        ? await book.create(scope, pick.newAddress, { ifExists: "reuse" })
-        : null;
+    // Deliberately stricter than a new order, which waitlists an unserved postal code: a running plan may not redirect a drop to an
+    // address nobody delivers to. Checked before anything is saved, so a refused address never lands in the book.
+    const unserved = () => new ValidationError("We don't deliver to that postal code");
+    let address: Awaited<ReturnType<Book["getRow"]>> | Awaited<ReturnType<Book["create"]>> | null = null;
+    let zoneId: string | null = null;
+    if (pick.addressId) {
+      address = await book.getRow(scope, pick.addressId);
+      zoneId = await zoneFor(address, cal.order.organizationId);
+      if (zoneId == null) throw unserved();
+    } else if (pick.newAddress) {
+      const v = normalizeAddressInput(pick.newAddress);
+      zoneId = await zoneFor(v, cal.order.organizationId);
+      if (zoneId == null) throw unserved();
+      address = await book.create(scope, pick.newAddress, { ifExists: "reuse" });
+    }
     // The drop-off belongs to the address: what was picked under it is saved back, new address or not.
     if (address && dropOff) cal.also(addressDropOffQuery(db, scope.userId, address.id, dropOff, now));
-    const zoneId = address ? await zoneFor(address, cal.order.organizationId) : null;
     if (address && !(await still())) throw new ValidationError("Cannot re-address a delivery that just changed");
 
     cal.update(row.id, {

@@ -45,6 +45,10 @@ describe("setDeliveryAddress", () => {
     await expect(setDeliveryAddress(h.db, held!.id, { newAddress: away }, scope, null, book(), zoneFor, NOW_2029)).rejects.toThrow(/Cannot re-address a skipped delivery/);
     await expect(setDeliveryAddress(h.db, up!.id, { addressId: "adr_nope" }, scope, null, book(), zoneFor, NOW_2029)).rejects.toThrow(/Address not found/);
     expect((await book().list(scope))).toHaveLength(0);
+    const far = { addressLine: "5 Far Rd", city: "Vancouver", postalCode: "V6B 1A1" };
+    await expect(setDeliveryAddress(h.db, up!.id, { newAddress: far }, scope, null, book(), zoneFor, NOW_2029)).rejects.toThrow(/We don't deliver to that postal code/);
+    expect((await book().list(scope))).toHaveLength(0);
+    expect((await row(up!.id)).addressLine).toBeNull();
     await h.db.update(s.deliveries).set({ makeupForDeliveryId: locked!.id }).where(eq(s.deliveries.id, up!.id));
     await setDeliveryAddress(h.db, up!.id, { newAddress: away }, scope, null, book(), zoneFor, NOW_2029);
     expect((await row(up!.id)).addressLine).toBe("9 Elm Ave");
