@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { openD1 } from "@/db/d1/spike/harness";
 import * as s from "@/db/d1/schema";
-import { defaultOwnerD1 } from "../default-owner.d1";
+import { defaultOwnerD1, inquiryOwnerD1 } from "../default-owner.d1";
 
 let h: Awaited<ReturnType<typeof openD1>>;
 beforeAll(async () => { h = await openD1(); });
@@ -59,5 +59,15 @@ describe("defaultOwnerD1", () => {
     expect(await defaultOwnerD1(h.db, null, "order", 0.99)).toBe(second);
     const [row] = await h.db.select({ la: s.app.leadAssignment }).from(s.app).where(eq(s.app.id, (await h.db.select({ id: s.app.id }).from(s.app))[0]!.id));
     expect((row!.la as { cursor: object }).cursor).toEqual({});
+  });
+
+  it("an inquiry takes its source pool first, then the default inquiry pool; staff acting owns it", async () => {
+    const [src] = (await h.db.insert(s.leadSources).values({ key: `src${k}`, label: "S" } as never).returning()) as { id: string }[];
+    const sp = await staff("srcpool"), dp = await staff("defpool"), me = await staff("actor");
+    await h.db.delete(s.ownerPool);
+    await h.db.insert(s.ownerPool).values([{ entity: "inquiry", userId: dp, weight: 1 }, { entity: "inquiry", userId: sp, weight: 1, sourceId: src!.id }] as never);
+    expect(await inquiryOwnerD1(h.db, src!.id, "x", null)).toBe(sp);
+    expect(await inquiryOwnerD1(h.db, "none", "x", null)).toBe(dp);
+    expect(await inquiryOwnerD1(h.db, src!.id, "x", me)).toBe(me);
   });
 });

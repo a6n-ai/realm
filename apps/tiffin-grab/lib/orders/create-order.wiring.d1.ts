@@ -1,4 +1,6 @@
+import { eq } from "drizzle-orm";
 import type { Db } from "@/db/d1/client";
+import * as s from "@/db/d1/schema";
 import { loadCatalogSnapshotD1 } from "@/lib/catalog/load.d1";
 import { findZoneWith, storeOriginD1, type ZoneEnv } from "@/lib/catalog/zone-match.d1";
 import { d1CalendarDeps } from "@/lib/deliveries/calendar/deps.d1";
@@ -12,11 +14,12 @@ import { replaceOlderUnpaidCheckouts, type UnpaidDeps } from "./unpaid-checkouts
 import { awardReferral } from "@/lib/referrals/referrals.d1";
 import { awardOrderCoins } from "@/lib/wallet/wallet.d1";
 import { defaultOwnerD1 } from "@/lib/staff/default-owner.d1";
+import { recordPurchaseD1 } from "@/lib/inquiries/inquiry-links.d1";
 import { taxDepsD1 } from "@/lib/tax/tax-deps.d1";
 import type { CreateOrderDeps } from "./create-order.d1";
 
 /** What stays outside the database: the things that call another service, send mail, or read the request. */
-export type CreateOrderOutside = Pick<CreateOrderDeps, "production" | "organizationId" | "recordPurchase" | "metaPurchase" | "log" | "now"> & {
+export type CreateOrderOutside = Pick<CreateOrderDeps, "production" | "organizationId" | "metaPurchase" | "log" | "now"> & {
   /** Address to point; used for a circle zone and for saved-address coordinates. Null when it cannot. */
   /** The Stripe client and config for Stripe Tax; null when Stripe is not usable. */
   stripeRuntime: Parameters<typeof taxDepsD1>[1]["runtime"];
@@ -68,6 +71,12 @@ export function createOrderDepsD1(db: Db, out: CreateOrderOutside): CreateOrderD
     },
     replaceOlderUnpaid: async (userId, orderId) => void (await replaceOlderUnpaidCheckouts(db, unpaid, userId, orderId)),
     defaultOwner: (actorId) => defaultOwnerD1(db, actorId, "order"),
+    recordPurchase: async (a) => {
+      await recordPurchaseD1(db, a, {
+        now: out.now?.() ?? Date.now(),
+        systemUserId: async () => (await db.select({ id: s.users.id }).from(s.users).where(eq(s.users.isSystem, true)).limit(1))[0]?.id ?? null,
+      });
+    },
     notices: (n) => noticeStatementsD1(db, n, { now: out.now?.(), streamFor }),
     tax: taxDepsD1(db, { runtime: stripeRuntime, cache: taxCache, now: out.now }),
     calendar,

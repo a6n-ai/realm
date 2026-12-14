@@ -2,7 +2,7 @@ import { and, asc, desc, eq, inArray, isNull, ne, notExists, notInArray, or, sql
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import { STAFF_ROLES } from "@/lib/roles";
-import { pickAssignee, type LeadAssignmentConfig, type OwnerEntity, type PoolMember, type Strategy } from "./assignment";
+import { pickAssignee, strategyFor, type LeadAssignmentConfig, type OwnerEntity, type PoolMember, type Strategy } from "./assignment";
 
 const BRAND_CLIENT_CODE = "TG";
 const CURSOR_KEY = { order: "orders", ticket: "tickets" } as const;
@@ -24,7 +24,7 @@ export async function getLeadAssignmentD1(db: Db): Promise<LeadAssignmentConfig>
 }
 
 /** The client everything is filed under: the flagged default, else the brand client, else the oldest. */
-async function defaultOrgId(db: Db): Promise<string | null> {
+export async function defaultOrgIdD1(db: Db): Promise<string | null> {
   const [row] = await db.select({ id: s.organization.id }).from(s.organization)
     .orderBy(desc(s.organization.isDefaultLocation), sql`${s.organization.clientCode} IS NOT ${BRAND_CLIENT_CODE}`, asc(s.organization.createdAt)).limit(1);
   return row?.id ?? null;
@@ -32,7 +32,7 @@ async function defaultOrgId(db: Db): Promise<string | null> {
 
 /** Staff of the default client: its members, and anyone no other client has added or invited. */
 async function inDefaultClient(db: Db): Promise<SQL | undefined> {
-  const main = await defaultOrgId(db);
+  const main = await defaultOrgIdD1(db);
   if (!main) return undefined;
   const membersHere = db.select({ id: s.member.userId }).from(s.member).where(eq(s.member.organizationId, main));
   const membersElsewhere = db.select({ id: s.member.userId }).from(s.member).where(ne(s.member.organizationId, main));
@@ -43,12 +43,22 @@ async function inDefaultClient(db: Db): Promise<SQL | undefined> {
 
 const activeStaff = () => and(inArray(s.users.role, STAFF_ROLES), eq(s.users.isSystem, false), eq(s.users.status, "active"));
 
-async function poolFor(db: Db, entity: OwnerEntity): Promise<PoolMember[]> {
+async function poolFor(db: Db, entity: OwnerEntity, sourceId: string | null = null): Promise<PoolMember[]> {
   const rows = await db.select({ id: s.users.id, publicId: s.users.id, weight: s.ownerPool.weight }).from(s.ownerPool)
     .innerJoin(s.users, eq(s.ownerPool.userId, s.users.id))
-    .where(and(eq(s.ownerPool.entity, entity), isNull(s.ownerPool.sourceId), await inDefaultClient(db)));
+    .where(and(eq(s.ownerPool.entity, entity), sourceId == null ? isNull(s.ownerPool.sourceId) : eq(s.ownerPool.sourceId, sourceId), await inDefaultClient(db)));
   return rows as unknown as PoolMember[];
 }
+
+// The app row is created by the first save, so a fresh database may not have one yet.
+async function saveCursor(db: Db, cfg: LeadAssignmentConfig, key: string, publicId: string) {
+  const leadAssignment = { ...cfg, cursor: { ...cfg.cursor, [key]: publicId } };
+  const saved = await db.update(s.app).set({ leadAssignment } as never).returning({ id: s.app.id });
+  if (!saved.length) await db.insert(s.app).values({ leadAssignment } as never);
+}
+
+const allStaff = async (db: Db) =>
+  (await db.select({ id: s.users.id, publicId: s.users.id, weight: sql<number>`1` }).from(s.users).where(and(activeStaff(), await inDefaultClient(db)))) as unknown as PoolMember[];
 
 /**
  * Owner for a new order or ticket that has no owner of its own. Staff acting owns it; anything else comes from that entity's pool
@@ -63,19 +73,37 @@ export async function defaultOwnerD1(db: Db, actorUserId: string | null, entity:
   }
   let pool = await poolFor(db, entity);
   if (!pool.length && entity === "order") pool = await poolFor(db, "inquiry");
-  if (!pool.length) {
-    pool = (await db.select({ id: s.users.id, publicId: s.users.id, weight: sql<number>`1` }).from(s.users).where(and(activeStaff(), await inDefaultClient(db)))) as unknown as PoolMember[];
-  }
+  if (!pool.length) pool = await allStaff(db);
   if (!pool.length) return null;
   const cfg = await getLeadAssignmentD1(db);
   const cursorKey = CURSOR_KEY[entity];
   const strategy = (entity === "order" ? cfg.orders : cfg.tickets)?.strategy;
   const { chosen, cursorPublicId } = pickAssignee(strategy === "percentage" ? "percentage" : "round_robin", pool, cfg, cursorKey, roll);
   if (chosen && cursorPublicId && strategy !== "percentage") {
-    const leadAssignment = { ...cfg, cursor: { ...cfg.cursor, [cursorKey]: cursorPublicId } };
-    // The app row is created by the first save, so a fresh database may not have one yet.
-    const saved = await db.update(s.app).set({ leadAssignment } as never).returning({ id: s.app.id });
-    if (!saved.length) await db.insert(s.app).values({ leadAssignment } as never);
+    await saveCursor(db, cfg, cursorKey, cursorPublicId);
+  }
+  return (chosen?.id as unknown as string | undefined) ?? null;
+}
+
+/**
+ * Owner for a new inquiry. Staff acting owns it; otherwise the source's pool, then the default inquiry pool, then all active staff.
+ * Rotation is per source key. Null when there is no staff at all (the caller falls back to the system user).
+ */
+export async function inquiryOwnerD1(db: Db, sourceId: string, sourceKey: string, actorUserId: string | null, roll = Math.random()): Promise<string | null> {
+  if (actorUserId != null) {
+    const [u] = await db.select({ id: s.users.id }).from(s.users).where(and(eq(s.users.id, actorUserId), activeStaff())).limit(1);
+    if (u) return actorUserId;
+  }
+  let pool = await poolFor(db, "inquiry", sourceId);
+  if (!pool.length) pool = await poolFor(db, "inquiry");
+  if (!pool.length) pool = await allStaff(db);
+  if (!pool.length) return null;
+  const cfg = await getLeadAssignmentD1(db);
+  // "creator" has no staff creator to fall back on here, so it rotates instead.
+  const strategy = strategyFor(cfg, sourceKey) === "percentage" ? "percentage" : "round_robin";
+  const { chosen, cursorPublicId } = pickAssignee(strategy, pool, cfg, sourceKey, roll);
+  if (chosen && cursorPublicId && strategy === "round_robin") {
+    await saveCursor(db, cfg, sourceKey, cursorPublicId);
   }
   return (chosen?.id as unknown as string | undefined) ?? null;
 }

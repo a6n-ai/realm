@@ -21,6 +21,7 @@ beforeAll(async () => {
   await h.db.insert(s.categoryPlans).values({ categoryId: slot!.id, planId: plan!.id } as never);
   await h.db.insert(s.mealSizeItems).values({ mealSizeId: size!.id, planId: plan!.id, name: "Roti", category: `lunch${k}`, tuAmount: "1.00" } as never);
   await h.db.insert(s.deliveryFrequencies).values({ key: "5_day", name: "Mon-Fri", daysPerWeek: 5, weekdays: ["mon", "tue", "wed", "thu", "fri"] } as never);
+  await h.db.insert(s.leadSources).values([{ key: "website", label: "Website" }, { key: "manual", label: "Manual" }] as never);
   await h.db.insert(s.durationPackages).values({ weeks: 1 } as never);
   await h.db.insert(s.deliveryZones).values({ name: "Z", postalPrefixes: ["T2T"], active: true, organizationId: org!.id } as never);
   (globalThis as { __org?: string }).__org = org!.id;
@@ -32,7 +33,6 @@ const outside = () => ({
   stripeRuntime: async () => null,
   organizationId: async () => (globalThis as { __org?: string }).__org ?? null,
   unpaid: { cancelOrder: async () => {}, cancelOpenIntent: async () => "none" as const },
-  recordPurchase: async () => {},
   metaPurchase: () => {},
   log: { error: () => {} },
   now: () => NOW,
@@ -51,6 +51,8 @@ describe("createOrderD1 on the real D1 wiring", () => {
     expect(o!.zoneId).toBeTruthy();
     const rows = await h.db.select().from(s.deliveries).where(eq(s.deliveries.orderId, o!.id));
     expect(rows).toHaveLength(5);
+    const [inq] = await h.db.select().from(s.inquiries).where(eq(s.inquiries.currentOrderId, o!.id));
+    expect(inq).toMatchObject({ stage: "converted", subStatus: "took_plan", customerId: o!.userId, email: `a${k}@example.com` });
   });
 
   it("an address no zone serves is waitlisted", async () => {
