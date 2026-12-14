@@ -9,7 +9,7 @@ export const runtimeLeasesDef = defineTable(
   "runtime_leases",
   {
     id: c.id("run"),
-    key: c.string("key", 255),
+    key: c.string("key", 255).notNull(),
     holder: c.text("holder"),
     expiresAt: c.time("expires_at"),
     value: c.text("value"),
@@ -24,7 +24,7 @@ export const otpThrottleDef = defineTable(
   "otp_throttle",
   {
     id: c.id("otp"),
-    key: c.string("key", 255),
+    key: c.string("key", 255).notNull(),
     count: c.int("count").notNull(),
     windowStart: c.time("window_start").notNull(),
   },

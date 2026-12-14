@@ -1,0 +1,38 @@
+// What payment-stripe.d1 needs from services that are not ported yet. Each one takes the D1 handle, never a transaction.
+// They are replaced by the real D1 versions as those services move; until then production wiring must not import this file.
+import type { Db } from "@/db/d1/client";
+
+export type StaffNotice = {
+  organizationId: string | null;
+  title: string;
+  body: string;
+  href: string;
+  dedupeKey: string;
+};
+
+export type OrderNotice = {
+  event: "refund_issued";
+  title: string;
+  body: string;
+  href: string;
+  dedupeKey: string;
+  vars: (o: { code: string; customerName: string }) => Record<string, unknown>;
+};
+
+export type RefundSideEffects = {
+  /** Staff alert, fanned out per member of the record's client (Relay-backed once the old engine goes). */
+  staffNotice(db: Db, input: StaffNotice): Promise<void>;
+  /** Customer notice for an order (refund issued). */
+  orderNotice(db: Db, orderId: string, input: OrderNotice): Promise<void>;
+  /** Coins, coupons and referral reversals that follow a full refund of a plan payment. */
+  reverseRewards(db: Db, i: { orderId: string; userId: string | null; paymentId: string; addon: boolean }): Promise<void>;
+};
+
+let impl: RefundSideEffects | null = null;
+export function provideSideEffects(x: RefundSideEffects | null): void {
+  impl = x;
+}
+export function sideEffects(): RefundSideEffects {
+  if (!impl) throw new Error("payment-stripe.d1: side effects are not wired (services not ported yet)");
+  return impl;
+}

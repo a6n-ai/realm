@@ -9,7 +9,7 @@ export const stripeEventsDef = defineTable(
   "stripe_events",
   {
     id: c.id("str"),
-    eventId: c.string("event_id", 255),
+    eventId: c.string("event_id", 255).notNull(),
     type: c.text("type").notNull(),
     paymentId: c.ref("payment_id").references(() => paymentsDef.columns.id),
     payload: c.json("payload").notNull(),

@@ -301,6 +301,7 @@ function convertTable(t: TableSrc): string {
           break;
         case "primaryKey":
           extrasOut.push(`unique("${t.table}_${key}_pk").on(t.${key})`);
+          if (!tail.includes(".notNull()")) tail += ".notNull()";
           break;
         case "unique":
           uniqueCols.push([key, colName]);
