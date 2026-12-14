@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
+import { and, eq, notInArray } from "drizzle-orm";
 import { NotFoundError, ValidationError } from "@foundry/commons";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
@@ -6,18 +6,16 @@ import { Calendar } from "@/lib/deliveries/calendar/calendar";
 import type { SyncedStop } from "@/lib/deliveries/calendar/deps";
 import { noticeStatementsD1, type StreamFor } from "@/lib/notifications/enqueue.d1";
 import { orderBrand, orderTemplateVars } from "@/lib/notifications/events";
-import { reverseReferral } from "@/lib/referrals/referrals.d1";
-import { PAID } from "@/lib/payments/status";
-import { reverseCoinAward, reverseCoinRedemption } from "@/lib/wallet/wallet.d1";
+import { reverseReferralStmts } from "@/lib/referrals/referrals.d1";
+import { reverseCoinAwardStmt, reverseCoinRedemptionStmts, type Stmt } from "@/lib/wallet/wallet.d1";
 import { clearLookOutOnEnd } from "./look-out.d1";
 import type { UnpaidDeps } from "./unpaid-checkouts.d1";
 import { withOrderLock } from "./order-lock.d1";
 
 /**
- * Terminal: no reverse. Under the order lock it takes back the coins the order earned and the referral rewards, gives back the coins held
- * for an order that was never paid (a paid order's spent coins stay spent: money back is a refund), then flips the status, cancels the open
- * deliveries, logs it and queues the customer's notice in ONE guarded batch. The reversals before it are each idempotent, so a retry after
- * a failed batch repeats them harmlessly. The look-out clear follows the batch and is also idempotent.
+ * Terminal: no reverse. Under the order lock, ONE guarded batch takes back the coins the order earned and the referral rewards, gives back
+ * the coins held for an order that was never paid (a paid order's spent coins stay spent: money back is a refund), flips the status,
+ * cancels the open deliveries, logs it and queues the customer's notice. The look-out clear follows the batch and is idempotent.
  * Returns the synced route stops to remove from OptimoRoute: the caller does that outside, a stop must not outlive a cancelled order.
  */
 export async function cancelOrderD1(db: Db, orderId: string, o: { actorId?: string | null; now?: number; streamFor?: StreamFor } = {}): Promise<SyncedStop[]> {
@@ -33,17 +31,19 @@ export async function cancelOrderD1(db: Db, orderId: string, o: { actorId?: stri
     // Every tiffin on a completed plan is delivered; cancelling would void delivered rows.
     if (order.status === "completed") throw new ValidationError("This plan is over; there is nothing left to cancel");
 
-    if (order.userId) {
-      await reverseCoinAward(db, { userId: order.userId, eventType: "order_activated", source: { type: "order", id: order.id } });
-      await reverseReferral(db, order);
-      const [paid] = await db.select({ id: s.payments.id }).from(s.payments)
-        .where(and(eq(s.payments.orderId, order.id), isNull(s.payments.addonRequest), inArray(s.payments.status, [...PAID]))).limit(1);
-      if (!paid) await reverseCoinRedemption(db, { userId: order.userId, orderId: order.id });
-    }
-
     const cal = await Calendar.load(db, orderId, now);
     if (!cal) throw new NotFoundError(`Order not found: ${orderId}`);
     const hit = cal.cancelDeliveries();
+    // The reversals ride the same batch as the status flip: a flip that fails takes no coins back from a live order, and a flip that lands
+    // cannot lose them. Each is idempotent, and the "never paid" test sits inside the statement, so a payment that settles first keeps its coins.
+    if (order.userId) {
+      const as = (q: Stmt) => ({ toSQL: () => ({ sql: q.sql, params: q.params }) });
+      for (const q of [
+        reverseCoinAwardStmt({ userId: order.userId, eventType: "order_activated", source: { type: "order", id: order.id } }),
+        ...reverseReferralStmts(order.id, now),
+        ...reverseCoinRedemptionStmts({ userId: order.userId, orderId: order.id, now, unlessPaid: true }),
+      ]) cal.also(as(q) as never);
+    }
     cal.also(db.update(s.orders).set({ status: "cancelled", updatedBy: actorId, updatedAt: now }).where(and(eq(s.orders.id, orderId), notInArray(s.orders.status, ["cancelled", "completed"]))));
     cal.also(db.insert(s.orderActivities).values({ orderId, type: "cancelled", fromStatus: order.status, toStatus: "cancelled", createdBy: actorId, organizationId: order.organizationId } as never));
     if (order.userId) {

@@ -129,37 +129,56 @@ export async function recollectLapsedCoins(db: Db, args: { userId: string; order
   return { collected, notCollected: args.coins - collected };
 }
 
+export type Stmt = { sql: string; params: unknown[] };
+const runStmt = async <T>(db: Db, q: Stmt): Promise<T[]> => ((await (d1Of(db).prepare(q.sql).bind(...q.params) as unknown as { all(): Promise<{ results: T[] }> }).all()).results);
+
+// A payment that confirmed money on the plan itself (an add-on payment is not part of what the plan was paid).
+const PLAN_PAID = `EXISTS (SELECT 1 FROM payments WHERE order_id = ? AND addon_request IS NULL AND status IN ('paid', 'simulated_paid'))`;
+
+/**
+ * The two statements that give back the coins held or spent on an order, to run in order (alone or inside a larger atomic batch): the first
+ * releases a live hold, the second credits a spend (or a lapsed hold's late take) back, once. After the first has run the hold counts as lapsed,
+ * so the second adds nothing for it. `unlessPaid` puts "the plan was never paid" inside both statements, so a settle that lands first wins:
+ * a paid order's spent coins stay spent (money back is a refund).
+ */
+export function reverseCoinRedemptionStmts(args: { userId: string; orderId: string; now?: number; unlessPaid?: boolean }): [Stmt, Stmt] {
+  const now = args.now ?? Date.now();
+  const unpaid = args.unlessPaid ? ` AND NOT ${PLAN_PAID}` : "";
+  const paidParam = args.unlessPaid ? [args.orderId] : [];
+  return [
+    { sql: `UPDATE wallet_ledger SET reserved_until = ? WHERE user_id = ? AND source_type = 'redemption' AND source_id = ? AND reserved_until > ?${unpaid} RETURNING coins`, params: [now, args.userId, args.orderId, now, ...paidParam] },
+    {
+      sql: `INSERT INTO wallet_ledger (id, created_at, user_id, direction, source_type, source_id, coins, order_id, memo)
+        SELECT ?, ?, ?, 'credit', 'redemption_reversal', ?, x.n, ?, ?
+        FROM (SELECT CASE WHEN d.reserved_until IS NULL THEN d.coins
+                          ELSE (SELECT cast(coalesce(sum(coins), 0) AS integer) FROM wallet_ledger WHERE user_id = ? AND source_type = 'redemption_late' AND order_id = ?) END AS n
+              FROM wallet_ledger d WHERE d.user_id = ? AND d.source_type = 'redemption' AND d.source_id = ? LIMIT 1) x
+        WHERE x.n > 0 AND NOT EXISTS (SELECT 1 FROM wallet_ledger WHERE source_type = 'redemption_reversal' AND source_id = ?)${unpaid} RETURNING coins`,
+      params: [newId(), now, args.userId, args.orderId, args.orderId, `reverses redemption for order ${args.orderId}`, args.userId, args.orderId, args.userId, args.orderId, args.orderId, ...paidParam],
+    },
+  ];
+}
+
 /** Gives back the coins held or spent on an order: a live hold is released, a spend (or a lapsed hold's late take) is credited back, once. */
-export async function reverseCoinRedemption(db: Db, args: { userId: string; orderId: string }): Promise<{ coinsReturned: number }> {
-  const now = Date.now();
-  const released = await db.all<{ coins: number }>(sql`UPDATE wallet_ledger SET reserved_until = ${now} WHERE user_id = ${args.userId} AND source_type = 'redemption' AND source_id = ${args.orderId} AND reserved_until > ${now} RETURNING coins`);
+export async function reverseCoinRedemption(db: Db, args: { userId: string; orderId: string; unlessPaid?: boolean }): Promise<{ coinsReturned: number }> {
+  const [release, credit] = reverseCoinRedemptionStmts(args);
+  const released = await runStmt<{ coins: number }>(db, release!);
   if (released[0]) return { coinsReturned: released[0].coins };
-  const [debit] = await db.all<{ coins: number; reserved_until: number | null }>(sql`SELECT coins, reserved_until FROM wallet_ledger WHERE user_id = ${args.userId} AND source_type = 'redemption' AND source_id = ${args.orderId} LIMIT 1`);
-  if (!debit) return { coinsReturned: 0 };
-  let spent = debit.coins;
-  if (debit.reserved_until != null) {
-    const [late] = await db.all<{ n: number }>(sql`SELECT cast(coalesce(sum(coins), 0) as integer) AS n FROM wallet_ledger WHERE user_id = ${args.userId} AND source_type = 'redemption_late' AND order_id = ${args.orderId}`);
-    spent = late?.n ?? 0;
-    if (!spent) return { coinsReturned: 0 };
-  }
-  const done = await db.all<{ coins: number }>(sql`
-    INSERT INTO wallet_ledger (id, created_at, user_id, direction, source_type, source_id, coins, order_id, memo)
-    SELECT ${newId()}, ${now}, ${args.userId}, 'credit', 'redemption_reversal', ${args.orderId}, ${spent}, ${args.orderId}, ${`reverses redemption for order ${args.orderId}`}
-    WHERE NOT EXISTS (SELECT 1 FROM wallet_ledger WHERE source_type = 'redemption_reversal' AND source_id = ${args.orderId})
-    RETURNING coins`);
-  return { coinsReturned: done[0]?.coins ?? 0 };
+  return { coinsReturned: (await runStmt<{ coins: number }>(db, credit!))[0]?.coins ?? 0 };
 }
 
 /** Takes back an award once: the reversal row exists only if the credit does, and the unique key stops a second one. */
-export async function reverseCoinAward(db: Db, args: { userId: string; eventType: string; source: { type: string; id: string } }): Promise<{ coinsReturned: number }> {
-  const done = await db.all<{ coins: number }>(sql`
-    INSERT INTO wallet_ledger (id, created_at, user_id, direction, source_type, source_id, event_type, coins, memo)
-    SELECT ${newId()}, ${Date.now()}, ${args.userId}, 'debit', ${`${args.source.type}_reversal`}, ${args.source.id}, ${args.eventType}, coins,
-      ${`reverses award (${args.eventType}) for ${args.source.type} ${args.source.id}`}
-    FROM wallet_ledger WHERE user_id = ${args.userId} AND source_type = ${args.source.type} AND source_id = ${args.source.id} AND event_type = ${args.eventType}
+export const reverseCoinAwardStmt = (args: { userId: string; eventType: string; source: { type: string; id: string } }): Stmt => ({
+  sql: `INSERT INTO wallet_ledger (id, created_at, user_id, direction, source_type, source_id, event_type, coins, memo)
+    SELECT ?, ?, ?, 'debit', ?, ?, ?, coins, ?
+    FROM wallet_ledger WHERE user_id = ? AND source_type = ? AND source_id = ? AND event_type = ?
     ON CONFLICT (source_type, source_id, event_type) DO NOTHING
-    RETURNING coins`);
-  return { coinsReturned: done[0]?.coins ?? 0 };
+    RETURNING coins`,
+  params: [newId(), Date.now(), args.userId, `${args.source.type}_reversal`, args.source.id, args.eventType, `reverses award (${args.eventType}) for ${args.source.type} ${args.source.id}`, args.userId, args.source.type, args.source.id, args.eventType],
+});
+
+export async function reverseCoinAward(db: Db, args: { userId: string; eventType: string; source: { type: string; id: string } }): Promise<{ coinsReturned: number }> {
+  return { coinsReturned: (await runStmt<{ coins: number }>(db, reverseCoinAwardStmt(args)))[0]?.coins ?? 0 };
 }
 
 /** The one place coins are credited from a business event: the cap check and the idempotent insert are one statement. */

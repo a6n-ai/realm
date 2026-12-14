@@ -117,12 +117,31 @@ async function pay(db: Db, ref: RefRow, order: AwardableOrder, cfg: ReferralConf
   return finish(friendCoins, referrerCoins, skip);
 }
 
+const referralNewId = makePublicId("wlt");
+
+/**
+ * The statements that take a referral's rewards back, for an order's money going back: both awards reversed (each once), then the referral
+ * marked reversed. Plain statements so a cancel can put them in its own atomic batch; they do nothing when the order has no referral or it is
+ * already reversed.
+ */
+export function reverseReferralStmts(orderId: string, now = Date.now()): { sql: string; params: unknown[] }[] {
+  const award = (side: Side, who: "referred_user_id" | "referrer_user_id") => ({
+    sql: `INSERT INTO wallet_ledger (id, created_at, user_id, direction, source_type, source_id, event_type, coins, memo)
+      SELECT ?, ?, w.user_id, 'debit', 'referral_reversal', r.id, ?, w.coins, 'reverses award (' || ? || ') for referral ' || r.id
+      FROM referrals r JOIN wallet_ledger w ON w.source_type = 'referral' AND w.source_id = r.id AND w.event_type = ? AND w.user_id = r.${who}
+      WHERE r.qualifying_order_id = ? AND r.status != 'reversed'
+      ON CONFLICT (source_type, source_id, event_type) DO NOTHING`,
+    params: [referralNewId(), now, side, side, side, orderId],
+  });
+  return [
+    award("referral_friend", "referred_user_id"),
+    award("referral_referrer", "referrer_user_id"),
+    { sql: `UPDATE referrals SET status = 'reversed', updated_at = ? WHERE qualifying_order_id = ? AND status != 'reversed'`, params: [now, orderId] },
+  ];
+}
+
 /** Money back means the rewards go back: both awards are reversed (each once), then the referral is marked reversed. */
 export async function reverseReferral(db: Db, order: { id: string }): Promise<void> {
-  const [ref] = await db.all<{ id: string; referrer: string; referred: string; status: string }>(sql`SELECT id, referrer_user_id AS referrer, referred_user_id AS referred, status FROM referrals WHERE qualifying_order_id = ${order.id}`);
-  if (!ref || ref.status === "reversed") return;
-  const source = { type: "referral", id: ref.id };
-  await reverseCoinAward(db, { userId: ref.referred, eventType: "referral_friend", source });
-  await reverseCoinAward(db, { userId: ref.referrer, eventType: "referral_referrer", source });
-  await db.run(sql`UPDATE referrals SET status = 'reversed', updated_at = ${Date.now()} WHERE id = ${ref.id} AND status != 'reversed'`);
+  const d1 = (db as unknown as { $client: { prepare(q: string): { bind(...v: unknown[]): unknown }; batch(s: unknown[]): Promise<unknown> } }).$client;
+  await d1.batch(reverseReferralStmts(order.id).map((q) => d1.prepare(q.sql).bind(...q.params)));
 }
