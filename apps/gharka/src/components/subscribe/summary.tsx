@@ -11,14 +11,14 @@ export type QuoteState = { key: string; quote: Quote | null };
 export const quoteKey = (size?: string, { period, set, count }: Partial<PeriodPick> = {}, meals?: string) => (size && period && set && count && meals ? `${size}:${period}:${set}:${count}:${meals}` : "");
 
 /** The server's price for the current choices: undefined while it is on the way, null when it cannot be sold. */
-export function useQuote(size: string | undefined, pick: Partial<PeriodPick>, meals: string | undefined, initial?: QuoteState): Quote | null | undefined {
+export function useQuote(size: string | undefined, pick: Partial<PeriodPick>, meals: string | undefined, initial?: QuoteState, ask: typeof quoteFn = quoteFn): Quote | null | undefined {
   const key = quoteKey(size, pick, meals);
   const [state, setState] = useState(initial);
   useEffect(() => {
     if (!key) return;
     let gone = false;
     const { period, set, count } = pick;
-    quoteFn({ data: { mealSizeId: size!, period: period!, set: set!, count: count!, meals: meals!.split(",") } }).then(
+    ask({ data: { mealSizeId: size!, period: period!, set: set!, count: count!, meals: meals!.split(",") } }).then(
       (quote) => gone || setState({ key, quote }),
       () => gone || setState({ key, quote: null }),
     );

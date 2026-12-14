@@ -1,6 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import type { OrderPeriod } from "../../../lib/order-periods/period";
+import { fromIso } from "../../../lib/plan-builder";
+import { DEFAULT_RULES } from "../../../lib/rules";
+import { StartDate } from "../date-picker";
 import { PeriodPicker, switchPeriod } from "../period-picker";
 
 const period = (id: string, over: Partial<OrderPeriod> = {}): OrderPeriod => ({
@@ -26,4 +29,15 @@ test("picking a period keeps a set it also offers, else takes its first set", ()
   const value = { period: "a", set: "mon,tue,wed,thu,fri,sat", count: 3 };
   expect(switchPeriod(periods, value, "b")).toEqual({ period: "b", set: value.set, count: 1 });
   expect(switchPeriod(periods, value, "c")).toEqual({ period: "c", set: "sun", count: 1 });
+});
+
+test("the calendar fills every delivery day, presses the first one and skips a holiday", () => {
+  // Mon 14 Dec 2026, six Mon-Sat days with Wed 16 off, so the trip ends Mon 21.
+  const out = renderToStaticMarkup(<StartDate value="2026-12-14" days={6} rules={{ ...DEFAULT_RULES, holidays: ["2026-12-16"] }} earliest={fromIso("2026-12-14")} onPick={() => {}} />);
+  const days = [...out.matchAll(/<button[^>]*aria-label="[A-Za-z]+,? \d+ December[^"]*"[^>]*>/g)].map((m) => m[0]);
+  expect(days.filter((b) => b.includes(", delivery day"))).toHaveLength(6);
+  expect(days.filter((b) => b.includes('aria-pressed="true"'))).toHaveLength(1);
+  const holiday = days.find((b) => b.includes(" 16 December"))!;
+  expect(holiday).toContain('disabled=""');
+  expect(holiday).not.toContain("delivery day");
 });

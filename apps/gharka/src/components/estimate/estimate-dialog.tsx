@@ -1,7 +1,6 @@
 import { Button, type ButtonProps } from "@foundry/ui/admin/button";
 import { Checkbox } from "@foundry/ui/admin/checkbox";
 import { FormError } from "@foundry/ui/admin/form-error";
-import { Input } from "@foundry/ui/admin/input";
 import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
 import { Textarea } from "@foundry/ui/admin/textarea";
 import { toast } from "@foundry/ui/admin/toast";
@@ -12,12 +11,13 @@ import { errorText } from "../../lib/error-copy";
 import { createEstimateLinkFn } from "../../lib/estimate/estimate.fns";
 import { estimateMessage } from "../../lib/estimate/message";
 import { vatText } from "../../lib/vat";
-import { daySetLabel, lengthLabel, resolvePick, setKey } from "../../lib/order-periods/period";
+import { resolvePick } from "../../lib/order-periods/period";
 import { pickHint, pickKey, pickLabel } from "../../lib/orders/meal-pick";
 import { formatAed } from "../../lib/plan-builder";
 import { changedPicks, type ChoiceSearch, type Offer, sizeFor, withDefaults } from "../../lib/subscribe/choices";
 import { offerFn } from "../../lib/subscribe/public.fns";
 import { Choice, Field } from "../customers/forms";
+import { PeriodPicker } from "../subscribe/period-picker";
 import { useQuote } from "../subscribe/summary";
 
 type Prefill = { initial?: ChoiceSearch; name?: string | null };
@@ -151,21 +151,9 @@ function EstimateForm({ offer, initial = {}, name }: Prefill & { offer: Offer })
             {pickHint(times)}
           </p>
         </fieldset>
-        <Field id="est-period" label="Order period">
-          <Choice
-            id="est-period"
-            value={c.period!}
-            onChange={(period) => setChoice({ ...choice, period })}
-            placeholder="Order period"
-            options={offer.periods.map((p) => ({ value: p.id, label: `${p.label}, ${lengthLabel(p)}` }))}
-          />
-        </Field>
-        <Field id="est-set" label="Delivery days">
-          <Choice id="est-set" value={c.set!} onChange={(set) => setChoice({ ...choice, set })} placeholder="Delivery days" options={(sold?.period.daySets ?? []).map((s) => ({ value: setKey(s), label: daySetLabel(s) }))} />
-        </Field>
-        <Field id="est-count" label="How many">
-          <Input id="est-count" type="number" inputMode="numeric" min={1} max={sold?.period.maxCount} value={c.count} onFocus={(e) => e.currentTarget.select()} onChange={(e) => setChoice({ ...choice, count: Number(e.target.value) })} className="w-24" />
-        </Field>
+        <div className="min-w-0 sm:col-span-2">
+          <PeriodPicker periods={offer.periods} value={{ period: c.period!, set: c.set!, count: c.count! }} onChange={(terms) => setChoice({ ...choice, ...terms })} />
+        </div>
       </div>
       <p className="grid justify-items-end" aria-live="polite">
         <span className="font-mono text-base tabular-nums">{quote ? formatAed(quote.totalAed) : "—"}</span>

@@ -3,6 +3,7 @@ import { beforeAll, expect, test } from "vitest";
 import { actorOf, insertOrg } from "../../../../test/helpers";
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
+import { parseChoices } from "../../subscribe/choices";
 import { createEstimateLink, resolveEstimateLink } from "../link";
 import { estimateLinkSchema } from "../schemas";
 
@@ -65,4 +66,11 @@ test("the public host redirects a code to its target, and anything else to the p
 test("a link takes any size key, not only the first three", () => {
   expect(estimateLinkSchema.safeParse({ ...choices, portion: "xl" }).success).toBe(true);
   expect(estimateLinkSchema.safeParse({ ...choices, portion: "Not A Key" }).success).toBe(false);
+});
+
+test("estimate link round-trips into the same step 3 picks", async () => {
+  const code = await createEstimateLink(db(), org, choices, actor);
+  const target = (await resolveEstimateLink(db(), code))!;
+  const query = Object.fromEntries(new URL(target, "http://x").searchParams);
+  expect(parseChoices(query)).toEqual(choices);
 });
