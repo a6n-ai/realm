@@ -22,6 +22,7 @@ export const { errorText, reasonText } = createErrorText({
   builtin_role: "Built-in roles cannot be changed.",
   name_taken: "That name is already used.",
   duplicate: "A customer with that email or phone already exists.",
+  staff_email: "That email belongs to a staff account. Use the customer's own email.",
   already_converted: "This lead already has a running order.",
   veg_plan: "The Vegetarian plan cannot be given a non-vegetarian dish.",
   veg_dish: "A vegetarian dish cannot contain a non-vegetarian ingredient.",

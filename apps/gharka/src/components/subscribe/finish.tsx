@@ -23,7 +23,12 @@ export function useAccount(enabled: boolean) {
 
 export function Finish({ account, siteKey, homeUrl, mealSizeId, c, coins, onPickDate }: { account: ReturnType<typeof useAccount>; siteKey: string; homeUrl: string; mealSizeId?: string; c: ChoiceSearch; coins: ReturnType<typeof useUsableCoins>; onPickDate: () => void }) {
   const { me, shown, reload, setEditing } = account;
-  if (!me) {
+  const staff = me?.state === "staff";
+  // The app home sends staff on to their dashboard.
+  useEffect(() => {
+    if (staff) window.location.replace(homeUrl);
+  }, [staff, homeUrl]);
+  if (!me || me.state === "staff") {
     return (
       <p role="status" className="type-body text-muted-foreground">
         One moment.

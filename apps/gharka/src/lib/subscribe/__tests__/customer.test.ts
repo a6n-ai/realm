@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { beforeAll, beforeEach, expect, test } from "vitest";
-import { actorOf, ALL_MEALS, mealSizeStmts, TEST_ORG } from "../../../../test/helpers";
+import { actorOf, ALL_MEALS, mealSizeStmts, orgStmt, TEST_ORG } from "../../../../test/helpers";
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
 import { createAuth } from "../../auth";
@@ -38,6 +38,7 @@ beforeEach(async () => {
     env.DB.prepare("delete from customers"),
     env.DB.prepare("delete from audit_log"),
     env.DB.prepare("delete from integrations_config"),
+    env.DB.prepare("delete from members"),
     env.DB.prepare("delete from users"),
     ...[asha, bela].map((u) =>
       env.DB.prepare("insert into users (id, name, email, email_verified, status, created_at, updated_at) values (?, ?, ?, 1, 'active', ?, ?)").bind(u.id, u.name, u.email, NOW, NOW),
@@ -261,4 +262,17 @@ test("a waiting order can be cancelled", async () => {
   if (!made.ok) throw new Error(made.code);
   expect(await createOrderService(db(), TEST_ORG, () => NOW).cancel(made.id, staff)).toEqual(made);
   expect(await orderRow()).toMatchObject({ status: "cancelled" });
+});
+
+test("a staff account gets no customer record, even one linked before the person joined the team", async () => {
+  const join = () =>
+    env.DB.batch([orgStmt(), env.DB.prepare("insert into members (id, organization_id, user_id, role, created_at) values ('mem_a', ?, ?, 'member', ?)").bind(TEST_ORG, asha.id, NOW)]);
+  await join();
+  expect(await linkCustomer(db(), TEST_ORG, asha)).toEqual({ ok: false, code: "staff" });
+  expect(await count("customers")).toBe(0);
+
+  await env.DB.prepare("delete from members").run();
+  await linked();
+  await join();
+  expect(await linkCustomer(db(), TEST_ORG, asha)).toEqual({ ok: false, code: "staff" });
 });

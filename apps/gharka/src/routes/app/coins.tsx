@@ -36,6 +36,7 @@ export const Route = createFileRoute("/app/coins")({
   loader: async () => {
     // meFn links the account first, and tells signed out from an account that cannot be set up.
     const [me, urls, config] = await Promise.all([meFn(), getSiteUrls(), getSignUpConfigFn()]);
+    if (me.state === "staff") throw redirect({ to: "/app/staff" });
     const coins = me.state === "ok" ? await myCoinsFn() : null;
     return { state: me.state, coins, ...urls, siteKey: config.siteKey };
   },

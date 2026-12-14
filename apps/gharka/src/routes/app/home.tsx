@@ -19,6 +19,7 @@ export const Route = createFileRoute("/app/home")({
   },
   loader: async () => {
     const [me, urls, config] = await Promise.all([meFn(), getSiteUrls(), getSignUpConfigFn()]);
+    if (me.state === "staff") throw redirect({ to: "/app/staff" });
     return { me, ...urls, siteKey: config.siteKey };
   },
   head: () => ({ meta: [{ title: "My plan - Gharka" }, { name: "robots", content: "noindex" }] }),

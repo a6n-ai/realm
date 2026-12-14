@@ -18,6 +18,7 @@ beforeEach(async () => {
     env.DB.prepare("delete from audit_log"),
     env.DB.prepare("delete from customer_addresses"),
     env.DB.prepare("delete from customers"),
+    env.DB.prepare("delete from members"),
     env.DB.prepare("delete from users"),
     env.DB.prepare("insert into users (id, name, email, status, created_at, updated_at) values ('usr_o', 'Olive', 'o@x.io', 'active', ?, ?)").bind(NOW, NOW),
     orgStmt(),
@@ -92,4 +93,17 @@ test("filters narrow rows and pages, a page past the end shows the last, and oth
   expect(await list({ app: "yes", page: 9 })).toMatchObject({ page: 1, pages: 1, rows: [{ id: "cus_own1" }] });
   expect((await list({ app: "no" })).pages).toBe(1);
   expect(await list({ emirate: "Sharjah" })).toMatchObject({ pages: 1, rows: [{ id: "cus_own2" }] });
+});
+
+test("a staff email cannot become a customer, on create or by changing an email", async () => {
+  await env.DB.prepare("insert into members (id, organization_id, user_id, role, created_at) values ('mem_o', ?, 'usr_o', 'owner', ?)").bind(TEST_ORG, NOW).run();
+  expect(await svc().create({ name: "Olive", email: "O@X.io" }, owner)).toEqual({ ok: false, code: "staff_email" });
+
+  const made = await svc().create({ name: "Asha", email: "asha@x.io" }, owner);
+  const id = made.ok ? made.id : "";
+  expect(await svc().update({ id, name: "Asha", email: "o@x.io" }, owner)).toEqual({ ok: false, code: "staff_email" });
+
+  // A record that already carries a staff email stays editable.
+  await env.DB.prepare("update customers set email = 'o@x.io' where id = ?").bind(id).run();
+  expect(await svc().update({ id, name: "Asha R", email: "o@x.io" }, owner)).toEqual({ ok: true, id });
 });

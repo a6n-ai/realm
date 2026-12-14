@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { beforeAll, beforeEach, expect, test } from "vitest";
-import { actorOf, ALL_MEALS, mealSizeStmts, TEST_ORG } from "../../../../test/helpers";
+import { actorOf, ALL_MEALS, mealSizeStmts, orgStmt, TEST_ORG } from "../../../../test/helpers";
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
 import { createOrderService } from "../../orders/service";
@@ -98,4 +98,13 @@ test("the source filter narrows rows and pages, and a page past the end shows th
   ]);
   expect(await svc().list({ tab: "open", page: 9 })).toMatchObject({ page: 2, pages: 2, rows: [{ name: "L1" }] });
   expect(await svc().list({ tab: "open", source: "whatsapp", page: 9 })).toMatchObject({ page: 1, pages: 1, rows: [{ name: "L3" }] });
+});
+
+test("a lead with a staff email does not turn into a customer", async () => {
+  await env.DB.batch([
+    orgStmt(),
+    env.DB.prepare("insert or ignore into members (id, organization_id, user_id, role, created_at) values ('mem_o', ?, 'usr_o', 'owner', ?)").bind(TEST_ORG, NOW),
+  ]);
+  const id = await lead({ email: "o@x.io" });
+  expect(await svc().customerFor(id, owner)).toEqual({ ok: false, code: "staff_email" });
 });

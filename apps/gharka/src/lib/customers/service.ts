@@ -2,6 +2,7 @@ import { atomic, newId } from "@foundry/database";
 import { sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
+import { isStaffEmail } from "../auth/membership";
 import { createLeadSourceService } from "../lead-sources/service";
 import { pageAt } from "../paging";
 import { normalizePhone, phoneNeedle } from "./phone";
@@ -13,7 +14,7 @@ const DAY_MS = 86_400_000;
 export type CustomerRow = { id: string; name: string; email: string | null; phone: string | null; source: string | null; area: string | null; signedUp: boolean; createdAt: number };
 export type AddressRow = { id: string; label: string; building: string; street: string | null; area: string; emirate: string; instructions: string | null; isDefault: boolean };
 export type CustomerDetail = CustomerRow & { notes: string | null; dietary: string | null; addresses: AddressRow[] };
-export type CustomerResult = { ok: true; id: string } | { ok: false; code: "invalid" | "not_found" | "duplicate" };
+export type CustomerResult = { ok: true; id: string } | { ok: false; code: "invalid" | "not_found" | "duplicate" | "staff_email" };
 
 type Raw = Record<string, string | number | null>;
 const ORDER = { newest: sql`c.created_at DESC`, oldest: sql`c.created_at ASC`, name: sql`c.name COLLATE NOCASE ASC` } as const;
@@ -89,6 +90,7 @@ export function createCustomerService(db: CrmDb, org: string) {
       if (!(await sources.accepts(input.source))) return { ok: false, code: "invalid" };
       const phone = phoneOf(input.phone);
       if (phone === null) return { ok: false, code: "invalid" };
+      if (input.email && (await isStaffEmail(db, input.email))) return { ok: false, code: "staff_email" };
       const id = newId("cus");
       const now = Date.now();
       try {
@@ -106,10 +108,13 @@ export function createCustomerService(db: CrmDb, org: string) {
     },
 
     async update(input: UpdateCustomerInput, actor: Actor): Promise<CustomerResult> {
-      const [had] = await db.all<{ source: string | null }>(sql`SELECT source FROM customers WHERE id = ${input.id} AND organization_id = ${org}`);
+      const [had] = await db.all<{ source: string | null; email: string | null }>(sql`SELECT source, email FROM customers WHERE id = ${input.id} AND organization_id = ${org}`);
       if (!(await sources.accepts(input.source, had?.source))) return { ok: false, code: "invalid" };
       const phone = phoneOf(input.phone);
       if (phone === null) return { ok: false, code: "invalid" };
+      // Only a change of email is refused, so a record that already carries one stays editable.
+      const moved = input.email && input.email.toLowerCase() !== had?.email?.toLowerCase();
+      if (moved && (await isStaffEmail(db, input.email!))) return { ok: false, code: "staff_email" };
       try {
         const [upd] = await atomic(db, () => [
           sql`UPDATE customers SET name = ${input.name}, email = ${input.email ?? null}, phone = ${phone ?? null}, source = ${input.source ?? null},

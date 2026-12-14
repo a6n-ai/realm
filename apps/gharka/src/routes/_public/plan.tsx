@@ -1,6 +1,6 @@
 import { Button, buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
-import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, Link, redirect } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import summaryPlate from "../../assets/plates/summary-balanced.webp";
 import { PLANS } from "../../components/home/content";
@@ -14,6 +14,7 @@ import { StepProgress } from "../../components/subscribe/step-progress";
 import { useUsableCoins } from "../../components/coins/use-coins";
 import { AnimatedTotal, PlanSummary, quoteKey, type SummaryRow, useQuote } from "../../components/subscribe/summary";
 import { myUsableCoinsFn } from "../../lib/coins/coins.fns";
+import { getShell } from "../../lib/auth/shell.fns";
 import { getSignUpConfigFn } from "../../lib/auth/sign-up.fns";
 import { hourLabel } from "../../lib/clock";
 import { pickLabel } from "../../lib/orders/meal-pick";
@@ -290,7 +291,9 @@ export const Route = createFileRoute("/_public/plan")({
   },
   // The first price is rendered on the server; later picks ask for their own, so a tap never waits on a navigation.
   loader: async ({ location }) => {
-    const [urls, offer, config] = await Promise.all([getSiteUrls(), offerFn(), getSignUpConfigFn()]);
+    const [urls, offer, config, shell] = await Promise.all([getSiteUrls(), offerFn(), getSignUpConfigFn(), getShell().catch(() => null)]);
+    // Staff do not subscribe: their sign-in is shared with the app host, so send them to their own screens.
+    if (shell?.organization) throw redirect({ href: new URL("/staff", urls.appUrl).href });
     const c = withDefaults(parseChoices(location.search as Record<string, unknown>), offer as Offer);
     const size = sizeFor(offer.sizes, c);
     const initial = size ? { key: quoteKey(size.id, c.days, c.freq, c.meals), quote: await quoteFn({ data: { mealSizeId: size.id, days: c.days!, freq: c.freq, meals: c.meals!.split(",") } }) } : undefined;

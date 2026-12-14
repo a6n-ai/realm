@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import { members, organizationRoles, organizations } from "../../db/schema";
 import { builtInPermissions, isBuiltInRole, permissionsOf, type OrgPermission, type Statements } from "./permissions";
@@ -62,3 +62,9 @@ export async function listOrgRoles(db: CrmDb, organizationId: string): Promise<O
 /** Nobody can hand out (or take away) a role that holds a permission they do not hold themselves. */
 export const canGrant = (actorPermissions: readonly OrgPermission[], rolePermissions: readonly OrgPermission[]) =>
   rolePermissions.every((p) => actorPermissions.includes(p));
+
+/** Staff run the business; their address never holds a customer record. */
+export async function isStaffEmail(db: CrmDb, email: string): Promise<boolean> {
+  const [row] = await db.all(sql`SELECT 1 AS staff FROM users u JOIN members m ON m.user_id = u.id WHERE lower(u.email) = ${email.trim().toLowerCase()} LIMIT 1`);
+  return Boolean(row);
+}

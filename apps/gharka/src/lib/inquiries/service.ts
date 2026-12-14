@@ -2,6 +2,7 @@ import { atomic, newId } from "@foundry/database";
 import { type SQL, sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
+import { isStaffEmail } from "../auth/membership";
 import { createLeadSourceService } from "../lead-sources/service";
 import { createOwnerService } from "../owners/service";
 import { normalizePhone, phoneNeedle } from "../customers/phone";
@@ -29,7 +30,7 @@ export type InquiryRow = {
 };
 export type InquiryActivityRow = { id: string; type: string; note: string | null; data: Record<string, string | number | null> | null; createdAt: number; actorName: string | null };
 export type InquiryDetail = InquiryRow & { tierInterest: string | null; daysInterest: number | null; preferredStart: string | null; lostReason: string | null; notes: string | null; activity: InquiryActivityRow[] };
-export type InquiryResult = { ok: true; id: string; reinquiry?: boolean } | { ok: false; code: "invalid" | "not_found" | "duplicate" | "already_converted" };
+export type InquiryResult = { ok: true; id: string; reinquiry?: boolean } | { ok: false; code: "invalid" | "not_found" | "duplicate" | "already_converted" | "staff_email" };
 
 type Raw = Record<string, string | number | null>;
 const CLOSED = sql`('converted', 'lost')`;
@@ -227,6 +228,7 @@ export function createInquiryService(db: CrmDb, org: string, now: () => number =
       if (i.customer_id) return { ok: true, id: i.customer_id as string };
       const [found] = await db.all<{ id: string }>(sql`SELECT id FROM customers WHERE organization_id = ${org}
         AND (${i.phone ? sql`phone = ${i.phone}` : sql`0`} OR ${i.email ? sql`email = ${i.email}` : sql`0`}) LIMIT 1`);
+      if (!found && i.email && (await isStaffEmail(db, i.email as string))) return { ok: false, code: "staff_email" };
       const customerId = found?.id ?? newId("cus");
       const at = now();
       await atomic(db, () => [

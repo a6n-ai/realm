@@ -1,6 +1,7 @@
 import { atomic, newId } from "@foundry/database";
 import { sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
+import { isStaffEmail } from "../auth/membership";
 import { normalizePhone } from "../customers/phone";
 import { createDeliveryOptionsService } from "../delivery-options/service";
 import { createOrderService, type OrderResult } from "../orders/service";
@@ -10,7 +11,7 @@ import { DURATIONS, toIso, startWindow } from "../plan-builder";
 import { createSettingsService } from "../settings/service";
 import type { DeliveryInput, PlaceOrderInput } from "./schemas";
 
-export type LinkResult = { ok: true; customerId: string } | { ok: false; code: "unverified" | "conflict" };
+export type LinkResult = { ok: true; customerId: string } | { ok: false; code: "unverified" | "conflict" | "staff" };
 export type Profile = { name: string; ownName: boolean; phone: string | null; dietary: string | null; address: AddressInput | null };
 export type MyPlan = {
   id: string;
@@ -40,6 +41,7 @@ export async function linkedId(db: CrmDb, org: string, userId: string): Promise<
 
 /** The customer record this account owns: the one already linked, else the unclaimed one with its email, else a new one. */
 export async function linkCustomer(db: CrmDb, org: string, user: LinkUser): Promise<LinkResult> {
+  if (await isStaffEmail(db, user.email)) return { ok: false, code: "staff" };
   // An unverified address proves nothing about who owns the record that carries it.
   if (!user.emailVerified) return { ok: false, code: "unverified" };
   const had = await linkedId(db, org, user.id);
