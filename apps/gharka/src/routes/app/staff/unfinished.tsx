@@ -39,8 +39,8 @@ export const Route = createFileRoute("/app/staff/unfinished")({
   component: UnfinishedPage,
 });
 
-async function copyLink({ plan, portion, meals, period, set, count }: UnfinishedRow) {
-  const link = createEstimateLinkFn({ data: { plan, portion, meals, period, set, count } }).then((r) => {
+async function copyLink({ plan, portion, meals, period, set, count, start, end }: UnfinishedRow) {
+  const link = createEstimateLinkFn({ data: { plan, portion, meals, period, set, count, start, end } }).then((r) => {
     if (typeof r !== "string") throw new Error(r.code);
     return r;
   });

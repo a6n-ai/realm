@@ -44,11 +44,12 @@ export const Route = createFileRoute("/app/staff/kitchen/catalog/plans")({
 function PlansPage() {
   const data = Route.useLoaderData();
   const search = Route.useSearch();
+  const router = useRouter();
   const [editing, setEditing] = useState<StaffPlanRow | "new" | null>(null);
   const [deleting, setDeleting] = useState<StaffPlanRow | null>(null);
-  const router = useRouter();
   const paged = usePaged(filterRows(data?.plans ?? [], search, (p) => [p.name, p.description], { status: (p, v) => p.active === (v === "active") }));
   if (!data) return <DeniedState />;
+
   return (
     <div className="grid gap-2 pb-8">
       <p className="px-4 text-sm text-muted-foreground">

@@ -6,7 +6,7 @@ import { lengthLabel, type OrderPeriod, type PeriodUnit, setKey } from "../order
 import type { WeekdayCode } from "../rules";
 import type { MovePeriodInput, SavePeriodInput, SetPeriodActiveInput } from "./schemas";
 
-export type OptionResult = { ok: true; id: string } | { ok: false; code: "duplicate" | "not_found" };
+export type OptionResult = { ok: true; id: string } | { ok: false; code: "duplicate" | "not_found" | "one_custom" };
 
 const notFound = { ok: false, code: "not_found" } as const;
 const duplicate = { ok: false, code: "duplicate" } as const;
@@ -58,7 +58,9 @@ export function createOrderPeriodsService(db: CrmDb, org: string) {
     list,
 
     async save(input: SavePeriodInput, actor: Actor): Promise<OptionResult> {
-      const { days, unit, maxCount } = input;
+      const { days, unit } = input;
+      // Custom dates are picked once: there is no quantity.
+      const maxCount = unit === "custom" ? 1 : input.maxCount;
       const label = input.label.trim();
       const [taken] = await db.all(sql`SELECT 1 FROM duration_packages WHERE organization_id = ${org} AND lower(label) = ${label.toLowerCase()} AND id <> ${input.id ?? ""} LIMIT 1`);
       if (taken) return duplicate;
@@ -66,12 +68,19 @@ export function createOrderPeriodsService(db: CrmDb, org: string) {
       const sets = JSON.stringify(daySets);
       const at = Date.now();
       const id = input.id ?? newId("dur");
-      return write(actor, input.id ? "period.update" : "period.create", id, { label, days, unit, daySets, maxCount }, input.id
+      // One custom period each, checked in the write so two saves cannot both make one.
+      const other = sql`EXISTS (SELECT 1 FROM duration_packages WHERE organization_id = ${org} AND unit = 'custom' AND id <> ${id})`;
+      const free = unit === "custom" ? sql`NOT ${other}` : sql`1 = 1`;
+      const res = await write(actor, input.id ? "period.update" : "period.create", id, { label, days, unit, daySets, maxCount }, input.id
         ? sql`UPDATE duration_packages SET label = ${label}, days = ${days}, unit = ${unit}, day_sets = ${sets}, max_count = ${maxCount}, updated_at = ${at}, updated_by = ${actor.userId}
-            WHERE id = ${id} AND organization_id = ${org}`
+            WHERE id = ${id} AND organization_id = ${org} AND ${free}`
         : sql`INSERT INTO duration_packages (id, created_at, created_by, updated_at, updated_by, organization_id, days, label, unit, day_sets, max_count, sort_order)
-            SELECT ${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${days}, ${label}, ${unit}, ${sets}, ${maxCount}, coalesce(max(sort_order), -1) + 1
-            FROM duration_packages WHERE organization_id = ${org}`);
+            SELECT ${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${days}, ${label}, ${unit}, ${sets}, ${maxCount},
+              coalesce((SELECT max(sort_order) FROM duration_packages WHERE organization_id = ${org}), -1) + 1
+            WHERE ${free}`);
+      if (res.ok || unit !== "custom") return res;
+      const [taken2] = await db.all(sql`SELECT 1 WHERE ${other}`);
+      return taken2 ? { ok: false, code: "one_custom" } : res;
     },
 
     setActive({ id, active }: SetPeriodActiveInput, actor: Actor): Promise<OptionResult> {

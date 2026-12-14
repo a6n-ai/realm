@@ -12,7 +12,7 @@ import { addDays, fromIso, isDeliveryDay, startWindow, toIso } from "../plan-bui
 import { createMealTimeService } from "../meal-times/service";
 import { emailStmt } from "../notify/outbox";
 import { createOwnerService } from "../owners/service";
-import { orderRules } from "../rules";
+import { type BusinessRules, orderRules } from "../rules";
 import { createSettingsService } from "../settings/service";
 import { overPauseLimit, splitsOverLimit } from "./pause-limits";
 import { isValidPick, type MealTime, type PickItem, pickKey, pickLabel, pickPrice, validPicks } from "./meal-pick";
@@ -151,6 +151,10 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
 
   const periods = () => createOrderPeriodsService(db, org).list();
 
+  // Custom dates whose first day is no longer open have no price.
+  const passed = (sold: NonNullable<ReturnType<typeof resolvePick>>, start: string | undefined, kitchen: BusinessRules) =>
+    sold.period.unit === "custom" && fromIso(start!) < startWindow(new Date(now()), orderRules(kitchen, sold.codes)).earliest;
+
   const priceFor = async (mealSizeId: string, sold: NonNullable<ReturnType<typeof resolvePick>>, meals: string[]) => {
     const discounts = createDiscountService(db, org);
     const [[m], rules, maxPct] = await Promise.all([sellable(sql`m.id = ${mealSizeId}`), discounts.active(await today()), discounts.cap()]);
@@ -268,19 +272,20 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
 
     /** Price a meal size on the server: the client never sends money or a day count. Null when it or the pick cannot be sold. */
     async quote(mealSizeId: string, pick: PeriodPick, meals: string[]) {
-      const sold = resolvePick(await periods(), pick);
-      return sold && priceFor(mealSizeId, sold, meals);
+      const [list, kitchen] = await Promise.all([periods(), rulesNow()]);
+      const sold = resolvePick(list, pick, kitchen);
+      return sold && !passed(sold, pick.start, kitchen) ? priceFor(mealSizeId, sold, meals) : null;
     },
 
     /** Today's total in AED and saving (percent x100) for several picks, read once; null where that pick is not sold. */
-    async prices(picks: { plan: string; portion: string; meals: string; period?: string | null; set?: string | null; count?: number | null }[]): Promise<({ totalAed: number; savePct: number } | null)[]> {
+    async prices(picks: { plan: string; portion: string; meals: string; period?: string | null; set?: string | null; count?: number | null; start?: string | null; end?: string | null }[]): Promise<({ totalAed: number; savePct: number } | null)[]> {
       const discounts = createDiscountService(db, org);
-      const [sizes, rules, maxPct, onSale] = await Promise.all([sellable(), discounts.active(await today()), discounts.cap(), periods()]);
+      const [sizes, rules, maxPct, onSale, kitchen] = await Promise.all([sellable(), discounts.active(await today()), discounts.cap(), periods(), rulesNow()]);
       return picks.map((p) => {
         const m = sizes.find((s) => s.plan_key === p.plan && s.tier === p.portion);
         const meals = p.meals.split(",");
-        const sold = resolvePick(onSale, { period: p.period ?? undefined, set: p.set ?? undefined, count: p.count ?? undefined });
-        if (!m || !sold || !isValidPick(m.times, meals)) return null;
+        const sold = resolvePick(onSale, { period: p.period ?? undefined, set: p.set ?? undefined, count: p.count ?? undefined, start: p.start ?? undefined, end: p.end ?? undefined }, kitchen);
+        if (!m || !sold || passed(sold, p.start ?? undefined, kitchen) || !isValidPick(m.times, meals)) return null;
         const price = priceOrder(m.prices[pickKey(m.times, meals)], sold.days, rules, { periodId: sold.period.id, mealSizeId: m.id, maxPct });
         return { totalAed: price.total / 100, savePct: price.discountPct };
       });
@@ -288,9 +293,10 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
 
     /** `waiting`: a customer's own order. It has no delivery days, so nothing is cooked until staff start it. */
     async create(input: CreateOrderInput, actor: Actor, { waiting = false } = {}): Promise<OrderResult> {
-      const sold = resolvePick(await periods(), { period: input.periodId, set: setKey(input.weekdays), count: input.count });
+      const [list, kitchen] = await Promise.all([periods(), rulesNow()]);
+      const sold = resolvePick(list, { period: input.periodId, set: setKey(input.weekdays), count: input.count, start: input.startDate, end: input.endDate }, kitchen);
       if (!sold) return { ok: false, code: "invalid" };
-      const rules = orderRules(await rulesNow(), sold.codes);
+      const rules = orderRules(kitchen, sold.codes);
       const start = fromIso(input.startDate);
       if (!isDeliveryDay(start, rules)) return { ok: false, code: "invalid" };
       if (start < startWindow(new Date(now()), rules).earliest) return { ok: false, code: "start_too_soon" };

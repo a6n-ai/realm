@@ -11,9 +11,9 @@ import { Field, PhoneField } from "./field";
 const ERRORS = {
   phone_taken: "We could not save this number. Please contact us.",
   invalid: "Enter a phone number we can call.",
-  signed_out: "Your session ended. Reload the page and sign in again.",
+  signed_out: "You were signed out. Reload the page and sign in again.",
 };
-const REQUIRED = { phone: "Enter a phone number we can call.", building: "Enter the building or villa.", area: "Enter the area." };
+const REQUIRED = { phone: "Enter a phone number we can call.", building: "Enter your building or villa.", area: "Enter your area." };
 const LOCKED = "To change this, contact us.";
 
 export function DeliveryForm({ profile, onSaved, submitLabel = "Save and continue" }: { profile: Profile; onSaved: () => void | Promise<void>; submitLabel?: string }) {
@@ -67,7 +67,7 @@ export function DeliveryForm({ profile, onSaved, submitLabel = "Save and continu
       )}
       <AddressFields value={v} set={set} errors={errors} check={check} />
       <label className="flex flex-col gap-1.5 type-label font-medium">
-        Allergies or food you avoid (optional)
+        Allergies or foods you do not eat (optional)
         <Textarea value={v.dietary} maxLength={1000} readOnly={Boolean(profile.dietary)} onChange={set("dietary")} rows={2} className="min-h-16 rounded-xl bg-card" />
       </label>
       {error ? (

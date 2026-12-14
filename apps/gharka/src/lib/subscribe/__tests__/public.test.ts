@@ -58,6 +58,19 @@ test("a period card carries what picking that period saves", async () => {
   expect(prices.dur_day).toEqual({ perDayAed: 85.5, savePct: 500 });
 });
 
+test("the custom card is priced at its fewest days, and a quote follows the two dates", async () => {
+  await env.DB.prepare(`insert into duration_packages (id, created_at, updated_at, organization_id, label, days, unit, day_sets, max_count, sort_order)
+    values ('dur_custom', 0, 0, ?, 'Custom', 6, 'custom', ?, 1, 10)`).bind(TEST_ORG, JSON.stringify([["mon", "tue", "wed", "thu", "fri", "sat"]])).run();
+  const set = "mon,tue,wed,thu,fri,sat";
+  const { sizes } = await publicOffer(db(), TEST_ORG, clock);
+  const { planKey: plan, tier: portion } = sizes.find((x) => x.id === "msz_full")!;
+  // Six days from the first open one, with the 6-day discount. No saving is promised before the dates are picked.
+  expect((await publicPeriodPrices(db(), TEST_ORG, { plan, portion, meals: ALL, set }, clock)).dur_custom).toEqual({ perDayAed: 81, savePct: 0 });
+  const range = { mealSizeId: "msz_full", period: "dur_custom", set, count: 1, start: "2026-12-14", meals };
+  expect((await publicQuote(db(), TEST_ORG, { ...range, end: "2026-12-21" }, clock))?.totalAed).toBe(567);
+  expect(await publicQuote(db(), TEST_ORG, { ...range, end: "2026-12-18" }, clock)).toBeNull();
+});
+
 test("a switched-off meal size is neither offered nor priced", async () => {
   const offer = await publicOffer(db(), TEST_ORG, clock);
   expect(offer.sizes.map((s) => s.id).sort()).toEqual(["msz_full"]);

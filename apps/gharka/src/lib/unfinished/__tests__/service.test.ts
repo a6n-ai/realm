@@ -151,3 +151,11 @@ test("a visitor who never entered their code is kept by email, shown without a c
   expect((await later()).rows.map((r) => r.customerId ?? r.email)).toEqual(expect.arrayContaining(["cus_a", "anon@x.io"]));
   expect(await count()).toBe(2);
 });
+
+test("a custom draft keeps its first and last day, and has no price once the first day has passed", async () => {
+  await env.DB.prepare(`insert or replace into duration_packages (id, created_at, updated_at, organization_id, label, days, unit, day_sets, max_count)
+    values ('dur_custom', 0, 0, ?, 'Custom', 6, 'custom', '[["mon","tue","wed","thu","fri","sat"]]', 1)`).bind(TEST_ORG).run();
+  await drafts().save("cus_a", { ...picks, period: "dur_custom", count: 1, start: "2026-12-09", end: "2026-12-16" });
+  expect((await later()).rows[0]).toMatchObject({ start: "2026-12-09", end: "2026-12-16", totalAed: 630, picked: expect.stringContaining("Custom, Mon–Sat, Wed 9 Dec to Wed 16 Dec") });
+  expect((await drafts(NOW + 3 * DAY).list({ page: 1 }, ["customer:read"])).rows[0].totalAed).toBeNull();
+});

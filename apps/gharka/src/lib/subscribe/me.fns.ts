@@ -103,7 +103,7 @@ export const overlapFn = createServerFn({ method: "GET" })
       const customerId = org && (await linkedId(db, org, user.id));
       if (!org || !customerId) return false;
       const [rules, periods] = await Promise.all([createSettingsService(db, org).rules(), createOrderPeriodsService(db, org).list()]);
-      const sold = resolvePick(periods, data);
+      const sold = resolvePick(periods, data, rules);
       return sold ? overlaps(db, org, customerId, deliveryDates(data.start, sold.days, orderRules(rules, sold.codes))) : false;
     }),
   );

@@ -1057,6 +1057,9 @@ const checkoutDrafts = defineTable(
     periodId: c.string("period_id", 64),
     periodCount: c.int("period_count"),
     weekdays: c.string("weekdays", 40),
+    // The first and last day, for a custom period only.
+    startDate: c.string("start_date", 10),
+    endDate: c.string("end_date", 10),
     createdAt: c.time("created_at").notNull(),
     updatedAt: c.time("updated_at").notNull(),
     dismissedAt: c.time("dismissed_at"),

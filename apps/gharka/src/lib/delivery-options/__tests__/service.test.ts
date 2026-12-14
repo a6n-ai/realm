@@ -105,3 +105,21 @@ test("a name clash only the unique index sees is still a duplicate", async () =>
   await svc().save(period({ label: "Été" }), owner);
   expect(await svc().save(period({ label: "Été" }), owner)).toEqual({ ok: false, code: "duplicate" });
 });
+
+test("there is one custom period at most, and it is taken once", async () => {
+  const custom = period({ label: "Custom", unit: "custom", days: 6, maxCount: 8 });
+  const id = await added(svc().save(custom, owner));
+  expect((await svc().list())[0]).toMatchObject({ unit: "custom", days: 6, maxCount: 1 });
+  expect(await svc().save({ ...custom, label: "Your dates" }, owner)).toEqual({ ok: false, code: "one_custom" });
+  const weekly = await added(svc().save(period(), owner));
+  expect(await svc().save({ ...period(), id: weekly, unit: "custom", days: 6 }, owner)).toEqual({ ok: false, code: "one_custom" });
+  expect(await svc().save({ ...custom, id, days: 90 }, owner)).toEqual({ ok: true, id });
+  expect((await svc().list()).map((p) => p.unit)).toEqual(["custom", "weeks"]);
+});
+
+test("only custom dates may ask for more than 52 as the length", () => {
+  const ok = (over: object) => savePeriodSchema.safeParse(period(over)).success;
+  expect(ok({ unit: "custom", days: 312, maxCount: 12 })).toBe(true);
+  expect(ok({ unit: "custom", days: 313 })).toBe(false);
+  expect(ok({ unit: "weeks", days: 53, maxCount: 1 })).toBe(false);
+});

@@ -1,7 +1,7 @@
 import { cn } from "@foundry/ui/cn";
 import { CalendarDays, Check, ClipboardCheck, ClipboardList, Truck, User, UtensilsCrossed, type LucideIcon } from "lucide-react";
 
-const ICONS: Record<string, LucideIcon> = { Plan: ClipboardList, Meals: UtensilsCrossed, Schedule: CalendarDays, You: User, Delivery: Truck, Review: ClipboardCheck };
+const ICONS: Record<string, LucideIcon> = { Plan: ClipboardList, Meals: UtensilsCrossed, Dates: CalendarDays, Account: User, Delivery: Truck, Review: ClipboardCheck };
 
 /** Numbered stops on one line: done ones tick, the current one is filled and named. Display only. */
 export function StepProgress({ step, names }: { step: number; names: readonly string[] }) {

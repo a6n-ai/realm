@@ -181,3 +181,60 @@ describe("changedPicks", () => {
 
   test("the start date is ignored", () => expect(changedPicks({ ...same, start: "2020-01-01" }, offer)).toBe(false));
 });
+
+describe("custom period", () => {
+  const custom = period("dur_custom", { unit: "custom", days: 6, maxCount: 1, sortOrder: 4 });
+  const withCustom: Offer = { ...offer, periods: [...offer.periods, custom] };
+  const range = { ...ok, period: "dur_custom", start: "2026-12-14", end: "2026-12-21" };
+
+  test("a link keeps the first and last day", () => {
+    const c = withDefaults(parseChoices(range), withCustom);
+    expect(c).toEqual(range);
+    expect(daysOf(c, withCustom)).toBe(6);
+    expect(missingStep(c, withCustom)).toBeNull();
+    expect(changedPicks(parseChoices(range), withCustom)).toBe(false);
+  });
+
+  test("no day is picked for the customer", () => {
+    const c = withDefaults({ ...ok, period: "dur_custom", start: undefined }, withCustom);
+    expect(c.start).toBeUndefined();
+    expect(c.end).toBeUndefined();
+    expect(missingStep(c, withCustom)).toBe(3);
+  });
+
+  test("an end before the start is dropped, and too few days stays on the date step", () => {
+    expect(withDefaults({ ...range, end: "2026-12-11" }, withCustom).end).toBeUndefined();
+    expect(missingStep({ ...range, end: "2026-12-18" }, withCustom)).toBe(3);
+  });
+
+  test("a start that has passed falls back to the first period", () => {
+    const old = { ...range, start: "2026-12-01", end: "2026-12-20" };
+    const c = withDefaults(old, withCustom);
+    expect(c.period).toBe("dur_trial");
+    expect(c.end).toBeUndefined();
+    expect(c.start).toBe("2026-12-09");
+    expect(changedPicks(old, withCustom)).toBe(true);
+  });
+
+  test("another period has no last day", () => {
+    expect(withDefaults({ ...ok, end: "2026-12-30" }, withCustom).end).toBeUndefined();
+  });
+});
+
+test("a change of days moves a custom first day on, and does not start the plan over", () => {
+  const custom = period("dur_custom", { unit: "custom", days: 6, maxCount: 1, sortOrder: 4 });
+  // Sat 12 Dec is open every day of the week, but Mon-Fri starts it on Mon 14.
+  const c = withDefaults({ ...ok, period: "dur_custom", set: "mon,tue,wed,thu,fri", start: "2026-12-12", end: "2026-12-25" }, { ...offer, periods: [...offer.periods, custom], now: Date.parse("2026-12-11T06:00:00Z") });
+  expect(c).toMatchObject({ period: "dur_custom", start: "2026-12-14", end: "2026-12-25" });
+});
+
+test("passed dates are dropped even when Custom is the first period", () => {
+  const custom = period("dur_custom", { unit: "custom", days: 6, maxCount: 1, sortOrder: -1 });
+  const first: Offer = { ...offer, periods: [...offer.periods, custom] };
+  const old = { ...ok, period: "dur_custom", start: "2026-12-01", end: "2026-12-20" };
+  const c = withDefaults(old, first);
+  expect(c.period).toBe("dur_custom");
+  expect(c.start).toBeUndefined();
+  expect(c.end).toBeUndefined();
+  expect(changedPicks(old, first)).toBe(true);
+});

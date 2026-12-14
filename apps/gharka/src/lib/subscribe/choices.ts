@@ -1,6 +1,6 @@
 import { isValidPick, pickKey } from "../orders/meal-pick";
-import { defaultPick, type OrderPeriod, type PeriodPick, resolvePick, SET_PATTERN } from "../order-periods/period";
-import { fromIso, isDeliveryDay, startWindow, toIso } from "../plan-builder";
+import { defaultPick, type OrderPeriod, parseIso, type PeriodPick, resolvePick, SET_PATTERN } from "../order-periods/period";
+import { firstDeliveryFrom, isDeliveryDay, startWindow, toIso } from "../plan-builder";
 import { defaultSize } from "../portion-sizes/pick";
 import { sizeKeySchema } from "../portion-sizes/schemas";
 import { type BusinessRules, orderRules } from "../rules";
@@ -27,16 +27,12 @@ export type Choices = {
   set: string;
   count: number;
   start: string;
+  /** The last day, for a custom period only. */
+  end: string;
 };
 
 /** `legacy`: the link was made before order periods, so its `freq` or `days` cannot be kept. */
 export type ChoiceSearch = Partial<Choices> & { legacy?: true };
-
-function parseIso(raw: unknown): Date | null {
-  if (typeof raw !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return null;
-  const d = fromIso(raw);
-  return Number.isNaN(d.getTime()) || toIso(d) !== raw ? null : d;
-}
 
 function parseCount(raw: unknown): number | undefined {
   const n = typeof raw === "number" ? raw : typeof raw === "string" && /^\d+$/.test(raw) ? Number(raw) : NaN;
@@ -57,6 +53,7 @@ export function parseChoices(search: Record<string, unknown>): ChoiceSearch {
   if (count !== undefined) out.count = count;
   if (search.legacy === true || (search.freq ?? search.days) !== undefined) out.legacy = true;
   if (parseIso(search.start)) out.start = search.start as string;
+  if (parseIso(search.end)) out.end = search.end as string;
   return out;
 }
 
@@ -71,6 +68,8 @@ export function sizeFor(sizes: Offer["sizes"], c: ChoiceSearch) {
   return { ...size, priceAed: size.prices[c.meals], kcalMin, kcalMax };
 }
 
+export const isCustom = (periods: readonly OrderPeriod[], id: string | undefined) => periods.some((p) => p.id === id && p.unit === "custom");
+
 export const allMeals = (size: Pick<SellableMealSize, "times">) => size.times.map((t) => t.key).join(",");
 
 export function rulesFor(offer: Offer, set: string | undefined): BusinessRules {
@@ -78,12 +77,12 @@ export function rulesFor(offer: Offer, set: string | undefined): BusinessRules {
 }
 
 /** Delivery days of the picked period; undefined while the pick is not on sale. */
-export const daysOf = (c: ChoiceSearch, offer: Offer): number | undefined => resolvePick(offer.periods, c)?.days;
+export const daysOf = (c: ChoiceSearch, offer: Offer): number | undefined => resolvePick(offer.periods, c, offer.rules)?.days;
 
 export function missingStep(c: ChoiceSearch, offer: Offer): 1 | 2 | 3 | null {
   if (!c.plan || !offer.sizes.some((s) => s.planKey === c.plan)) return 1;
   if (!sizeFor(offer.sizes, c)) return 2;
-  if (!resolvePick(offer.periods, c)) return 3;
+  if (!resolvePick(offer.periods, c, offer.rules)) return 3;
   const start = parseIso(c.start);
   if (!start) return 3;
   const rules = rulesFor(offer, c.set);
@@ -105,13 +104,27 @@ export function withDefaults(c: ChoiceSearch, offer: Offer): ChoiceSearch {
     out.meals = isValidPick(size.times, picked) ? pickKey(size.times, picked) : allMeals(size);
   }
 
-  const period: PeriodPick | null = defaultPick(offer.periods, c);
+  let start = parseIso(c.start);
+  let period: PeriodPick | null = defaultPick(offer.periods, c);
+  // Custom dates that have passed cannot be moved without changing the price, so the plan starts over. Passed is past the cutoff, whatever days deliver.
+  if (isCustom(offer.periods, period?.period) && start && start < startWindow(new Date(offer.now), { ...offer.rules, deliveryDays: [0, 1, 2, 3, 4, 5, 6], holidays: [] }).earliest) {
+    period = defaultPick(offer.periods, {});
+    // The first period may be Custom itself: the old dates go either way.
+    start = null;
+  }
   Object.assign(out, period);
 
   const rules = rulesFor(offer, period?.set);
   const { earliest } = startWindow(new Date(offer.now), rules);
-  const start = parseIso(c.start);
-  out.start = start && start >= earliest && isDeliveryDay(start, rules) ? toIso(start) : toIso(earliest);
+  if (!isCustom(offer.periods, period?.period)) {
+    out.start = start && start >= earliest && isDeliveryDay(start, rules) ? toIso(start) : toIso(earliest);
+  } else if (start) {
+    // No day is picked for the customer. A day off moves to the next delivery day, which leaves the count as it was.
+    const first = firstDeliveryFrom(start < earliest ? earliest : start, rules);
+    out.start = toIso(first);
+    const end = parseIso(c.end);
+    if (end && end >= first) out.end = c.end;
+  }
 
   return out;
 }
@@ -121,7 +134,7 @@ export function changedPicks(search: ChoiceSearch, offer: Offer): boolean {
   const now = withDefaults(search, offer);
   const times = (meals: string | undefined) => meals?.split(",").sort().join(",");
   if (search.meals !== undefined && times(search.meals) !== times(now.meals)) return true;
-  return Boolean(search.legacy) || (["plan", "portion", "period", "set", "count"] as const).some((k) => search[k] !== undefined && search[k] !== now[k]);
+  return Boolean(search.legacy) || (["plan", "portion", "period", "set", "count", "end"] as const).some((k) => search[k] !== undefined && search[k] !== now[k]);
 }
 
 /** "2,100" or "1,950 to 2,150": what a size's recipes add up to in a day. Null while the catalogue has no calories for it. */

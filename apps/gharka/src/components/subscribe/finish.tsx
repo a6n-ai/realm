@@ -7,7 +7,7 @@ import { DeliveryForm } from "./delivery-form";
 import { Review } from "./review";
 import { SignIn } from "./sign-in";
 
-export const FINISH_TITLES = { 4: "Sign in", 5: "Where should we deliver?", 6: "Check your plan" } as const;
+export const FINISH_TITLES = { 4: "Sign in or create an account", 5: "Where should we deliver?", 6: "Check your plan" } as const;
 
 /** Steps 4 to 6 on the public page: which one the customer is on follows from who they are, not from the URL. */
 export function useAccount(enabled: boolean) {
@@ -44,7 +44,7 @@ export function Finish({ account, siteKey, homeUrl, mealSizeId, c, quote, coins,
     );
   }
   if (me.state === "signed_out") {
-    const draft = mealSizeId && c.plan && c.portion && c.meals && c.period && c.set && c.count ? { plan: c.plan, portion: c.portion, meals: c.meals, period: c.period, set: c.set, count: c.count } : undefined;
+    const draft = mealSizeId && c.plan && c.portion && c.meals && c.period && c.set && c.count ? { plan: c.plan, portion: c.portion, meals: c.meals, period: c.period, set: c.set, count: c.count, ...(c.end && { start: c.start, end: c.end }) } : undefined;
     return <SignIn siteKey={siteKey} draft={draft} onDone={reload} />;
   }
   if (shown === 5) {
@@ -58,5 +58,5 @@ export function Finish({ account, siteKey, homeUrl, mealSizeId, c, quote, coins,
       />
     );
   }
-  return <Review profile={me.profile} cod={me.cod} slots={me.slots} mealSizeId={mealSizeId} meals={c.meals!} pick={{ period: c.period!, set: c.set!, count: c.count! }} start={c.start!} homeUrl={homeUrl} quote={quote} coins={coins} onPickDate={onPickDate} onEdit={() => setEditing(true)} />;
+  return <Review profile={me.profile} cod={me.cod} slots={me.slots} mealSizeId={mealSizeId} meals={c.meals!} pick={{ period: c.period!, set: c.set!, count: c.count!, end: c.end }} start={c.start!} homeUrl={homeUrl} quote={quote} coins={coins} onPickDate={onPickDate} onEdit={() => setEditing(true)} />;
 }

@@ -18,6 +18,8 @@ export const createOrderSchema = z.object({
   weekdays: z.array(z.enum(WEEKDAY_CODES)).min(1).max(7),
   count: z.coerce.number().int().min(1).max(312),
   startDate: isoDate,
+  // The last day, for a custom period only.
+  endDate: isoDate.optional(),
   addressId: z.string().min(1).optional(),
   // Set when the order converts a lead; the lead is marked converted with it.
   inquiryId: z.string().min(1).optional(),

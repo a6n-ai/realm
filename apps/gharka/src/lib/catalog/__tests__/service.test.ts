@@ -139,7 +139,7 @@ test("the full-day price is the one an order of every active meal time pays", as
 
 test("the meal size editor gets each category's plans and the meal times", async () => {
   const { categories, mealTimes } = await svc().mealSizeOptions();
-  expect(categories.find((c) => c.key === "lunch")).toEqual({ key: "lunch", label: "Lunch", planKeys: ["balanced", "vegetarian"] });
+  expect(categories.find((c) => c.key === "lunch")).toEqual({ key: "lunch", label: "Lunch", servingsPerGu: expect.any(Number), planKeys: ["balanced", "vegetarian"] });
   expect(mealTimes[0]).toEqual({ id: expect.any(String), label: "Breakfast" });
   expect(mealTimes).toHaveLength(5);
 });
@@ -547,4 +547,51 @@ test("a plan with a meal size or an order stays, with everything it has", async 
   expect(await svc().deletePlan(await planId("high_protein"), owner)).toEqual({ ok: false, code: "plan_in_use" });
   expect(await planCounts("high_protein")).toEqual(made);
   expect(await audits("plan.delete")).toBe(0);
+});
+
+const retiredCopy = async () => {
+  await svc().createPlan({ ...newPlan, copyFromPlanId: await planId("balanced") }, owner);
+  const id = await planId("high_protein");
+  await svc().setActive({ kind: "plan", id, active: false }, owner);
+  return id;
+};
+const rowsOfPlan = async (id: string) =>
+  (await first<{ n: number }>(`select (select count(*) from plans where id = '${id}') + (select count(*) from plan_sizes where plan_id = '${id}')
+    + (select count(*) from category_plans where plan_id = '${id}') + (select count(*) from dish_plans where plan_id = '${id}')
+    + (select count(*) from custom_meal_pricing where plan_id = '${id}') + (select count(*) from recipe_lines where plan_key = 'high_protein') as n`))!.n;
+
+test("deleting a retired plan nothing uses takes its sizes, dishes, recipes and prices with it", async () => {
+  const id = await retiredCopy();
+  await env.DB.prepare(`insert into custom_meal_pricing (id, created_at, updated_at, organization_id, category_id, plan_id, price_per_tu) values ('cmp_t', 1, 1, ?, ?, ?, 100)`).bind(TEST_ORG, await lunchCategory(), id).run();
+  const balanced = await recipe("D01-LN-N1", "balanced");
+  expect(await svc().deletePlan(id, owner)).toEqual({ ok: true });
+  expect(await rowsOfPlan(id)).toBe(0);
+  expect(await offered("D01-LN-N1")).not.toContain("high_protein");
+  expect(await offered("D01-LN-N1")).toContain("balanced");
+  expect(await recipe("D01-LN-N1", "balanced")).toEqual(balanced);
+  expect(await audits("plan.delete")).toBe(1);
+});
+
+test("an order, inquiry, unfinished checkout or meal rule keeps a plan", async () => {
+  const id = await retiredCopy();
+  const before = await rowsOfPlan(id);
+  const run = (query: string) => env.DB.prepare(query).run();
+  await run(`insert into customers (id, created_at, updated_at, organization_id, name) values ('cus_t', 1, 1, '${TEST_ORG}', 'Asha')`);
+  const uses = [
+    ["orders", `insert into orders (id, created_at, updated_at, organization_id, customer_id, plan_key, tier, days, start_date, price_per_day, total) values ('ord_t', 1, 1, '${TEST_ORG}', 'cus_t', 'high_protein', 'small', 5, '2026-01-05', 1, 5)`],
+    ["inquiries", `insert into inquiries (id, created_at, updated_at, organization_id, plan_interest) values ('inq_t', 1, 1, '${TEST_ORG}', 'high_protein')`],
+    ["checkout_drafts", `insert into checkout_drafts (id, created_at, updated_at, organization_id, email, plan, portion, meals, days) values ('drf_t', 1, ${Date.now()}, '${TEST_ORG}', 'a@x.io', 'high_protein', 'small', 'full', 5)`],
+    ["meal_rules", `insert into meal_rules (id, created_at, updated_at, organization_id, plan_id) values ('mlr_t', 1, 1, '${TEST_ORG}', '${id}')`],
+  ];
+  for (const [table, insert] of uses) {
+    await run(insert);
+    expect(await svc().deletePlan(id, owner)).toEqual({ ok: false, code: "plan_in_use" });
+    expect(await rowsOfPlan(id)).toBe(before);
+    await run(`delete from ${table}`);
+  }
+  // A dismissed checkout is off the staff list, so it no longer keeps the plan.
+  await run(uses[2][1]);
+  await run("update checkout_drafts set dismissed_at = 1");
+  expect(await svc().deletePlan(id, owner)).toEqual({ ok: true });
+  await run("delete from checkout_drafts");
 });

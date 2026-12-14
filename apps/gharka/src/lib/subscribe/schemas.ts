@@ -9,11 +9,14 @@ const period = {
   period: z.string().min(1).max(64),
   set: z.string().regex(SET_PATTERN),
   count: z.coerce.number().int().min(1).max(312),
+  // The last day of a custom period.
+  end: isoDate.optional(),
 };
 
 export const quoteSchema = z.object({
   mealSizeId: z.string().min(1).max(64),
   ...period,
+  start: isoDate.optional(),
   meals,
 });
 export type QuoteInput = z.infer<typeof quoteSchema>;

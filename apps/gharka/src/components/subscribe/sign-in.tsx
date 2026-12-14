@@ -10,7 +10,7 @@ import { Field } from "./field";
 const ERRORS = {
   captcha: "The security check failed. Try again.",
   rate_limited: "Too many attempts. Wait an hour and try again.",
-  invalid: "Enter your name (80 characters at most) and a valid email address.",
+  invalid: "Enter your name (up to 80 characters) and a valid email address.",
 };
 const BAD_EMAIL = "Enter a valid email address.";
 const SWITCH = `${AUTH_QUIET_LINK} min-h-11`;
@@ -26,7 +26,7 @@ export function SignIn({ siteKey, askName = true, draft, onDone }: { siteKey: st
   const [token, setToken] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const checkFailed = useCallback(() => setLoadError("The security check did not load. Check your connection and reload the page."), []);
+  const checkFailed = useCallback(() => setLoadError("The security check did not load. Check your internet connection and reload the page."), []);
 
   if (mode === "password") {
     return (
@@ -67,7 +67,7 @@ export function SignIn({ siteKey, askName = true, draft, onDone }: { siteKey: st
       ready={Boolean(token)}
       before={
         <>
-          <p className="type-body-s text-muted-foreground">We email you a code. No password needed.</p>
+          <p className="type-body-s text-muted-foreground">We will email you a code. You do not need a password.</p>
           {askName ? <Field label="Name" autoComplete="name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} required /> : null}
         </>
       }

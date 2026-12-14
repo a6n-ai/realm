@@ -351,3 +351,13 @@ test("a staff account gets no customer record, even one linked before the person
   await join();
   expect(await linkCustomer(db(), TEST_ORG, asha)).toEqual({ ok: false, code: "staff" });
 });
+
+test("a customer's custom dates are counted on the server and charged by that count", async () => {
+  await env.DB.prepare(`insert or replace into duration_packages (id, created_at, updated_at, organization_id, label, days, unit, day_sets, max_count)
+    values ('dur_custom', 0, 0, ?, 'Custom', 6, 'custom', '[["mon","tue","wed","thu","fri"]]', 1)`).bind(TEST_ORG).run();
+  const id = await ready();
+  const range = { period: "dur_custom", set: "mon,tue,wed,thu,fri", count: 99, start: "2026-12-14" };
+  expect(await place(id, { ...range, end: "2026-12-18" } as object)).toEqual({ ok: false, code: "invalid" });
+  expect(await place(id, { ...range, end: "2026-12-21" } as object)).toMatchObject({ ok: true });
+  expect(await env.DB.prepare("select days, start_date, total from orders").first()).toEqual({ days: 6, start_date: "2026-12-14", total: 9000 * 6 });
+});

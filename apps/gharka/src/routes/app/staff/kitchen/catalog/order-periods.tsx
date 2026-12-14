@@ -9,7 +9,7 @@ import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { runAction } from "@foundry/ui/admin/run-action";
 import { Toggle } from "@foundry/ui/admin/toggle";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { ArrowDownIcon, ArrowUpIcon, CheckIcon, PencilIcon, PlusIcon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon, CheckIcon, PencilIcon, PlusIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { Choice, Field } from "../../../../../components/customers/forms";
 import { FormDialog } from "../../../../../components/page/form-dialog";
@@ -20,7 +20,7 @@ import { PeriodPicker } from "../../../../../components/subscribe/period-picker"
 import { movePeriodFn, orderPeriodsFn, savePeriodFn, setPeriodActiveFn } from "../../../../../lib/delivery-options/delivery-options.fns";
 import { savePeriodSchema } from "../../../../../lib/delivery-options/schemas";
 import { errorText } from "../../../../../lib/error-copy";
-import { DAY_SET_PRESETS, daySetLabel, defaultPick, lengthLabel, type OrderPeriod, type PeriodPick, type PeriodUnit, setKey } from "../../../../../lib/order-periods/period";
+import { DAY_SET_PRESETS, daySetLabel, defaultPick, lengthLabel, MAX_PLAN_DAYS, type OrderPeriod, type PeriodPick, type PeriodUnit, setKey } from "../../../../../lib/order-periods/period";
 import { sortedWeekdays, WEEKDAY_CODES, type WeekdayCode } from "../../../../../lib/rules";
 import { WEEKDAYS } from "../../../../../lib/settings/schemas";
 
@@ -98,7 +98,7 @@ function OrderPeriodsPage() {
               { header: "Name", kind: "name", cell: (p) => p.label },
               { header: "Length", cell: (p) => lengthLabel(p) },
               { header: "Days", secondary: true, cell: (p) => p.daySets.map(daySetLabel).join(" or ") },
-              { header: "Up to", numeric: true, secondary: true, cell: (p) => p.maxCount },
+              { header: "Up to", numeric: true, secondary: true, cell: (p) => (p.unit === "custom" ? "—" : p.maxCount) },
               {
                 header: "On sale",
                 cell: (p) =>
@@ -131,7 +131,7 @@ function OrderPeriodsPage() {
         </Panel>
         <Pager page={paged.page} pages={paged.pages} />
         </div>
-        <section aria-label="Customer preview" className="grid gap-4 rounded-lg border bg-card p-4">
+        <section aria-label="Customer preview" className="mx-4 grid gap-4 rounded-lg border bg-card p-4">
           <h2 className="text-sm font-medium text-muted-foreground">What customers see</h2>
           {preview ? <PeriodPicker periods={onSale} value={preview} onChange={setPick} /> : <p className="text-sm text-muted-foreground">Nothing is on sale.</p>}
         </section>
@@ -144,6 +144,7 @@ function OrderPeriodsPage() {
 const UNITS = [
   { value: "days", label: "Days" },
   { value: "weeks", label: "Weeks" },
+  { value: "custom", label: "Custom (customer picks dates)" },
 ] as const;
 
 function PeriodDialog({ period, onClose }: { period: OrderPeriod | null; onClose: () => void }) {
@@ -154,6 +155,12 @@ function PeriodDialog({ period, onClose }: { period: OrderPeriod | null; onClose
   const [maxCount, setMaxCount] = useState(String(period?.maxCount ?? 1));
   const [custom, setCustom] = useState<string[]>([]);
   const [picking, setPicking] = useState(false);
+  const dated = unit === "custom";
+  // Custom dates have their own starting minimum, and another unit starts again at one.
+  const changeUnit = (next: PeriodUnit) => {
+    if ((next === "custom") !== dated) setDays(next === "custom" ? "6" : "1");
+    setUnit(next);
+  };
 
   const presets = DAY_SET_PRESETS.map((p) => setKey(p.codes));
   const offered = [...presets, ...sets.filter((s) => !presets.includes(s))];
@@ -169,11 +176,12 @@ function PeriodDialog({ period, onClose }: { period: OrderPeriod | null; onClose
     if (!sets.length) return { ok: false as const, code: "invalid", message: "Pick at least one set of days." };
     // Shortest week first: the first set is the one a customer starts on.
     const daySets = sets.map((s) => sortedWeekdays(s.split(","))).sort((a, b) => a.length - b.length);
-    const data = { id: period?.id, label, days: Number(days), unit, daySets, maxCount: Number(maxCount) };
+    const data = { id: period?.id, label, days: Number(days), unit, daySets, maxCount: dated ? 1 : Number(maxCount) };
     // The server's refusal carries no text, so say why here.
     const checked = savePeriodSchema.safeParse(data);
     if (!checked.success) return { ok: false as const, code: "invalid", message: checked.error.issues[0].message };
     const res = await savePeriodFn({ data });
+    if (!res.ok && res.code === "one_custom") return { ...res, message: "You already have a custom period. Edit that one." };
     return !res.ok && res.code === "duplicate" ? { ...res, message: "Another period has this name." } : res;
   };
 
@@ -182,22 +190,35 @@ function PeriodDialog({ period, onClose }: { period: OrderPeriod | null; onClose
       <Field id="op-name" label="Name">
         <Input id="op-name" required maxLength={40} placeholder="Monthly" value={label} onChange={(e) => setLabel(e.target.value)} />
       </Field>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field id="op-length" label="Length">
-          <Input id="op-length" type="number" inputMode="numeric" step={1} min={1} max={52} required value={days} onChange={(e) => setDays(e.target.value)} />
+      <div className={dated ? "grid gap-4 sm:grid-cols-2" : "grid gap-4 sm:grid-cols-3"}>
+        <Field id="op-length" label={dated ? "Fewest delivery days" : "Length"}>
+          <Input id="op-length" type="number" inputMode="numeric" step={1} min={1} max={dated ? MAX_PLAN_DAYS : 52} required value={days} onChange={(e) => setDays(e.target.value)} />
         </Field>
         <Field id="op-unit" label="Unit">
-          <Choice id="op-unit" value={unit} options={UNITS} onChange={setUnit} placeholder="Unit" />
+          <Choice id="op-unit" value={unit} options={UNITS} onChange={changeUnit} placeholder="Unit" />
         </Field>
+        {dated ? null : (
+          <Field id="op-max" label="Most per order">
+            <Input id="op-max" type="number" inputMode="numeric" step={1} min={1} max={12} required value={maxCount} onChange={(e) => setMaxCount(e.target.value)} />
+          </Field>
+        )}
       </div>
+      {dated ? null : (
+        <p className="-mt-2 text-xs text-muted-foreground">
+          {Number(maxCount) > 1 ? `Customers pick 1 to ${maxCount}, so up to ${Number(days) * Number(maxCount)} ${unit} in one order.` : `Customers get ${days} ${unit}, with no quantity to pick.`}
+        </p>
+      )}
       <div role="group" aria-labelledby="op-days" className="grid gap-2">
         <Label id="op-days">Delivery days a customer can pick</Label>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {offered.map((key) => {
             const on = sets.includes(key);
+            const name = daySetLabel(key.split(","));
+            // A group the owner added is removed outright; a preset is only switched off.
+            const added = !presets.includes(key);
             return (
-              <Button key={key} type="button" variant={on ? "default" : "outline"} aria-pressed={on} onClick={() => toggle(key, !on)} prefix={on ? <CheckIcon /> : undefined}>
-                {daySetLabel(key.split(","))}
+              <Button key={key} type="button" variant={on ? "default" : "outline"} aria-pressed={added ? undefined : on} aria-label={added ? `Remove ${name}` : undefined} onClick={() => toggle(key, !on)} prefix={on && !added ? <CheckIcon /> : undefined} suffix={added ? <XIcon /> : undefined}>
+                {name}
               </Button>
             );
           })}
@@ -217,18 +238,15 @@ function PeriodDialog({ period, onClose }: { period: OrderPeriod | null; onClose
             </div>
             <div className="flex justify-end gap-2">
               <Button type="button" variant="ghost" onClick={() => { setCustom([]); setPicking(false); }}>Close</Button>
-              <Button type="button" variant="outline" disabled={!custom.length} onClick={addCustom}>Add these days</Button>
+              <Button type="button" variant="outline" disabled={!custom.length} onClick={addCustom}>Add group</Button>
             </div>
           </div>
         ) : (
           <Button type="button" variant="ghost" className="justify-self-start" onClick={() => setPicking(true)} prefix={<PlusIcon />}>
-            Custom days
+            Add day group
           </Button>
         )}
       </div>
-      <Field id="op-max" label="Customer can take up to">
-        <Input id="op-max" type="number" inputMode="numeric" step={1} min={1} max={12} required value={maxCount} onChange={(e) => setMaxCount(e.target.value)} />
-      </Field>
     </FormDialog>
   );
 }

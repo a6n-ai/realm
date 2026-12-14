@@ -338,3 +338,35 @@ test("an order keeps only a delivery slot the kitchen offers, and staff can chan
   expect(o?.deliverySlot).toBeNull();
   expect(o?.activity.filter((a) => a.type === "slot_changed").map((a) => a.data?.to)).toEqual([null, "03:00-06:00"]);
 });
+
+const customStmt = () =>
+  env.DB.prepare(`insert or replace into duration_packages (id, created_at, updated_at, organization_id, label, days, unit, day_sets, max_count, sort_order)
+    values ('dur_custom', 0, 0, ?, 'Custom', 6, 'custom', ?, 1, 10)`).bind(TEST_ORG, JSON.stringify([["mon", "tue", "wed", "thu", "fri", "sat"]]));
+const range = { ...base, periodId: "dur_custom", count: 1, startDate: "2026-12-09", endDate: "2026-12-16" };
+
+test("a custom order is priced and booked from its two dates, whatever count is sent", async () => {
+  await customStmt().run();
+  const o = await svc().get(await create({ ...range, count: 300 }));
+  expect(o?.deliveries.map((d) => d.date)).toEqual(["2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-14", "2026-12-15", "2026-12-16"]);
+  expect(o).toMatchObject({ days: 7, totalAed: 630 });
+});
+
+test("a custom pick is refused below the fewest days, backwards, without an end or too soon", async () => {
+  await customStmt().run();
+  expect(await svc().create({ ...range, endDate: "2026-12-12" }, owner)).toEqual({ ok: false, code: "invalid" });
+  expect(await svc().create({ ...range, endDate: "2026-12-01" }, owner)).toEqual({ ok: false, code: "invalid" });
+  expect(await svc().create({ ...range, endDate: undefined }, owner)).toEqual({ ok: false, code: "invalid" });
+  expect(await svc().create({ ...range, startDate: "2026-12-07" }, owner)).toEqual({ ok: false, code: "start_too_soon" });
+});
+
+test("the price shown for custom dates counts holidays out and discounts by the counted days", async () => {
+  await customStmt().run();
+  await env.DB.batch([
+    env.DB.prepare(`insert into discounts (id, created_at, updated_at, organization_id, label, min_days, pct) values ('dsc_7', 0, 0, ?, 'Long plan', 7, 1000)`).bind(TEST_ORG),
+  ]);
+  const pick = { period: "dur_custom", set: "mon,tue,wed,thu,fri,sat", count: 1, start: "2026-12-09", end: "2026-12-16" };
+  expect(await svc().quote("msz_full", pick, ALL_MEALS)).toMatchObject({ discount: 6300, total: 56700 });
+  await createSettingsService(getDb(env), TEST_ORG, () => NOW).addHoliday({ date: "2026-12-14", name: "Off" }, owner);
+  expect(await svc().quote("msz_full", pick, ALL_MEALS)).toMatchObject({ discount: 0, total: 54000 });
+  expect(await svc().quote("msz_full", { ...pick, start: "2026-12-01" }, ALL_MEALS)).toBeNull();
+});

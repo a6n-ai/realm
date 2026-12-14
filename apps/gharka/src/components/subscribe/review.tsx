@@ -15,8 +15,8 @@ import { AnimatedTotal, totalText } from "./summary";
 
 const REFUSED: Record<string, string> = {
   already_waiting: "You already have an order waiting for our approval.",
-  overlap: "These dates overlap your current plan. Pick a later start date.",
-  start_too_soon: "That start date is now too soon. Pick a later one.",
+  overlap: "Your current plan already has some of these dates. Pick a later start date.",
+  start_too_soon: "It is now too late to start on that date. Pick a later start date.",
   signed_out: "Sign in again to place your order.",
   coins_changed: "Your coin balance just changed. Check the total and try again.",
 };
@@ -40,7 +40,7 @@ export function Review({ profile, cod, slots, mealSizeId, meals, pick, start, ho
 
   async function place() {
     if (!mealSizeId) return;
-    if (slots.length && !slot) return setRefused("Pick a delivery time.");
+    if (slots.length && !slot) return setRefused("Choose a delivery time first.");
     setPlacing(true);
     setRefused(null);
     try {
@@ -63,14 +63,14 @@ export function Review({ profile, cod, slots, mealSizeId, meals, pick, start, ho
     return () => {
       gone = true;
     };
-  }, [pick.period, pick.set, pick.count, start]);
+  }, [pick.period, pick.set, pick.count, pick.end, start]);
   const a = profile.address!;
 
   if (placed) {
     return (
       <div role="status" className="flex flex-col gap-4">
         <p className="type-title font-semibold">Order placed</p>
-        <p className="type-body text-muted-foreground">We will approve it and book your deliveries. Pay in cash when your food arrives.</p>
+        <p className="type-body text-muted-foreground">We will check it. When we approve it, we book your deliveries. Pay in cash when your food arrives.</p>
         <a href={homeUrl} className={cn(buttonVariants({ size: "lg" }), "h-12 w-full rounded-full")}>
           Go to my plan
         </a>
@@ -90,7 +90,7 @@ export function Review({ profile, cod, slots, mealSizeId, meals, pick, start, ho
       </div>
       {slots.length ? (
         <fieldset className="flex flex-col gap-3 border-t border-border pt-6">
-          <legend className="type-title mb-3 font-semibold">Delivery time</legend>
+          <legend className="type-title mb-3 font-semibold">Choose a delivery time</legend>
           <div className="flex flex-wrap gap-2">
             {slots.map((s) => (
               <Button key={s} type="button" variant={slot === s ? "default" : "outline"} aria-pressed={slot === s} className="min-h-11 rounded-full px-5 tabular-nums" onClick={() => setSlot(s)}>
@@ -102,7 +102,7 @@ export function Review({ profile, cod, slots, mealSizeId, meals, pick, start, ho
       ) : null}
       {clash ? (
         <p role="alert" className="type-body text-destructive">
-          These dates overlap your current plan.{" "}
+          Your current plan already has some of these dates.{" "}
           <button type="button" onClick={onPickDate} className="font-medium underline underline-offset-4">
             Pick a later start date
           </button>
@@ -117,7 +117,7 @@ export function Review({ profile, cod, slots, mealSizeId, meals, pick, start, ho
             <p className="flex min-w-0 flex-1 flex-col">
               <span className="type-label font-semibold">You have {coinsText(coins.balance)}</span>
               <span role="status" className="type-caption text-muted-foreground">
-                {coins.on ? `${formatAed(coins.offAed)} off applied` : coins.usable ? (cod ? spendLabel(coins.usable) : "Coins cannot be used while online ordering is closed") : coins.balance ? "None can be used on this order" : "Refer a friend to earn coins"}
+                {coins.on ? `${formatAed(coins.offAed)} taken off your total` : coins.usable ? (cod ? spendLabel(coins.usable) : "Coins cannot be used while online ordering is closed") : coins.balance ? "You cannot use coins on this order" : "Refer a friend to earn coins"}
               </span>
             </p>
             {cod && coins.usable ? (
@@ -145,7 +145,7 @@ export function Review({ profile, cod, slots, mealSizeId, meals, pick, start, ho
         )}
         {cod ? (
           <Button size="lg" className="h-12 w-full rounded-full" disabled={placing || clash || !mealSizeId} onClick={() => void place()}>
-            {placing ? "Placing your order" : "Order, pay cash on delivery"}
+            {placing ? "Placing your order" : "Place order, pay cash on delivery"}
           </Button>
         ) : null}
         {refused ? (

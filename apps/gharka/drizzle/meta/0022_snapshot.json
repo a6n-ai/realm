@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "48b6d187-74b2-4c46-a156-88dea6957514",
+  "id": "8e15bb00-95d5-43eb-8011-8c523c5289e2",
   "prevId": "32c1a124-d3f8-4014-be38-c21ef32c2ddd",
   "tables": {
     "accounts": {
@@ -430,13 +430,6 @@
           "notNull": true,
           "autoincrement": false,
           "default": 0
-        },
-        "support_hours": {
-          "name": "support_hours",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
         },
         "delivery_slots": {
           "name": "delivery_slots",
@@ -999,6 +992,20 @@
         },
         "weekdays": {
           "name": "weekdays",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "start_date": {
+          "name": "start_date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "end_date": {
+          "name": "end_date",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -8603,13 +8610,6 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
-        },
-        "attachments": {
-          "name": "attachments",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
         }
       },
       "indexes": {
@@ -8779,27 +8779,6 @@
         },
         "closed_at": {
           "name": "closed_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "rating": {
-          "name": "rating",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "rating_note": {
-          "name": "rating_note",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "rated_at": {
-          "name": "rated_at",
           "type": "integer",
           "primaryKey": false,
           "notNull": false,
