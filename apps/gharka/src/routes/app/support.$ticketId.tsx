@@ -1,15 +1,20 @@
+import { type ChatMessage, ChatMessageList, PresenceDot, useMessageComposer } from "@foundry/design-system";
+import { usePresence, useTyping } from "@foundry/realtime/client";
 import { Button, buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
 import { Textarea } from "@foundry/ui/textarea";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { ChevronLeft, SendHorizontal } from "lucide-react";
-import { type FormEvent, Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { CARD, PAGE } from "../../components/home/parts";
 import { CustomerShell } from "../../components/subscribe/customer-shell";
 import { IconTile } from "../../components/subscribe/icon-tile";
-import { day, StatusPill, time, topicFor } from "../../components/subscribe/support/parts";
+import { StatusPill, time, topicFor } from "../../components/subscribe/support/parts";
+import { composerAction, withDayChips } from "../../components/tickets/chat";
+import { useRefreshOn } from "../../components/tickets/live";
 import { getSiteUrls } from "../../lib/site.fns";
 import { meFn, myTicketFn, replyTicketFn } from "../../lib/subscribe/me.fns";
+import type { MyTicketDetail } from "../../lib/tickets/customer";
 
 export const Route = createFileRoute("/app/support/$ticketId")({
   loader: async ({ params }) => {
@@ -27,36 +32,92 @@ const BANNER = {
   resolved: "This chat is completed.",
 };
 
-function TicketPage() {
-  const { me, ticket, publicUrl } = Route.useLoaderData();
+function Bubble({ message: m, mine }: { message: ChatMessage; mine: boolean }) {
+  return (
+    <div className={cn("flex max-w-[85%] flex-col gap-1 rounded-3xl px-4 py-2.5 sm:max-w-[70%]", mine ? "self-end rounded-br-md bg-brand text-brand-foreground" : "self-start rounded-bl-md bg-card shadow-card")}>
+      <p className="type-body whitespace-pre-wrap break-words">
+        <span className="sr-only">{mine ? "You: " : "Gharka: "}</span>
+        {m.body}
+      </p>
+      <span className={cn("self-end type-caption", mine ? "text-brand-foreground/80" : "text-muted-foreground")}>{m.meta}</span>
+    </div>
+  );
+}
+
+function DayChip({ message }: { message: ChatMessage }) {
+  return <p className="self-center rounded-full bg-muted px-3 py-1 type-caption font-semibold text-muted-foreground">{message.body}</p>;
+}
+
+const UI = { Bubble, System: DayChip };
+
+function Thread({ ticket }: { ticket: MyTicketDetail }) {
   const router = useRouter();
-  const [body, setBody] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  const channel = `ticket:${ticket.id}`;
+  useRefreshOn(channel);
+  const typing = useTyping(channel, "staff");
+  const online = usePresence(channel, "staff");
+  const composer = useMessageComposer({
+    typing,
+    action: composerAction(async (form) => {
+      const res = await replyTicketFn({ data: { id: ticket.id, body: String(form.get("body")) } });
+      // A refusal means the ticket moved on; show where it stands now.
+      if (!res.ok) void router.invalidate();
+      return res;
+    }, WHY),
+  });
   const end = useRef<HTMLDivElement>(null);
-  const last = ticket?.messages.at(-1)?.id;
-  const topic = topicFor(ticket?.topic ?? "");
+  const last = ticket.messages.at(-1)?.id;
 
   useEffect(() => {
     end.current?.scrollIntoView({ block: "nearest" });
   }, [last]);
 
-  async function send(e: FormEvent) {
-    e.preventDefault();
-    if (!ticket || !body.trim()) return;
-    setError(null);
-    setPending(true);
-    try {
-      const res = await replyTicketFn({ data: { id: ticket.id, body } });
-      if (res.ok) setBody("");
-      else setError(WHY[res.code]);
-      await router.invalidate();
-    } catch {
-      setError("Something went wrong. Try again.");
-    } finally {
-      setPending(false);
-    }
-  }
+  return (
+    <>
+      <PresenceDot online={online} label="Gharka" />
+      <div role="log" aria-label="Messages">
+        <ChatMessageList
+          className="flex flex-col gap-2 space-y-0"
+          ui={UI}
+          messages={withDayChips(ticket.messages, (m) => ({ id: m.id, kind: m.mine ? "mine" : "theirs", body: m.body, meta: time(m.createdAt) }))}
+        />
+      </div>
+      {composer.peerTyping ? (
+        <p role="status" className="type-caption text-muted-foreground">
+          Gharka is typing...
+        </p>
+      ) : null}
+      <div ref={end} className="scroll-mb-32" />
+      {ticket.canReply ? (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            composer.submit();
+          }}
+          className="flex flex-col gap-2"
+        >
+          <div className="flex items-end gap-2">
+            <Textarea aria-label="Your reply" placeholder="Write a message" value={composer.body} maxLength={4000} rows={1} onChange={(e) => composer.onBodyChange(e.target.value)} className="min-h-12 min-w-0 flex-1 rounded-3xl bg-card px-4" />
+            <Button type="submit" className="size-12 shrink-0 rounded-full p-0" disabled={composer.pending || !composer.body.trim()} aria-label={composer.pending ? "Sending" : "Send"}>
+              <SendHorizontal aria-hidden className="size-5" />
+            </Button>
+          </div>
+          {composer.error ? (
+            <p role="alert" className="type-caption text-destructive">
+              {composer.error}
+            </p>
+          ) : null}
+        </form>
+      ) : (
+        <p className={cn(CARD, "px-5 py-4 type-body-s text-muted-foreground")}>Need more help? Start a new ticket from Support.</p>
+      )}
+    </>
+  );
+}
+
+function TicketPage() {
+  const { me, ticket, publicUrl } = Route.useLoaderData();
+  const topic = topicFor(ticket?.topic ?? "");
 
   return (
     <CustomerShell me={me} publicUrl={publicUrl} tab="support">
@@ -78,44 +139,7 @@ function TicketPage() {
                 <StatusPill status={ticket.status} />
               </div>
               <p className="rounded-2xl bg-muted px-4 py-3 type-body-s text-muted-foreground">{BANNER[ticket.status]}</p>
-              <ul className="flex flex-col gap-2">
-                {ticket.messages.map((m, i) => {
-                  const date = day(m.createdAt);
-                  const before = ticket.messages[i - 1];
-                  return (
-                    <Fragment key={m.id}>
-                      {before && day(before.createdAt) === date ? null : (
-                        <li className="self-center rounded-full bg-muted px-3 py-1 type-caption font-semibold text-muted-foreground">{date}</li>
-                      )}
-                      <li className={cn("flex max-w-[85%] flex-col gap-1 rounded-3xl px-4 py-2.5 sm:max-w-[70%]", m.mine ? "self-end rounded-br-md bg-brand text-brand-foreground" : "self-start rounded-bl-md bg-card shadow-card")}>
-                        <p className="type-body whitespace-pre-wrap break-words">
-                          <span className="sr-only">{m.mine ? "You: " : "Gharka: "}</span>
-                          {m.body}
-                        </p>
-                        <span className={cn("self-end type-caption", m.mine ? "text-brand-foreground/80" : "text-muted-foreground")}>{time(m.createdAt)}</span>
-                      </li>
-                    </Fragment>
-                  );
-                })}
-              </ul>
-              <div ref={end} className="scroll-mb-32" />
-              {ticket.canReply ? (
-                <form onSubmit={send} className="flex flex-col gap-2">
-                  <div className="flex items-end gap-2">
-                    <Textarea aria-label="Your reply" placeholder="Write a message" value={body} maxLength={4000} rows={1} onChange={(e) => setBody(e.target.value)} className="min-h-12 min-w-0 flex-1 rounded-3xl bg-card px-4" />
-                    <Button type="submit" className="size-12 shrink-0 rounded-full p-0" disabled={pending || !body.trim()} aria-label={pending ? "Sending" : "Send"}>
-                      <SendHorizontal aria-hidden className="size-5" />
-                    </Button>
-                  </div>
-                  {error ? (
-                    <p role="alert" className="type-caption text-destructive">
-                      {error}
-                    </p>
-                  ) : null}
-                </form>
-              ) : (
-                <p className={cn(CARD, "px-5 py-4 type-body-s text-muted-foreground")}>Need more help? Start a new ticket from Support.</p>
-              )}
+              <Thread key={ticket.id} ticket={ticket} />
             </>
           ) : (
             <div className={cn(CARD, "p-6 sm:p-10")}>

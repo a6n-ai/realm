@@ -17,6 +17,7 @@ import { CATEGORIES, CATEGORY_LABEL, type Category, PRIORITIES, PRIORITY_LABEL, 
 import { ticketsFn } from "../../../../lib/tickets/tickets.fns";
 import { ListToolbar, type Facet } from "../../../../components/page/list-toolbar";
 import { listSearch } from "../../../../components/page/paging";
+import { useRefreshOn } from "../../../../components/tickets/live";
 
 type Search = { tab?: TicketTab; q?: string; priority?: string; category?: string; page?: number };
 const TAB_LABEL: Record<TicketTab, string> = { open: "Open", waiting: "Waiting on customer", resolved: "Resolved", all: "All" };
@@ -57,6 +58,7 @@ function TicketsHead({ counts, facets }: { counts?: Record<TicketTab, number>; f
 
 function TicketsPage() {
   const data = Route.useLoaderData();
+  useRefreshOn(data?.channel ?? null);
   const search = Route.useSearch();
   const create = useCreate();
   if (!data) return <DeniedState />;
