@@ -9,20 +9,19 @@ import { IconTile } from "../../components/subscribe/icon-tile";
 import { NewTicketForm } from "../../components/subscribe/support/new-ticket-form";
 import { day, StatusPill, TOPICS, topicFor } from "../../components/subscribe/support/parts";
 import { getSiteUrls } from "../../lib/site.fns";
-import { meFn, myTicketsFn } from "../../lib/subscribe/me.fns";
+import { meFn, myTicketsFn, supportCategoriesFn } from "../../lib/subscribe/me.fns";
 import type { MyTicket } from "../../lib/tickets/customer";
-import { CATEGORIES, type Category } from "../../lib/tickets/schemas";
 import { useSheetSide } from "../../components/subscribe/use-sheet";
 
 export const Route = createFileRoute("/app/support/")({
-  validateSearch: (s: Record<string, unknown>): { order: string | undefined; ticket?: "new"; category?: Category } => ({
+  validateSearch: (s: Record<string, unknown>): { order: string | undefined; ticket?: "new"; category?: string } => ({
     order: typeof s.order === "string" ? s.order : undefined,
     ticket: s.ticket === "new" ? "new" : undefined,
-    category: CATEGORIES.find((c) => c === s.category),
+    category: typeof s.category === "string" ? s.category.slice(0, 40) : undefined,
   }),
   loader: async () => {
-    const [me, tickets, urls] = await Promise.all([meFn(), myTicketsFn(), getSiteUrls()]);
-    return { me, tickets, ...urls };
+    const [me, tickets, urls, categories] = await Promise.all([meFn(), myTicketsFn(), getSiteUrls(), supportCategoriesFn()]);
+    return { me, tickets, categories, ...urls };
   },
   head: () => ({ meta: [{ title: "Support - Gharka" }, { name: "robots", content: "noindex" }] }),
   component: SupportPage,
@@ -36,7 +35,7 @@ const STEPS = [
 
 function SupportPage() {
   const side = useSheetSide();
-  const { me, tickets, publicUrl } = Route.useLoaderData();
+  const { me, tickets, categories, publicUrl } = Route.useLoaderData();
   const { order, ticket, category } = Route.useSearch();
   const navigate = useNavigate();
   // A plan's "ask about this" link opens the form with that plan picked.
@@ -59,7 +58,7 @@ function SupportPage() {
           <section aria-labelledby="support-topics" className="flex flex-col gap-3">
             <h2 id="support-topics" className="type-h4 font-semibold">Help with</h2>
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {TOPICS.map((t) => (
+              {TOPICS.filter((t) => categories.some((c) => c.key === t.category)).map((t) => (
                 <li key={t.category}>
                   <Link to="/app/support" search={{ order: undefined, ticket: "new", category: t.category }} resetScroll={false} className={cn(CARD, "flex h-full min-h-14 items-center gap-3 px-4 py-3 focus-visible:outline-2 focus-visible:outline-ring")}>
                     <IconTile Icon={t.Icon} tint={t.tint} />
@@ -104,7 +103,7 @@ function SupportPage() {
         <SheetContent className="max-h-[90dvh] overflow-y-auto">
           <div className="mx-auto flex w-full max-w-lg flex-col gap-4 p-5">
             <SheetTitle>{order ? "Ask about this plan" : "New ticket"}</SheetTitle>
-            {open ? <NewTicketForm plans={me.state === "ok" ? me.plans : []} defaultOrderId={order} defaultCategory={category} /> : null}
+            {open ? <NewTicketForm plans={me.state === "ok" ? me.plans : []} defaultOrderId={order} categories={categories} defaultCategory={categories.some((c) => c.key === category) ? category : undefined} /> : null}
           </div>
         </SheetContent>
       </Sheet>

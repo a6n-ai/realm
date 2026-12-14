@@ -16,8 +16,10 @@ const KEPT_MS = 30 * 24 * 60 * 60_000;
 
 export type UnfinishedRow = EstimateChoices & {
   id: string;
-  customerId: string;
+  /** Null for a visitor who never entered their sign-in code. */
+  customerId: string | null;
   customerName: string;
+  email: string | null;
   phone: string | null;
   picked: string;
   /** Today's price; null when the picks are no longer sold. */
@@ -28,7 +30,9 @@ export type UnfinishedRow = EstimateChoices & {
 export function createDraftService(db: CrmDb, org: string, now: () => number = Date.now) {
   return {
     /** A customer with an order waiting for staff has not dropped out, so nothing is kept for them. */
-    async save(customerId: string, { plan, portion, meals, ...pick }: EstimateChoices): Promise<void> {
+    async save(customerId: string, { plan, portion, meals, ...pick }: EstimateChoices, email?: string): Promise<void> {
+      // Signed in now, so the row kept while they waited for their code is this one.
+      if (email) await db.run(sql`DELETE FROM checkout_drafts WHERE organization_id = ${org} AND customer_id IS NULL AND email = ${email.toLowerCase()}`);
       const sold = resolvePick(await createOrderPeriodsService(db, org).list(), pick);
       if (!sold) return;
       const at = now();
@@ -39,14 +43,26 @@ export function createDraftService(db: CrmDb, org: string, now: () => number = D
           days = excluded.days, period_id = excluded.period_id, period_count = excluded.period_count, weekdays = excluded.weekdays, updated_at = excluded.updated_at, dismissed_at = NULL`);
     },
 
+    /** A visitor who asked for a sign-in code: kept by email until they sign in, when save() takes over. */
+    async saveGuest(email: string, name: string, { plan, portion, meals, ...pick }: EstimateChoices): Promise<void> {
+      const sold = resolvePick(await createOrderPeriodsService(db, org).list(), pick);
+      if (!sold) return;
+      const at = now();
+      await db.run(sql`INSERT INTO checkout_drafts (id, created_at, updated_at, organization_id, email, name, plan, portion, meals, days, period_id, period_count, weekdays)
+        VALUES (${newId("drf")}, ${at}, ${at}, ${org}, ${email.toLowerCase()}, ${name || null}, ${plan}, ${portion}, ${meals}, ${sold.days}, ${sold.period.id}, ${sold.count}, ${pick.set})
+        ON CONFLICT (organization_id, email) DO UPDATE SET name = coalesce(excluded.name, name), plan = excluded.plan, portion = excluded.portion, meals = excluded.meals,
+          days = excluded.days, period_id = excluded.period_id, period_count = excluded.period_count, weekdays = excluded.weekdays, updated_at = excluded.updated_at, dismissed_at = NULL`);
+    },
+
     async list({ page }: { page: number }, may: readonly string[]): Promise<{ rows: UnfinishedRow[]; total: number; page: number; pages: number }> {
       const at = now();
       const where = sql`d.organization_id = ${org} AND d.dismissed_at IS NULL AND d.updated_at < ${at - QUIET_MS} AND d.updated_at > ${at - KEPT_MS}`;
       const [count] = await db.all<{ total: number }>(sql`SELECT count(*) AS total FROM checkout_drafts d WHERE ${where}`);
       const { offset, ...paged } = pageAt(count!.total, page, UNFINISHED_PAGE);
       const found = await db.all<Omit<UnfinishedRow, "picked" | "totalAed" | "period" | "set" | "count"> & { period: string | null; set: string | null; count: number | null; planName: string; sizeName: string | null }>(sql`
-        SELECT d.id, d.customer_id AS customerId, c.name AS customerName, ${may.includes("customer:read") ? sql`c.phone` : sql`NULL`} AS phone, d.plan, d.portion, d.meals, d.period_id AS period, d.weekdays AS "set", d.period_count AS count, d.updated_at AS updatedAt, coalesce(p.name, d.plan) AS planName, z.name AS sizeName
-        FROM checkout_drafts d JOIN customers c ON c.id = d.customer_id LEFT JOIN plans p ON p.organization_id = d.organization_id AND p.key = d.plan
+        SELECT d.id, d.customer_id AS customerId, coalesce(c.name, d.name, 'Visitor') AS customerName, ${may.includes("customer:read") ? sql`c.phone` : sql`NULL`} AS phone,
+          ${may.includes("customer:read") ? sql`d.email` : sql`NULL`} AS email, d.plan, d.portion, d.meals, d.period_id AS period, d.weekdays AS "set", d.period_count AS count, d.updated_at AS updatedAt, coalesce(p.name, d.plan) AS planName, z.name AS sizeName
+        FROM checkout_drafts d LEFT JOIN customers c ON c.id = d.customer_id LEFT JOIN plans p ON p.organization_id = d.organization_id AND p.key = d.plan
         LEFT JOIN portion_sizes z ON z.organization_id = d.organization_id AND z.key = d.portion
         WHERE ${where} ORDER BY d.updated_at DESC, d.id LIMIT ${UNFINISHED_PAGE} OFFSET ${offset}`);
       const [prices, times, periods] = await Promise.all([

@@ -4,6 +4,8 @@ import { getDb, type CrmDb } from "../../db/client";
 import { rateLimits, users } from "../../db/schema";
 import type { Env } from "../../env";
 import { requestIp } from "../runtime/platform";
+import { siteOrgId } from "../site-org";
+import { createDraftService } from "../unfinished/service";
 import { checkCustomerOrigin } from "./actor";
 import { createAuth } from "./index";
 import { signUpSchema, type SignUpInput } from "./schemas";
@@ -41,7 +43,7 @@ export async function signUpCustomer(
 ): Promise<SignUpResult> {
   const parsed = signUpSchema.safeParse(input);
   if (!parsed.success) return { ok: false, code: "invalid" };
-  const { email, name, turnstileToken } = parsed.data;
+  const { email, name, turnstileToken, draft } = parsed.data;
   if (!(await verify(turnstileToken, ip))) return { ok: false, code: "captcha" };
   const db = getDb(env);
   // IP first: a refused caller must not use up someone else's address allowance.
@@ -51,6 +53,11 @@ export async function signUpCustomer(
   const now = new Date();
   await db.insert(users).values({ id: newId("usr"), name: name || email, email, createdAt: now, updatedAt: now }).onConflictDoNothing({ target: users.email });
   await (await createAuth(env)).api.sendVerificationOTP({ body: { email, type: "sign-in" } });
+  if (draft) {
+    // After the bot check and the limits, so only a real request leaves a row; a failed save must not fail the sign-in.
+    const org = await siteOrgId(db).catch(() => null);
+    if (org) await createDraftService(db, org).saveGuest(email, name, draft).catch(() => {});
+  }
   return { ok: true };
 }
 

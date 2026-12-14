@@ -1,6 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { NotPorted } from "../../../components/shell/not-ported";
+import { createFileRoute, Outlet } from "@tanstack/react-router";
 
-export const Route = createFileRoute("/app/staff/dispatch")({
-  component: () => <NotPorted title="Dispatch" description="Each day's deliveries, grouped into routes for drivers." />,
-});
+// Each Dispatch page draws its own header.
+export const Route = createFileRoute("/app/staff/dispatch")({ component: Outlet });

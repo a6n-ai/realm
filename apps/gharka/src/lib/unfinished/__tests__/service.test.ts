@@ -122,3 +122,18 @@ test("a pick the period does not offer is not kept", async () => {
   await drafts().save("cus_a", { ...picks, period: undefined });
   expect(await count()).toBe(0);
 });
+
+test("a visitor who never entered their code is kept by email, shown without a customer, and handed over when they sign in", async () => {
+  await drafts().saveGuest("Vee@X.io", "Vee", { ...picks, count: 26 });
+  await drafts().saveGuest("vee@x.io", "", picks);
+  expect(await count()).toBe(1);
+  const [row] = (await later()).rows;
+  expect(row).toMatchObject({ customerId: null, customerName: "Vee", email: "vee@x.io", phone: null, count: 6, totalAed: 540 });
+  // Without customer:read the email stays on the server, and the name does not fall back to it.
+  await drafts().saveGuest("anon@x.io", "", picks);
+  const hidden = await drafts(NOW + 31 * MIN).list({ page: 1 }, []);
+  expect(hidden.rows.map((r) => [r.customerName, r.email])).toEqual(expect.arrayContaining([["Vee", null], ["Visitor", null]]));
+  await drafts().save("cus_a", picks, "VEE@x.io");
+  expect((await later()).rows.map((r) => r.customerId ?? r.email)).toEqual(expect.arrayContaining(["cus_a", "anon@x.io"]));
+  expect(await count()).toBe(2);
+});

@@ -10,7 +10,8 @@ import { type FormEvent, type ReactNode, useState } from "react";
 import { Choice } from "../../../../components/customers/forms";
 import { PageHeader } from "../../../../components/shell/page-header";
 import { errorText } from "../../../../lib/error-copy";
-import { CATEGORY_LABEL, type Category, isDone, type MessageKind, PRIORITIES, PRIORITY_LABEL, STATUS_LABEL, STATUSES, SUBCATEGORIES, type UpdateTicketInput } from "../../../../lib/tickets/schemas";
+import { categoryLabels } from "../../../../lib/tickets/categories";
+import { isDone, type MessageKind, PRIORITIES, PRIORITY_LABEL, STATUS_LABEL, STATUSES, type UpdateTicketInput } from "../../../../lib/tickets/schemas";
 import type { TicketDetail, TicketMessageRow } from "../../../../lib/tickets/service";
 import { addMessageFn, ticketFn, updateTicketFn } from "../../../../lib/tickets/tickets.fns";
 
@@ -118,7 +119,7 @@ function TicketPage() {
   if (!t) return <ErrorState error={new Error("not_found")} errorText={errorText} />;
   const change = (patch: Omit<UpdateTicketInput, "id">) =>
     void runAction(() => updateTicketFn({ data: { id: t.id, ...patch } }), "Ticket updated", () => router.invalidate(), errorText);
-  const sub = t.subcategory ? SUBCATEGORIES[t.category as Category]?.[t.subcategory] : null;
+  const label = categoryLabels(data.categories, t.category, t.subcategory);
   const owners = [{ value: "none", label: "No owner" }, ...data.staff.map((s) => ({ value: s.id, label: s.name }))];
   // An owner who has since left still shows by name.
   if (t.ownerId && !owners.some((o) => o.value === t.ownerId)) owners.push({ value: t.ownerId, label: t.ownerName ?? "Former staff" });
@@ -139,7 +140,7 @@ function TicketPage() {
             <Row label="Owner">
               {data.canUpdate ? <Choice id="tkt-owner" value={t.ownerId ?? "none"} onChange={(owner) => change({ ownerId: owner === "none" ? null : owner })} placeholder="No owner" options={owners} /> : t.ownerName}
             </Row>
-            <Row label="Category">{[CATEGORY_LABEL[t.category as Category] ?? t.category, sub].filter(Boolean).join(", ")}</Row>
+            <Row label="Category">{[label.category, label.subcategory].filter(Boolean).join(", ")}</Row>
             <Row label="Customer">
               <ConsoleLink to={`/app/staff/customers/${t.customerId}`} className="underline-offset-4 hover:underline">
                 {t.customerName}

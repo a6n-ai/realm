@@ -68,16 +68,19 @@ function UnfinishedPage() {
           offset={(data.page - 1) * UNFINISHED_PAGE}
           rowKey={(d) => d.id}
           rowLabel={(d) => d.customerName}
-          rowHref={(d) => ({ to: `/app/staff/customers/${d.customerId}` })}
+          // A visitor who never signed in has no customer page.
+          rowHref={(d) =>
+            d.customerId ? { to: `/app/staff/customers/${d.customerId}` } : { to: "/app/staff/unfinished", search: { page: data.page } }}
           menu={(d) => [
             { label: "Copy estimate link", hidden: !data.canEstimate, onSelect: () => void copyLink(d) },
             { label: "Open WhatsApp", hidden: !d.phone, onSelect: () => void window.open(whatsAppUrl(d.phone!), "_blank", "noopener,noreferrer") },
+            { label: "Email", hidden: !d.email, onSelect: () => void window.open(`mailto:${d.email}`) },
             { label: "Dismiss", hidden: !data.canDismiss, onSelect: () => void runAction(() => dismissDraftFn({ data: { id: d.id } }), "Dismissed", () => router.invalidate(), errorText) },
           ]}
-          empty={<EmptyState icon={ShoppingCartIcon} title="No unfinished checkouts" description="Customers who sign in on the plan page and do not order show up here after 30 minutes." />}
+          empty={<EmptyState icon={ShoppingCartIcon} title="No unfinished checkouts" description="Visitors who ask for a sign-in code on the plan page and do not order show up here after 30 minutes." />}
           columns={[
             { header: "Customer", kind: "name", cell: (d) => d.customerName },
-            { header: "Phone", secondary: true, cell: (d) => d.phone ?? "None" },
+            { header: "Contact", secondary: true, cell: (d) => d.phone ?? (d.customerId ? "None" : `${d.email ?? "Hidden"}, not signed in`) },
             { header: "Picked", secondary: true, cell: (d) => d.picked },
             { header: "Price today", numeric: true, cell: (d) => (d.totalAed === null ? "Not on sale" : formatAed(d.totalAed)) },
             { header: "When", secondary: true, cell: (d) => dateTime.format(d.updatedAt) },

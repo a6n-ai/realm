@@ -10,7 +10,7 @@ import { validate } from "../../schemas";
 import { siteOrgId } from "../../site-org";
 import { currentCustomer } from "../current";
 import { linkedId } from "../customer";
-import { marketingState, setMarketing } from "./marketing";
+import { lastMarketingOff, marketingState, recordMarketingOff, setMarketing } from "./marketing";
 import { addressIdSchema, marketingSchema, profileSchema, saveAddressSchema } from "./schemas";
 import { listAddresses, removeAddress, saveAddress, saveProfile, setDefaultAddress } from "./service";
 
@@ -73,7 +73,10 @@ export const saveProfileFn = createServerFn({ method: "POST" })
 const mailbox = async () => {
   const user = await getSession(env, getRequestHeaders());
   const client = user?.emailVerified ? await suppressionClient(env) : null;
-  return user && client ? { client, email: user.email } : null;
+  if (!user || !client) return null;
+  const { db } = depsFor(env);
+  const org = await siteOrgId(db);
+  return org ? { client, db, org, userId: user.id, email: user.email } : null;
 };
 
 /** Null when there is nothing to show: the account page must load without Relay. */
@@ -81,7 +84,7 @@ export const myMarketingFn = createServerFn({ method: "GET" }).handler(() =>
   open(async () => {
     try {
       const me = await mailbox();
-      return me ? await marketingState(me.client, me.email) : null;
+      return me ? await marketingState(me.client, me.email, await lastMarketingOff(me.db, me.org, me.email)) : null;
     } catch (e) {
       console.error("marketing preference unavailable", e);
       return null;
@@ -95,6 +98,10 @@ export const setMarketingFn = createServerFn({ method: "POST" })
     open(async () => {
       checkCustomerOrigin(env, getRequestHeaders());
       const me = await mailbox();
-      return me ? setMarketing(me.client, me.email, data.on) : null;
+      if (!me) return null;
+      return setMarketing(me.client, me.email, data.on, {
+        at: await lastMarketingOff(me.db, me.org, me.email),
+        record: () => recordMarketingOff(me.db, me.org, me.userId, me.email),
+      });
     }),
   );

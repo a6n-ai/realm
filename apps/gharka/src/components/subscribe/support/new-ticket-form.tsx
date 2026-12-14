@@ -4,13 +4,14 @@ import { useNavigate } from "@tanstack/react-router";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { formatDay, fromIso } from "../../../lib/plan-builder";
 import type { MyPlan } from "../../../lib/subscribe/customer";
-import { openTicketFn } from "../../../lib/subscribe/me.fns";
-import { CATEGORIES, CATEGORY_LABEL, type Category, SUBCATEGORIES } from "../../../lib/tickets/schemas";
+import { openTicketFn, type supportCategoriesFn } from "../../../lib/subscribe/me.fns";
 import { Field } from "../field";
+
+export type SupportCategory = Awaited<ReturnType<typeof supportCategoriesFn>>[number];
 
 const ERRORS = {
   too_many: "You have 10 open requests. Wait for a reply or add to one of them.",
-  invalid: "We could not attach that plan. Remove it and try again.",
+  invalid: "We could not file that. Check the plan and category, then try again.",
   signed_out: "Your session ended. Reload the page and sign in again.",
 };
 
@@ -25,15 +26,16 @@ function Select({ label, value, onChange, children }: { label: string; value: st
   );
 }
 
-export function NewTicketForm({ plans, defaultOrderId, defaultCategory }: { plans: MyPlan[]; defaultOrderId?: string; defaultCategory?: Category }) {
+export function NewTicketForm({ plans, categories, defaultOrderId, defaultCategory }: { plans: MyPlan[]; categories: SupportCategory[]; defaultOrderId?: string; defaultCategory?: string }) {
   const navigate = useNavigate();
   const [v, setV] = useState({
     subject: "",
-    category: (defaultCategory ?? "") as Category | "",
+    category: defaultCategory ?? "",
     subcategory: "",
     orderId: plans.some((p) => p.id === defaultOrderId) ? defaultOrderId! : "",
     body: "",
   });
+  const subs = categories.find((c) => c.key === v.category)?.subcategories ?? [];
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const set = (patch: Partial<typeof v>) => {
@@ -46,12 +48,12 @@ export function NewTicketForm({ plans, defaultOrderId, defaultCategory }: { plan
     const { category, subcategory, orderId } = v;
     if (!v.subject.trim()) return setError("Add a short title.");
     if (!category) return setError("Choose what it is about.");
-    if (!subcategory) return setError("Choose a sub-category.");
+    if (subs.length && !subcategory) return setError("Choose a sub-category.");
     if (!v.body.trim()) return setError("Tell us what happened.");
     setError(null);
     setPending(true);
     try {
-      const res = await openTicketFn({ data: { subject: v.subject, body: v.body, category, subcategory, orderId: orderId || undefined } });
+      const res = await openTicketFn({ data: { subject: v.subject, body: v.body, category, subcategory: subcategory || undefined, orderId: orderId || undefined } });
       if (res.ok) return await navigate({ to: "/app/support/$ticketId", params: { ticketId: res.id } });
       setError(ERRORS[res.code]);
     } catch {
@@ -64,24 +66,24 @@ export function NewTicketForm({ plans, defaultOrderId, defaultCategory }: { plan
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       <Field label="Title" maxLength={160} value={v.subject} onChange={(e) => set({ subject: e.target.value })} />
-      <Select label="What is it about" value={v.category} onChange={(category) => set({ category: category as Category, subcategory: "" })}>
+      <Select label="What is it about" value={v.category} onChange={(category) => set({ category, subcategory: "" })}>
         <option value="" disabled>
           Choose a category
         </option>
-        {CATEGORIES.map((c) => (
-          <option key={c} value={c}>
-            {CATEGORY_LABEL[c]}
+        {categories.map((c) => (
+          <option key={c.key} value={c.key}>
+            {c.name}
           </option>
         ))}
       </Select>
-      {v.category ? (
+      {subs.length ? (
         <Select label="Sub-category" value={v.subcategory} onChange={(subcategory) => set({ subcategory })}>
           <option value="" disabled>
             Choose a sub-category
           </option>
-          {Object.entries(SUBCATEGORIES[v.category]).map(([key, label]) => (
-            <option key={key} value={key}>
-              {label}
+          {subs.map((s) => (
+            <option key={s.key} value={s.key}>
+              {s.name}
             </option>
           ))}
         </Select>

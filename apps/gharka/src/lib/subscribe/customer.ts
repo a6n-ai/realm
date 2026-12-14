@@ -270,12 +270,7 @@ export async function changeMyDay(
   if (input.action === "move" && !input.to) return { ok: false, code: "bad_day" };
   if (input.action === "move") {
     const [day] = await db.all<{ status: string }>(sql`SELECT status FROM deliveries WHERE order_id = ${input.orderId} AND organization_id = ${org} AND date = ${input.date}`);
-    if (day?.status === "paused") {
-      // Checked before resuming, so a refused date leaves the day as it was.
-      if (input.to! <= input.date || !(await orders.moveTargets(input.orderId)).includes(input.to!)) return { ok: false, code: "bad_day" };
-      const back = await orders.resumeDay(input.orderId, input.date, actor, { limited: true });
-      if (!back.ok) return back;
-    }
+    if (day?.status === "paused") return orders.moveMakeup(input.orderId, input.date, input.to!, actor);
   }
   return orders.pauseDay(input.orderId, input.date, actor, { limited: true, to: input.action === "move" ? input.to : undefined });
 }

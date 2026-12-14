@@ -13,16 +13,17 @@ import { useCreate } from "../../../../components/shell/create-dialogs";
 import { PageHeader } from "../../../../components/shell/page-header";
 import { errorText } from "../../../../lib/error-copy";
 import { TICKET_PAGE } from "../../../../lib/tickets/service";
-import { CATEGORIES, CATEGORY_LABEL, type Category, PRIORITIES, PRIORITY_LABEL, type Priority, STATUS_LABEL, TICKET_TABS, type TicketTab } from "../../../../lib/tickets/schemas";
+import { categoryLabels } from "../../../../lib/tickets/categories";
+import { PRIORITIES, PRIORITY_LABEL, type Priority, STATUS_LABEL, TICKET_TABS, type TicketTab } from "../../../../lib/tickets/schemas";
 import { ticketsFn } from "../../../../lib/tickets/tickets.fns";
 import { ListToolbar, type Facet } from "../../../../components/page/list-toolbar";
 import { listSearch } from "../../../../components/page/paging";
 
 type Search = { tab?: TicketTab; q?: string; priority?: string; category?: string; page?: number };
 const TAB_LABEL: Record<TicketTab, string> = { open: "Open", waiting: "Waiting on customer", resolved: "Resolved", all: "All" };
-const FACETS: Facet[] = [
+const facets = (categories: { key: string; name: string }[]): Facet[] => [
   { key: "priority", label: "Priority", options: PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABEL[p] })) },
-  { key: "category", label: "Category", options: CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABEL[c] })) },
+  { key: "category", label: "Category", options: categories.map((c) => ({ value: c.key, label: c.name })) },
 ];
 const when = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Dubai" });
 const crumbs = [{ label: "Tickets" }];
@@ -30,7 +31,7 @@ const crumbs = [{ label: "Tickets" }];
 export const Route = createFileRoute("/app/staff/tickets/")({
   validateSearch: (s: Record<string, unknown>): Search => ({ ...listSearch(s, "priority", "category"), tab: TICKET_TABS.find((t) => t === s.tab) }),
   loaderDeps: ({ search }) => search,
-  loader: ({ deps }) => ticketsFn({ data: { tab: deps.tab ?? "open", q: deps.q, priority: deps.priority as Priority | undefined, category: deps.category as Category | undefined, page: deps.page ?? 1 } }),
+  loader: ({ deps }) => ticketsFn({ data: { tab: deps.tab ?? "open", q: deps.q, priority: deps.priority as Priority | undefined, category: deps.category, page: deps.page ?? 1 } }),
   pendingComponent: () => (
     <>
       <PageHeader title="Tickets" crumbs={crumbs} />
@@ -69,7 +70,7 @@ function TicketsPage() {
   return (
     <>
       <PageHeader title="Tickets" crumbs={crumbs} actions={add} />
-      <TicketsHead counts={data.counts} facets={FACETS} />
+      <TicketsHead counts={data.counts} facets={facets(data.categories)} />
       <Panel>
         <ResourceTable
           label="Tickets"
@@ -88,7 +89,7 @@ function TicketsPage() {
           columns={[
             { header: "Subject", kind: "name", cell: (t) => t.subject },
             { header: "Customer", cell: (t) => t.customerName },
-            { header: "Category", secondary: true, cell: (t) => CATEGORY_LABEL[t.category as Category] ?? t.category },
+            { header: "Category", secondary: true, cell: (t) => categoryLabels(data.categories, t.category, null).category },
             { header: "Status", cell: (t) => <Badge variant={t.status === "open" ? "default" : "secondary"}>{STATUS_LABEL[t.status]}</Badge> },
             { header: "Owner", secondary: true, cell: (t) => t.ownerName ?? "—" },
             { header: "Priority", secondary: true, cell: (t) => (t.priority === "urgent" ? <span className="font-medium text-destructive">{PRIORITY_LABEL[t.priority]}</span> : PRIORITY_LABEL[t.priority]) },

@@ -459,6 +459,35 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       return limited && retry ? this.pauseDay(orderId, date, actor, { limited, retry: false, to }) : { ok: false, code: "not_found" };
     },
 
+    /**
+     * Gives a paused day another make-up date in one write, so a refusal or a failure leaves it as it was.
+     * The day stays paused, so no pause limit applies.
+     */
+    async moveMakeup(orderId: string, date: string, to: string, actor: Actor): Promise<OrderResult> {
+      const [d] = await db.all<Raw>(sql`SELECT d.id, d.status, d.cutoff_at, d.holiday_id, o.status AS order_status, o.delivery_weekdays FROM deliveries d JOIN orders o ON o.id = d.order_id
+        WHERE d.order_id = ${orderId} AND d.date = ${date} AND d.organization_id = ${org}`);
+      if (!d || d.order_status !== "active" || d.status !== "paused") return { ok: false, code: "not_found" };
+      if (d.holiday_id) return { ok: false, code: "invalid" };
+      if (now() >= (d.cutoff_at as number)) return { ok: false, code: "too_late" };
+      if (to <= date || !(await this.moveTargets(orderId)).includes(to)) return { ok: false, code: "bad_day" };
+      const rules = orderRules(await rulesNow(), weekdaysOf(d.delivery_weekdays));
+      const at = now();
+      const still = sql`EXISTS (SELECT 1 FROM deliveries WHERE id = ${d.id} AND status = 'paused' AND cutoff_at > ${at})`;
+      const [upd] = await atomic(db, () => [
+        sql`UPDATE deliveries SET updated_at = ${at}, updated_by = ${actor.userId} WHERE id = ${d.id} AND status = 'paused' AND cutoff_at > ${at}`,
+        // The old make-up day, with any make-up of its own. First, so the same date can be taken again.
+        sql`DELETE FROM deliveries WHERE organization_id = ${org} AND ${still} AND id IN (
+          WITH RECURSIVE chain(id) AS (
+            SELECT id FROM deliveries WHERE makeup_for = ${d.id}
+            UNION ALL SELECT x.id FROM deliveries x JOIN chain ON x.makeup_for = chain.id
+          ) SELECT id FROM chain)`,
+        sql`INSERT INTO deliveries (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, date, status, cutoff_at, makeup_for)
+          SELECT ${newId("dlv")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${orderId}, ${to}, 'scheduled', ${cutoffAt(to, rules)}, ${d.id} WHERE ${still}`,
+        sql`${activity(orderId, actor, "paused", { date, makeup: to })} WHERE ${still}`,
+      ]);
+      return changedRows(upd) ? { ok: true, id: orderId } : { ok: false, code: "not_found" };
+    },
+
     /** Undo a pause before the day's cut-off; its make-up day is taken off the end again. */
     async resumeDay(orderId: string, date: string, actor: Actor, { limited = false } = {}): Promise<OrderResult> {
       const [d] = await db.all<Raw>(sql`SELECT id, status, cutoff_at, holiday_id FROM deliveries WHERE order_id = ${orderId} AND date = ${date} AND organization_id = ${org}`);
