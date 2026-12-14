@@ -83,9 +83,14 @@ export type CustomerDeps = {
 const reachable = (visible: Visible) =>
   sql`(${customerVisible(sql`u.id`, visible)} or (not exists (select 1 from orders uo where uo.user_id = u.id) and not exists (select 1 from member um where um.user_id = u.id)))`;
 
-/** Customer-only creation (no order). Idempotent by phone. `createdBy` is the signed-in staff member, from the session. */
-export async function createCustomer(db: Db, deps: CustomerDeps, createdBy: string | null, contact: { fullName: string; phone: string; email: string }): Promise<{ publicId: string }> {
+/**
+ * Customer-only creation (no order). Idempotent by phone for a customer the actor can reach. A phone held by someone tied to another client is
+ * refused without a hint who: returning their id would hand out an account the actor may not open. `createdBy` is the signed-in staff member.
+ */
+export async function createCustomer(db: Db, deps: CustomerDeps, createdBy: string | null, visible: Visible, contact: { fullName: string; phone: string; email: string }): Promise<{ publicId: string }> {
   const { phone, email } = parseCustomerContact(contact, await deps.phoneCountry());
+  const [held] = await db.all<{ ok: number }>(sql`select ${reachable(visible)} as ok from users u where u.phone = ${phone} limit 1`);
+  if (held && !held.ok) throw new ValidationError("That phone is already in use");
   return { publicId: await provisionCustomerByPhone(db, { fullName: contact.fullName, phone, email }, createdBy) };
 }
 

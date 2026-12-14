@@ -40,6 +40,17 @@ describe("organizations service", () => {
     await expect(addMember(h.db, [b.org.id], a.org.id, a.user.id, "admin")).rejects.toThrow("Organization not found");
   });
 
+  it("a person tied to another client cannot be added as a member, and nothing is written", async () => {
+    const a = await seedOrder(h.db, "active");
+    const b = await seedOrder(h.db, "active");
+    await expect(addMember(h.db, [a.org.id], a.org.id, b.user.id, "admin")).rejects.toThrow("User not found");
+    expect(await listMembershipsForUser(h.db, "all", b.user.id)).toEqual([]);
+    const lone = (await h.db.insert(s.users).values({ email: `lone2-${a.org.id}@example.com`, bauthCreatedAt: new Date(), bauthUpdatedAt: new Date() } as never).returning())[0]!;
+    await addMember(h.db, [a.org.id], a.org.id, lone.id, "admin");
+    await addMember(h.db, [a.org.id], a.org.id, a.user.id, "admin");
+    expect((await listMembers(h.db, "all", a.org.id)).length).toBe(2);
+  });
+
   it("user search never matches a user tied to a hidden organization", async () => {
     const a = await seedOrder(h.db, "active");
     const b = await seedOrder(h.db, "active");
@@ -85,7 +96,9 @@ describe("organization actions", () => {
     const actor = { userId: a.user.id, visible: [a.org.id] };
     expect(await addMemberAction(h.db, actor, guards, {}, a.org.id, b.user.id, "nope")).toEqual({ ok: false, error: "Unknown role." });
     expect(await addMemberAction(h.db, actor, guards, {}, b.org.id, b.user.id, "admin")).toMatchObject({ ok: false });
-    expect(await addMemberAction(h.db, actor, guards, {}, a.org.id, b.user.id, "admin")).toEqual({ ok: true });
+    expect(await addMemberAction(h.db, actor, guards, {}, a.org.id, b.user.id, "admin")).toEqual({ ok: false, error: "User not found" });
+    const lone = (await h.db.insert(s.users).values({ email: `lone3-${a.org.id}@example.com`, bauthCreatedAt: new Date(), bauthUpdatedAt: new Date() } as never).returning())[0]!;
+    expect(await addMemberAction(h.db, actor, guards, {}, a.org.id, lone.id, "admin")).toEqual({ ok: true });
     await expect(searchUsersByEmailAction(h.db, { userId: a.user.id, visible: [] }, guards, "a")).rejects.toThrow();
   });
 });

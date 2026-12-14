@@ -250,7 +250,7 @@ export async function getReferralSummary(db: Db, userId: string, settings: Refer
 
 export type ReferralListRow = {
   publicId: string;
-  referrer: { publicId: string; name: string | null; email: string };
+  /** `publicId` is null for a referrer outside the viewer's clients. */ referrer: { publicId: string | null; name: string | null; email: string };
   friend: { publicId: string; name: string | null; email: string };
   status: ReferralFriendStatus;
   referrerCoins: number;
@@ -280,8 +280,8 @@ export async function listReferrals(db: Db, visible: Visible, opts: { status?: R
     total: Number(counted?.total ?? 0),
     rows: rows.map((r) => ({
       publicId: r.id,
-      // A referrer outside the viewer's clients shows as a short name only: no email, and the search never matched on them.
-      referrer: r.rSeen ? { publicId: r.rId, name: r.rName, email: r.rEmail } : { publicId: r.rId, name: shortName(r.rName), email: "" },
+      // A referrer outside the viewer's clients is not identified at all: no id, name or email, and the search never matched on them.
+      referrer: r.rSeen ? { publicId: r.rId, name: r.rName, email: r.rEmail } : { publicId: null, name: null, email: "" },
       friend: { publicId: r.fId, name: r.fName, email: r.fEmail },
       status: r.status,
       referrerCoins: r.referrerCoins,

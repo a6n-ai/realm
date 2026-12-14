@@ -55,6 +55,43 @@ describe("admin writes", () => {
   });
 });
 
+describe("account-wide writes", () => {
+  it("a person who is also a member of another client, or a platform admin, is out of reach of a staff member who sees only one", async () => {
+    const a = await seedOrder(h.db, "active");
+    const b = await seedOrder(h.db, "active");
+    await h.db.insert(s.member).values({ organizationId: b.org.id, userId: a.user.id, role: "admin" } as never);
+    await withSession(a.user.id);
+    const mine = staffOf(a.org.id);
+    for (const op of [
+      () => setStatus(h.db, deps, mine, a.user.id, "suspended"),
+      () => updateUser(h.db, deps, mine, a.user.id, { name: "Hijack" }),
+      () => softDelete(h.db, deps, mine, a.user.id),
+      () => updateContact(h.db, deps, { kind: "staff", ...mine }, a.user.id, { email: "new-a@example.com" }),
+    ]) await expect(op()).rejects.toThrow("User not found");
+    expect(await user(a.user.id)).toMatchObject({ status: "active", email: a.user.email });
+    expect(await sessions(a.user.id)).toHaveLength(1);
+    await setStatus(h.db, deps, staffOf(a.org.id, b.org.id), a.user.id, "inactive");
+    expect((await user(a.user.id)).status).toBe("inactive");
+
+    const boss = await seedOrder(h.db, "active");
+    await h.db.update(s.users).set({ platformRole: "super_admin" } as never).where(eq(s.users.id, boss.user.id));
+    await expect(setStatus(h.db, deps, staffOf(boss.org.id), boss.user.id, "suspended")).rejects.toThrow("User not found");
+    await setStatus(h.db, deps, { userId: "usr-root", visible: "all" }, boss.user.id, "inactive");
+  });
+
+  it("a staff email change moves only the pending invites of their own clients", async () => {
+    const a = await seedOrder(h.db, "active");
+    const b = await seedOrder(h.db, "active");
+    await h.db.update(s.users).set({ role: "member" } as never).where(eq(s.users.id, a.user.id));
+    const inv = (organizationId: string) => ({ email: a.user.email!, organizationId, role: "admin", status: "pending", expiresAt: new Date(Date.now() + 1e6), inviterId: a.user.id });
+    await h.db.insert(s.invitation).values([inv(a.org.id), inv(b.org.id)] as never);
+    await updateContact(h.db, deps, { kind: "staff", ...staffOf(a.org.id) }, a.user.id, { email: `moved-${a.org.id.toLowerCase()}@example.com` });
+    const rows = await h.db.select().from(s.invitation).where(eq(s.invitation.inviterId, a.user.id));
+    expect(rows.find((r) => r.organizationId === a.org.id)!.email).toBe(`moved-${a.org.id.toLowerCase()}@example.com`);
+    expect(rows.find((r) => r.organizationId === b.org.id)!.email).toBe(a.user.email);
+  });
+});
+
 describe("updateContact", () => {
   it("names the holder only to staff who can see them, never to self-service or an outside admin", async () => {
     const a = await seedOrder(h.db, "active");

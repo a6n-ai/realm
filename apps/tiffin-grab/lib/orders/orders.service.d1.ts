@@ -128,14 +128,18 @@ export async function listOrderActivities(db: Db, orderId: string, visible: Visi
   return withoutPaymentActivity(rows, finance);
 }
 
-/** The customer's own activity: `customerId` is the signed-in user's id, resolved by the caller. */
-export async function listCustomerOrderActivities(db: Db, customerId: string, { finance }: { finance: boolean }) {
+/**
+ * One customer's activity. `customerId` is the signed-in user's id for the customer's own view (pass "all": there is no staff scope to apply),
+ * or the customer a staff member opened, with the organizations they may see: orders of other clients are never listed.
+ */
+export async function listCustomerOrderActivities(db: Db, customerId: string, { finance }: { finance: boolean }, visible: Visible) {
+  if (noVisibleOrgs(visible)) return [];
   const rows = await db.select({
     publicId: s.orderActivities.id, type: s.orderActivities.type, note: s.orderActivities.note, fromStatus: s.orderActivities.fromStatus, toStatus: s.orderActivities.toStatus,
     createdAt: s.orderActivities.createdAt, createdBy: s.orderActivities.createdBy, actorName: s.users.name, actorEmail: s.users.email, actorRole: s.users.role,
     orderPublicId: s.orders.id, deploymentId: s.orders.deploymentId,
   }).from(s.orderActivities).innerJoin(s.orders, eq(s.orders.id, s.orderActivities.orderId)).leftJoin(s.users, eq(s.orderActivities.createdBy, s.users.id))
-    .where(eq(s.orders.userId, customerId)).orderBy(desc(s.orderActivities.createdAt), sql`${s.orderActivities}.rowid desc`);
+    .where(and(eq(s.orders.userId, customerId), orgScope(s.orders.organizationId, visible))).orderBy(desc(s.orderActivities.createdAt), sql`${s.orderActivities}.rowid desc`);
   return withoutPaymentActivity(rows, finance);
 }
 

@@ -36,8 +36,12 @@ describe("customers", () => {
     expect(await findExistingByContact(h.db, [a.org.id], "+14035550222")).toBeNull();
     expect(await findExistingByContact(h.db, [a.org.id], "+14035550111")).toEqual({ publicId: a.user.id, fullName: "Zed Visible" });
 
-    const made = await createCustomer(h.db, cdeps, null, { fullName: "New Person", phone: "403 555 0333", email: `new-${a.org.id.toLowerCase()}@example.com` });
-    expect((await createCustomer(h.db, cdeps, null, { fullName: "New Person", phone: "403 555 0333", email: `new-${a.org.id.toLowerCase()}@example.com` })).publicId).toBe(made.publicId);
+    const made = await createCustomer(h.db, cdeps, null, [a.org.id], { fullName: "New Person", phone: "403 555 0333", email: `new-${a.org.id.toLowerCase()}@example.com` });
+    expect((await createCustomer(h.db, cdeps, null, [a.org.id], { fullName: "New Person", phone: "403 555 0333", email: `new-${a.org.id.toLowerCase()}@example.com` })).publicId).toBe(made.publicId);
+    // A phone held by someone tied to another client is refused without saying who.
+    const other = await seedOrder(h.db, "active");
+    await h.db.update(s.users).set({ phone: "+14035550777" } as never).where(eq(s.users.id, other.user.id));
+    await expect(createCustomer(h.db, cdeps, null, [a.org.id], { fullName: "Dup", phone: "403 555 0777", email: "dup-x@example.com" })).rejects.toThrow("That phone is already in use");
     expect((await searchCustomers(h.db, [a.org.id], "new person")).map((r) => r.publicId)).toEqual([made.publicId]);
 
     await h.db.update(s.users).set({ role: "admin" }).where(eq(s.users.id, a.user.id));
@@ -91,8 +95,8 @@ describe("account actions", () => {
 
   it("customers update their own contact and preferences; staff accounts are refused", async () => {
     const m = await seedOrder(h.db, "active");
-    await updateMyContact(h.db, udeps, m.user.id, { phone: "403 555 0444" });
-    expect((await user(m.user.id)).phone).toBe("+14035550444");
+    await updateMyContact(h.db, udeps, m.user.id, { phone: "403 555 0888" });
+    expect((await user(m.user.id)).phone).toBe("+14035550888");
     await updateMyPreferences(h.db, udeps, m.user.id, { notifySms: true });
     expect((await user(m.user.id)).notifySms).toBe(true);
     await h.db.update(s.users).set({ role: "admin" }).where(eq(s.users.id, m.user.id));

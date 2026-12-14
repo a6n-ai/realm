@@ -92,10 +92,19 @@ export async function listMembers(db: Db, visible: Visible, organizationId: stri
 
 export type MemberRole = string;
 
-/** Idempotent: the unique (org, user) index makes a repeat or a concurrent add a no-op. The org must be visible. */
+/** The people an add-member action may reach: customers or members of the actor's clients, and people with no client tie at all. */
+const addableUser = (visible: Visible) => {
+  const untied = sql`(not exists (select 1 from orders uo where uo.user_id = ${s.users.id}) and not exists (select 1 from member um where um.user_id = ${s.users.id}))`;
+  return sql`(${customerVisible(sql`${s.users.id}`, visible)} or ${untied})`;
+};
+
+/**
+ * Idempotent: the unique (org, user) index makes a repeat or a concurrent add a no-op. The org must be visible, and so must the person: one
+ * tied to another client reads as "User not found", exactly as `searchUsersByEmail` never lists them.
+ */
 export async function addMember(db: Db, visible: Visible, organizationId: string, userId: string, role: MemberRole): Promise<void> {
   if (!sees(visible, organizationId)) throw new NotFoundError("Organization not found");
-  const [u] = await db.select({ id: s.users.id }).from(s.users).where(eq(s.users.id, userId)).limit(1);
+  const [u] = await db.select({ id: s.users.id }).from(s.users).where(and(eq(s.users.id, userId), addableUser(visible))).limit(1);
   if (!u) throw new Error("User not found");
   await db.insert(s.member).values({ organizationId, userId, role } as never).onConflictDoNothing();
 }
@@ -115,9 +124,8 @@ export async function searchUsersByEmail(db: Db, visible: Visible, query: string
   const trimmed = query.trim();
   if (!trimmed || noVisibleOrgs(visible)) return [];
   const needle = `%${trimmed.toLowerCase().replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
-  const untied = sql`(not exists (select 1 from orders uo where uo.user_id = ${s.users.id}) and not exists (select 1 from member um where um.user_id = ${s.users.id}))`;
   const rows = await db.select({ publicId: s.users.id, email: s.users.email }).from(s.users)
-    .where(and(sql`lower(${s.users.email}) like ${needle} escape '\\'`, sql`(${customerVisible(sql`${s.users.id}`, visible)} or ${untied})`)).limit(8);
+    .where(and(sql`lower(${s.users.email}) like ${needle} escape '\\'`, addableUser(visible))).limit(8);
   return rows.filter((r): r is UserSearchRow => r.email !== null);
 }
 

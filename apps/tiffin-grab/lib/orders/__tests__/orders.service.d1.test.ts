@@ -6,7 +6,7 @@ import { seedOrder } from "@/db/d1/spike/seed";
 import * as s from "@/db/d1/schema";
 import { NOW_2029, seedRows, testDeps } from "@/lib/deliveries/__tests__/calendar-fixture";
 import {
-  activateOrder, cancelOrder, changeEatingDays, changeStartDate, countMigratedWaiting, listOrderActivities, readOrder, startAllMigrated, startChangeBlocker, startMigrated,
+  activateOrder, cancelOrder, changeEatingDays, changeStartDate, countMigratedWaiting, listCustomerOrderActivities, listOrderActivities, readOrder, startAllMigrated, startChangeBlocker, startMigrated,
   START_PAST_CUTOFF, type OrdersOutside, type StaffActor,
 } from "../orders.service.d1";
 
@@ -128,5 +128,17 @@ describe("readOrder / cancelOrder", () => {
     expect((await orderOf(m.order.id)).status).toBe("active");
     await cancelOrder(h.db, staffOf(m.org.id), m.order.id);
     expect((await orderOf(m.order.id)).status).toBe("cancelled");
+  });
+});
+
+describe("listCustomerOrderActivities", () => {
+  it("lists only orders of the organizations the viewer may see", async () => {
+    const m = await seedOrder(h.db, "active");
+    await h.db.insert(s.orderActivities).values({ orderId: m.order.id, organizationId: m.org.id, type: "note", note: "hello" } as never);
+    const rows = (v: Parameters<typeof listCustomerOrderActivities>[3]) => listCustomerOrderActivities(h.db, m.user.id, { finance: true }, v);
+    expect((await rows("all")).map((r) => r.note)).toContain("hello");
+    expect((await rows([m.org.id])).map((r) => r.note)).toContain("hello");
+    expect(await rows(["org_other"])).toEqual([]);
+    expect(await rows([])).toEqual([]);
   });
 });

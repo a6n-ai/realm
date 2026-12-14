@@ -5,7 +5,7 @@
 // Passwords, the phone country and the side effects (audit, caches, group sync) are injected: they are not the database's.
 import { AuthError, NotFoundError, ValidationError, pinSchema } from "@foundry/commons";
 import { makePublicId } from "@foundry/database";
-import { and, eq, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, ne, sql, type SQL } from "drizzle-orm";
 import type { Country as CountryCode } from "react-phone-number-input";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
@@ -57,6 +57,21 @@ async function visibleUser(db: Db, actor: StaffActor, id: string) {
   return row;
 }
 
+/**
+ * For writes that reach the whole account (profile, status, sessions, contact, delete). `visibleUser` only proves the person is a customer
+ * or member of one of the actor's clients; the write itself lands on every client they belong to. So someone who is also a member of a client
+ * outside `visible`, or a platform admin, is out of reach (reads as not found), whoever the actor is.
+ */
+async function manageableUser(db: Db, actor: StaffActor, id: string) {
+  const row = await visibleUser(db, actor, id);
+  if (actor.visible === "all") return row;
+  if (row.platformRole === "super_admin") throw new NotFoundError("User not found");
+  const orgs = sql.join((actor.visible as string[]).map((o) => sql`${o}`), sql`, `);
+  const [outside] = await db.all<{ x: number }>(sql`SELECT 1 AS x FROM member WHERE user_id = ${id} AND organization_id NOT IN (${orgs}) LIMIT 1`);
+  if (outside) throw new NotFoundError("User not found");
+  return row;
+}
+
 async function write(db: Db, d: UserDeps, id: string, patch: Record<string, unknown>, extra: Stmt[] = [], opts: { guardSql?: string; guardParams?: unknown[] } = {}) {
   const stmts: Stmt[] = [
     guard(opts.guardSql ?? "EXISTS (SELECT 1 FROM users WHERE id = ?)", opts.guardParams ?? [id]),
@@ -70,7 +85,7 @@ async function write(db: Db, d: UserDeps, id: string, patch: Record<string, unkn
 }
 
 export async function updateUser(db: Db, d: UserDeps, actor: StaffActor, id: string, patch: Record<string, unknown>) {
-  await visibleUser(db, actor, id);
+  await manageableUser(db, actor, id);
   const row = await write(db, d, id, { ...pickUserWritable(patch), updatedBy: actor.userId });
   await safely(d, "staff", d.staffChanged);
   return row;
@@ -78,7 +93,7 @@ export async function updateUser(db: Db, d: UserDeps, actor: StaffActor, id: str
 
 /** Clears passwordSet so the dashboard routes the invitee to /set-password; outside the writable whitelist on purpose. */
 export async function markPasswordUnset(db: Db, d: UserDeps, actor: StaffActor, id: string): Promise<void> {
-  await visibleUser(db, actor, id);
+  await manageableUser(db, actor, id);
   await write(db, d, id, { passwordSet: false, updatedBy: actor.userId });
 }
 
@@ -87,14 +102,14 @@ export async function markPasswordUnset(db: Db, d: UserDeps, actor: StaffActor, 
  * (the login gate only runs when a session is created).
  */
 export async function setStatus(db: Db, d: UserDeps, actor: StaffActor, id: string, status: "active" | "inactive" | "suspended") {
-  await visibleUser(db, actor, id);
+  await manageableUser(db, actor, id);
   const row = await write(db, d, id, { status, updatedBy: actor.userId }, status === "active" ? [] : [db.delete(s.session).where(eq(s.session.userId, id))]);
   await safely(d, "staff", d.staffChanged);
   return row;
 }
 
 export async function revokeSessions(db: Db, actor: StaffActor, id: string): Promise<void> {
-  await visibleUser(db, actor, id);
+  await manageableUser(db, actor, id);
   await db.delete(s.session).where(eq(s.session.userId, id));
 }
 
@@ -103,7 +118,7 @@ export async function revokeSessions(db: Db, actor: StaffActor, id: string): Pro
  * `.invalid` address that frees the real one). Business rows are kept.
  */
 export async function softDelete(db: Db, d: UserDeps, actor: StaffActor, id: string) {
-  await visibleUser(db, actor, id);
+  await manageableUser(db, actor, id);
   const row = await write(db, d, id, { status: "deleted", email: `deleted-${id}@deleted.invalid`, phone: null, updatedBy: actor.userId }, [db.delete(s.session).where(eq(s.session.userId, id))]);
   await safely(d, "groups", () => d.syncGroups?.(id));
   await safely(d, "staff", d.staffChanged);
@@ -136,8 +151,11 @@ async function assertFree(db: Db, actor: ContactActor, id: string, field: "phone
   throw new ContactTakenError(`That ${field} is already in use by ${[clash.name, clash.email ?? clash.phone, clash.id].filter(Boolean).join(" · ")}`, { publicId: clash.id, role: clash.role });
 }
 
+/** A staff member moves only the pending invites of their own clients; the person's own change moves them all. */
+const invitationScope = (actor: ContactActor): SQL => (actor.kind === "staff" && actor.visible !== "all" ? inArray(s.invitation.organizationId, actor.visible) : sql`1 = 1`);
+
 export async function updateContact(db: Db, d: UserDeps, actor: ContactActor, id: string, input: { phone?: string; email?: string }) {
-  const current = actor.kind === "self" ? (actor.userId === id ? await loadUser(db, id) : undefined) : await visibleUser(db, actor, id);
+  const current = actor.kind === "self" ? (actor.userId === id ? await loadUser(db, id) : undefined) : await manageableUser(db, actor, id);
   if (!current) throw new ValidationError("User not found");
   const patch: { phone?: string | null; email?: string | null; emailVerified?: boolean } = {};
   if (input.phone !== undefined) {
@@ -164,7 +182,7 @@ export async function updateContact(db: Db, d: UserDeps, actor: ContactActor, id
   const emailChanged = patch.email !== undefined && patch.email !== current.email;
   if (emailChanged) patch.emailVerified = false;
   const extra: Stmt[] = emailChanged && current.email && patch.email
-    ? [db.update(s.invitation).set({ email: patch.email }).where(and(eq(s.invitation.email, current.email), eq(s.invitation.status, "pending")))]
+    ? [db.update(s.invitation).set({ email: patch.email }).where(and(eq(s.invitation.email, current.email), eq(s.invitation.status, "pending"), invitationScope(actor)))]
     : [];
   let row;
   try {

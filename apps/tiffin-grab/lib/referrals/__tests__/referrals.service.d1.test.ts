@@ -162,7 +162,7 @@ describe("readers", () => {
     // The referrer belongs to another client: the friend's staff see the friend, not who referred them, and never the referrer's email.
     const info = await svc.getReferralInfo(h.db, [f.org.id], f.user.id);
     expect(info.referredBy).toBeNull();
-    expect(mine.rows[0]!.referrer.email).toBe("");
+    expect(mine.rows[0]!.referrer).toEqual({ publicId: null, name: null, email: "" });
     expect((await svc.listReferrals(h.db, [f.org.id], { page: 0, pageSize: 5, search: r.user.email! })).total).toBe(0);
     expect((await svc.getReferralInfo(h.db, "all", f.user.id)).referredBy?.publicId).toBe(r.user.id);
     expect((await svc.listReferrals(h.db, "all", { page: 0, pageSize: 5 })).rows.find((x) => x.friend.publicId === f.user.id)!.referrer.email).toBe(r.user.email);

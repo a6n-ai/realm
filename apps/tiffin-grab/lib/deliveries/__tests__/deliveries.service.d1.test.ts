@@ -30,8 +30,8 @@ describe("readers", () => {
 
   it("looks up a delivery's order, and small helpers behave", async () => {
     const { order, rows: [a] } = await seedRows(h.db, [{ date: "2030-01-07" }]);
-    expect(await orderIdOfDelivery(h.db, a!.id)).toBe(order.id);
-    await expect(orderIdOfDelivery(h.db, "nope")).rejects.toThrow(/Delivery not found/);
+    expect(await orderIdOfDelivery(h.db, a!.id, "all")).toBe(order.id);
+    await expect(orderIdOfDelivery(h.db, "nope", "all")).rejects.toThrow(/Delivery not found/);
     expect(isAdminDeliveryStatus("delivered")).toBe(true);
     expect(isAdminDeliveryStatus("x")).toBe(false);
     expect(() => assertMutable({ cutoffAt: NOW - 1 }, NOW)).toThrow(/locked/);
@@ -53,14 +53,25 @@ describe("writers through the service entry point", () => {
 
   it("the admin override flips a day to on hold, and a paused day before cutoff is resumed through the pause code", async () => {
     const { order, rows: [a, b] } = await seedRows(h.db, [{ date: "2030-01-07", cutoffAt: FUTURE }, { date: "2030-01-08", cutoffAt: FUTURE }]);
-    const held = await adminSetDeliveryStatus(h.db, a!.id, "not_delivered", "usr_x", deps, NOW);
+    const held = await adminSetDeliveryStatus(h.db, a!.id, "not_delivered", "usr_x", "all", deps, NOW);
     expect(held.resumed).toBeNull();
     expect((await row(a!.id)).status).toBe("skipped");
     await pauseDays(h.db, order.id, ["2030-01-08"], null, deps, NOW);
     expect((await row(b!.id)).status).toBe("paused");
-    const back = await adminSetDeliveryStatus(h.db, b!.id, "upcoming", "usr_x", deps, NOW);
+    const back = await adminSetDeliveryStatus(h.db, b!.id, "upcoming", "usr_x", "all", deps, NOW);
     expect(back.resumed?.restoreDates).toEqual(["2030-01-08"]);
     expect((await row(b!.id)).status).toBe("scheduled");
-    await expect(adminSetDeliveryStatus(h.db, "nope", "upcoming", null, deps, NOW)).rejects.toThrow(/Delivery not found/);
+    await expect(adminSetDeliveryStatus(h.db, "nope", "upcoming", null, "all", deps, NOW)).rejects.toThrow(/Delivery not found/);
+  });
+
+  it("a delivery of an organization the caller cannot see reads as not found and is left untouched", async () => {
+    const { org, rows: [a] } = await seedRows(h.db, [{ date: "2030-01-07", cutoffAt: FUTURE }]);
+    for (const visible of [[], ["org_other"]]) {
+      await expect(orderIdOfDelivery(h.db, a!.id, visible)).rejects.toThrow(/Delivery not found/);
+      await expect(adminSetDeliveryStatus(h.db, a!.id, "not_delivered", "usr_x", visible, deps, NOW)).rejects.toThrow(/Delivery not found/);
+    }
+    expect((await row(a!.id)).status).toBe("scheduled");
+    await adminSetDeliveryStatus(h.db, a!.id, "not_delivered", "usr_x", [org.id], deps, NOW);
+    expect((await row(a!.id)).status).toBe("skipped");
   });
 });

@@ -9,6 +9,8 @@ import * as s from "@/db/d1/schema";
 import { csvCell } from "@/lib/csv-cell";
 import { formatEpoch } from "@/lib/format/datetime";
 import { chunks, commit, type Stmt } from "@/lib/menu/batch.d1";
+import { customerVisible } from "@/lib/tenant/customer-scope.d1";
+import type { Visible } from "@/lib/tenant/org-scope";
 
 /**
  * D1 customer groups. Left out because they write Relay's own tables (contact lists, campaigns), which are not in this database:
@@ -55,6 +57,23 @@ async function groupById(db: Db, id: string) {
   return g;
 }
 
+/**
+ * Groups are global (no organization column), so the customers in them are what gets scoped: staff add, read, email and pay only the
+ * customers `visible` reaches. Which of `userIds` those are.
+ */
+async function visibleOf(db: Db, userIds: string[], visible: Visible): Promise<Set<string>> {
+  const out = new Set<string>();
+  for (const slice of chunks(userIds)) {
+    const rows = await db.all<{ id: string }>(sql`SELECT u.id FROM users u WHERE u.id IN (${sql.join(slice.map((u) => sql`${u}`), sql`, `)}) AND ${customerVisible(sql`u.id`, visible)}`);
+    for (const r of rows) out.add(r.id);
+  }
+  return out;
+}
+
+async function assertAllVisible(db: Db, userIds: string[], visible: Visible): Promise<void> {
+  if ((await visibleOf(db, userIds, visible)).size !== userIds.length) throw new ValidationError("Some of these customers can't be used");
+}
+
 const recount = (db: Db, groupId: string) =>
   db.update(s.customerGroups).set({ memberCount: sql`(select count(*) from coin_grant_group_members where group_id = ${groupId})` } as never).where(eq(s.customerGroups.id, groupId));
 
@@ -71,10 +90,12 @@ export async function createCustomerGroup(
   db: Db,
   input: { name: string; filters: Record<string, unknown>; userIds: string[] },
   actorId: string | null,
+  visible: Visible,
   fx: GroupEffects = {},
 ): Promise<{ publicId: string; warning?: string }> {
   const userIds = [...new Set(input.userIds)];
   if (userIds.length === 0) throw new ValidationError("Pick at least one customer");
+  await assertAllVisible(db, userIds, visible);
   const at = fx.now ?? Date.now();
   const id = newGroupId();
   await commit(db, [
@@ -84,14 +105,17 @@ export async function createCustomerGroup(
   return { publicId: id, warning: await fx.syncList?.(id) };
 }
 
-export async function addGroupMembers(db: Db, groupId: string, userIds: string[], fx: GroupEffects = {}): Promise<{ warning?: string }> {
+export async function addGroupMembers(db: Db, groupId: string, userIds: string[], visible: Visible, fx: GroupEffects = {}): Promise<{ warning?: string }> {
   const g = await groupById(db, groupId);
-  await commit(db, [...memberInserts(db, g.id, [...new Set(userIds)], null, fx.now ?? Date.now()), recount(db, g.id)], () => new ValidationError("Members could not be added"));
+  const ids = [...new Set(userIds)];
+  await assertAllVisible(db, ids, visible);
+  await commit(db, [...memberInserts(db, g.id, ids, null, fx.now ?? Date.now()), recount(db, g.id)], () => new ValidationError("Members could not be added"));
   return { warning: await fx.syncList?.(groupId) };
 }
 
-export async function removeGroupMember(db: Db, groupId: string, userId: string, fx: GroupEffects = {}): Promise<{ warning?: string }> {
+export async function removeGroupMember(db: Db, groupId: string, userId: string, visible: Visible, fx: GroupEffects = {}): Promise<{ warning?: string }> {
   const g = await groupById(db, groupId);
+  await assertAllVisible(db, [userId], visible);
   await commit(db, [db.delete(s.customerGroupMembers).where(and(eq(s.customerGroupMembers.groupId, g.id), eq(s.customerGroupMembers.userId, userId))), recount(db, g.id)], () => new ValidationError("Member could not be removed"));
   return { warning: await fx.syncList?.(groupId) };
 }
@@ -234,9 +258,9 @@ export async function customerGroupStats(db: Db, r: EpochRange, { wallet }: { wa
   return { groups, members, actions: a!.actions, coinsViaGroups: wallet ? a!.coins : 0, emailsSent: a!.emails };
 }
 
-async function memberDetails(db: Db, groupId: string, perms: { wallet: boolean; finance: boolean }, fx: GroupEffects): Promise<GroupMember[]> {
+async function memberDetails(db: Db, groupId: string, perms: { wallet: boolean; finance: boolean }, visible: Visible, fx: GroupEffects): Promise<GroupMember[]> {
   const base = await db.select({ id: s.users.id, publicId: s.users.id, name: s.users.name, email: s.users.email, phone: s.users.phone, notifyEmail: s.users.notifyEmail })
-    .from(s.customerGroupMembers).innerJoin(s.users, eq(s.users.id, s.customerGroupMembers.userId)).where(eq(s.customerGroupMembers.groupId, groupId)).orderBy(s.users.name);
+    .from(s.customerGroupMembers).innerJoin(s.users, eq(s.users.id, s.customerGroupMembers.userId)).where(and(eq(s.customerGroupMembers.groupId, groupId), customerVisible(sql`${s.users.id}`, visible))).orderBy(s.users.name);
   // Revenue/first order/last tiffin come from the payout stats; members who never ordered are absent there, so they fall back to blanks.
   const stats = (await fx.payoutStats?.(base.map((u) => u.id))) ?? new Map();
   const coins = perms.wallet && base.length ? await balances(db, base.map((u) => u.id), fx.now ?? Date.now()) : new Map<string, number>();
@@ -258,18 +282,20 @@ async function balances(db: Db, userIds: string[], now: number): Promise<Map<str
   return out;
 }
 
-export async function getCustomerGroup(db: Db, id: string, perms: { wallet: boolean; finance: boolean }, fx: GroupEffects = {}): Promise<{
+export async function getCustomerGroup(db: Db, id: string, perms: { wallet: boolean; finance: boolean }, visible: Visible, fx: GroupEffects = {}): Promise<{
   group: CustomerGroupRow & { filters: Record<string, unknown>; contactListPublicId: string | null };
   members: GroupMember[];
 } | null> {
   const [row] = await groupQuery(db).where(eq(s.customerGroups.id, id));
   if (!row) return null;
-  return { group: { ...toRow(row), filters: row.filters, contactListPublicId: row.contactListPublicId }, members: await memberDetails(db, row.id, perms, fx) };
+  const members = await memberDetails(db, row.id, perms, visible, fx);
+  // The count shown is of the members this viewer may see, never the whole group's.
+  return { group: { ...toRow(row), memberCount: members.length, filters: row.filters, contactListPublicId: row.contactListPublicId }, members };
 }
 
 // Revenue is finance data: the column is written only when the caller holds finance:read.
-export async function groupMembersCsv(db: Db, groupId: string, perms: { finance: boolean }, fx: GroupEffects = {}): Promise<string> {
-  const detail = await getCustomerGroup(db, groupId, { wallet: false, finance: perms.finance }, fx);
+export async function groupMembersCsv(db: Db, groupId: string, perms: { finance: boolean }, visible: Visible, fx: GroupEffects = {}): Promise<string> {
+  const detail = await getCustomerGroup(db, groupId, { wallet: false, finance: perms.finance }, visible, fx);
   if (!detail) throw new ValidationError("Group not found");
   const lines = [
     ["Name", "Email", "Phone", ...(perms.finance ? ["Revenue"] : []), "Ordering since", "Last tiffin"],
@@ -342,12 +368,16 @@ export async function giveGroupCoins(
   groupId: string,
   input: { coins: number; memo?: string },
   actorId: string | null,
+  visible: Visible,
   fx: GroupEffects = {},
 ): Promise<{ actionPublicId: string; awarded: number; capped: number }> {
   if (!Number.isInteger(input.coins) || input.coins <= 0) throw new ValidationError("Coins must be at least 1");
   const g = await groupById(db, groupId);
   const memo = input.memo?.trim() || null;
-  const userIds = (await db.select({ userId: s.customerGroupMembers.userId }).from(s.customerGroupMembers).where(eq(s.customerGroupMembers.groupId, g.id))).map((r) => r.userId);
+  // Only members this staff member can see are paid; the rest of a shared group are left alone, not named.
+  const members = (await db.select({ userId: s.customerGroupMembers.userId }).from(s.customerGroupMembers).where(eq(s.customerGroupMembers.groupId, g.id))).map((r) => r.userId);
+  const seen = await visibleOf(db, members, visible);
+  const userIds = members.filter((u) => seen.has(u));
   if (userIds.length === 0) throw new ValidationError("Group has no members");
 
   const at = fx.now ?? Date.now();
@@ -384,9 +414,12 @@ export async function coinsAction(db: Db, actionId: string) {
   return { action: a, awarded: r.awardedUserIds ?? [], capped: r.cappedUserIds ?? [] };
 }
 
-export async function getCoinsActionMembers(db: Db, actionId: string): Promise<{ publicId: string; name: string | null; email: string | null; status: "awarded" | "capped" }[]> {
+export async function getCoinsActionMembers(db: Db, actionId: string, visible: Visible): Promise<{ publicId: string; name: string | null; email: string | null; status: "awarded" | "capped" }[]> {
   const { awarded, capped } = await coinsAction(db, actionId);
-  const ids = [...awarded, ...capped];
+  const all = [...awarded, ...capped];
+  if (all.length === 0) return [];
+  const seen = await visibleOf(db, all, visible);
+  const ids = all.filter((u) => seen.has(u));
   if (ids.length === 0) return [];
   const rows = (await Promise.all(chunks(ids).map((c) => db.select({ id: s.users.id, publicId: s.users.id, name: s.users.name, email: s.users.email }).from(s.users).where(inArray(s.users.id, c))))).flat()
     .sort((a, b) => (a.name ?? "").localeCompare(b.name ?? ""));
@@ -395,10 +428,10 @@ export async function getCoinsActionMembers(db: Db, actionId: string): Promise<{
 }
 
 /** Members a Relay contact-list sync should hold: opted in, with an email, not deleted. */
-export async function emailableMembers(db: Db, groupId: string): Promise<{ name: string | null; email: string }[]> {
+export async function emailableMembers(db: Db, groupId: string, visible: Visible): Promise<{ name: string | null; email: string }[]> {
   const rows = await db.select({ name: s.users.name, email: s.users.email, notifyEmail: s.users.notifyEmail })
     .from(s.customerGroupMembers).innerJoin(s.users, eq(s.users.id, s.customerGroupMembers.userId))
-    .where(and(eq(s.customerGroupMembers.groupId, groupId), ne(s.users.status, "deleted")));
+    .where(and(eq(s.customerGroupMembers.groupId, groupId), ne(s.users.status, "deleted"), customerVisible(sql`${s.users.id}`, visible)));
   return rows.filter((u) => u.notifyEmail && u.email?.trim()).map((u) => ({ name: u.name, email: u.email!.trim() }));
 }
 

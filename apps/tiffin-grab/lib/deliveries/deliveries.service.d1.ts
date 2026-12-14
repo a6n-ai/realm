@@ -52,10 +52,14 @@ export async function listDeliveries(db: Db, orderId: string, visible: Visible):
   return db.select().from(s.deliveries).where(eq(s.deliveries.orderId, orderId)).orderBy(asc(s.deliveries.deliveryDate));
 }
 
-/** Pre-lock lookup: only the order, so we know what to lock before trusting any other column. */
-export async function orderIdOfDelivery(db: Db, deliveryId: string): Promise<string> {
-  const [row] = await db.select({ orderId: s.deliveries.orderId }).from(s.deliveries).where(eq(s.deliveries.id, deliveryId)).limit(1);
-  if (!row) throw new ValidationError("Delivery not found");
+/**
+ * Pre-lock lookup: only the order, so we know what to lock before trusting any other column. `visible` is required: a delivery of an
+ * organization the caller cannot see reads as not found, the same as a missing one.
+ */
+export async function orderIdOfDelivery(db: Db, deliveryId: string, visible: Visible): Promise<string> {
+  const [row] = await db.select({ orderId: s.deliveries.orderId, organizationId: s.orders.organizationId }).from(s.deliveries)
+    .innerJoin(s.orders, eq(s.orders.id, s.deliveries.orderId)).where(eq(s.deliveries.id, deliveryId)).limit(1);
+  if (!row || (visible !== "all" && (row.organizationId == null || !sees(visible, row.organizationId)))) throw new ValidationError("Delivery not found");
   return row.orderId;
 }
 
@@ -79,8 +83,8 @@ export type AdminStatusOutcome = {
  * that has already gone out, which is exactly the case an admin is correcting. Does not move tiffins or touch the pool. A paused day before
  * its cutoff can only be resumed, through the same path as Resume (the whole trip comes back, as the PG service did).
  */
-export async function adminSetDeliveryStatus(db: Db, deliveryId: string, status: AdminDeliveryStatus, actorId: string | null, deps: CalendarDeps, now = Date.now()): Promise<AdminStatusOutcome> {
-  const orderId = await orderIdOfDelivery(db, deliveryId);
+export async function adminSetDeliveryStatus(db: Db, deliveryId: string, status: AdminDeliveryStatus, actorId: string | null, visible: Visible, deps: CalendarDeps, now = Date.now()): Promise<AdminStatusOutcome> {
+  const orderId = await orderIdOfDelivery(db, deliveryId, visible);
   const r = await setStatusOnCalendar(db, orderId, deliveryId, status, actorId, deps, now);
   if (r.resume == null) return { oldStop: r.oldStop, resumed: null };
   const cal = await Calendar.load(db, orderId, now);
