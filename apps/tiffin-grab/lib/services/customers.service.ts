@@ -34,7 +34,8 @@ import { appOrigin } from "@/lib/runtime/env";
 // "user" — a staff/admin account must never become an order's owner, whether
 // via a signed-in staff session (checked in create-order.ts) or a guest
 // checkout that happens to share their phone/email (checked here).
-export const STAFF_ACCOUNT_MESSAGE = "This phone or email belongs to a staff account — please sign in to the TiffinGrab dashboard instead.";
+export { STAFF_ACCOUNT_MESSAGE } from "./customer-messages";
+import { STAFF_ACCOUNT_MESSAGE } from "./customer-messages";
 
 /**
  * Customer accounts a phone and an email point at. One id is the customer; two means
