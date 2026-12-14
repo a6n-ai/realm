@@ -28,8 +28,9 @@ export type RedeemInput = {
   amountApplied: number;
   context?: Record<string, unknown> | null;
   /**
-   * Payment verification: eligibility and the caps were judged when the order was priced and the customer paid the discounted price, so neither group
-   * membership nor the caps are re-judged. A coupon that filled in between is recorded over its cap rather than blocking the paid order's start.
+   * Payment verification: eligibility was judged when the order was priced and the customer paid the discounted price, so group membership and the
+   * global and rep caps are not re-judged (a coupon that filled in a race is recorded over its cap). The per-user cap always holds: several pending
+   * orders carrying one single-use coupon must not all settle. The caller flags staff when it refuses.
    */
   deferredSettlement?: boolean;
 };
@@ -37,7 +38,7 @@ export type RedeemInput = {
 export const GROUP_ONLY_ERROR = "This code isn't available for your account";
 
 /**
- * One atomic batch. The redemption row goes in only if every cap still holds (global, per user, rep daily budget; not for a deferred settlement) and the
+ * One atomic batch. The redemption row goes in only if every cap still holds (global, per user, rep daily budget; a deferred settlement skips the global and rep ones) and the
  * order has none for this coupon yet; the count bump and the discount ledger row hang off that exact row id, so a refused or
  * replayed redemption changes nothing. A replay for the same (coupon, order) is a quiet no-op.
  */
@@ -56,7 +57,7 @@ export async function redeemCoupon(db: Db, input: RedeemInput): Promise<void> {
       WHERE NOT EXISTS (SELECT 1 FROM coupon_redemptions WHERE coupon_id = ?3 AND order_id = ?5)
         AND (?14 = 1 OR (SELECT customer_group_id FROM coupons WHERE id = ?3) IS NULL OR EXISTS (SELECT 1 FROM coin_grant_group_members m WHERE m.group_id = (SELECT customer_group_id FROM coupons WHERE id = ?3) AND m.user_id = ?4))
         AND (?14 = 1 OR ?9 IS NULL OR (SELECT redemption_count FROM coupons WHERE id = ?3) < ?9)
-        AND (?14 = 1 OR ?10 IS NULL OR (SELECT count(*) FROM coupon_redemptions WHERE coupon_id = ?3 AND user_id = ?4) < ?10)
+        AND (?10 IS NULL OR (SELECT count(*) FROM coupon_redemptions WHERE coupon_id = ?3 AND user_id = ?4) < ?10)
         AND (?14 = 1 OR ?11 = 0 OR (SELECT cast(coalesce(sum(CASE WHEN kind = 'rep_daily' THEN redemption_count ELSE 1 END), 0) AS integer) FROM coupons WHERE owner_user_id = ?12 AND ist_date = ?13 AND kind IN ('rep_daily','rep_code')) < ?9)
       RETURNING id`)
       .bind(rid, now, cp.id, userId, orderId, input.redeemedBy ?? null, cents, input.context ? JSON.stringify(input.context) : null, cp.maxRedemptions, cp.maxPerUser, repBudget ? 1 : 0, cp.ownerUserId, cp.istDate, input.deferredSettlement ? 1 : 0),

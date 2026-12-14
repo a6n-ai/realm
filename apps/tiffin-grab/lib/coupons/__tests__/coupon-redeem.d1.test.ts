@@ -43,6 +43,12 @@ describe("redeemCoupon", () => {
     await redeemCoupon(h.db, { coupon: cp, userId: b.user.id, orderId: b.order.id, amountApplied: 3, deferredSettlement: true });
     expect(await count(cp.id)).toBe(2);
     expect(await n(`select count(*) n from ledger_entries where order_id = '${b.order.id}' and type = 'discount'`)).toBe(1);
+    // The per-user cap still holds: a second paid order of the same customer on a single-use coupon is refused.
+    const solo = await coupon({ maxPerUser: 1 });
+    const first = await seedOrder(h.db, "pending");
+    const again = await seedOrder(h.db, "pending");
+    await redeemCoupon(h.db, { coupon: solo, userId: first.user.id, orderId: first.order.id, amountApplied: 3, deferredSettlement: true });
+    await expect(redeemCoupon(h.db, { coupon: solo, userId: first.user.id, orderId: again.order.id, amountApplied: 3, deferredSettlement: true })).rejects.toThrow("Per-user redemption limit reached");
   });
 
   it("global cap: five concurrent orders on a coupon with 2 uses left give exactly 2 redemptions", async () => {

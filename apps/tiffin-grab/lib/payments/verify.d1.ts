@@ -72,7 +72,13 @@ export function settleSteps(db: Db, paymentId: string, method: string, orderId: 
         for (const r of o.pricingSnapshot?.pendingRedemptions ?? []) {
           const coupon = await deps.loadCoupon(db, r.couponPublicId);
           if (!coupon) throw new ValidationError(`Pending coupon ${r.code} no longer exists`);
-          await redeemCoupon(db, { coupon, userId: o.userId!, orderId: o.id, redeemedBy: r.redeemedByPublicId ?? null, amountApplied: r.amount, deferredSettlement: true });
+          try {
+            await redeemCoupon(db, { coupon, userId: o.userId!, orderId: o.id, redeemedBy: r.redeemedByPublicId ?? null, amountApplied: r.amount, deferredSettlement: true });
+          } catch (e) {
+            if (!(e instanceof ValidationError)) throw e;
+            // The money is in and the discount was priced in: a refused redemption (per-user cap) must not hold the order's start. Staff decide on the discount.
+            await deps.start.flag(db, o, `Coupon ${r.code} was applied to this paid order but could not be recorded: ${e.message}`);
+          }
         }
       },
     },
