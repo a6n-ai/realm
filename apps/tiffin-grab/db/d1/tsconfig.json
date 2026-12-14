@@ -1,0 +1,20 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "incremental": false,
+    "types": ["node"],
+    "paths": {
+      "@foundry/database/factory": ["/Users/lawbringr/IdeaProjects/a6n-ai/foundry/.claude/worktrees/d1-decimal/packages/database/src/factory/index.ts"],
+      "@foundry/address/columns": ["/Users/lawbringr/IdeaProjects/a6n-ai/foundry/.claude/worktrees/d1-decimal/packages/address/src/columns.ts"],
+      "@foundry/delivery/columns": ["/Users/lawbringr/IdeaProjects/a6n-ai/foundry/.claude/worktrees/d1-decimal/packages/delivery/src/columns.ts"],
+      "@foundry/wallet/columns": ["/Users/lawbringr/IdeaProjects/a6n-ai/foundry/.claude/worktrees/d1-decimal/packages/wallet/src/columns.ts"],
+      "@foundry/storage/columns": ["/Users/lawbringr/IdeaProjects/a6n-ai/foundry/.claude/worktrees/d1-decimal/packages/storage/src/columns.ts"],
+      "@foundry/google-reviews/columns": ["/Users/lawbringr/IdeaProjects/a6n-ai/foundry/.claude/worktrees/d1-decimal/packages/google-reviews/src/columns.ts"],
+      "drizzle-orm": ["../../node_modules/drizzle-orm"],
+      "drizzle-orm/*": ["../../node_modules/drizzle-orm/*"],
+      "@/*": ["../../*"]
+    }
+  },
+  "include": ["./**/*.ts"]
+}
