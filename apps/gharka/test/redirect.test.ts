@@ -140,3 +140,9 @@ test("the catalog, not Settings, lists Order periods and Portion sizes", async (
 test("public pages never take the admin class", async () => {
   expect(await (await SELF.fetch("http://localhost/")).text()).not.toContain("admin-ui");
 });
+
+test("catalog discounts shows one header, not the weekly menus one", async () => {
+  await insertUser("discounts-owner@example.com", "owner");
+  const html = await (await get("/staff/kitchen/catalog/discounts", await signIn("discounts-owner@example.com"))).text();
+  expect(html).not.toContain("Weekly menus");
+});

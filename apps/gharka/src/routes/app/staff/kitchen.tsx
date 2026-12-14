@@ -13,8 +13,8 @@ const PADDED = [`${CATALOG}/portion-sizes`, `${CATALOG}/order-periods`];
 function KitchenLayout() {
   const pathname = useConsoleRouter().usePathname().replace(/\/$/, "");
   const { from } = useSearch({ strict: false });
-  // Daily labels draws its own header.
-  if (pathname.endsWith("/kitchen/labels")) return <Outlet />;
+  // Daily labels and Discounts draw their own header.
+  if (pathname.endsWith("/kitchen/labels") || pathname === `${CATALOG}/discounts`) return <Outlet />;
   const page = CATALOG_PAGES[from === "dishes" ? "dishes" : (pathname.split("/kitchen/catalog/")[1] ?? "")];
   const crumbs = page
     ? // A dish page opened from the list links back to it.
