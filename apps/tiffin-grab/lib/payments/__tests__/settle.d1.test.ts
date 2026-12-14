@@ -63,7 +63,7 @@ describe("runSettleSteps", () => {
   }));
 
   it("runs steps in order once; a second run does nothing", async () => {
-    const { pay } = await seedPay();
+    const { pay } = await seedPay({ status: "paid" });
     const log: string[] = [];
     expect(await runSettleSteps(h.db, pay.id, mk(log))).toBe(true);
     expect(await runSettleSteps(h.db, pay.id, mk(log))).toBe(true);
@@ -71,7 +71,7 @@ describe("runSettleSteps", () => {
   });
 
   it("a failing step stops the run and the retry resumes at it without redoing finished steps", async () => {
-    const { pay } = await seedPay();
+    const { pay } = await seedPay({ status: "paid" });
     const log: string[] = [];
     await expect(runSettleSteps(h.db, pay.id, mk(log, "start"))).rejects.toThrow("start failed");
     expect(log).toEqual(["coupons", "coins"]);
@@ -80,12 +80,35 @@ describe("runSettleSteps", () => {
   });
 
   it("concurrent runners: each step runs once and the loser reports not done", async () => {
-    const { pay } = await seedPay();
+    const { pay } = await seedPay({ status: "paid" });
     const log: string[] = [];
     const slow = ["a", "b"].map((name) => ({ name, run: async () => { await new Promise((r) => setTimeout(r, 30)); log.push(name); } }));
     const out = await Promise.all([runSettleSteps(h.db, pay.id, slow), runSettleSteps(h.db, pay.id, slow), runSettleSteps(h.db, pay.id, slow)]);
     expect(out.filter(Boolean)).toHaveLength(1);
     expect(log).toEqual(["a", "b"]);
+  });
+
+  it("a refund that lands mid-run stops the remaining steps", async () => {
+    const { pay } = await seedPay();
+    const log: string[] = [];
+    const steps = [
+      { name: "a", run: async () => { log.push("a"); await h.d1.exec(`update payments set status = 'refunded' where id = '${pay.id}'`); } },
+      { name: "b", run: async () => { log.push("b"); } },
+    ];
+    await h.d1.exec(`update payments set status = 'paid' where id = '${pay.id}'`);
+    expect(await runSettleSteps(h.db, pay.id, steps)).toBe(false);
+    expect(log).toEqual(["a"]);
+  });
+
+  it("a lapsed lease stops the run before the next step", async () => {
+    const { pay } = await seedPay({ status: "paid" });
+    const log: string[] = [];
+    const steps = [
+      { name: "a", run: async () => { log.push("a"); await h.d1.exec(`update runtime_leases set holder = 'someone-else' where key = 'settle:${pay.id}'`); } },
+      { name: "b", run: async () => { log.push("b"); } },
+    ];
+    expect(await runSettleSteps(h.db, pay.id, steps)).toBe(false);
+    expect(log).toEqual(["a"]);
   });
 
   it("the sweep lists paid payments with unfinished steps and skips finished ones", async () => {

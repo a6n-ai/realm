@@ -1,0 +1,185 @@
+import { makePublicId } from "@foundry/database";
+import { ValidationError } from "@foundry/commons";
+import { sql } from "drizzle-orm";
+import type { Db } from "@/db/d1/client";
+import { coinsUnderCap, earnCoins, earnsOrderCoins } from "@/lib/wallet/earn-coins";
+
+// Every guard sits inside the write that depends on it (D1 has no interactive transactions, and statements run one at a time),
+// so a spend can never overdraw and a replay can never book twice. wallet_ledger's unique (source_type, source_id, event_type)
+// does not dedupe rows whose event_type is NULL (redemptions), so those carry an explicit NOT EXISTS.
+
+const newId = makePublicId("wlt");
+const newLedgerId = makePublicId("led");
+export const COIN_HOLD_TTL_MS = 14 * 24 * 60 * 60 * 1000;
+
+type D1Stmt = { bind(...v: unknown[]): D1Stmt };
+type D1Like = { prepare(q: string): D1Stmt; batch(s: D1Stmt[]): Promise<{ results: unknown[] }[]> };
+const d1Of = (db: Db) => (db as unknown as { $client: D1Like }).$client;
+
+const SIGNED = sql`CASE WHEN direction = 'credit' THEN coins ELSE -coins END`;
+const SPENDABLE_SQL = `(reserved_until IS NULL OR reserved_until > ?)`;
+
+/** Spendable coins: live holds count against the balance, lapsed ones do not. */
+export async function balance(db: Db, userId: string, now = Date.now()): Promise<number> {
+  const [row] = await db.all<{ bal: number }>(sql`SELECT cast(coalesce(sum(${SIGNED}), 0) as integer) AS bal FROM wallet_ledger WHERE user_id = ${userId} AND (reserved_until IS NULL OR reserved_until > ${now})`);
+  return row?.bal ?? 0;
+}
+
+export function capRedemption(coins: number, rate: number, orderTotal: number): { coinsSpent: number; currencyValue: number } {
+  let currencyValue = Math.min(coins * rate, orderTotal);
+  const coinsSpent = Math.ceil(currencyValue / rate - 1e-9);
+  currencyValue = Math.min(Number((coinsSpent * rate).toFixed(2)), orderTotal);
+  return { coinsSpent, currencyValue };
+}
+
+/** Early, friendly rejection only: the spend itself re-checks the balance inside its own statement. */
+export async function quoteCoinRedemption(db: Db, args: { userId: string; coins: number; rate: number; cap: number }): Promise<{ coinsSpent: number; currencyValue: number }> {
+  if (args.coins <= 0) throw new ValidationError("coins must be positive");
+  if (args.coins > (await balance(db, args.userId))) throw new ValidationError("insufficient coins");
+  return capRedemption(args.coins, args.rate, args.cap);
+}
+
+type Spend = { userId: string; coins: number; currencyValue: number; orderId: string; memo?: string; reservedUntil: number | null; now: number };
+
+// The debit and the discount row go in one atomic batch. Both are guarded: no existing redemption for the order, and (debit only)
+// the balance covers it. The discount row follows the debit row it belongs to.
+async function spend(db: Db, a: Spend): Promise<void> {
+  const d1 = d1Of(db);
+  const amount = Math.round(a.currencyValue * 100);
+  const [debit] = await d1.batch([
+    d1.prepare(`
+      INSERT INTO wallet_ledger (id, created_at, user_id, direction, source_type, source_id, coins, order_id, memo, reserved_until)
+      SELECT ?1, ?2, ?3, 'debit', 'redemption', ?4, ?5, ?4, ?6, ?7
+      WHERE NOT EXISTS (SELECT 1 FROM wallet_ledger WHERE source_type = 'redemption' AND source_id = ?4)
+        AND (SELECT cast(coalesce(sum(CASE WHEN direction = 'credit' THEN coins ELSE -coins END), 0) AS integer) FROM wallet_ledger WHERE user_id = ?3 AND ${SPENDABLE_SQL.replace("?", "?2")}) >= ?5
+      RETURNING id`)
+      .bind(newId(), a.now, a.userId, a.orderId, a.coins, a.memo ?? (a.reservedUntil ? "checkout redemption (reserved)" : "checkout redemption"), a.reservedUntil),
+    d1.prepare(`
+      INSERT INTO ledger_entries (id, created_at, user_id, order_id, direction, type, amount, memo)
+      SELECT ?1, ?2, ?3, ?4, 'debit', 'discount', ?5, 'coin redemption'
+      WHERE EXISTS (SELECT 1 FROM wallet_ledger WHERE source_type = 'redemption' AND source_id = ?4 AND user_id = ?3)
+        AND NOT EXISTS (SELECT 1 FROM ledger_entries WHERE order_id = ?4 AND type = 'discount' AND memo = 'coin redemption')`)
+      .bind(newLedgerId(), a.now, a.userId, a.orderId, amount),
+  ]);
+  if ((debit!.results as unknown[]).length > 0) return;
+  const [dup] = await db.all<{ id: string }>(sql`SELECT id FROM wallet_ledger WHERE source_type = 'redemption' AND source_id = ${a.orderId} LIMIT 1`);
+  if (dup) throw new ValidationError("coins already redeemed for this order");
+  throw new ValidationError(`insufficient coins to ${a.reservedUntil ? "reserve" : "settle"} redemption for order ${a.orderId}: need ${a.coins}, balance ${await balance(db, a.userId, a.now)}`);
+}
+
+export async function commitCoinRedemption(db: Db, args: { userId: string; coins: number; currencyValue: number; orderId: string; memo?: string }): Promise<void> {
+  await spend(db, { ...args, reservedUntil: null, now: Date.now() });
+}
+
+/** Debit with an expiry for a deferred-settlement order; a hold nobody settles stops counting on its own. */
+export async function reserveCoinRedemption(db: Db, args: { userId: string; coins: number; currencyValue: number; orderId: string; ttlMs?: number; now?: number }): Promise<{ reservedUntil: number }> {
+  if (args.coins <= 0) throw new ValidationError("coins must be positive");
+  const now = args.now ?? Date.now();
+  const reservedUntil = now + (args.ttlMs ?? COIN_HOLD_TTL_MS);
+  await spend(db, { ...args, reservedUntil, now });
+  return { reservedUntil };
+}
+
+/** Turns a live hold into a permanent debit. The guarded UPDATE is the single winner; a replay reads "none". */
+export async function settleCoinReservation(db: Db, args: { userId: string; orderId: string; now?: number }): Promise<{ status: "settled" | "none" | "expired"; coins: number }> {
+  const now = args.now ?? Date.now();
+  const won = await db.all<{ coins: number }>(sql`UPDATE wallet_ledger SET reserved_until = NULL WHERE user_id = ${args.userId} AND source_type = 'redemption' AND source_id = ${args.orderId} AND reserved_until > ${now} RETURNING coins`);
+  if (won[0]) return { status: "settled", coins: won[0].coins };
+  const [row] = await db.all<{ coins: number; reserved_until: number | null }>(sql`SELECT coins, reserved_until FROM wallet_ledger WHERE user_id = ${args.userId} AND source_type = 'redemption' AND source_id = ${args.orderId} LIMIT 1`);
+  if (!row || row.reserved_until == null) return { status: "none", coins: 0 };
+  return { status: "expired", coins: row.coins };
+}
+
+/** A lapsed hold's coins went back to the wallet while the order kept its price: take as many again as the balance covers. */
+export async function recollectLapsedCoins(db: Db, args: { userId: string; orderId: string; orderRef: string; coins: number }): Promise<{ collected: number; notCollected: number }> {
+  const now = Date.now();
+  const got = await db.all<{ coins: number }>(sql`
+    INSERT INTO wallet_ledger (id, created_at, user_id, direction, source_type, source_id, order_id, coins, memo)
+    SELECT ${newId()}, ${now}, ${args.userId}, 'debit', 'redemption_late', ${args.orderRef}, ${args.orderId}, c.n, 'Coins (hold lapsed before payment)'
+    FROM (SELECT max(0, min(${args.coins}, (SELECT cast(coalesce(sum(${SIGNED}), 0) as integer) FROM wallet_ledger WHERE user_id = ${args.userId} AND (reserved_until IS NULL OR reserved_until > ${now})))) AS n) c
+    WHERE c.n > 0 AND NOT EXISTS (SELECT 1 FROM wallet_ledger WHERE source_type = 'redemption_late' AND source_id = ${args.orderRef})
+    RETURNING coins`);
+  if (got[0]) return { collected: got[0].coins, notCollected: args.coins - got[0].coins };
+  const [prior] = await db.all<{ coins: number }>(sql`SELECT coins FROM wallet_ledger WHERE source_type = 'redemption_late' AND source_id = ${args.orderRef} LIMIT 1`);
+  const collected = prior?.coins ?? 0;
+  return { collected, notCollected: args.coins - collected };
+}
+
+/** Gives back the coins held or spent on an order: a live hold is released, a spend (or a lapsed hold's late take) is credited back, once. */
+export async function reverseCoinRedemption(db: Db, args: { userId: string; orderId: string }): Promise<{ coinsReturned: number }> {
+  const now = Date.now();
+  const released = await db.all<{ coins: number }>(sql`UPDATE wallet_ledger SET reserved_until = ${now} WHERE user_id = ${args.userId} AND source_type = 'redemption' AND source_id = ${args.orderId} AND reserved_until > ${now} RETURNING coins`);
+  if (released[0]) return { coinsReturned: released[0].coins };
+  const [debit] = await db.all<{ coins: number; reserved_until: number | null }>(sql`SELECT coins, reserved_until FROM wallet_ledger WHERE user_id = ${args.userId} AND source_type = 'redemption' AND source_id = ${args.orderId} LIMIT 1`);
+  if (!debit) return { coinsReturned: 0 };
+  let spent = debit.coins;
+  if (debit.reserved_until != null) {
+    const [late] = await db.all<{ n: number }>(sql`SELECT cast(coalesce(sum(coins), 0) as integer) AS n FROM wallet_ledger WHERE user_id = ${args.userId} AND source_type = 'redemption_late' AND order_id = ${args.orderId}`);
+    spent = late?.n ?? 0;
+    if (!spent) return { coinsReturned: 0 };
+  }
+  const done = await db.all<{ coins: number }>(sql`
+    INSERT INTO wallet_ledger (id, created_at, user_id, direction, source_type, source_id, coins, order_id, memo)
+    SELECT ${newId()}, ${now}, ${args.userId}, 'credit', 'redemption_reversal', ${args.orderId}, ${spent}, ${args.orderId}, ${`reverses redemption for order ${args.orderId}`}
+    WHERE NOT EXISTS (SELECT 1 FROM wallet_ledger WHERE source_type = 'redemption_reversal' AND source_id = ${args.orderId})
+    RETURNING coins`);
+  return { coinsReturned: done[0]?.coins ?? 0 };
+}
+
+/** Takes back an award once: the reversal row exists only if the credit does, and the unique key stops a second one. */
+export async function reverseCoinAward(db: Db, args: { userId: string; eventType: string; source: { type: string; id: string } }): Promise<{ coinsReturned: number }> {
+  const done = await db.all<{ coins: number }>(sql`
+    INSERT INTO wallet_ledger (id, created_at, user_id, direction, source_type, source_id, event_type, coins, memo)
+    SELECT ${newId()}, ${Date.now()}, ${args.userId}, 'debit', ${`${args.source.type}_reversal`}, ${args.source.id}, ${args.eventType}, coins,
+      ${`reverses award (${args.eventType}) for ${args.source.type} ${args.source.id}`}
+    FROM wallet_ledger WHERE user_id = ${args.userId} AND source_type = ${args.source.type} AND source_id = ${args.source.id} AND event_type = ${args.eventType}
+    ON CONFLICT (source_type, source_id, event_type) DO NOTHING
+    RETURNING coins`);
+  return { coinsReturned: done[0]?.coins ?? 0 };
+}
+
+/** The one place coins are credited from a business event: the cap check and the idempotent insert are one statement. */
+export async function creditCoins(
+  db: Db,
+  c: { userId: string; coins: number; eventType: string; sourceType: string; sourceId: string; memo: string; orderId?: string; cap: number | null },
+): Promise<"credited" | "cap" | "already"> {
+  const now = Date.now();
+  const ok = await db.all<{ id: string }>(sql`
+    INSERT INTO wallet_ledger (id, created_at, user_id, direction, event_type, source_type, source_id, order_id, coins, memo)
+    SELECT ${newId()}, ${now}, ${c.userId}, 'credit', ${c.eventType}, ${c.sourceType}, ${c.sourceId}, ${c.orderId ?? null}, ${c.coins}, ${c.memo}
+    WHERE (${c.cap} IS NULL OR (SELECT cast(coalesce(sum(${SIGNED}), 0) as integer) FROM wallet_ledger WHERE user_id = ${c.userId} AND (reserved_until IS NULL OR reserved_until > ${now})) + ${c.coins} <= ${c.cap})
+    ON CONFLICT (source_type, source_id, event_type) DO NOTHING
+    RETURNING id`);
+  if (ok.length) return "credited";
+  const [dup] = await db.all<{ id: string }>(sql`SELECT id FROM wallet_ledger WHERE source_type = ${c.sourceType} AND source_id = ${c.sourceId} AND event_type = ${c.eventType} LIMIT 1`);
+  return dup ? "already" : "cap";
+}
+
+export type AwardableOrder = { id: string; deploymentId: string; userId: string | null; total: string; pricingSnapshot: { taxTotal?: number } | null };
+export type AwardConfig = { pct: number; cap: number | null; rate: number | null; currency: string };
+
+/** Credits a paid order's earn-back coins. Never throws for a business reason: a cap or a missing coin value skips the award and notes the order. */
+export async function awardOrderCoins(
+  db: Db,
+  order: AwardableOrder,
+  paymentStatus: string | null,
+  cfg: AwardConfig,
+): Promise<{ coins: number; skipped?: "unpaid" | "off" | "no_rate" | "cap" | "already" }> {
+  if (order.userId == null || !earnsOrderCoins({ total: order.total, paymentStatus })) return { coins: 0, skipped: "unpaid" };
+  if (cfg.pct <= 0) return { coins: 0, skipped: "off" };
+  const note = (text: string) => db.run(sql`INSERT INTO order_activities (id, created_at, order_id, type, note) SELECT ${makePublicId("oac")()}, ${Date.now()}, ${order.id}, 'note', ${text} WHERE NOT EXISTS (SELECT 1 FROM order_activities WHERE order_id = ${order.id} AND type = 'note' AND note = ${text})`);
+  if (cfg.rate == null) {
+    await note(`No coins earned: no coin value set for ${cfg.currency}`);
+    return { coins: 0, skipped: "no_rate" };
+  }
+  const coins = earnCoins({ total: Number(order.total), taxTotal: order.pricingSnapshot?.taxTotal ?? 0, pct: cfg.pct, valuePerCoin: cfg.rate });
+  if (coins <= 0) return { coins: 0, skipped: "off" };
+  const res = await creditCoins(db, { userId: order.userId, coins, eventType: "order_activated", sourceType: "order", sourceId: order.id, orderId: order.id, memo: `Earned ${cfg.pct}% on order ${order.deploymentId}`, cap: cfg.cap });
+  if (res === "cap") {
+    await note(`No coins earned: wallet cap reached (${coins} coins skipped)`);
+    return { coins: 0, skipped: "cap" };
+  }
+  return res === "credited" ? { coins } : { coins: 0, skipped: "already" };
+}
+
+export { coinsUnderCap };

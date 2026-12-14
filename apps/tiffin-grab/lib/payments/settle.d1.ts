@@ -3,7 +3,7 @@ import { NotFoundError, ValidationError } from "@foundry/commons";
 import { eq, sql } from "drizzle-orm";
 import type { Db } from "@/db/d1/client";
 import { payments } from "@/db/d1/schema";
-import { acquireLease, releaseLease } from "@/lib/runtime/lease.d1";
+import { acquireLease, releaseLease, renewLease } from "@/lib/runtime/lease.d1";
 import { inStatuses, PAID } from "@/lib/payments/status";
 
 const newLedgerId = makePublicId("led");
@@ -57,22 +57,29 @@ export async function capturePayment(
   return { won: (flipped!.results as unknown[]).length > 0, orderId: pay.orderId, userId: order.user_id };
 }
 
+const LEASE_MS = 120_000;
+
 export type SettleStep = { name: string; run: () => Promise<void> };
 
 /**
  * Runs a captured payment's follow-on steps (coupons, coins, start the order, notices, awards) in order. A lease keeps one
  * runner per payment; a done-marker per step means a crash resumes at the step that failed, and a step that already ran is
- * never run again. Steps still have to be safe to repeat, because the crash window sits between a step and its marker.
+ * never run again. Steps still have to be safe to repeat, because the crash window sits between a step and its marker, and a step that
+ * moves value must carry its own idempotency key. The lease is renewed and the payment re-read before each step: a refund or a lost lease stops the run.
  * Returns true when every step is done.
  */
 export async function runSettleSteps(db: Db, paymentId: string, steps: readonly SettleStep[]): Promise<boolean> {
   const key = `settle:${paymentId}`;
   const holder = crypto.randomUUID();
-  if (!(await acquireLease(key, holder, 120_000))) return false;
+  if (!(await acquireLease(key, holder, LEASE_MS))) return false;
   try {
     const done = new Set((await db.all<{ step: string }>(sql`SELECT step FROM payment_effects WHERE payment_id = ${paymentId}`)).map((r) => r.step));
     for (const s of steps) {
       if (done.has(s.name)) continue;
+      // A refund that lands mid-run must stop the grants that follow, and a lease that lapsed means another runner may own the payment now.
+      if (!(await renewLease(key, holder, LEASE_MS))) return false;
+      const [now] = await db.all<{ status: string }>(sql`SELECT status FROM payments WHERE id = ${paymentId}`);
+      if (now?.status !== "paid") return false;
       await s.run();
       await db.run(sql`INSERT INTO payment_effects (id, payment_id, step, done_at) VALUES (${newEffectId()}, ${paymentId}, ${s.name}, ${Date.now()}) ON CONFLICT (payment_id, step) DO NOTHING`);
     }
