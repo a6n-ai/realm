@@ -43,7 +43,10 @@ export function Finish({ account, siteKey, homeUrl, mealSizeId, c, quote, coins,
       </p>
     );
   }
-  if (me.state === "signed_out") return <SignIn siteKey={siteKey} onDone={reload} />;
+  if (me.state === "signed_out") {
+    const draft = mealSizeId && c.plan && c.portion && c.meals && c.period && c.set && c.count ? { plan: c.plan, portion: c.portion, meals: c.meals, period: c.period, set: c.set, count: c.count } : undefined;
+    return <SignIn siteKey={siteKey} draft={draft} onDone={reload} />;
+  }
   if (shown === 5) {
     return (
       <DeliveryForm
@@ -55,5 +58,5 @@ export function Finish({ account, siteKey, homeUrl, mealSizeId, c, quote, coins,
       />
     );
   }
-  return <Review profile={me.profile} cod={me.cod} mealSizeId={mealSizeId} meals={c.meals!} days={c.days!} start={c.start!} freq={c.freq} homeUrl={homeUrl} quote={quote} coins={coins} onPickDate={onPickDate} onEdit={() => setEditing(true)} />;
+  return <Review profile={me.profile} cod={me.cod} slots={me.slots} mealSizeId={mealSizeId} meals={c.meals!} pick={{ period: c.period!, set: c.set!, count: c.count! }} start={c.start!} homeUrl={homeUrl} quote={quote} coins={coins} onPickDate={onPickDate} onEdit={() => setEditing(true)} />;
 }

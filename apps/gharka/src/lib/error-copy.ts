@@ -32,6 +32,7 @@ export const { errorText, reasonText } = createErrorText({
   veg_plan: "The Vegetarian plan cannot be given a non-vegetarian dish.",
   veg_dish: "A vegetarian dish cannot contain a non-vegetarian ingredient.",
   slot_taken: "That plan already has a meal size on sale for that portion. Retire it first.",
+  size_not_offered: "That plan does not offer this portion size. Tick it on the plan, or switch the size on.",
   has_orders: "Orders use this size, so its plan and portion stay as they are.",
   no_pick: "That size does not offer enough meals to be sold. Edit its meal times first.",
   no_recipe: "Add the recipe for that plan before giving it the dish.",

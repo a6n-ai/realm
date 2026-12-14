@@ -90,7 +90,7 @@ test("a plan that is not theirs cannot be attached, and open requests are capped
 
 test("a sub-category is kept in plain words, and one from another category is refused", async () => {
   const me = await linked(asha);
-  expect(openTicketSchema.safeParse({ ...ask, subcategory: "refund" }).success).toBe(false);
+  expect(await openTicket(db(), TEST_ORG, me, asha.id, openTicketSchema.parse({ ...ask, subcategory: "refund" }))).toEqual({ ok: false, code: "invalid" });
   await openTicket(db(), TEST_ORG, me, asha.id, openTicketSchema.parse({ ...ask, subcategory: "late_delivery" }), () => NOW);
   expect(await myTickets(db(), TEST_ORG, me)).toMatchObject([{ subcategory: "Late delivery" }]);
 });

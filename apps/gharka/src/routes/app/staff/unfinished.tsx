@@ -8,6 +8,7 @@ import { runAction } from "@foundry/ui/admin/run-action";
 import { toast } from "@foundry/ui/admin/toast";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { ShoppingCartIcon } from "lucide-react";
+import { ListToolbar } from "../../../components/page/list-toolbar";
 import { listSearch } from "../../../components/page/paging";
 import { dateTime } from "../../../components/payments/format";
 import { PageHeader } from "../../../components/shell/page-header";
@@ -21,12 +22,13 @@ import { dismissDraftFn, unfinishedFn } from "../../../lib/unfinished/unfinished
 const TITLE = "Unfinished checkouts";
 
 export const Route = createFileRoute("/app/staff/unfinished")({
-  validateSearch: (s: Record<string, unknown>): { page?: number } => ({ page: listSearch(s).page }),
+  validateSearch: (s: Record<string, unknown>) => listSearch(s, "plan", "who"),
   loaderDeps: ({ search }) => search,
-  loader: ({ deps }) => unfinishedFn({ data: { page: deps.page ?? 1 } }),
+  loader: ({ deps }) => unfinishedFn({ data: { ...deps, page: deps.page ?? 1 } }),
   pendingComponent: () => (
     <>
       <PageHeader title={TITLE} crumbs={[{ label: TITLE }]} />
+      <ListToolbar placeholder="Search unfinished checkouts" />
       <ListSkeleton />
     </>
   ),
@@ -37,8 +39,8 @@ export const Route = createFileRoute("/app/staff/unfinished")({
   component: UnfinishedPage,
 });
 
-async function copyLink({ plan, portion, meals, freq, days }: UnfinishedRow) {
-  const link = createEstimateLinkFn({ data: { plan, portion, meals, freq, days } }).then((r) => {
+async function copyLink({ plan, portion, meals, period, set, count }: UnfinishedRow) {
+  const link = createEstimateLinkFn({ data: { plan, portion, meals, period, set, count } }).then((r) => {
     if (typeof r !== "string") throw new Error(r.code);
     return r;
   });
@@ -56,11 +58,19 @@ async function copyLink({ plan, portion, meals, freq, days }: UnfinishedRow) {
 
 function UnfinishedPage() {
   const data = Route.useLoaderData();
+  const search = Route.useSearch();
   const router = useRouter();
   if (!data) return <DeniedState />;
   return (
     <>
       <PageHeader title={TITLE} crumbs={[{ label: TITLE }]} />
+      <ListToolbar
+        placeholder="Search unfinished checkouts"
+        facets={[
+          { key: "plan", label: "Plan", options: data.plans },
+          { key: "who", label: "Who", options: [{ value: "customer", label: "Customer" }, { value: "visitor", label: "Visitor, not signed in" }] },
+        ]}
+      />
       <Panel>
         <ResourceTable
           label={TITLE}
@@ -68,16 +78,25 @@ function UnfinishedPage() {
           offset={(data.page - 1) * UNFINISHED_PAGE}
           rowKey={(d) => d.id}
           rowLabel={(d) => d.customerName}
-          rowHref={(d) => ({ to: `/app/staff/customers/${d.customerId}` })}
+          // A visitor who never signed in has no customer page.
+          rowHref={(d) =>
+            d.customerId ? { to: `/app/staff/customers/${d.customerId}` } : { to: "/app/staff/unfinished", search }}
           menu={(d) => [
             { label: "Copy estimate link", hidden: !data.canEstimate, onSelect: () => void copyLink(d) },
             { label: "Open WhatsApp", hidden: !d.phone, onSelect: () => void window.open(whatsAppUrl(d.phone!), "_blank", "noopener,noreferrer") },
+            { label: "Email", hidden: !d.email, onSelect: () => void window.open(`mailto:${d.email}`) },
             { label: "Dismiss", hidden: !data.canDismiss, onSelect: () => void runAction(() => dismissDraftFn({ data: { id: d.id } }), "Dismissed", () => router.invalidate(), errorText) },
           ]}
-          empty={<EmptyState icon={ShoppingCartIcon} title="No unfinished checkouts" description="Customers who sign in on the plan page and do not order show up here after 30 minutes." />}
+          empty={
+            search.q || search.plan || search.who ? (
+              "No unfinished checkout matches that search."
+            ) : (
+              <EmptyState icon={ShoppingCartIcon} title="No unfinished checkouts" description="Visitors who ask for a sign-in code on the plan page and do not order show up here after 30 minutes." />
+            )
+          }
           columns={[
             { header: "Customer", kind: "name", cell: (d) => d.customerName },
-            { header: "Phone", secondary: true, cell: (d) => d.phone ?? "None" },
+            { header: "Contact", secondary: true, cell: (d) => d.phone ?? (d.customerId ? "None" : `${d.email ?? "Hidden"}, not signed in`) },
             { header: "Picked", secondary: true, cell: (d) => d.picked },
             { header: "Price today", numeric: true, cell: (d) => (d.totalAed === null ? "Not on sale" : formatAed(d.totalAed)) },
             { header: "When", secondary: true, cell: (d) => dateTime.format(d.updatedAt) },

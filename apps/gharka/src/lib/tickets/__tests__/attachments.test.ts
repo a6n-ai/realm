@@ -173,7 +173,6 @@ test("the posted form: line breaks come back as LF, photos may stand in for text
   expect(ticketFormSchema.safeParse(form({ body: "a".repeat(4001) })).success).toBe(false);
   expect(ticketFormSchema.safeParse({ id: "tkt_1", body: "hi" }).success).toBe(false);
   expect(openTicketFormSchema.parse(form({ subject: "Leak", category: "packaging", subcategory: "", orderId: "" }))).toEqual({ subject: "Leak", category: "packaging", body: "" });
-  expect(openTicketFormSchema.safeParse(form({ subject: "Leak", category: "packaging", subcategory: "pause" })).success).toBe(false);
 });
 
 // Counts writes: a put followed by the cleanup delete would leave the bucket empty too.

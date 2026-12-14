@@ -131,3 +131,19 @@ test("supportHoursSchema enforces parseSupportHours rules", () => {
   expect(parsed.success).toBe(false);
   if (!parsed.success) expect(parsed.error.issues[0]?.message).toContain("Mon: closing time must be after opening time");
 });
+
+test("kitchen days are the union of active periods' day sets", async () => {
+  const add = (id: string, sets: string[][], active: number) =>
+    env.DB.prepare("insert into duration_packages (id, created_at, updated_at, organization_id, label, day_sets, active) values (?, 0, 0, ?, ?, ?, ?)")
+      .bind(id, TEST_ORG, id, JSON.stringify(sets), active);
+  await env.DB.batch([
+    env.DB.prepare("delete from duration_packages"),
+    add("dur_a", [["mon", "wed"], ["fri"]], 1),
+    add("dur_b", [["sun"]], 1),
+    add("dur_off", [["tue"]], 0),
+  ]);
+  // The stored days stay for orders that carry no weekdays of their own.
+  expect(await svc().rules()).toMatchObject({ deliveryDays: [0, 1, 3, 5], kitchenDays: [1, 2, 3, 4, 5, 6] });
+  await env.DB.prepare("delete from duration_packages").run();
+  expect((await svc().rules()).deliveryDays).toEqual([1, 2, 3, 4, 5, 6]);
+});

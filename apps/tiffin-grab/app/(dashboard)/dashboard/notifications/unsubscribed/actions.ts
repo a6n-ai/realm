@@ -6,8 +6,11 @@ import { createLogger } from "@foundry/commons/logger";
 import { and, eq, sql } from "drizzle-orm";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action";
+import { getSession } from "@/lib/auth/session";
 import { db } from "@/db/client";
 import { messageSuppression } from "@/db/schema";
+import { userIdByPublicId } from "@/lib/identity/user-ids";
+import { auditEmailBlock } from "@/lib/notifications/block-audit";
 import { clearableKind } from "@/lib/notifications/logs-query";
 import { notificationTables } from "@/lib/notifications/tables";
 import { signalOutbox } from "@/lib/notifications/outbox-signal";
@@ -25,12 +28,23 @@ const { reason: stored } = messageSuppression;
 const bounced = sql`(${stored} ilike '%bounce%' or ${stored} ilike '%undeliverable%')`;
 const recipients = sql`(${stored} ilike '%unsubscribe%' or ${stored} ilike '%stop%' or ${stored} ilike '%complaint%')`;
 
+// Only for the log, and the change is already saved: not knowing who must not report it as failed.
+const staffId = async () => {
+  try {
+    const session = await getSession();
+    return session ? await userIdByPublicId(session.user.id) : null;
+  } catch {
+    return null;
+  }
+};
+
 async function clearLocal(publicId: string) {
   const deleted = await db
     .delete(messageSuppression)
     .where(and(eq(messageSuppression.publicId, publicId), sql`not ${recipients} and (${bounced} or ${stored} = 'manual')`))
-    .returning({ id: messageSuppression.id });
+    .returning({ address: messageSuppression.address });
   if (!deleted.length) throw new ValidationError("This block is gone or can't be cleared here. Reload the page.");
+  return deleted[0]!.address;
 }
 
 async function clearOnRelay(email: string, kind: "bounce" | "manual") {
@@ -57,8 +71,10 @@ export async function clearSuppressionAction(publicId: string, address: string, 
   return staffAction(OPTS, async () => {
     const kind = clearableKind(reason);
     if (!kind) throw new ValidationError(NOT_CLEARABLE);
-    if (!emailViaRelay()) return clearLocal(publicId);
-    await clearOnRelay(address.trim().toLowerCase(), kind);
+    let cleared = address;
+    if (!emailViaRelay()) cleared = await clearLocal(publicId);
+    else await clearOnRelay(address.trim().toLowerCase(), kind);
+    await auditEmailBlock(cleared, "delete", "staff", await staffId());
   });
 }
 
@@ -70,5 +86,6 @@ export async function suppressManuallyAction(address: string): Promise<ActionRes
       await queueBlock(tx, { email: address, reason: "manual", stream: "marketing", source: "admin", createdAt: Date.now() });
     });
     await signalOutbox();
+    await auditEmailBlock(address, "create", "staff", await staffId());
   });
 }

@@ -7,6 +7,7 @@ import { FormError } from "@foundry/ui/admin/form-error";
 import { Input } from "@foundry/ui/admin/input";
 import { Label } from "@foundry/ui/admin/label";
 import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { Pager } from "@foundry/ui/admin/pager";
 import { SettingsCard } from "@foundry/ui/admin/settings-card";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
@@ -17,6 +18,8 @@ import { type FormEvent, useState } from "react";
 import { Field } from "../../../../components/customers/forms";
 import { Toggle } from "@foundry/ui/admin/toggle";
 import { runAction } from "@foundry/ui/admin/run-action";
+import { ListToolbar } from "../../../../components/page/list-toolbar";
+import { filterRows, listSearch, usePaged } from "../../../../components/page/paging";
 import { ActionButton } from "../../../../components/page/row-actions";
 import { errorText } from "../../../../lib/error-copy";
 import { formatDay, fromIso } from "../../../../lib/plan-builder";
@@ -26,10 +29,12 @@ import { PROMO_PLACEMENTS, type PromoPlacement } from "../../../../lib/promotion
 import type { PromotionRow } from "../../../../lib/promotions/service";
 
 export const Route = createFileRoute("/app/staff/settings/promotions")({
+  validateSearch: (s: Record<string, unknown>) => listSearch(s, "status", "placement"),
   loader: () => promotionsFn(),
   pendingComponent: () => (
     <>
       <Head />
+      <ListToolbar placeholder="Search promotions" />
       <ListSkeleton />
     </>
   ),
@@ -104,6 +109,13 @@ function ActiveToggle({ p }: { p: Row }) {
 function PromotionsPage() {
   const data = Route.useLoaderData();
   const [editing, setEditing] = useState<{ promotion?: Row } | null>(null);
+  const search = Route.useSearch();
+  const paged = usePaged(
+    filterRows(data?.rows ?? [], search, (p) => [p.title, p.blurb, p.code], {
+      status: (p, v) => p.status === v,
+      placement: (p, v) => (p.placements as string[]).includes(v),
+    }),
+  );
   if (!data) return <DeniedState />;
   const addButton = data.canUpdate ? (
     <Button prefix={<PlusIcon />} onClick={() => setEditing({})}>
@@ -113,13 +125,27 @@ function PromotionsPage() {
   return (
     <>
       <Head action={addButton} />
+      <ListToolbar
+        placeholder="Search promotions"
+        facets={[
+          { key: "status", label: "Status", options: Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label })) },
+          { key: "placement", label: "Shown in", options: PROMO_PLACEMENTS.map((value) => ({ value, label: PLACEMENTS[value].label })) },
+        ]}
+      />
       <SettingsCard title="All promotions">
         <ResourceTable
           label="Promotions"
-          rows={data.rows}
+          rows={paged.rows}
+          offset={paged.offset}
           rowKey={(p) => p.id}
           rowLabel={(p) => p.title}
-          empty={<EmptyState icon={MegaphoneIcon} title="No promotions yet" description="Put an offer in the promo bar, a popup or on the home page." action={addButton} />}
+          empty={
+            data.rows.length ? (
+              "No promotion matches that search."
+            ) : (
+              <EmptyState icon={MegaphoneIcon} title="No promotions yet" description="Put an offer in the promo bar, a popup or on the home page." action={addButton} />
+            )
+          }
           columns={[
             { header: "Title", kind: "name", cell: (p) => <span className="whitespace-normal">{p.title}</span> },
             { header: "Shown in", secondary: true, cell: (p) => <span className="whitespace-normal">{placesText(p)}</span> },
@@ -144,6 +170,7 @@ function PromotionsPage() {
           ]}
         />
       </SettingsCard>
+      <Pager page={paged.page} pages={paged.pages} />
       {editing ? <PromotionDialog promotion={editing.promotion} data={data} onClose={() => setEditing(null)} /> : null}
     </>
   );

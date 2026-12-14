@@ -3,74 +3,105 @@ import { beforeAll, beforeEach, expect, test } from "vitest";
 import { actorOf, orgStmt, TEST_ORG } from "../../../../test/helpers";
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
-import { createSettingsService } from "../../settings/service";
-import { createDeliveryOptionsService } from "../service";
+import { savePeriodSchema, type SavePeriodInput } from "../schemas";
+import { createOrderPeriodsService } from "../service";
 
 const owner = actorOf("usr_o", "Olive", "owner");
-const svc = () => createDeliveryOptionsService(getDb(env), TEST_ORG);
-const rules = () => createSettingsService(getDb(env), TEST_ORG).rules();
+const svc = () => createOrderPeriodsService(getDb(env), TEST_ORG);
 const added = async (res: Promise<{ ok: boolean; id?: string }>) => (await res).id as string;
+const period = (over: Partial<SavePeriodInput> = {}): SavePeriodInput => ({
+  label: "Weekly", days: 1, unit: "weeks", daySets: [["mon", "tue", "wed", "thu", "fri"]], maxCount: 4, ...over,
+});
+const names = async () => (await svc().list()).map((p) => p.label);
 
 beforeAll(applyMigrations);
 
 beforeEach(async () => {
   await env.DB.batch([
-    env.DB.prepare("delete from delivery_frequencies"),
     env.DB.prepare("delete from duration_packages"),
-    env.DB.prepare("delete from app_settings"),
     env.DB.prepare("delete from audit_log"),
     orgStmt(),
     env.DB.prepare("insert or ignore into users (id, name, email, status, created_at, updated_at) values ('usr_o', 'Olive', 'o@x.io', 'active', 0, 0)"),
   ]);
 });
 
-test("a frequency keeps its days in week order and is audited", async () => {
-  const id = await added(svc().saveFrequency({ name: "MWF", weekdays: ["fri", "mon", "wed", "mon"] }, owner));
-  expect((await svc().list()).frequencies).toEqual([{ id, name: "MWF", weekdays: ["mon", "wed", "fri"], active: true }]);
+test("a saved period reads back, goes last, and is audited", async () => {
+  await svc().save(period(), owner);
+  const id = await added(svc().save(period({ label: "Monthly", days: 4, maxCount: 6 }), owner));
+  expect(await names()).toEqual(["Weekly", "Monthly"]);
+  expect((await svc().list())[1]).toEqual({
+    id, label: "Monthly", days: 4, unit: "weeks", daySets: [["mon", "tue", "wed", "thu", "fri"]], maxCount: 6, sortOrder: 1, active: true,
+    maxPauses: null, maxPauseDaysTotal: null, maxPauseStretchDays: null,
+  });
   expect((await env.DB.prepare("select count(*) n from audit_log where target = ?").bind(id).first<{ n: number }>())?.n).toBe(1);
 });
 
-test("two frequencies cannot share a name", async () => {
-  await svc().saveFrequency({ name: "MWF", weekdays: ["mon"] }, owner);
-  expect(await svc().saveFrequency({ name: " mwf ", weekdays: ["tue"] }, owner)).toEqual({ ok: false, code: "duplicate" });
+test("save refuses a second period with the same name, in any case", async () => {
+  const id = await added(svc().save(period(), owner));
+  expect(await svc().save(period({ label: "weekly", days: 2 }), owner)).toEqual({ ok: false, code: "duplicate" });
+  expect(await svc().save(period({ id, label: "WEEKLY" }), owner)).toEqual({ ok: true, id });
 });
 
-test("durations list shortest first and a length is added once", async () => {
-  await svc().saveDuration({ days: 26 }, owner);
-  const three = await added(svc().saveDuration({ days: 3 }, owner));
-  expect((await svc().list()).durations.map((d) => d.days)).toEqual([3, 26]);
-  expect(await svc().saveDuration({ days: 26 }, owner)).toEqual({ ok: false, code: "duplicate" });
-  expect(await svc().saveDuration({ id: three, days: 6 }, owner)).toEqual({ ok: true, id: three });
+test("two periods of the same length can both be saved", async () => {
+  expect((await svc().save(period(), owner)).ok).toBe(true);
+  expect((await svc().save(period({ label: "Office week" }), owner)).ok).toBe(true);
 });
 
-test("a duration can be named, and a blank name is no name", async () => {
-  const id = await added(svc().saveDuration({ days: 12, label: "2 weeks" }, owner));
-  expect((await svc().list()).durations).toEqual([{ id, days: 12, label: "2 weeks", active: true }]);
-  await svc().saveDuration({ id, days: 12, label: "" }, owner);
-  expect((await svc().list()).durations[0]?.label).toBeNull();
+test("day sets are stored sorted and deduplicated", async () => {
+  await svc().save(period({ daySets: [["sun", "mon", "mon"], ["mon", "sun"], ["fri"]] }), owner);
+  expect((await svc().list())[0].daySets).toEqual([["mon", "sun"], ["fri"]]);
 });
 
-test("updating a duration without a label keeps its name, and an empty label clears it", async () => {
-  const id = await added(svc().saveDuration({ days: 12, label: "2 weeks" }, owner));
-  await svc().saveDuration({ id, days: 14 }, owner);
-  expect((await svc().list()).durations).toEqual([{ id, days: 14, label: "2 weeks", active: true }]);
-  await svc().saveDuration({ id, days: 14, label: "" }, owner);
-  expect((await svc().list()).durations[0]?.label).toBeNull();
+test("list leaves out periods with no day sets", async () => {
+  const id = await added(svc().save(period(), owner));
+  await env.DB.prepare("update duration_packages set day_sets = '[]' where id = ?").bind(id).run();
+  expect(await svc().list()).toEqual([]);
 });
 
-test("saving an unknown row says not found", async () => {
-  expect(await svc().saveDuration({ id: "dur_none", days: 9 }, owner)).toEqual({ ok: false, code: "not_found" });
-  expect(await svc().setActive({ kind: "frequency", id: "frq_none", active: false }, owner)).toEqual({ ok: false, code: "not_found" });
+test("move swaps sort order with the neighbour and is a no-op at the ends", async () => {
+  const a = await added(svc().save(period({ label: "A" }), owner));
+  await svc().save(period({ label: "B" }), owner);
+  const c = await added(svc().save(period({ label: "C" }), owner));
+  await svc().move({ id: c, direction: "up" }, owner);
+  expect(await names()).toEqual(["A", "C", "B"]);
+  await svc().move({ id: a, direction: "down" }, owner);
+  expect(await names()).toEqual(["C", "A", "B"]);
+  expect(await svc().move({ id: c, direction: "up" }, owner)).toEqual({ ok: true, id: c });
+  expect(await names()).toEqual(["C", "A", "B"]);
+  // Rows that tie, as everything did before sort order existed, still move.
+  await env.DB.prepare("update duration_packages set sort_order = 0").run();
+  await svc().move({ id: c, direction: "up" }, owner);
+  expect(await names()).toEqual(["A", "C", "B"]);
 });
 
-test("with no frequency the kitchen's own days apply", async () => {
-  expect((await rules()).deliveryDays).toEqual([1, 2, 3, 4, 5, 6]);
+test("a period can be switched off, and an unknown one says not found", async () => {
+  const id = await added(svc().save(period(), owner));
+  expect(await svc().setActive({ id, active: false }, owner)).toEqual({ ok: true, id });
+  expect((await svc().list())[0].active).toBe(false);
+  const missing = { ok: false, code: "not_found" };
+  expect(await svc().save(period({ id: "dur_none", label: "X" }), owner)).toEqual(missing);
+  expect(await svc().setActive({ id: "dur_none", active: false }, owner)).toEqual(missing);
+  expect(await svc().move({ id: "dur_none", direction: "up" }, owner)).toEqual(missing);
 });
 
-test("active frequencies decide the delivery days, and the stored days stay for older orders", async () => {
-  await svc().saveFrequency({ name: "MWF", weekdays: ["mon", "wed", "fri"] }, owner);
-  const sunday = await added(svc().saveFrequency({ name: "Sunday", weekdays: ["sun"] }, owner));
-  expect(await rules()).toMatchObject({ deliveryDays: [0, 1, 3, 5], kitchenDays: [1, 2, 3, 4, 5, 6] });
-  await svc().setActive({ kind: "frequency", id: sunday, active: false }, owner);
-  expect((await rules()).deliveryDays).toEqual([1, 3, 5]);
+test("the form refuses an empty name, no day set and an empty day set", () => {
+  expect(savePeriodSchema.safeParse(period()).success).toBe(true);
+  for (const bad of [{ label: " " }, { daySets: [] }, { daySets: [[]] }, { days: 53 }, { maxCount: 13 }]) {
+    expect(savePeriodSchema.safeParse(period(bad)).success, JSON.stringify(bad)).toBe(false);
+  }
+});
+
+test("the form refuses a period a customer could stretch past 312 delivery days", () => {
+  const six = [["mon", "tue", "wed", "thu", "fri", "sat"]] as SavePeriodInput["daySets"];
+  const seven = [[...six[0], "sun"]] as SavePeriodInput["daySets"];
+  const ok = (over: Partial<SavePeriodInput>) => savePeriodSchema.safeParse(period({ maxCount: 1, days: 52, ...over })).success;
+  expect(ok({ unit: "weeks", daySets: six })).toBe(true);
+  expect(ok({ unit: "weeks", daySets: seven })).toBe(false);
+  expect(ok({ unit: "days", daySets: seven, maxCount: 6 })).toBe(true);
+  expect(ok({ unit: "days", daySets: seven, maxCount: 7 })).toBe(false);
+});
+
+test("a name clash only the unique index sees is still a duplicate", async () => {
+  await svc().save(period({ label: "Été" }), owner);
+  expect(await svc().save(period({ label: "Été" }), owner)).toEqual({ ok: false, code: "duplicate" });
 });

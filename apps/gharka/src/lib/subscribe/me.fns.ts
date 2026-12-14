@@ -7,7 +7,8 @@ import { checkCustomerOrigin } from "../auth/actor";
 import { getSession } from "../auth/session";
 import { createCoinService } from "../coins/service";
 import { depsFor } from "../deps";
-import { createDeliveryOptionsService } from "../delivery-options/service";
+import { createOrderPeriodsService } from "../delivery-options/service";
+import { resolvePick } from "../order-periods/period";
 import { estimateLinkSchema } from "../estimate/schemas";
 import { open } from "../guarded.fns";
 import { createMenuService } from "../menu/service";
@@ -18,6 +19,7 @@ import { validate } from "../schemas";
 import { createSettingsService } from "../settings/service";
 import { siteOrgId } from "../site-org";
 import { writeWithUploads } from "../tickets/attachments";
+import { createTicketCategoryService, offered } from "../tickets/categories";
 import { type MyTicket, myReplyTimes, myTicket, myTickets, openTicket, rateMine, replyToMineWithFiles } from "../tickets/customer";
 import { supportHoursView, type SupportHoursView } from "../tickets/hours";
 import { publishIf } from "../tickets/publish";
@@ -31,7 +33,7 @@ export type Me =
   | { state: "signed_out" }
   | { state: "conflict" }
   | { state: "staff" }
-  | { state: "ok"; userId: string; email: string; profile: Profile; plans: MyPlan[]; cod: boolean; coins: number; referrals: boolean; supportReplies: Record<string, number> };
+  | { state: "ok"; userId: string; email: string; profile: Profile; plans: MyPlan[]; cod: boolean; coins: number; slots: string[]; referrals: boolean; supportReplies: Record<string, number> };
 
 const current = () => currentCustomer(env, getRequestHeaders());
 
@@ -44,15 +46,16 @@ export const meFn = createServerFn({ method: "POST" }).handler(() =>
     if (!me.link.ok) return { state: me.link.code === "staff" ? "staff" : "conflict" };
     const { db, org, user } = me;
     const coinSvc = createCoinService(db, org);
-    const [profile, plans, cod, coins, s, supportReplies] = await Promise.all([
+    const [profile, plans, cod, coins, s, slots, supportReplies] = await Promise.all([
       profileOf(db, org, me.link.customerId),
       myPlans(db, org, me.link.customerId),
       codEnabled(db, org),
       coinSvc.balance(me.link.customerId),
       coinSvc.settings(),
+      createSettingsService(db, org).deliverySlots(),
       myReplyTimes(db, org, me.link.customerId),
     ]);
-    return { state: "ok", userId: user.id, email: user.email, profile, plans, cod, coins, referrals: s.referrerCoins > 0 || s.friendCoins > 0, supportReplies };
+    return { state: "ok", userId: user.id, email: user.email, profile, plans, cod, coins, slots, referrals: s.referrerCoins > 0 || s.friendCoins > 0, supportReplies };
   }),
 );
 
@@ -74,7 +77,7 @@ export const saveDraftFn = createServerFn({ method: "POST" })
     open(async () => {
       checkCustomerOrigin(env, getRequestHeaders());
       const me = await current();
-      if (me?.link.ok) await createDraftService(me.db, me.org).save(me.link.customerId, data);
+      if (me?.link.ok) await createDraftService(me.db, me.org).save(me.link.customerId, data, me.user.email);
     }),
   );
 
@@ -99,9 +102,9 @@ export const overlapFn = createServerFn({ method: "GET" })
       const org = user && (await siteOrgId(db));
       const customerId = org && (await linkedId(db, org, user.id));
       if (!org || !customerId) return false;
-      const [rules, { frequencies }] = await Promise.all([createSettingsService(db, org).rules(), createDeliveryOptionsService(db, org).list()]);
-      const weekdays = frequencies.find((f) => f.id === data.freq)?.weekdays;
-      return overlaps(db, org, customerId, deliveryDates(data.start, data.days, orderRules(rules, weekdays)));
+      const [rules, periods] = await Promise.all([createSettingsService(db, org).rules(), createOrderPeriodsService(db, org).list()]);
+      const sold = resolvePick(periods, data);
+      return sold ? overlaps(db, org, customerId, deliveryDates(data.start, sold.days, orderRules(rules, sold.codes))) : false;
     }),
   );
 
@@ -174,6 +177,15 @@ const hoursFor = async (db: CrmDb, org: string): Promise<SupportHoursView | null
   const [cfg, gen] = await Promise.all([settings.supportHours(), settings.general()]);
   return supportHoursView(cfg, gen.timeZone);
 };
+
+/** What a customer may file a request under: the site's active categories, nothing staff-only. */
+export const supportCategoriesFn = createServerFn({ method: "GET" }).handler(() =>
+  open(async () => {
+    const db = depsFor(env).db;
+    const org = await siteOrgId(db);
+    return org ? offered(await createTicketCategoryService(db, org).list()).map((c) => ({ key: c.key, name: c.name, subcategories: c.subcategories.map((s) => ({ key: s.key, name: s.name })) })) : [];
+  }),
+);
 
 export const myTicketsFn = createServerFn({ method: "GET" }).handler(() =>
   open(async () => {

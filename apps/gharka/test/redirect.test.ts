@@ -41,6 +41,7 @@ test("staff set a password before any staff page, then the page renders in the a
     ["/staff/organization/teams", "Create team"],
     ["/staff/settings/account", "Change password"],
     ["/staff/settings/lead-sources", "New source"],
+    ["/staff/kitchen/catalog/order-periods", "New period"],
     ["/staff/settings/owner-assignment", "New leads"],
     ["/staff/settings", "Search settings"],
   ]) {
@@ -115,13 +116,33 @@ test("there is no sign-up page: an account is made inside the plan flow", async 
 });
 
 test("the old subscribe link carries the choices to the public stepper's account step", async () => {
-  const to = await redirectOf("/subscribe?plan=balanced&portion=medium&meals=full&days=6&start=2026-12-14");
+  let to = await redirectOf("/subscribe?plan=balanced&portion=medium&meals=full&days=6&start=2026-12-14");
+  // The router first rewrites the query with `legacy`, on the app host.
+  if (to.host === "app.localhost") to = await redirectOf(`${to.pathname}${to.search}`);
   expect(to.host).toBe("localhost");
   expect(to.pathname).toBe("/plan");
   expect(to.searchParams.get("step")).toBe("4");
-  expect(to.searchParams.get("days")).toBe("6");
+  // The old day count cannot be kept, so the stepper is told to say the picks changed.
+  expect(to.searchParams.get("legacy")).toBe("true");
+});
+
+test("the catalog, not Settings, lists Order periods and Portion sizes", async () => {
+  await insertUser("periods-owner@example.com", "owner");
+  const cookie = await signIn("periods-owner@example.com");
+  expect(await (await get("/staff/settings", cookie)).text()).not.toContain("Order periods");
+  const catalog = await get("/staff/kitchen/catalog", cookie);
+  expect(catalog.status).toBe(200);
+  const html = await catalog.text();
+  expect(html).toContain("Order periods");
+  expect(html).toContain("Portion sizes");
 });
 
 test("public pages never take the admin class", async () => {
   expect(await (await SELF.fetch("http://localhost/")).text()).not.toContain("admin-ui");
+});
+
+test("catalog discounts shows one header, not the weekly menus one", async () => {
+  await insertUser("discounts-owner@example.com", "owner");
+  const html = await (await get("/staff/kitchen/catalog/discounts", await signIn("discounts-owner@example.com"))).text();
+  expect(html).not.toContain("Weekly menus");
 });

@@ -11,11 +11,13 @@ import { errorText } from "../../lib/error-copy";
 import { createEstimateLinkFn } from "../../lib/estimate/estimate.fns";
 import { estimateMessage } from "../../lib/estimate/message";
 import { vatText } from "../../lib/vat";
+import { resolvePick } from "../../lib/order-periods/period";
 import { pickHint, pickKey, pickLabel } from "../../lib/orders/meal-pick";
-import { formatAed, PORTIONS, TIER_OF } from "../../lib/plan-builder";
+import { formatAed } from "../../lib/plan-builder";
 import { changedPicks, type ChoiceSearch, type Offer, sizeFor, withDefaults } from "../../lib/subscribe/choices";
 import { offerFn } from "../../lib/subscribe/public.fns";
 import { Choice, Field } from "../customers/forms";
+import { PeriodPicker } from "../subscribe/period-picker";
 import { useQuote } from "../subscribe/summary";
 
 type Prefill = { initial?: ChoiceSearch; name?: string | null };
@@ -46,10 +48,10 @@ function EstimateDialog({ initial, name, onClose }: Prefill & { onClose: () => v
 
   return (
     <ResponsiveDialog open onOpenChange={(o) => !o && onClose()} title="Estimate" description="The same price the customer sees in the plan builder.">
-      {offer?.sizes.length ? (
+      {offer?.sizes.length && offer.periods.length ? (
         <EstimateForm offer={offer} initial={initial} name={name} />
       ) : offer ? (
-        <FormError error="No meal sizes on sale. Set them in Catalog, Meal sizes." />
+        <FormError error={offer.sizes.length ? "No order periods on sale. Set them in Settings." : "No meal sizes on sale. Set them in Catalog, Meal sizes."} />
       ) : error ? (
         <FormError error={error} />
       ) : (
@@ -64,20 +66,21 @@ function EstimateForm({ offer, initial = {}, name }: Prefill & { offer: Offer })
   const c = withDefaults(choice, offer);
   const [swapped] = useState(() => changedPicks(initial, offer));
   const planSizes = offer.sizes.filter((s) => s.planKey === c.plan);
-  const times = planSizes.find((s) => s.tier === TIER_OF[c.portion!])!.times;
+  const times = planSizes.find((s) => s.tier === c.portion)!.times;
   // The ticks are kept as they are: withDefaults would tick everything again on a pick that is not sold.
   const picked = (choice.meals ?? c.meals!).split(",");
   const meals = pickKey(times, picked);
   const size = sizeFor(offer.sizes, { ...c, meals });
-  const quote = useQuote(size?.id, c.days, c.freq, meals);
+  const quote = useQuote(size?.id, c, meals);
+  const sold = resolvePick(offer.periods, c);
 
-  const key = `${size?.id}:${c.days}:${c.freq}:${meals}`;
+  const key = `${size?.id}:${c.period}:${c.set}:${c.count}:${meals}`;
   const [manual, setManual] = useState<{ key: string; text?: string; error?: string }>();
   const made = useRef<{ key: string; url: Promise<string> }>(undefined);
   // One stored link per set of picks, however often it is copied.
   function linkFor() {
     if (made.current?.key !== key) {
-      const url = createEstimateLinkFn({ data: { plan: c.plan!, portion: c.portion!, meals, freq: c.freq, days: c.days! } }).then((r) => {
+      const url = createEstimateLinkFn({ data: { plan: c.plan!, portion: c.portion!, meals, period: c.period, set: c.set, count: c.count } }).then((r) => {
         if (typeof r !== "string") throw new Error(r.code);
         return r;
       });
@@ -95,7 +98,7 @@ function EstimateForm({ offer, initial = {}, name }: Prefill & { offer: Offer })
     const text = linkFor().then((link) =>
       kind === "link"
         ? link
-        : estimateMessage({ name: name ?? undefined, planName: size!.planName, portion: PORTIONS.find((p) => p.id === c.portion)!.label, meals: pickLabel(new Map(times.map((t) => [t.key, t.label])), meals), days: c.days!, totalAed: quote!.totalAed, vatBps: quote!.vatBps, link }),
+        : estimateMessage({ name: name ?? undefined, planName: size!.planName, portion: size!.sizeName, meals: pickLabel(new Map(times.map((t) => [t.key, t.label])), meals), days: sold!.days, totalAed: quote!.totalAed, vatBps: quote!.vatBps, link }),
     );
     try {
       // Safari only copies from the tap itself, so the clipboard gets the promise, not the finished text.
@@ -132,7 +135,7 @@ function EstimateForm({ offer, initial = {}, name }: Prefill & { offer: Offer })
             value={c.portion!}
             onChange={(portion) => setChoice({ ...choice, portion, meals: undefined })}
             placeholder="Portion"
-            options={PORTIONS.filter((p) => planSizes.some((s) => s.tier === TIER_OF[p.id])).map((p) => ({ value: p.id, label: p.label }))}
+            options={planSizes.map((s) => ({ value: s.tier, label: s.sizeName }))}
           />
         </Field>
         <fieldset className="grid gap-2 sm:col-span-2" aria-describedby="est-meals-hint">
@@ -148,20 +151,9 @@ function EstimateForm({ offer, initial = {}, name }: Prefill & { offer: Offer })
             {pickHint(times)}
           </p>
         </fieldset>
-        {offer.frequencies.length ? (
-          <Field id="est-freq" label="Delivery">
-            <Choice id="est-freq" value={c.freq!} onChange={(freq) => setChoice({ ...choice, freq })} placeholder="Delivery" options={offer.frequencies.map((f) => ({ value: f.id, label: f.name }))} />
-          </Field>
-        ) : null}
-        <Field id="est-days" label="Days">
-          <Choice
-            id="est-days"
-            value={String(c.days)}
-            onChange={(days) => setChoice({ ...choice, days: Number(days) })}
-            placeholder="Days"
-            options={offer.durations.map((d) => ({ value: String(d), label: offer.durationLabels[d] ? `${d} days (${offer.durationLabels[d]})` : `${d} days` }))}
-          />
-        </Field>
+        <div className="min-w-0 sm:col-span-2">
+          <PeriodPicker periods={offer.periods} value={{ period: c.period!, set: c.set!, count: c.count! }} onChange={(terms) => setChoice({ ...choice, ...terms })} />
+        </div>
       </div>
       <p className="grid justify-items-end" aria-live="polite">
         <span className="font-mono text-base tabular-nums">{quote ? formatAed(quote.totalAed) : "—"}</span>

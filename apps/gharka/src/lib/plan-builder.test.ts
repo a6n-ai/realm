@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { formatAed, fromIso, lastDelivery, offeredPlans, portionKcal, startWindow, toIso } from "./plan-builder";
+import { formatAed, fromIso, lastDelivery, nextMondayStart, offeredPlans, startWindow, toIso } from "./plan-builder";
+import { DEFAULT_RULES } from "./rules";
 
 describe("plan builder", () => {
   it("matches the Figma example: 26 days from Wed 9 Dec ends Thu 7 Jan", () => {
@@ -23,9 +24,13 @@ describe("plan builder", () => {
   it("shows two decimals only when there are fils", () => {
     expect([93.5, 280.5, 2431, 93.1 * 10].map(formatAed)).toEqual(["AED 93.50", "AED 280.50", "AED 2,431", "AED 931"]);
   });
+});
 
-  it("scales a plan's Medium kcal for the other portions", () => {
-    expect(["small", "medium", "large"].map((p) => portionKcal(2100, p as "small"))).toEqual(["1,785", "2,100", "2,415"]);
-    expect(["small", "medium", "large"].map((p) => portionKcal(2800, p as "small"))).toEqual(["2,380", "2,800", "3,220"]);
-  });
+it("next Monday skips a holiday Monday and a non-delivery Monday", () => {
+  // Tue 8 Dec 2026: the Monday after it is the 14th.
+  const earliest = fromIso("2026-12-08");
+  expect(toIso(nextMondayStart(earliest))).toBe("2026-12-14");
+  expect(toIso(nextMondayStart(fromIso("2026-12-14")))).toBe("2026-12-21");
+  expect(toIso(nextMondayStart(earliest, { ...DEFAULT_RULES, holidays: ["2026-12-14"] }))).toBe("2026-12-15");
+  expect(toIso(nextMondayStart(earliest, { ...DEFAULT_RULES, deliveryDays: [3, 5] }))).toBe("2026-12-16");
 });

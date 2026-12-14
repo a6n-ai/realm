@@ -3,13 +3,14 @@ import { sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import { isStaffEmail } from "../auth/membership";
 import { normalizePhone } from "../customers/phone";
-import { createDeliveryOptionsService } from "../delivery-options/service";
+import { createOrderPeriodsService } from "../delivery-options/service";
+import { pickForDays, resolvePick } from "../order-periods/period";
 import { createMenuService } from "../menu/service";
 import type { PauseLimits } from "../orders/pause-limits";
 import { createOrderService, type OrderResult } from "../orders/service";
 import { codEnabled } from "../payments/cod";
 import type { AddressInput } from "../customers/schemas";
-import { DURATIONS, toIso, startWindow, TIER_OF, PORTIONS } from "../plan-builder";
+import { toIso, startWindow, } from "../plan-builder";
 import { createSettingsService } from "../settings/service";
 import type { DeliveryInput, PlaceOrderInput } from "./schemas";
 
@@ -142,25 +143,27 @@ export async function saveDelivery(
 export async function myPlans(db: CrmDb, org: string, customerId: string, now: () => number = Date.now): Promise<MyPlan[]> {
   const today = toIso(startWindow(new Date(now()), await createSettingsService(db, org, now).rules()).today);
   const times = await db.all<{ key: string; label: string }>(sql`SELECT key, label FROM meal_times WHERE organization_id = ${org} ORDER BY sort_order`);
-  const rows = await db.all<Omit<MyPlan, "totalAed" | "coinDiscountAed" | "renew" | "meals" | "portion"> & { total: number; coinDiscount: number; planKey: string; tier: string; meals: string }>(sql`SELECT o.id, o.address_text AS address, coalesce(p.name, o.plan_key) AS planName, o.status, o.plan_key AS planKey, o.tier, o.meals, o.days,
+  const periods = await createOrderPeriodsService(db, org).list();
+  const rows = await db.all<Omit<MyPlan, "totalAed" | "coinDiscountAed" | "renew" | "meals"> & { total: number; coinDiscount: number; planKey: string; tier: string; meals: string; weekdays: string | null }>(sql`SELECT o.id, o.address_text AS address, coalesce(p.name, o.plan_key) AS planName, o.status, o.plan_key AS planKey, o.tier, coalesce(z.name, '') AS portion, o.meals, o.days, o.delivery_weekdays AS weekdays,
       o.payment_status AS paymentStatus, o.start_date AS startDate, o.total, o.coin_discount AS coinDiscount, o.vat_bps AS vatBps,
       max(d.date) AS lastDate, min(CASE WHEN d.date >= ${today} THEN d.date END) AS nextDate, count(CASE WHEN d.date >= ${today} THEN 1 END) AS remaining
     FROM orders o
     LEFT JOIN plans p ON p.key = o.plan_key AND p.organization_id = o.organization_id
+    LEFT JOIN portion_sizes z ON z.organization_id = o.organization_id AND z.key = o.tier
     LEFT JOIN deliveries d ON d.order_id = o.id AND d.status = 'scheduled'
     WHERE o.customer_id = ${customerId} AND o.organization_id = ${org}
     GROUP BY o.id ORDER BY o.start_date DESC`);
-  return rows.map(({ total, coinDiscount, planKey, tier, meals, days, ...r }) => {
-    const portion = Object.entries(TIER_OF).find(([, t]) => t === tier)?.[0] ?? "";
+  return rows.map(({ total, coinDiscount, planKey, tier, meals, days, weekdays, ...r }) => {
     const picked = meals.split(",");
+    const again = weekdays ? pickForDays(periods, JSON.parse(weekdays) as string[], days) : null;
     return {
       ...r,
       days,
       meals: times.filter((t) => picked.includes(t.key)).map((t) => t.label),
-      portion: PORTIONS.find((p) => p.id === portion)?.label ?? "",
       totalAed: total / 100,
       coinDiscountAed: coinDiscount / 100,
-      renew: new URLSearchParams({ plan: planKey, portion, meals, days: String(days) }).toString(),
+      // With no period that sells the same again, `days` makes the plan page say the choices changed.
+      renew: new URLSearchParams({ plan: planKey, portion: tier, meals, ...(again ? { period: again.period, set: again.set, n: String(again.count) } : { days: String(days) }) }).toString(),
     };
   });
 }
@@ -173,7 +176,7 @@ export async function overlaps(db: CrmDb, org: string, customerId: string, dates
   return Boolean(clash);
 }
 
-export type MyDelivery = { date: string; status: string; canPause: boolean; canResume: boolean; closed: boolean; makeup: boolean; movedTo: string | null; cutoffAt: number };
+export type MyDelivery = { date: string; status: string; canPause: boolean; canResume: boolean; closed: boolean; makeup: boolean; movedTo: string | null; cutoffAt: number; moveTo?: string[] };
 export type MyDeliveries = { id: string; planName: string; status: string; deliveries: MyDelivery[]; moveTo: string[]; today: string; timeZone: string; limits: PauseLimits };
 
 const ownedOrder = async (db: CrmDb, org: string, customerId: string, orderId: string) => {
@@ -185,14 +188,14 @@ const ownedOrder = async (db: CrmDb, org: string, customerId: string, orderId: s
 
 /**
  * A cash on delivery order from the public stepper. It waits for staff to start it; price, plan and
- * address come from the server, and only a length on sale is taken.
+ * address come from the server, and only an order period on sale is taken.
  */
 export async function placeOrder(db: CrmDb, org: string, customerId: string, user: LinkUser, input: PlaceOrderInput, now: () => number = Date.now): Promise<OrderResult> {
-  const [cod, profile, { durations }] = await Promise.all([codEnabled(db, org), profileOf(db, org, customerId), createDeliveryOptionsService(db, org).list()]);
-  const on = durations.filter((d) => d.active).map((d) => d.days);
-  if (!cod || !profile.phone || !profile.address || !(on.length ? on : DURATIONS.map((d) => d.days)).includes(input.days)) return { ok: false, code: "invalid" };
+  const [cod, profile, periods] = await Promise.all([codEnabled(db, org), profileOf(db, org, customerId), createOrderPeriodsService(db, org).list()]);
+  const sold = resolvePick(periods, input);
+  if (!cod || !profile.phone || !profile.address || !sold) return { ok: false, code: "invalid" };
   const actor = { userId: user.id, name: user.name, organizationId: org, role: "customer", permissions: [] };
-  return createOrderService(db, org, now).create({ customerId, mealSizeId: input.mealSizeId, days: input.days, startDate: input.start, frequencyId: input.freq, meals: input.meals, useCoins: input.useCoins }, actor, { waiting: true });
+  return createOrderService(db, org, now).create({ customerId, mealSizeId: input.mealSizeId, periodId: sold.period.id, weekdays: sold.codes, count: sold.count, startDate: input.start, meals: input.meals, useCoins: input.useCoins, deliverySlot: input.deliverySlot }, actor, { waiting: true });
 }
 
 /** One of this customer's own orders with every delivery day; null for anyone else's. Cut-offs and staff ids stay on the server. */
@@ -203,7 +206,11 @@ export async function myDeliveries(db: CrmDb, org: string, customerId: string, o
     sql`SELECT id, date, status, cutoff_at, makeup_for, holiday_id FROM deliveries WHERE order_id = ${orderId} AND organization_id = ${org} AND status <> 'cancelled' ORDER BY date`,
   );
   const at = now();
-  const moveTo = o.status === "active" ? await createOrderService(db, org, now).moveTargets(orderId) : [];
+  const orders = createOrderService(db, org, now);
+  const moveTo = o.status === "active" ? await orders.moveTargets(orderId) : [];
+  // A paused day moved again has its own choices: its present add-back day does not count towards them.
+  const paused = o.status === "active" ? rows.filter((d) => d.status === "paused" && !d.holiday_id && at < d.cutoff_at) : [];
+  const again = new Map(await Promise.all(paused.map(async (d) => [d.id, await orders.moveTargets(orderId, d.id)] as const)));
   const today = toIso(startWindow(new Date(at), await createSettingsService(db, org, now).rules()).today);
   return {
     ...o,
@@ -214,6 +221,7 @@ export async function myDeliveries(db: CrmDb, org: string, customerId: string, o
     deliveries: rows.map((d) => {
       const open = o.status === "active" && at < d.cutoff_at;
       return {
+        moveTo: again.get(d.id),
         date: d.date,
         status: d.status,
         canPause: open && d.status === "scheduled",
@@ -267,12 +275,7 @@ export async function changeMyDay(
   if (input.action === "move" && !input.to) return { ok: false, code: "bad_day" };
   if (input.action === "move") {
     const [day] = await db.all<{ status: string }>(sql`SELECT status FROM deliveries WHERE order_id = ${input.orderId} AND organization_id = ${org} AND date = ${input.date}`);
-    if (day?.status === "paused") {
-      // Checked before resuming, so a refused date leaves the day as it was.
-      if (input.to! <= input.date || !(await orders.moveTargets(input.orderId)).includes(input.to!)) return { ok: false, code: "bad_day" };
-      const back = await orders.resumeDay(input.orderId, input.date, actor, { limited: true });
-      if (!back.ok) return back;
-    }
+    if (day?.status === "paused") return orders.moveMakeup(input.orderId, input.date, input.to!, actor);
   }
   return orders.pauseDay(input.orderId, input.date, actor, { limited: true, to: input.action === "move" ? input.to : undefined });
 }

@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db/client";
 import { campaign } from "@/db/schema";
 import { queueBlock } from "@/lib/relay/blocks";
+import { auditEmailBlock } from "./block-audit";
 import { unsubscribeSecret } from "@/lib/runtime/env";
 import { signalOutbox } from "@/lib/notifications/outbox-signal";
 import { notificationTables } from "@/lib/notifications/tables";
@@ -41,5 +42,6 @@ export async function applyUnsubscribe(
     });
   });
   await signalOutbox();
+  if (address.includes("@")) await auditEmailBlock(address, "create", "customer");
   return { applied: true, address };
 }

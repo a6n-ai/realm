@@ -29,7 +29,7 @@ export type InquiryRow = {
   lastActivityAt: number | null;
 };
 export type InquiryActivityRow = { id: string; type: string; note: string | null; data: Record<string, string | number | null> | null; createdAt: number; actorName: string | null };
-export type InquiryDetail = InquiryRow & { tierInterest: string | null; daysInterest: number | null; preferredStart: string | null; lostReason: string | null; notes: string | null; activity: InquiryActivityRow[] };
+export type InquiryDetail = InquiryRow & { tierInterest: string | null; tierInterestName: string | null; daysInterest: number | null; preferredStart: string | null; lostReason: string | null; notes: string | null; activity: InquiryActivityRow[] };
 export type InquiryResult = { ok: true; id: string; reinquiry?: boolean } | { ok: false; code: "invalid" | "not_found" | "duplicate" | "already_converted" | "staff_email" };
 
 type Raw = Record<string, string | number | null>;
@@ -62,10 +62,11 @@ export function createInquiryService(db: CrmDb, org: string, now: () => number =
     sql`INSERT INTO inquiry_activity (id, created_at, created_by, organization_id, inquiry_id, type, note, data)
       VALUES (${newId("iac")}, ${now()}, ${actor.userId}, ${org}, ${inquiryId}, ${type}, ${note}, ${data ? JSON.stringify(data) : null})`;
 
-  const select = sql`SELECT i.*, p.name AS plan_name, u.name AS owner_name,
+  const select = sql`SELECT i.*, p.name AS plan_name, u.name AS owner_name, z.name AS tier_name,
       (SELECT max(created_at) FROM inquiry_activity a WHERE a.inquiry_id = i.id) AS last_activity_at
     FROM inquiries i
     LEFT JOIN plans p ON p.organization_id = i.organization_id AND p.key = i.plan_interest
+    LEFT JOIN portion_sizes z ON z.organization_id = i.organization_id AND z.key = i.tier_interest
     LEFT JOIN users u ON u.id = i.owner_id`;
 
   const toRow = (r: Raw): InquiryRow => ({
@@ -84,6 +85,10 @@ export function createInquiryService(db: CrmDb, org: string, now: () => number =
     createdAt: r.created_at as number,
     lastActivityAt: r.last_activity_at as number | null,
   });
+
+  // Any listed size, switched on or not: a lead keeps what was asked for.
+  const knownSize = async (key?: string) =>
+    !key || (await db.all(sql`SELECT 1 FROM portion_sizes WHERE organization_id = ${org} AND key = ${key}`)).length > 0;
 
   // The same person by phone or email, at any stage.
   const match = async (phone?: string, email?: string) => {
@@ -123,6 +128,7 @@ export function createInquiryService(db: CrmDb, org: string, now: () => number =
       return {
         ...toRow(r),
         tierInterest: r.tier_interest as string | null,
+        tierInterestName: r.tier_name as string | null,
         daysInterest: r.days_interest as number | null,
         preferredStart: r.preferred_start as string | null,
         lostReason: r.lost_reason as string | null,
@@ -141,7 +147,7 @@ export function createInquiryService(db: CrmDb, org: string, now: () => number =
     /** New lead, or a repeat contact logged on the lead already open for that phone or email. */
     async create(input: CreateInquiryInput, actor: Actor): Promise<InquiryResult> {
       const phone = input.phone ? normalizePhone(input.phone) : undefined;
-      if (phone === null || !(await sources.accepts(input.source))) return { ok: false, code: "invalid" };
+      if (phone === null || !(await sources.accepts(input.source)) || !(await knownSize(input.tierInterest))) return { ok: false, code: "invalid" };
       const existing = await match(phone, input.email);
       if (existing) {
         await atomic(db, () => [
@@ -175,7 +181,7 @@ export function createInquiryService(db: CrmDb, org: string, now: () => number =
       const phone = input.phone ? normalizePhone(input.phone) : undefined;
       if (phone === null) return { ok: false, code: "invalid" };
       const [had] = await db.all<{ source: string | null }>(sql`SELECT source FROM inquiries WHERE id = ${input.id} AND organization_id = ${org}`);
-      if (!(await sources.accepts(input.source, had?.source))) return { ok: false, code: "invalid" };
+      if (!(await sources.accepts(input.source, had?.source)) || !(await knownSize(input.tierInterest))) return { ok: false, code: "invalid" };
       try {
         const [res] = await atomic(db, () => [
           sql`UPDATE inquiries SET name = ${input.name ?? null}, phone = ${phone ?? null}, email = ${input.email ?? null}, source = ${input.source ?? null},

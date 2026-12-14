@@ -25,16 +25,16 @@ export function createSettingsService(db: CrmDb, org: string, now: () => number 
 
   /** What the date functions run on: the saved settings, or the defaults before anyone saves. */
   async function rules(): Promise<BusinessRules> {
-    const [g, holidays, changes, frequencies] = await Promise.all([
+    const [g, holidays, changes, periods] = await Promise.all([
       general(),
       db.all<{ date: string }>(sql`SELECT date FROM holidays WHERE organization_id = ${org} ORDER BY date`),
       db.all<{ from_date: string; until_date: string | null; hour: number; created_at: number }>(
         sql`SELECT from_date, until_date, hour, created_at FROM cutoff_changes WHERE organization_id = ${org} AND cancelled_at IS NULL`,
       ),
-      db.all<{ weekdays: string | null }>(sql`SELECT weekdays FROM delivery_frequencies WHERE organization_id = ${org} AND active = 1`),
+      db.all<{ day_sets: string }>(sql`SELECT day_sets FROM duration_packages WHERE organization_id = ${org} AND active = 1`),
     ]);
     const cutoffChanges: CutoffChange[] = changes.map((c) => ({ fromDate: c.from_date, untilDate: c.until_date, hour: c.hour, createdAt: c.created_at }));
-    const days = dayNumbers(frequencies.flatMap((f) => JSON.parse(f.weekdays ?? "[]") as string[]));
+    const days = dayNumbers(periods.flatMap((p) => (JSON.parse(p.day_sets) as string[][]).flat()));
     const delivery = days.length ? { deliveryDays: days, kitchenDays: g.deliveryDays } : {};
     return { ...g, ...delivery, holidays: holidays.map((h) => h.date), cutoffChanges };
   }
@@ -74,6 +74,12 @@ export function createSettingsService(db: CrmDb, org: string, now: () => number 
     }
   }
 
+  /** The delivery time slots on offer, earliest first. Empty = orders carry no slot. */
+  async function deliverySlots(): Promise<string[]> {
+    const [row] = await db.all<{ delivery_slots: string | null }>(sql`SELECT delivery_slots FROM app_settings WHERE organization_id = ${org}`);
+    return row?.delivery_slots ? (JSON.parse(row.delivery_slots) as string[]) : [];
+  }
+
   return {
     general,
     rules,
@@ -87,6 +93,15 @@ export function createSettingsService(db: CrmDb, org: string, now: () => number 
       await db.run(sql`INSERT INTO app_settings (id, created_at, created_by, updated_at, updated_by, organization_id, time_zone, delivery_days, cutoff_hour, support_hours)
         VALUES (${newId("set")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${DEFAULT_RULES.timeZone}, ${DEFAULT_RULES.deliveryDays.join(",")}, ${DEFAULT_RULES.cutoffHour}, ${json})
         ON CONFLICT (organization_id) DO UPDATE SET support_hours = excluded.support_hours, updated_at = excluded.updated_at, updated_by = excluded.updated_by`);
+    },
+
+    deliverySlots,
+
+    async saveDeliverySlots(slots: string[], actor: Actor): Promise<void> {
+      const at = now();
+      await db.run(sql`INSERT INTO app_settings (id, created_at, created_by, updated_at, updated_by, organization_id, time_zone, delivery_days, cutoff_hour, delivery_slots)
+        VALUES (${newId("set")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${DEFAULT_RULES.timeZone}, ${DEFAULT_RULES.deliveryDays.join(",")}, ${DEFAULT_RULES.cutoffHour}, ${JSON.stringify(slots)})
+        ON CONFLICT (organization_id) DO UPDATE SET delivery_slots = excluded.delivery_slots, updated_at = excluded.updated_at, updated_by = excluded.updated_by`);
     },
 
     async saveVat(bps: number, actor: Actor): Promise<void> {

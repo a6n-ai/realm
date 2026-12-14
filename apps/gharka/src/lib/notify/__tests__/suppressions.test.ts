@@ -9,6 +9,7 @@ function fake(over: Partial<SuppressionClient> = {}) {
     suppressionSummary: vi.fn(async () => summary),
     removeSuppression: vi.fn(async () => ({ removed: true as const })),
     suppress: vi.fn(async () => ({ created: true })),
+    importSuppressions: vi.fn(async () => ({ accepted: 1, rejected: [] as number[] })),
     ...over,
   } satisfies SuppressionClient;
 }
@@ -58,6 +59,6 @@ describe("suppression service", () => {
   test("adding a block lowercases the address and blocks marketing only", async () => {
     const client = fake();
     expect(await createSuppressionService(client).add("  Asha@X.io ")).toEqual({ ok: true });
-    expect(client.suppress).toHaveBeenCalledWith({ email: "asha@x.io", reason: "manual", stream: "marketing" });
+    expect(client.importSuppressions).toHaveBeenCalledWith([expect.objectContaining({ email: "asha@x.io", reason: "manual", stream: "marketing", source: "admin" })]);
   });
 });

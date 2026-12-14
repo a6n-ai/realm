@@ -3,19 +3,21 @@ import { env, waitUntil } from "cloudflare:workers";
 import { depsFor } from "../deps";
 import { read, refusing, WRITE } from "../guarded.fns";
 import { validate } from "../schemas";
+import { createTicketCategoryService, offered } from "./categories";
 import { MESSAGE_CHANGE, publishIf } from "./publish";
-import { createTicketSchema, ticketFormSchema, ticketIdSchema, ticketListSchema, updateTicketSchema } from "./schemas";
+import { createTicketSchema, saveTicketCategorySchema, ticketFormSchema, ticketIdSchema, ticketListSchema, updateTicketSchema } from "./schemas";
 import { createTicketService } from "./service";
 
 const svc = (organizationId: string, db = depsFor(env).db) => createTicketService(db, organizationId);
+const cats = (organizationId: string) => createTicketCategoryService(depsFor(env).db, organizationId);
 
 export const ticketsFn = createServerFn({ method: "GET" })
   .validator(validate(ticketListSchema))
   .handler(({ data }) =>
     read("ticket:read", async (actor) => {
       const s = svc(actor.organizationId);
-      const [list, counts] = await Promise.all([s.list(data), s.counts()]);
-      return { ...list, counts, canCreate: actor.permissions.includes("ticket:create"), channel: `tickets:${actor.organizationId}` };
+      const [list, counts, categories] = await Promise.all([s.list(data), s.counts(), cats(actor.organizationId).list()]);
+      return { ...list, counts, categories, canCreate: actor.permissions.includes("ticket:create"), channel: `tickets:${actor.organizationId}` };
     }),
   );
 
@@ -24,12 +26,17 @@ export const ticketFn = createServerFn({ method: "GET" })
   .handler(({ data }) =>
     read("ticket:read", async (actor) => {
       const s = svc(actor.organizationId);
-      const [ticket, staff] = await Promise.all([s.get(data.id, actor.permissions), s.staff()]);
-      return { ticket, staff, canUpdate: actor.permissions.includes("ticket:update") };
+      const [ticket, staff, categories] = await Promise.all([s.get(data.id, actor.permissions), s.staff(), cats(actor.organizationId).list()]);
+      return { ticket, staff, categories, canUpdate: actor.permissions.includes("ticket:update") };
     }),
   );
 
-export const newTicketDataFn = createServerFn({ method: "GET" }).handler(() => read("ticket:create", (actor) => svc(actor.organizationId).formData(actor.permissions)));
+export const newTicketDataFn = createServerFn({ method: "GET" }).handler(() =>
+  read("ticket:create", async (actor) => {
+    const [form, categories] = await Promise.all([svc(actor.organizationId).formData(actor.permissions), cats(actor.organizationId).list()]);
+    return form ? { ...form, categories: offered(categories) } : form;
+  }),
+);
 
 export const createTicketFn = createServerFn({ method: "POST" })
   .validator(validate(createTicketSchema))
@@ -61,3 +68,12 @@ export const updateTicketFn = createServerFn({ method: "POST" })
       return publishIf(env, db, waitUntil, await svc(actor.organizationId, db).update(data, actor), data.status ? "status" : "meta", data.id);
     }),
   );
+
+// Settings > Support: the categories and subcategories tickets are filed under.
+export const ticketCategoriesFn = createServerFn({ method: "GET" }).handler(() =>
+  read("settings:read", async (actor) => ({ categories: await cats(actor.organizationId).list(), canUpdate: actor.permissions.includes("settings:update") })),
+);
+
+export const saveTicketCategoryFn = createServerFn({ method: "POST" })
+  .validator(validate(saveTicketCategorySchema))
+  .handler(({ data }) => refusing(WRITE("settings:update"), (actor) => cats(actor.organizationId).save(data, actor)));

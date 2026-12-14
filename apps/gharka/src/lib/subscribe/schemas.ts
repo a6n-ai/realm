@@ -1,16 +1,30 @@
 import { z } from "zod";
 import { addressSchema } from "../customers/schemas";
+import { SET_PATTERN } from "../order-periods/period";
 import { isoDate } from "../settings/schemas";
 
 const meals = z.array(z.string().min(1).max(64)).min(1).max(20);
+// A period pick. The server derives the day count, so no request carries one.
+const period = {
+  period: z.string().min(1).max(64),
+  set: z.string().regex(SET_PATTERN),
+  count: z.coerce.number().int().min(1).max(312),
+};
 
 export const quoteSchema = z.object({
   mealSizeId: z.string().min(1).max(64),
-  days: z.coerce.number().int().min(1).max(312),
-  freq: z.string().min(1).max(64).optional(),
+  ...period,
   meals,
 });
 export type QuoteInput = z.infer<typeof quoteSchema>;
+
+export const periodPricesSchema = z.object({
+  plan: z.string().min(1).max(64),
+  portion: z.string().min(1).max(64),
+  meals: z.string().min(1).max(200),
+  set: period.set,
+});
+export type PeriodPricesInput = z.infer<typeof periodPricesSchema>;
 
 export const deliverySchema = z.object({
   // Taken only for a record the customer made; staff-typed names stay.
@@ -33,17 +47,16 @@ export const changeDaySchema = z.object({ orderId: z.string().min(1).max(64), da
 // No customer and no money: the session says who, the server says how much.
 export const placeOrderSchema = z.object({
   mealSizeId: z.string().min(1).max(64),
-  days: z.coerce.number().int().min(1).max(312),
+  ...period,
   start: isoDate,
-  freq: z.string().min(1).max(64).optional(),
   meals,
   useCoins: z.boolean().optional(),
+  deliverySlot: z.string().max(32).optional(),
 });
 export type PlaceOrderInput = z.infer<typeof placeOrderSchema>;
 
 export const overlapSchema = z.object({
-  days: z.coerce.number().int().min(1).max(312),
+  ...period,
   // A date off the calendar would never count as a delivery day, so the date walk would not end.
   start: isoDate,
-  freq: z.string().min(1).max(64).optional(),
 });

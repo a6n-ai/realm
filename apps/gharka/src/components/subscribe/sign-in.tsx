@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { signUpFn } from "../../lib/auth/sign-up.fns";
+import type { EstimateChoices } from "../../lib/estimate/schemas";
 import { AUTH_QUIET_LINK, appAuthUi } from "../auth/auth-kit";
 import { CodeForm } from "../auth/code-form";
 import { PasswordForm } from "../auth/password-form";
@@ -18,7 +19,7 @@ const SWITCH = `${AUTH_QUIET_LINK} min-h-11`;
  * Email (and a name for checkout), then the emailed code, or a password where an account is expected.
  * Stays on the page, so the choices in the URL survive.
  */
-export function SignIn({ siteKey, askName = true, onDone }: { siteKey: string; askName?: boolean; onDone: () => void | Promise<void> }) {
+export function SignIn({ siteKey, askName = true, draft, onDone }: { siteKey: string; askName?: boolean; draft?: EstimateChoices; onDone: () => void | Promise<void> }) {
   const [mode, setMode] = useState<"code" | "password">("code");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -48,7 +49,7 @@ export function SignIn({ siteKey, askName = true, onDone }: { siteKey: string; a
 
   const send = async (to: string) => {
     setLoadError(null);
-    const res = await signUpFn({ data: { name, email: to, turnstileToken: token } });
+    const res = await signUpFn({ data: { name, email: to, turnstileToken: token, draft } });
     // A Turnstile token is good once.
     setToken("");
     setAttempt((n) => n + 1);

@@ -17,6 +17,16 @@ const input = (email: string, name = "New Person") => ({ email, name, turnstileT
 const limited = { ok: false, code: "rate_limited" };
 
 describe("signUpCustomer", () => {
+  test("keeps the plan page's picks for staff to follow up, even if the code is never entered", async () => {
+    await env.DB.prepare("insert or ignore into organizations (id, name, slug, created_at) values ('org_site', 'Gharka', 'gharka', 1)").run();
+    await env.DB.prepare(`insert or replace into duration_packages (id, created_at, updated_at, organization_id, label, days, unit, day_sets, max_count)
+      values ('dur_site', 0, 0, 'org_site', 'By the day', 1, 'days', '[["mon","tue","wed","thu","fri","sat"]]', 312)`).run();
+    const draft = { plan: "balanced", portion: "medium" as const, meals: "lunch", period: "dur_site", set: "mon,tue,wed,thu,fri,sat", count: 6 };
+    expect(await signUpCustomer(env, { ...input("Lead@Example.com", "Lee"), draft }, "1.1.1.9", yes)).toEqual({ ok: true });
+    const row = await env.DB.prepare("select organization_id, customer_id, email, name, plan, days from checkout_drafts where email = 'lead@example.com'").first();
+    expect(row).toEqual({ organization_id: "org_site", customer_id: null, email: "lead@example.com", name: "Lee", plan: "balanced", days: 6 });
+  });
+
   test("creates a customer with no password and mails a code", async () => {
     expect(await signUpCustomer(env, input(" New@Example.com ", "  New Person "), "1.1.1.1", yes)).toEqual({ ok: true });
     await expect.poll(() => memoryMailer.lastCode("new@example.com")).toMatch(/^\d{6}$/);

@@ -6,16 +6,17 @@ import { Paperclip } from "lucide-react";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { formatDay, fromIso } from "../../../lib/plan-builder";
 import type { MyPlan } from "../../../lib/subscribe/customer";
-import { openTicketFormFn } from "../../../lib/subscribe/me.fns";
-import { CATEGORIES, CATEGORY_LABEL, type Category, SUBCATEGORIES } from "../../../lib/tickets/schemas";
+import { openTicketFormFn, type supportCategoriesFn } from "../../../lib/subscribe/me.fns";
 import { FilePickerInput, PickedFiles } from "../../tickets/attachments";
 import { composerAction, TOO_LARGE } from "../../tickets/chat";
 import { Field } from "../field";
 
+export type SupportCategory = Awaited<ReturnType<typeof supportCategoriesFn>>[number];
+
 const ERRORS = {
   too_many: "You have 10 open requests. Wait for a reply or add to one of them.",
   too_many_files: "Attach up to 4 images",
-  invalid: "We could not attach that plan. Remove it and try again.",
+  invalid: "We could not file that. Check the plan and category, then try again.",
   signed_out: "Your session ended. Reload the page and sign in again.",
   too_big: "Each image must be 5 MB or smaller",
   bad_type: "Only PNG, JPEG, WebP or GIF images are allowed",
@@ -34,14 +35,15 @@ function Select({ label, value, onChange, children }: { label: string; value: st
   );
 }
 
-export function NewTicketForm({ plans, defaultOrderId, defaultCategory }: { plans: MyPlan[]; defaultOrderId?: string; defaultCategory?: Category }) {
+export function NewTicketForm({ plans, categories, defaultOrderId, defaultCategory }: { plans: MyPlan[]; categories: SupportCategory[]; defaultOrderId?: string; defaultCategory?: string }) {
   const navigate = useNavigate();
   const [v, setV] = useState({
     subject: "",
-    category: (defaultCategory ?? "") as Category | "",
+    category: defaultCategory ?? "",
     subcategory: "",
     orderId: plans.some((p) => p.id === defaultOrderId) ? defaultOrderId! : "",
   });
+  const subs = categories.find((c) => c.key === v.category)?.subcategories ?? [];
   const [formError, setFormError] = useState<string | null>(null);
   const set = (patch: Partial<typeof v>) => {
     setFormError(null);
@@ -64,7 +66,7 @@ export function NewTicketForm({ plans, defaultOrderId, defaultCategory }: { plan
     e.preventDefault();
     if (!v.subject.trim()) return setFormError("Add a short title.");
     if (!v.category) return setFormError("Choose what it is about.");
-    if (!v.subcategory) return setFormError("Choose a sub-category.");
+    if (subs.length && !v.subcategory) return setFormError("Choose a sub-category.");
     if (!composer.body.trim() && composer.files.length === 0) return setFormError("Tell us what happened.");
     setFormError(null);
     composer.submit();
@@ -75,24 +77,24 @@ export function NewTicketForm({ plans, defaultOrderId, defaultCategory }: { plan
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       <Field label="Title" maxLength={160} value={v.subject} onChange={(e) => set({ subject: e.target.value })} />
-      <Select label="What is it about" value={v.category} onChange={(category) => set({ category: category as Category, subcategory: "" })}>
+      <Select label="What is it about" value={v.category} onChange={(category) => set({ category, subcategory: "" })}>
         <option value="" disabled>
           Choose a category
         </option>
-        {CATEGORIES.map((c) => (
-          <option key={c} value={c}>
-            {CATEGORY_LABEL[c]}
+        {categories.map((c) => (
+          <option key={c.key} value={c.key}>
+            {c.name}
           </option>
         ))}
       </Select>
-      {v.category ? (
+      {subs.length ? (
         <Select label="Sub-category" value={v.subcategory} onChange={(subcategory) => set({ subcategory })}>
           <option value="" disabled>
             Choose a sub-category
           </option>
-          {Object.entries(SUBCATEGORIES[v.category]).map(([key, label]) => (
-            <option key={key} value={key}>
-              {label}
+          {subs.map((s) => (
+            <option key={s.key} value={s.key}>
+              {s.name}
             </option>
           ))}
         </Select>

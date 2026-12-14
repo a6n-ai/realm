@@ -13,8 +13,15 @@ describe("kitchenSql", () => {
   it("stores fixed-unit integers: x10 macros and grams, fils, yield x1000", () => {
     expect(all).toContain("'idli', 'Idli', 'carb', 1, 1400, 45, 280, 6, 10,\n        600, 1000");
     expect(all).toContain("550, 650, 755");
-    expect(all).toContain("0, 2000, 0, NULL, 100, NULL"); // only M is in this slice
+    for (const target of ["'small', 1700, 85", "'medium', 2000, 100", "'large', 2300, 115"]) expect(all).toContain(target);
     expect(all).toContain("7700"); // AED 77 a day
+  });
+
+  it("scales a size and its meal size items by the workbook's factor", () => {
+    const costing = sheets["Costing & Pricing"].map((r) => (r[0] === "Tier factor – S" ? [r[0], 0.9] : r));
+    const sql = kitchenSql({ ...sheets, "Costing & Pricing": costing }, "org_1", 1000).statements.join("\n");
+    expect(sql).toContain("'small', 'Small', 90");
+    expect(sql).toContain("'balanced-small-full', 'Breakfast', 'breakfast', 180, 0");
   });
 
   it("escapes quotes and takes the slot and category from the dish code", () => {
@@ -29,8 +36,9 @@ describe("kitchenSql", () => {
   it("upserts what has ids to keep and never rewrites or deletes the app's catalogue", () => {
     expect(all.match(/ON CONFLICT\(organization_id(, key)?\) DO UPDATE/g)).toHaveLength(1 + 2 + 2); // settings, plans, ingredients
     expect(all).not.toContain("ON CONFLICT(organization_id, code)");
-    expect(all).toContain("ON CONFLICT(organization_id, days) DO UPDATE SET label = excluded.label");
-    expect(all).not.toContain("DELETE");
+    // The order periods alone are replaced by the three seeds.
+    expect(all.match(/DELETE FROM \w+/g)).toEqual(["DELETE FROM duration_packages"]);
+    expect(all).toContain("'Monthly', 4, 'weeks'");
   });
 
   it("refuses a workbook that lacks a price or a fixed cost", () => {

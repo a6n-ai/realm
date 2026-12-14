@@ -4,6 +4,7 @@ import { mealSizeStmts, TEST_ORG } from "../../../../../test/helpers";
 import { applyMigrations } from "../../../../../test/migrate";
 import { getDb } from "../../../../db/client";
 import { linkCustomer } from "../../customer";
+import { logMail } from "../marketing";
 import { listAddresses, MAX_ADDRESSES, removeAddress, saveAddress, saveProfile, setDefaultAddress } from "../service";
 
 const NOW = Date.parse("2026-12-08T06:00:00Z");
@@ -98,4 +99,11 @@ test("the profile fills what is missing and never overwrites it", async () => {
   await saveProfile(db(), TEST_ORG, me, asha.id, { name: "Asha K", phone: "+971501234567", dietary: "No nuts" });
   await saveProfile(db(), TEST_ORG, me, asha.id, { phone: "+971509999999", dietary: "Anything" });
   expect(await row()).toEqual({ name: "Asha K", phone: "+971501234567", dietary: "No nuts" });
+});
+
+test("a mail on/off change is logged against the address and who did it", async () => {
+  await env.DB.prepare("insert or ignore into users (id, name, email, status, created_at, updated_at) values ('usr_a', 'Asha', 'asha@x.io', 'active', ?, ?)").bind(NOW, NOW).run();
+  await logMail(db(), TEST_ORG, asha.id, "Asha@x.io", "marketing.off");
+  const rows = await env.DB.prepare("select action, actor_id, target from audit_log").all();
+  expect(rows.results).toEqual([{ action: "marketing.off", actor_id: asha.id, target: "asha@x.io" }]);
 });

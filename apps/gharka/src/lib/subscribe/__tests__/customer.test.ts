@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { beforeAll, beforeEach, expect, test } from "vitest";
-import { actorOf, ALL_MEALS, mealSizeStmts, orgStmt, TEST_ORG } from "../../../../test/helpers";
+import { actorOf, ALL_MEALS, mealSizeStmts, orgStmt, TEST_ORG, days, dayPick } from "../../../../test/helpers";
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
 import { createAuth } from "../../auth";
@@ -91,7 +91,7 @@ test("a customer sees only their own plans, without staff fields", async () => {
   const mine = await linked(asha);
   const theirs = await linked(bela);
   const made = await createOrderService(db(), TEST_ORG, () => NOW).create(
-    { customerId: mine, mealSizeId: "msz_full", meals: ALL_MEALS, days: 6, startDate: "2026-12-09", notes: "staff only" },
+    { customerId: mine, mealSizeId: "msz_full", meals: ALL_MEALS, ...days(6), startDate: "2026-12-09", notes: "staff only" },
     actorOf(asha.id, "Asha", "owner"),
   );
   expect(made.ok).toBe(true);
@@ -102,10 +102,27 @@ test("a customer sees only their own plans, without staff fields", async () => {
 });
 
 const orderFor = async (customerId: string) => {
-  const made = await createOrderService(db(), TEST_ORG, () => NOW).create({ customerId, mealSizeId: "msz_full", meals: ALL_MEALS, days: 6, startDate: "2026-12-09" }, actorOf(asha.id, "Asha", "owner"));
+  const made = await createOrderService(db(), TEST_ORG, () => NOW).create({ customerId, mealSizeId: "msz_full", meals: ALL_MEALS, ...days(6), startDate: "2026-12-09" }, actorOf(asha.id, "Asha", "owner"));
   if (!made.ok) throw new Error(made.code);
   return made.id;
 };
+
+test("a plan shows its size's current name, and renews by key", async () => {
+  const mine = await linked(asha);
+  await orderFor(mine);
+  const plan = async () => (await myPlans(db(), TEST_ORG, mine, () => NOW))[0];
+  expect(await plan()).toMatchObject({ portion: "Medium" });
+  expect((await plan()).renew).toContain("portion=medium&");
+  // The same six days on the same weekdays, as a period pick.
+  expect((await plan()).renew).toContain("period=dur_day&set=mon%2Ctue%2Cwed%2Cthu%2Cfri%2Csat&n=6");
+  await env.DB.prepare("update duration_packages set active = 0").run();
+  // No period sells it now, so the plan page says the choices changed.
+  expect((await plan()).renew).toContain("&days=6");
+  await env.DB.prepare("update portion_sizes set name = 'Regular' where key = 'medium'").run();
+  expect(await plan()).toMatchObject({ portion: "Regular" });
+  await env.DB.prepare("delete from portion_sizes where key = 'medium'").run();
+  expect(await plan()).toMatchObject({ portion: "" });
+});
 
 test("a customer pauses and resumes a day of their own plan before its cut-off", async () => {
   const mine = await linked(asha);
@@ -226,15 +243,15 @@ test("a customer can correct the name on a record they made, never one staff typ
 
 // The date walk in deliveryDates never ends on a date that is not on the calendar.
 test("a date that does not exist is refused before any date walk", () => {
-  for (const start of ["2026-00-00", "2026-02-30", "2026-13-01"]) expect(overlapSchema.safeParse({ days: 6, start }).success).toBe(false);
-  expect(overlapSchema.safeParse({ days: 6, start: "2026-12-09" }).success).toBe(true);
+  for (const start of ["2026-00-00", "2026-02-30", "2026-13-01"]) expect(overlapSchema.safeParse({ ...dayPick(6), start }).success).toBe(false);
+  expect(overlapSchema.safeParse({ ...dayPick(6), start: "2026-12-09" }).success).toBe(true);
 });
 
 test("overlaps sees a running plan's delivery window, and nobody else's", async () => {
   const mine = await linked(asha);
   const theirs = await linked(bela);
   await createOrderService(db(), TEST_ORG, () => NOW).create(
-    { customerId: mine, mealSizeId: "msz_full", meals: ALL_MEALS, days: 6, startDate: "2026-12-09" },
+    { customerId: mine, mealSizeId: "msz_full", meals: ALL_MEALS, ...days(6), startDate: "2026-12-09" },
     actorOf(asha.id, "Asha", "owner"),
   );
   expect(await overlaps(db(), TEST_ORG, mine, ["2026-12-12", "2026-12-20"])).toBe(true);
@@ -242,7 +259,7 @@ test("overlaps sees a running plan's delivery window, and nobody else's", async 
   expect(await overlaps(db(), TEST_ORG, theirs, ["2026-12-12", "2026-12-20"])).toBe(false);
 });
 
-const pick = { mealSizeId: "msz_full", days: 6, start: "2026-12-14", meals: ["breakfast", "mid_morning", "lunch", "evening_snack", "dinner"] };
+const pick = { mealSizeId: "msz_full", ...dayPick(6), start: "2026-12-14", meals: ["breakfast", "mid_morning", "lunch", "evening_snack", "dinner"] };
 const staff = actorOf(bela.id, "Bela", "owner");
 const ready = async () => {
   const id = await linked();
@@ -267,6 +284,14 @@ test("the picked meals are stored and priced by the server", async () => {
   expect(await env.DB.prepare("select meals, total from orders").first()).toEqual({ meals: "lunch,dinner", total: 4500 * 6 });
 });
 
+test("subscribe passes period, weekdays and count", async () => {
+  await env.DB.prepare(`insert or replace into duration_packages (id, created_at, updated_at, organization_id, label, days, unit, day_sets, max_count)
+    values ('dur_week', 0, 0, ?, 'Weekly', 1, 'weeks', '[["mon","tue","wed","thu","fri"]]', 4)`).bind(TEST_ORG).run();
+  const id = await ready();
+  expect(await place(id, { period: "dur_week", set: "mon,tue,wed,thu,fri", count: 2 })).toMatchObject({ ok: true });
+  expect(await env.DB.prepare("select days, delivery_weekdays, total from orders").first()).toEqual({ days: 10, delivery_weekdays: '["mon","tue","wed","thu","fri"]', total: 9000 * 10 });
+});
+
 test("two taps make one waiting order", async () => {
   const id = await ready();
   const results = await Promise.all([place(id), place(id)]);
@@ -279,7 +304,9 @@ test("no order without an address, with a length not on sale, or with cash on de
   const invalid = { ok: false, code: "invalid" };
   expect(await place(await linked())).toEqual(invalid);
   const id = await ready();
-  expect(await place(id, { days: 7 })).toEqual(invalid);
+  expect(await place(id, { period: "dur_none" })).toEqual(invalid);
+  expect(await place(id, { set: "mon" })).toEqual(invalid);
+  expect(await place(id, { count: 313 })).toEqual(invalid);
   await env.DB.prepare("delete from integrations_config").run();
   expect(await place(id)).toEqual(invalid);
   await setCod(db(), TEST_ORG, false);

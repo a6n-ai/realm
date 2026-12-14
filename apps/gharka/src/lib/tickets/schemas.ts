@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-// TiffinGrab's ticket statuses, priorities and categories, with its labels.
+// TiffinGrab's ticket statuses and priorities, with its labels. The categories below are the built-in
+// list; each organisation edits its own in Settings > Support (lib/tickets/categories.ts).
 export const STATUSES = ["open", "in_progress", "waiting_on_customer", "resolved", "closed"] as const;
 export type Status = (typeof STATUSES)[number];
 export const STATUS_LABEL: Record<Status, string> = {
@@ -56,7 +57,7 @@ export const ticketListSchema = z.object({
   tab: z.enum(TICKET_TABS).default("open"),
   q: z.string().trim().max(100).optional(),
   priority: z.enum(PRIORITIES).optional().catch(undefined),
-  category: z.enum(CATEGORIES).optional().catch(undefined),
+  category: z.string().trim().min(1).max(40).optional().catch(undefined),
   page: z.coerce.number().int().min(1).default(1),
 });
 export type TicketListInput = z.output<typeof ticketListSchema>;
@@ -69,12 +70,11 @@ export const createTicketSchema = z
     orderId: id.optional(),
     // It goes into a mail subject, which cannot hold a line break.
     subject: z.string().transform((s) => s.replace(/\s+/g, " ").trim()).pipe(z.string().min(1).max(160)),
-    category: z.enum(CATEGORIES),
+    category: z.string().trim().min(1).max(40),
     subcategory: z.string().max(40),
     priority: z.enum(PRIORITIES).default("normal"),
     body,
-  })
-  .refine((v) => Object.hasOwn(SUBCATEGORIES[v.category], v.subcategory), { path: ["subcategory"], message: "Pick a subcategory" });
+  });
 export type CreateTicketInput = z.output<typeof createTicketSchema>;
 
 export const messageSchema = z.object({ id, kind: z.enum(MESSAGE_KINDS), body });
@@ -90,11 +90,10 @@ export type RateTicketInput = z.output<typeof rateTicketSchema>;
 export const openTicketSchema = z.object({
   orderId: id.optional(),
   subject: z.string().transform((s) => s.replace(/\s+/g, " ").trim()).pipe(z.string().min(1).max(160)),
-  category: z.enum(CATEGORIES),
+  category: z.string().trim().min(1).max(40),
   subcategory: z.string().max(40).optional(),
   body,
-})
-  .refine((v) => !v.subcategory || Object.hasOwn(SUBCATEGORIES[v.category], v.subcategory), { path: ["subcategory"], message: "Pick a subcategory" });
+});
 export type OpenTicketInput = z.output<typeof openTicketSchema>;
 
 // What the composer posts as FormData. The body may be empty when images carry the message.
@@ -108,7 +107,17 @@ const fromForm = <T extends z.ZodType>(schema: T) =>
 // The id names the R2 folder before the ticket is looked up, so no slashes or dots.
 export const ticketFormSchema = fromForm(z.object({ id: z.string().regex(/^[\w-]{1,40}$/).optional(), kind: z.enum(MESSAGE_KINDS).optional(), body: formBody }));
 export const openTicketFormSchema = fromForm(
-  z
-    .object({ ...openTicketSchema.shape, body: formBody })
-    .refine((v) => !v.subcategory || Object.hasOwn(SUBCATEGORIES[v.category], v.subcategory), { path: ["subcategory"], message: "Pick a subcategory" }),
+  // Which category and subcategory pairs are allowed is per organisation, so openTicket checks them.
+  z.object({ ...openTicketSchema.shape, body: formBody }),
 );
+
+const categoryKey = z.string().trim().min(1).max(40);
+export const saveTicketCategorySchema = z.object({
+  // Set when saving a subcategory: the category it sits under.
+  parentKey: categoryKey.optional(),
+  // Absent for a new one: the key is then made from the name.
+  key: categoryKey.optional(),
+  name: z.string().trim().min(1).max(60),
+  active: z.boolean().default(true),
+});
+export type SaveTicketCategoryInput = z.infer<typeof saveTicketCategorySchema>;

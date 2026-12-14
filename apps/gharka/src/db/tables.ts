@@ -218,16 +218,6 @@ const plans = defineTable(
     // https link to the plan's picture, shown on the public plan builder in place of the bundled plate.
     image: c.text("image"),
     vegOnly: c.bool("veg_only").notNull().default(false),
-    // Target kcal and protein (g) a day per tier, and the recommended price a day in fils.
-    kcalS: c.int("kcal_s").notNull(),
-    kcalM: c.int("kcal_m").notNull(),
-    kcalL: c.int("kcal_l").notNull(),
-    proteinS: c.int("protein_s"),
-    proteinM: c.int("protein_m"),
-    proteinL: c.int("protein_l"),
-    priceS: c.int("price_s").notNull(),
-    priceM: c.int("price_m").notNull(),
-    priceL: c.int("price_l").notNull(),
     sortOrder: c.int("sort_order").notNull().default(0),
     active: c.bool("active").notNull().default(true),
     // Soft ref to food_categories.key; planType is that category's template.
@@ -399,8 +389,8 @@ const mealSizes = defineTable(
     name: c.string("name", 128).notNull(),
     description: c.text("description"),
     planId: c.ref("plan_id").notNull().references(() => plans.columns.id),
-    // small | medium | large
-    tier: c.string("tier", 8).notNull(),
+    // A portion_sizes key.
+    tier: c.string("tier", 32).notNull(),
     components: c.json<string[]>("components").notNull().default([]),
     kcalMin: c.int("kcal_min").notNull(),
     kcalMax: c.int("kcal_max").notNull(),
@@ -422,6 +412,36 @@ const mealSizes = defineTable(
     index("meal_sizes_plan_idx").on(t.planId),
     unique("meal_sizes_composition_key_uq").on(t.organizationId, t.compositionKey).where((r) => sql`${r.custom} = 1`),
   ],
+);
+
+// Gharka only: the sizes a kitchen offers. `key` is made once from the name and never changes.
+const portionSizes = defineTable(
+  "portion_sizes",
+  {
+    ...c.updatable("psz"),
+    organizationId: orgRef().notNull(),
+    key: c.string("key", 32).notNull(),
+    name: c.string("name", 64).notNull(),
+    // Percent of the recipe grams.
+    scale: c.int("scale").notNull(),
+    sortOrder: c.int("sort_order").notNull().default(0),
+    active: c.bool("active").notNull().default(true),
+  },
+  (t) => [unique("portion_sizes_org_key_uq").on(t.organizationId, t.key)],
+);
+
+// The sizes one plan offers, with its daily targets for each.
+const planSizes = defineTable(
+  "plan_sizes",
+  {
+    ...c.updatable("pls"),
+    organizationId: orgRef().notNull(),
+    planId: c.ref("plan_id").notNull().references(() => plans.columns.id, { onDelete: "cascade" }),
+    sizeKey: c.string("size_key", 32).notNull(),
+    kcal: c.int("kcal").notNull(),
+    protein: c.int("protein"),
+  },
+  (t) => [unique("plan_sizes_plan_key_uq").on(t.planId, t.sizeKey)],
 );
 
 // Gharka only: the times of day a customer picks from. `key` matches the dish category key; `main` marks a full meal.
@@ -558,15 +578,19 @@ const durationPackages = defineTable(
   {
     ...c.updatable("dur"),
     organizationId: orgRef().notNull(),
-    // Delivery days in the plan: a month is 26, not four weeks.
+    // The length number, counted in `unit`; delivery days are derived (lib/order-periods).
     days: c.int("days").notNull().default(1),
     label: c.string("label", 40),
+    unit: c.string("unit", 8).notNull().default("days"),
+    daySets: c.json<string[][]>("day_sets").notNull().default([["mon", "tue", "wed", "thu", "fri", "sat"]]),
+    maxCount: c.int("max_count").notNull().default(1),
+    sortOrder: c.int("sort_order").notNull().default(0),
     maxPauses: c.int("max_pauses"),
     maxPauseDaysTotal: c.int("max_pause_days_total"),
     maxPauseStretchDays: c.int("max_pause_stretch_days"),
     active: c.bool("active").notNull().default(true),
   },
-  (t) => [unique("duration_packages_org_days_uq").on(t.organizationId, t.days)],
+  (t) => [unique("duration_packages_org_label_uq").on(t.organizationId, t.label)],
 );
 
 const categorySwapPairs = defineTable(
@@ -742,7 +766,7 @@ const orders = defineTable(
     ownerId: c.ref("owner_id").references(() => users.columns.id),
     customerId: c.ref("customer_id").notNull().references(() => customers.columns.id),
     planKey: c.string("plan_key", 32).notNull(),
-    tier: c.string("tier", 1).notNull(),
+    tier: c.string("tier", 32).notNull(),
     meals: c.string("meals", 16).notNull().default("full"),
     days: c.int("days").notNull(),
     // The frequency's weekdays at order time ("mon".."sun"); null on orders that run on the kitchen's days.
@@ -767,6 +791,8 @@ const orders = defineTable(
     notes: c.text("notes"),
     source: c.string("source", 16).notNull().default("staff"),
     mealSizeId: c.ref("meal_size_id").references(() => mealSizes.columns.id),
+    // The delivery time slot picked at order time ("03:00-06:00"), copied so a settings change leaves it. Null = no slot.
+    deliverySlot: c.string("delivery_slot", 32),
   },
   (t) => [index("orders_org_status_idx").on(t.organizationId, t.status, t.createdAt), index("orders_customer_idx").on(t.customerId)],
 );
@@ -878,7 +904,7 @@ const inquiries = defineTable(
     customerId: c.ref("customer_id").references(() => customers.columns.id),
     orderId: c.ref("order_id").references(() => orders.columns.id),
     planInterest: c.string("plan_interest", 32),
-    tierInterest: c.string("tier_interest", 1),
+    tierInterest: c.string("tier_interest", 32),
     daysInterest: c.int("days_interest"),
     preferredStart: c.string("preferred_start", 10),
     lostReason: c.string("lost_reason", 32),
@@ -1019,17 +1045,23 @@ const checkoutDrafts = defineTable(
   {
     id: c.id("drf"),
     organizationId: orgRef().notNull(),
-    customerId: c.ref("customer_id").notNull().references(() => customers.columns.id, { onDelete: "cascade" }),
+    // Null for a visitor who asked for a sign-in code and never entered it: email and name are all we have.
+    customerId: c.ref("customer_id").references(() => customers.columns.id, { onDelete: "cascade" }),
+    email: c.string("email", 254),
+    name: c.string("name", 80),
     plan: c.string("plan", 64).notNull(),
-    portion: c.string("portion", 16).notNull(),
+    portion: c.string("portion", 32).notNull(),
     meals: c.string("meals", 200).notNull(),
     freq: c.string("freq", 64),
     days: c.int("days").notNull(),
+    periodId: c.string("period_id", 64),
+    periodCount: c.int("period_count"),
+    weekdays: c.string("weekdays", 40),
     createdAt: c.time("created_at").notNull(),
     updatedAt: c.time("updated_at").notNull(),
     dismissedAt: c.time("dismissed_at"),
   },
-  (t) => [unique("checkout_drafts_customer_uq").on(t.organizationId, t.customerId), index("checkout_drafts_updated_idx").on(t.organizationId, t.updatedAt)],
+  (t) => [unique("checkout_drafts_customer_uq").on(t.organizationId, t.customerId), unique("checkout_drafts_email_uq").on(t.organizationId, t.email), index("checkout_drafts_updated_idx").on(t.organizationId, t.updatedAt)],
 );
 
 // ---- Promotions: marketing offers staff place on the public site (bar, popup, hero sticker,
@@ -1090,6 +1122,8 @@ const appSettings = defineTable(
     vatBps: c.int("vat_bps").notNull().default(0),
     // Null means unset.
     supportHours: c.json<SupportHours>("support_hours"),
+    // Delivery time slots on offer, a JSON list like ["03:00-06:00","06:00-09:00"]. Null or empty = no slot asked.
+    deliverySlots: c.json<string[]>("delivery_slots"),
   },
   (t) => [unique("app_settings_org_uq").on(t.organizationId)],
 );
@@ -1133,6 +1167,23 @@ const leadSources = defineTable(
     sort: c.int("sort").notNull().default(0),
   },
   (t) => [unique("lead_sources_org_key_uq").on(t.organizationId, t.key)],
+);
+
+// Support ticket categories and their subcategories (parent_key not ""). No rows means the built-in list (lib/tickets/categories).
+const ticketCategories = defineTable(
+  "ticket_categories",
+  {
+    ...c.updatable("tkc"),
+    organizationId: orgRef().notNull(),
+    // Stored on tickets, so it never changes after it is made. Unique within its parent.
+    key: c.string("key", 40).notNull(),
+    // "" for a category, so the unique index also covers top-level keys (SQLite treats NULLs as distinct).
+    parentKey: c.string("parent_key", 40).notNull().default(""),
+    name: c.string("name", 60).notNull(),
+    active: c.bool("active").notNull().default(true),
+    sort: c.int("sort").notNull().default(0),
+  },
+  (t) => [unique("ticket_categories_org_parent_key_uq").on(t.organizationId, t.parentKey, t.key)],
 );
 
 // Who a new inquiry or order goes to. No row means the person who created it.
@@ -1256,6 +1307,8 @@ export const tables = {
   dishPlans,
   mealSizes,
   mealTimes,
+  portionSizes,
+  planSizes,
   mealSizeItems,
   menuWeeks,
   menuItems,
@@ -1294,6 +1347,7 @@ export const tables = {
   cutoffChanges,
   holidays,
   leadSources,
+  ticketCategories,
   ownerRules,
   shortLinks,
 };

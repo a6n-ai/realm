@@ -4,10 +4,11 @@ import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
 import { coinSpend, coinSync, createCoinService } from "../coins/service";
 import { phoneNeedle } from "../customers/phone";
-import { createDeliveryOptionsService } from "../delivery-options/service";
+import { createOrderPeriodsService } from "../delivery-options/service";
+import { type PeriodPick, resolvePick, setKey } from "../order-periods/period";
 import { priceOrder } from "../discounts/pricing";
 import { createDiscountService } from "../discounts/service";
-import { addDays, fromIso, isDeliveryDay, type PortionId, startWindow, TIER_OF, toIso } from "../plan-builder";
+import { addDays, fromIso, isDeliveryDay, startWindow, toIso } from "../plan-builder";
 import { createMealTimeService } from "../meal-times/service";
 import { emailStmt } from "../notify/outbox";
 import { createOwnerService } from "../owners/service";
@@ -30,6 +31,8 @@ export type OrderRow = {
   planKey: string;
   planName: string;
   tier: string;
+  /** "" when the size has left the list. */
+  sizeName: string;
   meals: string;
   mealsLabel: string;
   days: number;
@@ -46,11 +49,11 @@ export type OrderRow = {
   paymentStatus: string;
   createdAt: number;
 };
-export type SellableMealSize = { id: string; planKey: string; planName: string; tier: "S" | "M" | "L"; meals: string; name: string; description: string | null; priceAed: number; times: MealTime[]; prices: Record<string, number> };
+export type SellableMealSize = { id: string; planKey: string; planName: string; tier: string; sizeName: string; scale: number; meals: string; name: string; description: string | null; priceAed: number; times: MealTime[]; prices: Record<string, number> };
 export type DeliveryRow = { id: string; date: string; status: string; cutoffAt: number; makeupFor: string | null; holidayId: string | null };
 export type ActivityData = Record<string, string | number | null>;
 export type ActivityRow = { id: string; type: string; createdAt: number; actorName: string | null; data: ActivityData | null };
-export type OrderDetail = OrderRow & { deliveryWeekdays: string[] | null; pricePerDayAed: number; discountAed: number; discountPct: number; addressText: string | null; notes: string | null; customerPhone: string | null; deliveries: DeliveryRow[]; activity: ActivityRow[] };
+export type OrderDetail = OrderRow & { deliveryWeekdays: string[] | null; deliverySlot: string | null; pricePerDayAed: number; discountAed: number; discountPct: number; addressText: string | null; notes: string | null; customerPhone: string | null; deliveries: DeliveryRow[]; activity: ActivityRow[] };
 export type OrderResult = { ok: true; id: string } | { ok: false; code: "invalid" | "bad_day" | "not_found" | "overlap" | "too_late" | "start_too_soon" | "already_converted" | "already_waiting" | "coins_changed" | "pause_limit" };
 
 type Raw = Record<string, string | number | null>;
@@ -97,6 +100,13 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
   };
 
   // What a pause limit is judged on, and a condition that holds only while the paused days are still these.
+  /** A paused day's add-back day, that day's own add-back, and so on. */
+  const makeupsOf = (deliveryId: string | null) => sql`(
+    WITH RECURSIVE chain(id) AS (
+      SELECT id FROM deliveries WHERE makeup_for = ${deliveryId}
+      UNION ALL SELECT x.id FROM deliveries x JOIN chain ON x.makeup_for = chain.id
+    ) SELECT id FROM chain)`;
+
   const judgedPauses = async (orderId: string) => {
     const [limits, rows] = await Promise.all([
       createSettingsService(db, org, now).pauseLimits(),
@@ -111,14 +121,16 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
 
   const mealTimes = createMealTimeService(db, org);
 
-  // What can be sold: an active meal size of an active plan in this kitchen with at least one valid pick. `prices` are fils per pickKey.
+  // What can be sold: an active meal size of an active plan, on a portion size the plan ticks and the kitchen has switched on, with at least one valid pick. `prices` are fils per pickKey.
   const sellable = async (where: SQL = sql`1 = 1`) => {
     const from = sql`FROM meal_sizes m JOIN plans p ON p.id = m.plan_id AND p.organization_id = m.organization_id
+      JOIN plan_sizes s ON s.plan_id = m.plan_id AND s.size_key = m.tier
+      JOIN portion_sizes z ON z.organization_id = m.organization_id AND z.key = m.tier AND z.active = 1
       WHERE m.organization_id = ${org} AND m.active = 1 AND p.active = 1 AND m.composition_key IS NOT NULL AND ${where}`;
     const [sizes, items, times, fixed] = await Promise.all([
-      db.all<{ id: string; plan_key: string; plan_name: string; tier: PortionId; meals: string; name: string; description: string | null; base_price: number }>(
-        sql`SELECT m.id, p.key AS plan_key, p.name AS plan_name, m.tier, m.composition_key AS meals, m.name, m.description, m.base_price ${from}
-          ORDER BY p.sort_order, CASE m.tier WHEN 'small' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END, m.rowid`,
+      db.all<{ id: string; plan_key: string; plan_name: string; tier: string; size_name: string; scale: number; meals: string; name: string; description: string | null; base_price: number }>(
+        sql`SELECT m.id, p.key AS plan_key, p.name AS plan_name, m.tier, z.name AS size_name, z.scale, m.composition_key AS meals, m.name, m.description, m.base_price ${from}
+          ORDER BY p.sort_order, z.sort_order, m.rowid`,
       ),
       // An item with no time, or a switched-off one, still counts towards the size's whole share.
       db.all<PickItem & { mealSizeId: string }>(sql`SELECT i.meal_size_id AS mealSizeId, coalesce(t.key, '') AS time, i.tu_amount AS tuAmount, coalesce(t.price_multiplier, 100) AS multiplier
@@ -137,13 +149,25 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
 
   const allTimes = (times: MealTime[]) => times.map((t) => t.key);
 
+  const periods = () => createOrderPeriodsService(db, org).list();
+
+  const priceFor = async (mealSizeId: string, sold: NonNullable<ReturnType<typeof resolvePick>>, meals: string[]) => {
+    const discounts = createDiscountService(db, org);
+    const [[m], rules, maxPct] = await Promise.all([sellable(sql`m.id = ${mealSizeId}`), discounts.active(await today()), discounts.cap()]);
+    if (!m || !isValidPick(m.times, meals)) return null;
+    const key = pickKey(m.times, meals);
+    const pricePerDay = m.prices[key];
+    return { planKey: m.plan_key, planName: m.plan_name, tier: m.tier, meals: key, pricePerDay, ...priceOrder(pricePerDay, sold.days, rules, { periodId: sold.period.id, mealSizeId, maxPct }) };
+  };
+
   const timeLabels = async () => new Map((await mealTimes.list()).map((t) => [t.key, t.label]));
 
-  const select = (t: string) => sql`SELECT o.*, w.name AS owner_name, c.name AS customer_name, c.phone AS customer_phone, coalesce(p.name, o.plan_key) AS plan_name,
+  const select = (t: string) => sql`SELECT o.*, w.name AS owner_name, c.name AS customer_name, c.phone AS customer_phone, coalesce(p.name, o.plan_key) AS plan_name, coalesce(z.name, '') AS size_name,
       s.first_date, s.last_date, s.next_date, coalesce(s.remaining, 0) AS remaining
     FROM orders o JOIN customers c ON c.id = o.customer_id
     LEFT JOIN users w ON w.id = o.owner_id
     LEFT JOIN plans p ON p.organization_id = o.organization_id AND p.key = o.plan_key
+    LEFT JOIN portion_sizes z ON z.organization_id = o.organization_id AND z.key = o.tier
     LEFT JOIN ${span(t)} s ON s.order_id = o.id`;
 
   const toRow = (r: Raw, labels: Map<string, string>): OrderRow => ({
@@ -154,6 +178,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
     planKey: r.plan_key as string,
     planName: r.plan_name as string,
     tier: r.tier as string,
+    sizeName: r.size_name as string,
     meals: r.meals as string,
     mealsLabel: pickLabel(labels, r.meals as string),
     days: r.days as number,
@@ -216,6 +241,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
         discountPct: r.discount_pct as number,
         addressText: r.address_text as string | null,
         deliveryWeekdays: weekdaysOf(r.delivery_weekdays),
+        deliverySlot: r.delivery_slot as string | null,
         notes: r.notes as string | null,
         customerPhone: r.customer_phone as string | null,
         deliveries: deliveries.map((d) => ({ id: d.id as string, date: d.date as string, status: d.status as string, cutoffAt: d.cutoff_at as number, makeupFor: d.makeup_for as string | null, holidayId: d.holiday_id as string | null })),
@@ -228,7 +254,9 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
         id: m.id,
         planKey: m.plan_key,
         planName: m.plan_name,
-        tier: TIER_OF[m.tier],
+        tier: m.tier,
+        sizeName: m.size_name,
+        scale: m.scale,
         meals: m.meals,
         name: m.name,
         description: m.description,
@@ -238,44 +266,41 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       }));
     },
 
-    /** Price a meal size on the server: the client never sends money. Null when it or the pick cannot be sold. */
-    async quote(mealSizeId: string, days: number, frequencyId: string | undefined, meals: string[]) {
-      const discounts = createDiscountService(db, org);
-      const [[m], rules, maxPct] = await Promise.all([sellable(sql`m.id = ${mealSizeId}`), discounts.active(await today()), discounts.cap()]);
-      if (!m || !isValidPick(m.times, meals)) return null;
-      const key = pickKey(m.times, meals);
-      const pricePerDay = m.prices[key];
-      return { planKey: m.plan_key, planName: m.plan_name, tier: TIER_OF[m.tier], meals: key, pricePerDay, ...priceOrder(pricePerDay, days, rules, { frequencyId, mealSizeId, maxPct }) };
+    /** Price a meal size on the server: the client never sends money or a day count. Null when it or the pick cannot be sold. */
+    async quote(mealSizeId: string, pick: PeriodPick, meals: string[]) {
+      const sold = resolvePick(await periods(), pick);
+      return sold && priceFor(mealSizeId, sold, meals);
     },
 
     /** Today's total in AED for several picks, read once; null where that pick is not sold. */
-    async prices(picks: { plan: string; portion: string; meals: string; freq: string | null; days: number }[]): Promise<(number | null)[]> {
+    async prices(picks: { plan: string; portion: string; meals: string; period?: string | null; set?: string | null; count?: number | null }[]): Promise<(number | null)[]> {
       const discounts = createDiscountService(db, org);
-      const [sizes, rules, maxPct, { frequencies }] = await Promise.all([sellable(), discounts.active(await today()), discounts.cap(), createDeliveryOptionsService(db, org).list()]);
-      const onSale = frequencies.filter((f) => f.active);
+      const [sizes, rules, maxPct, onSale] = await Promise.all([sellable(), discounts.active(await today()), discounts.cap(), periods()]);
       return picks.map((p) => {
         const m = sizes.find((s) => s.plan_key === p.plan && s.tier === p.portion);
         const meals = p.meals.split(",");
-        const frequency = onSale.find((f) => f.id === p.freq);
-        if (!m || !isValidPick(m.times, meals) || ((onSale.length || p.freq) && !frequency)) return null;
-        return priceOrder(m.prices[pickKey(m.times, meals)], p.days, rules, { frequencyId: frequency?.id, mealSizeId: m.id, maxPct }).total / 100;
+        const sold = resolvePick(onSale, { period: p.period ?? undefined, set: p.set ?? undefined, count: p.count ?? undefined });
+        if (!m || !sold || !isValidPick(m.times, meals)) return null;
+        return priceOrder(m.prices[pickKey(m.times, meals)], sold.days, rules, { periodId: sold.period.id, mealSizeId: m.id, maxPct }).total / 100;
       });
     },
 
     /** `waiting`: a customer's own order. It has no delivery days, so nothing is cooked until staff start it. */
     async create(input: CreateOrderInput, actor: Actor, { waiting = false } = {}): Promise<OrderResult> {
-      const { frequencies } = await createDeliveryOptionsService(db, org).list();
-      const onSale = frequencies.filter((f) => f.active);
-      const frequency = onSale.find((f) => f.id === input.frequencyId);
-      if ((onSale.length || input.frequencyId) && !frequency) return { ok: false, code: "invalid" };
-      const rules = orderRules(await rulesNow(), frequency?.weekdays);
+      const sold = resolvePick(await periods(), { period: input.periodId, set: setKey(input.weekdays), count: input.count });
+      if (!sold) return { ok: false, code: "invalid" };
+      const rules = orderRules(await rulesNow(), sold.codes);
       const start = fromIso(input.startDate);
       if (!isDeliveryDay(start, rules)) return { ok: false, code: "invalid" };
       if (start < startWindow(new Date(now()), rules).earliest) return { ok: false, code: "start_too_soon" };
       const [customer] = await db.all<{ id: string }>(sql`SELECT id FROM customers WHERE id = ${input.customerId} AND organization_id = ${org}`);
       if (!customer) return { ok: false, code: "not_found" };
-      const price = await this.quote(input.mealSizeId, input.days, frequency?.id, input.meals);
+      const price = await priceFor(input.mealSizeId, sold, input.meals);
       if (!price) return { ok: false, code: "invalid" };
+      // Only a slot the kitchen offers today; none offered means no slot is kept.
+      const slots = await createSettingsService(db, org, now).deliverySlots();
+      if (input.deliverySlot && !slots.includes(input.deliverySlot)) return { ok: false, code: "invalid" };
+      const deliverySlot = slots.length ? (input.deliverySlot ?? null) : null;
 
       const [address] = await db.all<Raw>(sql`SELECT id, building, street, area, emirate, instructions FROM customer_addresses
         WHERE customer_id = ${input.customerId} AND organization_id = ${org} ${input.addressId ? sql`AND id = ${input.addressId}` : sql`AND is_default = 1`}`);
@@ -294,7 +319,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
         leadOwner = lead.owner_id;
       }
 
-      const dates = deliveryDates(input.startDate, input.days, rules);
+      const dates = deliveryDates(input.startDate, sold.days, rules);
       // One running plan per customer at a time: two would put two deliveries on the same days.
       const [clash] = await db.all<{ id: string }>(sql`SELECT d.order_id AS id FROM deliveries d JOIN orders o ON o.id = d.order_id
         WHERE o.customer_id = ${input.customerId} AND o.organization_id = ${org} AND o.status = 'active' AND d.status = 'scheduled'
@@ -313,11 +338,11 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       // One waiting order each, checked in the write so two taps make one.
       const free = waiting ? sql`NOT EXISTS (SELECT 1 FROM orders WHERE organization_id = ${org} AND customer_id = ${input.customerId} AND status = 'pending')` : sql`1 = 1`;
       const insert = sql`INSERT INTO orders (id, created_at, created_by, updated_at, updated_by, organization_id, customer_id, plan_key, tier, meals, days, delivery_weekdays, start_date,
-            price_per_day, discount_pct, discount, total, coins_used, coin_discount, status, payment_status, address_id, address_text, notes, source, owner_id, meal_size_id, vat_bps)
-          SELECT ${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${input.customerId}, ${price.planKey}, ${price.tier}, ${price.meals}, ${input.days}, ${frequency ? JSON.stringify(frequency.weekdays) : null},
-            ${input.startDate}, ${price.pricePerDay}, ${price.discountPct}, ${price.discount}, ${total}, ${spend.coins}, ${spend.discount}, ${waiting ? "pending" : "active"}, 'unpaid', ${(address?.id as string) ?? null}, ${addressText}, ${input.notes ?? null}, ${waiting ? "website" : "staff"}, ${ownerId}, ${input.mealSizeId}, ${vatBps}
+            price_per_day, discount_pct, discount, total, coins_used, coin_discount, status, payment_status, address_id, address_text, notes, source, owner_id, meal_size_id, vat_bps, delivery_slot)
+          SELECT ${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${input.customerId}, ${price.planKey}, ${price.tier}, ${price.meals}, ${sold.days}, ${JSON.stringify(sold.codes)},
+            ${input.startDate}, ${price.pricePerDay}, ${price.discountPct}, ${price.discount}, ${total}, ${spend.coins}, ${spend.discount}, ${waiting ? "pending" : "active"}, 'unpaid', ${(address?.id as string) ?? null}, ${addressText}, ${input.notes ?? null}, ${waiting ? "website" : "staff"}, ${ownerId}, ${input.mealSizeId}, ${vatBps}, ${deliverySlot}
           WHERE ${free}`;
-      const created = activity(id, actor, "created", { plan: price.planKey, tier: price.tier, meals: price.meals, days: input.days, start: input.startDate, total, discount: price.discount, coins: spend.coins, inquiry: input.inquiryId ?? null });
+      const created = activity(id, actor, "created", { plan: price.planKey, tier: price.tier, meals: price.meals, period: sold.period.label, days: sold.days, start: input.startDate, total, discount: price.discount, coins: spend.coins, inquiry: input.inquiryId ?? null, slot: deliverySlot });
       const coins = spend.coins ? coinSpend(org, input.customerId, id, spend.coins, { userId: actor.userId, at, when: free }) : null;
       // The guard fails the whole batch when another order took the coins since they were read.
       const write = async (statements: Parameters<typeof atomic>[1]) => {
@@ -341,7 +366,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
           (d) => sql`INSERT INTO deliveries (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, date, status, cutoff_at)
             VALUES (${newId("dlv")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${id}, ${d}, 'scheduled', ${cutoffAt(d, rules)})`,
         ),
-        emailStmt({ org, event: "order_created", key: `order_created:${id}`, customerId: input.customerId, at, vars: { planName: price.planName, days: input.days, startDate: input.startDate, total } }),
+        emailStmt({ org, event: "order_created", key: `order_created:${id}`, customerId: input.customerId, at, vars: { planName: price.planName, days: sold.days, startDate: input.startDate, total } }),
         created,
         dropDraft,
         ...(input.inquiryId
@@ -354,6 +379,19 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
           : []),
       ]);
       return made ? { ok: true, id } : { ok: false, code: "coins_changed" };
+    },
+
+    /** Changes the delivery time slot of a live order; null clears it. */
+    async setSlot(orderId: string, slot: string | null, actor: Actor): Promise<OrderResult> {
+      if (slot && !(await createSettingsService(db, org, now).deliverySlots()).includes(slot)) return { ok: false, code: "invalid" };
+      const [o] = await db.all<{ delivery_slot: string | null }>(sql`SELECT delivery_slot FROM orders WHERE id = ${orderId} AND organization_id = ${org} AND status IN ('pending', 'active')`);
+      if (!o) return { ok: false, code: "not_found" };
+      if (o.delivery_slot === slot) return { ok: true, id: orderId };
+      await atomic(db, () => [
+        sql`UPDATE orders SET delivery_slot = ${slot}, updated_at = ${now()}, updated_by = ${actor.userId} WHERE id = ${orderId} AND organization_id = ${org}`,
+        activity(orderId, actor, "slot_changed", { from: o.delivery_slot, to: slot }),
+      ]);
+      return { ok: true, id: orderId };
     },
 
     /** Books the delivery days of a waiting order, from the day asked for or the earliest still open. */
@@ -390,10 +428,11 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
     /**
      * Where a day may be moved: any kitchen delivery day, not only the plan's weekdays, that is still open,
      * has no delivery of this customer yet, and is at most 30 days past the plan's last one.
+     * `replacing` is a paused day being moved again: its present add-back day is left out of all of that.
      */
-    async moveTargets(orderId: string): Promise<string[]> {
+    async moveTargets(orderId: string, replacing: string | null = null): Promise<string[]> {
       const rules = await rulesNow();
-      const rows = await db.all<{ date: string; status: string }>(sql`SELECT date, status FROM deliveries WHERE order_id = ${orderId} AND organization_id = ${org}`);
+      const rows = await db.all<{ date: string; status: string }>(sql`SELECT date, status FROM deliveries WHERE order_id = ${orderId} AND organization_id = ${org} AND id NOT IN ${makeupsOf(replacing)}`);
       const last = rows.filter((r) => r.status !== "cancelled").map((r) => r.date).sort().at(-1);
       if (!last) return [];
       const first = await today();
@@ -446,6 +485,31 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       return limited && retry ? this.pauseDay(orderId, date, actor, { limited, retry: false, to }) : { ok: false, code: "not_found" };
     },
 
+    /**
+     * Gives a paused day another make-up date in one write, so a refusal or a failure leaves it as it was.
+     * The day stays paused, so no pause limit applies.
+     */
+    async moveMakeup(orderId: string, date: string, to: string, actor: Actor): Promise<OrderResult> {
+      const [d] = await db.all<Raw>(sql`SELECT d.id, d.status, d.cutoff_at, d.holiday_id, o.status AS order_status, o.delivery_weekdays FROM deliveries d JOIN orders o ON o.id = d.order_id
+        WHERE d.order_id = ${orderId} AND d.date = ${date} AND d.organization_id = ${org}`);
+      if (!d || d.order_status !== "active" || d.status !== "paused") return { ok: false, code: "not_found" };
+      if (d.holiday_id) return { ok: false, code: "invalid" };
+      if (now() >= (d.cutoff_at as number)) return { ok: false, code: "too_late" };
+      if (to <= date || !(await this.moveTargets(orderId, d.id as string)).includes(to)) return { ok: false, code: "bad_day" };
+      const rules = orderRules(await rulesNow(), weekdaysOf(d.delivery_weekdays));
+      const at = now();
+      const still = sql`EXISTS (SELECT 1 FROM deliveries WHERE id = ${d.id} AND status = 'paused' AND cutoff_at > ${at})`;
+      const [upd] = await atomic(db, () => [
+        sql`UPDATE deliveries SET updated_at = ${at}, updated_by = ${actor.userId} WHERE id = ${d.id} AND status = 'paused' AND cutoff_at > ${at}`,
+        // The old make-up day, with any make-up of its own. First, so the same date can be taken again.
+        sql`DELETE FROM deliveries WHERE organization_id = ${org} AND ${still} AND id IN ${makeupsOf(d.id as string)}`,
+        sql`INSERT INTO deliveries (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, date, status, cutoff_at, makeup_for)
+          SELECT ${newId("dlv")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${orderId}, ${to}, 'scheduled', ${cutoffAt(to, rules)}, ${d.id} WHERE ${still}`,
+        sql`${activity(orderId, actor, "paused", { date, makeup: to })} WHERE ${still}`,
+      ]);
+      return changedRows(upd) ? { ok: true, id: orderId } : { ok: false, code: "not_found" };
+    },
+
     /** Undo a pause before the day's cut-off; its make-up day is taken off the end again. */
     async resumeDay(orderId: string, date: string, actor: Actor, { limited = false } = {}): Promise<OrderResult> {
       const [d] = await db.all<Raw>(sql`SELECT id, status, cutoff_at, holiday_id FROM deliveries WHERE order_id = ${orderId} AND date = ${date} AND organization_id = ${org}`);
@@ -464,11 +528,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
         sql`UPDATE deliveries SET status = 'scheduled', updated_at = ${at}, updated_by = ${actor.userId} WHERE id = ${d.id} AND status = 'paused' AND cutoff_at > ${at} AND ${unchanged}`,
         { onlyIfPreviousChanged: 1 as const, query: activity(orderId, actor, "resumed", { date }) },
         // A make-up day that was itself paused has its own make-up: they all came from this day. Only after the update above changed the day.
-        sql`DELETE FROM deliveries WHERE organization_id = ${org} AND changes() = 1 AND id IN (
-          WITH RECURSIVE chain(id) AS (
-            SELECT id FROM deliveries WHERE makeup_for = ${d.id}
-            UNION ALL SELECT x.id FROM deliveries x JOIN chain ON x.makeup_for = chain.id
-          ) SELECT id FROM chain)`,
+        sql`DELETE FROM deliveries WHERE organization_id = ${org} AND changes() = 1 AND id IN ${makeupsOf(d.id as string)}`,
       ]);
       return changedRows(upd) ? { ok: true, id: orderId } : { ok: false, code: "not_found" };
     },

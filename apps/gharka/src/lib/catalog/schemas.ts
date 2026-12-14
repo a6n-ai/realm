@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { sizeKeySchema } from "../portion-sizes/schemas";
 
 const id = z.string().min(1).max(64);
 const planKey = z.string().min(1).max(32);
@@ -9,7 +10,7 @@ export const updateMealSizeSchema = z.object({
   name: z.string().trim().min(1).max(128).optional(),
   description: z.string().trim().max(500).optional(),
   planId: id.optional(),
-  tier: z.enum(["S", "M", "L"]).optional(),
+  tier: sizeKeySchema.optional(),
   priceAed: z.number().min(0.01).max(10_000),
   active: z.boolean(),
   // The size's whole item list: it replaces what is there.
@@ -36,14 +37,17 @@ export type UpdateDishInput = z.infer<typeof updateDishSchema>;
 export const setActiveSchema = z.object({ kind: z.enum(["plan", "meal_size", "dish", "category", "ingredient"]), id, active: z.boolean() });
 export type SetActiveInput = z.infer<typeof setActiveSchema>;
 
-const tiers = <T extends z.ZodType>(value: T) => z.object({ S: value, M: value, L: value });
+// The sizes a plan ticks, each with its daily targets.
+const planSizesSchema = z
+  .array(z.object({ key: sizeKeySchema, kcal: z.number().int().positive(), protein: z.number().int().min(0).nullable() }))
+  .min(1)
+  .refine((sizes) => new Set(sizes.map((s) => s.key)).size === sizes.length);
 export const updatePlanSchema = z.object({
   id,
   name: z.string().trim().min(1).max(64),
   description: z.string().trim().max(500).optional(),
   image: z.union([z.literal(""), z.url({ protocol: /^https$/ }).max(2000)]).optional(),
-  kcal: tiers(z.number().int().positive()),
-  protein: tiers(z.number().int().min(0).nullable()),
+  sizes: planSizesSchema,
 });
 export type UpdatePlanInput = z.infer<typeof updatePlanSchema>;
 

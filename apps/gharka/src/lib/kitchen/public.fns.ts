@@ -36,7 +36,7 @@ export const publicMenuFn = createServerFn({ method: "GET" })
       const site = await siteKitchen();
       if (!site) return { cycleDay: 1, cycleDays: CYCLE_DAYS, slots: [] };
       const day = cycleDay(data.date, site.cycle.cycleStart, site.cycle.menuCycleDays);
-      const slots = await site.k.day(day, "M");
+      const slots = await site.k.day(day);
       return {
         cycleDay: day,
         cycleDays: site.cycle.menuCycleDays,

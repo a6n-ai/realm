@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { beforeAll, beforeEach, expect, test } from "vitest";
-import { actorOf, ALL_MEALS, mealSizeStmts, orgStmt, TEST_ORG } from "../../../../test/helpers";
+import { actorOf, ALL_MEALS, mealSizeStmts, orgStmt, TEST_ORG, days } from "../../../../test/helpers";
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
 import { createOrderService } from "../../orders/service";
@@ -65,7 +65,7 @@ test("convert: customer from the lead, then the order marks it converted, once",
   const customerId = cus.ok ? cus.id : "";
   // Asking again reuses the same customer.
   expect(await svc().customerFor(id, owner)).toEqual({ ok: true, id: customerId });
-  const order = { customerId, mealSizeId: "msz_full", meals: ALL_MEALS, days: 6, startDate: "2026-12-09", inquiryId: id };
+  const order = { customerId, mealSizeId: "msz_full", meals: ALL_MEALS, ...days(6), startDate: "2026-12-09", inquiryId: id };
   const res = await orders().create(order, owner);
   expect(res.ok).toBe(true);
   const i = await svc().get(id);
@@ -107,4 +107,13 @@ test("a lead with a staff email does not turn into a customer", async () => {
   ]);
   const id = await lead({ email: "o@x.io" });
   expect(await svc().customerFor(id, owner)).toEqual({ ok: false, code: "staff_email" });
+});
+
+test("an inquiry takes a size key and shows its name, and a legacy letter shows blank", async () => {
+  const id = await lead({ tierInterest: "small" });
+  expect((await svc().get(id))?.tierInterestName).toBe("Small");
+  await env.DB.prepare("update inquiries set tier_interest = 'M' where id = ?").bind(id).run();
+  expect((await svc().get(id))?.tierInterestName).toBeNull();
+  expect(await svc().create({ name: "Jo", phone: "0501112222", tierInterest: "jumbo" }, owner)).toEqual({ ok: false, code: "invalid" });
+  expect(await svc().update({ id, name: "Ravi", tierInterest: "jumbo" }, owner)).toEqual({ ok: false, code: "invalid" });
 });
