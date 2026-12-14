@@ -1,10 +1,16 @@
 import { Button, buttonVariants } from "@foundry/ui/button";
-import { Checkbox } from "@foundry/ui/checkbox";
 import { cn } from "@foundry/ui/cn";
+import { Coins } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Profile } from "../../lib/subscribe/customer";
 import { overlapFn, placeOrderFn } from "../../lib/subscribe/me.fns";
+import { coinsText } from "../../lib/coins/offer-text";
+import { formatAed } from "../../lib/plan-builder";
+import type { Quote } from "../../lib/subscribe/public";
+import { vatText } from "../../lib/vat";
 import { spendLabel, type useUsableCoins } from "../coins/use-coins";
+import { IconTile } from "./icon-tile";
+import { AnimatedTotal, totalText } from "./summary";
 
 const REFUSED: Record<string, string> = {
   already_waiting: "You already have an order waiting for our approval.",
@@ -14,8 +20,17 @@ const REFUSED: Record<string, string> = {
   coins_changed: "Your coin balance just changed. Check the total and try again.",
 };
 
+function Amount({ label, value, saving }: { label: string; value: string; saving?: boolean }) {
+  return (
+    <div className="flex justify-between gap-4">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className={cn("type-label font-medium tabular-nums", saving && "text-brand")}>{value}</dd>
+    </div>
+  );
+}
+
 /** Step 6. Cash on delivery places an order that staff then approve; card stays locked until Stripe is connected and tested. */
-export function Review({ profile, cod, mealSizeId, meals, days, start, freq, homeUrl, coins, onPickDate, onEdit }: { profile: Profile; cod: boolean; mealSizeId?: string; meals: string; days: number; start: string; freq?: string; homeUrl: string; coins: ReturnType<typeof useUsableCoins>; onPickDate: () => void; onEdit: () => void }) {
+export function Review({ profile, cod, mealSizeId, meals, days, start, freq, homeUrl, quote, coins, onPickDate, onEdit }: { profile: Profile; cod: boolean; mealSizeId?: string; meals: string; days: number; start: string; freq?: string; homeUrl: string; quote: (Quote & { coinsAed?: number }) | null | undefined; coins: ReturnType<typeof useUsableCoins>; onPickDate: () => void; onEdit: () => void }) {
   const [clash, setClash] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [placed, setPlaced] = useState(false);
@@ -80,12 +95,39 @@ export function Review({ profile, cod, mealSizeId, meals, days, start, freq, hom
         </p>
       ) : null}
       <div className="flex flex-col gap-3 border-t border-border pt-6">
-        {cod && coins.usable ? (
-          <label className="flex min-h-11 items-center gap-3 type-body">
-            <Checkbox checked={coins.on} onCheckedChange={(on) => coins.setTicked(on === true)} />
-            {spendLabel(coins.usable)}
-          </label>
+        <p className="type-title font-semibold">Payment</p>
+        {coins.balance !== null ? (
+          <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3">
+            <IconTile Icon={Coins} tint="amber" />
+            <p className="flex min-w-0 flex-1 flex-col">
+              <span className="type-label font-semibold">You have {coinsText(coins.balance)}</span>
+              <span role="status" className="type-caption text-muted-foreground">
+                {coins.on ? `${formatAed(coins.offAed)} off applied` : coins.usable ? (cod ? spendLabel(coins.usable) : "Coins cannot be used while online ordering is closed") : coins.balance ? "None can be used on this order" : "Refer a friend to earn coins"}
+              </span>
+            </p>
+            {cod && coins.usable ? (
+              <Button type="button" variant={coins.on ? "outline" : "default"} className="min-h-11 rounded-full px-5" aria-label={coins.on ? "Remove coins" : "Apply coins"} onClick={() => coins.setTicked(!coins.on)}>
+                {coins.on ? "Remove" : "Apply"}
+              </Button>
+            ) : null}
+          </div>
         ) : null}
+        {quote ? (
+          <dl className="flex flex-col gap-2 py-1 type-body-s">
+            {quote.discountAed > 0 || quote.coinsAed ? <Amount label="Price" value={formatAed(Math.round((quote.totalAed + quote.discountAed + (quote.coinsAed ?? 0)) * 100) / 100)} /> : null}
+            {quote.discountAed > 0 ? <Amount label={quote.discountLabel ?? "Discount"} value={`-${formatAed(quote.discountAed)}`} saving /> : null}
+            {quote.coinsAed ? <Amount label="Coins" value={`-${formatAed(quote.coinsAed)}`} saving /> : null}
+            <div className="flex items-end justify-between gap-4 border-t border-border pt-3">
+              <dt className="type-title font-semibold">Total</dt>
+              <dd className="type-h3 font-bold">
+                <AnimatedTotal quote={quote} />
+              </dd>
+            </div>
+            {quote.vatBps ? <dd className="text-right type-caption text-muted-foreground">{vatText(quote.totalAed, quote.vatBps)}</dd> : null}
+          </dl>
+        ) : (
+          <p className="type-body-s text-muted-foreground">{totalText(quote)}</p>
+        )}
         {cod ? (
           <Button size="lg" className="h-12 w-full rounded-full" disabled={placing || clash || !mealSizeId} onClick={() => void place()}>
             {placing ? "Placing your order" : "Order, pay cash on delivery"}

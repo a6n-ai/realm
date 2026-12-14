@@ -48,7 +48,6 @@ import { Route as AppStaffAccountRouteImport } from './routes/app/staff/account'
 import { Route as AppStaffAnalyticsRouteImport } from './routes/app/staff/analytics'
 import { Route as AppStaffCoinsRouteImport } from './routes/app/staff/coins'
 import { Route as AppStaffCustomerGroupsRouteImport } from './routes/app/staff/customer-groups'
-import { Route as AppStaffDiscountsRouteImport } from './routes/app/staff/discounts'
 import { Route as AppStaffDispatchRouteImport } from './routes/app/staff/dispatch'
 import { Route as AppStaffKitchenRouteImport } from './routes/app/staff/kitchen'
 import { Route as AppStaffNotificationsRouteImport } from './routes/app/staff/notifications'
@@ -100,6 +99,7 @@ import { Route as AppStaffTicketsIndexRouteImport } from './routes/app/staff/tic
 import { Route as AppStaffTicketsIdRouteImport } from './routes/app/staff/tickets/$id'
 import { Route as AppStaffKitchenCatalogIndexRouteImport } from './routes/app/staff/kitchen/catalog/index'
 import { Route as AppStaffKitchenCatalogDeliveryRouteImport } from './routes/app/staff/kitchen/catalog/delivery'
+import { Route as AppStaffKitchenCatalogDiscountsRouteImport } from './routes/app/staff/kitchen/catalog/discounts'
 import { Route as AppStaffKitchenCatalogDishesRouteImport } from './routes/app/staff/kitchen/catalog/dishes'
 import { Route as AppStaffKitchenCatalogIngredientsRouteImport } from './routes/app/staff/kitchen/catalog/ingredients'
 import { Route as AppStaffKitchenCatalogMealSizesRouteImport } from './routes/app/staff/kitchen/catalog/meal-sizes'
@@ -301,11 +301,6 @@ const AppStaffCoinsRoute = AppStaffCoinsRouteImport.update({
 const AppStaffCustomerGroupsRoute = AppStaffCustomerGroupsRouteImport.update({
   id: '/customer-groups',
   path: '/customer-groups',
-  getParentRoute: () => AppStaffRoute,
-} as any)
-const AppStaffDiscountsRoute = AppStaffDiscountsRouteImport.update({
-  id: '/discounts',
-  path: '/discounts',
   getParentRoute: () => AppStaffRoute,
 } as any)
 const AppStaffDispatchRoute = AppStaffDispatchRouteImport.update({
@@ -581,6 +576,12 @@ const AppStaffKitchenCatalogDeliveryRoute =
     path: '/catalog/delivery',
     getParentRoute: () => AppStaffKitchenRoute,
   } as any)
+const AppStaffKitchenCatalogDiscountsRoute =
+  AppStaffKitchenCatalogDiscountsRouteImport.update({
+    id: '/catalog/discounts',
+    path: '/catalog/discounts',
+    getParentRoute: () => AppStaffKitchenRoute,
+  } as any)
 const AppStaffKitchenCatalogDishesRoute =
   AppStaffKitchenCatalogDishesRouteImport.update({
     id: '/catalog/dishes',
@@ -666,7 +667,6 @@ export interface FileRoutesByFullPath {
   '/app/staff/analytics': typeof AppStaffAnalyticsRoute
   '/app/staff/coins': typeof AppStaffCoinsRoute
   '/app/staff/customer-groups': typeof AppStaffCustomerGroupsRoute
-  '/app/staff/discounts': typeof AppStaffDiscountsRoute
   '/app/staff/dispatch': typeof AppStaffDispatchRoute
   '/app/staff/kitchen': typeof AppStaffKitchenRouteWithChildren
   '/app/staff/notifications': typeof AppStaffNotificationsRouteWithChildren
@@ -720,6 +720,7 @@ export interface FileRoutesByFullPath {
   '/app/staff/settings/': typeof AppStaffSettingsIndexRoute
   '/app/staff/tickets/': typeof AppStaffTicketsIndexRoute
   '/app/staff/kitchen/catalog/delivery': typeof AppStaffKitchenCatalogDeliveryRoute
+  '/app/staff/kitchen/catalog/discounts': typeof AppStaffKitchenCatalogDiscountsRoute
   '/app/staff/kitchen/catalog/dishes': typeof AppStaffKitchenCatalogDishesRoute
   '/app/staff/kitchen/catalog/ingredients': typeof AppStaffKitchenCatalogIngredientsRoute
   '/app/staff/kitchen/catalog/meal-sizes': typeof AppStaffKitchenCatalogMealSizesRoute
@@ -764,7 +765,6 @@ export interface FileRoutesByTo {
   '/app/staff/analytics': typeof AppStaffAnalyticsRoute
   '/app/staff/coins': typeof AppStaffCoinsRoute
   '/app/staff/customer-groups': typeof AppStaffCustomerGroupsRoute
-  '/app/staff/discounts': typeof AppStaffDiscountsRoute
   '/app/staff/dispatch': typeof AppStaffDispatchRoute
   '/app/staff/overview': typeof AppStaffOverviewRoute
   '/app/staff/payments': typeof AppStaffPaymentsRoute
@@ -815,6 +815,7 @@ export interface FileRoutesByTo {
   '/app/staff/settings': typeof AppStaffSettingsIndexRoute
   '/app/staff/tickets': typeof AppStaffTicketsIndexRoute
   '/app/staff/kitchen/catalog/delivery': typeof AppStaffKitchenCatalogDeliveryRoute
+  '/app/staff/kitchen/catalog/discounts': typeof AppStaffKitchenCatalogDiscountsRoute
   '/app/staff/kitchen/catalog/dishes': typeof AppStaffKitchenCatalogDishesRoute
   '/app/staff/kitchen/catalog/ingredients': typeof AppStaffKitchenCatalogIngredientsRoute
   '/app/staff/kitchen/catalog/meal-sizes': typeof AppStaffKitchenCatalogMealSizesRoute
@@ -863,7 +864,6 @@ export interface FileRoutesById {
   '/app/staff/analytics': typeof AppStaffAnalyticsRoute
   '/app/staff/coins': typeof AppStaffCoinsRoute
   '/app/staff/customer-groups': typeof AppStaffCustomerGroupsRoute
-  '/app/staff/discounts': typeof AppStaffDiscountsRoute
   '/app/staff/dispatch': typeof AppStaffDispatchRoute
   '/app/staff/kitchen': typeof AppStaffKitchenRouteWithChildren
   '/app/staff/notifications': typeof AppStaffNotificationsRouteWithChildren
@@ -917,6 +917,7 @@ export interface FileRoutesById {
   '/app/staff/settings/': typeof AppStaffSettingsIndexRoute
   '/app/staff/tickets/': typeof AppStaffTicketsIndexRoute
   '/app/staff/kitchen/catalog/delivery': typeof AppStaffKitchenCatalogDeliveryRoute
+  '/app/staff/kitchen/catalog/discounts': typeof AppStaffKitchenCatalogDiscountsRoute
   '/app/staff/kitchen/catalog/dishes': typeof AppStaffKitchenCatalogDishesRoute
   '/app/staff/kitchen/catalog/ingredients': typeof AppStaffKitchenCatalogIngredientsRoute
   '/app/staff/kitchen/catalog/meal-sizes': typeof AppStaffKitchenCatalogMealSizesRoute
@@ -965,7 +966,6 @@ export interface FileRouteTypes {
     | '/app/staff/analytics'
     | '/app/staff/coins'
     | '/app/staff/customer-groups'
-    | '/app/staff/discounts'
     | '/app/staff/dispatch'
     | '/app/staff/kitchen'
     | '/app/staff/notifications'
@@ -1019,6 +1019,7 @@ export interface FileRouteTypes {
     | '/app/staff/settings/'
     | '/app/staff/tickets/'
     | '/app/staff/kitchen/catalog/delivery'
+    | '/app/staff/kitchen/catalog/discounts'
     | '/app/staff/kitchen/catalog/dishes'
     | '/app/staff/kitchen/catalog/ingredients'
     | '/app/staff/kitchen/catalog/meal-sizes'
@@ -1063,7 +1064,6 @@ export interface FileRouteTypes {
     | '/app/staff/analytics'
     | '/app/staff/coins'
     | '/app/staff/customer-groups'
-    | '/app/staff/discounts'
     | '/app/staff/dispatch'
     | '/app/staff/overview'
     | '/app/staff/payments'
@@ -1114,6 +1114,7 @@ export interface FileRouteTypes {
     | '/app/staff/settings'
     | '/app/staff/tickets'
     | '/app/staff/kitchen/catalog/delivery'
+    | '/app/staff/kitchen/catalog/discounts'
     | '/app/staff/kitchen/catalog/dishes'
     | '/app/staff/kitchen/catalog/ingredients'
     | '/app/staff/kitchen/catalog/meal-sizes'
@@ -1161,7 +1162,6 @@ export interface FileRouteTypes {
     | '/app/staff/analytics'
     | '/app/staff/coins'
     | '/app/staff/customer-groups'
-    | '/app/staff/discounts'
     | '/app/staff/dispatch'
     | '/app/staff/kitchen'
     | '/app/staff/notifications'
@@ -1215,6 +1215,7 @@ export interface FileRouteTypes {
     | '/app/staff/settings/'
     | '/app/staff/tickets/'
     | '/app/staff/kitchen/catalog/delivery'
+    | '/app/staff/kitchen/catalog/discounts'
     | '/app/staff/kitchen/catalog/dishes'
     | '/app/staff/kitchen/catalog/ingredients'
     | '/app/staff/kitchen/catalog/meal-sizes'
@@ -1525,13 +1526,6 @@ declare module '@tanstack/react-router' {
       path: '/customer-groups'
       fullPath: '/app/staff/customer-groups'
       preLoaderRoute: typeof AppStaffCustomerGroupsRouteImport
-      parentRoute: typeof AppStaffRoute
-    }
-    '/app/staff/discounts': {
-      id: '/app/staff/discounts'
-      path: '/discounts'
-      fullPath: '/app/staff/discounts'
-      preLoaderRoute: typeof AppStaffDiscountsRouteImport
       parentRoute: typeof AppStaffRoute
     }
     '/app/staff/dispatch': {
@@ -1891,6 +1885,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppStaffKitchenCatalogDeliveryRouteImport
       parentRoute: typeof AppStaffKitchenRoute
     }
+    '/app/staff/kitchen/catalog/discounts': {
+      id: '/app/staff/kitchen/catalog/discounts'
+      path: '/catalog/discounts'
+      fullPath: '/app/staff/kitchen/catalog/discounts'
+      preLoaderRoute: typeof AppStaffKitchenCatalogDiscountsRouteImport
+      parentRoute: typeof AppStaffKitchenRoute
+    }
     '/app/staff/kitchen/catalog/dishes': {
       id: '/app/staff/kitchen/catalog/dishes'
       path: '/catalog/dishes'
@@ -2009,6 +2010,7 @@ interface AppStaffKitchenRouteChildren {
   AppStaffKitchenLabelsRoute: typeof AppStaffKitchenLabelsRoute
   AppStaffKitchenIndexRoute: typeof AppStaffKitchenIndexRoute
   AppStaffKitchenCatalogDeliveryRoute: typeof AppStaffKitchenCatalogDeliveryRoute
+  AppStaffKitchenCatalogDiscountsRoute: typeof AppStaffKitchenCatalogDiscountsRoute
   AppStaffKitchenCatalogDishesRoute: typeof AppStaffKitchenCatalogDishesRoute
   AppStaffKitchenCatalogIngredientsRoute: typeof AppStaffKitchenCatalogIngredientsRoute
   AppStaffKitchenCatalogMealSizesRoute: typeof AppStaffKitchenCatalogMealSizesRoute
@@ -2022,6 +2024,7 @@ const AppStaffKitchenRouteChildren: AppStaffKitchenRouteChildren = {
   AppStaffKitchenLabelsRoute: AppStaffKitchenLabelsRoute,
   AppStaffKitchenIndexRoute: AppStaffKitchenIndexRoute,
   AppStaffKitchenCatalogDeliveryRoute: AppStaffKitchenCatalogDeliveryRoute,
+  AppStaffKitchenCatalogDiscountsRoute: AppStaffKitchenCatalogDiscountsRoute,
   AppStaffKitchenCatalogDishesRoute: AppStaffKitchenCatalogDishesRoute,
   AppStaffKitchenCatalogIngredientsRoute:
     AppStaffKitchenCatalogIngredientsRoute,
@@ -2109,7 +2112,6 @@ interface AppStaffRouteChildren {
   AppStaffAnalyticsRoute: typeof AppStaffAnalyticsRoute
   AppStaffCoinsRoute: typeof AppStaffCoinsRoute
   AppStaffCustomerGroupsRoute: typeof AppStaffCustomerGroupsRoute
-  AppStaffDiscountsRoute: typeof AppStaffDiscountsRoute
   AppStaffDispatchRoute: typeof AppStaffDispatchRoute
   AppStaffKitchenRoute: typeof AppStaffKitchenRouteWithChildren
   AppStaffNotificationsRoute: typeof AppStaffNotificationsRouteWithChildren
@@ -2139,7 +2141,6 @@ const AppStaffRouteChildren: AppStaffRouteChildren = {
   AppStaffAnalyticsRoute: AppStaffAnalyticsRoute,
   AppStaffCoinsRoute: AppStaffCoinsRoute,
   AppStaffCustomerGroupsRoute: AppStaffCustomerGroupsRoute,
-  AppStaffDiscountsRoute: AppStaffDiscountsRoute,
   AppStaffDispatchRoute: AppStaffDispatchRoute,
   AppStaffKitchenRoute: AppStaffKitchenRouteWithChildren,
   AppStaffNotificationsRoute: AppStaffNotificationsRouteWithChildren,

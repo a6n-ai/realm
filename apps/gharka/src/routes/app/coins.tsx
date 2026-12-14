@@ -1,7 +1,8 @@
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { PAGE } from "../../components/home/parts";
-import { BOX, CoinsPanel } from "../../components/subscribe/coins-panel";
+import { BOX } from "../../components/subscribe/coins-panel";
 import { CustomerShell } from "../../components/subscribe/customer-shell";
+import { ReferView } from "../../components/subscribe/refer-view";
 import { SignIn } from "../../components/subscribe/sign-in";
 import { getShell } from "../../lib/auth/shell.fns";
 import { getSignUpConfigFn } from "../../lib/auth/sign-up.fns";
@@ -21,7 +22,7 @@ export const Route = createFileRoute("/app/coins")({
     const coins = me.state === "ok" ? await myCoinsFn() : null;
     return { me, coins, ...urls, siteKey: config.siteKey };
   },
-  head: () => ({ meta: [{ title: "My coins - Gharka" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Refer a friend - Gharka" }, { name: "robots", content: "noindex" }] }),
   component: CoinsPage,
 });
 
@@ -38,10 +39,7 @@ function CoinsPage() {
               <SignIn siteKey={siteKey} askName={false} onDone={() => router.invalidate()} />
             </section>
           ) : coins ? (
-            <>
-              <h1 className="type-h2 font-bold">My coins</h1>
-              <CoinsPanel coins={coins} publicUrl={publicUrl} />
-            </>
+            <ReferView coins={coins} publicUrl={publicUrl} />
           ) : (
             <section className={BOX}>
               <h1 className="type-h2 font-bold">My coins</h1>
