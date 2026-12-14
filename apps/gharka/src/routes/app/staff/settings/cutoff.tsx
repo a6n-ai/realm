@@ -60,7 +60,7 @@ function CutoffPage() {
   if (!data) return <DeniedState />;
   return (
     <>
-      <GeneralCard general={data.general} frequencyDays={data.frequencyDays} canUpdate={data.canUpdate} />
+      <GeneralCard general={data.general} periodDays={data.periodDays} canUpdate={data.canUpdate} />
 
     <section aria-label="Cutoff changes" className="grid gap-2">
       <p className="text-sm text-muted-foreground">Close certain delivery dates at another hour than the base cutoff.</p>
@@ -104,7 +104,7 @@ function useRefresh() {
   return () => router.invalidate();
 }
 
-function GeneralCard({ general, frequencyDays, canUpdate }: { general: { timeZone: string; deliveryDays: readonly number[]; cutoffHour: number }; frequencyDays: string | null; canUpdate: boolean }) {
+function GeneralCard({ general, periodDays, canUpdate }: { general: { timeZone: string; deliveryDays: readonly number[]; cutoffHour: number }; periodDays: string | null; canUpdate: boolean }) {
   const refresh = useRefresh();
   const [days, setDays] = useState<number[]>([...general.deliveryDays]);
   const [hour, setHour] = useState(String(general.cutoffHour));
@@ -129,17 +129,17 @@ function GeneralCard({ general, frequencyDays, canUpdate }: { general: { timeZon
   return (
     <form onSubmit={save}>
       <SettingsCard
-        title={frequencyDays ? "Cutoff" : "Delivery days and cutoff"}
+        title={periodDays ? "Cutoff" : "Delivery days and cutoff"}
         description="Orders for a delivery day close at the cutoff hour the evening before."
         footer={<FormError error={error} />}
         action={canUpdate ? <Button type="submit" disabled={pending}>Save</Button> : undefined}
       >
         <div className="grid gap-4">
-          {frequencyDays ? (
+          {periodDays ? (
             <p className="text-sm text-muted-foreground">
-              Delivers {frequencyDays}, set by the frequencies in{" "}
-              <ConsoleLink to="/app/staff/kitchen/catalog/delivery" className={LINK}>
-                Delivery settings
+              Delivers {periodDays}, set by the day sets in{" "}
+              <ConsoleLink to="/app/staff/settings/order-periods" className={LINK}>
+                Order periods
               </ConsoleLink>
               .
             </p>

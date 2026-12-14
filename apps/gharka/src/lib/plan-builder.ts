@@ -8,13 +8,6 @@ import { type BusinessRules, cutoffAtFor, DEFAULT_RULES, isDeliveryDayFor } from
 export const TIME_ZONE = DEFAULT_RULES.timeZone;
 export const CUTOFF_HOUR = DEFAULT_RULES.cutoffHour;
 
-export const DURATIONS = [
-  { days: 3, note: "Trial" },
-  { days: 6, note: "1 week" },
-  { days: 26, note: "1 month" },
-  { days: 52, note: "2 months" },
-] as const;
-
 /** The written-in plans the kitchen still returns; all of them when it returns none of theirs. */
 export function offeredPlans<P extends { id: string }>(plans: readonly P[], keys: readonly string[]): readonly P[] {
   const on = plans.filter((p) => keys.includes(p.id));

@@ -90,6 +90,7 @@ import { Route as AppStaffSettingsIntegrationsRouteImport } from './routes/app/s
 import { Route as AppStaffSettingsKitchenRouteImport } from './routes/app/staff/settings/kitchen'
 import { Route as AppStaffSettingsLeadSourcesRouteImport } from './routes/app/staff/settings/lead-sources'
 import { Route as AppStaffSettingsMembersRouteImport } from './routes/app/staff/settings/members'
+import { Route as AppStaffSettingsOrderPeriodsRouteImport } from './routes/app/staff/settings/order-periods'
 import { Route as AppStaffSettingsOwnerAssignmentRouteImport } from './routes/app/staff/settings/owner-assignment'
 import { Route as AppStaffSettingsPortionSizesRouteImport } from './routes/app/staff/settings/portion-sizes'
 import { Route as AppStaffSettingsPromotionsRouteImport } from './routes/app/staff/settings/promotions'
@@ -98,7 +99,6 @@ import { Route as AppStaffSettingsTeamsRouteImport } from './routes/app/staff/se
 import { Route as AppStaffTicketsIndexRouteImport } from './routes/app/staff/tickets/index'
 import { Route as AppStaffTicketsIdRouteImport } from './routes/app/staff/tickets/$id'
 import { Route as AppStaffKitchenCatalogIndexRouteImport } from './routes/app/staff/kitchen/catalog/index'
-import { Route as AppStaffKitchenCatalogDeliveryRouteImport } from './routes/app/staff/kitchen/catalog/delivery'
 import { Route as AppStaffKitchenCatalogDiscountsRouteImport } from './routes/app/staff/kitchen/catalog/discounts'
 import { Route as AppStaffKitchenCatalogDishesRouteImport } from './routes/app/staff/kitchen/catalog/dishes'
 import { Route as AppStaffKitchenCatalogIngredientsRouteImport } from './routes/app/staff/kitchen/catalog/ingredients'
@@ -526,6 +526,12 @@ const AppStaffSettingsMembersRoute = AppStaffSettingsMembersRouteImport.update({
   path: '/members',
   getParentRoute: () => AppStaffSettingsRoute,
 } as any)
+const AppStaffSettingsOrderPeriodsRoute =
+  AppStaffSettingsOrderPeriodsRouteImport.update({
+    id: '/order-periods',
+    path: '/order-periods',
+    getParentRoute: () => AppStaffSettingsRoute,
+  } as any)
 const AppStaffSettingsOwnerAssignmentRoute =
   AppStaffSettingsOwnerAssignmentRouteImport.update({
     id: '/owner-assignment',
@@ -568,12 +574,6 @@ const AppStaffKitchenCatalogIndexRoute =
   AppStaffKitchenCatalogIndexRouteImport.update({
     id: '/catalog/',
     path: '/catalog/',
-    getParentRoute: () => AppStaffKitchenRoute,
-  } as any)
-const AppStaffKitchenCatalogDeliveryRoute =
-  AppStaffKitchenCatalogDeliveryRouteImport.update({
-    id: '/catalog/delivery',
-    path: '/catalog/delivery',
     getParentRoute: () => AppStaffKitchenRoute,
   } as any)
 const AppStaffKitchenCatalogDiscountsRoute =
@@ -704,6 +704,7 @@ export interface FileRoutesByFullPath {
   '/app/staff/settings/kitchen': typeof AppStaffSettingsKitchenRoute
   '/app/staff/settings/lead-sources': typeof AppStaffSettingsLeadSourcesRoute
   '/app/staff/settings/members': typeof AppStaffSettingsMembersRoute
+  '/app/staff/settings/order-periods': typeof AppStaffSettingsOrderPeriodsRoute
   '/app/staff/settings/owner-assignment': typeof AppStaffSettingsOwnerAssignmentRoute
   '/app/staff/settings/portion-sizes': typeof AppStaffSettingsPortionSizesRoute
   '/app/staff/settings/promotions': typeof AppStaffSettingsPromotionsRoute
@@ -719,7 +720,6 @@ export interface FileRoutesByFullPath {
   '/app/staff/organization/': typeof AppStaffOrganizationIndexRoute
   '/app/staff/settings/': typeof AppStaffSettingsIndexRoute
   '/app/staff/tickets/': typeof AppStaffTicketsIndexRoute
-  '/app/staff/kitchen/catalog/delivery': typeof AppStaffKitchenCatalogDeliveryRoute
   '/app/staff/kitchen/catalog/discounts': typeof AppStaffKitchenCatalogDiscountsRoute
   '/app/staff/kitchen/catalog/dishes': typeof AppStaffKitchenCatalogDishesRoute
   '/app/staff/kitchen/catalog/ingredients': typeof AppStaffKitchenCatalogIngredientsRoute
@@ -799,6 +799,7 @@ export interface FileRoutesByTo {
   '/app/staff/settings/kitchen': typeof AppStaffSettingsKitchenRoute
   '/app/staff/settings/lead-sources': typeof AppStaffSettingsLeadSourcesRoute
   '/app/staff/settings/members': typeof AppStaffSettingsMembersRoute
+  '/app/staff/settings/order-periods': typeof AppStaffSettingsOrderPeriodsRoute
   '/app/staff/settings/owner-assignment': typeof AppStaffSettingsOwnerAssignmentRoute
   '/app/staff/settings/portion-sizes': typeof AppStaffSettingsPortionSizesRoute
   '/app/staff/settings/promotions': typeof AppStaffSettingsPromotionsRoute
@@ -814,7 +815,6 @@ export interface FileRoutesByTo {
   '/app/staff/organization': typeof AppStaffOrganizationIndexRoute
   '/app/staff/settings': typeof AppStaffSettingsIndexRoute
   '/app/staff/tickets': typeof AppStaffTicketsIndexRoute
-  '/app/staff/kitchen/catalog/delivery': typeof AppStaffKitchenCatalogDeliveryRoute
   '/app/staff/kitchen/catalog/discounts': typeof AppStaffKitchenCatalogDiscountsRoute
   '/app/staff/kitchen/catalog/dishes': typeof AppStaffKitchenCatalogDishesRoute
   '/app/staff/kitchen/catalog/ingredients': typeof AppStaffKitchenCatalogIngredientsRoute
@@ -901,6 +901,7 @@ export interface FileRoutesById {
   '/app/staff/settings/kitchen': typeof AppStaffSettingsKitchenRoute
   '/app/staff/settings/lead-sources': typeof AppStaffSettingsLeadSourcesRoute
   '/app/staff/settings/members': typeof AppStaffSettingsMembersRoute
+  '/app/staff/settings/order-periods': typeof AppStaffSettingsOrderPeriodsRoute
   '/app/staff/settings/owner-assignment': typeof AppStaffSettingsOwnerAssignmentRoute
   '/app/staff/settings/portion-sizes': typeof AppStaffSettingsPortionSizesRoute
   '/app/staff/settings/promotions': typeof AppStaffSettingsPromotionsRoute
@@ -916,7 +917,6 @@ export interface FileRoutesById {
   '/app/staff/organization/': typeof AppStaffOrganizationIndexRoute
   '/app/staff/settings/': typeof AppStaffSettingsIndexRoute
   '/app/staff/tickets/': typeof AppStaffTicketsIndexRoute
-  '/app/staff/kitchen/catalog/delivery': typeof AppStaffKitchenCatalogDeliveryRoute
   '/app/staff/kitchen/catalog/discounts': typeof AppStaffKitchenCatalogDiscountsRoute
   '/app/staff/kitchen/catalog/dishes': typeof AppStaffKitchenCatalogDishesRoute
   '/app/staff/kitchen/catalog/ingredients': typeof AppStaffKitchenCatalogIngredientsRoute
@@ -1003,6 +1003,7 @@ export interface FileRouteTypes {
     | '/app/staff/settings/kitchen'
     | '/app/staff/settings/lead-sources'
     | '/app/staff/settings/members'
+    | '/app/staff/settings/order-periods'
     | '/app/staff/settings/owner-assignment'
     | '/app/staff/settings/portion-sizes'
     | '/app/staff/settings/promotions'
@@ -1018,7 +1019,6 @@ export interface FileRouteTypes {
     | '/app/staff/organization/'
     | '/app/staff/settings/'
     | '/app/staff/tickets/'
-    | '/app/staff/kitchen/catalog/delivery'
     | '/app/staff/kitchen/catalog/discounts'
     | '/app/staff/kitchen/catalog/dishes'
     | '/app/staff/kitchen/catalog/ingredients'
@@ -1098,6 +1098,7 @@ export interface FileRouteTypes {
     | '/app/staff/settings/kitchen'
     | '/app/staff/settings/lead-sources'
     | '/app/staff/settings/members'
+    | '/app/staff/settings/order-periods'
     | '/app/staff/settings/owner-assignment'
     | '/app/staff/settings/portion-sizes'
     | '/app/staff/settings/promotions'
@@ -1113,7 +1114,6 @@ export interface FileRouteTypes {
     | '/app/staff/organization'
     | '/app/staff/settings'
     | '/app/staff/tickets'
-    | '/app/staff/kitchen/catalog/delivery'
     | '/app/staff/kitchen/catalog/discounts'
     | '/app/staff/kitchen/catalog/dishes'
     | '/app/staff/kitchen/catalog/ingredients'
@@ -1199,6 +1199,7 @@ export interface FileRouteTypes {
     | '/app/staff/settings/kitchen'
     | '/app/staff/settings/lead-sources'
     | '/app/staff/settings/members'
+    | '/app/staff/settings/order-periods'
     | '/app/staff/settings/owner-assignment'
     | '/app/staff/settings/portion-sizes'
     | '/app/staff/settings/promotions'
@@ -1214,7 +1215,6 @@ export interface FileRouteTypes {
     | '/app/staff/organization/'
     | '/app/staff/settings/'
     | '/app/staff/tickets/'
-    | '/app/staff/kitchen/catalog/delivery'
     | '/app/staff/kitchen/catalog/discounts'
     | '/app/staff/kitchen/catalog/dishes'
     | '/app/staff/kitchen/catalog/ingredients'
@@ -1822,6 +1822,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppStaffSettingsMembersRouteImport
       parentRoute: typeof AppStaffSettingsRoute
     }
+    '/app/staff/settings/order-periods': {
+      id: '/app/staff/settings/order-periods'
+      path: '/order-periods'
+      fullPath: '/app/staff/settings/order-periods'
+      preLoaderRoute: typeof AppStaffSettingsOrderPeriodsRouteImport
+      parentRoute: typeof AppStaffSettingsRoute
+    }
     '/app/staff/settings/owner-assignment': {
       id: '/app/staff/settings/owner-assignment'
       path: '/owner-assignment'
@@ -1876,13 +1883,6 @@ declare module '@tanstack/react-router' {
       path: '/catalog'
       fullPath: '/app/staff/kitchen/catalog/'
       preLoaderRoute: typeof AppStaffKitchenCatalogIndexRouteImport
-      parentRoute: typeof AppStaffKitchenRoute
-    }
-    '/app/staff/kitchen/catalog/delivery': {
-      id: '/app/staff/kitchen/catalog/delivery'
-      path: '/catalog/delivery'
-      fullPath: '/app/staff/kitchen/catalog/delivery'
-      preLoaderRoute: typeof AppStaffKitchenCatalogDeliveryRouteImport
       parentRoute: typeof AppStaffKitchenRoute
     }
     '/app/staff/kitchen/catalog/discounts': {
@@ -2009,7 +2009,6 @@ const AppStaffOrganizationRouteRouteWithChildren =
 interface AppStaffKitchenRouteChildren {
   AppStaffKitchenLabelsRoute: typeof AppStaffKitchenLabelsRoute
   AppStaffKitchenIndexRoute: typeof AppStaffKitchenIndexRoute
-  AppStaffKitchenCatalogDeliveryRoute: typeof AppStaffKitchenCatalogDeliveryRoute
   AppStaffKitchenCatalogDiscountsRoute: typeof AppStaffKitchenCatalogDiscountsRoute
   AppStaffKitchenCatalogDishesRoute: typeof AppStaffKitchenCatalogDishesRoute
   AppStaffKitchenCatalogIngredientsRoute: typeof AppStaffKitchenCatalogIngredientsRoute
@@ -2023,7 +2022,6 @@ interface AppStaffKitchenRouteChildren {
 const AppStaffKitchenRouteChildren: AppStaffKitchenRouteChildren = {
   AppStaffKitchenLabelsRoute: AppStaffKitchenLabelsRoute,
   AppStaffKitchenIndexRoute: AppStaffKitchenIndexRoute,
-  AppStaffKitchenCatalogDeliveryRoute: AppStaffKitchenCatalogDeliveryRoute,
   AppStaffKitchenCatalogDiscountsRoute: AppStaffKitchenCatalogDiscountsRoute,
   AppStaffKitchenCatalogDishesRoute: AppStaffKitchenCatalogDishesRoute,
   AppStaffKitchenCatalogIngredientsRoute:
@@ -2077,6 +2075,7 @@ interface AppStaffSettingsRouteChildren {
   AppStaffSettingsKitchenRoute: typeof AppStaffSettingsKitchenRoute
   AppStaffSettingsLeadSourcesRoute: typeof AppStaffSettingsLeadSourcesRoute
   AppStaffSettingsMembersRoute: typeof AppStaffSettingsMembersRoute
+  AppStaffSettingsOrderPeriodsRoute: typeof AppStaffSettingsOrderPeriodsRoute
   AppStaffSettingsOwnerAssignmentRoute: typeof AppStaffSettingsOwnerAssignmentRoute
   AppStaffSettingsPortionSizesRoute: typeof AppStaffSettingsPortionSizesRoute
   AppStaffSettingsPromotionsRoute: typeof AppStaffSettingsPromotionsRoute
@@ -2095,6 +2094,7 @@ const AppStaffSettingsRouteChildren: AppStaffSettingsRouteChildren = {
   AppStaffSettingsKitchenRoute: AppStaffSettingsKitchenRoute,
   AppStaffSettingsLeadSourcesRoute: AppStaffSettingsLeadSourcesRoute,
   AppStaffSettingsMembersRoute: AppStaffSettingsMembersRoute,
+  AppStaffSettingsOrderPeriodsRoute: AppStaffSettingsOrderPeriodsRoute,
   AppStaffSettingsOwnerAssignmentRoute: AppStaffSettingsOwnerAssignmentRoute,
   AppStaffSettingsPortionSizesRoute: AppStaffSettingsPortionSizesRoute,
   AppStaffSettingsPromotionsRoute: AppStaffSettingsPromotionsRoute,
