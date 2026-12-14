@@ -16,6 +16,8 @@ export type CalendarDeps = {
   /** Days the customer's other live plans of this food category deliver on. */
   otherPlans(order: OrderRow): Promise<{ onTrip(date: string): string | null }>;
   moveEnv(order: OrderRow): Promise<MoveEnv>;
+  /** Statuses of the plan's own payments (an add-on request is not part of what the plan was paid), newest first. */
+  paymentStatuses(order: OrderRow): Promise<string[]>;
 };
 
 /** A delivery stop OptimoRoute still holds: the caller removes it after the commit. */

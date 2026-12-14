@@ -221,6 +221,13 @@ export class Calendar {
    * tiffin already left). Route fields stay: a stop still on OptimoRoute is what keeps the hold from being movable early.
    * The plan-level 'paused' order status is retired first (days are paused one by one now).
    */
+  /** Adds free tiffins to the order's count (atomic increment) and, for a finished plan, reopens it. */
+  addComplimentary(units: number, reopen: boolean): void {
+    this.ops.push(this.db.update(s.orders).set({ complimentaryTiffins: sql`${s.orders.complimentaryTiffins} + ${units}`, ...(reopen ? { status: "active" as const } : {}) }).where(eq(s.orders.id, this.orderId)));
+    this.order.complimentaryTiffins += units;
+    if (reopen) this.order.status = "active";
+  }
+
   lapsePaused(now = this.now): number {
     if (this.order.status === "paused") {
       this.order.status = "active";
