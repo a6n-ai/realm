@@ -45,3 +45,17 @@ export const rateLimitDef = defineTable(
     unique("rate_limit_key_uq").on(t.key),
   ],
 );
+
+/** One row per finished step of a settled payment's follow-on work, so a crashed settle resumes where it stopped. */
+export const paymentEffectsDef = defineTable(
+  "payment_effects",
+  {
+    id: c.id("pfx"),
+    paymentId: c.ref("payment_id").notNull(),
+    step: c.string("step", 64).notNull(),
+    doneAt: c.time("done_at").notNull(),
+  },
+  (t) => [
+    unique("payment_effects_payment_step_idx").on(t.paymentId, t.step),
+  ],
+);
