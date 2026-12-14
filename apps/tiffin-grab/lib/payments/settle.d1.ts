@@ -99,3 +99,28 @@ export async function paymentsMissingEffects(db: Db, stepNames: readonly string[
     LIMIT 200`);
   return rows.map((r) => r.id);
 }
+
+export type GatedWrite = { sql: string; params: unknown[] };
+
+/**
+ * Exactly-once atomic apply keyed by (payment, step). The first statement claims a marker row; every write after it is gated on
+ * that exact marker id existing, so the whole batch lands or none of it does, and a replay finds the marker and writes nothing.
+ * `gate` is a SQL fragment (use it in WHERE) bound to the marker id as the LAST parameter of each write: write statements
+ * must end their params with `markerId` and contain `${gate}`. Returns true when this call applied.
+ */
+export async function applyOnce(db: Db, paymentId: string, step: string, writes: (markerId: string) => GatedWrite[]): Promise<boolean> {
+  const d1 = (db as unknown as { $client: { prepare(q: string): { bind(...v: unknown[]): unknown }; batch(s: unknown[]): Promise<{ results: unknown[] }[]> } }).$client;
+  const markerId = newEffectId();
+  const stmts = [
+    d1.prepare(`INSERT INTO payment_effects (id, payment_id, step, done_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (payment_id, step) DO NOTHING RETURNING id`).bind(markerId, paymentId, step, Date.now()),
+    ...writes(markerId).map((w) => d1.prepare(w.sql).bind(...w.params)),
+  ];
+  const [claim] = await d1.batch(stmts);
+  return (claim!.results as unknown[]).length > 0;
+}
+
+/** The marker a step wrote, e.g. its decision, or null. Steps record decisions as `<prefix>:<value>` rows. */
+export async function readMarker(db: Db, paymentId: string, prefix: string): Promise<string | null> {
+  const [row] = await db.all<{ step: string }>(sql`SELECT step FROM payment_effects WHERE payment_id = ${paymentId} AND step LIKE ${`${prefix}:%`} LIMIT 1`);
+  return row ? row.step.slice(prefix.length + 1) : null;
+}

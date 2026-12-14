@@ -1,5 +1,6 @@
 import { NotFoundError, ValidationError } from "@foundry/commons";
 import { sql } from "drizzle-orm";
+import { isWordpressImport } from "@/lib/orders/wordpress-import";
 import type { Db } from "@/db/d1/client";
 import { capturePayment, runSettleSteps, type SettleStep } from "@/lib/payments/settle.d1";
 import { redeemCoupon, type RedeemCoupon } from "@/lib/coupons/coupon-redeem.d1";
@@ -33,12 +34,12 @@ const STEP_NAMES = ["coupons", "coins", "snapshot", "start", "missed", "notice",
 export const VERIFY_STEPS = STEP_NAMES;
 
 async function loadOrder(db: Db, id: string): Promise<OrderRow> {
-  const [o] = await db.all<{ id: string; user_id: string | null; plan_id: string; organization_id: string | null; start_date: string; status: string; deployment_id: string; total: number; pricing_snapshot: string | null; wp: number }>(
-    sql`SELECT id, user_id, plan_id, organization_id, start_date, status, deployment_id, total, pricing_snapshot, 0 AS wp FROM orders WHERE id = ${id}`);
+  const [o] = await db.all<{ id: string; user_id: string | null; plan_id: string; organization_id: string | null; start_date: string; status: string; deployment_id: string; total: number; pricing_snapshot: string | null }>(
+    sql`SELECT id, user_id, plan_id, organization_id, start_date, status, deployment_id, total, pricing_snapshot FROM orders WHERE id = ${id}`);
   if (!o) throw new NotFoundError("Order not found");
   return {
     id: o.id, userId: o.user_id, planId: o.plan_id, organizationId: o.organization_id, startDate: o.start_date, status: o.status, deploymentId: o.deployment_id,
-    total: (o.total / 100).toFixed(2), pricingSnapshot: o.pricing_snapshot ? (JSON.parse(o.pricing_snapshot) as PendingSnapshot) : null, isWordpressImport: false,
+    total: (o.total / 100).toFixed(2), pricingSnapshot: o.pricing_snapshot ? (JSON.parse(o.pricing_snapshot) as PendingSnapshot) : null, isWordpressImport: isWordpressImport({ deploymentId: o.deployment_id }),
   };
 }
 

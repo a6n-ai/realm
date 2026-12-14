@@ -1,0 +1,74 @@
+import { sql } from "drizzle-orm";
+import { NotFoundError } from "@foundry/commons";
+import type { Db } from "@/db/d1/client";
+import { applyOnce, capturePayment, readMarker, runSettleSteps, type GatedWrite } from "@/lib/payments/settle.d1";
+
+export type AddonDecision =
+  /** Money recorded, nothing applied, staff must refund (void link, order not running, no receipt, bad selection). */
+  | { kind: "not_applied"; why: string }
+  /** Nothing can be applied; refund the whole charge to the card. */
+  | { kind: "refund_all"; why: string; cents: number }
+  /** Apply to `open` tiffins. `writes` are gated SQL writes (order total, snapshot, order_addons rows, notes); `refundCents` is the difference. */
+  | { kind: "apply"; writes: (gate: string) => GatedWrite[]; refundCents: number; note: string | null };
+
+export type AddonDeps = {
+  /** Reads the order and request, prices them against the tiffins open now, and says what to do. Pure of writes. */
+  decide(db: Db, payment: { id: string; orderId: string; expiresAt: number | null; addonRequest: unknown }): Promise<AddonDecision>;
+  /** Asks Stripe to refund (idempotent by amount); the webhook books the ledger. */
+  refund(paymentId: string, cents: number, reason: string): Promise<void>;
+  /** Staff alert, one per key. */
+  flag(db: Db, orderId: string, text: string, key: string): Promise<void>;
+};
+
+const VOID_EXPIRY = 0;
+
+/**
+ * Stripe confirmed an add-on payment. Capture is atomic (one winner). Then, once per payment: decide, apply atomically with the
+ * decision recorded in the same batch, and finally ask Stripe for any refund. Every stage is resumable: the decision marker says
+ * what was decided, so a retry after a crash never decides again, never applies twice, and re-asks Stripe only with the same key.
+ */
+export async function settleAddonPayment(db: Db, paymentId: string, deps: AddonDeps, opts: { providerEventId: string | null }): Promise<"applied" | "not_applied" | "already_paid"> {
+  const [pay] = await db.all<{ id: string; order_id: string; status: string; expires_at: number | null; addon_request: string | null }>(sql`SELECT id, order_id, status, expires_at, addon_request FROM payments WHERE id = ${paymentId}`);
+  if (!pay?.addon_request) throw new NotFoundError(`Add-on payment not found: ${paymentId}`);
+  const cap = await capturePayment(db, paymentId, { fromProvider: true, providerEventId: opts.providerEventId });
+  // Lost the capture on a payment that is not paid (refunded or rejected): nothing to do. Lost it on a paid one: resume, steps are marked.
+  if (!cap.won && pay.status !== "paid" && (await readMarker(db, paymentId, "decision")) == null) {
+    const [now] = await db.all<{ status: string }>(sql`SELECT status FROM payments WHERE id = ${paymentId}`);
+    if (now?.status !== "paid") return "already_paid";
+  }
+
+  const finished = await runSettleSteps(db, paymentId, [
+    {
+      name: "addon_decide",
+      run: async () => {
+        if (await readMarker(db, paymentId, "decision")) return;
+        const payment = { id: pay.id, orderId: pay.order_id, expiresAt: pay.expires_at, addonRequest: JSON.parse(pay.addon_request!) };
+        const d = pay.expires_at === VOID_EXPIRY ? ({ kind: "not_applied", why: "cancelled link" } as AddonDecision) : await deps.decide(db, payment);
+        if (d.kind === "apply") {
+          await applyOnce(db, paymentId, `decision:applied:${d.refundCents}`, (marker) => [
+            ...d.writes(marker).map((w) => ({ sql: w.sql, params: w.params })),
+            ...(d.note ? [{ sql: `INSERT INTO order_activities (id, created_at, order_id, type, note) SELECT ?1, ?2, ?3, 'note', ?4 WHERE EXISTS (SELECT 1 FROM payment_effects WHERE id = ?5)`, params: [`oac_${crypto.randomUUID().slice(0, 12)}`, Date.now(), pay.order_id, d.note, marker] }] : []),
+          ]);
+        } else {
+          const text = d.kind === "refund_all" ? `Add-ons not applied (${d.why}); refunding the card` : `Add-ons paid but not applied (${d.why}) — refund needed`;
+          const cents = d.kind === "refund_all" ? d.cents : 0;
+          await applyOnce(db, paymentId, `decision:${d.kind}:${cents}`, (marker) => [
+            { sql: `INSERT INTO order_activities (id, created_at, order_id, type, note) SELECT ?1, ?2, ?3, 'note', ?4 WHERE EXISTS (SELECT 1 FROM payment_effects WHERE id = ?5)`, params: [`oac_${crypto.randomUUID().slice(0, 12)}`, Date.now(), pay.order_id, text, marker] },
+          ]);
+          if (d.kind === "not_applied") await deps.flag(db, pay.order_id, text, `addon_not_applied:${paymentId}`);
+        }
+      },
+    },
+    {
+      name: "addon_refund",
+      run: async () => {
+        const decision = await readMarker(db, paymentId, "decision");
+        const cents = Number(decision?.split(":")[1] ?? 0);
+        if (cents > 0) await deps.refund(paymentId, cents, "Add-ons could not all be applied");
+      },
+    },
+  ]);
+  const decision = (await readMarker(db, paymentId, "decision")) ?? "";
+  if (!cap.won && finished && decision) return "already_paid";
+  return decision.startsWith("applied") ? "applied" : "not_applied";
+}

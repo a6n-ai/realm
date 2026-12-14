@@ -93,6 +93,16 @@ describe("verifyPayment on D1", () => {
     expect(await paymentsMissingEffects(h.db, VERIFY_STEPS)).toContain(pay.id);
   });
 
+  it("a card payment on a WordPress-imported pending order captures but leaves the order for staff to start", async () => {
+    const { order, pay } = await seedPaying();
+    await h.d1.exec(`update orders set deployment_id = 'wc-9001' where id = '${order.id}'`);
+    const d = deps();
+    await verifyPayment(h.db, pay.id, d, { fromProvider: true });
+    expect(await n(`select count(*) n from orders where id = '${order.id}' and status = 'pending'`)).toBe(1);
+    expect(d.start.scheduleDeliveries).not.toHaveBeenCalled();
+    expect(await n(`select count(*) n from payments where id = '${pay.id}' and status = 'paid'`)).toBe(1);
+  });
+
   it("a manual payment by cash does not start the order and a card needs the provider", async () => {
     const { order, pay } = await seedPaying({}, "cash");
     await verifyPayment(h.db, pay.id, deps(), {});
