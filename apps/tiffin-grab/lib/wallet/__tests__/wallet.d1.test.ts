@@ -116,6 +116,16 @@ describe("credit and award", () => {
     expect(await balance(h.db, userId)).toBe(0);
   });
 
+  it("a credit guarded by an order is refused once that order is cancelled", async () => {
+    const { userId, order } = await fresh();
+    const base = { userId, coins: 5, eventType: "order_activated", sourceType: "order", sourceId: order.id, memo: "m", cap: null, requireLive: order.id };
+    await h.d1.exec(`update orders set status = 'cancelled' where id = '${order.id}'`);
+    expect(await creditCoins(h.db, base)).toBe("not_paid");
+    expect(await balance(h.db, userId)).toBe(0);
+    await h.d1.exec(`update orders set status = 'active' where id = '${order.id}'`);
+    expect(await creditCoins(h.db, base)).toBe("credited");
+  });
+
   it("a replayed credit books once; the cap skips a credit whole", async () => {
     const { userId } = await fresh();
     const key = `k_${Math.random()}`;

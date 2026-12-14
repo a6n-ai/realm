@@ -80,6 +80,22 @@ describe("awardReferral", () => {
     expect(await balance(h.db, friend.user.id)).toBe(0);
   });
 
+  it("no reward lands on a cancelled order, and the claim is left free for a later paid first order", async () => {
+    const { friend, referrer, ref, order } = await pair();
+    await h.d1.exec(`update orders set status = 'cancelled' where id = '${order.id}'`);
+    expect(await awardReferral(h.db, order, "paid", cfg)).toEqual({ friend: 0, referrer: 0 });
+    expect(await balance(h.db, friend.user.id)).toBe(0);
+    expect(await balance(h.db, referrer.user.id)).toBe(0);
+    expect((await h.d1.prepare(`select qualifying_order_id q from referrals where id = '${ref.id}'`).first<{ q: string | null }>())!.q).toBeNull();
+  });
+
+  it("a payment refunded mid-award frees the claim", async () => {
+    const { ref, order } = await pair();
+    const [pay] = await h.db.insert(schema.payments).values({ orderId: order.id, method: "cash", status: "refunded", amount: "100.00" } as never).returning();
+    expect(await awardReferral(h.db, order, "paid", cfg, pay!.id)).toMatchObject({ skipped: "not_paid" });
+    expect((await h.d1.prepare(`select qualifying_order_id q from referrals where id = '${ref.id}'`).first<{ q: string | null }>())!.q).toBeNull();
+  });
+
   it("an inactive referrer gets nothing and the friend still does", async () => {
     const { referrer, order } = await pair();
     await h.d1.exec(`update users set status = 'suspended' where id = '${referrer.user.id}'`);

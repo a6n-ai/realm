@@ -41,14 +41,17 @@ export async function awardReferral(
   const [ref] = await db.all<{ id: string; referrer: string; referred: string; status: string }>(sql`SELECT id, referrer_user_id AS referrer, referred_user_id AS referred, status FROM referrals WHERE referred_user_id = ${order.userId}`);
   if (!ref || ref.status !== "joined") return none;
 
-  const claimed = await db.all<{ id: string }>(sql`UPDATE referrals SET qualifying_order_id = ${order.id} WHERE id = ${ref.id} AND status = 'joined' AND (qualifying_order_id IS NULL OR qualifying_order_id = ${order.id}) RETURNING id`);
+  const claimed = await db.all<{ id: string }>(sql`UPDATE referrals SET qualifying_order_id = ${order.id} WHERE id = ${ref.id} AND status = 'joined' AND (qualifying_order_id IS NULL OR qualifying_order_id = ${order.id}) AND NOT EXISTS (SELECT 1 FROM orders WHERE id = ${order.id} AND status = 'cancelled') RETURNING id`);
   if (!claimed.length) return none;
 
   try {
     return await pay(db, ref, order, cfg, requirePaid);
   } catch (e) {
-    // The payment was refunded mid-award: no reward, and the referral stays joined for the clawback to find.
-    if (e instanceof NotPaid) return { friend: 0, referrer: 0, skipped: "not_paid" };
+    // The payment was refunded (or the order cancelled) mid-award: no reward. Free the claim, so a later genuinely paid first order can still qualify.
+    if (e instanceof NotPaid) {
+      await db.run(sql`UPDATE referrals SET qualifying_order_id = NULL WHERE id = ${ref.id} AND qualifying_order_id = ${order.id} AND status = 'joined'`);
+      return { friend: 0, referrer: 0, skipped: "not_paid" };
+    }
     throw e;
   }
 }
@@ -79,7 +82,7 @@ async function pay(db: Db, ref: RefRow, order: AwardableOrder, cfg: ReferralConf
   // "already" means this referral's credit exists from an earlier, interrupted run: count it as paid.
   const credit = async (userId: string, coins: number, eventType: Side, memo: string): Promise<number> => {
     if (coins <= 0) return 0;
-    const res = await creditCoins(db, { userId, coins, eventType, sourceType: "referral", sourceId: ref.id, memo, cap: cfg.walletCap, requirePaid });
+    const res = await creditCoins(db, { userId, coins, eventType, sourceType: "referral", sourceId: ref.id, memo, cap: cfg.walletCap, requirePaid, requireLive: order.id });
     if (res === "not_paid") throw new NotPaid();
     return res === "credited" || res === "already" ? coins : 0;
   };
