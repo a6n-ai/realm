@@ -10,7 +10,7 @@ export const updateMealSizeSchema = z.object({
   name: z.string().trim().min(1).max(128).optional(),
   description: z.string().trim().max(500).optional(),
   planId: id.optional(),
-  tier: z.enum(["S", "M", "L"]).optional(),
+  tier: sizeKeySchema.optional(),
   priceAed: z.number().min(0.01).max(10_000),
   active: z.boolean(),
   // The size's whole item list: it replaces what is there.

@@ -25,9 +25,9 @@ export function Field({ id, label, children }: { id: string; label: string; chil
   );
 }
 
-export function Choice<T extends string>({ id, value, options, onChange, placeholder }: { id: string; value: T | ""; options: readonly { value: T; label: string }[]; onChange: (v: T) => void; placeholder: string }) {
+export function Choice<T extends string>({ id, value, options, onChange, placeholder, disabled }: { id: string; value: T | ""; options: readonly { value: T; label: string }[]; onChange: (v: T) => void; placeholder: string; disabled?: boolean }) {
   return (
-    <Select value={value} onValueChange={(v) => v && onChange(v as T)}>
+    <Select value={value} disabled={disabled} onValueChange={(v) => v && onChange(v as T)}>
       <SelectTrigger id={id} className="w-full">
         <SelectValue placeholder={placeholder}>{options.find((o) => o.value === value)?.label ?? placeholder}</SelectValue>
       </SelectTrigger>
