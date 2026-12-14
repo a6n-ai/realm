@@ -1,0 +1,71 @@
+import { check, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { sqliteEnum } from "../enum";
+import { TICKET_PRIORITIES, TICKET_STATUSES } from "./enums";
+import { sql } from "drizzle-orm";
+import { baseColumns, updatableColumns } from "../columns";
+
+import { users } from "./auth";
+import { orders } from "./orders";
+import { organization } from "./organizations";
+
+export const ticketStatus = sqliteEnum("ticket_status", TICKET_STATUSES);
+// "catering" is retired from the customer picker but kept in the type — historical
+// rows still carry it, and Postgres cannot drop an enum value without rewriting
+// every dependent column. "order" / "billing" / "general" are deliberately reused
+// by the two-level taxonomy (lib/support/ticket-taxonomy.ts) so analytics stay
+// continuous rather than splitting into near-duplicate buckets.
+export const ticketCategory = sqliteEnum("ticket_category", [
+  "order", "billing", "catering", "general",
+  "food_meal", "delivery", "plan_subscription", "packaging", "account_website", "feedback",
+]);
+export const ticketPriority = sqliteEnum("ticket_priority", TICKET_PRIORITIES);
+export const ticketMessageAuthor = sqliteEnum("ticket_message_author", ["customer", "staff", "system"]);
+
+export const tickets = sqliteTable("tickets", {
+  ...updatableColumns("tkt"),
+  raisedBy: text("raised_by").notNull().references(() => users.id),
+  subject: text("subject").notNull(),
+  category: ticketCategory("category").notNull(),
+  // Second taxonomy level, validated against SUBCATEGORIES for the chosen category.
+  // Free text rather than an enum so taxonomy tweaks don't need a migration.
+  // Nullable: tickets created before the two-level picker have no sub-category.
+  subcategory: text("subcategory"),
+  status: ticketStatus("status").notNull().default("open"),
+  priority: ticketPriority("priority").notNull().default("normal"),
+  currentOwner: text("current_owner").references(() => users.id),
+  orderId: text("order_id").references(() => orders.id),
+  closedAt: integer("closed_at"),
+  // The customer's 1-5 star feedback once the chat is resolved; NULL = not rated yet.
+  rating: integer("rating"),
+  ratingNote: text("rating_note"),
+  ratedAt: integer("rated_at"),
+  organizationId: text("organization_id").references(() => organization.id),
+}, (t) => [
+  index("tickets_raised_by_idx").on(t.raisedBy),
+  index("tickets_owner_idx").on(t.currentOwner),
+  index("tickets_status_idx").on(t.status),
+  index("tickets_created_idx").on(t.createdAt),
+  index("tickets_organization_idx").on(t.organizationId),
+  index("tickets_order_idx").on(t.orderId),
+  check("tickets_rating_range", sql`${t.rating} is null or ${t.rating} between 1 and 5`),
+]);
+
+// A message may carry image attachments uploaded with the reply.
+// path = secured original (token-gated read); thumbPath = secured blurred+watermarked thumbnail; thumbUrl = legacy public thumbnail (old rows).
+export type Attachment = { path: string; thumbPath?: string; thumbUrl?: string; name: string };
+
+export const ticketMessages = sqliteTable("ticket_messages", {
+  ...baseColumns("tms"),
+  ticketId: text("ticket_id").notNull().references(() => tickets.id, { onDelete: "cascade" }),
+  authorId: text("author_id").notNull().references(() => users.id),
+  authorType: ticketMessageAuthor("author_type").notNull(),
+  body: text("body").notNull(),
+  attachments: text("attachments", { mode: "json" }).$type<Attachment[]>(),
+  organizationId: text("organization_id").references(() => organization.id),
+}, (t) => [
+  // Thread reads + the latest-message correlated subquery both key on
+  // (ticket_id, created_at) — same shape as inquiry_activities.
+  index("ticket_messages_ticket_created_idx").on(t.ticketId, t.createdAt),
+  index("ticket_messages_organization_idx").on(t.organizationId),
+  index("ticket_messages_author_idx").on(t.authorId),
+]);
