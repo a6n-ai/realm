@@ -398,8 +398,8 @@ const mealSizes = defineTable(
     name: c.string("name", 128).notNull(),
     description: c.text("description"),
     planId: c.ref("plan_id").notNull().references(() => plans.columns.id),
-    // small | medium | large
-    tier: c.string("tier", 8).notNull(),
+    // A portion_sizes key.
+    tier: c.string("tier", 32).notNull(),
     components: c.json<string[]>("components").notNull().default([]),
     kcalMin: c.int("kcal_min").notNull(),
     kcalMax: c.int("kcal_max").notNull(),
@@ -421,6 +421,36 @@ const mealSizes = defineTable(
     index("meal_sizes_plan_idx").on(t.planId),
     unique("meal_sizes_composition_key_uq").on(t.organizationId, t.compositionKey).where((r) => sql`${r.custom} = 1`),
   ],
+);
+
+// Gharka only: the sizes a kitchen offers. `key` is made once from the name and never changes.
+const portionSizes = defineTable(
+  "portion_sizes",
+  {
+    ...c.updatable("psz"),
+    organizationId: orgRef().notNull(),
+    key: c.string("key", 32).notNull(),
+    name: c.string("name", 64).notNull(),
+    // Percent of the recipe grams.
+    scale: c.int("scale").notNull(),
+    sortOrder: c.int("sort_order").notNull().default(0),
+    active: c.bool("active").notNull().default(true),
+  },
+  (t) => [unique("portion_sizes_org_key_uq").on(t.organizationId, t.key)],
+);
+
+// The sizes one plan offers, with its daily targets for each.
+const planSizes = defineTable(
+  "plan_sizes",
+  {
+    ...c.updatable("pls"),
+    organizationId: orgRef().notNull(),
+    planId: c.ref("plan_id").notNull().references(() => plans.columns.id, { onDelete: "cascade" }),
+    sizeKey: c.string("size_key", 32).notNull(),
+    kcal: c.int("kcal").notNull(),
+    protein: c.int("protein"),
+  },
+  (t) => [unique("plan_sizes_plan_key_uq").on(t.planId, t.sizeKey)],
 );
 
 // Gharka only: the times of day a customer picks from. `key` matches the dish category key; `main` marks a full meal.
@@ -741,7 +771,7 @@ const orders = defineTable(
     ownerId: c.ref("owner_id").references(() => users.columns.id),
     customerId: c.ref("customer_id").notNull().references(() => customers.columns.id),
     planKey: c.string("plan_key", 32).notNull(),
-    tier: c.string("tier", 1).notNull(),
+    tier: c.string("tier", 32).notNull(),
     meals: c.string("meals", 16).notNull().default("full"),
     days: c.int("days").notNull(),
     // The frequency's weekdays at order time ("mon".."sun"); null on orders that run on the kitchen's days.
@@ -877,7 +907,7 @@ const inquiries = defineTable(
     customerId: c.ref("customer_id").references(() => customers.columns.id),
     orderId: c.ref("order_id").references(() => orders.columns.id),
     planInterest: c.string("plan_interest", 32),
-    tierInterest: c.string("tier_interest", 1),
+    tierInterest: c.string("tier_interest", 32),
     daysInterest: c.int("days_interest"),
     preferredStart: c.string("preferred_start", 10),
     lostReason: c.string("lost_reason", 32),
@@ -1016,7 +1046,7 @@ const checkoutDrafts = defineTable(
     organizationId: orgRef().notNull(),
     customerId: c.ref("customer_id").notNull().references(() => customers.columns.id, { onDelete: "cascade" }),
     plan: c.string("plan", 64).notNull(),
-    portion: c.string("portion", 16).notNull(),
+    portion: c.string("portion", 32).notNull(),
     meals: c.string("meals", 200).notNull(),
     freq: c.string("freq", 64),
     days: c.int("days").notNull(),
@@ -1249,6 +1279,8 @@ export const tables = {
   dishPlans,
   mealSizes,
   mealTimes,
+  portionSizes,
+  planSizes,
   mealSizeItems,
   menuWeeks,
   menuItems,

@@ -127,6 +127,13 @@
       "when": 1797182543617,
       "tag": "0017_curved_sheva_callister",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1797269866579,
+      "tag": "0018_sad_yellowjacket",
+      "breakpoints": true
     }
   ]
 }
