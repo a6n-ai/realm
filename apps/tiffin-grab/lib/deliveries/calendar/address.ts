@@ -39,6 +39,8 @@ export async function setDeliveryAddress(
     const cal = await Calendar.load(db, pre.order_id, now);
     const row = cal?.get(deliveryId);
     if (!cal || !row) throw new ValidationError("Delivery not found");
+    // The scope is the caller's claim about whose address book this is; the order, not the claim, decides whose delivery it is.
+    if (cal.order.userId !== scope.userId) throw new ValidationError("Delivery not found");
     if (isCutoffPassed(row.cutoffAt, now)) throw new ValidationError("This delivery is locked — its cutoff has passed");
     if (row.status !== "scheduled") throw new ValidationError(`Cannot re-address a ${row.status} delivery`);
 

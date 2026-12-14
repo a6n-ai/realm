@@ -54,6 +54,14 @@ describe("setDeliveryAddress", () => {
     expect((await row(up!.id)).addressLine).toBe("9 Elm Ave");
   });
 
+  it("another customer's scope cannot re-address the delivery and nothing is written", async () => {
+    const { rows: [d] } = await seedRows(h.db, [{ date: "2030-01-07" }]);
+    const stranger = { userId: "usr_stranger", orgId: null };
+    await expect(setDeliveryAddress(h.db, d!.id, { newAddress: away }, stranger, null, book(), zoneFor, NOW_2029)).rejects.toThrow(/Delivery not found/);
+    expect(await book().list(stranger)).toHaveLength(0);
+    expect((await row(d!.id)).addressLine).toBeNull();
+  });
+
   it("a drop-off is checked, saved on the delivery and back onto the address", async () => {
     const { order, rows: [d] } = await seedRows(h.db, [{ date: "2030-01-07" }]);
     const scope = { userId: order.userId!, orgId: null };
