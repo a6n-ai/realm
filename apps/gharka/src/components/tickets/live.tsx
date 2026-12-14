@@ -6,7 +6,7 @@ export function useRefreshOn(channel: string | null): void {
   const router = useRouter();
   useChannel(channel, (e) => {
     if (e.type === "message") void router.invalidate();
-  });
+  }, { catchUp: true });
 }
 
 /** `useTyping` only stops on idle; this ends the peer's "typing..." at once. */

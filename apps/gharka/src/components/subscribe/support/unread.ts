@@ -11,10 +11,8 @@ function readSeen(): Record<string, number> {
 }
 
 export function unreadCount(replies: Record<string, number>, seen: Record<string, number>): number {
-  // Owner writes this (5 to 10 lines). `replies`: ticket id to newest staff reply time.
-  // `seen`: ticket id to the newest message time this device has opened.
-  // Decide: does a ticket missing from `seen` (new phone, cleared storage) count as unread?
-  return 0;
+  // A missing ticket counts: a new phone or cleared storage must still surface replies never opened here.
+  return Object.entries(replies).filter(([id, at]) => at > (seen[id] ?? 0)).length;
 }
 
 export function useSupportUnread(replies: Record<string, number>): number {
