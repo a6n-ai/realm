@@ -113,6 +113,8 @@ export async function materializeDeliveries(db: Db, orderId: string, deps: Calen
   return withOrderLock(orderId, async (still) => {
     const cal = await Calendar.load(db, orderId, now);
     if (!cal) throw new ValidationError("Order not found");
+    // A cancel that landed between an activation's flip and this call has already voided the plan: scheduling now would write rows for a dead order. The lock makes this read final.
+    if (cal.order.status === "cancelled" || cal.order.status === "completed") return 0;
     const n = await stageDeliveries(cal, deps);
     await cal.commit(still);
     return n;

@@ -40,6 +40,12 @@ describe("materializeDeliveries", () => {
     expect(await rows(racing.id)).toHaveLength(20);
   });
 
+  it("writes nothing for an order that was cancelled before it ran", async () => {
+    const order = await make({ status: "cancelled" });
+    expect(await run(order.id)).toBe(0);
+    expect(await rows(order.id)).toHaveLength(0);
+  });
+
   it("refuses a plan that disagrees with the price or the frequency, writing nothing", async () => {
     const priced = await make({ tiffinCount: 21, eatingDays: ["mon", "tue", "wed", "thu", "fri"] });
     await expect(run(priced.id)).rejects.toThrow(/priced for 21/);
