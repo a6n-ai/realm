@@ -8,13 +8,8 @@ export class OrderBusyError extends Error {
   constructor() { super("This order is being changed right now. Try again in a moment."); }
 }
 
-/**
- * Serialises every writer of one order's deliveries (the Postgres advisory lock). D1 has no interactive transaction, so `fn` must read
- * under the lock, work out its writes, and commit them as ONE atomic batch. `still()` renews the lease and says whether it is
- * still ours: call it before committing a long computation, and abandon the write when it is false.
- */
-export async function withOrderLock<T>(orderId: string, fn: (still: () => Promise<boolean>) => Promise<T>): Promise<T> {
-  const key = `order:${orderId}`;
+/** Waits for the lease `key`, runs `fn` holding it, releases it. `still()` renews the lease and says whether it is still ours. */
+export async function withLease<T>(key: string, fn: (still: () => Promise<boolean>) => Promise<T>): Promise<T> {
   const holder = crypto.randomUUID();
   const until = Date.now() + WAIT_MS;
   while (!(await acquireLease(key, holder, TTL_MS))) {
@@ -27,3 +22,10 @@ export async function withOrderLock<T>(orderId: string, fn: (still: () => Promis
     await releaseLease(key, holder).catch(() => {});
   }
 }
+
+/**
+ * Serialises every writer of one order's deliveries (the Postgres advisory lock). D1 has no interactive transaction, so `fn` must read
+ * under the lock, work out its writes, and commit them as ONE atomic batch. `still()` renews the lease and says whether it is
+ * still ours: call it before committing a long computation, and abandon the write when it is false.
+ */
+export const withOrderLock = <T>(orderId: string, fn: (still: () => Promise<boolean>) => Promise<T>): Promise<T> => withLease(`order:${orderId}`, fn);
