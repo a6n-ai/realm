@@ -85,3 +85,13 @@ test("the phone number needs customer:read", async () => {
   const [row] = (await drafts(NOW + 31 * MIN).list({ page: 1 }, ["order:read"])).rows;
   expect(row).toMatchObject({ customerId: "cus_a", phone: null });
 });
+
+test("the size in the line is its current name, and blank once the size is gone", async () => {
+  const picked = async () => (await later()).rows[0].picked;
+  await drafts().save("cus_a", picks);
+  expect(await picked()).toContain("Balanced, Medium, ");
+  await env.DB.prepare("update portion_sizes set name = 'Regular' where key = 'medium'").run();
+  expect(await picked()).toContain("Balanced, Regular, ");
+  await env.DB.prepare("delete from portion_sizes where key = 'medium'").run();
+  expect(await picked()).not.toMatch(/medium|regular/i);
+});

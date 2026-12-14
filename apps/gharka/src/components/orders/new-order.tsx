@@ -11,6 +11,7 @@ import { errorText } from "../../lib/error-copy";
 import { createOrderFn, newOrderDataFn } from "../../lib/orders/orders.fns";
 import { DURATIONS, firstDeliveryFrom, formatAed, formatDay, fromIso, isDeliveryDay, lastDelivery, toIso } from "../../lib/plan-builder";
 import { pickHint, pickKey } from "../../lib/orders/meal-pick";
+import { defaultSize } from "../../lib/portion-sizes/pick";
 import { deliveryDaysLabel, orderRules } from "../../lib/rules";
 import { pctText, priceOrder } from "../../lib/discounts/pricing";
 import { spendLabel, useUsableCoins } from "../coins/use-coins";
@@ -18,12 +19,6 @@ import { Choice, Field } from "../customers/forms";
 import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
 
 type Data = NonNullable<Awaited<ReturnType<typeof newOrderDataFn>>>;
-const TIERS = [
-  { value: "S", label: "Small" },
-  { value: "M", label: "Medium" },
-  { value: "L", label: "Large" },
-] as const;
-
 export type OrderPrefill = { planKey?: string | null; tier?: string | null; days?: number | null; start?: string | null; notes?: string | null };
 
 /** New order for a customer. Opened from Orders (pick the customer), a customer's page, or a lead (converts it). */
@@ -68,7 +63,7 @@ function OrderForm({
   const addresses = data.addresses.filter((a) => a.customerId === customerId);
   const [addressId, setAddressId] = useState("");
   const [planKey, setPlanKey] = useState(prefill.planKey ?? "");
-  const [tier, setTier] = useState<"S" | "M" | "L">(prefill.tier === "S" || prefill.tier === "L" ? prefill.tier : "M");
+  const [tier, setTier] = useState(prefill.tier ?? "");
   // Every meal time starts on; a new plan or portion turns them all on again.
   const [off, setOff] = useState<string[]>([]);
   const [days, setDays] = useState(String(prefill.days ?? 26));
@@ -90,7 +85,7 @@ function OrderForm({
   const plans = [...new Map(data.mealSizes.map((m) => [m.planKey, m.planName]))].map(([value, label]) => ({ value, label }));
   const ofPlan = data.mealSizes.filter((m) => m.planKey === planKey);
   const planSizes = ofPlan.length ? ofPlan : data.mealSizes.filter((m) => m.planKey === plans[0]?.value);
-  const size = planSizes.find((m) => m.tier === tier) ?? planSizes.find((m) => m.tier === "M") ?? planSizes[0];
+  const size = planSizes.find((m) => m.tier === tier) ?? defaultSize(planSizes);
   const picked = size?.times.map((t) => t.key).filter((key) => !off.includes(key)) ?? [];
   // AED a day for the pick; undefined when the pick cannot be sold.
   const dayPrice = size?.prices[pickKey(size.times, picked)];
@@ -176,7 +171,7 @@ function OrderForm({
               setOff([]);
             }}
             placeholder="Portion"
-            options={TIERS.filter((t) => planSizes.some((m) => m.tier === t.value))}
+            options={planSizes.map((m) => ({ value: m.tier, label: m.sizeName }))}
           />
         </Field>
         <fieldset className="grid gap-2 sm:col-span-2" aria-describedby="ord-meals-hint">

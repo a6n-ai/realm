@@ -4,6 +4,7 @@ import { actorOf, insertOrg } from "../../../../test/helpers";
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
 import { createEstimateLink, resolveEstimateLink } from "../link";
+import { estimateLinkSchema } from "../schemas";
 
 const db = () => getDb(env);
 const choices = { plan: "balanced", portion: "medium" as const, meals: "lunch,dinner", freq: "frq_1", days: 26 };
@@ -54,4 +55,9 @@ test("the public host redirects a code to its target, and anything else to the p
   };
   expect(await go(code)).toEqual([302, await resolveEstimateLink(db(), code)]);
   expect(await go("ZZZZZZZZ")).toEqual([302, "/plan"]);
+});
+
+test("a link takes any size key, not only the first three", () => {
+  expect(estimateLinkSchema.safeParse({ ...choices, portion: "xl" }).success).toBe(true);
+  expect(estimateLinkSchema.safeParse({ ...choices, portion: "Not A Key" }).success).toBe(false);
 });

@@ -7,7 +7,6 @@ import { createMealTimeService } from "../meal-times/service";
 import { pickLabel } from "../orders/meal-pick";
 import { createOrderService } from "../orders/service";
 import { pageAt } from "../paging";
-import { PORTIONS } from "../plan-builder";
 
 export const UNFINISHED_PAGE = 25;
 // Someone this recent may still be checking out; anyone older than this has moved on.
@@ -42,9 +41,10 @@ export function createDraftService(db: CrmDb, org: string, now: () => number = D
       const where = sql`d.organization_id = ${org} AND d.dismissed_at IS NULL AND d.updated_at < ${at - QUIET_MS} AND d.updated_at > ${at - KEPT_MS}`;
       const [count] = await db.all<{ total: number }>(sql`SELECT count(*) AS total FROM checkout_drafts d WHERE ${where}`);
       const { offset, ...paged } = pageAt(count!.total, page, UNFINISHED_PAGE);
-      const found = await db.all<Omit<UnfinishedRow, "picked" | "totalAed" | "freq"> & { freq: string | null; planName: string }>(sql`
-        SELECT d.id, d.customer_id AS customerId, c.name AS customerName, ${may.includes("customer:read") ? sql`c.phone` : sql`NULL`} AS phone, d.plan, d.portion, d.meals, d.freq, d.days, d.updated_at AS updatedAt, coalesce(p.name, d.plan) AS planName
+      const found = await db.all<Omit<UnfinishedRow, "picked" | "totalAed" | "freq"> & { freq: string | null; planName: string; sizeName: string | null }>(sql`
+        SELECT d.id, d.customer_id AS customerId, c.name AS customerName, ${may.includes("customer:read") ? sql`c.phone` : sql`NULL`} AS phone, d.plan, d.portion, d.meals, d.freq, d.days, d.updated_at AS updatedAt, coalesce(p.name, d.plan) AS planName, z.name AS sizeName
         FROM checkout_drafts d JOIN customers c ON c.id = d.customer_id LEFT JOIN plans p ON p.organization_id = d.organization_id AND p.key = d.plan
+        LEFT JOIN portion_sizes z ON z.organization_id = d.organization_id AND z.key = d.portion
         WHERE ${where} ORDER BY d.updated_at DESC, d.id LIMIT ${UNFINISHED_PAGE} OFFSET ${offset}`);
       const [prices, times, { frequencies }] = await Promise.all([
         createOrderService(db, org, now).prices(found),
@@ -52,10 +52,10 @@ export function createDraftService(db: CrmDb, org: string, now: () => number = D
         createDeliveryOptionsService(db, org).list(),
       ]);
       const labels = new Map(times.map((t) => [t.key, t.label]));
-      const rows = found.map(({ planName, freq, ...d }, i) => ({
+      const rows = found.map(({ planName, sizeName, freq, ...d }, i) => ({
         ...d,
         freq: freq ?? undefined,
-        picked: [planName, PORTIONS.find((p) => p.id === d.portion)?.label, pickLabel(labels, d.meals), `${d.days} days`, frequencies.find((f) => f.id === freq)?.name].filter(Boolean).join(", "),
+        picked: [planName, sizeName, pickLabel(labels, d.meals), `${d.days} days`, frequencies.find((f) => f.id === freq)?.name].filter(Boolean).join(", "),
         totalAed: prices[i]!,
       }));
       return { rows, total: count!.total, ...paged };

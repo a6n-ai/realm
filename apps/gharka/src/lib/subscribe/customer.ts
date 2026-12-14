@@ -9,7 +9,7 @@ import type { PauseLimits } from "../orders/pause-limits";
 import { createOrderService, type OrderResult } from "../orders/service";
 import { codEnabled } from "../payments/cod";
 import type { AddressInput } from "../customers/schemas";
-import { DURATIONS, toIso, startWindow, TIER_OF, PORTIONS } from "../plan-builder";
+import { DURATIONS, toIso, startWindow, } from "../plan-builder";
 import { createSettingsService } from "../settings/service";
 import type { DeliveryInput, PlaceOrderInput } from "./schemas";
 
@@ -142,25 +142,24 @@ export async function saveDelivery(
 export async function myPlans(db: CrmDb, org: string, customerId: string, now: () => number = Date.now): Promise<MyPlan[]> {
   const today = toIso(startWindow(new Date(now()), await createSettingsService(db, org, now).rules()).today);
   const times = await db.all<{ key: string; label: string }>(sql`SELECT key, label FROM meal_times WHERE organization_id = ${org} ORDER BY sort_order`);
-  const rows = await db.all<Omit<MyPlan, "totalAed" | "coinDiscountAed" | "renew" | "meals" | "portion"> & { total: number; coinDiscount: number; planKey: string; tier: string; meals: string }>(sql`SELECT o.id, o.address_text AS address, coalesce(p.name, o.plan_key) AS planName, o.status, o.plan_key AS planKey, o.tier, o.meals, o.days,
+  const rows = await db.all<Omit<MyPlan, "totalAed" | "coinDiscountAed" | "renew" | "meals"> & { total: number; coinDiscount: number; planKey: string; tier: string; meals: string }>(sql`SELECT o.id, o.address_text AS address, coalesce(p.name, o.plan_key) AS planName, o.status, o.plan_key AS planKey, o.tier, coalesce(z.name, '') AS portion, o.meals, o.days,
       o.payment_status AS paymentStatus, o.start_date AS startDate, o.total, o.coin_discount AS coinDiscount, o.vat_bps AS vatBps,
       max(d.date) AS lastDate, min(CASE WHEN d.date >= ${today} THEN d.date END) AS nextDate, count(CASE WHEN d.date >= ${today} THEN 1 END) AS remaining
     FROM orders o
     LEFT JOIN plans p ON p.key = o.plan_key AND p.organization_id = o.organization_id
+    LEFT JOIN portion_sizes z ON z.organization_id = o.organization_id AND z.key = o.tier
     LEFT JOIN deliveries d ON d.order_id = o.id AND d.status = 'scheduled'
     WHERE o.customer_id = ${customerId} AND o.organization_id = ${org}
     GROUP BY o.id ORDER BY o.start_date DESC`);
   return rows.map(({ total, coinDiscount, planKey, tier, meals, days, ...r }) => {
-    const portion = Object.entries(TIER_OF).find(([, t]) => t === tier)?.[0] ?? "";
     const picked = meals.split(",");
     return {
       ...r,
       days,
       meals: times.filter((t) => picked.includes(t.key)).map((t) => t.label),
-      portion: PORTIONS.find((p) => p.id === portion)?.label ?? "",
       totalAed: total / 100,
       coinDiscountAed: coinDiscount / 100,
-      renew: new URLSearchParams({ plan: planKey, portion, meals, days: String(days) }).toString(),
+      renew: new URLSearchParams({ plan: planKey, portion: tier, meals, days: String(days) }).toString(),
     };
   });
 }

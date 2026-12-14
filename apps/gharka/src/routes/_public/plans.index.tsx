@@ -3,6 +3,7 @@ import { cn } from "@foundry/ui/cn";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Explore } from "../../components/catalog/explore";
 import { PlanSizes, TEXT_LINK } from "../../components/catalog/parts";
+import { defaultSize } from "../../lib/portion-sizes/pick";
 import { PlanPicture } from "../../components/catalog/pictures";
 import { CARD, PAGE, SplitTitle } from "../../components/home/parts";
 import type { PublicPlan } from "../../lib/catalog/public";
@@ -53,7 +54,7 @@ function Plans() {
                   <PlanPicture plan={p} eager={i < 2} className="mb-2 w-24 sm:w-32" />
                   <span className="type-title font-semibold">{p.name}</span>
                   <span className="type-caption text-muted-foreground tabular-nums">
-                    {(p.kcal.medium ?? Object.values(p.kcal)[0])?.toLocaleString("en-GB")} kcal
+                    {(p.kcal[defaultSize(p.sizes)?.tier ?? ""] ?? Object.values(p.kcal)[0])?.toLocaleString("en-GB")} kcal
                     {/* The same basis as the home page: the smallest size with every meal. */}
                     {p.sizes.length > 0 && <span className="block">all meals from AED {fullDayFrom(p)}</span>}
                   </span>

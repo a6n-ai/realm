@@ -4,7 +4,7 @@ import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
 import { vegCheck, type VegReason } from "../catalog/veg";
 import { createOrderService } from "../orders/service";
-import { type PortionId, TIER_OF } from "../plan-builder";
+import { PORTION_OF, type PortionId, TIER_OF } from "../plan-builder";
 import { costPer100gServed, type Line, portionGrams, round, servingsOf, type Tier, totals, type Totals } from "./nutrition";
 import type { IngredientInput } from "./schemas";
 import { kitchenData } from "./settings";
@@ -162,7 +162,7 @@ export function createKitchenService(db: CrmDb, org: string) {
       ]);
       // What all the meals of the full-day size cost today; the plan's own column when that size is not sold.
       const price = (plan: unknown, tier: Tier, column: unknown) =>
-        sizes.find((s) => s.planKey === plan && s.tier === tier && s.meals === "full")?.priceAed ?? Number(column) / 100;
+        sizes.find((s) => s.planKey === plan && s.tier === PORTION_OF[tier] && s.meals === "full")?.priceAed ?? Number(column) / 100;
       return rows.map((r) => ({
         key: String(r.key),
         name: String(r.name),

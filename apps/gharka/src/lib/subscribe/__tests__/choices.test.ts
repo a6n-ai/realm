@@ -9,7 +9,7 @@ const times = ALL.split(",").map((key) => ({ key, label: key, icon: null, main: 
 const offer: Offer = {
   sizes: [
     {
-      id: "msz_full", planKey: "balanced", planName: "Balanced", tier: "M", meals: "full", name: "Balanced Medium", description: null, priceAed: 90, times,
+      id: "msz_full", planKey: "balanced", planName: "Balanced", tier: "medium", sizeName: "Medium", scale: 100, meals: "full", name: "Balanced Medium", description: null, priceAed: 90, times,
       prices: { [ALL]: 90, "lunch,dinner": 45 },
       kcal: { [ALL]: [2100, 2100], "lunch,dinner": [900, 1000] },
     },
@@ -24,7 +24,7 @@ const offer: Offer = {
 
 describe("subscribe choices", () => {
   test("malformed values are dropped", () =>
-    expect(parseChoices({ plan: "balanced", portion: "huge", days: "x", start: "9/12" })).toEqual({ plan: "balanced" }));
+    expect(parseChoices({ plan: "balanced", portion: "Not A Key", days: "x", start: "9/12" })).toEqual({ plan: "balanced" }));
 
   test("the URL string form of days is read", () => expect(parseChoices({ days: "26" }).days).toBe(26));
 
@@ -97,6 +97,24 @@ describe("subscribe choices", () => {
     }));
 
   test("an empty catalogue offers nothing", () => expect(missingStep({}, { ...offer, sizes: [] })).toBe(1));
+});
+
+describe("portion keys", () => {
+  const sized = (tier: string, sizeName: string, scale: number) => ({ ...offer.sizes[0], id: `msz_${tier}`, tier, sizeName, scale });
+
+  test("a plan with no Medium defaults to the size closest to 1.00", () => {
+    const noMedium = { ...offer, sizes: [sized("small", "Small", 85), sized("large", "Large", 115)] };
+    expect(withDefaults({ plan: "balanced" }, noMedium).portion).toBe("small");
+  });
+
+  test("an old link with a size that is gone falls back to the default", () => {
+    const search = { plan: "balanced", portion: "jumbo" };
+    expect(withDefaults(search, offer).portion).toBe("medium");
+    expect(changedPicks(search, offer)).toBe(true);
+  });
+
+  // The router reads ?portion=500 as a number.
+  test("a key of digits only is read from the URL", () => expect(parseChoices({ portion: 500 }).portion).toBe("500"));
 });
 
 describe("changedPicks", () => {

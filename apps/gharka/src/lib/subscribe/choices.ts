@@ -1,5 +1,7 @@
 import { isValidPick, pickKey } from "../orders/meal-pick";
-import { fromIso, isDeliveryDay, PORTION_OF, type PortionId, PORTIONS, startWindow, TIER_OF, toIso } from "../plan-builder";
+import { fromIso, isDeliveryDay, startWindow, toIso } from "../plan-builder";
+import { defaultSize } from "../portion-sizes/pick";
+import { sizeKeySchema } from "../portion-sizes/schemas";
 import { type BusinessRules, orderRules } from "../rules";
 import type { SellableMealSize } from "../orders/service";
 
@@ -17,7 +19,8 @@ export type Offer = {
 
 export type Choices = {
   plan: string;
-  portion: PortionId;
+  /** A portion size key. */
+  portion: string;
   /** The picked meal time keys, as pickKey writes them. */
   meals: string;
   freq?: string;
@@ -42,7 +45,9 @@ function parseDays(raw: unknown): number | undefined {
 export function parseChoices(search: Record<string, unknown>): ChoiceSearch {
   const out: ChoiceSearch = {};
   if (typeof search.plan === "string" && search.plan.trim()) out.plan = search.plan.trim();
-  if (PORTIONS.some((p) => p.id === search.portion)) out.portion = search.portion as PortionId;
+  // The router reads a key of digits only as a number.
+  const portion = sizeKeySchema.safeParse(typeof search.portion === "number" ? String(search.portion) : search.portion);
+  if (portion.success) out.portion = portion.data;
   if (typeof search.meals === "string" && search.meals.length <= 200 && /^[a-z0-9_]+(,[a-z0-9_]+)*$/.test(search.meals)) out.meals = search.meals;
   if (typeof search.freq === "string" && search.freq.trim()) out.freq = search.freq.trim();
   const days = parseDays(search.days);
@@ -52,7 +57,7 @@ export function parseChoices(search: Record<string, unknown>): ChoiceSearch {
 }
 
 // A plan has one meal size per portion; what varies inside it is which meal times are picked.
-const sizeOf = <T extends SellableMealSize>(sizes: T[], c: ChoiceSearch) => sizes.find((s) => s.planKey === c.plan && c.portion && s.tier === TIER_OF[c.portion]);
+const sizeOf = <T extends SellableMealSize>(sizes: T[], c: ChoiceSearch) => sizes.find((s) => s.planKey === c.plan && s.tier === c.portion);
 
 /** The plan and portion's size at the picked meals' price and calories; undefined when that pick is not sold. */
 export function sizeFor(sizes: Offer["sizes"], c: ChoiceSearch) {
@@ -88,8 +93,8 @@ export function withDefaults(c: ChoiceSearch, offer: Offer): ChoiceSearch {
   const plan = c.plan && offer.sizes.some((s) => s.planKey === c.plan) ? c.plan : offer.sizes[0]?.planKey;
   if (plan) {
     out.plan = plan;
-    const size = sizeOf(offer.sizes, { plan, portion: c.portion }) ?? sizeOf(offer.sizes, { plan, portion: "medium" }) ?? offer.sizes.find((s) => s.planKey === plan)!;
-    out.portion = PORTION_OF[size.tier];
+    const size = sizeOf(offer.sizes, { plan, portion: c.portion }) ?? defaultSize(offer.sizes.filter((s) => s.planKey === plan))!;
+    out.portion = size.tier;
     // Checked before pickKey, which would silently drop a key this size does not have.
     const picked = c.meals?.split(",") ?? [];
     out.meals = isValidPick(size.times, picked) ? pickKey(size.times, picked) : allMeals(size);

@@ -2,7 +2,7 @@ import type { CrmDb } from "../../db/client";
 import { createCatalogService } from "../catalog/service";
 import { createDeliveryOptionsService } from "../delivery-options/service";
 import { createOrderService } from "../orders/service";
-import { DURATIONS, PORTION_OF } from "../plan-builder";
+import { DURATIONS } from "../plan-builder";
 import { createSettingsService } from "../settings/service";
 import { allMeals, type Offer } from "./choices";
 import type { QuoteInput } from "./schemas";
@@ -29,7 +29,7 @@ export async function publicOffer(db: CrmDb, org: string, now: () => number = Da
         const picked = key.split(",");
         const chosen = own.filter((i) => picked.includes(i.time));
         const sum = (end: 0 | 1) => chosen.reduce((t, i) => t + i.kcal[end], 0);
-        const full = key === allMeals(s) ? target.get(s.planKey)?.[PORTION_OF[s.tier]] : undefined;
+        const full = key === allMeals(s) ? target.get(s.planKey)?.[s.tier] : undefined;
         return [key, (full ? [full, full] : [sum(0), sum(1)]) as [number, number]];
       }),
     );

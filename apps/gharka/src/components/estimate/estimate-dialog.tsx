@@ -12,7 +12,7 @@ import { createEstimateLinkFn } from "../../lib/estimate/estimate.fns";
 import { estimateMessage } from "../../lib/estimate/message";
 import { vatText } from "../../lib/vat";
 import { pickHint, pickKey, pickLabel } from "../../lib/orders/meal-pick";
-import { formatAed, PORTIONS, TIER_OF } from "../../lib/plan-builder";
+import { formatAed } from "../../lib/plan-builder";
 import { changedPicks, type ChoiceSearch, type Offer, sizeFor, withDefaults } from "../../lib/subscribe/choices";
 import { offerFn } from "../../lib/subscribe/public.fns";
 import { Choice, Field } from "../customers/forms";
@@ -64,7 +64,7 @@ function EstimateForm({ offer, initial = {}, name }: Prefill & { offer: Offer })
   const c = withDefaults(choice, offer);
   const [swapped] = useState(() => changedPicks(initial, offer));
   const planSizes = offer.sizes.filter((s) => s.planKey === c.plan);
-  const times = planSizes.find((s) => s.tier === TIER_OF[c.portion!])!.times;
+  const times = planSizes.find((s) => s.tier === c.portion)!.times;
   // The ticks are kept as they are: withDefaults would tick everything again on a pick that is not sold.
   const picked = (choice.meals ?? c.meals!).split(",");
   const meals = pickKey(times, picked);
@@ -95,7 +95,7 @@ function EstimateForm({ offer, initial = {}, name }: Prefill & { offer: Offer })
     const text = linkFor().then((link) =>
       kind === "link"
         ? link
-        : estimateMessage({ name: name ?? undefined, planName: size!.planName, portion: PORTIONS.find((p) => p.id === c.portion)!.label, meals: pickLabel(new Map(times.map((t) => [t.key, t.label])), meals), days: c.days!, totalAed: quote!.totalAed, vatBps: quote!.vatBps, link }),
+        : estimateMessage({ name: name ?? undefined, planName: size!.planName, portion: size!.sizeName, meals: pickLabel(new Map(times.map((t) => [t.key, t.label])), meals), days: c.days!, totalAed: quote!.totalAed, vatBps: quote!.vatBps, link }),
     );
     try {
       // Safari only copies from the tap itself, so the clipboard gets the promise, not the finished text.
@@ -132,7 +132,7 @@ function EstimateForm({ offer, initial = {}, name }: Prefill & { offer: Offer })
             value={c.portion!}
             onChange={(portion) => setChoice({ ...choice, portion, meals: undefined })}
             placeholder="Portion"
-            options={PORTIONS.filter((p) => planSizes.some((s) => s.tier === TIER_OF[p.id])).map((p) => ({ value: p.id, label: p.label }))}
+            options={planSizes.map((s) => ({ value: s.tier, label: s.sizeName }))}
           />
         </Field>
         <fieldset className="grid gap-2 sm:col-span-2" aria-describedby="est-meals-hint">

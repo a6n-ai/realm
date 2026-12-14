@@ -18,10 +18,11 @@ import { getShell } from "../../lib/auth/shell.fns";
 import { getSignUpConfigFn } from "../../lib/auth/sign-up.fns";
 import { hourLabel } from "../../lib/clock";
 import { pickLabel } from "../../lib/orders/meal-pick";
-import { addDays, DURATIONS, formatAed, formatDay, fromIso, isDeliveryDay, lastDelivery, PORTIONS, portionKcal, startWindow, TIER_OF, toIso } from "../../lib/plan-builder";
+import { addDays, DURATIONS, formatAed, formatDay, fromIso, isDeliveryDay, lastDelivery, startWindow, toIso } from "../../lib/plan-builder";
 import { cutoffHourOn, deliveryDaysLabel } from "../../lib/rules";
 import { pageHead } from "../../lib/site";
 import { getSiteUrls } from "../../lib/site.fns";
+import { defaultSize } from "../../lib/portion-sizes/pick";
 import { allMeals, changedPicks, type ChoiceSearch, kcalText, type Offer, parseChoices, rulesFor, sizeFor, withDefaults } from "../../lib/subscribe/choices";
 import { saveDraftFn } from "../../lib/subscribe/me.fns";
 import { offerFn, quoteFn } from "../../lib/subscribe/public.fns";
@@ -50,10 +51,10 @@ function Group({ title, aside, children }: { title: string; aside?: string; chil
 /** A picture set on the plan in the catalogue wins over the bundled plate. */
 const pictureOf = (offer: Offer, key: string) => offer.plans.find((p) => p.key === key)?.image ?? undefined;
 
-/** The plan's Medium with every meal, from the catalogue; the written blurb only while the catalogue has no calories. */
+/** The plan's default size with every meal, from the catalogue; the written blurb only while the catalogue has no calories. */
 function planKcal(sizes: Offer["sizes"], blurb: string | undefined) {
-  const medium = sizes.find((x) => x.tier === "M") ?? sizes[0];
-  const [kcalMin, kcalMax] = medium.kcal[allMeals(medium)] ?? [0, 0];
+  const size = defaultSize(sizes)!;
+  const [kcalMin, kcalMax] = size.kcal[allMeals(size)] ?? [0, 0];
   return kcalText({ kcalMin, kcalMax }) ?? blurb?.match(/([\d,]+) kcal a day/)?.[1] ?? "";
 }
 
@@ -116,9 +117,8 @@ function PlanStepper() {
   const planKeys = [...new Set(offer.sizes.map((s) => s.planKey))];
   const written = PLANS.find((p) => p.id === c.plan);
   const art = pictureOf(offer, c.plan ?? "") ?? (written?.id === "balanced" ? summaryPlate : written?.plate);
-  const mediumKcal = Number(written?.blurb.match(/([\d,]+) kcal a day/)?.[1].replace(",", "") ?? 2100);
   const mealNames = pickLabel(new Map(size.times.map((t) => [t.key, t.label])), c.meals!);
-  const line = `${mealNames}, ${PORTIONS.find((p) => p.id === c.portion)!.label} portion`;
+  const line = `${mealNames}, ${size.sizeName} portion`;
   const changeDate = step === 3 ? "Change your date above, in Schedule" : (
     <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => go(3)}>
       Change your date in Schedule
@@ -196,7 +196,7 @@ function PlanStepper() {
                 <PortionPlates
                   value={c.portion!}
                   tile={written?.tile ?? pictureOf(offer, c.plan!)}
-                  options={PORTIONS.map((p) => ({ ...p, kcal: kcalText(sizeFor(offer.sizes, { ...c, portion: p.id })) ?? portionKcal(mediumKcal, p.id), available: planSizes.some((x) => x.tier === TIER_OF[p.id]) }))}
+                  options={planSizes.map((s) => ({ id: s.tier, label: s.sizeName, scale: s.scale, kcal: kcalText(sizeFor(offer.sizes, { ...c, portion: s.tier })) ?? "" }))}
                   onChange={(portion) => pick({ portion })}
                 />
                 {size.description && <p className="type-caption text-muted-foreground text-center">{size.description}</p>}
@@ -265,7 +265,7 @@ function PlanStepper() {
       {/* Phones and tablets, where the summary card is far below: what you chose, the price and the way on stay in view. */}
       <div className="fixed inset-x-0 bottom-0 z-10 flex flex-col gap-2 border-t border-border bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-card lg:hidden">
         <p className="truncate type-caption text-muted-foreground">
-          <span className="font-semibold text-foreground">{size.planName}</span>, {PORTIONS.find((p) => p.id === c.portion)!.label}, {c.meals!.split(",").length} meals a day, {days} days from {formatDay(start)}
+          <span className="font-semibold text-foreground">{size.planName}</span>, {size.sizeName}, {c.meals!.split(",").length} meals a day, {days} days from {formatDay(start)}
         </p>
         <div className="flex items-center justify-between gap-3">
           <span className="type-h3 font-semibold">

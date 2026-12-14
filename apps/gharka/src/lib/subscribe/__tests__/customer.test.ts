@@ -107,6 +107,18 @@ const orderFor = async (customerId: string) => {
   return made.id;
 };
 
+test("a plan shows its size's current name, and renews by key", async () => {
+  const mine = await linked(asha);
+  await orderFor(mine);
+  const plan = async () => (await myPlans(db(), TEST_ORG, mine, () => NOW))[0];
+  expect(await plan()).toMatchObject({ portion: "Medium" });
+  expect((await plan()).renew).toContain("portion=medium&");
+  await env.DB.prepare("update portion_sizes set name = 'Regular' where key = 'medium'").run();
+  expect(await plan()).toMatchObject({ portion: "Regular" });
+  await env.DB.prepare("delete from portion_sizes where key = 'medium'").run();
+  expect(await plan()).toMatchObject({ portion: "" });
+});
+
 test("a customer pauses and resumes a day of their own plan before its cut-off", async () => {
   const mine = await linked(asha);
   const orderId = await orderFor(mine);

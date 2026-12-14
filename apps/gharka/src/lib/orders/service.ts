@@ -7,7 +7,7 @@ import { phoneNeedle } from "../customers/phone";
 import { createDeliveryOptionsService } from "../delivery-options/service";
 import { priceOrder } from "../discounts/pricing";
 import { createDiscountService } from "../discounts/service";
-import { addDays, fromIso, isDeliveryDay, type PortionId, startWindow, TIER_OF, toIso } from "../plan-builder";
+import { addDays, fromIso, isDeliveryDay, startWindow, toIso } from "../plan-builder";
 import { createMealTimeService } from "../meal-times/service";
 import { emailStmt } from "../notify/outbox";
 import { createOwnerService } from "../owners/service";
@@ -46,7 +46,7 @@ export type OrderRow = {
   paymentStatus: string;
   createdAt: number;
 };
-export type SellableMealSize = { id: string; planKey: string; planName: string; tier: "S" | "M" | "L"; meals: string; name: string; description: string | null; priceAed: number; times: MealTime[]; prices: Record<string, number> };
+export type SellableMealSize = { id: string; planKey: string; planName: string; tier: string; sizeName: string; scale: number; meals: string; name: string; description: string | null; priceAed: number; times: MealTime[]; prices: Record<string, number> };
 export type DeliveryRow = { id: string; date: string; status: string; cutoffAt: number; makeupFor: string | null; holidayId: string | null };
 export type ActivityData = Record<string, string | number | null>;
 export type ActivityRow = { id: string; type: string; createdAt: number; actorName: string | null; data: ActivityData | null };
@@ -111,14 +111,16 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
 
   const mealTimes = createMealTimeService(db, org);
 
-  // What can be sold: an active meal size of an active plan in this kitchen with at least one valid pick. `prices` are fils per pickKey.
+  // What can be sold: an active meal size of an active plan, on a portion size the plan ticks and the kitchen has switched on, with at least one valid pick. `prices` are fils per pickKey.
   const sellable = async (where: SQL = sql`1 = 1`) => {
     const from = sql`FROM meal_sizes m JOIN plans p ON p.id = m.plan_id AND p.organization_id = m.organization_id
+      JOIN plan_sizes s ON s.plan_id = m.plan_id AND s.size_key = m.tier
+      JOIN portion_sizes z ON z.organization_id = m.organization_id AND z.key = m.tier AND z.active = 1
       WHERE m.organization_id = ${org} AND m.active = 1 AND p.active = 1 AND m.composition_key IS NOT NULL AND ${where}`;
     const [sizes, items, times, fixed] = await Promise.all([
-      db.all<{ id: string; plan_key: string; plan_name: string; tier: PortionId; meals: string; name: string; description: string | null; base_price: number }>(
-        sql`SELECT m.id, p.key AS plan_key, p.name AS plan_name, m.tier, m.composition_key AS meals, m.name, m.description, m.base_price ${from}
-          ORDER BY p.sort_order, CASE m.tier WHEN 'small' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END, m.rowid`,
+      db.all<{ id: string; plan_key: string; plan_name: string; tier: string; size_name: string; scale: number; meals: string; name: string; description: string | null; base_price: number }>(
+        sql`SELECT m.id, p.key AS plan_key, p.name AS plan_name, m.tier, z.name AS size_name, z.scale, m.composition_key AS meals, m.name, m.description, m.base_price ${from}
+          ORDER BY p.sort_order, z.sort_order, m.rowid`,
       ),
       // An item with no time, or a switched-off one, still counts towards the size's whole share.
       db.all<PickItem & { mealSizeId: string }>(sql`SELECT i.meal_size_id AS mealSizeId, coalesce(t.key, '') AS time, i.tu_amount AS tuAmount, coalesce(t.price_multiplier, 100) AS multiplier
@@ -228,7 +230,9 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
         id: m.id,
         planKey: m.plan_key,
         planName: m.plan_name,
-        tier: TIER_OF[m.tier],
+        tier: m.tier,
+        sizeName: m.size_name,
+        scale: m.scale,
         meals: m.meals,
         name: m.name,
         description: m.description,
@@ -245,7 +249,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       if (!m || !isValidPick(m.times, meals)) return null;
       const key = pickKey(m.times, meals);
       const pricePerDay = m.prices[key];
-      return { planKey: m.plan_key, planName: m.plan_name, tier: TIER_OF[m.tier], meals: key, pricePerDay, ...priceOrder(pricePerDay, days, rules, { frequencyId, mealSizeId, maxPct }) };
+      return { planKey: m.plan_key, planName: m.plan_name, tier: m.tier, meals: key, pricePerDay, ...priceOrder(pricePerDay, days, rules, { frequencyId, mealSizeId, maxPct }) };
     },
 
     /** Today's total in AED for several picks, read once; null where that pick is not sold. */
