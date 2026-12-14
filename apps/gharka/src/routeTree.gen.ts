@@ -41,6 +41,9 @@ import { Route as PublicPlansPlanRouteImport } from './routes/_public/plans.$pla
 import { Route as PublicReferIndexRouteImport } from './routes/_public/refer.index'
 import { Route as PublicReferCodeRouteImport } from './routes/_public/refer.$code'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiRealtimeIndexRouteImport } from './routes/api/realtime/index'
+import { Route as ApiRealtimeTokenRouteImport } from './routes/api/realtime/token'
+import { Route as ApiRealtimeTypingRouteImport } from './routes/api/realtime/typing'
 import { Route as ApiStripeOrgRouteImport } from './routes/api/stripe/$org'
 import { Route as AppDeliveriesOrderIdRouteImport } from './routes/app/deliveries.$orderId'
 import { Route as AppStaffIndexRouteImport } from './routes/app/staff/index'
@@ -265,6 +268,21 @@ const PublicReferCodeRoute = PublicReferCodeRouteImport.update({
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRealtimeIndexRoute = ApiRealtimeIndexRouteImport.update({
+  id: '/api/realtime/',
+  path: '/api/realtime/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRealtimeTokenRoute = ApiRealtimeTokenRouteImport.update({
+  id: '/api/realtime/token',
+  path: '/api/realtime/token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRealtimeTypingRoute = ApiRealtimeTypingRouteImport.update({
+  id: '/api/realtime/typing',
+  path: '/api/realtime/typing',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiStripeOrgRoute = ApiStripeOrgRouteImport.update({
@@ -654,6 +672,8 @@ export interface FileRoutesByFullPath {
   '/plans/$plan': typeof PublicPlansPlanRoute
   '/refer/$code': typeof PublicReferCodeRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/realtime/token': typeof ApiRealtimeTokenRoute
+  '/api/realtime/typing': typeof ApiRealtimeTypingRoute
   '/api/stripe/$org': typeof ApiStripeOrgRoute
   '/app/deliveries/$orderId': typeof AppDeliveriesOrderIdRoute
   '/app/staff/account': typeof AppStaffAccountRoute
@@ -673,6 +693,7 @@ export interface FileRoutesByFullPath {
   '/dishes/': typeof PublicDishesIndexRoute
   '/plans/': typeof PublicPlansIndexRoute
   '/refer/': typeof PublicReferIndexRoute
+  '/api/realtime/': typeof ApiRealtimeIndexRoute
   '/app/staff/': typeof AppStaffIndexRoute
   '/app/support/': typeof AppSupportIndexRoute
   '/app/staff/campaigns/$id': typeof AppStaffCampaignsIdRoute
@@ -751,6 +772,8 @@ export interface FileRoutesByTo {
   '/plans/$plan': typeof PublicPlansPlanRoute
   '/refer/$code': typeof PublicReferCodeRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/realtime/token': typeof ApiRealtimeTokenRoute
+  '/api/realtime/typing': typeof ApiRealtimeTypingRoute
   '/api/stripe/$org': typeof ApiStripeOrgRoute
   '/app/deliveries/$orderId': typeof AppDeliveriesOrderIdRoute
   '/app/staff/account': typeof AppStaffAccountRoute
@@ -767,6 +790,7 @@ export interface FileRoutesByTo {
   '/dishes': typeof PublicDishesIndexRoute
   '/plans': typeof PublicPlansIndexRoute
   '/refer': typeof PublicReferIndexRoute
+  '/api/realtime': typeof ApiRealtimeIndexRoute
   '/app/staff': typeof AppStaffIndexRoute
   '/app/support': typeof AppSupportIndexRoute
   '/app/staff/campaigns/$id': typeof AppStaffCampaignsIdRoute
@@ -849,6 +873,8 @@ export interface FileRoutesById {
   '/_public/plans/$plan': typeof PublicPlansPlanRoute
   '/_public/refer/$code': typeof PublicReferCodeRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/realtime/token': typeof ApiRealtimeTokenRoute
+  '/api/realtime/typing': typeof ApiRealtimeTypingRoute
   '/api/stripe/$org': typeof ApiStripeOrgRoute
   '/app/deliveries/$orderId': typeof AppDeliveriesOrderIdRoute
   '/app/staff/account': typeof AppStaffAccountRoute
@@ -868,6 +894,7 @@ export interface FileRoutesById {
   '/_public/dishes/': typeof PublicDishesIndexRoute
   '/_public/plans/': typeof PublicPlansIndexRoute
   '/_public/refer/': typeof PublicReferIndexRoute
+  '/api/realtime/': typeof ApiRealtimeIndexRoute
   '/app/staff/': typeof AppStaffIndexRoute
   '/app/support/': typeof AppSupportIndexRoute
   '/app/staff/campaigns/$id': typeof AppStaffCampaignsIdRoute
@@ -950,6 +977,8 @@ export interface FileRouteTypes {
     | '/plans/$plan'
     | '/refer/$code'
     | '/api/auth/$'
+    | '/api/realtime/token'
+    | '/api/realtime/typing'
     | '/api/stripe/$org'
     | '/app/deliveries/$orderId'
     | '/app/staff/account'
@@ -969,6 +998,7 @@ export interface FileRouteTypes {
     | '/dishes/'
     | '/plans/'
     | '/refer/'
+    | '/api/realtime/'
     | '/app/staff/'
     | '/app/support/'
     | '/app/staff/campaigns/$id'
@@ -1047,6 +1077,8 @@ export interface FileRouteTypes {
     | '/plans/$plan'
     | '/refer/$code'
     | '/api/auth/$'
+    | '/api/realtime/token'
+    | '/api/realtime/typing'
     | '/api/stripe/$org'
     | '/app/deliveries/$orderId'
     | '/app/staff/account'
@@ -1063,6 +1095,7 @@ export interface FileRouteTypes {
     | '/dishes'
     | '/plans'
     | '/refer'
+    | '/api/realtime'
     | '/app/staff'
     | '/app/support'
     | '/app/staff/campaigns/$id'
@@ -1144,6 +1177,8 @@ export interface FileRouteTypes {
     | '/_public/plans/$plan'
     | '/_public/refer/$code'
     | '/api/auth/$'
+    | '/api/realtime/token'
+    | '/api/realtime/typing'
     | '/api/stripe/$org'
     | '/app/deliveries/$orderId'
     | '/app/staff/account'
@@ -1163,6 +1198,7 @@ export interface FileRouteTypes {
     | '/_public/dishes/'
     | '/_public/plans/'
     | '/_public/refer/'
+    | '/api/realtime/'
     | '/app/staff/'
     | '/app/support/'
     | '/app/staff/campaigns/$id'
@@ -1234,9 +1270,12 @@ export interface RootRouteChildren {
   RCodeRoute: typeof RCodeRoute
   AppIndexRoute: typeof AppIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiRealtimeTokenRoute: typeof ApiRealtimeTokenRoute
+  ApiRealtimeTypingRoute: typeof ApiRealtimeTypingRoute
   ApiStripeOrgRoute: typeof ApiStripeOrgRoute
   AppDeliveriesOrderIdRoute: typeof AppDeliveriesOrderIdRoute
   AppSupportTicketIdRoute: typeof AppSupportTicketIdRoute
+  ApiRealtimeIndexRoute: typeof ApiRealtimeIndexRoute
   AppSupportIndexRoute: typeof AppSupportIndexRoute
 }
 
@@ -1464,6 +1503,27 @@ declare module '@tanstack/react-router' {
       path: '/api/auth/$'
       fullPath: '/api/auth/$'
       preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/realtime/': {
+      id: '/api/realtime/'
+      path: '/api/realtime'
+      fullPath: '/api/realtime/'
+      preLoaderRoute: typeof ApiRealtimeIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/realtime/token': {
+      id: '/api/realtime/token'
+      path: '/api/realtime/token'
+      fullPath: '/api/realtime/token'
+      preLoaderRoute: typeof ApiRealtimeTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/realtime/typing': {
+      id: '/api/realtime/typing'
+      path: '/api/realtime/typing'
+      fullPath: '/api/realtime/typing'
+      preLoaderRoute: typeof ApiRealtimeTypingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/stripe/$org': {
@@ -2166,9 +2226,12 @@ const rootRouteChildren: RootRouteChildren = {
   RCodeRoute: RCodeRoute,
   AppIndexRoute: AppIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiRealtimeTokenRoute: ApiRealtimeTokenRoute,
+  ApiRealtimeTypingRoute: ApiRealtimeTypingRoute,
   ApiStripeOrgRoute: ApiStripeOrgRoute,
   AppDeliveriesOrderIdRoute: AppDeliveriesOrderIdRoute,
   AppSupportTicketIdRoute: AppSupportTicketIdRoute,
+  ApiRealtimeIndexRoute: ApiRealtimeIndexRoute,
   AppSupportIndexRoute: AppSupportIndexRoute,
 }
 export const routeTree = rootRouteImport

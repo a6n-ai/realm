@@ -1,6 +1,6 @@
 import type { RealtimeRole } from "@foundry/realtime";
 import { sql } from "drizzle-orm";
-import type { CrmDb } from "../../db/client";
+import { type CrmDb, getDb } from "../../db/client";
 import type { Env } from "../../env";
 import { ConsoleError, requireActor } from "../auth/actor";
 import { linkedCustomer } from "../subscribe/current";
@@ -34,4 +34,10 @@ export async function channelAccess(db: CrmDb, who: Who, channel: string): Promi
   const own = who.kind === "customer" ? sql` AND customer_id = ${who.customerId}` : sql``;
   const [ticket] = await db.all<{ id: string }>(sql`SELECT id FROM tickets WHERE id = ${id} AND organization_id = ${who.organizationId}${own}`);
   return ticket ? grant(`ticket:${ticket.id}`) : null;
+}
+
+/** The grant for this request's session on this channel, or null when refused. */
+export async function authorizeChannel(env: Env, headers: Headers, channel: string) {
+  const who = await whoIsAsking(env, headers);
+  return who && channelAccess(getDb(env), who, channel);
 }
