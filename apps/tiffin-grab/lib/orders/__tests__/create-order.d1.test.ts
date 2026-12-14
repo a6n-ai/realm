@@ -6,6 +6,7 @@ import * as s from "@/db/d1/schema";
 import type { CatalogSnapshot } from "@/lib/catalog/types";
 import { d1CalendarDeps } from "@/lib/deliveries/calendar/deps.d1";
 import { balance, creditCoins } from "@/lib/wallet/wallet.d1";
+import { withLease } from "../order-lock.d1";
 import { createOrderD1, type CreateOrderDeps } from "../create-order.d1";
 
 const NOW = Date.UTC(2029, 11, 1);
@@ -183,6 +184,31 @@ describe("createOrderD1", () => {
     } } };
     await expect(createOrderD1(h.db, race, { ...place({ startDate: "2029-12-31" }, c), paymentMethodId: "etransfer", couponCode: cp!.code })).rejects.toThrow(/first-order offer changed/);
     expect(await count(`select count(*) n from orders`)).toBe(before);
+  });
+
+  it("a plan that cannot be laid out refuses before any write; a scheduling failure after the commit leaves the order standing", async () => {
+    const before = await count(`select count(*) n from orders`);
+    const base = deps();
+    const badFreq = { ...base, calendar: { ...base.calendar, freq: async (o: never) => ({ ...(await base.calendar.freq(o))!, weekdays: ["mon", "tue"] }) } };
+    await expect(createOrderD1(h.db, badFreq as CreateOrderDeps, place())).rejects.toThrow();
+    expect(await count(`select count(*) n from orders`)).toBe(before);
+
+    const logged: unknown[] = [];
+    const flaky = { ...base, log: { error: (o: object) => { logged.push(o); } }, calendar: { ...base.calendar, settings: async () => { throw new Error("d1 hiccup"); } } };
+    const r = await createOrderD1(h.db, flaky as CreateOrderDeps, place());
+    expect((await order(r.publicId)).status).toBe("active");
+    expect(await count(`select count(*) n from deliveries where order_id = '${r.publicId}'`)).toBe(0);
+    expect(logged).toHaveLength(1);
+    expect(r.paymentPublicId).toBeTruthy();
+  });
+
+  it("the lease fence lets a batch through while the lease is held and aborts it once another holder took over", async () => {
+    const key = `fence-test-${n}`;
+    await withLease(key, async (_still, fence) => {
+      await h.d1.batch([h.d1.prepare(fence.sql).bind(...fence.params)]);
+      await h.d1.prepare(`update runtime_leases set holder = 'someone-else' where key = ?`).bind(key).run();
+      await expect(h.d1.batch([h.d1.prepare(fence.sql).bind(...fence.params)])).rejects.toThrow(/overflow/i);
+    });
   });
 
   it("a staff account never owns an order; a phone and an email on two accounts are refused", async () => {

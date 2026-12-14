@@ -17,7 +17,7 @@ import { createCouponPricing, type BestCouponsResult, type D1Coupon } from "@/li
 import { applyDiscountLaneWith } from "@/lib/coupons/discount-lane-core";
 import { eatingDaysError, orderDeliveryDays, planDaysError, type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { resolveDropOff, setAddressDropOff } from "@/lib/deliveries/address-drop-off.d1";
-import { materializeDeliveries } from "@/lib/deliveries/calendar/materialize";
+import { materializeDeliveries, plannedDeliveryRows } from "@/lib/deliveries/calendar/materialize";
 import { applyHolidaysToOrder } from "@/lib/deliveries/calendar/holiday-apply";
 import type { CalendarDeps } from "@/lib/deliveries/calendar/deps";
 import { frequencyStartDays, validateStartDate } from "@/lib/dates/start-date";
@@ -235,10 +235,6 @@ export async function createOrderD1(
   const savedAddress = input.addressPublicId
     ? await book.getRow(scope, input.addressPublicId)
     : await book.create(scope, contact, { ifExists: "reuse", coords: contact.lat != null && contact.lng != null ? { lat: contact.lat, lng: contact.lng } : null });
-  // Drop-off belongs to the address: the one picked under it at checkout is saved back to it, new or already in the book.
-  if (input.addressPublicId || selections.deliveryTagId || selections.deliveryStrategyIds?.length) {
-    await setAddressDropOff(db, userId, savedAddress.id, { tagId: selections.deliveryTagId ?? null, strategyIds: selections.deliveryStrategyIds ?? [] });
-  }
   if (input.addressPublicId) {
     const movedPostal = savedAddress.postalCode !== contact.postalCode;
     contact = {
@@ -337,61 +333,70 @@ export async function createOrderD1(
 
   const orderId = newOrderId();
   const paymentId = newPaymentId();
-  const recorded = await withLease(`plan-start:${userId}:${plan.foodCategory}`, async (still) => {
+  const orderValues = {
+      id: orderId,
+      userId,
+      planId: plan.publicId,
+      mealSizeId: mealSize.publicId,
+      frequencyId: frequency.publicId,
+      persons: selections.persons,
+      ordering: rules.ordering,
+      unitsPerDelivery: quantity ? selections.unitsPerDelivery ?? null : null,
+      draftDishPicks,
+      mealSlots,
+      // Add-on rows ride in every tiffin, so picks and kitchen counts include them.
+      categoryCounts: countsWithAddons(categoryCounts, pricingCatalog.addons),
+      eatingDays: quantity ? null : selections.eatingDays ?? null,
+      // Legacy readers (meal grids, posters) still key off these flags, so mirror the eating days.
+      includeSaturday: quantity ? false : selections.eatingDays ? selections.eatingDays.includes("sat") : selections.includeSaturday,
+      includeSunday: quantity ? false : selections.eatingDays ? selections.eatingDays.includes("sun") : selections.includeSunday,
+      durationWeeks: selections.durationWeeks,
+      trialLength: trial?.length ?? null,
+      trialWeekdays: trial?.weekdays ?? null,
+      // Paused days go to the end of the plan unless the customer turns it off.
+      autoMovePaused: true,
+      startDate: selections.startDate,
+      tiffinCount: pricing.tiffinCount,
+      perTiffinPrice: pricing.perTiffinPrice.toFixed(2),
+      pricingSnapshot,
+      total: pricing.total.toFixed(2),
+      deliveryCharge: (pricing.deliveryCharge?.totalDeliveryCharge ?? 0).toFixed(2),
+      deliveryStrategyIds: selectedStrategyIds,
+      deliveryTagId: selectedTagId,
+      addressTagId: selectedAddressTag?.publicId ?? null,
+      status,
+      deploymentId,
+      zoneId: zoneRow?.publicId ?? null,
+      addressId: savedAddress.id,
+      fullName: contact.fullName,
+      addressLine: contact.addressLine,
+      addressUnit: contact.addressUnit?.trim() || null,
+      city: contact.city,
+      postalCode: contact.postalCode,
+      deliveryInstructions: contact.deliveryInstructions?.trim() || null,
+      latitude: contact.lat ?? null,
+      longitude: contact.lng ?? null,
+      currentOwner: defaultOwnerId,
+      createdBy: actorId,
+      organizationId,
+      metaAttribution: metaAttribution && Object.keys(metaAttribution).length ? metaAttribution : null,
+      metaPurchaseEligible,
+  };
+  // A plan that cannot be laid out refuses the order here, before any write (Postgres did it inside the transaction).
+  if (status === "active") {
+    const freqRow = await deps.calendar.freq(orderValues as never);
+    if (!freqRow) throw new ValidationError("Delivery frequency not found");
+    plannedDeliveryRows(orderValues as never, freqRow);
+  }
+
+  const recorded = await withLease(`plan-start:${userId}:${plan.foodCategory}`, async (still, fence) => {
     // "active" and "paused" orders reserve real calendar days, so a second one starting inside that band would double-book delivery.
     // Waitlisted orders never get deliveries and do not count. The lease makes this check and the insert one step.
     await assertStartable(db, { userId, foodCategory: plan.foodCategory, organizationId, startDate: selections.startDate, durationWeeks: selections.durationWeeks });
 
     const stmts: Stmt[] = [
-      db.insert(s.orders).values({
-        id: orderId,
-        userId,
-        planId: plan.publicId,
-        mealSizeId: mealSize.publicId,
-        frequencyId: frequency.publicId,
-        persons: selections.persons,
-        ordering: rules.ordering,
-        unitsPerDelivery: quantity ? selections.unitsPerDelivery ?? null : null,
-        draftDishPicks,
-        mealSlots,
-        // Add-on rows ride in every tiffin, so picks and kitchen counts include them.
-        categoryCounts: countsWithAddons(categoryCounts, pricingCatalog.addons),
-        eatingDays: quantity ? null : selections.eatingDays ?? null,
-        // Legacy readers (meal grids, posters) still key off these flags, so mirror the eating days.
-        includeSaturday: quantity ? false : selections.eatingDays ? selections.eatingDays.includes("sat") : selections.includeSaturday,
-        includeSunday: quantity ? false : selections.eatingDays ? selections.eatingDays.includes("sun") : selections.includeSunday,
-        durationWeeks: selections.durationWeeks,
-        trialLength: trial?.length ?? null,
-        trialWeekdays: trial?.weekdays ?? null,
-        // Paused days go to the end of the plan unless the customer turns it off.
-        autoMovePaused: true,
-        startDate: selections.startDate,
-        tiffinCount: pricing.tiffinCount,
-        perTiffinPrice: pricing.perTiffinPrice.toFixed(2),
-        pricingSnapshot,
-        total: pricing.total.toFixed(2),
-        deliveryCharge: (pricing.deliveryCharge?.totalDeliveryCharge ?? 0).toFixed(2),
-        deliveryStrategyIds: selectedStrategyIds,
-        deliveryTagId: selectedTagId,
-        addressTagId: selectedAddressTag?.publicId ?? null,
-        status,
-        deploymentId,
-        zoneId: zoneRow?.publicId ?? null,
-        addressId: savedAddress.id,
-        fullName: contact.fullName,
-        addressLine: contact.addressLine,
-        addressUnit: contact.addressUnit?.trim() || null,
-        city: contact.city,
-        postalCode: contact.postalCode,
-        deliveryInstructions: contact.deliveryInstructions?.trim() || null,
-        latitude: contact.lat ?? null,
-        longitude: contact.lng ?? null,
-        currentOwner: defaultOwnerId,
-        createdBy: actorId,
-        organizationId,
-        metaAttribution: metaAttribution && Object.keys(metaAttribution).length ? metaAttribution : null,
-        metaPurchaseEligible,
-      } as never),
+      fence,
+      db.insert(s.orders).values(orderValues as never),
     ];
     // The structured counterpart to the add-on lines inside the snapshot; pricingCatalog.addons is already validated and clamped.
     for (const a of pricingCatalog.addons) {
@@ -451,34 +456,47 @@ export async function createOrderD1(
     try {
       await commit(db, stmts);
     } catch (e) {
-      if (isOverflow(e) && (coins || redemptions.some((r) => r.coupon.kind === "first_order"))) {
-        throw new ValidationError("Your coins or first-order offer changed while the order was being placed. Check the price again.");
+      if (isOverflow(e)) {
+        throw new ValidationError(coins || redemptions.some((r) => r.coupon.kind === "first_order")
+          ? "Your coins or first-order offer changed while the order was being placed. Check the price again."
+          : "Your order took too long to place. Please try again.");
       }
       throw e;
+    }
+    // A paid-on-creation order (the no-rail path) redeems its coupons now. Real methods defer until payment is verified, so an
+    // abandoned order burns no coupon budget. A refused redemption voids the order; the Postgres version rolled it back.
+    if (!deferSettlement) {
+      try {
+        for (const r of redemptions) {
+          await redeemCoupon(db, { coupon: r.coupon, userId, orderId, redeemedBy: r.redeemedBy, amountApplied: r.amount, context: { subtotal: basePricing.subtotal, foodCategory: plan.foodCategory, kind: r.coupon.kind } });
+        }
+      } catch (e) {
+        await voidOrder(db, { orderId, userId, hadCoins: coins != null, fromStatus: status, actorId, organizationId, reason: e instanceof Error ? e.message : "coupon could not be redeemed" });
+        throw e;
+      }
+    }
+    // Still under the plan-start lease: the next checkout's overlap check must see this order's delivery rows, holiday extras included.
+    // Never fatal. The plan was checked before the commit, so a failure here is a holiday with no free day or a lost connection: the order
+    // stands and a sweep can lay it out; refusing now would leave a paid order the customer cannot retry (the overlap guard).
+    const [created] = await db.select().from(s.orders).where(eq(s.orders.id, orderId));
+    if (created?.status === "active") {
+      try {
+        await materializeDeliveries(db, orderId, deps.calendar, now);
+        await applyHolidaysToOrder(db, orderId, deps.calendar, actorId, now);
+      } catch (e) {
+        deps.log.error({ err: e, orderId }, "delivery scheduling failed after the order was placed");
+      }
+      if (!deferSettlement) await deps.awards(db, created).catch((e) => deps.log.error({ err: e, orderId }, "order awards failed"));
+    }
+    // Drop-off belongs to the address: the one picked under it at checkout is saved back to it, new or already in the book. After the
+    // commit, so a refused checkout leaves the saved address untouched.
+    if (input.addressPublicId || selections.deliveryTagId || selections.deliveryStrategyIds?.length) {
+      await setAddressDropOff(db, userId, savedAddress.id, { tagId: selections.deliveryTagId ?? null, strategyIds: selections.deliveryStrategyIds ?? [] })
+        .catch((e) => deps.log.error({ err: e, orderId }, "saving the drop-off to the address failed"));
     }
     return { orderId, paymentId };
   });
 
-  // A paid-on-creation order (the no-rail path) redeems its coupons now. Real methods defer until payment is verified, so an
-  // abandoned order burns no coupon budget. A refused redemption voids the order; the Postgres version rolled it back.
-  if (!deferSettlement) {
-    try {
-      for (const r of redemptions) {
-        await redeemCoupon(db, { coupon: r.coupon, userId, orderId, redeemedBy: r.redeemedBy, amountApplied: r.amount, context: { subtotal: basePricing.subtotal, foodCategory: plan.foodCategory, kind: r.coupon.kind } });
-      }
-    } catch (e) {
-      await voidOrder(db, { orderId, userId, hadCoins: coins != null, actorId, organizationId, reason: e instanceof Error ? e.message : "coupon could not be redeemed" });
-      throw e;
-    }
-  }
-
-  // After the commit and never fatal: the repair sweep finds an active order with no deliveries, a lost order is not repairable.
-  const [created] = await db.select().from(s.orders).where(eq(s.orders.id, orderId));
-  if (created?.status === "active") {
-    await materializeDeliveries(db, orderId, deps.calendar, now);
-    await applyHolidaysToOrder(db, orderId, deps.calendar, actorId, now);
-    if (!deferSettlement) await deps.awards(db, created);
-  }
   // A new card checkout replaces the customer's older unpaid one, only once this order is safely committed (staff-made orders are left alone).
   if (paymentMethodId === "stripe" && !staffCreated) {
     try { await deps.replaceOlderUnpaid(userId, orderId); } catch (e) { deps.log.error({ err: e }, "replacing older unpaid stripe order failed"); }
@@ -511,10 +529,10 @@ function firstOrderStillFree(userId: string, orderId: string): Sql {
   };
 }
 
-async function voidOrder(db: Db, a: { orderId: string; userId: string; hadCoins: boolean; actorId: string | null; organizationId: string | null; reason: string }): Promise<void> {
+async function voidOrder(db: Db, a: { orderId: string; userId: string; hadCoins: boolean; fromStatus: string; actorId: string | null; organizationId: string | null; reason: string }): Promise<void> {
   if (a.hadCoins) await reverseCoinRedemption(db, { userId: a.userId, orderId: a.orderId });
   await commit(db, [
     db.update(s.orders).set({ status: "cancelled", updatedBy: a.actorId }).where(eq(s.orders.id, a.orderId)),
-    db.insert(s.orderActivities).values({ orderId: a.orderId, type: "note", note: `Order voided: ${a.reason}`, fromStatus: "active", toStatus: "cancelled", createdBy: a.actorId, organizationId: a.organizationId } as never),
+    db.insert(s.orderActivities).values({ orderId: a.orderId, type: "note", note: `Order voided: ${a.reason}`, fromStatus: a.fromStatus, toStatus: "cancelled", createdBy: a.actorId, organizationId: a.organizationId } as never),
   ]);
 }

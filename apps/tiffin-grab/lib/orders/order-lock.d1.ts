@@ -9,7 +9,13 @@ export class OrderBusyError extends Error {
 }
 
 /** Waits for the lease `key`, runs `fn` holding it, releases it. `still()` renews the lease and says whether it is still ours. */
-export async function withLease<T>(key: string, fn: (still: () => Promise<boolean>) => Promise<T>): Promise<T> {
+export type Fence = { sql: string; params: unknown[] };
+
+/**
+ * `fence` is a batch statement that aborts the whole batch (integer overflow) unless this holder still owns the lease: put it first in
+ * the commit, so a stalled isolate whose lease lapsed cannot write after another holder took over.
+ */
+export async function withLease<T>(key: string, fn: (still: () => Promise<boolean>, fence: Fence) => Promise<T>): Promise<T> {
   const holder = crypto.randomUUID();
   const until = Date.now() + WAIT_MS;
   while (!(await acquireLease(key, holder, TTL_MS))) {
@@ -17,7 +23,11 @@ export async function withLease<T>(key: string, fn: (still: () => Promise<boolea
     await new Promise((r) => setTimeout(r, POLL_MS));
   }
   try {
-    return await fn(() => renewLease(key, holder, TTL_MS));
+    const fence: Fence = {
+      sql: `SELECT CASE WHEN EXISTS (SELECT 1 FROM runtime_leases WHERE key = ?1 AND holder = ?2 AND expires_at >= cast(unixepoch('subsec') * 1000 as integer)) THEN 1 ELSE abs(-9223372036854775808) END`,
+      params: [key, holder],
+    };
+    return await fn(() => renewLease(key, holder, TTL_MS), fence);
   } finally {
     await releaseLease(key, holder).catch(() => {});
   }
