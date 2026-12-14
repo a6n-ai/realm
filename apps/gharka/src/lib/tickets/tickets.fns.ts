@@ -3,8 +3,9 @@ import { env, waitUntil } from "cloudflare:workers";
 import { depsFor } from "../deps";
 import { read, refusing, WRITE } from "../guarded.fns";
 import { validate } from "../schemas";
+import { writeWithUploads } from "./attachments";
 import { MESSAGE_CHANGE, publishIf } from "./publish";
-import { createTicketSchema, messageSchema, ticketIdSchema, ticketListSchema, updateTicketSchema } from "./schemas";
+import { createTicketSchema, messageSchema, ticketFormSchema, ticketIdSchema, ticketListSchema, updateTicketSchema } from "./schemas";
 import { createTicketService } from "./service";
 
 const svc = (organizationId: string, db = depsFor(env).db) => createTicketService(db, organizationId);
@@ -46,6 +47,19 @@ export const addMessageFn = createServerFn({ method: "POST" })
     refusing(WRITE("ticket:update"), async (actor) => {
       const { db } = depsFor(env);
       return publishIf(env, db, waitUntil, await svc(actor.organizationId, db).addMessage(data, actor), MESSAGE_CHANGE[data.kind], data.id);
+    }),
+  );
+
+export const addMessageFormFn = createServerFn({ method: "POST" })
+  .validator((data: FormData) => data)
+  .handler(({ data }) =>
+    refusing(WRITE("ticket:update"), async (actor) => {
+      const parsed = ticketFormSchema.safeParse(data);
+      if (!parsed.data?.id || !parsed.data.kind) return { ok: false as const, code: "invalid" as const };
+      const { id, kind, body } = parsed.data;
+      const { db } = depsFor(env);
+      const res = await writeWithUploads(env.FILES, id, data, body, (extra) => svc(actor.organizationId, db).addMessage({ id, kind, body }, actor, extra));
+      return publishIf(env, db, waitUntil, res, MESSAGE_CHANGE[kind], id);
     }),
   );
 

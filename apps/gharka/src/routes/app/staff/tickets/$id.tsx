@@ -38,7 +38,7 @@ const KINDS: { kind: MessageKind; label: string; submit: string; placeholder: st
   { kind: "customer", label: "Customer said", submit: "Save", placeholder: "What they told you by phone or WhatsApp…" },
 ];
 
-const WHY = Object.fromEntries(["not_found", "ticket_closed", "invalid", "forbidden", "unauthorized", "bad_origin", "password_required", "no_organization"].map((code) => [code, errorText(new Error(code))]));
+const WHY = Object.fromEntries(["not_found", "ticket_closed", "invalid", "too_many", "too_big", "bad_type", "forbidden", "unauthorized", "bad_origin", "password_required", "no_organization"].map((code) => [code, errorText(new Error(code))]));
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (

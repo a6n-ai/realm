@@ -94,3 +94,19 @@ export const openTicketSchema = z.object({
   .refine((v) => !v.subcategory || Object.hasOwn(SUBCATEGORIES[v.category], v.subcategory), { path: ["subcategory"], message: "Pick a subcategory" });
 export type OpenTicketInput = z.output<typeof openTicketSchema>;
 export const customerReplySchema = z.object({ id, body });
+
+// What the composer posts as FormData. The body may be empty when images carry the message.
+// Multipart sends line breaks as CRLF.
+const formBody = z.string().transform((s) => s.replace(/\r\n/g, "\n").trim()).pipe(z.string().max(4000));
+// An empty field counts as not sent, except the body.
+// Anything that is not a FormData reaches the object schema as undefined and fails it.
+const fromForm = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((f) => (f instanceof FormData ? { body: "", ...Object.fromEntries([...f.entries()].filter(([, v]) => v !== "")) } : undefined), schema);
+
+// The id names the R2 folder before the ticket is looked up, so no slashes or dots.
+export const ticketFormSchema = fromForm(z.object({ id: z.string().regex(/^[\w-]{1,40}$/).optional(), kind: z.enum(MESSAGE_KINDS).optional(), body: formBody }));
+export const openTicketFormSchema = fromForm(
+  z
+    .object({ ...openTicketSchema.shape, body: formBody })
+    .refine((v) => !v.subcategory || Object.hasOwn(SUBCATEGORIES[v.category], v.subcategory), { path: ["subcategory"], message: "Pick a subcategory" }),
+);

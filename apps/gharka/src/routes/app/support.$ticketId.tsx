@@ -25,7 +25,7 @@ export const Route = createFileRoute("/app/support/$ticketId")({
   component: TicketPage,
 });
 
-const WHY = { ticket_closed: "This request is resolved. Start a new one.", not_found: "We could not find this request.", invalid: "Write a message first.", ticket_changed: "It just changed. Try again.", signed_out: "Sign in again to reply." };
+const WHY = { ticket_closed: "This request is resolved. Start a new one.", not_found: "We could not find this request.", invalid: "Write a message first.", ticket_changed: "It just changed. Try again.", signed_out: "Sign in again to reply.", too_many: "Attach up to 4 images", too_big: "Each image must be 5 MB or smaller", bad_type: "Only PNG, JPEG, WebP or GIF images are allowed" };
 const BANNER = {
   open: "We have your message and will reply here.",
   answered: "We replied. Write back if you need more.",

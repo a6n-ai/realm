@@ -12,6 +12,8 @@ const ERRORS = {
   too_many: "You have 10 open requests. Wait for a reply or add to one of them.",
   invalid: "We could not attach that plan. Remove it and try again.",
   signed_out: "Your session ended. Reload the page and sign in again.",
+  too_big: "Each image must be 5 MB or smaller",
+  bad_type: "Only PNG, JPEG, WebP or GIF images are allowed",
 };
 
 function Select({ label, value, onChange, children }: { label: string; value: string; onChange: (value: string) => void; children: ReactNode }) {

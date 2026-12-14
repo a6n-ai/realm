@@ -1,3 +1,4 @@
+import { newId } from "@foundry/database";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 import { env, waitUntil } from "cloudflare:workers";
@@ -15,9 +16,10 @@ import { orderRules } from "../rules";
 import { validate } from "../schemas";
 import { createSettingsService } from "../settings/service";
 import { siteOrgId } from "../site-org";
+import { writeWithUploads } from "../tickets/attachments";
 import { myTicket, myTickets, openTicket, replyToMine } from "../tickets/customer";
 import { publishIf } from "../tickets/publish";
-import { customerReplySchema, openTicketSchema, ticketIdSchema } from "../tickets/schemas";
+import { customerReplySchema, openTicketFormSchema, openTicketSchema, ticketFormSchema, ticketIdSchema } from "../tickets/schemas";
 import { createDraftService } from "../unfinished/service";
 import { currentCustomer, linkedCustomer } from "./current";
 import { changeMyDay, changeMyDays, chooseMyDish, myDayMeals, linkedId, myDeliveries, myPlans, type MyPlan, overlaps, placeOrder, type Profile, profileOf, saveDelivery } from "./customer";
@@ -193,5 +195,35 @@ export const replyTicketFn = createServerFn({ method: "POST" })
       const me = await linkedCustomer(env, getRequestHeaders());
       if (!me) return { ok: false as const, code: "signed_out" as const };
       return publishIf(env, me.db, waitUntil, await replyToMine(me.db, me.org, me.customerId, me.user, data), "customer_message", data.id);
+    }),
+  );
+
+export const openTicketFormFn = createServerFn({ method: "POST" })
+  .validator((data: FormData) => data)
+  .handler(({ data }) =>
+    open(async () => {
+      checkCustomerOrigin(env, getRequestHeaders());
+      const me = await linkedCustomer(env, getRequestHeaders());
+      if (!me) return { ok: false as const, code: "signed_out" as const };
+      const parsed = openTicketFormSchema.safeParse(data);
+      if (!parsed.success) return { ok: false as const, code: "invalid" as const };
+      const id = newId("tkt");
+      const res = await writeWithUploads(env.FILES, id, data, parsed.data.body, (extra) => openTicket(me.db, me.org, me.customerId, me.user.id, parsed.data, Date.now, { id, ...extra }));
+      return publishIf(env, me.db, waitUntil, res, "customer_message", null);
+    }),
+  );
+
+export const replyTicketFormFn = createServerFn({ method: "POST" })
+  .validator((data: FormData) => data)
+  .handler(({ data }) =>
+    open(async () => {
+      checkCustomerOrigin(env, getRequestHeaders());
+      const me = await linkedCustomer(env, getRequestHeaders());
+      if (!me) return { ok: false as const, code: "signed_out" as const };
+      const parsed = ticketFormSchema.safeParse(data);
+      if (!parsed.data?.id) return { ok: false as const, code: "invalid" as const };
+      const { id, body } = parsed.data;
+      const res = await writeWithUploads(env.FILES, id, data, body, (extra) => replyToMine(me.db, me.org, me.customerId, me.user, { id, body }, Date.now, extra));
+      return publishIf(env, me.db, waitUntil, res, "customer_message", id);
     }),
   );

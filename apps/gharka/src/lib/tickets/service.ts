@@ -6,7 +6,9 @@ import type { Permission } from "../auth/permissions";
 import { emailStmt, type NotifyEvent } from "../notify/outbox";
 import { createOwnerService } from "../owners/service";
 import { pageAt } from "../paging";
+import { readAttachments } from "./attachments";
 import { type CreateTicketInput, isDone, type MessageInput, type Priority, type Status, STATUS_LABEL, type TicketListInput, type TicketTab, type UpdateTicketInput } from "./schemas";
+import type { StoredAttachment } from "./types";
 
 export const TICKET_PAGE = 25;
 
@@ -23,7 +25,7 @@ export type TicketRow = {
   ownerName: string | null;
   lastMessageAt: number;
 };
-export type TicketMessageRow = { id: string; authorType: "customer" | "staff" | "system"; authorName: string | null; internal: boolean; body: string; createdAt: number };
+export type TicketMessageRow = { id: string; authorType: "customer" | "staff" | "system"; authorName: string | null; internal: boolean; body: string; attachments: StoredAttachment[]; createdAt: number };
 export type TicketDetail = TicketRow & {
   orderId: string | null;
   customerEmail: string | null;
@@ -71,9 +73,9 @@ export function createTicketService(db: CrmDb, org: string, now: () => number = 
     (await db.all<{ status: Status; customerId: string; subject: string }>(sql`SELECT status, customer_id AS customerId, subject FROM tickets WHERE id = ${id} AND organization_id = ${org}`))[0];
 
   /** A message row, written only while `from` matches, so a status change in between wins. */
-  const message = (id: string, ticketId: string, authorType: TicketMessageRow["authorType"], actor: Actor, body: string, internal: boolean, at: number, from: SQL) =>
-    sql`INSERT INTO ticket_messages (id, created_at, organization_id, ticket_id, author_type, author_id, internal, body)
-      SELECT ${id}, ${at}, ${org}, t.id, ${authorType}, ${actor.userId}, ${internal ? 1 : 0}, ${body}
+  const message = (id: string, ticketId: string, authorType: TicketMessageRow["authorType"], actor: Actor, body: string, internal: boolean, at: number, from: SQL, attachments: StoredAttachment[] = []) =>
+    sql`INSERT INTO ticket_messages (id, created_at, organization_id, ticket_id, author_type, author_id, internal, body, attachments)
+      SELECT ${id}, ${at}, ${org}, t.id, ${authorType}, ${actor.userId}, ${internal ? 1 : 0}, ${body}, ${attachments.length ? JSON.stringify(attachments) : null}
       FROM tickets t WHERE t.id = ${ticketId} AND t.organization_id = ${org} AND ${from}`;
   const written = (messageId: string) => sql`EXISTS (SELECT 1 FROM ticket_messages WHERE id = ${messageId})`;
 
@@ -118,6 +120,7 @@ export function createTicketService(db: CrmDb, org: string, now: () => number = 
           authorName: m.author_name as string | null,
           internal: m.internal === 1,
           body: m.body as string,
+          attachments: readAttachments(m.attachments),
           createdAt: m.created_at as number,
         })),
       };
@@ -142,18 +145,18 @@ export function createTicketService(db: CrmDb, org: string, now: () => number = 
       return { ok: true, id };
     },
 
-    async addMessage(input: MessageInput, actor: Actor): Promise<TicketResult> {
+    async addMessage(input: MessageInput, actor: Actor, extra?: { messageId: string; attachments: StoredAttachment[] }): Promise<TicketResult> {
       const ticket = await find(input.id);
       if (!ticket) return { ok: false, code: "not_found" };
       const note = input.kind === "note";
       if (!note && isDone(ticket.status)) return { ok: false, code: "ticket_closed" };
-      const messageId = newId("tms");
+      const messageId = extra?.messageId ?? newId("tms");
       const at = now();
       const author = input.kind === "customer" ? "customer" : "staff";
       const [inserted] = (await atomic(db, () => [
-        db.run(message(messageId, input.id, author, actor, input.body, note, at, note ? sql`1 = 1` : sql`t.status NOT IN ${DONE}`)),
+        db.run(message(messageId, input.id, author, actor, input.body, note, at, note ? sql`1 = 1` : sql`t.status NOT IN ${DONE}`, extra?.attachments)),
         ...(input.kind === "reply"
-          ? [db.run(email("ticket_reply", `ticket_reply:${messageId}`, ticket.customerId, { subject: ticket.subject, reply: input.body }, at, written(messageId)))]
+          ? [db.run(email("ticket_reply", `ticket_reply:${messageId}`, ticket.customerId, { subject: ticket.subject, reply: input.body || "Sent an attachment" }, at, written(messageId)))]
           : []),
         // A reply hands the ticket to the customer, and their answer hands it back.
         db.run(sql`UPDATE tickets SET last_message_at = ${at}, updated_at = ${at}, updated_by = ${actor.userId},
