@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Dices, Plus } from "lucide-react";
-import { Button, Stepper, Tabs, panelId, tabId } from "@/components/kit";
+import { Button, Sheet, Stepper, Tabs, panelId, tabId } from "@/components/kit";
 import { cn } from "@/components/kit/cn";
 import { formatDateOnly } from "@/lib/format/datetime";
 import type { dishDeliveries } from "@/lib/health-form/meal-form";
@@ -24,6 +24,7 @@ const PILL = "w-full justify-between !bg-primary text-primary-foreground [--ring
 
 export function StepDishes({ offered, picks, onPick, onSkip }: Props) {
   const [tab, setTab] = useState(offered[0]?.delivery);
+  const [info, setInfo] = useState<string | null>(null);
   const list = useRef<HTMLUListElement>(null);
   const refocus = useRef<string | null>(null);
 
@@ -121,18 +122,37 @@ export function StepDishes({ offered, picks, onPick, onSkip }: Props) {
                     )}
                   </div>
                 </div>
-                <div className="flex flex-col gap-1 p-2.5">
+                <button type="button" onClick={() => setInfo(d.publicId)} className="flex flex-1 flex-col gap-1 p-2.5 text-left transition-colors hover:bg-(--primary-wash) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
                   <h3 className="text-subhead leading-tight font-bold break-words">{d.name}</h3>
                   {d.blurb ? <p className="line-clamp-2 text-footnote text-muted-foreground">{d.blurb}</p> : null}
                   {d.facts.map((line) => <p key={line} className="text-footnote font-medium">{line}</p>)}
-                </div>
+                  <span className="mt-auto pt-1 text-caption1 font-semibold text-(--primary-text) underline underline-offset-2">Click to learn more</span>
+                </button>
               </li>
             );
           })}
         </ul>
       </div>
+      <DishInfo dish={o.dishes.find((d) => d.publicId === info)} onClose={() => setInfo(null)} />
       <p className="text-footnote text-muted-foreground">Choose dishes for the weeks that are ready, or leave it to us.</p>
       <Button variant="quiet" className="self-start" onClick={onSkip}>Skip, choose later</Button>
     </div>
+  );
+}
+
+function DishInfo({ dish, onClose }: { dish: Offered[number]["dishes"][number] | undefined; onClose: () => void }) {
+  return (
+    <Sheet bottom open={!!dish} onClose={onClose} title={dish?.name ?? ""}>
+      {dish ? (
+        <div className="flex flex-col gap-3">
+          {dish.photo ? (
+            // eslint-disable-next-line @next/next/no-img-element -- staff-supplied URL from any host
+            <img src={dish.photo} alt="" className="aspect-[6/5] w-full rounded-3xl object-cover" />
+          ) : null}
+          {dish.blurb ? <p className="text-body text-muted-foreground">{dish.blurb}</p> : null}
+          {dish.facts.map((line) => <p key={line} className="text-subhead font-medium">{line}</p>)}
+        </div>
+      ) : null}
+    </Sheet>
   );
 }
