@@ -92,6 +92,7 @@ import { Route as AppStaffSettingsKitchenRouteImport } from './routes/app/staff/
 import { Route as AppStaffSettingsLeadSourcesRouteImport } from './routes/app/staff/settings/lead-sources'
 import { Route as AppStaffSettingsMembersRouteImport } from './routes/app/staff/settings/members'
 import { Route as AppStaffSettingsOwnerAssignmentRouteImport } from './routes/app/staff/settings/owner-assignment'
+import { Route as AppStaffSettingsPortionSizesRouteImport } from './routes/app/staff/settings/portion-sizes'
 import { Route as AppStaffSettingsPromotionsRouteImport } from './routes/app/staff/settings/promotions'
 import { Route as AppStaffSettingsRolesRouteImport } from './routes/app/staff/settings/roles'
 import { Route as AppStaffSettingsTeamsRouteImport } from './routes/app/staff/settings/teams'
@@ -536,6 +537,12 @@ const AppStaffSettingsOwnerAssignmentRoute =
     path: '/owner-assignment',
     getParentRoute: () => AppStaffSettingsRoute,
   } as any)
+const AppStaffSettingsPortionSizesRoute =
+  AppStaffSettingsPortionSizesRouteImport.update({
+    id: '/portion-sizes',
+    path: '/portion-sizes',
+    getParentRoute: () => AppStaffSettingsRoute,
+  } as any)
 const AppStaffSettingsPromotionsRoute =
   AppStaffSettingsPromotionsRouteImport.update({
     id: '/promotions',
@@ -698,6 +705,7 @@ export interface FileRoutesByFullPath {
   '/app/staff/settings/lead-sources': typeof AppStaffSettingsLeadSourcesRoute
   '/app/staff/settings/members': typeof AppStaffSettingsMembersRoute
   '/app/staff/settings/owner-assignment': typeof AppStaffSettingsOwnerAssignmentRoute
+  '/app/staff/settings/portion-sizes': typeof AppStaffSettingsPortionSizesRoute
   '/app/staff/settings/promotions': typeof AppStaffSettingsPromotionsRoute
   '/app/staff/settings/roles': typeof AppStaffSettingsRolesRoute
   '/app/staff/settings/teams': typeof AppStaffSettingsTeamsRoute
@@ -792,6 +800,7 @@ export interface FileRoutesByTo {
   '/app/staff/settings/lead-sources': typeof AppStaffSettingsLeadSourcesRoute
   '/app/staff/settings/members': typeof AppStaffSettingsMembersRoute
   '/app/staff/settings/owner-assignment': typeof AppStaffSettingsOwnerAssignmentRoute
+  '/app/staff/settings/portion-sizes': typeof AppStaffSettingsPortionSizesRoute
   '/app/staff/settings/promotions': typeof AppStaffSettingsPromotionsRoute
   '/app/staff/settings/roles': typeof AppStaffSettingsRolesRoute
   '/app/staff/settings/teams': typeof AppStaffSettingsTeamsRoute
@@ -893,6 +902,7 @@ export interface FileRoutesById {
   '/app/staff/settings/lead-sources': typeof AppStaffSettingsLeadSourcesRoute
   '/app/staff/settings/members': typeof AppStaffSettingsMembersRoute
   '/app/staff/settings/owner-assignment': typeof AppStaffSettingsOwnerAssignmentRoute
+  '/app/staff/settings/portion-sizes': typeof AppStaffSettingsPortionSizesRoute
   '/app/staff/settings/promotions': typeof AppStaffSettingsPromotionsRoute
   '/app/staff/settings/roles': typeof AppStaffSettingsRolesRoute
   '/app/staff/settings/teams': typeof AppStaffSettingsTeamsRoute
@@ -994,6 +1004,7 @@ export interface FileRouteTypes {
     | '/app/staff/settings/lead-sources'
     | '/app/staff/settings/members'
     | '/app/staff/settings/owner-assignment'
+    | '/app/staff/settings/portion-sizes'
     | '/app/staff/settings/promotions'
     | '/app/staff/settings/roles'
     | '/app/staff/settings/teams'
@@ -1088,6 +1099,7 @@ export interface FileRouteTypes {
     | '/app/staff/settings/lead-sources'
     | '/app/staff/settings/members'
     | '/app/staff/settings/owner-assignment'
+    | '/app/staff/settings/portion-sizes'
     | '/app/staff/settings/promotions'
     | '/app/staff/settings/roles'
     | '/app/staff/settings/teams'
@@ -1188,6 +1200,7 @@ export interface FileRouteTypes {
     | '/app/staff/settings/lead-sources'
     | '/app/staff/settings/members'
     | '/app/staff/settings/owner-assignment'
+    | '/app/staff/settings/portion-sizes'
     | '/app/staff/settings/promotions'
     | '/app/staff/settings/roles'
     | '/app/staff/settings/teams'
@@ -1822,6 +1835,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppStaffSettingsOwnerAssignmentRouteImport
       parentRoute: typeof AppStaffSettingsRoute
     }
+    '/app/staff/settings/portion-sizes': {
+      id: '/app/staff/settings/portion-sizes'
+      path: '/portion-sizes'
+      fullPath: '/app/staff/settings/portion-sizes'
+      preLoaderRoute: typeof AppStaffSettingsPortionSizesRouteImport
+      parentRoute: typeof AppStaffSettingsRoute
+    }
     '/app/staff/settings/promotions': {
       id: '/app/staff/settings/promotions'
       path: '/promotions'
@@ -2055,6 +2075,7 @@ interface AppStaffSettingsRouteChildren {
   AppStaffSettingsLeadSourcesRoute: typeof AppStaffSettingsLeadSourcesRoute
   AppStaffSettingsMembersRoute: typeof AppStaffSettingsMembersRoute
   AppStaffSettingsOwnerAssignmentRoute: typeof AppStaffSettingsOwnerAssignmentRoute
+  AppStaffSettingsPortionSizesRoute: typeof AppStaffSettingsPortionSizesRoute
   AppStaffSettingsPromotionsRoute: typeof AppStaffSettingsPromotionsRoute
   AppStaffSettingsRolesRoute: typeof AppStaffSettingsRolesRoute
   AppStaffSettingsTeamsRoute: typeof AppStaffSettingsTeamsRoute
@@ -2072,6 +2093,7 @@ const AppStaffSettingsRouteChildren: AppStaffSettingsRouteChildren = {
   AppStaffSettingsLeadSourcesRoute: AppStaffSettingsLeadSourcesRoute,
   AppStaffSettingsMembersRoute: AppStaffSettingsMembersRoute,
   AppStaffSettingsOwnerAssignmentRoute: AppStaffSettingsOwnerAssignmentRoute,
+  AppStaffSettingsPortionSizesRoute: AppStaffSettingsPortionSizesRoute,
   AppStaffSettingsPromotionsRoute: AppStaffSettingsPromotionsRoute,
   AppStaffSettingsRolesRoute: AppStaffSettingsRolesRoute,
   AppStaffSettingsTeamsRoute: AppStaffSettingsTeamsRoute,
