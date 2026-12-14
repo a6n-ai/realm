@@ -41,3 +41,8 @@ export async function seedTrips(db: Db) {
 
 export const trimTo = (db: Db, id: string, covers: string[]) => db.update(s.deliveries).set({ coversDates: covers, tiffinUnits: covers.length }).where(eq(s.deliveries.id, id));
 export const NOW_2029 = Date.UTC(2029, 11, 1);
+
+export async function seedHoliday(db: Db, organizationId: string, date: string, name = "Closed") {
+  const [h] = await db.insert(s.holidays).values({ organizationId, date, name } as never).returning();
+  return h!;
+}

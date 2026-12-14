@@ -1,4 +1,4 @@
-import { and, asc, eq, getTableColumns, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, inArray, isNotNull, like, sql } from "drizzle-orm";
 import { isCutoffPassed } from "@/lib/dates/cutoff";
 import { makePublicId } from "@foundry/database";
 import type { Db } from "@/db/d1/client";
@@ -50,6 +50,8 @@ export class Calendar {
   readonly moves: MoveRow[] = [];
   private readonly holidays = new Map<string, Holiday>();
   private readonly ops: Op[] = [];
+  /** Deliveries whose holiday closure staff wrote off (an activity marker), so they are no longer owed a day. */
+  readonly dismissed = new Set<string>();
   /** Dates paused through the day-set pause and never put back: a hold on one is a lapsed pause. */
   readonly lapsedPause = new Set<string>();
   private fp = { n: 0, max: 0, sum: 0 };
@@ -64,7 +66,7 @@ export class Calendar {
     if (!order) return null;
     const cal = new Calendar(db, order, now);
     const mine = db.select({ id: s.deliveries.id }).from(s.deliveries).where(eq(s.deliveries.orderId, orderId));
-    const [rows, extras, swaps, picks, moves, holidays, pauses] = await Promise.all([
+    const [rows, extras, swaps, picks, moves, holidays, pauses, dismissed] = await Promise.all([
       db.select().from(s.deliveries).where(eq(s.deliveries.orderId, orderId)),
       db.select().from(s.deliveryExtraTiffins).where(inArray(s.deliveryExtraTiffins.deliveryId, mine)),
       db.select().from(s.deliveryCategorySwaps).where(inArray(s.deliveryCategorySwaps.deliveryId, mine)).orderBy(asc(s.deliveryCategorySwaps.createdAt), sql`rowid`),
@@ -73,7 +75,10 @@ export class Calendar {
       order.organizationId ? db.select().from(s.holidays).where(eq(s.holidays.organizationId, order.organizationId)) : Promise.resolve([]),
       db.select({ deliveryDates: s.subscriptionPauses.deliveryDates, releasedDates: s.subscriptionPauses.releasedDates }).from(s.subscriptionPauses)
         .where(and(eq(s.subscriptionPauses.orderId, orderId), isNotNull(s.subscriptionPauses.deliveryDates))),
+      db.select({ id: s.orderActivities.deliveryId }).from(s.orderActivities)
+        .where(and(eq(s.orderActivities.orderId, orderId), eq(s.orderActivities.type, "note"), like(s.orderActivities.note, "Holiday day dismissed:%"))),
     ]);
+    for (const d of dismissed) if (d.id) cal.dismissed.add(d.id);
     for (const log of pauses) {
       const released = new Set(log.releasedDates ?? []);
       for (const d of log.deliveryDates ?? []) if (!released.has(d)) cal.lapsedPause.add(d);
@@ -98,6 +103,8 @@ export class Calendar {
   get(id: string): DeliveryRow | undefined { return this.deliveries.get(id); }
   byDate(date: string): DeliveryRow | undefined { return [...this.deliveries.values()].find((r) => r.deliveryDate === date); }
   holiday(date: string): Holiday | null { return this.holidays.get(date) ?? null; }
+  /** The organization's holidays on or after `from`, keyed by date. */
+  holidaysFrom(from: string): Map<string, Holiday> { return new Map([...this.holidays].filter(([d]) => d >= from)); }
   extraDates(id: string): string[] { return this.extras.get(id) ?? []; }
   swapsOf(id: string): SwapRow[] { return this.swaps.get(id) ?? []; }
   picksOf(id: string): PickRow[] { return this.picks.get(id) ?? []; }
