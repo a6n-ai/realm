@@ -19,6 +19,7 @@ import type { ActivityRow, DeliveryRow } from "../../../../lib/orders/service";
 import { pctText } from "../../../../lib/discounts/pricing";
 import { formatAed } from "../../../../lib/plan-builder";
 import { dayNumbers, DEFAULT_RULES, deliveryDaysLabel } from "../../../../lib/rules";
+import { vatText } from "../../../../lib/vat";
 
 export const Route = createFileRoute("/app/staff/orders/$id")({
   loader: async ({ params }) => {
@@ -169,6 +170,7 @@ function OrderPage() {
               {o.coinDiscountAed > 0 ? <Row label="Coins">{`${o.coinsUsed} used · −${formatAed(o.coinDiscountAed)}`}</Row> : null}
               <Row label="Total">
                 <span className="font-mono tabular-nums">{formatAed(o.totalAed)}</span>
+                {o.vatBps ? <span className="block text-xs text-muted-foreground">{vatText(o.totalAed, o.vatBps)}</span> : null}
               </Row>
               <Row label="Payment">
                 <PaymentStatus status={o.paymentStatus} />

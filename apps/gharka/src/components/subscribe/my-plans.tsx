@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { formatAed, formatDay, fromIso } from "../../lib/plan-builder";
 import type { MyPlan } from "../../lib/subscribe/customer";
 import { CARD } from "../home/parts";
+import { vatText } from "../../lib/vat";
 
 // The stored words, said plainly.
 const asWords = (value: string) => (value === "partial" ? "Partly paid" : value === "pending" ? "Waiting for approval" : value.charAt(0).toUpperCase() + value.slice(1));
@@ -60,6 +61,7 @@ export function MyPlans({ plans, planUrl }: { plans: MyPlan[]; planUrl: string }
             <div className="min-w-0">
               <dt className="type-caption text-muted-foreground">Total</dt>
               <dd className="mt-1 type-body-s font-medium">{formatAed(plan.totalAed)}</dd>
+              {plan.vatBps ? <dd className="type-caption text-muted-foreground">{vatText(plan.totalAed, plan.vatBps)}</dd> : null}
               {plan.coinDiscountAed > 0 ? <dd className="type-caption text-muted-foreground">After {formatAed(plan.coinDiscountAed)} in coins</dd> : null}
             </div>
             <div className="min-w-0">

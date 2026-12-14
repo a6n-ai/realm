@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { errorText } from "../../lib/error-copy";
 import { createEstimateLinkFn } from "../../lib/estimate/estimate.fns";
 import { estimateMessage } from "../../lib/estimate/message";
+import { vatText } from "../../lib/vat";
 import { pickHint, pickKey, pickLabel } from "../../lib/orders/meal-pick";
 import { formatAed, PORTIONS, TIER_OF } from "../../lib/plan-builder";
 import { changedPicks, type ChoiceSearch, type Offer, sizeFor, withDefaults } from "../../lib/subscribe/choices";
@@ -94,7 +95,7 @@ function EstimateForm({ offer, initial = {}, name }: Prefill & { offer: Offer })
     const text = linkFor().then((link) =>
       kind === "link"
         ? link
-        : estimateMessage({ name: name ?? undefined, planName: size!.planName, portion: PORTIONS.find((p) => p.id === c.portion)!.label, meals: pickLabel(new Map(times.map((t) => [t.key, t.label])), meals), days: c.days!, totalAed: quote!.totalAed, link }),
+        : estimateMessage({ name: name ?? undefined, planName: size!.planName, portion: PORTIONS.find((p) => p.id === c.portion)!.label, meals: pickLabel(new Map(times.map((t) => [t.key, t.label])), meals), days: c.days!, totalAed: quote!.totalAed, vatBps: quote!.vatBps, link }),
     );
     try {
       // Safari only copies from the tap itself, so the clipboard gets the promise, not the finished text.
@@ -165,6 +166,7 @@ function EstimateForm({ offer, initial = {}, name }: Prefill & { offer: Offer })
       <p className="grid justify-items-end" aria-live="polite">
         <span className="font-mono text-base tabular-nums">{quote ? formatAed(quote.totalAed) : "—"}</span>
         <span className="text-xs text-muted-foreground">{!size || quote === null ? "No price for these picks" : quote?.discountLabel}</span>
+        {quote?.vatBps ? <span className="text-xs text-muted-foreground">{vatText(quote.totalAed, quote.vatBps)}</span> : null}
       </p>
       {manual?.key === key && manual.error ? <FormError error={manual.error} /> : null}
       {manual?.key === key && manual.text ? <Textarea aria-label="Copy by hand" readOnly rows={manual.text.split("\n").length} value={manual.text} onFocus={(e) => e.currentTarget.select()} /> : null}

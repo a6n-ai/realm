@@ -755,6 +755,8 @@ const orders = defineTable(
     // Coins spent on the order and their value in fils; `total` is already after it.
     coinsUsed: c.int("coins_used").notNull().default(0),
     coinDiscount: c.int("coin_discount").notNull().default(0),
+    // The VAT rate on the day of the sale, so a later change leaves this order as it was.
+    vatBps: c.int("vat_bps").notNull().default(0),
     // pending (not started) | active | cancelled | completed. Paid-ness lives on payment_status.
     status: c.string("status", 16).notNull().default("active"),
     paymentStatus: c.string("payment_status", 16).notNull().default("unpaid"),
@@ -1079,6 +1081,8 @@ const appSettings = defineTable(
     maxPauses: c.int("max_pauses"),
     maxPauseDays: c.int("max_pause_days"),
     maxPauseStretch: c.int("max_pause_stretch"),
+    // VAT already inside every price, percent x100 (500 = 5%). 0 = not shown.
+    vatBps: c.int("vat_bps").notNull().default(0),
   },
   (t) => [unique("app_settings_org_uq").on(t.organizationId)],
 );

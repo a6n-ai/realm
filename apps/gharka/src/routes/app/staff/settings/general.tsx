@@ -11,7 +11,7 @@ import { Field } from "../../../../components/customers/forms";
 import { PHONE_COUNTRY } from "../../../../lib/customers/phone";
 import { errorText } from "../../../../lib/error-copy";
 import type { PauseLimits } from "../../../../lib/orders/pause-limits";
-import { deliverySettingsFn, saveGeneralFn, savePauseLimitsFn } from "../../../../lib/settings/settings.fns";
+import { deliverySettingsFn, saveGeneralFn, savePauseLimitsFn, saveVatFn } from "../../../../lib/settings/settings.fns";
 
 export const Route = createFileRoute("/app/staff/settings/general")({
   loader: () => deliverySettingsFn(),
@@ -31,8 +31,49 @@ function GeneralSettingsPage() {
   return (
     <div className="grid gap-4">
       <TimeAndRegionCard general={data.general} canUpdate={data.canUpdate} />
+      <VatCard vatBps={data.vatBps} canUpdate={data.canUpdate} />
       <PauseLimitsCard limits={data.pauseLimits} canUpdate={data.canUpdate} />
     </div>
+  );
+}
+
+function VatCard({ vatBps, canUpdate }: { vatBps: number; canUpdate: boolean }) {
+  const router = useRouter();
+  const [rate, setRate] = useState(vatBps ? String(vatBps / 100) : "");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setPending(true);
+    try {
+      await saveVatFn({ data: { vatBps: Math.round(Number(rate) * 100) } });
+      toast.success("VAT saved");
+      await router.invalidate();
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <form onSubmit={save}>
+      <SettingsCard
+        title="VAT"
+        description="Your prices already include VAT, so totals do not change. A rate makes orders and estimates say how much VAT is inside."
+        footer={<FormError error={error} />}
+        action={canUpdate ? <Button type="submit" disabled={pending}>Save</Button> : undefined}
+      >
+        <div className="grid items-start gap-4 sm:grid-cols-2">
+          <Field id="vat-rate" label="VAT rate (%)">
+            <Input id="vat-rate" type="number" min={0} max={30} step={0.01} placeholder="Not shown" disabled={!canUpdate} value={rate} onChange={(e) => setRate(e.target.value)} aria-describedby="vat-rate-hint" />
+            <p id="vat-rate-hint" className="text-xs text-muted-foreground">UAE VAT is 5. Leave empty if you are not VAT registered.</p>
+          </Field>
+        </div>
+      </SettingsCard>
+    </form>
   );
 }
 

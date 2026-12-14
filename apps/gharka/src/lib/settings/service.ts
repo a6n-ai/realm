@@ -58,10 +58,23 @@ export function createSettingsService(db: CrmDb, org: string, now: () => number 
     return row ?? { maxPauses: null, maxPauseDays: null, maxPauseStretch: null };
   }
 
+  async function vatBps(): Promise<number> {
+    const [row] = await db.all<{ vat_bps: number }>(sql`SELECT vat_bps FROM app_settings WHERE organization_id = ${org}`);
+    return row?.vat_bps ?? 0;
+  }
+
   return {
     general,
     rules,
     pauseLimits,
+    vatBps,
+
+    async saveVat(bps: number, actor: Actor): Promise<void> {
+      const at = now();
+      await db.run(sql`INSERT INTO app_settings (id, created_at, created_by, updated_at, updated_by, organization_id, time_zone, delivery_days, cutoff_hour, vat_bps)
+        VALUES (${newId("set")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${DEFAULT_RULES.timeZone}, ${DEFAULT_RULES.deliveryDays.join(",")}, ${DEFAULT_RULES.cutoffHour}, ${bps})
+        ON CONFLICT (organization_id) DO UPDATE SET vat_bps = excluded.vat_bps, updated_at = excluded.updated_at, updated_by = excluded.updated_by`);
+    },
 
     async savePauseLimits({ maxPauses, maxPauseDays, maxPauseStretch }: PauseLimits, actor: Actor): Promise<void> {
       const at = now();

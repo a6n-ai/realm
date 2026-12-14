@@ -24,6 +24,7 @@ import { getSiteUrls } from "../../lib/site.fns";
 import { allMeals, changedPicks, type ChoiceSearch, kcalText, type Offer, parseChoices, rulesFor, sizeFor, withDefaults } from "../../lib/subscribe/choices";
 import { saveDraftFn } from "../../lib/subscribe/me.fns";
 import { offerFn, quoteFn } from "../../lib/subscribe/public.fns";
+import { vatText } from "../../lib/vat";
 import { STEP_NAMES } from "../../lib/subscribe/steps";
 
 const layout = getRouteApi("/_public");
@@ -268,6 +269,7 @@ function PlanStepper() {
         <div className="flex items-center justify-between gap-3">
           <span className="type-h3 font-semibold">
             <AnimatedTotal quote={priced} />
+            {priced?.vatBps ? <span className="block type-caption font-normal text-muted-foreground">{vatText(priced.totalAed, priced.vatBps)}</span> : null}
           </span>
           <div className="flex shrink-0 items-center gap-2">
             <Button variant="ghost" size="lg" className="h-12 rounded-full px-4" onClick={back}>

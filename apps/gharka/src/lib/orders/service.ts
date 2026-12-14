@@ -40,6 +40,8 @@ export type OrderRow = {
   totalAed: number;
   coinsUsed: number;
   coinDiscountAed: number;
+  /** The VAT rate inside the total on the day of the sale, percent x100. */
+  vatBps: number;
   status: string;
   paymentStatus: string;
   createdAt: number;
@@ -162,6 +164,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
     totalAed: (r.total as number) / 100,
     coinsUsed: r.coins_used as number,
     coinDiscountAed: (r.coin_discount as number) / 100,
+    vatBps: r.vat_bps as number,
     status: r.status as string,
     paymentStatus: r.payment_status as string,
     createdAt: r.created_at as number,
@@ -306,12 +309,13 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       // Coins come off last, after every discount; the server picks how many.
       const spend = input.useCoins ? await createCoinService(db, org, now).usable(input.customerId, price.total) : { coins: 0, discount: 0 };
       const total = price.total - spend.discount;
+      const vatBps = await createSettingsService(db, org, now).vatBps();
       // One waiting order each, checked in the write so two taps make one.
       const free = waiting ? sql`NOT EXISTS (SELECT 1 FROM orders WHERE organization_id = ${org} AND customer_id = ${input.customerId} AND status = 'pending')` : sql`1 = 1`;
       const insert = sql`INSERT INTO orders (id, created_at, created_by, updated_at, updated_by, organization_id, customer_id, plan_key, tier, meals, days, delivery_weekdays, start_date,
-            price_per_day, discount_pct, discount, total, coins_used, coin_discount, status, payment_status, address_id, address_text, notes, source, owner_id, meal_size_id)
+            price_per_day, discount_pct, discount, total, coins_used, coin_discount, status, payment_status, address_id, address_text, notes, source, owner_id, meal_size_id, vat_bps)
           SELECT ${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${input.customerId}, ${price.planKey}, ${price.tier}, ${price.meals}, ${input.days}, ${frequency ? JSON.stringify(frequency.weekdays) : null},
-            ${input.startDate}, ${price.pricePerDay}, ${price.discountPct}, ${price.discount}, ${total}, ${spend.coins}, ${spend.discount}, ${waiting ? "pending" : "active"}, 'unpaid', ${(address?.id as string) ?? null}, ${addressText}, ${input.notes ?? null}, ${waiting ? "website" : "staff"}, ${ownerId}, ${input.mealSizeId}
+            ${input.startDate}, ${price.pricePerDay}, ${price.discountPct}, ${price.discount}, ${total}, ${spend.coins}, ${spend.discount}, ${waiting ? "pending" : "active"}, 'unpaid', ${(address?.id as string) ?? null}, ${addressText}, ${input.notes ?? null}, ${waiting ? "website" : "staff"}, ${ownerId}, ${input.mealSizeId}, ${vatBps}
           WHERE ${free}`;
       const created = activity(id, actor, "created", { plan: price.planKey, tier: price.tier, meals: price.meals, days: input.days, start: input.startDate, total, discount: price.discount, coins: spend.coins, inquiry: input.inquiryId ?? null });
       const coins = spend.coins ? coinSpend(org, input.customerId, id, spend.coins, { userId: actor.userId, at, when: free }) : null;

@@ -4,6 +4,7 @@ import { actorOf, ALL_MEALS, insertOrg, mealSizeStmts, TEST_ORG } from "../../..
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
 import { createOwnerService } from "../../owners/service";
+import { createSettingsService } from "../../settings/service";
 import { createOrderService } from "../service";
 
 // Tue 8 Dec 2026, 10:00 in Dubai: the earliest start is Wed 9 Dec.
@@ -21,6 +22,7 @@ beforeEach(async () => {
     env.DB.prepare("delete from customers"),
     env.DB.prepare("delete from discounts"),
     env.DB.prepare("delete from kitchen_settings"),
+    env.DB.prepare("delete from app_settings"),
     env.DB.prepare("delete from users"),
     env.DB.prepare("insert into users (id, name, email, status, created_at, updated_at) values ('usr_o', 'Olive', 'o@x.io', 'active', ?, ?)").bind(NOW, NOW),
     env.DB.prepare("insert into customers (id, created_at, updated_at, organization_id, name, phone) values ('cus_a', ?, ?, ?, 'Asha', '0501234567')").bind(NOW, NOW, TEST_ORG),
@@ -264,4 +266,14 @@ test("plan and payment filters narrow rows and pages, and a page past the end sh
   expect(await svc().list({ tab: "all", plan: "old", page: 9 })).toMatchObject({ page: 1, pages: 1, rows: [{ id: "cus_a_3" }] });
   expect(await svc().list({ tab: "all", payment: "paid", page: 1 })).toMatchObject({ pages: 1, rows: [{ id: "cus_a_4" }] });
   expect((await svc().planOptions()).map((p) => p.key)).toEqual(["balanced"]);
+});
+
+test("an order keeps the VAT rate it was sold at, and VAT never changes its total", async () => {
+  const before = await create();
+  const plain = (await svc().get(before))!;
+  expect(plain.vatBps).toBe(0);
+  await createSettingsService(getDb(env), TEST_ORG, () => NOW).saveVat(500, owner);
+  await svc().cancel(before, owner);
+  const after = (await svc().get(await create()))!;
+  expect(after).toMatchObject({ vatBps: 500, totalAed: plain.totalAed });
 });

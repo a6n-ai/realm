@@ -2,6 +2,7 @@ import { cn } from "@foundry/ui/cn";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { formatAed } from "../../lib/plan-builder";
 import type { Quote } from "../../lib/subscribe/public";
+import { vatText } from "../../lib/vat";
 import { quoteFn } from "../../lib/subscribe/public.fns";
 import { CARD } from "../home/parts";
 
@@ -117,6 +118,7 @@ export function PlanSummary({ planName, line, rows, quote, art }: { planName: st
             <AnimatedTotal quote={quote} />
           </p>
         </div>
+        {quote?.vatBps ? <p className="-mt-2 text-right type-caption text-muted-foreground">{vatText(quote.totalAed, quote.vatBps)}</p> : null}
       </div>
     </aside>
   );

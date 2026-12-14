@@ -7,7 +7,7 @@ import { createSettingsService } from "../settings/service";
 import { allMeals, type Offer } from "./choices";
 import type { QuoteInput } from "./schemas";
 
-export type Quote = { pricePerDayAed: number; discountAed: number; discountLabel: string | null; totalAed: number };
+export type Quote = { pricePerDayAed: number; discountAed: number; discountLabel: string | null; totalAed: number; vatBps: number };
 
 /** What the public stepper can sell: the same sizes, frequencies and lengths the New order form offers. */
 export async function publicOffer(db: CrmDb, org: string, now: () => number = Date.now): Promise<Offer> {
@@ -58,5 +58,5 @@ export async function publicQuote(db: CrmDb, org: string, input: QuoteInput, now
   if ((onSale.length || input.freq) && !frequency) return null;
   const price = await createOrderService(db, org, now).quote(input.mealSizeId, input.days, frequency?.id, input.meals);
   if (!price) return null;
-  return { pricePerDayAed: price.pricePerDay / 100, discountAed: price.discount / 100, discountLabel: price.discountLabel, totalAed: price.total / 100 };
+  return { pricePerDayAed: price.pricePerDay / 100, discountAed: price.discount / 100, discountLabel: price.discountLabel, totalAed: price.total / 100, vatBps: await createSettingsService(db, org, now).vatBps() };
 }

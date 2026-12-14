@@ -19,6 +19,9 @@ export const saveGeneralSchema = z.object({
 });
 export type SaveGeneralInput = z.infer<typeof saveGeneralSchema>;
 
+// Percent x100. UAE VAT is 500; the ceiling catches a percent typed as basis points.
+export const vatSchema = z.object({ vatBps: z.number().int().min(0, "Use 0 or more").max(3000, "Use 30% or less") });
+
 const pauseLimit = z.number().int().min(1, "Use 1 or more, or leave it empty").max(999).nullable();
 export const pauseLimitsSchema = z.object({ maxPauses: pauseLimit, maxPauseDays: pauseLimit, maxPauseStretch: pauseLimit });
 

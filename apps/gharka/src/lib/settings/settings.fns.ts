@@ -4,7 +4,7 @@ import { depsFor } from "../deps";
 import { deliveryDaysLabel } from "../rules";
 import { read, readAny, refusing, WRITE } from "../guarded.fns";
 import { validate } from "../schemas";
-import { cutoffChangeSchema, holidaySchema, idSchema, pauseLimitsSchema, saveGeneralSchema } from "./schemas";
+import { cutoffChangeSchema, holidaySchema, idSchema, pauseLimitsSchema, saveGeneralSchema, vatSchema } from "./schemas";
 import { createSettingsService } from "./service";
 import { createOrderService } from "../orders/service";
 
@@ -19,10 +19,10 @@ export const staffRulesFn = createServerFn({ method: "GET" }).handler(() => read
 export const deliverySettingsFn = createServerFn({ method: "GET" }).handler(() =>
   read("settings:read", async (actor) => {
     const s = svc(actor.organizationId);
-    const [general, rules, changes, holidays, pauseLimits] = await Promise.all([s.general(), s.rules(), s.listCutoffChanges(), s.listHolidays(), s.pauseLimits()]);
+    const [general, rules, changes, holidays, pauseLimits, vatBps] = await Promise.all([s.general(), s.rules(), s.listCutoffChanges(), s.listHolidays(), s.pauseLimits(), s.vatBps()]);
     // Set once frequencies name the delivery days; the stored days are then only for older orders.
     const frequencyDays = rules.kitchenDays ? deliveryDaysLabel(rules) : null;
-    return { general, frequencyDays, changes, holidays, pauseLimits, canUpdate: actor.permissions.includes("settings:update") };
+    return { general, frequencyDays, changes, holidays, pauseLimits, vatBps, canUpdate: actor.permissions.includes("settings:update") };
   }),
 );
 
@@ -33,6 +33,10 @@ export const saveGeneralFn = createServerFn({ method: "POST" })
 export const savePauseLimitsFn = createServerFn({ method: "POST" })
   .validator(validate(pauseLimitsSchema))
   .handler(({ data }) => refusing(WRITE("settings:update"), async (actor) => (await svc(actor.organizationId).savePauseLimits(data, actor), { ok: true as const })));
+
+export const saveVatFn = createServerFn({ method: "POST" })
+  .validator(validate(vatSchema))
+  .handler(({ data }) => refusing(WRITE("settings:update"), async (actor) => (await svc(actor.organizationId).saveVat(data.vatBps, actor), { ok: true as const })));
 
 export const createCutoffChangeFn = createServerFn({ method: "POST" })
   .validator(validate(cutoffChangeSchema))

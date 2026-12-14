@@ -22,6 +22,7 @@ export type MyPlan = {
   nextDate: string | null;
   remaining: number;
   totalAed: number;
+  vatBps: number;
   coinDiscountAed: number;
 };
 export type LinkUser = { id: string; email: string; name: string; emailVerified: boolean };
@@ -131,7 +132,7 @@ export async function saveDelivery(
 export async function myPlans(db: CrmDb, org: string, customerId: string, now: () => number = Date.now): Promise<MyPlan[]> {
   const today = toIso(startWindow(new Date(now()), await createSettingsService(db, org, now).rules()).today);
   const rows = await db.all<Omit<MyPlan, "totalAed" | "coinDiscountAed"> & { total: number; coinDiscount: number }>(sql`SELECT o.id, coalesce(p.name, o.plan_key) AS planName, o.status,
-      o.payment_status AS paymentStatus, o.start_date AS startDate, o.total, o.coin_discount AS coinDiscount,
+      o.payment_status AS paymentStatus, o.start_date AS startDate, o.total, o.coin_discount AS coinDiscount, o.vat_bps AS vatBps,
       max(d.date) AS lastDate, min(CASE WHEN d.date >= ${today} THEN d.date END) AS nextDate, count(CASE WHEN d.date >= ${today} THEN 1 END) AS remaining
     FROM orders o
     LEFT JOIN plans p ON p.key = o.plan_key AND p.organization_id = o.organization_id

@@ -98,3 +98,11 @@ test("an hour already gone does not close tomorrow on the spot", async () => {
   expect(await cutoffOf("2026-12-10")).toBe(Date.parse("2026-12-09T17:00:00Z"));
   expect(await cutoffOf("2026-12-16")).toBe(Date.parse("2026-12-15T08:00:00Z"));
 });
+
+test("VAT is off until saved, and saving it leaves the other settings alone", async () => {
+  expect(await svc().vatBps()).toBe(0);
+  await svc().saveGeneral({ timeZone: "Asia/Dubai", deliveryDays: [1, 2, 3], cutoffHour: 18 }, owner);
+  await svc().saveVat(500, owner);
+  expect(await svc().vatBps()).toBe(500);
+  expect(await svc().general()).toEqual({ timeZone: "Asia/Dubai", deliveryDays: [1, 2, 3], cutoffHour: 18 });
+});
