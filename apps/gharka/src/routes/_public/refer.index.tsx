@@ -10,11 +10,13 @@ import { breadcrumbs, pageHead } from "../../lib/site";
 import { getSiteUrls } from "../../lib/site.fns";
 
 export const Route = createFileRoute("/_public/refer/")({
-  loader: async () => {
-    const [urls, offer] = await Promise.all([getSiteUrls(), referralOfferFn({ data: {} })]);
+  // Checked before any loader starts: a redirect thrown from a loader ends the request while the layout loader is still running.
+  beforeLoad: async () => {
+    const offer = await referralOfferFn({ data: {} });
     if (!offer) throw redirect({ to: "/" });
-    return { ...urls, offer };
+    return { offer };
   },
+  loader: async ({ context }) => ({ ...(await getSiteUrls()), offer: context.offer }),
   head: ({ loaderData }) => {
     if (!loaderData) return {};
     const head = pageHead({ title: "Refer a friend - Gharka", description: "Share Gharka with a friend and earn coins off your meal plan.", path: "/refer", publicUrl: loaderData.publicUrl });

@@ -9,11 +9,13 @@ import { pageHead } from "../../lib/site";
 import { getSiteUrls } from "../../lib/site.fns";
 
 export const Route = createFileRoute("/_public/refer/$code")({
-  loader: async ({ params }) => {
-    const [urls, offer] = await Promise.all([getSiteUrls(), referralOfferFn({ data: { code: params.code.slice(0, 32) } })]);
+  // Checked before any loader starts: a redirect thrown from a loader ends the request while the layout loader is still running.
+  beforeLoad: async ({ params }) => {
+    const offer = await referralOfferFn({ data: { code: params.code.slice(0, 32) } });
     if (!offer) throw redirect({ to: "/" });
-    return { ...urls, offer };
+    return { offer };
   },
+  loader: async ({ context }) => ({ ...(await getSiteUrls()), offer: context.offer }),
   head: ({ loaderData }) => {
     if (!loaderData) return {};
     const head = pageHead({ title: "You are invited - Gharka", description: "Home-style Indian meals delivered daily.", path: "/refer", publicUrl: loaderData.publicUrl });
