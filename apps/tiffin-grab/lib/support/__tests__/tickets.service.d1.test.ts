@@ -5,6 +5,7 @@ import { openD1 } from "@/db/d1/spike/harness";
 import { seedOrder } from "@/db/d1/spike/seed";
 import * as t from "../tickets.service.d1";
 import type { TicketActor, TicketEffects } from "../tickets.service.d1";
+import type { Visible } from "@/lib/tenant/org-scope";
 
 let h: Awaited<ReturnType<typeof openD1>>;
 beforeAll(async () => { h = await openD1(); });
@@ -16,7 +17,7 @@ const user = async (role = "user", name = "Pat") => {
   return u!;
 };
 const cust = (u: { id: string }): TicketActor => ({ id: u.id, isStaff: false });
-const staff = (u: { id: string }): TicketActor => ({ id: u.id, isStaff: true, canWrite: true });
+const staff = (u: { id: string }, visible: Visible = "all"): TicketActor => ({ id: u.id, isStaff: true, canWrite: true, visible });
 const input = { subject: " Late lunch ", category: "delivery" as const, subcategory: "late_delivery", body: " It never came " };
 const msgs = (id: string) => h.db.select().from(s.ticketMessages).where(eq(s.ticketMessages.ticketId, id));
 const outbox = async (key: string) => (await h.db.select({ k: s.relayOutbox.idempotencyKey }).from(s.relayOutbox)).filter((r) => r.k.startsWith(key));
@@ -26,6 +27,7 @@ describe("create", () => {
     const c = await user();
     const fx = { now: 1_000_000, defaultOrgId: async () => null, defaultOwner: vi.fn(async () => null), staffAlert: vi.fn(async () => {}), publishInbox: vi.fn(), lookOut: vi.fn(async () => {}) } satisfies TicketEffects;
     const { order } = await seedOrder(h.db, "active");
+    await h.db.update(s.orders).set({ userId: c.id } as never).where(eq(s.orders.id, order.id));
     const tk = await t.createTicket(h.db, cust(c), { ...input, orderId: order.id }, fx);
     expect(tk).toMatchObject({ subject: "Late lunch", status: "open", priority: "normal", raisedBy: c.id, orderId: order.id, organizationId: order.organizationId, createdAt: 1_000_000 });
     expect(await msgs(tk.id)).toMatchObject([{ authorType: "customer", body: "It never came", authorId: c.id }]);
@@ -40,6 +42,7 @@ describe("create", () => {
     await expect(t.createTicket(h.db, cust(c), { ...input, body: "" })).rejects.toThrow("Message is required");
     const onEffectError = vi.fn();
     const { order } = await seedOrder(h.db, "active");
+    await h.db.update(s.orders).set({ userId: c.id } as never).where(eq(s.orders.id, order.id));
     const tk = await t.createTicket(h.db, cust(c), { ...input, orderId: order.id }, { lookOut: async () => { throw new Error("boom"); }, onEffectError });
     expect(tk.id).toBeTruthy();
     expect(onEffectError).toHaveBeenCalledWith(expect.any(Error), "look out flag");
@@ -75,7 +78,7 @@ describe("reply", () => {
     expect(staffAlert.mock.calls[0]![0]).toMatchObject({ event: "ticket_reply", title: "Customer replied", organizationId: null });
     expect(staffAlert.mock.calls[0]![0]).not.toHaveProperty("recipientId");
 
-    await t.assignTicket(h.db, staff(st), unowned.id, st.id);
+    await t.assignTicket(h.db, staff(st), unowned.id, st.id, { assertReassign: async () => {} });
     await t.setPriority(h.db, staff(st), unowned.id, "high");
     await t.replyToTicket(h.db, cust(c), unowned.id, "Still waiting", [], { staffAlert });
     expect(staffAlert.mock.calls[1]![0]).toMatchObject({ recipientId: st.id });
@@ -88,7 +91,7 @@ describe("reply", () => {
     const tk = await t.createTicket(h.db, cust(c), input);
     await expect(t.replyToTicket(h.db, cust(c), tk.id, "  ", [])).rejects.toThrow("Message is required");
     await expect(t.replyToTicket(h.db, cust(other), tk.id, "hi", [])).rejects.toThrow();
-    await expect(t.replyToTicket(h.db, { id: st.id, isStaff: true }, tk.id, "hi", [])).rejects.toThrow();
+    await expect(t.replyToTicket(h.db, { id: st.id, isStaff: true, visible: "all" }, tk.id, "hi", [])).rejects.toThrow();
     await t.changeStatus(h.db, staff(st), tk.id, "closed");
     await expect(t.replyToTicket(h.db, cust(c), tk.id, "hi", [])).rejects.toThrow("This ticket is closed");
     await expect(t.replyToTicket(h.db, cust(c), "tkt_nope", "hi", [])).rejects.toThrow("Ticket not found");
@@ -99,7 +102,8 @@ describe("reply", () => {
     const tk = await t.createTicket(h.db, cust(c), input);
     const before = (await msgs(tk.id)).length;
     // The ticket is read open, then closed before the batch lands: simulate by closing inside the notice path's read.
-    const fx: TicketEffects = { assertStaffSees: async () => { await h.db.update(s.tickets).set({ status: "closed" } as never).where(eq(s.tickets.id, tk.id)); } };
+    // `now` is read after the ticket and before the batch; the close is queued on the same connection ahead of the reads that follow it.
+    const fx: TicketEffects = { get now() { void h.db.update(s.tickets).set({ status: "closed" } as never).where(eq(s.tickets.id, tk.id)).run(); return Date.now(); } };
     await expect(t.replyToTicket(h.db, staff(st), tk.id, "late", [], fx)).rejects.toThrow("closed");
     expect((await msgs(tk.id)).length).toBe(before);
     await h.db.update(s.tickets).set({ status: "open" } as never).where(eq(s.tickets.id, tk.id));
@@ -110,6 +114,7 @@ describe("status, rating, priority, category, owner", () => {
   it("resolve stamps closedAt, notes the change, emails the customer once, and the customer can rate", async () => {
     const c = await user(); const st = await user("admin");
     const { order } = await seedOrder(h.db, "active");
+    await h.db.update(s.orders).set({ userId: c.id } as never).where(eq(s.orders.id, order.id));
     const clearLookOut = vi.fn(async () => {}); const lookOut = vi.fn(async () => {});
     const tk = await t.createTicket(h.db, cust(c), { ...input, orderId: order.id });
     await expect(t.rateTicket(h.db, cust(c), tk.id, 5)).rejects.toThrow("once it's completed");
@@ -151,10 +156,23 @@ describe("status, rating, priority, category, owner", () => {
 
   it("a staff member outside the ticket's organizations sees it as not found", async () => {
     const c = await user(); const st = await user("admin");
-    const tk = await t.createTicket(h.db, cust(c), input);
-    const assertStaffSees = async () => { throw new (await import("@foundry/commons")).NotFoundError("Ticket not found"); };
-    await expect(t.readTicketForStaff(h.db, staff(st), tk.id, { assertStaffSees })).rejects.toThrow("Ticket not found");
-    await expect(t.changeStatus(h.db, staff(st), tk.id, "closed", { assertStaffSees })).rejects.toThrow("Ticket not found");
+    const { org } = await seedOrder(h.db, "active");
+    const tk = await t.createTicket(h.db, cust(c), input, { defaultOrgId: async () => org.id });
+    const elsewhere = staff(st, ["org_other"]);
+    await expect(t.readTicketForStaff(h.db, elsewhere, tk.id)).rejects.toThrow("Ticket not found");
+    await expect(t.changeStatus(h.db, elsewhere, tk.id, "closed")).rejects.toThrow("Ticket not found");
+    await expect(t.readTicketForStaff(h.db, staff(st, []), tk.id)).rejects.toThrow("Ticket not found");
+    expect((await t.readTicketForStaff(h.db, staff(st, [org.id]), tk.id)).id).toBe(tk.id);
+  });
+
+  it("a ticket cannot be raised on someone else's order", async () => {
+    const c = await user(); const other = await user();
+    const { order: theirs } = await seedOrder(h.db, "active");
+    await h.db.update(s.orders).set({ userId: other.id } as never).where(eq(s.orders.id, theirs.id));
+    const lookOut = vi.fn(async () => {});
+    await expect(t.createTicket(h.db, cust(c), { ...input, orderId: theirs.id }, { lookOut })).rejects.toThrow("Order not found");
+    expect(lookOut).not.toHaveBeenCalled();
+    expect(await h.db.select().from(s.tickets).where(eq(s.tickets.raisedBy, c.id))).toHaveLength(0);
   });
 });
 
@@ -178,8 +196,9 @@ describe("reads", () => {
     expect(await t.statusCounts(h.db, { from: now + 10_000 }, "all")).toEqual([]);
 
     const { order } = await seedOrder(h.db, "active");
+    await h.db.update(s.orders).set({ userId: c.id } as never).where(eq(s.orders.id, order.id));
     expect(await t.customerOrder(h.db, { raisedBy: c.id, orderId: order.id }, "all")).toMatchObject({ publicId: order.id });
-    expect(await t.customerOrder(h.db, { raisedBy: c.id, orderId: null }, "all")).toBeUndefined();
+    expect(await t.customerOrder(h.db, { raisedBy: c.id, orderId: null }, "all")).toMatchObject({ publicId: order.id });
   });
 
   it("pages the queue with search, owner and overdue filters over the same rows", async () => {
@@ -187,7 +206,7 @@ describe("reads", () => {
     const old = await t.createTicket(h.db, cust(c), { ...input, subject: "Zebra stale" }, { now: 1_000 });
     const fresh = await t.createTicket(h.db, cust(c), { ...input, subject: "Zebra fresh" }, { now: 2_000_000_000_000 });
     const now = 2_000_000_100_000;
-    await t.assignTicket(h.db, staff(st), fresh.id, st.id, { now });
+    await t.assignTicket(h.db, staff(st), fresh.id, st.id, { now, assertReassign: async () => {} });
     const page = (o: Partial<Parameters<typeof t.listQueuePage>[2]> = {}) => t.listQueuePage(h.db, undefined, { page: { page: 0, size: 10 }, visible: "all", q: "zebra", ...o }, now);
     const all = await page();
     expect(all.total).toBe(2);

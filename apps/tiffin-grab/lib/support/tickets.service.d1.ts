@@ -15,7 +15,7 @@ import { ONGOING } from "@/lib/orders/status";
 import { isStaffRole } from "@/lib/roles";
 import { STAFF_TURN_STATUSES, STATUS_LABEL } from "@/lib/support/ticket-status";
 import { categoryLabel, isValidPair, subcategoryLabel, type TicketCategoryValue } from "@/lib/support/ticket-taxonomy";
-import { orgScope, type Visible } from "@/lib/tenant/org-scope";
+import { orgScope, sees, type Visible } from "@/lib/tenant/org-scope";
 
 export type TicketRow = typeof s.tickets.$inferSelect;
 export type TicketStatus = TicketRow["status"];
@@ -24,19 +24,19 @@ export type TicketPriority = TicketRow["priority"];
 export type TicketMessageAuthor = (typeof s.ticketMessages.$inferSelect)["authorType"];
 export type QueueSortColumn = "subject" | "customer" | "category" | "status" | "owner" | "priority" | "lastMessage" | "created";
 
-/** The signed-in user, resolved by the caller (the session and the `ticket` permission live outside the DB code). */
-export type TicketActor = { id: string; isStaff: boolean; /** Staff only: holds `ticket:write`. */ canWrite?: boolean };
+/** The signed-in user, resolved by the caller. Staff carry the organizations they may see: there is no way to build a staff actor without them. */
+export type TicketActor =
+  | { id: string; isStaff: false }
+  | { id: string; isStaff: true; /** Holds `ticket:write`. */ canWrite?: boolean; visible: Visible };
 
 export type StaffAlert = { organizationId: string | null; /** Set: one staff member (the owner). Unset: the staff of the organization. */ recipientId?: string; event: string; title: string; body: string; href: string; data: Record<string, unknown>; dedupeKey: string };
 
 /**
  * What the PG service did beside its writes, kept out of the DB code: staff alerts and the live inbox ping (in-app notices and the feed
- * are Relay's on D1), the order look-out flag, the visibility check for staff, and the audit trail.
+ * are Relay's on D1), the order look-out flag, and the audit trail.
  */
 export type TicketEffects = {
   now?: number;
-  /** Throws NotFoundError for a ticket outside the staff member's organizations. */
-  assertStaffSees?: (ticket: { organizationId: string | null }) => Promise<void>;
   defaultOwner?: (actorId: string) => Promise<string | null>;
   defaultOrgId?: () => Promise<string | null>;
   staffAlert?: (a: StaffAlert) => Promise<void>;
@@ -79,15 +79,21 @@ async function loadTicket(db: Db, id: string): Promise<TicketRow> {
 }
 
 /** Trust boundary: a customer may only touch their own tickets; staff are limited to their organizations. */
-async function assertAccess(actor: TicketActor, ticket: TicketRow, fx: TicketEffects): Promise<void> {
-  if (actor.isStaff) await fx.assertStaffSees?.(ticket);
+function assertAccess(actor: TicketActor, ticket: TicketRow): void {
+  if (actor.isStaff) assertStaffSees(actor.visible, ticket);
   else if (ticket.raisedBy !== actor.id) throw new ForbiddenError();
 }
 
-async function staffTicket(db: Db, actor: TicketActor, id: string, fx: TicketEffects): Promise<TicketRow> {
+/** Staff see a ticket only inside their organizations; a hidden one reads as not found. A ticket with no organization is visible only to "all". */
+function assertStaffSees(visible: Visible, ticket: { organizationId: string | null }): void {
+  if (visible === "all") return;
+  if (ticket.organizationId == null || !sees(visible, ticket.organizationId)) throw new NotFoundError("Ticket not found");
+}
+
+async function staffTicket(db: Db, actor: TicketActor, id: string): Promise<TicketRow> {
   if (!actor.isStaff) throw new ForbiddenError();
   const ticket = await loadTicket(db, id);
-  await fx.assertStaffSees?.(ticket);
+  assertStaffSees(actor.visible, ticket);
   return ticket;
 }
 
@@ -113,8 +119,10 @@ export async function createTicket(db: Db, actor: TicketActor, input: CreateTick
   // A ticket belongs to its order's client; one with no order belongs to the default client.
   let organizationId: string | null = null;
   if (input.orderId != null) {
-    const [o] = await db.select({ organizationId: s.orders.organizationId }).from(s.orders).where(eq(s.orders.id, input.orderId)).limit(1);
-    organizationId = o?.organizationId ?? null;
+    // Only the actor's own order: a ticket must not borrow another customer's order (its client, its look-out flag, its details).
+    const [o] = await db.select({ organizationId: s.orders.organizationId }).from(s.orders).where(and(eq(s.orders.id, input.orderId), eq(s.orders.userId, actor.id))).limit(1);
+    if (!o) throw new NotFoundError("Order not found");
+    organizationId = o.organizationId;
   }
   organizationId ??= (await fx.defaultOrgId?.()) ?? null;
 
@@ -136,7 +144,7 @@ export async function createTicket(db: Db, actor: TicketActor, input: CreateTick
 export async function setOpeningAttachments(db: Db, actor: TicketActor, id: string, attachments: Attachment[], fx: TicketEffects = {}): Promise<void> {
   if (attachments.length === 0) return;
   const ticket = await loadTicket(db, id);
-  await assertAccess(actor, ticket, fx);
+  assertAccess(actor, ticket);
   const [opening] = await db.select({ id: s.ticketMessages.id }).from(s.ticketMessages)
     .where(and(eq(s.ticketMessages.ticketId, ticket.id), eq(s.ticketMessages.authorType, "customer"))).orderBy(asc(s.ticketMessages.createdAt), sql`rowid`).limit(1);
   if (!opening) throw new NotFoundError("Opening message not found");
@@ -146,7 +154,7 @@ export async function setOpeningAttachments(db: Db, actor: TicketActor, id: stri
 /** Refuses unless the caller may add to this ticket's thread. Resolved and closed tickets are locked for everyone: staff reopen first. */
 export async function assertCanReply(db: Db, actor: TicketActor, id: string, fx: TicketEffects = {}): Promise<TicketRow> {
   const ticket = await loadTicket(db, id);
-  await assertAccess(actor, ticket, fx);
+  assertAccess(actor, ticket);
   if (actor.isStaff && !actor.canWrite) throw new ForbiddenError();
   if (ticket.status === "resolved" || ticket.status === "closed") throw new ForbiddenError("This ticket is closed. Ask staff to reopen it to continue.");
   return ticket;
@@ -208,7 +216,7 @@ export async function replyToTicket(db: Db, actor: TicketActor, id: string, body
 }
 
 export async function changeStatus(db: Db, actor: TicketActor, id: string, toStatus: TicketStatus, fx: TicketEffects = {}): Promise<{ previous: TicketStatus }> {
-  const ticket = await staffTicket(db, actor, id, fx);
+  const ticket = await staffTicket(db, actor, id);
   const previous = ticket.status;
   if (previous === toStatus) return { previous };
   const isClosed = (st: TicketStatus) => st === "resolved" || st === "closed";
@@ -237,7 +245,7 @@ export async function changeStatus(db: Db, actor: TicketActor, id: string, toSta
 /** The customer's 1-5 star feedback on their own chat, once staff have resolved it. Re-rating replaces it. */
 export async function rateTicket(db: Db, actor: TicketActor, id: string, stars: number, note?: string | null, fx: TicketEffects = {}): Promise<void> {
   const ticket = await loadTicket(db, id);
-  await assertAccess(actor, ticket, fx);
+  assertAccess(actor, ticket);
   if (actor.isStaff) throw new ForbiddenError("Only the customer can rate their chat");
   if (ticket.status !== "resolved" && ticket.status !== "closed") throw new ValidationError("You can rate this chat once it's completed");
   if (!Number.isInteger(stars) || stars < 1 || stars > 5) throw new ValidationError("Pick 1 to 5 stars");
@@ -248,10 +256,10 @@ export async function rateTicket(db: Db, actor: TicketActor, id: string, stars: 
   await audited(fx, ticket.id, "update", { rating: stars });
 }
 
-/** `ownerId` is already resolved to an assignable staff member; `assertReassign` is the caller's "may reassign" flag check, run only for an already-owned ticket. */
-export async function assignTicket(db: Db, actor: TicketActor, id: string, ownerId: string, fx: TicketEffects & { assertReassign?: () => Promise<void> } = {}): Promise<void> {
-  const ticket = await staffTicket(db, actor, id, fx);
-  if (ticket.currentOwner) await fx.assertReassign?.();
+/** `ownerId` is already resolved to an assignable staff member; `assertReassign` is the caller's "may reassign" flag check, required, run only for an already-owned ticket. */
+export async function assignTicket(db: Db, actor: TicketActor, id: string, ownerId: string, fx: TicketEffects & { assertReassign: () => Promise<void> }): Promise<void> {
+  const ticket = await staffTicket(db, actor, id);
+  if (ticket.currentOwner) await fx.assertReassign();
   const at = nowOf(fx);
   await commit(db, [
     guard("EXISTS (SELECT 1 FROM tickets WHERE id = ? AND current_owner IS ?)", [ticket.id, ticket.currentOwner]),
@@ -261,7 +269,7 @@ export async function assignTicket(db: Db, actor: TicketActor, id: string, owner
 }
 
 export async function setPriority(db: Db, actor: TicketActor, id: string, priority: TicketPriority, fx: TicketEffects = {}): Promise<void> {
-  const ticket = await staffTicket(db, actor, id, fx);
+  const ticket = await staffTicket(db, actor, id);
   const previous = ticket.priority;
   if (previous === priority) return;
   const at = nowOf(fx);
@@ -276,7 +284,7 @@ export async function setPriority(db: Db, actor: TicketActor, id: string, priori
 /** Analytics read these columns live, so a reclassified pair shows on the next refresh with no backfill. */
 export async function setCategory(db: Db, actor: TicketActor, id: string, category: TicketCategoryValue, subcategory: string, fx: TicketEffects = {}): Promise<void> {
   if (!isValidPair(category, subcategory)) throw new ValidationError("Pick a valid category and sub-category");
-  const ticket = await staffTicket(db, actor, id, fx);
+  const ticket = await staffTicket(db, actor, id);
   if (ticket.category === category && ticket.subcategory === subcategory) return;
   const at = nowOf(fx);
   await commit(db, [
@@ -292,12 +300,12 @@ export const readTicket = loadTicket;
 /** One ticket for whoever may see it. */
 export async function readAccessibleTicket(db: Db, actor: TicketActor, id: string, fx: TicketEffects = {}): Promise<TicketRow> {
   const ticket = await loadTicket(db, id);
-  await assertAccess(actor, ticket, fx);
+  assertAccess(actor, ticket);
   return ticket;
 }
 
 export async function readTicketForStaff(db: Db, actor: TicketActor, id: string, fx: TicketEffects = {}): Promise<TicketRow> {
-  return staffTicket(db, actor, id, fx);
+  return staffTicket(db, actor, id);
 }
 
 /** The customer's recent chats, for the ticket page's side list: only in the clients the viewer sees. */
@@ -324,7 +332,7 @@ export const listTicketsForCustomer = (db: Db, userId: string) =>
 
 export async function listMessages(db: Db, actor: TicketActor, id: string, fx: TicketEffects = {}) {
   const ticket = await loadTicket(db, id);
-  await assertAccess(actor, ticket, fx);
+  assertAccess(actor, ticket);
   const rows = await db.select().from(s.ticketMessages).where(eq(s.ticketMessages.ticketId, ticket.id)).orderBy(asc(s.ticketMessages.createdAt), sql`rowid`);
   if (actor.isStaff) return rows;
   // Customers never learn which staff member handles them: assignment notes name the owner, and priority is internal. Only status changes stay.
