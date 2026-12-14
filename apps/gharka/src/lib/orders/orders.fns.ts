@@ -5,7 +5,7 @@ import { depsFor } from "../deps";
 import { read, refusing, WRITE } from "../guarded.fns";
 import { startWindow, toIso } from "../plan-builder";
 import { validate } from "../schemas";
-import { createDeliveryOptionsService } from "../delivery-options/service";
+import { createOrderPeriodsService } from "../delivery-options/service";
 import { createDiscountService } from "../discounts/service";
 import { createSettingsService } from "../settings/service";
 import { createOrderSchema, dayActionSchema, orderIdSchema, orderListSchema } from "./schemas";
@@ -43,7 +43,7 @@ export const newOrderDataFn = createServerFn({ method: "GET" }).handler(() =>
     const db = depsFor(env).db;
     const rules = await rulesFor(actor.organizationId);
     const pricing = createDiscountService(db, actor.organizationId);
-    const [customers, addresses, mealSizes, discounts, maxDiscountPct, options] = await Promise.all([
+    const [customers, addresses, mealSizes, discounts, maxDiscountPct, periods] = await Promise.all([
       db.all<{ id: string; name: string; phone: string | null }>(sql`SELECT id, name, phone FROM customers WHERE organization_id = ${actor.organizationId} ORDER BY name COLLATE NOCASE`),
       db.all<{ id: string; customer_id: string; label: string; area: string; is_default: number }>(
         sql`SELECT id, customer_id, label, area, is_default FROM customer_addresses WHERE organization_id = ${actor.organizationId} ORDER BY is_default DESC, created_at`,
@@ -51,7 +51,7 @@ export const newOrderDataFn = createServerFn({ method: "GET" }).handler(() =>
       svc(actor.organizationId).mealSizes(),
       pricing.active(toIso(startWindow(new Date(), rules).today)),
       pricing.cap(),
-      createDeliveryOptionsService(db, actor.organizationId).list(),
+      createOrderPeriodsService(db, actor.organizationId).list(),
     ]);
     return {
       customers,
@@ -60,8 +60,7 @@ export const newOrderDataFn = createServerFn({ method: "GET" }).handler(() =>
       discounts,
       maxDiscountPct,
       rules,
-      frequencies: options.frequencies.filter((f) => f.active),
-      durations: options.durations.filter((d) => d.active).map((d) => d.days),
+      periods: periods.filter((p) => p.active),
       earliest: toIso(startWindow(new Date(), rules).earliest),
     };
   }),

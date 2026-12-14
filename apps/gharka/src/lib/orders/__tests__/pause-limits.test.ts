@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { beforeAll, beforeEach, expect, test } from "vitest";
-import { actorOf, ALL_MEALS, mealSizeStmts, TEST_ORG } from "../../../../test/helpers";
+import { actorOf, ALL_MEALS, mealSizeStmts, TEST_ORG, days as bought } from "../../../../test/helpers";
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
 import { createSettingsService } from "../../settings/service";
@@ -61,7 +61,7 @@ beforeEach(async () => {
     env.DB.prepare("insert into users (id, name, email, status, created_at, updated_at) values ('usr_o', 'Olive', 'o@x.io', 'active', ?, ?)").bind(NOW, NOW),
     env.DB.prepare("insert into customers (id, created_at, updated_at, organization_id, name, phone) values ('cus_a', ?, ?, ?, 'Asha', '0501234567')").bind(NOW, NOW, TEST_ORG),
   ]);
-  const made = await svc().create({ customerId: "cus_a", mealSizeId: "msz_full", meals: ALL_MEALS, days: 6, startDate: "2026-12-09" }, owner);
+  const made = await svc().create({ customerId: "cus_a", mealSizeId: "msz_full", meals: ALL_MEALS, ...bought(6), startDate: "2026-12-09" }, owner);
   if (!made.ok) throw new Error(made.code);
   orderId = made.id;
 });

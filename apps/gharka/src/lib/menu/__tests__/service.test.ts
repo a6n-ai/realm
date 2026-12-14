@@ -81,6 +81,8 @@ beforeEach(async () => {
     orgStmt(),
   ]);
   await importCatalogue(TEST_ORG);
+  // The seeded periods sell every weekday; these tests set the delivery days in Settings.
+  await run("delete from duration_packages");
 });
 
 /** One released Tuesday with Asha's delivery still open to changes. */

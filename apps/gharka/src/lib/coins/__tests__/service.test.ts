@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { beforeAll, beforeEach, expect, test } from "vitest";
-import { actorOf, ALL_MEALS, insertOrg, mealSizeStmts, TEST_ORG } from "../../../../test/helpers";
+import { actorOf, ALL_MEALS, insertOrg, mealSizeStmts, TEST_ORG, days } from "../../../../test/helpers";
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
 import { createOrderService } from "../../orders/service";
@@ -47,7 +47,7 @@ beforeEach(async () => {
 
 // 6 days of msz_full = AED 540. Each `week` is its own window, so one customer can hold several.
 const STARTS = ["2026-12-09", "2026-12-16", "2026-12-23", "2026-12-30"];
-const input = (customerId: string, week = 0, useCoins = false) => ({ customerId, mealSizeId: "msz_full", meals: ALL_MEALS, days: 6, startDate: STARTS[week]!, useCoins });
+const input = (customerId: string, week = 0, useCoins = false) => ({ customerId, mealSizeId: "msz_full", meals: ALL_MEALS, ...days(6), startDate: STARTS[week]!, useCoins });
 const create = async (customerId = "cus_a", week = 0, useCoins = false) => {
   const res = await orders().create(input(customerId, week, useCoins), owner);
   if (!res.ok) throw new Error(res.code);

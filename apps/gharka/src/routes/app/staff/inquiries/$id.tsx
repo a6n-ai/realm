@@ -140,7 +140,7 @@ function InquiryPage() {
         badge={<Badge variant={i.stage === "lost" ? "outline" : "secondary"}>{STAGE_LABEL[i.stage]}</Badge>}
         actions={
           <div className="flex flex-wrap gap-2">
-            <EstimateButton name={i.name} initial={{ plan: i.planInterest ?? undefined, portion: i.tierInterest ?? undefined, days: i.daysInterest ?? undefined }} />
+            <EstimateButton name={i.name} initial={{ plan: i.planInterest ?? undefined, portion: i.tierInterest ?? undefined }} />
             {data.canUpdate && !closed ? (
               <Button variant="outline" onClick={() => setStaging(true)}>
                 Change stage
@@ -216,7 +216,7 @@ function InquiryPage() {
         <NewOrderDialog
           customerId={converting}
           inquiryId={i.id}
-          prefill={{ planKey: i.planInterest, tier: i.tierInterest, days: i.daysInterest, start: i.preferredStart }}
+          prefill={{ planKey: i.planInterest, tier: i.tierInterest, start: i.preferredStart }}
           onClose={() => setConverting(null)}
           onCreated={(id) => void goTo({ to: "/app/staff/orders/$id", params: { id } })}
         />

@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { beforeAll, beforeEach, expect, test } from "vitest";
-import { actorOf, ALL_MEALS, mealSizeStmts, orgStmt, TEST_ORG } from "../../../../test/helpers";
+import { actorOf, ALL_MEALS, mealSizeStmts, orgStmt, TEST_ORG, days } from "../../../../test/helpers";
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
 import { createOrderService } from "../../orders/service";
@@ -65,7 +65,7 @@ test("convert: customer from the lead, then the order marks it converted, once",
   const customerId = cus.ok ? cus.id : "";
   // Asking again reuses the same customer.
   expect(await svc().customerFor(id, owner)).toEqual({ ok: true, id: customerId });
-  const order = { customerId, mealSizeId: "msz_full", meals: ALL_MEALS, days: 6, startDate: "2026-12-09", inquiryId: id };
+  const order = { customerId, mealSizeId: "msz_full", meals: ALL_MEALS, ...days(6), startDate: "2026-12-09", inquiryId: id };
   const res = await orders().create(order, owner);
   expect(res.ok).toBe(true);
   const i = await svc().get(id);

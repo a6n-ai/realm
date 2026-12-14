@@ -9,8 +9,8 @@ const PLAN = "/plan?";
 const isClash = (e: unknown) => /UNIQUE constraint failed/i.test(String((e as { cause?: unknown })?.cause ?? e));
 
 /** Stores a link to the plan builder filled in with these picks, and returns its code. */
-export async function createEstimateLink(db: CrmDb, organizationId: string, { plan, portion, meals, freq, days }: EstimateChoices, actor: Actor, code = makeCode): Promise<string> {
-  const target = PLAN + new URLSearchParams({ plan, portion, meals, ...(freq && { freq }), days: String(days), step: "3" });
+export async function createEstimateLink(db: CrmDb, organizationId: string, { plan, portion, meals, period, set, count }: EstimateChoices, actor: Actor, code = makeCode): Promise<string> {
+  const target = PLAN + new URLSearchParams({ plan, portion, meals, ...(period && { period }), ...(set && { set }), ...(count && { n: String(count) }), step: "3" });
   for (let attempt = 1; ; attempt++) {
     const next = code();
     try {

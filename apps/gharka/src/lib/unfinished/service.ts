@@ -2,7 +2,8 @@ import { newId } from "@foundry/database";
 import { sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import type { EstimateChoices } from "../estimate/schemas";
-import { createDeliveryOptionsService } from "../delivery-options/service";
+import { createOrderPeriodsService } from "../delivery-options/service";
+import { daySetLabel, resolvePick } from "../order-periods/period";
 import { createMealTimeService } from "../meal-times/service";
 import { pickLabel } from "../orders/meal-pick";
 import { createOrderService } from "../orders/service";
@@ -27,13 +28,15 @@ export type UnfinishedRow = EstimateChoices & {
 export function createDraftService(db: CrmDb, org: string, now: () => number = Date.now) {
   return {
     /** A customer with an order waiting for staff has not dropped out, so nothing is kept for them. */
-    async save(customerId: string, { plan, portion, meals, freq, days }: EstimateChoices): Promise<void> {
+    async save(customerId: string, { plan, portion, meals, ...pick }: EstimateChoices): Promise<void> {
+      const sold = resolvePick(await createOrderPeriodsService(db, org).list(), pick);
+      if (!sold) return;
       const at = now();
-      await db.run(sql`INSERT INTO checkout_drafts (id, created_at, updated_at, organization_id, customer_id, plan, portion, meals, freq, days)
-        SELECT ${newId("drf")}, ${at}, ${at}, ${org}, ${customerId}, ${plan}, ${portion}, ${meals}, ${freq ?? null}, ${days}
+      await db.run(sql`INSERT INTO checkout_drafts (id, created_at, updated_at, organization_id, customer_id, plan, portion, meals, days, period_id, period_count, weekdays)
+        SELECT ${newId("drf")}, ${at}, ${at}, ${org}, ${customerId}, ${plan}, ${portion}, ${meals}, ${sold.days}, ${sold.period.id}, ${sold.count}, ${pick.set}
         WHERE NOT EXISTS (SELECT 1 FROM orders WHERE organization_id = ${org} AND customer_id = ${customerId} AND status = 'pending')
         ON CONFLICT (organization_id, customer_id) DO UPDATE SET plan = excluded.plan, portion = excluded.portion, meals = excluded.meals,
-          freq = excluded.freq, days = excluded.days, updated_at = excluded.updated_at, dismissed_at = NULL`);
+          days = excluded.days, period_id = excluded.period_id, period_count = excluded.period_count, weekdays = excluded.weekdays, updated_at = excluded.updated_at, dismissed_at = NULL`);
     },
 
     async list({ page }: { page: number }, may: readonly string[]): Promise<{ rows: UnfinishedRow[]; total: number; page: number; pages: number }> {
@@ -41,23 +44,29 @@ export function createDraftService(db: CrmDb, org: string, now: () => number = D
       const where = sql`d.organization_id = ${org} AND d.dismissed_at IS NULL AND d.updated_at < ${at - QUIET_MS} AND d.updated_at > ${at - KEPT_MS}`;
       const [count] = await db.all<{ total: number }>(sql`SELECT count(*) AS total FROM checkout_drafts d WHERE ${where}`);
       const { offset, ...paged } = pageAt(count!.total, page, UNFINISHED_PAGE);
-      const found = await db.all<Omit<UnfinishedRow, "picked" | "totalAed" | "freq"> & { freq: string | null; planName: string; sizeName: string | null }>(sql`
-        SELECT d.id, d.customer_id AS customerId, c.name AS customerName, ${may.includes("customer:read") ? sql`c.phone` : sql`NULL`} AS phone, d.plan, d.portion, d.meals, d.freq, d.days, d.updated_at AS updatedAt, coalesce(p.name, d.plan) AS planName, z.name AS sizeName
+      const found = await db.all<Omit<UnfinishedRow, "picked" | "totalAed" | "period" | "set" | "count"> & { period: string | null; set: string | null; count: number | null; planName: string; sizeName: string | null }>(sql`
+        SELECT d.id, d.customer_id AS customerId, c.name AS customerName, ${may.includes("customer:read") ? sql`c.phone` : sql`NULL`} AS phone, d.plan, d.portion, d.meals, d.period_id AS period, d.weekdays AS "set", d.period_count AS count, d.updated_at AS updatedAt, coalesce(p.name, d.plan) AS planName, z.name AS sizeName
         FROM checkout_drafts d JOIN customers c ON c.id = d.customer_id LEFT JOIN plans p ON p.organization_id = d.organization_id AND p.key = d.plan
         LEFT JOIN portion_sizes z ON z.organization_id = d.organization_id AND z.key = d.portion
         WHERE ${where} ORDER BY d.updated_at DESC, d.id LIMIT ${UNFINISHED_PAGE} OFFSET ${offset}`);
-      const [prices, times, { frequencies }] = await Promise.all([
+      const [prices, times, periods] = await Promise.all([
         createOrderService(db, org, now).prices(found),
         createMealTimeService(db, org).list(),
-        createDeliveryOptionsService(db, org).list(),
+        createOrderPeriodsService(db, org).list(),
       ]);
       const labels = new Map(times.map((t) => [t.key, t.label]));
-      const rows = found.map(({ planName, sizeName, freq, ...d }, i) => ({
-        ...d,
-        freq: freq ?? undefined,
-        picked: [planName, sizeName, pickLabel(labels, d.meals), `${d.days} days`, frequencies.find((f) => f.id === freq)?.name].filter(Boolean).join(", "),
-        totalAed: prices[i]!,
-      }));
+      const rows = found.map(({ planName, sizeName, period, set, count, ...d }, i) => {
+        const label = periods.find((p) => p.id === period)?.label;
+        const bought = label && set && `${label}, ${daySetLabel(set.split(","))}, x${count}`;
+        return {
+          ...d,
+          period: period ?? undefined,
+          set: set ?? undefined,
+          count: count ?? undefined,
+          picked: [planName, sizeName, pickLabel(labels, d.meals), bought].filter(Boolean).join(", "),
+          totalAed: prices[i]!,
+        };
+      });
       return { rows, total: count!.total, ...paged };
     },
 

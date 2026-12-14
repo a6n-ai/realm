@@ -4,7 +4,8 @@ import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
 import { coinSpend, coinSync, createCoinService } from "../coins/service";
 import { phoneNeedle } from "../customers/phone";
-import { createDeliveryOptionsService } from "../delivery-options/service";
+import { createOrderPeriodsService } from "../delivery-options/service";
+import { type PeriodPick, resolvePick, setKey } from "../order-periods/period";
 import { priceOrder } from "../discounts/pricing";
 import { createDiscountService } from "../discounts/service";
 import { addDays, fromIso, isDeliveryDay, startWindow, toIso } from "../plan-builder";
@@ -141,6 +142,17 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
 
   const allTimes = (times: MealTime[]) => times.map((t) => t.key);
 
+  const periods = () => createOrderPeriodsService(db, org).list();
+
+  const priceFor = async (mealSizeId: string, sold: NonNullable<ReturnType<typeof resolvePick>>, meals: string[]) => {
+    const discounts = createDiscountService(db, org);
+    const [[m], rules, maxPct] = await Promise.all([sellable(sql`m.id = ${mealSizeId}`), discounts.active(await today()), discounts.cap()]);
+    if (!m || !isValidPick(m.times, meals)) return null;
+    const key = pickKey(m.times, meals);
+    const pricePerDay = m.prices[key];
+    return { planKey: m.plan_key, planName: m.plan_name, tier: m.tier, meals: key, pricePerDay, ...priceOrder(pricePerDay, sold.days, rules, { periodId: sold.period.id, mealSizeId, maxPct }) };
+  };
+
   const timeLabels = async () => new Map((await mealTimes.list()).map((t) => [t.key, t.label]));
 
   const select = (t: string) => sql`SELECT o.*, w.name AS owner_name, c.name AS customer_name, c.phone AS customer_phone, coalesce(p.name, o.plan_key) AS plan_name, coalesce(z.name, '') AS size_name,
@@ -246,43 +258,36 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       }));
     },
 
-    /** Price a meal size on the server: the client never sends money. Null when it or the pick cannot be sold. */
-    async quote(mealSizeId: string, days: number, frequencyId: string | undefined, meals: string[]) {
-      const discounts = createDiscountService(db, org);
-      const [[m], rules, maxPct] = await Promise.all([sellable(sql`m.id = ${mealSizeId}`), discounts.active(await today()), discounts.cap()]);
-      if (!m || !isValidPick(m.times, meals)) return null;
-      const key = pickKey(m.times, meals);
-      const pricePerDay = m.prices[key];
-      return { planKey: m.plan_key, planName: m.plan_name, tier: m.tier, meals: key, pricePerDay, ...priceOrder(pricePerDay, days, rules, { periodId: frequencyId, mealSizeId, maxPct }) };
+    /** Price a meal size on the server: the client never sends money or a day count. Null when it or the pick cannot be sold. */
+    async quote(mealSizeId: string, pick: PeriodPick, meals: string[]) {
+      const sold = resolvePick(await periods(), pick);
+      return sold && priceFor(mealSizeId, sold, meals);
     },
 
     /** Today's total in AED for several picks, read once; null where that pick is not sold. */
-    async prices(picks: { plan: string; portion: string; meals: string; freq: string | null; days: number }[]): Promise<(number | null)[]> {
+    async prices(picks: { plan: string; portion: string; meals: string; period?: string | null; set?: string | null; count?: number | null }[]): Promise<(number | null)[]> {
       const discounts = createDiscountService(db, org);
-      const [sizes, rules, maxPct, { frequencies }] = await Promise.all([sellable(), discounts.active(await today()), discounts.cap(), createDeliveryOptionsService(db, org).list()]);
-      const onSale = frequencies.filter((f) => f.active);
+      const [sizes, rules, maxPct, onSale] = await Promise.all([sellable(), discounts.active(await today()), discounts.cap(), periods()]);
       return picks.map((p) => {
         const m = sizes.find((s) => s.plan_key === p.plan && s.tier === p.portion);
         const meals = p.meals.split(",");
-        const frequency = onSale.find((f) => f.id === p.freq);
-        if (!m || !isValidPick(m.times, meals) || ((onSale.length || p.freq) && !frequency)) return null;
-        return priceOrder(m.prices[pickKey(m.times, meals)], p.days, rules, { periodId: frequency?.id, mealSizeId: m.id, maxPct }).total / 100;
+        const sold = resolvePick(onSale, { period: p.period ?? undefined, set: p.set ?? undefined, count: p.count ?? undefined });
+        if (!m || !sold || !isValidPick(m.times, meals)) return null;
+        return priceOrder(m.prices[pickKey(m.times, meals)], sold.days, rules, { periodId: sold.period.id, mealSizeId: m.id, maxPct }).total / 100;
       });
     },
 
     /** `waiting`: a customer's own order. It has no delivery days, so nothing is cooked until staff start it. */
     async create(input: CreateOrderInput, actor: Actor, { waiting = false } = {}): Promise<OrderResult> {
-      const { frequencies } = await createDeliveryOptionsService(db, org).list();
-      const onSale = frequencies.filter((f) => f.active);
-      const frequency = onSale.find((f) => f.id === input.frequencyId);
-      if ((onSale.length || input.frequencyId) && !frequency) return { ok: false, code: "invalid" };
-      const rules = orderRules(await rulesNow(), frequency?.weekdays);
+      const sold = resolvePick(await periods(), { period: input.periodId, set: setKey(input.weekdays), count: input.count });
+      if (!sold) return { ok: false, code: "invalid" };
+      const rules = orderRules(await rulesNow(), sold.codes);
       const start = fromIso(input.startDate);
       if (!isDeliveryDay(start, rules)) return { ok: false, code: "invalid" };
       if (start < startWindow(new Date(now()), rules).earliest) return { ok: false, code: "start_too_soon" };
       const [customer] = await db.all<{ id: string }>(sql`SELECT id FROM customers WHERE id = ${input.customerId} AND organization_id = ${org}`);
       if (!customer) return { ok: false, code: "not_found" };
-      const price = await this.quote(input.mealSizeId, input.days, frequency?.id, input.meals);
+      const price = await priceFor(input.mealSizeId, sold, input.meals);
       if (!price) return { ok: false, code: "invalid" };
 
       const [address] = await db.all<Raw>(sql`SELECT id, building, street, area, emirate, instructions FROM customer_addresses
@@ -302,7 +307,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
         leadOwner = lead.owner_id;
       }
 
-      const dates = deliveryDates(input.startDate, input.days, rules);
+      const dates = deliveryDates(input.startDate, sold.days, rules);
       // One running plan per customer at a time: two would put two deliveries on the same days.
       const [clash] = await db.all<{ id: string }>(sql`SELECT d.order_id AS id FROM deliveries d JOIN orders o ON o.id = d.order_id
         WHERE o.customer_id = ${input.customerId} AND o.organization_id = ${org} AND o.status = 'active' AND d.status = 'scheduled'
@@ -322,10 +327,10 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       const free = waiting ? sql`NOT EXISTS (SELECT 1 FROM orders WHERE organization_id = ${org} AND customer_id = ${input.customerId} AND status = 'pending')` : sql`1 = 1`;
       const insert = sql`INSERT INTO orders (id, created_at, created_by, updated_at, updated_by, organization_id, customer_id, plan_key, tier, meals, days, delivery_weekdays, start_date,
             price_per_day, discount_pct, discount, total, coins_used, coin_discount, status, payment_status, address_id, address_text, notes, source, owner_id, meal_size_id, vat_bps)
-          SELECT ${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${input.customerId}, ${price.planKey}, ${price.tier}, ${price.meals}, ${input.days}, ${frequency ? JSON.stringify(frequency.weekdays) : null},
+          SELECT ${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${input.customerId}, ${price.planKey}, ${price.tier}, ${price.meals}, ${sold.days}, ${JSON.stringify(sold.codes)},
             ${input.startDate}, ${price.pricePerDay}, ${price.discountPct}, ${price.discount}, ${total}, ${spend.coins}, ${spend.discount}, ${waiting ? "pending" : "active"}, 'unpaid', ${(address?.id as string) ?? null}, ${addressText}, ${input.notes ?? null}, ${waiting ? "website" : "staff"}, ${ownerId}, ${input.mealSizeId}, ${vatBps}
           WHERE ${free}`;
-      const created = activity(id, actor, "created", { plan: price.planKey, tier: price.tier, meals: price.meals, days: input.days, start: input.startDate, total, discount: price.discount, coins: spend.coins, inquiry: input.inquiryId ?? null });
+      const created = activity(id, actor, "created", { plan: price.planKey, tier: price.tier, meals: price.meals, period: sold.period.label, days: sold.days, start: input.startDate, total, discount: price.discount, coins: spend.coins, inquiry: input.inquiryId ?? null });
       const coins = spend.coins ? coinSpend(org, input.customerId, id, spend.coins, { userId: actor.userId, at, when: free }) : null;
       // The guard fails the whole batch when another order took the coins since they were read.
       const write = async (statements: Parameters<typeof atomic>[1]) => {
@@ -349,7 +354,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
           (d) => sql`INSERT INTO deliveries (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, date, status, cutoff_at)
             VALUES (${newId("dlv")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${id}, ${d}, 'scheduled', ${cutoffAt(d, rules)})`,
         ),
-        emailStmt({ org, event: "order_created", key: `order_created:${id}`, customerId: input.customerId, at, vars: { planName: price.planName, days: input.days, startDate: input.startDate, total } }),
+        emailStmt({ org, event: "order_created", key: `order_created:${id}`, customerId: input.customerId, at, vars: { planName: price.planName, days: sold.days, startDate: input.startDate, total } }),
         created,
         dropDraft,
         ...(input.inquiryId

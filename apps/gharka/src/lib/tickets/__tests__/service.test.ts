@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { sql } from "drizzle-orm";
 import { beforeAll, beforeEach, expect, test } from "vitest";
-import { actorOf, ALL_MEALS, mealSizeStmts, TEST_ORG } from "../../../../test/helpers";
+import { actorOf, ALL_MEALS, mealSizeStmts, TEST_ORG, days } from "../../../../test/helpers";
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
 import { eventMail } from "../../notify/templates";
@@ -96,7 +96,7 @@ test("closing a resolved ticket and resolving it again does not mail twice", asy
 
 test("a role with tickets only sees no phone, email or orders", async () => {
   await db().run(sql`UPDATE customers SET phone = '+971500000009' WHERE id = 'cus_a'`);
-  const order = await createOrderService(db(), TEST_ORG, () => NOW).create({ customerId: "cus_a", mealSizeId: "msz_full", meals: ALL_MEALS, days: 6, startDate: "2026-12-09" }, owner);
+  const order = await createOrderService(db(), TEST_ORG, () => NOW).create({ customerId: "cus_a", mealSizeId: "msz_full", meals: ALL_MEALS, ...days(6), startDate: "2026-12-09" }, owner);
   if (!order.ok) throw new Error(order.code);
   const id = await create();
   expect(await tickets().get(id, ["ticket:read"])).toMatchObject({ customerName: "Asha", customerEmail: null, customerPhone: null, hasEmail: true });
@@ -114,7 +114,7 @@ test("a customer with no email gets none", async () => {
 
 test("the customer, order and owner must belong to this kitchen", async () => {
   expect(await tickets("org_other").create(input, owner)).toEqual({ ok: false, code: "invalid" });
-  const order = await createOrderService(db(), TEST_ORG, () => NOW).create({ customerId: "cus_b", mealSizeId: "msz_full", meals: ALL_MEALS, days: 6, startDate: "2026-12-09" }, owner);
+  const order = await createOrderService(db(), TEST_ORG, () => NOW).create({ customerId: "cus_b", mealSizeId: "msz_full", meals: ALL_MEALS, ...days(6), startDate: "2026-12-09" }, owner);
   if (!order.ok) throw new Error(order.code);
   expect(await tickets().create({ ...input, orderId: order.id }, owner)).toEqual({ ok: false, code: "invalid" });
   const id = await create({ customerId: "cus_b", orderId: order.id });

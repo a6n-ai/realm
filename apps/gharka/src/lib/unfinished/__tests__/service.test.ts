@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { beforeAll, beforeEach, expect, test } from "vitest";
-import { actorOf, ALL_MEALS, mealSizeStmts, TEST_ORG } from "../../../../test/helpers";
+import { actorOf, ALL_MEALS, mealSizeStmts, TEST_ORG, days, dayPick } from "../../../../test/helpers";
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
 import { createOrderService } from "../../orders/service";
@@ -11,12 +11,12 @@ const NOW = Date.parse("2026-12-08T06:00:00Z");
 const MIN = 60_000;
 const DAY = 24 * 60 * MIN;
 const owner = actorOf("usr_o", "Olive", "owner");
-const picks = { plan: "balanced", portion: "medium" as const, meals: ALL_MEALS.join(","), days: 6 };
+const picks = { plan: "balanced", portion: "medium" as const, meals: ALL_MEALS.join(","), ...dayPick(6) };
 const drafts = (now = NOW) => createDraftService(getDb(env), TEST_ORG, () => now);
 const later = () => drafts(NOW + 31 * MIN).list({ page: 1 }, ["customer:read"]);
 const count = async () => (await env.DB.prepare("select count(*) as n from checkout_drafts").first<{ n: number }>())!.n;
 const order = (waiting: boolean, customerId = "cus_a") =>
-  createOrderService(getDb(env), TEST_ORG, () => NOW).create({ customerId, mealSizeId: "msz_full", meals: ALL_MEALS, days: 6, startDate: "2026-12-09" }, owner, { waiting });
+  createOrderService(getDb(env), TEST_ORG, () => NOW).create({ customerId, mealSizeId: "msz_full", meals: ALL_MEALS, ...days(6), startDate: "2026-12-09" }, owner, { waiting });
 
 beforeAll(applyMigrations);
 
@@ -34,13 +34,13 @@ beforeEach(async () => {
 });
 
 test("one draft per customer, listed with its price once it has sat for half an hour and for 30 days", async () => {
-  await drafts().save("cus_a", { ...picks, days: 26 });
+  await drafts().save("cus_a", { ...picks, count: 26 });
   await drafts().save("cus_a", picks);
   expect(await count()).toBe(1);
   expect((await drafts(NOW + 29 * MIN).list({ page: 1 }, ["customer:read"])).total).toBe(0);
   expect((await drafts(NOW + 30 * DAY + MIN).list({ page: 1 }, ["customer:read"])).total).toBe(0);
   const [row] = (await later()).rows;
-  expect(row).toMatchObject({ customerId: "cus_a", customerName: "cus_a", phone: "0501234567", days: 6, totalAed: 540 });
+  expect(row).toMatchObject({ customerId: "cus_a", customerName: "cus_a", phone: "0501234567", count: 6, totalAed: 540 });
 });
 
 test("a pick that is no longer sold has no price", async () => {
@@ -94,4 +94,31 @@ test("the size in the line is its current name, and blank once the size is gone"
   expect(await picked()).toContain("Balanced, Regular, ");
   await env.DB.prepare("delete from portion_sizes where key = 'medium'").run();
   expect(await picked()).not.toMatch(/medium|regular/i);
+});
+
+test("a draft keeps period, set and count, and shows blank for a removed period", async () => {
+  await env.DB.prepare(`insert or replace into duration_packages (id, created_at, updated_at, organization_id, label, days, unit, day_sets, max_count)
+    values ('dur_week', 0, 0, ?, 'Weekly', 1, 'weeks', '[["mon","tue","wed","thu","fri"]]', 4)`).bind(TEST_ORG).run();
+  await drafts().save("cus_a", { ...picks, period: "dur_week", set: "mon,tue,wed,thu,fri", count: 2 });
+  expect(await env.DB.prepare("select period_id, period_count, weekdays, days, freq from checkout_drafts").first()).toEqual({
+    period_id: "dur_week", period_count: 2, weekdays: "mon,tue,wed,thu,fri", days: 10, freq: null,
+  });
+  let row = (await later()).rows[0];
+  expect(row).toMatchObject({ period: "dur_week", set: "mon,tue,wed,thu,fri", count: 2, totalAed: 900 });
+  expect(row.picked).toMatch(/, Weekly, Mon–Fri, x2$/);
+  await env.DB.prepare("delete from duration_packages where id = 'dur_week'").run();
+  row = (await later()).rows[0];
+  expect(row.totalAed).toBeNull();
+  expect(row.picked).not.toMatch(/Weekly|Mon–Fri|x2/);
+  // A checkout saved before order periods has none of them.
+  await env.DB.prepare("update checkout_drafts set period_id = null, period_count = null, weekdays = null").run();
+  row = (await later()).rows[0];
+  expect(row).toMatchObject({ totalAed: null });
+  expect(row.period).toBeUndefined();
+});
+
+test("a pick the period does not offer is not kept", async () => {
+  await drafts().save("cus_a", { ...picks, set: "mon" });
+  await drafts().save("cus_a", { ...picks, period: undefined });
+  expect(await count()).toBe(0);
 });

@@ -7,7 +7,7 @@ import { createEstimateLink, resolveEstimateLink } from "../link";
 import { estimateLinkSchema } from "../schemas";
 
 const db = () => getDb(env);
-const choices = { plan: "balanced", portion: "medium" as const, meals: "lunch,dinner", freq: "frq_1", days: 26 };
+const choices = { plan: "balanced", portion: "medium" as const, meals: "lunch,dinner", period: "dur_1", set: "mon,fri", count: 2 };
 const actor = actorOf("usr_est", "Staff", "owner");
 let org: string;
 
@@ -16,13 +16,18 @@ beforeAll(async () => {
   org = await insertOrg();
 });
 
-test("a link round-trips to the plan builder's last step, with only the picks in it", async () => {
+test("the link carries period, set and n, and nothing else", async () => {
   // Extra fields on the input must never reach the stored target.
   const extra = { ...choices, start: "2026-12-20", name: "Sara", phone: "0501234567" };
   const code = await createEstimateLink(db(), org, extra, actor);
   expect(code).toHaveLength(8);
   const target = await resolveEstimateLink(db(), ` ${code.toLowerCase()} `);
-  expect(target).toBe("/plan?plan=balanced&portion=medium&meals=lunch%2Cdinner&freq=frq_1&days=26&step=3");
+  expect(target).toBe("/plan?plan=balanced&portion=medium&meals=lunch%2Cdinner&period=dur_1&set=mon%2Cfri&n=2&step=3");
+});
+
+test("a checkout from before order periods still gets a link", async () => {
+  const code = await createEstimateLink(db(), org, estimateLinkSchema.parse({ plan: "balanced", portion: "medium", meals: "lunch" }), actor);
+  expect(await resolveEstimateLink(db(), code)).toBe("/plan?plan=balanced&portion=medium&meals=lunch&step=3");
 });
 
 test("unknown and malformed codes resolve to nothing", async () => {

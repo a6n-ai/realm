@@ -10,6 +10,8 @@ export type OrderPeriod = {
 export type PeriodPick = { period: string; set: string; count: number };
 
 export const MAX_PLAN_DAYS = 312;
+/** A day set as a URL, a link or a request carries it. */
+export const SET_PATTERN = /^[a-z]{3}(,[a-z]{3}){0,6}$/;
 
 export const DAY_SET_PRESETS: { label: string; codes: WeekdayCode[] }[] = [
   { label: "Mon–Fri", codes: ["mon", "tue", "wed", "thu", "fri"] },
@@ -60,4 +62,15 @@ export function defaultPick(periods: readonly OrderPeriod[], pick: Partial<Perio
   const codes = offeredSet(period, pick.set) ?? sortedWeekdays(period.daySets[0]);
   const count = offeredCount(period, pick.count) && deliveryDayCount(period, codes, pick.count) <= MAX_PLAN_DAYS ? pick.count : 1;
   return { period: period.id, set: setKey(codes), count };
+}
+
+/** The pick that buys `days` delivery days on these weekdays again; null when no period on sale does. */
+export function pickForDays(periods: readonly OrderPeriod[], codes: readonly string[], days: number): PeriodPick | null {
+  const set = setKey(codes);
+  for (const p of [...periods].sort((a, b) => a.sortOrder - b.sortOrder)) {
+    for (let count = 1; count <= p.maxCount; count++) {
+      if (resolvePick([p], { period: p.id, set, count })?.days === days) return { period: p.id, set, count };
+    }
+  }
+  return null;
 }

@@ -3,13 +3,14 @@ import { sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import { isStaffEmail } from "../auth/membership";
 import { normalizePhone } from "../customers/phone";
-import { createDeliveryOptionsService } from "../delivery-options/service";
+import { createOrderPeriodsService } from "../delivery-options/service";
+import { pickForDays, resolvePick } from "../order-periods/period";
 import { createMenuService } from "../menu/service";
 import type { PauseLimits } from "../orders/pause-limits";
 import { createOrderService, type OrderResult } from "../orders/service";
 import { codEnabled } from "../payments/cod";
 import type { AddressInput } from "../customers/schemas";
-import { DURATIONS, toIso, startWindow, } from "../plan-builder";
+import { toIso, startWindow, } from "../plan-builder";
 import { createSettingsService } from "../settings/service";
 import type { DeliveryInput, PlaceOrderInput } from "./schemas";
 
@@ -142,7 +143,8 @@ export async function saveDelivery(
 export async function myPlans(db: CrmDb, org: string, customerId: string, now: () => number = Date.now): Promise<MyPlan[]> {
   const today = toIso(startWindow(new Date(now()), await createSettingsService(db, org, now).rules()).today);
   const times = await db.all<{ key: string; label: string }>(sql`SELECT key, label FROM meal_times WHERE organization_id = ${org} ORDER BY sort_order`);
-  const rows = await db.all<Omit<MyPlan, "totalAed" | "coinDiscountAed" | "renew" | "meals"> & { total: number; coinDiscount: number; planKey: string; tier: string; meals: string }>(sql`SELECT o.id, o.address_text AS address, coalesce(p.name, o.plan_key) AS planName, o.status, o.plan_key AS planKey, o.tier, coalesce(z.name, '') AS portion, o.meals, o.days,
+  const periods = await createOrderPeriodsService(db, org).list();
+  const rows = await db.all<Omit<MyPlan, "totalAed" | "coinDiscountAed" | "renew" | "meals"> & { total: number; coinDiscount: number; planKey: string; tier: string; meals: string; weekdays: string | null }>(sql`SELECT o.id, o.address_text AS address, coalesce(p.name, o.plan_key) AS planName, o.status, o.plan_key AS planKey, o.tier, coalesce(z.name, '') AS portion, o.meals, o.days, o.delivery_weekdays AS weekdays,
       o.payment_status AS paymentStatus, o.start_date AS startDate, o.total, o.coin_discount AS coinDiscount, o.vat_bps AS vatBps,
       max(d.date) AS lastDate, min(CASE WHEN d.date >= ${today} THEN d.date END) AS nextDate, count(CASE WHEN d.date >= ${today} THEN 1 END) AS remaining
     FROM orders o
@@ -151,15 +153,17 @@ export async function myPlans(db: CrmDb, org: string, customerId: string, now: (
     LEFT JOIN deliveries d ON d.order_id = o.id AND d.status = 'scheduled'
     WHERE o.customer_id = ${customerId} AND o.organization_id = ${org}
     GROUP BY o.id ORDER BY o.start_date DESC`);
-  return rows.map(({ total, coinDiscount, planKey, tier, meals, days, ...r }) => {
+  return rows.map(({ total, coinDiscount, planKey, tier, meals, days, weekdays, ...r }) => {
     const picked = meals.split(",");
+    const again = weekdays ? pickForDays(periods, JSON.parse(weekdays) as string[], days) : null;
     return {
       ...r,
       days,
       meals: times.filter((t) => picked.includes(t.key)).map((t) => t.label),
       totalAed: total / 100,
       coinDiscountAed: coinDiscount / 100,
-      renew: new URLSearchParams({ plan: planKey, portion: tier, meals, days: String(days) }).toString(),
+      // With no period that sells the same again, `days` makes the plan page say the choices changed.
+      renew: new URLSearchParams({ plan: planKey, portion: tier, meals, ...(again ? { period: again.period, set: again.set, n: String(again.count) } : { days: String(days) }) }).toString(),
     };
   });
 }
@@ -184,14 +188,14 @@ const ownedOrder = async (db: CrmDb, org: string, customerId: string, orderId: s
 
 /**
  * A cash on delivery order from the public stepper. It waits for staff to start it; price, plan and
- * address come from the server, and only a length on sale is taken.
+ * address come from the server, and only an order period on sale is taken.
  */
 export async function placeOrder(db: CrmDb, org: string, customerId: string, user: LinkUser, input: PlaceOrderInput, now: () => number = Date.now): Promise<OrderResult> {
-  const [cod, profile, { durations }] = await Promise.all([codEnabled(db, org), profileOf(db, org, customerId), createDeliveryOptionsService(db, org).list()]);
-  const on = durations.filter((d) => d.active).map((d) => d.days);
-  if (!cod || !profile.phone || !profile.address || !(on.length ? on : DURATIONS.map((d) => d.days)).includes(input.days)) return { ok: false, code: "invalid" };
+  const [cod, profile, periods] = await Promise.all([codEnabled(db, org), profileOf(db, org, customerId), createOrderPeriodsService(db, org).list()]);
+  const sold = resolvePick(periods, input);
+  if (!cod || !profile.phone || !profile.address || !sold) return { ok: false, code: "invalid" };
   const actor = { userId: user.id, name: user.name, organizationId: org, role: "customer", permissions: [] };
-  return createOrderService(db, org, now).create({ customerId, mealSizeId: input.mealSizeId, days: input.days, startDate: input.start, frequencyId: input.freq, meals: input.meals, useCoins: input.useCoins }, actor, { waiting: true });
+  return createOrderService(db, org, now).create({ customerId, mealSizeId: input.mealSizeId, periodId: sold.period.id, weekdays: sold.codes, count: sold.count, startDate: input.start, meals: input.meals, useCoins: input.useCoins }, actor, { waiting: true });
 }
 
 /** One of this customer's own orders with every delivery day; null for anyone else's. Cut-offs and staff ids stay on the server. */

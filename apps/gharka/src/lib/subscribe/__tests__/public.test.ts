@@ -1,13 +1,13 @@
 import { env } from "cloudflare:test";
 import { beforeAll, beforeEach, expect, test } from "vitest";
-import { actorOf, clearCatalogueStmts, importCatalogue, insertOrg, mealSizeStmts, TEST_ORG } from "../../../../test/helpers";
+import { actorOf, clearCatalogueStmts, importCatalogue, insertOrg, mealSizeStmts, TEST_ORG, days, dayPick, dayPeriodStmt } from "../../../../test/helpers";
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
 import { createCatalogService } from "../../catalog/service";
-import { createDeliveryOptionsService } from "../../delivery-options/service";
 import { createOrderService } from "../../orders/service";
 import { createPortionSizeService } from "../../portion-sizes/service";
 import { publicOffer, publicQuote } from "../public";
+import { quoteSchema } from "../schemas";
 
 const owner = actorOf("usr_o", "Olive", "owner");
 
@@ -26,16 +26,16 @@ beforeEach(async () => {
     ...clearCatalogueStmts(),
     ...mealSizeStmts(NOW),
     env.DB.prepare("delete from discounts"),
-    env.DB.prepare("delete from delivery_frequencies"),
     env.DB.prepare("delete from duration_packages"),
+    dayPeriodStmt(),
     env.DB.prepare("insert or ignore into users (id, name, email, status, created_at, updated_at) values ('usr_o', 'Olive', 'o@x.io', 'active', 0, 0)"),
     env.DB.prepare("insert into discounts (id, created_at, updated_at, organization_id, label, min_days, pct) values ('dsc_w', ?, ?, ?, 'Week', 6, 1000)").bind(NOW, NOW, TEST_ORG),
   ]);
 });
 
 test("the public price is the staff price", async () => {
-  const staff = await createOrderService(db(), TEST_ORG, clock).quote("msz_full", 6, undefined, meals);
-  const shown = await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_full", days: 6, meals }, clock);
+  const staff = await createOrderService(db(), TEST_ORG, clock).quote("msz_full", dayPick(6), meals);
+  const shown = await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_full", ...dayPick(6), meals }, clock);
   expect(shown?.totalAed).toBe(staff!.total / 100);
   expect(shown).toEqual({ pricePerDayAed: 90, discountAed: 54, discountLabel: "Week", totalAed: 486, vatBps: 0 });
 });
@@ -43,25 +43,24 @@ test("the public price is the staff price", async () => {
 test("a switched-off meal size is neither offered nor priced", async () => {
   const offer = await publicOffer(db(), TEST_ORG, clock);
   expect(offer.sizes.map((s) => s.id).sort()).toEqual(["msz_full"]);
-  expect(await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_off", days: 6, meals }, clock)).toBeNull();
+  expect(await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_off", ...dayPick(6), meals }, clock)).toBeNull();
 });
 
-test("the usual lengths are offered until the kitchen sets its own", async () => {
-  expect((await publicOffer(db(), TEST_ORG, clock)).durations).toEqual([3, 6, 26, 52]);
+test("the offer carries only the active periods", async () => {
+  await env.DB.prepare(`insert into duration_packages (id, created_at, updated_at, organization_id, label, active) values ('dur_off', 0, 0, ?, 'Old', 0)`).bind(TEST_ORG).run();
+  expect((await publicOffer(db(), TEST_ORG, clock)).periods.map((p) => p.id)).toEqual(["dur_day"]);
 });
 
-test("a named duration is offered under its name", async () => {
-  await createDeliveryOptionsService(db(), TEST_ORG).saveDuration({ days: 12, label: "2 weeks" }, owner);
-  expect((await publicOffer(db(), TEST_ORG, clock)).durationLabels[12]).toBe("2 weeks");
-});
-
-test("a frequency is required once one is on sale, and an unknown one is refused", async () => {
-  expect(await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_full", days: 6, freq: "frq_x", meals }, clock)).toBeNull();
-  await env.DB.prepare("insert into delivery_frequencies (id, created_at, updated_at, organization_id, key, name, days_per_week, weekdays) values ('frq_a', 0, 0, ?, 'a', 'A', 2, ?)")
-    .bind(TEST_ORG, JSON.stringify(["mon", "tue"]))
-    .run();
-  expect(await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_full", days: 6, meals }, clock)).toBeNull();
-  expect(await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_full", days: 6, freq: "frq_a", meals }, clock)).not.toBeNull();
+test("quote recomputes days on the server", async () => {
+  await env.DB.prepare(`insert into duration_packages (id, created_at, updated_at, organization_id, label, days, unit, day_sets, max_count)
+    values ('dur_week', 0, 0, ?, 'Weekly', 1, 'weeks', '[["mon","tue","wed","thu","fri"]]', 4)`).bind(TEST_ORG).run();
+  const pick = { mealSizeId: "msz_full", period: "dur_week", set: "mon,tue,wed,thu,fri", count: 2, meals };
+  const sent = quoteSchema.parse({ ...pick, days: 1 });
+  expect(sent).not.toHaveProperty("days");
+  // Ten days at 90, less the 10% from six days up.
+  expect((await publicQuote(db(), TEST_ORG, sent, clock))?.totalAed).toBe(810);
+  for (const bad of [{ period: "dur_x" }, { set: "mon,tue" }, { count: 5 }])
+    expect(await publicQuote(db(), TEST_ORG, { ...pick, ...bad }, clock), JSON.stringify(bad)).toBeNull();
 });
 
 test("a full day shows the plan's own calories and picture from the catalogue", async () => {
@@ -73,8 +72,8 @@ test("a full day shows the plan's own calories and picture from the catalogue", 
 });
 
 test("fewer meals cost less, and a part day adds up its own recipes, not the plan's target", async () => {
-  expect((await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_full", days: 6, meals: ["lunch", "dinner"] }, clock))?.pricePerDayAed).toBe(45);
-  expect(await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_full", days: 6, meals: ["lunch"] }, clock)).toBeNull();
+  expect((await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_full", ...dayPick(6), meals: ["lunch", "dinner"] }, clock))?.pricePerDayAed).toBe(45);
+  expect(await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_full", ...dayPick(6), meals: ["lunch"] }, clock)).toBeNull();
   const [size] = (await publicOffer(db(), TEST_ORG, clock)).sizes;
   expect(size.prices["lunch,dinner"]).toBe(45);
   // The fixture has no recipes, so a part day adds up to nothing while the full day keeps the plan's target.
@@ -120,7 +119,7 @@ test("a switched-off size is not sold even while a plan ticks it", async () => {
   // Written past the service, which refuses this while the meal size is on sale.
   await run("update portion_sizes set active = 0 where key = 'small'");
   expect(await tiers()).toEqual(["medium"]);
-  expect(await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_small", days: 6, meals }, clock)).toBeNull();
+  expect(await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_small", ...dayPick(6), meals }, clock)).toBeNull();
 });
 
 test("a fourth size sells end to end", async () => {
@@ -138,11 +137,12 @@ test("a fourth size sells end to end", async () => {
   const offer = await publicOffer(db(), org, clock);
   const xl = offer.sizes.find((s) => s.planKey === "balanced" && s.tier === "xl")!;
   expect(xl).toMatchObject({ sizeName: "XL", scale: 130 });
-  const pick = { mealSizeId: xl.id, days: 6, freq: offer.frequencies[0]?.id, meals: xl.times.map((t) => t.key) };
+  const week = offer.periods.find((p) => p.label === "Weekly")!;
+  const pick = { mealSizeId: xl.id, period: week.id, set: "mon,tue,wed,thu,fri,sat", count: 1, meals: xl.times.map((t) => t.key) };
   expect((await publicQuote(db(), org, pick, clock))?.pricePerDayAed).toBe(120);
 
   await env.DB.prepare("insert into customers (id, created_at, updated_at, organization_id, name) values ('cus_xl', 0, 0, ?, 'Xl')").bind(org).run();
-  const made = await createOrderService(db(), org, clock).create({ customerId: "cus_xl", mealSizeId: xl.id, meals: pick.meals, days: 6, frequencyId: pick.freq, startDate: "2026-12-09" }, owner);
+  const made = await createOrderService(db(), org, clock).create({ customerId: "cus_xl", mealSizeId: xl.id, meals: pick.meals, periodId: week.id, weekdays: days(1).weekdays, count: 1, startDate: "2026-12-09" }, owner);
   expect(made).toMatchObject({ ok: true });
   expect(await env.DB.prepare("select tier from orders where customer_id = 'cus_xl'").first()).toEqual({ tier: "xl" });
 });

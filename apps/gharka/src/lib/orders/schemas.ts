@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { WEEKDAY_CODES } from "../rules";
 
 export const ORDER_TABS = ["active", "pending", "upcoming", "ended", "cancelled", "all"] as const;
 export type OrderTab = (typeof ORDER_TABS)[number];
@@ -12,10 +13,10 @@ export const createOrderSchema = z.object({
   mealSizeId: z.string().min(1).max(64),
   // Meal time keys.
   meals: z.array(z.string().min(1).max(32)).max(12),
-  // Which weekdays it delivers; required once the kitchen has an active frequency.
-  frequencyId: z.string().min(1).max(64).optional(),
-  // A trial is 3; two months is 52. Staff may sell any length in between.
-  days: z.coerce.number().int().min(1).max(312),
+  // The order period, the weekday set of it and how many: the server derives the day count.
+  periodId: z.string().min(1).max(64),
+  weekdays: z.array(z.enum(WEEKDAY_CODES)).min(1).max(7),
+  count: z.coerce.number().int().min(1).max(312),
   startDate: isoDate,
   addressId: z.string().min(1).optional(),
   // Set when the order converts a lead; the lead is marked converted with it.

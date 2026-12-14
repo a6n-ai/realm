@@ -2,6 +2,7 @@ import { Button, buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
 import { Coins } from "lucide-react";
 import { useEffect, useState } from "react";
+import type { PeriodPick } from "../../lib/order-periods/period";
 import type { Profile } from "../../lib/subscribe/customer";
 import { overlapFn, placeOrderFn } from "../../lib/subscribe/me.fns";
 import { coinsText } from "../../lib/coins/offer-text";
@@ -30,7 +31,7 @@ function Amount({ label, value, saving }: { label: string; value: string; saving
 }
 
 /** Step 6. Cash on delivery places an order that staff then approve; card stays locked until Stripe is connected and tested. */
-export function Review({ profile, cod, mealSizeId, meals, days, start, freq, homeUrl, quote, coins, onPickDate, onEdit }: { profile: Profile; cod: boolean; mealSizeId?: string; meals: string; days: number; start: string; freq?: string; homeUrl: string; quote: (Quote & { coinsAed?: number }) | null | undefined; coins: ReturnType<typeof useUsableCoins>; onPickDate: () => void; onEdit: () => void }) {
+export function Review({ profile, cod, mealSizeId, meals, pick, start, homeUrl, quote, coins, onPickDate, onEdit }: { profile: Profile; cod: boolean; mealSizeId?: string; meals: string; pick: PeriodPick; start: string; homeUrl: string; quote: (Quote & { coinsAed?: number }) | null | undefined; coins: ReturnType<typeof useUsableCoins>; onPickDate: () => void; onEdit: () => void }) {
   const [clash, setClash] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [placed, setPlaced] = useState(false);
@@ -41,7 +42,7 @@ export function Review({ profile, cod, mealSizeId, meals, days, start, freq, hom
     setPlacing(true);
     setRefused(null);
     try {
-      const res = await placeOrderFn({ data: { mealSizeId, days, start, freq, meals: meals.split(","), useCoins: coins.on } });
+      const res = await placeOrderFn({ data: { mealSizeId, ...pick, start, meals: meals.split(","), useCoins: coins.on } });
       if (res.ok) return setPlaced(true);
       if (res.code === "coins_changed") coins.reload();
       setRefused(REFUSED[res.code] ?? "We could not place the order. Check your plan and try again.");
@@ -53,14 +54,14 @@ export function Review({ profile, cod, mealSizeId, meals, days, start, freq, hom
   }
   useEffect(() => {
     let gone = false;
-    overlapFn({ data: { days, start, freq } }).then(
+    overlapFn({ data: { ...pick, start } }).then(
       (v) => gone || setClash(v),
       () => {},
     );
     return () => {
       gone = true;
     };
-  }, [days, start, freq]);
+  }, [pick.period, pick.set, pick.count, start]);
   const a = profile.address!;
 
   if (placed) {

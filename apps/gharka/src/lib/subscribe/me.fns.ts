@@ -5,7 +5,8 @@ import { checkCustomerOrigin } from "../auth/actor";
 import { getSession } from "../auth/session";
 import { createCoinService } from "../coins/service";
 import { depsFor } from "../deps";
-import { createDeliveryOptionsService } from "../delivery-options/service";
+import { createOrderPeriodsService } from "../delivery-options/service";
+import { resolvePick } from "../order-periods/period";
 import { estimateLinkSchema } from "../estimate/schemas";
 import { open } from "../guarded.fns";
 import { createMenuService } from "../menu/service";
@@ -87,9 +88,9 @@ export const overlapFn = createServerFn({ method: "GET" })
       const org = user && (await siteOrgId(db));
       const customerId = org && (await linkedId(db, org, user.id));
       if (!org || !customerId) return false;
-      const [rules, { frequencies }] = await Promise.all([createSettingsService(db, org).rules(), createDeliveryOptionsService(db, org).list()]);
-      const weekdays = frequencies.find((f) => f.id === data.freq)?.weekdays;
-      return overlaps(db, org, customerId, deliveryDates(data.start, data.days, orderRules(rules, weekdays)));
+      const [rules, periods] = await Promise.all([createSettingsService(db, org).rules(), createOrderPeriodsService(db, org).list()]);
+      const sold = resolvePick(periods, data);
+      return sold ? overlaps(db, org, customerId, deliveryDates(data.start, sold.days, orderRules(rules, sold.codes))) : false;
     }),
   );
 

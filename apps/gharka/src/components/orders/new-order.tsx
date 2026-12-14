@@ -9,7 +9,8 @@ import { type FormEvent, useEffect, useState } from "react";
 import { customerCoinsFn } from "../../lib/coins/coins.fns";
 import { errorText } from "../../lib/error-copy";
 import { createOrderFn, newOrderDataFn } from "../../lib/orders/orders.fns";
-import { DURATIONS, firstDeliveryFrom, formatAed, formatDay, fromIso, isDeliveryDay, lastDelivery, toIso } from "../../lib/plan-builder";
+import { firstDeliveryFrom, formatAed, formatDay, fromIso, isDeliveryDay, lastDelivery, toIso } from "../../lib/plan-builder";
+import { daySetLabel, defaultPick, lengthLabel, resolvePick, setKey } from "../../lib/order-periods/period";
 import { pickHint, pickKey } from "../../lib/orders/meal-pick";
 import { defaultSize } from "../../lib/portion-sizes/pick";
 import { deliveryDaysLabel, orderRules } from "../../lib/rules";
@@ -19,7 +20,7 @@ import { Choice, Field } from "../customers/forms";
 import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
 
 type Data = NonNullable<Awaited<ReturnType<typeof newOrderDataFn>>>;
-export type OrderPrefill = { planKey?: string | null; tier?: string | null; days?: number | null; start?: string | null; notes?: string | null };
+export type OrderPrefill = { planKey?: string | null; tier?: string | null; start?: string | null; notes?: string | null };
 
 /** New order for a customer. Opened from Orders (pick the customer), a customer's page, or a lead (converts it). */
 export function NewOrderDialog({
@@ -66,15 +67,17 @@ function OrderForm({
   const [tier, setTier] = useState(prefill.tier ?? "");
   // Every meal time starts on; a new plan or portion turns them all on again.
   const [off, setOff] = useState<string[]>([]);
-  const [days, setDays] = useState(String(prefill.days ?? 26));
   // A lead's preferred start only if it is still possible.
   const [pickedStart, setStart] = useState(prefill.start && prefill.start >= data.earliest ? prefill.start : "");
-  const [frequencyId, setFrequencyId] = useState(data.frequencies[0]?.id ?? "");
-  const frequency = data.frequencies.find((f) => f.id === frequencyId);
-  const rules = orderRules(data.rules, frequency?.weekdays);
-  // Until staff pick one: the first day this frequency can deliver.
+  const [choice, setChoice] = useState<{ period?: string; set?: string }>({});
+  const [count, setCount] = useState("1");
+  // Null only while the kitchen sells no order period.
+  const terms = defaultPick(data.periods, choice);
+  const period = data.periods.find((p) => p.id === terms?.period);
+  const sold = resolvePick(data.periods, { ...terms, count: Number(count) });
+  const rules = orderRules(data.rules, terms?.set.split(","));
+  // Until staff pick one: the first day this set can deliver.
   const start = pickedStart || toIso(firstDeliveryFrom(fromIso(data.earliest), rules));
-  const lengths = data.durations.length ? data.durations : DURATIONS.map((d) => d.days);
   const [notes, setNotes] = useState(prefill.notes ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -89,10 +92,10 @@ function OrderForm({
   const picked = size?.times.map((t) => t.key).filter((key) => !off.includes(key)) ?? [];
   // AED a day for the pick; undefined when the pick cannot be sold.
   const dayPrice = size?.prices[pickKey(size.times, picked)];
-  const n = Number(days);
+  const n = sold?.days ?? 0;
   const validStart = Boolean(start) && isDeliveryDay(fromIso(start), rules) && start >= data.earliest;
   // Display only: the server prices the order again from the meal size.
-  const quote = size && dayPrice !== undefined && n > 0 ? priceOrder(Math.round(dayPrice * 100), n, data.discounts, { periodId: frequency?.id, mealSizeId: size.id, maxPct: data.maxDiscountPct }) : null;
+  const quote = size && dayPrice !== undefined && n > 0 ? priceOrder(Math.round(dayPrice * 100), n, data.discounts, { periodId: sold?.period.id, mealSizeId: size.id, maxPct: data.maxDiscountPct }) : null;
   const total = quote ? quote.total / 100 : null;
   const coins = useUsableCoins(customerId && total !== null ? `${customerId}:${total}` : null, () => customerCoinsFn({ data: { customerId, subtotalAed: total! } }));
 
@@ -102,9 +105,10 @@ function OrderForm({
     if (!customerId) return setError("Pick a customer.");
     if (!validStart) return setError("Start on a delivery day, on or after the earliest date.");
     if (!size) return setError("Pick a meal size.");
+    if (!sold) return setError(`Take 1 to ${period?.maxCount} of this period.`);
     setPending(true);
     try {
-      const res = await createOrderFn({ data: { customerId, mealSizeId: size.id, meals: picked, days: n, frequencyId: frequency?.id, startDate: start, addressId: address || undefined, notes, inquiryId, useCoins: coins.on } });
+      const res = await createOrderFn({ data: { customerId, mealSizeId: size.id, meals: picked, periodId: sold.period.id, weekdays: sold.codes, count: sold.count, startDate: start, addressId: address || undefined, notes, inquiryId, useCoins: coins.on } });
       if (!res.ok) {
         if (res.code === "coins_changed") coins.reload();
         return setError(errorText(new Error(res.code)));
@@ -121,6 +125,7 @@ function OrderForm({
   }
 
   if (!size) return <FormError error="No meal sizes on sale. Set them in Catalog, Meal sizes." />;
+  if (!terms || !period) return <FormError error="No order periods on sale. Set them in Settings." />;
   if (!data.customers.length && !fixedCustomer) return <FormError error="Add a customer first." />;
 
   return (
@@ -187,37 +192,39 @@ function OrderForm({
             {pickHint(size.times)}
           </p>
         </fieldset>
-        {data.frequencies.length ? (
-          <Field id="ord-frequency" label="Frequency">
-            <Choice
-              id="ord-frequency"
-              value={frequencyId}
-              onChange={(v) => {
-                setFrequencyId(v);
-                setStart("");
-              }}
-              placeholder="Frequency"
-              options={data.frequencies.map((f) => ({ value: f.id, label: f.name }))}
-            />
-          </Field>
-        ) : null}
-        <Field id="ord-days" label="Delivery days">
-          <div className="flex gap-2">
-            <Input id="ord-days" type="number" inputMode="numeric" min={1} max={312} required value={days} onChange={(e) => setDays(e.target.value)} className="w-24" />
-            <div className="flex flex-wrap gap-1">
-              {lengths.map((d) => (
-                <Button key={d} type="button" size="sm" variant={n === d ? "secondary" : "ghost"} onClick={() => setDays(String(d))}>
-                  {d}
-                </Button>
-              ))}
-            </div>
-          </div>
+        <Field id="ord-period" label="Order period">
+          <Choice
+            id="ord-period"
+            value={period.id}
+            onChange={(v) => {
+              setChoice({ ...choice, period: v });
+              setCount("1");
+              setStart("");
+            }}
+            placeholder="Order period"
+            options={data.periods.map((p) => ({ value: p.id, label: `${p.label}, ${lengthLabel(p)}` }))}
+          />
+        </Field>
+        <Field id="ord-set" label="Delivery days">
+          <Choice
+            id="ord-set"
+            value={terms.set}
+            onChange={(v) => {
+              setChoice({ period: period.id, set: v });
+              setStart("");
+            }}
+            placeholder="Delivery days"
+            options={period.daySets.map((s) => ({ value: setKey(s), label: daySetLabel(s) }))}
+          />
+        </Field>
+        <Field id="ord-count" label="How many">
+          <Input id="ord-count" type="number" inputMode="numeric" min={1} max={period.maxCount} required value={count} onChange={(e) => setCount(e.target.value)} className="w-24" />
         </Field>
         <Field id="ord-start" label="First delivery">
           <Input id="ord-start" type="date" min={data.earliest} required value={start} onChange={(e) => setStart(e.target.value)} />
         </Field>
         <div className="grid content-end gap-1 text-sm">
-          <p className="text-muted-foreground">{validStart && n > 0 ? `Last delivery ${formatDay(lastDelivery(fromIso(start), n, rules))}` : "Pick a delivery day"}</p>
+          <p className="text-muted-foreground">{validStart && n > 0 ? `${n} delivery days, last ${formatDay(lastDelivery(fromIso(start), n, rules))}` : "Pick a delivery day"}</p>
           <p className="grid justify-items-end">
             <span className="font-mono text-base tabular-nums">{total === null ? "—" : formatAed(Math.round((total - coins.offAed) * 100) / 100)}</span>
             {quote && quote.discount > 0 ? <span className="text-xs text-muted-foreground">{`${quote.discountLabel}: ${pctText(quote.discountPct)} off`}</span> : null}

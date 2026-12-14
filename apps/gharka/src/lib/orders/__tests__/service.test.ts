@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { beforeAll, beforeEach, expect, test } from "vitest";
-import { actorOf, ALL_MEALS, insertOrg, mealSizeStmts, TEST_ORG } from "../../../../test/helpers";
+import { actorOf, ALL_MEALS, insertOrg, mealSizeStmts, TEST_ORG, days, dayPick } from "../../../../test/helpers";
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
 import { createOwnerService } from "../../owners/service";
@@ -11,7 +11,7 @@ import { createOrderService } from "../service";
 const NOW = Date.parse("2026-12-08T06:00:00Z");
 const owner = actorOf("usr_o", "Olive", "owner");
 const svc = (now = NOW, org = TEST_ORG) => createOrderService(getDb(env), org, () => now);
-const base = { customerId: "cus_a", mealSizeId: "msz_full", meals: ALL_MEALS, days: 6, startDate: "2026-12-09" };
+const base = { customerId: "cus_a", mealSizeId: "msz_full", meals: ALL_MEALS, ...days(6), startDate: "2026-12-09" };
 
 beforeAll(applyMigrations);
 
@@ -102,7 +102,7 @@ test("the best active duration discount is priced on the server and kept on the 
     env.DB.prepare("insert into discounts (id, created_at, updated_at, organization_id, label, min_days, pct, active) values ('dsc_off', ?, ?, ?, 'Old', 6, 5000, 0)").bind(NOW, NOW, TEST_ORG),
   ]);
   expect((await svc().get(await create()))?.totalAed).toBe(540);
-  const month = await svc().get(await create({ days: 26, startDate: "2026-12-21" }));
+  const month = await svc().get(await create({ ...days(26), startDate: "2026-12-21" }));
   expect(month).toMatchObject({ totalAed: 2106, discountAed: 234, discountPct: 1000 });
 });
 
@@ -133,7 +133,7 @@ test("an inactive, unknown or other kitchen's meal size is refused", async () =>
   ]);
   for (const mealSizeId of ["msz_off", "msz_other", "msz_none"]) {
     expect(await svc().create({ ...base, mealSizeId }, owner), mealSizeId).toEqual({ ok: false, code: "invalid" });
-    expect(await svc().quote(mealSizeId, 6, undefined, ALL_MEALS), mealSizeId).toBeNull();
+    expect(await svc().quote(mealSizeId, dayPick(6), ALL_MEALS), mealSizeId).toBeNull();
   }
 });
 
@@ -143,51 +143,89 @@ test("the new-order form is offered the active meal sizes of active plans", asyn
   ]);
   await env.DB.prepare("update plans set active = 0").run();
   expect(await svc().mealSizes()).toEqual([]);
-  expect(await svc().quote("msz_full", 6, undefined, ALL_MEALS)).toBeNull();
+  expect(await svc().quote("msz_full", dayPick(6), ALL_MEALS)).toBeNull();
 });
 
-const frequency = (id: string, days: string[]) =>
-  env.DB.prepare("insert into delivery_frequencies (id, created_at, updated_at, organization_id, key, name, days_per_week, weekdays) values (?, 0, 0, ?, ?, ?, ?, ?)")
-    .bind(id, TEST_ORG, id, id, days.length, JSON.stringify(days))
-    .run();
+const MON_FRI = ["mon", "tue", "wed", "thu", "fri"];
+const ALL_WEEK = [...MON_FRI, "sat", "sun"];
+const period = (id: string, label: string, length: number, unit: string, sets: string[][], max: number, active = 1) =>
+  env.DB.prepare(`insert or replace into duration_packages (id, created_at, updated_at, organization_id, label, days, unit, day_sets, max_count, active)
+    values (?, 0, 0, ?, ?, ?, ?, ?, ?, ?)`).bind(id, TEST_ORG, label, length, unit, JSON.stringify(sets), max, active).run();
+const weekly = () => period("dur_week", "Weekly", 1, "weeks", [MON_FRI, ALL_WEEK], 4);
+const fiveDays = { periodId: "dur_week", weekdays: MON_FRI };
+const stored = (id: string) => env.DB.prepare("select days, delivery_weekdays from orders where id = ?").bind(id).first();
 
-test("with a frequency, deliveries and the make-up day follow its weekdays", async () => {
-  await env.DB.prepare("delete from delivery_frequencies").run();
-  await frequency("frq_mwf", ["mon", "wed", "fri"]);
-  const id = await create({ frequencyId: "frq_mwf", days: 3 });
-  let o = await svc().get(id);
+test("create stores the chosen weekdays and the derived day count", async () => {
+  await weekly();
+  // A client cannot say how many days: whatever it sends is not read.
+  const id = await create({ ...fiveDays, count: 2, days: 99 });
+  expect(await stored(id)).toEqual({ days: 10, delivery_weekdays: JSON.stringify(MON_FRI) });
+  const o = await svc().get(id);
+  expect(o?.deliveries).toHaveLength(10);
+  expect(o?.totalAed).toBe(900);
+  expect(o?.activity[0].data).toMatchObject({ period: "Weekly", days: 10 });
+});
+
+test("create refuses a set, count or inactive period not on sale", async () => {
+  await weekly();
+  await period("dur_off", "Old", 1, "weeks", [MON_FRI], 4, 0);
+  await period("dur_long", "Year", 52, "weeks", [ALL_WEEK], 4);
+  for (const over of [
+    { ...fiveDays, count: 5 },
+    { ...fiveDays, count: 0 },
+    { ...fiveDays, weekdays: ["mon", "wed"], count: 1 },
+    { periodId: "dur_off", weekdays: MON_FRI, count: 1 },
+    { periodId: "dur_nope", weekdays: MON_FRI, count: 1 },
+    { periodId: "dur_long", weekdays: ALL_WEEK, count: 1 },
+  ]) {
+    expect(await svc().create({ ...base, ...over } as never, owner), JSON.stringify(over)).toEqual({ ok: false, code: "invalid" });
+    expect(await svc().quote("msz_full", { period: over.periodId, set: over.weekdays.join(","), count: over.count }, ALL_MEALS), JSON.stringify(over)).toBeNull();
+  }
+});
+
+test("delivery dates follow the set and skip holidays", async () => {
+  await weekly();
+  await env.DB.batch([
+    env.DB.prepare("delete from holidays"),
+    env.DB.prepare("insert into holidays (id, created_at, updated_at, organization_id, date, name) values ('hol_a', 0, 0, ?, '2026-12-10', 'Closed')").bind(TEST_ORG),
+  ]);
+  const o = await svc().get(await create({ ...fiveDays, count: 1 }));
+  expect(o?.deliveries.map((d) => d.date)).toEqual(["2026-12-09", "2026-12-11", "2026-12-14", "2026-12-15", "2026-12-16"]);
+  await env.DB.prepare("delete from holidays").run();
+});
+
+test("a duration discount applies by the resulting day count", async () => {
+  await period("dur_month", "Monthly", 4, "weeks", [[...MON_FRI, "sat"]], 6);
+  await env.DB.prepare("insert into discounts (id, created_at, updated_at, organization_id, label, min_days, pct) values ('dsc_24', ?, ?, ?, 'Month', 24, 1000)").bind(NOW, NOW, TEST_ORG).run();
+  const id = await create({ periodId: "dur_month", weekdays: [...MON_FRI, "sat"], count: 1 });
+  expect((await stored(id))?.days).toBe(24);
+  expect((await svc().get(id))?.totalAed).toBe(1944);
+});
+
+test("an order delivers, and makes up a pause, on its own set of days", async () => {
+  await period("dur_mwf", "MWF", 1, "weeks", [["mon", "wed", "fri"]], 1);
+  const id = await create({ periodId: "dur_mwf", weekdays: ["fri", "mon", "wed"], count: 1 });
+  const o = await svc().get(id);
   expect(o?.deliveryWeekdays).toEqual(["mon", "wed", "fri"]);
   expect(o?.deliveries.map((d) => d.date)).toEqual(["2026-12-09", "2026-12-11", "2026-12-14"]);
   await svc().pauseDay(id, "2026-12-11", owner);
-  o = await svc().get(id);
-  expect(o?.deliveries.filter((d) => d.status === "scheduled").map((d) => d.date).at(-1)).toBe("2026-12-16");
-  await env.DB.prepare("delete from delivery_frequencies").run();
+  expect((await svc().get(id))?.deliveries.at(-1)?.date).toBe("2026-12-16");
+  expect(await svc().create({ ...base, periodId: "dur_mwf", weekdays: ["mon", "wed", "fri"], count: 1, startDate: "2026-12-24" }, owner)).toEqual({ ok: false, code: "invalid" });
 });
 
-test("a frequency is required once one is active, and the start must be one of its days", async () => {
-  await env.DB.prepare("delete from delivery_frequencies").run();
-  await frequency("frq_tts", ["tue", "thu", "sat"]);
-  expect(await svc().create(base, owner)).toEqual({ ok: false, code: "invalid" });
-  // 9 Dec is a Wednesday.
-  expect(await svc().create({ ...base, frequencyId: "frq_tts" }, owner)).toEqual({ ok: false, code: "invalid" });
-  expect((await svc().create({ ...base, frequencyId: "frq_tts", startDate: "2026-12-10" }, owner)).ok).toBe(true);
-  await env.DB.prepare("delete from delivery_frequencies").run();
-});
-
-test("an order sold before frequencies still pauses onto the kitchen's own days", async () => {
-  await env.DB.prepare("delete from delivery_frequencies").run();
-  const id = await create();
-  await frequency("frq_mwf", ["mon", "wed", "fri"]);
+test("an order with no weekdays of its own still pauses onto the kitchen's own days", async () => {
+  await weekly();
+  // 9 to 12 December, ending on a Saturday.
+  const id = await create(days(4));
+  await env.DB.prepare("update orders set delivery_weekdays = null where id = ?").bind(id).run();
   await svc().pauseDay(id, "2026-12-10", owner);
-  // Last of the six was Tue 15th; Mon-Sat gives Wed 16th, then pausing again gives Thu 17th (not Fri).
-  await svc().pauseDay(id, "2026-12-11", owner);
-  expect((await svc().get(id))?.deliveries.filter((d) => d.status === "scheduled").map((d) => d.date).slice(-2)).toEqual(["2026-12-16", "2026-12-17"]);
-  await env.DB.prepare("delete from delivery_frequencies").run();
+  // Sunday the 13th is sold now, through the Every day set, but not to this order.
+  expect((await svc().get(id))?.deliveries.at(-1)?.date).toBe("2026-12-14");
 });
 
 test("a make-up day skips the days the customer's next order already delivers", async () => {
   const first = await create();
-  await create({ startDate: "2026-12-16", days: 3 });
+  await create({ startDate: "2026-12-16", ...days(3) });
   expect(await svc().pauseDay(first, "2026-12-10", owner)).toEqual({ ok: true, id: first });
   const o = await svc().get(first);
   // The next order runs Wed 16 to Fri 18 Dec.
@@ -195,9 +233,9 @@ test("a make-up day skips the days the customer's next order already delivers", 
 });
 
 test("a paused day another order has since taken cannot be resumed", async () => {
-  const first = await create({ days: 3 });
+  const first = await create({ ...days(3) });
   await svc().pauseDay(first, "2026-12-09", owner);
-  await create({ days: 1 });
+  await create({ ...days(1) });
   expect(await svc().resumeDay(first, "2026-12-09", owner)).toEqual({ ok: false, code: "overlap" });
 });
 

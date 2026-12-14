@@ -1,6 +1,7 @@
 import { Button, type ButtonProps } from "@foundry/ui/admin/button";
 import { Checkbox } from "@foundry/ui/admin/checkbox";
 import { FormError } from "@foundry/ui/admin/form-error";
+import { Input } from "@foundry/ui/admin/input";
 import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
 import { Textarea } from "@foundry/ui/admin/textarea";
 import { toast } from "@foundry/ui/admin/toast";
@@ -11,6 +12,7 @@ import { errorText } from "../../lib/error-copy";
 import { createEstimateLinkFn } from "../../lib/estimate/estimate.fns";
 import { estimateMessage } from "../../lib/estimate/message";
 import { vatText } from "../../lib/vat";
+import { daySetLabel, lengthLabel, resolvePick, setKey } from "../../lib/order-periods/period";
 import { pickHint, pickKey, pickLabel } from "../../lib/orders/meal-pick";
 import { formatAed } from "../../lib/plan-builder";
 import { changedPicks, type ChoiceSearch, type Offer, sizeFor, withDefaults } from "../../lib/subscribe/choices";
@@ -46,10 +48,10 @@ function EstimateDialog({ initial, name, onClose }: Prefill & { onClose: () => v
 
   return (
     <ResponsiveDialog open onOpenChange={(o) => !o && onClose()} title="Estimate" description="The same price the customer sees in the plan builder.">
-      {offer?.sizes.length ? (
+      {offer?.sizes.length && offer.periods.length ? (
         <EstimateForm offer={offer} initial={initial} name={name} />
       ) : offer ? (
-        <FormError error="No meal sizes on sale. Set them in Catalog, Meal sizes." />
+        <FormError error={offer.sizes.length ? "No order periods on sale. Set them in Settings." : "No meal sizes on sale. Set them in Catalog, Meal sizes."} />
       ) : error ? (
         <FormError error={error} />
       ) : (
@@ -69,15 +71,16 @@ function EstimateForm({ offer, initial = {}, name }: Prefill & { offer: Offer })
   const picked = (choice.meals ?? c.meals!).split(",");
   const meals = pickKey(times, picked);
   const size = sizeFor(offer.sizes, { ...c, meals });
-  const quote = useQuote(size?.id, c.days, c.freq, meals);
+  const quote = useQuote(size?.id, c, meals);
+  const sold = resolvePick(offer.periods, c);
 
-  const key = `${size?.id}:${c.days}:${c.freq}:${meals}`;
+  const key = `${size?.id}:${c.period}:${c.set}:${c.count}:${meals}`;
   const [manual, setManual] = useState<{ key: string; text?: string; error?: string }>();
   const made = useRef<{ key: string; url: Promise<string> }>(undefined);
   // One stored link per set of picks, however often it is copied.
   function linkFor() {
     if (made.current?.key !== key) {
-      const url = createEstimateLinkFn({ data: { plan: c.plan!, portion: c.portion!, meals, freq: c.freq, days: c.days! } }).then((r) => {
+      const url = createEstimateLinkFn({ data: { plan: c.plan!, portion: c.portion!, meals, period: c.period, set: c.set, count: c.count } }).then((r) => {
         if (typeof r !== "string") throw new Error(r.code);
         return r;
       });
@@ -95,7 +98,7 @@ function EstimateForm({ offer, initial = {}, name }: Prefill & { offer: Offer })
     const text = linkFor().then((link) =>
       kind === "link"
         ? link
-        : estimateMessage({ name: name ?? undefined, planName: size!.planName, portion: size!.sizeName, meals: pickLabel(new Map(times.map((t) => [t.key, t.label])), meals), days: c.days!, totalAed: quote!.totalAed, vatBps: quote!.vatBps, link }),
+        : estimateMessage({ name: name ?? undefined, planName: size!.planName, portion: size!.sizeName, meals: pickLabel(new Map(times.map((t) => [t.key, t.label])), meals), days: sold!.days, totalAed: quote!.totalAed, vatBps: quote!.vatBps, link }),
     );
     try {
       // Safari only copies from the tap itself, so the clipboard gets the promise, not the finished text.
@@ -148,19 +151,20 @@ function EstimateForm({ offer, initial = {}, name }: Prefill & { offer: Offer })
             {pickHint(times)}
           </p>
         </fieldset>
-        {offer.frequencies.length ? (
-          <Field id="est-freq" label="Delivery">
-            <Choice id="est-freq" value={c.freq!} onChange={(freq) => setChoice({ ...choice, freq })} placeholder="Delivery" options={offer.frequencies.map((f) => ({ value: f.id, label: f.name }))} />
-          </Field>
-        ) : null}
-        <Field id="est-days" label="Days">
+        <Field id="est-period" label="Order period">
           <Choice
-            id="est-days"
-            value={String(c.days)}
-            onChange={(days) => setChoice({ ...choice, days: Number(days) })}
-            placeholder="Days"
-            options={offer.durations.map((d) => ({ value: String(d), label: offer.durationLabels[d] ? `${d} days (${offer.durationLabels[d]})` : `${d} days` }))}
+            id="est-period"
+            value={c.period!}
+            onChange={(period) => setChoice({ ...choice, period })}
+            placeholder="Order period"
+            options={offer.periods.map((p) => ({ value: p.id, label: `${p.label}, ${lengthLabel(p)}` }))}
           />
+        </Field>
+        <Field id="est-set" label="Delivery days">
+          <Choice id="est-set" value={c.set!} onChange={(set) => setChoice({ ...choice, set })} placeholder="Delivery days" options={(sold?.period.daySets ?? []).map((s) => ({ value: setKey(s), label: daySetLabel(s) }))} />
+        </Field>
+        <Field id="est-count" label="How many">
+          <Input id="est-count" type="number" inputMode="numeric" min={1} max={sold?.period.maxCount} value={c.count} onFocus={(e) => e.currentTarget.select()} onChange={(e) => setChoice({ ...choice, count: Number(e.target.value) })} className="w-24" />
         </Field>
       </div>
       <p className="grid justify-items-end" aria-live="polite">

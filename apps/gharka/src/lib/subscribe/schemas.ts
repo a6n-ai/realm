@@ -1,13 +1,19 @@
 import { z } from "zod";
 import { addressSchema } from "../customers/schemas";
+import { SET_PATTERN } from "../order-periods/period";
 import { isoDate } from "../settings/schemas";
 
 const meals = z.array(z.string().min(1).max(64)).min(1).max(20);
+// A period pick. The server derives the day count, so no request carries one.
+const period = {
+  period: z.string().min(1).max(64),
+  set: z.string().regex(SET_PATTERN),
+  count: z.coerce.number().int().min(1).max(312),
+};
 
 export const quoteSchema = z.object({
   mealSizeId: z.string().min(1).max(64),
-  days: z.coerce.number().int().min(1).max(312),
-  freq: z.string().min(1).max(64).optional(),
+  ...period,
   meals,
 });
 export type QuoteInput = z.infer<typeof quoteSchema>;
@@ -33,17 +39,15 @@ export const changeDaySchema = z.object({ orderId: z.string().min(1).max(64), da
 // No customer and no money: the session says who, the server says how much.
 export const placeOrderSchema = z.object({
   mealSizeId: z.string().min(1).max(64),
-  days: z.coerce.number().int().min(1).max(312),
+  ...period,
   start: isoDate,
-  freq: z.string().min(1).max(64).optional(),
   meals,
   useCoins: z.boolean().optional(),
 });
 export type PlaceOrderInput = z.infer<typeof placeOrderSchema>;
 
 export const overlapSchema = z.object({
-  days: z.coerce.number().int().min(1).max(312),
+  ...period,
   // A date off the calendar would never count as a delivery day, so the date walk would not end.
   start: isoDate,
-  freq: z.string().min(1).max(64).optional(),
 });
