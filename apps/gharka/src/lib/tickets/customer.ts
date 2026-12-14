@@ -3,14 +3,20 @@ import { sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
 import { readAttachments, writeWithUploads } from "./attachments";
-import { CATEGORY_LABEL, isDone, type OpenTicketInput, type Status, SUBCATEGORIES } from "./schemas";
+import { CATEGORY_LABEL, isDone, type OpenTicketInput, type RateTicketInput, type Status, SUBCATEGORIES } from "./schemas";
 import { createTicketService, type TicketResult } from "./service";
 import type { StoredAttachment } from "./types";
 
 export const MAX_OPEN = 10;
 
 export type MyTicket = { id: string; subject: string; topic: string; category: string; subcategory: string | null; status: "open" | "answered" | "resolved"; lastMessageAt: number };
-export type MyTicketDetail = MyTicket & { messages: { id: string; mine: boolean; body: string; attachments: StoredAttachment[]; createdAt: number }[]; canReply: boolean };
+export type MyTicketDetail = MyTicket & {
+  messages: { id: string; mine: boolean; body: string; attachments: StoredAttachment[]; createdAt: number }[];
+  canReply: boolean;
+  rating: number | null;
+  ratingNote: string | null;
+  canRate: boolean;
+};
 export type OpenResult = { ok: true; id: string } | { ok: false; code: "invalid" | "too_many" };
 
 // The customer's words for staff's statuses: a reply from us is what they are waiting to read.
@@ -43,14 +49,19 @@ const ownTicket = async (db: CrmDb, org: string, customerId: string, ticketId: s
   (await db.all<{ status: Status }>(sql`SELECT status FROM tickets WHERE id = ${ticketId} AND customer_id = ${customerId} AND organization_id = ${org}`))[0];
 
 export async function myTicket(db: CrmDb, org: string, customerId: string, ticketId: string): Promise<MyTicketDetail | null> {
-  const [r] = await db.all<Row>(sql`SELECT id, subject, category, subcategory, status, last_message_at FROM tickets
-    WHERE id = ${ticketId} AND customer_id = ${customerId} AND organization_id = ${org}`);
+  const [r] = await db.all<Row & { rating: number | null; rating_note: string | null }>(
+    sql`SELECT id, subject, category, subcategory, status, last_message_at, rating, rating_note FROM tickets
+      WHERE id = ${ticketId} AND customer_id = ${customerId} AND organization_id = ${org}`,
+  );
   if (!r) return null;
   const messages = await db.all<{ id: string; author_type: string; body: string; attachments: string | null; created_at: number }>(sql`SELECT id, author_type, body, attachments, created_at FROM ticket_messages
     WHERE ticket_id = ${ticketId} AND organization_id = ${org} AND internal = 0 AND author_type IN ('customer', 'staff') ORDER BY created_at, rowid`);
   return {
     ...toTicket(r),
     canReply: !isDone(r.status),
+    rating: r.rating,
+    ratingNote: r.rating_note,
+    canRate: isDone(r.status),
     messages: messages.map((m) => ({ id: m.id, mine: m.author_type === "customer", body: m.body, attachments: readAttachments(m.attachments), createdAt: m.created_at })),
   };
 }
@@ -102,4 +113,20 @@ export async function replyToMineWithFiles(bucket: R2Bucket, db: CrmDb, org: str
   if (!own) return { ok: false as const, code: "not_found" as const };
   if (isDone(own.status)) return { ok: false as const, code: "ticket_closed" as const };
   return writeWithUploads(bucket, input.id, form, input.body, (extra) => replyToMine(db, org, customerId, user, input, now, extra));
+}
+
+/** One guarded UPDATE: only the ticket's own customer, in that org, when resolved or closed. */
+export async function rateMine(
+  db: CrmDb,
+  org: string,
+  customerId: string,
+  input: RateTicketInput,
+  now: () => number = Date.now,
+): Promise<{ ok: true } | { ok: false; code: "not_found" | "not_done" }> {
+  const res = (await db.run(
+    sql`UPDATE tickets SET rating = ${input.rating}, rating_note = ${input.note || null}, rated_at = ${now()}
+      WHERE id = ${input.id} AND customer_id = ${customerId} AND organization_id = ${org} AND status IN ('resolved', 'closed')`,
+  )) as { meta: { changes: number } };
+  if (res.meta.changes) return { ok: true };
+  return (await ownTicket(db, org, customerId, input.id)) ? { ok: false, code: "not_done" } : { ok: false, code: "not_found" };
 }

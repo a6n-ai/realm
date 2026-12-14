@@ -5,8 +5,8 @@ import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
 import { linkCustomer } from "../../subscribe/customer";
 import { createTicketService } from "../service";
-import { MAX_OPEN, myReplyTimes, myTicket, myTickets, openTicket, replyToMine } from "../customer";
-import { openTicketSchema } from "../schemas";
+import { MAX_OPEN, myReplyTimes, myTicket, myTickets, openTicket, rateMine, replyToMine } from "../customer";
+import { openTicketSchema, rateTicketSchema } from "../schemas";
 
 const NOW = Date.parse("2026-12-08T06:00:00Z");
 const db = () => getDb(env);
@@ -110,4 +110,36 @@ test("an internal note or status change does not move the reply time", async () 
   await createTicketService(db(), TEST_ORG, () => NOW + 4000).addMessage({ id: c.id, kind: "reply", body: "Other customer." }, staff);
 
   expect(await myReplyTimes(db(), TEST_ORG, me)).toEqual({ [a.id]: NOW + 1000 });
+});
+
+test("only the ticket's customer can rate once resolved or closed, re-rating replaces, and reopening keeps the rating", async () => {
+  const me = await linked(asha);
+  const other = await linked(bela);
+  const res = await openTicket(db(), TEST_ORG, me, asha.id, ask, () => NOW);
+  if (!res.ok) throw new Error(res.code);
+
+  expect((await myTicket(db(), TEST_ORG, me, res.id))?.canRate).toBe(false);
+  expect(await rateMine(db(), TEST_ORG, me, { id: res.id, rating: 5 }, () => NOW + 1000)).toEqual({ ok: false, code: "not_done" });
+
+  await createTicketService(db(), TEST_ORG, () => NOW + 2000).update({ id: res.id, status: "resolved" }, staff);
+  expect(await rateMine(db(), TEST_ORG, other, { id: res.id, rating: 5 }, () => NOW + 3000)).toEqual({ ok: false, code: "not_found" });
+  expect((await myTicket(db(), TEST_ORG, me, res.id))?.canRate).toBe(true);
+
+  expect(await rateMine(db(), TEST_ORG, me, { id: res.id, rating: 4, note: "Helpful" }, () => NOW + 4000)).toEqual({ ok: true });
+  expect(await rateMine(db(), TEST_ORG, me, { id: res.id, rating: 2, note: "Slow follow-up" }, () => NOW + 5000)).toEqual({ ok: true });
+
+  expect(await myTicket(db(), TEST_ORG, me, res.id)).toMatchObject({ rating: 2, ratingNote: "Slow follow-up", canRate: true });
+  expect(await createTicketService(db(), TEST_ORG).get(res.id, [])).toMatchObject({ rating: 2, ratingNote: "Slow follow-up", ratedAt: NOW + 5000 });
+
+  await createTicketService(db(), TEST_ORG, () => NOW + 6000).update({ id: res.id, status: "in_progress" }, staff);
+  expect(await myTicket(db(), TEST_ORG, me, res.id)).toMatchObject({ rating: 2, ratingNote: "Slow follow-up", canRate: false });
+  expect(await rateMine(db(), TEST_ORG, me, { id: res.id, rating: 5 }, () => NOW + 7000)).toEqual({ ok: false, code: "not_done" });
+  expect(await createTicketService(db(), TEST_ORG).get(res.id, [])).toMatchObject({ rating: 2, ratingNote: "Slow follow-up", ratedAt: NOW + 5000 });
+});
+
+test("rateTicketSchema allows 1 to 5 stars and refuses 0 and 6", () => {
+  expect(rateTicketSchema.safeParse({ id: "tkt_1", rating: 0 }).success).toBe(false);
+  expect(rateTicketSchema.safeParse({ id: "tkt_1", rating: 6 }).success).toBe(false);
+  expect(rateTicketSchema.safeParse({ id: "tkt_1", rating: 3.5 }).success).toBe(false);
+  expect(rateTicketSchema.parse({ id: "tkt_1", rating: 5, note: "  Great  " })).toEqual({ id: "tkt_1", rating: 5, note: "Great" });
 });

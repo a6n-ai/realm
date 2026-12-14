@@ -34,6 +34,9 @@ export type TicketDetail = TicketRow & {
   hasEmail: boolean;
   createdAt: number;
   closedAt: number | null;
+  rating: number | null;
+  ratingNote: string | null;
+  ratedAt: number | null;
   messages: TicketMessageRow[];
 };
 export type TicketResult = { ok: true; id: string } | { ok: false; code: "invalid" | "not_found" | "ticket_closed" | "ticket_changed" };
@@ -117,6 +120,9 @@ export function createTicketService(db: CrmDb, org: string, now: () => number = 
         hasEmail: !!r.customer_email,
         createdAt: r.created_at as number,
         closedAt: r.closed_at as number | null,
+        rating: r.rating as number | null,
+        ratingNote: r.rating_note as string | null,
+        ratedAt: r.rated_at as number | null,
         messages: messages.map((m) => ({
           id: m.id as string,
           authorType: m.author_type as TicketMessageRow["authorType"],

@@ -18,6 +18,7 @@ import { time } from "../../../../components/subscribe/support/parts";
 import { BubbleAttachments, FilePickerInput, PickedFiles } from "../../../../components/tickets/attachments";
 import { composerAction, toAttachments, withDayChips } from "../../../../components/tickets/chat";
 import { stopTyping, useRefreshOn } from "../../../../components/tickets/live";
+import { Stars } from "../../../../components/tickets/stars";
 import { errorText } from "../../../../lib/error-copy";
 import { CATEGORY_LABEL, type Category, isDone, type MessageKind, PRIORITIES, PRIORITY_LABEL, STATUS_LABEL, STATUSES, SUBCATEGORIES, type UpdateTicketInput } from "../../../../lib/tickets/schemas";
 import type { TicketDetail, TicketMessageRow } from "../../../../lib/tickets/service";
@@ -222,6 +223,17 @@ function TicketPage() {
               ) : null}
             </Row>
             <Row label="Opened">{when.format(t.createdAt)}</Row>
+            <Row label="Rating">
+              {t.rating != null ? (
+                <div className="flex flex-col gap-1">
+                  <span className="flex items-center gap-1.5">
+                    <Stars rating={t.rating} className="size-4" />
+                    <span aria-hidden className="text-xs text-muted-foreground">({t.rating}/5)</span>
+                  </span>
+                  {t.ratingNote ? <p className="whitespace-pre-wrap text-muted-foreground">{t.ratingNote}</p> : null}
+                </div>
+              ) : null}
+            </Row>
           </dl>
         </section>
         <Conversation key={t.id} ticket={t} canUpdate={data.canUpdate} />

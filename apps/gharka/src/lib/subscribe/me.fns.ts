@@ -17,9 +17,9 @@ import { validate } from "../schemas";
 import { createSettingsService } from "../settings/service";
 import { siteOrgId } from "../site-org";
 import { writeWithUploads } from "../tickets/attachments";
-import { myReplyTimes, myTicket, myTickets, openTicket, replyToMineWithFiles } from "../tickets/customer";
+import { myReplyTimes, myTicket, myTickets, openTicket, rateMine, replyToMineWithFiles } from "../tickets/customer";
 import { publishIf } from "../tickets/publish";
-import { openTicketFormSchema, ticketFormSchema, ticketIdSchema } from "../tickets/schemas";
+import { openTicketFormSchema, rateTicketSchema, ticketFormSchema, ticketIdSchema } from "../tickets/schemas";
 import { createDraftService } from "../unfinished/service";
 import { currentCustomer, linkedCustomer } from "./current";
 import { changeMyDay, changeMyDays, chooseMyDish, myDayMeals, linkedId, myDeliveries, myPlans, type MyPlan, overlaps, placeOrder, type Profile, profileOf, saveDelivery } from "./customer";
@@ -210,5 +210,17 @@ export const replyTicketFormFn = createServerFn({ method: "POST" })
       const { id, body } = parsed.data;
       const res = await replyToMineWithFiles(env.FILES, me.db, me.org, me.customerId, me.user, { id, body }, data);
       return publishIf(env, me.db, waitUntil, res, "customer_message", id);
+    }),
+  );
+
+export const rateTicketFn = createServerFn({ method: "POST" })
+  .validator(validate(rateTicketSchema))
+  .handler(({ data }) =>
+    open(async () => {
+      checkCustomerOrigin(env, getRequestHeaders());
+      const me = await linkedCustomer(env, getRequestHeaders());
+      if (!me) return { ok: false as const, code: "signed_out" as const };
+      const res = await rateMine(me.db, me.org, me.customerId, data);
+      return publishIf(env, me.db, waitUntil, res, "rating", data.id);
     }),
   );

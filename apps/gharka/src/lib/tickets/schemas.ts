@@ -83,6 +83,9 @@ export type MessageInput = z.output<typeof messageSchema>;
 export const updateTicketSchema = z.object({ id, status: z.enum(STATUSES).optional(), priority: z.enum(PRIORITIES).optional(), ownerId: id.nullable().optional() });
 export type UpdateTicketInput = z.output<typeof updateTicketSchema>;
 
+export const rateTicketSchema = z.object({ id, rating: z.number().int().min(1).max(5), note: z.string().trim().max(500).optional() });
+export type RateTicketInput = z.output<typeof rateTicketSchema>;
+
 // What a signed-in customer may send: no priority or owner, those are staff's to set.
 export const openTicketSchema = z.object({
   orderId: id.optional(),
