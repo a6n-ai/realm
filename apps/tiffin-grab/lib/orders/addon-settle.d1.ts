@@ -48,15 +48,22 @@ export async function settleAddonPayment(db: Db, paymentId: string, deps: AddonD
           await applyOnce(db, paymentId, `decision:applied:${d.refundCents}`, (marker) => [
             ...d.writes(marker).map((w) => ({ sql: w.sql, params: w.params })),
             ...(d.note ? [{ sql: `INSERT INTO order_activities (id, created_at, order_id, type, note) SELECT ?1, ?2, ?3, 'note', ?4 WHERE EXISTS (SELECT 1 FROM payment_effects WHERE id = ?5)`, params: [`oac_${crypto.randomUUID().slice(0, 12)}`, Date.now(), pay.order_id, d.note, marker] }] : []),
-          ]);
+          ], "decision:");
         } else {
           const text = d.kind === "refund_all" ? `Add-ons not applied (${d.why}); refunding the card` : `Add-ons paid but not applied (${d.why}) — refund needed`;
           const cents = d.kind === "refund_all" ? d.cents : 0;
           await applyOnce(db, paymentId, `decision:${d.kind}:${cents}`, (marker) => [
             { sql: `INSERT INTO order_activities (id, created_at, order_id, type, note) SELECT ?1, ?2, ?3, 'note', ?4 WHERE EXISTS (SELECT 1 FROM payment_effects WHERE id = ?5)`, params: [`oac_${crypto.randomUUID().slice(0, 12)}`, Date.now(), pay.order_id, text, marker] },
-          ]);
-          if (d.kind === "not_applied") await deps.flag(db, pay.order_id, text, `addon_not_applied:${paymentId}`);
+          ], "decision:");
         }
+      },
+    },
+    {
+      // Its own step so a crash after the decision never loses the alert; the dedupe key makes a repeat safe.
+      name: "addon_flag",
+      run: async () => {
+        const decision = await readMarker(db, paymentId, "decision");
+        if (decision?.startsWith("not_applied")) await deps.flag(db, pay.order_id, "Add-ons paid but not applied — refund needed", `addon_not_applied:${paymentId}`);
       },
     },
     {

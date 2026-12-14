@@ -108,11 +108,12 @@ export type GatedWrite = { sql: string; params: unknown[] };
  * `gate` is a SQL fragment (use it in WHERE) bound to the marker id as the LAST parameter of each write: write statements
  * must end their params with `markerId` and contain `${gate}`. Returns true when this call applied.
  */
-export async function applyOnce(db: Db, paymentId: string, step: string, writes: (markerId: string) => GatedWrite[]): Promise<boolean> {
+export async function applyOnce(db: Db, paymentId: string, step: string, writes: (markerId: string) => GatedWrite[], exclusivePrefix?: string): Promise<boolean> {
   const d1 = (db as unknown as { $client: { prepare(q: string): { bind(...v: unknown[]): unknown }; batch(s: unknown[]): Promise<{ results: unknown[] }[]> } }).$client;
   const markerId = newEffectId();
   const stmts = [
-    d1.prepare(`INSERT INTO payment_effects (id, payment_id, step, done_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (payment_id, step) DO NOTHING RETURNING id`).bind(markerId, paymentId, step, Date.now()),
+    // With an exclusive prefix only one marker of that family can ever exist for the payment, whatever its value.
+    d1.prepare(`INSERT INTO payment_effects (id, payment_id, step, done_at) SELECT ?1, ?2, ?3, ?4 WHERE (?5 IS NULL OR NOT EXISTS (SELECT 1 FROM payment_effects WHERE payment_id = ?2 AND step LIKE ?5 || '%')) ON CONFLICT (payment_id, step) DO NOTHING RETURNING id`).bind(markerId, paymentId, step, Date.now(), exclusivePrefix ?? null),
     ...writes(markerId).map((w) => d1.prepare(w.sql).bind(...w.params)),
   ];
   const [claim] = await d1.batch(stmts);

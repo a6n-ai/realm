@@ -3,6 +3,7 @@ import * as schema from "@/db/d1/schema";
 import { bindDbForTests } from "@/db/d1/client";
 import { openD1 } from "@/db/d1/spike/harness";
 import { seedOrder } from "@/db/d1/spike/seed";
+import { applyOnce } from "@/lib/payments/settle.d1";
 import { settleAddonPayment, type AddonDecision, type AddonDeps } from "../addon-settle.d1";
 
 let h: Awaited<ReturnType<typeof openD1>>;
@@ -72,6 +73,24 @@ describe("settleAddonPayment", () => {
     expect(d.decide).not.toHaveBeenCalled();
     expect(d.flag).toHaveBeenCalledTimes(1);
     expect(await n(`select count(*) n from order_addons where order_id = '${order.id}'`)).toBe(0);
+  });
+
+  it("two different decisions for one payment cannot both be recorded; the second applies nothing", async () => {
+    const { order, pay } = await seedAddon();
+    const w = (marker: string) => [{ sql: `UPDATE orders SET total = total + 1 WHERE id = ?1 AND EXISTS (SELECT 1 FROM payment_effects WHERE id = ?2)`, params: [order.id, marker] }];
+    const before = await n(`select total n from orders where id = '${order.id}'`);
+    const out = await Promise.all([applyOnce(h.db, pay.id, "decision:applied:0", w, "decision:"), applyOnce(h.db, pay.id, "decision:refund_all:3000", w, "decision:")]);
+    expect(out.filter(Boolean)).toHaveLength(1);
+    expect(await n(`select total n from orders where id = '${order.id}'`)).toBe(before + 1);
+  });
+
+  it("a not-applied decision whose alert failed is re-alerted on retry", async () => {
+    const { pay } = await seedAddon({ status: "rejected", expiresAt: 0 });
+    const d = deps(async () => { throw new Error("unused"); });
+    d.flag.mockRejectedValueOnce(new Error("relay down"));
+    await expect(settleAddonPayment(h.db, pay.id, d, { providerEventId: null })).rejects.toThrow("relay down");
+    await settleAddonPayment(h.db, pay.id, d, { providerEventId: null });
+    expect(d.flag).toHaveBeenCalledTimes(2);
   });
 
   it("refund_all asks Stripe for the whole charge once and applies nothing", async () => {
