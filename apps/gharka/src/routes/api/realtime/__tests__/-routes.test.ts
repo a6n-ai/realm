@@ -61,6 +61,16 @@ test("configured token is signed for the owner only and not cached", async () =>
   }
 });
 
+test("typing refuses a body over 4096 bytes before parsing it", async () => {
+  const body = JSON.stringify({ channel: `ticket:${ashaTicket}`, typing: true, pad: "x".repeat(4097) });
+  expect((await typing(await asAsha(), body)).status).toBe(413);
+});
+
+test("typing refuses a channel longer than 200 characters", async () => {
+  const body = JSON.stringify({ channel: `ticket:${"x".repeat(200)}`, typing: true });
+  expect((await typing(await asAsha(), body)).status).toBe(400);
+});
+
 test("stream refuses a missing channel, the signed out and another customer's ticket", async () => {
   expect((await get("", await asAsha())).status).toBe(400);
   expect((await get(`?channel=ticket:${ashaTicket}`)).status).toBe(403);

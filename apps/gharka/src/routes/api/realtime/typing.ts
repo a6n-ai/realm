@@ -14,8 +14,10 @@ export const Route = createFileRoute("/api/realtime/typing")({
         } catch {
           return new Response("Forbidden", { status: 403 });
         }
+        if (Number(request.headers.get("content-length") ?? 0) > 4096) return new Response("Payload too large", { status: 413 });
         const body = (await request.json().catch(() => null)) as { channel?: unknown; typing?: unknown } | null;
         if (!body || typeof body.channel !== "string" || !body.channel) return new Response("Missing channel", { status: 400 });
+        if (body.channel.length > 200) return new Response("Channel too long", { status: 400 });
         const grant = await authorizeChannel(env, request.headers, body.channel);
         if (!grant) return new Response("Forbidden", { status: 403 });
         const event = { type: "typing", userId: grant.userId, role: grant.role, typing: Boolean(body.typing) } as const;
