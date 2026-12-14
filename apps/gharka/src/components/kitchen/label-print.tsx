@@ -148,8 +148,10 @@ export async function downloadXlsx(file: string, sheets: Sheet[]) {
 export function downloadCsv(file: string, rows: Record<string, string | number>[]) {
   const cols = [...new Set(rows.flatMap((r) => Object.keys(r)))];
   const esc = (v: unknown) => {
-    const t = String(v ?? "");
-    return /[",\n]/.test(t) ? `"${t.replaceAll('"', '""')}"` : t;
+    // Names and notes come from customers: a leading = + - @ would run as a formula in Excel.
+    const raw = String(v ?? "");
+    const t = typeof v === "string" && /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+    return /[",\r\n]/.test(t) ? `"${t.replaceAll('"', '""')}"` : t;
   };
   const text = [cols.map(esc).join(","), ...rows.map((r) => cols.map((c) => esc(r[c])).join(","))].join("\n");
   // BOM so Excel reads Arabic and other non-Latin names correctly.
