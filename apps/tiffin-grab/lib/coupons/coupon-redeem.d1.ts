@@ -80,13 +80,20 @@ export async function redeemCoupon(db: Db, input: RedeemInput): Promise<void> {
   throw new ValidationError("Per-user redemption limit reached");
 }
 
+/** The statements that put an order's coupons back, in order (count first, then the redemptions): for a refund's own atomic batch. */
+export function releaseCouponsStmts(orderId: string): { sql: string; params: unknown[] }[] {
+  return [
+    {
+      sql: `UPDATE coupons SET redemption_count = max(redemption_count - (SELECT count(*) FROM coupon_redemptions r WHERE r.coupon_id = coupons.id AND r.order_id = ?1), 0)
+      WHERE id IN (SELECT coupon_id FROM coupon_redemptions WHERE order_id = ?1)`,
+      params: [orderId],
+    },
+    { sql: `DELETE FROM coupon_redemptions WHERE order_id = ?1`, params: [orderId] },
+  ];
+}
+
 /** Money back means the coupon goes back: the order's redemptions go and the counts free up. The ledger keeps its discount debit (append-only). */
 export async function releaseCouponsForOrder(db: Db, orderId: string): Promise<void> {
   const d1 = (db as unknown as { $client: D1Like }).$client;
-  await d1.batch([
-    d1.prepare(`
-      UPDATE coupons SET redemption_count = max(redemption_count - (SELECT count(*) FROM coupon_redemptions r WHERE r.coupon_id = coupons.id AND r.order_id = ?1), 0)
-      WHERE id IN (SELECT coupon_id FROM coupon_redemptions WHERE order_id = ?1)`).bind(orderId),
-    d1.prepare(`DELETE FROM coupon_redemptions WHERE order_id = ?1`).bind(orderId),
-  ]);
+  await d1.batch(releaseCouponsStmts(orderId).map((q) => d1.prepare(q.sql).bind(...q.params)));
 }

@@ -24,8 +24,8 @@ export type RefundSideEffects = {
   staffNotice(db: Db, input: StaffNotice): Promise<void>;
   /** Customer notice for an order (refund issued). */
   orderNotice(db: Db, orderId: string, input: OrderNotice): Promise<void>;
-  /** Coins, coupons and referral reversals that follow a full refund of a plan payment. */
-  reverseRewards(db: Db, i: { orderId: string; userId: string | null; paymentId: string; addon: boolean }): Promise<void>;
+  /** The coin, coupon and referral reversals that follow a full refund of a plan payment, as statements for the refund's own batch. */
+  reverseRewards(db: Db, i: { orderId: string; userId: string | null; paymentId: string; addon: boolean }): Promise<{ sql: string; params: unknown[] }[]>;
 };
 
 let impl: RefundSideEffects | null = null;

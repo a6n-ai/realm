@@ -1,24 +1,28 @@
 import { sql } from "drizzle-orm";
 import { ValidationError, NotFoundError } from "@foundry/commons";
 import type { Db } from "@/db/d1/client";
-import { releaseCouponsForOrder } from "@/lib/coupons/coupon-redeem.d1";
-import { reverseReferral } from "@/lib/referrals/referrals.d1";
-import { reverseCoinAward, reverseCoinRedemption } from "@/lib/wallet/wallet.d1";
+import { releaseCouponsStmts } from "@/lib/coupons/coupon-redeem.d1";
+import { reverseReferralStmts } from "@/lib/referrals/referrals.d1";
+import { reverseCoinAwardStmt, reverseCoinRedemptionStmts, type Stmt } from "@/lib/wallet/wallet.d1";
 import { completeRefund, recordRefundDelta } from "@/lib/payments/stripe-refund.d1";
 import type { RefundSideEffects } from "@/lib/payments/d1-seams";
 
 /**
- * Money back means the order's rewards go back: earned coins, spent coins, coupons, the referral. Every step is idempotent on its
- * own, so completeRefund (which runs this under the settle lease before flipping the payment) can be replayed after a crash.
+ * Money back means the order's rewards go back: earned coins, spent coins, coupons, the referral. Returned as statements, not run: the
+ * refund puts them in ONE atomic batch with the payment's refunded flip, so a reward granted while the refund runs is either reversed by
+ * that batch or refused by its own paid check, never kept. Each statement is idempotent, so a replay after a crash is a no-op.
  */
-export async function reverseRewards(db: Db, i: { orderId: string; userId: string | null; paymentId: string; addon: boolean }): Promise<void> {
-  if (i.addon || !i.userId) return;
-  await reverseCoinAward(db, { userId: i.userId, eventType: "order_activated", source: { type: "order", id: i.orderId } });
-  // Money back means coins back: a refunded order's spent coins return too.
-  await reverseCoinRedemption(db, { userId: i.userId, orderId: i.orderId });
-  await releaseCouponsForOrder(db, i.orderId);
-  await reverseReferral(db, { id: i.orderId });
+export function reverseRewardsStmts(i: { orderId: string; userId: string | null; addon: boolean }, now = Date.now()): Stmt[] {
+  if (i.addon || !i.userId) return [];
+  return [
+    reverseCoinAwardStmt({ userId: i.userId, eventType: "order_activated", source: { type: "order", id: i.orderId } }),
+    ...reverseCoinRedemptionStmts({ userId: i.userId, orderId: i.orderId, now }),
+    ...releaseCouponsStmts(i.orderId),
+    ...reverseReferralStmts(i.orderId, now),
+  ];
 }
+
+export const reverseRewards: RefundSideEffects["reverseRewards"] = async (_db, i) => reverseRewardsStmts(i);
 
 /**
  * Staff refund of a settled order outside Stripe's webhook (cash, e-transfer): books what the ledger has not yet returned, then

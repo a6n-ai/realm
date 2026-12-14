@@ -1,6 +1,6 @@
 import { makePublicId } from "@foundry/database";
 import { formatMoney } from "@foundry/commons";
-import { and, eq, ne, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import type { Db } from "@/db/d1/client";
 import { payments } from "@/db/d1/schema";
 import { fromCents } from "@/lib/money";
@@ -32,9 +32,8 @@ export async function recordRefundDelta(
 const newActivityId = makePublicId("oac");
 
 /**
- * Runs what follows a full refund, then marks the payment refunded LAST, so a crash anywhere leaves it 'paid' and the
- * next delivery of the webhook finishes the job. Every step before the flip must therefore be safe to repeat: the
- * activity is keyed by its note, the notice by its dedupeKey, and the seam's reverseRewards must be idempotent.
+ * Runs what follows a full refund. The activity and notice come first and are safe to repeat (keyed by note and dedupeKey); the reward
+ * clawback and the payment's refunded flip are one atomic batch, so a crash leaves the payment 'paid' and the next webhook delivery redoes it.
  * The guarded flip is the single winner; the return value says whether this call won it.
  */
 export async function completeRefund(
@@ -74,12 +73,12 @@ async function finish(db: Db, i: { paymentId: string; orderId: string; userId: s
   });
   // An add-on payment refund leaves the plan payment paid: the order's rewards stay.
   const addon = pay.addon != null;
-  if (!addon && i.userId) await fx.reverseRewards(db, { orderId: i.orderId, userId: i.userId, paymentId: i.paymentId, addon });
-
-  const won = await db
-    .update(payments)
-    .set({ status: "refunded" })
-    .where(and(eq(payments.id, i.paymentId), ne(payments.status, "refunded")))
-    .returning({ id: payments.id });
-  return won.length > 0;
+  const reversals = !addon && i.userId ? await fx.reverseRewards(db, { orderId: i.orderId, userId: i.userId, paymentId: i.paymentId, addon }) : [];
+  // One atomic batch: the clawback and the flip stand or fall together, and a reward granted meanwhile is either swept up here or refused by its own paid check.
+  const d1 = (db as unknown as { $client: { prepare(q: string): { bind(...v: unknown[]): unknown }; batch(s: unknown[]): Promise<{ results: unknown[] }[]> } }).$client;
+  const out = await d1.batch([
+    ...reversals.map((q) => d1.prepare(q.sql).bind(...q.params)),
+    d1.prepare(`UPDATE payments SET status = 'refunded' WHERE id = ?1 AND status != 'refunded' RETURNING id`).bind(i.paymentId),
+  ]);
+  return out[out.length - 1]!.results.length > 0;
 }

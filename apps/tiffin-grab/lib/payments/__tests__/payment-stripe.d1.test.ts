@@ -21,12 +21,14 @@ import * as schema from "@/db/d1/schema";
 import { bindDbForTests } from "@/db/d1/client";
 import { openD1 } from "@/db/d1/spike/harness";
 import { seedOrder } from "@/db/d1/spike/seed";
+import { reverseRewards } from "../reward-reversal.d1";
+import { creditCoins } from "@/lib/wallet/wallet.d1";
 import { provideSideEffects, type RefundSideEffects } from "../d1-seams";
 import { recordStripeRefund, settleStripePayment } from "../payment-stripe.d1";
 import { verifyPayment } from "@/lib/payments/verification";
 
 let h: Awaited<ReturnType<typeof openD1>>;
-const fx = { staffNotice: vi.fn(), orderNotice: vi.fn(), reverseRewards: vi.fn() } satisfies Record<keyof RefundSideEffects, ReturnType<typeof vi.fn>>;
+const fx = { staffNotice: vi.fn(), orderNotice: vi.fn(), reverseRewards: vi.fn(async () => [] as { sql: string; params: unknown[] }[]) } satisfies Record<keyof RefundSideEffects, ReturnType<typeof vi.fn>>;
 
 beforeAll(async () => {
   h = await openD1();
@@ -118,6 +120,18 @@ describe("recordStripeRefund", () => {
     expect(await ledger(pay.id)).toEqual([2000, 3000]);
     const [row] = await h.db.select().from(schema.payments).where(eq(schema.payments.id, pay.id));
     expect(row!.status).toBe("refunded");
+  });
+
+  it("the clawback and the refunded flip are one batch: a reward granted before it is reversed, one after it is refused", async () => {
+    const { order, pay } = await seedPayment("active", { status: "paid" });
+    const userId = (await h.db.select().from(schema.orders).where(eq(schema.orders.id, order.id)))[0]!.userId!;
+    fx.reverseRewards.mockImplementationOnce(reverseRewards as never);
+    await creditCoins(h.db, { userId, coins: 50, eventType: "order_activated", sourceType: "order", sourceId: order.id, memo: "x", cap: null, requirePaid: pay.id });
+    await refund(pay, "evt_batch", 5000, true);
+    const net = await h.d1.prepare(`select cast(coalesce(sum(case when direction='credit' then coins else -coins end),0) as integer) n from wallet_ledger where user_id = '${userId}'`).first<{ n: number }>();
+    expect(net!.n).toBe(0);
+    expect((await h.db.select().from(schema.payments).where(eq(schema.payments.id, pay.id)))[0]!.status).toBe("refunded");
+    expect(await creditCoins(h.db, { userId, coins: 10, eventType: "referral_friend", sourceType: "referral", sourceId: "late", memo: "x", cap: null, requirePaid: pay.id })).toBe("not_paid");
   });
 
   it("a crash after the ledger insert is finished by the replay: rewards reversed, payment refunded, one activity", async () => {
