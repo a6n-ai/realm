@@ -131,7 +131,7 @@ function OrderPeriodsPage() {
         </Panel>
         <Pager page={paged.page} pages={paged.pages} />
         </div>
-        <section aria-label="Customer preview" className="grid gap-4 rounded-lg border bg-card p-4">
+        <section aria-label="Customer preview" className="mx-4 grid gap-4 rounded-lg border bg-card p-4">
           <h2 className="text-sm font-medium text-muted-foreground">What customers see</h2>
           {preview ? <PeriodPicker periods={onSale} value={preview} onChange={setPick} /> : <p className="text-sm text-muted-foreground">Nothing is on sale.</p>}
         </section>
