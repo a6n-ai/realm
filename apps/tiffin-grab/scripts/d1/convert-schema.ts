@@ -13,7 +13,11 @@ for (const f of readdirSync(IN).filter((x) => x.endsWith(".ts"))) {
   // column builders (order matters: most specific first)
   s = s.replace(/bigint\(("[\w]+"),\s*\{\s*mode:\s*"bigint"\s*\}\)/g, "text($1)");
   s = s.replace(/bigint\(("[\w]+"),\s*\{\s*mode:\s*"number"\s*\}\)/g, "integer($1)");
-  s = s.replace(/bigserial\(("[\w]+"),[^)]*\)/g, (m) => (note(`bigserial ${m}`), m));
+  s = s.replace(/bigserial\(("[\w]+"),[^)]*\)\.primaryKey\(\)/g, 'integer($1).primaryKey({ autoIncrement: true })');
+  // SQLite UNIQUE treats NULLs as distinct; nullsNotDistinct becomes a unique index over coalesce(org, '').
+  s = s.replace(/unique\(("[\w]+")\)\.on\(t\.organizationId, (t\.\w+)\)\.nullsNotDistinct\(\)/g, 'uniqueIndex($1).on(sql`coalesce(${t.organizationId}, \'\')`, $2)');
+  s = s.replace(/\.op\("[\w]+"\)/g, "");
+  s = s.replace(/(t\.\w+)\.desc\(\)/g, "sql`${$1} desc`");
   s = s.replace(/bigint\(("[\w]+")\)/g, (m, n) => (note(`bigint without mode ${n}`), `integer(${n})`));
   s = s.replace(/boolean\(("[\w]+")\)/g, 'integer($1, { mode: "boolean" })');
   s = s.replace(/timestamp\(("[\w]+")[^)]*\)/g, 'integer($1, { mode: "timestamp_ms" })');
@@ -42,6 +46,7 @@ for (const f of readdirSync(IN).filter((x) => x.endsWith(".ts"))) {
     }
     return "";
   });
+  if (/uniqueIndex\(/.test(s)) sqliteNames.add("uniqueIndex");
   const uses = (n: string) => new RegExp(`\\b${n}\\(`).test(s);
   for (const n of ["integer", "text", "real"]) if (uses(n)) sqliteNames.add(n);
   if (/sqliteTable\(/.test(s)) sqliteNames.add("sqliteTable");

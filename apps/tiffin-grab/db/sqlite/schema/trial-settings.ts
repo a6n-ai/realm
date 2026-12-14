@@ -1,4 +1,5 @@
-import { integer, sqliteTable, text, unique } from "drizzle-orm/sqlite-core";
+import { integer, sqliteTable, text, unique, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { sql } from "drizzle-orm";
 import { updatableColumns } from "../columns";
 
 import { deliveryFrequencies } from "./catalog";
@@ -19,4 +20,4 @@ export const trialSettings = sqliteTable("trial_settings", {
   // Empty means 1.
   minUnits: integer("min_units"),
   organizationId: text("organization_id").references(() => organization.id),
-}, (t) => [unique("trial_settings_organization_category_unique").on(t.organizationId, t.foodCategory).nullsNotDistinct()]);
+}, (t) => [uniqueIndex("trial_settings_organization_category_unique").on(sql`coalesce(${t.organizationId}, '')`, t.foodCategory)]);
