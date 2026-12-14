@@ -68,6 +68,44 @@ export function plannedDeliveryRows(order: OrderRow, freq: Freq): Row[] {
 }
 
 /**
+ * Stages an order's delivery rows (and the dish picks chosen at checkout) on `cal` without committing, so a caller can ride them in the same
+ * atomic batch as its own writes. Returns the rows staged; 0 (nothing staged) when the calendar already has rows.
+ */
+export async function stageDeliveries(cal: Calendar, deps: CalendarDeps): Promise<number> {
+  if (cal.deliveries.size) return 0;
+  const order = cal.order;
+  const freq = await deps.freq(order);
+  if (!freq) throw new ValidationError("Delivery frequency not found");
+  const rows = plannedDeliveryRows(order, freq);
+  const settings = await deps.settings(order);
+  const created = rows.map((r) => cal.insert({ deliveryDate: r.deliveryDate, status: "scheduled", cutoffAt: cutoffAtFor(r.deliveryDate, settings), tiffinUnits: r.tiffinUnits, coversDates: r.coversDates ?? null }));
+
+  const draft = isQuantityOrder(order) ? order.draftDishPicks : null;
+  if (draft?.length) {
+    const env = await deps.moveEnv(order);
+    const sorted = [...created].sort((a, b) => a.deliveryDate.localeCompare(b.deliveryDate));
+    for (const [index, delivery] of sorted.entries()) {
+      const mine = draft.filter((x) => x.delivery === index);
+      if (!mine.length) continue;
+      const listed = (await env.listedDishes(delivery.deliveryDate)) ?? [];
+      // One row per dish: a dish listed twice is added up, since a duplicate row would roll back the activation.
+      const wanted = new Map<string, number>();
+      let room = delivery.tiffinUnits;
+      for (const p of mine) {
+        if (!listed.includes(p.dishId)) continue;
+        const quantity = Math.min(room, Math.max(0, Math.trunc(p.quantity) || 0));
+        if (!quantity) continue;
+        room -= quantity;
+        wanted.set(p.dishId, (wanted.get(p.dishId) ?? 0) + quantity);
+      }
+      for (const [dishId, quantity] of wanted) cal.insertPick(delivery.id, { dishId, quantity, copiedQuantity: 0, organizationId: delivery.organizationId });
+    }
+    cal.clearDraftPicks();
+  }
+  return rows.length;
+}
+
+/**
  * Writes an order's delivery rows (and the dish picks chosen at checkout) in one atomic commit. Idempotent: an order that already has rows
  * gets nothing, and two racing calls write once (the commit guard sees the other's rows).
  */
@@ -75,37 +113,8 @@ export async function materializeDeliveries(db: Db, orderId: string, deps: Calen
   return withOrderLock(orderId, async (still) => {
     const cal = await Calendar.load(db, orderId, now);
     if (!cal) throw new ValidationError("Order not found");
-    if (cal.deliveries.size) return 0;
-    const order = cal.order;
-    const freq = await deps.freq(order);
-    if (!freq) throw new ValidationError("Delivery frequency not found");
-    const rows = plannedDeliveryRows(order, freq);
-    const settings = await deps.settings(order);
-    const created = rows.map((r) => cal.insert({ deliveryDate: r.deliveryDate, status: "scheduled", cutoffAt: cutoffAtFor(r.deliveryDate, settings), tiffinUnits: r.tiffinUnits, coversDates: r.coversDates ?? null }));
-
-    const draft = isQuantityOrder(order) ? order.draftDishPicks : null;
-    if (draft?.length) {
-      const env = await deps.moveEnv(order);
-      const sorted = [...created].sort((a, b) => a.deliveryDate.localeCompare(b.deliveryDate));
-      for (const [index, delivery] of sorted.entries()) {
-        const mine = draft.filter((x) => x.delivery === index);
-        if (!mine.length) continue;
-        const listed = (await env.listedDishes(delivery.deliveryDate)) ?? [];
-        // One row per dish: a dish listed twice is added up, since a duplicate row would roll back the activation.
-        const wanted = new Map<string, number>();
-        let room = delivery.tiffinUnits;
-        for (const p of mine) {
-          if (!listed.includes(p.dishId)) continue;
-          const quantity = Math.min(room, Math.max(0, Math.trunc(p.quantity) || 0));
-          if (!quantity) continue;
-          room -= quantity;
-          wanted.set(p.dishId, (wanted.get(p.dishId) ?? 0) + quantity);
-        }
-        for (const [dishId, quantity] of wanted) cal.insertPick(delivery.id, { dishId, quantity, copiedQuantity: 0, organizationId: delivery.organizationId });
-      }
-      cal.clearDraftPicks();
-    }
+    const n = await stageDeliveries(cal, deps);
     await cal.commit(still);
-    return rows.length;
+    return n;
   });
 }
