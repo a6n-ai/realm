@@ -7,7 +7,7 @@ import { phoneNeedle } from "../customers/phone";
 import { createDeliveryOptionsService } from "../delivery-options/service";
 import { priceOrder } from "../discounts/pricing";
 import { createDiscountService } from "../discounts/service";
-import { fromIso, isDeliveryDay, type PortionId, startWindow, TIER_OF, toIso } from "../plan-builder";
+import { addDays, fromIso, isDeliveryDay, type PortionId, startWindow, TIER_OF, toIso } from "../plan-builder";
 import { createMealTimeService } from "../meal-times/service";
 import { emailStmt } from "../notify/outbox";
 import { createOwnerService } from "../owners/service";
@@ -51,7 +51,7 @@ export type DeliveryRow = { id: string; date: string; status: string; cutoffAt: 
 export type ActivityData = Record<string, string | number | null>;
 export type ActivityRow = { id: string; type: string; createdAt: number; actorName: string | null; data: ActivityData | null };
 export type OrderDetail = OrderRow & { deliveryWeekdays: string[] | null; pricePerDayAed: number; discountAed: number; discountPct: number; addressText: string | null; notes: string | null; customerPhone: string | null; deliveries: DeliveryRow[]; activity: ActivityRow[] };
-export type OrderResult = { ok: true; id: string } | { ok: false; code: "invalid" | "not_found" | "overlap" | "too_late" | "start_too_soon" | "already_converted" | "already_waiting" | "coins_changed" | "pause_limit" };
+export type OrderResult = { ok: true; id: string } | { ok: false; code: "invalid" | "bad_day" | "not_found" | "overlap" | "too_late" | "start_too_soon" | "already_converted" | "already_waiting" | "coins_changed" | "pause_limit" };
 
 type Raw = Record<string, string | number | null>;
 
@@ -388,10 +388,27 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
     },
 
     /**
+     * Where a day may be moved: any kitchen delivery day, not only the plan's weekdays, that is still open,
+     * has no delivery of this customer yet, and is at most 30 days past the plan's last one.
+     */
+    async moveTargets(orderId: string): Promise<string[]> {
+      const rules = await rulesNow();
+      const rows = await db.all<{ date: string; status: string }>(sql`SELECT date, status FROM deliveries WHERE order_id = ${orderId} AND organization_id = ${org}`);
+      const last = rows.filter((r) => r.status !== "cancelled").map((r) => r.date).sort().at(-1);
+      if (!last) return [];
+      const first = await today();
+      const used = new Set([...rows.map((r) => r.date), ...(await takenDays(orderId, first))]);
+      const end = toIso(addDays(fromIso(last), 30));
+      const out: string[] = [];
+      for (let d = nextDeliveryAfter(first, rules); d <= end; d = nextDeliveryAfter(d, rules)) if (!used.has(d) && now() < cutoffAt(d, rules)) out.push(d);
+      return out;
+    },
+
+    /**
      * Pause one day before its cut-off; the day is added back after the last delivery. `limited` holds a
      * customer to the kitchen's pause limits.
      */
-    async pauseDay(orderId: string, date: string, actor: Actor, { limited = false, retry = true } = {}): Promise<OrderResult> {
+    async pauseDay(orderId: string, date: string, actor: Actor, { limited = false, retry = true, to }: { limited?: boolean; retry?: boolean; to?: string } = {}): Promise<OrderResult> {
       const [d] = await db.all<Raw>(sql`SELECT d.id, d.status, d.cutoff_at, o.status AS order_status, o.delivery_weekdays FROM deliveries d JOIN orders o ON o.id = d.order_id
         WHERE d.order_id = ${orderId} AND d.date = ${date} AND d.organization_id = ${org}`);
       if (!d || d.order_status !== "active" || d.status !== "scheduled") return { ok: false, code: "not_found" };
@@ -409,6 +426,11 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       let makeup = nextDeliveryAfter(last!.last, rules);
       while (taken.has(makeup)) makeup = nextDeliveryAfter(makeup, rules);
       const at = now();
+      // A move is a pause whose make-up day the customer chooses.
+      if (to !== undefined) {
+        if (!(await this.moveTargets(orderId)).includes(to) || to <= date) return { ok: false, code: "bad_day" };
+        makeup = to;
+      }
       // The checks above were read a moment ago: the write repeats them, and the make-up day and the log line follow only if it changed the day.
       const [upd] = await atomic(db, () => [
         sql`UPDATE deliveries SET status = 'paused', updated_at = ${at}, updated_by = ${actor.userId} WHERE id = ${d.id} AND status = 'scheduled' AND cutoff_at > ${at} AND ${unchanged}`,
@@ -421,7 +443,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       ]);
       if (changedRows(upd)) return { ok: true, id: orderId };
       // Another request paused a day in between: judge again against what it left.
-      return limited && retry ? this.pauseDay(orderId, date, actor, { limited, retry: false }) : { ok: false, code: "not_found" };
+      return limited && retry ? this.pauseDay(orderId, date, actor, { limited, retry: false, to }) : { ok: false, code: "not_found" };
     },
 
     /** Undo a pause before the day's cut-off; its make-up day is taken off the end again. */

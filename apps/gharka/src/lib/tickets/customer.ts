@@ -2,30 +2,30 @@ import { atomic, newId } from "@foundry/database";
 import { sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
-import { CATEGORY_LABEL, isDone, type OpenTicketInput, type Status } from "./schemas";
+import { CATEGORY_LABEL, isDone, type OpenTicketInput, type Status, SUBCATEGORIES } from "./schemas";
 import { createTicketService, type TicketResult } from "./service";
 
 export const MAX_OPEN = 10;
 
-export type MyTicket = { id: string; subject: string; category: string; status: "open" | "answered" | "resolved"; lastMessageAt: number };
+export type MyTicket = { id: string; subject: string; topic: string; category: string; subcategory: string | null; status: "open" | "answered" | "resolved"; lastMessageAt: number };
 export type MyTicketDetail = MyTicket & { messages: { id: string; mine: boolean; body: string; createdAt: number }[]; canReply: boolean };
 export type OpenResult = { ok: true; id: string } | { ok: false; code: "invalid" | "too_many" };
 
 // The customer's words for staff's statuses: a reply from us is what they are waiting to read.
 const statusFor = (s: Status): MyTicket["status"] => (isDone(s) ? "resolved" : s === "waiting_on_customer" ? "answered" : "open");
 
-type Row = { id: string; subject: string; category: string; status: Status; last_message_at: number };
-const toTicket = (r: Row): MyTicket => ({ id: r.id, subject: r.subject, category: CATEGORY_LABEL[r.category as keyof typeof CATEGORY_LABEL] ?? "Other", status: statusFor(r.status), lastMessageAt: r.last_message_at });
+type Row = { id: string; subject: string; category: string; subcategory: string | null; status: Status; last_message_at: number };
+const toTicket = (r: Row): MyTicket => ({ id: r.id, subject: r.subject, topic: r.category, category: CATEGORY_LABEL[r.category as keyof typeof CATEGORY_LABEL] ?? "Other", subcategory: SUBCATEGORIES[r.category as keyof typeof SUBCATEGORIES]?.[r.subcategory ?? ""] ?? null, status: statusFor(r.status), lastMessageAt: r.last_message_at });
 
 /** Only this customer's tickets, and only the columns they need: owner, priority and notes stay with staff. */
 export async function myTickets(db: CrmDb, org: string, customerId: string): Promise<MyTicket[]> {
-  const rows = await db.all<Row>(sql`SELECT id, subject, category, status, last_message_at FROM tickets
+  const rows = await db.all<Row>(sql`SELECT id, subject, category, subcategory, status, last_message_at FROM tickets
     WHERE customer_id = ${customerId} AND organization_id = ${org} ORDER BY last_message_at DESC, rowid DESC LIMIT 100`);
   return rows.map(toTicket);
 }
 
 export async function myTicket(db: CrmDb, org: string, customerId: string, ticketId: string): Promise<MyTicketDetail | null> {
-  const [r] = await db.all<Row>(sql`SELECT id, subject, category, status, last_message_at FROM tickets
+  const [r] = await db.all<Row>(sql`SELECT id, subject, category, subcategory, status, last_message_at FROM tickets
     WHERE id = ${ticketId} AND customer_id = ${customerId} AND organization_id = ${org}`);
   if (!r) return null;
   const messages = await db.all<{ id: string; author_type: string; body: string; created_at: number }>(sql`SELECT id, author_type, body, created_at FROM ticket_messages
@@ -48,7 +48,7 @@ export async function openTicket(db: CrmDb, org: string, customerId: string, use
   const at = now();
   await atomic(db, () => [
     sql`INSERT INTO tickets (id, created_at, created_by, updated_at, updated_by, organization_id, customer_id, order_id, subject, category, subcategory, status, priority, owner_id, last_message_at)
-      VALUES (${id}, ${at}, ${userId}, ${at}, ${userId}, ${org}, ${customerId}, ${input.orderId ?? null}, ${input.subject}, ${input.category}, NULL, 'open', 'normal', NULL, ${at})`,
+      VALUES (${id}, ${at}, ${userId}, ${at}, ${userId}, ${org}, ${customerId}, ${input.orderId ?? null}, ${input.subject}, ${input.category}, ${input.subcategory || null}, 'open', 'normal', NULL, ${at})`,
     sql`INSERT INTO ticket_messages (id, created_at, organization_id, ticket_id, author_type, author_id, internal, body)
       VALUES (${newId("tms")}, ${at}, ${org}, ${id}, 'customer', ${userId}, 0, ${input.body})`,
   ]);

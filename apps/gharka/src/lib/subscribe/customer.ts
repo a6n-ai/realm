@@ -4,10 +4,12 @@ import type { CrmDb } from "../../db/client";
 import { isStaffEmail } from "../auth/membership";
 import { normalizePhone } from "../customers/phone";
 import { createDeliveryOptionsService } from "../delivery-options/service";
+import { createMenuService } from "../menu/service";
+import type { PauseLimits } from "../orders/pause-limits";
 import { createOrderService, type OrderResult } from "../orders/service";
 import { codEnabled } from "../payments/cod";
 import type { AddressInput } from "../customers/schemas";
-import { DURATIONS, toIso, startWindow } from "../plan-builder";
+import { DURATIONS, toIso, startWindow, TIER_OF, PORTIONS } from "../plan-builder";
 import { createSettingsService } from "../settings/service";
 import type { DeliveryInput, PlaceOrderInput } from "./schemas";
 
@@ -22,9 +24,15 @@ export type MyPlan = {
   lastDate: string | null;
   nextDate: string | null;
   remaining: number;
+  days: number;
+  meals: string[];
+  portion: string;
+  address: string | null;
   totalAed: number;
   vatBps: number;
   coinDiscountAed: number;
+  /** The /plan query that picks the same plan again. */
+  renew: string;
 };
 export type LinkUser = { id: string; email: string; name: string; emailVerified: boolean };
 
@@ -133,7 +141,8 @@ export async function saveDelivery(
 // Only these columns leave the server: notes, owner and who sold it are staff data.
 export async function myPlans(db: CrmDb, org: string, customerId: string, now: () => number = Date.now): Promise<MyPlan[]> {
   const today = toIso(startWindow(new Date(now()), await createSettingsService(db, org, now).rules()).today);
-  const rows = await db.all<Omit<MyPlan, "totalAed" | "coinDiscountAed"> & { total: number; coinDiscount: number }>(sql`SELECT o.id, coalesce(p.name, o.plan_key) AS planName, o.status,
+  const times = await db.all<{ key: string; label: string }>(sql`SELECT key, label FROM meal_times WHERE organization_id = ${org} ORDER BY sort_order`);
+  const rows = await db.all<Omit<MyPlan, "totalAed" | "coinDiscountAed" | "renew" | "meals" | "portion"> & { total: number; coinDiscount: number; planKey: string; tier: string; meals: string }>(sql`SELECT o.id, o.address_text AS address, coalesce(p.name, o.plan_key) AS planName, o.status, o.plan_key AS planKey, o.tier, o.meals, o.days,
       o.payment_status AS paymentStatus, o.start_date AS startDate, o.total, o.coin_discount AS coinDiscount, o.vat_bps AS vatBps,
       max(d.date) AS lastDate, min(CASE WHEN d.date >= ${today} THEN d.date END) AS nextDate, count(CASE WHEN d.date >= ${today} THEN 1 END) AS remaining
     FROM orders o
@@ -141,7 +150,19 @@ export async function myPlans(db: CrmDb, org: string, customerId: string, now: (
     LEFT JOIN deliveries d ON d.order_id = o.id AND d.status = 'scheduled'
     WHERE o.customer_id = ${customerId} AND o.organization_id = ${org}
     GROUP BY o.id ORDER BY o.start_date DESC`);
-  return rows.map(({ total, coinDiscount, ...r }) => ({ ...r, totalAed: total / 100, coinDiscountAed: coinDiscount / 100 }));
+  return rows.map(({ total, coinDiscount, planKey, tier, meals, days, ...r }) => {
+    const portion = Object.entries(TIER_OF).find(([, t]) => t === tier)?.[0] ?? "";
+    const picked = meals.split(",");
+    return {
+      ...r,
+      days,
+      meals: times.filter((t) => picked.includes(t.key)).map((t) => t.label),
+      portion: PORTIONS.find((p) => p.id === portion)?.label ?? "",
+      totalAed: total / 100,
+      coinDiscountAed: coinDiscount / 100,
+      renew: new URLSearchParams({ plan: planKey, portion, meals, days: String(days) }).toString(),
+    };
+  });
 }
 
 /** The one-running-plan rule orders.create applies, asked before there is anything to create. */
@@ -152,8 +173,8 @@ export async function overlaps(db: CrmDb, org: string, customerId: string, dates
   return Boolean(clash);
 }
 
-export type MyDelivery = { date: string; status: string; canPause: boolean; canResume: boolean; closed: boolean; makeup: boolean };
-export type MyDeliveries = { id: string; planName: string; status: string; deliveries: MyDelivery[] };
+export type MyDelivery = { date: string; status: string; canPause: boolean; canResume: boolean; closed: boolean; makeup: boolean; movedTo: string | null; cutoffAt: number };
+export type MyDeliveries = { id: string; planName: string; status: string; deliveries: MyDelivery[]; moveTo: string[]; today: string; timeZone: string; limits: PauseLimits };
 
 const ownedOrder = async (db: CrmDb, org: string, customerId: string, orderId: string) => {
   const [o] = await db.all<{ id: string; planName: string; status: string }>(sql`SELECT o.id, coalesce(p.name, o.plan_key) AS planName, o.status
@@ -178,12 +199,18 @@ export async function placeOrder(db: CrmDb, org: string, customerId: string, use
 export async function myDeliveries(db: CrmDb, org: string, customerId: string, orderId: string, now: () => number = Date.now): Promise<MyDeliveries | null> {
   const o = await ownedOrder(db, org, customerId, orderId);
   if (!o) return null;
-  const rows = await db.all<{ date: string; status: string; cutoff_at: number; makeup_for: string | null; holiday_id: string | null }>(
-    sql`SELECT date, status, cutoff_at, makeup_for, holiday_id FROM deliveries WHERE order_id = ${orderId} AND organization_id = ${org} AND status <> 'cancelled' ORDER BY date`,
+  const rows = await db.all<{ id: string; date: string; status: string; cutoff_at: number; makeup_for: string | null; holiday_id: string | null }>(
+    sql`SELECT id, date, status, cutoff_at, makeup_for, holiday_id FROM deliveries WHERE order_id = ${orderId} AND organization_id = ${org} AND status <> 'cancelled' ORDER BY date`,
   );
   const at = now();
+  const moveTo = o.status === "active" ? await createOrderService(db, org, now).moveTargets(orderId) : [];
+  const today = toIso(startWindow(new Date(at), await createSettingsService(db, org, now).rules()).today);
   return {
     ...o,
+    today,
+    timeZone: (await createSettingsService(db, org, now).rules()).timeZone,
+    limits: await createSettingsService(db, org, now).pauseLimits(),
+    moveTo,
     deliveries: rows.map((d) => {
       const open = o.status === "active" && at < d.cutoff_at;
       return {
@@ -193,22 +220,59 @@ export async function myDeliveries(db: CrmDb, org: string, customerId: string, o
         canResume: open && d.status === "paused" && !d.holiday_id,
         closed: Boolean(d.holiday_id),
         makeup: Boolean(d.makeup_for),
+        movedTo: rows.find((r) => r.makeup_for === d.id)?.date ?? null,
+        cutoffAt: d.cutoff_at,
       };
     }),
   };
 }
 
 /** Pause or resume one day of the customer's own order, by the rules staff get plus the kitchen's pause limits. */
+/** One day's dishes for the customer's own order; null when the order is not theirs or the menu is not released. */
+export async function myDayMeals(db: CrmDb, org: string, customerId: string, orderId: string, date: string, now: () => number = Date.now) {
+  if (!(await ownedOrder(db, org, customerId, orderId))) return null;
+  return createMenuService(db, org, now).orderDay(orderId, date);
+}
+
+/** The customer picks a dish for one meal of one day. */
+export async function chooseMyDish(db: CrmDb, org: string, customerId: string, user: LinkUser, input: { orderId: string; date: string; category: string; dishId: string }, now: () => number = Date.now) {
+  if (!(await ownedOrder(db, org, customerId, input.orderId))) return { ok: false as const, code: "not_found" as const };
+  return createMenuService(db, org, now).choose(input.orderId, input.date, input.category, input.dishId, { userId: user.id, name: user.name, organizationId: org, role: "customer", permissions: [] });
+}
+
+/** Many days at once, one at a time through the same checks; stops at the first one refused. */
+export async function changeMyDays(db: CrmDb, org: string, customerId: string, user: LinkUser, input: { orderId: string; pause: string[]; resume: string[] }, now: () => number = Date.now) {
+  const todo = [...[...input.resume].sort().reverse().map((date) => ({ date, action: "resume" as const })), ...[...input.pause].sort().map((date) => ({ date, action: "pause" as const }))];
+  let done = 0;
+  for (const change of todo) {
+    const res = await changeMyDay(db, org, customerId, user, { orderId: input.orderId, ...change }, now);
+    if (!res.ok) return { ok: false as const, code: res.code, done };
+    done++;
+  }
+  return { ok: true as const, done };
+}
+
 export async function changeMyDay(
   db: CrmDb,
   org: string,
   customerId: string,
   user: LinkUser,
-  input: { orderId: string; date: string; action: "pause" | "resume" },
+  input: { orderId: string; date: string; action: "pause" | "resume" | "move"; to?: string },
   now: () => number = Date.now,
 ): Promise<OrderResult> {
   if (!(await ownedOrder(db, org, customerId, input.orderId))) return { ok: false, code: "not_found" };
   const orders = createOrderService(db, org, now);
   const actor = { userId: user.id, name: user.name, organizationId: org, role: "customer", permissions: [] };
-  return input.action === "pause" ? orders.pauseDay(input.orderId, input.date, actor, { limited: true }) : orders.resumeDay(input.orderId, input.date, actor, { limited: true });
+  if (input.action === "resume") return orders.resumeDay(input.orderId, input.date, actor, { limited: true });
+  if (input.action === "move" && !input.to) return { ok: false, code: "bad_day" };
+  if (input.action === "move") {
+    const [day] = await db.all<{ status: string }>(sql`SELECT status FROM deliveries WHERE order_id = ${input.orderId} AND organization_id = ${org} AND date = ${input.date}`);
+    if (day?.status === "paused") {
+      // Checked before resuming, so a refused date leaves the day as it was.
+      if (input.to! <= input.date || !(await orders.moveTargets(input.orderId)).includes(input.to!)) return { ok: false, code: "bad_day" };
+      const back = await orders.resumeDay(input.orderId, input.date, actor, { limited: true });
+      if (!back.ok) return back;
+    }
+  }
+  return orders.pauseDay(input.orderId, input.date, actor, { limited: true, to: input.action === "move" ? input.to : undefined });
 }

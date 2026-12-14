@@ -49,7 +49,7 @@ export async function signUpCustomer(
     return { ok: false, code: "rate_limited" };
   }
   const now = new Date();
-  await db.insert(users).values({ id: newId("usr"), name, email, createdAt: now, updatedAt: now }).onConflictDoNothing({ target: users.email });
+  await db.insert(users).values({ id: newId("usr"), name: name || email, email, createdAt: now, updatedAt: now }).onConflictDoNothing({ target: users.email });
   await (await createAuth(env)).api.sendVerificationOTP({ body: { email, type: "sign-in" } });
   return { ok: true };
 }

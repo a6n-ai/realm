@@ -9,7 +9,7 @@ import { cutoffAt } from "../orders/schedule";
 import { addDays, fromIso, isDeliveryDay, mondayOf, startWindow, toIso } from "../plan-builder";
 import type { BusinessRules } from "../rules";
 import { createSettingsService } from "../settings/service";
-import { type MealItem, type MenuDish, mealFor, pickDish } from "./meal-for";
+import { allowedDishes, type MealItem, type MenuDish, mealFor, pickDish } from "./meal-for";
 import type { AddItemInput } from "./schemas";
 
 // TiffinGrab's day keys, Monday first.
@@ -46,6 +46,11 @@ export type ItemResult = { ok: true } | Refused<"not_found" | "invalid" | "dupli
 type WeekRow = { id: string; status: "draft" | "released"; released_at: number | null };
 type DayItem = MenuItemRow & MenuDish & { day: WeekDay };
 type SizeItem = MealItem & { mealSizeId: string; label: string; time: string };
+export type DishOption = { dishId: string; name: string; veg: boolean; image: string | null };
+/** One meal of a day: what the order gets and what it could have instead. */
+export type OrderDayDish = { key: string; category: string; dishId: string; name: string; veg: boolean; image: string | null; chosen: boolean; options: DishOption[] };
+
+export type CustomerWeek = { today: string; days: { date: string; meals: { key: string; label: string; dishes: DishOption[] }[] }[] };
 
 export function withoutNames(list: DayList): DayList {
   const hide = <T extends Customer>(r: T): T => ({ ...r, customerId: null, customerName: null });
@@ -104,6 +109,16 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
       planIds: (links.get(r.dish_id) ?? []).filter((p) => p.cooked).map((p) => p.id),
       planKeys: (links.get(r.dish_id) ?? []).map((p) => p.key),
     }));
+  };
+
+  /** What customers chose for one day of a week, by order and then category. */
+  const choicesOf = async (weekId: string, day: WeekDay) => {
+    const rows = await db.all<{ order_id: string; category: string; dish_id: string }>(sql`SELECT s.order_id, c.key AS category, s.dish_id
+      FROM meal_selections s JOIN dish_categories c ON c.id = s.category_id AND c.organization_id = s.organization_id
+      WHERE s.organization_id = ${org} AND s.menu_week_id = ${weekId} AND s.day_of_week = ${day}`);
+    const out = new Map<string, Map<string, string>>();
+    for (const r of rows) out.set(r.order_id, (out.get(r.order_id) ?? new Map<string, string>()).set(r.category, r.dish_id));
+    return out;
   };
 
   /** Each date with delivery (by the settings or already scheduled), meal and plan on sale or still owed that week, with no dish to serve. */
@@ -301,6 +316,82 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
       });
     },
 
+    /** The dishes one order gets on a date, as the kitchen list picks them. Null while that week is not released. */
+    /** This week as released, narrowed to the plans the customer is on. Null until staff release it. */
+    async releasedWeek(customerId: string): Promise<CustomerWeek | null> {
+      const rules = await rulesNow();
+      const today = todayIn(rules);
+      const start = mondayOf(today);
+      const week = await weekRow(start);
+      if (week?.status !== "released") return null;
+      const [items, mine, categories, images] = await Promise.all([
+        weekItems(week.id),
+        db.all<{ key: string }>(sql`SELECT DISTINCT plan_key AS key FROM orders WHERE organization_id = ${org} AND customer_id = ${customerId} AND status IN ('active', 'paused', 'pending')`),
+        db.all<{ key: string; label: string }>(sql`SELECT key, label FROM dish_categories WHERE organization_id = ${org} ORDER BY sort_order`),
+        db.all<{ id: string; image: string | null }>(sql`SELECT id, image FROM dishes WHERE organization_id = ${org}
+          AND id IN (SELECT dish_id FROM menu_items WHERE menu_week_id = ${week.id} AND organization_id = ${org})`),
+      ]);
+      const image = new Map(images.map((i) => [i.id, i.image]));
+      const served = items.filter((i) => i.active && (!mine.length || mine.some((p) => i.planKeys.includes(p.key))));
+      const days = datesOf(start)
+        .filter((date) => isDeliveryDay(fromIso(date), rules))
+        .map((date) => ({
+          date,
+          meals: categories
+            .map((c) => ({ key: c.key, label: c.label, dishes: served.filter((i) => i.day === dayKey(date) && i.category === c.key).map((i) => ({ dishId: i.dishId, name: i.name, veg: i.veg, image: image.get(i.dishId) ?? null })) }))
+            .filter((m) => m.dishes.length),
+        }));
+      return { today, days };
+    },
+
+    async orderDay(orderId: string, date: string): Promise<OrderDayDish[] | null> {
+      const week = await weekRow(mondayOf(date));
+      if (week?.status !== "released") return null;
+      const [order] = await db.all<{ meals: string; mealSizeId: string; planId: string; vegOnly: number }>(sql`SELECT o.meals, m.id AS mealSizeId, mp.id AS planId, mp.veg_only AS vegOnly
+        FROM orders o JOIN meal_sizes m ON m.id = o.meal_size_id AND m.organization_id = o.organization_id
+        JOIN plans mp ON mp.id = m.plan_id AND mp.organization_id = m.organization_id
+        WHERE o.id = ${orderId} AND o.organization_id = ${org}`);
+      if (!order) return null;
+      const [items, menu, images, choices] = await Promise.all([
+        db.all<SizeItem>(sql`SELECT i.meal_size_id AS mealSizeId, i.category, c.label, i.tu_amount AS tuAmount, c.tu_unit_size AS tuUnitSize, t.key AS time FROM meal_size_items i
+          JOIN dish_categories c ON c.organization_id = i.organization_id AND c.key = i.category
+          JOIN meal_times t ON t.id = i.meal_time_id AND t.organization_id = i.organization_id
+          WHERE i.organization_id = ${org} AND i.meal_size_id = ${order.mealSizeId} ORDER BY i.sort_order`),
+        weekItems(week.id).then((all) => all.filter((i) => i.day === dayKey(date))),
+        db.all<{ id: string; image: string | null }>(sql`SELECT d.id, d.image FROM dishes d WHERE d.organization_id = ${org}
+          AND d.id IN (SELECT dish_id FROM menu_items WHERE menu_week_id = ${week.id} AND organization_id = ${org})`),
+        choicesOf(week.id, dayKey(date)),
+      ]);
+      const picked = order.meals.split(",");
+      const image = new Map(images.map((i) => [i.id, i.image]));
+      // Grams are staff data, so none are worked out here.
+      const plan = { id: order.planId, vegOnly: Boolean(order.vegOnly) };
+      const choice = choices.get(orderId);
+      const option = (d: DayItem): DishOption => ({ dishId: d.dishId, name: d.name, veg: d.veg, image: image.get(d.dishId) ?? null });
+      return mealFor(plan, items.filter((i) => picked.includes(i.time)), menu, () => 0, choice).flatMap(({ item, dish }) =>
+        dish ? [{ ...option(dish), key: item.category, category: item.label, chosen: choice?.get(item.category) === dish.dishId, options: allowedDishes(menu, plan, item.category).map(option) }] : [],
+      );
+    },
+
+    /**
+     * The customer's dish for one meal of one day. The delivery is checked in the same statement, so a choice
+     * cannot slip in after the cut-off or onto a paused day.
+     */
+    async choose(orderId: string, date: string, category: string, dishId: string, actor: Actor): Promise<{ ok: true } | Refused<"not_offered" | "too_late">> {
+      const meal = (await this.orderDay(orderId, date))?.find((m) => m.key === category);
+      if (!meal?.options.some((o) => o.dishId === dishId)) return { ok: false, code: "not_offered" };
+      const week = (await weekRow(mondayOf(date)))!;
+      const at = now();
+      // Gharka orders have no head count, so every choice is person 1, first pick.
+      const res = await db.run(sql`INSERT INTO meal_selections (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, menu_week_id, day_of_week, category_id, person_index, pick_index, dish_id)
+        SELECT ${newId("msl")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${orderId}, ${week.id}, ${dayKey(date)}, c.id, 1, 1, ${dishId}
+        FROM dish_categories c WHERE c.organization_id = ${org} AND c.key = ${category}
+          AND EXISTS (SELECT 1 FROM deliveries d WHERE d.organization_id = ${org} AND d.order_id = ${orderId} AND d.date = ${date} AND d.status = 'scheduled' AND d.cutoff_at > ${at})
+        ON CONFLICT (order_id, menu_week_id, day_of_week, category_id, person_index, pick_index)
+        DO UPDATE SET dish_id = excluded.dish_id, updated_at = excluded.updated_at, updated_by = excluded.updated_by`);
+      return changed(res) ? { ok: true } : { ok: false, code: "too_late" };
+    },
+
     /** What the kitchen cooks on a date: every scheduled delivery's meals, and a warning for any it cannot serve. */
     async dayList(date?: string): Promise<DayList> {
       const day = date ?? todayIn(await rulesNow());
@@ -308,7 +399,7 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
       const released = week?.status === "released";
       const due = sql`FROM deliveries dl JOIN orders o ON o.id = dl.order_id AND o.organization_id = dl.organization_id
         WHERE dl.organization_id = ${org} AND dl.date = ${day} AND dl.status = 'scheduled'`;
-      const [orders, sizeItems, times, menu, grams] = await Promise.all([
+      const [orders, sizeItems, times, menu, grams, choices] = await Promise.all([
         db.all<Customer & { mealSizeId: string | null; mealPlanId: string | null; mealPlanKey: string | null; vegOnly: number | null }>(
           sql`SELECT o.id AS orderId, c.id AS customerId, c.name AS customerName, o.plan_key AS planKey, coalesce(p.name, o.plan_key) AS planName, o.tier, o.meals,
               m.id AS mealSizeId, mp.id AS mealPlanId, mp.key AS mealPlanKey, mp.veg_only AS vegOnly
@@ -331,6 +422,7 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
               WHERE organization_id = ${org} AND dish_id IN (SELECT dish_id FROM menu_items WHERE menu_week_id = ${week.id} AND day_of_week = ${dayKey(day)} AND organization_id = ${org})
               GROUP BY dish_id, plan_key`)
           : [],
+        released ? choicesOf(week.id, dayKey(day)) : new Map<string, Map<string, string>>(),
       ]);
       const medium = new Map(grams.map((g) => [`${g.dish_id}|${g.plan_key}`, g.grams / 10]));
 
@@ -355,7 +447,7 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
           if (!items.some((i) => i.time === key)) warn("no_item", { category: key, label: times.find((t) => t.key === key)?.label ?? key });
         }
         const cooked = items.filter((i) => picked.includes(i.time));
-        for (const meal of mealFor(plan, cooked, menu,(dishId) => medium.get(`${dishId}|${mealPlanKey}`) ?? 0)) {
+        for (const meal of mealFor(plan, cooked, menu, (dishId) => medium.get(`${dishId}|${mealPlanKey}`) ?? 0, choices.get(order.orderId))) {
           const { item, dish } = meal;
           if (!dish) {
             warn("no_dish", item);

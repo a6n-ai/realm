@@ -6,6 +6,7 @@ import { getDb } from "../../../db/client";
 import { linkCustomer } from "../../subscribe/customer";
 import { createTicketService } from "../service";
 import { MAX_OPEN, myTicket, myTickets, openTicket, replyToMine } from "../customer";
+import { openTicketSchema } from "../schemas";
 
 const NOW = Date.parse("2026-12-08T06:00:00Z");
 const db = () => getDb(env);
@@ -85,4 +86,11 @@ test("a plan that is not theirs cannot be attached, and open requests are capped
   expect(await openTicket(db(), TEST_ORG, me, asha.id, { ...ask, orderId: "ord_nope" })).toEqual({ ok: false, code: "invalid" });
   for (let i = 0; i < MAX_OPEN; i++) expect((await openTicket(db(), TEST_ORG, me, asha.id, ask, () => NOW + i)).ok).toBe(true);
   expect(await openTicket(db(), TEST_ORG, me, asha.id, ask)).toEqual({ ok: false, code: "too_many" });
+});
+
+test("a sub-category is kept in plain words, and one from another category is refused", async () => {
+  const me = await linked(asha);
+  expect(openTicketSchema.safeParse({ ...ask, subcategory: "refund" }).success).toBe(false);
+  await openTicket(db(), TEST_ORG, me, asha.id, openTicketSchema.parse({ ...ask, subcategory: "late_delivery" }), () => NOW);
+  expect(await myTickets(db(), TEST_ORG, me)).toMatchObject([{ subcategory: "Late delivery" }]);
 });

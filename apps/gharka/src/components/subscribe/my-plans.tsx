@@ -7,7 +7,7 @@ import { CARD } from "../home/parts";
 import { vatText } from "../../lib/vat";
 
 // The stored words, said plainly.
-const asWords = (value: string) => (value === "partial" ? "Partly paid" : value === "pending" ? "Waiting for approval" : value.charAt(0).toUpperCase() + value.slice(1));
+export const asWords = (value: string) => (value === "partial" ? "Partly paid" : value === "pending" ? "Waiting for approval" : value.charAt(0).toUpperCase() + value.slice(1));
 
 export function MyPlans({ plans, planUrl }: { plans: MyPlan[]; planUrl: string }) {
   if (plans.length === 0) {

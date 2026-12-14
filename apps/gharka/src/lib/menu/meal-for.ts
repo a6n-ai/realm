@@ -7,18 +7,23 @@ export type MenuDish = { dishId: string; category: string; position: number; isD
 export type MealPlan = { id: string; vegOnly: boolean };
 export type MealItem = { category: string; tuAmount: number; tuUnitSize: number };
 
-/** The day's default for the category if the plan may have it, otherwise the first it may have. */
-export function pickDish<T extends MenuDish>(dishes: readonly T[], plan: MealPlan, category: string): T | null {
-  const allowed = dishes
+/** The dishes of a category this plan may have, in menu order. */
+export function allowedDishes<T extends MenuDish>(dishes: readonly T[], plan: MealPlan, category: string): T[] {
+  return dishes
     .filter((d) => d.category === category && d.active && d.planIds.includes(plan.id) && vegCheck(plan.vegOnly, d.veg).ok)
     .sort((a, b) => a.position - b.position);
-  return allowed.find((d) => d.isDefault) ?? allowed[0] ?? null;
+}
+
+/** The customer's choice while the plan may still have it, else the day's default, else the first allowed. */
+export function pickDish<T extends MenuDish>(dishes: readonly T[], plan: MealPlan, category: string, choice?: string): T | null {
+  const allowed = allowedDishes(dishes, plan, category);
+  return allowed.find((d) => d.dishId === choice) ?? allowed.find((d) => d.isDefault) ?? allowed[0] ?? null;
 }
 
 /** One entry per meal size item; `mediumGrams` is the dish's one serving for this plan. */
-export function mealFor<I extends MealItem, T extends MenuDish>(plan: MealPlan, items: readonly I[], dishes: readonly T[], mediumGrams: (dishId: string) => number) {
+export function mealFor<I extends MealItem, T extends MenuDish>(plan: MealPlan, items: readonly I[], dishes: readonly T[], mediumGrams: (dishId: string) => number, choices?: ReadonlyMap<string, string>) {
   return items.map((item) => {
-    const dish = pickDish(dishes, plan, item.category);
+    const dish = pickDish(dishes, plan, item.category, choices?.get(item.category));
     return { item, dish, grams: dish ? round(portionGrams(mediumGrams(dish.dishId), item.tuAmount, item.tuUnitSize), 1) : 0 };
   });
 }

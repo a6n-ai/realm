@@ -50,9 +50,15 @@ describe("signUpCustomer", () => {
     expect(await env.DB.prepare("select 1 from rate_limits where key = 'signup:email:bot@example.com'").first()).toBeNull();
   });
 
+  test("a sign-in without a name makes an account named by its email", async () => {
+    expect(await signUpCustomer(env, input("no-name@example.com", "  "), "1.1.1.9", yes)).toEqual({ ok: true });
+    const row = await env.DB.prepare("select name from users where email = ?").bind("no-name@example.com").first();
+    expect(row).toEqual({ name: "no-name@example.com" });
+  });
+
   test("bad input is refused before the bot check", async () => {
     const verify = vi.fn(yes);
-    for (const bad of [input("not-an-email"), input("a@example.com", "   "), input("a@example.com", "x".repeat(81)), {} as never]) {
+    for (const bad of [input("not-an-email"), input("a@example.com", "x".repeat(81)), {} as never]) {
       expect(await signUpCustomer(env, bad, "1.1.1.5", verify)).toEqual({ ok: false, code: "invalid" });
     }
     expect(verify).not.toHaveBeenCalled();

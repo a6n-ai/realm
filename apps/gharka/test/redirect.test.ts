@@ -89,7 +89,8 @@ test("the app root and customer home send each visitor to their own place", asyn
   expect(home).toContain('data-page="app-home"');
   expect(home).toContain("home-customer@example.com");
   expect(home).toContain('aria-label="Primary"');
-  expect(home).toContain("This week&#x27;s menu");
+  // The weekly menu sits under More; no floating shortcut to it.
+  expect(home).not.toContain("This week&#x27;s menu");
   expect(home).not.toContain("admin-ui");
   expect(await (await get("/account", customer)).text()).toContain("Sign out");
   expect(signedOut).not.toContain('aria-label="Primary"');
@@ -107,8 +108,8 @@ test("there is no sign-up page: an account is made inside the plan flow", async 
   const login = await (await get("/login")).text();
   expect(login).not.toContain('href="/signup"');
   expect(login).toContain('href="http://localhost/plan"');
-  // Sign-in pages share the staff look (a6n, Relay); customer home and public pages do not (asserted here and below).
-  expect(login).toContain('<body class="admin-ui">');
+  // Sign-in pages wear the public website's look, so neither the staff nor the customer-app class.
+  expect(login).toContain("<body>");
 });
 
 test("the old subscribe link carries the choices to the public stepper's account step", async () => {

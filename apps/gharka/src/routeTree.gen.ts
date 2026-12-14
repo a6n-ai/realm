@@ -23,9 +23,11 @@ import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as AppIndexRouteImport } from './routes/app/index'
 import { Route as AppAccountRouteImport } from './routes/app/account'
 import { Route as AppCoinsRouteImport } from './routes/app/coins'
+import { Route as AppFinancesRouteImport } from './routes/app/finances'
 import { Route as AppForgotPasswordRouteImport } from './routes/app/forgot-password'
 import { Route as AppHomeRouteImport } from './routes/app/home'
 import { Route as AppLoginRouteImport } from './routes/app/login'
+import { Route as AppMenuRouteImport } from './routes/app/menu'
 import { Route as AppSetPasswordRouteImport } from './routes/app/set-password'
 import { Route as AppSignupRouteImport } from './routes/app/signup'
 import { Route as AppStaffRouteImport } from './routes/app/staff'
@@ -175,6 +177,11 @@ const AppCoinsRoute = AppCoinsRouteImport.update({
   path: '/app/coins',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppFinancesRoute = AppFinancesRouteImport.update({
+  id: '/app/finances',
+  path: '/app/finances',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppForgotPasswordRoute = AppForgotPasswordRouteImport.update({
   id: '/app/forgot-password',
   path: '/app/forgot-password',
@@ -188,6 +195,11 @@ const AppHomeRoute = AppHomeRouteImport.update({
 const AppLoginRoute = AppLoginRouteImport.update({
   id: '/app/login',
   path: '/app/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppMenuRoute = AppMenuRouteImport.update({
+  id: '/app/menu',
+  path: '/app/menu',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppSetPasswordRoute = AppSetPasswordRouteImport.update({
@@ -624,9 +636,11 @@ export interface FileRoutesByFullPath {
   '/api/health': typeof ApiHealthRoute
   '/app/account': typeof AppAccountRoute
   '/app/coins': typeof AppCoinsRoute
+  '/app/finances': typeof AppFinancesRoute
   '/app/forgot-password': typeof AppForgotPasswordRoute
   '/app/home': typeof AppHomeRoute
   '/app/login': typeof AppLoginRoute
+  '/app/menu': typeof AppMenuRoute
   '/app/set-password': typeof AppSetPasswordRoute
   '/app/signup': typeof AppSignupRoute
   '/app/staff': typeof AppStaffRouteWithChildren
@@ -720,9 +734,11 @@ export interface FileRoutesByTo {
   '/api/health': typeof ApiHealthRoute
   '/app/account': typeof AppAccountRoute
   '/app/coins': typeof AppCoinsRoute
+  '/app/finances': typeof AppFinancesRoute
   '/app/forgot-password': typeof AppForgotPasswordRoute
   '/app/home': typeof AppHomeRoute
   '/app/login': typeof AppLoginRoute
+  '/app/menu': typeof AppMenuRoute
   '/app/set-password': typeof AppSetPasswordRoute
   '/app/signup': typeof AppSignupRoute
   '/app/subscribe': typeof AppSubscribeRoute
@@ -814,9 +830,11 @@ export interface FileRoutesById {
   '/api/health': typeof ApiHealthRoute
   '/app/account': typeof AppAccountRoute
   '/app/coins': typeof AppCoinsRoute
+  '/app/finances': typeof AppFinancesRoute
   '/app/forgot-password': typeof AppForgotPasswordRoute
   '/app/home': typeof AppHomeRoute
   '/app/login': typeof AppLoginRoute
+  '/app/menu': typeof AppMenuRoute
   '/app/set-password': typeof AppSetPasswordRoute
   '/app/signup': typeof AppSignupRoute
   '/app/staff': typeof AppStaffRouteWithChildren
@@ -914,9 +932,11 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/app/account'
     | '/app/coins'
+    | '/app/finances'
     | '/app/forgot-password'
     | '/app/home'
     | '/app/login'
+    | '/app/menu'
     | '/app/set-password'
     | '/app/signup'
     | '/app/staff'
@@ -1010,9 +1030,11 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/app/account'
     | '/app/coins'
+    | '/app/finances'
     | '/app/forgot-password'
     | '/app/home'
     | '/app/login'
+    | '/app/menu'
     | '/app/set-password'
     | '/app/signup'
     | '/app/subscribe'
@@ -1103,9 +1125,11 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/app/account'
     | '/app/coins'
+    | '/app/finances'
     | '/app/forgot-password'
     | '/app/home'
     | '/app/login'
+    | '/app/menu'
     | '/app/set-password'
     | '/app/signup'
     | '/app/staff'
@@ -1196,9 +1220,11 @@ export interface RootRouteChildren {
   ApiHealthRoute: typeof ApiHealthRoute
   AppAccountRoute: typeof AppAccountRoute
   AppCoinsRoute: typeof AppCoinsRoute
+  AppFinancesRoute: typeof AppFinancesRoute
   AppForgotPasswordRoute: typeof AppForgotPasswordRoute
   AppHomeRoute: typeof AppHomeRoute
   AppLoginRoute: typeof AppLoginRoute
+  AppMenuRoute: typeof AppMenuRoute
   AppSetPasswordRoute: typeof AppSetPasswordRoute
   AppSignupRoute: typeof AppSignupRoute
   AppStaffRoute: typeof AppStaffRouteWithChildren
@@ -1313,6 +1339,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCoinsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/app/finances': {
+      id: '/app/finances'
+      path: '/app/finances'
+      fullPath: '/app/finances'
+      preLoaderRoute: typeof AppFinancesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app/forgot-password': {
       id: '/app/forgot-password'
       path: '/app/forgot-password'
@@ -1332,6 +1365,13 @@ declare module '@tanstack/react-router' {
       path: '/app/login'
       fullPath: '/app/login'
       preLoaderRoute: typeof AppLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/menu': {
+      id: '/app/menu'
+      path: '/app/menu'
+      fullPath: '/app/menu'
+      preLoaderRoute: typeof AppMenuRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/set-password': {
@@ -2112,9 +2152,11 @@ const rootRouteChildren: RootRouteChildren = {
   ApiHealthRoute: ApiHealthRoute,
   AppAccountRoute: AppAccountRoute,
   AppCoinsRoute: AppCoinsRoute,
+  AppFinancesRoute: AppFinancesRoute,
   AppForgotPasswordRoute: AppForgotPasswordRoute,
   AppHomeRoute: AppHomeRoute,
   AppLoginRoute: AppLoginRoute,
+  AppMenuRoute: AppMenuRoute,
   AppSetPasswordRoute: AppSetPasswordRoute,
   AppSignupRoute: AppSignupRoute,
   AppStaffRoute: AppStaffRouteWithChildren,

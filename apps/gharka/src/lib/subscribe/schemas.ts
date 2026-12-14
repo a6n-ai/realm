@@ -22,7 +22,13 @@ export const deliverySchema = z.object({
 export type DeliveryInput = z.infer<typeof deliverySchema>;
 
 export const ordersDeliveriesSchema = z.object({ orderId: z.string().min(1).max(64) });
-export const changeDaySchema = z.object({ orderId: z.string().min(1).max(64), date: isoDate, action: z.enum(["pause", "resume"]) });
+export const myDaySchema = z.object({ orderId: z.string().min(1).max(64), date: isoDate });
+export const chooseDishSchema = z.object({ orderId: z.string().min(1).max(64), date: isoDate, category: z.string().min(1).max(64), dishId: z.string().min(1).max(64) });
+// A day costs about a dozen queries and a request may run 1000, so a call takes at most 31 days each way.
+export const DAYS_PER_CALL = 31;
+const days = z.array(isoDate).max(DAYS_PER_CALL).transform((list) => [...new Set(list)]);
+export const changeDaysSchema = z.object({ orderId: z.string().min(1).max(64), pause: days, resume: days });
+export const changeDaySchema = z.object({ orderId: z.string().min(1).max(64), date: isoDate, action: z.enum(["pause", "resume", "move"]), to: isoDate.optional() });
 
 // No customer and no money: the session says who, the server says how much.
 export const placeOrderSchema = z.object({

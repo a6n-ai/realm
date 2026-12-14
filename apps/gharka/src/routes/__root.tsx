@@ -3,25 +3,29 @@ import outfitFont from "@fontsource-variable/outfit/files/outfit-latin-wght-norm
 import { InlineScript } from "@foundry/ui/inline-script";
 import { Toaster } from "@foundry/ui/toast";
 import { createRootRoute, HeadContent, Outlet, Scripts, useRouterState } from "@tanstack/react-router";
-import { themeBootScript } from "../lib/theme";
+import { appThemeBootScript, themeBootScript } from "../lib/theme";
 import favicon from "../assets/icons/favicon.svg";
 import appCss from "../styles.css?url";
 
-// Staff pages and the sign-in pages (customer home and public never): sign-in looks like a6n and Relay, whoever signs in.
-// On <body> so portalled dialogs and menus get it too.
-const ADMIN_LOOK = new Set<string>(["/app/staff", "/app/login", "/app/forgot-password", "/app/set-password"]);
-const hasAdminLook = (matches: { routeId: string }[]) => matches.some((m) => ADMIN_LOOK.has(m.routeId));
+// Staff pages look like a6n and Relay. The sign-in pages look like the public website, so they take no class at all.
+// The class sits on <body> so portalled dialogs and menus get it too.
+const SIGN_IN = new Set<string>(["/app/login", "/app/forgot-password", "/app/set-password"]);
+const hasAdminLook = (matches: { routeId: string }[]) => matches.some((m) => m.routeId === "/app/staff");
+// The signed-in customer pages; the public website and the sign-in pages stay light.
+const bodyClass = (matches: { routeId: string }[]) =>
+  hasAdminLook(matches) ? "admin-ui" : matches.some((m) => SIGN_IN.has(m.routeId)) ? undefined : matches.some((m) => m.routeId.startsWith("/app/")) ? "customer-app" : undefined;
 
 function Document() {
   // Rendered matches, not the target location: the class must not flip before the page does.
-  const admin = useRouterState({ select: (s) => hasAdminLook(s.matches) });
+  const look = useRouterState({ select: (s) => bodyClass(s.matches) });
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
         <InlineScript html={themeBootScript} />
+        <InlineScript html={appThemeBootScript} />
         <HeadContent />
       </head>
-      <body className={admin ? "admin-ui" : undefined}>
+      <body className={look}>
         <Outlet />
         <Toaster />
         <Scripts />

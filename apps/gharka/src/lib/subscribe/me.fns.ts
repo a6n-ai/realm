@@ -8,6 +8,7 @@ import { depsFor } from "../deps";
 import { createDeliveryOptionsService } from "../delivery-options/service";
 import { estimateLinkSchema } from "../estimate/schemas";
 import { open } from "../guarded.fns";
+import { createMenuService } from "../menu/service";
 import { codEnabled } from "../payments/cod";
 import { deliveryDates } from "../orders/schedule";
 import { orderRules } from "../rules";
@@ -18,8 +19,8 @@ import { myTicket, myTickets, openTicket, replyToMine } from "../tickets/custome
 import { customerReplySchema, openTicketSchema, ticketIdSchema } from "../tickets/schemas";
 import { createDraftService } from "../unfinished/service";
 import { currentCustomer } from "./current";
-import { changeMyDay, linkedId, myDeliveries, myPlans, type MyPlan, overlaps, placeOrder, type Profile, profileOf, saveDelivery } from "./customer";
-import { changeDaySchema, deliverySchema, ordersDeliveriesSchema, overlapSchema, placeOrderSchema } from "./schemas";
+import { changeMyDay, changeMyDays, chooseMyDish, myDayMeals, linkedId, myDeliveries, myPlans, type MyPlan, overlaps, placeOrder, type Profile, profileOf, saveDelivery } from "./customer";
+import { changeDaySchema, changeDaysSchema, chooseDishSchema, myDaySchema, deliverySchema, ordersDeliveriesSchema, overlapSchema, placeOrderSchema } from "./schemas";
 
 export type Me =
   | { state: "signed_out" }
@@ -103,6 +104,45 @@ export const myDeliveriesFn = createServerFn({ method: "GET" })
       const customerId = org && (await linkedId(db, org, user.id));
       if (!org || !customerId) return null;
       return myDeliveries(db, org, customerId, data.orderId);
+    }),
+  );
+
+export const myDayMealsFn = createServerFn({ method: "GET" })
+  .validator(validate(myDaySchema))
+  .handler(({ data }) =>
+    open(async () => {
+      const me = await current();
+      return me?.link.ok ? myDayMeals(me.db, me.org, me.link.customerId, data.orderId, data.date) : null;
+    }),
+  );
+
+export const chooseMyDishFn = createServerFn({ method: "POST" })
+  .validator(validate(chooseDishSchema))
+  .handler(({ data }) =>
+    open(async () => {
+      checkCustomerOrigin(env, getRequestHeaders());
+      const me = await current();
+      if (!me?.link.ok) return { ok: false as const, code: "signed_out" as const };
+      return chooseMyDish(me.db, me.org, me.link.customerId, me.user, data);
+    }),
+  );
+
+export const myWeekMenuFn = createServerFn({ method: "POST" }).handler(() =>
+  open(async () => {
+    checkCustomerOrigin(env, getRequestHeaders());
+    const me = await current();
+    return me?.link.ok ? createMenuService(me.db, me.org).releasedWeek(me.link.customerId) : null;
+  }),
+);
+
+export const changeMyDaysFn = createServerFn({ method: "POST" })
+  .validator(validate(changeDaysSchema))
+  .handler(({ data }) =>
+    open(async () => {
+      checkCustomerOrigin(env, getRequestHeaders());
+      const me = await current();
+      if (!me?.link.ok) return { ok: false as const, code: "signed_out" as const, done: 0 };
+      return changeMyDays(me.db, me.org, me.link.customerId, me.user, data);
     }),
   );
 

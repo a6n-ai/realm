@@ -9,7 +9,7 @@ import { signUpCustomer } from "../../auth/sign-up";
 import { memoryMailer } from "../../mail/memory-mailer";
 import { createOrderService } from "../../orders/service";
 import { setCod } from "../../payments/cod";
-import { changeMyDay, linkCustomer, myDeliveries, myPlans, overlaps, placeOrder, profileOf, saveDelivery } from "../customer";
+import { changeMyDay, changeMyDays, myDayMeals, linkCustomer, myDeliveries, myPlans, overlaps, placeOrder, profileOf, saveDelivery } from "../customer";
 import { overlapSchema } from "../schemas";
 
 // Tue 8 Dec 2026, 10:00 in Dubai.
@@ -117,6 +117,54 @@ test("a customer pauses and resumes a day of their own plan before its cut-off",
   expect(after?.deliveries.at(-1)).toMatchObject({ date: "2026-12-16", status: "scheduled", makeup: true });
   expect(await changeMyDay(db(), TEST_ORG, mine, asha, { orderId, date: "2026-12-09", action: "resume" }, () => NOW)).toEqual({ ok: true, id: orderId });
   expect((await myDeliveries(db(), TEST_ORG, mine, orderId, () => NOW))?.deliveries.map((d) => d.date).at(-1)).toBe("2026-12-15");
+});
+
+test("a day moves to a chosen later date, and only to a free delivery day", async () => {
+  const mine = await linked(asha);
+  const orderId = await orderFor(mine);
+  const move = (to?: string) => changeMyDay(db(), TEST_ORG, mine, asha, { orderId, date: "2026-12-09", action: "move", to }, () => NOW);
+  const targets = (await myDeliveries(db(), TEST_ORG, mine, orderId, () => NOW))!.moveTo;
+  // Sunday the 20th is not a delivery day, the 11th is already booked.
+  expect(targets).toContain("2026-12-18");
+  expect(targets).not.toContain("2026-12-20");
+  expect(targets).not.toContain("2026-12-11");
+  for (const bad of [undefined, "2026-12-11", "2026-12-20", "2026-12-08"]) expect(await move(bad)).toEqual({ ok: false, code: "bad_day" });
+  expect(await move("2026-12-18")).toEqual({ ok: true, id: orderId });
+  const after = (await myDeliveries(db(), TEST_ORG, mine, orderId, () => NOW))!.deliveries;
+  expect(after.find((d) => d.date === "2026-12-09")).toMatchObject({ status: "paused", movedTo: "2026-12-18" });
+  expect(after.at(-1)).toMatchObject({ date: "2026-12-18", status: "scheduled", makeup: true });
+});
+
+test("a day's dishes are only shown once the week is released, and only to the owner", async () => {
+  const mine = await linked(asha);
+  const theirs = await linked(bela);
+  const orderId = await orderFor(mine);
+  expect(await myDayMeals(db(), TEST_ORG, mine, orderId, "2026-12-09", () => NOW)).toBeNull();
+  expect(await myDayMeals(db(), TEST_ORG, theirs, orderId, "2026-12-09", () => NOW)).toBeNull();
+});
+
+test("several days pause and resume in one go, each with its add-back day", async () => {
+  const mine = await linked(asha);
+  const orderId = await orderFor(mine);
+  const go = (pause: string[], resume: string[]) => changeMyDays(db(), TEST_ORG, mine, asha, { orderId, pause, resume }, () => NOW);
+  expect(await go(["2026-12-10", "2026-12-09"], [])).toEqual({ ok: true, done: 2 });
+  const paused = (await myDeliveries(db(), TEST_ORG, mine, orderId, () => NOW))!.deliveries;
+  expect(paused.filter((d) => d.status === "paused").map((d) => d.date)).toEqual(["2026-12-09", "2026-12-10"]);
+  expect(paused.filter((d) => d.makeup)).toHaveLength(2);
+  expect(await go([], ["2026-12-09", "2026-12-10"])).toEqual({ ok: true, done: 2 });
+  expect((await myDeliveries(db(), TEST_ORG, mine, orderId, () => NOW))!.deliveries.every((d) => d.status === "scheduled" && !d.makeup)).toBe(true);
+});
+
+test("a paused day can be moved again, and a refused date leaves it paused", async () => {
+  const mine = await linked(asha);
+  const orderId = await orderFor(mine);
+  const change = (action: "pause" | "move", to?: string) => changeMyDay(db(), TEST_ORG, mine, asha, { orderId, date: "2026-12-09", action, to }, () => NOW);
+  await change("pause");
+  expect(await change("move", "2026-12-20")).toEqual({ ok: false, code: "bad_day" });
+  expect(await change("move", "2026-12-18")).toEqual({ ok: true, id: orderId });
+  const after = (await myDeliveries(db(), TEST_ORG, mine, orderId, () => NOW))!.deliveries;
+  expect(after.find((d) => d.date === "2026-12-09")).toMatchObject({ status: "paused", movedTo: "2026-12-18" });
+  expect(after.filter((d) => d.status === "scheduled")).toHaveLength(6);
 });
 
 test("two pauses of one day at once make one add-back day and one log line", async () => {

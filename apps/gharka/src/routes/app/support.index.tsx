@@ -1,17 +1,24 @@
 import { Button } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
-import { Textarea } from "@foundry/ui/textarea";
+import { Sheet, SheetContent, SheetTitle } from "@foundry/ui/sheet";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { type FormEvent, useState } from "react";
+import { ChevronRight, MessageCircle, MessageSquarePlus, MessagesSquare } from "lucide-react";
 import { CARD, PAGE } from "../../components/home/parts";
-import { Field } from "../../components/subscribe/field";
 import { CustomerShell } from "../../components/subscribe/customer-shell";
+import { IconTile } from "../../components/subscribe/icon-tile";
+import { NewTicketForm } from "../../components/subscribe/support/new-ticket-form";
+import { day, StatusPill, TOPICS, topicFor } from "../../components/subscribe/support/parts";
 import { getSiteUrls } from "../../lib/site.fns";
-import { meFn, myTicketsFn, openTicketFn } from "../../lib/subscribe/me.fns";
-import { CATEGORIES, CATEGORY_LABEL } from "../../lib/tickets/schemas";
+import { meFn, myTicketsFn } from "../../lib/subscribe/me.fns";
+import type { MyTicket } from "../../lib/tickets/customer";
+import { CATEGORIES, type Category } from "../../lib/tickets/schemas";
 
 export const Route = createFileRoute("/app/support/")({
-  validateSearch: (s: Record<string, unknown>) => ({ order: typeof s.order === "string" ? s.order : undefined }),
+  validateSearch: (s: Record<string, unknown>): { order: string | undefined; ticket?: "new"; category?: Category } => ({
+    order: typeof s.order === "string" ? s.order : undefined,
+    ticket: s.ticket === "new" ? "new" : undefined,
+    category: CATEGORIES.find((c) => c === s.category),
+  }),
   loader: async () => {
     const [me, tickets, urls] = await Promise.all([meFn(), myTicketsFn(), getSiteUrls()]);
     return { me, tickets, ...urls };
@@ -20,86 +27,119 @@ export const Route = createFileRoute("/app/support/")({
   component: SupportPage,
 });
 
-export const STATUS_TEXT = { open: "We are looking", answered: "Answered, your turn", resolved: "Resolved" } as const;
-const ERRORS = {
-  too_many: "You have 10 open requests. Wait for a reply or add to one of them.",
-  invalid: "We could not attach that plan. Remove it and try again.",
-  signed_out: "Your session ended. Reload the page and sign in again.",
-};
+const STEPS = [
+  { Icon: MessageSquarePlus, tint: "blue", title: "Pick a topic", body: "Choose what it's about, or tap New ticket." },
+  { Icon: MessageCircle, tint: "plum", title: "Tell us what happened", body: "Add the plan if it is about one." },
+  { Icon: MessagesSquare, tint: "green", title: "We reply right here", body: "Your chat stays on this page, with every reply." },
+] as const;
 
 function SupportPage() {
   const { me, tickets, publicUrl } = Route.useLoaderData();
-  const { order } = Route.useSearch();
+  const { order, ticket, category } = Route.useSearch();
   const navigate = useNavigate();
-  const [v, setV] = useState({ subject: "", category: "general", body: "" });
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    setError(null);
-    if (!v.subject.trim() || !v.body.trim()) return setError("Add a short title and what happened.");
-    setPending(true);
-    try {
-      const res = await openTicketFn({ data: { ...v, category: v.category as (typeof CATEGORIES)[number], orderId: order } });
-      if (res.ok) return await navigate({ to: "/app/support/$ticketId", params: { ticketId: res.id } });
-      setError(ERRORS[res.code]);
-    } catch {
-      setError("Something went wrong. Try again.");
-    } finally {
-      setPending(false);
-    }
-  }
+  // A plan's "ask about this" link opens the form with that plan picked.
+  const open = ticket === "new" || Boolean(order);
 
   return (
     <CustomerShell me={me} publicUrl={publicUrl} tab="support">
       <main data-page="app-support" className={`${PAGE} pt-2 pb-16`}>
-        <div className="mx-auto flex w-full max-w-lg flex-col gap-6">
-          <div className="flex flex-col gap-2">
-            <h1 className="type-h2 font-bold">Support</h1>
-          </div>
-          <form onSubmit={submit} noValidate className={cn(CARD, "flex flex-col gap-4 p-5 sm:p-8")}>
-            <h2 className="type-h4 font-semibold">{order ? "Ask about this plan" : "New request"}</h2>
-            <label className="flex flex-col gap-1.5 type-label font-medium">
-              What is it about
-              <select value={v.category} onChange={(e) => setV((n) => ({ ...n, category: e.target.value }))} className="h-11 rounded-xl border border-input bg-card px-3 type-body focus-visible:outline-2 focus-visible:outline-ring">
-                {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {CATEGORY_LABEL[c]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <Field label="Title" maxLength={160} value={v.subject} onChange={(e) => setV((n) => ({ ...n, subject: e.target.value }))} />
-            <label className="flex flex-col gap-1.5 type-label font-medium">
-              What happened
-              <Textarea value={v.body} maxLength={4000} rows={4} onChange={(e) => setV((n) => ({ ...n, body: e.target.value }))} className="rounded-xl bg-card" />
-            </label>
-            {error ? (
-              <p role="alert" className="type-caption text-destructive">
-                {error}
-              </p>
-            ) : null}
-            <Button type="submit" size="lg" className="h-12 w-full rounded-full" disabled={pending}>
-              {pending ? "Sending" : "Send"}
+        <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="flex flex-col gap-1">
+              <h1 className="type-h2 font-bold">How can we help?</h1>
+              <p className="type-body-s text-muted-foreground">Pick a topic or start a new ticket. We reply right here.</p>
+            </div>
+            <Button size="lg" className="h-12 rounded-full px-6 max-sm:w-full" onClick={() => navigate({ to: "/app/support", search: { order: undefined, ticket: "new" } })}>
+              New ticket
             </Button>
-          </form>
-          {tickets.length ? (
-            <ul className="flex flex-col gap-2">
-              {tickets.map((t) => (
-                <li key={t.id}>
-                  <Link to="/app/support/$ticketId" params={{ ticketId: t.id }} className={cn(CARD, "flex min-h-14 flex-col gap-0.5 px-5 py-3")}>
-                    <span className="type-body font-medium">{t.subject}</span>
-                    <span className="type-caption text-muted-foreground">
-                      {t.category}, {STATUS_TEXT[t.status]}
-                    </span>
+          </div>
+
+          <section aria-labelledby="support-topics" className="flex flex-col gap-3">
+            <h2 id="support-topics" className="type-h4 font-semibold">Help with</h2>
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {TOPICS.map((t) => (
+                <li key={t.category}>
+                  <Link to="/app/support" search={{ order: undefined, ticket: "new", category: t.category }} resetScroll={false} className={cn(CARD, "flex h-full min-h-14 items-center gap-3 px-4 py-3 focus-visible:outline-2 focus-visible:outline-ring")}>
+                    <IconTile Icon={t.Icon} tint={t.tint} />
+                    <span className="min-w-0 truncate type-body-s font-semibold">{t.title}</span>
                   </Link>
                 </li>
               ))}
             </ul>
-          ) : null}
+          </section>
+
+          {tickets.length === 0 ? (
+            <div className={cn(CARD, "flex flex-col items-center gap-2 px-5 py-8 text-center")}>
+              <IconTile Icon={MessageCircle} tint="gray" />
+              <h2 className="type-body font-semibold">No chats yet</h2>
+              <p className="type-body-s text-muted-foreground">Pick a topic above or tap New ticket, and we&apos;ll reply here.</p>
+            </div>
+          ) : (
+            <>
+              <Tickets title="Current chats" empty="Nothing open right now." tickets={tickets.filter((t) => t.status !== "resolved")} />
+              <Tickets title="History" empty="No past chats yet." tickets={tickets.filter((t) => t.status === "resolved")} />
+            </>
+          )}
+
+          <section aria-labelledby="support-how" className="flex flex-col gap-3">
+            <h2 id="support-how" className="type-h4 font-semibold">How support works</h2>
+            <ol className={cn(CARD, "flex flex-col gap-4 p-5")}>
+              {STEPS.map((s) => (
+                <li key={s.title} className="flex items-center gap-3">
+                  <IconTile Icon={s.Icon} tint={s.tint} />
+                  <span className="min-w-0">
+                    <span className="block type-body font-semibold">{s.title}</span>
+                    <span className="block type-caption text-muted-foreground">{s.body}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
         </div>
       </main>
+
+      <Sheet side="bottom" open={open} onOpenChange={(next) => !next && navigate({ to: "/app/support", search: { order: undefined }, replace: true, resetScroll: false })}>
+        <SheetContent className="max-h-[90dvh] overflow-y-auto">
+          <div className="mx-auto flex w-full max-w-lg flex-col gap-4 p-5">
+            <SheetTitle>{order ? "Ask about this plan" : "New ticket"}</SheetTitle>
+            {open ? <NewTicketForm plans={me.state === "ok" ? me.plans : []} defaultOrderId={order} defaultCategory={category} /> : null}
+          </div>
+        </SheetContent>
+      </Sheet>
     </CustomerShell>
+  );
+}
+
+function Tickets({ title, empty, tickets }: { title: string; empty: string; tickets: MyTicket[] }) {
+  return (
+    <section aria-label={title} className="flex flex-col gap-3">
+      <h2 className="type-h4 font-semibold">{title}</h2>
+      {tickets.length === 0 ? (
+        <p className={cn(CARD, "px-5 py-4 type-body-s text-muted-foreground")}>{empty}</p>
+      ) : (
+        <ul className={cn(CARD, "divide-y divide-border overflow-hidden")}>
+          {tickets.map((t) => {
+            const topic = topicFor(t.topic);
+            return (
+              <li key={t.id}>
+                <Link to="/app/support/$ticketId" params={{ ticketId: t.id }} className="flex min-h-14 items-center gap-3 px-4 py-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring active:bg-muted">
+                  <IconTile Icon={topic.Icon} tint={topic.tint} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate type-body font-semibold">{t.subject}</span>
+                    <span className="block truncate type-caption text-muted-foreground">
+                      {t.category}, {day(t.lastMessageAt)}
+                    </span>
+                    <span className="mt-1 inline-block">
+                      <StatusPill status={t.status} />
+                    </span>
+                  </span>
+                  <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }

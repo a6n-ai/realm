@@ -1,10 +1,13 @@
 import type { AuthButtonProps, AuthFieldProps, AuthUi } from "@foundry/auth-ui";
 import { Button } from "@foundry/ui/button";
+import { cn } from "@foundry/ui/cn";
 import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
 import { Link } from "@tanstack/react-router";
 import { EyeIcon, EyeOffIcon, Loader2 } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
+import wordmark from "../../assets/icons/wordmark.svg";
+import { CARD, PAGE } from "../home/parts";
 
 const VARIANT = { primary: "default", outline: "outline", quiet: "ghost", danger: "destructive" } as const;
 
@@ -108,24 +111,22 @@ export function AuthLogo() {
 
 export const AUTH_QUIET_LINK = "text-center text-sm text-muted-foreground transition-colors hover:text-foreground";
 
-// Vercel-style auth page: hairline header, one centred 360px column, no card.
+// The sign-in pages wear the public website's look: wordmark, one card, pill buttons.
 export function AuthCard({ title, text, footer, children }: { title: ReactNode; text?: ReactNode; footer?: ReactNode; children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col bg-background text-foreground">
-      <header className="border-b">
-        <div className="mx-auto flex h-14 w-full max-w-6xl items-center px-4 sm:px-8">
-          <AuthLogo />
-        </div>
+      <header className={cn(PAGE, "flex h-16 items-center md:h-20")}>
+        <Link to="/app" className="inline-flex min-h-11 items-center rounded-sm focus-visible:outline-2 focus-visible:outline-ring">
+          <img src={wordmark} alt="Ghar Ka" width={150} height={44} />
+        </Link>
       </header>
-      <main className="flex flex-1 flex-col items-center justify-center gap-8 px-4 py-12">
-        <div className="flex w-full max-w-[360px] flex-col gap-6">
-          <div className="flex flex-col gap-2">
-            <h1 className="text-balance text-center text-title-1 font-semibold tracking-tight">{title}</h1>
-            {text ? <p className="text-pretty text-center text-base text-muted-foreground">{text}</p> : null}
-          </div>
-          {children}
+      <main className="mx-auto flex w-full max-w-md flex-col gap-5 px-5 pt-4 pb-12 md:pt-12">
+        <div className="flex flex-col gap-2">
+          <h1 className="type-h2 text-balance font-bold">{title}</h1>
+          {text ? <p className="type-body text-pretty text-muted-foreground">{text}</p> : null}
         </div>
-        {footer ? <p className="text-center text-sm text-muted-foreground">{footer}</p> : null}
+        <div className={cn(CARD, "flex flex-col gap-3 p-5 sm:p-8 [&_[data-slot=button]]:h-12 [&_[data-slot=button]]:rounded-full [&_[data-slot=input]]:h-12 [&_[data-slot=input]]:rounded-2xl")}>{children}</div>
+        {footer ? <p className="type-body-s text-center text-muted-foreground">{footer}</p> : null}
       </main>
     </div>
   );

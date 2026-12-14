@@ -20,11 +20,17 @@
   --color-brand: var(--brand);
   --color-brand-soft: #4d8654;
   --color-brand-foreground: var(--brand-foreground);
-  --color-ink: #182f25;
+  --color-ink: var(--ink);
   --color-cream: #f1e7d7;
-  --color-tint: #e4eee3;
+  --color-tint: var(--tint);
   --color-terracotta: #d75227;
-  --color-terracotta-tint: #fbe8df;
+  --color-terracotta-tint: var(--terracotta-tint);
+  --color-sky-tint: var(--sky-tint);
+  --color-sky-ink: var(--sky-ink);
+  --color-plum-tint: var(--plum-tint);
+  --color-plum-ink: var(--plum-ink);
+  --color-amber-tint: var(--amber-tint);
+  --color-amber-ink: var(--amber-ink);
   --color-on-dark-soft: #dcecdf;
   /* Holds the hero thali's place while the photo downloads; the plate covers it completely. */
   --color-brass: #d9bc86;
@@ -187,6 +193,15 @@
   --accent-badge: #2b7347;
   --accent-badge-hover: #4d8654;
   --accent-badge-foreground: #f1e7d7;
+  --ink: #182f25;
+  --tint: #e4eee3;
+  --terracotta-tint: #fbe8df;
+  --sky-tint: #e2edf9;
+  --sky-ink: #1f63ad;
+  --plum-tint: #f0e6f6;
+  --plum-ink: #7b3f9e;
+  --amber-tint: #fbeecd;
+  --amber-ink: #8a5a00;
   --radius: 0.75rem;
   --ui-radius-control: 9999px;
   --ui-radius-control-sm: 9999px;
@@ -239,6 +254,69 @@
   --sidebar-ring: #2b7347;
   --tag-green: #2b7347;
   --tag-red: #b5451f;
+}
+/* Customer app, dark. The website and staff pages are not touched. */
+.app-dark body.customer-app {
+  color-scheme: dark;
+  --page: #0f1b14;
+  --background: #0f1b14;
+  --foreground: #ecf3ee;
+  --strong: #ecf3ee;
+  --card: #18271e;
+  --card-foreground: #ecf3ee;
+  --popover: #18271e;
+  --popover-foreground: #ecf3ee;
+  --primary: #f1e7d7;
+  --primary-foreground: #14241b;
+  /* Declared here, not only at :root: a custom property resolves var() where it is declared, so the root copy keeps the light green --primary. */
+  --ui-primary-hover: color-mix(in oklch, var(--primary), black 8%);
+  --secondary: #223328;
+  --secondary-foreground: #ecf3ee;
+  --muted: #223328;
+  --muted-foreground: #a3b5a9;
+  --accent: #223328;
+  --accent-foreground: #ecf3ee;
+  --border: #2c4034;
+  --input: #2c4034;
+  --brand: #63b783;
+  --brand-foreground: #0b1710;
+  --ring: #63b783;
+  --link: #63b783;
+  --ok: #63b783;
+  --bad: #ff8a66;
+  --destructive: #ff8a66;
+  --ink: #37664b;
+  --tint: #23382b;
+  --terracotta-tint: #44291f;
+  --sky-tint: #1d3044;
+  --sky-ink: #8cc2ff;
+  --plum-tint: #32233d;
+  --plum-ink: #d3a6f0;
+  --amber-tint: #3b3016;
+  --amber-ink: #f0c35c;
+}
+/* Customer app cards: a bevel and a little see-through. No backdrop-filter here: it would pin the floating day buttons inside their card. */
+body.customer-app .shadow-card { background-color: color-mix(in srgb, var(--card) 80%, transparent); border: 1px solid color-mix(in srgb, var(--foreground) 7%, transparent); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.85), inset 0 -2px 3px rgb(0 0 0 / 0.04), var(--shadow-card); }
+.app-dark body.customer-app .shadow-card { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.09), inset 0 -2px 3px rgb(0 0 0 / 0.25), var(--shadow-card); }
+@media (prefers-reduced-transparency: reduce) { body.customer-app .shadow-card { background-color: var(--card); } }
+/* Customer app sheets slide. The library marks the first and the closing frame, and waits for the transition. */
+body.customer-app [data-slot="drawer-content"][data-side="bottom"] { transition: translate 420ms cubic-bezier(0.32, 0.72, 0, 1), opacity 200ms ease; }
+body.customer-app [data-slot="drawer-content"][data-side="bottom"]:is([data-starting-style], [data-ending-style]) { translate: 0 100%; }
+body.customer-app [data-slot="drawer-backdrop"] { transition: opacity 320ms ease; }
+body.customer-app [data-slot="drawer-backdrop"]:is([data-starting-style], [data-ending-style]) { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  body.customer-app [data-slot="drawer-content"][data-side="bottom"] { transition: opacity 200ms ease; }
+  body.customer-app [data-slot="drawer-content"][data-side="bottom"]:is([data-starting-style], [data-ending-style]) { translate: none; opacity: 0; }
+}
+/* Customer app materials, as in TiffinGrab: translucent layers the page scrolls under. */
+.c-glass { background: color-mix(in srgb, var(--background) 72%, transparent); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); }
+.c-liquid { background: color-mix(in srgb, var(--card) 62%, transparent); -webkit-backdrop-filter: blur(18px) saturate(190%); backdrop-filter: blur(18px) saturate(190%); box-shadow: 0 10px 28px -10px rgb(0 0 0 / 0.35); }
+.c-liquid-tint { background: color-mix(in oklab, var(--brand) 84%, transparent); color: var(--brand-foreground); -webkit-backdrop-filter: blur(18px) saturate(190%); backdrop-filter: blur(18px) saturate(190%); box-shadow: 0 10px 28px -10px color-mix(in oklab, var(--brand) 70%, transparent); }
+.app-dark .c-liquid, .app-dark .c-liquid-tint { box-shadow: 0 10px 28px -10px rgb(0 0 0 / 0.6); }
+@media (prefers-reduced-transparency: reduce) {
+  .c-glass { background: var(--background); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .c-liquid { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .c-liquid-tint { background: var(--brand); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 /* Buttons are pills; fields stay white rounded rectangles. */
 body:not(.admin-ui) :is([data-slot="input"], [data-slot="input-group"], [data-slot="select-trigger"], textarea) {

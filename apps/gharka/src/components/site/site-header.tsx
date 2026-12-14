@@ -23,7 +23,7 @@ const MENU_LINK = "flex min-h-14 items-center border-b border-border type-title 
 const BUTTON = "h-12 w-full rounded-full";
 
 /** One top bar for every page a customer sees, on either host. */
-export function SiteHeader({ link, login, refer }: { link: RenderLink; login: string; refer?: boolean }) {
+export function SiteHeader({ link, login, refer }: { link: RenderLink; login?: string; refer?: boolean }) {
   const [open, setOpen] = useState(false);
   const sections = refer ? [...SECTIONS, { label: "Refer", to: "/refer" as const }] : SECTIONS;
   const close = () => setOpen(false);
@@ -43,14 +43,20 @@ export function SiteHeader({ link, login, refer }: { link: RenderLink; login: st
           ))}
         </nav>
         <div className="flex items-center gap-4 justify-self-end max-md:hidden">
-          <a href={login} className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-12 rounded-full px-6")}>
-            Log in
-          </a>
+          {login ? (
+            <a href={login} className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-12 rounded-full px-6")}>
+              Log in
+            </a>
+          ) : null}
           {link({ to: "/plan", "data-cta": "", className: cn(buttonVariants({ size: "lg" }), "h-12 rounded-full px-6"), children: "Start today" })}
         </div>
-        <a href={login} className={cn(buttonVariants({ variant: "outline" }), "ml-auto h-11 rounded-full px-5 md:hidden")}>
-          Log in
-        </a>
+        {login ? (
+          <a href={login} className={cn(buttonVariants({ variant: "outline" }), "ml-auto h-11 rounded-full px-5 md:hidden")}>
+            Log in
+          </a>
+        ) : (
+          <span className="ml-auto md:hidden" />
+        )}
         <Sheet side="right" open={open} onOpenChange={setOpen}>
           <SheetTrigger render={<button type="button" aria-label="Menu" className="grid size-11 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-ring md:hidden" />}>
             <Menu aria-hidden />
@@ -63,9 +69,11 @@ export function SiteHeader({ link, login, refer }: { link: RenderLink; login: st
               ))}
             </nav>
             <div className="mt-auto flex flex-col gap-3 p-5">
-              <a href={login} className={cn(buttonVariants({ variant: "outline", size: "lg" }), BUTTON)}>
-                Log in
-              </a>
+              {login ? (
+                <a href={login} className={cn(buttonVariants({ variant: "outline", size: "lg" }), BUTTON)}>
+                  Log in
+                </a>
+              ) : null}
               {link({ to: "/plan", className: cn(buttonVariants({ size: "lg" }), BUTTON), children: "Start today", onClick: close })}
             </div>
           </SheetContent>

@@ -1,3 +1,4 @@
+import { Label } from "@foundry/ui/label";
 import { Button } from "@foundry/ui/button";
 import { Textarea } from "@foundry/ui/textarea";
 import { type FormEvent, useState } from "react";
@@ -46,7 +47,7 @@ export function DeliveryForm({ profile, onSaved, submitLabel = "Save and continu
     setPending(true);
     try {
       const { name, phone, dietary, ...address } = v;
-      const res = await saveDeliveryFn({ data: { name: profile.ownName && name.trim() ? name : undefined, phone, dietary: dietary || undefined, address: { label: "Home", ...address } } });
+      const res = await saveDeliveryFn({ data: { name: profile.ownName && name.trim() ? name : undefined, phone, dietary: dietary || undefined, address: { label: profile.address?.label ?? "Home", ...address } } });
       if (res.ok) return await onSaved();
       setError(ERRORS[res.code]);
     } catch {
@@ -64,23 +65,7 @@ export function DeliveryForm({ profile, onSaved, submitLabel = "Save and continu
       ) : (
         <PhoneField label="Phone" value={v.phone} onChange={(phone) => setV((now) => ({ ...now, phone }))} onBlur={() => v.phone && check("phone")} error={errors.phone} />
       )}
-      <Field label="Building or villa" name="building" autoComplete="address-line1" value={v.building} onChange={set("building")} onBlur={() => check("building")} error={errors.building} />
-      <Field label="Street (optional)" autoComplete="address-line2" value={v.street} onChange={set("street")} />
-      <div className="grid grid-cols-2 items-start gap-3">
-        <Field label="Area" name="area" autoComplete="address-level2" value={v.area} onChange={set("area")} onBlur={() => check("area")} error={errors.area} />
-        <label className="flex flex-col gap-1.5 type-label font-medium">
-          Emirate
-          <select value={v.emirate} onChange={set("emirate")} className="h-11 rounded-xl border border-input bg-card px-3 type-body focus-visible:outline-2 focus-visible:outline-ring">
-            {EMIRATES.map((e) => (
-              <option key={e}>{e}</option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <label className="flex flex-col gap-1.5 type-label font-medium">
-        Note for the driver (optional)
-        <Textarea value={v.instructions} maxLength={500} onChange={set("instructions")} rows={2} className="min-h-16 rounded-xl bg-card" />
-      </label>
+      <AddressFields value={v} set={set} errors={errors} check={check} />
       <label className="flex flex-col gap-1.5 type-label font-medium">
         Allergies or food you avoid (optional)
         <Textarea value={v.dietary} maxLength={1000} readOnly={Boolean(profile.dietary)} onChange={set("dietary")} rows={2} className="min-h-16 rounded-xl bg-card" />
@@ -94,5 +79,43 @@ export function DeliveryForm({ profile, onSaved, submitLabel = "Save and continu
         {pending ? "Saving" : submitLabel}
       </Button>
     </form>
+  );
+}
+
+export type AddressValues = { building: string; street: string; area: string; emirate: (typeof EMIRATES)[number]; instructions: string };
+
+export function AddressFields({
+  value: v,
+  set,
+  errors,
+  check,
+}: {
+  value: AddressValues;
+  set: (key: keyof AddressValues) => (e: { target: { value: string } }) => void;
+  errors: { building?: string; area?: string };
+  check: (key: "building" | "area") => unknown;
+}) {
+  return (
+    <>
+      <Field label="Building or villa" name="building" autoComplete="address-line1" value={v.building} onChange={set("building")} onBlur={() => check("building")} error={errors.building} />
+      <Field label="Street (optional)" autoComplete="address-line2" value={v.street} onChange={set("street")} />
+      <div className="grid grid-cols-2 items-start gap-3">
+        <Field label="Area" name="area" autoComplete="address-level2" value={v.area} onChange={set("area")} onBlur={() => check("area")} error={errors.area} />
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="emirate" className="type-label font-medium">
+            Emirate
+          </Label>
+          <select id="emirate" value={v.emirate} onChange={set("emirate")} className="h-11 rounded-xl border border-input bg-card px-3 type-body focus-visible:outline-2 focus-visible:outline-ring">
+            {EMIRATES.map((e) => (
+              <option key={e}>{e}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <label className="flex flex-col gap-1.5 type-label font-medium">
+        Note for the driver (optional)
+        <Textarea value={v.instructions} maxLength={500} onChange={set("instructions")} rows={2} className="min-h-16 rounded-xl bg-card" />
+      </label>
+    </>
   );
 }
