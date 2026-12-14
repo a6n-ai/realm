@@ -1,13 +1,15 @@
-import { DEFAULT_RULES, dayNumbers, deliveryDaysLabel, sortedWeekdays, type WeekdayCode } from "../rules";
+import { addDays, fromIso, isDeliveryDay, toIso } from "../plan-builder";
+import { type BusinessRules, DEFAULT_RULES, dayNumbers, deliveryDaysLabel, orderRules, sortedWeekdays, type WeekdayCode } from "../rules";
 
-export type PeriodUnit = "days" | "weeks";
+/** `custom`: the customer picks the first and last day, and `days` is the fewest delivery days. */
+export type PeriodUnit = "days" | "weeks" | "custom";
 export type OrderPeriod = {
   id: string; label: string; days: number; unit: PeriodUnit;
   daySets: WeekdayCode[][]; maxCount: number; sortOrder: number; active: boolean;
   maxPauses: number | null; maxPauseDaysTotal: number | null; maxPauseStretchDays: number | null;
 };
-/** `set` is setKey(codes). */
-export type PeriodPick = { period: string; set: string; count: number };
+/** `set` is setKey(codes). `start` and `end` count only for a custom period. */
+export type PeriodPick = { period: string; set: string; count: number; start?: string; end?: string };
 
 export const MAX_PLAN_DAYS = 312;
 /** A day set as a URL, a link or a request carries it. */
@@ -33,7 +35,30 @@ export function daySetLabel(codes: readonly string[]): string {
 }
 
 export function lengthLabel(p: Pick<OrderPeriod, "days" | "unit">): string {
+  if (p.unit === "custom") return `Custom dates, at least ${p.days} ${p.days === 1 ? "day" : "days"}`;
   return `${p.days} ${p.days === 1 ? p.unit.slice(0, -1) : p.unit}`;
+}
+
+/** A real calendar day written YYYY-MM-DD, else null. */
+export function parseIso(raw: unknown): Date | null {
+  if (typeof raw !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return null;
+  const d = fromIso(raw);
+  return Number.isNaN(d.getTime()) || toIso(d) !== raw ? null : d;
+}
+
+/** Delivery days from `start` to `end`, both included. Stops one past the most a plan can have, so a far end date stays cheap. */
+export function countDeliveryDays(start: string | undefined, end: string | undefined, rules: BusinessRules): number {
+  const last = parseIso(end);
+  let n = 0;
+  for (let d = parseIso(start); d && last && d <= last && n <= MAX_PLAN_DAYS; d = addDays(d, 1)) if (isDeliveryDay(d, rules)) n++;
+  return n;
+}
+
+/** Why custom dates cannot be sold yet, in the customer's words. */
+export function rangeHint(min: number, days: number): string {
+  if (days > MAX_PLAN_DAYS) return `Pick ${MAX_PLAN_DAYS} days or fewer`;
+  const more = min - days;
+  return more > 0 ? `Pick ${more} more ${more === 1 ? "day" : "days"}` : "Pick your last day";
 }
 
 const offeredSet = (p: OrderPeriod, set: string | undefined): WeekdayCode[] | null => {
@@ -43,15 +68,17 @@ const offeredSet = (p: OrderPeriod, set: string | undefined): WeekdayCode[] | nu
 
 const offeredCount = (p: OrderPeriod, count: number | undefined): count is number => Number.isInteger(count) && count! >= 1 && count! <= p.maxCount;
 
-/** null on any part the period does not offer: the day count is only ever derived here. */
-export function resolvePick(periods: readonly OrderPeriod[], pick: Partial<PeriodPick>): { period: OrderPeriod; codes: WeekdayCode[]; count: number; days: number } | null {
+/** null on any part the period does not offer: the day count is only ever derived here. Custom dates need the kitchen's `rules` for its holidays. */
+export function resolvePick(periods: readonly OrderPeriod[], pick: Partial<PeriodPick>, rules?: BusinessRules): { period: OrderPeriod; codes: WeekdayCode[]; count: number; days: number } | null {
   const period = periods.find((p) => p.active && p.id === pick.period);
   if (!period) return null;
   const codes = offeredSet(period, pick.set);
-  const { count } = pick;
-  if (!codes || !offeredCount(period, count)) return null;
-  const days = deliveryDayCount(period, codes, count);
-  return days >= 1 && days <= MAX_PLAN_DAYS ? { period, codes, count, days } : null;
+  if (!codes) return null;
+  const custom = period.unit === "custom";
+  const count = custom ? 1 : pick.count;
+  if (!offeredCount(period, count)) return null;
+  const days = custom ? (rules ? countDeliveryDays(pick.start, pick.end, orderRules(rules, codes)) : 0) : deliveryDayCount(period, codes, count);
+  return days >= (custom ? Math.max(1, period.days) : 1) && days <= MAX_PLAN_DAYS ? { period, codes, count, days } : null;
 }
 
 /** Keeps each valid part, else the first active period by sort order, its first set, count 1. */

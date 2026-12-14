@@ -17,6 +17,7 @@ import { spendLabel, useUsableCoins } from "../coins/use-coins";
 import { Choice, Field } from "../customers/forms";
 import { StartDate } from "../subscribe/date-picker";
 import { PeriodPicker, Section } from "../subscribe/period-picker";
+import { CustomDates } from "./custom-dates";
 import { useQuote } from "../subscribe/summary";
 import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
 
@@ -71,13 +72,17 @@ function OrderForm({
   // A lead's preferred start only if it is still possible.
   const [pickedStart, setStart] = useState(prefill.start && prefill.start >= data.earliest ? prefill.start : "");
   const [choice, setChoice] = useState<Partial<PeriodPick>>({});
+  const [end, setEnd] = useState("");
   // Null only while the kitchen sells no order period.
   const terms = defaultPick(data.periods, choice);
-  const sold = resolvePick(data.periods, terms ?? {});
-  const rules = orderRules(data.rules, sold?.codes);
+  const period = data.periods.find((p) => p.id === terms?.period);
+  const custom = period?.unit === "custom";
+  const rules = orderRules(data.rules, terms?.set.split(","));
   const earliest = firstDeliveryFrom(fromIso(data.earliest), rules);
-  // Until staff pick one this set can deliver: the first day it can.
-  const start = pickedStart >= toIso(earliest) && isDeliveryDay(fromIso(pickedStart), rules) ? pickedStart : toIso(earliest);
+  // Until staff pick one this set can deliver: the first day it can. Custom dates stay as typed.
+  const start = custom || (pickedStart >= toIso(earliest) && isDeliveryDay(fromIso(pickedStart), rules)) ? pickedStart : toIso(earliest);
+  const asked = custom ? { ...terms!, start, end } : (terms ?? {});
+  const sold = resolvePick(data.periods, asked, data.rules);
   const [notes, setNotes] = useState(prefill.notes ?? "");
   const [slot, setSlot] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -93,7 +98,7 @@ function OrderForm({
   const picked = size?.times.map((t) => t.key).filter((key) => !off.includes(key)) ?? [];
   // AED a day for the pick; undefined when the pick cannot be sold.
   const dayPrice = size?.prices[pickKey(size.times, picked)];
-  const quote = useQuote(dayPrice === undefined ? undefined : size?.id, terms ?? {}, size && pickKey(size.times, picked), undefined, orderQuoteFn);
+  const quote = useQuote(dayPrice === undefined || !sold ? undefined : size?.id, asked, size && pickKey(size.times, picked), undefined, orderQuoteFn);
   const total = quote?.totalAed ?? null;
   const coins = useUsableCoins(customerId && total !== null ? `${customerId}:${total}` : null, () => customerCoinsFn({ data: { customerId, subtotalAed: total! } }));
 
@@ -102,10 +107,10 @@ function OrderForm({
     setError(null);
     if (!customerId) return setError("Pick a customer.");
     if (!size) return setError("Pick a meal size.");
-    if (!sold) return setError("Pick an order period.");
+    if (!sold) return setError(custom ? "Pick the start and end date." : "Pick an order period.");
     setPending(true);
     try {
-      const res = await createOrderFn({ data: { customerId, mealSizeId: size.id, meals: picked, periodId: sold.period.id, weekdays: sold.codes, count: sold.count, startDate: start, addressId: address || undefined, notes, inquiryId, useCoins: coins.on, deliverySlot: slot || undefined } });
+      const res = await createOrderFn({ data: { customerId, mealSizeId: size.id, meals: picked, periodId: sold.period.id, weekdays: sold.codes, count: sold.count, startDate: start, endDate: custom ? end : undefined, addressId: address || undefined, notes, inquiryId, useCoins: coins.on, deliverySlot: slot || undefined } });
       if (!res.ok) {
         if (res.code === "coins_changed") coins.reload();
         return setError(errorText(new Error(res.code)));
@@ -122,7 +127,7 @@ function OrderForm({
   }
 
   if (!size) return <FormError error="No meal sizes on sale. Set them in Catalog, Meal sizes." />;
-  if (!terms || !sold) return <FormError error="No order periods on sale. Set them in Settings." />;
+  if (!terms || !period) return <FormError error="No order periods on sale. Set them in Settings." />;
   if (!data.customers.length && !fixedCustomer) return <FormError error="Add a customer first." />;
 
   return (
@@ -197,7 +202,11 @@ function OrderForm({
         <div className="grid min-w-0 gap-6 sm:col-span-2">
           <PeriodPicker periods={data.periods} value={terms} onChange={setChoice} />
           <Section title="When do we start?">
-            <StartDate value={start} days={sold.days} rules={rules} earliest={earliest} onPick={setStart} />
+            {custom ? (
+              <CustomDates start={start} end={end} earliest={earliest} rules={rules} fewest={period.days} onChange={(from, to) => { setStart(from); setEnd(to); }} />
+            ) : (
+              <StartDate value={start} days={sold?.days ?? 0} rules={rules} earliest={earliest} onPick={setStart} />
+            )}
           </Section>
         </div>
         <p className="grid justify-items-end sm:col-span-2" aria-live="polite">

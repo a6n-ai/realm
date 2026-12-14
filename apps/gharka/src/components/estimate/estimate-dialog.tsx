@@ -13,10 +13,11 @@ import { estimateMessage } from "../../lib/estimate/message";
 import { vatText } from "../../lib/vat";
 import { resolvePick } from "../../lib/order-periods/period";
 import { pickHint, pickKey, pickLabel } from "../../lib/orders/meal-pick";
-import { formatAed } from "../../lib/plan-builder";
-import { changedPicks, type ChoiceSearch, type Offer, sizeFor, withDefaults } from "../../lib/subscribe/choices";
+import { formatAed, startWindow } from "../../lib/plan-builder";
+import { changedPicks, type ChoiceSearch, type Offer, rulesFor, sizeFor, withDefaults } from "../../lib/subscribe/choices";
 import { offerFn } from "../../lib/subscribe/public.fns";
 import { Choice, Field } from "../customers/forms";
+import { CustomDates } from "../orders/custom-dates";
 import { PeriodPicker } from "../subscribe/period-picker";
 import { useQuote } from "../subscribe/summary";
 
@@ -63,24 +64,30 @@ function EstimateDialog({ initial, name, onClose }: Prefill & { onClose: () => v
 
 function EstimateForm({ offer, initial = {}, name }: Prefill & { offer: Offer }) {
   const [choice, setChoice] = useState<ChoiceSearch>(initial);
-  const c = withDefaults(choice, offer);
+  const c = withDefaults({ ...choice, start: undefined, end: undefined }, offer);
   const [swapped] = useState(() => changedPicks(initial, offer));
+  // Kept apart from `choice`: a half typed date must not look like one that has passed and change the period.
+  const [dates, setDates] = useState({ start: initial.start ?? "", end: initial.end ?? "" });
   const planSizes = offer.sizes.filter((s) => s.planKey === c.plan);
   const times = planSizes.find((s) => s.tier === c.portion)!.times;
   // The ticks are kept as they are: withDefaults would tick everything again on a pick that is not sold.
   const picked = (choice.meals ?? c.meals!).split(",");
   const meals = pickKey(times, picked);
   const size = sizeFor(offer.sizes, { ...c, meals });
-  const quote = useQuote(size?.id, c, meals);
-  const sold = resolvePick(offer.periods, c);
+  const period = offer.periods.find((p) => p.id === c.period)!;
+  const custom = period.unit === "custom";
+  const terms = { period: c.period!, set: c.set!, count: c.count!, ...(custom && dates) };
+  const sold = resolvePick(offer.periods, terms, offer.rules);
+  const quote = useQuote(sold ? size?.id : undefined, terms, meals);
+  const rules = rulesFor(offer, c.set);
 
-  const key = `${size?.id}:${c.period}:${c.set}:${c.count}:${meals}`;
+  const key = `${size?.id}:${Object.values(terms).join(":")}:${meals}`;
   const [manual, setManual] = useState<{ key: string; text?: string; error?: string }>();
   const made = useRef<{ key: string; url: Promise<string> }>(undefined);
   // One stored link per set of picks, however often it is copied.
   function linkFor() {
     if (made.current?.key !== key) {
-      const url = createEstimateLinkFn({ data: { plan: c.plan!, portion: c.portion!, meals, period: c.period, set: c.set, count: c.count } }).then((r) => {
+      const url = createEstimateLinkFn({ data: { plan: c.plan!, portion: c.portion!, meals, ...terms } }).then((r) => {
         if (typeof r !== "string") throw new Error(r.code);
         return r;
       });
@@ -152,12 +159,17 @@ function EstimateForm({ offer, initial = {}, name }: Prefill & { offer: Offer })
           </p>
         </fieldset>
         <div className="min-w-0 sm:col-span-2">
-          <PeriodPicker periods={offer.periods} value={{ period: c.period!, set: c.set!, count: c.count! }} onChange={(terms) => setChoice({ ...choice, ...terms })} />
+          <PeriodPicker periods={offer.periods} value={{ period: c.period!, set: c.set!, count: c.count! }} onChange={(next) => setChoice({ ...choice, ...next })} />
         </div>
+        {custom ? (
+          <div className="sm:col-span-2">
+            <CustomDates {...dates} earliest={startWindow(new Date(offer.now), rules).earliest} rules={rules} fewest={period.days} onChange={(start, end) => setDates({ start, end })} />
+          </div>
+        ) : null}
       </div>
       <p className="grid justify-items-end" aria-live="polite">
         <span className="font-mono text-base tabular-nums">{quote ? formatAed(quote.totalAed) : "—"}</span>
-        <span className="text-xs text-muted-foreground">{!size || quote === null ? "No price for these picks" : quote?.discountLabel}</span>
+        <span className="text-xs text-muted-foreground">{!size || quote === null ? "No price for these picks" : !sold ? "Pick the dates to see the price" : quote?.discountLabel}</span>
         {quote?.vatBps ? <span className="text-xs text-muted-foreground">{vatText(quote.totalAed, quote.vatBps)}</span> : null}
       </p>
       {manual?.key === key && manual.error ? <FormError error={manual.error} /> : null}

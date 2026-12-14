@@ -17,14 +17,14 @@ import { myUsableCoinsFn } from "../../lib/coins/coins.fns";
 import { getShell } from "../../lib/auth/shell.fns";
 import { getSignUpConfigFn } from "../../lib/auth/sign-up.fns";
 import { hourLabel } from "../../lib/clock";
-import { type OrderPeriod, resolvePick } from "../../lib/order-periods/period";
+import { countDeliveryDays, type OrderPeriod, rangeHint, resolvePick } from "../../lib/order-periods/period";
 import { pickLabel } from "../../lib/orders/meal-pick";
 import { formatAed, formatDay, fromIso, lastDelivery, startWindow, toIso } from "../../lib/plan-builder";
 import { cutoffHourOn, deliveryDaysLabel } from "../../lib/rules";
 import { pageHead } from "../../lib/site";
 import { getSiteUrls } from "../../lib/site.fns";
 import { defaultSize } from "../../lib/portion-sizes/pick";
-import { allMeals, changedPicks, type ChoiceSearch, kcalText, type Offer, parseChoices, rulesFor, sizeFor, withDefaults } from "../../lib/subscribe/choices";
+import { allMeals, changedPicks, type ChoiceSearch, isCustom, kcalText, type Offer, parseChoices, rulesFor, sizeFor, withDefaults } from "../../lib/subscribe/choices";
 import { saveDraftFn } from "../../lib/subscribe/me.fns";
 import { offerFn, periodPricesFn, quoteFn } from "../../lib/subscribe/public.fns";
 import { vatText } from "../../lib/vat";
@@ -71,15 +71,16 @@ function PlanStepper() {
   const { offer, initial, siteKey } = Route.useLoaderData();
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
-  const urlStep = Math.min(Math.max(search.step ?? 1, 1), 4);
+  const c = withDefaults(search, offer);
+  const sold = resolvePick(offer.periods, c, offer.rules);
+  // Custom dates still being picked: the account steps wait for them.
+  const urlStep = Math.min(Math.max(search.step ?? 1, 1), sold ? 4 : 3);
   const account = useAccount(urlStep === 4);
   const step = urlStep === 4 ? account.shown : urlStep;
-  const c = withDefaults(search, offer);
   // Read once, from the URL as it arrived: the first pick writes the defaults back into it.
   const [swapped] = useState(() => changedPicks(parseChoices(search), offer));
   const size = sizeFor(offer.sizes, c);
-  const sold = resolvePick(offer.periods, c);
-  const quote = useQuote(size?.id, c, c.meals, initial);
+  const quote = useQuote(sold ? size?.id : undefined, c, c.meals, initial);
   // Only where an order can be placed: the review step, with cash on delivery on.
   const coinSubtotal = step === 6 && account.me?.state === "ok" && quote ? quote.totalAed : null;
   const coins = useUsableCoins(coinSubtotal === null ? null : String(coinSubtotal), () => myUsableCoinsFn({ data: { subtotalAed: coinSubtotal! } }));
@@ -98,10 +99,11 @@ function PlanStepper() {
   // Kept so staff can follow up a checkout that never became an order; a failed save must not touch this one.
   const keep = urlStep === 4 && account.me?.state === "ok" && Boolean(size);
   useEffect(() => {
-    if (keep) void saveDraftFn({ data: { plan: c.plan!, portion: c.portion!, meals: c.meals!, period: c.period, set: c.set, count: c.count } }).catch(() => {});
-  }, [keep, c.plan, c.portion, c.meals, c.period, c.set, c.count]);
+    if (keep) void saveDraftFn({ data: { plan: c.plan!, portion: c.portion!, meals: c.meals!, period: c.period, set: c.set, count: c.count, ...(c.end && { start: c.start, end: c.end }) } }).catch(() => {});
+  }, [keep, c.plan, c.portion, c.meals, c.period, c.set, c.count, c.start, c.end]);
 
-  if (!size || !sold) {
+  const picked = offer.periods.find((p) => p.id === c.period);
+  if (!size || !picked) {
     return (
       <main data-page="public-plan" className="mx-auto flex w-full max-w-xl flex-col gap-4 px-5 py-16">
         <SplitTitle as="h1" inline lead="Build" rest="your plan" />
@@ -119,31 +121,34 @@ function PlanStepper() {
 
   const rules = rulesFor(offer, c.set);
   const { earliest } = startWindow(new Date(offer.now), rules);
-  const start = fromIso(c.start!);
-  const { days, period } = sold;
+  const custom = picked.unit === "custom";
+  const start = c.start ? fromIso(c.start) : null;
+  const days = sold?.days ?? countDeliveryDays(c.start, c.end ?? c.start, rules);
+  const last = start && (sold || c.end) && days ? lastDelivery(start, days, rules) : null;
+  const hint = sold ? null : rangeHint(picked.days, days);
   const planSizes = offer.sizes.filter((s) => s.planKey === c.plan);
   const planKeys = [...new Set(offer.sizes.map((s) => s.planKey))];
   const written = PLANS.find((p) => p.id === c.plan);
   const art = pictureOf(offer, c.plan ?? "") ?? (written?.id === "balanced" ? summaryPlate : written?.plate);
   const mealNames = pickLabel(new Map(size.times.map((t) => [t.key, t.label])), c.meals!);
   const line = `${mealNames}, ${size.sizeName} portion`;
-  const changeDate = step === 3 ? "Tap the calendar to change your start date" : (
+  const changeDate = step === 3 ? `Tap the calendar to change your ${custom ? "dates" : "start date"}` : (
     <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => go(3)}>
-      Change your start date
+      Change your {custom ? "dates" : "start date"}
     </button>
   );
   const rows: SummaryRow[] = [
-    ["Plan length", `${days} delivery days, ${deliveryDaysLabel(rules)}`],
-    ["First delivery", formatDay(start), changeDate],
-    ["Last delivery", formatDay(lastDelivery(start, days, rules)), changeDate],
+    ["Plan length", hint ?? `${days} delivery days, ${deliveryDaysLabel(rules)}`],
+    ["First delivery", start ? formatDay(start) : "Not picked", changeDate],
+    ["Last delivery", last ? formatDay(last) : "Not picked", changeDate],
     ["Delivery", "Across the UAE"],
   ];
 
   const choosing = step <= 3;
   const back = () => (step > 1 ? go(choosing ? step - 1 : 3) : void navigate({ to: "/" }));
   const next = (extra: string) => (
-    <Button size="lg" className={cn("h-12 rounded-full", extra)} onClick={() => go(step === 3 ? 4 : step + 1)}>
-      Continue
+    <Button size="lg" className={cn("h-12 rounded-full", extra)} disabled={step === 3 && !sold} onClick={() => go(step === 3 ? 4 : step + 1)}>
+      {step === 3 && hint ? hint : "Continue"}
     </Button>
   );
 
@@ -220,11 +225,12 @@ function PlanStepper() {
               <PeriodPicker
                 periods={offer.periods}
                 value={{ period: c.period!, set: c.set!, count: c.count! }}
-                onChange={pick}
-                pricePerDay={(p: OrderPeriod) => (p.id === c.period ? (quote ? quote.totalAed / days : null) : (cardPrices[p.id] ?? null))}
+                // Custom dates start empty: the customer picks both days.
+                onChange={(terms) => pick(terms.period !== c.period && isCustom(offer.periods, terms.period) ? { ...terms, start: undefined, end: undefined } : terms)}
+                pricePerDay={(p: OrderPeriod) => (p.id === c.period && quote ? quote.totalAed / days : p.id !== c.period || custom ? (cardPrices[p.id] ?? null) : null)}
               />
-              <Section title="Choose your start date">
-                <StartDate value={c.start!} days={days} rules={rules} earliest={earliest} onPick={(start) => pick({ start })} />
+              <Section title={custom ? "Choose your first and last day" : "Choose your start date"}>
+                <StartDate value={c.start} end={c.end} range={custom} days={days} rules={rules} earliest={earliest} onPick={(start, end) => pick({ start, end })} />
                 <p className="type-body-s text-muted-foreground">
                   We deliver {deliveryDaysLabel(rules)}. Order by {hourLabel(cutoffHourOn(toIso(earliest), rules))} the day before your first delivery.
                 </p>
@@ -252,6 +258,7 @@ function PlanStepper() {
         line={line}
         rows={rows}
         quote={priced}
+        waiting={!sold}
         art={
           art ? (
             <div data-carry-summary className="self-center">
@@ -265,12 +272,12 @@ function PlanStepper() {
       {/* Phones and tablets, where the summary card is far below: what you chose, the price and the way on stay in view. */}
       <div className="fixed inset-x-0 bottom-0 z-10 flex flex-col gap-2 border-t border-border bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-card lg:hidden">
         <p className="truncate type-caption text-muted-foreground">
-          <span className="font-semibold text-foreground">{size.planName}</span>, {size.sizeName}, {c.meals!.split(",").length} meals a day, {days} days, starts {formatDay(start)}
+          <span className="font-semibold text-foreground">{size.planName}</span>, {size.sizeName}, {c.meals!.split(",").length} meals a day, {sold ? `${days} days, starts ${formatDay(start!)}` : "dates not picked"}
         </p>
         <div className="flex items-center justify-between gap-3">
           <span className="type-h3 font-semibold">
             {step === 3 && quote ? <span className="block type-caption font-normal text-muted-foreground">{formatAed(Math.round((quote.totalAed / days) * 100) / 100)} a day</span> : null}
-            <AnimatedTotal quote={priced} />
+            {sold ? <AnimatedTotal quote={priced} /> : "—"}
             {priced?.vatBps ? <span className="block type-caption font-normal text-muted-foreground">{vatText(priced.totalAed, priced.vatBps)}</span> : null}
           </span>
           <div className="flex shrink-0 items-center gap-2">
@@ -297,8 +304,8 @@ export const Route = createFileRoute("/_public/plan")({
     if (shell?.organization) throw redirect({ href: new URL("/staff", urls.appUrl).href });
     const c = withDefaults(parseChoices(location.search as Record<string, unknown>), offer as Offer);
     const size = sizeFor(offer.sizes, c);
-    const initial = size && resolvePick(offer.periods, c)
-      ? { key: quoteKey(size.id, c, c.meals), quote: await quoteFn({ data: { mealSizeId: size.id, period: c.period!, set: c.set!, count: c.count!, meals: c.meals!.split(",") } }) }
+    const initial = size && resolvePick(offer.periods, c, offer.rules)
+      ? { key: quoteKey(size.id, c, c.meals), quote: await quoteFn({ data: { mealSizeId: size.id, period: c.period!, set: c.set!, count: c.count!, ...(c.end && { start: c.start, end: c.end }), meals: c.meals!.split(",") } }) }
       : undefined;
     return { ...urls, offer, initial, siteKey: config.siteKey };
   },

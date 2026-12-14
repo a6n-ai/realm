@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { WeekdayCode } from "../../rules";
-import { daySetLabel, defaultPick, deliveryDayCount, lengthLabel, resolvePick, setKey, type OrderPeriod } from "../period";
+import { DEFAULT_RULES, type WeekdayCode } from "../../rules";
+import { countDeliveryDays, daySetLabel, defaultPick, deliveryDayCount, lengthLabel, pickForDays, rangeHint, resolvePick, setKey, type OrderPeriod } from "../period";
 
 const MON_FRI: WeekdayCode[] = ["mon", "tue", "wed", "thu", "fri"];
 const MON_SAT: WeekdayCode[] = [...MON_FRI, "sat"];
@@ -77,5 +77,57 @@ describe("picks", () => {
     expect(defaultPick(list, { period: "off", count: 2 })).toEqual({ period: "weekly", set: setKey(MON_FRI), count: 2 });
     expect(defaultPick(list, { period: "monthly", set: setKey(ALL), count: 9 })).toEqual({ period: "monthly", set: setKey(ALL), count: 1 });
     expect(defaultPick([off], {})).toBeNull();
+  });
+});
+
+describe("custom period", () => {
+  const custom = period({ id: "custom", unit: "custom", days: 6, maxCount: 1, daySets: [MON_FRI, ALL] });
+  const rules = { ...DEFAULT_RULES, holidays: ["2026-12-16"] };
+  const set = setKey(MON_FRI);
+  // Mon 14 Dec to Sun 27 Dec 2026: ten weekdays, one of them a holiday.
+  const range = { period: "custom", set, count: 1, start: "2026-12-14", end: "2026-12-27" };
+
+  it("counts both ends, skipping holidays and days the set does not deliver", () => {
+    expect(resolvePick([custom], range, rules)?.days).toBe(9);
+    expect(resolvePick([custom], { ...range, set: setKey(ALL) }, rules)?.days).toBe(13);
+  });
+
+  it("the day count comes from the dates: a forged count or day count is ignored", () => {
+    const forged = { ...range, count: 9, days: 300 };
+    expect(resolvePick([custom], forged, rules)).toMatchObject({ days: 9, count: 1 });
+  });
+
+  it("refuses fewer than the fewest days, more than 312, an end before the start and missing or made-up dates", () => {
+    expect(resolvePick([custom], { ...range, end: "2026-12-22" }, rules)?.days).toBe(6);
+    for (const over of [
+      { end: "2026-12-21" },
+      { end: "2026-12-13" },
+      { end: "9999-12-31" },
+      { end: undefined },
+      { start: undefined },
+      { end: "2027-02-30" },
+    ]) expect(resolvePick([custom], { ...range, ...over }, rules), JSON.stringify(over)).toBeNull();
+    // Without the kitchen's holidays nothing can be counted.
+    expect(resolvePick([custom], range)).toBeNull();
+    expect(resolvePick([custom], { ...range, set: setKey(MON_SAT) }, rules)).toBeNull();
+  });
+
+  it("312 days is the most", () => {
+    const every = { ...range, set: setKey(ALL), start: "2027-01-01" };
+    expect(resolvePick([custom], { ...every, end: "2027-11-08" }, DEFAULT_RULES)?.days).toBe(312);
+    expect(resolvePick([custom], { ...every, end: "2027-11-09" }, DEFAULT_RULES)).toBeNull();
+    expect(countDeliveryDays("2027-01-01", "9999-12-31", DEFAULT_RULES)).toBe(313);
+  });
+
+  it("says how many more days are needed", () => {
+    expect(rangeHint(6, 0)).toBe("Pick 6 more days");
+    expect(rangeHint(6, 5)).toBe("Pick 1 more day");
+    expect(rangeHint(1, 1)).toBe("Pick your last day");
+    expect(rangeHint(6, 313)).toBe("Pick 312 days or fewer");
+  });
+
+  it("reads as custom dates and is never offered as a renewal by day count", () => {
+    expect(lengthLabel({ days: 6, unit: "custom" })).toBe("Custom dates, at least 6 days");
+    expect(pickForDays([custom], MON_FRI, 6)).toBeNull();
   });
 });

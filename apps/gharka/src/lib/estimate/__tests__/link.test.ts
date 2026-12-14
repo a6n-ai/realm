@@ -74,3 +74,9 @@ test("estimate link round-trips into the same step 3 picks", async () => {
   const query = Object.fromEntries(new URL(target, "http://x").searchParams);
   expect(parseChoices(query)).toEqual(choices);
 });
+
+test("custom dates travel with the link, both or neither", async () => {
+  const code = await createEstimateLink(db(), org, { ...choices, count: 1, start: "2026-12-14", end: "2026-12-21" }, actor);
+  expect(await resolveEstimateLink(db(), code)).toBe("/plan?plan=balanced&portion=medium&meals=lunch%2Cdinner&period=dur_1&set=mon%2Cfri&n=1&start=2026-12-14&end=2026-12-21&step=3");
+  expect(estimateLinkSchema.safeParse({ ...choices, start: "2026-02-30", end: "2026-03-09" }).success).toBe(false);
+});

@@ -63,7 +63,7 @@ export function Review({ profile, cod, slots, mealSizeId, meals, pick, start, ho
     return () => {
       gone = true;
     };
-  }, [pick.period, pick.set, pick.count, start]);
+  }, [pick.period, pick.set, pick.count, pick.end, start]);
   const a = profile.address!;
 
   if (placed) {

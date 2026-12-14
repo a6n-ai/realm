@@ -41,7 +41,7 @@ export function PeriodPicker({ periods, value, onChange, pricePerDay }: { period
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <Section title="How long is the plan?">
-        <div role="radiogroup" aria-label="Plan length" className="grid grid-cols-3 gap-2 sm:gap-3">
+        <div role="radiogroup" aria-label="Plan length" className={cn("grid gap-2 sm:gap-3", periods.length === 4 ? "grid-cols-2" : "grid-cols-3")}>
           {periods.map((p) => {
             const on = p.id === value.period;
             const price = pricePerDay?.(p);
@@ -59,7 +59,7 @@ export function PeriodPicker({ periods, value, onChange, pricePerDay }: { period
                 )}
               >
                 <span className="type-label font-semibold">{p.label}</span>
-                <span className={cn("type-caption", soft)}>{lengthLabel(p)}</span>
+                <span className={cn("type-caption", soft)}>{p.unit === "custom" ? "Your own dates" : lengthLabel(p)}</span>
                 {pricePerDay && <span className={cn("type-caption tabular-nums", soft)}>{price == null ? " " : `${formatAed(price)}/day`}</span>}
               </button>
             );
