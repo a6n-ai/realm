@@ -11,7 +11,8 @@ let zone: string;
 beforeAll(async () => {
   h = await openD1();
   bindDbForTests(h.db);
-  [{ id: zone }] = (await h.db.insert(s.deliveryZones).values({ name: "Test zone", postalPrefixes: ["T2T", "T3T"], active: true } as never).returning()) as [{ id: string }];
+  const [z] = await h.db.insert(s.deliveryZones).values({ name: "Test zone", postalPrefixes: ["T2T", "T3T"], active: true } as never).returning();
+  zone = z!.id;
 });
 afterAll(async () => { bindDbForTests(null); await h.close(); });
 
