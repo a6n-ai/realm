@@ -1,5 +1,5 @@
 // Four 5 MB photos plus thumbnails and fields; the workbook import is under 5 MB.
-export const MAX_FORM_BYTES = 21 * 1024 * 1024;
+export const MAX_FORM_BYTES = 23 * 1024 * 1024;
 
 /** A form body is read whole into memory, so its size is settled from the header before anything reads it. */
 export function refuseBody(request: Request): Response | null {

@@ -18,7 +18,9 @@ test("a form POST that does not say its length is refused", () => {
 });
 
 test("four full-size photos and their thumbnails fit; other requests pass", () => {
-  expect(MAX_FORM_BYTES).toBe(21 * 1024 * 1024);
+  expect(MAX_FORM_BYTES).toBe(23 * 1024 * 1024);
+  const photosAndThumbs = 4 * 5 * 1024 * 1024 + 4 * 512 * 1024;
+  expect(refuseBody(post(MULTIPART, photosAndThumbs))).toBeNull();
   expect(refuseBody(post(MULTIPART, MAX_FORM_BYTES))).toBeNull();
   expect(refuseBody(post("application/json"))).toBeNull();
   expect(refuseBody(new Request("http://app.localhost/x"))).toBeNull();
