@@ -1,0 +1,56 @@
+import type { Db } from "@/db/d1/client";
+import { loadCatalogSnapshotD1 } from "@/lib/catalog/load.d1";
+import { findZoneWith, storeOriginD1, type ZoneEnv } from "@/lib/catalog/zone-match.d1";
+import { d1CalendarDeps } from "@/lib/deliveries/calendar/deps.d1";
+import { cleanDraftPicksWith } from "@/lib/menu/draft-picks-core";
+import { getAppSettingsD1, getDiscountPolicyD1, getPaymentConfigD1, loadCoinConfigD1 } from "@/lib/settings/settings.d1";
+import type { AddressDeps } from "@/lib/services/addresses.d1";
+import type { CreateOrderDeps } from "./create-order.d1";
+
+/** What stays outside the database: the things that call another service, send mail, or read the request. */
+export type CreateOrderOutside = Pick<CreateOrderDeps, "production" | "tax" | "defaultOwner" | "organizationId" | "quoteTrial" | "notices" | "awards" | "replaceOlderUnpaid" | "recordPurchase" | "metaPurchase" | "log" | "now"> & {
+  /** Address to point; used for a circle zone and for saved-address coordinates. Null when it cannot. */
+  geocode(address: string): Promise<{ lat: number; lng: number } | null>;
+  audit?: AddressDeps["audit"];
+  actor?: AddressDeps["actor"];
+};
+
+/** The zone check and the address service share one reading of the catalog, so a saved address and an order land in the same zone. */
+export function zoneEnvD1(db: Db, geocode: ZoneEnv["geocode"]): ZoneEnv {
+  return { storeOrigin: (orgId) => storeOriginD1(db, orgId), geocode };
+}
+
+/**
+ * Every createOrder seam that reads the database, wired to D1. Each call reads fresh; a cache goes in front of the catalog and settings
+ * reads once the request path is known.
+ */
+export function createOrderDepsD1(db: Db, out: CreateOrderOutside): CreateOrderDeps {
+  const env = zoneEnvD1(db, out.geocode);
+  const { geocode, audit, actor, ...rest } = out;
+  const calendar = d1CalendarDeps(db);
+  return {
+    ...rest,
+    loadSnapshot: async (orgId) => loadCatalogSnapshotD1(db, await getAppSettingsD1(db, out.now?.()), orgId, out.now?.()),
+    findZone: (zones, at, orgId) => findZoneWith(env, zones as never, at, orgId) as never,
+    settings: async () => {
+      const { defaultCountry, currency } = await getAppSettingsD1(db, out.now?.());
+      return { defaultCountry, currency };
+    },
+    paymentConfig: () => getPaymentConfigD1(db),
+    coinConfig: (currency) => loadCoinConfigD1(db, currency),
+    discountPolicy: () => getDiscountPolicyD1(db),
+    cleanDraftPicks: (raw, ctx, planned) => cleanDraftPicksWith(raw, planned, async (date) => (await calendar.moveEnv({ planId: ctx.planId, mealSizeId: ctx.mealSizeId } as never)).listedDishes(date)),
+    calendar,
+    addresses: {
+      geocode,
+      audit,
+      actor,
+      now: out.now,
+      zoneFor: async (snapshot, orgId) => {
+        const { zones } = await loadCatalogSnapshotD1(db, await getAppSettingsD1(db, out.now?.()), orgId, out.now?.());
+        const address = [snapshot.addressLine, snapshot.city, snapshot.postalCode].join(", ");
+        return (await findZoneWith(env, zones, { postalCode: snapshot.postalCode, address }, orgId))?.publicId ?? null;
+      },
+    },
+  };
+}
