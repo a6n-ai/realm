@@ -43,11 +43,14 @@ export function SiteHeader({ link, login, refer }: { link: RenderLink; login: st
           ))}
         </nav>
         <div className="flex items-center gap-4 justify-self-end max-md:hidden">
-          <a href={login} className={NAV_LINK}>
+          <a href={login} className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-12 rounded-full px-6")}>
             Log in
           </a>
           {link({ to: "/plan", "data-cta": "", className: cn(buttonVariants({ size: "lg" }), "h-12 rounded-full px-6"), children: "Start today" })}
         </div>
+        <a href={login} className={cn(buttonVariants({ variant: "outline" }), "ml-auto h-11 rounded-full px-5 md:hidden")}>
+          Log in
+        </a>
         <Sheet side="right" open={open} onOpenChange={setOpen}>
           <SheetTrigger render={<button type="button" aria-label="Menu" className="grid size-11 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-ring md:hidden" />}>
             <Menu aria-hidden />
