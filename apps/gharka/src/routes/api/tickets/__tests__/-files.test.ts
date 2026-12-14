@@ -50,7 +50,7 @@ test("the owner gets the photo and its thumbnail with their own types, never sha
   expect(Object.fromEntries(res.headers)).toMatchObject({
     "content-type": "image/png",
     "x-content-type-options": "nosniff",
-    "cache-control": "private, max-age=3600",
+    "cache-control": "private, no-store",
     "content-disposition": "inline; filename*=UTF-8''dal%20%281%29%27s%2A.png",
   });
   expect(new Uint8Array(await res.arrayBuffer())).toEqual(PNG);

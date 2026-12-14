@@ -24,7 +24,7 @@ export const Route = createFileRoute("/api/tickets/files/$messageId/$index")({
             // The thumbnail was stored with its own sniffed type; the row's type is the original's.
             "content-type": (thumb && obj.httpMetadata?.contentType) || file.type,
             "x-content-type-options": "nosniff",
-            "cache-control": "private, max-age=3600",
+            "cache-control": "private, no-store",
             "content-disposition": `inline; filename*=UTF-8''${encodeName(file.name)}`,
           },
         });
