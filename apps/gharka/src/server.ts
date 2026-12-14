@@ -15,10 +15,11 @@ export class RelayAudience extends WorkerEntrypoint<Env> {
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext) {
-    if (refusedOnPublicHost(new URL(request.url))) return new Response("Not found", { status: 404 });
+    const url = new URL(request.url);
+    if (refusedOnPublicHost(url)) return new Response("Not found", { status: 404 });
     const response = await handler.fetch(request);
-    // Mail queued by this request goes out now; the cron is for retries.
-    if (request.method === "POST") ctx.waitUntil(flushOutbox(env));
+    // Mail queued by this request goes out now; the cron is for retries. Realtime calls (typing, presence) queue none.
+    if (request.method === "POST" && !url.pathname.startsWith("/api/realtime/")) ctx.waitUntil(flushOutbox(env));
     return response;
   },
   async queue(batch: MessageBatch<OutboxMessage>, env: Env) {

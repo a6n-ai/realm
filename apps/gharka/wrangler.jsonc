@@ -24,7 +24,11 @@
     "MAILER": "relay",
     // Public widget key. An empty value closes customer sign-up.
     "TURNSTILE_SITE_KEY": "0x4AAAAAAGlCaOPO5feCvdcD",
+    // The realtime-gharka Worker (deployment/cloudflare/realtime).
+    "REALTIME_URL": "https://rt.gharka.a6n.ai",
   },
+  // The bucket must exist in the account before a deploy.
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "gharka-files" }],
   // Customer emails the request could not hand to Relay: the queue wakes the sender for each retry, the cron
   // sweeps whatever a lost message left behind. Both queues must exist in the account before a deploy.
   "triggers": { "crons": ["*/5 * * * *"] },
@@ -46,6 +50,7 @@
     { "binding": "RELAY_API_KEY", "store_id": "d374ac890df14bff9410ff67ae23f88b", "secret_name": "GHARKA_RELAY_API_KEY" },
     { "binding": "TURNSTILE_SECRET_KEY", "store_id": "d374ac890df14bff9410ff67ae23f88b", "secret_name": "GHARKA_TURNSTILE_SECRET_KEY" },
     { "binding": "INTEGRATIONS_ENCRYPTION_KEY", "store_id": "d374ac890df14bff9410ff67ae23f88b", "secret_name": "GHARKA_INTEGRATIONS_ENCRYPTION_KEY" },
+    { "binding": "REALTIME_SECRET", "store_id": "d374ac890df14bff9410ff67ae23f88b", "secret_name": "GHARKA_REALTIME_SECRET" },
   ],
   // Bindings are not inherited by environments, so neither of these binds the Secrets Store.
   "env": {
@@ -55,6 +60,7 @@
         { "binding": "DB", "database_name": "gharka", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "drizzle" },
       ],
       "services": [{ "binding": "RELAY", "service": "relay", "entrypoint": "RelayRpc" }],
+      "r2_buckets": [{ "binding": "FILES", "bucket_name": "gharka-files" }],
       "routes": [],
       "vars": { "BETTER_AUTH_URL": "http://app.localhost:3004", "PUBLIC_URL": "http://localhost:3004", "MAILER": "console", "TURNSTILE_SITE_KEY": "" },
       "secrets_store_secrets": [],

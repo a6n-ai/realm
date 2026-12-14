@@ -14,6 +14,7 @@ export default defineConfig({
       wrangler: { configPath: "./wrangler.jsonc", environment: "test" },
       miniflare: {
         d1Databases: ["DB"],
+        r2Buckets: ["FILES"],
         serviceBindings: { RELAY: () => new Response("no relay in tests", { status: 503 }) },
         bindings: {
           TEST_MIGRATIONS: migrations,

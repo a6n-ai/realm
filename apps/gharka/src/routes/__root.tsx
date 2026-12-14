@@ -1,9 +1,11 @@
 import geistFont from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
 import outfitFont from "@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2?url";
 import { InlineScript } from "@foundry/ui/inline-script";
+import { NavigationProvider } from "@foundry/ui/navigation";
 import { Toaster } from "@foundry/ui/toast";
 import { createRootRoute, HeadContent, Outlet, Scripts, useRouterState } from "@tanstack/react-router";
 import { appThemeBootScript, themeBootScript } from "../lib/theme";
+import { tanstackNavigation } from "../navigation";
 import favicon from "../assets/icons/favicon.svg";
 import appCss from "../styles.css?url";
 
@@ -26,7 +28,9 @@ function Document() {
         <HeadContent />
       </head>
       <body className={look}>
-        <Outlet />
+        <NavigationProvider adapter={tanstackNavigation}>
+          <Outlet />
+        </NavigationProvider>
         <Toaster />
         <Scripts />
       </body>
