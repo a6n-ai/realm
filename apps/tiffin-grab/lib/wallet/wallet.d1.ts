@@ -204,6 +204,32 @@ export async function creditCoins(
   return "cap";
 }
 
+const GRANT_IDS_PER_STMT = 500;
+const prefixEnd = (prefix: string) => prefix.slice(0, -1) + String.fromCharCode(prefix.charCodeAt(prefix.length - 1) + 1);
+
+/**
+ * Staff grants of one coin amount to many customers (`manual_broadcast`, source id `<prefix><userId>`). One statement per 500 customers, each fed
+ * by a single JSON parameter (the 100-parameter cap would allow 90 rows). The wallet cap sits inside the statement, per row, the way
+ * creditCoins does it: a balance that moves between a read and the commit can never push a wallet past `cap`. A customer over the cap
+ * simply gets no row; count what landed with `grantedUserIds`. Not idempotent: a second call with the same prefix would pay again.
+ */
+export function grantCreditStmts(a: { userIds: string[]; coins: number; memo: string; actorId: string | null; at: number; cap: number | null; prefix: string }): Stmt[] {
+  return Array.from({ length: Math.ceil(a.userIds.length / GRANT_IDS_PER_STMT) }, (_, i) => a.userIds.slice(i * GRANT_IDS_PER_STMT, (i + 1) * GRANT_IDS_PER_STMT)).map((slice) => ({
+    sql: `INSERT INTO wallet_ledger (id, created_at, created_by, user_id, direction, source_type, source_id, coins, memo)
+      SELECT j.lid, ?1, ?2, j.uid, 'credit', 'manual_broadcast', ?3 || j.uid, ?4, ?5
+      FROM (SELECT json_extract(value, '$[0]') AS lid, json_extract(value, '$[1]') AS uid FROM json_each(?6)) j
+      WHERE ?7 IS NULL OR (SELECT cast(coalesce(sum(CASE WHEN w.direction = 'credit' THEN w.coins ELSE -w.coins END), 0) AS integer) FROM wallet_ledger w
+        WHERE w.user_id = j.uid AND (w.reserved_until IS NULL OR w.reserved_until > ?1)) + ?4 <= ?7`,
+    params: [a.at, a.actorId, a.prefix, a.coins, a.memo, JSON.stringify(slice.map((u) => [newId(), u])), a.cap],
+  }));
+}
+
+/** Customers a grant actually credited. A range on the unique (source_type, source_id, event_type) index, not LIKE, so it stays indexed. */
+export async function grantedUserIds(db: Db, prefix: string): Promise<string[]> {
+  const rows = await db.all<{ user_id: string }>(sql`SELECT user_id FROM wallet_ledger WHERE source_type = 'manual_broadcast' AND source_id >= ${prefix} AND source_id < ${prefixEnd(prefix)}`);
+  return rows.map((r) => r.user_id);
+}
+
 export type AwardableOrder = { id: string; deploymentId: string; userId: string | null; total: string; pricingSnapshot: { taxTotal?: number } | null };
 export type AwardConfig = { pct: number; cap: number | null; rate: number | null; currency: string; requirePaid?: string };
 

@@ -1,11 +1,14 @@
 // D1 sibling of customer-payouts.service.ts: the read side of Wallet -> Give coins (the filter-driven review table).
 //
-// NOT PORTED: awardCustomerBroadcast (the coin credit). It is a money write with open decisions, listed in the commit message and the
-// report: one batch or chunks for up to 2000 customers, what a crash half way does to a rerun (Postgres paid in one transaction and
-// had no re-run guard on purpose), and whether the wallet-cap check (filterUnderCap) must move inside each credit statement the way
-// creditCoins does it. The existing group-coin path (customer-groups.service.d1 giveGroupCoins) is the pattern to follow once decided.
-import { sql, type SQL } from "drizzle-orm";
+// awardCustomerBroadcast (the coin credit) is one atomic batch with no re-run guard, as in Postgres: every press is a new grant with a new run id.
+import { ValidationError } from "@foundry/commons";
+import { and, inArray, sql, type SQL } from "drizzle-orm";
 import type { Db } from "@/db/d1/client";
+import * as s from "@/db/d1/schema";
+import { chunks, commit, type Stmt } from "@/lib/menu/batch.d1";
+import { noticeStatementsD1 } from "@/lib/notifications/enqueue.d1";
+import { DEFAULT_GRANT_REASON, walletCreditedDefaults } from "@/lib/notifications/wallet-credited-template";
+import { grantCreditStmts, grantedUserIds } from "@/lib/wallet/wallet.d1";
 import { appTodayIso } from "@/lib/dates/today";
 import { customerVisible } from "@/lib/tenant/customer-scope.d1";
 import { noVisibleOrgs, type Visible } from "@/lib/tenant/org-scope";
@@ -97,3 +100,51 @@ export async function listPayoutCandidates(db: Db, visible: Visible, filters: Pa
   };
 }
 
+/**
+ * Wallet -> Give coins: one batch holds every credit and its notice, so no half-done run exists. Only customers `visible` reaches are paid
+ * (the rest are dropped, never named). The wallet cap is checked inside each credit statement (see grantCreditStmts), so a balance that moves
+ * during the grant cannot push a wallet past it; a notice whose credit did not land is deleted in the same batch. `awarded`/`capped` count
+ * what actually landed. No re-run guard: pressing again pays again.
+ */
+export async function awardCustomerBroadcast(
+  db: Db,
+  visible: Visible,
+  userIds: string[],
+  coins: number,
+  memo: string | undefined,
+  actorId: string | null,
+  fx: { now?: number; /** The wallet ceiling (Coin Rate page); null is unlimited. */ walletCap?: () => Promise<number | null> } = {},
+): Promise<{ awarded: number; coinsPerCustomer: number; capped: number }> {
+  if (coins <= 0 || userIds.length === 0) return { awarded: 0, coinsPerCustomer: coins, capped: 0 };
+  if (!Number.isInteger(coins)) throw new ValidationError("Coins must be a whole number");
+  if (noVisibleOrgs(visible)) return { awarded: 0, coinsPerCustomer: coins, capped: 0 };
+
+  const people: { id: string; email: string | null; phone: string | null; notifyEmail: boolean | null; locale: string | null }[] = [];
+  for (const slice of chunks([...new Set(userIds)])) {
+    people.push(...(await db.select({ id: s.users.id, email: s.users.email, phone: s.users.phone, notifyEmail: s.users.notifyEmail, locale: s.users.locale }).from(s.users)
+      .where(and(inArray(s.users.id, slice), customerVisible(sql`${s.users.id}`, visible)))));
+  }
+  if (people.length === 0) return { awarded: 0, coinsPerCustomer: coins, capped: 0 };
+
+  const at = fx.now ?? Date.now();
+  const cap = (await fx.walletCap?.()) ?? null;
+  const run = crypto.randomUUID();
+  const prefix = `broadcast:${run}:`;
+  const reason = memo?.trim() || DEFAULT_GRANT_REASON;
+  const copy = walletCreditedDefaults(coins, reason);
+  const stmts: Stmt[] = grantCreditStmts({ userIds: people.map((p) => p.id), coins, memo: memo?.trim() || "Manual customer payout", actorId, at, cap, prefix });
+  for (const p of people) {
+    stmts.push(...(await noticeStatementsD1(db, { event: "wallet_credited", recipientId: p.id, ...copy, href: "/me/wallet", data: { wallet: { coins: String(coins), reason } }, dedupeKey: `${prefix}${p.id}` }, { now: at, user: p })));
+  }
+  if (cap !== null) {
+    stmts.push({
+      sql: `DELETE FROM relay_outbox WHERE idempotency_key >= ?1 AND idempotency_key < ?2
+        AND NOT EXISTS (SELECT 1 FROM wallet_ledger w WHERE w.source_type = 'manual_broadcast' AND w.user_id = relay_outbox.recipient_id AND w.source_id = ?3 || relay_outbox.recipient_id)`,
+      params: [prefix, `${prefix.slice(0, -1)};`, prefix],
+    });
+  }
+  await commit(db, stmts, () => new ValidationError("Coins could not be given"));
+
+  const awarded = (await grantedUserIds(db, prefix)).length;
+  return { awarded, coinsPerCustomer: coins, capped: people.length - awarded };
+}
