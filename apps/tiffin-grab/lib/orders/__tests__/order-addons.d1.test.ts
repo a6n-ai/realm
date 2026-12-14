@@ -7,7 +7,8 @@ import * as s from "@/db/d1/schema";
 import { loadCatalogSnapshotD1 } from "@/lib/catalog/load.d1";
 import { getAppSettingsD1 } from "@/lib/settings/settings.d1";
 import { settleAddonPayment } from "../addon-settle.d1";
-import { decideAddonD1 } from "../order-addons.d1";
+import { applyOnce } from "@/lib/payments/settle.d1";
+import { addOrderAddonsD1, cancelAddonPaymentD1, decideAddonD1, quoteOrderAddonsD1, regenerateAddonPaymentD1, type AddonAdminEnv } from "../order-addons.d1";
 
 let h: Awaited<ReturnType<typeof openD1>>;
 let k: string;
@@ -80,5 +81,106 @@ describe("decideAddonD1", () => {
   it("an add-on that is gone keeps the money and flags a refund", async () => {
     const { pay } = await seed({ req: { selections: [{ key: "nope", qty: 1, pricePerTiffin: 3 }] } });
     expect(await decide(pay as never)).toMatchObject({ kind: "not_applied", why: "Add-on not available: nope" });
+  });
+});
+
+const methods = [
+  { id: "cash", kind: "manual", enabled: true, label: "Cash", taxes: [], requireProof: false },
+  { id: "etransfer", kind: "manual", enabled: true, label: "e-Transfer", taxes: [], requireProof: true },
+  { id: "stripe", kind: "stripe", enabled: true, label: "Card", taxes: [] },
+];
+const admin = (over: Partial<AddonAdminEnv> = {}): AddonAdminEnv => ({
+  loadSnapshot: env.loadSnapshot, now: () => NOW, paymentConfig: async () => ({ methods }) as never,
+  tax: { provinceTaxes: async () => ({}), stripeTax: async () => null } as never,
+  cancelOpenIntent: async () => "none", ...over,
+});
+const pick = () => [{ key: `extra${k}`, qty: 1 }];
+// A plan that was paid: add-on money is only ever recorded on one.
+const paidPlan = async () => {
+  const { order, org } = await seedOrder(h.db, "active");
+  await h.db.update(s.orders).set({ planId, pricingSnapshot: snapshot, tiffinCount: 20, categoryCounts: { [`sabzi${k}`]: 1 } } as never).where(eq(s.orders.id, order.id));
+  await h.db.insert(s.payments).values({ orderId: order.id, organizationId: org.id, method: "cash", status: "paid", amount: "200.00" } as never);
+  return order;
+};
+
+describe("staff add-on paths", () => {
+  it("a quote prices the add-on on the tiffins open now and writes nothing", async () => {
+    const order = await paidPlan();
+    const q = await quoteOrderAddonsD1(h.db, admin(), order.id, pick(), "cash");
+    expect(q).toMatchObject({ openTiffins: 20, addonSubtotal: 60, amountDue: 63, newTotal: 263 });
+    expect(await h.db.select().from(s.orderAddons).where(eq(s.orderAddons.orderId, order.id))).toHaveLength(0);
+  });
+
+  it("recording cash applies the add-on and the paid payment, ledger credit and log in one batch", async () => {
+    const order = await paidPlan();
+    const r = await addOrderAddonsD1(h.db, admin(), order.id, { selections: pick(), methodId: "cash", expectedAmountDue: 63 }, null);
+    expect(r.paymentId).toBeTruthy();
+    const [o] = await h.db.select().from(s.orders).where(eq(s.orders.id, order.id));
+    expect(o).toMatchObject({ total: "263.00", categoryCounts: { [`sabzi${k}`]: 2 } });
+    expect((o!.pricingSnapshot as { total: number }).total).toBe(163);
+    expect(await h.db.select().from(s.orderAddons).where(eq(s.orderAddons.orderId, order.id))).toHaveLength(1);
+    expect((await h.db.select().from(s.payments).where(eq(s.payments.id, r.paymentId!)))[0]).toMatchObject({ status: "paid", amount: "63.00", method: "cash" });
+    expect(await h.db.select().from(s.ledgerEntries).where(eq(s.ledgerEntries.paymentId, r.paymentId!))).toHaveLength(1);
+  });
+
+  it("a changed amount is refused and writes nothing; a method that needs proof refuses without it", async () => {
+    const order = await paidPlan();
+    await expect(addOrderAddonsD1(h.db, admin(), order.id, { selections: pick(), methodId: "cash", expectedAmountDue: 62 }, null)).rejects.toThrow("The amount changed");
+    await expect(addOrderAddonsD1(h.db, admin(), order.id, { selections: pick(), methodId: "etransfer", expectedAmountDue: 63 }, null)).rejects.toThrow("Attach the payment screenshot");
+    expect(await h.db.select().from(s.orderAddons).where(eq(s.orderAddons.orderId, order.id))).toHaveLength(0);
+    expect((await h.db.select().from(s.orders).where(eq(s.orders.id, order.id)))[0]!.total).toBe("200.00");
+  });
+
+  it("a plan with no paid payment cannot take add-on money", async () => {
+    const { order } = await seed();
+    await h.db.delete(s.payments).where(eq(s.payments.orderId, order.id));
+    await expect(quoteOrderAddonsD1(h.db, admin(), order.id, pick(), "cash")).rejects.toThrow("no confirmed payment");
+  });
+
+  it("Stripe makes an awaiting link that carries the request and applies nothing; cancel voids it; a second cancel is refused", async () => {
+    const order = await paidPlan();
+    const r = await addOrderAddonsD1(h.db, admin(), order.id, { selections: pick(), methodId: "stripe", expectedAmountDue: 63 }, null);
+    const [link] = await h.db.select().from(s.payments).where(eq(s.payments.id, r.paymentId!));
+    expect(link).toMatchObject({ status: "awaiting_payment", method: "stripe", amount: "63.00" });
+    expect((link!.addonRequest as { openTiffins: number }).openTiffins).toBe(20);
+    expect(link!.expiresAt).toBeGreaterThan(NOW);
+    expect((await h.db.select().from(s.orders).where(eq(s.orders.id, order.id)))[0]!.total).toBe("200.00");
+    await cancelAddonPaymentD1(h.db, admin(), r.paymentId!, null);
+    expect((await h.db.select().from(s.payments).where(eq(s.payments.id, r.paymentId!)))[0]).toMatchObject({ status: "rejected", expiresAt: 0 });
+    await expect(cancelAddonPaymentD1(h.db, admin(), r.paymentId!, null)).rejects.toThrow("no longer open");
+  });
+
+  it("a link whose card may be mid-payment cannot be cancelled", async () => {
+    const order = await paidPlan();
+    const r = await addOrderAddonsD1(h.db, admin(), order.id, { selections: pick(), methodId: "stripe", expectedAmountDue: 63 }, null);
+    await h.db.update(s.payments).set({ providerRef: "pi_1" } as never).where(eq(s.payments.id, r.paymentId!));
+    await expect(cancelAddonPaymentD1(h.db, admin({ cancelOpenIntent: async () => "in_flight" }), r.paymentId!, null)).rejects.toThrow("in progress");
+    expect((await h.db.select().from(s.payments).where(eq(s.payments.id, r.paymentId!)))[0]!.status).toBe("awaiting_payment");
+  });
+
+  it("an expired link is regenerated: the old row is void and a new one is priced for today", async () => {
+    const order = await paidPlan();
+    const r = await addOrderAddonsD1(h.db, admin(), order.id, { selections: pick(), methodId: "stripe", expectedAmountDue: 63 }, null);
+    await expect(regenerateAddonPaymentD1(h.db, admin(), r.paymentId!, null)).rejects.toThrow("has not expired");
+    await h.db.update(s.payments).set({ expiresAt: NOW - 1 } as never).where(eq(s.payments.id, r.paymentId!));
+    const next = await regenerateAddonPaymentD1(h.db, admin(), r.paymentId!, null);
+    expect(next.amountDue).toBe(63);
+    expect((await h.db.select().from(s.payments).where(eq(s.payments.id, r.paymentId!)))[0]).toMatchObject({ status: "rejected", expiresAt: 0 });
+    expect((await h.db.select().from(s.payments).where(eq(s.payments.id, next.paymentId)))[0]).toMatchObject({ status: "awaiting_payment" });
+  });
+});
+
+describe("a decision made from a stale order is not written", () => {
+  it("if the order moved after the decision, the batch aborts with the marker claim and a re-decide applies cleanly", async () => {
+    const { order, pay } = await seed();
+    const d = await decide(pay as never);
+    if (d.kind !== "apply") throw new Error("expected apply");
+    await h.db.update(s.orders).set({ total: "999.00", updatedAt: NOW + 5 } as never).where(eq(s.orders.id, order.id));
+    await expect(applyOnce(h.db, pay.id, "decision:applied:0", (m) => d.writes(m), "decision:")).rejects.toThrow();
+    expect(await h.db.select().from(s.orderAddons).where(eq(s.orderAddons.orderId, order.id))).toHaveLength(0);
+    expect((await h.db.select().from(s.paymentEffects).where(eq(s.paymentEffects.paymentId, pay.id)))).toHaveLength(0);
+    const again = await decide(pay as never);
+    await applyOnce(h.db, pay.id, "decision:applied:0", (m) => (again as Extract<typeof again, { kind: "apply" }>).writes(m), "decision:");
+    expect((await h.db.select().from(s.orders).where(eq(s.orders.id, order.id)))[0]!.total).toBe("1029.00");
   });
 });

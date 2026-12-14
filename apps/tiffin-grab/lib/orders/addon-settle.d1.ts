@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { NotFoundError } from "@foundry/commons";
 import type { Db } from "@/db/d1/client";
+import { withOrderLock } from "./order-lock.d1";
 import { applyOnce, capturePayment, readMarker, runSettleSteps, type GatedWrite } from "@/lib/payments/settle.d1";
 
 export type AddonDecision =
@@ -42,20 +43,25 @@ export async function settleAddonPayment(db: Db, paymentId: string, deps: AddonD
       name: "addon_decide",
       run: async () => {
         if (await readMarker(db, paymentId, "decision")) return;
-        const payment = { id: pay.id, orderId: pay.order_id, expiresAt: pay.expires_at, addonRequest: JSON.parse(pay.addon_request!) };
-        const d = pay.expires_at === VOID_EXPIRY ? ({ kind: "not_applied", why: "cancelled link" } as AddonDecision) : await deps.decide(db, payment);
-        if (d.kind === "apply") {
-          await applyOnce(db, paymentId, `decision:applied:${d.refundCents}`, (marker) => [
-            ...d.writes(marker).map((w) => ({ sql: w.sql, params: w.params })),
-            ...(d.note ? [{ sql: `INSERT INTO order_activities (id, created_at, order_id, type, note) SELECT ?1, ?2, ?3, 'note', ?4 WHERE EXISTS (SELECT 1 FROM payment_effects WHERE id = ?5)`, params: [`oac_${crypto.randomUUID().slice(0, 12)}`, Date.now(), pay.order_id, d.note, marker] }] : []),
-          ], "decision:");
-        } else {
-          const text = d.kind === "refund_all" ? `Add-ons not applied (${d.why}); refunding the card` : `Add-ons paid but not applied (${d.why}) — refund needed`;
-          const cents = d.kind === "refund_all" ? d.cents : 0;
-          await applyOnce(db, paymentId, `decision:${d.kind}:${cents}`, (marker) => [
-            { sql: `INSERT INTO order_activities (id, created_at, order_id, type, note) SELECT ?1, ?2, ?3, 'note', ?4 WHERE EXISTS (SELECT 1 FROM payment_effects WHERE id = ?5)`, params: [`oac_${crypto.randomUUID().slice(0, 12)}`, Date.now(), pay.order_id, text, marker] },
-          ], "decision:");
-        }
+        // Decide and apply under the order's lease, the one every other writer of the order's money takes: the decision is made from the
+        // state it is written against.
+        await withOrderLock(pay.order_id, async () => {
+          if (await readMarker(db, paymentId, "decision")) return;
+          const payment = { id: pay.id, orderId: pay.order_id, expiresAt: pay.expires_at, addonRequest: JSON.parse(pay.addon_request!) };
+          const d = pay.expires_at === VOID_EXPIRY ? ({ kind: "not_applied", why: "cancelled link" } as AddonDecision) : await deps.decide(db, payment);
+          if (d.kind === "apply") {
+            await applyOnce(db, paymentId, `decision:applied:${d.refundCents}`, (marker) => [
+              ...d.writes(marker).map((w) => ({ sql: w.sql, params: w.params })),
+              ...(d.note ? [{ sql: `INSERT INTO order_activities (id, created_at, order_id, type, note) SELECT ?1, ?2, ?3, 'note', ?4 WHERE EXISTS (SELECT 1 FROM payment_effects WHERE id = ?5)`, params: [`oac_${crypto.randomUUID().slice(0, 12)}`, Date.now(), pay.order_id, d.note, marker] }] : []),
+            ], "decision:");
+          } else {
+            const text = d.kind === "refund_all" ? `Add-ons not applied (${d.why}); refunding the card` : `Add-ons paid but not applied (${d.why}) — refund needed`;
+            const cents = d.kind === "refund_all" ? d.cents : 0;
+            await applyOnce(db, paymentId, `decision:${d.kind}:${cents}`, (marker) => [
+              { sql: `INSERT INTO order_activities (id, created_at, order_id, type, note) SELECT ?1, ?2, ?3, 'note', ?4 WHERE EXISTS (SELECT 1 FROM payment_effects WHERE id = ?5)`, params: [`oac_${crypto.randomUUID().slice(0, 12)}`, Date.now(), pay.order_id, text, marker] },
+            ], "decision:");
+          }
+        });
       },
     },
     {
