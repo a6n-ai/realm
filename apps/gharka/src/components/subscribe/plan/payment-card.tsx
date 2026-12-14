@@ -4,7 +4,7 @@ import { ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { formatAed, formatDay, fromIso } from "../../../lib/plan-builder";
 import { myFinancesFn } from "../../../lib/subscribe/finances/finances.fns";
-import type { Finances } from "../../../lib/subscribe/finances/service";
+import type { Bill, Finances, Transaction } from "../../../lib/subscribe/finances/service";
 import { CARD } from "../../home/parts";
 import { FOCUS } from "./day-strip";
 
@@ -33,7 +33,34 @@ export function PaymentCard({ orderId }: { orderId: string }) {
         <h2 className="type-h4 font-semibold">Payment</h2>
         <span className={cn("rounded-full px-3 py-1 type-caption font-semibold", due ? "bg-terracotta-tint text-terracotta" : "bg-tint text-brand")}>{due ? (bill.paidAed ? "Partly paid" : "Unpaid") : "Paid"}</span>
       </div>
+      <BillAmounts bill={bill} transactions={money!.transactions} />
+      <Link to="/app/finances" search={{ tab: "bills" }} className={cn(FOCUS, "flex min-h-11 items-center gap-1 self-start type-body-s font-semibold text-brand")}>
+        All bills
+        <ChevronRight aria-hidden className="size-4" />
+      </Link>
+    </section>
+  );
+}
+
+/** Total, discounts and every payment or refund of one order. */
+export function BillAmounts({ bill, transactions }: { bill: Bill; transactions: Transaction[] }) {
+  const due = Math.max(bill.totalAed - bill.paidAed, 0);
+  const own = transactions.filter((t) => t.orderId === bill.id);
+  return (
+    <>
       <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 type-body-s">
+        {bill.discountAed > 0 ? (
+          <>
+            <dt className="text-muted-foreground">Discount</dt>
+            <dd className="text-right font-semibold tabular-nums">{formatAed(bill.discountAed)}</dd>
+          </>
+        ) : null}
+        {bill.coinDiscountAed > 0 ? (
+          <>
+            <dt className="text-muted-foreground">Coin discount</dt>
+            <dd className="text-right font-semibold tabular-nums">{formatAed(bill.coinDiscountAed)}</dd>
+          </>
+        ) : null}
         <dt className="text-muted-foreground">Total{bill.vat ? ` (${bill.vat})` : ""}</dt>
         <dd className="text-right font-semibold tabular-nums">{formatAed(bill.totalAed)}</dd>
         {bill.paidAed && due ? (
@@ -42,22 +69,16 @@ export function PaymentCard({ orderId }: { orderId: string }) {
             <dd className="text-right font-semibold tabular-nums">{formatAed(due)}</dd>
           </>
         ) : null}
-        {money!.transactions
-          .filter((t) => t.orderId === orderId)
-          .map((t) => (
-            <div key={t.id} className="contents">
-              <dt className="text-muted-foreground">
-                <span className="capitalize">{t.kind === "refund" ? "Refund" : t.method}</span> · {formatDay(fromIso(day.format(t.at)))}
-              </dt>
-              <dd className="text-right font-semibold tabular-nums">{formatAed(t.amountAed)}</dd>
-            </div>
-          ))}
+        {own.map((t) => (
+          <div key={t.id} className="contents">
+            <dt className="text-muted-foreground">
+              <span className="capitalize">{t.kind === "refund" ? "Refund" : t.method}</span> · {formatDay(fromIso(day.format(t.at)))}
+            </dt>
+            <dd className="text-right font-semibold tabular-nums">{formatAed(t.amountAed)}</dd>
+          </div>
+        ))}
       </dl>
-      {money!.transactions.some((t) => t.orderId === orderId) ? null : <p className="type-body-s text-muted-foreground">No payment received yet.</p>}
-      <Link to="/app/finances" search={{ tab: "bills" }} className={cn(FOCUS, "flex min-h-11 items-center gap-1 self-start type-body-s font-semibold text-brand")}>
-        All bills
-        <ChevronRight aria-hidden className="size-4" />
-      </Link>
-    </section>
+      {own.length ? null : <p className="type-body-s text-muted-foreground">No payment received yet.</p>}
+    </>
   );
 }

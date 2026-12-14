@@ -28,9 +28,11 @@ function AppMenuPage() {
   const { me, publicUrl, week } = Route.useLoaderData();
   return (
     <CustomerShell me={me} publicUrl={publicUrl} tab="menu">
-      <main data-page="app-menu" className={`${PAGE} flex flex-col gap-5 pt-2 pb-16`}>
-        <h1 className="type-h2 font-bold">This week&apos;s menu</h1>
-        {week?.days.length ? <Week week={week} /> : <p className={cn(CARD, "p-6 type-body text-muted-foreground")}>This week&apos;s menu is not out yet. You can still pause or move your days.</p>}
+      <main data-page="app-menu" className={`${PAGE} pt-2 pb-16`}>
+        <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
+          <h1 className="type-h2 font-bold">This week&apos;s menu</h1>
+          {week?.days.length ? <Week week={week} /> : <p className={cn(CARD, "p-6 type-body text-muted-foreground")}>This week&apos;s menu is not out yet. You can still pause or move your days.</p>}
+        </div>
       </main>
     </CustomerShell>
   );

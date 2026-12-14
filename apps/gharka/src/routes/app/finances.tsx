@@ -84,7 +84,7 @@ function FinancesPage() {
             ))}
           </nav>
           {tab === "bills" ? (
-            <Bills bills={finances.bills} publicUrl={publicUrl} />
+            <Bills bills={finances.bills} transactions={finances.transactions} publicUrl={publicUrl} />
           ) : tab === "transactions" ? (
             <Transactions transactions={finances.transactions} publicUrl={publicUrl} />
           ) : (

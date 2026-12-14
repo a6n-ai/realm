@@ -1,6 +1,8 @@
 import { buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
-import { ArrowDownLeft, CreditCard, FileText } from "lucide-react";
+import { Sheet, SheetContent, SheetTitle } from "@foundry/ui/sheet";
+import { Link } from "@tanstack/react-router";
+import { ArrowDownLeft, ChevronRight, CreditCard, FileText } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatAed, formatDay, fromIso } from "../../../lib/plan-builder";
 import { monthOf } from "../../../lib/subscribe/finances/month";
@@ -8,6 +10,9 @@ import type { Bill, Transaction } from "../../../lib/subscribe/finances/service"
 import { CARD } from "../../home/parts";
 import { IconTile } from "../icon-tile";
 import { asWords } from "../my-plans";
+import { BillAmounts } from "../plan/payment-card";
+import { FOCUS } from "../plan/day-strip";
+import { useSheet, useSheetSide } from "../use-sheet";
 
 const METHODS: Record<string, string> = { stripe: "Card", cash: "Cash", bank_transfer: "Bank transfer", card_terminal: "Card machine", wallet: "Wallet" };
 const moment = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Dubai" });
@@ -43,36 +48,67 @@ function Empty({ text, publicUrl }: { text: string; publicUrl: string }) {
   );
 }
 
-export function Bills({ bills, publicUrl }: { bills: Bill[]; publicUrl: string }) {
+export function Bills({ bills, transactions, publicUrl }: { bills: Bill[]; transactions: Transaction[]; publicUrl: string }) {
+  const side = useSheetSide();
+  const detail = useSheet<Bill>();
+  const open = detail.value;
   if (!bills.length) return <Empty text="No bills yet." publicUrl={publicUrl} />;
   return (
-    <Months rows={bills} at={(b) => b.createdAt} aside={([first]) => `Paid ${formatAed(first!.monthPaidAed)}`}>
-      {(b) => (
-        <li key={b.id}>
-          <div className="flex gap-3 p-4">
-            <IconTile Icon={FileText} tint="green" />
-            <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
-              <span className="flex w-full justify-between gap-3 type-body font-semibold">
-                <span className="truncate">{b.planName}</span>
-                <span className="shrink-0 tabular-nums">{formatAed(b.totalAed)}</span>
+    <>
+      <Months rows={bills} at={(b) => b.createdAt} aside={([first]) => `Paid ${formatAed(first!.monthPaidAed)}`}>
+        {(b) => (
+          <li key={b.id}>
+            <button type="button" onClick={() => detail.show(b)} className={cn(FOCUS, "flex w-full items-center gap-3 p-4 text-left")}>
+              <IconTile Icon={FileText} tint="green" />
+              <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
+                <span className="flex w-full justify-between gap-3 type-body font-semibold">
+                  <span className="truncate">{b.planName}</span>
+                  <span className="shrink-0 tabular-nums">{formatAed(b.totalAed)}</span>
+                </span>
+                <span className="type-body-s">
+                  {formatDay(fromIso(b.startDate))}
+                  {b.lastDate && b.lastDate !== b.startDate ? ` to ${formatDay(fromIso(b.lastDate))}` : null}
+                </span>
+                <span className="type-caption text-muted-foreground">Ordered {moment.format(b.createdAt)}</span>
+                {b.vat ? <span className="type-caption text-muted-foreground">{b.vat}</span> : null}
+                {b.discountAed > 0 ? <span className="type-caption text-muted-foreground">Discount {formatAed(b.discountAed)}</span> : null}
+                {b.coinDiscountAed > 0 ? <span className="type-caption text-muted-foreground">Coin discount {formatAed(b.coinDiscountAed)}</span> : null}
+                <span className="flex flex-wrap gap-2 pt-1">
+                  <span className={CHIP}>{asWords(b.status)}</span>
+                  <span className={cn(CHIP, b.paymentStatus === "paid" && "bg-tint text-brand")}>{asWords(b.paymentStatus)}</span>
+                </span>
               </span>
-              <span className="type-body-s">
-                {formatDay(fromIso(b.startDate))}
-                {b.lastDate && b.lastDate !== b.startDate ? ` to ${formatDay(fromIso(b.lastDate))}` : null}
-              </span>
-              <span className="type-caption text-muted-foreground">Ordered {moment.format(b.createdAt)}</span>
-              {b.vat ? <span className="type-caption text-muted-foreground">{b.vat}</span> : null}
-              {b.discountAed > 0 ? <span className="type-caption text-muted-foreground">Discount {formatAed(b.discountAed)}</span> : null}
-              {b.coinDiscountAed > 0 ? <span className="type-caption text-muted-foreground">Coin discount {formatAed(b.coinDiscountAed)}</span> : null}
-              <span className="flex flex-wrap gap-2 pt-1">
-                <span className={CHIP}>{asWords(b.status)}</span>
-                <span className={cn(CHIP, b.paymentStatus === "paid" && "bg-tint text-brand")}>{asWords(b.paymentStatus)}</span>
-              </span>
-            </span>
-          </div>
-        </li>
-      )}
-    </Months>
+              <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+            </button>
+          </li>
+        )}
+      </Months>
+      {detail.turn && open ? (
+        <Sheet key={detail.turn} side={side} open={detail.open} onOpenChange={(next) => !next && detail.hide()}>
+          <SheetContent>
+            <SheetTitle className="px-5 pt-5 type-h4 font-semibold">{open.planName}</SheetTitle>
+            <div className="mx-auto flex w-full max-w-lg flex-col gap-4 p-5">
+              <div className="flex flex-col gap-1">
+                <p className="type-body-s">
+                  {formatDay(fromIso(open.startDate))}
+                  {open.lastDate && open.lastDate !== open.startDate ? ` to ${formatDay(fromIso(open.lastDate))}` : null}
+                </p>
+                <p className="type-caption text-muted-foreground">Ordered {moment.format(open.createdAt)}</p>
+                <p className="flex flex-wrap gap-2 pt-1">
+                  <span className={CHIP}>{asWords(open.status)}</span>
+                  <span className={cn(CHIP, open.paymentStatus === "paid" && "bg-tint text-brand")}>{asWords(open.paymentStatus)}</span>
+                </p>
+              </div>
+              <BillAmounts bill={open} transactions={transactions} />
+              <Link to="/app/deliveries/$orderId" params={{ orderId: open.id }} className={cn(FOCUS, "flex min-h-11 items-center gap-1 self-start type-body-s font-semibold text-brand")}>
+                Open plan
+                <ChevronRight aria-hidden className="size-4" />
+              </Link>
+            </div>
+          </SheetContent>
+        </Sheet>
+      ) : null}
+    </>
   );
 }
 
