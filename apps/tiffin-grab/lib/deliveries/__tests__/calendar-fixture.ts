@@ -6,11 +6,11 @@ import type { CalendarDeps } from "../calendar/deps";
 
 export const MON_FRI = ["mon", "tue", "wed", "thu", "fri"] as const;
 
-export const testDeps = (o: { weekly?: boolean; days?: readonly string[]; otherOn?: Record<string, string>; maxWeeks?: number | null; payments?: string[] } = {}): CalendarDeps => ({
+export const testDeps = (o: { weekly?: boolean; days?: readonly string[]; otherOn?: Record<string, string>; maxWeeks?: number | null; payments?: string[]; freqKey?: string; daysPerWeek?: number } = {}): CalendarDeps => ({
   settings: async () => ({ baseCutoffHour: 17, cutoffChanges: [], timezone: "UTC", weekly: null }),
   planDays: async () => new Set(o.days ?? MON_FRI),
   isWeekly: async () => o.weekly ?? false,
-  freq: async () => ({ key: "5_day", weekdays: [...MON_FRI] }),
+  freq: async () => ({ key: o.freqKey ?? "5_day", daysPerWeek: o.daysPerWeek ?? 5, weekdays: [...(o.days ?? MON_FRI)] as never }),
   mealSize: async () => ({ allowedDays: null, servesWeekends: true }),
   otherPlans: async () => ({ onTrip: (d) => o.otherOn?.[d] ?? null }),
   paymentStatuses: async () => o.payments ?? ["paid"],

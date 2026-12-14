@@ -228,6 +228,12 @@ export class Calendar {
     if (reopen) this.order.status = "active";
   }
 
+  /** The checkout's held dish picks are on the deliveries now. */
+  clearDraftPicks(): void {
+    this.order.draftDishPicks = null;
+    this.ops.push(this.db.update(s.orders).set({ draftDishPicks: null }).where(eq(s.orders.id, this.orderId)));
+  }
+
   /** Closes an active plan whose every delivery is done. The caller holds the order lock (orders are not in the commit fingerprint). */
   completePlan(): void {
     this.order.status = "completed";

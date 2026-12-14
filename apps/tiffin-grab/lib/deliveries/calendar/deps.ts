@@ -10,7 +10,7 @@ export type CalendarDeps = {
   /** Weekday keys this order can be delivered on (loadPlanDays). */
   planDays(order: OrderRow, o?: { trial?: TrialDays; weekdaysOnly?: boolean }): Promise<Set<string>>;
   isWeekly(order: OrderRow): Promise<boolean>;
-  freq(order: OrderRow): Promise<{ key: string; weekdays: DayOfWeek[] | null }>;
+  freq(order: OrderRow): Promise<{ key: string; daysPerWeek: number; weekdays: DayOfWeek[] | null }>;
   /** The meal size's own limits: null allowedDays = every day. */
   mealSize(order: OrderRow): Promise<{ allowedDays: DayOfWeek[] | null; servesWeekends: boolean }>;
   /** Days the customer's other live plans of this food category deliver on. */
