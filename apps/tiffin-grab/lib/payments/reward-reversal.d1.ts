@@ -36,8 +36,10 @@ export async function refundOrder(
 ): Promise<void> {
   const [order] = await db.all<{ id: string; user_id: string | null }>(sql`SELECT id, user_id FROM orders WHERE id = ${orderId}`);
   if (!order) throw new NotFoundError(`Order not found: ${orderId}`);
-  const [pay] = await db.all<{ id: string; status: string; amount: number; surcharge_amount: number }>(sql`SELECT id, status, amount, surcharge_amount FROM payments WHERE order_id = ${orderId} AND addon_request IS NULL AND status IN ('paid','simulated_paid','refunded') ORDER BY created_at LIMIT 1`);
+  const [pay] = await db.all<{ id: string; status: string; amount: number; surcharge_amount: number; method: string }>(sql`SELECT id, status, amount, surcharge_amount, method FROM payments WHERE order_id = ${orderId} AND addon_request IS NULL AND status IN ('paid','simulated_paid','refunded') ORDER BY created_at LIMIT 1`);
   if (!pay) throw new ValidationError(`Order ${orderId} has no settled payment to refund`);
+  // A card payment is refunded in Stripe, whose webhook completes it: booking a manual refund here would claw back rewards while no money returned.
+  if (pay.method === "stripe") throw new ValidationError("This order was paid by card: refund it in Stripe");
   const charged = pay.amount + pay.surcharge_amount;
   if (order.user_id) {
     await recordRefundDelta(db, { paymentId: pay.id, orderId, userId: order.user_id, eventId: `manual-refund:${pay.id}`, piId: "manual", amountRefundedCents: charged });

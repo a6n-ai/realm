@@ -38,6 +38,13 @@ describe("refundOrder", () => {
     expect(await n(`select count(*) n from order_activities where order_id = '${order.id}' and type = 'payment_refunded'`)).toBe(1);
   });
 
+  it("a card-paid order is refused: Stripe returns that money, not this path", async () => {
+    const { order, pay } = await paidOrder();
+    await h.d1.exec(`update payments set method = 'stripe' where id = '${pay.id}'`);
+    await expect(refundOrder(h.db, order.id, fx)).rejects.toThrow("refund it in Stripe");
+    expect((await h.d1.prepare(`select status s from payments where id = '${pay.id}'`).first<{ s: string }>())!.s).toBe("paid");
+  });
+
   it("an order with no settled payment is refused", async () => {
     const { order } = await seedOrder(h.db, "pending");
     await expect(refundOrder(h.db, order.id, fx)).rejects.toThrow("no settled payment");

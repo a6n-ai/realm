@@ -34,6 +34,17 @@ describe("redeemCoupon", () => {
     expect(await n(`select count(*) n from ledger_entries where order_id = '${order.id}' and type = 'discount'`)).toBe(1);
   });
 
+  it("a deferred settlement records the redemption even when the coupon filled in between: the customer already paid the discounted price", async () => {
+    const cp = await coupon({ maxRedemptions: 1, maxPerUser: 1 });
+    const a = await seedOrder(h.db, "pending");
+    const b = await seedOrder(h.db, "pending");
+    await redeemCoupon(h.db, { coupon: cp, userId: a.user.id, orderId: a.order.id, amountApplied: 3 });
+    await expect(redeemCoupon(h.db, { coupon: cp, userId: b.user.id, orderId: b.order.id, amountApplied: 3 })).rejects.toThrow("Coupon redemption limit reached");
+    await redeemCoupon(h.db, { coupon: cp, userId: b.user.id, orderId: b.order.id, amountApplied: 3, deferredSettlement: true });
+    expect(await count(cp.id)).toBe(2);
+    expect(await n(`select count(*) n from ledger_entries where order_id = '${b.order.id}' and type = 'discount'`)).toBe(1);
+  });
+
   it("global cap: five concurrent orders on a coupon with 2 uses left give exactly 2 redemptions", async () => {
     const cp = await coupon({ maxRedemptions: 2 });
     const os = await Promise.all(Array.from({ length: 5 }, () => seedOrder(h.db, "pending")));
