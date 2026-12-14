@@ -620,3 +620,8 @@ html:active-view-transition-type(page)::view-transition-new(thali):only-child { 
 @media (prefers-reduced-motion: reduce) {
   [data-public] [data-meals] * { animation: none !important; transition: none !important; }
 }
+
+/* The browser's number arrows sit off centre in our fields; typing and the arrow keys still work. */
+.admin-ui input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
+.admin-ui input[type="number"]::-webkit-inner-spin-button,
+.admin-ui input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
