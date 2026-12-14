@@ -19,6 +19,7 @@ export type ReferralConfig = {
 };
 
 const newActivityId = makePublicId("oac");
+class NotPaid extends Error {}
 const firstName = (n: string | null) => (n ?? "").trim().split(/\s+/)[0] || "A friend";
 
 /**
@@ -32,6 +33,8 @@ export async function awardReferral(
   order: AwardableOrder,
   paymentStatus: string | null,
   cfg: ReferralConfig,
+  /** The order's payment: every credit is written only while it is still paid, so a refund cannot be followed by a reward. */
+  requirePaid?: string,
 ): Promise<{ friend: number; referrer: number; skipped?: string }> {
   const none = { friend: 0, referrer: 0 };
   if (order.userId == null || !earnsOrderCoins({ total: order.total, paymentStatus })) return none;
@@ -41,6 +44,18 @@ export async function awardReferral(
   const claimed = await db.all<{ id: string }>(sql`UPDATE referrals SET qualifying_order_id = ${order.id} WHERE id = ${ref.id} AND status = 'joined' AND (qualifying_order_id IS NULL OR qualifying_order_id = ${order.id}) RETURNING id`);
   if (!claimed.length) return none;
 
+  try {
+    return await pay(db, ref, order, cfg, requirePaid);
+  } catch (e) {
+    // The payment was refunded mid-award: no reward, and the referral stays joined for the clawback to find.
+    if (e instanceof NotPaid) return { friend: 0, referrer: 0, skipped: "not_paid" };
+    throw e;
+  }
+}
+
+type RefRow = { id: string; referrer: string; referred: string; status: string };
+
+async function pay(db: Db, ref: RefRow, order: AwardableOrder, cfg: ReferralConfig, requirePaid: string | undefined): Promise<{ friend: number; referrer: number; skipped?: string }> {
   const people = await db.all<{ id: string; name: string | null; status: string }>(sql`SELECT id, name, status FROM users WHERE id IN (${ref.referrer}, ${ref.referred})`);
   const friendUser = people.find((p) => p.id === ref.referred)!;
   const referrerUser = people.find((p) => p.id === ref.referrer)!;
@@ -64,7 +79,8 @@ export async function awardReferral(
   // "already" means this referral's credit exists from an earlier, interrupted run: count it as paid.
   const credit = async (userId: string, coins: number, eventType: Side, memo: string): Promise<number> => {
     if (coins <= 0) return 0;
-    const res = await creditCoins(db, { userId, coins, eventType, sourceType: "referral", sourceId: ref.id, memo, cap: cfg.walletCap });
+    const res = await creditCoins(db, { userId, coins, eventType, sourceType: "referral", sourceId: ref.id, memo, cap: cfg.walletCap, requirePaid });
+    if (res === "not_paid") throw new NotPaid();
     return res === "credited" || res === "already" ? coins : 0;
   };
 
@@ -84,7 +100,11 @@ export async function awardReferral(
     for (let i = 0; i < 20 && !(got = await acquireLease(key, holder, 30_000)); i++) await new Promise((r) => setTimeout(r, 50));
     if (!got) throw new Error(`referrer ${ref.referrer} busy; will retry`);
     try {
-      const [used] = await db.all<{ n: number }>(sql`SELECT count(*) AS n FROM referrals WHERE referrer_user_id = ${ref.referrer} AND referrer_coins > 0 AND status != 'reversed' AND id != ${ref.id}`);
+      // Counted from what was actually paid (credits not taken back), not from the referral rows: those are written after the lease is released.
+      const [used] = await db.all<{ n: number }>(sql`
+        SELECT count(*) AS n FROM wallet_ledger w
+        WHERE w.user_id = ${ref.referrer} AND w.source_type = 'referral' AND w.event_type = 'referral_referrer' AND w.source_id != ${ref.id}
+          AND NOT EXISTS (SELECT 1 FROM wallet_ledger r WHERE r.source_type = 'referral_reversal' AND r.source_id = w.source_id AND r.event_type = 'referral_referrer')`);
       if (cfg.maxPerReferrer != null && (used?.n ?? 0) >= cfg.maxPerReferrer) skip = "cap";
       else {
         referrerCoins = await credit(ref.referrer, referrerWant, "referral_referrer", `Referral reward: ${firstName(friendUser.name)} joined`);

@@ -63,6 +63,23 @@ describe("awardReferral", () => {
     expect(await balance(h.db, referrer.user.id)).toBe(60);
   });
 
+  it("the referrer cap holds across four friends rewarded at once, counted from what was paid", async () => {
+    const referrer = await seedOrder(h.db, "active");
+    await h.d1.exec(`update users set status = 'active' where id = '${referrer.user.id}'`);
+    const friends = await Promise.all([1, 2, 3, 4].map(() => seedOrder(h.db, "active")));
+    for (const f of friends) await h.db.insert(schema.referrals).values({ referrerUserId: referrer.user.id, referredUserId: f.user.id } as never);
+    const out = await Promise.all(friends.map((f) => awardReferral(h.db, { id: f.order.id, deploymentId: f.order.deploymentId, userId: f.user.id, total: "100.00", pricingSnapshot: {} }, "paid", { ...cfg, maxPerReferrer: 2 })));
+    expect(out.filter((r) => r.referrer > 0)).toHaveLength(2);
+    expect(await balance(h.db, referrer.user.id)).toBe(120);
+  });
+
+  it("no reward lands once the payment is no longer paid", async () => {
+    const { friend, order } = await pair();
+    const [pay] = await h.db.insert(schema.payments).values({ orderId: order.id, method: "cash", status: "refunded", amount: "100.00" } as never).returning();
+    expect(await awardReferral(h.db, order, "paid", cfg, pay!.id)).toEqual({ friend: 0, referrer: 0, skipped: "not_paid" });
+    expect(await balance(h.db, friend.user.id)).toBe(0);
+  });
+
   it("an inactive referrer gets nothing and the friend still does", async () => {
     const { referrer, order } = await pair();
     await h.d1.exec(`update users set status = 'suspended' where id = '${referrer.user.id}'`);

@@ -128,7 +128,7 @@ export function settleSteps(db: Db, paymentId: string, method: string, orderId: 
         const o = await loadOrder(db, orderId);
         if (o.status !== "active") return;
         const cfg = await deps.awardConfigs(db);
-        await awardReferral(db, o, "paid", cfg.referral);
+        await awardReferral(db, o, "paid", cfg.referral, paymentId);
         await awardOrderCoins(db, o, "paid", { ...cfg.coins, requirePaid: paymentId });
       },
     },
