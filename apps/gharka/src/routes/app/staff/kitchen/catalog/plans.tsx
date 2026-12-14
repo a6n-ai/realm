@@ -5,11 +5,13 @@ import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { ConsoleLink } from "@foundry/ui/admin/router";
 import { Button } from "@foundry/ui/admin/button";
 import { Checkbox } from "@foundry/ui/admin/checkbox";
+import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
+import { confirmAction } from "@foundry/ui/admin/run-action";
 import { Choice } from "../../../../../components/customers/forms";
 import { Input } from "@foundry/ui/admin/input";
 import { Textarea } from "@foundry/ui/admin/textarea";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { PlusIcon } from "lucide-react";
+import { PlusIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 import { Field } from "../../../../../components/customers/forms";
 import { LINK } from "../../../../../components/link-class";
@@ -17,8 +19,8 @@ import { FormDialog } from "../../../../../components/page/form-dialog";
 import { Panel } from "@foundry/ui/admin/panel";
 import { ListToolbar } from "../../../../../components/page/list-toolbar";
 import { filterRows, listSearch, usePaged } from "../../../../../components/page/paging";
-import { RowActions, StatusBadge } from "../../../../../components/page/row-actions";
-import { catalogPlansFn, createPlanFn, setActiveFn, updatePlanFn } from "../../../../../lib/catalog/catalog.fns";
+import { ActionButton, RowActions, StatusBadge } from "../../../../../components/page/row-actions";
+import { catalogPlansFn, createPlanFn, deletePlanFn, setActiveFn, updatePlanFn } from "../../../../../lib/catalog/catalog.fns";
 import type { StaffPlanRow } from "../../../../../lib/catalog/service";
 import type { PortionSize } from "../../../../../lib/portion-sizes/service";
 import { errorText } from "../../../../../lib/error-copy";
@@ -42,9 +44,26 @@ export const Route = createFileRoute("/app/staff/kitchen/catalog/plans")({
 function PlansPage() {
   const data = Route.useLoaderData();
   const search = Route.useSearch();
+  const router = useRouter();
+  const [deleting, setDeleting] = useState<StaffPlanRow | null>(null);
   const [editing, setEditing] = useState<StaffPlanRow | "new" | null>(null);
   const paged = usePaged(filterRows(data?.plans ?? [], search, (p) => [p.name, p.description], { status: (p, v) => p.active === (v === "active") }));
   if (!data) return <DeniedState />;
+
+  const remove = (id: string) => {
+    // confirmAction passes only the code on, so keep the refusal's own words.
+    let message: string | undefined;
+    return confirmAction(
+      async () => {
+        const res = await deletePlanFn({ data: { id } });
+        if (!res.ok && "message" in res) message = res.message;
+        return res;
+      },
+      "Plan deleted",
+      () => router.invalidate(),
+      (err) => message ?? errorText(err),
+    );
+  };
   return (
     <div className="grid gap-2 pb-8">
       <p className="px-4 text-sm text-muted-foreground">
@@ -78,13 +97,32 @@ function PlansPage() {
             { header: "Sizes", secondary: true, cell: (p) => p.sizes.map((s) => s.name).join(", ") || "—" },
             { header: "Status", cell: (p) => <StatusBadge active={p.active} /> },
             ...(data.canEdit
-              ? [{ header: "Actions", numeric: true, cell: (p: StaffPlanRow) => <RowActions noun="plan" active={p.active} onEdit={() => setEditing(p)} setActive={(active) => setActiveFn({ data: { kind: "plan", id: p.id, active } })} /> }]
+              ? [{ header: "Actions", numeric: true, cell: (p: StaffPlanRow) => (
+                  <div className="flex justify-end gap-1">
+                    <RowActions noun="plan" active={p.active} onEdit={() => setEditing(p)} setActive={(active) => setActiveFn({ data: { kind: "plan", id: p.id, active } })} />
+                    {p.active ? null : (
+                      <ActionButton tip="Delete plan" aria-label={`Delete ${p.name}`} onClick={() => setDeleting(p)}>
+                        <Trash2Icon />
+                      </ActionButton>
+                    )}
+                  </div>
+                ) }]
               : []),
           ]}
         />
       </Panel>
       <Pager page={paged.page} pages={paged.pages} />
       {editing ? <PlanDialog key={editing === "new" ? "new" : editing.id} plan={editing === "new" ? null : editing} plans={data.plans} sizes={data.sizes} onClose={() => setEditing(null)} /> : null}
+      {deleting ? (
+        <ConfirmDialog
+          open
+          onOpenChange={(open) => !open && setDeleting(null)}
+          title={`Delete ${deleting.name}?`}
+          description="Its sizes, dishes and recipes go with it. A plan with a meal size, order or inquiry cannot be deleted."
+          confirmLabel="Delete plan"
+          onConfirm={() => remove(deleting.id)}
+        />
+      ) : null}
     </div>
   );
 }

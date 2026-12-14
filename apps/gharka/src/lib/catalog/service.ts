@@ -8,6 +8,7 @@ import { categoryOptions, SLOTS } from "../kitchen/service";
 import { createMealTimeService } from "../meal-times/service";
 import { pickPrice, saleHint, validPicks } from "../orders/meal-pick";
 import { activeMealSizesUsing, createPortionSizeService } from "../portion-sizes/service";
+import { KEPT_MS } from "../unfinished/service";
 import type {
   CreateDishInput,
   CreateMealSizeInput,
@@ -74,7 +75,7 @@ export type StaffPlanRow = {
   active: boolean;
 };
 export type CategoryRow = { id: string; key: string; label: string; sortOrder: number; servingsPerGu: number; active: boolean; dishes: number; plans: string[] };
-type Refusal = { ok: false; code: "invalid" | "not_found" | "no_recipe" | "no_pick" | "slot_taken" | "has_orders" | "name_taken" | "size_in_use" | "size_not_offered" | VegReason; message?: string };
+type Refusal = { ok: false; code: "invalid" | "not_found" | "no_recipe" | "no_pick" | "slot_taken" | "has_orders" | "name_taken" | "in_use" | "size_in_use" | "size_not_offered" | VegReason; message?: string };
 export type CatalogResult = { ok: true } | Refusal;
 
 const invalid = { ok: false, code: "invalid" } as const;
@@ -276,6 +277,47 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
         audit(actor, "plan.create", planId, { key, ...input }),
       ]);
       return { ok: true };
+    },
+
+    /** Only a retired plan with no history. What merely configures it goes with it. */
+    async deletePlan(id: string, actor: Actor): Promise<CatalogResult> {
+      const find = () => db.all<{ key: string; name: string; active: number }>(sql`SELECT key, name, active FROM plans WHERE id = ${id} AND organization_id = ${org}`);
+      const [plan] = await find();
+      if (!plan) return notFound;
+      const { key } = plan;
+      // History holds the key, not the id. addons and dishes.plan_id are foreign keys that do not cascade.
+      const uses = [
+        { one: "meal size", many: "meal sizes", from: sql`meal_sizes m WHERE m.plan_id = ${id} OR EXISTS (SELECT 1 FROM meal_size_items i WHERE i.meal_size_id = m.id AND i.plan_id = ${id})` },
+        { one: "order", many: "orders", from: sql`orders WHERE organization_id = ${org} AND plan_key = ${key}` },
+        { one: "inquiry", many: "inquiries", from: sql`inquiries WHERE organization_id = ${org} AND plan_interest = ${key}` },
+        // The ones staff can still see and dismiss under Unfinished checkouts.
+        { one: "unfinished checkout", many: "unfinished checkouts", from: sql`checkout_drafts WHERE organization_id = ${org} AND plan = ${key} AND dismissed_at IS NULL AND updated_at > ${Date.now() - KEPT_MS}` },
+        { one: "meal rule", many: "meal rules", from: sql`meal_rules WHERE plan_id = ${id} OR scope_plan_id = ${id}` },
+        { one: "add-on", many: "add-ons", from: sql`addons WHERE plan_id = ${id}` },
+        { one: "dish", many: "dishes", from: sql`dishes WHERE plan_id = ${id}` },
+      ];
+      const gone = sql`NOT EXISTS (SELECT 1 FROM plans WHERE organization_id = ${org} AND key = ${key})`;
+      const [del] = await atomic(db, () => [
+        // The guard is in the delete, so a use made since the page loaded still blocks it.
+        // plan_sizes, category_plans, dish_plans, swap pairs and custom prices cascade.
+        sql`DELETE FROM plans WHERE id = ${id} AND organization_id = ${org} AND active = 0
+          AND ${sql.join(uses.map((u) => sql`NOT EXISTS (SELECT 1 FROM ${u.from})`), sql` AND `)}`,
+        { onlyIfPreviousChanged: 1 as const, query: audit(actor, "plan.delete", id, { key, name: plan.name }) },
+        sql`DELETE FROM recipe_lines WHERE organization_id = ${org} AND plan_key = ${key} AND ${gone}`,
+        sql`UPDATE dishes SET offered_to = (SELECT json_group_array(p.key) FROM dish_plans l JOIN plans p ON p.id = l.plan_id WHERE l.dish_id = dishes.id)
+          WHERE organization_id = ${org} AND ${gone} AND EXISTS (SELECT 1 FROM json_each(dishes.offered_to) WHERE value = ${key})`,
+      ]);
+      // D1 counts the cascaded rows too, so this is not exactly 1.
+      if ((del as { meta?: { changes?: number } }).meta?.changes) return { ok: true };
+      const [left] = await find();
+      if (!left) return notFound;
+      if (left.active) return { ok: false, code: "in_use", message: "Retire the plan before deleting it." };
+      const counts = await Promise.all(uses.map((u) => db.all<{ n: number }>(sql`SELECT count(*) AS n FROM ${u.from}`)));
+      const named = uses.flatMap((u, i) => {
+        const n = counts[i]![0]!.n;
+        return n ? [`${n} ${n === 1 ? u.one : u.many}`] : [];
+      });
+      return { ok: false, code: "in_use", message: `Used by ${named.join(", ")}. Keep the plan retired.` };
     },
 
     async categories(): Promise<CategoryRow[]> {

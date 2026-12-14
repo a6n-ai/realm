@@ -13,7 +13,7 @@ import { phoneNeedle } from "../customers/phone";
 export const UNFINISHED_PAGE = 25;
 // Someone this recent may still be checking out; anyone older than this has moved on.
 const QUIET_MS = 30 * 60_000;
-const KEPT_MS = 30 * 24 * 60 * 60_000;
+export const KEPT_MS = 30 * 24 * 60 * 60_000;
 
 export type UnfinishedRow = EstimateChoices & {
   id: string;

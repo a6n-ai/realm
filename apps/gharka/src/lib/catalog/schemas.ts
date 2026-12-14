@@ -42,6 +42,7 @@ const planSizesSchema = z
   .array(z.object({ key: sizeKeySchema, kcal: z.number().int().positive(), protein: z.number().int().min(0).nullable() }))
   .min(1)
   .refine((sizes) => new Set(sizes.map((s) => s.key)).size === sizes.length);
+export const deletePlanSchema = z.object({ id });
 export const updatePlanSchema = z.object({
   id,
   name: z.string().trim().min(1).max(64),
