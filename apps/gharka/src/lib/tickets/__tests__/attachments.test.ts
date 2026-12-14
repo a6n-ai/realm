@@ -4,8 +4,8 @@ import { beforeAll, beforeEach, expect, test } from "vitest";
 import { actorOf, mealSizeStmts, TEST_ORG } from "../../../../test/helpers";
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
-import { checkUploads, MAX_FILE_BYTES, storeUploads, writeWithUploads } from "../attachments";
-import { myTicket, openTicket, replyToMine } from "../customer";
+import { checkUploads, MAX_FILE_BYTES, MAX_THUMB_BYTES, storeUploads, writeWithUploads } from "../attachments";
+import { myTicket, openTicket, replyToMine, replyToMineWithFiles } from "../customer";
 import { openTicketFormSchema, ticketFormSchema } from "../schemas";
 import { createTicketService } from "../service";
 
@@ -173,4 +173,60 @@ test("the posted form: line breaks come back as LF, photos may stand in for text
   expect(ticketFormSchema.safeParse({ id: "tkt_1", body: "hi" }).success).toBe(false);
   expect(openTicketFormSchema.parse(form({ subject: "Leak", category: "packaging", subcategory: "", orderId: "" }))).toEqual({ subject: "Leak", category: "packaging", body: "" });
   expect(openTicketFormSchema.safeParse(form({ subject: "Leak", category: "packaging", subcategory: "pause" })).success).toBe(false);
+});
+
+// Counts writes: a put followed by the cleanup delete would leave the bucket empty too.
+const counting = () => {
+  const puts: string[] = [];
+  const bucket = {
+    put: (...args: Parameters<R2Bucket["put"]>) => {
+      puts.push(args[0]);
+      return env.FILES.put(...args);
+    },
+    delete: (keys: string | string[]) => env.FILES.delete(keys),
+  } as unknown as R2Bucket;
+  return { bucket, puts };
+};
+const asCustomer = (bucket: R2Bucket, customerId: string, id: string) =>
+  replyToMineWithFiles(bucket, db(), TEST_ORG, customerId, { id: "usr_a", name: "Asha" }, { id, body: "" }, formWith(1), () => NOW);
+const asStaff = (bucket: R2Bucket, org: string, id: string, kind: "reply" | "note" = "reply") =>
+  createTicketService(db(), org, () => NOW).addMessageWithFiles(bucket, { id, kind, body: "" }, owner, formWith(1));
+
+test("a stranger's reply with a file stores nothing", async () => {
+  const id = await create();
+  const { bucket, puts } = counting();
+  expect(await asCustomer(bucket, "cus_stranger", id)).toEqual({ ok: false, code: "not_found" });
+  expect(puts).toEqual([]);
+  expect(await asCustomer(bucket, "cus_a", id)).toMatchObject({ ok: true });
+  expect(puts).toHaveLength(2);
+});
+
+test("staff of another organization store nothing", async () => {
+  const id = await create();
+  const { bucket, puts } = counting();
+  expect(await asStaff(bucket, "org_other", id)).toEqual({ ok: false, code: "not_found" });
+  expect(puts).toEqual([]);
+  expect(await asStaff(bucket, TEST_ORG, id)).toMatchObject({ ok: true });
+  expect(puts).toHaveLength(2);
+});
+
+test("a reply on a resolved ticket stores nothing, a staff note still does", async () => {
+  const id = await create();
+  await tickets().update({ id, status: "resolved" }, owner);
+  const { bucket, puts } = counting();
+  expect(await asCustomer(bucket, "cus_a", id)).toEqual({ ok: false, code: "ticket_closed" });
+  expect(await asStaff(bucket, TEST_ORG, id)).toEqual({ ok: false, code: "ticket_closed" });
+  expect(puts).toEqual([]);
+  expect(await asStaff(bucket, TEST_ORG, id, "note")).toMatchObject({ ok: true });
+});
+
+test("a thumbnail over 512 KB is too_big", async () => {
+  const thumb = (n: number) => {
+    const b = new Uint8Array(n);
+    b.set(WEBP);
+    return b;
+  };
+  expect(MAX_THUMB_BYTES).toBe(512 * 1024);
+  expect(await checkUploads(formWith(1, PNG, thumb(MAX_THUMB_BYTES + 1)))).toEqual({ ok: false, code: "too_big" });
+  expect(await checkUploads(formWith(1, PNG, thumb(MAX_THUMB_BYTES)))).toMatchObject({ ok: true });
 });

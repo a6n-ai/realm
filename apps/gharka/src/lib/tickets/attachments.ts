@@ -4,6 +4,8 @@ import type { StoredAttachment } from "./types";
 
 export const MAX_FILES = 4;
 export const MAX_FILE_BYTES = 5 * 1024 * 1024;
+// The composer's thumbnails are at most 320px a side: 400 KB even as a raw PNG, which Safari makes instead of WebP.
+export const MAX_THUMB_BYTES = 512 * 1024;
 
 export type CheckedUpload = { bytes: ArrayBuffer; thumb: ArrayBuffer; name: string; type: UploadImageType };
 export type UploadCode = "too_many" | "too_big" | "bad_type";
@@ -25,7 +27,7 @@ export async function checkUploads(form: FormData): Promise<{ ok: true; files: C
   if (originals.length > MAX_FILES) return no("too_many");
   const all = [...originals, ...thumbs];
   if (thumbs.length !== originals.length || !all.every((f) => f instanceof File)) return no("bad_type");
-  if (all.some((f) => (f as File).size > MAX_FILE_BYTES)) return no("too_big");
+  if (originals.some((f) => (f as File).size > MAX_FILE_BYTES) || thumbs.some((f) => (f as File).size > MAX_THUMB_BYTES)) return no("too_big");
   const files: CheckedUpload[] = [];
   for (const [i, original] of (originals as File[]).entries()) {
     const bytes = await original.arrayBuffer();

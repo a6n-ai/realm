@@ -17,7 +17,7 @@ import { validate } from "../schemas";
 import { createSettingsService } from "../settings/service";
 import { siteOrgId } from "../site-org";
 import { writeWithUploads } from "../tickets/attachments";
-import { myTicket, myTickets, openTicket, replyToMine } from "../tickets/customer";
+import { myTicket, myTickets, openTicket, replyToMine, replyToMineWithFiles } from "../tickets/customer";
 import { publishIf } from "../tickets/publish";
 import { customerReplySchema, openTicketFormSchema, openTicketSchema, ticketFormSchema, ticketIdSchema } from "../tickets/schemas";
 import { createDraftService } from "../unfinished/service";
@@ -223,7 +223,7 @@ export const replyTicketFormFn = createServerFn({ method: "POST" })
       const parsed = ticketFormSchema.safeParse(data);
       if (!parsed.data?.id) return { ok: false as const, code: "invalid" as const };
       const { id, body } = parsed.data;
-      const res = await writeWithUploads(env.FILES, id, data, body, (extra) => replyToMine(me.db, me.org, me.customerId, me.user, { id, body }, Date.now, extra));
+      const res = await replyToMineWithFiles(env.FILES, me.db, me.org, me.customerId, me.user, { id, body }, data);
       return publishIf(env, me.db, waitUntil, res, "customer_message", id);
     }),
   );

@@ -2,6 +2,7 @@ import handler from "@tanstack/react-start/server-entry";
 import { WorkerEntrypoint } from "cloudflare:workers";
 import { getDb } from "./db/client";
 import type { Env } from "./env";
+import { refuseBody } from "./lib/body-limit";
 import { refusedOnPublicHost } from "./lib/hosts";
 import { type AudienceRequest, resolveAudience } from "./lib/campaigns/audience";
 import { consumeOutbox, flushOutbox, type OutboxMessage } from "./lib/notify/flush";
@@ -17,6 +18,8 @@ export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext) {
     const url = new URL(request.url);
     if (refusedOnPublicHost(url)) return new Response("Not found", { status: 404 });
+    const refused = refuseBody(request);
+    if (refused) return refused;
     const response = await handler.fetch(request);
     // Mail queued by this request goes out now; the cron is for retries. Realtime calls (typing, presence) queue none.
     if (request.method === "POST" && !url.pathname.startsWith("/api/realtime/")) ctx.waitUntil(flushOutbox(env));

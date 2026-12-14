@@ -6,7 +6,7 @@ import type { Permission } from "../auth/permissions";
 import { emailStmt, type NotifyEvent } from "../notify/outbox";
 import { createOwnerService } from "../owners/service";
 import { pageAt } from "../paging";
-import { readAttachments } from "./attachments";
+import { readAttachments, writeWithUploads } from "./attachments";
 import { type CreateTicketInput, isDone, type MessageInput, type Priority, type Status, STATUS_LABEL, type TicketListInput, type TicketTab, type UpdateTicketInput } from "./schemas";
 import type { StoredAttachment } from "./types";
 
@@ -77,6 +77,9 @@ export function createTicketService(db: CrmDb, org: string, now: () => number = 
     sql`INSERT INTO ticket_messages (id, created_at, organization_id, ticket_id, author_type, author_id, internal, body, attachments)
       SELECT ${id}, ${at}, ${org}, t.id, ${authorType}, ${actor.userId}, ${internal ? 1 : 0}, ${body}, ${attachments.length ? JSON.stringify(attachments) : null}
       FROM tickets t WHERE t.id = ${ticketId} AND t.organization_id = ${org} AND ${from}`;
+  // A note may go on a closed ticket; nothing else may.
+  const refusal = (ticket: { status: Status } | undefined, kind: MessageInput["kind"]) =>
+    !ticket ? { ok: false as const, code: "not_found" as const } : kind !== "note" && isDone(ticket.status) ? { ok: false as const, code: "ticket_closed" as const } : null;
   const written = (messageId: string) => sql`EXISTS (SELECT 1 FROM ticket_messages WHERE id = ${messageId})`;
 
   const email = (event: NotifyEvent, key: string, customerId: string, vars: Record<string, string>, at: number, guard?: SQL) =>
@@ -147,16 +150,16 @@ export function createTicketService(db: CrmDb, org: string, now: () => number = 
 
     async addMessage(input: MessageInput, actor: Actor, extra?: { messageId: string; attachments: StoredAttachment[] }): Promise<TicketResult> {
       const ticket = await find(input.id);
-      if (!ticket) return { ok: false, code: "not_found" };
+      const no = refusal(ticket, input.kind);
+      if (no) return no;
       const note = input.kind === "note";
-      if (!note && isDone(ticket.status)) return { ok: false, code: "ticket_closed" };
       const messageId = extra?.messageId ?? newId("tms");
       const at = now();
       const author = input.kind === "customer" ? "customer" : "staff";
       const [inserted] = (await atomic(db, () => [
         db.run(message(messageId, input.id, author, actor, input.body, note, at, note ? sql`1 = 1` : sql`t.status NOT IN ${DONE}`, extra?.attachments)),
         ...(input.kind === "reply"
-          ? [db.run(email("ticket_reply", `ticket_reply:${messageId}`, ticket.customerId, { subject: ticket.subject, reply: input.body || "Sent an attachment" }, at, written(messageId)))]
+          ? [db.run(email("ticket_reply", `ticket_reply:${messageId}`, ticket!.customerId, { subject: ticket!.subject, reply: input.body || "Sent an attachment" }, at, written(messageId)))]
           : []),
         // A reply hands the ticket to the customer, and their answer hands it back.
         db.run(sql`UPDATE tickets SET last_message_at = ${at}, updated_at = ${at}, updated_by = ${actor.userId},
@@ -167,6 +170,12 @@ export function createTicketService(db: CrmDb, org: string, now: () => number = 
           WHERE id = ${input.id} AND organization_id = ${org} AND ${written(messageId)}`),
       ])) as Changed[];
       return inserted!.meta.changes ? { ok: true, id: messageId } : { ok: false, code: "ticket_closed" };
+    },
+
+    /** Refused before any file is stored; the guarded insert still decides a close that lands in between. */
+    async addMessageWithFiles(bucket: R2Bucket, input: MessageInput, actor: Actor, form: FormData) {
+      const no = refusal(await find(input.id), input.kind);
+      return no ?? writeWithUploads(bucket, input.id, form, input.body, (extra) => this.addMessage(input, actor, extra));
     },
 
     async update(input: UpdateTicketInput, actor: Actor): Promise<TicketResult> {

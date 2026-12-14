@@ -3,7 +3,6 @@ import { env, waitUntil } from "cloudflare:workers";
 import { depsFor } from "../deps";
 import { read, refusing, WRITE } from "../guarded.fns";
 import { validate } from "../schemas";
-import { writeWithUploads } from "./attachments";
 import { MESSAGE_CHANGE, publishIf } from "./publish";
 import { createTicketSchema, messageSchema, ticketFormSchema, ticketIdSchema, ticketListSchema, updateTicketSchema } from "./schemas";
 import { createTicketService } from "./service";
@@ -58,7 +57,7 @@ export const addMessageFormFn = createServerFn({ method: "POST" })
       if (!parsed.data?.id || !parsed.data.kind) return { ok: false as const, code: "invalid" as const };
       const { id, kind, body } = parsed.data;
       const { db } = depsFor(env);
-      const res = await writeWithUploads(env.FILES, id, data, body, (extra) => svc(actor.organizationId, db).addMessage({ id, kind, body }, actor, extra));
+      const res = await svc(actor.organizationId, db).addMessageWithFiles(env.FILES, { id, kind, body }, actor, data);
       return publishIf(env, db, waitUntil, res, MESSAGE_CHANGE[kind], id);
     }),
   );

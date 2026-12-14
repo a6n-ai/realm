@@ -2,7 +2,7 @@ import { atomic, newId } from "@foundry/database";
 import { sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
-import { readAttachments } from "./attachments";
+import { readAttachments, writeWithUploads } from "./attachments";
 import { CATEGORY_LABEL, isDone, type OpenTicketInput, type Status, SUBCATEGORIES } from "./schemas";
 import { createTicketService, type TicketResult } from "./service";
 import type { StoredAttachment } from "./types";
@@ -25,6 +25,9 @@ export async function myTickets(db: CrmDb, org: string, customerId: string): Pro
     WHERE customer_id = ${customerId} AND organization_id = ${org} ORDER BY last_message_at DESC, rowid DESC LIMIT 100`);
   return rows.map(toTicket);
 }
+
+const ownTicket = async (db: CrmDb, org: string, customerId: string, ticketId: string) =>
+  (await db.all<{ status: Status }>(sql`SELECT status FROM tickets WHERE id = ${ticketId} AND customer_id = ${customerId} AND organization_id = ${org}`))[0];
 
 export async function myTicket(db: CrmDb, org: string, customerId: string, ticketId: string): Promise<MyTicketDetail | null> {
   const [r] = await db.all<Row>(sql`SELECT id, subject, category, subcategory, status, last_message_at FROM tickets
@@ -75,8 +78,15 @@ export async function replyToMine(
   now: () => number = Date.now,
   extra?: { messageId: string; attachments: StoredAttachment[] },
 ): Promise<TicketResult> {
-  const [own] = await db.all(sql`SELECT id FROM tickets WHERE id = ${input.id} AND customer_id = ${customerId} AND organization_id = ${org}`);
-  if (!own) return { ok: false, code: "not_found" };
+  if (!(await ownTicket(db, org, customerId, input.id))) return { ok: false, code: "not_found" };
   const actor: Actor = { userId: user.id, name: user.name, organizationId: org, role: "customer", permissions: [] };
   return createTicketService(db, org, now).addMessage({ id: input.id, kind: "customer", body: input.body }, actor, extra);
+}
+
+/** Refused before any file is stored; the guarded insert still decides a close that lands in between. */
+export async function replyToMineWithFiles(bucket: R2Bucket, db: CrmDb, org: string, customerId: string, user: { id: string; name: string }, input: { id: string; body: string }, form: FormData, now: () => number = Date.now) {
+  const own = await ownTicket(db, org, customerId, input.id);
+  if (!own) return { ok: false as const, code: "not_found" as const };
+  if (isDone(own.status)) return { ok: false as const, code: "ticket_closed" as const };
+  return writeWithUploads(bucket, input.id, form, input.body, (extra) => replyToMine(db, org, customerId, user, input, now, extra));
 }
