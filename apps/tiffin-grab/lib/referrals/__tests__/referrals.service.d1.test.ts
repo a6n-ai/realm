@@ -73,6 +73,15 @@ describe("attachReferral", () => {
 });
 
 describe("staffAttachReferral", () => {
+  it("a percentage payout is worked out on dollars, not on the stored cents", async () => {
+    const r = await referrer();
+    const f = await friend(true);
+    const pct = { ...cfg, mode: "pct" as const, referrerValue: 5, friendValue: 0, rate: 0.01 };
+    const out = await svc.staffAttachReferral(h.db, { id: null, visible: "all" }, f.user.id, r.code, { config: async () => pct });
+    // $200.00 order, 5% of it back, one coin per cent: 1000 coins. Read as cents it would be 100000.
+    expect(out).toMatchObject({ result: "attached", referrer: 1000 });
+  });
+
   it("a payment refunded between the read and the payout pays no coins", async () => {
     const r = await referrer();
     const f = await friend(true);

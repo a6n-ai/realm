@@ -135,7 +135,7 @@ const attachStmt = (db: Db, userId: string, referrerId: string, now: number): St
 const referralStmt = (_db: Db, referrerId: string, userId: string, now: number): Stmt =>
   ({ sql: "INSERT INTO referrals (id, created_at, updated_at, referrer_user_id, referred_user_id) VALUES (?, ?, ?, ?, ?) ON CONFLICT (referred_user_id) DO NOTHING", params: [newReferralId(), now, now, referrerId, userId] });
 
-type Paid = { paymentId: string | null; orderId: string; deploymentId: string; userId: string; total: string; pricingSnapshot: string | null; payStatus: string | null; createdAt: number };
+type Paid = { paymentId: string | null; orderId: string; deploymentId: string; userId: string; /** Integer cents: raw SQL sees the stored value, not the "12.50" the ORM shows. */ total: number; pricingSnapshot: string | null; payStatus: string | null; createdAt: number };
 
 async function paidHistory(db: Db, userId: string): Promise<Paid[]> {
   return db.all<Paid>(sql`
@@ -148,7 +148,7 @@ async function paidHistory(db: Db, userId: string): Promise<Paid[]> {
 /** A real card capture is re-checked inside the credit, so a refund between the read and the write pays nothing. */
 const requirePaidOf = (p: Paid) => (p.paymentId && p.payStatus === "paid" ? p.paymentId : undefined);
 
-const asAwardable = (p: Paid): AwardableOrder => ({ id: p.orderId, deploymentId: p.deploymentId, userId: p.userId, total: p.total, pricingSnapshot: p.pricingSnapshot ? (JSON.parse(p.pricingSnapshot) as { taxTotal?: number }) : null });
+const asAwardable = (p: Paid): AwardableOrder => ({ id: p.orderId, deploymentId: p.deploymentId, userId: p.userId, total: (p.total / 100).toFixed(2), pricingSnapshot: p.pricingSnapshot ? (JSON.parse(p.pricingSnapshot) as { taxTotal?: number }) : null });
 
 /**
  * Staff vouch for the account, so it may already have its FIRST paid order, which qualifies and pays now. A second paid order or imported
