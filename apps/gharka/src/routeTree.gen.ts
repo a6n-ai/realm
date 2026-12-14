@@ -99,6 +99,7 @@ import { Route as AppStaffSettingsRolesRouteImport } from './routes/app/staff/se
 import { Route as AppStaffSettingsTeamsRouteImport } from './routes/app/staff/settings/teams'
 import { Route as AppStaffTicketsIndexRouteImport } from './routes/app/staff/tickets/index'
 import { Route as AppStaffTicketsIdRouteImport } from './routes/app/staff/tickets/$id'
+import { Route as ApiTicketsFilesMessageIdIndexRouteImport } from './routes/api/tickets/files.$messageId.$index'
 import { Route as AppStaffKitchenCatalogIndexRouteImport } from './routes/app/staff/kitchen/catalog/index'
 import { Route as AppStaffKitchenCatalogDeliveryRouteImport } from './routes/app/staff/kitchen/catalog/delivery'
 import { Route as AppStaffKitchenCatalogDiscountsRouteImport } from './routes/app/staff/kitchen/catalog/discounts'
@@ -575,6 +576,12 @@ const AppStaffTicketsIdRoute = AppStaffTicketsIdRouteImport.update({
   path: '/tickets/$id',
   getParentRoute: () => AppStaffRoute,
 } as any)
+const ApiTicketsFilesMessageIdIndexRoute =
+  ApiTicketsFilesMessageIdIndexRouteImport.update({
+    id: '/api/tickets/files/$messageId/$index',
+    path: '/api/tickets/files/$messageId/$index',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AppStaffKitchenCatalogIndexRoute =
   AppStaffKitchenCatalogIndexRouteImport.update({
     id: '/catalog/',
@@ -732,6 +739,7 @@ export interface FileRoutesByFullPath {
   '/app/staff/organization/': typeof AppStaffOrganizationIndexRoute
   '/app/staff/settings/': typeof AppStaffSettingsIndexRoute
   '/app/staff/tickets/': typeof AppStaffTicketsIndexRoute
+  '/api/tickets/files/$messageId/$index': typeof ApiTicketsFilesMessageIdIndexRoute
   '/app/staff/kitchen/catalog/delivery': typeof AppStaffKitchenCatalogDeliveryRoute
   '/app/staff/kitchen/catalog/discounts': typeof AppStaffKitchenCatalogDiscountsRoute
   '/app/staff/kitchen/catalog/dishes': typeof AppStaffKitchenCatalogDishesRoute
@@ -829,6 +837,7 @@ export interface FileRoutesByTo {
   '/app/staff/organization': typeof AppStaffOrganizationIndexRoute
   '/app/staff/settings': typeof AppStaffSettingsIndexRoute
   '/app/staff/tickets': typeof AppStaffTicketsIndexRoute
+  '/api/tickets/files/$messageId/$index': typeof ApiTicketsFilesMessageIdIndexRoute
   '/app/staff/kitchen/catalog/delivery': typeof AppStaffKitchenCatalogDeliveryRoute
   '/app/staff/kitchen/catalog/discounts': typeof AppStaffKitchenCatalogDiscountsRoute
   '/app/staff/kitchen/catalog/dishes': typeof AppStaffKitchenCatalogDishesRoute
@@ -933,6 +942,7 @@ export interface FileRoutesById {
   '/app/staff/organization/': typeof AppStaffOrganizationIndexRoute
   '/app/staff/settings/': typeof AppStaffSettingsIndexRoute
   '/app/staff/tickets/': typeof AppStaffTicketsIndexRoute
+  '/api/tickets/files/$messageId/$index': typeof ApiTicketsFilesMessageIdIndexRoute
   '/app/staff/kitchen/catalog/delivery': typeof AppStaffKitchenCatalogDeliveryRoute
   '/app/staff/kitchen/catalog/discounts': typeof AppStaffKitchenCatalogDiscountsRoute
   '/app/staff/kitchen/catalog/dishes': typeof AppStaffKitchenCatalogDishesRoute
@@ -1037,6 +1047,7 @@ export interface FileRouteTypes {
     | '/app/staff/organization/'
     | '/app/staff/settings/'
     | '/app/staff/tickets/'
+    | '/api/tickets/files/$messageId/$index'
     | '/app/staff/kitchen/catalog/delivery'
     | '/app/staff/kitchen/catalog/discounts'
     | '/app/staff/kitchen/catalog/dishes'
@@ -1134,6 +1145,7 @@ export interface FileRouteTypes {
     | '/app/staff/organization'
     | '/app/staff/settings'
     | '/app/staff/tickets'
+    | '/api/tickets/files/$messageId/$index'
     | '/app/staff/kitchen/catalog/delivery'
     | '/app/staff/kitchen/catalog/discounts'
     | '/app/staff/kitchen/catalog/dishes'
@@ -1237,6 +1249,7 @@ export interface FileRouteTypes {
     | '/app/staff/organization/'
     | '/app/staff/settings/'
     | '/app/staff/tickets/'
+    | '/api/tickets/files/$messageId/$index'
     | '/app/staff/kitchen/catalog/delivery'
     | '/app/staff/kitchen/catalog/discounts'
     | '/app/staff/kitchen/catalog/dishes'
@@ -1277,6 +1290,7 @@ export interface RootRouteChildren {
   AppSupportTicketIdRoute: typeof AppSupportTicketIdRoute
   ApiRealtimeIndexRoute: typeof ApiRealtimeIndexRoute
   AppSupportIndexRoute: typeof AppSupportIndexRoute
+  ApiTicketsFilesMessageIdIndexRoute: typeof ApiTicketsFilesMessageIdIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1911,6 +1925,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppStaffTicketsIdRouteImport
       parentRoute: typeof AppStaffRoute
     }
+    '/api/tickets/files/$messageId/$index': {
+      id: '/api/tickets/files/$messageId/$index'
+      path: '/api/tickets/files/$messageId/$index'
+      fullPath: '/api/tickets/files/$messageId/$index'
+      preLoaderRoute: typeof ApiTicketsFilesMessageIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app/staff/kitchen/catalog/': {
       id: '/app/staff/kitchen/catalog/'
       path: '/catalog'
@@ -2233,6 +2254,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppSupportTicketIdRoute: AppSupportTicketIdRoute,
   ApiRealtimeIndexRoute: ApiRealtimeIndexRoute,
   AppSupportIndexRoute: AppSupportIndexRoute,
+  ApiTicketsFilesMessageIdIndexRoute: ApiTicketsFilesMessageIdIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

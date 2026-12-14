@@ -1,5 +1,8 @@
 import { sniffUploadImage, type UploadImageType } from "@foundry/commons/util/image-sniff";
 import { newId } from "@foundry/database";
+import { sql } from "drizzle-orm";
+import type { CrmDb } from "../../db/client";
+import type { Who } from "../realtime/access";
 import type { StoredAttachment } from "./types";
 
 export const MAX_FILES = 4;
@@ -84,3 +87,11 @@ export async function writeWithUploads<R extends { ok: boolean }>(
 }
 
 export const readAttachments = (column: unknown): StoredAttachment[] => (typeof column === "string" ? (JSON.parse(column) as StoredAttachment[]) : []);
+
+/** Authorised through the message row, so a key is never built from the request. Null hides whether the file exists. */
+export async function fileAccess(db: CrmDb, who: Who, messageId: string, index: number): Promise<StoredAttachment | null> {
+  const own = who.kind === "customer" ? sql` AND t.customer_id = ${who.customerId} AND m.internal = 0` : sql``;
+  const [row] = await db.all<{ attachments: string | null }>(sql`SELECT m.attachments FROM ticket_messages m JOIN tickets t ON t.id = m.ticket_id
+    WHERE m.id = ${messageId} AND m.organization_id = ${who.organizationId} AND t.organization_id = ${who.organizationId}${own}`);
+  return readAttachments(row?.attachments)[index] ?? null;
+}

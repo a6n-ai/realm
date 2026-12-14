@@ -4,7 +4,8 @@ import { beforeAll, beforeEach, expect, test } from "vitest";
 import { actorOf, mealSizeStmts, TEST_ORG } from "../../../../test/helpers";
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
-import { checkUploads, MAX_FILE_BYTES, MAX_THUMB_BYTES, storeUploads, writeWithUploads } from "../attachments";
+import type { Who } from "../../realtime/access";
+import { checkUploads, fileAccess, MAX_FILE_BYTES, MAX_THUMB_BYTES, storeUploads, writeWithUploads } from "../attachments";
 import { myTicket, openTicket, replyToMine, replyToMineWithFiles } from "../customer";
 import { openTicketFormSchema, ticketFormSchema } from "../schemas";
 import { createTicketService } from "../service";
@@ -229,4 +230,23 @@ test("a thumbnail over 512 KB is too_big", async () => {
   expect(MAX_THUMB_BYTES).toBe(512 * 1024);
   expect(await checkUploads(formWith(1, PNG, thumb(MAX_THUMB_BYTES + 1)))).toEqual({ ok: false, code: "too_big" });
   expect(await checkUploads(formWith(1, PNG, thumb(MAX_THUMB_BYTES)))).toMatchObject({ ok: true });
+});
+
+test("a file is read only through a message row the caller may see", async () => {
+  const id = await create();
+  const note = await send(id, "note", formWith(1), "Photo from the driver");
+  const reply = await send(id, "reply", formWith(2), "Here it is");
+  if (!note.ok || !reply.ok) throw new Error("not written");
+  const asha: Who = { kind: "customer", userId: "usr_a", organizationId: TEST_ORG, customerId: "cus_a" };
+  const staff: Who = { kind: "staff", userId: "usr_o", organizationId: TEST_ORG };
+  const at = (who: Who, messageId: string, n = 0) => fileAccess(db(), who, messageId, n);
+
+  expect(await at({ ...asha, customerId: "cus_b" }, reply.id)).toBeNull();
+  expect(await at({ ...asha, organizationId: "org_other" }, reply.id)).toBeNull();
+  expect(await at({ ...staff, organizationId: "org_other" }, reply.id)).toBeNull();
+  expect(await at(asha, note.id)).toBeNull();
+  expect(await at(asha, "tms_missing")).toBeNull();
+  for (const n of [-1, 2, 0.5, Number.NaN]) expect(await at(staff, reply.id, n)).toBeNull();
+  expect(await at(asha, reply.id, 1)).toMatchObject({ key: `tickets/${id}/${reply.id}/1` });
+  expect(await at(staff, note.id)).toMatchObject({ key: `tickets/${id}/${note.id}/0` });
 });
