@@ -14,6 +14,7 @@ import {
   type LucideIcon,
   MegaphoneIcon,
   RefreshCwIcon,
+  RouteIcon,
   SettingsIcon,
   ShoppingCartIcon,
   TagIcon,
@@ -29,7 +30,7 @@ export type CreateKind = "ticket" | "invite";
 export type CreateItem = { kind: CreateKind; label: string };
 
 // A labelled group with several pages is one sidebar row that opens its own list; this is its icon.
-export const SECTION_ICONS: Record<string, LucideIcon> = { Kitchen: ChefHatIcon, Money: WalletIcon, Engage: MegaphoneIcon, Insights: ChartLineIcon };
+export const SECTION_ICONS: Record<string, LucideIcon> = { Dispatch: TruckIcon, Kitchen: ChefHatIcon, Money: WalletIcon, Engage: MegaphoneIcon, Insights: ChartLineIcon };
 
 // Same sections as TiffinGrab's console; Ghar Ka keeps its own data.
 export const NAV: NavGroup[] = [
@@ -41,8 +42,14 @@ export const NAV: NavGroup[] = [
       { label: "Inquiries", to: "/app/staff/inquiries", icon: InboxIcon },
       { label: "Customers", to: "/app/staff/customers", icon: UsersIcon },
       { label: "Renewals", to: "/app/staff/renewals", icon: RefreshCwIcon },
-      { label: "Dispatch", to: "/app/staff/dispatch", icon: TruckIcon },
       { label: "Tickets", to: "/app/staff/tickets", icon: LifeBuoyIcon },
+    ],
+  },
+  {
+    label: "Dispatch",
+    items: [
+      { label: "Routes", to: "/app/staff/dispatch", icon: RouteIcon, exact: true },
+      { label: "Drivers", to: "/app/staff/dispatch/drivers", icon: UsersIcon },
     ],
   },
   {
