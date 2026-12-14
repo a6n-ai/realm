@@ -8,7 +8,7 @@ export type BusinessRules = {
   timeZone: string;
   /** Weekdays that deliver, 0 = Sunday .. 6 = Saturday. */
   deliveryDays: readonly number[];
-  /** The stored kitchen days, set only when frequencies replace them: orders sold before frequencies still run on these. */
+  /** The stored kitchen days, set only when order periods replace them: orders sold without their own weekdays still run on these. */
   kitchenDays?: readonly number[];
   /** Whole hour 0-23: orders for a date close at this hour the evening before. */
   cutoffHour: number;

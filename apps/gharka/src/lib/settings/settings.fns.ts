@@ -20,7 +20,7 @@ export const deliverySettingsFn = createServerFn({ method: "GET" }).handler(() =
   read("settings:read", async (actor) => {
     const s = svc(actor.organizationId);
     const [general, rules, changes, holidays, pauseLimits, vatBps] = await Promise.all([s.general(), s.rules(), s.listCutoffChanges(), s.listHolidays(), s.pauseLimits(), s.vatBps()]);
-    // Set once frequencies name the delivery days; the stored days are then only for older orders.
+    // Set once order periods name the delivery days; the stored days are then only for older orders.
     const frequencyDays = rules.kitchenDays ? deliveryDaysLabel(rules) : null;
     return { general, frequencyDays, changes, holidays, pauseLimits, vatBps, canUpdate: actor.permissions.includes("settings:update") };
   }),

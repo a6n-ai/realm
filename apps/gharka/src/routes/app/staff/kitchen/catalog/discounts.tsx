@@ -59,7 +59,7 @@ export const Route = createFileRoute("/app/staff/kitchen/catalog/discounts")({
 });
 
 const KINDS: Record<DiscountKind, { label: string; anyTarget: string }> = {
-  delivery: { label: "Delivery frequency", anyTarget: "Every frequency" },
+  delivery: { label: "Order period", anyTarget: "Every period" },
   duration: { label: "Plan length", anyTarget: "" },
   meal_size: { label: "Meal size", anyTarget: "Every meal size" },
 };
@@ -97,7 +97,7 @@ function DiscountsPage() {
   const [editing, setEditing] = useState<Editing | null>(add ? { kind: add, targetId: target } : null);
   const appliesTo = (d: DiscountRow) => {
     if (d.kind === "duration") return `${d.minDays} days or more`;
-    const list = d.kind === "delivery" ? data?.frequencies : data?.mealSizes;
+    const list = d.kind === "delivery" ? data?.periods : data?.mealSizes;
     return d.targetId ? (list?.find((t) => t.id === d.targetId)?.name ?? "Removed") : KINDS[d.kind].anyTarget;
   };
   const ofType = (data?.rows ?? []).filter((d) => !type || d.kind === type);
@@ -206,7 +206,7 @@ function DiscountDialog({ kind, discount, targetId, data, onClose }: Editing & {
   const [active, setActive] = useState(discount?.active ?? true);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const targets: { id: string; name: string }[] = kind === "delivery" ? data.frequencies : data.mealSizes;
+  const targets: { id: string; name: string }[] = kind === "delivery" ? data.periods : data.mealSizes;
   const money = kind === "meal_size" && unit === "aed";
 
   async function submit(e: FormEvent) {

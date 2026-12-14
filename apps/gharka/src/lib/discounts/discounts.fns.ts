@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { env } from "cloudflare:workers";
 import { createCatalogService } from "../catalog/service";
-import { createDeliveryOptionsService } from "../delivery-options/service";
+import { createOrderPeriodsService } from "../delivery-options/service";
 import { depsFor } from "../deps";
 import { read, refusing, WRITE } from "../guarded.fns";
 import { validate } from "../schemas";
@@ -13,16 +13,16 @@ const svc = (org: string) => createDiscountService(depsFor(env).db, org);
 export const discountsFn = createServerFn({ method: "GET" }).handler(() =>
   read("discount:read", async (actor) => {
     const { db } = depsFor(env);
-    const [rows, cap, options, mealSizes] = await Promise.all([
+    const [rows, cap, periods, mealSizes] = await Promise.all([
       svc(actor.organizationId).list(),
       svc(actor.organizationId).cap(),
-      createDeliveryOptionsService(db, actor.organizationId).list(),
+      createOrderPeriodsService(db, actor.organizationId).list(),
       createCatalogService(db, actor.organizationId).mealSizes(),
     ]);
     return {
       rows,
       cap,
-      frequencies: options.frequencies.map((f) => ({ id: f.id, name: f.name })),
+      periods: periods.map((p) => ({ id: p.id, name: p.label })),
       mealSizes: mealSizes.map((m) => ({ id: m.id, name: `${m.planName} · ${m.name}` })),
       canUpdate: actor.permissions.includes("discount:update"),
     };

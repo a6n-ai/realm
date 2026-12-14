@@ -92,7 +92,7 @@ function OrderForm({
   const n = Number(days);
   const validStart = Boolean(start) && isDeliveryDay(fromIso(start), rules) && start >= data.earliest;
   // Display only: the server prices the order again from the meal size.
-  const quote = size && dayPrice !== undefined && n > 0 ? priceOrder(Math.round(dayPrice * 100), n, data.discounts, { frequencyId: frequency?.id, mealSizeId: size.id, maxPct: data.maxDiscountPct }) : null;
+  const quote = size && dayPrice !== undefined && n > 0 ? priceOrder(Math.round(dayPrice * 100), n, data.discounts, { periodId: frequency?.id, mealSizeId: size.id, maxPct: data.maxDiscountPct }) : null;
   const total = quote ? quote.total / 100 : null;
   const coins = useUsableCoins(customerId && total !== null ? `${customerId}:${total}` : null, () => customerCoinsFn({ data: { customerId, subtotalAed: total! } }));
 

@@ -1,7 +1,7 @@
 // Pure: turns the owner's workbook (sheet name -> rows of cells) into D1 statements.
 // For an empty catalogue only: after the first import the app owns dishes, recipes and meal sizes.
-// Settings, plans, ingredients and plan lengths upsert on their keys so ids are kept; the CATALOGUE_TABLES rows are
-// plain inserts that look their ids up by key.
+// Settings, plans and ingredients upsert on their keys so ids are kept; order periods are replaced by the three seeds;
+// the CATALOGUE_TABLES rows are plain inserts that look their ids up by key.
 import { nanoid } from "nanoid";
 import { vegCheck } from "../../src/lib/catalog/veg.ts";
 import { calorieRange, type Line, servingsOf, totals } from "../../src/lib/kitchen/nutrition.ts";
@@ -52,12 +52,14 @@ const CATEGORIES = [
   { code: "S2", key: "evening_snack", label: "Evening snack", unitSize: 100, gu: 100, icon: "cookie", main: 0 },
   { code: "DN", key: "dinner", label: "Dinner", unitSize: 50, gu: 200, icon: "moon", main: 1 },
 ] as const;
-// Plan lengths in delivery days.
-const DURATIONS = [
-  { days: 3, label: "Trial" },
-  { days: 6, label: "1 week" },
-  { days: 26, label: "1 month" },
-  { days: 52, label: "2 months" },
+const MON_FRI = ["mon", "tue", "wed", "thu", "fri"];
+const MON_SAT = [...MON_FRI, "sat"];
+const ALL_DAY_SETS = [MON_FRI, MON_SAT, [...MON_SAT, "sun"]];
+// The order periods every import starts from, in display order.
+const PERIODS = [
+  { label: "Trial", days: 3, unit: "days", daySets: [MON_SAT], maxCount: 1 },
+  { label: "Weekly", days: 1, unit: "weeks", daySets: ALL_DAY_SETS, maxCount: 4 },
+  { label: "Monthly", days: 4, unit: "weeks", daySets: ALL_DAY_SETS, maxCount: 6 },
 ];
 type Category = (typeof CATEGORIES)[number]["key"];
 // The portion sizes a first import creates; afterwards the owner edits them in Settings.
@@ -191,11 +193,11 @@ export function kitchenSql(sheets: Sheets, orgId: string, now: number): { statem
     out.push(`INSERT INTO meal_times (id, created_at, updated_at, organization_id, key, label, icon, sort_order, main)
       VALUES (${id("mtm")}, ${stamp}, ${org}, '${c.key}', '${c.label}', '${c.icon}', ${i}, ${c.main})`);
   });
-  for (const d of DURATIONS) {
-    out.push(`INSERT INTO duration_packages (id, created_at, updated_at, organization_id, days, label)
-      VALUES (${id("dur")}, ${stamp}, ${org}, ${d.days}, '${d.label}')
-      ON CONFLICT(organization_id, days) DO UPDATE SET label = excluded.label, updated_at = excluded.updated_at`);
-  }
+  out.push(`DELETE FROM duration_packages WHERE organization_id = ${org}`);
+  PERIODS.forEach((p, i) => {
+    out.push(`INSERT INTO duration_packages (id, created_at, updated_at, organization_id, label, days, unit, day_sets, max_count, sort_order)
+      VALUES (${id("dur")}, ${stamp}, ${org}, '${p.label}', ${p.days}, '${p.unit}', '${JSON.stringify(p.daySets)}', ${p.maxCount}, ${i})`);
+  });
   batched(
     allPlans.flatMap((plan) => CATEGORIES.map((c) => `(${id("cpl")}, ${stamp}, ${org}, '${c.key}', ${quote(plan)})`)),
     (values) => `INSERT INTO category_plans (id, created_at, updated_at, organization_id, category_id, plan_id)

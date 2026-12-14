@@ -253,7 +253,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       if (!m || !isValidPick(m.times, meals)) return null;
       const key = pickKey(m.times, meals);
       const pricePerDay = m.prices[key];
-      return { planKey: m.plan_key, planName: m.plan_name, tier: m.tier, meals: key, pricePerDay, ...priceOrder(pricePerDay, days, rules, { frequencyId, mealSizeId, maxPct }) };
+      return { planKey: m.plan_key, planName: m.plan_name, tier: m.tier, meals: key, pricePerDay, ...priceOrder(pricePerDay, days, rules, { periodId: frequencyId, mealSizeId, maxPct }) };
     },
 
     /** Today's total in AED for several picks, read once; null where that pick is not sold. */
@@ -266,7 +266,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
         const meals = p.meals.split(",");
         const frequency = onSale.find((f) => f.id === p.freq);
         if (!m || !isValidPick(m.times, meals) || ((onSale.length || p.freq) && !frequency)) return null;
-        return priceOrder(m.prices[pickKey(m.times, meals)], p.days, rules, { frequencyId: frequency?.id, mealSizeId: m.id, maxPct }).total / 100;
+        return priceOrder(m.prices[pickKey(m.times, meals)], p.days, rules, { periodId: frequency?.id, mealSizeId: m.id, maxPct }).total / 100;
       });
     },
 

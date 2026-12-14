@@ -27,7 +27,7 @@ const EXPECTED = {
   plans: 2,
   ingredients: 2,
   meal_times: 5,
-  duration_packages: 4,
+  duration_packages: 3,
 };
 const planIds = () => rows<{ key: string; id: string }>("SELECT key, id FROM plans ORDER BY key");
 const unlinked = async () => ({
@@ -93,5 +93,23 @@ describe("kitchen import", () => {
     expect(await planIds()).toEqual(before);
     expect(await loaded()).toEqual(EXPECTED);
     expect(await unlinked()).toEqual({ mealSizes: 0, items: 0, dishPlans: 0, mealTimes: 0 });
+  });
+
+  it("reimport replaces every period with the three seeds", async () => {
+    await env.DB.prepare(`INSERT INTO duration_packages (id, created_at, updated_at, organization_id, days, label)
+      VALUES ('dur_old', 1, 1, ?, 26, '1 month')`).bind(org).run();
+    await env.DB.prepare("UPDATE duration_packages SET max_count = 2, updated_at = 9999 WHERE label = 'Weekly'").run();
+    for (const table of CATALOGUE_TABLES) await env.DB.prepare(`DELETE FROM ${table}`).run();
+    await load(org, 3000);
+    const periods = await rows<{ label: string; days: number; unit: string; day_sets: string; max_count: number; sort_order: number }>(
+      "SELECT label, days, unit, day_sets, max_count, sort_order FROM duration_packages ORDER BY sort_order",
+    );
+    const monFri = ["mon", "tue", "wed", "thu", "fri"];
+    const three = [monFri, [...monFri, "sat"], [...monFri, "sat", "sun"]];
+    expect(periods.map((p) => ({ ...p, day_sets: JSON.parse(p.day_sets) }))).toEqual([
+      { label: "Trial", days: 3, unit: "days", day_sets: [[...monFri, "sat"]], max_count: 1, sort_order: 0 },
+      { label: "Weekly", days: 1, unit: "weeks", day_sets: three, max_count: 4, sort_order: 1 },
+      { label: "Monthly", days: 4, unit: "weeks", day_sets: three, max_count: 6, sort_order: 2 },
+    ]);
   });
 });
