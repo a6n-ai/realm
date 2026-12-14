@@ -32,10 +32,10 @@ function HomePage() {
   const router = useRouter();
   return (
     <CustomerShell me={me} publicUrl={publicUrl} tab="deliveries">
-      <main data-page="app-home" className={`${PAGE} pt-2 pb-16`}>
+      <main data-page="app-home" className={`${PAGE} pt-2 ${me.state === "signed_out" ? "pb-4 sm:pb-16" : "pb-16"}`}>
         {me.state === "signed_out" ? (
-          <section className="mx-auto flex min-h-[calc(100dvh-7rem)] w-full max-w-md flex-col items-center gap-6 text-center transition-opacity duration-200 motion-reduce:transition-none starting:opacity-0 sm:min-h-0 sm:rounded-3xl sm:bg-card sm:p-10 sm:shadow-plate">
-            <img src={heroThali} alt="" width={640} height={640} className="w-56 max-w-full" />
+          <section className="mx-auto flex min-h-[calc(100dvh-5.5rem-1px)] w-full max-w-md flex-col items-center gap-4 sm:gap-6 text-center transition-opacity duration-200 motion-reduce:transition-none starting:opacity-0 sm:min-h-0 sm:rounded-3xl sm:bg-card sm:p-10 sm:shadow-plate">
+            <img src={heroThali} alt="" width={640} height={640} className="h-[clamp(0px,calc(100svh-34rem),14rem)] w-auto max-w-full" />
             <div className="flex flex-col gap-2">
               <h1 className="type-h2 font-bold">Welcome back</h1>
               <p className="type-body-s text-muted-foreground">Sign in to see your plan.</p>

@@ -172,7 +172,6 @@ function Week({ detail }: { detail: MyDeliveries }) {
       </section>
 
       <DayPanel
-        key={selected}
         detail={detail}
         date={selected}
         day={byDate.get(selected)}
@@ -187,15 +186,12 @@ function Week({ detail }: { detail: MyDeliveries }) {
   );
 }
 
-/** The customer's own dishes for one day: undefined while loading, null until the kitchen releases that week. */
+/** The customer's own dishes by date: undefined while loading, null until the kitchen releases that week. */
 function useDayMeals(orderId: string, date: string) {
-  const [meals, setMeals] = useState<DayMeals | null>();
-  const load = useCallback(() => myDayMealsFn({ data: { orderId, date } }).then(setMeals, () => setMeals(undefined)), [orderId, date]);
-  useEffect(() => {
-    setMeals(undefined);
-    void load();
-  }, [load]);
-  return { meals, reload: load };
+  const [byDate, setByDate] = useState<Record<string, DayMeals | null>>({});
+  const load = useCallback(() => myDayMealsFn({ data: { orderId, date } }).then((meals) => setByDate((all) => ({ ...all, [date]: meals })), () => {}), [orderId, date]);
+  useEffect(() => void load(), [load]);
+  return { meals: byDate[date], reload: load };
 }
 
 function DayFood({ meals }: { meals: DayMeals }) {
@@ -229,8 +225,17 @@ function DayPanel({ detail, date, day, today, isNext, moveTo, lastDate, timeZone
   const canChange = Boolean(day && (day.canPause || day.canResume));
   const editing = useSheet();
   const { meals, reload } = useDayMeals(detail.id, date);
-  // Offered before the menu is out too, so the sheet can say so.
-  const canEdit = Boolean(day?.canPause && (meals === null || meals?.some((m) => m.options.length > 1)));
+  useEffect(() => setError(null), [date]);
+  const canMove = canChange && moveTo.length > 0;
+  const dayName = formatDay(fromIso(date));
+  // Why the dishes cannot be changed; the Edit meal button stays and says so.
+  const blocked = !day
+    ? { title: "No delivery", text: `Nothing is delivered on ${dayName}, so there is nothing to pick.` }
+    : day.status === "paused"
+      ? { title: "This day is paused", text: day.canResume ? "Resume it or move it first, then pick your dishes." : canMove ? "Move it first, then pick your dishes." : "It can no longer be changed." }
+      : !day.canPause
+        ? { title: "Changes are closed", text: detail.status === "active" ? `The cut-off for ${dayName} has passed.` : "This plan is not active." }
+        : null;
 
   async function change(action: "pause" | "resume" | "move", to?: string) {
     setError(null);
@@ -279,30 +284,43 @@ function DayPanel({ detail, date, day, today, isNext, moveTo, lastDate, timeZone
         </Button>
       ) : null}
 
+      {coming && meals === undefined ? <div aria-hidden className="h-24 animate-pulse rounded-2xl bg-muted motion-reduce:animate-none" /> : null}
       {coming && meals?.length ? <DayFood meals={meals} /> : null}
 
-      {canChange ? (
-        <div className="flex gap-2 max-md:fixed max-md:right-20 max-md:bottom-[calc(var(--tabbar-h,4rem)+1.5rem+env(safe-area-inset-bottom))] max-md:left-3 max-md:z-30 max-md:h-14 max-md:items-center max-md:transition-[bottom] max-md:duration-300 motion-reduce:transition-none">
-          {/* One button that flips: after Pause it reads Resume, in the same place. */}
-          <Button type="button" variant="ghost" className={cn(ACTION, "flex-1", day!.canResume ? "c-liquid-tint" : "c-liquid")} disabled={busy !== null} onClick={() => change(day!.canResume ? "resume" : "pause")}>
-            {day!.canResume ? <Play aria-hidden className="size-4" /> : <Pause aria-hidden className="size-4" />}
-            {busy === "pause" || busy === "resume" ? "Saving" : day!.canResume ? "Resume" : "Pause"}
-          </Button>
-          <Button type="button" variant="ghost" className={cn(ACTION, "c-liquid flex-1")} disabled={busy !== null || moveTo.length === 0} onClick={() => moving.show(true)}>
-            <CalendarArrowUp aria-hidden className="size-4" />
-            Move
-          </Button>
-          {canEdit ? (
-            // On phones it is the round green button beside the bar.
-            <Button type="button" variant="ghost" aria-label="Edit meal" className={cn(ACTION, "c-liquid-tint max-md:fixed max-md:right-4 max-md:bottom-[calc(var(--tabbar-h,4rem)+1.5rem+env(safe-area-inset-bottom))] max-md:size-14 max-md:p-0 max-md:transition-[bottom] max-md:duration-300 md:flex-[1.3] motion-reduce:transition-none")} onClick={() => editing.show(true)}>
-              <UtensilsCrossed aria-hidden className="size-5 md:size-4" />
-              <span className="max-md:hidden">Edit meal</span>
+      <div className="flex gap-2 max-md:fixed max-md:inset-x-3 max-md:bottom-[calc(var(--tabbar-h,4rem)+1.5rem+env(safe-area-inset-bottom))] max-md:z-30 max-md:h-14 max-md:items-center max-md:transition-[bottom] max-md:duration-300 motion-reduce:transition-none">
+        {canChange ? (
+          <>
+            {/* One button that flips: after Pause it reads Resume, in the same place. */}
+            <Button type="button" variant="ghost" className={cn(ACTION, "flex-1", day!.canResume ? "c-liquid-tint" : "c-liquid")} disabled={busy !== null} onClick={() => change(day!.canResume ? "resume" : "pause")}>
+              {day!.canResume ? <Play aria-hidden className="size-4" /> : <Pause aria-hidden className="size-4" />}
+              {busy === "pause" || busy === "resume" ? "Saving" : day!.canResume ? "Resume" : "Pause"}
             </Button>
-          ) : null}
-        </div>
-      ) : null}
+            <Button type="button" variant="ghost" className={cn(ACTION, "c-liquid flex-1")} disabled={busy !== null || moveTo.length === 0} onClick={() => moving.show(true)}>
+              <CalendarArrowUp aria-hidden className="size-4" />
+              Move
+            </Button>
+          </>
+        ) : null}
+        <Button type="button" variant="ghost" className={cn(ACTION, "c-liquid flex-1")} onClick={() => editing.show(true)}>
+          <UtensilsCrossed aria-hidden className="size-4" />
+          Edit meal
+        </Button>
+      </div>
 
-      {editing.turn && meals !== undefined ? <MealSheet key={editing.turn} orderId={detail.id} date={date} meals={meals} open={editing.open} onClose={editing.hide} onChanged={reload} /> : null}
+      {editing.turn ? (
+        <MealSheet
+          key={editing.turn}
+          orderId={detail.id}
+          date={date}
+          meals={meals}
+          blocked={blocked}
+          onResume={day?.canResume ? () => { editing.hide(); void change("resume"); } : undefined}
+          onMove={day?.status === "paused" && canMove ? () => { editing.hide(); moving.show(true); } : undefined}
+          open={editing.open}
+          onClose={editing.hide}
+          onChanged={reload}
+        />
+      ) : null}
 
       {moving.turn ? (
         <MoveSheet key={moving.turn} open={moving.open} date={date} today={today} targets={moveTo} lastDate={lastDate} busy={busy !== null} error={error} onClose={moving.hide} onMove={(to) => change("move", to)} />

@@ -23,7 +23,7 @@ const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", y
 
 export const BOX = `${CARD} flex w-full flex-col gap-5 p-5 sm:p-8`;
 
-export function CoinsPanel({ coins, publicUrl }: { coins: MyCoins; publicUrl: string }) {
+export function CoinsPanel({ coins, publicUrl, share = true }: { coins: MyCoins; publicUrl: string; share?: boolean }) {
   const { balance, valueAed, code, entries, referrerCoins, friendCoins } = coins;
   return (
     <>
@@ -31,7 +31,7 @@ export function CoinsPanel({ coins, publicUrl }: { coins: MyCoins; publicUrl: st
         <p className="type-price font-bold tabular-nums">{coinsText(balance)}</p>
         <p className="type-body text-muted-foreground">Worth {formatAed(valueAed)} off a meal plan.</p>
       </section>
-      {referrerCoins > 0 || friendCoins > 0 ? <Share link={new URL(`/r/${code}`, publicUrl).href} referrerCoins={referrerCoins} friendCoins={friendCoins} /> : null}
+      {share && (referrerCoins > 0 || friendCoins > 0) ? <Share link={new URL(`/r/${code}`, publicUrl).href} referrerCoins={referrerCoins} friendCoins={friendCoins} /> : null}
       <section className={BOX}>
         <h2 className="type-title font-semibold">History</h2>
         {entries.length ? (

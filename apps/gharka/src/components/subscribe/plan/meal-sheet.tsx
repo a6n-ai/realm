@@ -14,7 +14,9 @@ export type DayMeals = NonNullable<Awaited<ReturnType<typeof myDayMealsFn>>>;
 const WHY: Record<string, string> = { too_late: "The cut-off for this day has passed.", not_offered: "That dish is no longer on the menu." };
 
 /** One group per meal; a tap saves the choice. A meal with a single dish has nothing to choose. */
-export function MealSheet({ orderId, date, meals, open, onClose, onChanged }: { orderId: string; date: string; meals: DayMeals | null; open: boolean; onClose: () => void; onChanged: () => Promise<unknown> }) {
+type Props = { orderId: string; date: string; meals: DayMeals | null | undefined; blocked: { title: string; text: string } | null; onResume?: () => void; onMove?: () => void; open: boolean; onClose: () => void; onChanged: () => Promise<unknown> };
+
+export function MealSheet({ orderId, date, meals, blocked, onResume, onMove, open, onClose, onChanged }: Props) {
   const side = useSheetSide();
   const [saving, setSaving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -33,14 +35,31 @@ export function MealSheet({ orderId, date, meals, open, onClose, onChanged }: { 
     }
   }
 
-  if (!meals)
+  const notice =
+    blocked ??
+    (meals === null
+      ? { title: "Menu not released yet", text: `You can pick your dishes for ${formatDay(fromIso(date))} once the kitchen releases that week's menu.` }
+      : meals === undefined
+        ? { title: "Edit meal", text: "Getting your dishes." }
+        : null);
+  if (notice || !meals)
     return (
       <Sheet side={side} open={open} onOpenChange={(next) => !next && onClose()}>
         <SheetContent>
-          <SheetTitle className="px-5 pt-5 type-h4 font-semibold">Menu not released yet</SheetTitle>
-          <p className="px-5 pt-1 pb-[calc(1.5rem+env(safe-area-inset-bottom))] type-body text-muted-foreground">
-            You can pick your dishes for {formatDay(fromIso(date))} once the kitchen releases that week's menu.
-          </p>
+          <SheetTitle className="px-5 pt-5 type-h4 font-semibold">{notice?.title}</SheetTitle>
+          <p className="px-5 pt-1 type-body text-muted-foreground">{notice?.text}</p>
+          <div className="flex gap-2 px-5 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+            {onResume ? (
+              <Button type="button" className="h-12 flex-1 rounded-full" onClick={onResume}>
+                Resume
+              </Button>
+            ) : null}
+            {onMove ? (
+              <Button type="button" variant="outline" className="h-12 flex-1 rounded-full" onClick={onMove}>
+                Move
+              </Button>
+            ) : null}
+          </div>
         </SheetContent>
       </Sheet>
     );
@@ -49,7 +68,7 @@ export function MealSheet({ orderId, date, meals, open, onClose, onChanged }: { 
     <Sheet side={side} open={open} onOpenChange={(next) => !next && onClose()}>
       <SheetContent>
         <SheetTitle className="px-5 pt-5 type-h4 font-semibold">Edit meal</SheetTitle>
-        <p className="px-5 pt-1 pb-3 type-body-s text-muted-foreground">{formatDay(fromIso(date))}. Pick a dish for each meal.</p>
+        <p className="px-5 pt-1 pb-3 type-body-s text-muted-foreground">{formatDay(fromIso(date))}. {meals.some((m) => m.options.length > 1) ? "Pick a dish for each meal." : "There is nothing to choose on this day."}</p>
         <div className="mx-5 flex max-h-[60dvh] flex-col divide-y divide-border overflow-y-auto rounded-2xl border border-border bg-card">
           {meals.map((meal) => (
             // One open at a time: the shared name closes the others.

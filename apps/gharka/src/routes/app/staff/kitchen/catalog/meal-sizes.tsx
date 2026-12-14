@@ -100,7 +100,7 @@ function MealSizesPage() {
               ? [{ header: "Actions", numeric: true, cell: (m: MealSizeRow) => (
                   <span className="flex items-center justify-end gap-1">
                     {canDiscount ? (
-                      <ActionButton tip="Add discount" aria-label={`Add discount for ${m.name}`} render={<ConsoleLink to="/app/staff/discounts" search={{ add: "meal_size", target: m.id }} />}>
+                      <ActionButton tip="Add discount" aria-label={`Add discount for ${m.name}`} render={<ConsoleLink to="/app/staff/kitchen/catalog/discounts" search={{ add: "meal_size", target: m.id }} />}>
                         <TicketPercentIcon />
                       </ActionButton>
                     ) : null}

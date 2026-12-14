@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { useCallback, useEffect, useState } from "react";
 import type { ChoiceSearch } from "../../lib/subscribe/choices";
 import { type Me, meFn } from "../../lib/subscribe/me.fns";
@@ -21,7 +22,7 @@ export function useAccount(enabled: boolean) {
   return { me, shown, reload, setEditing };
 }
 
-export function Finish({ account, siteKey, homeUrl, mealSizeId, c, coins, onPickDate }: { account: ReturnType<typeof useAccount>; siteKey: string; homeUrl: string; mealSizeId?: string; c: ChoiceSearch; coins: ReturnType<typeof useUsableCoins>; onPickDate: () => void }) {
+export function Finish({ account, siteKey, homeUrl, mealSizeId, c, quote, coins, onPickDate }: { account: ReturnType<typeof useAccount>; siteKey: string; homeUrl: string; mealSizeId?: string; c: ChoiceSearch; quote: ComponentProps<typeof Review>["quote"]; coins: ReturnType<typeof useUsableCoins>; onPickDate: () => void }) {
   const { me, shown, reload, setEditing } = account;
   const staff = me?.state === "staff";
   // The app home sends staff on to their dashboard.
@@ -54,5 +55,5 @@ export function Finish({ account, siteKey, homeUrl, mealSizeId, c, coins, onPick
       />
     );
   }
-  return <Review profile={me.profile} cod={me.cod} mealSizeId={mealSizeId} meals={c.meals!} days={c.days!} start={c.start!} freq={c.freq} homeUrl={homeUrl} coins={coins} onPickDate={onPickDate} onEdit={() => setEditing(true)} />;
+  return <Review profile={me.profile} cod={me.cod} mealSizeId={mealSizeId} meals={c.meals!} days={c.days!} start={c.start!} freq={c.freq} homeUrl={homeUrl} quote={quote} coins={coins} onPickDate={onPickDate} onEdit={() => setEditing(true)} />;
 }

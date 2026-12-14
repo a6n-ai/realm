@@ -15,26 +15,26 @@ import { toast } from "@foundry/ui/admin/toast";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { PlusIcon, TicketPercentIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
-import { Field } from "../../../components/customers/forms";
+import { Field } from "../../../../../components/customers/forms";
 import { Panel } from "@foundry/ui/admin/panel";
-import { ListToolbar } from "../../../components/page/list-toolbar";
-import { filterRows, listSearch, usePaged } from "../../../components/page/paging";
-import { RowActions, StatusBadge } from "../../../components/page/row-actions";
+import { ListToolbar } from "../../../../../components/page/list-toolbar";
+import { filterRows, listSearch, usePaged } from "../../../../../components/page/paging";
+import { RowActions, StatusBadge } from "../../../../../components/page/row-actions";
 import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
-import { PageHeader } from "../../../components/shell/page-header";
-import { Choice } from "../../../components/customers/forms";
-import { discountsFn, saveCapFn, saveDiscountFn } from "../../../lib/discounts/discounts.fns";
-import { pctText } from "../../../lib/discounts/pricing";
-import { DISCOUNT_KINDS, type DiscountKind } from "../../../lib/discounts/schemas";
-import type { DiscountRow } from "../../../lib/discounts/service";
-import { errorText } from "../../../lib/error-copy";
-import { formatAed, formatDay, fromIso } from "../../../lib/plan-builder";
+import { PageHeader } from "../../../../../components/shell/page-header";
+import { Choice } from "../../../../../components/customers/forms";
+import { discountsFn, saveCapFn, saveDiscountFn } from "../../../../../lib/discounts/discounts.fns";
+import { pctText } from "../../../../../lib/discounts/pricing";
+import { DISCOUNT_KINDS, type DiscountKind } from "../../../../../lib/discounts/schemas";
+import type { DiscountRow } from "../../../../../lib/discounts/service";
+import { errorText } from "../../../../../lib/error-copy";
+import { formatAed, formatDay, fromIso } from "../../../../../lib/plan-builder";
 
 const CRUMBS = [{ label: "Catalog", to: "/app/staff/kitchen/catalog" }, { label: "Discounts" }];
 
 const kindOf = (v: unknown) => DISCOUNT_KINDS.find((k) => k === v);
 
-export const Route = createFileRoute("/app/staff/discounts")({
+export const Route = createFileRoute("/app/staff/kitchen/catalog/discounts")({
   // `add` opens the form for that type, so a meal size row can link straight to it.
   validateSearch: (s: Record<string, unknown>) => ({
     ...listSearch(s, "status"),

@@ -28,7 +28,7 @@ function CatalogPage() {
       title: "Delivery and pricing",
       items: [
         { label: "Delivery settings", description: "Frequencies and duration packages", to: "/app/staff/kitchen/catalog/delivery", icon: TruckIcon, tone: "sky", hidden: !can("settings:read") },
-        { label: "Discounts", description: "Money off by plan length", to: "/app/staff/discounts", icon: TicketPercentIcon, tone: "pink", hidden: !can("discount:read") },
+        { label: "Discounts", description: "Money off by plan length", to: "/app/staff/kitchen/catalog/discounts", icon: TicketPercentIcon, tone: "pink", hidden: !can("discount:read") },
       ],
     },
   ];
