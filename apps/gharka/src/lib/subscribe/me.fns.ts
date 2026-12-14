@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
-import { env } from "cloudflare:workers";
+import { env, waitUntil } from "cloudflare:workers";
 import { checkCustomerOrigin } from "../auth/actor";
 import { getSession } from "../auth/session";
 import { createCoinService } from "../coins/service";
@@ -16,6 +16,7 @@ import { validate } from "../schemas";
 import { createSettingsService } from "../settings/service";
 import { siteOrgId } from "../site-org";
 import { myTicket, myTickets, openTicket, replyToMine } from "../tickets/customer";
+import { publishIf } from "../tickets/publish";
 import { customerReplySchema, openTicketSchema, ticketIdSchema } from "../tickets/schemas";
 import { createDraftService } from "../unfinished/service";
 import { currentCustomer, linkedCustomer } from "./current";
@@ -180,7 +181,7 @@ export const openTicketFn = createServerFn({ method: "POST" })
       checkCustomerOrigin(env, getRequestHeaders());
       const me = await linkedCustomer(env, getRequestHeaders());
       if (!me) return { ok: false as const, code: "signed_out" as const };
-      return openTicket(me.db, me.org, me.customerId, me.user.id, data);
+      return publishIf(env, me.db, waitUntil, await openTicket(me.db, me.org, me.customerId, me.user.id, data), "customer_message", null);
     }),
   );
 
@@ -191,6 +192,6 @@ export const replyTicketFn = createServerFn({ method: "POST" })
       checkCustomerOrigin(env, getRequestHeaders());
       const me = await linkedCustomer(env, getRequestHeaders());
       if (!me) return { ok: false as const, code: "signed_out" as const };
-      return replyToMine(me.db, me.org, me.customerId, me.user, data);
+      return publishIf(env, me.db, waitUntil, await replyToMine(me.db, me.org, me.customerId, me.user, data), "customer_message", data.id);
     }),
   );

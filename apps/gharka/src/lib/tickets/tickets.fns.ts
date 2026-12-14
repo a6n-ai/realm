@@ -1,12 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
-import { env } from "cloudflare:workers";
+import { env, waitUntil } from "cloudflare:workers";
 import { depsFor } from "../deps";
 import { read, refusing, WRITE } from "../guarded.fns";
 import { validate } from "../schemas";
+import { MESSAGE_CHANGE, publishIf } from "./publish";
 import { createTicketSchema, messageSchema, ticketIdSchema, ticketListSchema, updateTicketSchema } from "./schemas";
 import { createTicketService } from "./service";
 
-const svc = (organizationId: string) => createTicketService(depsFor(env).db, organizationId);
+const svc = (organizationId: string, db = depsFor(env).db) => createTicketService(db, organizationId);
 
 export const ticketsFn = createServerFn({ method: "GET" })
   .validator(validate(ticketListSchema))
@@ -32,12 +33,27 @@ export const newTicketDataFn = createServerFn({ method: "GET" }).handler(() => r
 
 export const createTicketFn = createServerFn({ method: "POST" })
   .validator(validate(createTicketSchema))
-  .handler(({ data }) => refusing(WRITE("ticket:create"), (actor) => svc(actor.organizationId).create(data, actor)));
+  .handler(({ data }) =>
+    refusing(WRITE("ticket:create"), async (actor) => {
+      const { db } = depsFor(env);
+      return publishIf(env, db, waitUntil, await svc(actor.organizationId, db).create(data, actor), "customer_said", null);
+    }),
+  );
 
 export const addMessageFn = createServerFn({ method: "POST" })
   .validator(validate(messageSchema))
-  .handler(({ data }) => refusing(WRITE("ticket:update"), (actor) => svc(actor.organizationId).addMessage(data, actor)));
+  .handler(({ data }) =>
+    refusing(WRITE("ticket:update"), async (actor) => {
+      const { db } = depsFor(env);
+      return publishIf(env, db, waitUntil, await svc(actor.organizationId, db).addMessage(data, actor), MESSAGE_CHANGE[data.kind], data.id);
+    }),
+  );
 
 export const updateTicketFn = createServerFn({ method: "POST" })
   .validator(validate(updateTicketSchema))
-  .handler(({ data }) => refusing(WRITE("ticket:update"), (actor) => svc(actor.organizationId).update(data, actor)));
+  .handler(({ data }) =>
+    refusing(WRITE("ticket:update"), async (actor) => {
+      const { db } = depsFor(env);
+      return publishIf(env, db, waitUntil, await svc(actor.organizationId, db).update(data, actor), data.status ? "status" : "meta", data.id);
+    }),
+  );
