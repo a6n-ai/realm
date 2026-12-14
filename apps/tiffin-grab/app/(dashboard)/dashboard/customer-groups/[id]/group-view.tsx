@@ -43,8 +43,9 @@ const ACTIVITY_COLUMNS = [
 function summary(a: GroupActionRow): string {
   const ids = (k: string) => (Array.isArray(a.result[k]) ? (a.result[k] as unknown[]).length : 0);
   if (a.kind === "coins") {
-    const capped = ids("cappedUserIds");
-    return `${a.params.coins} coins to ${ids("awardedUserIds")}${capped ? `, ${capped} blocked by cap` : ""}`;
+    const count = (n: string, list: string) => (typeof a.result[n] === "number" ? (a.result[n] as number) : ids(list));
+    const capped = count("capped", "cappedUserIds");
+    return `${a.params.coins} coins to ${count("awarded", "awardedUserIds")}${capped ? `, ${capped} blocked by cap` : ""}`;
   }
   if (a.kind === "discount") return String(a.params.couponCode ?? "");
   if (a.kind === "campaign") return `${a.params.name} (${a.params.status})`;

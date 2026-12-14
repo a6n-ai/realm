@@ -116,8 +116,31 @@ describe("giving coins", () => {
     expect(r.awarded).toBe(1200);
     expect((await ledger(us[0]!.id)).length + (await ledger(us[1199]!.id)).length).toBe(2);
     const [a] = await h.db.select().from(s.customerGroupActions).where(eq(s.customerGroupActions.id, r.actionPublicId));
-    expect((a!.result as { awardedUserIds: string[] }).awardedUserIds).toHaveLength(1200);
+    expect(a!.result).toEqual({ awarded: 1200, capped: 0, cappedUserIds: [] });
   }, 60_000);
+
+  it("a 3500-member group is paid in one batch: the action row keeps counts only, the cap holds inside the credits, and who was paid comes from the ledger", async () => {
+    await h.db.run(sql.raw(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 3500)
+      INSERT INTO users (id, created_at, updated_at, name, email, email_verified, phone_verified, role, status, pin_attempts, password_set, is_anonymous, is_system, notify_email, notify_sms, locale, banned, bauth_created_at, bauth_updated_at)
+      SELECT 'usr_hg' || i, 1, 1, 'Hg ' || i, 'hg' || i || '@example.com', 0, 0, 'user', 'active', 0, 0, 0, 0, 1, 0, 'en', 0, 1, 1 FROM n`));
+    const ids = Array.from({ length: 3500 }, (_, i) => `usr_hg${i + 1}`);
+    const { publicId } = await g.createCustomerGroup(h.db, { name: "Huge", filters: {}, userIds: ids }, null, "all");
+    await h.db.insert(s.walletLedger).values({ userId: "usr_hg5", direction: "credit", sourceType: "x", sourceId: "x:hg5", coins: 100 } as never);
+    // The cap is the last read before the commit: this balance moves right then, so only the in-statement check can catch it.
+    const r = await g.giveGroupCoins(h.db, publicId, { coins: 10 }, null, "all", {
+      walletCap: async () => { await h.db.insert(s.walletLedger).values({ userId: "usr_hg6", direction: "credit", sourceType: "x", sourceId: "x:hg6", coins: 95 } as never); return 100; },
+    });
+    expect(r).toMatchObject({ awarded: 3498, capped: 2 });
+    expect(await ledger("usr_hg5")).toHaveLength(1);
+    expect(await ledger("usr_hg6")).toHaveLength(1);
+    expect(await ledger("usr_hg3500")).toHaveLength(1);
+    const [a] = await h.db.select().from(s.customerGroupActions).where(eq(s.customerGroupActions.id, r.actionPublicId));
+    expect(a!.result).toEqual({ awarded: 3498, capped: 2, cappedUserIds: [] });
+    expect((await g.coinsAction(h.db, r.actionPublicId)).awarded).toHaveLength(3498);
+    expect(await g.getCoinsActionMembers(h.db, r.actionPublicId, "all")).toHaveLength(3498);
+    const stats = await g.customerGroupStats(h.db, { from: 0, to: Date.now() + 1000 }, { wallet: true });
+    expect(stats.coinsViaGroups).toBeGreaterThanOrEqual(34980);
+  }, 120_000);
 });
 
 describe("lists and Relay helpers", () => {

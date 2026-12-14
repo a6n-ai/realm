@@ -11,6 +11,7 @@ import { formatEpoch } from "@/lib/format/datetime";
 import { chunks, commit, type Stmt } from "@/lib/menu/batch.d1";
 import { customerVisible } from "@/lib/tenant/customer-scope.d1";
 import type { Visible } from "@/lib/tenant/org-scope";
+import { grantCreditStmts, grantedUserIds } from "@/lib/wallet/wallet.d1";
 
 /**
  * D1 customer groups. Left out because they write Relay's own tables (contact lists, campaigns), which are not in this database:
@@ -22,7 +23,6 @@ import type { Visible } from "@/lib/tenant/org-scope";
 const newGroupId = makePublicId("cgg");
 const newMemberId = makePublicId("cgm");
 const newActionId = makePublicId("cga");
-const newLedgerId = makePublicId("wlt");
 const SLICE = 500;
 const IDS_PER_STMT = 1000;
 
@@ -251,7 +251,7 @@ export async function customerGroupStats(db: Db, r: EpochRange, { wallet }: { wa
     groupsInRange(db, r),
     db.select({
       actions: sql<number>`cast(count(*) as integer)`,
-      coins: sql<number>`cast(coalesce(sum(case when ${s.customerGroupActions.kind} = 'coins' then coalesce(json_extract(${s.customerGroupActions.params}, '$.coins'), 0) * coalesce(json_array_length(json_extract(${s.customerGroupActions.result}, '$.awardedUserIds')), 0) else 0 end), 0) as integer)`,
+      coins: sql<number>`cast(coalesce(sum(case when ${s.customerGroupActions.kind} = 'coins' then coalesce(json_extract(${s.customerGroupActions.params}, '$.coins'), 0) * coalesce(json_extract(${s.customerGroupActions.result}, '$.awarded'), json_array_length(json_extract(${s.customerGroupActions.result}, '$.awardedUserIds')), 0) else 0 end), 0) as integer)`,
       emails: sql<number>`cast(coalesce(sum(case when ${s.customerGroupActions.kind} = 'email' then 1 else 0 end), 0) as integer)`,
     }).from(s.customerGroupActions).where(and(gte(s.customerGroupActions.createdAt, r.from), lte(s.customerGroupActions.createdAt, r.to))),
   ]);
@@ -324,7 +324,8 @@ export async function giveHistoryCsv(db: Db, f: Omit<GiveHistoryFilters, "page">
 
 /** Coins given counts every coins action, legacy backfilled ones included. */
 export function groupStats(detail: { members: GroupMember[] }, actions: GroupActionRow[], { wallet }: { wallet: boolean }) {
-  const count = (a: GroupActionRow) => (Array.isArray(a.result.awardedUserIds) ? a.result.awardedUserIds.length : 0);
+  // New actions store counts (`awarded`); backfilled ones carry the id list.
+  const count = (a: GroupActionRow) => (typeof a.result.awarded === "number" ? a.result.awarded : Array.isArray(a.result.awardedUserIds) ? a.result.awardedUserIds.length : 0);
   const last = actions[0] ?? null;
   return {
     members: detail.members.length,
@@ -358,10 +359,15 @@ async function listAllGroupActions(db: Db, groupId: string, fx: GroupEffects): P
   return [...actions, ...fromCampaigns].sort((a, b) => b.createdAt - a.createdAt);
 }
 
+/** Past this many eligible members the action row keeps counts only: a capped-id list that long would crowd D1's statement size. */
+const CAPPED_IDS_MAX_MEMBERS = IDS_PER_STMT;
+
 /**
- * The coin action and every credit are ONE batch. Who is over the wallet cap is decided first (a read, as the PG package did), so a
- * balance that moves between that read and the commit can still land a credit past the cap by at most this grant. Nothing here is
- * idempotent across calls, as before: a second call is a second grant.
+ * The credits and the coin action are ONE batch. The wallet cap is checked inside each credit statement (grantCreditStmts), so a balance
+ * that moves mid-grant never pushes a wallet past it; the action row is the batch's last statement and computes its own result from the
+ * ledger rows that landed: `{ awarded, capped, cappedUserIds }`. Awarded ids are never stored (a group past ~3000 members would exceed D1's
+ * statement size): they are the ledger rows with source_id `grant:<actionId>:<userId>`. `cappedUserIds` is filled only for groups of up to
+ * CAPPED_IDS_MAX_MEMBERS eligible members, else it is [] and only the count is known. Not idempotent across calls: a second call is a second grant.
  */
 export async function giveGroupCoins(
   db: Db,
@@ -382,36 +388,33 @@ export async function giveGroupCoins(
 
   const at = fx.now ?? Date.now();
   const cap = (await fx.walletCap?.()) ?? null;
-  let ok = userIds;
-  let capped: string[] = [];
-  if (cap !== null) {
-    const bal = await balances(db, userIds, at);
-    ok = []; capped = [];
-    for (const u of userIds) ((bal.get(u) ?? 0) + input.coins <= cap ? ok : capped).push(u);
-  }
-
   const actionId = newActionId();
+  const prefix = grantSourceId(actionId, "");
+  const landed = `source_type = 'manual_broadcast' AND source_id >= ?8 AND source_id < ?9`;
   const stmts: Stmt[] = [
-    db.insert(s.customerGroupActions).values({
-      id: actionId, groupId: g.id, kind: "coins", params: { coins: input.coins, memo }, result: { awardedUserIds: ok, cappedUserIds: capped },
-      createdBy: actorId, updatedBy: actorId, createdAt: at, updatedAt: at,
-    } as never),
-    ...chunks(ok, IDS_PER_STMT).map((slice): Stmt => ({
-      sql: `INSERT INTO wallet_ledger (id, created_at, created_by, user_id, direction, source_type, source_id, coins, memo)
-            SELECT json_extract(j.value, '$[0]'), ?1, ?2, json_extract(j.value, '$[1]'), 'credit', 'manual_broadcast', 'grant:' || ?3 || ':' || json_extract(j.value, '$[1]'), ?4, ?5
-            FROM json_each(?6) j`,
-      params: [at, actorId, actionId, input.coins, memo ?? "Manual customer payout", JSON.stringify(slice.map((u) => [newLedgerId(), u]))],
-    })),
+    ...grantCreditStmts({ userIds, coins: input.coins, memo: memo ?? "Manual customer payout", actorId, at, cap, prefix }),
+    {
+      sql: `INSERT INTO customer_group_actions (id, created_at, updated_at, created_by, updated_by, group_id, kind, params, result)
+            SELECT ?1, ?2, ?2, ?3, ?3, ?4, 'coins', ?5,
+              json_object('awarded', n.a, 'capped', ?6 - n.a,
+                'cappedUserIds', json(coalesce((SELECT json_group_array(value) FROM json_each(?7) WHERE value NOT IN (SELECT user_id FROM wallet_ledger WHERE ${landed})), '[]')))
+            FROM (SELECT count(*) AS a FROM wallet_ledger WHERE ${landed}) n`,
+      params: [actionId, at, actorId, g.id, JSON.stringify({ coins: input.coins, memo }), userIds.length, JSON.stringify(userIds.length <= CAPPED_IDS_MAX_MEMBERS ? userIds : []), prefix, `${prefix.slice(0, -1)};`],
+    },
   ];
   await commit(db, stmts, () => new ValidationError("Coins could not be given"));
-  return { actionPublicId: actionId, awarded: ok.length, capped: capped.length };
+  const [a] = await db.select({ result: s.customerGroupActions.result }).from(s.customerGroupActions).where(eq(s.customerGroupActions.id, actionId));
+  const r = a!.result as { awarded: number; capped: number };
+  return { actionPublicId: actionId, awarded: r.awarded, capped: r.capped };
 }
 
+/** Who was paid is read from the ledger; actions backfilled from Postgres still carry their own id list. */
 export async function coinsAction(db: Db, actionId: string) {
   const [a] = await db.select().from(s.customerGroupActions).where(and(eq(s.customerGroupActions.id, actionId), eq(s.customerGroupActions.kind, "coins")));
   if (!a) throw new ValidationError("Action not found");
   const r = a.result as { awardedUserIds?: string[]; cappedUserIds?: string[] };
-  return { action: a, awarded: r.awardedUserIds ?? [], capped: r.cappedUserIds ?? [] };
+  const awarded = r.awardedUserIds ?? (await grantedUserIds(db, grantSourceId(actionId, "")));
+  return { action: a, awarded, capped: r.cappedUserIds ?? [] };
 }
 
 export async function getCoinsActionMembers(db: Db, actionId: string, visible: Visible): Promise<{ publicId: string; name: string | null; email: string | null; status: "awarded" | "capped" }[]> {
