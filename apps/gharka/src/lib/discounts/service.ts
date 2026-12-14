@@ -48,7 +48,7 @@ export function createDiscountService(db: CrmDb, org: string, now: () => number 
       const pct = Math.round((input.percent ?? 0) * 100);
       const amount = input.amountAed === undefined ? null : Math.round(input.amountAed * 100);
       if (targetId) {
-        const [found] = await db.all(sql`SELECT 1 FROM ${sql.raw(input.kind === "delivery" ? "delivery_frequencies" : "meal_sizes")} WHERE id = ${targetId} AND organization_id = ${org}`);
+        const [found] = await db.all(sql`SELECT 1 FROM ${sql.raw(input.kind === "delivery" ? "duration_packages" : "meal_sizes")} WHERE id = ${targetId} AND organization_id = ${org}`);
         if (!found) return { ok: false, code: "not_found" };
       }
       const [startsOn, endsOn, active] = [input.startsOn ?? null, input.endsOn ?? null, input.active ? 1 : 0];

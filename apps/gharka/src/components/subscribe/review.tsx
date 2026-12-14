@@ -1,32 +1,50 @@
 import { Button, buttonVariants } from "@foundry/ui/button";
-import { Checkbox } from "@foundry/ui/checkbox";
 import { cn } from "@foundry/ui/cn";
+import { Coins } from "lucide-react";
 import { useEffect, useState } from "react";
+import type { PeriodPick } from "../../lib/order-periods/period";
 import type { Profile } from "../../lib/subscribe/customer";
 import { overlapFn, placeOrderFn } from "../../lib/subscribe/me.fns";
+import { coinsText } from "../../lib/coins/offer-text";
+import { formatAed } from "../../lib/plan-builder";
+import type { Quote } from "../../lib/subscribe/public";
+import { vatText } from "../../lib/vat";
 import { spendLabel, type useUsableCoins } from "../coins/use-coins";
+import { IconTile } from "./icon-tile";
+import { AnimatedTotal, totalText } from "./summary";
 
 const REFUSED: Record<string, string> = {
   already_waiting: "You already have an order waiting for our approval.",
-  overlap: "These dates overlap your current plan. Pick a later start date.",
-  start_too_soon: "That start date is now too soon. Pick a later one.",
+  overlap: "Your current plan already has some of these dates. Pick a later start date.",
+  start_too_soon: "It is now too late to start on that date. Pick a later start date.",
   signed_out: "Sign in again to place your order.",
   coins_changed: "Your coin balance just changed. Check the total and try again.",
 };
 
+function Amount({ label, value, saving }: { label: string; value: string; saving?: boolean }) {
+  return (
+    <div className="flex justify-between gap-4">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className={cn("type-label font-medium tabular-nums", saving && "text-brand")}>{value}</dd>
+    </div>
+  );
+}
+
 /** Step 6. Cash on delivery places an order that staff then approve; card stays locked until Stripe is connected and tested. */
-export function Review({ profile, cod, mealSizeId, meals, days, start, freq, homeUrl, coins, onPickDate, onEdit }: { profile: Profile; cod: boolean; mealSizeId?: string; meals: string; days: number; start: string; freq?: string; homeUrl: string; coins: ReturnType<typeof useUsableCoins>; onPickDate: () => void; onEdit: () => void }) {
+export function Review({ profile, cod, slots, mealSizeId, meals, pick, start, homeUrl, quote, coins, onPickDate, onEdit }: { profile: Profile; cod: boolean; slots: string[]; mealSizeId?: string; meals: string; pick: PeriodPick; start: string; homeUrl: string; quote: (Quote & { coinsAed?: number }) | null | undefined; coins: ReturnType<typeof useUsableCoins>; onPickDate: () => void; onEdit: () => void }) {
   const [clash, setClash] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [placed, setPlaced] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
+  const [slot, setSlot] = useState<string | null>(null);
 
   async function place() {
     if (!mealSizeId) return;
+    if (slots.length && !slot) return setRefused("Choose a delivery time first.");
     setPlacing(true);
     setRefused(null);
     try {
-      const res = await placeOrderFn({ data: { mealSizeId, days, start, freq, meals: meals.split(","), useCoins: coins.on } });
+      const res = await placeOrderFn({ data: { mealSizeId, ...pick, start, meals: meals.split(","), useCoins: coins.on, deliverySlot: slot ?? undefined } });
       if (res.ok) return setPlaced(true);
       if (res.code === "coins_changed") coins.reload();
       setRefused(REFUSED[res.code] ?? "We could not place the order. Check your plan and try again.");
@@ -38,21 +56,21 @@ export function Review({ profile, cod, mealSizeId, meals, days, start, freq, hom
   }
   useEffect(() => {
     let gone = false;
-    overlapFn({ data: { days, start, freq } }).then(
+    overlapFn({ data: { ...pick, start } }).then(
       (v) => gone || setClash(v),
       () => {},
     );
     return () => {
       gone = true;
     };
-  }, [days, start, freq]);
+  }, [pick.period, pick.set, pick.count, pick.end, start]);
   const a = profile.address!;
 
   if (placed) {
     return (
       <div role="status" className="flex flex-col gap-4">
         <p className="type-title font-semibold">Order placed</p>
-        <p className="type-body text-muted-foreground">We will approve it and book your deliveries. Pay in cash when your food arrives.</p>
+        <p className="type-body text-muted-foreground">We will check it. When we approve it, we book your deliveries. Pay in cash when your food arrives.</p>
         <a href={homeUrl} className={cn(buttonVariants({ size: "lg" }), "h-12 w-full rounded-full")}>
           Go to my plan
         </a>
@@ -70,9 +88,21 @@ export function Review({ profile, cod, mealSizeId, meals, days, start, freq, hom
           Change address
         </Button>
       </div>
+      {slots.length ? (
+        <fieldset className="flex flex-col gap-3 border-t border-border pt-6">
+          <legend className="type-title mb-3 font-semibold">Choose a delivery time</legend>
+          <div className="flex flex-wrap gap-2">
+            {slots.map((s) => (
+              <Button key={s} type="button" variant={slot === s ? "default" : "outline"} aria-pressed={slot === s} className="min-h-11 rounded-full px-5 tabular-nums" onClick={() => setSlot(s)}>
+                {s.replace("-", " – ")}
+              </Button>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
       {clash ? (
         <p role="alert" className="type-body text-destructive">
-          These dates overlap your current plan.{" "}
+          Your current plan already has some of these dates.{" "}
           <button type="button" onClick={onPickDate} className="font-medium underline underline-offset-4">
             Pick a later start date
           </button>
@@ -80,15 +110,42 @@ export function Review({ profile, cod, mealSizeId, meals, days, start, freq, hom
         </p>
       ) : null}
       <div className="flex flex-col gap-3 border-t border-border pt-6">
-        {cod && coins.usable ? (
-          <label className="flex min-h-11 items-center gap-3 type-body">
-            <Checkbox checked={coins.on} onCheckedChange={(on) => coins.setTicked(on === true)} />
-            {spendLabel(coins.usable)}
-          </label>
+        <p className="type-title font-semibold">Payment</p>
+        {coins.balance !== null ? (
+          <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3">
+            <IconTile Icon={Coins} tint="amber" />
+            <p className="flex min-w-0 flex-1 flex-col">
+              <span className="type-label font-semibold">You have {coinsText(coins.balance)}</span>
+              <span role="status" className="type-caption text-muted-foreground">
+                {coins.on ? `${formatAed(coins.offAed)} taken off your total` : coins.usable ? (cod ? spendLabel(coins.usable) : "Coins cannot be used while online ordering is closed") : coins.balance ? "You cannot use coins on this order" : "Refer a friend to earn coins"}
+              </span>
+            </p>
+            {cod && coins.usable ? (
+              <Button type="button" variant={coins.on ? "outline" : "default"} className="min-h-11 rounded-full px-5" aria-label={coins.on ? "Remove coins" : "Apply coins"} onClick={() => coins.setTicked(!coins.on)}>
+                {coins.on ? "Remove" : "Apply"}
+              </Button>
+            ) : null}
+          </div>
         ) : null}
+        {quote ? (
+          <dl className="flex flex-col gap-2 py-1 type-body-s">
+            {quote.discountAed > 0 || quote.coinsAed ? <Amount label="Price" value={formatAed(Math.round((quote.totalAed + quote.discountAed + (quote.coinsAed ?? 0)) * 100) / 100)} /> : null}
+            {quote.discountAed > 0 ? <Amount label={quote.discountLabel ?? "Discount"} value={`-${formatAed(quote.discountAed)}`} saving /> : null}
+            {quote.coinsAed ? <Amount label="Coins" value={`-${formatAed(quote.coinsAed)}`} saving /> : null}
+            <div className="flex items-end justify-between gap-4 border-t border-border pt-3">
+              <dt className="type-title font-semibold">Total</dt>
+              <dd className="type-h3 font-bold">
+                <AnimatedTotal quote={quote} />
+              </dd>
+            </div>
+            {quote.vatBps ? <dd className="text-right type-caption text-muted-foreground">{vatText(quote.totalAed, quote.vatBps)}</dd> : null}
+          </dl>
+        ) : (
+          <p className="type-body-s text-muted-foreground">{totalText(quote)}</p>
+        )}
         {cod ? (
           <Button size="lg" className="h-12 w-full rounded-full" disabled={placing || clash || !mealSizeId} onClick={() => void place()}>
-            {placing ? "Placing your order" : "Order, pay cash on delivery"}
+            {placing ? "Placing your order" : "Place order, pay cash on delivery"}
           </Button>
         ) : null}
         {refused ? (

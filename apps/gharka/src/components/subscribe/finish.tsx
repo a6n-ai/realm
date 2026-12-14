@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { useCallback, useEffect, useState } from "react";
 import type { ChoiceSearch } from "../../lib/subscribe/choices";
 import { type Me, meFn } from "../../lib/subscribe/me.fns";
@@ -6,7 +7,7 @@ import { DeliveryForm } from "./delivery-form";
 import { Review } from "./review";
 import { SignIn } from "./sign-in";
 
-export const FINISH_TITLES = { 4: "Sign in", 5: "Where should we deliver?", 6: "Check your plan" } as const;
+export const FINISH_TITLES = { 4: "Sign in or create an account", 5: "Where should we deliver?", 6: "Check your plan" } as const;
 
 /** Steps 4 to 6 on the public page: which one the customer is on follows from who they are, not from the URL. */
 export function useAccount(enabled: boolean) {
@@ -21,9 +22,14 @@ export function useAccount(enabled: boolean) {
   return { me, shown, reload, setEditing };
 }
 
-export function Finish({ account, siteKey, homeUrl, mealSizeId, c, coins, onPickDate }: { account: ReturnType<typeof useAccount>; siteKey: string; homeUrl: string; mealSizeId?: string; c: ChoiceSearch; coins: ReturnType<typeof useUsableCoins>; onPickDate: () => void }) {
+export function Finish({ account, siteKey, homeUrl, mealSizeId, c, quote, coins, onPickDate }: { account: ReturnType<typeof useAccount>; siteKey: string; homeUrl: string; mealSizeId?: string; c: ChoiceSearch; quote: ComponentProps<typeof Review>["quote"]; coins: ReturnType<typeof useUsableCoins>; onPickDate: () => void }) {
   const { me, shown, reload, setEditing } = account;
-  if (!me) {
+  const staff = me?.state === "staff";
+  // The app home sends staff on to their dashboard.
+  useEffect(() => {
+    if (staff) window.location.replace(homeUrl);
+  }, [staff, homeUrl]);
+  if (!me || me.state === "staff") {
     return (
       <p role="status" className="type-body text-muted-foreground">
         One moment.
@@ -37,7 +43,10 @@ export function Finish({ account, siteKey, homeUrl, mealSizeId, c, coins, onPick
       </p>
     );
   }
-  if (me.state === "signed_out") return <SignIn siteKey={siteKey} onDone={reload} />;
+  if (me.state === "signed_out") {
+    const draft = mealSizeId && c.plan && c.portion && c.meals && c.period && c.set && c.count ? { plan: c.plan, portion: c.portion, meals: c.meals, period: c.period, set: c.set, count: c.count, ...(c.end && { start: c.start, end: c.end }) } : undefined;
+    return <SignIn siteKey={siteKey} draft={draft} onDone={reload} />;
+  }
   if (shown === 5) {
     return (
       <DeliveryForm
@@ -49,5 +58,5 @@ export function Finish({ account, siteKey, homeUrl, mealSizeId, c, coins, onPick
       />
     );
   }
-  return <Review profile={me.profile} cod={me.cod} mealSizeId={mealSizeId} meals={c.meals!} days={c.days!} start={c.start!} freq={c.freq} homeUrl={homeUrl} coins={coins} onPickDate={onPickDate} onEdit={() => setEditing(true)} />;
+  return <Review profile={me.profile} cod={me.cod} slots={me.slots} mealSizeId={mealSizeId} meals={c.meals!} pick={{ period: c.period!, set: c.set!, count: c.count!, end: c.end }} start={c.start!} homeUrl={homeUrl} quote={quote} coins={coins} onPickDate={onPickDate} onEdit={() => setEditing(true)} />;
 }

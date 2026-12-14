@@ -7,7 +7,7 @@ test("the sidebar only links inside the staff area", () => {
 });
 
 test("the sidebar has TiffinGrab's sections", () => {
-  expect(NAV.map((g) => g.label)).toEqual([undefined, "Kitchen", "Money", "Engage", "Insights", undefined]);
+  expect(NAV.map((g) => g.label)).toEqual([undefined, "Dispatch", "Kitchen", "Money", "Engage", "Insights", undefined]);
 });
 
 test("members may log a ticket, and only those who may invite get the invite action", () => {

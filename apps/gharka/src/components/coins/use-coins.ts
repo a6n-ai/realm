@@ -21,7 +21,7 @@ export function useUsableCoins(key: string | null, load: () => Promise<UsableCoi
   }, [key, turn]);
   const usable = state && state.key === key && state.coins?.usable ? state.coins : null;
   const on = ticked && usable !== null;
-  return { usable, on, offAed: on ? usable.discountAed : 0, setTicked, reload: () => setTurn((n) => n + 1) };
+  return { balance: state?.coins?.balance ?? null, usable, on, offAed: on ? usable.discountAed : 0, setTicked, reload: () => setTurn((n) => n + 1) };
 }
 
 export const spendLabel = (c: UsableCoins) => `Use ${coinsText(c.usable)} (${formatAed(c.discountAed)} off)`;

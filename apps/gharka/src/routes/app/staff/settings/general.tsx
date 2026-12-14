@@ -2,6 +2,7 @@ import { Button } from "@foundry/ui/admin/button";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { FormError } from "@foundry/ui/admin/form-error";
 import { Input } from "@foundry/ui/admin/input";
+import { Textarea } from "@foundry/ui/admin/textarea";
 import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
 import { SettingsCard } from "@foundry/ui/admin/settings-card";
 import { toast } from "@foundry/ui/admin/toast";
@@ -11,7 +12,7 @@ import { Field } from "../../../../components/customers/forms";
 import { PHONE_COUNTRY } from "../../../../lib/customers/phone";
 import { errorText } from "../../../../lib/error-copy";
 import type { PauseLimits } from "../../../../lib/orders/pause-limits";
-import { deliverySettingsFn, saveGeneralFn, savePauseLimitsFn } from "../../../../lib/settings/settings.fns";
+import { deliverySettingsFn, saveGeneralFn, saveDeliverySlotsFn, savePauseLimitsFn, saveVatFn } from "../../../../lib/settings/settings.fns";
 
 export const Route = createFileRoute("/app/staff/settings/general")({
   loader: () => deliverySettingsFn(),
@@ -31,8 +32,90 @@ function GeneralSettingsPage() {
   return (
     <div className="grid gap-4">
       <TimeAndRegionCard general={data.general} canUpdate={data.canUpdate} />
+      <DeliverySlotsCard slots={data.deliverySlots} canUpdate={data.canUpdate} />
+      <VatCard vatBps={data.vatBps} canUpdate={data.canUpdate} />
       <PauseLimitsCard limits={data.pauseLimits} canUpdate={data.canUpdate} />
     </div>
+  );
+}
+
+function DeliverySlotsCard({ slots, canUpdate }: { slots: string[]; canUpdate: boolean }) {
+  const router = useRouter();
+  // One slot per line: the easiest list to edit without a row editor.
+  const [text, setText] = useState(slots.join("\n"));
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setPending(true);
+    try {
+      const list = text.split("\n").map((s) => s.replace(/\s+/g, "")).filter(Boolean);
+      await saveDeliverySlotsFn({ data: { slots: list } });
+      toast.success("Delivery slots saved");
+      await router.invalidate();
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <form onSubmit={save}>
+      <SettingsCard
+        title="Delivery slots"
+        description="The time windows a customer picks at checkout and staff pick on an order. The packing sheet sorts bags by slot. Leave empty to not ask."
+        footer={<FormError error={error} />}
+        action={canUpdate ? <Button type="submit" disabled={pending}>Save</Button> : undefined}
+      >
+        <Field id="delivery-slots" label="Slots, one per line">
+          <Textarea id="delivery-slots" rows={4} placeholder={"03:00-06:00\n06:00-09:00"} disabled={!canUpdate} value={text} onChange={(e) => setText(e.target.value)} aria-describedby="delivery-slots-hint" />
+          <p id="delivery-slots-hint" className="text-xs text-muted-foreground">24-hour time, like 06:00-09:00. Orders keep the slot they were placed with.</p>
+        </Field>
+      </SettingsCard>
+    </form>
+  );
+}
+
+function VatCard({ vatBps, canUpdate }: { vatBps: number; canUpdate: boolean }) {
+  const router = useRouter();
+  const [rate, setRate] = useState(vatBps ? String(vatBps / 100) : "");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setPending(true);
+    try {
+      await saveVatFn({ data: { vatBps: Math.round(Number(rate) * 100) } });
+      toast.success("VAT saved");
+      await router.invalidate();
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <form onSubmit={save}>
+      <SettingsCard
+        title="VAT"
+        description="Your prices already include VAT, so totals do not change. A rate makes orders and estimates say how much VAT is inside."
+        footer={<FormError error={error} />}
+        action={canUpdate ? <Button type="submit" disabled={pending}>Save</Button> : undefined}
+      >
+        <div className="grid items-start gap-4 sm:grid-cols-2">
+          <Field id="vat-rate" label="VAT rate (%)">
+            <Input id="vat-rate" type="number" min={0} max={30} step={0.01} placeholder="Not shown" disabled={!canUpdate} value={rate} onChange={(e) => setRate(e.target.value)} aria-describedby="vat-rate-hint" />
+            <p id="vat-rate-hint" className="text-xs text-muted-foreground">UAE VAT is 5. Leave empty if you are not VAT registered.</p>
+          </Field>
+        </div>
+      </SettingsCard>
+    </form>
   );
 }
 

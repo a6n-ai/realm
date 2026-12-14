@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { sourceKey } from "../lead-sources/schemas";
-import { TIERS } from "../orders/schemas";
+import { sizeKeySchema } from "../portion-sizes/schemas";
 
 export const STAGES = ["new", "contacted", "quoted", "follow_up", "converted", "lost"] as const;
 export type Stage = (typeof STAGES)[number];
@@ -18,7 +18,7 @@ const fields = {
   email: z.string().trim().toLowerCase().email().max(254).optional().or(z.literal("").transform(() => undefined)),
   source: sourceKey.optional(),
   planInterest: opt(32),
-  tierInterest: z.enum(TIERS).optional(),
+  tierInterest: sizeKeySchema.optional(),
   daysInterest: z.coerce.number().int().min(1).max(312).optional(),
   preferredStart: isoDate.optional().or(z.literal("").transform(() => undefined)),
   notes: opt(2000),

@@ -1,7 +1,8 @@
+import { parseLastUser } from "@foundry/auth/last-user";
 import { env, SELF } from "cloudflare:test";
 import { beforeAll, describe, expect, test } from "vitest";
 import { applyMigrations } from "../../../../test/migrate";
-import { addMember, BASE, freshId, freshIp, headersFor, insertOrg, insertUser, json, signIn } from "../../../../test/helpers";
+import { addMember, BASE, freshId, freshIp, headersFor, insertOrg, insertUser, json, signIn, signInResponse } from "../../../../test/helpers";
 import { createAuth } from "../index";
 import { getSession } from "../session";
 
@@ -46,6 +47,16 @@ describe("session admission", () => {
     await insertUser(email, "member");
     const headers = headersFor(await signIn(email));
     expect((await getSession(env, headers))?.email).toBe(email);
+  });
+
+  test("signing in remembers who it was, without a token", async () => {
+    const email = `w-${freshId()}@gharka.test`;
+    await insertUser(email, "member");
+    const cookie = (await signInResponse(email)).headers.getSetCookie().find((c) => c.startsWith("last_user="));
+    // Decoded once, as the server's cookie reader hands it over.
+    const value = decodeURIComponent(cookie?.split(";")[0]?.slice("last_user=".length) ?? "");
+    expect(parseLastUser(value)).toMatchObject({ email, method: "email" });
+    expect(cookie).not.toContain("HttpOnly");
   });
 
   test("a removed user is rejected at sign-in", async () => {

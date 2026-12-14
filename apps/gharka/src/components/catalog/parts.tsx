@@ -5,6 +5,7 @@ import type { DishRow } from "../../lib/catalog/public.fns";
 import { ingredientsFor, nutritionText, type Section, sectionText } from "../../lib/catalog/dish-search";
 import type { PublicPlan, PublicSize } from "../../lib/catalog/public";
 import type { DishSearch } from "../../lib/catalog/schemas";
+import { defaultSize } from "../../lib/portion-sizes/pick";
 import { CARD, DietMark } from "../home/parts";
 import { DishPicture, hasPicture } from "./pictures";
 
@@ -113,37 +114,37 @@ export function Pages({ search, page, pages }: { search: DishSearch; page: numbe
   );
 }
 
-const TIER_NAME = { S: "Small", M: "Medium", L: "Large" } as const;
 const kcalText = ([min, max]: PublicSize["kcal"]) => (min === max ? min.toLocaleString("en-GB") : `${min.toLocaleString("en-GB")} to ${max.toLocaleString("en-GB")}`);
 
 /**
- * A plan's sizes: pick Small, Medium or Large, then read its calories and the price of each meal pick.
+ * A plan's sizes: pick one, then read its calories and the price of each meal pick.
  * Every size stays in the page, hidden until picked, so a search engine still reads all the prices.
  */
 export function PlanSizes({ plan }: { plan: PublicPlan }) {
-  const tiers = (["S", "M", "L"] as const).filter((t) => plan.sizes.some((s) => s.tier === t));
-  const [picked, setPicked] = useState<(typeof tiers)[number]>("M");
-  const open = tiers.includes(picked) ? picked : tiers[0];
+  // One tab per portion size, in the kitchen's list order.
+  const tabs = [...new Map(plan.sizes.map((s) => [s.tier, s])).values()];
+  const [picked, setPicked] = useState<string>();
+  const open = (tabs.find((s) => s.tier === picked) ?? defaultSize(tabs))?.tier;
   if (!open) return <p className="type-body text-muted-foreground">This plan is not on sale yet.</p>;
   const meals = Math.max(...plan.sizes.map((s) => s.meals.length));
   return (
     <div>
       <fieldset className="flex rounded-full bg-secondary p-1">
         <legend className="sr-only">{plan.name} size</legend>
-        {tiers.map((t) => (
+        {tabs.map(({ tier: t, sizeName }) => (
           <label key={t} className="flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-full type-label font-medium has-checked:bg-ink has-checked:text-cream has-focus-visible:outline-2 has-focus-visible:outline-ring">
             <input type="radio" name={`size-${plan.key}`} value={t} checked={t === open} onChange={() => setPicked(t)} className="sr-only" />
-            {TIER_NAME[t]}
+            {sizeName}
           </label>
         ))}
       </fieldset>
-      {tiers.map((t) => {
+      {tabs.map(({ tier: t, sizeName }) => {
         const sizes = plan.sizes.filter((s) => s.tier === t);
         const kcal = new Set(sizes.map((s) => kcalText(s.kcal)));
         return (
           <div key={t} hidden={t !== open}>
             <h3 className="sr-only">
-              {plan.name}, {TIER_NAME[t]}
+              {plan.name}, {sizeName}
             </h3>
             <dl className="flex gap-10 pt-5 pb-4 tabular-nums">
               {kcal.size === 1 && (

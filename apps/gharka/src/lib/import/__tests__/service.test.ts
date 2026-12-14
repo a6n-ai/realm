@@ -40,7 +40,7 @@ beforeEach(async () => {
   const wipe = [
     "meal_selections", "coin_entries", "referrals", "wallet_entries", "inquiries", "tickets", "payments", "deliveries", "order_activity", "orders", "menu_weeks", "relay_outbox",
     "discounts", "meal_size_items", "meal_sizes", "dish_plans", "recipe_lines", "dishes", "category_plans", "dish_categories", "food_categories",
-    "meal_times", "ingredients", "plans", "kitchen_settings", "duration_packages", "customers", "audit_log",
+    "meal_times", "ingredients", "plan_sizes", "portion_sizes", "plans", "kitchen_settings", "duration_packages", "customers", "audit_log",
   ];
   await env.DB.batch(wipe.map((t) => env.DB.prepare(`DELETE FROM ${t}`)));
 });
@@ -86,6 +86,7 @@ async function inUse(org = TEST_ORG, tag = "a") {
     );
   await run(`INSERT INTO discounts (${base}, label, kind, target_id, min_days, pct) VALUES (?, 1, 1, ?, 'Size off', 'meal_size', ?, 0, 500)`, `dsc_m${tag}`, org, size);
   await run(`INSERT INTO discounts (${base}, label, kind, min_days, pct) VALUES (?, 1, 1, ?, 'Month off', 'duration', 26, 500)`, `dsc_d${tag}`, org);
+  await run(`INSERT INTO discounts (${base}, label, kind, target_id, min_days, pct) VALUES (?, 1, 1, ?, 'Period off', 'delivery', 'dur_gone', 0, 500)`, `dsc_p${tag}`, org);
 }
 
 const pay = (org: string, tag: string, status: string, { refunded = 0, expires = null as number | null, method = "stripe", session = null as string | null } = {}) =>
@@ -105,7 +106,7 @@ describe("empty kitchen", () => {
 
   test("loads once", async () => {
     expect(await load(GOOD)).toMatchObject({ ok: true, counts: { dishes: 2, recipeLines: 3, mealSizes: 6 } });
-    expect(await counts()).toMatchObject({ dishes: 2, recipe_lines: 3, meal_sizes: 6, meal_times: 5, duration_packages: 4 });
+    expect(await counts()).toMatchObject({ dishes: 2, recipe_lines: 3, meal_sizes: 6, meal_times: 5, duration_packages: 3 });
     expect(await load(GOOD)).toEqual({ ok: false, code: "has_data" });
   });
 
@@ -144,7 +145,7 @@ describe("replace", () => {
     expect(await counts()).toMatchObject({
       orders: 0, payments: 0, deliveries: 0, order_activity: 0, meal_selections: 0, menu_weeks: 0, menu_items: 0,
       inquiries: 1, tickets: 1, wallet_entries: 1, coin_entries: 1, referrals: 1, customers: 2, discounts: 1,
-      dishes: 2, recipe_lines: 3, meal_sizes: 6, meal_size_items: 30, meal_times: 5, dish_categories: 5, ingredients: 2, plans: 2, duration_packages: 4,
+      dishes: 2, recipe_lines: 3, meal_sizes: 6, meal_size_items: 30, meal_times: 5, dish_categories: 5, ingredients: 2, plans: 2, duration_packages: 3,
     });
     expect(await counts(other)).toEqual(otherBefore);
     for (const table of ["inquiries", "tickets", "wallet_entries", "referrals"])
@@ -275,6 +276,41 @@ describe("replace", () => {
     const before = await counts();
     expect(await load(workbook(empty), true)).toMatchObject({ ok: false, code: "bad_workbook" });
     expect(await counts()).toEqual(before);
+  });
+});
+
+describe("portion sizes", () => {
+  const all = async (query: string) => (await env.DB.prepare(query).all()).results;
+  const portions = () => all(`SELECT key, name, scale, sort_order FROM portion_sizes WHERE organization_id = '${TEST_ORG}' ORDER BY sort_order`);
+  const targets = () =>
+    all(`SELECT s.size_key, s.kcal, s.protein FROM plan_sizes s JOIN plans p ON p.id = s.plan_id
+         WHERE p.organization_id = '${TEST_ORG}' AND p.key = 'balanced' ORDER BY s.kcal`);
+  const tiers = async (plan: string) =>
+    (await all(`SELECT m.tier FROM meal_sizes m JOIN plans p ON p.id = m.plan_id WHERE p.organization_id = '${TEST_ORG}' AND p.key = '${plan}' ORDER BY m.tier`)).map((r) => r.tier);
+
+  test("an import seeds three portion sizes and each plan's targets", async () => {
+    await load(GOOD);
+    expect(await portions()).toEqual([
+      { key: "small", name: "Small", scale: 85, sort_order: 0 },
+      { key: "medium", name: "Medium", scale: 100, sort_order: 1 },
+      { key: "large", name: "Large", scale: 115, sort_order: 2 },
+    ]);
+    expect(await targets()).toEqual([
+      { size_key: "small", kcal: 1700, protein: 85 },
+      { size_key: "medium", kcal: 2000, protein: 100 },
+      { size_key: "large", kcal: 2300, protein: 115 },
+    ]);
+  });
+
+  test("a reimport keeps renamed sizes and builds meal sizes only for offered sizes", async () => {
+    await load(GOOD);
+    await run("UPDATE portion_sizes SET name = 'Petite', scale = 80 WHERE organization_id = ? AND key = 'small'", TEST_ORG);
+    await run("DELETE FROM plan_sizes WHERE size_key = 'large' AND plan_id = (SELECT id FROM plans WHERE organization_id = ? AND key = 'balanced')", TEST_ORG);
+    expect(await load(GOOD, true)).toMatchObject({ ok: true });
+    expect((await portions())[0]).toMatchObject({ key: "small", name: "Petite", scale: 80 });
+    expect((await targets()).map((r) => r.size_key)).toEqual(["small", "medium"]);
+    expect(await tiers("balanced")).toEqual(["medium", "small"]);
+    expect(await tiers("vegetarian")).toEqual(["large", "medium", "small"]);
   });
 });
 

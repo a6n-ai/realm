@@ -1,28 +1,32 @@
 import { cn } from "@foundry/ui/cn";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import type { PeriodPick } from "../../lib/order-periods/period";
 import { formatAed } from "../../lib/plan-builder";
 import type { Quote } from "../../lib/subscribe/public";
+import { vatText } from "../../lib/vat";
 import { quoteFn } from "../../lib/subscribe/public.fns";
 import { CARD } from "../home/parts";
 
 export type QuoteState = { key: string; quote: Quote | null };
-export const quoteKey = (size?: string, days?: number, freq?: string, meals?: string) => (size && days && meals ? `${size}:${days}:${freq ?? ""}:${meals}` : "");
+export const quoteKey = (size?: string, { period, set, count, start, end }: Partial<PeriodPick> = {}, meals?: string) => (size && period && set && count && meals ? `${size}:${period}:${set}:${count}:${meals}${end ? `:${start}:${end}` : ""}` : "");
 
 /** The server's price for the current choices: undefined while it is on the way, null when it cannot be sold. */
-export function useQuote(size: string | undefined, days: number | undefined, freq: string | undefined, meals: string | undefined, initial?: QuoteState): Quote | null | undefined {
-  const key = quoteKey(size, days, freq, meals);
+export function useQuote(size: string | undefined, pick: Partial<PeriodPick>, meals: string | undefined, initial?: QuoteState, ask: typeof quoteFn = quoteFn): Quote | null | undefined {
+  const key = quoteKey(size, pick, meals);
   const [state, setState] = useState(initial);
   useEffect(() => {
     if (!key) return;
     let gone = false;
-    quoteFn({ data: { mealSizeId: size!, days: days!, freq, meals: meals!.split(",") } }).then(
+    const { period, set, count, start, end } = pick;
+    // Only custom dates have an end, and only they are priced by the dates.
+    ask({ data: { mealSizeId: size!, period: period!, set: set!, count: count!, ...(end && { start, end }), meals: meals!.split(",") } }).then(
       (quote) => gone || setState({ key, quote }),
       () => gone || setState({ key, quote: null }),
     );
     return () => {
       gone = true;
     };
-    // `key` is these four values.
+    // `key` is these values.
   }, [key]);
   return state?.key === key ? state.quote : undefined;
 }
@@ -74,11 +78,12 @@ export function AnimatedTotal({ quote }: { quote: Quote | null | undefined }) {
   );
 }
 
-export const totalText = (quote: Quote | null | undefined) => (quote ? formatAed(quote.totalAed) : quote === null ? "Not available" : "Pricing");
+export const totalText = (quote: Quote | null | undefined) => (quote ? formatAed(quote.totalAed) : quote === null ? "Not available" : "Loading");
 
 export type SummaryRow = [label: string, value: string, note?: ReactNode];
 
-export function PlanSummary({ planName, line, rows, quote, art }: { planName: string; line: string; rows: SummaryRow[]; quote: (Quote & { coinsAed?: number }) | null | undefined; art?: ReactNode }) {
+/** `waiting`: the dates are not all picked, so there is no total yet. */
+export function PlanSummary({ planName, line, rows, quote, art, waiting }: { planName: string; line: string; rows: SummaryRow[]; quote: (Quote & { coinsAed?: number }) | null | undefined; art?: ReactNode; waiting?: boolean }) {
   return (
     <aside aria-label="Your plan" className="max-lg:hidden lg:pt-10">
       <div className={cn(CARD, "flex flex-col gap-4 px-6 pb-6 sm:px-8 lg:sticky lg:top-4", art ? "mt-14" : "pt-8")}>
@@ -114,9 +119,10 @@ export function PlanSummary({ planName, line, rows, quote, art }: { planName: st
             {quote ? <span className="type-caption text-muted-foreground">{formatAed(quote.pricePerDayAed)} a day</span> : null}
           </p>
           <p className="type-price font-bold tracking-tight">
-            <AnimatedTotal quote={quote} />
+            {waiting ? "—" : <AnimatedTotal quote={quote} />}
           </p>
         </div>
+        {quote?.vatBps ? <p className="-mt-2 text-right type-caption text-muted-foreground">{vatText(quote.totalAed, quote.vatBps)}</p> : null}
       </div>
     </aside>
   );

@@ -1,8 +1,6 @@
 // Nutrition and food cost are always computed from recipe lines, never stored.
 // Stored units (see src/db/tables.ts): macros per 100 g x10, grams x10, buy price fils/kg, yield x1000.
 
-export const TIERS = ["S", "M", "L"] as const;
-export type Tier = (typeof TIERS)[number];
 
 export type IngredientMacros = { kcal: number; protein: number; carbs: number; fat: number; fibre: number; buyPerKg: number; yield: number };
 /** One recipe line: the grams of one serving (the recipe's Medium grams), x10. */

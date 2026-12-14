@@ -1,0 +1,52 @@
+import type { ChatMessage } from "@foundry/design-system";
+import type { MessageKind } from "../../lib/tickets/schemas";
+import type { StoredAttachment } from "../../lib/tickets/types";
+import { day } from "../subscribe/support/parts";
+
+const FAILED = "Something went wrong. Try again.";
+export const TOO_LARGE = "Those photos are too large. Attach fewer or smaller ones.";
+const SIZE_ERROR = /\b(?:411|413)\b|request too large|entity too large|payload too large|length required/i;
+
+export type ChatAttachment = NonNullable<ChatMessage["attachments"]>[number];
+
+export function toAttachments(messageId: string, attachments: StoredAttachment[]): ChatAttachment[] {
+  return attachments.map((a, n) => ({
+    thumbUrl: `/api/tickets/files/${messageId}/${n}?thumb=1`,
+    href: `/api/tickets/files/${messageId}/${n}`,
+    name: a.name,
+  }));
+}
+
+/** A "system" chip with the Dubai date before the first message of each day. */
+export function withDayChips<M extends { id: string; createdAt: number }>(messages: M[], toChat: (m: M) => ChatMessage): ChatMessage[] {
+  let last = "";
+  return messages.flatMap((m) => {
+    const date = day(m.createdAt);
+    const chip: ChatMessage[] = date === last ? [] : [{ id: `day-${date}`, kind: "system", body: date }];
+    last = date;
+    return [...chip, toChat(m)];
+  });
+}
+
+/** `useMessageComposer` reports only thrown errors, so a refusal is thrown with its copy; a raw server error is never shown. */
+export function composerAction(send: (form: FormData) => Promise<{ ok: true } | { ok: false; code: string }>, why: Record<string, string>) {
+  return async (form: FormData): Promise<void> => {
+    const res = await send(form).catch((err: unknown) => {
+      const msg = err instanceof Error ? err.message : "";
+      throw new Error(why[msg] ?? (SIZE_ERROR.test(msg) ? TOO_LARGE : FAILED), { cause: err });
+    });
+    if (!res.ok) throw new Error(why[res.code] ?? FAILED);
+  };
+}
+
+/** A photo picked for an internal note must never go out to the customer, or the other way round. */
+export function dropPicksAcrossNote(
+  composer: { files: File[]; addFiles: (picked: FileList | null) => void; removeFile: (i: number) => void },
+  from: MessageKind,
+  to: MessageKind,
+) {
+  if ((from === "note") === (to === "note")) return;
+  // An empty pick is the hook's only way to clear its error. It re-sets the old files, so it goes before the removes.
+  composer.addFiles([] as unknown as FileList);
+  composer.files.forEach(() => composer.removeFile(0));
+}

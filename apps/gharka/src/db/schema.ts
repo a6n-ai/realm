@@ -26,6 +26,8 @@ export const {
   dishPlans,
   mealSizes,
   mealTimes,
+  portionSizes,
+  planSizes,
   mealSizeItems,
   menuWeeks,
   menuItems,
@@ -62,6 +64,7 @@ export const {
   cutoffChanges,
   holidays,
   leadSources,
+  ticketCategories,
   ownerRules,
   shortLinks,
 } = buildTables(tables, "sqlite");

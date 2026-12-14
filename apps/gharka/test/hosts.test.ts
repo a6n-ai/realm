@@ -1,6 +1,6 @@
 import { SELF } from "cloudflare:test";
 import { beforeAll, expect, test } from "vitest";
-import { pageTransition } from "../src/lib/hosts";
+import { pageTransition, refusedOnPublicHost } from "../src/lib/hosts";
 import { applyMigrations } from "./migrate";
 
 beforeAll(applyMigrations);
@@ -52,6 +52,11 @@ test("no other spelling renders the app on the public host", async () => {
     expect(res.headers.get("location") ?? "", path).not.toContain("login");
     expect(await res.text(), path).not.toContain('data-page="app-');
   }
+});
+
+test("the public host serves the support chat routes", () => {
+  expect(refusedOnPublicHost(new URL("https://gharka.a6n.ai/api/realtime/token"))).toBe(false);
+  expect(refusedOnPublicHost(new URL("https://gharka.a6n.ai/api/tickets/files/tms_x/0"))).toBe(false);
 });
 
 test("the page cross-fade never runs on the app host", () => {

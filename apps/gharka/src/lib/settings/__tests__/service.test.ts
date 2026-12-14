@@ -4,6 +4,7 @@ import { actorOf, orgStmt, TEST_ORG } from "../../../../test/helpers";
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
 import { createOrderService } from "../../orders/service";
+import { supportHoursSchema } from "../schemas";
 import { createSettingsService } from "../service";
 
 // Wednesday 2026-12-09, 14:00 in Dubai.
@@ -97,4 +98,52 @@ test("an hour already gone does not close tomorrow on the spot", async () => {
   await svc().saveGeneral({ timeZone: "Asia/Dubai", deliveryDays: [1, 2, 3, 4, 5, 6], cutoffHour: 12 }, owner);
   expect(await cutoffOf("2026-12-10")).toBe(Date.parse("2026-12-09T17:00:00Z"));
   expect(await cutoffOf("2026-12-16")).toBe(Date.parse("2026-12-15T08:00:00Z"));
+});
+
+test("VAT is off until saved, and saving it leaves the other settings alone", async () => {
+  expect(await svc().vatBps()).toBe(0);
+  await svc().saveGeneral({ timeZone: "Asia/Dubai", deliveryDays: [1, 2, 3], cutoffHour: 18 }, owner);
+  await svc().saveVat(500, owner);
+  expect(await svc().vatBps()).toBe(500);
+  expect(await svc().general()).toEqual({ timeZone: "Asia/Dubai", deliveryDays: [1, 2, 3], cutoffHour: 18 });
+});
+
+test("saveSupportHours with no app_settings row creates one with the default rules, and reading returns the saved value", async () => {
+  expect(await svc().supportHours()).toEqual({ days: [null, null, null, null, null, null, null], replyWithinHours: null });
+  const hours = {
+    days: [null, { open: "09:00", close: "18:00" }, { open: "09:00", close: "18:00" }, null, null, null, null],
+    replyWithinHours: 2,
+  };
+  await svc().saveSupportHours(hours, owner);
+  expect(await svc().supportHours()).toEqual(hours);
+  expect(await svc().general()).toEqual({ timeZone: "Asia/Dubai", deliveryDays: [1, 2, 3, 4, 5, 6], cutoffHour: 21 });
+  expect((await env.DB.prepare("select count(*) as n from app_settings").first<{ n: number }>())?.n).toBe(1);
+
+  const updated = { days: [null, { open: "10:00", close: "16:00" }, null, null, null, null, null], replyWithinHours: null };
+  await svc().saveSupportHours(updated, owner);
+  expect(await svc().supportHours()).toEqual(updated);
+  expect((await env.DB.prepare("select count(*) as n from app_settings").first<{ n: number }>())?.n).toBe(1);
+});
+
+test("supportHoursSchema enforces parseSupportHours rules", () => {
+  const bad = { days: [null, { open: "18:00", close: "09:00" }, null, null, null, null, null], replyWithinHours: 2 };
+  const parsed = supportHoursSchema.safeParse(bad);
+  expect(parsed.success).toBe(false);
+  if (!parsed.success) expect(parsed.error.issues[0]?.message).toContain("Mon: closing time must be after opening time");
+});
+
+test("kitchen days are the union of active periods' day sets", async () => {
+  const add = (id: string, sets: string[][], active: number) =>
+    env.DB.prepare("insert into duration_packages (id, created_at, updated_at, organization_id, label, day_sets, active) values (?, 0, 0, ?, ?, ?, ?)")
+      .bind(id, TEST_ORG, id, JSON.stringify(sets), active);
+  await env.DB.batch([
+    env.DB.prepare("delete from duration_packages"),
+    add("dur_a", [["mon", "wed"], ["fri"]], 1),
+    add("dur_b", [["sun"]], 1),
+    add("dur_off", [["tue"]], 0),
+  ]);
+  // The stored days stay for orders that carry no weekdays of their own.
+  expect(await svc().rules()).toMatchObject({ deliveryDays: [0, 1, 3, 5], kitchenDays: [1, 2, 3, 4, 5, 6] });
+  await env.DB.prepare("delete from duration_packages").run();
+  expect((await svc().rules()).deliveryDays).toEqual([1, 2, 3, 4, 5, 6]);
 });

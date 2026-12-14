@@ -4,7 +4,7 @@ import { Input } from "@foundry/ui/admin/input";
 import { Textarea } from "@foundry/ui/admin/textarea";
 import { useEffect, useState } from "react";
 import { errorText } from "../../lib/error-copy";
-import { CATEGORIES, CATEGORY_LABEL, type Category, PRIORITIES, PRIORITY_LABEL, type Priority, SUBCATEGORIES } from "../../lib/tickets/schemas";
+import { PRIORITIES, PRIORITY_LABEL, type Priority } from "../../lib/tickets/schemas";
 import { createTicketFn, newTicketDataFn } from "../../lib/tickets/tickets.fns";
 import { Choice, Field } from "../customers/forms";
 import { shortDate } from "../orders/format";
@@ -31,11 +31,12 @@ export function NewTicketDialog({ onClose, onCreated }: { onClose: () => void; o
 function TicketForm({ data, onClose, onCreated }: { data: Data; onClose: () => void; onCreated: (id: string) => void }) {
   const [customerId, setCustomerId] = useState("");
   const [orderId, setOrderId] = useState("none");
-  const [category, setCategory] = useState<Category | "">("");
+  const [category, setCategory] = useState("");
   const [subcategory, setSubcategory] = useState("");
   const [priority, setPriority] = useState<Priority>("normal");
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
+  const subs = data.categories.find((c) => c.key === category)?.subcategories ?? [];
   const orders = data.orders.filter((o) => o.customerId === customerId);
 
   return (
@@ -51,7 +52,7 @@ function TicketForm({ data, onClose, onCreated }: { data: Data; onClose: () => v
       }}
       run={async () => {
         if (!customerId) return { ok: false, code: "invalid", message: "Pick a customer." };
-        if (!category || !subcategory) return { ok: false, code: "invalid", message: "Pick a category and a subcategory." };
+        if (!category || (subs.length && !subcategory)) return { ok: false, code: "invalid", message: "Pick a category and a subcategory." };
         return createTicketFn({ data: { customerId, orderId: orderId === "none" ? undefined : orderId, category, subcategory, priority, subject, body } });
       }}
     >
@@ -88,7 +89,7 @@ function TicketForm({ data, onClose, onCreated }: { data: Data; onClose: () => v
               setSubcategory("");
             }}
             placeholder="Category"
-            options={CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABEL[c] }))}
+            options={data.categories.map((c) => ({ value: c.key, label: c.name }))}
           />
         </Field>
         <Field id="tkt-subcategory" label="Subcategory">
@@ -97,7 +98,7 @@ function TicketForm({ data, onClose, onCreated }: { data: Data; onClose: () => v
             value={subcategory}
             onChange={setSubcategory}
             placeholder="Subcategory"
-            options={category ? Object.entries(SUBCATEGORIES[category]).map(([value, label]) => ({ value, label })) : []}
+            options={subs.map((s) => ({ value: s.key, label: s.name }))}
           />
         </Field>
       </div>

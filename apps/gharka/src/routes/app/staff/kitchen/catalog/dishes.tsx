@@ -122,7 +122,7 @@ function DishList({ data }: { data: Data }) {
           offset={paged.offset}
           rowKey={(d) => d.id}
           rowLabel={(d) => d.name}
-          rowHref={(d) => ({ to: "/app/staff/kitchen/dishes/$code", params: { code: d.code }, search: { tier: "M", from: "dishes" } })}
+          rowHref={(d) => ({ to: "/app/staff/kitchen/dishes/$code", params: { code: d.code }, search: { from: "dishes" } })}
           empty={data.dishes.length ? "No dish matches that search." : <EmptyState icon={UtensilsIcon} title="No dishes yet" description="Add one, or import the workbook." action={add} />}
           columns={[
             { header: "Dish", kind: "name", cell: (d) => (
@@ -133,7 +133,6 @@ function DishList({ data }: { data: Data }) {
             ) },
             { header: "Code", kind: "mono", secondary: true, cell: (d) => d.code },
             { header: "Category", secondary: true, cell: (d) => data.options.find((c) => c.key === d.category)?.label ?? "—" },
-            { header: "Plans", secondary: true, cell: (d) => d.planKeys.map((k) => data.plans.find((p) => p.key === k)?.name ?? k).join(", ") || "—" },
             { header: "Cycle day", numeric: true, secondary: true, cell: (d) => d.cycleDay || "—" },
             { header: "Status", cell: (d) => <StatusBadge active={d.active} /> },
             ...(data.canEdit
@@ -144,7 +143,7 @@ function DishList({ data }: { data: Data }) {
       </Panel>
       <Pager page={paged.page} pages={paged.pages} />
       {editing ? <DishDialog key={editing.id} dish={editing} categories={data.options} onClose={() => setEditing(null)} /> : null}
-      {creating ? <DishDialog categories={data.options} onClose={() => setCreating(false)} onCreated={(code) => void goTo({ to: "/app/staff/kitchen/dishes/$code", params: { code }, search: { tier: "M", from: "dishes" } })} /> : null}
+      {creating ? <DishDialog categories={data.options} onClose={() => setCreating(false)} onCreated={(code) => void goTo({ to: "/app/staff/kitchen/dishes/$code", params: { code }, search: { from: "dishes" } })} /> : null}
     </>
   );
 }

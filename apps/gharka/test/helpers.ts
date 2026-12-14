@@ -116,12 +116,21 @@ export const sessionRows = async (userId: string) => (await env.DB.prepare("sele
 /** Every meal time `mealSizeStmts` seeds: the full day's pick. */
 export const ALL_MEALS = ["breakfast", "mid_morning", "lunch", "evening_snack", "dinner"];
 
+export const MON_SAT_KEY = "mon,tue,wed,thu,fri,sat";
+const MON_SAT = ["mon", "tue", "wed", "thu", "fri", "sat"] as const;
+/** `count` delivery days, Monday to Saturday, on the period `dayPeriodStmt` seeds: as an order and as a priced pick. */
+export const days = (count: number) => ({ periodId: "dur_day", weekdays: [...MON_SAT], count });
+export const dayPick = (count: number) => ({ period: "dur_day", set: MON_SAT_KEY, count });
+export const dayPeriodStmt = () =>
+  env.DB.prepare(`insert or replace into duration_packages (id, created_at, updated_at, organization_id, label, days, unit, day_sets, max_count, sort_order)
+    values ('dur_day', 0, 0, ?, 'By the day', 1, 'days', ?, 312, 9)`).bind(TEST_ORG, JSON.stringify([MON_SAT]));
+
 /**
  * Empties orders and the meal sizes and plans they are sold from (children first, for the foreign keys), then
  * seeds the plan "balanced" with an active full-day and a switched-off meal size, both Medium.
  */
 export function mealSizeStmts(at: number): D1PreparedStatement[] {
-  const clear = ["ticket_messages", "tickets", "inquiry_activity", "inquiries", "wallet_entries", "payments", "meal_selections", "deliveries", "order_activity", "orders", "meal_size_items", "meal_sizes", "meal_times", "plans"];
+  const clear = ["ticket_messages", "tickets", "inquiry_activity", "inquiries", "wallet_entries", "payments", "meal_selections", "deliveries", "order_activity", "orders", "meal_size_items", "meal_sizes", "meal_times", "plan_sizes", "portion_sizes", "plans"];
   const size = (id: string, meals: string, name: string, fils: number, active: number) =>
     env.DB.prepare(`insert into meal_sizes (id, created_at, updated_at, organization_id, key, name, plan_id, tier, kcal_min, kcal_max, base_price, composition_key, active)
       values (?, ?, ?, ?, ?, ?, 'pln_b', 'medium', 0, 0, ?, ?, ?)`).bind(id, at, at, TEST_ORG, `balanced-medium-${id}`, name, fils, meals, active);
@@ -134,8 +143,13 @@ export function mealSizeStmts(at: number): D1PreparedStatement[] {
   return [
     ...clear.map((t) => env.DB.prepare(`delete from ${t}`)),
     orgStmt(),
-    env.DB.prepare(`insert into plans (id, created_at, updated_at, organization_id, key, name, kcal_s, kcal_m, kcal_l, price_s, price_m, price_l)
-      values ('pln_b', ?, ?, ?, 'balanced', 'Balanced', 1785, 2100, 2415, 7900, 9000, 10200)`).bind(at, at, TEST_ORG),
+    dayPeriodStmt(),
+    env.DB.prepare(`insert into plans (id, created_at, updated_at, organization_id, key, name)
+      values ('pln_b', ?, ?, ?, 'balanced', 'Balanced')`).bind(at, at, TEST_ORG),
+    ...([["small", "Small", 85, 1785], ["medium", "Medium", 100, 2100], ["large", "Large", 115, 2415]] as const).flatMap(([key, name, scale, kcal], i) => [
+      env.DB.prepare("insert into portion_sizes (id, created_at, updated_at, organization_id, key, name, scale, sort_order) values (?, 0, 0, ?, ?, ?, ?, ?) on conflict do nothing").bind(`psz_${key}`, TEST_ORG, key, name, scale, i),
+      env.DB.prepare("insert into plan_sizes (id, created_at, updated_at, organization_id, plan_id, size_key, kcal) values (?, 0, 0, ?, 'pln_b', ?, ?) on conflict do nothing").bind(`pls_${key}`, TEST_ORG, key, kcal),
+    ]),
     size("msz_full", "full", "Balanced Medium, Full day", 9000, 1),
     size("msz_off", "bld", "Balanced Medium, Breakfast, lunch and dinner", 7200, 0),
     ...times.map(([key, label, , main], i) =>

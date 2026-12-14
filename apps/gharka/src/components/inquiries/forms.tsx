@@ -10,7 +10,6 @@ import { createInquiryFn, setStageFn, updateInquiryFn } from "../../lib/inquirie
 import { LOST_REASONS, type Stage } from "../../lib/inquiries/schemas";
 import type { InquiryDetail } from "../../lib/inquiries/service";
 import { type LeadSource, pickable } from "../../lib/lead-sources/schemas";
-import { TIERS } from "../../lib/orders/schemas";
 import { Choice, Field } from "../customers/forms";
 import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
 
@@ -23,9 +22,8 @@ export const LOST_LABEL: Record<(typeof LOST_REASONS)[number], string> = {
   no_response: "No response",
   other: "Other",
 };
-const TIER_LABEL = { S: "Small", M: "Medium", L: "Large" } as const;
 
-type Plan = { key: string; name: string };
+type Plan = { key: string; name: string; sizes: { key: string; name: string }[] };
 
 function useSubmit(run: () => Promise<{ ok: boolean; code?: string; id?: string; reinquiry?: boolean }>, done: (res: { id?: string; reinquiry?: boolean }) => void) {
   const router = useRouter();
@@ -57,7 +55,8 @@ export function InquiryDialog({ inquiry, plans, sources, onClose, onSaved }: { i
     email: inquiry?.email ?? "",
     source: inquiry?.source ?? "",
     planInterest: inquiry?.planInterest ?? "",
-    tierInterest: (inquiry?.tierInterest ?? "") as (typeof TIERS)[number] | "",
+    // A key that has left the list would fail validation and block every other edit.
+    tierInterest: (inquiry?.tierInterestName && inquiry.tierInterest) || "",
     daysInterest: inquiry?.daysInterest ? String(inquiry.daysInterest) : "",
     preferredStart: inquiry?.preferredStart ?? "",
     notes: inquiry?.notes ?? "",
@@ -77,6 +76,11 @@ export function InquiryDialog({ inquiry, plans, sources, onClose, onSaved }: { i
       if (res.id) onSaved?.(res.id);
     },
   );
+  // The picked plan's sizes, or every size any plan sells.
+  const sizesFor = (planKey: string) =>
+    [...new Map(plans.filter((p) => !planKey || p.key === planKey).flatMap((p) => p.sizes).map((s) => [s.key, s.name]))].map(([value, label]) => ({ value, label }));
+  const pickPlan = (planInterest: string) =>
+    setF({ ...f, planInterest, tierInterest: sizesFor(planInterest).some((s) => s.value === f.tierInterest) ? f.tierInterest : "" });
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
 
   return (
@@ -96,10 +100,10 @@ export function InquiryDialog({ inquiry, plans, sources, onClose, onSaved }: { i
             <Choice id="inq-source" value={f.source} options={pickable(sources, inquiry?.source)} onChange={(source) => setF({ ...f, source })} placeholder="Pick one" />
           </Field>
           <Field id="inq-plan" label="Interested in">
-            <Choice id="inq-plan" value={f.planInterest} options={plans.map((p) => ({ value: p.key, label: p.name }))} onChange={(planInterest) => setF({ ...f, planInterest })} placeholder="Plan" />
+            <Choice id="inq-plan" value={f.planInterest} options={plans.map((p) => ({ value: p.key, label: p.name }))} onChange={pickPlan} placeholder="Plan" />
           </Field>
           <Field id="inq-tier" label="Portion">
-            <Choice id="inq-tier" value={f.tierInterest} options={TIERS.map((t) => ({ value: t, label: TIER_LABEL[t] }))} onChange={(tierInterest) => setF({ ...f, tierInterest })} placeholder="Portion" />
+            <Choice id="inq-tier" value={f.tierInterest} options={sizesFor(f.planInterest)} onChange={(tierInterest) => setF({ ...f, tierInterest })} placeholder="Portion" />
           </Field>
           <Field id="inq-days" label="Days">
             <Input id="inq-days" type="number" inputMode="numeric" min={1} max={312} value={f.daysInterest} onChange={set("daysInterest")} placeholder="26" />

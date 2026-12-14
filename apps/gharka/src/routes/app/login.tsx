@@ -1,10 +1,13 @@
-import { authErrorMessage, EmailCodeSignIn } from "@foundry/auth-ui";
-import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { LAST_USER_COOKIE } from "@foundry/auth/last-user";
+import { ContinueAs } from "@foundry/auth-ui";
+import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
+import { useState } from "react";
 import { AUTH_QUIET_LINK, AuthCard, appAuthUi } from "../../components/auth/auth-kit";
+import { CodeForm } from "../../components/auth/code-form";
+import { PasswordForm } from "../../components/auth/password-form";
 import { authClient } from "../../lib/auth/client";
 import { safeRedirect } from "../../lib/auth/redirect";
-import { getShell } from "../../lib/auth/shell.fns";
+import { getLastUser, getShell } from "../../lib/auth/shell.fns";
 import { getSiteUrls } from "../../lib/site.fns";
 
 type LoginSearch = { email?: string; invited?: boolean; sent?: boolean; redirect?: string };
@@ -23,101 +26,83 @@ export const Route = createFileRoute("/app/login")({
     const needsPassword = shell.organization && !shell.user.passwordSet;
     throw redirect({ to: (needsPassword ? "/app/set-password" : safeRedirect(search.redirect)) as never });
   },
-  loader: () => getSiteUrls(),
+  loader: async () => {
+    const [urls, lastUser] = await Promise.all([getSiteUrls(), getLastUser()]);
+    return { ...urls, lastUser };
+  },
   component: LoginPage,
 });
 
-function PasswordForm({ onDone, defaultEmail }: { onDone: () => Promise<void>; defaultEmail: string }) {
-  const [email, setEmail] = useState(defaultEmail);
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-  const Button = appAuthUi.Button!;
-  const Field = appAuthUi.Field!;
-
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setPending(true);
-    try {
-      const res = await authClient.signIn.email({ email, password });
-      if (res.error) return setError(authErrorMessage(res.error, "password"));
-      await onDone();
-    } finally {
-      setPending(false);
-    }
-  }
-
-  return (
-    <form method="post" onSubmit={submit} className="flex flex-col gap-3">
-      <Field label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-      <Field label="Password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-      {error ? (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      ) : null}
-      <Button type="submit" pending={pending}>
-        Continue with password
-      </Button>
-      <Link to="/app/forgot-password" className={AUTH_QUIET_LINK}>
-        Forgot password?
-      </Link>
-    </form>
-  );
+async function sendCode(email: string) {
+  const res = await authClient.emailOtp.sendVerificationOtp({ email, type: "sign-in" });
+  if (!res.error) return null;
+  return res.error.status === 429 ? "Too many attempts. Wait a minute and try again." : "Could not send a code. Try again.";
 }
 
+type Mode = "welcome" | "code" | "password";
+
 function LoginPage() {
-  const { publicUrl } = Route.useLoaderData();
+  const { publicUrl, lastUser } = Route.useLoaderData();
   const search = Route.useSearch();
   const router = useRouter();
-  const [tab, setTab] = useState(search.invited || search.sent ? "code" : "password");
-  const email = search.email ?? "";
-
-  // Sign-up already mailed a code, and auth-ui has no "start on the code step" prop: submit its email form once
-  // on arrival and swallow that one send, so the mailed code is not replaced by a second one.
-  const codeBox = useRef<HTMLDivElement>(null);
-  const alreadySent = useRef(search.sent ? email : "");
-  useEffect(() => {
-    if (alreadySent.current) codeBox.current?.querySelector("form")?.requestSubmit();
-  }, []);
-  const sendCode = async (to: string) => {
-    if (to !== alreadySent.current) return authClient.emailOtp.sendVerificationOtp({ email: to, type: "sign-in" });
-    alreadySent.current = "";
-  };
+  const [last, setLast] = useState(lastUser);
+  // Someone sent here by a link or a protected page already knows why, so they skip "Welcome back".
+  const linked = Boolean(search.invited || search.sent || search.email || search.redirect);
+  const [mode, setMode] = useState<Mode>(last && !linked ? "welcome" : "code");
+  const [email, setEmail] = useState(search.email ?? "");
+  const [boxes, setBoxes] = useState(Boolean(search.sent && search.email));
+  const planUrl = new URL("/plan", publicUrl).href;
 
   const done = async () => {
     await router.invalidate();
     await router.navigate({ to: safeRedirect(search.redirect) as never });
   };
+  const open = (next: Mode, address = email) => {
+    setEmail(address);
+    setBoxes(false);
+    setMode(next);
+  };
+
+  const head = search.invited
+    ? { title: "Welcome to Gharka", text: "We'll email you a code to confirm it's you. Then you'll set your password." }
+    : mode === "welcome"
+      ? { title: "Welcome back!" }
+      : mode === "password"
+        ? { title: "Welcome back", text: "Sign in with your email and password." }
+        : boxes
+          ? { title: "Enter the code" }
+          : { title: "Sign in", text: "Get a code by email." };
 
   return (
-    <AuthCard
-      title={search.invited ? "Welcome to Gharka" : "Log in to Gharka"}
-      text={search.invited ? "We'll email you a code to confirm it's you. Then you'll set your password." : undefined}
-    >
-      <div className="flex flex-col gap-3">
-        {tab === "password" ? (
-          <PasswordForm onDone={done} defaultEmail={email} />
-        ) : (
-          <div ref={codeBox}>
-            <EmailCodeSignIn
-              compact
-              ui={appAuthUi}
-              defaultEmail={email}
-              onSendCode={sendCode}
-              onVerify={(to, otp) => authClient.signIn.emailOtp({ email: to, otp })}
-              onSuccess={done}
-            />
-          </div>
-        )}
-        <button type="button" className={AUTH_QUIET_LINK} onClick={() => setTab(tab === "password" ? "code" : "password")}>
-          {tab === "password" ? "Use an email code instead" : "Sign in with password"}
-        </button>
-        <a href={new URL("/plan", publicUrl).href} className={AUTH_QUIET_LINK}>
-          New here? Build your plan
-        </a>
-      </div>
+    <AuthCard home={publicUrl} {...head} below="Signed in, you can pause a day, change your meals and follow every delivery.">
+      {mode === "welcome" && last ? (
+        <ContinueAs
+          ui={appAuthUi}
+          user={last}
+          onContinue={() => open(last.method === "password" ? "password" : "code", last.email)}
+          onOther={() => open("code", "")}
+          onForget={() => {
+            document.cookie = `${LAST_USER_COOKIE}=; Max-Age=0; path=/`;
+            setLast(null);
+            open("code", "");
+          }}
+          getStarted={{ label: "New here? Build your plan", onClick: () => window.location.assign(planUrl) }}
+        />
+      ) : (
+        <>
+          {mode === "password" ? (
+            <PasswordForm onDone={done} defaultEmail={email} />
+          ) : (
+            <CodeForm Field={appAuthUi.Field!} email={email} onEmail={setEmail} send={sendCode} sent={search.sent} onDone={done} onStep={setBoxes} />
+          )}
+          <button type="button" className={AUTH_QUIET_LINK} onClick={() => open(mode === "password" ? "code" : "password")}>
+            {mode === "password" ? "Email me a sign-in code instead" : "Sign in with password"}
+          </button>
+          <a href={planUrl} className={AUTH_QUIET_LINK}>
+            New here? Build your plan
+          </a>
+        </>
+      )}
     </AuthCard>
   );
 }

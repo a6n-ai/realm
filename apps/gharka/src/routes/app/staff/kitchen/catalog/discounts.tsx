@@ -15,26 +15,26 @@ import { toast } from "@foundry/ui/admin/toast";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { PlusIcon, TicketPercentIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
-import { Field } from "../../../components/customers/forms";
+import { Field } from "../../../../../components/customers/forms";
 import { Panel } from "@foundry/ui/admin/panel";
-import { ListToolbar } from "../../../components/page/list-toolbar";
-import { filterRows, listSearch, usePaged } from "../../../components/page/paging";
-import { RowActions, StatusBadge } from "../../../components/page/row-actions";
+import { ListToolbar } from "../../../../../components/page/list-toolbar";
+import { filterRows, listSearch, usePaged } from "../../../../../components/page/paging";
+import { RowActions, StatusBadge } from "../../../../../components/page/row-actions";
 import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
-import { PageHeader } from "../../../components/shell/page-header";
-import { Choice } from "../../../components/customers/forms";
-import { discountsFn, saveCapFn, saveDiscountFn } from "../../../lib/discounts/discounts.fns";
-import { pctText } from "../../../lib/discounts/pricing";
-import { DISCOUNT_KINDS, type DiscountKind } from "../../../lib/discounts/schemas";
-import type { DiscountRow } from "../../../lib/discounts/service";
-import { errorText } from "../../../lib/error-copy";
-import { formatAed, formatDay, fromIso } from "../../../lib/plan-builder";
+import { PageHeader } from "../../../../../components/shell/page-header";
+import { Choice } from "../../../../../components/customers/forms";
+import { discountsFn, saveCapFn, saveDiscountFn } from "../../../../../lib/discounts/discounts.fns";
+import { pctText } from "../../../../../lib/discounts/pricing";
+import { DISCOUNT_KINDS, type DiscountKind } from "../../../../../lib/discounts/schemas";
+import type { DiscountRow } from "../../../../../lib/discounts/service";
+import { errorText } from "../../../../../lib/error-copy";
+import { formatAed, formatDay, fromIso } from "../../../../../lib/plan-builder";
 
 const CRUMBS = [{ label: "Catalog", to: "/app/staff/kitchen/catalog" }, { label: "Discounts" }];
 
 const kindOf = (v: unknown) => DISCOUNT_KINDS.find((k) => k === v);
 
-export const Route = createFileRoute("/app/staff/discounts")({
+export const Route = createFileRoute("/app/staff/kitchen/catalog/discounts")({
   // `add` opens the form for that type, so a meal size row can link straight to it.
   validateSearch: (s: Record<string, unknown>) => ({
     ...listSearch(s, "status"),
@@ -59,7 +59,7 @@ export const Route = createFileRoute("/app/staff/discounts")({
 });
 
 const KINDS: Record<DiscountKind, { label: string; anyTarget: string }> = {
-  delivery: { label: "Delivery frequency", anyTarget: "Every frequency" },
+  delivery: { label: "Order period", anyTarget: "Every period" },
   duration: { label: "Plan length", anyTarget: "" },
   meal_size: { label: "Meal size", anyTarget: "Every meal size" },
 };
@@ -97,7 +97,7 @@ function DiscountsPage() {
   const [editing, setEditing] = useState<Editing | null>(add ? { kind: add, targetId: target } : null);
   const appliesTo = (d: DiscountRow) => {
     if (d.kind === "duration") return `${d.minDays} days or more`;
-    const list = d.kind === "delivery" ? data?.frequencies : data?.mealSizes;
+    const list = d.kind === "delivery" ? data?.periods : data?.mealSizes;
     return d.targetId ? (list?.find((t) => t.id === d.targetId)?.name ?? "Removed") : KINDS[d.kind].anyTarget;
   };
   const ofType = (data?.rows ?? []).filter((d) => !type || d.kind === type);
@@ -206,7 +206,7 @@ function DiscountDialog({ kind, discount, targetId, data, onClose }: Editing & {
   const [active, setActive] = useState(discount?.active ?? true);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const targets: { id: string; name: string }[] = kind === "delivery" ? data.frequencies : data.mealSizes;
+  const targets: { id: string; name: string }[] = kind === "delivery" ? data.periods : data.mealSizes;
   const money = kind === "meal_size" && unit === "aed";
 
   async function submit(e: FormEvent) {

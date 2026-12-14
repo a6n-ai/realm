@@ -72,8 +72,8 @@ export const PERMISSION_GROUPS: { resource: string; label: string; actions: { pe
     { permission: "discount:update", label: "Add and change discounts" },
   ] },
   { resource: "settings", label: "Delivery settings", actions: [
-    { permission: "settings:read", label: "See delivery days, cutoff and holidays" },
-    { permission: "settings:update", label: "Change delivery days, cutoff and holidays" },
+    { permission: "settings:read", label: "See delivery days, cutoff, holidays and support hours" },
+    { permission: "settings:update", label: "Change delivery days, cutoff, holidays and support hours" },
   ] },
   { resource: "notification", label: "Notifications", actions: [
     { permission: "notification:read", label: "See emails sent to customers and campaigns" },

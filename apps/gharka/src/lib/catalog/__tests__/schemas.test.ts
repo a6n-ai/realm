@@ -11,13 +11,14 @@ describe("recipe schema", () => {
 });
 
 describe("plan, category and flag schemas", () => {
-  const plan = { id: "p", name: "Balanced", description: "", kcal: { S: 1, M: 2, L: 3 }, protein: { S: 0, M: null, L: 5 } };
+  const size = { key: "small", kcal: 1, protein: 0 };
+  const plan = { id: "p", name: "Balanced", description: "", sizes: [size, { key: "xl_2", kcal: 2, protein: null }] };
   const ok = (patch: object) => updatePlanSchema.safeParse({ ...plan, ...patch }).success;
 
   it("takes a name of 1 to 64, a description to 500, positive whole kcal and protein from 0", () => {
     expect(ok({})).toBe(true);
     expect(ok({ name: "x".repeat(64), description: "x".repeat(500) })).toBe(true);
-    expect([{ name: " " }, { name: "x".repeat(65) }, { description: "x".repeat(501) }, { kcal: { S: 0, M: 2, L: 3 } }, { kcal: { S: 1.5, M: 2, L: 3 } }, { protein: { S: -1, M: null, L: null } }].some(ok)).toBe(false);
+    expect([{ name: " " }, { name: "x".repeat(65) }, { description: "x".repeat(501) }, { sizes: [{ ...size, kcal: 0 }] }, { sizes: [{ ...size, kcal: 1.5 }] }, { sizes: [{ ...size, protein: -1 }] }, { sizes: [] }, { sizes: [size, size] }, { sizes: [{ ...size, key: "No" }] }].some(ok)).toBe(false);
   });
 
   it("takes a category label of 1 to 64 and a whole sort order", () => {

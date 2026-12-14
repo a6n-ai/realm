@@ -8,34 +8,11 @@ import { type BusinessRules, cutoffAtFor, DEFAULT_RULES, isDeliveryDayFor } from
 export const TIME_ZONE = DEFAULT_RULES.timeZone;
 export const CUTOFF_HOUR = DEFAULT_RULES.cutoffHour;
 
-export const PORTIONS = [
-  { id: "small", label: "Small", scale: 0.85 },
-  { id: "medium", label: "Medium", scale: 1 },
-  { id: "large", label: "Large", scale: 1.15 },
-] as const;
-
-/** The plan's written kcal is its Medium day; Small and Large are 15% under and over it. */
-export function portionKcal(mediumKcal: number, portion: PortionId): string {
-  const scale = PORTIONS.find((p) => p.id === portion)!.scale;
-  return Math.round(mediumKcal * scale).toLocaleString("en-US");
-}
-export type PortionId = (typeof PORTIONS)[number]["id"];
-
-export const DURATIONS = [
-  { days: 3, note: "Trial" },
-  { days: 6, note: "1 week" },
-  { days: 26, note: "1 month" },
-  { days: 52, note: "2 months" },
-] as const;
-
 /** The written-in plans the kitchen still returns; all of them when it returns none of theirs. */
 export function offeredPlans<P extends { id: string }>(plans: readonly P[], keys: readonly string[]): readonly P[] {
   const on = plans.filter((p) => keys.includes(p.id));
   return on.length ? on : plans;
 }
-
-export const TIER_OF = { small: "S", medium: "M", large: "L" } as const satisfies Record<PortionId, "S" | "M" | "L">;
-export const PORTION_OF: Record<"S" | "M" | "L", PortionId> = { S: "small", M: "medium", L: "large" };
 
 // Dates are UTC-midnight Date objects standing for a calendar day in Dubai.
 const DAY = 86_400_000;
@@ -64,6 +41,11 @@ export function firstDeliveryFrom(from: Date, rules: BusinessRules = DEFAULT_RUL
   let d = from;
   while (!isDeliveryDay(d, rules)) d = addDays(d, 1);
   return d;
+}
+
+/** The first delivery day on or after the first Monday past `earliest`. */
+export function nextMondayStart(earliest: Date, rules: BusinessRules = DEFAULT_RULES): Date {
+  return firstDeliveryFrom(addDays(earliest, 7 - ((earliest.getUTCDay() + 6) % 7)), rules);
 }
 
 /** The date of the last of `days` deliveries, counting delivery days from `start`. */

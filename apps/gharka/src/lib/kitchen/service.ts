@@ -4,10 +4,10 @@ import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
 import { vegCheck, type VegReason } from "../catalog/veg";
 import { createOrderService } from "../orders/service";
-import { type PortionId, TIER_OF } from "../plan-builder";
-import { costPer100gServed, type Line, portionGrams, round, servingsOf, type Tier, totals, type Totals } from "./nutrition";
+import { defaultSize } from "../portion-sizes/pick";
+import { createPortionSizeService, type PortionSize } from "../portion-sizes/service";
+import { costPer100gServed, type Line, portionGrams, round, servingsOf, totals, type Totals } from "./nutrition";
 import type { IngredientInput } from "./schemas";
-import { kitchenData } from "./settings";
 
 export const SLOTS = [
   { code: "BF", key: "breakfast", label: "Breakfast" },
@@ -41,9 +41,8 @@ export type PlanRow = {
   name: string;
   description: string | null;
   vegOnly: boolean;
-  kcal: Record<Tier, number>;
-  protein: Record<Tier, number | null>;
-  priceAed: Record<Tier, number>;
+  /** Ticked on the plan and switched on. priceAed is what the full-day meal size costs, null when none is sold. */
+  sizes: { key: string; name: string; kcal: number; protein: number | null; priceAed: number | null }[];
 };
 export type IngredientRow = {
   id: string;
@@ -67,7 +66,7 @@ export type DishDetail = DishRow & {
   image: string | null;
   active: boolean;
   planKeys: string[];
-  lines: { planKey: string; role: string; ingredientId: string; ingredient: string; grams: number; gramsS: number; gramsM: number; gramsL: number }[];
+  lines: { planKey: string; role: string; ingredientId: string; ingredient: string; base: number; grams: Record<string, number> }[];
 };
 export type KitchenResult = { ok: true } | { ok: false; code: "invalid" | "not_found" | VegReason };
 
@@ -81,12 +80,8 @@ const asLine = (r: LineRow): Line => ({
   ingredient: { kcal: r.kcal, protein: r.protein, carbs: r.carbs, fat: r.fat, fibre: r.fibre, buyPerKg: r.buy_per_kg, yield: r.yield },
 });
 
-/** The workbook's tier factors, from kitchen_settings. */
-export async function tierFactors(db: CrmDb, org: string): Promise<Record<Tier, number>> {
-  const data = await kitchenData(db, org);
-  const factor = (key: string, fallback: number) => (typeof data[key] === "number" ? data[key] : fallback);
-  return { S: factor("tierS", 0.85), M: 1, L: factor("tierL", 1.15) };
-}
+/** The asked size when it is among the active ones, else the default. */
+export const resolveSize = (sizes: PortionSize[], key?: string) => (sizes.find((s) => s.key === key) ?? defaultSize(sizes))?.key ?? "";
 
 const stored = (i: IngredientInput) => ({
   name: i.name,
@@ -110,28 +105,30 @@ export function createKitchenService(db: CrmDb, org: string) {
       FROM recipe_lines r JOIN ingredients i ON i.id = r.ingredient_id
       WHERE r.organization_id = ${org} AND ${where} ORDER BY r.plan_key, r.sort_order`);
 
-  // A tier's portions are those of its full-day meal size; without one, the workbook's tier factor.
+  // A size's portions are those of its full-day meal size; without one, its scale.
   const portions = async () => {
-    const [rows, factors] = await Promise.all([
-      db.all<{ tier: PortionId; plan_key: string; category: string; tu_amount: number; tu_unit_size: number }>(
+    const [rows, listed] = await Promise.all([
+      db.all<{ tier: string; plan_key: string; category: string; tu_amount: number; tu_unit_size: number }>(
         sql`SELECT m.tier, p.key AS plan_key, i.category, i.tu_amount, c.tu_unit_size FROM meal_sizes m
           JOIN plans p ON p.id = m.plan_id
           JOIN meal_size_items i ON i.meal_size_id = m.id
           JOIN dish_categories c ON c.organization_id = m.organization_id AND c.key = i.category
           WHERE m.organization_id = ${org} AND m.composition_key = 'full'`,
       ),
-      tierFactors(db, org),
+      createPortionSizeService(db, org).list(),
     ]);
-    const sized = new Map(rows.map((r) => [`${TIER_OF[r.tier]}|${r.plan_key}|${r.category}`, r]));
-    const size = (tier: Tier, plan: string, category: string | null) => sized.get(`${tier}|${plan}|${category}`);
+    const sized = new Map(rows.map((r) => [`${r.tier}|${r.plan_key}|${r.category}`, r]));
+    const scale = new Map(listed.map((s) => [s.key, s.scale / 100]));
+    const meal = (key: string, plan: string, category: string | null) => sized.get(`${key}|${plan}|${category}`);
     return {
-      servings(tier: Tier, plan: string, category: string | null) {
-        const s = size(tier, plan, category);
-        return s ? servingsOf(s.tu_amount, s.tu_unit_size) : factors[tier];
+      active: listed.filter((s) => s.active),
+      servings(key: string, plan: string, category: string | null) {
+        const s = meal(key, plan, category);
+        return s ? servingsOf(s.tu_amount, s.tu_unit_size) : (scale.get(key) ?? 1);
       },
-      grams(mediumGrams: number, tier: Tier, plan: string, category: string | null) {
-        const s = size(tier, plan, category);
-        return round(s ? portionGrams(mediumGrams, s.tu_amount, s.tu_unit_size) : mediumGrams * factors[tier], 1);
+      grams(base: number, key: string, plan: string, category: string | null) {
+        const s = meal(key, plan, category);
+        return round(s ? portionGrams(base, s.tu_amount, s.tu_unit_size) : base * (scale.get(key) ?? 1), 1);
       },
     };
   };
@@ -148,29 +145,35 @@ export function createKitchenService(db: CrmDb, org: string) {
   };
 
   // Only the plans the dish is offered to: every dish carries recipe lines for all four.
-  const byPlan = (rows: LineRow[], p: Portions, dish: { id: string; category: string | null }, tier: Tier, plans: string[]) => {
+  const byPlan = (rows: LineRow[], p: Portions, dish: { id: string; category: string | null }, size: string, plans: string[]) => {
     const out: Record<string, Totals> = {};
-    for (const plan of plans) out[plan] = totals(rows.filter((r) => r.dish_id === dish.id && r.plan_key === plan).map(asLine), p.servings(tier, plan, dish.category));
+    for (const plan of plans) out[plan] = totals(rows.filter((r) => r.dish_id === dish.id && r.plan_key === plan).map(asLine), p.servings(size, plan, dish.category));
     return out;
   };
 
   return {
     async plans(): Promise<PlanRow[]> {
-      const [rows, sizes] = await Promise.all([
+      const [rows, sellable, ticked] = await Promise.all([
         db.all<Record<string, number | string | null>>(sql`SELECT * FROM plans WHERE organization_id = ${org} AND active = 1 ORDER BY sort_order`),
         createOrderService(db, org).mealSizes(),
+        db.all<{ plan_id: string; key: string; name: string; kcal: number; protein: number | null }>(sql`SELECT s.plan_id, z.key, z.name, s.kcal, s.protein FROM plan_sizes s
+          JOIN portion_sizes z ON z.organization_id = s.organization_id AND z.key = s.size_key AND z.active = 1
+          WHERE s.organization_id = ${org} ORDER BY z.sort_order, z.rowid`),
       ]);
-      // What all the meals of the full-day size cost today; the plan's own column when that size is not sold.
-      const price = (plan: unknown, tier: Tier, column: unknown) =>
-        sizes.find((s) => s.planKey === plan && s.tier === tier && s.meals === "full")?.priceAed ?? Number(column) / 100;
       return rows.map((r) => ({
         key: String(r.key),
         name: String(r.name),
         description: r.description as string | null,
         vegOnly: Boolean(r.veg_only),
-        kcal: { S: Number(r.kcal_s), M: Number(r.kcal_m), L: Number(r.kcal_l) },
-        protein: { S: r.protein_s as number | null, M: r.protein_m as number | null, L: r.protein_l as number | null },
-        priceAed: { S: price(r.key, "S", r.price_s), M: price(r.key, "M", r.price_m), L: price(r.key, "L", r.price_l) },
+        sizes: ticked
+          .filter((t) => t.plan_id === r.id)
+          .map(({ key, name, kcal, protein }) => ({
+            key,
+            name,
+            kcal,
+            protein,
+            priceAed: sellable.find((s) => s.planKey === r.key && s.tier === key && s.meals === "full")?.priceAed ?? null,
+          })),
       }));
     },
 
@@ -193,23 +196,24 @@ export function createKitchenService(db: CrmDb, org: string) {
       }));
     },
 
-    /** One day of the menu cycle, grouped by meal slot, with each dish's totals per plan at a tier. */
-    async day(cycleDay: number, tier: Tier) {
+    /** One day of the menu cycle, grouped by meal slot, with each dish's totals per plan at a size. */
+    async day(cycleDay: number, size?: string) {
       const dishes = await db.all<{ id: string; code: string; category: string | null; option: string; name: string; veg: number; region: string | null; description: string | null }>(
         sql`SELECT id, code, category, option, name, veg, region, description FROM dishes WHERE organization_id = ${org} AND cycle_day = ${cycleDay} AND active = 1 ORDER BY option`,
       );
       const ofDay = sql`IN (SELECT id FROM dishes WHERE organization_id = ${org} AND cycle_day = ${cycleDay})`;
       const [lines, p, links, categories] = await Promise.all([linesFor(sql`r.dish_id ${ofDay}`), portions(), planLinks(sql`l.dish_id ${ofDay}`), categoryOptions(db, org)]);
+      const key = resolveSize(p.active, size);
       return SLOTS.map((s) => ({
         ...s,
         label: categories.find((c) => c.key === s.key)?.label ?? s.label,
         dishes: dishes
           .filter((d) => d.category === s.key)
-          .map((d): DishRow => ({ id: d.id, code: d.code, option: d.option, name: d.name, veg: Boolean(d.veg), region: d.region, description: d.description, byPlan: byPlan(lines, p, d, tier, links.get(d.id) ?? []) })),
+          .map((d): DishRow => ({ id: d.id, code: d.code, option: d.option, name: d.name, veg: Boolean(d.veg), region: d.region, description: d.description, byPlan: byPlan(lines, p, d, key, links.get(d.id) ?? []) })),
       }));
     },
 
-    async dish(code: string, tier: Tier): Promise<DishDetail | null> {
+    async dish(code: string, size?: string): Promise<DishDetail | null> {
       const [d] = await db.all<{ id: string; code: string; cycle_day: number; slot: string; category: string | null; option: string; name: string; veg: number; region: string | null; description: string | null; image: string | null; active: number }>(
         sql`SELECT * FROM dishes WHERE organization_id = ${org} AND code = ${code}`,
       );
@@ -230,10 +234,11 @@ export function createKitchenService(db: CrmDb, org: string) {
         veg: Boolean(d.veg),
         region: d.region,
         description: d.description,
-        byPlan: byPlan(lines, p, d, tier, planKeys),
+        byPlan: byPlan(lines, p, d, resolveSize(p.active, size), planKeys),
         lines: lines.map((l) => {
-          const at = (t: Tier) => p.grams(l.grams_m / 10, t, l.plan_key, d.category);
-          return { planKey: l.plan_key, role: l.role, ingredientId: l.ingredient_id, ingredient: l.ing_name, grams: l.grams_m / 10, gramsS: at("S"), gramsM: at("M"), gramsL: at("L") };
+          const base = l.grams_m / 10;
+          const grams = Object.fromEntries(p.active.map((s) => [s.key, p.grams(base, s.key, l.plan_key, d.category)]));
+          return { planKey: l.plan_key, role: l.role, ingredientId: l.ingredient_id, ingredient: l.ing_name, base, grams };
         }),
       };
     },

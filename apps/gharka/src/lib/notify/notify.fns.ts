@@ -9,6 +9,7 @@ import { createReminderService } from "./reminders";
 import { addBlockSchema, emailListSchema, remindersSchema, removeBlockSchema, saveTemplateSchema, templateEventSchema, unsubscribedSchema } from "./schemas";
 import { createTemplateService } from "./template-service";
 import { createSuppressionService, suppressionClient } from "./suppressions";
+import { logMail } from "../subscribe/account/marketing";
 
 export const emailsFn = createServerFn({ method: "GET" })
   .validator(validate(emailListSchema))
@@ -31,18 +32,24 @@ export const unsubscribedFn = createServerFn({ method: "GET" })
 export const removeBlockFn = createServerFn({ method: "POST" })
   .validator(validate(removeBlockSchema))
   .handler(({ data }) =>
-    refusing(WRITE("notification:write"), async () => {
+    refusing(WRITE("notification:write"), async (actor) => {
       const client = await suppressionClient(env);
-      return client ? createSuppressionService(client).remove(data.email, data.reason) : NOT_SET_UP;
+      if (!client) return NOT_SET_UP;
+      const res = await createSuppressionService(client).remove(data.email, data.reason);
+      if (res.ok) await logMail(depsFor(env).db, actor.organizationId, actor.userId, data.email, "marketing.staff_unblock");
+      return res;
     }),
   );
 
 export const addBlockFn = createServerFn({ method: "POST" })
   .validator(validate(addBlockSchema))
   .handler(({ data }) =>
-    refusing(WRITE("notification:write"), async () => {
+    refusing(WRITE("notification:write"), async (actor) => {
       const client = await suppressionClient(env);
-      return client ? createSuppressionService(client).add(data.email) : NOT_SET_UP;
+      if (!client) return NOT_SET_UP;
+      const res = await createSuppressionService(client).add(data.email);
+      if (res.ok) await logMail(depsFor(env).db, actor.organizationId, actor.userId, data.email, "marketing.staff_block");
+      return res;
     }),
   );
 

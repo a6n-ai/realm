@@ -5,6 +5,8 @@ import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { ConsoleLink } from "@foundry/ui/admin/router";
 import { Button } from "@foundry/ui/admin/button";
 import { Checkbox } from "@foundry/ui/admin/checkbox";
+import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
+import { confirmAction } from "@foundry/ui/admin/run-action";
 import { Choice } from "../../../../../components/customers/forms";
 import { Input } from "@foundry/ui/admin/input";
 import { Textarea } from "@foundry/ui/admin/textarea";
@@ -18,8 +20,9 @@ import { Panel } from "@foundry/ui/admin/panel";
 import { ListToolbar } from "../../../../../components/page/list-toolbar";
 import { filterRows, listSearch, usePaged } from "../../../../../components/page/paging";
 import { RowActions, StatusBadge } from "../../../../../components/page/row-actions";
-import { catalogPlansFn, createPlanFn, setActiveFn, updatePlanFn } from "../../../../../lib/catalog/catalog.fns";
-import type { StaffPlanRow } from "../../../../../lib/catalog/service";
+import { catalogPlansFn, createPlanFn, deletePlanFn, setActiveFn, updatePlanFn } from "../../../../../lib/catalog/catalog.fns";
+import type { CategoryRow, StaffPlanRow } from "../../../../../lib/catalog/service";
+import type { PortionSize } from "../../../../../lib/portion-sizes/service";
 import { errorText } from "../../../../../lib/error-copy";
 
 export const Route = createFileRoute("/app/staff/kitchen/catalog/plans")({
@@ -38,18 +41,19 @@ export const Route = createFileRoute("/app/staff/kitchen/catalog/plans")({
   component: PlansPage,
 });
 
-const n = (v: number | null) => (v === null ? "—" : v.toLocaleString("en-US"));
-
 function PlansPage() {
   const data = Route.useLoaderData();
   const search = Route.useSearch();
+  const router = useRouter();
   const [editing, setEditing] = useState<StaffPlanRow | "new" | null>(null);
+  const [deleting, setDeleting] = useState<StaffPlanRow | null>(null);
   const paged = usePaged(filterRows(data?.plans ?? [], search, (p) => [p.name, p.description], { status: (p, v) => p.active === (v === "active") }));
   if (!data) return <DeniedState />;
+
   return (
     <div className="grid gap-2 pb-8">
       <p className="px-4 text-sm text-muted-foreground">
-        Daily targets for the Small / Medium / Large portions. Prices are set on{" "}
+        Each plan's categories, portion sizes and daily targets. Prices are set on{" "}
         <ConsoleLink to="/app/staff/kitchen/catalog/meal-sizes" className={LINK}>
           Meal sizes
         </ConsoleLink>
@@ -76,36 +80,53 @@ function PlansPage() {
                 <span className="hidden max-w-md truncate text-xs font-normal text-muted-foreground sm:block">{p.description}</span>
               </span>
             ) },
-            { header: "kcal S / M / L", numeric: true, secondary: true, cell: (p) => `${n(p.kcal.S)} / ${n(p.kcal.M)} / ${n(p.kcal.L)}` },
-            { header: "Protein S / M / L", numeric: true, secondary: true, cell: (p) => `${n(p.protein.S)} / ${n(p.protein.M)} / ${n(p.protein.L)} g` },
+            { header: "Sizes", secondary: true, cell: (p) => p.sizes.map((s) => s.name).join(", ") || "—" },
             { header: "Status", cell: (p) => <StatusBadge active={p.active} /> },
             ...(data.canEdit
-              ? [{ header: "Actions", numeric: true, cell: (p: StaffPlanRow) => <RowActions noun="plan" active={p.active} onEdit={() => setEditing(p)} setActive={(active) => setActiveFn({ data: { kind: "plan", id: p.id, active } })} /> }]
+              ? [{ header: "Actions", numeric: true, cell: (p: StaffPlanRow) => <RowActions noun="plan" active={p.active} onEdit={() => setEditing(p)} onDelete={() => setDeleting(p)} setActive={(active) => setActiveFn({ data: { kind: "plan", id: p.id, active } })} /> }]
               : []),
           ]}
         />
       </Panel>
       <Pager page={paged.page} pages={paged.pages} />
-      {editing ? <PlanDialog key={editing === "new" ? "new" : editing.id} plan={editing === "new" ? null : editing} plans={data.plans} onClose={() => setEditing(null)} /> : null}
+      {editing ? <PlanDialog key={editing === "new" ? "new" : editing.id} plan={editing === "new" ? null : editing} plans={data.plans} sizes={data.sizes} categories={data.categories} onClose={() => setEditing(null)} /> : null}
+      {deleting ? (
+        <ConfirmDialog
+          open
+          onOpenChange={(open) => !open && setDeleting(null)}
+          title={`Delete ${deleting.name}?`}
+          description="Its dish links and recipes are deleted too. A plan with meal sizes or orders cannot be deleted, only retired."
+          confirmLabel="Delete plan"
+          onConfirm={() => confirmAction(() => deletePlanFn({ data: { id: deleting.id } }), "Plan deleted", () => router.invalidate(), errorText)}
+        />
+      ) : null}
     </div>
   );
 }
 
-const TIERS = [
-  ["S", "Small"],
-  ["M", "Medium"],
-  ["L", "Large"],
-] as const;
-
 // `plan` is null for a new one.
-function PlanDialog({ plan, plans, onClose }: { plan: StaffPlanRow | null; plans: StaffPlanRow[]; onClose: () => void }) {
+function PlanDialog({ plan, plans, sizes, categories, onClose }: { plan: StaffPlanRow | null; plans: StaffPlanRow[]; sizes: PortionSize[]; categories: CategoryRow[]; onClose: () => void }) {
   const [name, setName] = useState(plan?.name ?? "");
   const [description, setDescription] = useState(plan?.description ?? "");
   const [image, setImage] = useState(plan?.image ?? "");
-  const [kcal, setKcal] = useState({ S: String(plan?.kcal.S ?? ""), M: String(plan?.kcal.M ?? ""), L: String(plan?.kcal.L ?? "") });
-  const [protein, setProtein] = useState({ S: String(plan?.protein.S ?? ""), M: String(plan?.protein.M ?? ""), L: String(plan?.protein.L ?? "") });
+  // A switched-off size shows only while the plan ticks it, so it can be unticked.
+  const options = sizes.filter((s) => s.active || plan?.sizes.some((t) => t.key === s.key));
+  const [targets, setTargets] = useState(() =>
+    Object.fromEntries(
+      options.map((s) => {
+        const saved = plan?.sizes.find((t) => t.key === s.key);
+        // A new plan starts with every size ticked.
+        return [s.key, { on: plan ? Boolean(saved) : true, kcal: String(saved?.kcal ?? ""), protein: String(saved?.protein ?? "") }];
+      }),
+    ),
+  );
+  const set = (key: string, patch: Partial<(typeof targets)[string]>) => setTargets({ ...targets, [key]: { ...targets[key], ...patch } });
   const [vegOnly, setVegOnly] = useState(false);
   const [copyFrom, setCopyFrom] = useState(plans.find((p) => p.active)?.id ?? "none");
+  // Null until touched: a new plan then follows the plan it copies.
+  const [picked, setPicked] = useState<string[] | null>(null);
+  const ticked = picked ?? (plan ?? plans.find((p) => p.id === copyFrom))?.categories ?? categories.map((c) => c.key);
+  const categoryChoices = categories.filter((c) => c.active || plan?.categories.includes(c.key));
   // An empty protein box is "not set", never 0.
   const grams = (v: string) => (v === "" ? null : Number(v));
   return (
@@ -117,9 +138,11 @@ function PlanDialog({ plan, plans, onClose }: { plan: StaffPlanRow | null; plans
           name,
           description: description || undefined,
           image: image.trim(),
-          kcal: { S: Number(kcal.S), M: Number(kcal.M), L: Number(kcal.L) },
-          protein: { S: grams(protein.S), M: grams(protein.M), L: grams(protein.L) },
+          sizes: options.filter((s) => targets[s.key].on).map((s) => ({ key: s.key, kcal: Number(targets[s.key].kcal), protein: grams(targets[s.key].protein) })),
+          categoryKeys: categories.length ? ticked : undefined,
         };
+        if (fields.categoryKeys && !fields.categoryKeys.length) return Promise.resolve({ ok: false as const, code: "invalid", message: "Tick at least one category." });
+        if (!fields.sizes.length) return Promise.resolve({ ok: false as const, code: "invalid", message: "Tick at least one size." });
         return plan ? updatePlanFn({ data: { id: plan.id, ...fields } }) : createPlanFn({ data: { ...fields, vegOnly, copyFromPlanId: copyFrom === "none" ? undefined : copyFrom } });
       }}
       success={plan ? "Plan saved" : "Plan added"}
@@ -134,18 +157,41 @@ function PlanDialog({ plan, plans, onClose }: { plan: StaffPlanRow | null; plans
       <Field id="pln-image" label="Picture link (optional, https)">
         <Input id="pln-image" type="url" inputMode="url" maxLength={2000} placeholder="https://" value={image} onChange={(e) => setImage(e.target.value)} />
       </Field>
-      <div className="grid grid-cols-3 gap-4">
-        {TIERS.map(([t, label]) => (
-          <Field key={t} id={`pln-kcal-${t}`} label={`${label} kcal`}>
-            <Input id={`pln-kcal-${t}`} type="number" inputMode="numeric" min={1} step={1} required value={kcal[t]} onChange={(e) => setKcal({ ...kcal, [t]: e.target.value })} />
-          </Field>
+      {categoryChoices.length ? (
+        <fieldset>
+          <legend className="mb-2 text-sm font-medium">Categories</legend>
+          <div className="flex flex-wrap gap-x-4 gap-y-2">
+            {categoryChoices.map((c) => (
+              <label key={c.key} className="flex items-center gap-2 text-sm">
+                <Checkbox checked={ticked.includes(c.key)} onCheckedChange={(v) => setPicked(v === true ? [...ticked, c.key] : ticked.filter((k) => k !== c.key))} />
+                {c.label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
+      <fieldset className="grid gap-3">
+        <legend className="mb-2 text-sm font-medium">Portion sizes</legend>
+        {options.map((s) => (
+          <div key={s.key} className="grid gap-2">
+            <label className="flex items-center gap-2 text-sm">
+              <Checkbox checked={targets[s.key].on} onCheckedChange={(v) => set(s.key, { on: v === true })} />
+              {s.name}
+              {s.active ? null : <span className="text-muted-foreground">(switched off)</span>}
+            </label>
+            {targets[s.key].on ? (
+              <div className="grid grid-cols-2 gap-4">
+                <Field id={`pln-kcal-${s.key}`} label={`${s.name} kcal`}>
+                  <Input id={`pln-kcal-${s.key}`} type="number" inputMode="numeric" min={1} step={1} required value={targets[s.key].kcal} onChange={(e) => set(s.key, { kcal: e.target.value })} />
+                </Field>
+                <Field id={`pln-protein-${s.key}`} label={`${s.name} protein, g`}>
+                  <Input id={`pln-protein-${s.key}`} type="number" inputMode="numeric" min={0} step={1} value={targets[s.key].protein} onChange={(e) => set(s.key, { protein: e.target.value })} />
+                </Field>
+              </div>
+            ) : null}
+          </div>
         ))}
-        {TIERS.map(([t, label]) => (
-          <Field key={t} id={`pln-protein-${t}`} label={`${label} protein, g`}>
-            <Input id={`pln-protein-${t}`} type="number" inputMode="numeric" min={0} step={1} value={protein[t]} onChange={(e) => setProtein({ ...protein, [t]: e.target.value })} />
-          </Field>
-        ))}
-      </div>
+      </fieldset>
       {plan ? null : (
         <>
           <Field id="pln-copy" label="Start with the dishes and recipes of">

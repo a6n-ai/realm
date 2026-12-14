@@ -5,6 +5,8 @@ const calls = vi.hoisted(() => [] as string[]);
 const pushBlocks = vi.hoisted(() => vi.fn());
 const handleResubscribe = vi.hoisted(() => vi.fn());
 const campaignConfig = vi.hoisted(() => vi.fn());
+const auditEmailBlock = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/notifications/block-audit", () => ({ auditEmailBlock }));
 vi.mock("@/db/client", () => ({ db: {} }));
 vi.mock("@/lib/relay/blocks", () => ({ pushBlocks }));
 vi.mock("@/lib/notifications/campaign-config", () => ({ campaignConfig }));
@@ -41,11 +43,13 @@ describe("confirmResubscribe", () => {
   it("rejects a bad token without touching Relay or the local table", async () => {
     expect(await confirmResubscribe(ADDRESS, "00")).toBe("invalid");
     expect(calls).toEqual([]);
+    expect(auditEmailBlock).not.toHaveBeenCalled();
   });
 
   it("pushes pending blocks, tells Relay, then updates the local table", async () => {
     expect(await confirmResubscribe(ADDRESS, TOKEN)).toBe("done");
     expect(calls).toEqual(["push", "relay", "local"]);
+    expect(auditEmailBlock).toHaveBeenCalledWith(ADDRESS, "delete", "customer");
     expect(resubscribe).toHaveBeenCalledWith({ email: "back@example.test", from: "news@example.test" });
   });
 

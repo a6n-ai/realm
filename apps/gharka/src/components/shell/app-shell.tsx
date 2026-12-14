@@ -1,5 +1,5 @@
 import { activeItem, type NavGroup, type NavItem } from "@foundry/ui/admin/nav";
-import { ConsoleLink, useConsoleRouter } from "@foundry/ui/admin/router";
+import { ConsoleLink } from "@foundry/ui/admin/router";
 import {
   Sidebar,
   SidebarContent,
@@ -15,6 +15,8 @@ import {
   SidebarRail,
   useSidebar,
 } from "@foundry/ui/sidebar";
+// The sidebar answers the click, so it reads the location being loaded, not the router adapter's rendered path.
+import { useLocation } from "@tanstack/react-router";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { Fragment, type ReactNode, useEffect, useState } from "react";
 import { SECTION_ICONS } from "../nav";
@@ -30,7 +32,7 @@ function Panel({ children }: { children: ReactNode }) {
 }
 
 function CloseOnNavigate() {
-  const pathname = useConsoleRouter().usePathname();
+  const pathname = useLocation().pathname;
   const { setOpenMobile } = useSidebar();
   useEffect(() => setOpenMobile(false), [pathname, setOpenMobile]);
   return null;
@@ -53,7 +55,7 @@ function Row({ item, current }: { item: NavItem; current: boolean }) {
 // Vercel's way: the sidebar is one flat list. A group is a row that swaps the list for its own pages, with a
 // row back. It follows the current page until the user moves in or out; changing page drops that choice.
 function Nav({ groups, active }: { groups: NavGroup[]; active?: NavItem }) {
-  const pathname = useConsoleRouter().usePathname();
+  const pathname = useLocation().pathname;
   const [chosen, setChosen] = useState<string | null | undefined>(undefined);
   // The group last left, so focus returns to its row.
   const [left, setLeft] = useState<string>();
@@ -137,7 +139,7 @@ export function AppShell({
   userMenu: ReactNode;
   children: ReactNode;
 }) {
-  const active = activeItem(nav, useConsoleRouter().usePathname());
+  const active = activeItem(nav, useLocation().pathname);
   // The last unlabelled group (Settings, Organization) sits at the foot of the sidebar, under the clock.
   const bottom = nav.length > 1 && !nav.at(-1)?.label ? nav.at(-1) : undefined;
   const main = bottom ? nav.slice(0, -1) : nav;

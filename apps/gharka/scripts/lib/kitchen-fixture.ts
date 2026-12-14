@@ -24,6 +24,10 @@ export const sheets: Sheets = {
     ["Plan", "Tier", "Target kcal", "Target protein"],
     ["BALANCED", "M", 2000, 100, 1],
     ["VEGETARIAN", "M", 2000, 100, 1],
+    ["BALANCED", "S", 1700, 85],
+    ["BALANCED", "L", 2300, 115],
+    ["VEGETARIAN", "S", 1700, 85],
+    ["VEGETARIAN", "L", 2300, 115],
   ],
   Ingredients: [
     ["Ingredient Master"],

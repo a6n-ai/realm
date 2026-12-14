@@ -52,6 +52,20 @@ test("a finished offer does not block the next one", async () => {
 });
 
 test("a target must be this kitchen's", async () => {
-  expect(await svc().save(input({ kind: "delivery", minDays: undefined, targetId: "frq_nope" }), owner)).toEqual({ ok: false, code: "not_found" });
+  expect(await svc().save(input({ kind: "delivery", minDays: undefined, targetId: "dur_nope" }), owner)).toEqual({ ok: false, code: "not_found" });
   expect(await svc().save(input({ kind: "meal_size", minDays: undefined, targetId: "msz_nope" }), owner)).toEqual({ ok: false, code: "not_found" });
+});
+
+test("an order period discount targets this kitchen's period", async () => {
+  const add = (id: string, org: string) =>
+    env.DB.prepare("insert into duration_packages (id, created_at, updated_at, organization_id, label) values (?, 0, 0, ?, ?)").bind(id, org, id);
+  await env.DB.batch([
+    env.DB.prepare("delete from duration_packages"),
+    env.DB.prepare("insert or ignore into organizations (id, name, slug, created_at) values ('org_other', 'Other', 'other', 0)"),
+    add("dur_mine", TEST_ORG),
+    add("dur_theirs", "org_other"),
+  ]);
+  const target = (targetId: string) => svc().save(input({ kind: "delivery", minDays: undefined, targetId }), owner);
+  expect(await target("dur_theirs")).toEqual({ ok: false, code: "not_found" });
+  expect((await target("dur_mine")).ok).toBe(true);
 });

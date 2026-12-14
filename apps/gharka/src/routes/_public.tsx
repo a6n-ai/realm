@@ -57,7 +57,7 @@ function PublicLayout() {
       </a>
       {promos.bar ? <PromoBar promo={promos.bar} /> : null}
       <SiteHeader
-        login={login}
+        login={onPlan ? undefined : login}
         refer={Boolean(offer)}
         link={({ to, hash, className, children, onClick, ...rest }) => (
           <Link to={to} hash={hash} activeOptions={{ includeHash: true, exact: to === "/refer" }} className={className} onClick={onClick} {...rest}>

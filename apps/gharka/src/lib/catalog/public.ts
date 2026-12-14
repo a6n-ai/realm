@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
-import { round, type Tier, totals } from "../kitchen/nutrition";
+import { round, totals } from "../kitchen/nutrition";
 import { allMeals } from "../subscribe/choices";
 import { publicOffer } from "../subscribe/public";
 import { createCatalogService } from "./service";
@@ -157,14 +157,15 @@ export async function publicDish(db: CrmDb, org: string, slug: string): Promise<
 }
 
 /** `priceAed` and `kcal` are with every meal picked; `fromAed` is the cheapest pick. All per delivery day. */
-export type PublicSize = { id: string; name: string; tier: Tier; meals: string[]; priceAed: number; fromAed: number; kcal: [number, number] };
+export type PublicSize = { id: string; name: string; tier: string; sizeName: string; scale: number; meals: string[]; priceAed: number; fromAed: number; kcal: [number, number] };
 export type PublicPlan = {
   key: string;
   name: string;
   description: string | null;
   image: string | null;
-  kcal: Record<Tier, number>;
-  protein: Record<Tier, number | null>;
+  /** Daily targets by portion size key. */
+  kcal: Record<string, number>;
+  protein: Record<string, number | null>;
   fromAed: number | null;
   sizes: PublicSize[];
 };
@@ -174,19 +175,22 @@ export async function publicPlans(db: CrmDb, org: string, now: () => number = Da
   const [offer, rows] = await Promise.all([publicOffer(db, org, now), createCatalogService(db, org).staffPlans()]);
   return rows
     .filter((p) => p.active)
-    .map(({ key, name, description, image, kcal, protein }) => {
+    .map(({ key, name, description, image, sizes: targets }) => {
       const sizes = offer.sizes
         .filter((s) => s.planKey === key)
         .map((s) => ({
           id: s.id,
           name: s.name,
           tier: s.tier,
+          sizeName: s.sizeName,
+          scale: s.scale,
           meals: s.times.map((t) => t.label),
           priceAed: s.priceAed,
           fromAed: Math.min(...Object.values(s.prices)),
           kcal: s.kcal[allMeals(s)] ?? [0, 0],
-        }))
-        .sort((a, b) => "SML".indexOf(a.tier) - "SML".indexOf(b.tier));
+        }));
+      const kcal = Object.fromEntries(targets.map((t) => [t.key, t.kcal]));
+      const protein = Object.fromEntries(targets.map((t) => [t.key, t.protein]));
       return { key, name, description, image, kcal, protein, sizes, fromAed: sizes.length ? Math.min(...sizes.map((s) => s.fromAed)) : null };
     });
 }

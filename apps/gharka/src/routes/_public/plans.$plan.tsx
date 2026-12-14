@@ -20,9 +20,10 @@ export const Route = createFileRoute("/_public/plans/$plan")({
     if (!loaderData) return {};
     const { plan, publicUrl, total } = loaderData;
     const price = plan.fromAed === null ? "" : ` Fewer meals from AED ${plan.fromAed} a day.`;
+    const sizes = new Intl.ListFormat("en-GB").format(new Set(plan.sizes.map((s) => s.sizeName)));
     const head = pageHead({
       title: `${plan.name} meal plan in Dubai - Gharka`,
-      description: `${plan.name} Indian meal plan delivered daily in Dubai: ${total} dishes, small, medium and large.${price}`,
+      description: `${plan.name} Indian meal plan delivered daily in Dubai: ${total} dishes${sizes && `, ${sizes}`}.${price}`,
       path: `/plans/${plan.key}`,
       publicUrl,
     });

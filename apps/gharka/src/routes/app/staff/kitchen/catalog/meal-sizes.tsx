@@ -20,11 +20,9 @@ import { ActionButton, RowActions, StatusBadge } from "../../../../../components
 import { createMealSizeFn, mealSizesFn, setActiveFn, updateMealSizeFn } from "../../../../../lib/catalog/catalog.fns";
 import type { MealSizeOptions, MealSizeRow } from "../../../../../lib/catalog/service";
 import { errorText } from "../../../../../lib/error-copy";
-import { PORTION_OF, PORTIONS } from "../../../../../lib/plan-builder";
 
 // Plan, portion and price sit in the same columns as category, meal time and GU under them.
 const FORM_COLUMNS = "grid grid-cols-2 items-end gap-2 sm:grid-cols-[1fr_1fr_5rem_2.25rem]";
-const portionLabel = (tier: MealSizeRow["tier"]) => PORTIONS.find((p) => p.id === PORTION_OF[tier])!.label;
 
 export const Route = createFileRoute("/app/staff/kitchen/catalog/meal-sizes")({
   validateSearch: (s: Record<string, unknown>) => listSearch(s, "plan", "portion", "status"),
@@ -67,7 +65,7 @@ function MealSizesPage() {
         placeholder="Search meal sizes"
         facets={[
           { key: "plan", label: "Plan", options: data.plans.map((p) => ({ value: p.key, label: p.name })) },
-          { key: "portion", label: "Portion", options: (["S", "M", "L"] as const).map((t) => ({ value: t, label: portionLabel(t) })) },
+          { key: "portion", label: "Portion", options: [...new Map(data.mealSizes.map((m) => [m.tier, m.sizeName]))].map(([value, label]) => ({ value, label })) },
           { key: "status", label: "Status", options: [{ value: "active", label: "Active" }, { value: "retired", label: "Retired" }] },
         ]}
       >
@@ -91,7 +89,7 @@ function MealSizesPage() {
                 {m.description ? <span className="text-xs font-normal text-muted-foreground">{m.description}</span> : null}
               </span>
             ) },
-            { header: "Plan", cell: (m) => `${m.planName} · ${portionLabel(m.tier)}` },
+            { header: "Plan", cell: (m) => `${m.planName} · ${m.sizeName}` },
             { header: "GU per meal", secondary: true, cell: (m) => <span className="block min-w-48 whitespace-normal">{m.items.map((i) => `${i.label} ${i.gu}`).join(" · ")}</span> },
             { header: "kcal a day", numeric: true, secondary: true, cell: (m) => `${m.kcalMin} to ${m.kcalMax}` },
             { header: "Base price", numeric: true, secondary: true, cell: (m) => aed(m.priceAed) },
@@ -100,7 +98,7 @@ function MealSizesPage() {
               ? [{ header: "Actions", numeric: true, cell: (m: MealSizeRow) => (
                   <span className="flex items-center justify-end gap-1">
                     {canDiscount ? (
-                      <ActionButton tip="Add discount" aria-label={`Add discount for ${m.name}`} render={<ConsoleLink to="/app/staff/discounts" search={{ add: "meal_size", target: m.id }} />}>
+                      <ActionButton tip="Add discount" aria-label={`Add discount for ${m.name}`} render={<ConsoleLink to="/app/staff/kitchen/catalog/discounts" search={{ add: "meal_size", target: m.id }} />}>
                         <TicketPercentIcon />
                       </ActionButton>
                     ) : null}
@@ -123,7 +121,7 @@ function MealSizeDialog({ size, options, onClose }: { size: MealSizeRow | null; 
   const [name, setName] = useState(size?.name ?? "");
   const [description, setDescription] = useState(size?.description ?? "");
   const [planId, setPlanId] = useState(size?.planId ?? "");
-  const [tier, setTier] = useState<MealSizeRow["tier"] | "">(size?.tier ?? "");
+  const [tier, setTier] = useState(size?.tier ?? "");
   const [price, setPrice] = useState(size ? String(size.priceAed) : "");
   const [active, setActive] = useState(size?.active ?? true);
   const [items, setItems] = useState(() =>
@@ -134,10 +132,12 @@ function MealSizeDialog({ size, options, onClose }: { size: MealSizeRow | null; 
     return options.categories.filter((c) => c.planKeys.includes(planKey ?? ""));
   };
   const linked = categoriesOf(planId);
+  const sizesOf = (id: string) => options.plans.find((p) => p.id === id)?.sizes ?? [];
   const unused = linked.filter((c) => !items.some((i) => i.category === c.key));
   const set = (key: number, patch: Partial<(typeof items)[number]>) => setItems((rows) => rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const pickPlan = (id: string) => {
     setPlanId(id);
+    if (!sizesOf(id).some((s) => s.key === tier)) setTier("");
     const keys = categoriesOf(id).map((c) => c.key);
     setItems((rows) => rows.map((r) => (keys.includes(r.category) ? r : { ...r, category: "" })));
   };
@@ -176,7 +176,7 @@ function MealSizeDialog({ size, options, onClose }: { size: MealSizeRow | null; 
           <Choice id="ms-plan" value={planId} placeholder="Plan" onChange={pickPlan} options={options.plans.filter((p) => p.active || p.id === size?.planId).map((p) => ({ value: p.id, label: p.name }))} />
         </Field>
         <Field id="ms-portion" label="Portion">
-          <Choice id="ms-portion" value={tier} placeholder="Portion" onChange={setTier} options={(["S", "M", "L"] as const).map((t) => ({ value: t, label: portionLabel(t) }))} />
+          <Choice id="ms-portion" value={tier} placeholder="Portion" disabled={!planId} onChange={setTier} options={sizesOf(planId).map((s) => ({ value: s.key, label: s.name }))} />
         </Field>
         <div className="col-span-2">
           <Field id="ms-price" label="Price, AED a day">
@@ -185,6 +185,9 @@ function MealSizeDialog({ size, options, onClose }: { size: MealSizeRow | null; 
         </div>
       </div>
       <div className="grid gap-3">
+        <p className="text-xs text-muted-foreground">
+          GU (Gharka unit) is how much of an item the meal has: 1 GU is one snack-sized portion. It sets the cooked grams and calories, not the price.
+        </p>
         {items.map((i, n) => (
           <div key={i.key} role="group" aria-label={`Item ${n + 1}`} className={FORM_COLUMNS}>
             <Field id={`ms-category-${i.key}`} label="Category">
@@ -201,6 +204,12 @@ function MealSizeDialog({ size, options, onClose }: { size: MealSizeRow | null; 
             <ActionButton type="button" tip="Remove item" className="justify-self-end" aria-label={`Remove item ${n + 1}`} disabled={items.length === 1} onClick={() => setItems(items.filter((r) => r.key !== i.key))}>
               <Trash2Icon />
             </ActionButton>
+            {(() => {
+              const category = options.categories.find((c) => c.key === i.category);
+              if (!category || !(Number(i.gu) > 0)) return null;
+              const servings = Math.round(Number(i.gu) * category.servingsPerGu * 100) / 100;
+              return <p className="col-span-full text-xs text-muted-foreground">{`${i.gu} GU of ${category.label} = ${servings} ${servings === 1 ? "serving" : "servings"}`}</p>;
+            })()}
           </div>
         ))}
         <Button type="button" variant="outline" className="justify-self-start" prefix={<PlusIcon />} disabled={!unused.length || items.length >= 20}

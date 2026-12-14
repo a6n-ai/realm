@@ -1,7 +1,7 @@
 import { z } from "zod";
+import { sizeKeySchema } from "../portion-sizes/schemas";
 
-export const tierSchema = z.enum(["S", "M", "L"]);
-export const dishCodeSchema = z.object({ code: z.string().trim().min(1).max(32), tier: tierSchema });
+export const dishCodeSchema = z.object({ code: z.string().trim().min(1).max(32), tier: sizeKeySchema.optional() });
 export const updateIngredientSchema = z.object({
   id: z.string().min(1).max(64),
   buyAedPerKg: z.number().min(0).max(10_000),
@@ -26,7 +26,18 @@ export const editIngredientSchema = ingredientSchema.extend({ id: z.string().min
 // URL search params for the week screen and the day list. No date means today.
 export const kitchenSearch = z.object({ date: z.iso.date().optional().catch(undefined) });
 
+// The day list's tabs; no view means the ordered meal plans table.
+export const LABEL_VIEWS = ["orders", "kitchen"] as const;
+export type LabelView = (typeof LABEL_VIEWS)[number];
+export const LABEL_SORTS = ["slot", "customer", "area", "plan"] as const;
+export type LabelSort = (typeof LABEL_SORTS)[number];
+export const labelsSearch = kitchenSearch.extend({
+  view: z.enum(LABEL_VIEWS).optional().catch(undefined),
+  q: z.string().max(100).optional().catch(undefined),
+  sort: z.enum(LABEL_SORTS).optional().catch(undefined),
+});
+
 // `from` is set by the Dishes list, `date` by the week screen, so the dish page can lead back.
-export const dishSearch = kitchenSearch.extend({ tier: tierSchema.catch("M"), from: z.literal("dishes").optional().catch(undefined) });
+export const dishSearch = kitchenSearch.extend({ tier: sizeKeySchema.optional().catch(undefined), from: z.literal("dishes").optional().catch(undefined) });
 
 export const publicMenuSchema = z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) });

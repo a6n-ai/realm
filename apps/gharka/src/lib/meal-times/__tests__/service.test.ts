@@ -33,7 +33,7 @@ test("lists the kitchen's meal times in order, switched-off ones too", async () 
 test("the fixed daily cost is packaging, delivery and labour in fils; missing is 0", async () => {
   expect(await svc().fixedFils()).toBe(0);
   await env.DB.prepare("insert into kitchen_settings (id, created_at, updated_at, organization_id, data) values ('kst_1', 0, 0, ?, ?)")
-    .bind(TEST_ORG, JSON.stringify({ packagingPerDay: 5.5, deliveryPerDay: 10, tierS: 0.85 })).run();
+    .bind(TEST_ORG, JSON.stringify({ packagingPerDay: 5.5, deliveryPerDay: 10, wastePct: 0.05 })).run();
   expect(await svc().fixedFils()).toBe(1550);
 });
 
@@ -74,9 +74,9 @@ test("saving the daily costs keeps the other settings and creates a missing row"
   const costs = { packagingPerDay: 1.5, deliveryPerDay: 2, labourPerDay: 0 };
   expect(await svc().saveCosts(costs, owner)).toEqual({ ok: true });
   expect(await stored()).toEqual(costs);
-  await env.DB.prepare("update kitchen_settings set data = ?").bind(JSON.stringify({ tierS: 0.85 })).run();
+  await env.DB.prepare("update kitchen_settings set data = ?").bind(JSON.stringify({ wastePct: 0.05 })).run();
   expect(await svc().saveCosts(costs, owner)).toEqual({ ok: true });
-  expect(await stored()).toEqual({ tierS: 0.85, ...costs });
+  expect(await stored()).toEqual({ wastePct: 0.05, ...costs });
   expect(await svc().fixedFils()).toBe(350);
   expect(await svc().saveCosts({ ...costs, labourPerDay: 1000.01 }, owner)).toEqual({ ok: false, code: "invalid" });
   expect(await audits("kitchen.costs")).toBe(2);
@@ -87,7 +87,7 @@ test("the settings read gives costs, the cycle and the longest cycle the dishes 
 });
 
 test("the menu cycle length stops at the highest cycle day of an active dish", async () => {
-  await seedSettings({ tierS: 0.85 });
+  await seedSettings({ wastePct: 0.05 });
   await seedDish(14);
   await seedDish(20, 0);
   expect(await svc().saveMenuCycle({ cycleStart: "2026-09-01", menuCycleDays: 15 }, owner)).toEqual({ ok: false, code: "invalid" });
@@ -95,7 +95,7 @@ test("the menu cycle length stops at the highest cycle day of an active dish", a
   expect(await svc().saveMenuCycle({ cycleStart: "2026-02-30", menuCycleDays: 7 }, owner)).toEqual({ ok: false, code: "invalid" });
   expect(await audits("kitchen.menu_cycle")).toBe(0);
   expect(await svc().saveMenuCycle({ cycleStart: "2026-10-01", menuCycleDays: 7 }, owner)).toEqual({ ok: true });
-  expect(await stored()).toEqual({ tierS: 0.85, cycleStart: "2026-10-01", menuCycleDays: 7 });
+  expect(await stored()).toEqual({ wastePct: 0.05, cycleStart: "2026-10-01", menuCycleDays: 7 });
   expect(await svc().settings()).toMatchObject({ cycleStart: "2026-10-01", menuCycleDays: 7, maxCycleDays: 14 });
   expect(await audits("kitchen.menu_cycle")).toBe(1);
 });

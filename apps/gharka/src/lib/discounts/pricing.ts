@@ -4,7 +4,7 @@ import type { DiscountKind } from "./schemas";
 /** pct is percent x100 (1000 = 10%); amount is fils off each delivery day. Pure, so the New order form previews the server's price. */
 export type DiscountRule = { label: string; kind?: DiscountKind; targetId?: string | null; minDays: number; pct: number; amount?: number | null };
 export type PriceContext = {
-  frequencyId?: string;
+  periodId?: string;
   mealSizeId?: string;
   /** The most all rules together may take off, percent x100. */
   maxPct?: number | null;
@@ -14,8 +14,8 @@ export type PriceContext = {
 export function priceOrder(pricePerDay: number, days: number, rules: readonly DiscountRule[], ctx: PriceContext = {}) {
   const gross = pricePerDay * days;
   const matched = applicableRules(
-    // An order with no frequency has none to reward.
-    rules.filter((r) => r.kind !== "delivery" || ctx.frequencyId).map((r, i) => ({
+    // An order with no period has none to reward.
+    rules.filter((r) => r.kind !== "delivery" || ctx.periodId).map((r, i) => ({
       key: String(i),
       name: r.label,
       kind: r.kind ?? "duration",
@@ -24,7 +24,7 @@ export function priceOrder(pricePerDay: number, days: number, rules: readonly Di
       percent: r.pct,
       amount: r.amount ?? null,
     })),
-    { targets: { delivery: ctx.frequencyId, meal_size: ctx.mealSizeId }, weeks: 0, eatingDays: 0, tiffins: days },
+    { targets: { delivery: ctx.periodId, meal_size: ctx.mealSizeId }, weeks: 0, eatingDays: 0, tiffins: days },
   );
   // A rule for every target and one for this target are the same kind: the customer gets the bigger.
   const worth = (r: (typeof matched)[number]) => (gross * r.percent) / 10_000 + Math.min(r.amount ?? 0, pricePerDay) * days;

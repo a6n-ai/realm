@@ -1,1 +1,1 @@
-export const STEP_NAMES = ["Plan", "Meals", "Schedule", "You", "Delivery", "Review"] as const;
+export const STEP_NAMES = ["Plan", "Meals", "Dates", "Account", "Delivery", "Review"] as const;

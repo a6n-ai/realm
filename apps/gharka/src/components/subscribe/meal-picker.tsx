@@ -3,7 +3,7 @@ import { Photo } from "../photo";
 import { Check, Cookie, Moon, Sun, Sunrise, Utensils } from "lucide-react";
 import { type CSSProperties, useId, useRef } from "react";
 import { isValidPick, type MealTime, pickHint, pickKey } from "../../lib/orders/meal-pick";
-import type { PortionId } from "../../lib/plan-builder";
+import { plateWidth } from "../../lib/portion-sizes/pick";
 import { type Sky, skyOf } from "../../lib/subscribe/sky";
 
 const ICONS: Record<string, typeof Sun> = { sunrise: Sunrise, cookie: Cookie, sun: Sun, moon: Moon };
@@ -88,38 +88,36 @@ export function MealToggles({ times, value, onChange }: { times: MealTime[]; val
   );
 }
 
-const PLATE_PX = [64, 80, 96] as const;
+type PortionOption = { id: string; label: string; kcal: string; scale: number };
 
-type PortionOption = { id: PortionId; label: string; kcal: string; available: boolean };
-
-/** Three plates that grow with the portion: the chosen one settles, the others step back. */
-export function PortionPlates({ value, options, tile, onChange }: { value: PortionId; options: PortionOption[]; tile?: string; onChange: (id: PortionId) => void }) {
+/** Plates that grow with the portion: the chosen one settles, the others step back. */
+export function PortionPlates({ value, options, tile, onChange }: { value: string; options: PortionOption[]; tile?: string; onChange: (id: string) => void }) {
   return (
-    <div role="radiogroup" aria-label="Portion" className="grid grid-cols-3 gap-2 sm:gap-3">
-      {options.map((o, i) => {
+    <div role="radiogroup" aria-label="Portion" className="flex flex-wrap justify-center gap-2 sm:gap-3">
+      {options.map((o) => {
         const on = o.id === value;
+        const width = plateWidth(o.scale);
         return (
           <button
             key={o.id}
             type="button"
             role="radio"
             aria-checked={on}
-            disabled={!o.available}
             data-portion
             onClick={() => onChange(o.id)}
             className={cn(
-              "flex min-h-11 flex-col items-center justify-end gap-1.5 rounded-xl px-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-45",
+              "flex min-h-11 min-w-24 flex-col items-center justify-end gap-1.5 rounded-xl px-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
             )}
           >
-            <span className="grid h-24 place-items-end">
+            <span className="grid h-28 place-items-end">
               {tile ? (
-                <Photo src={tile} alt="" width={PLATE_PX[i]} height={PLATE_PX[i]} style={{ width: PLATE_PX[i] }} className={cn("aspect-square transition-[scale,opacity] duration-300 ease-(--ease-soft) motion-reduce:transition-none", on ? "opacity-100" : "scale-90 opacity-60")} />
+                <Photo src={tile} alt="" width={width} height={width} style={{ width }} className={cn("aspect-square transition-[scale,opacity] duration-300 ease-(--ease-soft) motion-reduce:transition-none", on ? "opacity-100" : "scale-90 opacity-60")} />
               ) : (
-                <span aria-hidden style={{ width: PLATE_PX[i] }} className="aspect-square rounded-full bg-cream" />
+                <span aria-hidden style={{ width }} className="aspect-square rounded-full bg-cream" />
               )}
             </span>
             <span className={cn("rounded-full px-3 py-1 type-label font-medium transition-colors", on ? "bg-ink text-cream" : "text-foreground")}>{o.label}</span>
-            <span className="type-caption text-muted-foreground">{o.kcal} kcal</span>
+            {o.kcal && <span className="type-caption text-muted-foreground">{o.kcal} kcal</span>}
           </button>
         );
       })}

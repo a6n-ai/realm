@@ -3,6 +3,7 @@
 import { createLogger } from "@foundry/commons/logger";
 import { handleResubscribe, verifyResubscribeToken } from "@relay/engine";
 import { db } from "@/db/client";
+import { auditEmailBlock } from "@/lib/notifications/block-audit";
 import { campaignConfig } from "@/lib/notifications/campaign-config";
 import { notificationTables } from "@/lib/notifications/tables";
 import { pushBlocks } from "@/lib/relay/blocks";
@@ -27,5 +28,7 @@ export async function confirmResubscribe(address: string, token: string): Promis
       return "unavailable";
     }
   }
-  return (await handleResubscribe(db, notificationTables, { address, token, secret })) ? "done" : "invalid";
+  if (!(await handleResubscribe(db, notificationTables, { address, token, secret }))) return "invalid";
+  if (address.includes("@")) await auditEmailBlock(address, "delete", "customer");
+  return "done";
 }

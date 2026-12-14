@@ -19,6 +19,11 @@ declare global {
       // 32 bytes, base64: seals each kitchen's Stripe keys in integrations_config.
       INTEGRATIONS_ENCRYPTION_KEY?: SecretValue;
       MAILER?: string;
+      // Live updates for support chat. Unset in dev and tests.
+      REALTIME_URL?: string;
+      REALTIME_SECRET?: SecretValue;
+      // Support chat attachments.
+      FILES: R2Bucket;
     }
   }
 }
