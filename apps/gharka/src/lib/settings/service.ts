@@ -6,6 +6,7 @@ import type { PauseLimits } from "../orders/pause-limits";
 import { addDays, fromIso, startWindow, toIso } from "../plan-builder";
 import { type BusinessRules, type CutoffChange, cutoffAtFor, dayNumbers, DEFAULT_RULES } from "../rules";
 import type { CutoffChangeInput, HolidayInput, SaveGeneralInput } from "./schemas";
+import { parseSupportHours, SUPPORT_HOURS_DEFAULT, type SupportHours } from "../tickets/hours";
 
 export type General = Pick<BusinessRules, "timeZone" | "deliveryDays" | "cutoffHour">;
 export type CutoffChangeRow = { id: string; fromDate: string; untilDate: string | null; hour: number };
@@ -63,11 +64,30 @@ export function createSettingsService(db: CrmDb, org: string, now: () => number 
     return row?.vat_bps ?? 0;
   }
 
+  async function supportHours(): Promise<SupportHours> {
+    const [row] = await db.all<{ support_hours: string | null }>(sql`SELECT support_hours FROM app_settings WHERE organization_id = ${org}`);
+    if (!row?.support_hours) return { ...SUPPORT_HOURS_DEFAULT, days: [...SUPPORT_HOURS_DEFAULT.days] };
+    try {
+      return parseSupportHours(typeof row.support_hours === "string" ? JSON.parse(row.support_hours) : row.support_hours);
+    } catch {
+      return { ...SUPPORT_HOURS_DEFAULT, days: [...SUPPORT_HOURS_DEFAULT.days] };
+    }
+  }
+
   return {
     general,
     rules,
     pauseLimits,
     vatBps,
+    supportHours,
+
+    async saveSupportHours(cfg: SupportHours, actor: Actor): Promise<void> {
+      const at = now();
+      const json = JSON.stringify(parseSupportHours(cfg));
+      await db.run(sql`INSERT INTO app_settings (id, created_at, created_by, updated_at, updated_by, organization_id, time_zone, delivery_days, cutoff_hour, support_hours)
+        VALUES (${newId("set")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${DEFAULT_RULES.timeZone}, ${DEFAULT_RULES.deliveryDays.join(",")}, ${DEFAULT_RULES.cutoffHour}, ${json})
+        ON CONFLICT (organization_id) DO UPDATE SET support_hours = excluded.support_hours, updated_at = excluded.updated_at, updated_by = excluded.updated_by`);
+    },
 
     async saveVat(bps: number, actor: Actor): Promise<void> {
       const at = now();

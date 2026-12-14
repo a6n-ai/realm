@@ -2,6 +2,7 @@ import { newId } from "@foundry/database";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 import { env, waitUntil } from "cloudflare:workers";
+import type { CrmDb } from "../../db/client";
 import { checkCustomerOrigin } from "../auth/actor";
 import { getSession } from "../auth/session";
 import { createCoinService } from "../coins/service";
@@ -17,7 +18,8 @@ import { validate } from "../schemas";
 import { createSettingsService } from "../settings/service";
 import { siteOrgId } from "../site-org";
 import { writeWithUploads } from "../tickets/attachments";
-import { myReplyTimes, myTicket, myTickets, openTicket, rateMine, replyToMineWithFiles } from "../tickets/customer";
+import { type MyTicket, myReplyTimes, myTicket, myTickets, openTicket, rateMine, replyToMineWithFiles } from "../tickets/customer";
+import { supportHoursView, type SupportHoursView } from "../tickets/hours";
 import { publishIf } from "../tickets/publish";
 import { openTicketFormSchema, rateTicketSchema, ticketFormSchema, ticketIdSchema } from "../tickets/schemas";
 import { createDraftService } from "../unfinished/service";
@@ -167,10 +169,18 @@ export const changeMyDayFn = createServerFn({ method: "POST" })
     }),
   );
 
+const hoursFor = async (db: CrmDb, org: string): Promise<SupportHoursView | null> => {
+  const settings = createSettingsService(db, org);
+  const [cfg, gen] = await Promise.all([settings.supportHours(), settings.general()]);
+  return supportHoursView(cfg, gen.timeZone);
+};
+
 export const myTicketsFn = createServerFn({ method: "GET" }).handler(() =>
   open(async () => {
     const me = await linkedCustomer(env, getRequestHeaders());
-    return me ? myTickets(me.db, me.org, me.customerId) : [];
+    if (!me) return { tickets: [] as MyTicket[], hours: null as SupportHoursView | null };
+    const [tickets, hours] = await Promise.all([myTickets(me.db, me.org, me.customerId), hoursFor(me.db, me.org)]);
+    return { tickets, hours };
   }),
 );
 
@@ -179,7 +189,9 @@ export const myTicketFn = createServerFn({ method: "GET" })
   .handler(({ data }) =>
     open(async () => {
       const me = await linkedCustomer(env, getRequestHeaders());
-      return me ? myTicket(me.db, me.org, me.customerId, data.id) : null;
+      if (!me) return { ticket: null, hours: null as SupportHoursView | null };
+      const [ticket, hours] = await Promise.all([myTicket(me.db, me.org, me.customerId, data.id), hoursFor(me.db, me.org)]);
+      return { ticket, hours };
     }),
   );
 

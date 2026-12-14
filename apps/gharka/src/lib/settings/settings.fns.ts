@@ -4,7 +4,7 @@ import { depsFor } from "../deps";
 import { deliveryDaysLabel } from "../rules";
 import { read, readAny, refusing, WRITE } from "../guarded.fns";
 import { validate } from "../schemas";
-import { cutoffChangeSchema, holidaySchema, idSchema, pauseLimitsSchema, saveGeneralSchema, vatSchema } from "./schemas";
+import { cutoffChangeSchema, holidaySchema, idSchema, pauseLimitsSchema, saveGeneralSchema, supportHoursSchema, vatSchema } from "./schemas";
 import { createSettingsService } from "./service";
 import { createOrderService } from "../orders/service";
 
@@ -53,3 +53,15 @@ export const addHolidayFn = createServerFn({ method: "POST" })
 export const removeHolidayFn = createServerFn({ method: "POST" })
   .validator(validate(idSchema))
   .handler(({ data }) => refusing(WRITE("settings:update"), (actor) => svc(actor.organizationId).removeHoliday(data.id, () => orders(actor.organizationId).reopenDay(data.id, actor))));
+
+export const supportHoursFn = createServerFn({ method: "GET" }).handler(() =>
+  read("settings:read", async (actor) => {
+    const s = svc(actor.organizationId);
+    const [hours, general] = await Promise.all([s.supportHours(), s.general()]);
+    return { hours, timeZone: general.timeZone, canUpdate: actor.permissions.includes("settings:update") };
+  }),
+);
+
+export const saveSupportHoursFn = createServerFn({ method: "POST" })
+  .validator(validate(supportHoursSchema))
+  .handler(({ data }) => refusing(WRITE("settings:update"), async (actor) => (await svc(actor.organizationId).saveSupportHours(data, actor), { ok: true as const })));

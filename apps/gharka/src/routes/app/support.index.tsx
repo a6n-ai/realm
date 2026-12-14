@@ -6,6 +6,7 @@ import { ChevronRight, MessageCircle, MessageSquarePlus, MessagesSquare } from "
 import { CARD, PAGE } from "../../components/home/parts";
 import { CustomerShell } from "../../components/subscribe/customer-shell";
 import { IconTile } from "../../components/subscribe/icon-tile";
+import { SupportHours } from "../../components/subscribe/support/hours";
 import { NewTicketForm } from "../../components/subscribe/support/new-ticket-form";
 import { day, StatusPill, TOPICS, topicFor } from "../../components/subscribe/support/parts";
 import { getSiteUrls } from "../../lib/site.fns";
@@ -21,8 +22,8 @@ export const Route = createFileRoute("/app/support/")({
     category: CATEGORIES.find((c) => c === s.category),
   }),
   loader: async () => {
-    const [me, tickets, urls] = await Promise.all([meFn(), myTicketsFn(), getSiteUrls()]);
-    return { me, tickets, ...urls };
+    const [me, { tickets, hours }, urls] = await Promise.all([meFn(), myTicketsFn(), getSiteUrls()]);
+    return { me, tickets, hours, ...urls };
   },
   head: () => ({ meta: [{ title: "Support - Gharka" }, { name: "robots", content: "noindex" }] }),
   component: SupportPage,
@@ -36,7 +37,7 @@ const STEPS = [
 
 function SupportPage() {
   const side = useSheetSide();
-  const { me, tickets, publicUrl } = Route.useLoaderData();
+  const { me, tickets, hours, publicUrl } = Route.useLoaderData();
   const { order, ticket, category } = Route.useSearch();
   const navigate = useNavigate();
   // A plan's "ask about this" link opens the form with that plan picked.
@@ -55,6 +56,8 @@ function SupportPage() {
               New ticket
             </Button>
           </div>
+
+          <SupportHours hours={hours} />
 
           <section aria-labelledby="support-topics" className="flex flex-col gap-3">
             <h2 id="support-topics" className="type-h4 font-semibold">Help with</h2>

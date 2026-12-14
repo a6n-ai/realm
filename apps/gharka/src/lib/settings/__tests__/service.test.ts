@@ -4,6 +4,7 @@ import { actorOf, orgStmt, TEST_ORG } from "../../../../test/helpers";
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
 import { createOrderService } from "../../orders/service";
+import { supportHoursSchema } from "../schemas";
 import { createSettingsService } from "../service";
 
 // Wednesday 2026-12-09, 14:00 in Dubai.
@@ -105,4 +106,28 @@ test("VAT is off until saved, and saving it leaves the other settings alone", as
   await svc().saveVat(500, owner);
   expect(await svc().vatBps()).toBe(500);
   expect(await svc().general()).toEqual({ timeZone: "Asia/Dubai", deliveryDays: [1, 2, 3], cutoffHour: 18 });
+});
+
+test("saveSupportHours with no app_settings row creates one with the default rules, and reading returns the saved value", async () => {
+  expect(await svc().supportHours()).toEqual({ days: [null, null, null, null, null, null, null], replyWithinHours: null });
+  const hours = {
+    days: [null, { open: "09:00", close: "18:00" }, { open: "09:00", close: "18:00" }, null, null, null, null],
+    replyWithinHours: 2,
+  };
+  await svc().saveSupportHours(hours, owner);
+  expect(await svc().supportHours()).toEqual(hours);
+  expect(await svc().general()).toEqual({ timeZone: "Asia/Dubai", deliveryDays: [1, 2, 3, 4, 5, 6], cutoffHour: 21 });
+  expect((await env.DB.prepare("select count(*) as n from app_settings").first<{ n: number }>())?.n).toBe(1);
+
+  const updated = { days: [null, { open: "10:00", close: "16:00" }, null, null, null, null, null], replyWithinHours: null };
+  await svc().saveSupportHours(updated, owner);
+  expect(await svc().supportHours()).toEqual(updated);
+  expect((await env.DB.prepare("select count(*) as n from app_settings").first<{ n: number }>())?.n).toBe(1);
+});
+
+test("supportHoursSchema enforces parseSupportHours rules", () => {
+  const bad = { days: [null, { open: "18:00", close: "09:00" }, null, null, null, null, null], replyWithinHours: 2 };
+  const parsed = supportHoursSchema.safeParse(bad);
+  expect(parsed.success).toBe(false);
+  if (!parsed.success) expect(parsed.error.issues[0]?.message).toContain("Mon: closing time must be after opening time");
 });

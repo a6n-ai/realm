@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AlarmClockIcon, CalendarOffIcon, ChefHatIcon, GlobeIcon, MegaphoneIcon, PuzzleIcon, UploadIcon, UserIcon, UsersIcon, WebhookIcon } from "lucide-react";
+import { AlarmClockIcon, CalendarOffIcon, ChefHatIcon, ClockIcon, GlobeIcon, MegaphoneIcon, PuzzleIcon, UploadIcon, UserIcon, UsersIcon, WebhookIcon } from "lucide-react";
 import { SettingsDirectory as Directory, type DirectoryGroup } from "@foundry/ui/admin/settings-directory";
 
 export const Route = createFileRoute("/app/staff/settings/")({ component: SettingsDirectory });
@@ -16,6 +16,7 @@ function SettingsDirectory() {
         { label: "Holidays", description: "Days the kitchen is closed", to: "/app/staff/settings/holidays", icon: CalendarOffIcon, tone: "red", hidden: !can("settings:read") },
         { label: "Kitchen", description: "Daily fixed costs and the menu cycle", to: "/app/staff/settings/kitchen", icon: ChefHatIcon, tone: "green", hidden: !can("kitchen:read") },
         { label: "Owner assignment", description: "Who owns new inquiries and orders", to: "/app/staff/settings/owner-assignment", icon: UsersIcon, tone: "blue", hidden: !can("settings:read") },
+        { label: "Support hours", description: "When support is open and expected reply time", to: "/app/staff/settings/support-hours", icon: ClockIcon, tone: "teal", hidden: !can("settings:read") },
       ],
     },
     {

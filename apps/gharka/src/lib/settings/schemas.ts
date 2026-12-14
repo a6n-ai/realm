@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseSupportHours } from "../tickets/hours";
 
 export const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((s) => !Number.isNaN(Date.parse(`${s}T00:00:00Z`)) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s, "Pick a real date");
 const isZone = (z0: string) => {
@@ -38,3 +39,18 @@ export const idSchema = z.object({ id: z.string().min(1) });
 
 export const holidaySchema = z.object({ date: isoDate, name: z.string().trim().min(1).max(80) });
 export type HolidayInput = z.infer<typeof holidaySchema>;
+
+const dayHoursSchema = z.object({ open: z.string(), close: z.string() });
+export const supportHoursSchema = z
+  .object({
+    days: z.array(dayHoursSchema.nullable()).length(7),
+    replyWithinHours: z.number().int().min(1).max(168).nullable(),
+  })
+  .superRefine((val, ctx) => {
+    try {
+      parseSupportHours(val);
+    } catch (err) {
+      ctx.addIssue({ code: "custom", message: err instanceof Error ? err.message : "Invalid support hours" });
+    }
+  });
+export type SupportHoursInput = z.infer<typeof supportHoursSchema>;

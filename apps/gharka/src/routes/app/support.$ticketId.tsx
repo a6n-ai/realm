@@ -10,6 +10,7 @@ import { type FormEvent, type KeyboardEvent, useEffect, useId, useRef, useState 
 import { CARD, PAGE } from "../../components/home/parts";
 import { CustomerShell } from "../../components/subscribe/customer-shell";
 import { IconTile } from "../../components/subscribe/icon-tile";
+import { SupportHours } from "../../components/subscribe/support/hours";
 import { StatusPill, time, topicFor } from "../../components/subscribe/support/parts";
 import { useMarkTicketSeen } from "../../components/subscribe/support/unread";
 import { BubbleAttachments, FilePickerInput, PickedFiles } from "../../components/tickets/attachments";
@@ -22,8 +23,8 @@ import type { MyTicketDetail } from "../../lib/tickets/customer";
 
 export const Route = createFileRoute("/app/support/$ticketId")({
   loader: async ({ params }) => {
-    const [me, ticket, urls] = await Promise.all([meFn(), myTicketFn({ data: { id: params.ticketId } }), getSiteUrls()]);
-    return { me, ticket, ...urls };
+    const [me, { ticket, hours }, urls] = await Promise.all([meFn(), myTicketFn({ data: { id: params.ticketId } }), getSiteUrls()]);
+    return { me, ticket, hours, ...urls };
   },
   head: () => ({ meta: [{ title: "Support - Gharka" }, { name: "robots", content: "noindex" }] }),
   component: TicketPage,
@@ -306,7 +307,7 @@ function Thread({ ticket }: { ticket: MyTicketDetail }) {
 }
 
 function TicketPage() {
-  const { me, ticket, publicUrl } = Route.useLoaderData();
+  const { me, ticket, hours, publicUrl } = Route.useLoaderData();
   const topic = topicFor(ticket?.topic ?? "");
 
   return (
@@ -329,6 +330,7 @@ function TicketPage() {
                 <StatusPill status={ticket.status} />
               </div>
               <p className="rounded-2xl bg-muted px-4 py-3 type-body-s text-muted-foreground">{BANNER[ticket.status]}</p>
+              <SupportHours hours={hours} compact />
               <Thread key={ticket.id} ticket={ticket} />
             </>
           ) : (
