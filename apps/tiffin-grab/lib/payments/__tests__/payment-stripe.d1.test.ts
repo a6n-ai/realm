@@ -99,7 +99,10 @@ describe("recordStripeRefund", () => {
 
   it("the same full-refund webhook delivered twice at once books it once and completes once", async () => {
     const { pay } = await seedPayment("active", { status: "paid" });
-    await Promise.all([refund(pay, "evt_full", 5000, true), refund(pay, "evt_full", 5000, true)]);
+    // One runs; the other meets the lease and is told to retry, which Stripe does.
+    const first = await Promise.allSettled([refund(pay, "evt_full", 5000, true), refund(pay, "evt_full", 5000, true)]);
+    expect(first.filter((r) => r.status === "fulfilled").length).toBeGreaterThanOrEqual(1);
+    await refund(pay, "evt_full", 5000, true);
     expect(await ledger(pay.id)).toEqual([5000]);
     const [row] = await h.db.select().from(schema.payments).where(eq(schema.payments.id, pay.id));
     expect(row!.status).toBe("refunded");
@@ -128,6 +131,16 @@ describe("recordStripeRefund", () => {
     expect(await ledger(pay.id)).toEqual([5000]);
     expect(await count(`select count(*) n from order_activities where order_id = '${pay.orderId}' and type = 'payment_refunded'`)).toBe(1);
     expect(fx.reverseRewards).toHaveBeenCalledTimes(1);
+  });
+
+  it("a refund that lands while settle steps run is told to retry, and finishes once the lease frees", async () => {
+    const { pay } = await seedPayment("active", { status: "paid" });
+    const { acquireLease, releaseLease } = await import("@/lib/runtime/lease.d1");
+    expect(await acquireLease(`settle:${pay.id}`, "settler", 60_000)).toBe(true);
+    await expect(refund(pay, "evt_busy", 5000, true)).rejects.toThrow("settle in progress");
+    await releaseLease(`settle:${pay.id}`, "settler");
+    await refund(pay, "evt_busy", 5000, true);
+    expect((await h.db.select().from(schema.payments).where(eq(schema.payments.id, pay.id)))[0]!.status).toBe("refunded");
   });
 
   it("a refund for a cancelled order that never settled is noted once", async () => {

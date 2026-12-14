@@ -40,7 +40,10 @@ export async function startPaidStripeOrder(db: Db, order: Order, actorId: string
   const category = await deps.foodCategory(db, order);
   const key = `plan-start:${order.userId}:${category}`;
   const holder = crypto.randomUUID();
-  if (!(await acquireLease(key, holder, START_LOCK_MS))) return { started: false, reason: "another plan of this customer is starting" };
+  // The money is in, so a busy lease is retried briefly and then thrown: the step runner (or the repair sweep) runs this again.
+  let got = false;
+  for (let i = 0; i < 20 && !(got = await acquireLease(key, holder, START_LOCK_MS)); i++) await new Promise((r) => setTimeout(r, 100));
+  if (!got) throw new Error(`plan start busy for customer ${order.userId}; will retry`);
   try {
     const startDate = await deps.startDateFor(db, order);
     try {
@@ -51,7 +54,15 @@ export async function startPaidStripeOrder(db: Db, order: Order, actorId: string
       return { started: false, reason: e.message };
     }
     const won = await db.all<{ id: string }>(sql`UPDATE orders SET status = 'active', start_date = ${startDate}, updated_by = ${actorId}, updated_at = ${Date.now()} WHERE id = ${order.id} AND status = 'pending' RETURNING id`);
-    if (!won.length) return { started: false, reason: "order is no longer pending" };
+    if (!won.length) {
+      // Lost the flip: someone else started it (quiet), or staff ended it after the first look (money is in, flag it).
+      const [now] = await db.all<{ status: string }>(sql`SELECT status FROM orders WHERE id = ${order.id}`);
+      if (now && (now.status === "cancelled" || now.status === "completed")) {
+        await note(db, order, actorId, `Paid on a ${now.status} order — refund needed`, deps);
+        return { started: false, reason: `order is ${now.status}` };
+      }
+      return { started: false, reason: "order is no longer pending" };
+    }
     await db.run(sql`
       INSERT INTO order_activities (id, created_at, order_id, type, from_status, to_status, note, created_by, organization_id)
       VALUES (${newActivityId()}, ${Date.now()}, ${order.id}, 'activated', 'pending', 'active', ${startDate === order.startDate ? null : `Start moved to ${startDate}`}, ${actorId}, ${order.organizationId})`);

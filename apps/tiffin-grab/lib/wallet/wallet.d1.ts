@@ -141,22 +141,28 @@ export async function reverseCoinAward(db: Db, args: { userId: string; eventType
 /** The one place coins are credited from a business event: the cap check and the idempotent insert are one statement. */
 export async function creditCoins(
   db: Db,
-  c: { userId: string; coins: number; eventType: string; sourceType: string; sourceId: string; memo: string; orderId?: string; cap: number | null },
-): Promise<"credited" | "cap" | "already"> {
+  c: { userId: string; coins: number; eventType: string; sourceType: string; sourceId: string; memo: string; orderId?: string; cap: number | null; /** When set, the credit is written only while this payment is still paid. */ requirePaid?: string },
+): Promise<"credited" | "cap" | "already" | "not_paid"> {
   const now = Date.now();
   const ok = await db.all<{ id: string }>(sql`
     INSERT INTO wallet_ledger (id, created_at, user_id, direction, event_type, source_type, source_id, order_id, coins, memo)
     SELECT ${newId()}, ${now}, ${c.userId}, 'credit', ${c.eventType}, ${c.sourceType}, ${c.sourceId}, ${c.orderId ?? null}, ${c.coins}, ${c.memo}
-    WHERE (${c.cap} IS NULL OR (SELECT cast(coalesce(sum(${SIGNED}), 0) as integer) FROM wallet_ledger WHERE user_id = ${c.userId} AND (reserved_until IS NULL OR reserved_until > ${now})) + ${c.coins} <= ${c.cap})
+    WHERE (${c.requirePaid ?? null} IS NULL OR EXISTS (SELECT 1 FROM payments WHERE id = ${c.requirePaid ?? null} AND status = 'paid'))
+      AND (${c.cap} IS NULL OR (SELECT cast(coalesce(sum(${SIGNED}), 0) as integer) FROM wallet_ledger WHERE user_id = ${c.userId} AND (reserved_until IS NULL OR reserved_until > ${now})) + ${c.coins} <= ${c.cap})
     ON CONFLICT (source_type, source_id, event_type) DO NOTHING
     RETURNING id`);
   if (ok.length) return "credited";
   const [dup] = await db.all<{ id: string }>(sql`SELECT id FROM wallet_ledger WHERE source_type = ${c.sourceType} AND source_id = ${c.sourceId} AND event_type = ${c.eventType} LIMIT 1`);
-  return dup ? "already" : "cap";
+  if (dup) return "already";
+  if (c.requirePaid) {
+    const [p] = await db.all<{ status: string }>(sql`SELECT status FROM payments WHERE id = ${c.requirePaid}`);
+    if (p?.status !== "paid") return "not_paid";
+  }
+  return "cap";
 }
 
 export type AwardableOrder = { id: string; deploymentId: string; userId: string | null; total: string; pricingSnapshot: { taxTotal?: number } | null };
-export type AwardConfig = { pct: number; cap: number | null; rate: number | null; currency: string };
+export type AwardConfig = { pct: number; cap: number | null; rate: number | null; currency: string; requirePaid?: string };
 
 /** Credits a paid order's earn-back coins. Never throws for a business reason: a cap or a missing coin value skips the award and notes the order. */
 export async function awardOrderCoins(
@@ -174,7 +180,8 @@ export async function awardOrderCoins(
   }
   const coins = earnCoins({ total: Number(order.total), taxTotal: order.pricingSnapshot?.taxTotal ?? 0, pct: cfg.pct, valuePerCoin: cfg.rate });
   if (coins <= 0) return { coins: 0, skipped: "off" };
-  const res = await creditCoins(db, { userId: order.userId, coins, eventType: "order_activated", sourceType: "order", sourceId: order.id, orderId: order.id, memo: `Earned ${cfg.pct}% on order ${order.deploymentId}`, cap: cfg.cap });
+  const res = await creditCoins(db, { userId: order.userId, coins, eventType: "order_activated", sourceType: "order", sourceId: order.id, orderId: order.id, memo: `Earned ${cfg.pct}% on order ${order.deploymentId}`, cap: cfg.cap, requirePaid: cfg.requirePaid });
+  if (res === "not_paid") return { coins: 0, skipped: "unpaid" };
   if (res === "cap") {
     await note(`No coins earned: wallet cap reached (${coins} coins skipped)`);
     return { coins: 0, skipped: "cap" };

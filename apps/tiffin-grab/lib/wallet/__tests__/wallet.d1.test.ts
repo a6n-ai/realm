@@ -108,6 +108,14 @@ describe("reversal", () => {
 });
 
 describe("credit and award", () => {
+  it("a credit guarded by a payment is refused once that payment is no longer paid", async () => {
+    const { userId, order } = await fresh();
+    const [pay] = await h.db.insert((await import("@/db/d1/schema")).payments).values({ orderId: order.id, method: "cash", status: "refunded", amount: "10.00" } as never).returning();
+    const base = { userId, coins: 5, eventType: "order_activated", sourceType: "order", sourceId: order.id, memo: "m", cap: null };
+    expect(await creditCoins(h.db, { ...base, requirePaid: pay!.id })).toBe("not_paid");
+    expect(await balance(h.db, userId)).toBe(0);
+  });
+
   it("a replayed credit books once; the cap skips a credit whole", async () => {
     const { userId } = await fresh();
     const key = `k_${Math.random()}`;

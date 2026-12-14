@@ -65,6 +65,25 @@ describe("redeemCoupon", () => {
   });
 });
 
+describe("group-only coupons", () => {
+  it("an outsider and a removed member are refused with nothing written; a member and a deferred settlement pass", async () => {
+    const insider = await seedOrder(h.db, "pending");
+    const outsider = await seedOrder(h.db, "pending");
+    const [g] = await h.db.insert(schema.customerGroups).values({ name: `g${Math.random()}`, filters: [] } as never).returning();
+    await h.db.insert(schema.customerGroupMembers).values({ groupId: g!.id, userId: insider.user.id } as never);
+    const cp = await coupon({ customerGroupId: g!.id });
+    await expect(redeemCoupon(h.db, { coupon: cp, userId: outsider.user.id, orderId: outsider.order.id, amountApplied: 1 })).rejects.toThrow("isn't available for your account");
+    expect(await count(cp.id)).toBe(0);
+    expect(await n(`select count(*) n from ledger_entries where order_id = '${outsider.order.id}'`)).toBe(0);
+    await redeemCoupon(h.db, { coupon: cp, userId: insider.user.id, orderId: insider.order.id, amountApplied: 1 });
+    await h.d1.exec(`delete from coin_grant_group_members where user_id = '${insider.user.id}'`);
+    const second = await seedOrder(h.db, "pending");
+    await expect(redeemCoupon(h.db, { coupon: cp, userId: insider.user.id, orderId: second.order.id, amountApplied: 1 })).rejects.toThrow("isn't available");
+    await redeemCoupon(h.db, { coupon: cp, userId: insider.user.id, orderId: second.order.id, amountApplied: 1, deferredSettlement: true });
+    expect(await count(cp.id)).toBe(2);
+  });
+});
+
 describe("releaseCouponsForOrder", () => {
   it("frees the count and the per-user slot once, keeps the ledger debit", async () => {
     const cp = await coupon({ maxPerUser: 1 });

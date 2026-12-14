@@ -27,7 +27,11 @@ export type RedeemInput = {
   /** Dollars. Stored as cents. */
   amountApplied: number;
   context?: Record<string, unknown> | null;
+  /** Payment verification: eligibility was decided when the order was priced and the money is in, so group membership is not re-judged. */
+  deferredSettlement?: boolean;
 };
+
+export const GROUP_ONLY_ERROR = "This code isn't available for your account";
 
 /**
  * One atomic batch. The redemption row goes in only if every cap still holds (global, per user, rep daily budget) and the
@@ -47,11 +51,12 @@ export async function redeemCoupon(db: Db, input: RedeemInput): Promise<void> {
       INSERT INTO coupon_redemptions (id, created_at, coupon_id, user_id, order_id, redeemed_by, amount_applied, context)
       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8
       WHERE NOT EXISTS (SELECT 1 FROM coupon_redemptions WHERE coupon_id = ?3 AND order_id = ?5)
+        AND (?14 = 1 OR (SELECT customer_group_id FROM coupons WHERE id = ?3) IS NULL OR EXISTS (SELECT 1 FROM coin_grant_group_members m WHERE m.group_id = (SELECT customer_group_id FROM coupons WHERE id = ?3) AND m.user_id = ?4))
         AND (?9 IS NULL OR (SELECT redemption_count FROM coupons WHERE id = ?3) < ?9)
         AND (?10 IS NULL OR (SELECT count(*) FROM coupon_redemptions WHERE coupon_id = ?3 AND user_id = ?4) < ?10)
         AND (?11 = 0 OR (SELECT cast(coalesce(sum(CASE WHEN kind = 'rep_daily' THEN redemption_count ELSE 1 END), 0) AS integer) FROM coupons WHERE owner_user_id = ?12 AND ist_date = ?13 AND kind IN ('rep_daily','rep_code')) < ?9)
       RETURNING id`)
-      .bind(rid, now, cp.id, userId, orderId, input.redeemedBy ?? null, cents, input.context ? JSON.stringify(input.context) : null, cp.maxRedemptions, cp.maxPerUser, repBudget ? 1 : 0, cp.ownerUserId, cp.istDate),
+      .bind(rid, now, cp.id, userId, orderId, input.redeemedBy ?? null, cents, input.context ? JSON.stringify(input.context) : null, cp.maxRedemptions, cp.maxPerUser, repBudget ? 1 : 0, cp.ownerUserId, cp.istDate, input.deferredSettlement ? 1 : 0),
     d1.prepare(`UPDATE coupons SET redemption_count = redemption_count + 1 WHERE id = ?1 AND EXISTS (SELECT 1 FROM coupon_redemptions WHERE id = ?2)`).bind(cp.id, rid),
     d1.prepare(`
       INSERT INTO ledger_entries (id, created_at, user_id, order_id, direction, type, amount, memo)
@@ -62,6 +67,10 @@ export async function redeemCoupon(db: Db, input: RedeemInput): Promise<void> {
 
   const [again] = await db.all<{ id: string }>(sql`SELECT id FROM coupon_redemptions WHERE coupon_id = ${cp.id} AND order_id = ${orderId} LIMIT 1`);
   if (again) return;
+  if (!input.deferredSettlement) {
+    const [g] = await db.all<{ gid: string | null; member: number }>(sql`SELECT customer_group_id AS gid, (SELECT count(*) FROM coin_grant_group_members m WHERE m.group_id = coupons.customer_group_id AND m.user_id = ${userId}) AS member FROM coupons WHERE id = ${cp.id}`);
+    if (g?.gid != null && !g.member) throw new ValidationError(GROUP_ONLY_ERROR);
+  }
   const [row] = await db.all<{ n: number }>(sql`SELECT redemption_count AS n FROM coupons WHERE id = ${cp.id}`);
   if (repBudget) {
     const [rep] = await db.all<{ n: number }>(sql`SELECT cast(coalesce(sum(CASE WHEN kind = 'rep_daily' THEN redemption_count ELSE 1 END), 0) AS integer) AS n FROM coupons WHERE owner_user_id = ${cp.ownerUserId} AND ist_date = ${cp.istDate} AND kind IN ('rep_daily','rep_code')`);

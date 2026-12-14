@@ -15,9 +15,9 @@ afterAll(async () => { bindDbForTests(null); await h?.close(); });
 const n = async (q: string) => (await h.d1.prepare(q).first<{ n: number }>())!.n;
 
 // Same shape as the real rule: the customer must not already have a running plan of this category.
-function deps(over: Partial<StartDeps> = {}): StartDeps & { flag: ReturnType<typeof vi.fn>; scheduled: string[] } {
+function deps(over: Partial<StartDeps> = {}) {
   const scheduled: string[] = [];
-  return {
+  const base: StartDeps & { scheduled: string[] } = {
     scheduled,
     foodCategory: async () => "indian",
     startDateFor: async (_db, o) => o.startDate,
@@ -29,7 +29,8 @@ function deps(over: Partial<StartDeps> = {}): StartDeps & { flag: ReturnType<typ
     scheduleDeliveries: async (_db, o) => { scheduled.push(o.id); },
     flag: vi.fn(async () => {}),
     ...over,
-  } as never;
+  };
+  return base as StartDeps & { scheduled: string[]; flag: ReturnType<typeof vi.fn> };
 }
 
 async function pendingOrder(status: "pending" | "cancelled" = "pending") {
@@ -82,6 +83,23 @@ describe("startPaidStripeOrder", () => {
     expect(missing.map((m) => m.id)).toContain(order.id);
     const again = await startPaidStripeOrder(h.db, order, null, deps());
     expect(again.started).toBe(false);
+  });
+
+  it("an order cancelled between the first look and the flip is flagged, not silently dropped", async () => {
+    const order = await pendingOrder();
+    const d = deps({ startDateFor: async (_db: unknown, o: { id: string; startDate: string }) => { await h.d1.exec(`update orders set status = 'cancelled' where id = '${o.id}'`); return o.startDate; } });
+    expect(await startPaidStripeOrder(h.db, order, null, d)).toEqual({ started: false, reason: "order is cancelled" });
+    expect(await n(`select count(*) n from order_activities where order_id = '${order.id}' and note like 'Paid on a cancelled%'`)).toBe(1);
+    expect(d.flag).toHaveBeenCalledTimes(1);
+  });
+
+  it("a busy start lease throws so the step is retried, never a quiet not-started", async () => {
+    const order = await pendingOrder();
+    const { acquireLease, releaseLease } = await import("@/lib/runtime/lease.d1");
+    const key = `plan-start:${order.userId}:indian`;
+    await acquireLease(key, "other", 60_000);
+    await expect(startPaidStripeOrder(h.db, order, null, deps())).rejects.toThrow("will retry");
+    await releaseLease(key, "other");
   });
 
   it("the lease is released after a failure so the next start is not blocked", async () => {

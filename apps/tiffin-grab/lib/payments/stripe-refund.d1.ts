@@ -5,6 +5,7 @@ import type { Db } from "@/db/d1/client";
 import { payments } from "@/db/d1/schema";
 import { fromCents } from "@/lib/money";
 import { sideEffects } from "./d1-seams";
+import { acquireLease, releaseLease } from "@/lib/runtime/lease.d1";
 
 const newLedgerId = makePublicId("led");
 
@@ -42,6 +43,18 @@ export async function completeRefund(
 ): Promise<boolean> {
   const [pay] = await db.select({ status: payments.status, addon: payments.addonRequest }).from(payments).where(eq(payments.id, i.paymentId)).limit(1);
   if (!pay || pay.status === "refunded") return false;
+  // Shares the settle lease: grants (coins, referrals) and their clawback never interleave. A busy lease throws so Stripe retries the webhook.
+  const key = `settle:${i.paymentId}`;
+  const holder = crypto.randomUUID();
+  if (!(await acquireLease(key, holder, 120_000))) throw new Error(`settle in progress for ${i.paymentId}; refund will retry`);
+  try {
+    return await finish(db, i, pay);
+  } finally {
+    await releaseLease(key, holder).catch(() => {});
+  }
+}
+
+async function finish(db: Db, i: { paymentId: string; orderId: string; userId: string | null; note: string; refundedCents: number }, pay: { addon: unknown }): Promise<boolean> {
 
   await db.run(sql`
     INSERT INTO order_activities (id, created_at, order_id, type, note)
