@@ -4,6 +4,7 @@ import { mealSizeStmts, TEST_ORG } from "../../../../../test/helpers";
 import { applyMigrations } from "../../../../../test/migrate";
 import { getDb } from "../../../../db/client";
 import { linkCustomer } from "../../customer";
+import { lastMarketingOff, recordMarketingOff } from "../marketing";
 import { listAddresses, MAX_ADDRESSES, removeAddress, saveAddress, saveProfile, setDefaultAddress } from "../service";
 
 const NOW = Date.parse("2026-12-08T06:00:00Z");
@@ -98,4 +99,13 @@ test("the profile fills what is missing and never overwrites it", async () => {
   await saveProfile(db(), TEST_ORG, me, asha.id, { name: "Asha K", phone: "+971501234567", dietary: "No nuts" });
   await saveProfile(db(), TEST_ORG, me, asha.id, { phone: "+971509999999", dietary: "Anything" });
   expect(await row()).toEqual({ name: "Asha K", phone: "+971501234567", dietary: "No nuts" });
+});
+
+test("the newest time an address switched mail off is remembered", async () => {
+  await env.DB.prepare("insert or ignore into users (id, name, email, status, created_at, updated_at) values ('usr_a', 'Asha', 'asha@x.io', 'active', ?, ?)").bind(NOW, NOW).run();
+  expect(await lastMarketingOff(db(), TEST_ORG, "asha@x.io")).toBeNull();
+  await recordMarketingOff(db(), TEST_ORG, asha.id, "Asha@x.io", NOW);
+  await recordMarketingOff(db(), TEST_ORG, asha.id, "asha@x.io", NOW + 5);
+  await recordMarketingOff(db(), TEST_ORG, asha.id, "other@x.io", NOW + 9);
+  expect(await lastMarketingOff(db(), TEST_ORG, "ASHA@x.io")).toBe(NOW + 5);
 });
