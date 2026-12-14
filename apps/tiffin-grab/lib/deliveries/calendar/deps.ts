@@ -14,8 +14,10 @@ export type CalendarDeps = {
   /** The meal size's own limits: null allowedDays = every day. */
   mealSize(order: OrderRow): Promise<{ allowedDays: DayOfWeek[] | null; servesWeekends: boolean }>;
   /** Days the customer's other live plans of this food category deliver on. */
-  otherPlans(order: OrderRow): Promise<{ onTrip(date: string): string | null }>;
+  otherPlans(order: OrderRow): Promise<{ onTrip(date: string): string | null; onEat(date: string): boolean }>;
   moveEnv(order: OrderRow): Promise<MoveEnv>;
+  /** The pause limits for this plan's length: the duration package's, else the app defaults. Null = no limit. */
+  pauseLimits(order: OrderRow): Promise<{ maxPauses: number | null; maxPauseDaysTotal: number | null; maxPauseStretchDays: number | null }>;
   /** Statuses of the plan's own payments (an add-on request is not part of what the plan was paid), newest first. */
   paymentStatuses(order: OrderRow): Promise<string[]>;
 };

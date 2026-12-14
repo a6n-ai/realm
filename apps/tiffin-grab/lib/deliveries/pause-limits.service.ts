@@ -1,6 +1,4 @@
 // Per-function entry points: the package root loads every date-fns module (~2s per isolated test file).
-import { differenceInCalendarDays } from "date-fns/differenceInCalendarDays";
-import { parseISO } from "date-fns/parseISO";
 import { eq } from "drizzle-orm";
 import { ValidationError } from "@foundry/commons";
 import { db } from "@/db/client";
@@ -8,10 +6,9 @@ import { app, durationPackages, orders, subscriptionPauses } from "@/db/schema";
 import type { Reader } from "./pause-state";
 import { settingsCache } from "@/lib/settings";
 import { pausePkgCache } from "./pause-package-cache";
+import { chargedDays, spanDays } from "./pause-charge";
 
-export function spanDays(from: string, until: string): number {
-  return differenceInCalendarDays(parseISO(until), parseISO(from)) + 1;
-}
+export { spanDays };
 
 type PausePackage = { maxPauses: number | null; maxPauseDaysTotal: number | null; maxPauseStretchDays: number | null };
 type PauseDefaults = { defaultMaxPauses: number | null; defaultMaxPauseDaysTotal: number | null; defaultMaxPauseStretchDays: number | null };
@@ -80,20 +77,6 @@ export async function getPauseLimitsForDisplay(orderId: bigint, weeks?: number |
   const durationWeeks = weeks ?? (await orderWeeks(orderId, db));
   const [{ pkg }, defs] = await Promise.all([pausePackageFor(durationWeeks), appPauseDefaults()]);
   return combineLimits(pkg ?? undefined, defs);
-}
-
-function chargedDays(row: { fromDate: string; untilDate: string; deliveryDates: string[] | null; releasedDates: string[] }): number {
-  if (row.deliveryDates == null) return spanDays(row.fromDate, row.untilDate);
-  // Each refund cancels one charge: a Friday trip refunded on a partial resume can sit next to
-  // Friday's own tiffin, still paused and charged again.
-  const refunds = new Map<string, number>();
-  for (const d of row.releasedDates) refunds.set(d, (refunds.get(d) ?? 0) + 1);
-  return row.deliveryDates.filter((d) => {
-    const n = refunds.get(d) ?? 0;
-    if (n === 0) return true;
-    refunds.set(d, n - 1);
-    return false;
-  }).length;
 }
 
 export async function getPauseUsage(orderId: bigint, exec: Reader = db) {

@@ -28,7 +28,7 @@ export type RescheduleResult = Done & {
 type Opts = { sourceEatDate?: string | null; count?: number; note?: (carriedOn: string) => string; now?: number };
 
 /** Lapsed from a pause AND no route stop: a day staff re-opened and routed, then held, still waits for the truck. */
-const isLapsedPause = (row: { status: string; deliveryDate: string; routeSyncedAt: number | null }, lapsed: ReadonlySet<string>): boolean =>
+export const isLapsedPause = (row: { status: string; deliveryDate: string; routeSyncedAt: number | null }, lapsed: ReadonlySet<string>): boolean =>
   row.status === "skipped" && row.routeSyncedAt == null && lapsed.has(row.deliveryDate);
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;

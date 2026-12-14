@@ -9,6 +9,7 @@ export type DeliveryRow = typeof s.deliveries.$inferSelect;
 export type SwapRow = typeof s.deliveryCategorySwaps.$inferSelect;
 export type PickRow = typeof s.deliveryDishPicks.$inferSelect;
 export type MoveRow = typeof s.deliveryMoves.$inferSelect;
+export type PauseRow = typeof s.subscriptionPauses.$inferSelect;
 export type Holiday = { id: string; date: string; name: string };
 
 type Op = { toSQL(): { sql: string; params: unknown[] } };
@@ -28,6 +29,7 @@ const newMoveId = makePublicId("dmv");
 const newSwapId = makePublicId("dcs");
 const newPickId = makePublicId("ddp");
 const newActivityId = makePublicId("oac");
+const newPauseId = makePublicId("pse");
 
 const BLANK: Record<string, unknown> = Object.fromEntries(
   Object.entries(getTableColumns(s.deliveries)).map(([k, col]) => [k, (col as { hasDefault: boolean; default: unknown }).hasDefault ? (col as { default: unknown }).default ?? null : null]),
@@ -48,6 +50,7 @@ export class Calendar {
   readonly swaps = new Map<string, SwapRow[]>();
   readonly picks = new Map<string, PickRow[]>();
   readonly moves: MoveRow[] = [];
+  readonly pauses: PauseRow[] = [];
   private readonly holidays = new Map<string, Holiday>();
   private readonly ops: Op[] = [];
   /** Deliveries whose holiday closure staff wrote off (an activity marker), so they are no longer owed a day. */
@@ -73,12 +76,12 @@ export class Calendar {
       db.select().from(s.deliveryDishPicks).where(inArray(s.deliveryDishPicks.deliveryId, mine)).orderBy(asc(s.deliveryDishPicks.createdAt), sql`rowid`),
       db.select().from(s.deliveryMoves).where(eq(s.deliveryMoves.orderId, orderId)).orderBy(asc(s.deliveryMoves.createdAt), sql`rowid`),
       order.organizationId ? db.select().from(s.holidays).where(eq(s.holidays.organizationId, order.organizationId)) : Promise.resolve([]),
-      db.select({ deliveryDates: s.subscriptionPauses.deliveryDates, releasedDates: s.subscriptionPauses.releasedDates }).from(s.subscriptionPauses)
-        .where(and(eq(s.subscriptionPauses.orderId, orderId), isNotNull(s.subscriptionPauses.deliveryDates))),
+      db.select().from(s.subscriptionPauses).where(eq(s.subscriptionPauses.orderId, orderId)).orderBy(asc(s.subscriptionPauses.createdAt), sql`rowid`),
       db.select({ id: s.orderActivities.deliveryId }).from(s.orderActivities)
         .where(and(eq(s.orderActivities.orderId, orderId), eq(s.orderActivities.type, "note"), like(s.orderActivities.note, "Holiday day dismissed:%"))),
     ]);
     for (const d of dismissed) if (d.id) cal.dismissed.add(d.id);
+    cal.pauses.push(...pauses);
     for (const log of pauses) {
       const released = new Set(log.releasedDates ?? []);
       for (const d of log.deliveryDates ?? []) if (!released.has(d)) cal.lapsedPause.add(d);
@@ -233,6 +236,21 @@ export class Calendar {
     this.ops.push(this.db.update(s.orders).set({ complimentaryTiffins: sql`${s.orders.complimentaryTiffins} + ${units}`, ...(reopen ? { status: "active" as const } : {}) }).where(eq(s.orders.id, this.orderId)));
     this.order.complimentaryTiffins += units;
     if (reopen) this.order.status = "active";
+  }
+
+  /** One pause-log row. Day-set pauses are closed on insert (resumedAt set), so the one-open-pause index never trips. */
+  insertPause(values: Pick<PauseRow, "fromDate" | "untilDate" | "deliveryDates" | "releasedDates" | "resumedAt" | "createdBy">): PauseRow {
+    const row = { id: newPauseId(), isIndefinite: false, resumedBy: null, createdAt: this.now, organizationId: this.order.organizationId, ...values, orderId: this.orderId } as PauseRow;
+    this.pauses.push(row);
+    for (const d of row.deliveryDates ?? []) if (!(row.releasedDates ?? []).includes(d)) this.lapsedPause.add(d);
+    this.ops.push(this.db.insert(s.subscriptionPauses).values({ ...row, orderId: this.orderId } as typeof s.subscriptionPauses.$inferInsert));
+    return row;
+  }
+
+  updatePause(id: string, patch: Partial<Pick<PauseRow, "deliveryDates" | "releasedDates" | "resumedAt">>): void {
+    const row = this.pauses.find((p) => p.id === id);
+    if (row) Object.assign(row, patch);
+    this.ops.push(this.db.update(s.subscriptionPauses).set(patch).where(eq(s.subscriptionPauses.id, id)));
   }
 
   /** The checkout's held dish picks are on the deliveries now. */
