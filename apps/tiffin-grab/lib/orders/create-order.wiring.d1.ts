@@ -11,11 +11,12 @@ import { noticeStatementsD1, type StreamFor } from "@/lib/notifications/enqueue.
 import { replaceOlderUnpaidCheckouts, type UnpaidDeps } from "./unpaid-checkouts.d1";
 import { awardReferral } from "@/lib/referrals/referrals.d1";
 import { awardOrderCoins } from "@/lib/wallet/wallet.d1";
+import { defaultOwnerD1 } from "@/lib/staff/default-owner.d1";
 import { taxDepsD1 } from "@/lib/tax/tax-deps.d1";
 import type { CreateOrderDeps } from "./create-order.d1";
 
 /** What stays outside the database: the things that call another service, send mail, or read the request. */
-export type CreateOrderOutside = Pick<CreateOrderDeps, "production" | "defaultOwner" | "organizationId" | "recordPurchase" | "metaPurchase" | "log" | "now"> & {
+export type CreateOrderOutside = Pick<CreateOrderDeps, "production" | "organizationId" | "recordPurchase" | "metaPurchase" | "log" | "now"> & {
   /** Address to point; used for a circle zone and for saved-address coordinates. Null when it cannot. */
   /** The Stripe client and config for Stripe Tax; null when Stripe is not usable. */
   stripeRuntime: Parameters<typeof taxDepsD1>[1]["runtime"];
@@ -66,6 +67,7 @@ export function createOrderDepsD1(db: Db, out: CreateOrderOutside): CreateOrderD
       await awardOrderCoins(conn, o, "simulated_paid", cfg.coins);
     },
     replaceOlderUnpaid: async (userId, orderId) => void (await replaceOlderUnpaidCheckouts(db, unpaid, userId, orderId)),
+    defaultOwner: (actorId) => defaultOwnerD1(db, actorId, "order"),
     notices: (n) => noticeStatementsD1(db, n, { now: out.now?.(), streamFor }),
     tax: taxDepsD1(db, { runtime: stripeRuntime, cache: taxCache, now: out.now }),
     calendar,

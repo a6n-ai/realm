@@ -30,7 +30,6 @@ afterAll(async () => { bindDbForTests(null); await h.close(); });
 const outside = () => ({
   production: false,
   stripeRuntime: async () => null,
-  defaultOwner: async () => null,
   organizationId: async () => (globalThis as { __org?: string }).__org ?? null,
   unpaid: { cancelOrder: async () => {}, cancelOpenIntent: async () => "none" as const },
   recordPurchase: async () => {},
