@@ -126,8 +126,8 @@ test("an order takes plan and tier from its meal size, and keeps the size", asyn
 test("an inactive, unknown or other kitchen's meal size is refused", async () => {
   const other = await insertOrg();
   await env.DB.batch([
-    env.DB.prepare(`insert into plans (id, created_at, updated_at, organization_id, key, name, kcal_s, kcal_m, kcal_l, price_s, price_m, price_l)
-      values ('pln_o', ?, ?, ?, 'balanced', 'Balanced', 1, 1, 1, 100, 100, 100)`).bind(NOW, NOW, other),
+    env.DB.prepare(`insert into plans (id, created_at, updated_at, organization_id, key, name)
+      values ('pln_o', ?, ?, ?, 'balanced', 'Balanced')`).bind(NOW, NOW, other),
     env.DB.prepare(`insert into meal_sizes (id, created_at, updated_at, organization_id, key, name, plan_id, tier, kcal_min, kcal_max, base_price, composition_key)
       values ('msz_other', ?, ?, ?, 'x', 'X', 'pln_o', 'medium', 0, 0, 100, 'full')`).bind(NOW, NOW, other),
   ]);

@@ -54,15 +54,12 @@ test("meal sizes list their price, GU and a calorie range that follows the activ
   expect(await svc("org_other").mealSizes()).toEqual([]);
 });
 
-test("a full-day price save writes the meal size and nothing on the plan", async () => {
+test("a full-day price save writes the meal size", async () => {
   const size = await sizeNamed("balanced-large-full");
-  const prices = () => first("select price_s, price_m, price_l from plans where key = 'balanced'");
-  const before = await prices();
   const res = await svc().updateMealSize({ id: size.id, priceAed: 111.5, active: false, items: [{ ...lines(size)[0], gu: 2.5 }, ...lines(size).slice(1)] }, owner);
   expect(res).toEqual({ ok: true });
   expect(await sizeNamed("balanced-large-full")).toMatchObject({ priceAed: 111.5, active: false });
   expect((await sizeNamed("balanced-large-full")).items[0].gu).toBe(2.5);
-  expect(await prices()).toEqual(before);
   expect(await audits("meal_size.update")).toBe(1);
 });
 
@@ -468,7 +465,6 @@ test("a new plan copies another plan's dishes and recipes, takes every category 
   expect(await svc().createPlan({ ...newPlan, copyFromPlanId: await planId("balanced") }, owner)).toEqual({ ok: true });
   const made = (await svc().staffPlans()).find((p) => p.name === "High Protein")!;
   expect(made).toMatchObject({ key: "high_protein", active: true, sizes: newPlan.sizes });
-  expect(await first(`select kcal_s, kcal_m, protein_s, price_m from plans where id = '${made.id}'`)).toEqual({ kcal_s: 0, kcal_m: 0, protein_s: null, price_m: 0 });
   expect(await dishesOn("high_protein")).toEqual(await dishesOn("balanced"));
   expect(await recipe("D01-LN-N1", "high_protein")).toEqual(await recipe("D01-LN-N1", "balanced"));
   expect(await offered("D01-LN-N1")).toContain("high_protein");

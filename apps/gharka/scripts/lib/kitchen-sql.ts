@@ -92,7 +92,7 @@ export function kitchenSql(sheets: Sheets, orgId: string, now: number): { statem
   out.push(`INSERT INTO kitchen_settings (id, created_at, updated_at, organization_id, data) VALUES (${id("kst")}, ${stamp}, ${org}, ${quote(JSON.stringify(settings))})
     ON CONFLICT(organization_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`);
 
-  // Plans: blurbs from READ ME, targets from Daily Check, prices from Costing & Pricing.
+  // Plans: blurbs from READ ME; targets (Daily Check) and prices (Costing & Pricing) go to the sizes.
   const blurb = new Map((sheets["READ ME"] ?? []).filter((r) => r[0] && r[1]).map((r) => [String(r[0]).trim(), String(r[1]).trim()]));
   const targets = new Map<string, { kcal: number; protein: number }>();
   for (const r of table(sheets, "Daily Check", "Plan").rows) targets.set(`${r[0]}|${r[1]}`, { kcal: num(r[2]), protein: num(r[3]) });
@@ -102,17 +102,11 @@ export function kitchenSql(sheets: Sheets, orgId: string, now: number): { statem
   for (const r of costing.rows) if (["S", "M", "L"].includes(String(r[1]))) prices.set(`${r[0]}|${r[1]}`, num(r[priceCol]));
   const planNames = [...new Set([...targets.keys()].map((k) => k.split("|")[0]))];
   planNames.forEach((name, i) => {
-    const t = (tier: string) => targets.get(`${name}|${tier}`);
-    const fils = (tier: string) => Math.round((prices.get(`${name}|${tier}`) ?? 0) * 100);
     const title = name.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
-    out.push(`INSERT INTO plans (id, created_at, updated_at, organization_id, key, name, description, veg_only, kcal_s, kcal_m, kcal_l, protein_s, protein_m, protein_l, price_s, price_m, price_l, sort_order)
-      VALUES (${id("pln")}, ${stamp}, ${org}, ${quote(planKey(name))}, ${quote(title)}, ${str(blurb.get(name))}, ${name === "VEGETARIAN" ? 1 : 0},
-        ${t("S")?.kcal ?? 0}, ${t("M")?.kcal ?? 0}, ${t("L")?.kcal ?? 0}, ${t("S")?.protein ?? "NULL"}, ${t("M")?.protein ?? "NULL"}, ${t("L")?.protein ?? "NULL"},
-        ${fils("S")}, ${fils("M")}, ${fils("L")}, ${i})
+    out.push(`INSERT INTO plans (id, created_at, updated_at, organization_id, key, name, description, veg_only, sort_order)
+      VALUES (${id("pln")}, ${stamp}, ${org}, ${quote(planKey(name))}, ${quote(title)}, ${str(blurb.get(name))}, ${name === "VEGETARIAN" ? 1 : 0}, ${i})
       ON CONFLICT(organization_id, key) DO UPDATE SET name = excluded.name, description = excluded.description, veg_only = excluded.veg_only,
-        kcal_s = excluded.kcal_s, kcal_m = excluded.kcal_m, kcal_l = excluded.kcal_l, protein_s = excluded.protein_s, protein_m = excluded.protein_m,
-        protein_l = excluded.protein_l, price_s = excluded.price_s, price_m = excluded.price_m, price_l = excluded.price_l, sort_order = excluded.sort_order,
-        updated_at = excluded.updated_at`);
+        sort_order = excluded.sort_order, updated_at = excluded.updated_at`);
   });
 
   // Portion sizes and each plan's targets. Both only fill what is missing, so the owner's edits survive a reimport.

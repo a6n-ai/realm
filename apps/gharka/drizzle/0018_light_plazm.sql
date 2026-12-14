@@ -29,4 +29,13 @@ CREATE TABLE `portion_sizes` (
 	FOREIGN KEY (`organization_id`) REFERENCES `organizations`(`id`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint
-CREATE UNIQUE INDEX `portion_sizes_org_key_uq` ON `portion_sizes` (`organization_id`,`key`);
+CREATE UNIQUE INDEX `portion_sizes_org_key_uq` ON `portion_sizes` (`organization_id`,`key`);--> statement-breakpoint
+ALTER TABLE `plans` DROP COLUMN `kcal_s`;--> statement-breakpoint
+ALTER TABLE `plans` DROP COLUMN `kcal_m`;--> statement-breakpoint
+ALTER TABLE `plans` DROP COLUMN `kcal_l`;--> statement-breakpoint
+ALTER TABLE `plans` DROP COLUMN `protein_s`;--> statement-breakpoint
+ALTER TABLE `plans` DROP COLUMN `protein_m`;--> statement-breakpoint
+ALTER TABLE `plans` DROP COLUMN `protein_l`;--> statement-breakpoint
+ALTER TABLE `plans` DROP COLUMN `price_s`;--> statement-breakpoint
+ALTER TABLE `plans` DROP COLUMN `price_m`;--> statement-breakpoint
+ALTER TABLE `plans` DROP COLUMN `price_l`;

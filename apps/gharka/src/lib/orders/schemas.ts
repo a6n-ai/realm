@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-export const TIERS = ["S", "M", "L"] as const;
 export const ORDER_TABS = ["active", "pending", "upcoming", "ended", "cancelled", "all"] as const;
 export type OrderTab = (typeof ORDER_TABS)[number];
 export const PAYMENT_STATUSES = ["unpaid", "partial", "paid", "refunded"] as const;

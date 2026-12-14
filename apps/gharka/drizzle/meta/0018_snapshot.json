@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "9c209ea4-0e48-4648-a9b1-81991229d077",
+  "id": "db2eb825-eb3c-4964-9280-0f2aea6f676c",
   "prevId": "1d58aa10-82d9-48f6-9a3b-c1bb05897760",
   "tables": {
     "accounts": {
@@ -7029,69 +7029,6 @@
           "notNull": true,
           "autoincrement": false,
           "default": false
-        },
-        "kcal_s": {
-          "name": "kcal_s",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "kcal_m": {
-          "name": "kcal_m",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "kcal_l": {
-          "name": "kcal_l",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "protein_s": {
-          "name": "protein_s",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "protein_m": {
-          "name": "protein_m",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "protein_l": {
-          "name": "protein_l",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "price_s": {
-          "name": "price_s",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "price_m": {
-          "name": "price_m",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "price_l": {
-          "name": "price_l",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
         },
         "sort_order": {
           "name": "sort_order",

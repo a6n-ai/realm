@@ -248,9 +248,8 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
         AND NOT EXISTS (SELECT 1 FROM recipe_lines r JOIN ingredients i ON i.id = r.ingredient_id WHERE r.dish_id = l.dish_id AND r.plan_key = ${source?.key ?? ""} AND i.veg = 0)`;
       await atomic(db, () => [
         // Prices are set on Meal sizes; nothing sells the plan before that.
-        sql`INSERT INTO plans (id, created_at, created_by, updated_at, updated_by, organization_id, key, name, description, image, veg_only, kcal_s, kcal_m, kcal_l, protein_s, protein_m, protein_l, price_s, price_m, price_l, sort_order)
-          VALUES (${planId}, ${stamp}, ${key}, ${input.name}, ${input.description || null}, ${input.image || null}, ${input.vegOnly ? 1 : 0},
-            0, 0, 0, NULL, NULL, NULL, 0, 0, 0, ${Math.max(0, ...rows.map((p) => p.sort_order)) + 1})`,
+        sql`INSERT INTO plans (id, created_at, created_by, updated_at, updated_by, organization_id, key, name, description, image, veg_only, sort_order)
+          VALUES (${planId}, ${stamp}, ${key}, ${input.name}, ${input.description || null}, ${input.image || null}, ${input.vegOnly ? 1 : 0}, ${Math.max(0, ...rows.map((p) => p.sort_order)) + 1})`,
         ...planSizeRows(planId, input.sizes, actor, at),
         source
           ? sql`INSERT INTO category_plans (id, created_at, created_by, updated_at, updated_by, organization_id, category_id, plan_id)

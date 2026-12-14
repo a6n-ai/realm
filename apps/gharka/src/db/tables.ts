@@ -217,16 +217,6 @@ const plans = defineTable(
     // https link to the plan's picture, shown on the public plan builder in place of the bundled plate.
     image: c.text("image"),
     vegOnly: c.bool("veg_only").notNull().default(false),
-    // Target kcal and protein (g) a day per tier, and the recommended price a day in fils.
-    kcalS: c.int("kcal_s").notNull(),
-    kcalM: c.int("kcal_m").notNull(),
-    kcalL: c.int("kcal_l").notNull(),
-    proteinS: c.int("protein_s"),
-    proteinM: c.int("protein_m"),
-    proteinL: c.int("protein_l"),
-    priceS: c.int("price_s").notNull(),
-    priceM: c.int("price_m").notNull(),
-    priceL: c.int("price_l").notNull(),
     sortOrder: c.int("sort_order").notNull().default(0),
     active: c.bool("active").notNull().default(true),
     // Soft ref to food_categories.key; planType is that category's template.

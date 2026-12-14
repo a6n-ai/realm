@@ -134,8 +134,8 @@ export function mealSizeStmts(at: number): D1PreparedStatement[] {
   return [
     ...clear.map((t) => env.DB.prepare(`delete from ${t}`)),
     orgStmt(),
-    env.DB.prepare(`insert into plans (id, created_at, updated_at, organization_id, key, name, kcal_s, kcal_m, kcal_l, price_s, price_m, price_l)
-      values ('pln_b', ?, ?, ?, 'balanced', 'Balanced', 1785, 2100, 2415, 7900, 9000, 10200)`).bind(at, at, TEST_ORG),
+    env.DB.prepare(`insert into plans (id, created_at, updated_at, organization_id, key, name)
+      values ('pln_b', ?, ?, ?, 'balanced', 'Balanced')`).bind(at, at, TEST_ORG),
     ...([["small", "Small", 85, 1785], ["medium", "Medium", 100, 2100], ["large", "Large", 115, 2415]] as const).flatMap(([key, name, scale, kcal], i) => [
       env.DB.prepare("insert into portion_sizes (id, created_at, updated_at, organization_id, key, name, scale, sort_order) values (?, 0, 0, ?, ?, ?, ?, ?) on conflict do nothing").bind(`psz_${key}`, TEST_ORG, key, name, scale, i),
       env.DB.prepare("insert into plan_sizes (id, created_at, updated_at, organization_id, plan_id, size_key, kcal) values (?, 0, 0, ?, 'pln_b', ?, ?) on conflict do nothing").bind(`pls_${key}`, TEST_ORG, key, kcal),
