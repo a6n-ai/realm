@@ -49,19 +49,19 @@ describe("loadCatalogSnapshotD1", () => {
     expect(size.items[0]).toMatchObject({ name: "Paneer", tuAmount: 1, planKey: x.plan.key });
     expect(snap.mealSizes.map((m) => m.key)).not.toContain(`jz${x.k}`);
     expect(snap.plans.find((p) => p.key === x.plan.key)!.offeredSlots).toContain(`sabzi${x.k}`);
-    expect(snap.categoryLabels[`sabzi${x.k}`]).toBe("Sabzi");
-    expect(snap.addonsByCategory[`sabzi${x.k}`]).toMatchObject([{ key: `ad${x.k}`, planKey: x.plan.key, tuAmount: 2, pricePerTiffin: 2.5, maxQty: 5 }]);
+    expect(snap.categoryLabels![`sabzi${x.k}`]).toBe("Sabzi");
+    expect(snap.addonsByCategory![`sabzi${x.k}`]).toMatchObject([{ key: `ad${x.k}`, planKey: x.plan.key, tuAmount: 2, pricePerTiffin: 2.5, maxQty: 5 }]);
     expect(snap).toMatchObject({ minTiffinsPerWeek: 3, maxDiscountPct: 20, timezone: "UTC", cutoffHour: 17 });
-    expect(snap.foodCategories.map((c) => c.key)).toEqual(expect.arrayContaining(["tiffin", "healthy"]));
+    expect(snap.foodCategories!.map((c) => c.key)).toEqual(expect.arrayContaining(["tiffin", "healthy"]));
   });
 
   it("keeps a discount whose target is live, drops one whose target is gone, and expires the copy when the next window opens", async () => {
     const x = await seed();
     const snap = await loadCatalogSnapshotD1(h.db, settings, null, NOW);
-    expect(snap.discounts.map((d) => d.key)).toContain(`d${x.k}`);
-    expect(snap.discounts.find((d) => d.key === `d${x.k}`)).toMatchObject({ kind: "duration", percent: 5 });
-    expect(snap.discounts.map((d) => d.key)).not.toContain(`orphan${x.k}`);
-    expect(snap.discounts.map((d) => d.key)).not.toContain(`soon${x.k}`); // not started yet
+    expect(snap.discounts!.map((d) => d.key)).toContain(`d${x.k}`);
+    expect(snap.discounts!.find((d) => d.key === `d${x.k}`)).toMatchObject({ kind: "duration", percent: 5 });
+    expect(snap.discounts!.map((d) => d.key)).not.toContain(`orphan${x.k}`);
+    expect(snap.discounts!.map((d) => d.key)).not.toContain(`soon${x.k}`); // not started yet
     expect(snap.validUntil).toBe(NOW + 3_600_000);
   });
 
