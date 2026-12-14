@@ -4,14 +4,14 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { CARD, PAGE } from "../../components/home/parts";
 import { DeliveryDays } from "../../components/subscribe/deliveries";
-import { PageHeader } from "../../components/subscribe/page-header";
+import { CustomerShell } from "../../components/subscribe/customer-shell";
 import { getSiteUrls } from "../../lib/site.fns";
-import { changeMyDayFn, myDeliveriesFn } from "../../lib/subscribe/me.fns";
+import { changeMyDayFn, meFn, myDeliveriesFn } from "../../lib/subscribe/me.fns";
 
 export const Route = createFileRoute("/app/deliveries/$orderId")({
   loader: async ({ params }) => {
-    const [plan, urls] = await Promise.all([myDeliveriesFn({ data: { orderId: params.orderId } }), getSiteUrls()]);
-    return { plan, ...urls };
+    const [me, plan, urls] = await Promise.all([meFn(), myDeliveriesFn({ data: { orderId: params.orderId } }), getSiteUrls()]);
+    return { me, plan, ...urls };
   },
   head: () => ({ meta: [{ title: "My deliveries - Gharka" }, { name: "robots", content: "noindex" }] }),
   component: DeliveriesPage,
@@ -26,7 +26,7 @@ const WHY: Record<string, string> = {
 };
 
 function DeliveriesPage() {
-  const { plan, publicUrl, appUrl } = Route.useLoaderData();
+  const { me, plan, publicUrl } = Route.useLoaderData();
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -47,8 +47,7 @@ function DeliveriesPage() {
   }
 
   return (
-    <>
-      <PageHeader publicUrl={publicUrl} appUrl={appUrl} />
+    <CustomerShell me={me} publicUrl={publicUrl} tab="deliveries">
       <main data-page="app-deliveries" className={`${PAGE} pt-2 pb-16`}>
         <div className="flex flex-col gap-8">
           <div className="flex flex-col gap-2">
@@ -81,6 +80,6 @@ function DeliveriesPage() {
           )}
         </div>
       </main>
-    </>
+    </CustomerShell>
   );
 }

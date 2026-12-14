@@ -4,15 +4,15 @@ import { Textarea } from "@foundry/ui/textarea";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { CARD, PAGE } from "../../components/home/parts";
-import { PageHeader } from "../../components/subscribe/page-header";
+import { CustomerShell } from "../../components/subscribe/customer-shell";
 import { getSiteUrls } from "../../lib/site.fns";
-import { myTicketFn, replyTicketFn } from "../../lib/subscribe/me.fns";
+import { meFn, myTicketFn, replyTicketFn } from "../../lib/subscribe/me.fns";
 import { STATUS_TEXT } from "./support.index";
 
 export const Route = createFileRoute("/app/support/$ticketId")({
   loader: async ({ params }) => {
-    const [ticket, urls] = await Promise.all([myTicketFn({ data: { id: params.ticketId } }), getSiteUrls()]);
-    return { ticket, ...urls };
+    const [me, ticket, urls] = await Promise.all([meFn(), myTicketFn({ data: { id: params.ticketId } }), getSiteUrls()]);
+    return { me, ticket, ...urls };
   },
   head: () => ({ meta: [{ title: "Support - Gharka" }, { name: "robots", content: "noindex" }] }),
   component: TicketPage,
@@ -22,7 +22,7 @@ const WHY = { ticket_closed: "This request is resolved. Start a new one.", not_f
 const when = (ms: number) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Dubai" }).format(ms);
 
 function TicketPage() {
-  const { ticket, publicUrl, appUrl } = Route.useLoaderData();
+  const { me, ticket, publicUrl } = Route.useLoaderData();
   const router = useRouter();
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -46,8 +46,7 @@ function TicketPage() {
   }
 
   return (
-    <>
-      <PageHeader publicUrl={publicUrl} appUrl={appUrl} />
+    <CustomerShell me={me} publicUrl={publicUrl} tab="support">
       <main data-page="app-ticket" className={`${PAGE} pt-2 pb-16`}>
         <div className="mx-auto flex w-full max-w-lg flex-col gap-6">
           <div className="flex flex-col gap-2">
@@ -95,6 +94,6 @@ function TicketPage() {
           )}
         </div>
       </main>
-    </>
+    </CustomerShell>
   );
 }

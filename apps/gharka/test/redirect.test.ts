@@ -88,8 +88,11 @@ test("the app root and customer home send each visitor to their own place", asyn
   const home = await (await get("/home", customer)).text();
   expect(home).toContain('data-page="app-home"');
   expect(home).toContain("home-customer@example.com");
-  expect(home).toContain("Sign out");
+  expect(home).toContain('aria-label="Primary"');
+  expect(home).toContain("This week&#x27;s menu");
   expect(home).not.toContain("admin-ui");
+  expect(await (await get("/account", customer)).text()).toContain("Sign out");
+  expect(signedOut).not.toContain('aria-label="Primary"');
 
   await insertUser("home-staff@example.com", "member");
   const staff = await signIn("home-staff@example.com");

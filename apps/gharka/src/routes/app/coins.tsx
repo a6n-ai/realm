@@ -1,9 +1,9 @@
 import { Button, buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
-import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
+import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { CARD, PAGE } from "../../components/home/parts";
-import { PageHeader } from "../../components/subscribe/page-header";
+import { CustomerShell } from "../../components/subscribe/customer-shell";
 import { SignIn } from "../../components/subscribe/sign-in";
 import { getShell } from "../../lib/auth/shell.fns";
 import { getSignUpConfigFn } from "../../lib/auth/sign-up.fns";
@@ -38,7 +38,7 @@ export const Route = createFileRoute("/app/coins")({
     const [me, urls, config] = await Promise.all([meFn(), getSiteUrls(), getSignUpConfigFn()]);
     if (me.state === "staff") throw redirect({ to: "/app/staff" });
     const coins = me.state === "ok" ? await myCoinsFn() : null;
-    return { state: me.state, coins, ...urls, siteKey: config.siteKey };
+    return { me, coins, ...urls, siteKey: config.siteKey };
   },
   head: () => ({ meta: [{ title: "My coins - Gharka" }, { name: "robots", content: "noindex" }] }),
   component: CoinsPage,
@@ -47,14 +47,13 @@ export const Route = createFileRoute("/app/coins")({
 const BOX = `${CARD} flex w-full flex-col gap-5 p-5 sm:p-8`;
 
 function CoinsPage() {
-  const { state, coins, publicUrl, appUrl, siteKey } = Route.useLoaderData();
+  const { me, coins, publicUrl, siteKey } = Route.useLoaderData();
   const router = useRouter();
   return (
-    <>
-      <PageHeader publicUrl={publicUrl} appUrl={appUrl} />
+    <CustomerShell me={me} publicUrl={publicUrl} tab="refer">
       <main data-page="app-coins" className={`${PAGE} pt-2 pb-16`}>
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
-          {state === "signed_out" ? (
+          {me.state === "signed_out" ? (
             <section className={BOX}>
               <h1 className="type-h2 font-bold">Sign in to see your coins</h1>
               <SignIn siteKey={siteKey} onDone={() => router.invalidate()} />
@@ -71,7 +70,7 @@ function CoinsPage() {
           )}
         </div>
       </main>
-    </>
+    </CustomerShell>
   );
 }
 
@@ -79,12 +78,7 @@ function Coins({ coins, publicUrl }: { coins: MyCoins; publicUrl: string }) {
   const { balance, valueAed, code, entries, referrerCoins, friendCoins } = coins;
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="type-h2 font-bold">My coins</h1>
-        <Link to="/app/home" className={cn(buttonVariants({ variant: "ghost" }), "min-h-11 rounded-full px-6")}>
-          My plan
-        </Link>
-      </div>
+      <h1 className="type-h2 font-bold">My coins</h1>
       <section className={BOX}>
         <p className="type-price font-bold tabular-nums">{coinsText(balance)}</p>
         <p className="type-body text-muted-foreground">Worth {formatAed(valueAed)} off a meal plan.</p>

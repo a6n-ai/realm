@@ -1,20 +1,20 @@
-import { Button, buttonVariants } from "@foundry/ui/button";
+import { Button } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
 import { Textarea } from "@foundry/ui/textarea";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { CARD, PAGE } from "../../components/home/parts";
 import { Field } from "../../components/subscribe/field";
-import { PageHeader } from "../../components/subscribe/page-header";
+import { CustomerShell } from "../../components/subscribe/customer-shell";
 import { getSiteUrls } from "../../lib/site.fns";
-import { myTicketsFn, openTicketFn } from "../../lib/subscribe/me.fns";
+import { meFn, myTicketsFn, openTicketFn } from "../../lib/subscribe/me.fns";
 import { CATEGORIES, CATEGORY_LABEL } from "../../lib/tickets/schemas";
 
 export const Route = createFileRoute("/app/support/")({
   validateSearch: (s: Record<string, unknown>) => ({ order: typeof s.order === "string" ? s.order : undefined }),
   loader: async () => {
-    const [tickets, urls] = await Promise.all([myTicketsFn(), getSiteUrls()]);
-    return { tickets, ...urls };
+    const [me, tickets, urls] = await Promise.all([meFn(), myTicketsFn(), getSiteUrls()]);
+    return { me, tickets, ...urls };
   },
   head: () => ({ meta: [{ title: "Support - Gharka" }, { name: "robots", content: "noindex" }] }),
   component: SupportPage,
@@ -28,7 +28,7 @@ const ERRORS = {
 };
 
 function SupportPage() {
-  const { tickets, publicUrl, appUrl } = Route.useLoaderData();
+  const { me, tickets, publicUrl } = Route.useLoaderData();
   const { order } = Route.useSearch();
   const navigate = useNavigate();
   const [v, setV] = useState({ subject: "", category: "general", body: "" });
@@ -52,14 +52,10 @@ function SupportPage() {
   }
 
   return (
-    <>
-      <PageHeader publicUrl={publicUrl} appUrl={appUrl} />
+    <CustomerShell me={me} publicUrl={publicUrl} tab="support">
       <main data-page="app-support" className={`${PAGE} pt-2 pb-16`}>
         <div className="mx-auto flex w-full max-w-lg flex-col gap-6">
           <div className="flex flex-col gap-2">
-            <Link to="/app/home" className={cn(buttonVariants({ variant: "ghost" }), "min-h-11 self-start rounded-full px-0")}>
-              My plan
-            </Link>
             <h1 className="type-h2 font-bold">Support</h1>
           </div>
           <form onSubmit={submit} noValidate className={cn(CARD, "flex flex-col gap-4 p-5 sm:p-8")}>
@@ -104,6 +100,6 @@ function SupportPage() {
           ) : null}
         </div>
       </main>
-    </>
+    </CustomerShell>
   );
 }
