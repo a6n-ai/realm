@@ -10,10 +10,6 @@ vi.mock("@foundry/payments/stripe", () => ({
   chargeSavedCard: vi.fn(), createAndConfirmIntent: vi.fn(), defaultCard: vi.fn(), ensureCustomer: vi.fn(), listCards: vi.fn(),
   listIntents: vi.fn(), previewConfirmationToken: vi.fn(), surchargeCents: () => 0, refundIntent: vi.fn(),
 }));
-vi.mock("@/lib/payments/verification", () => ({ verifyPayment: vi.fn(async () => {}) }));
-vi.mock("@/lib/orders/order-addons.service", () => ({ settleAddonPayment: vi.fn(async () => "settled") }));
-vi.mock("../../orders/order-addons.service", () => ({ settleAddonPayment: vi.fn(async () => "settled") }));
-vi.mock("@/lib/settings", () => ({ getAppSettings: async () => ({ currency: "CAD" }) }));
 vi.mock("@/lib/tax/checkout-taxes", () => ({ stripeTaxFor: vi.fn() }));
 vi.mock("@/lib/orders/wordpress-import", () => ({ isWordpressImport: () => false }));
 
@@ -23,19 +19,38 @@ import { openD1 } from "@/db/d1/spike/harness";
 import { seedOrder } from "@/db/d1/spike/seed";
 import { reverseRewards } from "../reward-reversal.d1";
 import { creditCoins } from "@/lib/wallet/wallet.d1";
-import { provideSideEffects, type RefundSideEffects } from "../d1-seams";
+import { provideSettleDeps, provideSideEffects, type RefundSideEffects, type SettleDeps } from "../d1-seams";
 import { recordStripeRefund, settleStripePayment } from "../payment-stripe.d1";
-import { verifyPayment } from "@/lib/payments/verification";
 
 let h: Awaited<ReturnType<typeof openD1>>;
 const fx = { staffNotice: vi.fn(), orderNotice: vi.fn(), reverseRewards: vi.fn(async () => [] as { sql: string; params: unknown[] }[]) } satisfies Record<keyof RefundSideEffects, ReturnType<typeof vi.fn>>;
 
+const settle = {
+  verify: {
+    start: { foodCategory: async () => "indian", startDateFor: async (_db: unknown, o: { startDate: string }) => o.startDate, assertStartable: async () => {}, scheduleDeliveries: vi.fn(async () => {}), flag: vi.fn(async () => {}) },
+    loadCoupon: vi.fn(async () => null),
+    awardConfigs: async () => ({
+      coins: { pct: 2.5, cap: null, rate: 0.01, currency: "CAD" },
+      referral: { mode: "flat" as const, referrerValue: 0, friendValue: 0, maxPerReferrer: null, rate: null, walletCap: null },
+    }),
+    shiftMissedDeliveries: vi.fn(async () => {}),
+    notifyApproved: vi.fn(async () => {}),
+  },
+  addon: {
+    decide: vi.fn(async () => ({ kind: "not_applied", why: "test" })),
+    refund: vi.fn(async () => {}),
+    flag: vi.fn(async () => {}),
+  },
+};
+
 beforeAll(async () => {
   h = await openD1();
   bindDbForTests(h.db);
+  await h.db.insert(schema.app).values({ timezone: "UTC", cutoffHour: 17, currency: "CAD" } as never);
   provideSideEffects(fx as unknown as RefundSideEffects);
+  provideSettleDeps(settle as unknown as SettleDeps);
 });
-afterAll(async () => { provideSideEffects(null); bindDbForTests(null); await h?.close(); });
+afterAll(async () => { provideSideEffects(null); provideSettleDeps(null); bindDbForTests(null); await h?.close(); });
 beforeEach(() => { vi.clearAllMocks(); stripe.intent = { status: "succeeded", paymentRef: "", amountReceivedCents: 5000, currency: "cad" }; });
 
 const count = async (sqlText: string) => (await h.d1.prepare(sqlText).first<{ n: number }>())!.n;
@@ -56,7 +71,7 @@ describe("settleStripePayment", () => {
     const results = await Promise.all(Array.from({ length: 5 }, () => settleStripePayment({ paymentRef: pay.id }, "webhook")));
     expect(new Set(results)).toEqual(new Set(["amount_mismatch"]));
     expect(await count(`select count(*) n from order_activities where order_id = '${order.id}' and type = 'payment_failed'`)).toBe(1);
-    expect(verifyPayment).not.toHaveBeenCalled();
+    expect(settle.verify.start.scheduleDeliveries).not.toHaveBeenCalled();
     expect(fx.staffNotice).toHaveBeenCalledTimes(5);
   });
 
@@ -65,14 +80,14 @@ describe("settleStripePayment", () => {
     expect(await settleStripePayment({ paymentRef: pay.id }, "return")).toBe("order_cancelled");
     expect(await count(`select count(*) n from order_activities where order_id = '${order.id}' and type = 'payment_failed'`)).toBe(1);
     expect(fx.staffNotice).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ dedupeKey: `paid_not_started:${order.id}` }));
-    expect(verifyPayment).not.toHaveBeenCalled();
+    expect(settle.verify.start.scheduleDeliveries).not.toHaveBeenCalled();
   });
 
   it("a PI that belongs to another payment is not settled", async () => {
     const { pay } = await seedPayment("pending");
     stripe.intent = { ...stripe.intent, paymentRef: "pay_other" };
     expect(await settleStripePayment({ paymentRef: pay.id }, "webhook")).toBe("amount_mismatch");
-    expect(verifyPayment).not.toHaveBeenCalled();
+    expect(settle.verify.start.scheduleDeliveries).not.toHaveBeenCalled();
   });
 
   it("two settles at once stamp one event id and both reach verifyPayment, whose own guard is the single winner", async () => {
@@ -85,6 +100,26 @@ describe("settleStripePayment", () => {
     const [row] = await h.db.select().from(schema.payments).where(eq(schema.payments.id, pay.id));
     expect(["evt_a", "evt_b"]).toContain(row!.providerEventId);
     expect(row!.providerCheckedAt).not.toBeNull();
+  });
+
+  it("a card capture settles through D1 verifyPayment: paid, every step marked, the order started once", async () => {
+    const { order, pay } = await seedPayment("pending");
+    expect(await settleStripePayment({ paymentRef: pay.id }, "return")).toBe("paid");
+    expect((await h.db.select().from(schema.payments).where(eq(schema.payments.id, pay.id)))[0]!.status).toBe("paid");
+    expect(await count(`select count(*) n from payment_effects where payment_id = '${pay.id}'`)).toBe(7);
+    expect(await count(`select count(*) n from orders where id = '${order.id}' and status = 'active'`)).toBe(1);
+    expect(settle.verify.start.scheduleDeliveries).toHaveBeenCalledTimes(1);
+    expect(settle.verify.notifyApproved).toHaveBeenCalledTimes(1);
+  });
+
+  it("a paid add-on payment whose effects are missing is resumed through the D1 add-on settle", async () => {
+    const { order, pay } = await seedPayment("active", { status: "paid", capturedAt: Date.now() - 600_000, addonRequest: { selections: [], openTiffins: 10, amountDue: 50, taxes: [] } as never });
+    expect(await settleStripePayment({ paymentRef: pay.id }, "webhook")).toBe("already_paid");
+    expect(settle.addon.decide).toHaveBeenCalledTimes(1);
+    expect(settle.addon.flag).toHaveBeenCalledWith(expect.anything(), order.id, expect.any(String), `addon_not_applied:${pay.id}`);
+    expect(await count(`select count(*) n from payment_effects where payment_id = '${pay.id}' and step = 'addon_decide'`)).toBe(1);
+    expect(await settleStripePayment({ paymentRef: pay.id }, "webhook")).toBe("already_paid");
+    expect(settle.addon.decide).toHaveBeenCalledTimes(1);
   });
 
   it("an already paid payment returns already_paid and flags a second PI as a duplicate charge", async () => {

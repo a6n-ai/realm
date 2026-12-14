@@ -1,6 +1,8 @@
 // What payment-stripe.d1 needs from services that are not ported yet. Each one takes the D1 handle, never a transaction.
 // They are replaced by the real D1 versions as those services move; until then production wiring must not import this file.
 import type { Db } from "@/db/d1/client";
+import type { VerifyDeps } from "./verify.d1";
+import type { AddonDeps } from "@/lib/orders/addon-settle.d1";
 
 export type StaffNotice = {
   organizationId: string | null;
@@ -35,4 +37,16 @@ export function provideSideEffects(x: RefundSideEffects | null): void {
 export function sideEffects(): RefundSideEffects {
   if (!impl) throw new Error("payment-stripe.d1: side effects are not wired (services not ported yet)");
   return impl;
+}
+
+/** What settling a card capture needs from services not on D1 yet: the order start, coupon/award config, notices (verify) and the add-on decision, refund and flag. */
+export type SettleDeps = { verify: VerifyDeps; addon: AddonDeps };
+
+let settle: SettleDeps | null = null;
+export function provideSettleDeps(x: SettleDeps | null): void {
+  settle = x;
+}
+export function settleDeps(): SettleDeps {
+  if (!settle) throw new Error("payment-stripe.d1: settle deps are not wired (services not ported yet)");
+  return settle;
 }

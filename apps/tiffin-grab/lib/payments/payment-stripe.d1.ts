@@ -23,12 +23,12 @@ import {
 } from "./stripe-notes";
 import { PAY_IN_PROGRESS, withCustomerPayLock } from "./customer-pay-lock.d1";
 import { acquireLease, releaseLease } from "@/lib/runtime/lease.d1";
-import { sideEffects } from "./d1-seams";
+import { settleDeps, sideEffects } from "./d1-seams";
 import { recordRefundDelta, completeRefund } from "./stripe-refund.d1";
-import { getAppSettings } from "@/lib/settings";
-import { settleAddonPayment } from "../orders/order-addons.service";
+import { getAppSettingsD1 } from "@/lib/settings/settings.d1";
+import { settleAddonPayment } from "../orders/addon-settle.d1";
 import { chargedCents } from "./stripe-charge.d1";
-import { verifyPayment } from "@/lib/payments/verification";
+import { verifyPayment } from "./verify.d1";
 
 const log = createLogger("payment-stripe");
 
@@ -134,6 +134,8 @@ export async function settleStripePayment(
   if (!pay) return "not_found";
   if (!inStatuses(SETTLEABLE, pay.status)) {
     if (pay.status === "paid" && ref.piId && pay.providerRef && ref.piId !== pay.providerRef) await flagDuplicateCharge(pay, ref.piId, source);
+    // A captured add-on whose decision or refund never finished must be resumed, not skipped (its steps are marked, so a finished one does nothing).
+    if (pay.status === "paid" && pay.addonRequest) await settleAddonPayment(db, pay.id, settleDeps().addon, { providerEventId: eventId ?? null });
     return "already_paid";
   }
   const piId = ref.piId ?? pay.providerRef;
@@ -166,7 +168,7 @@ export async function settleStripePayment(
     return "order_cancelled";
   }
 
-  const { currency } = await getAppSettings();
+  const { currency } = await getAppSettingsD1(db);
   const expected = chargedCents(pay);
   if (st.amountReceivedCents !== expected || st.currency !== currency.toLowerCase()) {
     await activityOnce(
@@ -198,9 +200,9 @@ export async function settleStripePayment(
     .where(and(eq(payments.id, pay.id), sql`${payments.providerEventId} is null`));
   // Add-on payments must not go through verifyPayment: it settles whole-order coupons, coins and starts.
   if (pay.addonRequest) {
-    return (await settleAddonPayment(pay.id, { providerEventId: eventId ?? null })) === "already_paid" ? "already_paid" : "paid";
+    return (await settleAddonPayment(db, pay.id, settleDeps().addon, { providerEventId: eventId ?? null })) === "already_paid" ? "already_paid" : "paid";
   }
-  await verifyPayment(pay.id, { actorId: null, providerEventId: eventId ?? null, fromProvider: true });
+  await verifyPayment(db, pay.id, settleDeps().verify, { actorId: null, providerEventId: eventId ?? null, fromProvider: true });
   return "paid";
 }
 
@@ -521,7 +523,7 @@ export async function payByCard(i: {
     const customerId = await ensureCustomer(rt.stripe, customerStore, who);
 
     await db.update(payments).set({ surchargeAmount: fromCents(extraCents), cardBrand: card.brand, cardLast4: card.last4 }).where(eq(payments.id, pay.id));
-    const { currency } = await getAppSettings();
+    const { currency } = await getAppSettingsD1(db);
     const createIntent = (cid: string) => createAndConfirmIntent(rt.stripe, {
       amountCents: baseCents + extraCents, surchargeCents: fee, currency, customerId: cid, paymentRef: pay.id,
       ...(saved ? { paymentMethodId: saved, attempt: String(pay.chargeAttempt) } : { confirmationTokenId: (i.source as { confirmationTokenId: string }).confirmationTokenId }),
@@ -636,7 +638,7 @@ async function chargeSavedCardLocked(paymentPublicId: string, actorPublicId: str
     let r;
     try {
       r = await chargeSavedCard(rt.stripe, {
-        amountCents: baseCents + extraCents, currency: (await getAppSettings()).currency, customerId, paymentMethodId: card.paymentMethodId, paymentRef: pay.id,
+        amountCents: baseCents + extraCents, currency: (await getAppSettingsD1(db)).currency, customerId, paymentMethodId: card.paymentMethodId, paymentRef: pay.id,
         orgRef: order.organizationId, taxCalculationId: calcId, attempt: String(pay.chargeAttempt),
       });
     } catch (e) {
