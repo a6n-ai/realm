@@ -67,7 +67,9 @@ async function manageableUser(db: Db, actor: StaffActor, id: string) {
   if (actor.visible === "all") return row;
   if (row.platformRole === "super_admin") throw new NotFoundError("User not found");
   const orgs = sql.join((actor.visible as string[]).map((o) => sql`${o}`), sql`, `);
-  const [outside] = await db.all<{ x: number }>(sql`SELECT 1 AS x FROM member WHERE user_id = ${id} AND organization_id NOT IN (${orgs}) LIMIT 1`);
+  const [outside] = await db.all<{ x: number }>(sql`
+    SELECT 1 AS x WHERE EXISTS (SELECT 1 FROM member WHERE user_id = ${id} AND organization_id NOT IN (${orgs}))
+      OR EXISTS (SELECT 1 FROM orders WHERE user_id = ${id} AND (organization_id IS NULL OR organization_id NOT IN (${orgs})))`);
   if (outside) throw new NotFoundError("User not found");
   return row;
 }

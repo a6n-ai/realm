@@ -79,6 +79,18 @@ describe("account-wide writes", () => {
     await setStatus(h.db, deps, { userId: "usr-root", visible: "all" }, boss.user.id, "inactive");
   });
 
+  it("a customer with orders in two clients is out of reach of staff who see only one, and in reach of staff who see both", async () => {
+    const a = await seedOrder(h.db, "active");
+    const b = await seedOrder(h.db, "active");
+    await h.db.update(s.orders).set({ userId: a.user.id } as never).where(eq(s.orders.id, b.order.id));
+    await withSession(a.user.id);
+    await expect(setStatus(h.db, deps, staffOf(a.org.id), a.user.id, "suspended")).rejects.toThrow("User not found");
+    await expect(softDelete(h.db, deps, staffOf(b.org.id), a.user.id)).rejects.toThrow("User not found");
+    expect((await user(a.user.id)).status).toBe("active");
+    await setStatus(h.db, deps, staffOf(a.org.id, b.org.id), a.user.id, "suspended");
+    expect((await user(a.user.id)).status).toBe("suspended");
+  });
+
   it("a staff email change moves only the pending invites of their own clients", async () => {
     const a = await seedOrder(h.db, "active");
     const b = await seedOrder(h.db, "active");
